@@ -9,8 +9,6 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -29,10 +27,13 @@ import org.springframework.web.filter.OncePerRequestFilter;
  *
  * <p>A <strong>session</strong> is not. The shape being prevented is a loop, which a person
  * clicking cannot produce, and a person fast enough to trip a generous limit would meet a 429 the
- * SPA has no copy for — a frontend slice, not this one. An <strong>unauthenticated</strong> request
- * cannot be counted at all: there is no key the caller does not control, and an in-process map
- * keyed on something spoofable is a memory leak with a security story attached. Volume in front of
- * authentication belongs to the ingress, which already terminates TLS for {@code /api/*}.
+ * SPA has no copy for — a frontend slice, not this one. <s>An <strong>unauthenticated</strong>
+ * request cannot be counted at all: there is no key the caller does not control, and an in-process
+ * map keyed on something spoofable is a memory leak with a security story attached. Volume in front
+ * of authentication belongs to the ingress.</s> → superseded 2026-11-03: the ingress (Caddy, stock
+ * build) has no rate-limit directive, so the unauthenticated routes are bounded in the backend after
+ * all — by {@link SignInGuard} and {@link PublicRouteLimitFilter}, each of which bounds its map by
+ * spending a global bucket before it creates a per-key one.
  *
  * <p>The key is {@code api_token.id} rather than the company or the source address. Per company,
  * one agent's loop refuses its colleagues' CI job — the blast radius of one mistake becomes
@@ -61,8 +62,6 @@ import org.springframework.web.filter.OncePerRequestFilter;
 @ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
 public class RateLimitFilter extends OncePerRequestFilter {
 
-    private static final Logger log = LoggerFactory.getLogger(RateLimitFilter.class);
-
     private final TokenRateLimiter limiter;
     private final ProblemWriter problems;
 
@@ -82,7 +81,7 @@ public class RateLimitFilter extends OncePerRequestFilter {
             return;
         }
 
-        TokenRateLimiter.Decision decision = limiter.check(token.tokenId());
+        RateDecision decision = limiter.check(token.tokenId());
         if (decision.allowed()) {
             chain.doFilter(request, response);
             return;
@@ -90,9 +89,8 @@ public class RateLimitFilter extends OncePerRequestFilter {
 
         // The token id, never the owner and never the secret: this line is what an operator reads
         // when a CI job starts failing, and the answer they need is WHICH CREDENTIAL to look at.
-        log.info("Rate limit reached by api_token {} — refusing {} {} for {}s",
-                token.tokenId(), request.getMethod(), request.getRequestURI(),
-                decision.retryAfter().toSeconds());
+        AbuseLog.rateLimited(request, request.getRequestURI(), "api_token:" + token.tokenId(),
+                "api_token", decision.retryAfter());
 
         refuse(response, decision.retryAfter().toSeconds());
     }

@@ -34,7 +34,8 @@ info:
       * ANY call authenticated by an API token may answer 429 — see
         components.responses.TooManyRequests. It is written before routing, so it is not
         declared per operation; it carries Retry-After in whole seconds and changed nothing.
-        A session is never rate limited.
+        A session is never rate limited. So may any unauthenticated /auth/** route (since
+        2026-11-03), for the same pre-routing reason; POST /auth/login declares its own 429.
       * Write endpoints that mutate versioned entities accept If-Match with the
         entity's lockVersion for optimistic concurrency (plan §7 resolved: multiple
         testers may work one run concurrently).
@@ -118,6 +119,17 @@ paths:
     post:
       tags: [auth]
       summary: Authenticate with email and password
+      description: |
+        A wrong password, an unknown address, an account not yet activated and a deactivated one
+        all answer the same bodiless 401.
+
+        **429 before anything is verified** when the address as typed has had too many attempts
+        (5 in 15 minutes lock it for 15, doubling per repeat to a 24-hour cap), when the caller's
+        own network address has, or when the whole instance is seeing too many failed sign-ins.
+        The response does not say which: the key is the address as submitted, counted whether
+        or not an account has it, so a 429 says nothing about who exists here. `Retry-After` is
+        the wait in whole seconds; the right password after it has elapsed signs in and clears
+        the count.
       security: []
       requestBody:
         required: true
@@ -137,6 +149,7 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/AuthResult' }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
 
   /auth/logout:
     post:
@@ -12011,19 +12024,29 @@ components:
 
     TooManyRequests:
       description: |
-        The API-token rate limit. **Referenced by no operation, deliberately** — every other
-        response here is declared per operation because it is a property of that operation, and
-        this one is not: it is written by a servlet filter BEFORE routing, so the API refuses
-        before it has decided which operation the caller meant. Enumerating it on all ~88
-        operations would assert an operation-level property that does not exist, and would leave
-        the 89th silently undocumented. It is described once, here and in the Conventions section
-        of `info.description`, which is where a client author looks for something that can happen
-        to any call.
+        A rate limit or a sign-in lockout. Three sources:
 
-        **Only a request authenticated by an API token can receive it.** A session is never
-        counted (the failure being bounded is an agent in a loop, which a person cannot produce),
-        and an unauthenticated request cannot be — there is no key to count against that the
-        caller does not control.
+        * **The API-token rate limit**, on any call an API token authenticates.
+        * **The unauthenticated-route limit** (since 2026-11-03), on every `/auth/**` route other
+          than sign-in and sign-out: per invitation token or OAuth `state`, per client address,
+          and across all of them together — what makes guessing an invitation token slow.
+        * **The sign-in lockout**, on `POST /auth/login` — the one operation that declares this
+          response, because there it is the operation's own decision; see that operation.
+
+        ~~**Referenced by no operation, deliberately**~~ → referenced by `POST /auth/login` only.
+        The first two are written by a servlet filter BEFORE routing, so the API refuses before
+        it has decided which operation the caller meant. Enumerating them on every operation
+        would assert an operation-level property that does not exist, and would leave the next
+        operation silently undocumented. They are described once, here and in the Conventions
+        section of `info.description`, which is where a client author looks for something that
+        can happen to any call.
+
+        A session is never counted (the failure being bounded is an agent in a loop, which a
+        person cannot produce). ~~An unauthenticated request cannot be — there is no key to count
+        against that the caller does not control.~~ → superseded 2026-11-03: Funnel put the
+        unauthenticated routes on the internet, and they are counted against keys the caller
+        cannot rotate for free — the account named, the invitation token, the instance as a
+        whole, and the real client address once the ingress forwards it.
 
         `Retry-After` carries whole seconds, is never zero, and is rounded up so that a client
         obeying it exactly is not refused again. `Problem.detail` repeats the same number in

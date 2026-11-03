@@ -23,11 +23,13 @@ import org.springframework.validation.annotation.Validated;
  * database this limit exists to protect. Written down here rather than discovered by an operator
  * whose limit stopped meaning anything when they scaled out.
  *
- * <h2>Sessions are not counted, and unauthenticated requests cannot be</h2>
+ * <h2>Sessions are not counted<s>, and unauthenticated requests cannot be</s></h2>
  *
  * <p>See {@link RateLimitFilter}. The short form: the failure being prevented is an agent in a
- * loop, which is a shape a person clicking cannot produce; and in front of authentication there is
- * no key to count against that the caller does not control.
+ * loop, which is a shape a person clicking cannot produce. <s>In front of authentication there is
+ * no key to count against that the caller does not control.</s> → superseded 2026-11-03: the
+ * unauthenticated routes are bounded too, by {@link UnauthenticatedLimitProperties}, which this
+ * record's {@link #enabled} switches with everything else.
  *
  * @param enabled            whether {@link RateLimitFilter} counts anything. Its real job is the
  *                           test suite and a deployment debugging a refusal — an operator who
@@ -46,13 +48,15 @@ import org.springframework.validation.annotation.Validated;
  *                           that from being an assumption the map depends on. Full buckets — the
  *                           ones whose owner has been idle long enough to be indistinguishable
  *                           from a caller that has never been seen — are dropped first.
- * @param signInAttempts     how many failed local sign-ins one address may make inside
+ * @param signInAttempts     how many local sign-ins one client address may attempt inside
  *                           {@code signInLockout} before the next is refused unverified — 005 S10's
  *                           lockout, kept on this record by decision (§8.4) rather than given a
- *                           table. See {@link SignInThrottle} for why it is silent and per address.
- * @param signInLockout      how long the count lives, and therefore how long a locked address
- *                           waits. Measured from the first failure, not the last, so a guesser
- *                           cannot keep the window open by keeping guessing.
+ *                           table. <s>Silent and the only lockout</s> → since 2026-11-03 one of three
+ *                           bounds in {@link SignInGuard}, answered with 429, applied only to a
+ *                           real client address, and doubling on each repeat like the others.
+ * @param signInLockout      how long the count lives, and the first lock an address serves.
+ *                           Measured from the first attempt, not the last, so a guesser cannot keep
+ *                           the window open by keeping guessing.
  */
 @ConfigurationProperties(prefix = "tcms.rate-limit")
 @Validated

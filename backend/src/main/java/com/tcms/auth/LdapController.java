@@ -1,5 +1,6 @@
 package com.tcms.auth;
 
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import java.util.Optional;
@@ -45,13 +46,15 @@ public class LdapController {
     @PostMapping("/ldap/{providerId}/login")
     public ResponseEntity<AuthController.LoginResponse> login(
             @PathVariable UUID providerId,
-            @Valid @RequestBody DirectoryLoginRequest request) {
+            @Valid @RequestBody DirectoryLoginRequest request,
+            HttpServletRequest http) {
 
         Optional<LdapLoginService.SignedIn> result = ldap.signIn(
                 providerId, request.email(), request.password(),
                 Boolean.TRUE.equals(request.rememberMe()));
 
         if (result.isEmpty()) {
+            AbuseLog.authFailed(http, http.getRequestURI(), request.email(), "bad_credentials");
             // No body, and no cause. AuthController.login's rule, on a surface a stranger reaches.
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         }

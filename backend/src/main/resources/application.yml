@@ -236,14 +236,58 @@ tcms:
     # assumption the map silently depends on.
     max-tracked-tokens: ${TCMS_RATE_LIMIT_MAX_TOKENS:10000}
 
-    # The local sign-in lockout (005 S10, decided 2026-08-28 to live here rather than in a table).
-    # Per ADDRESS, never per account — keying on the submitted email would let anybody lock a
-    # colleague out by mistyping their address — and SILENT: a locked address gets the same bodiless
-    # 401 as a wrong password. Ten inside fifteen minutes is far above a person correcting a typo
-    # and far below a useful guess rate against a 12-character minimum. Same in-memory,
-    # one-process caveat as everything above; a restart forgets every lockout.
+    # The local sign-in lockout PER CLIENT ADDRESS (005 S10, decided 2026-08-28 to live here rather
+    # than in a table). Ten inside fifteen minutes is far above a person correcting a typo and far
+    # below a useful guess rate against a 12-character minimum. Same in-memory, one-process caveat
+    # as everything above; a restart forgets every lockout.
+    #
+    # ~~Per ADDRESS, never per account, and SILENT: a locked address gets the same bodiless 401 as
+    # a wrong password.~~ → superseded 2026-11-03. Behind Funnel's raw TCP forward every visitor was
+    # 127.0.0.1, so this "per address" lock was one global lock that any ten wrong passwords
+    # tripped for everybody, silently. Now: applied only when the address is a real client's
+    # (ClientAddress — loopback and private addresses are "unknown"), answered 429 + Retry-After,
+    # doubling on repeat, and joined by a per-ACCOUNT lock and a global ceiling below. SignInGuard's
+    # header has the reasoning, including why per-account keys no longer leak who has an account.
     sign-in-attempts: ${TCMS_RATE_LIMIT_SIGN_IN_ATTEMPTS:10}
     sign-in-lockout: ${TCMS_RATE_LIMIT_SIGN_IN_LOCKOUT:15m}
+
+    # Everything a caller with NO credential can reach (UnauthenticatedLimitProperties). Off with
+    # the rest of this block when `enabled` is false.
+    unauthenticated:
+      # Per account, keyed on the address as TYPED (so an unknown address locks exactly like a
+      # known one, and a 429 reveals nothing): 5 attempts in 15 minutes lock it for 15, each
+      # further lock doubles, no lock exceeds max-lockout, and a key quiet for a whole max-lockout
+      # after its last lock starts over. The right password after a lock has been served gets in
+      # and forgets everything. AttemptBackoff has the reasoning.
+      account-attempts: ${TCMS_SIGN_IN_ACCOUNT_ATTEMPTS:5}
+      account-window: ${TCMS_SIGN_IN_ACCOUNT_WINDOW:15m}
+      account-lockout: ${TCMS_SIGN_IN_ACCOUNT_LOCKOUT:15m}
+      max-lockout: ${TCMS_SIGN_IN_MAX_LOCKOUT:24h}
+
+      # The GLOBAL ceiling on failed sign-ins, every account together. A credential-stuffing run
+      # tries each account once or twice, which no per-account count sees; past this, everybody's
+      # sign-in waits a few seconds instead of the run finishing. 20/min is roughly forty times the
+      # failure rate a small instance has on a bad day. A success gives its slot back.
+      failed-sign-ins-per-minute: ${TCMS_FAILED_SIGN_INS_PER_MINUTE:20}
+      failed-sign-in-burst: ${TCMS_FAILED_SIGN_IN_BURST:20}
+
+      # Every other /api/v1/auth/** route together (invitations, SSO and social legs, provider
+      # discovery, LDAP) — the bound that makes guessing invitation tokens slow. A page load of the
+      # sign-in screen is two or three of these.
+      route-requests-per-minute: ${TCMS_AUTH_ROUTE_RPM:120}
+      route-burst: ${TCMS_AUTH_ROUTE_BURST:60}
+
+      # Any one invitation token or OAuth `state`. Opening the link, reading it, and retrying a
+      # rejected password a few times is the legitimate shape.
+      token-requests-per-minute: ${TCMS_AUTH_TOKEN_RPM:10}
+      token-burst: ${TCMS_AUTH_TOKEN_BURST:5}
+
+      # Per real client address on those routes (absent while the address is unknown).
+      address-requests-per-minute: ${TCMS_AUTH_ADDRESS_RPM:60}
+      address-burst: ${TCMS_AUTH_ADDRESS_BURST:30}
+
+      # Soft cap on each in-memory map; idle keys are evicted first, then it grows with a warning.
+      max-tracked-keys: ${TCMS_AUTH_MAX_TRACKED_KEYS:10000}
 
   storage:
     evidence:

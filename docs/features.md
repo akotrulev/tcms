@@ -14,6 +14,10 @@ Written for a reader deciding what the product does. Implementation detail is co
 ## Signing In
 
 - Sign in with an email and password
+- Repeated wrong passwords lock that account for a while (five tries in fifteen minutes lock it for
+  fifteen, doubling each time up to a day), and too many failures across the whole instance slow
+  every sign-in down — the refusal says how long to wait, and never whether the account exists
+- Invitation links and the other sign-in steps are rate-limited, so links cannot be guessed at speed
 - Join a company by redeeming an emailed invitation link, setting your password as you accept
 - Sign in through your organisation's identity provider (OpenID Connect), with the right provider
   chosen automatically from your email domain

@@ -16,8 +16,8 @@ import org.springframework.stereotype.Component;
  *
  * <p><s>Not having one is a decision this product already took, and it is right for a credential
  * this product owns: an attacker guessing a TCMS password costs a bcrypt verification and nothing
- * else.</s> → superseded 2026-08-28 (005 S10): local login has {@link SignInThrottle} now, keyed per
- * address and silent. The argument below still holds and is the sharper one — the two bounds
+ * else.</s> → superseded 2026-08-28 (005 S10): local login has a lockout now — per address and
+ * silent then, per account and address with a global ceiling since 2026-11-03 ({@link SignInGuard}). The argument below still holds and is the sharper one — the two bounds
  * protect different systems.
  * <strong>A failed LDAP bind increments the customer's own directory counter</strong> — with Active
  * Directory's default policy, an endpoint with no bound here is a way to lock a company's entire

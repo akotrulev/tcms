@@ -16,7 +16,9 @@ import org.springframework.security.oauth2.server.resource.web.authentication.Be
 import org.springframework.security.web.authentication.www.BasicAuthenticationFilter;
 
 /**
- * The filter chain. Deny by default; three exceptions, each named.
+ * The filter chain. Deny by default; three exceptions, each named — and since 2026-11-03 each of
+ * them limited: {@link SignInGuard} for sign-in, {@link PublicRouteLimitFilter} for the rest of
+ * {@code /api/v1/auth/**}, and the probes are answered 404 by Caddy before they get here.
  *
  * <h2>Why the exceptions are enumerated rather than pattern-matched</h2>
  *
@@ -48,6 +50,9 @@ import org.springframework.security.web.authentication.www.BasicAuthenticationFi
 @ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
 public class SecurityConfiguration {
 
+    private static final HttpStatusEntryPoint UNAUTHORIZED =
+            new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED);
+
     /**
      * Keeps the resource server's hands off an API token.
      *
@@ -75,6 +80,7 @@ public class SecurityConfiguration {
             ApiTokenAuthenticationFilter apiTokenFilter,
             PermissionVersionFilter permissionVersionFilter,
             RateLimitFilter rateLimitFilter,
+            PublicRouteLimitFilter publicRouteLimitFilter,
             CompanyContextFilter companyContextFilter) throws Exception {
         return http
                 .authorizeHttpRequests(requests -> requests
@@ -93,8 +99,15 @@ public class SecurityConfiguration {
                 // Plain 401 rather than a WWW-Authenticate challenge: this API is consumed
                 // by an SPA that handles re-authentication itself, and a Basic challenge
                 // would make the browser render its own credential dialog over it.
+                //
+                // Logged on the way: a request that reached a protected route with no usable
+                // credential is a failed authentication, and AbuseLog is where those are read.
                 .exceptionHandling(handling -> handling
-                        .authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
+                        .authenticationEntryPoint((request, response, failure) -> {
+                            AbuseLog.authFailed(request, request.getRequestURI(), "-",
+                                    "unauthenticated");
+                            UNAUTHORIZED.commence(request, response, failure);
+                        }))
                 // Order is load-bearing, and there are now four rungs. The API-token filter runs
                 // BEFORE the bearer filter, so a CI credential is resolved and the request is
                 // already authenticated by the time the session machinery looks at it; pv next,
@@ -104,6 +117,9 @@ public class SecurityConfiguration {
                 // starts no transaction; the company last, because it reads the principal the
                 // others settled.
                 .addFilterBefore(apiTokenFilter, BearerTokenAuthenticationFilter.class)
+                // The unauthenticated /auth routes' limit runs before any of them: a refused
+                // stranger costs no token lookup and no JWT verification.
+                .addFilterBefore(publicRouteLimitFilter, ApiTokenAuthenticationFilter.class)
                 .addFilterAfter(permissionVersionFilter, BasicAuthenticationFilter.class)
                 .addFilterAfter(rateLimitFilter, PermissionVersionFilter.class)
                 .addFilterAfter(companyContextFilter, RateLimitFilter.class)
