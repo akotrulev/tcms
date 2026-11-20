@@ -305,8 +305,8 @@ fixture UUID prefix space, and the lane-b stack (`.env.lane-b`, ports 6432 / 908
 
 ## Plugin skills are mandatory, not decorative
 
-This project is built through the `fe-react`, `be-java`, `data`, `qa-java`, `devops` and
-`business-analysis` plugin skills (see `.claude/settings.json`). Frontend work → **`/fe-react`**;
+This project is built through the `fe-react`, `be-java`, `data`, `qa-java`, `devops`,
+`engineering` and `product` plugin skills (see `.claude/settings.json`). Frontend work → **`/fe-react`**;
 backend work → **`/be-java`**, plus `be-java-database-code` for JPA and `data-postgresql` /
 `data-migrations` for schema and migrations; QA has no self-named command — its entries are per-lane
 (`/qa-api-java`, `/qa-ui-java`, …). The orchestrator entry point is a **command**, not a skill:
