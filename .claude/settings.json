@@ -8,8 +8,8 @@
     "data@skills-library": true,
     "devops@skills-library": true,
     "tooling@skills-library": true,
-    "business-analysis@skills-library": true,
-    "dev@skills-library": true,
+    "product@skills-library": true,
+    "engineering@skills-library": true,
     "design@skills-library": true
   },
   "autoMode": {
