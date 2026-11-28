@@ -37,3 +37,40 @@ Authoritative source for names/scopes: `docs/specs/2026-07-30-tcms-roles-permiss
 - **Evidence** — a file (typically a screenshot) attached to a recorded execution result.
 - **Artifact** — a registered reference to an external document relevant to a project or one
   plan (not a document store in itself — see AREA-006's open question).
+
+## Settled 2026-11-28 — system plan 024 interview
+
+Each term was stated or chosen by the product owner in the `/product:plan-system` interview of
+2026-11-28. Nothing below is built yet; "Called in code" is `—` until a feature of plan 024 lands.
+
+- **Manager** — the person on a project who changes its settings and adds or removes its people.
+  One of the two project roles. Avoid: Project Manager, Test Lead, project admin.
+- **Member** — anyone on a project. A Member may do everything in the project except what is a
+  Manager's. One of the two project roles. Avoid: Test Engineer, Viewer, contributor.
+- **Area** — one of a project's functional areas (`Payments`, `Onboarding`). One list per project,
+  used by issues, test cases and the sections of a cut release, so the three line up.
+  ~~Feature (classification)~~ → Area: the existing case classification becomes this list.
+  Avoid: Feature (classification), functional area, component, section.
+- **Audience** — who a change reaches: customer facing, operator facing or internal. Carried by an
+  issue and used to group a cut release. Avoid: level.
+- **Stack** — one separately released part of a project's product (`Backend`, `Frontend`,
+  `Mobile`). A project configures its own list; every buildable issue carries exactly one, and
+  each stack has exactly one open release at a time. Avoid: component, platform, track.
+- **Release state** — Open (collecting issues as their work merges; on the dev environment) →
+  Cut (list fixed; tested on stage) → Closed (in production and its smoke test passed).
+  Avoid: Planned, Released (the two states the code has today).
+- **Release cut** — the moment one stack's open release has its list of issues fixed and is handed
+  to testing; the stack's next release opens at the same moment.
+  ~~The list is the issues assigned beforehand plus the finished ones a person confirms~~ →
+  the list is whatever the open release holds, because an issue joins it when its work merges.
+  Avoid: release freeze, code freeze.
+- **Ships together** — a dependency between issues of different stacks: one cannot work on an
+  environment without the other, so their releases are cut and closed together.
+- **Verdict** — a tester's pass or fail on one issue in a cut release, with a note and evidence.
+  Not an execution result (a test case's outcome in a run) and not release readiness, which the
+  code calls `ReleaseVerdict` today.
+- **Own key** — a person's own model-account key. AI actions that person triggers run on it.
+- **Server agent** — the AI a Manager configures for a project. It does the AI work nobody is at
+  the keyboard for. Avoid: bot, system agent.
+- **Assistant** — a person's own AI app connected to the product, acting as that person and never
+  with more reach than they have. Avoid: agent account, bot user.

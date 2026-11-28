@@ -1,0 +1,1082 @@
+# 024 — AI-first workspace — system plan (2026-11-28)
+
+**Goal:** Turn the product from a traditional tracker with an MCP server beside it into a workspace
+where AI does most of the routine work and people see what was done, what is pending and what needs
+them. Small teams build on one light board, a release is tested and closed inside the product, and a
+project has a Manager and Members and nothing more.
+
+**Status:** No feature specced yet. None on hold. Next: F1. Unverified: nothing in this plan is built;
+Anvil, the AI runtime F6 builds on, has no release yet (Q1, owner Aleksandar).
+
+**Mode:** EXISTING — code at `3fca2051` with plans 003–023 all filed in `docs/plans/implemented/`, and
+no system plan in `docs/plans/`.
+
+---
+
+## 1. What already exists, and what is missing
+
+There is no foundation feature: the skeleton (API, web app, sign-in, tenancy, CI, the command line and
+the MCP tools) is built. Every row below was read in the code on 2026-11-28.
+
+| Need | Today | Gap |
+|---|---|---|
+| People sign in, belong to a company, and one company never sees another's data | Built: `backend/src/main/java/com/tcms/auth/CompanyContextFilter.java:55`, `docs/specs/tenancy-invariants.md` | — |
+| A project has a Manager and Members, and nothing more | Four project roles a person can be granted (Viewer, Test Engineer, Project Manager, Test Lead) over 89 permission keys: `docs/specs/permission-matrix-summary.md:8`, `backend/src/main/resources/db/migration/V2__pm_foundation.sql:397` | F1 |
+| A company keeps its Company Admin, Account Manager and Finance roles | Built: `backend/src/main/resources/db/migration/V2__pm_foundation.sql:397`, the COMPANY table of `docs/specs/permission-matrix-summary.md` | — |
+| Screenshots, recordings and files on issues and comments | Files attach to cases, executions, step results, doc pages and artifacts only: `backend/src/main/java/com/tcms/storage/AttachmentOwner.java:31`. The cap is 10 MB: `backend/src/main/resources/application.yml:79` | F2 |
+| Files are stored and served | Built, on the local disk: `backend/src/main/java/com/tcms/storage/FilesystemAttachmentStore.java:28` | — |
+| Issues with a hierarchy, a key, comments and labels | Built: `backend/src/main/java/com/tcms/tracker/Issue.java:53`, `tracker/CommentController.java:26`, `tracker/board/LabelController.java:82` | — |
+| A project's stacks, each with one open release | A release is Planned or Released and belongs to no stack: `backend/src/main/java/com/tcms/tracker/release/ReleaseStatus.java:17`, `tracker/release/Release.java:59`. Repositories exist as reference data: `backend/src/main/resources/db/migration/V8__agent.sql:21` | F3 |
+| One three-column board for building, and a board for refining | Eleven statuses and three seeded boards (PM, Dev, QA): `backend/src/main/resources/db/migration/V13__three_boards_and_blocking.sql:233`, `:370`, `:378`, `:385` | F4 |
+| A card moves when its pull request opens and merges | A pull request is a link typed onto the issue: `backend/src/main/java/com/tcms/tracker/Issue.java:163`. The only tracker connections are Jira and Azure DevOps: `backend/src/main/java/com/tcms/integration/tracker/TrackerProvider.java:18` | F5 |
+| A person's own assistant connects and works a task | Built: `backend/src/main/java/com/tcms/identity/MeAssistantsController.java:37`, `tracker/agent/AgentContextController.java:24`, `packages/mcp/src/tools.ts:26` | — |
+| AI inside the product, on a person's own key or the project's server agent | Nothing in the product calls a model: no model client in `backend/build.gradle.kts` or `packages/*/package.json` | F6 |
+| Issues carry an area, an audience, a stack and a plain summary without anyone typing them | Areas exist for test cases only, as the Feature classification: `backend/src/main/resources/db/migration/V13__three_boards_and_blocking.sql:134`. Labels are set by hand: `tracker/board/LabelController.java:82` | F7 |
+| Cutting a release hands it to testers, grouped by audience and area | A release can only be published: `backend/src/main/java/com/tcms/tracker/release/ReleaseController.java:113` | F8 |
+| Issues of different stacks that must ship together | No link from one issue to another exists in `backend/src/main/java/com/tcms/tracker/` | F9 |
+| A verdict per issue, then production, a smoke test and closing | One readiness verdict per release, computed from linked cases: `backend/src/main/java/com/tcms/tracker/release/ReadinessController.java:39` | F10 |
+| Test conditions written for each area of a cut release | Not built | F11 |
+| Test cases found or proposed for an issue by its area | A person links cases by hand: `backend/src/main/java/com/tcms/tracker/release/VerificationController.java:56`. An assistant can propose a case for review: `backend/src/main/java/com/tcms/repository/AiProposalController.java:35` | F12 |
+| The test repository, plans, runs, CI results, documentation and reports | Built: `docs/features.md` ("Writing Test Cases" to "Reports") | — |
+| AI proposes acceptance criteria and tasks for a rough story | Named as not built: `docs/features.md:885` | F13 |
+| One place that says what was done, what is in progress and what waits on me | An audit trail a person can filter: `backend/src/main/java/com/tcms/identity/AuditLogController.java:51`. An "Awaiting you" strip on My work: `frontend/src/features/board/AwaitingYou.tsx` | F14 |
+| Time, Staffing, Clients and Billing for larger organisations, out of a small team's way | Built and always present: `backend/src/main/java/com/tcms/time/`, `staffing/`, `crm/`, `billing/` | F15 |
+
+## 2. Vision and scope
+
+### The ask, verbatim
+
+> "The initial idea of the repo was to have a test case managment system with AI integration. It
+> quickly evolved into a full project management system. The problem i'm having is that i feels waaay
+> too much like a traditional system with an mcp slapped on top. It should be a place where 90% of the
+> work is done by AI and users can visualize what has been done and what is pending. We are missing
+> core features like media upload. Other than that the boards themselvs feel very heavy and old school.
+> In the age of AI coding it's almost impossible to follow proper scrum, so a kanban board is the way
+> to go. I need you to look at what exists and help me figure out how to modernize the system. For
+> example, when there is a new release, we build claude artifacts to help us organize our work
+> https://claude.ai/artifact/V6DFCMWGAL9iZZJGSQwPu3?sk=W6GsTKw4S5hY_UBiyrglPg - If we could have
+> something like this in the first place, it would be great. So during the dev process, tickets are
+> automatically categories by AI, when the release cut is made, they go to a new view that is for the
+> qa team so we can validate and move to production. On this topic - i think we have waaaay too many
+> permissions. Ideally we would have a manager of a project, that can change settings, add/remove
+> people and everyone in the project will have access to everything as we are generally working in
+> small teams" — Aleksandar Kotrulev, `/product:plan-system`, 2026-11-28
+
+### The product, in plain words
+
+A workspace where AI does most of the routine work and people see what was done, what is pending and
+what needs them. Work is built on one board with three columns: to do, in progress, in release. Each
+part of the product that is released on its own (backend, frontend, mobile) always has one open
+release, and an issue joins it when its work is merged. Cutting a release hands it to testers as a
+list grouped by audience and area, where they record a verdict per issue; after production and a
+smoke test the release is closed. Screenshots and recordings go on any issue or comment. A project has
+a Manager and Members. It is not a scrum tool, it holds no code, it deploys nothing, and it does not
+run development agents itself.
+
+| Journey | Who | Does | Ends up with | Features |
+|---|---|---|---|---|
+| J1 | Manager | Adds and removes people and changes the project's settings | A project where every Member can do everything else | F1 |
+| J2 | Member or their assistant | Pastes or drops a screenshot, a recording or a file on an issue or a comment | Media shown on the issue, up to 100 MB a file | F2 |
+| J3 | Manager | Says which stacks the project has | One open release per stack, always | F3 |
+| J4 | Member | Opens the board | To do, In progress (Working, In review) and In release by stack, on one screen; rough stories on the refinement board beside it | F4 |
+| J5 | Member and their assistant | Open a pull request for an issue and merge it | The card in review, then in its stack's open release, with nobody dragging it | F5 |
+| J6 | Anyone on a project | Adds their own key; a Manager sets up the project's server agent; asks the assistant on any screen | AI at hand, paid by whoever triggered it | F6 |
+| J7 | Nobody | An issue is created or changes | It has an area, an audience, a stack and one plain line saying what changed | F7 |
+| J8 | Manager | Cuts a stack's open release | A list for testers grouped by audience and area, and the stack's next release open | F8 |
+| J9 | Member | Says a frontend issue needs a backend issue | A warning at the cut when one would ship without the other, and both cut together | F9 |
+| J10 | Tester | Records pass or fail with a note and evidence on each issue; marks production and the smoke test | A closed release; failed issues back in progress | F10 |
+| J11 | Tester | Opens an area of a cut release | What to check and how, already written | F11 |
+| J12 | Tester | Accepts the test cases suggested for an issue, or a proposed new one | Cases linked to the issue, their results beside its verdict | F12 |
+| J13 | Member | Asks for a proposal on a rough story | Acceptance criteria and tasks to accept, edit or reject | F13 |
+| J14 | Anyone on a project | Opens home | What agents and people finished, what is in progress, what waits on them | F14 |
+| J15 | Company Admin | Switches Time, Staffing, Clients and Billing on or off | A team that uses none of them sees no trace of them | F15 |
+
+**The decision-maker is asked:** who may do what, what a person sees on the board and in a cut release,
+what AI may change on its own and what it only proposes, whose key pays, and what stops a release from
+closing. **Feature sessions decide:** how it works inside, listed in each spec's engineering calls for
+review.
+
+### Problem and why now
+
+The team builds with AI agents, and the product still assumes people do the work and file it by hand.
+Organising a release means building a one-off tracker outside the product every time; evidence lives
+in chat because an issue takes no files; the boards model a hand-off between departments a small team
+does not have; and nobody can see at a glance what the agents did overnight. Each release repeats the
+hand-built tracker, and each new person is granted one of nine roles nobody can explain.
+
+### Actors
+
+| Actor | What they are trying to get done | Role |
+|---|---|---|
+| Aleksandar Kotrulev, product owner | A product his own teams run releases in without side tools | decision-maker |
+| Manager | Keep the project's people and settings right, cut releases | primary user |
+| Member (developer, tester, analyst) | Refine, build, test and see what needs them | primary user |
+| Assistant (a person's own AI app) | Work an issue as its owner and report back | contributor |
+| Server agent (a project's AI) | Do the routine work nobody is at the keyboard for | contributor |
+| Company Admin | Create projects, invite people, decide which operations modules the company uses | contributor |
+| Account Manager, Finance | Run clients, staffing and billing in a larger organisation | informed |
+
+### What it must do
+
+- A project has two roles. A Manager changes its settings and adds or removes its people; a Member
+  does everything else in it. A company keeps Company Admin, Account Manager and Finance.
+- A person or their assistant attaches screenshots, recordings and files to any issue or comment.
+- Quality target: one attached file may be up to 100 MB — stated by Aleksandar, 2026-11-28.
+- A project names its stacks. Each stack has exactly one open release at a time.
+- Building work is followed on one board: To do, In progress (Working, In review), In release. Rough
+  stories are refined on a second board.
+- A card moves to In review when its pull request opens, and into its stack's open release when it
+  merges. A person or an assistant can always move it by hand.
+- A person runs AI on their own key for what they trigger. A Manager can set up a server agent for
+  work nobody is at the keyboard for. With neither, the work waits where people can see it.
+- An issue gets its area, audience, stack and a one-line plain summary without anyone typing them, and
+  a person can correct each one. A project has one list of areas, shared by issues, test cases and
+  the sections of a cut release.
+- A release goes Open, Cut, Closed. Cutting fixes its list as it stands, hands it to testers grouped
+  by audience and area, and opens the stack's next release.
+- An issue can need an issue of another stack. A cut says so when one would ship without the other.
+- A tester records pass or fail with a note and evidence on each issue of a cut release. A failed
+  issue goes back to In progress and stays in that release. A release closes after production and a
+  recorded smoke test, and not while a must-test issue is failed or untested.
+- Each area of a cut release comes with what to check and how.
+- For an issue, existing test cases of its area are suggested and missing ones proposed; a person
+  accepts them. Test cases stay optional.
+- A rough story gets proposed acceptance criteria and tasks; nothing AI proposes lands unreviewed.
+- Anyone on a project sees what was done, what is in progress and what waits on them, and what share
+  of issue changes AI made.
+- A Company Admin switches Time, Staffing, Clients and Billing on or off for the company.
+
+### Constraints
+
+- The product stays self-hosted and serves several companies from one instance, isolated from each
+  other — stated by the project's `CLAUDE.md`.
+- AI is built on the Anvil project (`~/RiderProjects/anvil`) — stated by Aleksandar, 2026-11-28.
+- Existing instances may be rebuilt; no stored grant, status or board has to be carried over — stated
+  by Aleksandar, 2026-11-28.
+- Work is sequential, one agent at a time, and the gates run on `shanks` — stated by the project's
+  `CLAUDE.md`.
+- The stack is inherited as detected; no version is upgraded by this plan.
+
+### Success
+
+- The first real release goes from cut to closed inside the product, grouped, summarised, tested and
+  with its verdicts recorded, and nobody builds a tracker for it by hand. Qualitative; Aleksandar
+  judges it on the first release run this way.
+- The share of issue changes made by an assistant or the server agent: baseline measured by F14 over
+  its first month in use, target `[TBD - Aleksandar, once the baseline exists]` (Q2).
+
+### Scope
+
+| In scope | Out of scope (refused) | Deferred (follow-up) |
+|---|---|---|
+| Two project roles; media on issues and comments; stacks and their open releases; the three-column board and the refinement board; cards following pull requests on GitHub; AI on a person's own key and a project's server agent; automatic area, audience, stack and summary; cutting, testing and closing a release; issues that ship together; drafted test conditions; test cases mapped by area; refinement proposals; the home feed; switching the operations modules | Sprints and velocity; the product running development agents, holding a repository or deploying to an environment; a read-only project role; custom or editable roles; removing Time, Staffing, Clients or Billing | From the release skill used today: the deploy checklist, the list of affected endpoints and the static code audit against each ticket. Git hosts other than GitHub. Storage quotas and storage beyond the local disk. Live push of board changes. Sharing a release view with a client who has no account |
+
+### Assumptions
+
+1. No read-only role: a stakeholder who should only look is not supported.
+2. Any Member may approve test cases, suites and plans; the per-project switch that stops a person
+   approving their own work stays.
+3. A Manager can invite a new person by email straight onto their project.
+4. A failed verdict sends the issue back to In progress and keeps it in the cut release; its fix
+   rejoins that release when merged, not the open one.
+5. Audience starts as customer facing, operator facing and internal, and a project can edit the list.
+6. A Manager can still edit the boards' columns; work-in-progress limits, swimlane choices and
+   readiness marks come off the default board.
+7. The product keeps saying "Issue"; "ticket" is the owner's shorthand for the same thing.
+8. Cutting takes the open release as it stands; before confirming, a person can push single issues to
+   the stack's next release.
+9. Dev, stage and production are where a release is said to be. The product records it and deploys
+   nothing.
+10. The smoke test is one recorded check per release (pass or fail, a note, evidence), not one per
+    issue.
+11. An issue with no pull request can be moved into the open release by hand or by an assistant.
+12. An assistant keeps acting as its owner and never with more reach than they have; a CI credential
+    stays narrower than a Member.
+13. The repository an issue's pull request lives in is a hint for its stack; the stack tag on the
+    issue is what counts.
+14. Operations modules stay as built behind their company roles; the switch only decides whether a
+    company sees them at all.
+
+### Risks
+
+| Risk | Likelihood | Impact | Mitigation |
+|---|---|---|---|
+| Anvil is pre-release, unpublished, and was never run against a real model provider | H | H | Q1 is settled before F6 is specced; F6's plan runs Anvil's own live checks first; every AI feature waits on F6 |
+| The release flow (F8 to F12) sits behind F6 and F7, so a slip in Anvil delays the headline journey | M | H | F7's area, audience and stack can be set by hand and by an assistant; if Anvil slips, F7's fields are split from its AI so F8 to F10 can go ahead |
+| Collapsing the roles breaks the checks that compare the permission spec, its copies and the seeded rows | H | M | F1 rewrites the roles spec first and changes the seed and the comparison tests in the same plan |
+| Automatic work silently does not happen in a project with no server agent | M | M | Waiting work is shown as waiting, and any Member can run it on their own key (D2); F14 lists it |
+| AI sorts an issue into the wrong area or audience and a tester misses it in the cut release | M | M | Every value is correctable; a new area needs a person's confirmation; the cut shows what was never confirmed |
+| A person's own key is spent on work they did not expect | M | M | AI runs on a person's key only for what that person triggered; usage is recorded per person |
+| A frontend release is cut without the backend change it needs | M | H | F9 warns at the cut and offers to cut both |
+| 100 MB files fill the instance's disk | M | M | F2 states the limit and shows usage; quotas are deferred and named |
+| Fifteen features for one owner to interview | H | M | The order gives something usable after each feature; the operations switch is last |
+
+## 3. The skeleton
+
+### Stack and versions
+
+| Dimension | Choice | Version | Why | Evidence |
+|---|---|---|---|---|
+| Backend runtime | Java, Gradle | 21 | Inherited | detected — `backend/build.gradle.kts:12` |
+| Backend framework | Spring Boot, Spring Modulith | 3.5.6 | Inherited | detected — `backend/gradle/libs.versions.toml:2`, `backend/build.gradle.kts:17` |
+| Datastore | PostgreSQL, Flyway owns the schema | 17, migrations at `V15` | Inherited; row-level security has no substitute | detected — `compose.yaml:32`, `backend/src/main/resources/db/migration/V15__project_color.sql` |
+| Frontend | React, Vite, TypeScript, Tailwind, TanStack Query, React Router | 19.2, 8.2, 6.0, 4.3, 5, 7 | Inherited | detected — `frontend/package.json:49`, `:73`, `:72`, `:56`, `:42`, `:53` |
+| Agent tooling | `@tcms/client`, `@tcms/cli`, `@tcms/mcp` on Node | Node 22.12 or later, MCP SDK 1.32 | Inherited | detected — `packages/package.json:8`, `packages/mcp/package.json:23` |
+| Sign-in | The product's own sessions and API tokens; OpenID Connect, LDAP and social providers beside them | — | Inherited | detected — `backend/src/main/java/com/tcms/auth/JwtConfiguration.java:48`, `auth/ApiTokenAuthenticationFilter.java:84` |
+| File storage | The instance's local disk | — | Inherited | detected — `backend/src/main/java/com/tcms/storage/FilesystemAttachmentStore.java:28` |
+| AI runtime | Anvil gateway, a Node process beside the API | Anvil 0.x, pinned once released (Q1); Node 22 | The owner's own agent runtime: own-key chat, budgets and a usage record come with it | stated — Aleksandar, 2026-11-28; `proposed → approved` for the placement (D1) |
+| Model access | Through Anvil's model plug, on a person's own key or the project's server-agent key | — | No key of the instance's own is needed | stated — Aleksandar, 2026-11-28 (D2) |
+| Git host | GitHub, by inbound webhooks per project | — | Where the owner's teams keep code | `proposed → approved` (D8) |
+| CI | GitHub Actions on a self-hosted runner; gates on `shanks` | — | Inherited | detected — `.github/workflows/ci.yml`, `docs/specs/shanks-runner-details.md` |
+| Observability | The health endpoint only | — | Inherited; no tracing library is in the build | detected — `backend/build.gradle.kts` |
+
+**Version lane:** Java 21 with Spring Boot 3.5, Postgres 17, React 19, Node 22. Nothing is upgraded.
+The one new runtime dependency is Anvil, at one exact version across all its packages.
+
+### Architecture
+
+**Style:** a modular monolith (Spring Modulith, one package per module) with one gateway process
+beside it for AI. The monolith is what exists; the gateway is earned because Anvil is TypeScript and
+the API is Java, and because the product already ships a Node MCP server the gateway can front.
+
+**Rejected:** calling a model from the Java backend (a second agent runtime to write and no own-key
+chat); the product running development agents itself (needs runners, repository access and cost
+controls it has none of); rewriting the 45 MCP tools into the gateway's process (the gateway fronts
+the existing server instead).
+
+**Patterns in play:**
+
+- Events between modules (`CompanyScopedEvent`) — inherited; cross-module calls outside the five
+  foundation modules are refused by `backend/src/test/java/com/tcms/architecture/ArchitectureRules.java:57`.
+- AI work as stored jobs — earned because unattended work has to survive a gateway restart and be
+  visible while it waits for a key (D2).
+- AI reaches data only through the REST API and the existing tools, as the person who triggered it or
+  as the server agent — earned because tenancy and permissions are enforced there and nowhere else (D3).
+
+**Modules:** the existing ones are unchanged. One is added:
+
+| Module | Schema | Owning area | Public surface | Split trigger |
+|---|---|---|---|---|
+| `assist` (new) | Its own tables in the one database, `company_id` first like every other | Assistant | AI jobs and a project's server-agent settings, over the REST API; reacts to events from `tracker` | None met |
+
+**Repository layout:** one repo: `backend/`, `frontend/`, `packages/` (`client`, `cli`, `mcp`, and the
+new `gateway`), `deploy/`, `docs/`.
+
+```mermaid
+flowchart LR
+  P[Person in the browser] --> SPA[Web app]
+  SPA --> API[API, Spring Boot]
+  SPA --> GW[Assistant gateway, Anvil]
+  A[A person's own assistant] --> GW
+  GW --> MCP[MCP tools, packages/mcp]
+  MCP --> API
+  GW --> M[Model provider]
+  GH[GitHub] -- webhooks --> API
+  API --> DB[(PostgreSQL 17)]
+  API --> FS[(Files on disk)]
+  API -- AI jobs --> GW
+```
+
+### Areas
+
+| Area | Purpose | Serves | Trees | Agents |
+|---|---|---|---|---|
+| Shared surface | The contract, the schema, storage, the app shell, the command line and tools, deployment | all | `docs/specs/openapi.yaml`, `frontend/src/api/**`, `packages/client/**`, `packages/cli/**`, `packages/mcp/**`, `backend/src/main/resources/db/migration/**`, `backend/src/main/java/com/tcms/storage/**`, `frontend/src/app/**`, `frontend/src/components/**`, `frontend/src/lib/**`, `compose.yaml`, `deploy/**`, `.github/workflows/**`, `docs/features.md` | `tooling-engineer`, `data-architect`, `be-java`, `fe-react`, `devops-engineer` |
+| Access and project setup | Who may do what, and a project's own settings and lists | E1 | `backend/src/main/java/com/tcms/identity/**`, `backend/src/main/java/com/tcms/auth/**`, `backend/src/main/java/com/tcms/project/**`, `frontend/src/features/settings/**`, `frontend/src/features/admin/**`, `frontend/src/features/projects/**`, `docs/specs/2026-07-30-tcms-roles-permissions-naming.md`, `docs/specs/permission-matrix-summary.md` | `be-java`, `data-architect`, `fe-react`, `qa-api-java`, `qa-security` |
+| Work | Issues, their comments and the boards | E2, E4 | `backend/src/main/java/com/tcms/tracker/*.java`, `backend/src/main/java/com/tcms/tracker/board/**`, `backend/src/main/java/com/tcms/work/**`, `frontend/src/features/tracker/**`, `frontend/src/features/board/**` | `be-java`, `data-architect`, `fe-react`, `qa-api-java`, `qa-ui-java` |
+| Releases | Stacks, a release from open to closed, verdicts | E5 | `backend/src/main/java/com/tcms/tracker/release/**`, `frontend/src/features/releases/**` | `be-java`, `data-architect`, `fe-react`, `qa-api-java`, `qa-ui-java` |
+| Assistant | AI in the product: keys, the server agent, jobs, the in-app assistant | E3 | `packages/gateway/**` (new), `backend/src/main/java/com/tcms/assist/**` (new), `backend/src/main/java/com/tcms/tracker/agent/**`, `frontend/src/features/assistant/**` (new), `frontend/src/features/account/**` | `be-node`, `be-java`, `fe-react`, `tooling-engineer`, `devops-engineer`, `qa-llm-java` |
+| Test repository | Test cases, their areas and proposals | E5 | `backend/src/main/java/com/tcms/repository/**`, `frontend/src/features/cases/**`, `frontend/src/features/proposals/**` | `be-java`, `fe-react`, `qa-api-java` |
+| Integrations | Connections to outside systems, notifications | E4 | `backend/src/main/java/com/tcms/integration/**` | `be-java`, `qa-api-java`, `qa-security` |
+| Home and operations | The home feed; Time, Staffing, Clients and Billing | E6, E7 | `frontend/src/features/dashboard/**`, `backend/src/main/java/com/tcms/time/**`, `backend/src/main/java/com/tcms/staffing/**`, `backend/src/main/java/com/tcms/crm/**`, `backend/src/main/java/com/tcms/billing/**`, `frontend/src/features/time/**`, `frontend/src/features/staffing/**`, `frontend/src/features/clients/**`, `frontend/src/features/billing/**` | `be-java`, `fe-react`, `qa-api-java`, `qa-ui-java` |
+
+Test design for every area is `qa-test-planner` and `qa-test-case-designer`; documentation is
+`documenter` or `feature-documenter`.
+
+**Capabilities with no agent:** publishing Anvil's first release (Q1) is the owner's own step in the
+Anvil repository. Creating the GitHub webhook and its secret in each repository is a person's step,
+written into F5's plan as a human task.
+
+### Auth
+
+The product signs people in itself (password, OpenID Connect, LDAP, social providers) and issues its
+own session; an assistant or a CI pipeline carries an API token whose reach is its owner's, never
+more. Roles after F1: **Manager** and **Member** on a project; **Company Admin**, **Account Manager**
+and **Finance** on a company; **Instance Admin** on the instance. Code checks permissions and never
+role names, and the catalogue shrinks to what those roles can tell apart. Every check is enforced at
+the API, with row-level security in the database behind it; a person reads nothing of a project they
+hold no grant on and nothing of another company. The gateway learns who the user is from the
+product's own session and calls the API as that person, or as the project's server agent.
+
+### Shared entities
+
+| Entity | Owner area | One line |
+|---|---|---|
+| Role grant | Access and project setup | A person or team holding Manager or Member on a project, or a company role |
+| Issue | Work | A unit of work with a key, a status, one stack, an area and an audience |
+| Issue dependency | Work | One issue needing another, across stacks: they ship together |
+| Attachment | Shared surface | A stored file hanging off an issue, a comment, a verdict or any earlier owner |
+| Repository | Access and project setup | Where a project's code is; a hint for an issue's stack and the target of a webhook |
+| Stack | Releases | One separately released part of a project's product, with exactly one open release |
+| Release | Releases | A stack's set of issues, Open, then Cut, then Closed |
+| Verdict | Releases | A tester's pass or fail on one issue of a cut release, with a note and evidence |
+| Area | Access and project setup | One of a project's functional areas; one list for issues, test cases and release sections |
+| AI job | Assistant | One piece of AI work, with who triggered it, whose key it runs on and whether it is waiting |
+| Server agent | Assistant | A project's own AI configuration, set by a Manager |
+
+### Cross-cutting conventions
+
+| Concern | Convention |
+|---|---|
+| Contract | `docs/specs/openapi.yaml` first, both generated copies regenerated, both sides adapted in one commit (`CLAUDE.md`, "Working agreement") |
+| Error envelope | `application/problem+json` on every refusal: `backend/src/main/java/com/tcms/api/Problem.java:14`, `api/ProblemWriter.java:43` |
+| Ids | UUID in every path and foreign key; a per-project key (`ACME-124`) is what people type |
+| Pagination | `{ items, page, size, total }`: `docs/specs/openapi.yaml:31` |
+| Dates and time zones | Instants in UTC; calendar dates as dates with no time: `backend/src/main/java/com/tcms/tracker/Issue.java:126`, `:186` |
+| Tenancy | `company_id` first on every company-owned table, forced row-level security, company taken from the session only: `docs/specs/tenancy-invariants.md`. The gateway holds no data of its own outside it |
+| Config and secrets | A required property is `${VAR}` with no colon (`CLAUDE.md`); a stored secret goes through `backend/src/main/java/com/tcms/integration/SecretCipher.java`; a person's own model key is never stored by the product |
+| Migrations | Continue from `V16`. Rebuild is allowed (D5): a migration may drop or replace seeded roles, statuses and boards without carrying rows over |
+| Telemetry base | None in the backend today and none added by this plan. AI usage is recorded by Anvil's own usage record, per person and per project |
+| App shell | The 48px top bar with launcher, project switcher and project tabs: `frontend/src/app/TopBar.tsx`. New screens are tabs or launcher entries, never a second shell |
+
+## 4. Epics
+
+| Epic | Goal | In plain English | Features |
+|---|---|---|---|
+| E1 | When this is done, **a project's Manager** can **add and remove people and change settings while every Member does everything else** so that **the roles a project grants fall from four to two** | You are on a project or you are not; one person looks after its people and settings | F1 |
+| E2 | When this is done, **members and their assistants** can **put screenshots, recordings and files of up to 100 MB on any issue or comment** so that **an issue's evidence is on the issue, where today an issue takes no file at all** | Paste the screenshot where the conversation is | F2 |
+| E3 | When this is done, **anyone on a project** can **have AI sort, summarise and draft for them on their own key or the project's server agent** so that **the share of issue changes made by AI rises from the baseline F14 measures to `[TBD - Aleksandar]` (Q2)** | The routine typing is done before you look | F6, F7, F13 |
+| E4 | When this is done, **a team** can **follow all building work on one three-column board that moves with its pull requests** so that **a project's boards fall from three to two and no card is moved by hand for a merge** | One board you watch, not three you maintain | F4, F5 |
+| E5 | When this is done, **a team** can **take each stack's release from open through cut to closed with a verdict on every issue** so that **the first real release needs no tracker built by hand (Aleksandar judges)** | Testers test the release in the product and close it there | F3, F8, F9, F10, F11, F12 |
+| E6 | When this is done, **anyone on a project** can **see what was done, what is in progress and what waits on them** so that **the share of work AI did is a number on screen, where today there is none** | Open the product and know where things stand | F14 |
+| E7 | When this is done, **a Company Admin** can **switch Time, Staffing, Clients and Billing on or off** so that **a company using none of them sees zero entries, panels or fields for them** | Larger organisations keep them; a small team never meets them | F15 |
+
+## 5. Features side by side
+
+| Feature | Epic | Areas and trees | Depends on | Refined beside | Built beside |
+|---|---|---|---|---|---|
+| F1 Two project roles | E1 | Access and project setup: `backend/src/main/java/com/tcms/identity/**`, `backend/src/main/java/com/tcms/auth/**`, `frontend/src/features/settings/**`, `docs/specs/2026-07-30-tcms-roles-permissions-naming.md`, `docs/specs/permission-matrix-summary.md`. Shared surface: `docs/specs/openapi.yaml`, `backend/src/main/resources/db/migration/**`, `frontend/src/lib/**`, `packages/mcp/**` | — | — | — |
+| F2 Media on issues and comments | E2 | Work: `backend/src/main/java/com/tcms/tracker/*.java`, `frontend/src/features/tracker/**`. Shared surface: `backend/src/main/java/com/tcms/storage/**`, `docs/specs/openapi.yaml`, `backend/src/main/resources/db/migration/**`, `packages/mcp/**`, `packages/cli/**` | F1 — who may attach and delete | F3, F4, F5, F6, F15 | — |
+| F3 Stacks, each with one open release | E5 | Releases: `backend/src/main/java/com/tcms/tracker/release/**`, `frontend/src/features/releases/**`. Access and project setup: `backend/src/main/java/com/tcms/project/**`, `frontend/src/features/settings/**`. Shared surface: `docs/specs/openapi.yaml`, `backend/src/main/resources/db/migration/**` | F1 — a Manager configures stacks | F2, F6, F15 | — |
+| F4 The three-column board | E4 | Work: `backend/src/main/java/com/tcms/tracker/board/**`, `backend/src/main/java/com/tcms/work/**`, `frontend/src/features/board/**`. Shared surface: `docs/specs/openapi.yaml`, `backend/src/main/resources/db/migration/**`, `packages/mcp/**` | F3 — the Stack and the open release the third column shows | F2, F6, F15 | — |
+| F5 Cards follow pull requests | E4 | Integrations: `backend/src/main/java/com/tcms/integration/**`. Work: `backend/src/main/java/com/tcms/tracker/*.java`. Access and project setup: `frontend/src/features/settings/**`. Shared surface: `docs/specs/openapi.yaml`, `backend/src/main/resources/db/migration/**` | F4 — the statuses a pull request moves a card between | F2, F6, F15 | — |
+| F6 Connect AI | E3 | Assistant: `packages/gateway/**`, `backend/src/main/java/com/tcms/assist/**`, `frontend/src/features/assistant/**`, `frontend/src/features/account/**`. Shared surface: `docs/specs/openapi.yaml`, `backend/src/main/resources/db/migration/**`, `frontend/src/app/**`, `compose.yaml`, `deploy/**` | F1 — a Manager sets up the server agent, and the roles the tools are filtered by | F2, F3, F4, F5, F15 | — |
+| F7 Area, audience and stack sorted automatically | E3 | Work: `backend/src/main/java/com/tcms/tracker/*.java`, `frontend/src/features/tracker/**`. Access and project setup: `backend/src/main/java/com/tcms/project/**`. Test repository: `backend/src/main/java/com/tcms/repository/**`. Assistant: `backend/src/main/java/com/tcms/assist/**`, `packages/gateway/**`. Shared surface: `docs/specs/openapi.yaml`, `backend/src/main/resources/db/migration/**` | F6 — AI jobs and whose key they run on; F3 — the Stack an issue is tagged with | F15 | — |
+| F8 Cut a release | E5 | Releases: `backend/src/main/java/com/tcms/tracker/release/**`, `frontend/src/features/releases/**`. Work: `frontend/src/features/board/**`. Shared surface: `docs/specs/openapi.yaml`, `backend/src/main/resources/db/migration/**`, `packages/mcp/**` | F4 — the In release column the cut is made from; F7 — the area and audience a cut release is grouped by | F15 | — |
+| F9 Issues that ship together | E5 | Work: `backend/src/main/java/com/tcms/tracker/*.java`, `frontend/src/features/tracker/**`, `frontend/src/features/board/**`. Releases: `backend/src/main/java/com/tcms/tracker/release/**`. Shared surface: `docs/specs/openapi.yaml`, `backend/src/main/resources/db/migration/**` | F8 — the cut that warns | F15 | — |
+| F10 Test and close a cut release | E5 | Releases: `backend/src/main/java/com/tcms/tracker/release/**`, `frontend/src/features/releases/**`. Shared surface: `backend/src/main/java/com/tcms/storage/**`, `docs/specs/openapi.yaml`, `backend/src/main/resources/db/migration/**`, `packages/mcp/**` | F8 — a cut release to test; F2 — media as a verdict's evidence | F15 | — |
+| F11 Test conditions drafted at the cut | E5 | Releases: `backend/src/main/java/com/tcms/tracker/release/**`, `frontend/src/features/releases/**`. Assistant: `backend/src/main/java/com/tcms/assist/**`, `packages/gateway/**`. Shared surface: `docs/specs/openapi.yaml`, `backend/src/main/resources/db/migration/**` | F10 — the tester's view the conditions appear in; F6 — AI jobs | F15 | — |
+| F12 Test cases mapped to issues by area | E5 | Test repository: `backend/src/main/java/com/tcms/repository/**`, `frontend/src/features/cases/**`, `frontend/src/features/proposals/**`. Releases: `backend/src/main/java/com/tcms/tracker/release/**`, `frontend/src/features/releases/**`. Assistant: `backend/src/main/java/com/tcms/assist/**`. Shared surface: `docs/specs/openapi.yaml`, `backend/src/main/resources/db/migration/**` | F7 — the shared Area list; F10 — the verdict a case result sits beside | F15 | — |
+| F13 Story refinement proposals | E3 | Work: `backend/src/main/java/com/tcms/tracker/*.java`, `frontend/src/features/tracker/**`, `frontend/src/features/board/**`. Assistant: `backend/src/main/java/com/tcms/assist/**`, `packages/gateway/**`. Shared surface: `docs/specs/openapi.yaml`, `backend/src/main/resources/db/migration/**`, `packages/mcp/**` | F4 — the refinement board; F6 — AI jobs | F15 | — |
+| F14 What happened and what needs you | E6 | Home and operations: `frontend/src/features/dashboard/**`. Work: `frontend/src/features/board/**`. Assistant: `backend/src/main/java/com/tcms/assist/**`. Shared surface: `docs/specs/openapi.yaml`, `frontend/src/app/**`, `packages/mcp/**` | F10 — failed verdicts that wait on a person; F13 — proposals that wait on a person | F15 | — |
+| F15 Operations modules a company can switch off | E7 | Home and operations: `backend/src/main/java/com/tcms/time/**`, `backend/src/main/java/com/tcms/staffing/**`, `backend/src/main/java/com/tcms/crm/**`, `backend/src/main/java/com/tcms/billing/**`, `frontend/src/features/time/**`, `frontend/src/features/staffing/**`, `frontend/src/features/clients/**`, `frontend/src/features/billing/**`. Shared surface: `docs/specs/openapi.yaml`, `backend/src/main/resources/db/migration/**`, `frontend/src/app/**` | F1 — the company roles the switch sits behind | F2, F3, F4, F5, F6, F7, F8, F9, F10, F11, F12, F13, F14 | — |
+
+Nothing is built beside anything: every feature edits `docs/specs/openapi.yaml` and adds to
+`backend/src/main/resources/db/migration/**`, where two plans at once would collide on the next
+migration number, and the project's own rule is one agent at a time. Once F1 is specced, F2 and F6 can
+each be refined beside F3, F4 and F5, since media and AI bind only to what §3 and F1 fix. F3, F4 and
+F5 are not refined beside each other: F4 draws the Stack F3 defines, and F5 moves cards between the
+statuses F4 settles. F15 touches nothing the others decide.
+
+The longest chain is F1, F6, F7, F8, F10, F12. The edge that would shorten it most is F8 waiting on
+F7: a cut release grouped by area and audience set by hand would free the whole release flow from F6
+and from Anvil's release (Q1).
+
+## Decisions
+
+**D1 — AI runs in an Anvil gateway process beside the API; the Java backend never calls a model.**
+The gateway fronts the existing `packages/mcp` server, so no tool is rewritten. Cost: a second runtime
+to deploy and watch, an extra hop on every tool call, and a dependency on a kit with no release yet.
+
+**D2 — Whoever triggers AI pays for it.** A person's action runs on that person's own key, held in
+their browser. Work nobody is at the keyboard for runs on the project's server agent, which a Manager
+sets up. With neither, the work waits where people can see it and any Member can run it. Cost:
+automatic sorting and drafting do not happen in a project that has no server agent until somebody
+runs them.
+
+**D3 — AI reaches data only through the REST API and the existing tools, as the triggering person or
+as the server agent.** Cost: no direct database reads for speed; a tool the AI needs that does not
+exist is built as a tool first.
+
+**D4 — A project has two roles, Manager and Member; a company keeps Company Admin, Account Manager and
+Finance; Viewer, Test Engineer, Test Lead and Project Manager go.** Code still checks permissions and
+never role names. Cost: no read-only stakeholder; the roles spec, its two copies, the seeded rows and
+the tests that compare them are rewritten; approvals are no longer a tier, only a per-project switch.
+
+**D5 — Existing instances may be rebuilt.** No migration carries an old grant, status or board over.
+Cost: the lab and any other instance is re-seeded when F1, F3 and F4 land.
+
+**D6 — Building work is one board: To do, In progress (Working, In review), In release. Refinement
+keeps its own board. Testing leaves the issue workflow.** Cost: the three seeded boards, the QA board
+and the statuses Ready for test, In test and Ready to deploy are retired; what the QA board's card
+showed (linked cases and their results) moves to the cut release.
+
+**D7 — Every buildable issue has one stack; every stack has exactly one open release; a release is
+Open, then Cut, then Closed.** Cost: a release is no longer planned ahead as a dated version, so the
+roadmap, the calendar and the release burn-up, which read planned releases, have to be re-based or
+retired (Q3).
+
+**D8 — An issue joins its stack's open release when its pull request merges; GitHub is the only host
+connected.** Cost: a project on another host moves cards by hand or by its assistants.
+
+**D9 — Cutting takes the open release as it stands; a failed issue stays in the cut release.** Cost:
+there is no way to assemble a release from hand-picked issues beyond pushing single ones to the next.
+
+**D10 — A project has one list of areas, shared by issues, test cases and the sections of a cut
+release; it replaces the Feature classification on test cases.** Cost: the classification screens and
+the case filters that name "Feature" change; AI may propose a new area but a person confirms it.
+
+**D11 — An issue can need an issue of another stack, and the two ship together.** A cut warns when
+one would go without the other and offers to cut both. Cost: a new kind of link between issues, shown
+on the board and enforced at the cut and at closing.
+
+**D12 — Time, Staffing, Clients and Billing stay as built; a company can switch each off.** Cost: every
+screen, panel and field of the four has to honour the switch.
+
+**D13 — One attached file may be up to 100 MB.** Cost: ten times today's cap on the instance's local
+disk, with quotas deferred.
+
+**D14 — Success is judged twice:** the first release run without a hand-built tracker, and the share
+of issue changes AI made, with its target set once a baseline exists (Q2).
+
+**D15 — Three decision records were offered on 2026-11-28 (for D1, D4, and D6 with D7) and the
+approval did not take them up, so none is written.** The decisions stand here. Cost: a reader of the
+code finds the reasons in this plan and not in `docs/adr/`.
+
+## Answered questions (2026-11-28)
+
+- **O1 — Who does the AI work:** both; the product runs small automatic jobs itself and development
+  work stays with each person's own assistant.
+- **O2 — Which AI runtime:** Anvil. A person's own key by default; a server agent where the project's
+  Manager has set one up.
+- **O3 — Which roles:** Manager and Member on a project; the company's operations roles (Account
+  Manager, Finance) stay.
+- **O4 — What happens to Time, Staffing, Clients and Billing:** they stay, for larger organisations,
+  and are not the focus.
+- **O5 — Which boards:** the refinement board stays, the building board is the default, and the QA
+  board becomes a list of releases testers work through.
+- **O6 — What the building board looks like:** three columns, To do, In progress and In release, with
+  In progress split into Working and In review.
+- **O7 — What "Ready to deploy" was for:** nothing; after the merge the issue is in the release.
+- **O8 — How an issue belongs to a stack:** a tag on the issue, with its repository as a hint.
+- **O9 — What about work across stacks:** a frontend task needs its backend task on the environment,
+  so they are released together.
+- **O10 — What a release goes through:** merged work is on dev in the open release; the cut moves it
+  to stage where testers test; then production and a smoke test; then it is closed. Open, Cut, Closed.
+- **O11 — What a tester records:** a verdict per issue. Test cases are optional, with a workflow to
+  create them and map existing ones to issues by the area AI sorted them into.
+- **O12 — Which AI jobs come first:** sorting and summarising issues, drafting test conditions at the
+  cut, the home feed, and refining rough stories.
+- **O13 — Is an issue's area the same as a test case's Feature:** yes, one shared list called Area.
+- **O14 — How cards move:** agents report and people can drag, and cards also follow pull requests.
+- **O15 — How success is judged:** both the release signal and the agent share.
+- **O16 — How large a file may be:** 100 MB.
+- **O17 — What happens to existing instances:** rebuilding is fine.
+
+## Open questions
+
+| # | Question | Options | Blocks | Owner |
+|---|---|---|---|---|
+| Q1 | How does this repository get Anvil, which has no release (every package is `0.0.0` and private)? | A. Publish Anvil's first release to GitHub Packages and pin one exact version (Anvil's own install path) · B. Vendor tarballs built from the Anvil checkout | F6 | Aleksandar — "I will fix Anvil", 2026-11-28 |
+| Q2 | What share of issue changes should AI make? | A number named after F14 has measured a month's baseline | — (it is E3's target; no feature waits on it) | Aleksandar |
+| Q3 | Releases stop being planned ahead as dated versions (D7). What happens to the roadmap, the release calendar and the release burn-up, which read planned releases? | A. Keep an optional target date on the open release and re-base the three on it · B. Retire the roadmap and calendar, keep the burn-up per open release · C. Retire all three | F3 | Aleksandar |
+
+## 6. Features
+
+### F1 — Two project roles
+
+**Epic:** E1 · **Command:** `/product:plan-feature`
+**Deliverable:** an approved spec in `docs/specs/` and its implementation plan in `docs/plans/`, no question left open, both committed.
+**Depends on:** —
+**Brief:** A project has a Manager, who changes its settings and adds or removes its people, and
+Members, who do everything else in it; a Manager can invite a new person by email straight onto the
+project. The company keeps Company Admin, Account Manager and Finance, and the instance its Instance
+Admin. In: the two roles replacing Viewer, Test Engineer, Test Lead and Project Manager; the
+permission catalogue shrunk to what the remaining roles can tell apart; the people and roles screens;
+what an assistant's or a CI credential's reach becomes; the rewritten roles spec and its copies. Out:
+switching the operations modules (F15); who may configure AI (F6 binds to Manager). Builds on §3's
+Auth and Role grant, and on D4 and D5: code checks permissions and never role names, and no existing
+grant is carried over.
+
+### F2 — Media on issues and comments
+
+**Epic:** E2 · **Command:** `/product:plan-feature`
+**Deliverable:** an approved spec in `docs/specs/` and its implementation plan in `docs/plans/`, no question left open, both committed.
+**Depends on:** F1 (who may attach and delete).
+**Brief:** A person pastes or drops a screenshot, a screen recording or any file onto an issue or a
+comment and it is shown there, images and video inline; an assistant attaches the same way from the
+command line and over MCP. In: files of up to 100 MB on issues and comments, pasting and dropping,
+inline display, removing a file, what the instance's disk usage shows. Out: evidence on a verdict
+(F10 reuses this); quotas and storage beyond the local disk (deferred). Builds on §3's Attachment and
+the existing file storage, and on D13.
+
+### F3 — Stacks, each with one open release
+
+**Epic:** E5 · **Command:** `/product:plan-feature`
+**Deliverable:** an approved spec in `docs/specs/` and its implementation plan in `docs/plans/`, no question left open, both committed.
+**Depends on:** F1 (a Manager configures stacks).
+**Brief:** A Manager says which separately released parts the project's product has (Backend,
+Frontend, Mobile, as the project needs); every buildable issue carries one stack, and every stack
+always has exactly one open release that a finished issue can be placed in. A release is Open, then
+Cut, then Closed. In: the project's stack list, the stack on an issue set by a person or an assistant,
+the open release per stack and how its name or version is given, the release list, and what replaces
+today's Planned and Released states. Out: the board that shows it (F4); a merge placing an issue
+(F5); AI setting the stack (F7); cutting (F8); testing and closing (F10). Builds on §3's Stack,
+Release and Repository, and on D5 and D7; Q3 is asked here.
+
+### F4 — The three-column board
+
+**Epic:** E4 · **Command:** `/product:plan-feature`
+**Deliverable:** an approved spec in `docs/specs/` and its implementation plan in `docs/plans/`, no question left open, both committed.
+**Depends on:** F3 (the Stack and the open release the third column shows).
+**Brief:** A team follows all building work on one board: To do, In progress split into Working and In
+review, and In release, where each stack's open release lists its issues. Rough stories and epics are
+refined on a second board until they are ready to build. In: the two seeded boards and their short
+workflow replacing the three boards and eleven statuses; the card's face; moving a card by hand, by
+keyboard and by an assistant; Blocked; what a Manager may still change about the columns. Out: a pull
+request moving a card (F5); the cut button's behaviour (F8); the dependency mark on a card (F9);
+proposals on the refinement board (F13). Builds on §3's Issue, Stack and Release, and on D5 and D6:
+testing states leave the workflow.
+
+### F5 — Cards follow pull requests
+
+**Epic:** E4 · **Command:** `/product:plan-feature`
+**Deliverable:** an approved spec in `docs/specs/` and its implementation plan in `docs/plans/`, no question left open, both committed.
+**Depends on:** F4 (the statuses a pull request moves a card between).
+**Brief:** A pull request that names an issue moves its card to In review when it opens and into the
+issue's stack's open release when it merges, even when the assistant that did the work forgets to
+report. In: connecting a project's GitHub repositories, how a pull request names its issue, what a
+closed or reopened pull request does, what the issue's history records, and the hint a repository
+gives about an issue's stack. Out: other git hosts (deferred); reading code, diffs or review
+comments. Builds on §3's Repository, Issue and Release, and on D8.
+
+### F6 — Connect AI
+
+**Epic:** E3 · **Command:** `/product:plan-feature`
+**Deliverable:** an approved spec in `docs/specs/` and its implementation plan in `docs/plans/`, no question left open, both committed.
+**Depends on:** F1 (a Manager sets up the server agent, and the roles the tools are filtered by).
+**Brief:** A person adds their own model key and from then on asks an assistant on any screen, which
+answers using the product's own tools as that person; a Manager sets up the project's server agent
+for work nobody is at the keyboard for; AI work that has no key to run on waits where people can see
+it. In: the Anvil gateway beside the API and how it is deployed, own key and server agent, the in-app
+assistant, AI jobs with who triggered them and who paid, limits on spend, and connecting an outside
+assistant through the gateway. Out: any particular automatic job (F7, F11, F12, F13, F14 each bring
+their own). Builds on §3's AI job and Server agent and on D1, D2 and D3; Q1 is settled before this
+feature is specced.
+
+### F7 — Area, audience and stack sorted automatically
+
+**Epic:** E3 · **Command:** `/product:plan-feature`
+**Deliverable:** an approved spec in `docs/specs/` and its implementation plan in `docs/plans/`, no question left open, both committed.
+**Depends on:** F6 (AI jobs and whose key they run on); F3 (the Stack an issue is tagged with).
+**Brief:** When an issue is created or changes it gets an area, an audience, a stack and one plain
+line saying what changed, without anyone typing them; a person or an assistant can set or correct
+each by hand, and everything works by hand where no AI is connected. In: the project's one Area list
+replacing the Feature classification on test cases, the audience list (customer facing, operator
+facing, internal to start), AI proposing a new area for a person to confirm, the plain summary, and
+marking what a person has confirmed. Out: grouping a cut release by them (F8); mapping test cases by
+area (F12). Builds on §3's Area, Issue and AI job, and on D2 and D10.
+
+### F8 — Cut a release
+
+**Epic:** E5 · **Command:** `/product:plan-feature`
+**Deliverable:** an approved spec in `docs/specs/` and its implementation plan in `docs/plans/`, no question left open, both committed.
+**Depends on:** F4 (the In release column the cut is made from); F7 (the area and audience a cut release is grouped by).
+**Brief:** A Manager cuts a stack's open release: its list of issues is fixed as it stands, it is
+handed to testers as a view grouped by audience and then by area, each issue with its plain summary,
+and the stack's next release opens at the same moment. In: the cut and its confirmation, pushing
+single issues to the next release before confirming, the grouped view with its counts, filters and
+search, an owner per area, and what an issue with no area or audience looks like at the cut. Out:
+recording verdicts and closing (F10); the dependency warning (F9); test conditions (F11). Builds on
+§3's Release, Stack, Area and Issue, and on D7 and D9.
+
+### F9 — Issues that ship together
+
+**Epic:** E5 · **Command:** `/product:plan-feature`
+**Deliverable:** an approved spec in `docs/specs/` and its implementation plan in `docs/plans/`, no question left open, both committed.
+**Depends on:** F8 (the cut that warns).
+**Brief:** A Member says that an issue needs an issue of another stack, such as a frontend task that
+cannot work until its backend task is on the environment; the board and the issue show the link, a
+cut warns when one would go to testers without the other and offers to cut both stacks' releases, and
+the same holds when a release is closed. In: the link and who may set it, an assistant setting it,
+the warning and the joint cut, what "at least as far along" means between two releases. Out: links
+between issues of the same stack; blocking as a status (it exists). Builds on §3's Issue dependency
+and Release, and on D11.
+
+### F10 — Test and close a cut release
+
+**Epic:** E5 · **Command:** `/product:plan-feature`
+**Deliverable:** an approved spec in `docs/specs/` and its implementation plan in `docs/plans/`, no question left open, both committed.
+**Depends on:** F8 (a cut release to test); F2 (media as a verdict's evidence).
+**Brief:** A tester works through a cut release on stage and records pass or fail on each issue with a
+note and evidence; an area is To do, In test or Tested and has an owner; a failed issue goes back to
+In progress and stays in this release until its fix is merged and it passes. When testing is done the
+release is marked as in production, one smoke test is recorded, and the release is closed. In:
+verdicts and who gave them, must-test issues and what stops a release from closing, the counts and
+filters by person, area state and result, the production mark, the smoke test, closing. Out: test
+conditions (F11); case results beside a verdict (F12); deploying anything. Builds on §3's Verdict,
+Release and Attachment, and on D7 and D9.
+
+### F11 — Test conditions drafted at the cut
+
+**Epic:** E5 · **Command:** `/product:plan-feature`
+**Deliverable:** an approved spec in `docs/specs/` and its implementation plan in `docs/plans/`, no question left open, both committed.
+**Depends on:** F10 (the tester's view the conditions appear in); F6 (AI jobs).
+**Brief:** When a release is cut, each of its areas gets a written set of what to check and how, drawn
+from its issues' descriptions, comments and linked specifications, for a tester to follow or to hand
+to their own assistant. In: when the drafting runs and on whose key, what a tester sees while it
+waits, editing and regenerating the text, and handing an area's conditions to an assistant. Out:
+turning conditions into test cases (F12). Builds on §3's AI job, Release and Area, and on D2.
+
+### F12 — Test cases mapped to issues by area
+
+**Epic:** E5 · **Command:** `/product:plan-feature`
+**Deliverable:** an approved spec in `docs/specs/` and its implementation plan in `docs/plans/`, no question left open, both committed.
+**Depends on:** F7 (the shared Area list); F10 (the verdict a case result sits beside).
+**Brief:** For an issue, the existing test cases of its area are suggested and a new case is proposed
+where none fits; a person accepts, edits or rejects each, and an accepted case is linked to the issue.
+In a cut release an issue's linked cases and their latest results are shown beside its verdict and can
+fill it in. Test cases stay optional: an issue with none is tested by its verdict alone. In: the
+suggestion and the proposal, accepting them, the results beside a verdict, running the linked cases
+from the release. Out: authoring cases by hand (built); a test run generated for a whole release.
+Builds on §3's Area, Verdict and AI job, and on the case proposals and issue-to-case links that
+exist; on D10.
+
+### F13 — Story refinement proposals
+
+**Epic:** E3 · **Command:** `/product:plan-feature`
+**Deliverable:** an approved spec in `docs/specs/` and its implementation plan in `docs/plans/`, no question left open, both committed.
+**Depends on:** F4 (the refinement board); F6 (AI jobs).
+**Brief:** On the refinement board a Member asks for a proposal on a rough story or epic and gets
+acceptance criteria and a breakdown into tasks, one stack each, to accept, edit or reject; an
+assistant can file the same proposal over MCP. Nothing proposed lands unreviewed. In: asking, the
+proposal and its review, what accepting creates, proposals several sessions apart on the same story.
+Out: writing the story's code; test-case proposals (F12). Builds on §3's Issue, Stack and AI job, and
+on D2.
+
+### F14 — What happened and what needs you
+
+**Epic:** E6 · **Command:** `/product:plan-feature`
+**Deliverable:** an approved spec in `docs/specs/` and its implementation plan in `docs/plans/`, no question left open, both committed.
+**Depends on:** F10 (failed verdicts that wait on a person); F13 (proposals that wait on a person).
+**Brief:** Opening the product shows, in plain language, what agents and people finished, what is in
+progress, and what waits on the reader: failed verdicts, proposals to review, AI work with no key to
+run on, questions left unanswered. It also shows what share of issue changes AI made, per project and
+over time. In: the home feed and what counts as "needs you", the plain-language digest and on whose
+key it is written, the agent-share figure and its baseline. Out: notifications by email or webhook
+(built); the audit trail (built). Builds on §3's AI job, Issue, Verdict and Release, and on D2 and
+D14; Q2's target is named from this feature's baseline.
+
+### F15 — Operations modules a company can switch off
+
+**Epic:** E7 · **Command:** `/product:plan-feature`
+**Deliverable:** an approved spec in `docs/specs/` and its implementation plan in `docs/plans/`, no question left open, both committed.
+**Depends on:** F1 (the company roles the switch sits behind).
+**Brief:** A Company Admin switches Time, Staffing, Clients and Billing on or off for the company; with
+one off, nobody in that company sees an entry, a panel or a field for it, nothing is deleted, and
+switching it back on shows everything again. In: the four switches and their defaults for a new
+company, every place each module shows itself, what the command line and the MCP tools answer for a
+module that is off. Out: changing what the four modules do; the Account Manager and Finance roles
+(kept as built). Builds on §3's Auth and on D12.
+
+## Close-out — every feature
+
+The session that `/product:plan-feature` runs for one feature does this before it stops, in this file.
+Another feature session may be running beside you: re-read this file immediately before these edits,
+and touch only your feature's task block and prompt block, the briefs and prompt blocks of later
+features, `## Decisions`, §3 lines a decision changes, the `## Open questions` rows that block your
+feature, `**Status:**`, the prompt table and the line above the blocks.
+
+**When the implementation plan is written and committed.** It is written only when no question about
+your feature is open: every row of `## Open questions` naming it under `Blocks` was put to the user and
+answered, and the plan's own `## Open questions` is empty. A question the user cannot answer now puts
+the feature on hold instead.
+
+1. **As built** — append `**As built (YYYY-MM-DD):** spec <path>, plan <path>` to your feature's task
+   block. Add any decision the spec made that changes §3, and append each one to `## Decisions` as a
+   dated `D<n>`, correcting the §3 line it changes and citing the `D<n>`. Move each `## Open questions`
+   row the interview answered to `## Answered questions` as `**O<n> — <question>: <answer>.**`, dated.
+   Never edit an earlier note.
+2. **Later features** — rewrite, in place, the brief and the prompt block of every later feature whose
+   assumptions your spec changed. If the interview split your feature, give the second half the next
+   free `F` id, its own task block, its rows in §5 and in the prompt table, and its own prompt block,
+   each placed where the feature is to be built in the order of implementation.
+3. **Status** — rewrite the header `**Status:**` line: the features specced and planned, the features
+   on hold, the next feature to run. Set your row's `State` to `specced (plan <NNN>)`.
+4. **Commit, then delete your prompt** — commit these edits with the spec and the plan, on the current
+   branch, by path. Then delete your feature's prompt block and update the line above the blocks, in a
+   follow-up commit `docs: delete F<n>'s prompt (<system plan>)`. If that leaves no block, rewrite
+   `**Status:**` one last time and `git mv` this file into `docs/plans/implemented/`, same name, in the
+   same commit, adding its row to that folder's README where there is one. When a queue says other
+   tasks of this plan are running beside you, do not commit at all: make the deletion your last edit,
+   and the queue commits everything together.
+
+**When the user puts the feature on hold:**
+
+1. **Draft** — write the answers so far into the spec draft in `docs/specs/`, with `**Status:** on hold`
+   and the open question that stopped it.
+2. **On hold** — append `**On hold (YYYY-MM-DD):** <reason> — spec draft <path>` to your feature's task
+   block, set your row's `State` to `on hold`, and rewrite `**Status:**`. A question still open goes
+   into `## Open questions` with your feature under `Blocks` and its owner.
+3. **Keep the prompt** — leave the prompt block as it is, and commit the draft and these edits
+   together. Running the prompt again resumes from the draft. When a queue runs this session, end
+   with the line `PLAN_QUEUE: BLOCKED F<n> on hold: <reason>`, so the queue stops at your block
+   instead of marking it done.
+
+## Prompts — one per feature
+
+Plan Queue runs one block at a time, top to bottom: the order of implementation. A block pasted into a
+fresh session runs the same way. F1 is next; F3 asks Q3 and F6 waits for Q1.
+
+| # | Feature | Epic | Depends on | Refined beside | State |
+|---|---|---|---|---|---|
+| F1 | Two project roles | E1 | none | — | live |
+| F2 | Media on issues and comments | E2 | F1 | F3, F4, F5, F6, F15 | live |
+| F3 | Stacks, each with one open release | E5 | F1 | F2, F6, F15 | live |
+| F4 | The three-column board | E4 | F3 | F2, F6, F15 | live |
+| F5 | Cards follow pull requests | E4 | F4 | F2, F6, F15 | live |
+| F6 | Connect AI | E3 | F1 | F2, F3, F4, F5, F15 | live |
+| F7 | Area, audience and stack sorted automatically | E3 | F6, F3 | F15 | live |
+| F8 | Cut a release | E5 | F4, F7 | F15 | live |
+| F9 | Issues that ship together | E5 | F8 | F15 | live |
+| F10 | Test and close a cut release | E5 | F8, F2 | F15 | live |
+| F11 | Test conditions drafted at the cut | E5 | F10, F6 | F15 | live |
+| F12 | Test cases mapped to issues by area | E5 | F7, F10 | F15 | live |
+| F13 | Story refinement proposals | E3 | F4, F6 | F15 | live |
+| F14 | What happened and what needs you | E6 | F10, F13 | F15 | live |
+| F15 | Operations modules a company can switch off | E7 | F1 | F2–F14 | live |
+
+No prompt is deleted yet.
+
+---
+
+### F1 — Two project roles
+
+````
+Depends on: none
+Skill: /product:plan-feature F1 of docs/plans/024-ai-first-workspace-system.md — Two project roles
+
+Run the `product:plan-feature` skill for F1 of this system plan: load it with the Skill tool and follow
+it in SYSTEM mode. This task is an interview. Ask every round with AskUserQuestion and wait for the
+answers; never settle a question for the user, whatever a queue's note about making the call says.
+
+A project has a Manager, who changes its settings and adds or removes its people, and
+Members, who do everything else in it; a Manager can invite a new person by email straight onto the
+project. The company keeps Company Admin, Account Manager and Finance, and the instance its Instance
+Admin. In: the two roles replacing Viewer, Test Engineer, Test Lead and Project Manager; the
+permission catalogue shrunk to what the remaining roles can tell apart; the people and roles screens;
+what an assistant's or a CI credential's reach becomes; the rewritten roles spec and its copies. Out:
+switching the operations modules (F15); who may configure AI (F6 binds to Manager). Builds on §3's
+Auth and Role grant, and on D4 and D5: code checks permissions and never role names, and no existing
+grant is carried over.
+
+Read the system plan's §2, §3, §5, D1–D15, the open questions that block F1 and task F1 first. Close
+out per its "Close-out — every feature" when the plan is written, or when the user puts F1 on hold.
+````
+
+### F2 — Media on issues and comments
+
+````
+Depends on: F1
+Skill: /product:plan-feature F2 of docs/plans/024-ai-first-workspace-system.md — Media on issues and comments
+
+Run the `product:plan-feature` skill for F2 of this system plan: load it with the Skill tool and follow
+it in SYSTEM mode. This task is an interview. Ask every round with AskUserQuestion and wait for the
+answers; never settle a question for the user, whatever a queue's note about making the call says.
+
+A person pastes or drops a screenshot, a screen recording or any file onto an issue or a
+comment and it is shown there, images and video inline; an assistant attaches the same way from the
+command line and over MCP. In: files of up to 100 MB on issues and comments, pasting and dropping,
+inline display, removing a file, what the instance's disk usage shows. Out: evidence on a verdict
+(F10 reuses this); quotas and storage beyond the local disk (deferred). Builds on §3's Attachment and
+the existing file storage, and on D13.
+
+Read the system plan's §2, §3, §5, D1–D15, the open questions that block F2 and task F2 first. Close
+out per its "Close-out — every feature" when the plan is written, or when the user puts F2 on hold.
+````
+
+### F3 — Stacks, each with one open release
+
+````
+Depends on: F2
+Skill: /product:plan-feature F3 of docs/plans/024-ai-first-workspace-system.md — Stacks, each with one open release
+
+Run the `product:plan-feature` skill for F3 of this system plan: load it with the Skill tool and follow
+it in SYSTEM mode. This task is an interview. Ask every round with AskUserQuestion and wait for the
+answers; never settle a question for the user, whatever a queue's note about making the call says.
+
+A Manager says which separately released parts the project's product has (Backend,
+Frontend, Mobile, as the project needs); every buildable issue carries one stack, and every stack
+always has exactly one open release that a finished issue can be placed in. A release is Open, then
+Cut, then Closed. In: the project's stack list, the stack on an issue set by a person or an assistant,
+the open release per stack and how its name or version is given, the release list, and what replaces
+today's Planned and Released states. Out: the board that shows it (F4); a merge placing an issue
+(F5); AI setting the stack (F7); cutting (F8); testing and closing (F10). Builds on §3's Stack,
+Release and Repository, and on D5 and D7; Q3 is asked here.
+
+Read the system plan's §2, §3, §5, D1–D15, the open questions that block F3 and task F3 first. Close
+out per its "Close-out — every feature" when the plan is written, or when the user puts F3 on hold.
+````
+
+### F4 — The three-column board
+
+````
+Depends on: F3
+Skill: /product:plan-feature F4 of docs/plans/024-ai-first-workspace-system.md — The three-column board
+
+Run the `product:plan-feature` skill for F4 of this system plan: load it with the Skill tool and follow
+it in SYSTEM mode. This task is an interview. Ask every round with AskUserQuestion and wait for the
+answers; never settle a question for the user, whatever a queue's note about making the call says.
+
+A team follows all building work on one board: To do, In progress split into Working and In
+review, and In release, where each stack's open release lists its issues. Rough stories and epics are
+refined on a second board until they are ready to build. In: the two seeded boards and their short
+workflow replacing the three boards and eleven statuses; the card's face; moving a card by hand, by
+keyboard and by an assistant; Blocked; what a Manager may still change about the columns. Out: a pull
+request moving a card (F5); the cut button's behaviour (F8); the dependency mark on a card (F9);
+proposals on the refinement board (F13). Builds on §3's Issue, Stack and Release, and on D5 and D6:
+testing states leave the workflow.
+
+Read the system plan's §2, §3, §5, D1–D15, the open questions that block F4 and task F4 first. Close
+out per its "Close-out — every feature" when the plan is written, or when the user puts F4 on hold.
+````
+
+### F5 — Cards follow pull requests
+
+````
+Depends on: F4
+Skill: /product:plan-feature F5 of docs/plans/024-ai-first-workspace-system.md — Cards follow pull requests
+
+Run the `product:plan-feature` skill for F5 of this system plan: load it with the Skill tool and follow
+it in SYSTEM mode. This task is an interview. Ask every round with AskUserQuestion and wait for the
+answers; never settle a question for the user, whatever a queue's note about making the call says.
+
+A pull request that names an issue moves its card to In review when it opens and into the
+issue's stack's open release when it merges, even when the assistant that did the work forgets to
+report. In: connecting a project's GitHub repositories, how a pull request names its issue, what a
+closed or reopened pull request does, what the issue's history records, and the hint a repository
+gives about an issue's stack. Out: other git hosts (deferred); reading code, diffs or review
+comments. Builds on §3's Repository, Issue and Release, and on D8.
+
+Read the system plan's §2, §3, §5, D1–D15, the open questions that block F5 and task F5 first. Close
+out per its "Close-out — every feature" when the plan is written, or when the user puts F5 on hold.
+````
+
+### F6 — Connect AI
+
+````
+Depends on: F5
+Skill: /product:plan-feature F6 of docs/plans/024-ai-first-workspace-system.md — Connect AI
+
+Run the `product:plan-feature` skill for F6 of this system plan: load it with the Skill tool and follow
+it in SYSTEM mode. This task is an interview. Ask every round with AskUserQuestion and wait for the
+answers; never settle a question for the user, whatever a queue's note about making the call says.
+
+A person adds their own model key and from then on asks an assistant on any screen, which
+answers using the product's own tools as that person; a Manager sets up the project's server agent
+for work nobody is at the keyboard for; AI work that has no key to run on waits where people can see
+it. In: the Anvil gateway beside the API and how it is deployed, own key and server agent, the in-app
+assistant, AI jobs with who triggered them and who paid, limits on spend, and connecting an outside
+assistant through the gateway. Out: any particular automatic job (F7, F11, F12, F13, F14 each bring
+their own). Builds on §3's AI job and Server agent and on D1, D2 and D3; Q1 is settled before this
+feature is specced.
+
+Read the system plan's §2, §3, §5, D1–D15, the open questions that block F6 and task F6 first. Close
+out per its "Close-out — every feature" when the plan is written, or when the user puts F6 on hold.
+````
+
+### F7 — Area, audience and stack sorted automatically
+
+````
+Depends on: F6
+Skill: /product:plan-feature F7 of docs/plans/024-ai-first-workspace-system.md — Area, audience and stack sorted automatically
+
+Run the `product:plan-feature` skill for F7 of this system plan: load it with the Skill tool and follow
+it in SYSTEM mode. This task is an interview. Ask every round with AskUserQuestion and wait for the
+answers; never settle a question for the user, whatever a queue's note about making the call says.
+
+When an issue is created or changes it gets an area, an audience, a stack and one plain
+line saying what changed, without anyone typing them; a person or an assistant can set or correct
+each by hand, and everything works by hand where no AI is connected. In: the project's one Area list
+replacing the Feature classification on test cases, the audience list (customer facing, operator
+facing, internal to start), AI proposing a new area for a person to confirm, the plain summary, and
+marking what a person has confirmed. Out: grouping a cut release by them (F8); mapping test cases by
+area (F12). Builds on §3's Area, Issue and AI job, and on D2 and D10.
+
+Read the system plan's §2, §3, §5, D1–D15, the open questions that block F7 and task F7 first. Close
+out per its "Close-out — every feature" when the plan is written, or when the user puts F7 on hold.
+````
+
+### F8 — Cut a release
+
+````
+Depends on: F7
+Skill: /product:plan-feature F8 of docs/plans/024-ai-first-workspace-system.md — Cut a release
+
+Run the `product:plan-feature` skill for F8 of this system plan: load it with the Skill tool and follow
+it in SYSTEM mode. This task is an interview. Ask every round with AskUserQuestion and wait for the
+answers; never settle a question for the user, whatever a queue's note about making the call says.
+
+A Manager cuts a stack's open release: its list of issues is fixed as it stands, it is
+handed to testers as a view grouped by audience and then by area, each issue with its plain summary,
+and the stack's next release opens at the same moment. In: the cut and its confirmation, pushing
+single issues to the next release before confirming, the grouped view with its counts, filters and
+search, an owner per area, and what an issue with no area or audience looks like at the cut. Out:
+recording verdicts and closing (F10); the dependency warning (F9); test conditions (F11). Builds on
+§3's Release, Stack, Area and Issue, and on D7 and D9.
+
+Read the system plan's §2, §3, §5, D1–D15, the open questions that block F8 and task F8 first. Close
+out per its "Close-out — every feature" when the plan is written, or when the user puts F8 on hold.
+````
+
+### F9 — Issues that ship together
+
+````
+Depends on: F8
+Skill: /product:plan-feature F9 of docs/plans/024-ai-first-workspace-system.md — Issues that ship together
+
+Run the `product:plan-feature` skill for F9 of this system plan: load it with the Skill tool and follow
+it in SYSTEM mode. This task is an interview. Ask every round with AskUserQuestion and wait for the
+answers; never settle a question for the user, whatever a queue's note about making the call says.
+
+A Member says that an issue needs an issue of another stack, such as a frontend task that
+cannot work until its backend task is on the environment; the board and the issue show the link, a
+cut warns when one would go to testers without the other and offers to cut both stacks' releases, and
+the same holds when a release is closed. In: the link and who may set it, an assistant setting it,
+the warning and the joint cut, what "at least as far along" means between two releases. Out: links
+between issues of the same stack; blocking as a status (it exists). Builds on §3's Issue dependency
+and Release, and on D11.
+
+Read the system plan's §2, §3, §5, D1–D15, the open questions that block F9 and task F9 first. Close
+out per its "Close-out — every feature" when the plan is written, or when the user puts F9 on hold.
+````
+
+### F10 — Test and close a cut release
+
+````
+Depends on: F9
+Skill: /product:plan-feature F10 of docs/plans/024-ai-first-workspace-system.md — Test and close a cut release
+
+Run the `product:plan-feature` skill for F10 of this system plan: load it with the Skill tool and follow
+it in SYSTEM mode. This task is an interview. Ask every round with AskUserQuestion and wait for the
+answers; never settle a question for the user, whatever a queue's note about making the call says.
+
+A tester works through a cut release on stage and records pass or fail on each issue with a
+note and evidence; an area is To do, In test or Tested and has an owner; a failed issue goes back to
+In progress and stays in this release until its fix is merged and it passes. When testing is done the
+release is marked as in production, one smoke test is recorded, and the release is closed. In:
+verdicts and who gave them, must-test issues and what stops a release from closing, the counts and
+filters by person, area state and result, the production mark, the smoke test, closing. Out: test
+conditions (F11); case results beside a verdict (F12); deploying anything. Builds on §3's Verdict,
+Release and Attachment, and on D7 and D9.
+
+Read the system plan's §2, §3, §5, D1–D15, the open questions that block F10 and task F10 first. Close
+out per its "Close-out — every feature" when the plan is written, or when the user puts F10 on hold.
+````
+
+### F11 — Test conditions drafted at the cut
+
+````
+Depends on: F10
+Skill: /product:plan-feature F11 of docs/plans/024-ai-first-workspace-system.md — Test conditions drafted at the cut
+
+Run the `product:plan-feature` skill for F11 of this system plan: load it with the Skill tool and follow
+it in SYSTEM mode. This task is an interview. Ask every round with AskUserQuestion and wait for the
+answers; never settle a question for the user, whatever a queue's note about making the call says.
+
+When a release is cut, each of its areas gets a written set of what to check and how, drawn
+from its issues' descriptions, comments and linked specifications, for a tester to follow or to hand
+to their own assistant. In: when the drafting runs and on whose key, what a tester sees while it
+waits, editing and regenerating the text, and handing an area's conditions to an assistant. Out:
+turning conditions into test cases (F12). Builds on §3's AI job, Release and Area, and on D2.
+
+Read the system plan's §2, §3, §5, D1–D15, the open questions that block F11 and task F11 first. Close
+out per its "Close-out — every feature" when the plan is written, or when the user puts F11 on hold.
+````
+
+### F12 — Test cases mapped to issues by area
+
+````
+Depends on: F11
+Skill: /product:plan-feature F12 of docs/plans/024-ai-first-workspace-system.md — Test cases mapped to issues by area
+
+Run the `product:plan-feature` skill for F12 of this system plan: load it with the Skill tool and follow
+it in SYSTEM mode. This task is an interview. Ask every round with AskUserQuestion and wait for the
+answers; never settle a question for the user, whatever a queue's note about making the call says.
+
+For an issue, the existing test cases of its area are suggested and a new case is proposed
+where none fits; a person accepts, edits or rejects each, and an accepted case is linked to the issue.
+In a cut release an issue's linked cases and their latest results are shown beside its verdict and can
+fill it in. Test cases stay optional: an issue with none is tested by its verdict alone. In: the
+suggestion and the proposal, accepting them, the results beside a verdict, running the linked cases
+from the release. Out: authoring cases by hand (built); a test run generated for a whole release.
+Builds on §3's Area, Verdict and AI job, and on the case proposals and issue-to-case links that
+exist; on D10.
+
+Read the system plan's §2, §3, §5, D1–D15, the open questions that block F12 and task F12 first. Close
+out per its "Close-out — every feature" when the plan is written, or when the user puts F12 on hold.
+````
+
+### F13 — Story refinement proposals
+
+````
+Depends on: F12
+Skill: /product:plan-feature F13 of docs/plans/024-ai-first-workspace-system.md — Story refinement proposals
+
+Run the `product:plan-feature` skill for F13 of this system plan: load it with the Skill tool and follow
+it in SYSTEM mode. This task is an interview. Ask every round with AskUserQuestion and wait for the
+answers; never settle a question for the user, whatever a queue's note about making the call says.
+
+On the refinement board a Member asks for a proposal on a rough story or epic and gets
+acceptance criteria and a breakdown into tasks, one stack each, to accept, edit or reject; an
+assistant can file the same proposal over MCP. Nothing proposed lands unreviewed. In: asking, the
+proposal and its review, what accepting creates, proposals several sessions apart on the same story.
+Out: writing the story's code; test-case proposals (F12). Builds on §3's Issue, Stack and AI job, and
+on D2.
+
+Read the system plan's §2, §3, §5, D1–D15, the open questions that block F13 and task F13 first. Close
+out per its "Close-out — every feature" when the plan is written, or when the user puts F13 on hold.
+````
+
+### F14 — What happened and what needs you
+
+````
+Depends on: F13
+Skill: /product:plan-feature F14 of docs/plans/024-ai-first-workspace-system.md — What happened and what needs you
+
+Run the `product:plan-feature` skill for F14 of this system plan: load it with the Skill tool and follow
+it in SYSTEM mode. This task is an interview. Ask every round with AskUserQuestion and wait for the
+answers; never settle a question for the user, whatever a queue's note about making the call says.
+
+Opening the product shows, in plain language, what agents and people finished, what is in
+progress, and what waits on the reader: failed verdicts, proposals to review, AI work with no key to
+run on, questions left unanswered. It also shows what share of issue changes AI made, per project and
+over time. In: the home feed and what counts as "needs you", the plain-language digest and on whose
+key it is written, the agent-share figure and its baseline. Out: notifications by email or webhook
+(built); the audit trail (built). Builds on §3's AI job, Issue, Verdict and Release, and on D2 and
+D14; Q2's target is named from this feature's baseline.
+
+Read the system plan's §2, §3, §5, D1–D15, the open questions that block F14 and task F14 first. Close
+out per its "Close-out — every feature" when the plan is written, or when the user puts F14 on hold.
+````
+
+### F15 — Operations modules a company can switch off
+
+````
+Depends on: F14
+Skill: /product:plan-feature F15 of docs/plans/024-ai-first-workspace-system.md — Operations modules a company can switch off
+
+Run the `product:plan-feature` skill for F15 of this system plan: load it with the Skill tool and follow
+it in SYSTEM mode. This task is an interview. Ask every round with AskUserQuestion and wait for the
+answers; never settle a question for the user, whatever a queue's note about making the call says.
+
+A Company Admin switches Time, Staffing, Clients and Billing on or off for the company; with
+one off, nobody in that company sees an entry, a panel or a field for it, nothing is deleted, and
+switching it back on shows everything again. In: the four switches and their defaults for a new
+company, every place each module shows itself, what the command line and the MCP tools answer for a
+module that is off. Out: changing what the four modules do; the Account Manager and Finance roles
+(kept as built). Builds on §3's Auth and on D12.
+
+Read the system plan's §2, §3, §5, D1–D15, the open questions that block F15 and task F15 first. Close
+out per its "Close-out — every feature" when the plan is written, or when the user puts F15 on hold.
+````
