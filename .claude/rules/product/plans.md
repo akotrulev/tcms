@@ -1,10 +1,10 @@
 ---
 paths:
   - "docs/plans/*.md"
-  - "docs/plans/*/delivery-plan.md"
+  - "docs/plans/implemented/*.md"
 ---
 
-<!-- product rules v4 (2026-11-13): plans. Installed by /product:rules; edit to fit this project, re-run to compare with the plugin's copy. -->
+<!-- product rules v6 (2026-11-24): plans. Installed by /product:rules; edit to fit this project, re-run to compare with the plugin's copy. -->
 
 # Plan document standards
 
@@ -15,11 +15,12 @@ Apply to every plan you write, edit, run a task from, or review. Severity: **blo
 ## The document
 
 - One self-contained file: context, decisions, tasks and one prompt per task; no companion file. *major*
-- `docs/plans/NNN-<slug>.md`, or a `solution-planner` pack's `docs/plans/NNN-<initiative>/delivery-plan.md`. `NNN` is zero-padded and its high-water mark spans `docs/plans/` and `docs/plans/implemented/`; never reused, never renumbered. *blocker*
+- `docs/plans/NNN-<slug>.md`. `NNN` is zero-padded and its high-water mark spans `docs/plans/` and `docs/plans/implemented/`; never reused, never renumbered. *blocker*
 - Title `# NNN — <Title> — plan (YYYY-MM-DD)`, `**Goal:**`, then `**Status:**`: built, next, built but unverified (never just "in progress"). *major*
 - Narrative first, tasks last, in the order of plan-format §2, ending in `## Close-out — every task` and `## Prompts — one per task`. *major*
 - One flat ordered list of **tasks**: no phases, slices, stages or milestones. "Step" names only a task's internal actions. *minor*
 - No `TODO`, "handle edge cases", "similar to B2", or an undefined type, file or command. An unknown is `[TBD — <who decides, by when>]` plus an open question. *major*
+- A system plan (`docs/plans/*-system.md`) follows `system-plans.md` for its feature blocks and prompts: its features carry no `Stack`, `Agent`, `Budget` or `Gate`, and Plan Queue runs them one at a time, each a `/product:plan-feature` interview. *major*
 
 ## Tasks
 
@@ -29,11 +30,11 @@ Apply to every plan you write, edit, run a task from, or review. Severity: **blo
 - `**Depends on:**` points backwards only and names every earlier task whose files overlap or that builds the same tree. *blocker*
 - `**Budget:**` is `~<n>k` with its drivers itemized; over ~150k it names a split inside its own stack. *minor*
 - `**Gate: own tests**` names filtered commands that run the task's own tests (the tests it wrote plus the acceptance tests bound to its own deliverable, usually one to three files), the tests the landed tasks above it in the same plan wrote (acceptance tests bound to a deliverable no landed task has built yet first run in the task that builds it, or in the gate task), and the branch-coverage floor over the files it and those tasks touched, on a small core budget, on ports of its own, under no machine-wide lock; `**Gate: none**` says why. What each stack runs is plan-format §5's. A task never runs another plan's tests, the smoke suite or the unfiltered suite. *major*
-- The last task is the plan's one run under the project's test lock: the smoke suite plus every test the plan wrote, then the whole set, the ≥ 80% branch floor over the plan's code and the telemetry smoke when service behaviour changed; it fixes what it finds and holds no feature work. The project's whole e2e suite runs in its nightly CI run; each test red there goes on the project's tracked list with an owner and comes off it only when a nightly run is green for it. *major*
+- The last task is the plan's one run under the project's test lock: the smoke suite plus every test the plan wrote, then the whole set, the ≥ 80% branch floor over the plan's code and the telemetry smoke when service behaviour changed; it fixes what it finds and holds no feature work. A runbook run plan says `Gate task: none — <why>` in its header instead (plan-format §5). The project's whole e2e suite runs in its nightly CI run; each test red there goes on the project's tracked list with an owner and comes off it only when a nightly run is green for it. *major*
 - The last task's gate carries the fix loop of plan-format §5. Never a full run to check one fix; a failure that moves between runs is an isolation or scheduling defect fixed in the code, never retried until green; inside a `Q` test or fixture it is a `D<n>`, the test left as it is. *major*
 - Order is plan-format §4's: contract and stubs answering `501 not-implemented`, then `TD`, then `Q`, then implementation; human prerequisites first. *major*
 - The plan's last task is `DOC1`, stack `docs`, agent `documenter` or `feature-documenter`, depending on the gate task (plan-format §5); the gate task writes no product documentation. Left out only with `Documentation task: none — <why>`. *major*
-- A plan that serves stories and has no `TD` tasks says in its header who opted out and why. *major*
+- A plan that delivers a feature plans its testing: `TD` tasks (the test plan, then the test cases) keyed to the feature spec's `## Acceptance criteria`, each case citing `<spec> AC<k>`, before the `Q` tasks (plan-format §4). A plan built from a story backlog qualifies the same way, citing `US<n> AC<k>`. One with acceptance criteria and no `TD` tasks says in its header who opted out and why. *major*
 - `**Not in <id>:**` names what belongs elsewhere. A stack-cut task that cannot be demonstrated says so; never a fake success or an empty list. *major*
 - Acceptance tests a `Q` task wrote are read-only to every later task but the gate. A test you believe wrong stays red, recorded as a dated `D<n>` with both readings. *blocker*
 
