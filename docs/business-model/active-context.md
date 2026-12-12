@@ -2,6 +2,11 @@
 
 ## Session log (newest first)
 
+- **2026-12-12 · `product:plan-feature` · plan 024 F2 interview.** Glossary rows *File*, *Upload
+  link* and *Edited* (comment) added. Issue descriptions and comments become Markdown with files
+  shown inline; comments become editable and deletable (author; a Manager may delete). Spec
+  `docs/specs/2026-12-12-media-on-issues-and-comments-design.md`. Nothing built.
+
 - **2026-08-03 · `be-documenter` · FULL, first documentation run.** Initialized
   `docs/business-model/` from the backend implementation at `93444b2`. Confirmed 6-area split
   with the requester before tracing: Identity & Access, Company & Project Administration, Test

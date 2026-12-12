@@ -90,3 +90,19 @@ yet; spec `docs/specs/2026-12-12-two-project-roles-design.md`.
   issues and board, posts results and evidence, adds cases only to the quarantine folder, and
   creates, edits, moves and comments on issues; it never deletes. A project's Manager or a Company
   Admin creates it. Called `Automation Service` in code. Avoid: automation token, service account.
+
+## Settled 2026-12-12 — plan 024 F2 interview (media on issues and comments)
+
+Settled by the product owner in the `/product:plan-feature` interview for F2 on 2026-12-12. Not built
+yet; spec `docs/specs/2026-12-12-media-on-issues-and-comments-design.md`.
+
+- **File** — what a person pastes, drops or picks onto an issue, a comment, a test case, run
+  evidence or a doc page: a screenshot, a screen recording or anything else, up to 100 MB. Shown
+  inside the text where it was pasted; a file the text no longer shows stays listed under it until
+  its uploader or a Manager removes it. Called `Attachment` in code. Avoid: media item, asset,
+  upload (as a noun).
+- **Upload link** — a one-time address, valid 15 minutes, that an assistant on the hosted
+  connection sends one file to. It belongs to the person who asked for it and to one issue.
+  Avoid: signed URL, presigned link.
+- **Edited** (comment) — a comment its author changed after posting; it shows the time of the last
+  change and keeps no earlier version.

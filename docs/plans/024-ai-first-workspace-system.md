@@ -5,8 +5,9 @@ where AI does most of the routine work and people see what was done, what is pen
 them. Small teams build on one light board, a release is tested and closed inside the product, and a
 project has a Manager and Members and nothing more.
 
-**Status:** Specced and planned: F1 (plan 025, not built). None on hold. Next: F2. Unverified: nothing
-in this plan is built; Anvil, the AI runtime F6 builds on, has no release yet (Q1, owner Aleksandar).
+**Status:** Specced and planned: F1 (plan 025), F2 (plan 026); neither built. None on hold. Next: F3,
+which asks Q3. Unverified: nothing in this plan is built; Anvil, the AI runtime F6 builds on, has no
+release yet (Q1, owner Aleksandar).
 
 **Mode:** EXISTING — code at `3fca2051` with plans 003–023 all filed in `docs/plans/implemented/`, and
 no system plan in `docs/plans/`.
@@ -315,7 +316,7 @@ product's own session and calls the API as that person, or as the project's serv
 | Role grant | Access and project setup | A person holding Manager, or a person or team holding Member, on a project; a Member grant on every project of the company; or a company role (D16) |
 | Issue | Work | A unit of work with a key, a status, one stack, an area and an audience |
 | Issue dependency | Work | One issue needing another, across stacks: they ship together |
-| Attachment | Shared surface | A stored file hanging off an issue, a comment, a verdict or any earlier owner |
+| Attachment | Shared surface | A stored file hanging off an issue, a comment, a verdict or any earlier owner; a draft until the text naming it is saved (D18) |
 | Repository | Access and project setup | Where a project's code is; a hint for an issue's stack and the target of a webhook |
 | Stack | Releases | One separately released part of a project's product, with exactly one open release |
 | Release | Releases | A stack's set of issues, Open, then Cut, then Closed |
@@ -335,7 +336,7 @@ product's own session and calls the API as that person, or as the project's serv
 | Dates and time zones | Instants in UTC; calendar dates as dates with no time: `backend/src/main/java/com/tcms/tracker/Issue.java:126`, `:186` |
 | Tenancy | `company_id` first on every company-owned table, forced row-level security, company taken from the session only: `docs/specs/tenancy-invariants.md`. The gateway holds no data of its own outside it |
 | Config and secrets | A required property is `${VAR}` with no colon (`CLAUDE.md`); a stored secret goes through `backend/src/main/java/com/tcms/integration/SecretCipher.java`; a person's own model key is never stored by the product |
-| Migrations | Continue from `V17`; F1 takes `V16` (D17). Rebuild is allowed (D5): a migration may drop or replace seeded roles, statuses and boards without carrying rows over |
+| Migrations | Continue from `V19`; F1 takes `V16` (D17), F2 takes `V17`–`V18` (D19). Rebuild is allowed (D5): a migration may drop or replace seeded roles, statuses and boards without carrying rows over |
 | Telemetry base | None in the backend today and none added by this plan. AI usage is recorded by Anvil's own usage record, per person and per project |
 | App shell | The 48px top bar with launcher, project switcher and project tabs: `frontend/src/app/TopBar.tsx`. New screens are tabs or launcher entries, never a second shell |
 
@@ -454,6 +455,19 @@ Manager by a company removal; a leaked CI credential can now edit issues. Spec
 **D17 (2026-12-12, F1) — F1's plan takes migration `V16`; later features continue from `V17`.** Cost:
 none; it fixes the numbering two plans could otherwise both claim.
 
+**D18 (2026-12-12, F2) — Issue descriptions and comments are Markdown, with files shown where they were
+pasted; comments are editable by their author and deletable by their author or a Manager; a file is
+removed by its uploader or a Manager; the 100 MB limit holds wherever files attach; uploads stop below
+5% free disk.** Every paste is uploaded at once as a draft and claimed when its text is saved; the
+hosted MCP attaches through one-time upload links. Cost: comments are no longer a fixed record (an
+"edited" mark, no history); the existing case, evidence and doc-page uploads change to streaming in the
+same plan; production's proxy limit is an operator step outside the repository. Spec
+`docs/specs/2026-12-12-media-on-issues-and-comments-design.md`, plan
+`docs/plans/026-media-on-issues-and-comments.md`.
+
+**D19 (2026-12-12, F2) — F2's plan takes migrations `V17` and `V18`; later features continue from
+`V19`.** Cost: none.
+
 ## Answered questions (2026-11-28)
 
 - **O1 — Who does the AI work:** both; the product runs small automatic jobs itself and development
@@ -524,6 +538,9 @@ inline display, removing a file, what the instance's disk usage shows. Out: evid
 (F10 reuses this); quotas and storage beyond the local disk (deferred). Builds on §3's Attachment and
 the existing file storage, and on D13. F1 (plan 025) gives two keys to bind to: `issue:write`
 (Members, assistants and CI credentials) and `project:contribute` (Members and assistants, not CI).
+**As built (2026-12-12):** spec `docs/specs/2026-12-12-media-on-issues-and-comments-design.md`, plan
+`docs/plans/026-media-on-issues-and-comments.md`. Decisions D18 and D19; §3's Attachment and Migrations
+lines corrected. The briefs and prompts of F10 and F11 name what they reuse.
 
 ### F3 — Stacks, each with one open release
 
@@ -632,7 +649,9 @@ release is marked as in production, one smoke test is recorded, and the release 
 verdicts and who gave them, must-test issues and what stops a release from closing, the counts and
 filters by person, area state and result, the production mark, the smoke test, closing. Out: test
 conditions (F11); case results beside a verdict (F12); deploying anything. Builds on §3's Verdict,
-Release and Attachment, and on D7 and D9.
+Release and Attachment, and on D7 and D9. F2 (plan 026) gives evidence its mechanism: a verdict is one
+more owner of the file record, filled by paste, drop or pick through F2's draft-and-claim path and
+shown by its Markdown renderer, with the 100 MB limit and the disk floor already in force (D18).
 
 ### F11 — Test conditions drafted at the cut
 
@@ -643,7 +662,8 @@ Release and Attachment, and on D7 and D9.
 from its issues' descriptions, comments and linked specifications, for a tester to follow or to hand
 to their own assistant. In: when the drafting runs and on whose key, what a tester sees while it
 waits, editing and regenerating the text, and handing an area's conditions to an assistant. Out:
-turning conditions into test cases (F12). Builds on §3's AI job, Release and Area, and on D2.
+turning conditions into test cases (F12). Builds on §3's AI job, Release and Area, and on D2. The conditions are Markdown, shown
+by F2's renderer (plan 026, D18).
 
 ### F12 — Test cases mapped to issues by area
 
@@ -745,12 +765,12 @@ the feature on hold instead.
 ## Prompts — one per feature
 
 Plan Queue runs one block at a time, top to bottom: the order of implementation. A block pasted into a
-fresh session runs the same way. F2 is next; F3 asks Q3 and F6 waits for Q1.
+fresh session runs the same way. F3 is next and asks Q3; F6 waits for Q1.
 
 | # | Feature | Epic | Depends on | Refined beside | State |
 |---|---|---|---|---|---|
 | F1 | Two project roles | E1 | none | — | specced (plan 025) |
-| F2 | Media on issues and comments | E2 | F1 | F3, F4, F5, F6, F15 | live |
+| F2 | Media on issues and comments | E2 | F1 | F3, F4, F5, F6, F15 | specced (plan 026) |
 | F3 | Stacks, each with one open release | E5 | F1 | F2, F6, F15 | live |
 | F4 | The three-column board | E4 | F3 | F2, F6, F15 | live |
 | F5 | Cards follow pull requests | E4 | F4 | F2, F6, F15 | live |
@@ -765,31 +785,9 @@ fresh session runs the same way. F2 is next; F3 asks Q3 and F6 waits for Q1.
 | F14 | What happened and what needs you | E6 | F10, F13 | F15 | live |
 | F15 | Operations modules a company can switch off | E7 | F1 | F2–F14 | live |
 
-F1 is specced (plan 025) and its prompt is deleted.
+F1 (plan 025) and F2 (plan 026) are specced and their prompts are deleted.
 
 ---
-
-### F2 — Media on issues and comments
-
-````
-Depends on: F1
-Skill: /product:plan-feature F2 of docs/plans/024-ai-first-workspace-system.md — Media on issues and comments
-
-Run the `product:plan-feature` skill for F2 of this system plan: load it with the Skill tool and follow
-it in SYSTEM mode. This task is an interview. Ask every round with AskUserQuestion and wait for the
-answers; never settle a question for the user, whatever a queue's note about making the call says.
-
-A person pastes or drops a screenshot, a screen recording or any file onto an issue or a
-comment and it is shown there, images and video inline; an assistant attaches the same way from the
-command line and over MCP. In: files of up to 100 MB on issues and comments, pasting and dropping,
-inline display, removing a file, what the instance's disk usage shows. Out: evidence on a verdict
-(F10 reuses this); quotas and storage beyond the local disk (deferred). Builds on §3's Attachment and
-the existing file storage, and on D13. F1 (plan 025) gives two keys to bind to: `issue:write`
-(Members, assistants and CI credentials) and `project:contribute` (Members and assistants, not CI).
-
-Read the system plan's §2, §3, §5, D1–D15, the open questions that block F2 and task F2 first. Close
-out per its "Close-out — every feature" when the plan is written, or when the user puts F2 on hold.
-````
 
 ### F3 — Stacks, each with one open release
 
@@ -966,7 +964,9 @@ release is marked as in production, one smoke test is recorded, and the release 
 verdicts and who gave them, must-test issues and what stops a release from closing, the counts and
 filters by person, area state and result, the production mark, the smoke test, closing. Out: test
 conditions (F11); case results beside a verdict (F12); deploying anything. Builds on §3's Verdict,
-Release and Attachment, and on D7 and D9.
+Release and Attachment, and on D7 and D9. F2 (plan 026) gives evidence its mechanism: a verdict is one
+more owner of the file record, filled by paste, drop or pick through F2's draft-and-claim path and
+shown by its Markdown renderer, with the 100 MB limit and the disk floor already in force (D18).
 
 Read the system plan's §2, §3, §5, D1–D15, the open questions that block F10 and task F10 first. Close
 out per its "Close-out — every feature" when the plan is written, or when the user puts F10 on hold.
@@ -986,7 +986,8 @@ When a release is cut, each of its areas gets a written set of what to check and
 from its issues' descriptions, comments and linked specifications, for a tester to follow or to hand
 to their own assistant. In: when the drafting runs and on whose key, what a tester sees while it
 waits, editing and regenerating the text, and handing an area's conditions to an assistant. Out:
-turning conditions into test cases (F12). Builds on §3's AI job, Release and Area, and on D2.
+turning conditions into test cases (F12). Builds on §3's AI job, Release and Area, and on D2. The conditions are Markdown, shown
+by F2's renderer (plan 026, D18).
 
 Read the system plan's §2, §3, §5, D1–D15, the open questions that block F11 and task F11 first. Close
 out per its "Close-out — every feature" when the plan is written, or when the user puts F11 on hold.
