@@ -74,3 +74,19 @@ Each term was stated or chosen by the product owner in the `/product:plan-system
   the keyboard for. Avoid: bot, system agent.
 - **Assistant** — a person's own AI app connected to the product, acting as that person and never
   with more reach than they have. Avoid: agent account, bot user.
+
+## Settled 2026-12-12 — plan 024 F1 interview (two project roles)
+
+Settled by the product owner in the `/product:plan-feature` interview for F1 on 2026-12-12. Not built
+yet; spec `docs/specs/2026-12-12-two-project-roles-design.md`.
+
+- **Manager** (sharpened) — always a named person, never a team. Every project keeps at least one,
+  except when the only Manager is removed from the company.
+- **Member on every project** — a Member grant a Company Admin gives a person or a team for every
+  project of the company, present and future. Only a Company Admin gives or removes it; a project's
+  Manager cannot take that person off their project. There is no "Manager on every project".
+  Avoid: company-wide role, inherited role.
+- **CI credential** — the token a build pipeline uses on one project: it reads the project's cases,
+  issues and board, posts results and evidence, adds cases only to the quarantine folder, and
+  creates, edits, moves and comments on issues; it never deletes. A project's Manager or a Company
+  Admin creates it. Called `Automation Service` in code. Avoid: automation token, service account.
