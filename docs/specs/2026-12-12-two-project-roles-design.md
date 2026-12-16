@@ -280,7 +280,8 @@ constraint would have to name a role id, which the schema avoids.
 6. Update `permission.area` for the new keys (compared with `frontend/src/lib/permissions.ts` by
    `SeedDataTest.areasMatchTheSpa`).
 
-The demo seed (`seed-demo-data`, `backend/src/main/java/com/tcms/DemoSeedPlan.java`) is recast:
+The demo seed (`seed-demo-data`, the `DemoSeedPlan` class; ~~`backend/src/main/java/com/tcms/DemoSeedPlan.java`~~ →
+the .NET port of it, 2026-12-16, plan 034 D8) is recast:
 every project has a Manager and Members; the Viewer persona is removed.
 
 ### Diagrams
@@ -290,12 +291,14 @@ None: no lifecycle changes.
 ### Ownership
 
 All in `identity`; the first-Manager grant is written by `project` through `identity`'s existing
-public grant service (a foundation module, so the ArchUnit rule allows it).
+public grant service (a foundation module, so the architecture test allows it; ~~the ArchUnit rule~~ →
+`Tcms.ArchitectureTests` on .NET, 2026-12-16).
 
 ### Migrations
 
 One forward migration, `V16`. D5 allows it to drop rows without carrying them over; instances are
-rebuilt or re-seeded after it lands. No down migration (Flyway convention in this repo).
+rebuilt or re-seeded after it lands. No down migration (this repository's convention; the migrator is
+DbUp since the .NET rewrite, ~~Flyway~~ → 2026-12-16).
 
 ### Open questions
 

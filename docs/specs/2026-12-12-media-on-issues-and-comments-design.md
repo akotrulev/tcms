@@ -160,14 +160,16 @@ being written and a comment being edited, and an abandoned paste costs nothing b
 
 ## Testing
 
-- **Backend** (Testcontainers, `./gradlew build` on shanks): a 100 MB upload streams without the
+- **Backend** (Testcontainers, the .NET solution's tests, run locally; ~~`./gradlew build` on shanks~~ →
+  2026-12-16, plan 035 D13): a 100 MB upload streams without the
   bytes on the heap (the multipart threshold forces disk, and the store writes from the stream) and
   one byte over is 413; draft → claim rules, including another person's draft and a non-draft; the
   remove and delete permission table across uploader, other Member, Manager, Company Admin, assistant
   and CI credential; RLS isolation for `upload_link`; `upload_link_lookup` on `SchemaConventionTest`'s
   exception list; the sweeper with an injected clock; the disk floor with an injected `DiskSpace`;
-  Range and the safe-type headers; cross-company and no-grant reads answer 404; a text check (beside
-  `ConfigConventionTest`) that `application.yml` and `deploy/shanks/Caddyfile` state the same limit;
+  Range and the safe-type headers; cross-company and no-grant reads answer 404; a text check that the
+  server's limits (`StorageOptions`; ~~`application.yml`~~ → 2026-12-16) and `deploy/shanks/Caddyfile`
+  state the same limit;
   the `owner_type` constraint and the enum stay equal, as `CaseAttachmentEndpointTest` checks today.
 - **Frontend** (Vitest + RTL): `MarkdownText` shows raw HTML as text and outside images as links, and
   resolves the three file kinds; the editor's paste, drop, pick, progress, cancel and disabled Save;
@@ -228,7 +230,8 @@ being written and a comment being edited, and an abandoned paste costs nothing b
 
 ## Data model
 
-**Engine:** PostgreSQL 17 (per §3). Flyway; F2 takes **V17** (schema) and **V18** (backfill), and
+**Engine:** PostgreSQL 17 (per §3). Plain SQL migrations applied by DbUp (~~Flyway~~ → 2026-12-16); F2
+takes **V17** (schema) and **V18** (backfill), and
 later features continue from V19.
 
 ### Builds on
