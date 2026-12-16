@@ -1,0 +1,41 @@
+openapi: 3.1.0
+info: { title: fixture, version: "1" }
+servers:
+  - url: /api/v1
+paths:
+  /projects/{projectId}/widgets:
+    parameters:
+      - { name: projectId, in: path, required: true, schema: { type: string } }
+    get:
+      operationId: listWidgets
+      responses: { "200": { description: ok } }
+  /widgets/{widgetId}:
+    patch:
+      operationId: updateWidget
+      responses: { "200": { description: ok } }
+    delete:
+      operationId: deleteWidget
+      responses: { "204": { description: gone } }
+  /widgets/a:
+    get:
+      responses: { "200": { description: ok } }
+  /widgets/b:
+    get:
+      operationId: widgetB
+      responses: { "200": { description: ok } }
+  /gadgets:
+    get:
+      operationId: listGadgets
+      responses: { "200": { description: ok } }
+    post:
+      operationId: uploadGadget
+      responses: { "201": { description: made } }
+  /gadgets/{id}/reset:
+    put:
+      operationId: resetGadget
+      responses: { "200": { description: ok } }
+components:
+  schemas:
+    Widget: { type: object }
+    Part: { type: object }
+    Size: { type: string, enum: [SMALL, LARGE] }

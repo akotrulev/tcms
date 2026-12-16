@@ -1,0 +1,20 @@
+M:System.Threading.Thread.Sleep(System.Int32);Advance a FakeTimeProvider
+M:System.Threading.Thread.Sleep(System.TimeSpan);Advance a FakeTimeProvider
+M:System.Threading.Tasks.Task.Delay(System.Int32);Advance a FakeTimeProvider
+M:System.Threading.Tasks.Task.Delay(System.TimeSpan);Advance a FakeTimeProvider
+T:Microsoft.EntityFrameworkCore.InMemoryDbContextOptionsExtensions;Use the real engine in the integration lane
+M:System.Threading.Tasks.Task.Delay(System.Int32,System.Threading.CancellationToken);Wait on a condition
+M:System.Threading.Tasks.Task.Delay(System.TimeSpan,System.Threading.CancellationToken);Wait on a condition
+M:System.Threading.Tasks.Task.Delay(System.TimeSpan,System.TimeProvider);Wait on a condition
+M:System.Threading.Tasks.Task.Delay(System.TimeSpan,System.TimeProvider,System.Threading.CancellationToken);Wait on a condition
+M:Microsoft.Playwright.IPage.WaitForTimeoutAsync(System.Single);Wait on a condition
+M:Microsoft.Playwright.IFrame.WaitForTimeoutAsync(System.Single);Wait on a condition
+T:NUnit.Framework.Legacy.ClassicAssert;Use Assert.That with a constraint
+T:NUnit.Framework.Legacy.StringAssert;Use Assert.That with a constraint
+T:NUnit.Framework.Legacy.CollectionAssert;Use Assert.That with a constraint
+T:NUnit.Framework.Legacy.FileAssert;Use Assert.That with a constraint
+T:NUnit.Framework.Legacy.DirectoryAssert;Use Assert.That with a constraint
+T:FluentAssertions.AssertionExtensions;Use Assert.That with a constraint
+T:NUnit.Framework.OrderAttribute;A test runs alone and in any order
+T:NUnit.Framework.RetryAttribute;Fix the test; a documented hotspot suppresses this with its reason
+N:Newtonsoft.Json;Use System.Text.Json

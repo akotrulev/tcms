@@ -1,6 +1,6 @@
 # tooling-engineer — orientation cache
 
-Baseline: `e784e811` (022 T3b), refreshed 2026-09-07.
+Baseline: `e784e811` (022 T3b), refreshed 2026-09-07; the dotnet-port lane at `b3f89e4e` + 025 T1, 2026-12-16.
 Trust this as a lead, not evidence; `CLAUDE.md`, `docs/specs/openapi.yaml` and
 `docs/specs/2026-08-08-mcp-tool-and-command-surface.md` outrank it.
 
@@ -189,7 +189,26 @@ Trust this as a lead, not evidence; `CLAUDE.md`, `docs/specs/openapi.yaml` and
 - Nothing in `packages/` has been exercised against a live instance in this lane; every gate is a
   double compared to the contract.
 
+## Lane: the .NET port tools (`scripts/dotnet-port/`, plan 025 T1)
+- Python ≥ 3.12 via `uv run` (uv 0.13.16 here; system Python is 3.9). Pins live in each script's
+  PEP 723 block: `tree-sitter==0.27.0`, `tree-sitter-java==0.23.5`, `pyyaml==6.0.5` (`#volatile`).
+  `_java.py`'s block is the one `tests/conftest.py` reads; keep the five blocks identical.
+- Gate: `uv run --with pytest pytest scripts/dotnet-port/tests -q`, `uv run scripts/dotnet-port/inventory.py`,
+  `uv run scripts/dotnet-port/check.py [--module a,b] [--strict]`. No Docker, no backend; ~3 s.
+- `uv run --with pytest` gives pytest only, so `conftest.py` `uv pip install --target`s the pins into
+  `$TMPDIR/tcms-dotnet-port-deps-<hash>` and puts it on `sys.path`. Needs `uv` on PATH.
+- Outputs in `backend-dotnet/port/`: three generated TSVs (overwritten) and `ledger.tsv`
+  (hand-kept; `inventory.py` only appends, byte-preserving). Columns and rules: `scripts/dotnet-port/README.md`.
+- Measured at T1 (`b3f89e4e` + T1): 2,972 types (main 2,108 · test 864); 310/310 operations map to
+  exactly one Java method, 0 `java_only`; 292 queries; only **96** records match a schema by exact
+  name (166 more are `<Schema>View`, 41 enums share a schema name — not pre-filled).
+- `check.py` finds C# types by regex (`class|record|struct|interface|enum`, comments stripped,
+  `bin/`/`obj/` skipped); a nested type is `Ns.Outer.Inner` or `Outer+Inner`.
+
 ## Session log
+- 2026-12-16 · full (new lane) · 025 T1: `scripts/dotnet-port/` built — `_java.py`, `_contract.py`,
+  `_tsv.py`, `inventory.py`, `check.py`, README, 28 tests (branch coverage 87–100% per file). Ran
+  beside B1 in the same worktree; committed by the queue.
 - 2026-10-04 · 023 A1: project colour in `openapi.yaml` (`ProjectColor`, `setProjectColor`), both schema copies regenerated, both `Project` fixtures carry `color`; `UNOFFERED` covers only catalogued schemas, no project entity, nothing added.
 - 2026-09-07 · delta (baseline `6a8db463` had been amended to `22f118b9`; the only tree difference
   was this file, so effectively TRUST) · 022 T3b: the adapters. **45 tools** (`tcms_process`),

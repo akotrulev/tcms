@@ -1,0 +1,311 @@
+section	method	path	operation_id	java_method	file:line
+contract	POST	/auth/login		AuthController#login	backend/src/main/java/com/tcms/auth/AuthController.java:54
+contract	POST	/auth/logout		AuthController#logout	backend/src/main/java/com/tcms/auth/AuthController.java:123
+contract	POST	/auth/providers		SsoController#providers	backend/src/main/java/com/tcms/auth/SsoController.java:62
+contract	GET	/auth/sso/{providerId}/authorize		SsoController#authorize	backend/src/main/java/com/tcms/auth/SsoController.java:70
+contract	GET	/auth/sso/callback		SsoController#callback	backend/src/main/java/com/tcms/auth/SsoController.java:84
+contract	POST	/auth/ldap/{providerId}/login		LdapController#login	backend/src/main/java/com/tcms/auth/LdapController.java:46
+contract	GET	/auth/invitations/{token}		InvitationController#preview	backend/src/main/java/com/tcms/auth/InvitationController.java:53
+contract	POST	/auth/invitations/{token}/accept		InvitationController#accept	backend/src/main/java/com/tcms/auth/InvitationController.java:69
+contract	GET	/auth/social/providers	listSocialProviders	SocialController#providers	backend/src/main/java/com/tcms/auth/SocialController.java:44
+contract	GET	/auth/social/{provider}/authorize	socialAuthorize	SocialController#authorize	backend/src/main/java/com/tcms/auth/SocialController.java:49
+contract	GET	/auth/social/callback	socialCallback	SocialController#callback	backend/src/main/java/com/tcms/auth/SocialController.java:56
+contract	GET	/me		MeController#me	backend/src/main/java/com/tcms/auth/MeController.java:129
+contract	GET	/me/permissions		MeController#permissions	backend/src/main/java/com/tcms/auth/MeController.java:150
+contract	GET	/me/social-identities	listMySocialIdentities	SocialIdentityController#list	backend/src/main/java/com/tcms/auth/SocialIdentityController.java:62
+contract	POST	/me/social-identities/{provider}	startSocialLink	SocialIdentityController#beginLink	backend/src/main/java/com/tcms/auth/SocialIdentityController.java:71
+contract	DELETE	/me/social-identities/{provider}	unlinkSocialIdentity	SocialIdentityController#unlink	backend/src/main/java/com/tcms/auth/SocialIdentityController.java:81
+contract	POST	/me/password	changeMyPassword	MeController#changePassword	backend/src/main/java/com/tcms/auth/MeController.java:66
+contract	POST	/me/sign-out-others	signOutOtherSessions	MeController#signOutOthers	backend/src/main/java/com/tcms/auth/MeController.java:94
+contract	GET	/me/tracker-identities	listMyTrackerIdentities	TrackerIdentityController#list	backend/src/main/java/com/tcms/integration/tracker/TrackerIdentityController.java:48
+contract	POST	/me/tracker-identities	connectTrackerIdentity	TrackerIdentityController#connect	backend/src/main/java/com/tcms/integration/tracker/TrackerIdentityController.java:64
+contract	DELETE	/me/tracker-identities/{identityId}	disconnectTrackerIdentity	TrackerIdentityController#disconnect	backend/src/main/java/com/tcms/integration/tracker/TrackerIdentityController.java:78
+contract	POST	/me/tracker-identities/{identityId}/test	testTrackerIdentity	TrackerIdentityController#test	backend/src/main/java/com/tcms/integration/tracker/TrackerIdentityController.java:93
+contract	GET	/projects		ProjectController#list	backend/src/main/java/com/tcms/project/ProjectController.java:93
+contract	POST	/projects		ProjectController#create	backend/src/main/java/com/tcms/project/ProjectController.java:120
+contract	GET	/projects/{projectId}		ProjectController#detail	backend/src/main/java/com/tcms/project/ProjectController.java:138
+contract	PUT	/projects/{projectId}/archive	setProjectArchived	ProjectController#setArchived	backend/src/main/java/com/tcms/project/ProjectController.java:157
+contract	GET	/projects/{projectId}/classification		ProjectController#classification	backend/src/main/java/com/tcms/project/ProjectController.java:211
+contract	POST	/projects/{projectId}/classification/values		ProjectController#createClassificationValue	backend/src/main/java/com/tcms/project/ProjectController.java:228
+contract	PUT	/projects/{projectId}/classification/values/{valueId}		ProjectController#updateClassificationValue	backend/src/main/java/com/tcms/project/ProjectController.java:239
+contract	DELETE	/projects/{projectId}/classification/values/{valueId}		ProjectController#retireClassificationValue	backend/src/main/java/com/tcms/project/ProjectController.java:251
+contract	GET	/projects/{projectId}/settings	getProjectSettings	ProjectSettingsController#get	backend/src/main/java/com/tcms/project/ProjectSettingsController.java:51
+contract	PUT	/projects/{projectId}/settings	updateProjectSettings	ProjectSettingsController#put	backend/src/main/java/com/tcms/project/ProjectSettingsController.java:75
+contract	GET	/projects/{projectId}/settings/review-impact	getReviewImpact	ProjectSettingsController#reviewImpact	backend/src/main/java/com/tcms/project/ProjectSettingsController.java:62
+contract	GET	/projects/{projectId}/statuses		ProjectController#statuses	backend/src/main/java/com/tcms/project/ProjectController.java:294
+contract	GET	/projects/{projectId}/members		ProjectMemberController#list	backend/src/main/java/com/tcms/identity/ProjectMemberController.java:56
+contract	GET	/projects/{projectId}/audit-events		AuditLogController#forProject	backend/src/main/java/com/tcms/identity/AuditLogController.java:51
+contract	GET	/projects/{projectId}/reviews	listReviews	ReviewController#forSubject	backend/src/main/java/com/tcms/project/ReviewController.java:55
+contract	POST	/projects/{projectId}/reviews/{reviewId}/participations	recordReviewParticipation	ReviewController#participate	backend/src/main/java/com/tcms/project/ReviewController.java:81
+contract	POST	/projects/{projectId}/reviews/{reviewId}/assignees	assignReviewer	ReviewController#assign	backend/src/main/java/com/tcms/project/ReviewController.java:154
+contract	DELETE	/projects/{projectId}/reviews/{reviewId}/assignees/{assignmentId}	unassignReviewer	ReviewController#unassign	backend/src/main/java/com/tcms/project/ReviewController.java:176
+contract	POST	/projects/{projectId}/reviews/{reviewId}/comments	addReviewComment	ReviewController#comment	backend/src/main/java/com/tcms/project/ReviewController.java:102
+contract	PUT	/projects/{projectId}/reviews/{reviewId}/comments/{commentId}/resolution	setReviewCommentResolution	ReviewController#resolve	backend/src/main/java/com/tcms/project/ReviewController.java:126
+contract	GET	/projects/{projectId}/suites		SuiteController#tree	backend/src/main/java/com/tcms/repository/SuiteController.java:74
+contract	POST	/projects/{projectId}/suites		SuiteController#create	backend/src/main/java/com/tcms/repository/SuiteController.java:128
+contract	GET	/projects/{projectId}/suites/{suiteId}		SuiteController#detail	backend/src/main/java/com/tcms/repository/SuiteController.java:95
+contract	DELETE	/projects/{projectId}/suites/{suiteId}		SuiteController#delete	backend/src/main/java/com/tcms/repository/SuiteController.java:204
+contract	PATCH	/projects/{projectId}/suites/{suiteId}		SuiteController#rename	backend/src/main/java/com/tcms/repository/SuiteController.java:164
+contract	PUT	/projects/{projectId}/suites/{suiteId}/status	setSuiteStatus	SuiteController#setStatus	backend/src/main/java/com/tcms/repository/SuiteController.java:237
+contract	GET	/projects/{projectId}/suites/{suiteId}/history		SuiteHistoryController#history	backend/src/main/java/com/tcms/execution/SuiteHistoryController.java:51
+contract	GET	/projects/{projectId}/cases		CaseController#search	backend/src/main/java/com/tcms/repository/CaseController.java:131
+contract	POST	/projects/{projectId}/cases		CaseController#create	backend/src/main/java/com/tcms/repository/CaseController.java:458
+contract	POST	/projects/{projectId}/cases/bulk		CaseController#bulk	backend/src/main/java/com/tcms/repository/CaseController.java:634
+contract	POST	/projects/{projectId}/cases/parse-gherkin	parseGherkin	CaseController#parseGherkin	backend/src/main/java/com/tcms/repository/CaseController.java:220
+contract	POST	/projects/{projectId}/cases/render-gherkin	renderGherkin	CaseController#renderGherkin	backend/src/main/java/com/tcms/repository/CaseController.java:318
+contract	GET	/projects/{projectId}/cases/{caseId}		CaseController#findOne	backend/src/main/java/com/tcms/repository/CaseController.java:185
+contract	DELETE	/projects/{projectId}/cases/{caseId}		CaseController#delete	backend/src/main/java/com/tcms/repository/CaseController.java:886
+contract	PATCH	/projects/{projectId}/cases/{caseId}		CaseController#update	backend/src/main/java/com/tcms/repository/CaseController.java:553
+contract	PUT	/projects/{projectId}/cases/{caseId}/status	setCaseStatus	CaseController#setStatus	backend/src/main/java/com/tcms/repository/CaseController.java:702
+contract	PUT	/projects/{projectId}/cases/{caseId}/quarantine		CaseController#quarantine	backend/src/main/java/com/tcms/repository/CaseController.java:729
+contract	POST	/projects/{projectId}/cases/{caseId}/clone		CaseController#cloneCase	backend/src/main/java/com/tcms/repository/CaseController.java:506
+contract	POST	/projects/{projectId}/cases/{caseId}/attachments	attachCaseFile	CaseAttachmentController#attach	backend/src/main/java/com/tcms/repository/CaseAttachmentController.java:64
+contract	DELETE	/projects/{projectId}/cases/{caseId}/attachments/{attachmentId}	deleteCaseFile	CaseAttachmentController#delete	backend/src/main/java/com/tcms/repository/CaseAttachmentController.java:129
+contract	GET	/projects/{projectId}/cases/{caseId}/attachments/{attachmentId}/content	downloadCaseFile	CaseAttachmentController#content	backend/src/main/java/com/tcms/repository/CaseAttachmentController.java:117
+contract	GET	/projects/{projectId}/cases/{caseId}/feature	renderCaseAsFeature	CaseController#feature	backend/src/main/java/com/tcms/repository/CaseController.java:381
+contract	GET	/projects/{projectId}/cases/{caseId}/versions		CaseController#versions	backend/src/main/java/com/tcms/repository/CaseController.java:418
+contract	GET	/projects/{projectId}/cases/{caseId}/draft		CaseController#findDraft	backend/src/main/java/com/tcms/repository/CaseController.java:810
+contract	PUT	/projects/{projectId}/cases/{caseId}/draft		CaseController#saveDraft	backend/src/main/java/com/tcms/repository/CaseController.java:787
+contract	DELETE	/projects/{projectId}/cases/{caseId}/draft		CaseController#discardDraft	backend/src/main/java/com/tcms/repository/CaseController.java:827
+contract	GET	/projects/{projectId}/cases/{caseId}/history		CaseHistoryController#history	backend/src/main/java/com/tcms/execution/CaseHistoryController.java:69
+contract	POST	/projects/{projectId}/cases/{caseId}/external-links		ExternalLinkController#link	backend/src/main/java/com/tcms/documentation/ExternalLinkController.java:62
+contract	DELETE	/projects/{projectId}/cases/{caseId}/external-links/{linkId}		ExternalLinkController#unlink	backend/src/main/java/com/tcms/documentation/ExternalLinkController.java:106
+contract	PATCH	/projects/{projectId}/cases/{caseId}/external-links/{linkId}		ExternalLinkController#relabel	backend/src/main/java/com/tcms/documentation/ExternalLinkController.java:89
+contract	GET	/projects/{projectId}/cases/{caseId}/issue-links	listIssueLinks	IssueLinkController#list	backend/src/main/java/com/tcms/documentation/IssueLinkController.java:53
+contract	POST	/projects/{projectId}/cases/{caseId}/issue-links	createIssueLink	IssueLinkController#link	backend/src/main/java/com/tcms/documentation/IssueLinkController.java:79
+contract	DELETE	/projects/{projectId}/cases/{caseId}/issue-links/{linkId}	deleteIssueLink	IssueLinkController#unlink	backend/src/main/java/com/tcms/documentation/IssueLinkController.java:94
+contract	GET	/projects/{projectId}/ai-proposals		AiProposalController#list	backend/src/main/java/com/tcms/repository/AiProposalController.java:56
+contract	POST	/projects/{projectId}/ai-proposals		AiProposalController#file	backend/src/main/java/com/tcms/repository/AiProposalController.java:96
+contract	GET	/projects/{projectId}/ai-proposals/{proposalId}		AiProposalController#findOne	backend/src/main/java/com/tcms/repository/AiProposalController.java:74
+contract	POST	/projects/{projectId}/ai-proposals/{proposalId}/accept		AiProposalController#accept	backend/src/main/java/com/tcms/repository/AiProposalController.java:135
+contract	POST	/projects/{projectId}/ai-proposals/{proposalId}/reject		AiProposalController#reject	backend/src/main/java/com/tcms/repository/AiProposalController.java:175
+contract	POST	/projects/{projectId}/feature-imports	importFeatureFiles	FeatureImportController#run	backend/src/main/java/com/tcms/repository/FeatureImportController.java:54
+contract	GET	/projects/{projectId}/conditions		ConditionController#library	backend/src/main/java/com/tcms/repository/ConditionController.java:81
+contract	POST	/projects/{projectId}/conditions		ConditionController#create	backend/src/main/java/com/tcms/repository/ConditionController.java:99
+contract	PUT	/projects/{projectId}/conditions/{conditionId}		ConditionController#update	backend/src/main/java/com/tcms/repository/ConditionController.java:123
+contract	GET	/projects/{projectId}/step-suggestions		StepSuggestionController#suggestions	backend/src/main/java/com/tcms/repository/StepSuggestionController.java:74
+contract	GET	/projects/{projectId}/tags		TagController#tagsInUse	backend/src/main/java/com/tcms/repository/TagController.java:53
+contract	GET	/cases/search		CrossProjectSearchController#search	backend/src/main/java/com/tcms/repository/CrossProjectSearchController.java:44
+contract	GET	/projects/{projectId}/plans		PlanController#list	backend/src/main/java/com/tcms/execution/PlanController.java:90
+contract	POST	/projects/{projectId}/plans		PlanController#create	backend/src/main/java/com/tcms/execution/PlanController.java:151
+contract	GET	/projects/{projectId}/plans/{planId}		PlanController#detail	backend/src/main/java/com/tcms/execution/PlanController.java:101
+contract	DELETE	/projects/{projectId}/plans/{planId}	deletePlan	PlanController#delete	backend/src/main/java/com/tcms/execution/PlanController.java:332
+contract	PATCH	/projects/{projectId}/plans/{planId}	updatePlan	PlanController#update	backend/src/main/java/com/tcms/execution/PlanController.java:231
+contract	POST	/projects/{projectId}/plans/{planId}/clone		PlanController#clonePlan	backend/src/main/java/com/tcms/execution/PlanController.java:192
+contract	PUT	/projects/{projectId}/plans/{planId}/status	setPlanStatus	PlanController#status	backend/src/main/java/com/tcms/execution/PlanController.java:272
+contract	PUT	/projects/{projectId}/plans/{planId}/archive	setPlanArchived	PlanController#archive	backend/src/main/java/com/tcms/execution/PlanController.java:306
+contract	GET	/projects/{projectId}/plans/{planId}/statistics		PlanController#statistics	backend/src/main/java/com/tcms/execution/PlanController.java:121
+contract	GET	/projects/{projectId}/configurations		ConfigurationController#list	backend/src/main/java/com/tcms/execution/ConfigurationController.java:35
+contract	GET	/projects/{projectId}/runs		RunController#list	backend/src/main/java/com/tcms/execution/RunController.java:188
+contract	POST	/projects/{projectId}/runs		RunController#create	backend/src/main/java/com/tcms/execution/RunController.java:114
+contract	GET	/projects/{projectId}/runs/{runId}		RunController#detail	backend/src/main/java/com/tcms/execution/RunController.java:200
+contract	POST	/projects/{projectId}/runs/{runId}/clone		RunController#cloneRun	backend/src/main/java/com/tcms/execution/RunController.java:77
+contract	PUT	/projects/{projectId}/runs/{runId}/status	setRunStatus	RunController#status	backend/src/main/java/com/tcms/execution/RunController.java:222
+contract	GET	/projects/{projectId}/runs/{runId}/executions/{executionId}		RunController#execution	backend/src/main/java/com/tcms/execution/RunController.java:297
+contract	PATCH	/projects/{projectId}/runs/{runId}/executions/{executionId}		RunController#record	backend/src/main/java/com/tcms/execution/RunController.java:320
+contract	PUT	/projects/{projectId}/runs/{runId}/executions/{executionId}/assignee		RunController#assign	backend/src/main/java/com/tcms/execution/RunController.java:373
+contract	POST	/projects/{projectId}/runs/{runId}/executions/bulk	bulkAssignExecutions	RunController#bulkAssign	backend/src/main/java/com/tcms/execution/RunController.java:419
+contract	POST	/projects/{projectId}/runs/{runId}/executions/{executionId}/evidence	attachEvidence	EvidenceController#attach	backend/src/main/java/com/tcms/execution/EvidenceController.java:62
+contract	DELETE	/projects/{projectId}/runs/{runId}/executions/{executionId}/evidence/{evidenceId}	deleteEvidence	EvidenceController#delete	backend/src/main/java/com/tcms/execution/EvidenceController.java:137
+contract	GET	/projects/{projectId}/runs/{runId}/executions/{executionId}/evidence/{evidenceId}/content	downloadEvidence	EvidenceController#content	backend/src/main/java/com/tcms/execution/EvidenceController.java:123
+contract	POST	/projects/{projectId}/runs/{runId}/executions/{executionId}/defects	linkDefect	DefectLinkController#link	backend/src/main/java/com/tcms/execution/DefectLinkController.java:58
+contract	DELETE	/projects/{projectId}/runs/{runId}/executions/{executionId}/defects/{linkId}	unlinkDefect	DefectLinkController#unlink	backend/src/main/java/com/tcms/execution/DefectLinkController.java:96
+contract	GET	/projects/{projectId}/run-schedules	listRunSchedules	RunScheduleController#list	backend/src/main/java/com/tcms/execution/RunScheduleController.java:60
+contract	POST	/projects/{projectId}/run-schedules	createRunSchedule	RunScheduleController#create	backend/src/main/java/com/tcms/execution/RunScheduleController.java:79
+contract	GET	/projects/{projectId}/run-schedules/{scheduleId}	getRunSchedule	RunScheduleController#read	backend/src/main/java/com/tcms/execution/RunScheduleController.java:69
+contract	PUT	/projects/{projectId}/run-schedules/{scheduleId}	updateRunSchedule	RunScheduleController#update	backend/src/main/java/com/tcms/execution/RunScheduleController.java:89
+contract	DELETE	/projects/{projectId}/run-schedules/{scheduleId}	deleteRunSchedule	RunScheduleController#delete	backend/src/main/java/com/tcms/execution/RunScheduleController.java:101
+contract	GET	/projects/{projectId}/doc-pages		DocPageController#tree	backend/src/main/java/com/tcms/documentation/DocPageController.java:93
+contract	POST	/projects/{projectId}/doc-pages		DocPageController#create	backend/src/main/java/com/tcms/documentation/DocPageController.java:151
+contract	GET	/projects/{projectId}/doc-pages/search		DocPageController#search	backend/src/main/java/com/tcms/documentation/DocPageController.java:113
+contract	GET	/projects/{projectId}/doc-pages/{pageId}		DocPageController#page	backend/src/main/java/com/tcms/documentation/DocPageController.java:125
+contract	DELETE	/projects/{projectId}/doc-pages/{pageId}		DocPageController#delete	backend/src/main/java/com/tcms/documentation/DocPageController.java:237
+contract	PATCH	/projects/{projectId}/doc-pages/{pageId}		DocPageController#edit	backend/src/main/java/com/tcms/documentation/DocPageController.java:183
+contract	POST	/projects/{projectId}/doc-pages/{pageId}/blocks/{blockId}/links		DocPageController#link	backend/src/main/java/com/tcms/documentation/DocPageController.java:259
+contract	DELETE	/projects/{projectId}/doc-pages/{pageId}/links/{linkId}		DocPageController#unlink	backend/src/main/java/com/tcms/documentation/DocPageController.java:310
+contract	PATCH	/projects/{projectId}/doc-pages/{pageId}/links/{linkId}		DocPageController#relabel	backend/src/main/java/com/tcms/documentation/DocPageController.java:292
+contract	GET	/projects/{projectId}/plans/{planId}/document		PlanDocumentController#document	backend/src/main/java/com/tcms/documentation/PlanDocumentController.java:59
+contract	PUT	/projects/{projectId}/plans/{planId}/document		PlanDocumentController#linkPage	backend/src/main/java/com/tcms/documentation/PlanDocumentController.java:77
+contract	DELETE	/projects/{projectId}/plans/{planId}/document		PlanDocumentController#unlinkPage	backend/src/main/java/com/tcms/documentation/PlanDocumentController.java:102
+contract	PUT	/projects/{projectId}/doc-pages/{pageId}/status		DocPageController#status	backend/src/main/java/com/tcms/documentation/DocPageController.java:220
+contract	POST	/projects/{projectId}/doc-pages/{pageId}/attachments	attachDocPageFile	DocPageAttachmentController#attach	backend/src/main/java/com/tcms/documentation/DocPageAttachmentController.java:71
+contract	DELETE	/projects/{projectId}/doc-pages/{pageId}/attachments/{attachmentId}	deleteDocPageFile	DocPageAttachmentController#delete	backend/src/main/java/com/tcms/documentation/DocPageAttachmentController.java:124
+contract	GET	/projects/{projectId}/doc-pages/{pageId}/attachments/{attachmentId}/content	downloadDocPageFile	DocPageAttachmentController#content	backend/src/main/java/com/tcms/documentation/DocPageAttachmentController.java:112
+contract	GET	/projects/{projectId}/artifacts		ArtifactController#list	backend/src/main/java/com/tcms/documentation/ArtifactController.java:68
+contract	POST	/projects/{projectId}/artifacts		ArtifactController#create	backend/src/main/java/com/tcms/documentation/ArtifactController.java:110
+contract	POST	/projects/{projectId}/artifacts/files	registerArtifactFile	ArtifactFileController#register	backend/src/main/java/com/tcms/documentation/ArtifactFileController.java:87
+contract	GET	/projects/{projectId}/artifacts/{artifactId}/content	downloadArtifactFile	ArtifactFileController#content	backend/src/main/java/com/tcms/documentation/ArtifactFileController.java:162
+contract	DELETE	/projects/{projectId}/artifacts/{artifactId}		ArtifactController#delete	backend/src/main/java/com/tcms/documentation/ArtifactController.java:257
+contract	PATCH	/projects/{projectId}/artifacts/{artifactId}	updateArtifact	ArtifactController#update	backend/src/main/java/com/tcms/documentation/ArtifactController.java:165
+contract	PUT	/projects/{projectId}/artifacts/{artifactId}/status	setArtifactStatus	ArtifactController#status	backend/src/main/java/com/tcms/documentation/ArtifactController.java:214
+contract	GET	/projects/{projectId}/dashboard		DashboardController#dashboard	backend/src/main/java/com/tcms/repository/DashboardController.java:55
+contract	GET	/projects/{projectId}/reports	listReportDefinitions	ReportDefinitionController#list	backend/src/main/java/com/tcms/reporting/ReportDefinitionController.java:61
+contract	POST	/projects/{projectId}/reports	createReportDefinition	ReportDefinitionController#save	backend/src/main/java/com/tcms/reporting/ReportDefinitionController.java:67
+contract	DELETE	/projects/{projectId}/reports/{definitionId}	deleteReportDefinition	ReportDefinitionController#delete	backend/src/main/java/com/tcms/reporting/ReportDefinitionController.java:84
+contract	POST	/projects/{projectId}/reports/generate	generateReport	ReportController#generate	backend/src/main/java/com/tcms/reporting/ReportController.java:106
+contract	GET	/projects/{projectId}/reports/capabilities	getReportCapabilities	ReportController#capabilities	backend/src/main/java/com/tcms/reporting/ReportController.java:207
+contract	GET	/projects/{projectId}/reports/jobs	listReportJobs	ReportController#jobs	backend/src/main/java/com/tcms/reporting/ReportController.java:180
+contract	GET	/projects/{projectId}/reports/jobs/{jobId}/model	readReportModel	ReportController#model	backend/src/main/java/com/tcms/reporting/ReportController.java:234
+contract	GET	/projects/{projectId}/reports/jobs/{jobId}	readReportJob	ReportController#job	backend/src/main/java/com/tcms/reporting/ReportController.java:153
+contract	GET	/projects/{projectId}/reports/artifacts/{artifactId}/content	downloadReportArtifact	ReportController#content	backend/src/main/java/com/tcms/reporting/ReportController.java:267
+contract	GET	/projects/{projectId}/ingestions	listIngestions	IngestionController#list	backend/src/main/java/com/tcms/execution/IngestionController.java:59
+contract	POST	/projects/{projectId}/ingestions	ingestResults	IngestionController#ingest	backend/src/main/java/com/tcms/execution/IngestionController.java:115
+contract	GET	/projects/{projectId}/ingestions/{jobId}	getIngestion	IngestionController#findOne	backend/src/main/java/com/tcms/execution/IngestionController.java:69
+contract	GET	/projects/{projectId}/ingestions/{jobId}/report	downloadIngestionReport	IngestionController#rawReport	backend/src/main/java/com/tcms/execution/IngestionController.java:94
+contract	GET	/projects/{projectId}/automation-mappings	listAutomationMappings	AutomationMappingController#list	backend/src/main/java/com/tcms/execution/AutomationMappingController.java:42
+contract	POST	/projects/{projectId}/automation-mappings	confirmAutomationMapping	AutomationMappingController#confirm	backend/src/main/java/com/tcms/execution/AutomationMappingController.java:50
+contract	DELETE	/projects/{projectId}/automation-mappings/{mappingId}	deleteAutomationMapping	AutomationMappingController#delete	backend/src/main/java/com/tcms/execution/AutomationMappingController.java:60
+contract	GET	/projects/{projectId}/notification-channels	listNotificationChannels	NotificationChannelController#list	backend/src/main/java/com/tcms/integration/NotificationChannelController.java:64
+contract	POST	/projects/{projectId}/notification-channels	createNotificationChannel	NotificationChannelController#create	backend/src/main/java/com/tcms/integration/NotificationChannelController.java:99
+contract	GET	/projects/{projectId}/notification-channels/{channelId}	getNotificationChannel	NotificationChannelController#get	backend/src/main/java/com/tcms/integration/NotificationChannelController.java:72
+contract	PUT	/projects/{projectId}/notification-channels/{channelId}	updateNotificationChannel	NotificationChannelController#update	backend/src/main/java/com/tcms/integration/NotificationChannelController.java:121
+contract	DELETE	/projects/{projectId}/notification-channels/{channelId}	deleteNotificationChannel	NotificationChannelController#delete	backend/src/main/java/com/tcms/integration/NotificationChannelController.java:133
+contract	GET	/projects/{projectId}/notification-channels/{channelId}/deliveries	listNotificationDeliveries	NotificationChannelController#deliveries	backend/src/main/java/com/tcms/integration/NotificationChannelController.java:89
+contract	GET	/projects/{projectId}/tracker/bindings	listTrackerBindings	TrackerBindingController#list	backend/src/main/java/com/tcms/integration/tracker/TrackerBindingController.java:48
+contract	POST	/projects/{projectId}/tracker/bindings	createTrackerBinding	TrackerBindingController#create	backend/src/main/java/com/tcms/integration/tracker/TrackerBindingController.java:80
+contract	GET	/projects/{projectId}/tracker/bindings/{bindingId}	getTrackerBinding	TrackerBindingController#get	backend/src/main/java/com/tcms/integration/tracker/TrackerBindingController.java:56
+contract	DELETE	/projects/{projectId}/tracker/bindings/{bindingId}	deleteTrackerBinding	TrackerBindingController#delete	backend/src/main/java/com/tcms/integration/tracker/TrackerBindingController.java:115
+contract	PATCH	/projects/{projectId}/tracker/bindings/{bindingId}	updateTrackerBinding	TrackerBindingController#update	backend/src/main/java/com/tcms/integration/tracker/TrackerBindingController.java:103
+contract	GET	/projects/{projectId}/tracker/connected-members	listTrackerConnectedMembers	TrackerBindingController#connectedMembers	backend/src/main/java/com/tcms/integration/tracker/TrackerBindingController.java:72
+contract	GET	/projects/{projectId}/tracker/issues	searchTrackerIssues	TrackerIssueController#search	backend/src/main/java/com/tcms/integration/tracker/TrackerIssueController.java:53
+contract	POST	/projects/{projectId}/tracker/issues	createTrackerIssue	TrackerIssueController#file	backend/src/main/java/com/tcms/integration/tracker/TrackerIssueController.java:81
+contract	GET	/projects/{projectId}/tracker/issues/{issueId}	getTrackerIssue	TrackerIssueController#lookup	backend/src/main/java/com/tcms/integration/tracker/TrackerIssueController.java:70
+contract	GET	/users		AdminController#users	backend/src/main/java/com/tcms/identity/AdminController.java:78
+contract	POST	/users		AdminController#invite	backend/src/main/java/com/tcms/identity/AdminController.java:97
+contract	DELETE	/users/{userId}		AdminController#removeUser	backend/src/main/java/com/tcms/identity/AdminController.java:124
+contract	GET	/api-tokens		ApiTokenController#list	backend/src/main/java/com/tcms/identity/ApiTokenController.java:54
+contract	POST	/api-tokens		ApiTokenController#issue	backend/src/main/java/com/tcms/identity/ApiTokenController.java:63
+contract	DELETE	/api-tokens/{tokenId}		ApiTokenController#revoke	backend/src/main/java/com/tcms/identity/ApiTokenController.java:77
+contract	GET	/identity-providers		IdentityProviderController#list	backend/src/main/java/com/tcms/identity/IdentityProviderController.java:59
+contract	POST	/identity-providers		IdentityProviderController#register	backend/src/main/java/com/tcms/identity/IdentityProviderController.java:65
+contract	GET	/identity-providers/email-domains		IdentityProviderController#listDomains	backend/src/main/java/com/tcms/identity/IdentityProviderController.java:89
+contract	PUT	/identity-providers/email-domains		IdentityProviderController#replaceDomains	backend/src/main/java/com/tcms/identity/IdentityProviderController.java:95
+contract	PUT	/identity-providers/{providerId}		IdentityProviderController#update	backend/src/main/java/com/tcms/identity/IdentityProviderController.java:79
+contract	GET	/teams		TeamController#teams	backend/src/main/java/com/tcms/identity/TeamController.java:62
+contract	POST	/teams		TeamController#create	backend/src/main/java/com/tcms/identity/TeamController.java:71
+contract	PUT	/teams/{teamId}		TeamController#update	backend/src/main/java/com/tcms/identity/TeamController.java:85
+contract	DELETE	/teams/{teamId}		TeamController#delete	backend/src/main/java/com/tcms/identity/TeamController.java:95
+contract	PUT	/teams/{teamId}/members/{userId}		TeamController#putMember	backend/src/main/java/com/tcms/identity/TeamController.java:103
+contract	DELETE	/teams/{teamId}/members/{userId}		TeamController#removeMember	backend/src/main/java/com/tcms/identity/TeamController.java:114
+contract	GET	/roles		AdminController#roles	backend/src/main/java/com/tcms/identity/AdminController.java:142
+contract	GET	/role-assignments		AdminController#roleAssignments	backend/src/main/java/com/tcms/identity/AdminController.java:155
+contract	POST	/role-assignments		AdminController#grant	backend/src/main/java/com/tcms/identity/AdminController.java:184
+contract	DELETE	/role-assignments/{assignmentId}		AdminController#revoke	backend/src/main/java/com/tcms/identity/AdminController.java:217
+contract	GET	/org-chart		OrgChartController#chart	backend/src/main/java/com/tcms/identity/OrgChartController.java:40
+contract	GET	/permissions/{permission}/grantees	listPermissionGrantees	GranteeController#grantees	backend/src/main/java/com/tcms/identity/GranteeController.java:31
+contract	GET	/audit-events		AuditLogController#forCompany	backend/src/main/java/com/tcms/identity/AuditLogController.java:77
+contract	GET	/board	getBoard	BoardController#list	backend/src/main/java/com/tcms/work/BoardController.java:104
+contract	PUT	/board/annotations/{sourceType}/{sourceId}	putCardAnnotation	AnnotationController#put	backend/src/main/java/com/tcms/work/AnnotationController.java:56
+contract	GET	/me/assistants	listMyAssistants	MeAssistantsController#list	backend/src/main/java/com/tcms/identity/MeAssistantsController.java:46
+contract	POST	/me/assistants	connectAssistant	MeAssistantsController#connect	backend/src/main/java/com/tcms/identity/MeAssistantsController.java:56
+contract	DELETE	/me/assistants/{assistantId}	revokeAssistant	MeAssistantsController#revoke	backend/src/main/java/com/tcms/identity/MeAssistantsController.java:71
+contract	GET	/projects/{projectId}/repositories	listProjectRepositories	ProjectRepoController#list	backend/src/main/java/com/tcms/project/ProjectRepoController.java:42
+contract	POST	/projects/{projectId}/repositories	addProjectRepository	ProjectRepoController#add	backend/src/main/java/com/tcms/project/ProjectRepoController.java:58
+contract	DELETE	/projects/{projectId}/repositories/{repositoryId}	deleteProjectRepository	ProjectRepoController#delete	backend/src/main/java/com/tcms/project/ProjectRepoController.java:88
+contract	PATCH	/projects/{projectId}/repositories/{repositoryId}	updateProjectRepository	ProjectRepoController#update	backend/src/main/java/com/tcms/project/ProjectRepoController.java:78
+contract	GET	/issues/{key}/agent-context	getAgentTaskContext	AgentContextController#get	backend/src/main/java/com/tcms/tracker/agent/AgentContextController.java:33
+contract	GET	/issues	listIssues	IssueController#list	backend/src/main/java/com/tcms/tracker/IssueController.java:66
+contract	POST	/issues	createIssue	IssueController#create	backend/src/main/java/com/tcms/tracker/IssueController.java:114
+contract	GET	/issues/{key}	getIssue	IssueController#get	backend/src/main/java/com/tcms/tracker/IssueController.java:99
+contract	DELETE	/issues/{key}	deleteIssue	IssueController#delete	backend/src/main/java/com/tcms/tracker/IssueController.java:172
+contract	PATCH	/issues/{key}	updateIssue	IssueController#update	backend/src/main/java/com/tcms/tracker/IssueController.java:143
+contract	GET	/issues/search	searchIssues	IssueSearchController#search	backend/src/main/java/com/tcms/tracker/IssueSearchController.java:39
+contract	POST	/issues/{key}/transitions	transitionIssue	TransitionController#move	backend/src/main/java/com/tcms/tracker/TransitionController.java:36
+contract	GET	/issues/{key}/comments	listIssueComments	CommentController#list	backend/src/main/java/com/tcms/tracker/CommentController.java:35
+contract	POST	/issues/{key}/comments	createIssueComment	CommentController#add	backend/src/main/java/com/tcms/tracker/CommentController.java:42
+contract	PUT	/issues/{key}/watchers	putIssueWatch	WatcherController#put	backend/src/main/java/com/tcms/tracker/WatcherController.java:30
+contract	GET	/issues/{key}/doc-links	listIssueDocLinks	DocLinkController#list	backend/src/main/java/com/tcms/tracker/DocLinkController.java:31
+contract	GET	/timesheets/periods/current	getCurrentTimesheetPeriod	TimesheetController#current	backend/src/main/java/com/tcms/time/TimesheetController.java:37
+contract	GET	/timesheets/periods	listTimesheetPeriods	TimesheetController#list	backend/src/main/java/com/tcms/time/TimesheetController.java:47
+contract	GET	/timesheets/periods/{periodId}	getTimesheetPeriod	TimesheetController#find	backend/src/main/java/com/tcms/time/TimesheetController.java:56
+contract	POST	/timesheets/entries	logTime	TimeEntryController#log	backend/src/main/java/com/tcms/time/TimeEntryController.java:39
+contract	DELETE	/timesheets/entries/{entryId}	deleteTimeEntry	TimeEntryController#delete	backend/src/main/java/com/tcms/time/TimeEntryController.java:61
+contract	PATCH	/timesheets/entries/{entryId}	amendTimeEntry	TimeEntryController#amend	backend/src/main/java/com/tcms/time/TimeEntryController.java:49
+contract	POST	/timesheets/periods/{periodId}/submit	submitTimesheet	TimesheetController#submit	backend/src/main/java/com/tcms/time/TimesheetController.java:74
+contract	GET	/timesheets/approvals	listTimesheetApprovals	TimesheetController#approvals	backend/src/main/java/com/tcms/time/TimesheetController.java:64
+contract	POST	/timesheets/periods/{periodId}/decision	decideTimesheet	TimesheetController#decide	backend/src/main/java/com/tcms/time/TimesheetController.java:84
+contract	GET	/time/rollup/issues/{key}	getIssueTimeRollup	RollupController#forIssue	backend/src/main/java/com/tcms/time/RollupController.java:45
+contract	GET	/time/rollup/issues	listIssueTimeRollups	RollupController#forIssues	backend/src/main/java/com/tcms/time/RollupController.java:59
+contract	GET	/time/rollup/epics/{key}	getEpicTimeRollup	RollupController#forEpic	backend/src/main/java/com/tcms/time/RollupController.java:70
+contract	GET	/staffing/people	listStaffingPeople	StaffingController#people	backend/src/main/java/com/tcms/staffing/StaffingController.java:47
+contract	GET	/staffing/people/{userId}	getStaffingPerson	StaffingController#person	backend/src/main/java/com/tcms/staffing/StaffingController.java:63
+contract	PUT	/staffing/people/{userId}/profile	putPersonProfile	StaffingController#putProfile	backend/src/main/java/com/tcms/staffing/StaffingController.java:77
+contract	PUT	/staffing/people/{userId}/skills	putPersonSkills	StaffingController#putSkills	backend/src/main/java/com/tcms/staffing/StaffingController.java:89
+contract	GET	/staffing/people/{userId}/absences	listAbsences	StaffingController#absences	backend/src/main/java/com/tcms/staffing/StaffingController.java:101
+contract	POST	/staffing/people/{userId}/absences	createAbsence	StaffingController#recordAbsence	backend/src/main/java/com/tcms/staffing/StaffingController.java:115
+contract	DELETE	/staffing/people/{userId}/absences/{absenceId}	deleteAbsence	StaffingController#removeAbsence	backend/src/main/java/com/tcms/staffing/StaffingController.java:127
+contract	GET	/staffing/skills	listSkills	StaffingController#skills	backend/src/main/java/com/tcms/staffing/StaffingController.java:139
+contract	POST	/staffing/skills	createSkill	StaffingController#addSkill	backend/src/main/java/com/tcms/staffing/StaffingController.java:146
+contract	GET	/staffing/capacity	getStaffingCapacity	StaffingController#capacity	backend/src/main/java/com/tcms/staffing/StaffingController.java:156
+contract	GET	/staffing/capacity/me	getMyCapacity	StaffingController#myCapacity	backend/src/main/java/com/tcms/staffing/StaffingController.java:177
+contract	GET	/projects/{projectId}/staffing	getProjectStaffing	AllocationController#staffing	backend/src/main/java/com/tcms/staffing/AllocationController.java:45
+contract	POST	/projects/{projectId}/allocations	createAllocation	AllocationController#allocate	backend/src/main/java/com/tcms/staffing/AllocationController.java:68
+contract	DELETE	/projects/{projectId}/allocations/{allocationId}	deleteAllocation	AllocationController#remove	backend/src/main/java/com/tcms/staffing/AllocationController.java:110
+contract	PATCH	/projects/{projectId}/allocations/{allocationId}	updateAllocation	AllocationController#amend	backend/src/main/java/com/tcms/staffing/AllocationController.java:88
+contract	POST	/imports/source-projects	listSourceProjects	ImportController#sourceProjects	backend/src/main/java/com/tcms/tracker/imports/ImportController.java:67
+contract	POST	/imports/preview	previewImport	ImportController#preview	backend/src/main/java/com/tcms/tracker/imports/ImportController.java:87
+contract	GET	/imports	listImportRuns	ImportController#list	backend/src/main/java/com/tcms/tracker/imports/ImportController.java:174
+contract	POST	/imports	startImport	ImportController#start	backend/src/main/java/com/tcms/tracker/imports/ImportController.java:110
+contract	GET	/imports/{importRunId}	getImportRun	ImportController#report	backend/src/main/java/com/tcms/tracker/imports/ImportController.java:159
+contract	GET	/projects/{projectId}/workflow	getProjectWorkflow	WorkflowController#get	backend/src/main/java/com/tcms/tracker/WorkflowController.java:38
+contract	PUT	/projects/{projectId}/workflow	putProjectWorkflow	WorkflowController#replace	backend/src/main/java/com/tcms/tracker/WorkflowController.java:54
+contract	DELETE	/projects/{projectId}/workflow/statuses/{statusId}	deleteWorkflowStatus	WorkflowController#removeStatus	backend/src/main/java/com/tcms/tracker/WorkflowController.java:69
+contract	GET	/projects/{projectId}/boards	listBoards	BoardConfigController#list	backend/src/main/java/com/tcms/tracker/board/BoardConfigController.java:62
+contract	POST	/projects/{projectId}/boards	createBoard	BoardConfigController#create	backend/src/main/java/com/tcms/tracker/board/BoardConfigController.java:71
+contract	GET	/boards/{boardId}	getBoardConfig	BoardConfigController#get	backend/src/main/java/com/tcms/tracker/board/BoardConfigController.java:82
+contract	DELETE	/boards/{boardId}	deleteBoard	BoardConfigController#delete	backend/src/main/java/com/tcms/tracker/board/BoardConfigController.java:109
+contract	PATCH	/boards/{boardId}	updateBoard	BoardConfigController#update	backend/src/main/java/com/tcms/tracker/board/BoardConfigController.java:98
+contract	GET	/boards/{boardId}/cards	getBoardCards	BoardCardController#cards	backend/src/main/java/com/tcms/tracker/board/BoardCardController.java:42
+contract	GET	/projects/{projectId}/boards/coverage	getBoardCoverage	BoardConfigController#coverage	backend/src/main/java/com/tcms/tracker/board/BoardConfigController.java:53
+contract	POST	/boards/{boardId}/cards/{key}/move	moveBoardCard	BoardCardController#move	backend/src/main/java/com/tcms/tracker/board/BoardCardController.java:73
+contract	GET	/projects/{projectId}/backlog	getBacklog	BacklogController#backlog	backend/src/main/java/com/tcms/tracker/board/BacklogController.java:44
+contract	PUT	/issues/{key}/rank	rankIssue	RankController#rank	backend/src/main/java/com/tcms/tracker/board/RankController.java:33
+contract	GET	/projects/{projectId}/labels	listLabels	LabelController#list	backend/src/main/java/com/tcms/tracker/board/LabelController.java:39
+contract	POST	/projects/{projectId}/labels	createLabel	LabelController#create	backend/src/main/java/com/tcms/tracker/board/LabelController.java:48
+contract	DELETE	/labels/{labelId}	deleteLabel	LabelController#delete	backend/src/main/java/com/tcms/tracker/board/LabelController.java:72
+contract	PATCH	/labels/{labelId}	updateLabel	LabelController#update	backend/src/main/java/com/tcms/tracker/board/LabelController.java:60
+contract	PUT	/issues/{key}/labels	putIssueLabels	LabelController#putIssueLabels	backend/src/main/java/com/tcms/tracker/board/LabelController.java:82
+contract	GET	/projects/{projectId}/releases	listReleases	ReleaseController#list	backend/src/main/java/com/tcms/tracker/release/ReleaseController.java:52
+contract	POST	/projects/{projectId}/releases	createRelease	ReleaseController#create	backend/src/main/java/com/tcms/tracker/release/ReleaseController.java:66
+contract	GET	/releases/{releaseId}	getRelease	ReleaseController#get	backend/src/main/java/com/tcms/tracker/release/ReleaseController.java:59
+contract	DELETE	/releases/{releaseId}	deleteRelease	ReleaseController#delete	backend/src/main/java/com/tcms/tracker/release/ReleaseController.java:104
+contract	PATCH	/releases/{releaseId}	updateRelease	ReleaseController#update	backend/src/main/java/com/tcms/tracker/release/ReleaseController.java:85
+contract	POST	/releases/{releaseId}/publish	publishRelease	ReleaseController#publish	backend/src/main/java/com/tcms/tracker/release/ReleaseController.java:113
+contract	GET	/releases/{releaseId}/readiness	getReleaseReadiness	ReadinessController#readiness	backend/src/main/java/com/tcms/tracker/release/ReadinessController.java:39
+contract	GET	/projects/{projectId}/roadmap	getRoadmap	ReadinessController#roadmap	backend/src/main/java/com/tcms/tracker/release/ReadinessController.java:46
+contract	GET	/issues/{key}/test-cases	listIssueTestCases	VerificationController#list	backend/src/main/java/com/tcms/tracker/release/VerificationController.java:42
+contract	PUT	/issues/{key}/test-cases	putIssueTestCases	VerificationController#replace	backend/src/main/java/com/tcms/tracker/release/VerificationController.java:56
+contract	GET	/projects/{projectId}/case-verifications	listCaseVerifications	VerificationController#verificationsIn	backend/src/main/java/com/tcms/tracker/release/VerificationController.java:49
+contract	GET	/clients	listClients	ClientController#list	backend/src/main/java/com/tcms/crm/ClientController.java:37
+contract	POST	/clients	createClient	ClientController#create	backend/src/main/java/com/tcms/crm/ClientController.java:70
+contract	GET	/clients/{clientId}	getClient	ClientController#read	backend/src/main/java/com/tcms/crm/ClientController.java:61
+contract	PUT	/clients/{clientId}	updateClient	ClientController#update	backend/src/main/java/com/tcms/crm/ClientController.java:80
+contract	DELETE	/clients/{clientId}	deleteClient	ClientController#delete	backend/src/main/java/com/tcms/crm/ClientController.java:92
+contract	POST	/clients/{clientId}/contacts	addClientContact	ClientController#addContact	backend/src/main/java/com/tcms/crm/ClientController.java:102
+contract	PUT	/clients/{clientId}/contacts/{contactId}	updateClientContact	ClientController#updateContact	backend/src/main/java/com/tcms/crm/ClientController.java:114
+contract	DELETE	/clients/{clientId}/contacts/{contactId}	deleteClientContact	ClientController#removeContact	backend/src/main/java/com/tcms/crm/ClientController.java:127
+contract	PUT	/projects/{projectId}/client	setProjectClient	ProjectClientController#attach	backend/src/main/java/com/tcms/crm/ProjectClientController.java:91
+contract	PUT	/projects/{projectId}/color	setProjectColor	ProjectController#setColor	backend/src/main/java/com/tcms/project/ProjectController.java:178
+contract	GET	/projects/{projectId}/settings/client-options	getProjectClientOptions	ProjectClientController#options	backend/src/main/java/com/tcms/crm/ProjectClientController.java:49
+contract	GET	/billing/summary	getBillingSummary	BillingSummaryController#summary	backend/src/main/java/com/tcms/billing/BillingSummaryController.java:32
+contract	GET	/rate-cards	listRateCards	RateCardController#list	backend/src/main/java/com/tcms/billing/RateCardController.java:42
+contract	POST	/rate-cards	createRateCard	RateCardController#create	backend/src/main/java/com/tcms/billing/RateCardController.java:54
+contract	GET	/rate-cards/{rateCardId}	getRateCard	RateCardController#read	backend/src/main/java/com/tcms/billing/RateCardController.java:47
+contract	PUT	/rate-cards/{rateCardId}	updateRateCard	RateCardController#update	backend/src/main/java/com/tcms/billing/RateCardController.java:62
+contract	DELETE	/rate-cards/{rateCardId}	deleteRateCard	RateCardController#delete	backend/src/main/java/com/tcms/billing/RateCardController.java:72
+contract	GET	/budgets	listBudgets	BudgetController#list	backend/src/main/java/com/tcms/billing/BudgetController.java:46
+contract	PUT	/projects/{projectId}/budget	setProjectBudget	BudgetController#set	backend/src/main/java/com/tcms/billing/BudgetController.java:54
+contract	DELETE	/projects/{projectId}/budget	clearProjectBudget	BudgetController#clear	backend/src/main/java/com/tcms/billing/BudgetController.java:64
+contract	GET	/projects/{projectId}/budget-burn	getProjectBudgetBurn	BudgetController#burn	backend/src/main/java/com/tcms/billing/BudgetController.java:79
+contract	GET	/invoices	listInvoices	InvoiceController#list	backend/src/main/java/com/tcms/billing/InvoiceController.java:51
+contract	POST	/invoices	draftInvoice	InvoiceController#draft	backend/src/main/java/com/tcms/billing/InvoiceController.java:68
+contract	GET	/invoices/{invoiceId}	getInvoice	InvoiceController#read	backend/src/main/java/com/tcms/billing/InvoiceController.java:61
+contract	DELETE	/invoices/{invoiceId}	discardInvoice	InvoiceController#discard	backend/src/main/java/com/tcms/billing/InvoiceController.java:84
+contract	POST	/invoices/{invoiceId}/issue	issueInvoice	InvoiceController#issue	backend/src/main/java/com/tcms/billing/InvoiceController.java:76
+contract	GET	/expenses	listExpenses	ExpenseController#list	backend/src/main/java/com/tcms/billing/ExpenseController.java:49
+contract	POST	/expenses	recordExpense	ExpenseController#record	backend/src/main/java/com/tcms/billing/ExpenseController.java:61
+contract	DELETE	/expenses/{expenseId}	deleteExpense	ExpenseController#delete	backend/src/main/java/com/tcms/billing/ExpenseController.java:69
+contract	GET	/clients/{clientId}/billing	getClientBilling	ClientBillingController#read	backend/src/main/java/com/tcms/billing/ClientBillingController.java:37
+contract	GET	/projects/{projectId}/analytics/burn-up	getBurnUp	AnalyticsController#burnUp	backend/src/main/java/com/tcms/reporting/analytics/AnalyticsController.java:75
+contract	GET	/projects/{projectId}/analytics/cycle-time	getCycleTime	AnalyticsController#cycleTime	backend/src/main/java/com/tcms/reporting/analytics/AnalyticsController.java:95
+contract	GET	/projects/{projectId}/analytics/flow	getCumulativeFlow	AnalyticsController#flow	backend/src/main/java/com/tcms/reporting/analytics/AnalyticsController.java:118

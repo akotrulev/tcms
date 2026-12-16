@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Tcms.Tenancy</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Hosting (the outbox's BackgroundService), options binding and logging (plan 025 B5). -->
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
+    <PackageReference Include="dbup-postgresql" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- IIdGenerator and TcmsJson.Options: the outbox's ids and its one serializer configuration (B5). -->
+    <ProjectReference Include="../Tcms.Http/Tcms.Http.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Tcms.Tenancy.UnitTests" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The Java `storage` module (plan 025 B4, B6): the attachment table and the three blob roots. -->
+  <PropertyGroup>
+    <RootNamespace>Tcms.Storage</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Options binding and the endpoint metadata behind WithUploadLimits (B6). -->
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Tcms.Http/Tcms.Http.csproj" />
+    <ProjectReference Include="../Tcms.Tenancy/Tcms.Tenancy.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Tcms.Storage.UnitTests" />
+  </ItemGroup>
+</Project>
