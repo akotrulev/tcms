@@ -7,7 +7,9 @@ LDAP, GitHub or an API token. The company context is set on every request from t
 checked by the ported evaluator. Projects, their settings, classification and reviews answer for real. The four
 operator verbs run. Every one of the 70 operations these modules own is ported, and none is left on the `501` stub.
 
-**Status:** Written (2026-12-16); no task has run. Next: O1, then O2, then B1; every task runs one after another.
+**Status:** O1 landed (2026-12-16): the local telemetry stack `deploy/local/` (`grafana/otel-lgtm:0.43.0`) and
+`smoke.sh`, gate green against sample signals. The smoke has never been run against the .NET backend: that
+starts in O2. Next: O2, then B1; every task runs one after another.
 Precondition met: plan 025 is filed and its G1 was green (`docs/plans/implemented/025-dotnet-backend-foundation.md`
 Status, "Starting facts for plan 2"). The Java backend at `1564e33d` and its tests are the specification. It is not
 edited by any task here.
@@ -214,6 +216,17 @@ framework limiter's windows do not produce the Java GCRA's `Retry-After` values,
 lists `identity` and `project`. `ModuleRules.FoundationModules` gains both in B1; `Tcms.Auth` and
 `Tcms.Provisioning` are ordinary modules and reference only foundation projects.
 
+**D7 — `smoke.sh` reads `TCMS_GRAFANA_URL`, not `GRAFANA_URL`, and also checks spans by name (O1, 2026-12-16).**
+Two divergences from O1's block:
+- **The variable name.** The plan said `GRAFANA_URL` (default `http://127.0.0.1:3000`). The development shell
+  already exports `GRAFANA_URL` for the Grafana MCP server, and it points at a different, non-local Grafana. The
+  first run of the smoke went there and got a `401`. Honouring the plan's name would aim every gate at that
+  instance. So the script reads `TCMS_GRAFANA_URL`, with the same default, and ignores `GRAFANA_URL`.
+- **Span names.** The plan's signature checks one trace by id. §4 says the smoke checks *the spans each task
+  named*, and a gate has no trace id at hand. So the first argument may be `span:<name>` (the newest trace Tempo's
+  search has indexed holding that span), and `SMOKE_SPANS` lists further names that must each exist. The
+  positional `<trace-id> <metric>...` form works as the plan wrote it.
+
 ## Open questions
 
 None. 025's open question 1 is answered by D2.
@@ -241,6 +254,30 @@ JSON post to `:4318`, run `deploy/local/smoke.sh` against them (green), `down -v
 - `smoke.sh` takes the Grafana URL from `GRAFANA_URL` (default `http://127.0.0.1:3000`) and uses the image's
   anonymous admin. It is a shell script with `curl` and `jq` and no other dependency.
 - **Not in O1:** anything in `backend-dotnet/` (O2). Production telemetry (the cutover plan, 033).
+- **As built (2026-12-16):**
+  - Files: `deploy/local/docker-compose.yml` (project `tcms-telemetry`, service `lgtm`, container
+    `tcms-telemetry-lgtm`, volume `tcms-telemetry_lgtm-data` on `/data`, healthcheck on `/api/health`; host ports
+    can be overridden with `TELEMETRY_{GRAFANA,OTLP_GRPC,OTLP_HTTP}_PORT`), `deploy/local/smoke.sh`,
+    `deploy/local/README.md`, and an extra one, `deploy/local/send-sample.sh`. That script posts one span
+    (`smoke.sample`), one log line on it and one counter (`tcms.smoke.sample`, service `tcms-smoke`) over
+    OTLP/HTTP JSON and prints the trace id.
+  - Image tag `0.43.0`: Docker Hub's newest non-`latest` tag on 2026-12-16 (pushed 2026-12-11); Grafana 13.3.2.
+  - Datasource UIDs, read from `/api/datasources`: `tempo`, `loki`, `prometheus` (and `pyroscope`, unused). Loki
+    already has a `trace_id` derived field linking to Tempo. smoke.sh does not hard-code the UIDs: it looks each
+    one up by type at run time.
+  - Diverged (D7): the Grafana URL comes from `TCMS_GRAFANA_URL`, and the script adds `span:<name>` and
+    `SMOKE_SPANS`. A metric can be given as an OTel dotted name (translated, matching `_total`, unit and
+    `_bucket` suffixes), an exact Prometheus name, or a PromQL selector. Retries are `SMOKE_RETRIES` (10) ×
+    `SMOKE_INTERVAL` (2 s). Exit codes: 0 found, 1 missing, 2 usage or Grafana unreachable.
+  - Gate evidence: `config -q` passed; `up -d` gave a healthy container, ports `127.0.0.1:{3000,4317,4318}`;
+    `trace_id=$(deploy/local/send-sample.sh); deploy/local/smoke.sh "$trace_id" tcms.smoke.sample` printed
+    PASS for the trace (1 span), the Loki line `[tcms-smoke] smoke sample log line` and the series
+    `tcms_smoke_sample_total = 1`, then `smoke: OK`, exit 0, under bash 5.3 and macOS `/bin/bash` 3.2. The
+    `span:smoke.sample` and `SMOKE_SPANS` forms passed too. The negative path: a made-up trace id, a missing
+    metric and a missing span name each FAIL, and the script exits 1 after 3 × 2 s (`SMOKE_RETRIES=3`,
+    12.5 s). `down -v` removed the container, network and volume; no `tcms_*` volume was touched.
+  - Unverified: the smoke against the .NET backend's own signals (O2 is first). The README's hand queries
+    (TraceQL search, label values, Loki by service) were each run once against the sample data.
 
 ### O2 — The .NET backend exports traces, metrics and logs
 
@@ -258,8 +295,9 @@ package pins 4k, 8 files written 16k, test output and smoke 10k, churn ×1.2
 `dotnet test tests/Tcms.Http.UnitTests`, `dotnet test tests/Tcms.Tenancy.UnitTests`, `dotnet test
 tests/Tcms.IntegrationTests --filter "FullyQualifiedName~Tenancy|FullyQualifiedName~Ops"`, the coverage floor over
 the files O2 touched; then the telemetry smoke: O1's stack up, the same integration filter with
-`OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4317`, `deploy/local/smoke.sh` for `outbox.dispatch`,
-`tcms.outbox.delivered` and a log line on that trace; O1's stack `down -v`. Do not run the unfiltered suite.
+`OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4317`, then `SMOKE_SPANS="job.company" deploy/local/smoke.sh
+span:outbox.dispatch tcms.outbox.delivered` (D7: `span:` resolves the trace, and the Loki check wants a log line
+on it); O1's stack `down -v`. Do not run the unfiltered suite.
 
 - Packages, pinned in `Directory.Packages.props` at the latest stable read from nuget.org:
   `OpenTelemetry.Extensions.Hosting`, `OpenTelemetry.Exporter.OpenTelemetryProtocol`,
@@ -696,7 +734,8 @@ git diff --name-only "$(git log --diff-filter=A --format=%h -1 -- docs/plans/026
 #   → the coverage floor over exactly those files, minus *.g.cs and scaffolded Persistence/ mappings, ≥ 80% branches
 docker compose -f ../deploy/local/docker-compose.yml up -d
 OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4317 dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Auth.|FullyQualifiedName~.Project.|FullyQualifiedName~Outbox"
-../deploy/local/smoke.sh <trace-id> tcms.auth.sign_in tcms.outbox.delivered tcms.review.transitions …   # every §4 signal
+SMOKE_SPANS="outbox.dispatch job.company auth.authenticate auth.sso.callback …" \
+  ../deploy/local/smoke.sh span:auth.sign_in tcms.auth.sign_in tcms.outbox.delivered tcms.review.transitions …   # every §4 span and metric (D7)
 docker compose -f ../deploy/local/docker-compose.yml down -v
 ```
 
@@ -773,52 +812,9 @@ later task shares one solution and one build tree.
 | B9 | `be` | `be-dotnet` | B8 | — | ~135k |
 | G1 | `be` | `be-dotnet` | B9, O1 | — | ~120k |
 
-No task has landed; every prompt below is live.
+Landed: O1 (2026-12-16). Every prompt below is live.
 
 ---
-
-### O1 — The local telemetry stack (observability-engineer-dotnet, infra)
-
-````
-Depends on: none
-Agent: observability-engineer-dotnet · Stack: infra
-
-You are `observability-engineer-dotnet`. Task O1 of docs/plans/026-dotnet-port-identity-and-access.md:
-a local telemetry stack every module plan's gate runs its telemetry smoke against.
-
-Read, in this order:
-1. CLAUDE.md ("Commands", the compose section).
-2. The plan: §4 (Telemetry), D2, task O1, and "Close-out — every task".
-3. compose.yaml at the repo root, only for its port and naming conventions (8080, 8081 Keycloak, 8082 the
-   .NET backend, 5432/5433 Postgres are taken).
-
-Deliverable: `docker compose -f deploy/local/docker-compose.yml up -d` starts one `grafana/otel-lgtm` container
-(tag pinned to the latest release read from Docker Hub, never `latest`), OTLP on 127.0.0.1:4317/4318, Grafana on
-127.0.0.1:3000. `deploy/local/README.md` gives start, stop and query commands and the Grafana datasource UIDs for
-Tempo, Loki and Prometheus. `deploy/local/smoke.sh <trace-id> <metric>...` queries the three backends through
-Grafana's datasource proxy (`/api/datasources/proxy/uid/<uid>/…`), prints each result and exits non-zero on a
-missing signal.
-
-Build:
-- Compose project name `tcms-telemetry`, so `down -v` never touches the `tcms` project's volumes.
-- Ports bound to 127.0.0.1 only.
-- smoke.sh: bash + curl + jq only; `GRAFANA_URL` defaults to http://127.0.0.1:3000.
-
-Traps:
-- Read the datasource UIDs from the running Grafana (`/api/datasources`), never guess them, and write them
-  into the README.
-- Tempo search needs a moment after ingest; smoke.sh retries each query a bounded number of times
-  (say 10 × 2 s), never forever.
-
-Gate (own tests): `docker compose -f deploy/local/docker-compose.yml config -q`, `up -d`, wait for
-`curl -fsS 127.0.0.1:3000/api/health`; send one span and one metric (OTLP/HTTP JSON `curl` to :4318, or
-`otel-cli`); `deploy/local/smoke.sh` against them is green; `down -v`.
-
-Not in O1: anything in backend-dotnet/ (O2); production telemetry (plan 033).
-
-Commit: `feat(telemetry): local OTel stack and smoke script (026 O1)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### O2 — The .NET backend exports traces, metrics and logs (observability-engineer-dotnet, be)
 
@@ -871,9 +867,11 @@ Gate (own tests): from backend-dotnet/, `dotnet build Tcms.slnx`, `dotnet format
 tests/Tcms.ArchitectureTests`, `dotnet test tests/Tcms.IntegrationTests --filter
 "FullyQualifiedName~Tenancy|FullyQualifiedName~Ops"`, the coverage floor (plan 025 §4's reportgenerator command)
 over the files O2 touched; then the telemetry smoke: `docker compose -f ../deploy/local/docker-compose.yml up -d`,
-the same integration filter with `OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4317`, `../deploy/local/smoke.sh`
-for `outbox.dispatch`, `tcms.outbox.delivered` and a log line on that trace; `down -v`. Do not run the
-unfiltered suite.
+the same integration filter with `OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4317`, then
+`SMOKE_SPANS="job.company" ../deploy/local/smoke.sh span:outbox.dispatch tcms.outbox.delivered`. `span:` finds the
+newest outbox.dispatch trace, and the Loki check needs a log line written inside that span. The Grafana URL is
+`TCMS_GRAFANA_URL`, never `GRAFANA_URL`: the shell exports that one for a different Grafana (D7). Then
+`docker compose -f ../deploy/local/docker-compose.yml down -v`. Do not run the unfiltered suite.
 
 Not in O2: any module's own signals (each later task names its own); production exporter config (033).
 
@@ -1593,7 +1591,8 @@ Gate (this is the last runnable task, so it runs the whole set once more across 
     → the coverage floor over exactly those files, minus *.g.cs and scaffolded Persistence/ mappings, ≥ 80% branches
   docker compose -f ../deploy/local/docker-compose.yml up -d
   OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4317 dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Auth.|FullyQualifiedName~.Project.|FullyQualifiedName~Outbox"
-  ../deploy/local/smoke.sh <a trace id from that run> + every §4 metric; docker compose -f ../deploy/local/docker-compose.yml down -v
+  SMOKE_SPANS="<every other §4 span>" ../deploy/local/smoke.sh span:auth.sign_in <every §4 metric> (D7; the
+    Grafana URL is TCMS_GRAFANA_URL, never GRAFANA_URL); docker compose -f ../deploy/local/docker-compose.yml down -v
   docker compose down (with -v and the .env removed only if this run created them)
 
 Traps:
