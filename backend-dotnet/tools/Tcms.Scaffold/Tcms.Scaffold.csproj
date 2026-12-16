@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The EF Core design-time project (plan 025 D16): `dotnet ef dbcontext scaffold` runs against it
+       through tools/scaffold.sh, rendering CodeTemplates/EFCore/*.t4. Never referenced by src/. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>Tcms.Scaffold</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- IncludeAssets=all: the package is a development dependency, which hides its types from compile;
+         TcmsDesignTimeServices implements two of them. -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" IncludeAssets="all" PrivateAssets="all" />
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
+  </ItemGroup>
+</Project>

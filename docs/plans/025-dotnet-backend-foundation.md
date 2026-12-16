@@ -25,7 +25,12 @@ migrate` through DbUp in numeric order, journaled in `schema_versions`; `Tcms.Te
 set-once company context, `TcmsDbContext` and its `company` query-filter convention, the connection
 interceptor that sets `app.current_company` or throws `CompanyContextMissingException`, and `IOutbox` /
 `IDisplayKeys` stubs throwing `NotImplementedException("B5")`; `/actuator/health` checks the database as
-`tcms_app`). Next: B4, with I1 beside it. Built but unverified: T1's inventory was checked by hand
+`tcms_app`), I1 (the .NET image and its compose `dotnet` profile, and CI's `backend-dotnet` job), and B4
+(`tools/scaffold.sh` + `tools/Tcms.Scaffold`'s house-style templates; `company`, `audit_event`,
+`instance_audit_event` and `outbox` scaffolded into `Tcms.Tenancy`, `attachment` into the new
+`Tcms.Storage`; re-scaffolding is byte-identical). Next: Q1. Built but unverified: B4's mappings are
+checked against the EF model, not the database (Q2's `SchemaModelTests`), and no scaffolded entity has
+written or read a row yet; T1's inventory was checked by hand
 against grep counts, but no module plan has used it to plan work yet; B2's unreadable-body `400`/`415`
 path is unit-tested only (no endpoint binds a body yet); `WebApplicationFactory<Program>` over B2's
 `Program` waits for Q1; B3's migration, health check and per-connection GUC were run by hand against
@@ -488,6 +493,46 @@ gives the plan's reading, then the one built.
   `DisplayKeyEntityType` (one type per file). B5 may reshape these before any caller exists; it records
   that as its own `D<n>`.
 
+**D26 — `backend-dotnet` publishes on host port 8082, not 8081 (I1, 2026-12-16).** Plan reading (I1, G1):
+host port 8081. Built: `127.0.0.1:${DOTNET_BACKEND_PORT:-8082}:8080`. `docker compose --profile dotnet up`
+starts every un-profiled service as well, and `keycloak` already publishes `${KEYCLOAK_PORT:-8081}` — on
+the same number inside and out, because the port is part of its issuer URL, so it cannot be the one to
+move. With 8081 the dotnet backend would fail to bind on the plan's own command, and a `curl :8081` would
+reach Keycloak. `postgres-dotnet` keeps 5433 as planned (`DOTNET_DB_PORT`). Lane B shifts both by 1000
+(6433, 9082). G1's prompt is rewritten to curl 8082; its task block still says 8081 and this entry
+overrides it.
+
+**D27 — Scaffolded entities carry no navigation properties (B4, 2026-12-16).** Plan reading (D16): "Each
+run names one module's tables, so EF creates navigations only within the module" — navigations exist,
+bounded by the run. Built: none at all. A foreign key between two tables of one run is a relationship
+without navigations in the configuration (`builder.HasOne<Company>().WithMany().HasForeignKey(…)`, with
+its constraint name and delete behaviour); one to a table outside the run stays a scalar id, as before.
+Why: the Java entities these five port hold scalar ids, not associations; the first navigations EF made
+were `Company.AuditEvents`, `Company.Outboxes` and `Company.InstanceAuditEvents` — collections nobody
+should load — and dropping them also drops the `= null!` a required reference navigation needs under
+nullable. A later module that ports a Java `@OneToMany` aggregate (`TestCase` → `TestStep`) adds a
+template rule for it and records it as its own `D<n>`.
+
+**D28 — `ICompanyOwned` marks a NOT NULL uuid `company_id`, not any `company_id` (B4, 2026-12-16).** Plan
+reading (D16, the B4 prompt): "`ICompanyOwned` on every table with a `company_id` column". Built: only
+where that column is `uuid NOT NULL` — ERD §0.1's rule for a company-owned table. `instance_audit_event`
+has a nullable `company_id` naming the company an operator acted on; it is on the RLS exception list, and
+the company filter on it would hide every row from the operator (the instance scope folds the filter to
+`WHERE FALSE`). `company` has no such column. `ScaffoldedMappingTests` and `TcmsModelTests` pin both.
+
+**D29 — Entity names keep the Java name, through a design-time pluralizer; behaviour goes in
+`<Entity>.Behaviour.cs` (B4, 2026-12-16).** Plan reading (D16, B5): the scaffolded class is whatever EF
+names it, and B5 builds "`Outbox : IOutbox`" beside "the scaffolded Outbox entity". EF names a class by
+singularising its table, so `outbox` became `Outbox` — the name of the Java *service* B5 ports, while the
+Java row is `OutboxEntry`. Built: `tools/Tcms.Scaffold` registers `TcmsPluralizer` through
+`IDesignTimeServices` — Humanizer, as EF's default, plus a map from EF's candidate name to the Java name
+(`Outbox` → `OutboxEntry`, the only entry). EF then names the class *and its files* `OutboxEntry`; a rename
+inside the templates could not have renamed the files EF writes. The `Outbox` name stays free for B5's
+`IOutbox` implementation. A later module whose Java entity name differs from its table's singular adds a
+row to the map. The scaffolded files are `<Entity>.cs` and `<Entity>Configuration.cs`; a hand-written
+partial is `<Entity>.Behaviour.cs` in the same folder and namespace (`Tcms.<Module>.Persistence`), which
+`scaffold.sh` never writes.
+
 ## Open questions
 
 | # | Question | Options | Blocks | Owner |
@@ -862,6 +907,75 @@ run the unfiltered suite.
 - Hand edits after scaffolding are behaviour only (methods, factories); a mapping that needs changing is
   a template change and a re-run, so the files stay regenerable. Record each template rule in As built.
 - **Not in B4:** the outbox's behaviour (B5), storage's behaviour (B6), any module's tables (their plans).
+- **As built (2026-12-16):**
+  - Gate, run locally: `tools/scaffold.sh Tenancy company audit_event instance_audit_event outbox` and
+    `tools/scaffold.sh Storage attachment`, each ~10 s; re-run, the ten files' `shasum` identical before
+    and after, and no `tcms-scaffold-*` container left. `dotnet build Tcms.slnx` 0 warnings, 0 errors;
+    `dotnet format Tcms.slnx --verify-no-changes` clean; `Tcms.Tenancy.UnitTests` 58 passed,
+    `Tcms.Http.UnitTests` 74, `Tcms.Server.UnitTests` 35, `Tcms.ContractGen.Tests` 23,
+    `Tcms.ArchitectureTests` 8; `uv run scripts/dotnet-port/check.py` ok (tenancy 4 scaffolded, storage 1).
+    A failing run (`scaffold.sh Storage no_such_table`) exits 1 and removes its container; an unknown
+    module exits 2 before Docker starts.
+  - `tools/Tcms.Scaffold` (console; `Microsoft.EntityFrameworkCore.Design` 10.0.16, matching the `dotnet-ef`
+    tool, + `Npgsql.EntityFrameworkCore.PostgreSQL`); `Program.cs` only points at `scaffold.sh` and exits 2;
+    `TcmsDesignTimeServices` + `TcmsPluralizer` (D29) — exercised by every scaffold run, not unit-tested.
+    `CodeTemplates/EFCore/` from `dotnet new ef-templates` (Microsoft.EntityFrameworkCore.Templates
+    10.0.16). That package ships `DbContext.t4` and `EntityType.t4` only: `EntityTypeConfiguration.t4` is
+    written here from `DbContext.t4`'s per-entity block.
+  - Template rules (each also a comment at the top of its template): `EntityType.t4` — every table, simple
+    join tables included; `public sealed partial class`; a private parameterless constructor under one
+    `#pragma warning disable CS8618` with its reason, so no property carries `= null!`; `{ get; private set; }`
+    everywhere; no navigation properties (D27); `: ICompanyOwned` where `company_id` is `uuid NOT NULL`
+    (D28), with `using Tcms.Tenancy;` outside that namespace; a Postgres array (EF's `List<T>`) exposed as
+    `IReadOnlyList<T>`; the table and column comments as XML docs; no `<auto-generated>` marker, so every
+    analyzer runs on the files — a header comment names the template instead. `EntityTypeConfiguration.t4` —
+    `internal sealed class <Entity>Configuration : IEntityTypeConfiguration<T>`; `ToTable("<table>")` and
+    `HasColumnName("<column>")` always; key, index (method, filter, sort order) and default-value calls as
+    EF reads them; no `HasComment`; one fluent call per line; `lock_version` → `.IsConcurrencyToken()` (the
+    Java `@Version`; incrementing it is behaviour); foreign keys within the run as
+    `HasOne<T>().WithMany()` (D27). `DbContext.t4` renders nothing (`TcmsDbContext` is hand-written);
+    `scaffold.sh` skips the empty `ScaffoldContext.cs`.
+  - `tools/scaffold.sh <Module> <table…>`: `postgres:17` on `127.0.0.1::5432` (Docker picks the port);
+    `deploy/postgres/initdb/10-tcms-roles.sql` mounted into `/docker-entrypoint-initdb.d`, run by the
+    image's initdb as the superuser, with random passwords per run that are never printed; ready when a TCP
+    login as `tcms_owner` succeeds (initdb's temporary server has no TCP); `ConnectionStrings__Owner=… dotnet
+    run --project src/Tcms.Server -- migrate`; `dotnet ef dbcontext scaffold … --namespace
+    Tcms.<Module>.Persistence --no-onconfiguring --force` into `tools/Tcms.Scaffold/obj/scaffold/<Module>`
+    (wiped first); copies the entity and configuration files into `src/Tcms.<Module>/Persistence/`,
+    overwriting only those names; `dotnet format whitespace` over them; prints what it wrote. `trap … EXIT
+    INT TERM` removes the container. The namespace is set by `--namespace`, so no file is rewritten.
+  - Scaffolded: `src/Tcms.Tenancy/Persistence/{Company,AuditEvent,InstanceAuditEvent,OutboxEntry}.cs` + their
+    `*Configuration.cs`; `src/Tcms.Storage/Persistence/Attachment.cs` + `AttachmentConfiguration.cs`.
+    `AuditEvent`, `OutboxEntry`, `Attachment` are `ICompanyOwned`; `Company`, `InstanceAuditEvent` are not.
+    Compared with the Java: the same columns, plus the ones the Java left unmapped (`company.logo_storage_key`
+    … `updated_by`, `audit_event.ip`/`user_agent`/`request_id`, the same three on `instance_audit_event`,
+    which also gains `target_ids`); `status` columns are `string` (the Java enums `CompanyStatus` and
+    `OutboxStatus` stay `pending` for the behaviour tasks); `timestamptz` is `DateTime` (Npgsql's default,
+    UTC-only on write); `jsonb` is `string` with `HasColumnType("jsonb")`, which Npgsql's string-over-jsonb mapping
+    should bind as jsonb — the trap the Java comments describe; unproven until a row is written (Q2); `inet` is `IPAddress`; `uuid[]` is
+    `IReadOnlyList<Guid>`. `outbox` maps to `OutboxEntry`, the Java name (D29).
+  - Probed, then deleted (not kept): scaffolding `app_user` and `classification_value` gave `citext` →
+    `string` + `HasColumnType("citext")` and `ltree` → Npgsql's `LTree` with no column type, as B3 mapped.
+    EF cannot scaffold an expression index (`classification_value_sibling_name_idx`): it prints a warning
+    and leaves it out of the model, which matters to nobody while the migrator owns the DDL.
+  - `src/Tcms.Storage` (new; references `Tcms.Http` and `Tcms.Tenancy`): `AddTcmsStorage()` =
+    `services.RegisterModule(<its assembly>)`; `TcmsApp` calls it after `AddTcmsTenancy()`, and
+    `Tcms.Server` references the project. Tenancy's four tables need no call of their own (B3).
+  - Tests: `Tcms.Tenancy.UnitTests/ScaffoldedMappingTests.cs` (each entity's table; the company filter
+    exactly on the NOT NULL `company_id` tables; `lock_version` the concurrency token; `TargetIds` is
+    `uuid[]` and translates `Contains`); `Tcms.Server.UnitTests/TcmsModelTests.cs` (the host's model holds
+    exactly the five tables, filtered on `audit_event`, `outbox`, `attachment`);
+    `Tcms.ArchitectureTests/DesignTimePackageTests.cs` (no `src/` project references
+    `Microsoft.EntityFrameworkCore.Design`; the scaffolder does). Coverage was not measured: the scaffolded
+    files hold no branches and `AddTcmsStorage` is one expression, covered by `TcmsModelTests`.
+  - `Directory.Packages.props` gains `Microsoft.EntityFrameworkCore.Design` 10.0.16; `Tcms.slnx` gains
+    `src/Tcms.Storage` and `tools/Tcms.Scaffold`. The ledger: the five Java entities `scaffolded`, with the
+    .NET type and a note naming the behaviour still to port.
+  - Machine state: `dotnet new install Microsoft.EntityFrameworkCore.Templates::10.0.16` was run once to get
+    the templates; `scaffold.sh` does not need it.
+  - Built but unverified: no scaffolded entity has been written or read against a database — the mappings
+    are checked against the model, not the schema (Q2's `SchemaModelTests`); `IReadOnlyList<Guid>` on
+    `uuid[]` translates to SQL in a test but has not materialised a row.
 
 ### Q1 — The dual-target harness, and tenancy isolation proved on Postgres 17
 
@@ -1027,6 +1141,53 @@ so). No test suite: this task writes no code under test.
   `backend-dotnet/` and `scripts/dotnet-port/` (no hostnames, secrets or private paths), and record the
   check in `As built`.
 - **Not in I1:** `deploy.yml`, `deploy/`, Caddy (the cutover plan).
+- **As built (2026-12-16):**
+  - Gate, run locally (Docker 29.6.2), under `COMPOSE_PROJECT_NAME=tcms-i1` from a throwaway `.env`
+    copied from `.env.example`, so no other checkout's `tcms` volumes could be touched:
+    `docker build -f backend-dotnet/Dockerfile .` → built, 385 MB, runs as `uid=10001`, the three
+    `/var/lib/tcms/*` roots `10001:10001`, 15 scripts under `/app/db/migrations`; rebuilt after B4 added
+    `src/Tcms.Storage` with no Dockerfile change. `docker compose --profile dotnet up -d --build` →
+    `migrate-dotnet` `Exited (0)` after "Upgrade successful", `schema_versions` 15 rows,
+    `curl -fsS localhost:8082/actuator/health` → `{"status":"UP"}`, `GET /api/v1/projects` → 501; the
+    Java `postgres`'s `tcms` has no `schema_versions` (the two journals never meet).
+    `docker compose --profile dotnet run --rm backend-dotnet migrate` → exit 2 (no Owner string: D24
+    holds in compose); `run --rm migrate-dotnet` again → "No new scripts", exit 0; the blob volume is
+    writable by 10001. `docker compose --profile dotnet down -v` → every container and all four volumes
+    gone. `docker compose config --services` → `postgres backend keycloak`; with `--profile dotnet` it
+    adds `postgres-dotnet migrate-dotnet backend-dotnet`. `actionlint .github/workflows/ci.yml
+    .github/workflows/tests.yml` → exit 0. The CI job's own steps, run in a `git archive HEAD` copy:
+    build clean, 5 projects green (184 tests), pytest 29 passed, `check.py` ok; `dotnet test Tcms.slnx
+    --no-build` (the nightly step) green. Neither workflow has run on the runner yet: built, unverified
+    in CI.
+  - Host port **8082**, not 8081 (D26). Variables `DOTNET_DB_PORT` (5433) and `DOTNET_BACKEND_PORT`
+    (8082) added to `.env.example`, and 6433/9082 to `.env.lane-b.example`.
+  - `backend-dotnet/Dockerfile`: `sdk:10.0-noble` / `aspnet:10.0-noble` (the distro pinned like
+    `backend/Dockerfile`'s `21-jre-noble`; the image's SDK, 10.0.405, satisfies `global.json`). A
+    `manifests` stage keeps only `src/**/*.csproj`, so restore is cached and a new module needs no edit.
+    `dotnet publish src/Tcms.Server -p:UseAppHost=false`, asserting `db/migrations/V1…` is in the output.
+    User `tcms` 10001. **No `HEALTHCHECK`**: `aspnet:10.0-noble` ships neither wget nor curl (measured),
+    and compose orders on `migrate-dotnet` completing instead. The cutover plan needs an exec-form probe
+    (a `health` verb) before Docker's healthcheck can watch this image as it watches the Java one.
+    No `--locked-mode` restore: the solution commits no `packages.lock.json` (be-dotnet's call).
+  - `Dockerfile.dockerignore` also leaves out `port/`, `.config/`, `*.md` and `Dockerfile*` beside the
+    five the task named: none is read by the build, and each would bust the cache.
+  - `compose.yaml`: `postgres-dotnet` (`pgdata-dotnet`), `migrate-dotnet` (`command: ["migrate"]`,
+    `ConnectionStrings__Owner` only), `backend-dotnet` (`ConnectionStrings__App` only,
+    `tcmsblobs-dotnet:/var/lib/tcms`), all `profiles: [dotnet]`; the two .NET services share one build
+    block by YAML anchor. A plain `docker compose down -v` leaves a profile's containers and volumes
+    (measured), so the reset is `--profile dotnet down -v`, written into CLAUDE.md.
+  - `ci.yml` job `backend-dotnet` (no `needs:` edge either way): `actions/setup-dotnet@v6` with
+    `global-json-file` and `DOTNET_INSTALL_DIR=${{ runner.tool_cache }}/dotnet` (its Linux default
+    `/usr/share/dotnet` needs sudo), `dotnet build Tcms.slnx`, then **one `dotnet test` per project** over
+    `tests/*.UnitTests`, `Tcms.ContractGen.Tests`, `Tcms.ArchitectureTests` — the VSTest CLI refuses two
+    project arguments (`MSB1008: Only one project can be specified`), so G1's task-block command
+    `dotnet test tests/A tests/B …` cannot run as written; G1's prompt now loops. TRX uploaded
+    `if: always()`. `astral-sh/setup-uv` pinned to `36300bab…` (v10.4.2), uv 0.13.16, then the pytest and
+    `check.py` steps. `tests.yml` job `backend-dotnet`: `dotnet test Tcms.slnx` with
+    `TCMS_TEST_TARGET=dotnet`, which picks up `Tcms.IntegrationTests` once Q1 adds it to the solution.
+  - `scripts/publish-public/`: nothing to add. `forbidden.txt`'s patterns and `shanks|hetzner|tailscale`
+    match no tracked file under `backend-dotnet/` or `scripts/dotnet-port/`, nor the new compose lines.
+    `.github/` is already stripped, so both workflow jobs stay private.
 
 ### G1 — The whole plan, gated once
 
@@ -1122,79 +1283,9 @@ one solution, one build tree.
 | I1 | `infra` | `devops-engineer` | B3, T1 | B4, Q1 | ~119k |
 | G1 | `be` | `be-dotnet` | B6, I1 | — | ~105k |
 
-Landed: B1, T1, B2, B3 (2026-12-16). Every prompt below is live.
+Landed: B1, T1, B2, B3, I1, B4 (2026-12-16). Every prompt below is live.
 
 ---
-
-### B4 — House-style scaffolding, and the foundation's five tables mapped (be-dotnet, be)
-
-````
-Depends on: B3
-Agent: be-dotnet · Stack: be
-
-You are `be-dotnet`. Task B4 of docs/plans/025-dotnet-backend-foundation.md: build the house-style EF
-Core scaffolding, and use it to map the foundation's five tables.
-
-Deliverable: `tools/scaffold.sh <Module> <table…>` starts a throwaway Postgres 17, applies the role
-script and TcmsMigrator, runs `dotnet ef dbcontext scaffold` through tools/Tcms.Scaffold's house-style
-templates, and writes entity and configuration files into src/Tcms.<Module>/Persistence/. company,
-audit_event, instance_audit_event and outbox are mapped in Tcms.Tenancy, and attachment in
-Tcms.Storage (a new project), all scaffolded. Their ledger rows are `scaffolded`.
-
-Read, in this order:
-1. CLAUDE.md.
-2. The plan: §4, §5, D6, D8, D16, task B4, and "Close-out — every task".
-3. The EF Core docs on custom reverse-engineering templates (Microsoft Learn, "Custom
-   Reverse-Engineering Templates") for EF Core 10, including EntityTypeConfiguration.t4.
-4. .claude/rules/be-dotnet/dotnet-persistence.md.
-5. backend/src/main/java/com/tcms/tenancy/Company.java, AuditEvent.java, InstanceAuditEvent.java,
-   OutboxEntry.java and backend/src/main/java/com/tcms/storage/Attachment.java: compare their mappings to
-   what you scaffold.
-6. B3's As built notes, TcmsMigrator, ICompanyOwned, TcmsDbContext and
-   `services.RegisterModule(Assembly)` (TenancyServiceCollectionExtensions; AddTcmsTenancy already
-   registers Tcms.Tenancy's own assembly, so the four tenancy tables need no second call).
-
-Build:
-- tools/Tcms.Scaffold: a console project referencing Microsoft.EntityFrameworkCore.Design and
-  Npgsql.EntityFrameworkCore.PostgreSQL, with `dotnet new ef-templates` output in
-  CodeTemplates/EFCore/, edited to D16's house style: one entity and one IEntityTypeConfiguration<T>
-  per table; explicit table and column names; a private parameterless constructor; `{ get; private set; }`
-  properties; ICompanyOwned on every table with a company_id column. DbContext.t4 emits nothing the
-  project keeps, because TcmsDbContext is hand-written.
-- tools/scaffold.sh: docker run postgres:17 on a free port; the role script as the superuser; the
-  migrator as tcms_owner; `dotnet ef dbcontext scaffold … --project tools/Tcms.Scaffold --table …
-  --no-onconfiguring` into tools/Tcms.Scaffold/obj/scaffold/<Module>; move the entity and configuration
-  files into src/Tcms.<Module>/Persistence/ with the module namespace; stop the container on exit
-  (trap), even on failure.
-- src/Tcms.Storage (new class library; references Tcms.Http and Tcms.Tenancy only), registered with
-  TcmsDbContext.
-- Run it: `tools/scaffold.sh Tenancy company audit_event instance_audit_event outbox` and
-  `tools/scaffold.sh Storage attachment`. Re-run both; the second run must produce no diff.
-- ledger.tsv: the five Java entities → `scaffolded`, with their .NET types.
-
-Traps:
-- A mapping that needs changing is a template change and a re-run, never a hand edit of a scaffolded
-  file. Behaviour (methods, factories) goes in a separate partial class file beside it, so re-scaffolding
-  never overwrites it. Record each template rule in As built.
-- `company` has no company_id, so it must not implement ICompanyOwned. Check the template's condition
-  against it.
-- ltree and citext columns must scaffold to the Npgsql types B3 mapped, not to string with no column
-  type.
-- Microsoft.EntityFrameworkCore.Design must never be referenced from src/ (ModuleReferenceTests guards
-  src/ → tools/).
-
-Not in B4: the outbox's behaviour (B5), storage's behaviour (B6), any module's tables (their plans).
-
-Gate (local, Docker running):
-  cd backend-dotnet && tools/scaffold.sh Tenancy company audit_event instance_audit_event outbox && tools/scaffold.sh Storage attachment && git status --porcelain src/   (no change on the re-run)
-  dotnet build Tcms.slnx
-  dotnet test tests/Tcms.Tenancy.UnitTests && dotnet test tests/Tcms.Http.UnitTests && dotnet test tests/Tcms.Server.UnitTests && dotnet test tests/Tcms.ContractGen.Tests && dotnet test tests/Tcms.ArchitectureTests
-  (repo root) uv run scripts/dotnet-port/check.py
-Do not run the unfiltered suite.
-
-Commit: `feat(dotnet): house-style EF scaffolding and the foundation entities (025 B4)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### Q1 — The dual-target harness, and tenancy isolation proved on Postgres 17 (qa-api-dotnet, qa)
 
@@ -1351,11 +1442,17 @@ Read, in this order:
    OutboxLedger, OutboxMessage, OutboxProperties, OutboxRepository, OutboxScheduler (its head comment is
    the design), OutboxStatus, CompanyContextTaskDecorator, AsyncTenancyConfiguration, DisplayKeys.
 5. Q2's Tenancy/OutboxDispatchTests.cs, OutboxOptionsTests.cs and DisplayKeyAllocationTests.cs; B4's
-   scaffolded Outbox entity; B3's src/Tcms.Tenancy.
+   scaffolded OutboxEntry (src/Tcms.Tenancy/Persistence/OutboxEntry.cs + OutboxEntryConfiguration.cs) and
+   B4's As built and D27–D29; B3's src/Tcms.Tenancy.
 6. `uv run scripts/dotnet-port/check.py --module tenancy` — the rows still pending.
 
 Build:
-- src/Tcms.Tenancy/Outbox: behaviour in a partial beside the scaffolded Outbox entity; Outbox : IOutbox
+- src/Tcms.Tenancy/Persistence/OutboxEntry.Behaviour.cs: the Java OutboxEntry's behaviour (pending, claim,
+  succeeded, retryAt, stopped) in a `public sealed partial class OutboxEntry` in namespace
+  Tcms.Tenancy.Persistence — a factory that sets every column, never a second parameterless constructor.
+  `status` is scaffolded as `string`: an OutboxStatus enum is either a template rule (HasConversion) and a
+  re-run, or constants in the partial — never an edit of the scaffolded file. No navigations exist (D27).
+- src/Tcms.Tenancy/Outbox/: Outbox : IOutbox (the Java service's name; B4 kept it free, D29)
   (writes through the caller's TcmsDbContext, so the event commits with the caller's write);
   IOutboxHandler<TEvent> for modules to register; OutboxDispatcher (one company, three transactions per
   event); OutboxDispatcherService (loops over company, which is not under RLS; one catch per company
@@ -1417,7 +1514,11 @@ Read, in this order:
 5. B4's scaffolded Attachment in src/Tcms.Storage/Persistence/ and B5's As built notes.
 
 Build:
-- src/Tcms.Storage: behaviour in a partial beside the scaffolded Attachment, AttachmentOwner, the store
+- src/Tcms.Storage/Persistence/Attachment.Behaviour.cs: the Java factories (forExecution … copyForCase) in a
+  `public sealed partial class Attachment` in namespace Tcms.Storage.Persistence, setting every column; a
+  mapping change is a template change and `tools/scaffold.sh Storage attachment`, never an edit of
+  Attachment.cs or AttachmentConfiguration.cs (B4's As built, D27–D29).
+- src/Tcms.Storage: AttachmentOwner, the store
   interfaces and their filesystem implementations, BlobRoot (refuses a path that resolves outside its
   root), BlobInventory, and the size limits as options (10 MB file, 12 MB request).
 - tests/Tcms.Storage.UnitTests over a temp directory per test.
@@ -1441,75 +1542,6 @@ Gate (local, Docker running):
 Do not run the unfiltered suite.
 
 Commit: `feat(dotnet): storage module (025 B6)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
-
-### I1 — The .NET backend runs in compose and CI builds it (devops-engineer, infra)
-
-````
-Depends on: B3, T1
-Agent: devops-engineer · Stack: infra
-
-You are `devops-engineer`. Task I1 of docs/plans/025-dotnet-backend-foundation.md: containerize the .NET
-backend, add it to compose behind a profile, and build it in CI.
-
-Deliverable: `docker compose --profile dotnet up --build` starts postgres-dotnet (its own volume, host
-port 5433), runs migrate-dotnet to completion, then backend-dotnet on host port 8081, whose
-/actuator/health answers UP. The default `docker compose up` is unchanged. ci.yml builds
-backend-dotnet, runs its unit tests and check.py on every push. tests.yml runs its integration tests
-nightly.
-
-Read, in this order:
-1. CLAUDE.md ("Commands", "What CI does and does not run").
-2. The plan: §4, D5, D13, task I1, and "Close-out — every task".
-3. backend/Dockerfile, compose.yaml, .env.example.
-4. .github/workflows/ci.yml (the backend job) and tests.yml (the backend job).
-5. B3's As built notes: the migrate verb (`dotnet Tcms.Server.dll migrate`; exits 0, 1 on a failed
-   script, 2 on refused configuration) and the connection-string names (`ConnectionStrings__Owner` for
-   migrate-dotnet only, `ConnectionStrings__App` for backend-dotnet only — D24: never give the serving
-   container the owner's password). The scripts ship in the publish output under `db/migrations/`.
-6. scripts/publish-public/strip-paths.txt and forbidden.txt.
-
-Build:
-- backend-dotnet/Dockerfile: sdk:10.0 build stage, aspnet:10.0 runtime, non-root user 10001 as in
-  backend/Dockerfile, the three storage directories, entrypoint `dotnet Tcms.Server.dll` so
-  `docker compose run --rm backend-dotnet <verb>` works like the Java image. The build context is the
-  repo root (compose: context: ., dockerfile: backend-dotnet/Dockerfile), because Tcms.Server embeds
-  docs/specs/openapi.yaml. backend-dotnet/Dockerfile.dockerignore admits only backend-dotnet/ (minus
-  bin/, obj/, TestResults/, tools/, tests/) and docs/specs/openapi.yaml.
-- compose.yaml: postgres-dotnet, migrate-dotnet and backend-dotnet under profiles: [dotnet], reusing
-  the role-script mount and .env; backend-dotnet depends_on migrate-dotnet with condition
-  service_completed_successfully.
-- ci.yml: a backend-dotnet job (actions/setup-dotnet with global-json-file; dotnet build; dotnet test
-  over the *.UnitTests, Tcms.ContractGen.Tests and Tcms.ArchitectureTests projects; astral-sh/setup-uv
-  then `uv run --with pytest pytest scripts/dotnet-port/tests -q` and `uv run scripts/dotnet-port/check.py`
-  — the tests' conftest.py calls `uv pip install --target` into $TMPDIR, so uv must be on PATH in
-  that step (D21)). tests.yml: a nightly backend-dotnet job adding
-  Tcms.IntegrationTests on the dotnet target. Neither gates the existing jobs.
-- CLAUDE.md "Commands": a backend-dotnet/ block with plan §4's commands, marked "the .NET rewrite (plan
-  025 onward); Java stays the shipped backend until the cutover plan".
-- Confirm publish-public needs no new entries for backend-dotnet/ and scripts/dotnet-port/, and record
-  it in As built.
-
-Traps:
-- The default compose project must not start any dotnet service. Profiles guarantee it; check
-  `docker compose config --services` with and without the profile.
-- postgres-dotnet gets its own named volume. Sharing pgdata with the Java stack would put Flyway's and
-  DbUp's journals over one schema.
-- Runners are self-hosted ([self-hosted, tcms-lab]); setup-dotnet and setup-uv install per job, with no
-  sudo.
-- The tools/ projects (ContractGen, Scaffold) are not part of the image.
-
-Not in I1: deploy.yml, deploy/, Caddy (the cutover plan).
-
-Gate (local, Docker running):
-  docker build -f backend-dotnet/Dockerfile .
-  docker compose --profile dotnet up -d --build && curl -fsS localhost:8081/actuator/health
-  docker compose --profile dotnet down -v
-  docker compose config --services    (no dotnet service listed)
-  actionlint .github/workflows/ci.yml .github/workflows/tests.yml   (if installed; otherwise say so)
-
-Commit: `build(dotnet): container, compose profile and CI jobs (025 I1)`.
 Close out per the plan's "Close-out — every task" before you stop.
 ````
 
@@ -1537,14 +1569,16 @@ Gate (this is the last runnable task, so it runs the whole set once more across 
   uv run --with pytest pytest scripts/dotnet-port/tests -q
   uv run scripts/dotnet-port/inventory.py && uv run scripts/dotnet-port/check.py --module api,tenancy,storage --strict
   cd backend-dotnet && dotnet build Tcms.slnx
-  dotnet test tests/Tcms.ContractGen.Tests tests/Tcms.ArchitectureTests tests/Tcms.Http.UnitTests tests/Tcms.Server.UnitTests tests/Tcms.Tenancy.UnitTests tests/Tcms.Storage.UnitTests
+  for p in tests/Tcms.ContractGen.Tests tests/Tcms.ArchitectureTests tests/Tcms.Http.UnitTests tests/Tcms.Server.UnitTests tests/Tcms.Tenancy.UnitTests tests/Tcms.Storage.UnitTests; do dotnet test "$p" || echo "RED: $p"; done
+    (one project per `dotnet test`: the VSTest CLI refuses two with MSB1008 — I1's As built)
   dotnet test tests/Tcms.IntegrationTests
   (repo root) docker compose up -d --build, wait for :8080 health; then
   TCMS_TEST_TARGET=java dotnet test tests/Tcms.IntegrationTests --filter "TestCategory=BothBackends"
   git diff --name-only "$(git log --diff-filter=A --format=%h -1 -- docs/plans/025-dotnet-backend-foundation.md)" HEAD -- backend-dotnet/src backend-dotnet/tools
-    → the coverage floor (plan §4) over exactly those files, minus *.g.cs and scaffolded Persistence/
-      mappings, ≥ 80% branches; write the missing tests, never exclude a file that has logic
-  (repo root) docker compose down; docker compose --profile dotnet up -d --build && curl -fsS localhost:8081/actuator/health; docker compose --profile dotnet down -v
+    → the coverage floor (plan §4) over exactly those files, minus *.g.cs and the scaffolded mappings
+      (`grep -rl "Scaffolded by tools/scaffold.sh" src/` — B4's header; they are not *.g.cs), ≥ 80% branches; write the missing tests, never exclude a file that has logic
+  (repo root) docker compose down; docker compose --profile dotnet up -d --build && curl -fsS localhost:8082/actuator/health; docker compose --profile dotnet down -v
+    (8082, not 8081: Keycloak holds 8081 — D26)
 
 Fix loop: reproduce each failure with the narrowest --filter, fix it, rerun only what failed, then the
 whole set once to close. A failure that moves between runs is an isolation defect, fixed in the

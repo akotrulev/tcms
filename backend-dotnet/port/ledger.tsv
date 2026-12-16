@@ -1723,7 +1723,7 @@ com.tcms.staffing.StaffingController	staffing	pending
 com.tcms.staffing.StaffingService	staffing	pending		
 com.tcms.staffing.StaffingWindow	staffing	pending		
 com.tcms.staffing.TimeFacts	staffing	pending		
-com.tcms.storage.Attachment	storage	pending		
+com.tcms.storage.Attachment	storage	scaffolded	Tcms.Storage.Persistence.Attachment	mapping scaffolded (B4); the factories and owner vocabulary are B6's, in a partial beside it
 com.tcms.storage.AttachmentOwner	storage	pending		
 com.tcms.storage.AttachmentRepository	storage	pending		
 com.tcms.storage.AttachmentStore	storage	pending		
@@ -1739,9 +1739,9 @@ com.tcms.storage.RawReportStore	storage	pending
 com.tcms.storage.ReportStore	storage	pending		
 com.tcms.storage.StoredBlob	storage	pending		
 com.tcms.tenancy.AsyncTenancyConfiguration	tenancy	pending		
-com.tcms.tenancy.AuditEvent	tenancy	pending		
+com.tcms.tenancy.AuditEvent	tenancy	scaffolded	Tcms.Tenancy.Persistence.AuditEvent	mapping scaffolded (B4); record() is a later behaviour partial
 com.tcms.tenancy.AuditEventRepository	tenancy	pending		
-com.tcms.tenancy.Company	tenancy	pending		
+com.tcms.tenancy.Company	tenancy	scaffolded	Tcms.Tenancy.Persistence.Company	mapping scaffolded (B4); status is a string column, lock_version the concurrency token; provision/suspend/rename are a later behaviour partial
 com.tcms.tenancy.CompanyAwareTransactionManager	tenancy	ported	Tcms.Tenancy.Persistence.CompanyConnectionInterceptor	GUC on every connection open, not per transaction; no company throws CompanyContextMissingException (D7)
 com.tcms.tenancy.CompanyContext	tenancy	ported	Tcms.Tenancy.CompanyContext	a DI-scoped value set once (EnterCompany/EnterInstance) behind ICompanyContext; no ThreadLocal or AsyncLocal (plan 025 §5)
 com.tcms.tenancy.CompanyContext.Scope	tenancy	dropped		the DI scope is the scope guard: the value dies with it, so there is no previous company to restore (plan 025 §5)
@@ -1753,11 +1753,11 @@ com.tcms.tenancy.CompanyStatus	tenancy	pending
 com.tcms.tenancy.DisplayKeys	tenancy	pending		interface Tcms.Tenancy.IDisplayKeys + a stub throwing NotImplementedException("B5") since B3; B5 ports the class
 com.tcms.tenancy.DisplayKeys.EntityType	tenancy	ported	Tcms.Tenancy.DisplayKeyEntityType	top-level type; B5 maps members to key_sequence.entity_type
 com.tcms.tenancy.DisplayKeys.Allocation	tenancy	ported	Tcms.Tenancy.DisplayKeyAllocation	T1 pre-filled generated → Tcms.Http.Contract.Allocation by name, but that schema is staffing's person allocation, not this (B3, 2026-12-16)
-com.tcms.tenancy.InstanceAuditEvent	tenancy	pending		
+com.tcms.tenancy.InstanceAuditEvent	tenancy	scaffolded	Tcms.Tenancy.Persistence.InstanceAuditEvent	mapping scaffolded (B4); not ICompanyOwned: its company_id is nullable data, not the owner
 com.tcms.tenancy.InstanceAuditEventRepository	tenancy	pending		
 com.tcms.tenancy.Outbox	tenancy	pending		interface Tcms.Tenancy.IOutbox + a stub throwing NotImplementedException("B5") since B3; B5 ports the class
 com.tcms.tenancy.OutboxDispatcher	tenancy	pending		
-com.tcms.tenancy.OutboxEntry	tenancy	pending		
+com.tcms.tenancy.OutboxEntry	tenancy	scaffolded	Tcms.Tenancy.Persistence.OutboxEntry	mapping scaffolded (B4), the Java name kept by TcmsPluralizer (D29); claim/succeeded/retryAt/stopped are B5's partial
 com.tcms.tenancy.OutboxEvents	tenancy	pending		
 com.tcms.tenancy.OutboxHandler	tenancy	pending		
 com.tcms.tenancy.OutboxLedger	tenancy	pending		

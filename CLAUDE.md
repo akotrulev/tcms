@@ -95,6 +95,33 @@ node mcp/dist/main.js --help      # stdio by default (TCMS_TOKEN); --http is the
                                   # where the credential is each request's Authorization header
 ```
 
+```bash
+# backend-dotnet/ — the .NET rewrite (plan 025 onward); Java stays the shipped backend until the
+# cutover plan. .NET 10 SDK from global.json. Run from backend-dotnet/ unless marked.
+dotnet build Tcms.slnx                                   # warnings are errors (Directory.Build.props)
+dotnet test tests/Tcms.Tenancy.UnitTests                 # ONE project per `dotnet test` (MSB1008 on two)
+dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~Tenancy"   # needs Docker
+TCMS_TEST_TARGET=java dotnet test tests/Tcms.IntegrationTests --filter "TestCategory=BothBackends"
+#   ↑ against the Java stack from `docker compose up` at the repo root (plan 025 D17)
+dotnet run --project src/Tcms.Server -- migrate          # the migrator, as tcms_owner (ConnectionStrings__Owner)
+dotnet run --project tools/Tcms.ContractGen              # regenerate the contract models
+tools/scaffold.sh Tenancy company audit_event            # house-style EF mappings (plan 025 D16)
+uv run scripts/dotnet-port/inventory.py                  # (repo root) regenerate the port inventory
+uv run scripts/dotnet-port/check.py --module tenancy --strict   # (repo root) the port ledger check
+# coverage: --collect:"XPlat Code Coverage", then `dotnet tool run reportgenerator` (plan 025 §4)
+
+# The .NET stack in compose, only under its profile; plain `docker compose up` starts none of it.
+# Its own Postgres (host 5433, volume pgdata-dotnet), a one-shot migrate-dotnet, then the backend
+# on host 8082 (8081 is Keycloak's). Build context is the repo root: the image embeds openapi.yaml.
+docker compose --profile dotnet up --build               # curl localhost:8082/actuator/health
+docker compose --profile dotnet run --rm backend-dotnet <verb>
+docker compose --profile dotnet down -v                  # plain `down -v` leaves the profile's volumes
+```
+
+CI: `ci.yml`'s `backend-dotnet` job builds, runs every `*.UnitTests`, `Tcms.ContractGen.Tests` and
+`Tcms.ArchitectureTests` project and the port check on each push; `tests.yml` runs the whole solution,
+`Tcms.IntegrationTests` included, nightly. Neither gates the Java jobs or the lab delivery.
+
 Sign in by redeeming the `/accept-invitation` link `provision-company` prints — there is no
 "any password of 4+ chars". After changing `frontend/.env.local`, kill vite and
 `rm -rf node_modules/.vite`: an in-place restart leaves a stale optimize-deps hash and renders a

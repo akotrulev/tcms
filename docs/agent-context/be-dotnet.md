@@ -2,9 +2,9 @@
 # be-dotnet — orientation cache
 
 **Last verified:** 2026-12-16
-**Baseline commit:** `19ddac17` (025 B3's work sits uncommitted on top; the queue commits it)
+**Baseline commit:** `d5a355ea` (025 B4's work sits uncommitted on top; the queue commits it)
 **Fingerprints (sha256, first 12):** `backend-dotnet/global.json` d0f5d4db736c ·
-`backend-dotnet/Directory.Build.props` dcd495929003 · `backend-dotnet/Directory.Packages.props` 3ebd9005a315
+`backend-dotnet/Directory.Build.props` dcd495929003 · `backend-dotnet/Directory.Packages.props` 5f533a8d5071
 
 Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/025-dotnet-backend-foundation.md`
 (§4, D5–D18) outrank it. `backend/` is the Java backend — not this agent's tree.
@@ -17,7 +17,8 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/025-dotnet-backe
 - EF Core 10 via `Npgsql.EntityFrameworkCore.PostgreSQL` 10.0.4 (resolves EF 10.0.15), `dbup-postgresql`
   7.0.1, NSubstitute 6.2.0 (B3). EF Core 11 / Npgsql 11 exist: do not take them on net10.0. B2 pinned YamlDotNet 18.1.1 (Tcms.Server reads the contract) and
   Microsoft.Extensions.TimeProvider.Testing 11.1.0 (tests). Microsoft.OpenApi's YAML reader cannot
-  read openapi.yaml (plan D23) — do not reach for it. Local tools: `.config/dotnet-tools.json` — reportgenerator 5.6.3,
+  read openapi.yaml (plan D23) — do not reach for it. `Microsoft.EntityFrameworkCore.Design` 10.0.16 in
+  `tools/Tcms.Scaffold` only (B4; `DesignTimePackageTests` refuses it in src/). Local tools: `.config/dotnet-tools.json` — reportgenerator 5.6.3,
   dotnet-ef 10.0.16.
 
 ## Build, run & test (from `backend-dotnet/`)
@@ -39,7 +40,8 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/025-dotnet-backe
   `AddTcmsTenancy()`, `services.RegisterModule(Assembly)`; `Persistence/`: `TcmsDbContext`, `TcmsMigrator`,
   `MigrationScriptOrder`, `CompanyConnectionInterceptor`, `TcmsConnectionStrings` + `ConnectionStringValidator`,
   `TcmsModelCacheKeyFactory`. `backend-dotnet/db/migrations/V1…V15` = the Java Flyway files verbatim.
-- `tools/Tcms.ContractGen` (console); tests: `Tcms.ContractGen.Tests`, `Tcms.ArchitectureTests`,
+- `src/Tcms.Storage` (B4): `AddTcmsStorage()` registers its assembly as a model module; `Persistence/Attachment`.
+- `tools/Tcms.ContractGen` (console); `tools/Tcms.Scaffold` + `tools/scaffold.sh` (B4, below); tests: `Tcms.ContractGen.Tests`, `Tcms.ArchitectureTests`,
   `Tcms.Http.UnitTests`, `Tcms.Server.UnitTests`, `Tcms.Tenancy.UnitTests`.
 - `backend-dotnet/port/` and `scripts/dotnet-port/` belong to T1 (`tooling-engineer`).
 
@@ -80,11 +82,21 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/025-dotnet-backe
   `tests/Tcms.Tenancy.UnitTests/SubstituteConnection.cs`. A real EF model/SQL without a DB:
   `ToQueryString()` over a never-opened connection string.
 
+- Entities (B4, plan D16/D27–D29): never hand-edit `src/Tcms.<Module>/Persistence/<Entity>.cs` or
+  `<Entity>Configuration.cs` (header "Scaffolded by tools/scaffold.sh"); change
+  `tools/Tcms.Scaffold/CodeTemplates/EFCore/*.t4` and run `tools/scaffold.sh <Module> <every table of the
+  module>` (Docker, ~10 s, idempotent). Behaviour goes in `<Entity>.Behaviour.cs` (same namespace). Rules:
+  sealed partial, private ctor, private setters, no navigations (FKs as `HasOne<T>().WithMany()`),
+  `ICompanyOwned` iff `company_id uuid NOT NULL`, arrays as `IReadOnlyList<T>`, `lock_version` →
+  concurrency token. A Java name that differs from EF's singular table name → `TcmsPluralizer.JavaNames`
+  (`Outbox` → `OutboxEntry`). Status/enum columns scaffold as `string`.
+
 ## Known unknowns
-- No entities (B4), no outbox/display keys (B5), no auth (plan 2). Nothing sets the company in a web request yet.
+- No outbox/display keys (B5), no auth (plan 2). Nothing sets the company in a web request yet.
 - `WebApplicationFactory<Program>` over this `Program` is untried (Q1).
 
 ## Session log
 - 2026-12-16 · BUILD (025 B1) · created the solution, analyzers, ContractGen and the two test projects.
 - 2026-12-16 · BUILD (025 B2) · error envelope, JSON, ids, health, verbs, 310 contract stubs; two test projects.
 - 2026-12-16 · BUILD (025 B3) · migrator + migrate verb, Tcms.Tenancy (context, DbContext, interceptor, B5 stubs), DB health check.
+- 2026-12-16 · BUILD (025 B4) · Tcms.Scaffold templates + scaffold.sh; five foundation tables scaffolded; Tcms.Storage.

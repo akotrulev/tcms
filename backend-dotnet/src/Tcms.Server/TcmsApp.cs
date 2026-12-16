@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Options;
 using Tcms.Http;
+using Tcms.Storage;
 using Tcms.Tenancy;
 using Tcms.Tenancy.Persistence;
 
@@ -24,6 +25,7 @@ public static class TcmsApp
             .ValidateOnStart();
         builder.Services.AddSingleton<IValidateOptions<TcmsConnectionStrings>>(ConnectionStringValidator.App);
         builder.Services.AddTcmsTenancy();
+        builder.Services.AddTcmsStorage();
         builder.Services.AddHealthChecks().AddCheck<DatabaseHealthCheck>(DatabaseHealthCheck.Name);
         builder.Services.Configure<RouteHandlerOptions>(options => options.ThrowOnBadRequest = true);
 

@@ -1,0 +1,11 @@
+<#@ template hostSpecific="true" #>
+<#@ assembly name="Microsoft.EntityFrameworkCore" #>
+<#@ assembly name="Microsoft.EntityFrameworkCore.Design" #>
+<#@ parameter name="Model" type="Microsoft.EntityFrameworkCore.Metadata.IModel" #>
+<#@ parameter name="Options" type="Microsoft.EntityFrameworkCore.Scaffolding.ModelCodeGenerationOptions" #>
+<#@ parameter name="NamespaceHint" type="System.String" #>
+<#
+    // TCMS house style (plan 025 D16): no scaffolded context. TcmsDbContext (src/Tcms.Tenancy/Persistence)
+    // is hand-written and applies each module's configurations; tools/scaffold.sh keeps only the entity
+    // and configuration files, so this template renders nothing.
+#>

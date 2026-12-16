@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The Java `storage` module (plan 025 B4): the attachment table, and in B6 the blob store. -->
+  <PropertyGroup>
+    <RootNamespace>Tcms.Storage</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Tcms.Http/Tcms.Http.csproj" />
+    <ProjectReference Include="../Tcms.Tenancy/Tcms.Tenancy.csproj" />
+  </ItemGroup>
+</Project>

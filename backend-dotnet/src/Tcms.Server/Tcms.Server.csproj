@@ -4,6 +4,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../Tcms.Http/Tcms.Http.csproj" />
+    <ProjectReference Include="../Tcms.Storage/Tcms.Storage.csproj" />
     <ProjectReference Include="../Tcms.Tenancy/Tcms.Tenancy.csproj" />
   </ItemGroup>
   <ItemGroup>
