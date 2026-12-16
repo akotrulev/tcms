@@ -2125,31 +2125,31 @@ com.tcms.architecture.NoVelocityAnywhereTest	architecture	dropped		its subject i
 com.tcms.architecture.ReportingReadsAndNeverWritesTest	architecture	dropped		its subject is reporting: plan 031 ports it with that module and re-files this row (026 §3)
 com.tcms.architecture.StaffingReadsNoTimeEntryTest	architecture	dropped		its subject is staffing: plan 032 ports it with that module and re-files this row (026 §3)
 com.tcms.architecture.TimeWritesNoIssueFactTest	architecture	dropped		its subject is time: plan 032 ports it with that module and re-files this row (026 §3)
-com.tcms.auth.AccountSecurityEndpointTest	auth	pending		
-com.tcms.auth.AccountSecurityEndpointTest.HasPassword	auth	pending		
-com.tcms.auth.AccountSecurityEndpointTest.ChangePassword	auth	pending		
-com.tcms.auth.AccountSecurityEndpointTest.SignOutOthers	auth	pending		
-com.tcms.auth.AccountSecurityEndpointTest.Fixture	auth	pending		
-com.tcms.auth.ApiTokenAuthenticationTest	auth	pending		
-com.tcms.auth.ApiTokenAuthenticationTest.Resolving	auth	pending		
-com.tcms.auth.ApiTokenAuthenticationTest.Cap	auth	pending		
-com.tcms.auth.ApiTokenAuthenticationTest.Lifecycle	auth	pending		
-com.tcms.auth.ApiTokenAuthenticationTest.LastUsed	auth	pending		
-com.tcms.auth.ApiTokenAuthenticationTest.Deactivation	auth	pending		
+com.tcms.auth.AccountSecurityEndpointTest	auth	ported	Tcms.IntegrationTests.Auth.AccountSecurityEndpointTests	BothBackends, proven on Java (026 Q1)
+com.tcms.auth.AccountSecurityEndpointTest.HasPassword	auth	ported	Tcms.IntegrationTests.Auth.AccountSecurityEndpointTests	nested group, same class (026 Q1)
+com.tcms.auth.AccountSecurityEndpointTest.ChangePassword	auth	ported	Tcms.IntegrationTests.Auth.AccountSecurityEndpointTests	nested group, same class (026 Q1)
+com.tcms.auth.AccountSecurityEndpointTest.SignOutOthers	auth	ported	Tcms.IntegrationTests.Auth.AccountSecurityEndpointTests	nested group, same class (026 Q1)
+com.tcms.auth.AccountSecurityEndpointTest.Fixture	auth	ported	Tcms.IntegrationTests.Harness.SeededAccount	the provisioned account a test signs in as (026 Q1)
+com.tcms.auth.ApiTokenAuthenticationTest	auth	ported	Tcms.IntegrationTests.Auth.ApiTokenAuthenticationTests	BothBackends, proven on Java; the project-scoped read is GET /projects/{projectId}, not /cases (027's) (026 Q1, D12)
+com.tcms.auth.ApiTokenAuthenticationTest.Resolving	auth	ported	Tcms.IntegrationTests.Auth.ApiTokenAuthenticationTests	nested group, same class (026 Q1)
+com.tcms.auth.ApiTokenAuthenticationTest.Cap	auth	ported	Tcms.IntegrationTests.Auth.ApiTokenAuthenticationTests	nested group, same class (026 Q1)
+com.tcms.auth.ApiTokenAuthenticationTest.Lifecycle	auth	ported	Tcms.IntegrationTests.Auth.ApiTokenAuthenticationTests	nested group, same class (026 Q1)
+com.tcms.auth.ApiTokenAuthenticationTest.LastUsed	auth	ported	Tcms.IntegrationTests.Auth.ApiTokenAuthenticationTests	nested group, same class (026 Q1)
+com.tcms.auth.ApiTokenAuthenticationTest.Deactivation	auth	ported	Tcms.IntegrationTests.Auth.ApiTokenAuthenticationTests	nested group, same class (026 Q1)
 com.tcms.auth.AttemptBackoffTest	auth	pending		
 com.tcms.auth.AttemptBackoffTest.Locking	auth	pending		
 com.tcms.auth.AttemptBackoffTest.Unlocking	auth	pending		
 com.tcms.auth.AttemptBackoffTest.Backoff	auth	pending		
-com.tcms.auth.AuthEndpointTest	auth	pending		
-com.tcms.auth.AuthEndpointTest.SigningIn	auth	pending		
-com.tcms.auth.AuthEndpointTest.UsingTheSession	auth	pending		
-com.tcms.auth.AuthEndpointTest.Redeeming	auth	pending		
-com.tcms.auth.AuthEndpointTest.Fixture	auth	pending		
+com.tcms.auth.AuthEndpointTest	auth	ported	Tcms.IntegrationTests.Auth.AuthEndpointTests	BothBackends, proven on Java (026 Q1); provisioning and acceptance seeded as the rows they leave (Seed.ProvisionedAdminAsync, PendingAdminAsync); "leaves no company context on the thread" not ported: the .NET context is the request DI scope (025 §5)
+com.tcms.auth.AuthEndpointTest.SigningIn	auth	ported	Tcms.IntegrationTests.Auth.AuthEndpointTests	nested group, same class (026 Q1)
+com.tcms.auth.AuthEndpointTest.UsingTheSession	auth	ported	Tcms.IntegrationTests.Auth.AuthEndpointTests	nested group, same class (026 Q1)
+com.tcms.auth.AuthEndpointTest.Redeeming	auth	ported	Tcms.IntegrationTests.Auth.AuthEndpointTests	nested group, same class (026 Q1)
+com.tcms.auth.AuthEndpointTest.Fixture	auth	ported	Tcms.IntegrationTests.Harness.SeededAccount	the provisioned account a test signs in as (026 Q1)
 com.tcms.auth.BindThrottleTest	auth	pending		
 com.tcms.auth.BindThrottleTest.MutableClock	auth	pending		
 com.tcms.auth.ClientAddressTest	auth	pending		
-com.tcms.auth.EndpointAccessTest	auth	pending		
-com.tcms.auth.ErrorDispatchStatusTest	auth	pending		
+com.tcms.auth.EndpointAccessTest	auth	ported	Tcms.IntegrationTests.Auth.EndpointAccessTests	BothBackends, proven on Java; sweeps the contract's operations instead of the Spring handler mapping; /actuator/env asserted 401, the Java's exact answer (026 Q1)
+com.tcms.auth.ErrorDispatchStatusTest	auth	ported	Tcms.IntegrationTests.Auth.ErrorDispatchStatusTests	BothBackends, proven on Java; provoked on this plan's operations (an issue body with an unreadable expiresAt, DELETE /me/permissions, an unknown project) instead of /cases and /suites (027's) (026 Q1, D12)
 com.tcms.auth.GithubUserClientTest	auth	pending		
 com.tcms.auth.JwtPropertiesTest	auth	pending		
 com.tcms.auth.JwtPropertiesTest.BindJwtProperties	auth	pending		
@@ -2160,9 +2160,9 @@ com.tcms.auth.LdapLoginEndpointTest.TrustingTheTestDirectory	auth	pending
 com.tcms.auth.OidcDiscoveryTest	auth	pending		
 com.tcms.auth.OidcIdTokenVerifierTest	auth	pending		
 com.tcms.auth.PublicRouteLimitFilterTest	auth	pending		
-com.tcms.auth.RateLimitTest	auth	pending		
+com.tcms.auth.RateLimitTest	auth	ported	Tcms.IntegrationTests.Auth.RateLimitTests	DotnetOnly with the Java test's limits on its own host (AuthLimitsBinding); GET /projects/{projectId} instead of /cases (026 Q1, D12)
 com.tcms.auth.SignInGuardTest	auth	pending		
-com.tcms.auth.SignInLockoutTest	auth	pending		
+com.tcms.auth.SignInLockoutTest	auth	ported	Tcms.IntegrationTests.Auth.SignInLockoutTests	DotnetOnly with the Java test's limits and client addresses on its own host (AuthLimitsBinding, ClientAddressSeam) (026 Q1, D12)
 com.tcms.auth.SocialControllerTest	auth	pending		
 com.tcms.auth.SocialControllerTest.Fixture	auth	pending		
 com.tcms.auth.SocialLoginServiceTest	auth	pending		
@@ -2386,17 +2386,17 @@ com.tcms.identity.ApiTokenEndpointTest.Secret	identity	pending
 com.tcms.identity.ApiTokenEndpointTest.Validation	identity	pending		
 com.tcms.identity.ApiTokenEndpointTest.Revoking	identity	pending		
 com.tcms.identity.ApiTokenEndpointTest.Isolation	identity	pending		
-com.tcms.identity.AppUserEmailCaseTest	identity	pending		
+com.tcms.identity.AppUserEmailCaseTest	identity	ported	Tcms.IntegrationTests.Identity.AppUserEmailCaseTests	DotnetOnly, drives IAppUserRepository (B2) (026 Q1)
 com.tcms.identity.AuditLogReadTest	identity	pending		
 com.tcms.identity.AuditLogReadTest.TheProjectTrail	identity	pending		
 com.tcms.identity.AuditLogReadTest.TheActors	identity	pending		
 com.tcms.identity.AuditLogReadTest.TheCompanyTrail	identity	pending		
 com.tcms.identity.AuditLogReadTest.Paging	identity	pending		
-com.tcms.identity.CompaniesForUserTest	identity	pending		
-com.tcms.identity.CompanyReadBaselineTest	identity	pending		
-com.tcms.identity.CompanyReadBaselineTest.Catalogue	identity	pending		
-com.tcms.identity.CompanyReadBaselineTest.JoinPaths	identity	pending		
-com.tcms.identity.CompanyReadBaselineTest.RoleRow	identity	pending		
+com.tcms.identity.CompaniesForUserTest	identity	ported	Tcms.IntegrationTests.Identity.CompaniesForUserTests	DotnetOnly, drives ICompanyMembershipRepository (B2) (026 Q1)
+com.tcms.identity.CompanyReadBaselineTest	identity	ported	Tcms.IntegrationTests.Identity.CompanyReadBaselineTests	DotnetOnly, drives IPermissionEvaluator, IAdminDirectory, IRoleAssignmentRepository (B2) (026 Q1)
+com.tcms.identity.CompanyReadBaselineTest.Catalogue	identity	ported	Tcms.IntegrationTests.Identity.CompanyReadBaselineTests	nested group, same class (026 Q1)
+com.tcms.identity.CompanyReadBaselineTest.JoinPaths	identity	ported	Tcms.IntegrationTests.Identity.CompanyReadBaselineTests	nested group, same class (026 Q1)
+com.tcms.identity.CompanyReadBaselineTest.RoleRow	identity	ported	Tcms.IntegrationTests.Harness.RoleRow	(026 Q1)
 com.tcms.identity.EffectiveRoleNamesTest	identity	pending		
 com.tcms.identity.EffectiveRoleNamesTest.TheOverride	identity	pending		
 com.tcms.identity.EffectiveRoleNamesTest.TheRanking	identity	pending		
@@ -2430,17 +2430,17 @@ com.tcms.identity.OrgChartEndpointTest.Via	identity	pending
 com.tcms.identity.OrgChartEndpointTest.Agreement	identity	pending		
 com.tcms.identity.OrgChartEndpointTest.Tenancy	identity	pending		
 com.tcms.identity.OrgChartEndpointTest.ContractShape	identity	pending		
-com.tcms.identity.PermissionEvaluatorTest	identity	pending		
-com.tcms.identity.PermissionEvaluatorTest.MemberWithNoGrant	identity	pending		
-com.tcms.identity.PermissionEvaluatorTest.CrossCompanyUser	identity	pending		
-com.tcms.identity.PermissionEvaluatorTest.Gates	identity	pending		
-com.tcms.identity.PermissionEvaluatorTest.SystemScope	identity	pending		
-com.tcms.identity.PermissionEvaluatorTest.TeamGrants	identity	pending		
-com.tcms.identity.PermissionEvaluatorTest.Contract	identity	pending		
-com.tcms.identity.PermissionEvaluatorTest.Qualifier	identity	pending		
-com.tcms.identity.PermissionEvaluatorTest.OneComputation	identity	pending		
-com.tcms.identity.PermissionEvaluatorTest.Inheritance	identity	pending		
-com.tcms.identity.PermissionEvaluatorTest.TransactionScopedMemo	identity	pending		
+com.tcms.identity.PermissionEvaluatorTest	identity	ported	Tcms.IntegrationTests.Identity.PermissionEvaluatorTests	DotnetOnly, drives IPermissionEvaluator and PermissionSet (B2); the memo is per DI scope, the Java's per transaction; a null project id is Guid.Empty (026 Q1)
+com.tcms.identity.PermissionEvaluatorTest.MemberWithNoGrant	identity	ported	Tcms.IntegrationTests.Identity.PermissionEvaluatorTests	nested group, same class (026 Q1)
+com.tcms.identity.PermissionEvaluatorTest.CrossCompanyUser	identity	ported	Tcms.IntegrationTests.Identity.PermissionEvaluatorTests	nested group, same class (026 Q1)
+com.tcms.identity.PermissionEvaluatorTest.Gates	identity	ported	Tcms.IntegrationTests.Identity.PermissionEvaluatorTests	nested group, same class (026 Q1)
+com.tcms.identity.PermissionEvaluatorTest.SystemScope	identity	ported	Tcms.IntegrationTests.Identity.PermissionEvaluatorTests	nested group, same class (026 Q1)
+com.tcms.identity.PermissionEvaluatorTest.TeamGrants	identity	ported	Tcms.IntegrationTests.Identity.PermissionEvaluatorTests	nested group, same class (026 Q1)
+com.tcms.identity.PermissionEvaluatorTest.Contract	identity	ported	Tcms.IntegrationTests.Identity.PermissionEvaluatorTests	nested group, same class (026 Q1)
+com.tcms.identity.PermissionEvaluatorTest.Qualifier	identity	ported	Tcms.IntegrationTests.Identity.PermissionEvaluatorTests	nested group, same class (026 Q1)
+com.tcms.identity.PermissionEvaluatorTest.OneComputation	identity	ported	Tcms.IntegrationTests.Identity.PermissionEvaluatorTests	nested group, same class (026 Q1)
+com.tcms.identity.PermissionEvaluatorTest.Inheritance	identity	ported	Tcms.IntegrationTests.Identity.PermissionEvaluatorTests	nested group, same class (026 Q1)
+com.tcms.identity.PermissionEvaluatorTest.TransactionScopedMemo	identity	ported	Tcms.IntegrationTests.Identity.PermissionEvaluatorTests	nested group, same class (026 Q1)
 com.tcms.identity.PermissionQualifierTest	identity	pending		
 com.tcms.identity.PermissionSetTest	identity	pending		
 com.tcms.identity.ProjectMemberEndpointTest	identity	pending		

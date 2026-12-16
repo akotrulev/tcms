@@ -27,6 +27,18 @@ public sealed class IntegrationSuite : IAsyncDisposable
     public string OwnerConnectionString =>
         Postgres?.OwnerConnectionString ?? Target.JavaOwnerConnectionString();
 
+    /// <summary>
+    /// The key the target signs sessions with: the .NET host's own, or the Java stack's <c>TCMS_JWT_SECRET</c> from
+    /// what compose read (plan 025 D30). Read when asked, never at start.
+    /// </summary>
+    public string SessionSigningKey() =>
+        App?.SessionSigningKey
+        ?? ComposeEnvironment.Read().GetValueOrDefault("TCMS_JWT_SECRET")
+        ?? throw new InvalidOperationException("TCMS_JWT_SECRET is in neither .env nor .env.example.");
+
+    /// <summary>The target's clock: the .NET host's fake one, or the machine's for the Java stack.</summary>
+    public DateTimeOffset Now() => App?.Time.GetUtcNow() ?? TimeProvider.System.GetUtcNow();
+
     public static async Task<IntegrationSuite> StartAsync(CancellationToken cancellationToken)
     {
         var target = Target.FromEnvironment();

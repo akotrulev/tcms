@@ -20,6 +20,15 @@ public abstract class BothBackendsTest
 
     protected static Seed Seed => new(Suite.OwnerConnectionString, Ids);
 
+    /// <summary>Identity rows as <c>tcms_owner</c> on the target's database.</summary>
+    protected static IdentityProbe Identity => new(Suite.OwnerConnectionString);
+
+    /// <summary>The target's clock: what "now" means to the server under test.</summary>
+    protected static DateTimeOffset TargetNow => Suite.Now();
+
+    /// <summary>A fresh address nobody holds, so no limit counted in an earlier run carries over.</summary>
+    protected static string NewAddress(string label) => $"{label}-{Ids.NewId():N}@example.test";
+
     protected ApiClient Api => api ?? throw new InvalidOperationException("The test's client is not open; OpenTheClient has not run.");
 
     /// <summary>A client of the target: over the host's in-memory handler for .NET, over the base URL for Java.</summary>

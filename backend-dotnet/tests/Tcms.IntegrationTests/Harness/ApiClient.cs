@@ -29,6 +29,15 @@ public sealed class ApiClient : IDisposable
 
     public AuthClient Auth => new(this);
 
+    public MeClient Me(string token) => new(this, token);
+
+    public ApiTokenClient ApiTokens(string token) => new(this, token);
+
+    public ProjectClient Projects(string token) => new(this, token);
+
+    /// <summary>Any method on any path, with <paramref name="token"/> (<c>string.Empty</c> for anonymous).</summary>
+    public OperationClient Operations(string token) => new(this, token);
+
     /// <summary>Paths with no operation, asked with <paramref name="token"/> (<c>string.Empty</c> for anonymous).</summary>
     public UnmappedPathClient UnmappedPaths(string token) => new(this, token);
 

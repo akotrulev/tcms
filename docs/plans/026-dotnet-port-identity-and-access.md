@@ -12,7 +12,10 @@ operator verbs run. Every one of the 70 operations these modules own is ported, 
 `TcmsTelemetry.For`) and the outbox and job signals; its telemetry smoke passed against the .NET backend for the
 first time. B1 (2026-12-17): `Tcms.Identity`, `Tcms.Project`, `Tcms.Auth` and `Tcms.Provisioning` exist, their 27
 tables are scaffolded, the module rules are pinned (`ModuleRules.Declarations`), and `ICompanyOwned` follows RLS (D10).
-Next: Q1; every task runs one after another. Built but unverified: OTLP export from a deployed
+Q1 (2026-12-17): the sign-in, session, token and access tests are ported (12 classes, 124 tests); the
+57 BothBackends ones pass against Java, and on .NET all are red, 121 on `501`/`NotImplementedException` and 3 on
+`404` until B3 (D13); the identity service interfaces and their `Pending*` stubs exist. Two limit classes are
+DotnetOnly and never ran against Java (D12). Next: Q2; every task runs one after another. Built but unverified: OTLP export from a deployed
 container (only the in-process host has exported; 033 owns production export).
 Precondition met: plan 025 is filed and its G1 was green (`docs/plans/implemented/025-dotnet-backend-foundation.md`
 Status, "Starting facts for plan 2"). The Java backend at `1564e33d` and its tests are the specification. It is not
@@ -273,6 +276,42 @@ one-to-one Java name the ledger and the ported tests cite. A file that needs the
 `using ProjectEntity = Tcms.Project.Persistence.Project;` (as `Tcms.Project.UnitTests/ScaffoldedMappingTests.cs`
 does) or qualifies it.
 
+**D12 — Q1 proves on Java what compose can show, and stays inside this plan's operations (Q1, 2026-12-17).** Three
+departures from "one BothBackends class per Java class, the Java's own requests":
+- *Two classes are DotnetOnly.* `SignInLockoutTest` and `RateLimitTest` ran under their own `@TestPropertySource`
+  (3 address attempts and a global ceiling of 1000; a token burst of 3 at 6 a minute) and set each request's remote
+  address. The compose stack runs the defaults (10 and 20; 120 at 600 a minute), whose `Retry-After` would not be the
+  Java's band, and sees every caller as the Docker gateway, an unknown address. Reading 1, BothBackends against
+  compose: rejected, because the Java's literals (D5) could not hold and the address tests could not run. Reading 2,
+  a second Java stack with test environment: rejected as a deployment change outside a `qa` task. **Chosen:** both
+  are DotnetOnly with their own host, configured by `Harness/AuthLimitsBinding` under `Tcms:RateLimit:*` (the Java
+  property names in .NET form) and, for addresses, `Harness/ClientAddressSeam` (an `IStartupFilter` setting
+  `RemoteIpAddress` from `X-Test-Client-Address`). B3 binds its options to those keys. Neither was proven on Java.
+- *Plan 027's endpoints are replaced by this plan's.* The Java read `/projects/{projectId}/cases` and wrote to
+  `/cases` and `/suites`. Under D3 those tests would be `Awaits-027`, and token authentication, the rate limit and the
+  error dispatch would go unproven on .NET in this plan. The subject is the credential, the limiter and the
+  container, not the cases. **Chosen:** the project-scoped read is `GET /projects/{projectId}` (B7), the refused write
+  is `POST /api-tokens`, the unreadable body is an issue request whose `expiresAt` is not an instant (the Java's was an
+  unknown enum value), the wrong method is `DELETE /me/permissions`, and the controller's own bodiless 404 is an
+  unknown project. All of it passes on Java.
+- *Q1's tests go green across B2, B3, B5, B6 and B7, not B2 and B3 alone.* Already true of the Java classes, which
+  redeem invitations (B5) and issue tokens (B6). Green at B2: the four `Identity/` classes. Green at B3: everything
+  else except the five invitation tests (`AuthEndpointTests` `Should_PreviewAcceptOnceAndAdmit…`,
+  `…InvitationTokenIsMadeUp`, `…ChosenPasswordIsWeak`, `…InvitationIsAskedAnonymously`;
+  `SignInLockoutTests.…OneInvitationTokenPassesItsBurst`), green at B5, and the classes
+  `ApiTokenAuthenticationTests`, `ErrorDispatchStatusTests` and `RateLimitTests`, green at B7 (B6's token endpoints and
+  B7's project read). The B3, B5 and B6 prompts say so.
+
+**D13 — Five Q1-era reds are not 501 (Q1, 2026-12-17).** Q1's bar was "red only on 501 or
+`NotImplementedException`". Two kinds of test cannot meet it before B3:
+- *An anonymous refusal.* `AnonymousRequestTests` (2 cases) and `EndpointAccessTests.Should_OpenOnlyTheHealthProbe…`
+  assert the Java's bodiless `401` for an anonymous unknown path and for `/actuator/env`. The .NET has no
+  authentication yet and answers `404`. Asserting "not 200" instead would pass on .NET today and assert nothing. Red on
+  `404` until B3, for the right reason.
+- *A sign-in in another plan's filter.* `SessionTokenProvider`'s .NET branch is deleted, as Q1 required, so
+  `Ops/UnknownPathTests` (2 cases, plan 025) signs in on .NET and is red on the `501` of `POST /auth/login`. The 025
+  gate filter (`Tenancy|Schema|Ops`) is therefore 170 green, 2 red, until B3. The B3 gate already runs it.
+
 ## Open questions
 
 None. 025's open question 1 is answered by D2.
@@ -507,6 +546,33 @@ dotnet test tests/Tcms.IntegrationTests --filter "(FullyQualifiedName~.Auth.|Ful
   never from a formula (D5).
 - Ledger: each Java test class → `ported` to its .NET class.
 - **Not in Q1:** making any test green (B2, B3).
+- **As built (2026-12-17):** 12 classes. `Auth/`: `AuthEndpointTests` (16), `AccountSecurityEndpointTests` (11),
+  `ApiTokenAuthenticationTests` (16), `EndpointAccessTests` (2), `ErrorDispatchStatusTests` (10),
+  `AnonymousRequestTests` (2) — BothBackends; `SignInLockoutTests` (5), `RateLimitTests` (4) — DotnetOnly (D12).
+  `Identity/`: `PermissionEvaluatorTests` (45), `CompanyReadBaselineTests` (6), `CompaniesForUserTests` (4),
+  `AppUserEmailCaseTests` (3) — DotnetOnly. Each cites its Java file; dropped methods are named in the class remarks
+  (only `AuthEndpointTest.closesTheCompanyContext`, whose subject is the Java `ThreadLocal`). `src/Tcms.Identity`
+  gained `IPermissionEvaluator`, `IPermissionCatalogue`, `IAppUserRepository`, `ICompanyMembershipRepository`,
+  `IRoleAssignmentRepository`, `IAdminDirectory` (+ `AdminReach`), the shapes `PermissionSet` (members throw "B2")
+  and `PermissionQualifier` (`None, Own, PlanScope, All`), and `Pending/Pending*` stubs registered by
+  `AddTcmsIdentity()` with `TryAdd*`. The evaluator memoizes per DI scope; an unset scope is expected to throw
+  `CompanyContextMissingException`; a "null" project id is `Guid.Empty` (`ArgumentException`). Harness:
+  `Seed.Identity.cs` (accounts, memberships, grants, teams, the baseline function, invitations, API tokens,
+  deactivation, `pv` bumps), `IdentityProbe`, `IdentityFlow` (each call one DI scope), `SecretMint` (the Java token and
+  invitation digests), `SessionTokenForger` with `IntegrationSuite.SessionSigningKey()` (the .NET host's random
+  `Tcms:Auth:Jwt:Secret`, which `TcmsAppFactory` now sets, or compose's `TCMS_JWT_SECRET`), `TargetNow` (the host's fake
+  clock on .NET), clients `Me`, `ApiTokens`, `Projects`, `Operations` (with the contract sweep), `RoleQualifierOverride`,
+  `RolePersonaSeeder`, `LimitRefusal`. `SessionTokenProvider` signs in on both targets. Ledger: 41 rows `ported` (the
+  11 classes and their nested groups; `Fixture` → `SeededAccount`, `RoleRow` → `Harness.RoleRow`). **Finding (Java):**
+  the sign-in answer's `user.displayName` is `app_user.canonical_name`, not the ACTIVE membership's name, while `/me`
+  answers the membership's; the Java test passed only because provisioning gives both the same string, and the seeds
+  here do the same. Not a test change; for the cutover (033) to decide. Gate: Java stack up from a fresh `.env`
+  (created and deleted by this task, `down -v`); `dotnet build Tcms.slnx` 0 warnings; `dotnet format
+  --verify-no-changes` clean; `TCMS_TEST_TARGET=java … (Auth|Identity)&BothBackends` **57/57 passed**; `… .Auth.|.Identity.`
+  on .NET **124 failed, 0 passed** — 63 on `501`, 58 on `NotImplementedException: B2`, 3 on `404` (D13), from
+  `/tmp/q1-dotnet.trx`; the 025 filter 170 passed, 2 red on the sign-in `501` (D13); `Tcms.ArchitectureTests` 37,
+  `Tcms.Identity.UnitTests` 19; `check.py` ok. Unverified: `SignInLockoutTests` and `RateLimitTests` never ran against
+  Java (D12), and `ClientAddressSeam` has had no implementation to feed.
 
 ### Q2 — SSO, LDAP and GitHub sign-in, and provider administration, proven against Java
 
@@ -936,60 +1002,9 @@ later task shares one solution and one build tree.
 | B9 | `be` | `be-dotnet` | B8 | — | ~135k |
 | G1 | `be` | `be-dotnet` | B9, O1 | — | ~120k |
 
-Landed: O1 (2026-12-16), O2 (2026-12-16), B1 (2026-12-17). Every prompt below is live.
+Landed: O1 (2026-12-16), O2 (2026-12-16), B1 (2026-12-17), Q1 (2026-12-17). Every prompt below is live.
 
 ---
-
-### Q1 — Sign-in, sessions, API tokens and access, proven against Java (qa-api-dotnet, qa)
-
-````
-Depends on: B1
-Agent: qa-api-dotnet · Stack: qa
-
-You are `qa-api-dotnet`. Task Q1 of docs/plans/026-dotnet-port-identity-and-access.md: port the Java sign-in,
-session, API-token and access tests, prove them on the Java backend, and see them red on .NET for the right
-reason.
-
-Read, in this order:
-1. CLAUDE.md, then docs/agent-context/qa-api-dotnet.md.
-2. The plan: §5, D3, D5, task Q1, and "Close-out — every task". Plan 025 D17, D30, D33.
-3. backend-dotnet/tests/Tcms.IntegrationTests/Harness/: Target.cs, ApiClient.cs, Seed.cs,
-   SessionTokenProvider.cs, BothBackendsTest.cs, DotnetOnlyTest.cs, OutboxBinding.cs (the binding pattern).
-4. The Java classes, one at a time as you port each: backend/src/test/java/com/tcms/auth/AuthEndpointTest,
-   AccountSecurityEndpointTest, SignInLockoutTest, ApiTokenAuthenticationTest, EndpointAccessTest,
-   ErrorDispatchStatusTest, RateLimitTest; identity/CompanyReadBaselineTest, CompaniesForUserTest,
-   AppUserEmailCaseTest, PermissionEvaluatorTest.
-
-Deliverable: in tests/Tcms.IntegrationTests/Auth/ and Identity/, one .NET class per Java class above, each citing
-it, plus AnonymousRequestTests (BothBackends: an anonymous unknown /api/v1 path answers 401, 025 D33). BothBackends
-tests pass against Java in compose; on .NET every test is red on 501 or NotImplementedException and nothing else.
-SessionTokenProvider signs in through POST /auth/login on both targets (its .NET branch deleted).
-
-Build:
-- PermissionEvaluatorTest, CompaniesForUserTest, CompanyReadBaselineTest, AppUserEmailCaseTest are DotnetOnly
-  and drive services: declare the interfaces in src/Tcms.Identity with Pending* implementations throwing
-  NotImplementedException("B2"), registered by AddIdentity().
-- Ledger: each Java class → `ported` to its .NET class.
-
-Traps:
-- Retry-After and lockout values are the Java test's literals, never computed (D5).
-- A test that passes on .NET's stub asserts nothing; one red on 404 or a compile error is a wiring defect you fix.
-- Seed through Harness/Seed.cs as tcms_owner, with the company set on each insert.
-
-Gate (own tests): from the repo root `cp -n .env.example .env && docker compose up -d --build`, wait for
-`curl -fsS localhost:8080/actuator/health`; in backend-dotnet/: `dotnet build Tcms.slnx`;
-`TCMS_TEST_TARGET=java dotnet test tests/Tcms.IntegrationTests --filter
-"(FullyQualifiedName~.Auth.|FullyQualifiedName~.Identity.)&TestCategory=BothBackends"` (all pass);
-`dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Auth.|FullyQualifiedName~.Identity."`
-(red only on 501/NotImplementedException — classify from the TRX); `dotnet test tests/Tcms.IntegrationTests
---filter "FullyQualifiedName~Tenancy|FullyQualifiedName~Schema|FullyQualifiedName~Ops"` (green); `docker compose
-down` (`-v` only if you created .env, and then delete it). Do not run the unfiltered suite.
-
-Not in Q1: making any test green (B2, B3).
-
-Commit: `test(dotnet): sign-in, session, token and access tests proven on Java (026 Q1)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### Q2 — SSO, LDAP and GitHub sign-in, and provider administration, proven against Java (qa-api-dotnet, qa)
 
@@ -1215,7 +1230,10 @@ Read, in this order:
 3. The plan: §3, §5, task B2, and "Close-out — every task".
 4. docs/specs/2026-07-30-tcms-roles-permissions-naming.md §A3.
 5. Q1's DotnetOnly tests: tests/Tcms.IntegrationTests/Identity/PermissionEvaluatorTests, CompaniesForUserTests,
-   CompanyReadBaselineTests, AppUserEmailCaseTests, and the Pending* stubs Q1 declared.
+   CompanyReadBaselineTests, AppUserEmailCaseTests; the harness that drives them (Harness/IdentityFlow, one DI scope
+   per call); and the interfaces and Pending/Pending* stubs Q1 declared in src/Tcms.Identity (IPermissionEvaluator,
+   IPermissionCatalogue, IAppUserRepository, ICompanyMembershipRepository, IRoleAssignmentRepository, IAdminDirectory,
+   PermissionSet, PermissionQualifier), registered with TryAdd* in AddTcmsIdentity().
 6. The Java, as you port each: backend/src/main/java/com/tcms/identity/PermissionCatalogue, PermissionSet,
    PermissionQualifier, PermissionEvaluator, EffectiveRoleNames, RoleAssignmentRepository, IdentityProjectAccess,
    IdentityPeopleDirectory, IdentityTeamDirectory, IdentityProjectMemberDirectory, PasswordPolicy, AppUser,
@@ -1230,6 +1248,12 @@ Traps:
 - D11: `Project` is a namespace too. Outside `Tcms.Project.Persistence`, write `using ProjectEntity =
   Tcms.Project.Persistence.Project;`, because a bare `Project` is CS0118. `Tcms.Project` never references `Tcms.Identity` (a cycle).
 - "Holds every permission" is derived from the catalogue, never a '*' sentinel.
+- What Q1's tests expect of the shapes (Q1 As built): the evaluator memoizes per DI scope (the Java's per
+  transaction) with `ForgetMemoizedAnswers()` as the in-scope seam; EvaluateAsync in an unset scope throws
+  CompanyContextMissingException; a project id of Guid.Empty is an ArgumentException naming "EvaluateCompanyWide";
+  an unknown key is an ArgumentException containing "Unknown permission key" (HasAny checks every argument);
+  PermissionSet.Of refuses a None qualifier with a message containing "ABSENT"; IAppUserRepository.InviteAsync flushes,
+  so `uq_app_user_email` surfaces as a DbUpdateException. Replace the Pending* registrations; delete Pending/.
 - RoleAssignmentRepository's native queries (backend-dotnet/port/queries.tsv, module identity): LINQ where EF can
   say it, else FromSql with the SQL text kept and its Java file:line in a comment.
 - The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the
@@ -1262,7 +1286,11 @@ Read, in this order:
 1. CLAUDE.md ("Tenancy", "Working agreement": the ${VAR} trap), then docs/agent-context/be-dotnet.md.
 2. .claude/rules/be-dotnet/dotnet-api.md, dotnet-config.md.
 3. The plan: §4 (B3's signals), §5, D4, D5, task B3, and "Close-out — every task". Plan 025 §5, D33, D36.
-4. Q1's tests in tests/Tcms.IntegrationTests/Auth/ and Identity/ (the spec), and AnonymousRequestTests.
+4. Q1's tests in tests/Tcms.IntegrationTests/Auth/ and Identity/ (the spec), and AnonymousRequestTests; the plan's
+   D12 and D13; Harness/AuthLimitsBinding (the `Tcms:RateLimit:*` keys SignInLockoutTests and RateLimitTests set on
+   their own hosts — bind your options to exactly these), Harness/ClientAddressSeam (the test host sets
+   RemoteIpAddress; read the client address from HttpContext.Connection, never from a header in Development), and
+   TcmsAppFactory (it sets a random `Tcms:Auth:Jwt:Secret`; SessionTokenForger signs with it).
 5. The Java, as you port each: backend/src/main/java/com/tcms/auth/SessionTokens, JwtConfiguration, JwtProperties,
    SecurityConfiguration (public routes at :89-93), AuthenticationService, AuthController, MeController,
    AccountSecurityService, CurrentUserService, CompanyContextFilter, PermissionVersionFilter,
@@ -1271,7 +1299,12 @@ Read, in this order:
    TokenRateLimiter, RateDecision, ClientAddress, AbuseLog; identity/ApiTokenSecrets, ApiTokenLookup;
    tenancy/TokenContext; config test backend/src/test/java/com/tcms/config/ConfigConventionTest.
 
-Deliverable: Q1's tests pass on .NET. POST /auth/login, /auth/logout, GET /me, /me/permissions, POST /me/password,
+Deliverable: Q1's tests pass on .NET except those D12 assigns later: the four invitation tests (AuthEndpointTests
+…AnInvitationIsRedeemed, …TheInvitationTokenIsMadeUp, …TheChosenPasswordIsWeak, …AnInvitationIsAskedAnonymously)
+and SignInLockoutTests …OneInvitationTokenPassesItsBurst go green at B5; ApiTokenAuthenticationTests,
+ErrorDispatchStatusTests and RateLimitTests at B7 (they issue tokens through B6's /api-tokens and read B7's
+GET /projects/{projectId}); those stay red on 501 and nothing else. AnonymousRequestTests and EndpointAccessTests
+turn green here, as does Ops/UnknownPathTests (D13). POST /auth/login, /auth/logout, GET /me, /me/permissions, POST /me/password,
 /me/sign-out-others are ported and off the stub table. Every authenticated request runs in its company. An
 anonymous non-public request is 401 with no body. RequirePermission("<permission>") is an endpoint filter over
 IPermissionEvaluator. Spans auth.sign_in, auth.authenticate; metrics tcms.auth.sign_in (method, outcome),
@@ -1300,8 +1333,9 @@ Gate (own tests): from backend-dotnet/, `dotnet build Tcms.slnx`, `dotnet format
 `dotnet test tests/Tcms.Auth.UnitTests`, `dotnet test tests/Tcms.Server.UnitTests`, `dotnet test
 tests/Tcms.Identity.UnitTests`, `dotnet test tests/Tcms.IntegrationTests --filter
 "(FullyQualifiedName~.Auth.|FullyQualifiedName~.Identity.)&FullyQualifiedName!~Sso&FullyQualifiedName!~Ldap&FullyQualifiedName!~Social&FullyQualifiedName!~IdentityProvider"`
-(Q1's classes green; Q3/Q4's may still be red on 501), `dotnet test tests/Tcms.IntegrationTests --filter
-"FullyQualifiedName~Tenancy|FullyQualifiedName~Schema|FullyQualifiedName~Ops"`, the coverage floor over
+(Q1's classes green but for D12's B5 and B7 tests, red on 501 only; Q3/Q4's may still be red on 501), `dotnet test
+tests/Tcms.IntegrationTests --filter "FullyQualifiedName~Tenancy|FullyQualifiedName~Schema|FullyQualifiedName~Ops"`
+(all green, UnknownPathTests included, D13), the coverage floor over
 src/Tcms.Auth/** and the files changed in src/Tcms.Identity and src/Tcms.Server, `uv run
 scripts/dotnet-port/check.py`. Do not run the unfiltered suite.
 
@@ -1403,7 +1437,9 @@ Traps:
 Gate (own tests): from backend-dotnet/, `dotnet build Tcms.slnx`, `dotnet format Tcms.slnx --verify-no-changes`,
 `dotnet test tests/Tcms.Identity.UnitTests`, `dotnet test tests/Tcms.IntegrationTests --filter
 "FullyQualifiedName~RoleGrant|FullyQualifiedName~UserInvitation|FullyQualifiedName~UserRemoval|FullyQualifiedName~InvitationService|FullyQualifiedName~InvitationMail|FullyQualifiedName~Grantee|FullyQualifiedName~ProjectMember|FullyQualifiedName~AuditLogRead"`,
-B3's and B4's integration filters (green), the coverage floor over the files B5 touched, `uv run
+B3's and B4's integration filters (green but for Q1's B7 classes, D12: ApiTokenAuthenticationTests,
+ErrorDispatchStatusTests, RateLimitTests, red on 501 only; Q1's invitation tests in AuthEndpointTests and
+SignInLockoutTests are B5's and green here), the coverage floor over the files B5 touched, `uv run
 scripts/dotnet-port/check.py`. Do not run the unfiltered suite.
 
 Not in B5: teams, the org chart, API tokens, assistants (B6).
@@ -1441,7 +1477,8 @@ Traps:
 Gate (own tests): from backend-dotnet/, `dotnet build Tcms.slnx`, `dotnet format Tcms.slnx --verify-no-changes`,
 `dotnet test tests/Tcms.Identity.UnitTests`, `dotnet test tests/Tcms.Auth.UnitTests`, `dotnet test
 tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Auth.|FullyQualifiedName~.Identity."` (every Q1–Q4 class
-green), the coverage floor over the files B6 touched, `uv run scripts/dotnet-port/check.py --module identity,auth
+green but Q1's ApiTokenAuthenticationTests, ErrorDispatchStatusTests and RateLimitTests, which read B7's
+GET /projects/{projectId} and stay red on its 501 only, D12), the coverage floor over the files B6 touched, `uv run scripts/dotnet-port/check.py --module identity,auth
 --strict`. Do not run the unfiltered suite.
 
 Not in B6: projects (B7).
@@ -1488,8 +1525,8 @@ Traps:
 Gate (own tests): from backend-dotnet/, `dotnet build Tcms.slnx`, `dotnet format Tcms.slnx --verify-no-changes`,
 `dotnet test tests/Tcms.Project.UnitTests`, `dotnet test tests/Tcms.ArchitectureTests`, `dotnet test
 tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Project.&FullyQualifiedName!~Review&TestCategory!~Awaits"`,
-`dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Auth.|FullyQualifiedName~.Identity."`, the
-coverage floor over the files B7 touched, `uv run scripts/dotnet-port/check.py`. Do not run the unfiltered suite.
+`dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Auth.|FullyQualifiedName~.Identity."` (every
+class green, Q1's three B7 classes included, D12), the coverage floor over the files B7 touched, `uv run scripts/dotnet-port/check.py`. Do not run the unfiltered suite.
 
 Not in B7: reviews (B8).
 

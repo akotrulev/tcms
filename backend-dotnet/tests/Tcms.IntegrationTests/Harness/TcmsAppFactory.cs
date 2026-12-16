@@ -21,12 +21,19 @@ public sealed class TcmsAppFactory(
     /// <summary>The clock the host reads; advance it rather than wait.</summary>
     public FakeTimeProvider Time { get; } = new(new DateTimeOffset(2026, 12, 16, 9, 0, 0, TimeSpan.Zero));
 
+    /// <summary>
+    /// The host's session signing key, <c>Tcms:Auth:Jwt:Secret</c> (plan 026 §5, D4): random per factory, so no
+    /// key is written into the suite, and known to it, so a test can sign a token that differs in one claim.
+    /// </summary>
+    public string SessionSigningKey { get; } = Convert.ToBase64String(System.Security.Cryptography.RandomNumberGenerator.GetBytes(48));
+
     /// <summary>Starts the host now, so a refused configuration fails the fixture rather than its first test.</summary>
     public void Start() => _ = Services;
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseSetting("ConnectionStrings:App", appConnectionString);
+        builder.UseSetting("Tcms:Auth:Jwt:Secret", SessionSigningKey);
         if (!productionClock)
         {
             builder.ConfigureTestServices(services =>

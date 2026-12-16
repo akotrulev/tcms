@@ -1,14 +1,15 @@
 <!-- orientation-cache v1 -->
 # qa-api-dotnet — orientation cache
 
-**Last verified:** 2026-12-16
-**Baseline commit:** `8a971d03` (025 Q2's work sits uncommitted on top; the queue commits it)
+**Last verified:** 2026-12-17
+**Baseline commit:** `cb2914b0` (026 Q1's work sits uncommitted on top; the queue commits it)
 **Fingerprints (sha256, first 12):** `backend-dotnet/global.json` d0f5d4db736c ·
-`backend-dotnet/Directory.Build.props` dcd495929003 · `backend-dotnet/Directory.Packages.props` ad29fc54d856 ·
-`backend-dotnet/tests/Tcms.IntegrationTests/Tcms.IntegrationTests.csproj` 535483284fb6
+`backend-dotnet/Directory.Build.props` dcd495929003 · `backend-dotnet/Directory.Packages.props` 3bd60cf6933e ·
+`backend-dotnet/tests/Tcms.IntegrationTests/Tcms.IntegrationTests.csproj` 7278d0bae63e
 
 Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-dotnet-backend-foundation.md`
-(§5, D10, D17, D30–D35, Q1's and Q2's As built) outrank it. `backend/` is the Java backend — read it, never edit it.
+(§5, D10, D17, D30–D35, Q1's and Q2's As built) and `docs/plans/026-dotnet-port-identity-and-access.md` (D12, D13,
+Q1's As built) outrank it. `backend/` is the Java backend — read it, never edit it.
 
 ## Version lane
 - `net10.0`, SDK 10.0.405 (`backend-dotnet/global.json`); central package management, warnings are errors,
@@ -25,7 +26,9 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
 
 ## Run (from `backend-dotnet/`)
 - `dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~Tenancy|FullyQualifiedName~Schema|FullyQualifiedName~Ops"`
-  — Docker; 168 tests in ~1 s after the container. Until B5: 38 red, all `NotImplementedException: B5`.
+  — Docker; 172 tests. On 2026-12-17: 170 green, `Ops/UnknownPathTests` (2) red on the sign-in 501 until 026 B3.
+- `… --filter "FullyQualifiedName~.Auth.|FullyQualifiedName~.Identity."` — 026's identity/access tests (124 after
+  Q1); red on 501 / `NotImplementedException: B2` until B2/B3, three on 404 until B3 (026 D13).
 - `TCMS_TEST_TARGET=java … --filter "TestCategory=BothBackends"` — needs `docker compose up -d --build` at the
   repo root (`.env` from `.env.example`); DotnetOnly fixtures are ignored, no container starts; Java owner
   connection from `TCMS_TEST_OWNER_CONNECTION` or the repo root `.env` / `.env.example`.
@@ -41,7 +44,17 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
 - `BothBackendsTest` base: `Api` per test (`ForDotnet(App.CreateClient())` / `ForJava(BaseUrl)`), `NewClient()`,
   `Seed` over the target's owner connection. Typed clients on `ApiClient`: `Health`, `Auth`, `UnmappedPaths(token)`;
   DTOs in `Harness/Dtos/`; contract models `Tcms.Http.Contract.*` (`Problem`, `AuthResult`).
-- `SessionTokenProvider.SignInAsync(target, seed, api)` — Java: bcrypt account + real login; .NET: `string.Empty` until plan 2 (D33).
+- `SessionTokenProvider.SignInAsync(target, seed, api)` — real `POST /auth/login` on both targets (026 Q1).
+- 026 Q1 identity seams: `Seed.Identity.cs` (accounts with canonical name, memberships with `MembershipState`, company/
+  project/team grants by `RoleIds`, instance admin, the baseline function, `ProvisionedAdminAsync` → `SeededAccount`,
+  `PendingAdminAsync` + invitation, `ApiTokenAsync`, deactivate, `pv` bumps, `LabelledAccountAsync`); `SecretMint`
+  (Java token/invitation digests) → `MintedSecret`; `IdentityProbe` (pv, last-used, lookup row, roles holding a key);
+  `SessionTokenForger` + `IntegrationSuite.SessionSigningKey()` (the host's random `Tcms:Auth:Jwt:Secret` or compose's
+  `TCMS_JWT_SECRET`); `BothBackendsTest.TargetNow` / `NewAddress`; `IdentityFlow` (DotnetOnly service driver, one
+  DI scope per call); `RoleQualifierOverride` (restore in TearDown, `[NonParallelizable]`); `RolePersonaSeeder`;
+  `AuthLimitsBinding` (`Tcms:RateLimit:*`) and `ClientAddressSeam` (`X-Test-Client-Address` → RemoteIpAddress) for
+  limit fixtures on their own host; `LimitRefusal`. Clients: `Me`, `ApiTokens` (`IssueForCiAsync`), `Projects`,
+  `Operations` (`SweepAsync` over `ContractDocument.ReadOperations`).
 - `Seed`: company, project, suite, case, company/project defaults, user, `SignInUserAsync(password)`; each
   company-owned insert sets the GUC in its own transaction.
 - Schema: `CatalogProbe` (superuser catalogue reads), `SqlSession` (per-role session with params), `MappedModel`
@@ -52,7 +65,12 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
 
 ## Facts the next run needs
 - The owner is policed by FORCE RLS: seeding a company-owned row needs `set_config('app.current_company', …, true)` in its transaction.
-- Java answers an anonymous `/api/v1/**` request with a bodiless 401 before routing; .NET has no auth until plan 2 (D33).
+- Java answers an anonymous `/api/v1/**` request with a bodiless 401 before routing; .NET has no auth until 026 B3 (025 D33).
+- Java's sign-in answer `user.displayName` is `app_user.canonical_name`; `/me` answers the membership's name. Seed
+  both alike (provisioning does) or the BothBackends login test reads the email.
+- Compose's Java runs default rate limits and sees every caller as the Docker gateway (no X-Forwarded-For outside
+  `prod`): a test needing the Java test's own limits or addresses is DotnetOnly (026 D12).
+- Java compose JWT: HS256 over the UTF-8 bytes of `TCMS_JWT_SECRET`, issuer `tcms`, claims iss/sub/iat/exp/jti/pv/co.
 - Java health body carries `groups`; .NET's does not (D34). Unknown-path Problem bodies are identical.
 - `doc_page.path` is `ltree`: bind with `CAST(@p AS ltree)`.
 - The app clock is `MicrosecondTimeProvider` (D35); the harness host replaces it with a fake.
