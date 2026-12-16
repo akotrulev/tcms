@@ -1,4 +1,4 @@
-# 026 — Media on issues and comments — plan (2026-12-12)
+# 035 — Media on issues and comments — plan (2026-12-12)
 
 **Goal:** A Member or their assistant pastes, drops or picks a screenshot, a recording or any file of up
 to 100 MB into an issue's description or a comment, and it shows where it was pasted. Descriptions and
@@ -7,7 +7,7 @@ a Manager; the Instance Admin and Company Admins see disk use, and uploads stop 
 The CLI and the MCP server attach and read files, the hosted MCP through one-time upload links. Spec:
 `docs/specs/2026-12-12-media-on-issues-and-comments-design.md` (system plan 024, F2).
 
-**Status:** Nothing built. Next: C1. Every acceptance test is unwritten. Requires plan 025 (F1, two
+**Status:** Nothing built. Next: C1. Every acceptance test is unwritten. Requires plan 034 (F1, two
 project roles) landed first: its keys `issue:write`, `project:contribute` and `project:settings` and its
 migration `V16` are what this plan builds on (D8).
 
@@ -110,7 +110,7 @@ Read `docs/specs/shanks-runner-details.md` first. `Could not write XML test resu
 assertion failures is the fd limit (hence `ulimit -n 65535`). The remote tree is shared: one gate at a
 time.
 
-**Coverage floor.** Java: plan 025 B1's JaCoCo CSV (`backend/build/reports/jacoco/test/jacocoTestReport.csv`),
+**Coverage floor.** Java: plan 034 B1's JaCoCo CSV (`backend/build/reports/jacoco/test/jacocoTestReport.csv`),
 `BRANCH_COVERED ÷ (BRANCH_COVERED + BRANCH_MISSED)` over the task's changed classes, ≥ 80%.
 TypeScript: `npx vitest run --coverage --coverage.reporter=text --coverage.include=<file> …`.
 
@@ -123,21 +123,21 @@ of it until FE1. The Q1 acceptance tests have not run together until G1.
 ## Decisions
 
 **D1 — The spec file is dated, not numbered.** `docs/specs/` names files `YYYY-MM-DD-<name>.md`, as
-plan 025 D1 recorded. Cost: none.
+plan 034 D1 recorded. Cost: none.
 
 **D2 — Gates run on shanks through `~/bin/tcms-remote` with `TCMS_LOCAL_DIR` set to the worktree.** The
 project's `CLAUDE.md` wins over the plan format's local-gate rule (`.claude/rules/product/plans.md`, "The
 project wins"). Cost: one shared remote tree, so gates never overlap.
 
 **D3 — Q1 is written in the repository's JUnit 5 + `IntegrationTestBase` harness**, not RestAssured +
-TestNG, as plan 025 D5. Cost: none.
+TestNG, as plan 034 D5. Cost: none.
 
 **D4 — No browser e2e suite; the journeys are RTL journey tests in FE1 and FE2 plus a manual walk in
-G1.** The repository has no Playwright or Selenium harness (plan 025 D6). The spec's `## Testing` says
+G1.** The repository has no Playwright or Selenium harness (plan 034 D6). The spec's `## Testing` says
 the same. Cost: paste and drop are proven against jsdom events, not a real browser clipboard, until G1's
 walk.
 
-**D5 — The gate task is `fe-react`**, as plan 025 D7. Cost: a backend failure found in G1 is fixed by a
+**D5 — The gate task is `fe-react`**, as plan 034 D7. Cost: a backend failure found in G1 is fixed by a
 frontend-specialist session; G1's prompt carries the backend traps.
 
 **D6 — Production's proxy is not in this repository.** Production runs a host-native Caddy whose
@@ -151,7 +151,7 @@ body at 2 MB (`deploy/shanks/Caddyfile:153`), which would refuse the upload-link
 `@uploadLink` matcher (`method PUT`, `path /api/v1/upload-links/*`) at 105 MB and excludes it from
 `@notMultipart`, keeping the matchers mutually exclusive as the file's own comment requires. Cost: none.
 
-**D8 — Plan 025 lands first.** This plan checks `issue:write`, `project:contribute` and
+**D8 — Plan 034 lands first.** This plan checks `issue:write`, `project:contribute` and
 `project:settings`, and its migrations follow `V16`. B1 stops (`PLAN_QUEUE: BLOCKED`) if
 `backend/src/main/resources/db/migration/V16__two_project_roles.sql` does not exist. Cost: F2 cannot be
 built beside F1.
@@ -253,7 +253,7 @@ created 2k; ERD row 1.5k; yml 0.5k. Read-back 10k. Churn ×1.2.
 **Gate: own tests** — `R backend "ulimit -n 65535; ./gradlew compileJava compileTestJava && ./gradlew test --tests 'com.tcms.tenancy.SchemaConventionTest' --tests 'com.tcms.tenancy.RlsIsolationTest' --tests 'com.tcms.repository.CaseAttachmentEndpointTest' --tests 'com.tcms.config.*' --tests 'com.tcms.storage.*' --tests 'com.tcms.contract.*' jacocoTestReport"`,
 then the floor over `Attachment`, `AttachmentOwner` and the stubs. Do not run the unfiltered suite.
 
-- First: if `V16__two_project_roles.sql` is missing, stop with `PLAN_QUEUE: BLOCKED plan 025 not landed` (D8).
+- First: if `V16__two_project_roles.sql` is missing, stop with `PLAN_QUEUE: BLOCKED plan 034 not landed` (D8).
 - V17 per the spec's `### Tables`: `attachment.project_id uuid` (nullable) with FK `ON DELETE CASCADE`
   and `idx_attachment_project (company_id, project_id)`; the owner-type `CHECK` dropped and re-created
   with eight values; `idx_attachment_owner_created (company_id, owner_type, created_at)`; `upload_link`
@@ -274,7 +274,7 @@ then the floor over `Attachment`, `AttachmentOwner` and the stubs. Do not run th
 ### TD1 — the test plan
 
 **Stack:** `qa` · **Agent:** `qa-test-planner`
-**Deliverable:** `docs/test-plans/026-media-on-issues-and-comments.md` has a `TP-` scenario for each of
+**Deliverable:** `docs/test-plans/035-media-on-issues-and-comments.md` has a `TP-` scenario for each of
 AC1–AC18, each bound to its executor: `qa-api-java` (Q1) for the API-observable ones, `tooling-engineer`
 (T1) for AC15–AC17's client side, `fe-react` (FE1, FE2) for the RTL journeys, and G1's manual walk for
 paste and drop in a real browser. It names the harnesses and the Definition of Ready and Done.
@@ -290,7 +290,7 @@ executor resolves) is the check.
 ### TD2 — the test cases
 
 **Stack:** `qa` · **Agent:** `qa-test-case-designer`
-**Deliverable:** `docs/test-cases/026-media-on-issues-and-comments.md` holds a case for every one of
+**Deliverable:** `docs/test-cases/035-media-on-issues-and-comments.md` holds a case for every one of
 AC1–AC18 and a journey case for each of J1–J5, each citing
 `docs/specs/2026-12-12-media-on-issues-and-comments-design.md AC<k>` and its `TP-` row.
 **Depends on:** TD1.
@@ -485,7 +485,7 @@ Definition of Done 3k. Gate output and the fix loop (12k + 2k × 12) 36k. Fixes 
 R backend "ulimit -n 65535; ./gradlew build jacocoTestReport"
 R packages "npm ci && npm run build && npm run lint --workspaces && npm run test:run --workspaces && npm run pack:release -- --version 0.0.0 --out /tmp/rel026"
 R frontend "npm ci && npm run build && npm run lint && npm run test:run"
-R frontend "npx vitest run --coverage --coverage.reporter=text $(git diff --name-only "$(git log --diff-filter=A --format=%h -1 -- docs/plans/026-media-on-issues-and-comments.md)" HEAD -- 'frontend/src/**/*.ts' 'frontend/src/**/*.tsx' | grep -v test | sed 's#^frontend/#--coverage.include=#')"
+R frontend "npx vitest run --coverage --coverage.reporter=text $(git diff --name-only "$(git log --diff-filter=A --format=%h -1 -- docs/plans/035-media-on-issues-and-comments.md)" HEAD -- 'frontend/src/**/*.ts' 'frontend/src/**/*.tsx' | grep -v test | sed 's#^frontend/#--coverage.include=#')"
 ```
 
 Then read the JaCoCo CSV rows for the changed Java classes. The fix loop: reproduce each failure with
@@ -501,7 +501,7 @@ you believe wrong stays red as a dated `D<n>`.
 **Stack:** `docs` · **Agent:** `documenter`
 **Deliverable:** `docs/features.md` and the work-area guide in `docs/business-model/` describe files on
 issues and comments, Markdown, comment edit and delete, the Storage page, and the CLI and MCP commands.
-`docs/deliveries/026-media-on-issues-and-comments.md` states what people can do now, what works
+`docs/deliveries/035-media-on-issues-and-comments.md` states what people can do now, what works
 differently (the 100 MB limit everywhere, editable comments) and which acceptance criteria were not
 delivered, and names the production operator step (D6).
 **Depends on:** G1.
@@ -583,7 +583,7 @@ All prompts are live; none has landed.
 Depends on: none
 Agent: tooling-engineer · Stack: ts
 
-You are `tooling-engineer`. Task C1 of docs/plans/026-media-on-issues-and-comments.md: put plan 026's
+You are `tooling-engineer`. Task C1 of docs/plans/035-media-on-issues-and-comments.md: put plan 035's
 contract into docs/specs/openapi.yaml and regenerate both copies.
 
 Deliverable: docs/specs/openapi.yaml carries the fourteen operations of the spec's `### Endpoint map`
@@ -624,7 +624,7 @@ Gate:
   R backend "ulimit -n 65535; ./gradlew test --tests 'com.tcms.contract.*'"
 Do not run the unfiltered suites.
 
-Commit: `feat(contract): media on issues and comments (026 C1)`.
+Commit: `feat(contract): media on issues and comments (035 C1)`.
 Close out per the plan's "Close-out — every task" before you stop.
 ````
 
@@ -634,7 +634,7 @@ Close out per the plan's "Close-out — every task" before you stop.
 Depends on: C1
 Agent: devops-engineer · Stack: infra
 
-You are `devops-engineer`. Task I1 of docs/plans/026-media-on-issues-and-comments.md: let the lab's
+You are `devops-engineer`. Task I1 of docs/plans/035-media-on-issues-and-comments.md: let the lab's
 Caddy pass 100 MB files and the upload-link PUT.
 
 Deliverable: deploy/shanks/Caddyfile allows request bodies of 105 MB for multipart POST and for
@@ -663,7 +663,7 @@ Gate:
   R backend "caddy validate --config ../deploy/shanks/Caddyfile --adapter caddyfile"
   (if caddy is not on PATH there: docker run --rm -v "$PWD/../deploy/shanks:/c" caddy:2.8.4 caddy validate --config /c/Caddyfile --adapter caddyfile)
 
-Commit: `chore(deploy): lab proxy takes 100 MB uploads and upload links (026 I1)`.
+Commit: `chore(deploy): lab proxy takes 100 MB uploads and upload links (035 I1)`.
 Close out per the plan's "Close-out — every task" before you stop.
 ````
 
@@ -673,7 +673,7 @@ Close out per the plan's "Close-out — every task" before you stop.
 Depends on: C1, I1
 Agent: be-java · Stack: be
 
-You are `be-java`. Task B1 of docs/plans/026-media-on-issues-and-comments.md: the schema, the owner
+You are `be-java`. Task B1 of docs/plans/035-media-on-issues-and-comments.md: the schema, the owner
 types, the limits and the stubs.
 
 Deliverable: V17__issue_media.sql and V18__attachment_project_backfill.sql apply on an empty database
@@ -696,7 +696,7 @@ Read, in this order:
 
 Do:
 - First: if backend/src/main/resources/db/migration/V16__two_project_roles.sql does not exist, stop
-  and end with `PLAN_QUEUE: BLOCKED plan 025 not landed` (D8).
+  and end with `PLAN_QUEUE: BLOCKED plan 034 not landed` (D8).
 - V17 and V18 exactly as plan task B1 lists them.
 - Attachment: projectId on every factory; forDraft, claimForIssue, claimForComment (from DRAFT only).
 - Stubs answering 501 for the ten new operations; the three changed ones return `attachments: []`.
@@ -721,7 +721,7 @@ Gate:
   R backend "ulimit -n 65535; ./gradlew compileJava compileTestJava && ./gradlew test --tests 'com.tcms.tenancy.SchemaConventionTest' --tests 'com.tcms.tenancy.RlsIsolationTest' --tests 'com.tcms.repository.CaseAttachmentEndpointTest' --tests 'com.tcms.config.*' --tests 'com.tcms.storage.*' --tests 'com.tcms.contract.*' jacocoTestReport"
 Then the ≥ 80% branch floor over Attachment, AttachmentOwner and the stubs. Do not run the unfiltered suite.
 
-Commit: `feat(storage): issue and comment owners, V17–V18, 100 MB limits (026 B1)`.
+Commit: `feat(storage): issue and comment owners, V17–V18, 100 MB limits (035 B1)`.
 Close out per the plan's "Close-out — every task" before you stop.
 ````
 
@@ -731,9 +731,9 @@ Close out per the plan's "Close-out — every task" before you stop.
 Depends on: B1
 Agent: qa-test-planner · Stack: qa
 
-You are `qa-test-planner`. Task TD1 of docs/plans/026-media-on-issues-and-comments.md.
+You are `qa-test-planner`. Task TD1 of docs/plans/035-media-on-issues-and-comments.md.
 
-Deliverable: docs/test-plans/026-media-on-issues-and-comments.md has a TP- scenario for each of
+Deliverable: docs/test-plans/035-media-on-issues-and-comments.md has a TP- scenario for each of
 AC1–AC18, each bound to its executor: qa-api-java (Q1) for the API-observable ones, tooling-engineer
 (T1) for AC15–AC17's client side, fe-react (FE1, FE2) for the RTL journeys, and G1's manual walk for
 paste and drop in a real browser. It names the harnesses and the Definition of Ready and Done.
@@ -754,7 +754,7 @@ Not in TD1: the cases (TD2) and the tests.
 
 Gate: none — the document's own review (every criterion traced, every executor resolves).
 
-Commit: `docs(test-plans): 026 media on issues and comments (026 TD1)`.
+Commit: `docs(test-plans): 035 media on issues and comments (035 TD1)`.
 Close out per the plan's "Close-out — every task" before you stop.
 ````
 
@@ -764,15 +764,15 @@ Close out per the plan's "Close-out — every task" before you stop.
 Depends on: TD1
 Agent: qa-test-case-designer · Stack: qa
 
-You are `qa-test-case-designer`. Task TD2 of docs/plans/026-media-on-issues-and-comments.md.
+You are `qa-test-case-designer`. Task TD2 of docs/plans/035-media-on-issues-and-comments.md.
 
-Deliverable: docs/test-cases/026-media-on-issues-and-comments.md holds a case for every one of
+Deliverable: docs/test-cases/035-media-on-issues-and-comments.md holds a case for every one of
 AC1–AC18 and a journey case for each of J1–J5, each citing
 `docs/specs/2026-12-12-media-on-issues-and-comments-design.md AC<k>` and its TP- row.
 
 Read, in this order:
 1. The plan: task TD2 (its boundary list), "Close-out — every task".
-2. docs/test-plans/026-media-on-issues-and-comments.md.
+2. docs/test-plans/035-media-on-issues-and-comments.md.
 3. The spec: `## Acceptance criteria`, `## Experience` `### Journeys`, `## Error handling`.
 
 Do: cover every boundary task TD2 lists (100 MB ± 1 byte, 5% free, 24 h, 15 minutes, double use,
@@ -783,7 +783,7 @@ Not in TD2: automation.
 
 Gate: none — the suite's own review.
 
-Commit: `docs(test-cases): 026 media on issues and comments (026 TD2)`.
+Commit: `docs(test-cases): 035 media on issues and comments (035 TD2)`.
 Close out per the plan's "Close-out — every task" before you stop.
 ````
 
@@ -793,7 +793,7 @@ Close out per the plan's "Close-out — every task" before you stop.
 Depends on: TD1, B1
 Agent: qa-api-java · Stack: qa
 
-You are `qa-api-java`. Task Q1 of docs/plans/026-media-on-issues-and-comments.md: the acceptance tests,
+You are `qa-api-java`. Task Q1 of docs/plans/035-media-on-issues-and-comments.md: the acceptance tests,
 red before the code.
 
 Deliverable: backend/src/test/java/com/tcms/acceptance/media/ holds acceptance tests for AC1, AC3 (the
@@ -805,7 +805,7 @@ and recorded so.
 Read, in this order:
 1. CLAUDE.md ("Commands" for the backend, "Tenancy").
 2. The plan: §2, §4, D3, D11, task Q1 (its class list), "Close-out — every task".
-3. docs/test-plans/026-media-on-issues-and-comments.md (the TP- rows).
+3. docs/test-plans/035-media-on-issues-and-comments.md (the TP- rows).
 4. The spec: `## Acceptance criteria`, `## API surface`.
 5. backend/src/test/java/com/tcms/IntegrationTestBase.java,
    backend/src/test/java/com/tcms/repository/CaseAttachmentEndpointTest.java,
@@ -826,7 +826,7 @@ Gate:
   R() { TCMS_LOCAL_DIR="$(git rev-parse --show-toplevel)" ~/bin/tcms-remote "$@"; }
   R backend "ulimit -n 65535; ./gradlew test --tests 'com.tcms.acceptance.media.*'"
 
-Commit: `test(acceptance): media on issues and comments, red (026 Q1)`.
+Commit: `test(acceptance): media on issues and comments, red (035 Q1)`.
 Close out per the plan's "Close-out — every task" before you stop.
 ````
 
@@ -836,7 +836,7 @@ Close out per the plan's "Close-out — every task" before you stop.
 Depends on: Q1, B1
 Agent: be-java · Stack: be
 
-You are `be-java`. Task B2 of docs/plans/026-media-on-issues-and-comments.md.
+You are `be-java`. Task B2 of docs/plans/035-media-on-issues-and-comments.md.
 
 Deliverable: AttachmentStore.putStream writes through a temp file while hashing and never holds a file
 in memory; case files, run and step evidence, doc-page files and artifact files use it; an upload that
@@ -868,7 +868,7 @@ Gate:
   R backend "ulimit -n 65535; ./gradlew test --tests 'com.tcms.storage.*' --tests 'com.tcms.repository.CaseAttachmentEndpointTest' --tests 'com.tcms.repository.CaseCloneEndpointTest' --tests 'com.tcms.documentation.DocPageAttachmentEndpointTest' --tests 'com.tcms.documentation.ArtifactFileEndpointTest' --tests 'com.tcms.execution.*' --tests 'com.tcms.provisioning.ExportCompanyTest' --tests 'com.tcms.identity.*' --tests 'com.tcms.acceptance.media.LimitAndDiskTest' --tests 'com.tcms.acceptance.media.StorageUsageTest' jacocoTestReport"
 Then the ≥ 80% branch floor over storage/* and StorageUsageController.
 
-Commit: `feat(storage): streaming uploads, disk floor, usage (026 B2)`.
+Commit: `feat(storage): streaming uploads, disk floor, usage (035 B2)`.
 Close out per the plan's "Close-out — every task" before you stop.
 ````
 
@@ -878,7 +878,7 @@ Close out per the plan's "Close-out — every task" before you stop.
 Depends on: B2
 Agent: be-java · Stack: be
 
-You are `be-java`. Task B3 of docs/plans/026-media-on-issues-and-comments.md.
+You are `be-java`. Task B3 of docs/plans/035-media-on-issues-and-comments.md.
 
 Deliverable: Plan §2's drafts, claim, remove, serve and issue-delete rules behave as written, and
 DraftSweeper deletes 24-hour-old drafts. Q1's IssueFilesTest, SafeServingTest, FileRemovalTest and
@@ -911,7 +911,7 @@ Gate:
   R backend "ulimit -n 65535; ./gradlew test --tests 'com.tcms.tracker.*' --tests 'com.tcms.architecture.*' --tests 'com.tcms.acceptance.media.IssueFilesTest' --tests 'com.tcms.acceptance.media.SafeServingTest' --tests 'com.tcms.acceptance.media.FileRemovalTest' --tests 'com.tcms.acceptance.media.FileIsolationTest' --tests 'com.tcms.acceptance.media.LimitAndDiskTest' jacocoTestReport"
 Then the ≥ 80% branch floor over the five new classes.
 
-Commit: `feat(tracker): files on issues and comments (026 B3)`.
+Commit: `feat(tracker): files on issues and comments (035 B3)`.
 Close out per the plan's "Close-out — every task" before you stop.
 ````
 
@@ -921,7 +921,7 @@ Close out per the plan's "Close-out — every task" before you stop.
 Depends on: B3
 Agent: be-java · Stack: be
 
-You are `be-java`. Task B4 of docs/plans/026-media-on-issues-and-comments.md.
+You are `be-java`. Task B4 of docs/plans/035-media-on-issues-and-comments.md.
 
 Deliverable: Plan §2's comment-edit, comment-delete and upload-link rules behave as written; the
 upload-link PUT works with no session and resolves its company from upload_link_lookup. Every Q1 test
@@ -952,7 +952,7 @@ Gate:
   R backend "ulimit -n 65535; ./gradlew test --tests 'com.tcms.tracker.*' --tests 'com.tcms.auth.*' --tests 'com.tcms.tenancy.*' --tests 'com.tcms.acceptance.media.*' jacocoTestReport"
 Then the ≥ 80% branch floor over UploadLink* and the comment changes.
 
-Commit: `feat(tracker): comment edit and delete, upload links (026 B4)`.
+Commit: `feat(tracker): comment edit and delete, upload links (035 B4)`.
 Close out per the plan's "Close-out — every task" before you stop.
 ````
 
@@ -962,7 +962,7 @@ Close out per the plan's "Close-out — every task" before you stop.
 Depends on: C1, B4
 Agent: tooling-engineer · Stack: ts
 
-You are `tooling-engineer`. Task T1 of docs/plans/026-media-on-issues-and-comments.md.
+You are `tooling-engineer`. Task T1 of docs/plans/035-media-on-issues-and-comments.md.
 
 Deliverable: The spec's CLI commands and MCP tools exist and pass tests citing AC15, AC16 and AC17:
 issue attach (paths), issue files, issue file-get, issue file-remove, issue comment --file, comment
@@ -992,7 +992,7 @@ Gate:
   R() { TCMS_LOCAL_DIR="$(git rev-parse --show-toplevel)" ~/bin/tcms-remote "$@"; }
   R packages "npm ci && npm run build && npm run lint --workspaces && npx vitest run --root cli src/writes.test.ts src/writeConformance.test.ts && npx vitest run --root mcp src/writes.test.ts src/writeConformance.test.ts src/reads.test.ts src/http.test.ts"
 
-Commit: `feat(cli,mcp): attach, read and remove files; edit and delete comments (026 T1)`.
+Commit: `feat(cli,mcp): attach, read and remove files; edit and delete comments (035 T1)`.
 Close out per the plan's "Close-out — every task" before you stop.
 ````
 
@@ -1002,7 +1002,7 @@ Close out per the plan's "Close-out — every task" before you stop.
 Depends on: C1, B4
 Agent: fe-react · Stack: fe
 
-You are `fe-react`. Task FE1 of docs/plans/026-media-on-issues-and-comments.md.
+You are `fe-react`. Task FE1 of docs/plans/035-media-on-issues-and-comments.md.
 
 Deliverable: MarkdownText, MarkdownEditor, FileList and ImageViewer exist in frontend/src/components/;
 the issue description (TaskPanels, StoryPanels) and the new-issue form use them; RTL tests cite AC1,
@@ -1034,7 +1034,7 @@ Gate:
   R frontend "npm ci && npm run build && npm run lint && npx vitest run src/components src/features/tracker src/api"
 Then the ≥ 80% branch floor over the four components.
 
-Commit: `feat(tracker-ui): Markdown and files in descriptions (026 FE1)`.
+Commit: `feat(tracker-ui): Markdown and files in descriptions (035 FE1)`.
 Close out per the plan's "Close-out — every task" before you stop.
 ````
 
@@ -1044,7 +1044,7 @@ Close out per the plan's "Close-out — every task" before you stop.
 Depends on: FE1
 Agent: fe-react · Stack: fe
 
-You are `fe-react`. Task FE2 of docs/plans/026-media-on-issues-and-comments.md.
+You are `fe-react`. Task FE2 of docs/plans/035-media-on-issues-and-comments.md.
 
 Deliverable: The comment feed renders Markdown with files, shows "edited · time", and offers Edit
 (author) and Delete (author or Manager, confirmed); the Storage page at /admin/storage shows the
@@ -1075,7 +1075,7 @@ Gate:
   R frontend "npm run build && npm run lint && npx vitest run src/features/tracker src/features/admin src/app src/components"
 Then the ≥ 80% branch floor over the changed files.
 
-Commit: `feat(tracker-ui,admin): comment files, edit and delete; storage page (026 FE2)`.
+Commit: `feat(tracker-ui,admin): comment files, edit and delete; storage page (035 FE2)`.
 Close out per the plan's "Close-out — every task" before you stop.
 ````
 
@@ -1085,7 +1085,7 @@ Close out per the plan's "Close-out — every task" before you stop.
 Depends on: FE2, T1, B4, TD2, I1
 Agent: fe-react · Stack: fe
 
-You are `fe-react`, running plan 026's gate task: G1 of docs/plans/026-media-on-issues-and-comments.md.
+You are `fe-react`, running plan 035's gate task: G1 of docs/plans/035-media-on-issues-and-comments.md.
 
 Deliverable: On shanks these are green: the full backend build (compile with -Werror and every test,
 Q1 included), the frontend build, lint and full Vitest run, the packages build, lint, tests and release
@@ -1097,14 +1097,14 @@ Read, in this order:
 1. CLAUDE.md ("Commands", "What CI does and does not run").
 2. docs/specs/shanks-runner-details.md.
 3. The plan: §4, D2–D7, task G1, "Close-out — every task".
-4. docs/test-plans/026-media-on-issues-and-comments.md (Definition of Done).
+4. docs/test-plans/035-media-on-issues-and-comments.md (Definition of Done).
 
 Gate (the whole set, in run order):
   R() { TCMS_LOCAL_DIR="$(git rev-parse --show-toplevel)" ~/bin/tcms-remote "$@"; }
   R backend "ulimit -n 65535; ./gradlew build jacocoTestReport"
   R packages "npm ci && npm run build && npm run lint --workspaces && npm run test:run --workspaces && npm run pack:release -- --version 0.0.0 --out /tmp/rel026"
   R frontend "npm ci && npm run build && npm run lint && npm run test:run"
-  R frontend "npx vitest run --coverage --coverage.reporter=text $(git diff --name-only "$(git log --diff-filter=A --format=%h -1 -- docs/plans/026-media-on-issues-and-comments.md)" HEAD -- 'frontend/src/**/*.ts' 'frontend/src/**/*.tsx' | grep -v test | sed 's#^frontend/#--coverage.include=#')"
+  R frontend "npx vitest run --coverage --coverage.reporter=text $(git diff --name-only "$(git log --diff-filter=A --format=%h -1 -- docs/plans/035-media-on-issues-and-comments.md)" HEAD -- 'frontend/src/**/*.ts' 'frontend/src/**/*.tsx' | grep -v test | sed 's#^frontend/#--coverage.include=#')"
 Then read the JaCoCo CSV rows for the changed Java classes.
 
 Fix loop: reproduce each failure with the narrowest filter, fix it there, rerun only what failed, then
@@ -1122,7 +1122,7 @@ Traps (backend, since you are a frontend specialist here):
 
 Not in G1: feature work, product documentation (DOC1).
 
-Commit: `test: plan 026 whole set green (026 G1)`.
+Commit: `test: plan 035 whole set green (035 G1)`.
 Close out per the plan's "Close-out — every task" before you stop.
 ````
 
@@ -1132,11 +1132,11 @@ Close out per the plan's "Close-out — every task" before you stop.
 Depends on: G1
 Agent: documenter · Stack: docs
 
-You are `documenter`. Task DOC1 of docs/plans/026-media-on-issues-and-comments.md.
+You are `documenter`. Task DOC1 of docs/plans/035-media-on-issues-and-comments.md.
 
 Deliverable: docs/features.md and the work-area guide in docs/business-model/ describe files on issues
 and comments, Markdown, comment edit and delete, the Storage page, and the CLI and MCP commands.
-docs/deliveries/026-media-on-issues-and-comments.md states what people can do now, what works
+docs/deliveries/035-media-on-issues-and-comments.md states what people can do now, what works
 differently (the 100 MB limit everywhere, editable comments) and which acceptance criteria were not
 delivered, and names the production operator step (D6).
 
@@ -1157,6 +1157,6 @@ Traps:
 
 Gate: the documenter's doc lint over the documents you touched and over docs/deliveries/.
 
-Commit: `docs: media on issues and comments delivered (026 DOC1)`.
+Commit: `docs: media on issues and comments delivered (035 DOC1)`.
 Close out per the plan's "Close-out — every task" before you stop.
 ````

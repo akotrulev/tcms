@@ -1,4 +1,4 @@
-# 025 — Two project roles — plan (2026-12-12)
+# 034 — Two project roles — plan (2026-12-12)
 
 **Goal:** A project has a Manager and Members and nothing more. Viewer, Test Engineer, Test Lead and
 Project Manager are retired, and the project permission catalogue shrinks from 59 keys to 11. Managers
@@ -145,7 +145,7 @@ over.** System plan 024 D5 allows it. Cost: every instance is rebuilt or re-seed
 **D3 — The backend's test tree is rewritten in B1 only as far as it must compile.** Removing the four
 `Role` constants breaks compilation of about 90 test files at once, and Gradle compiles the test source
 set whole. B1 maps `TEST_ENGINEER_ID` → `MEMBER_ID` and `TEST_LEAD_ID`/`PROJECT_MANAGER_ID` →
-`MANAGER_ID` by script. Each `VIEWER_ID` use becomes `MEMBER_ID` with a `// 025: was Viewer — B2/B3
+`MANAGER_ID` by script. Each `VIEWER_ID` use becomes `MEMBER_ID` with a `// 034: was Viewer — B2/B3
 decide` marker. B2 and B3 then decide each marked test per module: a refusal moves to a person off
 the project or to a Manager-only action, and the marker goes. Cost: tests that asserted a Viewer
 refusal are red from B1 until B2 or B3.
@@ -238,7 +238,7 @@ Do not run the unfiltered suite.
   CI credential's four keys and why `issue:write` joined (interview, 2026-12-12). §A6a: Agent equals
   Member. §A7: no project on joining; added to a project = Member; a project CI credential expires
   optionally. §A1.1 keeps inheritance, for Member only. The change log gets a dated row. Old text is
-  struck through with "→ superseded 2026-12-12 (plan 025)" rather than deleted (`CLAUDE.md`, "Working
+  struck through with "→ superseded 2026-12-12 (plan 034)" rather than deleted (`CLAUDE.md`, "Working
   agreement").
 - `docs/specs/permission-matrix-summary.md`, `README.md`: the new tables, in the exact shape
   `matrixCopies.test.ts` parses. Change the test only where its parser needs a new column set, and
@@ -293,14 +293,14 @@ unfiltered suite.
   else stops `compileTestJava`. Do not fix behaviour.
 - `DemoSeedPlan`/`DemoCast`: every demo project gets one Manager and Members. The Viewer persona goes.
 - `backend/build.gradle.kts`: the `jacoco` plugin, `jacocoTestReport` with `csv.required = true`, and a
-  comment on why (plan 025 §4).
+  comment on why (plan 034 §4).
 - **Not in B1:** permission check sites (B2, B3); grant rules (B4). From here until B3, most module
   suites are red (plan §4, "halfway stop").
 
 ### TD1 — the test plan
 
 **Stack:** `qa` · **Agent:** `qa-test-planner`
-**Deliverable:** `docs/test-plans/025-two-project-roles.md` has a `TP-` scenario for each of AC1–AC17,
+**Deliverable:** `docs/test-plans/034-two-project-roles.md` has a `TP-` scenario for each of AC1–AC17,
 each bound to the agent that carries it out (`qa-api-java` for Q1, `fe-react` for FE2's journey tests,
 and a manual walk in G1 for J1–J5 in a browser). It names the harness (JUnit 5 + Testcontainers;
 Vitest + RTL) and its Definition of Ready and Definition of Done.
@@ -316,7 +316,7 @@ executor resolves) is the check.
 ### TD2 — the test cases
 
 **Stack:** `qa` · **Agent:** `qa-test-case-designer`
-**Deliverable:** `docs/test-cases/025-two-project-roles.md` holds a case for every one of AC1–AC17
+**Deliverable:** `docs/test-cases/034-two-project-roles.md` holds a case for every one of AC1–AC17
 and a journey case for each of J1–J5. Each case cites
 `docs/specs/2026-12-12-two-project-roles-design.md AC<k>` and its `TP-` row.
 **Depends on:** TD1.
@@ -363,7 +363,7 @@ URL is a wiring defect to fix here.
 
 **Stack:** `be` · **Agent:** `be-java`
 **Deliverable:** No string in `backend/src/main` names a retired key or role. The suites of
-`repository`, `execution`, `documentation` and `reporting` pass, every `// 025: was Viewer` marker in
+`repository`, `execution`, `documentation` and `reporting` pass, every `// 034: was Viewer` marker in
 them is resolved, and the Q1 tests bound to those modules pass (`MemberReachTest`'s case, run,
 document and report cases).
 **Depends on:** Q1 (the acceptance tests it turns green), B1 (same Gradle build).
@@ -389,7 +389,7 @@ then the floor over the classes it changed. Do not run the unfiltered suite.
 **Stack:** `be` · **Agent:** `be-java`
 **Deliverable:** The suites of `identity`, `auth`, `project`, `tracker`, `work`, `integration`, `time`,
 `staffing`, `crm`, `billing`, `provisioning` and the top-level demo-seed tests pass, with every
-`// 025: was Viewer` marker resolved. `MemberReachTest`'s tracker, board, release and time cases pass,
+`// 034: was Viewer` marker resolved. `MemberReachTest`'s tracker, board, release and time cases pass,
 and so do `CredentialReachTest`'s AC11 and AC12 cases (a CI credential creates, edits, moves and
 comments on an issue and is refused its delete).
 **Depends on:** B2.
@@ -550,7 +550,7 @@ Churn ×1.2.
 R backend "ulimit -n 65535; ./gradlew build jacocoTestReport"
 R packages "npm ci && npm run build && npm run lint --workspaces && npm run test:run --workspaces && npm run pack:release -- --version 0.0.0 --out /tmp/rel025"
 R frontend "npm ci && npm run build && npm run lint && npm run test:run"
-R frontend "npx vitest run --coverage --coverage.reporter=text $(git diff --name-only "$(git log --diff-filter=A --format=%h -1 -- docs/plans/025-two-project-roles.md)" HEAD -- 'frontend/src/**/*.ts' 'frontend/src/**/*.tsx' | grep -v test | sed 's#^frontend/#--coverage.include=#')"
+R frontend "npx vitest run --coverage --coverage.reporter=text $(git diff --name-only "$(git log --diff-filter=A --format=%h -1 -- docs/plans/034-two-project-roles.md)" HEAD -- 'frontend/src/**/*.ts' 'frontend/src/**/*.tsx' | grep -v test | sed 's#^frontend/#--coverage.include=#')"
 ```
 
 Then read the JaCoCo CSV rows for the changed Java classes. Use the fix loop: reproduce each failure
@@ -559,7 +559,7 @@ close. A Q1 test you believe wrong stays red as a dated `D<n>`.
 
 - `tierClaims.test.ts` and `citedFiles.test.ts` run in the packages suite. Their failures are comments
   in any tree, so fix them where they are.
-- Check that no `// 025: was Viewer` marker remains (`grep -rn "025: was Viewer" backend/src/test`).
+- Check that no `// 034: was Viewer` marker remains (`grep -rn "034: was Viewer" backend/src/test`).
 - Walk J1–J5 on the lab after re-seeding it (`seed-demo-data`), or list each as unverified.
 - **Not in G1:** feature work and product documentation (DOC1).
 
@@ -569,7 +569,7 @@ close. A Q1 test you believe wrong stays red as a dated `D<n>`.
 **Deliverable:** The access-and-roles guide in `docs/business-model/` and `docs/features.md` describe
 what this plan landed: two project roles, Member on every project, the last-Manager rule, inviting onto
 a project, the assistant and CI credential reach, People and CI credentials under Settings.
-`docs/deliveries/025-two-project-roles.md` states what people can do now, what works differently and
+`docs/deliveries/034-two-project-roles.md` states what people can do now, what works differently and
 which acceptance criteria were not delivered.
 **Depends on:** G1.
 **Budget:** ~120k. Floor 25k; skills `product:doc-business-model` 8k and `product:business-documentation`
@@ -653,7 +653,7 @@ All prompts are live; none has landed.
 Depends on: none
 Agent: tooling-engineer · Stack: ts
 
-You are `tooling-engineer`. Task C1 of docs/plans/025-two-project-roles.md: put plan 025's contract
+You are `tooling-engineer`. Task C1 of docs/plans/034-two-project-roles.md: put plan 034's contract
 into docs/specs/openapi.yaml and regenerate both copies.
 
 Deliverable: docs/specs/openapi.yaml carries the shrunk `PermissionKey`, the new `Role.name` enum,
@@ -702,7 +702,7 @@ Gate:
   R backend "ulimit -n 65535; ./gradlew test --tests 'com.tcms.contract.*'"
 Do not run the unfiltered suites.
 
-Commit: `feat(contract): two project roles — keys, roles, people and CI-credential endpoints (025 C1)`.
+Commit: `feat(contract): two project roles — keys, roles, people and CI-credential endpoints (034 C1)`.
 Close out per the plan's "Close-out — every task" before you stop.
 ````
 
@@ -712,7 +712,7 @@ Close out per the plan's "Close-out — every task" before you stop.
 Depends on: C1
 Agent: tooling-engineer · Stack: ts
 
-You are `tooling-engineer`. Task S1 of docs/plans/025-two-project-roles.md: rewrite the authoritative
+You are `tooling-engineer`. Task S1 of docs/plans/034-two-project-roles.md: rewrite the authoritative
 roles spec and its two matrix copies for Manager and Member.
 
 Deliverable: the roles spec's §A1.1–§A7 describe Manager, Member, the two credentials and the 11 keys,
@@ -752,7 +752,7 @@ Gate:
   R() { TCMS_LOCAL_DIR="$(git rev-parse --show-toplevel)" ~/bin/tcms-remote "$@"; }
   R packages "npm ci && npm run build -w @tcms/client && npx vitest run --root client src/test/matrixCopies.test.ts src/test/citedFiles.test.ts"
 
-Commit: `docs(specs): roles spec for two project roles, with its copies (025 S1)`.
+Commit: `docs(specs): roles spec for two project roles, with its copies (034 S1)`.
 Close out per the plan's "Close-out — every task" before you stop.
 ````
 
@@ -762,7 +762,7 @@ Close out per the plan's "Close-out — every task" before you stop.
 Depends on: C1, S1
 Agent: be-java · Stack: be
 
-You are `be-java`. Task B1 of docs/plans/025-two-project-roles.md: the migration that retires four
+You are `be-java`. Task B1 of docs/plans/034-two-project-roles.md: the migration that retires four
 roles and seeds Manager and Member, the seed test, 501 stubs, and a backend test tree that compiles.
 
 Deliverable: V16__two_project_roles.sql applies on an empty database; SeedDataTest proves the seeded
@@ -791,7 +791,7 @@ Do:
   /projects/{projectId}/ci-credentials operations. POST /projects accepts firstManagerId and ignores it
   until B4 (say so in a comment).
 - Script the test tree per D3: TEST_ENGINEER_ID→MEMBER_ID, TEST_LEAD_ID/PROJECT_MANAGER_ID→MANAGER_ID,
-  VIEWER_ID→MEMBER_ID with `// 025: was Viewer — B2/B3 decide`. Fix only what stops compileTestJava.
+  VIEWER_ID→MEMBER_ID with `// 034: was Viewer — B2/B3 decide`. Fix only what stops compileTestJava.
 - Demo seed: each demo project has a Manager and Members; no Viewer persona.
 - build.gradle.kts: jacoco plugin, jacocoTestReport with csv.required = true.
 
@@ -812,7 +812,7 @@ Gate:
   R backend "ulimit -n 65535; ./gradlew compileJava compileTestJava && ./gradlew test --tests 'com.tcms.schema.SeedDataTest' --tests 'com.tcms.DemoSeedReportTest' --tests 'com.tcms.contract.*' jacocoTestReport"
 Then the branch floor over the Java classes you changed (plan §4). Do not run the unfiltered suite.
 
-Commit: `feat(identity): V16 two project roles, seed test and 501 stubs (025 B1)`.
+Commit: `feat(identity): V16 two project roles, seed test and 501 stubs (034 B1)`.
 Close out per the plan's "Close-out — every task" before you stop.
 ````
 
@@ -822,10 +822,10 @@ Close out per the plan's "Close-out — every task" before you stop.
 Depends on: B1
 Agent: qa-test-planner · Stack: qa
 
-You are `qa-test-planner`. Task TD1 of docs/plans/025-two-project-roles.md: the test plan for two
+You are `qa-test-planner`. Task TD1 of docs/plans/034-two-project-roles.md: the test plan for two
 project roles.
 
-Deliverable: docs/test-plans/025-two-project-roles.md with a TP- scenario per AC1–AC17, each bound
+Deliverable: docs/test-plans/034-two-project-roles.md with a TP- scenario per AC1–AC17, each bound
 to its executor (qa-api-java for Q1; fe-react for FE2's journey tests; a manual walk in G1 for J1–J5
 in a browser), the harness (JUnit 5 + Testcontainers via IntegrationTestBase; Vitest + RTL with
 contract-checked fetch doubles), the Definition of Ready and the Definition of Done.
@@ -848,7 +848,7 @@ Not in TD1: cases (TD2), tests (Q1, FE2).
 Gate: none — a test plan is a document; your own review (every criterion traced, every executor
 resolves) is the check.
 
-Commit: `docs(test-plans): two project roles (025 TD1)`.
+Commit: `docs(test-plans): two project roles (034 TD1)`.
 Close out per the plan's "Close-out — every task" before you stop.
 ````
 
@@ -858,16 +858,16 @@ Close out per the plan's "Close-out — every task" before you stop.
 Depends on: TD1
 Agent: qa-test-case-designer · Stack: qa
 
-You are `qa-test-case-designer`. Task TD2 of docs/plans/025-two-project-roles.md: the test-case suite
+You are `qa-test-case-designer`. Task TD2 of docs/plans/034-two-project-roles.md: the test-case suite
 for two project roles.
 
-Deliverable: docs/test-cases/025-two-project-roles.md holds a case for every AC1–AC17 and a journey
+Deliverable: docs/test-cases/034-two-project-roles.md holds a case for every AC1–AC17 and a journey
 case for each of J1–J5, each citing `docs/specs/2026-12-12-two-project-roles-design.md AC<k>` and its
 TP- row.
 
 Read, in this order:
 1. The plan: §3, task TD2, and "Close-out — every task".
-2. docs/test-plans/025-two-project-roles.md (TD1).
+2. docs/test-plans/034-two-project-roles.md (TD1).
 3. docs/specs/2026-12-12-two-project-roles-design.md: `## Acceptance criteria`, `## Error handling`,
    `## Experience` (`### Journeys`, `### Screens`).
 
@@ -882,7 +882,7 @@ Traps:
 
 Gate: none — a test-case suite is a document; your review is the check.
 
-Commit: `docs(test-cases): two project roles (025 TD2)`.
+Commit: `docs(test-cases): two project roles (034 TD2)`.
 Close out per the plan's "Close-out — every task" before you stop.
 ````
 
@@ -892,7 +892,7 @@ Close out per the plan's "Close-out — every task" before you stop.
 Depends on: TD1, B1
 Agent: qa-api-java · Stack: qa
 
-You are `qa-api-java`. Task Q1 of docs/plans/025-two-project-roles.md: the API acceptance tests, written
+You are `qa-api-java`. Task Q1 of docs/plans/034-two-project-roles.md: the API acceptance tests, written
 before the behaviour, red for their recorded reasons.
 
 Deliverable: backend/src/test/java/com/tcms/acceptance/tworoles/ holds acceptance tests for every
@@ -903,7 +903,7 @@ existing endpoint still checks a retired key.
 Read, in this order:
 1. CLAUDE.md ("Tenancy", "Test-harness rules", "Run the gates on shanks").
 2. The plan: §2, §3, §4, D5, task Q1, and "Close-out — every task".
-3. docs/test-plans/025-two-project-roles.md — the TP- rows bound to qa-api-java.
+3. docs/test-plans/034-two-project-roles.md — the TP- rows bound to qa-api-java.
 4. docs/specs/2026-12-12-two-project-roles-design.md: `## Acceptance criteria`, `## API surface`
    (`### Endpoint map`, `### Validation & error contract`).
 5. backend/src/test/java/com/tcms/IntegrationTestBase.java; identity/RoleGrantEndpointTest.java,
@@ -930,7 +930,7 @@ Gate:
   R backend "ulimit -n 65535; ./gradlew test --tests 'com.tcms.acceptance.tworoles.*'"
 Every test must run and fail for its recorded reason; record the reasons under As built.
 
-Commit: `test(acceptance): two project roles, red on stubs and retired keys (025 Q1)`.
+Commit: `test(acceptance): two project roles, red on stubs and retired keys (034 Q1)`.
 Close out per the plan's "Close-out — every task" before you stop.
 ````
 
@@ -940,11 +940,11 @@ Close out per the plan's "Close-out — every task" before you stop.
 Depends on: Q1, B1
 Agent: be-java · Stack: be
 
-You are `be-java`. Task B2 of docs/plans/025-two-project-roles.md: move every backend permission check
+You are `be-java`. Task B2 of docs/plans/034-two-project-roles.md: move every backend permission check
 to the 11 keys, and turn the test-repository modules green.
 
 Deliverable: no string in backend/src/main names a retired key or role; the suites of repository,
-execution, documentation and reporting pass with every `// 025: was Viewer` marker in them resolved,
+execution, documentation and reporting pass with every `// 034: was Viewer` marker in them resolved,
 and the Q1 tests bound to them (MemberReachTest's case, run, document and report cases) pass.
 
 Read, in this order:
@@ -976,7 +976,7 @@ Gate:
   R backend "ulimit -n 65535; ./gradlew compileJava && ./gradlew test --tests 'com.tcms.repository.*' --tests 'com.tcms.execution.*' --tests 'com.tcms.documentation.*' --tests 'com.tcms.reporting.*' --tests 'com.tcms.schema.SeedDataTest' --tests 'com.tcms.architecture.*' --tests 'com.tcms.acceptance.tworoles.MemberReachTest' jacocoTestReport"
 Then the branch floor over the classes you changed. Do not run the unfiltered suite.
 
-Commit: `refactor(permissions): check sites on the 11 project keys; test repository green (025 B2)`.
+Commit: `refactor(permissions): check sites on the 11 project keys; test repository green (034 B2)`.
 Close out per the plan's "Close-out — every task" before you stop.
 ````
 
@@ -986,11 +986,11 @@ Close out per the plan's "Close-out — every task" before you stop.
 Depends on: B2
 Agent: be-java · Stack: be
 
-You are `be-java`. Task B3 of docs/plans/025-two-project-roles.md: turn every remaining module green on
+You are `be-java`. Task B3 of docs/plans/034-two-project-roles.md: turn every remaining module green on
 the new roles, including the CI credential's issue reach.
 
 Deliverable: the suites of identity, auth, project, tracker, work, integration, time, staffing, crm,
-billing, provisioning and the top-level demo-seed tests pass with every `// 025: was Viewer` marker
+billing, provisioning and the top-level demo-seed tests pass with every `// 034: was Viewer` marker
 resolved; MemberReachTest's tracker, board, release and time cases and CredentialReachTest's AC11 and
 AC12 cases pass.
 
@@ -1021,7 +1021,7 @@ Gate:
   R backend "ulimit -n 65535; ./gradlew test --tests 'com.tcms.identity.*' --tests 'com.tcms.auth.*' --tests 'com.tcms.project.*' --tests 'com.tcms.tracker.*' --tests 'com.tcms.work.*' --tests 'com.tcms.integration.*' --tests 'com.tcms.time.*' --tests 'com.tcms.staffing.*' --tests 'com.tcms.crm.*' --tests 'com.tcms.billing.*' --tests 'com.tcms.provisioning.*' --tests 'com.tcms.DemoSeedReportTest' --tests 'com.tcms.schema.SeedDataTest' --tests 'com.tcms.architecture.*' --tests 'com.tcms.acceptance.tworoles.MemberReachTest' --tests 'com.tcms.acceptance.tworoles.CredentialReachTest' jacocoTestReport"
 Then the branch floor over the classes you changed. Do not run the unfiltered suite.
 
-Commit: `refactor(permissions): remaining modules on two project roles (025 B3)`.
+Commit: `refactor(permissions): remaining modules on two project roles (034 B3)`.
 Close out per the plan's "Close-out — every task" before you stop.
 ````
 
@@ -1031,7 +1031,7 @@ Close out per the plan's "Close-out — every task" before you stop.
 Depends on: B3
 Agent: be-java · Stack: be
 
-You are `be-java`. Task B4 of docs/plans/025-two-project-roles.md: build the new behaviour behind the
+You are `be-java`. Task B4 of docs/plans/034-two-project-roles.md: build the new behaviour behind the
 five stubs and firstManagerId.
 
 Deliverable: the five stubbed operations and firstManagerId behave as plan §3 states; every Q1 test
@@ -1077,7 +1077,7 @@ Gate:
   R backend "ulimit -n 65535; ./gradlew test --tests 'com.tcms.acceptance.tworoles.*' --tests 'com.tcms.identity.*' --tests 'com.tcms.project.*' --tests 'com.tcms.schema.SeedDataTest' --tests 'com.tcms.architecture.*' jacocoTestReport"
 Then the branch floor over the classes you created or changed. Do not run the unfiltered suite.
 
-Commit: `feat(identity): last Manager, project invitations, first Manager, project CI credentials (025 B4)`.
+Commit: `feat(identity): last Manager, project invitations, first Manager, project CI credentials (034 B4)`.
 Close out per the plan's "Close-out — every task" before you stop.
 ````
 
@@ -1087,7 +1087,7 @@ Close out per the plan's "Close-out — every task" before you stop.
 Depends on: S1, B4
 Agent: tooling-engineer · Stack: ts
 
-You are `tooling-engineer`. Task T1 of docs/plans/025-two-project-roles.md: move @tcms/client,
+You are `tooling-engineer`. Task T1 of docs/plans/034-two-project-roles.md: move @tcms/client,
 @tcms/cli and @tcms/mcp onto the 11 keys and the new role names.
 
 Deliverable: no string under packages/*/src names a retired key or role (struck history in comments
@@ -1120,7 +1120,7 @@ Gate:
 Then `npx vitest run --coverage --coverage.reporter=text --coverage.include=<each changed src file>` per
 workspace.
 
-Commit: `refactor(packages): client, CLI and MCP on two project roles (025 T1)`.
+Commit: `refactor(packages): client, CLI and MCP on two project roles (034 T1)`.
 Close out per the plan's "Close-out — every task" before you stop.
 ````
 
@@ -1130,7 +1130,7 @@ Close out per the plan's "Close-out — every task" before you stop.
 Depends on: C1, B4
 Agent: fe-react · Stack: fe
 
-You are `fe-react`. Task FE1 of docs/plans/025-two-project-roles.md: every permission gate in the web
+You are `fe-react`. Task FE1 of docs/plans/034-two-project-roles.md: every permission gate in the web
 app checks the 11 keys.
 
 Deliverable: frontend/src/lib/permissions.ts lists the 11 PROJECT keys in their areas and
@@ -1169,7 +1169,7 @@ Gate:
   R backend "ulimit -n 65535; ./gradlew test --tests 'com.tcms.schema.SeedDataTest'"
 Then the Vitest branch floor over lib/permissions.ts, auth/useCan.ts and each file you changed by hand.
 
-Commit: `refactor(web): gates on the 11 project keys (025 FE1)`.
+Commit: `refactor(web): gates on the 11 project keys (034 FE1)`.
 Close out per the plan's "Close-out — every task" before you stop.
 ````
 
@@ -1179,7 +1179,7 @@ Close out per the plan's "Close-out — every task" before you stop.
 Depends on: FE1
 Agent: fe-react · Stack: fe
 
-You are `fe-react`. Task FE2 of docs/plans/025-two-project-roles.md: the screens of two project roles.
+You are `fe-react`. Task FE2 of docs/plans/034-two-project-roles.md: the screens of two project roles.
 
 Deliverable: S1 People at /projects/:projectId/settings/people (with /projects/:projectId/access
 redirecting there), S2 Add people, S3 Invite by email, S4 CI credentials, S5 Create CI credential, the
@@ -1221,7 +1221,7 @@ Gate:
   R frontend "npm run build && npm run lint && npx vitest run src/features/settings src/features/admin src/features/projects src/app"
 Then the Vitest branch floor over every file you created or changed.
 
-Commit: `feat(web): People, CI credentials and first Manager (025 FE2)`.
+Commit: `feat(web): People, CI credentials and first Manager (034 FE2)`.
 Close out per the plan's "Close-out — every task" before you stop.
 ````
 
@@ -1231,7 +1231,7 @@ Close out per the plan's "Close-out — every task" before you stop.
 Depends on: FE2, T1, B4, TD2
 Agent: fe-react · Stack: fe
 
-You are `fe-react`, running plan 025's gate task: the whole set once across all three stacks, fixing
+You are `fe-react`, running plan 034's gate task: the whole set once across all three stacks, fixing
 what it finds in any of them.
 
 Deliverable: on shanks, the full backend build (compile with -Werror + every test, Q1 included), the
@@ -1243,7 +1243,7 @@ Read, in this order:
 1. CLAUDE.md (all of "Commands", "What CI does and does not run", "Test-harness rules").
 2. docs/specs/shanks-runner-details.md.
 3. The plan: §4, D3–D7, every task's As built note, task G1, and "Close-out — every task".
-4. docs/test-plans/025-two-project-roles.md — its Definition of Done.
+4. docs/test-plans/034-two-project-roles.md — its Definition of Done.
 
 Gate (this is the last runnable task, so it runs the whole set once more across the plan, in run order):
   R() { TCMS_LOCAL_DIR="$(git rev-parse --show-toplevel)" ~/bin/tcms-remote "$@"; }
@@ -1252,13 +1252,13 @@ Gate (this is the last runnable task, so it runs the whole set once more across 
   R frontend "npm ci && npm run build && npm run lint && npm run test:run"
 Then the coverage floor: JaCoCo CSV rows for the changed Java classes; Vitest --coverage with one
 --coverage.include per changed frontend and packages source file. The changed list is
-  git diff --name-only "$(git log --diff-filter=A --format=%h -1 -- docs/plans/025-two-project-roles.md)" HEAD
+  git diff --name-only "$(git log --diff-filter=A --format=%h -1 -- docs/plans/034-two-project-roles.md)" HEAD
 Fix loop: reproduce each failure with the narrowest filter, fix it there, rerun only what failed, then
 the whole set once to close. Never rerun the whole set to check one fix.
 
 Also:
 - tierClaims.test.ts and citedFiles.test.ts failures are comments in any tree: fix them where they are.
-- `grep -rn "025: was Viewer" backend/src/test` must print nothing.
+- `grep -rn "034: was Viewer" backend/src/test` must print nothing.
 - Re-seed the lab (`seed-demo-data`) and walk J1–J5, or list each as unverified.
 
 The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
@@ -1271,7 +1271,7 @@ Traps:
 
 Not in G1: feature work; product documentation (DOC1).
 
-Commit: `test: plan 025 whole-set gate green (025 G1)`.
+Commit: `test: plan 034 whole-set gate green (034 G1)`.
 Close out per the plan's "Close-out — every task" before you stop.
 ````
 
@@ -1281,13 +1281,13 @@ Close out per the plan's "Close-out — every task" before you stop.
 Depends on: G1
 Agent: documenter · Stack: docs
 
-You are `documenter`. Task DOC1 of docs/plans/025-two-project-roles.md: document what plan 025 landed,
+You are `documenter`. Task DOC1 of docs/plans/034-two-project-roles.md: document what plan 034 landed,
 from the code, and file the plan.
 
 Deliverable: the access-and-roles guide in docs/business-model/ and docs/features.md describe what this
 plan landed — two project roles, Member on every project, the last-Manager rule, inviting onto a
 project, the assistant's and the CI credential's reach, People and CI credentials under Settings — and
-docs/deliveries/025-two-project-roles.md states what people can do now, what works differently and which
+docs/deliveries/034-two-project-roles.md states what people can do now, what works differently and which
 acceptance criteria were not delivered.
 
 Read, in this order:
@@ -1313,6 +1313,6 @@ Traps:
 
 Gate: own tests — the documenter's doc lint over the documents you touched and over docs/deliveries/.
 
-Commit: `docs: two project roles — guides and delivery note (025 DOC1)`.
+Commit: `docs: two project roles — guides and delivery note (034 DOC1)`.
 Close out per the plan's "Close-out — every task" before you stop.
 ````

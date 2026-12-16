@@ -178,7 +178,7 @@ being written and a comment being edited, and an abandoned paste costs nothing b
 - **QA**: `qa-api-java` over the endpoints and the permission table. The journeys "paste a
   screenshot into a new issue and see it after Create" and "post a comment with a recording and play
   it" are Vitest + RTL journey tests plus a manual walk on the lab: the repository has no browser e2e
-  harness, as plan 025 D6 recorded, and building one is not this feature's work.
+  harness, as plan 034 D6 recorded, and building one is not this feature's work.
 
 ## Acceptance criteria
 

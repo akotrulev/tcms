@@ -5,7 +5,7 @@ where AI does most of the routine work and people see what was done, what is pen
 them. Small teams build on one light board, a release is tested and closed inside the product, and a
 project has a Manager and Members and nothing more.
 
-**Status:** Specced and planned: F1 (plan 025), F2 (plan 026); neither built. None on hold. Next: F3,
+**Status:** Specced and planned: F1 (plan 034), F2 (plan 035); neither built. None on hold. Next: F3,
 which asks Q3. Unverified: nothing in this plan is built; Anvil, the AI runtime F6 builds on, has no
 release yet (Q1, owner Aleksandar).
 
@@ -450,7 +450,7 @@ company.** The project catalogue is 11 keys; an assistant holds Member's set who
 credential reads, posts results, adds quarantine cases and creates, edits and comments on issues, and a
 project's Manager issues it. Cost: a team cannot manage a project; a project can be left without a
 Manager by a company removal; a leaked CI credential can now edit issues. Spec
-`docs/specs/2026-12-12-two-project-roles-design.md`, plan `docs/plans/025-two-project-roles.md`.
+`docs/specs/2026-12-12-two-project-roles-design.md`, plan `docs/plans/034-two-project-roles.md`.
 
 **D17 (2026-12-12, F1) — F1's plan takes migration `V16`; later features continue from `V17`.** Cost:
 none; it fixes the numbering two plans could otherwise both claim.
@@ -463,7 +463,7 @@ hosted MCP attaches through one-time upload links. Cost: comments are no longer 
 "edited" mark, no history); the existing case, evidence and doc-page uploads change to streaming in the
 same plan; production's proxy limit is an operator step outside the repository. Spec
 `docs/specs/2026-12-12-media-on-issues-and-comments-design.md`, plan
-`docs/plans/026-media-on-issues-and-comments.md`.
+`docs/plans/035-media-on-issues-and-comments.md`.
 
 **D19 (2026-12-12, F2) — F2's plan takes migrations `V17` and `V18`; later features continue from
 `V19`.** Cost: none.
@@ -523,7 +523,7 @@ switching the operations modules (F15); who may configure AI (F6 binds to Manage
 Auth and Role grant, and on D4 and D5: code checks permissions and never role names, and no existing
 grant is carried over.
 **As built (2026-12-12):** spec `docs/specs/2026-12-12-two-project-roles-design.md`, plan
-`docs/plans/025-two-project-roles.md`. Decisions D16 and D17; §3's Role grant and Migrations lines
+`docs/plans/034-two-project-roles.md`. Decisions D16 and D17; §3's Role grant and Migrations lines
 corrected. The briefs and prompts of F2, F6, F8, F14 and F15 name the F1 keys they bind to.
 
 ### F2 — Media on issues and comments
@@ -536,10 +536,10 @@ comment and it is shown there, images and video inline; an assistant attaches th
 command line and over MCP. In: files of up to 100 MB on issues and comments, pasting and dropping,
 inline display, removing a file, what the instance's disk usage shows. Out: evidence on a verdict
 (F10 reuses this); quotas and storage beyond the local disk (deferred). Builds on §3's Attachment and
-the existing file storage, and on D13. F1 (plan 025) gives two keys to bind to: `issue:write`
+the existing file storage, and on D13. F1 (plan 034) gives two keys to bind to: `issue:write`
 (Members, assistants and CI credentials) and `project:contribute` (Members and assistants, not CI).
 **As built (2026-12-12):** spec `docs/specs/2026-12-12-media-on-issues-and-comments-design.md`, plan
-`docs/plans/026-media-on-issues-and-comments.md`. Decisions D18 and D19; §3's Attachment and Migrations
+`docs/plans/035-media-on-issues-and-comments.md`. Decisions D18 and D19; §3's Attachment and Migrations
 lines corrected. The briefs and prompts of F10 and F11 name what they reuse.
 
 ### F3 — Stacks, each with one open release
@@ -593,7 +593,7 @@ for work nobody is at the keyboard for; AI work that has no key to run on waits 
 it. In: the Anvil gateway beside the API and how it is deployed, own key and server agent, the in-app
 assistant, AI jobs with who triggered them and who paid, limits on spend, and connecting an outside
 assistant through the gateway. Out: any particular automatic job (F7, F11, F12, F13, F14 each bring
-their own). Builds on §3's AI job and Server agent and on D1, D2 and D3. F1 (plan 025): setting up the server agent costs `project:settings`
+their own). Builds on §3's AI job and Server agent and on D1, D2 and D3. F1 (plan 034): setting up the server agent costs `project:settings`
 (Manager only), and a person's assistant does Member work only, whoever its owner is. Q1 is settled before this
 feature is specced.
 
@@ -621,7 +621,7 @@ and the stack's next release opens at the same moment. In: the cut and its confi
 single issues to the next release before confirming, the grouped view with its counts, filters and
 search, an owner per area, and what an issue with no area or audience looks like at the cut. Out:
 recording verdicts and closing (F10); the dependency warning (F9); test conditions (F11). Builds on
-§3's Release, Stack, Area and Issue, and on D7 and D9. F1 (plan 025): cutting costs `release:cut`,
+§3's Release, Stack, Area and Issue, and on D7 and D9. F1 (plan 034): cutting costs `release:cut`,
 Manager only; editing a release is any Member's.
 
 ### F9 — Issues that ship together
@@ -649,7 +649,7 @@ release is marked as in production, one smoke test is recorded, and the release 
 verdicts and who gave them, must-test issues and what stops a release from closing, the counts and
 filters by person, area state and result, the production mark, the smoke test, closing. Out: test
 conditions (F11); case results beside a verdict (F12); deploying anything. Builds on §3's Verdict,
-Release and Attachment, and on D7 and D9. F2 (plan 026) gives evidence its mechanism: a verdict is one
+Release and Attachment, and on D7 and D9. F2 (plan 035) gives evidence its mechanism: a verdict is one
 more owner of the file record, filled by paste, drop or pick through F2's draft-and-claim path and
 shown by its Markdown renderer, with the 100 MB limit and the disk floor already in force (D18).
 
@@ -663,7 +663,7 @@ from its issues' descriptions, comments and linked specifications, for a tester 
 to their own assistant. In: when the drafting runs and on whose key, what a tester sees while it
 waits, editing and regenerating the text, and handing an area's conditions to an assistant. Out:
 turning conditions into test cases (F12). Builds on §3's AI job, Release and Area, and on D2. The conditions are Markdown, shown
-by F2's renderer (plan 026, D18).
+by F2's renderer (plan 035, D18).
 
 ### F12 — Test cases mapped to issues by area
 
@@ -702,7 +702,7 @@ run on, questions left unanswered. It also shows what share of issue changes AI 
 over time. In: the home feed and what counts as "needs you", the plain-language digest and on whose
 key it is written, the agent-share figure and its baseline. Out: notifications by email or webhook
 (built); the audit trail (built). Builds on §3's AI job, Issue, Verdict and Release, and on D2 and
-D14; Q2's target is named from this feature's baseline. F1 (plan 025) made a project's audit trail
+D14; Q2's target is named from this feature's baseline. F1 (plan 034) made a project's audit trail
 Manager-only (`project:audit`), so the feed shows Members what was done without opening it.
 
 ### F15 — Operations modules a company can switch off
@@ -715,7 +715,7 @@ one off, nobody in that company sees an entry, a panel or a field for it, nothin
 switching it back on shows everything again. In: the four switches and their defaults for a new
 company, every place each module shows itself, what the command line and the MCP tools answer for a
 module that is off. Out: changing what the four modules do; the Account Manager and Finance roles
-(kept as built). Builds on §3's Auth and on D12. F1 (plan 025) kept `time:log` (Members) and
+(kept as built). Builds on §3's Auth and on D12. F1 (plan 034) kept `time:log` (Members) and
 `time:approve` (Manager: time and staffing on a project) as keys of their own, so the switch can hide them.
 
 ## Close-out — every feature
@@ -769,8 +769,8 @@ fresh session runs the same way. F3 is next and asks Q3; F6 waits for Q1.
 
 | # | Feature | Epic | Depends on | Refined beside | State |
 |---|---|---|---|---|---|
-| F1 | Two project roles | E1 | none | — | specced (plan 025) |
-| F2 | Media on issues and comments | E2 | F1 | F3, F4, F5, F6, F15 | specced (plan 026) |
+| F1 | Two project roles | E1 | none | — | specced (plan 034) |
+| F2 | Media on issues and comments | E2 | F1 | F3, F4, F5, F6, F15 | specced (plan 035) |
 | F3 | Stacks, each with one open release | E5 | F1 | F2, F6, F15 | live |
 | F4 | The three-column board | E4 | F3 | F2, F6, F15 | live |
 | F5 | Cards follow pull requests | E4 | F4 | F2, F6, F15 | live |
@@ -785,7 +785,7 @@ fresh session runs the same way. F3 is next and asks Q3; F6 waits for Q1.
 | F14 | What happened and what needs you | E6 | F10, F13 | F15 | live |
 | F15 | Operations modules a company can switch off | E7 | F1 | F2–F14 | live |
 
-F1 (plan 025) and F2 (plan 026) are specced and their prompts are deleted.
+F1 (plan 034) and F2 (plan 035) are specced and their prompts are deleted.
 
 ---
 
@@ -872,7 +872,7 @@ for work nobody is at the keyboard for; AI work that has no key to run on waits 
 it. In: the Anvil gateway beside the API and how it is deployed, own key and server agent, the in-app
 assistant, AI jobs with who triggered them and who paid, limits on spend, and connecting an outside
 assistant through the gateway. Out: any particular automatic job (F7, F11, F12, F13, F14 each bring
-their own). Builds on §3's AI job and Server agent and on D1, D2 and D3. F1 (plan 025): setting up the server agent costs `project:settings`
+their own). Builds on §3's AI job and Server agent and on D1, D2 and D3. F1 (plan 034): setting up the server agent costs `project:settings`
 (Manager only), and a person's assistant does Member work only, whoever its owner is. Q1 is settled before this
 feature is specced.
 
@@ -918,7 +918,7 @@ and the stack's next release opens at the same moment. In: the cut and its confi
 single issues to the next release before confirming, the grouped view with its counts, filters and
 search, an owner per area, and what an issue with no area or audience looks like at the cut. Out:
 recording verdicts and closing (F10); the dependency warning (F9); test conditions (F11). Builds on
-§3's Release, Stack, Area and Issue, and on D7 and D9. F1 (plan 025): cutting costs `release:cut`,
+§3's Release, Stack, Area and Issue, and on D7 and D9. F1 (plan 034): cutting costs `release:cut`,
 Manager only; editing a release is any Member's.
 
 Read the system plan's §2, §3, §5, D1–D15, the open questions that block F8 and task F8 first. Close
@@ -964,7 +964,7 @@ release is marked as in production, one smoke test is recorded, and the release 
 verdicts and who gave them, must-test issues and what stops a release from closing, the counts and
 filters by person, area state and result, the production mark, the smoke test, closing. Out: test
 conditions (F11); case results beside a verdict (F12); deploying anything. Builds on §3's Verdict,
-Release and Attachment, and on D7 and D9. F2 (plan 026) gives evidence its mechanism: a verdict is one
+Release and Attachment, and on D7 and D9. F2 (plan 035) gives evidence its mechanism: a verdict is one
 more owner of the file record, filled by paste, drop or pick through F2's draft-and-claim path and
 shown by its Markdown renderer, with the 100 MB limit and the disk floor already in force (D18).
 
@@ -987,7 +987,7 @@ from its issues' descriptions, comments and linked specifications, for a tester 
 to their own assistant. In: when the drafting runs and on whose key, what a tester sees while it
 waits, editing and regenerating the text, and handing an area's conditions to an assistant. Out:
 turning conditions into test cases (F12). Builds on §3's AI job, Release and Area, and on D2. The conditions are Markdown, shown
-by F2's renderer (plan 026, D18).
+by F2's renderer (plan 035, D18).
 
 Read the system plan's §2, §3, §5, D1–D15, the open questions that block F11 and task F11 first. Close
 out per its "Close-out — every feature" when the plan is written, or when the user puts F11 on hold.
@@ -1053,7 +1053,7 @@ run on, questions left unanswered. It also shows what share of issue changes AI 
 over time. In: the home feed and what counts as "needs you", the plain-language digest and on whose
 key it is written, the agent-share figure and its baseline. Out: notifications by email or webhook
 (built); the audit trail (built). Builds on §3's AI job, Issue, Verdict and Release, and on D2 and
-D14; Q2's target is named from this feature's baseline. F1 (plan 025) made a project's audit trail
+D14; Q2's target is named from this feature's baseline. F1 (plan 034) made a project's audit trail
 Manager-only (`project:audit`), so the feed shows Members what was done without opening it.
 
 Read the system plan's §2, §3, §5, D1–D15, the open questions that block F14 and task F14 first. Close
@@ -1075,7 +1075,7 @@ one off, nobody in that company sees an entry, a panel or a field for it, nothin
 switching it back on shows everything again. In: the four switches and their defaults for a new
 company, every place each module shows itself, what the command line and the MCP tools answer for a
 module that is off. Out: changing what the four modules do; the Account Manager and Finance roles
-(kept as built). Builds on §3's Auth and on D12. F1 (plan 025) kept `time:log` (Members) and
+(kept as built). Builds on §3's Auth and on D12. F1 (plan 034) kept `time:log` (Members) and
 `time:approve` (Manager: time and staffing on a project) as keys of their own, so the switch can hide them.
 
 Read the system plan's §2, §3, §5, D1–D15, the open questions that block F15 and task F15 first. Close
