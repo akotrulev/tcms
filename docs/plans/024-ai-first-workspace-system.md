@@ -5,7 +5,9 @@ where AI does most of the routine work and people see what was done, what is pen
 them. Small teams build on one light board, a release is tested and closed inside the product, and a
 project has a Manager and Members and nothing more.
 
-**Status:** No feature specced yet. None on hold. Next: F1. Unverified: nothing in this plan is built;
+**Status:** **Paused 2026-12-16 until plan 025 (the .NET backend rewrite) cuts over** — the user's
+call: every feature here changes the backend, and building one in Java would mean porting it twice.
+Do not start F1 before 025's cutover task lands. No feature specced yet. None on hold. Next: F1. Unverified: nothing in this plan is built;
 Anvil, the AI runtime F6 builds on, has no release yet (Q1, owner Aleksandar).
 
 **Mode:** EXISTING — code at `3fca2051` with plans 003–023 all filed in `docs/plans/implemented/`, and
