@@ -1,6 +1,9 @@
 using Tcms.Server;
 
-var verbs = new OperatorVerbs(new Dictionary<string, OperatorVerb>(StringComparer.Ordinal));
+var verbs = new OperatorVerbs(new Dictionary<string, OperatorVerb>(StringComparer.Ordinal)
+{
+    [MigrateVerb.Name] = new MigrateVerb(Console.Error).RunAsync,
+});
 if (await verbs.DispatchAsync(args, Console.Error, CancellationToken.None) is { } verbExitCode)
 {
     return verbExitCode;

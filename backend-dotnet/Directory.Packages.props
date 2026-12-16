@@ -13,6 +13,9 @@
     <PackageVersion Include="NJsonSchema.CodeGeneration.CSharp" Version="11.6.2" />
     <!-- src/Tcms.Server: reads the embedded contract's paths to map the 501 stubs (plan 025 B2, D23) -->
     <PackageVersion Include="YamlDotNet" Version="18.1.1" />
+    <!-- src/Tcms.Tenancy: the persistence layer (EF Core 10 matches net10.0) and the migrator (plan 025 B3, D5) -->
+    <PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.4" />
+    <PackageVersion Include="dbup-postgresql" Version="7.0.1" />
     <!-- Tests -->
     <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
     <PackageVersion Include="NUnit" Version="4.6.1" />
@@ -20,5 +23,6 @@
     <PackageVersion Include="NUnit.Analyzers" Version="4.16.0" />
     <PackageVersion Include="coverlet.collector" Version="10.1.1" />
     <PackageVersion Include="Microsoft.Extensions.TimeProvider.Testing" Version="11.1.0" />
+    <PackageVersion Include="NSubstitute" Version="6.2.0" />
   </ItemGroup>
 </Project>

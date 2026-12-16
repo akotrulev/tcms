@@ -4,6 +4,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../Tcms.Http/Tcms.Http.csproj" />
+    <ProjectReference Include="../Tcms.Tenancy/Tcms.Tenancy.csproj" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="YamlDotNet" />
@@ -11,5 +12,9 @@
   <ItemGroup>
     <!-- The contract itself, linked rather than copied (plan 025 D9): the stub table is read from it. -->
     <EmbeddedResource Include="../../../docs/specs/openapi.yaml" Link="Contract/openapi.yaml" LogicalName="$(RootNamespace).openapi.yaml" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The schema, copied verbatim from the Java Flyway folder (plan 025 D5); the migrate verb reads it here. -->
+    <None Include="../../db/migrations/V*.sql" Link="db/migrations/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

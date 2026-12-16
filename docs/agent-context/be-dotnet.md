@@ -2,9 +2,9 @@
 # be-dotnet — orientation cache
 
 **Last verified:** 2026-12-16
-**Baseline commit:** `dc6d14b4` (025 B2's work sits uncommitted on top; the queue commits it)
+**Baseline commit:** `19ddac17` (025 B3's work sits uncommitted on top; the queue commits it)
 **Fingerprints (sha256, first 12):** `backend-dotnet/global.json` d0f5d4db736c ·
-`backend-dotnet/Directory.Build.props` dcd495929003 · `backend-dotnet/Directory.Packages.props` 2b81c055f4b9
+`backend-dotnet/Directory.Build.props` dcd495929003 · `backend-dotnet/Directory.Packages.props` 3ebd9005a315
 
 Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/025-dotnet-backend-foundation.md`
 (§4, D5–D18) outrank it. `backend/` is the Java backend — not this agent's tree.
@@ -14,7 +14,8 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/025-dotnet-backe
   for every project (`Directory.Build.props`). 10.0.301 and 8/7/6 SDKs are also installed.
 - Central package management: `Directory.Packages.props` is the only version source. NUnit stays
   4.x (4.6.1) though 5.0 exists; NSwag.Core.Yaml 14.8.0 + NJsonSchema.CodeGeneration.CSharp 11.6.2.
-- No EF Core yet (B3 brings it). B2 pinned YamlDotNet 18.1.1 (Tcms.Server reads the contract) and
+- EF Core 10 via `Npgsql.EntityFrameworkCore.PostgreSQL` 10.0.4 (resolves EF 10.0.15), `dbup-postgresql`
+  7.0.1, NSubstitute 6.2.0 (B3). EF Core 11 / Npgsql 11 exist: do not take them on net10.0. B2 pinned YamlDotNet 18.1.1 (Tcms.Server reads the contract) and
   Microsoft.Extensions.TimeProvider.Testing 11.1.0 (tests). Microsoft.OpenApi's YAML reader cannot
   read openapi.yaml (plan D23) — do not reach for it. Local tools: `.config/dotnet-tools.json` — reportgenerator 5.6.3,
   dotnet-ef 10.0.16.
@@ -33,8 +34,13 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/025-dotnet-backe
 - `src/Tcms.Http` (has `FrameworkReference Microsoft.AspNetCore.App`): `Contract/ContractModels.g.cs`,
   `ProblemResult`/`ProblemResults`/`ContainerProblems`, `TcmsJson`, `UtcInstantJsonConverter`,
   `IIdGenerator`/`UuidV7IdGenerator`, `AddTcmsHttp()`, and the Java `api` ports.
+- `src/Tcms.Tenancy` (B3): `ICompanyOwned`, `ICompanyContext`/`CompanyContext` (scoped, `EnterCompany`/
+  `EnterInstance` once), `CompanyContextMissingException`, `IOutbox`/`IDisplayKeys` + `Pending*` stubs (B5),
+  `AddTcmsTenancy()`, `services.RegisterModule(Assembly)`; `Persistence/`: `TcmsDbContext`, `TcmsMigrator`,
+  `MigrationScriptOrder`, `CompanyConnectionInterceptor`, `TcmsConnectionStrings` + `ConnectionStringValidator`,
+  `TcmsModelCacheKeyFactory`. `backend-dotnet/db/migrations/V1…V15` = the Java Flyway files verbatim.
 - `tools/Tcms.ContractGen` (console); tests: `Tcms.ContractGen.Tests`, `Tcms.ArchitectureTests`,
-  `Tcms.Http.UnitTests`, `Tcms.Server.UnitTests`.
+  `Tcms.Http.UnitTests`, `Tcms.Server.UnitTests`, `Tcms.Tenancy.UnitTests`.
 - `backend-dotnet/port/` and `scripts/dotnet-port/` belong to T1 (`tooling-engineer`).
 
 ## Seams and conventions
@@ -62,12 +68,23 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/025-dotnet-backe
   `HealthEndpoint.MapTcmsHealth()`, GET/HEAD only; add checks with `AddHealthChecks().AddCheck…`.
 - DI: `AddTcmsHttp()` registers `TimeProvider.System` and `IIdGenerator` with `TryAddSingleton`.
 - Operator verbs: `OperatorVerb` delegate `(IReadOnlyList<string>, CancellationToken) → Task<int>`,
-  registered in `Program.cs`'s dictionary; none yet (B3 adds `migrate`).
+  registered in `Program.cs`'s dictionary. `migrate` = `new MigrateVerb(Console.Error).RunAsync`: config via
+  `Host.CreateApplicationBuilder`, `ConnectionStrings:Owner` only; exits 0 / 1 (script failed) / 2 (config).
+- Persistence: one `TcmsDbContext` (D6) over one `NpgsqlDataSource` singleton (`ConnectionStrings:App`, also
+  `DbDataSource`); the interceptor is scoped and per-scope instances do not split EF's internal provider
+  (tested). Company filter = EF 10 named filter `"company"`; instance scope folds to `WHERE FALSE`. The
+  host validates `ConnectionStrings:App` on start (D24) — a test host must supply it. DbUp re-sorts scripts
+  by name: ordering lives in `WithScriptNameComparer`, not in the list. `WithVariablesDisabled` is required.
+- Unit-testing ADO: NSubstitute `DbConnection`/`DbCommand` need `NSubstitute.Extensions.Protected(
+  "CreateDbCommand" | "CreateDbParameter" | "get_DbParameterCollection")` — see
+  `tests/Tcms.Tenancy.UnitTests/SubstituteConnection.cs`. A real EF model/SQL without a DB:
+  `ToQueryString()` over a never-opened connection string.
 
 ## Known unknowns
-- No `DbContext`, company context or auth yet (B3–B6, plan 2).
+- No entities (B4), no outbox/display keys (B5), no auth (plan 2). Nothing sets the company in a web request yet.
 - `WebApplicationFactory<Program>` over this `Program` is untried (Q1).
 
 ## Session log
 - 2026-12-16 · BUILD (025 B1) · created the solution, analyzers, ContractGen and the two test projects.
 - 2026-12-16 · BUILD (025 B2) · error envelope, JSON, ids, health, verbs, 310 contract stubs; two test projects.
+- 2026-12-16 · BUILD (025 B3) · migrator + migrate verb, Tcms.Tenancy (context, DbContext, interceptor, B5 stubs), DB health check.

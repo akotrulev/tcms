@@ -2,12 +2,14 @@
   <Folder Name="/src/">
     <Project Path="src/Tcms.Http/Tcms.Http.csproj" />
     <Project Path="src/Tcms.Server/Tcms.Server.csproj" />
+    <Project Path="src/Tcms.Tenancy/Tcms.Tenancy.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Tcms.ArchitectureTests/Tcms.ArchitectureTests.csproj" />
     <Project Path="tests/Tcms.ContractGen.Tests/Tcms.ContractGen.Tests.csproj" />
     <Project Path="tests/Tcms.Http.UnitTests/Tcms.Http.UnitTests.csproj" />
     <Project Path="tests/Tcms.Server.UnitTests/Tcms.Server.UnitTests.csproj" />
+    <Project Path="tests/Tcms.Tenancy.UnitTests/Tcms.Tenancy.UnitTests.csproj" />
   </Folder>
   <Folder Name="/tools/">
     <Project Path="tools/Tcms.ContractGen/Tcms.ContractGen.csproj" />

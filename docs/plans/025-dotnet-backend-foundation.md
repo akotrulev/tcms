@@ -18,12 +18,18 @@ The module ports and the cutover are the plans listed in §3.
 
 **Status:** Built: B1 (the solution, its analyzers and the generated contract models) and T1 (the port
 inventory, endpoint map, query list, ledger and `check.py`; 310/310 operations mapped, 96 rows
-pre-filled `generated`), and B2 (the error envelope, JSON settings, UUIDv7 ids, `/actuator/health`, the
+pre-filled `generated`), B2 (the error envelope, JSON settings, UUIDv7 ids, `/actuator/health`, the
 operator-verb dispatch, and all 310 contract operations answered `501`; the `api` module's ledger rows
-all `ported` or `generated`). Next: B3. Built but unverified: T1's inventory was checked by hand against
-grep counts, but no module plan has used it to plan work yet; B2's unreadable-body `400`/`415` path is
-unit-tested only (no endpoint binds a body yet), and `WebApplicationFactory<Program>` over B2's
-`Program` waits for Q1. Done before this plan: .NET SDK
+all `ported` or `generated`), and B3 (the 15 SQL files copied verbatim and applied by `Tcms.Server
+migrate` through DbUp in numeric order, journaled in `schema_versions`; `Tcms.Tenancy` with the scoped
+set-once company context, `TcmsDbContext` and its `company` query-filter convention, the connection
+interceptor that sets `app.current_company` or throws `CompanyContextMissingException`, and `IOutbox` /
+`IDisplayKeys` stubs throwing `NotImplementedException("B5")`; `/actuator/health` checks the database as
+`tcms_app`). Next: B4, with I1 beside it. Built but unverified: T1's inventory was checked by hand
+against grep counts, but no module plan has used it to plan work yet; B2's unreadable-body `400`/`415`
+path is unit-tested only (no endpoint binds a body yet); `WebApplicationFactory<Program>` over B2's
+`Program` waits for Q1; B3's migration, health check and per-connection GUC were run by hand against
+Postgres 17 with the two-role split, and Q1 holds the tested proof. Done before this plan: .NET SDK
 10.0.405 / runtime 10.0.16 on the MacBook (2026-12-16); `be-dotnet` and `qa-dotnet` enabled, with their
 rules in `.claude/rules/`; `be-java` and `qa-java` removed; `jdtls-lsp` and `csharp-lsp` enabled.
 Plan 024 is paused until the cutover plan lands.
@@ -459,6 +465,29 @@ with in B1, loads it; the table needs only each path and its methods. Second dif
 operations declare no `operationId`, so `ContractOperation` is `(Method, Path)` and the `501`'s detail names
 the contract template (`GET /projects/{projectId}`), never the request's own path.
 
+**D24 — The web host requires `ConnectionStrings:App` only; `:Owner` is required by `migrate` only (B3,
+2026-12-16).** Plan reading (B3): `ConnectionStrings:App` and `:Owner` bound to options with
+`ValidateOnStart()`. Built: both keys bind to one `TcmsConnectionStrings`, but the host validates `App`
+and the verb validates `Owner`. Requiring `Owner` at host start would make every deployment hand the
+`tcms_owner` password to the process that serves traffic — the privilege split
+`deploy/postgres/initdb/10-tcms-roles.sql` exists to keep, and the reason the Java gave Flyway its own
+`DB_MIGRATION_USER`. The .NET host never migrates, so it never needs the owner.
+
+**D25 — B3's tenancy seams take .NET shapes where the plan named Java ones (B3, 2026-12-16).** Each item
+gives the plan's reading, then the one built.
+- *`ICompanyContext.Instance`* (§5: "an explicit `ICompanyContext.Instance` value"). Built: a state of the
+  scope — `CompanyContext.EnterInstance()`, read as `ICompanyContext.IsInstance` — because the context is
+  a scoped object set once, not a value passed around; a third state, "nobody set it", is what the
+  interceptor refuses.
+- *"IOutbox and IDisplayKeys with the Java signatures."* Built: `IOutbox.Record<TPayload>(aggregateType,
+  Guid? aggregateId, eventType, payload)` stays synchronous (it adds a row to the caller's unit of work)
+  and is generic rather than `object`, so System.Text.Json serializes the declared type;
+  `RecordCoalescedAsync(eventType, ct)` and `IDisplayKeys.AllocateAsync(type, count, ct)` are
+  asynchronous because each queries the database first. `allocate` returns `DisplayKeyAllocation` (the
+  Java nested `Allocation`, with `SeqAt`/`KeyAt` ported and tested), and the nested `EntityType` is
+  `DisplayKeyEntityType` (one type per file). B5 may reshape these before any caller exists; it records
+  that as its own `D<n>`.
+
 ## Open questions
 
 | # | Question | Options | Blocks | Owner |
@@ -734,6 +763,72 @@ B2 touched. Do not run the unfiltered suite. (The database-backed proof of this 
 - Ledger rows for the tenancy types it ports.
 - **Not in B3:** the entities (B4), the outbox and display keys (B5), the RLS proof (Q1), project keys
   (`ProjectKeySequenceSchemaTest` is plan 2's).
+- **As built (2026-12-16):**
+  - Gate, run locally: `dotnet build Tcms.slnx` 0 warnings, 0 errors; `dotnet format --verify-no-changes`
+    clean; `Tcms.Tenancy.UnitTests` 48 passed, `Tcms.Http.UnitTests` 74, `Tcms.Server.UnitTests` 33,
+    `Tcms.ContractGen.Tests` 23, `Tcms.ArchitectureTests` 6; `check.py` ok (and `--module tenancy` ok).
+    Branch coverage over `src/Tcms.Tenancy/**` + `src/Tcms.Http/**` + `src/Tcms.Server/**` (minus `*.g.cs`)
+    **88.5% (108 of 122)**, line 96.8%. Mutated once each, and each went red: the instance GUC value, the
+    model-cache key, text ordering of scripts, the set-once guard, the filter convention.
+  - Run by hand on a throwaway `postgres:17` with `deploy/postgres/initdb/10-tcms-roles.sql`:
+    `ConnectionStrings__Owner=… dotnet run --project src/Tcms.Server -- migrate` → exit 0, "Upgrade
+    successful"; `schema_versions` holds `V1__initial_schema.sql` … `V15__project_color.sql` in numeric
+    order; 123 tables, 109 with `FORCE ROW LEVEL SECURITY`, 109 policies, every table owned by
+    `tcms_owner`. A second run: "No new scripts need to be executed", exit 0. No owner string → exit 2,
+    "ConnectionStrings:Owner is required…". The host with `ConnectionStrings__App` as `tcms_app`:
+    `/actuator/health` → 200 `{"status":"UP"}`; with `tcms_app` set `NOLOGIN` → 503 `{"status":"DOWN"}`;
+    back → UP. The host with no `ConnectionStrings__App` refuses to start (`OptionsValidationException`).
+    A throwaway console over `AddTcmsTenancy()` as `tcms_app`: a company scope reads
+    `current_setting('app.current_company')` = its id, the instance scope reads `''`, a scope nobody set
+    throws `CompanyContextMissingException`, and the next company scope on the pooled connection reads
+    its own id. That is evidence, not the proof — the proof is Q1's.
+  - `backend-dotnet/db/migrations/V1…V15` copied from `backend/src/main/resources/db/migration/`, `cmp`
+    clean for all 15; `Tcms.Server.csproj` links them to `db/migrations/` in the build and publish output
+    (`MigrateVerb.ScriptsDirectory`).
+  - `src/Tcms.Tenancy` (new; `Npgsql.EntityFrameworkCore.PostgreSQL` 10.0.4, `dbup-postgresql` 7.0.1):
+    `ICompanyOwned` (`Guid CompanyId`); `ICompanyContext` (`Guid? CompanyId`, `bool IsInstance`) and
+    `CompanyContext` (scoped; `EnterCompany(Guid)`, `EnterInstance()`, either once — a second call throws
+    `InvalidOperationException`, `Guid.Empty` is refused); `CompanyContextMissingException :
+    InvalidOperationException`; `IOutbox`, `IDisplayKeys`, `DisplayKeyEntityType`, `DisplayKeyAllocation`
+    and the two `NotImplementedException("B5")` stubs (D25); `TenancyServiceCollectionExtensions` —
+    `AddTcmsTenancy()` (the context pair, the interceptor, one `NpgsqlDataSource` singleton from
+    `ConnectionStrings:App` also registered as `DbDataSource`, `TcmsDbContext`, the stubs, and Tenancy's own
+    assembly as a module) and `services.RegisterModule(Assembly)`.
+  - `src/Tcms.Tenancy/Persistence`: `TcmsMigrator(ownerConnectionString, scriptsDirectory, ILoggerFactory)`
+    with `Run(CancellationToken) → DatabaseUpgradeResult` and static `LoadScripts(directory)` (refuses a
+    `.sql` not named `V<n>__*.sql` and two scripts sharing a version); DbUp with
+    `WithScriptNameComparer(MigrationScriptOrder.Instance)` — DbUp re-sorts every provider's scripts by
+    name, so a pre-sorted list alone would not hold — `JournalToPostgresqlTable("public",
+    "schema_versions")`, `WithTransactionPerScript()`, `WithVariablesDisabled()` (DbUp would otherwise
+    rewrite `$name$` tokens; the scripts' `$$` bodies run as written). `TcmsDbContext(options,
+    ICompanyContext, IEnumerable<TcmsModelModule>)`: applies each module assembly's configurations, then
+    the named query filter `TcmsDbContext.CompanyFilterName` (`"company"`, EF Core 10 named filters) on
+    every `ICompanyOwned` entity — `company_id = <scope's company>`; for the instance scope EF folds it to
+    `WHERE FALSE` — and declares the `ltree`, `pg_trgm` and `citext` extensions. Npgsql maps `LTree`
+    natively, and a `citext` column needs `HasColumnType("citext")` on its property, which B4's scaffold
+    writes. `TcmsModelCacheKeyFactory` keys the model on the module set, so two hosts with different
+    modules never share a model. `CompanyConnectionInterceptor` exactly as §5; it throws from
+    `ConnectionOpened`, after the physical open, so the connection is closed by the context's disposal,
+    never used. `TcmsConnectionStrings` (`App`, `Owner`, both `""` unbound) and `ConnectionStringValidator`
+    (`App` and `Owner` instances; refuses blank, unparsable, and a missing Host/Database/Username, all at
+    once, never echoing the value).
+  - `src/Tcms.Server`: `MigrateVerb(TextWriter error)` registered as `migrate` in `Program.cs`; the
+    `OperatorVerb` delegate is unchanged. It reads configuration through `Host.CreateApplicationBuilder`
+    (appsettings, `appsettings.{Environment}.json`, environment, the verb's arguments), validates
+    `ConnectionStrings:Owner` only, logs DbUp through `ILogger`, and exits 0, 1 (a script failed) or 2
+    (configuration refused). `TcmsApp` binds `TcmsConnectionStrings` with `ValidateOnStart()` and the `App`
+    validator only (D24), calls `AddTcmsTenancy()`, and adds `DatabaseHealthCheck` (`SELECT 1` over the
+    `DbDataSource`; a `DbException` → Unhealthy). No `appsettings.json` was created: nothing needed one.
+  - Ledger: `CompanyContext`, `CompanyAwareTransactionManager`, `CompanyFilter`, `TenancyConfiguration`,
+    `DisplayKeys.EntityType` `ported`; `CompanyContext.Scope` `dropped`; `DisplayKeys.Allocation` corrected
+    from T1's `generated` → `Tcms.Http.Contract.Allocation` (a name match with staffing's person
+    allocation, a different thing) to `ported` → `Tcms.Tenancy.DisplayKeyAllocation`; `Outbox` and
+    `DisplayKeys` stay `pending` with a note naming the B3 interface. `TokenContext` stays `pending`
+    (plan 2: it is the API-token half of authentication).
+  - Signals: DbUp's per-script Information lines and its Error on failure, through `ILogger`. No spans or
+    metrics (open question 1).
+  - Built but unverified: everything database-backed is evidence by hand above, not a test (Q1); the
+    `ConnectionOpened` sync path runs only if something opens a connection synchronously.
 
 ### B4 — House-style scaffolding, and the foundation's five tables mapped
 
@@ -1027,85 +1122,9 @@ one solution, one build tree.
 | I1 | `infra` | `devops-engineer` | B3, T1 | B4, Q1 | ~119k |
 | G1 | `be` | `be-dotnet` | B6, I1 | — | ~105k |
 
-Landed: B1, T1, B2 (2026-12-16). Every prompt below is live.
+Landed: B1, T1, B2, B3 (2026-12-16). Every prompt below is live.
 
 ---
-
-### B3 — The schema migrates and every connection carries its company (be-dotnet, be)
-
-````
-Depends on: B2
-Agent: be-dotnet · Stack: be
-
-You are `be-dotnet`. Task B3 of docs/plans/025-dotnet-backend-foundation.md: the migrator, the
-TcmsDbContext and the company context, so every connection the app opens carries its company.
-
-Deliverable: `dotnet run --project src/Tcms.Server -- migrate` builds the full schema (V1–V15) on an
-empty Postgres 17 as tcms_owner and journals it in schema_versions. A TcmsDbContext resolved in a
-company scope as tcms_app sets app.current_company on every connection it opens, and throws
-CompanyContextMissingException on a company-owned query with no company. IOutbox and IDisplayKeys are
-registered as stubs that throw NotImplementedException("B5").
-
-Read, in this order:
-1. CLAUDE.md ("Tenancy — the invariant everything else rests on").
-2. The plan: §2, §5, D5, D6, D7, task B3, and "Close-out — every task".
-3. docs/specs/tenancy-invariants.md (whole; 56 lines).
-4. deploy/postgres/initdb/10-tcms-roles.sql.
-5. backend/src/main/resources/db/migration/V1__initial_schema.sql around :442 (the policy form) and
-   :3011–:3062 (the GUC comments) — not the whole file.
-6. backend/src/main/java/com/tcms/tenancy/: CompanyContext, CompanyAwareTransactionManager,
-   CompanyFilter, TenancyConfiguration, TokenContext, and the public method signatures only of Outbox
-   and DisplayKeys.
-7. B2's As built notes, and backend-dotnet/src/Tcms.Server/: Program.cs, OperatorVerbs.cs, TcmsApp.cs
-   (the composition root) and HealthEndpoint.cs.
-
-Build:
-- Copy backend/src/main/resources/db/migration/V*.sql to backend-dotnet/db/migrations/ byte for byte
-  (`cmp` each), and include them in the Tcms.Server output.
-- src/Tcms.Tenancy/Persistence: TcmsMigrator (DbUp; scripts ordered by the numeric V<n> prefix; journal
-  schema_versions; one transaction per script), TcmsDbContext (RegisterModule(Assembly);
-  ApplyConfigurationsFromAssembly per registered module; the ICompanyOwned query-filter convention;
-  Npgsql ltree and citext mappings), CompanyConnectionInterceptor (on every ConnectionOpened/Async:
-  `SELECT set_config('app.current_company', @company, false)` with the scope's company, or '' for
-  ICompanyContext.Instance; throws CompanyContextMissingException when the scope has no company at all).
-- src/Tcms.Tenancy: ICompanyOwned, ICompanyContext/CompanyContext (scoped, set once, Instance),
-  CompanyContextMissingException; IOutbox and IDisplayKeys with the Java signatures, each with a stub
-  that throws NotImplementedException("B5").
-- Tcms.Server: the `migrate` verb (ConnectionStrings:Owner), registered in Program.cs's verb dictionary
-  as an `OperatorVerb` — `(IReadOnlyList<string> arguments, CancellationToken) → Task<int>`. Verbs run
-  before TcmsApp.BuildAsync, so the verb reads its own configuration (appsettings, environment, the
-  arguments); widen the delegate if it needs more, and say so in As built. ConnectionStrings:App and
-  :Owner bound to options with ValidateOnStart and no defaults in appsettings.json; the database check
-  on /actuator/health as an `AddHealthChecks().AddCheck…` in TcmsApp (SELECT 1 as tcms_app).
-  HealthEndpoint already answers an Unhealthy report with DOWN and 503.
-- tests/Tcms.Tenancy.UnitTests: V2 sorts before V10; the context is set-once; the interceptor's SQL and
-  parameter for a company, for Instance and for none (NSubstitute DbConnection/DbCommand); options
-  validation refuses a missing connection string.
-- ledger.tsv rows for the tenancy types you port.
-
-Traps:
-- DbUp orders by name, and V10__staffing.sql sorts before V2__pm_foundation.sql. Write the ordering,
-  and test it.
-- Never Database.Migrate() or EnsureCreated(). Both are banned symbols; the app never migrates.
-- company and instance_role_assignment are not under RLS (ERD §0.1), so they are not ICompanyOwned.
-- No entities here. B4 scaffolds them, so do not hand-write Company or AuditEvent.
-- Do not touch backend/.
-
-Not in B3: the entities (B4), the outbox and display keys (B5), the database-backed RLS proof (Q1),
-project keys (plan 2).
-
-Gate (local):
-  cd backend-dotnet && dotnet build Tcms.slnx
-  dotnet test tests/Tcms.Tenancy.UnitTests
-  dotnet test tests/Tcms.Http.UnitTests && dotnet test tests/Tcms.Server.UnitTests && dotnet test tests/Tcms.ContractGen.Tests && dotnet test tests/Tcms.ArchitectureTests
-  (repo root) uv run scripts/dotnet-port/check.py
-  then the coverage floor over src/Tcms.Tenancy/** and the files B2 touched — src/Tcms.Http/** (minus
-  Contract/ContractModels.g.cs) and src/Tcms.Server/** (≥ 80% branches).
-Do not run the unfiltered suite.
-
-Commit: `feat(dotnet): schema migrator, TcmsDbContext and the company context (025 B3)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### B4 — House-style scaffolding, and the foundation's five tables mapped (be-dotnet, be)
 
@@ -1131,7 +1150,9 @@ Read, in this order:
 5. backend/src/main/java/com/tcms/tenancy/Company.java, AuditEvent.java, InstanceAuditEvent.java,
    OutboxEntry.java and backend/src/main/java/com/tcms/storage/Attachment.java: compare their mappings to
    what you scaffold.
-6. B3's As built notes, TcmsMigrator, ICompanyOwned and TcmsDbContext.RegisterModule.
+6. B3's As built notes, TcmsMigrator, ICompanyOwned, TcmsDbContext and
+   `services.RegisterModule(Assembly)` (TenancyServiceCollectionExtensions; AddTcmsTenancy already
+   registers Tcms.Tenancy's own assembly, so the four tenancy tables need no second call).
 
 Build:
 - tools/Tcms.Scaffold: a console project referencing Microsoft.EntityFrameworkCore.Design and
@@ -1206,10 +1227,14 @@ Read, in this order:
 Build:
 - Harness/Target.cs (TCMS_TEST_TARGET, TCMS_TEST_BASE_URL default http://localhost:8080,
   TCMS_TEST_OWNER_CONNECTION default from .env.example's values on localhost:5432).
-- Harness/PostgresFixture.cs: one postgres:17 per run; the role script as the superuser; TcmsMigrator
-  as tcms_owner. Not started for the java target.
-- Harness/TcmsAppFactory.cs: WebApplicationFactory<Program>; connection strings through configuration;
-  FakeTimeProvider replacing TimeProvider.
+- Harness/PostgresFixture.cs: one postgres:17 per run; the role script as the superuser; then
+  `new TcmsMigrator(ownerConnectionString, scriptsDirectory, loggerFactory).Run(ct)` as tcms_owner
+  (scripts: `MigrateVerb.ScriptsDirectory`, or link `backend-dotnet/db/migrations/V*.sql` into the test
+  output as Tcms.Tenancy.UnitTests does). Not started for the java target.
+- Harness/TcmsAppFactory.cs: WebApplicationFactory<Program>; `ConnectionStrings:App` (tcms_app) through
+  configuration — the host validates it on start and refuses to boot without it (D24); FakeTimeProvider
+  replacing TimeProvider. A test scope sets its company with `CompanyContext.EnterCompany(id)` or
+  `EnterInstance()`, once.
 - Harness/ApiClient.cs: RestSharp over the factory's HttpClient (dotnet) or the base URL (java).
 - Harness/Seed.cs: companies and rows by SQL as tcms_owner — the same SQL for both targets, with fresh
   UUIDv7 ids per test.
@@ -1439,7 +1464,10 @@ Read, in this order:
 2. The plan: §4, D5, D13, task I1, and "Close-out — every task".
 3. backend/Dockerfile, compose.yaml, .env.example.
 4. .github/workflows/ci.yml (the backend job) and tests.yml (the backend job).
-5. B3's As built notes: the migrate verb and the connection-string names.
+5. B3's As built notes: the migrate verb (`dotnet Tcms.Server.dll migrate`; exits 0, 1 on a failed
+   script, 2 on refused configuration) and the connection-string names (`ConnectionStrings__Owner` for
+   migrate-dotnet only, `ConnectionStrings__App` for backend-dotnet only — D24: never give the serving
+   container the owner's password). The scripts ship in the publish output under `db/migrations/`.
 6. scripts/publish-public/strip-paths.txt and forbidden.txt.
 
 Build:

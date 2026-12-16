@@ -1742,20 +1742,20 @@ com.tcms.tenancy.AsyncTenancyConfiguration	tenancy	pending
 com.tcms.tenancy.AuditEvent	tenancy	pending		
 com.tcms.tenancy.AuditEventRepository	tenancy	pending		
 com.tcms.tenancy.Company	tenancy	pending		
-com.tcms.tenancy.CompanyAwareTransactionManager	tenancy	pending		
-com.tcms.tenancy.CompanyContext	tenancy	pending		
-com.tcms.tenancy.CompanyContext.Scope	tenancy	pending		
+com.tcms.tenancy.CompanyAwareTransactionManager	tenancy	ported	Tcms.Tenancy.Persistence.CompanyConnectionInterceptor	GUC on every connection open, not per transaction; no company throws CompanyContextMissingException (D7)
+com.tcms.tenancy.CompanyContext	tenancy	ported	Tcms.Tenancy.CompanyContext	a DI-scoped value set once (EnterCompany/EnterInstance) behind ICompanyContext; no ThreadLocal or AsyncLocal (plan 025 §5)
+com.tcms.tenancy.CompanyContext.Scope	tenancy	dropped		the DI scope is the scope guard: the value dies with it, so there is no previous company to restore (plan 025 §5)
 com.tcms.tenancy.CompanyContextTaskDecorator	tenancy	pending		
-com.tcms.tenancy.CompanyFilter	tenancy	pending		
+com.tcms.tenancy.CompanyFilter	tenancy	ported	Tcms.Tenancy.Persistence.TcmsDbContext	the ICompanyOwned query-filter convention in OnModelCreating, named TcmsDbContext.CompanyFilterName
 com.tcms.tenancy.CompanyRepository	tenancy	pending		
 com.tcms.tenancy.CompanyScopedEvent	tenancy	pending		
 com.tcms.tenancy.CompanyStatus	tenancy	pending		
-com.tcms.tenancy.DisplayKeys	tenancy	pending		
-com.tcms.tenancy.DisplayKeys.EntityType	tenancy	pending		
-com.tcms.tenancy.DisplayKeys.Allocation	tenancy	generated	Tcms.Http.Contract.Allocation	
+com.tcms.tenancy.DisplayKeys	tenancy	pending		interface Tcms.Tenancy.IDisplayKeys + a stub throwing NotImplementedException("B5") since B3; B5 ports the class
+com.tcms.tenancy.DisplayKeys.EntityType	tenancy	ported	Tcms.Tenancy.DisplayKeyEntityType	top-level type; B5 maps members to key_sequence.entity_type
+com.tcms.tenancy.DisplayKeys.Allocation	tenancy	ported	Tcms.Tenancy.DisplayKeyAllocation	T1 pre-filled generated → Tcms.Http.Contract.Allocation by name, but that schema is staffing's person allocation, not this (B3, 2026-12-16)
 com.tcms.tenancy.InstanceAuditEvent	tenancy	pending		
 com.tcms.tenancy.InstanceAuditEventRepository	tenancy	pending		
-com.tcms.tenancy.Outbox	tenancy	pending		
+com.tcms.tenancy.Outbox	tenancy	pending		interface Tcms.Tenancy.IOutbox + a stub throwing NotImplementedException("B5") since B3; B5 ports the class
 com.tcms.tenancy.OutboxDispatcher	tenancy	pending		
 com.tcms.tenancy.OutboxEntry	tenancy	pending		
 com.tcms.tenancy.OutboxEvents	tenancy	pending		
@@ -1766,7 +1766,7 @@ com.tcms.tenancy.OutboxProperties	tenancy	pending
 com.tcms.tenancy.OutboxRepository	tenancy	pending		
 com.tcms.tenancy.OutboxScheduler	tenancy	pending		
 com.tcms.tenancy.OutboxStatus	tenancy	pending		
-com.tcms.tenancy.TenancyConfiguration	tenancy	pending		
+com.tcms.tenancy.TenancyConfiguration	tenancy	ported	Tcms.Tenancy.TenancyServiceCollectionExtensions	AddTcmsTenancy(): context, interceptor, TcmsDbContext, B5 seams
 com.tcms.tenancy.TokenContext	tenancy	pending		
 com.tcms.tenancy.TokenContext.ApiTokenPrincipal	tenancy	pending		
 com.tcms.tenancy.TokenContext.Scope	tenancy	pending		

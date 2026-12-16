@@ -7,7 +7,7 @@ namespace Tcms.Server;
 /// <summary>
 /// <c>GET /actuator/health</c>, the path and body the Java actuator answered: <c>{"status":"UP"}</c> with 200,
 /// or <c>DOWN</c> with 503 when a registered check fails. It checks only what is registered with
-/// <c>AddHealthChecks()</c> — nothing yet; B3 adds the database.
+/// <c>AddHealthChecks()</c> — the database (<see cref="DatabaseHealthCheck"/>).
 /// </summary>
 public static class HealthEndpoint
 {

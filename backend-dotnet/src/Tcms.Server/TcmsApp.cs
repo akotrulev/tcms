@@ -1,4 +1,7 @@
+using Microsoft.Extensions.Options;
 using Tcms.Http;
+using Tcms.Tenancy;
+using Tcms.Tenancy.Persistence;
 
 namespace Tcms.Server;
 
@@ -16,7 +19,12 @@ public static class TcmsApp
         var builder = WebApplication.CreateBuilder(args);
         builder.Services.AddTcmsHttp();
         builder.Services.AddExceptionHandler<TcmsExceptionHandler>();
-        builder.Services.AddHealthChecks();
+        builder.Services.AddOptions<TcmsConnectionStrings>()
+            .BindConfiguration(TcmsConnectionStrings.SectionName)
+            .ValidateOnStart();
+        builder.Services.AddSingleton<IValidateOptions<TcmsConnectionStrings>>(ConnectionStringValidator.App);
+        builder.Services.AddTcmsTenancy();
+        builder.Services.AddHealthChecks().AddCheck<DatabaseHealthCheck>(DatabaseHealthCheck.Name);
         builder.Services.Configure<RouteHandlerOptions>(options => options.ThrowOnBadRequest = true);
 
         var app = builder.Build();
