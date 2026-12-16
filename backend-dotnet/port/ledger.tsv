@@ -2516,8 +2516,8 @@ com.tcms.integration.tracker.TrackerTransportTest	integration	pending
 com.tcms.integration.tracker.TrackerTransportTest.Jira	integration	pending		
 com.tcms.integration.tracker.TrackerTransportTest.AzureDevOps	integration	pending		
 com.tcms.integration.tracker.TrackerTransportTest.Client	integration	pending		
-com.tcms.ops.ClockResolutionTest	ops	pending		
-com.tcms.ops.HealthReportTest	ops	pending		
+com.tcms.ops.ClockResolutionTest	ops	ported	Tcms.IntegrationTests.Ops.ClockTests	the host keeps its production clock; the deterministic half (a 100 ns base clock) is Tcms.Http.UnitTests.MicrosecondTimeProviderTests; the Java one-nanosecond Clock.tick case has no .NET counterpart
+com.tcms.ops.HealthReportTest	ops	ported	Tcms.IntegrationTests.Ops.HealthTests	BothBackends: the aggregate UP with 200; the two Spring mail-bean assertions have no .NET subject
 com.tcms.project.ClassificationValueWriteEndpointTest	project	pending		
 com.tcms.project.ClassificationValueWriteEndpointTest.Gate	project	pending		
 com.tcms.project.ClassificationValueWriteEndpointTest.Create	project	pending		
@@ -2869,14 +2869,14 @@ com.tcms.repository.TagEndpointTest	repository	pending
 com.tcms.repository.TagEndpointTest.Membership	repository	pending		
 com.tcms.repository.TagEndpointTest.Ordering	repository	pending		
 com.tcms.repository.TagEndpointTest.Isolation	repository	pending		
-com.tcms.schema.CompanyVocabularySeedTest	schema	pending		
-com.tcms.schema.IntegrityTriggerTest	schema	pending		
-com.tcms.schema.LdapSchemaTest	schema	pending		
-com.tcms.schema.ProjectColorMigrationTest	schema	pending		
-com.tcms.schema.RoleScopeShapeTest	schema	pending		
-com.tcms.schema.SchemaCommentTest	schema	pending		
-com.tcms.schema.SearchVectorTest	schema	pending		
-com.tcms.schema.SeedDataTest	schema	pending		
+com.tcms.schema.CompanyVocabularySeedTest	schema	ported	Tcms.IntegrationTests.Schema.CompanyVocabularySeedTests	
+com.tcms.schema.IntegrityTriggerTest	schema	ported	Tcms.IntegrationTests.Schema.IntegrityTriggerTests	
+com.tcms.schema.LdapSchemaTest	schema	ported	Tcms.IntegrationTests.Schema.LdapSchemaTests	
+com.tcms.schema.ProjectColorMigrationTest	schema	ported	Tcms.IntegrationTests.Schema.ProjectColorMigrationTests	Flyway target("14") -> TcmsMigrator over the scripts up to V14 on a scratch database of the run container
+com.tcms.schema.RoleScopeShapeTest	schema	ported	Tcms.IntegrationTests.Schema.RoleScopeShapeTests	
+com.tcms.schema.SchemaCommentTest	schema	ported	Tcms.IntegrationTests.Schema.SchemaCommentTests	
+com.tcms.schema.SearchVectorTest	schema	ported	Tcms.IntegrationTests.Schema.SearchVectorTests	
+com.tcms.schema.SeedDataTest	schema	ported	Tcms.IntegrationTests.Schema.SeedDataTests	
 com.tcms.staffing.AbsenceZeroesCapacityTest	staffing	pending		
 com.tcms.staffing.AllocationOverlapTest	staffing	pending		
 com.tcms.staffing.CapacityTest	staffing	pending		
@@ -2898,20 +2898,20 @@ com.tcms.tenancy.AsyncCompanyContextTest.ReportGenerator	tenancy	dropped		Spring
 com.tcms.tenancy.AsyncCompanyContextTest.RetentionPurge	tenancy	dropped		Spring async-surface fixture of the Java test; the .NET test drives child tasks through Harness/TenancyScopes
 com.tcms.tenancy.AsyncCompanyContextTest.ProjectArchivedListener	tenancy	dropped		Spring async-surface fixture of the Java test; the .NET test drives child tasks through Harness/TenancyScopes
 com.tcms.tenancy.CompanyFilterTest	tenancy	ported	Tcms.IntegrationTests.Tenancy.CompanyFilterTests	over the EF model's named "company" filter; adds the filter-alone vs policy-alone agreement
-com.tcms.tenancy.DisplayKeyAllocationTest	tenancy	pending		
-com.tcms.tenancy.OutboxDispatchTest	tenancy	pending		
-com.tcms.tenancy.OutboxDispatchTest.Payload	tenancy	pending		
-com.tcms.tenancy.OutboxDispatchTest.RecordingHandler	tenancy	pending		
-com.tcms.tenancy.OutboxDispatchTest.CountingHandler	tenancy	pending		
-com.tcms.tenancy.OutboxDispatchTest.RecordingHandlerConfiguration	tenancy	pending		
-com.tcms.tenancy.OutboxPropertiesTest	tenancy	pending		
+com.tcms.tenancy.DisplayKeyAllocationTest	tenancy	ported	Tcms.IntegrationTests.Tenancy.DisplayKeyAllocationTests	red on NotImplementedException("B5") until B5
+com.tcms.tenancy.OutboxDispatchTest	tenancy	ported	Tcms.IntegrationTests.Tenancy.OutboxDispatchTests	red on NotImplementedException("B5") until B5 binds Harness/OutboxBinding (D32)
+com.tcms.tenancy.OutboxDispatchTest.Payload	tenancy	ported	Tcms.IntegrationTests.Harness.NotePayload	
+com.tcms.tenancy.OutboxDispatchTest.RecordingHandler	tenancy	ported	Tcms.IntegrationTests.Harness.RecordingOutboxHandler	
+com.tcms.tenancy.OutboxDispatchTest.CountingHandler	tenancy	ported	Tcms.IntegrationTests.Harness.CountingOutboxHandler	
+com.tcms.tenancy.OutboxDispatchTest.RecordingHandlerConfiguration	tenancy	dropped		Spring @TestConfiguration; the fixture registers its handlers through Harness/OutboxBinding.AddHandlers on its own host
+com.tcms.tenancy.OutboxPropertiesTest	tenancy	ported	Tcms.IntegrationTests.Tenancy.OutboxOptionsTests	red on NotImplementedException("B5") until B5 binds Harness/OutboxBinding (D32)
 com.tcms.tenancy.PooledAsyncContextTest	tenancy	ported	Tcms.IntegrationTests.Tenancy.PooledAsyncContextTests	the reused resource is the pooled connection (Maximum Pool Size=1), not a pooled thread
 com.tcms.tenancy.PrivilegeSplitTest	tenancy	ported	Tcms.IntegrationTests.Tenancy.PrivilegeSplitTests	DbUp journal has no installed_by: the journal table's owner and script count instead; adds SET ROLE and ALTER POLICY refusals
 com.tcms.tenancy.PrivilegeSplitTest.ConnectionSupplier	tenancy	dropped		replaced by Harness/DbConnectionFactory
 com.tcms.tenancy.ProjectKeySequenceSchemaTest	tenancy	pending		
 com.tcms.tenancy.RepositoryTransactionTest	tenancy	ported	Tcms.IntegrationTests.Tenancy.RepositoryTransactionTests	.NET form: no transaction needed to read your own rows; no company throws; the host context carries the interceptor
 com.tcms.tenancy.RlsIsolationTest	tenancy	ported	Tcms.IntegrationTests.Tenancy.RlsIsolationTests	seeded on audit_event (project is plan 2); require() is RepositoryTransactionTests; nested scopes are DI scopes
-com.tcms.tenancy.SchemaConventionTest	tenancy	pending		
+com.tcms.tenancy.SchemaConventionTest	tenancy	ported	Tcms.IntegrationTests.Schema.SchemaConventionTests	the exception list parsed from ERD §0.1, flyway_schema_history -> schema_versions (D5)
 com.tcms.time.PeriodsTest	time	pending		
 com.tcms.time.TimeMoneyBoundaryTest	time	pending		
 com.tcms.time.TimeRollupTest	time	pending		

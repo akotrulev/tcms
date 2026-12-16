@@ -3,6 +3,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using RestSharp;
 using Tcms.Http;
+using Tcms.IntegrationTests.Harness.Clients;
 
 namespace Tcms.IntegrationTests.Harness;
 
@@ -23,6 +24,13 @@ public sealed class ApiClient : IDisposable
     {
         this.rest = rest;
     }
+
+    public HealthClient Health => new(this);
+
+    public AuthClient Auth => new(this);
+
+    /// <summary>Paths with no operation, asked with <paramref name="token"/> (<c>string.Empty</c> for anonymous).</summary>
+    public UnmappedPathClient UnmappedPaths(string token) => new(this, token);
 
     /// <summary>The trace id every request of this client carries.</summary>
     public string TraceId => traceId;

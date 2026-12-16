@@ -32,9 +32,11 @@ interceptor that sets `app.current_company` or throws `CompanyContextMissingExce
 harness — Testcontainers Postgres 17 with the role script and the migrator, `WebApplicationFactory<Program>`
 as `tcms_app` with a fake clock, RestSharp `ApiClient`, SQL seeding as `tcms_owner` — and 40 tenancy
 isolation tests ported from the six Java classes, green on .NET, which proves B3's migration and per-connection
-GUC on Postgres 17). Next: Q2. Built but unverified: Q1's java target (seeding and `ApiClient.ForJava`)
-has not run (Q2); B4's mappings are
-checked against the EF model, not the database (Q2's `SchemaModelTests`), and no scaffolded entity has
+GUC on Postgres 17), and Q2 (the outbox, display-key and options tests, 38 cases red on
+`NotImplementedException("B5")` and nothing else; the schema suites — the catalogue-computed convention
+check, `SchemaModelTests` over every mapped column, one class per Java `schema` test — and the ops tests,
+green; health and the unknown-path `Problem` proven against the Java in compose and against .NET; the .NET
+clock truncated to microseconds, D35). Next: B5. Built but unverified: no scaffolded entity has
 been written or materialised yet (Q1 reads `audit_event` through EF as column projections only); T1's inventory was checked by hand
 against grep counts, but no module plan has used it to plan work yet; B2's unreadable-body `400`/`415`
 path is unit-tested only (no endpoint binds a body yet); a connection opened past EF carries no company
@@ -549,6 +551,47 @@ harness runs the host as `tcms_app` only. Built: one fixture also starts a `Tcms
 superuser connection, so "the filter alone" is observable — RLS polices every other role, the owner
 included. It is ground truth, like the Java's `superuserConnection()`, and the same test asserts that host
 sees both companies with the filter lifted, so it cannot silently become a policed connection.
+
+**D32 — The outbox tests reach B5's unbuilt types through `Harness/OutboxBinding`, which B5 binds (Q2,
+2026-12-16).** Plan reading: the tests are "written against `IOutbox`/`IDisplayKeys` as B3 declared them", and
+fail on `NotImplementedException("B5")` only. But B3 declared no dispatcher, ledger claim, handler interface or
+options, and a test naming a type that does not exist does not compile. Built: the tests call `IOutbox` and
+`IDisplayKeys` directly, and everything else through `OutboxBinding` — `DispatchDueAsync(scope)`,
+`ClaimAsync(scope, id, now)`, `Validate(OutboxSettings)` (the failures, empty when valid), `BackoffAfter(settings,
+attempt)` throw `NotImplementedException("B5")`; `AddHandlers(services, handlers)` registers nothing yet;
+`HostSettings` is the fixture host's configuration, section `Tcms:Outbox` (`Enabled`, `Interval`, `Lease`,
+`MaxAttempts`, `Backoff:<n>`; `BatchSize` too). B5 replaces those bodies with calls to its own types and edits no
+test file; the binding is harness, the tests are the spec. A refusal names the option in its .NET spelling
+(`Interval`, `BatchSize`, `MaxAttempts`) and the lease rule says "delivered twice", as the Java's did. The Java's
+"recording outside a transaction is refused" has no .NET subject under D25 (`Record` adds to the caller's unit of
+work, so nothing reaches the table until that work commits); its intent is the two tests "a producer that never
+commits / rolls back leaves no event".
+
+**D33 — The unknown-path test signs in on Java and is anonymous on .NET (Q2, 2026-12-16).** Plan reading: an
+unknown `/api/v1/…` path answers `404` with the contract's `Problem` on both backends. Measured: the Java refuses
+an *anonymous* request to any non-public path with a bodiless `401` before routing; the .NET has no
+authentication until plan 2 and answers `404` `Problem`. Built: `SessionTokenProvider` seeds an active account
+with a `{bcrypt}` hash (`BCrypt.Net-Next`, cost 4 — the Java accepts bcrypt only) and signs in through the real
+`POST /auth/login` on Java; on .NET it returns `string.Empty`. Both then answer the identical `404` body. The
+divergence is real and left visible rather than tested: **an anonymous unknown `/api/v1` path is `401` on Java and
+`404` on .NET.** A test of it would be red on .NET for a plan-2 reason, outside this gate; plan 2 adds it as
+BothBackends and deletes the provider's .NET branch.
+
+**D34 — The health body differs; the test asserts what both must hold (Q2, 2026-12-16).** Java:
+`{"status":"UP","groups":["liveness","readiness"]}` as `application/vnd.spring-boot.actuator.v3+json`. .NET:
+`{"status":"UP"}` as `application/json`. The contract does not describe `/actuator/health`, and the only consumer
+in this repository curls it with `-f`. `HealthTests` asserts `200` and `UP`; `HealthReportDto` declares `groups`
+so the Java body reads under the refuse-unmapped rule. Whether the .NET serves Spring's probe groups (and
+`/actuator/health/liveness|readiness`) is the cutover plan's decision, with whatever deployment probes them.
+
+**D35 — Q2 fixed the .NET clock: `MicrosecondTimeProvider` (Q2, 2026-12-16).** Plan reading: Q tasks write tests,
+B tasks write `src/`. Found: `AddTcmsHttp` registered `TimeProvider.System` — 100 ns ticks against a
+microsecond `timestamptz` — the Java defect `ClockResolutionTest` exists for (handoff §58; the Java bean is
+`Clock.tick(systemUTC(), 1µs)`). Per plan-format §5 a failure in a task's way is its to fix, so Q2 added
+`src/Tcms.Http/MicrosecondTimeProvider.cs` (truncates `GetUtcNow`; timestamps and timers pass through) and its
+registration, with `MicrosecondTimeProviderTests` (a 100 ns base clock, red on every platform). `ClockTests` is
+DotnetOnly, not BothBackends as the deliverable grouped it: its subject is the host's in-process registration,
+and the Java exposes no anonymous HTTP surface that stamps time.
 
 ## Open questions
 
@@ -1109,6 +1152,57 @@ green), the unit test projects of B1–B3; then `docker compose down` (no `-v` u
   `/api/v1/…` path answers `404` with the `Problem` body the contract describes). `Ops/ClockTests.cs`
   (the Java test's intent against `TimeProvider`; `DotnetOnly` if it needs the fake clock).
 - **Not in Q2:** making the outbox tests green (B5).
+- **As built (2026-12-16):**
+  - Gate, run locally with the compose stack up (`.env` created by this session, so torn down with
+    `docker compose down -v` and the `.env` removed): `dotnet build Tcms.slnx` 0 warnings, 0 errors; `dotnet format
+    Tcms.slnx --verify-no-changes` clean; `TCMS_TEST_TARGET=java … --filter "TestCategory=BothBackends"` **3 passed**
+    against the Java at `localhost:8080`; `dotnet test tests/Tcms.IntegrationTests --filter
+    "FullyQualifiedName~Tenancy|FullyQualifiedName~Schema|FullyQualifiedName~Ops"` **168: 130 passed, 38 failed,
+    every failure `System.NotImplementedException: B5`** (classified from the TRX: `OutboxDispatchTests` 13,
+    `OutboxOptionsTests` 9, `DisplayKeyAllocationTests` 16; Q1's 40 still green); `Tcms.Tenancy.UnitTests` 58,
+    `Tcms.Http.UnitTests` 77 (+3), `Tcms.Server.UnitTests` 35, `Tcms.ContractGen.Tests` 23, `Tcms.ArchitectureTests` 8;
+    `uv run scripts/dotnet-port/check.py` ok.
+  - **First proof of the Java target**: `ApiClient.ForJava`, `Target.JavaOwnerConnectionString` (the `.env`
+    default, D30) and `Seed` on the Java database all ran — `UnknownPathTests` seeds a bcrypt account into the
+    compose Postgres as `tcms_owner`, signs in through the Java's `POST /api/v1/auth/login`, and reads the
+    contract's closed `AuthResult` and `Problem` with unmapped members refused. Both backends answer the unknown
+    path with the identical body `{"type":"about:blank","title":"No such endpoint","status":404,"detail":"There is
+    no operation at this path. Check the method and the path against the API contract."}`.
+  - Red for the right reason, checked: `DisplayKeyAllocationTests.Should_Refuse_When_NoCompanyIsSet` first passed
+    on .NET — the flow's own `BeginTransaction` in an unset scope hit the interceptor before the allocator ran.
+    The flow now asks the allocator directly, and it is red on B5. `SchemaModelTests` mutated once (a suffix on
+    every mapped store type) → red listing every column, then restored.
+  - Files (`tests/Tcms.IntegrationTests`): `Tenancy/OutboxDispatchTests` (13), `OutboxOptionsTests` (9 cases),
+    `DisplayKeyAllocationTests` (16 cases); `Schema/SchemaConventionTests` (6), `SchemaModelTests` (4) and one
+    per Java class — `CompanyVocabularySeedTests` (10), `IntegrityTriggerTests` (6), `LdapSchemaTests` (5),
+    `ProjectColorMigrationTests` (3), `RoleScopeShapeTests` (5), `SchemaCommentTests` (4), `SearchVectorTests` (7),
+    `SeedDataTests` (34 cases); `Ops/HealthTests` (1, BothBackends), `UnknownPathTests` (2, BothBackends),
+    `ClockTests` (3, DotnetOnly). Harness: `BothBackendsTest` (a client per test over `SuiteSetup.Current`),
+    `Clients/{Health,Auth,UnmappedPath}Client` on `ApiClient`, `Dtos/{HealthReport,LoginRequest}Dto`,
+    `SessionTokenProvider` (D33), `OutboxBinding` (D32), `OutboxFlow`, `OutboxProbe`, `DisplayKeyFlow`,
+    `KeySequenceProbe`, `CatalogProbe`, `SqlSession`, `ScratchDatabase`, `MappedModel`, `ErdExceptionList`,
+    `PermissionDocuments`, `ReferenceDataProbe`, `SchemaCommentScan`, `RepositoryFiles`, `TimestampRoundTrip`.
+    Extended: `Seed` (project, suite, case, company and project defaults, user, sign-in user — each company-owned
+    insert in a transaction carrying its company), `TcmsAppFactory(conn, customize, productionClock)`,
+    `PostgresFixture.CreateScratchDatabaseAsync`. The csproj links the ERD, `openapi.yaml`, the roles spec and
+    `frontend/src/lib/permissions.ts` into the output under `repo/`; `Directory.Packages.props` gains
+    `BCrypt.Net-Next` 4.2.1 (test-only).
+  - Product change, D35: `src/Tcms.Http/MicrosecondTimeProvider.cs`, registered by `AddTcmsHttp`.
+  - Translations by intent: Flyway → DbUp twice — the ERD's `flyway_schema_history` exception is
+    `schema_versions` (`ErdExceptionList`), and `ProjectColorMigrationTest`'s `Flyway.target("14")` is a scratch
+    database of the run's container migrated by `TcmsMigrator` over the scripts up to V14, seeded, then to the
+    latest (one database per fixture, not a container per test). The exception list is parsed from ERD §0.1's
+    table rather than copied (the Java kept a second hand-written list). The policy count stays the Java's literal
+    109. `SchemaConventionTests` adds `company_id` is a `uuid`. Java exception types: `IllegalStateException` →
+    `InvalidOperationException`, `IllegalArgumentException` → `ArgumentException`, `IndexOutOfBounds` →
+    `ArgumentOutOfRangeException`, a missing company → `CompanyContextMissingException`. `HealthReportTest`'s two
+    Spring mail-bean assertions and `ClockResolutionTest`'s one-nanosecond `Clock.tick` case have no .NET subject.
+    Fixed Java ids became fresh UUIDv7 companies per test (the assembly runs fixtures in parallel).
+  - Built but unverified: B4's `jsonb`-as-`string` binding is still unwritten — the outbox write is B5's, so
+    `OutboxDispatchTests` is its first proof. `OutboxBinding`'s configuration keys and validation wording are a
+    spec B5 has not built against yet (D32).
+  - Ledger: the 14 Java classes `ported`; `OutboxDispatchTest.{Payload,RecordingHandler,CountingHandler}` `ported`
+    to harness types, `RecordingHandlerConfiguration` `dropped` with its note.
 
 ### B5 — The outbox delivers per company, and jobs run inside a company
 
@@ -1345,86 +1439,9 @@ one solution, one build tree.
 | I1 | `infra` | `devops-engineer` | B3, T1 | B4, Q1 | ~119k |
 | G1 | `be` | `be-dotnet` | B6, I1 | — | ~105k |
 
-Landed: B1, T1, B2, B3, I1, B4, Q1 (2026-12-16). Every prompt below is live.
+Landed: B1, T1, B2, B3, I1, B4, Q1, Q2 (2026-12-16). Every prompt below is live.
 
 ---
-
-### Q2 — Outbox, display-key, schema and HTTP tests, proven against Java (qa-api-dotnet, qa)
-
-````
-Depends on: Q1, I1
-Agent: qa-api-dotnet · Stack: qa
-
-You are `qa-api-dotnet`. Task Q2 of docs/plans/025-dotnet-backend-foundation.md: port the outbox,
-display-key, schema and ops tests, and prove the HTTP ones against the Java backend.
-
-Deliverable: in backend-dotnet/tests/Tcms.IntegrationTests,
-- the outbox and display-key tests (from OutboxDispatchTest, OutboxPropertiesTest,
-  DisplayKeyAllocationTest) fail on NotImplementedException("B5") and nothing else;
-- the schema tests pass on .NET: SchemaConventionTests, one class per Java class in
-  backend/src/test/java/com/tcms/schema/, and SchemaModelTests (every mapped table and column against
-  information_schema);
-- the BothBackends HTTP tests (health, the unknown-path 404 Problem, the clock) pass against the Java
-  backend in compose (TCMS_TEST_TARGET=java) and against .NET.
-
-Read, in this order:
-1. CLAUDE.md ("Tenancy", "A schema-wide or catalogue-wide invariant needs a computed check").
-2. The plan: §5, D5, D6, D17, task Q2, and "Close-out — every task".
-3. backend/src/test/java/com/tcms/tenancy/: OutboxDispatchTest, OutboxPropertiesTest,
-   DisplayKeyAllocationTest, SchemaConventionTest.
-4. backend/src/test/java/com/tcms/schema/ (8 classes) and backend/src/test/java/com/tcms/ops/ (2).
-5. docs/specs/2026-07-30-tcms-erd.md §0.1 (the RLS exception list) only.
-6. Q1's As built, its harness (tests/Tcms.IntegrationTests/Harness/) and B3's IOutbox/IDisplayKeys.
-   What Q1 left you: `SuiteSetup.Current` (an `IntegrationSuite`: `Target`, `Postgres` and `App` — null
-   for java — and `OwnerConnectionString`, which for java is TCMS_TEST_OWNER_CONNECTION or the repo
-   root's .env/.env.example, D30). DotnetOnly fixtures derive from `DotnetOnlyTest` (`Seed`,
-   `Connections`, `Probe` — superuser ground truth — `Scopes`, `ScopesOf(factory)`; ignored under java).
-   There is no BothBackends base yet: write one over `SuiteSetup.Current` that builds
-   `ApiClient.ForDotnet(App.CreateClient())` or `ApiClient.ForJava(Target.BaseUrl)` per test, and put a
-   typed client per resource on `ApiClient` (`ExecuteAsync`, `Deserialize<T>` — unmapped members fail).
-   `ApiClient.ForJava` and the java seeding path have never run: Q2 is their first proof.
-
-Build:
-- Tenancy/OutboxDispatchTests.cs, Tenancy/OutboxOptionsTests.cs, Tenancy/DisplayKeyAllocationTests.cs
-  (DotnetOnly), against IOutbox/IDisplayKeys as B3 declared them.
-- Schema/SchemaConventionTests.cs (DotnetOnly), computed from pg_catalog/information_schema, never from
-  a hand-written list: every company-owned table has company_id uuid NOT NULL, leading its indexes and
-  unique constraints, RLS enabled and forced; the ERD §0.1 exceptions are the only tables without it.
-  Schema/<Name>Tests.cs, one per Java class in schema/. Schema/SchemaModelTests.cs (plan D6).
-- Ops/HealthTests.cs and Ops/UnknownPathTests.cs, [Category("BothBackends")]: UP with 200; an unknown
-  /api/v1/… path answers 404 with the contract's Problem body. Ops/ClockTests.cs: the Java test's intent
-  against TimeProvider (DotnetOnly if it needs the fake clock).
-
-Traps:
-- Red for the right reason: every outbox and display-key failure must be NotImplementedException("B5").
-  A missing table, a compile error or a wrong connection is a wiring defect, which you fix before you
-  stop.
-- The Java run is the reference. A BothBackends test red against Java means the test is wrong (or the
-  Java disagrees with the contract): fix the test, or record a D<n> with both readings. Never pass it by
-  loosening it until both agree.
-- Some Java schema tests assert on Flyway (flyway_schema_history); the .NET journal is schema_versions
-  (D5). Port the intent, and record each such translation in As built.
-- Bring the compose stack down when you finish. Use `-v` only if you created .env in this session.
-- The assembly runs fixtures in parallel (Q1): seed fresh ids per test and read only those; a schema test
-  reads the catalogue only. `tcms_owner` is FORCE-policed: `Seed` sets the row's company in the insert's
-  transaction, and so must any new seeder of a company-owned table. Q1's 40 Tenancy tests also match your
-  Tenancy filter and must stay green; they are read-only to you.
-
-Not in Q2: making the outbox and display-key tests green (B5).
-
-Gate (local, Docker running):
-  (repo root) cp -n .env.example .env; docker compose up -d --build; until curl -fsS localhost:8080/actuator/health; do sleep 2; done
-  cd backend-dotnet && dotnet build Tcms.slnx
-  TCMS_TEST_TARGET=java dotnet test tests/Tcms.IntegrationTests --filter "TestCategory=BothBackends"
-  dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~Tenancy|FullyQualifiedName~Schema|FullyQualifiedName~Ops"
-    (expected: the outbox and display-key tests red on NotImplementedException("B5"); everything else green)
-  dotnet test tests/Tcms.Tenancy.UnitTests && dotnet test tests/Tcms.Http.UnitTests && dotnet test tests/Tcms.Server.UnitTests && dotnet test tests/Tcms.ContractGen.Tests && dotnet test tests/Tcms.ArchitectureTests
-  (repo root) docker compose down
-Do not run the unfiltered suite.
-
-Commit: `test(dotnet): outbox, display-key, schema and ops suites, HTTP proven on Java (025 Q2)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### B5 — The outbox delivers per company, and jobs run inside a company (be-dotnet, be)
 
@@ -1447,7 +1464,8 @@ Read, in this order:
 4. backend/src/main/java/com/tcms/tenancy/: Outbox, OutboxDispatcher, OutboxEvents, OutboxHandler,
    OutboxLedger, OutboxMessage, OutboxProperties, OutboxRepository, OutboxScheduler (its head comment is
    the design), OutboxStatus, CompanyContextTaskDecorator, AsyncTenancyConfiguration, DisplayKeys.
-5. Q2's Tenancy/OutboxDispatchTests.cs, OutboxOptionsTests.cs and DisplayKeyAllocationTests.cs; B4's
+5. Q2's Tenancy/OutboxDispatchTests.cs, OutboxOptionsTests.cs and DisplayKeyAllocationTests.cs, their
+   harness (Harness/OutboxBinding.cs, OutboxFlow.cs, DisplayKeyFlow.cs) and D32; B4's
    scaffolded OutboxEntry (src/Tcms.Tenancy/Persistence/OutboxEntry.cs + OutboxEntryConfiguration.cs) and
    B4's As built and D27–D29; B3's src/Tcms.Tenancy.
 6. `uv run scripts/dotnet-port/check.py --module tenancy` — the rows still pending.
@@ -1466,6 +1484,11 @@ Build:
 - src/Tcms.Tenancy/Jobs/CompanyJobScope.cs: ForEachCompanyAsync(Func<IServiceProvider, CancellationToken, Task>)
   creates a scope, sets its company, runs the delegate, disposes.
 - DisplayKeys : IDisplayKeys, replacing B3's stub; remove both stubs.
+- tests/Tcms.IntegrationTests/Harness/OutboxBinding.cs (D32): replace each `NotImplementedException("B5")`
+  body with a call to your types, and `AddHandlers` with your handler registration. Bind OutboxOptions to
+  configuration section `Tcms:Outbox` with the keys `HostSettings` sets (`Enabled`, `Interval`, `BatchSize`,
+  `Lease`, `MaxAttempts`, `Backoff:<n>`), or change those keys there to yours. The binding is harness and
+  yours to edit; the three test files are not.
 - tests/Tcms.Tenancy.UnitTests: the dispatcher's retry and backoff arithmetic with FakeTimeProvider.
 - ledger.tsv: every com.tcms.tenancy row ported or dropped (with a note — for example, Spring
   configuration classes replaced by DI registration).

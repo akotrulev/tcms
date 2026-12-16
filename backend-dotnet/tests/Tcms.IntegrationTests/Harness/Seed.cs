@@ -91,6 +91,128 @@ public sealed class Seed(string ownerConnectionString, IIdGenerator ids)
         return grantId;
     }
 
+    /// <summary>A project in <paramref name="companyId"/>, keyed <paramref name="key"/>, in the first of the eight colours.</summary>
+    public async Task<Guid> ProjectAsync(Guid companyId, string key, CancellationToken cancellationToken)
+    {
+        var id = ids.NewId();
+        await InCompanyAsync(
+            companyId,
+            "INSERT INTO project (id, company_id, key, name, color) VALUES (@id, @company, @key, 'Seeded Project', 'project-1')",
+            cancellationToken,
+            ("id", id),
+            ("company", companyId),
+            ("key", key));
+        return id;
+    }
+
+    /// <summary>A root suite <c>TS-1</c> in <paramref name="projectId"/>.</summary>
+    public async Task<Guid> SuiteAsync(Guid companyId, Guid projectId, CancellationToken cancellationToken)
+    {
+        var id = ids.NewId();
+        await InCompanyAsync(
+            companyId,
+            "INSERT INTO suite (id, company_id, project_id, key, key_seq, name) VALUES (@id, @company, @project, 'TS-1', 1, 'Root')",
+            cancellationToken,
+            ("id", id),
+            ("company", companyId),
+            ("project", projectId));
+        return id;
+    }
+
+    /// <summary>A case <c>TC-1</c> in <paramref name="suiteId"/>, titled <paramref name="title"/>.</summary>
+    public async Task<Guid> CaseAsync(Guid companyId, Guid projectId, Guid suiteId, string title, CancellationToken cancellationToken)
+    {
+        var id = ids.NewId();
+        await InCompanyAsync(
+            companyId,
+            """
+            INSERT INTO test_case (id, company_id, project_id, suite_id, key, key_seq, title)
+            VALUES (@id, @company, @project, @suite, 'TC-1', 1, @title)
+            """,
+            cancellationToken,
+            ("id", id),
+            ("company", companyId),
+            ("project", projectId),
+            ("suite", suiteId),
+            ("title", title));
+        return id;
+    }
+
+    /// <summary>What <c>provision-company</c> seeds: the company's vocabulary and its display-key counters.</summary>
+    public Task CompanyDefaultsAsync(Guid companyId, CancellationToken cancellationToken) =>
+        InCompanyAsync(
+            companyId, "SELECT tcms_seed_company_defaults(@company)", cancellationToken, ("company", companyId));
+
+    /// <summary>What creating a project seeds: its statuses, its default configuration and its Feature dimension.</summary>
+    public Task ProjectDefaultsAsync(Guid companyId, Guid projectId, CancellationToken cancellationToken) =>
+        InCompanyAsync(
+            companyId,
+            "SELECT tcms_seed_project_defaults(@company, @project)",
+            cancellationToken,
+            ("company", companyId),
+            ("project", projectId));
+
+    /// <summary>An invited user with no password and no membership: a subject for grants.</summary>
+    public async Task<Guid> UserAsync(CancellationToken cancellationToken)
+    {
+        var id = ids.NewId();
+        await using var connection = await OpenAsync(cancellationToken);
+        await using var insert = new NpgsqlCommand(
+            "INSERT INTO app_user (id, email, canonical_name) VALUES (@id, @email, 'Seeded User')", connection);
+        insert.Parameters.AddWithValue("id", id);
+        insert.Parameters.AddWithValue("email", $"{id:N}@seed.example.test");
+        await insert.ExecuteNonQueryAsync(cancellationToken);
+        return id;
+    }
+
+    /// <summary>
+    /// An active account that signs in with <paramref name="password"/> and belongs to no company — the stored
+    /// hash in the <c>{bcrypt}</c> form the sign-in authority reads, at the cheapest cost it accepts.
+    /// </summary>
+    /// <returns>The account's email address.</returns>
+    public async Task<string> SignInUserAsync(string password, CancellationToken cancellationToken)
+    {
+        var id = ids.NewId();
+        var email = $"{id:N}@seed.example.test";
+        await using var connection = await OpenAsync(cancellationToken);
+        await using var insert = new NpgsqlCommand(
+            """
+            INSERT INTO app_user (id, email, canonical_name, password_hash, status)
+            VALUES (@id, @email, 'Seeded Sign-in', @hash, 'ACTIVE')
+            """,
+            connection);
+        insert.Parameters.AddWithValue("id", id);
+        insert.Parameters.AddWithValue("email", email);
+        insert.Parameters.AddWithValue("hash", "{bcrypt}" + BCrypt.Net.BCrypt.HashPassword(password, workFactor: 4));
+        await insert.ExecuteNonQueryAsync(cancellationToken);
+        return email;
+    }
+
+    private async Task InCompanyAsync(
+        Guid companyId, string sql, CancellationToken cancellationToken, params (string Name, object Value)[] parameters)
+    {
+        await using var connection = await OpenAsync(cancellationToken);
+        await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
+        await using (var company = new NpgsqlCommand(
+                         "SELECT set_config('app.current_company', @company, true)", connection, transaction))
+        {
+            company.Parameters.AddWithValue("company", companyId.ToString("D"));
+            await company.ExecuteNonQueryAsync(cancellationToken);
+        }
+
+        await using (var command = new NpgsqlCommand(sql, connection, transaction))
+        {
+            foreach (var (name, value) in parameters)
+            {
+                command.Parameters.AddWithValue(name, value);
+            }
+
+            await command.ExecuteNonQueryAsync(cancellationToken);
+        }
+
+        await transaction.CommitAsync(cancellationToken);
+    }
+
     private async Task<NpgsqlConnection> OpenAsync(CancellationToken cancellationToken)
     {
         var connection = new NpgsqlConnection(ownerConnectionString);

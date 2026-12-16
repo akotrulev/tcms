@@ -89,14 +89,35 @@ public sealed class PostgresFixture : IAsyncDisposable
 
     public ValueTask DisposeAsync() => container.DisposeAsync();
 
+    /// <summary>
+    /// A new, empty database in this container, owned by <c>tcms_owner</c> as <c>tcms</c> is — for a test that
+    /// must migrate part of the way, which the run's fully migrated <c>tcms</c> cannot show.
+    /// </summary>
+    public async Task<ScratchDatabase> CreateScratchDatabaseAsync(string name, CancellationToken cancellationToken)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(name);
+        await using (var connection = new NpgsqlConnection(ConnectionString(SuperuserRole, superuserPassword, pooling: false, SuperuserRole)))
+        {
+            await connection.OpenAsync(cancellationToken);
+            await using var create = new NpgsqlCommand($"CREATE DATABASE \"{name}\" OWNER {OwnerRole}", connection);
+            await create.ExecuteNonQueryAsync(cancellationToken);
+        }
+
+        return new ScratchDatabase(
+            name,
+            ConnectionString(OwnerRole, ownerPassword, pooling: false, name),
+            ConnectionString(SuperuserRole, superuserPassword, pooling: false, name),
+            ConnectionString(SuperuserRole, superuserPassword, pooling: false, SuperuserRole));
+    }
+
     private static string RandomPassword() => Convert.ToHexString(RandomNumberGenerator.GetBytes(24));
 
-    private string ConnectionString(string role, string password, bool pooling) =>
+    private string ConnectionString(string role, string password, bool pooling, string database = Database) =>
         new NpgsqlConnectionStringBuilder
         {
             Host = container.Hostname,
             Port = container.GetMappedPublicPort(PostgreSqlBuilder.PostgreSqlPort),
-            Database = Database,
+            Database = database,
             Username = role,
             Password = password,
             Pooling = pooling,

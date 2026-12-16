@@ -10,9 +10,13 @@ namespace Tcms.IntegrationTests.Harness;
 /// <summary>
 /// The .NET host in process, connected as <c>tcms_app</c> through <c>ConnectionStrings:App</c> — the one
 /// key the host validates on start and refuses to boot without (plan 025 D24). The host never migrates and
-/// is never handed the owner. <see cref="TimeProvider"/> is the factory's <see cref="FakeTimeProvider"/>.
+/// is never handed the owner. <see cref="TimeProvider"/> is the factory's <see cref="FakeTimeProvider"/>, unless
+/// <paramref name="productionClock"/> keeps the host's own registration; <paramref name="customize"/> adds a
+/// fixture's settings and services after the factory's.
 /// </summary>
-public sealed class TcmsAppFactory(string appConnectionString) : WebApplicationFactory<Program>
+public sealed class TcmsAppFactory(
+    string appConnectionString, Action<IWebHostBuilder>? customize = null, bool productionClock = false)
+    : WebApplicationFactory<Program>
 {
     /// <summary>The clock the host reads; advance it rather than wait.</summary>
     public FakeTimeProvider Time { get; } = new(new DateTimeOffset(2026, 12, 16, 9, 0, 0, TimeSpan.Zero));
@@ -23,10 +27,15 @@ public sealed class TcmsAppFactory(string appConnectionString) : WebApplicationF
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseSetting("ConnectionStrings:App", appConnectionString);
-        builder.ConfigureTestServices(services =>
+        if (!productionClock)
         {
-            services.RemoveAll<TimeProvider>();
-            services.AddSingleton<TimeProvider>(Time);
-        });
+            builder.ConfigureTestServices(services =>
+            {
+                services.RemoveAll<TimeProvider>();
+                services.AddSingleton<TimeProvider>(Time);
+            });
+        }
+
+        customize?.Invoke(builder);
     }
 }
