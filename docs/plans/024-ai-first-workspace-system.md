@@ -5,7 +5,7 @@ where AI does most of the routine work and people see what was done, what is pen
 them. Small teams build on one light board, a release is tested and closed inside the product, and a
 project has a Manager and Members and nothing more.
 
-**Status:** **Building is paused until the .NET rewrite cuts over** (plan 033; user, 2026-12-16): every
+**Status:** **Building is paused until plan 033's G1 is green** (the .NET cutover; user, 2026-12-16): every
 feature here changes the backend, and building one in Java would mean porting it twice. **Every
 feature is planned for the .NET backend** (D25): §3 and §5 were re-based on it on 2026-12-16, and so
 were the two plans already written. Specced and planned: F1 (plan 034), F2 (plan 035); neither built.

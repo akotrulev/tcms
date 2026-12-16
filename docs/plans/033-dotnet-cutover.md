@@ -9,8 +9,8 @@ tests and ships it, and an operator cuts an instance over with a clean wipe (025
 **Status:** Written (2026-12-16); no task has run. Precondition: plan 032 is filed in `docs/plans/implemented/`
 and its G1 was green. At that point all 310 contract operations are ported (026 70, 027 38, 028 38, 029 48, 030
 48, 031 12, 032 56), and `check.py --strict` passes for every module except `root` and `contract`, which this
-plan owns. Q1 reads 032's `Status:` starting facts and its `Decisions` first (026 D1). Next: Q1. R1 may run at any
-time. **No task pushes. Do not push any commit from I1 onwards until H1's first step (the lab wipe) is done**:
+plan owns. Q1 reads 032's `Status:` starting facts and its `Decisions` first (026 D1). Next: Q1. R1 landed on
+2026-12-16, outside this plan's queue (D19). **No task pushes. Do not push any commit from I1 onwards until H1's first step (the lab wipe) is done**:
 `ci.yml` delivers every push of `master` to the lab, and the .NET `migrate` cannot run over a database Java's
 Flyway built. Plan 024 stays paused until DOC1 lifts the pause (D12). Nothing here is metered; H1, the production
 dispatch, is the user's.
@@ -354,6 +354,21 @@ project confirms them. They are never computed from the C# port.
 **D18 — Q1's health tests are red on `404` on .NET, not on `501`.** The stub table covers `/api/v1` only, so an
 unported path outside it answers the container's `404`. That `404` is the recorded red reason for
 `HealthGroupTests`, and nothing else is.
+
+**D19 (2026-12-16) — R1 was done early, in 024's branch, and went further than R1's block says.** Plan reading
+(R1): re-base only 024's §1, §3, §5 and Status, after I1, with the gate's grep printing nothing in them. Built
+(user, in session): the re-base was made on 2026-12-16 in 024's plan-queue branch and merged at `1f124cfa`,
+before any task of this plan ran. Three differences:
+- **More than §1, §3, §5.** 024 gained D25 (every feature is planned and built on .NET), D26 (F1's and F2's
+  plans are 034 and 035, re-based on .NET the same day) and D27 (the gateway is `tooling-engineer`'s), and each
+  remaining feature's brief and prompt says its plan is written for .NET. The user asked for this.
+- **The grep still prints lines.** 024 §1's `Today` column keeps its Java `file:line` evidence, under a note that
+  the port keeps each class's name; §3 keeps superseded choices struck through (`~~Java 21, Gradle~~`). Both are
+  deliberate: the evidence was read in the Java, and CLAUDE.md asks for a superseded decision to stay visible.
+- **The tree was named before it existed.** 024 writes `backend/…` for the .NET tree and says so; no feature is
+  built before I1. `Tcms.Tracker`'s sub-folders are the Java package names until 030 has built them.
+
+DOC1 still lifts the pause (D12): 024's Status now reads "Building is paused until plan 033's G1 is green".
 
 ## Open questions
 
@@ -862,6 +877,11 @@ docs/plans/024-ai-first-workspace-system.md` printing nothing inside §1, §3, �
 - Change only §1, §3, §5 and the Status line, as 024's pause note says. Do not edit its features, decisions or
   answered questions.
 - **Not in R1:** lifting the pause (DOC1).
+- **As built (2026-12-16):** done outside this plan's queue, in 024's own branch, merged into `master` at
+  `1f124cfa` (D19). 024's §3 and §5 name `backend/src/Tcms.<Module>`, `backend/db/migrations` and the agents
+  `be-dotnet`, `qa-api-dotnet`, `qa-ui-dotnet`, `qa-llm-dotnet`; its Status names this plan's G1 as the condition.
+  The gate's grep is not empty, and D19 says which lines it still prints and why. Built but unverified: the
+  folders `Board/`, `Release/` and `Agent/` under `Tcms.Tracker`, which 030 had not built; 024 says so itself.
 
 ### G1 — The whole plan, gated once on the renamed tree
 
@@ -1014,36 +1034,35 @@ has run, no task edits anything under `backend/` (the Java), and only Q1 and P1 
 plan 032 is filed.
 
 What runs together: by default nothing (CLAUDE.md "Running work in parallel — don't"; ask before a second session).
-Where the user agrees, these pairs have disjoint files and build different trees. R1 can run beside any task,
-because it edits only `docs/plans/024-…md` and builds nothing. After I1, I3 can run beside S1, S2 and I2: I3 edits
+Where the user agrees, these pairs have disjoint files and build different trees. ~~R1 can run beside any
+task~~ → R1 has landed (D19). After I1, I3 can run beside S1, S2 and I2: I3 edits
 only `deploy/` and `.github/workflows/deploy.yml`, and builds the image from `backend/`, which those three do not
 touch. Every other task shares the .NET solution or a file with the task above it.
 
 | # | Stack | Agent | Depends on | Runs beside | Budget |
 |---|---|---|---|---|---|
-| Q1 | `qa` | `qa-api-dotnet` | none | R1 | ~145k |
-| B1 | `be` | `be-dotnet` | Q1 | R1 | ~95k |
-| B2 | `be` | `be-dotnet` | B1 | R1 | ~150k |
-| B3 | `be` | `be-dotnet` | B2 | R1 | ~145k |
-| B4 | `be` | `be-dotnet` | B3 | R1 | ~85k |
-| O1 | `be` | `observability-engineer-dotnet` | B4 | R1 | ~70k |
-| C1 | `be` | `be-dotnet` | O1 | R1 | ~150k |
-| C2 | `be` | `be-dotnet` | C1 | R1 | ~150k |
-| W1 | `qa` | `qa-explorer` | C2 | R1 | ~130k |
-| P1 | `be` | `be-dotnet` | W1 | R1 | ~150k |
-| Q2 | `qa` | `qa-api-dotnet` | P1 | R1 | ~115k |
-| I1 | `infra` | `devops-engineer` | Q2, B4 | R1 | ~140k |
-| S1 | `ts` | `tooling-engineer` | I1 | I3, R1 | ~110k |
-| S2 | `fe` | `fe-react` | S1 | I3, R1 | ~70k |
-| I2 | `infra` | `devops-engineer` | S2 | I3, R1 | ~120k |
-| I3 | `infra` | `devops-engineer` | I1 | S1, S2, I2, R1 | ~140k |
-| R1 | `docs` | `solution-planner` | none | any | ~60k |
+| Q1 | `qa` | `qa-api-dotnet` | none | — | ~145k |
+| B1 | `be` | `be-dotnet` | Q1 | — | ~95k |
+| B2 | `be` | `be-dotnet` | B1 | — | ~150k |
+| B3 | `be` | `be-dotnet` | B2 | — | ~145k |
+| B4 | `be` | `be-dotnet` | B3 | — | ~85k |
+| O1 | `be` | `observability-engineer-dotnet` | B4 | — | ~70k |
+| C1 | `be` | `be-dotnet` | O1 | — | ~150k |
+| C2 | `be` | `be-dotnet` | C1 | — | ~150k |
+| W1 | `qa` | `qa-explorer` | C2 | — | ~130k |
+| P1 | `be` | `be-dotnet` | W1 | — | ~150k |
+| Q2 | `qa` | `qa-api-dotnet` | P1 | — | ~115k |
+| I1 | `infra` | `devops-engineer` | Q2, B4 | — | ~140k |
+| S1 | `ts` | `tooling-engineer` | I1 | I3 | ~110k |
+| S2 | `fe` | `fe-react` | S1 | I3 | ~70k |
+| I2 | `infra` | `devops-engineer` | S2 | I3 | ~120k |
+| I3 | `infra` | `devops-engineer` | I1 | S1, S2, I2 | ~140k |
 | G1 | `be` | `be-dotnet` | I2, I3 | — | ~140k |
 | DOC1 | `docs` | `documenter` | G1, R1 | H1 | ~140k |
 | — (H1) | the production cutover (§8) | **Aleksandar** | G1 | DOC1 | the user's time |
 | DOC2 | `docs` | `documenter` | H1, DOC1 | — | ~120k |
 
-No task has landed; every prompt below is live. H1 is the user's and has no prompt.
+R1 has landed (2026-12-16, D19) and its prompt is deleted; every prompt below is live. H1 is the user's and has no prompt.
 
 ---
 
@@ -1769,38 +1788,6 @@ suite: this task writes no code under test.
 Not in I3: any deployed box (H1).
 
 Commit: `deploy: production runs the .NET backend, with a cutover runbook (033 I3)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
-
-### R1 — Plan 024 re-based on the .NET tree (solution-planner, docs)
-
-````
-Depends on: none
-Agent: solution-planner · Stack: docs
-
-You are `solution-planner`. Task R1 of docs/plans/033-dotnet-cutover.md: re-base plan 024's §1, §3 and §5 on the
-.NET backend, as 024's own pause note asks, without lifting the pause.
-
-Read, in this order:
-1. CLAUDE.md.
-2. Plan 033: §4 (the tree after I1), D12, task R1, and "Close-out — every task".
-3. docs/plans/024-ai-first-workspace-system.md: the header and Status, §1, §3, §5.
-4. docs/plans/implemented/032-…md §3 and the §3 tables of 026–031 (the .NET project per Java module).
-
-Deliverable: 024's §1, §3, §5 name the .NET tree as it is after 033 I1 (backend/src/Tcms.<Module>,
-backend/tests/…) and the agents be-dotnet, qa-api-dotnet, qa-ui-dotnet; no Java path, be-java or qa-*-java left in
-them. 024's Status stays paused and names 033 G1 as the condition (DOC1 lifts it).
-
-Traps:
-- Edit only §1, §3, §5 and the Status line; not 024's features, decisions or answered questions.
-- Name the tree after the rename (backend/), even while backend-dotnet/ still exists; say so in one line in 024.
-
-Gate: none — a plan edit. Check: `grep -nE 'backend/src/main/java|be-java|qa-[a-z]+-java|gradle'
-docs/plans/024-ai-first-workspace-system.md` prints nothing inside §1, §3, §5.
-
-Not in R1: lifting the pause (DOC1).
-
-Commit: `docs(plans): 024 re-based on the .NET backend (033 R1)`.
 Close out per the plan's "Close-out — every task" before you stop.
 ````
 
