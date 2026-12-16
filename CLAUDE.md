@@ -29,7 +29,7 @@ guess, and don't let code and spec drift: several of these are compared against 
 | `docs/specs/parallel-work-rules.md` | What may run concurrently and what may not. Read before any second lane. |
 | `docs/specs/2026-08-08-mcp-tool-and-command-surface.md` | The CLI/MCP capability surface. |
 | `docs/specs/client-distribution.md` | How `@tcms/cli` and `@tcms/mcp` reach users (tarballs from the instance's `/downloads`, no registry). |
-| `docs/specs/shanks-runner-details.md` | The remote gate runner — read before running builds on it. |
+| `docs/specs/shanks-runner-details.md` | ~~The remote gate runner~~ → superseded 2026-12-16: gates run locally. Kept as the record. |
 | `docs/features.md` | The product's feature inventory, written for a reader deciding what it does. |
 | `docs/business-model/INDEX.md` | Reverse-engineered business model: 6 areas, entity lifecycles, flows, decisions. |
 
@@ -100,23 +100,17 @@ Sign in by redeeming the `/accept-invitation` link `provision-company` prints �
 `rm -rf node_modules/.vite`: an in-place restart leaves a stale optimize-deps hash and renders a
 blank page with an empty console.
 
-### Run the gates on `shanks`, not locally
+### Run the gates locally
 
-**Standing user directive.** Write the code here; run `./gradlew build` and the npm suites on
-`shanks` through `~/bin/tcms-remote` (machine-local tooling on the MacBook, not in this repo — it
-rsyncs the working tree, uncommitted changes included, then runs the command over SSH). Targeted
-tests may run locally *for debugging*; the gates themselves stay on shanks.
+**Standing user directive (2026-12-16).** Gates run locally, on the development machine, with the
+commands under "Commands" above. Docker must be running: the backend suites boot Postgres through
+Testcontainers. The .NET backend (plan 025) needs the .NET 10 SDK.
 
-```bash
-~/bin/tcms-remote sync
-~/bin/tcms-remote backend ./gradlew build
-~/bin/tcms-remote frontend npm run test:run
-~/bin/tcms-remote packages npm run build
-```
-
-Read `docs/specs/shanks-runner-details.md` first — especially that `BUILD FAILED` with
-`Could not write XML test results` and **zero** assertion failures is an fd-limit problem, not a red
-suite (`ulimit -n 65535; ./gradlew build`).
+~~Run the gates on `shanks` through `~/bin/tcms-remote`, never locally~~ → superseded 2026-12-16:
+shanks is no longer used for running tests. It was chosen as a Linux observer shaped like
+`tests.yml`; that role is now the nightly `tests.yml` run alone. `docs/specs/shanks-runner-details.md`
+stays as the record, including that `BUILD FAILED` with `Could not write XML test results` and
+**zero** assertion failures is an fd-limit problem (`ulimit -n 65535`), which can recur on any Linux box.
 
 ### What CI does and does not run
 
