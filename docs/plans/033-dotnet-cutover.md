@@ -1,0 +1,1945 @@
+# 033 — .NET port: seeding, contract parity and cutover — plan (2026-12-16)
+
+**Goal:** Port the last of the Java backend: the demo seeder, the `migrate-gherkin-source` verb and the contract
+tests. Then prove that the .NET backend behaves like the Java one, and make it THE backend. That means
+deleting `backend/`, renaming `backend-dotnet/` to `backend/`, and moving compose, CI, deploy, the public-mirror
+scrub and every document onto it. When it lands, `docker compose up --build` runs the .NET backend on 8080, CI
+tests and ships it, and an operator cuts an instance over with a clean wipe (025 D2).
+
+**Status:** Written (2026-12-16); no task has run. Precondition: plan 032 is filed in `docs/plans/implemented/`
+and its G1 was green. At that point all 310 contract operations are ported (026 70, 027 38, 028 38, 029 48, 030
+48, 031 12, 032 56), and `check.py --strict` passes for every module except `root` and `contract`, which this
+plan owns. Q1 reads 032's `Status:` starting facts and its `Decisions` first (026 D1). Next: Q1. R1 may run at any
+time. **No task pushes. Do not push any commit from I1 onwards until H1's first step (the lab wipe) is done**:
+`ci.yml` delivers every push of `master` to the lab, and the .NET `migrate` cannot run over a database Java's
+Flyway built. Plan 024 stays paused until DOC1 lifts the pause (D12). Nothing here is metered; H1, the production
+dispatch, is the user's.
+
+**Mode:** EXISTING — the Java backend at `1564e33d` and its tests are the behaviour authority (025 §2) until
+P1 has run. P1 is the last task that runs the Java. I1 deletes it.
+
+**Gates run locally** (CLAUDE.md "Run the gates locally"). Docker must be running. The integration suite boots
+Postgres 17 through Testcontainers. Q1 and P1 start the Java stack in compose. W1, P1, I1, I3 and G1 start the
+.NET stack in compose, and G1 starts the local telemetry stack (`deploy/local/`, 026 O1).
+
+**Test design:** no `TD` tasks. This plan ports existing behaviour and moves infrastructure; it has no feature
+spec. Q1's acceptance tests are the Java tests' intent, plus three new classes the Java never had (§3). Each is
+proven against the Java backend first (025 D17).
+
+**Documentation:** DOC1 and DOC2, run by the documenter. Unlike 025–032, this plan changes what operators see:
+the backend's runtime, its configuration names, its health probes and the way an instance is upgraded.
+
+---
+
+## 1. What already exists, and what is missing
+
+Read in the code on 2026-12-16 at `0e63f7eb`. Sizes are lines of code from `backend-dotnet/port/java-inventory.tsv`.
+
+| Need | Today | Gap |
+|---|---|---|
+| `seed-demo-data` on .NET | Java: `SeedDemoDataCommand` (65), `DemoDataSeeder` (267), `DemoWorkspaceSeeder` (686), `DemoProjectSeeder` (361), `DemoExecutionSeeder` (356), `DemoContent` (252), `DemoSeedPlan` (63), `DemoSeedReport` (41), `DemoCast` (22); the verb is registered in `provisioning/OperatorCommands.java:45`. .NET: `Program.cs` holds `migrate` and 026's four verbs | Q1, B2, B3 |
+| `migrate-gherkin-source` on .NET | Java `MigrateGherkinSourceCommand` (190) over `repository/GherkinBackfill`, which 027 B7 ports. 027 B7: "the verb is 033's" | Q1, B1 |
+| The root tests | `MigrateGherkinSourceTest` (577, integration), `MigrateGherkinSourceCommandTest` (89, unit), `DemoSeedReportTest` (26, unit), `IntegrationTestBase` (69, a base class) | Q1, B1, B2 |
+| The contract checked against itself and against the server | Java `contract/`: `OpenApiContract` (311), `ContractConventionTest` (1,097), `ContractEnumTest` (279), `ContractParameterBindingTest` (348), `ErrorBodyPolicyTest` (660). .NET: only `tests/Tcms.Server.UnitTests/ContractRouteTableTests.cs` (every operation mapped once) | C1, C2 |
+| Health that Docker and a deployment can probe | Java image: `HEALTHCHECK … wget …/actuator/health/readiness` (`backend/Dockerfile:153`). .NET: `/actuator/health` only (`src/Tcms.Server/HealthEndpoint.cs`). No `HEALTHCHECK`, because `aspnet:10.0-noble` has neither wget nor curl (025 Status). 025 D34 left the probe groups to this plan | Q1, B4, I1 |
+| Telemetry from a deployed backend | 026 §4: OTLP export only when `OTEL_EXPORTER_OTLP_ENDPOINT` is set; 026 O2 "Not in": "production exporter configuration (033)". `deploy/compose.prod.yaml` passes no OTel variable | O1, I3 |
+| Proof that the two backends agree, while Java still exists | Each module plan proved its own classes (025 D17); nobody has run the whole set at once, or walked the app against .NET | W1, P1 |
+| One harness, one target | `Harness/Target.cs` switches on `TCMS_TEST_TARGET=dotnet\|java`; `[Category("BothBackends")]` / `[Category("DotnetOnly")]` on every integration class | Q2 |
+| `backend/` is the .NET solution | `backend/` = Gradle + Spring Boot; `backend-dotnet/` = the .NET solution. 36 files outside `docs/plans/` name `backend-dotnet` (`grep -rln backend-dotnet`) | I1 |
+| Compose runs .NET by default on 8080 | `compose.yaml`: `backend` (Java, 8080), and under `profiles: [dotnet]` `postgres-dotnet` (5433), `migrate-dotnet`, `backend-dotnet` (8082, 025 D26) | I1 |
+| CI tests and ships .NET | `ci.yml`: `backend` = Java compile only, and it gates `lab` and `public`; `backend-dotnet` gates nothing. `tests.yml`: Java nightly + `backend-dotnet` nightly. `deploy.yml` `image`: `context: ./backend` | I2, I3 |
+| The public copy builds | `scripts/publish-public/public.patch` has three hunks: `CLAUDE.md`, `backend/src/test/java/com/tcms/config/ConfigConventionTest.java` (two `@Disabled`, because they read `deploy/compose.prod.yaml`), and `packages/client/src/test/citedFiles.test.ts`. `overlay/.github/workflows/ci.yml` runs `./gradlew build` | I2 |
+| Production runs .NET | `deploy/compose.prod.yaml`: one `backend` service, Spring and JVM variables, Flyway migrating at boot. `deploy.sh` and `deploy.yml` wait on `tcms-backend-1`'s Docker health | I3, H1 |
+| Comments cite files that exist | `citedFiles.test.ts` scans `backend/src` for `.java` (`packages/client/src/test/corpus.ts:108`). After I1 that root holds `.cs` only, so "contributed no files" fails. Four names in `packages/` and `frontend/src` stop resolving (computed, §7) | S1, S2 |
+| Port tools that still make sense | `scripts/dotnet-port/inventory.py` reads `backend/src/main/java` (`inventory.py:50`), which I1 deletes. `check.py` runs in `ci.yml` | P1 (last run), I1 (retire), D6 |
+| Plan 024 resumes | 024 Status: "Paused 2026-12-16 until plan 025 … cuts over"; its §1, §3, §5 "are re-based on the .NET tree and its agents when 025's cutover lands" | R1, DOC1 |
+| Documents describe the backend that runs | `CLAUDE.md` (What this is, Commands, CI, harness rules, Tenancy, Backend, Working agreement, plugin skills), `docs/specs/tenancy-invariants.md`, `parallel-work-rules.md`, `deploy/README.md`, the agent-context files, `docs/features.md`, `README.md` | DOC1, DOC2 |
+| Every Java type accounted for | `ledger.tsv`: `root` 36 rows, `contract` 8, all `pending` | Q1, B1–B3, C1, C2; P1 `--strict` |
+
+## 2. Where this plan sits
+
+The rewrite's plans run strictly one after another: 025 (filed) foundation · 026 auth, identity, project,
+provisioning · 027 repository · 028 execution · 029 documentation and integration · 030 tracker and work · 031
+reporting · 032 crm, staffing, time, billing · **033 seeding, contract tests, parity and cutover**. 033 starts only
+after 032 is filed, because all of them share one solution and one build tree.
+
+**This plan follows 026's rules, by reference:** the Awaits rule (026 §2, D3; this plan creates no `Awaits-*`
+category, and P1 requires that none is left), the telemetry scheme (026 §4), the read-only acceptance tests
+(plan-format §4).
+
+**The starting facts Q1 reads from 032's `Status:`:** the stub count (expected 0), any `Awaits-*` left, the
+`Seed.cs` methods for clients, time, staffing and billing (B2 reuses their shapes), `TcmsDecimal`, and
+`check.py`'s per-module counts. When a fact contradicts a block here, the fact wins, and the difference is a dated
+`D<n>` (026 D1).
+
+**What a halfway stop leaves:** each landed task's tests and coverage green over its own files. Before P1, the
+whole set has not run together. Between I1 and S1, the `packages` suite is red on `citedFiles.test.ts`, by
+decision (D16). Between I1 and DOC1, `CLAUDE.md` still describes the Java backend.
+
+## 3. What this plan ports
+
+| Java (module) | Main | Tests | .NET home | Task |
+|---|---|---|---|---|
+| `MigrateGherkinSourceCommand` (`root`) | 190 | `MigrateGherkinSourceTest` 577, `MigrateGherkinSourceCommandTest` 89 | `src/Tcms.Server/Verbs/MigrateGherkinSourceVerb.cs`; tests in `tests/Tcms.IntegrationTests/Operator/`, unit half in `tests/Tcms.Server.UnitTests` | Q1, B1 |
+| `SeedDemoDataCommand`, `DemoDataSeeder`, `DemoSeedPlan`, `DemoSeedReport`, `DemoCast`, `DemoWorkspaceSeeder` (`root`) | 1,144 | `DemoSeedReportTest` 26 | `src/Tcms.Server/Seeding/` | Q1, B2 |
+| `DemoProjectSeeder`, `DemoExecutionSeeder`, `DemoContent` (`root`) | 969 | — | `src/Tcms.Server/Seeding/` | Q1, B3 |
+| `TcmsApplication`, `IntegrationTestBase` (`root`) | 16 | 69 | `dropped`: the host is `Program.cs` + `TcmsApp`; the base is the harness (025 Q1) | B2 (ledger) |
+| `OpenApiContract`, `ContractConventionTest` (`contract`) | — | 1,408 | `tests/Tcms.ContractTests/` (D2) | C1 |
+| `ContractEnumTest`, `ContractParameterBindingTest`, `ErrorBodyPolicyTest` (`contract`) | — | 1,287 | `tests/Tcms.ContractTests/` | C2 |
+| **Total** | **2,319** | **3,456** | | |
+
+**New acceptance tests the Java never had** (Q1), each proven against the Java backend first:
+
+- `SeedDemoDataTests`: the verb end to end. On Java, it runs the image's own verb (`docker compose run --rm
+  backend seed-demo-data`) through `Harness/OperatorVerbRunner`'s new Java branch. On .NET, it runs in process.
+  The Java has only `DemoSeedReportTest`, and the seeder is 2,113 lines that drive every module's write paths.
+- `MigrateGherkinSourceVerbTests`: the verb's usage refusals and a `--dry-run`, run through the runner on both
+  targets. `MigrateGherkinSourceTest` drives services, so its port is `DotnetOnly`.
+- `HealthGroupTests`: `GET`/`HEAD /actuator/health/liveness` and `/readiness` answer `200` with `"status":"UP"`
+  on both backends (D3).
+
+**Where the seeding code lives:** in `Tcms.Server`, the composition root (`ModuleRules.CompositionRoot`), as the
+Java lives in the root package (D14). It may reference every module, and it seeds through each module's own
+services, never by `INSERT` (`SeedDemoDataCommand.java`'s header: "It seeds through the real write paths, and that
+is the point").
+
+## 4. The cutover: what moves where
+
+| Thing | Before | After | Task |
+|---|---|---|---|
+| Java backend | `backend/` (Gradle, Spring Boot) | deleted (`git rm -r backend`) | I1 |
+| .NET backend | `backend-dotnet/` | `backend/` (`git mv`) | I1 |
+| Port record | `backend-dotnet/port/*.tsv` | `docs/dotnet-port/*.tsv`, frozen (D6) | I1 |
+| Port tools | `scripts/dotnet-port/` | deleted after P1's last run (D6) | I1 |
+| In-tree paths | `backend-dotnet` in `Dockerfile`, `Dockerfile.dockerignore`, `tools/Tcms.ContractGen/BackendRoot.cs`, `ContractPaths.cs`, `tools/Tcms.Scaffold/Program.cs`, `tools/scaffold.sh`, `tests/Tcms.ArchitectureTests/ProjectNode.cs`, `tests/Tcms.ContractGen.Tests/BackendRootTests.cs`, `ContractModelsFreshnessTests.cs` | `backend`; `grep -rn backend-dotnet backend --exclude-dir=bin --exclude-dir=obj` prints nothing | I1 |
+| Linked repo files | `../../../docs/specs/…`, `../../../frontend/src/lib/permissions.ts`, `../../../deploy/postgres/initdb/…` in the `.csproj`s | unchanged: the depth is the same | — |
+| Image | `backend-dotnet/Dockerfile`, no `HEALTHCHECK` | `backend/Dockerfile` with `HEALTHCHECK CMD ["dotnet", "Tcms.Server.dll", "health"]` (D4) | I1 |
+| Local stack | `backend` (Java) on 8080; `dotnet` profile with `postgres-dotnet`, `migrate-dotnet`, `backend-dotnet` on 8082 | `postgres`, `migrate` (one shot), `backend` (.NET) on `${BACKEND_PORT:-8080}`, `keycloak`; no profile; volumes `pgdata`, `tcmsblobs` (D7) | I1 |
+| Env templates | `.env.example`, `.env.lane-b.example` carry `DOTNET_DB_PORT`, `DOTNET_BACKEND_PORT` | dropped; every setting the .NET host requires is present | I1 |
+| Agent rules | `.claude/rules/be-dotnet/*.md`, `qa-dotnet/*.md` `paths:` on `backend-dotnet/…` | `backend/…` | I1 |
+| Plugins | `.claude/settings.json` enables `jdtls-lsp` | removed (no Java left) | I1 |
+| `docs/agent-context/be-java.md` | the Java orientation cache | deleted | I1 |
+| Harness target | `TCMS_TEST_TARGET`, `BothBackends`/`DotnetOnly` | one target; plain tests (D5) | Q2 |
+| `ci.yml` | `backend` (Java compile only, gates `lab`/`public`) + `backend-dotnet` (gates nothing) | `backend` = the .NET build + unit, architecture and contract tests, gating `lab` and `public`; no `check.py` step (D8) | I2 |
+| `tests.yml` | Java `backend` + `backend-dotnet` nightly | `backend` = the whole .NET solution, Testcontainers included, nightly (D8) | I2 |
+| Public mirror | overlay `ci.yml` runs `./gradlew build`; `public.patch` disables two Java tests | overlay runs `dotnet build` + every test on `ubuntu-latest`; `public.patch` ignores each .NET test that reads `deploy/` (computed) | I2 |
+| Production compose | one `backend`, Flyway at boot, `SPRING_*`, `JDK_JAVA_OPTIONS` | `migrate` (one shot, owner credentials only) then `backend` (app credentials only); the env mapping of D9; OTel pass-through (D10) | I3 |
+| `deploy.yml`, `deploy.sh` | `context: ./backend`; health wait on `tcms-backend-1` | `context: .`, `file: backend/Dockerfile`; the same health wait, now backed by the image's `HEALTHCHECK`; `logs migrate` on failure | I3 |
+| Caddy | `handle /actuator/* { respond 404 }` (`deploy/shanks/Caddyfile:239`) | unchanged route; comment names the two group paths | I3 |
+| Host provisioning | `deploy/shanks/provision-host.sh` writes `TCMS_JAVA_OPTS` and `SPRING_MAIL_*` into `/etc/tcms/tcms.env` | the D9 names | I3 |
+| A deployed instance | Java-written database and blobs | wiped, migrated by .NET, re-provisioned (025 D2) | H1 |
+
+## 5. Health
+
+**Decided here (025 D34): the .NET backend serves Spring's two probe groups (D3).**
+
+| Path | Checks | Body | Used by |
+|---|---|---|---|
+| `GET`/`HEAD /actuator/health` | every registered check (the database, `DatabaseHealthCheck`) | `{"status":"UP","groups":["liveness","readiness"]}`, `200`; `DOWN`, `503` | `HealthTests` (025 Q2), operators over SSH |
+| `GET`/`HEAD /actuator/health/liveness` | none: the process answers | `{"status":"UP"}`, `200` | a future restart policy; nothing in this repo yet |
+| `GET`/`HEAD /actuator/health/readiness` | the database | `{"status":"UP"}`, `200`; `DOWN`, `503` | the image's `HEALTHCHECK`, through the `health` verb |
+
+The media type stays `application/json`. Nothing in the repository reads Spring's vendor type, and the contract
+does not describe these paths. Caddy keeps refusing `/actuator/*` from outside (`deploy/shanks/Caddyfile:239`).
+
+**The `health` verb (D4):** `dotnet Tcms.Server.dll health [--url=<url>]`. It builds no host. It sends one
+`GET` with a 3-second timeout to `--url`, which defaults to `http://127.0.0.1:<port>/actuator/health/readiness`,
+where `<port>` is the first port in `ASPNETCORE_HTTP_PORTS` (the `aspnet` image sets it to `8080`). It exits `0` on
+`200` with `"status":"UP"`, `1` on anything else (a refused connection, a timeout, `503`, an unreadable body), and
+`2` on a usage error. It prints one line to stderr on failure and nothing on success. It emits no telemetry: it runs
+every 30 seconds. The image's probe copies the Java's numbers: `--interval=30s --timeout=5s --start-period=90s
+--retries=3`.
+
+## 6. Telemetry in production
+
+026 §4 stands: one resource (`service.name` = `tcms-backend`), OTLP gRPC, **export only when
+`OTEL_EXPORTER_OTLP_ENDPOINT` is set**. This plan adds the deployed side (D10):
+
+| Variable (on the box, `/etc/tcms/tcms.env`) | Passed by `compose.prod.yaml` as | Default | Meaning |
+|---|---|---|---|
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | the same name | empty = export off | the collector's OTLP endpoint |
+| `OTEL_EXPORTER_OTLP_PROTOCOL` | the same name | empty = the SDK default (`grpc`) | `grpc` or `http/protobuf` |
+| `OTEL_EXPORTER_OTLP_HEADERS` | the same name | empty | the collector's credential; a secret, never logged |
+| `TCMS_ENVIRONMENT` | `Tcms__Environment` | `production` | `deployment.environment` (`lab` on shanks) |
+
+- **An empty variable is "unset".** Compose's `${VAR:-}` passes an empty string, so the host must treat empty or
+  whitespace as off (O1).
+- **No collector ships with this plan.** Where production telemetry goes is the user's call (open question 1).
+  Until then, export is off and the console logs stay what `docker logs` shows.
+- **The signals this plan's tasks name** (G1's telemetry smoke checks each):
+
+| Task | Spans | Metrics |
+|---|---|---|
+| B1 | `operator.migrate_gherkin_source` | — |
+| B3 | `operator.seed_demo_data` | `tcms.operator.seed.refusals` (`{refusal}`, attribute `element` from `DemoSeedReport`'s refusal kinds) |
+| O1 | — | — (one start-up log line: `telemetry export on` / `off`, never the endpoint's headers) |
+
+`TcmsTelemetry.For("Operator")` gives the `Tcms.Operator` source and meter. A verb is a short process: it must
+flush the tracer and meter providers before it returns its exit code, or nothing reaches the collector.
+
+## 7. The citation sweep, computed
+
+`packages/client/src/test/citedFiles.test.ts` resolves a cited name when any path in the repository equals it or
+ends with `/<name>`. Its corpora are in `packages/client/src/test/corpus.ts`. `tierClaims.test.ts` reads the same
+corpora through `proseOf`, which handles `.ts|.tsx|.java` only (`corpus.ts:165`).
+
+**What breaks, computed on 2026-12-16** (the test's own backtick pattern run over `packages/**/*.ts`,
+`frontend/src/**/*.{ts,tsx}` and `docs/specs/*.yaml`, against a simulated tree with `backend/` deleted and
+`backend-dotnet/` renamed):
+
+| Name | Cited by |
+|---|---|
+| `DisplayKeys.java` | `packages/client/src/core/identifiers.ts` |
+| `build.gradle.kts` | `packages/client/src/test/corpus.ts`, `frontend/src/app/noVelocity.test.ts` |
+| `HealthTileOrderTest.java` | `frontend/src/features/dashboard/DashboardPage.tsx` |
+| `application.yml` | `frontend/src/lib/attachments.ts` |
+
+Not backticked but stale, by grep: `frontend/src/lib/reportDocument.ts:12` (`backend/…/reporting/ReportDocument.java`),
+`frontend/src/features/runs/ExecutionPage.test.tsx:39` (`backend/src`).
+
+**What also breaks:** the `backend/src` corpus (`.java`, three javadoc patterns) contributes no files after I1, and
+the per-corpus guard fails. The .NET tree has three roots (`backend/src`, `backend/tests`, `backend/tools`), and
+its comments cite Java files as the record of what they port (025 D10). By 033 there are hundreds of such
+citations, and none of them resolves once `backend/` holds no Java. That number cannot be computed until the code
+exists.
+
+**The rule S1 builds (D6):** a `.java` name resolves when the frozen `docs/dotnet-port/java-inventory.tsv` has a
+`file` equal to it or ending in `/<name>`. Everything else resolves against the tree, as today. A comment that
+names a Java file **as the current authority** is repointed to the .NET file that ported it. The `dotnet_type`
+column of `docs/dotnet-port/ledger.tsv` names that file. A comment that names a Java file as history stays as it
+is. The check is the test itself, green, with each corpus non-vacuous.
+
+## 8. The production cutover, step by step (H1)
+
+The user's steps, in order. I3 writes the commands into `deploy/README.md` ("Cutting an instance over to the .NET
+backend"), computed from `deploy/shanks/provision-host.sh` and `deploy/postgres/initdb/10-tcms-roles.sql`. This
+section is the order, not the commands.
+
+1. **Lab first, before any push.** On shanks: stop the stack. Drop and re-create the `tcms` database the way
+   `provision-host.sh` creates it, so the roles and grants come back. Empty the three blob directories, keeping
+   them owned by `10001`. Apply D9's renames and deletions to `/etc/tcms/tcms.env`.
+2. **Push `master`.** `ci.yml` runs `backend`, `frontend`, `packages`; `lab` delivers. On the box, the `migrate`
+   one shot exits `0` and `tcms-backend-1` reports `healthy`. `public` publishes the scrubbed copy. Then
+   `gh workflow run tests.yml` and watch it: the first run of the .NET integration suite on the runner (025 I1:
+   never run there).
+3. **Re-provision the lab:** `provision-company` per client company (and `seed-demo-data` if the lab should show
+   demo content). Sign in through the printed `/accept-invitation` link.
+4. **Production:** steps 1 and 3 on the Hetzner box, with `gh workflow run deploy.yml -f version=<semver> -f
+   target=production` between them. Nothing written by Java is read by .NET (025 D2).
+5. **Record** in this plan's H1 row: the semver, the two dates, and anything that differed from `deploy/README.md`.
+   DOC2 reads it.
+
+## Decisions
+
+**D1 — P1 is the last run of the Java, and it runs the whole set mid-plan.** Plan-format §5
+forbids an intermediate task from running the unfiltered suite. This plan asks for a parity run of
+everything: the .NET suite, every `BothBackends` test against Java, the frontend and packages suites, and a walk of
+the app. It must run while the Java exists, and I1 deletes the Java. So P1 runs it, fixes what it finds by the §5
+fix loop, and G1 runs the whole set again on the renamed tree.
+
+**D2 — The contract tests live in a new `tests/Tcms.ContractTests`, written by `be-dotnet`.**
+
+| Option | Verdict | Why |
+|---|---|---|
+| Add them to `Tcms.Server.UnitTests` beside `ContractRouteTableTests` | rejected | That project tests the host's own seams. 2,695 Java lines of contract rules would bury them, and a CI step for "the contract against the server" could not be filtered by project |
+| `tests/Tcms.IntegrationTests`, `qa-api-dotnet` | rejected | Every rule is a property of `openapi.yaml`, the generated models or the endpoint table. None needs a database or HTTP, so Docker would gate a millisecond check (`ContractConventionTest`'s header) |
+| A new Docker-free `tests/Tcms.ContractTests` referencing `Tcms.Server`, with `openapi.yaml` linked into its output; `ContractRouteTableTests` moves into it; `be-dotnet` writes it | **chosen** | One home for "the contract against itself and the server". It runs per push (D8). The rules read the server's own types and endpoint metadata, white-box like `Tcms.ArchitectureTests`, which is the `be-dotnet` lane (025 D10) |
+
+The pairing rules (`everyNameMatchedRecordIsPairedOrExplained` and its three siblings) compared hand-written Java
+records with schemas. In .NET the contract models are generated (025 D15), so pairing holds by construction for
+those. The .NET intent is "every response a handler declares is a `Tcms.Http.Contract` type or a paired,
+explained hand-written type". It is computed from the endpoint metadata. C1 records each rule's .NET reading as a
+dated `D<n>`.
+
+**D3 — Health serves `liveness` and `readiness` groups (§5), answering 025 D34.**
+
+| Option | Verdict | Why |
+|---|---|---|
+| `/actuator/health` only, the image probes it | rejected | Every Java deployment probed `readiness` (`backend/Dockerfile:154`); keeping the paths keeps every runbook and probe valid |
+| Liveness (no checks) and readiness (the database), as Spring defines them; `groups` in the root body | **chosen** | A deployment that restarts on liveness must not restart on a database outage. `HealthGroupTests` proves both backends answer alike |
+
+**D4 — The image's `HEALTHCHECK` runs a `health` verb, not curl.**
+
+| Option | Verdict | Why |
+|---|---|---|
+| Install curl or wget in `aspnet:10.0-noble` | rejected | An apt layer and a network tool in the runtime image, only for a probe |
+| No `HEALTHCHECK`; compose orders on `migrate` | rejected | `deploy.yml` and `deploy.sh` wait on `tcms-backend-1`'s Docker health (`deploy.yml:723`, `:897`); without one, they time out |
+| `CMD ["dotnet", "Tcms.Server.dll", "health"]`, exec form (§5) | **chosen** | No new package. The verb is unit-tested. Its cost is one short `dotnet` process every 30 seconds |
+
+**D5 — `BothBackends` and `DotnetOnly` retire to plain tests once P1 has run.** There is no second target after
+I1. Q2 deletes the Java branch (`TCMS_TEST_TARGET`, `ApiClient.ForJava`, `SessionTokenProvider`'s Java path,
+`OperatorVerbRunner`'s Java branch, `ComposeEnvironment`'s Java parts). It removes both category attributes, and
+renames the bases `BothBackendsTest` → `ApiTest` and `DotnetOnlyTest` → `InProcessTest`. This edits acceptance
+tests other plans wrote. The read-only rule protects assertions, data and timeouts, and Q2 touches none of them:
+the per-class pass counts before and after must be equal.
+
+| Option | Verdict | Why |
+|---|---|---|
+| Keep the categories as labels ("HTTP" vs "in-process") | rejected | `BothBackends` would name a second backend that no longer exists, and every filter written with it would read as a parity claim |
+| Remove the categories and the Java target, rename the two bases | **chosen** | The names say what the test is. `grep -rnE 'BothBackends\|DotnetOnly\|TCMS_TEST_TARGET\|ForJava' backend/tests` → empty is the check |
+
+**D6 — The port tools retire; the four TSVs are kept frozen at `docs/dotnet-port/`.**
+
+| Option | Verdict | Why |
+|---|---|---|
+| Keep `scripts/dotnet-port/` and `check.py` in CI | rejected | `inventory.py` reads `backend/src/main/java`, which no longer exists. `check.py` against a frozen inventory would fail every future rename of a ported type |
+| Delete the tools and the TSVs | rejected | 025–033 cite the ledger in hundreds of places, and S1's citation rule (§7) needs the inventory |
+| Delete `scripts/dotnet-port/` after P1's last `--strict` run; `git mv backend-dotnet/port docs/dotnet-port` before the rename | **chosen** | The record stays readable and out of the build tree. P1's final counts go into its `As built` |
+
+**D7 — The .NET backend takes 8080; the `dotnet` profile and port 8082 go.** `BACKEND_PORT` keeps its default of
+8080. Frontend's `VITE_API_PROXY_TARGET`, the CLI and the MCP container (`TCMS_URL: http://backend:8080`) need no
+change. The one-shot is named `migrate`, and the volumes `pgdata`/`tcmsblobs`, so a developer's `docker compose down
+-v` resets everything again (025 I1: the profile's volumes needed `--profile dotnet down -v`).
+
+**D8 — CI: Docker-free tests per push, Testcontainers nightly, on the self-hosted runner.**
+
+| Option | Verdict | Why |
+|---|---|---|
+| Every test per push in `ci.yml` | rejected | The integration suite boots Postgres per fixture. CLAUDE.md's trade is a fast push pipeline with the full backend suite nightly (`ci.yml` header), and nothing measured yet says the .NET suite is fast enough to change it |
+| `ci.yml` `backend`: build, `dotnet format --verify-no-changes`, every `*.UnitTests`, `Tcms.ArchitectureTests`, `Tcms.ContractGen.Tests`, `Tcms.ContractTests`, one project per `dotnet test` (MSB1008), gating `lab` and `public`. `tests.yml` `backend`: the whole solution with Testcontainers, nightly and on `gh workflow run tests.yml`. The public overlay runs both on `ubuntu-latest` | **chosen** | The Java gated nothing per push but a compile. The .NET gates the delivery on real tests, Docker-free. Testcontainers on the runner uses the runner user's Docker socket, as `tests.yml`'s `backend-dotnet` job already does (025 I1, unverified on the runner until H1 step 2) |
+
+P1 records the integration suite's wall time. A later plan can move it per push on that number.
+
+**D9 — The box's env file keeps every name that still means the same thing; compose maps names to .NET keys.**
+
+| Option | Verdict | Why |
+|---|---|---|
+| Rename every variable to its .NET key (`ConnectionStrings__App`, `Tcms__Auth__Jwt__Secret`) | rejected | It puts a connection string, with a password, in the env file as one value, and it turns a wipe into a rewrite of every secret line |
+| Keep `DB_USER`, `DB_PASSWORD`, `DB_MIGRATION_USER`, `DB_MIGRATION_PASSWORD`, `TCMS_JWT_SECRET`, `TCMS_IDENTITY_SECRET_KEY`, `TCMS_INTEGRATION_SECRET_KEY`, `TCMS_BASE_URL`, `TCMS_API_BASE_URL`, `TCMS_MAIL_FROM`, `TCMS_SOCIAL_*`, `TCMS_VERSION`, `TCMS_MEM_LIMIT`, `TCMS_CPUS`, `TCMS_PIDS_LIMIT`. Rename `SPRING_MAIL_HOST\|PORT\|USERNAME\|PASSWORD` → `SMTP_HOST\|PORT\|USERNAME\|PASSWORD` (the local compose already says `SMTP_*`). Delete `SPRING_PROFILES_ACTIVE` and `TCMS_JAVA_OPTS`. `compose.prod.yaml` builds each .NET key from them | **chosen** | The secrets on the box do not change. Only names that say "Spring" or "Java" go. `deploy.yml`'s `docker compose config` step catches a missing variable before anything restarts |
+
+The exact .NET keys come from the code, never from this table. I3 computes them: every options class bound with
+`ValidateOnStart` and every `ConnectionStrings:*` key under `backend/src`.
+
+**D10 — Production telemetry is environment-only and off by default (§6).** No collector joins
+`compose.prod.yaml` in this plan. The SDK reads the standard `OTEL_*` variables itself, so the backend needs only
+"empty is unset" and `Tcms:Environment` (O1). Where it exports to is open question 1.
+
+**D11 — The clean wipe is the user's (025 D2), and the lab is wiped before the push.** No task touches a deployed
+instance, runs `ssh`, or pushes. The lab deploys on every push of `master`. Pushing I1's commits over a
+Java-migrated database would run DbUp's `V1` against existing tables, `migrate` would exit `1`, and the backend
+would never start.
+
+**D12 — Plan 024 resumes when G1 is green (025 D4, user 2026-12-16).** 024's pause note says "Do not start F1
+before 025's cutover task lands", and that its §1, §3, §5 are re-based on the .NET tree first. R1 does the
+re-base (any time; it edits only 024's file), and DOC1 replaces 024's pause line once G1 is green. Production
+running .NET is not a condition of the pause, so DOC1 does not wait for H1.
+
+**D13 — Hand-offs that 033 deliberately does not build.** They are listed in the delivery note's follow-ups:
+
+- 031 D3: "If 033 needs every table mapped, it records that against this decision." 033 does not. `SchemaModelTests`
+  checks mapped tables only, and the statement-written read models are the Java's design.
+- 029 D3 and 030 D5: closing the check-to-connect gap, or merging the two URL guards, is "a change for after
+  cutover".
+- 031 D4: PDF reports are "a product decision for after cutover".
+
+**D14 — The seeder and the gherkin verb live in `Tcms.Server` (§3).** The Java put them in the root package
+because they wire nine modules together. `Tcms.Server` is .NET's composition root, the one project allowed to
+reference every module (`ModuleRules.CompositionRoot`). Where a module service the seeder needs is `internal`, B2
+or B3 makes the service's interface public in its module and records it as a dated `D<n>`. They never use
+`InternalsVisibleTo Tcms.Server`.
+
+**D15 — The `501` stub machinery stays after the count reaches 0.** `ContractStubEndpoints` maps nothing once
+every operation is ported. It is still how a contract-first change answers `501 not-implemented` before its
+endpoint lands (plan-format §4). P1 asserts the count is 0 from the test's output. No permanent test pins 0.
+
+**D16 — `packages` is red on `citedFiles.test.ts` from I1 until S1.** The corpus can only point at `.cs` once
+`backend/` holds C#, and the rename has to land before that. The alternative, a corpus that accepts both trees,
+would be code written for one session's gap. S1 runs directly after I1, and nothing is pushed in between (D11).
+
+**D17 — The seed acceptance tests assert the Java's literals and are proven by the Java's own verb.** The counts
+come from `DemoSeedPlan.java` and `DemoContent.java` as literals in the test: companies, people per company,
+projects, suites and cases per project, runs and results, doc pages, test plans. The Java run in a fresh compose
+project confirms them. They are never computed from the C# port.
+
+**D18 — Q1's health tests are red on `404` on .NET, not on `501`.** The stub table covers `/api/v1` only, so an
+unported path outside it answers the container's `404`. That `404` is the recorded red reason for
+`HealthGroupTests`, and nothing else is.
+
+## Open questions
+
+| # | Question | Options | Blocks | Owner |
+|---|---|---|---|---|
+| 1 | Where does production telemetry go? | (a) nowhere for now: export off (D10's default); (b) the `grafana/otel-lgtm` image of 026 O1 on shanks, under a compose profile; (c) a hosted OTLP endpoint with a header credential | nothing in this plan. Only H1's optional `OTEL_*` lines in `/etc/tcms/tcms.env` | Aleksandar |
+
+## 9. Tasks
+
+### Q1 — The root verbs and the health groups, proven against Java
+
+**Stack:** `qa` · **Agent:** `qa-api-dotnet`
+**Deliverable:** In `backend-dotnet/tests/Tcms.IntegrationTests/Operator/`, `MigrateGherkinSourceTests` ports
+`MigrateGherkinSourceTest`'s intent (its five nested groups, `DotnetOnly`). `MigrateGherkinSourceVerbTests`,
+`SeedDemoDataTests` (D17) and, in `Ops/`, `HealthGroupTests` (D3) are `BothBackends`. `Harness/OperatorVerbRunner`
+gains a Java branch (`docker compose run --rm backend <verb> <args>`). Every `BothBackends` test passes against
+Java. On .NET every test is red only on the verb being unknown (exit `2`), on `NotImplementedException("B1")`, or,
+for health, on `404` (D18). The `root` test rows of the ledger are `ported` or `dropped` with notes.
+**Depends on:** — (032 filed).
+**Budget:** ~145k — floor 25k, `qa-dotnet` skills 16k, plan §3 §5 D14 D17 D18 4k, 032's Status and Decisions 6k,
+the Java `MigrateGherkinSourceTest` (577) and `SeedDemoDataCommand`, `DemoSeedPlan`, `DemoContent` read for literals
+(~400) 26k, the harness (`OperatorVerbRunner`, `ComposeEnvironment`, `Target`, `Seed`) 8k, 8 files written 26k, two
+Java runs and one .NET run read back 12k, churn ×1.2
+**Gate: own tests** — from the repo root `cp -n .env.example .env`, then `COMPOSE_PROJECT_NAME=tcms-q1 docker compose
+up -d --build` (a fresh project, so the Java seed starts from empty), wait for `curl -fsS
+localhost:8080/actuator/health`. In `backend-dotnet/`: `dotnet build Tcms.slnx`, `TCMS_TEST_TARGET=java
+COMPOSE_PROJECT_NAME=tcms-q1 dotnet test tests/Tcms.IntegrationTests --filter
+"(FullyQualifiedName~.Operator.|FullyQualifiedName~HealthGroup)&TestCategory=BothBackends"` (all pass), `dotnet test
+tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Operator.|FullyQualifiedName~HealthGroup"` (red only for
+the recorded reasons, classified from the TRX), `dotnet test tests/Tcms.IntegrationTests --filter
+"FullyQualifiedName~.Ops.|FullyQualifiedName~.Provisioning."` (unchanged: green); `COMPOSE_PROJECT_NAME=tcms-q1
+docker compose down -v`. Do not run the unfiltered suite.
+
+- Read 032's `Status:` starting facts and `Decisions`, and 026 Q7's As built for `OperatorVerbRunner`'s shape,
+  before writing anything.
+- The Java branch runs the verb as a child process with the compose project's name and `.env`, and returns the
+  exit code, stdout and stderr exactly as the .NET branch does. The .NET branch is unchanged.
+- `MigrateGherkinSourceTest` drives `resolve` and `GherkinBackfill`. 027 B7 ported `GherkinBackfill`. Declare
+  `IGherkinSourceMigration` (the `resolve` half) in `src/Tcms.Server` with `PendingGherkinSourceMigration` throwing
+  `NotImplementedException("B1")`, the way 026 Q1 declared its `Pending*` services.
+- `SeedDemoDataTests`: exit `0` and a report with no refusals; the D17 counts per company; a second run exits `0`
+  and adds no row (idempotent); `--force` adds content; an unknown flag exits `2` and writes nothing. Read the
+  counts from the database as the superuser, never through the API.
+- `HealthGroupTests`: `GET` and `HEAD` on both group paths, `200` and `"status":"UP"`; the root body holds
+  `groups` `["liveness","readiness"]` (025 D34 measured it on Java).
+- Ledger: `MigrateGherkinSourceTest` and its nested classes → `ported`; `IntegrationTestBase` → `dropped`, note
+  "the harness, 025 Q1".
+- **Not in Q1:** making any test green (B1–B4). The unit halves (`MigrateGherkinSourceCommandTest`,
+  `DemoSeedReportTest`) are unit tests, the `be-dotnet` lane (B1, B2).
+
+### B1 — `migrate-gherkin-source`
+
+**Stack:** `be` · **Agent:** `be-dotnet`
+**Deliverable:** Q1's `MigrateGherkinSourceTests` and `MigrateGherkinSourceVerbTests` pass on .NET.
+`migrate-gherkin-source --slug=<slug> --actor=<email> [--dry-run]` is a verb in `Program.cs`'s dictionary, with the
+Java's usage text, output lines and exit codes (`MigrateGherkinSourceCommand.java`). `Tcms.Server.UnitTests` ports
+`MigrateGherkinSourceCommandTest` (parse, flag refusals, `exitCodeOf`, the verb registered). The verb emits span
+`operator.migrate_gherkin_source` and flushes before exit. The verb's ledger rows are `ported`.
+**Depends on:** Q1 (its tests; same solution).
+**Budget:** ~95k — floor 25k, `be-dotnet` skills 8k, plan §3 §6 D14 3k, the Java command (190) and its unit test
+(89) 6k, `MigrateVerb.cs` and 026 B9's verbs as the pattern 5k, 027 B7's `GherkinBackfill` signature 3k, 6 files
+written 14k, runs 6k, churn ×1.2
+**Gate: own tests** — `cd backend-dotnet && dotnet build Tcms.slnx`, `dotnet format Tcms.slnx --verify-no-changes`,
+`dotnet test tests/Tcms.Server.UnitTests`, `dotnet test tests/Tcms.IntegrationTests --filter
+"FullyQualifiedName~MigrateGherkinSource"`, the coverage floor (025 §4) over the files B1 touched, from the repo root
+`uv run scripts/dotnet-port/check.py`. Do not run the unfiltered suite.
+
+- `src/Tcms.Server/Verbs/MigrateGherkinSourceVerb.cs` implements `IGherkinSourceMigration` and replaces Q1's
+  `Pending*` registration. Configuration goes through `Host.CreateApplicationBuilder`, like `MigrateVerb`.
+- The actor must be an active member of the slug's company who can see every project migrated. A refusal names
+  both `--actor` and the slug, and exits as `exitCodeOf` maps it (`NoSuchActor`/`NotAMember` → 2,
+  `NoSuchCompany` → 1).
+- Output goes to stdout, as the Java's `System.out` does, never through the logger.
+- The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the
+  gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
+  wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
+- **Not in B1:** `seed-demo-data` (B2, B3).
+
+### B2 — `seed-demo-data`: the command, the plan, the report and the workspace
+
+**Stack:** `be` · **Agent:** `be-dotnet`
+**Deliverable:** `seed-demo-data [--force]` is a verb with the Java's usage, exit codes (0, 1, 2, 3) and printed
+report. `src/Tcms.Server/Seeding/` ports `SeedDemoDataCommand`, `DemoDataSeeder`, `DemoSeedPlan`, `DemoSeedReport`,
+`DemoCast` and `DemoWorkspaceSeeder`: the two companies, their people, teams, clients, staffing, time and billing,
+through each module's services. `Tcms.Server.UnitTests` ports `DemoSeedReportTest`. Q1's `SeedDemoDataTests` for
+companies and people pass. The project-content assertions stay red on `NotImplementedException("B3")` from
+`IDemoProjectSeeder`'s `Pending` registration.
+**Depends on:** B1 (same solution).
+**Budget:** ~150k — floor 25k, `be-dotnet` skills 8k, plan §3 D14 D17 3k, the Java (1,144 lines;
+`DemoWorkspaceSeeder` 686 the densest) 30k, the module service interfaces it calls (identity, crm, staffing, time,
+billing, work) 14k, 032's `Seed.cs` shapes 4k, ~12 files written 34k, runs 8k, churn ×1.2 — at the edge; if over,
+`DemoWorkspaceSeeder`'s staffing, time and billing half is the split, as B2b
+**Gate: own tests** — `dotnet build Tcms.slnx`, `dotnet format Tcms.slnx --verify-no-changes`, `dotnet test
+tests/Tcms.Server.UnitTests`, `dotnet test tests/Tcms.ArchitectureTests`, `dotnet test tests/Tcms.IntegrationTests
+--filter "FullyQualifiedName~SeedDemoData|FullyQualifiedName~MigrateGherkinSource"` (B1's green, B2's companies and
+people green, project content red on `NotImplementedException("B3")` only), the coverage floor over the files B2
+touched, `check.py`. Do not run the unfiltered suite.
+
+- No `--reset`, deliberately (the Java's header). Idempotence is per element: provisioning is idempotent, and a
+  project's content is skipped when the project already holds cases unless `--force` is given.
+- Exit `3` when the run completed but at least one documented fixture element was refused. The printed report
+  names each refusal, and a note is not a refusal (`DemoSeedReportTest`).
+- Run the provisioning step the way 026 B9's `provision-company` runs (owner where the Java used the owner), and
+  every other step through module services in a company scope entered once per company.
+- A service the seeder needs that is `internal` gets a public interface in its own module, recorded as a dated
+  `D<n>` (D14).
+- Ledger: the six types and their nested records → `ported`; `TcmsApplication` → `dropped`, note "the host is
+  `Program.cs` + `TcmsApp`".
+- The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the
+  gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
+  wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
+- **Not in B2:** projects, suites, cases, runs, documents (B3).
+
+### B3 — `seed-demo-data`: projects, content and execution
+
+**Stack:** `be` · **Agent:** `be-dotnet`
+**Deliverable:** Q1's `SeedDemoDataTests` pass on .NET, every one. `src/Tcms.Server/Seeding/` ports
+`DemoProjectSeeder`, `DemoContent` and `DemoExecutionSeeder`: projects, suites, cases with real keys, versions and
+hashes, test plans, doc pages, runs and results through `CaseCreateService`'s and `ExecutionService`'s ports, so the
+rollups move as in production. The verb emits span `operator.seed_demo_data` and metric
+`tcms.operator.seed.refusals`, and flushes before exit. Every `root` ledger row is non-`pending`.
+**Depends on:** B2 (same solution).
+**Budget:** ~145k — floor 25k, `be-dotnet` skills 8k, plan §3 §6 3k, the Java (969 lines) 24k, the repository,
+execution and documentation service interfaces (027–029) 14k, ~10 files written 32k, runs 10k, churn ×1.2
+**Gate: own tests** — `dotnet build Tcms.slnx`, `dotnet format Tcms.slnx --verify-no-changes`, `dotnet test
+tests/Tcms.Server.UnitTests`, `dotnet test tests/Tcms.IntegrationTests --filter
+"FullyQualifiedName~SeedDemoData|FullyQualifiedName~MigrateGherkinSource"` (all green), the coverage floor over the
+files B2 and B3 touched, `check.py --module root --strict`. Do not run the unfiltered suite.
+
+- `DemoContent`'s cases, steps, suites and conditions are data. Port them as C# records with the Java's exact
+  strings. Q1 asserts the counts as literals.
+- A result goes through the execution service, never by `INSERT`. The reporting rollups (031) recompute from the
+  `execution.results_changed` event, so the seeded dashboards read what the app would show.
+- The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the
+  gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
+  wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
+- **Not in B3:** health (B4).
+
+### B4 — The health groups and the `health` verb
+
+**Stack:** `be` · **Agent:** `be-dotnet`
+**Deliverable:** Q1's `HealthGroupTests` pass on .NET. `/actuator/health/liveness` and `/readiness` answer as §5's
+table, and `/actuator/health`'s body carries `groups`. `dotnet Tcms.Server.dll health [--url=…]` exits 0/1/2 as §5
+says. `Tcms.Server.UnitTests` covers the verb with a stub `HttpMessageHandler` (UP, DOWN `503`, refused, timeout,
+unreadable body, bad `--url`) and the port read from `ASPNETCORE_HTTP_PORTS`. `ContractRouteTableTests`'
+"outside the API prefix" test expects the six health keys (`GET`/`HEAD` × three paths).
+**Depends on:** B3 (same solution).
+**Budget:** ~85k — floor 25k, `be-dotnet` skills 8k, plan §5 D3 D4 3k, `HealthEndpoint.cs`,
+`DatabaseHealthCheck.cs`, `OperatorVerbs.cs`, `ContractRouteTableTests.cs` 5k, 5 files written 12k, runs 5k, churn
+×1.2
+**Gate: own tests** — `dotnet build Tcms.slnx`, `dotnet format Tcms.slnx --verify-no-changes`, `dotnet test
+tests/Tcms.Server.UnitTests`, `dotnet test tests/Tcms.IntegrationTests --filter
+"FullyQualifiedName~.Ops.|FullyQualifiedName~SeedDemoData|FullyQualifiedName~MigrateGherkinSource"`, the coverage
+floor over the files B4 touched. Do not run the unfiltered suite.
+
+- Health checks are tagged: the database check carries `readiness`. Liveness maps with a predicate that selects no
+  check. Use `MapHealthChecks` with `Predicate` per path and the existing `HealthEndpoint.WriteAsync` writer.
+- The verb is dispatched before the host is built and builds none. It must answer within the probe's 5-second
+  timeout, so its own HTTP timeout is 3 seconds.
+- The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the
+  gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
+  wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
+- **Not in B4:** the image's `HEALTHCHECK` line (I1, after the rename).
+
+### O1 — Production telemetry: the backend side
+
+**Stack:** `be` · **Agent:** `observability-engineer-dotnet`
+**Deliverable:** With `OTEL_EXPORTER_OTLP_ENDPOINT` empty or whitespace, the host and every verb export nothing,
+as with it unset. `Tcms:Environment` (from `Tcms__Environment`) sets `deployment.environment`. The host writes one
+start-up log line, `telemetry export on (<scheme>://<host>:<port>)` or `telemetry export off`, which never contains
+`OTEL_EXPORTER_OTLP_HEADERS`. `Tcms.Http.UnitTests` proves the three exporter states (unset, empty, set) and the
+log line with an in-memory logger. `ConfigConventionTests` refuses a committed `OTEL_EXPORTER_OTLP_HEADERS` value
+in any `appsettings*.json`.
+**Depends on:** B4 (same solution).
+**Budget:** ~70k — floor 25k, `be-dotnet` skills 8k + observability skill 8k, plan §6 D10 3k, 026 §4 and O2's As
+built 3k, `src/Tcms.Http/Telemetry/*` 4k, 3 files written 8k, runs 4k, churn ×1.2
+**Gate: own tests** — `dotnet build Tcms.slnx`, `dotnet format Tcms.slnx --verify-no-changes`, `dotnet test
+tests/Tcms.Http.UnitTests`, `dotnet test tests/Tcms.Server.UnitTests`, the coverage floor over the files O1 touched;
+the telemetry smoke: `docker compose -f ../deploy/local/docker-compose.yml up -d`,
+`OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4317 dotnet test tests/Tcms.IntegrationTests --filter
+"FullyQualifiedName~SeedDemoData"`, `../deploy/local/smoke.sh <trace-id> tcms.operator.seed.refusals` (it finds
+`operator.seed_demo_data`), `down -v`. Do not run the unfiltered suite.
+
+- Read 026 O2's As built first: if it already treats empty as unset, O1 adds only the test and records that.
+- The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the
+  gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
+  wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
+- **Not in O1:** `deploy/compose.prod.yaml` and the box's env (I3, D10); choosing a collector (open question 1).
+
+### C1 — The contract checked against itself: conventions
+
+**Stack:** `be` · **Agent:** `be-dotnet`
+**Deliverable:** `tests/Tcms.ContractTests` exists (NUnit, Docker-free, references `Tcms.Server`, `openapi.yaml`
+linked into its output, in `Tcms.slnx`). It holds `OpenApiContract` (the YAML parsed as written, never through an
+OpenAPI object model) and `ContractConventionTests`, which port every rule of `ContractConventionTest`: a client error
+response on every operation, `required` on every object schema, every exemption still exempting something, nullable
+references wrapped, path items declaring only path parameters, and the pairing rules in their .NET reading (D2).
+`ContractRouteTableTests` has moved in from `Tcms.Server.UnitTests` (`git mv`). Every test passes. A rule the .NET
+server breaks is fixed in `src/`, never by an exemption without a reason. The ledger rows `OpenApiContract*` and
+`ContractConventionTest` are `ported`.
+**Depends on:** O1 (same solution).
+**Budget:** ~150k — floor 25k, `be-dotnet` skills 8k, plan D2 D15 3k, the Java (`OpenApiContract` 311,
+`ContractConventionTest` 1,097 — read rule by rule) 34k, `ContractDocument.cs` and the route table 4k, ~6 files
+written 34k, runs and fixes 14k, churn ×1.2 — at the edge; if over, the four pairing rules are the split, as C1b
+**Gate: own tests** — `dotnet build Tcms.slnx`, `dotnet format Tcms.slnx --verify-no-changes`, `dotnet test
+tests/Tcms.ContractTests`, `dotnet test tests/Tcms.Server.UnitTests`, `dotnet test tests/Tcms.ArchitectureTests`,
+the coverage floor over any `src/` file C1 changed, `check.py`. Do not run the unfiltered suite.
+
+- Parse with YamlDotNet, as `ContractDocument` does: `Microsoft.OpenApi`'s reader refuses the file (025 D23).
+- Each exemption list is ported with its reasons, and each entry is re-proven by its "still exempts something"
+  rule. An entry that exempts nothing on .NET is deleted and named in As built.
+- The pairing rules read endpoint metadata (`IProducesResponseTypeMetadata`, the `TypedResults` return types) from
+  `TcmsApp.BuildAsync`'s endpoint table, as `ContractRouteTableTests` does. Each .NET reading is a dated `D<n>`.
+- The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the
+  gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
+  wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
+- **Not in C1:** enums, parameter binding, error bodies (C2). Any change to `openapi.yaml` (025 D4: none before the
+  cutover; this plan makes none).
+
+### C2 — The contract against the server: enums, parameter binding and error bodies
+
+**Stack:** `be` · **Agent:** `be-dotnet`
+**Deliverable:** `tests/Tcms.ContractTests` holds `ContractEnumTests`, `ContractParameterBindingTests` and
+`ErrorBodyPolicyTests`, porting every rule of the three Java classes. Every contract enum has an owner and agrees
+with its server type; project colours are the contract's members. Every declared query parameter and form part is
+bound, and no handler binds an undeclared one; form-part `required` agrees; every declared operation has a handler.
+Bodiless statuses declare no content, and bodied ones do. Every error body is `application/problem+json`, `Problem`
+echoes no request member, and every `errors` value is a sentence. The server half is asserted over a `TestServer`
+host with no database. Every test passes, and what they find is fixed in `src/`. Every `contract` ledger row is
+`ported`.
+**Depends on:** C1 (same project).
+**Budget:** ~150k — floor 25k, `be-dotnet` skills 8k, plan D2 2k, the Java (1,287 lines) 30k, the endpoint
+parameter metadata API and `ProblemResults` 6k, ~6 files written 32k, runs and fixes 16k, churn ×1.2 — at the
+edge; if over, `ErrorBodyPolicyTests`' server half is the split, as C2b
+**Gate: own tests** — `dotnet build Tcms.slnx`, `dotnet format Tcms.slnx --verify-no-changes`, `dotnet test
+tests/Tcms.ContractTests`, `dotnet test tests/Tcms.Server.UnitTests`, the coverage floor over any `src/` file C2
+changed, `check.py --module contract,root --strict`. Do not run the unfiltered suite.
+
+- Parameter binding comes from `RouteEndpoint.Metadata` (`IParameterBindingMetadata` in .NET 10, or the
+  `MethodInfo` parameters with `[FromQuery]`/`[FromForm]`). Read which one the pinned framework exposes, and say
+  which in As built.
+- `bothEnvelopesWriteProblemJson` and `bothEnvelopesSerializeTheSameKeys` compared Spring's two envelopes. .NET
+  has one writer (`ProblemResults`, no `AddProblemDetails()`, be-dotnet.md "Errors"). Port the intent as "every
+  refusal path — endpoint, container page, exception handler — writes the same keys", and record it as a `D<n>`.
+- The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the
+  gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
+  wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
+- **Not in C2:** any contract change.
+
+### W1 — The app walked against both backends, side by side
+
+**Stack:** `qa` · **Agent:** `qa-explorer`
+**Deliverable:** `docs/audits/033-dotnet-parity-walk.md` records a walk of every screen of the SPA against the .NET
+backend, compared with the same screen against the Java backend, both seeded by their own `seed-demo-data`. Every
+difference is a finding with the screen, the steps, both backends' responses (network panel) and a screenshot. The
+walk covers the six areas of `docs/business-model/areas/`, plus the tracker and board, time, staffing, clients,
+billing, reporting and administration screens. Nothing is fixed.
+**Depends on:** C2 (everything built; the image is built from this tree).
+**Budget:** ~130k — floor 25k, explorer skills 10k, plan §3 2k, `docs/business-model/INDEX.md` and the areas'
+headings 8k, two stacks started and seeded 6k, ~40 screens × ~1.5k snapshots 60k, the report 10k, churn ×1.1
+**Gate: none** — an exploratory walk writes a report and no code. Its check is the report: every area named in the
+deliverable has a section, and each section has its findings or "no difference".
+
+- Java: `docker compose up -d --build` then `docker compose run --rm backend seed-demo-data`. .NET: `docker compose
+  --profile dotnet up -d --build backend-dotnet` then `docker compose --profile dotnet run --rm backend-dotnet
+  seed-demo-data`. The verb prints the sign-in addresses and the shared password.
+- One frontend per backend: `npm run dev` with `VITE_API_PROXY_TARGET=http://localhost:8080`, and a second dev
+  server on another port with `http://localhost:8082`. After changing `frontend/.env.local`, kill vite and `rm -rf
+  node_modules/.vite` (CLAUDE.md).
+- Drive the resilience switches once per backend (`tcmsFaults.expire()`, `tcmsFaults.status(503, 30)`): the
+  session recovery and retry paths must behave alike.
+- **Not in W1:** fixing anything (P1).
+
+### P1 — Parity, gated once while the Java still exists
+
+**Stack:** `be` · **Agent:** `be-dotnet`
+**Deliverable:** In one run: every .NET test project passes, the integration suite included. Every `BothBackends`
+test passes against Java. `ContractRouteTableTests` prints `stubbed 0 of 310`. `uv run scripts/dotnet-port/check.py
+--strict` (every module) passes. `grep -rn 'Category("Awaits-' backend-dotnet/tests` prints nothing. The frontend
+(`npm run build`, `npm run test:run`) and packages (`npm run build`, `npm run test:run --workspaces`) suites pass.
+The CLI answers `help` and one read command from its `help` output against the seeded .NET backend. Every W1
+finding is fixed in `backend-dotnet/`, or recorded as a dated `D<n>` with both readings where the Java was the
+defect. As built records `check.py`'s final per-module counts and the integration suite's wall time (D8).
+**Depends on:** W1 (its findings; same solution).
+**Budget:** ~150k — floor 25k, `be-dotnet` skills 8k, plan D1 D15 3k, W1's report 8k, the whole set's read-back
+24k, the fix loop ~45k, churn ×1.2
+**Gate (D1 — the whole set, once, while the Java exists):**
+
+```bash
+uv run scripts/dotnet-port/inventory.py && uv run scripts/dotnet-port/check.py --strict
+grep -rn 'Category("Awaits-' backend-dotnet/tests          # → nothing
+cd backend-dotnet && dotnet build Tcms.slnx && dotnet format Tcms.slnx --verify-no-changes
+for p in tests/*/; do case "$p" in *IntegrationTests*) ;; *) dotnet test "$p" || break ;; esac; done
+dotnet test tests/Tcms.ContractTests --filter "FullyQualifiedName~ContractRouteTable" --logger "console;verbosity=detailed"   # → "stubbed 0 of 310"
+time dotnet test tests/Tcms.IntegrationTests
+(cd .. && cp -n .env.example .env && COMPOSE_PROJECT_NAME=tcms-p1 docker compose up -d --build) && TCMS_TEST_TARGET=java COMPOSE_PROJECT_NAME=tcms-p1 dotnet test tests/Tcms.IntegrationTests --filter "TestCategory=BothBackends"
+(cd ../frontend && npm install && npm run build && npm run test:run)
+(cd ../packages && npm install && npm run build && npm run test:run --workspaces)
+(cd .. && COMPOSE_PROJECT_NAME=tcms-p1 docker compose --profile dotnet up -d --build backend-dotnet && COMPOSE_PROJECT_NAME=tcms-p1 docker compose --profile dotnet run --rm backend-dotnet seed-demo-data)
+#   then TCMS_URL=http://localhost:8082 TCMS_TOKEN=<an API token minted on .NET> node ../packages/cli/dist/main.js help, and one read command from it
+#   the coverage floor over the src/ files P1 changed
+COMPOSE_PROJECT_NAME=tcms-p1 docker compose --profile dotnet down -v
+```
+
+- The frontend and packages suites run against fetch doubles checked against `openapi.yaml`. They prove the
+  contract held, not the .NET backend. W1's walk and the CLI call are the end-to-end evidence, and As built says so.
+- The fix loop of plan-format §5. A failure that moves between runs is an isolation defect, fixed in the harness.
+- A `Q` test a module plan wrote and P1 believes wrong stays red as a dated `D<n>`. G1 resolves it with the user.
+- **This is the last task that runs the Java.** Q2 removes the Java target, and I1 deletes `backend/`.
+- The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the
+  gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
+  wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
+- **Not in P1:** any file outside `backend-dotnet/` and this plan.
+
+### Q2 — One target: `BothBackends` and `DotnetOnly` retired
+
+**Stack:** `qa` · **Agent:** `qa-api-dotnet`
+**Deliverable:** `backend-dotnet/tests/Tcms.IntegrationTests` has one target. `grep -rnE
+'BothBackends|DotnetOnly|TCMS_TEST_TARGET|ForJava|TargetBackend' backend-dotnet/tests` prints nothing. The bases are
+`ApiTest` and `InProcessTest` (D5). `dotnet test tests/Tcms.IntegrationTests` passes with the same per-class pass
+counts as P1's run (compared from the two TRX files).
+**Depends on:** P1 (the last Java run; same solution).
+**Budget:** ~115k — floor 25k, `qa-dotnet` skills 16k, plan D5 2k, the harness files (`Target`, `TargetBackend`,
+`ComposeEnvironment`, `ApiClient`, `SessionTokenProvider`, `OperatorVerbRunner`, the two bases, `SuiteSetup`) 12k,
+the mechanical edit across every test class by script and its diff read-back 20k, two runs and the TRX comparison
+12k, churn ×1.2
+**Gate: own tests** — `dotnet build Tcms.slnx`, `dotnet format Tcms.slnx --verify-no-changes`, `dotnet test
+tests/Tcms.IntegrationTests --logger "trx;LogFileName=q2.trx"` and the per-class comparison against P1's TRX, the
+grep above. The whole integration project is this task's own subject. Do not run the unit projects.
+
+- Do the renames with a script (`sed` over `*.cs`, then `git mv` of the two base files) and read back the diff.
+  Assertions, data and timeouts must not move: any hunk touching more than the attribute line, the base class name
+  or a `using` is a defect.
+- `SessionTokenProvider` keeps the real `POST /auth/login` path (026 Q1). Only the target switch goes.
+- The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the
+  gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
+  wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
+- **Not in Q2:** CI's `TCMS_TEST_TARGET` line (I2); the rename of the tree (I1).
+
+### I1 — The tree: Java deleted, .NET renamed, compose and the image
+
+**Stack:** `infra` · **Agent:** `devops-engineer`
+**Deliverable:** `backend/` is the .NET solution and holds no Java. `docs/dotnet-port/` holds the four frozen TSVs,
+and `scripts/dotnet-port/` is gone. `grep -rn backend-dotnet backend .claude compose.yaml .env.example
+.env.lane-b.example --exclude-dir=bin --exclude-dir=obj` prints nothing. `backend/Dockerfile` carries §5's
+`HEALTHCHECK`. `docker compose up -d --build` starts `postgres`, `migrate` (exits `0`) and `backend` on 8080, which
+Docker reports `healthy`. `docker compose run --rm backend seed-demo-data` exits `0`. `docker compose config
+--services` prints `postgres migrate backend keycloak` in some order. `.claude/settings.json` no longer enables
+`jdtls-lsp`. `docs/agent-context/be-java.md` is deleted.
+**Depends on:** Q2 (same tree; the last edit inside `backend-dotnet/`), B4 (the `health` verb).
+**Budget:** ~140k — floor 25k, `devops` skills 16k, plan §4 §5 D4 D6 D7 5k, `compose.yaml`, `backend-dotnet/Dockerfile`,
+`Dockerfile.dockerignore`, `.env.example`, `.env.lane-b.example`, `.gitignore`, the eight in-tree files of §4 24k, the
+options classes for D9's computation 8k, ~16 files written 24k, image build and compose read-back 12k, churn ×1.2
+**Gate: own tests** — from the repo root: the grep above; `cd backend && dotnet build Tcms.slnx && dotnet format
+Tcms.slnx --verify-no-changes`, one `dotnet test` per project under `tests/` except `Tcms.IntegrationTests`,
+`dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Ops.|FullyQualifiedName~.Schema."`; `docker
+build -f backend/Dockerfile .`; `COMPOSE_PROJECT_NAME=tcms-i1 docker compose up -d --build`, poll `docker inspect -f
+'{{.State.Health.Status}}' tcms-i1-backend-1` until `healthy` (90 s budget), `curl -fsS
+localhost:8080/actuator/health/readiness`, `COMPOSE_PROJECT_NAME=tcms-i1 docker compose run --rm backend
+seed-demo-data` (0), `docker compose config --services`, `COMPOSE_PROJECT_NAME=tcms-i1 docker compose down -v`. Do
+not run the unfiltered suite.
+
+- Order: `git mv backend-dotnet/port docs/dotnet-port`, `git rm -r backend scripts/dotnet-port`, `git mv
+  backend-dotnet backend`, then the in-tree paths of §4 (the `Dockerfile`'s `COPY` lines and the
+  `.dockerignore`'s admitted paths included).
+- `compose.yaml`: one `postgres` (the old one, unchanged), `migrate` (the old `migrate-dotnet` body, `context: .`,
+  `dockerfile: backend/Dockerfile`, owner connection only, 025 D24), `backend` (depends on `migrate` completing,
+  app connection only, `tcmsblobs:/var/lib/tcms`, `127.0.0.1:${BACKEND_PORT:-8080}:8080`), `keycloak` unchanged.
+  The backend's environment carries every setting the .NET host requires, built from the existing `.env` names
+  (D9). Compute the list from every options class bound with `ValidateOnStart` and every `ConnectionStrings:*` key
+  under `backend/src`. Never take it from this plan. Comments that explain Flyway, Spring or the profile are
+  rewritten or struck through with "→ superseded".
+- `.env.example` and `.env.lane-b.example`: `DOTNET_DB_PORT` and `DOTNET_BACKEND_PORT` go. A variable the .NET
+  host requires and the templates lack is added with the comment style of its neighbours.
+- `.gitignore`: the Gradle/Java block goes; `backend/.gitignore` (`bin/`, `obj/`, `TestResults/`) stays.
+- `.claude/rules/be-dotnet/*.md` and `.claude/rules/qa-dotnet/*.md`: only the `paths:` lines change, from
+  `backend-dotnet/` to `backend/`. That is what `<plugin>:rules` does when it fits paths.
+- `packages/client/src/test/citedFiles.test.ts` goes red with this commit (D16). Do not touch `packages/`.
+- The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the
+  gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
+  wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
+- **Not in I1:** CI (I2); deploy (I3); citations (S1, S2); `CLAUDE.md` and the other documents (DOC1). No push (D11).
+
+### S1 — The citation check reads the .NET tree (packages)
+
+**Stack:** `ts` · **Agent:** `tooling-engineer`
+**Deliverable:** `npx vitest run src/test/citedFiles.test.ts src/test/tierClaims.test.ts` passes in
+`packages/client`. `corpus.ts` scans `backend/src`, `backend/tests` and `backend/tools` for `.cs` and skips `*.g.cs`.
+Each new root contributes files and citations (the per-corpus guard). `citedFiles.test.ts` finds C# citations
+(backticks, `<c>…</c>`) and resolves a `.java` name against `docs/dotnet-port/java-inventory.tsv`'s `file` column
+(§7, D6). `proseOf` reads `.cs` comments. `packages/client/src/core/identifiers.ts` and `corpus.ts` cite files that
+exist. A live-authority citation names the .NET file, and a history citation stays as it is (§7).
+**Depends on:** I1 (the renamed tree).
+**Budget:** ~110k — floor 25k, `tooling` skills 8k, plan §7 D6 3k, `corpus.ts`, `citedFiles.test.ts`,
+`tierClaims.test.ts` (~1,100 lines) 16k, the test's first red output over the C# tree (a few hundred names) 15k, 4
+files written 14k, runs 8k, churn ×1.2
+**Gate: own tests** — in `packages/`: `npm run build`, `npm run lint --workspaces`, `cd client && npx vitest run
+src/test/citedFiles.test.ts src/test/tierClaims.test.ts src/core`. No product code changes, so no coverage floor
+applies; As built says so. Do not run the unfiltered suite.
+
+- C# notation: `//` and `///` comments, XML doc `<c>path</c>` and backticks. Add `cs|csproj|slnx|props` to
+  `EXTENSIONS`. The three javadoc patterns retire with the Java. Strike them through with "→ superseded" in the
+  file's header prose; never delete the history.
+- An unresolved name in the C# tree is fixed at the comment (`backend/**`) only when it is a live-authority
+  citation, and those edits are in this task. A name that is history resolves through the inventory rule.
+- `CITED_BUT_ABSENT_BY_DECISION`'s "excuses nothing that has stopped needing it" may now fire on entries only the
+  Java cited. Take those entries out.
+- **Not in S1:** `frontend/src` (S2); `scripts/publish-public/public.patch`'s hunk over this file (I2).
+
+### S2 — The frontend's citations of the Java
+
+**Stack:** `fe` · **Agent:** `fe-react`
+**Deliverable:** `frontend/src/lib/attachments.ts`, `features/dashboard/DashboardPage.tsx`, `app/noVelocity.test.ts`,
+`lib/reportDocument.ts` and `features/runs/ExecutionPage.test.tsx` cite the .NET files that hold today's rule:
+`application.yml`'s limits → the storage options, `HealthTileOrderTest.java` → its .NET port,
+`build.gradle.kts`'s declared inputs → `Tcms.ArchitectureTests`' `NoVelocityAnywhereTests`,
+`ReportDocument.java` → its .NET port. Where a sentence's argument was Gradle-specific (the declared inputs), it is
+rewritten or struck through with "→ superseded". S1's `citedFiles.test.ts` and `tierClaims.test.ts` pass.
+**Depends on:** S1 (the check it is measured by).
+**Budget:** ~70k — floor 25k, `fe-react` skills 10k, plan §7 2k, the five files 6k, `docs/dotnet-port/ledger.tsv`
+lookups 3k, edits 6k, runs 5k, churn ×1.2
+**Gate: own tests** — in `frontend/`: `npm run build`, `npm run lint`, `npx vitest run src/app/noVelocity.test.ts
+src/features/dashboard src/features/runs/ExecutionPage.test.tsx`; in `packages/client`: `npx vitest run
+src/test/citedFiles.test.ts src/test/tierClaims.test.ts` (read-only run). Comments only, so no coverage floor
+applies. Do not run the unfiltered suite.
+
+- Look each .NET file up in `docs/dotnet-port/ledger.tsv` (`dotnet_type`) and confirm it exists on disk. Never
+  guess a name.
+- **Not in S2:** any behaviour change in the SPA.
+
+### I2 — CI and the public mirror run the .NET backend
+
+**Stack:** `infra` · **Agent:** `devops-engineer`
+**Deliverable:** `ci.yml`'s `backend` job is D8's per-push job and gates `lab` and `public`. The Java job and the
+`backend-dotnet` job are gone, with no `uv`, pytest or `check.py` step left. `tests.yml`'s `backend` runs the whole
+.NET solution nightly with no `TCMS_TEST_TARGET`. `scripts/publish-public/overlay/.github/workflows/ci.yml`'s
+`backend` builds and runs every .NET test on `ubuntu-latest`. `public.patch` applies, and it carries an `[Ignore]`
+hunk for each .NET test that reads `deploy/` (computed) and no Java hunk. `actionlint` passes, and
+`scripts/publish-public/publish.sh --out <scratch>` exits `0` over the committed tree.
+**Depends on:** S2 (`publish.sh` clones committed `master`, and `public.patch` patches S1's `citedFiles.test.ts`).
+**Budget:** ~120k — floor 25k, `devops` skills 16k, plan §4 D8 3k, `ci.yml` (~420 lines) and `tests.yml` 14k, the
+publish kit (`publish.sh`, `public.patch`, overlay `ci.yml`, `strip-paths.txt`, `forbidden.txt`) 10k, edits 18k,
+`publish.sh` run and the patch regeneration 12k, churn ×1.2
+**Gate: own tests** — `actionlint .github/workflows/*.yml scripts/publish-public/overlay/.github/workflows/ci.yml`;
+the job's own steps run locally in a `git archive HEAD` copy (`dotnet build`, one `dotnet test` per Docker-free
+project); after committing (close-out step 5), `scripts/publish-public/publish.sh --out
+"$SCRATCH/tcms-public"` exits `0`, then in that copy `cd backend && dotnet build Tcms.slnx` and `dotnet test` on each
+project holding an `[Ignore]` hunk (those tests reported skipped). Do not run the unfiltered suite.
+
+- Compute the `[Ignore]` set: `grep -rlnE 'deploy/(compose\.prod|deploy\.sh|README|shanks)' backend/tests`. Each
+  hit gets `[Ignore("deploy/… is not part of the public copy of this repository")]`, the Java hunk's wording. This
+  is the existing practice for the public copy only. The private tree's tests are not edited.
+- `public.patch` is regenerated against a fresh copy (`publish.sh`'s own error says so). Its `CLAUDE.md` hunk is
+  re-anchored on today's text. DOC1 re-anchors it again after it rewrites `CLAUDE.md`.
+- `publish.sh` builds from committed `master`, never the working tree. So the gate's last two commands run after
+  the work commit, and a failure is fixed in a follow-up commit before the prompt is deleted.
+- Keep every existing comment's reasoning that still holds. Strike through the compile-only argument with
+  "→ superseded" (D8).
+- **Not in I2:** `deploy.yml` (I3). No push, no `gh workflow run` (H1).
+
+### I3 — Production deploys the .NET backend
+
+**Stack:** `infra` · **Agent:** `devops-engineer`
+**Deliverable:** `deploy/compose.prod.yaml` runs `migrate` (one shot, owner credentials only) and then `backend`
+(app credentials only, D9's mapping computed from the code, §6's OTel pass-through, no `SPRING_*` or JVM variable).
+`docker compose -f deploy/compose.prod.yaml --env-file <a scratch env with D9's names> config -q` passes. A local
+rehearsal of the image under `compose.prod.yaml` reaches `healthy`. `deploy.yml` builds the image with `context:
+.`/`file: backend/Dockerfile` and prints `migrate`'s logs when the health wait fails, and so does `deploy.sh`.
+`provision-host.sh` writes D9's names. The Caddyfile keeps `/actuator/*` refused. `deploy/README.md` holds "Cutting
+an instance over to the .NET backend": the env-file diff, the wipe and re-create commands derived from
+`provision-host.sh` and `10-tcms-roles.sql`, the blob directories, and the re-provision commands, in §8's order.
+**Depends on:** I1 (the image and its `HEALTHCHECK`).
+**Budget:** ~140k — floor 25k, `devops` skills 16k, plan §4 §6 §8 D9 D10 D11 6k, `compose.prod.yaml` (~370 lines),
+`deploy.sh`, `deploy.yml`'s `image`/`deploy`/`lab` jobs, `provision-host.sh`'s env and database sections 30k, the
+options classes (shared with I1's computation) 4k, edits 22k, rehearsal read-back 10k, churn ×1.2
+**Gate: own tests** — `docker compose -f deploy/compose.prod.yaml --env-file "$SCRATCH/tcms.env" config -q`;
+`actionlint .github/workflows/deploy.yml`; `bash -n deploy/deploy.sh deploy/shanks/provision-host.sh`, and
+`shellcheck` on both when installed (else say so); the rehearsal: `COMPOSE_PROJECT_NAME=tcms-i3 docker compose up -d
+postgres` (5432) from the repo root, `docker build -f backend/Dockerfile -t ghcr.io/akotrulev/tcms-backend:0.0.0-rehearsal
+.`, then `TCMS_VERSION=0.0.0-rehearsal docker compose -p tcms-i3-prod -f deploy/compose.prod.yaml -f
+"$SCRATCH/rehearsal.override.yaml" --env-file "$SCRATCH/tcms.env" up -d`; `migrate` exits `0`; the backend reports
+`healthy` within 90 s; `down -v` for both projects. No test suite: this task writes no code under test.
+
+- The rehearsal override lives in the scratch directory and is never committed. It points the bind-mounted blob
+  directories at scratch paths and moves the pinned network's subnet if it collides on the Mac. The scratch
+  `tcms.env` uses the local compose's passwords.
+- The `mem_limit` comments couple it to `JDK_JAVA_OPTIONS`. Rewrite them for .NET's container-aware GC, and keep
+  the three bounds and their reasons.
+- The LDAPS/OIDC private-CA note ("mount the truststore and name it to the JVM", `deploy/README.md`) becomes the
+  .NET form: mount the CA bundle and set `SSL_CERT_FILE` or `SSL_CERT_DIR`.
+- **Not in I3:** touching any deployed box, `ssh`, a push or a dispatch (D11, H1).
+
+### R1 — Plan 024 re-based on the .NET tree
+
+**Stack:** `docs` · **Agent:** `solution-planner`
+**Deliverable:** `docs/plans/024-ai-first-workspace-system.md` §1, §3 and §5 name the .NET tree as it is after I1
+(`backend/src/Tcms.<Module>`, `backend/tests/…`) and the agents `be-dotnet`, `qa-api-dotnet`, `qa-ui-dotnet`. No
+Java path, `be-java` or `qa-*-java` is left in them. 024's Status still says paused, and now names 033 G1 as the
+condition (DOC1 lifts it, D12).
+**Depends on:** — (it edits one file no other task touches).
+**Budget:** ~60k — floor 25k, 024's header, §1, §3, §5 (~400 lines) 14k, 032's §3 tables for the module projects
+4k, edits 10k, churn ×1.2
+**Gate: none** — a plan edit; the check is `grep -nE 'backend/src/main/java|be-java|qa-[a-z]+-java|gradle'
+docs/plans/024-ai-first-workspace-system.md` printing nothing inside §1, §3, §5.
+
+- Change only §1, §3, §5 and the Status line, as 024's pause note says. Do not edit its features, decisions or
+  answered questions.
+- **Not in R1:** lifting the pause (DOC1).
+
+### G1 — The whole plan, gated once on the renamed tree
+
+**Stack:** `be` · **Agent:** `be-dotnet`
+**Deliverable:** Every test of the .NET solution passes in one run from `backend/`. The frontend and packages
+suites, lint and builds pass. The image builds, and the compose stack is `healthy` and seeds. `actionlint` passes,
+and `publish.sh --out` succeeds. Branch coverage is ≥ 80% over the code this plan wrote. The telemetry smoke finds
+§6's signals. `Status:` names what is built, what is unverified, and the exact state H1 starts from.
+**Depends on:** I2, I3 (and through them every task above).
+**Budget:** ~140k — floor 25k, `be-dotnet` skills 8k, plan §5 §6 4k, the whole set's read-back 30k + 2k × 18 tasks,
+the fix loop ~25k, churn ×1.2
+**Gate (this is the last runnable task, so it runs the whole set once more across the plan, in run order):**
+
+```bash
+cd backend && dotnet build Tcms.slnx && dotnet format Tcms.slnx --verify-no-changes
+for p in tests/*/; do case "$p" in *IntegrationTests*) ;; *) dotnet test "$p" || break ;; esac; done
+dotnet test tests/Tcms.IntegrationTests
+cd .. && docker build -f backend/Dockerfile .
+cp -n .env.example .env && COMPOSE_PROJECT_NAME=tcms-g1 docker compose up -d --build   # poll docker inspect tcms-g1-backend-1 → healthy
+COMPOSE_PROJECT_NAME=tcms-g1 docker compose run --rm backend seed-demo-data            # → 0
+(cd frontend && npm install && npm run build && npm run lint && npm run test:run)
+(cd packages && npm install && npm run build && npm run lint --workspaces && npm run test:run --workspaces && npm run pack:release -- --version 0.0.0 --out "$SCRATCH/rel")
+actionlint .github/workflows/*.yml && scripts/publish-public/publish.sh --out "$SCRATCH/tcms-public"
+base=$(git log --diff-filter=A --format=%h -1 -- docs/plans/033-dotnet-cutover.md)
+git diff -M --name-status "$base" HEAD -- backend/src | awk '$1=="A"||$1=="M"||($1 ~ /^R/ && $1!="R100"){print $NF}'
+#   → the coverage floor over exactly those files, minus *.g.cs and scaffolded Persistence/ mappings, ≥ 80% branches
+docker compose -f deploy/local/docker-compose.yml up -d
+(cd backend && OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4317 dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Operator.")
+deploy/local/smoke.sh <trace-id> tcms.operator.seed.refusals          # + span operator.migrate_gherkin_source
+docker compose -f deploy/local/docker-compose.yml down -v
+COMPOSE_PROJECT_NAME=tcms-g1 docker compose down -v                    # and remove .env if this run created it
+```
+
+- The diff uses rename detection: without `-M`, every file I1 renamed would count as written by this plan.
+- The fix loop of plan-format §5. A `Q` test believed wrong (D-entries from P1 onwards) is resolved with the user
+  here.
+- Write H1's starting state into `Status:`: the commits to push, the exact `/etc/tcms/tcms.env` diff from
+  `deploy/README.md`, and that the lab must be wiped first (D11).
+- **Writes no documentation.** DOC1 and DOC2 do.
+
+### DOC1 — The repository's own documents describe the .NET backend
+
+**Stack:** `docs` · **Agent:** `documenter`
+**Deliverable:** `CLAUDE.md` describes the .NET backend from the code at HEAD:
+
+- What this is: ASP.NET Core + React.
+- Authoritative documents: the three generated contract copies, the third at `backend/src/Tcms.Http/Contract/`.
+- Commands: the `backend/` block, with `dotnet`, the `migrate` and `health` verbs and the six verbs the Java
+  registered in `OperatorCommands.java` (`provision-company`, `issue-invitation`, `grant-instance-admin`,
+  `export-company`, `migrate-gherkin-source`, `seed-demo-data`).
+- CI: D8.
+- Test-harness rules: the `Out-of-source inputs` rule retired with Gradle's cache, and the cited-files corpus now
+  `backend/{src,tests,tools}`.
+- Tenancy: the DI-scoped company context, `CompanyConnectionInterceptor`, and the `@Transactional(readOnly = true)`
+  trap replaced by "a company-owned query with no company throws `CompanyContextMissingException`".
+- Backend: projects per module, `Tcms.ArchitectureTests`' `ModuleRules`, DbUp migrations as `tcms_owner` with the
+  real `V` count, `SchemaModelTests` in place of `ddl-auto: validate`, warnings as errors.
+- Working agreement: the Spring `${VAR:?}` trap restated for .NET configuration.
+- Plugin skills: the Java backend gone.
+- Lane B: the ports.
+
+Each superseded statement is struck through with "→ superseded". `docs/specs/tenancy-invariants.md`,
+`docs/specs/parallel-work-rules.md`, `docs/agent-context/be-dotnet.md`, `qa-api-dotnet.md`, `devops-engineer.md`,
+`tooling-engineer.md`, `be-planner.md` and `data-architect.md` say the same. `README.md`'s backend lines agree.
+024's pause line is replaced by "Resumed (033 G1, <date>)" (D12). `publish.sh --out` still applies `public.patch`.
+**Depends on:** G1, R1.
+**Budget:** ~140k — floor 25k, documenter skills 10k, plan §4 §5 D-list 6k, `CLAUDE.md` (~340 lines) 14k, the
+.NET code read for each claim (`TcmsApp`, `CompanyConnectionInterceptor`, `ModuleRules`, `MigrateVerb`,
+`OperatorVerbs`, `HealthEndpoint`) 16k, the two specs and six agent-context files 22k, edits 26k, churn ×1.2
+**Gate: own tests** — the documenter's doc lint over the documents it touched; `cd packages/client && npx vitest
+run src/test/matrixCopies.test.ts src/test/citedFiles.test.ts` (README and specs are read by them); after the
+commit, `scripts/publish-public/publish.sh --out "$SCRATCH/tcms-public"` exits `0`.
+
+- Every claim comes from the code at HEAD, never from this plan. The plans' `As built` notes are leads.
+- `public.patch` carries a `CLAUDE.md` hunk (the public CI wording). If `publish.sh` reports that the patch no
+  longer applies, re-anchor that hunk on the new text with the same public edits, in a follow-up commit.
+- **Not in DOC1:** `docs/features.md`, `deploy/README.md`, `docs/business-model/`, the delivery note (DOC2, after
+  H1).
+
+### H1 — The production cutover
+
+**Stack:** `human` · **Owner:** Aleksandar
+**Deliverable:** The lab and production run the .NET backend at a released semver over wiped databases and blob
+directories, with their companies re-provisioned. The first `tests.yml` run of the .NET suite on the runner is
+green. The semver and dates are recorded in this block's `As built`.
+**Depends on:** G1 (the commits to push and `deploy/README.md`'s runbook).
+**Budget:** — (the user's time; no session)
+**Gate: none** — the user's checks are §8's: `migrate` exit `0`, `tcms-backend-1` `healthy`, a sign-in through a
+fresh invitation.
+
+- §8, in order. Wipe the lab before the first push (D11).
+- Nothing in this plan performs any of it.
+
+### DOC2 — Operators' documents and the delivery note
+
+**Stack:** `docs` · **Agent:** `documenter`
+**Deliverable:** `deploy/README.md` matches what H1 actually did. `docs/features.md` describes the health
+probes, the operator verbs and the upgrade-by-wipe where they moved. `docs/business-model/` is re-traced where a
+dated `D<n>` in 026–033 changed observable behaviour (each such decision listed, with the area it touched or
+"none"). `docs/deliveries/033-dotnet-cutover.md` states what operators can do now, what works differently (env
+names, `migrate` one-shot, health groups, `HEALTHCHECK`, telemetry variables, the wipe), the *Not delivered* table
+and D13's follow-ups. The plan is filed.
+**Depends on:** H1, DOC1.
+**Budget:** ~120k — floor 25k, documenter skills 10k, plan §8 D9–D13 and H1's As built 6k, `deploy/README.md`,
+`docs/features.md` 10k, the D-entries of 026–033 that changed behaviour (a grep of "Plan reading" / "Built:") 20k,
+edits and the delivery note 24k, churn ×1.2
+**Gate: own tests** — the documenter's doc lint over the documents it touched and over `docs/deliveries`.
+
+- The delivery note's *Not delivered* rows come from `As built` notes and open `D<n>`s, never from intent.
+- **Filing duty:** DOC2 is the last task. When its prompt block is deleted, it files the plan (close-out step 8).
+
+## Close-out — every task
+
+Before you stop, in this order, in this file. Another task may be running in this working tree:
+re-read this file immediately before these edits, and touch only your own task block, your own prompt
+block and the line that says which have landed.
+
+1. **As built** — append a dated `**As built (YYYY-MM-DD):**` bullet to your task block: what differed
+   from the plan, the ids and names you assigned, what is built but unverified, and the `file:line` or
+   command output that proves the deliverable exists. Never edit an earlier note.
+2. **Decisions** — where you built something differently from the plan, append a dated `D<n>` to
+   `## Decisions` with both readings. A divergence is recorded, never absorbed.
+3. **The blocks below yours** — rewrite, in place, every prompt block whose assumptions your work
+   changed (a renamed file, a changed signature, a moved gate), and write any block left
+   `Blocked on <your id>` from what you now know.
+4. **Status** — rewrite the header `**Status:**` line: what is built, what is next, what is built but
+   unverified. When a task is running beside you, leave it: the next task that waits for you rewrites it.
+5. **Commit the work** — the code, its tests and these plan edits together, on the current branch (under
+   Plan Queue, the plan's branch in its worktree; never check out the default branch), adding only your
+   own files, by path — never `git add -A`. Your prompt block is still in the plan.
+6. **Merge, gate task only** — if you are the task that ran the whole set and this plan runs on its own
+   branch, merge the default branch into it now, resolve every conflict by keeping both sides' rows,
+   re-run the failing suites if code conflicted, and commit the merge, so the plan merges back cleanly
+   and the documentation task after you documents the merged code.
+7. **Your own block** — only now delete it, and update the line above the blocks that says which have
+   landed, in a follow-up commit of its own: `docs: delete <id>'s prompt (<plan>)`. Do not stop between
+   the two commits. Stopping mid-task: keep it, with a `Picking up from:` line. Blocked: keep it, naming
+   the blocker and its owner. When the queue says other tasks of this plan are running beside you, do
+   not commit, stash, reset or check out at all: make this deletion your last edit, and the queue
+   commits the work and the deletion together.
+8. **Filing** — if your deletion left no blocks, rewrite `**Status:**` one final time (what the plan
+   delivered, what is still unverified), `git mv` this plan into `docs/plans/implemented/`, same name and
+   number, and add its row to that folder's README where there is one, in the same follow-up commit.
+
+## Prompts — one per task
+
+Run them one session each; each block is complete on its own. Every gate runs **locally** with Docker running. No
+task uses shanks or `~/bin/tcms-remote`, runs `ssh`, pushes, or dispatches a workflow: H1 is the user's. Until P1
+has run, no task edits anything under `backend/` (the Java), and only Q1 and P1 run it. Plan 033 starts only after
+plan 032 is filed.
+
+What runs together: by default nothing (CLAUDE.md "Running work in parallel — don't"; ask before a second session).
+Where the user agrees, these pairs have disjoint files and build different trees. R1 can run beside any task,
+because it edits only `docs/plans/024-…md` and builds nothing. After I1, I3 can run beside S1, S2 and I2: I3 edits
+only `deploy/` and `.github/workflows/deploy.yml`, and builds the image from `backend/`, which those three do not
+touch. Every other task shares the .NET solution or a file with the task above it.
+
+| # | Stack | Agent | Depends on | Runs beside | Budget |
+|---|---|---|---|---|---|
+| Q1 | `qa` | `qa-api-dotnet` | none | R1 | ~145k |
+| B1 | `be` | `be-dotnet` | Q1 | R1 | ~95k |
+| B2 | `be` | `be-dotnet` | B1 | R1 | ~150k |
+| B3 | `be` | `be-dotnet` | B2 | R1 | ~145k |
+| B4 | `be` | `be-dotnet` | B3 | R1 | ~85k |
+| O1 | `be` | `observability-engineer-dotnet` | B4 | R1 | ~70k |
+| C1 | `be` | `be-dotnet` | O1 | R1 | ~150k |
+| C2 | `be` | `be-dotnet` | C1 | R1 | ~150k |
+| W1 | `qa` | `qa-explorer` | C2 | R1 | ~130k |
+| P1 | `be` | `be-dotnet` | W1 | R1 | ~150k |
+| Q2 | `qa` | `qa-api-dotnet` | P1 | R1 | ~115k |
+| I1 | `infra` | `devops-engineer` | Q2, B4 | R1 | ~140k |
+| S1 | `ts` | `tooling-engineer` | I1 | I3, R1 | ~110k |
+| S2 | `fe` | `fe-react` | S1 | I3, R1 | ~70k |
+| I2 | `infra` | `devops-engineer` | S2 | I3, R1 | ~120k |
+| I3 | `infra` | `devops-engineer` | I1 | S1, S2, I2, R1 | ~140k |
+| R1 | `docs` | `solution-planner` | none | any | ~60k |
+| G1 | `be` | `be-dotnet` | I2, I3 | — | ~140k |
+| DOC1 | `docs` | `documenter` | G1, R1 | H1 | ~140k |
+| — (H1) | the production cutover (§8) | **Aleksandar** | G1 | DOC1 | the user's time |
+| DOC2 | `docs` | `documenter` | H1, DOC1 | — | ~120k |
+
+No task has landed; every prompt below is live. H1 is the user's and has no prompt.
+
+---
+
+### Q1 — The root verbs and the health groups, proven against Java (qa-api-dotnet, qa)
+
+````
+Depends on: none
+Agent: qa-api-dotnet · Stack: qa
+
+You are `qa-api-dotnet`. Task Q1 of docs/plans/033-dotnet-cutover.md: port the root's integration test, write the
+seed-demo-data and health-group acceptance tests the Java never had, prove all of them on the Java backend, and see
+them red on .NET for the recorded reasons.
+
+Read, in this order:
+1. CLAUDE.md, then docs/agent-context/qa-api-dotnet.md.
+2. docs/plans/implemented/032-dotnet-port-clients-staffing-time-billing.md: Status (the starting facts) and
+   Decisions. Where they contradict this prompt, they win; record the difference as a dated D<n> in plan 033.
+3. Plan 033: §3, §5, D3, D14, D17, D18, task Q1, and "Close-out — every task".
+4. docs/plans/implemented/026-dotnet-port-identity-and-access.md, Q7's As built (OperatorVerbRunner's shape).
+5. backend-dotnet/tests/Tcms.IntegrationTests/Harness/: OperatorVerbRunner, ComposeEnvironment, Target, Seed,
+   BothBackendsTest, DotnetOnlyTest.
+6. The Java: backend/src/test/java/com/tcms/MigrateGherkinSourceTest.java; for literals only,
+   backend/src/main/java/com/tcms/SeedDemoDataCommand.java, DemoSeedPlan.java, DemoContent.java,
+   MigrateGherkinSourceCommand.java (usage text, exit codes).
+
+Deliverable: in tests/Tcms.IntegrationTests/Operator/: MigrateGherkinSourceTests (DotnetOnly, the five nested groups
+of the Java class), MigrateGherkinSourceVerbTests and SeedDemoDataTests (BothBackends); in Ops/: HealthGroupTests
+(BothBackends). OperatorVerbRunner gains a Java branch (`docker compose run --rm backend <verb> <args>`). Every
+BothBackends test passes against Java; on .NET every test is red only on exit 2 (unknown verb),
+NotImplementedException("B1"), or 404 for the health paths (D18).
+
+Build:
+- Declare IGherkinSourceMigration (the `resolve` half) in src/Tcms.Server with PendingGherkinSourceMigration
+  throwing NotImplementedException("B1"), registered in TcmsApp.
+- SeedDemoDataTests: exit 0 with no refusals; per company the counts DemoSeedPlan/DemoContent define, as literals
+  (D17), read as the superuser; a second run exits 0 and adds no row; --force adds content; an unknown flag exits 2
+  and writes nothing.
+- HealthGroupTests: GET and HEAD on /actuator/health/liveness and /readiness → 200, "status":"UP"; the root body's
+  groups are ["liveness","readiness"].
+- Ledger (backend-dotnet/port/ledger.tsv): MigrateGherkinSourceTest + nested → ported; IntegrationTestBase →
+  dropped ("the harness, 025 Q1").
+
+Traps:
+- Run the Java stack under COMPOSE_PROJECT_NAME=tcms-q1 from `down -v`, so seed-demo-data starts from an empty
+  database; the runner's Java branch must use the same project name and .env.
+- Never compute an expected count from the C# you might write later; the literals are the Java's.
+- A test that passes on .NET now asserts nothing; one red on a compile error or a wrong path is a wiring defect
+  you fix.
+
+Gate (own tests): from the repo root `cp -n .env.example .env && COMPOSE_PROJECT_NAME=tcms-q1 docker compose up -d
+--build`, wait for `curl -fsS localhost:8080/actuator/health`; in backend-dotnet/: `dotnet build Tcms.slnx`;
+`TCMS_TEST_TARGET=java COMPOSE_PROJECT_NAME=tcms-q1 dotnet test tests/Tcms.IntegrationTests --filter
+"(FullyQualifiedName~.Operator.|FullyQualifiedName~HealthGroup)&TestCategory=BothBackends"` (all pass);
+`dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Operator.|FullyQualifiedName~HealthGroup"`
+(red only for the recorded reasons — classify from the TRX); `dotnet test tests/Tcms.IntegrationTests --filter
+"FullyQualifiedName~.Ops.|FullyQualifiedName~.Provisioning."` (green); `COMPOSE_PROJECT_NAME=tcms-q1 docker compose
+down -v` (and delete .env if you created it). Do not run the unfiltered suite.
+
+Not in Q1: making any test green (B1–B4); the unit-test halves MigrateGherkinSourceCommandTest and
+DemoSeedReportTest (B1, B2).
+
+Commit: `test(dotnet): root verbs and health groups proven on Java (033 Q1)`.
+Close out per the plan's "Close-out — every task" before you stop.
+````
+
+### B1 — `migrate-gherkin-source` (be-dotnet, be)
+
+````
+Depends on: Q1
+Agent: be-dotnet · Stack: be
+
+You are `be-dotnet`. Task B1 of docs/plans/033-dotnet-cutover.md: port the migrate-gherkin-source operator verb.
+
+Read, in this order:
+1. CLAUDE.md, then docs/agent-context/be-dotnet.md ("Operator verbs").
+2. Plan 033: §3, §6, D14, task B1, Q1's As built, and "Close-out — every task".
+3. backend-dotnet/src/Tcms.Server/Program.cs, OperatorVerbs.cs, MigrateVerb.cs, and one of 026 B9's verbs as
+   the pattern; Tcms.Repository's GherkinBackfill (027 B7).
+4. Q1's tests/Tcms.IntegrationTests/Operator/MigrateGherkinSource*Tests.cs and the Pending stub.
+5. The Java: backend/src/main/java/com/tcms/MigrateGherkinSourceCommand.java and
+   backend/src/test/java/com/tcms/MigrateGherkinSourceCommandTest.java.
+
+Deliverable: Q1's MigrateGherkinSourceTests and MigrateGherkinSourceVerbTests pass. `migrate-gherkin-source
+--slug=<slug> --actor=<email> [--dry-run]` is in Program.cs's dictionary with the Java's usage, output and exit
+codes. src/Tcms.Server/Verbs/MigrateGherkinSourceVerb.cs implements IGherkinSourceMigration, replacing the Pending
+registration. Tcms.Server.UnitTests ports MigrateGherkinSourceCommandTest. Span `operator.migrate_gherkin_source`
+(TcmsTelemetry.For("Operator")), flushed before exit. The verb's ledger rows are `ported`.
+
+Traps:
+- Output to stdout, never the logger (the Java prints the report with System.out on purpose).
+- `--dry-run` takes no value: `--dry-run=false` is a usage error, exit 2.
+- A short-lived verb exports nothing unless it flushes the tracer provider before returning.
+- The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the
+  gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
+  wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
+
+Gate (own tests): from backend-dotnet/, `dotnet build Tcms.slnx`, `dotnet format Tcms.slnx --verify-no-changes`,
+`dotnet test tests/Tcms.Server.UnitTests`, `dotnet test tests/Tcms.IntegrationTests --filter
+"FullyQualifiedName~MigrateGherkinSource"`, the coverage floor (plan 025 §4's reportgenerator command) over the
+files B1 touched, from the repo root `uv run scripts/dotnet-port/check.py`. Do not run the unfiltered suite.
+
+Not in B1: seed-demo-data (B2, B3).
+
+Commit: `feat(dotnet): migrate-gherkin-source verb (033 B1)`.
+Close out per the plan's "Close-out — every task" before you stop.
+````
+
+### B2 — `seed-demo-data`: the command, the plan, the report and the workspace (be-dotnet, be)
+
+````
+Depends on: B1
+Agent: be-dotnet · Stack: be
+
+You are `be-dotnet`. Task B2 of docs/plans/033-dotnet-cutover.md: port the seed-demo-data verb's command, plan,
+report and cast, and the workspace seeder (companies, people, teams, clients, staffing, time, billing).
+
+Read, in this order:
+1. CLAUDE.md ("Tenancy"), then docs/agent-context/be-dotnet.md.
+2. Plan 033: §3, D14, D17, task B2, Q1's and B1's As built, and "Close-out — every task".
+3. 032's Status starting facts (the Seed.cs shapes for clients, time, staffing, billing; TcmsDecimal).
+4. Q1's tests/Tcms.IntegrationTests/Operator/SeedDemoDataTests.cs.
+5. The Java, as you port each: backend/src/main/java/com/tcms/SeedDemoDataCommand, DemoDataSeeder, DemoSeedPlan,
+   DemoSeedReport, DemoCast, DemoWorkspaceSeeder; backend/src/test/java/com/tcms/DemoSeedReportTest.
+6. The public service interfaces of Tcms.Identity, Tcms.Crm, Tcms.Staffing, Tcms.Time, Tcms.Billing, Tcms.Work that
+   DemoWorkspaceSeeder's Java calls map to.
+
+Deliverable: `seed-demo-data [--force]` is a verb with the Java's usage, exit codes 0/1/2/3 and printed report.
+src/Tcms.Server/Seeding/ ports the six types above. Tcms.Server.UnitTests ports DemoSeedReportTest. Q1's
+SeedDemoDataTests for companies and people pass. The project-content assertions stay red on
+NotImplementedException("B3") from IDemoProjectSeeder's Pending registration. Ledger: the six types + nested →
+ported; TcmsApplication → dropped ("the host is Program.cs + TcmsApp").
+
+Traps:
+- Seed through each module's services in a company scope entered once per company; never INSERT a row a service
+  could create (the Java header's whole point).
+- A needed service that is `internal`: give it a public interface in its own module and record a dated D<n> (D14);
+  never InternalsVisibleTo Tcms.Server.
+- No --reset. Idempotence: a project with cases is skipped unless --force.
+- Exit 3 = completed with at least one refusal, which the report names; a note is not a refusal.
+- The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the
+  gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
+  wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
+
+Gate (own tests): from backend-dotnet/, `dotnet build Tcms.slnx`, `dotnet format Tcms.slnx --verify-no-changes`,
+`dotnet test tests/Tcms.Server.UnitTests`, `dotnet test tests/Tcms.ArchitectureTests`, `dotnet test
+tests/Tcms.IntegrationTests --filter "FullyQualifiedName~SeedDemoData|FullyQualifiedName~MigrateGherkinSource"`
+(B1's green; companies and people green; project content red on NotImplementedException("B3") only), the coverage
+floor over the files B2 touched, `uv run scripts/dotnet-port/check.py` from the repo root. Do not run the
+unfiltered suite. If the session runs over, split DemoWorkspaceSeeder's staffing/time/billing half into B2b and
+write its prompt below this one.
+
+Not in B2: projects, suites, cases, runs, documents (B3).
+
+Commit: `feat(dotnet): seed-demo-data command and workspace seeder (033 B2)`.
+Close out per the plan's "Close-out — every task" before you stop.
+````
+
+### B3 — `seed-demo-data`: projects, content and execution (be-dotnet, be)
+
+````
+Depends on: B2
+Agent: be-dotnet · Stack: be
+
+You are `be-dotnet`. Task B3 of docs/plans/033-dotnet-cutover.md: port the project, content and execution seeders,
+so seed-demo-data seeds everything the Java does.
+
+Read, in this order:
+1. CLAUDE.md, then docs/agent-context/be-dotnet.md.
+2. Plan 033: §3, §6 (the signals), D14, D17, task B3, B2's As built, and "Close-out — every task".
+3. src/Tcms.Server/Seeding/ as B2 left it; Q1's SeedDemoDataTests.
+4. The Java: backend/src/main/java/com/tcms/DemoProjectSeeder, DemoContent, DemoExecutionSeeder.
+5. The service interfaces they call: Tcms.Repository (case create), Tcms.Execution (results), Tcms.Documentation.
+
+Deliverable: every Q1 SeedDemoDataTests test passes on .NET. src/Tcms.Server/Seeding/ ports DemoProjectSeeder,
+DemoContent, DemoExecutionSeeder: cases with real keys, versions and hashes, test plans, doc pages, runs and results
+through the services, so the rollups move as in production. Span `operator.seed_demo_data` and metric
+`tcms.operator.seed.refusals` ({refusal}, attribute `element`), flushed before exit. Every `root` ledger row is
+non-pending.
+
+Traps:
+- DemoContent is data: C# records with the Java's exact strings.
+- Results go through the execution service; reporting's rollups recompute from execution.results_changed (031).
+- Metrics carry no id (026 §4).
+- The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the
+  gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
+  wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
+
+Gate (own tests): from backend-dotnet/, `dotnet build Tcms.slnx`, `dotnet format Tcms.slnx --verify-no-changes`,
+`dotnet test tests/Tcms.Server.UnitTests`, `dotnet test tests/Tcms.IntegrationTests --filter
+"FullyQualifiedName~SeedDemoData|FullyQualifiedName~MigrateGherkinSource"` (all green), the coverage floor over
+the files B2 and B3 touched, from the repo root `uv run scripts/dotnet-port/check.py --module root --strict`. Do
+not run the unfiltered suite.
+
+Not in B3: health (B4).
+
+Commit: `feat(dotnet): seed-demo-data projects, content and execution (033 B3)`.
+Close out per the plan's "Close-out — every task" before you stop.
+````
+
+### B4 — The health groups and the `health` verb (be-dotnet, be)
+
+````
+Depends on: B3
+Agent: be-dotnet · Stack: be
+
+You are `be-dotnet`. Task B4 of docs/plans/033-dotnet-cutover.md: serve the liveness and readiness probe groups,
+and add the `health` verb the image's HEALTHCHECK will run.
+
+Read, in this order:
+1. CLAUDE.md, then docs/agent-context/be-dotnet.md ("Endpoints", "Operator verbs").
+2. Plan 033: §5 (the decided shape), D3, D4, task B4, and "Close-out — every task". Plan 025 D34.
+3. backend-dotnet/src/Tcms.Server/HealthEndpoint.cs, DatabaseHealthCheck.cs, OperatorVerbs.cs, Program.cs;
+   tests/Tcms.Server.UnitTests/ContractRouteTableTests.cs; Q1's tests/Tcms.IntegrationTests/Ops/HealthGroupTests.cs.
+
+Deliverable: Q1's HealthGroupTests pass on .NET. /actuator/health/liveness (no checks) and /readiness (the
+database) answer per §5; /actuator/health's body is {"status":"UP","groups":["liveness","readiness"]}. `health
+[--url=…]` exits 0 (200 + UP), 1 (anything else), 2 (usage); default URL
+http://127.0.0.1:<first ASPNETCORE_HTTP_PORTS port, else 8080>/actuator/health/readiness; 3-second timeout; no host
+built; no telemetry. Tcms.Server.UnitTests covers the verb with a stub HttpMessageHandler (UP, 503 DOWN, refused,
+timeout, unreadable body, bad --url). ContractRouteTableTests' outside-the-prefix test expects the six health keys.
+
+Traps:
+- Tag the database check `readiness`; liveness maps with a predicate that selects no check.
+- The verb must finish within the probe's 5 s timeout: keep its own at 3 s.
+- One line to stderr on failure, nothing on success.
+- The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the
+  gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
+  wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
+
+Gate (own tests): from backend-dotnet/, `dotnet build Tcms.slnx`, `dotnet format Tcms.slnx --verify-no-changes`,
+`dotnet test tests/Tcms.Server.UnitTests`, `dotnet test tests/Tcms.IntegrationTests --filter
+"FullyQualifiedName~.Ops.|FullyQualifiedName~SeedDemoData|FullyQualifiedName~MigrateGherkinSource"`, the coverage
+floor over the files B4 touched. Do not run the unfiltered suite.
+
+Not in B4: the Dockerfile HEALTHCHECK line (I1).
+
+Commit: `feat(dotnet): health probe groups and the health verb (033 B4)`.
+Close out per the plan's "Close-out — every task" before you stop.
+````
+
+### O1 — Production telemetry: the backend side (observability-engineer-dotnet, be)
+
+````
+Depends on: B4
+Agent: observability-engineer-dotnet · Stack: be
+
+You are `observability-engineer-dotnet`. Task O1 of docs/plans/033-dotnet-cutover.md: make the deployed backend's
+OTel export safe to configure from an env file.
+
+Read, in this order:
+1. CLAUDE.md, then docs/agent-context/be-dotnet.md.
+2. Plan 033: §6, D10, task O1, and "Close-out — every task". Plan 026 §4 and O2's As built.
+3. backend-dotnet/src/Tcms.Http/Telemetry/*; tests/Tcms.Http.UnitTests (the telemetry tests);
+   tests/Tcms.Server.UnitTests/ConfigConventionTests.cs; deploy/local/README.md.
+
+Deliverable: OTEL_EXPORTER_OTLP_ENDPOINT empty or whitespace = unset (nothing exported, host and verbs).
+Tcms:Environment sets deployment.environment. One start-up log line, `telemetry export on
+(<scheme>://<host>:<port>)` or `telemetry export off`, never containing OTEL_EXPORTER_OTLP_HEADERS.
+Tcms.Http.UnitTests proves unset/empty/set and the log line with an in-memory logger. ConfigConventionTests refuses a
+committed OTEL_EXPORTER_OTLP_HEADERS value in any appsettings*.json.
+
+Traps:
+- Compose's `${VAR:-}` passes an empty string, not an absent variable: that is the case this task exists for.
+- If O2 already treats empty as unset, add only the test and say so in As built.
+- The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the
+  gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
+  wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
+
+Gate (own tests): from backend-dotnet/, `dotnet build Tcms.slnx`, `dotnet format Tcms.slnx --verify-no-changes`,
+`dotnet test tests/Tcms.Http.UnitTests`, `dotnet test tests/Tcms.Server.UnitTests`, the coverage floor over the
+files O1 touched; the telemetry smoke: `docker compose -f ../deploy/local/docker-compose.yml up -d`,
+`OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4317 dotnet test tests/Tcms.IntegrationTests --filter
+"FullyQualifiedName~SeedDemoData"`, `../deploy/local/smoke.sh <trace-id> tcms.operator.seed.refusals` (finds span
+operator.seed_demo_data), `docker compose -f ../deploy/local/docker-compose.yml down -v`. Do not run the
+unfiltered suite.
+
+Not in O1: deploy/compose.prod.yaml (I3); choosing a collector (open question 1).
+
+Commit: `feat(telemetry): empty endpoint is off, environment from config (033 O1)`.
+Close out per the plan's "Close-out — every task" before you stop.
+````
+
+### C1 — The contract checked against itself: conventions (be-dotnet, be)
+
+````
+Depends on: O1
+Agent: be-dotnet · Stack: be
+
+You are `be-dotnet`. Task C1 of docs/plans/033-dotnet-cutover.md: create tests/Tcms.ContractTests and port the
+contract's convention checks into it.
+
+Read, in this order:
+1. CLAUDE.md ("Working agreement": a catalogue-wide invariant needs a computed check), then
+   docs/agent-context/be-dotnet.md.
+2. Plan 033: D2, D15, task C1, and "Close-out — every task". Plan 025 D9, D15, D20, D23.
+3. backend-dotnet/src/Tcms.Server/ContractDocument.cs, ContractOperation.cs, RouteKey.cs;
+   tests/Tcms.Server.UnitTests/ContractRouteTableTests.cs and its .csproj (the openapi.yaml link).
+4. The Java, rule by rule: backend/src/test/java/com/tcms/contract/OpenApiContract.java,
+   ContractConventionTest.java.
+
+Deliverable: tests/Tcms.ContractTests (NUnit, Docker-free, references Tcms.Server, openapi.yaml linked into its
+output, added to Tcms.slnx) holds OpenApiContract (YAML parsed as written) and ContractConventionTests porting every
+rule of ContractConventionTest: a client error on every operation, `required` on every object schema, every
+exemption still exempts something, nullable references wrapped, path items declare only path parameters, and the
+pairing rules in their .NET reading (D2: computed from the endpoint metadata). ContractRouteTableTests moved here by
+`git mv`. Every test passes; what they find is fixed in src/. Ledger rows OpenApiContract* and ContractConventionTest
+→ ported.
+
+Traps:
+- YamlDotNet, as ContractDocument does; Microsoft.OpenApi's reader refuses the file (025 D23).
+- Port each exemption with its reason; one that exempts nothing on .NET is deleted and named in As built.
+- Each pairing rule's .NET reading is a dated D<n> in plan 033.
+- No change to openapi.yaml.
+- The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the
+  gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
+  wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
+
+Gate (own tests): from backend-dotnet/, `dotnet build Tcms.slnx`, `dotnet format Tcms.slnx --verify-no-changes`,
+`dotnet test tests/Tcms.ContractTests`, `dotnet test tests/Tcms.Server.UnitTests`, `dotnet test
+tests/Tcms.ArchitectureTests`, the coverage floor over any src/ file C1 changed, `uv run
+scripts/dotnet-port/check.py` from the repo root. Do not run the unfiltered suite. If over budget, the four pairing
+rules become C1b; write its prompt below this one.
+
+Not in C1: enums, parameter binding, error bodies (C2).
+
+Commit: `test(dotnet): contract convention checks in Tcms.ContractTests (033 C1)`.
+Close out per the plan's "Close-out — every task" before you stop.
+````
+
+### C2 — The contract against the server: enums, parameter binding and error bodies (be-dotnet, be)
+
+````
+Depends on: C1
+Agent: be-dotnet · Stack: be
+
+You are `be-dotnet`. Task C2 of docs/plans/033-dotnet-cutover.md: port the contract's enum, parameter-binding and
+error-body checks against the .NET server.
+
+Read, in this order:
+1. CLAUDE.md, then docs/agent-context/be-dotnet.md ("Errors", "JSON", "Endpoints").
+2. Plan 033: D2, task C2, C1's As built, and "Close-out — every task". Plan 025 D20, D22.
+3. tests/Tcms.ContractTests as C1 left it; src/Tcms.Http/ProblemResults, ContainerProblems;
+   src/Tcms.Server/TcmsExceptionHandler.cs, ContainerProblemPages.cs.
+4. The Java, rule by rule: backend/src/test/java/com/tcms/contract/ContractEnumTest.java,
+   ContractParameterBindingTest.java, ErrorBodyPolicyTest.java.
+
+Deliverable: ContractEnumTests, ContractParameterBindingTests and ErrorBodyPolicyTests in tests/Tcms.ContractTests
+port every rule of the three Java classes; the server half runs over a TestServer host with no database. Every test
+passes; what they find is fixed in src/. Every `contract` ledger row → ported.
+
+Traps:
+- Parameter binding: use whichever of IParameterBindingMetadata or the handler MethodInfo's [FromQuery]/[FromForm]
+  parameters the pinned framework exposes, and say which in As built.
+- .NET has one refusal writer, not Spring's two: port "both envelopes" as "every refusal path writes the same keys"
+  and record it as a dated D<n>.
+- No change to openapi.yaml.
+- The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the
+  gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
+  wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
+
+Gate (own tests): from backend-dotnet/, `dotnet build Tcms.slnx`, `dotnet format Tcms.slnx --verify-no-changes`,
+`dotnet test tests/Tcms.ContractTests`, `dotnet test tests/Tcms.Server.UnitTests`, the coverage floor over any src/
+file C2 changed, `uv run scripts/dotnet-port/check.py --module contract,root --strict` from the repo root. Do not
+run the unfiltered suite. If over budget, ErrorBodyPolicyTests' server half becomes C2b; write its prompt below
+this one.
+
+Not in C2: any contract change.
+
+Commit: `test(dotnet): contract enums, parameter binding and error bodies (033 C2)`.
+Close out per the plan's "Close-out — every task" before you stop.
+````
+
+### W1 — The app walked against both backends, side by side (qa-explorer, qa)
+
+````
+Depends on: C2
+Agent: qa-explorer · Stack: qa
+
+You are `qa-explorer`. Task W1 of docs/plans/033-dotnet-cutover.md: walk every screen of the SPA against the .NET
+backend and the Java backend side by side, and record every difference. Fix nothing.
+
+Read, in this order:
+1. CLAUDE.md ("Commands", "Driving resilience behaviour").
+2. Plan 033: §3, task W1, and "Close-out — every task".
+3. docs/business-model/INDEX.md and the headings of docs/business-model/areas/*.md (the areas to cover).
+
+Deliverable: docs/audits/033-dotnet-parity-walk.md — per area (the six of docs/business-model/areas/, plus tracker
+and board, time, staffing, clients, billing, reporting, administration): every difference between the two
+backends, with the screen, the steps, both backends' network responses and a screenshot, or "no difference".
+
+Run:
+- Java: `cp -n .env.example .env && docker compose up -d --build`, then `docker compose run --rm backend
+  seed-demo-data`.
+- .NET: `docker compose --profile dotnet up -d --build backend-dotnet`, then `docker compose --profile dotnet run
+  --rm backend-dotnet seed-demo-data`. Each prints the sign-in addresses and the shared password.
+- Two dev servers: `npm run dev` with VITE_API_PROXY_TARGET=http://localhost:8080, and a second on another port
+  with http://localhost:8082.
+- Once per backend: tcmsFaults.expire() and tcmsFaults.status(503, 30) in the console; session recovery and retry
+  must behave alike.
+
+Traps:
+- After changing frontend/.env.local, kill vite and `rm -rf node_modules/.vite`, or the page renders blank.
+- The two seeds create different ids: compare shapes, counts and behaviour, not ids.
+- A difference where the .NET matches openapi.yaml and the Java does not is still a finding; say which side matches
+  the contract.
+
+Gate: none — an exploratory walk writes a report and no code. Check: every area named above has a section with its
+findings or "no difference". Stop both stacks (`docker compose --profile dotnet down`; `-v` only for volumes you
+created).
+
+Not in W1: fixing anything (P1).
+
+Commit: `docs(audits): 033 parity walk, Java vs .NET (033 W1)`.
+Close out per the plan's "Close-out — every task" before you stop.
+````
+
+### P1 — Parity, gated once while the Java still exists (be-dotnet, be)
+
+````
+Depends on: W1
+Agent: be-dotnet · Stack: be
+
+You are `be-dotnet`. Task P1 of docs/plans/033-dotnet-cutover.md: run everything once while the Java still exists,
+fix what fails and every W1 finding, and record the port's final counts. This is the last task that runs the Java.
+
+Read, in this order:
+1. CLAUDE.md, then docs/agent-context/be-dotnet.md.
+2. Plan 033: Status, D1, D8, D15, task P1, every As built so far, and "Close-out — every task".
+3. docs/audits/033-dotnet-parity-walk.md (W1's findings).
+
+Deliverable: in one run, every .NET test project passes, the integration suite included; every BothBackends test
+passes against Java; ContractRouteTableTests prints "stubbed 0 of 310"; `check.py --strict` (every module) passes;
+no `Category("Awaits-` is left; frontend `npm run build` + `npm run test:run` and packages `npm run build` +
+`npm run test:run --workspaces` pass; the CLI answers `help` and one read command from it against the seeded .NET
+backend. Every W1 finding is fixed in backend-dotnet/ or recorded as a dated D<n> where the Java was the defect. As
+built records check.py's final per-module counts and the integration suite's wall time.
+
+Gate (D1 — the whole set, once, while the Java exists):
+  uv run scripts/dotnet-port/inventory.py && uv run scripts/dotnet-port/check.py --strict
+  grep -rn 'Category("Awaits-' backend-dotnet/tests        # → nothing
+  cd backend-dotnet && dotnet build Tcms.slnx && dotnet format Tcms.slnx --verify-no-changes
+  for p in tests/*/; do case "$p" in *IntegrationTests*) ;; *) dotnet test "$p" || break ;; esac; done
+  dotnet test tests/Tcms.ContractTests --filter "FullyQualifiedName~ContractRouteTable" --logger "console;verbosity=detailed"   # stubbed 0 of 310
+  time dotnet test tests/Tcms.IntegrationTests
+  (cd .. && cp -n .env.example .env && COMPOSE_PROJECT_NAME=tcms-p1 docker compose up -d --build) && TCMS_TEST_TARGET=java COMPOSE_PROJECT_NAME=tcms-p1 dotnet test tests/Tcms.IntegrationTests --filter "TestCategory=BothBackends"
+  (cd ../frontend && npm install && npm run build && npm run test:run)
+  (cd ../packages && npm install && npm run build && npm run test:run --workspaces)
+  (cd .. && COMPOSE_PROJECT_NAME=tcms-p1 docker compose --profile dotnet up -d --build backend-dotnet && COMPOSE_PROJECT_NAME=tcms-p1 docker compose --profile dotnet run --rm backend-dotnet seed-demo-data)
+  TCMS_URL=http://localhost:8082 TCMS_TOKEN=<an API token minted on .NET> node ../packages/cli/dist/main.js help, then one read command it lists
+  the coverage floor over the src/ files P1 changed
+  COMPOSE_PROJECT_NAME=tcms-p1 docker compose --profile dotnet down -v   (and remove .env if this run created it)
+
+Traps:
+- The frontend and packages suites run against fetch doubles checked against openapi.yaml: they prove the contract,
+  not the backend. Say so in As built; W1 and the CLI call are the end-to-end evidence.
+- The fix loop: reproduce each failure with the narrowest filter, fix it, rerun only what failed, then the whole set
+  once to close. A failure that moves between runs is an isolation defect fixed in the harness, never retried.
+- Edit nothing outside backend-dotnet/ and this plan.
+- The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the
+  gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
+  wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
+
+Commit: `chore(dotnet): parity proven against Java (033 P1)`.
+Close out per the plan's "Close-out — every task" before you stop.
+````
+
+### Q2 — One target: `BothBackends` and `DotnetOnly` retired (qa-api-dotnet, qa)
+
+````
+Depends on: P1
+Agent: qa-api-dotnet · Stack: qa
+
+You are `qa-api-dotnet`. Task Q2 of docs/plans/033-dotnet-cutover.md: retire the Java target so the integration
+suite has one target and plain tests.
+
+Read, in this order:
+1. CLAUDE.md, then docs/agent-context/qa-api-dotnet.md.
+2. Plan 033: D5, task Q2, P1's As built (its TRX location), and "Close-out — every task".
+3. backend-dotnet/tests/Tcms.IntegrationTests/Harness/: Target, TargetBackend, ComposeEnvironment, ApiClient,
+   SessionTokenProvider, OperatorVerbRunner, BothBackendsTest, DotnetOnlyTest, IntegrationSuite; SuiteSetup.cs.
+
+Deliverable: one target. `grep -rnE 'BothBackends|DotnetOnly|TCMS_TEST_TARGET|ForJava|TargetBackend'
+backend-dotnet/tests` prints nothing. Bases renamed `ApiTest` and `InProcessTest` (git mv). `dotnet test
+tests/Tcms.IntegrationTests` passes with the same per-class pass counts as P1's run, compared from the two TRX files.
+
+Traps:
+- Script the edit (sed over *.cs, git mv the two bases) and read the diff back: any hunk touching more than a
+  category attribute, a base-class name or a using is a defect.
+- SessionTokenProvider keeps the real POST /auth/login; only the target switch goes.
+- The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the
+  gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
+  wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user. (D5: removing
+  the category and renaming the base is harness, not assertion.)
+
+Gate (own tests): from backend-dotnet/, `dotnet build Tcms.slnx`, `dotnet format Tcms.slnx --verify-no-changes`,
+`dotnet test tests/Tcms.IntegrationTests --logger "trx;LogFileName=q2.trx"`, the per-class comparison with P1's
+TRX, the grep above. Do not run the unit projects.
+
+Not in Q2: CI's TCMS_TEST_TARGET line (I2); the tree rename (I1).
+
+Commit: `test(dotnet): one target, plain integration tests (033 Q2)`.
+Close out per the plan's "Close-out — every task" before you stop.
+````
+
+### I1 — The tree: Java deleted, .NET renamed, compose and the image (devops-engineer, infra)
+
+````
+Depends on: Q2, B4
+Agent: devops-engineer · Stack: infra
+
+You are `devops-engineer`. Task I1 of docs/plans/033-dotnet-cutover.md: delete the Java backend, make the .NET
+solution `backend/`, and run it by default in compose on 8080 with a Docker HEALTHCHECK.
+
+Read, in this order:
+1. CLAUDE.md ("Commands", "Git workflow"), then docs/agent-context/devops-engineer.md.
+2. Plan 033: §4 (the table is your file list), §5, D4, D6, D7, D9, D16, task I1, and "Close-out — every task".
+   Plan 025 I1's As built (the dotnet profile, the Dockerfile's stages) and D24.
+3. compose.yaml, backend-dotnet/Dockerfile, backend-dotnet/Dockerfile.dockerignore, .env.example,
+   .env.lane-b.example, .gitignore, .claude/settings.json, the `paths:` lines of .claude/rules/be-dotnet/*.md and
+   .claude/rules/qa-dotnet/*.md.
+4. Every options class bound with ValidateOnStart and every ConnectionStrings:* key under backend-dotnet/src (grep):
+   the settings compose's backend must supply.
+
+Deliverable: backend/ is the .NET solution and holds no Java; docs/dotnet-port/ holds the four frozen TSVs;
+scripts/dotnet-port/ is gone; `grep -rn backend-dotnet backend .claude compose.yaml .env.example .env.lane-b.example
+--exclude-dir=bin --exclude-dir=obj` prints nothing; backend/Dockerfile has `HEALTHCHECK --interval=30s
+--timeout=5s --start-period=90s --retries=3 CMD ["dotnet", "Tcms.Server.dll", "health"]`; compose runs postgres,
+migrate (one shot, owner connection only), backend (.NET, 127.0.0.1:${BACKEND_PORT:-8080}:8080, app connection
+only, every required setting mapped from the existing .env names), keycloak — no profile, volumes pgdata and
+tcmsblobs; DOTNET_* gone from both env templates; the Gradle block gone from .gitignore; rule `paths:` say
+backend/; jdtls-lsp no longer enabled; docs/agent-context/be-java.md deleted.
+
+Order: `git mv backend-dotnet/port docs/dotnet-port`; `git rm -r backend scripts/dotnet-port`; `git mv
+backend-dotnet backend`; then the in-tree paths of §4 (Dockerfile COPY lines and .dockerignore included).
+
+Traps:
+- The .csproj links (../../../docs/specs/…, ../../../frontend/src/lib/permissions.ts) keep working: same depth.
+- Rewrite or strike through (→ superseded) compose comments about Flyway, Spring and the profile; keep the
+  reasoning that still holds (127.0.0.1 binds, required passwords, named blob volume).
+- packages' citedFiles.test.ts goes red with this commit by decision (D16); do not touch packages/.
+- No push (D11): the lab would migrate over a Java database.
+- The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the
+  gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
+  wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
+
+Gate (own tests): the grep above; `cd backend && dotnet build Tcms.slnx && dotnet format Tcms.slnx
+--verify-no-changes`, one `dotnet test` per project under tests/ except Tcms.IntegrationTests, `dotnet test
+tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Ops.|FullyQualifiedName~.Schema."`; from the root `docker
+build -f backend/Dockerfile .`; `COMPOSE_PROJECT_NAME=tcms-i1 docker compose up -d --build`, poll `docker inspect -f
+'{{.State.Health.Status}}' tcms-i1-backend-1` to `healthy` (90 s), `curl -fsS
+localhost:8080/actuator/health/readiness`, `COMPOSE_PROJECT_NAME=tcms-i1 docker compose run --rm backend
+seed-demo-data` (exit 0), `docker compose config --services` (postgres migrate backend keycloak),
+`COMPOSE_PROJECT_NAME=tcms-i1 docker compose down -v`. Do not run the unfiltered suite.
+
+Not in I1: CI (I2), deploy (I3), citations (S1, S2), CLAUDE.md and other documents (DOC1).
+
+Commit: `feat!: the .NET backend is backend/; Java deleted (033 I1)`.
+Close out per the plan's "Close-out — every task" before you stop.
+````
+
+### S1 — The citation check reads the .NET tree (tooling-engineer, ts)
+
+````
+Depends on: I1
+Agent: tooling-engineer · Stack: ts
+
+You are `tooling-engineer`. Task S1 of docs/plans/033-dotnet-cutover.md: point the cited-files and tier-claims
+checks at the C# backend, so a comment naming a file that does not exist fails again.
+
+Read, in this order:
+1. CLAUDE.md ("Test-harness rules the suites enforce": Cited files, Tier claims).
+2. Plan 033: §7 (the computed breakage and the rule to build), D6, D16, task S1, and "Close-out — every task".
+3. packages/client/src/test/corpus.ts, citedFiles.test.ts (EXTENSIONS, PATH, the three javadoc patterns,
+   CITED_BUT_ABSENT_BY_DECISION, the resolve rule), tierClaims.test.ts (how it uses CORPUS and proseOf).
+4. docs/dotnet-port/java-inventory.tsv (the `file` column) and ledger.tsv (`dotnet_type`).
+
+Deliverable: `npx vitest run src/test/citedFiles.test.ts src/test/tierClaims.test.ts` passes in packages/client.
+corpus.ts scans backend/src, backend/tests, backend/tools for .cs, skipping *.g.cs; each root contributes files and
+citations. citedFiles.test.ts finds C# citations (backticks, <c>…</c>) and resolves a .java name against
+java-inventory.tsv's `file` column. proseOf reads .cs comments. packages/client/src/core/identifiers.ts and
+corpus.ts cite files that exist: a live-authority citation names the .NET file, a history citation stays.
+
+Traps:
+- Add cs|csproj|slnx|props to EXTENSIONS; strike the javadoc patterns' prose through with "→ superseded", never
+  delete the history.
+- An unresolved C# citation is fixed at its comment in backend/** only when it is a live-authority citation; a
+  history citation resolves through the inventory rule.
+- "Excuses nothing that has stopped needing it" may fire on entries only the Java cited: take them out.
+- public.patch patches this file; I2 regenerates it. Do not touch scripts/publish-public/.
+
+Gate (own tests): in packages/: `npm run build`, `npm run lint --workspaces`, `cd client && npx vitest run
+src/test/citedFiles.test.ts src/test/tierClaims.test.ts src/core`. No product code changes, so no coverage floor
+applies; say so in As built. Do not run the unfiltered suite.
+
+Not in S1: frontend/src (S2).
+
+Commit: `test(packages): cited files and tier claims read the C# backend (033 S1)`.
+Close out per the plan's "Close-out — every task" before you stop.
+````
+
+### S2 — The frontend's citations of the Java (fe-react, fe)
+
+````
+Depends on: S1
+Agent: fe-react · Stack: fe
+
+You are `fe-react`. Task S2 of docs/plans/033-dotnet-cutover.md: repoint the frontend's comments that cite the
+deleted Java backend at the .NET files that hold the same rule today.
+
+Read, in this order:
+1. CLAUDE.md ("Test-harness rules": Cited files; "Write superseded decisions and their reversal into the docs").
+2. Plan 033: §7, task S2, S1's As built, and "Close-out — every task".
+3. The five files: frontend/src/lib/attachments.ts, features/dashboard/DashboardPage.tsx, app/noVelocity.test.ts,
+   lib/reportDocument.ts, features/runs/ExecutionPage.test.tsx.
+4. docs/dotnet-port/ledger.tsv to find each .NET file (`dotnet_type`); confirm it exists on disk.
+
+Deliverable: the five files cite the .NET counterparts: application.yml's limits → the storage options;
+HealthTileOrderTest.java → its .NET port; build.gradle.kts's declared inputs → Tcms.ArchitectureTests'
+NoVelocityAnywhereTests; ReportDocument.java → its .NET port. A Gradle-specific argument is rewritten or struck
+through with "→ superseded". S1's citedFiles.test.ts and tierClaims.test.ts pass.
+
+Traps:
+- Comments only; no behaviour change.
+- Never guess a .NET file name; the ledger and the disk decide.
+
+Gate (own tests): in frontend/: `npm run build`, `npm run lint`, `npx vitest run src/app/noVelocity.test.ts
+src/features/dashboard src/features/runs/ExecutionPage.test.tsx`; in packages/client: `npx vitest run
+src/test/citedFiles.test.ts src/test/tierClaims.test.ts` (run only). No coverage floor (comments only). Do not run
+the unfiltered suite.
+
+Not in S2: any SPA behaviour.
+
+Commit: `docs(frontend): cite the .NET backend (033 S2)`.
+Close out per the plan's "Close-out — every task" before you stop.
+````
+
+### I2 — CI and the public mirror run the .NET backend (devops-engineer, infra)
+
+````
+Depends on: S2
+Agent: devops-engineer · Stack: infra
+
+You are `devops-engineer`. Task I2 of docs/plans/033-dotnet-cutover.md: make ci.yml, tests.yml and the public
+mirror build and test the .NET backend, and nothing Java.
+
+Read, in this order:
+1. CLAUDE.md ("What CI does and does not run", "There are two repositories"), then
+   docs/agent-context/devops-engineer.md.
+2. Plan 033: §4, D8, task I2, and "Close-out — every task".
+3. .github/workflows/ci.yml (jobs backend, backend-dotnet, lab, public), tests.yml (backend, backend-dotnet).
+4. scripts/publish-public/: publish.sh (header), public.patch, overlay/.github/workflows/ci.yml, strip-paths.txt,
+   forbidden.txt.
+
+Deliverable: ci.yml `backend` = build, `dotnet format --verify-no-changes`, one `dotnet test` per *.UnitTests,
+Tcms.ArchitectureTests, Tcms.ContractGen.Tests, Tcms.ContractTests, gating lab and public; the Java job and the
+backend-dotnet job are gone; no uv/pytest/check.py step. tests.yml `backend` = the whole solution nightly, no
+TCMS_TEST_TARGET. The overlay ci.yml's backend builds and runs every test on ubuntu-latest. public.patch applies,
+with an [Ignore] hunk per .NET test that reads deploy/ (computed) and no Java hunk. actionlint passes;
+`scripts/publish-public/publish.sh --out <scratch>` exits 0 over the committed tree.
+
+Traps:
+- Compute the [Ignore] set: `grep -rlnE 'deploy/(compose\.prod|deploy\.sh|README|shanks)' backend/tests`; wording
+  `[Ignore("deploy/… is not part of the public copy of this repository")]`, as the Java hunk said. The private
+  tests are not edited.
+- publish.sh clones committed master: commit first (close-out step 5), then run it and the public copy's
+  `dotnet build` + the ignored projects' tests; fix a failure in a follow-up commit before deleting your prompt.
+- Regenerate public.patch against a fresh copy; re-anchor its CLAUDE.md hunk on today's text (DOC1 will again).
+- Keep comments whose reasoning still holds; strike through the compile-only argument (→ superseded).
+- No push, no `gh workflow run` (H1).
+
+Gate (own tests): `actionlint .github/workflows/*.yml scripts/publish-public/overlay/.github/workflows/ci.yml`; the
+backend job's steps in a `git archive HEAD` copy; after the commit, `scripts/publish-public/publish.sh --out
+"$SCRATCH/tcms-public"` (exit 0), then in that copy `cd backend && dotnet build Tcms.slnx` and `dotnet test` on each
+project with an [Ignore] hunk (those tests skipped). Do not run the unfiltered suite.
+
+Not in I2: deploy.yml (I3).
+
+Commit: `ci: build, test and publish the .NET backend (033 I2)`.
+Close out per the plan's "Close-out — every task" before you stop.
+````
+
+### I3 — Production deploys the .NET backend (devops-engineer, infra)
+
+````
+Depends on: I1
+Agent: devops-engineer · Stack: infra
+
+You are `devops-engineer`. Task I3 of docs/plans/033-dotnet-cutover.md: make the production compose, the deploy
+workflow and script, and host provisioning run the .NET backend, and write the operator's cutover runbook.
+
+Read, in this order:
+1. CLAUDE.md, then docs/agent-context/devops-engineer.md.
+2. Plan 033: §4, §6, §8 (the order the runbook follows), D9, D10, D11, task I3, I1's As built (the computed
+   settings list), and "Close-out — every task".
+3. deploy/compose.prod.yaml (whole), deploy/deploy.sh, .github/workflows/deploy.yml (jobs image, deploy, lab: the
+   compose sync, pull/up, health wait, rollback text), deploy/shanks/provision-host.sh (the env template and the
+   database/role creation), deploy/postgres/initdb/10-tcms-roles.sql, deploy/shanks/Caddyfile (the /actuator/*
+   handle), deploy/README.md.
+
+Deliverable: compose.prod.yaml runs `migrate` (one shot, owner credentials from DB_MIGRATION_USER/PASSWORD) then
+`backend` (app credentials, D9's mapping computed from the code, §6's OTEL_* and TCMS_ENVIRONMENT pass-through,
+no SPRING_* or JVM variable), and `config -q` passes against a scratch env with D9's names. deploy.yml's image job
+uses `context: .` and `file: backend/Dockerfile`; deploy.yml and deploy.sh print `migrate`'s logs when the health
+wait fails. provision-host.sh writes D9's names. The Caddyfile keeps /actuator/* refused (comment names the two
+group paths). deploy/README.md has "Cutting an instance over to the .NET backend": the env-file diff, the wipe and
+re-create commands derived from provision-host.sh and 10-tcms-roles.sql, the blob directories (owned by 10001), and
+the re-provision commands, in §8's order. The private-CA note becomes SSL_CERT_FILE/SSL_CERT_DIR.
+
+Traps:
+- The rehearsal override (blob paths → scratch dirs, the pinned subnet moved if it collides) lives in the scratch
+  directory and is never committed.
+- Rewrite the mem_limit comments for .NET (they couple to JDK_JAVA_OPTIONS); keep the three bounds and why.
+- Never ssh, push or dispatch; the runbook is written, not run (D11).
+
+Gate (own tests): `docker compose -f deploy/compose.prod.yaml --env-file "$SCRATCH/tcms.env" config -q`;
+`actionlint .github/workflows/deploy.yml`; `bash -n deploy/deploy.sh deploy/shanks/provision-host.sh`, shellcheck
+on both when installed (else say so); rehearsal: `COMPOSE_PROJECT_NAME=tcms-i3 docker compose up -d postgres`,
+`docker build -f backend/Dockerfile -t ghcr.io/akotrulev/tcms-backend:0.0.0-rehearsal .`, `TCMS_VERSION=0.0.0-rehearsal
+docker compose -p tcms-i3-prod -f deploy/compose.prod.yaml -f "$SCRATCH/rehearsal.override.yaml" --env-file
+"$SCRATCH/tcms.env" up -d`; migrate exits 0; backend `healthy` within 90 s; `down -v` for both projects. No test
+suite: this task writes no code under test.
+
+Not in I3: any deployed box (H1).
+
+Commit: `deploy: production runs the .NET backend, with a cutover runbook (033 I3)`.
+Close out per the plan's "Close-out — every task" before you stop.
+````
+
+### R1 — Plan 024 re-based on the .NET tree (solution-planner, docs)
+
+````
+Depends on: none
+Agent: solution-planner · Stack: docs
+
+You are `solution-planner`. Task R1 of docs/plans/033-dotnet-cutover.md: re-base plan 024's §1, §3 and §5 on the
+.NET backend, as 024's own pause note asks, without lifting the pause.
+
+Read, in this order:
+1. CLAUDE.md.
+2. Plan 033: §4 (the tree after I1), D12, task R1, and "Close-out — every task".
+3. docs/plans/024-ai-first-workspace-system.md: the header and Status, §1, §3, §5.
+4. docs/plans/implemented/032-…md §3 and the §3 tables of 026–031 (the .NET project per Java module).
+
+Deliverable: 024's §1, §3, §5 name the .NET tree as it is after 033 I1 (backend/src/Tcms.<Module>,
+backend/tests/…) and the agents be-dotnet, qa-api-dotnet, qa-ui-dotnet; no Java path, be-java or qa-*-java left in
+them. 024's Status stays paused and names 033 G1 as the condition (DOC1 lifts it).
+
+Traps:
+- Edit only §1, §3, §5 and the Status line; not 024's features, decisions or answered questions.
+- Name the tree after the rename (backend/), even while backend-dotnet/ still exists; say so in one line in 024.
+
+Gate: none — a plan edit. Check: `grep -nE 'backend/src/main/java|be-java|qa-[a-z]+-java|gradle'
+docs/plans/024-ai-first-workspace-system.md` prints nothing inside §1, §3, §5.
+
+Not in R1: lifting the pause (DOC1).
+
+Commit: `docs(plans): 024 re-based on the .NET backend (033 R1)`.
+Close out per the plan's "Close-out — every task" before you stop.
+````
+
+### G1 — The whole plan, gated once on the renamed tree (be-dotnet, be)
+
+````
+Depends on: I2, I3
+Agent: be-dotnet · Stack: be
+
+You are `be-dotnet`. Task G1 of docs/plans/033-dotnet-cutover.md: run every test and check once on the renamed tree,
+fix what fails, prove the telemetry, and write the state H1 starts from.
+
+Read, in this order:
+1. CLAUDE.md (still Java-shaped until DOC1; the plan outranks it here), then docs/agent-context/be-dotnet.md.
+2. Plan 033: Status, §5, §6, §8, task G1, every As built, Decisions from D19 on, and "Close-out — every task".
+3. deploy/local/README.md (the stack and smoke.sh).
+
+Deliverable: every test of the .NET solution passes in one run from backend/; frontend and packages builds, lint
+and suites pass; the image builds; the compose stack is healthy and seeds; actionlint passes; publish.sh --out
+succeeds; branch coverage ≥ 80% over the code this plan wrote; the telemetry smoke finds §6's signals. Status names
+what is built, what is unverified, and H1's starting state (the commits to push, the env-file diff from
+deploy/README.md, the lab wipe first).
+
+Gate (this is the last runnable task, so it runs the whole set once more across the plan, in run order):
+  cd backend && dotnet build Tcms.slnx && dotnet format Tcms.slnx --verify-no-changes
+  for p in tests/*/; do case "$p" in *IntegrationTests*) ;; *) dotnet test "$p" || break ;; esac; done
+  dotnet test tests/Tcms.IntegrationTests
+  cd .. && docker build -f backend/Dockerfile .
+  cp -n .env.example .env && COMPOSE_PROJECT_NAME=tcms-g1 docker compose up -d --build   (poll docker inspect tcms-g1-backend-1 → healthy)
+  COMPOSE_PROJECT_NAME=tcms-g1 docker compose run --rm backend seed-demo-data   (→ 0)
+  (cd frontend && npm install && npm run build && npm run lint && npm run test:run)
+  (cd packages && npm install && npm run build && npm run lint --workspaces && npm run test:run --workspaces && npm run pack:release -- --version 0.0.0 --out "$SCRATCH/rel")
+  actionlint .github/workflows/*.yml && scripts/publish-public/publish.sh --out "$SCRATCH/tcms-public"
+  base=$(git log --diff-filter=A --format=%h -1 -- docs/plans/033-dotnet-cutover.md)
+  git diff -M --name-status "$base" HEAD -- backend/src | awk '$1=="A"||$1=="M"||($1 ~ /^R/ && $1!="R100"){print $NF}'
+    → the coverage floor over exactly those files, minus *.g.cs and scaffolded Persistence/ mappings, ≥ 80% branches
+  docker compose -f deploy/local/docker-compose.yml up -d
+  (cd backend && OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4317 dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Operator.")
+  deploy/local/smoke.sh <trace-id> tcms.operator.seed.refusals   (+ span operator.migrate_gherkin_source)
+  docker compose -f deploy/local/docker-compose.yml down -v
+  COMPOSE_PROJECT_NAME=tcms-g1 docker compose down -v   (remove .env if this run created it)
+
+Traps:
+- Without -M every file I1 renamed counts as written by this plan; R100 renames are not this plan's code.
+- The fix loop: narrowest filter, fix, rerun only what failed, then the whole set once. A failure that moves
+  between runs is an isolation defect, never retried until green.
+- A Q test believed wrong (any D<n> from P1 on) is resolved with the user here, never by editing it.
+- Write no documentation (DOC1, DOC2). No push (H1).
+
+Commit: `chore: 033 gated whole on the .NET backend (033 G1)`.
+Close out per the plan's "Close-out — every task" before you stop.
+````
+
+### DOC1 — The repository's own documents describe the .NET backend (documenter, docs)
+
+````
+Depends on: G1, R1
+Agent: documenter · Stack: docs
+
+You are `documenter`. Task DOC1 of docs/plans/033-dotnet-cutover.md: make CLAUDE.md, the specs and the
+agent-context files describe the .NET backend that now runs, from the code at HEAD, and lift plan 024's pause.
+
+Read, in this order:
+1. CLAUDE.md (whole: it is the main subject).
+2. Plan 033: §4, §5, §6, D3–D10, D12, task DOC1, every As built (leads, not evidence), and
+   "Close-out — every task".
+3. The code each claim rests on: backend/src/Tcms.Server/TcmsApp.cs, Program.cs, OperatorVerbs.cs,
+   HealthEndpoint.cs, MigrateVerb.cs; backend/src/Tcms.Tenancy/Persistence/CompanyConnectionInterceptor.cs,
+   TcmsDbContext.cs; backend/tests/Tcms.ArchitectureTests/ModuleRules.cs; `ls backend/db/migrations`;
+   compose.yaml; .github/workflows/ci.yml, tests.yml.
+4. docs/specs/tenancy-invariants.md, docs/specs/parallel-work-rules.md, docs/agent-context/be-dotnet.md,
+   qa-api-dotnet.md, devops-engineer.md, tooling-engineer.md, be-planner.md, data-architect.md; README.md.
+
+Deliverable: CLAUDE.md describes the .NET backend:
+- What this is: ASP.NET Core + React.
+- Authoritative documents: three generated contract copies, the third at backend/src/Tcms.Http/Contract/.
+- Commands: the backend/ block with dotnet, migrate, health and the six verbs of the Java's OperatorCommands.java
+  (provision-company, issue-invitation, grant-instance-admin, export-company, migrate-gherkin-source,
+  seed-demo-data).
+- CI: D8.
+- Harness rules: Out-of-source inputs retired with Gradle's cache; the cited-files corpus is backend/{src,tests,tools}.
+- Tenancy: the DI-scoped context, CompanyConnectionInterceptor, and the @Transactional trap replaced by
+  CompanyContextMissingException.
+- Backend: projects per module, ModuleRules, DbUp as tcms_owner with the real V count, SchemaModelTests,
+  warnings as errors.
+- Working agreement: the ${VAR:?} trap for .NET configuration.
+- Plugin skills: the Java gone.
+- Lane B ports.
+Every superseded statement is struck through with "→ superseded". The two specs, the six agent-context files and
+README.md agree. 024's pause line becomes "Resumed (033 G1, <date>)".
+
+Traps:
+- Every claim from the code at HEAD; "There is exactly one migration" is stale (count the files).
+- public.patch carries a CLAUDE.md hunk: after your commit run `scripts/publish-public/publish.sh --out
+  "$SCRATCH/tcms-public"`; if the patch no longer applies, re-anchor that hunk with the same public edits in a
+  follow-up commit.
+- README.md is compared with the roles spec by packages' matrixCopies test: keep the matrix untouched.
+
+Gate (own tests): the documenter's doc lint over the documents you touched; `cd packages/client && npx vitest run
+src/test/matrixCopies.test.ts src/test/citedFiles.test.ts`; after the commit, publish.sh --out exits 0.
+
+Not in DOC1: docs/features.md, deploy/README.md, docs/business-model/, the delivery note (DOC2, after H1).
+
+Commit: `docs: CLAUDE.md, specs and agent context describe the .NET backend (033 DOC1)`.
+Close out per the plan's "Close-out — every task" before you stop.
+````
+
+### DOC2 — Operators' documents and the delivery note (documenter, docs)
+
+````
+Depends on: H1, DOC1
+Agent: documenter · Stack: docs
+
+You are `documenter`. Task DOC2 of docs/plans/033-dotnet-cutover.md: bring the operator documents in line with the
+cutover as H1 actually ran it, re-trace business behaviour where the port changed it, write the delivery note, and
+file the plan.
+
+Read, in this order:
+1. CLAUDE.md.
+2. Plan 033: §8, D9–D13, H1's As built (what the user did and what differed), task DOC2, and
+   "Close-out — every task".
+3. deploy/README.md, docs/features.md, docs/business-model/INDEX.md.
+4. The behaviour-changing decisions of 026–033: `grep -n "Plan reading\|Built:" docs/plans/implemented/02[6-9]*.md
+   docs/plans/implemented/03[0-3]*.md`, then each hit's decision.
+
+Deliverable: deploy/README.md matches what H1 did; docs/features.md describes the health probes, the operator verbs
+and the upgrade-by-wipe; docs/business-model/ re-traced where a 026–033 decision changed observable behaviour (each
+listed with its area or "none"); docs/deliveries/033-dotnet-cutover.md states what operators can do now, what works
+differently (env names, the migrate one-shot, health groups, HEALTHCHECK, telemetry variables, the wipe), the Not
+delivered table, and D13's follow-ups.
+
+Traps:
+- Not delivered rows come from As built notes and open D<n>s, never from intent.
+- Screenshots, if any, come from the lab, never production; without them write `**Screenshots:** pending`.
+
+Gate (own tests): the documenter's doc lint over the documents you touched and over docs/deliveries.
+
+Filing duty: DOC2 is the last task. When your prompt block is deleted, file the plan (close-out step 8).
+
+Commit: `docs: operators' documents and the 033 delivery note (033 DOC2)`.
+Close out per the plan's "Close-out — every task" before you stop.
+````
