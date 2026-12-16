@@ -7,9 +7,12 @@ a Manager; the Instance Admin and Company Admins see disk use, and uploads stop 
 The CLI and the MCP server attach and read files, the hosted MCP through one-time upload links. Spec:
 `docs/specs/2026-12-12-media-on-issues-and-comments-design.md` (system plan 024, F2).
 
-**Status:** Nothing built. Next: C1. Every acceptance test is unwritten. Requires plan 034 (F1, two
-project roles) landed first: its keys `issue:write`, `project:contribute` and `project:settings` and its
-migration `V16` are what this plan builds on (D8).
+**Status:** Nothing built. Next: C1, after the .NET rewrite has cut over (plan 033) and plan 034 has
+landed. Every acceptance test is unwritten. Requires plan 034 (F1, two project roles) first: its keys
+`issue:write`, `project:contribute` and `project:settings` and its migration `V16` are what this plan
+builds on (D8). Re-based on the .NET backend on 2026-12-16 (D13; system plan 024 D25): the plan was
+written on 2026-12-12 against the Java backend, and every backend and API-test task now targets the
+.NET tree. The contract, the proxy, the web app and the packages tasks keep their content.
 
 **Test design:** TD1 (test plan) and TD2 (test cases) cover AC1–AC18. UI journeys J1–J5 are proven by
 Vitest + RTL journey tests in FE1 and FE2 and walked by hand on the lab in G1, not by a browser e2e
@@ -18,6 +21,12 @@ suite (D4).
 ---
 
 ## 1. What already exists, and what is missing
+
+The `Today` column was read in the Java backend on 2026-12-12. The port copied that code class for
+class (plan 025 D18), so each class named here is in `backend/src/Tcms.<Module>/` under the same name
+once the rewrite has cut over (§4). Storage already differs: the .NET store is `IAttachmentStore`
+with `PutAsync(string, ReadOnlyMemory<byte>, …)`, and the limits are `Storage:MaxFileBytes` (10 MiB)
+and `Storage:MaxRequestBytes` (12 MiB), applied per endpoint by `WithUploadLimits` (plan 025 D37).
 
 | Need | Today | Gap |
 |---|---|---|
@@ -47,8 +56,10 @@ suite (D4).
 - **Reference form.** `![<filename>](attachment:<uuid>)`; `MarkdownReferences` on the server and
   `MarkdownText` on the web app are the only parsers. The regex is
   `attachment:([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})`.
-- **Sweep.** `DraftSweeper`, `@Scheduled(cron = "0 7 * * * *")`, iterates companies, opens each one's
-  `CompanyContext`, deletes `DRAFT` rows with `created_at < now() − 24h` (rows first, then bytes).
+- **Sweep.** `DraftSweeper`, a hosted `BackgroundService` on `TimeProvider` that runs at minute 7 of
+  every hour (~~`@Scheduled(cron = "0 7 * * * *")`~~ → re-based 2026-12-16, D13), iterates companies,
+  opens a `CompanyJobScope` for each, and deletes `DRAFT` rows with `created_at < now() − 24h` (rows
+  first, then bytes).
 - **Remove a file.** `DELETE /issues/{key}/attachments/{id}`: allowed when (caller is `created_by`
   AND holds `project:contribute`) OR caller holds `project:settings`. Row, then bytes, then an
   `AuditEvent` naming the filename (pattern: `CaseAttachmentService`'s `auditEvents.save`).
@@ -63,20 +74,23 @@ suite (D4).
   `image/svg+xml`, `application/xml`, `text/xml`, `application/xhtml+xml`, or the filename ends in
   `.html`, `.htm`, `.svg`, `.xml`, `.xhtml`; otherwise `inline`. Always `X-Content-Type-Options:
   nosniff` and `Content-Security-Policy: sandbox`.
-- **Disk floor.** `tcms.storage.min-free-percent` (default `5`) and `tcms.storage.warn-free-percent`
-  (default `10`). Checked before the write from `Content-Length` and after it; refusal is
-  `507` with `type` `…/disk-nearly-full`. A required property with a default, so `${…:5}` is NOT the
-  form in `application.yml`: write the literal value (`CLAUDE.md`, "Working agreement").
+- **Disk floor.** `Storage:MinFreePercent` (default `5`) and `Storage:WarnFreePercent` (default `10`),
+  properties of `StorageOptions` with their defaults in the class and their range checked by
+  `StorageOptionsValidator` (~~`tcms.storage.*` in `application.yml`~~ → re-based 2026-12-16, D13).
+  Checked before the write from `Content-Length` and after it; refusal is `507` with `type`
+  `…/disk-nearly-full`.
 - **Upload links.** `POST /issues/{key}/upload-links` (`issue:write`) returns `{url, expiresAt}`;
   `url` is `<public origin>/api/v1/upload-links/<43-char base64url secret>`. Stored: `upload_link` row
   (RLS) and `upload_link_lookup(token_hash = sha256(secret), link_id, company_id)` (no RLS).
   `PUT /api/v1/upload-links/{token}` (raw body, `Content-Type` the file's, `X-Filename` header)
-  is `permitAll` in the security chain; it resolves the company from the lookup, opens a
-  `CompanyContext` for it, checks the row (unexpired, unused, issuer still holds `issue:write` on the
+  is mapped `AllowAnonymous()` (~~`permitAll` in the security chain~~ → re-based 2026-12-16, D13); it
+  resolves the company from the lookup, enters it with `ICompanyContext.EnterCompany` as the API-token
+  path does after its own lookup, checks the row (unexpired, unused, issuer still holds `issue:write` on the
   project), stores a draft owned by the issuer, sets `used_at`, all in one transaction.
-- **Limits.** `spring.servlet.multipart.max-file-size: 100MB`, `max-request-size: 105MB`,
-  `file-size-threshold: 1MB` (parts above it go to disk, not memory). The upload-link `PUT` is capped
-  at 105 MB in the controller. The lab Caddyfile allows 105 MB for multipart `POST` and for
+- **Limits.** `Storage:MaxFileBytes` 100 MiB and `Storage:MaxRequestBytes` 105 MiB, the defaults of
+  `StorageOptions`, applied per upload endpoint by `WithUploadLimits`, with a 1 MiB memory threshold:
+  parts above it go to disk, not memory (~~`spring.servlet.multipart.*`~~ → re-based 2026-12-16, D13).
+  The upload-link `PUT` is capped at 105 MiB by `RequestSizeLimit` metadata on its endpoint. The lab Caddyfile allows 105 MB for multipart `POST` and for
   `PUT /api/v1/upload-links/*`.
 
 ## 3. Files and the task that owns each
@@ -85,34 +99,53 @@ suite (D4).
 |---|---|---|
 | contract | `docs/specs/openapi.yaml`, `frontend/src/api/schema.d.ts`, `packages/client/src/schema.ts`, both `fixtures.ts`, both `contractBodies.ts` | C1 |
 | infra | `deploy/shanks/Caddyfile` | I1 |
-| backend | `V17__issue_media.sql`, `V18__attachment_project_backfill.sql`, `storage/AttachmentOwner.java`, `storage/Attachment.java`, `application.yml`, the stub controllers, `config/UploadLimitAgreementTest.java` | B1 |
-| backend | `storage/AttachmentStore.java`, `FilesystemAttachmentStore.java`, `FilesystemBlobStore.java`, `BlobUpload.java`, `DiskSpace.java`, `FilesystemDiskSpace.java`, `StorageUsage.java`; `repository/CaseAttachmentService.java`, `execution/EvidenceService.java`, `documentation/DocPageAttachmentService.java`, `documentation/ArtifactWriteService.java`; `identity/StorageUsageController.java` | B2 |
-| backend | `tracker/IssueAttachmentService.java`, `IssueAttachmentController.java`, `UploadController.java`, `MarkdownReferences.java`, `DraftSweeper.java`; `IssueService.java`, `CommentService.java` (claim on post) | B3 |
-| backend | `tracker/CommentService.java`, `CommentController.java` (edit, delete), `UploadLinkService.java`, `UploadLinkController.java`, `UploadLink.java`, `UploadLinkRepository.java`; `auth/` security chain (`permitAll` for the `PUT`) | B4 |
+| backend | `db/migrations/V17__issue_media.sql`, `V18__attachment_project_backfill.sql`; `src/Tcms.Storage/AttachmentOwner.cs`, `Persistence/Attachment*.cs` (re-scaffolded, plus `Attachment.Behaviour.cs`), `StorageOptions.cs`, `StorageOptionsValidator.cs`, `UploadLimits.cs`; `src/Tcms.Tracker/Persistence/UploadLink*.cs` (scaffolded); `src/Tcms.Http/Contract/ContractModels.g.cs` (regenerated); `tests/Tcms.Storage.UnitTests/UploadLimitAgreementTests.cs`; `docs/specs/2026-07-30-tcms-erd.md` §0.1 | B1 |
+| backend | `src/Tcms.Storage/IAttachmentStore.cs`, `FilesystemAttachmentStore.cs`, `BlobRoot.cs`, `BlobUpload.cs`, `IDiskSpace.cs`, `FilesystemDiskSpace.cs`, `StorageUsage.cs`; `CaseAttachmentService` (`Tcms.Repository`), `EvidenceService` (`Tcms.Execution`), `DocPageAttachmentService` and `ArtifactWriteService` (`Tcms.Documentation`); `StorageUsageEndpoints.cs` (`Tcms.Identity`) | B2 |
+| backend | `src/Tcms.Tracker/IssueAttachmentService.cs`, `IssueAttachmentEndpoints.cs`, `UploadEndpoints.cs`, `MarkdownReferences.cs`, `DraftSweeper.cs`; `IssueService`, `CommentService` (claim on post) | B3 |
+| backend | `src/Tcms.Tracker/CommentService.cs`, the comment endpoints (edit, delete), `UploadLinkService.cs`, `UploadLinkEndpoints.cs` (the `PUT` mapped `AllowAnonymous()`) | B4 |
 | packages | `packages/cli/src/writes.ts`, `reads.ts`, `commands.ts`; `packages/mcp/src/tools.ts`, `writes.ts`, `reads.ts`; `packages/client/src/` helpers for multipart and binary reads | T1 |
 | frontend | `frontend/package.json` (react-markdown, remark-gfm), `src/components/MarkdownText.tsx`, `MarkdownEditor.tsx`, `FileList.tsx`, `ImageViewer.tsx`; `src/api/queries/attachments.ts`, `keys.ts`; `features/tracker/TaskPanels.tsx`, `StoryPanels.tsx`, `IssueNewPage.tsx` | FE1 |
 | frontend | `features/tracker/CommentFeed.tsx`; `features/admin/StoragePage.tsx`; `src/api/queries/admin.ts`; `src/app/router.tsx` and the launcher entry | FE2 |
 
 ## 4. Running the gates
 
-**Every gate runs on shanks** through `~/bin/tcms-remote`, the project's standing directive
-(`CLAUDE.md`, "Run the gates on `shanks`, not locally"). `~/bin/tcms-remote` syncs `$TCMS_LOCAL_DIR`,
-which **defaults to `~/RiderProjects/tcms`, not this worktree**, so every command sets it:
+**Every gate runs locally** (`CLAUDE.md`, "Run the gates locally"; D13). ~~Every gate runs on shanks
+through `~/bin/tcms-remote`~~ → superseded 2026-12-16. Docker must be running: the integration suite
+boots Postgres 17 through Testcontainers.
+
+**The backend is the .NET one.** This plan is built after the rewrite has cut over (plan 033), which
+deletes the Java tree and renames `backend-dotnet/` to `backend/` (plan 025 §3, row 9). Every
+`backend/…` path in this plan is that tree; a task that finds the rename not done reads it as
+`backend-dotnet/…` and says so under As built. A Java class this plan names kept its name in the port
+(`CommentService`), and a test class took a plural (`CaseAttachmentEndpointTest` →
+`CaseAttachmentEndpointTests`): find one with `grep -rl "class CommentService" backend/src`.
 
 ```bash
-R() { TCMS_LOCAL_DIR="$(git rev-parse --show-toplevel)" ~/bin/tcms-remote "$@"; }
-R backend "ulimit -n 65535; ./gradlew test --tests 'com.tcms.storage.*'"
-R frontend "npm ci && npm run build && npm run lint && npx vitest run src/components"
-R packages "npm ci && npm run build && npx vitest run --root cli src/writes.test.ts"
+cd backend
+dotnet build Tcms.slnx && dotnet format Tcms.slnx --verify-no-changes    # warnings are errors
+dotnet test tests/Tcms.Storage.UnitTests                                 # one project per call (MSB1008)
+dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Acceptance.Media."
+(cd ../frontend && npm ci && npm run build && npm run lint && npx vitest run src/components)
+(cd ../packages && npm ci && npm run build && npx vitest run --root cli src/writes.test.ts)
 ```
 
-Read `docs/specs/shanks-runner-details.md` first. `Could not write XML test results` with zero
-assertion failures is the fd limit (hence `ulimit -n 65535`). The remote tree is shared: one gate at a
-time.
+One gate runs at a time; this plan runs sequentially.
 
-**Coverage floor.** Java: plan 034 B1's JaCoCo CSV (`backend/build/reports/jacoco/test/jacocoTestReport.csv`),
-`BRANCH_COVERED ÷ (BRANCH_COVERED + BRANCH_MISSED)` over the task's changed classes, ≥ 80%.
+**Coverage floor.** .NET: coverlet and reportgenerator, already in the solution (plan 025 §4), ≥ 80% of
+branches over the task's changed files:
+
+```bash
+dotnet test tests/Tcms.Storage.UnitTests --collect:"XPlat Code Coverage" --results-directory TestResults
+dotnet tool run reportgenerator -reports:"TestResults/*/coverage.cobertura.xml" \
+  -targetdir:TestResults/coverage -reporttypes:"TextSummary" -filefilters:"+*FilesystemAttachmentStore.cs;+*FilesystemDiskSpace.cs"
+#   → "Branch coverage" in TestResults/coverage/Summary.txt
+```
+
 TypeScript: `npx vitest run --coverage --coverage.reporter=text --coverage.include=<file> …`.
+
+**Telemetry.** The .NET backend exports traces, metrics and logs (plan 026 O2). B2–B4's endpoints and
+the sweeper take their span and metric names from plan 026's naming scheme, and G1 runs the telemetry
+smoke (`deploy/local/smoke.sh`, plan 026 O1) for them.
 
 **What a halfway stop leaves:** each landed task's own tests green on its files. After B1 the new
 endpoints answer `501` and the changed ones ignore drafts. After B2 the old upload paths take 100 MB
@@ -125,12 +158,14 @@ of it until FE1. The Q1 acceptance tests have not run together until G1.
 **D1 — The spec file is dated, not numbered.** `docs/specs/` names files `YYYY-MM-DD-<name>.md`, as
 plan 034 D1 recorded. Cost: none.
 
-**D2 — Gates run on shanks through `~/bin/tcms-remote` with `TCMS_LOCAL_DIR` set to the worktree.** The
-project's `CLAUDE.md` wins over the plan format's local-gate rule (`.claude/rules/product/plans.md`, "The
-project wins"). Cost: one shared remote tree, so gates never overlap.
+**D2 — ~~Gates run on shanks through `~/bin/tcms-remote` with `TCMS_LOCAL_DIR` set to the worktree.~~**
+→ superseded 2026-12-16 (D13): the owner's standing directive changed that day and gates run locally
+(`CLAUDE.md`, "Run the gates locally"). The old reasoning, kept: the project's `CLAUDE.md` won over the
+plan format's local-gate rule, at the cost of one shared remote tree.
 
-**D3 — Q1 is written in the repository's JUnit 5 + `IntegrationTestBase` harness**, not RestAssured +
-TestNG, as plan 034 D5. Cost: none.
+**D3 — Q1 is written in the repository's own API test harness**, `backend/tests/Tcms.IntegrationTests`
+(NUnit, Testcontainers, `TcmsAppFactory`), as plan 034 D5 (~~JUnit 5 + `IntegrationTestBase`, not
+RestAssured + TestNG~~ → re-based 2026-12-16, D13). Cost: none.
 
 **D4 — No browser e2e suite; the journeys are RTL journey tests in FE1 and FE2 plus a manual walk in
 G1.** The repository has no Playwright or Selenium harness (plan 034 D6). The spec's `## Testing` says
@@ -153,7 +188,7 @@ body at 2 MB (`deploy/shanks/Caddyfile:153`), which would refuse the upload-link
 
 **D8 — Plan 034 lands first.** This plan checks `issue:write`, `project:contribute` and
 `project:settings`, and its migrations follow `V16`. B1 stops (`PLAN_QUEUE: BLOCKED`) if
-`backend/src/main/resources/db/migration/V16__two_project_roles.sql` does not exist. Cost: F2 cannot be
+`backend/db/migrations/V16__two_project_roles.sql` does not exist. Cost: F2 cannot be
 built beside F1.
 
 **D9 — Two migrations, `V17` (schema) and `V18` (backfill, then `SET NOT NULL`).** Schema and data in
@@ -165,14 +200,28 @@ text by construction rather than by sanitising. FE1 pins exact versions at least
 with `npm view <pkg> time`). Cost: two runtime dependencies; FE1 measures the bundle change before and
 after (`CLAUDE.md`, "Measure bundle changes before believing them").
 
-**D11 — The disk-floor refusal tests set `tcms.storage.min-free-percent: 100`** in their own Spring
-context instead of faking the filesystem. Any upload is then refused, which is what the test needs. Cost:
-one extra application context in the suite.
+**D11 — The disk-floor refusal tests set `Storage:MinFreePercent` to `100`** in a `TcmsAppFactory` of
+their own instead of faking the filesystem (~~their own Spring context~~ → re-based 2026-12-16, D13).
+Any upload is then refused, which is what the test needs. Cost: one extra in-process host in the
+suite.
 
-**D12 — The instance-wide usage sum iterates companies, each inside its own `CompanyContext`.** The
+**D12 — The instance-wide usage sum iterates companies, each inside its own `CompanyJobScope`** (the
+.NET company context is set once per DI scope, plan 025 D7, so each company takes a scope of its own). The
 `attachment` table is RLS-forced and `tcms_app` has no `BYPASSRLS`; a `SECURITY DEFINER` function
 would be a second way past the policy. The instance has few companies, so one query each is cheap. Cost:
 the instance read is O(companies) queries.
+
+**D13 (2026-12-16) — The plan is re-based on the .NET backend; nothing in it is built in Java.** The
+owner's call (system plan 024 D25), as plan 034 D8. What changed here: B1–B4 run as `be-dotnet` and Q1
+as `qa-api-dotnet`; V17 and V18 go to `backend/db/migrations/` and the entities they touch are
+re-scaffolded (plan 025 D16); the C# contract models are regenerated in B1; the ten new operations
+ride the contract stub table; the limits and the disk floor are `StorageOptions` properties, so the
+Spring-property trap no longer applies; the sweeper is a hosted service; the anonymous `PUT` is
+`AllowAnonymous()`; `Range` is ASP.NET Core's own; acceptance tests live in `Tcms.IntegrationTests`;
+coverage is coverlet; gates run locally (D2); G1 also runs the telemetry smoke. What did not change:
+the spec, the rules of §2 as behaviour, the contract, the proxy and the TypeScript tasks. Cost: the
+plan waits for plan 033 and plan 034, and names .NET files by the class names the port kept, which
+each backend task confirms against the tree before it edits.
 
 ## Answered questions (2026-12-12)
 
@@ -197,11 +246,11 @@ Both generated copies are regenerated and both fixture factories build the new s
 **Budget:** ~115k. Floor 25k. Skill `tooling:tool-capability-contract` 8k. Spec `## API surface` and
 `## Data flow` 6k; plan §2 3k. `openapi.yaml`'s `/issues*` paths, `/projects/{projectId}/cases/{caseId}/attachments*`
 and the `Attachment`, `Issue`, `IssueComment` schemas ~18k. Both fixture factories and
-`contractBodies.ts` ~8k. `openapi.yaml` modified 3k; two regenerated copies (diff stat) 2k; fixtures 3k.
+`contractBodies.ts` ~8k. `openapi.yaml` modified 3k; two regenerated TypeScript copies (diff stat) 2k; fixtures 3k.
 Read-back 10k. Churn ×1.2.
-**Gate: own tests** — `R packages "npm ci && npm run build -w @tcms/client && npx vitest run --root client src/test/contractPairing.test.ts src/test/shapesContract.test.ts src/test/citedFiles.test.ts"`;
-`R backend "ulimit -n 65535; ./gradlew test --tests 'com.tcms.contract.*'"`. Do not run the unfiltered
-suites.
+**Gate: own tests** — `(cd packages && npm ci && npm run build -w @tcms/client && npx vitest run --root client src/test/contractPairing.test.ts src/test/shapesContract.test.ts src/test/citedFiles.test.ts)`. Do not run the unfiltered
+suites. No backend command runs here: the C# contract models are the third copy and are B1's, so from
+C1 until B1 `Tcms.ContractGen.Tests` is red. Record that under As built for B1.
 
 - Paths per the spec's endpoint map: `POST /projects/{projectId}/uploads` (multipart, `file`),
   `POST /issues/{key}/attachments`, `DELETE /issues/{key}/attachments/{attachmentId}`,
@@ -224,9 +273,9 @@ exclusive. `caddy validate` passes on it.
 **Depends on:** C1 (sequencing only: its files are disjoint, but the project runs one agent at a time).
 **Budget:** ~55k. Floor 25k; skill `devops` rules 4k. Plan §2, D6, D7 3k. `Caddyfile` ~8k (read), modified
 1.5k. Read-back 5k. Churn ×1.2. Under ~80k with no other `infra` task in the plan to merge with.
-**Gate: own tests** — `R backend "caddy validate --config ../deploy/shanks/Caddyfile --adapter caddyfile"`
-if `caddy` is on shanks' PATH (`docs/specs/shanks-runner-details.md`); otherwise `docker run --rm -v
-"$PWD/deploy/shanks:/c" caddy:2.8.4 caddy validate --config /c/Caddyfile --adapter caddyfile` on shanks.
+**Gate: own tests** — locally, from the repo root: `caddy validate --config deploy/shanks/Caddyfile --adapter caddyfile`
+if `caddy` is on the PATH; otherwise `docker run --rm -v "$PWD/deploy/shanks:/c" caddy:2.8.4 caddy
+validate --config /c/Caddyfile --adapter caddyfile`.
 B1's `UploadLimitAgreementTest` reads this file.
 
 - Add `@uploadLink` (`method PUT`, `path /api/v1/upload-links/*`); `request_body @uploadLink
@@ -236,24 +285,31 @@ B1's `UploadLimitAgreementTest` reads this file.
 
 ### B1 — V17, V18, three owner types, 100 MB limits and 501 stubs
 
-**Stack:** `be` · **Agent:** `be-java`
-**Deliverable:** `V17__issue_media.sql` and `V18__attachment_project_backfill.sql` apply on an empty
-database after `V16`. `AttachmentOwner` holds `ISSUE`, `ISSUE_COMMENT`, `DRAFT` and equals the live
-`CHECK` (`CaseAttachmentEndpointTest`). `upload_link` is RLS-forced and `upload_link_lookup` is on
-`SchemaConventionTest`'s exception list and the ERD §0.1 list. `application.yml` sets 100MB / 105MB /
-1MB threshold and the two `tcms.storage.*` percentages, and `UploadLimitAgreementTest` proves the
-Caddyfile agrees. The ten new operations answer `501` problem bodies; the three changed ones return
-`attachments: []`.
-**Depends on:** C1 (the contract the stubs implement), I1 (the Caddyfile the agreement test reads).
-**Budget:** ~140k. Floor 25k; skills `be-java` 8k and `data:data-migrations` 8k. Plan §2, D8, D9 5k; spec
-`## Data model` 6k. `V1`'s `attachment` and `api_token_lookup` blocks ~6k, `Attachment.java`,
-`AttachmentOwner.java` ~6k, `SchemaConventionTest` ~8k, `ConfigConventionTest` as pattern ~5k, the ERD
-§0.1 table ~6k. V17 and V18 created 4k; entity and enum modified 3k; 4 stub controllers 8k; one test
-created 2k; ERD row 1.5k; yml 0.5k. Read-back 10k. Churn ×1.2.
-**Gate: own tests** — `R backend "ulimit -n 65535; ./gradlew compileJava compileTestJava && ./gradlew test --tests 'com.tcms.tenancy.SchemaConventionTest' --tests 'com.tcms.tenancy.RlsIsolationTest' --tests 'com.tcms.repository.CaseAttachmentEndpointTest' --tests 'com.tcms.config.*' --tests 'com.tcms.storage.*' --tests 'com.tcms.contract.*' jacocoTestReport"`,
-then the floor over `Attachment`, `AttachmentOwner` and the stubs. Do not run the unfiltered suite.
+**Stack:** `be` · **Agent:** `be-dotnet`
+**Deliverable:** `backend/db/migrations/V17__issue_media.sql` and `V18__attachment_project_backfill.sql`
+apply on an empty database after `V16`. `AttachmentOwner` holds `Issue`, `IssueComment` and `Draft` and
+equals the live `CHECK` (`CaseAttachmentEndpointTests`). `upload_link` is RLS-forced and
+`upload_link_lookup` is on the ERD §0.1 exception list, which `SchemaConventionTests` reads.
+`StorageOptions` defaults to 100 MiB / 105 MiB with a 1 MiB memory threshold and the two free-space
+percentages, and `UploadLimitAgreementTests` proves the Caddyfile agrees. The C# contract models are
+regenerated; the ten new operations answer `501` problem bodies from the contract stub table; the
+three changed ones return `attachments: []`.
+**Depends on:** C1 (the contract the stubs answer for), I1 (the Caddyfile the agreement test reads).
+**Budget:** ~140k. Floor 25k; skills `be-dotnet` 8k and `data:data-migrations` 8k. Plan §2, D8, D9, D13
+6k; spec `## Data model` 6k. `V1`'s `attachment` and `api_token_lookup` blocks ~6k,
+`Persistence/Attachment*.cs`, `AttachmentOwner.cs`, `StorageOptions.cs`, `UploadLimits.cs` ~8k,
+`SchemaConventionTests` ~8k, the ERD §0.1 table ~6k. V17 and V18 created 4k; entity and enum modified
+3k; scaffold output and `ContractModels.g.cs` (diff stat only) 3k; one test created 2k; ERD row 1.5k.
+Read-back 10k. Churn ×1.2.
+**Gate: own tests** — `cd backend && dotnet run --project tools/Tcms.ContractGen && dotnet build Tcms.slnx && dotnet format Tcms.slnx --verify-no-changes`,
+`dotnet test tests/Tcms.ContractGen.Tests`, `dotnet test tests/Tcms.Storage.UnitTests`,
+`dotnet test tests/Tcms.Server.UnitTests --filter "FullyQualifiedName~ContractRouteTable"`,
+`dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Schema.SchemaConventionTests|FullyQualifiedName~.Schema.SchemaModelTests|FullyQualifiedName~.Tenancy.|FullyQualifiedName~.Repository.CaseAttachmentEndpointTests"`,
+then the floor over `Attachment.Behaviour.cs`, `AttachmentOwner`, `StorageOptions` and its validator. Do
+not run the unfiltered suite.
 
-- First: if `V16__two_project_roles.sql` is missing, stop with `PLAN_QUEUE: BLOCKED plan 034 not landed` (D8).
+- First: if `backend/db/migrations/V16__two_project_roles.sql` is missing, stop with
+  `PLAN_QUEUE: BLOCKED plan 034 not landed` (D8).
 - V17 per the spec's `### Tables`: `attachment.project_id uuid` (nullable) with FK `ON DELETE CASCADE`
   and `idx_attachment_project (company_id, project_id)`; the owner-type `CHECK` dropped and re-created
   with eight values; `idx_attachment_owner_created (company_id, owner_type, created_at)`; `upload_link`
@@ -261,13 +317,20 @@ then the floor over `Attachment`, `AttachmentOwner` and the stubs. Do not run th
   RLS, `COMMENT ON TABLE` giving the reason as `api_token_lookup`'s does; grants to `tcms_app` as `V1`'s.
 - V18: backfill `project_id` from `test_case`, `execution`, step result → execution, `doc_page`,
   `artifact` (read each owner table's project column in `V1`), then `SET NOT NULL`.
-- `Attachment`: `projectId` on every factory (existing callers pass their project), `forDraft(...)`,
-  `claimForIssue(UUID)`, `claimForComment(UUID)` legal only from `DRAFT` (else `IllegalStateException`);
-  `owner_type` and `owner_id` lose `updatable = false`.
-- Stubs (`application/problem+json`, `type` `…/not-implemented`) for the ten new operations.
-- `UploadLimitAgreementTest` (in `com.tcms.config`): reads `application.yml`'s two sizes and the
-  Caddyfile's three `max_size` values and asserts 100MB / 105MB agree; `deploy/` is already a declared
-  test input in `build.gradle.kts` (check; add if not).
+- Entities, through the house scaffold (plan 025 D16), never by hand: `tools/scaffold.sh Storage
+  attachment` and `tools/scaffold.sh Tracker upload_link upload_link_lookup`.
+- `Attachment.Behaviour.cs`: `ProjectId` on every factory (existing callers pass their project),
+  `ForDraft(...)`, `ClaimForIssue(Guid)`, `ClaimForComment(Guid)` legal only from `Draft` (else
+  `InvalidOperationException`); `OwnerType` and `OwnerId` become writable after insert.
+- `StorageOptions`: `MaxFileBytes` 100 MiB, `MaxRequestBytes` 105 MiB, `MinFreePercent` 5,
+  `WarnFreePercent` 10, each range-checked in `StorageOptionsValidator`; `WithUploadLimits` sets the
+  1 MiB memory threshold.
+- Contract models: `dotnet run --project tools/Tcms.ContractGen`. Stubs: write no handler; the contract
+  stub table answers the ten new operations `501` (plan 025 D9, D22). Move `ContractRouteTableTests`'
+  stubbed count from 0 to 10 with a comment naming this plan.
+- `UploadLimitAgreementTests` (`backend/tests/Tcms.Storage.UnitTests`): reads `StorageOptions`' two
+  defaults and the three `max_size` values of `deploy/shanks/Caddyfile`, found from the repository root,
+  and asserts 100 MB / 105 MB agree.
 - **Not in B1:** streaming and the disk floor (B2); claiming, serving, sweeping (B3); comment edit and
   links (B4).
 
@@ -275,12 +338,12 @@ then the floor over `Attachment`, `AttachmentOwner` and the stubs. Do not run th
 
 **Stack:** `qa` · **Agent:** `qa-test-planner`
 **Deliverable:** `docs/test-plans/035-media-on-issues-and-comments.md` has a `TP-` scenario for each of
-AC1–AC18, each bound to its executor: `qa-api-java` (Q1) for the API-observable ones, `tooling-engineer`
+AC1–AC18, each bound to its executor: `qa-api-dotnet` (Q1) for the API-observable ones, `tooling-engineer`
 (T1) for AC15–AC17's client side, `fe-react` (FE1, FE2) for the RTL journeys, and G1's manual walk for
 paste and drop in a real browser. It names the harnesses and the Definition of Ready and Done.
 **Depends on:** B1 (the stubs and the schema the harness runs against).
 **Budget:** ~85k. Floor 25k; skill 8k. Spec `## Acceptance criteria`, `## Testing`, `## API surface`
-~12k. Plan §2, §4 5k. `IntegrationTestBase.java` and `CaseAttachmentEndpointTest` as the harness ~8k.
+~12k. Plan §2, §4 5k. `backend/tests/Tcms.IntegrationTests/Harness/` and `CaseAttachmentEndpointTests` ~8k.
 Plan created 3k. Read-back 6k. Churn ×1.2.
 **Gate: none** — a test plan is a document; the agent's own review (every criterion traced, every
 executor resolves) is the check.
@@ -306,102 +369,119 @@ AC1–AC18 and a journey case for each of J1–J5, each citing
 
 ### Q1 — API acceptance tests for the API-observable criteria
 
-**Stack:** `qa` · **Agent:** `qa-api-java`
-**Deliverable:** `backend/src/test/java/com/tcms/acceptance/media/` holds acceptance tests for AC1, AC3
-(the claim on Create), AC4, AC5 (Range and type), AC6, AC8–AC14, AC16 and AC18, each citing its
+**Stack:** `qa` · **Agent:** `qa-api-dotnet`
+**Deliverable:** `backend/tests/Tcms.IntegrationTests/Acceptance/Media/` holds acceptance tests for AC1,
+AC3 (the claim on Create), AC4, AC5 (Range and type), AC6, AC8–AC14, AC16 and AC18, each citing its
 `AC<k>` and `TP-` id, each red for its recorded reason (`501 not-implemented`, or a missing refusal on
 an old upload path), except where B1's limit change already holds the criterion (AC4 on case files),
 which is green and recorded so.
 **Depends on:** TD1 (its scenarios), B1 (the stubs, the schema).
-**Budget:** ~150k. Floor 25k; skills `qa-java:qa-api-java` 8k and `qa-java:test-first` 8k. TD1's rows
-6k; spec `## Acceptance criteria`, `## API surface` 12k; plan §2 3k. `IntegrationTestBase`,
-`CaseAttachmentEndpointTest`, `CommentEndpointTest` as patterns ~20k. Eight classes created 16k; one
+**Budget:** ~150k. Floor 25k; `qa-dotnet` skills 16k. TD1's rows 6k; spec `## Acceptance criteria`,
+`## API surface` 12k; plan §2 3k. The harness (`Harness/TcmsAppFactory.cs`, `ApiClient.cs`, `Seed.cs`),
+`CaseAttachmentEndpointTests`, `CommentEndpointTests` as patterns ~20k. Eight classes created 16k; one
 shared fixture 2k. Read-back 10k. Churn ×1.2.
-**Gate: own tests** — `R backend "ulimit -n 65535; ./gradlew test --tests 'com.tcms.acceptance.media.*'"`;
+**Gate: own tests** — `cd backend && dotnet build Tcms.slnx && dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Acceptance.Media."`;
 every test runs and fails for its recorded reason. Red on a compile error, a wrong URL or a `404` from
 a wrong path is a wiring defect to fix here.
 
-- Classes: `IssueFilesTest` (AC1, AC3, AC8), `LimitAndDiskTest` (AC4 on issues and on case files; AC13
-  in its own context with `tcms.storage.min-free-percent=100`, D11), `SafeServingTest` (AC5's `206` for
-  an MP4 `Range`, AC6), `FileRemovalTest` (AC9 across uploader, other Member, Manager, assistant token,
-  CI token; AC12 checks bytes gone through `AttachmentStore.exists`), `CommentLifecycleTest` (AC10,
-  AC11, no notification row on edit), `StorageUsageTest` (AC14 for both reads and a Member's `403`),
-  `UploadLinkAcceptanceTest` (AC16: within 15 minutes, second use `410`, expired `410` via the
-  `Clock` bean the harness exposes, or a row whose `expires_at` the test sets in the past),
-  `FileIsolationTest` (AC18: other company `404`, no grant `404`).
-- AC3's 24-hour sweep is B3's own test (`DraftSweeperTest`, injected clock), not an acceptance test.
+- Classes: `IssueFilesTests` (AC1, AC3, AC8), `LimitAndDiskTests` (AC4 on issues and on case files; AC13
+  in a `TcmsAppFactory` of its own with `Storage:MinFreePercent=100`, D11), `SafeServingTests` (AC5's
+  `206` for an MP4 `Range`, AC6), `FileRemovalTests` (AC9 across uploader, other Member, Manager,
+  assistant token, CI token; AC12 checks bytes gone through `IAttachmentStore.Exists`),
+  `CommentLifecycleTests` (AC10, AC11, no notification row on edit), `StorageUsageTests` (AC14 for both
+  reads and a Member's `403`), `UploadLinkAcceptanceTests` (AC16: within 15 minutes, second use `410`,
+  expired `410` by moving the harness's fake `TimeProvider`, or a row whose `expires_at` the test sets
+  in the past), `FileIsolationTests` (AC18: other company `404`, no grant `404`).
+- AC3's 24-hour sweep is B3's own test (`DraftSweeperTests`, fake `TimeProvider`), not an acceptance
+  test.
 - **Read-only from here:** every later task but G1 treats these tests as the spec.
 - **Not in Q1:** UI tests (FE1, FE2), package tests (T1), fixing anything.
 
 ### B2 — streaming storage, the disk floor, every upload path at 100 MB, storage usage
 
-**Stack:** `be` · **Agent:** `be-java`
-**Deliverable:** `AttachmentStore.putStream` writes through a temp file while hashing and never holds a
-file in memory; case files, run and step evidence, doc-page files and artifact files use it; an upload
-that would leave less than `min-free-percent` free answers `507 disk-nearly-full` and leaves nothing
-behind; `GET /storage-usage` and `GET /storage-usage/instance` answer per the spec. Q1's
-`LimitAndDiskTest` and `StorageUsageTest` are green.
-**Depends on:** Q1 (the tests it turns green), B1 (same Gradle build).
-**Budget:** ~150k. Floor 25k; skills `be-java` 8k and `be-java-database-code` 8k. Plan §2 3k; spec
-`## Components` storage and identity 4k. `storage/` ~20k (read); the four calling services ~20k.
-`DiskSpace`, `FilesystemDiskSpace`, `StorageUsage` created 6k; store, blob store, `BlobUpload` modified
-4.5k; four services modified 6k; controller created 2k; three unit tests 6k. Read-back 10k. Churn ×1.2.
-**Split point if over:** the four calling services move to the start of B3.
-**Gate: own tests** — `R backend "ulimit -n 65535; ./gradlew test --tests 'com.tcms.storage.*' --tests 'com.tcms.repository.CaseAttachmentEndpointTest' --tests 'com.tcms.repository.CaseCloneEndpointTest' --tests 'com.tcms.documentation.DocPageAttachmentEndpointTest' --tests 'com.tcms.documentation.ArtifactFileEndpointTest' --tests 'com.tcms.execution.*' --tests 'com.tcms.provisioning.ExportCompanyTest' --tests 'com.tcms.identity.*' --tests 'com.tcms.acceptance.media.LimitAndDiskTest' --tests 'com.tcms.acceptance.media.StorageUsageTest' jacocoTestReport"`,
-then the floor over `storage/*` and `StorageUsageController`.
+**Stack:** `be` · **Agent:** `be-dotnet`
+**Deliverable:** `IAttachmentStore.PutStreamAsync` writes through a temp file while hashing and never
+holds a file in memory; case files, run and step evidence, doc-page files and artifact files use it; an
+upload that would leave less than `MinFreePercent` free answers `507 disk-nearly-full` and leaves
+nothing behind; `GET /storage-usage` and `GET /storage-usage/instance` answer per the spec. Q1's
+`LimitAndDiskTests` and `StorageUsageTests` are green.
+**Depends on:** Q1 (the tests it turns green), B1 (same solution).
+**Budget:** ~150k. Floor 25k; skills `be-dotnet` 8k and `be-dotnet-database-code` 8k. Plan §2, D12, D13
+4k; spec `## Components` storage and identity 4k. `src/Tcms.Storage` ~20k (read); the four calling
+services ~20k. `IDiskSpace`, `FilesystemDiskSpace`, `StorageUsage` created 6k; store, `BlobRoot`,
+`BlobUpload` modified 4.5k; four services modified 6k; endpoints created 2k; three unit tests 6k.
+Read-back 10k. Churn ×1.2. **Split point if over:** the four calling services move to the start of B3.
+**Gate: own tests** — `cd backend && dotnet build Tcms.slnx && dotnet format Tcms.slnx --verify-no-changes`,
+`for p in Storage Repository Execution Documentation Provisioning Identity; do dotnet test tests/Tcms.$p.UnitTests || break; done`,
+`dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Storage.|FullyQualifiedName~.Repository.CaseAttachment|FullyQualifiedName~.Repository.CaseClone|FullyQualifiedName~.Documentation.DocPageAttachment|FullyQualifiedName~.Documentation.ArtifactFile|FullyQualifiedName~.Execution.|FullyQualifiedName~.Provisioning.ExportCompany|FullyQualifiedName~.Identity.|FullyQualifiedName~.Acceptance.Media.LimitAndDisk|FullyQualifiedName~.Acceptance.Media.StorageUsage"`,
+then the floor over `src/Tcms.Storage` and `StorageUsageEndpoints`.
 
-- `putStream(String key, InputStream in)` → `StoredBlob` facts: temp file in the root's directory
-  (same filesystem, so the move is atomic), `DigestInputStream` for SHA-256, `Files.move(…,
-  ATOMIC_MOVE)`, temp deleted in `finally`. Callers insert the row and move inside one transaction
-  (spec `## Error handling`).
-- `DiskSpace`: `FileStore` of the attachment root; `admits(long incoming)`.
+- `PutStreamAsync(string key, Stream content, CancellationToken)` → `StoredBlob` facts: temp file in
+  the root's directory (same filesystem, so the move is atomic), `IncrementalHash` SHA-256 fed while
+  copying, `File.Move` to the final key, temp deleted in `finally`. Callers insert the row and move
+  inside one transaction (spec `## Error handling`).
+- The upload endpoints hand the store the multipart section's stream; none reads a file into a byte
+  array.
+- `IDiskSpace` and `FilesystemDiskSpace`: the `DriveInfo` of the attachment root; `Admits(long incoming)`.
+  The `507` goes through `Tcms.Http`'s problem helpers.
 - `StorageUsage`: `SUM(size_bytes)` grouped by `project_id` for the caller's company. The instance read
-  iterates the companies and sums each inside its own `CompanyContext` (D12), so `tcms_app` never
+  iterates the companies and sums each inside its own `CompanyJobScope` (D12), so `tcms_app` never
   needs `BYPASSRLS` and no migration is added.
-- Move the four services' uploads to streaming; delete `put(String, byte[])` when no caller is left.
+- `StorageUsageEndpoints` in `Tcms.Identity`; both operations leave the stub table.
+- Move the four services' uploads to streaming; delete `PutAsync(string, ReadOnlyMemory<byte>, …)` when
+  no caller is left.
 - **Not in B2:** anything issue-shaped (B3, B4).
 
 ### B3 — drafts, claiming, issue files, safe serving, issue deletion, the sweeper
 
-**Stack:** `be` · **Agent:** `be-java`
+**Stack:** `be` · **Agent:** `be-dotnet`
 **Deliverable:** Plan §2's drafts, claim, remove, serve and issue-delete rules behave as written, and
-`DraftSweeper` deletes 24-hour-old drafts. Q1's `IssueFilesTest`, `SafeServingTest`, `FileRemovalTest`
-and `FileIsolationTest` are green.
+`DraftSweeper` deletes 24-hour-old drafts. Q1's `IssueFilesTests`, `SafeServingTests`,
+`FileRemovalTests` and `FileIsolationTests` are green.
 **Depends on:** B2.
-**Budget:** ~150k. Floor 25k; skills `be-java` 8k and `be-java-database-code` 8k. Plan §2 4k; spec
-`## Components` tracker, `## Error handling` 5k. `IssueService`, `CommentService`,
-`CaseAttachmentController`/`Service` as pattern ~25k. Five classes created 12k; two services modified
-3k; four unit tests 8k (`MarkdownReferencesTest`, `DraftSweeperTest`, `IssueAttachmentServiceTest`,
-`ContentDispositionTest`). Read-back 10k. Churn ×1.2.
-**Gate: own tests** — `R backend "ulimit -n 65535; ./gradlew test --tests 'com.tcms.tracker.*' --tests 'com.tcms.architecture.*' --tests 'com.tcms.acceptance.media.IssueFilesTest' --tests 'com.tcms.acceptance.media.SafeServingTest' --tests 'com.tcms.acceptance.media.FileRemovalTest' --tests 'com.tcms.acceptance.media.FileIsolationTest' --tests 'com.tcms.acceptance.media.LimitAndDiskTest' jacocoTestReport"`,
+**Budget:** ~150k. Floor 25k; skills `be-dotnet` 8k and `be-dotnet-database-code` 8k. Plan §2, D13 5k;
+spec `## Components` tracker, `## Error handling` 5k. `IssueService`, `CommentService`, the case
+attachment endpoints and service as pattern ~25k. Five classes created 12k; two services modified 3k;
+four unit tests 8k (`MarkdownReferencesTests`, `DraftSweeperTests`, `IssueAttachmentServiceTests`,
+`ContentDispositionTests`). Read-back 10k. Churn ×1.2.
+**Gate: own tests** — `cd backend && dotnet build Tcms.slnx && dotnet format Tcms.slnx --verify-no-changes`,
+`dotnet test tests/Tcms.Tracker.UnitTests`, `dotnet test tests/Tcms.ArchitectureTests`,
+`dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Tracker.|FullyQualifiedName~.Acceptance.Media.IssueFiles|FullyQualifiedName~.Acceptance.Media.SafeServing|FullyQualifiedName~.Acceptance.Media.FileRemoval|FullyQualifiedName~.Acceptance.Media.FileIsolation|FullyQualifiedName~.Acceptance.Media.LimitAndDisk"`,
 then the floor over the five new classes.
 
-- Range: Spring's `ResourceRegion` / `HttpRange` over the stored file.
-- The sweeper and the claim never cross modules: `tracker` calls `storage`'s ports only
-  (`ArchitectureRules`).
-- `IssueView` and `CommentView` gain `attachments`; the issue's list includes comment files with
-  `commentId`.
+- Range: serve with `Results.File(…, enableRangeProcessing: true)`, which answers `206` and `416`
+  itself; set `Content-Disposition`, `X-Content-Type-Options` and `Content-Security-Policy` per §2.
+- `DraftSweeper` is a `BackgroundService` on `TimeProvider`, one `CompanyJobScope` per company (§2).
+- The sweeper and the claim never cross modules: `Tcms.Tracker` references `Tcms.Storage` only
+  (`Tcms.ArchitectureTests`).
+- The issue and comment views gain `attachments`; the issue's list includes comment files with
+  `commentId`. Each operation leaves the stub table as its endpoint lands.
 - **Not in B3:** comment edit and delete, upload links (B4).
 
 ### B4 — comment edit and delete, upload links
 
-**Stack:** `be` · **Agent:** `be-java`
+**Stack:** `be` · **Agent:** `be-dotnet`
 **Deliverable:** Plan §2's comment-edit, comment-delete and upload-link rules behave as written; the
 upload-link `PUT` works with no session and resolves its company from `upload_link_lookup`. Every Q1
-test is green.
+test is green, and none of this plan's operations is left on the contract stub table.
 **Depends on:** B3.
-**Budget:** ~135k. Floor 25k; skills `be-java` 8k and `be-java-database-code` 8k. Plan §2 3k; spec
-`## Components`, `## Error handling` 4k. `ApiTokenAuthenticationFilter`, the `api_token_lookup` reads,
-the security chain ~15k; `CommentService`/`Controller` ~8k. `UploadLink*` four classes created 8k;
-comment service and controller modified 3k; security chain 1.5k; three unit tests 6k. Read-back 10k.
-Churn ×1.2.
-**Gate: own tests** — `R backend "ulimit -n 65535; ./gradlew test --tests 'com.tcms.tracker.*' --tests 'com.tcms.auth.*' --tests 'com.tcms.tenancy.*' --tests 'com.tcms.acceptance.media.*' jacocoTestReport"`,
+**Budget:** ~135k. Floor 25k; skills `be-dotnet` 8k and `be-dotnet-database-code` 8k. Plan §2, D13 4k;
+spec `## Components`, `## Error handling` 4k. The API-token authentication handler, the
+`api_token_lookup` reads and the authentication set-up ~15k; `CommentService` and its endpoints ~8k.
+`UploadLinkService`, `UploadLinkEndpoints` created 6k; comment service and endpoints modified 3k; three
+unit tests 6k. Read-back 10k. Churn ×1.2.
+**Gate: own tests** — `cd backend && dotnet build Tcms.slnx && dotnet format Tcms.slnx --verify-no-changes`,
+`for p in Tracker Auth Tenancy; do dotnet test tests/Tcms.$p.UnitTests || break; done`,
+`dotnet test tests/Tcms.Server.UnitTests --filter "FullyQualifiedName~ContractRouteTable"`,
+`dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Tracker.|FullyQualifiedName~.Auth.|FullyQualifiedName~.Tenancy.|FullyQualifiedName~.Acceptance.Media."`,
 then the floor over `UploadLink*` and the comment changes.
 
-- The `PUT` opens the company context the way the API-token path does after its lookup; the secret is
-  compared by digest only; `used_at` is set in the transaction that inserts the draft.
-- Comment edit publishes no notification event (check what `CommentService.post` publishes and do not
+- The `PUT` is `AllowAnonymous()` and enters the company the way the API-token path does after its
+  lookup; the secret is compared by digest only; `used_at` is set in the transaction that inserts the
+  draft; the body is capped by `RequestSizeLimit` metadata.
+- Comment edit publishes no notification event (check what `CommentService`'s post publishes and do not
   publish it on edit).
+- `ContractRouteTableTests`' stubbed count returns to 0.
 - **Not in B4:** CLI and MCP (T1).
 
 ### T1 — the CLI and the MCP server attach, read and remove files and edit comments
@@ -417,7 +497,7 @@ then the floor over `UploadLink*` and the comment changes.
 and MCP, AC15–AC17 4k. `packages/cli/src/writes.ts`, `reads.ts`, `commands.ts`, `packages/mcp/src/tools.ts`,
 `writes.ts`, `reads.ts`, `http.ts` ~40k (read in part). Modified 6 files 9k; client helper 2k; tests
 created 4 files 8k. Read-back 10k. Churn ×1.2.
-**Gate: own tests** — `R packages "npm ci && npm run build && npm run lint --workspaces && npx vitest run --root cli src/writes.test.ts src/writeConformance.test.ts && npx vitest run --root mcp src/writes.test.ts src/writeConformance.test.ts src/reads.test.ts src/http.test.ts"`.
+**Gate: own tests** — `(cd packages && npm ci && npm run build && npm run lint --workspaces && npx vitest run --root cli src/writes.test.ts src/writeConformance.test.ts && npx vitest run --root mcp src/writes.test.ts src/writeConformance.test.ts src/reads.test.ts src/http.test.ts)`.
 
 - Multipart from Node: `FormData` with a `Blob` from `fs.openAsBlob(path)` (Node 22), so the file is
   not read into memory first.
@@ -440,7 +520,7 @@ them; RTL tests cite AC1, AC2, AC3, AC5, AC7, AC8 and AC9 (issue files) and walk
 plan §2, D10 3k. `TaskPanels`, `StoryPanels`, `IssueNewPage`, `AttachmentList`, `queries/issues.ts`,
 `keys.ts`, `fixtures.ts` ~25k. Four components created 12k; one query file 2k; three screens modified
 4.5k; five test files 10k; `package.json` 0.5k. Read-back 18k (build and tests). Churn ×1.2.
-**Gate: own tests** — `R frontend "npm ci && npm run build && npm run lint && npx vitest run src/components src/features/tracker src/api"`,
+**Gate: own tests** — `(cd frontend && npm ci && npm run build && npm run lint && npx vitest run src/components src/features/tracker src/api)`,
 then the floor over the four components.
 
 - Pin `react-markdown` and `remark-gfm` exactly (D10); record bundle size before and after in As built.
@@ -461,7 +541,7 @@ walk J1, J3, J4 and J5.
 `CommentFeed.tsx`, `router.tsx` (admin routes), `AuditLogPage` as admin pattern, `queries/admin.ts`
 ~20k. Page created 3k; feed modified 1.5k; router and launcher 1k; query additions 2k; four test files
 8k. Read-back 15k. Churn ×1.2.
-**Gate: own tests** — `R frontend "npm run build && npm run lint && npx vitest run src/features/tracker src/features/admin src/app src/components"`,
+**Gate: own tests** — `(cd frontend && npm run build && npm run lint && npx vitest run src/features/tracker src/features/admin src/app src/components)`,
 then the floor over the changed files.
 
 - The launcher entry for Storage shows for `company:settings` or `system:settings` (through
@@ -471,29 +551,36 @@ then the floor over the changed files.
 ### G1 — the whole set, once, under the lock
 
 **Stack:** `fe` · **Agent:** `fe-react`
-**Deliverable:** On shanks these are green: the full backend build (compile with `-Werror` and every
-test, Q1 included), the frontend build, lint and full Vitest run, the packages build, lint, tests and
-release pack. Branch coverage ≥ 80% over the plan's changed files in each stack. TD1's Definition of
-Done is checked line by line. J1–J5, paste from the clipboard and drop from the desktop are walked on
-the lab, or listed as unverified in `Status:`.
+**Deliverable:** Locally these are green: the .NET solution's build with warnings as errors and every
+test project (Q1 included), the frontend build, lint and full Vitest run, the packages build, lint,
+tests and release pack. Branch coverage ≥ 80% over the plan's changed files in each stack. The
+telemetry smoke finds the spans of B2–B4's endpoints and of the sweeper. TD1's Definition of Done is
+checked line by line. J1–J5, paste from the clipboard and drop from the desktop are walked on the lab,
+or listed as unverified in `Status:`.
 **Depends on:** FE2, T1, B4, TD2, I1.
-**Budget:** ~150k. Floor 25k; skills `fe-react` 8k and `engineering:verify` 8k. Plan §4, D2–D7 5k. TD1's
-Definition of Done 3k. Gate output and the fix loop (12k + 2k × 12) 36k. Fixes ~25k. Churn ×1.2.
+**Budget:** ~150k. Floor 25k; skills `fe-react` 8k and `engineering:verify` 8k. Plan §4, D2–D7, D13 5k.
+TD1's Definition of Done 3k. Gate output and the fix loop (12k + 2k × 12) 36k. Fixes ~25k. Churn ×1.2.
 **Gate (the last runnable task: the whole set once more across the plan, in run order):**
 
 ```bash
-R backend "ulimit -n 65535; ./gradlew build jacocoTestReport"
-R packages "npm ci && npm run build && npm run lint --workspaces && npm run test:run --workspaces && npm run pack:release -- --version 0.0.0 --out /tmp/rel026"
-R frontend "npm ci && npm run build && npm run lint && npm run test:run"
-R frontend "npx vitest run --coverage --coverage.reporter=text $(git diff --name-only "$(git log --diff-filter=A --format=%h -1 -- docs/plans/035-media-on-issues-and-comments.md)" HEAD -- 'frontend/src/**/*.ts' 'frontend/src/**/*.tsx' | grep -v test | sed 's#^frontend/#--coverage.include=#')"
+cd backend && dotnet build Tcms.slnx && dotnet format Tcms.slnx --verify-no-changes
+for p in tests/*/; do dotnet test "$p" --collect:"XPlat Code Coverage" --results-directory TestResults || break; done
+dotnet tool run reportgenerator -reports:"TestResults/*/coverage.cobertura.xml" -targetdir:TestResults/coverage -reporttypes:"TextSummary" \
+  -filefilters:"$(git diff --name-only "$(git log --diff-filter=A --format=%h -1 -- ../docs/plans/035-media-on-issues-and-comments.md)" HEAD -- src | sed 's#.*/#+*#' | paste -sd';' -)"
+cd ..
+(cd packages && npm ci && npm run build && npm run lint --workspaces && npm run test:run --workspaces && npm run pack:release -- --version 0.0.0 --out /tmp/rel035)
+(cd frontend && npm ci && npm run build && npm run lint && npm run test:run)
+(cd frontend && npx vitest run --coverage --coverage.reporter=text $(git diff --name-only "$(git log --diff-filter=A --format=%h -1 -- ../docs/plans/035-media-on-issues-and-comments.md)" HEAD -- 'src/**/*.ts' 'src/**/*.tsx' | grep -v test | sed 's#^#--coverage.include=#'))
 ```
 
-Then read the JaCoCo CSV rows for the changed Java classes. The fix loop: reproduce each failure with
-the narrowest filter, fix it there, rerun only what failed, then the whole set once to close. A Q1 test
-you believe wrong stays red as a dated `D<n>`.
+Then read "Branch coverage" in `backend/TestResults/coverage/Summary.txt`, and run the telemetry smoke:
+plan 026 O1's local stack up, the acceptance tests once more with
+`OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4317`, then `deploy/local/smoke.sh` for the spans B2–B4
+named. The fix loop: reproduce each failure with the narrowest filter, fix it there, rerun only what
+failed, then the whole set once to close. A Q1 test you believe wrong stays red as a dated `D<n>`.
 
 - Re-seed the lab (`seed-demo-data`) before the walk; reload the lab's Caddy with I1's file first (an
-  operator step on shanks, per `docs/specs/shanks-runner-details.md`).
+  operator step on the lab host).
 - **Not in G1:** feature work, product documentation (DOC1).
 
 ### DOC1 — the documentation and the delivery note
@@ -551,22 +638,23 @@ block and the line that says which have landed.
 ## Prompts — one per task
 
 Run them in order, one session each; each block is complete on its own. Nothing runs beside anything:
-consecutive tasks share the contract, the Gradle build or the frontend tree, and the project's rule is
+consecutive tasks share the contract, the .NET solution or the frontend tree, and the project's rule is
 one agent at a time (C1 and I1 have disjoint files but still run one after the other). Every gate runs
-on shanks through `~/bin/tcms-remote` with `TCMS_LOCAL_DIR` set to the worktree (plan §4). No prompt may
+locally (plan §4). No task starts before the .NET rewrite has cut over (plan 033) and plan 034 has
+landed. No prompt may
 push, deploy, or reload a proxy, except G1's walk, which re-seeds the lab and reloads its Caddy only.
 
 | # | Stack | Agent | Depends on | Runs beside | Budget |
 |---|---|---|---|---|---|
 | C1 | `ts` | `tooling-engineer` | none | — | ~115k |
 | I1 | `infra` | `devops-engineer` | C1 | — | ~55k |
-| B1 | `be` | `be-java` | C1, I1 | — | ~140k |
+| B1 | `be` | `be-dotnet` | C1, I1 | — | ~140k |
 | TD1 | `qa` | `qa-test-planner` | B1 | — | ~85k |
 | TD2 | `qa` | `qa-test-case-designer` | TD1 | — | ~90k |
-| Q1 | `qa` | `qa-api-java` | TD1, B1 | — | ~150k |
-| B2 | `be` | `be-java` | Q1, B1 | — | ~150k |
-| B3 | `be` | `be-java` | B2 | — | ~150k |
-| B4 | `be` | `be-java` | B3 | — | ~135k |
+| Q1 | `qa` | `qa-api-dotnet` | TD1, B1 | — | ~150k |
+| B2 | `be` | `be-dotnet` | Q1, B1 | — | ~150k |
+| B3 | `be` | `be-dotnet` | B2 | — | ~150k |
+| B4 | `be` | `be-dotnet` | B3 | — | ~135k |
 | T1 | `ts` | `tooling-engineer` | C1, B4 | — | ~140k |
 | FE1 | `fe` | `fe-react` | C1, B4 | — | ~150k |
 | FE2 | `fe` | `fe-react` | FE1 | — | ~130k |
@@ -614,14 +702,13 @@ Traps:
 - contractBodies.ts has a byte-identical region across both copies (contractPairing.test.ts): edit both
   or neither.
 - A path you name in a YAML description must exist on disk (citedFiles.test.ts reads docs/specs/*.yaml).
-- `~/bin/tcms-remote` syncs ~/RiderProjects/tcms unless TCMS_LOCAL_DIR is set.
+- The C# contract models are B1's: do not run the generator here. From C1 until B1
+  Tcms.ContractGen.Tests is red; record it under As built for B1 and fix nothing.
 
 Not in C1: server code (B1–B4), call sites (T1, FE1, FE2).
 
 Gate:
-  R() { TCMS_LOCAL_DIR="$(git rev-parse --show-toplevel)" ~/bin/tcms-remote "$@"; }
-  R packages "npm ci && npm run build -w @tcms/client && npx vitest run --root client src/test/contractPairing.test.ts src/test/shapesContract.test.ts src/test/citedFiles.test.ts"
-  R backend "ulimit -n 65535; ./gradlew test --tests 'com.tcms.contract.*'"
+  (cd packages && npm ci && npm run build -w @tcms/client && npx vitest run --root client src/test/contractPairing.test.ts src/test/shapesContract.test.ts src/test/citedFiles.test.ts)
 Do not run the unfiltered suites.
 
 Commit: `feat(contract): media on issues and comments (035 C1)`.
@@ -644,7 +731,7 @@ exclusive. `caddy validate` passes on it.
 Read, in this order:
 1. The plan: §2 ("Limits", "Upload links"), D6, D7, task I1, "Close-out — every task".
 2. deploy/shanks/Caddyfile around the `request_body` block (~line 130–160) and its comment.
-3. docs/specs/shanks-runner-details.md (how to run a command on shanks).
+3. CLAUDE.md ("Run the gates locally"): the validation runs on this machine, not on the lab host.
 
 Do:
 - Add `@uploadLink` (method PUT, path /api/v1/upload-links/*) with `request_body @uploadLink
@@ -659,67 +746,64 @@ Traps:
 Not in I1: the server limit (B1), production's proxy (D6).
 
 Gate:
-  R() { TCMS_LOCAL_DIR="$(git rev-parse --show-toplevel)" ~/bin/tcms-remote "$@"; }
-  R backend "caddy validate --config ../deploy/shanks/Caddyfile --adapter caddyfile"
-  (if caddy is not on PATH there: docker run --rm -v "$PWD/../deploy/shanks:/c" caddy:2.8.4 caddy validate --config /c/Caddyfile --adapter caddyfile)
+  caddy validate --config deploy/shanks/Caddyfile --adapter caddyfile      # from the repo root
+  (if caddy is not on the PATH: docker run --rm -v "$PWD/deploy/shanks:/c" caddy:2.8.4 caddy validate --config /c/Caddyfile --adapter caddyfile)
 
 Commit: `chore(deploy): lab proxy takes 100 MB uploads and upload links (035 I1)`.
 Close out per the plan's "Close-out — every task" before you stop.
 ````
 
-### B1 — V17, V18, three owner types, 100 MB limits and 501 stubs (be-java, be)
+### B1 — V17, V18, three owner types, 100 MB limits and 501 stubs (be-dotnet, be)
 
 ````
 Depends on: C1, I1
-Agent: be-java · Stack: be
+Agent: be-dotnet · Stack: be
 
-You are `be-java`. Task B1 of docs/plans/035-media-on-issues-and-comments.md: the schema, the owner
-types, the limits and the stubs.
+You are `be-dotnet`. Task B1 of docs/plans/035-media-on-issues-and-comments.md: the two migrations,
+three owner types, the 100 MB limits and the 501 stubs.
 
-Deliverable: V17__issue_media.sql and V18__attachment_project_backfill.sql apply on an empty database
-after V16. AttachmentOwner holds ISSUE, ISSUE_COMMENT, DRAFT and equals the live CHECK
-(CaseAttachmentEndpointTest). upload_link is RLS-forced and upload_link_lookup is on
-SchemaConventionTest's exception list and the ERD §0.1 list. application.yml sets 100MB / 105MB / 1MB
-threshold and the two tcms.storage.* percentages, and UploadLimitAgreementTest proves the Caddyfile
-agrees. The ten new operations answer 501 problem bodies; the three changed ones return
-`attachments: []`.
+Deliverable: backend/db/migrations/V17__issue_media.sql and V18__attachment_project_backfill.sql apply
+on an empty database after V16; AttachmentOwner holds Issue, IssueComment and Draft and equals the live
+CHECK; upload_link is RLS-forced and upload_link_lookup is on the ERD §0.1 exception list;
+StorageOptions defaults to 100 MiB / 105 MiB with a 1 MiB memory threshold and the two free-space
+percentages, and UploadLimitAgreementTests proves the Caddyfile agrees; ContractModels.g.cs is
+regenerated; the ten new operations answer 501 from the contract stub table; the three changed ones
+return `attachments: []`.
 
 Read, in this order:
-1. CLAUDE.md ("Tenancy", "Backend", "Working agreement" — the `${VAR:-x}` trap).
-2. The plan: §2, §4, D8, D9, task B1, "Close-out — every task".
-3. The spec docs/specs/2026-12-12-media-on-issues-and-comments-design.md: `## Data model`.
-4. backend/src/main/resources/db/migration/V1__initial_schema.sql: the `attachment` table and policy,
-   `api_token_lookup` (~line 485), the grants; docs/specs/2026-07-30-tcms-erd.md §0.1's exception table.
-5. backend/src/main/java/com/tcms/storage/Attachment.java, AttachmentOwner.java;
-   backend/src/test/java/com/tcms/tenancy/SchemaConventionTest.java;
-   backend/src/test/java/com/tcms/config/ConfigConventionTest.java (pattern for reading file text).
+1. CLAUDE.md ("Tenancy", "Backend", "Commands", "Run the gates locally").
+2. The plan: §2, §3, §4, D8, D9, D13, task B1, and "Close-out — every task".
+3. docs/specs/2026-12-12-media-on-issues-and-comments-design.md: `## Data model`.
+4. docs/specs/2026-07-30-tcms-erd.md §0.1 (the RLS exception list).
+5. backend/db/migrations/V1__initial_schema.sql: the `attachment` and `api_token_lookup` blocks.
+6. backend/src/Tcms.Storage: AttachmentOwner.cs, Persistence/Attachment*.cs, StorageOptions.cs,
+   StorageOptionsValidator.cs, UploadLimits.cs; backend/tools/scaffold.sh.
 
-Do:
-- First: if backend/src/main/resources/db/migration/V16__two_project_roles.sql does not exist, stop
-  and end with `PLAN_QUEUE: BLOCKED plan 034 not landed` (D8).
-- V17 and V18 exactly as plan task B1 lists them.
-- Attachment: projectId on every factory; forDraft, claimForIssue, claimForComment (from DRAFT only).
-- Stubs answering 501 for the ten new operations; the three changed ones return `attachments: []`.
-- application.yml: max-file-size 100MB, max-request-size 105MB, file-size-threshold 1MB, and
-  tcms.storage.min-free-percent: 5, tcms.storage.warn-free-percent: 10 as literals; rewrite the
-  10MB comment to say why 100MB (D13 of system plan 024).
-- UploadLimitAgreementTest in com.tcms.config; confirm `deploy/` is a declared test input in
-  build.gradle.kts.
+Do: the bullets of plan task B1, in their order. Stop first with
+`PLAN_QUEUE: BLOCKED plan 034 not landed` if backend/db/migrations/V16__two_project_roles.sql is
+missing (D8).
 
 Traps:
-- Every repository interface carries @Transactional(readOnly = true) or RLS reads return zero rows.
-- `${VAR:-x}` is a silent default in application.yml; write literals.
-- upload_link_lookup must be added to the SchemaConventionTest exception list with the reason, or
-  that test fails on a table with company_id and no policy.
-- The owner-type CHECK and the enum must be equal (CaseAttachmentEndpointTest reads the live
-  constraint).
+- `backend/` is the .NET tree after plan 033's rename; if it is still backend-dotnet/, use it and say
+  so under As built (plan §4).
+- ls backend/db/migrations first: the next migrations must be V17 and V18.
+- Schema and data in separate files: V17 is DDL, V18 the backfill and SET NOT NULL.
+- Entities come from tools/scaffold.sh; hand-written behaviour goes in the `.Behaviour.cs` partial,
+  which the scaffold never overwrites.
+- A table without RLS must be on ERD §0.1, or SchemaConventionTests fails; a count of 0 as tcms_owner
+  is fail-closed RLS, not missing rows.
+- Warnings are errors; `dotnet test` takes one project per call.
 
-Not in B1: streaming and the disk floor (B2); claim, serve, sweep (B3); comment edit, links (B4).
+Not in B1: streaming and the disk floor (B2); claiming, serving, sweeping (B3); comment edit and links
+(B4).
 
 Gate:
-  R() { TCMS_LOCAL_DIR="$(git rev-parse --show-toplevel)" ~/bin/tcms-remote "$@"; }
-  R backend "ulimit -n 65535; ./gradlew compileJava compileTestJava && ./gradlew test --tests 'com.tcms.tenancy.SchemaConventionTest' --tests 'com.tcms.tenancy.RlsIsolationTest' --tests 'com.tcms.repository.CaseAttachmentEndpointTest' --tests 'com.tcms.config.*' --tests 'com.tcms.storage.*' --tests 'com.tcms.contract.*' jacocoTestReport"
-Then the ≥ 80% branch floor over Attachment, AttachmentOwner and the stubs. Do not run the unfiltered suite.
+  cd backend && dotnet run --project tools/Tcms.ContractGen && dotnet build Tcms.slnx && dotnet format Tcms.slnx --verify-no-changes
+  dotnet test tests/Tcms.ContractGen.Tests
+  dotnet test tests/Tcms.Storage.UnitTests
+  dotnet test tests/Tcms.Server.UnitTests --filter "FullyQualifiedName~ContractRouteTable"
+  dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Schema.SchemaConventionTests|FullyQualifiedName~.Schema.SchemaModelTests|FullyQualifiedName~.Tenancy.|FullyQualifiedName~.Repository.CaseAttachmentEndpointTests"
+Then the branch floor over the hand-written C# you changed (plan §4). Do not run the unfiltered suite.
 
 Commit: `feat(storage): issue and comment owners, V17–V18, 100 MB limits (035 B1)`.
 Close out per the plan's "Close-out — every task" before you stop.
@@ -734,7 +818,7 @@ Agent: qa-test-planner · Stack: qa
 You are `qa-test-planner`. Task TD1 of docs/plans/035-media-on-issues-and-comments.md.
 
 Deliverable: docs/test-plans/035-media-on-issues-and-comments.md has a TP- scenario for each of
-AC1–AC18, each bound to its executor: qa-api-java (Q1) for the API-observable ones, tooling-engineer
+AC1–AC18, each bound to its executor: qa-api-dotnet (Q1) for the API-observable ones, tooling-engineer
 (T1) for AC15–AC17's client side, fe-react (FE1, FE2) for the RTL journeys, and G1's manual walk for
 paste and drop in a real browser. It names the harnesses and the Definition of Ready and Done.
 
@@ -742,12 +826,12 @@ Read, in this order:
 1. The plan: §2, §4, D3, D4, D11, task TD1, "Close-out — every task".
 2. The spec: `## Acceptance criteria`, `## Testing`, `## API surface` endpoint map,
    `## Experience` `### Journeys`.
-3. backend/src/test/java/com/tcms/IntegrationTestBase.java and
-   backend/src/test/java/com/tcms/repository/CaseAttachmentEndpointTest.java (the harness).
+3. backend/tests/Tcms.IntegrationTests/Harness/ (TcmsAppFactory, ApiClient, Seed) and
+   Repository/CaseAttachmentEndpointTests.cs (the harness).
 
 Traps:
 - AC3's 24-hour sweep is a unit test in B3 (injected clock), not an acceptance test.
-- AC13 runs in its own Spring context with tcms.storage.min-free-percent=100 (D11).
+- AC13 runs in a TcmsAppFactory of its own with Storage:MinFreePercent=100 (D11).
 - There is no browser e2e harness (D4): do not plan one.
 
 Not in TD1: the cases (TD2) and the tests.
@@ -787,170 +871,211 @@ Commit: `docs(test-cases): 035 media on issues and comments (035 TD2)`.
 Close out per the plan's "Close-out — every task" before you stop.
 ````
 
-### Q1 — API acceptance tests for the API-observable criteria (qa-api-java, qa)
+### Q1 — API acceptance tests for the API-observable criteria (qa-api-dotnet, qa)
 
 ````
 Depends on: TD1, B1
-Agent: qa-api-java · Stack: qa
+Agent: qa-api-dotnet · Stack: qa
 
-You are `qa-api-java`. Task Q1 of docs/plans/035-media-on-issues-and-comments.md: the acceptance tests,
-red before the code.
+You are `qa-api-dotnet`. Task Q1 of docs/plans/035-media-on-issues-and-comments.md: the API acceptance
+tests, written before the behaviour, red for their recorded reasons.
 
-Deliverable: backend/src/test/java/com/tcms/acceptance/media/ holds acceptance tests for AC1, AC3 (the
-claim on Create), AC4, AC5 (Range and type), AC6, AC8–AC14, AC16 and AC18, each citing its AC<k> and
-TP- id, each red for its recorded reason (501 not-implemented, or a missing refusal on an old upload
-path), except where B1's limit change already holds the criterion (AC4 on case files), which is green
-and recorded so.
+Deliverable: backend/tests/Tcms.IntegrationTests/Acceptance/Media/ holds acceptance tests for AC1, AC3
+(the claim on Create), AC4, AC5 (Range and type), AC6, AC8–AC14, AC16 and AC18, each citing its AC<k>
+and TP- id, each red for its recorded reason (501 not-implemented, or a missing refusal on an old
+upload path), except AC4 on case files, which B1 already holds: green, and recorded so.
 
 Read, in this order:
-1. CLAUDE.md ("Commands" for the backend, "Tenancy").
-2. The plan: §2, §4, D3, D11, task Q1 (its class list), "Close-out — every task".
-3. docs/test-plans/035-media-on-issues-and-comments.md (the TP- rows).
-4. The spec: `## Acceptance criteria`, `## API surface`.
-5. backend/src/test/java/com/tcms/IntegrationTestBase.java,
-   backend/src/test/java/com/tcms/repository/CaseAttachmentEndpointTest.java,
-   backend/src/test/java/com/tcms/tracker/CommentEndpointTest.java.
+1. CLAUDE.md ("Tenancy", "Test-harness rules", "Run the gates locally").
+2. The plan: §2, §4, D3, D11, D13, task Q1, and "Close-out — every task".
+3. docs/test-plans/035-media-on-issues-and-comments.md — the TP- rows bound to qa-api-dotnet.
+4. docs/specs/2026-12-12-media-on-issues-and-comments-design.md: `## Acceptance criteria`,
+   `## API surface`.
+5. backend/tests/Tcms.IntegrationTests/Harness/ (TcmsAppFactory, ApiClient, Seed);
+   Repository/CaseAttachmentEndpointTests.cs and the comment endpoint tests as patterns.
 
-Do: the eight classes task Q1 names, one shared fixture for the people (uploader Member, other
-Member, Manager, assistant token, CI token, a person of another company, a person with no grant).
+Write the eight classes of plan task Q1, with the cases it lists for each.
 
 Traps:
-- A 100 MB body in a test: build it as a streamed resource, not a 100 MB byte[] literal.
-- AC13's class needs its own context (tcms.storage.min-free-percent=100); keep it to one class.
-- Verify "bytes gone" through AttachmentStore.exists, not by listing the directory.
-- Every test must fail for its stated reason; a 404 from a wrong path is your defect.
+- Use the existing NUnit harness in Tcms.IntegrationTests (D3); add no test project.
+- The harness must point the three storage roots at a temp directory (plan 027 did this for case
+  attachments): confirm it before the first upload test, or every upload fails on /var/lib/tcms.
+- AC13 needs a host of its own: a second TcmsAppFactory with Storage:MinFreePercent=100 (D11).
+- Expiry: move the harness's fake TimeProvider; never sleep.
+- A 100 MB body in a test is generated as a stream, never as a byte array or a checked-in file.
+- A test red on 404 from a wrong path, a compile error or a wrong URL is a wiring defect: fix it here.
+- `backend/` is the .NET tree after plan 033's rename (plan §4).
 
-Not in Q1: UI tests, package tests, fixing anything they find.
+Not in Q1: UI tests (FE1, FE2), package tests (T1), fixing what the tests find. From here, these tests
+are read-only to every later task except G1.
 
 Gate:
-  R() { TCMS_LOCAL_DIR="$(git rev-parse --show-toplevel)" ~/bin/tcms-remote "$@"; }
-  R backend "ulimit -n 65535; ./gradlew test --tests 'com.tcms.acceptance.media.*'"
+  cd backend && dotnet build Tcms.slnx
+  dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Acceptance.Media."
+Every test must run and fail for its recorded reason; record the reasons under As built.
 
 Commit: `test(acceptance): media on issues and comments, red (035 Q1)`.
 Close out per the plan's "Close-out — every task" before you stop.
 ````
 
-### B2 — streaming storage, the disk floor, every upload path at 100 MB, storage usage (be-java, be)
+### B2 — streaming storage, the disk floor, every upload path at 100 MB, storage usage (be-dotnet, be)
 
 ````
 Depends on: Q1, B1
-Agent: be-java · Stack: be
+Agent: be-dotnet · Stack: be
 
-You are `be-java`. Task B2 of docs/plans/035-media-on-issues-and-comments.md.
+You are `be-dotnet`. Task B2 of docs/plans/035-media-on-issues-and-comments.md: streaming storage, the
+disk floor, every existing upload path at 100 MB, and storage usage.
 
-Deliverable: AttachmentStore.putStream writes through a temp file while hashing and never holds a file
-in memory; case files, run and step evidence, doc-page files and artifact files use it; an upload that
-would leave less than min-free-percent free answers 507 disk-nearly-full and leaves nothing behind;
-GET /storage-usage and GET /storage-usage/instance answer per the spec. Q1's LimitAndDiskTest and
-StorageUsageTest are green.
+Deliverable: IAttachmentStore.PutStreamAsync writes through a temp file while hashing and never holds
+a file in memory; case files, run and step evidence, doc-page files and artifact files use it; an
+upload that would leave less than MinFreePercent free answers 507 disk-nearly-full and leaves nothing
+behind; GET /storage-usage and GET /storage-usage/instance answer per the spec; Q1's LimitAndDiskTests
+and StorageUsageTests are green.
 
 Read, in this order:
-1. CLAUDE.md ("Tenancy", "Backend").
-2. The plan: §2 ("Disk floor", "Limits"), §4, task B2, "Close-out — every task".
-3. The spec: `## Components` (storage, identity), `## Error handling`.
-4. backend/src/main/java/com/tcms/storage/package-info.java (the ordering rules), AttachmentStore.java,
-   FilesystemBlobStore.java, BlobUpload.java; the four callers: repository/CaseAttachmentService.java,
-   execution/EvidenceService.java, documentation/DocPageAttachmentService.java,
-   documentation/ArtifactWriteService.java.
+1. CLAUDE.md ("Tenancy", "Backend", "Run the gates locally").
+2. The plan: §2 (Disk floor, Limits), §3, §4, D11, D12, D13, task B2, and "Close-out — every task".
+3. docs/specs/2026-12-12-media-on-issues-and-comments-design.md: `## Components` (storage, identity),
+   `## Error handling`.
+4. backend/tests/Tcms.IntegrationTests/Acceptance/Media/LimitAndDiskTests.cs and StorageUsageTests.cs.
+5. backend/src/Tcms.Storage, whole; then CaseAttachmentService, EvidenceService,
+   DocPageAttachmentService and ArtifactWriteService (`grep -rl "class EvidenceService" backend/src`).
 
-Do: what task B2 lists. The instance-wide sum iterates the companies and sums each inside its own
-CompanyContext (D12); never give tcms_app BYPASSRLS and add no migration.
+Do: the bullets of plan task B2, in their order.
 
 Traps:
-- storage depends on tenancy only (package-info, ArchitectureRules): no identity import in storage.
-- The temp file must be in the same filesystem as the root, or the move is a copy.
-- Q1's tests are read-only for you.
+- Q1's tests are read-only. A test you believe wrong stays red as a dated D<n> with both readings.
+- The temp file must sit in the root's own directory: a move across filesystems is a copy, not atomic.
+- Row first, then the move, in one transaction; a failed insert leaves no bytes and a failed move
+  leaves no row.
+- The company context is set once per DI scope: the instance sum needs one CompanyJobScope per company
+  (D12), never a second company in one scope.
+- Tcms.Identity may reference Tcms.Storage (both foundation); add no other cross-module reference.
+- Warnings are errors; `dotnet test` takes one project per call; `backend/` is the .NET tree (plan §4).
 
 Not in B2: anything issue-shaped (B3, B4).
 
 Gate:
-  R() { TCMS_LOCAL_DIR="$(git rev-parse --show-toplevel)" ~/bin/tcms-remote "$@"; }
-  R backend "ulimit -n 65535; ./gradlew test --tests 'com.tcms.storage.*' --tests 'com.tcms.repository.CaseAttachmentEndpointTest' --tests 'com.tcms.repository.CaseCloneEndpointTest' --tests 'com.tcms.documentation.DocPageAttachmentEndpointTest' --tests 'com.tcms.documentation.ArtifactFileEndpointTest' --tests 'com.tcms.execution.*' --tests 'com.tcms.provisioning.ExportCompanyTest' --tests 'com.tcms.identity.*' --tests 'com.tcms.acceptance.media.LimitAndDiskTest' --tests 'com.tcms.acceptance.media.StorageUsageTest' jacocoTestReport"
-Then the ≥ 80% branch floor over storage/* and StorageUsageController.
+  cd backend && dotnet build Tcms.slnx && dotnet format Tcms.slnx --verify-no-changes
+  for p in Storage Repository Execution Documentation Provisioning Identity; do dotnet test tests/Tcms.$p.UnitTests || break; done
+  dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Storage.|FullyQualifiedName~.Repository.CaseAttachment|FullyQualifiedName~.Repository.CaseClone|FullyQualifiedName~.Documentation.DocPageAttachment|FullyQualifiedName~.Documentation.ArtifactFile|FullyQualifiedName~.Execution.|FullyQualifiedName~.Provisioning.ExportCompany|FullyQualifiedName~.Identity.|FullyQualifiedName~.Acceptance.Media.LimitAndDisk|FullyQualifiedName~.Acceptance.Media.StorageUsage"
+Then the branch floor over src/Tcms.Storage and StorageUsageEndpoints (plan §4). Do not run the
+unfiltered suite.
 
 Commit: `feat(storage): streaming uploads, disk floor, usage (035 B2)`.
 Close out per the plan's "Close-out — every task" before you stop.
 ````
 
-### B3 — drafts, claiming, issue files, safe serving, issue deletion, the sweeper (be-java, be)
+### B3 — drafts, claiming, issue files, safe serving, issue deletion, the sweeper (be-dotnet, be)
 
 ````
 Depends on: B2
-Agent: be-java · Stack: be
+Agent: be-dotnet · Stack: be
 
-You are `be-java`. Task B3 of docs/plans/035-media-on-issues-and-comments.md.
+You are `be-dotnet`. Task B3 of docs/plans/035-media-on-issues-and-comments.md: drafts, claiming, issue
+files, safe serving, issue deletion and the sweeper.
 
-Deliverable: Plan §2's drafts, claim, remove, serve and issue-delete rules behave as written, and
-DraftSweeper deletes 24-hour-old drafts. Q1's IssueFilesTest, SafeServingTest, FileRemovalTest and
-FileIsolationTest are green.
+Deliverable: plan §2's drafts, claim, remove, serve and issue-delete rules behave as written;
+DraftSweeper deletes 24-hour-old drafts; Q1's IssueFilesTests, SafeServingTests, FileRemovalTests and
+FileIsolationTests are green.
 
 Read, in this order:
-1. CLAUDE.md ("Tenancy", "Backend" — the foundation-module rule).
-2. The plan: §2, §4, task B3, "Close-out — every task".
-3. The spec: `## Components` (tracker), `## Data flow`, `## Error handling`.
-4. backend/src/main/java/com/tcms/tracker/IssueService.java, CommentService.java, IssueView.java,
-   CommentView.java; repository/CaseAttachmentController.java and CaseAttachmentService.java (the
-   pattern, the audit row).
+1. CLAUDE.md ("Tenancy", "Backend", "Run the gates locally").
+2. The plan: §2 (Drafts, Reference form, Sweep, Remove a file, Delete an issue, Serve), §3, §4, D13,
+   task B3, and "Close-out — every task".
+3. docs/specs/2026-12-12-media-on-issues-and-comments-design.md: `## Components` (tracker),
+   `## Error handling`, `## Data flow`.
+4. backend/tests/Tcms.IntegrationTests/Acceptance/Media/: IssueFilesTests, SafeServingTests,
+   FileRemovalTests, FileIsolationTests.
+5. In backend/src/Tcms.Tracker: IssueService, CommentService and their endpoints; in
+   backend/src/Tcms.Repository: the case attachment endpoints and CaseAttachmentService, as the pattern.
+6. backend/src/Tcms.Tenancy/Jobs/CompanyJobScope.cs and Outbox/OutboxDispatcherService.cs (how a
+   hosted loop enters a company).
 
-Do: IssueAttachmentService, IssueAttachmentController, UploadController, MarkdownReferences,
-DraftSweeper; claim on issue create/update and comment post; attachments on IssueView and CommentView;
-issue delete removes its and its comments' files; unit tests MarkdownReferencesTest, DraftSweeperTest
-(injected Clock), IssueAttachmentServiceTest, ContentDispositionTest.
+Do:
+- UploadEndpoints, IssueAttachmentEndpoints, IssueAttachmentService, MarkdownReferences, DraftSweeper;
+  IssueService and CommentService claim drafts on save (plan §2).
+- Serving: Results.File with enableRangeProcessing, the disposition rule and the two headers of §2.
+- Removal and issue deletion: rows first, then bytes, then the audit event naming the filename.
+- Unit tests: MarkdownReferencesTests, DraftSweeperTests (fake TimeProvider), IssueAttachmentServiceTests,
+  ContentDispositionTests.
+- Take each operation off the stub table as it lands.
 
 Traps:
-- The sweeper runs with no request: open each company's CompanyContext through the scope guard; never
-  query across companies as tcms_app.
-- Permission checks name keys (issue:write, project:contribute, project:settings, project:read), never
-  role names.
-- Range responses: 206 with Content-Range; 416 for an unsatisfiable range.
+- Q1's tests are read-only. A test you believe wrong stays red as a dated D<n> with both readings.
+- A claim takes only a DRAFT owned by the caller in the issue's project; other ids in the text are
+  ignored, except on POST /issues/{key}/attachments, which answers 409 not-your-draft.
+- The sweeper opens one CompanyJobScope per company; a query outside one throws
+  CompanyContextMissingException.
+- Tcms.Tracker references Tcms.Storage only: no other module, in either direction.
+- Time comes from TimeProvider; never DateTime.UtcNow (banned symbol).
+- Warnings are errors; `dotnet test` takes one project per call; `backend/` is the .NET tree (plan §4).
 
 Not in B3: comment edit and delete, upload links (B4).
 
 Gate:
-  R() { TCMS_LOCAL_DIR="$(git rev-parse --show-toplevel)" ~/bin/tcms-remote "$@"; }
-  R backend "ulimit -n 65535; ./gradlew test --tests 'com.tcms.tracker.*' --tests 'com.tcms.architecture.*' --tests 'com.tcms.acceptance.media.IssueFilesTest' --tests 'com.tcms.acceptance.media.SafeServingTest' --tests 'com.tcms.acceptance.media.FileRemovalTest' --tests 'com.tcms.acceptance.media.FileIsolationTest' --tests 'com.tcms.acceptance.media.LimitAndDiskTest' jacocoTestReport"
-Then the ≥ 80% branch floor over the five new classes.
+  cd backend && dotnet build Tcms.slnx && dotnet format Tcms.slnx --verify-no-changes
+  dotnet test tests/Tcms.Tracker.UnitTests
+  dotnet test tests/Tcms.ArchitectureTests
+  dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Tracker.|FullyQualifiedName~.Acceptance.Media.IssueFiles|FullyQualifiedName~.Acceptance.Media.SafeServing|FullyQualifiedName~.Acceptance.Media.FileRemoval|FullyQualifiedName~.Acceptance.Media.FileIsolation|FullyQualifiedName~.Acceptance.Media.LimitAndDisk"
+Then the branch floor over the five new classes (plan §4). Do not run the unfiltered suite.
 
 Commit: `feat(tracker): files on issues and comments (035 B3)`.
 Close out per the plan's "Close-out — every task" before you stop.
 ````
 
-### B4 — comment edit and delete, upload links (be-java, be)
+### B4 — comment edit and delete, upload links (be-dotnet, be)
 
 ````
 Depends on: B3
-Agent: be-java · Stack: be
+Agent: be-dotnet · Stack: be
 
-You are `be-java`. Task B4 of docs/plans/035-media-on-issues-and-comments.md.
+You are `be-dotnet`. Task B4 of docs/plans/035-media-on-issues-and-comments.md: comment edit and
+delete, and one-time upload links.
 
-Deliverable: Plan §2's comment-edit, comment-delete and upload-link rules behave as written; the
-upload-link PUT works with no session and resolves its company from upload_link_lookup. Every Q1 test
-is green.
+Deliverable: plan §2's comment-edit, comment-delete and upload-link rules behave as written; the
+upload-link PUT works with no session and resolves its company from upload_link_lookup; every Q1 test
+is green; none of this plan's operations is left on the contract stub table.
 
 Read, in this order:
-1. CLAUDE.md ("Tenancy" — company context from the session only, and why lookups exist).
-2. The plan: §2 ("Edit a comment", "Upload links"), §4, task B4, "Close-out — every task".
-3. The spec: `## Components` (UploadLinkService, CommentService), `## Error handling`.
-4. backend/src/main/java/com/tcms/auth/ApiTokenAuthenticationFilter.java and how it reads
-   api_token_lookup; the security chain configuration in backend/src/main/java/com/tcms/auth/;
-   tracker/CommentService.java and CommentController.java.
+1. CLAUDE.md ("Tenancy", "Backend", "Run the gates locally").
+2. The plan: §2 (Edit a comment, Upload links, Limits), §3, §4, D13, task B4, and "Close-out — every
+   task".
+3. docs/specs/2026-12-12-media-on-issues-and-comments-design.md: `## Components`, `## Error handling`.
+4. backend/tests/Tcms.IntegrationTests/Acceptance/Media/CommentLifecycleTests.cs and
+   UploadLinkAcceptanceTests.cs.
+5. In backend/src/Tcms.Auth: the API-token authentication handler and where it enters the company
+   (`grep -rn "EnterCompany" backend/src`); in backend/src/Tcms.Tracker: CommentService, its endpoints,
+   and Persistence/UploadLink*.cs (scaffolded by B1).
 
-Do: UploadLink, UploadLinkRepository, UploadLinkService, UploadLinkController; PATCH and DELETE
-comment; permitAll for PUT /api/v1/upload-links/*; unit tests for link expiry, single use and digest
-lookup; comment edit sends no notification.
+Do:
+- Comment edit: author and issue:write; sets edited_at, claims drafts, publishes no notification event.
+  Comment delete: (author and project:contribute) or project:settings; file rows, the comment, then
+  the bytes; an audit row.
+- UploadLinkService and UploadLinkEndpoints per plan §2: the 43-character secret, the lookup row keyed
+  by its SHA-256, the anonymous PUT that enters the company from the lookup, checks the row (unexpired,
+  unused, issuer still holds issue:write), stores a draft owned by the issuer and sets used_at, all in
+  one transaction.
+- ContractRouteTableTests' stubbed count is 0 again.
 
 Traps:
-- The link's secret is never stored; only its SHA-256 in upload_link_lookup.
-- used_at and the draft insert share one transaction, so two concurrent PUTs cannot both succeed
-  (lock the link row FOR UPDATE).
-- The issuer may have lost issue:write since issuing: re-check at redeem (403).
+- Q1's tests are read-only. A test you believe wrong stays red as a dated D<n> with both readings.
+- The PUT is the one anonymous write in the product: it must refuse before it reads the body when the
+  token resolves to nothing, and never say whether a token existed.
+- Compare the secret by digest in constant time; never log it or put it in a span attribute.
+- Outside the PUT, nothing sets a company from anything but the signed-in session.
+- Warnings are errors; `dotnet test` takes one project per call; `backend/` is the .NET tree (plan §4).
 
 Not in B4: CLI and MCP (T1).
 
 Gate:
-  R() { TCMS_LOCAL_DIR="$(git rev-parse --show-toplevel)" ~/bin/tcms-remote "$@"; }
-  R backend "ulimit -n 65535; ./gradlew test --tests 'com.tcms.tracker.*' --tests 'com.tcms.auth.*' --tests 'com.tcms.tenancy.*' --tests 'com.tcms.acceptance.media.*' jacocoTestReport"
-Then the ≥ 80% branch floor over UploadLink* and the comment changes.
+  cd backend && dotnet build Tcms.slnx && dotnet format Tcms.slnx --verify-no-changes
+  for p in Tracker Auth Tenancy; do dotnet test tests/Tcms.$p.UnitTests || break; done
+  dotnet test tests/Tcms.Server.UnitTests --filter "FullyQualifiedName~ContractRouteTable"
+  dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Tracker.|FullyQualifiedName~.Auth.|FullyQualifiedName~.Tenancy.|FullyQualifiedName~.Acceptance.Media."
+Then the branch floor over UploadLink* and the comment changes (plan §4). Do not run the unfiltered
+suite.
 
 Commit: `feat(tracker): comment edit and delete, upload links (035 B4)`.
 Close out per the plan's "Close-out — every task" before you stop.
@@ -989,8 +1114,7 @@ Traps:
 Not in T1: the web app.
 
 Gate:
-  R() { TCMS_LOCAL_DIR="$(git rev-parse --show-toplevel)" ~/bin/tcms-remote "$@"; }
-  R packages "npm ci && npm run build && npm run lint --workspaces && npx vitest run --root cli src/writes.test.ts src/writeConformance.test.ts && npx vitest run --root mcp src/writes.test.ts src/writeConformance.test.ts src/reads.test.ts src/http.test.ts"
+  (cd packages && npm ci && npm run build && npm run lint --workspaces && npx vitest run --root cli src/writes.test.ts src/writeConformance.test.ts && npx vitest run --root mcp src/writes.test.ts src/writeConformance.test.ts src/reads.test.ts src/http.test.ts)
 
 Commit: `feat(cli,mcp): attach, read and remove files; edit and delete comments (035 T1)`.
 Close out per the plan's "Close-out — every task" before you stop.
@@ -1030,8 +1154,7 @@ Traps:
 Not in FE1: comments and the Storage page (FE2).
 
 Gate:
-  R() { TCMS_LOCAL_DIR="$(git rev-parse --show-toplevel)" ~/bin/tcms-remote "$@"; }
-  R frontend "npm ci && npm run build && npm run lint && npx vitest run src/components src/features/tracker src/api"
+  (cd frontend && npm ci && npm run build && npm run lint && npx vitest run src/components src/features/tracker src/api)
 Then the ≥ 80% branch floor over the four components.
 
 Commit: `feat(tracker-ui): Markdown and files in descriptions (035 FE1)`.
@@ -1071,8 +1194,7 @@ Traps:
 Not in FE2: changes to FE1's components beyond using them.
 
 Gate:
-  R() { TCMS_LOCAL_DIR="$(git rev-parse --show-toplevel)" ~/bin/tcms-remote "$@"; }
-  R frontend "npm run build && npm run lint && npx vitest run src/features/tracker src/features/admin src/app src/components"
+  (cd frontend && npm run build && npm run lint && npx vitest run src/features/tracker src/features/admin src/app src/components)
 Then the ≥ 80% branch floor over the changed files.
 
 Commit: `feat(tracker-ui,admin): comment files, edit and delete; storage page (035 FE2)`.
@@ -1085,45 +1207,56 @@ Close out per the plan's "Close-out — every task" before you stop.
 Depends on: FE2, T1, B4, TD2, I1
 Agent: fe-react · Stack: fe
 
-You are `fe-react`, running plan 035's gate task: G1 of docs/plans/035-media-on-issues-and-comments.md.
+You are `fe-react`. Task G1 of docs/plans/035-media-on-issues-and-comments.md: the whole set, once, and
+whatever it finds fixed.
 
-Deliverable: On shanks these are green: the full backend build (compile with -Werror and every test,
-Q1 included), the frontend build, lint and full Vitest run, the packages build, lint, tests and release
-pack. Branch coverage ≥ 80% over the plan's changed files in each stack. TD1's Definition of Done is
-checked line by line. J1–J5, paste from the clipboard and drop from the desktop are walked on the lab,
-or listed as unverified in Status:.
+Deliverable: locally, the .NET solution's build with warnings as errors and every test project (Q1
+included), the frontend build, lint and full Vitest run, the packages build, lint, tests and release
+pack are green; branch coverage ≥ 80% over the plan's changed files in each stack; the telemetry smoke
+finds the spans of B2–B4's endpoints and of the sweeper; TD1's Definition of Done is checked line by
+line; J1–J5, paste from the clipboard and drop from the desktop are walked on the lab or listed as
+unverified in Status.
 
 Read, in this order:
-1. CLAUDE.md ("Commands", "What CI does and does not run").
-2. docs/specs/shanks-runner-details.md.
-3. The plan: §4, D2–D7, task G1, "Close-out — every task".
-4. docs/test-plans/035-media-on-issues-and-comments.md (Definition of Done).
+1. CLAUDE.md ("Commands", "Run the gates locally", "Test-harness rules the suites enforce").
+2. The plan: §4, D2–D7, D13, task G1, and "Close-out — every task".
+3. docs/test-plans/035-media-on-issues-and-comments.md — the Definition of Done.
+4. Each landed task's As built notes in the plan.
 
-Gate (the whole set, in run order):
-  R() { TCMS_LOCAL_DIR="$(git rev-parse --show-toplevel)" ~/bin/tcms-remote "$@"; }
-  R backend "ulimit -n 65535; ./gradlew build jacocoTestReport"
-  R packages "npm ci && npm run build && npm run lint --workspaces && npm run test:run --workspaces && npm run pack:release -- --version 0.0.0 --out /tmp/rel026"
-  R frontend "npm ci && npm run build && npm run lint && npm run test:run"
-  R frontend "npx vitest run --coverage --coverage.reporter=text $(git diff --name-only "$(git log --diff-filter=A --format=%h -1 -- docs/plans/035-media-on-issues-and-comments.md)" HEAD -- 'frontend/src/**/*.ts' 'frontend/src/**/*.tsx' | grep -v test | sed 's#^frontend/#--coverage.include=#')"
-Then read the JaCoCo CSV rows for the changed Java classes.
+Gate, in this order:
+  cd backend && dotnet build Tcms.slnx && dotnet format Tcms.slnx --verify-no-changes
+  for p in tests/*/; do dotnet test "$p" --collect:"XPlat Code Coverage" --results-directory TestResults || break; done
+  dotnet tool run reportgenerator -reports:"TestResults/*/coverage.cobertura.xml" -targetdir:TestResults/coverage -reporttypes:"TextSummary" -filefilters:"$(git diff --name-only "$(git log --diff-filter=A --format=%h -1 -- ../docs/plans/035-media-on-issues-and-comments.md)" HEAD -- src | sed 's#.*/#+*#' | paste -sd';' -)"
+  cd ..
+  (cd packages && npm ci && npm run build && npm run lint --workspaces && npm run test:run --workspaces && npm run pack:release -- --version 0.0.0 --out /tmp/rel035)
+  (cd frontend && npm ci && npm run build && npm run lint && npm run test:run)
+  (cd frontend && npx vitest run --coverage --coverage.reporter=text $(git diff --name-only "$(git log --diff-filter=A --format=%h -1 -- ../docs/plans/035-media-on-issues-and-comments.md)" HEAD -- 'src/**/*.ts' 'src/**/*.tsx' | grep -v test | sed 's#^#--coverage.include=#'))
+Then "Branch coverage" in backend/TestResults/coverage/Summary.txt, and the telemetry smoke: plan 026
+O1's local stack up, the acceptance tests once more with
+OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4317, then deploy/local/smoke.sh for the spans B2–B4 named.
 
 Fix loop: reproduce each failure with the narrowest filter, fix it there, rerun only what failed, then
-the whole set once to close. Never rerun until green. A Q1 test you believe wrong stays red as a dated
-D<n>.
+rerun the whole set once to close. Never a full run to check one fix. A failure that moves between
+runs is an isolation or scheduling defect: fix it in the code, never retry until green.
 
-Traps (backend, since you are a frontend specialist here):
-- Every repository interface carries @Transactional(readOnly = true); a zero-row read is RLS, not
-  missing data.
-- `Could not write XML test results` with zero failures is the fd limit, not a red suite.
-- citedFiles.test.ts and tierClaims.test.ts (packages) read comments in every tree: fix them where they
-  are.
-- Before the walk: reload the lab's Caddy with I1's file and re-seed (`seed-demo-data`); nothing else on
-  the lab, nothing in production.
+Traps:
+- Q1's tests are the spec: a Q1 test you believe wrong stays red as a dated D<n> with both readings,
+  for the user.
+- tierClaims.test.ts and citedFiles.test.ts run in the packages suite and fail on comments in any
+  tree: fix them where they are.
+- Backend fixes: warnings are errors; a company-owned query in a scope with no company throws
+  CompanyContextMissingException; time comes from TimeProvider; `dotnet test` takes one project per
+  call; `backend/` is the .NET tree after plan 033's rename (plan §4).
+- Frontend: THE gate is `npm run build` (tsc -b), not `tsc --noEmit`. Measure the bundle before and
+  after (D10).
+- The walk: reload the lab's Caddy with I1's file (an operator step on the lab host), re-seed the lab
+  (`seed-demo-data`), then J1–J5 with a real clipboard paste and a real desktop drop; or list each as
+  unverified. Push and deploy nothing.
 
 Not in G1: feature work, product documentation (DOC1).
 
 Commit: `test: plan 035 whole set green (035 G1)`.
-Close out per the plan's "Close-out — every task" before you stop.
+Close out per the plan's "Close-out — every task" before you stop — step 6, the merge, is yours.
 ````
 
 ### DOC1 — the documentation and the delivery note (documenter, docs)
