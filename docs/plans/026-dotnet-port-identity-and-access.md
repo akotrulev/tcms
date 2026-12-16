@@ -7,9 +7,11 @@ LDAP, GitHub or an API token. The company context is set on every request from t
 checked by the ported evaluator. Projects, their settings, classification and reviews answer for real. The four
 operator verbs run. Every one of the 70 operations these modules own is ported, and none is left on the `501` stub.
 
-**Status:** O1 landed (2026-12-16): the local telemetry stack `deploy/local/` (`grafana/otel-lgtm:0.43.0`) and
-`smoke.sh`, gate green against sample signals. The smoke has never been run against the .NET backend: that
-starts in O2. Next: O2, then B1; every task runs one after another.
+**Status:** O1 and O2 landed (2026-12-16). O1: the local telemetry stack `deploy/local/`
+(`grafana/otel-lgtm:0.43.0`) and `smoke.sh`. O2: the .NET backend's OpenTelemetry base (`AddTcmsTelemetry`,
+`TcmsTelemetry.For`) and the outbox and job signals; its telemetry smoke passed against the .NET backend for the
+first time. Next: B1; every task runs one after another. Built but unverified: OTLP export from a deployed
+container (only the in-process host has exported; 033 owns production export).
 Precondition met: plan 025 is filed and its G1 was green (`docs/plans/implemented/025-dotnet-backend-foundation.md`
 Status, "Starting facts for plan 2"). The Java backend at `1564e33d` and its tests are the specification. It is not
 edited by any task here.
@@ -227,6 +229,25 @@ Two divergences from O1's block:
   search has indexed holding that span), and `SMOKE_SPANS` lists further names that must each exist. The
   positional `<trace-id> <metric>...` form works as the plan wrote it.
 
+**D8 — `tcms.outbox.failed`'s `dead` also counts a row parked `FAILED` at the attempt ceiling (O2, 2026-12-16).**
+§4 gives the outcome two values, `retry` | `dead`, and the outbox has three ways a failed attempt ends: pending
+again (`retry`), `DEAD` (no handler, an unreadable payload, a crossed company), and `FAILED` (the ceiling).
+- Reading 1, a third value `failed`: mirrors the row status exactly. Rejected: it invents a name §4 did not
+  decide, and the metric's question is "will this event still arrive by itself".
+- Reading 2, **chosen**: `retry` = another attempt is scheduled; `dead` = none will follow, whatever the row says.
+  Both `DEAD` and `FAILED` wait for an operator, so an alert on `dead` catches both. The status difference stays
+  where an operator looks for it, on the row. To know which happened, `OutboxLedger.FailedAsync` returns the
+  status after the transition.
+
+**D9 — The outbox's signals are proven in `Tcms.IntegrationTests`, not `Tcms.Tenancy.UnitTests` (O2, 2026-12-16).**
+O2's deliverable says the two unit projects prove each signal with the in-memory exporter. `OutboxDispatcher`
+cannot run without Postgres: it reads due rows and claims each with `SELECT … FOR UPDATE` through `TcmsDbContext`.
+The unit-project alternative was substituting the connection under EF (`SubstituteConnection`) and scripting every
+result set — a test of the substitutes, not the dispatcher. So `OutboxTelemetryTests` (in the `Tenancy` filter the
+O2 and G1 gates already run) proves `outbox.dispatch`, its tags, the `job.company` under it, a log line on its
+trace and both counters, through the host's own pipeline with an in-memory exporter beside it.
+`Tcms.Tenancy.UnitTests` proves `job.company` and `tcms.job.company.failed`; `Tcms.Http.UnitTests` proves the base.
+
 ## Open questions
 
 None. 025's open question 1 is answered by D2.
@@ -316,6 +337,60 @@ on it); O1's stack `down -v`. Do not run the unfiltered suite.
   `job.company` per company run; counter `tcms.job.company.failed`).
 - A `Tcms.ArchitectureTests` rule: no `new ActivitySource(` or `new Meter(` outside `TcmsTelemetry.cs`.
 - **Not in O2:** any module's own signals (each B task names its own, §4). Production exporter configuration (033).
+- **As built (2026-12-16):**
+  - Packages (nuget.org, 2026-12-16): `OpenTelemetry.Extensions.Hosting`, `OpenTelemetry.Exporter.OpenTelemetryProtocol`
+    and `OpenTelemetry.Exporter.InMemory` 1.22.0; `OpenTelemetry.Instrumentation.{AspNetCore,Http,Runtime}` 1.21.0 (the
+    contrib train's newest stable against core 1.22.0); `Npgsql.OpenTelemetry` 10.0.4 (= the resolved Npgsql 10.0.4;
+    11.0.0 exists and is not for net10.0). `Tcms.Http` references the SDK, exporter and three instrumentations;
+    `Tcms.Tenancy` references `Npgsql.OpenTelemetry`; the InMemory exporter is in `Tcms.Http.UnitTests`,
+    `Tcms.Tenancy.UnitTests` and `Tcms.IntegrationTests`.
+  - `src/Tcms.Http/Telemetry/`: `TcmsTelemetry.cs` (`For(module)`, PascalCase names only, `Lazy` per name in a
+    `ConcurrentDictionary`; `Prefix`, `Wildcard = "Tcms.*"`), `ModuleTelemetry.cs` (the record; its own file, one
+    type per file), `TelemetryAttributes.cs`, `TelemetryServiceCollectionExtensions.cs`, and an extra
+    `ActivityFailures.cs` (`activity.Failed(exception)`: status `Error` described by the exception's type name, plus
+    the exception event) for every later module's error spans.
+  - The signature is `AddTcmsTelemetry(this IServiceCollection, IConfiguration)`; `TcmsApp` passes
+    `builder.Configuration` (`src/Tcms.Server/TcmsApp.cs`). Export is `UseOtlpExporter()` (all three signals, the
+    SDK's own `OTEL_EXPORTER_OTLP_*` settings) added only when `OTEL_EXPORTER_OTLP_ENDPOINT` is non-blank. Logs:
+    `WithLogging` with `IncludeFormattedMessage`; the console logger stays. The ASP.NET Core trace filter drops
+    `/actuator/health` (its request metrics stay). The resource: `service.name=tcms-backend`, `service.version` =
+    `Tcms.Http`'s informational version (`1.0.0+<commit>`), `deployment.environment` from `Tcms:Environment`
+    (default `local`), plus the SDK's `service.instance.id`.
+  - Npgsql: `AddTcmsTenancy()` builds the data source with `NpgsqlDataSourceBuilder.ConfigureTracing` (command and
+    batch span names from `Persistence/NpgsqlSpanNames.cs`: the SQL's first keyword from a fixed list, else
+    `postgresql`; Npgsql's default names every span after the database) and adds `AddNpgsql()` /
+    `AddNpgsqlInstrumentation()` to the host's providers through `ConfigureOpenTelemetry{Tracer,Meter}Provider`.
+  - Tenancy's instruments are in `src/Tcms.Tenancy/TenancyTelemetry.cs` (the pattern each B task copies: one
+    internal static class per module holding `TcmsTelemetry.For("<Module>")`, its span-name constants and its
+    counters). `OutboxDispatcher.DeliverAsync` opens `outbox.dispatch` per claimed row (`tcms.company.id` at once,
+    `event_type` after the claim); `tcms.outbox.delivered{event_type}`; `tcms.outbox.failed{event_type,outcome}`.
+    `OutboxLedger.FailedAsync` now returns the row's status after the transition, which picks `retry` or `dead`
+    (D8). A new Information log, "Outbox entry {EntryId} ({EventType}) delivered to {Handlers} handler(s)", is the
+    log line on every delivered trace; the failure warning now names the outcome. `CompanyJobScope.RunInCompanyAsync`
+    opens `job.company` (`tcms.company.id`; failed unless shutdown) and `RunEachAsync` counts
+    `tcms.job.company.failed` with no attributes.
+  - Tests: `tests/Tcms.Http.UnitTests/Telemetry/` (19: names, caching, refusal, resource, span/metric/log export
+    with trace and span ids, the export switch, the health filter); `tests/Tcms.Tenancy.UnitTests/`
+    `CompanyJobScopeTelemetryTests.cs` (4) and `NpgsqlSpanNamesTests.cs` (13), over `TelemetryCapture.cs`;
+    `tests/Tcms.IntegrationTests/Tenancy/OutboxTelemetryTests.cs` (4, D9) over `Harness/LockedCollection.cs`;
+    `tests/Tcms.ArchitectureTests/TelemetryConstructionTests.cs` (8: the rule over `src/` and `tools/`, that it
+    still sees the two constructions in `TcmsTelemetry.cs`, and its regex's spellings).
+  - Gate evidence: `dotnet build Tcms.slnx` 0 warnings; `dotnet format --verify-no-changes` exit 0; Http.UnitTests
+    96, Tenancy.UnitTests 128, ArchitectureTests 16, Server.UnitTests 35, integration `Tenancy|Ops` 88, all green;
+    branch coverage 81.4% (57/70) over the 11 source files O2 touched (merged from the two unit runs and the
+    integration run). Smoke: `OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4317` integration run, then
+    `SMOKE_SPANS="job.company" deploy/local/smoke.sh span:outbox.dispatch tcms.outbox.delivered` → PASS trace
+    `583553e0…` (24 spans: `outbox.dispatch`, `job.company`, `SELECT`, `UPDATE`, `SAVEPOINT`, `RELEASE`), PASS
+    Loki (5 lines on the trace), PASS `tcms_outbox_delivered_total` = 4, `smoke: OK`. By hand in Prometheus:
+    `http_server_request_duration_seconds`, `http_client_*`, `db_client_*` (Npgsql), `dotnet_*` (runtime),
+    `target_info{service_name="tcms-backend",deployment_environment="local"}`, and `tcms_outbox_failed_total` with
+    `outcome` `retry`/`dead` and no id label. Stack `down -v` after.
+  - Static instruments, not `IMeterFactory` (the be-dotnet rule's default): §4 decided `TcmsTelemetry.For`, so the
+    rule yields to the plan here; the reason is on `TcmsTelemetry`.
+  - Unverified: export from a container (the compose `backend-dotnet` service sets no endpoint); sampling is the
+    SDK default (parent-based, always on) — production sampling is 033's. The otel-lgtm Collector copies
+    `service_instance_id` onto every series, a new value per process: harmless locally, a cardinality question
+    for 033's Collector.
 
 ### B1 — The four projects, their tables and the foundation rule
 
@@ -812,72 +887,9 @@ later task shares one solution and one build tree.
 | B9 | `be` | `be-dotnet` | B8 | — | ~135k |
 | G1 | `be` | `be-dotnet` | B9, O1 | — | ~120k |
 
-Landed: O1 (2026-12-16). Every prompt below is live.
+Landed: O1 (2026-12-16), O2 (2026-12-16). Every prompt below is live.
 
 ---
-
-### O2 — The .NET backend exports traces, metrics and logs (observability-engineer-dotnet, be)
-
-````
-Depends on: O1
-Agent: observability-engineer-dotnet · Stack: be
-
-You are `observability-engineer-dotnet`. Task O2 of docs/plans/026-dotnet-port-identity-and-access.md: the
-.NET backend's OpenTelemetry base, and the outbox and job scope instrumented on it.
-
-Read, in this order:
-1. CLAUDE.md, then docs/agent-context/be-dotnet.md ("Layout", "Persistence", "Known unknowns").
-2. .claude/rules/be-dotnet/dotnet.md and dotnet-config.md.
-3. The plan: §4 (Telemetry — the names are decided there; do not invent others), D2, task O2, and
-   "Close-out — every task".
-4. backend-dotnet/src/Tcms.Server/TcmsApp.cs; src/Tcms.Tenancy/Outbox/OutboxDispatcher.cs,
-   OutboxDispatcherService.cs; src/Tcms.Tenancy/Jobs/CompanyJobScope.cs; where Tcms.Tenancy builds its
-   NpgsqlDataSource.
-5. deploy/local/README.md (O1's stack and smoke.sh).
-
-Deliverable: `AddTcmsTelemetry()` (src/Tcms.Http/Telemetry/) is called by TcmsApp. With OTEL_EXPORTER_OTLP_ENDPOINT
-set, the host exports ASP.NET Core, HttpClient, Npgsql and runtime signals and every `Tcms.*` source and meter
-over OTLP; unset, nothing is exported. `TcmsTelemetry.For(module)` returns the module's ActivitySource and Meter
-(named `Tcms.<Module>`). The outbox emits span `outbox.dispatch` (attributes `event_type`, `tcms.company.id`)
-and counters `tcms.outbox.delivered`, `tcms.outbox.failed` (`outcome` = retry|dead); CompanyJobScope emits span
-`job.company` and counter `tcms.job.company.failed`. Tcms.Http.UnitTests and Tcms.Tenancy.UnitTests prove each
-signal with OpenTelemetry.Exporter.InMemory.
-
-Build:
-- Pin in Directory.Packages.props, at the latest stable read from nuget.org: OpenTelemetry.Extensions.Hosting,
-  OpenTelemetry.Exporter.OpenTelemetryProtocol, OpenTelemetry.Instrumentation.AspNetCore,
-  OpenTelemetry.Instrumentation.Http, OpenTelemetry.Instrumentation.Runtime, Npgsql.OpenTelemetry (major
-  matching the Npgsql that Npgsql.EntityFrameworkCore.PostgreSQL 10.0.4 resolves); OpenTelemetry.Exporter.InMemory
-  for tests.
-- Files: src/Tcms.Http/Telemetry/TcmsTelemetry.cs, TelemetryServiceCollectionExtensions.cs,
-  TelemetryAttributes.cs. Resource: service.name `tcms-backend`, service.version from the informational
-  version, deployment.environment from `Tcms:Environment` (default `local`).
-- Logs: the OTel logging provider with trace/span ids; the console logger stays.
-- A Tcms.ArchitectureTests rule: no `new ActivitySource(` / `new Meter(` outside TcmsTelemetry.cs.
-
-Traps:
-- Metrics never carry an id (no company, project or user id as a metric attribute); spans may.
-- No email, name, token, secret or body in any attribute or log message.
-- .NET 10's BackgroundService runs ExecuteAsync off-thread: tests of the dispatcher's span await
-  `ExecuteTask.WaitAsync(timeout)`.
-- The integration host must keep working with the variable unset (the suite's default).
-
-Gate (own tests): from backend-dotnet/, `dotnet build Tcms.slnx`, `dotnet format Tcms.slnx --verify-no-changes`,
-`dotnet test tests/Tcms.Http.UnitTests`, `dotnet test tests/Tcms.Tenancy.UnitTests`, `dotnet test
-tests/Tcms.ArchitectureTests`, `dotnet test tests/Tcms.IntegrationTests --filter
-"FullyQualifiedName~Tenancy|FullyQualifiedName~Ops"`, the coverage floor (plan 025 §4's reportgenerator command)
-over the files O2 touched; then the telemetry smoke: `docker compose -f ../deploy/local/docker-compose.yml up -d`,
-the same integration filter with `OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4317`, then
-`SMOKE_SPANS="job.company" ../deploy/local/smoke.sh span:outbox.dispatch tcms.outbox.delivered`. `span:` finds the
-newest outbox.dispatch trace, and the Loki check needs a log line written inside that span. The Grafana URL is
-`TCMS_GRAFANA_URL`, never `GRAFANA_URL`: the shell exports that one for a different Grafana (D7). Then
-`docker compose -f ../deploy/local/docker-compose.yml down -v`. Do not run the unfiltered suite.
-
-Not in O2: any module's own signals (each later task names its own); production exporter config (033).
-
-Commit: `feat(dotnet): OpenTelemetry base, outbox and job signals (026 O2)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### B1 — The four projects, their tables and the foundation rule (be-dotnet, be)
 

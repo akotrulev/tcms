@@ -1,47 +1,69 @@
 # observability-engineer-dotnet — orientation cache
 
-Written 2026-12-16 by plan 026 O1. Re-derive any lane whose key file changed. Re-check the export path every run
-whatever this says.
+Written 2026-12-16 by plan 026 O1, updated by O2 the same day. Re-derive any lane whose key file changed. Re-check
+the export path every run whatever this says.
 
-## Version lane (keyed to: backend-dotnet/Directory.Build.props, backend-dotnet/Directory.Packages.props @ d33b58c9, deploy/local/docker-compose.yml)
+## Version lane (keyed to: backend-dotnet/global.json d0f5d4db736c, Directory.Build.props dcd495929003, Directory.Packages.props 3bd60cf6933e — sha256 first 12; deploy/local/docker-compose.yml)
 
 - TFM: `net10.0` for every project (one `<TargetFramework>`, in `Directory.Build.props`); .NET 10 SDK from
   `backend-dotnet/global.json`. `Activity.AddException` is available (net9+).
-- OTel SDK: **none yet**. No `OpenTelemetry*`, `ActivitySource`, `Meter` or Serilog anywhere in `backend-dotnet/`
-  at O1. O2 adds the packages (one release train, pinned in `Directory.Packages.props`).
-- Logging: `Microsoft.Extensions.Logging` (no Serilog; plan 026 §4 keeps it that way and routes it to the OTel
-  logging provider).
-- Local stack image: `grafana/otel-lgtm:0.43.0` (Grafana 13.3.2), the latest on Docker Hub on 2026-12-16.
+- OTel SDK train (O2, nuget.org 2026-12-16): `OpenTelemetry.Extensions.Hosting`, `.Exporter.OpenTelemetryProtocol`,
+  `.Exporter.InMemory` 1.22.0; `OpenTelemetry.Instrumentation.{AspNetCore,Http,Runtime}` 1.21.0 (contrib's newest
+  stable); `Npgsql.OpenTelemetry` 10.0.4 matching Npgsql 10.0.4 (11.x is not for net10.0).
+- Logging: `Microsoft.Extensions.Logging` → the OTel logging provider (no Serilog; plan 026 §4). Console stays.
+- Local stack image: `grafana/otel-lgtm:0.43.0` (Grafana 13.3.2).
 
 ## Telemetry map
 
 - Backend: self-hosted local only: `deploy/local/` (plan 026 O1), one otel-lgtm container (the Collector, Tempo,
   Loki, Prometheus and Grafana). Production telemetry is plan 033's.
 - Collector: present inside otel-lgtm. OTLP gRPC `127.0.0.1:4317`, HTTP `127.0.0.1:4318`, Grafana `127.0.0.1:3000`.
-- Export path: the app exports nothing yet. O2 wires OTLP gRPC to the Collector, on only when
-  `OTEL_EXPORTER_OTLP_ENDPOINT` is set.
-- Grafana datasource UIDs (read from `/api/datasources`): `tempo`, `loki`, `prometheus`, `pyroscope`. Loki has a
-  `trace_id` derived field → Tempo, provisioned by the image.
-- Names decided in plan 026 §4: `service.name=tcms-backend`; `ActivitySource`/`Meter` `Tcms.<Module>` via
-  `TcmsTelemetry.For`; spans `<module>.<op>`; metrics `tcms.<module>.<thing>`; ids never metric labels.
-- Metric label sets in use: none in the backend yet. The smoke sample uses `tcms_smoke_sample_total{outcome}`,
-  service `tcms-smoke`.
+- **Export path (O2):** `AddTcmsTelemetry(services, configuration)` in `backend-dotnet/src/Tcms.Http/Telemetry/
+  TelemetryServiceCollectionExtensions.cs`, called by `src/Tcms.Server/TcmsApp.cs`. `UseOtlpExporter()` (all three
+  signals) only when `OTEL_EXPORTER_OTLP_ENDPOINT` is non-blank; otherwise providers build and nothing leaves. No
+  direct-to-backend exporter anywhere. The compose `backend-dotnet` service sets no OTEL variable.
+- Auto-instrumentation: ASP.NET Core (traces filter out `/actuator/health`), HttpClient, runtime; Npgsql added by
+  `AddTcmsTenancy()` (`ConfigureOpenTelemetry{Tracer,Meter}Provider` → `AddNpgsql()` / `AddNpgsqlInstrumentation()`),
+  data source span names from `src/Tcms.Tenancy/Persistence/NpgsqlSpanNames.cs` (SQL keyword or `postgresql`).
+- Resource: `service.name=tcms-backend`, `service.version` = Tcms.Http informational version (`1.0.0+<sha>`),
+  `deployment.environment` from `Tcms:Environment` (default `local`), SDK `service.instance.id`.
+- Own instruments: `TcmsTelemetry.For("<Module>")` → `ModuleTelemetry(Source, Meter)` named `Tcms.<Module>`,
+  subscribed by `Tcms.*`. Static (plan §4), not `IMeterFactory`. Arch rule
+  `tests/Tcms.ArchitectureTests/TelemetryConstructionTests.cs`: no `new ActivitySource(`/`new Meter(` outside
+  `TcmsTelemetry.cs`. Pattern per module: an internal static `<Module>Telemetry` (see `src/Tcms.Tenancy/TenancyTelemetry.cs`).
+  Error spans: `activity.Failed(exception)` (`ActivityFailures.cs`). Attribute names: `TelemetryAttributes.cs`.
+- `ActivitySource`s / `Meter`s: `Tcms.Tenancy` (O2). Spans `outbox.dispatch` {`tcms.company.id`, `event_type`},
+  `job.company` {`tcms.company.id`}. Counters `tcms.outbox.delivered{event_type}`,
+  `tcms.outbox.failed{event_type,outcome=retry|dead}` (dead includes FAILED at the ceiling, plan 026 D8),
+  `tcms.job.company.failed{}`. No id on any metric.
+- Grafana datasource UIDs: `tempo`, `loki`, `prometheus`, `pyroscope`. Loki has a `trace_id` derived field → Tempo.
 - Dashboards and alert rules: none committed.
 
 ## Commands
 
 - Stack: `docker compose -f deploy/local/docker-compose.yml up -d` / `… down -v` (project `tcms-telemetry`,
   volume `tcms-telemetry_lgtm-data`; never touches the `tcms` project).
-- Smoke: `deploy/local/smoke.sh <trace-id>|span:<name> <metric>...`, plus `SMOKE_SPANS="a.b c.d"` for more
-  span names (bash + curl + jq; exit 0/1/2; bounded retries `SMOKE_RETRIES`×`SMOKE_INTERVAL`; plan 026 D7).
-- Sample signals without the backend: `trace_id="$(deploy/local/send-sample.sh)"`.
+- Smoke: `deploy/local/smoke.sh <trace-id>|span:<name> <metric>...`, plus `SMOKE_SPANS="a.b c.d"`.
+- Backend → stack: from `backend-dotnet/`, `OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4317 dotnet test
+  tests/Tcms.IntegrationTests --filter "FullyQualifiedName~Tenancy|FullyQualifiedName~Ops"`, then
+  `SMOKE_SPANS="job.company" ../deploy/local/smoke.sh span:outbox.dispatch tcms.outbox.delivered` (green at O2).
+- Testing signals: `OpenTelemetry.Exporter.InMemory`; unit `tests/Tcms.Tenancy.UnitTests/TelemetryCapture.cs`;
+  integration hosts add exporters via `ConfigureTestServices(s => s.ConfigureOpenTelemetry…Provider(…AddInMemoryExporter(…)))`
+  into `Harness/LockedCollection<T>` (fixtures run in parallel; sources are process-wide — filter spans by company,
+  counts by a fixture-unique `event_type`, read the newest cumulative snapshot only).
 
 ## Traps
 
-- **`GRAFANA_URL` is exported in developer shells** (for the Grafana MCP server, pointing at a non-local Grafana).
-  `smoke.sh` reads `TCMS_GRAFANA_URL` instead (plan 026 D7). Never send local smoke traffic through `GRAFANA_URL`.
+- **`GRAFANA_URL` is exported in developer shells** for a non-local Grafana. `smoke.sh` reads `TCMS_GRAFANA_URL`.
 - Tempo search (`span:`) lags ingest by seconds and may return an older trace than the one just sent.
 - Tempo `/api/v2/traces/<id>` needs `Accept: application/json` (otherwise protobuf).
 - OTLP logs land in Loki with `trace_id` as structured metadata: query `{service_name=~".+"} | trace_id="<id>"`.
 - OTel counter `tcms.x.y` with unit `{event}` becomes `tcms_x_y_total` in Prometheus (curly-brace unit dropped).
+- otel-lgtm copies resource attributes (incl. `service_instance_id`, new per process) onto every series.
+- Metrics leave on the 60 s periodic reader or at host disposal; a short test run exports them at dispose.
 - `docker compose down` is gated by auto mode. A task's gate may run it once, scoped to this compose file.
+
+## Session log
+
+- 2026-12-16 · BUILD (026 O1) · local stack, smoke.sh, send-sample.sh.
+- 2026-12-16 · BUILD (026 O2) · OTel base in Tcms.Http, Npgsql tracing in Tenancy, outbox + job signals; smoke green.

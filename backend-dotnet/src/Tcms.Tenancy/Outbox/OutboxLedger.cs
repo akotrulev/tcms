@@ -30,9 +30,16 @@ public sealed class OutboxLedger(TcmsDbContext db, IOptions<OutboxOptions> optio
     public Task SucceededAsync(Guid entryId, CancellationToken cancellationToken) =>
         SettleAsync(entryId, entry => entry.Succeeded(), cancellationToken);
 
-    /// <summary>The handler threw: the next attempt, or <c>FAILED</c> at the ceiling.</summary>
-    public Task FailedAsync(Guid entryId, DateTimeOffset now, string error, CancellationToken cancellationToken) =>
-        SettleAsync(entryId, entry => entry.Failed(now, error, options.Value), cancellationToken);
+    /// <summary>The handler threw: the next attempt, or <c>FAILED</c> at the ceiling. The row's status after; null when it is gone.</summary>
+    public Task<string?> FailedAsync(Guid entryId, DateTimeOffset now, string error, CancellationToken cancellationToken) =>
+        SettleAsync(
+            entryId,
+            entry =>
+            {
+                entry.Failed(now, error, options.Value);
+                return entry.Status;
+            },
+            cancellationToken);
 
     /// <summary>Retrying cannot help. Terminal, and deliberately not <c>FAILED</c>: the difference is what an operator asks.</summary>
     public Task DeadAsync(Guid entryId, string error, CancellationToken cancellationToken) =>

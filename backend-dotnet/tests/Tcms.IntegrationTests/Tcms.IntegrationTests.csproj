@@ -12,6 +12,7 @@
     <PackageReference Include="RestSharp" />
     <PackageReference Include="BCrypt.Net-Next" />
     <PackageReference Include="Testcontainers.PostgreSql" />
+    <PackageReference Include="OpenTelemetry.Exporter.InMemory" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../../src/Tcms.Server/Tcms.Server.csproj" />

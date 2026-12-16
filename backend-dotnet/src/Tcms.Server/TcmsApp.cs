@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Options;
 using Tcms.Http;
+using Tcms.Http.Telemetry;
 using Tcms.Storage;
 using Tcms.Tenancy;
 using Tcms.Tenancy.Persistence;
@@ -19,6 +20,7 @@ public static class TcmsApp
     {
         var builder = WebApplication.CreateBuilder(args);
         builder.Services.AddTcmsHttp();
+        builder.Services.AddTcmsTelemetry(builder.Configuration);
         builder.Services.AddExceptionHandler<TcmsExceptionHandler>();
         builder.Services.AddOptions<TcmsConnectionStrings>()
             .BindConfiguration(TcmsConnectionStrings.SectionName)
