@@ -6,6 +6,8 @@
   <Folder Name="/tests/">
     <Project Path="tests/Tcms.ArchitectureTests/Tcms.ArchitectureTests.csproj" />
     <Project Path="tests/Tcms.ContractGen.Tests/Tcms.ContractGen.Tests.csproj" />
+    <Project Path="tests/Tcms.Http.UnitTests/Tcms.Http.UnitTests.csproj" />
+    <Project Path="tests/Tcms.Server.UnitTests/Tcms.Server.UnitTests.csproj" />
   </Folder>
   <Folder Name="/tools/">
     <Project Path="tools/Tcms.ContractGen/Tcms.ContractGen.csproj" />

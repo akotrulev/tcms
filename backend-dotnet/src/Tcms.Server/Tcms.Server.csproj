@@ -5,4 +5,11 @@
   <ItemGroup>
     <ProjectReference Include="../Tcms.Http/Tcms.Http.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="YamlDotNet" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The contract itself, linked rather than copied (plan 025 D9): the stub table is read from it. -->
+    <EmbeddedResource Include="../../../docs/specs/openapi.yaml" Link="Contract/openapi.yaml" LogicalName="$(RootNamespace).openapi.yaml" />
+  </ItemGroup>
 </Project>

@@ -26,16 +26,16 @@ com.tcms.MigrateGherkinSourceCommand.Resolution.Ready	root	pending
 com.tcms.MigrateGherkinSourceCommand.Arguments	root	pending		
 com.tcms.SeedDemoDataCommand	root	pending		
 com.tcms.TcmsApplication	root	pending		
-com.tcms.api.AutomationKeys	api	pending		
+com.tcms.api.AutomationKeys	api	ported	Tcms.Http.AutomationKeys	
 com.tcms.api.ClientRef	api	generated	Tcms.Http.Contract.ClientRef	
-com.tcms.api.PatchBody	api	pending		
-com.tcms.api.PatchBody.MalformedBody	api	pending		
-com.tcms.api.Problem	api	generated	Tcms.Http.Contract.Problem	
-com.tcms.api.Problem.Scope	api	pending		
-com.tcms.api.ProblemEnvelope	api	pending		
-com.tcms.api.ProblemErrorAttributes	api	pending		
-com.tcms.api.ProblemWriter	api	pending		
-com.tcms.api.ReleaseSortKey	api	pending		
+com.tcms.api.PatchBody	api	ported	Tcms.Http.PatchBody	over System.Text.Json JsonElement; As<T>() reads with TcmsJson.Options (no mapper parameter)
+com.tcms.api.PatchBody.MalformedBody	api	ported	Tcms.Http.MalformedBodyException	top-level type: one type per file
+com.tcms.api.Problem	api	generated	Tcms.Http.Contract.Problem	factories ported as Tcms.Http.ProblemResults; NON_NULL as TcmsJson's Problem modifier; forbiddenDetail not needed (one envelope)
+com.tcms.api.Problem.Scope	api	generated	Tcms.Http.Contract.ProblemScope	
+com.tcms.api.ProblemEnvelope	api	ported	Tcms.Http.ProblemResult	one envelope: ProblemResult always writes application/problem+json, and the generated Problem has no instance member to echo
+com.tcms.api.ProblemErrorAttributes	api	ported	Tcms.Http.ContainerProblems	rendered by Tcms.Server.ContainerProblemPages (404/405/415 with no endpoint) and Tcms.Server.TcmsExceptionHandler (BadHttpRequestException)
+com.tcms.api.ProblemWriter	api	ported	Tcms.Http.ProblemResult	ProblemResult.ExecuteAsync sets status, media type and body and no other header
+com.tcms.api.ReleaseSortKey	api	ported	Tcms.Http.ReleaseSortKey	
 com.tcms.api.TeamRef	api	generated	Tcms.Http.Contract.TeamRef	
 com.tcms.api.UserRef	api	generated	Tcms.Http.Contract.UserRef	
 com.tcms.auth.AbuseLog	auth	pending		
@@ -2116,7 +2116,7 @@ com.tcms.MigrateGherkinSourceTest.Refusing	root	pending
 com.tcms.MigrateGherkinSourceTest.RehearsingAndRepeating	root	pending		
 com.tcms.MigrateGherkinSourceTest.Boundaries	root	pending		
 com.tcms.MigrateGherkinSourceTest.Version	root	pending		
-com.tcms.api.ReleaseSortKeyTest	api	pending		
+com.tcms.api.ReleaseSortKeyTest	api	ported	Tcms.Http.UnitTests.ReleaseSortKeyTests	
 com.tcms.architecture.ArchitectureRules	architecture	pending		
 com.tcms.architecture.ArchitectureRulesTest	architecture	pending		
 com.tcms.architecture.BillingReadsAndNeverWritesTest	architecture	pending		

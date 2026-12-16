@@ -18,8 +18,12 @@ The module ports and the cutover are the plans listed in §3.
 
 **Status:** Built: B1 (the solution, its analyzers and the generated contract models) and T1 (the port
 inventory, endpoint map, query list, ledger and `check.py`; 310/310 operations mapped, 96 rows
-pre-filled `generated`). Next: B2. Built but unverified: nothing in T1. Its output was checked by hand
-against grep counts, but no module plan has used it to plan work yet. Done before this plan: .NET SDK
+pre-filled `generated`), and B2 (the error envelope, JSON settings, UUIDv7 ids, `/actuator/health`, the
+operator-verb dispatch, and all 310 contract operations answered `501`; the `api` module's ledger rows
+all `ported` or `generated`). Next: B3. Built but unverified: T1's inventory was checked by hand against
+grep counts, but no module plan has used it to plan work yet; B2's unreadable-body `400`/`415` path is
+unit-tested only (no endpoint binds a body yet), and `WebApplicationFactory<Program>` over B2's
+`Program` waits for Q1. Done before this plan: .NET SDK
 10.0.405 / runtime 10.0.16 on the MacBook (2026-12-16); `be-dotnet` and `qa-dotnet` enabled, with their
 rules in `.claude/rules/`; `be-java` and `qa-java` removed; `jdtls-lsp` and `csharp-lsp` enabled.
 Plan 024 is paused until the cutover plan lands.
@@ -436,6 +440,25 @@ with properties and no `additionalProperties` schema before generating; a schema
   from `_java.py`'s PEP 723 block with `uv pip install --target` into a temp directory and adds it to
   `sys.path`. The gate command stays as written. It needs `uv` on PATH, which I1's CI job has.
 
+**D22 — The `501`'s stable code is its `type`, and the `500` names its trace id in `detail` (B2,
+2026-12-16).** Plan reading (§6, and `dotnet-api.md`'s "a stable error code and the trace id"): a `501`
+`Problem` with `code: "not-implemented"`, and a `500` carrying a code and the trace id as members. Built:
+the contract's `Problem` has neither member and is closed (D20), and adding one is a contract change
+(D3, D4). So the code travels the way the contract's four gherkin refusals carry theirs — as `type`:
+`not-implemented`. The `500` keeps the Java container's `about:blank` and title, and its `detail` says
+"quote trace id <id>: the server log has the detail under it" — the only member a client already prints
+verbatim. Every other container refusal (400, 404, 405, 406, 415) is the Java `ProblemErrorAttributes`
+body word for word, which Q2's `UnknownPathTests` compares across both backends.
+
+**D23 — The stub table reads the contract with YamlDotNet, not Microsoft.OpenApi (B2, 2026-12-16).** Plan
+reading (§4, D9, B2): `Microsoft.OpenApi` and its YAML reader. Built: `Microsoft.OpenApi.YamlReader` 3.11.1
+(SharpYaml) refuses `openapi.yaml` at line 8255, `schema: { type: string, example: token:issue }` — a plain
+scalar holding `:` inside a flow mapping, which YAML 1.2, PyYAML, NSwag and both TypeScript generators
+accept — and the contract does not change (D4). YamlDotNet 18.1.1, the parser NSwag reads the same file
+with in B1, loads it; the table needs only each path and its methods. Second difference: 205 of the 310
+operations declare no `operationId`, so `ContractOperation` is `(Method, Path)` and the `501`'s detail names
+the contract template (`GET /projects/{projectId}`), never the request's own path.
+
 ## Open questions
 
 | # | Question | Options | Blocks | Owner |
@@ -614,6 +637,64 @@ format) and `src/Tcms.Server/**`. Do not run the unfiltered suite.
   `dropped` with a note.
 - **Not in B2:** the database (B3), authentication (plan 2 — every stub answers `501` before any auth
   check, which plan 2 reorders).
+- **As built (2026-12-16):**
+  - Gate, run locally: `dotnet build Tcms.slnx` 0 warnings, 0 errors; `dotnet format --verify-no-changes`
+    clean; `Tcms.Http.UnitTests` 74 passed, `Tcms.Server.UnitTests` 29 passed, `Tcms.ContractGen.Tests` 23,
+    `Tcms.ArchitectureTests` 6; `check.py` ok (`--module api --strict` ok: 13 rows, 8 `ported`, 5
+    `generated`, 0 `pending`). Branch coverage over `src/Tcms.Http/**` + `src/Tcms.Server/**` (minus
+    `*.g.cs`) **86.9% (73 of 84)**, line 95.9%. `ContractRouteTableTests` prints
+    `contract operations 310, mapped 310, unmapped 0` and `stubbed 310 of 310; ported 0`.
+  - Run by hand (`dotnet run --project src/Tcms.Server -- --urls …`): `GET /actuator/health` → 200
+    `{"status":"UP"}`; `GET /api/v1/projects/not-a-guid` → 501 `application/problem+json`
+    `{"type":"not-implemented",…,"detail":"GET /projects/{projectId} is in the API contract and is not
+    implemented on this server yet."}`; `GET /api/v1/nope` and `GET /nope` → 404 with Java's
+    `ProblemErrorAttributes` body (`about:blank`, "No such endpoint"); `DELETE /api/v1/auth/login` → 405
+    Problem; `Tcms.Server frobnicate` → `Unknown verb 'frobnicate'. Known verbs: none.`, exit 2. Every
+    guarded behaviour was mutated once and its test went red (the `Problem` modifier, the `Z` converter,
+    the enum converter, the pre-release flag, the route-endpoint guard, the "already mapped" skip, a
+    `:guid` constraint, `DOWN`, the trace id).
+  - `src/Tcms.Http` (now `<FrameworkReference Include="Microsoft.AspNetCore.App" />`): `ProblemResult`
+    (`IResult`, writes `application/problem+json` with `TcmsJson.Options`, no other header — the
+    `ProblemWriter` and `ProblemEnvelope` port), `ProblemResults` (`BadRequest`, `Stale`, `Conflict`,
+    `Forbidden` ×2, `TooManyRequests`, `Unprocessable`, `NotImplemented(operation)`,
+    `InternalError(traceId)`; Java's no-argument `conflict()` is `Stale("case")`, `forbiddenDetail` has no
+    second envelope to serve), `ContainerProblems.For(status)` (Java's per-status table; reason phrase
+    otherwise), `TcmsJson` (`Options`, read-only; `Apply(options)` for the framework's `JsonOptions`;
+    `Problem`'s optional members are found by nullability on the generated record, not by a name list),
+    `UtcInstantJsonConverter` (fraction as `ISO_INSTANT`: none, 3, 6 or 9 digits), `IIdGenerator` +
+    `UuidV7IdGenerator` (public, so the unit test constructs it), `AddTcmsHttp()` (`TimeProvider.System`
+    and the generator with `TryAddSingleton`, `ConfigureHttpJsonOptions`), `AutomationKeys`,
+    `ReleaseSortKey` (`[GeneratedRegex]` with `[0-9]` and `\z`, since .NET's `\d` and `$` are wider than
+    Java's), `PatchBody` (over `JsonElement`; `Has`, `Members`, `As<T>()`), `MalformedBodyException`.
+  - `src/Tcms.Server`: `Program.cs` (verbs, then `TcmsApp.BuildAsync`, `public partial class Program`);
+    `TcmsApp.BuildAsync(args, ct)` is the composition root and returns the built, unstarted app — the
+    route-table test reads `IEndpointRouteBuilder.DataSources` from it. `UseExceptionHandler` with
+    `TcmsExceptionHandler : IExceptionHandler` (a `BadHttpRequestException` → the container Problem for
+    its status, with `RouteHandlerOptions.ThrowOnBadRequest = true`; anything else → 500 naming
+    `Activity.Current`'s trace id, else `TraceIdentifier`) and the container 500 as the options fallback,
+    so no `AddProblemDetails()` second writer. `UseStatusCodePages(ContainerProblemPages.WriteAsync)`
+    gives a body only when no `RouteEndpoint` ran (unknown path, 405/415 rejection endpoints); a module's
+    deliberate empty 404 stays empty. `MapTcmsHealth()` = `MapHealthChecks("/actuator/health")`
+    restricted to GET/HEAD (Spring's actuator refuses other methods), `Unhealthy` → `DOWN`/503,
+    `Healthy`/`Degraded` → `UP`/200; B3's database check is an `AddHealthChecks().AddCheck…` away.
+    `MapGroup("/api/v1").MapContractStubs(ops)`: `ContractDocument` reads the linked embedded
+    `openapi.yaml` (`LogicalName` `Tcms.Server.openapi.yaml`); `RouteKey` compares method + path with
+    every parameter `{}`, so a module's `{id:guid}` still counts as the contract's `{projectId}`;
+    `ContractStub(ContractOperation)` metadata marks a stub. `OperatorVerbs` + the `OperatorVerb`
+    delegate `(IReadOnlyList<string> arguments, CancellationToken) → Task<int>`; a verb is a first
+    argument starting with a lower-case letter and holding no `=`, so `--urls …` and `key=value` start
+    the host.
+  - Signals: two `LoggerMessage` logs in `TcmsExceptionHandler` — Error "Unhandled exception, answered
+    500 under trace id {TraceId}" (.NET 10 no longer logs an exception an `IExceptionHandler` handled)
+    and Information "Request refused before its endpoint ran: {StatusCode}". No spans or metrics (open
+    question 1).
+  - Pins (nuget.org, 2026-12-16): YamlDotNet 18.1.1, Microsoft.Extensions.TimeProvider.Testing 11.1.0.
+    Divergences: D22 (the stable code is `type`; the trace id is in `detail`), D23 (YamlDotNet, not
+    Microsoft.OpenApi; operations keyed by method + path because 205 of 310 have no `operationId`).
+  - Built but unverified: the unreadable-body path end to end (no endpoint binds a body yet; the
+    handler is unit-tested); `WebApplicationFactory<Program>` over this `Program` (Q1 is its first user —
+    its `--environment=…` style arguments start with `--`, so they are not a verb); `Program.cs` itself is
+    0% covered by tests and was run by hand.
 
 ### B3 — The schema migrates and every connection carries its company
 
@@ -946,81 +1027,9 @@ one solution, one build tree.
 | I1 | `infra` | `devops-engineer` | B3, T1 | B4, Q1 | ~119k |
 | G1 | `be` | `be-dotnet` | B6, I1 | — | ~105k |
 
-Landed: B1, T1 (2026-12-16). Every prompt below is live.
+Landed: B1, T1, B2 (2026-12-16). Every prompt below is live.
 
 ---
-
-### B2 — The error envelope, and every contract operation answered (be-dotnet, be)
-
-````
-Depends on: B1, T1
-Agent: be-dotnet · Stack: be
-
-You are `be-dotnet`. Task B2 of docs/plans/025-dotnet-backend-foundation.md: the error envelope, the
-JSON settings, ids, health, the operator-verb dispatch, and a stub that answers every contract
-operation with 501.
-
-Deliverable: Tcms.Server maps all 310 operations of docs/specs/openapi.yaml, each to the 501 Problem,
-plus /actuator/health. An unknown path answers the container's 404 Problem. ContractRouteTableTests
-proves 310 mapped, 0 unmapped, 310 stubbed. The non-contract types of the Java api module are ported,
-and their ledger rows say so.
-
-Read, in this order:
-1. CLAUDE.md.
-2. The plan: §6, §7 (the ledger), D9, D11, D12, D18, task B2, and "Close-out — every task".
-3. backend/src/main/java/com/tcms/api/ — all 11 files.
-4. docs/specs/openapi.yaml: `servers` (line 43) and the comment on components.schemas.Problem
-   (line 12070).
-5. backend-dotnet/port/ledger.tsv, the com.tcms.api rows only (grep), and B1's As built notes.
-
-Build:
-- src/Tcms.Http: ProblemResults (badRequest, conflict, forbidden with permission/scope,
-  notImplemented — over the generated Problem), UtcInstantJsonConverter, TcmsJson.Options
-  (JsonSerializerDefaults.Web, string enums, the converter), IIdGenerator with UUIDv7
-  (Guid.CreateVersion7 from the injected TimeProvider), and each com.tcms.api type the ledger does not
-  mark `generated`.
-- src/Tcms.Server: Program.cs with `public partial class Program`; the global exception handler (500
-  Problem, stable code, trace id, never ex.Message); the unknown-path 404 Problem;
-  MapGroup("/api/v1"); ContractStubEndpoints (openapi.yaml embedded as a linked EmbeddedResource,
-  parsed with Microsoft.OpenApi; maps every operation not already mapped to the 501 Problem);
-  /actuator/health → {"status":"UP"}; OperatorVerbs (args[0] dispatch before the web host starts; none
-  registered yet; an unknown verb exits 2, listing the known ones).
-- tests/Tcms.Http.UnitTests: Problem with and without the optional members; a UTC instant ends in Z;
-  enums as strings; ids are version 7 and ordered by the fake clock.
-- tests/Tcms.Server.UnitTests/ContractRouteTableTests: build the endpoint table from the app's
-  EndpointDataSource without starting Kestrel; every contract operation mapped exactly once; no real
-  endpoint outside the contract; print the stub count.
-- ledger.tsv: every com.tcms.api row becomes `ported` or `generated` with its .NET type, or `dropped`
-  with a note. T1 already set four of them to `generated`, each naming a type `check.py` found:
-  ClientRef, Problem, TeamRef and UserRef, as Tcms.Http.Contract.<Name>. The other nine are
-  `pending`: AutomationKeys, PatchBody, PatchBody.MalformedBody, Problem.Scope, ProblemEnvelope,
-  ProblemErrorAttributes, ProblemWriter, ReleaseSortKey, and the test ReleaseSortKeyTest. Edit rows
-  in place. Never re-sort the file or regenerate it: inventory.py only appends rows (D21).
-
-Traps:
-- Add no route constraints in the stub table: `{projectId:guid}` would turn a malformed id into a 404
-  where the contract says 400.
-- The contract's servers url is /api/v1; its paths do not repeat that prefix.
-- A UTC DateTimeOffset serializes as +00:00 by default. The converter is what makes it Z.
-- Problem omits its four optional members when null; every other type writes nulls.
-- B1 as built: the generated Problem's optional members carry no [JsonIgnore], so the omission is
-  yours (a JsonTypeInfo modifier in TcmsJson, or a ContractGen change and a regeneration — never a hand
-  edit of ContractModels.g.cs). Enum members already carry [JsonStringEnumMemberName] and a per-property
-  JsonStringEnumConverter<T>. The generator is ContractModelGenerator.GenerateAsync(yaml, ct) (D19).
-
-Not in B2: the database (B3), authentication (plan 2).
-
-Gate (local):
-  cd backend-dotnet && dotnet build Tcms.slnx
-  dotnet test tests/Tcms.Http.UnitTests && dotnet test tests/Tcms.Server.UnitTests
-  dotnet test tests/Tcms.ContractGen.Tests && dotnet test tests/Tcms.ArchitectureTests
-  (repo root) uv run scripts/dotnet-port/check.py
-  then the coverage floor over src/Tcms.Http/** (ContractModels.g.cs excluded) and src/Tcms.Server/** (≥ 80% branches).
-Do not run the unfiltered suite.
-
-Commit: `feat(dotnet): error envelope, ids, health and contract stubs (025 B2)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### B3 — The schema migrates and every connection carries its company (be-dotnet, be)
 
@@ -1047,7 +1056,8 @@ Read, in this order:
 6. backend/src/main/java/com/tcms/tenancy/: CompanyContext, CompanyAwareTransactionManager,
    CompanyFilter, TenancyConfiguration, TokenContext, and the public method signatures only of Outbox
    and DisplayKeys.
-7. B2's As built notes, and backend-dotnet/src/Tcms.Server/Program.cs and OperatorVerbs.
+7. B2's As built notes, and backend-dotnet/src/Tcms.Server/: Program.cs, OperatorVerbs.cs, TcmsApp.cs
+   (the composition root) and HealthEndpoint.cs.
 
 Build:
 - Copy backend/src/main/resources/db/migration/V*.sql to backend-dotnet/db/migrations/ byte for byte
@@ -1061,9 +1071,13 @@ Build:
 - src/Tcms.Tenancy: ICompanyOwned, ICompanyContext/CompanyContext (scoped, set once, Instance),
   CompanyContextMissingException; IOutbox and IDisplayKeys with the Java signatures, each with a stub
   that throws NotImplementedException("B5").
-- Tcms.Server: the `migrate` verb (ConnectionStrings:Owner); ConnectionStrings:App and :Owner bound to
-  options with ValidateOnStart and no defaults in appsettings.json; the database check on
-  /actuator/health (SELECT 1 as tcms_app; DOWN with 503 on failure).
+- Tcms.Server: the `migrate` verb (ConnectionStrings:Owner), registered in Program.cs's verb dictionary
+  as an `OperatorVerb` — `(IReadOnlyList<string> arguments, CancellationToken) → Task<int>`. Verbs run
+  before TcmsApp.BuildAsync, so the verb reads its own configuration (appsettings, environment, the
+  arguments); widen the delegate if it needs more, and say so in As built. ConnectionStrings:App and
+  :Owner bound to options with ValidateOnStart and no defaults in appsettings.json; the database check
+  on /actuator/health as an `AddHealthChecks().AddCheck…` in TcmsApp (SELECT 1 as tcms_app).
+  HealthEndpoint already answers an Unhealthy report with DOWN and 503.
 - tests/Tcms.Tenancy.UnitTests: V2 sorts before V10; the context is set-once; the interceptor's SQL and
   parameter for a company, for Instance and for none (NSubstitute DbConnection/DbCommand); options
   validation refuses a missing connection string.
@@ -1085,7 +1099,8 @@ Gate (local):
   dotnet test tests/Tcms.Tenancy.UnitTests
   dotnet test tests/Tcms.Http.UnitTests && dotnet test tests/Tcms.Server.UnitTests && dotnet test tests/Tcms.ContractGen.Tests && dotnet test tests/Tcms.ArchitectureTests
   (repo root) uv run scripts/dotnet-port/check.py
-  then the coverage floor over src/Tcms.Tenancy/** and the files B2 touched (≥ 80% branches).
+  then the coverage floor over src/Tcms.Tenancy/** and the files B2 touched — src/Tcms.Http/** (minus
+  Contract/ContractModels.g.cs) and src/Tcms.Server/** (≥ 80% branches).
 Do not run the unfiltered suite.
 
 Commit: `feat(dotnet): schema migrator, TcmsDbContext and the company context (025 B3)`.
@@ -1183,7 +1198,9 @@ Read, in this order:
 3. backend/src/test/java/com/tcms/IntegrationTestBase.java.
 4. The six Java classes in backend/src/test/java/com/tcms/tenancy/ named above.
 5. B3's and B4's As built notes, and backend-dotnet/src/Tcms.Tenancy (ICompanyContext, TcmsDbContext,
-   CompanyConnectionInterceptor, TcmsMigrator, Persistence/) and src/Tcms.Server/Program.cs.
+   CompanyConnectionInterceptor, TcmsMigrator, Persistence/), src/Tcms.Server/Program.cs and TcmsApp.cs
+   (the composition root; AddTcmsHttp registers TimeProvider.System with TryAddSingleton, so the factory
+   replaces it with RemoveAll + AddSingleton).
 6. compose.yaml and .env.example — the java target's ports and the owner credentials.
 
 Build:
