@@ -2,8 +2,8 @@ namespace Tcms.Tenancy;
 
 /// <summary>
 /// Records a cross-module event in the caller's transaction, so the state change and the event announcing
-/// it commit together — the Java <c>Outbox</c>. B5 implements it; until then the registered implementation
-/// throws <see cref="NotImplementedException"/>.
+/// it commit together — the Java <c>Outbox</c>, implemented by <see cref="Outbox"/>. Nothing is written until the
+/// caller's unit of work saves; <see cref="OutboxDispatcher"/> delivers it afterwards.
 /// </summary>
 public interface IOutbox
 {

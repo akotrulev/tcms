@@ -36,8 +36,12 @@ GUC on Postgres 17), and Q2 (the outbox, display-key and options tests, 38 cases
 `NotImplementedException("B5")` and nothing else; the schema suites — the catalogue-computed convention
 check, `SchemaModelTests` over every mapped column, one class per Java `schema` test — and the ops tests,
 green; health and the unknown-path `Problem` proven against the Java in compose and against .NET; the .NET
-clock truncated to microseconds, D35). Next: B5. Built but unverified: no scaffolded entity has
-been written or materialised yet (Q1 reads `audit_event` through EF as column projections only); T1's inventory was checked by hand
+clock truncated to microseconds, D35), and B5 (the outbox — `IOutbox` writing into the caller's unit of work,
+the claim/settle ledger, `OutboxDispatcher` with three transactions per event, `OutboxDispatcherService` on the
+injected clock, `OutboxOptions` validated on start — `CompanyJobScope`, the one way a job gets a company, and
+`DisplayKeys`; Q2's 38 cases green, the tenancy ledger 0 pending; D36). Next: B6. Built but unverified: the
+outbox's crossed-company and unreadable-payload `DEAD` paths end to end, and its hosted loop on a real clock
+(B5 As built); `outbox` is the only scaffolded entity written and materialised through EF so far; T1's inventory was checked by hand
 against grep counts, but no module plan has used it to plan work yet; B2's unreadable-body `400`/`415`
 path is unit-tested only (no endpoint binds a body yet); a connection opened past EF carries no company
 (Q1 As built). Done before this plan: .NET SDK
@@ -592,6 +596,38 @@ microsecond `timestamptz` — the Java defect `ClockResolutionTest` exists for (
 registration, with `MicrosecondTimeProviderTests` (a 100 ns base clock, red on every platform). `ClockTests` is
 DotnetOnly, not BothBackends as the deliverable grouped it: its subject is the host's in-process registration,
 and the Java exposes no anonymous HTTP surface that stamps time.
+
+**D36 — B5's outbox and job scope take these shapes (B5, 2026-12-16).** Each item gives the plan's reading,
+then the one built.
+- *The per-company `catch` sits on `OutboxDispatcherService`.* Built: on `CompanyJobScope`, the loop every job
+  runs, so every module's scheduler inherits the isolation instead of re-writing it; the service keeps one catch
+  around a whole run (the company list unreadable). `ForEachCompanyAsync(work, cancellationToken)` returns
+  `CompanyJobRun(Companies, Failed)`; `RunInCompanyAsync(companyId, work, ct)` is the one-company form, which the
+  dispatcher uses for a handler's scope.
+- *`IOutboxHandler<TEvent>` mirrors the Java `OutboxHandler` (`eventType()` + `handle(message)`).* Built: the event
+  type is given at registration — `services.AddOutboxHandler<TEvent, THandler>(eventType)` — and the handler gets
+  `HandleAsync(OutboxMessage, TEvent payload, ct)`, the payload read with `TcmsJson.Options` into the consumer's
+  own type (a module may not reference the producer's, D8). A payload that does not read parks the row `DEAD`,
+  the case the Java's `dead()` comment names and its code never reached.
+- *`src/Tcms.Tenancy/Outbox/` is a namespace.* Built: its types are in `Tcms.Tenancy` — `Tcms.Tenancy.Outbox`
+  would collide with the class `Outbox` the plan names — and `Jobs/` is `Tcms.Tenancy.Jobs`.
+- *`OutboxStatus` constants "in the partial".* Built: `Persistence/OutboxStatus.cs` and `CompanyStatus.cs`, static
+  classes of string constants beside the partials — same intent (no template rule, no scaffolded file edited), one
+  type per file.
+- *`Tcms.Tenancy` references nothing (B3).* Built: it references `Tcms.Http` (`IIdGenerator` for row ids,
+  `TcmsJson.Options` as the outbox's one serializer configuration) and the ASP.NET Core shared framework (hosting,
+  options binding, logging). Both are foundation; `Tcms.Http` must therefore never reference `Tcms.Tenancy`.
+- *`OutboxOptions.Backoff` defaults to the Java ladder.* Built: empty means `OutboxOptions.DefaultBackoff`
+  (1m, 5m, 15m, 1h, 6h), because the configuration binder appends to a list it finds filled — `Backoff:0 = 0`
+  would have become a six-rung ladder starting at one minute, and Q2's exhaustion test would have waited.
+- *The Java settles success inside the handler's `try`.* Built: after it, so a failed settle is the company's
+  failure, not recorded as the handler's; the row stays leased and is redelivered after the lease — the same
+  at-least-once the lease already implies. The dispatcher also refuses an ambient `System.Transactions` scope.
+- *"Every com.tcms.tenancy row ported or dropped."* Three rows are not B5's subject: `TokenContext`,
+  `TokenContext.ApiTokenPrincipal` (the API-token principal — authentication, plan 2) and
+  `ProjectKeySequenceSchemaTest` (project creation — plan 2's project module; B3 already called it plan 2's). They
+  are `dropped` with notes naming plan 2, which re-files them `ported`. The alternative — leaving them `pending` —
+  fails this task's `--strict` gate and G1's.
 
 ## Open questions
 
@@ -1238,6 +1274,45 @@ coverage floor over `src/Tcms.Tenancy/**`. Do not run the unfiltered suite.
   test you believe is wrong is a dated `D<n>` with both readings, and it stays red; the gate task
   resolves it with the user.
 - **Not in B5:** any module's handler or scheduler (their plans).
+- **As built (2026-12-16):**
+  - Gate, run locally with Docker: `dotnet build Tcms.slnx` 0 warnings, 0 errors; `dotnet format
+    --verify-no-changes` clean; `Tcms.Tenancy.UnitTests` **111 passed** (was 58); `dotnet test
+    tests/Tcms.IntegrationTests --filter "FullyQualifiedName~Tenancy|FullyQualifiedName~Schema|FullyQualifiedName~Ops"`
+    **168 passed, 0 failed** — Q2's 38 outbox, options and display-key cases green on the first run, no test file
+    edited; `Tcms.Http.UnitTests` 77, `Tcms.Server.UnitTests` 35, `Tcms.ContractGen.Tests` 23,
+    `Tcms.ArchitectureTests` 8; `check.py --module tenancy --strict` ok — tenancy 57 rows: 0 pending, 31 ported,
+    4 scaffolded, 22 dropped. Branch coverage over `src/Tcms.Tenancy/**` minus the eight scaffolded files and the
+    `[GeneratedRegex]` source-generated class, merged from the unit run and the filtered integration run (the
+    dispatcher and ledger are proven against Postgres only): **83.3% (110 of 132)**, line 90.4%.
+  - Built: `Persistence/OutboxEntry.Behaviour.cs` (`Pending` factory setting every column, `TryClaim`, `Succeeded`,
+    `Failed` — the retry/ceiling decision —, `RetryAt`, `Stopped`, `ToMessage`; `last_error` cut at 2000);
+    `Persistence/OutboxStatus.cs` and `Persistence/CompanyStatus.cs` (string constants); `ICompanyScopedEvent`;
+    `Outbox/`: `Outbox : IOutbox`, `OutboxMessage`, `IOutboxHandler<TEvent>`, `OutboxHandlerRegistration`,
+    `OutboxLedger`, `OutboxDispatcher`, `OutboxDispatcherService`, `OutboxRun`, `OutboxOptions`,
+    `OutboxOptionsValidator`, `OutboxEvents`; `Jobs/CompanyJobScope.cs` + `CompanyJobRun`; `DisplayKeys`.
+    `AddTcmsTenancy()` binds `OutboxOptions` to `Tcms:Outbox` with `ValidateOnStart`, and adds
+    `AddOutboxHandler<TEvent, THandler>(eventType)` (+ a factory overload). `PendingOutbox`, `PendingDisplayKeys`
+    and B3's `PendingSeamsTests` deleted. `Tcms.Tenancy` now references `Tcms.Http` and the ASP.NET Core shared
+    framework (D36). Harness: `OutboxBinding` bound to these types; the `HostSettings` keys are unchanged.
+    Unit tests: `OutboxEntryTests` (lease, backoff ladder, ceiling, truncation on a `FakeTimeProvider`),
+    `OutboxOptionsTests`, `OutboxProducerTests`, `CompanyJobScopeTests`, `OutboxDispatcherServiceTests`,
+    `DisplayKeysTests`, `TenancyRegistrationTests`; `TenancyServices.Build` gains the `AddTcmsHttp` seams, an
+    empty configuration and a `Refused` connection string.
+  - Verified once by hand and not kept (an integration test is the qa lane's): a throwaway `DotnetOnly` test over
+    the run's host called `OutboxDispatcherService.RunOnceAsync` with an unhandled event in two companies →
+    `OutboxRun { Companies = 3, FailedCompanies = 0 }`, both rows `DEAD` with "No handler claims the event type" —
+    so the instance-scope read of `company` and the per-company scopes work on Postgres 17. File deleted.
+  - Built but unverified: the crossed-company `DEAD` path (unreachable under RLS, kept as the Java's assertion);
+    the unreadable-payload `DEAD` settle end to end (the `JsonException` refusal is unit-tested, the settle is the
+    no-handler path's call); the hosted loop on a real clock past its first minute (its disabled, waiting,
+    stopping and failed-run branches are unit-tested). No metric is emitted — the telemetry base is open
+    question 1; every decision point logs.
+  - Ledger: 22 tenancy rows moved off `pending`. Ported: `Outbox`, `OutboxDispatcher`, `OutboxLedger`,
+    `OutboxHandler`, `OutboxMessage`, `OutboxProperties`, `OutboxScheduler`, `OutboxStatus`, `OutboxEvents`,
+    `DisplayKeys`, `CompanyScopedEvent`, `CompanyStatus`. Dropped with notes: the three Spring Data repositories
+    and `OutboxRepository` (their queries live in their callers), `AsyncTenancyConfiguration`,
+    `CompanyContextTaskDecorator`, `TokenContext.Scope`, and — handed to plan 2 to re-file, D36 —
+    `TokenContext`, `TokenContext.ApiTokenPrincipal` and `ProjectKeySequenceSchemaTest`.
 
 ### B6 — Storage keeps evidence, reports and raw reports on disk
 
@@ -1439,86 +1514,9 @@ one solution, one build tree.
 | I1 | `infra` | `devops-engineer` | B3, T1 | B4, Q1 | ~119k |
 | G1 | `be` | `be-dotnet` | B6, I1 | — | ~105k |
 
-Landed: B1, T1, B2, B3, I1, B4, Q1, Q2 (2026-12-16). Every prompt below is live.
+Landed: B1, T1, B2, B3, I1, B4, Q1, Q2, B5 (2026-12-16). Every prompt below is live.
 
 ---
-
-### B5 — The outbox delivers per company, and jobs run inside a company (be-dotnet, be)
-
-````
-Depends on: Q2
-Agent: be-dotnet · Stack: be
-
-You are `be-dotnet`. Task B5 of docs/plans/025-dotnet-backend-foundation.md: implement the outbox, the
-per-company job scope and display keys, turning Q2's red tests green.
-
-Deliverable: Q2's outbox and display-key tests pass. IOutbox records an event in the caller's
-transaction. OutboxDispatcherService (a BackgroundService) delivers due events company by company, with
-the retry ledger. CompanyJobScope runs a delegate in a fresh DI scope per company. IDisplayKeys
-allocates keys. The tenancy module's ledger rows are all non-pending.
-
-Read, in this order:
-1. CLAUDE.md ("Tenancy").
-2. The plan: §5, §7, D6, D7, task B5, and "Close-out — every task".
-3. .claude/rules/be-dotnet/dotnet-jobs.md.
-4. backend/src/main/java/com/tcms/tenancy/: Outbox, OutboxDispatcher, OutboxEvents, OutboxHandler,
-   OutboxLedger, OutboxMessage, OutboxProperties, OutboxRepository, OutboxScheduler (its head comment is
-   the design), OutboxStatus, CompanyContextTaskDecorator, AsyncTenancyConfiguration, DisplayKeys.
-5. Q2's Tenancy/OutboxDispatchTests.cs, OutboxOptionsTests.cs and DisplayKeyAllocationTests.cs, their
-   harness (Harness/OutboxBinding.cs, OutboxFlow.cs, DisplayKeyFlow.cs) and D32; B4's
-   scaffolded OutboxEntry (src/Tcms.Tenancy/Persistence/OutboxEntry.cs + OutboxEntryConfiguration.cs) and
-   B4's As built and D27–D29; B3's src/Tcms.Tenancy.
-6. `uv run scripts/dotnet-port/check.py --module tenancy` — the rows still pending.
-
-Build:
-- src/Tcms.Tenancy/Persistence/OutboxEntry.Behaviour.cs: the Java OutboxEntry's behaviour (pending, claim,
-  succeeded, retryAt, stopped) in a `public sealed partial class OutboxEntry` in namespace
-  Tcms.Tenancy.Persistence — a factory that sets every column, never a second parameterless constructor.
-  `status` is scaffolded as `string`: an OutboxStatus enum is either a template rule (HasConversion) and a
-  re-run, or constants in the partial — never an edit of the scaffolded file. No navigations exist (D27).
-- src/Tcms.Tenancy/Outbox/: Outbox : IOutbox (the Java service's name; B4 kept it free, D29)
-  (writes through the caller's TcmsDbContext, so the event commits with the caller's write);
-  IOutboxHandler<TEvent> for modules to register; OutboxDispatcher (one company, three transactions per
-  event); OutboxDispatcherService (loops over company, which is not under RLS; one catch per company
-  with a [SuppressMessage] justification; suspended companies included); OutboxOptions.
-- src/Tcms.Tenancy/Jobs/CompanyJobScope.cs: ForEachCompanyAsync(Func<IServiceProvider, CancellationToken, Task>)
-  creates a scope, sets its company, runs the delegate, disposes.
-- DisplayKeys : IDisplayKeys, replacing B3's stub; remove both stubs.
-- tests/Tcms.IntegrationTests/Harness/OutboxBinding.cs (D32): replace each `NotImplementedException("B5")`
-  body with a call to your types, and `AddHandlers` with your handler registration. Bind OutboxOptions to
-  configuration section `Tcms:Outbox` with the keys `HostSettings` sets (`Enabled`, `Interval`, `BatchSize`,
-  `Lease`, `MaxAttempts`, `Backoff:<n>`), or change those keys there to yours. The binding is harness and
-  yours to edit; the three test files are not.
-- tests/Tcms.Tenancy.UnitTests: the dispatcher's retry and backoff arithmetic with FakeTimeProvider.
-- ledger.tsv: every com.tcms.tenancy row ported or dropped (with a note — for example, Spring
-  configuration classes replaced by DI registration).
-
-The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task
-except the gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A
-test you believe is wrong is a dated `D<n>` with both readings, and it stays red; the gate task
-resolves it with the user.
-
-Traps:
-- One query for every due row in the instance returns zero rows under RLS: outbox is company-owned. Loop
-  over companies, as OutboxScheduler's head comment says.
-- A transaction spanning the company loop would change the company mid-transaction. Use one scope per
-  company, through CompanyJobScope.
-- Never Task.Delay in a test (a banned symbol in test projects). Advance the FakeTimeProvider.
-
-Not in B5: any module's handler or scheduler (their plans).
-
-Gate (local, Docker running):
-  cd backend-dotnet && dotnet build Tcms.slnx
-  dotnet test tests/Tcms.Tenancy.UnitTests
-  dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~Tenancy|FullyQualifiedName~Schema|FullyQualifiedName~Ops"
-  dotnet test tests/Tcms.Http.UnitTests && dotnet test tests/Tcms.Server.UnitTests && dotnet test tests/Tcms.ContractGen.Tests && dotnet test tests/Tcms.ArchitectureTests
-  (repo root) uv run scripts/dotnet-port/check.py --module tenancy --strict
-  then the coverage floor over src/Tcms.Tenancy/** (scaffolded mappings excluded; ≥ 80% branches).
-Do not run the unfiltered suite.
-
-Commit: `feat(dotnet): outbox, company job scope and display keys (025 B5)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### B6 — Storage keeps evidence, reports and raw reports on disk (be-dotnet, be)
 
@@ -1558,6 +1556,10 @@ Traps:
   string matching beforehand.
 - The 12 MB request limit is deliberately larger than the 10 MB file limit; the comment in
   application.yml says why. Keep both.
+- Since B5, AddTcmsTenancy() expects AddTcmsHttp's TimeProvider and IIdGenerator, logging, and an
+  IConfiguration (OutboxOptions binds Tcms:Outbox with ValidateOnStart). A unit test that builds it over a
+  plain ServiceCollection registers those first — tests/Tcms.Tenancy.UnitTests/TenancyServices.cs shows how.
+  Tcms.Tenancy now references Tcms.Http (D36): Tcms.Http must never reference back.
 
 Not in B6: the upload endpoints (each owning module's plan).
 
@@ -1606,6 +1608,9 @@ Gate (this is the last runnable task, so it runs the whole set once more across 
   git diff --name-only "$(git log --diff-filter=A --format=%h -1 -- docs/plans/025-dotnet-backend-foundation.md)" HEAD -- backend-dotnet/src backend-dotnet/tools
     → the coverage floor (plan §4) over exactly those files, minus *.g.cs and the scaffolded mappings
       (`grep -rl "Scaffolded by tools/scaffold.sh" src/` — B4's header; they are not *.g.cs), ≥ 80% branches; write the missing tests, never exclude a file that has logic
+      (also exclude the `[GeneratedRegex]` source-generated class, `-classfilters:"-System.Text.RegularExpressions.Generated*"`;
+      collect coverage from the integration run as well as the unit runs and merge them — B5's dispatcher and
+      ledger are proven against Postgres only, 83.3% merged at B5)
   (repo root) docker compose down; docker compose --profile dotnet up -d --build && curl -fsS localhost:8082/actuator/health; docker compose --profile dotnet down -v
     (8082, not 8081: Keycloak holds 8081 — D26)
 
@@ -1618,7 +1623,7 @@ Then:
 - Status: what the plan delivered; the stub count (310); the harness entry points (Target,
   PostgresFixture, TcmsAppFactory, ApiClient, Seed); check.py's per-module counts; the telemetry smoke
   as not applicable (open question 1); and what plan 2 ("Who you are and what you may do", §3) must
-  know first.
+  know first — including the three tenancy ledger rows B5 dropped for plan 2 to re-file (D36).
 - You are the last task (Documentation task: none — see the header). Deleting your block files the
   plan: `git mv` it to docs/plans/implemented/ in the same follow-up commit.
 

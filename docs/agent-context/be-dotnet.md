@@ -2,9 +2,9 @@
 # be-dotnet — orientation cache
 
 **Last verified:** 2026-12-16
-**Baseline commit:** `d5a355ea` (025 B4's work sits uncommitted on top; the queue commits it)
+**Baseline commit:** `d33b58c9` (025 B5's work sits uncommitted on top; the queue commits it)
 **Fingerprints (sha256, first 12):** `backend-dotnet/global.json` d0f5d4db736c ·
-`backend-dotnet/Directory.Build.props` dcd495929003 · `backend-dotnet/Directory.Packages.props` 5f533a8d5071
+`backend-dotnet/Directory.Build.props` dcd495929003 · `backend-dotnet/Directory.Packages.props` ad29fc54d856
 
 Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/025-dotnet-backend-foundation.md`
 (§4, D5–D18) outrank it. `backend/` is the Java backend — not this agent's tree.
@@ -36,10 +36,18 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/025-dotnet-backe
   `ProblemResult`/`ProblemResults`/`ContainerProblems`, `TcmsJson`, `UtcInstantJsonConverter`,
   `IIdGenerator`/`UuidV7IdGenerator`, `AddTcmsHttp()`, and the Java `api` ports.
 - `src/Tcms.Tenancy` (B3): `ICompanyOwned`, `ICompanyContext`/`CompanyContext` (scoped, `EnterCompany`/
-  `EnterInstance` once), `CompanyContextMissingException`, `IOutbox`/`IDisplayKeys` + `Pending*` stubs (B5),
+  `EnterInstance` once), `CompanyContextMissingException`, `IOutbox`/`IDisplayKeys` (B5 implemented, see below),
   `AddTcmsTenancy()`, `services.RegisterModule(Assembly)`; `Persistence/`: `TcmsDbContext`, `TcmsMigrator`,
   `MigrationScriptOrder`, `CompanyConnectionInterceptor`, `TcmsConnectionStrings` + `ConnectionStringValidator`,
   `TcmsModelCacheKeyFactory`. `backend-dotnet/db/migrations/V1…V15` = the Java Flyway files verbatim.
+- Tenancy B5 (plan D36): references `Tcms.Http` + the ASP.NET shared framework (Http must never reference back).
+  `Outbox/` types are in namespace `Tcms.Tenancy` (`Outbox`, `OutboxLedger`, `OutboxDispatcher`,
+  `OutboxDispatcherService` hosted, `OutboxOptions` ← `Tcms:Outbox` + `OutboxOptionsValidator` ValidateOnStart,
+  `IOutboxHandler<TEvent>` registered by `services.AddOutboxHandler<TEvent, THandler>(eventType)`, `OutboxEvents`);
+  `Jobs/CompanyJobScope` (singleton, namespace `Tcms.Tenancy.Jobs`): `ForEachCompanyAsync` / `RunInCompanyAsync` —
+  the one way a job gets a company, with the per-company catch. `DisplayKeys` (scoped). Status columns use
+  `Persistence/OutboxStatus` / `CompanyStatus` string constants. `OutboxOptions.Backoff` empty = default ladder
+  (the binder appends to a filled list).
 - `src/Tcms.Storage` (B4): `AddTcmsStorage()` registers its assembly as a model module; `Persistence/Attachment`.
 - `tools/Tcms.ContractGen` (console); `tools/Tcms.Scaffold` + `tools/scaffold.sh` (B4, below); tests: `Tcms.ContractGen.Tests`, `Tcms.ArchitectureTests`,
   `Tcms.Http.UnitTests`, `Tcms.Server.UnitTests`, `Tcms.Tenancy.UnitTests`.
@@ -92,11 +100,17 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/025-dotnet-backe
   (`Outbox` → `OutboxEntry`). Status/enum columns scaffold as `string`.
 
 ## Known unknowns
-- No outbox/display keys (B5), no auth (plan 2). Nothing sets the company in a web request yet.
-- `WebApplicationFactory<Program>` over this `Program` is untried (Q1).
+- No auth (plan 2). Nothing sets the company in a web request yet.
+- Unit tests that call `AddTcmsTenancy()` need TimeProvider, IIdGenerator, logging and an IConfiguration —
+  `tests/Tcms.Tenancy.UnitTests/TenancyServices.cs` (`Refused` = a connection string that fails at once).
+- Coverage for Tenancy merges the unit and the filtered integration run; exclude the `[GeneratedRegex]` class
+  (`-classfilters:"-System.Text.RegularExpressions.Generated*"`).
+- .NET 10 `BackgroundService.StartAsync` runs `ExecuteAsync` off-thread: await `ExecuteTask.WaitAsync(timeout)`,
+  never assume it completed synchronously.
 
 ## Session log
 - 2026-12-16 · BUILD (025 B1) · created the solution, analyzers, ContractGen and the two test projects.
 - 2026-12-16 · BUILD (025 B2) · error envelope, JSON, ids, health, verbs, 310 contract stubs; two test projects.
 - 2026-12-16 · BUILD (025 B3) · migrator + migrate verb, Tcms.Tenancy (context, DbContext, interceptor, B5 stubs), DB health check.
 - 2026-12-16 · BUILD (025 B4) · Tcms.Scaffold templates + scaffold.sh; five foundation tables scaffolded; Tcms.Storage.
+- 2026-12-16 · BUILD (025 B5) · outbox (producer, ledger, dispatcher, hosted loop, options), CompanyJobScope, DisplayKeys; Q2's 38 green.

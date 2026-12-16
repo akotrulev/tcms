@@ -1738,38 +1738,38 @@ com.tcms.storage.FilesystemReportStore	storage	pending
 com.tcms.storage.RawReportStore	storage	pending		
 com.tcms.storage.ReportStore	storage	pending		
 com.tcms.storage.StoredBlob	storage	pending		
-com.tcms.tenancy.AsyncTenancyConfiguration	tenancy	pending		
+com.tcms.tenancy.AsyncTenancyConfiguration	tenancy	dropped		Spring @EnableAsync/@EnableScheduling configuration; replaced by DI registration in AddTcmsTenancy (the OutboxDispatcherService hosted service) and Tcms.Tenancy.Jobs.CompanyJobScope (B5)
 com.tcms.tenancy.AuditEvent	tenancy	scaffolded	Tcms.Tenancy.Persistence.AuditEvent	mapping scaffolded (B4); record() is a later behaviour partial
-com.tcms.tenancy.AuditEventRepository	tenancy	pending		
+com.tcms.tenancy.AuditEventRepository	tenancy	dropped		Spring Data interface; reads are LINQ over db.Set<AuditEvent>() — pageForProject/pageForCompany port with the audit-log endpoints' module plan, which owns their callers (B5)
 com.tcms.tenancy.Company	tenancy	scaffolded	Tcms.Tenancy.Persistence.Company	mapping scaffolded (B4); status is a string column, lock_version the concurrency token; provision/suspend/rename are a later behaviour partial
 com.tcms.tenancy.CompanyAwareTransactionManager	tenancy	ported	Tcms.Tenancy.Persistence.CompanyConnectionInterceptor	GUC on every connection open, not per transaction; no company throws CompanyContextMissingException (D7)
 com.tcms.tenancy.CompanyContext	tenancy	ported	Tcms.Tenancy.CompanyContext	a DI-scoped value set once (EnterCompany/EnterInstance) behind ICompanyContext; no ThreadLocal or AsyncLocal (plan 025 §5)
 com.tcms.tenancy.CompanyContext.Scope	tenancy	dropped		the DI scope is the scope guard: the value dies with it, so there is no previous company to restore (plan 025 §5)
-com.tcms.tenancy.CompanyContextTaskDecorator	tenancy	pending		
+com.tcms.tenancy.CompanyContextTaskDecorator	tenancy	dropped		clearing a ThreadLocal per pooled task has no subject: a DI scope starts with no company, and Tcms.Tenancy.Jobs.CompanyJobScope is the only way a job gets one (B5)
 com.tcms.tenancy.CompanyFilter	tenancy	ported	Tcms.Tenancy.Persistence.TcmsDbContext	the ICompanyOwned query-filter convention in OnModelCreating, named TcmsDbContext.CompanyFilterName
-com.tcms.tenancy.CompanyRepository	tenancy	pending		
-com.tcms.tenancy.CompanyScopedEvent	tenancy	pending		
-com.tcms.tenancy.CompanyStatus	tenancy	pending		
-com.tcms.tenancy.DisplayKeys	tenancy	pending		interface Tcms.Tenancy.IDisplayKeys + a stub throwing NotImplementedException("B5") since B3; B5 ports the class
+com.tcms.tenancy.CompanyRepository	tenancy	dropped		Spring Data interface; findAll is CompanyJobScope's instance-scope read of db.Set<Company>(); findBySlug and existsByIdAndStatus port with their callers in plan 2 (sign-in, suspension) (B5)
+com.tcms.tenancy.CompanyScopedEvent	tenancy	ported	Tcms.Tenancy.ICompanyScopedEvent	implemented by OutboxMessage; whatever runs the work opens a scope for CompanyId (B5)
+com.tcms.tenancy.CompanyStatus	tenancy	ported	Tcms.Tenancy.Persistence.CompanyStatus	string constants over the scaffolded status column (B5)
+com.tcms.tenancy.DisplayKeys	tenancy	ported	Tcms.Tenancy.DisplayKeys	IDisplayKeys over one UPDATE key_sequence … RETURNING through the scope's TcmsDbContext, so it joins the caller's transaction (B5)
 com.tcms.tenancy.DisplayKeys.EntityType	tenancy	ported	Tcms.Tenancy.DisplayKeyEntityType	top-level type; B5 maps members to key_sequence.entity_type
 com.tcms.tenancy.DisplayKeys.Allocation	tenancy	ported	Tcms.Tenancy.DisplayKeyAllocation	T1 pre-filled generated → Tcms.Http.Contract.Allocation by name, but that schema is staffing's person allocation, not this (B3, 2026-12-16)
 com.tcms.tenancy.InstanceAuditEvent	tenancy	scaffolded	Tcms.Tenancy.Persistence.InstanceAuditEvent	mapping scaffolded (B4); not ICompanyOwned: its company_id is nullable data, not the owner
-com.tcms.tenancy.InstanceAuditEventRepository	tenancy	pending		
-com.tcms.tenancy.Outbox	tenancy	pending		interface Tcms.Tenancy.IOutbox + a stub throwing NotImplementedException("B5") since B3; B5 ports the class
-com.tcms.tenancy.OutboxDispatcher	tenancy	pending		
+com.tcms.tenancy.InstanceAuditEventRepository	tenancy	dropped		Spring Data interface; findByCompanyIdOrderByOccurredAtDesc is LINQ over db.Set<InstanceAuditEvent>() with its caller, the operator verbs' plan (B5)
+com.tcms.tenancy.Outbox	tenancy	ported	Tcms.Tenancy.Outbox	IOutbox; adds the row to the caller's unit of work rather than refusing outside a transaction (D25, D32) (B5)
+com.tcms.tenancy.OutboxDispatcher	tenancy	ported	Tcms.Tenancy.OutboxDispatcher	one company per scope; three transactions per event; refuses an open transaction (B5)
 com.tcms.tenancy.OutboxEntry	tenancy	scaffolded	Tcms.Tenancy.Persistence.OutboxEntry	mapping scaffolded (B4), the Java name kept by TcmsPluralizer (D29); claim/succeeded/retryAt/stopped are B5's partial
-com.tcms.tenancy.OutboxEvents	tenancy	pending		
-com.tcms.tenancy.OutboxHandler	tenancy	pending		
-com.tcms.tenancy.OutboxLedger	tenancy	pending		
-com.tcms.tenancy.OutboxMessage	tenancy	pending		
-com.tcms.tenancy.OutboxProperties	tenancy	pending		
-com.tcms.tenancy.OutboxRepository	tenancy	pending		
-com.tcms.tenancy.OutboxScheduler	tenancy	pending		
-com.tcms.tenancy.OutboxStatus	tenancy	pending		
+com.tcms.tenancy.OutboxEvents	tenancy	ported	Tcms.Tenancy.OutboxEvents	the same eleven strings as PascalCase constants (B5)
+com.tcms.tenancy.OutboxHandler	tenancy	ported	Tcms.Tenancy.IOutboxHandler	IOutboxHandler<TEvent>, registered with AddOutboxHandler<TEvent, THandler>(eventType); the payload is read into the consumer's own type (B5, D36)
+com.tcms.tenancy.OutboxLedger	tenancy	ported	Tcms.Tenancy.OutboxLedger	each method one transaction over a row locked FOR UPDATE (FromSql) (B5)
+com.tcms.tenancy.OutboxMessage	tenancy	ported	Tcms.Tenancy.OutboxMessage	record implementing ICompanyScopedEvent (B5)
+com.tcms.tenancy.OutboxProperties	tenancy	ported	Tcms.Tenancy.OutboxOptions	bound from Tcms:Outbox; the compact constructor's checks are OutboxOptionsValidator, ValidateOnStart (B5)
+com.tcms.tenancy.OutboxRepository	tenancy	dropped		Spring Data interface; findDueIds is in OutboxDispatcher, hasUnclaimed in Outbox, findByIdForUpdate in OutboxLedger (B5)
+com.tcms.tenancy.OutboxScheduler	tenancy	ported	Tcms.Tenancy.OutboxDispatcherService	a BackgroundService on the injected TimeProvider; the company loop and its per-company catch are CompanyJobScope's (B5, D36)
+com.tcms.tenancy.OutboxStatus	tenancy	ported	Tcms.Tenancy.Persistence.OutboxStatus	string constants over the scaffolded status column, not an enum (B5)
 com.tcms.tenancy.TenancyConfiguration	tenancy	ported	Tcms.Tenancy.TenancyServiceCollectionExtensions	AddTcmsTenancy(): context, interceptor, TcmsDbContext, B5 seams
-com.tcms.tenancy.TokenContext	tenancy	pending		
-com.tcms.tenancy.TokenContext.ApiTokenPrincipal	tenancy	pending		
-com.tcms.tenancy.TokenContext.Scope	tenancy	pending		
+com.tcms.tenancy.TokenContext	tenancy	dropped		the API-token principal is authentication's; plan 2 ports it as a scope value beside ICompanyContext and re-files this row as ported (B5, D36)
+com.tcms.tenancy.TokenContext.ApiTokenPrincipal	tenancy	dropped		with TokenContext: plan 2 (authentication) (B5, D36)
+com.tcms.tenancy.TokenContext.Scope	tenancy	dropped		a ThreadLocal restore guard; the DI scope is the guard (plan 025 §5) (B5)
 com.tcms.time.EpicTimeRollupView	time	pending		
 com.tcms.time.EpicTimeRollupView.ChildView	time	pending		
 com.tcms.time.IssueFacts	time	pending		
@@ -2908,7 +2908,7 @@ com.tcms.tenancy.OutboxPropertiesTest	tenancy	ported	Tcms.IntegrationTests.Tenan
 com.tcms.tenancy.PooledAsyncContextTest	tenancy	ported	Tcms.IntegrationTests.Tenancy.PooledAsyncContextTests	the reused resource is the pooled connection (Maximum Pool Size=1), not a pooled thread
 com.tcms.tenancy.PrivilegeSplitTest	tenancy	ported	Tcms.IntegrationTests.Tenancy.PrivilegeSplitTests	DbUp journal has no installed_by: the journal table's owner and script count instead; adds SET ROLE and ALTER POLICY refusals
 com.tcms.tenancy.PrivilegeSplitTest.ConnectionSupplier	tenancy	dropped		replaced by Harness/DbConnectionFactory
-com.tcms.tenancy.ProjectKeySequenceSchemaTest	tenancy	pending		
+com.tcms.tenancy.ProjectKeySequenceSchemaTest	tenancy	dropped		its subject is project creation seeding project_key_sequence — plan 2's project module, whose qa task ports it and re-files this row (B3 named it plan 2's; B5, D36)
 com.tcms.tenancy.RepositoryTransactionTest	tenancy	ported	Tcms.IntegrationTests.Tenancy.RepositoryTransactionTests	.NET form: no transaction needed to read your own rows; no company throws; the host context carries the interceptor
 com.tcms.tenancy.RlsIsolationTest	tenancy	ported	Tcms.IntegrationTests.Tenancy.RlsIsolationTests	seeded on audit_event (project is plan 2); require() is RepositoryTransactionTests; nested scopes are DI scopes
 com.tcms.tenancy.SchemaConventionTest	tenancy	ported	Tcms.IntegrationTests.Schema.SchemaConventionTests	the exception list parsed from ERD §0.1, flyway_schema_history -> schema_versions (D5)

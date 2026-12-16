@@ -1,13 +1,13 @@
+using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
+using Tcms.Tenancy;
 
 namespace Tcms.IntegrationTests.Harness;
 
 /// <summary>
-/// Where the outbox tests meet the parts of the outbox that do not exist yet (plan 025 Q2, D32). B3 declared
-/// <c>IOutbox</c> only; the dispatcher, the ledger's claim, the handler interface and the options are B5's to
-/// shape. The tests call these members and never B5's types, so <strong>B5 binds this class</strong> — each body
-/// to its own type — and leaves the tests exactly as they are. Until then every member that reaches B5's work
-/// throws <see cref="NotImplementedException"/> with the message <c>B5</c>, the same refusal B3's stubs give.
+/// Where the outbox tests meet the outbox's own types (plan 025 Q2, D32): the tests call these members and never
+/// B5's types, and B5 bound each body to its type — <see cref="OutboxDispatcher"/>, <see cref="OutboxLedger"/>,
+/// <see cref="OutboxOptions"/> and its validator, <see cref="IOutboxHandler{TEvent}"/>.
 /// </summary>
 public static class OutboxBinding
 {
@@ -26,29 +26,61 @@ public static class OutboxBinding
     };
 
     /// <summary>
-    /// Registers each test handler as a handler of its <see cref="IOutboxTestHandler.EventType"/>. B5: adapt each
-    /// to <c>IOutboxHandler</c>, mapping the delivered message onto <see cref="DeliveredMessage"/>. Registers
-    /// nothing until then, so the host still starts and the tests reach the members below.
+    /// Registers each test handler as a handler of its <see cref="IOutboxTestHandler.EventType"/>, adapted to
+    /// <see cref="IOutboxHandler{TEvent}"/> over the raw document (<see cref="JsonElement"/>), so the test sees the
+    /// payload as JSON text.
     /// </summary>
     public static void AddHandlers(IServiceCollection services, IReadOnlyList<IOutboxTestHandler> handlers)
     {
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(handlers);
+        foreach (var handler in handlers)
+        {
+            var adapter = new TestHandlerAdapter(handler);
+            services.AddOutboxHandler<JsonElement>(handler.EventType, handler.GetType(), _ => adapter);
+        }
     }
 
     /// <summary>One dispatcher pass over <paramref name="scope"/>'s company; the number delivered.</summary>
     public static Task<int> DispatchDueAsync(IServiceProvider scope, CancellationToken cancellationToken) =>
-        throw new NotImplementedException("B5");
+        scope.GetRequiredService<OutboxDispatcher>().DispatchDueAsync(cancellationToken);
 
     /// <summary>The ledger's claim of row <paramref name="entryId"/> at <paramref name="now"/>: whether this caller got the lease.</summary>
-    public static Task<bool> ClaimAsync(IServiceProvider scope, Guid entryId, DateTimeOffset now, CancellationToken cancellationToken) =>
-        throw new NotImplementedException("B5");
+    public static async Task<bool> ClaimAsync(IServiceProvider scope, Guid entryId, DateTimeOffset now, CancellationToken cancellationToken) =>
+        await scope.GetRequiredService<OutboxLedger>().ClaimAsync(entryId, now, cancellationToken) is not null;
 
     /// <summary>Every validation failure of <paramref name="settings"/> as outbox options; empty when they may start.</summary>
-    public static IReadOnlyList<string> Validate(OutboxSettings settings) => throw new NotImplementedException("B5");
+    public static IReadOnlyList<string> Validate(OutboxSettings settings) => OutboxOptionsValidator.Failures(ToOptions(settings));
 
     /// <summary>The wait the options give after failed attempt <paramref name="attempt"/> (1-based).</summary>
-    public static TimeSpan BackoffAfter(OutboxSettings settings, int attempt) => throw new NotImplementedException("B5");
+    public static TimeSpan BackoffAfter(OutboxSettings settings, int attempt) => ToOptions(settings).BackoffAfter(attempt);
+
+    private static OutboxOptions ToOptions(OutboxSettings settings)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        var options = new OutboxOptions
+        {
+            Enabled = settings.Enabled,
+            Interval = settings.Interval,
+            BatchSize = settings.BatchSize,
+            Lease = settings.Lease,
+            MaxAttempts = settings.MaxAttempts,
+        };
+        foreach (var rung in settings.Backoff)
+        {
+            options.Backoff.Add(rung);
+        }
+
+        return options;
+    }
+
+    private sealed class TestHandlerAdapter(IOutboxTestHandler inner) : IOutboxHandler<JsonElement>
+    {
+        public Task HandleAsync(OutboxMessage message, JsonElement payload, CancellationToken cancellationToken) =>
+            inner.HandleAsync(
+                new DeliveredMessage(message.CompanyId, message.AggregateType, message.AggregateId, message.EventType, message.Payload),
+                cancellationToken);
+    }
 }
 
 /// <summary>The outbox options a test states, member for member with the Java <c>OutboxProperties</c>.</summary>

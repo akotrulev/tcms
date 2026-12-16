@@ -2,7 +2,7 @@ namespace Tcms.Tenancy;
 
 /// <summary>
 /// Reserves consecutive display-key numbers for the scope's company — the Java <c>DisplayKeys.allocate</c>.
-/// B5 implements it; until then the registered implementation throws <see cref="NotImplementedException"/>.
+/// Implemented by <see cref="DisplayKeys"/>.
 /// </summary>
 public interface IDisplayKeys
 {
