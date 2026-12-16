@@ -88,7 +88,7 @@ taken then. Sizes are lines of **code** (comments, blanks and imports stripped) 
 | 6 | The tracker and work | `tracker`, `work` | 9,750 | 9,547 | 2 |
 | 7 | Reporting | `reporting` | 4,436 | 8,361 | 4 |
 | 8 | Clients, staffing, time and billing | `crm`, `staffing`, `time`, `billing` | 6,474 | 3,330 | 6 |
-| 9 | Seeding, parity and cutover | the root `com.tcms` files (demo seeder, `migrate-gherkin-source`), then delete `backend/`, rename `backend-dotnet/` → `backend/`, CI, deploy, docs, retire `be-java`/`qa-java` | ~1,600 | ~600 | 1–8 |
+| 9 | Seeding, parity and cutover | the root `com.tcms` files (demo seeder, `migrate-gherkin-source`), then delete `backend/`, rename `backend-dotnet/` → `backend/`, CI, deploy, docs (`be-java`/`qa-java` already removed, 2026-12-16) | ~1,600 | ~600 | 1–8 |
 
 **Total:** ~67k lines of main code and ~86k of test code. Measured against this plan's own task
 budgets, a backend session ports about 1.5–2k lines of Java code with its unit tests, and a `qa`

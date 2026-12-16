@@ -299,11 +299,13 @@ fixture UUID prefix space, and the lane-b stack (`.env.lane-b`, ports 6432 / 908
 
 ## Plugin skills are mandatory, not decorative
 
-This project is built through the `fe-react`, `be-java`, `data`, `qa-java`, `devops`,
+This project is built through the `fe-react`, `be-dotnet`, `data`, `qa-dotnet`, `devops`,
 `engineering` and `product` plugin skills (see `.claude/settings.json`). Frontend work → **`/fe-react`**;
-backend work → **`/be-java`**, plus `be-java-database-code` for JPA and `data-postgresql` /
+backend work → **`/be-dotnet`**, plus `be-dotnet-database-code` for EF Core and `data-postgresql` /
 `data-migrations` for schema and migrations; QA has no self-named command — its entries are per-lane
-(`/qa-api-java`, `/qa-ui-java`, …). The orchestrator entry point is a **command**, not a skill:
+(`/qa-api-dotnet`, `/qa-ui-dotnet`, …). ~~`be-java` and `qa-java`~~ → removed 2026-12-16: frozen
+in skills-library, and the user judged their rules of no value for reading or fixing the Java backend
+that remains until plan 025's rewrite cuts over. Work on `backend/` (Java) gets no stack rules. The orchestrator entry point is a **command**, not a skill:
 `Skill(fe-react:fe-react)` returns "Unknown skill" even when the plugins are loaded correctly, and
 reading that as "the plugins aren't registered" sends you after the wrong defect. Never improvise a
 pattern a skill owns; if a listed skill is missing on disk, say so and proceed with general rules.
