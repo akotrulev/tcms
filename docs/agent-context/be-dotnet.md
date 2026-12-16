@@ -2,11 +2,11 @@
 # be-dotnet — orientation cache
 
 **Last verified:** 2026-12-16
-**Baseline commit:** `22bc7115` (025 B6's work sits uncommitted on top; the queue commits it)
+**Baseline commit:** `08b90a9c` (025 G1 changed no code; plan 025 filed to `docs/plans/implemented/`)
 **Fingerprints (sha256, first 12):** `backend-dotnet/global.json` d0f5d4db736c ·
 `backend-dotnet/Directory.Build.props` dcd495929003 · `backend-dotnet/Directory.Packages.props` ad29fc54d856
 
-Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/025-dotnet-backend-foundation.md`
+Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-dotnet-backend-foundation.md`
 (§4, D5–D18) outrank it. `backend/` is the Java backend — not this agent's tree.
 
 ## Version lane
@@ -111,6 +111,13 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/025-dotnet-backe
 - No auth (plan 2). Nothing sets the company in a web request yet.
 - Unit tests that call `AddTcmsTenancy()` need TimeProvider, IIdGenerator, logging and an IConfiguration —
   `tests/Tcms.Tenancy.UnitTests/TenancyServices.cs` (`Refused` = a connection string that fails at once).
+- Whole-plan coverage (G1): run every unit project and `Tcms.IntegrationTests` with `--collect:"XPlat Code Coverage"
+  --results-directory TestResults/<run>`, then one `reportgenerator` over all seven cobertura files with
+  `-filefilters` = `+*<path>` per file (`;`-joined). `tools/Tcms.Scaffold` is loaded by no test: `TcmsPluralizer` is
+  proven by re-running `tools/scaffold.sh` and seeing a clean `git status`.
+- Java target: `cp .env.example .env`; `docker compose up -d --build` (project name `tcms`, volumes `tcms_pgdata`,
+  `tcms_tcmsblobs` — shared by name with every checkout, so check `docker volume inspect` dates before `down -v`);
+  `--profile dotnet up` also starts the default services.
 - Coverage for Tenancy merges the unit and the filtered integration run; exclude the `[GeneratedRegex]` class
   (`-classfilters:"-System.Text.RegularExpressions.Generated*"`).
 - .NET 10 `BackgroundService.StartAsync` runs `ExecuteAsync` off-thread: await `ExecuteTask.WaitAsync(timeout)`,
@@ -123,3 +130,4 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/025-dotnet-backe
 - 2026-12-16 · BUILD (025 B4) · Tcms.Scaffold templates + scaffold.sh; five foundation tables scaffolded; Tcms.Storage.
 - 2026-12-16 · BUILD (025 B5) · outbox (producer, ledger, dispatcher, hosted loop, options), CompanyJobScope, DisplayKeys; Q2's 38 green.
 - 2026-12-16 · BUILD (025 B6) · storage: three stores, BlobRoot, inventory, options + upload limits, Attachment factories/queries; 94 unit tests.
+- 2026-12-16 · GATE (025 G1) · whole set green first pass (348 unit, 168 integration, 3 BothBackends on Java); 90.2% branches over 91 files; no code changed; plan filed.

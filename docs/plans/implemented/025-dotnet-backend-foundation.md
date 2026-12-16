@@ -16,43 +16,43 @@ the port mechanical where it can be:
 
 The module ports and the cutover are the plans listed in §3.
 
-**Status:** Built: B1 (the solution, its analyzers and the generated contract models) and T1 (the port
-inventory, endpoint map, query list, ledger and `check.py`; 310/310 operations mapped, 96 rows
-pre-filled `generated`), B2 (the error envelope, JSON settings, UUIDv7 ids, `/actuator/health`, the
-operator-verb dispatch, and all 310 contract operations answered `501`; the `api` module's ledger rows
-all `ported` or `generated`), and B3 (the 15 SQL files copied verbatim and applied by `Tcms.Server
-migrate` through DbUp in numeric order, journaled in `schema_versions`; `Tcms.Tenancy` with the scoped
-set-once company context, `TcmsDbContext` and its `company` query-filter convention, the connection
-interceptor that sets `app.current_company` or throws `CompanyContextMissingException`, and `IOutbox` /
-`IDisplayKeys` stubs throwing `NotImplementedException("B5")`; `/actuator/health` checks the database as
-`tcms_app`), I1 (the .NET image and its compose `dotnet` profile, and CI's `backend-dotnet` job), and B4
-(`tools/scaffold.sh` + `tools/Tcms.Scaffold`'s house-style templates; `company`, `audit_event`,
-`instance_audit_event` and `outbox` scaffolded into `Tcms.Tenancy`, `attachment` into the new
-`Tcms.Storage`; re-scaffolding is byte-identical), and Q1 (`tests/Tcms.IntegrationTests`: the dual-target
-harness — Testcontainers Postgres 17 with the role script and the migrator, `WebApplicationFactory<Program>`
-as `tcms_app` with a fake clock, RestSharp `ApiClient`, SQL seeding as `tcms_owner` — and 40 tenancy
-isolation tests ported from the six Java classes, green on .NET, which proves B3's migration and per-connection
-GUC on Postgres 17), and Q2 (the outbox, display-key and options tests, 38 cases red on
-`NotImplementedException("B5")` and nothing else; the schema suites — the catalogue-computed convention
-check, `SchemaModelTests` over every mapped column, one class per Java `schema` test — and the ops tests,
-green; health and the unknown-path `Problem` proven against the Java in compose and against .NET; the .NET
-clock truncated to microseconds, D35), and B5 (the outbox — `IOutbox` writing into the caller's unit of work,
-the claim/settle ledger, `OutboxDispatcher` with three transactions per event, `OutboxDispatcherService` on the
-injected clock, `OutboxOptions` validated on start — `CompanyJobScope`, the one way a job gets a company, and
-`DisplayKeys`; Q2's 38 cases green, the tenancy ledger 0 pending; D36), and B6 (`Tcms.Storage`: the attachment,
-report and raw-report stores and the blob inventory over `Storage:{Evidence,RawReports,Reports}:Root`, `BlobRoot`
-refusing any key that resolves outside its root, the `Attachment` factories and typed owner reads, the 10/12 MiB
-upload limits as options; 94 unit tests, the storage ledger 0 pending; D37). Next: G1. Built but unverified: a
-storage root is probed when its store is first built, not at host start, and no upload endpoint applies
-`WithUploadLimits` yet (D37); the
-outbox's crossed-company and unreadable-payload `DEAD` paths end to end, and its hosted loop on a real clock
-(B5 As built); `outbox` is the only scaffolded entity written and materialised through EF so far; T1's inventory was checked by hand
-against grep counts, but no module plan has used it to plan work yet; B2's unreadable-body `400`/`415`
-path is unit-tested only (no endpoint binds a body yet); a connection opened past EF carries no company
-(Q1 As built). Done before this plan: .NET SDK
-10.0.405 / runtime 10.0.16 on the MacBook (2026-12-16); `be-dotnet` and `qa-dotnet` enabled, with their
-rules in `.claude/rules/`; `be-java` and `qa-java` removed; `jdtls-lsp` and `csharp-lsp` enabled.
-Plan 024 is paused until the cutover plan lands.
+**Status:** Delivered (2026-12-16) — every task landed and G1 ran the whole set once, green on the first pass
+(G1 As built). The plan delivered: the `backend-dotnet/` solution with the house analyzers as errors and the
+contract models generated from `openapi.yaml` (B1); the port inventory, endpoint map, query list, ledger and
+`check.py` (T1); the error envelope, JSON, UUIDv7 ids, `/actuator/health`, the operator verbs and every contract
+operation answered `501` (B2); the 15 SQL files migrated by DbUp as `tcms_owner`, the scoped set-once company
+context, `TcmsDbContext` with the `company` filter and the per-connection `app.current_company` GUC (B3);
+house-style scaffolding and the five foundation tables (B4); the dual-target harness and the tenancy, schema
+and ops tests (Q1, Q2); the outbox, `CompanyJobScope` and `DisplayKeys` (B5); `Tcms.Storage` (B6); the image,
+the compose `dotnet` profile and CI's `backend-dotnet` jobs (I1). Gate: 348 unit tests, 168 integration tests,
+the 3 `BothBackends` tests against Java too; branch coverage 90.2% over the plan's 91 hand-written `.cs` files.
+
+**Starting facts for plan 2.** Stub count: **310 of 310** stubbed, 0 ported (`ContractRouteTableTests`); it
+goes down from here and never up. `check.py --strict`: `api` 13 rows (8 ported, 5 generated), `tenancy` 57 (31
+ported, 4 scaffolded, 22 dropped), `storage` 19 (18 ported, 1 scaffolded), 0 pending. Harness entry points, all
+under `backend-dotnet/tests/Tcms.IntegrationTests/Harness/`: `Target` (`TCMS_TEST_TARGET` = `dotnet` | `java`, and
+the Java owner connection read from `.env`, D30), `PostgresFixture` (Testcontainers Postgres 17 with the role
+script and the migrator), `TcmsAppFactory` (`WebApplicationFactory<Program>` as `tcms_app`, microsecond fake
+clock), `ApiClient` (RestSharp; `ForJava` signs in through `POST /api/v1/auth/login`), `Seed` (SQL as
+`tcms_owner`). What plan 2 ("Who you are and what you may do") must know first: **nothing sets the company in a
+web request yet** — its authentication middleware is the first caller of `ICompanyContext.EnterCompany`, and a
+company-owned query in a scope with no company throws `CompanyContextMissingException` (§5); B5 dropped three
+tenancy ledger rows for plan 2 to re-file as `ported` — `TokenContext`, `TokenContext.ApiTokenPrincipal` and
+`ProjectKeySequenceSchemaTest` (D36); `dotnet test` takes one project per call (MSB1008, I1 As built); open
+question 1 (a telemetry base now or after cutover) sets plan 2's scope.
+
+**Built but unverified:** a storage root is probed when its store is first resolved, not at host start, and
+no upload endpoint applies `WithUploadLimits` yet — `TcmsAppFactory` sets no `Storage:*` keys, so the first plan
+with an upload endpoint sets them in the harness and moves the probe to start-up (D37); the outbox's
+crossed-company and unreadable-payload `DEAD` paths end to end, and its hosted loop on a real clock (B5 As
+built); `outbox` is the only scaffolded entity written and materialised through EF; T1's inventory has not yet
+planned a module's work; B2's unreadable-body `400`/`415` path is unit-tested only (no endpoint binds a body);
+a connection opened past EF carries no company (Q1 As built); `ci.yml`'s and `tests.yml`'s `backend-dotnet` jobs
+have not run on the runner (I1 As built); the image has no `HEALTHCHECK` (no curl or wget in `aspnet:10.0-noble`;
+the cutover plan needs a `health` verb). The telemetry smoke is not applicable: the .NET backend has no
+telemetry base (open question 1). Done before this plan: .NET SDK 10.0.405 / runtime 10.0.16 on the MacBook
+(2026-12-16); `be-dotnet` and `qa-dotnet` enabled, with their rules in `.claude/rules/`; `be-java` and `qa-java`
+removed; `jdtls-lsp` and `csharp-lsp` enabled. Plan 024 is paused until the cutover plan lands.
 
 **Mode:** EXISTING — the Java backend at `1564e33d` is the behaviour authority for the whole rewrite.
 
@@ -1524,6 +1524,39 @@ git diff --name-only "$(git log --diff-filter=A --format=%h -1 -- docs/plans/025
   `check.py`'s per-module counts, and anything plan 2 must know.
 - **Filing duty:** G1 is the last task (Documentation task: none — see the header). When its prompt
   block is deleted, it files the plan (close-out step 8).
+- **As built (2026-12-16):**
+  - The whole set ran once, in run order, at `08b90a9c`, green on the first pass: **no failure, no fix, no file
+    changed under `backend-dotnet/` or `scripts/`**, so the fix loop never opened and no `D<n>` was needed.
+    Orientation cache: TRUST (the three fingerprints unchanged).
+  - `uv run --with pytest pytest scripts/dotnet-port/tests -q` → **29 passed**. `inventory.py` → 310/310 operations
+    mapped, 0 unmapped, 0 `java_only`; 292 queries (145 native, 147 JPQL); 0 ledger rows added; no file changed.
+    `check.py --module api,tenancy,storage --strict` → **ok (strict)**: `api` 13 (8 ported, 5 generated), `tenancy`
+    57 (31 ported, 4 scaffolded, 22 dropped), `storage` 19 (18 ported, 1 scaffolded); 89 rows, 0 pending.
+  - `dotnet build Tcms.slnx` 0 warnings, 0 errors; `dotnet format Tcms.slnx --verify-no-changes` clean. One
+    `dotnet test` per project: `Tcms.ContractGen.Tests` 23, `Tcms.ArchitectureTests` 8, `Tcms.Http.UnitTests` 77,
+    `Tcms.Server.UnitTests` 35, `Tcms.Tenancy.UnitTests` 111, `Tcms.Storage.UnitTests` 94 — **348 passed, 0 failed**.
+    `ContractRouteTableTests` prints `stubbed 310 of 310; ported 0`.
+  - `dotnet test tests/Tcms.IntegrationTests` (unfiltered, `dotnet` target) → **168 passed, 0 failed, 0 skipped**.
+  - Java: `cp .env.example .env`, `docker compose up -d --build` (fresh `tcms_pgdata` / `tcms_tcmsblobs`, created by
+    this run), `:8080/actuator/health` UP after ~10 s; `TCMS_TEST_TARGET=java … --filter "TestCategory=BothBackends"`
+    → **3 passed** (health, the unknown-path `Problem` signed in and anonymous); the same filter on `dotnet` → 3 passed.
+  - Coverage: `git diff --name-only c3928856 HEAD -- backend-dotnet/src backend-dotnet/tools` → 112 files; minus
+    `*.g.cs`, the 10 files headed "Scaffolded by tools/scaffold.sh" and the non-C# files (templates, csproj) → **91
+    `.cs` files**. Collected from the six unit runs and the integration run, merged by `reportgenerator` with
+    `-filefilters` set to exactly those files and `-classfilters:"-System.Text.RegularExpressions.Generated*"`:
+    71 files reported, **branch 90.8% (238 of 262)**, line 96.0%, method 96.8%. The 20 not reported: 17 under
+    `src/` that hold declarations only (interfaces, enums, string constants — no coverable line) and
+    `tools/Tcms.Scaffold`'s three, which no test loads. Of those, `TcmsPluralizer` has logic (2 branches); it is not
+    excluded but counted uncovered: **238 of 264 = 90.2%**. It is proven instead by `tools/scaffold.sh Tenancy
+    company audit_event instance_audit_event outbox` and `tools/scaffold.sh Storage attachment`, re-run here with a
+    clean `git status` afterwards (byte-identical; `OutboxEntry` is the Java-name branch, the rest Humanizer's).
+  - `docker compose down -v` (not plain `down`: the volumes were this run's own), then `docker compose --profile
+    dotnet up -d --build` → `migrate-dotnet` `Exited (0)`, `curl -fsS localhost:8082/actuator/health` →
+    `{"status":"UP"}`, `GET /api/v1/projects` → `501`; `docker compose --profile dotnet down -v` → 11 objects
+    removed, no `tcms*` volume and no container left; the `.env` this run created deleted.
+  - Not run: the smoke suites (this plan changes nothing they exercise) and the telemetry smoke (not applicable,
+    open question 1). Close-out step 6 (merge the default branch into the plan's branch) is left to Plan Queue:
+    under the queue this task does not commit, and a merge is a commit.
 
 ## Close-out — every task
 
@@ -1583,62 +1616,5 @@ one solution, one build tree.
 | I1 | `infra` | `devops-engineer` | B3, T1 | B4, Q1 | ~119k |
 | G1 | `be` | `be-dotnet` | B6, I1 | — | ~105k |
 
-Landed: B1, T1, B2, B3, I1, B4, Q1, Q2, B5, B6 (2026-12-16). Every prompt below is live.
-
----
-
-### G1 — The whole plan, gated once (be-dotnet, be)
-
-````
-Depends on: B6, I1
-Agent: be-dotnet · Stack: be
-
-You are `be-dotnet`. Task G1 of docs/plans/025-dotnet-backend-foundation.md: run every test this plan
-wrote in one pass (the BothBackends ones against Java as well), hold the coverage floor and the ledger,
-fix what fails, and file the plan.
-
-Deliverable: every test this plan wrote passes in one run, the BothBackends tests against Java as well.
-Branch coverage is ≥ 80% over the plan's hand-written src/ and tools/ files.
-`check.py --module api,tenancy,storage --strict` passes. ContractRouteTableTests reports 310 stubbed.
-Status names what is built and what is unverified.
-
-Read, in this order:
-1. CLAUDE.md.
-2. The plan: §3, §4, §7, every task's As built notes, ## Decisions (anything dated after 2026-12-16),
-   task G1, and "Close-out — every task".
-
-Gate (this is the last runnable task, so it runs the whole set once more across the plan, in run order):
-  uv run --with pytest pytest scripts/dotnet-port/tests -q
-  uv run scripts/dotnet-port/inventory.py && uv run scripts/dotnet-port/check.py --module api,tenancy,storage --strict
-  cd backend-dotnet && dotnet build Tcms.slnx
-  for p in tests/Tcms.ContractGen.Tests tests/Tcms.ArchitectureTests tests/Tcms.Http.UnitTests tests/Tcms.Server.UnitTests tests/Tcms.Tenancy.UnitTests tests/Tcms.Storage.UnitTests; do dotnet test "$p" || echo "RED: $p"; done
-    (one project per `dotnet test`: the VSTest CLI refuses two with MSB1008 — I1's As built)
-  dotnet test tests/Tcms.IntegrationTests
-  (repo root) docker compose up -d --build, wait for :8080 health; then
-  TCMS_TEST_TARGET=java dotnet test tests/Tcms.IntegrationTests --filter "TestCategory=BothBackends"
-  git diff --name-only "$(git log --diff-filter=A --format=%h -1 -- docs/plans/025-dotnet-backend-foundation.md)" HEAD -- backend-dotnet/src backend-dotnet/tools
-    → the coverage floor (plan §4) over exactly those files, minus *.g.cs and the scaffolded mappings
-      (`grep -rl "Scaffolded by tools/scaffold.sh" src/` — B4's header; they are not *.g.cs), ≥ 80% branches; write the missing tests, never exclude a file that has logic
-      (also exclude the `[GeneratedRegex]` source-generated class, `-classfilters:"-System.Text.RegularExpressions.Generated*"`;
-      collect coverage from the integration run as well as the unit runs and merge them — B5's dispatcher and
-      ledger are proven against Postgres only, 83.3% merged at B5)
-  (repo root) docker compose down; docker compose --profile dotnet up -d --build && curl -fsS localhost:8082/actuator/health; docker compose --profile dotnet down -v
-    (8082, not 8081: Keycloak holds 8081 — D26)
-
-Fix loop: reproduce each failure with the narrowest --filter, fix it, rerun only what failed, then the
-whole set once to close. A failure that moves between runs is an isolation defect, fixed in the
-harness, never retried until green. A failure inside a Q test or fixture is read-only: record it as a
-dated D<n> with both readings, and bring it to the user.
-
-Then:
-- Status: what the plan delivered; that a storage root is probed on a store's first use, not at host start
-  (D37 — unverified until an upload endpoint lands); the stub count (310); the harness entry points (Target,
-  PostgresFixture, TcmsAppFactory, ApiClient, Seed); check.py's per-module counts; the telemetry smoke
-  as not applicable (open question 1); and what plan 2 ("Who you are and what you may do", §3) must
-  know first — including the three tenancy ledger rows B5 dropped for plan 2 to re-file (D36).
-- You are the last task (Documentation task: none — see the header). Deleting your block files the
-  plan: `git mv` it to docs/plans/implemented/ in the same follow-up commit.
-
-Commit: `test(dotnet): foundation gate (025 G1)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
+Landed: B1, T1, B2, B3, I1, B4, Q1, Q2, B5, B6, G1 (2026-12-16). No prompt is left: the plan is filed in
+`docs/plans/implemented/`.

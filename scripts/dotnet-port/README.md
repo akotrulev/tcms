@@ -1,6 +1,6 @@
 # scripts/dotnet-port — the Java → .NET port inventory and ledger check
 
-Plan `docs/plans/025-dotnet-backend-foundation.md` §7 and D18. Python, run with `uv run` from the
+Plan `docs/plans/implemented/025-dotnet-backend-foundation.md` §7 and D18. Python, run with `uv run` from the
 repository root; each script pins its dependencies in a PEP 723 block (`tree-sitter`,
 `tree-sitter-java`, `pyyaml`, Python ≥ 3.12), so there is no project to set up and `uv` fetches the
 interpreter itself.
