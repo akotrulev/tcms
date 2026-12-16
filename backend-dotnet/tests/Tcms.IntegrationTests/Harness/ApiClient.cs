@@ -45,6 +45,20 @@ public sealed class ApiClient : IDisposable
 
     public ProjectClient Projects(string token) => new(this, token);
 
+    public UserClient Users(string token) => new(this, token);
+
+    public RoleClient Roles(string token) => new(this, token);
+
+    public RoleAssignmentClient RoleAssignments(string token) => new(this, token);
+
+    public TeamClient Teams(string token) => new(this, token);
+
+    public GranteeClient Grantees(string token) => new(this, token);
+
+    public AuditEventClient AuditEvents(string token) => new(this, token);
+
+    public IssueClient Issues(string token) => new(this, token);
+
     /// <summary>Any method on any path, with <paramref name="token"/> (<c>string.Empty</c> for anonymous).</summary>
     public OperationClient Operations(string token) => new(this, token);
 
@@ -79,6 +93,12 @@ public sealed class ApiClient : IDisposable
         request.AddOrUpdateHeader("traceparent", $"00-{traceId}-{spanId}-01");
         return rest.ExecuteAsync(request, cancellationToken);
     }
+
+    /// <summary>
+    /// The messages a <c>400</c>'s problem body files under <paramref name="field"/>, empty when it names none.
+    /// </summary>
+    public static IReadOnlyList<string> FieldErrors(RestResponse response, string field) =>
+        Deserialize<Tcms.Http.Contract.Problem>(response).Errors?.GetValueOrDefault(field) ?? [];
 
     /// <summary>
     /// The body as <typeparamref name="T"/>, refusing any member the type does not declare; a failure names

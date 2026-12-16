@@ -12,4 +12,7 @@ public static class RoleIds
 
     /// <summary>The <c>company:read</c> baseline every member holds (V15, absorbed into V1).</summary>
     public static readonly Guid CompanyMember = Guid.Parse("10000000-0000-4000-8000-000000000007");
+
+    /// <summary>The token-only ceiling (V40): listed by <c>GET /roles</c>, never held by a person.</summary>
+    public static readonly Guid Agent = Guid.Parse("10000000-0000-4000-8000-000000000008");
 }

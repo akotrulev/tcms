@@ -11,7 +11,8 @@ namespace Tcms.IntegrationTests.Harness;
 /// The .NET host in process, connected as <c>tcms_app</c> through <c>ConnectionStrings:App</c> — the one
 /// key the host validates on start and refuses to boot without (plan 025 D24). The host never migrates and
 /// is never handed the owner. Every host trusts the run's <see cref="TestCertificateAuthority"/> (outbound HTTP and the
-/// directory) and has GitHub sign-in configured, as the Java gate's compose stack does (plan 026 D14). <see cref="TimeProvider"/> is the factory's <see cref="FakeTimeProvider"/>, unless
+/// directory) and has GitHub sign-in configured, as the Java gate's compose stack does (plan 026 D14). No host has a mail
+/// relay unless its fixture adds <see cref="MailFixture.HostSettings"/>: compose's Java has none either (plan 026 D16). <see cref="TimeProvider"/> is the factory's <see cref="FakeTimeProvider"/>, unless
 /// <paramref name="productionClock"/> keeps the host's own registration; <paramref name="customize"/> adds a
 /// fixture's settings and services after the factory's.
 /// </summary>
@@ -35,6 +36,35 @@ public sealed class TcmsAppFactory(
     /// </summary>
     public string ProviderSecretKey { get; } = Convert.ToBase64String(System.Security.Cryptography.RandomNumberGenerator.GetBytes(32));
 
+    /// <summary>A host on <paramref name="appConnectionString"/> with <paramref name="settings"/> layered on the run's.</summary>
+    public static TcmsAppFactory WithSettings(string appConnectionString, IReadOnlyList<(string Key, string Value)> settings) =>
+        new(appConnectionString, builder =>
+        {
+            foreach (var (key, value) in settings)
+            {
+                builder.UseSetting(key, value);
+            }
+        });
+
+    /// <summary>
+    /// The SPA origin an invitation link starts with, <c>Tcms:Invitation:BaseUrl</c> (plan 026 D16) — the Java's local
+    /// default, so a link reads the same on either backend.
+    /// </summary>
+    public const string InvitationBaseUrl = "http://localhost:5173";
+
+    /// <summary>
+    /// A session for <paramref name="userId"/> in <paramref name="companyId"/> at <paramref name="permissionVersion"/>,
+    /// signed as this host signs one and valid for an hour of its clock — for a fixture's own host, which
+    /// <see cref="BothBackendsTest.IssuedSessionAsync"/> does not sign for.
+    /// </summary>
+    public string SessionFor(Guid userId, Guid companyId, int permissionVersion, Guid tokenId)
+    {
+        var now = Time.GetUtcNow();
+        return SessionTokenForger.Sign(
+            SessionSigningKey,
+            new SessionClaims(SessionTokenForger.Issuer, userId, companyId, permissionVersion, tokenId, now, now.AddHours(1)));
+    }
+
     /// <summary>Starts the host now, so a refused configuration fails the fixture rather than its first test.</summary>
     public void Start() => _ = Services;
 
@@ -44,6 +74,7 @@ public sealed class TcmsAppFactory(
         builder.UseSetting("Tcms:Auth:Jwt:Secret", SessionSigningKey);
         builder.UseSetting("Tcms:Auth:ProviderSecretKey", ProviderSecretKey);
         builder.UseSetting("Tcms:Auth:Ldap:TrustedCaFile", TestCertificateAuthority.ForThisRun.RootPemPath);
+        builder.UseSetting("Tcms:Invitation:BaseUrl", InvitationBaseUrl);
         foreach (var (key, value) in SocialSettings.GithubOnly)
         {
             builder.UseSetting(key, value);

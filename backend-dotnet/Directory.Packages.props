@@ -42,5 +42,7 @@
     <PackageVersion Include="Testcontainers.PostgreSql" Version="4.17.0" />
     <!-- tests/Tcms.IntegrationTests: the Java target signs a seeded user in, and it reads bcrypt only (plan 025 Q2) -->
     <PackageVersion Include="BCrypt.Net-Next" Version="4.2.1" />
+    <!-- tests/Tcms.IntegrationTests: reads the invitation mail Harness/MailFixture receives (plan 026 Q3); B5's MailKit 5.1.1 depends on this version -->
+    <PackageVersion Include="MimeKit" Version="5.1.1" />
   </ItemGroup>
 </Project>

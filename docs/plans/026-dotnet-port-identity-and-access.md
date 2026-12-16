@@ -18,8 +18,12 @@ Q1 (2026-12-17): the sign-in, session, token and access tests are ported (12 cla
 DotnetOnly and never ran against Java (D12). Q2 (2026-12-17): the SSO, LDAP, social and provider tests are ported
 (7 classes, 81 tests) with three HTTPS/TLS doubles from a per-run root (D14); the 40 BothBackends ones pass against Java
 (started with GitHub configured, D14), and on .NET all 81 are red, 49 on `501` and 32 on `NotImplementedException: B4`.
-Next: Q3; every task runs one after another. Built but unverified: OTLP export from a deployed
-container (only the in-process host has exported; 033 owns production export).
+Q3 (2026-12-17): the invitation, user, grant, member and audit-log tests are ported (9 classes, 174 tests) with a
+GreenMail relay (`Harness/MailFixture`); the 145 BothBackends ones pass against Java on its no-relay install, the
+29 DotnetOnly ones prove the mail (D16); on .NET all 174 are red, 151 on `501` and 23 on
+`NotImplementedException: B5`. Twelve stay red past B5 (D17). Next: Q4; every task runs one after another. Built
+but unverified: OTLP export from a deployed container (only the in-process host has exported; 033 owns production
+export); invitation mail from .NET code (none sends yet).
 Precondition met: plan 025 is filed and its G1 was green (`docs/plans/implemented/025-dotnet-backend-foundation.md`
 Status, "Starting facts for plan 2"). The Java backend at `1564e33d` and its tests are the specification. It is not
 edited by any task here.
@@ -354,6 +358,48 @@ itself and read its `Location` (`Harness/BrowserRedirect`, asserted inside the c
 `FollowRedirects = false` and `.NET` clients come from `ApiClient.ForHost` (`AllowAutoRedirect = false`). Q1's
 counts are unchanged on both targets (57/57 on Java; 63 `501`, 58 B2, 3 `404` on .NET), and the 025 filter is still
 170/2. A later test that wants to land on a redirect target follows it explicitly.
+
+**D16 — Invitation mail is proven against a relay only on .NET; both backends share the no-relay install (Q3,
+2026-12-17).** The Java tests replaced the mailer with a Mockito bean and read the link off it. Compose's Java has no
+relay (`.env.example` leaves `SMTP_HOST` empty, so `UnconfiguredInvitationMailer` answers `emailed: false` and the
+invitation is still issued), and the suite cannot repoint it. Reading 1, BothBackends with a relay: rejected, it
+needs a second Java deployment. Reading 2, the mock's assertions dropped: rejected, "the link is in the mail" is the
+point of `InvitationMailTest`. **Chosen:**
+- *Two worlds.* `UserInvitationEndpointTests` (BothBackends) asserts the no-relay world on both backends: the
+  shared .NET host is given no `Tcms:Mail:Host` either. What only the mock could show — `emailed: true`, "a refused
+  or rejected invite sends nothing", the re-invited colleague redeeming, the Accepting group — is
+  `UserInvitationDeliveryTests` (DotnetOnly, its own host on `Harness/MailFixture`, `greenmail/standalone:2.1.18`).
+  So `UserInvitationEndpointTest` ports to two .NET classes.
+- *The .NET settings B5 binds:* `Tcms:Mail:Host`, `Tcms:Mail:Port` (an absent or empty host is the unconfigured
+  mailer: `emailed: false`, issued, logged); `Tcms:Invitation:BaseUrl` (every test host sets
+  `http://localhost:5173`, the Java's local default — `TcmsAppFactory.InvitationBaseUrl`), `AcceptPath`
+  (`/accept-invitation`), `Validity` (`P7D`), `FromAddress` (`tcms@localhost`). The link is
+  `<BaseUrl><AcceptPath>?token=<secret>`.
+- *The service seam is `Tcms.Identity.IInvitationService`* (`IssueIfPendingAsync(companyId, userId, issuedBy)` →
+  `InvitationIssue(AcceptUrl, ExpiresAt, Issued)`; `PreviewAsync(secret)` → `InvitationDescription?`;
+  `AcceptAsync(secret, password)` → `InvitationAcceptance.Accepted | Refused(InvitationRefusal)`), stubbed by
+  `Pending/PendingInvitationService` throwing `NotImplementedException("B5")`. The mail goes out after the caller's
+  transaction commits and before the call returns (none on rollback; at once with no transaction), so a test reads
+  the mailbox once and never waits. A relay that refuses the connection leaves the invitation issued and redeemable
+  (`MailFixture.DeadRelaySettings()`, a loopback port nothing listens on, replaces stopping the Java's GreenMail).
+- *Issuing without provisioning.* `InvitationServiceTest` and `InvitationMailTest` issued through
+  `CompanyProvisioningService.provision` (Q7/B9). Here they seed what provisioning leaves before it issues
+  (`Seed.UninvitedAdminAsync`) and call `IssueIfPendingAsync`; `wasNoOp` and the reused account belong to Q7.
+
+**D17 — Twelve Q3 tests cannot be green at B5 (Q3, 2026-12-17).** They read an endpoint a later task or plan ports;
+each is red on that endpoint's `501`, never edited to avoid it:
+- `GET /projects` (B7): `RoleGrantEndpointTests.Effect_Should_ShowNoProjects_When_AMemberHasNoGrant`,
+  `…ShowExactlyTheGrantedProject…`, `…ReportTheGrantedRoleAsMyRole…`, `…ReachTheTeamsMembers…`,
+  `Revoking_Should_TakeTheProjectAway_When_TheGrantIsRevoked`, `…RollTheDeleteAndItsAuditBack…`,
+  `…TakeTheProjectAway_When_ACompanyAdminRevokesSomebodyElsesGrant`, and
+  `UserInvitationDeliveryTests.Accepting_Should_StillSeeNoProjects_When_NobodyGrantedOne`.
+- `GET /teams` (B6): `RoleGrantEndpointTests.Reads_Should_RenderTheTeamAndItsMembers…` and
+  `…FilterTheTeamsProjectsToTheReadersSight…`.
+- Issue creation (plan 030): `ProjectMemberEndpointTests.Agreement_*` (2), `[Category("Awaits-030")]`, so every
+  `.Identity.` gate from B5 on adds `&TestCategory!~Awaits`.
+Three tests are added beyond the Java's, an anonymous `401` each in `GranteeEndpointTests`,
+`ProjectMemberEndpointTests` and `AuditLogReadTests` (the other three classes' are the Java's own). Like every
+anonymous request to an unported operation here, they answer `501` on .NET until B5.
 
 ## Open questions
 
@@ -692,6 +738,30 @@ unfiltered suite.
   configured SMTP, which the suite cannot repoint at run time.
 - Grants and their reach come from roles spec §A3: assert the literal permission names the Java test asserts.
 - **Not in Q3:** making any test green (B5).
+- **As built (2026-12-17):** 9 classes, 174 tests, all in `Identity/`. BothBackends: `RoleGrantEndpointTests` (65;
+  the Java's two identical "company role cannot be narrowed" tests are one), `UserInvitationEndpointTests` (23, the
+  no-relay half), `UserRemovalEndpointTests` (19), `ProjectMemberEndpointTests` (17; `Agreement_*` ×2
+  `Awaits-030`), `AuditLogReadTests` (16), `GranteeEndpointTests` (5). DotnetOnly: `InvitationServiceTests` (19),
+  `UserInvitationDeliveryTests` (6, the mailed half and the Java's Accepting group), `InvitationMailTests` (4, a
+  relayed host and a dead-relay host) (D16). Java nested groups are name prefixes. Harness: `MailFixture`
+  (`greenmail/standalone:2.1.18`, readiness on `/api/service/readiness`, mail read over its REST API and decoded
+  with MimeKit 5.1.1 — new pin in `Directory.Packages.props`; an unknown mailbox answers 400 and reads as empty,
+  checked against the image), `AccessProbe` (+ `AccountRow`, `MembershipRow`, `AuditRow`), `Seed.Access`,
+  `InvitationFlow`, `GrantInputs`, `AuditAct`, `RoleDto`, `TcmsAppFactory.WithSettings`/`SessionFor`/
+  `InvitationBaseUrl`, `ApiClient.FieldErrors`, `RoleIds.Agent`; clients `Users`, `Roles`, `RoleAssignments`,
+  `Teams`, `Grantees`, `AuditEvents`, `Issues` and `ProjectClient.ListAsync`/`MembersAsync`; `InvitationAcceptDto.Password`
+  is now optional (omitted when null, the Java's `{}`). `src/Tcms.Identity`: `IInvitationService`,
+  `InvitationIssue`, `InvitationDescription`, `InvitationAcceptance`, `InvitationRefusal`, and
+  `Pending/PendingInvitationService` (`NotImplementedException("B5")`, `TryAddScoped`). Ledger: 38 rows (37
+  `ported`, `UserInvitationEndpointTest.Person` `dropped`). Gate: Java stack from a fresh `.env` with GitHub
+  configured (created and deleted by this task, `down -v`); `dotnet build Tcms.slnx` 0 warnings; `dotnet format
+  --verify-no-changes` clean; `TCMS_TEST_TARGET=java … .Identity.&BothBackends` **169/169 passed** (Q3's 145 + Q2's
+  24); `.Identity.` on .NET 272 failed, Q3's 174 as 151 on `501` and 23 on `NotImplementedException: B5`, the rest
+  Q1's/Q2's unchanged, from `/tmp/q3-dotnet.trx`; Q1's `.Auth.|.Identity.` 379 failed (124 + 81 + 174);
+  `Sso|Ldap|Social|IdentityProvider` 81 failed, 5 passed; the 025 filter 170 passed, 2 red (D13);
+  `Tcms.ArchitectureTests` 37, `Tcms.Identity.UnitTests` 19; `check.py` ok. Eight tests that never checked their
+  request's status were vacuously green or red on a side effect on .NET; each now asserts the status first.
+  Unverified: no .NET code has sent a mail yet, and the delivery and mail classes never ran against Java (D16).
 
 ### Q4 — Teams, the org chart, API tokens and assistants, proven against Java
 
@@ -1075,44 +1145,9 @@ later task shares one solution and one build tree.
 | B9 | `be` | `be-dotnet` | B8 | — | ~135k |
 | G1 | `be` | `be-dotnet` | B9, O1 | — | ~120k |
 
-Landed: O1 (2026-12-16), O2 (2026-12-16), B1 (2026-12-17), Q1 (2026-12-17), Q2 (2026-12-17). Every prompt below is live.
+Landed: O1 (2026-12-16), O2 (2026-12-16), B1 (2026-12-17), Q1 (2026-12-17), Q2 (2026-12-17), Q3 (2026-12-17). Every prompt below is live.
 
 ---
-
-### Q3 — Invitations, users, roles, grants, members and the audit log, proven against Java (qa-api-dotnet, qa)
-
-````
-Depends on: Q2
-Agent: qa-api-dotnet · Stack: qa
-
-You are `qa-api-dotnet`. Task Q3 of docs/plans/026-dotnet-port-identity-and-access.md: port the people-and-access
-administration tests.
-
-Read, in this order:
-1. CLAUDE.md, then docs/agent-context/qa-api-dotnet.md.
-2. The plan: §5 (Mail), task Q3, and "Close-out — every task". Q1's and Q2's As built.
-3. docs/specs/2026-07-30-tcms-roles-permissions-naming.md §A3 (the matrix only).
-4. The Java: backend/src/test/java/com/tcms/identity/RoleGrantEndpointTest, UserInvitationEndpointTest,
-   UserRemovalEndpointTest, InvitationServiceTest, InvitationMailTest, GranteeEndpointTest,
-   ProjectMemberEndpointTest, AuditLogReadTest.
-
-Deliverable: the eight classes' intent in tests/Tcms.IntegrationTests/Identity/, with Harness/MailFixture (a
-greenmail/standalone container, tag pinned, reading received mail). BothBackends tests pass against Java; red on
-501/NotImplementedException on .NET.
-
-Traps:
-- InvitationMailTest and InvitationServiceTest are DotnetOnly: the Java in compose mails its own configured SMTP.
-- Assert the literal permission names the Java tests assert; never derive them.
-
-Gate (own tests): the Q1 gate's commands with `FullyQualifiedName~.Identity.&TestCategory=BothBackends` on java and
-`FullyQualifiedName~.Identity.` on dotnet (red for the right reason), plus Q1's and Q2's dotnet filters (unchanged
-counts). Do not run the unfiltered suite.
-
-Not in Q3: making any test green (B5).
-
-Commit: `test(dotnet): invitation, user, grant, member and audit tests proven on Java (026 Q3)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### Q4 — Teams, the org chart, API tokens and assistants, proven against Java (qa-api-dotnet, qa)
 
@@ -1135,8 +1170,14 @@ Java; red on 501 on .NET.
 Traps:
 - MeAssistantsTest is a Spring MVC slice with mocks in Java: port its intent as HTTP over seeded data, BothBackends.
 - An issued API token is shown once: assert it is absent from every later read, as the Java does.
+- Q3 left seams to extend, not duplicate: `Api.Teams` (`TeamClient.ListAsync`), `Api.RoleAssignments`, `Api.Users`,
+  `Seed.TeamAsync`/`TeamLeadAsync`/`NamedApiTokenAsync`/`ActiveMemberAsync`, `AccessProbe`, `GrantInputs`,
+  `ApiClient.FieldErrors`. A test that reads GET /projects stays red until B7 (D17); name it in your As built.
 
-Gate (own tests): the Q3 gate's commands. Do not run the unfiltered suite.
+Gate (own tests): the Q3 gate's commands — `TCMS_TEST_TARGET=java … --filter
+"FullyQualifiedName~.Identity.&TestCategory=BothBackends"` (all pass) and `--filter "FullyQualifiedName~.Identity."`
+on .NET (red only on 501/NotImplementedException, from the TRX) — plus Q1's and Q2's .NET filters and the 025
+filter at unchanged counts. Do not run the unfiltered suite.
 
 Not in Q4: making any test green (B6).
 
@@ -1455,34 +1496,46 @@ administration endpoints and invitation mail.
 
 Read, in this order:
 1. CLAUDE.md, then docs/agent-context/be-dotnet.md.
-2. The plan: §4 (B5's signals), §5 (Mail), task B5, and "Close-out — every task". B3's As built (RequirePermission).
-3. Q3's tests in tests/Tcms.IntegrationTests/Identity/ and Harness/MailFixture.
+2. The plan: §4 (B5's signals), §5 (Mail), task B5, D16, D17, and "Close-out — every task". B3's As built
+   (RequirePermission), Q3's As built.
+3. Q3's tests in tests/Tcms.IntegrationTests/Identity/ (RoleGrant, UserInvitation, UserInvitationDelivery,
+   UserRemoval, InvitationService, InvitationMail, Grantee, ProjectMember, AuditLogRead) and Harness/MailFixture,
+   InvitationFlow; src/Tcms.Identity/IInvitationService.cs and Pending/PendingInvitationService.cs.
 4. The Java, as you port each: backend/src/main/java/com/tcms/identity/InvitationService, MembershipInviteService,
    InvitationTokens, InvitationMailer, SmtpInvitationMailer, MailConfiguration, InvitationProperties,
    AdminDirectoryService, AdminController, MembershipRemovalService, RoleGrantService, GranteeLookupService,
    GranteeController, ProjectMembershipService, ProjectMemberController, AuditLogService, AuditLogController;
    auth/InvitationController.
 
-Deliverable: Q3's tests pass on .NET. GET|POST /users, DELETE /users/{userId}, GET /roles, GET|POST
+Deliverable: Q3's tests pass on .NET, but for D17's ten that read GET /projects (B7) or GET /teams (B6) and stay
+red on that 501, and the two Awaits-030 ones. GET|POST /users, DELETE /users/{userId}, GET /roles, GET|POST
 /role-assignments, DELETE /role-assignments/{assignmentId}, GET /permissions/{permission}/grantees, GET
 /projects/{projectId}/members, GET /audit-events, GET /projects/{projectId}/audit-events, GET
-/auth/invitations/{token}, POST /auth/invitations/{token}/accept are ported and off the stub table. Mail through
-MailKit over Tcms:Mail:*. Span identity.invitation.send; metric tcms.identity.invitation.sent (outcome).
+/auth/invitations/{token}, POST /auth/invitations/{token}/accept are ported and off the stub table.
+IInvitationService is implemented and replaces PendingInvitationService. Mail through MailKit. Span
+identity.invitation.send; metric tcms.identity.invitation.sent (outcome).
 
 Traps:
 - D10: `MembershipInvitation` is not `ICompanyOwned`. Redemption reads it before authentication, and its
   `company_id` is the company it admits the holder to.
 - Invitation tokens are stored hashed; the plain token exists only in the mail and the provisioning output.
-- An invitation mail failure is the Java's behaviour exactly (logged and surfaced, or retried — read
-  SmtpInvitationMailer), never swallowed silently.
+- Settings (D16): Tcms:Mail:Host, Tcms:Mail:Port — an absent or empty host is the unconfigured mailer, answering
+  `emailed: false` with the invitation still issued, as compose's Java does (the shared test host has none);
+  Tcms:Invitation:BaseUrl, AcceptPath (/accept-invitation), Validity (P7D), FromAddress (tcms@localhost). The link
+  is <BaseUrl><AcceptPath>?token=<secret>; the test hosts set BaseUrl to http://localhost:5173.
+- IInvitationService's contract (D16): the mail is sent after the caller's transaction commits and before the call
+  returns — none on rollback, at once with no transaction. The tests read the mailbox once and never wait.
+- An invitation mail failure is the Java's behaviour exactly (read SmtpInvitationMailer): logged, `emailed: false`,
+  and the invitation stays issued and redeemable (InvitationMailTests' dead relay) — never swallowed silently.
 - The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the
   gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
   wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
 
 Gate (own tests): from backend-dotnet/, `dotnet build Tcms.slnx`, `dotnet format Tcms.slnx --verify-no-changes`,
 `dotnet test tests/Tcms.Identity.UnitTests`, `dotnet test tests/Tcms.IntegrationTests --filter
-"FullyQualifiedName~RoleGrant|FullyQualifiedName~UserInvitation|FullyQualifiedName~UserRemoval|FullyQualifiedName~InvitationService|FullyQualifiedName~InvitationMail|FullyQualifiedName~Grantee|FullyQualifiedName~ProjectMember|FullyQualifiedName~AuditLogRead"`,
-B3's and B4's integration filters (green but for Q1's B7 classes, D12: ApiTokenAuthenticationTests,
+"(FullyQualifiedName~RoleGrant|FullyQualifiedName~UserInvitation|FullyQualifiedName~UserRemoval|FullyQualifiedName~InvitationService|FullyQualifiedName~InvitationMail|FullyQualifiedName~Grantee|FullyQualifiedName~ProjectMember|FullyQualifiedName~AuditLogRead)&TestCategory!~Awaits"`
+(green but D17's ten, red on the GET /projects or GET /teams 501 only — count them from the TRX), B3's and B4's
+integration filters (green but for Q1's B7 classes, D12: ApiTokenAuthenticationTests,
 ErrorDispatchStatusTests, RateLimitTests, red on 501 only; Q1's invitation tests in AuthEndpointTests and
 SignInLockoutTests are B5's and green here), the coverage floor over the files B5 touched, `uv run
 scripts/dotnet-port/check.py`. Do not run the unfiltered suite.
@@ -1521,9 +1574,10 @@ Traps:
 
 Gate (own tests): from backend-dotnet/, `dotnet build Tcms.slnx`, `dotnet format Tcms.slnx --verify-no-changes`,
 `dotnet test tests/Tcms.Identity.UnitTests`, `dotnet test tests/Tcms.Auth.UnitTests`, `dotnet test
-tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Auth.|FullyQualifiedName~.Identity."` (every Q1–Q4 class
-green but Q1's ApiTokenAuthenticationTests, ErrorDispatchStatusTests and RateLimitTests, which read B7's
-GET /projects/{projectId} and stay red on its 501 only, D12), the coverage floor over the files B6 touched, `uv run scripts/dotnet-port/check.py --module identity,auth
+tests/Tcms.IntegrationTests --filter "(FullyQualifiedName~.Auth.|FullyQualifiedName~.Identity.)&TestCategory!~Awaits"`
+(every Q1–Q4 class green but Q1's ApiTokenAuthenticationTests, ErrorDispatchStatusTests and RateLimitTests, which
+read B7's GET /projects/{projectId} and stay red on its 501 only, D12, and D17's eight Q3 tests that read
+GET /projects, red on its 501 only), the coverage floor over the files B6 touched, `uv run scripts/dotnet-port/check.py --module identity,auth
 --strict`. Do not run the unfiltered suite.
 
 Not in B6: projects (B7).
@@ -1570,8 +1624,8 @@ Traps:
 Gate (own tests): from backend-dotnet/, `dotnet build Tcms.slnx`, `dotnet format Tcms.slnx --verify-no-changes`,
 `dotnet test tests/Tcms.Project.UnitTests`, `dotnet test tests/Tcms.ArchitectureTests`, `dotnet test
 tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Project.&FullyQualifiedName!~Review&TestCategory!~Awaits"`,
-`dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Auth.|FullyQualifiedName~.Identity."` (every
-class green, Q1's three B7 classes included, D12), the coverage floor over the files B7 touched, `uv run scripts/dotnet-port/check.py`. Do not run the unfiltered suite.
+`dotnet test tests/Tcms.IntegrationTests --filter "(FullyQualifiedName~.Auth.|FullyQualifiedName~.Identity.)&TestCategory!~Awaits"`
+(every class green, Q1's three B7 classes and D17's eight GET /projects tests included), the coverage floor over the files B7 touched, `uv run scripts/dotnet-port/check.py`. Do not run the unfiltered suite.
 
 Not in B7: reviews (B8).
 

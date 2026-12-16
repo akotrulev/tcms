@@ -2,14 +2,14 @@
 # qa-api-dotnet — orientation cache
 
 **Last verified:** 2026-12-17
-**Baseline commit:** `a4af660f` (026 Q2's work sits uncommitted on top; the queue commits it)
+**Baseline commit:** `b35bda93` (026 Q3's work sits uncommitted on top; the queue commits it)
 **Fingerprints (sha256, first 12):** `backend-dotnet/global.json` d0f5d4db736c ·
-`backend-dotnet/Directory.Build.props` dcd495929003 · `backend-dotnet/Directory.Packages.props` 3bd60cf6933e ·
-`backend-dotnet/tests/Tcms.IntegrationTests/Tcms.IntegrationTests.csproj` 7278d0bae63e
+`backend-dotnet/Directory.Build.props` dcd495929003 · `backend-dotnet/Directory.Packages.props` b9ba1fbf9f02 ·
+`backend-dotnet/tests/Tcms.IntegrationTests/Tcms.IntegrationTests.csproj` 4889cd3c4639
 
 Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-dotnet-backend-foundation.md`
-(§5, D10, D17, D30–D35, Q1's and Q2's As built) and `docs/plans/026-dotnet-port-identity-and-access.md` (D12–D15,
-Q1's and Q2's As built) outrank it. `backend/` is the Java backend — read it, never edit it.
+(§5, D10, D17, D30–D35, Q1's and Q2's As built) and `docs/plans/026-dotnet-port-identity-and-access.md` (D12–D17,
+Q1–Q3's As built) outrank it. `backend/` is the Java backend — read it, never edit it.
 
 ## Version lane
 - `net10.0`, SDK 10.0.405 (`backend-dotnet/global.json`); central package management, warnings are errors,
@@ -18,9 +18,10 @@ Q1's and Q2's As built) outrank it. `backend/` is the Java backend — read it, 
   (`new PostgreSqlBuilder("postgres:17")`, `WithResourceMapping(bytes, FilePath.Of(path))`),
   Testcontainers generic `new ContainerBuilder(image)` for `osixia/openldap:1.5.0` (arm64 ok),
   Microsoft.AspNetCore.Mvc.Testing 10.0.16 (stay on 10.x for net10), Microsoft.Extensions.TimeProvider.Testing 11.1.0,
-  BCrypt.Net-Next 4.2.1 (test-only: the Java signs in `{bcrypt}` hashes only).
+  BCrypt.Net-Next 4.2.1 (test-only: the Java signs in `{bcrypt}` hashes only), MimeKit 5.1.1 (test-only: decodes
+  GreenMail's raw messages), `greenmail/standalone:2.1.18` (pinned in `MailFixture`).
 - Analyzers: `VSTHRD103` flags sync `IsDBNull`/`GetFieldValue`/`TestContext.Out.WriteLine` and
-  `Assert.Multiple(async …)` — await first, assert after. `Guid.NewGuid`, `DateTime*.Now`, `Task.Delay` are
+  `Assert.Multiple(async …)` — use `await Assert.MultipleAsync(async …)` or await first, assert after. `Guid.NewGuid`, `DateTime*.Now`, `Task.Delay` are
   banned (`BannedSymbols*.txt`): ids from `UuidV7IdGenerator`. NUnit1032: dispose a field host in OneTimeTearDown.
 - Expected exceptions: `Assert.ThrowsAsync<T>` (exact) / `Assert.CatchAsync<T>` (derived), outside `Assert.Multiple`
   (inside it a failed one returns null).
@@ -28,15 +29,16 @@ Q1's and Q2's As built) outrank it. `backend/` is the Java backend — read it, 
 ## Run (from `backend-dotnet/`)
 - `dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~Tenancy|FullyQualifiedName~Schema|FullyQualifiedName~Ops"`
   — Docker; 172 tests. On 2026-12-17: 170 green, `Ops/UnknownPathTests` (2) red on the sign-in 501 until 026 B3.
-- `… --filter "FullyQualifiedName~.Auth.|FullyQualifiedName~.Identity."` — 026's identity/access tests (205 after
-  Q2: Q1's 124 + Q2's 81); red on 501 / `NotImplementedException: B2|B4` until B2–B4, three on 404 until B3 (026 D13).
+- `… --filter "FullyQualifiedName~.Auth.|FullyQualifiedName~.Identity."` — 026's identity/access tests (379 after
+  Q3: Q1's 124 + Q2's 81 + Q3's 174); red on 501 / `NotImplementedException: B2|B4|B5` until B2–B5, three on 404
+  until B3 (026 D13). `.Identity.` alone: 272. From B5 on add `&TestCategory!~Awaits` (Q3's two `Awaits-030`).
 - `… --filter "FullyQualifiedName~Sso|FullyQualifiedName~Ldap|FullyQualifiedName~Social|FullyQualifiedName~IdentityProvider"`
   — 86: Q2's 81 (49 on 501, 32 on NIE B4 until B4) + 025's 5 `LdapSchemaTests` (green). Needs Docker (OpenLDAP).
 - A test name containing `Tenancy`, `Schema` or `Ops` joins the 025 filter: don't (Q2 renamed `Tenancy_` → `CrossCompany_`).
 - `TCMS_TEST_TARGET=java … --filter "TestCategory=BothBackends"` — needs
   `TCMS_SOCIAL_GITHUB_CLIENT_ID=gh-client TCMS_SOCIAL_GITHUB_CLIENT_SECRET=gh-secret docker compose up -d --build` at the
   repo root (`.env` from `.env.example`; without GitHub configured `SocialControllerTests` fails, 026 D14); 97 in
-  `(.Auth.|.Identity.)&BothBackends` after Q2; DotnetOnly fixtures are ignored, no container starts; Java owner
+  `(.Auth.|.Identity.)&BothBackends` after Q2, `.Identity.&BothBackends` 169 after Q3; DotnetOnly fixtures are ignored, no container starts; Java owner
   connection from `TCMS_TEST_OWNER_CONNECTION` or the repo root `.env` / `.env.example`.
 - Classify reds from a TRX (`--logger "trx;LogFileName=/tmp/x.trx"`), not the console tail.
 
@@ -72,6 +74,17 @@ Q1's and Q2's As built) outrank it. `backend/` is the Java backend — read it, 
   `SocialIdentities(token)`, `IdentityProviders(token)`; `BothBackendsTest.IssuedSessionAsync`, `Federation`;
   `Target.HostSeenByTheBackend` / `DoubleListenAddress`; `IntegrationSuite.ProviderSecretKey()`. Every host sets
   `Tcms:Auth:ProviderSecretKey`, `Tcms:Auth:Ldap:TrustedCaFile` and the GitHub pair. No client follows redirects (D15).
+- 026 Q3 access seams: `MailFixture.StartAsync` (`HostSettings` → `Tcms:Mail:Host|Port`, `DeadRelaySettings()`,
+  `ReceivedByAsync(address)` → `ReceivedMail`, `InvitationTokenSentToAsync`); `TcmsAppFactory.WithSettings(conn,
+  settings)`, `SessionFor(user, company, pv, tokenId)` (sessions on a fixture's own host), `InvitationBaseUrl`;
+  `AccessProbe` (`BothBackendsTest.Access`: membership, account, outstanding invitations/hashes, grants, baseline,
+  `AuditRowsAsync(company, action)` → `AuditRow` with top-level `Changes`); `Seed.Access.cs` (`NamedCompanyAsync`,
+  `NamedProjectAsync`, `ActiveMemberAsync`, `UninvitedAdminAsync`, `CompanyInvitingAsync`, invitations expire/spend,
+  `ForceMembershipStateAsync`, `ForceDeactivatedAsync`, `TeamLeadAsync`, `NamedApiTokenAsync`, `RecordLoginAsync`,
+  `AuditActAsync(AuditAct)`); `InvitationFlow` (DotnetOnly `IInvitationService` driver; `IssueAndRollBackAsync`,
+  `SecretOf`); `GrantInputs.ToUser/ToTeam`; `ApiClient.FieldErrors(response, field)`; `RoleIds.Agent`; clients
+  `Users`, `Roles` (`RoleDto`, string keys), `RoleAssignments`, `Teams`, `Grantees`, `AuditEvents` (`AuditTrailQuery`),
+  `Issues`, `Projects(token).ListAsync/MembersAsync`. `InvitationAcceptDto.Password` null → `{}`.
 - `Seed`: company, project, suite, case, company/project defaults, user, `SignInUserAsync(password)`; each
   company-owned insert sets the GUC in its own transaction.
 - Schema: `CatalogProbe` (superuser catalogue reads), `SqlSession` (per-role session with params), `MappedModel`
@@ -82,6 +95,10 @@ Q1's and Q2's As built) outrank it. `backend/` is the Java backend — read it, 
 
 ## Facts the next run needs
 - The owner is policed by FORCE RLS: seeding a company-owned row needs `set_config('app.current_company', …, true)` in its transaction.
+- Compose's Java has no SMTP relay: invites answer `emailed: false, issued: true`; anything needing the mailed link is
+  DotnetOnly against `MailFixture` (026 D16). GreenMail REST: an unknown mailbox answers 400 (read as empty).
+- A test asserting "nothing changed" after a refused request must assert that request's status first, or it is
+  vacuously green on .NET's 501.
 - Java answers an anonymous `/api/v1/**` request with a bodiless 401 before routing; .NET has no auth until 026 B3 (025 D33).
 - Java's sign-in answer `user.displayName` is `app_user.canonical_name`; `/me` answers the membership's name. Seed
   both alike (provisioning does) or the BothBackends login test reads the email.

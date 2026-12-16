@@ -42,6 +42,9 @@ public abstract class BothBackendsTest
                 now.AddHours(1)));
     }
 
+    /// <summary>Membership, invitation, grant and audit rows as <c>tcms_owner</c> on the target's database (plan 026 Q3).</summary>
+    protected static AccessProbe Access => new(Suite.OwnerConnectionString);
+
     /// <summary>Identity rows as <c>tcms_owner</c> on the target's database.</summary>
     protected static IdentityProbe Identity => new(Suite.OwnerConnectionString);
 
