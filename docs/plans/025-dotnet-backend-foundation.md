@@ -627,7 +627,7 @@ projects of B1–B3. Testcontainers picks its own port. Do not run the unfiltere
 - the `BothBackends` HTTP tests (health, the unknown-path `404` `Problem`, the clock) **pass against
   the Java backend in compose** (`TCMS_TEST_TARGET=java`) and against .NET.
 
-**Depends on:** Q1 (the harness; same solution).
+**Depends on:** Q1 (the harness; same solution), I1 (Q2 starts the compose stack I1 edits).
 **Budget:** ~140k — floor 25k, `qa-dotnet` skills 16k, plan §5 D5 D6 D17 6k, the Java classes named
 (~2,500 lines of `schema/`, `ops/` and the three tenancy classes) 32k, 12 files created 24k, the compose
 stack's start-up and the two runs' read-back 4k, commit, diff and gate read-back 10k, churn ×1.2
