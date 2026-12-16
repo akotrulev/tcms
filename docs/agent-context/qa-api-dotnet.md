@@ -1,8 +1,8 @@
 <!-- orientation-cache v1 -->
 # qa-api-dotnet — orientation cache
 
-**Last verified:** 2026-12-17
-**Baseline commit:** `7111bfe6` (026 Q4's work sits uncommitted on top; the queue commits it)
+**Last verified:** 2026-12-17 (026 Q5)
+**Baseline commit:** `9f8f7b7d` (026 Q5's work sits uncommitted on top; the queue commits it)
 **Fingerprints (sha256, first 12):** `backend-dotnet/global.json` d0f5d4db736c ·
 `backend-dotnet/Directory.Build.props` dcd495929003 · `backend-dotnet/Directory.Packages.props` b9ba1fbf9f02 ·
 `backend-dotnet/tests/Tcms.IntegrationTests/Tcms.IntegrationTests.csproj` 4889cd3c4639
@@ -35,7 +35,11 @@ Q1–Q3's As built) outrank it. `backend/` is the Java backend — read it, neve
   `&TestCategory!~Awaits` (Q3's two and Q4's two `Awaits-030`).
 - `… --filter "FullyQualifiedName~Sso|FullyQualifiedName~Ldap|FullyQualifiedName~Social|FullyQualifiedName~IdentityProvider"`
   — 86: Q2's 81 (49 on 501, 32 on NIE B4 until B4) + 025's 5 `LdapSchemaTests` (green). Needs Docker (OpenLDAP).
-- A test name containing `Tenancy`, `Schema` or `Ops` joins the 025 filter: don't (Q2 renamed `Tenancy_` → `CrossCompany_`).
+- `… --filter "FullyQualifiedName~.Project.&TestCategory!~Awaits"` — 026 Q5's 149 (Q6 adds reviews here): 147 red (141 on
+  `501`, 6 on `NotImplementedException: B7`), 2 green already (`ProjectKeyCounterSweepTests`, the catalogue check in
+  `ProjectCreateEndpointTests`). Java: `.Project.&BothBackends` 142/142. B7's gate adds `&FullyQualifiedName!~Review`.
+- A test name containing `Tenancy`, `Schema` or `Ops` joins the 025 filter: don't (Q2 renamed `Tenancy_` → `CrossCompany_`;
+  Q5 caught `…NoTenancyId…` by the count going 172 → 173). `Review` in a Q5 name would leave B7's filter.
 - `TCMS_TEST_TARGET=java … --filter "TestCategory=BothBackends"` — needs
   `TCMS_SOCIAL_GITHUB_CLIENT_ID=gh-client TCMS_SOCIAL_GITHUB_CLIENT_SECRET=gh-secret docker compose up -d --build` at the
   repo root (`.env` from `.env.example`; without GitHub configured `SocialControllerTests` fails, 026 D14); 97 in
@@ -92,6 +96,16 @@ Q1–Q3's As built) outrank it. `backend/` is the Java backend — read it, neve
   (`Dtos/IssueDraftDto`); `OrgChartAgreement` (canView = `project:read` on `GET /me/permissions?projectId=`);
   `AccessProbe` team reads (`TeamMembershipRow`); `AuditRow.ActorTokenId`; `IdentityProbe.LookupAsync`/`ApiTokenAsync`;
   `Seed.ChildTeamAsync`/`DeleteGrantAsync`; `TenancyProbe.CountRowsAsync`/`CountCompanyRowsAsSuperuserAsync`.
+- 026 Q5 project seams: clients `Projects(token)` (now list/get/create/archive/color/settings/statuses, raw string-body
+  overloads for `{}` and out-of-enum values; bodies with enums go through `TcmsJson.Options` — RestSharp's default sends
+  enums as numbers), `Classification(token)` (dimensions, value create/update/retire), `ProjectRepositories(token)`;
+  `ApiClient.ErrorFields(response)`; `ServedJson` (property names / null names as served, root array items, nested
+  arrays); `BothBackendsTest.ProjectRows` → `ProjectProbe` (archived_at, colour, project count, audit actions oldest-first
+  with an `xmin` tiebreak, target types, key counter, rows per project table, dimension/value ids, catalogue sweep);
+  `Seed.Project.cs` (`DescribedProjectAsync` with description/archived, `CasesAsync` live+deleted under a key prefix,
+  `FeatureValueAsync` (ltree path), `CaseStatusAsync(CaseStatusRow)`, `ProjectWithDefaultsAsync`,
+  `DeleteProjectKeyCounterAsync`); `ClassificationInputs`, `ProjectRepositoryInputs`; DotnetOnly `ProjectKeysFlow`
+  (`Tcms.Project.IProjectKeys`, `PendingProjectKeys` "B7") and `KeyCounterSweep` (superuser).
 - `Seed`: company, project, suite, case, company/project defaults, user, `SignInUserAsync(password)`; each
   company-owned insert sets the GUC in its own transaction.
 - Schema: `CatalogProbe` (superuser catalogue reads), `SqlSession` (per-role session with params), `MappedModel`
@@ -119,6 +133,9 @@ Q1–Q3's As built) outrank it. `backend/` is the Java backend — read it, neve
 - A `tcms_app` read of a compose Java table has no connection in the harness (owner only): such a check is
   DotnetOnly (026 Q4 `OrgChartRowSecurityTests`).
 - `GET /projects/{id}` through a token answers 200 in scope, 404 outside, 401 revoked on Java (026 D18).
+- Java's 403 Problem names the missing key (`permission`, `scope`, 005 C1a); only `detail` keeps it out of the sentence.
+- A Java project create, colour, archive and classification write all answer on compose with the defaults seeded by
+  `Seed.CompanyDefaultsAsync` / `ProjectDefaultsAsync`; a forged session for an Instance Admin with no membership works.
 - `doc_page.path` is `ltree`: bind with `CAST(@p AS ltree)`.
 - The app clock is `MicrosecondTimeProvider` (D35); the harness host replaces it with a fake.
 - DbUp's journal (`schema_versions`) has no installer column; the owner of the table is the proof.

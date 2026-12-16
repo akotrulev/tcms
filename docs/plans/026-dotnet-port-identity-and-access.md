@@ -24,9 +24,14 @@ GreenMail relay (`Harness/MailFixture`); the 145 BothBackends ones pass against 
 `NotImplementedException: B5`. Twelve stay red past B5 (D17). Q4 (2026-12-17): the team, org-chart, API-token and
 assistant tests are ported (5 classes, 125 tests); the 119 BothBackends ones pass against Java and are red on `501` on
 .NET; the 6 DotnetOnly RLS cases are green. Six stay red past B6 on `GET /projects` (D18) and two are `Awaits-030`.
-Next: Q5; every task runs one after another. Built but unverified: OTLP export from a deployed container (only the
+Q5 (2026-12-17): the project tests are ported (8 classes, 149 tests in `Project/`); the 142 BothBackends ones pass
+against Java, and on .NET 147 are red, 141 on `501` and 6 on `NotImplementedException: B7`, and 2 schema/catalogue reads
+are green already; `Tcms.Project.IProjectKeys` and its `PendingProjectKeys` stub exist; no test needed a CRM client, so
+none is `Awaits-032`; `ProjectKeySequenceSchemaTest` is re-filed, its provisioning case handed to Q7 (D19).
+Next: Q6; every task runs one after another. Built but unverified: OTLP export from a deployed container (only the
 in-process host has exported; 033 owns production export); invitation mail from .NET code (none sends yet); Q4's two
-`Awaits-030` tests have run only against Java.
+`Awaits-030` tests have run only against Java; Q5's 7 DotnetOnly tests (`ProjectKeysTests`, the key-counter sweep) have
+never run against Java.
 Precondition met: plan 025 is filed and its G1 was green (`docs/plans/implemented/025-dotnet-backend-foundation.md`
 Status, "Starting facts for plan 2"). The Java backend at `1564e33d` and its tests are the specification. It is not
 edited by any task here.
@@ -413,6 +418,26 @@ once revoked — proven on Java. The two tests whose subject is an issue — the
 carry, and the `issue.created` row's `actor_user_id/actor_token_id` — keep the Java's requests and are `Awaits-030`
 (D3). So `MeAssistantsTests` goes green across B6 (9), B7 (4) and plan 030 (2), and `TeamEndpointTests.TeamGrantsReach_*`
 (2, `GET /projects`) at B7, like D17's.
+
+**D19 — `ProjectKeySequenceSchemaTest` is re-filed as two .NET classes and one Q7 case; issue keys are `IProjectKeys`,
+not `IDisplayKeys` (Q5, 2026-12-17).** The Java class had four tests over two creation paths (provisioning,
+`ProjectCreateService`) and one cross-company sweep as the superuser.
+- Reading 1, one BothBackends class with all four: rejected. Provisioning is an operator verb (B9) that no HTTP request
+  reaches, and compose's Java gives the harness no superuser connection for the sweep.
+- Reading 2, **chosen**: `Project/ProjectKeyCounterTests` (BothBackends, proven on Java) creates through
+  `POST /projects` and asserts the counter at 1 and all seven blocks of `tcms_seed_project_defaults` — the function is
+  the subject, and that endpoint calls it; `Project/ProjectKeyCounterSweepTests` (DotnetOnly) is the both-ways sweep as
+  the superuser; `provisioningSeedsTheCounter`, whose subject is the verb, moves to Q7 (its prompt says so). The ledger
+  row is `ported` to `ProjectKeyCounterTests`, naming the other two.
+- The class names leave out `Schema`, which the 025 gate filter matches (and `Tenancy`, `Ops`, `Review`, which other
+  gate filters match).
+- B7's block said "Project keys come from `IDisplayKeys` and the key sequence". `IDisplayKeys` numbers the five
+  company-scoped types; the Java `ProjectKeys` is a second allocator over `project_key_sequence` (its own javadoc says why).
+  Q5 declared it as `Tcms.Project.IProjectKeys` (`AllocateAsync(projectId, count)` → `ProjectKeyAllocation(Prefix,
+  FirstValue, Count)` with `SeqAt`/`KeyAt`; `InvalidOperationException` naming `tcms_seed_project_defaults` for a missing
+  or invisible counter, `ArgumentOutOfRangeException` below one), registered as `Pending/PendingProjectKeys`
+  (`NotImplementedException("B7")`), the way Q1 declared the identity interfaces. B7's prompt is rewritten to match; its
+  task block's bullet is superseded by this.
 
 ## Open questions
 
@@ -835,6 +860,33 @@ files written 24k, runs 10k, churn ×1.2
 
 - Ledger: `ProjectKeySequenceSchemaTest` (`tenancy`) → `ported`, replacing its `dropped` row and note.
 - **Not in Q5:** making any test green (B7).
+- **As built (2026-12-17):** 8 classes, 149 tests, all in `Project/`. BothBackends: `ProjectEndpointTests` (39),
+  `ProjectCreateEndpointTests` (36), `ClassificationValueWriteEndpointTests` (30), `ProjectConfigurationEndpointTests`
+  (25), `ProjectRepoTests` (10), `ProjectKeyCounterTests` (2); DotnetOnly: `ProjectKeysTests` (6, `[NonParallelizable]`,
+  a deleted counter restored in TearDown), `ProjectKeyCounterSweepTests` (1). Java nested groups are name prefixes;
+  `CompanyGate` → `CrossCompany_`, `NotFoundNotForbidden` → `Unreachable_`. `ProjectKeySequenceSchemaTest` is re-filed as
+  D19 says. Every fixture is fresh per test (UUIDv7 companies), so the Java's restore/reset steps are gone. Not ported:
+  `ProjectEndpointTest.Projection.companyScopeIsExcludedByTheQueryNotByAccident` (a Java repository predicate; its
+  observable, `myRole: null`, is asserted). Changed in the port: `defaultIsDeterministic` compares one key created in two
+  companies over HTTP instead of calling `Project.defaultColorFor`; `ClassificationValueWriteEndpointTests` reads its
+  dimension ids from the seeded rows instead of `GET /classification`, so each test's first request is its subject; one
+  anonymous-`401` added in `ProjectRepoTests`. **Awaits-032: none** — no ported test attaches a CRM client, and the Java
+  view reaches `ClientDirectory` only for a project that has one. Harness: clients `Projects` (create/archive/colour/
+  settings/statuses, raw JSON-text overloads; enum bodies serialized with `TcmsJson.Options`), `Classification`,
+  `ProjectRepositories`; `ApiClient.ErrorFields`; `ServedJson`; `ProjectProbe` (`BothBackendsTest.ProjectRows`);
+  `Seed.Project.cs`; `CaseStatusRow`; `ClassificationInputs`; `ProjectRepositoryInputs`; `ProjectKeysFlow`;
+  `KeyCounterSweep`. Source: `src/Tcms.Project/IProjectKeys.cs`, `ProjectKeyAllocation.cs`, `Pending/PendingProjectKeys.cs`,
+  registered in `AddTcmsProject`. Ledger: 28 rows `ported` (6 project classes, their 20 nested groups and the
+  `ProjectEndpointTest.Response` record, and the tenancy row replacing its `dropped`). Gate: Java stack from a fresh
+  `.env` with GitHub configured (created and deleted by this task, `down -v`); `dotnet build Tcms.slnx` 0 warnings;
+  `dotnet format --verify-no-changes` clean; `TCMS_TEST_TARGET=java … .Project.&BothBackends` **142/142 passed**
+  (`/tmp/q5-java.trx`); `.Project.&TestCategory!~Awaits` on .NET 147 failed — 141 on `501`, 6 on
+  `NotImplementedException: B7` — and 2 passed (the sweep; the catalogue check), from `/tmp/q5-dotnet.trx`; Q1's
+  `.Auth.|.Identity.` 498 failed, 6 passed (unchanged); `Sso|Ldap|Social|IdentityProvider` 81 failed, 5 passed
+  (unchanged); the 025 filter 170 passed, 2 red (unchanged, after renaming a `…NoTenancyId…` test that had joined it);
+  `Tcms.ArchitectureTests` 37, `Tcms.Project.UnitTests` 14; `check.py` ok. **Finding (test, mine, fixed before landing):**
+  a first draft asserted the 403 body never names `project:create`; the Java asserts that of `detail` only, because
+  005 C1a puts the key in `Problem.permission`. Unverified: the 7 DotnetOnly tests never ran against Java.
 
 ### Q6 — Reviews, proven against Java
 
@@ -1187,42 +1239,9 @@ later task shares one solution and one build tree.
 | B9 | `be` | `be-dotnet` | B8 | — | ~135k |
 | G1 | `be` | `be-dotnet` | B9, O1 | — | ~120k |
 
-Landed: O1 (2026-12-16), O2 (2026-12-16), B1 (2026-12-17), Q1 (2026-12-17), Q2 (2026-12-17), Q3 (2026-12-17), Q4 (2026-12-17). Every prompt below is live.
+Landed: O1 (2026-12-16), O2 (2026-12-16), B1 (2026-12-17), Q1 (2026-12-17), Q2 (2026-12-17), Q3 (2026-12-17), Q4 (2026-12-17), Q5 (2026-12-17). Every prompt below is live.
 
 ---
-
-### Q5 — Projects, settings, classification, repositories and keys, proven against Java (qa-api-dotnet, qa)
-
-````
-Depends on: Q4
-Agent: qa-api-dotnet · Stack: qa
-
-You are `qa-api-dotnet`. Task Q5 of docs/plans/026-dotnet-port-identity-and-access.md: port the project tests.
-
-Read, in this order:
-1. CLAUDE.md, then docs/agent-context/qa-api-dotnet.md.
-2. The plan: §2 (the Awaits rule), §3, D3, task Q5, and "Close-out — every task". Plan 025 D36.
-3. The Java: backend/src/test/java/com/tcms/project/ProjectEndpointTest, ProjectCreateEndpointTest,
-   ClassificationValueWriteEndpointTest, ProjectConfigurationEndpointTest, ProjectRepoTest, ProjectKeysTest;
-   tenancy/ProjectKeySequenceSchemaTest.
-
-Deliverable: the seven classes' intent in tests/Tcms.IntegrationTests/Project/. BothBackends tests pass against
-Java; red on 501/NotImplementedException on .NET. Tests needing a CRM client contact carry
-[Category("Awaits-032")]. Ledger: ProjectKeySequenceSchemaTest → `ported`, replacing its `dropped` row and note.
-
-Traps:
-- ProjectRepoTest is a Spring MVC slice in Java: port its intent as HTTP over seeded data.
-- Awaits tests still pass on Java; the category only keeps them out of this plan's .NET gates.
-
-Gate (own tests): the Q1 gate's commands with `FullyQualifiedName~.Project.&TestCategory=BothBackends` on java and
-`FullyQualifiedName~.Project.&TestCategory!~Awaits` on dotnet (red for the right reason), plus Q1–Q4's dotnet
-filters (unchanged counts). Do not run the unfiltered suite.
-
-Not in Q5: making any test green (B7).
-
-Commit: `test(dotnet): project tests proven on Java (026 Q5)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### Q6 — Reviews, proven against Java (qa-api-dotnet, qa)
 
@@ -1249,7 +1268,15 @@ Traps:
   seeds exist; add plan and document seeds where needed).
 - ReviewImpactEndpointTest reads impacts from documentation and execution: those tests are Awaits-029/028.
 
-Gate (own tests): the Q5 gate's commands. Do not run the unfiltered suite.
+Gate (own tests): the Q5 gate's commands — from the repo root `cp -n .env.example .env` and
+`TCMS_SOCIAL_GITHUB_CLIENT_ID=gh-client TCMS_SOCIAL_GITHUB_CLIENT_SECRET=gh-secret docker compose up -d --build`; in
+backend-dotnet/ `TCMS_TEST_TARGET=java dotnet test tests/Tcms.IntegrationTests --filter
+"FullyQualifiedName~.Project.&TestCategory=BothBackends"` (all pass) and `dotnet test tests/Tcms.IntegrationTests --filter
+"FullyQualifiedName~.Project.&TestCategory!~Awaits"` (red only on 501/NotImplementedException; Q5's 149 there stay 147
+red, 2 green) — plus the Q1–Q4 .NET filters with unchanged counts (025 filter 170/2, `.Auth.|.Identity.` 498/6,
+`Sso|Ldap|Social|IdentityProvider` 81/5). Name every review test with `Review` in it: B7's gate excludes
+`FullyQualifiedName~Review`. Q5's harness is there to reuse: `Api.Projects` (settings PUT included), `ProjectRows`
+(`ProjectProbe`), `Seed.Project.cs` (cases, statuses, Feature values), `ServedJson`. Do not run the unfiltered suite.
 
 Not in Q6: making any test green (B8).
 
@@ -1275,8 +1302,13 @@ Read, in this order:
    CliContextStartsTest.
 
 Deliverable: the seven classes' intent in tests/Tcms.IntegrationTests/Provisioning/ (all DotnetOnly), driving each
-verb through Harness/OperatorVerbRunner (args in; exit code, stdout, stderr out). Every test is red on the verb
-being unknown (exit 2) or NotImplementedException, and nothing else.
+verb through Harness/OperatorVerbRunner (args in; exit code, stdout, stderr out), plus
+backend/src/test/java/com/tcms/tenancy/ProjectKeySequenceSchemaTest.provisioningSeedsTheCounter (D19: a company
+provisioned with a first project has that project's project_key_sequence row at next_value 1 — read it with
+Harness/ProjectProbe.KeyCounterNextValueAsync; add the case to the CompanyProvisioningServiceTest port and name it in
+the ledger note of com.tcms.tenancy.ProjectKeySequenceSchemaTest). Every test is red on the verb being unknown (exit 2)
+or NotImplementedException, and nothing else. Avoid Schema, Tenancy, Ops and Review in test names: other gates'
+filters match them.
 
 Traps:
 - ExportRedactionSweepTest is computed from information_schema (every secret-bearing column is redacted); keep it
@@ -1628,7 +1660,10 @@ is registered as PendingClientDirectory (NotImplementedException("032")). Span p
 Traps:
 - D11: a bare `Project` is CS0118 outside `Tcms.Project.Persistence`. Alias the entity: `using ProjectEntity =
   Tcms.Project.Persistence.Project;`. The Java `ProjectSettings` and `ProjectRepo` names are kept (TcmsPluralizer).
-- Project keys come from IDisplayKeys and the key sequence (ProjectKeySequenceSchemaTests).
+- Issue keys come from `project_key_sequence` through `Tcms.Project.IProjectKeys` (Q5 declared it with
+  `PendingProjectKeys`; D19), not `IDisplayKeys`; replace the registration. `ProjectKeyCounterTests` (POST /projects
+  seeds the counter and all seven blocks) and `ProjectKeysTests` are the acceptance tests; `ProjectKeyCounterSweepTests`
+  and the catalogue check in `ProjectCreateEndpointTests` are green already.
 - The directory interfaces live in Tcms.Project; Tcms.Identity implements People/Team/ProjectMember (B2) —
   Tcms.Project must not reference Tcms.Identity unless ModuleRules allows foundation-to-foundation; check it and
   record the direction in a D<n>.

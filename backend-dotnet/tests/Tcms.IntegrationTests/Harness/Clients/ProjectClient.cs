@@ -1,12 +1,20 @@
 using System.Net;
+using System.Text.Json;
 using RestSharp;
+using Tcms.Http;
 using Tcms.Http.Contract;
 
 namespace Tcms.IntegrationTests.Harness.Clients;
 
 /// <summary>
-/// <c>/api/v1/projects</c>: the projects the bearer of <paramref name="token"/> can see, one of them, and its members.
+/// <c>/api/v1/projects</c>: the projects the bearer of <paramref name="token"/> can see, one of them, its members, and
+/// the project's own writes and vocabularies — create, archive, colour, settings, statuses (plan 026 Q5).
 /// </summary>
+/// <remarks>
+/// Bodies are written with <see cref="TcmsJson.Options"/>, so an enum goes as its contract string (<c>project-5</c>,
+/// <c>RE_REVIEW</c>). A raw overload taking JSON text sends what no contract record can express: an absent field, a
+/// value outside an enum, a field the contract does not have.
+/// </remarks>
 public sealed class ProjectClient(ApiClient api, string token)
 {
     public Task<RestResponse> GetRawAsync(Guid projectId, CancellationToken cancellationToken)
@@ -18,6 +26,13 @@ public sealed class ProjectClient(ApiClient api, string token)
         }
 
         return api.ExecuteAsync(request, cancellationToken);
+    }
+
+    public async Task<Tcms.Http.Contract.Project> GetAsync(Guid projectId, CancellationToken cancellationToken)
+    {
+        var response = await GetRawAsync(projectId, cancellationToken);
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK), $"GET /api/v1/projects/{projectId}: {response.Content}");
+        return ApiClient.Deserialize<Tcms.Http.Contract.Project>(response);
     }
 
     /// <summary>Reads the project <paramref name="times"/> times and returns every answer, in order.</summary>
@@ -32,12 +47,82 @@ public sealed class ProjectClient(ApiClient api, string token)
         return responses;
     }
 
+    public Task<RestResponse> ListRawAsync(CancellationToken cancellationToken) =>
+        api.ExecuteAsync(Authorized(new RestRequest("/api/v1/projects")), cancellationToken);
+
     /// <summary>The projects the caller can see; an empty list is a real answer.</summary>
     public async Task<IReadOnlyList<Tcms.Http.Contract.Project>> ListAsync(CancellationToken cancellationToken)
     {
-        var response = await api.ExecuteAsync(Authorized(new RestRequest("/api/v1/projects")), cancellationToken);
+        var response = await ListRawAsync(cancellationToken);
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK), $"GET /api/v1/projects: {response.Content}");
         return ApiClient.Deserialize<List<Tcms.Http.Contract.Project>>(response);
+    }
+
+    public Task<RestResponse> CreateRawAsync(ProjectInput input, CancellationToken cancellationToken) =>
+        CreateRawAsync(JsonSerializer.Serialize(input, TcmsJson.Options), cancellationToken);
+
+    /// <summary><c>POST /projects</c> with <paramref name="jsonBody"/> as written.</summary>
+    public Task<RestResponse> CreateRawAsync(string jsonBody, CancellationToken cancellationToken) =>
+        api.ExecuteAsync(
+            Authorized(new RestRequest("/api/v1/projects", Method.Post).AddStringBody(jsonBody, ContentType.Json)), cancellationToken);
+
+    public async Task<Tcms.Http.Contract.Project> CreateAsync(ProjectInput input, HttpStatusCode expected, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(input);
+        var response = await CreateRawAsync(input, cancellationToken);
+        Assert.That(response.StatusCode, Is.EqualTo(expected), $"POST /api/v1/projects '{input.Key}': {response.Content}");
+        return ApiClient.Deserialize<Tcms.Http.Contract.Project>(response);
+    }
+
+    public Task<RestResponse> ArchiveRawAsync(Guid projectId, ProjectArchiveInput input, CancellationToken cancellationToken) =>
+        ArchiveRawAsync(projectId, JsonSerializer.Serialize(input, TcmsJson.Options), cancellationToken);
+
+    /// <summary><c>PUT /projects/{id}/archive</c> with <paramref name="jsonBody"/> as written (<c>{}</c> has no <c>archived</c>).</summary>
+    public Task<RestResponse> ArchiveRawAsync(Guid projectId, string jsonBody, CancellationToken cancellationToken) =>
+        api.ExecuteAsync(
+            Authorized(new RestRequest($"/api/v1/projects/{projectId:D}/archive", Method.Put).AddStringBody(jsonBody, ContentType.Json)),
+            cancellationToken);
+
+    public async Task<Tcms.Http.Contract.Project> ArchiveAsync(
+        Guid projectId, ProjectArchiveInput input, HttpStatusCode expected, CancellationToken cancellationToken)
+    {
+        var response = await ArchiveRawAsync(projectId, input, cancellationToken);
+        Assert.That(response.StatusCode, Is.EqualTo(expected), $"PUT /api/v1/projects/{projectId}/archive: {response.Content}");
+        return ApiClient.Deserialize<Tcms.Http.Contract.Project>(response);
+    }
+
+    public Task<RestResponse> SetColorRawAsync(Guid projectId, ProjectColorUpdate input, CancellationToken cancellationToken) =>
+        SetColorRawAsync(projectId, JsonSerializer.Serialize(input, TcmsJson.Options), cancellationToken);
+
+    /// <summary><c>PUT /projects/{id}/color</c> with <paramref name="jsonBody"/> as written — a colour outside the eight, or none.</summary>
+    public Task<RestResponse> SetColorRawAsync(Guid projectId, string jsonBody, CancellationToken cancellationToken) =>
+        api.ExecuteAsync(
+            Authorized(new RestRequest($"/api/v1/projects/{projectId:D}/color", Method.Put).AddStringBody(jsonBody, ContentType.Json)),
+            cancellationToken);
+
+    public async Task<Tcms.Http.Contract.Project> SetColorAsync(
+        Guid projectId, ProjectColorUpdate input, HttpStatusCode expected, CancellationToken cancellationToken)
+    {
+        var response = await SetColorRawAsync(projectId, input, cancellationToken);
+        Assert.That(response.StatusCode, Is.EqualTo(expected), $"PUT /api/v1/projects/{projectId}/color: {response.Content}");
+        return ApiClient.Deserialize<Tcms.Http.Contract.Project>(response);
+    }
+
+    public Task<RestResponse> UpdateSettingsRawAsync(Guid projectId, ProjectSettingsUpdate input, CancellationToken cancellationToken) =>
+        api.ExecuteAsync(
+            Authorized(new RestRequest($"/api/v1/projects/{projectId:D}/settings", Method.Put)
+                .AddStringBody(JsonSerializer.Serialize(input, TcmsJson.Options), ContentType.Json)),
+            cancellationToken);
+
+    public Task<RestResponse> StatusesRawAsync(Guid projectId, CancellationToken cancellationToken) =>
+        api.ExecuteAsync(Authorized(new RestRequest($"/api/v1/projects/{projectId:D}/statuses")), cancellationToken);
+
+    /// <summary>The project's execution statuses, in the order served.</summary>
+    public async Task<IReadOnlyList<CaseStatus>> StatusesAsync(Guid projectId, CancellationToken cancellationToken)
+    {
+        var response = await StatusesRawAsync(projectId, cancellationToken);
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK), $"GET /api/v1/projects/{projectId}/statuses: {response.Content}");
+        return ApiClient.Deserialize<List<CaseStatus>>(response);
     }
 
     public Task<RestResponse> MembersRawAsync(Guid projectId, CancellationToken cancellationToken) =>

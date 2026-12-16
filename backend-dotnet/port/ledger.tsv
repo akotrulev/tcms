@@ -2518,33 +2518,33 @@ com.tcms.integration.tracker.TrackerTransportTest.AzureDevOps	integration	pendin
 com.tcms.integration.tracker.TrackerTransportTest.Client	integration	pending		
 com.tcms.ops.ClockResolutionTest	ops	ported	Tcms.IntegrationTests.Ops.ClockTests	the host keeps its production clock; the deterministic half (a 100 ns base clock) is Tcms.Http.UnitTests.MicrosecondTimeProviderTests; the Java one-nanosecond Clock.tick case has no .NET counterpart
 com.tcms.ops.HealthReportTest	ops	ported	Tcms.IntegrationTests.Ops.HealthTests	BothBackends: the aggregate UP with 200; the two Spring mail-bean assertions have no .NET subject
-com.tcms.project.ClassificationValueWriteEndpointTest	project	pending		
-com.tcms.project.ClassificationValueWriteEndpointTest.Gate	project	pending		
-com.tcms.project.ClassificationValueWriteEndpointTest.Create	project	pending		
-com.tcms.project.ClassificationValueWriteEndpointTest.Uniqueness	project	pending		
-com.tcms.project.ClassificationValueWriteEndpointTest.Edit	project	pending		
-com.tcms.project.ClassificationValueWriteEndpointTest.Retire	project	pending		
-com.tcms.project.ProjectConfigurationEndpointTest	project	pending		
-com.tcms.project.ProjectConfigurationEndpointTest.Classification	project	pending		
-com.tcms.project.ProjectConfigurationEndpointTest.Statuses	project	pending		
-com.tcms.project.ProjectConfigurationEndpointTest.Gates	project	pending		
-com.tcms.project.ProjectCreateEndpointTest	project	pending		
-com.tcms.project.ProjectCreateEndpointTest.Gate	project	pending		
-com.tcms.project.ProjectCreateEndpointTest.Visibility	project	pending		
-com.tcms.project.ProjectCreateEndpointTest.Isolation	project	pending		
-com.tcms.project.ProjectCreateEndpointTest.Validation	project	pending		
-com.tcms.project.ProjectCreateEndpointTest.Seeding	project	pending		
-com.tcms.project.ProjectCreateEndpointTest.Colour	project	pending		
-com.tcms.project.ProjectEndpointTest	project	pending		
-com.tcms.project.ProjectEndpointTest.GrantGate	project	pending		
-com.tcms.project.ProjectEndpointTest.CompanyGate	project	pending		
-com.tcms.project.ProjectEndpointTest.NotFoundNotForbidden	project	pending		
-com.tcms.project.ProjectEndpointTest.Projection	project	pending		
-com.tcms.project.ProjectEndpointTest.Archiving	project	pending		
-com.tcms.project.ProjectEndpointTest.Colouring	project	pending		
-com.tcms.project.ProjectEndpointTest.Response	project	pending		
-com.tcms.project.ProjectKeysTest	project	pending		
-com.tcms.project.ProjectRepoTest	project	pending		
+com.tcms.project.ClassificationValueWriteEndpointTest	project	ported	Tcms.IntegrationTests.Project.ClassificationValueWriteEndpointTests	BothBackends, proven on Java; dimension ids read from the seeded rows, not GET /classification (026 Q5)
+com.tcms.project.ClassificationValueWriteEndpointTest.Gate	project	ported	Tcms.IntegrationTests.Project.ClassificationValueWriteEndpointTests	nested group, same class, name prefix (026 Q5)
+com.tcms.project.ClassificationValueWriteEndpointTest.Create	project	ported	Tcms.IntegrationTests.Project.ClassificationValueWriteEndpointTests	nested group, same class, name prefix (026 Q5)
+com.tcms.project.ClassificationValueWriteEndpointTest.Uniqueness	project	ported	Tcms.IntegrationTests.Project.ClassificationValueWriteEndpointTests	nested group, same class, name prefix (026 Q5)
+com.tcms.project.ClassificationValueWriteEndpointTest.Edit	project	ported	Tcms.IntegrationTests.Project.ClassificationValueWriteEndpointTests	nested group, same class, name prefix (026 Q5)
+com.tcms.project.ClassificationValueWriteEndpointTest.Retire	project	ported	Tcms.IntegrationTests.Project.ClassificationValueWriteEndpointTests	nested group, same class, name prefix (026 Q5)
+com.tcms.project.ProjectConfigurationEndpointTest	project	ported	Tcms.IntegrationTests.Project.ProjectConfigurationEndpointTests	BothBackends, proven on Java; cross-company cases are CrossCompany_ (026 Q5)
+com.tcms.project.ProjectConfigurationEndpointTest.Classification	project	ported	Tcms.IntegrationTests.Project.ProjectConfigurationEndpointTests	nested group, same class, name prefix (026 Q5)
+com.tcms.project.ProjectConfigurationEndpointTest.Statuses	project	ported	Tcms.IntegrationTests.Project.ProjectConfigurationEndpointTests	nested group, same class, name prefix (026 Q5)
+com.tcms.project.ProjectConfigurationEndpointTest.Gates	project	ported	Tcms.IntegrationTests.Project.ProjectConfigurationEndpointTests	nested group, same class, name prefix (026 Q5)
+com.tcms.project.ProjectCreateEndpointTest	project	ported	Tcms.IntegrationTests.Project.ProjectCreateEndpointTests	BothBackends, proven on Java; defaultIsDeterministic over HTTP (one key, two companies); the catalogue sweep reads reference data and passes on .NET already (026 Q5)
+com.tcms.project.ProjectCreateEndpointTest.Gate	project	ported	Tcms.IntegrationTests.Project.ProjectCreateEndpointTests	nested group, same class, name prefix (026 Q5)
+com.tcms.project.ProjectCreateEndpointTest.Visibility	project	ported	Tcms.IntegrationTests.Project.ProjectCreateEndpointTests	nested group, same class, name prefix (026 Q5)
+com.tcms.project.ProjectCreateEndpointTest.Isolation	project	ported	Tcms.IntegrationTests.Project.ProjectCreateEndpointTests	nested group, same class, name prefix (026 Q5)
+com.tcms.project.ProjectCreateEndpointTest.Validation	project	ported	Tcms.IntegrationTests.Project.ProjectCreateEndpointTests	nested group, same class, name prefix (026 Q5)
+com.tcms.project.ProjectCreateEndpointTest.Seeding	project	ported	Tcms.IntegrationTests.Project.ProjectCreateEndpointTests	nested group, same class, name prefix (026 Q5)
+com.tcms.project.ProjectCreateEndpointTest.Colour	project	ported	Tcms.IntegrationTests.Project.ProjectCreateEndpointTests	nested group, same class, name prefix (026 Q5)
+com.tcms.project.ProjectEndpointTest	project	ported	Tcms.IntegrationTests.Project.ProjectEndpointTests	BothBackends, proven on Java; CompanyGate -> CrossCompany_, NotFoundNotForbidden -> Unreachable_; Projection.companyScopeIsExcludedByTheQueryNotByAccident not ported (a Java repository predicate; its observable, myRole null, is asserted) (026 Q5)
+com.tcms.project.ProjectEndpointTest.GrantGate	project	ported	Tcms.IntegrationTests.Project.ProjectEndpointTests	nested group, same class, name prefix (026 Q5)
+com.tcms.project.ProjectEndpointTest.CompanyGate	project	ported	Tcms.IntegrationTests.Project.ProjectEndpointTests	nested group, same class, name prefix (026 Q5)
+com.tcms.project.ProjectEndpointTest.NotFoundNotForbidden	project	ported	Tcms.IntegrationTests.Project.ProjectEndpointTests	nested group, same class, name prefix (026 Q5)
+com.tcms.project.ProjectEndpointTest.Projection	project	ported	Tcms.IntegrationTests.Project.ProjectEndpointTests	nested group, same class, name prefix (026 Q5)
+com.tcms.project.ProjectEndpointTest.Archiving	project	ported	Tcms.IntegrationTests.Project.ProjectEndpointTests	nested group, same class, name prefix (026 Q5)
+com.tcms.project.ProjectEndpointTest.Colouring	project	ported	Tcms.IntegrationTests.Project.ProjectEndpointTests	nested group, same class, name prefix (026 Q5)
+com.tcms.project.ProjectEndpointTest.Response	project	ported	Tcms.IntegrationTests.Project.ProjectEndpointTests	the Java Response record (status, body) is RestResponse here; no group of tests (026 Q5)
+com.tcms.project.ProjectKeysTest	project	ported	Tcms.IntegrationTests.Project.ProjectKeysTests	DotnetOnly, drives IProjectKeys (B7) through Harness/ProjectKeysFlow; IllegalStateException -> InvalidOperationException, IllegalArgumentException -> ArgumentOutOfRangeException (026 Q5)
+com.tcms.project.ProjectRepoTest	project	ported	Tcms.IntegrationTests.Project.ProjectRepoTests	BothBackends over seeded rows, proven on Java (the Java stood on TrackerEndpointTestBase); one added anonymous-401 case (026 Q5)
 com.tcms.project.ReviewEndpointTest	project	pending		
 com.tcms.project.ReviewEndpointTest.TheLadders	project	pending		
 com.tcms.project.ReviewEndpointTest.PeerVerdicts	project	pending		
@@ -2908,7 +2908,7 @@ com.tcms.tenancy.OutboxPropertiesTest	tenancy	ported	Tcms.IntegrationTests.Tenan
 com.tcms.tenancy.PooledAsyncContextTest	tenancy	ported	Tcms.IntegrationTests.Tenancy.PooledAsyncContextTests	the reused resource is the pooled connection (Maximum Pool Size=1), not a pooled thread
 com.tcms.tenancy.PrivilegeSplitTest	tenancy	ported	Tcms.IntegrationTests.Tenancy.PrivilegeSplitTests	DbUp journal has no installed_by: the journal table's owner and script count instead; adds SET ROLE and ALTER POLICY refusals
 com.tcms.tenancy.PrivilegeSplitTest.ConnectionSupplier	tenancy	dropped		replaced by Harness/DbConnectionFactory
-com.tcms.tenancy.ProjectKeySequenceSchemaTest	tenancy	dropped		its subject is project creation seeding project_key_sequence — plan 2's project module, whose qa task ports it and re-files this row (B3 named it plan 2's; B5, D36)
+com.tcms.tenancy.ProjectKeySequenceSchemaTest	tenancy	ported	Tcms.IntegrationTests.Project.ProjectKeyCounterTests	re-filed from tenancy (025 D36): POST /projects seeds the counter and all seven blocks (BothBackends, proven on Java); the both-ways sweep is ProjectKeyCounterSweepTests (DotnetOnly, superuser); provisioningSeedsTheCounter is Q7's, the verb being its subject (026 D19); no Schema in the name, so it stays out of the 025 filter (026 Q5)
 com.tcms.tenancy.RepositoryTransactionTest	tenancy	ported	Tcms.IntegrationTests.Tenancy.RepositoryTransactionTests	.NET form: no transaction needed to read your own rows; no company throws; the host context carries the interceptor
 com.tcms.tenancy.RlsIsolationTest	tenancy	ported	Tcms.IntegrationTests.Tenancy.RlsIsolationTests	seeded on audit_event (project is plan 2); require() is RepositoryTransactionTests; nested scopes are DI scopes
 com.tcms.tenancy.SchemaConventionTest	tenancy	ported	Tcms.IntegrationTests.Schema.SchemaConventionTests	the exception list parsed from ERD §0.1, flyway_schema_history -> schema_versions (D5)

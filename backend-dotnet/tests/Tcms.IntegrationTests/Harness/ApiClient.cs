@@ -45,6 +45,10 @@ public sealed class ApiClient : IDisposable
 
     public ProjectClient Projects(string token) => new(this, token);
 
+    public ClassificationClient Classification(string token) => new(this, token);
+
+    public ProjectRepositoryClient ProjectRepositories(string token) => new(this, token);
+
     public UserClient Users(string token) => new(this, token);
 
     public RoleClient Roles(string token) => new(this, token);
@@ -103,6 +107,10 @@ public sealed class ApiClient : IDisposable
     /// </summary>
     public static IReadOnlyList<string> FieldErrors(RestResponse response, string field) =>
         Deserialize<Tcms.Http.Contract.Problem>(response).Errors?.GetValueOrDefault(field) ?? [];
+
+    /// <summary>The fields a <c>400</c>'s problem body files errors under, in the order served; empty when it names none.</summary>
+    public static IReadOnlyList<string> ErrorFields(RestResponse response) =>
+        Deserialize<Tcms.Http.Contract.Problem>(response).Errors?.Keys.ToList() ?? [];
 
     /// <summary>
     /// The body as <typeparamref name="T"/>, refusing any member the type does not declare; a failure names
