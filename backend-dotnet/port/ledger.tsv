@@ -2887,17 +2887,17 @@ com.tcms.storage.BlobUploadTest	storage	pending
 com.tcms.storage.FilesystemBlobStoreTest	storage	pending		
 com.tcms.storage.FilesystemBlobStoreTest.Adapters	storage	pending		
 com.tcms.storage.FilesystemBlobStoreTest.UsableRoot	storage	pending		
-com.tcms.tenancy.AsyncCompanyContextTest	tenancy	pending		
-com.tcms.tenancy.AsyncCompanyContextTest.Observation	tenancy	pending		
-com.tcms.tenancy.AsyncCompanyContextTest.ResultsIngested	tenancy	pending		
-com.tcms.tenancy.AsyncCompanyContextTest.ProjectArchived	tenancy	pending		
-com.tcms.tenancy.AsyncCompanyContextTest.AsyncSurfaces	tenancy	pending		
-com.tcms.tenancy.AsyncCompanyContextTest.CompanyScopedWork	tenancy	pending		
-com.tcms.tenancy.AsyncCompanyContextTest.IngestionPipeline	tenancy	pending		
-com.tcms.tenancy.AsyncCompanyContextTest.ReportGenerator	tenancy	pending		
-com.tcms.tenancy.AsyncCompanyContextTest.RetentionPurge	tenancy	pending		
-com.tcms.tenancy.AsyncCompanyContextTest.ProjectArchivedListener	tenancy	pending		
-com.tcms.tenancy.CompanyFilterTest	tenancy	pending		
+com.tcms.tenancy.AsyncCompanyContextTest	tenancy	ported	Tcms.IntegrationTests.Tenancy.AsyncCompanyContextTests	child tasks over the host DI scopes; the forgetful case throws CompanyContextMissingException rather than reading zero rows. Token-context and executor-wiring cases wait for plan 2 (token) and B5 (job scope)
+com.tcms.tenancy.AsyncCompanyContextTest.Observation	tenancy	dropped		Spring async-surface fixture of the Java test; the .NET test drives child tasks through Harness/TenancyScopes
+com.tcms.tenancy.AsyncCompanyContextTest.ResultsIngested	tenancy	dropped		Spring async-surface fixture of the Java test; the .NET test drives child tasks through Harness/TenancyScopes
+com.tcms.tenancy.AsyncCompanyContextTest.ProjectArchived	tenancy	dropped		Spring async-surface fixture of the Java test; the .NET test drives child tasks through Harness/TenancyScopes
+com.tcms.tenancy.AsyncCompanyContextTest.AsyncSurfaces	tenancy	dropped		Spring async-surface fixture of the Java test; the .NET test drives child tasks through Harness/TenancyScopes
+com.tcms.tenancy.AsyncCompanyContextTest.CompanyScopedWork	tenancy	dropped		Spring async-surface fixture of the Java test; the .NET test drives child tasks through Harness/TenancyScopes
+com.tcms.tenancy.AsyncCompanyContextTest.IngestionPipeline	tenancy	dropped		Spring async-surface fixture of the Java test; the .NET test drives child tasks through Harness/TenancyScopes
+com.tcms.tenancy.AsyncCompanyContextTest.ReportGenerator	tenancy	dropped		Spring async-surface fixture of the Java test; the .NET test drives child tasks through Harness/TenancyScopes
+com.tcms.tenancy.AsyncCompanyContextTest.RetentionPurge	tenancy	dropped		Spring async-surface fixture of the Java test; the .NET test drives child tasks through Harness/TenancyScopes
+com.tcms.tenancy.AsyncCompanyContextTest.ProjectArchivedListener	tenancy	dropped		Spring async-surface fixture of the Java test; the .NET test drives child tasks through Harness/TenancyScopes
+com.tcms.tenancy.CompanyFilterTest	tenancy	ported	Tcms.IntegrationTests.Tenancy.CompanyFilterTests	over the EF model's named "company" filter; adds the filter-alone vs policy-alone agreement
 com.tcms.tenancy.DisplayKeyAllocationTest	tenancy	pending		
 com.tcms.tenancy.OutboxDispatchTest	tenancy	pending		
 com.tcms.tenancy.OutboxDispatchTest.Payload	tenancy	pending		
@@ -2905,12 +2905,12 @@ com.tcms.tenancy.OutboxDispatchTest.RecordingHandler	tenancy	pending
 com.tcms.tenancy.OutboxDispatchTest.CountingHandler	tenancy	pending		
 com.tcms.tenancy.OutboxDispatchTest.RecordingHandlerConfiguration	tenancy	pending		
 com.tcms.tenancy.OutboxPropertiesTest	tenancy	pending		
-com.tcms.tenancy.PooledAsyncContextTest	tenancy	pending		
-com.tcms.tenancy.PrivilegeSplitTest	tenancy	pending		
-com.tcms.tenancy.PrivilegeSplitTest.ConnectionSupplier	tenancy	pending		
+com.tcms.tenancy.PooledAsyncContextTest	tenancy	ported	Tcms.IntegrationTests.Tenancy.PooledAsyncContextTests	the reused resource is the pooled connection (Maximum Pool Size=1), not a pooled thread
+com.tcms.tenancy.PrivilegeSplitTest	tenancy	ported	Tcms.IntegrationTests.Tenancy.PrivilegeSplitTests	DbUp journal has no installed_by: the journal table's owner and script count instead; adds SET ROLE and ALTER POLICY refusals
+com.tcms.tenancy.PrivilegeSplitTest.ConnectionSupplier	tenancy	dropped		replaced by Harness/DbConnectionFactory
 com.tcms.tenancy.ProjectKeySequenceSchemaTest	tenancy	pending		
-com.tcms.tenancy.RepositoryTransactionTest	tenancy	pending		
-com.tcms.tenancy.RlsIsolationTest	tenancy	pending		
+com.tcms.tenancy.RepositoryTransactionTest	tenancy	ported	Tcms.IntegrationTests.Tenancy.RepositoryTransactionTests	.NET form: no transaction needed to read your own rows; no company throws; the host context carries the interceptor
+com.tcms.tenancy.RlsIsolationTest	tenancy	ported	Tcms.IntegrationTests.Tenancy.RlsIsolationTests	seeded on audit_event (project is plan 2); require() is RepositoryTransactionTests; nested scopes are DI scopes
 com.tcms.tenancy.SchemaConventionTest	tenancy	pending		
 com.tcms.time.PeriodsTest	time	pending		
 com.tcms.time.TimeMoneyBoundaryTest	time	pending		

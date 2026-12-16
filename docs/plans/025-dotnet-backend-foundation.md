@@ -28,13 +28,17 @@ interceptor that sets `app.current_company` or throws `CompanyContextMissingExce
 `tcms_app`), I1 (the .NET image and its compose `dotnet` profile, and CI's `backend-dotnet` job), and B4
 (`tools/scaffold.sh` + `tools/Tcms.Scaffold`'s house-style templates; `company`, `audit_event`,
 `instance_audit_event` and `outbox` scaffolded into `Tcms.Tenancy`, `attachment` into the new
-`Tcms.Storage`; re-scaffolding is byte-identical). Next: Q1. Built but unverified: B4's mappings are
+`Tcms.Storage`; re-scaffolding is byte-identical), and Q1 (`tests/Tcms.IntegrationTests`: the dual-target
+harness — Testcontainers Postgres 17 with the role script and the migrator, `WebApplicationFactory<Program>`
+as `tcms_app` with a fake clock, RestSharp `ApiClient`, SQL seeding as `tcms_owner` — and 40 tenancy
+isolation tests ported from the six Java classes, green on .NET, which proves B3's migration and per-connection
+GUC on Postgres 17). Next: Q2. Built but unverified: Q1's java target (seeding and `ApiClient.ForJava`)
+has not run (Q2); B4's mappings are
 checked against the EF model, not the database (Q2's `SchemaModelTests`), and no scaffolded entity has
-written or read a row yet; T1's inventory was checked by hand
+been written or materialised yet (Q1 reads `audit_event` through EF as column projections only); T1's inventory was checked by hand
 against grep counts, but no module plan has used it to plan work yet; B2's unreadable-body `400`/`415`
-path is unit-tested only (no endpoint binds a body yet); `WebApplicationFactory<Program>` over B2's
-`Program` waits for Q1; B3's migration, health check and per-connection GUC were run by hand against
-Postgres 17 with the two-role split, and Q1 holds the tested proof. Done before this plan: .NET SDK
+path is unit-tested only (no endpoint binds a body yet); a connection opened past EF carries no company
+(Q1 As built). Done before this plan: .NET SDK
 10.0.405 / runtime 10.0.16 on the MacBook (2026-12-16); `be-dotnet` and `qa-dotnet` enabled, with their
 rules in `.claude/rules/`; `be-java` and `qa-java` removed; `jdtls-lsp` and `csharp-lsp` enabled.
 Plan 024 is paused until the cutover plan lands.
@@ -533,6 +537,19 @@ row to the map. The scaffolded files are `<Entity>.cs` and `<Entity>Configuratio
 partial is `<Entity>.Behaviour.cs` in the same folder and namespace (`Tcms.<Module>.Persistence`), which
 `scaffold.sh` never writes.
 
+**D30 — The Java target's owner connection defaults to what compose reads, at run time (Q1, 2026-12-16).**
+Plan reading: `TCMS_TEST_OWNER_CONNECTION` defaults to `.env.example`'s values on `localhost:5432`, which
+would put `local-owner` in the suite's source. Built: with the variable unset, `Target.JavaOwnerConnectionString`
+reads `DB_PORT` and `DB_MIGRATION_PASSWORD` from the repo root's `.env` — what `docker compose up` actually
+used — falling back to `.env.example`, on `localhost`, database `tcms`, user `tcms_owner`. Same default on
+an untouched checkout, no credential in code, and right when someone changed `.env`.
+
+**D31 — `CompanyFilterTests` boots a second host as the superuser (Q1, 2026-12-16).** Plan reading: the
+harness runs the host as `tcms_app` only. Built: one fixture also starts a `TcmsAppFactory` over the
+superuser connection, so "the filter alone" is observable — RLS polices every other role, the owner
+included. It is ground truth, like the Java's `superuserConnection()`, and the same test asserts that host
+sees both companies with the filter lifted, so it cannot silently become a policed connection.
+
 ## Open questions
 
 | # | Question | Options | Blocks | Owner |
@@ -1010,6 +1027,51 @@ projects of B1–B3. Testcontainers picks its own port. Do not run the unfiltere
   to fix), and `As built` names it.
 - **Not in Q1:** the `BothBackends` tests and the Java run (Q2), the outbox, display-key and schema tests
   (Q2).
+- **As built (2026-12-16):**
+  - Gate, run locally: `dotnet build Tcms.slnx` 0 warnings, 0 errors; `dotnet format Tcms.slnx
+    --verify-no-changes` clean; `dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~Tenancy"`
+    **40 passed** (~8 s wall, the container included); `Tcms.Tenancy.UnitTests` 58, `Tcms.Http.UnitTests` 74,
+    `Tcms.Server.UnitTests` 35, `Tcms.ContractGen.Tests` 23, `Tcms.ArchitectureTests` 8; `check.py` ok.
+    Mutated twice, each went red for the reason named: the shared host connected as the superuser → 3 red
+    (the write refusal, policy-alone agreement, instance agreement); `No Reset On Close=true` on the pool of
+    one → the raw data-source test red. `TCMS_TEST_TARGET=java` → every DotnetOnly test ignored with its
+    reason and no container started; `TCMS_TEST_TARGET=jvm` → the setup fixture refuses it by name.
+    `ApiClient.ForDotnet(App.CreateClient())` → `/actuator/health` `{"status":"UP"}` (a scratch test, not kept).
+  - **No B3 or B4 defect found**: every isolation property held on the first run.
+  - New project `tests/Tcms.IntegrationTests` (in `Tcms.slnx`; references `Tcms.Server`; links
+    `deploy/postgres/initdb/10-tcms-roles.sql` into its output; the migrations come from `Tcms.Server`'s
+    output, `MigrateVerb.ScriptsDirectory`). `Directory.Packages.props` gains
+    `Microsoft.AspNetCore.Mvc.Testing` 10.0.16, `RestSharp` 114.1.0, `Testcontainers.PostgreSql` 4.17.0.
+  - `Harness/`: `Target` (+ `TargetBackend`, `ComposeEnvironment`; D30), `PostgresFixture` (the role script
+    mounted into `/docker-entrypoint-initdb.d` and run by the image's initdb as superuser `postgres`, random
+    passwords per run, then `TcmsMigrator` as `tcms_owner`; connection strings per role, unpooled, plus
+    `AppConnectionStringPooled` and `AppSinglePooledConnectionString`), `TcmsAppFactory(appConnectionString)`
+    (`UseSetting("ConnectionStrings:App", …)`; `RemoveAll<TimeProvider>` + its `FakeTimeProvider` at
+    2026-12-16T09:00Z; `Start()`), `ApiClient`, `Seed` (`CompanyAsync`, `AuditEventAsync(company, marker)`,
+    `InstanceGrantAsync`; the owner is FORCE-policed, so a company-owned row is written in a transaction that
+    sets `app.current_company` to its own company), and beyond the five the plan named: `IntegrationSuite` +
+    `SuiteSetup` (one `[SetUpFixture]`; the assembly is `Parallelizable(ParallelScope.Fixtures)`, safe because
+    every test seeds fresh UUIDv7 companies and reads only its own ids), `DotnetOnlyTest` (the base; ignores
+    itself under `java`), `DbConnectionFactory`, `TenancyProbe` + `RoleAttributes`, `ConnectionSession`,
+    `JournalState`, `TenancyScopes` (a DI scope set once to a company, the instance, or nothing),
+    `AuditEventReader`, `CompanyFilterAudit`, `SqlStatement`.
+  - `Tenancy/`, each `[Category("DotnetOnly")]` and citing its Java class: `RlsIsolationTests` (7),
+    `PrivilegeSplitTests` (12 cases), `CompanyFilterTests` (5), `PooledAsyncContextTests` (4),
+    `AsyncCompanyContextTests` (5), `RepositoryTransactionTests` (6). Translations by intent: rows are
+    `audit_event`, not `project` (plan 2's table); Flyway's `installed_by` → the journal table's owner and
+    script count; `CompanyContext.require()` → `CompanyContextMissingException` from an unset scope; nested
+    `open()` scopes → nested DI scopes; the pooled-*thread* guard → the pooled *connection* (`pg_backend_pid()`
+    equal across scopes, pool of one); "every repository is `@Transactional`" → the host's context carries
+    exactly one `CompanyConnectionInterceptor`; added refusals of `SET ROLE` and `ALTER POLICY`.
+    `CompanyFilterTests` starts a second host as the superuser (D31).
+  - Ledger: the six Java classes `ported` → `Tcms.IntegrationTests.Tenancy.<Name>Tests`; their nested
+    fixtures (`AsyncCompanyContextTest.*`, `PrivilegeSplitTest.ConnectionSupplier`) `dropped` with notes.
+    `docs/agent-context/qa-api-dotnet.md` created.
+  - Built but unverified: the `java` target's seeding (`Target.JavaOwnerConnectionString`) and
+    `ApiClient.ForJava` — no test uses them until Q2. The Java's token-context cases have no .NET subject
+    yet (plan 2). A connection opened past EF (`GetDbConnection().OpenAsync()` or the `NpgsqlDataSource`) is
+    not intercepted and carries no company — RLS answers zero rows, silently: the Java trap's shape for raw
+    ADO. Shown only for the data source (by design, the health check's path); no module code does it yet.
 
 ### Q2 — Outbox, display-key, schema and HTTP tests, proven against Java
 
@@ -1283,77 +1345,9 @@ one solution, one build tree.
 | I1 | `infra` | `devops-engineer` | B3, T1 | B4, Q1 | ~119k |
 | G1 | `be` | `be-dotnet` | B6, I1 | — | ~105k |
 
-Landed: B1, T1, B2, B3, I1, B4 (2026-12-16). Every prompt below is live.
+Landed: B1, T1, B2, B3, I1, B4, Q1 (2026-12-16). Every prompt below is live.
 
 ---
-
-### Q1 — The dual-target harness, and tenancy isolation proved on Postgres 17 (qa-api-dotnet, qa)
-
-````
-Depends on: B4
-Agent: qa-api-dotnet · Stack: qa
-
-You are `qa-api-dotnet`. Task Q1 of docs/plans/025-dotnet-backend-foundation.md: build the integration
-harness so it targets either the .NET backend or the Java one, and prove tenancy isolation against the
-.NET code.
-
-Deliverable: backend-dotnet/tests/Tcms.IntegrationTests runs against TCMS_TEST_TARGET=dotnet
-(Testcontainers Postgres 17 with the role script and TcmsMigrator, WebApplicationFactory<Program> as
-tcms_app) or java (the compose stack, plan D17). The ported isolation tests pass on .NET, each citing its
-Java class: RlsIsolationTest, PrivilegeSplitTest, CompanyFilterTest, PooledAsyncContextTest,
-AsyncCompanyContextTest, and RepositoryTransactionTest in its .NET form (a query without a company
-throws; a query with one needs no transaction).
-
-Read, in this order:
-1. CLAUDE.md ("Tenancy").
-2. The plan: §5, D7, D10, D17, task Q1, and "Close-out — every task".
-3. backend/src/test/java/com/tcms/IntegrationTestBase.java.
-4. The six Java classes in backend/src/test/java/com/tcms/tenancy/ named above.
-5. B3's and B4's As built notes, and backend-dotnet/src/Tcms.Tenancy (ICompanyContext, TcmsDbContext,
-   CompanyConnectionInterceptor, TcmsMigrator, Persistence/), src/Tcms.Server/Program.cs and TcmsApp.cs
-   (the composition root; AddTcmsHttp registers TimeProvider.System with TryAddSingleton, so the factory
-   replaces it with RemoveAll + AddSingleton).
-6. compose.yaml and .env.example — the java target's ports and the owner credentials.
-
-Build:
-- Harness/Target.cs (TCMS_TEST_TARGET, TCMS_TEST_BASE_URL default http://localhost:8080,
-  TCMS_TEST_OWNER_CONNECTION default from .env.example's values on localhost:5432).
-- Harness/PostgresFixture.cs: one postgres:17 per run; the role script as the superuser; then
-  `new TcmsMigrator(ownerConnectionString, scriptsDirectory, loggerFactory).Run(ct)` as tcms_owner
-  (scripts: `MigrateVerb.ScriptsDirectory`, or link `backend-dotnet/db/migrations/V*.sql` into the test
-  output as Tcms.Tenancy.UnitTests does). Not started for the java target.
-- Harness/TcmsAppFactory.cs: WebApplicationFactory<Program>; `ConnectionStrings:App` (tcms_app) through
-  configuration — the host validates it on start and refuses to boot without it (D24); FakeTimeProvider
-  replacing TimeProvider. A test scope sets its company with `CompanyContext.EnterCompany(id)` or
-  `EnterInstance()`, once.
-- Harness/ApiClient.cs: RestSharp over the factory's HttpClient (dotnet) or the base URL (java).
-- Harness/Seed.cs: companies and rows by SQL as tcms_owner — the same SQL for both targets, with fresh
-  UUIDv7 ids per test.
-- Tenancy/<Name>Tests.cs, one per Java class, [Category("DotnetOnly")], porting what each asserts: A
-  never reads B's rows through tcms_app; tcms_app cannot ALTER/DROP POLICY or SET ROLE; the filter and
-  RLS agree; a pooled connection never carries the previous scope's company; a child task does not
-  inherit a company; no transaction is needed to read your own rows.
-
-Traps:
-- Run the role script as the container's superuser, before the migrator. Connecting the app as
-  tcms_owner would make every isolation test pass for the wrong reason.
-- Prove the pooled-connection case with Pooling=true and Maximum Pool Size=1, so the second scope is
-  guaranteed the first scope's physical connection.
-- Each test seeds its own companies; no test reads another test's rows, so the suite passes in any
-  order and in parallel.
-- A test red because B3 or B4 is wrong is yours to fix (plan-format §5). Name the fix in As built.
-
-Not in Q1: the BothBackends tests and the Java run (Q2); the outbox, display-key and schema tests (Q2).
-
-Gate (local, Docker running):
-  cd backend-dotnet && dotnet build Tcms.slnx
-  dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~Tenancy"
-  dotnet test tests/Tcms.Tenancy.UnitTests && dotnet test tests/Tcms.Http.UnitTests && dotnet test tests/Tcms.Server.UnitTests && dotnet test tests/Tcms.ContractGen.Tests && dotnet test tests/Tcms.ArchitectureTests
-Do not run the unfiltered suite.
-
-Commit: `test(dotnet): dual-target harness and tenancy isolation suite (025 Q1)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### Q2 — Outbox, display-key, schema and HTTP tests, proven against Java (qa-api-dotnet, qa)
 
@@ -1380,7 +1374,15 @@ Read, in this order:
    DisplayKeyAllocationTest, SchemaConventionTest.
 4. backend/src/test/java/com/tcms/schema/ (8 classes) and backend/src/test/java/com/tcms/ops/ (2).
 5. docs/specs/2026-07-30-tcms-erd.md §0.1 (the RLS exception list) only.
-6. Q1's harness (Harness/) and B3's IOutbox/IDisplayKeys.
+6. Q1's As built, its harness (tests/Tcms.IntegrationTests/Harness/) and B3's IOutbox/IDisplayKeys.
+   What Q1 left you: `SuiteSetup.Current` (an `IntegrationSuite`: `Target`, `Postgres` and `App` — null
+   for java — and `OwnerConnectionString`, which for java is TCMS_TEST_OWNER_CONNECTION or the repo
+   root's .env/.env.example, D30). DotnetOnly fixtures derive from `DotnetOnlyTest` (`Seed`,
+   `Connections`, `Probe` — superuser ground truth — `Scopes`, `ScopesOf(factory)`; ignored under java).
+   There is no BothBackends base yet: write one over `SuiteSetup.Current` that builds
+   `ApiClient.ForDotnet(App.CreateClient())` or `ApiClient.ForJava(Target.BaseUrl)` per test, and put a
+   typed client per resource on `ApiClient` (`ExecuteAsync`, `Deserialize<T>` — unmapped members fail).
+   `ApiClient.ForJava` and the java seeding path have never run: Q2 is their first proof.
 
 Build:
 - Tenancy/OutboxDispatchTests.cs, Tenancy/OutboxOptionsTests.cs, Tenancy/DisplayKeyAllocationTests.cs
@@ -1403,6 +1405,10 @@ Traps:
 - Some Java schema tests assert on Flyway (flyway_schema_history); the .NET journal is schema_versions
   (D5). Port the intent, and record each such translation in As built.
 - Bring the compose stack down when you finish. Use `-v` only if you created .env in this session.
+- The assembly runs fixtures in parallel (Q1): seed fresh ids per test and read only those; a schema test
+  reads the catalogue only. `tcms_owner` is FORCE-policed: `Seed` sets the row's company in the insert's
+  transaction, and so must any new seeder of a company-owned table. Q1's 40 Tenancy tests also match your
+  Tenancy filter and must stay green; they are read-only to you.
 
 Not in Q2: making the outbox and display-key tests green (B5).
 
