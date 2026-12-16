@@ -11,6 +11,7 @@
     <Project Path="tests/Tcms.Http.UnitTests/Tcms.Http.UnitTests.csproj" />
     <Project Path="tests/Tcms.IntegrationTests/Tcms.IntegrationTests.csproj" />
     <Project Path="tests/Tcms.Server.UnitTests/Tcms.Server.UnitTests.csproj" />
+    <Project Path="tests/Tcms.Storage.UnitTests/Tcms.Storage.UnitTests.csproj" />
     <Project Path="tests/Tcms.Tenancy.UnitTests/Tcms.Tenancy.UnitTests.csproj" />
   </Folder>
   <Folder Name="/tools/">

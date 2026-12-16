@@ -1724,20 +1724,20 @@ com.tcms.staffing.StaffingService	staffing	pending
 com.tcms.staffing.StaffingWindow	staffing	pending		
 com.tcms.staffing.TimeFacts	staffing	pending		
 com.tcms.storage.Attachment	storage	scaffolded	Tcms.Storage.Persistence.Attachment	mapping scaffolded (B4); the factories and owner vocabulary are B6's, in a partial beside it
-com.tcms.storage.AttachmentOwner	storage	pending		
-com.tcms.storage.AttachmentRepository	storage	pending		
-com.tcms.storage.AttachmentStore	storage	pending		
-com.tcms.storage.BlobInventory	storage	pending		
-com.tcms.storage.BlobRoot	storage	pending		
-com.tcms.storage.BlobUpload	storage	pending		
-com.tcms.storage.FilesystemAttachmentStore	storage	pending		
-com.tcms.storage.FilesystemBlobInventory	storage	pending		
-com.tcms.storage.FilesystemBlobStore	storage	pending		
-com.tcms.storage.FilesystemRawReportStore	storage	pending		
-com.tcms.storage.FilesystemReportStore	storage	pending		
-com.tcms.storage.RawReportStore	storage	pending		
-com.tcms.storage.ReportStore	storage	pending		
-com.tcms.storage.StoredBlob	storage	pending		
+com.tcms.storage.AttachmentOwner	storage	ported	Tcms.Storage.AttachmentOwner	PascalCase members; the column spelling is AttachmentOwnerExtensions.ColumnValue, held equal to V1's CHECK by AttachmentOwnerTests
+com.tcms.storage.AttachmentRepository	storage	ported	Tcms.Storage.Persistence.AttachmentQueries	the typed reads (findOwnedBy, findOwnedById) as IQueryable<Attachment> extensions over db.Set<Attachment>(); findByIdIn is a Where in its caller
+com.tcms.storage.AttachmentStore	storage	ported	Tcms.Storage.IAttachmentStore	PutAsync takes ReadOnlyMemory<byte>; Open returns StoredBlob? instead of Optional
+com.tcms.storage.BlobInventory	storage	ported	Tcms.Storage.IBlobInventory	
+com.tcms.storage.BlobRoot	storage	ported	Tcms.Storage.StorageRoot	renamed (D37): BlobRoot is the .NET name of the directory class that refuses an escaping key; Label() is StorageRootExtensions.Label
+com.tcms.storage.BlobUpload	storage	ported	Tcms.Storage.BlobUpload	Key takes an IIdGenerator for the per-file segment (Guid.NewGuid is banned)
+com.tcms.storage.FilesystemAttachmentStore	storage	ported	Tcms.Storage.FilesystemAttachmentStore	root from Storage:Evidence:Root
+com.tcms.storage.FilesystemBlobInventory	storage	ported	Tcms.Storage.FilesystemBlobInventory	
+com.tcms.storage.FilesystemBlobStore	storage	ported	Tcms.Storage.BlobRoot	renamed (D37); the usable-root probe runs when a store is first built, not at host start
+com.tcms.storage.FilesystemRawReportStore	storage	ported	Tcms.Storage.FilesystemRawReportStore	root from Storage:RawReports:Root
+com.tcms.storage.FilesystemReportStore	storage	ported	Tcms.Storage.FilesystemReportStore	root from Storage:Reports:Root
+com.tcms.storage.RawReportStore	storage	ported	Tcms.Storage.IRawReportStore	
+com.tcms.storage.ReportStore	storage	ported	Tcms.Storage.IReportStore	Size returns long? instead of OptionalLong
+com.tcms.storage.StoredBlob	storage	ported	Tcms.Storage.StoredBlob	a sealed class (it owns a stream), IDisposable and IAsyncDisposable
 com.tcms.tenancy.AsyncTenancyConfiguration	tenancy	dropped		Spring @EnableAsync/@EnableScheduling configuration; replaced by DI registration in AddTcmsTenancy (the OutboxDispatcherService hosted service) and Tcms.Tenancy.Jobs.CompanyJobScope (B5)
 com.tcms.tenancy.AuditEvent	tenancy	scaffolded	Tcms.Tenancy.Persistence.AuditEvent	mapping scaffolded (B4); record() is a later behaviour partial
 com.tcms.tenancy.AuditEventRepository	tenancy	dropped		Spring Data interface; reads are LINQ over db.Set<AuditEvent>() — pageForProject/pageForCompany port with the audit-log endpoints' module plan, which owns their callers (B5)
@@ -2883,10 +2883,10 @@ com.tcms.staffing.CapacityTest	staffing	pending
 com.tcms.staffing.DirectoryQueryTest	staffing	pending		
 com.tcms.staffing.OverAllocationTest	staffing	pending		
 com.tcms.staffing.StaffingTestBase	staffing	pending		
-com.tcms.storage.BlobUploadTest	storage	pending		
-com.tcms.storage.FilesystemBlobStoreTest	storage	pending		
-com.tcms.storage.FilesystemBlobStoreTest.Adapters	storage	pending		
-com.tcms.storage.FilesystemBlobStoreTest.UsableRoot	storage	pending		
+com.tcms.storage.BlobUploadTest	storage	ported	Tcms.Storage.UnitTests.BlobUploadTests	
+com.tcms.storage.FilesystemBlobStoreTest	storage	ported	Tcms.Storage.UnitTests.BlobRootTests	
+com.tcms.storage.FilesystemBlobStoreTest.Adapters	storage	ported	Tcms.Storage.UnitTests.FilesystemStoreTests	
+com.tcms.storage.FilesystemBlobStoreTest.UsableRoot	storage	ported	Tcms.Storage.UnitTests.BlobRootTests	the construction cases, plus the exists-but-not-writable one the Java could not provoke without chmod
 com.tcms.tenancy.AsyncCompanyContextTest	tenancy	ported	Tcms.IntegrationTests.Tenancy.AsyncCompanyContextTests	child tasks over the host DI scopes; the forgetful case throws CompanyContextMissingException rather than reading zero rows. Token-context and executor-wiring cases wait for plan 2 (token) and B5 (job scope)
 com.tcms.tenancy.AsyncCompanyContextTest.Observation	tenancy	dropped		Spring async-surface fixture of the Java test; the .NET test drives child tasks through Harness/TenancyScopes
 com.tcms.tenancy.AsyncCompanyContextTest.ResultsIngested	tenancy	dropped		Spring async-surface fixture of the Java test; the .NET test drives child tasks through Harness/TenancyScopes

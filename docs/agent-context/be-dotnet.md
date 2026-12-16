@@ -2,7 +2,7 @@
 # be-dotnet — orientation cache
 
 **Last verified:** 2026-12-16
-**Baseline commit:** `d33b58c9` (025 B5's work sits uncommitted on top; the queue commits it)
+**Baseline commit:** `22bc7115` (025 B6's work sits uncommitted on top; the queue commits it)
 **Fingerprints (sha256, first 12):** `backend-dotnet/global.json` d0f5d4db736c ·
 `backend-dotnet/Directory.Build.props` dcd495929003 · `backend-dotnet/Directory.Packages.props` ad29fc54d856
 
@@ -48,9 +48,17 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/025-dotnet-backe
   the one way a job gets a company, with the per-company catch. `DisplayKeys` (scoped). Status columns use
   `Persistence/OutboxStatus` / `CompanyStatus` string constants. `OutboxOptions.Backoff` empty = default ladder
   (the binder appends to a filled list).
-- `src/Tcms.Storage` (B4): `AddTcmsStorage()` registers its assembly as a model module; `Persistence/Attachment`.
+- `src/Tcms.Storage` (B4, B6): `AddTcmsStorage()` registers its assembly as a model module, binds `StorageOptions`
+  (`Storage:{Evidence,Reports,RawReports}:Root`, defaults `/var/lib/tcms/*`; `MaxFileBytes` 10 MiB, `MaxRequestBytes`
+  12 MiB; `StorageOptionsValidator` on start) and the singletons `IAttachmentStore`, `IReportStore`, `IRawReportStore`,
+  `IBlobInventory`. `BlobRoot` (internal) = the Java `FilesystemBlobStore`: resolves then refuses an escaping key, probes
+  its root (create + write) in its constructor, i.e. on a store's first resolution, not at host start (plan D37).
+  `StorageRoot` enum = the Java `BlobRoot`. `BlobUpload.Key(company, owner, IIdGenerator)`. `Persistence/Attachment`
+  (scaffolded) + `Attachment.Behaviour.cs` (factories take id + `DateTimeOffset now`) + `AttachmentQueries`
+  (`OwnedBy`/`OwnedById` with `AttachmentOwner`, never a string). Upload endpoints call `.WithUploadLimits(options)`.
+  `InternalsVisibleTo Tcms.Storage.UnitTests`; unit tests derive from `TempRoot` (a temp dir per test).
 - `tools/Tcms.ContractGen` (console); `tools/Tcms.Scaffold` + `tools/scaffold.sh` (B4, below); tests: `Tcms.ContractGen.Tests`, `Tcms.ArchitectureTests`,
-  `Tcms.Http.UnitTests`, `Tcms.Server.UnitTests`, `Tcms.Tenancy.UnitTests`.
+  `Tcms.Http.UnitTests`, `Tcms.Server.UnitTests`, `Tcms.Tenancy.UnitTests`, `Tcms.Storage.UnitTests` (B6).
 - `backend-dotnet/port/` and `scripts/dotnet-port/` belong to T1 (`tooling-engineer`).
 
 ## Seams and conventions
@@ -114,3 +122,4 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/025-dotnet-backe
 - 2026-12-16 · BUILD (025 B3) · migrator + migrate verb, Tcms.Tenancy (context, DbContext, interceptor, B5 stubs), DB health check.
 - 2026-12-16 · BUILD (025 B4) · Tcms.Scaffold templates + scaffold.sh; five foundation tables scaffolded; Tcms.Storage.
 - 2026-12-16 · BUILD (025 B5) · outbox (producer, ledger, dispatcher, hosted loop, options), CompanyJobScope, DisplayKeys; Q2's 38 green.
+- 2026-12-16 · BUILD (025 B6) · storage: three stores, BlobRoot, inventory, options + upload limits, Attachment factories/queries; 94 unit tests.

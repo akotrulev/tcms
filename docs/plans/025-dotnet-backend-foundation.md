@@ -39,7 +39,12 @@ green; health and the unknown-path `Problem` proven against the Java in compose 
 clock truncated to microseconds, D35), and B5 (the outbox — `IOutbox` writing into the caller's unit of work,
 the claim/settle ledger, `OutboxDispatcher` with three transactions per event, `OutboxDispatcherService` on the
 injected clock, `OutboxOptions` validated on start — `CompanyJobScope`, the one way a job gets a company, and
-`DisplayKeys`; Q2's 38 cases green, the tenancy ledger 0 pending; D36). Next: B6. Built but unverified: the
+`DisplayKeys`; Q2's 38 cases green, the tenancy ledger 0 pending; D36), and B6 (`Tcms.Storage`: the attachment,
+report and raw-report stores and the blob inventory over `Storage:{Evidence,RawReports,Reports}:Root`, `BlobRoot`
+refusing any key that resolves outside its root, the `Attachment` factories and typed owner reads, the 10/12 MiB
+upload limits as options; 94 unit tests, the storage ledger 0 pending; D37). Next: G1. Built but unverified: a
+storage root is probed when its store is first built, not at host start, and no upload endpoint applies
+`WithUploadLimits` yet (D37); the
 outbox's crossed-company and unreadable-payload `DEAD` paths end to end, and its hosted loop on a real clock
 (B5 As built); `outbox` is the only scaffolded entity written and materialised through EF so far; T1's inventory was checked by hand
 against grep counts, but no module plan has used it to plan work yet; B2's unreadable-body `400`/`415`
@@ -628,6 +633,26 @@ then the one built.
   `ProjectKeySequenceSchemaTest` (project creation — plan 2's project module; B3 already called it plan 2's). They
   are `dropped` with notes naming plan 2, which re-files them `ported`. The alternative — leaving them `pending` —
   fails this task's `--strict` gate and G1's.
+
+**D37 — Storage's names, and when a root is checked (B6, 2026-12-16).** Each item gives the plan's reading,
+then what was built.
+- *"`BlobRoot` (refuses a path that resolves outside its root)."* The Java has a `BlobRoot` too, and it is the
+  enum naming the three roots, while the class that refuses an escaping key is `FilesystemBlobStore`. Built: the
+  plan's name wins. `Tcms.Storage.BlobRoot` is the directory class (the Java `FilesystemBlobStore`, internal, held by
+  each store), and the Java enum is `Tcms.Storage.StorageRoot` (`Evidence`, `Reports`, `RawReports`; `Label()` gives
+  `evidence` / `reports` / `raw-reports`). The ledger rows say so.
+- *The Java refuses to start when a root cannot be created or written (`FilesystemBlobStore`'s constructor, run
+  when Spring builds the beans).* Built: the same check, in `BlobRoot`'s constructor, so a .NET store refuses when
+  DI first builds it, which is not at host start. The stores are lazy singletons. Checking at start, through a
+  validator, a hosted service or a health check, would stop the in-process test host on a developer machine:
+  `TcmsAppFactory` (Q1, read-only to B6) sets no `Storage:*` keys, and the defaults (`/var/lib/tcms/*`, the image's
+  directories) cannot be created there. `StorageOptionsValidator` checks only the shape on start (roots named, file
+  limit ≥ 1, request limit greater than the file limit). Reversal: the first plan that maps an upload endpoint has its
+  qa task set the three roots in the harness, then moves the probe to start-up and records it here.
+- *"The size limits as options."* Built: `Storage:MaxFileBytes` (10 MiB) and `Storage:MaxRequestBytes` (12 MiB),
+  applied per endpoint by `WithUploadLimits(options)`: `IFormOptionsMetadata.MultipartBodyLengthLimit` and
+  `IRequestSizeLimitMetadata`. They are not applied globally, because Kestrel's request limit would hold every JSON
+  body to a file's limit, and Spring's `max-request-size` applies to multipart requests only.
 
 ## Open questions
 
@@ -1334,6 +1359,50 @@ then the coverage floor over `src/Tcms.Storage/**`. Do not run the unfiltered su
   and the size limits as `Storage:*` options (10 MB file, 12 MB request, from `application.yml`'s
   `spring.servlet.multipart` and its comment).
 - **Not in B6:** the upload endpoints (each owning module's plan).
+- **As built (2026-12-16):**
+  - Gate, run locally with Docker: `dotnet build Tcms.slnx` 0 warnings, 0 errors; `dotnet format Tcms.slnx
+    --verify-no-changes` clean; `Tcms.Storage.UnitTests` **94 passed** (new); `Tcms.Tenancy.UnitTests` 111,
+    `Tcms.Http.UnitTests` 77, `Tcms.Server.UnitTests` 35, `Tcms.ContractGen.Tests` 23, `Tcms.ArchitectureTests` 8;
+    `dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~Tenancy|FullyQualifiedName~Schema|FullyQualifiedName~Ops"`
+    **168 passed**, so the host still starts with `AddTcmsStorage()`'s options; `check.py --module storage --strict` ok,
+    storage 19 rows: 0 pending, 18 ported, 1 scaffolded. Branch coverage over `src/Tcms.Storage/**` minus the two
+    scaffolded files, unit run only: **93.7% (45 of 48)**, line 98.6%. Uncovered: `StoredBlob.Dispose` (the tests
+    use `await using`); in `BlobRoot`, a root that is the filesystem root `/`, `ParentOf`'s null fallback, the
+    write probe's `IOException` arm (macOS refuses with `UnauthorizedAccessException`), and one branch in `List`.
+  - Built (`src/Tcms.Storage/`): `IAttachmentStore` (Put/Open/Delete/Exists/Copy), `IReportStore` (+ `Size`),
+    `IRawReportStore`, `IBlobInventory` (`KeysUnder(StorageRoot, prefix)`); internal `FilesystemAttachmentStore`,
+    `FilesystemReportStore`, `FilesystemRawReportStore`, `FilesystemBlobInventory`, each building its own `BlobRoot`
+    from `IOptions<StorageOptions>` with the kind `evidence` / `report` / `raw report`; `BlobRoot` (D37):
+    `Resolve` is `Path.GetFullPath(Path.Combine(root, key))`, then a prefix test against the root plus a separator,
+    so `..`, an absolute key and a sibling such as `<root>-sibling` are all judged after resolution; the usable-root
+    probe creates the directory and then a `DeleteOnClose` file `.tcms-write-probe`. `StoredBlob` (stream + size from
+    the open handle; `IDisposable`, `IAsyncDisposable`), `BlobUpload` (`Checksum()` lowercase SHA-256; `Key(company,
+    owner, IIdGenerator)`; `SanitizeFilename`; `HeaderSafeFilename`), `AttachmentOwner` + `ColumnValue()`,
+    `StorageRoot` + `Label()`, `StorageOptions` / `StorageRootOptions` / `StorageOptionsValidator` (section `Storage`,
+    `ValidateOnStart`), `UploadLimits.WithUploadLimits` + `RequestSizeLimit`. `Persistence/Attachment.Behaviour.cs`:
+    `ForExecution`, `ForStepResult`, `ForCase`, `ForDocPage`, `ForArtifact`, `CopyForCase`, each taking the row id
+    and `DateTimeOffset now` (as `OutboxEntry.Pending` does) and setting all eleven columns; `Persistence/AttachmentQueries.cs`:
+    `OwnedBy(owner, ownerIds)` (oldest first) and `OwnedById(owner, ownerId, id)` over `IQueryable<Attachment>`.
+    `AddTcmsStorage()` now also binds the options and registers the four singletons. `Tcms.Storage.csproj` gains the
+    ASP.NET Core framework reference and `InternalsVisibleTo Tcms.Storage.UnitTests` (Tenancy's convention). No
+    scaffolded file and no template changed.
+  - Tests (`tests/Tcms.Storage.UnitTests`, a temporary directory per test from `TempRoot`): `BlobRootTests` (write,
+    read, replace, delete, missing, directory-as-key, five escaping keys including `../../etc/passwd` and
+    `/etc/passwd`, the sibling-prefix case, every operation refusing, kind in the message, copy both ways, list
+    sorted with `/`, wrapped I/O failures, the three construction outcomes), `FilesystemStoreTests`,
+    `FilesystemBlobInventoryTests`, `BlobUploadTests`, `StorageOptionsTests`, `StorageRegistrationTests`,
+    `AttachmentOwnerTests` (the set held equal to `V1`'s `CHECK`, read from the linked migration file),
+    `AttachmentTests`, `AttachmentQueriesTests` (objects, plus `ToQueryString` over the real model with the company
+    filter), `UploadLimitsTests`. Seen red: replacing the resolved-path test with `key.Contains("..")` fails 2
+    (`/etc/passwd`, `a/../b`); removing it fails 12. The permission cases are `Assume`d inconclusive under root, and
+    the assembly is `[UnsupportedOSPlatform("windows")]` (`File.SetUnixFileMode`).
+  - Built but unverified: the start-up refusal (D37: a store refuses on first use); `WithUploadLimits` is proven as
+    endpoint metadata only, and no endpoint uses it yet; no store has run against the compose volume
+    `tcmsblobs-dotnet`. No new configuration is needed: the defaults are the directories the image creates.
+    Override with `Storage__Evidence__Root`, `Storage__Reports__Root` and `Storage__RawReports__Root` (the Java used
+    `TCMS_*_ROOT`). No telemetry is emitted (open question 1). A failure is an exception that names the root's kind.
+  - Ledger: every `com.tcms.storage` row moved off `pending`. The two renames are in D37, and
+    `AttachmentRepository` maps to `AttachmentQueries`.
 
 ### I1 — The .NET backend runs in compose and CI builds it
 
@@ -1514,67 +1583,9 @@ one solution, one build tree.
 | I1 | `infra` | `devops-engineer` | B3, T1 | B4, Q1 | ~119k |
 | G1 | `be` | `be-dotnet` | B6, I1 | — | ~105k |
 
-Landed: B1, T1, B2, B3, I1, B4, Q1, Q2, B5 (2026-12-16). Every prompt below is live.
+Landed: B1, T1, B2, B3, I1, B4, Q1, Q2, B5, B6 (2026-12-16). Every prompt below is live.
 
 ---
-
-### B6 — Storage keeps evidence, reports and raw reports on disk (be-dotnet, be)
-
-````
-Depends on: B5
-Agent: be-dotnet · Stack: be
-
-You are `be-dotnet`. Task B6 of docs/plans/025-dotnet-backend-foundation.md: port the storage module.
-
-Deliverable: Tcms.Storage ports backend/src/main/java/com/tcms/storage/: the attachment, blob, report and
-raw-report stores and the blob inventory, over the roots Storage:Evidence:Root, Storage:Reports:Root and
-Storage:RawReports:Root. Tcms.Storage.UnitTests covers each store's write, read, missing and path-escape
-branches. The storage module's ledger rows are all non-pending.
-
-Read, in this order:
-1. CLAUDE.md.
-2. The plan: §2, §4, §7, D6, D8, task B6, and "Close-out — every task".
-3. backend/src/main/java/com/tcms/storage/ (16 files) and its two tests in
-   backend/src/test/java/com/tcms/storage/.
-4. backend/src/main/resources/application.yml: spring.servlet.multipart with its comment, and
-   tcms.storage.
-5. B4's scaffolded Attachment in src/Tcms.Storage/Persistence/ and B5's As built notes.
-
-Build:
-- src/Tcms.Storage/Persistence/Attachment.Behaviour.cs: the Java factories (forExecution … copyForCase) in a
-  `public sealed partial class Attachment` in namespace Tcms.Storage.Persistence, setting every column; a
-  mapping change is a template change and `tools/scaffold.sh Storage attachment`, never an edit of
-  Attachment.cs or AttachmentConfiguration.cs (B4's As built, D27–D29).
-- src/Tcms.Storage: AttachmentOwner, the store
-  interfaces and their filesystem implementations, BlobRoot (refuses a path that resolves outside its
-  root), BlobInventory, and the size limits as options (10 MB file, 12 MB request).
-- tests/Tcms.Storage.UnitTests over a temp directory per test.
-- ledger.tsv: every com.tcms.storage row ported, scaffolded or dropped with a note.
-
-Traps:
-- "../../etc/passwd" or an absolute path must be refused by BlobRoot after the path is resolved, not by
-  string matching beforehand.
-- The 12 MB request limit is deliberately larger than the 10 MB file limit; the comment in
-  application.yml says why. Keep both.
-- Since B5, AddTcmsTenancy() expects AddTcmsHttp's TimeProvider and IIdGenerator, logging, and an
-  IConfiguration (OutboxOptions binds Tcms:Outbox with ValidateOnStart). A unit test that builds it over a
-  plain ServiceCollection registers those first — tests/Tcms.Tenancy.UnitTests/TenancyServices.cs shows how.
-  Tcms.Tenancy now references Tcms.Http (D36): Tcms.Http must never reference back.
-
-Not in B6: the upload endpoints (each owning module's plan).
-
-Gate (local, Docker running):
-  cd backend-dotnet && dotnet build Tcms.slnx
-  dotnet test tests/Tcms.Storage.UnitTests && dotnet test tests/Tcms.Tenancy.UnitTests
-  dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~Tenancy|FullyQualifiedName~Schema|FullyQualifiedName~Ops"
-  dotnet test tests/Tcms.Http.UnitTests && dotnet test tests/Tcms.Server.UnitTests && dotnet test tests/Tcms.ContractGen.Tests && dotnet test tests/Tcms.ArchitectureTests
-  (repo root) uv run scripts/dotnet-port/check.py --module storage --strict
-  then the coverage floor over src/Tcms.Storage/** (scaffolded mappings excluded; ≥ 80% branches).
-Do not run the unfiltered suite.
-
-Commit: `feat(dotnet): storage module (025 B6)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### G1 — The whole plan, gated once (be-dotnet, be)
 
@@ -1620,7 +1631,8 @@ harness, never retried until green. A failure inside a Q test or fixture is read
 dated D<n> with both readings, and bring it to the user.
 
 Then:
-- Status: what the plan delivered; the stub count (310); the harness entry points (Target,
+- Status: what the plan delivered; that a storage root is probed on a store's first use, not at host start
+  (D37 — unverified until an upload endpoint lands); the stub count (310); the harness entry points (Target,
   PostgresFixture, TcmsAppFactory, ApiClient, Seed); check.py's per-module counts; the telemetry smoke
   as not applicable (open question 1); and what plan 2 ("Who you are and what you may do", §3) must
   know first — including the three tenancy ledger rows B5 dropped for plan 2 to re-file (D36).
