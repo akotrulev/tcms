@@ -20,6 +20,28 @@ public abstract class BothBackendsTest
 
     protected static Seed Seed => new(Suite.OwnerConnectionString, Ids);
 
+    /// <summary>Federated-identity rows as <c>tcms_owner</c> on the target's database.</summary>
+    protected static FederationProbe Federation => new(Suite.OwnerConnectionString);
+
+    /// <summary>
+    /// A session for <paramref name="userId"/> in <paramref name="companyId"/>, signed as the target signs one at its
+    /// current <c>pv</c> — what the Java tests' <c>SessionTokens.issue</c> handed them, with no sign-in in between.
+    /// </summary>
+    protected static async Task<string> IssuedSessionAsync(Guid userId, Guid companyId)
+    {
+        var now = TargetNow;
+        return SessionTokenForger.Sign(
+            Suite.SessionSigningKey(),
+            new SessionClaims(
+                SessionTokenForger.Issuer,
+                userId,
+                companyId,
+                await Identity.PermissionVersionAsync(userId, Cancellation),
+                Ids.NewId(),
+                now,
+                now.AddHours(1)));
+    }
+
     /// <summary>Identity rows as <c>tcms_owner</c> on the target's database.</summary>
     protected static IdentityProbe Identity => new(Suite.OwnerConnectionString);
 
@@ -33,7 +55,7 @@ public abstract class BothBackendsTest
 
     /// <summary>A client of the target: over the host's in-memory handler for .NET, over the base URL for Java.</summary>
     protected static ApiClient NewClient() =>
-        Suite.App is { } app ? ApiClient.ForDotnet(app.CreateClient()) : ApiClient.ForJava(Suite.Target.BaseUrl);
+        Suite.App is { } app ? ApiClient.ForHost(app) : ApiClient.ForJava(Suite.Target.BaseUrl);
 
     [SetUp]
     public void OpenTheClient()

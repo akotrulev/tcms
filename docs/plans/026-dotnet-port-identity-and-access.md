@@ -15,7 +15,10 @@ tables are scaffolded, the module rules are pinned (`ModuleRules.Declarations`),
 Q1 (2026-12-17): the sign-in, session, token and access tests are ported (12 classes, 124 tests); the
 57 BothBackends ones pass against Java, and on .NET all are red, 121 on `501`/`NotImplementedException` and 3 on
 `404` until B3 (D13); the identity service interfaces and their `Pending*` stubs exist. Two limit classes are
-DotnetOnly and never ran against Java (D12). Next: Q2; every task runs one after another. Built but unverified: OTLP export from a deployed
+DotnetOnly and never ran against Java (D12). Q2 (2026-12-17): the SSO, LDAP, social and provider tests are ported
+(7 classes, 81 tests) with three HTTPS/TLS doubles from a per-run root (D14); the 40 BothBackends ones pass against Java
+(started with GitHub configured, D14), and on .NET all 81 are red, 49 on `501` and 32 on `NotImplementedException: B4`.
+Next: Q3; every task runs one after another. Built but unverified: OTLP export from a deployed
 container (only the in-process host has exported; 033 owns production export).
 Precondition met: plan 025 is filed and its G1 was green (`docs/plans/implemented/025-dotnet-backend-foundation.md`
 Status, "Starting facts for plan 2"). The Java backend at `1564e33d` and its tests are the specification. It is not
@@ -312,6 +315,46 @@ departures from "one BothBackends class per Java class, the Java's own requests"
   `Ops/UnknownPathTests` (2 cases, plan 025) signs in on .NET and is red on the `501` of `POST /auth/login`. The 025
   gate filter (`Tenancy|Schema|Ops`) is therefore 170 green, 2 red, until B3. The B3 gate already runs it.
 
+**D14 — Federated sign-in is proven on Java where the Java can be reached, and the doubles are trusted, not
+trust-all (Q2, 2026-12-17).** Q2's prompt asked for every BothBackends test on Java and for the LDAP certificate to
+be "trusted through the provider's registered CA". Two Java facts make both readings impossible as written:
+`identity_provider` has **no CA column** (the Java trusts its JVM truststore, `LdapDirectory`), and the compose JVM
+trusts only its default store, so it cannot trust a certificate generated per run. `OidcDiscovery.forIssuer`
+refuses a non-https issuer at runtime, and `GithubUserClient` hard-codes `github.com`. What Q2 did instead:
+- *One root per run.* `Harness/TestCertificateAuthority` makes a root and issues every double's certificate
+  (SANs `localhost`, `127.0.0.1`, `host.docker.internal`). The .NET host trusts that root and nothing broader:
+  `TrustInHttpClients` adds a certificate callback to **every `IHttpClientFactory` handler** (so B4 must make its
+  OIDC, JWKS and GitHub calls through `IHttpClientFactory`), and LDAPS is trusted through the new setting
+  `Tcms:Auth:Ldap:TrustedCaFile` (a PEM path the host loads for the directory's TLS). Reading A (the prompt): a
+  per-provider CA. Reading B (taken): a deployment-wide CA file, the .NET form of the Java's truststore, because the
+  schema has no column and 026 adds no migration for one.
+- *SSO is DotnetOnly.* `SsoFlowTests` drive the two browser legs against an HTTPS `StubOidcIssuer` on the .NET host
+  only; on Java it would need the per-run root in the JVM truststore. The Java's `LoopbackDiscovery` exemption is not
+  ported: the stub speaks HTTPS, so no http exemption exists on .NET.
+- *LDAP is BothBackends.* `LdapLoginEndpointTests` register `ldaps://127.0.0.1:<636>` on .NET and
+  `ldap://host.docker.internal:<389>` on Java, seeded directly (registration refuses plain `ldap://`, runtime does
+  not), so the Java run is over the plain listener and the .NET run proves the TLS. `Target.HostSeenByTheBackend`
+  and `DoubleListenAddress` decide.
+- *Social controller is BothBackends* and needs GitHub configured on the Java: **the compose stack for any Java run
+  that includes `SocialControllerTests` starts with `TCMS_SOCIAL_GITHUB_CLIENT_ID=gh-client
+  TCMS_SOCIAL_GITHUB_CLIENT_SECRET=gh-secret`** (compose passes both through; the values are `Harness/SocialSettings`'s,
+  not secrets). Every .NET host gets the same pair. G1's prompt says so.
+- *Social login service is DotnetOnly with real stubs, not mocks.* The Java mocked four beans; here `StubGithub` and
+  a second `StubOidcIssuer` (Google) answer over HTTPS. That needs three .NET settings the Java hard-codes:
+  `Tcms:Auth:Social:Github:WebBaseUrl`, `Tcms:Auth:Social:Github:ApiBaseUrl` (production defaults `https://github.com`
+  and `https://api.github.com`) and `Tcms:Auth:Social:Google:Issuer` (default `https://accounts.google.com`).
+- *Provider secrets are sealed as the Java seals them*: 12-byte nonce ‖ ciphertext ‖ 16-byte tag, AES-GCM, key
+  `Tcms:Auth:ProviderSecretKey` (base64, 32 bytes; `TcmsAppFactory.ProviderSecretKey` per host, compose's
+  `TCMS_IDENTITY_SECRET_KEY` on Java). The seeds write that layout, so B4 must read it.
+- *The stub issuer signs `iat`/`exp` from the target clock* (`FakeTimeProvider`, starting 2026-12-16 09:00 UTC), so
+  B4 must validate token lifetime against `TimeProvider`, not the wall clock.
+
+**D15 — The harness no longer follows redirects (Q2, 2026-12-17).** The SSO and social legs assert the `302`
+itself and read its `Location` (`Harness/BrowserRedirect`, asserted inside the clients). `ApiClient.ForJava` sets
+`FollowRedirects = false` and `.NET` clients come from `ApiClient.ForHost` (`AllowAutoRedirect = false`). Q1's
+counts are unchanged on both targets (57/57 on Java; 63 `501`, 58 B2, 3 `404` on .NET), and the 025 filter is still
+170/2. A later test that wants to land on a redirect target follows it explicitly.
+
 ## Open questions
 
 None. 025's open question 1 is answered by D2.
@@ -600,6 +643,36 @@ on both targets. Do not run the unfiltered suite.
 - `SocialLoginServiceTest`, `SocialIdentityServiceTest` and `SsoLoginAttemptPurgeTest` drive services: they are
   `DotnetOnly`, with `Pending*` implementations for B4.
 - **Not in Q2:** making any test green (B4).
+- **As built (2026-12-17):** 7 classes, 81 tests. `Auth/`: `LdapLoginEndpointTests` (5), `SocialControllerTests`
+  (11) — BothBackends; `SsoFlowTests` (9), `SocialLoginServiceTests` (14, its own host with GitHub and Google
+  configured against the stubs), `SsoLoginAttemptPurgeTests` (2) — DotnetOnly (D14). `Identity/`:
+  `IdentityProviderEndpointTests` (24; the Java's nested groups are name prefixes, `Tenancy` renamed `CrossCompany_`
+  so the 025 `~Tenancy` filter does not catch it; one added anonymous-`401` case) — BothBackends;
+  `SocialIdentityServiceTests` (16) — DotnetOnly. Doubles: `Harness/StubOidcIssuer` (HTTPS discovery, JWKS, token;
+  RS256, `kid` `stub`), `Harness/StubGithub` (HTTPS `/login/oauth/access_token`, `/user`, `/user/emails`), both on
+  `InProcessHttpsServer`; `Harness/LdapDirectoryFixture` (`osixia/openldap:1.5.0`, TLS from the run root, ports 389
+  and 636, people under `ou=people,dc=acme,dc=test`, bind as `cn=service`); `TestCertificateAuthority` (D14).
+  Harness also: `Seed.Federation` (providers sealed by `ProviderSecretSealer`, identities, attempts),
+  `FederationProbe`, `FederationFlow` (instance scope for the social services), `BrowserRedirect`, `SocialSettings`,
+  `SocialClaimsBuilder`, `IdentityProviderBodies`, clients `Sso`, `Ldap`, `Social`, `SocialIdentities`,
+  `IdentityProviders`; `BothBackendsTest.IssuedSessionAsync` forges a session as the target signs one;
+  `ApiClient` stops following redirects (D15). `src/`: `Tcms.Identity` gained `ISocialIdentityService`,
+  `SocialProviderKey`, `SocialClaims`, `SocialLoginResolution`, `SocialLinkOutcome`, `SocialUnlinkOutcome`;
+  `Tcms.Auth` gained `ISocialLoginService` (+ `SocialLoginOutcome`, `SocialSignedIn`) and `ISsoLoginAttemptPurge`; each
+  has a `Pending/Pending*` stub throwing `NotImplementedException("B4")`, registered with `TryAdd*`. Every
+  `TcmsAppFactory` host sets `Tcms:Auth:ProviderSecretKey`, `Tcms:Auth:Ldap:TrustedCaFile` and the GitHub pair.
+  Ledger: 25 rows (14 `ported`, 3 `dropped`: `LoopbackDiscovery`, `TrustAllSockets`, `TestClock`; the 7 nested groups
+  → the same class; `Fixture` → `SeededAccount`). Gate: Java stack from a fresh `.env` with GitHub configured
+  (created and deleted by this task, `down -v`); `dotnet build Tcms.slnx` 0 warnings; `dotnet format
+  --verify-no-changes` clean; `TCMS_TEST_TARGET=java … (Auth|Identity)&BothBackends` **97/97 passed** (Q1's 57 + 40);
+  `Sso|Ldap|Social|IdentityProvider` on .NET **81 failed** — 49 on `501`, 32 on `NotImplementedException: B4` — and 5
+  passed (025's `LdapSchemaTests`, caught by `~Ldap`), from `/tmp/q2-dotnet.trx`; Q1's `.Auth.|.Identity.` on .NET
+  205 failed, Q1's 124 unchanged; the 025 filter 170 passed, 2 red (D13); `Tcms.ArchitectureTests` 37,
+  `Tcms.Identity.UnitTests` 19, `Tcms.Auth.UnitTests` 3; `check.py` ok. A throwaway probe (deleted) proved the
+  doubles: discovery, JWKS, token and GitHub exchange over HTTPS through an `IHttpClientFactory` client trusting the
+  run root, a client without it refused, LDAPS presenting the run's certificate, `ldapadd`/`ldapmodify` succeeding.
+  Unverified: the SSO flow and the social service never ran against Java (D14), and no .NET code has bound to the
+  directory yet.
 
 ### Q3 — Invitations, users, roles, grants, members and the audit log, proven against Java
 
@@ -1002,50 +1075,9 @@ later task shares one solution and one build tree.
 | B9 | `be` | `be-dotnet` | B8 | — | ~135k |
 | G1 | `be` | `be-dotnet` | B9, O1 | — | ~120k |
 
-Landed: O1 (2026-12-16), O2 (2026-12-16), B1 (2026-12-17), Q1 (2026-12-17). Every prompt below is live.
+Landed: O1 (2026-12-16), O2 (2026-12-16), B1 (2026-12-17), Q1 (2026-12-17), Q2 (2026-12-17). Every prompt below is live.
 
 ---
-
-### Q2 — SSO, LDAP and GitHub sign-in, and provider administration, proven against Java (qa-api-dotnet, qa)
-
-````
-Depends on: Q1
-Agent: qa-api-dotnet · Stack: qa
-
-You are `qa-api-dotnet`. Task Q2 of docs/plans/026-dotnet-port-identity-and-access.md: port the federated
-sign-in and identity-provider tests with their three test doubles.
-
-Read, in this order:
-1. CLAUDE.md, then docs/agent-context/qa-api-dotnet.md.
-2. The plan: §5 (the LDAP, OIDC lines), task Q2, and "Close-out — every task". Q1's As built.
-3. tests/Tcms.IntegrationTests/Harness/Target.cs and the Q1 harness changes.
-4. The Java: backend/src/test/java/com/tcms/auth/SsoFlowIntegrationTest, StubIssuer, LdapLoginEndpointTest,
-   TlsTestDirectory, SocialControllerTest, SocialLoginServiceTest, SsoLoginAttemptPurgeTest, TestClock;
-   identity/IdentityProviderEndpointTest, SocialIdentityServiceTest.
-
-Deliverable: the seven Java classes' intent ported to tests/Tcms.IntegrationTests/Auth/ and Identity/, with
-Harness/StubOidcIssuer (in-process HTTP: discovery, JWKS, token), Harness/LdapDirectoryFixture (an OpenLDAP
-container with TLS, image pinned by tag from Docker Hub) and Harness/StubGithub (in-process HTTP). BothBackends
-tests pass against Java; red on 501/NotImplementedException on .NET.
-
-Traps:
-- The Java backend runs in a container: register providers with host.docker.internal URLs when the target is
-  java; the in-process .NET host uses 127.0.0.1. Target.cs decides.
-- The LDAP certificate is generated per run and trusted through the provider's registered CA. If an assertion
-  must change from the Java's trust-all, record a dated D<n>.
-- SocialLoginServiceTest, SocialIdentityServiceTest, SsoLoginAttemptPurgeTest are DotnetOnly with Pending*
-  implementations for B4.
-
-Gate (own tests): the Q1 gate's commands (compose up, java and dotnet runs, compose down) with the filters
-`(FullyQualifiedName~.Auth.|FullyQualifiedName~.Identity.)&TestCategory=BothBackends` on java and
-`FullyQualifiedName~Sso|FullyQualifiedName~Ldap|FullyQualifiedName~Social|FullyQualifiedName~IdentityProvider` on
-dotnet (red for the right reason), plus Q1's dotnet filter (unchanged counts). Do not run the unfiltered suite.
-
-Not in Q2: making any test green (B4).
-
-Commit: `test(dotnet): SSO, LDAP, social and provider tests proven on Java (026 Q2)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### Q3 — Invitations, users, roles, grants, members and the audit log, proven against Java (qa-api-dotnet, qa)
 
@@ -1381,6 +1413,19 @@ Traps:
   If S.DS.P cannot do LDAPS on macOS against the fixture, record a D<n> with the alternative you take.
 - The purge: if per company, through CompanyJobScope.ForEachCompanyAsync, the only way a job gets a company.
 - ProviderResolution calls the database function tcms_resolve_identity_provider: FromSql, SQL kept.
+- D14, from Q2's harness — the tests depend on each of these:
+  - Every outbound HTTP call (OIDC discovery, JWKS, token; GitHub; Google) goes through IHttpClientFactory: the
+    test host trusts the doubles' per-run root only there (TestCertificateAuthority.TrustInHttpClients).
+  - LDAPS trusts the PEM at Tcms:Auth:Ldap:TrustedCaFile (the test host sets it); the schema has no CA column.
+  - Settings: Tcms:Auth:ProviderSecretKey (base64, 32 bytes); Tcms:Auth:Social:Github:ClientId/ClientSecret/
+    WebBaseUrl/ApiBaseUrl (defaults https://github.com, https://api.github.com); Tcms:Auth:Social:Google:
+    ClientId/ClientSecret/Issuer (default https://accounts.google.com).
+  - Sealed provider secrets are 12-byte nonce || ciphertext || 16-byte tag, AES-GCM (Harness/ProviderSecretSealer).
+  - Token lifetime is checked against TimeProvider: the stub issuer signs iat/exp from the host's fake clock.
+  - Replace the Pending* stubs Q2 added (Tcms.Identity: ISocialIdentityService; Tcms.Auth: ISocialLoginService,
+    ISsoLoginAttemptPurge); their shapes are what the DotnetOnly tests drive. The social services run in the
+    instance scope (FederationFlow).
+  - Redirect legs answer 302 whatever happens; the harness does not follow redirects (D15).
 - Over budget: split social sign-in into B4b, recorded in Decisions.
 - The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the
   gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
@@ -1644,7 +1689,7 @@ Gate (this is the last runnable task, so it runs the whole set once more across 
     Server.UnitTests Tenancy.UnitTests Storage.UnitTests Identity.UnitTests Project.UnitTests Auth.UnitTests
     Provisioning.UnitTests
   dotnet test tests/Tcms.IntegrationTests --filter "TestCategory!~Awaits"
-  (cd .. && cp -n .env.example .env && docker compose up -d --build) && TCMS_TEST_TARGET=java dotnet test tests/Tcms.IntegrationTests --filter "TestCategory=BothBackends"
+  (cd .. && cp -n .env.example .env && TCMS_SOCIAL_GITHUB_CLIENT_ID=gh-client TCMS_SOCIAL_GITHUB_CLIENT_SECRET=gh-secret docker compose up -d --build) && TCMS_TEST_TARGET=java dotnet test tests/Tcms.IntegrationTests --filter "TestCategory=BothBackends"
   git diff --name-only "$(git log --diff-filter=A --format=%h -1 -- docs/plans/026-dotnet-port-identity-and-access.md)" HEAD -- backend-dotnet/src
     → the coverage floor over exactly those files, minus *.g.cs and scaffolded Persistence/ mappings, ≥ 80% branches
   docker compose -f ../deploy/local/docker-compose.yml up -d

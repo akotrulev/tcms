@@ -12,7 +12,8 @@ public static class IdentityServiceCollectionExtensions
     /// </summary>
     /// <remarks>
     /// The services are plan 026 Q1's <c>Pending*</c> stand-ins, each answering <see cref="NotImplementedException"/>
-    /// ("B2"), so the acceptance tests resolve them today; B2 replaces each registration with its port.
+    /// ("B2"), so the acceptance tests resolve them today; B2 replaces each registration with its port. Plan 026 Q2 added
+    /// <see cref="ISocialIdentityService"/>'s, answering "B4".
     /// </remarks>
     public static IServiceCollection AddTcmsIdentity(this IServiceCollection services)
     {
@@ -23,6 +24,7 @@ public static class IdentityServiceCollectionExtensions
         services.TryAddScoped<ICompanyMembershipRepository, PendingCompanyMembershipRepository>();
         services.TryAddScoped<IRoleAssignmentRepository, PendingRoleAssignmentRepository>();
         services.TryAddScoped<IAdminDirectory, PendingAdminDirectory>();
+        services.TryAddScoped<ISocialIdentityService, PendingSocialIdentityService>();
         return services;
     }
 }

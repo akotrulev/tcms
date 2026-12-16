@@ -2,20 +2,21 @@
 # qa-api-dotnet — orientation cache
 
 **Last verified:** 2026-12-17
-**Baseline commit:** `cb2914b0` (026 Q1's work sits uncommitted on top; the queue commits it)
+**Baseline commit:** `a4af660f` (026 Q2's work sits uncommitted on top; the queue commits it)
 **Fingerprints (sha256, first 12):** `backend-dotnet/global.json` d0f5d4db736c ·
 `backend-dotnet/Directory.Build.props` dcd495929003 · `backend-dotnet/Directory.Packages.props` 3bd60cf6933e ·
 `backend-dotnet/tests/Tcms.IntegrationTests/Tcms.IntegrationTests.csproj` 7278d0bae63e
 
 Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-dotnet-backend-foundation.md`
-(§5, D10, D17, D30–D35, Q1's and Q2's As built) and `docs/plans/026-dotnet-port-identity-and-access.md` (D12, D13,
-Q1's As built) outrank it. `backend/` is the Java backend — read it, never edit it.
+(§5, D10, D17, D30–D35, Q1's and Q2's As built) and `docs/plans/026-dotnet-port-identity-and-access.md` (D12–D15,
+Q1's and Q2's As built) outrank it. `backend/` is the Java backend — read it, never edit it.
 
 ## Version lane
 - `net10.0`, SDK 10.0.405 (`backend-dotnet/global.json`); central package management, warnings are errors,
   `var` is the house style (the codebase wins over api.md's "explicit types").
 - NUnit 4.6.1 (no Allure anywhere in the solution), RestSharp 114.1.0, Testcontainers.PostgreSql 4.17.0
   (`new PostgreSqlBuilder("postgres:17")`, `WithResourceMapping(bytes, FilePath.Of(path))`),
+  Testcontainers generic `new ContainerBuilder(image)` for `osixia/openldap:1.5.0` (arm64 ok),
   Microsoft.AspNetCore.Mvc.Testing 10.0.16 (stay on 10.x for net10), Microsoft.Extensions.TimeProvider.Testing 11.1.0,
   BCrypt.Net-Next 4.2.1 (test-only: the Java signs in `{bcrypt}` hashes only).
 - Analyzers: `VSTHRD103` flags sync `IsDBNull`/`GetFieldValue`/`TestContext.Out.WriteLine` and
@@ -27,10 +28,15 @@ Q1's As built) outrank it. `backend/` is the Java backend — read it, never edi
 ## Run (from `backend-dotnet/`)
 - `dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~Tenancy|FullyQualifiedName~Schema|FullyQualifiedName~Ops"`
   — Docker; 172 tests. On 2026-12-17: 170 green, `Ops/UnknownPathTests` (2) red on the sign-in 501 until 026 B3.
-- `… --filter "FullyQualifiedName~.Auth.|FullyQualifiedName~.Identity."` — 026's identity/access tests (124 after
-  Q1); red on 501 / `NotImplementedException: B2` until B2/B3, three on 404 until B3 (026 D13).
-- `TCMS_TEST_TARGET=java … --filter "TestCategory=BothBackends"` — needs `docker compose up -d --build` at the
-  repo root (`.env` from `.env.example`); DotnetOnly fixtures are ignored, no container starts; Java owner
+- `… --filter "FullyQualifiedName~.Auth.|FullyQualifiedName~.Identity."` — 026's identity/access tests (205 after
+  Q2: Q1's 124 + Q2's 81); red on 501 / `NotImplementedException: B2|B4` until B2–B4, three on 404 until B3 (026 D13).
+- `… --filter "FullyQualifiedName~Sso|FullyQualifiedName~Ldap|FullyQualifiedName~Social|FullyQualifiedName~IdentityProvider"`
+  — 86: Q2's 81 (49 on 501, 32 on NIE B4 until B4) + 025's 5 `LdapSchemaTests` (green). Needs Docker (OpenLDAP).
+- A test name containing `Tenancy`, `Schema` or `Ops` joins the 025 filter: don't (Q2 renamed `Tenancy_` → `CrossCompany_`).
+- `TCMS_TEST_TARGET=java … --filter "TestCategory=BothBackends"` — needs
+  `TCMS_SOCIAL_GITHUB_CLIENT_ID=gh-client TCMS_SOCIAL_GITHUB_CLIENT_SECRET=gh-secret docker compose up -d --build` at the
+  repo root (`.env` from `.env.example`; without GitHub configured `SocialControllerTests` fails, 026 D14); 97 in
+  `(.Auth.|.Identity.)&BothBackends` after Q2; DotnetOnly fixtures are ignored, no container starts; Java owner
   connection from `TCMS_TEST_OWNER_CONNECTION` or the repo root `.env` / `.env.example`.
 - Classify reds from a TRX (`--logger "trx;LogFileName=/tmp/x.trx"`), not the console tail.
 
@@ -55,6 +61,17 @@ Q1's As built) outrank it. `backend/` is the Java backend — read it, never edi
   `AuthLimitsBinding` (`Tcms:RateLimit:*`) and `ClientAddressSeam` (`X-Test-Client-Address` → RemoteIpAddress) for
   limit fixtures on their own host; `LimitRefusal`. Clients: `Me`, `ApiTokens` (`IssueForCiAsync`), `Projects`,
   `Operations` (`SweepAsync` over `ContractDocument.ReadOperations`).
+- 026 Q2 federation seams: `TestCertificateAuthority.ForThisRun` (per-run root; `IssueServerCertificate`,
+  `RootPemPath`, `TrustInHttpClients` → every `IHttpClientFactory` handler), `InProcessHttpsServer`,
+  `StubOidcIssuer.StartAsync(target, clock)` (`WillIssue`), `StubGithub.StartAsync(target)` (`NewSubject`,
+  `WillAssert`), `LdapDirectoryFixture.StartAsync` (`UrlFor(target)`: ldaps 127.0.0.1 on .NET, plain ldap
+  host.docker.internal on Java; `AddPersonAsync`, `ChangeMailAsync`), `ProviderSecretSealer` (Java layout),
+  `Seed.Federation.cs` (`OidcProviderAsync`, `DirectoryProviderAsync(DirectoryProviderRow)`, identities, attempts),
+  `FederationProbe`, `FederationFlow` (instance scope), `BrowserRedirect.Expect` (clients assert the 302),
+  `SocialSettings`, `SocialClaimsBuilder`, `IdentityProviderBodies`; clients `Sso`, `Ldap`, `Social`,
+  `SocialIdentities(token)`, `IdentityProviders(token)`; `BothBackendsTest.IssuedSessionAsync`, `Federation`;
+  `Target.HostSeenByTheBackend` / `DoubleListenAddress`; `IntegrationSuite.ProviderSecretKey()`. Every host sets
+  `Tcms:Auth:ProviderSecretKey`, `Tcms:Auth:Ldap:TrustedCaFile` and the GitHub pair. No client follows redirects (D15).
 - `Seed`: company, project, suite, case, company/project defaults, user, `SignInUserAsync(password)`; each
   company-owned insert sets the GUC in its own transaction.
 - Schema: `CatalogProbe` (superuser catalogue reads), `SqlSession` (per-role session with params), `MappedModel`
@@ -72,6 +89,9 @@ Q1's As built) outrank it. `backend/` is the Java backend — read it, never edi
   `prod`): a test needing the Java test's own limits or addresses is DotnetOnly (026 D12).
 - Java compose JWT: HS256 over the UTF-8 bytes of `TCMS_JWT_SECRET`, issuer `tcms`, claims iss/sub/iat/exp/jti/pv/co.
 - Java health body carries `groups`; .NET's does not (D34). Unknown-path Problem bodies are identical.
+- Java runtime gates: OIDC issuers must be https (and the JVM trusts only its default store), GitHub URLs are
+  hard-coded, LDAP trusts the JVM truststore (no CA column); so SSO and the social service are DotnetOnly (026 D14).
+- The OpenLDAP container needs the people OU added after start; `LDAPTLS_REQCERT=never` only in its own wait command.
 - `doc_page.path` is `ltree`: bind with `CAST(@p AS ltree)`.
 - The app clock is `MicrosecondTimeProvider` (D35); the harness host replaces it with a fake.
 - DbUp's journal (`schema_versions`) has no installer column; the owner of the table is the proof.

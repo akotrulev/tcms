@@ -10,7 +10,8 @@ namespace Tcms.IntegrationTests.Harness;
 /// <summary>
 /// The .NET host in process, connected as <c>tcms_app</c> through <c>ConnectionStrings:App</c> — the one
 /// key the host validates on start and refuses to boot without (plan 025 D24). The host never migrates and
-/// is never handed the owner. <see cref="TimeProvider"/> is the factory's <see cref="FakeTimeProvider"/>, unless
+/// is never handed the owner. Every host trusts the run's <see cref="TestCertificateAuthority"/> (outbound HTTP and the
+/// directory) and has GitHub sign-in configured, as the Java gate's compose stack does (plan 026 D14). <see cref="TimeProvider"/> is the factory's <see cref="FakeTimeProvider"/>, unless
 /// <paramref name="productionClock"/> keeps the host's own registration; <paramref name="customize"/> adds a
 /// fixture's settings and services after the factory's.
 /// </summary>
@@ -27,6 +28,13 @@ public sealed class TcmsAppFactory(
     /// </summary>
     public string SessionSigningKey { get; } = Convert.ToBase64String(System.Security.Cryptography.RandomNumberGenerator.GetBytes(48));
 
+    /// <summary>
+    /// The host's identity-provider secret key, <c>Tcms:Auth:ProviderSecretKey</c> (plan 026 §5, D4): base64 of 32
+    /// random bytes per factory, known to the suite so <see cref="ProviderSecretSealer"/> can seal a seeded provider's
+    /// secret.
+    /// </summary>
+    public string ProviderSecretKey { get; } = Convert.ToBase64String(System.Security.Cryptography.RandomNumberGenerator.GetBytes(32));
+
     /// <summary>Starts the host now, so a refused configuration fails the fixture rather than its first test.</summary>
     public void Start() => _ = Services;
 
@@ -34,6 +42,14 @@ public sealed class TcmsAppFactory(
     {
         builder.UseSetting("ConnectionStrings:App", appConnectionString);
         builder.UseSetting("Tcms:Auth:Jwt:Secret", SessionSigningKey);
+        builder.UseSetting("Tcms:Auth:ProviderSecretKey", ProviderSecretKey);
+        builder.UseSetting("Tcms:Auth:Ldap:TrustedCaFile", TestCertificateAuthority.ForThisRun.RootPemPath);
+        foreach (var (key, value) in SocialSettings.GithubOnly)
+        {
+            builder.UseSetting(key, value);
+        }
+
+        builder.ConfigureTestServices(TestCertificateAuthority.ForThisRun.TrustInHttpClients);
         if (!productionClock)
         {
             builder.ConfigureTestServices(services =>

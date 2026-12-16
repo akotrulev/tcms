@@ -11,6 +11,20 @@ namespace Tcms.IntegrationTests.Harness;
 /// </summary>
 public static class SessionTokenForger
 {
+    /// <summary>The <c>iss</c> both backends sign and require.</summary>
+    public const string Issuer = "tcms";
+
+    /// <summary>The <c>sub</c> and <c>co</c> claims of <paramref name="token"/>, read without checking its signature.</summary>
+    public static (Guid UserId, Guid? CompanyId) SubjectOf(string token)
+    {
+        ArgumentNullException.ThrowIfNull(token);
+        var payload = token.Split('.')[1].Replace('-', '+').Replace('_', '/');
+        var padded = payload.PadRight(payload.Length + ((4 - (payload.Length % 4)) % 4), '=');
+        using var claims = JsonDocument.Parse(Convert.FromBase64String(padded));
+        var company = claims.RootElement.TryGetProperty("co", out var co) && co.ValueKind == JsonValueKind.String ? co.GetGuid() : (Guid?)null;
+        return (claims.RootElement.GetProperty("sub").GetGuid(), company);
+    }
+
     public static string Sign(string signingKey, SessionClaims claims)
     {
         ArgumentNullException.ThrowIfNull(signingKey);

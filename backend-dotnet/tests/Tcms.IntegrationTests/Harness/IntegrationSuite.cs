@@ -36,6 +36,15 @@ public sealed class IntegrationSuite : IAsyncDisposable
         ?? ComposeEnvironment.Read().GetValueOrDefault("TCMS_JWT_SECRET")
         ?? throw new InvalidOperationException("TCMS_JWT_SECRET is in neither .env nor .env.example.");
 
+    /// <summary>
+    /// The key the target seals identity-provider secrets with (plan 026 Q2): the .NET host's own, or the Java stack's
+    /// <c>TCMS_IDENTITY_SECRET_KEY</c> from what compose read. Read when asked, never at start.
+    /// </summary>
+    public string ProviderSecretKey() =>
+        App?.ProviderSecretKey
+        ?? ComposeEnvironment.Read().GetValueOrDefault("TCMS_IDENTITY_SECRET_KEY")
+        ?? throw new InvalidOperationException("TCMS_IDENTITY_SECRET_KEY is in neither .env nor .env.example.");
+
     /// <summary>The target's clock: the .NET host's fake one, or the machine's for the Java stack.</summary>
     public DateTimeOffset Now() => App?.Time.GetUtcNow() ?? TimeProvider.System.GetUtcNow();
 

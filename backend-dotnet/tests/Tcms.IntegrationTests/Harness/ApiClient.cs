@@ -31,6 +31,16 @@ public sealed class ApiClient : IDisposable
 
     public MeClient Me(string token) => new(this, token);
 
+    public SsoClient Sso => new(this);
+
+    public LdapClient Ldap => new(this);
+
+    public SocialClient Social => new(this);
+
+    public SocialIdentityClient SocialIdentities(string token) => new(this, token);
+
+    public IdentityProviderClient IdentityProviders(string token) => new(this, token);
+
     public ApiTokenClient ApiTokens(string token) => new(this, token);
 
     public ProjectClient Projects(string token) => new(this, token);
@@ -44,12 +54,22 @@ public sealed class ApiClient : IDisposable
     /// <summary>The trace id every request of this client carries.</summary>
     public string TraceId => traceId;
 
+    /// <summary>
+    /// Over <paramref name="host"/>'s in-memory handler, redirects not followed: a <c>302</c> is an answer to assert,
+    /// as it is over the network to Java (plan 026 Q2).
+    /// </summary>
+    public static ApiClient ForHost(Microsoft.AspNetCore.Mvc.Testing.WebApplicationFactory<Program> host)
+    {
+        ArgumentNullException.ThrowIfNull(host);
+        return ForDotnet(host.CreateClient(new Microsoft.AspNetCore.Mvc.Testing.WebApplicationFactoryClientOptions { AllowAutoRedirect = false }));
+    }
+
     /// <summary>Over the factory's in-memory handler; the client does not own it.</summary>
     public static ApiClient ForDotnet(HttpClient httpClient) =>
         new(new RestClient(httpClient, new RestClientOptions(httpClient.BaseAddress!) { ThrowOnAnyError = false }));
 
     public static ApiClient ForJava(Uri baseUrl) =>
-        new(new RestClient(new RestClientOptions(baseUrl) { ThrowOnAnyError = false }));
+        new(new RestClient(new RestClientOptions(baseUrl) { ThrowOnAnyError = false, FollowRedirects = false }));
 
     /// <summary>Sends <paramref name="request"/> and returns the response whatever its status.</summary>
     public Task<RestResponse> ExecuteAsync(RestRequest request, CancellationToken cancellationToken)

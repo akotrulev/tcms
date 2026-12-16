@@ -2155,25 +2155,25 @@ com.tcms.auth.JwtPropertiesTest	auth	pending
 com.tcms.auth.JwtPropertiesTest.BindJwtProperties	auth	pending		
 com.tcms.auth.LdapDirectoryTest	auth	pending		
 com.tcms.auth.LdapDirectoryTest.TrustingTheTestServer	auth	pending		
-com.tcms.auth.LdapLoginEndpointTest	auth	pending		
-com.tcms.auth.LdapLoginEndpointTest.TrustingTheTestDirectory	auth	pending		
+com.tcms.auth.LdapLoginEndpointTest	auth	ported	Tcms.IntegrationTests.Auth.LdapLoginEndpointTests	BothBackends, proven on Java over the plain listener; ldaps on .NET (026 D14)
+com.tcms.auth.LdapLoginEndpointTest.TrustingTheTestDirectory	auth	ported	Tcms.IntegrationTests.Harness.TestCertificateAuthority	the host trusts the run root through Tcms:Auth:Ldap:TrustedCaFile, not a trust-all socket factory (026 D14)
 com.tcms.auth.OidcDiscoveryTest	auth	pending		
 com.tcms.auth.OidcIdTokenVerifierTest	auth	pending		
 com.tcms.auth.PublicRouteLimitFilterTest	auth	pending		
 com.tcms.auth.RateLimitTest	auth	ported	Tcms.IntegrationTests.Auth.RateLimitTests	DotnetOnly with the Java test's limits on its own host (AuthLimitsBinding); GET /projects/{projectId} instead of /cases (026 Q1, D12)
 com.tcms.auth.SignInGuardTest	auth	pending		
 com.tcms.auth.SignInLockoutTest	auth	ported	Tcms.IntegrationTests.Auth.SignInLockoutTests	DotnetOnly with the Java test's limits and client addresses on its own host (AuthLimitsBinding, ClientAddressSeam) (026 Q1, D12)
-com.tcms.auth.SocialControllerTest	auth	pending		
-com.tcms.auth.SocialControllerTest.Fixture	auth	pending		
-com.tcms.auth.SocialLoginServiceTest	auth	pending		
+com.tcms.auth.SocialControllerTest	auth	ported	Tcms.IntegrationTests.Auth.SocialControllerTests	BothBackends; GitHub configured on every host and on compose at the Java gate (026 D14)
+com.tcms.auth.SocialControllerTest.Fixture	auth	ported	Tcms.IntegrationTests.Harness.SeededAccount	the provisioned account a test signs in as (026 Q2)
+com.tcms.auth.SocialLoginServiceTest	auth	ported	Tcms.IntegrationTests.Auth.SocialLoginServiceTests	DotnetOnly, drives ISocialLoginService (B4); StubGithub and StubOidcIssuer replace the four Mockito beans (026 D14)
 com.tcms.auth.SocialPropertiesTest	auth	pending		
-com.tcms.auth.SsoFlowIntegrationTest	auth	pending		
-com.tcms.auth.SsoFlowIntegrationTest.LoopbackDiscovery	auth	pending		
-com.tcms.auth.SsoLoginAttemptPurgeTest	auth	pending		
-com.tcms.auth.StubIssuer	auth	pending		
-com.tcms.auth.TestClock	auth	pending		
-com.tcms.auth.TlsTestDirectory	auth	pending		
-com.tcms.auth.TlsTestDirectory.TrustAllSockets	auth	pending		
+com.tcms.auth.SsoFlowIntegrationTest	auth	ported	Tcms.IntegrationTests.Auth.SsoFlowTests	DotnetOnly (D14): the compose JVM refuses an http issuer and cannot trust a per-run root; driven over the two browser legs against an HTTPS StubOidcIssuer (026 Q2)
+com.tcms.auth.SsoFlowIntegrationTest.LoopbackDiscovery	auth	dropped		no exemption: the stub issuer speaks HTTPS and the host trusts the run root through TestCertificateAuthority.TrustInHttpClients (026 D14)
+com.tcms.auth.SsoLoginAttemptPurgeTest	auth	ported	Tcms.IntegrationTests.Auth.SsoLoginAttemptPurgeTests	DotnetOnly, drives ISsoLoginAttemptPurge (B4) once (026 Q2)
+com.tcms.auth.StubIssuer	auth	ported	Tcms.IntegrationTests.Harness.StubOidcIssuer	HTTPS over InProcessHttpsServer; iat/exp from the target clock (026 Q2, D14)
+com.tcms.auth.TestClock	auth	dropped		Microsoft.Extensions.Time.Testing.FakeTimeProvider, the host clock (TcmsAppFactory.Time)
+com.tcms.auth.TlsTestDirectory	auth	ported	Tcms.IntegrationTests.Harness.LdapDirectoryFixture	osixia/openldap:1.5.0 with a certificate from the run root (026 Q2)
+com.tcms.auth.TlsTestDirectory.TrustAllSockets	auth	dropped		trust-all replaced by the run root; see TestCertificateAuthority (026 D14)
 com.tcms.auth.TokenRateLimiterTest	auth	pending		
 com.tcms.auth.TokenRateLimiterTest.Spending	auth	pending		
 com.tcms.auth.TokenRateLimiterTest.RetryAfter	auth	pending		
@@ -2403,14 +2403,14 @@ com.tcms.identity.EffectiveRoleNamesTest.TheRanking	identity	pending
 com.tcms.identity.EffectiveRoleNamesTest.ForPerson	identity	pending		
 com.tcms.identity.FederatedIdentityServiceTest	identity	pending		
 com.tcms.identity.GranteeEndpointTest	identity	pending		
-com.tcms.identity.IdentityProviderEndpointTest	identity	pending		
-com.tcms.identity.IdentityProviderEndpointTest.Gate	identity	pending		
-com.tcms.identity.IdentityProviderEndpointTest.Registration	identity	pending		
-com.tcms.identity.IdentityProviderEndpointTest.Secret	identity	pending		
-com.tcms.identity.IdentityProviderEndpointTest.Validation	identity	pending		
-com.tcms.identity.IdentityProviderEndpointTest.Directories	identity	pending		
-com.tcms.identity.IdentityProviderEndpointTest.Tenancy	identity	pending		
-com.tcms.identity.IdentityProviderEndpointTest.EmailDomains	identity	pending		
+com.tcms.identity.IdentityProviderEndpointTest	identity	ported	Tcms.IntegrationTests.Identity.IdentityProviderEndpointTests	BothBackends, proven on Java; sessions signed as the target signs them (026 Q2)
+com.tcms.identity.IdentityProviderEndpointTest.Gate	identity	ported	Tcms.IntegrationTests.Identity.IdentityProviderEndpointTests	nested group, same class, name prefix (026 Q2)
+com.tcms.identity.IdentityProviderEndpointTest.Registration	identity	ported	Tcms.IntegrationTests.Identity.IdentityProviderEndpointTests	nested group, same class, name prefix (026 Q2)
+com.tcms.identity.IdentityProviderEndpointTest.Secret	identity	ported	Tcms.IntegrationTests.Identity.IdentityProviderEndpointTests	nested group, same class, name prefix (026 Q2)
+com.tcms.identity.IdentityProviderEndpointTest.Validation	identity	ported	Tcms.IntegrationTests.Identity.IdentityProviderEndpointTests	nested group, same class, name prefix (026 Q2)
+com.tcms.identity.IdentityProviderEndpointTest.Directories	identity	ported	Tcms.IntegrationTests.Identity.IdentityProviderEndpointTests	nested group, same class, name prefix (026 Q2)
+com.tcms.identity.IdentityProviderEndpointTest.Tenancy	identity	ported	Tcms.IntegrationTests.Identity.IdentityProviderEndpointTests	nested group, same class, name prefix (026 Q2)
+com.tcms.identity.IdentityProviderEndpointTest.EmailDomains	identity	ported	Tcms.IntegrationTests.Identity.IdentityProviderEndpointTests	nested group, same class, name prefix (026 Q2)
 com.tcms.identity.InvitationMailTest	identity	pending		
 com.tcms.identity.InvitationServiceTest	identity	pending		
 com.tcms.identity.InvitationServiceTest.Issuing	identity	pending		
@@ -2454,7 +2454,7 @@ com.tcms.identity.RoleGrantEndpointTest.Idempotence	identity	pending
 com.tcms.identity.RoleGrantEndpointTest.Validation	identity	pending		
 com.tcms.identity.RoleGrantEndpointTest.Revoking	identity	pending		
 com.tcms.identity.RoleGrantEndpointTest.Reads	identity	pending		
-com.tcms.identity.SocialIdentityServiceTest	identity	pending		
+com.tcms.identity.SocialIdentityServiceTest	identity	ported	Tcms.IntegrationTests.Identity.SocialIdentityServiceTests	DotnetOnly, drives ISocialIdentityService (B4) in the instance scope (026 Q2)
 com.tcms.identity.TeamEndpointTest	identity	pending		
 com.tcms.identity.TeamEndpointTest.Gate	identity	pending		
 com.tcms.identity.TeamEndpointTest.Writing	identity	pending		
