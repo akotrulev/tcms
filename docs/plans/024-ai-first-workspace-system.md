@@ -5,16 +5,18 @@ where AI does most of the routine work and people see what was done, what is pen
 them. Small teams build on one light board, a release is tested and closed inside the product, and a
 project has a Manager and Members and nothing more.
 
-**Status:** **Paused 2026-12-16 until plan 025 (the .NET backend rewrite) cuts over** — the user's
-call: every feature here changes the backend, and building one in Java would mean porting it twice.
-Do not start F1 before 025's cutover task lands. No feature specced yet. None on hold. Next: F1.
-Revised 2026-12-16: Q1 and Q3 are answered (D16, D17), and the way the owner's team tests a release
-today (a pack and a prompt per area, runbooks run by a tester's assistant, findings verified before
-they are logged) is written in as D18–D20, the widened F11 and the new F16 and F17. One question is
-left open, Q2, and it blocks no feature. §1, §3 and §5 still name the Java tree and the `be-java` and
-`qa-*-java` agents: they are re-based on the .NET tree and its agents when 025's cutover lands, before
-F1 runs. Unverified: nothing in this plan is built; Anvil `0.1.0` was never installed from its registry
-with a read token and never run against a real model provider (D16).
+**Status:** **Building is paused until the .NET rewrite cuts over** (plan 033; user, 2026-12-16): every
+feature here changes the backend, and building one in Java would mean porting it twice. **Every
+feature is planned for the .NET backend** (D25): §3 and §5 were re-based on it on 2026-12-16, and so
+were the two plans already written. Specced and planned: F1 (plan 034), F2 (plan 035); neither built.
+None on hold. Next: F3. Revised 2026-12-16: Q1 and Q3 are answered (D20, D21), and the way the owner's
+team tests a release today (a pack and a prompt per area, runbooks run by a tester's assistant,
+findings verified before they are logged) is written in as D22–D24, the widened F11 and the new F16 and
+F17. One question is left open, Q2, and it blocks no feature. Unverified: nothing in this plan is
+built; Anvil `0.1.0` was never installed from its registry with a read token and never run against a
+real model provider (D20); the .NET modules most features touch (`Tcms.Tracker`, `Tcms.Work`) are not
+ported yet (plan 030), so their folders in §3 are the Java packages' names, to be confirmed by the
+first feature session that reads them.
 
 **Mode:** EXISTING — code at `3fca2051` with plans 003–023 all filed in `docs/plans/implemented/`, and
 no system plan in `docs/plans/`.
@@ -24,7 +26,10 @@ no system plan in `docs/plans/`.
 ## 1. What already exists, and what is missing
 
 There is no foundation feature: the skeleton (API, web app, sign-in, tenancy, CI, the command line and
-the MCP tools) is built. Every row below was read in the code on 2026-11-28.
+the MCP tools) is built. Every row below was read in the code on 2026-11-28, in the Java backend. The
+.NET rewrite ports that code class for class (plan 025 D18), so each class a row cites is in
+`backend/src/Tcms.<Module>/` under the same name once the rewrite has cut over, and each gap is
+unchanged by it: the rewrite adds no feature (plan 025 §2).
 
 | Need | Today | Gap |
 |---|---|---|
@@ -191,6 +196,8 @@ hand-built tracker, and each new person is granted one of nine roles nobody can 
 - Work is sequential, one agent at a time — stated by the project's `CLAUDE.md`. ~~The gates run on
   `shanks`~~ → superseded 2026-12-16: the gates run locally (`CLAUDE.md`, "Run the gates locally").
 - The stack is inherited as detected; no version is upgraded by this plan.
+- The backend is the .NET one. No feature is planned or built against the Java backend — stated by
+  Aleksandar, 2026-12-16 (D25).
 
 ### Success
 
@@ -249,8 +256,8 @@ hand-built tracker, and each new person is granted one of nine roles nobody can 
 
 | Risk | Likelihood | Impact | Mitigation |
 |---|---|---|---|
-| ~~Anvil is pre-release, unpublished, and was never run against a real model provider~~ → 2026-12-16 (D16): Anvil `0.1.0` is published, and was still never installed from its registry with a read token nor run against a real model provider | M | H | F6's plan makes the first install and runs Anvil's own live checks first; every AI feature waits on F6 |
-| An assistant reports a run that did not happen as written, or a verdict reached through the API alone hides a broken screen (added 2026-12-16) | M | H | Every verdict names its run record and evidence and says whether a screen was checked; a finding is an issue only after a person verified it (D20); F16 asks which verdicts wait for the tester's own check |
+| ~~Anvil is pre-release, unpublished, and was never run against a real model provider~~ → 2026-12-16 (D20): Anvil `0.1.0` is published, and was still never installed from its registry with a read token nor run against a real model provider | M | H | F6's plan makes the first install and runs Anvil's own live checks first; every AI feature waits on F6 |
+| An assistant reports a run that did not happen as written, or a verdict reached through the API alone hides a broken screen (added 2026-12-16) | M | H | Every verdict names its run record and evidence and says whether a screen was checked; a finding is an issue only after a person verified it (D24); F16 asks which verdicts wait for the tester's own check |
 | The release flow (F8 to F12, F16, F17) sits behind F6 and F7, so a slip in Anvil delays the headline journey | M | H | F7's area, audience and stack can be set by hand and by an assistant; if Anvil slips, F7's fields are split from its AI so F8 to F10 can go ahead |
 | Collapsing the roles breaks the checks that compare the permission spec, its copies and the seeded rows | H | M | F1 rewrites the roles spec first and changes the seed and the comparison tests in the same plan |
 | Automatic work silently does not happen in a project with no server agent | M | M | Waiting work is shown as waiting, and any Member can run it on their own key (D2); F14 lists it |
@@ -266,37 +273,45 @@ hand-built tracker, and each new person is granted one of nine roles nobody can 
 
 | Dimension | Choice | Version | Why | Evidence |
 |---|---|---|---|---|
-| Backend runtime | Java, Gradle | 21 | Inherited | detected — `backend/build.gradle.kts:12` |
-| Backend framework | Spring Boot, Spring Modulith | 3.5.6 | Inherited | detected — `backend/gradle/libs.versions.toml:2`, `backend/build.gradle.kts:17` |
-| Datastore | PostgreSQL, Flyway owns the schema | 17, migrations at `V15` | Inherited; row-level security has no substitute | detected — `compose.yaml:32`, `backend/src/main/resources/db/migration/V15__project_color.sql` |
+| Backend runtime | .NET, C#, one solution (`Tcms.slnx`) | SDK 10.0.405, `net10.0` | The owner's rewrite of the Java backend (plans 025–033); ~~Java 21, Gradle~~ → superseded 2026-12-16 (D25) | detected — `backend-dotnet/global.json:3`, `backend-dotnet/Directory.Build.props:3` |
+| Backend framework | ASP.NET Core minimal APIs, EF Core on Npgsql, one class library per module | EF Core provider 10.0.4 | As above; ~~Spring Boot 3.5.6, Spring Modulith~~ → superseded 2026-12-16 (D25) | detected — `backend-dotnet/Directory.Packages.props:17`, `backend-dotnet/tests/Tcms.ArchitectureTests/ModuleRules.cs:14` |
+| Datastore | PostgreSQL; plain SQL migrations applied by DbUp through the `migrate` verb, as `tcms_owner` | 17, migrations at `V15`; DbUp 7.0.1 | Inherited; row-level security has no substitute. ~~Flyway owns the schema~~ → superseded 2026-12-16 (D25): the same SQL files, another runner | detected — `compose.yaml:32`, `backend-dotnet/db/migrations/V15__project_color.sql`, `backend-dotnet/Directory.Packages.props:18` |
 | Frontend | React, Vite, TypeScript, Tailwind, TanStack Query, React Router | 19.2, 8.2, 6.0, 4.3, 5, 7 | Inherited | detected — `frontend/package.json:49`, `:73`, `:72`, `:56`, `:42`, `:53` |
 | Agent tooling | `@tcms/client`, `@tcms/cli`, `@tcms/mcp` on Node | Node 22.12 or later, MCP SDK 1.32 | Inherited | detected — `packages/package.json:8`, `packages/mcp/package.json:23` |
-| Sign-in | The product's own sessions and API tokens; OpenID Connect, LDAP and social providers beside them | — | Inherited | detected — `backend/src/main/java/com/tcms/auth/JwtConfiguration.java:48`, `auth/ApiTokenAuthenticationFilter.java:84` |
-| File storage | The instance's local disk | — | Inherited | detected — `backend/src/main/java/com/tcms/storage/FilesystemAttachmentStore.java:28` |
-| AI runtime | Anvil gateway, a Node process beside the API | Anvil 0.1.0, pinned exactly, from GitHub Packages as `@akotrulev/*` (D16); Node 22 | The owner's own agent runtime: own-key chat, budgets and a usage record come with it | stated — Aleksandar, 2026-11-28; `proposed → approved` for the placement (D1); the release detected 2026-12-16 — `~/RiderProjects/anvil/docs/guides/releasing.md:30` |
+| Sign-in | The product's own sessions and API tokens; OpenID Connect, LDAP and social providers beside them | — | Inherited; ported unchanged by plan 026 | detected in the Java backend — `backend/src/main/java/com/tcms/auth/JwtConfiguration.java:48`, `auth/ApiTokenAuthenticationFilter.java:84`; stated for .NET — plan 026 §1 |
+| File storage | The instance's local disk | — | Inherited | detected — `backend-dotnet/src/Tcms.Storage/FilesystemAttachmentStore.cs` |
+| AI runtime | Anvil gateway, a Node process beside the API | Anvil 0.1.0, pinned exactly, from GitHub Packages as `@akotrulev/*` (D20); Node 22 | The owner's own agent runtime: own-key chat, budgets and a usage record come with it | stated — Aleksandar, 2026-11-28; `proposed → approved` for the placement (D1); the release detected 2026-12-16 — `~/RiderProjects/anvil/docs/guides/releasing.md:30` |
 | Model access | Through Anvil's model plug, on a person's own key or the project's server-agent key | — | No key of the instance's own is needed | stated — Aleksandar, 2026-11-28 (D2) |
 | Git host | GitHub, by inbound webhooks per project | — | Where the owner's teams keep code | `proposed → approved` (D8) |
 | CI | GitHub Actions on a self-hosted runner; ~~gates on `shanks`~~ → gates run locally since 2026-12-16 | — | Inherited | detected — `.github/workflows/ci.yml`, `CLAUDE.md` ("Run the gates locally") |
-| Observability | The health endpoint only | — | Inherited; no tracing library is in the build | detected — `backend/build.gradle.kts` |
+| Observability | OpenTelemetry traces, metrics and logs over OTLP, and the health endpoint | — | Plan 026 gives the .NET backend a telemetry base. ~~The health endpoint only~~ → superseded 2026-12-16 (D25) | stated — user, 2026-12-16 (plan 026 §1, tasks O1 and O2); not built on that date |
 
-**Version lane:** Java 21 with Spring Boot 3.5, Postgres 17, React 19, Node 22. Nothing is upgraded.
-The one new runtime dependency is Anvil, at one exact version across all its packages.
+**Version lane:** .NET 10 with EF Core 10, Postgres 17, React 19, Node 22 (~~Java 21 with Spring Boot
+3.5~~ → superseded 2026-12-16, D25). Nothing is upgraded by this plan. The one new runtime dependency
+is Anvil, at one exact version across all its packages.
+
+**Where the backend is.** Until the rewrite cuts over, the .NET tree is `backend-dotnet/` and `backend/`
+is Java. The cutover (plan 033) deletes the Java tree and renames `backend-dotnet/` to `backend/` (plan
+025 §3, row 9). No feature is built before then, so every tree below is written `backend/…` and means
+the .NET tree.
 
 ### Architecture
 
-**Style:** a modular monolith (Spring Modulith, one package per module) with one gateway process
-beside it for AI. The monolith is what exists; the gateway is earned because Anvil is TypeScript and
-the API is Java, and because the product already ships a Node MCP server the gateway can front.
+**Style:** a modular monolith (one class library per module, `Tcms.<Module>`, their references checked
+by an architecture test) with one gateway process beside it for AI. The monolith is what exists; the
+gateway is earned because Anvil is TypeScript and the API is .NET, and because the product already
+ships a Node MCP server the gateway can front.
 
-**Rejected:** calling a model from the Java backend (a second agent runtime to write and no own-key
+**Rejected:** calling a model from the backend (a second agent runtime to write and no own-key
 chat); the product running development agents itself (needs runners, repository access and cost
 controls it has none of); rewriting the 45 MCP tools into the gateway's process (the gateway fronts
 the existing server instead).
 
 **Patterns in play:**
 
-- Events between modules (`CompanyScopedEvent`) — inherited; cross-module calls outside the five
-  foundation modules are refused by `backend/src/test/java/com/tcms/architecture/ArchitectureRules.java:57`.
+- Events between modules, delivered per company through the outbox — inherited; a project reference
+  from one module to another outside the foundation projects is refused by
+  `backend-dotnet/tests/Tcms.ArchitectureTests/ModuleRules.cs:37`.
 - AI work as stored jobs — earned because unattended work has to survive a gateway restart and be
   visible while it waits for a key (D2).
 - AI reaches data only through the REST API and the existing tools, as the person who triggered it or
@@ -306,7 +321,7 @@ the existing server instead).
 
 | Module | Schema | Owning area | Public surface | Split trigger |
 |---|---|---|---|---|
-| `assist` (new) | Its own tables in the one database, `company_id` first like every other | Assistant | AI jobs and a project's server-agent settings, over the REST API; reacts to events from `tracker` | None met |
+| `Tcms.Assist` (new) | Its own tables in the one database, `company_id` first like every other | Assistant | AI jobs and a project's server-agent settings, over the REST API; reacts to events from `Tcms.Tracker` | None met |
 
 **Repository layout:** one repo: `backend/`, `frontend/`, `packages/` (`client`, `cli`, `mcp`, and the
 new `gateway`), `deploy/`, `docs/`.
@@ -314,7 +329,7 @@ new `gateway`), `deploy/`, `docs/`.
 ```mermaid
 flowchart LR
   P[Person in the browser] --> SPA[Web app]
-  SPA --> API[API, Spring Boot]
+  SPA --> API[API, ASP.NET Core]
   SPA --> GW[Assistant gateway, Anvil]
   A[A person's own assistant] --> GW
   GW --> MCP[MCP tools, packages/mcp]
@@ -330,20 +345,29 @@ flowchart LR
 
 | Area | Purpose | Serves | Trees | Agents |
 |---|---|---|---|---|
-| Shared surface | The contract, the schema, storage, the app shell, the command line and tools, deployment | all | `docs/specs/openapi.yaml`, `frontend/src/api/**`, `packages/client/**`, `packages/cli/**`, `packages/mcp/**`, `backend/src/main/resources/db/migration/**`, `backend/src/main/java/com/tcms/storage/**`, `frontend/src/app/**`, `frontend/src/components/**`, `frontend/src/lib/**`, `compose.yaml`, `deploy/**`, `.github/workflows/**`, `docs/features.md` | `tooling-engineer`, `data-architect`, `be-java`, `fe-react`, `devops-engineer` |
-| Access and project setup | Who may do what, and a project's own settings and lists | E1 | `backend/src/main/java/com/tcms/identity/**`, `backend/src/main/java/com/tcms/auth/**`, `backend/src/main/java/com/tcms/project/**`, `frontend/src/features/settings/**`, `frontend/src/features/admin/**`, `frontend/src/features/projects/**`, `docs/specs/2026-07-30-tcms-roles-permissions-naming.md`, `docs/specs/permission-matrix-summary.md` | `be-java`, `data-architect`, `fe-react`, `qa-api-java`, `qa-security` |
-| Work | Issues, their comments and the boards | E2, E4 | `backend/src/main/java/com/tcms/tracker/*.java`, `backend/src/main/java/com/tcms/tracker/board/**`, `backend/src/main/java/com/tcms/work/**`, `frontend/src/features/tracker/**`, `frontend/src/features/board/**` | `be-java`, `data-architect`, `fe-react`, `qa-api-java`, `qa-ui-java` |
-| Releases | Stacks, a release from open to closed, verdicts, and each area's pack, runbook, runs and findings (D18–D20) | E5 | `backend/src/main/java/com/tcms/tracker/release/**`, `frontend/src/features/releases/**` | `be-java`, `data-architect`, `fe-react`, `qa-api-java`, `qa-ui-java` |
-| Assistant | AI in the product: keys, the server agent, jobs, the in-app assistant | E3 | `packages/gateway/**` (new), `backend/src/main/java/com/tcms/assist/**` (new), `backend/src/main/java/com/tcms/tracker/agent/**`, `frontend/src/features/assistant/**` (new), `frontend/src/features/account/**` | `be-node`, `be-java`, `fe-react`, `tooling-engineer`, `devops-engineer`, `qa-llm-java` |
-| Test repository | Test cases, their areas and proposals | E5 | `backend/src/main/java/com/tcms/repository/**`, `frontend/src/features/cases/**`, `frontend/src/features/proposals/**` | `be-java`, `fe-react`, `qa-api-java` |
-| Integrations | Connections to outside systems, notifications | E4 | `backend/src/main/java/com/tcms/integration/**` | `be-java`, `qa-api-java`, `qa-security` |
-| Home and operations | The home feed; Time, Staffing, Clients and Billing | E6, E7 | `frontend/src/features/dashboard/**`, `backend/src/main/java/com/tcms/time/**`, `backend/src/main/java/com/tcms/staffing/**`, `backend/src/main/java/com/tcms/crm/**`, `backend/src/main/java/com/tcms/billing/**`, `frontend/src/features/time/**`, `frontend/src/features/staffing/**`, `frontend/src/features/clients/**`, `frontend/src/features/billing/**` | `be-java`, `fe-react`, `qa-api-java`, `qa-ui-java` |
+| Shared surface | The contract, the schema, storage, the app shell, the command line and tools, deployment | all | `docs/specs/openapi.yaml`, `frontend/src/api/**`, `packages/client/**`, `packages/cli/**`, `packages/mcp/**`, `backend/db/migrations/**`, `backend/src/Tcms.Storage/**`, `frontend/src/app/**`, `frontend/src/components/**`, `frontend/src/lib/**`, `compose.yaml`, `deploy/**`, `.github/workflows/**`, `docs/features.md` | `tooling-engineer`, `data-architect`, `be-dotnet`, `fe-react`, `devops-engineer` |
+| Access and project setup | Who may do what, and a project's own settings and lists | E1 | `backend/src/Tcms.Identity/**`, `backend/src/Tcms.Auth/**`, `backend/src/Tcms.Project/**`, `frontend/src/features/settings/**`, `frontend/src/features/admin/**`, `frontend/src/features/projects/**`, `docs/specs/2026-07-30-tcms-roles-permissions-naming.md`, `docs/specs/permission-matrix-summary.md` | `be-dotnet`, `data-architect`, `fe-react`, `qa-api-dotnet`, `qa-security` |
+| Work | Issues, their comments and the boards | E2, E4 | `backend/src/Tcms.Tracker/*.cs`, `backend/src/Tcms.Tracker/Board/**`, `backend/src/Tcms.Work/**`, `frontend/src/features/tracker/**`, `frontend/src/features/board/**` | `be-dotnet`, `data-architect`, `fe-react`, `qa-api-dotnet`, `qa-ui-dotnet` |
+| Releases | Stacks, a release from open to closed, verdicts, and each area's pack, runbook, runs and findings (D22–D24) | E5 | `backend/src/Tcms.Tracker/Release/**`, `frontend/src/features/releases/**` | `be-dotnet`, `data-architect`, `fe-react`, `qa-api-dotnet`, `qa-ui-dotnet` |
+| Assistant | AI in the product: keys, the server agent, jobs, the in-app assistant | E3 | `packages/gateway/**` (new), `backend/src/Tcms.Assist/**` (new), `backend/src/Tcms.Tracker/Agent/**`, `frontend/src/features/assistant/**` (new), `frontend/src/features/account/**` | `tooling-engineer` (the gateway, `packages/gateway/**`), `be-dotnet`, `fe-react`, `devops-engineer`, `qa-llm-dotnet` |
+| Test repository | Test cases, their areas and proposals | E5 | `backend/src/Tcms.Repository/**`, `frontend/src/features/cases/**`, `frontend/src/features/proposals/**` | `be-dotnet`, `fe-react`, `qa-api-dotnet` |
+| Integrations | Connections to outside systems, notifications | E4 | `backend/src/Tcms.Integration/**` | `be-dotnet`, `qa-api-dotnet`, `qa-security` |
+| Home and operations | The home feed; Time, Staffing, Clients and Billing | E6, E7 | `frontend/src/features/dashboard/**`, `backend/src/Tcms.Time/**`, `backend/src/Tcms.Staffing/**`, `backend/src/Tcms.Crm/**`, `backend/src/Tcms.Billing/**`, `frontend/src/features/time/**`, `frontend/src/features/staffing/**`, `frontend/src/features/clients/**`, `frontend/src/features/billing/**` | `be-dotnet`, `fe-react`, `qa-api-dotnet`, `qa-ui-dotnet` |
 
 Test design for every area is `qa-test-planner` and `qa-test-case-designer`; documentation is
-`documenter` or `feature-documenter`.
+`documenter` or `feature-documenter`. Every backend tree is .NET (D25): a feature's plan carries
+`be-dotnet` tasks, `data-architect` where the schema changes, and `qa-api-dotnet` for its API
+acceptance tests, written in `backend/tests/Tcms.IntegrationTests`. ~~`be-java`, `qa-api-java`,
+`qa-ui-java`, `qa-llm-java`~~ → superseded 2026-12-16: those plugins were removed from the project
+that day. The gateway is `tooling-engineer`'s (D27); ~~`be-node`~~ → superseded 2026-12-16: no agent
+of that name is in the catalogue.
+
+`Tcms.Tracker`'s folders `Board/`, `Release/` and `Agent/` are the Java sub-packages' names. Plan 030,
+which ports that module, had not run on 2026-12-16, so the first feature session to plan against one
+confirms the folder in the tree and corrects this table and §5 with a dated `D<n>` if it differs.
 
 **Capabilities with no agent:** ~~publishing Anvil's first release (Q1) is the owner's own step in the
-Anvil repository~~ → done 2026-11-28 (D16); issuing the read token this repository, its CI and the lab
+Anvil repository~~ → done 2026-11-28 (D20); issuing the read token this repository, its CI and the lab
 install Anvil with is the owner's step, written into F6's plan as a human task. Creating the GitHub webhook and its secret in each repository is a person's step,
 written into F5's plan as a human task.
 
@@ -362,19 +386,19 @@ product's own session and calls the API as that person, or as the project's serv
 
 | Entity | Owner area | One line |
 |---|---|---|
-| Role grant | Access and project setup | A person or team holding Manager or Member on a project, or a company role |
+| Role grant | Access and project setup | A person holding Manager, or a person or team holding Member, on a project; a Member grant on every project of the company; or a company role (D16) |
 | Issue | Work | A unit of work with a key, a status, one stack, an area and an audience |
 | Issue dependency | Work | One issue needing another, across stacks: they ship together |
-| Attachment | Shared surface | A stored file hanging off an issue, a comment, a verdict or any earlier owner |
+| Attachment | Shared surface | A stored file hanging off an issue, a comment, a verdict or any earlier owner; a draft until the text naming it is saved (D18) |
 | Repository | Access and project setup | Where a project's code is; a hint for an issue's stack and the target of a webhook |
 | Stack | Releases | One separately released part of a project's product, with exactly one open release |
 | Release | Releases | A stack's set of issues, Open, then Cut, then Closed |
-| Verdict | Releases | A tester's pass or fail on one issue of a cut release, with a note and evidence; it names the run it came from and whether a screen was checked (D18) |
-| Area | Access and project setup | One of a project's functional areas; one list for issues, test cases and release sections, and what a runbook belongs to (D19) |
-| Pack | Releases | For one area of one cut release: what to check, and the prompt a tester's assistant runs (D18) |
-| Runbook | Releases | An area's executable test script, kept from release to release and extended at each cut (D19) |
-| Run record | Releases | One run of an area's runbook for one cut release: who ran it, on which build, each test's result and evidence (D19) |
-| Finding | Releases | Something a run saw go wrong, as a full report; a bug or a question, and an issue only once a person verified it (D20) |
+| Verdict | Releases | A tester's pass or fail on one issue of a cut release, with a note and evidence; it names the run it came from and whether a screen was checked (D22) |
+| Area | Access and project setup | One of a project's functional areas; one list for issues, test cases and release sections, and what a runbook belongs to (D23) |
+| Pack | Releases | For one area of one cut release: what to check, and the prompt a tester's assistant runs (D22) |
+| Runbook | Releases | An area's executable test script, kept from release to release and extended at each cut (D23) |
+| Run record | Releases | One run of an area's runbook for one cut release: who ran it, on which build, each test's result and evidence (D23) |
+| Finding | Releases | Something a run saw go wrong, as a full report; a bug or a question, and an issue only once a person verified it (D24) |
 | AI job | Assistant | One piece of AI work, with who triggered it, whose key it runs on and whether it is waiting |
 | Server agent | Assistant | A project's own AI configuration, set by a Manager |
 
@@ -382,15 +406,15 @@ product's own session and calls the API as that person, or as the project's serv
 
 | Concern | Convention |
 |---|---|
-| Contract | `docs/specs/openapi.yaml` first, both generated copies regenerated, both sides adapted in one commit (`CLAUDE.md`, "Working agreement") |
-| Error envelope | `application/problem+json` on every refusal: `backend/src/main/java/com/tcms/api/Problem.java:14`, `api/ProblemWriter.java:43` |
-| Ids | UUID in every path and foreign key; a per-project key (`ACME-124`) is what people type |
+| Contract | `docs/specs/openapi.yaml` first, all three generated copies regenerated (the two TypeScript ones and the C# models, `dotnet run --project tools/Tcms.ContractGen`), every side adapted in one commit (`CLAUDE.md`, "Working agreement"). A contract operation with no endpoint answers `501` from the contract stub table, so a plan's stub task writes no handler (plan 025 D9) |
+| Error envelope | `application/problem+json` on every refusal, through `Tcms.Http`'s problem helpers (plan 025 §6); ~~`backend/src/main/java/com/tcms/api/Problem.java:14`~~ → the Java class it ports |
+| Ids | UUID in every path and foreign key, UUIDv7 from the injected `IIdGenerator` (plan 025 D11); a per-project key (`ACME-124`) is what people type |
 | Pagination | `{ items, page, size, total }`: `docs/specs/openapi.yaml:31` |
-| Dates and time zones | Instants in UTC; calendar dates as dates with no time: `backend/src/main/java/com/tcms/tracker/Issue.java:126`, `:186` |
+| Dates and time zones | Instants in UTC; calendar dates as dates with no time; the clock is the injected `TimeProvider`, never `DateTime.UtcNow` (plan 025 D11) |
 | Tenancy | `company_id` first on every company-owned table, forced row-level security, company taken from the session only: `docs/specs/tenancy-invariants.md`. The gateway holds no data of its own outside it |
-| Config and secrets | A required property is `${VAR}` with no colon (`CLAUDE.md`); a stored secret goes through `backend/src/main/java/com/tcms/integration/SecretCipher.java`; a person's own model key is never stored by the product |
-| Migrations | Continue from `V16`. Rebuild is allowed (D5): a migration may drop or replace seeded roles, statuses and boards without carrying rows over |
-| Telemetry base | None in the backend today and none added by this plan. AI usage is recorded by Anvil's own usage record, per person and per project |
+| Config and secrets | Options classes bound from configuration and validated at start; a required value has no default and its absence stops the host. ~~A required property is `${VAR}` with no colon~~ → that was Spring's trap and does not apply to .NET. A stored secret goes through the ported `SecretCipher` (`Tcms.Integration`, plan 029); a person's own model key is never stored by the product |
+| Migrations | Plain SQL files in `backend/db/migrations/`, applied by DbUp as `tcms_owner`; an entity is re-scaffolded from the migrated database, never hand-edited (plan 025 D5, D16). Continue from `V19`; F1 takes `V16` (D17), F2 takes `V17`–`V18` (D19). Rebuild is allowed (D5): a migration may drop or replace seeded roles, statuses and boards without carrying rows over |
+| Telemetry base | OpenTelemetry traces, metrics and logs in the .NET backend, one naming scheme (plan 026 §4). A feature whose plan adds or changes service behaviour names its spans and metrics, and its gate task runs the telemetry smoke. ~~None in the backend today and none added by this plan~~ → superseded 2026-12-16 (D25). AI usage is recorded by Anvil's own usage record, per person and per project |
 | App shell | The 48px top bar with launcher, project switcher and project tabs: `frontend/src/app/TopBar.tsx`. New screens are tabs or launcher entries, never a second shell |
 
 ## 4. Epics
@@ -409,26 +433,26 @@ product's own session and calls the API as that person, or as the project's serv
 
 | Feature | Epic | Areas and trees | Depends on | Refined beside | Built beside |
 |---|---|---|---|---|---|
-| F1 Two project roles | E1 | Access and project setup: `backend/src/main/java/com/tcms/identity/**`, `backend/src/main/java/com/tcms/auth/**`, `frontend/src/features/settings/**`, `docs/specs/2026-07-30-tcms-roles-permissions-naming.md`, `docs/specs/permission-matrix-summary.md`. Shared surface: `docs/specs/openapi.yaml`, `backend/src/main/resources/db/migration/**`, `frontend/src/lib/**`, `packages/mcp/**` | — | — | — |
-| F2 Media on issues and comments | E2 | Work: `backend/src/main/java/com/tcms/tracker/*.java`, `frontend/src/features/tracker/**`. Shared surface: `backend/src/main/java/com/tcms/storage/**`, `docs/specs/openapi.yaml`, `backend/src/main/resources/db/migration/**`, `packages/mcp/**`, `packages/cli/**` | F1 — who may attach and delete | F3, F4, F5, F6, F15 | — |
-| F3 Stacks, each with one open release | E5 | Releases: `backend/src/main/java/com/tcms/tracker/release/**`, `frontend/src/features/releases/**`. Access and project setup: `backend/src/main/java/com/tcms/project/**`, `frontend/src/features/settings/**`. Shared surface: `docs/specs/openapi.yaml`, `backend/src/main/resources/db/migration/**` | F1 — a Manager configures stacks | F2, F6, F15 | — |
-| F4 The three-column board | E4 | Work: `backend/src/main/java/com/tcms/tracker/board/**`, `backend/src/main/java/com/tcms/work/**`, `frontend/src/features/board/**`. Shared surface: `docs/specs/openapi.yaml`, `backend/src/main/resources/db/migration/**`, `packages/mcp/**` | F3 — the Stack and the open release the third column shows | F2, F6, F15 | — |
-| F5 Cards follow pull requests | E4 | Integrations: `backend/src/main/java/com/tcms/integration/**`. Work: `backend/src/main/java/com/tcms/tracker/*.java`. Access and project setup: `frontend/src/features/settings/**`. Shared surface: `docs/specs/openapi.yaml`, `backend/src/main/resources/db/migration/**` | F4 — the statuses a pull request moves a card between | F2, F6, F15 | — |
-| F6 Connect AI | E3 | Assistant: `packages/gateway/**`, `backend/src/main/java/com/tcms/assist/**`, `frontend/src/features/assistant/**`, `frontend/src/features/account/**`. Shared surface: `docs/specs/openapi.yaml`, `backend/src/main/resources/db/migration/**`, `frontend/src/app/**`, `compose.yaml`, `deploy/**` | F1 — a Manager sets up the server agent, and the roles the tools are filtered by | F2, F3, F4, F5, F15 | — |
-| F7 Area, audience and stack sorted automatically | E3 | Work: `backend/src/main/java/com/tcms/tracker/*.java`, `frontend/src/features/tracker/**`. Access and project setup: `backend/src/main/java/com/tcms/project/**`. Test repository: `backend/src/main/java/com/tcms/repository/**`. Assistant: `backend/src/main/java/com/tcms/assist/**`, `packages/gateway/**`. Shared surface: `docs/specs/openapi.yaml`, `backend/src/main/resources/db/migration/**` | F6 — AI jobs and whose key they run on; F3 — the Stack an issue is tagged with | F15 | — |
-| F8 Cut a release | E5 | Releases: `backend/src/main/java/com/tcms/tracker/release/**`, `frontend/src/features/releases/**`. Work: `frontend/src/features/board/**`. Shared surface: `docs/specs/openapi.yaml`, `backend/src/main/resources/db/migration/**`, `packages/mcp/**` | F4 — the In release column the cut is made from; F7 — the area and audience a cut release is grouped by | F15 | — |
-| F9 Issues that ship together | E5 | Work: `backend/src/main/java/com/tcms/tracker/*.java`, `frontend/src/features/tracker/**`, `frontend/src/features/board/**`. Releases: `backend/src/main/java/com/tcms/tracker/release/**`. Shared surface: `docs/specs/openapi.yaml`, `backend/src/main/resources/db/migration/**` | F8 — the cut that warns | F15 | — |
-| F10 Test and close a cut release | E5 | Releases: `backend/src/main/java/com/tcms/tracker/release/**`, `frontend/src/features/releases/**`. Shared surface: `backend/src/main/java/com/tcms/storage/**`, `docs/specs/openapi.yaml`, `backend/src/main/resources/db/migration/**`, `packages/mcp/**` | F8 — a cut release to test; F2 — media as a verdict's evidence | F15 | — |
-| F11 What to check and a run prompt for each area at the cut | E5 | Releases: `backend/src/main/java/com/tcms/tracker/release/**`, `frontend/src/features/releases/**`. Assistant: `backend/src/main/java/com/tcms/assist/**`, `packages/gateway/**`. Shared surface: `docs/specs/openapi.yaml`, `backend/src/main/resources/db/migration/**`, `packages/mcp/**` | F10 — the tester's view the conditions appear in; F6 — AI jobs | F15 | — |
-| F16 Runbooks run by an assistant and reported back | E5 | Releases: `backend/src/main/java/com/tcms/tracker/release/**`, `frontend/src/features/releases/**`. Shared surface: `backend/src/main/java/com/tcms/storage/**`, `docs/specs/openapi.yaml`, `backend/src/main/resources/db/migration/**`, `packages/mcp/**`, `packages/cli/**`, `packages/client/**` | F11 — the pack and the prompt a run starts from; F10 — the verdicts and evidence a run fills in | F15 | — |
-| F17 Findings verified before they are logged | E5 | Releases: `backend/src/main/java/com/tcms/tracker/release/**`, `frontend/src/features/releases/**`. Work: `backend/src/main/java/com/tcms/tracker/*.java`, `frontend/src/features/tracker/**`. Shared surface: `docs/specs/openapi.yaml`, `backend/src/main/resources/db/migration/**`, `packages/mcp/**` | F16 — the run record and evidence a finding comes from | F15 | — |
-| F12 Test cases mapped to issues by area | E5 | Test repository: `backend/src/main/java/com/tcms/repository/**`, `frontend/src/features/cases/**`, `frontend/src/features/proposals/**`. Releases: `backend/src/main/java/com/tcms/tracker/release/**`, `frontend/src/features/releases/**`. Assistant: `backend/src/main/java/com/tcms/assist/**`. Shared surface: `docs/specs/openapi.yaml`, `backend/src/main/resources/db/migration/**` | F7 — the shared Area list; F10 — the verdict a case result sits beside | F15 | — |
-| F13 Story refinement proposals | E3 | Work: `backend/src/main/java/com/tcms/tracker/*.java`, `frontend/src/features/tracker/**`, `frontend/src/features/board/**`. Assistant: `backend/src/main/java/com/tcms/assist/**`, `packages/gateway/**`. Shared surface: `docs/specs/openapi.yaml`, `backend/src/main/resources/db/migration/**`, `packages/mcp/**` | F4 — the refinement board; F6 — AI jobs | F15 | — |
-| F14 What happened and what needs you | E6 | Home and operations: `frontend/src/features/dashboard/**`. Work: `frontend/src/features/board/**`. Assistant: `backend/src/main/java/com/tcms/assist/**`. Shared surface: `docs/specs/openapi.yaml`, `frontend/src/app/**`, `packages/mcp/**` | F10 — failed verdicts that wait on a person; F13 — proposals that wait on a person; F17 — findings that wait to be verified | F15 | — |
-| F15 Operations modules a company can switch off | E7 | Home and operations: `backend/src/main/java/com/tcms/time/**`, `backend/src/main/java/com/tcms/staffing/**`, `backend/src/main/java/com/tcms/crm/**`, `backend/src/main/java/com/tcms/billing/**`, `frontend/src/features/time/**`, `frontend/src/features/staffing/**`, `frontend/src/features/clients/**`, `frontend/src/features/billing/**`. Shared surface: `docs/specs/openapi.yaml`, `backend/src/main/resources/db/migration/**`, `frontend/src/app/**` | F1 — the company roles the switch sits behind | F2, F3, F4, F5, F6, F7, F8, F9, F10, F11, F16, F17, F12, F13, F14 | — |
+| F1 Two project roles | E1 | Access and project setup: `backend/src/Tcms.Identity/**`, `backend/src/Tcms.Auth/**`, `frontend/src/features/settings/**`, `docs/specs/2026-07-30-tcms-roles-permissions-naming.md`, `docs/specs/permission-matrix-summary.md`. Shared surface: `docs/specs/openapi.yaml`, `backend/db/migrations/**`, `frontend/src/lib/**`, `packages/mcp/**` | — | — | — |
+| F2 Media on issues and comments | E2 | Work: `backend/src/Tcms.Tracker/*.cs`, `frontend/src/features/tracker/**`. Shared surface: `backend/src/Tcms.Storage/**`, `docs/specs/openapi.yaml`, `backend/db/migrations/**`, `packages/mcp/**`, `packages/cli/**` | F1 — who may attach and delete | F3, F4, F5, F6, F15 | — |
+| F3 Stacks, each with one open release | E5 | Releases: `backend/src/Tcms.Tracker/Release/**`, `frontend/src/features/releases/**`. Access and project setup: `backend/src/Tcms.Project/**`, `frontend/src/features/settings/**`. Shared surface: `docs/specs/openapi.yaml`, `backend/db/migrations/**` | F1 — a Manager configures stacks | F2, F6, F15 | — |
+| F4 The three-column board | E4 | Work: `backend/src/Tcms.Tracker/Board/**`, `backend/src/Tcms.Work/**`, `frontend/src/features/board/**`. Shared surface: `docs/specs/openapi.yaml`, `backend/db/migrations/**`, `packages/mcp/**` | F3 — the Stack and the open release the third column shows | F2, F6, F15 | — |
+| F5 Cards follow pull requests | E4 | Integrations: `backend/src/Tcms.Integration/**`. Work: `backend/src/Tcms.Tracker/*.cs`. Access and project setup: `frontend/src/features/settings/**`. Shared surface: `docs/specs/openapi.yaml`, `backend/db/migrations/**` | F4 — the statuses a pull request moves a card between | F2, F6, F15 | — |
+| F6 Connect AI | E3 | Assistant: `packages/gateway/**`, `backend/src/Tcms.Assist/**`, `frontend/src/features/assistant/**`, `frontend/src/features/account/**`. Shared surface: `docs/specs/openapi.yaml`, `backend/db/migrations/**`, `frontend/src/app/**`, `compose.yaml`, `deploy/**` | F1 — a Manager sets up the server agent, and the roles the tools are filtered by | F2, F3, F4, F5, F15 | — |
+| F7 Area, audience and stack sorted automatically | E3 | Work: `backend/src/Tcms.Tracker/*.cs`, `frontend/src/features/tracker/**`. Access and project setup: `backend/src/Tcms.Project/**`. Test repository: `backend/src/Tcms.Repository/**`. Assistant: `backend/src/Tcms.Assist/**`, `packages/gateway/**`. Shared surface: `docs/specs/openapi.yaml`, `backend/db/migrations/**` | F6 — AI jobs and whose key they run on; F3 — the Stack an issue is tagged with | F15 | — |
+| F8 Cut a release | E5 | Releases: `backend/src/Tcms.Tracker/Release/**`, `frontend/src/features/releases/**`. Work: `frontend/src/features/board/**`. Shared surface: `docs/specs/openapi.yaml`, `backend/db/migrations/**`, `packages/mcp/**` | F4 — the In release column the cut is made from; F7 — the area and audience a cut release is grouped by | F15 | — |
+| F9 Issues that ship together | E5 | Work: `backend/src/Tcms.Tracker/*.cs`, `frontend/src/features/tracker/**`, `frontend/src/features/board/**`. Releases: `backend/src/Tcms.Tracker/Release/**`. Shared surface: `docs/specs/openapi.yaml`, `backend/db/migrations/**` | F8 — the cut that warns | F15 | — |
+| F10 Test and close a cut release | E5 | Releases: `backend/src/Tcms.Tracker/Release/**`, `frontend/src/features/releases/**`. Shared surface: `backend/src/Tcms.Storage/**`, `docs/specs/openapi.yaml`, `backend/db/migrations/**`, `packages/mcp/**` | F8 — a cut release to test; F2 — media as a verdict's evidence | F15 | — |
+| F11 What to check and a run prompt for each area at the cut | E5 | Releases: `backend/src/Tcms.Tracker/Release/**`, `frontend/src/features/releases/**`. Assistant: `backend/src/Tcms.Assist/**`, `packages/gateway/**`. Shared surface: `docs/specs/openapi.yaml`, `backend/db/migrations/**`, `packages/mcp/**` | F10 — the tester's view the conditions appear in; F6 — AI jobs | F15 | — |
+| F16 Runbooks run by an assistant and reported back | E5 | Releases: `backend/src/Tcms.Tracker/Release/**`, `frontend/src/features/releases/**`. Shared surface: `backend/src/Tcms.Storage/**`, `docs/specs/openapi.yaml`, `backend/db/migrations/**`, `packages/mcp/**`, `packages/cli/**`, `packages/client/**` | F11 — the pack and the prompt a run starts from; F10 — the verdicts and evidence a run fills in | F15 | — |
+| F17 Findings verified before they are logged | E5 | Releases: `backend/src/Tcms.Tracker/Release/**`, `frontend/src/features/releases/**`. Work: `backend/src/Tcms.Tracker/*.cs`, `frontend/src/features/tracker/**`. Shared surface: `docs/specs/openapi.yaml`, `backend/db/migrations/**`, `packages/mcp/**` | F16 — the run record and evidence a finding comes from | F15 | — |
+| F12 Test cases mapped to issues by area | E5 | Test repository: `backend/src/Tcms.Repository/**`, `frontend/src/features/cases/**`, `frontend/src/features/proposals/**`. Releases: `backend/src/Tcms.Tracker/Release/**`, `frontend/src/features/releases/**`. Assistant: `backend/src/Tcms.Assist/**`. Shared surface: `docs/specs/openapi.yaml`, `backend/db/migrations/**` | F7 — the shared Area list; F10 — the verdict a case result sits beside | F15 | — |
+| F13 Story refinement proposals | E3 | Work: `backend/src/Tcms.Tracker/*.cs`, `frontend/src/features/tracker/**`, `frontend/src/features/board/**`. Assistant: `backend/src/Tcms.Assist/**`, `packages/gateway/**`. Shared surface: `docs/specs/openapi.yaml`, `backend/db/migrations/**`, `packages/mcp/**` | F4 — the refinement board; F6 — AI jobs | F15 | — |
+| F14 What happened and what needs you | E6 | Home and operations: `frontend/src/features/dashboard/**`. Work: `frontend/src/features/board/**`. Assistant: `backend/src/Tcms.Assist/**`. Shared surface: `docs/specs/openapi.yaml`, `frontend/src/app/**`, `packages/mcp/**` | F10 — failed verdicts that wait on a person; F13 — proposals that wait on a person; F17 — findings that wait to be verified | F15 | — |
+| F15 Operations modules a company can switch off | E7 | Home and operations: `backend/src/Tcms.Time/**`, `backend/src/Tcms.Staffing/**`, `backend/src/Tcms.Crm/**`, `backend/src/Tcms.Billing/**`, `frontend/src/features/time/**`, `frontend/src/features/staffing/**`, `frontend/src/features/clients/**`, `frontend/src/features/billing/**`. Shared surface: `docs/specs/openapi.yaml`, `backend/db/migrations/**`, `frontend/src/app/**` | F1 — the company roles the switch sits behind | F2, F3, F4, F5, F6, F7, F8, F9, F10, F11, F16, F17, F12, F13, F14 | — |
 
 Nothing is built beside anything: every feature edits `docs/specs/openapi.yaml` and adds to
-`backend/src/main/resources/db/migration/**`, where two plans at once would collide on the next
+`backend/db/migrations/**`, where two plans at once would collide on the next
 migration number, and the project's own rule is one agent at a time. Once F1 is specced, F2 and F6 can
 each be refined beside F3, F4 and F5, since media and AI bind only to what §3 and F1 fix. F3, F4 and
 F5 are not refined beside each other: F4 draws the Stack F3 defines, and F5 moves cards between the
@@ -500,20 +524,44 @@ of issue changes AI made, with its target set once a baseline exists (Q2).
 approval did not take them up, so none is written.** The decisions stand here. Cost: a reader of the
 code finds the reasons in this plan and not in `docs/adr/`.
 
-**D16 (2026-12-16) — Anvil is installed from GitHub Packages at one exact version.** Answers Q1 with
+**D16 (2026-12-12, F1) — Manager is always a named person; teams and "Member on every project" are
+Member only; every project keeps at least one Manager, except when its only Manager leaves the
+company.** The project catalogue is 11 keys; an assistant holds Member's set whoever its owner is; a CI
+credential reads, posts results, adds quarantine cases and creates, edits and comments on issues, and a
+project's Manager issues it. Cost: a team cannot manage a project; a project can be left without a
+Manager by a company removal; a leaked CI credential can now edit issues. Spec
+`docs/specs/2026-12-12-two-project-roles-design.md`, plan `docs/plans/034-two-project-roles.md`.
+
+**D17 (2026-12-12, F1) — F1's plan takes migration `V16`; later features continue from `V17`.** Cost:
+none; it fixes the numbering two plans could otherwise both claim.
+
+**D18 (2026-12-12, F2) — Issue descriptions and comments are Markdown, with files shown where they were
+pasted; comments are editable by their author and deletable by their author or a Manager; a file is
+removed by its uploader or a Manager; the 100 MB limit holds wherever files attach; uploads stop below
+5% free disk.** Every paste is uploaded at once as a draft and claimed when its text is saved; the
+hosted MCP attaches through one-time upload links. Cost: comments are no longer a fixed record (an
+"edited" mark, no history); the existing case, evidence and doc-page uploads change to streaming in the
+same plan; production's proxy limit is an operator step outside the repository. Spec
+`docs/specs/2026-12-12-media-on-issues-and-comments-design.md`, plan
+`docs/plans/035-media-on-issues-and-comments.md`.
+
+**D19 (2026-12-12, F2) — F2's plan takes migrations `V17` and `V18`; later features continue from
+`V19`.** Cost: none.
+
+**D20 (2026-12-16) — Anvil is installed from GitHub Packages at one exact version.** Answers Q1 with
 its option A, which had already happened: `v0.1.0` was published on 2026-11-28, 26 packages under the
 owner's scope `@akotrulev/*` (Anvil's own D153, `docs/guides/releasing.md` there). §3's AI runtime row
 and its "Capabilities with no agent" line are corrected. Cost: this repository, its CI and the lab each
 need a read token for that scope; nobody has yet installed the release from the registry with one, and
 Anvil has still not been run against a real model provider, so F6's plan does both first.
 
-**D17 (2026-12-16) — The open release keeps an optional target date, and the roadmap, the release
+**D21 (2026-12-16) — The open release keeps an optional target date, and the roadmap, the release
 calendar and the release burn-up are re-based on it.** Answers Q3 with its option A (Aleksandar). It
 narrows D7's cost: none of the three is retired. Cost: a date somebody keeps; an open release with
 none is absent from the roadmap and the calendar; and because an issue joins a release only when it
 merges (D8), F3 has to say what each of the three counts as that release's scope before the merge.
 
-**D18 (2026-12-16) — A cut release is tested area by area, by a tester's own assistant, from a prompt
+**D22 (2026-12-16) — A cut release is tested area by area, by a tester's own assistant, from a prompt
 the product builds.** At the cut each area gets a pack: what to check, and the prompt its owner pastes
 into their own assistant, which writes and runs the area's runbook on the test environment and
 reports back through the product's tools. The product runs no test and reaches no test environment.
@@ -522,19 +570,42 @@ Quality-Assurance repository), and it follows O1 and D3. Cost: an area is tested
 someone with an assistant that can reach the environment; the product cannot tell that a run happened
 as reported, so every verdict names its run and evidence and says whether a screen was checked.
 
-**D19 (2026-12-16) — A runbook belongs to an area and is kept from release to release; the product
+**D23 (2026-12-16) — A runbook belongs to an area and is kept from release to release; the product
 stores it, each run's record and the run's evidence per issue.** A cut extends the area's runbook
 and never starts one again, which is why an area keeps its identity across releases (D10). Cost: three
 stored things beside the test repository's cases and runs, so F16 has to say how they relate; and a
 run's evidence lands on the instance's disk at up to 100 MB a file (D13).
 
-**D20 (2026-12-16) — What a run finds is a finding first, and an issue only after a person has checked
+**D24 (2026-12-16) — What a run finds is a finding first, and an issue only after a person has checked
 it themselves.** A finding is a bug when something written decides what was expected, and a question
 when nothing does. A verified bug becomes a new bug linked to the issue whose test found it; when
 that issue is itself a bug that still fails, it gets a fail verdict and no second bug is made. A
 question is ruled a bug or closed. This is today's `issue-register` and `issue-to-jira`, with the
 product's own issues in Jira's place. Cost: a list of findings with its own states, a second kind of
 link between issues beside D11's, and a person's step between every run and the tracker.
+
+**D25 (2026-12-16) — Every feature of this plan is planned and built on the .NET backend; none is
+built in Java.** The owner's call. The Java backend is being replaced (plans 025–033), and its tree is
+deleted at the cutover. §3's stack, architecture, areas and conventions and §5's trees are re-based on
+the .NET solution, and each feature's implementation plan carries `be-dotnet` and `qa-api-dotnet`
+tasks over `backend/src/Tcms.<Module>/` and `backend/tests/`. The two plans written against Java on
+2026-12-12 were re-based the same day (plan 034 D8, plan 035 D13). The interviews and the specs are not
+affected: a spec says what a person can do, and the contract, the schema design and the web app are
+the rewrite's fixed points (plan 025 §2). Cost: no feature is built before plan 033 lands; a plan
+written before plan 030 has ported the tracker names files that do not exist yet, by the class names
+the port keeps, and its first backend task confirms them against the tree.
+
+**D26 (2026-12-16) — F1's and F2's plans are 034 and 035.** They were written as 025 and 026 on
+2026-12-12, on a branch that was then parked; the .NET rewrite took 025 to 033 on the default branch in
+the meantime, and a plan number is never used twice. The files, every reference to them and their
+commit messages' task ids from here on use 034 and 035. D17's and D19's migration numbers are
+unchanged. Cost: the two plans' commits before 2026-12-16 name the old numbers.
+
+**D27 (2026-12-16) — The gateway (`packages/gateway/**`) is built by `tooling-engineer`.** The owner's
+call. §3's Assistant row named `be-node`, which is not an agent in the catalogue, so F6's plan could
+not have bound a task to it. The gateway is a Node process in the `packages/` workspace that fronts
+the MCP server `tooling-engineer` already owns. Cost: none; a gateway task takes stack `ts`, like the
+other `packages/` tasks.
 
 ## Answered questions (2026-11-28)
 
@@ -569,16 +640,18 @@ link between issues beside D11's, and a person's step between every run and the 
 Answered on 2026-12-16:
 
 - **O18 — How this repository gets Anvil (was Q1): from GitHub Packages, pinned to one exact version.**
-  The first release, `v0.1.0`, was published on 2026-11-28 as `@akotrulev/*` (D16).
+  The first release, `v0.1.0`, was published on 2026-11-28 as `@akotrulev/*` (D20).
 - **O19 — What happens to the roadmap, the release calendar and the release burn-up (was Q3): the open
   release keeps an optional target date and the three are re-based on it.** Aleksandar's choice of
-  option A (D17).
+  option A (D21).
 - **O20 — How a cut release is tested: area by area, by the tester's own assistant, from a prompt the
-  product builds at the cut.** Each area has an owner and is To do, In test or Tested (D18).
+  product builds at the cut.** Each area has an owner and is To do, In test or Tested (D22).
 - **O21 — Where runbooks, results and evidence live: in the product.** One runbook per area, kept and
-  extended from release to release, with a record and evidence for each run (D19).
+  extended from release to release, with a record and evidence for each run (D23).
 - **O22 — How what a run finds reaches the tracker: as a finding a person verifies first.** Then a
-  bug linked to the issue whose test found it, or that issue failed (D20).
+  bug linked to the issue whose test found it, or that issue failed (D24).
+- **O23 — Which backend the features are planned for: .NET.** The plans already written are updated,
+  and every later one is written for it (D25).
 
 ## Open questions
 
@@ -604,6 +677,11 @@ what an assistant's or a CI credential's reach becomes; the rewritten roles spec
 switching the operations modules (F15); who may configure AI (F6 binds to Manager). Builds on §3's
 Auth and Role grant, and on D4 and D5: code checks permissions and never role names, and no existing
 grant is carried over.
+**As built (2026-12-12):** spec `docs/specs/2026-12-12-two-project-roles-design.md`, plan
+`docs/plans/034-two-project-roles.md`. Decisions D16 and D17; §3's Role grant and Migrations lines
+corrected. The briefs and prompts of F2, F6, F8, F14 and F15 name the F1 keys they bind to.
+**As built (2026-12-16):** the plan is `docs/plans/034-two-project-roles.md` (D26) and was re-based on
+the .NET backend that day (its D8; D25 here). The spec is unchanged.
 
 ### F2 — Media on issues and comments
 
@@ -615,7 +693,13 @@ comment and it is shown there, images and video inline; an assistant attaches th
 command line and over MCP. In: files of up to 100 MB on issues and comments, pasting and dropping,
 inline display, removing a file, what the instance's disk usage shows. Out: evidence on a verdict
 (F10 reuses this); quotas and storage beyond the local disk (deferred). Builds on §3's Attachment and
-the existing file storage, and on D13.
+the existing file storage, and on D13. F1 (plan 034) gives two keys to bind to: `issue:write`
+(Members, assistants and CI credentials) and `project:contribute` (Members and assistants, not CI).
+**As built (2026-12-12):** spec `docs/specs/2026-12-12-media-on-issues-and-comments-design.md`, plan
+`docs/plans/035-media-on-issues-and-comments.md`. Decisions D18 and D19; §3's Attachment and Migrations
+lines corrected. The briefs and prompts of F10 and F11 name what they reuse.
+**As built (2026-12-16):** the plan is `docs/plans/035-media-on-issues-and-comments.md` (D26) and was
+re-based on the .NET backend that day (its D13; D25 here). The spec is unchanged.
 
 ### F3 — Stacks, each with one open release
 
@@ -630,7 +714,8 @@ the open release per stack and how its name or version is given, its optional ta
 the roadmap, the release calendar and the release burn-up read from it, the release list, and what
 replaces today's Planned and Released states. Out: the board that shows it (F4); a merge placing an
 issue (F5); AI setting the stack (F7); cutting (F8); testing and closing (F10). Builds on §3's Stack,
-Release and Repository, and on D5, D7 and D17: the three screens are re-based, none is retired.
+Release and Repository, and on D5, D7 and D21: the three screens are re-based, none is retired. Its plan is written for the .NET backend (§3, D25): `be-dotnet` and `qa-api-dotnet` tasks over
+`backend/src/Tcms.<Module>/` and `backend/tests/`, and nothing in Java.
 
 ### F4 — The three-column board
 
@@ -644,7 +729,8 @@ workflow replacing the three boards and eleven statuses; the card's face; moving
 keyboard and by an assistant; Blocked; what a Manager may still change about the columns. Out: a pull
 request moving a card (F5); the cut button's behaviour (F8); the dependency mark on a card (F9);
 proposals on the refinement board (F13). Builds on §3's Issue, Stack and Release, and on D5 and D6:
-testing states leave the workflow.
+testing states leave the workflow. Its plan is written for the .NET backend (§3, D25): `be-dotnet` and `qa-api-dotnet` tasks over
+`backend/src/Tcms.<Module>/` and `backend/tests/`, and nothing in Java.
 
 ### F5 — Cards follow pull requests
 
@@ -656,7 +742,8 @@ issue's stack's open release when it merges, even when the assistant that did th
 report. In: connecting a project's GitHub repositories, how a pull request names its issue, what a
 closed or reopened pull request does, what the issue's history records, and the hint a repository
 gives about an issue's stack. Out: other git hosts (deferred); reading code, diffs or review
-comments. Builds on §3's Repository, Issue and Release, and on D8.
+comments. Builds on §3's Repository, Issue and Release, and on D8. Its plan is written for the .NET backend (§3, D25): `be-dotnet` and `qa-api-dotnet` tasks over
+`backend/src/Tcms.<Module>/` and `backend/tests/`, and nothing in Java.
 
 ### F6 — Connect AI
 
@@ -669,9 +756,12 @@ for work nobody is at the keyboard for; AI work that has no key to run on waits 
 it. In: the Anvil gateway beside the API and how it is deployed, own key and server agent, the in-app
 assistant, AI jobs with who triggered them and who paid, limits on spend, and connecting an outside
 assistant through the gateway. Out: any particular automatic job (F7, F11, F12, F13, F14 each bring
-their own). Builds on §3's AI job and Server agent and on D1, D2, D3 and D16: Anvil `0.1.0` comes from
-GitHub Packages at one exact version, and this feature's plan makes the first install with a read
-token and runs Anvil's own live checks against a real model provider before anything is built on it.
+their own). Builds on §3's AI job and Server agent and on D1, D2, D3 and D20. F1 (plan 034): setting up
+the server agent costs `project:settings` (Manager only), and a person's assistant does Member work
+only, whoever its owner is. Anvil `0.1.0` comes from GitHub Packages at one exact version, and this
+feature's plan makes the first install with a read token and runs Anvil's own live checks against a
+real model provider before anything is built on it. The gateway's tasks are `tooling-engineer`'s (D27). Its plan is written for the .NET backend (§3, D25): `be-dotnet` and `qa-api-dotnet` tasks over
+`backend/src/Tcms.<Module>/` and `backend/tests/`, and nothing in Java.
 
 ### F7 — Area, audience and stack sorted automatically
 
@@ -684,7 +774,8 @@ each by hand, and everything works by hand where no AI is connected. In: the pro
 replacing the Feature classification on test cases, the audience list (customer facing, operator
 facing, internal to start), AI proposing a new area for a person to confirm, the plain summary, and
 marking what a person has confirmed. Out: grouping a cut release by them (F8); mapping test cases by
-area (F12). Builds on §3's Area, Issue and AI job, and on D2 and D10.
+area (F12). Builds on §3's Area, Issue and AI job, and on D2 and D10. Its plan is written for the .NET backend (§3, D25): `be-dotnet` and `qa-api-dotnet` tasks over
+`backend/src/Tcms.<Module>/` and `backend/tests/`, and nothing in Java.
 
 ### F8 — Cut a release
 
@@ -699,7 +790,9 @@ search, an owner per area, what an issue with no area or audience looks like at 
 happens to an area too large for one tester's session (today's packs hold at most nine tickets and
 split a larger area by flow). Out: recording verdicts and closing (F10); the dependency warning (F9);
 what to check and the run prompt (F11). Builds on §3's Release, Stack, Area and Issue, and on D7, D9
-and D18.
+and D22. F1 (plan 034): cutting costs `release:cut`, Manager only; editing a release is any
+Member's. Its plan is written for the .NET backend (§3, D25): `be-dotnet` and `qa-api-dotnet` tasks over
+`backend/src/Tcms.<Module>/` and `backend/tests/`, and nothing in Java.
 
 ### F9 — Issues that ship together
 
@@ -712,7 +805,8 @@ cut warns when one would go to testers without the other and offers to cut both 
 the same holds when a release is closed. In: the link and who may set it, an assistant setting it,
 the warning and the joint cut, what "at least as far along" means between two releases. Out: links
 between issues of the same stack; blocking as a status (it exists). Builds on §3's Issue dependency
-and Release, and on D11.
+and Release, and on D11. Its plan is written for the .NET backend (§3, D25): `be-dotnet` and `qa-api-dotnet` tasks over
+`backend/src/Tcms.<Module>/` and `backend/tests/`, and nothing in Java.
 
 ### F10 — Test and close a cut release
 
@@ -728,7 +822,11 @@ why, clearing a verdict, must-test issues and what stops a release from closing,
 filters by person, area state and result, copying the passed and the failed issues' keys, the
 production mark, the smoke test, closing. Out: what to check and the run prompt (F11); a verdict
 filled in by an assistant's run (F16); what a run found (F17); case results beside a verdict (F12);
-deploying anything. Builds on §3's Verdict, Release and Attachment, and on D7, D9 and D18.
+deploying anything. Builds on §3's Verdict, Release and Attachment, and on D7, D9 and D22. F2
+(plan 035) gives evidence its mechanism: a verdict is one more owner of the file record, filled by
+paste, drop or pick through F2's draft-and-claim path and shown by its Markdown renderer, with the
+100 MB limit and the disk floor already in force (D18). Its plan is written for the .NET backend (§3, D25): `be-dotnet` and `qa-api-dotnet` tasks over
+`backend/src/Tcms.<Module>/` and `backend/tests/`, and nothing in Java.
 
 ### F11 — What to check and a run prompt for each area at the cut
 
@@ -746,7 +844,9 @@ where the procedure the prompt follows lives (today a skill in the tester's own 
 with nothing to run that is closed by evidence (tests, tooling), and what changes in a pack when a
 fix rejoins the cut release. Out: storing and running the runbook (F16); what a run found (F17);
 turning conditions into test cases (F12); reading the code that ships, which stays with the tester's
-assistant. Builds on §3's Pack, AI job, Release and Area, and on D2 and D18.
+assistant. Builds on §3's Pack, AI job, Release and Area, and on D2 and D22. The sheet is Markdown,
+shown by F2's renderer (plan 035, D18). Its plan is written for the .NET backend (§3, D25): `be-dotnet` and `qa-api-dotnet` tasks over
+`backend/src/Tcms.<Module>/` and `backend/tests/`, and nothing in Java.
 
 ### F16 — Runbooks run by an assistant and reported back
 
@@ -763,9 +863,10 @@ which verdicts a run records itself and which wait for the tester's own check (t
 issue with a screen waits), the trace from each issue's acceptance criteria to the tests that carry
 them, the tools an assistant reports with over MCP and the command line, how a runbook's cases and a
 run record relate to the test cases and runs that exist, and a second run of the same area. Out: the
-product running a runbook or reaching a test environment itself (refused, D18); the pack and its
+product running a runbook or reaching a test environment itself (refused, D22); the pack and its
 prompt (F11); what a run found (F17); turning a runbook into automated tests. Builds on §3's Runbook,
-Run record, Pack, Verdict, Attachment and Area, and on D3, D13, D18 and D19.
+Run record, Pack, Verdict, Attachment and Area, and on D3, D13, D22 and D23. Its plan is written for the .NET backend (§3, D25): `be-dotnet` and `qa-api-dotnet` tasks over
+`backend/src/Tcms.<Module>/` and `backend/tests/`, and nothing in Java.
 
 ### F17 — Findings verified before they are logged
 
@@ -783,7 +884,8 @@ makes a report complete, verifying and who did, logging and the link it creates,
 lies on, questions and rulings, and an open issue that already describes the same defect. Out: filing
 a bug by hand (built); sending a bug to an outside tracker (the connections that exist); a finding
 from outside a release's run. Builds on §3's Finding, Run record, Issue, Verdict and Attachment, and
-on D9 and D20.
+on D9 and D24. Its plan is written for the .NET backend (§3, D25): `be-dotnet` and `qa-api-dotnet` tasks over
+`backend/src/Tcms.<Module>/` and `backend/tests/`, and nothing in Java.
 
 ### F12 — Test cases mapped to issues by area
 
@@ -797,7 +899,8 @@ fill it in. Test cases stay optional: an issue with none is tested by its verdic
 suggestion and the proposal, accepting them, the results beside a verdict, running the linked cases
 from the release. Out: authoring cases by hand (built); a test run generated for a whole release.
 Builds on §3's Area, Verdict and AI job, and on the case proposals and issue-to-case links that
-exist; on D10.
+exist; on D10. Its plan is written for the .NET backend (§3, D25): `be-dotnet` and `qa-api-dotnet` tasks over
+`backend/src/Tcms.<Module>/` and `backend/tests/`, and nothing in Java.
 
 ### F13 — Story refinement proposals
 
@@ -809,7 +912,8 @@ acceptance criteria and a breakdown into tasks, one stack each, to accept, edit 
 assistant can file the same proposal over MCP. Nothing proposed lands unreviewed. In: asking, the
 proposal and its review, what accepting creates, proposals several sessions apart on the same story.
 Out: writing the story's code; test-case proposals (F12). Builds on §3's Issue, Stack and AI job, and
-on D2.
+on D2. Its plan is written for the .NET backend (§3, D25): `be-dotnet` and `qa-api-dotnet` tasks over
+`backend/src/Tcms.<Module>/` and `backend/tests/`, and nothing in Java.
 
 ### F14 — What happened and what needs you
 
@@ -822,7 +926,10 @@ run's assumptions to confirm, AI work with no key to run on, questions left unan
 over time. In: the home feed and what counts as "needs you", the plain-language digest and on whose
 key it is written, the agent-share figure and its baseline. Out: notifications by email or webhook
 (built); the audit trail (built). Builds on §3's AI job, Issue, Verdict, Run record, Finding and
-Release, and on D2, D14 and D20; Q2's target is named from this feature's baseline.
+Release, and on D2, D14 and D24; Q2's target is named from this feature's baseline. F1 (plan 034)
+made a project's audit trail Manager-only (`project:audit`), so the feed shows Members what was done
+without opening it. Its plan is written for the .NET backend (§3, D25): `be-dotnet` and `qa-api-dotnet` tasks over
+`backend/src/Tcms.<Module>/` and `backend/tests/`, and nothing in Java.
 
 ### F15 — Operations modules a company can switch off
 
@@ -834,7 +941,9 @@ one off, nobody in that company sees an entry, a panel or a field for it, nothin
 switching it back on shows everything again. In: the four switches and their defaults for a new
 company, every place each module shows itself, what the command line and the MCP tools answer for a
 module that is off. Out: changing what the four modules do; the Account Manager and Finance roles
-(kept as built). Builds on §3's Auth and on D12.
+(kept as built). Builds on §3's Auth and on D12. F1 (plan 034) kept `time:log` (Members) and
+`time:approve` (Manager: time and staffing on a project) as keys of their own, so the switch can hide them. Its plan is written for the .NET backend (§3, D25): `be-dotnet` and `qa-api-dotnet` tasks over
+`backend/src/Tcms.<Module>/` and `backend/tests/`, and nothing in Java.
 
 ## Close-out — every feature
 
@@ -883,13 +992,15 @@ the feature on hold instead.
 ## Prompts — one per feature
 
 Plan Queue runs one block at a time, top to bottom: the order of implementation. A block pasted into a
-fresh session runs the same way. F1 is next, once plan 025's cutover has landed; no feature waits on
-an open question. F16 and F17 were added on 2026-12-16 and run after F11.
+fresh session runs the same way. F3 is next; no feature waits on an open question. F16 and F17 were
+added on 2026-12-16 and run after F11. Every interview plans for the .NET backend (D25): a session
+that finds itself writing a Gradle command, a Java path or a `be-java` task has read a stale line and
+stops to correct it.
 
 | # | Feature | Epic | Depends on | Refined beside | State |
 |---|---|---|---|---|---|
-| F1 | Two project roles | E1 | none | — | live |
-| F2 | Media on issues and comments | E2 | F1 | F3, F4, F5, F6, F15 | live |
+| F1 | Two project roles | E1 | none | — | specced (plan 034) |
+| F2 | Media on issues and comments | E2 | F1 | F3, F4, F5, F6, F15 | specced (plan 035) |
 | F3 | Stacks, each with one open release | E5 | F1 | F2, F6, F15 | live |
 | F4 | The three-column board | E4 | F3 | F2, F6, F15 | live |
 | F5 | Cards follow pull requests | E4 | F4 | F2, F6, F15 | live |
@@ -906,54 +1017,9 @@ an open question. F16 and F17 were added on 2026-12-16 and run after F11.
 | F14 | What happened and what needs you | E6 | F10, F13, F17 | F15 | live |
 | F15 | Operations modules a company can switch off | E7 | F1 | F2–F14, F16, F17 | live |
 
-No prompt is deleted yet.
+F1 (plan 034) and F2 (plan 035) are specced and their prompts are deleted.
 
 ---
-
-### F1 — Two project roles
-
-````
-Depends on: none
-Skill: /product:plan-feature F1 of docs/plans/024-ai-first-workspace-system.md — Two project roles
-
-Run the `product:plan-feature` skill for F1 of this system plan: load it with the Skill tool and follow
-it in SYSTEM mode. This task is an interview. Ask every round with AskUserQuestion and wait for the
-answers; never settle a question for the user, whatever a queue's note about making the call says.
-
-A project has a Manager, who changes its settings and adds or removes its people, and
-Members, who do everything else in it; a Manager can invite a new person by email straight onto the
-project. The company keeps Company Admin, Account Manager and Finance, and the instance its Instance
-Admin. In: the two roles replacing Viewer, Test Engineer, Test Lead and Project Manager; the
-permission catalogue shrunk to what the remaining roles can tell apart; the people and roles screens;
-what an assistant's or a CI credential's reach becomes; the rewritten roles spec and its copies. Out:
-switching the operations modules (F15); who may configure AI (F6 binds to Manager). Builds on §3's
-Auth and Role grant, and on D4 and D5: code checks permissions and never role names, and no existing
-grant is carried over.
-
-Read the system plan's §2, §3, §5, D1–D20, the open questions that block F1 and task F1 first. Close
-out per its "Close-out — every feature" when the plan is written, or when the user puts F1 on hold.
-````
-
-### F2 — Media on issues and comments
-
-````
-Depends on: F1
-Skill: /product:plan-feature F2 of docs/plans/024-ai-first-workspace-system.md — Media on issues and comments
-
-Run the `product:plan-feature` skill for F2 of this system plan: load it with the Skill tool and follow
-it in SYSTEM mode. This task is an interview. Ask every round with AskUserQuestion and wait for the
-answers; never settle a question for the user, whatever a queue's note about making the call says.
-
-A person pastes or drops a screenshot, a screen recording or any file onto an issue or a
-comment and it is shown there, images and video inline; an assistant attaches the same way from the
-command line and over MCP. In: files of up to 100 MB on issues and comments, pasting and dropping,
-inline display, removing a file, what the instance's disk usage shows. Out: evidence on a verdict
-(F10 reuses this); quotas and storage beyond the local disk (deferred). Builds on §3's Attachment and
-the existing file storage, and on D13.
-
-Read the system plan's §2, §3, §5, D1–D20, the open questions that block F2 and task F2 first. Close
-out per its "Close-out — every feature" when the plan is written, or when the user puts F2 on hold.
-````
 
 ### F3 — Stacks, each with one open release
 
@@ -973,9 +1039,10 @@ the open release per stack and how its name or version is given, its optional ta
 the roadmap, the release calendar and the release burn-up read from it, the release list, and what
 replaces today's Planned and Released states. Out: the board that shows it (F4); a merge placing an
 issue (F5); AI setting the stack (F7); cutting (F8); testing and closing (F10). Builds on §3's Stack,
-Release and Repository, and on D5, D7 and D17: the three screens are re-based, none is retired.
+Release and Repository, and on D5, D7 and D21: the three screens are re-based, none is retired. Its plan is written for the .NET backend (§3, D25): `be-dotnet` and `qa-api-dotnet` tasks over
+`backend/src/Tcms.<Module>/` and `backend/tests/`, and nothing in Java.
 
-Read the system plan's §2, §3, §5, D1–D20, the open questions that block F3 and task F3 first. Close
+Read the system plan's §2, §3, §5, D1–D27, the open questions that block F3 and task F3 first. Close
 out per its "Close-out — every feature" when the plan is written, or when the user puts F3 on hold.
 ````
 
@@ -996,9 +1063,10 @@ workflow replacing the three boards and eleven statuses; the card's face; moving
 keyboard and by an assistant; Blocked; what a Manager may still change about the columns. Out: a pull
 request moving a card (F5); the cut button's behaviour (F8); the dependency mark on a card (F9);
 proposals on the refinement board (F13). Builds on §3's Issue, Stack and Release, and on D5 and D6:
-testing states leave the workflow.
+testing states leave the workflow. Its plan is written for the .NET backend (§3, D25): `be-dotnet` and `qa-api-dotnet` tasks over
+`backend/src/Tcms.<Module>/` and `backend/tests/`, and nothing in Java.
 
-Read the system plan's §2, §3, §5, D1–D20, the open questions that block F4 and task F4 first. Close
+Read the system plan's §2, §3, §5, D1–D27, the open questions that block F4 and task F4 first. Close
 out per its "Close-out — every feature" when the plan is written, or when the user puts F4 on hold.
 ````
 
@@ -1017,9 +1085,10 @@ issue's stack's open release when it merges, even when the assistant that did th
 report. In: connecting a project's GitHub repositories, how a pull request names its issue, what a
 closed or reopened pull request does, what the issue's history records, and the hint a repository
 gives about an issue's stack. Out: other git hosts (deferred); reading code, diffs or review
-comments. Builds on §3's Repository, Issue and Release, and on D8.
+comments. Builds on §3's Repository, Issue and Release, and on D8. Its plan is written for the .NET backend (§3, D25): `be-dotnet` and `qa-api-dotnet` tasks over
+`backend/src/Tcms.<Module>/` and `backend/tests/`, and nothing in Java.
 
-Read the system plan's §2, §3, §5, D1–D20, the open questions that block F5 and task F5 first. Close
+Read the system plan's §2, §3, §5, D1–D27, the open questions that block F5 and task F5 first. Close
 out per its "Close-out — every feature" when the plan is written, or when the user puts F5 on hold.
 ````
 
@@ -1039,11 +1108,14 @@ for work nobody is at the keyboard for; AI work that has no key to run on waits 
 it. In: the Anvil gateway beside the API and how it is deployed, own key and server agent, the in-app
 assistant, AI jobs with who triggered them and who paid, limits on spend, and connecting an outside
 assistant through the gateway. Out: any particular automatic job (F7, F11, F12, F13, F14 each bring
-their own). Builds on §3's AI job and Server agent and on D1, D2, D3 and D16: Anvil `0.1.0` comes from
-GitHub Packages at one exact version, and this feature's plan makes the first install with a read
-token and runs Anvil's own live checks against a real model provider before anything is built on it.
+their own). Builds on §3's AI job and Server agent and on D1, D2, D3 and D20. F1 (plan 034): setting up
+the server agent costs `project:settings` (Manager only), and a person's assistant does Member work
+only, whoever its owner is. Anvil `0.1.0` comes from GitHub Packages at one exact version, and this
+feature's plan makes the first install with a read token and runs Anvil's own live checks against a
+real model provider before anything is built on it. The gateway's tasks are `tooling-engineer`'s (D27). Its plan is written for the .NET backend (§3, D25): `be-dotnet` and `qa-api-dotnet` tasks over
+`backend/src/Tcms.<Module>/` and `backend/tests/`, and nothing in Java.
 
-Read the system plan's §2, §3, §5, D1–D20, the open questions that block F6 and task F6 first. Close
+Read the system plan's §2, §3, §5, D1–D27, the open questions that block F6 and task F6 first. Close
 out per its "Close-out — every feature" when the plan is written, or when the user puts F6 on hold.
 ````
 
@@ -1063,9 +1135,10 @@ each by hand, and everything works by hand where no AI is connected. In: the pro
 replacing the Feature classification on test cases, the audience list (customer facing, operator
 facing, internal to start), AI proposing a new area for a person to confirm, the plain summary, and
 marking what a person has confirmed. Out: grouping a cut release by them (F8); mapping test cases by
-area (F12). Builds on §3's Area, Issue and AI job, and on D2 and D10.
+area (F12). Builds on §3's Area, Issue and AI job, and on D2 and D10. Its plan is written for the .NET backend (§3, D25): `be-dotnet` and `qa-api-dotnet` tasks over
+`backend/src/Tcms.<Module>/` and `backend/tests/`, and nothing in Java.
 
-Read the system plan's §2, §3, §5, D1–D20, the open questions that block F7 and task F7 first. Close
+Read the system plan's §2, §3, §5, D1–D27, the open questions that block F7 and task F7 first. Close
 out per its "Close-out — every feature" when the plan is written, or when the user puts F7 on hold.
 ````
 
@@ -1087,9 +1160,11 @@ search, an owner per area, what an issue with no area or audience looks like at 
 happens to an area too large for one tester's session (today's packs hold at most nine tickets and
 split a larger area by flow). Out: recording verdicts and closing (F10); the dependency warning (F9);
 what to check and the run prompt (F11). Builds on §3's Release, Stack, Area and Issue, and on D7, D9
-and D18.
+and D22. F1 (plan 034): cutting costs `release:cut`, Manager only; editing a release is any
+Member's. Its plan is written for the .NET backend (§3, D25): `be-dotnet` and `qa-api-dotnet` tasks over
+`backend/src/Tcms.<Module>/` and `backend/tests/`, and nothing in Java.
 
-Read the system plan's §2, §3, §5, D1–D20, the open questions that block F8 and task F8 first. Close
+Read the system plan's §2, §3, §5, D1–D27, the open questions that block F8 and task F8 first. Close
 out per its "Close-out — every feature" when the plan is written, or when the user puts F8 on hold.
 ````
 
@@ -1109,9 +1184,10 @@ cut warns when one would go to testers without the other and offers to cut both 
 the same holds when a release is closed. In: the link and who may set it, an assistant setting it,
 the warning and the joint cut, what "at least as far along" means between two releases. Out: links
 between issues of the same stack; blocking as a status (it exists). Builds on §3's Issue dependency
-and Release, and on D11.
+and Release, and on D11. Its plan is written for the .NET backend (§3, D25): `be-dotnet` and `qa-api-dotnet` tasks over
+`backend/src/Tcms.<Module>/` and `backend/tests/`, and nothing in Java.
 
-Read the system plan's §2, §3, §5, D1–D20, the open questions that block F9 and task F9 first. Close
+Read the system plan's §2, §3, §5, D1–D27, the open questions that block F9 and task F9 first. Close
 out per its "Close-out — every feature" when the plan is written, or when the user puts F9 on hold.
 ````
 
@@ -1134,9 +1210,13 @@ why, clearing a verdict, must-test issues and what stops a release from closing,
 filters by person, area state and result, copying the passed and the failed issues' keys, the
 production mark, the smoke test, closing. Out: what to check and the run prompt (F11); a verdict
 filled in by an assistant's run (F16); what a run found (F17); case results beside a verdict (F12);
-deploying anything. Builds on §3's Verdict, Release and Attachment, and on D7, D9 and D18.
+deploying anything. Builds on §3's Verdict, Release and Attachment, and on D7, D9 and D22. F2
+(plan 035) gives evidence its mechanism: a verdict is one more owner of the file record, filled by
+paste, drop or pick through F2's draft-and-claim path and shown by its Markdown renderer, with the
+100 MB limit and the disk floor already in force (D18). Its plan is written for the .NET backend (§3, D25): `be-dotnet` and `qa-api-dotnet` tasks over
+`backend/src/Tcms.<Module>/` and `backend/tests/`, and nothing in Java.
 
-Read the system plan's §2, §3, §5, D1–D20, the open questions that block F10 and task F10 first. Close
+Read the system plan's §2, §3, §5, D1–D27, the open questions that block F10 and task F10 first. Close
 out per its "Close-out — every feature" when the plan is written, or when the user puts F10 on hold.
 ````
 
@@ -1161,9 +1241,11 @@ where the procedure the prompt follows lives (today a skill in the tester's own 
 with nothing to run that is closed by evidence (tests, tooling), and what changes in a pack when a
 fix rejoins the cut release. Out: storing and running the runbook (F16); what a run found (F17);
 turning conditions into test cases (F12); reading the code that ships, which stays with the tester's
-assistant. Builds on §3's Pack, AI job, Release and Area, and on D2 and D18.
+assistant. Builds on §3's Pack, AI job, Release and Area, and on D2 and D22. The sheet is Markdown,
+shown by F2's renderer (plan 035, D18). Its plan is written for the .NET backend (§3, D25): `be-dotnet` and `qa-api-dotnet` tasks over
+`backend/src/Tcms.<Module>/` and `backend/tests/`, and nothing in Java.
 
-Read the system plan's §2, §3, §5, D1–D20, the open questions that block F11 and task F11 first. Close
+Read the system plan's §2, §3, §5, D1–D27, the open questions that block F11 and task F11 first. Close
 out per its "Close-out — every feature" when the plan is written, or when the user puts F11 on hold.
 ````
 
@@ -1187,11 +1269,12 @@ which verdicts a run records itself and which wait for the tester's own check (t
 issue with a screen waits), the trace from each issue's acceptance criteria to the tests that carry
 them, the tools an assistant reports with over MCP and the command line, how a runbook's cases and a
 run record relate to the test cases and runs that exist, and a second run of the same area. Out: the
-product running a runbook or reaching a test environment itself (refused, D18); the pack and its
+product running a runbook or reaching a test environment itself (refused, D22); the pack and its
 prompt (F11); what a run found (F17); turning a runbook into automated tests. Builds on §3's Runbook,
-Run record, Pack, Verdict, Attachment and Area, and on D3, D13, D18 and D19.
+Run record, Pack, Verdict, Attachment and Area, and on D3, D13, D22 and D23. Its plan is written for the .NET backend (§3, D25): `be-dotnet` and `qa-api-dotnet` tasks over
+`backend/src/Tcms.<Module>/` and `backend/tests/`, and nothing in Java.
 
-Read the system plan's §2, §3, §5, D1–D20, the open questions that block F16 and task F16 first. Close
+Read the system plan's §2, §3, §5, D1–D27, the open questions that block F16 and task F16 first. Close
 out per its "Close-out — every feature" when the plan is written, or when the user puts F16 on hold.
 ````
 
@@ -1216,9 +1299,10 @@ makes a report complete, verifying and who did, logging and the link it creates,
 lies on, questions and rulings, and an open issue that already describes the same defect. Out: filing
 a bug by hand (built); sending a bug to an outside tracker (the connections that exist); a finding
 from outside a release's run. Builds on §3's Finding, Run record, Issue, Verdict and Attachment, and
-on D9 and D20.
+on D9 and D24. Its plan is written for the .NET backend (§3, D25): `be-dotnet` and `qa-api-dotnet` tasks over
+`backend/src/Tcms.<Module>/` and `backend/tests/`, and nothing in Java.
 
-Read the system plan's §2, §3, §5, D1–D20, the open questions that block F17 and task F17 first. Close
+Read the system plan's §2, §3, §5, D1–D27, the open questions that block F17 and task F17 first. Close
 out per its "Close-out — every feature" when the plan is written, or when the user puts F17 on hold.
 ````
 
@@ -1239,9 +1323,10 @@ fill it in. Test cases stay optional: an issue with none is tested by its verdic
 suggestion and the proposal, accepting them, the results beside a verdict, running the linked cases
 from the release. Out: authoring cases by hand (built); a test run generated for a whole release.
 Builds on §3's Area, Verdict and AI job, and on the case proposals and issue-to-case links that
-exist; on D10.
+exist; on D10. Its plan is written for the .NET backend (§3, D25): `be-dotnet` and `qa-api-dotnet` tasks over
+`backend/src/Tcms.<Module>/` and `backend/tests/`, and nothing in Java.
 
-Read the system plan's §2, §3, §5, D1–D20, the open questions that block F12 and task F12 first. Close
+Read the system plan's §2, §3, §5, D1–D27, the open questions that block F12 and task F12 first. Close
 out per its "Close-out — every feature" when the plan is written, or when the user puts F12 on hold.
 ````
 
@@ -1260,9 +1345,10 @@ acceptance criteria and a breakdown into tasks, one stack each, to accept, edit 
 assistant can file the same proposal over MCP. Nothing proposed lands unreviewed. In: asking, the
 proposal and its review, what accepting creates, proposals several sessions apart on the same story.
 Out: writing the story's code; test-case proposals (F12). Builds on §3's Issue, Stack and AI job, and
-on D2.
+on D2. Its plan is written for the .NET backend (§3, D25): `be-dotnet` and `qa-api-dotnet` tasks over
+`backend/src/Tcms.<Module>/` and `backend/tests/`, and nothing in Java.
 
-Read the system plan's §2, §3, §5, D1–D20, the open questions that block F13 and task F13 first. Close
+Read the system plan's §2, §3, §5, D1–D27, the open questions that block F13 and task F13 first. Close
 out per its "Close-out — every feature" when the plan is written, or when the user puts F13 on hold.
 ````
 
@@ -1282,9 +1368,12 @@ run's assumptions to confirm, AI work with no key to run on, questions left unan
 over time. In: the home feed and what counts as "needs you", the plain-language digest and on whose
 key it is written, the agent-share figure and its baseline. Out: notifications by email or webhook
 (built); the audit trail (built). Builds on §3's AI job, Issue, Verdict, Run record, Finding and
-Release, and on D2, D14 and D20; Q2's target is named from this feature's baseline.
+Release, and on D2, D14 and D24; Q2's target is named from this feature's baseline. F1 (plan 034)
+made a project's audit trail Manager-only (`project:audit`), so the feed shows Members what was done
+without opening it. Its plan is written for the .NET backend (§3, D25): `be-dotnet` and `qa-api-dotnet` tasks over
+`backend/src/Tcms.<Module>/` and `backend/tests/`, and nothing in Java.
 
-Read the system plan's §2, §3, §5, D1–D20, the open questions that block F14 and task F14 first. Close
+Read the system plan's §2, §3, §5, D1–D27, the open questions that block F14 and task F14 first. Close
 out per its "Close-out — every feature" when the plan is written, or when the user puts F14 on hold.
 ````
 
@@ -1303,8 +1392,10 @@ one off, nobody in that company sees an entry, a panel or a field for it, nothin
 switching it back on shows everything again. In: the four switches and their defaults for a new
 company, every place each module shows itself, what the command line and the MCP tools answer for a
 module that is off. Out: changing what the four modules do; the Account Manager and Finance roles
-(kept as built). Builds on §3's Auth and on D12.
+(kept as built). Builds on §3's Auth and on D12. F1 (plan 034) kept `time:log` (Members) and
+`time:approve` (Manager: time and staffing on a project) as keys of their own, so the switch can hide them. Its plan is written for the .NET backend (§3, D25): `be-dotnet` and `qa-api-dotnet` tasks over
+`backend/src/Tcms.<Module>/` and `backend/tests/`, and nothing in Java.
 
-Read the system plan's §2, §3, §5, D1–D20, the open questions that block F15 and task F15 first. Close
+Read the system plan's §2, §3, §5, D1–D27, the open questions that block F15 and task F15 first. Close
 out per its "Close-out — every feature" when the plan is written, or when the user puts F15 on hold.
 ````
