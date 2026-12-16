@@ -1,0 +1,40 @@
+using Tcms.Http;
+
+namespace Tcms.IntegrationTests.Harness;
+
+/// <summary>
+/// The base of every <c>[Category("BothBackends")]</c> fixture: tests of the HTTP surface, run against whichever
+/// target the run chose (plan 025 D17) — the in-process .NET host, or the Java stack from <c>docker compose up</c>.
+/// Each test gets its own <see cref="ApiClient"/>, so its requests share one trace id; <see cref="Seed"/> writes
+/// to the target's own database as <c>tcms_owner</c>. The Java run is the reference.
+/// </summary>
+public abstract class BothBackendsTest
+{
+    private ApiClient? api;
+
+    protected static IIdGenerator Ids { get; } = new UuidV7IdGenerator(TimeProvider.System);
+
+    protected static CancellationToken Cancellation => TestContext.CurrentContext.CancellationToken;
+
+    protected static IntegrationSuite Suite => SuiteSetup.Current;
+
+    protected static Seed Seed => new(Suite.OwnerConnectionString, Ids);
+
+    protected ApiClient Api => api ?? throw new InvalidOperationException("The test's client is not open; OpenTheClient has not run.");
+
+    /// <summary>A client of the target: over the host's in-memory handler for .NET, over the base URL for Java.</summary>
+    protected static ApiClient NewClient() =>
+        Suite.App is { } app ? ApiClient.ForDotnet(app.CreateClient()) : ApiClient.ForJava(Suite.Target.BaseUrl);
+
+    [SetUp]
+    public void OpenTheClient()
+    {
+        api = NewClient();
+    }
+
+    [TearDown]
+    public void CloseTheClient()
+    {
+        api?.Dispose();
+    }
+}

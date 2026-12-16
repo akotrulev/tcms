@@ -182,8 +182,87 @@ services:
     # and per-provider, so nothing in the application touches this at boot. A gate here
     # would only make `docker compose up` slower for the developers who are not testing SSO.
 
+  # ── The .NET rewrite (plan 025) — only under `--profile dotnet` ─────────────────────────
+  #
+  #   docker compose --profile dotnet up --build      # the Java stack AND the .NET one, side by side
+  #   docker compose --profile dotnet up --build backend-dotnet   # the .NET one alone
+  #   curl localhost:8082/actuator/health
+  #
+  # A plain `docker compose up` starts none of these three: a service with `profiles:` runs only
+  # when one of its profiles is named. Java stays the shipped backend until the cutover plan.
+  #
+  # Host port 8082, not 8081: keycloak above already publishes 8081, and its port cannot move
+  # because it is part of the issuer URL (plan 025 D26).
+
+  postgres-dotnet:
+    # Its OWN database server and volume. Sharing `pgdata` with the Java stack would put Flyway's
+    # `flyway_schema_history` and DbUp's `schema_versions` over one schema, each migrating it.
+    image: postgres:17
+    profiles: [dotnet]
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_SUPERUSER_PASSWORD:?set it in .env — copy .env.example}
+      POSTGRES_DB: postgres
+      TCMS_OWNER_PASSWORD: ${DB_MIGRATION_PASSWORD:?set it in .env — copy .env.example}
+      TCMS_APP_PASSWORD: ${DB_PASSWORD:?set it in .env — copy .env.example}
+    volumes:
+      # The same role script as `postgres`: the same two-role privilege split.
+      - ./deploy/postgres/initdb:/docker-entrypoint-initdb.d:ro
+      - pgdata-dotnet:/var/lib/postgresql/data
+    ports:
+      - "127.0.0.1:${DOTNET_DB_PORT:-5433}:5432"
+    healthcheck:
+      # `postgres`'s probe, for its reason: pg_isready is green before the role script finishes.
+      test: ["CMD-SHELL", "psql -U postgres -d tcms -tAc 'SELECT 1' >/dev/null 2>&1 || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+
+  migrate-dotnet:
+    # One shot: `Tcms.Server migrate` applies db/migrations/V*.sql through DbUp as tcms_owner and
+    # exits 0 (applied or nothing to do), 1 (a script failed) or 2 (configuration refused).
+    build: &backend-dotnet-build
+      # The repo root, because Tcms.Server embeds docs/specs/openapi.yaml.
+      context: .
+      dockerfile: backend-dotnet/Dockerfile
+      args:
+        VERSION: ${TCMS_VERSION:-0.1.0-SNAPSHOT}
+        REVISION: ${TCMS_REVISION:-dev}
+    profiles: [dotnet]
+    restart: "no"
+    command: ["migrate"]
+    depends_on:
+      postgres-dotnet:
+        condition: service_healthy
+    environment:
+      # The owner's password goes to this container ONLY (plan 025 D24): the serving container
+      # never migrates, so it never holds it.
+      ConnectionStrings__Owner: "Host=postgres-dotnet;Port=5432;Database=tcms;Username=tcms_owner;Password=${DB_MIGRATION_PASSWORD:?set it in .env — copy .env.example}"
+
+  backend-dotnet:
+    build: *backend-dotnet-build
+    profiles: [dotnet]
+    restart: unless-stopped
+    depends_on:
+      migrate-dotnet:
+        condition: service_completed_successfully
+    environment:
+      # The application pool: unprivileged, RLS in force. No Owner string here (D24).
+      ConnectionStrings__App: "Host=postgres-dotnet;Port=5432;Database=tcms;Username=tcms_app;Password=${DB_PASSWORD:?set it in .env — copy .env.example}"
+    volumes:
+      # Its own blobs, for pgdata-dotnet's reason: rows and the files they name are dropped together.
+      - tcmsblobs-dotnet:/var/lib/tcms
+    ports:
+      - "127.0.0.1:${DOTNET_BACKEND_PORT:-8082}:8080"
+
 volumes:
   pgdata:
   # Named per the compose project (see `name:` above), so lane B gets its own blobs alongside
   # its own pgdata rather than writing evidence into lane A's tree.
   tcmsblobs:
+  # The `dotnet` profile's own. `docker compose --profile dotnet down -v` drops them; a plain
+  # `docker compose down -v` does not touch a profile's containers, so name the profile to reset.
+  pgdata-dotnet:
+  tcmsblobs-dotnet:

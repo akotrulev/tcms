@@ -1,0 +1,42 @@
+# The analyzer severities of the two lint tables: .claude/rules/be-dotnet/dotnet-lint.md and
+# .claude/rules/qa-dotnet/suite-config.md, "Enforced by the build". Turning a row off to pass a gate
+# is a major finding.
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = space
+indent_size = 4
+
+[*.{json,props,targets,csproj,slnx,xml,yaml,yml}]
+indent_size = 2
+
+[*.cs]
+# Async: no .Result/.Wait()/.GetAwaiter().GetResult(), no async void, every task awaited
+dotnet_diagnostic.VSTHRD002.severity = error
+dotnet_diagnostic.VSTHRD100.severity = error
+dotnet_diagnostic.VSTHRD110.severity = error
+dotnet_diagnostic.CS4014.severity = error
+# No house rule asks for the Async suffix
+dotnet_diagnostic.VSTHRD200.severity = suggestion
+# A CancellationToken is passed on
+dotnet_diagnostic.CA2016.severity = error
+# Log message templates, never interpolation
+dotnet_diagnostic.CA2254.severity = error
+# Rethrow with throw;
+dotnet_diagnostic.CA2200.severity = error
+# Catch specific exceptions
+dotnet_diagnostic.CA1031.severity = error
+# Banned symbols: BannedSymbols.txt, plus BannedSymbols.Tests.txt in test projects
+dotnet_diagnostic.RS0030.severity = error
+# Raw SQL is parameterized
+dotnet_diagnostic.EF1002.severity = error
+dotnet_diagnostic.EF1003.severity = error
+# A test method returns Task, never void
+dotnet_diagnostic.NUnit1012.severity = error
+
+[*.g.cs]
+generated_code = true

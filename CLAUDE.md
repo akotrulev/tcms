@@ -21,7 +21,7 @@ guess, and don't let code and spec drift: several of these are compared against 
 
 | Document | Authority over |
 |---|---|
-| `docs/specs/openapi.yaml` | The REST contract. Source of **two** generated copies: `frontend/src/api/schema.d.ts` and `packages/client/src/schema.ts`. |
+| `docs/specs/openapi.yaml` | The REST contract. Source of **three** generated copies: `frontend/src/api/schema.d.ts`, `packages/client/src/schema.ts` and `backend-dotnet/src/Tcms.Http/Contract/ContractModels.g.cs`. |
 | `docs/specs/2026-07-30-tcms-roles-permissions-naming.md` | The permission catalogue, the six roles, grants, naming. §A3 is the matrix; the ERD defers to it. |
 | `docs/specs/2026-07-30-tcms-erd.md` | Entity design. **§0.1 is the `company_id` rule and the RLS exception list.** |
 | `docs/specs/tenancy-invariants.md` | How isolation is actually enforced, in three layers, and the two silent RLS traps. |
@@ -94,6 +94,33 @@ node cli/dist/main.js help        # TCMS_URL + TCMS_TOKEN drive it
 node mcp/dist/main.js --help      # stdio by default (TCMS_TOKEN); --http is the deployment shape,
                                   # where the credential is each request's Authorization header
 ```
+
+```bash
+# backend-dotnet/ — the .NET rewrite (plan 025 onward); Java stays the shipped backend until the
+# cutover plan. .NET 10 SDK from global.json. Run from backend-dotnet/ unless marked.
+dotnet build Tcms.slnx                                   # warnings are errors (Directory.Build.props)
+dotnet test tests/Tcms.Tenancy.UnitTests                 # ONE project per `dotnet test` (MSB1008 on two)
+dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~Tenancy"   # needs Docker
+TCMS_TEST_TARGET=java dotnet test tests/Tcms.IntegrationTests --filter "TestCategory=BothBackends"
+#   ↑ against the Java stack from `docker compose up` at the repo root (plan 025 D17)
+dotnet run --project src/Tcms.Server -- migrate          # the migrator, as tcms_owner (ConnectionStrings__Owner)
+dotnet run --project tools/Tcms.ContractGen              # regenerate the contract models
+tools/scaffold.sh Tenancy company audit_event            # house-style EF mappings (plan 025 D16)
+uv run scripts/dotnet-port/inventory.py                  # (repo root) regenerate the port inventory
+uv run scripts/dotnet-port/check.py --module tenancy --strict   # (repo root) the port ledger check
+# coverage: --collect:"XPlat Code Coverage", then `dotnet tool run reportgenerator` (plan 025 §4)
+
+# The .NET stack in compose, only under its profile; plain `docker compose up` starts none of it.
+# Its own Postgres (host 5433, volume pgdata-dotnet), a one-shot migrate-dotnet, then the backend
+# on host 8082 (8081 is Keycloak's). Build context is the repo root: the image embeds openapi.yaml.
+docker compose --profile dotnet up --build               # curl localhost:8082/actuator/health
+docker compose --profile dotnet run --rm backend-dotnet <verb>
+docker compose --profile dotnet down -v                  # plain `down -v` leaves the profile's volumes
+```
+
+CI: `ci.yml`'s `backend-dotnet` job builds, runs every `*.UnitTests`, `Tcms.ContractGen.Tests` and
+`Tcms.ArchitectureTests` project and the port check on each push; `tests.yml` runs the whole solution,
+`Tcms.IntegrationTests` included, nightly. Neither gates the Java jobs or the lab delivery.
 
 Sign in by redeeming the `/accept-invitation` link `provision-company` prints — there is no
 "any password of 4+ chars". After changing `frontend/.env.local`, kill vite and
@@ -247,8 +274,10 @@ React Router 7; project-scoped routes under `/projects/:projectId/*`.
 
 ## Working agreement
 
-- **`openapi.yaml` is the contract.** Change it there, regenerate **both** copies, then adapt both
-  sides in one commit. **If you add a schema, add its `required` array**, including on inline nested
+- **`openapi.yaml` is the contract.** Change it there, regenerate **all three** copies — the two
+  TypeScript ones (`npm run gen:api` in `frontend/` and in `packages/client/`) and the C# models
+  (`dotnet run --project backend-dotnet/tools/Tcms.ContractGen`, plan 025) — then adapt every side
+  in one commit. **If you add a schema, add its `required` array**, including on inline nested
   objects — `required` does not descend, and without it every generated property is optional.
 - **A schema-wide or catalogue-wide invariant needs a computed check, not a careful reading.**
   Reading V1 top to bottom missed five join tables without `company_id`; scripting the comparison

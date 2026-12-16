@@ -1,6 +1,7 @@
 ---
 paths:
   - "**/*.{Api,WebApi,Worker}/**/appsettings*.json"
+  - "backend-dotnet/src/Tcms.Server/appsettings*.json"
 ---
 
 <!-- be-dotnet rules v2 (2026-12-10): appsettings. Installed by /be-dotnet:rules; edit the paths above to this project's API and worker host projects. -->

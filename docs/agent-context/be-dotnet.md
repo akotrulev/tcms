@@ -1,0 +1,133 @@
+<!-- orientation-cache v1 -->
+# be-dotnet — orientation cache
+
+**Last verified:** 2026-12-16
+**Baseline commit:** `08b90a9c` (025 G1 changed no code; plan 025 filed to `docs/plans/implemented/`)
+**Fingerprints (sha256, first 12):** `backend-dotnet/global.json` d0f5d4db736c ·
+`backend-dotnet/Directory.Build.props` dcd495929003 · `backend-dotnet/Directory.Packages.props` ad29fc54d856
+
+Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-dotnet-backend-foundation.md`
+(§4, D5–D18) outrank it. `backend/` is the Java backend — not this agent's tree.
+
+## Version lane
+- .NET SDK 10.0.405 pinned, `rollForward: latestFeature` (`backend-dotnet/global.json`); TFM `net10.0`
+  for every project (`Directory.Build.props`). 10.0.301 and 8/7/6 SDKs are also installed.
+- Central package management: `Directory.Packages.props` is the only version source. NUnit stays
+  4.x (4.6.1) though 5.0 exists; NSwag.Core.Yaml 14.8.0 + NJsonSchema.CodeGeneration.CSharp 11.6.2.
+- EF Core 10 via `Npgsql.EntityFrameworkCore.PostgreSQL` 10.0.4 (resolves EF 10.0.15), `dbup-postgresql`
+  7.0.1, NSubstitute 6.2.0 (B3). EF Core 11 / Npgsql 11 exist: do not take them on net10.0. B2 pinned YamlDotNet 18.1.1 (Tcms.Server reads the contract) and
+  Microsoft.Extensions.TimeProvider.Testing 11.1.0 (tests). Microsoft.OpenApi's YAML reader cannot
+  read openapi.yaml (plan D23) — do not reach for it. `Microsoft.EntityFrameworkCore.Design` 10.0.16 in
+  `tools/Tcms.Scaffold` only (B4; `DesignTimePackageTests` refuses it in src/). Local tools: `.config/dotnet-tools.json` — reportgenerator 5.6.3,
+  dotnet-ef 10.0.16.
+
+## Build, run & test (from `backend-dotnet/`)
+- `dotnet build Tcms.slnx` — warnings are errors; `dotnet format Tcms.slnx --verify-no-changes`.
+- `dotnet test tests/<Project>`; never the unfiltered suite outside the plan's gate task.
+- `dotnet run --project tools/Tcms.ContractGen` regenerates the contract models; works from the
+  repo root too (`BackendRoot.Find`, `tools/Tcms.ContractGen/BackendRoot.cs`).
+- Coverage: plan §4 commands; reportgenerator `-filefilters:"+*tools/Tcms.ContractGen/*"` style.
+
+## Layout
+- `src/` one class library per module (D8). `src/Tcms.Server` is the Web SDK host: `Program.cs`
+  dispatches `OperatorVerbs` then calls `TcmsApp.BuildAsync(args, ct)` — the composition root, which
+  returns the built, unstarted `WebApplication` (tests read its endpoint table from it).
+- `src/Tcms.Http` (has `FrameworkReference Microsoft.AspNetCore.App`): `Contract/ContractModels.g.cs`,
+  `ProblemResult`/`ProblemResults`/`ContainerProblems`, `TcmsJson`, `UtcInstantJsonConverter`,
+  `IIdGenerator`/`UuidV7IdGenerator`, `AddTcmsHttp()`, and the Java `api` ports.
+- `src/Tcms.Tenancy` (B3): `ICompanyOwned`, `ICompanyContext`/`CompanyContext` (scoped, `EnterCompany`/
+  `EnterInstance` once), `CompanyContextMissingException`, `IOutbox`/`IDisplayKeys` (B5 implemented, see below),
+  `AddTcmsTenancy()`, `services.RegisterModule(Assembly)`; `Persistence/`: `TcmsDbContext`, `TcmsMigrator`,
+  `MigrationScriptOrder`, `CompanyConnectionInterceptor`, `TcmsConnectionStrings` + `ConnectionStringValidator`,
+  `TcmsModelCacheKeyFactory`. `backend-dotnet/db/migrations/V1…V15` = the Java Flyway files verbatim.
+- Tenancy B5 (plan D36): references `Tcms.Http` + the ASP.NET shared framework (Http must never reference back).
+  `Outbox/` types are in namespace `Tcms.Tenancy` (`Outbox`, `OutboxLedger`, `OutboxDispatcher`,
+  `OutboxDispatcherService` hosted, `OutboxOptions` ← `Tcms:Outbox` + `OutboxOptionsValidator` ValidateOnStart,
+  `IOutboxHandler<TEvent>` registered by `services.AddOutboxHandler<TEvent, THandler>(eventType)`, `OutboxEvents`);
+  `Jobs/CompanyJobScope` (singleton, namespace `Tcms.Tenancy.Jobs`): `ForEachCompanyAsync` / `RunInCompanyAsync` —
+  the one way a job gets a company, with the per-company catch. `DisplayKeys` (scoped). Status columns use
+  `Persistence/OutboxStatus` / `CompanyStatus` string constants. `OutboxOptions.Backoff` empty = default ladder
+  (the binder appends to a filled list).
+- `src/Tcms.Storage` (B4, B6): `AddTcmsStorage()` registers its assembly as a model module, binds `StorageOptions`
+  (`Storage:{Evidence,Reports,RawReports}:Root`, defaults `/var/lib/tcms/*`; `MaxFileBytes` 10 MiB, `MaxRequestBytes`
+  12 MiB; `StorageOptionsValidator` on start) and the singletons `IAttachmentStore`, `IReportStore`, `IRawReportStore`,
+  `IBlobInventory`. `BlobRoot` (internal) = the Java `FilesystemBlobStore`: resolves then refuses an escaping key, probes
+  its root (create + write) in its constructor, i.e. on a store's first resolution, not at host start (plan D37).
+  `StorageRoot` enum = the Java `BlobRoot`. `BlobUpload.Key(company, owner, IIdGenerator)`. `Persistence/Attachment`
+  (scaffolded) + `Attachment.Behaviour.cs` (factories take id + `DateTimeOffset now`) + `AttachmentQueries`
+  (`OwnedBy`/`OwnedById` with `AttachmentOwner`, never a string). Upload endpoints call `.WithUploadLimits(options)`.
+  `InternalsVisibleTo Tcms.Storage.UnitTests`; unit tests derive from `TempRoot` (a temp dir per test).
+- `tools/Tcms.ContractGen` (console); `tools/Tcms.Scaffold` + `tools/scaffold.sh` (B4, below); tests: `Tcms.ContractGen.Tests`, `Tcms.ArchitectureTests`,
+  `Tcms.Http.UnitTests`, `Tcms.Server.UnitTests`, `Tcms.Tenancy.UnitTests`, `Tcms.Storage.UnitTests` (B6).
+- `backend-dotnet/port/` and `scripts/dotnet-port/` belong to T1 (`tooling-engineer`).
+
+## Seams and conventions
+- Analyzers: `.editorconfig` `[*.cs]` rows = both lint tables; `BannedSymbols.txt` (all projects) +
+  `BannedSymbols.Tests.txt` (projects whose name ends `Tests`, via `IsTestProject` in
+  `Directory.Build.props`; also adds `NUnit.Analyzers`). The test file is the union of the be-dotnet
+  and qa-dotnet lists, deduplicated (RS0031 would fire on a repeat).
+- Contract models: `ContractModelGenerator.GenerateAsync(yaml, ct)` — native `record`s with a
+  `[JsonConstructor]`, `init` properties, STJ attributes, `JsonStringEnumMemberName` enum names
+  (`JsonLibraryVersion = 10`), `IReadOnlyList`/`IReadOnlyDictionary`. A schema that lists properties
+  is closed (no `JsonExtensionData` bag). 468 types: the 376 component schemas + 92 named inline ones.
+- Module rule: `tests/Tcms.ArchitectureTests/ModuleRules.cs` — `FoundationModules` constant,
+  `CompositionRoot = "Tcms.Server"`; `ProjectGraph` parses `src/**/*.csproj`.
+- Tests: NUnit constraint model, `Should_X_When_Y`, synchronous tests return `void`, async ones `Task`.
+
+- Errors: every refusal is a `ProblemResult` (`application/problem+json`, `TcmsJson.Options`). The stable
+  code is `type` (`about:blank` except `not-implemented` and the gherkin four; D22). One
+  `TcmsExceptionHandler : IExceptionHandler` (500 names the trace id in `detail`; `BadHttpRequestException`
+  → `ContainerProblems.For(status)`); `ContainerProblemPages` bodies only refusals no `RouteEndpoint` made.
+  No `AddProblemDetails()` — it would be a second envelope writer.
+- JSON: `TcmsJson.Apply` is on the framework's `JsonOptions`; nulls are written, except `Problem`'s
+  optional members (found by nullability on the generated record).
+- Endpoints: modules map into `app.MapGroup(TcmsApp.ApiPrefix)` **before** `MapContractStubs`, which skips
+  any operation already mapped (`RouteKey`: method + path, parameters as `{}`). Health:
+  `HealthEndpoint.MapTcmsHealth()`, GET/HEAD only; add checks with `AddHealthChecks().AddCheck…`.
+- DI: `AddTcmsHttp()` registers `TimeProvider.System` and `IIdGenerator` with `TryAddSingleton`.
+- Operator verbs: `OperatorVerb` delegate `(IReadOnlyList<string>, CancellationToken) → Task<int>`,
+  registered in `Program.cs`'s dictionary. `migrate` = `new MigrateVerb(Console.Error).RunAsync`: config via
+  `Host.CreateApplicationBuilder`, `ConnectionStrings:Owner` only; exits 0 / 1 (script failed) / 2 (config).
+- Persistence: one `TcmsDbContext` (D6) over one `NpgsqlDataSource` singleton (`ConnectionStrings:App`, also
+  `DbDataSource`); the interceptor is scoped and per-scope instances do not split EF's internal provider
+  (tested). Company filter = EF 10 named filter `"company"`; instance scope folds to `WHERE FALSE`. The
+  host validates `ConnectionStrings:App` on start (D24) — a test host must supply it. DbUp re-sorts scripts
+  by name: ordering lives in `WithScriptNameComparer`, not in the list. `WithVariablesDisabled` is required.
+- Unit-testing ADO: NSubstitute `DbConnection`/`DbCommand` need `NSubstitute.Extensions.Protected(
+  "CreateDbCommand" | "CreateDbParameter" | "get_DbParameterCollection")` — see
+  `tests/Tcms.Tenancy.UnitTests/SubstituteConnection.cs`. A real EF model/SQL without a DB:
+  `ToQueryString()` over a never-opened connection string.
+
+- Entities (B4, plan D16/D27–D29): never hand-edit `src/Tcms.<Module>/Persistence/<Entity>.cs` or
+  `<Entity>Configuration.cs` (header "Scaffolded by tools/scaffold.sh"); change
+  `tools/Tcms.Scaffold/CodeTemplates/EFCore/*.t4` and run `tools/scaffold.sh <Module> <every table of the
+  module>` (Docker, ~10 s, idempotent). Behaviour goes in `<Entity>.Behaviour.cs` (same namespace). Rules:
+  sealed partial, private ctor, private setters, no navigations (FKs as `HasOne<T>().WithMany()`),
+  `ICompanyOwned` iff `company_id uuid NOT NULL`, arrays as `IReadOnlyList<T>`, `lock_version` →
+  concurrency token. A Java name that differs from EF's singular table name → `TcmsPluralizer.JavaNames`
+  (`Outbox` → `OutboxEntry`). Status/enum columns scaffold as `string`.
+
+## Known unknowns
+- No auth (plan 2). Nothing sets the company in a web request yet.
+- Unit tests that call `AddTcmsTenancy()` need TimeProvider, IIdGenerator, logging and an IConfiguration —
+  `tests/Tcms.Tenancy.UnitTests/TenancyServices.cs` (`Refused` = a connection string that fails at once).
+- Whole-plan coverage (G1): run every unit project and `Tcms.IntegrationTests` with `--collect:"XPlat Code Coverage"
+  --results-directory TestResults/<run>`, then one `reportgenerator` over all seven cobertura files with
+  `-filefilters` = `+*<path>` per file (`;`-joined). `tools/Tcms.Scaffold` is loaded by no test: `TcmsPluralizer` is
+  proven by re-running `tools/scaffold.sh` and seeing a clean `git status`.
+- Java target: `cp .env.example .env`; `docker compose up -d --build` (project name `tcms`, volumes `tcms_pgdata`,
+  `tcms_tcmsblobs` — shared by name with every checkout, so check `docker volume inspect` dates before `down -v`);
+  `--profile dotnet up` also starts the default services.
+- Coverage for Tenancy merges the unit and the filtered integration run; exclude the `[GeneratedRegex]` class
+  (`-classfilters:"-System.Text.RegularExpressions.Generated*"`).
+- .NET 10 `BackgroundService.StartAsync` runs `ExecuteAsync` off-thread: await `ExecuteTask.WaitAsync(timeout)`,
+  never assume it completed synchronously.
+
+## Session log
+- 2026-12-16 · BUILD (025 B1) · created the solution, analyzers, ContractGen and the two test projects.
+- 2026-12-16 · BUILD (025 B2) · error envelope, JSON, ids, health, verbs, 310 contract stubs; two test projects.
+- 2026-12-16 · BUILD (025 B3) · migrator + migrate verb, Tcms.Tenancy (context, DbContext, interceptor, B5 stubs), DB health check.
+- 2026-12-16 · BUILD (025 B4) · Tcms.Scaffold templates + scaffold.sh; five foundation tables scaffolded; Tcms.Storage.
+- 2026-12-16 · BUILD (025 B5) · outbox (producer, ledger, dispatcher, hosted loop, options), CompanyJobScope, DisplayKeys; Q2's 38 green.
+- 2026-12-16 · BUILD (025 B6) · storage: three stores, BlobRoot, inventory, options + upload limits, Attachment factories/queries; 94 unit tests.
+- 2026-12-16 · GATE (025 G1) · whole set green first pass (348 unit, 168 integration, 3 BothBackends on Java); 90.2% branches over 91 files; no code changed; plan filed.
