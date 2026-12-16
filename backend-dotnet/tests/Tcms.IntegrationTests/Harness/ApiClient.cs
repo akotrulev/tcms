@@ -53,6 +53,10 @@ public sealed class ApiClient : IDisposable
 
     public TeamClient Teams(string token) => new(this, token);
 
+    public OrgChartClient OrgChart(string token) => new(this, token);
+
+    public AssistantClient Assistants(string token) => new(this, token);
+
     public GranteeClient Grantees(string token) => new(this, token);
 
     public AuditEventClient AuditEvents(string token) => new(this, token);

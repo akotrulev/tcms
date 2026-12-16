@@ -37,6 +37,14 @@ public sealed class ApiTokenClient(ApiClient api, string token)
     public Task<RestResponse> ListRawAsync(CancellationToken cancellationToken) =>
         api.ExecuteAsync(Authorized(new RestRequest("/api/v1/api-tokens")), cancellationToken);
 
+    /// <summary>Every token of the caller's company, revoked ones included.</summary>
+    public async Task<IReadOnlyList<ApiToken>> ListAsync(CancellationToken cancellationToken)
+    {
+        var response = await ListRawAsync(cancellationToken);
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK), $"GET /api/v1/api-tokens: {response.Content}");
+        return ApiClient.Deserialize<List<ApiToken>>(response);
+    }
+
     public Task<RestResponse> RevokeRawAsync(Guid tokenId, CancellationToken cancellationToken) =>
         api.ExecuteAsync(Authorized(new RestRequest($"/api/v1/api-tokens/{tokenId:D}", Method.Delete)), cancellationToken);
 

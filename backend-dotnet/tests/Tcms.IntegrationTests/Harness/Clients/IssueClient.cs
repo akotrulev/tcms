@@ -26,6 +26,24 @@ public sealed class IssueClient(ApiClient api, string token)
             new RestRequest("/api/v1/issues", Method.Post).AddHeader("Authorization", $"Bearer {token}").AddJsonBody(issue),
             cancellationToken);
 
+    public Task<RestResponse> CreateRawAsync(IssueDraftDto issue, CancellationToken cancellationToken) =>
+        api.ExecuteAsync(
+            new RestRequest("/api/v1/issues", Method.Post).AddHeader("Authorization", $"Bearer {token}").AddJsonBody(issue),
+            cancellationToken);
+
+    /// <summary>Files <paramref name="issue"/> and returns its display key, expecting <c>201</c>.</summary>
+    public async Task<string> CreateAsync(IssueDraftDto issue, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(issue);
+        var response = await CreateRawAsync(issue, cancellationToken);
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Created), $"POST /api/v1/issues '{issue.Title}': {response.Content}");
+        return ApiClient.Deserialize<Issue>(response).Key;
+    }
+
+    public Task<RestResponse> DeleteRawAsync(string key, CancellationToken cancellationToken) =>
+        api.ExecuteAsync(
+            new RestRequest($"/api/v1/issues/{key}", Method.Delete).AddHeader("Authorization", $"Bearer {token}"), cancellationToken);
+
     /// <summary>The status of creating one issue assigned to each of <paramref name="assigneeIds"/>, by assignee.</summary>
     public async Task<IReadOnlyDictionary<Guid, HttpStatusCode>> CreateAssignedToEachAsync(
         Guid projectId, Guid typeId, IEnumerable<Guid> assigneeIds, CancellationToken cancellationToken)

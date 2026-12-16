@@ -140,6 +140,29 @@ public sealed partial class Seed
         return id;
     }
 
+    /// <summary>A team in <paramref name="companyId"/> placed under <paramref name="parentTeamId"/>.</summary>
+    public async Task<Guid> ChildTeamAsync(Guid companyId, string name, Guid parentTeamId, CancellationToken cancellationToken)
+    {
+        var id = ids.NewId();
+        await InCompanyAsync(
+            companyId,
+            "INSERT INTO team (id, company_id, name, parent_team_id) VALUES (@id, @company, @name, @parent)",
+            cancellationToken,
+            ("id", id),
+            ("company", companyId),
+            ("name", name),
+            ("parent", parentTeamId));
+        return id;
+    }
+
+    /// <summary>Deletes the grant <paramref name="assignmentId"/> — the Java tests' owner-level revoke, with no audit.</summary>
+    public Task DeleteGrantAsync(Guid companyId, Guid assignmentId, CancellationToken cancellationToken) =>
+        InCompanyAsync(
+            companyId,
+            "DELETE FROM role_assignment WHERE id = @id",
+            cancellationToken,
+            ("id", assignmentId));
+
     /// <summary><paramref name="userId"/> joins <paramref name="teamId"/>, not as its lead.</summary>
     public Task TeamMemberAsync(Guid companyId, Guid teamId, Guid userId, CancellationToken cancellationToken) =>
         InCompanyAsync(

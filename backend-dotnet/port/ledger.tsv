@@ -2380,12 +2380,12 @@ com.tcms.execution.SuiteHistoryEndpointTest.OrdinaryStates	execution	pending
 com.tcms.execution.SuiteHistoryEndpointTest.Gates	execution	pending		
 com.tcms.execution.SuiteScopeAgreementTest	execution	pending		
 com.tcms.execution.TrackerIssueCreatedPayloadTest	execution	pending		
-com.tcms.identity.ApiTokenEndpointTest	identity	pending		
-com.tcms.identity.ApiTokenEndpointTest.Gate	identity	pending		
-com.tcms.identity.ApiTokenEndpointTest.Secret	identity	pending		
-com.tcms.identity.ApiTokenEndpointTest.Validation	identity	pending		
-com.tcms.identity.ApiTokenEndpointTest.Revoking	identity	pending		
-com.tcms.identity.ApiTokenEndpointTest.Isolation	identity	pending		
+com.tcms.identity.ApiTokenEndpointTest	identity	ported	Tcms.IntegrationTests.Identity.ApiTokenEndpointTests	BothBackends, proven on Java; two added anonymous-401 cases (026 Q4)
+com.tcms.identity.ApiTokenEndpointTest.Gate	identity	ported	Tcms.IntegrationTests.Identity.ApiTokenEndpointTests	nested group, same class, name prefix (026 Q4)
+com.tcms.identity.ApiTokenEndpointTest.Secret	identity	ported	Tcms.IntegrationTests.Identity.ApiTokenEndpointTests	nested group, same class, name prefix (026 Q4)
+com.tcms.identity.ApiTokenEndpointTest.Validation	identity	ported	Tcms.IntegrationTests.Identity.ApiTokenEndpointTests	nested group, same class, name prefix (026 Q4)
+com.tcms.identity.ApiTokenEndpointTest.Revoking	identity	ported	Tcms.IntegrationTests.Identity.ApiTokenEndpointTests	nested group, same class, name prefix (026 Q4)
+com.tcms.identity.ApiTokenEndpointTest.Isolation	identity	ported	Tcms.IntegrationTests.Identity.ApiTokenEndpointTests	nested group, same class, name prefix (026 Q4)
 com.tcms.identity.AppUserEmailCaseTest	identity	ported	Tcms.IntegrationTests.Identity.AppUserEmailCaseTests	DotnetOnly, drives IAppUserRepository (B2) (026 Q1)
 com.tcms.identity.AuditLogReadTest	identity	ported	Tcms.IntegrationTests.Identity.AuditLogReadTests	BothBackends, proven on Java (026 Q3)
 com.tcms.identity.AuditLogReadTest.TheProjectTrail	identity	ported	Tcms.IntegrationTests.Identity.AuditLogReadTests	nested group, same class, name prefix (026 Q3)
@@ -2417,19 +2417,19 @@ com.tcms.identity.InvitationServiceTest.Issuing	identity	ported	Tcms.Integration
 com.tcms.identity.InvitationServiceTest.Accepting	identity	ported	Tcms.IntegrationTests.Identity.InvitationServiceTests	nested group, same class, name prefix (026 Q3)
 com.tcms.identity.InvitationServiceTest.SecondCompany	identity	ported	Tcms.IntegrationTests.Identity.InvitationServiceTests	nested group, same class, name prefix (026 Q3)
 com.tcms.identity.InvitationServiceTest.Preview	identity	ported	Tcms.IntegrationTests.Identity.InvitationServiceTests	nested group, same class, name prefix (026 Q3)
-com.tcms.identity.MeAssistantsTest	identity	pending		
-com.tcms.identity.MeAssistantsTest.Connecting	identity	pending		
-com.tcms.identity.MeAssistantsTest.TheCap	identity	pending		
-com.tcms.identity.MeAssistantsTest.OwnRowsOnly	identity	pending		
-com.tcms.identity.OrgChartEndpointTest	identity	pending		
-com.tcms.identity.OrgChartEndpointTest.ThePeopleAxis	identity	pending		
-com.tcms.identity.OrgChartEndpointTest.TheGaps	identity	pending		
-com.tcms.identity.OrgChartEndpointTest.TheRedactedFields	identity	pending		
-com.tcms.identity.OrgChartEndpointTest.TheProjectAxis	identity	pending		
-com.tcms.identity.OrgChartEndpointTest.Via	identity	pending		
-com.tcms.identity.OrgChartEndpointTest.Agreement	identity	pending		
-com.tcms.identity.OrgChartEndpointTest.Tenancy	identity	pending		
-com.tcms.identity.OrgChartEndpointTest.ContractShape	identity	pending		
+com.tcms.identity.MeAssistantsTest	identity	ported	Tcms.IntegrationTests.Identity.MeAssistantsTests	BothBackends over seeded rows, proven on Java; reach read via GET /projects/{id} (026 D18); two Awaits-030; one added anonymous-401 case (026 Q4)
+com.tcms.identity.MeAssistantsTest.Connecting	identity	ported	Tcms.IntegrationTests.Identity.MeAssistantsTests	nested group, same class, name prefix (026 Q4)
+com.tcms.identity.MeAssistantsTest.TheCap	identity	ported	Tcms.IntegrationTests.Identity.MeAssistantsTests	nested group, same class, name prefix (026 Q4)
+com.tcms.identity.MeAssistantsTest.OwnRowsOnly	identity	ported	Tcms.IntegrationTests.Identity.MeAssistantsTests	nested group, same class, name prefix (026 Q4)
+com.tcms.identity.OrgChartEndpointTest	identity	ported	Tcms.IntegrationTests.Identity.OrgChartEndpointTests	BothBackends, proven on Java; Agreement asks GET /me/permissions; one added anonymous-401 case (026 Q4)
+com.tcms.identity.OrgChartEndpointTest.ThePeopleAxis	identity	ported	Tcms.IntegrationTests.Identity.OrgChartEndpointTests	nested group, same class, name prefix (026 Q4)
+com.tcms.identity.OrgChartEndpointTest.TheGaps	identity	ported	Tcms.IntegrationTests.Identity.OrgChartEndpointTests	nested group, same class, name prefix (026 Q4)
+com.tcms.identity.OrgChartEndpointTest.TheRedactedFields	identity	ported	Tcms.IntegrationTests.Identity.OrgChartEndpointTests	nested group, same class, name prefix (026 Q4)
+com.tcms.identity.OrgChartEndpointTest.TheProjectAxis	identity	ported	Tcms.IntegrationTests.Identity.OrgChartEndpointTests	nested group, same class, name prefix (026 Q4)
+com.tcms.identity.OrgChartEndpointTest.Via	identity	ported	Tcms.IntegrationTests.Identity.OrgChartEndpointTests	nested group, same class, name prefix (026 Q4)
+com.tcms.identity.OrgChartEndpointTest.Agreement	identity	ported	Tcms.IntegrationTests.Identity.OrgChartEndpointTests	nested group, same class, name prefix (026 Q4)
+com.tcms.identity.OrgChartEndpointTest.Tenancy	identity	ported	Tcms.IntegrationTests.Identity.OrgChartEndpointTests	nested group: CrossCompany_ prefix in OrgChartEndpointTests; the two RLS arms are Tcms.IntegrationTests.Identity.OrgChartRowSecurityTests, DotnetOnly (026 Q4)
+com.tcms.identity.OrgChartEndpointTest.ContractShape	identity	ported	Tcms.IntegrationTests.Identity.OrgChartEndpointTests	nested group, same class, name prefix (026 Q4)
 com.tcms.identity.PermissionEvaluatorTest	identity	ported	Tcms.IntegrationTests.Identity.PermissionEvaluatorTests	DotnetOnly, drives IPermissionEvaluator and PermissionSet (B2); the memo is per DI scope, the Java's per transaction; a null project id is Guid.Empty (026 Q1)
 com.tcms.identity.PermissionEvaluatorTest.MemberWithNoGrant	identity	ported	Tcms.IntegrationTests.Identity.PermissionEvaluatorTests	nested group, same class (026 Q1)
 com.tcms.identity.PermissionEvaluatorTest.CrossCompanyUser	identity	ported	Tcms.IntegrationTests.Identity.PermissionEvaluatorTests	nested group, same class (026 Q1)
@@ -2455,12 +2455,12 @@ com.tcms.identity.RoleGrantEndpointTest.Validation	identity	ported	Tcms.Integrat
 com.tcms.identity.RoleGrantEndpointTest.Revoking	identity	ported	Tcms.IntegrationTests.Identity.RoleGrantEndpointTests	nested group, same class, name prefix (026 Q3)
 com.tcms.identity.RoleGrantEndpointTest.Reads	identity	ported	Tcms.IntegrationTests.Identity.RoleGrantEndpointTests	nested group, same class, name prefix (026 Q3)
 com.tcms.identity.SocialIdentityServiceTest	identity	ported	Tcms.IntegrationTests.Identity.SocialIdentityServiceTests	DotnetOnly, drives ISocialIdentityService (B4) in the instance scope (026 Q2)
-com.tcms.identity.TeamEndpointTest	identity	pending		
-com.tcms.identity.TeamEndpointTest.Gate	identity	pending		
-com.tcms.identity.TeamEndpointTest.Writing	identity	pending		
-com.tcms.identity.TeamEndpointTest.Deleting	identity	pending		
-com.tcms.identity.TeamEndpointTest.Membership	identity	pending		
-com.tcms.identity.TeamEndpointTest.TeamGrantsReach	identity	pending		
+com.tcms.identity.TeamEndpointTest	identity	ported	Tcms.IntegrationTests.Identity.TeamEndpointTests	BothBackends, proven on Java; one added anonymous-401 case; TeamGrantsReach reads GET /projects (B7) (026 Q4)
+com.tcms.identity.TeamEndpointTest.Gate	identity	ported	Tcms.IntegrationTests.Identity.TeamEndpointTests	nested group, same class, name prefix (026 Q4)
+com.tcms.identity.TeamEndpointTest.Writing	identity	ported	Tcms.IntegrationTests.Identity.TeamEndpointTests	nested group, same class, name prefix (026 Q4)
+com.tcms.identity.TeamEndpointTest.Deleting	identity	ported	Tcms.IntegrationTests.Identity.TeamEndpointTests	nested group, same class, name prefix (026 Q4)
+com.tcms.identity.TeamEndpointTest.Membership	identity	ported	Tcms.IntegrationTests.Identity.TeamEndpointTests	nested group, same class, name prefix (026 Q4)
+com.tcms.identity.TeamEndpointTest.TeamGrantsReach	identity	ported	Tcms.IntegrationTests.Identity.TeamEndpointTests	nested group, same class, name prefix (026 Q4)
 com.tcms.identity.UserInvitationEndpointTest	identity	ported	Tcms.IntegrationTests.Identity.UserInvitationEndpointTests	BothBackends on the no-relay install; the mailed half is UserInvitationDeliveryTests, DotnetOnly (026 Q3, D16)
 com.tcms.identity.UserInvitationEndpointTest.Gate	identity	ported	Tcms.IntegrationTests.Identity.UserInvitationEndpointTests	nested group, same class, name prefix (026 Q3)
 com.tcms.identity.UserInvitationEndpointTest.Inviting	identity	ported	Tcms.IntegrationTests.Identity.UserInvitationEndpointTests	nested group, same class, name prefix (026 Q3)

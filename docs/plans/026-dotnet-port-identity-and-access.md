@@ -21,9 +21,12 @@ DotnetOnly and never ran against Java (D12). Q2 (2026-12-17): the SSO, LDAP, soc
 Q3 (2026-12-17): the invitation, user, grant, member and audit-log tests are ported (9 classes, 174 tests) with a
 GreenMail relay (`Harness/MailFixture`); the 145 BothBackends ones pass against Java on its no-relay install, the
 29 DotnetOnly ones prove the mail (D16); on .NET all 174 are red, 151 on `501` and 23 on
-`NotImplementedException: B5`. Twelve stay red past B5 (D17). Next: Q4; every task runs one after another. Built
-but unverified: OTLP export from a deployed container (only the in-process host has exported; 033 owns production
-export); invitation mail from .NET code (none sends yet).
+`NotImplementedException: B5`. Twelve stay red past B5 (D17). Q4 (2026-12-17): the team, org-chart, API-token and
+assistant tests are ported (5 classes, 125 tests); the 119 BothBackends ones pass against Java and are red on `501` on
+.NET; the 6 DotnetOnly RLS cases are green. Six stay red past B6 on `GET /projects` (D18) and two are `Awaits-030`.
+Next: Q5; every task runs one after another. Built but unverified: OTLP export from a deployed container (only the
+in-process host has exported; 033 owns production export); invitation mail from .NET code (none sends yet); Q4's two
+`Awaits-030` tests have run only against Java.
 Precondition met: plan 025 is filed and its G1 was green (`docs/plans/implemented/025-dotnet-backend-foundation.md`
 Status, "Starting facts for plan 2"). The Java backend at `1564e33d` and its tests are the specification. It is not
 edited by any task here.
@@ -401,6 +404,16 @@ Three tests are added beyond the Java's, an anonymous `401` each in `GranteeEndp
 `ProjectMemberEndpointTests` and `AuditLogReadTests` (the other three classes' are the Java's own). Like every
 anonymous request to an unported operation here, they answer `501` on .NET until B5.
 
+**D18 — An assistant's reach is read through `GET /projects/{id}`, not `GET /issues` (Q4, 2026-12-17).** The Java
+`MeAssistantsTest` proved a token works, is confined to its project and stops when revoked with `GET /issues?projectId=`
+(plan 030). Reading 1, keep the request and mark four more tests `Awaits-030`: rejected, because the subject is the
+credential's scope, not the issue list, and the cap would go unproven on .NET in this plan. Reading 2, **chosen**
+(after D12): ask `GET /projects/{projectId}` (B7), which answers the same `200` in scope, `404` outside it and `401`
+once revoked — proven on Java. The two tests whose subject is an issue — the owner's `issue:delete` the token must not
+carry, and the `issue.created` row's `actor_user_id/actor_token_id` — keep the Java's requests and are `Awaits-030`
+(D3). So `MeAssistantsTests` goes green across B6 (9), B7 (4) and plan 030 (2), and `TeamEndpointTests.TeamGrantsReach_*`
+(2, `GET /projects`) at B7, like D17's.
+
 ## Open questions
 
 None. 025's open question 1 is answered by D2.
@@ -776,6 +789,35 @@ against Java and are red on `501` on .NET.
 
 - `MeAssistantsTest` is a Spring MVC slice in Java (no database); port its intent as HTTP over seeded data.
 - **Not in Q4:** making any test green (B6).
+- **As built (2026-12-17):** 5 classes, 125 tests, all in `Identity/`. BothBackends: `TeamEndpointTests` (36),
+  `ApiTokenEndpointTests` (30), `MeAssistantsTests` (15), `OrgChartEndpointTests` (38); DotnetOnly:
+  `OrgChartRowSecurityTests` (6, the Java Tenancy group's two RLS arms × three tables, as `tcms_app`, which compose's Java
+  gives the suite no connection for). Java nested groups are name prefixes; `OrgChartEndpointTest.Tenancy` →
+  `CrossCompany_`. Added beyond the Java: an anonymous `401` in `TeamEndpointTests`, `MeAssistantsTests`,
+  `OrgChartEndpointTests`, two in `ApiTokenEndpointTests`. The Java `MeAssistantsTest` was not a slice but a
+  `TrackerEndpointTestBase` integration test; it is HTTP over seeded rows here, its reach read through
+  `GET /projects/{id}` instead of `GET /issues` (D18). The Java `TeamEndpointTest`'s "another company's admin … 404"
+  arm asserts `403` for Southwind's plain member; the literal is kept. The Agreement sweeps ask
+  `GET /me/permissions?projectId=` for `project:read` with each person's session, where the Java asked
+  `ProjectAccess.canView`. Shown-once: the secret is asserted absent from the list body, the audit row's changes and
+  (assistants) the list, and its digest present in `api_token_lookup` read with no company. Harness: clients
+  `OrgChart` (→ `OrgChartView`: chart, raw body, property names), `Assistants`; `TeamClient` gains create/update/
+  delete/staff/unstaff (raw and typed, a raw `{}` body); `ApiTokenClient.ListAsync`; `IssueClient.CreateAsync`/
+  `DeleteRawAsync` with `Dtos/IssueDraftDto`; `OrgChartAgreement`; `AccessProbe.TeamExistsAsync`/`TeamCountAsync`/
+  `TeamMembershipsAsync` (→ `TeamMembershipRow`)/`TeamGrantCountAsync`; `AuditRow.ActorTokenId`;
+  `IdentityProbe.LookupAsync` (→ `ApiTokenLookupRow`)/`ApiTokenAsync` (→ `ApiTokenRow`); `Seed.ChildTeamAsync`,
+  `Seed.DeleteGrantAsync`; `TenancyProbe.CountRowsAsync`/`CountCompanyRowsAsSuperuserAsync`. Ledger: 25 rows `ported`
+  (4 classes, 21 nested groups). **Stay red past B6:** six read `GET /projects` (B7) —
+  `TeamEndpointTests.TeamGrantsReach_*` (2), `MeAssistantsTests.TheCap_Should_ReadTheScopedProject…`,
+  `…ReachNothingInAnotherProject…`, `OwnRowsOnly_Should_AnswerNoContentTwiceAndStopTheSecret…`,
+  `…AnswerNotFoundAndLeaveItLive…`; two are `Awaits-030` (`MeAssistantsTests.TheCap_Should_RefuseTheTokenAndAllowTheOwner…`,
+  `…AttributeTheActToThePersonViaTheAssistant…`). Gate: Java stack from a fresh `.env` with GitHub configured
+  (created and deleted by this task, `down -v`); `dotnet build Tcms.slnx` 0 warnings; `dotnet format
+  --verify-no-changes` clean; `TCMS_TEST_TARGET=java … .Identity.&BothBackends` **288/288 passed** (Q4's 119 + 169),
+  `(.Auth.|.Identity.)&BothBackends` 361/361; `.Identity.` on .NET 391 failed, 6 passed (`OrgChartRowSecurityTests`;
+  RLS already exists) — Q4's 119 all on `501`, the rest Q1–Q3's unchanged (`/tmp/q4-dotnet.trx`); Q1's
+  `.Auth.|.Identity.` 498 failed (379 + 119), 6 passed; `Sso|Ldap|Social|IdentityProvider` 81 failed, 5 passed; the
+  025 filter 170 passed, 2 red (D13); `check.py` ok. Unverified: the two `Awaits-030` tests ran only against Java.
 
 ### Q5 — Projects, settings, classification, repositories and keys, proven against Java
 
@@ -1145,45 +1187,9 @@ later task shares one solution and one build tree.
 | B9 | `be` | `be-dotnet` | B8 | — | ~135k |
 | G1 | `be` | `be-dotnet` | B9, O1 | — | ~120k |
 
-Landed: O1 (2026-12-16), O2 (2026-12-16), B1 (2026-12-17), Q1 (2026-12-17), Q2 (2026-12-17), Q3 (2026-12-17). Every prompt below is live.
+Landed: O1 (2026-12-16), O2 (2026-12-16), B1 (2026-12-17), Q1 (2026-12-17), Q2 (2026-12-17), Q3 (2026-12-17), Q4 (2026-12-17). Every prompt below is live.
 
 ---
-
-### Q4 — Teams, the org chart, API tokens and assistants, proven against Java (qa-api-dotnet, qa)
-
-````
-Depends on: Q3
-Agent: qa-api-dotnet · Stack: qa
-
-You are `qa-api-dotnet`. Task Q4 of docs/plans/026-dotnet-port-identity-and-access.md: port the team, org-chart,
-API-token and assistant tests.
-
-Read, in this order:
-1. CLAUDE.md, then docs/agent-context/qa-api-dotnet.md.
-2. The plan: task Q4 and "Close-out — every task". Q1–Q3's As built.
-3. The Java: backend/src/test/java/com/tcms/identity/TeamEndpointTest, OrgChartEndpointTest,
-   ApiTokenEndpointTest, MeAssistantsTest.
-
-Deliverable: the four classes' intent in tests/Tcms.IntegrationTests/Identity/. BothBackends tests pass against
-Java; red on 501 on .NET.
-
-Traps:
-- MeAssistantsTest is a Spring MVC slice with mocks in Java: port its intent as HTTP over seeded data, BothBackends.
-- An issued API token is shown once: assert it is absent from every later read, as the Java does.
-- Q3 left seams to extend, not duplicate: `Api.Teams` (`TeamClient.ListAsync`), `Api.RoleAssignments`, `Api.Users`,
-  `Seed.TeamAsync`/`TeamLeadAsync`/`NamedApiTokenAsync`/`ActiveMemberAsync`, `AccessProbe`, `GrantInputs`,
-  `ApiClient.FieldErrors`. A test that reads GET /projects stays red until B7 (D17); name it in your As built.
-
-Gate (own tests): the Q3 gate's commands — `TCMS_TEST_TARGET=java … --filter
-"FullyQualifiedName~.Identity.&TestCategory=BothBackends"` (all pass) and `--filter "FullyQualifiedName~.Identity."`
-on .NET (red only on 501/NotImplementedException, from the TRX) — plus Q1's and Q2's .NET filters and the 025
-filter at unchanged counts. Do not run the unfiltered suite.
-
-Not in Q4: making any test green (B6).
-
-Commit: `test(dotnet): team, org-chart, token and assistant tests proven on Java (026 Q4)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### Q5 — Projects, settings, classification, repositories and keys, proven against Java (qa-api-dotnet, qa)
 
@@ -1563,11 +1569,19 @@ Read, in this order:
    OrgChartService, OrgChartController, ApiTokenService, ApiTokenController, ApiTokenProperties, AssistantService,
    MeAssistantsController.
 
-Deliverable: Q4's tests pass on .NET. /teams (6 operations), GET /org-chart, /api-tokens (3), /me/assistants (3)
-are ported and off the stub table. Every identity and auth ledger row is non-pending.
+Deliverable: Q4's tests pass on .NET, but for six that read GET /projects (B7) and stay red on its 501
+(TeamEndpointTests.TeamGrantsReach_* ×2; MeAssistantsTests.TheCap_Should_ReadTheScopedProject…, …ReachNothingInAnotherProject…,
+OwnRowsOnly_Should_AnswerNoContentTwiceAndStopTheSecret…, …AnswerNotFoundAndLeaveItLive…; D18) and the two Awaits-030
+ones. /teams (6 operations), GET /org-chart, /api-tokens (3), /me/assistants (3) are ported and off the stub table.
+Every identity and auth ledger row is non-pending.
 
 Traps:
-- An issued token's secret is returned once and stored hashed (ApiTokenSecrets, ported in B3).
+- An issued token's secret is returned once and stored hashed (ApiTokenSecrets, ported in B3). Q4 asserts it absent
+  from the list body, from the `api_token.issued` audit row's `changes` (its 12-character prefix present), and its
+  digest in `api_token_lookup` read with no company.
+- An assistant is an Agent token with a server-set expiry; an act through it records `actor_token_id` (Q4,
+  MeAssistantsTests). The org chart's Agreement sweeps ask GET /me/permissions?projectId= for project:read with each
+  person's session, so the chart and the evaluator must agree. OrgChartRowSecurityTests is already green (RLS).
 - The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the
   gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
   wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
@@ -1576,8 +1590,9 @@ Gate (own tests): from backend-dotnet/, `dotnet build Tcms.slnx`, `dotnet format
 `dotnet test tests/Tcms.Identity.UnitTests`, `dotnet test tests/Tcms.Auth.UnitTests`, `dotnet test
 tests/Tcms.IntegrationTests --filter "(FullyQualifiedName~.Auth.|FullyQualifiedName~.Identity.)&TestCategory!~Awaits"`
 (every Q1–Q4 class green but Q1's ApiTokenAuthenticationTests, ErrorDispatchStatusTests and RateLimitTests, which
-read B7's GET /projects/{projectId} and stay red on its 501 only, D12, and D17's eight Q3 tests that read
-GET /projects, red on its 501 only), the coverage floor over the files B6 touched, `uv run scripts/dotnet-port/check.py --module identity,auth
+read B7's GET /projects/{projectId} and stay red on its 501 only, D12, D17's eight Q3 tests that read
+GET /projects, and D18's six Q4 tests that read GET /projects or GET /projects/{projectId}, red on its 501 only —
+count them from the TRX), the coverage floor over the files B6 touched, `uv run scripts/dotnet-port/check.py --module identity,auth
 --strict`. Do not run the unfiltered suite.
 
 Not in B6: projects (B7).
@@ -1625,7 +1640,7 @@ Gate (own tests): from backend-dotnet/, `dotnet build Tcms.slnx`, `dotnet format
 `dotnet test tests/Tcms.Project.UnitTests`, `dotnet test tests/Tcms.ArchitectureTests`, `dotnet test
 tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Project.&FullyQualifiedName!~Review&TestCategory!~Awaits"`,
 `dotnet test tests/Tcms.IntegrationTests --filter "(FullyQualifiedName~.Auth.|FullyQualifiedName~.Identity.)&TestCategory!~Awaits"`
-(every class green, Q1's three B7 classes and D17's eight GET /projects tests included), the coverage floor over the files B7 touched, `uv run scripts/dotnet-port/check.py`. Do not run the unfiltered suite.
+(every class green, Q1's three B7 classes, D17's eight GET /projects tests and D18's six Q4 tests included), the coverage floor over the files B7 touched, `uv run scripts/dotnet-port/check.py`. Do not run the unfiltered suite.
 
 Not in B7: reviews (B8).
 

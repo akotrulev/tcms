@@ -28,6 +28,56 @@ public sealed class IdentityProbe(string ownerConnectionString)
             cancellationToken,
             ("hash", SecretMint.HashOf(secret)));
 
+    /// <summary>
+    /// The <c>api_token_lookup</c> row for <paramref name="secret"/>'s digest, read with no company set — the
+    /// pre-authentication lookup's own arrangement; null when there is none.
+    /// </summary>
+    public async Task<ApiTokenLookupRow?> LookupAsync(string secret, CancellationToken cancellationToken)
+    {
+        await using var connection = new NpgsqlConnection(ownerConnectionString);
+        await connection.OpenAsync(cancellationToken);
+        await using var command = new NpgsqlCommand(
+            "SELECT token_id, company_id FROM api_token_lookup WHERE token_hash = @hash", connection);
+        command.Parameters.AddWithValue("hash", SecretMint.HashOf(secret));
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        return await reader.ReadAsync(cancellationToken)
+            ? new ApiTokenLookupRow(
+                await reader.GetFieldValueAsync<Guid>(0, cancellationToken),
+                await reader.GetFieldValueAsync<Guid>(1, cancellationToken))
+            : null;
+    }
+
+    /// <summary><paramref name="tokenId"/>'s expiry and revocation straight from the row; null when no such row is visible.</summary>
+    public async Task<ApiTokenRow?> ApiTokenAsync(Guid companyId, Guid tokenId, CancellationToken cancellationToken)
+    {
+        await using var connection = new NpgsqlConnection(ownerConnectionString);
+        await connection.OpenAsync(cancellationToken);
+        await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
+        await using (var company = new NpgsqlCommand(
+                         "SELECT set_config('app.current_company', @company, true)", connection, transaction))
+        {
+            company.Parameters.AddWithValue("company", companyId.ToString("D"));
+            await company.ExecuteNonQueryAsync(cancellationToken);
+        }
+
+        await using var command = new NpgsqlCommand(
+            "SELECT expires_at, revoked_at FROM api_token WHERE id = @id", connection, transaction);
+        command.Parameters.AddWithValue("id", tokenId);
+        ApiTokenRow? row = null;
+        await using (var reader = await command.ExecuteReaderAsync(cancellationToken))
+        {
+            if (await reader.ReadAsync(cancellationToken))
+            {
+                row = new ApiTokenRow(
+                    await reader.IsDBNullAsync(0, cancellationToken) ? null : await reader.GetFieldValueAsync<DateTimeOffset>(0, cancellationToken),
+                    await reader.IsDBNullAsync(1, cancellationToken) ? null : await reader.GetFieldValueAsync<DateTimeOffset>(1, cancellationToken));
+            }
+        }
+
+        await transaction.CommitAsync(cancellationToken);
+        return row;
+    }
+
     /// <summary>Every built-in role the catalogue says holds <paramref name="permissionKey"/>, by name.</summary>
     public async Task<IReadOnlyList<RoleRow>> RolesHoldingAsync(string permissionKey, CancellationToken cancellationToken)
     {

@@ -2,7 +2,7 @@
 # qa-api-dotnet — orientation cache
 
 **Last verified:** 2026-12-17
-**Baseline commit:** `b35bda93` (026 Q3's work sits uncommitted on top; the queue commits it)
+**Baseline commit:** `7111bfe6` (026 Q4's work sits uncommitted on top; the queue commits it)
 **Fingerprints (sha256, first 12):** `backend-dotnet/global.json` d0f5d4db736c ·
 `backend-dotnet/Directory.Build.props` dcd495929003 · `backend-dotnet/Directory.Packages.props` b9ba1fbf9f02 ·
 `backend-dotnet/tests/Tcms.IntegrationTests/Tcms.IntegrationTests.csproj` 4889cd3c4639
@@ -28,17 +28,18 @@ Q1–Q3's As built) outrank it. `backend/` is the Java backend — read it, neve
 
 ## Run (from `backend-dotnet/`)
 - `dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~Tenancy|FullyQualifiedName~Schema|FullyQualifiedName~Ops"`
-  — Docker; 172 tests. On 2026-12-17: 170 green, `Ops/UnknownPathTests` (2) red on the sign-in 501 until 026 B3.
-- `… --filter "FullyQualifiedName~.Auth.|FullyQualifiedName~.Identity."` — 026's identity/access tests (379 after
-  Q3: Q1's 124 + Q2's 81 + Q3's 174); red on 501 / `NotImplementedException: B2|B4|B5` until B2–B5, three on 404
-  until B3 (026 D13). `.Identity.` alone: 272. From B5 on add `&TestCategory!~Awaits` (Q3's two `Awaits-030`).
+  — Docker; 172 tests. On 2026-12-17 (after Q4): 170 green, `Ops/UnknownPathTests` (2) red on the sign-in 501 until 026 B3.
+- `… --filter "FullyQualifiedName~.Auth.|FullyQualifiedName~.Identity."` — 026's identity/access tests (504 after
+  Q4: Q1's 124 + Q2's 81 + Q3's 174 + Q4's 125); red on 501 / `NotImplementedException: B2|B4|B5` until B2–B6, three
+  on 404 until B3 (026 D13); Q4's 6 `OrgChartRowSecurityTests` green already. `.Identity.` alone: 397. From B5 on add
+  `&TestCategory!~Awaits` (Q3's two and Q4's two `Awaits-030`).
 - `… --filter "FullyQualifiedName~Sso|FullyQualifiedName~Ldap|FullyQualifiedName~Social|FullyQualifiedName~IdentityProvider"`
   — 86: Q2's 81 (49 on 501, 32 on NIE B4 until B4) + 025's 5 `LdapSchemaTests` (green). Needs Docker (OpenLDAP).
 - A test name containing `Tenancy`, `Schema` or `Ops` joins the 025 filter: don't (Q2 renamed `Tenancy_` → `CrossCompany_`).
 - `TCMS_TEST_TARGET=java … --filter "TestCategory=BothBackends"` — needs
   `TCMS_SOCIAL_GITHUB_CLIENT_ID=gh-client TCMS_SOCIAL_GITHUB_CLIENT_SECRET=gh-secret docker compose up -d --build` at the
   repo root (`.env` from `.env.example`; without GitHub configured `SocialControllerTests` fails, 026 D14); 97 in
-  `(.Auth.|.Identity.)&BothBackends` after Q2, `.Identity.&BothBackends` 169 after Q3; DotnetOnly fixtures are ignored, no container starts; Java owner
+  `(.Auth.|.Identity.)&BothBackends` after Q2 (361 after Q4), `.Identity.&BothBackends` 288 after Q4; DotnetOnly fixtures are ignored, no container starts; Java owner
   connection from `TCMS_TEST_OWNER_CONNECTION` or the repo root `.env` / `.env.example`.
 - Classify reds from a TRX (`--logger "trx;LogFileName=/tmp/x.trx"`), not the console tail.
 
@@ -85,6 +86,12 @@ Q1–Q3's As built) outrank it. `backend/` is the Java backend — read it, neve
   `SecretOf`); `GrantInputs.ToUser/ToTeam`; `ApiClient.FieldErrors(response, field)`; `RoleIds.Agent`; clients
   `Users`, `Roles` (`RoleDto`, string keys), `RoleAssignments`, `Teams`, `Grantees`, `AuditEvents` (`AuditTrailQuery`),
   `Issues`, `Projects(token).ListAsync/MembersAsync`. `InvitationAcceptDto.Password` null → `{}`.
+- 026 Q4 seams: clients `OrgChart(token)` (`GetAsync` → `OrgChartView`: `Chart`, raw `Body`, `Person`/`Cell`/`GapsOn`,
+  property names as served), `Assistants(token)`; `TeamClient` create/update/delete/staff/unstaff (raw + typed,
+  `PutMemberRawAsync(…, "{}")`); `ApiTokenClient.ListAsync`; `IssueClient.CreateAsync`/`DeleteRawAsync`
+  (`Dtos/IssueDraftDto`); `OrgChartAgreement` (canView = `project:read` on `GET /me/permissions?projectId=`);
+  `AccessProbe` team reads (`TeamMembershipRow`); `AuditRow.ActorTokenId`; `IdentityProbe.LookupAsync`/`ApiTokenAsync`;
+  `Seed.ChildTeamAsync`/`DeleteGrantAsync`; `TenancyProbe.CountRowsAsync`/`CountCompanyRowsAsSuperuserAsync`.
 - `Seed`: company, project, suite, case, company/project defaults, user, `SignInUserAsync(password)`; each
   company-owned insert sets the GUC in its own transaction.
 - Schema: `CatalogProbe` (superuser catalogue reads), `SqlSession` (per-role session with params), `MappedModel`
@@ -109,6 +116,9 @@ Q1–Q3's As built) outrank it. `backend/` is the Java backend — read it, neve
 - Java runtime gates: OIDC issuers must be https (and the JVM trusts only its default store), GitHub URLs are
   hard-coded, LDAP trusts the JVM truststore (no CA column); so SSO and the social service are DotnetOnly (026 D14).
 - The OpenLDAP container needs the people OU added after start; `LDAPTLS_REQCERT=never` only in its own wait command.
+- A `tcms_app` read of a compose Java table has no connection in the harness (owner only): such a check is
+  DotnetOnly (026 Q4 `OrgChartRowSecurityTests`).
+- `GET /projects/{id}` through a token answers 200 in scope, 404 outside, 401 revoked on Java (026 D18).
 - `doc_page.path` is `ltree`: bind with `CAST(@p AS ltree)`.
 - The app clock is `MicrosecondTimeProvider` (D35); the harness host replaces it with a fake.
 - DbUp's journal (`schema_versions`) has no installer column; the owner of the table is the proof.

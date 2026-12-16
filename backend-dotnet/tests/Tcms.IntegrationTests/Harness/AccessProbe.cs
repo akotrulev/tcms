@@ -106,14 +106,42 @@ public sealed class AccessProbe(string ownerConnectionString)
     public Task<IReadOnlyList<AuditRow>> AuditRowsAsync(Guid companyId, string action, CancellationToken cancellationToken) =>
         ReadAsync(
             companyId,
-            "SELECT actor_user_id, target_ids, project_id, changes::text FROM audit_event WHERE action = @action ORDER BY occurred_at DESC, id DESC",
+            """
+            SELECT actor_user_id, target_ids, project_id, changes::text, actor_token_id
+              FROM audit_event WHERE action = @action ORDER BY occurred_at DESC, id DESC
+            """,
             async reader => new AuditRow(
                 await reader.IsDBNullAsync(0, cancellationToken) ? null : await reader.GetFieldValueAsync<Guid>(0, cancellationToken),
                 await reader.GetFieldValueAsync<Guid[]>(1, cancellationToken),
                 await reader.IsDBNullAsync(2, cancellationToken) ? null : await reader.GetFieldValueAsync<Guid>(2, cancellationToken),
-                ChangesOf(await reader.IsDBNullAsync(3, cancellationToken) ? null : await reader.GetFieldValueAsync<string>(3, cancellationToken))),
+                ChangesOf(await reader.IsDBNullAsync(3, cancellationToken) ? null : await reader.GetFieldValueAsync<string>(3, cancellationToken)),
+                await reader.IsDBNullAsync(4, cancellationToken) ? null : await reader.GetFieldValueAsync<Guid>(4, cancellationToken)),
             cancellationToken,
             ("action", action));
+
+    /// <summary>Whether <paramref name="teamId"/> exists in <paramref name="companyId"/>.</summary>
+    public Task<bool> TeamExistsAsync(Guid companyId, Guid teamId, CancellationToken cancellationToken) =>
+        ScalarAsync<bool>(companyId, "SELECT EXISTS (SELECT 1 FROM team WHERE id = @id)", cancellationToken, ("id", teamId));
+
+    /// <summary>How many teams <paramref name="companyId"/> has.</summary>
+    public Task<long> TeamCountAsync(Guid companyId, CancellationToken cancellationToken) =>
+        ScalarAsync<long>(companyId, "SELECT count(*) FROM team", cancellationToken);
+
+    /// <summary><paramref name="teamId"/>'s membership rows, oldest first.</summary>
+    public Task<IReadOnlyList<TeamMembershipRow>> TeamMembershipsAsync(Guid companyId, Guid teamId, CancellationToken cancellationToken) =>
+        ReadAsync(
+            companyId,
+            "SELECT user_id, is_lead, joined_at FROM team_membership WHERE team_id = @team ORDER BY joined_at, user_id",
+            async reader => new TeamMembershipRow(
+                await reader.GetFieldValueAsync<Guid>(0, cancellationToken),
+                await reader.GetFieldValueAsync<bool>(1, cancellationToken),
+                await reader.GetFieldValueAsync<DateTimeOffset>(2, cancellationToken)),
+            cancellationToken,
+            ("team", teamId));
+
+    /// <summary>How many role grants name <paramref name="teamId"/> as their subject.</summary>
+    public Task<long> TeamGrantCountAsync(Guid companyId, Guid teamId, CancellationToken cancellationToken) =>
+        ScalarAsync<long>(companyId, "SELECT count(*) FROM role_assignment WHERE team_id = @team", cancellationToken, ("team", teamId));
 
     private static IReadOnlyDictionary<string, string> ChangesOf(string? changes)
     {
