@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The Java `project` module (plan 026 B1), a foundation module: projects, their settings, classification and reviews. References what the Java declared: api, tenancy. -->
+  <PropertyGroup>
+    <RootNamespace>Tcms.Project</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Tcms.Http/Tcms.Http.csproj" />
+    <ProjectReference Include="../Tcms.Tenancy/Tcms.Tenancy.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Tcms.Project.UnitTests" />
+  </ItemGroup>
+</Project>

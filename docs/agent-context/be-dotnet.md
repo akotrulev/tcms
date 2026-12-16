@@ -1,8 +1,8 @@
 <!-- orientation-cache v1 -->
 # be-dotnet — orientation cache
 
-**Last verified:** 2026-12-16
-**Baseline commit:** `08b90a9c` (025 G1 changed no code; plan 025 filed to `docs/plans/implemented/`)
+**Last verified:** 2026-12-17
+**Baseline commit:** `188528f0` + plan 026 B1 (queue-committed after it): four new modules, 27 tables, D10/D11
 **Fingerprints (sha256, first 12):** `backend-dotnet/global.json` d0f5d4db736c ·
 `backend-dotnet/Directory.Build.props` dcd495929003 · `backend-dotnet/Directory.Packages.props` ad29fc54d856
 
@@ -57,6 +57,13 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   (scaffolded) + `Attachment.Behaviour.cs` (factories take id + `DateTimeOffset now`) + `AttachmentQueries`
   (`OwnedBy`/`OwnedById` with `AttachmentOwner`, never a string). Upload endpoints call `.WithUploadLimits(options)`.
   `InternalsVisibleTo Tcms.Storage.UnitTests`; unit tests derive from `TempRoot` (a temp dir per test).
+- Plan 026 B1 modules (one `Add<Module>()` each, called in `TcmsApp` after `AddTcmsStorage`, each `RegisterModule`s its
+  assembly): `src/Tcms.Project` (→ Http, Tenancy), `src/Tcms.Identity` (→ Http, Tenancy, **Project**), `src/Tcms.Auth`
+  (→ Http, Tenancy, Identity), `src/Tcms.Provisioning` (→ Tenancy, Identity, Project, Storage; no tables). Project must
+  never reference Identity (cycle); Project declares ports, Identity implements. Unit tests: `Tcms.<Module>.UnitTests`,
+  each with `<Module>Services.Build()` and a registration test; Identity/Project/Auth also `ScaffoldedMappingTests`.
+- **`Project` is a namespace and an entity (plan 026 D11):** outside `Tcms.Project.Persistence` a bare `Project` is
+  CS0118 — write `using ProjectEntity = Tcms.Project.Persistence.Project;`.
 - `tools/Tcms.ContractGen` (console); `tools/Tcms.Scaffold` + `tools/scaffold.sh` (B4, below); tests: `Tcms.ContractGen.Tests`, `Tcms.ArchitectureTests`,
   `Tcms.Http.UnitTests`, `Tcms.Server.UnitTests`, `Tcms.Tenancy.UnitTests`, `Tcms.Storage.UnitTests` (B6).
 - `backend-dotnet/port/` and `scripts/dotnet-port/` belong to T1 (`tooling-engineer`).
@@ -70,8 +77,11 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   `[JsonConstructor]`, `init` properties, STJ attributes, `JsonStringEnumMemberName` enum names
   (`JsonLibraryVersion = 10`), `IReadOnlyList`/`IReadOnlyDictionary`. A schema that lists properties
   is closed (no `JsonExtensionData` bag). 468 types: the 376 component schemas + 92 named inline ones.
-- Module rule: `tests/Tcms.ArchitectureTests/ModuleRules.cs` — `FoundationModules` constant,
-  `CompositionRoot = "Tcms.Server"`; `ProjectGraph` parses `src/**/*.csproj`.
+- Module rule: `tests/Tcms.ArchitectureTests/ModuleRules.cs` — `FoundationModules` (Http, Tenancy, Storage, Project,
+  Identity), `CompositionRoot = "Tcms.Server"`, `Declarations` (each module's allowed references — a new `src/` project
+  needs a row, `ModuleStructureTests` fails otherwise, and Server must reference it), `Leaves` (Auth, Provisioning);
+  `ArchitectureRulesTests` also requires every `src/Tcms.X/**/*.cs` namespace to be `Tcms.X[.…]`. `ProjectGraph` parses
+  `src/**/*.csproj`.
 - Tests: NUnit constraint model, `Should_X_When_Y`, synchronous tests return `void`, async ones `Task`.
 
 - Errors: every refusal is a `ProblemResult` (`application/problem+json`, `TcmsJson.Options`). The stable
@@ -103,12 +113,15 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   `tools/Tcms.Scaffold/CodeTemplates/EFCore/*.t4` and run `tools/scaffold.sh <Module> <every table of the
   module>` (Docker, ~10 s, idempotent). Behaviour goes in `<Entity>.Behaviour.cs` (same namespace). Rules:
   sealed partial, private ctor, private setters, no navigations (FKs as `HasOne<T>().WithMany()`),
-  `ICompanyOwned` iff `company_id uuid NOT NULL`, arrays as `IReadOnlyList<T>`, `lock_version` →
+  `ICompanyOwned` iff the table has FORCE RLS (pg_class, read by scaffold.sh into `TCMS_SCAFFOLD_RLS_TABLES`) **and**
+  `company_id uuid NOT NULL` (plan 026 D10 — `membership_invitation`, `api_token_lookup`, `sso_login_attempt` are not), arrays as `IReadOnlyList<T>`, `lock_version` →
   concurrency token. A Java name that differs from EF's singular table name → `TcmsPluralizer.JavaNames`
-  (`Outbox` → `OutboxEntry`). Status/enum columns scaffold as `string`.
+  (`Outbox` → `OutboxEntry`, `ProjectRepository` → `ProjectRepo`, `ProjectSettings` → `ProjectSettings`). Status/enum
+  columns scaffold as `string`. `TcmsModelTests` (Server.UnitTests) pins the host's exact table and filtered-table sets:
+  scaffolding a table means editing it. `scaffold.sh` under zsh: pass tables as separate words (`${=var}`), not one string.
 
 ## Known unknowns
-- No auth (plan 2). Nothing sets the company in a web request yet.
+- No auth yet (026 B3). Nothing sets the company in a web request yet.
 - Unit tests that call `AddTcmsTenancy()` need TimeProvider, IIdGenerator, logging and an IConfiguration —
   `tests/Tcms.Tenancy.UnitTests/TenancyServices.cs` (`Refused` = a connection string that fails at once).
 - Whole-plan coverage (G1): run every unit project and `Tcms.IntegrationTests` with `--collect:"XPlat Code Coverage"
@@ -131,3 +144,4 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
 - 2026-12-16 · BUILD (025 B5) · outbox (producer, ledger, dispatcher, hosted loop, options), CompanyJobScope, DisplayKeys; Q2's 38 green.
 - 2026-12-16 · BUILD (025 B6) · storage: three stores, BlobRoot, inventory, options + upload limits, Attachment factories/queries; 94 unit tests.
 - 2026-12-16 · GATE (025 G1) · whole set green first pass (348 unit, 168 integration, 3 BothBackends on Java); 90.2% branches over 91 files; no code changed; plan filed.
+- 2026-12-17 · BUILD (026 B1) · Tcms.Identity/Project/Auth/Provisioning + 4 unit projects; 27 tables; ICompanyOwned follows RLS (D10); module declarations + namespace rule.

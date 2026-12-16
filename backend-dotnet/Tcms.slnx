@@ -1,15 +1,23 @@
 <Solution>
   <Folder Name="/src/">
+    <Project Path="src/Tcms.Auth/Tcms.Auth.csproj" />
     <Project Path="src/Tcms.Http/Tcms.Http.csproj" />
+    <Project Path="src/Tcms.Identity/Tcms.Identity.csproj" />
+    <Project Path="src/Tcms.Project/Tcms.Project.csproj" />
+    <Project Path="src/Tcms.Provisioning/Tcms.Provisioning.csproj" />
     <Project Path="src/Tcms.Server/Tcms.Server.csproj" />
     <Project Path="src/Tcms.Storage/Tcms.Storage.csproj" />
     <Project Path="src/Tcms.Tenancy/Tcms.Tenancy.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Tcms.ArchitectureTests/Tcms.ArchitectureTests.csproj" />
+    <Project Path="tests/Tcms.Auth.UnitTests/Tcms.Auth.UnitTests.csproj" />
     <Project Path="tests/Tcms.ContractGen.Tests/Tcms.ContractGen.Tests.csproj" />
     <Project Path="tests/Tcms.Http.UnitTests/Tcms.Http.UnitTests.csproj" />
+    <Project Path="tests/Tcms.Identity.UnitTests/Tcms.Identity.UnitTests.csproj" />
     <Project Path="tests/Tcms.IntegrationTests/Tcms.IntegrationTests.csproj" />
+    <Project Path="tests/Tcms.Project.UnitTests/Tcms.Project.UnitTests.csproj" />
+    <Project Path="tests/Tcms.Provisioning.UnitTests/Tcms.Provisioning.UnitTests.csproj" />
     <Project Path="tests/Tcms.Server.UnitTests/Tcms.Server.UnitTests.csproj" />
     <Project Path="tests/Tcms.Storage.UnitTests/Tcms.Storage.UnitTests.csproj" />
     <Project Path="tests/Tcms.Tenancy.UnitTests/Tcms.Tenancy.UnitTests.csproj" />

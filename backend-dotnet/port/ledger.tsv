@@ -117,7 +117,7 @@ com.tcms.auth.SocialController.SocialRedirect	auth	generated	Tcms.Http.Contract.
 com.tcms.auth.SocialIdentityController	auth	pending		
 com.tcms.auth.SocialIdentityController.SocialIdentityView	auth	pending		
 com.tcms.auth.SocialIdentityController.SocialIdentityList	auth	generated	Tcms.Http.Contract.SocialIdentityList	
-com.tcms.auth.SocialLoginAttempt	auth	pending		
+com.tcms.auth.SocialLoginAttempt	auth	scaffolded	Tcms.Auth.Persistence.SocialLoginAttempt	mapping scaffolded (026 B1); instance-level, no company_id
 com.tcms.auth.SocialLoginAttempt.Intent	auth	pending		
 com.tcms.auth.SocialLoginAttemptRepository	auth	pending		
 com.tcms.auth.SocialLoginService	auth	pending		
@@ -131,7 +131,7 @@ com.tcms.auth.SocialProperties.Client	auth	generated	Tcms.Http.Contract.Client
 com.tcms.auth.SsoController	auth	pending		
 com.tcms.auth.SsoController.ProviderDiscoveryRequest	auth	pending		
 com.tcms.auth.SsoController.ProviderDiscoveryResponse	auth	pending		
-com.tcms.auth.SsoLoginAttempt	auth	pending		
+com.tcms.auth.SsoLoginAttempt	auth	scaffolded	Tcms.Auth.Persistence.SsoLoginAttempt	mapping scaffolded (026 B1); not ICompanyOwned: on the ERD §0.1 RLS exception list, read before authentication (026 D10)
 com.tcms.auth.SsoLoginAttemptPurge	auth	pending		
 com.tcms.auth.SsoLoginAttemptRepository	auth	pending		
 com.tcms.auth.SsoLoginService	auth	pending		
@@ -712,10 +712,10 @@ com.tcms.execution.UnmatchedTests	execution	pending
 com.tcms.identity.AdminController	identity	pending		
 com.tcms.identity.AdminDirectoryService	identity	pending		
 com.tcms.identity.AdminReach	identity	pending		
-com.tcms.identity.ApiToken	identity	pending		
+com.tcms.identity.ApiToken	identity	scaffolded	Tcms.Identity.Persistence.ApiToken	mapping scaffolded (026 B1); behaviour is a later behaviour partial (B2–B8)
 com.tcms.identity.ApiTokenController	identity	pending		
 com.tcms.identity.ApiTokenIssueRequest	identity	pending		
-com.tcms.identity.ApiTokenLookup	identity	pending		
+com.tcms.identity.ApiTokenLookup	identity	scaffolded	Tcms.Identity.Persistence.ApiTokenLookup	mapping scaffolded (026 B1); not ICompanyOwned: on the ERD §0.1 RLS exception list, read before authentication (026 D10)
 com.tcms.identity.ApiTokenLookupRepository	identity	pending		
 com.tcms.identity.ApiTokenProperties	identity	pending		
 com.tcms.identity.ApiTokenRepository	identity	pending		
@@ -730,7 +730,7 @@ com.tcms.identity.ApiTokenService.Outcome.Issued	identity	pending
 com.tcms.identity.ApiTokenService.Outcome.Revoked	identity	pending		
 com.tcms.identity.ApiTokenService.Outcome.Listed	identity	pending		
 com.tcms.identity.ApiTokenView	identity	pending		
-com.tcms.identity.AppUser	identity	pending		
+com.tcms.identity.AppUser	identity	scaffolded	Tcms.Identity.Persistence.AppUser	mapping scaffolded (026 B1); behaviour is a later behaviour partial (B2–B8)
 com.tcms.identity.AppUserRepository	identity	pending		
 com.tcms.identity.AssignmentVia	identity	pending		
 com.tcms.identity.AssistantInput	identity	generated	Tcms.Http.Contract.AssistantInput	
@@ -747,10 +747,10 @@ com.tcms.identity.AuditEventView	identity	pending
 com.tcms.identity.AuditLogController	identity	pending		
 com.tcms.identity.AuditLogQuery	identity	pending		
 com.tcms.identity.AuditLogService	identity	pending		
-com.tcms.identity.CompanyEmailDomain	identity	pending		
+com.tcms.identity.CompanyEmailDomain	identity	scaffolded	Tcms.Identity.Persistence.CompanyEmailDomain	mapping scaffolded (026 B1); behaviour is a later behaviour partial (B2–B8)
 com.tcms.identity.CompanyEmailDomainRepository	identity	pending		
-com.tcms.identity.CompanyMembership	identity	pending		
-com.tcms.identity.CompanyMembershipId	identity	pending		
+com.tcms.identity.CompanyMembership	identity	scaffolded	Tcms.Identity.Persistence.CompanyMembership	mapping scaffolded (026 B1); keyed (company_id, user_id) as an EF composite key
+com.tcms.identity.CompanyMembershipId	identity	dropped		JPA @IdClass; the scaffolded CompanyMembership mapping keys (company_id, user_id) as an EF composite key, so no id class exists (026 B1)
 com.tcms.identity.CompanyMembershipRepository	identity	pending		
 com.tcms.identity.EffectiveRoleNames	identity	pending		
 com.tcms.identity.FederatedIdentityService	identity	pending		
@@ -767,7 +767,7 @@ com.tcms.identity.IdentityConfiguration	identity	pending
 com.tcms.identity.IdentityPeopleDirectory	identity	pending		
 com.tcms.identity.IdentityProjectAccess	identity	pending		
 com.tcms.identity.IdentityProjectMemberDirectory	identity	pending		
-com.tcms.identity.IdentityProvider	identity	pending		
+com.tcms.identity.IdentityProvider	identity	scaffolded	Tcms.Identity.Persistence.IdentityProvider	mapping scaffolded (026 B1); behaviour is a later behaviour partial (B2–B8)
 com.tcms.identity.IdentityProviderController	identity	pending		
 com.tcms.identity.IdentityProviderController.EmailDomainsRequest	identity	pending		
 com.tcms.identity.IdentityProviderController.EmailDomainsResponse	identity	pending		
@@ -785,7 +785,7 @@ com.tcms.identity.IdentityProviderService.Outcome.Listed	identity	pending
 com.tcms.identity.IdentityProviderService.Outcome.Domains	identity	pending		
 com.tcms.identity.IdentityProviderView	identity	pending		
 com.tcms.identity.IdentityTeamDirectory	identity	pending		
-com.tcms.identity.InstanceRoleAssignment	identity	pending		
+com.tcms.identity.InstanceRoleAssignment	identity	scaffolded	Tcms.Identity.Persistence.InstanceRoleAssignment	mapping scaffolded (026 B1); not ICompanyOwned: an instance-level table on the ERD §0.1 RLS exception list (025 D28)
 com.tcms.identity.InstanceRoleAssignmentRepository	identity	pending		
 com.tcms.identity.InvitationMailer	identity	pending		
 com.tcms.identity.InvitationMailer.InvitationMessage	identity	pending		
@@ -804,7 +804,7 @@ com.tcms.identity.IssuedAssistantView	identity	pending
 com.tcms.identity.MailConfiguration	identity	pending		
 com.tcms.identity.MailConfiguration.UnconfiguredInvitationMailer	identity	pending		
 com.tcms.identity.MeAssistantsController	identity	pending		
-com.tcms.identity.MembershipInvitation	identity	pending		
+com.tcms.identity.MembershipInvitation	identity	scaffolded	Tcms.Identity.Persistence.MembershipInvitation	mapping scaffolded (026 B1); not ICompanyOwned: on the ERD §0.1 RLS exception list, its NOT NULL company_id is the company it admits to (026 D10)
 com.tcms.identity.MembershipInvitationRepository	identity	pending		
 com.tcms.identity.MembershipInviteService	identity	pending		
 com.tcms.identity.MembershipInviteService.Invite	identity	pending		
@@ -827,7 +827,7 @@ com.tcms.identity.OrgChartService	identity	pending
 com.tcms.identity.OrgChartService.Membership	identity	pending		
 com.tcms.identity.OrgChartView	identity	pending		
 com.tcms.identity.PasswordPolicy	identity	pending		
-com.tcms.identity.Permission	identity	pending		
+com.tcms.identity.Permission	identity	scaffolded	Tcms.Identity.Persistence.Permission	mapping scaffolded (026 B1); behaviour is a later behaviour partial (B2–B8)
 com.tcms.identity.PermissionCatalogue	identity	pending		
 com.tcms.identity.PermissionEvaluator	identity	pending		
 com.tcms.identity.PermissionEvaluator.MemoKey	identity	pending		
@@ -839,8 +839,8 @@ com.tcms.identity.ProjectMemberController	identity	pending
 com.tcms.identity.ProjectMembershipService	identity	pending		
 com.tcms.identity.ProviderSecretProperties	identity	pending		
 com.tcms.identity.ProviderSecrets	identity	pending		
-com.tcms.identity.Role	identity	pending		
-com.tcms.identity.RoleAssignment	identity	pending		
+com.tcms.identity.Role	identity	scaffolded	Tcms.Identity.Persistence.Role	mapping scaffolded (026 B1); behaviour is a later behaviour partial (B2–B8)
+com.tcms.identity.RoleAssignment	identity	scaffolded	Tcms.Identity.Persistence.RoleAssignment	mapping scaffolded (026 B1); behaviour is a later behaviour partial (B2–B8)
 com.tcms.identity.RoleAssignmentRepository	identity	pending		
 com.tcms.identity.RoleAssignmentRepository.HeldOnProject	identity	pending		
 com.tcms.identity.RoleAssignmentRepository.HeldCompanyWide	identity	pending		
@@ -879,7 +879,7 @@ com.tcms.identity.SocialIdentityService.UnlinkOutcome	identity	pending
 com.tcms.identity.SocialIdentityService.UnlinkOutcome.Unlinked	identity	pending		
 com.tcms.identity.SocialIdentityService.UnlinkOutcome.LastCredential	identity	pending		
 com.tcms.identity.SocialProviderKey	identity	pending		
-com.tcms.identity.Team	identity	pending		
+com.tcms.identity.Team	identity	scaffolded	Tcms.Identity.Persistence.Team	mapping scaffolded (026 B1); behaviour is a later behaviour partial (B2–B8)
 com.tcms.identity.TeamController	identity	pending		
 com.tcms.identity.TeamEdit	identity	pending		
 com.tcms.identity.TeamEdit.Outcome	identity	pending		
@@ -887,8 +887,8 @@ com.tcms.identity.TeamEdit.Outcome.Invalid	identity	pending
 com.tcms.identity.TeamEdit.Outcome.Valid	identity	pending		
 com.tcms.identity.TeamInput	identity	generated	Tcms.Http.Contract.TeamInput	
 com.tcms.identity.TeamMemberInput	identity	generated	Tcms.Http.Contract.TeamMemberInput	
-com.tcms.identity.TeamMembership	identity	pending		
-com.tcms.identity.TeamMembershipId	identity	pending		
+com.tcms.identity.TeamMembership	identity	scaffolded	Tcms.Identity.Persistence.TeamMembership	mapping scaffolded (026 B1); keyed (team_id, user_id) as an EF composite key
+com.tcms.identity.TeamMembershipId	identity	dropped		JPA @IdClass; the scaffolded TeamMembership mapping keys (team_id, user_id) as an EF composite key, so no id class exists (026 B1)
 com.tcms.identity.TeamMembershipRepository	identity	pending		
 com.tcms.identity.TeamRepository	identity	pending		
 com.tcms.identity.TeamView	identity	pending		
@@ -902,11 +902,11 @@ com.tcms.identity.TeamWriteService.Outcome.StillInUse	identity	pending
 com.tcms.identity.TeamWriteService.Outcome.Created	identity	pending		
 com.tcms.identity.TeamWriteService.Outcome.Updated	identity	pending		
 com.tcms.identity.TeamWriteService.Outcome.Deleted	identity	pending		
-com.tcms.identity.UserIdentity	identity	pending		
+com.tcms.identity.UserIdentity	identity	scaffolded	Tcms.Identity.Persistence.UserIdentity	mapping scaffolded (026 B1); behaviour is a later behaviour partial (B2–B8)
 com.tcms.identity.UserIdentityRepository	identity	pending		
 com.tcms.identity.UserInvitationRequest	identity	pending		
 com.tcms.identity.UserInvitationView	identity	pending		
-com.tcms.identity.UserSocialIdentity	identity	pending		
+com.tcms.identity.UserSocialIdentity	identity	scaffolded	Tcms.Identity.Persistence.UserSocialIdentity	mapping scaffolded (026 B1); behaviour is a later behaviour partial (B2–B8)
 com.tcms.identity.UserSocialIdentityRepository	identity	pending		
 com.tcms.identity.UserStatus	identity	pending		
 com.tcms.identity.UserView	identity	pending		
@@ -1037,13 +1037,13 @@ com.tcms.integration.tracker.TrackerProvider	integration	pending
 com.tcms.integration.tracker.TrackerUnavailableException	integration	pending		
 com.tcms.project.AuthorshipGate	project	pending		
 com.tcms.project.Cardinality	project	pending		
-com.tcms.project.CaseStatus	project	pending		
+com.tcms.project.CaseStatus	project	scaffolded	Tcms.Project.Persistence.CaseStatus	mapping scaffolded (026 B1); behaviour is a later behaviour partial (B2–B8)
 com.tcms.project.CaseStatusRepository	project	pending		
 com.tcms.project.CaseStatusView	project	pending		
-com.tcms.project.ClassificationDimension	project	pending		
+com.tcms.project.ClassificationDimension	project	scaffolded	Tcms.Project.Persistence.ClassificationDimension	mapping scaffolded (026 B1); behaviour is a later behaviour partial (B2–B8)
 com.tcms.project.ClassificationDimensionRepository	project	pending		
 com.tcms.project.ClassificationDimensionView	project	pending		
-com.tcms.project.ClassificationValue	project	pending		
+com.tcms.project.ClassificationValue	project	scaffolded	Tcms.Project.Persistence.ClassificationValue	mapping scaffolded (026 B1); behaviour is a later behaviour partial (B2–B8)
 com.tcms.project.ClassificationValueEdit	project	pending		
 com.tcms.project.ClassificationValueEdit.Outcome	project	pending		
 com.tcms.project.ClassificationValueEdit.Outcome.Invalid	project	pending		
@@ -1068,7 +1068,7 @@ com.tcms.project.GateResult.Unreachable	project	pending
 com.tcms.project.GateResult.Denied	project	pending		
 com.tcms.project.GateResult.Allowed	project	pending		
 com.tcms.project.PeopleDirectory	project	pending		
-com.tcms.project.Project	project	pending		
+com.tcms.project.Project	project	scaffolded	Tcms.Project.Persistence.Project	mapping scaffolded (026 B1); behaviour is a later behaviour partial (B2–B8)
 com.tcms.project.ProjectAccess	project	pending		
 com.tcms.project.ProjectArchiveRequest	project	pending		
 com.tcms.project.ProjectArchiveService	project	pending		
@@ -1098,7 +1098,7 @@ com.tcms.project.ProjectEdit.Outcome.Valid	project	pending
 com.tcms.project.ProjectKeys	project	pending		
 com.tcms.project.ProjectKeys.Allocation	project	generated	Tcms.Http.Contract.Allocation	
 com.tcms.project.ProjectMemberDirectory	project	pending		
-com.tcms.project.ProjectRepo	project	pending		
+com.tcms.project.ProjectRepo	project	scaffolded	Tcms.Project.Persistence.ProjectRepo	mapping scaffolded (026 B1), the Java name kept by TcmsPluralizer (025 D29)
 com.tcms.project.ProjectRepoController	project	pending		
 com.tcms.project.ProjectRepoInput	project	pending		
 com.tcms.project.ProjectRepoRepository	project	pending		
@@ -1114,7 +1114,7 @@ com.tcms.project.ProjectRepository.ProjectCaseCount	project	pending
 com.tcms.project.ProjectService	project	pending		
 com.tcms.project.ProjectService.RequiredPermission	project	pending		
 com.tcms.project.ProjectService.RequiredPermission.Scope	project	pending		
-com.tcms.project.ProjectSettings	project	pending		
+com.tcms.project.ProjectSettings	project	scaffolded	Tcms.Project.Persistence.ProjectSettings	mapping scaffolded (026 B1), the Java name kept by TcmsPluralizer (025 D29)
 com.tcms.project.ProjectSettingsController	project	pending		
 com.tcms.project.ProjectSettingsRepository	project	pending		
 com.tcms.project.ProjectSettingsRequest	project	pending		
@@ -1127,17 +1127,17 @@ com.tcms.project.ProjectSettingsService.Outcome.Updated	project	pending
 com.tcms.project.ProjectSettingsView	project	pending		
 com.tcms.project.ProjectView	project	pending		
 com.tcms.project.ProjectWriteRequest	project	pending		
-com.tcms.project.Review	project	pending		
+com.tcms.project.Review	project	scaffolded	Tcms.Project.Persistence.Review	mapping scaffolded (026 B1); behaviour is a later behaviour partial (B2–B8)
 com.tcms.project.ReviewApprovedEvent	project	pending		
 com.tcms.project.ReviewAssigneeEdit	project	pending		
 com.tcms.project.ReviewAssigneeEdit.Outcome	project	pending		
 com.tcms.project.ReviewAssigneeEdit.Outcome.Invalid	project	pending		
 com.tcms.project.ReviewAssigneeEdit.Outcome.Valid	project	pending		
 com.tcms.project.ReviewAssigneeView	project	pending		
-com.tcms.project.ReviewAssignment	project	pending		
+com.tcms.project.ReviewAssignment	project	scaffolded	Tcms.Project.Persistence.ReviewAssignment	mapping scaffolded (026 B1); behaviour is a later behaviour partial (B2–B8)
 com.tcms.project.ReviewAssignmentRepository	project	pending		
 com.tcms.project.ReviewAssignmentRequest	project	pending		
-com.tcms.project.ReviewComment	project	pending		
+com.tcms.project.ReviewComment	project	scaffolded	Tcms.Project.Persistence.ReviewComment	mapping scaffolded (026 B1); behaviour is a later behaviour partial (B2–B8)
 com.tcms.project.ReviewCommentEdit	project	pending		
 com.tcms.project.ReviewCommentEdit.Outcome	project	pending		
 com.tcms.project.ReviewCommentEdit.Outcome.Invalid	project	pending		
@@ -1150,7 +1150,7 @@ com.tcms.project.ReviewController	project	pending
 com.tcms.project.ReviewImpactSource	project	pending		
 com.tcms.project.ReviewImpactSource.BlockedPlan	project	pending		
 com.tcms.project.ReviewImpactView	project	pending		
-com.tcms.project.ReviewParticipation	project	pending		
+com.tcms.project.ReviewParticipation	project	scaffolded	Tcms.Project.Persistence.ReviewParticipation	mapping scaffolded (026 B1); behaviour is a later behaviour partial (B2–B8)
 com.tcms.project.ReviewParticipation.Kind	project	pending		
 com.tcms.project.ReviewParticipation.Verdict	project	pending		
 com.tcms.project.ReviewParticipationRepository	project	pending		
@@ -2117,14 +2117,14 @@ com.tcms.MigrateGherkinSourceTest.RehearsingAndRepeating	root	pending
 com.tcms.MigrateGherkinSourceTest.Boundaries	root	pending		
 com.tcms.MigrateGherkinSourceTest.Version	root	pending		
 com.tcms.api.ReleaseSortKeyTest	api	ported	Tcms.Http.UnitTests.ReleaseSortKeyTests	
-com.tcms.architecture.ArchitectureRules	architecture	pending		
-com.tcms.architecture.ArchitectureRulesTest	architecture	pending		
-com.tcms.architecture.BillingReadsAndNeverWritesTest	architecture	pending		
-com.tcms.architecture.ModuleStructureTest	architecture	pending		
-com.tcms.architecture.NoVelocityAnywhereTest	architecture	pending		
-com.tcms.architecture.ReportingReadsAndNeverWritesTest	architecture	pending		
-com.tcms.architecture.StaffingReadsNoTimeEntryTest	architecture	pending		
-com.tcms.architecture.TimeWritesNoIssueFactTest	architecture	pending		
+com.tcms.architecture.ArchitectureRules	architecture	ported	Tcms.ArchitectureTests.ModuleRules	FOUNDATION_MODULES -> FoundationModules; package-info allowedDependencies -> Declarations; moduleOf has no subject: the project is the module (026 B1)
+com.tcms.architecture.ArchitectureRulesTest	architecture	ported	Tcms.ArchitectureTests.ArchitectureRulesTests	tenancy/storage/api edges -> ReferenceExactlyItsDeclaration; cross-module -> ModuleReferenceTests; provisioning/auth leaves -> BeReferencedOnlyByTheCompositionRoot (integration leaf: 029); packages -> namespace-under-project rule; wall clock -> BannedSymbols.txt; event handler takes a company-scoped event -> IOutboxHandler<TEvent> signature (OutboxMessage carries the company); lock_version @Version -> each module's ScaffoldedMappingTests; importer-never-reaches-integration -> 030 (tracker); not ported, Java-specific: class-set precondition (ArchUnit import), Spring bean simple names, Clock.millis, api record-shape tally (wire shapes are generated into Tcms.Http.Contract), repository-method/bean-method/column reader/column writer/entity-writer tallies (Spring Data and JPA call-graph audits; no .NET counterpart is built here) (026 B1)
+com.tcms.architecture.BillingReadsAndNeverWritesTest	architecture	dropped		its subject is billing: plan 032 ports it with that module and re-files this row (026 §3)
+com.tcms.architecture.ModuleStructureTest	architecture	ported	Tcms.ArchitectureTests.ModuleStructureTests	modules exactly as declared, references within the declaration, declarations within the foundation, no cycle, the composition root wires every module (026 B1)
+com.tcms.architecture.NoVelocityAnywhereTest	architecture	dropped		its subject is the tracker: plan 030 ports it with that module and re-files this row (026 §3)
+com.tcms.architecture.ReportingReadsAndNeverWritesTest	architecture	dropped		its subject is reporting: plan 031 ports it with that module and re-files this row (026 §3)
+com.tcms.architecture.StaffingReadsNoTimeEntryTest	architecture	dropped		its subject is staffing: plan 032 ports it with that module and re-files this row (026 §3)
+com.tcms.architecture.TimeWritesNoIssueFactTest	architecture	dropped		its subject is time: plan 032 ports it with that module and re-files this row (026 §3)
 com.tcms.auth.AccountSecurityEndpointTest	auth	pending		
 com.tcms.auth.AccountSecurityEndpointTest.HasPassword	auth	pending		
 com.tcms.auth.AccountSecurityEndpointTest.ChangePassword	auth	pending		

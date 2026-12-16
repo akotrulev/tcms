@@ -10,7 +10,9 @@ operator verbs run. Every one of the 70 operations these modules own is ported, 
 **Status:** O1 and O2 landed (2026-12-16). O1: the local telemetry stack `deploy/local/`
 (`grafana/otel-lgtm:0.43.0`) and `smoke.sh`. O2: the .NET backend's OpenTelemetry base (`AddTcmsTelemetry`,
 `TcmsTelemetry.For`) and the outbox and job signals; its telemetry smoke passed against the .NET backend for the
-first time. Next: B1; every task runs one after another. Built but unverified: OTLP export from a deployed
+first time. B1 (2026-12-17): `Tcms.Identity`, `Tcms.Project`, `Tcms.Auth` and `Tcms.Provisioning` exist, their 27
+tables are scaffolded, the module rules are pinned (`ModuleRules.Declarations`), and `ICompanyOwned` follows RLS (D10).
+Next: Q1; every task runs one after another. Built but unverified: OTLP export from a deployed
 container (only the in-process host has exported; 033 owns production export).
 Precondition met: plan 025 is filed and its G1 was green (`docs/plans/implemented/025-dotnet-backend-foundation.md`
 Status, "Starting facts for plan 2"). The Java backend at `1564e33d` and its tests are the specification. It is not
@@ -248,6 +250,29 @@ O2 and G1 gates already run) proves `outbox.dispatch`, its tags, the `job.compan
 trace and both counters, through the host's own pipeline with an in-memory exporter beside it.
 `Tcms.Tenancy.UnitTests` proves `job.company` and `tcms.job.company.failed`; `Tcms.Http.UnitTests` proves the base.
 
+**D10 — `ICompanyOwned` follows `FORCE ROW LEVEL SECURITY`, not the NOT NULL `company_id` alone (B1, 2026-12-17).**
+025 D28 decided "a NOT NULL uuid `company_id`" makes a table company-owned. Three of this plan's tables break that
+rule. `membership_invitation`, `api_token_lookup` and `sso_login_attempt` are on ERD §0.1's RLS exception list,
+and each still has a NOT NULL `company_id`: the company a pre-authentication credential *targets*. Under D28's
+rule they scaffolded as `ICompanyOwned`. The company filter would then hide their rows from the lookups that run
+before any company is known. Without a company the read throws `CompanyContextMissingException`; in the instance
+scope it reads `WHERE FALSE`. 025's own `CompanyFilterTests` (filter iff `pg_class` RLS) would have failed.
+- Reading 1, a list of exception tables in the template: rejected, because it copies a list the ERD owns, which
+  CLAUDE.md says to compute rather than read.
+- Reading 2, **chosen**: `tools/scaffold.sh` reads the tables with `relforcerowsecurity` from `pg_class` after
+  migrating. It passes them to `EntityType.t4` as `TCMS_SCAFFOLD_RLS_TABLES` (the template throws when it is unset).
+  `ICompanyOwned` = in that set **and** a NOT NULL uuid `company_id`. Tenancy and Storage re-scaffold identically:
+  `instance_audit_event` and `company` have no RLS, and `audit_event`, `outbox` and `attachment` do.
+
+**D11 — `Tcms.Project.Persistence.Project` keeps its Java name, and callers alias it (B1, 2026-12-17).** D29 keeps
+Java entity names, and the module is `Tcms.Project` (025 D8). So a bare `Project` anywhere outside
+`Tcms.Project.Persistence` binds to the namespace and fails with CS0118 ("'Project' is a namespace but is used like
+a type"), even with `using Tcms.Project.Persistence;`. A probe build in `Tcms.Project.UnitTests` confirmed it. The
+alternative was a `JavaNames` row renaming the entity, for example `ProjectEntity`. Rejected, because it breaks the
+one-to-one Java name the ledger and the ported tests cite. A file that needs the entity writes
+`using ProjectEntity = Tcms.Project.Persistence.Project;` (as `Tcms.Project.UnitTests/ScaffoldedMappingTests.cs`
+does) or qualifies it.
+
 ## Open questions
 
 None. 025's open question 1 is answered by D2.
@@ -424,6 +449,30 @@ scripts/dotnet-port/check.py`. Do not run the unfiltered suite.
 - Ledger: every scaffolded entity row → `scaffolded` with its `dotnet_type`; the eight `architecture` rows → the
   .NET test they became, or `dropped` with the owning plan named (§3).
 - **Not in B1:** any behaviour on the entities (B2–B9), any endpoint.
+- **As built (2026-12-17):** the four projects, each with `Add<Module>()` registering its assembly
+  (`AddTcmsProject`, `AddTcmsIdentity`, `AddTcmsAuth`, `AddTcmsProvisioning`, called in that order after `AddTcmsStorage`
+  in `src/Tcms.Server/TcmsApp.cs`). `Tcms.Provisioning` maps no table and registers its assembly anyway. References
+  follow the Java `allowedDependencies`: Project → Http, Tenancy; Identity → Http, Tenancy, **Project**; Auth → Http,
+  Tenancy, Identity; Provisioning → Tenancy, Identity, Project, Storage. So `Tcms.Project` must never reference
+  `Tcms.Identity`, which would be a cycle, and Project's ports (§3) are implemented in Identity. The 27 tables scaffolded:
+  15 + 10 + 2 entity files and as many configurations. `TcmsPluralizer.JavaNames` gained `ProjectRepository` →
+  `ProjectRepo` and `ProjectSettings` → `ProjectSettings` (Humanizer made it `ProjectSetting`). **The template's
+  `ICompanyOwned` rule changed (D10):** `membership_invitation`, `api_token_lookup` and `sso_login_attempt` are not
+  company-owned. Re-running `scaffold.sh` for Tenancy and Storage left their files byte-identical. `Project` is
+  both a namespace and the entity's name (D11). `ModuleRules.FoundationModules` already held Project and Identity
+  (025 put them there). B1 added `ModuleRules.Declarations` (each module's allowed references), `Leaves`
+  (Auth, Provisioning), `UndeclaredReferences` and `Cycles`. New tests: `ModuleStructureTests` (8) and
+  `ArchitectureRulesTests` (13, among them a rule that a file's namespace is under its project). Each module has
+  `<Module>RegistrationTests` and, except Provisioning, `ScaffoldedMappingTests`: Identity 19 tests, Project 14,
+  Auth 3, Provisioning 1. `Tcms.Server.UnitTests/TcmsModelTests` now pins all 32 tables and the 21 filtered ones.
+  Ledger: 27 entity rows `scaffolded`, `CompanyMembershipId`/`TeamMembershipId` `dropped`; the `architecture` rows
+  are 3 `ported` (ModuleRules, ModuleStructureTests, ArchitectureRulesTests) and 5 `dropped` (032 ×3, 031, 030).
+  The `ArchitectureRulesTest` row's note lists where each Java rule went. Rules not ported because they are
+  Java-only: the Spring bean-name collision, `Clock.millis`, and the Spring Data/JPA call-graph tallies. Gate, all
+  green: `dotnet build Tcms.slnx` 0 warnings; `dotnet format --verify-no-changes` clean; ArchitectureTests 37;
+  Identity 19, Project 14, Auth 3, Provisioning 1; IntegrationTests `~Schema` 85 (plus `~CompanyFilterTests` 5,
+  the 025 test D10 agrees with); Http 96; Tenancy 128; Server 35 (run because `TcmsModelTests` changed);
+  `check.py` ok (architecture 8/0 pending).
 
 ### Q1 — Sign-in, sessions, API tokens and access, proven against Java
 
@@ -887,60 +936,9 @@ later task shares one solution and one build tree.
 | B9 | `be` | `be-dotnet` | B8 | — | ~135k |
 | G1 | `be` | `be-dotnet` | B9, O1 | — | ~120k |
 
-Landed: O1 (2026-12-16), O2 (2026-12-16). Every prompt below is live.
+Landed: O1 (2026-12-16), O2 (2026-12-16), B1 (2026-12-17). Every prompt below is live.
 
 ---
-
-### B1 — The four projects, their tables and the foundation rule (be-dotnet, be)
-
-````
-Depends on: O2
-Agent: be-dotnet · Stack: be
-
-You are `be-dotnet`. Task B1 of docs/plans/026-dotnet-port-identity-and-access.md: create Tcms.Identity,
-Tcms.Project, Tcms.Auth, Tcms.Provisioning, scaffold their 27 tables, and make Identity and Project foundation.
-
-Read, in this order:
-1. CLAUDE.md, then docs/agent-context/be-dotnet.md ("Layout", "Entities").
-2. The plan: §3 (the table of projects and tables, and which architecture tests go where), D6, task B1, and
-   "Close-out — every task". Plan 025 D8, D16, D27–D29 (docs/plans/implemented/025-dotnet-backend-foundation.md).
-3. backend-dotnet/tools/scaffold.sh, tools/Tcms.Scaffold/TcmsPluralizer.cs,
-   tests/Tcms.ArchitectureTests/ModuleRules.cs, src/Tcms.Storage/StorageServiceCollectionExtensions.cs (the
-   `Add<Module>()` pattern).
-4. backend/src/test/java/com/tcms/architecture/ArchitectureRulesTest.java and ModuleStructureTest.java (port
-   their intent; ArchUnit rules over Java packages become project-reference and namespace rules).
-
-Deliverable: src/Tcms.Identity, src/Tcms.Project, src/Tcms.Auth, src/Tcms.Provisioning exist with Add<Module>()
-called by TcmsApp, each registering its assembly as a model module. Tables scaffolded by:
-  tools/scaffold.sh Identity app_user user_identity user_social_identity company_membership company_email_domain membership_invitation identity_provider role permission role_assignment instance_role_assignment team team_membership api_token api_token_lookup
-  tools/scaffold.sh Project project project_settings project_repository case_status classification_dimension classification_value review review_assignment review_comment review_participation
-  tools/scaffold.sh Auth sso_login_attempt social_login_attempt
-ModuleRules.FoundationModules = Tcms.Http, Tcms.Tenancy, Tcms.Storage, Tcms.Identity, Tcms.Project. The two Java
-architecture tests' intent is in Tcms.ArchitectureTests. Four unit test projects (Tcms.Identity.UnitTests,
-Tcms.Project.UnitTests, Tcms.Auth.UnitTests, Tcms.Provisioning.UnitTests), each with a registration test, added
-to Tcms.slnx. SchemaModelTests stays green.
-
-Traps:
-- A Java entity name that differs from EF's singular (project_repository → ProjectRepo) is a row in
-  TcmsPluralizer.JavaNames, never a hand edit of a scaffolded file.
-- instance_role_assignment is on the RLS exception list (ERD §0.1): no ICompanyOwned (025 D28); pin it in
-  ScaffoldedMappingTests.
-- Composite keys (company_membership, team_membership) scaffold as EF composite keys; the Java id classes
-  CompanyMembershipId and TeamMembershipId become `dropped` ledger rows saying so.
-- Ledger: every scaffolded entity → `scaffolded`; the eight `architecture` rows → the .NET test, or `dropped`
-  naming the owning plan (§3: Billing/Staffing/Time rules → 032, Reporting → 031, NoVelocity → 030).
-
-Gate (own tests): from backend-dotnet/, `dotnet build Tcms.slnx`, `dotnet format Tcms.slnx --verify-no-changes`,
-`dotnet test tests/Tcms.ArchitectureTests`, each of the four new unit test projects (one per call),
-`dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~Schema"`, `dotnet test
-tests/Tcms.Http.UnitTests`, `dotnet test tests/Tcms.Tenancy.UnitTests`, from the repo root
-`uv run scripts/dotnet-port/check.py`. Do not run the unfiltered suite.
-
-Not in B1: behaviour on any entity (B2–B9); any endpoint.
-
-Commit: `feat(dotnet): identity, project, auth, provisioning projects and tables (026 B1)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### Q1 — Sign-in, sessions, API tokens and access, proven against Java (qa-api-dotnet, qa)
 
@@ -1229,6 +1227,8 @@ Deliverable: Q1's four DotnetOnly classes pass. Tcms.Identity holds the ports ab
 tests, plus a test that the C# catalogue equals frontend/src/lib/permissions.ts.
 
 Traps:
+- D11: `Project` is a namespace too. Outside `Tcms.Project.Persistence`, write `using ProjectEntity =
+  Tcms.Project.Persistence.Project;`, because a bare `Project` is CS0118. `Tcms.Project` never references `Tcms.Identity` (a cycle).
 - "Holds every permission" is derived from the catalogue, never a '*' sentinel.
 - RoleAssignmentRepository's native queries (backend-dotnet/port/queries.tsv, module identity): LINQ where EF can
   say it, else FromSql with the SQL text kept and its Java file:line in a comment.
@@ -1286,6 +1286,8 @@ Build:
   TestClock → `dropped` (FakeTimeProvider).
 
 Traps:
+- D10: `ApiTokenLookup` is not `ICompanyOwned` (RLS exception list), so the pre-authentication digest lookup is not
+  filtered. `ApiToken` is filtered: read it only after `EnterCompany`.
 - A second EnterCompany in one scope throws by design (025 §5); never "reset" it.
 - Rate limits port the Java GCRA, not Microsoft.AspNetCore.RateLimiting (D5).
 - No secret in any committed appsettings*.json (D4); the test host supplies its own.
@@ -1339,6 +1341,8 @@ BindThrottleTest, SocialPropertiesTest (Tcms.Auth.UnitTests) and FederatedIdenti
 (Tcms.Identity.UnitTests).
 
 Traps:
+- D10: `SsoLoginAttempt` and `SocialLoginAttempt` are not `ICompanyOwned`: the callback resolves `state` before any
+  company is open. `IdentityProvider` and `UserIdentity` are filtered.
 - OIDC: Microsoft.IdentityModel.Protocols.OpenIdConnect + JsonWebTokens; LDAP: System.DirectoryServices.Protocols.
   If S.DS.P cannot do LDAPS on macOS against the fixture, record a D<n> with the alternative you take.
 - The purge: if per company, through CompanyJobScope.ForEachCompanyAsync, the only way a job gets a company.
@@ -1387,6 +1391,8 @@ Deliverable: Q3's tests pass on .NET. GET|POST /users, DELETE /users/{userId}, G
 MailKit over Tcms:Mail:*. Span identity.invitation.send; metric tcms.identity.invitation.sent (outcome).
 
 Traps:
+- D10: `MembershipInvitation` is not `ICompanyOwned`. Redemption reads it before authentication, and its
+  `company_id` is the company it admits the holder to.
 - Invitation tokens are stored hashed; the plain token exists only in the mail and the provisioning output.
 - An invitation mail failure is the Java's behaviour exactly (logged and surfaced, or retried — read
   SmtpInvitationMailer), never swallowed silently.
@@ -1469,6 +1475,8 @@ Deliverable: Q5's tests pass on .NET, Awaits-032 excepted. /projects (list, crea
 is registered as PendingClientDirectory (NotImplementedException("032")). Span project.create.
 
 Traps:
+- D11: a bare `Project` is CS0118 outside `Tcms.Project.Persistence`. Alias the entity: `using ProjectEntity =
+  Tcms.Project.Persistence.Project;`. The Java `ProjectSettings` and `ProjectRepo` names are kept (TcmsPluralizer).
 - Project keys come from IDisplayKeys and the key sequence (ProjectKeySequenceSchemaTests).
 - The directory interfaces live in Tcms.Project; Tcms.Identity implements People/Team/ProjectMember (B2) —
   Tcms.Project must not reference Tcms.Identity unless ModuleRules allows foundation-to-foundation; check it and
@@ -1552,6 +1560,7 @@ Program.cs's dictionary with the Java's flags, output and exit codes. Tcms.Provi
 Java unit tests. Spans provisioning.<verb>. Every provisioning ledger row is non-pending.
 
 Traps:
+- D11: alias the project entity (`using ProjectEntity = Tcms.Project.Persistence.Project;`): a bare `Project` is CS0118.
 - A verb needing the owner connection validates ConnectionStrings:Owner itself (025 D24); the web host never
   needs it.
 - The export keeps the Java archive layout, manifest (ExportManifest) and redactions (ExportRedactions).

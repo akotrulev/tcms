@@ -22,8 +22,102 @@ internal static class ModuleRules
 
     public const string CompositionRoot = "Tcms.Server";
 
+    /// <summary>
+    /// Every module in <c>src/</c> but the composition root, and the projects it may reference: the Java
+    /// <c>@ApplicationModule(allowedDependencies)</c> of each <c>package-info.java</c>, with <c>api</c> as
+    /// <c>Tcms.Http</c>. Two rows differ from the Java, each by an edge to <c>Tcms.Http</c>, which references nothing:
+    /// <c>Tcms.Tenancy</c> (the outbox and the jobs use its ids and telemetry, plan 025 D36) and <c>Tcms.Storage</c>
+    /// (<c>BlobUpload.Key</c> takes an <c>IIdGenerator</c>, B6). A new module is a new row here, made on purpose, in
+    /// the same change as its project — <see cref="ModuleStructureTests"/> fails until it is.
+    /// </summary>
+    public static readonly IReadOnlyDictionary<string, IReadOnlySet<string>> Declarations =
+        new Dictionary<string, IReadOnlySet<string>>(StringComparer.Ordinal)
+        {
+            ["Tcms.Http"] = Set(),
+            ["Tcms.Tenancy"] = Set("Tcms.Http"),
+            ["Tcms.Storage"] = Set("Tcms.Http", "Tcms.Tenancy"),
+            ["Tcms.Project"] = Set("Tcms.Http", "Tcms.Tenancy"),
+            ["Tcms.Identity"] = Set("Tcms.Http", "Tcms.Tenancy", "Tcms.Project"),
+            ["Tcms.Auth"] = Set("Tcms.Http", "Tcms.Tenancy", "Tcms.Identity"),
+            ["Tcms.Provisioning"] = Set("Tcms.Tenancy", "Tcms.Identity", "Tcms.Project", "Tcms.Storage"),
+        };
+
+    /// <summary>
+    /// Modules nothing but the composition root may reference. The foundation rule already refuses the edge; these name
+    /// why. <c>Tcms.Auth</c> owns the session, and a module that can see the session will decide authorization itself
+    /// instead of asking the permission evaluator. <c>Tcms.Provisioning</c> composes a company from tenancy, identity and
+    /// project, and a second caller is a second provisioning path, one that creates a company without its vocabularies,
+    /// counters or administrator. <c>Tcms.Integration</c> joins in plan 029.
+    /// </summary>
+    public static readonly IReadOnlySet<string> Leaves = Set("Tcms.Auth", "Tcms.Provisioning");
+
     public static IReadOnlyList<string> Violations(IEnumerable<ProjectNode> srcProjects) =>
         srcProjects.SelectMany(Check).ToList();
+
+    /// <summary>A module's references outside its row of <see cref="Declarations"/>, and a module with no row.</summary>
+    public static IReadOnlyList<string> UndeclaredReferences(IEnumerable<ProjectNode> srcProjects) =>
+        srcProjects.Where(project => project.Name != CompositionRoot).SelectMany(CheckDeclaration).ToList();
+
+    /// <summary>The cycles among <paramref name="projects"/>, each as the path that closes it.</summary>
+    public static IReadOnlyList<string> Cycles(IReadOnlyList<ProjectNode> projects)
+    {
+        var edges = projects.ToDictionary(
+            project => project.Name,
+            project => project.References.Select(reference => Path.GetFileNameWithoutExtension(reference)).ToList(),
+            StringComparer.Ordinal);
+        var done = new HashSet<string>(StringComparer.Ordinal);
+        var found = new List<string>();
+        foreach (var start in edges.Keys.Order(StringComparer.Ordinal))
+        {
+            Visit(start, new List<string>(), edges, done, found);
+        }
+
+        return found;
+    }
+
+    private static void Visit(
+        string node, List<string> path, Dictionary<string, List<string>> edges, HashSet<string> done, List<string> found)
+    {
+        var open = path.IndexOf(node);
+        if (open >= 0)
+        {
+            found.Add(string.Join(" -> ", path.Skip(open).Append(node)));
+            return;
+        }
+
+        if (done.Contains(node))
+        {
+            return;
+        }
+
+        path.Add(node);
+        foreach (var next in edges.GetValueOrDefault(node) ?? [])
+        {
+            Visit(next, path, edges, done, found);
+        }
+
+        path.RemoveAt(path.Count - 1);
+        done.Add(node);
+    }
+
+    private static IEnumerable<string> CheckDeclaration(ProjectNode project)
+    {
+        if (!Declarations.TryGetValue(project.Name, out var declared))
+        {
+            yield return $"{project.Path} has no row in ModuleRules.Declarations";
+            yield break;
+        }
+
+        foreach (var target in project.References.Select(reference => Path.GetFileNameWithoutExtension(reference)))
+        {
+            if (!declared.Contains(target))
+            {
+                yield return $"{project.Path} references {target}, which its declaration does not name";
+            }
+        }
+    }
+
+    private static HashSet<string> Set(params string[] names) => new(names, StringComparer.Ordinal);
 
     private static IEnumerable<string> Check(ProjectNode project)
     {

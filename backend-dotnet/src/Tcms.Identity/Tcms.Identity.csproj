@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The Java `identity` module (plan 026 B1), a foundation module: people, memberships, roles, grants, teams and API tokens. References what the Java declared: api, tenancy, project. -->
+  <PropertyGroup>
+    <RootNamespace>Tcms.Identity</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Tcms.Http/Tcms.Http.csproj" />
+    <ProjectReference Include="../Tcms.Tenancy/Tcms.Tenancy.csproj" />
+    <ProjectReference Include="../Tcms.Project/Tcms.Project.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Tcms.Identity.UnitTests" />
+  </ItemGroup>
+</Project>

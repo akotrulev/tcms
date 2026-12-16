@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The Java `auth` module (plan 026 B1), a leaf: sign-in and the session. References what the Java declared: api, tenancy, identity. -->
+  <PropertyGroup>
+    <RootNamespace>Tcms.Auth</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Tcms.Http/Tcms.Http.csproj" />
+    <ProjectReference Include="../Tcms.Tenancy/Tcms.Tenancy.csproj" />
+    <ProjectReference Include="../Tcms.Identity/Tcms.Identity.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Tcms.Auth.UnitTests" />
+  </ItemGroup>
+</Project>

@@ -3,7 +3,11 @@
     <RootNamespace>Tcms.Server</RootNamespace>
   </PropertyGroup>
   <ItemGroup>
+    <ProjectReference Include="../Tcms.Auth/Tcms.Auth.csproj" />
     <ProjectReference Include="../Tcms.Http/Tcms.Http.csproj" />
+    <ProjectReference Include="../Tcms.Identity/Tcms.Identity.csproj" />
+    <ProjectReference Include="../Tcms.Project/Tcms.Project.csproj" />
+    <ProjectReference Include="../Tcms.Provisioning/Tcms.Provisioning.csproj" />
     <ProjectReference Include="../Tcms.Storage/Tcms.Storage.csproj" />
     <ProjectReference Include="../Tcms.Tenancy/Tcms.Tenancy.csproj" />
   </ItemGroup>
