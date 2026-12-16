@@ -6,8 +6,11 @@ invite people by email, keep at least one Manager on every project, and issue th
 credentials. An assistant does Member work only, and a CI credential may also create, edit and comment
 on issues. Spec: `docs/specs/2026-12-12-two-project-roles-design.md` (system plan 024, F1).
 
-**Status:** Nothing built. Next: C1. Every acceptance test is unwritten. Existing instances (the lab
-included) must be rebuilt or re-seeded once B1 lands (system plan 024 D5).
+**Status:** Nothing built. Next: C1, after the .NET rewrite has cut over (plan 033). Every acceptance
+test is unwritten. Existing instances (the lab included) must be rebuilt or re-seeded once B1 lands
+(system plan 024 D5). Re-based on the .NET backend on 2026-12-16 (D8; system plan 024 D25): the plan
+was written on 2026-12-12 against the Java backend, and every backend and API-test task now targets
+the .NET tree. The contract, the roles spec, the web app and the packages tasks keep their content.
 
 **Test design:** TD1 (test plan) and TD2 (test cases) cover AC1–AC17. UI journeys J1–J5 are proven by
 Vitest + RTL tests in FE2, not by a browser e2e suite: the repository has none, and building one is
@@ -16,6 +19,10 @@ not this plan's work (D6).
 ---
 
 ## 1. What already exists, and what is missing
+
+The `Today` column was read in the Java backend on 2026-12-12. The port copied that code class for
+class (plan 025 D18), so each class named here is in `backend/src/Tcms.<Module>/` under the same name
+once the rewrite has cut over (§4).
 
 | Need | Today | Gap |
 |---|---|---|
@@ -34,7 +41,7 @@ not this plan's work (D6).
 | Settings → People and Settings → CI credentials | Per-project access lives at `/projects/:projectId/access` (`frontend/src/features/admin/ProjectAccessPage.tsx`, `frontend/src/app/router.tsx:962`); tokens live only on the company screen (`frontend/src/features/admin/ApiTokensPage.tsx`) | FE2 |
 | The MCP server, CLI and client speak the new keys | Key strings in `packages/mcp/src/reads.ts`, `packages/mcp/src/writes.ts`, `packages/cli/src/writes.ts`, `packages/client/src/core/*.ts` | T1 |
 | Demo data shows Managers and Members | `backend/src/main/java/com/tcms/DemoSeedPlan.java:97` seeds a Viewer persona and the old roles | B1 |
-| Branch coverage measurable for Java | No JaCoCo in `backend/build.gradle.kts` | B1 |
+| ~~Branch coverage measurable for Java~~ → not needed since 2026-12-16 (D8): the .NET solution measures it with coverlet and reportgenerator (§4) | ~~No JaCoCo in `backend/build.gradle.kts`~~ | — |
 
 ## 2. The catalogue and the mapping
 
@@ -71,15 +78,15 @@ COMPANY- and SYSTEM-scope keys do not change (F15 owns that side).
 
 **Mechanical rewrite rule (B2, B3, T1, FE1).** A check on an old key becomes a check on its new key.
 Where one site checked two old keys that now map to one, the duplicate goes. A constant whose name
-says the old key keeps its Java or TS name only if renaming would touch more than its own file; its
+says the old key keeps its C# or TS name only if renaming would touch more than its own file; its
 value changes. A comment that names a retired role or key as current is rewritten or struck through
 (`~~Test Lead~~ → Manager`), because `packages/client/src/test/tierClaims.test.ts` reads comments.
 
 ## 3. The roles and the rules
 
 - **Fixed ids.** B1 assigns fixed UUIDs to Manager and Member in V16 and exposes them as
-  `Role.MANAGER_ID` and `Role.MEMBER_ID`. It removes `VIEWER_ID`, `TEST_ENGINEER_ID`, `TEST_LEAD_ID`
-  and `PROJECT_MANAGER_ID`.
+  `Role.ManagerId` and `Role.MemberId` in `Tcms.Identity`. It removes the constants of Viewer, Test
+  Engineer, Test Lead and Project Manager.
 - **One direct grant per grantee per project.** Enforced by two partial unique indexes
   (`uq_role_assignment_project_user`, `uq_role_assignment_project_team`, both leading with
   `company_id`) and refused at the API as `409 already-on-project`.
@@ -106,28 +113,42 @@ value changes. A comment that names a retired role or key as current is rewritte
 
 ## 4. Running the gates
 
-**Every gate runs on shanks** through `~/bin/tcms-remote`, the project's standing directive
-(`CLAUDE.md`, "Run the gates on `shanks`, not locally"). This overrides the plan format's
-"gates run locally" (D4). `~/bin/tcms-remote` syncs `$TCMS_LOCAL_DIR`, which **defaults to
-`~/RiderProjects/tcms`, not this worktree**, so every command in this plan sets it:
+**Every gate runs locally** (`CLAUDE.md`, "Run the gates locally"; D8). ~~Every gate runs on shanks
+through `~/bin/tcms-remote`~~ → superseded 2026-12-16. Docker must be running: the integration suite
+boots Postgres 17 through Testcontainers.
+
+**The backend is the .NET one.** This plan is built after the rewrite has cut over (plan 033), which
+deletes the Java tree and renames `backend-dotnet/` to `backend/` (plan 025 §3, row 9). Every
+`backend/…` path in this plan is that tree; a task that finds the rename not done reads it as
+`backend-dotnet/…` and says so under As built. A Java class this plan names kept its name in the port
+(`RoleGrantService`), and a test class took a plural (`SeedDataTest` → `SeedDataTests`): find one with
+`grep -rl "class RoleGrantService" backend/src`.
 
 ```bash
-R() { TCMS_LOCAL_DIR="$(git rev-parse --show-toplevel)" ~/bin/tcms-remote "$@"; }
-R backend "ulimit -n 65535; ./gradlew test --tests 'com.tcms.schema.SeedDataTest'"
-R frontend "npm ci && npm run build && npm run lint && npx vitest run src/features/settings"
-R packages "npm ci && npm run build && npx vitest run --root client src/test/matrixCopies.test.ts"
+cd backend
+dotnet build Tcms.slnx && dotnet format Tcms.slnx --verify-no-changes    # warnings are errors
+dotnet test tests/Tcms.Identity.UnitTests                                # one project per call (MSB1008)
+dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Schema.SeedDataTests"
+(cd ../frontend && npm ci && npm run build && npm run lint && npx vitest run src/features/settings)
+(cd ../packages && npm ci && npm run build && npx vitest run --root client src/test/matrixCopies.test.ts)
 ```
 
-Read `docs/specs/shanks-runner-details.md` first. `Could not write XML test results` with zero
-assertion failures is the fd limit (hence `ulimit -n 65535`), not a red suite. The remote build tree is
-shared, so only one gate runs at a time; this plan runs sequentially (`CLAUDE.md`, "Running work in
-parallel — don't").
+One gate runs at a time; this plan runs sequentially (`CLAUDE.md`, "Running work in parallel — don't").
 
-**Coverage floor (Java).** B1 adds the `jacoco` plugin with the CSV report on. A task reads
-`BRANCH_COVERED ÷ (BRANCH_COVERED + BRANCH_MISSED)` over its changed classes' rows of
-`backend/build/reports/jacoco/test/jacocoTestReport.csv` on shanks. Run
-`R backend "… ./gradlew test --tests '<filter>' jacocoTestReport && grep -E '<Class1>|<Class2>' build/reports/jacoco/test/jacocoTestReport.csv"`.
+**Coverage floor (.NET).** Coverlet and reportgenerator are already in the solution (plan 025 §4):
+
+```bash
+dotnet test tests/Tcms.Identity.UnitTests --collect:"XPlat Code Coverage" --results-directory TestResults
+dotnet tool run reportgenerator -reports:"TestResults/*/coverage.cobertura.xml" \
+  -targetdir:TestResults/coverage -reporttypes:"TextSummary" -filefilters:"+*RoleGrantService.cs;+*Role.cs"
+#   → "Branch coverage" in TestResults/coverage/Summary.txt
+```
+
 **TypeScript:** `npx vitest run --coverage --coverage.reporter=text --coverage.include=<file> …`.
+
+**Telemetry.** The .NET backend exports traces, metrics and logs (plan 026 O2). B4's new endpoints
+take their span and metric names from plan 026's naming scheme, and G1 runs the telemetry smoke
+(`deploy/local/smoke.sh`, plan 026 O1) for them.
 
 **What a halfway stop leaves:** each landed task's own tests green on its files. Between B1 and B3
 most backend suites are red, because the seed holds the new keys while check sites still name old ones.
@@ -142,22 +163,25 @@ and the Q1 acceptance tests have not run together, until G1.
 **D2 — One migration, `V16__two_project_roles.sql`, drops and re-seeds without carrying grants
 over.** System plan 024 D5 allows it. Cost: every instance is rebuilt or re-seeded after B1.
 
-**D3 — The backend's test tree is rewritten in B1 only as far as it must compile.** Removing the four
-`Role` constants breaks compilation of about 90 test files at once, and Gradle compiles the test source
-set whole. B1 maps `TEST_ENGINEER_ID` → `MEMBER_ID` and `TEST_LEAD_ID`/`PROJECT_MANAGER_ID` →
-`MANAGER_ID` by script. Each `VIEWER_ID` use becomes `MEMBER_ID` with a `// 034: was Viewer — B2/B3
-decide` marker. B2 and B3 then decide each marked test per module: a refusal moves to a person off
+**D3 — The backend's test projects are rewritten in B1 only as far as they must compile.** Removing the
+four `Role` constants breaks compilation of the test files that name them, and `dotnet build
+Tcms.slnx` compiles every test project (~~about 90 test files; Gradle compiles the test source set
+whole~~ → re-based 2026-12-16, D8: count them with `grep -rl` at B1). B1 maps the Test Engineer
+constant to `MemberId` and the Test Lead and Project Manager constants to `ManagerId` by script. Each
+use of the Viewer constant becomes `MemberId` with a `// 034: was Viewer — B2/B3 decide` marker. B2 and B3 then decide each marked test per module: a refusal moves to a person off
 the project or to a Manager-only action, and the marker goes. Cost: tests that asserted a Viewer
 refusal are red from B1 until B2 or B3.
 
-**D4 — Gates run on shanks through `~/bin/tcms-remote`, with `TCMS_LOCAL_DIR` set to the worktree.**
-The project's `CLAUDE.md` and the owner's standing directive win over the plan format's local-gate rule
-(`.claude/rules/product/plans.md`: "The project wins"). Cost: one shared remote tree, so gates never
-overlap.
+**D4 — ~~Gates run on shanks through `~/bin/tcms-remote`, with `TCMS_LOCAL_DIR` set to the worktree.~~**
+→ superseded 2026-12-16 (D8): the owner's standing directive changed that day and gates run locally
+(`CLAUDE.md`, "Run the gates locally"). The old reasoning, kept: the project's `CLAUDE.md` won over the
+plan format's local-gate rule, at the cost of one shared remote tree.
 
-**D5 — Q1 is written in the repository's JUnit 5 + `IntegrationTestBase` harness, not RestAssured +
-TestNG.** The project already has one API test harness, Testcontainers-backed, and every backend test
-uses it. Cost: none; `qa-api-java` follows the existing harness.
+**D5 — Q1 is written in the repository's own API test harness, not a second one.** On .NET that is
+`backend/tests/Tcms.IntegrationTests` (NUnit, Testcontainers Postgres 17, `TcmsAppFactory`, `ApiClient`
+and `Seed` under `Harness/`, plan 025 D10), which every backend integration test uses (~~JUnit 5 +
+`IntegrationTestBase`, not RestAssured + TestNG~~ → re-based 2026-12-16, D8). Cost: none;
+`qa-api-dotnet` follows the existing harness.
 
 **D6 — No browser e2e suite is built; the UI journeys are RTL tests in FE2.** The repository has no
 Playwright or Selenium harness, and the frontend's convention is Vitest + RTL against contract-checked
@@ -167,6 +191,17 @@ automated test. G1 records a manual walk on the lab, or lists it as unverified.
 **D7 — The gate task is `fe-react`, as plan 023's C1 was.** It runs all three stacks' suites and fixes
 what it finds in any of them. Cost: a backend failure found there is fixed by a frontend-specialist
 session. G1's prompt carries the backend traps.
+
+**D8 (2026-12-16) — The plan is re-based on the .NET backend; nothing in it is built in Java.** The
+owner's call (system plan 024 D25): the Java backend is being replaced (plans 025–033), and a feature
+built in Java would be ported at once. What changed here: B1–B4 run as `be-dotnet` and Q1 as
+`qa-api-dotnet`; V16 goes to `backend/db/migrations/` and is applied by the migrator, DbUp (plan 025
+D5); the C# contract models are a third generated copy, regenerated in B1; the five new operations
+need no hand-written stub, because the contract stub table answers them `501`; acceptance tests live
+in `Tcms.IntegrationTests`; coverage is coverlet, so the JaCoCo step is gone; gates run locally (D4);
+G1 also runs the telemetry smoke. What did not change: the spec, the catalogue and the rules (§2, §3),
+the contract, and the TypeScript tasks. Cost: the plan waits for plan 033, and names .NET files by the
+class names the port kept, which each backend task confirms against the tree before it edits.
 
 ## Answered questions (2026-12-12)
 
@@ -187,18 +222,18 @@ the schemas `ProjectInvitationInput`, `ProjectInvitation`, `RoleAssignmentChange
 `CiCredential`, `IssuedCiCredential`, `ProjectWriteRequest.firstManagerId`, and the operations
 `POST /projects/{projectId}/invitations`, `PATCH /role-assignments/{assignmentId}`,
 `GET|POST /projects/{projectId}/ci-credentials`, `DELETE /projects/{projectId}/ci-credentials/{tokenId}`
-with their 400/403/404/409 responses. Both generated copies are regenerated, and both fixture
-factories build the new shapes.
+with their 400/403/404/409 responses. Both TypeScript copies are regenerated, and both fixture
+factories build the new shapes. The C# copy is B1's (D8).
 **Depends on:** —
 **Budget:** ~120k. Floor 25k. Skill `tooling:tool-capability-contract` 8k. Spec `## API surface` and
 `## Components` 6k; plan §2–§3 4k. `openapi.yaml`'s `PermissionKey`, `Role`, `RoleAssignment*`,
 `ApiToken*`, `/users`, `/role-assignments`, `/projects` ~20k. Both fixture factories and
 `contractBodies.ts` ~8k. `openapi.yaml` modified 1.5k; two regenerated copies (diff stat only) 2k;
 fixtures modified 3k. Read-back 10k. Churn ×1.2.
-**Gate: own tests** — `R packages "npm ci && npm run build -w @tcms/client && npx vitest run --root client src/test/contractPairing.test.ts src/test/shapesContract.test.ts"`;
-`R backend "ulimit -n 65535; ./gradlew test --tests 'com.tcms.contract.*'"`. Do not run the
-unfiltered suites. The contract tests over enums may go red where backend enums still name old keys;
-record each such failure under As built for B1, and fix none of them here.
+**Gate: own tests** — `(cd packages && npm ci && npm run build -w @tcms/client && npx vitest run --root client src/test/contractPairing.test.ts src/test/shapesContract.test.ts)`.
+Do not run the unfiltered suites. No backend command runs here: from C1 until B1 the C# contract models
+are stale, so `Tcms.ContractGen.Tests` is red and the solution may not compile where C# names a removed
+`PermissionKey` member. Record that under As built for B1, and fix none of it here.
 
 - `PermissionKey`: remove the 51 retired PROJECT members, add `issue:write`, `project:contribute` and
   `release:cut`, and keep COMPANY/SYSTEM members as they are (plan §2).
@@ -229,7 +264,7 @@ keys, with the superseded text struck through and its reversal dated 2026-12-12.
 `permission-matrix-summary.md` ~8k, `README.md`'s matrix ~3k, `matrixCopies.test.ts` ~5k,
 `packages/client/src/test/roleMatrix.ts` ~3k. Roles spec heavily modified ~10k; copies modified 4k;
 the ERD's and the MCP surface spec's role mentions 4k. Read-back 10k. Churn ×1.2.
-**Gate: own tests** — `R packages "npm ci && npm run build -w @tcms/client && npx vitest run --root client src/test/matrixCopies.test.ts src/test/citedFiles.test.ts"`.
+**Gate: own tests** — `(cd packages && npm ci && npm run build -w @tcms/client && npx vitest run --root client src/test/matrixCopies.test.ts src/test/citedFiles.test.ts)`.
 Do not run the unfiltered suite.
 
 - Roles spec: §A2 gets the six roles plus the two credential kinds. §A3 gets one PROJECT table with
@@ -251,23 +286,27 @@ Do not run the unfiltered suite.
 
 ### B1 — V16, the seed, the stubs and a compiling test tree
 
-**Stack:** `be` · **Agent:** `be-java`
-**Deliverable:** `V16__two_project_roles.sql` applies on an empty database. `SeedDataTest` proves that
-the seeded matrix equals S1's §A3 cell by cell, that Agent equals Member, that Automation Service is
-exactly its four keys, and that Manager minus Member is exactly the five Manager keys. The five new or
-changed endpoints answer `501` with a problem body. The backend test tree compiles, and JaCoCo writes
-its CSV.
-**Depends on:** C1 (the contract the stubs implement), S1 (the §A3 that `SeedDataTest` compares).
-**Budget:** ~150k. Floor 25k; skills `be-java` 8k and `data:data-migrations` 8k. Plan §2, §3, §4, D2,
-D3 6k. `V2__pm_foundation.sql:397` onward and `V1`'s role tables ~12k. `SeedDataTest.java` ~15k,
-`Role.java` 3k, `DemoSeedPlan.java`/`DemoCast.java` ~8k. V16 created 2k; `SeedDataTest` rewritten 5k;
-5 stub handlers 5k; `build.gradle.kts` 1k. Scripted rewrite of ~90 test files (diff stat only) 3k.
-Read-back 10k. Churn ×1.2. **Split point if over:** the demo-seed recast can move to B2's start.
-**Gate: own tests** — `R backend "ulimit -n 65535; ./gradlew compileJava compileTestJava && ./gradlew test --tests 'com.tcms.schema.SeedDataTest' --tests 'com.tcms.DemoSeedReportTest' --tests 'com.tcms.contract.*' jacocoTestReport"`,
-then the floor over V16-adjacent Java it changed (`Role`, the stub controllers). Do not run the
+**Stack:** `be` · **Agent:** `be-dotnet`
+**Deliverable:** `backend/db/migrations/V16__two_project_roles.sql` applies on an empty database
+through the migrator. `SeedDataTests` proves that the seeded matrix equals S1's §A3 cell by cell, that
+Agent equals Member, that Automation Service is exactly its four keys, and that Manager minus Member is
+exactly the five Manager keys. The C# contract models are regenerated from C1's contract, the five new
+or changed operations answer `501` with a problem body from the contract stub table, and `dotnet build
+Tcms.slnx` compiles every source and test project.
+**Depends on:** C1 (the contract the stubs answer for), S1 (the §A3 that `SeedDataTests` compares).
+**Budget:** ~150k. Floor 25k; skills `be-dotnet` 8k and `data:data-migrations` 8k. Plan §2, §3, §4, D2,
+D3, D8 7k. `V2__pm_foundation.sql:397` onward and `V1`'s role tables ~12k. `SeedDataTests.cs` ~15k,
+`Role.cs` and `PermissionCatalogue.cs` 5k, the demo seeder ~8k. V16 created 2k; `SeedDataTests`
+rewritten 5k; `ContractModels.g.cs` and the stub count (diff stat only) 3k. Scripted rewrite of the test
+projects (diff stat only) 3k. Read-back 10k. Churn ×1.2. **Split point if over:** the demo-seed recast
+can move to B2's start.
+**Gate: own tests** — `cd backend && dotnet run --project tools/Tcms.ContractGen && dotnet build Tcms.slnx && dotnet format Tcms.slnx --verify-no-changes`,
+`dotnet test tests/Tcms.ContractGen.Tests`, `dotnet test tests/Tcms.Server.UnitTests --filter "FullyQualifiedName~ContractRouteTable"`,
+`dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Schema.SeedDataTests|FullyQualifiedName~DemoSeed"`,
+then the floor over the hand-written C# it changed (`Role`, `PermissionCatalogue`). Do not run the
 unfiltered suite.
 
-- `backend/src/main/resources/db/migration/V16__two_project_roles.sql`, in the order of the spec's
+- `backend/db/migrations/V16__two_project_roles.sql`, in the order of the spec's
   `### Reference and seed data`:
   1. Delete the grants, role-permissions and tokens of the four retired roles, then the roles.
   2. Delete the retired keys' role-permissions, then the keys.
@@ -277,23 +316,31 @@ unfiltered suite.
   6. Seed Agent with `INSERT … SELECT` from Member's rows.
   7. Seed Automation Service with its four keys.
   8. Add the two partial unique indexes on `role_assignment`.
-  Comment the why at each step (`V1`'s style).
-- `Role.java`: `MANAGER_ID`, `MEMBER_ID`. Remove the four retired constants.
-- `SeedDataTest`: rewrite the matrix comparison against §A3 and the derived checks listed in the
-  deliverable. Keep `everyQualifierIsAll`, `companyReadIsAlwaysExplicit`,
-  `everyProjectScopeRoleHoldsTheVisibilityPrecondition` and `areasMatchTheSpa`, which reads
-  `frontend/src/lib/permissions.ts`. FE1 changes that file, so the area check stays red until FE1:
-  record it under As built.
-- Stubs answering `501` (`application/problem+json`, `type` `.../not-implemented`):
+  Comment the why at each step (`V1`'s style). The migrator applies it as `tcms_owner` (plan 025 D5).
+  It adds no table and no column, so no entity is re-scaffolded.
+- `Role` (`Tcms.Identity`): `ManagerId`, `MemberId`. Remove the four retired constants.
+  `PermissionCatalogue`: the 11 PROJECT keys of plan §2 in place of the 59.
+- `SeedDataTests` (`backend/tests/Tcms.IntegrationTests/Schema/`): rewrite the §A3 comparison and write
+  the derived checks listed in the deliverable in place of the tests that assert the old deltas (Agent
+  as Test Engineer minus `company:read`, Test Engineer against Test Lead, Viewer's reach, Automation
+  Service's eight keys, nine built-in roles). Keep the qualifier tests, the `company:read` tests, the
+  `project:read` precondition test and `Should_MatchTheSpasPermissionAreas_When_TheCatalogueIsSeeded`,
+  which reads `frontend/src/lib/permissions.ts`. FE1 changes that file, so that test and the
+  catalogue-against-SPA test in `Tcms.Identity.UnitTests` stay red until FE1: record both under As
+  built.
+- Contract models: `dotnet run --project tools/Tcms.ContractGen` rewrites
+  `src/Tcms.Http/Contract/ContractModels.g.cs`, the third copy of the contract, which C1 left stale.
+- Stubs: the contract stub table answers any contract operation that has no endpoint with `501`
+  (`application/problem+json`, plan 025 D9 and D22), so no handler is written. Confirm these five are
+  on it, and move `ContractRouteTableTests`' stubbed count from 0 to 5 with a comment naming this plan:
   - `POST /projects/{projectId}/invitations`
   - `PATCH /role-assignments/{assignmentId}`
   - the three CI-credential operations
-  `POST /projects` accepts `firstManagerId` and ignores it until B4. Say so in the controller comment.
-- Test tree: a script maps role constants per D3, adding the `VIEWER_ID` marker. Then fix whatever
-  else stops `compileTestJava`. Do not fix behaviour.
-- `DemoSeedPlan`/`DemoCast`: every demo project gets one Manager and Members. The Viewer persona goes.
-- `backend/build.gradle.kts`: the `jacoco` plugin, `jacocoTestReport` with `csv.required = true`, and a
-  comment on why (plan 034 §4).
+  `POST /projects` accepts `firstManagerId` and ignores it until B4. Say so in the endpoint's comment.
+- Test projects: a script maps role constants per D3, adding the Viewer marker. Then fix whatever else
+  stops `dotnet build Tcms.slnx`. Do not fix behaviour.
+- The demo seeder (`DemoSeedPlan`, `DemoCast`; plan 033 ported them): every demo project gets one
+  Manager and Members. The Viewer persona goes.
 - **Not in B1:** permission check sites (B2, B3); grant rules (B4). From here until B3, most module
   suites are red (plan §4, "halfway stop").
 
@@ -301,12 +348,12 @@ unfiltered suite.
 
 **Stack:** `qa` · **Agent:** `qa-test-planner`
 **Deliverable:** `docs/test-plans/034-two-project-roles.md` has a `TP-` scenario for each of AC1–AC17,
-each bound to the agent that carries it out (`qa-api-java` for Q1, `fe-react` for FE2's journey tests,
-and a manual walk in G1 for J1–J5 in a browser). It names the harness (JUnit 5 + Testcontainers;
-Vitest + RTL) and its Definition of Ready and Definition of Done.
+each bound to the agent that carries it out (`qa-api-dotnet` for Q1, `fe-react` for FE2's journey tests,
+and a manual walk in G1 for J1–J5 in a browser). It names the harness (NUnit + Testcontainers in
+`Tcms.IntegrationTests`; Vitest + RTL) and its Definition of Ready and Definition of Done.
 **Depends on:** B1 (the stubs and the seed the harness is looked up against).
 **Budget:** ~85k. Floor 25k; skill 8k. Spec `## Acceptance criteria`, `## Testing`, `## API surface`
-endpoint map ~10k. Plan §2–§4 6k. `IntegrationTestBase.java` and one endpoint test as the harness ~8k.
+endpoint map ~10k. Plan §2–§4 6k. `backend/tests/Tcms.IntegrationTests/Harness/` and one endpoint test ~8k.
 Test plan created 3k. Read-back 6k. Churn ×1.2.
 **Gate: none** — a test plan is a document; the agent's own review (every criterion traced, every
 executor resolves) is the check.
@@ -331,28 +378,29 @@ and a journey case for each of J1–J5. Each case cites
 
 ### Q1 — API acceptance tests for AC1–AC17
 
-**Stack:** `qa` · **Agent:** `qa-api-java`
-**Deliverable:** `backend/src/test/java/com/tcms/acceptance/tworoles/` holds acceptance tests for every
-API-observable criterion (AC1–AC14, AC16, AC17), each citing its `AC<k>` and `TP-` id. Each is red for
-its recorded reason: `501 not-implemented` on the five stubbed operations and on `firstManagerId`, and
-`403` where an existing endpoint still checks a retired key.
+**Stack:** `qa` · **Agent:** `qa-api-dotnet`
+**Deliverable:** `backend/tests/Tcms.IntegrationTests/Acceptance/TwoRoles/` holds acceptance tests for
+every API-observable criterion (AC1–AC14, AC16, AC17), each citing its `AC<k>` and `TP-` id. Each is red
+for its recorded reason: `501 not-implemented` on the five stubbed operations and on `firstManagerId`,
+and `403` where an existing endpoint still checks a retired key.
 **Depends on:** TD1 (its scenarios), B1 (the stubs, the seed, the role ids).
-**Budget:** ~150k. Floor 25k; skills `qa-java:qa-api-java` 8k and `qa-java:test-first` 8k. TD1's
-`TP-` rows 6k; spec `## Acceptance criteria`, `## API surface` 10k. `IntegrationTestBase.java` and
-`RoleGrantEndpointTest`, `ApiTokenEndpointTest`, `UserInvitationEndpointTest` as patterns ~20k. Six
-test classes created 12k; one shared fixture 2k. Read-back 10k. Churn ×1.2.
-**Gate: own tests** — `R backend "ulimit -n 65535; ./gradlew test --tests 'com.tcms.acceptance.tworoles.*'"`;
+**Budget:** ~150k. Floor 25k; `qa-dotnet` skills 16k. TD1's `TP-` rows 6k; spec `## Acceptance criteria`,
+`## API surface` 10k. The harness (`Harness/TcmsAppFactory.cs`, `ApiClient.cs`, `Seed.cs`) and
+`RoleGrantEndpointTests`, `ApiTokenEndpointTests`, `UserInvitationEndpointTests` under
+`tests/Tcms.IntegrationTests/Identity/` as patterns ~20k. Six test classes created 12k; one shared
+fixture 2k. Read-back 10k. Churn ×1.2.
+**Gate: own tests** — `cd backend && dotnet build Tcms.slnx && dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Acceptance.TwoRoles."`;
 every test must run and fail for its recorded reason. A test red on a `404`, a compile error or a wrong
 URL is a wiring defect to fix here.
 
 - One class per group:
-  - `MemberReachTest` (AC1, AC2, AC17)
-  - `ManagerReachTest` (AC3, AC4)
-  - `LastManagerTest` (AC6, AC7, with a concurrent-demotion case on two threads)
-  - `ProjectInvitationTest` (AC5, AC14, comparing the new-address and existing-address responses field
+  - `MemberReachTests` (AC1, AC2, AC17)
+  - `ManagerReachTests` (AC3, AC4)
+  - `LastManagerTests` (AC6, AC7, with a concurrent-demotion case on two tasks)
+  - `ProjectInvitationTests` (AC5, AC14, comparing the new-address and existing-address responses field
     by field)
-  - `CredentialReachTest` (AC11, AC12, AC13)
-  - `CompanyWideMemberTest` (AC9, AC10, AC8, AC15, AC16)
+  - `CredentialReachTests` (AC11, AC12, AC13)
+  - `CompanyWideMemberTests` (AC9, AC10, AC8, AC15, AC16)
 - AC1/AC2 sample at least one endpoint per module: a case edit, a run close, a document publish, a
   report read, an issue delete, a backlog rank, a release edit, a time log; then a settings write, a
   member grant, an audit read, a release publish (cut), a time approval.
@@ -361,22 +409,26 @@ URL is a wiring defect to fix here.
 
 ### B2 — check sites rewritten; the test repository modules green
 
-**Stack:** `be` · **Agent:** `be-java`
-**Deliverable:** No string in `backend/src/main` names a retired key or role. The suites of
-`repository`, `execution`, `documentation` and `reporting` pass, every `// 034: was Viewer` marker in
-them is resolved, and the Q1 tests bound to those modules pass (`MemberReachTest`'s case, run,
+**Stack:** `be` · **Agent:** `be-dotnet`
+**Deliverable:** No string in `backend/src` names a retired key or role. The unit and integration tests
+of `Repository`, `Execution`, `Documentation` and `Reporting` pass, every `// 034: was Viewer` marker
+in them is resolved, and the Q1 tests bound to those modules pass (`MemberReachTests`' case, run,
 document and report cases).
-**Depends on:** Q1 (the acceptance tests it turns green), B1 (same Gradle build).
-**Budget:** ~150k. Floor 25k; skill `be-java` 8k. Plan §2, D3 4k. A mapping script over
-`backend/src/main` (diff stat plus spot reads, ~10k). The four modules' failing tests (~50 files,
-~2.5k average for the ones that need more than the script) ~45k. Fixes ~15k. Read-back 12k. Churn ×1.2.
-**Split point if over:** `reporting` and `documentation` move to B3.
-**Gate: own tests** — `R backend "ulimit -n 65535; ./gradlew compileJava && ./gradlew test --tests 'com.tcms.repository.*' --tests 'com.tcms.execution.*' --tests 'com.tcms.documentation.*' --tests 'com.tcms.reporting.*' --tests 'com.tcms.schema.SeedDataTest' --tests 'com.tcms.acceptance.tworoles.MemberReachTest' jacocoTestReport"`,
-then the floor over the classes it changed. Do not run the unfiltered suite.
+**Depends on:** Q1 (the acceptance tests it turns green), B1 (same solution).
+**Budget:** ~150k. Floor 25k; skill `be-dotnet` 8k. Plan §2, D3, D8 5k. A mapping script over
+`backend/src` (diff stat plus spot reads, ~10k). The four modules' failing tests (~2.5k average for the
+ones that need more than the script) ~45k. Fixes ~15k. Read-back 12k. Churn ×1.2.
+**Split point if over:** `Reporting` and `Documentation` move to B3.
+**Gate: own tests** — `cd backend && dotnet build Tcms.slnx && dotnet format Tcms.slnx --verify-no-changes`,
+`for p in Repository Execution Documentation Reporting; do dotnet test tests/Tcms.$p.UnitTests || break; done`,
+`dotnet test tests/Tcms.ArchitectureTests`,
+`dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Repository.|FullyQualifiedName~.Execution.|FullyQualifiedName~.Documentation.|FullyQualifiedName~.Reporting.|FullyQualifiedName~.Schema.SeedDataTests|FullyQualifiedName~.Acceptance.TwoRoles.MemberReach"`,
+then the floor over the files it changed. Do not run the unfiltered suite.
 
-- Run plan §2's mapping over the whole of `backend/src/main` in one go, so later tasks never meet an old
-  key. Then add a test, `backend/src/test/java/com/tcms/architecture/RetiredPermissionKeysTest.java`,
-  failing on any retired key string or retired role name in `backend/src/main` (spec E15).
+- Run plan §2's mapping over the whole of `backend/src` in one go, so later tasks never meet an old
+  key. The check sites are `RequirePermission("<key>")` endpoint filters and `IPermissionEvaluator`
+  calls (plan 026 B3). Then add a test, `backend/tests/Tcms.ArchitectureTests/RetiredPermissionKeysTests.cs`,
+  failing on any retired key string or retired role name in `backend/src` (spec E15).
 - Each Viewer-marked test asserts one of three things instead: a person off the project gets `404`, a
   Member is refused a Manager-only action, or the old refusal no longer exists and the test asserts
   the Member is allowed. Leave a one-line comment on which, and why.
@@ -386,55 +438,68 @@ then the floor over the classes it changed. Do not run the unfiltered suite.
 
 ### B3 — the remaining modules green; the CI credential reaches issues
 
-**Stack:** `be` · **Agent:** `be-java`
-**Deliverable:** The suites of `identity`, `auth`, `project`, `tracker`, `work`, `integration`, `time`,
-`staffing`, `crm`, `billing`, `provisioning` and the top-level demo-seed tests pass, with every
-`// 034: was Viewer` marker resolved. `MemberReachTest`'s tracker, board, release and time cases pass,
-and so do `CredentialReachTest`'s AC11 and AC12 cases (a CI credential creates, edits, moves and
+**Stack:** `be` · **Agent:** `be-dotnet`
+**Deliverable:** The unit and integration tests of `Identity`, `Auth`, `Project`, `Tracker`, `Work`,
+`Integration`, `Time`, `Staffing`, `Crm`, `Billing`, `Provisioning` and the demo-seed tests pass, with
+every `// 034: was Viewer` marker resolved. `MemberReachTests`' tracker, board, release and time cases
+pass, and so do `CredentialReachTests`' AC11 and AC12 cases (a CI credential creates, edits, moves and
 comments on an issue and is refused its delete).
 **Depends on:** B2.
-**Budget:** ~150k. Floor 25k; skill `be-java` 8k. Plan §2–§3, D3 6k. About 70 failing test files across
-the eleven modules ~55k. Fixes, including the quarantine rule's key rename in
-`repository`'s ingestion path, ~15k. Read-back 12k. Churn ×1.2. **Split point if over:** `time`,
-`staffing`, `crm` and `billing` become B3b.
-**Gate: own tests** — `R backend "ulimit -n 65535; ./gradlew test --tests 'com.tcms.identity.*' --tests 'com.tcms.auth.*' --tests 'com.tcms.project.*' --tests 'com.tcms.tracker.*' --tests 'com.tcms.work.*' --tests 'com.tcms.integration.*' --tests 'com.tcms.time.*' --tests 'com.tcms.staffing.*' --tests 'com.tcms.crm.*' --tests 'com.tcms.billing.*' --tests 'com.tcms.provisioning.*' --tests 'com.tcms.DemoSeedReportTest' --tests 'com.tcms.schema.SeedDataTest' --tests 'com.tcms.architecture.*' --tests 'com.tcms.acceptance.tworoles.MemberReachTest' --tests 'com.tcms.acceptance.tworoles.CredentialReachTest' jacocoTestReport"`,
-then the floor. `CredentialReachTest`'s AC13 cases stay red on `501` until B4: expected.
+**Budget:** ~150k. Floor 25k; skill `be-dotnet` 8k. Plan §2–§3, D3, D8 7k. The failing test files across
+the eleven modules ~55k. Fixes, including the quarantine rule's key rename in `Repository`'s ingestion
+path, ~15k. Read-back 12k. Churn ×1.2. **Split point if over:** `Time`, `Staffing`, `Crm` and `Billing`
+become B3b.
+**Gate: own tests** — `cd backend && dotnet build Tcms.slnx && dotnet format Tcms.slnx --verify-no-changes`,
+`for p in Identity Auth Project Tracker Work Integration Time Staffing Crm Billing Provisioning Server; do dotnet test tests/Tcms.$p.UnitTests || break; done`
+(a module with no unit-test project is skipped: name it under As built),
+`dotnet test tests/Tcms.ArchitectureTests`,
+`dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Identity.|FullyQualifiedName~.Auth.|FullyQualifiedName~.Project.|FullyQualifiedName~.Tracker.|FullyQualifiedName~.Work.|FullyQualifiedName~.Integration.|FullyQualifiedName~.Time.|FullyQualifiedName~.Staffing.|FullyQualifiedName~.Crm.|FullyQualifiedName~.Billing.|FullyQualifiedName~.Provisioning.|FullyQualifiedName~DemoSeed|FullyQualifiedName~.Schema.SeedDataTests|FullyQualifiedName~.Acceptance.TwoRoles.MemberReach|FullyQualifiedName~.Acceptance.TwoRoles.CredentialReach"`,
+then the floor. `CredentialReachTests`' AC13 cases stay red on `501` until B4: expected.
 
-- Identity tests asserting Test Engineer → Test Lead deltas (`EffectiveRoleNamesTest`,
-  `PermissionEvaluatorTest`, `RoleGrantEndpointTest`) restate them as Member → Manager.
-  `ProjectMemberEndpointTest` and the `GET /roles` tests assert the eight role names.
+- Identity tests asserting Test Engineer → Test Lead deltas (`EffectiveRoleNamesTests`,
+  `PermissionEvaluatorTests`, `RoleGrantEndpointTests`) restate them as Member → Manager.
+  `ProjectMemberEndpointTests` and the `GET /roles` tests assert the eight role names.
 - Rewrite comments in these modules that name a retired role as current.
 - **Not in B3:** grant rules, invitations, first Manager, CI-credential endpoints (B4).
 
 ### B4 — grants, the last Manager, invitations, first Manager, project CI credentials
 
-**Stack:** `be` · **Agent:** `be-java`
-**Deliverable:** The five stubbed operations and `firstManagerId` behave as plan §3 states. Every Q1
-test passes, and B4's unit tests cover `RoleGrantService`'s new branches, `ProjectInviteService`,
-`ProjectCreateService`'s first-Manager path and the CI-credential service at ≥ 80% of branches.
+**Stack:** `be` · **Agent:** `be-dotnet`
+**Deliverable:** The five stubbed operations and `firstManagerId` behave as plan §3 states, and none of
+the five is left on the contract stub table. Every Q1 test passes, and B4's unit tests cover
+`RoleGrantService`'s new branches, `ProjectInviteService`, `ProjectCreateService`'s first-Manager path
+and the CI-credential service at ≥ 80% of branches.
 **Depends on:** B3.
-**Budget:** ~145k. Floor 25k; skills `be-java` 8k and `be-java-database-code` 8k. Plan §3 4k; spec
+**Budget:** ~145k. Floor 25k; skills `be-dotnet` 8k and `be-dotnet-database-code` 8k. Plan §3, D8 5k; spec
 `## Error handling`, `## API surface` 8k. `RoleGrantService` ~15k, `MembershipInviteService` ~10k,
 `ApiTokenService` ~10k, `ProjectCreateService` ~5k (read). New: `ProjectInviteService`,
-`ProjectInvitationController`, `ProjectCiCredentialController` and its service 8k. Modified: three
-services, the role-assignment controller 6k. Unit tests 8k. Read-back 12k. Churn ×1.2.
-**Gate: own tests** — `R backend "ulimit -n 65535; ./gradlew test --tests 'com.tcms.acceptance.tworoles.*' --tests 'com.tcms.identity.*' --tests 'com.tcms.project.*' --tests 'com.tcms.schema.SeedDataTest' jacocoTestReport"`,
-then the floor over the classes it created or changed. Do not run the unfiltered suite.
+`ProjectInvitationEndpoints`, `ProjectCiCredentialEndpoints` and its service 8k. Modified: three
+services, the role-assignment endpoints 6k. Unit tests 8k. Read-back 12k. Churn ×1.2.
+**Gate: own tests** — `cd backend && dotnet build Tcms.slnx && dotnet format Tcms.slnx --verify-no-changes`,
+`dotnet test tests/Tcms.Identity.UnitTests`, `dotnet test tests/Tcms.Project.UnitTests`,
+`dotnet test tests/Tcms.Server.UnitTests --filter "FullyQualifiedName~ContractRouteTable"`,
+`dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Acceptance.TwoRoles.|FullyQualifiedName~.Identity.|FullyQualifiedName~.Project.|FullyQualifiedName~.Schema.SeedDataTests"`,
+then the floor over the files it created or changed. Do not run the unfiltered suite.
 
 - `RoleGrantService`:
   - one direct grant per grantee per project (`409 already-on-project`, also caught from the unique
     index);
   - Manager for people on a project only (`400` on `roleId`);
-  - `change(assignmentId, roleId)` for `PATCH`, refusing company-wide grants and non-PROJECT roles;
-  - the last-Manager lock and count on `change` and `revoke` (plan §3).
-  The problem `type` slugs go through `api/Problem.java`'s existing builder.
-- `ProjectInviteService` (identity) and `ProjectInvitationController`. Reuse `MembershipInviteService`'s
-  find-or-create by extracting a method both call, not by copying it. Gate on `project:members` before
-  reading the body, as `MembershipInviteService` does for its key.
+  - `Change(assignmentId, roleId)` for `PATCH`, refusing company-wide grants and non-PROJECT roles;
+  - the last-Manager lock and count on change and revoke (plan §3), the `FOR UPDATE` as raw SQL inside
+    the grant's transaction.
+  The problem `type` slugs go through `Tcms.Http`'s existing problem helpers.
+- `ProjectInviteService` (`Tcms.Identity`) and `ProjectInvitationEndpoints`. Reuse
+  `MembershipInviteService`'s find-or-create by extracting a method both call, not by copying it. Gate
+  on `project:members` before reading the body, as `MembershipInviteService` does for its key.
 - `ProjectCreateService`: `firstManagerId` (default caller), validated, granted in the create
-  transaction through `identity`'s public grant service (a foundation module, so ArchUnit allows it).
+  transaction through `Tcms.Identity`'s public grant service (a foundation project, so
+  `Tcms.ArchitectureTests` allows the reference).
 - CI credentials: issue, list and revoke over `ApiTokenService`, role fixed to `Automation Service`,
   `project_id` fixed to the path, owner = caller, optional `expiresAt`.
+- Each of the five operations leaves the stub table as its endpoint lands, and
+  `ContractRouteTableTests`' stubbed count returns to 0.
+- The new endpoints take span and metric names from plan 026's naming scheme (plan §4, "Telemetry").
 - **Not in B4:** screens (FE2); CLI and MCP verbs for these endpoints (none are added: the spec names
   no consumer for them there).
 
@@ -449,7 +514,7 @@ the MCP server's refusal text and tool filtering name the new keys.
 `packages/mcp/src/reads.ts`, `writes.ts`, `instructions.ts`, `core/refusal.ts`, `packages/cli/src/writes.ts`,
 `packages/client/src/core/processes.ts` and `shapes.ts` ~25k. About 44 files touched, mostly test
 literals (~15k). Read-back 10k. Churn ×1.2.
-**Gate: own tests** — `R packages "npm ci && npm run build && npm run lint --workspaces && npm run test:run --workspaces"`.
+**Gate: own tests** — `(cd packages && npm ci && npm run build && npm run lint --workspaces && npm run test:run --workspaces)`.
 The packages suite is the project's per-push gate and runs in about a minute, so it is run whole
 here; it is not another plan's tests. Then
 `npx vitest run --coverage --coverage.reporter=text --coverage.include=<each changed src file>` per
@@ -466,7 +531,7 @@ workspace.
 
 **Stack:** `fe` · **Agent:** `fe-react`
 **Deliverable:** `frontend/src/lib/permissions.ts` lists the 11 PROJECT keys in their areas, and
-`SeedDataTest.areasMatchTheSpa` passes against it. Every `useCan` and `PermissionGate` site checks its
+`SeedDataTests`' SPA-areas test and the catalogue-against-SPA unit test pass against it. Every `useCan` and `PermissionGate` site checks its
 new key, a Member is shown no Manager-only control (AC2), and `npm run build`, `npm run lint` and the
 affected Vitest files pass.
 **Depends on:** C1 (the regenerated schema), B4 (the server the screens call).
@@ -475,8 +540,8 @@ affected Vitest files pass.
 `frontend/src` (diff stat plus spot reads ~10k). About 200 files changed, most by script (~25k). Test
 fixes ~25k. Read-back 12k. Churn ×1.2. **Split point if over:** the test-literal fixes in
 `features/{cases,plans,runs}` become FE1b.
-**Gate: own tests** — `R frontend "npm ci && npm run build && npm run lint && npx vitest run src/auth src/lib src/features/admin src/features/settings src/features/cases src/features/plans src/features/board src/features/tracker src/features/releases src/features/projects src/app"`;
-`R backend "ulimit -n 65535; ./gradlew test --tests 'com.tcms.schema.SeedDataTest'"`; then the
+**Gate: own tests** — `(cd frontend && npm ci && npm run build && npm run lint && npx vitest run src/auth src/lib src/features/admin src/features/settings src/features/cases src/features/plans src/features/board src/features/tracker src/features/releases src/features/projects src/app)`;
+`(cd backend && dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Schema.SeedDataTests" && dotnet test tests/Tcms.Identity.UnitTests --filter "FullyQualifiedName~Catalogue")`; then the
 Vitest floor over `lib/permissions.ts`, `auth/useCan.ts` and every non-test file it changed by hand.
 
 - `lib/permissions.ts`: the 11 keys, each with its area and description (plan §2). Its `satisfies`
@@ -508,7 +573,7 @@ journey tests:
 `ProjectAccessPage.tsx`, `roleAccess.ts`, `GrantRoleDialog.tsx`, `IssueTokenDialog.tsx`,
 `ProjectCreateDialog.tsx`, `RoleReference.tsx`, `api/queries/` admin file and `keys.ts` ~30k. Screens
 created: two pages and three dialogs, 15k. Hooks 4k. Tests created 12k. Read-back 12k. Churn ×1.2.
-**Gate: own tests** — `R frontend "npm run build && npm run lint && npx vitest run src/features/settings src/features/admin src/features/projects src/app"`,
+**Gate: own tests** — `(cd frontend && npm run build && npm run lint && npx vitest run src/features/settings src/features/admin src/features/projects src/app)`,
 then the Vitest floor over every file it created or changed.
 
 - Hooks in `src/api/queries/` (the admin domain file):
@@ -535,31 +600,38 @@ then the Vitest floor over every file it created or changed.
 ### G1 — the whole set, once, under the lock
 
 **Stack:** `fe` · **Agent:** `fe-react`
-**Deliverable:** On shanks, these are green: the full backend build (compile with `-Werror` plus every
-test, Q1 included), the frontend build, lint and full Vitest run, and the packages build, lint, tests
-and release pack. The branch-coverage floor of ≥ 80% holds over the plan's changed files in each
-stack. TD1's Definition of Done is checked line by line, and J1–J5 are walked on the lab or listed as
-unverified in `Status:`.
+**Deliverable:** Locally, these are green: the .NET solution's build with warnings as errors and every
+test project (Q1 included), the frontend build, lint and full Vitest run, and the packages build, lint,
+tests and release pack. The branch-coverage floor of ≥ 80% holds over the plan's changed files in each
+stack. The telemetry smoke finds the spans of B4's endpoints. TD1's Definition of Done is checked line
+by line, and J1–J5 are walked on the lab or listed as unverified in `Status:`.
 **Depends on:** FE2, T1, B4, TD2.
-**Budget:** ~150k. Floor 25k; skills `fe-react` 8k and `engineering:verify` 8k. Plan §4, D3–D7 6k.
+**Budget:** ~150k. Floor 25k; skills `fe-react` 8k and `engineering:verify` 8k. Plan §4, D3–D8 6k.
 TD1's Definition of Done 3k. Gate output and the fix loop (12k + 2k × 12 tasks) 36k. Fixes ~25k.
 Churn ×1.2.
 **Gate (this is the last runnable task: the whole set once more across the plan, in run order):**
 
 ```bash
-R backend "ulimit -n 65535; ./gradlew build jacocoTestReport"
-R packages "npm ci && npm run build && npm run lint --workspaces && npm run test:run --workspaces && npm run pack:release -- --version 0.0.0 --out /tmp/rel025"
-R frontend "npm ci && npm run build && npm run lint && npm run test:run"
-R frontend "npx vitest run --coverage --coverage.reporter=text $(git diff --name-only "$(git log --diff-filter=A --format=%h -1 -- docs/plans/034-two-project-roles.md)" HEAD -- 'frontend/src/**/*.ts' 'frontend/src/**/*.tsx' | grep -v test | sed 's#^frontend/#--coverage.include=#')"
+cd backend && dotnet build Tcms.slnx && dotnet format Tcms.slnx --verify-no-changes
+for p in tests/*/; do dotnet test "$p" --collect:"XPlat Code Coverage" --results-directory TestResults || break; done
+dotnet tool run reportgenerator -reports:"TestResults/*/coverage.cobertura.xml" -targetdir:TestResults/coverage -reporttypes:"TextSummary" \
+  -filefilters:"$(git diff --name-only "$(git log --diff-filter=A --format=%h -1 -- ../docs/plans/034-two-project-roles.md)" HEAD -- src | sed 's#.*/#+*#' | paste -sd';' -)"
+cd ..
+(cd packages && npm ci && npm run build && npm run lint --workspaces && npm run test:run --workspaces && npm run pack:release -- --version 0.0.0 --out /tmp/rel034)
+(cd frontend && npm ci && npm run build && npm run lint && npm run test:run)
+(cd frontend && npx vitest run --coverage --coverage.reporter=text $(git diff --name-only "$(git log --diff-filter=A --format=%h -1 -- ../docs/plans/034-two-project-roles.md)" HEAD -- 'src/**/*.ts' 'src/**/*.tsx' | grep -v test | sed 's#^#--coverage.include=#'))
 ```
 
-Then read the JaCoCo CSV rows for the changed Java classes. Use the fix loop: reproduce each failure
-with the narrowest filter and fix it there, rerun only what failed, then rerun the whole set once to
-close. A Q1 test you believe wrong stays red as a dated `D<n>`.
+Then read "Branch coverage" in `backend/TestResults/coverage/Summary.txt`, and run the telemetry
+smoke: plan 026 O1's local stack up, B4's acceptance tests once more with
+`OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4317`, then `deploy/local/smoke.sh` for the spans B4
+named. Use the fix loop: reproduce each failure with the narrowest filter and fix it there, rerun only
+what failed, then rerun the whole set once to close. A Q1 test you believe wrong stays red as a dated
+`D<n>`.
 
 - `tierClaims.test.ts` and `citedFiles.test.ts` run in the packages suite. Their failures are comments
   in any tree, so fix them where they are.
-- Check that no `// 034: was Viewer` marker remains (`grep -rn "034: was Viewer" backend/src/test`).
+- Check that no `// 034: was Viewer` marker remains (`grep -rn "034: was Viewer" backend/tests`).
 - Walk J1–J5 on the lab after re-seeding it (`seed-demo-data`), or list each as unverified.
 - **Not in G1:** feature work and product documentation (DOC1).
 
@@ -621,22 +693,22 @@ block and the line that says which have landed.
 ## Prompts — one per task
 
 Run them in order, one session each; each block is complete on its own. Nothing runs beside anything:
-every task shares the contract, the Gradle build or the frontend tree with the one before it, and the
-project's rule is one agent at a time. Every gate runs on shanks through `~/bin/tcms-remote` with
-`TCMS_LOCAL_DIR` set to the worktree (plan §4). No prompt may push, deploy, or re-seed the lab, except
+every task shares the contract, the .NET solution or the frontend tree with the one before it, and the
+project's rule is one agent at a time. Every gate runs locally (plan §4). No task starts before the
+.NET rewrite has cut over (plan 033). No prompt may push, deploy, or re-seed the lab, except
 G1's walk, which re-seeds the lab only.
 
 | # | Stack | Agent | Depends on | Runs beside | Budget |
 |---|---|---|---|---|---|
 | C1 | `ts` | `tooling-engineer` | none | — | ~120k |
 | S1 | `ts` | `tooling-engineer` | C1 | — | ~140k |
-| B1 | `be` | `be-java` | C1, S1 | — | ~150k |
+| B1 | `be` | `be-dotnet` | C1, S1 | — | ~150k |
 | TD1 | `qa` | `qa-test-planner` | B1 | — | ~85k |
 | TD2 | `qa` | `qa-test-case-designer` | TD1 | — | ~90k |
-| Q1 | `qa` | `qa-api-java` | TD1, B1 | — | ~150k |
-| B2 | `be` | `be-java` | Q1, B1 | — | ~150k |
-| B3 | `be` | `be-java` | B2 | — | ~150k |
-| B4 | `be` | `be-java` | B3 | — | ~145k |
+| Q1 | `qa` | `qa-api-dotnet` | TD1, B1 | — | ~150k |
+| B2 | `be` | `be-dotnet` | Q1, B1 | — | ~150k |
+| B3 | `be` | `be-dotnet` | B2 | — | ~150k |
+| B4 | `be` | `be-dotnet` | B3 | — | ~145k |
 | T1 | `ts` | `tooling-engineer` | S1, B4 | — | ~110k |
 | FE1 | `fe` | `fe-react` | C1, B4 | — | ~150k |
 | FE2 | `fe` | `fe-react` | FE1 | — | ~150k |
@@ -689,17 +761,14 @@ Traps:
 - `required` does not descend: every inline object needs its own.
 - contractBodies.ts has a byte-identical region across both copies (contractPairing.test.ts): edit
   both or neither.
-- `~/bin/tcms-remote` syncs ~/RiderProjects/tcms unless TCMS_LOCAL_DIR is set — always set it to
-  `$(git rev-parse --show-toplevel)`.
-- Backend contract tests over enums may go red where Java still names old keys: record them under As
-  built for B1; fix none.
+- The C# contract models are the third generated copy and are B1's: do not run the generator here.
+  From C1 until B1 Tcms.ContractGen.Tests is red and the .NET solution may not compile: record it under
+  As built for B1; fix none.
 
 Not in C1: server code (B1, B4), frontend/package call sites (FE1, FE2, T1), the roles spec (S1).
 
 Gate:
-  R() { TCMS_LOCAL_DIR="$(git rev-parse --show-toplevel)" ~/bin/tcms-remote "$@"; }
-  R packages "npm ci && npm run build -w @tcms/client && npx vitest run --root client src/test/contractPairing.test.ts src/test/shapesContract.test.ts"
-  R backend "ulimit -n 65535; ./gradlew test --tests 'com.tcms.contract.*'"
+  (cd packages && npm ci && npm run build -w @tcms/client && npx vitest run --root client src/test/contractPairing.test.ts src/test/shapesContract.test.ts)
 Do not run the unfiltered suites.
 
 Commit: `feat(contract): two project roles — keys, roles, people and CI-credential endpoints (034 C1)`.
@@ -744,73 +813,79 @@ Do:
 Traps:
 - Strike through and date; never delete the reasoning (§A5, §A6a carry objections later readers need).
 - tierClaims.test.ts reads code comments other tasks have not rewritten yet — do not run it here.
-- Set TCMS_LOCAL_DIR for tcms-remote (plan §4).
 
 Not in S1: tierClaims (G1), docs/features.md (DOC1).
 
 Gate:
-  R() { TCMS_LOCAL_DIR="$(git rev-parse --show-toplevel)" ~/bin/tcms-remote "$@"; }
-  R packages "npm ci && npm run build -w @tcms/client && npx vitest run --root client src/test/matrixCopies.test.ts src/test/citedFiles.test.ts"
+  (cd packages && npm ci && npm run build -w @tcms/client && npx vitest run --root client src/test/matrixCopies.test.ts src/test/citedFiles.test.ts)
 
 Commit: `docs(specs): roles spec for two project roles, with its copies (034 S1)`.
 Close out per the plan's "Close-out — every task" before you stop.
 ````
 
-### B1 — V16, the seed, the stubs and a compiling test tree (be-java, be)
+### B1 — V16, the seed, the stubs and a compiling test tree (be-dotnet, be)
 
 ````
 Depends on: C1, S1
-Agent: be-java · Stack: be
+Agent: be-dotnet · Stack: be
 
-You are `be-java`. Task B1 of docs/plans/034-two-project-roles.md: the migration that retires four
-roles and seeds Manager and Member, the seed test, 501 stubs, and a backend test tree that compiles.
+You are `be-dotnet`. Task B1 of docs/plans/034-two-project-roles.md: the migration that retires four
+roles and seeds Manager and Member, the seed test, the regenerated contract models, the 501 stubs, and
+a .NET solution that compiles.
 
-Deliverable: V16__two_project_roles.sql applies on an empty database; SeedDataTest proves the seeded
-matrix equals S1's §A3 cell by cell, Agent = Member, Automation Service = its four keys, Manager −
-Member = the five Manager keys; the five new or changed endpoints answer 501 with a problem body; the
-backend test tree compiles; JaCoCo writes its CSV.
+Deliverable: backend/db/migrations/V16__two_project_roles.sql applies on an empty database through the
+migrator; SeedDataTests proves the seeded matrix equals S1's §A3 cell by cell, Agent = Member,
+Automation Service = its four keys, Manager − Member = the five Manager keys; ContractModels.g.cs is
+regenerated; the five new or changed operations answer 501 with a problem body from the contract stub
+table; `dotnet build Tcms.slnx` compiles every source and test project.
 
 Read, in this order:
-1. CLAUDE.md ("Tenancy", "Backend", "Commands", "Run the gates on shanks").
-2. docs/specs/shanks-runner-details.md.
-3. The plan: §2, §3, §4, D2, D3, task B1, and "Close-out — every task".
-4. docs/specs/2026-12-12-two-project-roles-design.md: `## Data model` (`### Tables`,
+1. CLAUDE.md ("Tenancy", "Backend", "Commands", "Run the gates locally").
+2. The plan: §2, §3, §4, D2, D3, D8, task B1, and "Close-out — every task".
+3. docs/specs/2026-12-12-two-project-roles-design.md: `## Data model` (`### Tables`,
    `### Reference and seed data`).
-5. The roles spec §A3 as S1 left it.
-6. backend/src/main/resources/db/migration/V1__initial_schema.sql lines 229–470 (role tables, api_token)
-   and V2__pm_foundation.sql from line 397; backend/src/test/java/com/tcms/schema/SeedDataTest.java;
-   backend/src/main/java/com/tcms/identity/Role.java; DemoSeedPlan.java and DemoCast.java.
+4. The roles spec §A3 as S1 left it.
+5. backend/db/migrations/V1__initial_schema.sql lines 229–470 (role tables, api_token) and
+   V2__pm_foundation.sql from line 397; backend/tests/Tcms.IntegrationTests/Schema/SeedDataTests.cs;
+   Role.cs and PermissionCatalogue.cs in backend/src/Tcms.Identity; DemoSeedPlan and DemoCast
+   (`grep -rl "class DemoSeedPlan" backend/src`).
 
 Do:
 - V16, in the order of plan task B1's first bullet; comment each step's why.
-- Role.MANAGER_ID, Role.MEMBER_ID; remove VIEWER_ID, TEST_ENGINEER_ID, TEST_LEAD_ID, PROJECT_MANAGER_ID.
-- SeedDataTest rewritten (keep everyQualifierIsAll, companyReadIsAlwaysExplicit,
-  everyProjectScopeRoleHoldsTheVisibilityPrecondition, areasMatchTheSpa — the last stays red until FE1;
-  record it).
-- 501 stubs: POST /projects/{projectId}/invitations, PATCH /role-assignments/{assignmentId}, the three
-  /projects/{projectId}/ci-credentials operations. POST /projects accepts firstManagerId and ignores it
-  until B4 (say so in a comment).
-- Script the test tree per D3: TEST_ENGINEER_ID→MEMBER_ID, TEST_LEAD_ID/PROJECT_MANAGER_ID→MANAGER_ID,
-  VIEWER_ID→MEMBER_ID with `// 034: was Viewer — B2/B3 decide`. Fix only what stops compileTestJava.
+- Role.ManagerId, Role.MemberId; remove the Viewer, Test Engineer, Test Lead and Project Manager
+  constants. PermissionCatalogue: the 11 PROJECT keys of plan §2.
+- SeedDataTests rewritten per plan task B1 (keep the qualifier, company:read and project:read
+  precondition tests and Should_MatchTheSpasPermissionAreas_When_TheCatalogueIsSeeded — the last, and
+  the catalogue-against-SPA test in Tcms.Identity.UnitTests, stay red until FE1; record both).
+- `dotnet run --project tools/Tcms.ContractGen`: the C# contract models, stale since C1.
+- 501 stubs: write no handler. Confirm the stub table answers POST /projects/{projectId}/invitations,
+  PATCH /role-assignments/{assignmentId} and the three /projects/{projectId}/ci-credentials operations,
+  and move ContractRouteTableTests' stubbed count from 0 to 5. POST /projects accepts firstManagerId
+  and ignores it until B4 (say so in a comment).
+- Script the test projects per D3: Test Engineer → MemberId, Test Lead and Project Manager →
+  ManagerId, Viewer → MemberId with `// 034: was Viewer — B2/B3 decide`. Fix only what stops
+  `dotnet build Tcms.slnx`.
 - Demo seed: each demo project has a Manager and Members; no Viewer persona.
-- build.gradle.kts: jacoco plugin, jacocoTestReport with csv.required = true.
 
 Traps:
-- Booting the context validates entities (ddl-auto: validate) — a removed column or constraint
-  mismatch fails every test at startup.
+- `backend/` is the .NET tree after plan 033's rename; if the folder is still backend-dotnet/, use it
+  and say so under As built (plan §4).
+- ls backend/db/migrations first: the next migration must be V16.
 - Postgres RLS: a count of 0 as tcms_owner is fail-closed RLS, not missing rows.
-- `-Werror`: an unused import left by the script fails compileJava.
-- ls the migration directory first: the next migration must be V16, and CLAUDE.md's "exactly one
-  migration" line is stale.
-- Set TCMS_LOCAL_DIR for tcms-remote (plan §4).
+- Warnings are errors: an unused `using` left by the script fails the build; `dotnet format
+  --verify-no-changes` is part of the gate.
+- A company-owned query in a scope with no company throws CompanyContextMissingException (plan 025 §5).
+- `dotnet test` takes one project per call.
 
 Not in B1: check sites (B2, B3), grant rules (B4). Most module suites are red after B1; that is plan §4's
 halfway stop.
 
 Gate:
-  R() { TCMS_LOCAL_DIR="$(git rev-parse --show-toplevel)" ~/bin/tcms-remote "$@"; }
-  R backend "ulimit -n 65535; ./gradlew compileJava compileTestJava && ./gradlew test --tests 'com.tcms.schema.SeedDataTest' --tests 'com.tcms.DemoSeedReportTest' --tests 'com.tcms.contract.*' jacocoTestReport"
-Then the branch floor over the Java classes you changed (plan §4). Do not run the unfiltered suite.
+  cd backend && dotnet run --project tools/Tcms.ContractGen && dotnet build Tcms.slnx && dotnet format Tcms.slnx --verify-no-changes
+  dotnet test tests/Tcms.ContractGen.Tests
+  dotnet test tests/Tcms.Server.UnitTests --filter "FullyQualifiedName~ContractRouteTable"
+  dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Schema.SeedDataTests|FullyQualifiedName~DemoSeed"
+Then the branch floor over the hand-written C# you changed (plan §4). Do not run the unfiltered suite.
 
 Commit: `feat(identity): V16 two project roles, seed test and 501 stubs (034 B1)`.
 Close out per the plan's "Close-out — every task" before you stop.
@@ -826,8 +901,8 @@ You are `qa-test-planner`. Task TD1 of docs/plans/034-two-project-roles.md: the 
 project roles.
 
 Deliverable: docs/test-plans/034-two-project-roles.md with a TP- scenario per AC1–AC17, each bound
-to its executor (qa-api-java for Q1; fe-react for FE2's journey tests; a manual walk in G1 for J1–J5
-in a browser), the harness (JUnit 5 + Testcontainers via IntegrationTestBase; Vitest + RTL with
+to its executor (qa-api-dotnet for Q1; fe-react for FE2's journey tests; a manual walk in G1 for J1–J5
+in a browser), the harness (NUnit + Testcontainers in Tcms.IntegrationTests; Vitest + RTL with
 contract-checked fetch doubles), the Definition of Ready and the Definition of Done.
 
 Read, in this order:
@@ -835,13 +910,13 @@ Read, in this order:
 2. The plan: §3, §4, D5, D6, task TD1, and "Close-out — every task".
 3. docs/specs/2026-12-12-two-project-roles-design.md: `## Acceptance criteria`, `## Testing`,
    `## API surface` (`### Endpoint map`), `## Experience` (`### Journeys`).
-4. backend/src/test/java/com/tcms/IntegrationTestBase.java and identity/RoleGrantEndpointTest.java as
-   the harness.
+4. backend/tests/Tcms.IntegrationTests/Harness/ (TcmsAppFactory, ApiClient, Seed) and
+   Identity/RoleGrantEndpointTests.cs as the harness.
 
 Traps:
 - No browser e2e harness exists (D6): do not plan one; bind journeys to FE2's RTL tests plus G1's
   manual walk.
-- Gates for later tasks run on shanks via tcms-remote (plan §4); name that in the harness section.
+- Gates for later tasks run locally, with Docker up (plan §4); name that in the harness section.
 
 Not in TD1: cases (TD2), tests (Q1, FE2).
 
@@ -886,196 +961,218 @@ Commit: `docs(test-cases): two project roles (034 TD2)`.
 Close out per the plan's "Close-out — every task" before you stop.
 ````
 
-### Q1 — API acceptance tests for AC1–AC17 (qa-api-java, qa)
+### Q1 — API acceptance tests for AC1–AC17 (qa-api-dotnet, qa)
 
 ````
 Depends on: TD1, B1
-Agent: qa-api-java · Stack: qa
+Agent: qa-api-dotnet · Stack: qa
 
-You are `qa-api-java`. Task Q1 of docs/plans/034-two-project-roles.md: the API acceptance tests, written
-before the behaviour, red for their recorded reasons.
+You are `qa-api-dotnet`. Task Q1 of docs/plans/034-two-project-roles.md: the API acceptance tests,
+written before the behaviour, red for their recorded reasons.
 
-Deliverable: backend/src/test/java/com/tcms/acceptance/tworoles/ holds acceptance tests for every
+Deliverable: backend/tests/Tcms.IntegrationTests/Acceptance/TwoRoles/ holds acceptance tests for every
 API-observable criterion (AC1–AC14, AC16, AC17), each citing its AC<k> and TP- id, each red for its
 recorded reason: 501 not-implemented on the five stubbed operations and firstManagerId, 403 where an
 existing endpoint still checks a retired key.
 
 Read, in this order:
-1. CLAUDE.md ("Tenancy", "Test-harness rules", "Run the gates on shanks").
-2. The plan: §2, §3, §4, D5, task Q1, and "Close-out — every task".
-3. docs/test-plans/034-two-project-roles.md — the TP- rows bound to qa-api-java.
+1. CLAUDE.md ("Tenancy", "Test-harness rules", "Run the gates locally").
+2. The plan: §2, §3, §4, D5, D8, task Q1, and "Close-out — every task".
+3. docs/test-plans/034-two-project-roles.md — the TP- rows bound to qa-api-dotnet.
 4. docs/specs/2026-12-12-two-project-roles-design.md: `## Acceptance criteria`, `## API surface`
    (`### Endpoint map`, `### Validation & error contract`).
-5. backend/src/test/java/com/tcms/IntegrationTestBase.java; identity/RoleGrantEndpointTest.java,
-   ApiTokenEndpointTest.java, UserInvitationEndpointTest.java as patterns.
+5. backend/tests/Tcms.IntegrationTests/Harness/ (TcmsAppFactory, ApiClient, Seed); Identity/
+   RoleGrantEndpointTests.cs, ApiTokenEndpointTests.cs, UserInvitationEndpointTests.cs as patterns.
 
-Write: MemberReachTest (AC1, AC2, AC17), ManagerReachTest (AC3, AC4), LastManagerTest (AC6, AC7, with a
-two-thread concurrent demotion), ProjectInvitationTest (AC5, AC14; new vs existing address compared field
-by field), CredentialReachTest (AC11, AC12, AC13), CompanyWideMemberTest (AC8, AC9, AC10, AC15, AC16).
-AC1/AC2 sample one endpoint per module (case edit, run close, document publish, report read, issue
-delete, backlog rank, release edit, time log; then settings write, member grant, audit read, release
-publish, time approval).
+Write: MemberReachTests (AC1, AC2, AC17), ManagerReachTests (AC3, AC4), LastManagerTests (AC6, AC7, with
+a concurrent demotion on two tasks), ProjectInvitationTests (AC5, AC14; new vs existing address compared
+field by field), CredentialReachTests (AC11, AC12, AC13), CompanyWideMemberTests (AC8, AC9, AC10, AC15,
+AC16). AC1/AC2 sample one endpoint per module (case edit, run close, document publish, report read,
+issue delete, backlog rank, release edit, time log; then settings write, member grant, audit read,
+release publish, time approval).
 
 Traps:
-- Use the existing JUnit 5 + IntegrationTestBase harness (D5), not RestAssured/TestNG.
+- Use the existing NUnit harness in Tcms.IntegrationTests (D5); add no test project and no second HTTP
+  client.
+- `backend/` is the .NET tree after plan 033's rename; if it is still backend-dotnet/, use it and say
+  so under As built (plan §4).
 - A test red on 404, a compile error or a wrong URL is a wiring defect: fix it here.
-- Role ids: Role.MANAGER_ID / Role.MEMBER_ID (B1).
-- Set TCMS_LOCAL_DIR for tcms-remote (plan §4).
+- Role ids: Role.ManagerId / Role.MemberId (B1).
+- The harness's `BothBackends` category compared .NET with Java during the port; nothing here runs
+  against Java.
 
 Not in Q1: UI tests (FE2); fixing what the tests find. From here, these tests are read-only to every
 later task except G1.
 
 Gate:
-  R() { TCMS_LOCAL_DIR="$(git rev-parse --show-toplevel)" ~/bin/tcms-remote "$@"; }
-  R backend "ulimit -n 65535; ./gradlew test --tests 'com.tcms.acceptance.tworoles.*'"
+  cd backend && dotnet build Tcms.slnx
+  dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Acceptance.TwoRoles."
 Every test must run and fail for its recorded reason; record the reasons under As built.
 
 Commit: `test(acceptance): two project roles, red on stubs and retired keys (034 Q1)`.
 Close out per the plan's "Close-out — every task" before you stop.
 ````
 
-### B2 — check sites rewritten; the test repository modules green (be-java, be)
+### B2 — check sites rewritten; the test repository modules green (be-dotnet, be)
 
 ````
 Depends on: Q1, B1
-Agent: be-java · Stack: be
+Agent: be-dotnet · Stack: be
 
-You are `be-java`. Task B2 of docs/plans/034-two-project-roles.md: move every backend permission check
-to the 11 keys, and turn the test-repository modules green.
+You are `be-dotnet`. Task B2 of docs/plans/034-two-project-roles.md: every permission check site in
+the backend moves to the new keys, and the test repository modules go green.
 
-Deliverable: no string in backend/src/main names a retired key or role; the suites of repository,
-execution, documentation and reporting pass with every `// 034: was Viewer` marker in them resolved,
-and the Q1 tests bound to them (MemberReachTest's case, run, document and report cases) pass.
+Deliverable: no string in backend/src names a retired key or role; the unit and integration tests of
+Repository, Execution, Documentation and Reporting pass; every `// 034: was Viewer` marker in them is
+resolved; MemberReachTests' case, run, document and report cases pass.
 
 Read, in this order:
-1. CLAUDE.md ("Backend", "Run the gates on shanks").
-2. The plan: §2 (the mapping and the rewrite rule), §4, D3, task B2, and "Close-out — every task".
-3. backend/src/test/java/com/tcms/acceptance/tworoles/MemberReachTest.java (read-only).
+1. CLAUDE.md ("Tenancy", "Backend", "Run the gates locally").
+2. The plan: §2 (the mapping and the rewrite rule), §4, D3, D8, task B2, and "Close-out — every task".
+3. docs/specs/2026-12-12-two-project-roles-design.md: `## Components` (the catalogue), E15.
+4. backend/tests/Tcms.IntegrationTests/Acceptance/TwoRoles/MemberReachTests.cs.
+5. backend/tests/Tcms.ArchitectureTests/ModuleRules.cs, as the pattern for the new architecture test.
 
 Do:
-- Script plan §2's mapping over all of backend/src/main at once; then make it compile.
-- Add backend/src/test/java/com/tcms/architecture/RetiredPermissionKeysTest.java: fails on any retired
-  key or retired role name string in backend/src/main.
-- Resolve each Viewer marker in the four modules: a person off the project gets 404, or a Member is
-  refused a Manager-only action, or the refusal is gone and the Member is allowed. One comment saying
-  which.
-- Rewrite comments in the four modules that name a retired role as current.
-
-The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
+- One mapping script over all of backend/src (plan §2): RequirePermission("<key>") filters and
+  IPermissionEvaluator calls. Where one site checked two old keys that now map to one, the duplicate
+  goes.
+- backend/tests/Tcms.ArchitectureTests/RetiredPermissionKeysTests.cs: fails on any retired key string
+  or retired role name in backend/src.
+- In the four modules' tests, resolve each `// 034: was Viewer` marker: a person off the project gets
+  404, a Member is refused a Manager-only action, or the Member is now allowed. One comment line on
+  which, and why.
+- Rewrite comments in these modules that name a retired role as current, struck through
+  (`~~Test Lead~~ → Manager`): tierClaims.test.ts reads comments.
 
 Traps:
-- Two constants collapsing onto one key can leave a now-redundant `||` check; -Werror does not catch
-  that, read the diff.
-- The quarantine rule for Automation Service's case:create is code, not a qualifier — keep it.
-- Set TCMS_LOCAL_DIR for tcms-remote (plan §4).
+- Q1's tests are read-only. A test you believe wrong stays red as a dated D<n> with both readings.
+- `backend/` is the .NET tree after plan 033's rename (plan §4).
+- Warnings are errors; `dotnet test` takes one project per call.
+- The quarantine rule on case:create is code, not a key: leave it (B3 renames its key in the
+  ingestion path).
 
-Not in B2: other modules' tests (B3), new behaviour (B4).
+Not in B2: the other modules' tests (B3); new behaviour (B4).
 
 Gate:
-  R() { TCMS_LOCAL_DIR="$(git rev-parse --show-toplevel)" ~/bin/tcms-remote "$@"; }
-  R backend "ulimit -n 65535; ./gradlew compileJava && ./gradlew test --tests 'com.tcms.repository.*' --tests 'com.tcms.execution.*' --tests 'com.tcms.documentation.*' --tests 'com.tcms.reporting.*' --tests 'com.tcms.schema.SeedDataTest' --tests 'com.tcms.architecture.*' --tests 'com.tcms.acceptance.tworoles.MemberReachTest' jacocoTestReport"
-Then the branch floor over the classes you changed. Do not run the unfiltered suite.
+  cd backend && dotnet build Tcms.slnx && dotnet format Tcms.slnx --verify-no-changes
+  for p in Repository Execution Documentation Reporting; do dotnet test tests/Tcms.$p.UnitTests || break; done
+  dotnet test tests/Tcms.ArchitectureTests
+  dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Repository.|FullyQualifiedName~.Execution.|FullyQualifiedName~.Documentation.|FullyQualifiedName~.Reporting.|FullyQualifiedName~.Schema.SeedDataTests|FullyQualifiedName~.Acceptance.TwoRoles.MemberReach"
+Then the branch floor over the files you changed (plan §4). Do not run the unfiltered suite.
 
 Commit: `refactor(permissions): check sites on the 11 project keys; test repository green (034 B2)`.
 Close out per the plan's "Close-out — every task" before you stop.
 ````
 
-### B3 — the remaining modules green; the CI credential reaches issues (be-java, be)
+### B3 — the remaining modules green; the CI credential reaches issues (be-dotnet, be)
 
 ````
 Depends on: B2
-Agent: be-java · Stack: be
+Agent: be-dotnet · Stack: be
 
-You are `be-java`. Task B3 of docs/plans/034-two-project-roles.md: turn every remaining module green on
-the new roles, including the CI credential's issue reach.
+You are `be-dotnet`. Task B3 of docs/plans/034-two-project-roles.md: the remaining backend modules go
+green on the new keys, and the CI credential reaches issues.
 
-Deliverable: the suites of identity, auth, project, tracker, work, integration, time, staffing, crm,
-billing, provisioning and the top-level demo-seed tests pass with every `// 034: was Viewer` marker
-resolved; MemberReachTest's tracker, board, release and time cases and CredentialReachTest's AC11 and
-AC12 cases pass.
+Deliverable: the unit and integration tests of Identity, Auth, Project, Tracker, Work, Integration,
+Time, Staffing, Crm, Billing, Provisioning and the demo-seed tests pass, every `// 034: was Viewer`
+marker resolved; MemberReachTests' tracker, board, release and time cases pass; CredentialReachTests'
+AC11 and AC12 cases pass.
 
 Read, in this order:
-1. CLAUDE.md ("Tenancy", "Backend", "Run the gates on shanks").
-2. The plan: §2, §3, §4, D3, task B3, and "Close-out — every task".
-3. backend/src/test/java/com/tcms/acceptance/tworoles/MemberReachTest.java and CredentialReachTest.java
-   (read-only).
+1. CLAUDE.md ("Tenancy", "Backend", "Run the gates locally").
+2. The plan: §2, §3, §4, D3, D8, task B3, and "Close-out — every task".
+3. docs/specs/2026-12-12-two-project-roles-design.md: `## Components`, AC11–AC13.
+4. backend/tests/Tcms.IntegrationTests/Acceptance/TwoRoles/MemberReachTests.cs and
+   CredentialReachTests.cs.
+5. The failing tests, module by module, as the gate reports them.
 
 Do:
-- Fix each failing test in the eleven modules on the new roles; resolve Viewer markers as B2 did.
-- Identity tests asserting Test Engineer → Test Lead deltas (EffectiveRoleNamesTest,
-  PermissionEvaluatorTest, RoleGrantEndpointTest) restate Member → Manager; ProjectMemberEndpointTest
-  and GET /roles tests assert the eight role names.
-- Rewrite comments in these modules naming a retired role as current.
-
-The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
+- Resolve each `// 034: was Viewer` marker as B2 did (off the project → 404, Member refused a
+  Manager-only action, or Member now allowed), with its one-line comment.
+- Identity tests on the Test Engineer → Test Lead delta (EffectiveRoleNamesTests,
+  PermissionEvaluatorTests, RoleGrantEndpointTests) restate it as Member → Manager.
+  ProjectMemberEndpointTests and the GET /roles tests assert the eight role names.
+- The quarantine rule in Repository's ingestion path: its key becomes the new one (plan §2).
+- Rewrite comments in these modules that name a retired role as current.
 
 Traps:
-- A repository interface needs @Transactional(readOnly = true) or RLS reads return zero rows silently.
-- CredentialReachTest's AC13 cases stay red on 501 until B4 — expected.
-- Set TCMS_LOCAL_DIR for tcms-remote (plan §4).
+- Q1's tests are read-only. A test you believe wrong stays red as a dated D<n> with both readings.
+- CredentialReachTests' AC13 cases stay red on 501 until B4: expected, do not stub around it.
+- `backend/` is the .NET tree after plan 033's rename (plan §4).
+- A module with no unit-test project is skipped by the gate's loop: name it under As built.
+- Warnings are errors; `dotnet test` takes one project per call.
 
 Not in B3: grant rules, invitations, first Manager, CI-credential endpoints (B4).
 
 Gate:
-  R() { TCMS_LOCAL_DIR="$(git rev-parse --show-toplevel)" ~/bin/tcms-remote "$@"; }
-  R backend "ulimit -n 65535; ./gradlew test --tests 'com.tcms.identity.*' --tests 'com.tcms.auth.*' --tests 'com.tcms.project.*' --tests 'com.tcms.tracker.*' --tests 'com.tcms.work.*' --tests 'com.tcms.integration.*' --tests 'com.tcms.time.*' --tests 'com.tcms.staffing.*' --tests 'com.tcms.crm.*' --tests 'com.tcms.billing.*' --tests 'com.tcms.provisioning.*' --tests 'com.tcms.DemoSeedReportTest' --tests 'com.tcms.schema.SeedDataTest' --tests 'com.tcms.architecture.*' --tests 'com.tcms.acceptance.tworoles.MemberReachTest' --tests 'com.tcms.acceptance.tworoles.CredentialReachTest' jacocoTestReport"
-Then the branch floor over the classes you changed. Do not run the unfiltered suite.
+  cd backend && dotnet build Tcms.slnx && dotnet format Tcms.slnx --verify-no-changes
+  for p in Identity Auth Project Tracker Work Integration Time Staffing Crm Billing Provisioning Server; do dotnet test tests/Tcms.$p.UnitTests || break; done
+  dotnet test tests/Tcms.ArchitectureTests
+  dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Identity.|FullyQualifiedName~.Auth.|FullyQualifiedName~.Project.|FullyQualifiedName~.Tracker.|FullyQualifiedName~.Work.|FullyQualifiedName~.Integration.|FullyQualifiedName~.Time.|FullyQualifiedName~.Staffing.|FullyQualifiedName~.Crm.|FullyQualifiedName~.Billing.|FullyQualifiedName~.Provisioning.|FullyQualifiedName~DemoSeed|FullyQualifiedName~.Schema.SeedDataTests|FullyQualifiedName~.Acceptance.TwoRoles.MemberReach|FullyQualifiedName~.Acceptance.TwoRoles.CredentialReach"
+Then the branch floor over the files you changed (plan §4). Do not run the unfiltered suite.
 
 Commit: `refactor(permissions): remaining modules on two project roles (034 B3)`.
 Close out per the plan's "Close-out — every task" before you stop.
 ````
 
-### B4 — grants, the last Manager, invitations, first Manager, project CI credentials (be-java, be)
+### B4 — grants, the last Manager, invitations, first Manager, project CI credentials (be-dotnet, be)
 
 ````
 Depends on: B3
-Agent: be-java · Stack: be
+Agent: be-dotnet · Stack: be
 
-You are `be-java`. Task B4 of docs/plans/034-two-project-roles.md: build the new behaviour behind the
-five stubs and firstManagerId.
+You are `be-dotnet`. Task B4 of docs/plans/034-two-project-roles.md: the grant rules, the last
+Manager, project invitations, the first Manager and project CI credentials.
 
-Deliverable: the five stubbed operations and firstManagerId behave as plan §3 states; every Q1 test
-passes; B4's unit tests cover RoleGrantService's new branches, ProjectInviteService,
-ProjectCreateService's first-Manager path and the CI-credential service at ≥ 80% of branches.
+Deliverable: the five stubbed operations and firstManagerId behave as plan §3 states and none of the
+five is left on the contract stub table; every Q1 test passes; unit tests cover RoleGrantService's new
+branches, ProjectInviteService, ProjectCreateService's first-Manager path and the CI-credential service
+at ≥ 80% of branches.
 
 Read, in this order:
-1. CLAUDE.md ("Tenancy", "Backend", "Run the gates on shanks").
-2. The plan: §3 (every bullet), §4, task B4, and "Close-out — every task".
-3. docs/specs/2026-12-12-two-project-roles-design.md: `## Error handling`, `## API surface`
-   (`### Validation & error contract`).
-4. backend/src/main/java/com/tcms/identity/RoleGrantService.java, MembershipInviteService.java,
-   ApiTokenService.java, AssistantService.java (the fixed-role issuing pattern);
-   backend/src/main/java/com/tcms/project/ProjectCreateService.java; api/Problem.java.
-5. backend/src/test/java/com/tcms/acceptance/tworoles/*.java (read-only).
+1. CLAUDE.md ("Tenancy", "Backend", "Run the gates locally").
+2. The plan: §3, §4, D8, task B4, and "Close-out — every task".
+3. docs/specs/2026-12-12-two-project-roles-design.md: `## API surface`, `## Error handling`,
+   `## Data model`.
+4. backend/tests/Tcms.IntegrationTests/Acceptance/TwoRoles/ — all six classes.
+5. In backend/src/Tcms.Identity: RoleGrantService, MembershipInviteService, ApiTokenService and their
+   endpoint classes; in backend/src/Tcms.Project: ProjectCreateService.
 
 Do:
-- RoleGrantService: one direct grant per grantee per project (409 already-on-project, also mapped from
-  the unique index); Manager to people on a project only (400 on roleId); change(assignmentId, roleId)
-  for PATCH; the last-Manager lock (SELECT … FOR UPDATE on the project row) and count on change and
-  revoke, for every caller.
-- ProjectInviteService + ProjectInvitationController: extract MembershipInviteService's find-or-create
-  into a method both call; gate on project:members before reading the body; grant Member in the same
+- RoleGrantService: one direct grant per grantee per project (409 already-on-project, also from the
+  unique index); Manager for people on one project only (400 on roleId); Change(assignmentId, roleId)
+  for PATCH; the last-Manager lock (`SELECT id FROM project WHERE id = … FOR UPDATE`, raw SQL in the
+  grant's transaction) and count on change and revoke, for every caller.
+- ProjectInviteService and ProjectInvitationEndpoints: extract MembershipInviteService's find-or-create
+  into a method both call; check project:members before reading the body; grant Member in the same
   transaction; identical responses for new and existing addresses.
-- ProjectCreateService: firstManagerId (default caller), validated as an ACTIVE or INVITED company
-  member, granted in the create transaction through identity's grant service.
-- CI credentials: issue/list/revoke Automation Service tokens bound to the path's project, owner =
-  caller, optional expiresAt, secret once; another project's or a non-Automation-Service token is 404.
-
-The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
+- ProjectCreateService: firstManagerId (default caller), an ACTIVE or INVITED member, else 400 on
+  firstManagerId; the Manager grant in the create transaction, through Tcms.Identity's grant service.
+- ProjectCiCredentialEndpoints and its service over ApiTokenService: Automation Service only, project
+  fixed to the path, owner = caller, optional expiresAt, the secret returned once; a token of another
+  project or another role is 404.
+- Take each operation off the stub table as it lands; ContractRouteTableTests' stubbed count is 0
+  again.
+- Span and metric names from plan 026's naming scheme.
 
 Traps:
-- MembershipRemovalService must NOT go through the last-Manager check (AC7).
-- The disclosure rule: the invitation response may not differ for an address that exists in another
-  company (UserInvitationEndpointTest.Disclosure is the pattern).
-- project → identity calls are allowed (identity is a foundation module); the reverse is not.
-- Set TCMS_LOCAL_DIR for tcms-remote (plan §4).
+- Q1's tests are read-only. A test you believe wrong stays red as a dated D<n> with both readings.
+- Tcms.Project may reference Tcms.Identity only because both are foundation projects
+  (Tcms.ArchitectureTests/ModuleRules.cs): add no other cross-module reference.
+- A company-owned query in a scope with no company throws CompanyContextMissingException.
+- Problem bodies go through Tcms.Http's helpers; never write a status and a string by hand.
+- `backend/` is the .NET tree after plan 033's rename (plan §4).
 
-Not in B4: screens (FE2); CLI/MCP verbs for these endpoints (none are added).
+Not in B4: screens (FE2); CLI and MCP verbs for these endpoints.
 
 Gate:
-  R() { TCMS_LOCAL_DIR="$(git rev-parse --show-toplevel)" ~/bin/tcms-remote "$@"; }
-  R backend "ulimit -n 65535; ./gradlew test --tests 'com.tcms.acceptance.tworoles.*' --tests 'com.tcms.identity.*' --tests 'com.tcms.project.*' --tests 'com.tcms.schema.SeedDataTest' --tests 'com.tcms.architecture.*' jacocoTestReport"
-Then the branch floor over the classes you created or changed. Do not run the unfiltered suite.
+  cd backend && dotnet build Tcms.slnx && dotnet format Tcms.slnx --verify-no-changes
+  dotnet test tests/Tcms.Identity.UnitTests
+  dotnet test tests/Tcms.Project.UnitTests
+  dotnet test tests/Tcms.Server.UnitTests --filter "FullyQualifiedName~ContractRouteTable"
+  dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Acceptance.TwoRoles.|FullyQualifiedName~.Identity.|FullyQualifiedName~.Project.|FullyQualifiedName~.Schema.SeedDataTests"
+Then the branch floor over the files you created or changed (plan §4). Do not run the unfiltered suite.
 
 Commit: `feat(identity): last Manager, project invitations, first Manager, project CI credentials (034 B4)`.
 Close out per the plan's "Close-out — every task" before you stop.
@@ -1110,13 +1207,11 @@ Do:
 Traps:
 - `npm run build` from packages/ (not --workspaces): the order client → cli → mcp matters.
 - The schema copy in packages/client was regenerated by C1; do not hand-edit it.
-- Set TCMS_LOCAL_DIR for tcms-remote (plan §4).
 
 Not in T1: the web app (FE1, FE2).
 
 Gate:
-  R() { TCMS_LOCAL_DIR="$(git rev-parse --show-toplevel)" ~/bin/tcms-remote "$@"; }
-  R packages "npm ci && npm run build && npm run lint --workspaces && npm run test:run --workspaces"
+  (cd packages && npm ci && npm run build && npm run lint --workspaces && npm run test:run --workspaces)
 Then `npx vitest run --coverage --coverage.reporter=text --coverage.include=<each changed src file>` per
 workspace.
 
@@ -1159,14 +1254,12 @@ Traps:
 - THE gate is `npm run build` (tsc -b), not `tsc --noEmit`.
 - Never build your own QueryClient in a test; use createTestQueryClient.
 - A test whose render trips an error boundary fails unless it says why.
-- Set TCMS_LOCAL_DIR for tcms-remote (plan §4).
 
 Not in FE1: the new screens (FE2).
 
 Gate:
-  R() { TCMS_LOCAL_DIR="$(git rev-parse --show-toplevel)" ~/bin/tcms-remote "$@"; }
-  R frontend "npm ci && npm run build && npm run lint && npx vitest run src/auth src/lib src/features/admin src/features/settings src/features/cases src/features/plans src/features/board src/features/tracker src/features/releases src/features/projects src/app"
-  R backend "ulimit -n 65535; ./gradlew test --tests 'com.tcms.schema.SeedDataTest'"
+  (cd frontend && npm ci && npm run build && npm run lint && npx vitest run src/auth src/lib src/features/admin src/features/settings src/features/cases src/features/plans src/features/board src/features/tracker src/features/releases src/features/projects src/app)
+  (cd backend && dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Schema.SeedDataTests" && dotnet test tests/Tcms.Identity.UnitTests --filter "FullyQualifiedName~Catalogue")
 Then the Vitest branch floor over lib/permissions.ts, auth/useCan.ts and each file you changed by hand.
 
 Commit: `refactor(web): gates on the 11 project keys (034 FE1)`.
@@ -1212,13 +1305,11 @@ Traps:
 - Every fetch double is checked against openapi.yaml; anchor path-keyed mock arms
   (/^\/projects\/[^/]+\/ci-credentials$/) so a sub-resource isn't caught by a prefix.
 - No sx, no CSS-in-JS, no second stylesheet; components from src/components/kit and ui.
-- Set TCMS_LOCAL_DIR for tcms-remote (plan §4).
 
 Not in FE2: a browser e2e suite (D6).
 
 Gate:
-  R() { TCMS_LOCAL_DIR="$(git rev-parse --show-toplevel)" ~/bin/tcms-remote "$@"; }
-  R frontend "npm run build && npm run lint && npx vitest run src/features/settings src/features/admin src/features/projects src/app"
+  (cd frontend && npm run build && npm run lint && npx vitest run src/features/settings src/features/admin src/features/projects src/app)
 Then the Vitest branch floor over every file you created or changed.
 
 Commit: `feat(web): People, CI credentials and first Manager (034 FE2)`.
@@ -1231,48 +1322,54 @@ Close out per the plan's "Close-out — every task" before you stop.
 Depends on: FE2, T1, B4, TD2
 Agent: fe-react · Stack: fe
 
-You are `fe-react`, running plan 034's gate task: the whole set once across all three stacks, fixing
-what it finds in any of them.
+You are `fe-react`. Task G1 of docs/plans/034-two-project-roles.md: the whole set, once, and whatever
+it finds fixed.
 
-Deliverable: on shanks, the full backend build (compile with -Werror + every test, Q1 included), the
-frontend build, lint and full Vitest run, and the packages build, lint, tests and release pack are
-green; the ≥ 80% branch floor holds over the plan's changed files in each stack; TD1's Definition of Done
-is checked line by line; J1–J5 are walked on the lab or listed as unverified in Status:.
+Deliverable: locally, the .NET solution's build with warnings as errors and every test project (Q1
+included), the frontend build, lint and full Vitest run, the packages build, lint, tests and release
+pack are green; the ≥ 80% branch floor holds over the plan's changed files in each stack; the telemetry
+smoke finds the spans of B4's endpoints; TD1's Definition of Done is checked line by line; J1–J5 are
+walked on the lab or listed as unverified in Status.
 
 Read, in this order:
-1. CLAUDE.md (all of "Commands", "What CI does and does not run", "Test-harness rules").
-2. docs/specs/shanks-runner-details.md.
-3. The plan: §4, D3–D7, every task's As built note, task G1, and "Close-out — every task".
-4. docs/test-plans/034-two-project-roles.md — its Definition of Done.
+1. CLAUDE.md ("Commands", "Run the gates locally", "Test-harness rules the suites enforce").
+2. The plan: §4, D3–D8, task G1, and "Close-out — every task".
+3. docs/test-plans/034-two-project-roles.md — the Definition of Done.
+4. Each landed task's As built notes in the plan.
 
-Gate (this is the last runnable task, so it runs the whole set once more across the plan, in run order):
-  R() { TCMS_LOCAL_DIR="$(git rev-parse --show-toplevel)" ~/bin/tcms-remote "$@"; }
-  R backend "ulimit -n 65535; ./gradlew build jacocoTestReport"
-  R packages "npm ci && npm run build && npm run lint --workspaces && npm run test:run --workspaces && npm run pack:release -- --version 0.0.0 --out /tmp/rel025"
-  R frontend "npm ci && npm run build && npm run lint && npm run test:run"
-Then the coverage floor: JaCoCo CSV rows for the changed Java classes; Vitest --coverage with one
---coverage.include per changed frontend and packages source file. The changed list is
-  git diff --name-only "$(git log --diff-filter=A --format=%h -1 -- docs/plans/034-two-project-roles.md)" HEAD
+Gate, in this order:
+  cd backend && dotnet build Tcms.slnx && dotnet format Tcms.slnx --verify-no-changes
+  for p in tests/*/; do dotnet test "$p" --collect:"XPlat Code Coverage" --results-directory TestResults || break; done
+  dotnet tool run reportgenerator -reports:"TestResults/*/coverage.cobertura.xml" -targetdir:TestResults/coverage -reporttypes:"TextSummary" -filefilters:"$(git diff --name-only "$(git log --diff-filter=A --format=%h -1 -- ../docs/plans/034-two-project-roles.md)" HEAD -- src | sed 's#.*/#+*#' | paste -sd';' -)"
+  cd ..
+  (cd packages && npm ci && npm run build && npm run lint --workspaces && npm run test:run --workspaces && npm run pack:release -- --version 0.0.0 --out /tmp/rel034)
+  (cd frontend && npm ci && npm run build && npm run lint && npm run test:run)
+  (cd frontend && npx vitest run --coverage --coverage.reporter=text $(git diff --name-only "$(git log --diff-filter=A --format=%h -1 -- ../docs/plans/034-two-project-roles.md)" HEAD -- 'src/**/*.ts' 'src/**/*.tsx' | grep -v test | sed 's#^#--coverage.include=#'))
+Then "Branch coverage" in backend/TestResults/coverage/Summary.txt, and the telemetry smoke: plan 026
+O1's local stack up, B4's acceptance tests once more with
+OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4317, then deploy/local/smoke.sh for the spans B4 named.
+
 Fix loop: reproduce each failure with the narrowest filter, fix it there, rerun only what failed, then
-the whole set once to close. Never rerun the whole set to check one fix.
-
-Also:
-- tierClaims.test.ts and citedFiles.test.ts failures are comments in any tree: fix them where they are.
-- `grep -rn "034: was Viewer" backend/src/test` must print nothing.
-- Re-seed the lab (`seed-demo-data`) and walk J1–J5, or list each as unverified.
-
-The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
+rerun the whole set once to close. Never a full run to check one fix. A failure that moves between
+runs is an isolation or scheduling defect: fix it in the code, never retry until green.
 
 Traps:
-- `BUILD FAILED` with "Could not write XML test results" and zero assertion failures is the fd limit,
-  not a red suite.
-- A failure that moves between runs is an isolation defect — fix it, never retry until green.
-- Backend fixes: repository interfaces need @Transactional(readOnly = true); -Werror is on.
+- Q1's tests are the spec: a Q1 test you believe wrong stays red as a dated D<n> with both readings,
+  for the user.
+- tierClaims.test.ts and citedFiles.test.ts run in the packages suite and fail on comments in any
+  tree: fix them where they are.
+- No `// 034: was Viewer` marker may remain: `grep -rn "034: was Viewer" backend/tests`.
+- Backend fixes: warnings are errors; a company-owned query in a scope with no company throws
+  CompanyContextMissingException; `dotnet test` takes one project per call; `backend/` is the .NET tree
+  after plan 033's rename (plan §4).
+- Frontend: THE gate is `npm run build` (tsc -b), not `tsc --noEmit`.
+- Walk J1–J5 on the lab after re-seeding it (`seed-demo-data`), or list each as unverified. Re-seed
+  the lab only; push and deploy nothing.
 
-Not in G1: feature work; product documentation (DOC1).
+Not in G1: feature work and product documentation (DOC1).
 
 Commit: `test: plan 034 whole-set gate green (034 G1)`.
-Close out per the plan's "Close-out — every task" before you stop.
+Close out per the plan's "Close-out — every task" before you stop — step 6, the merge, is yours.
 ````
 
 ### DOC1 — the documentation and the delivery note (documenter, docs)
@@ -1297,7 +1394,7 @@ Read, in this order:
    not evidence).
 4. docs/business-model/INDEX.md, the access area guide it names, docs/business-model/glossary.md
    (2026-12-12 section), docs/features.md's roles and admin sections.
-5. The code at HEAD: backend/src/main/java/com/tcms/identity/, frontend/src/features/settings/ and
+5. The code at HEAD: backend/src/Tcms.Identity/, frontend/src/features/settings/ and
    features/admin/.
 
 Do:
