@@ -349,7 +349,7 @@ flowchart LR
 | Access and project setup | Who may do what, and a project's own settings and lists | E1 | `backend/src/Tcms.Identity/**`, `backend/src/Tcms.Auth/**`, `backend/src/Tcms.Project/**`, `frontend/src/features/settings/**`, `frontend/src/features/admin/**`, `frontend/src/features/projects/**`, `docs/specs/2026-07-30-tcms-roles-permissions-naming.md`, `docs/specs/permission-matrix-summary.md` | `be-dotnet`, `data-architect`, `fe-react`, `qa-api-dotnet`, `qa-security` |
 | Work | Issues, their comments and the boards | E2, E4 | `backend/src/Tcms.Tracker/*.cs`, `backend/src/Tcms.Tracker/Board/**`, `backend/src/Tcms.Work/**`, `frontend/src/features/tracker/**`, `frontend/src/features/board/**` | `be-dotnet`, `data-architect`, `fe-react`, `qa-api-dotnet`, `qa-ui-dotnet` |
 | Releases | Stacks, a release from open to closed, verdicts, and each area's pack, runbook, runs and findings (D22–D24) | E5 | `backend/src/Tcms.Tracker/Release/**`, `frontend/src/features/releases/**` | `be-dotnet`, `data-architect`, `fe-react`, `qa-api-dotnet`, `qa-ui-dotnet` |
-| Assistant | AI in the product: keys, the server agent, jobs, the in-app assistant | E3 | `packages/gateway/**` (new), `backend/src/Tcms.Assist/**` (new), `backend/src/Tcms.Tracker/Agent/**`, `frontend/src/features/assistant/**` (new), `frontend/src/features/account/**` | `be-node`, `be-dotnet`, `fe-react`, `tooling-engineer`, `devops-engineer`, `qa-llm-dotnet` |
+| Assistant | AI in the product: keys, the server agent, jobs, the in-app assistant | E3 | `packages/gateway/**` (new), `backend/src/Tcms.Assist/**` (new), `backend/src/Tcms.Tracker/Agent/**`, `frontend/src/features/assistant/**` (new), `frontend/src/features/account/**` | `tooling-engineer` (the gateway, `packages/gateway/**`), `be-dotnet`, `fe-react`, `devops-engineer`, `qa-llm-dotnet` |
 | Test repository | Test cases, their areas and proposals | E5 | `backend/src/Tcms.Repository/**`, `frontend/src/features/cases/**`, `frontend/src/features/proposals/**` | `be-dotnet`, `fe-react`, `qa-api-dotnet` |
 | Integrations | Connections to outside systems, notifications | E4 | `backend/src/Tcms.Integration/**` | `be-dotnet`, `qa-api-dotnet`, `qa-security` |
 | Home and operations | The home feed; Time, Staffing, Clients and Billing | E6, E7 | `frontend/src/features/dashboard/**`, `backend/src/Tcms.Time/**`, `backend/src/Tcms.Staffing/**`, `backend/src/Tcms.Crm/**`, `backend/src/Tcms.Billing/**`, `frontend/src/features/time/**`, `frontend/src/features/staffing/**`, `frontend/src/features/clients/**`, `frontend/src/features/billing/**` | `be-dotnet`, `fe-react`, `qa-api-dotnet`, `qa-ui-dotnet` |
@@ -359,7 +359,8 @@ Test design for every area is `qa-test-planner` and `qa-test-case-designer`; doc
 `be-dotnet` tasks, `data-architect` where the schema changes, and `qa-api-dotnet` for its API
 acceptance tests, written in `backend/tests/Tcms.IntegrationTests`. ~~`be-java`, `qa-api-java`,
 `qa-ui-java`, `qa-llm-java`~~ → superseded 2026-12-16: those plugins were removed from the project
-that day.
+that day. The gateway is `tooling-engineer`'s (D27); ~~`be-node`~~ → superseded 2026-12-16: no agent
+of that name is in the catalogue.
 
 `Tcms.Tracker`'s folders `Board/`, `Release/` and `Agent/` are the Java sub-packages' names. Plan 030,
 which ports that module, had not run on 2026-12-16, so the first feature session to plan against one
@@ -600,6 +601,12 @@ the meantime, and a plan number is never used twice. The files, every reference 
 commit messages' task ids from here on use 034 and 035. D17's and D19's migration numbers are
 unchanged. Cost: the two plans' commits before 2026-12-16 name the old numbers.
 
+**D27 (2026-12-16) — The gateway (`packages/gateway/**`) is built by `tooling-engineer`.** The owner's
+call. §3's Assistant row named `be-node`, which is not an agent in the catalogue, so F6's plan could
+not have bound a task to it. The gateway is a Node process in the `packages/` workspace that fronts
+the MCP server `tooling-engineer` already owns. Cost: none; a gateway task takes stack `ts`, like the
+other `packages/` tasks.
+
 ## Answered questions (2026-11-28)
 
 - **O1 — Who does the AI work:** both; the product runs small automatic jobs itself and development
@@ -753,7 +760,7 @@ their own). Builds on §3's AI job and Server agent and on D1, D2, D3 and D20. F
 the server agent costs `project:settings` (Manager only), and a person's assistant does Member work
 only, whoever its owner is. Anvil `0.1.0` comes from GitHub Packages at one exact version, and this
 feature's plan makes the first install with a read token and runs Anvil's own live checks against a
-real model provider before anything is built on it. Its plan is written for the .NET backend (§3, D25): `be-dotnet` and `qa-api-dotnet` tasks over
+real model provider before anything is built on it. The gateway's tasks are `tooling-engineer`'s (D27). Its plan is written for the .NET backend (§3, D25): `be-dotnet` and `qa-api-dotnet` tasks over
 `backend/src/Tcms.<Module>/` and `backend/tests/`, and nothing in Java.
 
 ### F7 — Area, audience and stack sorted automatically
@@ -1035,7 +1042,7 @@ issue (F5); AI setting the stack (F7); cutting (F8); testing and closing (F10). 
 Release and Repository, and on D5, D7 and D21: the three screens are re-based, none is retired. Its plan is written for the .NET backend (§3, D25): `be-dotnet` and `qa-api-dotnet` tasks over
 `backend/src/Tcms.<Module>/` and `backend/tests/`, and nothing in Java.
 
-Read the system plan's §2, §3, §5, D1–D26, the open questions that block F3 and task F3 first. Close
+Read the system plan's §2, §3, §5, D1–D27, the open questions that block F3 and task F3 first. Close
 out per its "Close-out — every feature" when the plan is written, or when the user puts F3 on hold.
 ````
 
@@ -1059,7 +1066,7 @@ proposals on the refinement board (F13). Builds on §3's Issue, Stack and Releas
 testing states leave the workflow. Its plan is written for the .NET backend (§3, D25): `be-dotnet` and `qa-api-dotnet` tasks over
 `backend/src/Tcms.<Module>/` and `backend/tests/`, and nothing in Java.
 
-Read the system plan's §2, §3, §5, D1–D26, the open questions that block F4 and task F4 first. Close
+Read the system plan's §2, §3, §5, D1–D27, the open questions that block F4 and task F4 first. Close
 out per its "Close-out — every feature" when the plan is written, or when the user puts F4 on hold.
 ````
 
@@ -1081,7 +1088,7 @@ gives about an issue's stack. Out: other git hosts (deferred); reading code, dif
 comments. Builds on §3's Repository, Issue and Release, and on D8. Its plan is written for the .NET backend (§3, D25): `be-dotnet` and `qa-api-dotnet` tasks over
 `backend/src/Tcms.<Module>/` and `backend/tests/`, and nothing in Java.
 
-Read the system plan's §2, §3, §5, D1–D26, the open questions that block F5 and task F5 first. Close
+Read the system plan's §2, §3, §5, D1–D27, the open questions that block F5 and task F5 first. Close
 out per its "Close-out — every feature" when the plan is written, or when the user puts F5 on hold.
 ````
 
@@ -1105,10 +1112,10 @@ their own). Builds on §3's AI job and Server agent and on D1, D2, D3 and D20. F
 the server agent costs `project:settings` (Manager only), and a person's assistant does Member work
 only, whoever its owner is. Anvil `0.1.0` comes from GitHub Packages at one exact version, and this
 feature's plan makes the first install with a read token and runs Anvil's own live checks against a
-real model provider before anything is built on it. Its plan is written for the .NET backend (§3, D25): `be-dotnet` and `qa-api-dotnet` tasks over
+real model provider before anything is built on it. The gateway's tasks are `tooling-engineer`'s (D27). Its plan is written for the .NET backend (§3, D25): `be-dotnet` and `qa-api-dotnet` tasks over
 `backend/src/Tcms.<Module>/` and `backend/tests/`, and nothing in Java.
 
-Read the system plan's §2, §3, §5, D1–D26, the open questions that block F6 and task F6 first. Close
+Read the system plan's §2, §3, §5, D1–D27, the open questions that block F6 and task F6 first. Close
 out per its "Close-out — every feature" when the plan is written, or when the user puts F6 on hold.
 ````
 
@@ -1131,7 +1138,7 @@ marking what a person has confirmed. Out: grouping a cut release by them (F8); m
 area (F12). Builds on §3's Area, Issue and AI job, and on D2 and D10. Its plan is written for the .NET backend (§3, D25): `be-dotnet` and `qa-api-dotnet` tasks over
 `backend/src/Tcms.<Module>/` and `backend/tests/`, and nothing in Java.
 
-Read the system plan's §2, §3, §5, D1–D26, the open questions that block F7 and task F7 first. Close
+Read the system plan's §2, §3, §5, D1–D27, the open questions that block F7 and task F7 first. Close
 out per its "Close-out — every feature" when the plan is written, or when the user puts F7 on hold.
 ````
 
@@ -1157,7 +1164,7 @@ and D22. F1 (plan 034): cutting costs `release:cut`, Manager only; editing a rel
 Member's. Its plan is written for the .NET backend (§3, D25): `be-dotnet` and `qa-api-dotnet` tasks over
 `backend/src/Tcms.<Module>/` and `backend/tests/`, and nothing in Java.
 
-Read the system plan's §2, §3, §5, D1–D26, the open questions that block F8 and task F8 first. Close
+Read the system plan's §2, §3, §5, D1–D27, the open questions that block F8 and task F8 first. Close
 out per its "Close-out — every feature" when the plan is written, or when the user puts F8 on hold.
 ````
 
@@ -1180,7 +1187,7 @@ between issues of the same stack; blocking as a status (it exists). Builds on §
 and Release, and on D11. Its plan is written for the .NET backend (§3, D25): `be-dotnet` and `qa-api-dotnet` tasks over
 `backend/src/Tcms.<Module>/` and `backend/tests/`, and nothing in Java.
 
-Read the system plan's §2, §3, §5, D1–D26, the open questions that block F9 and task F9 first. Close
+Read the system plan's §2, §3, §5, D1–D27, the open questions that block F9 and task F9 first. Close
 out per its "Close-out — every feature" when the plan is written, or when the user puts F9 on hold.
 ````
 
@@ -1209,7 +1216,7 @@ paste, drop or pick through F2's draft-and-claim path and shown by its Markdown 
 100 MB limit and the disk floor already in force (D18). Its plan is written for the .NET backend (§3, D25): `be-dotnet` and `qa-api-dotnet` tasks over
 `backend/src/Tcms.<Module>/` and `backend/tests/`, and nothing in Java.
 
-Read the system plan's §2, §3, §5, D1–D26, the open questions that block F10 and task F10 first. Close
+Read the system plan's §2, §3, §5, D1–D27, the open questions that block F10 and task F10 first. Close
 out per its "Close-out — every feature" when the plan is written, or when the user puts F10 on hold.
 ````
 
@@ -1238,7 +1245,7 @@ assistant. Builds on §3's Pack, AI job, Release and Area, and on D2 and D22. Th
 shown by F2's renderer (plan 035, D18). Its plan is written for the .NET backend (§3, D25): `be-dotnet` and `qa-api-dotnet` tasks over
 `backend/src/Tcms.<Module>/` and `backend/tests/`, and nothing in Java.
 
-Read the system plan's §2, §3, §5, D1–D26, the open questions that block F11 and task F11 first. Close
+Read the system plan's §2, §3, §5, D1–D27, the open questions that block F11 and task F11 first. Close
 out per its "Close-out — every feature" when the plan is written, or when the user puts F11 on hold.
 ````
 
@@ -1267,7 +1274,7 @@ prompt (F11); what a run found (F17); turning a runbook into automated tests. Bu
 Run record, Pack, Verdict, Attachment and Area, and on D3, D13, D22 and D23. Its plan is written for the .NET backend (§3, D25): `be-dotnet` and `qa-api-dotnet` tasks over
 `backend/src/Tcms.<Module>/` and `backend/tests/`, and nothing in Java.
 
-Read the system plan's §2, §3, §5, D1–D26, the open questions that block F16 and task F16 first. Close
+Read the system plan's §2, §3, §5, D1–D27, the open questions that block F16 and task F16 first. Close
 out per its "Close-out — every feature" when the plan is written, or when the user puts F16 on hold.
 ````
 
@@ -1295,7 +1302,7 @@ from outside a release's run. Builds on §3's Finding, Run record, Issue, Verdic
 on D9 and D24. Its plan is written for the .NET backend (§3, D25): `be-dotnet` and `qa-api-dotnet` tasks over
 `backend/src/Tcms.<Module>/` and `backend/tests/`, and nothing in Java.
 
-Read the system plan's §2, §3, §5, D1–D26, the open questions that block F17 and task F17 first. Close
+Read the system plan's §2, §3, §5, D1–D27, the open questions that block F17 and task F17 first. Close
 out per its "Close-out — every feature" when the plan is written, or when the user puts F17 on hold.
 ````
 
@@ -1319,7 +1326,7 @@ Builds on §3's Area, Verdict and AI job, and on the case proposals and issue-to
 exist; on D10. Its plan is written for the .NET backend (§3, D25): `be-dotnet` and `qa-api-dotnet` tasks over
 `backend/src/Tcms.<Module>/` and `backend/tests/`, and nothing in Java.
 
-Read the system plan's §2, §3, §5, D1–D26, the open questions that block F12 and task F12 first. Close
+Read the system plan's §2, §3, §5, D1–D27, the open questions that block F12 and task F12 first. Close
 out per its "Close-out — every feature" when the plan is written, or when the user puts F12 on hold.
 ````
 
@@ -1341,7 +1348,7 @@ Out: writing the story's code; test-case proposals (F12). Builds on §3's Issue,
 on D2. Its plan is written for the .NET backend (§3, D25): `be-dotnet` and `qa-api-dotnet` tasks over
 `backend/src/Tcms.<Module>/` and `backend/tests/`, and nothing in Java.
 
-Read the system plan's §2, §3, §5, D1–D26, the open questions that block F13 and task F13 first. Close
+Read the system plan's §2, §3, §5, D1–D27, the open questions that block F13 and task F13 first. Close
 out per its "Close-out — every feature" when the plan is written, or when the user puts F13 on hold.
 ````
 
@@ -1366,7 +1373,7 @@ made a project's audit trail Manager-only (`project:audit`), so the feed shows M
 without opening it. Its plan is written for the .NET backend (§3, D25): `be-dotnet` and `qa-api-dotnet` tasks over
 `backend/src/Tcms.<Module>/` and `backend/tests/`, and nothing in Java.
 
-Read the system plan's §2, §3, §5, D1–D26, the open questions that block F14 and task F14 first. Close
+Read the system plan's §2, §3, §5, D1–D27, the open questions that block F14 and task F14 first. Close
 out per its "Close-out — every feature" when the plan is written, or when the user puts F14 on hold.
 ````
 
@@ -1389,6 +1396,6 @@ module that is off. Out: changing what the four modules do; the Account Manager 
 `time:approve` (Manager: time and staffing on a project) as keys of their own, so the switch can hide them. Its plan is written for the .NET backend (§3, D25): `be-dotnet` and `qa-api-dotnet` tasks over
 `backend/src/Tcms.<Module>/` and `backend/tests/`, and nothing in Java.
 
-Read the system plan's §2, §3, §5, D1–D26, the open questions that block F15 and task F15 first. Close
+Read the system plan's §2, §3, §5, D1–D27, the open questions that block F15 and task F15 first. Close
 out per its "Close-out — every feature" when the plan is written, or when the user puts F15 on hold.
 ````
