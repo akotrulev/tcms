@@ -21,7 +21,7 @@ guess, and don't let code and spec drift: several of these are compared against 
 
 | Document | Authority over |
 |---|---|
-| `docs/specs/openapi.yaml` | The REST contract. Source of **two** generated copies: `frontend/src/api/schema.d.ts` and `packages/client/src/schema.ts`. |
+| `docs/specs/openapi.yaml` | The REST contract. Source of **three** generated copies: `frontend/src/api/schema.d.ts`, `packages/client/src/schema.ts` and `backend-dotnet/src/Tcms.Http/Contract/ContractModels.g.cs`. |
 | `docs/specs/2026-07-30-tcms-roles-permissions-naming.md` | The permission catalogue, the six roles, grants, naming. §A3 is the matrix; the ERD defers to it. |
 | `docs/specs/2026-07-30-tcms-erd.md` | Entity design. **§0.1 is the `company_id` rule and the RLS exception list.** |
 | `docs/specs/tenancy-invariants.md` | How isolation is actually enforced, in three layers, and the two silent RLS traps. |
@@ -247,8 +247,10 @@ React Router 7; project-scoped routes under `/projects/:projectId/*`.
 
 ## Working agreement
 
-- **`openapi.yaml` is the contract.** Change it there, regenerate **both** copies, then adapt both
-  sides in one commit. **If you add a schema, add its `required` array**, including on inline nested
+- **`openapi.yaml` is the contract.** Change it there, regenerate **all three** copies — the two
+  TypeScript ones (`npm run gen:api` in `frontend/` and in `packages/client/`) and the C# models
+  (`dotnet run --project backend-dotnet/tools/Tcms.ContractGen`, plan 025) — then adapt every side
+  in one commit. **If you add a schema, add its `required` array**, including on inline nested
   objects — `required` does not descend, and without it every generated property is optional.
 - **A schema-wide or catalogue-wide invariant needs a computed check, not a careful reading.**
   Reading V1 top to bottom missed five join tables without `company_id`; scripting the comparison

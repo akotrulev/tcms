@@ -16,7 +16,10 @@ the port mechanical where it can be:
 
 The module ports and the cutover are the plans listed in §3.
 
-**Status:** Nothing built. Next: T1 and B1 (they run side by side). Done before this plan: .NET SDK
+**Status:** Built: B1 (the solution, its analyzers and the generated contract models) and T1 (the port
+inventory, endpoint map, query list, ledger and `check.py`; 310/310 operations mapped, 96 rows
+pre-filled `generated`). Next: B2. Built but unverified: nothing in T1. Its output was checked by hand
+against grep counts, but no module plan has used it to plan work yet. Done before this plan: .NET SDK
 10.0.405 / runtime 10.0.16 on the MacBook (2026-12-16); `be-dotnet` and `qa-dotnet` enabled, with their
 rules in `.claude/rules/`; `be-java` and `qa-java` removed; `jdtls-lsp` and `csharp-lsp` enabled.
 Plan 024 is paused until the cutover plan lands.
@@ -385,6 +388,54 @@ The schema is identical, so SQL seeding works on both. Tests that exercise the A
 class that nobody ported and nobody dropped is a failure, not an oversight found at cutover (CLAUDE.md:
 "A schema-wide or catalogue-wide invariant needs a computed check, not a careful reading").
 
+**D19 — The contract generator is `GenerateAsync(string yaml, CancellationToken) → Task<string>`, not
+`Generate(string yaml) → string` (B1, 2026-12-16).** Plan reading: a synchronous pure function.
+As built: NSwag's only YAML reader, `OpenApiYamlDocument.FromYamlAsync`, is asynchronous (it resolves
+`$ref`s through an async resolver), and blocking on it is `VSTHRD002`, an error here. The function is
+still pure — no I/O, the same YAML always gives the same text — so the freshness test awaits it.
+
+**D20 — A contract schema that lists its properties is generated closed (B1, 2026-12-16).** JSON Schema
+reading: `additionalProperties` unset means open, and NJsonSchema then gives 348 of the records a
+mutable `[JsonExtensionData] AdditionalProperties` bag that captures undeclared members on read and
+re-emits them on write (`Problem` among them, which would echo a client's stray keys in a refusal).
+The contract's reading, chosen: it writes `additionalProperties: true` only on its free-form maps
+(`grounding`, `parameters`, `config`, `filter` — no listed properties; these generate as `object`) and
+never on a schema that lists properties, so an unset value there means "these and no others".
+`ContractModelGenerator.ClosePropertySchemas` sets `AllowAdditionalProperties = false` on every schema
+with properties and no `additionalProperties` schema before generating; a schema with an explicit
+`additionalProperties` schema keeps its bag (`ContractModelGeneratorTests`). Generated file: 0 bags.
+
+**D21 — The port files as T1 built them, where they differ from §7 (T1, 2026-12-16).** Each item gives
+§7's reading, then the one chosen.
+
+- *Ledger columns.* §7: `java_type`, `disposition`, `dotnet_type`, `note`. Built: a `module` column
+  after `java_type`, so `--module` and a grep work on the ledger alone, and a row whose Java type has
+  left the inventory keeps a module.
+- *The `generated` pre-fill.* §7 says the disposition only. Built: also `dotnet_type`
+  `Tcms.Http.Contract.<Schema>`, because B1 had landed and all 96 resolve in `ContractModels.g.cs`, so
+  `check.py` proves each one instead of letting an empty type pass.
+- *Which names pre-fill.* §7: a record whose simple name matches a schema. Kept exactly. The 166
+  records named `<Schema>View` and the 41 enums named like a schema are only printed, because a rule
+  based on near-matches would be a guess and a wrong `generated` row would pass the check. Each module
+  plan confirms its own rows. D15's ~376 was an estimate; 96 is the measured number.
+- *`check.py` failures.* §7 lists four. Built: those four, plus three more. With `--strict`, a
+  `ported`/`generated`/`scaffolded` row with no `dotnet_type` fails, because otherwise it would pass
+  forever. Always, a disposition outside the five fails (a typo is not a disposition), and so does a
+  second row for one `java_type`.
+- *`java_only`.* §7: "a `java_only` section". Built: a first column `section` (`contract` | `java_only`)
+  in the same TSV. The file stays one table; a reader filters with `awk -F'\t' '$1=="java_only"'`.
+  The `java_only` path is the Java path as written, `/api/v1` included.
+- *`queries.tsv` scope.* §7 names `@Query`, `createNativeQuery` and `JdbcTemplate` calls. The Java has
+  no `JdbcTemplate`. Built: those, plus `createQuery` with a string (14 JPQL calls; §1's 308 counted
+  them) and JDBC `prepareStatement`/`execute*` with SQL (`CompanyAwareTransactionManager`'s
+  `set_config` is one). Criteria-API `createQuery(criteria)` calls are not SQL and are skipped. Main
+  code only: test SQL is seeding, which goes across with its test class.
+- *`code_lines`.* Each line counts once, toward the innermost type that contains it, so a module's
+  total is the sum of its rows. An outer type's count does not include its nested types.
+- *The test gate.* `uv run --with pytest` gives pytest alone, so `tests/conftest.py` installs the pins
+  from `_java.py`'s PEP 723 block with `uv pip install --target` into a temp directory and adds it to
+  `sys.path`. The gate command stays as written. It needs `uv` on PATH, which I1's CI job has.
+
 ## Open questions
 
 | # | Question | Options | Blocks | Owner |
@@ -428,6 +479,23 @@ rows are allowed without `--strict`). Do not run any other suite.
   that looks like an annotation.
 - **Not in T1:** any .NET code (B1 onward), and filling ledger rows other than the `generated`
   pre-fill.
+- **As built (2026-12-16):** `scripts/dotnet-port/` — `_java.py`, `_contract.py`, `_tsv.py` (TSV I/O,
+  the ledger's columns and its append-only merge; a ninth file the plan did not name), `inventory.py`,
+  `check.py`, `README.md`, `.gitignore`, and `tests/` (`conftest.py`, `test_java.py`, `test_inventory.py`,
+  `test_check.py`, fixtures under `tests/fixtures/`: 6 main Java files, 1 test Java file, a small
+  contract). Pins: `tree-sitter==0.27.0`, `tree-sitter-java==0.23.5`, `pyyaml==6.0.5`. Gate, run
+  locally: pytest `29 passed`; branch coverage 87–100% per script (`_contract` 100, `_java` 90, `_tsv`
+  87, `check` 94, `inventory` 95, measured with `pytest-cov`). `inventory.py` prints: **2,972 Java
+  types** (main 2,108 · test 864) — config 24, controller 87 (86 `@RestController` + 1
+  `@ControllerAdvice`), entity 112, enum 101, interface 142, other 84, record 1,129, repository 112,
+  service 317, test 864; code lines main 69,261 · test 93,650 (`api` + `tenancy` + `storage` = 1,544 main
+  / 2,201 test, against §3's 1,553 / 2,201); **310/310 operations mapped**, each to exactly one Java
+  method, **0 `java_only`**; **292 queries** (native 145, JPQL 147); ledger 2,972 rows, **96 `generated`**,
+  2,876 `pending`. `check.py` exits 0. Two counts differ from §1: records are 1,129, not 579 (nested
+  records counted; a grep of `record X(` gives 1,145), and `@Entity` classes are 112, not 113. **D15's
+  "~376 records restate a contract schema" does not hold by name**: 96 match exactly, 166 more are
+  `<Schema>View`, and 41 enums share a schema's name; the last two are printed, not pre-filled (D21).
+  Divergences from §7: D21.
 
 ### B1 — The solution, its analyzers, and contract models generated from the contract
 
@@ -471,6 +539,45 @@ floor (§4) over `tools/Tcms.ContractGen/**`. Do not run the unfiltered suite.
 - `CLAUDE.md` "Working agreement", the `openapi.yaml` bullet: "regenerate **both** copies" becomes the
   three copies, naming `dotnet run --project backend-dotnet/tools/Tcms.ContractGen`.
 - **Not in B1:** the envelope, the stubs and health (B2); the database (B3).
+- **As built (2026-12-16):**
+  - `dotnet build Tcms.slnx`: 0 warnings, 0 errors (`TreatWarningsAsErrors`); `dotnet format
+    --verify-no-changes` clean. Gate: `Tcms.ContractGen.Tests` 23 passed, `Tcms.ArchitectureTests` 6
+    passed; branch coverage over `tools/Tcms.ContractGen/**` **100% (10 of 10)**, line 88.8% (only the
+    top-level `Program.cs` is unexecuted by tests; it was run by hand from `backend-dotnet/` and from
+    the repo root, and wrote a byte-identical file).
+  - Pins (nuget.org, 2026-12-16): NSwag.Core.Yaml 14.8.0, NJsonSchema.CodeGeneration.CSharp 11.6.2,
+    BannedApiAnalyzers 5.6.0, Threading.Analyzers 18.13.4, NUnit **4.6.1** (5.0.0 exists; §4 says 4.x),
+    NUnit3TestAdapter 6.4.0, NUnit.Analyzers 4.16.0, Microsoft.NET.Test.Sdk 18.13.0, coverlet.collector
+    10.1.1; tools reportgenerator 5.6.3, dotnet-ef 10.0.16. `Microsoft.Extensions.TimeProvider.Testing`
+    and the rest of §4's list are not pinned yet: each lands with the task that first uses it.
+  - Generator: `tools/Tcms.ContractGen/ContractModelGenerator.cs` — `ClassStyle = Record` +
+    `GenerateNativeRecords` (real C# `record`s with a `[JsonConstructor]` and `init` properties — no
+    template override was needed), `JsonLibrary = SystemTextJson`, `JsonLibraryVersion = 10.0` (emits
+    `[JsonStringEnumMemberName]`, which STJ honours; `[EnumMember]` alone it ignores),
+    `GenerateNullableReferenceTypes` + `GenerateOptionalPropertiesAsNullable`, no data annotations,
+    `IReadOnlyList`/`IReadOnlyDictionary` collections. `GeneratorBase.GenerateFile()` casts its root to
+    one `JsonSchema`, so a private `CSharpGenerator` subclass renders the registered component schemas.
+    Divergences: D19 (async signature), D20 (closed schemas).
+  - Output: `ContractModels.g.cs`, ~23.5k lines, **468 public types: all 376 component schemas**
+    (`ContractModelsFreshnessTests.Should_DeclareOneTypePerComponentSchema…` checks every name) **plus
+    92 named from inline enums and objects** (e.g. `ProblemScope`, `BulkOperationAction`). `format:
+    date` members are `DateTimeOffset` with a generated `DateFormatConverter` (`yyyy-MM-dd`). Optional
+    members carry no `[JsonIgnore]`: they serialize as `null` until B2's JSON options say otherwise.
+  - Also built: `BackendRoot.Find(start, fileExists)` (finds `backend-dotnet/` from inside, below or the
+    repo root), `ContractPaths`, `ContractModelGeneratorTests`, `BackendRootTests`;
+    `tests/Tcms.ArchitectureTests/{ModuleRules,ProjectGraph,ProjectNode}.cs` — `ModuleRules.FoundationModules`
+    is the one D8 constant, `Tcms.Server` the one exempt composition root, and a `src/` project may
+    reference nothing outside `src/`. Synthetic graphs prove each rule reports a violation.
+  - `BannedSymbols.Tests.txt` is the union of be-dotnet's test list and qa-dotnet's suite list
+    (`suite-config.md`), deduplicated — one test-project file serves both lanes, and a repeated symbol
+    would raise RS0031. `Directory.Build.props` marks any project named `*Tests` a test project, which
+    adds that file and `NUnit.Analyzers`. Every row was probed: a scratch file raised RS0030, CA1031,
+    VSTHRD002, VSTHRD100, NUnit1012, then was deleted.
+  - `Tcms.Server/Program.cs` is two lines: `WebApplication.CreateBuilder(args)` and
+    `await using var app = builder.Build();` — it builds and returns.
+  - CLAUDE.md: the "Authoritative documents" row for `openapi.yaml` says three copies too, beside the
+    "Working agreement" bullet the task named.
+  - `docs/agent-context/be-dotnet.md` created.
 
 ### B2 — The error envelope, and every contract operation answered
 
@@ -839,147 +946,9 @@ one solution, one build tree.
 | I1 | `infra` | `devops-engineer` | B3, T1 | B4, Q1 | ~119k |
 | G1 | `be` | `be-dotnet` | B6, I1 | — | ~105k |
 
-No task has landed; every prompt below is live.
+Landed: B1, T1 (2026-12-16). Every prompt below is live.
 
 ---
-
-### T1 — The port inventory, endpoint map, query list, ledger and check (tooling-engineer, infra)
-
-````
-Depends on: none
-Agent: tooling-engineer · Stack: infra
-
-You are `tooling-engineer`. Task T1 of docs/plans/025-dotnet-backend-foundation.md: build the Python
-tools that inventory the Java backend, map every contract operation to its Java method, list every
-query, seed the port ledger, and check the ledger against the .NET code.
-
-Deliverable: `uv run scripts/dotnet-port/inventory.py` writes backend-dotnet/port/java-inventory.tsv
-(one row per Java type in backend/src, main and test), endpoint-map.tsv (all 310 contract operations
-mapped to a Java method, and any java_only mappings listed) and queries.tsv. ledger.tsv holds a row for
-every inventory type, pre-filled `generated` where a contract schema matches and `pending` otherwise.
-`uv run scripts/dotnet-port/check.py` runs, and its unit tests pass.
-
-Read, in this order:
-1. CLAUDE.md.
-2. The plan: §3 (the method), §7 (the tools — the file formats are there), D15, D18, task T1, and
-   "Close-out — every task".
-3. As parser fixtures, read a few Java files whole and no more:
-   backend/src/main/java/com/tcms/tracker/release/ReleaseController.java (class + method mappings),
-   one record with nested records under backend/src/main/java/com/tcms/repository/, one @Entity
-   (backend/src/main/java/com/tcms/tenancy/Company.java), and one repository interface with @Query.
-4. docs/specs/openapi.yaml — only `servers`, the shape of one path item, and `components.schemas`
-   names. The script reads the rest.
-
-Build:
-- scripts/dotnet-port/_java.py: tree-sitter-java parsing — type declarations with nesting,
-  annotations, supertypes, code lines without comments/blanks/imports/package, class- and method-level
-  @RequestMapping/@GetMapping/@PostMapping/@PutMapping/@PatchMapping/@DeleteMapping (value or path,
-  string or array), @Query values and createNativeQuery/JdbcTemplate SQL literals.
-- scripts/dotnet-port/_contract.py: operations (method, path, operationId) and schema names.
-- scripts/dotnet-port/inventory.py: writes the three generated TSVs and ADDS ledger rows for new Java
-  types; never rewrites an existing ledger row.
-- scripts/dotnet-port/check.py: the four failures of plan §7; --module (comma list) and --strict;
-  per-module counts. C# declarations are found by regex over backend-dotnet/src and backend-dotnet/tests
-  (class|record|struct|interface|enum <Name>, namespace-qualified).
-- scripts/dotnet-port/README.md; scripts/dotnet-port/tests/ with Java fixtures (a nested record, an
-  entity, a controller with class and method mappings, a repository with @Query and a native query, a
-  comment that looks like an annotation).
-- Each script starts with PEP 723 inline metadata: requires-python = ">=3.12" and pinned tree-sitter,
-  tree-sitter-java and pyyaml. The system Python is 3.9; `uv run` fetches 3.12+ itself.
-
-Traps:
-- Strip the class mapping's /api/v1 prefix before matching. Match path variables by position, not by
-  name: Java may say {id} where the contract says {caseId}.
-- A Java mapping with no path (`@GetMapping` alone) is the class path itself.
-- Some controllers map several paths on one method (`value = {"/a", "/b"}`). Each is its own row.
-- Report, never guess: an operation with no Java method is a row with an empty java_method that
-  check.py prints. Do not fail the inventory on it.
-
-Not in T1: any .NET code, and filling ledger rows beyond the `generated` pre-fill.
-
-Gate (local):
-  uv run --with pytest pytest scripts/dotnet-port/tests -q
-  uv run scripts/dotnet-port/inventory.py
-  uv run scripts/dotnet-port/check.py    (exits 0; pending rows are allowed without --strict)
-Report the counts it prints: Java types per kind, mapped operations out of 310, java_only mappings,
-queries.
-
-Commit: `build(port): Java inventory, endpoint map, query list and ledger check (025 T1)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
-
-### B1 — The solution, its analyzers, and contract models generated from the contract (be-dotnet, be)
-
-````
-Depends on: none
-Agent: be-dotnet · Stack: be
-
-You are `be-dotnet`. Task B1 of docs/plans/025-dotnet-backend-foundation.md: create the .NET 10
-solution in backend-dotnet/ with the house analyzers as errors, and generate the C# contract models from
-docs/specs/openapi.yaml.
-
-Deliverable: `dotnet build backend-dotnet/Tcms.slnx` is clean with warnings as errors.
-`dotnet run --project tools/Tcms.ContractGen` writes src/Tcms.Http/Contract/ContractModels.g.cs, one
-type per components.schemas entry (376). ContractModelsFreshnessTests and ModuleReferenceTests pass.
-
-Read, in this order:
-1. CLAUDE.md ("Working agreement").
-2. The plan: §2, §4, D8, D15, task B1, and "Close-out — every task".
-3. .claude/rules/be-dotnet/dotnet-lint.md "Enforced by the build" and
-   .claude/rules/qa-dotnet/suite-config.md "Enforced by the build". The .editorconfig rows and both
-   BannedSymbols files come from these, verbatim.
-4. The NJsonSchema C# generator settings (CSharpGeneratorSettings) in the official NJsonSchema docs or
-   source, for the version you pin. Confirm the record class style and System.Text.Json support there
-   before you rely on them.
-5. docs/specs/openapi.yaml: components.schemas.Problem (line 12070) and three other schemas of your
-   choice, as spot checks. Do not read the paths section.
-
-Build:
-- backend-dotnet/: Tcms.slnx, global.json (sdk 10.0.405, rollForward latestFeature),
-  Directory.Build.props (net10.0, Nullable enable, TreatWarningsAsErrors, the analyzer packages with
-  PrivateAssets=all, AdditionalFiles BannedSymbols.txt — plus BannedSymbols.Tests.txt in test projects),
-  Directory.Packages.props (central versions, latest stable for .NET 10 from nuget.org), .editorconfig,
-  .config/dotnet-tools.json with reportgenerator and dotnet-ef 10.x.
-- tools/Tcms.ContractGen: reads ../docs/specs/openapi.yaml (NSwag.Core.Yaml), generates with
-  NJsonSchema.CodeGeneration.CSharp (records, System.Text.Json, nullable reference types, string enums,
-  namespace Tcms.Http.Contract), writes src/Tcms.Http/Contract/ContractModels.g.cs with an
-  <auto-generated> header. The core is a pure `Generate(string yaml) → string`.
-- src/Tcms.Http (only the generated file for now), src/Tcms.Server (a minimal Program.cs that builds
-  and returns; B2 fills it).
-- tests/Tcms.ContractGen.Tests: ContractModelsFreshnessTests (regenerate in memory, compare to the
-  committed file) and RequiredMembersTests (a schema's required member is non-nullable, an optional one
-  nullable — five schemas, Problem among them).
-- tests/Tcms.ArchitectureTests: ModuleReferenceTests (parse every src/**/*.csproj; a module references
-  only the D8 foundation list, one constant; nothing in src/ references tools/).
-- Fit the rule globs: "backend-dotnet/src/**/*.cs" and "backend-dotnet/tools/**/*.cs" in
-  .claude/rules/be-dotnet/dotnet.md; "backend-dotnet/src/Tcms.Server/appsettings*.json" in
-  dotnet-config.md; "backend-dotnet/tests/Tcms.ArchitectureTests/**/*.cs" and
-  "backend-dotnet/tests/Tcms.ContractGen.Tests/**/*.cs" in dotnet-tests.md;
-  "backend-dotnet/tests/Tcms.IntegrationTests/**/*.cs" in .claude/rules/qa-dotnet/automation.md and
-  api.md; "backend-dotnet/tests/Tcms.IntegrationTests/**/*.csproj" in suite-config.md.
-- CLAUDE.md "Working agreement", the openapi.yaml bullet: the two copies become three, naming
-  `dotnet run --project backend-dotnet/tools/Tcms.ContractGen`.
-
-Traps:
-- Never read ContractModels.g.cs whole: it holds ~376 types. Grep it.
-- If the generator cannot emit records, generate classes with init-only setters through a template
-  override, and record the choice as a D<n> with both readings. Do not hand-edit the generated file.
-- `required` does not descend into inline nested objects in the contract (CLAUDE.md). An inline object
-  without its own `required` comes out all-optional, which is correct for the contract as written.
-- `dotnet new sln` on SDK 10 writes Tcms.slnx. Keep it; every command in the plan names it.
-- Do not touch backend/ or docs/specs/openapi.yaml.
-
-Not in B1: the envelope, the stubs and health (B2); the database (B3).
-
-Gate (local):
-  cd backend-dotnet && dotnet build Tcms.slnx
-  dotnet test tests/Tcms.ContractGen.Tests && dotnet test tests/Tcms.ArchitectureTests
-  then the coverage floor over tools/Tcms.ContractGen/** with the plan §4 commands (≥ 80% branches).
-Do not run the unfiltered suite.
-
-Commit: `feat(dotnet): solution, analyzers and generated contract models (025 B1)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### B2 — The error envelope, and every contract operation answered (be-dotnet, be)
 
@@ -1022,7 +991,11 @@ Build:
   EndpointDataSource without starting Kestrel; every contract operation mapped exactly once; no real
   endpoint outside the contract; print the stub count.
 - ledger.tsv: every com.tcms.api row becomes `ported` or `generated` with its .NET type, or `dropped`
-  with a note.
+  with a note. T1 already set four of them to `generated`, each naming a type `check.py` found:
+  ClientRef, Problem, TeamRef and UserRef, as Tcms.Http.Contract.<Name>. The other nine are
+  `pending`: AutomationKeys, PatchBody, PatchBody.MalformedBody, Problem.Scope, ProblemEnvelope,
+  ProblemErrorAttributes, ProblemWriter, ReleaseSortKey, and the test ReleaseSortKeyTest. Edit rows
+  in place. Never re-sort the file or regenerate it: inventory.py only appends rows (D21).
 
 Traps:
 - Add no route constraints in the stub table: `{projectId:guid}` would turn a malformed id into a 404
@@ -1030,6 +1003,10 @@ Traps:
 - The contract's servers url is /api/v1; its paths do not repeat that prefix.
 - A UTC DateTimeOffset serializes as +00:00 by default. The converter is what makes it Z.
 - Problem omits its four optional members when null; every other type writes nulls.
+- B1 as built: the generated Problem's optional members carry no [JsonIgnore], so the omission is
+  yours (a JsonTypeInfo modifier in TcmsJson, or a ContractGen change and a regeneration — never a hand
+  edit of ContractModels.g.cs). Enum members already carry [JsonStringEnumMemberName] and a per-property
+  JsonStringEnumConverter<T>. The generator is ContractModelGenerator.GenerateAsync(yaml, ct) (D19).
 
 Not in B2: the database (B3), authentication (plan 2).
 
@@ -1460,7 +1437,9 @@ Build:
   service_completed_successfully.
 - ci.yml: a backend-dotnet job (actions/setup-dotnet with global-json-file; dotnet build; dotnet test
   over the *.UnitTests, Tcms.ContractGen.Tests and Tcms.ArchitectureTests projects; astral-sh/setup-uv
-  then `uv run scripts/dotnet-port/check.py`). tests.yml: a nightly backend-dotnet job adding
+  then `uv run --with pytest pytest scripts/dotnet-port/tests -q` and `uv run scripts/dotnet-port/check.py`
+  — the tests' conftest.py calls `uv pip install --target` into $TMPDIR, so uv must be on PATH in
+  that step (D21)). tests.yml: a nightly backend-dotnet job adding
   Tcms.IntegrationTests on the dotnet target. Neither gates the existing jobs.
 - CLAUDE.md "Commands": a backend-dotnet/ block with plan §4's commands, marked "the .NET rewrite (plan
   025 onward); Java stays the shipped backend until the cutover plan".

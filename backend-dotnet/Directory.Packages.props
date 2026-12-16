@@ -1,0 +1,21 @@
+<Project>
+  <!-- Central package versions: the only version source. Latest stable for .NET 10 from nuget.org
+       (read 2026-12-16); NUnit stays on 4.x (plan 025 §4). -->
+  <PropertyGroup>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Analyzers, every project (Directory.Build.props) -->
+    <PackageVersion Include="Microsoft.CodeAnalysis.BannedApiAnalyzers" Version="5.6.0" />
+    <PackageVersion Include="Microsoft.VisualStudio.Threading.Analyzers" Version="18.13.4" />
+    <!-- tools/Tcms.ContractGen only -->
+    <PackageVersion Include="NSwag.Core.Yaml" Version="14.8.0" />
+    <PackageVersion Include="NJsonSchema.CodeGeneration.CSharp" Version="11.6.2" />
+    <!-- Tests -->
+    <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
+    <PackageVersion Include="NUnit" Version="4.6.1" />
+    <PackageVersion Include="NUnit3TestAdapter" Version="6.4.0" />
+    <PackageVersion Include="NUnit.Analyzers" Version="4.16.0" />
+    <PackageVersion Include="coverlet.collector" Version="10.1.1" />
+  </ItemGroup>
+</Project>
