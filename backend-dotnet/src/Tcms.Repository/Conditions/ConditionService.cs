@@ -158,6 +158,50 @@ internal sealed class ConditionService(
         return new ConditionWrite.Updated(ViewOf(condition, cases.GetValueOrDefault(condition.Id), suites.GetValueOrDefault(condition.Id)));
     }
 
+    /// <summary>
+    /// A library entry the <c>.feature</c> import owns — the Java package-private <c>createImported</c>: gateless, because the import has already
+    /// asked <c>library:manage</c> once for the request, and it joins the import's transaction (<see cref="WriteTransaction"/>). Saved at once so
+    /// the rows that attach it by id can see it.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">The title and body failed <see cref="ConditionEdit"/>: the import's truncation rule and the validator have drifted apart, a defect and not a row to report.</exception>
+    internal async Task<ConditionEntity> CreateImportedAsync(
+        Guid userId, Guid projectId, string title, IReadOnlyList<string> body, string importedKey, CancellationToken cancellationToken)
+    {
+        if (ConditionEdit.Validate(new ConditionBody(title, nameof(ConditionType.PRE), [.. body])) is not ConditionEdit.Outcome.Valid valid)
+        {
+            throw new InvalidOperationException("An imported Background step failed condition validation.");
+        }
+
+        var now = time.GetUtcNow();
+        var created = ConditionEntity.CreateImported(ids.NewId(), CompanyId, projectId, valid.Edit, importedKey, userId, now);
+        await using var transaction = await WriteTransaction.BeginAsync(db, cancellationToken);
+        db.Add(created);
+        db.Add(Audit(projectId, userId, "condition.created", created, now));
+        await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return created;
+    }
+
+    /// <summary>
+    /// Re-titles an import-owned entry whose step text was truncated differently than before. The <c>imported_key</c> hashes the step's BODY, so
+    /// the body of an entry the import owns can never have moved; the title is the truncation of the step text and the budget is a constant somebody
+    /// may one day raise. Does nothing when the row was retired since the plan read it: an import must not resurrect what a human retired.
+    /// </summary>
+    internal async Task RetitleImportedAsync(Guid userId, Guid projectId, Guid conditionId, string title, CancellationToken cancellationToken)
+    {
+        if (await library.FindLiveInProjectAsync(projectId, conditionId, cancellationToken) is not { } condition)
+        {
+            return;
+        }
+
+        var now = time.GetUtcNow();
+        await using var transaction = await WriteTransaction.BeginAsync(db, cancellationToken);
+        condition.ApplyEdit(new ConditionEdit(title, ConditionEdit.ParseType(condition.Type)!.Value, JsonSerializer.Deserialize<string[]>(condition.Body) ?? []), userId, now);
+        db.Add(Audit(projectId, userId, "condition.updated", condition, now));
+        await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+    }
+
     internal static ConditionView ViewOf(ConditionEntity condition, int cases, int suites) =>
         new(
             body: JsonSerializer.Deserialize<string[]>(condition.Body) ?? [],

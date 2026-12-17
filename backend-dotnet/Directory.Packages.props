@@ -36,6 +36,9 @@
     <!-- src/Tcms.Auth: LDAP sign-in. A managed client, not System.DirectoryServices.Protocols, whose macOS libldap
          cannot be told to trust a configured CA (plan 026 D31) -->
     <PackageVersion Include="Novell.Directory.Ldap.NETStandard" Version="4.1.0" />
+    <!-- src/Tcms.Repository: the Gherkin parser, cucumber/gherkin's own .NET build (plan 027 D2). nuget.org's latest stable read
+         2026-12-17 is 43.1.1; the Java is on 42.0.1 (same grammar, the classic exception-throwing parser rather than 42's envelopes, D28). -->
+    <PackageVersion Include="Gherkin" Version="43.1.1" />
     <!-- Tests -->
     <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
     <PackageVersion Include="NUnit" Version="4.6.1" />

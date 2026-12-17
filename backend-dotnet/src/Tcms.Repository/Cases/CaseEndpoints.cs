@@ -18,6 +18,7 @@ public static partial class CaseEndpoints
         MapWrites(api);
         MapLifecycle(api);
         MapBulk(api);
+        MapGherkin(api);
         return api;
     }
 }

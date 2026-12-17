@@ -118,7 +118,7 @@ internal sealed class CaseCreateService(
 
         var accepted = (CaseEdit.Outcome.Valid)validated;
         var now = time.GetUtcNow();
-        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        await using var transaction = await WriteTransaction.BeginAsync(db, cancellationToken);
 
         // AFTER validation, so a rejected payload does not burn a key: numbers are not recycled, and a client fixing a blank title
         // would otherwise leave a permanent hole in the company's sequence for every failed attempt.

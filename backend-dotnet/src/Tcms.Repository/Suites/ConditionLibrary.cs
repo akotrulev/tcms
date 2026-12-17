@@ -76,6 +76,24 @@ internal sealed class ConditionLibrary(TcmsDbContext db)
             condition => condition.Id == conditionId && condition.ProjectId == projectId && condition.DeletedAt == null, cancellationToken);
 
     /// <summary>
+    /// The project's live entries the <c>.feature</c> import owns among <paramref name="importedKeys"/> (the Java <c>findLiveImportedInProject</c>),
+    /// tracked: the import may re-title one. Empty in, empty out.
+    /// </summary>
+    public async Task<IReadOnlyList<Condition>> FindLiveImportedInProjectAsync(
+        Guid projectId, IReadOnlyCollection<string> importedKeys, CancellationToken cancellationToken)
+    {
+        if (importedKeys.Count == 0)
+        {
+            return [];
+        }
+
+        var keys = importedKeys.ToArray();
+        return await db.Set<Condition>()
+            .Where(condition => condition.ProjectId == projectId && condition.DeletedAt == null && condition.ImportedKey != null && keys.Contains(condition.ImportedKey))
+            .ToListAsync(cancellationToken);
+    }
+
+    /// <summary>
     /// How many distinct live cases attach each entry <em>directly</em>, and how many distinct live suites do. Derived, never the stored
     /// <c>usage_count</c>, which stays at its default; an entry nothing attaches has no row in a <c>GROUP BY</c>, so the caller defaults it
     /// to zero. Two queries for the whole page rather than one per row.

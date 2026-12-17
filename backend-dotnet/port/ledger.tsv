@@ -1348,7 +1348,7 @@ com.tcms.repository.AiProposalSummaryView	repository	ported	Tcms.Repository.Prop
 com.tcms.repository.AiProposalView	repository	ported	Tcms.Repository.Proposals.AiProposalView	the case is the fragment as filed, so not the generated record (027 B5)
 com.tcms.repository.AiProposalView.AcceptedCaseView	repository	ported	Tcms.Repository.Proposals.AcceptedCaseView	(027 B5)
 com.tcms.repository.ApprovalFacts	repository	pending		
-com.tcms.repository.AutomationStatus	repository	pending		
+com.tcms.repository.AutomationStatus	repository	generated	Tcms.Http.Contract.AutomationStatus	
 com.tcms.repository.BulkAction	repository	generated	Tcms.Http.Contract.BulkOperationAction	the wire enum; SUBMIT_FOR_REVIEW stays on the wire and aliases to SET_STATUS at the parse (027 B6)
 com.tcms.repository.BulkCommand	repository	ported	Tcms.Repository.Bulk.BulkCommand	abstract record, private constructor, sealed subtypes; per-variant facts are abstract members (027 B6, D27)
 com.tcms.repository.BulkCommand.SetStatus	repository	ported	Tcms.Repository.Bulk.BulkCommand.SetStatus	(027 B6)
@@ -1412,7 +1412,7 @@ com.tcms.repository.CaseConditionRepository	repository	dropped		EF Core over Tcm
 com.tcms.repository.CaseConditions	repository	ported	Tcms.Repository.Cases.CaseConditions	read half (B3); attach/detach reconcile and opt-outs ported in B4 (D25); the library-facing writes stay B6
 com.tcms.repository.CaseConditions.Reaching	repository	ported	Tcms.Repository.Cases.CaseConditions.Reaching	write half of CaseConditions ported here, not B6 (D25) (027 B4)
 com.tcms.repository.CaseConditions.Resolved	repository	ported	Tcms.Repository.Cases.CaseConditions.Resolved	(027 B3)
-com.tcms.repository.CaseController	repository	pending		
+com.tcms.repository.CaseController	repository	ported	Tcms.Repository.Cases.CaseEndpoints	Read, Write, Bulk and Gherkin partials (027 B7)
 com.tcms.repository.CaseCreateService	repository	ported	Tcms.Repository.Cases.CaseCreateService	(027 B4)
 com.tcms.repository.CaseCreateService.Outcome	repository	ported	Tcms.Repository.Cases.CaseWrite	one sealed family shared by the four writes (027 B4)
 com.tcms.repository.CaseCreateService.Outcome.NotFound	repository	ported	Tcms.Repository.Cases.CaseWrite.NotFound	one sealed family shared by the four writes (027 B4)
@@ -1534,49 +1534,49 @@ com.tcms.repository.DashboardView.BreakdownView	repository	pending
 com.tcms.repository.DashboardView.SegmentView	repository	pending		
 com.tcms.repository.DashboardView.AutomationCoverageView	repository	pending		
 com.tcms.repository.DashboardView.ActivityPointView	repository	pending		
-com.tcms.repository.DimensionKeys	repository	pending		
+com.tcms.repository.DimensionKeys	repository	ported	Tcms.Repository.Cases.DimensionKeys	(027 B3)
 com.tcms.repository.DocLinkView	repository	generated	Tcms.Http.Contract.DocLink	(027 B3)
 com.tcms.repository.DocumentationFacts	repository	pending		
 com.tcms.repository.EntityVersionView	repository	generated	Tcms.Http.Contract.EntityVersion	(027 B3)
 com.tcms.repository.ExecutionFacts	repository	pending		
 com.tcms.repository.FacetView	repository	generated	Tcms.Http.Contract.Facet	(027 B3)
 com.tcms.repository.FacetView.Value	repository	generated	Tcms.Http.Contract.Values	(027 B3)
-com.tcms.repository.FeatureImportController	repository	pending		
+com.tcms.repository.FeatureImportController	repository	ported	Tcms.Repository.Features.FeatureImportEndpoints	(027 B7)
 com.tcms.repository.FeatureImportPlan	repository	generated	Tcms.Http.Contract.FeatureImportPlan	
 com.tcms.repository.FeatureImportPlan.ImportRow	repository	generated	Tcms.Http.Contract.ImportRow	
-com.tcms.repository.FeatureImportPlan.Action	repository	pending		
+com.tcms.repository.FeatureImportPlan.Action	repository	generated	Tcms.Http.Contract.ImportRowAction	
 com.tcms.repository.FeatureImportPlan.SuiteAction	repository	generated	Tcms.Http.Contract.SuiteAction	
-com.tcms.repository.FeatureImportPlan.SuiteVerdict	repository	pending		
+com.tcms.repository.FeatureImportPlan.SuiteVerdict	repository	generated	Tcms.Http.Contract.SuiteActionAction	
 com.tcms.repository.FeatureImportPlan.ConditionAction	repository	generated	Tcms.Http.Contract.ConditionAction	
-com.tcms.repository.FeatureImportPlan.ConditionVerdict	repository	pending		
+com.tcms.repository.FeatureImportPlan.ConditionVerdict	repository	generated	Tcms.Http.Contract.ConditionActionAction	
 com.tcms.repository.FeatureImportPlan.Orphan	repository	generated	Tcms.Http.Contract.Orphan	
 com.tcms.repository.FeatureImportPlan.ImportTotals	repository	generated	Tcms.Http.Contract.ImportTotals	
 com.tcms.repository.FeatureImportRequest	repository	generated	Tcms.Http.Contract.FeatureImportRequest	
 com.tcms.repository.FeatureImportRequest.FeatureFile	repository	generated	Tcms.Http.Contract.FeatureFile	
-com.tcms.repository.FeatureImportRequest.OnExisting	repository	pending		
-com.tcms.repository.FeatureImportRequest.Mode	repository	pending		
-com.tcms.repository.FeatureImportService	repository	pending		
-com.tcms.repository.FeatureImportService.Outcome	repository	pending		
-com.tcms.repository.FeatureImportService.Outcome.NotFound	repository	pending		
-com.tcms.repository.FeatureImportService.Outcome.Invalid	repository	pending		
-com.tcms.repository.FeatureImportService.Outcome.Planned	repository	pending		
-com.tcms.repository.FeatureImportService.Keys	repository	pending		
-com.tcms.repository.FeatureImportService.ParsedFile	repository	pending		
-com.tcms.repository.FeatureImportService.Backgrounds	repository	pending		
-com.tcms.repository.FeatureImportService.Backgrounds.Entry	repository	pending		
-com.tcms.repository.GherkinBackfill	repository	pending		
-com.tcms.repository.GherkinBackfill.Context	repository	pending		
-com.tcms.repository.GherkinBackfill.Candidate	repository	pending		
-com.tcms.repository.GherkinBackfillReport	repository	pending		
-com.tcms.repository.GherkinBackfillReport.Outcome	repository	pending		
-com.tcms.repository.GherkinBackfillReport.Entry	repository	pending		
+com.tcms.repository.FeatureImportRequest.OnExisting	repository	generated	Tcms.Http.Contract.FeatureImportRequestOnExisting	
+com.tcms.repository.FeatureImportRequest.Mode	repository	generated	Tcms.Http.Contract.FeatureImportRequestMode	
+com.tcms.repository.FeatureImportService	repository	ported	Tcms.Repository.Features.FeatureImportService	(027 B7)
+com.tcms.repository.FeatureImportService.Outcome	repository	ported	Tcms.Repository.Features.ImportOutcome	adds Raced: a constraint violation on a raced key, answered 409 (027 B7)
+com.tcms.repository.FeatureImportService.Outcome.NotFound	repository	ported	Tcms.Repository.Features.ImportOutcome.NotFound	(027 B7)
+com.tcms.repository.FeatureImportService.Outcome.Invalid	repository	ported	Tcms.Repository.Features.ImportOutcome.Invalid	(027 B7)
+com.tcms.repository.FeatureImportService.Outcome.Planned	repository	ported	Tcms.Repository.Features.ImportOutcome.Planned	(027 B7)
+com.tcms.repository.FeatureImportService.Keys	repository	ported	Tcms.Repository.Features.FeatureImportService.Keys	(027 B7)
+com.tcms.repository.FeatureImportService.ParsedFile	repository	ported	Tcms.Repository.Features.FeatureImportService.ParsedFile	(027 B7)
+com.tcms.repository.FeatureImportService.Backgrounds	repository	ported	Tcms.Repository.Features.ImportPlanning	the pure rules (027 B7)
+com.tcms.repository.FeatureImportService.Backgrounds.Entry	repository	ported	Tcms.Repository.Features.ImportPlanning.BackgroundEntry	(027 B7)
+com.tcms.repository.GherkinBackfill	repository	ported	Tcms.Repository.Features.GherkinBackfill	service only; the verb is 033 (027 B7)
+com.tcms.repository.GherkinBackfill.Context	repository	ported	Tcms.Repository.Features.GherkinBackfill.Context	(027 B7)
+com.tcms.repository.GherkinBackfill.Candidate	repository	ported	Tcms.Repository.Features.GherkinBackfill.Candidate	(027 B7)
+com.tcms.repository.GherkinBackfillReport	repository	ported	Tcms.Repository.Features.GherkinBackfillReport	(027 B7)
+com.tcms.repository.GherkinBackfillReport.Outcome	repository	ported	Tcms.Repository.Features.GherkinBackfillReport.Outcome	(027 B7)
+com.tcms.repository.GherkinBackfillReport.Entry	repository	ported	Tcms.Repository.Features.GherkinBackfillReport.Entry	(027 B7)
 com.tcms.repository.GherkinParseResult	repository	generated	Tcms.Http.Contract.GherkinParseResult	
 com.tcms.repository.GherkinParseResult.ParsedBackground	repository	generated	Tcms.Http.Contract.ParsedBackground	
-com.tcms.repository.GherkinScenarios	repository	pending		
-com.tcms.repository.GherkinScenarios.Attempt	repository	pending		
-com.tcms.repository.GherkinScenarios.StepComment	repository	pending		
-com.tcms.repository.GherkinSyntaxException	repository	pending		
-com.tcms.repository.GherkinSyntaxException.Reason	repository	pending		
+com.tcms.repository.GherkinScenarios	repository	ported	Tcms.Repository.Features.GherkinScenarios	over the Gherkin NuGet package 43.1.1, D28 (027 B7)
+com.tcms.repository.GherkinScenarios.Attempt	repository	ported	Tcms.Repository.Features.GherkinScenarios.Attempt	(027 B7)
+com.tcms.repository.GherkinScenarios.StepComment	repository	ported	Tcms.Repository.Features.GherkinScenarios.StepComment	(027 B7)
+com.tcms.repository.GherkinSyntaxException	repository	ported	Tcms.Repository.Features.GherkinSyntaxException	(027 B7)
+com.tcms.repository.GherkinSyntaxException.Reason	repository	ported	Tcms.Repository.Features.GherkinRefusal	(027 B7)
 com.tcms.repository.HealthRecomputeOnLinksChanged	repository	pending		
 com.tcms.repository.HealthRecomputeOnResultsChanged	repository	pending		
 com.tcms.repository.HealthSignal	repository	ported	Tcms.Repository.Cases.HealthSignals	the contract enum is Tcms.Http.Contract.HealthSignal; the column per signal is an expression (027 B3)
@@ -1589,11 +1589,11 @@ com.tcms.repository.LifecycleLadder.Decision	repository	ported	Tcms.Repository.L
 com.tcms.repository.LifecycleLadder.Decision.Move	repository	ported	Tcms.Repository.LifecycleLadder.Decision.Move	(027 B2)
 com.tcms.repository.LifecycleLadder.Decision.Unchanged	repository	ported	Tcms.Repository.LifecycleLadder.Decision.Unchanged	(027 B2)
 com.tcms.repository.LifecycleLadder.Decision.Refused	repository	ported	Tcms.Repository.LifecycleLadder.Decision.Refused	(027 B2)
-com.tcms.repository.LifecycleStatus	repository	pending		
+com.tcms.repository.LifecycleStatus	repository	generated	Tcms.Http.Contract.LifecycleStatus	
 com.tcms.repository.OwnerStanding	repository	pending		
-com.tcms.repository.ParsedFeature	repository	pending		
-com.tcms.repository.ParsedFeature.ParsedScenario	repository	pending		
-com.tcms.repository.Priority	repository	pending		
+com.tcms.repository.ParsedFeature	repository	ported	Tcms.Repository.Features.ParsedFeature	(027 B7)
+com.tcms.repository.ParsedFeature.ParsedScenario	repository	ported	Tcms.Repository.Features.ParsedScenario	top-level in .NET (027 B7)
+com.tcms.repository.Priority	repository	generated	Tcms.Http.Contract.Priority	
 com.tcms.repository.ProposalAcceptedEvent	repository	ported	Tcms.Repository.Proposals.ProposalAcceptedEvent	payload member names pinned by ProposalAcceptedEventTests (027 B5)
 com.tcms.repository.ProposalLink	repository	ported	Tcms.Repository.Proposals.ProposalClaim	(027 B5)
 com.tcms.repository.ProposalRejectionRequest	repository	ported	Tcms.Repository.Proposals.ProposalRejectionBody	(027 B5)
@@ -1601,8 +1601,8 @@ com.tcms.repository.ProposalStatus	repository	generated	Tcms.Http.Contract.Propo
 com.tcms.repository.ProposalVerdict	repository	generated	Tcms.Http.Contract.ProposalVerdict	(027 B5)
 com.tcms.repository.RaisedSignalView	repository	generated	Tcms.Http.Contract.RaisedSignal	(027 B3)
 com.tcms.repository.SpecLinkage	repository	pending		
-com.tcms.repository.StepFormat	repository	pending		
-com.tcms.repository.StepKeyword	repository	pending		
+com.tcms.repository.StepFormat	repository	generated	Tcms.Http.Contract.StepFormat	
+com.tcms.repository.StepKeyword	repository	generated	Tcms.Http.Contract.StepKeyword	
 com.tcms.repository.StepSuggestionController	repository	ported	Tcms.Repository.Cases.StepSuggestionEndpoints	(027 B3)
 com.tcms.repository.StepSuggestionQuery	repository	dropped		a record of one string: StepSuggestionService.NeedleOf is the one thing that read it (027 B3)
 com.tcms.repository.StepSuggestionService	repository	ported	Tcms.Repository.Cases.StepSuggestionService	(027 B3)
@@ -2822,18 +2822,18 @@ com.tcms.repository.FeatureImportTest	repository	ported	Tcms.IntegrationTests.Re
 com.tcms.repository.FeatureImportTest.Preview	repository	ported	Tcms.IntegrationTests.Repository.FeatureImportTests	nested group, same class, name prefix (027 Q5)
 com.tcms.repository.FeatureImportTest.TheGate	repository	ported	Tcms.IntegrationTests.Repository.FeatureImportTests	nested group, same class, name prefix (027 Q5)
 com.tcms.repository.FeatureImportTest.Apply	repository	ported	Tcms.IntegrationTests.Repository.FeatureImportTests	nested group, same class, name prefix (027 Q5)
-com.tcms.repository.GherkinScenariosTest	repository	pending		
-com.tcms.repository.GherkinScenariosTest.RoundTrip	repository	pending		
-com.tcms.repository.GherkinScenariosTest.Constructs	repository	pending		
-com.tcms.repository.GherkinScenariosTest.AcceptedShapes	repository	pending		
-com.tcms.repository.GherkinScenariosTest.Refusals	repository	pending		
+com.tcms.repository.GherkinScenariosTest	repository	ported	Tcms.Repository.UnitTests.Features.GherkinScenariosTests	(027 B7)
+com.tcms.repository.GherkinScenariosTest.RoundTrip	repository	ported	Tcms.Repository.UnitTests.Features.GherkinScenariosTests	a group of tests in the one class (027 B7)
+com.tcms.repository.GherkinScenariosTest.Constructs	repository	ported	Tcms.Repository.UnitTests.Features.GherkinScenariosTests	a group of tests in the one class (027 B7)
+com.tcms.repository.GherkinScenariosTest.AcceptedShapes	repository	ported	Tcms.Repository.UnitTests.Features.GherkinScenariosTests	a group of tests in the one class (027 B7)
+com.tcms.repository.GherkinScenariosTest.Refusals	repository	ported	Tcms.Repository.UnitTests.Features.GherkinScenariosTests	a group of tests in the one class (027 B7)
 com.tcms.repository.HealthTileOrderTest	repository	pending		
 com.tcms.repository.HealthTileOrderTest.BySeverity	repository	pending		
 com.tcms.repository.HealthTileOrderTest.ByCount	repository	pending		
 com.tcms.repository.HealthTileOrderTest.Absent	repository	pending		
-com.tcms.repository.LifecycleLadderTest	repository	pending		
-com.tcms.repository.LifecycleLadderTest.Approve	repository	pending		
-com.tcms.repository.LifecycleLadderTest.Edit	repository	pending		
+com.tcms.repository.LifecycleLadderTest	repository	ported	Tcms.Repository.UnitTests.Suites.LifecycleLadderTests	ported in B2, ledgered in 027 B7
+com.tcms.repository.LifecycleLadderTest.Approve	repository	ported	Tcms.Repository.UnitTests.Suites.LifecycleLadderTests	ported in B2, ledgered in 027 B7
+com.tcms.repository.LifecycleLadderTest.Edit	repository	ported	Tcms.Repository.UnitTests.Suites.LifecycleLadderTests	ported in B2, ledgered in 027 B7
 com.tcms.repository.RaisedSignalTest	repository	pending		
 com.tcms.repository.RaisedSignalTest.Severities	repository	pending		
 com.tcms.repository.RaisedSignalTest.Order	repository	pending		

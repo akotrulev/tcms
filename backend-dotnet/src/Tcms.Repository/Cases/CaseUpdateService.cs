@@ -171,7 +171,7 @@ internal sealed class CaseUpdateService(
 
         var accepted = (CaseEdit.Outcome.Valid)validated;
         var now = time.GetUtcNow();
-        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        await using var transaction = await WriteTransaction.BeginAsync(db, cancellationToken);
 
         // §6g's edit-after-approval rule, RE_REVIEW arm. An ordinary edit cannot set the status, so this is the only way a save changes it.
         var unApproves = row.LifecycleStatus == nameof(Http.Contract.LifecycleStatus.APPROVED)

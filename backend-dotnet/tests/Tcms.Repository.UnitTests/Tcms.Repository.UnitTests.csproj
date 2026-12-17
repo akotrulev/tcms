@@ -13,6 +13,10 @@
     <ProjectReference Include="../../src/Tcms.Repository/Tcms.Repository.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <!-- The Java suite's own fixture: the contract with the Gherkin library, copied verbatim (plan 027 D2) -->
+    <None Include="Features/Gherkin/everything.feature" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
     <Using Include="NUnit.Framework" />
   </ItemGroup>
 </Project>

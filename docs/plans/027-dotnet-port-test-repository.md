@@ -6,7 +6,7 @@ steps, versions, drafts, quarantine, clone, attachments, conditions, bulk edits,
 operations this module owns answers for real on .NET, the case and suite review subjects are registered with
 `Tcms.Project`, and none of the 38 is left on the `501` stub.
 
-**Status:** B1, Q1–Q7 and B2–B6 built (2026-12-17); next: B7. `Tcms.Repository` and `Tcms.Repository.UnitTests` exist, the 19 tables are
+**Status:** B1, Q1–Q7 and B2–B7 built (2026-12-17); next: B8. `Tcms.Repository` and `Tcms.Repository.UnitTests` exist, the 19 tables are
 scaffolded, and the case and suite review subjects are registered (B1 As built; D10–D12). Q1 ported the three Java suite test classes
 (141 tests, proven on Java: 141/141), removed `Awaits-027` from 026's tests and left 138 of them red on 501 on .NET (D13, D14). Q2 ported
 the four case-read classes (list, search, detail, tags: 170 tests, proven on Java: 170/170) (D15). Q3 ported the case create and update classes
@@ -14,7 +14,7 @@ the four case-read classes (list, search, detail, tags: 170 tests, proven on Jav
 draft, version, step suggestion: 131 tests, proven on Java: 131/131); on .NET `.Repository.` is 597 tests, 582 red on `NotImplemented` and 15 anonymous-401 green (D17). Q5 ported the Gherkin, feature import and bulk classes (29 + 32 + 61 = 122 tests, proven on Java: 122/122, twice); on .NET `.Repository.` is
 719 tests, 698 red on `NotImplemented` and 21 anonymous-401 green (D19), and B4's gate now carries the `PUT …/status` tests that live in the bulk class (D18). Q6 ported conditions, AI proposals and attachments (159 tests, proven on Java: 159/159; D20), after which `.Repository.&TestCategory!~Awaits` was 870 tests, 844 red on `NotImplemented` and 26 green. Q7 ported case health and the dashboard (114 + 32 = 146 tests; the dashboard proven on Java: 32/32); on .NET `.Repository.&TestCategory!~Awaits` is 1,016 tests, 989 red (`NotImplementedException("B8")` for the 114 health tests, `501` for 31 of the dashboard's) and 27 green (D21). B2 ported the six suite operations, `LifecycleLadder` and the suite services (126/126 of its filter, 87.5% branches, 158 unit tests; D23); `SuiteCompositionVersionTests` is 15 red of 16 on case endpoints until B4–B6 (D14). Unverified: that 026's `GET /projects` `caseCount` agrees with the list's total (Q2 As
 built). The Java backend at `1564e33d` and its tests are the specification. It is not edited by any task here. Plan 026 is filed; its
-starting facts held and its decisions are read, not re-decided (026 D1). B3 ported the six case reads (list, detail, versions, cross-project search, tags, step suggestions): Q2's 170 and Q4's two read classes pass on .NET with B2's suite tests, 332/332 (D24); the health columns' rendering and tally are proven only by a throwaway test until Q7's tests run at B8. B4 ported the four case writes (create, update, delete, status) and the case-condition write half (D25): the gate filter is 536/536, 365 unit tests, 89.2% branches over the files it touched. B5 ported quarantine, clone, drafts, case attachments (the first upload endpoint) and AI proposals (thirteen operations; D26), with the storage probe at host start: its five classes are 140/140, the gate filter has no red row, 418 unit tests, 82.8% branches over the files it touched; the eight `Awaits-029` `Verifies_` tests still wait on 029's doc-page endpoints. B6 ported the conditions library (list, create, edit) and the bulk edit (four operations; D27): its three classes are 82/82 and 61/61 on first run, the gate filter (every class of B2–B6) is 809/809, 528 unit tests, 88.4% branches over the files it touched; `ConditionService`'s two import-only methods wait for B7.
+starting facts held and its decisions are read, not re-decided (026 D1). B3 ported the six case reads (list, detail, versions, cross-project search, tags, step suggestions): Q2's 170 and Q4's two read classes pass on .NET with B2's suite tests, 332/332 (D24); the health columns' rendering and tally are proven only by a throwaway test until Q7's tests run at B8. B4 ported the four case writes (create, update, delete, status) and the case-condition write half (D25): the gate filter is 536/536, 365 unit tests, 89.2% branches over the files it touched. B5 ported quarantine, clone, drafts, case attachments (the first upload endpoint) and AI proposals (thirteen operations; D26), with the storage probe at host start: its five classes are 140/140, the gate filter has no red row, 418 unit tests, 82.8% branches over the files it touched; the eight `Awaits-029` `Verifies_` tests still wait on 029's doc-page endpoints. B6 ported the conditions library (list, create, edit) and the bulk edit (four operations; D27): its three classes are 82/82 and 61/61 on first run, the gate filter (every class of B2–B6) is 809/809, 528 unit tests, 88.4% branches over the files it touched; `ConditionService`'s two import-only methods were B7's. B7 ported Gherkin parse, render, the `.feature` view and `.feature` import (four operations; D28): `CaseGherkinEndpointTests` + `FeatureImportTests` are 61/61 on their first run, the gate filter (every class of B2–B7) is 870/870, 641 unit tests, 82.9% branches over the files it touched (the `GherkinBackfill` orchestration is untested until 033's verb calls it).
 
 **Mode:** EXISTING — the Java backend is the behaviour authority (025 §2).
 
@@ -454,6 +454,18 @@ Reading 1: keep the switches as the plan wrote them and accept that a ninth vari
 is still visible on the span (`dry_run`).
 (3) *An unknown condition `type`.* The Java bound `type` as an enum, so an unparseable value was Spring's 400 before the service ran, with Spring's envelope. `ConditionBody.Type` is a string here (so `{}` can be told from `{"type":"PRE"}`), and an unknown value is the `type` field error beside `title` and `body`; `GET …/conditions?type=NOPE` is a 400 with `errors.type`, as Q6 asserts. Same status, this API's envelope (D25 (4)'s rule).
 (4) *A bulk write race.* The Java answered `OptimisticLockingFailureException` through `CaseController.onWriteRace` as a 409 `Problem.conflict()`. `BulkOutcome.Stale` answers `ProblemResults.Stale("case")`, the wording every other .NET write race uses.
+
+**D28 — B7's Gherkin package, a join-or-begin transaction, and five smaller differences (B7, 2026-12-17).**
+(1) *`Gherkin` 43.1.1 is not the Java's 42.0.1, and its parser is not the same shape.* D2 says to pin the latest stable from nuget.org: that is 43.1.1 (Cucumber.Messages 35.0.0, netstandard2.0), a major above the Java's 42.0.1. The Java reads an envelope stream and reports errors as `ParseError` messages beside a possibly present document; 43.x is the classic parser: `new Parser().Parse(TextReader)` returns
+a document or throws `CompositeParserException` whose `Errors[]` carry `(line:column): message` and a nullable `Location`. (`Parse(string)` takes a **file path**; every call here wraps the text in a `StringReader`.) So "no document" and "syntax error" arrive together, which matches the only way the Java code used the result (a null `Feature` meant refused). The refusal sentence is rebuilt from the first error:
+`Line L, column C: <message>` with the library's own `(L:C): ` prefix stripped. The library's *message text* is the library's, and can differ between 42 and 43 for the same bad line; Q5 asserts `type`, `line` and the `Line L, column C:` shape and not the message, and passes. Reading 1: pin 42.0.1 to keep every message byte-identical. Reading 2, **chosen** (D2's rule, and a downgrade would be a decision to keep an old parser for the length of the port): 43.1.1,
+with `GherkinScenariosTests` over the Java's own `everything.feature` as the contract with the library, so a later major that moves a construct fails there. The fixture round-trips, and every refusal the Java test names (outline with its line, two scenarios at the second's line, empty with no line, syntax with line and column) holds. Not compared: the wording of the library's own sentence for each malformed line.
+(2) *`WriteTransaction` joins an open transaction.* The Java `FeatureImportService` was one `@Transactional` that called the case, suite and condition services, each `@Transactional` and so joining it; a raced automation key rolled the whole folder back and answered `409`. The .NET write services each `BeginTransactionAsync`, which EF refuses on an open transaction. Reading 1: give the import a second code path that skips the services' transactions.
+Reading 2, **chosen**: `Tcms.Repository.WriteTransaction.BeginAsync` begins when none is open and otherwise joins it (commit and dispose are then the owner's, and a joined rollback throws). `CaseCreateService`, `CaseUpdateService`, `SuiteWriteService` (create) and `ConditionService` now open through it; their own `RollbackAsync` stays on the idempotency-race path, which an import never reaches (it sends no key). B8's recompute should use it too if it ever runs inside a caller's transaction.
+(3) *The 409 types.* The Java answered a raced key as `409` with the `duplicate-*` problem types; `ProblemResults.Conflict` is `about:blank` (025 D22). The titles are the Java's (`That key was taken`, `A Background step was created by somebody else`). Only the two constraints `test_case_automation_key_idx` and `condition_imported_key_idx` map to `409`; any other violation is a defect and reaches the 500 path with its cause.
+(4) *An absent or unknown `mode` / `onExisting`.* The Java bound the enums: an unknown value was Spring's `400`, an absent one the controller's. Both are one `400` here (title `That request could not be read`, `errors.mode` and `errors.onExisting`), checked before the project is looked up, so a caller with no grant who sends no mode hears about the mode first.
+(5) *`tcms.repository.feature_import.files` counts committed applies only*, once per file, `outcome` = `imported` (a row was created or updated), `refused` (every row refused) or `skipped`; a preview counts nothing (D27 (2)'s rule). `repository.gherkin.parse` is on the paste endpoint, not on each imported file (the import has `repository.feature_import.run`); neither carries step text, Gherkin source, a path or a file name.
+(6) *`GherkinBackfill` is a service with no caller.* The verb is 033's. Its decisions (`GherkinBackfillPlan`: live, already migrated, parse refusal, validation, the Background note) and the report are unit-tested; the orchestration (the candidate query, the per-project context, one transaction per case) is database-bound and runs in no gate until 033's verb is tested, so its 24 branches are 2 covered. Reading 1: a `Tcms.IntegrationTests` class for it, which is `qa-api-dotnet`'s and has no endpoint to drive; reading 2, **chosen**: leave it to 033's acceptance test and say so here.
 
 ## Open questions
 
@@ -1176,6 +1188,18 @@ suite.
   wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
 - **Not in B7:** the `migrate-gherkin-source` operator verb and the demo seeders (033).
 
+**As built (2026-12-17):**
+- `src/Tcms.Repository/Features/` (namespace `Tcms.Repository.Features`): `GherkinScenarios` (+ `.Render.cs`; pure; `Parse`, `ParseFeature`, `Render(TestCase)`, `RenderInput`, `Render(GherkinParsed, featureName)`; over `Gherkin` 43.1.1, D28 (1)), `GherkinSyntaxException` + `GherkinRefusal` (type `gherkin-syntax|outline|many-scenarios|empty`, title and optional line), `GherkinRecords` (`GherkinStep`, `BackgroundStep`, `GherkinParsed`, `ParsedFeature`, `ParsedScenario`),
+  `ImportPlanning` (pure: request bounds, the `bg:` hash, `KeepStepIds`, `CaseRequestOf`, `Totals`), `FeatureImportService` (plan in either mode, apply in one `WriteTransaction`, every write through the case, suite and condition services; the provenance triple through `TestCase.RecordImport`), `FeatureImportBodies` (`FeatureImportBody`, `ImportInput`, `ImportOutcome` with `Raced`), `FeatureImportEndpoints` (`MapFeatureImportEndpoints()`
+  in `TcmsApp`, `Respond` maps outcomes), `GherkinBackfill` + `GherkinBackfillPlan` + `GherkinBackfillReport` (service only, D28 (6)). `Cases/CaseEndpoints.Gherkin.cs` (`MapGherkin`: `parse-gherkin` reads `HttpRequest.Body` by hand under a 256 KiB + 1 cap, `text/plain` only; `render-gherkin`; `feature` with `Content-Disposition: inline; filename="<KEY>.feature"`), `CaseDetailService.ParseGherkinAsync`/`RenderGherkinAsync`. The four stubs are gone.
+  Also: `WriteTransaction` (D28 (2)), `ConditionService.CreateImportedAsync`/`RetitleImportedAsync`, `ConditionLibrary.FindLiveImportedInProjectAsync`, `TestCase.RecordImport`, and in `Tcms.Http` `ProblemResults.Gherkin`, `PasteTooLarge` and a `BadRequest(title, detail, errors)` overload. `Directory.Packages.props`: `Gherkin` 43.1.1.
+- Signals: spans `repository.gherkin.parse` (company, project, user ids, `outcome` = `parsed` or the refusal `type`) and `repository.feature_import.run` (ids, `mode`, `outcome`); counter `tcms.repository.feature_import.files` (`{file}`, `outcome`; D28 (5)). No step text, Gherkin source, path or file name in any attribute or log.
+- Tests: `Tcms.Repository.UnitTests` 528 → 641 (`Features/GherkinScenariosTests` over the copied `everything.feature`, `ImportPlanningTests`, `FeatureImportBodiesTests`, `GherkinBackfillTests`, `GherkinEndpointsTests`, `TestCaseImportStampTests`); `Tcms.Http.UnitTests` 104 → 108 (`GherkinProblemResultsTests`). Ledger: 43 rows moved off `pending`: B7's own Java types and their test class, the five shared enums, `DimensionKeys` (B3) and `LifecycleLadderTest` (B2), which those tasks left `pending`.
+- Gate: build 0 warnings; `dotnet format --verify-no-changes` clean; `Tcms.Repository.UnitTests` 641/641; `CaseGherkinEndpointTests` + `FeatureImportTests` 61/61 on the first run; the gate filter (every class of B2–B7, no `Awaits`) **870/870**; `Tcms.Http.UnitTests` 108/108, `Tcms.ArchitectureTests` 37/37, `Tcms.Server.UnitTests` 56/56; `check.py` ok (repository: 30 pending, from 73). Branch coverage over the files B7 touched, unit + the gate filter merged: **82.9% (496 of 598)**;
+  without `GherkinBackfill.cs` (D28 (6)) 86.1% (494 of 574). Weakest: `GherkinBackfill` 2 of 24, `CaseDetailService` 37 of 52 (B3's arms, not B7's), `WriteTransaction` 6 of 8 (the owned begin and the joined rollback need a connection).
+- Not verified: the library's own syntax-error wording against Java's (D28 (1)); `GherkinBackfill` against a database; an import of the 500-scenario cap through the database (a unit test of the bound only); the two raced-key `409`s (no test races two imports; the constraint-name mapping is read, not run).
+- Divergences: D28.
+
 ### B8 — Case health, its job and handlers, and the dashboard
 
 **Stack:** `be` · **Agent:** `be-dotnet`
@@ -1316,60 +1340,9 @@ What runs together: nothing. Every task shares one solution and one build tree, 
 | B8 | `be` | `be-dotnet` | B7 | — | ~130k |
 | G1 | `be` | `be-dotnet` | B8 | — | ~125k |
 
-B1, Q1–Q7, B2, B3, B4, B5 and B6 have landed; every prompt below is live.
+B1, Q1–Q7, B2, B3, B4, B5, B6 and B7 have landed; every prompt below is live.
 
 ---
-
-### B7 — Gherkin: parse, render, a case as a .feature, and .feature import (be-dotnet, be)
-
-````
-Depends on: B6
-Agent: be-dotnet · Stack: be
-
-You are `be-dotnet`. Task B7 of docs/plans/027-dotnet-port-test-repository.md: Gherkin parsing and rendering, the
-.feature view of a case, and .feature import.
-
-Read, in this order:
-1. CLAUDE.md, then docs/agent-context/be-dotnet.md.
-2. This plan: §3 (B7's operations), §4 (B7's signals), D2, D7, task B7, B6's As built, and
-   "Close-out — every task". Plan 025 D22.
-3. Q5's CaseGherkinEndpointTests and FeatureImportTests.
-4. The Gherkin package's API on nuget.org (the cucumber/gherkin .NET build), and backend/gradle/libs.versions.toml:50-66
-   (why the Java chose the standalone parser).
-5. The Java, as you port each: backend/src/main/java/com/tcms/repository/GherkinScenarios, CaseRenderer,
-   FeatureImportService, FeatureImportController, FeatureImportPlan, FeatureImportRequest, ParsedFeature,
-   GherkinSyntaxException, GherkinParseResult, GherkinBackfill, GherkinBackfillReport, CaseController
-   (parseGherkin, renderGherkin, feature); unit test GherkinScenariosTest.
-
-Deliverable: CaseGherkinEndpointTests and FeatureImportTests pass on .NET. POST …/cases/parse-gherkin,
-POST …/cases/render-gherkin, GET …/cases/{caseId}/feature (CaseEndpoints.Gherkin.cs) and POST
-/projects/{projectId}/feature-imports are ported and off the stub table. Tcms.Repository.UnitTests ports
-GherkinScenariosTest and covers GherkinBackfill's branches. Spans repository.gherkin.parse,
-repository.feature_import.run; metric tcms.repository.feature_import.files (outcome).
-
-Traps:
-- Pin Gherkin in Directory.Packages.props at the latest stable read from nuget.org. If its major differs from the
-  Java's 42.0.1 and a fixture parses differently, record a dated D<n>; the tests are the judge (D2).
-- parse-gherkin reads a text/plain body (HttpRequest.Body, no model binding); feature writes text/plain.
-- The four Gherkin refusals carry the code as `type` and the position as `line` (025 D22).
-- No step text or Gherkin source in any attribute or log message (026 §4).
-- B6 left `ConditionService.createImported` and `retitleImported` (gateless, package-private in Java) and `ConditionRepository.findLiveImportedInProject` to you: add them to `Tcms.Repository.Conditions.ConditionService` (internal) and `Suites/ConditionLibrary`. `Condition.CreateImported`, `ConditionEdit.Validate(ConditionBody)` and the
-  `condition.created`/`condition.updated` audit rows are ported (B6 As built).
-- The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the
-  gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
-  wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
-
-Gate (own tests): from backend-dotnet/, `dotnet build Tcms.slnx`, `dotnet format Tcms.slnx --verify-no-changes`,
-`dotnet test tests/Tcms.Repository.UnitTests`, `dotnet test tests/Tcms.IntegrationTests --filter
-"FullyQualifiedName~.Repository.&FullyQualifiedName!~.Repository.CaseHealthRecompute&FullyQualifiedName!~.Repository.DashboardEndpoint&TestCategory!~Awaits"`
-(every class of B2–B7 green), the coverage floor over the files B7 touched, from the repo root `uv run
-scripts/dotnet-port/check.py`. Do not run the unfiltered suite.
-
-Not in B7: the migrate-gherkin-source operator verb and the demo seeders (033).
-
-Commit: `feat(dotnet): gherkin parse, render, feature view and import (027 B7)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### B8 — Case health, its job and handlers, and the dashboard (be-dotnet, be)
 
@@ -1411,6 +1384,7 @@ Traps:
 - The 14 fact queries stay SQL from queries.tsv (ApprovalFacts.java:108, CaseCompleteness.java:162,
   ConditionDrift.java:121, DocumentationFacts.java:120/222/224, ExecutionFacts.java:204/332, OwnerStanding.java:141,
   SpecLinkage.java:176), company_id = @company kept (D5).
+- B7's `Tcms.Repository.WriteTransaction.BeginAsync(db, ct)` begins a transaction or joins the open one (D28 (2)); use it for the recompute's own transaction, so a caller's transaction is joined and never nested (EF throws on nested `BeginTransactionAsync`).
 - The per-company catch is CompanyJobScope's (025 D36); do not add one. A handler's payload is read into this
   module's own type.
 - .NET 10's BackgroundService runs ExecuteAsync off-thread: tests await ExecuteTask.WaitAsync(timeout).

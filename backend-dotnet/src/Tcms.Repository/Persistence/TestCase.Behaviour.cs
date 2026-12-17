@@ -91,6 +91,20 @@ public sealed partial class TestCase
         LockVersion++;
     }
 
+    /// <summary>
+    /// The provenance triple of a <c>.feature</c> import, the one writer of it. Not authored content, so it is not on <see cref="CaseEdit"/> and has no
+    /// business in a version. <paramref name="source"/> is the scenario's text at this import: the value the NEXT import compares against to answer
+    /// "unchanged since import". Stamps <c>updated_at</c> and not <c>updated_by</c>, as the Java did.
+    /// </summary>
+    internal void RecordImport(string source, string path, int line, DateTimeOffset now)
+    {
+        ImportedSource = source;
+        ImportedPath = path;
+        ImportedLine = line;
+        UpdatedAt = now.UtcDateTime;
+        LockVersion++;
+    }
+
     public void ReturnToDraftWithEdit() => LifecycleStatus = Draft;
 
     /// <summary>Stamped by the same save as the edit that decided it.</summary>

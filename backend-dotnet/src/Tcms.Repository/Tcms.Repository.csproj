@@ -11,6 +11,9 @@
     <ProjectReference Include="../Tcms.Project/Tcms.Project.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <PackageReference Include="Gherkin" />
+  </ItemGroup>
+  <ItemGroup>
     <InternalsVisibleTo Include="Tcms.Repository.UnitTests" />
   </ItemGroup>
 </Project>

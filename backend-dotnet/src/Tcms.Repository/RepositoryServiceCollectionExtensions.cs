@@ -6,6 +6,7 @@ using Tcms.Repository.Attachments;
 using Tcms.Repository.Bulk;
 using Tcms.Repository.Cases;
 using Tcms.Repository.Conditions;
+using Tcms.Repository.Features;
 using Tcms.Repository.Health;
 using Tcms.Repository.Health.Pending;
 using Tcms.Repository.Lifecycle;
@@ -67,6 +68,8 @@ public static class RepositoryServiceCollectionExtensions
         services.AddScoped<TagService>();
         services.AddScoped<StepSuggestionService>();
         services.AddScoped<CrossProjectSearchService>();
+        services.AddScoped<FeatureImportService>();
+        services.AddScoped<GherkinBackfill>();
         services.TryAddScoped<ICaseHealthRecompute, PendingCaseHealthRecompute>();
         services.TryAddScoped<IExecutionFacts, PendingExecutionFacts>();
         services.TryAddScoped<IApprovalFacts, PendingApprovalFacts>();

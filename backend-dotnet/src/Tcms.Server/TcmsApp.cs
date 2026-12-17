@@ -12,6 +12,7 @@ using Tcms.Repository;
 using Tcms.Repository.Attachments;
 using Tcms.Repository.Cases;
 using Tcms.Repository.Conditions;
+using Tcms.Repository.Features;
 using Tcms.Repository.Proposals;
 using Tcms.Repository.Suites;
 using Tcms.Storage;
@@ -86,6 +87,7 @@ public static class TcmsApp
             .MapCrossProjectSearchEndpoints()
             .MapTagEndpoints()
             .MapStepSuggestionEndpoints()
+            .MapFeatureImportEndpoints()
             .MapContractStubs(await ContractDocument.LoadEmbeddedAsync(cancellationToken));
         return app;
     }

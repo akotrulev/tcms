@@ -52,6 +52,15 @@ internal static class RepositoryTelemetry
     /// <summary>Whether the request was a preview.</summary>
     public const string DryRun = "dry_run";
 
+    /// <summary>One pasted scenario read by <c>parse-gherkin</c>; tagged with its outcome (<c>parsed</c> or the refusal's <c>type</c>). The text is never an attribute.</summary>
+    public const string GherkinParseSpan = "repository.gherkin.parse";
+
+    /// <summary>One <c>.feature</c> import, from the gate to the commit; tagged with <see cref="ImportMode"/> and its outcome. No path, feature or scenario name.</summary>
+    public const string FeatureImportRunSpan = "repository.feature_import.run";
+
+    /// <summary><c>PREVIEW</c> or <c>APPLY</c>.</summary>
+    public const string ImportMode = "mode";
+
     private static readonly ModuleTelemetry Module = TcmsTelemetry.For("Repository");
 
     /// <summary>Cases created, updated, deleted or moved, by <see cref="Operation"/>; a refused or replayed write is not counted, since nothing was written.</summary>
@@ -72,6 +81,13 @@ internal static class RepositoryTelemetry
     /// </summary>
     public static readonly Counter<long> BulkItems = Module.Meter.CreateCounter<long>(
         "tcms.repository.bulk.items", "{case}", "Cases in committed bulk operations, by action and verdict.");
+
+    /// <summary>
+    /// The files of each COMMITTED import, by what became of each (<c>imported</c>, <c>skipped</c> or <c>refused</c>). A preview is not counted:
+    /// it wrote nothing, and the SPA previews before every apply.
+    /// </summary>
+    public static readonly Counter<long> FeatureImportFiles = Module.Meter.CreateCounter<long>(
+        "tcms.repository.feature_import.files", "{file}", "Files in committed .feature imports, by outcome.");
 
     public static ActivitySource Source => Module.Source;
 }

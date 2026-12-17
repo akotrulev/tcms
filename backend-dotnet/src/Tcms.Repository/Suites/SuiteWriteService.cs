@@ -121,7 +121,7 @@ internal sealed class SuiteWriteService(
         var edit = ((SuiteEdit.Outcome.Valid)validated).Edit;
         var companyId = CompanyId;
         var now = time.GetUtcNow();
-        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        await using var transaction = await WriteTransaction.BeginAsync(db, cancellationToken);
 
         // AFTER validation, so a rejected payload does not burn a number: the counter only moves forward.
         var allocated = await displayKeys.AllocateAsync(DisplayKeyEntityType.Suite, 1, cancellationToken);
