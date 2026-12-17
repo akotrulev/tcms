@@ -1179,37 +1179,37 @@ com.tcms.project.StatusKind	project	generated	Tcms.Http.Contract.StatusKind	the 
 com.tcms.project.TeamDirectory	project	ported	Tcms.Project.ITeamDirectory	implemented by Tcms.Identity.IdentityTeamDirectory (026 B2)
 com.tcms.project.TrackerBindingDirectory	project	ported	Tcms.Project.ITrackerBindingDirectory	PendingTrackerBindingDirectory (NotImplementedException "029") until plan 029 (026 B8)
 com.tcms.project.TrackerBindingDirectory.TrackerTarget	project	ported	Tcms.Project.TrackerTarget	(026 B8)
-com.tcms.provisioning.CompanyProvisioningService	provisioning	pending		
-com.tcms.provisioning.CompanyProvisioningService.AdminOutcome	provisioning	pending		
-com.tcms.provisioning.CompanyProvisioningService.ProjectOutcome	provisioning	pending		
-com.tcms.provisioning.ExportCompanyCommand	provisioning	pending		
-com.tcms.provisioning.ExportCompanyCommand.Arguments	provisioning	pending		
-com.tcms.provisioning.ExportCompanyResult	provisioning	pending		
-com.tcms.provisioning.ExportCompanyService	provisioning	pending		
-com.tcms.provisioning.ExportCompanyService.BlobRef	provisioning	pending		
-com.tcms.provisioning.ExportManifest	provisioning	pending		
-com.tcms.provisioning.ExportManifest.CompanyRef	provisioning	pending		
-com.tcms.provisioning.ExportManifest.TableEntry	provisioning	pending		
-com.tcms.provisioning.ExportManifest.ExcludedTable	provisioning	pending		
-com.tcms.provisioning.ExportManifest.BlobSummary	provisioning	pending		
-com.tcms.provisioning.ExportManifest.MissingBlob	provisioning	pending		
-com.tcms.provisioning.ExportManifest.OrphanBlob	provisioning	pending		
-com.tcms.provisioning.ExportRedactions	provisioning	pending		
-com.tcms.provisioning.ExportTables	provisioning	pending		
-com.tcms.provisioning.ExportTables.Exclusion	provisioning	pending		
-com.tcms.provisioning.GrantInstanceAdminCommand	provisioning	pending		
-com.tcms.provisioning.GrantInstanceAdminResult	provisioning	pending		
-com.tcms.provisioning.GrantInstanceAdminResult.Outcome	provisioning	pending		
-com.tcms.provisioning.GrantInstanceAdminService	provisioning	pending		
-com.tcms.provisioning.IssueInvitationCommand	provisioning	pending		
-com.tcms.provisioning.IssueInvitationResult	provisioning	pending		
-com.tcms.provisioning.IssueInvitationResult.Outcome	provisioning	pending		
-com.tcms.provisioning.IssueInvitationService	provisioning	pending		
-com.tcms.provisioning.OperatorCommands	provisioning	pending		
-com.tcms.provisioning.ProvisionCompanyCommand	provisioning	pending		
-com.tcms.provisioning.ProvisionCompanyRequest	provisioning	pending		
-com.tcms.provisioning.ProvisionCompanyRequest.FirstProject	provisioning	pending		
-com.tcms.provisioning.ProvisionCompanyResult	provisioning	pending		
+com.tcms.provisioning.CompanyProvisioningService	provisioning	ported	Tcms.Provisioning.CompanyProvisioningService	runs in the scope of the company it provisions, whose id the command decides; actor parameter dropped, no caller has one (026 D50) (026 B9)
+com.tcms.provisioning.CompanyProvisioningService.AdminOutcome	provisioning	dropped		a tuple inside CompanyProvisioningService (026 B9)
+com.tcms.provisioning.CompanyProvisioningService.ProjectOutcome	provisioning	dropped		a tuple inside CompanyProvisioningService (026 B9)
+com.tcms.provisioning.ExportCompanyCommand	provisioning	ported	Tcms.Provisioning.ExportCompanyCommand	exit codes and catch-all live in OperatorCommandRunner (026 B9)
+com.tcms.provisioning.ExportCompanyCommand.Arguments	provisioning	dropped		a tuple from ExportCompanyCommand.Parse (026 B9)
+com.tcms.provisioning.ExportCompanyResult	provisioning	ported	Tcms.Provisioning.ExportCompanyResult	(026 B9)
+com.tcms.provisioning.ExportCompanyService	provisioning	ported	Tcms.Provisioning.ExportCompanyService	split: reads in ExportReader, zip entries in ExportArchiveWriter, bytes and reconciliation in ExportBlobs (026 B9)
+com.tcms.provisioning.ExportCompanyService.BlobRef	provisioning	ported	Tcms.Provisioning.ExportBlobRef	(026 B9)
+com.tcms.provisioning.ExportManifest	provisioning	ported	Tcms.Provisioning.ExportManifest	schemaVersion is the head script's number from schema_versions (026 D49) (026 B9)
+com.tcms.provisioning.ExportManifest.CompanyRef	provisioning	ported	Tcms.Provisioning.ExportManifest.CompanyRef	(026 B9)
+com.tcms.provisioning.ExportManifest.TableEntry	provisioning	ported	Tcms.Provisioning.ExportManifest.TableEntry	(026 B9)
+com.tcms.provisioning.ExportManifest.ExcludedTable	provisioning	ported	Tcms.Provisioning.ExportManifest.ExcludedTable	(026 B9)
+com.tcms.provisioning.ExportManifest.BlobSummary	provisioning	ported	Tcms.Provisioning.ExportManifest.BlobSummary	(026 B9)
+com.tcms.provisioning.ExportManifest.MissingBlob	provisioning	ported	Tcms.Provisioning.ExportManifest.MissingBlob	(026 B9)
+com.tcms.provisioning.ExportManifest.OrphanBlob	provisioning	ported	Tcms.Provisioning.ExportManifest.OrphanBlob	(026 B9)
+com.tcms.provisioning.ExportRedactions	provisioning	ported	Tcms.Provisioning.ExportRedactions	DELIBERATELY_KEPT lives in the harness, ExportCoverage.KeptOnPurpose (026 D21) (026 B9)
+com.tcms.provisioning.ExportTables	provisioning	ported	Tcms.Provisioning.ExportTables	excludes schema_versions where the Java excluded flyway_schema_history (026 B9)
+com.tcms.provisioning.ExportTables.Exclusion	provisioning	ported	Tcms.Provisioning.ExportExclusion	string constants, the Java enum's names (026 B9)
+com.tcms.provisioning.GrantInstanceAdminCommand	provisioning	ported	Tcms.Provisioning.GrantInstanceAdminCommand	(026 B9)
+com.tcms.provisioning.GrantInstanceAdminResult	provisioning	ported	Tcms.Provisioning.GrantInstanceAdminResult	one nested record per outcome (026 B9)
+com.tcms.provisioning.GrantInstanceAdminResult.Outcome	provisioning	dropped		the nested records of GrantInstanceAdminResult are the outcomes (026 B9)
+com.tcms.provisioning.GrantInstanceAdminService	provisioning	ported	Tcms.Provisioning.GrantInstanceAdminService	the choice is the pure Decide, which keeps the actor (026 D50) (026 B9)
+com.tcms.provisioning.IssueInvitationCommand	provisioning	ported	Tcms.Provisioning.IssueInvitationCommand	(026 B9)
+com.tcms.provisioning.IssueInvitationResult	provisioning	ported	Tcms.Provisioning.IssueInvitationResult	one nested record per outcome (026 B9)
+com.tcms.provisioning.IssueInvitationResult.Outcome	provisioning	dropped		the nested records of IssueInvitationResult are the outcomes (026 B9)
+com.tcms.provisioning.IssueInvitationService	provisioning	ported	Tcms.Provisioning.IssueInvitationService	the slug is resolved by CompanyLookup in the command, the member in the company's scope (026 B9)
+com.tcms.provisioning.OperatorCommands	provisioning	ported	Tcms.Provisioning.OperatorCommands	the names only; which arguments name one is Tcms.Server.OperatorVerbs; seed-demo-data and migrate-gherkin-source are 033's (026 B9)
+com.tcms.provisioning.ProvisionCompanyCommand	provisioning	ported	Tcms.Provisioning.ProvisionCompanyCommand	(026 B9)
+com.tcms.provisioning.ProvisionCompanyRequest	provisioning	ported	Tcms.Provisioning.ProvisionCompanyRequest	(026 B9)
+com.tcms.provisioning.ProvisionCompanyRequest.FirstProject	provisioning	ported	Tcms.Provisioning.FirstProjectRequest	(026 B9)
+com.tcms.provisioning.ProvisionCompanyResult	provisioning	ported	Tcms.Provisioning.ProvisionCompanyResult	(026 B9)
 com.tcms.reporting.AggregateExecutionReport	reporting	pending		
 com.tcms.reporting.AggregateExecutionReport.Totals	reporting	pending		
 com.tcms.reporting.AggregateExecutionReport.StatusRow	reporting	pending		
@@ -1741,7 +1741,7 @@ com.tcms.storage.StoredBlob	storage	ported	Tcms.Storage.StoredBlob	a sealed clas
 com.tcms.tenancy.AsyncTenancyConfiguration	tenancy	dropped		Spring @EnableAsync/@EnableScheduling configuration; replaced by DI registration in AddTcmsTenancy (the OutboxDispatcherService hosted service) and Tcms.Tenancy.Jobs.CompanyJobScope (B5)
 com.tcms.tenancy.AuditEvent	tenancy	scaffolded	Tcms.Tenancy.Persistence.AuditEvent	mapping scaffolded (B4); record() is a later behaviour partial
 com.tcms.tenancy.AuditEventRepository	tenancy	dropped		Spring Data interface; reads are LINQ over db.Set<AuditEvent>() — pageForProject/pageForCompany port with the audit-log endpoints' module plan, which owns their callers (B5)
-com.tcms.tenancy.Company	tenancy	scaffolded	Tcms.Tenancy.Persistence.Company	mapping scaffolded (B4); status is a string column, lock_version the concurrency token; provision/suspend/rename are a later behaviour partial
+com.tcms.tenancy.Company	tenancy	scaffolded	Tcms.Tenancy.Persistence.Company	mapping scaffolded (B4); status is a string column, lock_version the concurrency token; Provision is Company.Behaviour (026 B9); suspend and rename come with the surface that does them
 com.tcms.tenancy.CompanyAwareTransactionManager	tenancy	ported	Tcms.Tenancy.Persistence.CompanyConnectionInterceptor	GUC on every connection open, not per transaction; no company throws CompanyContextMissingException (D7)
 com.tcms.tenancy.CompanyContext	tenancy	ported	Tcms.Tenancy.CompanyContext	a DI-scoped value set once (EnterCompany/EnterInstance) behind ICompanyContext; no ThreadLocal or AsyncLocal (plan 025 §5)
 com.tcms.tenancy.CompanyContext.Scope	tenancy	dropped		the DI scope is the scope guard: the value dies with it, so there is no previous company to restore (plan 025 §5)
@@ -1753,7 +1753,7 @@ com.tcms.tenancy.CompanyStatus	tenancy	ported	Tcms.Tenancy.Persistence.CompanySt
 com.tcms.tenancy.DisplayKeys	tenancy	ported	Tcms.Tenancy.DisplayKeys	IDisplayKeys over one UPDATE key_sequence … RETURNING through the scope's TcmsDbContext, so it joins the caller's transaction (B5)
 com.tcms.tenancy.DisplayKeys.EntityType	tenancy	ported	Tcms.Tenancy.DisplayKeyEntityType	top-level type; B5 maps members to key_sequence.entity_type
 com.tcms.tenancy.DisplayKeys.Allocation	tenancy	ported	Tcms.Tenancy.DisplayKeyAllocation	T1 pre-filled generated → Tcms.Http.Contract.Allocation by name, but that schema is staffing's person allocation, not this (B3, 2026-12-16)
-com.tcms.tenancy.InstanceAuditEvent	tenancy	scaffolded	Tcms.Tenancy.Persistence.InstanceAuditEvent	mapping scaffolded (B4); not ICompanyOwned: its company_id is nullable data, not the owner
+com.tcms.tenancy.InstanceAuditEvent	tenancy	scaffolded	Tcms.Tenancy.Persistence.InstanceAuditEvent	mapping scaffolded (B4); not ICompanyOwned: its company_id is nullable data, not the owner; Record is InstanceAuditEvent.Behaviour (026 B9)
 com.tcms.tenancy.InstanceAuditEventRepository	tenancy	dropped		Spring Data interface; findByCompanyIdOrderByOccurredAtDesc is LINQ over db.Set<InstanceAuditEvent>() with its caller, the operator verbs' plan (B5)
 com.tcms.tenancy.Outbox	tenancy	ported	Tcms.Tenancy.Outbox	IOutbox; adds the row to the caller's unit of work rather than refusing outside a transaction (D25, D32) (B5)
 com.tcms.tenancy.OutboxDispatcher	tenancy	ported	Tcms.Tenancy.OutboxDispatcher	one company per scope; three transactions per event; refuses an open transaction (B5)
@@ -2570,7 +2570,7 @@ com.tcms.provisioning.CompanyProvisioningServiceTest.FirstProject	provisioning	p
 com.tcms.provisioning.CompanyProvisioningServiceTest.Idempotence	provisioning	ported	Tcms.IntegrationTests.Provisioning.ProvisionCompanyVerbTests	nested group, same class (026 Q7)
 com.tcms.provisioning.CompanyProvisioningServiceTest.MultiCompany	provisioning	ported	Tcms.IntegrationTests.Provisioning.ProvisionCompanyVerbTests	nested group, same class (026 Q7)
 com.tcms.provisioning.CompanyProvisioningServiceTest.Validation	provisioning	ported	Tcms.IntegrationTests.Provisioning.ProvisionCompanyVerbTests	nested group, same class (026 Q7)
-com.tcms.provisioning.ExportCompanyCommandTest	provisioning	pending		
+com.tcms.provisioning.ExportCompanyCommandTest	provisioning	ported	Tcms.Provisioning.UnitTests.ExportCompanyCommandTests	theVerbIsRegistered is OperatorCommandsTests (026 B9)
 com.tcms.provisioning.ExportCompanyTest	provisioning	ported	Tcms.IntegrationTests.Provisioning.ExportCompanyVerbTests	through the verb, a company staged per test; the two context refusals are service-internal, left to B9 unit tests (026 D21); manifest read as JSON (026 Q7)
 com.tcms.provisioning.ExportRedactionSweepTest	provisioning	ported	Tcms.IntegrationTests.Provisioning.ExportRedactionSweepTests	computed from information_schema against the manifest's redactedColumns/excludedTables; DELIBERATELY_KEPT is Harness/ExportCoverage.KeptOnPurpose; everyKeepCarriesAReason not ported (026 D21) (026 Q7)
 com.tcms.provisioning.ExportTablesTest	provisioning	ported	Tcms.IntegrationTests.Provisioning.ExportTablesTests	computed from pg_tables/pg_policies against an archive's manifest (Harness/ExportCoverage) (026 Q7)
@@ -2582,10 +2582,10 @@ com.tcms.provisioning.GrantInstanceAdminServiceTest.Reach	provisioning	ported	Tc
 com.tcms.provisioning.IssueInvitationServiceTest	provisioning	ported	Tcms.IntegrationTests.Provisioning.IssueInvitationVerbTests	through the verb; links redeemed through IInvitationService (Harness/InvitationFlow) (026 Q7)
 com.tcms.provisioning.IssueInvitationServiceTest.Replacing	provisioning	ported	Tcms.IntegrationTests.Provisioning.IssueInvitationVerbTests	nested group, same class (026 Q7)
 com.tcms.provisioning.IssueInvitationServiceTest.Refusals	provisioning	ported	Tcms.IntegrationTests.Provisioning.IssueInvitationVerbTests	nested group, same class (026 Q7)
-com.tcms.provisioning.OperatorCommandsTest	provisioning	pending		
-com.tcms.provisioning.OperatorCommandsTest.Recognises	provisioning	pending		
-com.tcms.provisioning.OperatorCommandsTest.LeavesServerStarts	provisioning	pending		
-com.tcms.provisioning.ProvisionCompanyCommandTest	provisioning	pending		
+com.tcms.provisioning.OperatorCommandsTest	provisioning	ported	Tcms.Server.UnitTests.OperatorVerbsTests	the dispatch is the host's; that every verb has a command is Tcms.Provisioning.UnitTests.OperatorCommandsTests (026 B9)
+com.tcms.provisioning.OperatorCommandsTest.Recognises	provisioning	ported	Tcms.Server.UnitTests.OperatorVerbsTests	nested group, same class (026 B9)
+com.tcms.provisioning.OperatorCommandsTest.LeavesServerStarts	provisioning	ported	Tcms.Server.UnitTests.OperatorVerbsTests	nested group, same class (026 B9)
+com.tcms.provisioning.ProvisionCompanyCommandTest	provisioning	ported	Tcms.Provisioning.UnitTests.ProvisionCompanyCommandTests	(026 B9)
 com.tcms.reporting.AggregateExecutionCrossCheckTest	reporting	pending		
 com.tcms.reporting.AggregateExecutionCrossCheckTest.Asymmetries	reporting	pending		
 com.tcms.reporting.AggregateSelectionTest	reporting	pending		

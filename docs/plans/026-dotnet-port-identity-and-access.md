@@ -61,12 +61,15 @@ as the public `IReviewLadder` for 027–029 (D45), `ITrackerBindingDirectory` pe
 `.Project.&!~Awaits` 174/174, `.Auth.|.Identity.` 500/504 (the 4 reds are `Awaits-030`); every `project` ledger row but
 `ClientContactRef` (032) is non-pending; stubs 240 of 310. The coverage floor over B8's files is not met (56.2%):
 `ReviewService`'s writes are reached only by `Awaits-*` tests, and B8's span and metric have no emitter until 027/028 (D46).
-Next: B9; every task runs one after another. Built but unverified: LDAP StartTLS and `objectGUID` subjects, GitLab and
+B9 (2026-12-17): the four provisioning verbs are ported (`provision-company`, `grant-instance-admin`, `issue-invitation`,
+`export-company`), run as the owner on a host that is never started (D48); Q7 is 57/58 on .NET, the one red an assertion no
+correct manifest can pass (D47); every `provisioning` ledger row is non-pending; 88.1% branches; the four spans were seen in
+Tempo. `export-company` refuses a company with no project, as the Java does (D51).
+Next: G1, the last task. Built but unverified: the verbs from the container image (B9); LDAP StartTLS and `objectGUID` subjects, GitLab and
 Google against real issuers (B4); OTLP export from a deployed container (only the
 in-process host has exported; 033 owns production export); production SMTP from .NET (D37, the cutover adds STARTTLS/AUTH); Q4's two
 `Awaits-030` tests have run only against Java; Q5's 7 DotnetOnly tests (`ProjectKeysTests`, the key-counter sweep) have
-never run against Java; Q6's `Awaits-*` tests have run only against Java; Q7's assertions past the first verb run have
-never executed (no verb exists before B9); B2's role-name queries now run under the org chart's cells (B6); its team directory (`IdentityTeamDirectory`) is reached by no kept test until B7; B7's `uq_project_key` race, a project naming a client (032) and the `project.create` span's export; every review write, the review ladder, the three review events and B8's signals (D46).
+never run against Java; Q6's `Awaits-*` tests have run only against Java; B2's role-name queries now run under the org chart's cells (B6); its team directory (`IdentityTeamDirectory`) is reached by no kept test until B7; B7's `uq_project_key` race, a project naming a client (032) and the `project.create` span's export; every review write, the review ladder, the three review events and B8's signals (D46).
 Precondition met: plan 025 is filed and its G1 was green (`docs/plans/implemented/025-dotnet-backend-foundation.md`
 Status, "Starting facts for plan 2"). The Java backend at `1564e33d` and its tests are the specification. It is not
 edited by any task here.
@@ -203,7 +206,7 @@ Signals named by this plan's tasks (the G1 smoke checks each):
 | B5 | `identity.invitation.send` | `tcms.identity.invitation.sent` (`outcome`) |
 | B7 | `project.create` | — |
 | B8 | `review.transition` | `tcms.review.transitions` (`to_state`) |
-| B9 | `provisioning.<verb>` per operator verb | — |
+| B9 | `provisioning.provision_company`, `.grant_instance_admin`, `.issue_invitation`, `.export_company` (D49) | — |
 
 ## 5. How the four modules are built
 
@@ -747,6 +750,47 @@ service into pure, unit-tested code (`ReviewPolicy`, `ReviewRendering`, `ReviewR
 behaviours), leave the orchestration to the `Awaits-*` tests, and record the gap. Resolved by plan 028's gate (it removes
 `Awaits-028` from 69 of Q6's tests) or, sooner, by G1 with the user — a DotnetOnly seeded-review test is the follow-up if
 the user wants the floor met inside 026. The B8 signals are therefore built but never emitted in this plan.
+
+**D47 — One assertion of Q7's `ExportTablesTests` cannot pass, and stays red (B9, 2026-12-17).**
+`Should_WalkOrExcludeEveryTableAndNeverBoth_When_ACompanyIsExported` ends with
+`Assert.That(Manifest.ExcludedTables.Select(table => table.Reason), Is.SubsetOf(ExclusionReasons))`. NUnit's `SubsetOf`
+compares as a multiset: each of the four reasons may be used once. The manifest names 11 excluded tables, so seven
+repeats are reported as "Extra items", although every value is one of the four. Reading 1, the code is wrong: rejected,
+no manifest that lists each excluded table with its reason can satisfy it (three tables are
+`CREDENTIAL_ONLY` in the Java too), and dropping tables or inventing reasons would break the two assertions above it.
+Reading 2, **chosen**: the assertion means "every reason is a known one" and needs `.Distinct()` (or
+`Is.All.AnyOf(...)`). The test's other two assertions pass. Q tests are read-only, so it is left as it is. G1 resolves it
+with the user.
+
+**D48 — How a provisioning verb runs: the owner's connection, an unstarted host, logs on stderr, a verb found past the
+options (B9, 2026-12-17).** (a) The verbs use `ConnectionStrings:Owner` as the modules' one pool. Reading 1, `App`, as the
+Java did: rejected, Q7 supplies only `Owner` and 025 D24 gives verbs that string. Row-level security is forced on the
+owner, so isolation is the same. (b) The host is built and never started. Starting it would run `OutboxDispatcherService`
+beside the command and require settings only the web host needs; `ProvisioningVerb` therefore resolves the OTel providers
+itself, and disposing the host flushes them. (c) Console logs go to stderr and EF Core's statements are off: stdout is only
+what the operator asked for, including the activation link, which is in no log. (d) `OperatorVerbs` finds a registered
+verb anywhere among the arguments, by its exact name, as the Java `OperatorCommandsTest.afterOptions` requires; `migrate`
+gains this too. An unknown first word is still exit 2.
+
+**D49 — Span names are `provisioning.provision_company`, `.grant_instance_admin`, `.issue_invitation` and
+`.export_company`; `schemaVersion` is a number (B9, 2026-12-17).** §4 says `provisioning.<verb>` and also "snake case"; the
+verbs are kebab case. Reading 1, the verb verbatim: rejected, every other span is snake case. Reading 2, **chosen**:
+snake case. The manifest's `schemaVersion` is the head script's number (`"15"`), as Flyway's was, not DbUp's script name:
+an importer compares a version, and the Java's archives carry a number.
+
+**D50 — Only `grant-instance-admin`'s service keeps an actor (B9, 2026-12-17).** All three Java write services take one
+and every command passes null. `GrantInstanceAdminService` keeps it because `recordsTheActor` is a case D21 asks for; on
+the other two it would be a parameter no caller sets. The Java's lookups of a role by name with a scope check are also
+gone: `Role.CompanyAdminId` and `Role.InstanceAdminId` are constants.
+
+**D51 — `export-company` refuses a company that has no project yet, as the Java does (B9, 2026-12-17).** `case_status` is
+one of the five sentinel tables, and `V13`'s `tcms_seed_project_defaults` is what fills it, so a company provisioned
+without `--project-key` has none and the export exits 1 with "The sentinel table 'case_status' is empty". Found by running
+the built verbs; Q7 and the Java tests always provision a first project. Reading 1, drop `case_status` from the sentinels:
+a behaviour change to a data-protection path that nobody asked for. Reading 2, **chosen**: port it as it is and record it.
+The way round it is to give the company a project first (re-running `provision-company` with `--project-key` and
+`--project-name` does). The Java's side is read from its code and seed functions, not run. The fix is small (a sentinel list
+without the per-project tables) and is the user's decision, for both backends or after the cutover.
 
 ## Open questions
 
@@ -1828,6 +1872,30 @@ touched, `check.py --module provisioning --strict`. Do not run the unfiltered su
   gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
   wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
 - **Not in B9:** `seed-demo-data` and `migrate-gherkin-source` (033).
+- **As built (2026-12-17):**
+  - **Verbs:** `OperatorCommands.All` (four names) registered in `Program.cs`, each `new ProvisioningVerb(name, Console.Out,
+    Console.Error).RunAsync`; `VerbHost` is the configuration and owner-string step shared with `MigrateVerb`. Dispatch,
+    connection, host and logging: D48. `seed-demo-data` and `migrate-gherkin-source` stay unknown (033).
+  - **`Tcms.Provisioning`:** `OperatorCommandRunner` (span, usage → exit 2, failure → exit 1, prints the answer) over four
+    `IOperatorCommand` singletons; each opens its scopes through `ChildScopes` and calls one scoped service
+    (`CompanyProvisioningService`, `GrantInstanceAdminService`, `IssueInvitationService`, `ExportCompanyService`).
+    `OperatorOptions` reads `--name=value`. The export is split into `ExportTables` / `ExportRedactions` (what),
+    `ExportReader` (SQL), `ExportArchiveWriter` (zip) and `ExportBlobs` (files and reconciliation).
+  - **Tenancy:** `Company.Provision` and `InstanceAuditEvent.Record` (two new `.Behaviour.cs` partials).
+  - **Exit codes:** 0; 1 refused or failed; 2 usage or no owner string; 3 an export with missing bytes.
+  - **Signals:** the four spans (D49) with `tcms.company.id` / `tcms.user.id` and `process.exit.code`; a decision log per
+    verb that changed or exported something. No metric, no address or link in a span or log. Proven on the local stack from
+    real processes and from Q7's in-process runs: all four in Tempo, the trace's log lines in Loki.
+  - **Unit tests:** Tcms.Provisioning.UnitTests 98 (the three Java classes, D21's four cases), Tcms.Server.UnitTests 56.
+    11 deliberate breaks of the code each failed at least one of them.
+  - **Gate:** `dotnet build Tcms.slnx` 0 warnings; `dotnet format --verify-no-changes` exit 0; the two unit projects green;
+    `.Provisioning.` **57/58**, the red one being D47's assertion; coverage over the files B9 touched (unit + the filter
+    merged) **88.1% branches (201/228)**; `check.py --module provisioning --strict` ok (49 ported, 5 dropped). Extra:
+    Tcms.ArchitectureTests 37/37, Tcms.Tenancy.UnitTests 131/131.
+  - **Run as real processes** against a throwaway Postgres 17: migrate, provision (twice), grant, re-issue, export
+    (112 tables, 114 entries, `schemaVersion` 15) and the usage and refusal exits. That run found D51.
+  - **Built but unverified:** the verbs inside the container image (compose gives `backend-dotnet` no `Owner` string, G1);
+    a large company's export.
 
 ### G1 — The whole plan, gated once
 
@@ -1853,7 +1921,7 @@ dotnet test tests/Tcms.IntegrationTests --filter "TestCategory!~Awaits"
 git diff --name-only "$(git log --diff-filter=A --format=%h -1 -- docs/plans/026-dotnet-port-identity-and-access.md)" HEAD -- backend-dotnet/src
 #   → the coverage floor over exactly those files, minus *.g.cs and scaffolded Persistence/ mappings, ≥ 80% branches
 docker compose -f ../deploy/local/docker-compose.yml up -d
-OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4317 dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Auth.|FullyQualifiedName~.Project.|FullyQualifiedName~Outbox"
+OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4317 dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Auth.|FullyQualifiedName~.Project.|FullyQualifiedName~.Provisioning.|FullyQualifiedName~Outbox"
 SMOKE_SPANS="outbox.dispatch job.company auth.authenticate auth.sso.callback …" \
   ../deploy/local/smoke.sh span:auth.sign_in tcms.auth.sign_in tcms.outbox.delivered tcms.review.transitions …   # every §4 span and metric (D7)
 docker compose -f ../deploy/local/docker-compose.yml down -v
@@ -1932,74 +2000,9 @@ later task shares one solution and one build tree.
 | B9 | `be` | `be-dotnet` | B8 | — | ~135k |
 | G1 | `be` | `be-dotnet` | B9, O1 | — | ~120k |
 
-Landed: O1 (2026-12-16), O2 (2026-12-16), B1 (2026-12-17), Q1 (2026-12-17), Q2 (2026-12-17), Q3 (2026-12-17), Q4 (2026-12-17), Q5 (2026-12-17), Q6 (2026-12-17), Q7 (2026-12-17), B2 (2026-12-17), B3 (2026-12-17), B4 (2026-12-17), B5 (2026-12-17), B6 (2026-12-17), B7 (2026-12-17), B8 (2026-12-17). Every prompt below is live.
+Landed: O1 (2026-12-16), O2 (2026-12-16), B1 (2026-12-17), Q1 (2026-12-17), Q2 (2026-12-17), Q3 (2026-12-17), Q4 (2026-12-17), Q5 (2026-12-17), Q6 (2026-12-17), Q7 (2026-12-17), B2 (2026-12-17), B3 (2026-12-17), B4 (2026-12-17), B5 (2026-12-17), B6 (2026-12-17), B7 (2026-12-17), B8 (2026-12-17), B9 (2026-12-17). Every prompt below is live.
 
 ---
-
-### B9 — The operator verbs and the company export (be-dotnet, be)
-
-````
-Depends on: B8
-Agent: be-dotnet · Stack: be
-
-You are `be-dotnet`. Task B9 of docs/plans/026-dotnet-port-identity-and-access.md: the four provisioning verbs.
-
-Read, in this order:
-1. CLAUDE.md ("Commands": the operator CLI), then docs/agent-context/be-dotnet.md ("Operator verbs").
-2. The plan: §4 (B9's spans), §5 (operator verbs), task B9, and "Close-out — every task". Plan 025 D24.
-3. backend-dotnet/src/Tcms.Server/Program.cs, OperatorVerbs.cs, MigrateVerb.cs (the pattern).
-4. Q7's tests in tests/Tcms.IntegrationTests/Provisioning/ and Harness/OperatorVerbRunner.
-5. The Java, as you port each: backend/src/main/java/com/tcms/provisioning/ (all 17 files); the unit tests
-   OperatorCommandsTest, ProvisionCompanyCommandTest, ExportCompanyCommandTest.
-
-Deliverable: Q7's tests pass (58 in tests/Tcms.IntegrationTests/Provisioning/, all red today on `Unknown verb`, exit 2).
-provision-company, grant-instance-admin, issue-invitation, export-company are verbs in Program.cs's dictionary with
-the Java's flags, output and exit codes. Tcms.Provisioning.UnitTests ports the three Java unit tests plus the four
-service-level cases Q7 could not reach through a verb (D21: the export's no-context and wrong-context refusals,
-recordsTheActor, doesNotLeakCompanyContext's intent). Spans provisioning.<verb>. Every provisioning ledger row is
-non-pending (Q7 moved the seven integration-test rows to `ported`).
-
-Traps:
-- How Q7 runs a verb (Harness/OperatorVerbRunner): the server assembly's entry point in this process, args
-  `[verb, …flags, --ConnectionStrings:Owner=…, --Tcms:Invitation:BaseUrl=http://localhost:5173,
-  --Storage:Evidence:Root=…, --Storage:Reports:Root=…, --Storage:RawReports:Root=…]`. So a verb reads its settings
-  through Host.CreateApplicationBuilder's command line (MigrateVerb's way), ignores `--Key=Value` flags it does not
-  own, needs no ConnectionStrings:App and no signing key, and returns within 2 minutes. Output goes to Console.Out /
-  Console.Error (captured per async flow); write usage and refusals to stdout, as the Java's System.out did.
-- The tests read stdout in the Java commands' exact words (Harness/VerbOutput: `Company id: `, `Admin user id: `,
-  `Project id: `, `User id: `, `  created <part>` / `  existed <part>`, `granted the company:read baseline to N
-  member(s)`, the no-op sentence, the indented link). Copy the Java strings, `—` and `–` included.
-- The manifest is read as JSON with unmapped members disallowed (Dtos/ExportManifestDto): the Java's field names,
-  camelCase; `exportedAt` ISO-8601. manifest.json is the archive's last entry. `schemaVersion` is the DbUp head.
-- ExportRedactionSweepTests computes suspect columns from information_schema and accepts a column only if the
-  manifest redacts it, excludes its table, or Harness/ExportCoverage.KeptOnPurpose names it (D21): the exclusions
-  must include `schema_versions` (DbUp's journal) where the Java excluded `flyway_schema_history`.
-- D11: alias the project entity (`using ProjectEntity = Tcms.Project.Persistence.Project;`): a bare `Project` is CS0118.
-- Invitations are B5's `Tcms.Identity.InvitationService`, behind `IInvitationService`:
-  - `IssueIfPendingAsync` needs the company entered on the scope's `CompanyContext`.
-  - It answers `Issued: false` while a redeemable invitation is outstanding. A verb that *replaces* one deletes it
-    first.
-  - Its mail runs after commit through `Tcms.Tenancy.Persistence.AfterCommit`. Commit with `CommitAsync`: a
-    synchronous `Commit` with mail queued throws.
-  - `AddTcmsIdentity` binds `Tcms:Invitation` and `Tcms:Mail` with `ValidateOnStart`. With no `Tcms:Mail:Host`, the
-    unconfigured mailer logs a warning, and the verb prints the link.
-- A verb needing the owner connection validates ConnectionStrings:Owner itself (025 D24); the web host never
-  needs it.
-- The export keeps the Java archive layout, manifest (ExportManifest) and redactions (ExportRedactions).
-- The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the
-  gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
-  wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
-
-Gate (own tests): from backend-dotnet/, `dotnet build Tcms.slnx`, `dotnet format Tcms.slnx --verify-no-changes`,
-`dotnet test tests/Tcms.Provisioning.UnitTests`, `dotnet test tests/Tcms.Server.UnitTests`, `dotnet test
-tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Provisioning."`, the coverage floor over the files B9
-touched, `uv run scripts/dotnet-port/check.py --module provisioning --strict`. Do not run the unfiltered suite.
-
-Not in B9: seed-demo-data and migrate-gherkin-source (033).
-
-Commit: `feat(dotnet): provisioning operator verbs and company export (026 B9)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### G1 — The whole plan, gated once (be-dotnet, be)
 
@@ -2033,7 +2036,7 @@ Gate (this is the last runnable task, so it runs the whole set once more across 
   git diff --name-only "$(git log --diff-filter=A --format=%h -1 -- docs/plans/026-dotnet-port-identity-and-access.md)" HEAD -- backend-dotnet/src
     → the coverage floor over exactly those files, minus *.g.cs and scaffolded Persistence/ mappings, ≥ 80% branches
   docker compose -f ../deploy/local/docker-compose.yml up -d
-  OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4317 dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Auth.|FullyQualifiedName~.Project.|FullyQualifiedName~Outbox"
+  OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4317 dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Auth.|FullyQualifiedName~.Project.|FullyQualifiedName~.Provisioning.|FullyQualifiedName~Outbox"
   SMOKE_SPANS="<every other §4 span>" ../deploy/local/smoke.sh span:auth.sign_in <every §4 metric> (D7; the
     Grafana URL is TCMS_GRAFANA_URL, never GRAFANA_URL); docker compose -f ../deploy/local/docker-compose.yml down -v
   docker compose down (with -v and the .env removed only if this run created them)
@@ -2047,6 +2050,17 @@ Traps:
   emitter in this plan. Count `ReviewService` into the plan-wide floor and say what it costs; leave both B8
   signals out of the smoke as `Awaits-028` unless the user asks for a DotnetOnly seeded-review test (a
   `qa-api-dotnet` task) to cover them inside 026. Ask the user; never weaken a Q6 test to reach it.
+- D47 (B9): `ExportTablesTests.Should_WalkOrExcludeEveryTableAndNeverBoth_When_ACompanyIsExported` is red on its last
+  assertion and no correct manifest can pass it (`Is.SubsetOf` counts duplicates). Ask the user for the one-line fix
+  (`.Distinct()` on the reasons); until then the run has exactly this one red.
+- D51 (B9): `export-company` refuses a company with no project, as the Java does. Put the question to the user; do not
+  change it unasked.
+- B9's spans come from `.Provisioning.` (in the smoke filter above): provisioning.provision_company,
+  provisioning.grant_instance_admin, provisioning.issue_invitation, provisioning.export_company. No B9 metric.
+- `docker compose --profile dotnet run --rm backend-dotnet <verb>` exits 2 today: that service has no owner string, on
+  purpose (025 D24). Pass it for the one run (`-e ConnectionStrings__Owner="Host=postgres-dotnet;…"`) and
+  `-e Tcms__Invitation__BaseUrl=…`, and prove `provision-company` and `export-company` once from the image. Give
+  `provision-company` a `--project-key` and `--project-name` (D51).
 - `dotnet test` takes one project per call (MSB1008).
 - D30: add `Tcms__Auth__Jwt__Secret: "${TCMS_JWT_SECRET:?set it in .env — copy .env.example}"` and B4's
   `Tcms__Auth__ProviderSecretKey: "${TCMS_IDENTITY_SECRET_KEY:?set it in .env — copy .env.example}"` (the Java's

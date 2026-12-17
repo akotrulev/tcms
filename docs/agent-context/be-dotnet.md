@@ -2,7 +2,7 @@
 # be-dotnet — orientation cache
 
 **Last verified:** 2026-12-17
-**Baseline commit:** `07bfaa8d` (026 B7) + plan 026 B8 (queue-committed after it): reviews
+**Baseline commit:** `2d9c96be` (026 B8) + plan 026 B9 (queue-committed after it): the provisioning verbs
 **Fingerprints (sha256, first 12):** `backend-dotnet/global.json` d0f5d4db736c ·
 `backend-dotnet/Directory.Build.props` dcd495929003 · `backend-dotnet/Directory.Packages.props` 8891a0ad42da
 
@@ -193,7 +193,14 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   is monotonic within a millisecond (plan 026 D35), so `ThenBy(id)` is creation order even on a frozen test clock.
 - Operator verbs: `OperatorVerb` delegate `(IReadOnlyList<string>, CancellationToken) → Task<int>`,
   registered in `Program.cs`'s dictionary. `migrate` = `new MigrateVerb(Console.Error).RunAsync`: config via
-  `Host.CreateApplicationBuilder`, `ConnectionStrings:Owner` only; exits 0 / 1 (script failed) / 2 (config).
+  `VerbHost` (`Host.CreateApplicationBuilder` + the owner string), `ConnectionStrings:Owner` only; exits 0 / 1 (script
+  failed) / 2 (config). A registered verb is found anywhere among the arguments, by exact name (plan 026 D48).
+- Provisioning verbs (026 B9): a new one = a name in `Tcms.Provisioning.OperatorCommands.All` + an `IOperatorCommand`
+  singleton (`Name`, `SpanName`, `Usage`, `RunAsync(OperatorOptions, ct)` → `OperatorAnswer`) in `AddTcmsProvisioning`;
+  `OperatorCommandRunner` owns the span, exit codes and printing. `Tcms.Server.ProvisioningVerb` composes the modules
+  (no Auth) over the **owner** string and never starts the host, so it resolves the OTel providers itself. Commands open
+  scopes through `ChildScopes`; `CompanyLookup.BySlugAsync` finds the company first. Logs → stderr, answers → stdout.
+  A new table must be company-owned or added to `ExportTables.Excluded`, or every export refuses.
 - Persistence: one `TcmsDbContext` (D6) over one `NpgsqlDataSource` singleton (`ConnectionStrings:App`, also
   `DbDataSource`); the interceptor is scoped and per-scope instances do not split EF's internal provider
   (tested). Company filter = EF 10 named filter `"company"`; instance scope folds to `WHERE FALSE`. The
@@ -251,6 +258,10 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
 - Q4's `.Auth.|.Identity.` filter without `&TestCategory!~Awaits` runs 504 with 4 `Awaits-030` reds (B8); B7's 500/500 had
   the exclusion.
 - `ReviewService`'s writes are reachable only through a ladder (027/028): its branch coverage is 2/115 until then (D46).
+- NUnit `Is.SubsetOf` counts duplicates: `[a, a]` is not a subset of `[a, b]` (plan 026 D47). Use `.Distinct()`.
+- `export-company` needs a company with a project: `case_status`, a sentinel, is seeded per project (plan 026 D51).
+- A query against a refused port throws EF's `InvalidOperationException` with the `NpgsqlException` inside; assert on
+  `GetBaseException()`.
 - .NET 10 `BackgroundService.StartAsync` runs `ExecuteAsync` off-thread: await `ExecuteTask.WaitAsync(timeout)`,
   never assume it completed synchronously.
 
@@ -270,3 +281,4 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
 - 2026-12-17 · BUILD (026 B6) · teams, org chart (3 queries), API tokens (mint + lookup), assistants; identity/auth ledger 0 pending; gate filter 476/500 (24 × 501); 84.8% branches.
 - 2026-12-17 · BUILD (026 B7) · projects/settings(+review-impact)/classification/statuses/repositories, 17 ops, ProjectGate via IProjectAccess (D41); Q5 149/149, auth+identity 500/500; 86 ledger rows; 80.8% branches.
 - 2026-12-17 · BUILD (026 B8) · reviews (6 ops, IReviewLadder, 3 outbox events, tracker port pending 029); Q6 25/25 non-Awaits, project filter 174/174, auth+identity 500 (+4 Awaits-030); 170 unit tests; 56.2% branches (ReviewService only via Awaits, D46).
+- 2026-12-17 · BUILD (026 B9) · four provisioning verbs + company export, owner pool, unstarted host (D48); Q7 57/58 (D47 is the assertion); provisioning ledger 0 pending; 98 unit tests; 88.1% branches.
