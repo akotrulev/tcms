@@ -62,6 +62,14 @@ public static class ProblemResults
     public static ProblemResult Unprocessable(string title, string detail) => Create(422, title, detail);
 
     /// <summary>
+    /// A 422 that names the field it is about — where the field is the caller's own input on their own account (the
+    /// Java <c>MeController</c>'s rejected new password), so the map says nothing about anybody else.
+    /// </summary>
+    public static ProblemResult Unprocessable(
+        string title, string detail, IReadOnlyDictionary<string, IReadOnlyList<string>> errors) =>
+        Create(422, title, detail, errors: errors);
+
+    /// <summary>
     /// The contract stub's answer (plan 025 §6). The type is the stable code, as the gherkin
     /// refusals' types are; the contract's <c>Problem</c> has no <c>code</c> member (plan 025 D22).
     /// </summary>

@@ -38,40 +38,40 @@ com.tcms.api.ProblemWriter	api	ported	Tcms.Http.ProblemResult	ProblemResult.Exec
 com.tcms.api.ReleaseSortKey	api	ported	Tcms.Http.ReleaseSortKey	
 com.tcms.api.TeamRef	api	generated	Tcms.Http.Contract.TeamRef	
 com.tcms.api.UserRef	api	generated	Tcms.Http.Contract.UserRef	
-com.tcms.auth.AbuseLog	auth	pending		
-com.tcms.auth.AccountSecurityService	auth	pending		
-com.tcms.auth.AccountSecurityService.PasswordChange	auth	pending		
-com.tcms.auth.AccountSecurityService.PasswordChange.Changed	auth	pending		
-com.tcms.auth.AccountSecurityService.PasswordChange.WrongCurrent	auth	pending		
-com.tcms.auth.AccountSecurityService.PasswordChange.Unacceptable	auth	pending		
-com.tcms.auth.ApiTokenAuthenticationFilter	auth	pending		
-com.tcms.auth.ApiTokenAuthenticationService	auth	pending		
-com.tcms.auth.AttemptBackoff	auth	pending		
-com.tcms.auth.AttemptBackoff.Policy	auth	pending		
-com.tcms.auth.AttemptBackoff.State	auth	pending		
-com.tcms.auth.AttemptBackoff.Ticket	auth	pending		
-com.tcms.auth.AttemptBackoff.Step	auth	pending		
-com.tcms.auth.AuthController	auth	pending		
-com.tcms.auth.AuthController.LoginRequest	auth	pending		
-com.tcms.auth.AuthController.LoginResponse	auth	pending		
-com.tcms.auth.AuthenticationService	auth	pending		
-com.tcms.auth.AuthenticationService.Authenticated	auth	pending		
+com.tcms.auth.AbuseLog	auth	ported	Tcms.Auth.AbuseLog	the account as typed is not logged (plan 026 §4, D24)
+com.tcms.auth.AccountSecurityService	auth	ported	Tcms.Auth.AccountSecurityService	026 B3
+com.tcms.auth.AccountSecurityService.PasswordChange	auth	ported	Tcms.Auth.PasswordChange	026 B3
+com.tcms.auth.AccountSecurityService.PasswordChange.Changed	auth	ported	Tcms.Auth.PasswordChangeOutcome	an enum member (026 B3)
+com.tcms.auth.AccountSecurityService.PasswordChange.WrongCurrent	auth	ported	Tcms.Auth.PasswordChangeOutcome	an enum member (026 B3)
+com.tcms.auth.AccountSecurityService.PasswordChange.Unacceptable	auth	ported	Tcms.Auth.PasswordChangeOutcome	an enum member; the reason rides on PasswordChange (026 B3)
+com.tcms.auth.ApiTokenAuthenticationFilter	auth	ported	Tcms.Auth.ApiTokenHandler	an authentication handler behind the policy scheme (026 B3)
+com.tcms.auth.ApiTokenAuthenticationService	auth	ported	Tcms.Auth.ApiTokenAuthenticator	the lookup and the token read in child scopes (026 B3, D24)
+com.tcms.auth.AttemptBackoff	auth	ported	Tcms.Auth.Limits.AttemptBackoff	026 B3
+com.tcms.auth.AttemptBackoff.Policy	auth	ported	Tcms.Auth.Limits.BackoffPolicy	026 B3
+com.tcms.auth.AttemptBackoff.State	auth	ported	Tcms.Auth.Limits.BackoffState	026 B3
+com.tcms.auth.AttemptBackoff.Ticket	auth	ported	Tcms.Auth.Limits.BackoffTicket	026 B3
+com.tcms.auth.AttemptBackoff.Step	auth	dropped		the compute-lambda carrier; AttemptBackoff decides under its Lock (026 B3)
+com.tcms.auth.AuthController	auth	ported	Tcms.Auth.AuthEndpoints	minimal API (026 B3)
+com.tcms.auth.AuthController.LoginRequest	auth	ported	Tcms.Auth.LoginBody	an inline schema in the contract, so no generated record (026 B3)
+com.tcms.auth.AuthController.LoginResponse	auth	dropped		the contract AuthResult (Tcms.Http.Contract.AuthResult) (026 B3)
+com.tcms.auth.AuthenticationService	auth	ported	Tcms.Auth.PasswordSignIn	026 B3
+com.tcms.auth.AuthenticationService.Authenticated	auth	ported	Tcms.Auth.SignedIn	026 B3
 com.tcms.auth.BindThrottle	auth	pending		
 com.tcms.auth.BindThrottle.Key	auth	pending		
 com.tcms.auth.BindThrottle.Failures	auth	pending		
-com.tcms.auth.ClientAddress	auth	pending		
-com.tcms.auth.CompanyContextFilter	auth	pending		
-com.tcms.auth.CurrentUserService	auth	pending		
+com.tcms.auth.ClientAddress	auth	ported	Tcms.Auth.Limits.ClientAddress	reads the connection IPAddress, no string parsing (026 B3, D25)
+com.tcms.auth.CompanyContextFilter	auth	ported	Tcms.Auth.SessionBearerHandler	the company is entered in each handler success path (026 B3); ApiTokenHandler likewise
+com.tcms.auth.CurrentUserService	auth	ported	Tcms.Auth.CurrentUserService	026 B3
 com.tcms.auth.CurrentUserService.CurrentUser	auth	generated	Tcms.Http.Contract.CurrentUser	
-com.tcms.auth.GcraBucket	auth	pending		
+com.tcms.auth.GcraBucket	auth	ported	Tcms.Auth.Limits.GcraBucket	026 B3
 com.tcms.auth.GithubUserClient	auth	pending		
 com.tcms.auth.GithubUserClient.GithubIdentity	auth	pending		
 com.tcms.auth.GithubUserClient.VerifiedEmail	auth	pending		
 com.tcms.auth.InvitationController	auth	pending		
 com.tcms.auth.InvitationController.AcceptRequest	auth	pending		
-com.tcms.auth.JwtConfiguration	auth	pending		
-com.tcms.auth.JwtProperties	auth	pending		
-com.tcms.auth.KeyedBuckets	auth	pending		
+com.tcms.auth.JwtConfiguration	auth	ported	Tcms.Auth.SessionTokens	the HS256 encoder and decoder live with the minting (026 B3)
+com.tcms.auth.JwtProperties	auth	ported	Tcms.Auth.JwtOptions	validated by JwtOptionsValidator (026 B3, D4)
+com.tcms.auth.KeyedBuckets	auth	ported	Tcms.Auth.Limits.KeyedBuckets	026 B3
 com.tcms.auth.LdapController	auth	pending		
 com.tcms.auth.LdapController.DirectoryLoginRequest	auth	pending		
 com.tcms.auth.LdapDirectory	auth	pending		
@@ -80,9 +80,9 @@ com.tcms.auth.LdapDirectory.Entry	auth	pending
 com.tcms.auth.LdapLoginService	auth	pending		
 com.tcms.auth.LdapLoginService.SignedIn	auth	pending		
 com.tcms.auth.LdapProperties	auth	pending		
-com.tcms.auth.MeController	auth	pending		
-com.tcms.auth.MeController.PasswordChangeRequest	auth	pending		
-com.tcms.auth.MeController.PermissionsResponse	auth	pending		
+com.tcms.auth.MeController	auth	ported	Tcms.Auth.MeEndpoints	minimal API (026 B3)
+com.tcms.auth.MeController.PasswordChangeRequest	auth	ported	Tcms.Auth.PasswordChangeBody	both members nullable so a null newPassword is refused (026 B3)
+com.tcms.auth.MeController.PermissionsResponse	auth	dropped		the contract EffectivePermissions (Tcms.Http.Contract.EffectivePermissions) (026 B3)
 com.tcms.auth.MeController.HeldPermission	auth	generated	Tcms.Http.Contract.HeldPermission	
 com.tcms.auth.OidcClient	auth	pending		
 com.tcms.auth.OidcConfiguration	auth	pending		
@@ -94,23 +94,23 @@ com.tcms.auth.OidcIdTokenVerifier.Expected	auth	pending
 com.tcms.auth.OidcIdTokenVerifier.DecoderKey	auth	pending		
 com.tcms.auth.OidcProperties	auth	pending		
 com.tcms.auth.OidcTokenResponse	auth	pending		
-com.tcms.auth.PermissionVersionFilter	auth	pending		
+com.tcms.auth.PermissionVersionFilter	auth	ported	Tcms.Auth.SessionEpochs	the pv check inside SessionBearerHandler (026 B3)
 com.tcms.auth.ProviderResolution	auth	pending		
 com.tcms.auth.ProviderResolution.Resolved	auth	pending		
-com.tcms.auth.PublicRouteLimitFilter	auth	pending		
-com.tcms.auth.PublicRouteLimitFilter.Route	auth	pending		
-com.tcms.auth.PublicRouteLimitFilter.RateRefusal	auth	pending		
-com.tcms.auth.RateDecision	auth	pending		
-com.tcms.auth.RateLimitFilter	auth	pending		
-com.tcms.auth.RateLimitProperties	auth	pending		
-com.tcms.auth.SecurityConfiguration	auth	pending		
-com.tcms.auth.SessionTokens	auth	pending		
-com.tcms.auth.SessionTokens.Session	auth	pending		
-com.tcms.auth.SignInGuard	auth	pending		
-com.tcms.auth.SignInGuard.Pass	auth	pending		
-com.tcms.auth.SignInGuard.Admission	auth	pending		
-com.tcms.auth.SignInGuard.Admitted	auth	pending		
-com.tcms.auth.SignInGuard.Refused	auth	pending		
+com.tcms.auth.PublicRouteLimitFilter	auth	ported	Tcms.Auth.Limits.PublicRouteLimitMiddleware	026 B3
+com.tcms.auth.PublicRouteLimitFilter.Route	auth	ported	Tcms.Auth.Limits.PublicRoute	026 B3
+com.tcms.auth.PublicRouteLimitFilter.RateRefusal	auth	dropped		a private record inside PublicRouteLimitMiddleware (026 B3)
+com.tcms.auth.RateDecision	auth	ported	Tcms.Auth.Limits.RateDecision	026 B3
+com.tcms.auth.RateLimitFilter	auth	ported	Tcms.Auth.Limits.TokenRateLimitMiddleware	026 B3
+com.tcms.auth.RateLimitProperties	auth	ported	Tcms.Auth.Limits.RateLimitOptions	validated by RateLimitOptionsValidator (026 B3)
+com.tcms.auth.SecurityConfiguration	auth	ported	Tcms.Auth.AuthServiceCollectionExtensions	AddTcmsAuth + UseTcmsAuth; deny-by-default in TcmsAuthenticationMiddleware (026 B3)
+com.tcms.auth.SessionTokens	auth	ported	Tcms.Auth.SessionTokens	026 B3
+com.tcms.auth.SessionTokens.Session	auth	ported	Tcms.Auth.Session	026 B3
+com.tcms.auth.SignInGuard	auth	ported	Tcms.Auth.Limits.SignInGuard	026 B3
+com.tcms.auth.SignInGuard.Pass	auth	ported	Tcms.Auth.Limits.SignInPass	026 B3
+com.tcms.auth.SignInGuard.Admission	auth	ported	Tcms.Auth.Limits.SignInAdmission	026 B3
+com.tcms.auth.SignInGuard.Admitted	auth	ported	Tcms.Auth.Limits.SignInAdmitted	026 B3
+com.tcms.auth.SignInGuard.Refused	auth	ported	Tcms.Auth.Limits.SignInRefused	026 B3
 com.tcms.auth.SocialController	auth	pending		
 com.tcms.auth.SocialController.SocialProviderList	auth	generated	Tcms.Http.Contract.SocialProviderList	
 com.tcms.auth.SocialController.SocialRedirect	auth	generated	Tcms.Http.Contract.SocialRedirect	
@@ -137,8 +137,8 @@ com.tcms.auth.SsoLoginAttemptRepository	auth	pending
 com.tcms.auth.SsoLoginService	auth	pending		
 com.tcms.auth.SsoLoginService.ProviderChoice	auth	pending		
 com.tcms.auth.SsoLoginService.SignedIn	auth	pending		
-com.tcms.auth.TokenRateLimiter	auth	pending		
-com.tcms.auth.UnauthenticatedLimitProperties	auth	pending		
+com.tcms.auth.TokenRateLimiter	auth	ported	Tcms.Auth.Limits.TokenRateLimiter	026 B3
+com.tcms.auth.UnauthenticatedLimitProperties	auth	ported	Tcms.Auth.Limits.UnauthenticatedLimitOptions	nested under Tcms:RateLimit:Unauthenticated (026 B3)
 com.tcms.billing.ApprovedTimeFacts	billing	pending		
 com.tcms.billing.ApprovedTimeFacts.ApprovedEntry	billing	pending		
 com.tcms.billing.ApprovedTimeFacts.PersonHours	billing	pending		
@@ -717,9 +717,9 @@ com.tcms.identity.ApiTokenController	identity	pending
 com.tcms.identity.ApiTokenIssueRequest	identity	pending		
 com.tcms.identity.ApiTokenLookup	identity	scaffolded	Tcms.Identity.Persistence.ApiTokenLookup	mapping scaffolded (026 B1); not ICompanyOwned: on the ERD §0.1 RLS exception list, read before authentication (026 D10)
 com.tcms.identity.ApiTokenLookupRepository	identity	pending		
-com.tcms.identity.ApiTokenProperties	identity	pending		
+com.tcms.identity.ApiTokenProperties	identity	ported	Tcms.Identity.ApiTokenOptions	026 B3
 com.tcms.identity.ApiTokenRepository	identity	pending		
-com.tcms.identity.ApiTokenSecrets	identity	pending		
+com.tcms.identity.ApiTokenSecrets	identity	ported	Tcms.Identity.ApiTokenSecrets	Hash and the prefix (026 B3); minting is B6
 com.tcms.identity.ApiTokenSecrets.NewSecret	identity	pending		
 com.tcms.identity.ApiTokenService	identity	pending		
 com.tcms.identity.ApiTokenService.Outcome	identity	pending		
@@ -1767,8 +1767,8 @@ com.tcms.tenancy.OutboxRepository	tenancy	dropped		Spring Data interface; findDu
 com.tcms.tenancy.OutboxScheduler	tenancy	ported	Tcms.Tenancy.OutboxDispatcherService	a BackgroundService on the injected TimeProvider; the company loop and its per-company catch are CompanyJobScope's (B5, D36)
 com.tcms.tenancy.OutboxStatus	tenancy	ported	Tcms.Tenancy.Persistence.OutboxStatus	string constants over the scaffolded status column, not an enum (B5)
 com.tcms.tenancy.TenancyConfiguration	tenancy	ported	Tcms.Tenancy.TenancyServiceCollectionExtensions	AddTcmsTenancy(): context, interceptor, TcmsDbContext, B5 seams
-com.tcms.tenancy.TokenContext	tenancy	dropped		the API-token principal is authentication's; plan 2 ports it as a scope value beside ICompanyContext and re-files this row as ported (B5, D36)
-com.tcms.tenancy.TokenContext.ApiTokenPrincipal	tenancy	dropped		with TokenContext: plan 2 (authentication) (B5, D36)
+com.tcms.tenancy.TokenContext	tenancy	ported	Tcms.Tenancy.TokenContext	a scoped value beside CompanyContext, entered once (026 B3)
+com.tcms.tenancy.TokenContext.ApiTokenPrincipal	tenancy	ported	Tcms.Tenancy.ApiTokenPrincipal	026 B3
 com.tcms.tenancy.TokenContext.Scope	tenancy	dropped		a ThreadLocal restore guard; the DI scope is the guard (plan 025 §5) (B5)
 com.tcms.time.EpicTimeRollupView	time	pending		
 com.tcms.time.EpicTimeRollupView.ChildView	time	pending		
@@ -2136,10 +2136,10 @@ com.tcms.auth.ApiTokenAuthenticationTest.Cap	auth	ported	Tcms.IntegrationTests.A
 com.tcms.auth.ApiTokenAuthenticationTest.Lifecycle	auth	ported	Tcms.IntegrationTests.Auth.ApiTokenAuthenticationTests	nested group, same class (026 Q1)
 com.tcms.auth.ApiTokenAuthenticationTest.LastUsed	auth	ported	Tcms.IntegrationTests.Auth.ApiTokenAuthenticationTests	nested group, same class (026 Q1)
 com.tcms.auth.ApiTokenAuthenticationTest.Deactivation	auth	ported	Tcms.IntegrationTests.Auth.ApiTokenAuthenticationTests	nested group, same class (026 Q1)
-com.tcms.auth.AttemptBackoffTest	auth	pending		
-com.tcms.auth.AttemptBackoffTest.Locking	auth	pending		
-com.tcms.auth.AttemptBackoffTest.Unlocking	auth	pending		
-com.tcms.auth.AttemptBackoffTest.Backoff	auth	pending		
+com.tcms.auth.AttemptBackoffTest	auth	ported	Tcms.Auth.UnitTests.AttemptBackoffTests	FakeTimeProvider (026 B3)
+com.tcms.auth.AttemptBackoffTest.Locking	auth	ported	Tcms.Auth.UnitTests.AttemptBackoffTests	nested group, same class (026 B3)
+com.tcms.auth.AttemptBackoffTest.Unlocking	auth	ported	Tcms.Auth.UnitTests.AttemptBackoffTests	nested group, same class (026 B3)
+com.tcms.auth.AttemptBackoffTest.Backoff	auth	ported	Tcms.Auth.UnitTests.AttemptBackoffTests	nested group, same class (026 B3)
 com.tcms.auth.AuthEndpointTest	auth	ported	Tcms.IntegrationTests.Auth.AuthEndpointTests	BothBackends, proven on Java (026 Q1); provisioning and acceptance seeded as the rows they leave (Seed.ProvisionedAdminAsync, PendingAdminAsync); "leaves no company context on the thread" not ported: the .NET context is the request DI scope (025 §5)
 com.tcms.auth.AuthEndpointTest.SigningIn	auth	ported	Tcms.IntegrationTests.Auth.AuthEndpointTests	nested group, same class (026 Q1)
 com.tcms.auth.AuthEndpointTest.UsingTheSession	auth	ported	Tcms.IntegrationTests.Auth.AuthEndpointTests	nested group, same class (026 Q1)
@@ -2147,21 +2147,21 @@ com.tcms.auth.AuthEndpointTest.Redeeming	auth	ported	Tcms.IntegrationTests.Auth.
 com.tcms.auth.AuthEndpointTest.Fixture	auth	ported	Tcms.IntegrationTests.Harness.SeededAccount	the provisioned account a test signs in as (026 Q1)
 com.tcms.auth.BindThrottleTest	auth	pending		
 com.tcms.auth.BindThrottleTest.MutableClock	auth	pending		
-com.tcms.auth.ClientAddressTest	auth	pending		
+com.tcms.auth.ClientAddressTest	auth	ported	Tcms.Auth.UnitTests.ClientAddressTests	garbage-string rows not ported: no string is parsed (026 B3, D25)
 com.tcms.auth.EndpointAccessTest	auth	ported	Tcms.IntegrationTests.Auth.EndpointAccessTests	BothBackends, proven on Java; sweeps the contract's operations instead of the Spring handler mapping; /actuator/env asserted 401, the Java's exact answer (026 Q1)
 com.tcms.auth.ErrorDispatchStatusTest	auth	ported	Tcms.IntegrationTests.Auth.ErrorDispatchStatusTests	BothBackends, proven on Java; provoked on this plan's operations (an issue body with an unreadable expiresAt, DELETE /me/permissions, an unknown project) instead of /cases and /suites (027's) (026 Q1, D12)
 com.tcms.auth.GithubUserClientTest	auth	pending		
-com.tcms.auth.JwtPropertiesTest	auth	pending		
-com.tcms.auth.JwtPropertiesTest.BindJwtProperties	auth	pending		
+com.tcms.auth.JwtPropertiesTest	auth	ported	Tcms.Auth.UnitTests.JwtOptionsTests	the shipped key pinned as a literal, not read from the Java application.yml (026 B3)
+com.tcms.auth.JwtPropertiesTest.BindJwtProperties	auth	dropped		Spring binder plumbing; ConfigConventionTests builds the host instead (026 B3)
 com.tcms.auth.LdapDirectoryTest	auth	pending		
 com.tcms.auth.LdapDirectoryTest.TrustingTheTestServer	auth	pending		
 com.tcms.auth.LdapLoginEndpointTest	auth	ported	Tcms.IntegrationTests.Auth.LdapLoginEndpointTests	BothBackends, proven on Java over the plain listener; ldaps on .NET (026 D14)
 com.tcms.auth.LdapLoginEndpointTest.TrustingTheTestDirectory	auth	ported	Tcms.IntegrationTests.Harness.TestCertificateAuthority	the host trusts the run root through Tcms:Auth:Ldap:TrustedCaFile, not a trust-all socket factory (026 D14)
 com.tcms.auth.OidcDiscoveryTest	auth	pending		
 com.tcms.auth.OidcIdTokenVerifierTest	auth	pending		
-com.tcms.auth.PublicRouteLimitFilterTest	auth	pending		
+com.tcms.auth.PublicRouteLimitFilterTest	auth	ported	Tcms.Auth.UnitTests.PublicRouteLimitMiddlewareTests	FakeTimeProvider (026 B3)
 com.tcms.auth.RateLimitTest	auth	ported	Tcms.IntegrationTests.Auth.RateLimitTests	DotnetOnly with the Java test's limits on its own host (AuthLimitsBinding); GET /projects/{projectId} instead of /cases (026 Q1, D12)
-com.tcms.auth.SignInGuardTest	auth	pending		
+com.tcms.auth.SignInGuardTest	auth	ported	Tcms.Auth.UnitTests.SignInGuardTests	FakeTimeProvider (026 B3)
 com.tcms.auth.SignInLockoutTest	auth	ported	Tcms.IntegrationTests.Auth.SignInLockoutTests	DotnetOnly with the Java test's limits and client addresses on its own host (AuthLimitsBinding, ClientAddressSeam) (026 Q1, D12)
 com.tcms.auth.SocialControllerTest	auth	ported	Tcms.IntegrationTests.Auth.SocialControllerTests	BothBackends; GitHub configured on every host and on compose at the Java gate (026 D14)
 com.tcms.auth.SocialControllerTest.Fixture	auth	ported	Tcms.IntegrationTests.Harness.SeededAccount	the provisioned account a test signs in as (026 Q2)
@@ -2174,12 +2174,12 @@ com.tcms.auth.StubIssuer	auth	ported	Tcms.IntegrationTests.Harness.StubOidcIssue
 com.tcms.auth.TestClock	auth	dropped		Microsoft.Extensions.Time.Testing.FakeTimeProvider, the host clock (TcmsAppFactory.Time)
 com.tcms.auth.TlsTestDirectory	auth	ported	Tcms.IntegrationTests.Harness.LdapDirectoryFixture	osixia/openldap:1.5.0 with a certificate from the run root (026 Q2)
 com.tcms.auth.TlsTestDirectory.TrustAllSockets	auth	dropped		trust-all replaced by the run root; see TestCertificateAuthority (026 D14)
-com.tcms.auth.TokenRateLimiterTest	auth	pending		
-com.tcms.auth.TokenRateLimiterTest.Spending	auth	pending		
-com.tcms.auth.TokenRateLimiterTest.RetryAfter	auth	pending		
-com.tcms.auth.TokenRateLimiterTest.Tracking	auth	pending		
-com.tcms.auth.TokenRateLimiterTest.Configuration	auth	pending		
-com.tcms.auth.TokenRateLimiterTest.MutableClock	auth	pending		
+com.tcms.auth.TokenRateLimiterTest	auth	ported	Tcms.Auth.UnitTests.TokenRateLimiterTests	FakeTimeProvider; the GCRA arithmetic is asserted here too (026 B3)
+com.tcms.auth.TokenRateLimiterTest.Spending	auth	ported	Tcms.Auth.UnitTests.TokenRateLimiterTests	nested group, same class (026 B3)
+com.tcms.auth.TokenRateLimiterTest.RetryAfter	auth	ported	Tcms.Auth.UnitTests.TokenRateLimiterTests	nested group, same class (026 B3)
+com.tcms.auth.TokenRateLimiterTest.Tracking	auth	ported	Tcms.Auth.UnitTests.TokenRateLimiterTests	nested group, same class (026 B3)
+com.tcms.auth.TokenRateLimiterTest.Configuration	auth	ported	Tcms.Auth.UnitTests.RateLimitOptionsValidatorTests	options validation (026 B3)
+com.tcms.auth.TokenRateLimiterTest.MutableClock	auth	dropped		Microsoft.Extensions.Time.Testing.FakeTimeProvider (026 B3)
 com.tcms.billing.BillingMoneyBoundaryTest	billing	pending		
 com.tcms.billing.BillingTestBase	billing	pending		
 com.tcms.billing.BudgetBurnTest	billing	pending		
@@ -2187,7 +2187,7 @@ com.tcms.billing.ClientBillingSummaryTest	billing	pending
 com.tcms.billing.InvoiceLifecycleTest	billing	pending		
 com.tcms.billing.PricingTest	billing	pending		
 com.tcms.billing.RateCardEndpointTest	billing	pending		
-com.tcms.config.ConfigConventionTest	config	pending		
+com.tcms.config.ConfigConventionTest	config	ported	Tcms.Server.UnitTests.ConfigConventionTests	D4: no secret value in a committed appsettings*.json; the host refuses a missing or residue JWT secret (026 B3)
 com.tcms.config.ConfigConventionTest.StorageRoot	config	pending		
 com.tcms.config.GitObjectNameRuleTest	config	pending		
 com.tcms.config.IdempotencyKeyCapTest	config	pending		

@@ -9,6 +9,12 @@
     <ProjectReference Include="../Tcms.Identity/Tcms.Identity.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="Microsoft.IdentityModel.JsonWebTokens" />
+    <!-- Lifts the transitive Microsoft.Bcl.Cryptography past its advisory; see Directory.Packages.props. -->
+    <PackageReference Include="Microsoft.Bcl.Cryptography" />
+  </ItemGroup>
+  <ItemGroup>
     <InternalsVisibleTo Include="Tcms.Auth.UnitTests" />
   </ItemGroup>
 </Project>

@@ -46,8 +46,11 @@ public static class TcmsApp
                 .ExecuteAsync(httpContext),
         });
         app.UseStatusCodePages(ContainerProblemPages.WriteAsync);
+        app.UseTcmsAuth();
         app.MapTcmsHealth();
         app.MapGroup(ApiPrefix)
+            .MapAuthEndpoints()
+            .MapMeEndpoints()
             .MapContractStubs(await ContractDocument.LoadEmbeddedAsync(cancellationToken));
         return app;
     }

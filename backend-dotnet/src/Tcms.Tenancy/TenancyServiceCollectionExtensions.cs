@@ -16,7 +16,7 @@ namespace Tcms.Tenancy;
 public static class TenancyServiceCollectionExtensions
 {
     /// <summary>
-    /// The company context, <see cref="TcmsDbContext"/> over the <c>tcms_app</c> pool with the company
+    /// The company context and the API-token context, <see cref="TcmsDbContext"/> over the <c>tcms_app</c> pool with the company
     /// interceptor, the outbox (producer, dispatcher, its hosted loop and <see cref="OutboxOptions"/> from
     /// <c>Tcms:Outbox</c>, validated on start), the company job scope and display keys, and Npgsql's spans (named by
     /// <see cref="NpgsqlSpanNames"/>) and metrics for <c>AddTcmsTelemetry()</c>'s providers. Reads
@@ -27,6 +27,8 @@ public static class TenancyServiceCollectionExtensions
     {
         services.AddScoped<CompanyContext>();
         services.AddScoped<ICompanyContext>(provider => provider.GetRequiredService<CompanyContext>());
+        services.AddScoped<TokenContext>();
+        services.AddScoped<ITokenContext>(provider => provider.GetRequiredService<TokenContext>());
         services.AddScoped<CompanyConnectionInterceptor>();
         services.AddSingleton(provider =>
             new NpgsqlDataSourceBuilder(provider.GetRequiredService<IOptions<TcmsConnectionStrings>>().Value.App)

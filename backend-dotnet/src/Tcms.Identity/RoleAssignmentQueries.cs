@@ -17,6 +17,19 @@ namespace Tcms.Identity;
 /// </remarks>
 internal static class RoleAssignmentQueries
 {
+    /// <summary>
+    /// What one role confers, unqualified by any grant — an API token's ceiling (plan 026 D23).
+    /// backend/src/main/java/com/tcms/identity/RoleRepository.java:60
+    /// </summary>
+    public static Task<List<HeldPermissionRow>> RoleHeldPermissionsAsync(
+        this TcmsDbContext db, Guid roleId, CancellationToken cancellationToken) =>
+        db.Database.SqlQuery<HeldPermissionRow>($"""
+            SELECT DISTINCT permission_key AS "PermissionKey",
+                            qualifier      AS "Qualifier"
+              FROM role_permission
+             WHERE role_id = {roleId}
+            """).ToListAsync(cancellationToken);
+
     /// <summary>The SYSTEM term. backend/src/main/java/com/tcms/identity/InstanceRoleAssignmentRepository.java:38</summary>
     public static Task<List<HeldPermissionRow>> SystemHeldPermissionsAsync(
         this TcmsDbContext db, Guid userId, CancellationToken cancellationToken) =>

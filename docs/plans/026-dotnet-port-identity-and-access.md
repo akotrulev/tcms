@@ -37,7 +37,11 @@ service-only Java cases go to B9's unit tests and the export's kept-column decis
 B2 (2026-12-17): the identity core and the permission evaluator are ported — catalogue (compiled in, D22), permission
 set, qualifiers, evaluator (no API token ceiling until B3, D23), the account, membership and grant repositories, the
 reach question, the project ports `Tcms.Project` declares and `Tcms.Identity` implements; Q1's four DotnetOnly identity
-classes are green (58), `Tcms.Identity.UnitTests` 118. Next: B3; every task runs one after another. Built but unverified: OTLP export from a deployed container (only the
+classes are green (58), `Tcms.Identity.UnitTests` 118. B3 (2026-12-17): password sign-in, sessions (HS256, `pv`),
+API-token authentication with the evaluator's token ceiling, the company per request (D24), deny-by-default (D27),
+`RequirePermission` (D28) and the Java limiter family are ported; Q1 is green on .NET but for D12's five B5 and 26 B7
+tests, red on `501` only; `UnknownPathTests` green; the `dotnet` compose profile needs the JWT secret (D30). Next: B4;
+every task runs one after another. Built but unverified: OTLP export from a deployed container (only the
 in-process host has exported; 033 owns production export); invitation mail from .NET code (none sends yet); Q4's two
 `Awaits-030` tests have run only against Java; Q5's 7 DotnetOnly tests (`ProjectKeysTests`, the key-counter sweep) have
 never run against Java; Q6's `Awaits-*` tests have run only against Java; Q7's assertions past the first verb run have
@@ -512,6 +516,64 @@ component in the memo key) and `RoleAssignmentRepository` holds ten native queri
   adds the token term (`RoleRepository#findHeldPermissionsForRole`, the cap, the memo key's token). The evaluator's four
   queries and the two role-name queries are `RoleAssignmentQueries`; the other four go with B5 (`findGrantees`) and B6
   (the org chart's three).
+
+**D24 — Reads before authentication run in child DI scopes; the request's company is entered once, on success (B3,
+2026-12-17).** The pv check reads `app_user` (instance scope), the API token resolves `api_token_lookup` (no company)
+and then `api_token` (its company), all before the request's company is known.
+- Reading 1, enter the request scope as the instance for the reads, then the company. Impossible: a second `Enter*`
+  throws by design (025 §5), and "resetting" it is the defect that rule exists to prevent.
+- Reading 2, **chosen**: `SessionEpochs` and `ApiTokenAuthenticator` each open a child scope
+  (`IServiceScopeFactory.CreateAsyncScope`) with its own context and `DbContext`; the request scope is entered only in
+  the handler's success path. Cost: one extra `DbContext` per authenticated request (the Java made one extra query too).
+
+**D25 — `ClientAddress` reads the connection's `IPAddress`; the Java's string-parsing cases are not ported (B3,
+2026-12-17).** The Java parsed `getRemoteAddr()` by hand, and `ClientAddressTest.garbageIsUnknown` covered
+hostnames, out-of-range octets, zone ids and two addresses in one string.
+- Reading 1, port the parser and its rows. Rejected: ASP.NET Core hands over a parsed `IPAddress`; there is no string
+  to be wrong, so the rows would test a parser nothing calls.
+- Reading 2, **chosen**: `KeyOf(IPAddress?)`; a missing address is the one "garbage" left and is a row. An IPv4-mapped
+  IPv6 address is read as its IPv4 address (Kestrel's dual-stack sockets produce them; the Java never saw one).
+
+**D26 — The abuse log does not name the account (B3, 2026-12-17).** The Java `AbuseLog` wrote the sign-in address as
+typed (`account=`).
+- Reading 1, keep it, flattened. Rejected: plan §4 keeps email out of every log message and attribute.
+- Reading 2, **chosen**: route, client address, limit, retry-after and reason only. A lock reads by route and address;
+  which account was locked is not recoverable from the log.
+
+**D27 — Deny-by-default is a middleware before routing, not an authorization fallback policy (B3, 2026-12-17).**
+- Reading 1, `UseAuthorization` with a `FallbackPolicy` requiring an authenticated user. Rejected: it runs after
+  routing and only on matched endpoints, so an anonymous unknown path would be `404` — the route table leaks, which
+  025 D33 and `AnonymousRequestTests` refuse.
+- Reading 2, **chosen**: `TcmsAuthenticationMiddleware` authenticates and refuses anonymous non-public requests before
+  routing (bodiless `401`, status pages off). A *presented* session that fails is `401` on every route, the auth routes
+  included, as Spring's bearer filter answered it; an API token that fails is left anonymous, as the Java's filter did.
+  No `UseAuthentication`/`UseAuthorization`; permission checks are `RequirePermission` filters (D28).
+
+**D28 — `RequirePermission` lives in `Tcms.Identity`, and answers `404` before `403` on a project route (B3,
+2026-12-17).** `Tcms.Auth` is a leaf no other module may reference, and the evaluator is Identity's.
+- Reading 1, put it in `Tcms.Auth` or `Tcms.Http`. Rejected: Auth is a leaf; Http cannot see `IPermissionEvaluator`.
+- Reading 2, **chosen**: `PermissionEndpoints.RequirePermission<TBuilder>(string)` in `Tcms.Identity` (unknown key →
+  `ArgumentException` at mapping). The question follows the request: a `{projectId}` route value → the project term
+  (no `project:read` → bodiless `404`, §6t; else `403` scope PROJECT), a company open → company-wide (`403` COMPANY),
+  none → instance-wide (`403` SYSTEM). Consequence for B7: `Tcms.Project` must not reference `Tcms.Identity`, so it
+  cannot call this itself — B7 decides between applying it from the composition root to the groups Project maps and a
+  Project-declared port Identity implements (as `IProjectAccess`), and records it.
+
+**D29 — The shared test host's limits never refill (B3, 2026-12-17).** `IntegrationSuite`'s host runs the default
+limits on a frozen `FakeTimeProvider`, so the public-route global bucket (burst 60, every `/auth/**` call but login and
+logout) and the failed-sign-in ceiling (burst 20) are spent for the whole run.
+- Reading 1, relax the limits for tests in code. Rejected: no `if (env == "Test")`, and the harness is Q-owned.
+- Reading 2, **chosen**: record it. Measured on this commit: 504 `.Auth.`/`.Identity.` tests, Q2's and Q3's included,
+  no `429` — the limiter runs before the stubs, so today's call volume is already counted. A `429` that appears on the
+  shared host once B4/B5's flows land is this, and is the harness's to fix (G1 with the user), never the limits'.
+
+**D30 — `compose.yaml`'s `dotnet` profile needs the JWT secret, and B3 did not edit it (B3, 2026-12-17).** The secret is
+now required (D4); `backend-dotnet` in compose sets only `ConnectionStrings__App`, so `docker compose --profile dotnet
+up` stops at `ValidateOnStart`.
+- Reading 1, add `Tcms__Auth__Jwt__Secret: "${TCMS_JWT_SECRET:?…}"` in B3. Not taken: `compose.yaml` is outside the
+  backend tree a `be` task owns.
+- Reading 2, **chosen**: G1 adds that line (`.env.example` already carries `TCMS_JWT_SECRET`) and, when B4 lands,
+  `Tcms__Auth__ProviderSecretKey` beside it. No gate runs the `dotnet` profile, so nothing goes red meanwhile.
 
 ## Open questions
 
@@ -1147,6 +1209,57 @@ unfiltered suite.
   gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
   wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
 - **Not in B3:** SSO, LDAP, social (B4); invitations (B5).
+- **As built (2026-12-17):** No B3b split; the limiter family landed here. **Pipeline** (`AuthServiceCollectionExtensions`:
+  `AddTcmsAuth`, `UseTcmsAuth`; wired in `src/Tcms.Server/TcmsApp.cs` after `UseStatusCodePages`):
+  `PublicRouteLimitMiddleware` → `TcmsAuthenticationMiddleware` (authenticates through the policy scheme `Tcms`, which
+  forwards a `Bearer tcms_…` credential to `TcmsApiToken` and anything else to `TcmsSession`; anonymous off
+  `PublicRoutes` → bodiless 401 before routing; a presented session that fails → bodiless 401 with
+  `WWW-Authenticate: Bearer error="invalid_token"` on any route, D27) → `TokenRateLimitMiddleware`. Handlers:
+  `SessionBearerHandler` (`SessionTokens.VerifyAsync`, then `SessionEpochs` — active and `pv` current — then
+  `EnterCompany(co)` or `EnterInstance()`), `ApiTokenHandler` (`ApiTokenAuthenticator`: `api_token_lookup` in a child
+  instance scope, `api_token` in a child company scope, `MarkUsed` under `Tcms:ApiToken:LastUsedResolution`; then
+  `EnterCompany` + `TokenContext.Enter`); pre-authentication reads in child scopes (D24). Claims: `sub`, `co`, `pv`,
+  `tkn` (`Tcms.Http.TcmsClaims`, `ClaimsPrincipal.UserId()`). **Endpoints:** `AuthEndpoints` (login, logout),
+  `MeEndpoints` (`/me`, `/me/permissions`, `/me/password`, `/me/sign-out-others`) on the `/api/v1` group ahead of the
+  stubs; services `PasswordSignIn` (the Java dummy hash on a miss), `CurrentUserService`, `AccountSecurityService`.
+  **Identity:** `RequirePermission("<key>")` (`src/Tcms.Identity/PermissionEndpoints.cs`, filter
+  `PermissionEndpointFilter`; 404 before 403 on a `{projectId}` route, D28), `PasswordHasher` (`{bcrypt}`, cost 12),
+  `ApiTokenSecrets` (`Hash`, `Prefix`; `NewSecret` is B6's), `ApiTokenOptions`, `ApiToken.IsUsable`/`MarkUsed`; the
+  evaluator's token ceiling (D23): `RoleAssignmentQueries.RoleHeldPermissionsAsync`, `CappedToTokenAsync`, the pin in
+  `ResolveOnProjectAsync`, the token in `MemoKey`. **Tenancy:** `TokenContext`/`ITokenContext`/`ApiTokenPrincipal`
+  (scoped, set once). **Options:** `Tcms:Auth:Jwt` (`Secret` required, ≥ 32, no `?`/`-` residue, not the §108 key;
+  `Issuer` `tcms`; `Ttl` 8h; `RememberMeTtl` 30d), `Tcms:RateLimit` (+ `:Unauthenticated`), the Java defaults, all
+  `ValidateOnStart`. **Packages:** `Microsoft.IdentityModel.JsonWebTokens` 8.25.0 and `Microsoft.Bcl.Cryptography`
+  pinned 10.0.16 (8.25.0 brings 10.0.2 transitively, GHSA-jhxf-6qff-p2jg, NU1903 as error); `BCrypt.Net-Next` now
+  also in `Tcms.Identity`. **Signals:** spans `auth.sign_in`, `auth.authenticate` (method session | api_token); counters
+  `tcms.auth.sign_in` {method, outcome: success | refused | locked | throttled}, `tcms.auth.rate_limited` {bucket:
+  account | address | global | token | api_token}; log category `Tcms.Auth.Abuse` without the account (D26).
+  `BearerCredential` reads the scheme case-insensitively, as Spring's resolver did. **Unit tests:** Tcms.Auth.UnitTests
+  138 (`AttemptBackoffTests`, `TokenRateLimiterTests` with the GCRA rows, `RateLimitOptionsValidatorTests`,
+  `SignInGuardTests`, `ClientAddressTests` (D25), `JwtOptionsTests`, `PublicRouteLimitMiddlewareTests`,
+  `TokenRateLimitMiddlewareTests`, `SessionTokensTests`, `AuthSurfaceTests`; `AuthServices` now adds
+  `AddTcmsIdentity()`), Tcms.Identity.UnitTests 139 (+`PermissionEndpointFilterTests`, `PasswordHasherTests`,
+  `ApiTokenSecretsTests`, `ApiTokenOptionsValidatorTests`), Tcms.Server.UnitTests 46 (+`ConfigConventionTests`, D4:
+  `CommittedSettings` scans every `appsettings*.json` under `backend-dotnet/` — none is committed today — and the host
+  refuses a missing or residue secret), Tcms.Tenancy.UnitTests 131 (+`TokenContextTests`). **Ledger:** 65 rows moved
+  (the `com.tcms.auth` sign-in, session, limiter and test rows, `ApiTokenSecrets`, `ApiTokenProperties`, `TokenContext`
+  and `TokenContext.ApiTokenPrincipal` → `ported`; `AttemptBackoff.Step`, `PublicRouteLimitFilter.RateRefusal`,
+  `AuthController.LoginResponse`, `MeController.PermissionsResponse`, `JwtPropertiesTest.BindJwtProperties`,
+  `TokenRateLimiterTest.MutableClock` → `dropped` with notes); `ConfigConventionTest.StorageRoot` stays pending.
+  **Gate:** `dotnet build Tcms.slnx` 0 warnings; `dotnet format --verify-no-changes` exit 0; the B3 integration filter
+  109 passed / 314 failed of 423: Q1's `AccountSecurityEndpointTests` 11/11, `AnonymousRequestTests` 2/2,
+  `EndpointAccessTests` 2/2, `AuthEndpointTests` 12/16 and `SignInLockoutTests` 4/5 (the five D12 invitation tests,
+  red on `501`), `ApiTokenAuthenticationTests` 4/16, `ErrorDispatchStatusTests` 0/10, `RateLimitTests` 0/4 (B7's, red
+  on `501`: `/api-tokens` and `GET /projects/{projectId}`); `PermissionEvaluatorTests` 45/45 and B2's other three
+  classes green; every other red is a Q3/Q4 class on `501`, two `UserRemovalEndpointTests` (…KeepTheGrantsButMakeThemInert…,
+  …RefuseTheirExistingSession…) failing their assertion only because B5's `DELETE /users/{userId}` still answers `501`;
+  the 025 filter (`Tenancy|Schema|Ops`) 172/172, `UnknownPathTests` included (D13). A run of every `.Auth.`/`.Identity.`
+  class (Q2's included, 504 tests) met no `429` (D29). Coverage, unit + both filtered integration runs merged, over
+  `src/Tcms.Auth/**` (mappings and `Pending/` excluded) and the B3 files in Identity, Server, Http and Tenancy: **84.1%
+  branches (459/546)**, measured before `TokenRateLimitMiddlewareTests`/`TokenContextTests` were added. `check.py` ok.
+  **Built but unverified:** the API-token path past authentication (the 12 red `ApiTokenAuthenticationTests` need B6's
+  issuing endpoint; the seeded-token cap test is green); `docker compose --profile dotnet up` now needs
+  `Tcms__Auth__Jwt__Secret` in `compose.yaml`, which B3 did not edit (D30).
 
 ### B4 — SSO, LDAP and GitHub sign-in, and identity providers
 
@@ -1396,86 +1509,9 @@ later task shares one solution and one build tree.
 | B9 | `be` | `be-dotnet` | B8 | — | ~135k |
 | G1 | `be` | `be-dotnet` | B9, O1 | — | ~120k |
 
-Landed: O1 (2026-12-16), O2 (2026-12-16), B1 (2026-12-17), Q1 (2026-12-17), Q2 (2026-12-17), Q3 (2026-12-17), Q4 (2026-12-17), Q5 (2026-12-17), Q6 (2026-12-17), Q7 (2026-12-17), B2 (2026-12-17). Every prompt below is live.
+Landed: O1 (2026-12-16), O2 (2026-12-16), B1 (2026-12-17), Q1 (2026-12-17), Q2 (2026-12-17), Q3 (2026-12-17), Q4 (2026-12-17), Q5 (2026-12-17), Q6 (2026-12-17), Q7 (2026-12-17), B2 (2026-12-17), B3 (2026-12-17). Every prompt below is live.
 
 ---
-
-### B3 — Password sign-in, sessions, API tokens, the company per request, limits (be-dotnet, be)
-
-````
-Depends on: B2
-Agent: be-dotnet · Stack: be
-
-You are `be-dotnet`. Task B3 of docs/plans/026-dotnet-port-identity-and-access.md: authentication, the company per
-request, and the limits — the first code that calls ICompanyContext.EnterCompany from a web request.
-
-Read, in this order:
-1. CLAUDE.md ("Tenancy", "Working agreement": the ${VAR} trap), then docs/agent-context/be-dotnet.md.
-2. .claude/rules/be-dotnet/dotnet-api.md, dotnet-config.md.
-3. The plan: §4 (B3's signals), §5, D4, D5, task B3, and "Close-out — every task". Plan 025 §5, D33, D36.
-4. Q1's tests in tests/Tcms.IntegrationTests/Auth/ and Identity/ (the spec), and AnonymousRequestTests; the plan's
-   D12 and D13; Harness/AuthLimitsBinding (the `Tcms:RateLimit:*` keys SignInLockoutTests and RateLimitTests set on
-   their own hosts — bind your options to exactly these), Harness/ClientAddressSeam (the test host sets
-   RemoteIpAddress; read the client address from HttpContext.Connection, never from a header in Development), and
-   TcmsAppFactory (it sets a random `Tcms:Auth:Jwt:Secret`; SessionTokenForger signs with it).
-5. The Java, as you port each: backend/src/main/java/com/tcms/auth/SessionTokens, JwtConfiguration, JwtProperties,
-   SecurityConfiguration (public routes at :89-93), AuthenticationService, AuthController, MeController,
-   AccountSecurityService, CurrentUserService, CompanyContextFilter, PermissionVersionFilter,
-   ApiTokenAuthenticationFilter, ApiTokenAuthenticationService, SignInGuard, AttemptBackoff, GcraBucket,
-   KeyedBuckets, RateLimitFilter, RateLimitProperties, PublicRouteLimitFilter, UnauthenticatedLimitProperties,
-   TokenRateLimiter, RateDecision, ClientAddress, AbuseLog; identity/ApiTokenSecrets, ApiTokenLookup;
-   tenancy/TokenContext; config test backend/src/test/java/com/tcms/config/ConfigConventionTest.
-
-Deliverable: Q1's tests pass on .NET except those D12 assigns later: the four invitation tests (AuthEndpointTests
-…AnInvitationIsRedeemed, …TheInvitationTokenIsMadeUp, …TheChosenPasswordIsWeak, …AnInvitationIsAskedAnonymously)
-and SignInLockoutTests …OneInvitationTokenPassesItsBurst go green at B5; ApiTokenAuthenticationTests,
-ErrorDispatchStatusTests and RateLimitTests at B7 (they issue tokens through B6's /api-tokens and read B7's
-GET /projects/{projectId}); those stay red on 501 and nothing else. AnonymousRequestTests and EndpointAccessTests
-turn green here, as does Ops/UnknownPathTests (D13). POST /auth/login, /auth/logout, GET /me, /me/permissions, POST /me/password,
-/me/sign-out-others are ported and off the stub table. Every authenticated request runs in its company. An
-anonymous non-public request is 401 with no body. RequirePermission("<permission>") is an endpoint filter over
-IPermissionEvaluator. Spans auth.sign_in, auth.authenticate; metrics tcms.auth.sign_in (method, outcome),
-tcms.auth.rate_limited (bucket). ConfigConventionTests in Tcms.Server.UnitTests holds D4. Ledger: TokenContext and
-TokenContext.ApiTokenPrincipal → `ported` (replacing 025 B5's dropped rows).
-
-Build:
-- Two ASP.NET Core authentication handlers (session bearer HS256 with `Tcms:Auth:Jwt:Secret`, required, no
-  default; API token) behind one policy scheme; the company is entered once, in the success path.
-- Unit tests (Tcms.Auth.UnitTests, FakeTimeProvider) port AttemptBackoffTest, TokenRateLimiterTest,
-  SignInGuardTest, ClientAddressTest, JwtPropertiesTest, PublicRouteLimitFilterTest and the GCRA arithmetic.
-  TestClock → `dropped` (FakeTimeProvider).
-
-Traps:
-- D10: `ApiTokenLookup` is not `ICompanyOwned` (RLS exception list), so the pre-authentication digest lookup is not
-  filtered. `ApiToken` is filtered: read it only after `EnterCompany`.
-- A second EnterCompany in one scope throws by design (025 §5); never "reset" it.
-- Rate limits port the Java GCRA, not Microsoft.AspNetCore.RateLimiting (D5).
-- No secret in any committed appsettings*.json (D4); the test host supplies its own.
-- Over budget: split the limiter family (GcraBucket … TokenRateLimiter) into B3b, recorded in Decisions.
-- The evaluator has no API token ceiling yet (D23): port the Java `PermissionEvaluator.cappedToToken` into
-  `src/Tcms.Identity/PermissionEvaluator.cs` — the token's role term (`RoleRepository#findHeldPermissionsForRole`,
-  queries.tsv; add it to `RoleAssignmentQueries`), narrowed with the existing `PermissionQualifiers.NarrowedBy`, the
-  token's project pin in `ResolveOnProjectAsync`, and the token in the private `MemoKey`. The evaluator is scoped and
-  memoizes per scope; `RequirePermission` resolves `IPermissionEvaluator` from the request scope.
-- The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the
-  gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
-  wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
-
-Gate (own tests): from backend-dotnet/, `dotnet build Tcms.slnx`, `dotnet format Tcms.slnx --verify-no-changes`,
-`dotnet test tests/Tcms.Auth.UnitTests`, `dotnet test tests/Tcms.Server.UnitTests`, `dotnet test
-tests/Tcms.Identity.UnitTests`, `dotnet test tests/Tcms.IntegrationTests --filter
-"(FullyQualifiedName~.Auth.|FullyQualifiedName~.Identity.)&FullyQualifiedName!~Sso&FullyQualifiedName!~Ldap&FullyQualifiedName!~Social&FullyQualifiedName!~IdentityProvider"`
-(Q1's classes green but for D12's B5 and B7 tests, red on 501 only; Q3/Q4's may still be red on 501), `dotnet test
-tests/Tcms.IntegrationTests --filter "FullyQualifiedName~Tenancy|FullyQualifiedName~Schema|FullyQualifiedName~Ops"`
-(all green, UnknownPathTests included, D13), the coverage floor over
-src/Tcms.Auth/** and the files changed in src/Tcms.Identity and src/Tcms.Server, `uv run
-scripts/dotnet-port/check.py`. Do not run the unfiltered suite.
-
-Not in B3: SSO, LDAP, social (B4); invitations (B5).
-
-Commit: `feat(dotnet): sign-in, sessions, API tokens, company per request, limits (026 B3)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### B4 — SSO, LDAP and GitHub sign-in, and identity providers (be-dotnet, be)
 
@@ -1526,6 +1562,15 @@ Traps:
     ISsoLoginAttemptPurge); their shapes are what the DotnetOnly tests drive. The social services run in the
     instance scope (FederationFlow).
   - Redirect legs answer 302 whatever happens; the harness does not follow redirects (D15).
+- Reuse B3's seams, never a second copy: a federated sign-in ends in `SessionTokens.Issue(userId, companyId, pv,
+  rememberMe)` and `CurrentUserService.DescribeAsync`, counts on `AuthTelemetry.SignIns` with `TelemetryAttributes.Method`
+  `sso|ldap|social`, and logs refusals through `AbuseLog` (no email, D26). The callbacks are already limited per OAuth
+  `state` by `PublicRouteLimitMiddleware`; `/api/v1/auth/**` is public (`PublicRoutes`), every other route needs a
+  session, and a presented-but-invalid session is `401` even on `/auth/**` (D27). The request scope's company is
+  entered at most once (D24): a sign-in that runs before a company is known does its reads in the instance scope, as
+  `AuthEndpoints.LoginAsync` does.
+- D29: the shared test host never refills the public-route global bucket (burst 60) or the failed-sign-in ceiling
+  (burst 20). A `429` on the shared host is the harness's (record it as a D<n>), never a reason to relax a limit.
 - Over budget: split social sign-in into B4b, recorded in Decisions.
 - The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the
   gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
@@ -1535,8 +1580,8 @@ Gate (own tests): from backend-dotnet/, `dotnet build Tcms.slnx`, `dotnet format
 `dotnet test tests/Tcms.Auth.UnitTests`, `dotnet test tests/Tcms.Identity.UnitTests`, `dotnet test
 tests/Tcms.IntegrationTests --filter
 "FullyQualifiedName~Sso|FullyQualifiedName~Ldap|FullyQualifiedName~Social|FullyQualifiedName~IdentityProvider"`,
-B3's integration filter (green), the coverage floor over the files B4 touched, `uv run
-scripts/dotnet-port/check.py`. Do not run the unfiltered suite.
+B3's integration filter (green but for D12's five B5 tests and 26 B7 tests, red on `501` only), the coverage floor
+over the files B4 touched, `uv run scripts/dotnet-port/check.py`. Do not run the unfiltered suite.
 
 Not in B4: invitations (B5).
 
@@ -1639,6 +1684,11 @@ Traps:
   `findHeldCompanyWide` and their projections (`RoleAssignmentRepository.CompanyRoleName`, `HeldOnProject`,
   `HeldCompanyWide`, still `pending` in the ledger) join `src/Tcms.Identity/RoleAssignmentQueries.cs`;
   `ProjectRoleNamesAsync`/`InheritedRoleNamesAsync` and `EffectiveRoleNames` exist (B2). `check.py --strict` needs them.
+- B3 ported `ApiTokenSecrets.Hash`/`Prefix`, `ApiTokenOptions`, `ApiToken.IsUsable`/`MarkUsed` and the authentication
+  side (`Tcms.Auth.ApiTokenAuthenticator` reads `api_token_lookup` by digest, then `api_token` in its company). B6 adds
+  `ApiTokenSecrets.NewSecret` (ledger row still `pending`; `tcms_` + base64url of 32 CSPRNG bytes) and an `ApiToken`
+  factory in `ApiToken.Behaviour.cs` that writes the `api_token_lookup` row beside it. Q1's 12 red
+  `ApiTokenAuthenticationTests` issue through B6's `/api-tokens`, and stay red at B6 only on `GET /projects/{projectId}`.
 - An issued token's secret is returned once and stored hashed (ApiTokenSecrets, ported in B3). Q4 asserts it absent
   from the list body, from the `api_token.issued` audit row's `changes` (its 12-character prefix present), and its
   digest in `api_token_lookup` read with no company.
@@ -1698,6 +1748,12 @@ Traps:
   `IProjectMemberDirectory` (async, `CancellationToken`, contract `UserRef`/`TeamRef`) and `Tcms.Identity` implements and
   registers them; `Tcms.Project` never references `Tcms.Identity`. `myRole` is
   `IProjectAccess.EffectiveProjectRoleNamesAsync`. Declare `IClientDirectory` the same way.
+- D28: `RequirePermission("<key>")` is in `Tcms.Identity` (`PermissionEndpoints`), which `Tcms.Project` cannot
+  reference. Choose and record one: apply it from `Tcms.Server` to the route groups Project maps, or a Project-declared
+  port that Identity implements (as `IProjectAccess`). On a `{projectId}` route it answers a bodiless `404` without
+  `project:read` and a `403` (scope PROJECT) without the key. An API token pinned to another project resolves to no
+  permissions there (the evaluator's pin, B3), which is what Q1's `…TheTokenIsProjectScoped` and
+  `…TheSiblingCompanysProject` cases read through `GET /projects/{projectId}`.
 - The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the
   gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
   wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
@@ -1864,6 +1920,9 @@ Traps:
   set once to close. A failure that moves between runs is an isolation defect fixed in the harness, never retried.
 - A Q test you believe wrong stays red as a dated D<n>; resolve it with the user, never by editing it.
 - `dotnet test` takes one project per call (MSB1008).
+- D30: add `Tcms__Auth__Jwt__Secret: "${TCMS_JWT_SECRET:?set it in .env — copy .env.example}"` (and B4's
+  `Tcms__Auth__ProviderSecretKey`) to `compose.yaml`'s `backend-dotnet` service and prove
+  `docker compose --profile dotnet up` reaches `/actuator/health`. D29: a `429` on the shared test host is the harness's.
 
 Filing duty: G1 is the last task (Documentation task: none). When its prompt block is deleted, it files the plan.
 

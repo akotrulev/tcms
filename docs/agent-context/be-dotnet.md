@@ -2,9 +2,9 @@
 # be-dotnet — orientation cache
 
 **Last verified:** 2026-12-17
-**Baseline commit:** `5e6c2d58` (026 Q7) + plan 026 B2 (queue-committed after it): identity core, permission evaluator
+**Baseline commit:** `ee30a78c` (026 B2) + plan 026 B3 (queue-committed after it): sign-in, sessions, API tokens, limits
 **Fingerprints (sha256, first 12):** `backend-dotnet/global.json` d0f5d4db736c ·
-`backend-dotnet/Directory.Build.props` dcd495929003 · `backend-dotnet/Directory.Packages.props` ad29fc54d856
+`backend-dotnet/Directory.Build.props` dcd495929003 · `backend-dotnet/Directory.Packages.props` 55ec6c4f1bbd
 
 Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-dotnet-backend-foundation.md`
 (§4, D5–D18) outrank it. `backend/` is the Java backend — not this agent's tree.
@@ -20,6 +20,9 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   read openapi.yaml (plan D23) — do not reach for it. `Microsoft.EntityFrameworkCore.Design` 10.0.16 in
   `tools/Tcms.Scaffold` only (B4; `DesignTimePackageTests` refuses it in src/). Local tools: `.config/dotnet-tools.json` — reportgenerator 5.6.3,
   dotnet-ef 10.0.16.
+- 026 B3: `Microsoft.IdentityModel.JsonWebTokens` 8.25.0 (Tcms.Auth) and `Microsoft.Bcl.Cryptography` pinned 10.0.16 —
+  8.25.0 brings 10.0.2 transitively, a NU1903 advisory that fails the build; drop the pin when IdentityModel moves past it.
+  `BCrypt.Net-Next` is in Tcms.Identity (`PasswordHasher`) and the integration harness (seeded hashes).
 
 ## Build, run & test (from `backend-dotnet/`)
 - `dotnet build Tcms.slnx` — warnings are errors; `dotnet format Tcms.slnx --verify-no-changes`.
@@ -72,6 +75,22 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   (`Persistence/UserStatus`, `MembershipStatus`, `RoleScope`); role ids `Role.<Name>Id`. Entity mutators bump `LockVersion`
   by hand (no `@Version`). `Tcms.Project` declares `IProjectAccess`/`IPeopleDirectory`/`ITeamDirectory`/
   `IProjectMemberDirectory`; Identity implements them. `Persistence.Team` collides with `Tcms.Http.Contract.Team`: alias it.
+- Auth (026 B3): `AddTcmsAuth()` + `UseTcmsAuth()` (in `TcmsApp` after `UseStatusCodePages`): `PublicRouteLimitMiddleware`
+  → `TcmsAuthenticationMiddleware` (calls `AuthenticateAsync()` on the policy scheme `Tcms` → `TcmsSession` |
+  `TcmsApiToken`; deny-by-default **before routing**, bodiless 401 with status pages off; no `UseAuthentication`/
+  `UseAuthorization`, plan D27) → `TokenRateLimitMiddleware`. Handlers enter the request's company **once** on success;
+  every pre-auth read runs in a child scope (`IServiceScopeFactory.CreateAsyncScope` + its own `Enter*`, D24). Claims:
+  `Tcms.Http.TcmsClaims` (`sub`, `co`, `pv`, `tkn`) and `ClaimsPrincipal.UserId()`. Sessions: internal `SessionTokens`
+  (`Issue`, `VerifyAsync`; HS256 over UTF-8 of `Tcms:Auth:Jwt:Secret`, required, D4). Sign-in pieces to reuse:
+  `PasswordSignIn`, `CurrentUserService.DescribeAsync`, `AccountSecurityService`, `SignInGuard`, `AbuseLog` (no email),
+  `AuthTelemetry` (spans `auth.sign_in`/`auth.authenticate`, counters `tcms.auth.sign_in`, `tcms.auth.rate_limited`).
+  Limits: `Limits/` (GCRA `GcraBucket`, `KeyedBuckets`, `AttemptBackoff`, `ClientAddress` from the connection IP),
+  options `Tcms:RateLimit` (+`:Unauthenticated`), Java defaults. Endpoints: `MapAuthEndpoints()`, `MapMeEndpoints()`.
+- Permissions on endpoints: `.RequirePermission("<key>")` (`Tcms.Identity.PermissionEndpoints`; 404 without
+  `project:read` on a `{projectId}` route, else 403 at PROJECT/COMPANY/SYSTEM, D28). `Tcms.Project` cannot call it.
+- API tokens: `Tcms.Tenancy.TokenContext`/`ITokenContext`/`ApiTokenPrincipal` (scoped, set once); the evaluator caps by
+  the token's role and pin and keys its memo on it. `ApiTokenSecrets.Hash`/`Prefix`, `ApiTokenOptions`
+  (`Tcms:ApiToken:LastUsedResolution`), `ApiToken.IsUsable`/`MarkUsed`; minting/issuing is B6's.
 - `tools/Tcms.ContractGen` (console); `tools/Tcms.Scaffold` + `tools/scaffold.sh` (B4, below); tests: `Tcms.ContractGen.Tests`, `Tcms.ArchitectureTests`,
   `Tcms.Http.UnitTests`, `Tcms.Server.UnitTests`, `Tcms.Tenancy.UnitTests`, `Tcms.Storage.UnitTests` (B6).
 - `backend-dotnet/port/` and `scripts/dotnet-port/` belong to T1 (`tooling-engineer`).
@@ -129,7 +148,10 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   scaffolding a table means editing it. `scaffold.sh` under zsh: pass tables as separate words (`${=var}`), not one string.
 
 ## Known unknowns
-- No auth yet (026 B3). Nothing sets the company in a web request yet.
+- `Tcms.Auth.UnitTests`' `AuthServices.Build()` needs `AddTcmsIdentity()` (added in B3). A test host must supply
+  `Tcms:Auth:Jwt:Secret` (≥ 32 chars, not `?`/`-`-prefixed): the host fails `ValidateOnStart` without it.
+- The shared integration host runs default limits on a frozen clock: the public-route global bucket (60) and the
+  failed-sign-in ceiling (20) never refill (plan 026 D29). `compose.yaml`'s dotnet profile lacks the JWT secret (D30).
 - Unit tests that call `AddTcmsTenancy()` need TimeProvider, IIdGenerator, logging and an IConfiguration —
   `tests/Tcms.Tenancy.UnitTests/TenancyServices.cs` (`Refused` = a connection string that fails at once).
 - Whole-plan coverage (G1): run every unit project and `Tcms.IntegrationTests` with `--collect:"XPlat Code Coverage"
@@ -154,3 +176,4 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
 - 2026-12-16 · GATE (025 G1) · whole set green first pass (348 unit, 168 integration, 3 BothBackends on Java); 90.2% branches over 91 files; no code changed; plan filed.
 - 2026-12-17 · BUILD (026 B1) · Tcms.Identity/Project/Auth/Provisioning + 4 unit projects; 27 tables; ICompanyOwned follows RLS (D10); module declarations + namespace rule.
 - 2026-12-17 · BUILD (026 B2) · identity core + permission evaluator; Project ports; Q1's 4 DotnetOnly classes green (58); 118 unit tests; 85.2% branches.
+- 2026-12-17 · BUILD (026 B3) · auth pipeline, sessions, API-token auth + evaluator ceiling, RequirePermission, Java limiters; Q1 green but D12's 31 on 501; 84.1% branches.

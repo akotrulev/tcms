@@ -19,13 +19,16 @@ namespace Tcms.Identity;
 /// A project that does not exist in the scope's company answers the empty set before any term is read.
 /// </summary>
 /// <remarks>
-/// Scoped, and memoizes per DI scope — the Java memoized per transaction. A grant written inside the scope is seen by
-/// its next question only after <see cref="ForgetMemoizedAnswers"/>. The Java's API token ceiling
-/// (<c>cappedToToken</c>) arrives with token authentication in B3; until then no term is capped.
+/// <para>Scoped, and memoizes per DI scope — the Java memoized per transaction. A grant written inside the scope is seen
+/// by its next question only after <see cref="ForgetMemoizedAnswers"/>.</para>
+/// <para>A request authenticated by an API token (<see cref="ITokenContext"/>) is capped to it: a token that names a
+/// project is inert on every other one, and every answer is intersected with what the token's role confers, each
+/// qualifier narrowed (<see cref="CappedToToken"/>). The token is in the memo key, because it is part of the answer.</para>
 /// </remarks>
 internal sealed class PermissionEvaluator(
     TcmsDbContext db,
     ICompanyContext companyContext,
+    ITokenContext tokenContext,
     IPermissionCatalogue catalogue) : IPermissionEvaluator
 {
     private readonly Dictionary<MemoKey, PermissionSet> memo = [];
@@ -42,7 +45,7 @@ internal sealed class PermissionEvaluator(
 
         var companyId = RequireCompany();
         return MemoizedAsync(
-            new MemoKey(MemoScope.Project, companyId, userId, projectId),
+            new MemoKey(MemoScope.Project, companyId, userId, projectId, tokenContext.Token),
             () => ResolveOnProjectAsync(companyId, userId, projectId, cancellationToken));
     }
 
@@ -50,15 +53,15 @@ internal sealed class PermissionEvaluator(
     {
         var companyId = RequireCompany();
         return MemoizedAsync(
-            new MemoKey(MemoScope.Company, companyId, userId, null),
+            new MemoKey(MemoScope.Company, companyId, userId, null, tokenContext.Token),
             () => ResolveCompanyWideAsync(companyId, userId, cancellationToken));
     }
 
     public Task<PermissionSet> EvaluateInstanceWideAsync(Guid userId, CancellationToken cancellationToken) =>
         MemoizedAsync(
-            new MemoKey(MemoScope.System, null, userId, null),
+            new MemoKey(MemoScope.System, null, userId, null, tokenContext.Token),
             async () => await SystemTermIfAccountActiveAsync(userId, cancellationToken) is { } held
-                ? PermissionSet.Of(catalogue, held)
+                ? PermissionSet.Of(catalogue, await CappedToTokenAsync(held, cancellationToken))
                 : PermissionSet.Empty(catalogue));
 
     public async Task<PermissionQualifier> QualifierOfAsync(
@@ -94,6 +97,11 @@ internal sealed class PermissionEvaluator(
     private async Task<PermissionSet> ResolveOnProjectAsync(
         Guid companyId, Guid userId, Guid projectId, CancellationToken cancellationToken)
     {
+        if (tokenContext.Token is { ProjectId: { } pinned } && pinned != projectId)
+        {
+            return PermissionSet.Empty(catalogue);
+        }
+
         if (!await db.Set<ProjectEntity>().AnyAsync(project => project.Id == projectId, cancellationToken))
         {
             return PermissionSet.Empty(catalogue);
@@ -110,7 +118,7 @@ internal sealed class PermissionEvaluator(
             Merge(held, await ProjectTermAsync(companyId, userId, projectId, cancellationToken));
         }
 
-        return PermissionSet.Of(catalogue, held);
+        return PermissionSet.Of(catalogue, await CappedToTokenAsync(held, cancellationToken));
     }
 
     private async Task<List<HeldPermissionRow>> ProjectTermAsync(
@@ -131,7 +139,7 @@ internal sealed class PermissionEvaluator(
             Merge(held, await db.CompanyRoleHeldPermissionsAsync(companyId, userId, cancellationToken));
         }
 
-        return PermissionSet.Of(catalogue, held);
+        return PermissionSet.Of(catalogue, await CappedToTokenAsync(held, cancellationToken));
     }
 
     /// <summary>Gate 1 and the SYSTEM term: null when the account is not ACTIVE, else what its SYSTEM grants hold.</summary>
@@ -159,6 +167,33 @@ internal sealed class PermissionEvaluator(
                           && membership.Status == MembershipStatus.Active,
             cancellationToken);
 
+    /// <summary>
+    /// The Java <c>cappedToToken</c>: the one narrowing in this class. A key the token's role does not confer is dropped;
+    /// a key it does is narrowed by the role's qualifier, so a token can exceed neither its role nor its owner.
+    /// </summary>
+    private async Task<IReadOnlyDictionary<string, PermissionQualifier>> CappedToTokenAsync(
+        Dictionary<string, PermissionQualifier> held, CancellationToken cancellationToken)
+    {
+        if (tokenContext.Token is not { } token)
+        {
+            return held;
+        }
+
+        var roleGrant = new Dictionary<string, PermissionQualifier>(StringComparer.Ordinal);
+        Merge(roleGrant, await db.RoleHeldPermissionsAsync(token.RoleId, cancellationToken));
+        var capped = new Dictionary<string, PermissionQualifier>(StringComparer.Ordinal);
+        foreach (var (key, qualifier) in held)
+        {
+            var narrowed = roleGrant.TryGetValue(key, out var bound) ? qualifier.NarrowedBy(bound) : PermissionQualifier.None;
+            if (narrowed != PermissionQualifier.None)
+            {
+                capped[key] = narrowed;
+            }
+        }
+
+        return capped;
+    }
+
     private static void Merge(Dictionary<string, PermissionQualifier> held, IEnumerable<HeldPermissionRow> rows)
     {
         foreach (var row in rows)
@@ -178,5 +213,6 @@ internal sealed class PermissionEvaluator(
     }
 
     /// <summary>The company is in the key: a scope is one company, but the key must never be the reason it is safe.</summary>
-    private readonly record struct MemoKey(MemoScope Scope, Guid? CompanyId, Guid UserId, Guid? ProjectId);
+    private readonly record struct MemoKey(
+        MemoScope Scope, Guid? CompanyId, Guid UserId, Guid? ProjectId, ApiTokenPrincipal? Token);
 }
