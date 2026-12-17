@@ -4,4 +4,7 @@ namespace Tcms.Identity;
 public interface IPermissionCatalogue
 {
     IReadOnlyCollection<string> Keys { get; }
+
+    /// <summary>Whether <paramref name="permissionKey"/> is a catalogued key; exact, with case.</summary>
+    bool Contains(string permissionKey);
 }

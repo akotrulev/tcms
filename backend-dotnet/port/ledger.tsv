@@ -730,8 +730,8 @@ com.tcms.identity.ApiTokenService.Outcome.Issued	identity	pending
 com.tcms.identity.ApiTokenService.Outcome.Revoked	identity	pending		
 com.tcms.identity.ApiTokenService.Outcome.Listed	identity	pending		
 com.tcms.identity.ApiTokenView	identity	pending		
-com.tcms.identity.AppUser	identity	scaffolded	Tcms.Identity.Persistence.AppUser	mapping scaffolded (026 B1); behaviour is a later behaviour partial (B2–B8)
-com.tcms.identity.AppUserRepository	identity	pending		
+com.tcms.identity.AppUser	identity	ported	Tcms.Identity.Persistence.AppUser	scaffolded mapping + AppUser.Behaviour.cs: Invite/Federate/Activate/Deactivate/RevokeSessions; every change bumps LockVersion (026 B2)
+com.tcms.identity.AppUserRepository	identity	ported	Tcms.Identity.AppUserRepository	IAppUserRepository; findByEmail keeps its CAST AS citext via FromSql; existsByIdAndStatus is LINQ in PermissionEvaluator; findByIdIn left to B5 (026 B2)
 com.tcms.identity.AssignmentVia	identity	pending		
 com.tcms.identity.AssistantInput	identity	generated	Tcms.Http.Contract.AssistantInput	
 com.tcms.identity.AssistantService	identity	pending		
@@ -749,10 +749,10 @@ com.tcms.identity.AuditLogQuery	identity	pending
 com.tcms.identity.AuditLogService	identity	pending		
 com.tcms.identity.CompanyEmailDomain	identity	scaffolded	Tcms.Identity.Persistence.CompanyEmailDomain	mapping scaffolded (026 B1); behaviour is a later behaviour partial (B2–B8)
 com.tcms.identity.CompanyEmailDomainRepository	identity	pending		
-com.tcms.identity.CompanyMembership	identity	scaffolded	Tcms.Identity.Persistence.CompanyMembership	mapping scaffolded (026 B1); keyed (company_id, user_id) as an EF composite key
+com.tcms.identity.CompanyMembership	identity	ported	Tcms.Identity.Persistence.CompanyMembership	scaffolded mapping (composite key) + CompanyMembership.Behaviour.cs (026 B2)
 com.tcms.identity.CompanyMembershipId	identity	dropped		JPA @IdClass; the scaffolded CompanyMembership mapping keys (company_id, user_id) as an EF composite key, so no id class exists (026 B1)
-com.tcms.identity.CompanyMembershipRepository	identity	pending		
-com.tcms.identity.EffectiveRoleNames	identity	pending		
+com.tcms.identity.CompanyMembershipRepository	identity	ported	Tcms.Identity.CompanyMembershipRepository	ICompanyMembershipRepository; findCompanyIdsForUser via SqlQuery over tcms_companies_for_user; derived finders are LINQ at their callers (026 B2)
+com.tcms.identity.EffectiveRoleNames	identity	ported	Tcms.Identity.EffectiveRoleNames	(026 B2)
 com.tcms.identity.FederatedIdentityService	identity	pending		
 com.tcms.identity.FederatedIdentityService.Claims	identity	pending		
 com.tcms.identity.FederatedIdentityService.Resolution	identity	pending		
@@ -762,11 +762,11 @@ com.tcms.identity.GranteeController	identity	pending
 com.tcms.identity.GranteeListView	identity	pending		
 com.tcms.identity.GranteeLookupService	identity	pending		
 com.tcms.identity.GranteeView	identity	pending		
-com.tcms.identity.HeldPermissionRow	identity	pending		
+com.tcms.identity.HeldPermissionRow	identity	ported	Tcms.Identity.HeldPermissionRow	(026 B2)
 com.tcms.identity.IdentityConfiguration	identity	pending		
-com.tcms.identity.IdentityPeopleDirectory	identity	pending		
-com.tcms.identity.IdentityProjectAccess	identity	pending		
-com.tcms.identity.IdentityProjectMemberDirectory	identity	pending		
+com.tcms.identity.IdentityPeopleDirectory	identity	ported	Tcms.Identity.IdentityPeopleDirectory	implements Tcms.Project.IPeopleDirectory (026 B2)
+com.tcms.identity.IdentityProjectAccess	identity	ported	Tcms.Identity.IdentityProjectAccess	implements Tcms.Project.IProjectAccess (026 B2)
+com.tcms.identity.IdentityProjectMemberDirectory	identity	ported	Tcms.Identity.IdentityProjectMemberDirectory	implements Tcms.Project.IProjectMemberDirectory; memberIdsOf and peopleById inlined until B5 ports their owners (026 B2)
 com.tcms.identity.IdentityProvider	identity	scaffolded	Tcms.Identity.Persistence.IdentityProvider	mapping scaffolded (026 B1); behaviour is a later behaviour partial (B2–B8)
 com.tcms.identity.IdentityProviderController	identity	pending		
 com.tcms.identity.IdentityProviderController.EmailDomainsRequest	identity	pending		
@@ -784,9 +784,9 @@ com.tcms.identity.IdentityProviderService.Outcome.Saved	identity	pending
 com.tcms.identity.IdentityProviderService.Outcome.Listed	identity	pending		
 com.tcms.identity.IdentityProviderService.Outcome.Domains	identity	pending		
 com.tcms.identity.IdentityProviderView	identity	pending		
-com.tcms.identity.IdentityTeamDirectory	identity	pending		
-com.tcms.identity.InstanceRoleAssignment	identity	scaffolded	Tcms.Identity.Persistence.InstanceRoleAssignment	mapping scaffolded (026 B1); not ICompanyOwned: an instance-level table on the ERD §0.1 RLS exception list (025 D28)
-com.tcms.identity.InstanceRoleAssignmentRepository	identity	pending		
+com.tcms.identity.IdentityTeamDirectory	identity	ported	Tcms.Identity.IdentityTeamDirectory	implements Tcms.Project.ITeamDirectory (026 B2)
+com.tcms.identity.InstanceRoleAssignment	identity	ported	Tcms.Identity.Persistence.InstanceRoleAssignment	scaffolded mapping + InstanceRoleAssignment.Behaviour.cs; not ICompanyOwned (ERD §0.1) (026 B2)
+com.tcms.identity.InstanceRoleAssignmentRepository	identity	ported	Tcms.Identity.RoleAssignmentQueries	findSystemHeldPermissions -> SystemHeldPermissionsAsync (SqlQuery, SQL kept); findByUserId has no caller yet (026 B2)
 com.tcms.identity.InvitationMailer	identity	pending		
 com.tcms.identity.InvitationMailer.InvitationMessage	identity	pending		
 com.tcms.identity.InvitationProperties	identity	pending		
@@ -817,7 +817,7 @@ com.tcms.identity.MembershipRemovalService.Removal	identity	pending
 com.tcms.identity.MembershipRemovalService.Removal.Forbidden	identity	pending		
 com.tcms.identity.MembershipRemovalService.Removal.SelfRemoval	identity	pending		
 com.tcms.identity.MembershipRemovalService.Removal.Removed	identity	pending		
-com.tcms.identity.MembershipStatus	identity	pending		
+com.tcms.identity.MembershipStatus	identity	ported	Tcms.Identity.Persistence.MembershipStatus	string constants over the scaffolded column (026 B2)
 com.tcms.identity.OrgChartAssignmentView	identity	pending		
 com.tcms.identity.OrgChartController	identity	pending		
 com.tcms.identity.OrgChartGapView	identity	pending		
@@ -826,27 +826,27 @@ com.tcms.identity.OrgChartProjectView	identity	pending
 com.tcms.identity.OrgChartService	identity	pending		
 com.tcms.identity.OrgChartService.Membership	identity	pending		
 com.tcms.identity.OrgChartView	identity	pending		
-com.tcms.identity.PasswordPolicy	identity	pending		
+com.tcms.identity.PasswordPolicy	identity	ported	Tcms.Identity.PasswordPolicy	RejectionReason returns null for acceptable, not Optional (026 B2)
 com.tcms.identity.Permission	identity	scaffolded	Tcms.Identity.Persistence.Permission	mapping scaffolded (026 B1); behaviour is a later behaviour partial (B2–B8)
-com.tcms.identity.PermissionCatalogue	identity	pending		
-com.tcms.identity.PermissionEvaluator	identity	pending		
-com.tcms.identity.PermissionEvaluator.MemoKey	identity	pending		
-com.tcms.identity.PermissionEvaluator.MemoKey.Scope	identity	pending		
-com.tcms.identity.PermissionQualifier	identity	pending		
-com.tcms.identity.PermissionRepository	identity	pending		
-com.tcms.identity.PermissionSet	identity	pending		
+com.tcms.identity.PermissionCatalogue	identity	ported	Tcms.Identity.PermissionCatalogue	a compiled-in list (PermissionKeys), not a table read (D22) (026 B2)
+com.tcms.identity.PermissionEvaluator	identity	ported	Tcms.Identity.PermissionEvaluator	scoped, memoized per DI scope; the API token ceiling (cappedToToken) is B3 (026 B2)
+com.tcms.identity.PermissionEvaluator.MemoKey	identity	ported	Tcms.Identity.PermissionEvaluator	private record struct MemoKey, no token component until B3 (026 B2)
+com.tcms.identity.PermissionEvaluator.MemoKey.Scope	identity	ported	Tcms.Identity.PermissionEvaluator	private enum MemoScope (026 B2)
+com.tcms.identity.PermissionQualifier	identity	ported	Tcms.Identity.PermissionQualifier	enum + PermissionQualifiers (Strongest, NarrowedBy, OfStored) (026 B2)
+com.tcms.identity.PermissionRepository	identity	dropped		the catalogue is compiled in (D22); nothing reads the permission table at run time (026 B2)
+com.tcms.identity.PermissionSet	identity	ported	Tcms.Identity.PermissionSet	(026 B2)
 com.tcms.identity.ProjectMemberController	identity	pending		
 com.tcms.identity.ProjectMembershipService	identity	pending		
 com.tcms.identity.ProviderSecretProperties	identity	pending		
 com.tcms.identity.ProviderSecrets	identity	pending		
-com.tcms.identity.Role	identity	scaffolded	Tcms.Identity.Persistence.Role	mapping scaffolded (026 B1); behaviour is a later behaviour partial (B2–B8)
-com.tcms.identity.RoleAssignment	identity	scaffolded	Tcms.Identity.Persistence.RoleAssignment	mapping scaffolded (026 B1); behaviour is a later behaviour partial (B2–B8)
-com.tcms.identity.RoleAssignmentRepository	identity	pending		
+com.tcms.identity.Role	identity	ported	Tcms.Identity.Persistence.Role	scaffolded mapping + Role.Behaviour.cs: the eight built-in ids (026 B2)
+com.tcms.identity.RoleAssignment	identity	ported	Tcms.Identity.Persistence.RoleAssignment	scaffolded mapping + RoleAssignment.Behaviour.cs: the four factories (026 B2)
+com.tcms.identity.RoleAssignmentRepository	identity	ported	Tcms.Identity.RoleAssignmentRepository	IRoleAssignmentRepository; native queries in RoleAssignmentQueries (evaluator four + findProjectRoleNames, findInheritedRoleNames); findGrantees, findCompanyRoleNames, findHeldOnProjects, findHeldCompanyWide go with their B5/B6 callers (026 B2)
 com.tcms.identity.RoleAssignmentRepository.HeldOnProject	identity	pending		
 com.tcms.identity.RoleAssignmentRepository.HeldCompanyWide	identity	pending		
 com.tcms.identity.RoleAssignmentRepository.CompanyRoleName	identity	pending		
-com.tcms.identity.RoleAssignmentRepository.InheritedRoleName	identity	pending		
-com.tcms.identity.RoleAssignmentRepository.ProjectRoleName	identity	pending		
+com.tcms.identity.RoleAssignmentRepository.InheritedRoleName	identity	ported	Tcms.Identity.InheritedRoleName	(026 B2)
+com.tcms.identity.RoleAssignmentRepository.ProjectRoleName	identity	ported	Tcms.Identity.ProjectRoleName	(026 B2)
 com.tcms.identity.RoleAssignmentView	identity	pending		
 com.tcms.identity.RoleGrantRequest	identity	pending		
 com.tcms.identity.RoleGrantService	identity	pending		
@@ -864,7 +864,7 @@ com.tcms.identity.RoleGrantService.Revoke.Revoked	identity	pending
 com.tcms.identity.RoleGrantService.SelfLockout	identity	pending		
 com.tcms.identity.RoleRepository	identity	pending		
 com.tcms.identity.RoleRepository.RolePermission	identity	pending		
-com.tcms.identity.RoleScope	identity	pending		
+com.tcms.identity.RoleScope	identity	ported	Tcms.Identity.Persistence.RoleScope	string constants over the scaffolded column (026 B2)
 com.tcms.identity.RoleView	identity	pending		
 com.tcms.identity.SmtpInvitationMailer	identity	pending		
 com.tcms.identity.SocialIdentityService	identity	pending		
@@ -908,7 +908,7 @@ com.tcms.identity.UserInvitationRequest	identity	pending
 com.tcms.identity.UserInvitationView	identity	pending		
 com.tcms.identity.UserSocialIdentity	identity	scaffolded	Tcms.Identity.Persistence.UserSocialIdentity	mapping scaffolded (026 B1); behaviour is a later behaviour partial (B2–B8)
 com.tcms.identity.UserSocialIdentityRepository	identity	pending		
-com.tcms.identity.UserStatus	identity	pending		
+com.tcms.identity.UserStatus	identity	ported	Tcms.Identity.Persistence.UserStatus	string constants over the scaffolded column (026 B2)
 com.tcms.identity.UserView	identity	pending		
 com.tcms.integration.ChannelConfig	integration	pending		
 com.tcms.integration.ChannelTarget	integration	pending		
@@ -1067,9 +1067,9 @@ com.tcms.project.GateResult	project	pending
 com.tcms.project.GateResult.Unreachable	project	pending		
 com.tcms.project.GateResult.Denied	project	pending		
 com.tcms.project.GateResult.Allowed	project	pending		
-com.tcms.project.PeopleDirectory	project	pending		
+com.tcms.project.PeopleDirectory	project	ported	Tcms.Project.IPeopleDirectory	implemented by Tcms.Identity.IdentityPeopleDirectory (026 B2)
 com.tcms.project.Project	project	scaffolded	Tcms.Project.Persistence.Project	mapping scaffolded (026 B1); behaviour is a later behaviour partial (B2–B8)
-com.tcms.project.ProjectAccess	project	pending		
+com.tcms.project.ProjectAccess	project	ported	Tcms.Project.IProjectAccess	declared in Project, implemented by Tcms.Identity.IdentityProjectAccess (026 B2)
 com.tcms.project.ProjectArchiveRequest	project	pending		
 com.tcms.project.ProjectArchiveService	project	pending		
 com.tcms.project.ProjectArchiveService.Outcome	project	pending		
@@ -1097,7 +1097,7 @@ com.tcms.project.ProjectEdit.Outcome.Invalid	project	pending
 com.tcms.project.ProjectEdit.Outcome.Valid	project	pending		
 com.tcms.project.ProjectKeys	project	pending		
 com.tcms.project.ProjectKeys.Allocation	project	generated	Tcms.Http.Contract.Allocation	
-com.tcms.project.ProjectMemberDirectory	project	pending		
+com.tcms.project.ProjectMemberDirectory	project	ported	Tcms.Project.IProjectMemberDirectory	implemented by Tcms.Identity.IdentityProjectMemberDirectory (026 B2)
 com.tcms.project.ProjectRepo	project	scaffolded	Tcms.Project.Persistence.ProjectRepo	mapping scaffolded (026 B1), the Java name kept by TcmsPluralizer (025 D29)
 com.tcms.project.ProjectRepoController	project	pending		
 com.tcms.project.ProjectRepoInput	project	pending		
@@ -1176,7 +1176,7 @@ com.tcms.project.ReviewVerdictEvent	project	pending
 com.tcms.project.ReviewView	project	pending		
 com.tcms.project.RowScopeGate	project	pending		
 com.tcms.project.StatusKind	project	pending		
-com.tcms.project.TeamDirectory	project	pending		
+com.tcms.project.TeamDirectory	project	ported	Tcms.Project.ITeamDirectory	implemented by Tcms.Identity.IdentityTeamDirectory (026 B2)
 com.tcms.project.TrackerBindingDirectory	project	pending		
 com.tcms.project.TrackerBindingDirectory.TrackerTarget	project	pending		
 com.tcms.provisioning.CompanyProvisioningService	provisioning	pending		
@@ -2397,10 +2397,10 @@ com.tcms.identity.CompanyReadBaselineTest	identity	ported	Tcms.IntegrationTests.
 com.tcms.identity.CompanyReadBaselineTest.Catalogue	identity	ported	Tcms.IntegrationTests.Identity.CompanyReadBaselineTests	nested group, same class (026 Q1)
 com.tcms.identity.CompanyReadBaselineTest.JoinPaths	identity	ported	Tcms.IntegrationTests.Identity.CompanyReadBaselineTests	nested group, same class (026 Q1)
 com.tcms.identity.CompanyReadBaselineTest.RoleRow	identity	ported	Tcms.IntegrationTests.Harness.RoleRow	(026 Q1)
-com.tcms.identity.EffectiveRoleNamesTest	identity	pending		
-com.tcms.identity.EffectiveRoleNamesTest.TheOverride	identity	pending		
-com.tcms.identity.EffectiveRoleNamesTest.TheRanking	identity	pending		
-com.tcms.identity.EffectiveRoleNamesTest.ForPerson	identity	pending		
+com.tcms.identity.EffectiveRoleNamesTest	identity	ported	Tcms.Identity.UnitTests.EffectiveRoleNamesTests	(026 B2)
+com.tcms.identity.EffectiveRoleNamesTest.TheOverride	identity	ported	Tcms.Identity.UnitTests.EffectiveRoleNamesTests	nested group as a name prefix (026 B2)
+com.tcms.identity.EffectiveRoleNamesTest.TheRanking	identity	ported	Tcms.Identity.UnitTests.EffectiveRoleNamesTests	nested group as a name prefix (026 B2)
+com.tcms.identity.EffectiveRoleNamesTest.ForPerson	identity	ported	Tcms.Identity.UnitTests.EffectiveRoleNamesTests	nested group as a name prefix (026 B2)
 com.tcms.identity.FederatedIdentityServiceTest	identity	pending		
 com.tcms.identity.GranteeEndpointTest	identity	ported	Tcms.IntegrationTests.Identity.GranteeEndpointTests	BothBackends, proven on Java; one added anonymous-401 case (026 Q3)
 com.tcms.identity.IdentityProviderEndpointTest	identity	ported	Tcms.IntegrationTests.Identity.IdentityProviderEndpointTests	BothBackends, proven on Java; sessions signed as the target signs them (026 Q2)
@@ -2441,8 +2441,8 @@ com.tcms.identity.PermissionEvaluatorTest.Qualifier	identity	ported	Tcms.Integra
 com.tcms.identity.PermissionEvaluatorTest.OneComputation	identity	ported	Tcms.IntegrationTests.Identity.PermissionEvaluatorTests	nested group, same class (026 Q1)
 com.tcms.identity.PermissionEvaluatorTest.Inheritance	identity	ported	Tcms.IntegrationTests.Identity.PermissionEvaluatorTests	nested group, same class (026 Q1)
 com.tcms.identity.PermissionEvaluatorTest.TransactionScopedMemo	identity	ported	Tcms.IntegrationTests.Identity.PermissionEvaluatorTests	nested group, same class (026 Q1)
-com.tcms.identity.PermissionQualifierTest	identity	pending		
-com.tcms.identity.PermissionSetTest	identity	pending		
+com.tcms.identity.PermissionQualifierTest	identity	ported	Tcms.Identity.UnitTests.PermissionQualifierTests	(026 B2)
+com.tcms.identity.PermissionSetTest	identity	ported	Tcms.Identity.UnitTests.PermissionSetTests	catalogueIsMemoized dropped (no table read, D22); the empty catalogue is PermissionCatalogueTests (026 B2)
 com.tcms.identity.ProjectMemberEndpointTest	identity	ported	Tcms.IntegrationTests.Identity.ProjectMemberEndpointTests	BothBackends, proven on Java; one added anonymous-401 case (026 Q3)
 com.tcms.identity.ProjectMemberEndpointTest.Membership	identity	ported	Tcms.IntegrationTests.Identity.ProjectMemberEndpointTests	nested group, same class, name prefix (026 Q3)
 com.tcms.identity.ProjectMemberEndpointTest.Gate	identity	ported	Tcms.IntegrationTests.Identity.ProjectMemberEndpointTests	nested group, same class, name prefix (026 Q3)

@@ -34,11 +34,15 @@ are `Awaits-027/028/029` by the code they reach (D20); `Tcms.Project.IReviewSubj
 registered. Q7 (2026-12-17): the provisioning tests are ported as in-process verb runs (7 DotnetOnly classes, 58 tests in
 `Provisioning/`, `Harness/OperatorVerbRunner`); all 58 are red on the verb being unknown (exit 2) until B9; four
 service-only Java cases go to B9's unit tests and the export's kept-column decisions live in the harness (D21).
-Next: B2; every task runs one after another. Built but unverified: OTLP export from a deployed container (only the
+B2 (2026-12-17): the identity core and the permission evaluator are ported — catalogue (compiled in, D22), permission
+set, qualifiers, evaluator (no API token ceiling until B3, D23), the account, membership and grant repositories, the
+reach question, the project ports `Tcms.Project` declares and `Tcms.Identity` implements; Q1's four DotnetOnly identity
+classes are green (58), `Tcms.Identity.UnitTests` 118. Next: B3; every task runs one after another. Built but unverified: OTLP export from a deployed container (only the
 in-process host has exported; 033 owns production export); invitation mail from .NET code (none sends yet); Q4's two
 `Awaits-030` tests have run only against Java; Q5's 7 DotnetOnly tests (`ProjectKeysTests`, the key-counter sweep) have
 never run against Java; Q6's `Awaits-*` tests have run only against Java; Q7's assertions past the first verb run have
-never executed (no verb exists before B9).
+never executed (no verb exists before B9); B2's role-name query and people/team/project-member directories ran
+once in a deleted probe, and no kept test reaches them until B5/B7.
 Precondition met: plan 025 is filed and its G1 was green (`docs/plans/implemented/025-dotnet-backend-foundation.md`
 Status, "Starting facts for plan 2"). The Java backend at `1564e33d` and its tests are the specification. It is not
 edited by any task here.
@@ -485,6 +489,29 @@ not `IDisplayKeys` (Q5, 2026-12-17).** The Java class had four tests over two cr
 - The manifest is read as JSON (`Dtos/ExportManifestDto`, unmapped members disallowed), not matched as Jackson's
   pretty-printed text, so B9 keeps the Java's fields and names, not its whitespace. `schemaVersion` is asserted
   non-empty: the .NET head is DbUp's, not Flyway's.
+
+**D22 — The permission catalogue is compiled in, not read from the `permission` table (B2, 2026-12-17).** The Java
+`PermissionCatalogue` read the table once, lazily, and threw on an empty read.
+- Reading 1, port it as written: a singleton that loads the keys through a scope on first use. Rejected: the plan's
+  check "the C# catalogue equals `frontend/src/lib/permissions.ts`" would need a database in `Tcms.Identity.UnitTests`,
+  and a new key arrives as a migration and a release either way, so nothing is gained by reading it at run time.
+- Reading 2, **chosen**: `Tcms.Identity.PermissionKeys.All` (89 keys, by area) is the third copy;
+  `PermissionCatalogue.Default` wraps it and refuses an empty list naming `V1__initial_schema.sql`, as the Java did.
+  The copies are compared both ways: `PermissionCatalogueTests` against `permissions.ts`, and
+  `PermissionEvaluatorTests.Should_DeriveFullCoverageFromTheCatalogue…` against the table (an Instance Admin holds exactly
+  the catalogue). A key in the table but not in the list fails loudly at `PermissionSet.Of`, never as a denial.
+  `PermissionRepository` is `dropped`; `PermissionSetTest.catalogueIsMemoized` has nothing to count and is not ported.
+
+**D23 — B2 ports the evaluator without the API token ceiling, and only the role-assignment queries it reads (B2,
+2026-12-17).** The Java evaluator capped every term to the token's role (`cappedToToken`, `TokenContext`, a token
+component in the memo key) and `RoleAssignmentRepository` holds ten native queries.
+- Reading 1, port all of it in B2. Rejected: `TokenContext` is B3's (API token authentication), and four queries
+  (`findGrantees`, `findCompanyRoleNames`, `findHeldOnProjects`, `findHeldCompanyWide`) have callers only in B5/B6's
+  services, so they would land untested.
+- Reading 2, **chosen**: `PermissionQualifiers.NarrowedBy` (the ceiling's arithmetic) is ported and unit-tested; B3
+  adds the token term (`RoleRepository#findHeldPermissionsForRole`, the cap, the memo key's token). The evaluator's four
+  queries and the two role-name queries are `RoleAssignmentQueries`; the other four go with B5 (`findGrantees`) and B6
+  (the org chart's three).
 
 ## Open questions
 
@@ -1051,6 +1078,39 @@ scripts/dotnet-port/check.py`. Do not run the unfiltered suite.
   gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
   wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
 - **Not in B2:** any endpoint, authentication (B3).
+- **As built (2026-12-17):** `src/Tcms.Identity`: `PermissionKeys` + `PermissionCatalogue` (compiled in, D22;
+  `IPermissionCatalogue` gained `Contains`), `PermissionSet` (adds `QualifierOf`, `Count`, `Qualifiers`, internal
+  `Empty`; `HasAll` validates every key too), `PermissionQualifiers` (`Strongest`, `NarrowedBy`, `OfStored` over Q1's
+  enum), `PermissionEvaluator` (internal, scoped; memo is a per-instance dictionary keyed scope/company/user/project;
+  `RequireCompany` throws `CompanyContextMissingException` in an unset **and** the instance scope; no token cap, D23),
+  `RoleAssignmentQueries` (`SqlQuery` with the Java SQL kept and its `file:line`, aliases quoted to property names;
+  `HasProjectScopedAssignmentAsync` is LINQ), `HeldPermissionRow`, `ProjectRoleName`, `InheritedRoleName`,
+  `EffectiveRoleNames`, `AppUserRepository` (`FromSql` keeps `CAST(… AS citext)`; `InviteAsync` saves at once),
+  `CompanyMembershipRepository` (`tcms_companies_for_user`), `RoleAssignmentRepository` (`DeleteAsync` is
+  `ExecuteDeleteAsync`), `AdminDirectory` (Q1's two-field `AdminReach`; projects by name then id), `IdentityProjectAccess`,
+  `IdentityPeopleDirectory`, `IdentityTeamDirectory`, `IdentityProjectMemberDirectory` (inlines the Java
+  `ProjectMembershipService.memberIdsOf` and `AdminDirectoryService.peopleById` until B5), `PasswordPolicy` (returns
+  the reason or null). `Persistence/`: `UserStatus`, `MembershipStatus`, `RoleScope` constants; `AppUser`,
+  `CompanyMembership`, `Role` (the eight ids), `RoleAssignment`, `InstanceRoleAssignment` `.Behaviour.cs` — every
+  mutator bumps `LockVersion` (the Java `@Version`), `Activate`/`Deactivate` also bump `PermissionVersion`.
+  `src/Tcms.Project`: `IProjectAccess`, `IPeopleDirectory`, `ITeamDirectory`, `IProjectMemberDirectory` (async, with
+  `CancellationToken`; `UserRef`/`TeamRef` are the contract records). `AddTcmsIdentity()` registers all of them; the six
+  B2 `Pending*` files are deleted, `Pending/` keeps B4's and B5's two. `Tcms.Identity.UnitTests` (118): the ports of
+  `PermissionSetTest`, `PermissionQualifierTest`, `EffectiveRoleNamesTest`; `PermissionCatalogueTests` (C# = permissions.ts,
+  linked into the output); `PasswordPolicyTests`, `EntityBehaviourTests`, `IdentityProjectAccessTests` (NSubstitute
+  evaluator), `PermissionEvaluatorGuardTests`, registration rows. Ledger: 38 rows moved (identity core, the four
+  `project` ports, the three test classes), `PermissionRepository` `dropped`. Gate: `dotnet build` 0 warnings;
+  `dotnet format --verify-no-changes` clean; `Tcms.Identity.UnitTests` 118/118; the B2 integration filter 58/58 in the four
+  classes (`PermissionEvaluatorTests` 45, `CompanyReadBaselineTests` 6, `CompaniesForUserTests` 4, `AppUserEmailCaseTests`
+  3) — the filter's substring also selects `ProvisionCompanyVerbTests.Should_GrantTheCompanyReadBaselineUnattributed…`
+  (B9, unknown verb) and `InvitationServiceTests.Accepting_Should_GrantTheCompanyReadBaseline…` (B5,
+  `NotImplementedException`), red as expected; `Tcms.ArchitectureTests` 37, `Tcms.Http.UnitTests` 96,
+  `Tcms.Tenancy.UnitTests` 128, Project/Server/Auth/Provisioning unit projects green; coverage over the 36
+  non-scaffolded `src/Tcms.Identity` files, unit + filtered integration merged: **85.2% branches (104/122)**, 80.1%
+  lines; `check.py` ok. **Built and verified once, not by a kept test:** `EffectiveProjectRoleNamesAsync`, the people,
+  team and project-member directories ran against Postgres in a throwaway probe (team Test Lead beat a direct Viewer on
+  its project, the inherited Test Engineer applied elsewhere, the invitee and the grantless member were not project
+  members, names sorted without case) and the probe was deleted; their acceptance tests are B5/B7's.
 
 ### B3 — Password sign-in, sessions, API tokens, the company per request, limits
 
@@ -1336,67 +1396,9 @@ later task shares one solution and one build tree.
 | B9 | `be` | `be-dotnet` | B8 | — | ~135k |
 | G1 | `be` | `be-dotnet` | B9, O1 | — | ~120k |
 
-Landed: O1 (2026-12-16), O2 (2026-12-16), B1 (2026-12-17), Q1 (2026-12-17), Q2 (2026-12-17), Q3 (2026-12-17), Q4 (2026-12-17), Q5 (2026-12-17), Q6 (2026-12-17), Q7 (2026-12-17). Every prompt below is live.
+Landed: O1 (2026-12-16), O2 (2026-12-16), B1 (2026-12-17), Q1 (2026-12-17), Q2 (2026-12-17), Q3 (2026-12-17), Q4 (2026-12-17), Q5 (2026-12-17), Q6 (2026-12-17), Q7 (2026-12-17), B2 (2026-12-17). Every prompt below is live.
 
 ---
-
-### B2 — Identity core: users, memberships, roles and the permission evaluator (be-dotnet, be)
-
-````
-Depends on: Q7
-Agent: be-dotnet · Stack: be
-
-You are `be-dotnet`. Task B2 of docs/plans/026-dotnet-port-identity-and-access.md: port the identity core and the
-permission evaluator.
-
-Read, in this order:
-1. CLAUDE.md ("Tenancy", "Working agreement"), then docs/agent-context/be-dotnet.md.
-2. .claude/rules/be-dotnet/dotnet-persistence.md.
-3. The plan: §3, §5, task B2, and "Close-out — every task".
-4. docs/specs/2026-07-30-tcms-roles-permissions-naming.md §A3.
-5. Q1's DotnetOnly tests: tests/Tcms.IntegrationTests/Identity/PermissionEvaluatorTests, CompaniesForUserTests,
-   CompanyReadBaselineTests, AppUserEmailCaseTests; the harness that drives them (Harness/IdentityFlow, one DI scope
-   per call); and the interfaces and Pending/Pending* stubs Q1 declared in src/Tcms.Identity (IPermissionEvaluator,
-   IPermissionCatalogue, IAppUserRepository, ICompanyMembershipRepository, IRoleAssignmentRepository, IAdminDirectory,
-   PermissionSet, PermissionQualifier), registered with TryAdd* in AddTcmsIdentity().
-6. The Java, as you port each: backend/src/main/java/com/tcms/identity/PermissionCatalogue, PermissionSet,
-   PermissionQualifier, PermissionEvaluator, EffectiveRoleNames, RoleAssignmentRepository, IdentityProjectAccess,
-   IdentityPeopleDirectory, IdentityTeamDirectory, IdentityProjectMemberDirectory, PasswordPolicy, AppUser,
-   CompanyMembership, Role, RoleAssignment, InstanceRoleAssignment, HeldPermissionRow; and the unit tests
-   PermissionSetTest, PermissionQualifierTest, EffectiveRoleNamesTest.
-
-Deliverable: Q1's four DotnetOnly classes pass. Tcms.Identity holds the ports above (behaviour in
-<Entity>.Behaviour.cs partials), replacing Q1's Pending* stubs. Tcms.Identity.UnitTests ports the three Java unit
-tests, plus a test that the C# catalogue equals frontend/src/lib/permissions.ts.
-
-Traps:
-- D11: `Project` is a namespace too. Outside `Tcms.Project.Persistence`, write `using ProjectEntity =
-  Tcms.Project.Persistence.Project;`, because a bare `Project` is CS0118. `Tcms.Project` never references `Tcms.Identity` (a cycle).
-- "Holds every permission" is derived from the catalogue, never a '*' sentinel.
-- What Q1's tests expect of the shapes (Q1 As built): the evaluator memoizes per DI scope (the Java's per
-  transaction) with `ForgetMemoizedAnswers()` as the in-scope seam; EvaluateAsync in an unset scope throws
-  CompanyContextMissingException; a project id of Guid.Empty is an ArgumentException naming "EvaluateCompanyWide";
-  an unknown key is an ArgumentException containing "Unknown permission key" (HasAny checks every argument);
-  PermissionSet.Of refuses a None qualifier with a message containing "ABSENT"; IAppUserRepository.InviteAsync flushes,
-  so `uq_app_user_email` surfaces as a DbUpdateException. Replace the Pending* registrations; delete Pending/.
-- RoleAssignmentRepository's native queries (backend-dotnet/port/queries.tsv, module identity): LINQ where EF can
-  say it, else FromSql with the SQL text kept and its Java file:line in a comment.
-- The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the
-  gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
-  wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
-
-Gate (own tests): from backend-dotnet/, `dotnet build Tcms.slnx`, `dotnet format Tcms.slnx --verify-no-changes`,
-`dotnet test tests/Tcms.Identity.UnitTests`, `dotnet test tests/Tcms.IntegrationTests --filter
-"FullyQualifiedName~PermissionEvaluator|FullyQualifiedName~CompaniesForUser|FullyQualifiedName~CompanyReadBaseline|FullyQualifiedName~AppUserEmailCase"`,
-`dotnet test tests/Tcms.ArchitectureTests`, `dotnet test tests/Tcms.Http.UnitTests`, `dotnet test
-tests/Tcms.Tenancy.UnitTests`, the coverage floor over src/Tcms.Identity/** minus scaffolded files, from the repo
-root `uv run scripts/dotnet-port/check.py`. Do not run the unfiltered suite.
-
-Not in B2: any endpoint; authentication (B3).
-
-Commit: `feat(dotnet): identity core and permission evaluator (026 B2)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### B3 — Password sign-in, sessions, API tokens, the company per request, limits (be-dotnet, be)
 
@@ -1450,6 +1452,11 @@ Traps:
 - Rate limits port the Java GCRA, not Microsoft.AspNetCore.RateLimiting (D5).
 - No secret in any committed appsettings*.json (D4); the test host supplies its own.
 - Over budget: split the limiter family (GcraBucket … TokenRateLimiter) into B3b, recorded in Decisions.
+- The evaluator has no API token ceiling yet (D23): port the Java `PermissionEvaluator.cappedToToken` into
+  `src/Tcms.Identity/PermissionEvaluator.cs` — the token's role term (`RoleRepository#findHeldPermissionsForRole`,
+  queries.tsv; add it to `RoleAssignmentQueries`), narrowed with the existing `PermissionQualifiers.NarrowedBy`, the
+  token's project pin in `ResolveOnProjectAsync`, and the token in the private `MemoKey`. The evaluator is scoped and
+  memoizes per scope; `RequirePermission` resolves `IPermissionEvaluator` from the request scope.
 - The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the
   gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
   wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
@@ -1571,6 +1578,12 @@ Traps:
 - D10: `MembershipInvitation` is not `ICompanyOwned`. Redemption reads it before authentication, and its
   `company_id` is the company it admits the holder to.
 - Invitation tokens are stored hashed; the plain token exists only in the mail and the provisioning output.
+- B2 left (D23, As built): `AdminReach` is Q1's two fields — widen it to the Java's seven and port
+  `AdminDirectoryService` around `src/Tcms.Identity/AdminDirectory.cs` (keep `IAdminDirectory.ReachOfAsync`);
+  `findGrantees` joins `RoleAssignmentQueries` (raw SQL kept, `file:line`); `IdentityProjectMemberDirectory` inlines
+  `memberIdsOf`/`peopleById` — once `ProjectMembershipService` exists, keep exactly one path. Status values are
+  `Persistence/UserStatus`, `MembershipStatus`, `RoleScope`; role ids are `Role.CompanyMemberId` etc.; entity
+  factories (`AppUser.Invite`, `CompanyMembership.Invite`, `RoleAssignment.ForUserOnCompany`, …) take `DateTimeOffset now`.
 - Settings (D16): Tcms:Mail:Host, Tcms:Mail:Port — an absent or empty host is the unconfigured mailer, answering
   `emailed: false` with the invitation still issued, as compose's Java does (the shared test host has none);
   Tcms:Invitation:BaseUrl, AcceptPath (/accept-invitation), Validity (P7D), FromAddress (tcms@localhost). The link
@@ -1622,6 +1635,10 @@ ones. /teams (6 operations), GET /org-chart, /api-tokens (3), /me/assistants (3)
 Every identity and auth ledger row is non-pending.
 
 Traps:
+- The org chart's three queries are not ported yet (D23): `findCompanyRoleNames`, `findHeldOnProjects`,
+  `findHeldCompanyWide` and their projections (`RoleAssignmentRepository.CompanyRoleName`, `HeldOnProject`,
+  `HeldCompanyWide`, still `pending` in the ledger) join `src/Tcms.Identity/RoleAssignmentQueries.cs`;
+  `ProjectRoleNamesAsync`/`InheritedRoleNamesAsync` and `EffectiveRoleNames` exist (B2). `check.py --strict` needs them.
 - An issued token's secret is returned once and stored hashed (ApiTokenSecrets, ported in B3). Q4 asserts it absent
   from the list body, from the `api_token.issued` audit row's `changes` (its 12-character prefix present), and its
   digest in `api_token_lookup` read with no company.
@@ -1663,8 +1680,7 @@ Read, in this order:
 4. The Java, as you port each: backend/src/main/java/com/tcms/project/ProjectService, ProjectCreateService,
    ProjectKeys, ProjectArchiveService, ProjectColorService, ProjectConfigurationService, ProjectSettingsService,
    ClassificationValueWriteService, ClassificationValueEdit, ProjectRepoService, ProjectEdit, ProjectController,
-   ProjectSettingsController, ProjectRepoController, ProjectAccess, ClientDirectory, TeamDirectory,
-   PeopleDirectory, ProjectMemberDirectory, and the entities' behaviour (Project, ProjectSettings, ProjectRepo,
+   ProjectSettingsController, ProjectRepoController, ClientDirectory, and the entities' behaviour (Project, ProjectSettings, ProjectRepo,
    ClassificationValue, ClassificationDimension, CaseStatus).
 
 Deliverable: Q5's tests pass on .NET, Awaits-032 excepted. /projects (list, create, detail), archive, colour,
@@ -1678,9 +1694,10 @@ Traps:
   `PendingProjectKeys`; D19), not `IDisplayKeys`; replace the registration. `ProjectKeyCounterTests` (POST /projects
   seeds the counter and all seven blocks) and `ProjectKeysTests` are the acceptance tests; `ProjectKeyCounterSweepTests`
   and the catalogue check in `ProjectCreateEndpointTests` are green already.
-- The directory interfaces live in Tcms.Project; Tcms.Identity implements People/Team/ProjectMember (B2) —
-  Tcms.Project must not reference Tcms.Identity unless ModuleRules allows foundation-to-foundation; check it and
-  record the direction in a D<n>.
+- B2 settled the direction: `Tcms.Project` declares `IProjectAccess`, `IPeopleDirectory`, `ITeamDirectory` and
+  `IProjectMemberDirectory` (async, `CancellationToken`, contract `UserRef`/`TeamRef`) and `Tcms.Identity` implements and
+  registers them; `Tcms.Project` never references `Tcms.Identity`. `myRole` is
+  `IProjectAccess.EffectiveProjectRoleNamesAsync`. Declare `IClientDirectory` the same way.
 - The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the
   gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
   wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.

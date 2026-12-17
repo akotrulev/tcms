@@ -2,7 +2,7 @@
 # be-dotnet — orientation cache
 
 **Last verified:** 2026-12-17
-**Baseline commit:** `188528f0` + plan 026 B1 (queue-committed after it): four new modules, 27 tables, D10/D11
+**Baseline commit:** `5e6c2d58` (026 Q7) + plan 026 B2 (queue-committed after it): identity core, permission evaluator
 **Fingerprints (sha256, first 12):** `backend-dotnet/global.json` d0f5d4db736c ·
 `backend-dotnet/Directory.Build.props` dcd495929003 · `backend-dotnet/Directory.Packages.props` ad29fc54d856
 
@@ -64,6 +64,14 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   each with `<Module>Services.Build()` and a registration test; Identity/Project/Auth also `ScaffoldedMappingTests`.
 - **`Project` is a namespace and an entity (plan 026 D11):** outside `Tcms.Project.Persistence` a bare `Project` is
   CS0118 — write `using ProjectEntity = Tcms.Project.Persistence.Project;`.
+- Identity core (026 B2): `PermissionKeys.All` is the compiled-in catalogue (D22; `PermissionCatalogueTests` compares
+  it with `frontend/src/lib/permissions.ts`, linked into `Tcms.Identity.UnitTests`' output). `IPermissionEvaluator` →
+  internal scoped `PermissionEvaluator` (memo per scope; `ForgetMemoizedAnswers()`; no API token cap until B3, D23).
+  Raw SQL over the unmapped `role_permission` lives in `RoleAssignmentQueries` (`db.Database.SqlQuery<T>($"…")`, aliases
+  quoted to the record's property names, `IN (:ids)` → `= ANY({array})`). Status values are string constants
+  (`Persistence/UserStatus`, `MembershipStatus`, `RoleScope`); role ids `Role.<Name>Id`. Entity mutators bump `LockVersion`
+  by hand (no `@Version`). `Tcms.Project` declares `IProjectAccess`/`IPeopleDirectory`/`ITeamDirectory`/
+  `IProjectMemberDirectory`; Identity implements them. `Persistence.Team` collides with `Tcms.Http.Contract.Team`: alias it.
 - `tools/Tcms.ContractGen` (console); `tools/Tcms.Scaffold` + `tools/scaffold.sh` (B4, below); tests: `Tcms.ContractGen.Tests`, `Tcms.ArchitectureTests`,
   `Tcms.Http.UnitTests`, `Tcms.Server.UnitTests`, `Tcms.Tenancy.UnitTests`, `Tcms.Storage.UnitTests` (B6).
 - `backend-dotnet/port/` and `scripts/dotnet-port/` belong to T1 (`tooling-engineer`).
@@ -145,3 +153,4 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
 - 2026-12-16 · BUILD (025 B6) · storage: three stores, BlobRoot, inventory, options + upload limits, Attachment factories/queries; 94 unit tests.
 - 2026-12-16 · GATE (025 G1) · whole set green first pass (348 unit, 168 integration, 3 BothBackends on Java); 90.2% branches over 91 files; no code changed; plan filed.
 - 2026-12-17 · BUILD (026 B1) · Tcms.Identity/Project/Auth/Provisioning + 4 unit projects; 27 tables; ICompanyOwned follows RLS (D10); module declarations + namespace rule.
+- 2026-12-17 · BUILD (026 B2) · identity core + permission evaluator; Project ports; Q1's 4 DotnetOnly classes green (58); 118 unit tests; 85.2% branches.
