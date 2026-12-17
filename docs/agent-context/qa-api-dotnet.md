@@ -1,15 +1,15 @@
 <!-- orientation-cache v1 -->
 # qa-api-dotnet — orientation cache
 
-**Last verified:** 2026-12-17 (027 Q6)
-**Baseline commit:** `2713f8b3` (027 Q5; 027 Q6's work sits uncommitted on top; the queue commits it)
+**Last verified:** 2026-12-17 (027 Q7)
+**Baseline commit:** `5e6b75a8` (027 Q6; 027 Q7's work sits uncommitted on top; the queue commits it)
 **Fingerprints (sha256, first 12):** `backend-dotnet/global.json` d0f5d4db736c ·
 `backend-dotnet/Directory.Build.props` dcd495929003 · `backend-dotnet/Directory.Packages.props` 8891a0ad42da (026 B3–B5 added src packages only; the test lane above is unchanged) ·
 `backend-dotnet/tests/Tcms.IntegrationTests/Tcms.IntegrationTests.csproj` eecdfb6f4d89 (Q5 added the `.feature` copy item)
 
 Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-dotnet-backend-foundation.md`
 (§5, D10, D17, D30–D35, Q1's and Q2's As built) and `docs/plans/implemented/026-dotnet-port-identity-and-access.md` (D12–D17,
-Q1–Q3's As built) and `docs/plans/027-dotnet-port-test-repository.md` (Q1–Q6's As built, D13–D20) outrank it. `backend/` is the Java backend — read it, never edit it.
+Q1–Q3's As built) and `docs/plans/027-dotnet-port-test-repository.md` (Q1–Q7's As built, D13–D22) outrank it. `backend/` is the Java backend — read it, never edit it.
 
 ## Version lane
 - `net10.0`, SDK 10.0.405 (`backend-dotnet/global.json`); central package management, warnings are errors,
@@ -74,6 +74,9 @@ Q1–Q3's As built) and `docs/plans/027-dotnet-port-test-repository.md` (Q1–Q6
 - 027 Q6's conditions, proposals, attachments: `TCMS_TEST_TARGET=java … --filter "(FullyQualifiedName~.Repository.ConditionWriteEndpoint|…ConditionLibraryEndpoint|…AiProposalEndpoint|…CaseAttachmentEndpoint)&TestCategory=BothBackends"` — 159
   (49 + 33 + 55 + 22), all pass on compose in ~4½ min (the 4 delivery tests wait up to a minute each on `tcms.outbox.interval`). On .NET `… --filter "FullyQualifiedName~.Repository.&TestCategory!~Awaits"` is 870: 844 red on `NotImplemented`, 26 green
   (anonymous 401: 21 + Q6's five); with the 8 `Awaits-029` it is 878.
+- 027 Q7's case health and dashboard: `TCMS_TEST_TARGET=java … --filter "FullyQualifiedName~.Repository.DashboardEndpoint&TestCategory=BothBackends"` — 32, all pass on compose in ~5 s (the GitHub pair is not needed here). On .NET `… --filter
+  "FullyQualifiedName~.Repository.&TestCategory!~Awaits"` is 1,016: 989 red, 27 green (anonymous 401: 26 + the dashboard's). The reds: 114 on `NotImplementedException("B8")` (110 `CaseHealthRecomputeTests`, 4 `CaseHealthRecomputeEventTests` — the last through the outbox row's `last_error`
+  in the message), 31 dashboard on `501`. ~30 s. The generated `RecentActivity.Date` (`DateFormatConverter`) is local-midnight: read `.Date`, not `.UtcDateTime`, or the axis is a day off east of UTC.
 - Classify reds from a TRX (`--logger "trx;LogFileName=/tmp/x.trx"`), not the console tail.
 
 ## Seams (tests/Tcms.IntegrationTests)
@@ -196,6 +199,12 @@ Q1–Q3's As built) and `docs/plans/027-dotnet-port-test-repository.md` (Q1–Q6
   lenient `AiProposalDto`; worlds `ConditionWriteSeeder` (`ConditionWriteWorld`), `ConditionLibrarySeeder`, `CaseAttachmentSeeder`, `AiProposalSeeder`; `ConditionBodies`, `ProposalBodies`; `Seed.Condition.cs` (`ConditionStoredUsageAsync`, `ConditionRetiredAsync`, `SuiteConditionDeletedAsync`,
   `AgentCredentialAsync` = `api_token` with the Agent role + `project_id`, `DocPageDeletedAsync`, `OutboxRequeuedAsync`); `CaseWriteProbe.ProposalColumnAsync/OutboxEventTypesAsync/OutboxStatusesAsync`; `OutboxDelivery.AwaitSentAsync(company, eventType, rows)` (PeriodicTimer, 3 min);
   `CaseClient.AttachBytesRawAsync/AttachBytesAsync` (null content type = a hand-written multipart body, because RestSharp sends `text/plain`).
+- 027 Q7 seams: src side `Tcms.Repository/Health/` = `ICaseHealthRecompute`, `IExecutionFacts`, `IApprovalFacts`, `IConditionDrift`, `ISpecLinkage`, `IOwnerStanding`, `ICaseCompleteness` + internal `Pending/Pending*` (NIE "B8", `TryAddScoped` in `AddTcmsRepository`) and `PendingHealthRecomputeHandler`
+  (both outbox events); thresholds via `Harness/CaseHealthBinding.Thresholds(sp)` (B8 binds it to `CaseHealthOptions`). Tests: `CompanyTransaction` (pooled owner connection, company GUC local to the transaction; `ExecuteAsync`/`QueryAsync`), `CaseHealthSeeder`/`CaseHealthWorld` (`world.Case("never")`,
+  ~70 Acme cases and three `foreign*` Umbra ones, dated from the target clock), `CaseHealthProbe` (`SignalsAsync` in `SignalColumns` order, `LastResultAsync` → `StoredLastResult`, `MirroredAsync` → `MirroredLink`, `SetSignalAsync`, `SetEverySignalAsync`, `LinkAsync`, `WithdrawLinkAsync`, `RemoveExecutionsAsync`, `SetMembershipAsync`,
+  `LastResultDisagreementsAsync`), `CaseHealthFlow(host)` (`RecomputeAsync`, `RunAsync(CaseHealthStatement)` inside a `TcmsDbContext` transaction, `RecordAsync`/`DispatchAsync`; `Statements` = the seven fact statements and the columns they own), `CaseHealthStatementRows`. Event tests start their own
+  host with `OutboxBinding.HostSettings` (`TcmsAppFactory.WithSettings`). Dashboard: `Api.Dashboards(token)` (`ReadRawAsync`, `ReadServedAsync` = asserted 200 raw, `ReadAsync` → generated `RepositoryDashboard`; filters are `object` = `JsonElement`), `DashboardSeeder`/`DashboardWorld` (`world.Case("tc1")`, `DaysAgo(n)`, `LiveCaseCount` 6),
+  `DashboardPanels` (total, tile, bar, segment, activity by day, `FilterKeys`/`FilterValue`/`QueryOf`), `DashboardDrill(cases, project)` (`TilesAsync`/`BarsAsync` follow every filter to the case list), `Seed.CaseCreatedAtAsync`/`CaseHealthResultAsync`, `ContractSchemas.QueryParametersOfAsync(path)`, `ServedJson.NestedItemNamesIn`.
 - `Seed`: company, project, suite, case, company/project defaults, user, `SignInUserAsync(password)`; each
   company-owned insert sets the GUC in its own transaction.
 - Schema: `CatalogProbe` (superuser catalogue reads), `SqlSession` (per-role session with params), `MappedModel`

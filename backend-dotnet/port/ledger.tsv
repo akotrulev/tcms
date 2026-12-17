@@ -2746,21 +2746,21 @@ com.tcms.repository.CaseGherkinEndpointTest.RefusalLines	repository	ported	Tcms.
 com.tcms.repository.CaseGherkinEndpointTest.RenderingADraft	repository	ported	Tcms.IntegrationTests.Repository.CaseGherkinEndpointTests	nested group, same class, name prefix (027 Q5)
 com.tcms.repository.CaseGherkinEndpointTest.RoundTrip	repository	ported	Tcms.IntegrationTests.Repository.CaseGherkinEndpointTests	nested group, same class, name prefix (027 Q5)
 com.tcms.repository.CaseHealthAttributesTest	repository	pending		
-com.tcms.repository.CaseHealthRecomputeTest	repository	pending		
-com.tcms.repository.CaseHealthRecomputeTest.Signals	repository	pending		
-com.tcms.repository.CaseHealthRecomputeTest.TheLastResult	repository	pending		
-com.tcms.repository.CaseHealthRecomputeTest.AutomationDrift	repository	pending		
-com.tcms.repository.CaseHealthRecomputeTest.StaleApproval	repository	pending		
-com.tcms.repository.CaseHealthRecomputeTest.ConditionDriftSignal	repository	pending		
-com.tcms.repository.CaseHealthRecomputeTest.TheDocumentationLinks	repository	pending		
-com.tcms.repository.CaseHealthRecomputeTest.LinkageSignals	repository	pending		
-com.tcms.repository.CaseHealthRecomputeTest.OwnerStandingSignal	repository	pending		
-com.tcms.repository.CaseHealthRecomputeTest.Completeness	repository	pending		
-com.tcms.repository.CaseHealthRecomputeTest.Boundaries	repository	pending		
-com.tcms.repository.CaseHealthRecomputeTest.Boundaries.Statement	repository	pending		
-com.tcms.repository.CaseHealthRecomputeTest.ComputedAt	repository	pending		
-com.tcms.repository.CaseHealthRecomputeTest.MirroredLink	repository	pending		
-com.tcms.repository.CaseHealthRecomputeTest.StoredLastResult	repository	pending		
+com.tcms.repository.CaseHealthRecomputeTest	repository	ported	Tcms.IntegrationTests.Repository.CaseHealthRecomputeTests	DotnetOnly (a service, not an HTTP surface): the recompute and its six fact sources are interfaces in Tcms.Repository.Health with Pending* implementations that throw NotImplementedException("B8"); every test is red on that and nothing else; plus CaseHealthRecomputeEventTests (own host, both outbox events) (027 Q7)
+com.tcms.repository.CaseHealthRecomputeTest.Signals	repository	ported	Tcms.IntegrationTests.Repository.CaseHealthRecomputeTests	nested group, same class, name prefix Signals_ (027 Q7)
+com.tcms.repository.CaseHealthRecomputeTest.TheLastResult	repository	ported	Tcms.IntegrationTests.Repository.CaseHealthRecomputeTests	nested group, same class, name prefix LastResult_ (027 Q7)
+com.tcms.repository.CaseHealthRecomputeTest.AutomationDrift	repository	ported	Tcms.IntegrationTests.Repository.CaseHealthRecomputeTests	nested group, same class, name prefix Automation_ (027 Q7)
+com.tcms.repository.CaseHealthRecomputeTest.StaleApproval	repository	ported	Tcms.IntegrationTests.Repository.CaseHealthRecomputeTests	nested group, same class, name prefix Approval_ (027 Q7)
+com.tcms.repository.CaseHealthRecomputeTest.ConditionDriftSignal	repository	ported	Tcms.IntegrationTests.Repository.CaseHealthRecomputeTests	nested group, same class, name prefix Condition_ (027 Q7)
+com.tcms.repository.CaseHealthRecomputeTest.TheDocumentationLinks	repository	ported	Tcms.IntegrationTests.Repository.CaseHealthRecomputeTests	nested group, same class, name prefix Mirror_ (027 Q7)
+com.tcms.repository.CaseHealthRecomputeTest.LinkageSignals	repository	ported	Tcms.IntegrationTests.Repository.CaseHealthRecomputeTests	nested group, same class, name prefix Linkage_ (027 Q7)
+com.tcms.repository.CaseHealthRecomputeTest.OwnerStandingSignal	repository	ported	Tcms.IntegrationTests.Repository.CaseHealthRecomputeTests	nested group, same class, name prefix Owner_ (027 Q7)
+com.tcms.repository.CaseHealthRecomputeTest.Completeness	repository	ported	Tcms.IntegrationTests.Repository.CaseHealthRecomputeTests	nested group, same class, name prefix Complete_ (027 Q7)
+com.tcms.repository.CaseHealthRecomputeTest.Boundaries	repository	ported	Tcms.IntegrationTests.Repository.CaseHealthRecomputeTests	nested group, same class, name prefix Boundary_ (027 Q7)
+com.tcms.repository.CaseHealthRecomputeTest.Boundaries.Statement	repository	ported	Tcms.IntegrationTests.Harness.CaseHealthStatement	test-local record -> the harness record; its seven rows are the TestCaseSource of Boundary_Should_WriteOnlyItsOwnColumns (027 Q7)
+com.tcms.repository.CaseHealthRecomputeTest.ComputedAt	repository	ported	Tcms.IntegrationTests.Repository.CaseHealthRecomputeTests	nested group, same class, name prefix Stamp_ (027 Q7)
+com.tcms.repository.CaseHealthRecomputeTest.MirroredLink	repository	ported	Tcms.IntegrationTests.Harness.MirroredLink	test-local record -> the harness record read by CaseHealthProbe.MirroredAsync (027 Q7)
+com.tcms.repository.CaseHealthRecomputeTest.StoredLastResult	repository	ported	Tcms.IntegrationTests.Harness.StoredLastResult	test-local record -> the harness record read by CaseHealthProbe.LastResultAsync (027 Q7)
 com.tcms.repository.CaseListEndpointTest	repository	ported	Tcms.IntegrationTests.Repository.CaseListEndpointTests	BothBackends, proven on Java (84); partial class, groups -> name prefixes Page_, ByIds_, Ordering_, Filters_, Facets_, Owners_, Authorship_, Classification_, Gates_; a literal-underscore search added (027 Q2)
 com.tcms.repository.CaseListEndpointTest.Page	repository	ported	Tcms.IntegrationTests.Repository.CaseListEndpointTests	nested group, same class, name prefix (027 Q2)
 com.tcms.repository.CaseListEndpointTest.ByIds	repository	ported	Tcms.IntegrationTests.Repository.CaseListEndpointTests	nested group, same class, name prefix (027 Q2)
@@ -2809,15 +2809,15 @@ com.tcms.repository.ConditionWriteEndpointTest.Creating	repository	ported	Tcms.I
 com.tcms.repository.ConditionWriteEndpointTest.Editing	repository	ported	Tcms.IntegrationTests.Repository.ConditionWriteEndpointTests	nested group, same class, name prefix (027 Q6)
 com.tcms.repository.ConditionWriteEndpointTest.Attaching	repository	ported	Tcms.IntegrationTests.Repository.ConditionWriteEndpointTests	nested group, same class, name prefix (027 Q6)
 com.tcms.repository.ConditionWriteEndpointTest.Declining	repository	ported	Tcms.IntegrationTests.Repository.ConditionWriteEndpointTests	nested group, same class, name prefix (027 Q6)
-com.tcms.repository.DashboardEndpointTest	repository	pending		
-com.tcms.repository.DashboardEndpointTest.Shape	repository	pending		
-com.tcms.repository.DashboardEndpointTest.Lifecycle	repository	pending		
-com.tcms.repository.DashboardEndpointTest.Health	repository	pending		
-com.tcms.repository.DashboardEndpointTest.ByFeature	repository	pending		
-com.tcms.repository.DashboardEndpointTest.ByOwner	repository	pending		
-com.tcms.repository.DashboardEndpointTest.Automation	repository	pending		
-com.tcms.repository.DashboardEndpointTest.Activity	repository	pending		
-com.tcms.repository.DashboardEndpointTest.FilterKeysAreBound	repository	pending		
+com.tcms.repository.DashboardEndpointTest	repository	ported	Tcms.IntegrationTests.Repository.DashboardEndpointTests	BothBackends, proven on Java (32 of 32 green, 2026-12-17); .NET red on 501 until B8 except the anonymous 401, which is green on the deny-by-default stub; groups -> name prefixes Shape->Shape_, Lifecycle->Lifecycle_, Health->Health_, ByFeature->Feature_, ByOwner->Owner_, Automation->Automation_, Activity->Activity_, FilterKeysAreBound->FilterKeys_; Shape_ added for the 401 (027 Q7)
+com.tcms.repository.DashboardEndpointTest.Shape	repository	ported	Tcms.IntegrationTests.Repository.DashboardEndpointTests	nested group, same class, name prefix Shape_ (027 Q7)
+com.tcms.repository.DashboardEndpointTest.Lifecycle	repository	ported	Tcms.IntegrationTests.Repository.DashboardEndpointTests	nested group, same class, name prefix Lifecycle_ (027 Q7)
+com.tcms.repository.DashboardEndpointTest.Health	repository	ported	Tcms.IntegrationTests.Repository.DashboardEndpointTests	nested group, same class, name prefix Health_ (027 Q7)
+com.tcms.repository.DashboardEndpointTest.ByFeature	repository	ported	Tcms.IntegrationTests.Repository.DashboardEndpointTests	nested group, same class, name prefix Feature_ (027 Q7)
+com.tcms.repository.DashboardEndpointTest.ByOwner	repository	ported	Tcms.IntegrationTests.Repository.DashboardEndpointTests	nested group, same class, name prefix Owner_ (027 Q7)
+com.tcms.repository.DashboardEndpointTest.Automation	repository	ported	Tcms.IntegrationTests.Repository.DashboardEndpointTests	nested group, same class, name prefix Automation_ (027 Q7)
+com.tcms.repository.DashboardEndpointTest.Activity	repository	ported	Tcms.IntegrationTests.Repository.DashboardEndpointTests	nested group, same class, name prefix Activity_ (027 Q7)
+com.tcms.repository.DashboardEndpointTest.FilterKeysAreBound	repository	ported	Tcms.IntegrationTests.Repository.DashboardEndpointTests	nested group, same class, name prefix FilterKeys_ (027 Q7)
 com.tcms.repository.FeatureImportTest	repository	ported	Tcms.IntegrationTests.Repository.FeatureImportTests	BothBackends, proven on Java (32); groups -> name prefixes Preview->Preview_, TheGate->Gate_, Apply->Apply_ (027 Q5)
 com.tcms.repository.FeatureImportTest.Preview	repository	ported	Tcms.IntegrationTests.Repository.FeatureImportTests	nested group, same class, name prefix (027 Q5)
 com.tcms.repository.FeatureImportTest.TheGate	repository	ported	Tcms.IntegrationTests.Repository.FeatureImportTests	nested group, same class, name prefix (027 Q5)

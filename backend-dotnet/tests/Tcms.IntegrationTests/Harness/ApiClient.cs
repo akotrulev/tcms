@@ -61,6 +61,8 @@ public sealed class ApiClient : IDisposable
 
     public TagClient Tags(string token) => new(this, token);
 
+    public DashboardClient Dashboards(string token) => new(this, token);
+
     public StepSuggestionClient StepSuggestions(string token) => new(this, token);
 
     public FeatureImportClient FeatureImports(string token) => new(this, token);

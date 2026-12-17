@@ -6,13 +6,13 @@ steps, versions, drafts, quarantine, clone, attachments, conditions, bulk edits,
 operations this module owns answers for real on .NET, the case and suite review subjects are registered with
 `Tcms.Project`, and none of the 38 is left on the `501` stub.
 
-**Status:** B1 and Q1–Q5 built (2026-12-17); next: Q6. `Tcms.Repository` and `Tcms.Repository.UnitTests` exist, the 19 tables are
+**Status:** B1 and Q1–Q7 built (2026-12-17); next: B2. `Tcms.Repository` and `Tcms.Repository.UnitTests` exist, the 19 tables are
 scaffolded, and the case and suite review subjects are registered (B1 As built; D10–D12). Q1 ported the three Java suite test classes
 (141 tests, proven on Java: 141/141), removed `Awaits-027` from 026's tests and left 138 of them red on 501 on .NET (D13, D14). Q2 ported
 the four case-read classes (list, search, detail, tags: 170 tests, proven on Java: 170/170) (D15). Q3 ported the case create and update classes
 (55 + 100 tests, proven on Java: 155/155) after `Seed` learned to pool its connections (D16). Q4 ported the six case lifecycle and helper classes (delete, quarantine, clone,
 draft, version, step suggestion: 131 tests, proven on Java: 131/131); on .NET `.Repository.` is 597 tests, 582 red on `NotImplemented` and 15 anonymous-401 green (D17). Q5 ported the Gherkin, feature import and bulk classes (29 + 32 + 61 = 122 tests, proven on Java: 122/122, twice); on .NET `.Repository.` is
-719 tests, 698 red on `NotImplemented` and 21 anonymous-401 green (D19), and B4's gate now carries the `PUT …/status` tests that live in the bulk class (D18). Unverified: that 026's `GET /projects` `caseCount` agrees with the list's total (Q2 As
+719 tests, 698 red on `NotImplemented` and 21 anonymous-401 green (D19), and B4's gate now carries the `PUT …/status` tests that live in the bulk class (D18). Q6 ported conditions, AI proposals and attachments (159 tests, proven on Java: 159/159; D20), after which `.Repository.&TestCategory!~Awaits` was 870 tests, 844 red on `NotImplemented` and 26 green. Q7 ported case health and the dashboard (114 + 32 = 146 tests; the dashboard proven on Java: 32/32); on .NET `.Repository.&TestCategory!~Awaits` is 1,016 tests, 989 red (`NotImplementedException("B8")` for the 114 health tests, `501` for 31 of the dashboard's) and 27 green (D21). Unverified: that 026's `GET /projects` `caseCount` agrees with the list's total (Q2 As
 built). The Java backend at `1564e33d` and its tests are the specification. It is not edited by any task here. Plan 026 is filed; its
 starting facts held and its decisions are read, not re-decided (026 D1).
 
@@ -389,6 +389,10 @@ default stand and so test the Java's negotiation, not the operation; reading 2, 
 tests a Java repository-level predicate with no HTTP surface. Reading 1: port both as schema tests. They would pass on .NET today (V1 is the same SQL), so `.Repository.` would hold green tests that prove nothing about an endpoint, against the plan's "red on 501 only" and D19's reasoning; reading 2, **chosen**: `dropped` in the ledger with the reason, and
 the CHECK stays guarded by 025's schema tests. The Java has no oversize upload test, but the plan asks for one: it answers `413` on Java and the .NET test asserts that (the body is not pinned: the status is the contract B5 must meet). The Java `AiProposalEndpointTest` runs the outbox dispatcher in-process; here `OutboxDelivery` waits for the
 target's own, so the eight `Awaits-029` delivery/page tests cost up to a minute each against Java and take as long as 029 makes the consumer on .NET.
+
+**D21 — One more anonymous-`401` test is green on .NET, and the health seam is two seams (Q7, 2026-12-17).** Q7's deliverable says `DashboardEndpointTests` are red on `501` on .NET. The Java class had no anonymous test; the api rule wants one per endpoint, and D13, D15 and D19's reading 2 applies a fourth time: `Shape_Should_AnswerUnauthorized_When_TheCallerIsAnonymous` answers `401` on the stub because the deny-by-default policy answers first, and fails the moment the route is mapped outside it. Reading 1: leave it out, so the dashboard is the one endpoint of the plan without it; reading 2, **chosen**. `.Repository.&TestCategory!~Awaits` is 1,016 tests: 989 red, 27 green (26 + this one). Separately, the deliverable offers *interfaces with `Pending*`* or *a `Harness/CaseHealthBinding`*: Q7 used the interfaces for the service and the six fact sources (they are real seams, each Java class is one) and the binding only for the two thresholds, because `CaseHealthOptions` does not exist until B8 and an interface for a value would invent a shape early (025 D32).
+
+**D22 — The recompute tests make their own companies and run each fact statement in a transaction of the flow's (Q7, 2026-12-17).** `CaseHealthRecomputeTest` reuses two fixed companies and deletes their rows before each test. Reading 1: do the same, with fixed ids in a `Seed` that tolerates `ON CONFLICT`; it makes a test that withdraws a link or re-invites a colleague leave a world for the next, and every other class in this plan seeds fresh companies; reading 2, **chosen**: `CaseHealthSeeder` writes two new companies (about seventy cases, one transaction each as `tcms_owner` with the company set), so no test cleans up and none depends on another. The cost is a few hundred milliseconds of seeding per test, and one rule for B8: the Java's `Boundaries` group calls each fact statement inside `inTransaction`, so `CaseHealthFlow.RunAsync` opens `TcmsDbContext.Database.BeginTransactionAsync` and calls the statement on the same scope; B8's fact sources must therefore write through the scope's `TcmsDbContext` connection and transaction, and `ICaseHealthRecompute.RecomputeAsync` must own its own transaction, because the whole-recompute tests open none.
 
 ## Open questions
 
@@ -807,6 +811,27 @@ tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Repository.DashboardEn
 - Thresholds and signal order are the Java test's literals.
 - **Not in Q7:** making any test green (B8).
 
+**As built (2026-12-17):**
+- **Seam: both, as D21 says.** `src/Tcms.Repository/Health/` declares `ICaseHealthRecompute` (`RecomputeAsync(ct)`, the number of cases written), `IExecutionFacts` (`RecomputeExecutionSignalsAsync(cutoff, now, ct)`, `RecomputeAutomationDriftAsync(cutoff, now, ct)`),
+  `IApprovalFacts`, `IConditionDrift`, `ISpecLinkage`, `IOwnerStanding` and `ICaseCompleteness` (each `Recompute…Async(now, ct)`), and `Health/Pending/Pending*` are `internal sealed` and throw `NotImplementedException("B8")`; `AddTcmsRepository()` `TryAddScoped`s them.
+  `PendingHealthRecomputeHandler : IOutboxHandler<JsonElement>` is registered with `AddOutboxHandler` for both `OutboxEvents.ResultsChanged` and `OutboxEvents.DocLinksChanged`, so a delivered event fails on its outbox row with the B8 error instead of going `DEAD` for want of a handler.
+  `DocumentationFacts` has no interface (the mirror is refreshed inside the recompute; the Java test reaches it only through it) and `CaseHealthProperties` is `Harness/CaseHealthBinding.Thresholds(IServiceProvider)` → `CaseHealthThresholds(LongUnexecuted, StaleAutomation)`, which throws `NotImplementedException("B8")` until B8 binds it to `CaseHealthOptions`.
+- `tests/Tcms.IntegrationTests/Repository/`: `CaseHealthRecomputeTests` (`DotnetOnly`, six partial files; 110 tests = 91 methods, the twelve rows of one `[TestCase]` (`Automation_Should_NeverRaiseBothHalvesOfThePair…`) and the seven of one `[TestCaseSource]` (`Boundary_Should_WriteOnlyItsOwnColumns…`, one per fact statement); prefixes `Signals_`, `LastResult_`, `Automation_`, `Approval_`, `Condition_`, `Mirror_`, `Linkage_`, `Owner_`, `Complete_`, `Boundary_`, `Stamp_`, and one `Thresholds_` test for the 90 and 14 day defaults), `CaseHealthRecomputeEventTests`
+  (`DotnetOnly`, 4: both events recorded coalesced through `IOutbox` and dispatched on a host of its own with `OutboxBinding.HostSettings`; the name contains `CaseHealthRecompute` and not `Outbox`, so B8's `~Outbox` gate does not pick it up) and `DashboardEndpointTests` (`BothBackends`, three partial files; 32; `Shape_`, `Lifecycle_`, `Health_`, `Feature_`, `Owner_`, `Automation_`, `Activity_`, `FilterKeys_`),
+  each citing its Java class. The Java had 92 and 31 `@Test`/`@ParameterizedTest` methods; the extras are the four event tests, `Thresholds_`, the dashboard's anonymous `401`, and the rows of the two parameterised methods, which the count by method does not see. No name contains `ops`, `Tenancy`, `Schema` or `Review` (`…NoReviewAtAll` became `…NoSignOffRecordAtAll`).
+- Harness added: `CompanyTransaction` (a pooled owner connection with the company set for the transaction), `CaseHealthSeeder` + `CaseHealthWorld` (the fixture as rows, dated from the target's clock: 10 days is inside both windows, 120 outside both), `CaseHealthProbe` (signals in `SIGNAL_COLUMNS` order, the stored last result, the mirror, and the nudges between two recomputes: a signal set by hand, a link made or withdrawn, executions removed,
+  a membership changed), `CaseHealthFlow` (one DI scope per call with `CompanyContext.EnterCompany`; `RecomputeAsync`, `RunAsync` for one statement inside a `TcmsDbContext` transaction, `RecordAsync`/`DispatchAsync` for the events), `CaseHealthBinding`, `CaseHealthStatementRows`, `StoredLastResult`, `MirroredLink`;
+  `Clients/DashboardClient` + `Api.Dashboards(token)` (it reads the generated `RepositoryDashboard`), `DashboardSeeder` + `DashboardWorld`, `DashboardPanels` (reads), `DashboardDrill` (follows every tile's and segment's filter to the case list), `Seed.Health.cs` (`CaseCreatedAtAsync`, `CaseHealthResultAsync`), `ContractSchemas.QueryParametersOfAsync` (Java's `OpenApiContract.queryParameterNames`, `$ref`s followed), `ServedJson.NestedItemNamesIn`.
+- Every case-health test seeds its own two companies (D22). `Thresholds_` is red on the binding; every other health test is red on `ICaseHealthRecompute`, its first call. The four event tests are red on the row's `last_error`, which every failure message carries: the dispatcher swallows a handler's exception by design (it is recorded on the row and retried), so
+  the `NotImplementedException("B8")` is visible only there.
+- Proof, against Java (compose, `TCMS_TEST_TARGET=java`, GitHub pair set): **32/32** (4 s). One fix on the way: the generated `DateFormatConverter` reads `2026-11-18` with `DateTimeOffset.Parse`, which is midnight in the machine's own zone, so `UtcDateTime` is the day before east of UTC and the thirty-day axis was off by one on this machine; `DashboardPanels.DayOf` reads the wall-clock date.
+- On .NET (`.Repository.&TestCategory!~Awaits`, 1,016 tests = 870 + 146, classified from the TRX): **989 red, every one the recorded reason** (114 health tests on `NotImplementedException("B8")`; 29 dashboard tests on a `501` `not-implemented` body, 2 on `NotImplemented` status) and **27 green** (26 + the dashboard's anonymous `401`). Earlier counts unchanged.
+- 025's filter (`Tenancy|Schema|Ops`): `--list-tests` still shows 175 names.
+- Ledger: `CaseHealthRecomputeTest` and its 13 nested types and `DashboardEndpointTest` and its 8 `ported` (24 rows; the three test-local records map to harness records); `CaseHealthRecomputeService` and the other main-code rows stay `pending` for B8. `check.py --module repository` ok.
+- Gate: `dotnet build Tcms.slnx` 0 warnings; `dotnet format Tcms.slnx --verify-no-changes` clean; the Java filter 32/32; `.Repository.` as above; `docker compose down -v` (this session created `.env`, deleted).
+- **For B8:** replace `Health/Pending/*` and their registrations (delete the files; `AddOutboxHandler<ResultsChanged, HealthRecomputeOnResultsChanged>` and the `DocLinksChanged` twin, only when `Tcms:CaseHealth:Enabled`); keep the seven interfaces' shapes or change them and nothing else the tests call; bind the body of `CaseHealthBinding.Thresholds` to `CaseHealthOptions`
+  (the one edit B8 makes under `tests/`, the 025 D32 pattern); D22 is the contract on transactions.
+
 ### B2 — Suites
 
 **Stack:** `be` · **Agent:** `be-dotnet`
@@ -1014,6 +1039,8 @@ scripts/dotnet-port/check.py --module repository --strict`. Do not run the unfil
 - The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the
   gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
   wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
+- Q7's seam (its As built): the seven interfaces in `Health/` are the shapes the tests call, so the real services implement them and `Health/Pending/*` is deleted; `CaseHealthBinding.Thresholds` is bound to `CaseHealthOptions` (the only edit under `tests/`).
+  The fact sources write through the scope's `TcmsDbContext` connection and transaction, and `RecomputeAsync` opens its own (D22). The four `CaseHealthRecomputeEventTests` dispatch on a host of their own: the handlers must be registered by the module, not by the test.
 - **Not in B8:** the producers of either event (028, 029).
 
 ### G1 — The whole plan, gated once
@@ -1120,57 +1147,9 @@ What runs together: nothing. Every task shares one solution and one build tree, 
 | B8 | `be` | `be-dotnet` | B7 | — | ~130k |
 | G1 | `be` | `be-dotnet` | B8 | — | ~125k |
 
-B1 and Q1–Q6 have landed; every prompt below is live.
+B1 and Q1–Q7 have landed; every prompt below is live.
 
 ---
-
-### Q7 — Case health and the dashboard (qa-api-dotnet, qa)
-
-````
-Depends on: Q6
-Agent: qa-api-dotnet · Stack: qa
-
-You are `qa-api-dotnet`. Task Q7 of docs/plans/027-dotnet-port-test-repository.md: port the case-health and
-dashboard tests; prove the dashboard on Java; see both red on .NET for the right reason.
-
-Read, in this order:
-1. CLAUDE.md, then docs/agent-context/qa-api-dotnet.md.
-2. This plan: §2 (why there is no Awaits-028), §3, D5, D6, task Q7, Q1–Q6's As built, and "Close-out — every task".
-   Plan 025 D32 (the binding pattern).
-3. backend-dotnet/tests/Tcms.IntegrationTests/Harness/OutboxBinding.cs, DotnetOnlyTest.cs.
-4. The Java classes: backend/src/test/java/com/tcms/repository/CaseHealthRecomputeTest (the services it autowires
-   at :662-690), DashboardEndpointTest.
-
-Deliverable: in tests/Tcms.IntegrationTests/Repository/, CaseHealthRecomputeTests (DotnetOnly) and
-DashboardEndpointTests (BothBackends), each citing its Java class. DashboardEndpointTests pass against Java and are
-red on 501 on .NET; CaseHealthRecomputeTests are red on NotImplementedException("B8") only. Ledger rows → `ported`.
-
-Build:
-- The recompute and its fact sources (CaseHealthRecomputeService, ExecutionFacts, ApprovalFacts, ConditionDrift,
-  SpecLinkage, OwnerStanding, CaseCompleteness, CaseHealthProperties) are reached through interfaces declared in
-  src/Tcms.Repository/Health/ with Pending* implementations throwing NotImplementedException("B8"), registered by
-  AddTcmsRepository() (D11), or through a Harness/CaseHealthBinding that B8 binds where an interface would invent a shape
-  early (025 D32). Record which in As built.
-
-Traps:
-- Seed test_run, test_execution, doc_link, review and the other foreign rows with SQL as tcms_owner, the company set
-  on each insert. The event-driven path records execution.results_changed and documentation.links_changed through
-  IOutbox and dispatches; nothing waits on 028 or 029.
-- Thresholds and signal order are the Java test's literals.
-
-Gate (own tests): from the repo root `cp -n .env.example .env && docker compose up -d --build`, wait for
-`curl -fsS localhost:8080/actuator/health`; in backend-dotnet/: `dotnet build Tcms.slnx`;
-`TCMS_TEST_TARGET=java dotnet test tests/Tcms.IntegrationTests --filter
-"FullyQualifiedName~.Repository.DashboardEndpoint&TestCategory=BothBackends"` (all pass); `dotnet test
-tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Repository.&TestCategory!~Awaits"` (red only for the
-recorded reason; earlier counts unchanged); `docker compose down` (`-v` only if you created .env). Do not run the
-unfiltered suite.
-
-Not in Q7: making any test green (B8).
-
-Commit: `test(dotnet): case health and dashboard tests (027 Q7)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### B2 — Suites (be-dotnet, be)
 
@@ -1484,7 +1463,8 @@ Read, in this order:
    HealthTileOrderTest, RaisedSignalTest.
 
 Deliverable: Q7's tests pass on .NET. GET /projects/{projectId}/dashboard is ported and off the stub table. The
-recompute and its fact sources replace Q7's Pending*/binding. CaseHealthJob : BackgroundService runs
+recompute and its fact sources implement Q7's seven interfaces in src/Tcms.Repository/Health/ and replace Health/Pending/*
+(delete it); CaseHealthBinding.Thresholds (tests/Tcms.IntegrationTests/Harness) is bound to CaseHealthOptions, the one edit under tests/. CaseHealthJob : BackgroundService runs
 CompanyJobScope.ForEachCompanyAsync on a PeriodicTimer over the injected TimeProvider (2 min, then hourly);
 the execution.results_changed and documentation.links_changed handlers are registered with
 services.AddOutboxHandler<…>(OutboxEvents.ResultsChanged / DocLinksChanged); the job and both handlers exist only
@@ -1494,6 +1474,9 @@ Span repository.health.recompute; metrics tcms.repository.health.recomputes (tri
 tcms.repository.health.recompute.duration (s). `check.py --module repository --strict` passes.
 
 Traps:
+- D22: fact sources write through the scope's TcmsDbContext connection and transaction (the tests call one statement inside a
+  transaction of their own); ICaseHealthRecompute.RecomputeAsync opens its own. The Pending handler Q7 registered for both
+  events is replaced by AddOutboxHandler<…> under Tcms:CaseHealth:Enabled, and an event with no handler goes DEAD.
 - The 14 fact queries stay SQL from queries.tsv (ApprovalFacts.java:108, CaseCompleteness.java:162,
   ConditionDrift.java:121, DocumentationFacts.java:120/222/224, ExecutionFacts.java:204/332, OwnerStanding.java:141,
   SpecLinkage.java:176), company_id = @company kept (D5).

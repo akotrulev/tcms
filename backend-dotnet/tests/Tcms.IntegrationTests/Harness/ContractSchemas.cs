@@ -27,4 +27,69 @@ public static class ContractSchemas
             : [];
         return required.Count > 0 ? required : throw new InvalidOperationException($"{schema} declares no required members — fix this read.");
     }
+
+    /// <summary>
+    /// The names of every query parameter declared on <paramref name="path"/>, by its path item or by any operation under it, following local
+    /// <c>$ref</c>s one hop — the shared <c>Page</c> and <c>Size</c> are references, so reading inline parameters only would call the three most-used
+    /// ones undeclared (Java's <c>OpenApiContract.queryParameterNames</c>).
+    /// </summary>
+    public static async Task<IReadOnlySet<string>> QueryParametersOfAsync(string path, CancellationToken cancellationToken)
+    {
+        var yaml = await RepositoryFiles.ReadAllTextAsync(RepositoryFiles.Contract, cancellationToken);
+        var stream = new YamlStream();
+        stream.Load(new StringReader(yaml));
+        var root = (YamlMappingNode)stream.Documents[0].RootNode;
+        var paths = (YamlMappingNode)root.Children[new YamlScalarNode("paths")];
+        if (!paths.Children.TryGetValue(new YamlScalarNode(path), out var item))
+        {
+            throw new InvalidOperationException($"{RepositoryFiles.Contract} has no path {path}.");
+        }
+
+        var names = new HashSet<string>(StringComparer.Ordinal);
+        var pathItem = (YamlMappingNode)item;
+        CollectQueryParameters(root, pathItem, names);
+        foreach (var method in new[] { "get", "put", "post", "delete", "options", "head", "patch", "trace" })
+        {
+            if (pathItem.Children.TryGetValue(new YamlScalarNode(method), out var operation))
+            {
+                CollectQueryParameters(root, (YamlMappingNode)operation, names);
+            }
+        }
+
+        return names;
+    }
+
+    private static void CollectQueryParameters(YamlMappingNode root, YamlMappingNode owner, HashSet<string> into)
+    {
+        if (!owner.Children.TryGetValue(new YamlScalarNode("parameters"), out var parameters))
+        {
+            return;
+        }
+
+        foreach (var entry in ((YamlSequenceNode)parameters).Children.Cast<YamlMappingNode>())
+        {
+            var parameter = entry.Children.TryGetValue(new YamlScalarNode("$ref"), out var reference) ? Resolve(root, ((YamlScalarNode)reference).Value!) : entry;
+            var location = ((YamlScalarNode)parameter.Children[new YamlScalarNode("in")]).Value;
+            if (location == "query")
+            {
+                into.Add(((YamlScalarNode)parameter.Children[new YamlScalarNode("name")]).Value!);
+            }
+        }
+    }
+
+    private static YamlMappingNode Resolve(YamlMappingNode root, string reference)
+    {
+        if (!reference.StartsWith("#/", StringComparison.Ordinal))
+        {
+            throw new InvalidOperationException($"Only local $refs are read, got {reference}.");
+        }
+
+        var current = root;
+        foreach (var segment in reference[2..].Split('/'))
+        {
+            current = (YamlMappingNode)current.Children[new YamlScalarNode(segment)];
+        }
+
+        return current;
+    }
 }

@@ -113,6 +113,15 @@ public sealed class ServedJson(string body)
             .Select(property => property.Name)
             .ToList());
 
+    /// <summary>The property names of every object inside the <paramref name="nested"/> arrays of the objects of the root's <paramref name="arrayMember"/> array, once each.</summary>
+    public IReadOnlyList<string> NestedItemNamesIn(string arrayMember, string nested) =>
+        Read(root => root.GetProperty(arrayMember).EnumerateArray()
+            .SelectMany(item => item.GetProperty(nested).EnumerateArray())
+            .SelectMany(inner => inner.EnumerateObject())
+            .Select(property => property.Name)
+            .Distinct()
+            .ToList());
+
     private T Read<T>(Func<JsonElement, T> read)
     {
         using var document = JsonDocument.Parse(body);

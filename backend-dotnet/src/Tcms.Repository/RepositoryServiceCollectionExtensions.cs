@@ -1,6 +1,9 @@
+using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Tcms.Project;
+using Tcms.Repository.Health;
+using Tcms.Repository.Health.Pending;
 using Tcms.Tenancy;
 
 namespace Tcms.Repository;
@@ -10,12 +13,24 @@ public static class RepositoryServiceCollectionExtensions
     /// <summary>
     /// Adds the Java <c>repository</c> module: its nineteen mappings on <c>TcmsDbContext</c>'s model and the case and suite
     /// <see cref="IReviewSubjectDirectory"/> implementations <c>Tcms.Project</c> resolves as <c>IEnumerable&lt;T&gt;</c>.
+    /// The case-health recompute and its six fact sources are <c>Pending*</c> (<see cref="NotImplementedException"/> "B8", plan 027 Q7), and the two
+    /// events that ask for a recompute (<c>execution.results_changed</c>, <c>documentation.links_changed</c>) are claimed by
+    /// <see cref="PendingHealthRecomputeHandler"/>, until B8 registers the real ones.
     /// </summary>
     public static IServiceCollection AddTcmsRepository(this IServiceCollection services)
     {
         services.RegisterModule(typeof(RepositoryServiceCollectionExtensions).Assembly);
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IReviewSubjectDirectory, CaseReviewSubjects>());
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IReviewSubjectDirectory, SuiteReviewSubjects>());
+        services.TryAddScoped<ICaseHealthRecompute, PendingCaseHealthRecompute>();
+        services.TryAddScoped<IExecutionFacts, PendingExecutionFacts>();
+        services.TryAddScoped<IApprovalFacts, PendingApprovalFacts>();
+        services.TryAddScoped<IConditionDrift, PendingConditionDrift>();
+        services.TryAddScoped<ISpecLinkage, PendingSpecLinkage>();
+        services.TryAddScoped<IOwnerStanding, PendingOwnerStanding>();
+        services.TryAddScoped<ICaseCompleteness, PendingCaseCompleteness>();
+        services.AddOutboxHandler<JsonElement, PendingHealthRecomputeHandler>(OutboxEvents.ResultsChanged);
+        services.AddOutboxHandler<JsonElement, PendingHealthRecomputeHandler>(OutboxEvents.DocLinksChanged);
         return services;
     }
 }
