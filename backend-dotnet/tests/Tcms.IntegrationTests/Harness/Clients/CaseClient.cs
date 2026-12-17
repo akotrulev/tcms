@@ -3,15 +3,40 @@ using System.Text.Json;
 using RestSharp;
 using Tcms.Http;
 using Tcms.Http.Contract;
+using Tcms.IntegrationTests.Harness.Dtos;
 
 namespace Tcms.IntegrationTests.Harness.Clients;
 
 /// <summary>
 /// <c>/api/v1/projects/{projectId}/cases</c>: the bulk path a case's status takes, and with it the case's review (plan 026
-/// Q6), and the create, read, edit and delete the suite composition tests drive (plan 027 Q1). Plan 027 B3, B4 and B6 port them.
+/// Q6), the create, read, edit and delete the suite composition tests drive (plan 027 Q1), and the filtered list (plan 027
+/// Q2). Plan 027 B3, B4 and B6 port them.
 /// </summary>
 public sealed class CaseClient(ApiClient api, string token)
 {
+    /// <summary>
+    /// <c>GET /projects/{projectId}/cases</c> with <paramref name="query"/>; a query that names no <c>size</c> asks for 200, so a
+    /// page never hides a row from a test that is not about paging.
+    /// </summary>
+    public Task<RestResponse> ListRawAsync(Guid projectId, CaseQuery query, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(query);
+        var request = new RestRequest($"/api/v1/projects/{projectId:D}/cases");
+        foreach (var pair in query.Pairs)
+        {
+            request.AddQueryParameter(pair.Key, pair.Value);
+        }
+
+        return api.ExecuteAsync(Authorized(query.Names("size") ? request : request.AddQueryParameter("size", "200")), cancellationToken);
+    }
+
+    public async Task<CasePageDto> ListAsync(Guid projectId, CaseQuery query, HttpStatusCode expected, CancellationToken cancellationToken)
+    {
+        var response = await ListRawAsync(projectId, query, cancellationToken);
+        Assert.That(response.StatusCode, Is.EqualTo(expected), $"GET /api/v1/projects/{projectId}/cases: {response.Content}");
+        return ApiClient.Deserialize<CasePageDto>(response);
+    }
+
     public Task<RestResponse> BulkRawAsync(Guid projectId, BulkOperation operation, CancellationToken cancellationToken) =>
         api.ExecuteAsync(
             Authorized(new RestRequest($"/api/v1/projects/{projectId:D}/cases/bulk", Method.Post)

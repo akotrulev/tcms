@@ -54,6 +54,9 @@ public abstract class BothBackendsTest
     /// <summary>Suite rows, their versions, attachments and audit rows, as <c>tcms_owner</c> on the target's database (plan 027 Q1).</summary>
     protected static SuiteProbe SuiteRows => new(Suite.OwnerConnectionString);
 
+    /// <summary>Case rows as <c>tcms_owner</c> on the target's database, read with the company set (plan 027 Q2).</summary>
+    protected static CaseProbe CaseRows => new(Suite.OwnerConnectionString);
+
     /// <summary>Identity rows as <c>tcms_owner</c> on the target's database.</summary>
     protected static IdentityProbe Identity => new(Suite.OwnerConnectionString);
 

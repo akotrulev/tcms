@@ -6,11 +6,13 @@ steps, versions, drafts, quarantine, clone, attachments, conditions, bulk edits,
 operations this module owns answers for real on .NET, the case and suite review subjects are registered with
 `Tcms.Project`, and none of the 38 is left on the `501` stub.
 
-**Status:** B1 and Q1 built (2026-12-17); next: Q2. `Tcms.Repository` and `Tcms.Repository.UnitTests` exist, the 19 tables are
+**Status:** B1, Q1 and Q2 built (2026-12-17); next: Q3. `Tcms.Repository` and `Tcms.Repository.UnitTests` exist, the 19 tables are
 scaffolded, and the case and suite review subjects are registered (B1 As built; D10–D12). Q1 ported the three Java suite test classes
-(141 tests, proven on Java: 141/141), removed `Awaits-027` from 026's tests and left 138 of them red on 501 on .NET (D13, D14). The
-Java backend at `1564e33d` and its tests are the specification. It is not edited by any task here. Plan 026 is filed; its starting
-facts held and its decisions are read, not re-decided (026 D1).
+(141 tests, proven on Java: 141/141), removed `Awaits-027` from 026's tests and left 138 of them red on 501 on .NET (D13, D14). Q2 ported
+the four case-read classes (list, search, detail, tags: 170 tests, proven on Java: 170/170); on .NET `.Repository.` is 311 tests, 304 red on
+`NotImplemented` and 7 anonymous-401 green (D15). Unverified: that 026's `GET /projects` `caseCount` agrees with the list's total (Q2 As
+built). The Java backend at `1564e33d` and its tests are the specification. It is not edited by any task here. Plan 026 is filed; its
+starting facts held and its decisions are read, not re-decided (026 D1).
 
 **Mode:** EXISTING — the Java backend is the behaviour authority (025 §2).
 
@@ -341,6 +343,14 @@ outside the policy. The other 138 are red on `NotImplemented`, counted from the 
 whole (its gate is already `.Repository.`). The B2–B5 task blocks and prompts are rewritten; §3's filter table says `Suite` for B2 and
 is read with this note.
 
+**D15 — Four more anonymous-401 tests are green on .NET already (Q2, 2026-12-17).** Q2's deliverable says every test is red on
+`501`/`NotImplementedException` and nothing else; D13's reading applies again. Reading 1: make the anonymous tests red on the stub, which is
+contrived. Reading 2, **chosen**: the `Gates_…Anonymous` tests of `CaseListEndpointTests` and `CaseSearchTests` (ported from the Java), and
+`CaseDetailEndpointTests.Access_Should_AnswerUnauthorized…` and `TagEndpointTests.Gates_Should_AnswerUnauthorized…` (added: the Java detail
+and tag classes have none, and the qa-dotnet api rule wants a `401` test for every endpoint) pass on the stub, and fail the moment B3 maps a
+route outside the policy. `.Repository.` is now 311 tests: 304 red on `NotImplemented`, 7 green (Q1's 3 and these 4). Gates from B3 on read
+"red only for the recorded reason" as that count.
+
 ## Open questions
 
 None.
@@ -485,6 +495,42 @@ recorded reason; Q1's 141 suite tests unchanged: 138 red on 501, 3 anonymous-401
 - Sort and facet assertions take the Java test's literals (key order by `key_seq`, never text), never a computed
   expectation.
 - **Not in Q2:** making any test green (B3).
+
+**As built (2026-12-17):**
+- `tests/Tcms.IntegrationTests/Repository/`: `CaseListEndpointTests` (84; Java `CaseListEndpointTest`; a partial class, files `.cs`,
+  `.Ordering`, `.Filters`, `.Facets`), `CaseSearchTests` (23; `CaseSearchTest`), `CaseDetailEndpointTests` (51; `CaseDetailEndpointTest`;
+  files `.cs`, `.Conditions`, `.Access` holding `Access_` and `Flake_`) and `TagEndpointTests` (12; `TagEndpointTest`): 170 tests, each class
+  citing its Java class. A test name carries the Java nested group as its prefix (list: `Page_`, `ByIds_`, `Ordering_`, `Filters_`, `Facets_`,
+  `Owners_`, `Authorship_`, `Classification_`, `Gates_`; detail: `TheCase_`, `Steps_`, `Conditions_`, `Automation_`, `Access_`, `Flake_`;
+  search: `Count_`, `Personas_`, `ProjectFilter_`, `KeyLookup_`, `Scope_`, `Hit_`, `Paging_`, `Refusals_`, `OwnerFilter_`, `Gates_`; tags:
+  `Membership_`, `Ordering_`, `Isolation_`, `Gates_`). None contains `Tenancy`, `Schema`, `Ops` or `Review` (`--list-tests` on those filters
+  finds no test of these four classes).
+- Harness added: `Seed.Case.cs` with `CaseRow`, `StepRow`, `FlakeRow` (`CaseAsync`, `CaseClassifiedAsync`, `CaseClassifiedByNameAsync`,
+  `CaseAutomationTagAsync`, `CaseStepAsync`, `CaseConditionAsync`, `CaseFlakeAsync`); one seeder and world per Java fixture
+  (`CaseListSeeder`/`CaseListWorld`, `CaseSearchSeeder`/`CaseSearchWorld`, `CaseDetailSeeder`/`CaseDetailWorld`, `TagSeeder`/`TagWorld`) —
+  each test seeds its own companies, so the Java's fixed UUIDs and per-test table resets are gone, and an account's email carries its company
+  id because `app_user.email` is instance-wide; `CaseQuery` (parameters as typed, encoded by the client); `CaseClient.ListRawAsync`/`ListAsync`
+  (adds `size=200` when the query names none, as the Java helper did), `CaseSearchClient` (`Api.CaseSearch`), `TagClient` (`Api.Tags`);
+  `Dtos/CasePageDto` and `CaseSearchPageDto` (the inline `allOf` pages are not generated); `CaseProbe` (`BothBackendsTest.CaseRows`);
+  `FacetCounts`; `DeprecatedFields.GherkinSourceOf` (the one read of `[Obsolete] gherkinSource`, a `#pragma` with its reason);
+  `ApiClient.Body`; nine more readers on `ServedJson` for keys present or null inside an item, a nested object or a step. Typed reads wherever
+  the contract has a type (so an undeclared member fails, `Disallow`), `ServedJson` where the Java asserted `has(field)`.
+- Proof, against Java (compose, `TCMS_TEST_TARGET=java`, the GitHub env pair set): the four classes **170/170** (84 + 23 + 51 + 12).
+- On .NET (`.Repository.`, 311 tests = Q1's 141 + 170, classified from the TRX): **304 red, every one `But was: NotImplemented` (501)** — 166
+  of them Q2's, Q1's 138 unchanged — and **7 green**: Q1's 3 and Q2's 4 anonymous-401 (D15).
+- Differences from the Java, none in what is asserted: `CaseDetailEndpointTest.Conditions.theExclusionLivesInThePredicate` is not ported — it
+  asserts `CaseConditionRepository.findForCase`, a repository query with no HTTP shape; its observable is
+  `Conditions_Should_LeaveOutAnInlineAttachment_When_ItHasNoTitleToServe`, and the query is B3's unit test (Q1's precedent).
+  `CaseSearchTest.rlsIsNotTheBoundary` read the container superuser; the harness holds the owner only, so `CaseProbe` counts as `tcms_owner`
+  with `app.current_company` set — the RLS-bounded view a company's session has. Added, not in the Java: the anonymous `401` for the detail and
+  the tags, and `Filters_Should_TreatAnUnderscoreAsLiteral_When_ItIsTyped` (`CaseSpecifications.escapeLike` escapes `_` as well as `%`; the
+  Java test exercised only `%`).
+- For B3: every Q2 Arrange is SQL, so none reaches a later task's operation and all 166 can go green at B3. One test reads another module:
+  `Page_Should_AgreeWithThePickersCaseCount_When_TheProjectHoldsALiveCaseInADeletedSuite` calls `GET /projects` (026 B7's `caseCount`). It has
+  not been run against the .NET `caseCount`; if it disagrees it is a 026 defect surfacing here: a dated `D`, the test left red.
+- Ledger: the four Java classes and their 18 nested groups are `ported` (22 rows); `check.py --module repository` ok.
+- Gate: `dotnet build Tcms.slnx` 0 warnings; `dotnet format Tcms.slnx --verify-no-changes` clean; the Java filter 170/170; `.Repository.` as
+  above; `docker compose down -v` (this session created `.env`, deleted).
 
 ### Q3 — Case create and update, proven against Java
 
@@ -653,6 +699,8 @@ the coverage floor over the files B3 touched, `check.py`. Do not run the unfilte
 - The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the
   gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
   wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
+- Q2's As built names the harness (`CaseQuery`, `CaseSearchClient`, `TagClient`, the seeders) and one risk: the list test
+  `Page_Should_AgreeWithThePickersCaseCount…` reads `GET /projects` (026 B7), whose `caseCount` must match.
 - **Not in B3:** writes (B4); the health recompute and dashboard (B8).
 
 ### B4 — Case create, update, delete and the status ladder
@@ -908,49 +956,9 @@ What runs together: nothing. Every task shares one solution and one build tree, 
 | B8 | `be` | `be-dotnet` | B7 | — | ~130k |
 | G1 | `be` | `be-dotnet` | B8 | — | ~125k |
 
-B1 and Q1 have landed; every prompt below is live.
+B1, Q1 and Q2 have landed; every prompt below is live.
 
 ---
-
-### Q2 — Case list, cross-project search, detail and tags, proven against Java (qa-api-dotnet, qa)
-
-````
-Depends on: Q1
-Agent: qa-api-dotnet · Stack: qa
-
-You are `qa-api-dotnet`. Task Q2 of docs/plans/027-dotnet-port-test-repository.md: port the case read tests, prove
-them on Java, see them red on .NET for the right reason.
-
-Read, in this order:
-1. CLAUDE.md, then docs/agent-context/qa-api-dotnet.md.
-2. This plan: §3 (the test table, naming), D3, task Q2, Q1's As built, and "Close-out — every task".
-3. The harness as Q1 left it (Harness/Seed.cs, ApiClient.cs).
-4. The Java classes, one at a time: backend/src/test/java/com/tcms/repository/CaseListEndpointTest, CaseSearchTest,
-   CaseDetailEndpointTest, TagEndpointTest.
-
-Deliverable: in tests/Tcms.IntegrationTests/Repository/, CaseListEndpointTests, CaseSearchTests,
-CaseDetailEndpointTests, TagEndpointTests, each citing its Java class. BothBackends tests pass against Java; on .NET
-red on 501/NotImplementedException only. Ledger rows → `ported`.
-
-Traps:
-- CaseSearchTests drives GET /cases/search across projects: seed two projects, grant one, so the visibility
-  intersection is observable; an ungranted project id matches nothing.
-- Sort and facet expectations are the Java test's literals (key order is key_seq, never the text key).
-- `%` and `_` in a search term are literal (the Java escapes them): keep those cases.
-
-Gate (own tests): from the repo root `cp -n .env.example .env && docker compose up -d --build`, wait for
-`curl -fsS localhost:8080/actuator/health`; in backend-dotnet/: `dotnet build Tcms.slnx`;
-`TCMS_TEST_TARGET=java dotnet test tests/Tcms.IntegrationTests --filter
-"(FullyQualifiedName~.Repository.CaseListEndpoint|FullyQualifiedName~.Repository.CaseSearch|FullyQualifiedName~.Repository.CaseDetailEndpoint|FullyQualifiedName~.Repository.TagEndpoint)&TestCategory=BothBackends"`
-(all pass); `dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Repository."` (red only for the
-recorded reason, from the TRX; Q1's 141 suite tests unchanged: 138 red on 501, 3 anonymous-401 green, D13); `docker compose down` (`-v` only if you created .env).
-Do not run the unfiltered suite.
-
-Not in Q2: making any test green (B3).
-
-Commit: `test(dotnet): case list, search, detail and tag tests proven on Java (027 Q2)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### Q3 — Case create and update, proven against Java (qa-api-dotnet, qa)
 
@@ -1222,7 +1230,7 @@ You are `be-dotnet`. Task B3 of docs/plans/027-dotnet-port-test-repository.md: t
 
 Read, in this order:
 1. CLAUDE.md, then docs/agent-context/be-dotnet.md.
-2. This plan: §3 (B3's operations), §4 (B3's span), §5, D3, D7, task B3, B2's As built, and
+2. This plan: §3 (B3's operations), §4 (B3's span), §5, D3, D7, D15, task B3, B2's and Q2's As built, and
    "Close-out — every task".
 3. Q2's tests and Q4's CaseVersionEndpointTests and StepSuggestionEndpointTests.
 4. The Java, as you port each: backend/src/main/java/com/tcms/repository/CaseController (search, findOne,

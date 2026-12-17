@@ -57,6 +57,10 @@ public sealed class ApiClient : IDisposable
 
     public CaseClient Cases(string token) => new(this, token);
 
+    public CaseSearchClient CaseSearch(string token) => new(this, token);
+
+    public TagClient Tags(string token) => new(this, token);
+
     public UserClient Users(string token) => new(this, token);
 
     public RoleClient Roles(string token) => new(this, token);
@@ -125,6 +129,13 @@ public sealed class ApiClient : IDisposable
     {
         ArgumentNullException.ThrowIfNull(response);
         return response.Headers?.FirstOrDefault(header => string.Equals(header.Name, name, StringComparison.OrdinalIgnoreCase))?.Value;
+    }
+
+    /// <summary>The body as sent, empty when the response carried none.</summary>
+    public static string Body(RestResponse response)
+    {
+        ArgumentNullException.ThrowIfNull(response);
+        return response.Content ?? string.Empty;
     }
 
     /// <summary>The fields a <c>400</c>'s problem body files errors under, in the order served; empty when it names none.</summary>

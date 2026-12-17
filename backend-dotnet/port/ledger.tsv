@@ -2720,13 +2720,13 @@ com.tcms.repository.CaseDeleteEndpointTest	repository	pending
 com.tcms.repository.CaseDeleteEndpointTest.Gates	repository	pending		
 com.tcms.repository.CaseDeleteEndpointTest.Authorship	repository	pending		
 com.tcms.repository.CaseDeleteEndpointTest.Effect	repository	pending		
-com.tcms.repository.CaseDetailEndpointTest	repository	pending		
-com.tcms.repository.CaseDetailEndpointTest.TheCase	repository	pending		
-com.tcms.repository.CaseDetailEndpointTest.Steps	repository	pending		
-com.tcms.repository.CaseDetailEndpointTest.Conditions	repository	pending		
-com.tcms.repository.CaseDetailEndpointTest.Automation	repository	pending		
-com.tcms.repository.CaseDetailEndpointTest.Access	repository	pending		
-com.tcms.repository.CaseDetailEndpointTest.Flake	repository	pending		
+com.tcms.repository.CaseDetailEndpointTest	repository	ported	Tcms.IntegrationTests.Repository.CaseDetailEndpointTests	BothBackends, proven on Java (51); groups -> name prefixes TheCase_, Steps_, Conditions_, Automation_, Access_, Flake_; theExclusionLivesInThePredicate not ported (a Java repository query, CaseConditionRepository.findForCase; its observable is Conditions_Should_LeaveOutAnInlineAttachment...; the query is B3's unit test); anonymous 401 added (027 Q2)
+com.tcms.repository.CaseDetailEndpointTest.TheCase	repository	ported	Tcms.IntegrationTests.Repository.CaseDetailEndpointTests	nested group, same class, name prefix (027 Q2)
+com.tcms.repository.CaseDetailEndpointTest.Steps	repository	ported	Tcms.IntegrationTests.Repository.CaseDetailEndpointTests	nested group, same class, name prefix (027 Q2)
+com.tcms.repository.CaseDetailEndpointTest.Conditions	repository	ported	Tcms.IntegrationTests.Repository.CaseDetailEndpointTests	nested group, same class, name prefix (027 Q2)
+com.tcms.repository.CaseDetailEndpointTest.Automation	repository	ported	Tcms.IntegrationTests.Repository.CaseDetailEndpointTests	nested group, same class, name prefix (027 Q2)
+com.tcms.repository.CaseDetailEndpointTest.Access	repository	ported	Tcms.IntegrationTests.Repository.CaseDetailEndpointTests	nested group, same class, name prefix (027 Q2)
+com.tcms.repository.CaseDetailEndpointTest.Flake	repository	ported	Tcms.IntegrationTests.Repository.CaseDetailEndpointTests	nested group, same class, name prefix (027 Q2)
 com.tcms.repository.CaseDraftEndpointTest	repository	pending		
 com.tcms.repository.CaseDraftEndpointTest.Gates	repository	pending		
 com.tcms.repository.CaseDraftEndpointTest.Writing	repository	pending		
@@ -2761,23 +2761,23 @@ com.tcms.repository.CaseHealthRecomputeTest.Boundaries.Statement	repository	pend
 com.tcms.repository.CaseHealthRecomputeTest.ComputedAt	repository	pending		
 com.tcms.repository.CaseHealthRecomputeTest.MirroredLink	repository	pending		
 com.tcms.repository.CaseHealthRecomputeTest.StoredLastResult	repository	pending		
-com.tcms.repository.CaseListEndpointTest	repository	pending		
-com.tcms.repository.CaseListEndpointTest.Page	repository	pending		
-com.tcms.repository.CaseListEndpointTest.ByIds	repository	pending		
-com.tcms.repository.CaseListEndpointTest.Ordering	repository	pending		
-com.tcms.repository.CaseListEndpointTest.Filters	repository	pending		
-com.tcms.repository.CaseListEndpointTest.Facets	repository	pending		
-com.tcms.repository.CaseListEndpointTest.Owners	repository	pending		
-com.tcms.repository.CaseListEndpointTest.Authorship	repository	pending		
-com.tcms.repository.CaseListEndpointTest.Classification	repository	pending		
-com.tcms.repository.CaseListEndpointTest.Gates	repository	pending		
+com.tcms.repository.CaseListEndpointTest	repository	ported	Tcms.IntegrationTests.Repository.CaseListEndpointTests	BothBackends, proven on Java (84); partial class, groups -> name prefixes Page_, ByIds_, Ordering_, Filters_, Facets_, Owners_, Authorship_, Classification_, Gates_; a literal-underscore search added (027 Q2)
+com.tcms.repository.CaseListEndpointTest.Page	repository	ported	Tcms.IntegrationTests.Repository.CaseListEndpointTests	nested group, same class, name prefix (027 Q2)
+com.tcms.repository.CaseListEndpointTest.ByIds	repository	ported	Tcms.IntegrationTests.Repository.CaseListEndpointTests	nested group, same class, name prefix (027 Q2)
+com.tcms.repository.CaseListEndpointTest.Ordering	repository	ported	Tcms.IntegrationTests.Repository.CaseListEndpointTests	nested group, same class, name prefix (027 Q2)
+com.tcms.repository.CaseListEndpointTest.Filters	repository	ported	Tcms.IntegrationTests.Repository.CaseListEndpointTests	nested group, same class, name prefix (027 Q2)
+com.tcms.repository.CaseListEndpointTest.Facets	repository	ported	Tcms.IntegrationTests.Repository.CaseListEndpointTests	nested group, same class, name prefix (027 Q2)
+com.tcms.repository.CaseListEndpointTest.Owners	repository	ported	Tcms.IntegrationTests.Repository.CaseListEndpointTests	nested group, same class, name prefix (027 Q2)
+com.tcms.repository.CaseListEndpointTest.Authorship	repository	ported	Tcms.IntegrationTests.Repository.CaseListEndpointTests	nested group, same class, name prefix (027 Q2)
+com.tcms.repository.CaseListEndpointTest.Classification	repository	ported	Tcms.IntegrationTests.Repository.CaseListEndpointTests	nested group, same class, name prefix (027 Q2)
+com.tcms.repository.CaseListEndpointTest.Gates	repository	ported	Tcms.IntegrationTests.Repository.CaseListEndpointTests	nested group, same class, name prefix (027 Q2)
 com.tcms.repository.CaseOwnersNullKeyTest	repository	pending		
 com.tcms.repository.CaseOwnersNullKeyTest.EmptyDirectory	repository	pending		
 com.tcms.repository.CaseQuarantineEndpointTest	repository	pending		
 com.tcms.repository.CaseQuarantineEndpointTest.Gates	repository	pending		
 com.tcms.repository.CaseQuarantineEndpointTest.Body	repository	pending		
 com.tcms.repository.CaseQuarantineEndpointTest.State	repository	pending		
-com.tcms.repository.CaseSearchTest	repository	pending		
+com.tcms.repository.CaseSearchTest	repository	ported	Tcms.IntegrationTests.Repository.CaseSearchTests	BothBackends, proven on Java (23); the grant intersection is observed with two projects, one granted (027 Q2)
 com.tcms.repository.CaseUpdateEndpointTest	repository	pending		
 com.tcms.repository.CaseUpdateEndpointTest.TheGate	repository	pending		
 com.tcms.repository.CaseUpdateEndpointTest.Versioning	repository	pending		
@@ -2865,10 +2865,10 @@ com.tcms.repository.SuiteWriteEndpointTest.Validation	repository	ported	Tcms.Int
 com.tcms.repository.SuiteWriteEndpointTest.Rename	repository	ported	Tcms.IntegrationTests.Repository.SuiteWriteEndpointTests	nested group, same class, name prefix (027 Q1)
 com.tcms.repository.SuiteWriteEndpointTest.Delete	repository	ported	Tcms.IntegrationTests.Repository.SuiteWriteEndpointTests	nested group, same class, name prefix (027 Q1)
 com.tcms.repository.SuiteWriteEndpointTest.Ladder	repository	ported	Tcms.IntegrationTests.Repository.SuiteWriteEndpointTests	nested group, same class, name prefix (027 Q1)
-com.tcms.repository.TagEndpointTest	repository	pending		
-com.tcms.repository.TagEndpointTest.Membership	repository	pending		
-com.tcms.repository.TagEndpointTest.Ordering	repository	pending		
-com.tcms.repository.TagEndpointTest.Isolation	repository	pending		
+com.tcms.repository.TagEndpointTest	repository	ported	Tcms.IntegrationTests.Repository.TagEndpointTests	BothBackends, proven on Java (12); groups -> name prefixes Membership_, Ordering_, Isolation_; anonymous 401 added (027 Q2)
+com.tcms.repository.TagEndpointTest.Membership	repository	ported	Tcms.IntegrationTests.Repository.TagEndpointTests	nested group, same class, name prefix (027 Q2)
+com.tcms.repository.TagEndpointTest.Ordering	repository	ported	Tcms.IntegrationTests.Repository.TagEndpointTests	nested group, same class, name prefix (027 Q2)
+com.tcms.repository.TagEndpointTest.Isolation	repository	ported	Tcms.IntegrationTests.Repository.TagEndpointTests	nested group, same class, name prefix (027 Q2)
 com.tcms.schema.CompanyVocabularySeedTest	schema	ported	Tcms.IntegrationTests.Schema.CompanyVocabularySeedTests	
 com.tcms.schema.IntegrityTriggerTest	schema	ported	Tcms.IntegrationTests.Schema.IntegrityTriggerTests	
 com.tcms.schema.LdapSchemaTest	schema	ported	Tcms.IntegrationTests.Schema.LdapSchemaTests	

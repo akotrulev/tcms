@@ -1,15 +1,15 @@
 <!-- orientation-cache v1 -->
 # qa-api-dotnet — orientation cache
 
-**Last verified:** 2026-12-17 (027 Q1)
-**Baseline commit:** `bc250022` (027 B1; 027 Q1's work sits uncommitted on top; the queue commits it)
+**Last verified:** 2026-12-17 (027 Q2)
+**Baseline commit:** `4bfdd1bf` (027 Q1; 027 Q2's work sits uncommitted on top; the queue commits it)
 **Fingerprints (sha256, first 12):** `backend-dotnet/global.json` d0f5d4db736c ·
 `backend-dotnet/Directory.Build.props` dcd495929003 · `backend-dotnet/Directory.Packages.props` 8891a0ad42da (026 B3–B5 added src packages only; the test lane above is unchanged) ·
 `backend-dotnet/tests/Tcms.IntegrationTests/Tcms.IntegrationTests.csproj` 4889cd3c4639
 
 Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-dotnet-backend-foundation.md`
 (§5, D10, D17, D30–D35, Q1's and Q2's As built) and `docs/plans/implemented/026-dotnet-port-identity-and-access.md` (D12–D17,
-Q1–Q3's As built) and `docs/plans/027-dotnet-port-test-repository.md` (Q1's As built, D13, D14) outrank it. `backend/` is the Java backend — read it, never edit it.
+Q1–Q3's As built) and `docs/plans/027-dotnet-port-test-repository.md` (Q1's and Q2's As built, D13–D15) outrank it. `backend/` is the Java backend — read it, never edit it.
 
 ## Version lane
 - `net10.0`, SDK 10.0.405 (`backend-dotnet/global.json`); central package management, warnings are errors,
@@ -55,6 +55,11 @@ Q1–Q3's As built) and `docs/plans/027-dotnet-port-test-repository.md` (Q1's As
   on `NotImplemented`, 3 anonymous-401 green (027 D13: the deny-by-default policy answers before the stub). `.Project.Review&
   TestCategory!~Awaits`: 31, 29 green, 2 red on 501 (suite ladder until B2, bulk ladder until B6). Compose needs `.env`
   (`cp .env.example .env`); if you created it, `docker compose down -v` and delete it.
+- 027 Q2's case reads: `TCMS_TEST_TARGET=java … --filter "(FullyQualifiedName~.Repository.CaseListEndpoint|FullyQualifiedName~.Repository.CaseSearch|
+  FullyQualifiedName~.Repository.CaseDetailEndpoint|FullyQualifiedName~.Repository.TagEndpoint)&TestCategory=BothBackends"` — 170 (84 list, 23
+  search, 51 detail, 12 tags), all pass on compose. On .NET `… --filter "FullyQualifiedName~.Repository."` is 311 (Q1's 141 + 170): 304 red on
+  `But was: NotImplemented`, 7 green (anonymous 401: Q1's 3 + Q2's 4, D13/D15). Compose + the GitHub env pair as above; nothing else in the
+  gate needs a second run.
 - Classify reds from a TRX (`--logger "trx;LogFileName=/tmp/x.trx"`), not the console tail.
 
 ## Seams (tests/Tcms.IntegrationTests)
@@ -144,6 +149,15 @@ Q1–Q3's As built) and `docs/plans/027-dotnet-port-test-repository.md` (Q1's As
   `ApiClient.Header`; clients `Suites(token)` (list/get/create/update/delete raw + typed, string-body and string-status raw
   overloads, `Idempotency-Key`, `If-Match`; a `SuiteInput` is sent WITHOUT its null members, which is what makes absent = "leave
   alone"), `Cases(token)` (create/get/update/delete + bulk; case bodies go with nulls through `TcmsJson.Options`).
+- 027 Q2 case-read seams: `Seed.Case.cs` (`CaseAsync(CaseRow)`, `CaseClassifiedAsync`/`…ByNameAsync`, `CaseAutomationTagAsync`, `CaseStepAsync` →
+  step id, `CaseConditionAsync` (library or inline), `CaseFlakeAsync(FlakeRow)`); records `CaseRow`, `StepRow`, `FlakeRow`; per-fixture
+  seeder + world (`CaseListSeeder`, `CaseSearchSeeder`, `CaseDetailSeeder`, `TagSeeder`; the worlds hold ids and a marker → case id
+  dictionary like `world.Cases["full"]`), each seeding two fresh companies per test; `CaseQuery.Of((name, value)…)` (typed, encoded by the
+  client); `CaseClient.ListRawAsync/ListAsync` → `CasePageDto` (adds `size=200`), `Api.CaseSearch(token)` → `CaseSearchPageDto`,
+  `Api.Tags(token)`; `CaseProbe` (`CaseRows`: RLS-bounded title count as `tcms_owner` with the GUC set); `FacetCounts.Of`;
+  `DeprecatedFields.GherkinSourceOf` (the pragma for `[Obsolete] gherkinSource`); `ApiClient.Body(response)`; nine more `ServedJson`
+  readers (`NamesAt`, `ItemNamesIn`, `NamesOfItemKeyedIn`, `NullNamesOfItemKeyedIn`, `NullNamesAt`, `NamesOfMemberOfItemKeyedIn`,
+  `NamesOfElementAt`, `NullNamesOfElementAt`, `NamesOfElementTitledIn`).
 - `Seed`: company, project, suite, case, company/project defaults, user, `SignInUserAsync(password)`; each
   company-owned insert sets the GUC in its own transaction.
 - Schema: `CatalogProbe` (superuser catalogue reads), `SqlSession` (per-role session with params), `MappedModel`
@@ -154,6 +168,14 @@ Q1–Q3's As built) and `docs/plans/027-dotnet-port-test-repository.md` (Q1's As
 
 ## Facts the next run needs
 - The owner is policed by FORCE RLS: seeding a company-owned row needs `set_config('app.current_company', …, true)` in its transaction.
+- Compose's DB persists across runs of the Java gate, so a ported fixture seeds fresh companies and unique emails
+  (`name@{companyId:N}.test`, `app_user.email` is instance-wide), never the Java's fixed UUIDs, slugs or per-test resets.
+- A test class stays inside `dotnet format`'s whitespace rules: multi-property initializers go one property per line when a line is long;
+  run `dotnet format Tcms.slnx --verify-no-changes` before the gate, it is part of it.
+- `[Obsolete]` contract members (`TestCase.GherkinSource`) fail the build (warnings are errors): read them only through
+  `DeprecatedFields`.
+- The harness's `CaseClient.ListRawAsync` appends `size=200` unless the query names a `size` (the Java helper did the same); a
+  search term's `%` and `_` are literal (`CaseSpecifications.escapeLike`), `100%` goes out as `100%25`.
 - Compose's Java has no SMTP relay: invites answer `emailed: false, issued: true`; anything needing the mailed link is
   DotnetOnly against `MailFixture` (026 D16). GreenMail REST: an unknown mailbox answers 400 (read as empty).
 - A test asserting "nothing changed" after a refused request must assert that request's status first, or it is

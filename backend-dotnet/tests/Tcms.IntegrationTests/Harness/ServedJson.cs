@@ -44,6 +44,66 @@ public sealed class ServedJson(string body)
     public IReadOnlyList<string> NamesOfFirst(string arrayMember, string member) =>
         Read(root => root.GetProperty(arrayMember)[0].GetProperty(member).EnumerateObject().Select(property => property.Name).ToList());
 
+    /// <summary>The property names of the object at <paramref name="member"/> of the root object.</summary>
+    public IReadOnlyList<string> NamesAt(string member) =>
+        Read(root => root.GetProperty(member).EnumerateObject().Select(property => property.Name).ToList());
+
+    /// <summary>The property names of every object in the root's <paramref name="arrayMember"/> array, once each.</summary>
+    public IReadOnlyList<string> ItemNamesIn(string arrayMember) =>
+        Read(root => root.GetProperty(arrayMember).EnumerateArray().SelectMany(item => item.EnumerateObject()).Select(property => property.Name).Distinct().ToList());
+
+    /// <summary>The property names of the object in the root's <paramref name="arrayMember"/> array whose <c>key</c> is <paramref name="key"/>.</summary>
+    public IReadOnlyList<string> NamesOfItemKeyedIn(string arrayMember, string key) =>
+        Read(root => root.GetProperty(arrayMember).EnumerateArray()
+            .First(item => item.GetProperty("key").GetString() == key)
+            .EnumerateObject()
+            .Select(property => property.Name)
+            .ToList());
+
+    /// <summary>The names of the properties holding JSON <c>null</c> on the object in <paramref name="arrayMember"/> whose <c>key</c> is <paramref name="key"/>.</summary>
+    public IReadOnlyList<string> NullNamesOfItemKeyedIn(string arrayMember, string key) =>
+        Read(root => root.GetProperty(arrayMember).EnumerateArray()
+            .First(item => item.GetProperty("key").GetString() == key)
+            .EnumerateObject()
+            .Where(property => property.Value.ValueKind == JsonValueKind.Null)
+            .Select(property => property.Name)
+            .ToList());
+
+    /// <summary>The names of the properties holding JSON <c>null</c> on the object at <paramref name="member"/> of the root object.</summary>
+    public IReadOnlyList<string> NullNamesAt(string member) =>
+        Read(root => root.GetProperty(member).EnumerateObject()
+            .Where(property => property.Value.ValueKind == JsonValueKind.Null)
+            .Select(property => property.Name)
+            .ToList());
+
+    /// <summary>The property names of the object at <paramref name="member"/> of the object in <paramref name="arrayMember"/> whose <c>key</c> is <paramref name="key"/>.</summary>
+    public IReadOnlyList<string> NamesOfMemberOfItemKeyedIn(string arrayMember, string key, string member) =>
+        Read(root => root.GetProperty(arrayMember).EnumerateArray()
+            .First(item => item.GetProperty("key").GetString() == key)
+            .GetProperty(member)
+            .EnumerateObject()
+            .Select(property => property.Name)
+            .ToList());
+
+    /// <summary>The property names of the <paramref name="index"/>th object of the root's <paramref name="arrayMember"/> array.</summary>
+    public IReadOnlyList<string> NamesOfElementAt(string arrayMember, int index) =>
+        Read(root => root.GetProperty(arrayMember)[index].EnumerateObject().Select(property => property.Name).ToList());
+
+    /// <summary>The names of the properties holding JSON <c>null</c> on the <paramref name="index"/>th object of the root's <paramref name="arrayMember"/> array.</summary>
+    public IReadOnlyList<string> NullNamesOfElementAt(string arrayMember, int index) =>
+        Read(root => root.GetProperty(arrayMember)[index].EnumerateObject()
+            .Where(property => property.Value.ValueKind == JsonValueKind.Null)
+            .Select(property => property.Name)
+            .ToList());
+
+    /// <summary>The property names of the object in the root's <paramref name="arrayMember"/> array whose <c>title</c> is <paramref name="title"/>.</summary>
+    public IReadOnlyList<string> NamesOfElementTitledIn(string arrayMember, string title) =>
+        Read(root => root.GetProperty(arrayMember).EnumerateArray()
+            .First(item => item.GetProperty("title").GetString() == title)
+            .EnumerateObject()
+            .Select(property => property.Name)
+            .ToList());
+
     private T Read<T>(Func<JsonElement, T> read)
     {
         using var document = JsonDocument.Parse(body);
