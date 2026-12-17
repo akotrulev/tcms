@@ -2673,22 +2673,22 @@ com.tcms.reporting.analytics.AnalyticsIsolationTest	reporting	pending
 com.tcms.reporting.analytics.BurnUpServiceTest	reporting	pending		
 com.tcms.reporting.analytics.CycleTimeServiceTest	reporting	pending		
 com.tcms.reporting.analytics.FlowServiceTest	reporting	pending		
-com.tcms.repository.AiProposalEndpointTest	repository	pending		
-com.tcms.repository.AiProposalEndpointTest.Gates	repository	pending		
-com.tcms.repository.AiProposalEndpointTest.Verdicts	repository	pending		
-com.tcms.repository.AiProposalEndpointTest.Body	repository	pending		
-com.tcms.repository.AiProposalEndpointTest.Idempotency	repository	pending		
-com.tcms.repository.AiProposalEndpointTest.Queue	repository	pending		
-com.tcms.repository.AiProposalEndpointTest.Decisions	repository	pending		
-com.tcms.repository.AiProposalEndpointTest.Verifies	repository	pending		
-com.tcms.repository.AiProposalEndpointTest.Page	repository	pending		
-com.tcms.repository.AiProposalEndpointTest.AgentToken	repository	pending		
-com.tcms.repository.CaseAttachmentEndpointTest	repository	pending		
-com.tcms.repository.CaseAttachmentEndpointTest.Gates	repository	pending		
-com.tcms.repository.CaseAttachmentEndpointTest.Scoping	repository	pending		
-com.tcms.repository.CaseAttachmentEndpointTest.Detail	repository	pending		
-com.tcms.repository.CaseAttachmentEndpointTest.Writes	repository	pending		
-com.tcms.repository.CaseAttachmentEndpointTest.OwnerTypes	repository	pending		
+com.tcms.repository.AiProposalEndpointTest	repository	ported	Tcms.IntegrationTests.Repository.AiProposalEndpointTests	BothBackends, proven on Java; groups -> name prefixes Gates->Gate_, Verdicts->Verdict_, Idempotency->Replay_, Queue->Queue_, Decisions->Decision_, Verifies->Verifies_ (8 tests Awaits-029); Gate_ added for the five 401s (027 Q6)
+com.tcms.repository.AiProposalEndpointTest.Gates	repository	ported	Tcms.IntegrationTests.Repository.AiProposalEndpointTests	nested group, same class, name prefix (027 Q6)
+com.tcms.repository.AiProposalEndpointTest.Verdicts	repository	ported	Tcms.IntegrationTests.Repository.AiProposalEndpointTests	nested group, same class, name prefix (027 Q6)
+com.tcms.repository.AiProposalEndpointTest.Body	repository	ported	Tcms.IntegrationTests.Repository.AiProposalEndpointTests	nested group, same class, name prefix (027 Q6)
+com.tcms.repository.AiProposalEndpointTest.Idempotency	repository	ported	Tcms.IntegrationTests.Repository.AiProposalEndpointTests	nested group, same class, name prefix (027 Q6)
+com.tcms.repository.AiProposalEndpointTest.Queue	repository	ported	Tcms.IntegrationTests.Repository.AiProposalEndpointTests	nested group, same class, name prefix (027 Q6)
+com.tcms.repository.AiProposalEndpointTest.Decisions	repository	ported	Tcms.IntegrationTests.Repository.AiProposalEndpointTests	nested group, same class, name prefix (027 Q6)
+com.tcms.repository.AiProposalEndpointTest.Verifies	repository	ported	Tcms.IntegrationTests.Repository.AiProposalEndpointTests	nested group, same class, name prefix (027 Q6)
+com.tcms.repository.AiProposalEndpointTest.Page	repository	dropped		a test-local record (a seeded doc page and its block ids); the harness has DocPageClient (027 Q6)
+com.tcms.repository.AiProposalEndpointTest.AgentToken	repository	dropped		a test-local record (a seeded agent credential); the harness has Seed.AgentCredentialAsync (027 Q6)
+com.tcms.repository.CaseAttachmentEndpointTest	repository	ported	Tcms.IntegrationTests.Repository.CaseAttachmentEndpointTests	BothBackends, proven on Java; groups -> name prefixes Gates->Gate_, Scoping->Scoping_, Detail->Detail_, Writes->Writes_; oversize upload and the 401s added (027 Q6)
+com.tcms.repository.CaseAttachmentEndpointTest.Gates	repository	ported	Tcms.IntegrationTests.Repository.CaseAttachmentEndpointTests	nested group, same class, name prefix (027 Q6)
+com.tcms.repository.CaseAttachmentEndpointTest.Scoping	repository	ported	Tcms.IntegrationTests.Repository.CaseAttachmentEndpointTests	nested group, same class, name prefix (027 Q6)
+com.tcms.repository.CaseAttachmentEndpointTest.Detail	repository	ported	Tcms.IntegrationTests.Repository.CaseAttachmentEndpointTests	nested group, same class, name prefix (027 Q6)
+com.tcms.repository.CaseAttachmentEndpointTest.Writes	repository	ported	Tcms.IntegrationTests.Repository.CaseAttachmentEndpointTests	nested group, same class, name prefix (027 Q6)
+com.tcms.repository.CaseAttachmentEndpointTest.OwnerTypes	repository	dropped		reads the attachment_owner_type_check CHECK and the Java AttachmentOwner enum: a schema test that already passes on .NET, so not red-on-501 (027 Q6 D20)
 com.tcms.repository.CaseBulkEndpointTest	repository	ported	Tcms.IntegrationTests.Repository.CaseBulkEndpointTests	BothBackends, proven on Java (61); groups -> name prefixes SingleCaseStatus->Single_, TheApproveGate->ApproveGate_, TheStateMachine->Ladder_, PreviewAndAccounting->Accounting_, Versions->Versions_, TheOtherActions->Argument_, RequestValidation->Request_; Gate_ added for the two 401s (027 Q5)
 com.tcms.repository.CaseBulkEndpointTest.SingleCaseStatus	repository	ported	Tcms.IntegrationTests.Repository.CaseBulkEndpointTests	nested group, same class, name prefix (027 Q5)
 com.tcms.repository.CaseBulkEndpointTest.TheApproveGate	repository	ported	Tcms.IntegrationTests.Repository.CaseBulkEndpointTests	nested group, same class, name prefix (027 Q5)
@@ -2798,17 +2798,17 @@ com.tcms.repository.CaseVersionEndpointTest.Listing	repository	ported	Tcms.Integ
 com.tcms.repository.CaseVersionEndpointTest.Authors	repository	ported	Tcms.IntegrationTests.Repository.CaseVersionEndpointTests	nested group, same class, name prefix (027 Q4)
 com.tcms.repository.CaseVersionEndpointTest.Gates	repository	ported	Tcms.IntegrationTests.Repository.CaseVersionEndpointTests	nested group, same class, name prefix (027 Q4)
 com.tcms.repository.CaseVersionEndpointTest.Tenancy	repository	ported	Tcms.IntegrationTests.Repository.CaseVersionEndpointTests	nested group, same class, name prefix (027 Q4)
-com.tcms.repository.ConditionLibraryEndpointTest	repository	pending		
-com.tcms.repository.ConditionLibraryEndpointTest.Library	repository	pending		
-com.tcms.repository.ConditionLibraryEndpointTest.TypeFilter	repository	pending		
-com.tcms.repository.ConditionLibraryEndpointTest.Search	repository	pending		
-com.tcms.repository.ConditionLibraryEndpointTest.Gates	repository	pending		
-com.tcms.repository.ConditionLibraryEndpointTest.Predicate	repository	pending		
-com.tcms.repository.ConditionWriteEndpointTest	repository	pending		
-com.tcms.repository.ConditionWriteEndpointTest.Creating	repository	pending		
-com.tcms.repository.ConditionWriteEndpointTest.Editing	repository	pending		
-com.tcms.repository.ConditionWriteEndpointTest.Attaching	repository	pending		
-com.tcms.repository.ConditionWriteEndpointTest.Declining	repository	pending		
+com.tcms.repository.ConditionLibraryEndpointTest	repository	ported	Tcms.IntegrationTests.Repository.ConditionLibraryEndpointTests	BothBackends, proven on Java; groups -> name prefixes Library->Library_, TypeFilter->Type_, Search->Search_, Gates->Gate_ (027 Q6)
+com.tcms.repository.ConditionLibraryEndpointTest.Library	repository	ported	Tcms.IntegrationTests.Repository.ConditionLibraryEndpointTests	nested group, same class, name prefix (027 Q6)
+com.tcms.repository.ConditionLibraryEndpointTest.TypeFilter	repository	ported	Tcms.IntegrationTests.Repository.ConditionLibraryEndpointTests	nested group, same class, name prefix (027 Q6)
+com.tcms.repository.ConditionLibraryEndpointTest.Search	repository	ported	Tcms.IntegrationTests.Repository.ConditionLibraryEndpointTests	nested group, same class, name prefix (027 Q6)
+com.tcms.repository.ConditionLibraryEndpointTest.Gates	repository	ported	Tcms.IntegrationTests.Repository.ConditionLibraryEndpointTests	nested group, same class, name prefix (027 Q6)
+com.tcms.repository.ConditionLibraryEndpointTest.Predicate	repository	dropped		a repository-level test of the Java condition predicate, with no HTTP surface (027 Q6 D20)
+com.tcms.repository.ConditionWriteEndpointTest	repository	ported	Tcms.IntegrationTests.Repository.ConditionWriteEndpointTests	BothBackends, proven on Java; groups -> name prefixes Creating->Creating_, Editing->Editing_, Attaching->Attaching_, Declining->Declining_; partial files by group (027 Q6)
+com.tcms.repository.ConditionWriteEndpointTest.Creating	repository	ported	Tcms.IntegrationTests.Repository.ConditionWriteEndpointTests	nested group, same class, name prefix (027 Q6)
+com.tcms.repository.ConditionWriteEndpointTest.Editing	repository	ported	Tcms.IntegrationTests.Repository.ConditionWriteEndpointTests	nested group, same class, name prefix (027 Q6)
+com.tcms.repository.ConditionWriteEndpointTest.Attaching	repository	ported	Tcms.IntegrationTests.Repository.ConditionWriteEndpointTests	nested group, same class, name prefix (027 Q6)
+com.tcms.repository.ConditionWriteEndpointTest.Declining	repository	ported	Tcms.IntegrationTests.Repository.ConditionWriteEndpointTests	nested group, same class, name prefix (027 Q6)
 com.tcms.repository.DashboardEndpointTest	repository	pending		
 com.tcms.repository.DashboardEndpointTest.Shape	repository	pending		
 com.tcms.repository.DashboardEndpointTest.Lifecycle	repository	pending		

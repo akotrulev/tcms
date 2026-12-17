@@ -23,6 +23,15 @@ public sealed class ServedJson(string body)
     public IReadOnlyList<string> ItemNames() =>
         Read(root => root.EnumerateArray().SelectMany(item => item.EnumerateObject()).Select(property => property.Name).Distinct().ToList());
 
+    /// <summary>The names of the properties holding JSON <c>null</c> on any object of the root array.</summary>
+    public IReadOnlyList<string> NullItemNames() =>
+        Read(root => root.EnumerateArray()
+            .SelectMany(item => item.EnumerateObject())
+            .Where(property => property.Value.ValueKind == JsonValueKind.Null)
+            .Select(property => property.Name)
+            .Distinct()
+            .ToList());
+
     /// <summary>Every property name on any object inside the <paramref name="member"/> array of any object of the root array.</summary>
     public IReadOnlyList<string> NestedItemNames(string member) =>
         Read(root => root.EnumerateArray()

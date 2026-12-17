@@ -305,6 +305,35 @@ public sealed class CaseWriteProbe(string ownerConnectionString)
             cancellationToken,
             ("case", caseId));
 
+    /// <summary>One column of the <c>ai_proposal</c> row <paramref name="proposalId"/> as text (plan 027 Q6); <paramref name="column"/> is a literal of the test.</summary>
+    public async Task<string?> ProposalColumnAsync(Guid companyId, Guid proposalId, string column, CancellationToken cancellationToken)
+    {
+        var rows = await ReadAsync(
+            companyId,
+            $"SELECT {column}::text FROM ai_proposal WHERE id = @proposal",
+            async reader => await reader.IsDBNullAsync(0, cancellationToken) ? null : await reader.GetFieldValueAsync<string>(0, cancellationToken),
+            cancellationToken,
+            ("proposal", proposalId));
+        return rows.Count == 1 ? rows[0] : throw new AssertionException($"expected proposal {proposalId} in company {companyId}, read {rows.Count} rows");
+    }
+
+    /// <summary>The <c>event_type</c> of every outbox row of <paramref name="companyId"/>, oldest first.</summary>
+    public Task<IReadOnlyList<string>> OutboxEventTypesAsync(Guid companyId, CancellationToken cancellationToken) =>
+        ReadAsync(
+            companyId,
+            "SELECT event_type FROM outbox ORDER BY created_at, id",
+            reader => reader.GetFieldValueAsync<string>(0, cancellationToken),
+            cancellationToken);
+
+    /// <summary>The <c>status</c> of every <paramref name="eventType"/> outbox row of <paramref name="companyId"/>.</summary>
+    public Task<IReadOnlyList<string>> OutboxStatusesAsync(Guid companyId, string eventType, CancellationToken cancellationToken) =>
+        ReadAsync(
+            companyId,
+            "SELECT status FROM outbox WHERE event_type = @type ORDER BY created_at, id",
+            reader => reader.GetFieldValueAsync<string>(0, cancellationToken),
+            cancellationToken,
+            ("type", eventType));
+
     private async Task<T> ScalarAsync<T>(
         Guid companyId, string sql, CancellationToken cancellationToken, params (string Name, object Value)[] parameters)
     {

@@ -385,6 +385,11 @@ all six answer `401` on the stub because the deny-by-default policy answers firs
 Separately, `GET …/cases/{caseId}/feature` answers `406 "This API answers application/json"` to RestSharp's default `Accept`, which the Java's MockMvc never sent: reading 1 would let the client's
 default stand and so test the Java's negotiation, not the operation; reading 2, **chosen**: the client asks for `text/plain`, which is what a browser saving the file sends. B7 must answer `200` to it.
 
+**D20 — Four Java groups are not ported, and the oversize upload is added (Q6, 2026-12-17).** `CaseAttachmentEndpointTest.OwnerTypes` reads `attachment_owner_type_check` out of Postgres and compares it with the Java `AttachmentOwner` enum, a type that has no .NET counterpart; `ConditionLibraryEndpointTest.Predicate`
+tests a Java repository-level predicate with no HTTP surface. Reading 1: port both as schema tests. They would pass on .NET today (V1 is the same SQL), so `.Repository.` would hold green tests that prove nothing about an endpoint, against the plan's "red on 501 only" and D19's reasoning; reading 2, **chosen**: `dropped` in the ledger with the reason, and
+the CHECK stays guarded by 025's schema tests. The Java has no oversize upload test, but the plan asks for one: it answers `413` on Java and the .NET test asserts that (the body is not pinned: the status is the contract B5 must meet). The Java `AiProposalEndpointTest` runs the outbox dispatcher in-process; here `OutboxDelivery` waits for the
+target's own, so the eight `Awaits-029` delivery/page tests cost up to a minute each against Java and take as long as 029 makes the consumer on .NET.
+
 ## Open questions
 
 None.
@@ -754,6 +759,28 @@ recorded reason), `dotnet test tests/Tcms.IntegrationTests --filter
   API-token and assistant seeding.
 - **Not in Q6:** making any test green (B5, B6); the storage probe at start-up (B5).
 
+**As built (2026-12-17):**
+- `tests/Tcms.IntegrationTests/Repository/`: `ConditionWriteEndpointTests` (49; three partial files; prefixes `Creating_`, `Editing_`, `Attaching_`, `Declining_`; Java `ConditionWriteEndpointTest`),
+  `ConditionLibraryEndpointTests` (31 methods, 33 cases with the blank-`q` pair; `Library_`, `Type_`, `Search_`, `Gate_`), `AiProposalEndpointTests` (55; four partial files; `Gate_`, `Verdict_`, `Body_`,
+  `Replay_` for the Java's `Idempotency`, `Queue_`, `Decision_`, `Verifies_`) and `CaseAttachmentEndpointTests` (22; `Gate_`, `Scoping_`, `Detail_`, `Writes_`): **159 tests** (157 methods + 2 `[TestCase]` rows),
+  each class citing its Java class. The Java had 135 `@Test`s in the four; the extra 24 are the anonymous-`401` tests (POST and PUT conditions, the library, five proposal operations in one test, three attachment operations in one), the oversize upload,
+  and Java tests that asserted two things split in two. Not ported: `CaseAttachmentEndpointTest.OwnerTypes` and `ConditionLibraryEndpointTest.Predicate` (D20).
+- **`Awaits-029`: 8 tests**, all in `AiProposalEndpointTests.Verifies.cs`: `Verifies_Should_CarryTheClaimsBackExactlyAsFiled…`, `…BeFiledAndRefusedAtAccept_When_TheClaimNamesABlockThatIsGone`, `…Answer400_When_TheBlockIsOnAnotherPageOfTheProject`,
+  `…Answer400AtFileTime_When_TheRelationshipIsOutsideTheThree`, `…LinkTheCaseToTheClaimedBlockOnly…`, `…WriteTheRelationshipSent_When_TwoClaimsBecomeTwoLinks`, `…WriteOneLink_When_TheEventIsDeliveredTwice`,
+  `…LoseTheLinkAndKeepTheCase_When_ThePageIsDeletedBetweenAcceptAndDelivery` — exactly the Java methods that call its `page`, `linksOn` or `deliver` helpers. `bothIdsAreRequired`, `nothingClaimedIsTheEmptyArray` and `nothingClaimedIsNoNotice` need no page and are not tagged. 029's first `Q` task removes the category.
+- `TcmsAppFactory`: `Storage:Evidence:Root`, `Storage:Reports:Root` and `Storage:RawReports:Root` are `evidence`, `reports` and `raw-reports` under one `Directory.CreateTempSubdirectory("tcms-storage-")` per host, created lazily, deleted on dispose (D8); set before the `customize` callback so a fixture can still override.
+- Harness added: `Clients/ConditionClient`, `Clients/AiProposalClient`, `Clients/DocPageClient` (`POST`/`GET /doc-pages`, only what the Awaits-029 tests need) and `Api.Conditions/AiProposals/DocPages(token)`; `Dtos/AiProposalDto` (lenient: a proposal's `testCase` is a fragment, not a `TestCaseInput`);
+  `ConditionWriteSeeder`, `ConditionLibrarySeeder`, `CaseAttachmentSeeder`, `AiProposalSeeder` (worlds over `CaseLifecycleSeeder`); `ConditionBodies`, `ProposalBodies`; `Seed.Condition.cs` (`ConditionStoredUsageAsync`, `ConditionRetiredAsync`,
+  `SuiteConditionDeletedAsync`, `AgentCredentialAsync`, `DocPageDeletedAsync`, `OutboxRequeuedAsync`); `CaseWriteProbe.ProposalColumnAsync/OutboxEventTypesAsync/OutboxStatusesAsync`; `OutboxDelivery.AwaitSentAsync` (below);
+  `CaseClient.AttachBytesRawAsync/AttachBytesAsync` (Q4's four attachment methods and `AttachmentsOfAsync` are reused, not duplicated); `ServedJson.NullItemNames`.
+- `OutboxDelivery`: the Java test calls the dispatcher by hand; a black-box test cannot, so it waits on the target's own, polling the outbox row status with a `PeriodicTimer` (1 s tick, 3 min deadline). On compose Java `tcms.outbox.interval` defaults to one minute, so a delivering test takes up to a minute; the four delivery tests are the slowest of the 159.
+- Proof, against Java (compose, `TCMS_TEST_TARGET=java`, GitHub client pair set): **159/159** (4 min 39 s) after one fix: RestSharp's `AddFile` with a null type sends `text/plain`, and the Java answered it, so the "no content type" test writes its multipart body by hand
+  (`CaseClient.WithoutPartType`) and gets `application/octet-stream`. The oversize upload (10 MiB + 1 byte) answers **`413`**, no attachment row written.
+- On .NET (`.Repository.&TestCategory!~Awaits`, 870 tests = 719 + 151, classified from the TRX): **844 red, every one `NotImplemented` (501)** and **26 green**, the 21 of Q1–Q5 and five anonymous-`401` tests (POST and PUT conditions, library, proposals, attachments). With the 8 `Awaits-029` tests `.Repository.` is 878.
+- 025's filter (`Tenancy|Schema|Ops`): `--list-tests` shows 175 names, unchanged after one rename (`…NeverExposeTheTenancyFields…` → `…NeverExposeTheCompanyOrProjectColumns…`). It runs 173 and the one red in it is Q1's `Tree_Should_NeverExposeTheTenancyColumns_When_ASuiteIsServed`, red on 501 by design since Q1 (D13).
+- Ledger: the four Java classes and 19 of their 23 nested groups `ported` (4 + 19 rows), `OwnerTypes`, `Predicate` and the test-local records `Page` and `AgentToken` `dropped` with notes; `check.py --module repository` ok.
+- Gate: `dotnet build Tcms.slnx` 0 warnings; `dotnet format Tcms.slnx --verify-no-changes` clean; the Java filter 159/159; `.Repository.` as above; `docker compose down -v` (this session created `.env`, deleted).
+
 ### Q7 — Case health and the dashboard
 
 **Stack:** `qa` · **Agent:** `qa-api-dotnet`
@@ -1093,64 +1120,9 @@ What runs together: nothing. Every task shares one solution and one build tree, 
 | B8 | `be` | `be-dotnet` | B7 | — | ~130k |
 | G1 | `be` | `be-dotnet` | B8 | — | ~125k |
 
-B1 and Q1–Q5 have landed; every prompt below is live.
+B1 and Q1–Q6 have landed; every prompt below is live.
 
 ---
-
-### Q6 — Conditions, AI proposals and case attachments, proven against Java; storage roots in the harness (qa-api-dotnet, qa)
-
-````
-Depends on: Q5
-Agent: qa-api-dotnet · Stack: qa
-
-You are `qa-api-dotnet`. Task Q6 of docs/plans/027-dotnet-port-test-repository.md: port the condition, AI proposal
-and attachment tests, mark the ones that need the documentation module Awaits-029, set the storage roots in the
-harness, and see the rest red on .NET for the right reason.
-
-Read, in this order:
-1. CLAUDE.md, then docs/agent-context/qa-api-dotnet.md.
-2. This plan: §2 (Awaits-029), §3, D8, task Q6, Q1–Q5's As built, and "Close-out — every task". Plan 025 D37
-   (docs/plans/implemented/025-dotnet-backend-foundation.md) and plan 026 D3.
-3. backend-dotnet/tests/Tcms.IntegrationTests/Harness/TcmsAppFactory.cs; src/Tcms.Storage/StorageOptions.cs (the
-   key names).
-4. The Java classes, one at a time: backend/src/test/java/com/tcms/repository/ConditionWriteEndpointTest,
-   ConditionLibraryEndpointTest, AiProposalEndpointTest (its page/linksOn/deliver helpers at :1122-1170),
-   CaseAttachmentEndpointTest.
-
-Deliverable: in tests/Tcms.IntegrationTests/Repository/, ConditionWriteEndpointTests, ConditionLibraryEndpointTests,
-AiProposalEndpointTests, CaseAttachmentEndpointTests, each citing its Java class. Every AiProposalEndpointTests case
-that builds a page through /doc-pages, reads its links back, or delivers repository.proposal_accepted to its
-consumer carries [Category("Awaits-029")]. TcmsAppFactory sets Storage:Evidence:Root, Storage:Reports:Root and
-Storage:RawReports:Root to per-run temporary directories, deleted on dispose. BothBackends tests pass against Java
-(Awaits-029 included); on .NET red on 501 only. Ledger rows → `ported`.
-
-Traps:
-- Q4 already added the attachment upload, content and delete to `CaseClient` (`AttachAsync`/`AttachRawAsync` multipart `file`, `AttachmentContentRawAsync`, `RemoveAttachmentRawAsync`),
-  `CaseWriteProbe.AttachmentsOfAsync` and `Seed.OrphanAttachmentAsync` (a file row over a key nothing stored): extend them, do not write a second set. Compose's blob root is not
-  reachable from the harness, so a test cannot read or delete stored bytes directly (D17).
-- Set the storage keys in TcmsAppFactory itself, so every host the harness builds has writable roots (D8).
-- The upload is multipart/form-data with part name `file`; a file over 10 MiB is refused — assert the Java's
-  status and body.
-- An API-token credential cannot accept a proposal; an agent principal can file one: seed them the way 026's
-  Q tasks did.
-- Count the Awaits-029 tests and record the count in As built; 029's first Q task removes the category.
-- `.Repository.` is 719 tests after Q5 (698 red on 501, 21 anonymous-401 green: D17, D19); Q6's count adds to that. Q5 added `Seed.LibraryConditionAsync`-based condition worlds
-  (`CaseBulkSeeder`), `CaseBody` request bodies (`BulkBodies`, `ImportBodies`) and `CaseWriteProbe.ConditionCountOfAsync`: reuse them for the condition tests before adding a seam.
-
-Gate (own tests): from the repo root `cp -n .env.example .env && docker compose up -d --build`, wait for
-`curl -fsS localhost:8080/actuator/health`; in backend-dotnet/: `dotnet build Tcms.slnx`;
-`TCMS_TEST_TARGET=java dotnet test tests/Tcms.IntegrationTests --filter
-"(FullyQualifiedName~.Repository.ConditionWriteEndpoint|FullyQualifiedName~.Repository.ConditionLibraryEndpoint|FullyQualifiedName~.Repository.AiProposalEndpoint|FullyQualifiedName~.Repository.CaseAttachmentEndpoint)&TestCategory=BothBackends"`
-(all pass); `dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Repository.&TestCategory!~Awaits"`
-(red only for the recorded reason; earlier counts unchanged); `dotnet test tests/Tcms.IntegrationTests --filter
-"FullyQualifiedName~Tenancy|FullyQualifiedName~Schema|FullyQualifiedName~Ops"` (green with the new keys);
-`docker compose down` (`-v` only if you created .env). Do not run the unfiltered suite.
-
-Not in Q6: making any test green (B5, B6); the storage probe at start-up (B5).
-
-Commit: `test(dotnet): condition, AI proposal and attachment tests proven on Java; storage roots in harness (027 Q6)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### Q7 — Case health and the dashboard (qa-api-dotnet, qa)
 

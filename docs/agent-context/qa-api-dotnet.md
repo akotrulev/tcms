@@ -1,15 +1,15 @@
 <!-- orientation-cache v1 -->
 # qa-api-dotnet — orientation cache
 
-**Last verified:** 2026-12-17 (027 Q5)
-**Baseline commit:** `42bd35bb` (027 Q4; 027 Q5's work sits uncommitted on top; the queue commits it)
+**Last verified:** 2026-12-17 (027 Q6)
+**Baseline commit:** `2713f8b3` (027 Q5; 027 Q6's work sits uncommitted on top; the queue commits it)
 **Fingerprints (sha256, first 12):** `backend-dotnet/global.json` d0f5d4db736c ·
 `backend-dotnet/Directory.Build.props` dcd495929003 · `backend-dotnet/Directory.Packages.props` 8891a0ad42da (026 B3–B5 added src packages only; the test lane above is unchanged) ·
 `backend-dotnet/tests/Tcms.IntegrationTests/Tcms.IntegrationTests.csproj` eecdfb6f4d89 (Q5 added the `.feature` copy item)
 
 Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-dotnet-backend-foundation.md`
 (§5, D10, D17, D30–D35, Q1's and Q2's As built) and `docs/plans/implemented/026-dotnet-port-identity-and-access.md` (D12–D17,
-Q1–Q3's As built) and `docs/plans/027-dotnet-port-test-repository.md` (Q1–Q5's As built, D13–D19) outrank it. `backend/` is the Java backend — read it, never edit it.
+Q1–Q3's As built) and `docs/plans/027-dotnet-port-test-repository.md` (Q1–Q6's As built, D13–D20) outrank it. `backend/` is the Java backend — read it, never edit it.
 
 ## Version lane
 - `net10.0`, SDK 10.0.405 (`backend-dotnet/global.json`); central package management, warnings are errors,
@@ -71,6 +71,9 @@ Q1–Q3's As built) and `docs/plans/027-dotnet-port-test-repository.md` (Q1–Q5
 - 027 Q5's Gherkin, import and bulk: `TCMS_TEST_TARGET=java … --filter "(FullyQualifiedName~.Repository.CaseGherkinEndpoint|…FeatureImport|…CaseBulkEndpoint)&TestCategory=BothBackends"` — 122 (29 Gherkin, 32 import,
   61 bulk), all pass on compose. On .NET `… --filter "FullyQualifiedName~.Repository."` is 719: 698 red on `NotImplemented`, 21 green (anonymous 401: 15 + Q5's six). ~21 s. `.Repository.CaseBulkEndpoint…Single_`
   (12 of them, all but `…WhereTheBulkPathSkips`) are B4's to turn green (D18).
+- 027 Q6's conditions, proposals, attachments: `TCMS_TEST_TARGET=java … --filter "(FullyQualifiedName~.Repository.ConditionWriteEndpoint|…ConditionLibraryEndpoint|…AiProposalEndpoint|…CaseAttachmentEndpoint)&TestCategory=BothBackends"` — 159
+  (49 + 33 + 55 + 22), all pass on compose in ~4½ min (the 4 delivery tests wait up to a minute each on `tcms.outbox.interval`). On .NET `… --filter "FullyQualifiedName~.Repository.&TestCategory!~Awaits"` is 870: 844 red on `NotImplemented`, 26 green
+  (anonymous 401: 21 + Q6's five); with the 8 `Awaits-029` it is 878.
 - Classify reds from a TRX (`--logger "trx;LogFileName=/tmp/x.trx"`), not the console tail.
 
 ## Seams (tests/Tcms.IntegrationTests)
@@ -189,6 +192,10 @@ Q1–Q3's As built) and `docs/plans/027-dotnet-port-test-repository.md` (Q1–Q5
   `ConditionCountOfAsync`, `AuditActionsAsync` (oldest first), `StoredAudit.Id`; `CaseClient` `ParseGherkin*` (text/plain), `RenderGherkin*`, `Feature*` (sends `Accept: text/plain`), `SetStatusRawAsync`, `BulkJson*`;
   `Api.FeatureImports(token)`; bodies `BulkBodies`, `ImportBodies`, `GherkinBodies` (all over `CaseBody`); `ImportPlanRows`, `FeatureText.MatchedInOrder`; `FeatureFixtures.Text(name)` reads the eight
   `.feature` files under `Repository/Features/import` (csproj `<None Update … CopyToOutputDirectory>`); `ApiClient.Header` includes content headers.
+- 027 Q6 seams: `TcmsAppFactory` sets the three `Storage:*:Root` keys to a per-host temp dir (`tcms-storage-*`, deleted on dispose); clients `Api.Conditions/AiProposals/DocPages(token)` (`ConditionClient`, `AiProposalClient`, `DocPageClient` — doc pages only create/get);
+  lenient `AiProposalDto`; worlds `ConditionWriteSeeder` (`ConditionWriteWorld`), `ConditionLibrarySeeder`, `CaseAttachmentSeeder`, `AiProposalSeeder`; `ConditionBodies`, `ProposalBodies`; `Seed.Condition.cs` (`ConditionStoredUsageAsync`, `ConditionRetiredAsync`, `SuiteConditionDeletedAsync`,
+  `AgentCredentialAsync` = `api_token` with the Agent role + `project_id`, `DocPageDeletedAsync`, `OutboxRequeuedAsync`); `CaseWriteProbe.ProposalColumnAsync/OutboxEventTypesAsync/OutboxStatusesAsync`; `OutboxDelivery.AwaitSentAsync(company, eventType, rows)` (PeriodicTimer, 3 min);
+  `CaseClient.AttachBytesRawAsync/AttachBytesAsync` (null content type = a hand-written multipart body, because RestSharp sends `text/plain`).
 - `Seed`: company, project, suite, case, company/project defaults, user, `SignInUserAsync(password)`; each
   company-owned insert sets the GUC in its own transaction.
 - Schema: `CatalogProbe` (superuser catalogue reads), `SqlSession` (per-role session with params), `MappedModel`
@@ -209,6 +216,8 @@ Q1–Q3's As built) and `docs/plans/027-dotnet-port-test-repository.md` (Q1–Q5
 - Java's Gherkin/import/bulk answers, literally: the four refusals are `400` with `type` `gherkin-syntax|-outline|-many-scenarios|-empty` and `errors.text[0]`, `line` 4/3/4/absent; `413 payload-too-large` over 256 KiB;
   `GET …/feature` is `406` to RestSharp's default `Accept` (send `text/plain`) and carries `Content-Disposition: inline; filename="<case key>.feature"`; an import by a `case:read`-only caller is `200` with every row
   `needs case:create`; bulk `skipped[].key` is the display key, or the id's text for an id that is no case of the project; a stale-status or missing-`case:approve` edge is a skipped row in bulk and `403` on `PUT …/status`.
+- Java facts (Q6): oversize upload (> 10 MiB) → `413`; no part content type → stored as `application/octet-stream`; proposal accept by an API token → `403` saying it is a person's decision; `/projects/{id}/ai-proposals` file replay → `200` without `Location`;
+  the outbox dispatcher on compose runs once a minute. A name with `Tenancy` (`…TenancyFields…`) also joins the 025 filter; Q1's `Tree_…TenancyColumns…` is in it and red on 501 by design.
 - A test name containing `drops`/`Ops` joins the 025 `~Ops` filter (Q5 renamed `…TheFileDropsIt`); check `--list-tests` for that filter still shows 175.
 - RestSharp's default `Accept` is JSON: an operation producing `text/plain` answers it `406` before auth or routing matters (the sibling-project 404 read as 406 until the client said `text/plain`).
 - A test name containing `OpS` (`NoOpSave`, Q3) joins the 025 `~Ops` filter: `--list-tests` for it shows 175, not 172.

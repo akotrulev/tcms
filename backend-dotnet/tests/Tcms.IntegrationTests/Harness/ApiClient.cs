@@ -65,6 +65,12 @@ public sealed class ApiClient : IDisposable
 
     public FeatureImportClient FeatureImports(string token) => new(this, token);
 
+    public ConditionClient Conditions(string token) => new(this, token);
+
+    public AiProposalClient AiProposals(string token) => new(this, token);
+
+    public DocPageClient DocPages(string token) => new(this, token);
+
     public UserClient Users(string token) => new(this, token);
 
     public RoleClient Roles(string token) => new(this, token);

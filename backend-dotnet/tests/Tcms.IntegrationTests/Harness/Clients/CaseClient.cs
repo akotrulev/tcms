@@ -218,7 +218,7 @@ public sealed class CaseClient(ApiClient api, string token)
     public Task<RestResponse> DiscardDraftRawAsync(Guid projectId, Guid caseId, CancellationToken cancellationToken) =>
         api.ExecuteAsync(Authorized(new RestRequest($"/api/v1/projects/{projectId:D}/cases/{caseId:D}/draft", Method.Delete)), cancellationToken);
 
-    /// <summary><c>POST …/cases/{caseId}/attachments</c>, one multipart <c>file</c> part of <paramref name="content"/> (plan 027 Q4; Q6 owns the attachment tests).</summary>
+    /// <summary><c>POST …/cases/{caseId}/attachments</c>, one multipart <c>file</c> part of <paramref name="content"/> (plan 027 Q4; Q6's attachment tests use <see cref="AttachBytesRawAsync"/> for the parts that need a type or bytes).</summary>
     public Task<RestResponse> AttachRawAsync(
         Guid projectId, Guid caseId, string filename, string content, CancellationToken cancellationToken) =>
         api.ExecuteAsync(
@@ -234,6 +234,36 @@ public sealed class CaseClient(ApiClient api, string token)
         var response = await AttachRawAsync(projectId, caseId, filename, content, cancellationToken);
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Created), $"POST …/cases/{caseId}/attachments {filename}: {response.Content}");
         return ApiClient.Deserialize<Attachment>(response).Id;
+    }
+
+    /// <summary>
+    /// <c>POST …/attachments</c> with one multipart <c>file</c> part of <paramref name="bytes"/> under <paramref name="contentType"/> (plan 027 Q6): the part's own type
+    /// is the test's to choose, an empty one included.
+    /// </summary>
+    public Task<RestResponse> AttachBytesRawAsync(
+        Guid projectId, Guid caseId, string filename, string? contentType, byte[] bytes, CancellationToken cancellationToken)
+    {
+        var request = new RestRequest($"/api/v1/projects/{projectId:D}/cases/{caseId:D}/attachments", Method.Post);
+        return api.ExecuteAsync(
+            Authorized(contentType is null ? WithoutPartType(request, filename, bytes) : request.AddFile("file", bytes, filename, contentType)),
+            cancellationToken);
+    }
+
+    /// <summary>RestSharp fills in a type for a part whose type is null; a client that sends none has to be written out by hand.</summary>
+    private static RestRequest WithoutPartType(RestRequest request, string filename, byte[] bytes)
+    {
+        const string boundary = "tcms-no-part-type";
+        var head = System.Text.Encoding.UTF8.GetBytes($"--{boundary}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"{filename}\"\r\n\r\n");
+        var tail = System.Text.Encoding.UTF8.GetBytes($"\r\n--{boundary}--\r\n");
+        return request.AddBody(head.Concat(bytes).Concat(tail).ToArray(), $"multipart/form-data; boundary={boundary}");
+    }
+
+    public async Task<Attachment> AttachBytesAsync(
+        Guid projectId, Guid caseId, string filename, string? contentType, byte[] bytes, HttpStatusCode expected, CancellationToken cancellationToken)
+    {
+        var response = await AttachBytesRawAsync(projectId, caseId, filename, contentType, bytes, cancellationToken);
+        Assert.That(response.StatusCode, Is.EqualTo(expected), $"POST …/cases/{caseId}/attachments {filename}: {response.Content}");
+        return ApiClient.Deserialize<Attachment>(response);
     }
 
     public Task<RestResponse> AttachmentContentRawAsync(Guid projectId, Guid caseId, Guid attachmentId, CancellationToken cancellationToken) =>
