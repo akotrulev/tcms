@@ -56,47 +56,47 @@ com.tcms.auth.AuthController.LoginRequest	auth	ported	Tcms.Auth.LoginBody	an inl
 com.tcms.auth.AuthController.LoginResponse	auth	dropped		the contract AuthResult (Tcms.Http.Contract.AuthResult) (026 B3)
 com.tcms.auth.AuthenticationService	auth	ported	Tcms.Auth.PasswordSignIn	026 B3
 com.tcms.auth.AuthenticationService.Authenticated	auth	ported	Tcms.Auth.SignedIn	026 B3
-com.tcms.auth.BindThrottle	auth	pending		
-com.tcms.auth.BindThrottle.Key	auth	pending		
-com.tcms.auth.BindThrottle.Failures	auth	pending		
+com.tcms.auth.BindThrottle	auth	ported	Tcms.Auth.Ldap.BindThrottle	026 B4
+com.tcms.auth.BindThrottle.Key	auth	dropped		a private record inside BindThrottle (026 B4)
+com.tcms.auth.BindThrottle.Failures	auth	dropped		a private record inside BindThrottle (026 B4)
 com.tcms.auth.ClientAddress	auth	ported	Tcms.Auth.Limits.ClientAddress	reads the connection IPAddress, no string parsing (026 B3, D25)
 com.tcms.auth.CompanyContextFilter	auth	ported	Tcms.Auth.SessionBearerHandler	the company is entered in each handler success path (026 B3); ApiTokenHandler likewise
 com.tcms.auth.CurrentUserService	auth	ported	Tcms.Auth.CurrentUserService	026 B3
 com.tcms.auth.CurrentUserService.CurrentUser	auth	generated	Tcms.Http.Contract.CurrentUser	
 com.tcms.auth.GcraBucket	auth	ported	Tcms.Auth.Limits.GcraBucket	026 B3
-com.tcms.auth.GithubUserClient	auth	pending		
-com.tcms.auth.GithubUserClient.GithubIdentity	auth	pending		
-com.tcms.auth.GithubUserClient.VerifiedEmail	auth	pending		
+com.tcms.auth.GithubUserClient	auth	ported	Tcms.Auth.Social.GithubUserClient	through IHttpClientFactory (026 B4)
+com.tcms.auth.GithubUserClient.GithubIdentity	auth	ported	Tcms.Auth.Social.GithubIdentity	026 B4
+com.tcms.auth.GithubUserClient.VerifiedEmail	auth	dropped		a value tuple inside GithubUserClient (026 B4)
 com.tcms.auth.InvitationController	auth	pending		
 com.tcms.auth.InvitationController.AcceptRequest	auth	pending		
 com.tcms.auth.JwtConfiguration	auth	ported	Tcms.Auth.SessionTokens	the HS256 encoder and decoder live with the minting (026 B3)
 com.tcms.auth.JwtProperties	auth	ported	Tcms.Auth.JwtOptions	validated by JwtOptionsValidator (026 B3, D4)
 com.tcms.auth.KeyedBuckets	auth	ported	Tcms.Auth.Limits.KeyedBuckets	026 B3
-com.tcms.auth.LdapController	auth	pending		
-com.tcms.auth.LdapController.DirectoryLoginRequest	auth	pending		
-com.tcms.auth.LdapDirectory	auth	pending		
-com.tcms.auth.LdapDirectory.Target	auth	pending		
-com.tcms.auth.LdapDirectory.Entry	auth	pending		
-com.tcms.auth.LdapLoginService	auth	pending		
-com.tcms.auth.LdapLoginService.SignedIn	auth	pending		
-com.tcms.auth.LdapProperties	auth	pending		
+com.tcms.auth.LdapController	auth	ported	Tcms.Auth.Ldap.LdapEndpoints	026 B4
+com.tcms.auth.LdapController.DirectoryLoginRequest	auth	ported	Tcms.Auth.Ldap.DirectoryLoginBody	026 B4
+com.tcms.auth.LdapDirectory	auth	ported	Tcms.Auth.Ldap.LdapDirectory	over Novell.Directory.Ldap, not S.DS.P (026 B4, D31)
+com.tcms.auth.LdapDirectory.Target	auth	ported	Tcms.Auth.Ldap.LdapTarget	026 B4
+com.tcms.auth.LdapDirectory.Entry	auth	ported	Tcms.Auth.Ldap.LdapEntry	026 B4
+com.tcms.auth.LdapLoginService	auth	ported	Tcms.Auth.Ldap.LdapLoginService	child scopes, D24 (026 B4)
+com.tcms.auth.LdapLoginService.SignedIn	auth	dropped		answers the contract AuthResult directly (026 B4)
+com.tcms.auth.LdapProperties	auth	ported	Tcms.Auth.Ldap.LdapOptions	Tcms:Auth:Ldap, validated on start (026 B4)
 com.tcms.auth.MeController	auth	ported	Tcms.Auth.MeEndpoints	minimal API (026 B3)
 com.tcms.auth.MeController.PasswordChangeRequest	auth	ported	Tcms.Auth.PasswordChangeBody	both members nullable so a null newPassword is refused (026 B3)
 com.tcms.auth.MeController.PermissionsResponse	auth	dropped		the contract EffectivePermissions (Tcms.Http.Contract.EffectivePermissions) (026 B3)
 com.tcms.auth.MeController.HeldPermission	auth	generated	Tcms.Http.Contract.HeldPermission	
-com.tcms.auth.OidcClient	auth	pending		
-com.tcms.auth.OidcConfiguration	auth	pending		
-com.tcms.auth.OidcDiscovery	auth	pending		
-com.tcms.auth.OidcDiscovery.Cached	auth	pending		
-com.tcms.auth.OidcDiscoveryDocument	auth	pending		
-com.tcms.auth.OidcIdTokenVerifier	auth	pending		
-com.tcms.auth.OidcIdTokenVerifier.Expected	auth	pending		
-com.tcms.auth.OidcIdTokenVerifier.DecoderKey	auth	pending		
-com.tcms.auth.OidcProperties	auth	pending		
-com.tcms.auth.OidcTokenResponse	auth	pending		
+com.tcms.auth.OidcClient	auth	ported	Tcms.Auth.Oidc.OidcClient	026 B4
+com.tcms.auth.OidcConfiguration	auth	dropped		the named HttpClient in AddTcmsAuth (026 B4)
+com.tcms.auth.OidcDiscovery	auth	ported	Tcms.Auth.Oidc.OidcDiscovery	026 B4
+com.tcms.auth.OidcDiscovery.Cached	auth	dropped		a private record inside OidcDiscovery (026 B4)
+com.tcms.auth.OidcDiscoveryDocument	auth	ported	Tcms.Auth.Oidc.OidcDiscoveryDocument	026 B4
+com.tcms.auth.OidcIdTokenVerifier	auth	ported	Tcms.Auth.Oidc.OidcIdTokenVerifier	JsonWebTokenHandler, lifetime on TimeProvider (026 B4)
+com.tcms.auth.OidcIdTokenVerifier.Expected	auth	ported	Tcms.Auth.Oidc.OidcExpectation	026 B4
+com.tcms.auth.OidcIdTokenVerifier.DecoderKey	auth	dropped		a private record inside OidcIdTokenVerifier (026 B4)
+com.tcms.auth.OidcProperties	auth	ported	Tcms.Auth.Oidc.OidcOptions	Tcms:Auth:Oidc, validated on start (026 B4)
+com.tcms.auth.OidcTokenResponse	auth	dropped		OidcClient reads id_token from the JSON directly (026 B4)
 com.tcms.auth.PermissionVersionFilter	auth	ported	Tcms.Auth.SessionEpochs	the pv check inside SessionBearerHandler (026 B3)
-com.tcms.auth.ProviderResolution	auth	pending		
-com.tcms.auth.ProviderResolution.Resolved	auth	pending		
+com.tcms.auth.ProviderResolution	auth	ported	Tcms.Auth.Sso.ProviderResolution	FromSql over tcms_resolve_identity_provider (026 B4)
+com.tcms.auth.ProviderResolution.Resolved	auth	ported	Tcms.Auth.Sso.ResolvedProvider	026 B4
 com.tcms.auth.PublicRouteLimitFilter	auth	ported	Tcms.Auth.Limits.PublicRouteLimitMiddleware	026 B3
 com.tcms.auth.PublicRouteLimitFilter.Route	auth	ported	Tcms.Auth.Limits.PublicRoute	026 B3
 com.tcms.auth.PublicRouteLimitFilter.RateRefusal	auth	dropped		a private record inside PublicRouteLimitMiddleware (026 B3)
@@ -111,32 +111,32 @@ com.tcms.auth.SignInGuard.Pass	auth	ported	Tcms.Auth.Limits.SignInPass	026 B3
 com.tcms.auth.SignInGuard.Admission	auth	ported	Tcms.Auth.Limits.SignInAdmission	026 B3
 com.tcms.auth.SignInGuard.Admitted	auth	ported	Tcms.Auth.Limits.SignInAdmitted	026 B3
 com.tcms.auth.SignInGuard.Refused	auth	ported	Tcms.Auth.Limits.SignInRefused	026 B3
-com.tcms.auth.SocialController	auth	pending		
+com.tcms.auth.SocialController	auth	ported	Tcms.Auth.Social.SocialEndpoints	026 B4
 com.tcms.auth.SocialController.SocialProviderList	auth	generated	Tcms.Http.Contract.SocialProviderList	
 com.tcms.auth.SocialController.SocialRedirect	auth	generated	Tcms.Http.Contract.SocialRedirect	
-com.tcms.auth.SocialIdentityController	auth	pending		
-com.tcms.auth.SocialIdentityController.SocialIdentityView	auth	pending		
+com.tcms.auth.SocialIdentityController	auth	ported	Tcms.Auth.Social.SocialEndpoints	the /me/social-identities routes (026 B4)
+com.tcms.auth.SocialIdentityController.SocialIdentityView	auth	dropped		the contract SocialIdentity (Tcms.Http.Contract.SocialIdentity) (026 B4)
 com.tcms.auth.SocialIdentityController.SocialIdentityList	auth	generated	Tcms.Http.Contract.SocialIdentityList	
 com.tcms.auth.SocialLoginAttempt	auth	scaffolded	Tcms.Auth.Persistence.SocialLoginAttempt	mapping scaffolded (026 B1); instance-level, no company_id
-com.tcms.auth.SocialLoginAttempt.Intent	auth	pending		
-com.tcms.auth.SocialLoginAttemptRepository	auth	pending		
-com.tcms.auth.SocialLoginService	auth	pending		
-com.tcms.auth.SocialLoginService.SignedIn	auth	pending		
-com.tcms.auth.SocialLoginService.Outcome	auth	pending		
-com.tcms.auth.SocialLoginService.Outcome.LoggedIn	auth	pending		
-com.tcms.auth.SocialLoginService.Outcome.Linked	auth	pending		
-com.tcms.auth.SocialLoginService.Outcome.Failed	auth	pending		
-com.tcms.auth.SocialProperties	auth	pending		
+com.tcms.auth.SocialLoginAttempt.Intent	auth	ported	Tcms.Auth.Persistence.SocialLoginAttempt	IntentLogin/IntentLink constants on the entity (026 B4)
+com.tcms.auth.SocialLoginAttemptRepository	auth	dropped		the DbSet, claim by ExecuteUpdateAsync (026 B4)
+com.tcms.auth.SocialLoginService	auth	ported	Tcms.Auth.Social.SocialLoginService	026 B4
+com.tcms.auth.SocialLoginService.SignedIn	auth	ported	Tcms.Auth.SocialSignedIn	declared by 026 Q2; ExpiresAt added (026 B4)
+com.tcms.auth.SocialLoginService.Outcome	auth	ported	Tcms.Auth.SocialLoginOutcome	declared by 026 Q2
+com.tcms.auth.SocialLoginService.Outcome.LoggedIn	auth	ported	Tcms.Auth.SocialLoginOutcome	nested record (026 Q2)
+com.tcms.auth.SocialLoginService.Outcome.Linked	auth	ported	Tcms.Auth.SocialLoginOutcome	nested record (026 Q2)
+com.tcms.auth.SocialLoginService.Outcome.Failed	auth	ported	Tcms.Auth.SocialLoginOutcome	nested record (026 Q2)
+com.tcms.auth.SocialProperties	auth	ported	Tcms.Auth.Social.SocialOptions	Tcms:Auth:Social, validated on start (026 B4)
 com.tcms.auth.SocialProperties.Client	auth	generated	Tcms.Http.Contract.Client	
-com.tcms.auth.SsoController	auth	pending		
-com.tcms.auth.SsoController.ProviderDiscoveryRequest	auth	pending		
-com.tcms.auth.SsoController.ProviderDiscoveryResponse	auth	pending		
+com.tcms.auth.SsoController	auth	ported	Tcms.Auth.Sso.SsoEndpoints	026 B4
+com.tcms.auth.SsoController.ProviderDiscoveryRequest	auth	ported	Tcms.Auth.Sso.ProviderDiscoveryBody	026 B4
+com.tcms.auth.SsoController.ProviderDiscoveryResponse	auth	dropped		the contract SsoProviderDiscovery (026 B4)
 com.tcms.auth.SsoLoginAttempt	auth	scaffolded	Tcms.Auth.Persistence.SsoLoginAttempt	mapping scaffolded (026 B1); not ICompanyOwned: on the ERD §0.1 RLS exception list, read before authentication (026 D10)
-com.tcms.auth.SsoLoginAttemptPurge	auth	pending		
-com.tcms.auth.SsoLoginAttemptRepository	auth	pending		
-com.tcms.auth.SsoLoginService	auth	pending		
-com.tcms.auth.SsoLoginService.ProviderChoice	auth	pending		
-com.tcms.auth.SsoLoginService.SignedIn	auth	pending		
+com.tcms.auth.SsoLoginAttemptPurge	auth	ported	Tcms.Auth.SsoLoginAttemptPurge	instance-wide; scheduled by SsoLoginAttemptPurgeService (026 B4)
+com.tcms.auth.SsoLoginAttemptRepository	auth	dropped		the DbSet, claim by ExecuteUpdateAsync (026 B4)
+com.tcms.auth.SsoLoginService	auth	ported	Tcms.Auth.Sso.SsoLoginService	child scopes, D24 (026 B4)
+com.tcms.auth.SsoLoginService.ProviderChoice	auth	ported	Tcms.Auth.Sso.ProviderChoice	026 B4
+com.tcms.auth.SsoLoginService.SignedIn	auth	ported	Tcms.Auth.SignedIn	B3's record, reused (026 B4)
 com.tcms.auth.TokenRateLimiter	auth	ported	Tcms.Auth.Limits.TokenRateLimiter	026 B3
 com.tcms.auth.UnauthenticatedLimitProperties	auth	ported	Tcms.Auth.Limits.UnauthenticatedLimitOptions	nested under Tcms:RateLimit:Unauthenticated (026 B3)
 com.tcms.billing.ApprovedTimeFacts	billing	pending		
@@ -748,16 +748,16 @@ com.tcms.identity.AuditLogController	identity	pending
 com.tcms.identity.AuditLogQuery	identity	pending		
 com.tcms.identity.AuditLogService	identity	pending		
 com.tcms.identity.CompanyEmailDomain	identity	scaffolded	Tcms.Identity.Persistence.CompanyEmailDomain	mapping scaffolded (026 B1); behaviour is a later behaviour partial (B2–B8)
-com.tcms.identity.CompanyEmailDomainRepository	identity	pending		
+com.tcms.identity.CompanyEmailDomainRepository	identity	dropped		the DbSet inside IdentityProviderService (026 B4)
 com.tcms.identity.CompanyMembership	identity	ported	Tcms.Identity.Persistence.CompanyMembership	scaffolded mapping (composite key) + CompanyMembership.Behaviour.cs (026 B2)
 com.tcms.identity.CompanyMembershipId	identity	dropped		JPA @IdClass; the scaffolded CompanyMembership mapping keys (company_id, user_id) as an EF composite key, so no id class exists (026 B1)
 com.tcms.identity.CompanyMembershipRepository	identity	ported	Tcms.Identity.CompanyMembershipRepository	ICompanyMembershipRepository; findCompanyIdsForUser via SqlQuery over tcms_companies_for_user; derived finders are LINQ at their callers (026 B2)
 com.tcms.identity.EffectiveRoleNames	identity	ported	Tcms.Identity.EffectiveRoleNames	(026 B2)
-com.tcms.identity.FederatedIdentityService	identity	pending		
-com.tcms.identity.FederatedIdentityService.Claims	identity	pending		
-com.tcms.identity.FederatedIdentityService.Resolution	identity	pending		
-com.tcms.identity.FederatedIdentityService.Resolution.Refused	identity	pending		
-com.tcms.identity.FederatedIdentityService.Resolution.Resolved	identity	pending		
+com.tcms.identity.FederatedIdentityService	identity	ported	Tcms.Identity.FederatedIdentityService	over the IFederatedAccounts port (026 B4)
+com.tcms.identity.FederatedIdentityService.Claims	identity	ported	Tcms.Identity.FederatedClaims	026 B4
+com.tcms.identity.FederatedIdentityService.Resolution	identity	ported	Tcms.Identity.FederatedResolution	026 B4
+com.tcms.identity.FederatedIdentityService.Resolution.Refused	identity	ported	Tcms.Identity.FederatedResolution	nested record (026 B4)
+com.tcms.identity.FederatedIdentityService.Resolution.Resolved	identity	ported	Tcms.Identity.FederatedResolution	nested record (026 B4)
 com.tcms.identity.GranteeController	identity	pending		
 com.tcms.identity.GranteeListView	identity	pending		
 com.tcms.identity.GranteeLookupService	identity	pending		
@@ -768,13 +768,13 @@ com.tcms.identity.IdentityPeopleDirectory	identity	ported	Tcms.Identity.Identity
 com.tcms.identity.IdentityProjectAccess	identity	ported	Tcms.Identity.IdentityProjectAccess	implements Tcms.Project.IProjectAccess (026 B2)
 com.tcms.identity.IdentityProjectMemberDirectory	identity	ported	Tcms.Identity.IdentityProjectMemberDirectory	implements Tcms.Project.IProjectMemberDirectory; memberIdsOf and peopleById inlined until B5 ports their owners (026 B2)
 com.tcms.identity.IdentityProvider	identity	scaffolded	Tcms.Identity.Persistence.IdentityProvider	mapping scaffolded (026 B1); behaviour is a later behaviour partial (B2–B8)
-com.tcms.identity.IdentityProviderController	identity	pending		
-com.tcms.identity.IdentityProviderController.EmailDomainsRequest	identity	pending		
-com.tcms.identity.IdentityProviderController.EmailDomainsResponse	identity	pending		
+com.tcms.identity.IdentityProviderController	identity	ported	Tcms.Identity.IdentityProviderEndpoints	026 B4
+com.tcms.identity.IdentityProviderController.EmailDomainsRequest	identity	ported	Tcms.Identity.EmailDomainsBody	026 B4
+com.tcms.identity.IdentityProviderController.EmailDomainsResponse	identity	dropped		the contract EmailDomains (026 B4)
 com.tcms.identity.IdentityProviderInput	identity	generated	Tcms.Http.Contract.IdentityProviderInput	
-com.tcms.identity.IdentityProviderKind	identity	pending		
-com.tcms.identity.IdentityProviderRepository	identity	pending		
-com.tcms.identity.IdentityProviderService	identity	pending		
+com.tcms.identity.IdentityProviderKind	identity	ported	Tcms.Identity.Persistence.ProviderKind	string constants; the contract enum is IdentityProviderKind (026 B4)
+com.tcms.identity.IdentityProviderRepository	identity	dropped		the DbSet (026 B4)
+com.tcms.identity.IdentityProviderService	identity	ported	Tcms.Identity.IdentityProviderService	026 B4
 com.tcms.identity.IdentityProviderService.Outcome	identity	pending		
 com.tcms.identity.IdentityProviderService.Outcome.Forbidden	identity	pending		
 com.tcms.identity.IdentityProviderService.Outcome.NotFound	identity	pending		
@@ -783,7 +783,7 @@ com.tcms.identity.IdentityProviderService.Outcome.Registered	identity	pending
 com.tcms.identity.IdentityProviderService.Outcome.Saved	identity	pending		
 com.tcms.identity.IdentityProviderService.Outcome.Listed	identity	pending		
 com.tcms.identity.IdentityProviderService.Outcome.Domains	identity	pending		
-com.tcms.identity.IdentityProviderView	identity	pending		
+com.tcms.identity.IdentityProviderView	identity	ported	Tcms.Identity.IdentityProviderViews	maps to the contract IdentityProvider (026 B4)
 com.tcms.identity.IdentityTeamDirectory	identity	ported	Tcms.Identity.IdentityTeamDirectory	implements Tcms.Project.ITeamDirectory (026 B2)
 com.tcms.identity.InstanceRoleAssignment	identity	ported	Tcms.Identity.Persistence.InstanceRoleAssignment	scaffolded mapping + InstanceRoleAssignment.Behaviour.cs; not ICompanyOwned (ERD §0.1) (026 B2)
 com.tcms.identity.InstanceRoleAssignmentRepository	identity	ported	Tcms.Identity.RoleAssignmentQueries	findSystemHeldPermissions -> SystemHeldPermissionsAsync (SqlQuery, SQL kept); findByUserId has no caller yet (026 B2)
@@ -837,8 +837,8 @@ com.tcms.identity.PermissionRepository	identity	dropped		the catalogue is compil
 com.tcms.identity.PermissionSet	identity	ported	Tcms.Identity.PermissionSet	(026 B2)
 com.tcms.identity.ProjectMemberController	identity	pending		
 com.tcms.identity.ProjectMembershipService	identity	pending		
-com.tcms.identity.ProviderSecretProperties	identity	pending		
-com.tcms.identity.ProviderSecrets	identity	pending		
+com.tcms.identity.ProviderSecretProperties	identity	ported	Tcms.Identity.ProviderSecretOptions	Tcms:Auth:ProviderSecretKey, required (026 B4)
+com.tcms.identity.ProviderSecrets	identity	ported	Tcms.Identity.ProviderSecrets	AES-256-GCM, nonce ‖ cipher ‖ tag (026 B4)
 com.tcms.identity.Role	identity	ported	Tcms.Identity.Persistence.Role	scaffolded mapping + Role.Behaviour.cs: the eight built-in ids (026 B2)
 com.tcms.identity.RoleAssignment	identity	ported	Tcms.Identity.Persistence.RoleAssignment	scaffolded mapping + RoleAssignment.Behaviour.cs: the four factories (026 B2)
 com.tcms.identity.RoleAssignmentRepository	identity	ported	Tcms.Identity.RoleAssignmentRepository	IRoleAssignmentRepository; native queries in RoleAssignmentQueries (evaluator four + findProjectRoleNames, findInheritedRoleNames); findGrantees, findCompanyRoleNames, findHeldOnProjects, findHeldCompanyWide go with their B5/B6 callers (026 B2)
@@ -867,18 +867,18 @@ com.tcms.identity.RoleRepository.RolePermission	identity	pending
 com.tcms.identity.RoleScope	identity	ported	Tcms.Identity.Persistence.RoleScope	string constants over the scaffolded column (026 B2)
 com.tcms.identity.RoleView	identity	pending		
 com.tcms.identity.SmtpInvitationMailer	identity	pending		
-com.tcms.identity.SocialIdentityService	identity	pending		
-com.tcms.identity.SocialIdentityService.Claims	identity	pending		
-com.tcms.identity.SocialIdentityService.LoginResolution	identity	pending		
-com.tcms.identity.SocialIdentityService.LoginResolution.Refused	identity	pending		
-com.tcms.identity.SocialIdentityService.LoginResolution.Resolved	identity	pending		
-com.tcms.identity.SocialIdentityService.LinkOutcome	identity	pending		
-com.tcms.identity.SocialIdentityService.LinkOutcome.Linked	identity	pending		
-com.tcms.identity.SocialIdentityService.LinkOutcome.Refused	identity	pending		
-com.tcms.identity.SocialIdentityService.UnlinkOutcome	identity	pending		
-com.tcms.identity.SocialIdentityService.UnlinkOutcome.Unlinked	identity	pending		
-com.tcms.identity.SocialIdentityService.UnlinkOutcome.LastCredential	identity	pending		
-com.tcms.identity.SocialProviderKey	identity	pending		
+com.tcms.identity.SocialIdentityService	identity	ported	Tcms.Identity.SocialIdentityService	026 B4
+com.tcms.identity.SocialIdentityService.Claims	identity	ported	Tcms.Identity.SocialClaims	declared by 026 Q2
+com.tcms.identity.SocialIdentityService.LoginResolution	identity	ported	Tcms.Identity.SocialLoginResolution	declared by 026 Q2
+com.tcms.identity.SocialIdentityService.LoginResolution.Refused	identity	ported	Tcms.Identity.SocialLoginResolution	nested record (026 Q2)
+com.tcms.identity.SocialIdentityService.LoginResolution.Resolved	identity	ported	Tcms.Identity.SocialLoginResolution	nested record (026 Q2)
+com.tcms.identity.SocialIdentityService.LinkOutcome	identity	ported	Tcms.Identity.SocialLinkOutcome	declared by 026 Q2
+com.tcms.identity.SocialIdentityService.LinkOutcome.Linked	identity	ported	Tcms.Identity.SocialLinkOutcome	nested record (026 Q2)
+com.tcms.identity.SocialIdentityService.LinkOutcome.Refused	identity	ported	Tcms.Identity.SocialLinkOutcome	nested record (026 Q2)
+com.tcms.identity.SocialIdentityService.UnlinkOutcome	identity	ported	Tcms.Identity.SocialUnlinkOutcome	declared by 026 Q2
+com.tcms.identity.SocialIdentityService.UnlinkOutcome.Unlinked	identity	ported	Tcms.Identity.SocialUnlinkOutcome	nested record (026 Q2)
+com.tcms.identity.SocialIdentityService.UnlinkOutcome.LastCredential	identity	ported	Tcms.Identity.SocialUnlinkOutcome	nested record (026 Q2)
+com.tcms.identity.SocialProviderKey	identity	ported	Tcms.Identity.SocialProviderKey	declared by 026 Q2
 com.tcms.identity.Team	identity	scaffolded	Tcms.Identity.Persistence.Team	mapping scaffolded (026 B1); behaviour is a later behaviour partial (B2–B8)
 com.tcms.identity.TeamController	identity	pending		
 com.tcms.identity.TeamEdit	identity	pending		
@@ -903,11 +903,11 @@ com.tcms.identity.TeamWriteService.Outcome.Created	identity	pending
 com.tcms.identity.TeamWriteService.Outcome.Updated	identity	pending		
 com.tcms.identity.TeamWriteService.Outcome.Deleted	identity	pending		
 com.tcms.identity.UserIdentity	identity	scaffolded	Tcms.Identity.Persistence.UserIdentity	mapping scaffolded (026 B1); behaviour is a later behaviour partial (B2–B8)
-com.tcms.identity.UserIdentityRepository	identity	pending		
+com.tcms.identity.UserIdentityRepository	identity	dropped		the IFederatedAccounts port over the DbSet (026 B4)
 com.tcms.identity.UserInvitationRequest	identity	pending		
 com.tcms.identity.UserInvitationView	identity	pending		
 com.tcms.identity.UserSocialIdentity	identity	scaffolded	Tcms.Identity.Persistence.UserSocialIdentity	mapping scaffolded (026 B1); behaviour is a later behaviour partial (B2–B8)
-com.tcms.identity.UserSocialIdentityRepository	identity	pending		
+com.tcms.identity.UserSocialIdentityRepository	identity	dropped		the DbSet inside SocialIdentityService (026 B4)
 com.tcms.identity.UserStatus	identity	ported	Tcms.Identity.Persistence.UserStatus	string constants over the scaffolded column (026 B2)
 com.tcms.identity.UserView	identity	pending		
 com.tcms.integration.ChannelConfig	integration	pending		
@@ -2145,20 +2145,20 @@ com.tcms.auth.AuthEndpointTest.SigningIn	auth	ported	Tcms.IntegrationTests.Auth.
 com.tcms.auth.AuthEndpointTest.UsingTheSession	auth	ported	Tcms.IntegrationTests.Auth.AuthEndpointTests	nested group, same class (026 Q1)
 com.tcms.auth.AuthEndpointTest.Redeeming	auth	ported	Tcms.IntegrationTests.Auth.AuthEndpointTests	nested group, same class (026 Q1)
 com.tcms.auth.AuthEndpointTest.Fixture	auth	ported	Tcms.IntegrationTests.Harness.SeededAccount	the provisioned account a test signs in as (026 Q1)
-com.tcms.auth.BindThrottleTest	auth	pending		
-com.tcms.auth.BindThrottleTest.MutableClock	auth	pending		
+com.tcms.auth.BindThrottleTest	auth	ported	Tcms.Auth.UnitTests.Federation.BindThrottleTests	026 B4
+com.tcms.auth.BindThrottleTest.MutableClock	auth	dropped		FakeTimeProvider (026 B4)
 com.tcms.auth.ClientAddressTest	auth	ported	Tcms.Auth.UnitTests.ClientAddressTests	garbage-string rows not ported: no string is parsed (026 B3, D25)
 com.tcms.auth.EndpointAccessTest	auth	ported	Tcms.IntegrationTests.Auth.EndpointAccessTests	BothBackends, proven on Java; sweeps the contract's operations instead of the Spring handler mapping; /actuator/env asserted 401, the Java's exact answer (026 Q1)
 com.tcms.auth.ErrorDispatchStatusTest	auth	ported	Tcms.IntegrationTests.Auth.ErrorDispatchStatusTests	BothBackends, proven on Java; provoked on this plan's operations (an issue body with an unreadable expiresAt, DELETE /me/permissions, an unknown project) instead of /cases and /suites (027's) (026 Q1, D12)
-com.tcms.auth.GithubUserClientTest	auth	pending		
+com.tcms.auth.GithubUserClientTest	auth	ported	Tcms.Auth.UnitTests.Federation.GithubUserClientTests	026 B4
 com.tcms.auth.JwtPropertiesTest	auth	ported	Tcms.Auth.UnitTests.JwtOptionsTests	the shipped key pinned as a literal, not read from the Java application.yml (026 B3)
 com.tcms.auth.JwtPropertiesTest.BindJwtProperties	auth	dropped		Spring binder plumbing; ConfigConventionTests builds the host instead (026 B3)
-com.tcms.auth.LdapDirectoryTest	auth	pending		
-com.tcms.auth.LdapDirectoryTest.TrustingTheTestServer	auth	pending		
+com.tcms.auth.LdapDirectoryTest	auth	ported	Tcms.Auth.UnitTests.Federation.LdapValuesTests	the pure cases here and in LdapDirectoryTests; the binds are LdapLoginEndpointTests' (026 B4, D32)
+com.tcms.auth.LdapDirectoryTest.TrustingTheTestServer	auth	dropped		Tcms:Auth:Ldap:TrustedCaFile carries the trust (026 B4, D32)
 com.tcms.auth.LdapLoginEndpointTest	auth	ported	Tcms.IntegrationTests.Auth.LdapLoginEndpointTests	BothBackends, proven on Java over the plain listener; ldaps on .NET (026 D14)
 com.tcms.auth.LdapLoginEndpointTest.TrustingTheTestDirectory	auth	ported	Tcms.IntegrationTests.Harness.TestCertificateAuthority	the host trusts the run root through Tcms:Auth:Ldap:TrustedCaFile, not a trust-all socket factory (026 D14)
-com.tcms.auth.OidcDiscoveryTest	auth	pending		
-com.tcms.auth.OidcIdTokenVerifierTest	auth	pending		
+com.tcms.auth.OidcDiscoveryTest	auth	ported	Tcms.Auth.UnitTests.Federation.OidcDiscoveryTests	026 B4
+com.tcms.auth.OidcIdTokenVerifierTest	auth	ported	Tcms.Auth.UnitTests.Federation.OidcIdTokenVerifierTests	026 B4
 com.tcms.auth.PublicRouteLimitFilterTest	auth	ported	Tcms.Auth.UnitTests.PublicRouteLimitMiddlewareTests	FakeTimeProvider (026 B3)
 com.tcms.auth.RateLimitTest	auth	ported	Tcms.IntegrationTests.Auth.RateLimitTests	DotnetOnly with the Java test's limits on its own host (AuthLimitsBinding); GET /projects/{projectId} instead of /cases (026 Q1, D12)
 com.tcms.auth.SignInGuardTest	auth	ported	Tcms.Auth.UnitTests.SignInGuardTests	FakeTimeProvider (026 B3)
@@ -2166,7 +2166,7 @@ com.tcms.auth.SignInLockoutTest	auth	ported	Tcms.IntegrationTests.Auth.SignInLoc
 com.tcms.auth.SocialControllerTest	auth	ported	Tcms.IntegrationTests.Auth.SocialControllerTests	BothBackends; GitHub configured on every host and on compose at the Java gate (026 D14)
 com.tcms.auth.SocialControllerTest.Fixture	auth	ported	Tcms.IntegrationTests.Harness.SeededAccount	the provisioned account a test signs in as (026 Q2)
 com.tcms.auth.SocialLoginServiceTest	auth	ported	Tcms.IntegrationTests.Auth.SocialLoginServiceTests	DotnetOnly, drives ISocialLoginService (B4); StubGithub and StubOidcIssuer replace the four Mockito beans (026 D14)
-com.tcms.auth.SocialPropertiesTest	auth	pending		
+com.tcms.auth.SocialPropertiesTest	auth	ported	Tcms.Auth.UnitTests.Federation.SocialOptionsTests	026 B4
 com.tcms.auth.SsoFlowIntegrationTest	auth	ported	Tcms.IntegrationTests.Auth.SsoFlowTests	DotnetOnly (D14): the compose JVM refuses an http issuer and cannot trust a per-run root; driven over the two browser legs against an HTTPS StubOidcIssuer (026 Q2)
 com.tcms.auth.SsoFlowIntegrationTest.LoopbackDiscovery	auth	dropped		no exemption: the stub issuer speaks HTTPS and the host trusts the run root through TestCertificateAuthority.TrustInHttpClients (026 D14)
 com.tcms.auth.SsoLoginAttemptPurgeTest	auth	ported	Tcms.IntegrationTests.Auth.SsoLoginAttemptPurgeTests	DotnetOnly, drives ISsoLoginAttemptPurge (B4) once (026 Q2)
@@ -2401,7 +2401,7 @@ com.tcms.identity.EffectiveRoleNamesTest	identity	ported	Tcms.Identity.UnitTests
 com.tcms.identity.EffectiveRoleNamesTest.TheOverride	identity	ported	Tcms.Identity.UnitTests.EffectiveRoleNamesTests	nested group as a name prefix (026 B2)
 com.tcms.identity.EffectiveRoleNamesTest.TheRanking	identity	ported	Tcms.Identity.UnitTests.EffectiveRoleNamesTests	nested group as a name prefix (026 B2)
 com.tcms.identity.EffectiveRoleNamesTest.ForPerson	identity	ported	Tcms.Identity.UnitTests.EffectiveRoleNamesTests	nested group as a name prefix (026 B2)
-com.tcms.identity.FederatedIdentityServiceTest	identity	pending		
+com.tcms.identity.FederatedIdentityServiceTest	identity	ported	Tcms.Identity.UnitTests.Federation.FederatedIdentityServiceTests	026 B4
 com.tcms.identity.GranteeEndpointTest	identity	ported	Tcms.IntegrationTests.Identity.GranteeEndpointTests	BothBackends, proven on Java; one added anonymous-401 case (026 Q3)
 com.tcms.identity.IdentityProviderEndpointTest	identity	ported	Tcms.IntegrationTests.Identity.IdentityProviderEndpointTests	BothBackends, proven on Java; sessions signed as the target signs them (026 Q2)
 com.tcms.identity.IdentityProviderEndpointTest.Gate	identity	ported	Tcms.IntegrationTests.Identity.IdentityProviderEndpointTests	nested group, same class, name prefix (026 Q2)

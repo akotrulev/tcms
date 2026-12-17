@@ -3,8 +3,12 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
+using Microsoft.Extensions.Configuration;
+using Tcms.Auth.Ldap;
 using Tcms.Auth.Limits;
-using Tcms.Auth.Pending;
+using Tcms.Auth.Oidc;
+using Tcms.Auth.Social;
+using Tcms.Auth.Sso;
 using Tcms.Identity;
 using Tcms.Tenancy;
 
@@ -20,8 +24,9 @@ public static class AuthServiceCollectionExtensions
     /// <c>AddTcmsIdentity()</c> and <c>AddTcmsTenancy()</c>.
     /// </summary>
     /// <remarks>
-    /// The SSO and social services are still plan 026 Q2's <c>Pending*</c> stand-ins (<see cref="NotImplementedException"/>,
-    /// "B4"); B4 replaces each registration with its port.
+    /// The federated flows (plan 026 B4) are singletons over <see cref="ChildScopes"/> — a pre-authentication read opens its
+    /// own instance or company scope (D24) — except the social sign-in, which is scoped and runs in the instance scope its
+    /// caller opens.
     /// </remarks>
     public static IServiceCollection AddTcmsAuth(this IServiceCollection services)
     {
@@ -47,9 +52,53 @@ public static class AuthServiceCollectionExtensions
                 ApiTokenSecrets.LooksLikeApiToken(BearerCredential.Of(context.Request)) ? AuthSchemes.ApiToken : AuthSchemes.Session)
             .AddScheme<AuthenticationSchemeOptions, SessionBearerHandler>(AuthSchemes.Session, configureOptions: null)
             .AddScheme<AuthenticationSchemeOptions, ApiTokenHandler>(AuthSchemes.ApiToken, configureOptions: null);
-        services.TryAddScoped<ISocialLoginService, PendingSocialLoginService>();
-        services.TryAddScoped<ISsoLoginAttemptPurge, PendingSsoLoginAttemptPurge>();
+        AddFederation(services);
         return services;
+    }
+
+    /// <summary>
+    /// SSO, directory and social sign-in (plan 026 B4). Every outbound call — discovery, JWKS, token exchange, GitHub —
+    /// goes through one named client bounded by <see cref="OidcOptions"/>' two timeouts, with redirects off (a 3xx from an
+    /// issuer is a refusal, not a hop) and no retry handler: an authorization code is single-use, so the exchange is not
+    /// idempotent.
+    /// </summary>
+    private static void AddFederation(IServiceCollection services)
+    {
+        services.AddOptions<OidcOptions>()
+            .BindConfiguration(OidcOptions.SectionName)
+            .Configure<IConfiguration>((options, configuration) =>
+            {
+                if (configuration[OidcOptions.SpaBaseUrlKey] is { Length: > 0 } spa && Uri.TryCreate(spa, UriKind.Absolute, out var origin))
+                {
+                    options.SpaBaseUrl = origin;
+                }
+            })
+            .ValidateOnStart();
+        services.AddSingleton<IValidateOptions<OidcOptions>, OidcOptionsValidator>();
+        services.AddOptions<LdapOptions>().BindConfiguration(LdapOptions.SectionName).ValidateOnStart();
+        services.AddSingleton<IValidateOptions<LdapOptions>, LdapOptionsValidator>();
+        services.AddOptions<SocialOptions>().BindConfiguration(SocialOptions.SectionName).ValidateOnStart();
+        services.AddSingleton<IValidateOptions<SocialOptions>, SocialOptionsValidator>();
+        services.AddHttpClient(OidcHttp.ClientName)
+            .ConfigurePrimaryHttpMessageHandler(provider => new SocketsHttpHandler
+            {
+                ConnectTimeout = provider.GetRequiredService<IOptions<OidcOptions>>().Value.ConnectTimeout,
+                AllowAutoRedirect = false,
+            })
+            .ConfigureHttpClient((provider, client) =>
+                client.Timeout = provider.GetRequiredService<IOptions<OidcOptions>>().Value.ReadTimeout);
+        services.AddSingleton<ChildScopes>();
+        services.AddSingleton<OidcDiscovery>();
+        services.AddSingleton<OidcClient>();
+        services.AddSingleton<OidcIdTokenVerifier>();
+        services.AddSingleton<GithubUserClient>();
+        services.AddSingleton<BindThrottle>();
+        services.AddSingleton<LdapDirectory>();
+        services.AddSingleton<SsoLoginService>();
+        services.AddSingleton<LdapLoginService>();
+        services.TryAddScoped<ISocialLoginService, SocialLoginService>();
+        services.TryAddSingleton<ISsoLoginAttemptPurge, SsoLoginAttemptPurge>();
+        services.AddHostedService<SsoLoginAttemptPurgeService>();
     }
 
     /// <summary>

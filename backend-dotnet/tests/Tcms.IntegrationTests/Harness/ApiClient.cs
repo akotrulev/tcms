@@ -94,9 +94,13 @@ public sealed class ApiClient : IDisposable
         return ForDotnet(host.CreateClient(new Microsoft.AspNetCore.Mvc.Testing.WebApplicationFactoryClientOptions { AllowAutoRedirect = false }));
     }
 
-    /// <summary>Over the factory's in-memory handler; the client does not own it.</summary>
+    /// <summary>
+    /// Over the factory's in-memory handler; the client does not own it. Redirects are not followed here either: RestSharp
+    /// 114 follows them itself, past the handler's <c>AllowAutoRedirect</c>, and a followed 302 would be answered by the
+    /// in-memory host whatever origin it named (plan 026 D33).
+    /// </summary>
     public static ApiClient ForDotnet(HttpClient httpClient) =>
-        new(new RestClient(httpClient, new RestClientOptions(httpClient.BaseAddress!) { ThrowOnAnyError = false }));
+        new(new RestClient(httpClient, new RestClientOptions(httpClient.BaseAddress!) { ThrowOnAnyError = false, FollowRedirects = false }));
 
     public static ApiClient ForJava(Uri baseUrl) =>
         new(new RestClient(new RestClientOptions(baseUrl) { ThrowOnAnyError = false, FollowRedirects = false }));

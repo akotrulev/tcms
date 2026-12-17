@@ -48,7 +48,7 @@ public static class AuthEndpoints
         if (body.Email is not { } email || body.Password is not { } password
             || string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(password))
         {
-            return ProblemResults.BadRequest(BlankFields(body));
+            return ProblemResults.BadRequest(BlankFields(body.Email, body.Password));
         }
 
         using var activity = AuthTelemetry.Source.StartActivity(AuthTelemetry.SignInSpan);
@@ -90,15 +90,16 @@ public static class AuthEndpoints
     /// </summary>
     internal static IResult Logout() => Results.NoContent();
 
-    private static Dictionary<string, IReadOnlyList<string>> BlankFields(LoginBody body)
+    /// <summary>The 400 a blank sign-in field answers — the password and directory forms share it.</summary>
+    internal static Dictionary<string, IReadOnlyList<string>> BlankFields(string? email, string? password)
     {
         var errors = new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal);
-        if (string.IsNullOrWhiteSpace(body.Email))
+        if (string.IsNullOrWhiteSpace(email))
         {
             errors["email"] = [NotBlank];
         }
 
-        if (string.IsNullOrWhiteSpace(body.Password))
+        if (string.IsNullOrWhiteSpace(password))
         {
             errors["password"] = [NotBlank];
         }
@@ -119,12 +120,6 @@ public static class AuthEndpoints
         return ProblemResults.TooManyRequests($"Too many sign-in attempts. Wait {wait} and try again.");
     }
 
-    private static void Count(Activity? activity, string outcome)
-    {
-        activity?.SetTag(TelemetryAttributes.Outcome, outcome);
-        AuthTelemetry.SignIns.Add(
-            1,
-            new KeyValuePair<string, object?>(TelemetryAttributes.Method, AuthTelemetry.MethodPassword),
-            new KeyValuePair<string, object?>(TelemetryAttributes.Outcome, outcome));
-    }
+    private static void Count(Activity? activity, string outcome) =>
+        AuthTelemetry.CountSignIn(activity, AuthTelemetry.MethodPassword, outcome);
 }

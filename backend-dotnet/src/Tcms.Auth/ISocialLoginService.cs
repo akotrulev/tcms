@@ -9,6 +9,9 @@ namespace Tcms.Auth;
 /// </summary>
 public interface ISocialLoginService
 {
+    /// <summary>The providers with a client id and secret, in the order the sign-in page offers them.</summary>
+    IReadOnlyList<SocialProviderKey> ConfiguredProviders { get; }
+
     /// <summary>The provider's authorize URL for a LOGIN attempt; null when the provider is not configured.</summary>
     Task<string?> AuthorizeAsync(SocialProviderKey provider, CancellationToken cancellationToken);
 
@@ -20,6 +23,9 @@ public interface ISocialLoginService
 
     /// <summary>The SPA landing for every refusal: one opaque marker in the fragment.</summary>
     string FailureUrl();
+
+    /// <summary>The SPA landing after a LOGIN: the session in the fragment, never the query string.</summary>
+    string LandingUrl(SocialSignedIn signedIn);
 
     /// <summary>The SPA landing after a LINK, naming the provider in the fragment.</summary>
     string LinkedUrl(SocialProviderKey provider);

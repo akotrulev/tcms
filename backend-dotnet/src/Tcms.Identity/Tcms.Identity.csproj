@@ -14,5 +14,7 @@
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="Tcms.Identity.UnitTests" />
+    <!-- NSubstitute's proxies, so a unit test can stand in for an internal port (IFederatedAccounts, plan 026 B4). -->
+    <InternalsVisibleTo Include="DynamicProxyGenAssembly2" />
   </ItemGroup>
 </Project>

@@ -2,9 +2,9 @@
 # be-dotnet — orientation cache
 
 **Last verified:** 2026-12-17
-**Baseline commit:** `ee30a78c` (026 B2) + plan 026 B3 (queue-committed after it): sign-in, sessions, API tokens, limits
+**Baseline commit:** `f5fdd4a3` (026 B3) + plan 026 B4 (queue-committed after it): SSO, LDAP, social sign-in, providers
 **Fingerprints (sha256, first 12):** `backend-dotnet/global.json` d0f5d4db736c ·
-`backend-dotnet/Directory.Build.props` dcd495929003 · `backend-dotnet/Directory.Packages.props` 55ec6c4f1bbd
+`backend-dotnet/Directory.Build.props` dcd495929003 · `backend-dotnet/Directory.Packages.props` 11d33ece49c1
 
 Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-dotnet-backend-foundation.md`
 (§4, D5–D18) outrank it. `backend/` is the Java backend — not this agent's tree.
@@ -23,6 +23,9 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
 - 026 B3: `Microsoft.IdentityModel.JsonWebTokens` 8.25.0 (Tcms.Auth) and `Microsoft.Bcl.Cryptography` pinned 10.0.16 —
   8.25.0 brings 10.0.2 transitively, a NU1903 advisory that fails the build; drop the pin when IdentityModel moves past it.
   `BCrypt.Net-Next` is in Tcms.Identity (`PasswordHasher`) and the integration harness (seeded hashes).
+- 026 B4: `Microsoft.IdentityModel.Protocols.OpenIdConnect` 8.25.0 and `Novell.Directory.Ldap.NETStandard` 4.1.0
+  (Tcms.Auth). **Not System.DirectoryServices.Protocols** (plan 026 D31): its macOS libldap cannot be told to trust a
+  configured CA for LDAPS; Novell's managed `SslStream` path takes a validation callback.
 
 ## Build, run & test (from `backend-dotnet/`)
 - `dotnet build Tcms.slnx` — warnings are errors; `dotnet format Tcms.slnx --verify-no-changes`.
@@ -86,6 +89,19 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   `AuthTelemetry` (spans `auth.sign_in`/`auth.authenticate`, counters `tcms.auth.sign_in`, `tcms.auth.rate_limited`).
   Limits: `Limits/` (GCRA `GcraBucket`, `KeyedBuckets`, `AttemptBackoff`, `ClientAddress` from the connection IP),
   options `Tcms:RateLimit` (+`:Unauthenticated`), Java defaults. Endpoints: `MapAuthEndpoints()`, `MapMeEndpoints()`.
+- Federation (026 B4), `src/Tcms.Auth/`: `Oidc/` (`OidcOptions` ← `Tcms:Auth:Oidc`, SPA origin from
+  `Tcms:Invitation:BaseUrl`; `OidcDiscovery`, `OidcClient`, `OidcIdTokenVerifier`, `FlowSecrets`, `FlowUrls`,
+  `OutboundFailure`), `Sso/` (`ProviderResolution` over `tcms_resolve_identity_provider`, `SsoLoginService`,
+  `SsoEndpoints`), `Ldap/` (`LdapOptions` ← `Tcms:Auth:Ldap` incl. `TrustedCaFile`, `LdapDirectory`, `LdapValues`,
+  `BindThrottle`, `LdapLoginService`, `LdapEndpoints`), `Social/` (`SocialOptions` ← `Tcms:Auth:Social`,
+  `GithubUserClient`, `SocialLoginService` (scoped), `SocialEndpoints` incl. `/me/social-identities`), `ChildScopes`
+  (`InInstanceAsync`/`InCompanyAsync` — the D24 child scope as a singleton seam), `SsoLoginAttemptPurge` +
+  hosted `SsoLoginAttemptPurgeService`. Every outbound call: `IHttpClientFactory.CreateClient(OidcHttp.ClientName)`
+  (one named client, `SocketsHttpHandler` primary — the test CA's `TrustInHttpClients` needs that — redirects off,
+  no retries). Identity: `ProviderSecrets` (AES-GCM, `Tcms:Auth:ProviderSecretKey` required), `IdentityProviderService`
+  + `IdentityProviderEndpoints`, `FederatedIdentityService` over internal `IFederatedAccounts`, `SocialIdentityService`.
+  `Persistence/ProviderKind` (string constants) — the contract enum is `IdentityProviderKind`; `Identity.Persistence.
+  IdentityProvider` collides with `Http.Contract.IdentityProvider`: alias one. Tenancy: `AuditEvent.Record(...)`.
 - Permissions on endpoints: `.RequirePermission("<key>")` (`Tcms.Identity.PermissionEndpoints`; 404 without
   `project:read` on a `{projectId}` route, else 403 at PROJECT/COMPANY/SYSTEM, D28). `Tcms.Project` cannot call it.
 - API tokens: `Tcms.Tenancy.TokenContext`/`ITokenContext`/`ApiTokenPrincipal` (scoped, set once); the evaluator caps by
@@ -121,7 +137,8 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
 - Endpoints: modules map into `app.MapGroup(TcmsApp.ApiPrefix)` **before** `MapContractStubs`, which skips
   any operation already mapped (`RouteKey`: method + path, parameters as `{}`). Health:
   `HealthEndpoint.MapTcmsHealth()`, GET/HEAD only; add checks with `AddHealthChecks().AddCheck…`.
-- DI: `AddTcmsHttp()` registers `TimeProvider.System` and `IIdGenerator` with `TryAddSingleton`.
+- DI: `AddTcmsHttp()` registers `TimeProvider.System` and `IIdGenerator` with `TryAddSingleton`. `UuidV7IdGenerator`
+  is monotonic within a millisecond (plan 026 D35), so `ThenBy(id)` is creation order even on a frozen test clock.
 - Operator verbs: `OperatorVerb` delegate `(IReadOnlyList<string>, CancellationToken) → Task<int>`,
   registered in `Program.cs`'s dictionary. `migrate` = `new MigrateVerb(Console.Error).RunAsync`: config via
   `Host.CreateApplicationBuilder`, `ConnectionStrings:Owner` only; exits 0 / 1 (script failed) / 2 (config).
@@ -152,6 +169,13 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   `Tcms:Auth:Jwt:Secret` (≥ 32 chars, not `?`/`-`-prefixed): the host fails `ValidateOnStart` without it.
 - The shared integration host runs default limits on a frozen clock: the public-route global bucket (60) and the
   failed-sign-in ceiling (20) never refill (plan 026 D29). `compose.yaml`'s dotnet profile lacks the JWT secret (D30).
+- A test host must also supply `Tcms:Auth:ProviderSecretKey` (base64, 32 bytes) since B4; compose's dotnet profile lacks
+  it too (D30 → G1 maps `TCMS_IDENTITY_SECRET_KEY`).
+- Integration harness: RestSharp 114 follows redirects itself, past `AllowAutoRedirect`; `ApiClient.ForDotnet` sets
+  `FollowRedirects = false` (plan 026 D33). Unit-testing outbound HTTP: a handler-level double that is also the
+  `IHttpClientFactory` (`tests/Tcms.Auth.UnitTests/Federation/StubHttp.cs`), never an `HttpClient` substitute.
+  NSubstitute over an internal interface needs `InternalsVisibleTo DynamicProxyGenAssembly2` (Tcms.Identity has it);
+  a fixture whose substitutes are configured per test needs `[FixtureLifeCycle(LifeCycle.InstancePerTestCase)]`.
 - Unit tests that call `AddTcmsTenancy()` need TimeProvider, IIdGenerator, logging and an IConfiguration —
   `tests/Tcms.Tenancy.UnitTests/TenancyServices.cs` (`Refused` = a connection string that fails at once).
 - Whole-plan coverage (G1): run every unit project and `Tcms.IntegrationTests` with `--collect:"XPlat Code Coverage"
@@ -177,3 +201,4 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
 - 2026-12-17 · BUILD (026 B1) · Tcms.Identity/Project/Auth/Provisioning + 4 unit projects; 27 tables; ICompanyOwned follows RLS (D10); module declarations + namespace rule.
 - 2026-12-17 · BUILD (026 B2) · identity core + permission evaluator; Project ports; Q1's 4 DotnetOnly classes green (58); 118 unit tests; 85.2% branches.
 - 2026-12-17 · BUILD (026 B3) · auth pipeline, sessions, API-token auth + evaluator ceiling, RequirePermission, Java limiters; Q1 green but D12's 31 on 501; 84.1% branches.
+- 2026-12-17 · BUILD (026 B4) · SSO/LDAP(Novell, D31)/social sign-in, provider admin + secrets, purge job; Q2 86/86; monotonic ids (D35); 81.6% branches.

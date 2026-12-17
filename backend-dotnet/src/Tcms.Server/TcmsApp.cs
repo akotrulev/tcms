@@ -1,5 +1,8 @@
 using Microsoft.Extensions.Options;
 using Tcms.Auth;
+using Tcms.Auth.Ldap;
+using Tcms.Auth.Social;
+using Tcms.Auth.Sso;
 using Tcms.Http;
 using Tcms.Http.Telemetry;
 using Tcms.Identity;
@@ -51,6 +54,10 @@ public static class TcmsApp
         app.MapGroup(ApiPrefix)
             .MapAuthEndpoints()
             .MapMeEndpoints()
+            .MapSsoEndpoints()
+            .MapLdapEndpoints()
+            .MapSocialEndpoints()
+            .MapIdentityProviderEndpoints()
             .MapContractStubs(await ContractDocument.LoadEmbeddedAsync(cancellationToken));
         return app;
     }

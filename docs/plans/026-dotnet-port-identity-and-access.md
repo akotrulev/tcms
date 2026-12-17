@@ -40,8 +40,12 @@ reach question, the project ports `Tcms.Project` declares and `Tcms.Identity` im
 classes are green (58), `Tcms.Identity.UnitTests` 118. B3 (2026-12-17): password sign-in, sessions (HS256, `pv`),
 API-token authentication with the evaluator's token ceiling, the company per request (D24), deny-by-default (D27),
 `RequirePermission` (D28) and the Java limiter family are ported; Q1 is green on .NET but for D12's five B5 and 26 B7
-tests, red on `501` only; `UnknownPathTests` green; the `dotnet` compose profile needs the JWT secret (D30). Next: B4;
-every task runs one after another. Built but unverified: OTLP export from a deployed container (only the
+tests, red on `501` only; `UnknownPathTests` green; the `dotnet` compose profile needs the JWT secret (D30).
+B4 (2026-12-17): SSO (OIDC + PKCE), directory sign-in (LDAP over Novell, D31), GitHub/GitLab/Google sign-in and
+linking, provider administration and AES-GCM provider secrets are ported — 15 operations; Q2 is green on .NET (86/86);
+the attempt purge is a hosted job; ids are monotonic (D35) and the .NET harness no longer follows redirects (D33).
+Next: B5; every task runs one after another. Built but unverified: LDAP StartTLS and `objectGUID` subjects, GitLab and
+Google against real issuers (B4); OTLP export from a deployed container (only the
 in-process host has exported; 033 owns production export); invitation mail from .NET code (none sends yet); Q4's two
 `Awaits-030` tests have run only against Java; Q5's 7 DotnetOnly tests (`ProjectKeysTests`, the key-counter sweep) have
 never run against Java; Q6's `Awaits-*` tests have run only against Java; Q7's assertions past the first verb run have
@@ -574,6 +578,56 @@ up` stops at `ValidateOnStart`.
   backend tree a `be` task owns.
 - Reading 2, **chosen**: G1 adds that line (`.env.example` already carries `TCMS_JWT_SECRET`) and, when B4 lands,
   `Tcms__Auth__ProviderSecretKey` beside it. No gate runs the `dotnet` profile, so nothing goes red meanwhile.
+  B4 (2026-12-17): `Tcms__Auth__ProviderSecretKey` is now required too; the Java reads the same key as
+  `TCMS_IDENTITY_SECRET_KEY`, which `.env.example` already carries, so G1 maps that variable.
+
+**D31 — LDAP runs over Novell.Directory.Ldap.NETStandard, not System.DirectoryServices.Protocols (B4, 2026-12-17).**
+Probed against the fixture's `osixia/openldap` over LDAPS on macOS: S.DS.P binds over plain LDAP, but over LDAPS it
+binds only with `LDAPTLS_REQCERT=never`. Neither `LDAPTLS_CACERT` pointing at the run's root,
+`TrustedCertificatesDirectory`/`StartNewTlsSessionContext`, nor `VerifyServerCertificate` makes the native libldap trust
+a configured CA, so `Tcms:Auth:Ldap:TrustedCaFile` (D14) could not be honoured.
+- Reading 1, S.DS.P with `REQCERT=never` on macOS. Rejected: it turns certificate checking off. A directory password
+  then goes to whoever answers on the port.
+- Reading 2, **chosen**: Novell 4.1.0. It is a managed client over `SslStream`, so the validation callback rebuilds the
+  chain against the PEM (`X509ChainTrustMode.CustomRootTrust`; the system's verdict stands when it is clean, and a name
+  mismatch is never forgiven). The probe bound and searched with it, and it refused a wrong root. The Linux image needs
+  no native libldap.
+
+**D32 — LdapDirectoryTest is ported in two halves (B4, 2026-12-17).** The Java test binds against an in-memory UnboundID
+server. .NET has no in-process directory, and a unit test may not start a container.
+- Reading 1, a Testcontainers directory in `Tcms.Auth.UnitTests`. Rejected: a unit test constructs the class and starts
+  nothing.
+- Reading 2, **chosen**: unit tests cover what needs no directory. `LdapValuesTests` covers RFC 4515 escaping, the
+  placeholder and `objectGUID` rendering. `LdapDirectoryTests` covers the empty-password refusal, an unreachable or
+  malformed URL, and cancellation. The binds (search-then-bind, wrong password, a rename at the directory, an unknown
+  person) are Q2's `LdapLoginEndpointTests` against the real fixture.
+
+**D33 — `ApiClient.ForDotnet` no longer follows redirects (B4, 2026-12-17).** D15 says the harness does not follow
+redirects. On .NET that held only at the handler: RestSharp 114 follows a `302` itself, past
+`AllowAutoRedirect = false`. The in-memory host then answered the SPA or issuer URL it named, so every redirect leg read
+`401`. Before B4 nothing answered a `302`, so nothing showed it.
+- Reading 1, leave the harness and record 13 red tests. Rejected: the tests and D15 say what is meant, and that is the
+  `302`.
+- Reading 2, **chosen**: `ForDotnet` sets `FollowRedirects = false`, as `ForJava` does. No assertion, data or timeout
+  changed. The client now does what its own summary and D15 already said.
+
+**D34 — GitHub's authorize page has its own setting (B4, 2026-12-17).** Q2's `SocialLoginServiceTests` point
+`Github:WebBaseUrl` at the stub and still expect `https://github.com/login/oauth/authorize?`. The Java hard-codes that
+URL.
+- Reading 1, a constant in code. Rejected: a URL belongs in configuration.
+- Reading 2, **chosen**: `Tcms:Auth:Social:Github:AuthorizeUrl`, defaulting to the Java's constant. The browser leg is
+  never faked; the back channel (`WebBaseUrl`, `ApiBaseUrl`) is.
+
+**D35 — `UuidV7IdGenerator` is monotonic within a millisecond (B4, 2026-12-17).** Q2's
+`SocialIdentityServiceTests.Should_ListOldestFirst…` links two identities under the host's frozen clock. Their
+`linked_at` ties, the `ThenBy(id)` tie-break compared two random UUIDv7 tails, and the test passed one run in two. The
+same holds for any two ids made within one real millisecond: the generator's own summary ("ids sort by when they were
+made") was not enforced.
+- Reading 1, order by `xmin`, or record the test as wrong. Rejected: the defect is in the ids, and four other
+  `ThenBy(id)` callers share it.
+- Reading 2, **chosen**: RFC 9562 §6.2. An id that would not sort after the previous one is the previous one plus one,
+  counted across the 74 random bits under a lock. Version and variant are kept, and so is the millisecond until the
+  counter carries.
 
 ## Open questions
 
@@ -1290,6 +1344,58 @@ B3's gate filter (green), the coverage floor over the files B4 touched, `check.p
   gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
   wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
 - **Not in B4:** invitations (B5).
+- **As built (2026-12-17):** all of B4 in one task; social sign-in was not split off (no B4b). **15 operations on 12
+  paths**, not 11 (the deliverable's count missed the five `/identity-providers` and three `/me/social-identities`
+  methods): `POST /auth/providers`, `GET /auth/sso/{providerId}/authorize`, `GET /auth/sso/callback`
+  (`src/Tcms.Auth/Sso/SsoEndpoints.cs`); `POST /auth/ldap/{providerId}/login` (`Ldap/LdapEndpoints.cs`);
+  `GET /auth/social/providers`, `GET /auth/social/{provider}/authorize`, `GET /auth/social/callback`,
+  `GET /me/social-identities`, `POST|DELETE /me/social-identities/{provider}` (`Social/SocialEndpoints.cs`);
+  `GET|POST /identity-providers`, `PUT /identity-providers/{providerId}`, `GET|PUT /identity-providers/email-domains`
+  (`src/Tcms.Identity/IdentityProviderEndpoints.cs`); all mapped in `src/Tcms.Server/TcmsApp.cs` before
+  `MapContractStubs`. **Auth** (`src/Tcms.Auth/`): `Oidc/` — `OidcOptions` (`Tcms:Auth:Oidc`, the Java defaults; the SPA
+  origin from `Tcms:Invitation:BaseUrl`), `OidcDiscovery` (per-issuer cache on `TimeProvider`, no stale serve),
+  `OidcClient` (`client_secret_basic`, never retried), `OidcIdTokenVerifier` (`JsonWebTokenHandler`, asymmetric algorithms
+  only, lifetime on `TimeProvider` with 60 s skew, keys cached per issuer+client+JWKS URI, one refetch on an unknown
+  `kid`), `FlowSecrets`/`FlowUrls` (state stored as SHA-256 hex, S256 PKCE, the session in the fragment); one named
+  `IHttpClientFactory` client (`OidcHttp.ClientName`, `SocketsHttpHandler` with the connect timeout, redirects off,
+  `HttpClient.Timeout` = the read timeout) for every outbound call; `Sso/` — `ProviderResolution`
+  (`SqlQuery` over `tcms_resolve_identity_provider`, SQL kept; discovery over `tcms_resolve_providers_for_domain`),
+  `SsoLoginService` (singleton over `ChildScopes`: attempts in a child instance scope, the provider and identity in a
+  child scope entered in the attempt's company, D24; the claim is a conditional `ExecuteUpdateAsync`); `Ldap/` —
+  `LdapDirectory` over Novell (D31), `LdapValues` (RFC 4515 escaping, `objectGUID` rendering), `BindThrottle`,
+  `LdapLoginService` (answers the contract `AuthResult`, described inside the provider's company scope);
+  `Social/` — `SocialOptions` (+ `Github:AuthorizeUrl`, D34), `GithubUserClient`, `SocialLoginService` (scoped,
+  replaces `PendingSocialLoginService`; `SocialSignedIn` gained `ExpiresAt`, `ISocialLoginService` gained
+  `ConfiguredProviders` and `LandingUrl`); `SsoLoginAttemptPurge` (instance-wide — the Java's is, D10's tables are not
+  company-owned — so no `CompanyJobScope`) and `SsoLoginAttemptPurgeService` (4 min, then hourly, on `TimeProvider`);
+  `ChildScopes`; `AuthTelemetry.CountSignIn` (B3's `Count` now calls it). **Identity:** `ProviderSecrets` +
+  `ProviderSecretOptions(Validator)` (`Tcms:Auth:ProviderSecretKey`, base64 32 bytes, no default, `ValidateOnStart`),
+  `IdentityProviderService` (+ `Body`, `Outcome`, `Validation`, `Views`; the Java's not-found-before-forbidden order;
+  audit `identity_provider.registered|updated`, `company_email_domain.replaced`, no secret in any document),
+  `FederatedIdentityService` over the internal `IFederatedAccounts` port (`FederatedAccounts`: JIT provisioning in one
+  transaction with `tcms_grant_company_read_baseline`), `SocialIdentityService` (replaces `PendingSocialIdentityService`;
+  unique races mapped by constraint name), the behaviour partials (`IdentityProvider`, `UserIdentity`,
+  `UserSocialIdentity`, `CompanyEmailDomain`, `SsoLoginAttempt`, `SocialLoginAttempt`) and `Persistence/ProviderKind`.
+  **Tenancy:** `AuditEvent.Record` (`Persistence/AuditEvent.Behaviour.cs`). **Http:** `UuidV7IdGenerator` is monotonic
+  within a millisecond (D35). **Harness:** `ApiClient.ForDotnet` sets `FollowRedirects = false` (D33). Packages:
+  `Microsoft.IdentityModel.Protocols.OpenIdConnect` 8.25.0, `Novell.Directory.Ldap.NETStandard` 4.1.0. **Signals:**
+  spans `auth.sso.callback`, `auth.ldap.bind`, `auth.social.callback` (`method`, `outcome`, `tcms.company.id`,
+  `tcms.user.id`); `tcms.auth.sign_in` counted with `method` = `sso|ldap|social`; `[LoggerMessage]` decision logs
+  (no address, DN or secret), and the purge's run/failure logs. **Unit tests:** Tcms.Auth.UnitTests 274
+  (+`Federation/`: `OidcDiscoveryTests`, `OidcIdTokenVerifierTests`, `OidcClientTests`, `GithubUserClientTests`,
+  `BindThrottleTests`, `LdapValuesTests` + `LdapDirectoryTests` (D32), `SocialOptionsTests`, `FlowUrlsTests`,
+  `FederationOptionsValidatorTests`, `FederationValuesTests`, `SsoLoginAttemptPurgeServiceTests`, over a handler-level
+  `StubHttp`), Tcms.Identity.UnitTests 198 (+`Federation/`: `FederatedIdentityServiceTests`, `ProviderSecretsTests`,
+  `ProviderSecretOptionsValidatorTests`, `IdentityProviderValidationTests`, `IdentityProviderEntityTests`;
+  `DynamicProxyGenAssembly2` may see Identity's internals), Tcms.Http.UnitTests 98 (+2, D35). **Gate:** build 0
+  warnings; format exit 0; the B4 filter **86/86**; B3's filter 109 passed / 314 failed of 423 — the same counts as B3's
+  As built: every red a `501`, a downstream of one (the two `UserRemovalEndpointTests`), or `NotImplementedException: B5`
+  (23), no other exception, no `429`; coverage, unit + both filtered integration runs merged, over the 71 B4-touched
+  source files: **81.6% branches (637/780)**, 93.9% lines; `check.py` ok (84 ledger rows moved; auth pending 2 —
+  `InvitationController`, B5's). Each new guard was seen failing under a mutation (nonce check, filter escaping,
+  verified-address link, monotonic ids). **Built but unverified:** LDAP StartTLS and an `objectGUID` subject (the fixture
+  is OpenLDAP over LDAPS, `entryUUID`); GitLab and Google sign-in against a real issuer (Google is proven against the stub
+  issuer only); `docker compose --profile dotnet up` now also needs `Tcms__Auth__ProviderSecretKey` (D30).
 
 ### B5 — Invitations, users, roles, grants, project members and the audit log
 
@@ -1509,85 +1615,9 @@ later task shares one solution and one build tree.
 | B9 | `be` | `be-dotnet` | B8 | — | ~135k |
 | G1 | `be` | `be-dotnet` | B9, O1 | — | ~120k |
 
-Landed: O1 (2026-12-16), O2 (2026-12-16), B1 (2026-12-17), Q1 (2026-12-17), Q2 (2026-12-17), Q3 (2026-12-17), Q4 (2026-12-17), Q5 (2026-12-17), Q6 (2026-12-17), Q7 (2026-12-17), B2 (2026-12-17), B3 (2026-12-17). Every prompt below is live.
+Landed: O1 (2026-12-16), O2 (2026-12-16), B1 (2026-12-17), Q1 (2026-12-17), Q2 (2026-12-17), Q3 (2026-12-17), Q4 (2026-12-17), Q5 (2026-12-17), Q6 (2026-12-17), Q7 (2026-12-17), B2 (2026-12-17), B3 (2026-12-17), B4 (2026-12-17). Every prompt below is live.
 
 ---
-
-### B4 — SSO, LDAP and GitHub sign-in, and identity providers (be-dotnet, be)
-
-````
-Depends on: B3
-Agent: be-dotnet · Stack: be
-
-You are `be-dotnet`. Task B4 of docs/plans/026-dotnet-port-identity-and-access.md: federated sign-in and provider
-administration.
-
-Read, in this order:
-1. CLAUDE.md, then docs/agent-context/be-dotnet.md.
-2. .claude/rules/be-dotnet/dotnet-jobs.md, dotnet-config.md.
-3. The plan: §4 (B4's spans), §5 (LDAP, OIDC, secrets), D4, task B4, and "Close-out — every task". B3's As built.
-4. Q2's tests and its three doubles in tests/Tcms.IntegrationTests/Harness/.
-5. The Java, as you port each: backend/src/main/java/com/tcms/auth/SsoLoginService, OidcClient, OidcDiscovery,
-   OidcIdTokenVerifier, OidcProperties, OidcConfiguration, SsoController, SsoLoginAttemptPurge, LdapDirectory,
-   LdapLoginService, LdapController, LdapProperties, BindThrottle, SocialLoginService, GithubUserClient,
-   SocialController, SocialIdentityController, SocialProperties, ProviderResolution; identity/
-   IdentityProviderService, IdentityProviderController, FederatedIdentityService, SocialIdentityService,
-   ProviderSecrets, ProviderSecretProperties.
-
-Deliverable: Q2's tests pass on .NET. The 11 operations of SsoController, LdapController, SocialController,
-SocialIdentityController and IdentityProviderController are ported and off the stub table. Provider secrets are
-AES-GCM under Tcms:Auth:ProviderSecretKey (required, no default). The SSO login-attempt purge runs as a hosted
-job. Spans auth.sso.callback, auth.ldap.bind, auth.social.callback; tcms.auth.sign_in with method sso|ldap|social.
-Unit tests port OidcDiscoveryTest, OidcIdTokenVerifierTest, LdapDirectoryTest, GithubUserClientTest,
-BindThrottleTest, SocialPropertiesTest (Tcms.Auth.UnitTests) and FederatedIdentityServiceTest
-(Tcms.Identity.UnitTests).
-
-Traps:
-- D10: `SsoLoginAttempt` and `SocialLoginAttempt` are not `ICompanyOwned`: the callback resolves `state` before any
-  company is open. `IdentityProvider` and `UserIdentity` are filtered.
-- OIDC: Microsoft.IdentityModel.Protocols.OpenIdConnect + JsonWebTokens; LDAP: System.DirectoryServices.Protocols.
-  If S.DS.P cannot do LDAPS on macOS against the fixture, record a D<n> with the alternative you take.
-- The purge: if per company, through CompanyJobScope.ForEachCompanyAsync, the only way a job gets a company.
-- ProviderResolution calls the database function tcms_resolve_identity_provider: FromSql, SQL kept.
-- D14, from Q2's harness — the tests depend on each of these:
-  - Every outbound HTTP call (OIDC discovery, JWKS, token; GitHub; Google) goes through IHttpClientFactory: the
-    test host trusts the doubles' per-run root only there (TestCertificateAuthority.TrustInHttpClients).
-  - LDAPS trusts the PEM at Tcms:Auth:Ldap:TrustedCaFile (the test host sets it); the schema has no CA column.
-  - Settings: Tcms:Auth:ProviderSecretKey (base64, 32 bytes); Tcms:Auth:Social:Github:ClientId/ClientSecret/
-    WebBaseUrl/ApiBaseUrl (defaults https://github.com, https://api.github.com); Tcms:Auth:Social:Google:
-    ClientId/ClientSecret/Issuer (default https://accounts.google.com).
-  - Sealed provider secrets are 12-byte nonce || ciphertext || 16-byte tag, AES-GCM (Harness/ProviderSecretSealer).
-  - Token lifetime is checked against TimeProvider: the stub issuer signs iat/exp from the host's fake clock.
-  - Replace the Pending* stubs Q2 added (Tcms.Identity: ISocialIdentityService; Tcms.Auth: ISocialLoginService,
-    ISsoLoginAttemptPurge); their shapes are what the DotnetOnly tests drive. The social services run in the
-    instance scope (FederationFlow).
-  - Redirect legs answer 302 whatever happens; the harness does not follow redirects (D15).
-- Reuse B3's seams, never a second copy: a federated sign-in ends in `SessionTokens.Issue(userId, companyId, pv,
-  rememberMe)` and `CurrentUserService.DescribeAsync`, counts on `AuthTelemetry.SignIns` with `TelemetryAttributes.Method`
-  `sso|ldap|social`, and logs refusals through `AbuseLog` (no email, D26). The callbacks are already limited per OAuth
-  `state` by `PublicRouteLimitMiddleware`; `/api/v1/auth/**` is public (`PublicRoutes`), every other route needs a
-  session, and a presented-but-invalid session is `401` even on `/auth/**` (D27). The request scope's company is
-  entered at most once (D24): a sign-in that runs before a company is known does its reads in the instance scope, as
-  `AuthEndpoints.LoginAsync` does.
-- D29: the shared test host never refills the public-route global bucket (burst 60) or the failed-sign-in ceiling
-  (burst 20). A `429` on the shared host is the harness's (record it as a D<n>), never a reason to relax a limit.
-- Over budget: split social sign-in into B4b, recorded in Decisions.
-- The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the
-  gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
-  wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
-
-Gate (own tests): from backend-dotnet/, `dotnet build Tcms.slnx`, `dotnet format Tcms.slnx --verify-no-changes`,
-`dotnet test tests/Tcms.Auth.UnitTests`, `dotnet test tests/Tcms.Identity.UnitTests`, `dotnet test
-tests/Tcms.IntegrationTests --filter
-"FullyQualifiedName~Sso|FullyQualifiedName~Ldap|FullyQualifiedName~Social|FullyQualifiedName~IdentityProvider"`,
-B3's integration filter (green but for D12's five B5 tests and 26 B7 tests, red on `501` only), the coverage floor
-over the files B4 touched, `uv run scripts/dotnet-port/check.py`. Do not run the unfiltered suite.
-
-Not in B4: invitations (B5).
-
-Commit: `feat(dotnet): SSO, LDAP, GitHub sign-in and identity providers (026 B4)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### B5 — Invitations, users, roles, grants, project members and the audit log (be-dotnet, be)
 
@@ -1637,6 +1667,15 @@ Traps:
   returns — none on rollback, at once with no transaction. The tests read the mailbox once and never wait.
 - An invitation mail failure is the Java's behaviour exactly (read SmtpInvitationMailer): logged, `emailed: false`,
   and the invitation stays issued and redeemable (InvitationMailTests' dead relay) — never swallowed silently.
+- B4 left these seams; reuse them rather than writing second copies:
+  - `AuditEvent.Record(...)` (`src/Tcms.Tenancy/Persistence/AuditEvent.Behaviour.cs`) writes an audit row.
+  - `Tcms.Auth.ChildScopes` (`InInstanceAsync`, `InCompanyAsync`) runs pre-authentication reads in a child scope (D24),
+    which redemption needs.
+  - `AuthEndpoints.BlankFields(email, password)` is the blank-field 400.
+  - `FederatedAccounts.ProvisionAsync` shows the account + membership + `tcms_grant_company_read_baseline` transaction.
+  - Ids are monotonic now (D35), so a `ThenBy(id)` tie-break is creation order even under the frozen test clock.
+  - B3's filter also catches Q3/Q4 `.Identity.` classes owned by B5/B6. B4 measured it at 109/423, with every red a
+    `501`, a downstream of one, or this stub. Count from the TRX.
 - The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the
   gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
   wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
@@ -1920,8 +1959,9 @@ Traps:
   set once to close. A failure that moves between runs is an isolation defect fixed in the harness, never retried.
 - A Q test you believe wrong stays red as a dated D<n>; resolve it with the user, never by editing it.
 - `dotnet test` takes one project per call (MSB1008).
-- D30: add `Tcms__Auth__Jwt__Secret: "${TCMS_JWT_SECRET:?set it in .env — copy .env.example}"` (and B4's
-  `Tcms__Auth__ProviderSecretKey`) to `compose.yaml`'s `backend-dotnet` service and prove
+- D30: add `Tcms__Auth__Jwt__Secret: "${TCMS_JWT_SECRET:?set it in .env — copy .env.example}"` and B4's
+  `Tcms__Auth__ProviderSecretKey: "${TCMS_IDENTITY_SECRET_KEY:?set it in .env — copy .env.example}"` (the Java's
+  name for the same base64 32-byte key) to `compose.yaml`'s `backend-dotnet` service and prove
   `docker compose --profile dotnet up` reaches `/actuator/health`. D29: a `429` on the shared test host is the harness's.
 
 Filing duty: G1 is the last task (Documentation task: none). When its prompt block is deleted, it files the plan.

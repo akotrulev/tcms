@@ -20,7 +20,19 @@ internal static class AuthTelemetry
     /// <summary><c>tcms.auth.rate_limited</c>'s attribute: which bound refused.</summary>
     public const string Bucket = "bucket";
 
+    /// <summary>One SSO callback, from the presented state to the landing (B4).</summary>
+    public const string SsoCallbackSpan = "auth.sso.callback";
+
+    /// <summary>One directory sign-in, from the throttle to the issued session (B4).</summary>
+    public const string LdapBindSpan = "auth.ldap.bind";
+
+    /// <summary>One social callback, either intent (B4).</summary>
+    public const string SocialCallbackSpan = "auth.social.callback";
+
     public const string MethodPassword = "password";
+    public const string MethodSso = "sso";
+    public const string MethodLdap = "ldap";
+    public const string MethodSocial = "social";
     public const string MethodSession = "session";
     public const string MethodApiToken = "api_token";
 
@@ -38,4 +50,14 @@ internal static class AuthTelemetry
         "tcms.auth.rate_limited", "{request}", "Requests a limit refused before anything ran, by the bucket that refused.");
 
     public static ActivitySource Source => Module.Source;
+
+    /// <summary>One sign-in's outcome on its span and on <c>tcms.auth.sign_in</c>, by method.</summary>
+    public static void CountSignIn(Activity? activity, string method, string outcome)
+    {
+        activity?.SetTag(TelemetryAttributes.Outcome, outcome);
+        SignIns.Add(
+            1,
+            new KeyValuePair<string, object?>(TelemetryAttributes.Method, method),
+            new KeyValuePair<string, object?>(TelemetryAttributes.Outcome, outcome));
+    }
 }
