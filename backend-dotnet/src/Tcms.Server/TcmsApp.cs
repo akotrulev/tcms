@@ -8,6 +8,7 @@ using Tcms.Http.Telemetry;
 using Tcms.Identity;
 using Tcms.Project;
 using Tcms.Provisioning;
+using Tcms.Repository;
 using Tcms.Storage;
 using Tcms.Tenancy;
 using Tcms.Tenancy.Persistence;
@@ -38,6 +39,7 @@ public static class TcmsApp
         builder.Services.AddTcmsProject();
         builder.Services.AddTcmsIdentity();
         builder.Services.AddTcmsAuth();
+        builder.Services.AddTcmsRepository();
         builder.Services.AddTcmsProvisioning();
         builder.Services.AddHealthChecks().AddCheck<DatabaseHealthCheck>(DatabaseHealthCheck.Name);
         builder.Services.Configure<RouteHandlerOptions>(options => options.ThrowOnBadRequest = true);

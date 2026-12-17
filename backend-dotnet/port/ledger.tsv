@@ -1320,7 +1320,7 @@ com.tcms.reporting.analytics.DeliveryFacts.ReleaseIssue	reporting	pending
 com.tcms.reporting.analytics.DeliveryFacts.CompletedIssue	reporting	pending		
 com.tcms.reporting.analytics.DeliveryFacts.FlowIssue	reporting	pending		
 com.tcms.reporting.analytics.FlowService	reporting	pending		
-com.tcms.repository.AiProposal	repository	pending		
+com.tcms.repository.AiProposal	repository	scaffolded	Tcms.Repository.Persistence.AiProposal	mapping scaffolded (027 B1); behaviour is B2-B8's, in a partial beside it
 com.tcms.repository.AiProposalController	repository	pending		
 com.tcms.repository.AiProposalDecisionService	repository	pending		
 com.tcms.repository.AiProposalDecisionService.Outcome	repository	pending		
@@ -1380,7 +1380,7 @@ com.tcms.repository.CaseAttachmentService.Outcome.Attached	repository	pending
 com.tcms.repository.CaseAttachmentService.Outcome.Deleted	repository	pending		
 com.tcms.repository.CaseAttachmentService.Download	repository	pending		
 com.tcms.repository.CaseAttachmentView	repository	pending		
-com.tcms.repository.CaseAutomationTag	repository	pending		
+com.tcms.repository.CaseAutomationTag	repository	scaffolded	Tcms.Repository.Persistence.CaseAutomationTag	mapping scaffolded (027 B1); behaviour is B2-B8's, in a partial beside it
 com.tcms.repository.CaseAutomationTagRepository	repository	pending		
 com.tcms.repository.CaseBulkService	repository	pending		
 com.tcms.repository.CaseBulkService.Outcome	repository	pending		
@@ -1389,8 +1389,8 @@ com.tcms.repository.CaseBulkService.Outcome.Forbidden	repository	pending
 com.tcms.repository.CaseBulkService.Outcome.Invalid	repository	pending		
 com.tcms.repository.CaseBulkService.Outcome.Done	repository	pending		
 com.tcms.repository.CaseBulkService.Context	repository	pending		
-com.tcms.repository.CaseClassification	repository	pending		
-com.tcms.repository.CaseClassificationId	repository	pending		
+com.tcms.repository.CaseClassification	repository	scaffolded	Tcms.Repository.Persistence.CaseClassification	mapping scaffolded (027 B1); behaviour is B2-B8's, in a partial beside it
+com.tcms.repository.CaseClassificationId	repository	dropped		EF composite key
 com.tcms.repository.CaseClassificationRepository	repository	pending		
 com.tcms.repository.CaseClassifications	repository	pending		
 com.tcms.repository.CaseCloneRequest	repository	pending		
@@ -1402,10 +1402,10 @@ com.tcms.repository.CaseCloneService.Outcome.Invalid	repository	pending
 com.tcms.repository.CaseCloneService.Outcome.Created	repository	pending		
 com.tcms.repository.CaseCloneService.Outcome.Replayed	repository	pending		
 com.tcms.repository.CaseCompleteness	repository	pending		
-com.tcms.repository.CaseCondition	repository	pending		
+com.tcms.repository.CaseCondition	repository	scaffolded	Tcms.Repository.Persistence.CaseCondition	mapping scaffolded (027 B1); behaviour is B2-B8's, in a partial beside it
 com.tcms.repository.CaseConditionInput	repository	generated	Tcms.Http.Contract.CaseConditionInput	
-com.tcms.repository.CaseConditionOptout	repository	pending		
-com.tcms.repository.CaseConditionOptoutId	repository	pending		
+com.tcms.repository.CaseConditionOptout	repository	scaffolded	Tcms.Repository.Persistence.CaseConditionOptout	mapping scaffolded (027 B1); behaviour is B2-B8's, in a partial beside it
+com.tcms.repository.CaseConditionOptoutId	repository	dropped		EF composite key
 com.tcms.repository.CaseConditionOptoutRepository	repository	pending		
 com.tcms.repository.CaseConditionRefView	repository	pending		
 com.tcms.repository.CaseConditionRepository	repository	pending		
@@ -1427,7 +1427,7 @@ com.tcms.repository.CaseDeleteService.Outcome.Forbidden	repository	pending
 com.tcms.repository.CaseDeleteService.Outcome.NotTheAuthor	repository	pending		
 com.tcms.repository.CaseDeleteService.Outcome.Deleted	repository	pending		
 com.tcms.repository.CaseDetailService	repository	pending		
-com.tcms.repository.CaseDocLink	repository	pending		
+com.tcms.repository.CaseDocLink	repository	scaffolded	Tcms.Repository.Persistence.CaseDocLink	mapping scaffolded (027 B1); behaviour is B2-B8's, in a partial beside it
 com.tcms.repository.CaseDocLinkRepository	repository	pending		
 com.tcms.repository.CaseDraftInput	repository	generated	Tcms.Http.Contract.CaseDraftInput	
 com.tcms.repository.CaseDraftService	repository	pending		
@@ -1445,10 +1445,10 @@ com.tcms.repository.CaseEdit.Outcome	repository	pending
 com.tcms.repository.CaseEdit.Outcome.Invalid	repository	pending		
 com.tcms.repository.CaseEdit.Outcome.Valid	repository	pending		
 com.tcms.repository.CaseEdit.ProcedureRule	repository	pending		
-com.tcms.repository.CaseFlake	repository	pending		
+com.tcms.repository.CaseFlake	repository	scaffolded	Tcms.Repository.Persistence.CaseFlake	mapping scaffolded (027 B1); behaviour is B2-B8's, in a partial beside it
 com.tcms.repository.CaseFlakeRepository	repository	pending		
 com.tcms.repository.CaseFlakeView	repository	pending		
-com.tcms.repository.CaseHealth	repository	pending		
+com.tcms.repository.CaseHealth	repository	scaffolded	Tcms.Repository.Persistence.CaseHealth	mapping scaffolded (027 B1); behaviour is B2-B8's, in a partial beside it
 com.tcms.repository.CaseHealthProperties	repository	pending		
 com.tcms.repository.CaseHealthRecomputeService	repository	pending		
 com.tcms.repository.CaseHealthRepository	repository	pending		
@@ -1464,7 +1464,7 @@ com.tcms.repository.CaseQuarantineService.Outcome.Invalid	repository	pending
 com.tcms.repository.CaseQuarantineService.Outcome.Done	repository	pending		
 com.tcms.repository.CaseQuery	repository	pending		
 com.tcms.repository.CaseRenderer	repository	pending		
-com.tcms.repository.CaseReviewSubjects	repository	pending		
+com.tcms.repository.CaseReviewSubjects	repository	ported	Tcms.Repository.CaseReviewSubjects	IReviewSubjectDirectory; a LINQ read over the live rows (deleted_at IS NULL, same project) in place of findLiveInProject; registered with TryAddEnumerable (027 B1)
 com.tcms.repository.CaseScope	repository	pending		
 com.tcms.repository.CaseSearch	repository	pending		
 com.tcms.repository.CaseSearchHitView	repository	pending		
@@ -1483,8 +1483,8 @@ com.tcms.repository.CaseStatusService.Outcome.Updated	repository	pending
 com.tcms.repository.CaseSteps	repository	pending		
 com.tcms.repository.CaseSummaries	repository	pending		
 com.tcms.repository.CaseSummaries.ClassifiedCases	repository	pending		
-com.tcms.repository.CaseTag	repository	pending		
-com.tcms.repository.CaseTagId	repository	pending		
+com.tcms.repository.CaseTag	repository	scaffolded	Tcms.Repository.Persistence.CaseTag	mapping scaffolded (027 B1); behaviour is B2-B8's, in a partial beside it
+com.tcms.repository.CaseTagId	repository	dropped		EF composite key
 com.tcms.repository.CaseTagRepository	repository	pending		
 com.tcms.repository.CaseTags	repository	pending		
 com.tcms.repository.CaseUpdateRequest	repository	pending		
@@ -1500,7 +1500,7 @@ com.tcms.repository.CaseVersionService	repository	pending
 com.tcms.repository.CaseVersions	repository	pending		
 com.tcms.repository.CaseVersions.Decision	repository	pending		
 com.tcms.repository.ClassificationVocabulary	repository	pending		
-com.tcms.repository.Condition	repository	pending		
+com.tcms.repository.Condition	repository	scaffolded	Tcms.Repository.Persistence.Condition	mapping scaffolded (027 B1); behaviour is B2-B8's, in a partial beside it
 com.tcms.repository.ConditionController	repository	pending		
 com.tcms.repository.ConditionDrift	repository	pending		
 com.tcms.repository.ConditionEdit	repository	pending		
@@ -1607,11 +1607,11 @@ com.tcms.repository.StepSuggestionController	repository	pending
 com.tcms.repository.StepSuggestionQuery	repository	pending		
 com.tcms.repository.StepSuggestionService	repository	pending		
 com.tcms.repository.StepSuggestionView	repository	pending		
-com.tcms.repository.Suite	repository	pending		
-com.tcms.repository.SuiteCase	repository	pending		
-com.tcms.repository.SuiteCaseId	repository	pending		
+com.tcms.repository.Suite	repository	scaffolded	Tcms.Repository.Persistence.Suite	mapping scaffolded (027 B1); behaviour is B2-B8's, in a partial beside it
+com.tcms.repository.SuiteCase	repository	scaffolded	Tcms.Repository.Persistence.SuiteCase	mapping scaffolded (027 B1); behaviour is B2-B8's, in a partial beside it
+com.tcms.repository.SuiteCaseId	repository	dropped		EF composite key
 com.tcms.repository.SuiteCaseRepository	repository	pending		
-com.tcms.repository.SuiteCondition	repository	pending		
+com.tcms.repository.SuiteCondition	repository	scaffolded	Tcms.Repository.Persistence.SuiteCondition	mapping scaffolded (027 B1); behaviour is B2-B8's, in a partial beside it
 com.tcms.repository.SuiteConditionRepository	repository	pending		
 com.tcms.repository.SuiteConditionView	repository	pending		
 com.tcms.repository.SuiteConditions	repository	pending		
@@ -1624,7 +1624,7 @@ com.tcms.repository.SuiteMembership	repository	pending
 com.tcms.repository.SuiteMembership.Arms	repository	pending		
 com.tcms.repository.SuiteMembershipWriter	repository	pending		
 com.tcms.repository.SuiteRepository	repository	pending		
-com.tcms.repository.SuiteReviewSubjects	repository	pending		
+com.tcms.repository.SuiteReviewSubjects	repository	ported	Tcms.Repository.SuiteReviewSubjects	IReviewSubjectDirectory; a LINQ read over the live rows (deleted_at IS NULL, same project) in place of findLiveInProject; registered with TryAddEnumerable (027 B1)
 com.tcms.repository.SuiteService	repository	pending		
 com.tcms.repository.SuiteStatusRequest	repository	pending		
 com.tcms.repository.SuiteStatusService	repository	pending		
@@ -1634,10 +1634,10 @@ com.tcms.repository.SuiteStatusService.Outcome.Forbidden	repository	pending
 com.tcms.repository.SuiteStatusService.Outcome.Invalid	repository	pending		
 com.tcms.repository.SuiteStatusService.Outcome.Refused	repository	pending		
 com.tcms.repository.SuiteStatusService.Outcome.Updated	repository	pending		
-com.tcms.repository.SuiteTagRule	repository	pending		
-com.tcms.repository.SuiteTagRuleId	repository	pending		
+com.tcms.repository.SuiteTagRule	repository	scaffolded	Tcms.Repository.Persistence.SuiteTagRule	mapping scaffolded (027 B1); behaviour is B2-B8's, in a partial beside it
+com.tcms.repository.SuiteTagRuleId	repository	dropped		EF composite key
 com.tcms.repository.SuiteTagRuleRepository	repository	pending		
-com.tcms.repository.SuiteVersion	repository	pending		
+com.tcms.repository.SuiteVersion	repository	scaffolded	Tcms.Repository.Persistence.SuiteVersion	mapping scaffolded (027 B1); behaviour is B2-B8's, in a partial beside it
 com.tcms.repository.SuiteVersionRepository	repository	pending		
 com.tcms.repository.SuiteVersions	repository	pending		
 com.tcms.repository.SuiteVersions.Composition	repository	pending		
@@ -1658,16 +1658,16 @@ com.tcms.repository.SuiteWriteService.Outcome.Deleted	repository	pending
 com.tcms.repository.TagController	repository	pending		
 com.tcms.repository.TagService	repository	pending		
 com.tcms.repository.TagUsageView	repository	pending		
-com.tcms.repository.TestCase	repository	pending		
+com.tcms.repository.TestCase	repository	scaffolded	Tcms.Repository.Persistence.TestCase	mapping scaffolded (027 B1); behaviour is B2-B8's, in a partial beside it
 com.tcms.repository.TestCaseDetailView	repository	pending		
-com.tcms.repository.TestCaseDraft	repository	pending		
-com.tcms.repository.TestCaseDraftId	repository	pending		
+com.tcms.repository.TestCaseDraft	repository	scaffolded	Tcms.Repository.Persistence.TestCaseDraft	mapping scaffolded (027 B1); behaviour is B2-B8's, in a partial beside it
+com.tcms.repository.TestCaseDraftId	repository	dropped		EF composite key
 com.tcms.repository.TestCaseDraftRepository	repository	pending		
 com.tcms.repository.TestCaseRepository	repository	pending		
 com.tcms.repository.TestCaseSummaryView	repository	pending		
-com.tcms.repository.TestCaseVersion	repository	pending		
+com.tcms.repository.TestCaseVersion	repository	scaffolded	Tcms.Repository.Persistence.TestCaseVersion	mapping scaffolded (027 B1); behaviour is B2-B8's, in a partial beside it
 com.tcms.repository.TestCaseVersionRepository	repository	pending		
-com.tcms.repository.TestStep	repository	pending		
+com.tcms.repository.TestStep	repository	scaffolded	Tcms.Repository.Persistence.TestStep	mapping scaffolded (027 B1); behaviour is B2-B8's, in a partial beside it
 com.tcms.repository.TestStepRepository	repository	pending		
 com.tcms.repository.TestStepView	repository	pending		
 com.tcms.repository.VerdictSource	repository	pending		

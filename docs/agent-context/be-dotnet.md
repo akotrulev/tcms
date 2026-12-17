@@ -2,7 +2,7 @@
 # be-dotnet — orientation cache
 
 **Last verified:** 2026-12-17
-**Baseline commit:** `03fedc12` (026 B9) + plan 026 G1 (queue-committed after it): no source change; plan 026 filed
+**Baseline commit:** `68c1c70c` (plan 026 filed) + plan 027 B1 (queue-committed after it)
 **Fingerprints (sha256, first 12):** `backend-dotnet/global.json` d0f5d4db736c ·
 `backend-dotnet/Directory.Build.props` dcd495929003 · `backend-dotnet/Directory.Packages.props` 8891a0ad42da
 
@@ -159,6 +159,12 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
 - API tokens: `Tcms.Tenancy.TokenContext`/`ITokenContext`/`ApiTokenPrincipal` (scoped, set once); the evaluator caps by
   the token's role and pin and keys its memo on it. `ApiTokenSecrets.Hash`/`Prefix`, `ApiTokenOptions`
   (`Tcms:ApiToken:LastUsedResolution`), `ApiToken.IsUsable`/`MarkUsed`; minting is B6's (above).
+- Plan 027 B1: `src/Tcms.Repository` (→ Http, Tenancy, Storage, Identity, Project; `ModuleRules.Declarations` row, not a leaf),
+  `AddTcmsRepository()` (not `AddRepository()`, D11) called in `TcmsApp` after `AddTcmsAuth`; 19 scaffolded tables, all
+  `ICompanyOwned`, no navigations; the two `search_vector` columns scaffold computed+stored with no template rule (D12).
+  `CaseReviewSubjects`/`SuiteReviewSubjects` = internal scoped `IReviewSubjectDirectory`s over an internal `Live(projectId, id)`
+  query, `TryAddEnumerable`-registered. `Tcms.Repository.UnitTests` has `RepositoryServices.Build()` (tenancy + repository only).
+  `Tcms.Project.UnitTests`' "no subject directory" test still holds: its host does not register Repository.
 - `tools/Tcms.ContractGen` (console); `tools/Tcms.Scaffold` + `tools/scaffold.sh` (B4, below); tests: `Tcms.ContractGen.Tests`, `Tcms.ArchitectureTests`,
   `Tcms.Http.UnitTests`, `Tcms.Server.UnitTests`, `Tcms.Tenancy.UnitTests`, `Tcms.Storage.UnitTests` (B6).
 - `backend-dotnet/port/` and `scripts/dotnet-port/` belong to T1 (`tooling-engineer`).
@@ -224,6 +230,9 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   scaffolding a table means editing it. `scaffold.sh` under zsh: pass tables as separate words (`${=var}`), not one string.
 
 ## Known unknowns
+- A fresh worktree needs `dotnet restore tools/Tcms.Scaffold` before `tools/scaffold.sh` (NETSDK1004 otherwise). `scaffold.sh` builds
+  `Tcms.Server`, so the module's `Add…` call and `using` must compile before the first scaffold run.
+- `TcmsModelTests` (Server.UnitTests) must list each module's tables twice: all tables, and the company-filtered ones.
 - `Tcms.Auth.UnitTests`' `AuthServices.Build()` needs `AddTcmsIdentity()` (added in B3). A test host must supply
   `Tcms:Auth:Jwt:Secret` (≥ 32 chars, not `?`/`-`-prefixed): the host fails `ValidateOnStart` without it.
 - The shared integration host runs default limits on a frozen clock: the public-route global bucket (60) and the
@@ -290,3 +299,4 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
 - 2026-12-17 · BUILD (026 B8) · reviews (6 ops, IReviewLadder, 3 outbox events, tracker port pending 029); Q6 25/25 non-Awaits, project filter 174/174, auth+identity 500 (+4 Awaits-030); 170 unit tests; 56.2% branches (ReviewService only via Awaits, D46).
 - 2026-12-17 · BUILD (026 B9) · four provisioning verbs + company export, owner pool, unstarted host (D48); Q7 57/58 (D47 is the assertion); provisioning ledger 0 pending; 98 unit tests; 88.1% branches.
 - 2026-12-17 · GATE (026 G1) · 1298 unit, 903/904 integration (D47 red), 603 BothBackends on Java; 83.2% branches over 372 files; smoke OK but B8's two (028); compose secrets; plan filed.
+- 2026-12-17 · BUILD (027 B1) · Tcms.Repository + unit project, 19 tables scaffolded, case/suite review subjects; Awaits-027 4/7 green (3 wait on B2/B6/028, plan D10); 39 unit tests.

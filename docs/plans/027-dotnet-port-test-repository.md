@@ -6,11 +6,10 @@ steps, versions, drafts, quarantine, clone, attachments, conditions, bulk edits,
 operations this module owns answers for real on .NET, the case and suite review subjects are registered with
 `Tcms.Project`, and none of the 38 is left on the `501` stub.
 
-**Status:** Written (2026-12-16); no task has run. Next: B1, which starts only after plan 026 is filed with its G1
-green (`docs/plans/implemented/026-dotnet-port-identity-and-access.md` once filed; `docs/plans/026-…` until then).
-B1 reads 026's `Status:` starting facts and its `## Decisions` first. Where they contradict a block here, they win,
-and the difference is a dated `D<n>` in this plan (026 D1). The Java backend at `1564e33d` and its tests are the
-specification. It is not edited by any task here.
+**Status:** B1 built (2026-12-17); next: Q1. `Tcms.Repository` and `Tcms.Repository.UnitTests` exist, the 19 tables are
+scaffolded, and the case and suite review subjects are registered (B1 As built; D10–D12). The Java backend at `1564e33d`
+and its tests are the specification. It is not edited by any task here. Plan 026 is filed; its starting facts held and
+its decisions are read, not re-decided (026 D1).
 
 **Mode:** EXISTING — the Java backend is the behaviour authority (025 §2).
 
@@ -299,6 +298,30 @@ checks that the scaffold emits `HasComputedColumnSql(…, stored: true)` for bot
 to `tools/Tcms.Scaffold/CodeTemplates/EFCore/EntityTypeConfiguration.t4` for every `GENERATED ALWAYS` column and
 re-runs `tools/scaffold.sh`, never hand-editing a scaffolded file (025 D29).
 
+**D10 — B1's `Awaits-027` gate is 4 green, 3 red on `501` (B1, 2026-12-17).** B1's gate says the 7 `Awaits-027` tests
+are green. Reading 1, all seven green at B1: impossible, because three Arrange through operations later tasks port
+(`PUT /suites/{id}/status`, B2; `POST /cases/bulk`, B6; plan creation, 028), and a ladder cannot be driven without them.
+Reading 2, **chosen**: the four `ReviewSubjectDirectoryTests` rows (`Case` and `Suite`, each "exactly one directory" and
+"answers nothing when it does not resolve") are the ones B1's registration can turn green, and they are; the other three
+fail `Expected: OK / Created, But was: NotImplemented` from their Arrange, the right reason. They stay red until B2 and B6
+(`Ladders_Should_WriteTheSameRecord_When_ASuiteIsSubmittedOnItsOwnLadder`, B2;
+`Ladders_Should_OpenOneReviewPerCaseAndCloseExactlyThose_When_CasesMoveInBulk`, B6), and
+`OptIn_Should_RecordOnlyTheEnabledType_When_OnlyPlansAreReviewed` carries `Awaits-028` too, so Q1 removes only
+`Awaits-027` from it. Q1's task and prompt are rewritten to say so, and B2's gate filter excludes the bulk test
+(`&FullyQualifiedName!~MoveInBulk`) until B6; G1's "026's review tests pass" holds in full from B6 on, and for the plan
+test from 028.
+
+**D11 — The registration method is `AddTcmsRepository()`, not `AddRepository()` (B1, 2026-12-17).** The task text says
+`AddRepository()`. Every module's is `AddTcms<Module>()` (`AddTcmsStorage`, `AddTcmsProject`, `AddTcmsIdentity`,
+`AddTcmsAuth`, `AddTcmsProvisioning`), and the codebase wins where it is consistent; B8's prompt is rewritten to the new
+name.
+
+**D12 — B1 declares `Tcms.Repository`'s module row, and D9 needed no template rule (B1, 2026-12-17).**
+`ModuleRules.Declarations` gains `Tcms.Repository` → `Http`, `Tenancy`, `Storage`, `Identity`, `Project` (§3), and
+`Tcms.Server` references it; `TcmsModelTests` lists the 19 tables. EF's own scaffold already emits
+`HasComputedColumnSql(…, stored: true)` for both `search_vector` columns, so `EntityTypeConfiguration.t4` is unchanged
+(`ScaffoldedMappingTests` pins it). Every Java name equals EF's singular, so `TcmsPluralizer.JavaNames` gains no row.
+
 ## Open questions
 
 None.
@@ -342,14 +365,34 @@ scripts/dotnet-port/check.py`. Do not run the unfiltered suite.
 - **Not in B1:** any endpoint, any behaviour on the entities beyond the two subjects (B2–B8); removing the
   `Awaits-027` category (Q1).
 
+**As built (2026-12-17):**
+- `src/Tcms.Repository/`: `Tcms.Repository.csproj`; `RepositoryServiceCollectionExtensions.AddTcmsRepository()`, called in
+  `TcmsApp` after `AddTcmsAuth` (D11); `Persistence/` holds the 19 scaffolded entities and configurations from
+  `tools/scaffold.sh Repository …` (idempotent). `test_step_action_trgm_idx` is an expression index, which EF cannot
+  scaffold; `SchemaModelTests` does not compare it. All 19 are `ICompanyOwned`, none has a navigation, `lock_version` is the
+  concurrency token on `test_case`, `suite` and `condition`, and the two `search_vector` columns are computed and stored (D12).
+- `CaseReviewSubjects`, `SuiteReviewSubjects` (internal, scoped; each has an internal `Live(projectId, subjectId)` query
+  that the unit tests read back as SQL), registered with `TryAddEnumerable`.
+- `tests/Tcms.Repository.UnitTests` (in `Tcms.slnx`): `RepositoryServices`, `RepositoryRegistrationTests`,
+  `ScaffoldedMappingTests`, `ReviewSubjectsTests`; 39 tests green. Coverage over the three module files: 100% lines; no
+  branches exist (each lookup is one LINQ expression; behaviour against rows is 026's tests, run by category).
+- Also edited: `ModuleRules.Declarations` (D12), `TcmsModelTests` (19 tables), `Tcms.Server.csproj`, `ledger.tsv` (19
+  `scaffolded`, 6 composite ids `dropped` "EF composite key", 2 subjects `ported`; `check.py` ok; repository row 547 = 507
+  pending + 2 ported + 13 generated + 19 scaffolded + 6 dropped).
+- Gate: build clean; `dotnet format --verify-no-changes` clean; `Tcms.ArchitectureTests` 37/37; `Tcms.Server.UnitTests` 56/56;
+  `~Schema` 85/85; `TestCategory=Awaits-027` 4/7 green, 3 red on `NotImplemented` (D10).
+- Plan 026's starting facts held (stubbed count 240, `SessionTokenProvider.SignInAsync`, `IReviewLadder` for B2/B4/B6's
+  ladders); nothing in 026's Decisions contradicted this plan beyond D10.
+
 ### Q1 — Suites, proven against Java; 026's `Awaits-027` removed
 
 **Stack:** `qa` · **Agent:** `qa-api-dotnet`
 **Deliverable:** In `tests/Tcms.IntegrationTests/Repository/`, the intent of `SuiteWriteEndpointTest`,
 `SuiteEndpointTest` and `SuiteCompositionVersionTest` is ported, one .NET class per Java class, each citing it.
 The `BothBackends` tests **pass against the Java backend** in compose; against .NET every test is red on `501` or
-`NotImplementedException`, and nothing else. `[Category("Awaits-027")]` is gone from every test 026 wrote, and
-those tests are green on .NET.
+`NotImplementedException`, and nothing else. `[Category("Awaits-027")]` is gone from every test 026 wrote; of
+those, the four subject-directory tests are green on .NET and the two whose Arrange reaches an operation B2 or B6
+ports stay red on `501` until then (D10).
 **Depends on:** B1 (the entities the seeds use, the registered subjects; same solution).
 **Budget:** ~130k — floor 25k, `qa-dotnet` skills 16k, plan §2 §3 §5 3k, 026 Status (sign-in helper, grant
 seeding) 3k, the 3 Java classes (~2,750 lines) 30k, the harness (`Seed.cs`, `ApiClient.cs`, `BothBackendsTest.cs`)
@@ -359,8 +402,8 @@ seeding) 3k, the 3 Java classes (~2,750 lines) 30k, the harness (`Seed.cs`, `Api
 dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Repository.Suite&TestCategory=BothBackends"`
 (all pass), `dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Repository."` (red only on
 `501`/`NotImplementedException`, counted from the TRX), `dotnet test tests/Tcms.IntegrationTests --filter
-"FullyQualifiedName~.Project.Review&TestCategory!~Awaits"` (green, the de-awaited tests included); `docker compose
-down` (`-v` only if this session created `.env`). Do not run the unfiltered suite.
+"FullyQualifiedName~.Project.Review&TestCategory!~Awaits"` (green but the two de-awaited tests D10 names, red on
+`501`); `docker compose down` (`-v` only if this session created `.env`). Do not run the unfiltered suite.
 
 - `grep -rn 'Awaits-027' backend-dotnet/tests` finds every marked test; delete the attribute only (026 D3), never
   the test's body. The `As built` note lists the classes and the count.
@@ -516,8 +559,8 @@ unit tests over their branches. The B2 span is emitted.
 **Gate: own tests** — `cd backend-dotnet && dotnet build Tcms.slnx`, `dotnet format Tcms.slnx --verify-no-changes`,
 `dotnet test tests/Tcms.Repository.UnitTests`, `dotnet test tests/Tcms.ArchitectureTests`, `dotnet test
 tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Repository.Suite&TestCategory!~Awaits"`, `dotnet test
-tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Project.Review&TestCategory!~Awaits"`, the coverage floor
-over the files B2 touched, from the repo root `uv run scripts/dotnet-port/check.py`. Do not run the unfiltered suite.
+tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Project.Review&TestCategory!~Awaits&FullyQualifiedName!~MoveInBulk"` (the bulk test is B6's, D10),
+the coverage floor over the files B2 touched, from the repo root `uv run scripts/dotnet-port/check.py`. Do not run the unfiltered suite.
 
 - Membership is filed ∪ added ∪ tagged; `SuiteMembership`'s SQL (`SuiteMembership.java:83`, `:140`, `:204`,
   `:251`) is kept verbatim, `company_id` spelled beside RLS (D5).
@@ -796,7 +839,6 @@ What runs together: nothing. Every task shares one solution and one build tree, 
 
 | # | Stack | Agent | Depends on | Runs beside | Budget |
 |---|---|---|---|---|---|
-| B1 | `be` | `be-dotnet` | none | — | ~110k |
 | Q1 | `qa` | `qa-api-dotnet` | B1 | — | ~130k |
 | Q2 | `qa` | `qa-api-dotnet` | Q1 | — | ~140k |
 | Q3 | `qa` | `qa-api-dotnet` | Q2 | — | ~130k |
@@ -813,62 +855,9 @@ What runs together: nothing. Every task shares one solution and one build tree, 
 | B8 | `be` | `be-dotnet` | B7 | — | ~130k |
 | G1 | `be` | `be-dotnet` | B8 | — | ~125k |
 
-No task has landed; every prompt below is live.
+B1 has landed; every prompt below is live.
 
 ---
-
-### B1 — The repository project, its tables and the review subjects (be-dotnet, be)
-
-````
-Depends on: none
-Agent: be-dotnet · Stack: be
-
-You are `be-dotnet`. Task B1 of docs/plans/027-dotnet-port-test-repository.md: create Tcms.Repository, scaffold its
-19 tables, and register the case and suite review subjects. Plan 026 must be filed before you start.
-
-Read, in this order:
-1. CLAUDE.md, then docs/agent-context/be-dotnet.md ("Layout", "Entities").
-2. Plan 026's Status (its starting facts for 027) and its "## Decisions" — docs/plans/implemented/026-dotnet-port-identity-and-access.md.
-   Where they contradict this prompt, they win: record each difference as a dated D<n> in this plan and rewrite
-   the affected prompt blocks below (026 D1).
-3. This plan: §1, §3 (the ports table), §5, D1, D4, D9, task B1, and "Close-out — every task". Plan 025 D16,
-   D27–D29 (docs/plans/implemented/025-dotnet-backend-foundation.md).
-4. backend-dotnet/tools/scaffold.sh, tools/Tcms.Scaffold/TcmsPluralizer.cs,
-   tools/Tcms.Scaffold/CodeTemplates/EFCore/EntityTypeConfiguration.t4, tests/Tcms.ArchitectureTests/ModuleRules.cs,
-   src/Tcms.Project (IReviewSubjectDirectory and how 026 B8 resolves it), and one of 026's Add<Module>()
-   registrations as the pattern.
-5. backend/src/main/java/com/tcms/repository/CaseReviewSubjects.java, SuiteReviewSubjects.java, and the 19 entity
-   classes for their names.
-
-Deliverable: src/Tcms.Repository exists with AddRepository() called by TcmsApp, registering its assembly as a model
-module. Tables scaffolded by:
-  tools/scaffold.sh Repository ai_proposal case_automation_tag case_classification case_condition case_condition_optout case_doc_link case_flake case_health case_tag condition suite suite_case suite_condition suite_tag_rule suite_version test_case test_case_draft test_case_version test_step
-CaseReviewSubjects and SuiteReviewSubjects implement IReviewSubjectDirectory (live-in-project lookup → key and
-title), registered with services.TryAddEnumerable(ServiceDescriptor.Scoped<IReviewSubjectDirectory, …>()).
-tests/Tcms.Repository.UnitTests exists in Tcms.slnx with a registration test. SchemaModelTests stays green. 026's
-Awaits-027 tests pass when run by category.
-
-Traps:
-- A Java entity name that differs from EF's singular is a row in TcmsPluralizer.JavaNames, never a hand edit of a
-  scaffolded file (025 D29).
-- test_case.search_vector and condition.search_vector are GENERATED ALWAYS (V1:899, :970): the scaffolded
-  configuration must map them computed and stored; if it does not, add the template rule and re-scaffold (D9).
-- No navigations (025 D27): the Java has none in this module (D4).
-- Composite-id classes (CaseTagId, CaseClassificationId, CaseConditionOptoutId, SuiteCaseId, SuiteTagRuleId,
-  TestCaseDraftId) become `dropped` ledger rows: "EF composite key".
-- Do not remove the Awaits-027 category: that is Q1's edit.
-
-Gate (own tests): from backend-dotnet/, `dotnet build Tcms.slnx`, `dotnet format Tcms.slnx --verify-no-changes`,
-`dotnet test tests/Tcms.Repository.UnitTests`, `dotnet test tests/Tcms.ArchitectureTests`, `dotnet test
-tests/Tcms.IntegrationTests --filter "FullyQualifiedName~Schema"`, `dotnet test tests/Tcms.IntegrationTests --filter
-"TestCategory=Awaits-027"` (green), the coverage floor (plan 025 §4's reportgenerator command) over the two subject
-files, from the repo root `uv run scripts/dotnet-port/check.py`. Do not run the unfiltered suite.
-
-Not in B1: any endpoint; any entity behaviour beyond the two subjects (B2–B8); removing Awaits-027 (Q1).
-
-Commit: `feat(dotnet): repository project, tables and review subjects (027 B1)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### Q1 — Suites, proven against Java; 026's Awaits-027 removed (qa-api-dotnet, qa)
 
@@ -892,7 +881,11 @@ Read, in this order:
 Deliverable: in tests/Tcms.IntegrationTests/Repository/, SuiteWriteEndpointTests, SuiteEndpointTests and
 SuiteCompositionVersionTests, each citing its Java class. BothBackends tests pass against Java in compose; on .NET
 every test is red on 501 or NotImplementedException and nothing else. [Category("Awaits-027")] is removed from every
-test 026 wrote (`grep -rn 'Awaits-027' backend-dotnet/tests`), and those tests are green on .NET.
+test 026 wrote (`grep -rn 'Awaits-027' backend-dotnet/tests`). Of the seven (plan D10): the four
+ReviewSubjectDirectoryTests are green on .NET; Ladders_Should_WriteTheSameRecord_When_ASuiteIsSubmittedOnItsOwnLadder
+(B2) and Ladders_Should_OpenOneReviewPerCaseAndCloseExactlyThose_When_CasesMoveInBulk (B6) stay red on 501 until then;
+OptIn_Should_RecordOnlyTheEnabledType_When_OnlyPlansAreReviewed carries Awaits-028 as well, so remove only
+Awaits-027 from it and it stays awaiting 028.
 
 Build:
 - Delete the Awaits-027 attribute only, never the test body (026 D3). As built lists the classes and the count.
@@ -908,8 +901,8 @@ Gate (own tests): from the repo root `cp -n .env.example .env && docker compose 
 `TCMS_TEST_TARGET=java dotnet test tests/Tcms.IntegrationTests --filter
 "FullyQualifiedName~.Repository.Suite&TestCategory=BothBackends"` (all pass); `dotnet test tests/Tcms.IntegrationTests
 --filter "FullyQualifiedName~.Repository."` (red only on 501/NotImplementedException — classify from the TRX);
-`dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Project.Review&TestCategory!~Awaits"` (green);
-`docker compose down` (`-v` only if you created .env, and then delete it). Do not run the unfiltered suite.
+`dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Project.Review&TestCategory!~Awaits"` (green but the two de-awaited tests above,
+red on 501 until B2 and B6); `docker compose down` (`-v` only if you created .env, and then delete it). Do not run the unfiltered suite.
 
 Not in Q1: making any suite test green (B2).
 
@@ -1150,7 +1143,7 @@ Build:
 - The recompute and its fact sources (CaseHealthRecomputeService, ExecutionFacts, ApprovalFacts, ConditionDrift,
   SpecLinkage, OwnerStanding, CaseCompleteness, CaseHealthProperties) are reached through interfaces declared in
   src/Tcms.Repository/Health/ with Pending* implementations throwing NotImplementedException("B8"), registered by
-  AddRepository(), or through a Harness/CaseHealthBinding that B8 binds where an interface would invent a shape
+  AddTcmsRepository() (D11), or through a Harness/CaseHealthBinding that B8 binds where an interface would invent a shape
   early (025 D32). Record which in As built.
 
 Traps:
@@ -1208,8 +1201,8 @@ Traps:
 Gate (own tests): from backend-dotnet/, `dotnet build Tcms.slnx`, `dotnet format Tcms.slnx --verify-no-changes`,
 `dotnet test tests/Tcms.Repository.UnitTests`, `dotnet test tests/Tcms.ArchitectureTests`, `dotnet test
 tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Repository.Suite&TestCategory!~Awaits"`, `dotnet test
-tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Project.Review&TestCategory!~Awaits"`, the coverage floor
-over the files B2 touched, from the repo root `uv run scripts/dotnet-port/check.py`. Do not run the unfiltered suite.
+tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Project.Review&TestCategory!~Awaits&FullyQualifiedName!~MoveInBulk"` (the bulk test is B6's, D10),
+the coverage floor over the files B2 touched, from the repo root `uv run scripts/dotnet-port/check.py`. Do not run the unfiltered suite.
 
 Not in B2: cases (B3–B8); the conditions library (B6).
 

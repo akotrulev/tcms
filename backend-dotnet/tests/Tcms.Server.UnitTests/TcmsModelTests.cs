@@ -32,6 +32,10 @@ public sealed class TcmsModelTests
             "project", "project_settings", "project_repository", "case_status", "classification_dimension",
             "classification_value", "review", "review_assignment", "review_comment", "review_participation",
             "sso_login_attempt", "social_login_attempt",
+            "ai_proposal", "case_automation_tag", "case_classification", "case_condition", "case_condition_optout",
+            "case_doc_link", "case_flake", "case_health", "case_tag", "condition", "suite", "suite_case",
+            "suite_condition", "suite_tag_rule", "suite_version", "test_case", "test_case_draft", "test_case_version",
+            "test_step",
         }));
     }
 
@@ -52,6 +56,10 @@ public sealed class TcmsModelTests
             "team", "team_membership", "api_token",
             "project", "project_settings", "project_repository", "case_status", "classification_dimension",
             "classification_value", "review", "review_assignment", "review_comment", "review_participation",
+            "ai_proposal", "case_automation_tag", "case_classification", "case_condition", "case_condition_optout",
+            "case_doc_link", "case_flake", "case_health", "case_tag", "condition", "suite", "suite_case",
+            "suite_condition", "suite_tag_rule", "suite_version", "test_case", "test_case_draft", "test_case_version",
+            "test_step",
         }));
     }
 }
