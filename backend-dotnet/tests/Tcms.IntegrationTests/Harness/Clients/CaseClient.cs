@@ -245,6 +245,78 @@ public sealed class CaseClient(ApiClient api, string token)
             Authorized(new RestRequest($"/api/v1/projects/{projectId:D}/cases/{caseId:D}/attachments/{attachmentId:D}", Method.Delete)),
             cancellationToken);
 
+    /// <summary>
+    /// <c>POST …/cases/parse-gherkin</c> with <paramref name="text"/> as the body under <paramref name="contentType"/> (plan 027 Q5): the
+    /// operation reads <c>text/plain</c>, so the pasted scenario goes out as it is typed, never inside a JSON string.
+    /// </summary>
+    public Task<RestResponse> ParseGherkinRawAsync(Guid projectId, string text, string contentType, CancellationToken cancellationToken) =>
+        api.ExecuteAsync(
+            Authorized(new RestRequest($"/api/v1/projects/{projectId:D}/cases/parse-gherkin", Method.Post).AddStringBody(text, contentType)),
+            cancellationToken);
+
+    /// <summary>The same as <c>text/plain</c>, which is what the paste dialog sends.</summary>
+    public Task<RestResponse> ParseGherkinRawAsync(Guid projectId, string text, CancellationToken cancellationToken) =>
+        ParseGherkinRawAsync(projectId, text, ContentType.Plain, cancellationToken);
+
+    public async Task<GherkinParseResult> ParseGherkinAsync(Guid projectId, string text, HttpStatusCode expected, CancellationToken cancellationToken)
+    {
+        var response = await ParseGherkinRawAsync(projectId, text, cancellationToken);
+        Assert.That(response.StatusCode, Is.EqualTo(expected), $"POST /api/v1/projects/{projectId}/cases/parse-gherkin: {response.Content}");
+        return ApiClient.Deserialize<GherkinParseResult>(response);
+    }
+
+    /// <summary><c>POST …/cases/render-gherkin</c> with <paramref name="body"/> as written under <paramref name="contentType"/> (plan 027 Q5): the render reads JSON and answers text.</summary>
+    public Task<RestResponse> RenderGherkinRawAsync(Guid projectId, string body, string contentType, CancellationToken cancellationToken) =>
+        api.ExecuteAsync(
+            Authorized(new RestRequest($"/api/v1/projects/{projectId:D}/cases/render-gherkin", Method.Post).AddStringBody(body, contentType)),
+            cancellationToken);
+
+    public Task<RestResponse> RenderGherkinRawAsync(Guid projectId, CaseBody body, CancellationToken cancellationToken) =>
+        RenderGherkinRawAsync(projectId, body?.ToJson() ?? throw new ArgumentNullException(nameof(body)), ContentType.Json, cancellationToken);
+
+    /// <summary>Renders <paramref name="body"/> and returns the document, as text.</summary>
+    public async Task<string> RenderGherkinAsync(Guid projectId, CaseBody body, HttpStatusCode expected, CancellationToken cancellationToken)
+    {
+        var response = await RenderGherkinRawAsync(projectId, body, cancellationToken);
+        Assert.That(response.StatusCode, Is.EqualTo(expected), $"POST /api/v1/projects/{projectId}/cases/render-gherkin: {response.Content}");
+        return ApiClient.Body(response);
+    }
+
+    /// <summary><c>GET …/cases/{caseId}/feature</c> (plan 027 Q5): the case as a <c>.feature</c> file, <c>text/plain</c>; the client says it accepts that, as RestSharp's default <c>Accept</c> is JSON and the operation answers 406 to it.</summary>
+    public Task<RestResponse> FeatureRawAsync(Guid projectId, Guid caseId, CancellationToken cancellationToken) =>
+        api.ExecuteAsync(
+            Authorized(new RestRequest($"/api/v1/projects/{projectId:D}/cases/{caseId:D}/feature").AddOrUpdateHeader("Accept", ContentType.Plain)),
+            cancellationToken);
+
+    /// <summary>The document of <see cref="FeatureRawAsync"/>, as text.</summary>
+    public async Task<string> FeatureAsync(Guid projectId, Guid caseId, HttpStatusCode expected, CancellationToken cancellationToken)
+    {
+        var response = await FeatureRawAsync(projectId, caseId, cancellationToken);
+        Assert.That(response.StatusCode, Is.EqualTo(expected), $"GET /api/v1/projects/{projectId}/cases/{caseId}/feature: {response.Content}");
+        return ApiClient.Body(response);
+    }
+
+    /// <summary><c>PUT …/cases/{caseId}/status</c> with <paramref name="body"/> as written (plan 027 Q5): the Java sends <c>{"status": …}</c>, a value the ladder does not have included.</summary>
+    public Task<RestResponse> SetStatusRawAsync(Guid projectId, Guid caseId, string body, CancellationToken cancellationToken) =>
+        api.ExecuteAsync(
+            Authorized(new RestRequest($"/api/v1/projects/{projectId:D}/cases/{caseId:D}/status", Method.Put).AddStringBody(body, ContentType.Json)),
+            cancellationToken);
+
+    /// <summary><c>POST …/cases/bulk</c> with <paramref name="body"/> as written (plan 027 Q5): a body that leaves <c>dryRun</c> out, or sends <c>ownerId: null</c>, which a typed operation cannot say.</summary>
+    public Task<RestResponse> BulkJsonRawAsync(Guid projectId, CaseBody body, CancellationToken cancellationToken) =>
+        api.ExecuteAsync(
+            Authorized(
+                new RestRequest($"/api/v1/projects/{projectId:D}/cases/bulk", Method.Post)
+                    .AddStringBody(body?.ToJson() ?? throw new ArgumentNullException(nameof(body)), ContentType.Json)),
+            cancellationToken);
+
+    public async Task<BulkResult> BulkJsonAsync(Guid projectId, CaseBody body, HttpStatusCode expected, CancellationToken cancellationToken)
+    {
+        var response = await BulkJsonRawAsync(projectId, body, cancellationToken);
+        Assert.That(response.StatusCode, Is.EqualTo(expected), $"POST /api/v1/projects/{projectId}/cases/bulk: {response.Content}");
+        return ApiClient.Deserialize<BulkResult>(response);
+    }
+
     private RestRequest Authorized(RestRequest request) =>
         token.Length > 0 ? request.AddHeader("Authorization", $"Bearer {token}") : request;
 }

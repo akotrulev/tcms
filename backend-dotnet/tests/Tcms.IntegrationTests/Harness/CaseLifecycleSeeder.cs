@@ -5,7 +5,8 @@ namespace Tcms.IntegrationTests.Harness;
 /// <c>Banking</c> project, granted to the lead (Test Lead), the engineer and the colleague (Test Engineers), the viewer, the
 /// robot (Automation Service) and the admin (Company Admin, and Test Engineer on the project too), its <c>Locked</c> project,
 /// granted to nobody, and Umbra's one, where the outsider is a Test Lead; the no-grant member holds nothing. Banking has the suites
-/// <c>Payments</c> and <c>Refunds</c>, Locked and Umbra one each. Each class adds the cases its Java fixture wrote.
+/// <c>Payments</c> and <c>Refunds</c>, Locked and Umbra one each (all four ids are empty when a class asks for none, as the
+/// feature import's does: its Java fixture counts suites). Each class adds the cases its Java fixture wrote.
 /// </summary>
 public sealed record CaseLifecycleWorld(
     Guid Acme,
@@ -28,7 +29,14 @@ public sealed record CaseLifecycleWorld(
 
 public sealed class CaseLifecycleSeeder(Seed seed)
 {
-    public async Task<CaseLifecycleWorld> SeedAsync(string projectKeyPrefix, CancellationToken cancellationToken)
+    public Task<CaseLifecycleWorld> SeedAsync(string projectKeyPrefix, CancellationToken cancellationToken) =>
+        BuildAsync(projectKeyPrefix, true, cancellationToken);
+
+    /// <summary>The same companies, people and grants with no suite at all (every suite id of the world is empty).</summary>
+    public Task<CaseLifecycleWorld> SeedWithoutSuitesAsync(string projectKeyPrefix, CancellationToken cancellationToken) =>
+        BuildAsync(projectKeyPrefix, false, cancellationToken);
+
+    private async Task<CaseLifecycleWorld> BuildAsync(string projectKeyPrefix, bool withSuites, CancellationToken cancellationToken)
     {
         var acme = await seed.NamedCompanyAsync("Acme", cancellationToken);
         var umbra = await seed.NamedCompanyAsync("Umbra", cancellationToken);
@@ -67,10 +75,10 @@ public sealed class CaseLifecycleSeeder(Seed seed)
         await seed.ProjectDefaultsAsync(acme, locked, cancellationToken);
         await seed.ProjectDefaultsAsync(umbra, umbraBanking, cancellationToken);
 
-        var payments = await seed.SuiteAsync(acme, banking, new SuiteRow("TS-1", 1, "Payments", "APPROVED"), cancellationToken);
-        var refunds = await seed.SuiteAsync(acme, banking, new SuiteRow("TS-2", 2, "Refunds", "APPROVED"), cancellationToken);
-        var lockedSuite = await seed.SuiteAsync(acme, locked, new SuiteRow("TS-3", 3, "Internal", "APPROVED"), cancellationToken);
-        var umbraSuite = await seed.SuiteAsync(umbra, umbraBanking, new SuiteRow("TS-1", 1, "Payments", "APPROVED"), cancellationToken);
+        var payments = withSuites ? await seed.SuiteAsync(acme, banking, new SuiteRow("TS-1", 1, "Payments", "APPROVED"), cancellationToken) : Guid.Empty;
+        var refunds = withSuites ? await seed.SuiteAsync(acme, banking, new SuiteRow("TS-2", 2, "Refunds", "APPROVED"), cancellationToken) : Guid.Empty;
+        var lockedSuite = withSuites ? await seed.SuiteAsync(acme, locked, new SuiteRow("TS-3", 3, "Internal", "APPROVED"), cancellationToken) : Guid.Empty;
+        var umbraSuite = withSuites ? await seed.SuiteAsync(umbra, umbraBanking, new SuiteRow("TS-1", 1, "Payments", "APPROVED"), cancellationToken) : Guid.Empty;
 
         return new CaseLifecycleWorld(
             acme, umbra, banking, locked, umbraBanking, lead, engineer, colleague, viewer, noGrant, robot, admin, outsider, payments, refunds,

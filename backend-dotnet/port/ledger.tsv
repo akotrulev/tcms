@@ -2689,15 +2689,15 @@ com.tcms.repository.CaseAttachmentEndpointTest.Scoping	repository	pending
 com.tcms.repository.CaseAttachmentEndpointTest.Detail	repository	pending		
 com.tcms.repository.CaseAttachmentEndpointTest.Writes	repository	pending		
 com.tcms.repository.CaseAttachmentEndpointTest.OwnerTypes	repository	pending		
-com.tcms.repository.CaseBulkEndpointTest	repository	pending		
-com.tcms.repository.CaseBulkEndpointTest.SingleCaseStatus	repository	pending		
-com.tcms.repository.CaseBulkEndpointTest.TheApproveGate	repository	pending		
-com.tcms.repository.CaseBulkEndpointTest.TheStateMachine	repository	pending		
-com.tcms.repository.CaseBulkEndpointTest.PreviewAndAccounting	repository	pending		
-com.tcms.repository.CaseBulkEndpointTest.Versions	repository	pending		
-com.tcms.repository.CaseBulkEndpointTest.TheOtherActions	repository	pending		
-com.tcms.repository.CaseBulkEndpointTest.RequestValidation	repository	pending		
-com.tcms.repository.CaseBulkEndpointTest.AuditRow	repository	pending		
+com.tcms.repository.CaseBulkEndpointTest	repository	ported	Tcms.IntegrationTests.Repository.CaseBulkEndpointTests	BothBackends, proven on Java (61); groups -> name prefixes SingleCaseStatus->Single_, TheApproveGate->ApproveGate_, TheStateMachine->Ladder_, PreviewAndAccounting->Accounting_, Versions->Versions_, TheOtherActions->Argument_, RequestValidation->Request_; Gate_ added for the two 401s (027 Q5)
+com.tcms.repository.CaseBulkEndpointTest.SingleCaseStatus	repository	ported	Tcms.IntegrationTests.Repository.CaseBulkEndpointTests	nested group, same class, name prefix (027 Q5)
+com.tcms.repository.CaseBulkEndpointTest.TheApproveGate	repository	ported	Tcms.IntegrationTests.Repository.CaseBulkEndpointTests	nested group, same class, name prefix (027 Q5)
+com.tcms.repository.CaseBulkEndpointTest.TheStateMachine	repository	ported	Tcms.IntegrationTests.Repository.CaseBulkEndpointTests	nested group, same class, name prefix (027 Q5)
+com.tcms.repository.CaseBulkEndpointTest.PreviewAndAccounting	repository	ported	Tcms.IntegrationTests.Repository.CaseBulkEndpointTests	nested group, same class, name prefix (027 Q5)
+com.tcms.repository.CaseBulkEndpointTest.Versions	repository	ported	Tcms.IntegrationTests.Repository.CaseBulkEndpointTests	nested group, same class, name prefix (027 Q5)
+com.tcms.repository.CaseBulkEndpointTest.TheOtherActions	repository	ported	Tcms.IntegrationTests.Repository.CaseBulkEndpointTests	nested group, same class, name prefix (027 Q5)
+com.tcms.repository.CaseBulkEndpointTest.RequestValidation	repository	ported	Tcms.IntegrationTests.Repository.CaseBulkEndpointTests	nested group, same class, name prefix (027 Q5)
+com.tcms.repository.CaseBulkEndpointTest.AuditRow	repository	dropped		test-local record the Java read rows into; the harness reads them as StoredAudit (CaseWriteProbe, 027 Q3)
 com.tcms.repository.CaseCloneEndpointTest	repository	ported	Tcms.IntegrationTests.Repository.CaseCloneEndpointTests	BothBackends, proven on Java (24); groups -> name prefixes Gates->Gate_, Copying->Copying_, Stripping->Stripping_, Files->Files_, Replay->Replay_ (027 Q4)
 com.tcms.repository.CaseCloneEndpointTest.Gates	repository	ported	Tcms.IntegrationTests.Repository.CaseCloneEndpointTests	nested group, same class, name prefix (027 Q4)
 com.tcms.repository.CaseCloneEndpointTest.Copying	repository	ported	Tcms.IntegrationTests.Repository.CaseCloneEndpointTests	nested group, same class, name prefix (027 Q4)
@@ -2739,12 +2739,12 @@ com.tcms.repository.CaseEditTest.TheFirstStepCannotContinueNothing	repository	pe
 com.tcms.repository.CaseEditTest.OneDataSpellingPerStep	repository	pending		
 com.tcms.repository.CaseEditTest.TheProcedureRule	repository	pending		
 com.tcms.repository.CaseEditTest.TheEditItself	repository	pending		
-com.tcms.repository.CaseGherkinEndpointTest	repository	pending		
-com.tcms.repository.CaseGherkinEndpointTest.Rendering	repository	pending		
-com.tcms.repository.CaseGherkinEndpointTest.Parsing	repository	pending		
-com.tcms.repository.CaseGherkinEndpointTest.RefusalLines	repository	pending		
-com.tcms.repository.CaseGherkinEndpointTest.RenderingADraft	repository	pending		
-com.tcms.repository.CaseGherkinEndpointTest.RoundTrip	repository	pending		
+com.tcms.repository.CaseGherkinEndpointTest	repository	ported	Tcms.IntegrationTests.Repository.CaseGherkinEndpointTests	BothBackends, proven on Java (29); groups -> name prefixes Rendering->Rendering_, Parsing->Parsing_, RefusalLines->RefusalLine_, RenderingADraft->RenderingADraft_, RoundTrip->RoundTrip_; Gate_ for the 404 and 401 tests (027 Q5)
+com.tcms.repository.CaseGherkinEndpointTest.Rendering	repository	ported	Tcms.IntegrationTests.Repository.CaseGherkinEndpointTests	nested group, same class, name prefix (027 Q5)
+com.tcms.repository.CaseGherkinEndpointTest.Parsing	repository	ported	Tcms.IntegrationTests.Repository.CaseGherkinEndpointTests	nested group, same class, name prefix (027 Q5)
+com.tcms.repository.CaseGherkinEndpointTest.RefusalLines	repository	ported	Tcms.IntegrationTests.Repository.CaseGherkinEndpointTests	nested group, same class, name prefix (027 Q5)
+com.tcms.repository.CaseGherkinEndpointTest.RenderingADraft	repository	ported	Tcms.IntegrationTests.Repository.CaseGherkinEndpointTests	nested group, same class, name prefix (027 Q5)
+com.tcms.repository.CaseGherkinEndpointTest.RoundTrip	repository	ported	Tcms.IntegrationTests.Repository.CaseGherkinEndpointTests	nested group, same class, name prefix (027 Q5)
 com.tcms.repository.CaseHealthAttributesTest	repository	pending		
 com.tcms.repository.CaseHealthRecomputeTest	repository	pending		
 com.tcms.repository.CaseHealthRecomputeTest.Signals	repository	pending		
@@ -2818,10 +2818,10 @@ com.tcms.repository.DashboardEndpointTest.ByOwner	repository	pending
 com.tcms.repository.DashboardEndpointTest.Automation	repository	pending		
 com.tcms.repository.DashboardEndpointTest.Activity	repository	pending		
 com.tcms.repository.DashboardEndpointTest.FilterKeysAreBound	repository	pending		
-com.tcms.repository.FeatureImportTest	repository	pending		
-com.tcms.repository.FeatureImportTest.Preview	repository	pending		
-com.tcms.repository.FeatureImportTest.TheGate	repository	pending		
-com.tcms.repository.FeatureImportTest.Apply	repository	pending		
+com.tcms.repository.FeatureImportTest	repository	ported	Tcms.IntegrationTests.Repository.FeatureImportTests	BothBackends, proven on Java (32); groups -> name prefixes Preview->Preview_, TheGate->Gate_, Apply->Apply_ (027 Q5)
+com.tcms.repository.FeatureImportTest.Preview	repository	ported	Tcms.IntegrationTests.Repository.FeatureImportTests	nested group, same class, name prefix (027 Q5)
+com.tcms.repository.FeatureImportTest.TheGate	repository	ported	Tcms.IntegrationTests.Repository.FeatureImportTests	nested group, same class, name prefix (027 Q5)
+com.tcms.repository.FeatureImportTest.Apply	repository	ported	Tcms.IntegrationTests.Repository.FeatureImportTests	nested group, same class, name prefix (027 Q5)
 com.tcms.repository.GherkinScenariosTest	repository	pending		
 com.tcms.repository.GherkinScenariosTest.RoundTrip	repository	pending		
 com.tcms.repository.GherkinScenariosTest.Constructs	repository	pending		

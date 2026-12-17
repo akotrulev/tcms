@@ -1,15 +1,15 @@
 <!-- orientation-cache v1 -->
 # qa-api-dotnet — orientation cache
 
-**Last verified:** 2026-12-17 (027 Q4)
-**Baseline commit:** `71819752` (027 Q3; 027 Q4's work sits uncommitted on top; the queue commits it)
+**Last verified:** 2026-12-17 (027 Q5)
+**Baseline commit:** `42bd35bb` (027 Q4; 027 Q5's work sits uncommitted on top; the queue commits it)
 **Fingerprints (sha256, first 12):** `backend-dotnet/global.json` d0f5d4db736c ·
 `backend-dotnet/Directory.Build.props` dcd495929003 · `backend-dotnet/Directory.Packages.props` 8891a0ad42da (026 B3–B5 added src packages only; the test lane above is unchanged) ·
-`backend-dotnet/tests/Tcms.IntegrationTests/Tcms.IntegrationTests.csproj` 4889cd3c4639
+`backend-dotnet/tests/Tcms.IntegrationTests/Tcms.IntegrationTests.csproj` eecdfb6f4d89 (Q5 added the `.feature` copy item)
 
 Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-dotnet-backend-foundation.md`
 (§5, D10, D17, D30–D35, Q1's and Q2's As built) and `docs/plans/implemented/026-dotnet-port-identity-and-access.md` (D12–D17,
-Q1–Q3's As built) and `docs/plans/027-dotnet-port-test-repository.md` (Q1–Q4's As built, D13–D17) outrank it. `backend/` is the Java backend — read it, never edit it.
+Q1–Q3's As built) and `docs/plans/027-dotnet-port-test-repository.md` (Q1–Q5's As built, D13–D19) outrank it. `backend/` is the Java backend — read it, never edit it.
 
 ## Version lane
 - `net10.0`, SDK 10.0.405 (`backend-dotnet/global.json`); central package management, warnings are errors,
@@ -68,6 +68,9 @@ Q1–Q3's As built) and `docs/plans/027-dotnet-port-test-repository.md` (Q1–Q4
   …StepSuggestionEndpoint)&TestCategory=BothBackends"` — 131 (24 delete, 19 quarantine, 24 clone, 28 draft, 23 version, 13 step suggestion), all pass on compose. On .NET `… --filter
   "FullyQualifiedName~.Repository."` is 597: 582 red on `But was: NotImplemented`, 15 green (anonymous 401: 9 + Q4's six, one per class). ~19 s. A test that reads only the database or
   only asserts "nothing contains X" is green on the stub: give it a control request that must succeed (Q4 did both).
+- 027 Q5's Gherkin, import and bulk: `TCMS_TEST_TARGET=java … --filter "(FullyQualifiedName~.Repository.CaseGherkinEndpoint|…FeatureImport|…CaseBulkEndpoint)&TestCategory=BothBackends"` — 122 (29 Gherkin, 32 import,
+  61 bulk), all pass on compose. On .NET `… --filter "FullyQualifiedName~.Repository."` is 719: 698 red on `NotImplemented`, 21 green (anonymous 401: 15 + Q5's six). ~21 s. `.Repository.CaseBulkEndpoint…Single_`
+  (12 of them, all but `…WhereTheBulkPathSkips`) are B4's to turn green (D18).
 - Classify reds from a TRX (`--logger "trx;LogFileName=/tmp/x.trx"`), not the console tail.
 
 ## Seams (tests/Tcms.IntegrationTests)
@@ -180,6 +183,12 @@ Q1–Q3's As built) and `docs/plans/027-dotnet-port-test-repository.md` (Q1–Q4
   `VersionRowCountAsync`, `AttachmentsOfAsync` → `StoredAttachment`; `StoredAudit.ChangeString`; `CaseClient` + `QuarantineRawAsync/QuarantineAsync`, `CloneRawAsync/CloneAsync`, `VersionsRawAsync/VersionsAsync`,
   `DraftRawAsync/DraftAsync`, `BufferDraftRawAsync/BufferDraftAsync`, `DiscardDraftRawAsync`, `AttachRawAsync/AttachAsync` (multipart `file`), `AttachmentContentRawAsync`, `RemoveAttachmentRawAsync`;
   `Api.StepSuggestions(token)`; `Dtos/CaseDraftDto` (lenient content), `DraftBodies` (`Titled`, `HalfWritten`, `WithSteps`, `OverTheCeiling`, `CaseEdit`), `CloneBodies`.
+- 027 Q5 seams: `CaseGherkinSeeder` (+`LegacyBlob`), `CaseBulkSeeder` (cases `TC-1`…`TC-7` by role: draft, in-review, approved, mobile, second draft, declined, stub; `DraftStep`), `FeatureImportSeeder` (five suites,
+  orphan `TC-900`, sibling `TC-901` in project `FPAY`, a custom role without `library:manage`: drop it in `[TearDown]` with `Seed.DropCustomRoleAsync`); `CaseLifecycleSeeder.SeedWithoutSuitesAsync`; `Seed.Import.cs`
+  (`CaseRenameAsync`, `CaseLifecycleAsync`, `CustomRoleAsync`); `CaseWriteProbe` + `RowCountAsync(table)`, `CaseIdOfAutomationKeyAsync`, `ImportedOfAsync`, `ImportedAutomationKeysAsync`, `OptOutCountOfAsync`,
+  `ConditionCountOfAsync`, `AuditActionsAsync` (oldest first), `StoredAudit.Id`; `CaseClient` `ParseGherkin*` (text/plain), `RenderGherkin*`, `Feature*` (sends `Accept: text/plain`), `SetStatusRawAsync`, `BulkJson*`;
+  `Api.FeatureImports(token)`; bodies `BulkBodies`, `ImportBodies`, `GherkinBodies` (all over `CaseBody`); `ImportPlanRows`, `FeatureText.MatchedInOrder`; `FeatureFixtures.Text(name)` reads the eight
+  `.feature` files under `Repository/Features/import` (csproj `<None Update … CopyToOutputDirectory>`); `ApiClient.Header` includes content headers.
 - `Seed`: company, project, suite, case, company/project defaults, user, `SignInUserAsync(password)`; each
   company-owned insert sets the GUC in its own transaction.
 - Schema: `CatalogProbe` (superuser catalogue reads), `SqlSession` (per-role session with params), `MappedModel`
@@ -197,6 +206,11 @@ Q1–Q3's As built) and `docs/plans/027-dotnet-port-test-repository.md` (Q1–Q4
   writes no `case_flake` row; a clone replay is `200`, an `AUTOMATED` source clones as `TO_BE_AUTOMATED` with no key; versions of a case with no history are `200 []`, of a deleted case `404` with no body.
 - The generated `CaseDraft.Content` is a whole `TestCaseInput` (required enums): a draft fragment does not read as one, use `CaseDraftDto`. Compose's blob root is unreachable from the harness: a
   file whose bytes are gone is a row over a key nothing stored.
+- Java's Gherkin/import/bulk answers, literally: the four refusals are `400` with `type` `gherkin-syntax|-outline|-many-scenarios|-empty` and `errors.text[0]`, `line` 4/3/4/absent; `413 payload-too-large` over 256 KiB;
+  `GET …/feature` is `406` to RestSharp's default `Accept` (send `text/plain`) and carries `Content-Disposition: inline; filename="<case key>.feature"`; an import by a `case:read`-only caller is `200` with every row
+  `needs case:create`; bulk `skipped[].key` is the display key, or the id's text for an id that is no case of the project; a stale-status or missing-`case:approve` edge is a skipped row in bulk and `403` on `PUT …/status`.
+- A test name containing `drops`/`Ops` joins the 025 `~Ops` filter (Q5 renamed `…TheFileDropsIt`); check `--list-tests` for that filter still shows 175.
+- RestSharp's default `Accept` is JSON: an operation producing `text/plain` answers it `406` before auth or routing matters (the sibling-project 404 read as 406 until the client said `text/plain`).
 - A test name containing `OpS` (`NoOpSave`, Q3) joins the 025 `~Ops` filter: `--list-tests` for it shows 175, not 172.
 - A new `Seed`-heavy fixture is fine now; a per-statement `new NpgsqlConnection(Suite.OwnerConnectionString)` outside `Seed`/the probes is the ephemeral-port hazard (D16).
 - The owner is policed by FORCE RLS: seeding a company-owned row needs `set_config('app.current_company', …, true)` in its transaction.

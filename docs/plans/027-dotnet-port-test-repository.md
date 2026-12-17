@@ -6,12 +6,13 @@ steps, versions, drafts, quarantine, clone, attachments, conditions, bulk edits,
 operations this module owns answers for real on .NET, the case and suite review subjects are registered with
 `Tcms.Project`, and none of the 38 is left on the `501` stub.
 
-**Status:** B1, Q1, Q2, Q3 and Q4 built (2026-12-17); next: Q5. `Tcms.Repository` and `Tcms.Repository.UnitTests` exist, the 19 tables are
+**Status:** B1 and Q1–Q5 built (2026-12-17); next: Q6. `Tcms.Repository` and `Tcms.Repository.UnitTests` exist, the 19 tables are
 scaffolded, and the case and suite review subjects are registered (B1 As built; D10–D12). Q1 ported the three Java suite test classes
 (141 tests, proven on Java: 141/141), removed `Awaits-027` from 026's tests and left 138 of them red on 501 on .NET (D13, D14). Q2 ported
 the four case-read classes (list, search, detail, tags: 170 tests, proven on Java: 170/170) (D15). Q3 ported the case create and update classes
 (55 + 100 tests, proven on Java: 155/155) after `Seed` learned to pool its connections (D16). Q4 ported the six case lifecycle and helper classes (delete, quarantine, clone,
-draft, version, step suggestion: 131 tests, proven on Java: 131/131); on .NET `.Repository.` is 597 tests, 582 red on `NotImplemented` and 15 anonymous-401 green (D17). Unverified: that 026's `GET /projects` `caseCount` agrees with the list's total (Q2 As
+draft, version, step suggestion: 131 tests, proven on Java: 131/131); on .NET `.Repository.` is 597 tests, 582 red on `NotImplemented` and 15 anonymous-401 green (D17). Q5 ported the Gherkin, feature import and bulk classes (29 + 32 + 61 = 122 tests, proven on Java: 122/122, twice); on .NET `.Repository.` is
+719 tests, 698 red on `NotImplemented` and 21 anonymous-401 green (D19), and B4's gate now carries the `PUT …/status` tests that live in the bulk class (D18). Unverified: that 026's `GET /projects` `caseCount` agrees with the list's total (Q2 As
 built). The Java backend at `1564e33d` and its tests are the specification. It is not edited by any task here. Plan 026 is filed; its
 starting facts held and its decisions are read, not re-decided (026 D1).
 
@@ -372,6 +373,18 @@ answer `401` on .NET already because the deny-by-default policy answers before t
 assert what the API shows (the clone's content endpoint serves the source's bytes, its row has another key and the same checksum, deleting the clone's file leaves the source's readable) and seed
 the orphan as a row over a key nothing stored. What is lost: the assertion that the clone's key exists in the store is the content endpoint answering `200` with the bytes.
 
+**D18 — B4's gate carries the `PUT …/status` tests of the bulk class (Q5, 2026-12-17).** `PUT /projects/{projectId}/cases/{caseId}/status` is B4's operation (§3), but the Java's only tests
+for it are the `SingleCaseStatus` group of `CaseBulkEndpointTest`, which Q5 ported into `CaseBulkEndpointTests` (`Single_`), and B6's gate is the first that runs that class. Reading 1: leave
+B4's gate as it is, so the status endpoint ships with no passing proof until B6, and a ladder defect in `CaseStatusService` reads as a B6 failure. Reading 2, **chosen**: B4's gate adds
+`(FullyQualifiedName~.Repository.CaseBulkEndpoint&FullyQualifiedName~.Single_&FullyQualifiedName!~WhereTheBulkPathSkips)` — 12 tests that seed by SQL and drive nothing but the status endpoint; the
+thirteenth drives the bulk endpoint as well and waits for B6. B4's task block and prompt are rewritten; B6's gate (`.Repository.` whole) is unchanged.
+
+**D19 — Six more anonymous-401 tests are green on .NET already, and the feature GET names its `Accept` (Q5, 2026-12-17).** Q5's deliverable says every test is red on `501`. D13 and D15's reading 2
+applies a third time: the Java had one anonymous test (the import's); the api rule wants one per endpoint, so the three Gherkin endpoints, the bulk endpoint and the status endpoint gain one each, and
+all six answer `401` on the stub because the deny-by-default policy answers first (they fail the moment a route is mapped outside it). `.Repository.` is 719 tests: 698 red on `NotImplemented`, 21 green.
+Separately, `GET …/cases/{caseId}/feature` answers `406 "This API answers application/json"` to RestSharp's default `Accept`, which the Java's MockMvc never sent: reading 1 would let the client's
+default stand and so test the Java's negotiation, not the operation; reading 2, **chosen**: the client asks for `text/plain`, which is what a browser saving the file sends. B7 must answer `200` to it.
+
 ## Open questions
 
 None.
@@ -683,6 +696,36 @@ recorded reason; earlier counts unchanged), `docker compose down`. Do not run th
 - `.feature` fixtures are files in the test project, copied to the output, shared by both targets.
 - **Not in Q5:** making any test green (B6, B7).
 
+**As built (2026-12-17):**
+- `tests/Tcms.IntegrationTests/Repository/`: `CaseGherkinEndpointTests` (29; Java `CaseGherkinEndpointTest`; prefixes `Rendering_`, `Parsing_`, `RefusalLine_`, `RenderingADraft_`, `RoundTrip_`, `Gate_`),
+  `FeatureImportTests` (32; `Preview_`, `Gate_`, `Apply_`) and `CaseBulkEndpointTests` (61; `Single_` for the Java's `SingleCaseStatus`, `ApproveGate_`, `Ladder_`, `Accounting_`, `Versions_`,
+  `Argument_` for `TheOtherActions`, `Request_`, `Gate_`): 122 tests, each class citing its Java class. No name joins the 025 filter: one (`…TheFileDropsIt`) contained `ops` and was renamed;
+  `--list-tests` for that filter still shows 175. The Java had 115 `@Test`s; the extra 7 are five anonymous-401 tests (feature, parse, render, bulk, status — the api rule wants one per endpoint, D19) and two
+  Java tests that asserted two things split in two (the two-scenarios/empty-paste refusals; the empty file list/unknown suite id).
+- Fixtures: the eight `.feature` files the import test reads are copied, byte for byte, from `backend/src/test/resources/gherkin/import/` to `Repository/Features/import/` and copied to the output by one
+  `<None Update=… CopyToOutputDirectory>` in the csproj; `FeatureFixtures.Text(name)` reads them from `AppContext.BaseDirectory`, so both targets send the same bytes. (`everything.feature` and `report.json` belong to
+  Java unit/execution tests and were not copied.)
+- Harness added: `CaseGherkinSeeder`, `CaseBulkSeeder`, `FeatureImportSeeder` (each a world over `CaseLifecycleSeeder`; the import's uses the new `SeedWithoutSuitesAsync`, because its Java fixture counts
+  suites: five, `TS-1`…`TS-5`, counter at 6, and the orphan `TC-900` / sibling `TC-901`), `Seed.Import.cs` (`CaseRenameAsync`, `CaseLifecycleAsync`, `CustomRoleAsync`/`DropCustomRoleAsync` — the role holding every key
+  the import asks about except `library:manage`, dropped in `[TearDown]` so `SeedDataTests`' instance-wide custom-role count stays zero), `CaseWriteProbe` + `RowCountAsync`, `CaseIdOfAutomationKeyAsync`,
+  `ImportedOfAsync` → `StoredImport`, `ImportedAutomationKeysAsync`, `OptOutCountOfAsync`, `ConditionCountOfAsync`, `AuditActionsAsync` (oldest first), and `StoredAudit.Id`; `CaseClient` + `ParseGherkin*`
+  (`text/plain` in, a content type argument for the 415 test), `RenderGherkin*`, `Feature*` (sends `Accept: text/plain`: RestSharp's default `Accept` is JSON and `GET …/feature` answers `406` to it, which the
+  Java's MockMvc never sent), `SetStatusRawAsync`, `BulkJsonRawAsync`/`BulkJsonAsync`; `Api.FeatureImports(token)`; `ApiClient.Header` now reads content headers too (`Content-Disposition`);
+  `BulkBodies`, `ImportBodies`, `GherkinBodies` (request bodies member by member over `CaseBody`, so `dryRun` can be absent and `ownerId` an explicit `null`), `ImportPlanRows`, `FeatureText.MatchedInOrder`
+  (the Java's `containsSubsequence` over lines).
+- Proof, against Java (compose, `TCMS_TEST_TARGET=java`): the three classes **122/122** on the first run after the `Accept` fix, and on two reruns (the second after the rename); no custom role is left in the
+  database (`select count(*) from role where not built_in` → 0).
+- On .NET (`.Repository.`, 719 tests = 597 + 122, classified from the TRX): **698 red, every one `NotImplemented` (501)** — 116 of them Q5's — and **21 green**: the 15 of Q1–Q4 and Q5's six
+  anonymous-`401` tests (three for the Gherkin endpoints, one for the import, two for bulk and status). 025's filter 175 names, unchanged.
+- The Java answered, literally, and the tests keep it: the four refusals as `400` with `type` `gherkin-syntax` (`Line 4, column 3: …`, line 4), `gherkin-outline` (line 3), `gherkin-many-scenarios` (`This text holds 2
+  scenarios; paste one, or import the file`, line 4 — the surplus) and `gherkin-empty` (`No steps found`, no `line` member); `413 payload-too-large` over 256 KiB with no `line`; `415` for a JSON paste and a
+  text render; `404` with no body for a member with no grant; the feature served as `text/plain` named `inline; filename="E3OLB-1.feature"`; a read-only caller gets `200` and a plan with every row refused
+  (`needs case:create`); a replay is `SKIP` `exists (SKIP)`, an unchanged file under `UPDATE` is `SKIP` `unchanged since import` and keeps a human's rename; bulk answers `200` with `skipped` carrying the
+  display key (or the id's text for one that resolves to no case of the project) and the ladder's sentence, and `403` where the ladder asks `case:approve` of the whole request.
+- Observation, not changed: the plan's task table says Q5's reds turn green at B6/B7, but the 12 `PUT …/status` tests of `CaseBulkEndpointTests.Single_` need only B4 (D18).
+- Ledger: the three Java classes and their 15 nested groups are `ported` (3 + 15 rows; `AuditRow`, the bulk test's record, `dropped`); `check.py --module repository` ok.
+- Gate: `dotnet build Tcms.slnx` 0 warnings; `dotnet format Tcms.slnx --verify-no-changes` clean; the Java filter 122/122; `.Repository.` as above; `docker compose down -v` (this session created `.env`, deleted).
+
 ### Q6 — Conditions, AI proposals and case attachments, proven against Java; storage roots in the harness
 
 **Stack:** `qa` · **Agent:** `qa-api-dotnet`
@@ -800,7 +843,7 @@ the coverage floor over the files B3 touched, `check.py`. Do not run the unfilte
 ### B4 — Case create, update, delete and the status ladder
 
 **Stack:** `be` · **Agent:** `be-dotnet`
-**Deliverable:** Q3's tests and Q4's `CaseDeleteEndpointTests` pass on .NET. The four B4 operations of §3 are
+**Deliverable:** Q3's tests, Q4's `CaseDeleteEndpointTests` and Q5's `CaseBulkEndpointTests.Single_` group (the `PUT …/status` tests, D18) pass on .NET. The four B4 operations of §3 are
 ported, and their stubs are gone. `CaseCreateService`, `CaseUpdateService`, `CaseEdit`, `CaseDeleteService`,
 `CaseStatusService`, `LifecycleLadder` and the behaviour of `TestCase`, `TestStep` and `TestCaseVersion` are ported;
 `Idempotency-Key` replays and `If-Match` answer as the Java does. `Tcms.Repository.UnitTests` ports `CaseEditTest`
@@ -811,7 +854,7 @@ and `LifecycleLadderTest`. The B4 signals are emitted.
 written 40k, runs 8k, churn ×1.2
 **Gate: own tests** — `dotnet build Tcms.slnx`, `dotnet format Tcms.slnx --verify-no-changes`, `dotnet test
 tests/Tcms.Repository.UnitTests`, `dotnet test tests/Tcms.IntegrationTests --filter
-"(FullyQualifiedName~.Repository.SuiteEndpoint|FullyQualifiedName~.Repository.SuiteWriteEndpoint|(FullyQualifiedName~.Repository.SuiteCompositionVersion&FullyQualifiedName!~Bulk_)|FullyQualifiedName~.Repository.CaseListEndpoint|FullyQualifiedName~.Repository.CaseSearch|FullyQualifiedName~.Repository.CaseDetailEndpoint|FullyQualifiedName~.Repository.TagEndpoint|FullyQualifiedName~.Repository.CaseVersionEndpoint|FullyQualifiedName~.Repository.StepSuggestionEndpoint|FullyQualifiedName~.Repository.CaseCreateEndpoint|FullyQualifiedName~.Repository.CaseUpdateEndpoint|FullyQualifiedName~.Repository.CaseDeleteEndpoint)&TestCategory!~Awaits"`,
+"(FullyQualifiedName~.Repository.SuiteEndpoint|FullyQualifiedName~.Repository.SuiteWriteEndpoint|(FullyQualifiedName~.Repository.SuiteCompositionVersion&FullyQualifiedName!~Bulk_)|FullyQualifiedName~.Repository.CaseListEndpoint|FullyQualifiedName~.Repository.CaseSearch|FullyQualifiedName~.Repository.CaseDetailEndpoint|FullyQualifiedName~.Repository.TagEndpoint|FullyQualifiedName~.Repository.CaseVersionEndpoint|FullyQualifiedName~.Repository.StepSuggestionEndpoint|FullyQualifiedName~.Repository.CaseCreateEndpoint|FullyQualifiedName~.Repository.CaseUpdateEndpoint|FullyQualifiedName~.Repository.CaseDeleteEndpoint|(FullyQualifiedName~.Repository.CaseBulkEndpoint&FullyQualifiedName~.Single_&FullyQualifiedName!~WhereTheBulkPathSkips))&TestCategory!~Awaits"`,
 the coverage floor over the files B4 touched, `check.py`. Do not run the unfiltered suite.
 
 - Keys come from `IDisplayKeys` (025 B5) and are never reused; `key_seq` is the order.
@@ -1050,51 +1093,9 @@ What runs together: nothing. Every task shares one solution and one build tree, 
 | B8 | `be` | `be-dotnet` | B7 | — | ~130k |
 | G1 | `be` | `be-dotnet` | B8 | — | ~125k |
 
-B1, Q1, Q2, Q3 and Q4 have landed; every prompt below is live.
+B1 and Q1–Q5 have landed; every prompt below is live.
 
 ---
-
-### Q5 — Gherkin, .feature import and bulk edits, proven against Java (qa-api-dotnet, qa)
-
-````
-Depends on: Q4
-Agent: qa-api-dotnet · Stack: qa
-
-You are `qa-api-dotnet`. Task Q5 of docs/plans/027-dotnet-port-test-repository.md: port the Gherkin, import and bulk
-tests, prove them on Java, see them red on .NET for the right reason.
-
-Read, in this order:
-1. CLAUDE.md, then docs/agent-context/qa-api-dotnet.md.
-2. This plan: §3 (the test table, naming), D2, task Q5, Q1–Q4's As built, and "Close-out — every task". Plan 025 D22
-   (the Gherkin refusals carry their code as `type`).
-3. The Java classes, one at a time: backend/src/test/java/com/tcms/repository/CaseGherkinEndpointTest,
-   FeatureImportTest, CaseBulkEndpointTest.
-
-Deliverable: in tests/Tcms.IntegrationTests/Repository/, CaseGherkinEndpointTests, FeatureImportTests,
-CaseBulkEndpointTests, each citing its Java class, with their .feature fixtures as files copied to the output.
-BothBackends tests pass against Java; on .NET red on 501 only. Ledger rows → `ported`.
-
-Traps:
-- `.Repository.` is 597 tests after Q4 (582 red on 501, 15 anonymous-401 green: D16, D17); Q5's count adds to that. Reuse `CaseLifecycleSeeder` (the people, projects and suites every
-  case class needs: Q4 As built), `CaseBody`, `CaseWriteProbe` and `CaseClient` (create/update/clone/draft/versions raw overloads take a body as text) before adding a seam.
-- parse-gherkin takes text/plain and GET …/feature returns text/plain (CaseController.java:220, :381): send and read
-  raw text, never JSON.
-- The four Gherkin refusals: assert `type` and `line` literally, line numbers included.
-- Bulk returns one verdict per selected id, skipped ids included: assert the Java's verdict list literally.
-
-Gate (own tests): from the repo root `cp -n .env.example .env && docker compose up -d --build`, wait for
-`curl -fsS localhost:8080/actuator/health`; in backend-dotnet/: `dotnet build Tcms.slnx`;
-`TCMS_TEST_TARGET=java dotnet test tests/Tcms.IntegrationTests --filter
-"(FullyQualifiedName~.Repository.CaseGherkinEndpoint|FullyQualifiedName~.Repository.FeatureImport|FullyQualifiedName~.Repository.CaseBulkEndpoint)&TestCategory=BothBackends"`
-(all pass); `dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Repository."` (red only for the
-recorded reason; earlier counts unchanged); `docker compose down` (`-v` only if you created .env). Do not run the
-unfiltered suite.
-
-Not in Q5: making any test green (B6, B7).
-
-Commit: `test(dotnet): gherkin, feature import and bulk tests proven on Java (027 Q5)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### Q6 — Conditions, AI proposals and case attachments, proven against Java; storage roots in the harness (qa-api-dotnet, qa)
 
@@ -1133,6 +1134,8 @@ Traps:
 - An API-token credential cannot accept a proposal; an agent principal can file one: seed them the way 026's
   Q tasks did.
 - Count the Awaits-029 tests and record the count in As built; 029's first Q task removes the category.
+- `.Repository.` is 719 tests after Q5 (698 red on 501, 21 anonymous-401 green: D17, D19); Q6's count adds to that. Q5 added `Seed.LibraryConditionAsync`-based condition worlds
+  (`CaseBulkSeeder`), `CaseBody` request bodies (`BulkBodies`, `ImportBodies`) and `CaseWriteProbe.ConditionCountOfAsync`: reuse them for the condition tests before adding a seam.
 
 Gate (own tests): from the repo root `cp -n .env.example .env && docker compose up -d --build`, wait for
 `curl -fsS localhost:8080/actuator/health`; in backend-dotnet/: `dotnet build Tcms.slnx`;
@@ -1305,13 +1308,13 @@ Read, in this order:
 1. CLAUDE.md, then docs/agent-context/be-dotnet.md.
 2. This plan: §3 (B4's operations), §4 (B4's signals), §5 (If-Match, Idempotency-Key), D7, task B4, B3's As built,
    and "Close-out — every task".
-3. Q3's tests and Q4's CaseDeleteEndpointTests.
+3. Q3's tests, Q4's CaseDeleteEndpointTests and the `Single_` group of Q5's CaseBulkEndpointTests.
 4. The Java, as you port each: backend/src/main/java/com/tcms/repository/CaseController (create, update, delete,
    setStatus), CaseCreateService, CaseUpdateService, CaseEdit, CaseUpdateRequest, CaseDeleteService,
    CaseStatusService, LifecycleLadder, TestCase, TestStep, TestCaseVersion, TestCaseRepository; unit tests
    CaseEditTest, LifecycleLadderTest.
 
-Deliverable: Q3's tests and CaseDeleteEndpointTests pass on .NET. POST /projects/{projectId}/cases, PATCH|DELETE
+Deliverable: Q3's tests, CaseDeleteEndpointTests and the `Single_` group of CaseBulkEndpointTests (the PUT …/status tests, D18) pass on .NET. POST /projects/{projectId}/cases, PATCH|DELETE
 …/cases/{caseId}, PUT …/cases/{caseId}/status are ported (CaseEndpoints.Write.cs) and off the stub table.
 Tcms.Repository.UnitTests ports CaseEditTest and LifecycleLadderTest. Span repository.case.write; metric
 tcms.repository.cases.written (operation).
@@ -1327,7 +1330,7 @@ Traps:
 
 Gate (own tests): from backend-dotnet/, `dotnet build Tcms.slnx`, `dotnet format Tcms.slnx --verify-no-changes`,
 `dotnet test tests/Tcms.Repository.UnitTests`, `dotnet test tests/Tcms.IntegrationTests --filter
-"(FullyQualifiedName~.Repository.SuiteEndpoint|FullyQualifiedName~.Repository.SuiteWriteEndpoint|(FullyQualifiedName~.Repository.SuiteCompositionVersion&FullyQualifiedName!~Bulk_)|FullyQualifiedName~.Repository.CaseListEndpoint|FullyQualifiedName~.Repository.CaseSearch|FullyQualifiedName~.Repository.CaseDetailEndpoint|FullyQualifiedName~.Repository.TagEndpoint|FullyQualifiedName~.Repository.CaseVersionEndpoint|FullyQualifiedName~.Repository.StepSuggestionEndpoint|FullyQualifiedName~.Repository.CaseCreateEndpoint|FullyQualifiedName~.Repository.CaseUpdateEndpoint|FullyQualifiedName~.Repository.CaseDeleteEndpoint)&TestCategory!~Awaits"`,
+"(FullyQualifiedName~.Repository.SuiteEndpoint|FullyQualifiedName~.Repository.SuiteWriteEndpoint|(FullyQualifiedName~.Repository.SuiteCompositionVersion&FullyQualifiedName!~Bulk_)|FullyQualifiedName~.Repository.CaseListEndpoint|FullyQualifiedName~.Repository.CaseSearch|FullyQualifiedName~.Repository.CaseDetailEndpoint|FullyQualifiedName~.Repository.TagEndpoint|FullyQualifiedName~.Repository.CaseVersionEndpoint|FullyQualifiedName~.Repository.StepSuggestionEndpoint|FullyQualifiedName~.Repository.CaseCreateEndpoint|FullyQualifiedName~.Repository.CaseUpdateEndpoint|FullyQualifiedName~.Repository.CaseDeleteEndpoint|(FullyQualifiedName~.Repository.CaseBulkEndpoint&FullyQualifiedName~.Single_&FullyQualifiedName!~WhereTheBulkPathSkips))&TestCategory!~Awaits"`,
 the coverage floor over the files B4 touched, from the repo root `uv run scripts/dotnet-port/check.py`. Do not run
 the unfiltered suite.
 

@@ -63,6 +63,8 @@ public sealed class ApiClient : IDisposable
 
     public StepSuggestionClient StepSuggestions(string token) => new(this, token);
 
+    public FeatureImportClient FeatureImports(string token) => new(this, token);
+
     public UserClient Users(string token) => new(this, token);
 
     public RoleClient Roles(string token) => new(this, token);
@@ -126,11 +128,12 @@ public sealed class ApiClient : IDisposable
     public static IReadOnlyList<string> FieldErrors(RestResponse response, string field) =>
         Deserialize<Tcms.Http.Contract.Problem>(response).Errors?.GetValueOrDefault(field) ?? [];
 
-    /// <summary>The first value of response header <paramref name="name"/>, null when the response carries none.</summary>
+    /// <summary>The first value of response header <paramref name="name"/>, content headers (<c>Content-Disposition</c>) included; null when the response carries none.</summary>
     public static string? Header(RestResponse response, string name)
     {
         ArgumentNullException.ThrowIfNull(response);
-        return response.Headers?.FirstOrDefault(header => string.Equals(header.Name, name, StringComparison.OrdinalIgnoreCase))?.Value;
+        return (response.Headers ?? []).Concat(response.ContentHeaders ?? [])
+            .FirstOrDefault(header => string.Equals(header.Name, name, StringComparison.OrdinalIgnoreCase))?.Value;
     }
 
     /// <summary>The body as sent, empty when the response carried none.</summary>

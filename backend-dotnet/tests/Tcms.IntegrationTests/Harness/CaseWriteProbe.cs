@@ -14,11 +14,14 @@ public sealed record StoredStep(Guid Id, int Position, string Action, string? Ex
 /// <summary>A <c>test_case_version</c> row: its number, the stored snapshot, the comment, the pin and the author.</summary>
 public sealed record StoredVersion(int VersionNo, VersionSnapshot Snapshot, string? ChangeComment, bool Pinned, Guid? CreatedBy);
 
+/// <summary>What an import left on a case: the scenario's text, the file it came from and the line it began at.</summary>
+public sealed record StoredImport(string Source, string Path, string Line);
+
 /// <summary>An <c>attachment</c> row of a case: its id, the key its bytes are stored under and the checksum recorded for them.</summary>
 public sealed record StoredAttachment(Guid Id, string StorageKey, string? Checksum);
 
 /// <summary>An <c>audit_event</c> row of a case write: the columns the tests assert on and its <c>changes</c> text.</summary>
-public sealed record StoredAudit(Guid CompanyId, Guid? ProjectId, Guid? ActorUserId, string Action, string TargetType, IReadOnlyList<Guid> TargetIds, string Changes)
+public sealed record StoredAudit(Guid Id, Guid CompanyId, Guid? ProjectId, Guid? ActorUserId, string Action, string TargetType, IReadOnlyList<Guid> TargetIds, string Changes)
 {
     /// <summary>The top-level entry <paramref name="name"/> of <see cref="Changes"/> as JSON text reads it (<c>8</c>, <c>true</c>).</summary>
     public string Change(string name)
@@ -130,18 +133,66 @@ public sealed class CaseWriteProbe(string ownerConnectionString)
         ReadAsync(
             companyId,
             """
-            SELECT company_id, project_id, actor_user_id, action, target_type, target_ids, changes::text
+            SELECT id, company_id, project_id, actor_user_id, action, target_type, target_ids, changes::text
               FROM audit_event ORDER BY occurred_at DESC, xmin::text::bigint DESC
             """,
             async reader => new StoredAudit(
                 await reader.GetFieldValueAsync<Guid>(0, cancellationToken),
-                await reader.IsDBNullAsync(1, cancellationToken) ? null : await reader.GetFieldValueAsync<Guid>(1, cancellationToken),
+                await reader.GetFieldValueAsync<Guid>(1, cancellationToken),
                 await reader.IsDBNullAsync(2, cancellationToken) ? null : await reader.GetFieldValueAsync<Guid>(2, cancellationToken),
-                await reader.GetFieldValueAsync<string>(3, cancellationToken),
+                await reader.IsDBNullAsync(3, cancellationToken) ? null : await reader.GetFieldValueAsync<Guid>(3, cancellationToken),
                 await reader.GetFieldValueAsync<string>(4, cancellationToken),
-                await reader.GetFieldValueAsync<Guid[]>(5, cancellationToken),
-                await reader.IsDBNullAsync(6, cancellationToken) ? "{}" : await reader.GetFieldValueAsync<string>(6, cancellationToken)),
+                await reader.GetFieldValueAsync<string>(5, cancellationToken),
+                await reader.GetFieldValueAsync<Guid[]>(6, cancellationToken),
+                await reader.IsDBNullAsync(7, cancellationToken) ? "{}" : await reader.GetFieldValueAsync<string>(7, cancellationToken)),
             cancellationToken);
+
+    /// <summary>The <c>action</c> of every audit row of <paramref name="companyId"/>, oldest first.</summary>
+    public async Task<IReadOnlyList<string>> AuditActionsAsync(Guid companyId, CancellationToken cancellationToken) =>
+        (await AuditRowsAsync(companyId, cancellationToken)).Select(row => row.Action).Reverse().ToList();
+
+    /// <summary>How many rows <paramref name="table"/> holds in <paramref name="companyId"/>; <paramref name="table"/> is a literal of the test.</summary>
+    public Task<long> RowCountAsync(Guid companyId, string table, CancellationToken cancellationToken) =>
+        ScalarAsync<long>(companyId, $"SELECT count(*) FROM {table}", cancellationToken);
+
+    /// <summary>The id of the live case whose <c>automation_key</c> is <paramref name="automationKey"/>.</summary>
+    public Task<Guid> CaseIdOfAutomationKeyAsync(Guid companyId, string automationKey, CancellationToken cancellationToken) =>
+        ScalarAsync<Guid>(
+            companyId,
+            "SELECT id FROM test_case WHERE automation_key = @key AND deleted_at IS NULL",
+            cancellationToken,
+            ("key", automationKey));
+
+    /// <summary>The provenance the import wrote on the case keyed <paramref name="automationKey"/>.</summary>
+    public async Task<StoredImport> ImportedOfAsync(Guid companyId, string automationKey, CancellationToken cancellationToken)
+    {
+        var rows = await ReadAsync(
+            companyId,
+            "SELECT imported_source, imported_path, imported_line::text FROM test_case WHERE automation_key = @key",
+            async reader => new StoredImport(
+                await reader.GetFieldValueAsync<string>(0, cancellationToken),
+                await reader.GetFieldValueAsync<string>(1, cancellationToken),
+                await reader.GetFieldValueAsync<string>(2, cancellationToken)),
+            cancellationToken,
+            ("key", automationKey));
+        return rows.Count == 1 ? rows[0] : throw new AssertionException($"expected one case keyed {automationKey}, read {rows.Count}");
+    }
+
+    /// <summary>The automation keys of the live cases below key sequence 900 — what the import allocated, not what the fixture wrote — in key order.</summary>
+    public Task<IReadOnlyList<string>> ImportedAutomationKeysAsync(Guid companyId, CancellationToken cancellationToken) =>
+        ReadAsync(
+            companyId,
+            "SELECT automation_key FROM test_case WHERE automation_key IS NOT NULL AND deleted_at IS NULL AND key_seq < 900 ORDER BY key_seq",
+            reader => reader.GetFieldValueAsync<string>(0, cancellationToken),
+            cancellationToken);
+
+    /// <summary>How many suite attachments <paramref name="caseId"/> declines.</summary>
+    public Task<long> OptOutCountOfAsync(Guid companyId, Guid caseId, CancellationToken cancellationToken) =>
+        ScalarAsync<long>(companyId, "SELECT count(*) FROM case_condition_optout WHERE case_id = @case", cancellationToken, ("case", caseId));
+
+    /// <summary>How many condition attachments <paramref name="caseId"/> carries, either kind.</summary>
+    public Task<long> ConditionCountOfAsync(Guid companyId, Guid caseId, CancellationToken cancellationToken) =>
+        ScalarAsync<long>(companyId, "SELECT count(*) FROM case_condition WHERE case_id = @case", cancellationToken, ("case", caseId));
 
     public Task<string> TitleOfAsync(Guid companyId, Guid caseId, CancellationToken cancellationToken) =>
         ScalarAsync<string>(companyId, "SELECT title FROM test_case WHERE id = @case", cancellationToken, ("case", caseId));
