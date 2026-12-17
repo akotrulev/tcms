@@ -2,12 +2,12 @@
 # be-dotnet — orientation cache
 
 **Last verified:** 2026-12-17
-**Baseline commit:** `68c1c70c` (plan 026 filed) + plan 027 B1, Q1–Q7, B2, B3, B4, B5, B6, B7 and B8 (queue-committed after it)
+**Baseline commit:** `20d7e048` (plan 027 B8) + plan 027 G1 (queue-committed after it; no code changed). Plan 027 is filed under `docs/plans/implemented/`
 **Fingerprints (sha256, first 12):** `backend-dotnet/global.json` d0f5d4db736c ·
 `backend-dotnet/Directory.Build.props` dcd495929003 · `backend-dotnet/Directory.Packages.props` 89a8e06756e6
 
 Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-dotnet-backend-foundation.md`
-(§4, D5–D18) outrank it. `backend/` is the Java backend — not this agent's tree.
+(§4, D5–D18) outrank it; so do `docs/plans/implemented/026-*.md` and `027-*.md` (their Decisions). `backend/` is the Java backend — not this agent's tree.
 
 ## Version lane
 - .NET SDK 10.0.405 pinned, `rollForward: latestFeature` (`backend-dotnet/global.json`); TFM `net10.0`
@@ -305,7 +305,7 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   a fixture whose substitutes are configured per test needs `[FixtureLifeCycle(LifeCycle.InstancePerTestCase)]`.
 - Unit tests that call `AddTcmsTenancy()` need TimeProvider, IIdGenerator, logging and an IConfiguration —
   `tests/Tcms.Tenancy.UnitTests/TenancyServices.cs` (`Refused` = a connection string that fails at once).
-- Whole-plan coverage (G1): run every unit project and `Tcms.IntegrationTests` with `--collect:"XPlat Code Coverage"
+- Whole-plan coverage (G1; 027 G1 did the same): run every unit project and `Tcms.IntegrationTests` with `--collect:"XPlat Code Coverage"
   --results-directory TestResults/<run>`, then one `reportgenerator` over all seven cobertura files with
   `-filefilters` = `+*<path>` per file (`;`-joined). `tools/Tcms.Scaffold` is loaded by no test: `TcmsPluralizer` is
   proven by re-running `tools/scaffold.sh` and seeing a clean `git status`.
@@ -347,6 +347,14 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
 
 - A Q2 list/search test never seeds `case_health` flags: a case-health read with data is proven by Q7's tests (green since B8); `Seed.CaseHealthResultAsync` writes the last-result columns only.
 - Coverage of an in-process integration run: the cobertura file had zero hits for every `src` assembly on one run and full hits on the next (same command). Re-run it before believing 0%; check the `hits` sum per package.
+- Plan 027 G1 gate facts: a plan's coverage set is `git diff --name-only <merge of the PREVIOUS plan> HEAD -- backend-dotnet/src` minus `*.g.cs` and files headed "Scaffolded by tools/scaffold.sh"
+  (a plan file's own first commit predates the plans before it: 027's literal command listed 026's 376 files, D30). The filter list is built with a `while read` loop writing `+*src/Tcms.X/…;`
+  (reportgenerator, `-classfilters:"-System.Text.RegularExpressions.Generated*"`); nine cobertura files merge (seven unit projects + `.Repository.` + `.Project.Review` integration runs, `--no-build`).
+- 027's `Awaits-*` counts at filing: 027 = 0, 028 = 71, 029 = 11 (8 AiProposal `Verifies_*`), 030 = 4; `--filter "TestCategory=Awaits-0NN" --list-tests` counts them. `stubbed 202 of 310` prints from
+  `ContractRouteTableTests.Should_AccountForEveryOperation…` (`--logger "console;verbosity=detailed"`).
+- Telemetry smoke (G1): run the filtered `.Repository.` integration set under `OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4317`, wait ~15 s, find a trace with
+  `curl -G $G/tempo/api/search --data-urlencode 'q={name="repository.case.write"}'`, then `SMOKE_SPANS="<all spans>" deploy/local/smoke.sh <id> <metrics…>`. The Java `compose` run created
+  `tcms_pgdata`/`tcms_tcmsblobs` (check `docker volume ls | grep ^tcms` first; a run that finds none created them and may `down -v`).
 
 ## Session log
 - 2026-12-16 · BUILD (025 B1) · created the solution, analyzers, ContractGen and the two test projects.
@@ -374,3 +382,4 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
 - 2026-12-17 · BUILD (027 B6) · conditions library (list, create, edit; `ConditionLibrary` extended) and bulk edits (`Bulk/`: closed `BulkCommand`/`BulkVerdict`, pure parse and verdict rules, one-transaction commit with versions for authored changes); Condition 82/82, Bulk 61/61, gate filter 809/809, 528 unit tests; 88.4% branches over B6's files; import-only `ConditionService` methods left to B7 (D27).
 - 2026-12-17 · BUILD (027 B7) · Gherkin parse, render, `.feature` view and import (4 ops, `Features/`, `WriteTransaction`, `Gherkin` 43.1.1, D28); CaseGherkin + FeatureImport 61/61 first run, gate filter 870/870, 641 unit tests; 82.9% branches over B7's files (`GherkinBackfill` orchestration untested until 033); 43 ledger rows moved off pending.
 - 2026-12-17 · BUILD (027 B8) · case health (recompute + seven SQL fact sources, hourly job, two outbox handlers under `Tcms:CaseHealth:Enabled`, options) and the dashboard (1 op, 202 stubbed left); Q7 146/146 first run, gate filter 1016/1016, 696 unit tests; 91.1% branches over B8's files; repository ledger 0 pending (D29).
+- 2026-12-17 · GATE (027 G1) · whole set green first pass (1,150 unit, 1,016 `.Repository.` + 31 review integration, 910 BothBackends on Java); 86.4% branches over 160 files (D30); stubbed 202 of 310; smoke found 9 spans + 7 metrics; no code changed; plan filed.

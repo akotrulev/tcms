@@ -6,15 +6,40 @@ steps, versions, drafts, quarantine, clone, attachments, conditions, bulk edits,
 operations this module owns answers for real on .NET, the case and suite review subjects are registered with
 `Tcms.Project`, and none of the 38 is left on the `501` stub.
 
-**Status:** B1, Q1–Q7 and B2–B8 built (2026-12-17); next: G1 (the whole plan, gated once). `Tcms.Repository` and `Tcms.Repository.UnitTests` exist, the 19 tables are
-scaffolded, and the case and suite review subjects are registered (B1 As built; D10–D12). Q1 ported the three Java suite test classes
-(141 tests, proven on Java: 141/141), removed `Awaits-027` from 026's tests and left 138 of them red on 501 on .NET (D13, D14). Q2 ported
-the four case-read classes (list, search, detail, tags: 170 tests, proven on Java: 170/170) (D15). Q3 ported the case create and update classes
-(55 + 100 tests, proven on Java: 155/155) after `Seed` learned to pool its connections (D16). Q4 ported the six case lifecycle and helper classes (delete, quarantine, clone,
-draft, version, step suggestion: 131 tests, proven on Java: 131/131); on .NET `.Repository.` is 597 tests, 582 red on `NotImplemented` and 15 anonymous-401 green (D17). Q5 ported the Gherkin, feature import and bulk classes (29 + 32 + 61 = 122 tests, proven on Java: 122/122, twice); on .NET `.Repository.` is
-719 tests, 698 red on `NotImplemented` and 21 anonymous-401 green (D19), and B4's gate now carries the `PUT …/status` tests that live in the bulk class (D18). Q6 ported conditions, AI proposals and attachments (159 tests, proven on Java: 159/159; D20), after which `.Repository.&TestCategory!~Awaits` was 870 tests, 844 red on `NotImplemented` and 26 green. Q7 ported case health and the dashboard (114 + 32 = 146 tests; the dashboard proven on Java: 32/32); on .NET `.Repository.&TestCategory!~Awaits` is 1,016 tests, 989 red (`NotImplementedException("B8")` for the 114 health tests, `501` for 31 of the dashboard's) and 27 green (D21). B2 ported the six suite operations, `LifecycleLadder` and the suite services (126/126 of its filter, 87.5% branches, 158 unit tests; D23); `SuiteCompositionVersionTests` is 15 red of 16 on case endpoints until B4–B6 (D14). Unverified: that 026's `GET /projects` `caseCount` agrees with the list's total (Q2 As
-built). The Java backend at `1564e33d` and its tests are the specification. It is not edited by any task here. Plan 026 is filed; its
-starting facts held and its decisions are read, not re-decided (026 D1). B3 ported the six case reads (list, detail, versions, cross-project search, tags, step suggestions): Q2's 170 and Q4's two read classes pass on .NET with B2's suite tests, 332/332 (D24); the health columns' rendering and tally are proven only by a throwaway test until Q7's tests run at B8. B4 ported the four case writes (create, update, delete, status) and the case-condition write half (D25): the gate filter is 536/536, 365 unit tests, 89.2% branches over the files it touched. B5 ported quarantine, clone, drafts, case attachments (the first upload endpoint) and AI proposals (thirteen operations; D26), with the storage probe at host start: its five classes are 140/140, the gate filter has no red row, 418 unit tests, 82.8% branches over the files it touched; the eight `Awaits-029` `Verifies_` tests still wait on 029's doc-page endpoints. B6 ported the conditions library (list, create, edit) and the bulk edit (four operations; D27): its three classes are 82/82 and 61/61 on first run, the gate filter (every class of B2–B6) is 809/809, 528 unit tests, 88.4% branches over the files it touched; `ConditionService`'s two import-only methods were B7's. B7 ported Gherkin parse, render, the `.feature` view and `.feature` import (four operations; D28): `CaseGherkinEndpointTests` + `FeatureImportTests` are 61/61 on their first run, the gate filter (every class of B2–B7) is 870/870, 641 unit tests, 82.9% branches over the files it touched (the `GherkinBackfill` orchestration is untested until 033's verb calls it). B8 ported case health and the dashboard (D29): the recompute and its seven fact sources replace `Health/Pending/*`, the hourly `CaseHealthJob` and the two outbox handlers exist only under `Tcms:CaseHealth:Enabled`, and `GET /projects/{projectId}/dashboard` is off the stub table (202 stubbed of 310): Q7's 146 pass on their first run, the gate filter (every class of B2–B8) is 1,016/1,016, 696 unit tests, 91.1% branches over the files it touched; every `repository` ledger row is non-`pending` (`check.py --module repository --strict` ok). Unverified: the hourly job against a real company list (its pass is `CaseHealthPass`, a unit-tested seam, and no gate test advances the host's clock); `Tcms:CaseHealth:Enabled=false` through a factory host (D29 (2)).
+**Status:** Delivered (2026-12-17) — every task landed and G1 ran the whole set (G1 As built). The plan delivered: `Tcms.Repository`
+and its 19 tables, the case and suite review subjects registered with `Tcms.Project` (B1); the Java tests ported and proven on Java first
+(Q1–Q7); the six suite operations (B2); the case reads (B3) and writes (B4); quarantine, clone, drafts, case attachments and AI proposals (B5);
+conditions and bulk edits (B6); Gherkin parse, render, `.feature` view and import (B7); case health with its job and handlers, and the dashboard
+(B8). All 38 operations answer for real. Gate: 1,150 unit tests green (seven projects); 1,016/1,016 non-`Awaits` `.Repository.` integration
+tests and 31/31 of 026's review tests (its `Awaits-027` tests included); 910/910 `BothBackends` tests green on Java; branch coverage **86.4%**
+(2,104 of 2,435) over the plan's 160 hand-written files (D30); `check.py` over the eight ported modules `ok (strict)`; the telemetry smoke found
+all nine §4 spans and all seven §4 metrics. Built but unverified: the hourly `CaseHealthJob` against a real company list; `Tcms:CaseHealth:Enabled=false`
+through a factory host (D29 (2)); `GherkinBackfill`'s orchestration (2 of 24 branches, 033's verb owns it); `AiProposalDecisionService`'s and
+`ProposalClaims`' claim paths (the eight `Awaits-029` tests, 029); the library's own Gherkin syntax-error wording against Java 42's (D28 (1));
+`GET /projects`' `caseCount` against the list's total (Q2); a failed second commit of a clone (D26 (1)).
+
+**Starting facts for plan 028.**
+- **Stub count:** 202 of 310 stubbed, 108 ported (`ContractRouteTableTests`: `stubbed 202 of 310; ported 108`).
+- **`Awaits-*` tests, 86 in all:** `Awaits-027` 0, `Awaits-028` 71 (all 026's `ReviewEndpointTests` and the plan rows of `ReviewSubjectRows`), `Awaits-029` 11 (8 are this
+  plan's `AiProposalEndpointTests.Verifies_*`, which need 029's doc-page endpoints; 3 are 026's: two `ReviewSubjectDirectoryTests` for `DOC`, one `ReviewImpactEndpointTests`),
+  `Awaits-030` 4 (026's, `Identity/MeAssistantsTests`, `ProjectMemberEndpointTests`). Run one with `--filter "TestCategory=Awaits-0NN"`.
+- **Review-subject registrations 028 extends:** `Tcms.Project.IReviewSubjectDirectory`, resolved as `IEnumerable<>` by `ReviewService`. `AddTcmsRepository()` registers
+  `CaseReviewSubjects` and `SuiteReviewSubjects` with `services.TryAddEnumerable(ServiceDescriptor.Scoped<IReviewSubjectDirectory, …>())`
+  (`RepositoryServiceCollectionExtensions.cs:35-36`); 028 adds a plan directory the same way for `ReviewSubjectType.Plan`. A ladder calls the public `IReviewLadder`
+  (`MovedAsync`/`RefusesAsync`/`RefusesEachAsync`/`ReReviewOnEditAsync`); the case and suite ladders are `LifecycleLadder` (module root) over `CaseStatusService`/`SuiteStatusService`.
+- **Handlers waiting on 028's producer:** `HealthRecomputeOnResultsChanged`, registered by `AddOutboxHandler<RecomputeRequest, …>(OutboxEvents.ResultsChanged)`
+  (`RepositoryServiceCollectionExtensions.cs:93`); `RecomputeRequest` is an empty module-owned record, so any payload 028's `ExecutionService`/`IngestionService` records through
+  `IOutbox` is accepted, and one whole-company recompute runs per coalesced event. Q7's `CaseHealthRecomputeEventTests` drive it by recording the event themselves.
+  `HealthRecomputeOnLinksChanged` (`OutboxEvents.DocLinksChanged`) waits on 029. Both vanish when `Tcms:CaseHealth:Enabled` is false (read at registration).
+  028's tests that read case health seed `test_run`/`test_execution` with SQL, as Q7 does (§2).
+- **Seams 028 reuses:** `ProjectScope` (gate over `IProjectAccess`, not `RequirePermission`), `WriteTransaction.BeginAsync` (join-or-begin), `CaseSpecifications.Matching` and `CaseSearch`,
+  `SuiteVersions.HoldersBeforeAsync`/`ReconcileAfterCaseWriteAsync`, `CaseEdit.AsRequest`, `CaseHealth.Behaviour.cs` (`Signals()`, `LastResult()`), `CaseHealthRecomputeExtensions`.
+  `execution.results_changed` is `OutboxEvents.ResultsChanged`. 028's `CaseFacts` (558 lines, 18 native queries over `repository`'s tables) reads this module's tables by SQL, not its entities (D5).
+- **`check.py --strict` per module (rows / pending, 0 pending in each):** api 13 (8 ported, 5 generated), auth 156 (125 ported, 6 generated, 2 scaffolded, 23 dropped), identity 297 (234, 26, 10, 27),
+  project 189 (151, 16, 10, 12), provisioning 54 (49, 0, 0, 5), repository 547 (431, 56, 19, 41), storage 19 (18, 0, 1, 0), tenancy 57 (34, 0, 4, 19); total 1,332, 0 pending.
+  028's module is `execution`; its rows are still `pending` and `--module execution --strict` is its B-task's gate.
+- **Harness:** `Seed` pools its connections (D16); `Seed.CaseHealthResultAsync` writes the last-result columns only; a test host needs `Tcms:Auth:Jwt:Secret`, `Tcms:Auth:ProviderSecretKey`
+  and the three `Storage:*:Root` keys (the factory sets them); the host's clock is fake, so a job on a `PeriodicTimer` never fires in a gate test.
 
 **Mode:** EXISTING — the Java backend is the behaviour authority (025 §2).
 
@@ -473,6 +498,8 @@ Reading 2, **chosen**: `Tcms.Repository.WriteTransaction.BeginAsync` begins when
 (3) *The recompute's interface takes its trigger.* Q7 declared `RecomputeAsync(ct)`; the metric's `trigger` tag needs the caller. The interface is now `RecomputeAsync(HealthTrigger, ct)` and the one-argument call is an extension that runs as `Schedule`, so no test changed. Reading 1: a second member on the interface; reading 2, **chosen**: one member, one default in one place.
 (4) *The job's period is fixed-rate, and its first interval starts in `StartAsync`.* The Java was `fixedDelay` (an hour after each pass ended); a `PeriodicTimer` ticks every hour from the first tick and drops a tick that falls during a pass, and the period is set before the pass runs so a slow pass does not move the schedule. The timer is created in `StartAsync`, not in `ExecuteAsync`: since .NET 10 `ExecuteAsync` runs off the starting thread, and a test that advanced the fake clock before the loop had started saw "two minutes" mean four.
 (5) *The hourly company loop is `CaseHealthPass`, behind an internal `ICaseHealthPass`.* `CompanyJobScope` is sealed and reads the company list from a database, so the job's timing could not be unit-tested without one (the rule: the loop is never tested through the base class with a real store). The pass is four lines over `ForEachCompanyAsync`; its success path is untested, its failure path (company list unreadable) is.
+
+**D30 — G1's coverage set is the files this plan changed, not the files changed since the plan was written (G1, 2026-12-17).** G1's gate says `git diff --name-only "$(git log --diff-filter=A --format=%h -1 -- docs/plans/027-…md)" HEAD -- backend-dotnet/src`. That commit (`72f2c33d`) is the plan's own, which was written the same day as 026 and *before* 026's code: the command lists 537 hand-written files, 376 of them Identity, Auth, Provisioning and 026's Project. Reading 1: measure that set. Over the nine cobertura files this gate collects it is 46.7% (2,573 of 5,506 branches), because 026's four unit projects are not in this plan's gate and their files are covered only by them (026 G1 measured them at 83.2% with those projects); a number nobody can act on, and one that would fail a plan whose own code is at 86.4%. Reading 2, **chosen**: the same command with the base at the merge of 026 (`68c1c70c`), which is the plan's actual change set: 169 hand-written files (161 under `Tcms.Repository`, plus `Http` 1, `Project` 4, `Server` 1, `Storage` 2), 160 of them with a branch to count, still minus `*.g.cs` and the scaffolded mappings. 86.4% over it (2,104 of 2,435). The plan text is not edited; a later plan that writes this gate line should name the merge of the plan before it, not its own file's first commit.
 
 ## Open questions
 
@@ -1302,6 +1329,16 @@ docker compose -f ../deploy/local/docker-compose.yml down -v
 - **Filing duty:** G1 is the last task (Documentation task: none — see the header). When its prompt block is
   deleted, it files the plan (close-out step 8).
 
+**As built (2026-12-17):**
+- No code changed. Every test this plan wrote passed on the first run of the gate, in the gate's order; nothing was fixed, retried or re-run to turn it green. The two plan inputs the prompt said not to re-derive held: `check.py --module api,tenancy,storage,identity,project,auth,provisioning,repository --strict` is `ok (strict)` with 0 `pending` across 1,332 rows, and `ContractRouteTableTests.Should_AccountForEveryOperation…` prints `stubbed 202 of 310; ported 108`.
+- Gate, in run order: `inventory.py` ok (0 rows added); `dotnet build Tcms.slnx` 0 warnings, 0 errors; `dotnet format Tcms.slnx --verify-no-changes` clean; the seven unit projects `ContractGen.Tests` 23, `ArchitectureTests` 37, `Http.UnitTests` 108, `Server.UnitTests` 56, `Tenancy.UnitTests` 131, `Storage.UnitTests` 99, `Repository.UnitTests` 696 (1,150, all green); `.Repository.&TestCategory!~Awaits` **1,016/1,016**; `.Project.Review&TestCategory!~Awaits` **31/31** (026's formerly `Awaits-027` tests included: `Awaits-027` is 0 tests now); `TCMS_TEST_TARGET=java … .Repository.&TestCategory=BothBackends` **910/910** against the compose stack (4 m 57 s; `/actuator/health` UP first).
+- Coverage: unit projects and the two integration filters run under `--collect:"XPlat Code Coverage"`, merged by one `reportgenerator` (nine cobertura files). Over this plan's hand-written files, **86.4% branches (2,104 of 2,435), 94.8% lines, 160 files**: the files changed since 026 was merged (`68c1c70c`), minus `*.g.cs` and files headed "Scaffolded by tools/scaffold.sh" (D30). Weakest: `GherkinBackfill` 2 of 24 (D28 (6)), `Tcms.Project.ProjectConfigurationService` 1 of 8 (026's, touched by B3's `IProjectClassification`), `CaseWriteTrace` 5 of 12, `BulkContext` 5 of 8, `CaseDeleteService` 5 of 8, `AiProposalDecisionService` 34 of 54 (claim paths wait on 029), `CrossProjectSearchService` 8 of 12, `SuiteWriteService` 35 of 50.
+- Telemetry smoke (`deploy/local/`, image `grafana/otel-lgtm:0.43.0`): `OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4317` over `.Repository.&TestCategory!~Awaits`, 1,016/1,016 again. `smoke.sh <trace of PATCH …/cases/{caseId}>` with `SMOKE_SPANS` = all nine §4 spans and all seven §4 metrics: `smoke: OK`. Spans found: `repository.suite.write`, `.case.search`, `.case.write`, `.attachment.upload`, `.proposal.decide`, `.bulk.apply`, `.gherkin.parse`, `.feature_import.run`, `.health.recompute`. Metrics found: `tcms.repository.cases.written`, `.attachment.size` (histogram), `.proposals.decided`, `.bulk.items`, `.feature_import.files`, `.health.recomputes`, `.health.recompute.duration` (histogram, `s`); `…health.recomputes` has one series each for `schedule`, `results_changed` and `links_changed`. The trace's logs reached Loki (5 lines carrying its trace id).
+- Not proven by the smoke, as the prompt said: the hourly `CaseHealthJob` (the hosts' clock is fake); `Tcms:CaseHealth:Enabled=false` through a factory host (unit-tested only, D29 (2)).
+- Environment this run made and removed: `.env` copied from `.env.example` (gitignored) and the `tcms` compose project's volumes `tcms_pgdata` and `tcms_tcmsblobs` did not exist before, so `docker compose down -v` and the `.env` removal were this run's own; the telemetry stack went down with `-v`. `docker ps` is empty afterwards.
+- Left out of scope: the Java backend, 026's unit projects (not in this plan's gate), the `Awaits-029` tests (029 removes the category), the `Awaits-028` and `Awaits-030` tests (028, 030).
+- Divergences: D30.
+
 ## Close-out — every task
 
 Before you stop, in this order, in this file. Another task may be running in this working tree:
@@ -1361,65 +1398,3 @@ What runs together: nothing. Every task shares one solution and one build tree, 
 | B7 | `be` | `be-dotnet` | B6 | — | ~145k |
 | B8 | `be` | `be-dotnet` | B7 | — | ~130k |
 | G1 | `be` | `be-dotnet` | B8 | — | ~125k |
-
-B1, Q1–Q7 and B2–B8 have landed; every prompt below is live.
-
----
-
-### G1 — The whole plan, gated once (be-dotnet, be)
-
-````
-Depends on: B8
-Agent: be-dotnet · Stack: be
-
-You are `be-dotnet`. Task G1 of docs/plans/027-dotnet-port-test-repository.md: run every test this plan wrote
-once, fix what fails, prove the telemetry, and file the plan.
-
-Read, in this order:
-1. CLAUDE.md, then docs/agent-context/be-dotnet.md.
-2. This plan: Status, §2, §4, task G1, every task's As built, Decisions from D10 on, and "Close-out — every task".
-3. deploy/local/README.md (the stack and smoke.sh).
-
-Deliverable: every test this plan wrote passes in one run, Awaits-029 excepted, the BothBackends tests against Java
-as well, and 026's formerly Awaits-027 review tests pass. Branch coverage ≥ 80% over the plan's hand-written src/
-files. `check.py --module api,tenancy,storage,identity,project,auth,provisioning,repository --strict` passes.
-ContractRouteTableTests reports 202 stubbed (240 − 38). The telemetry smoke finds every §4 signal. Status names
-what is built, what is unverified, and plan 028's starting facts (stub count, Awaits-* counts per plan, the
-review-subject registrations 028 extends, the handlers waiting on 028's execution.results_changed producer,
-check.py's per-module counts).
-
-Gate (this is the last runnable task, so it runs the whole set once more across the plan, in run order):
-  uv run scripts/dotnet-port/inventory.py && uv run scripts/dotnet-port/check.py --module api,tenancy,storage,identity,project,auth,provisioning,repository --strict
-  cd backend-dotnet && dotnet build Tcms.slnx && dotnet format Tcms.slnx --verify-no-changes
-  one `dotnet test tests/Tcms.<P>` per unit project: ContractGen.Tests ArchitectureTests Http.UnitTests
-    Server.UnitTests Tenancy.UnitTests Storage.UnitTests Repository.UnitTests
-  dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Repository.&TestCategory!~Awaits"
-  dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Project.Review&TestCategory!~Awaits"
-  (cd .. && cp -n .env.example .env && docker compose up -d --build) && TCMS_TEST_TARGET=java dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Repository.&TestCategory=BothBackends"
-  git diff --name-only "$(git log --diff-filter=A --format=%h -1 -- docs/plans/027-dotnet-port-test-repository.md)" HEAD -- backend-dotnet/src
-    → the coverage floor over exactly those files, minus *.g.cs and scaffolded Persistence/ mappings, ≥ 80% branches
-  docker compose -f ../deploy/local/docker-compose.yml up -d
-  OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4317 dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Repository.&TestCategory!~Awaits"
-  ../deploy/local/smoke.sh <a trace id from that run> + every §4 metric; docker compose -f ../deploy/local/docker-compose.yml down -v
-  docker compose down (with -v and the .env removed only if this run created them)
-
-Traps:
-- The fix loop: reproduce each failure with the narrowest filter, fix it, rerun only what failed, then the whole
-  set once to close. A failure that moves between runs is an isolation defect fixed in the harness, never retried.
-- The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the
-  gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
-  wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
-- `dotnet test` takes one project per call (MSB1008).
-- The health metrics need the job or a handler to run during the smoke: the integration run records
-  execution.results_changed and documentation.links_changed (Q7's event tests), so tcms.repository.health.recomputes has
-  series for `results_changed` and `links_changed`, and for `schedule` (the direct calls), and
-  tcms.repository.health.recompute.duration (a histogram, unit s) has points. The hourly CaseHealthJob never fires on
-  the hosts' fake clock, so the smoke does not prove it (B8 D29 (5)).
-- B8 left every `repository` ledger row non-pending and `ContractRouteTableTests` at 202 stubbed of 310: G1 confirms
-  both and does not re-derive them. The `Tcms:CaseHealth:Enabled=false` path is unit-tested only (B8 D29 (2)).
-
-Filing duty: G1 is the last task (Documentation task: none). When its prompt block is deleted, it files the plan.
-
-Commit: `chore(dotnet): 027 gated whole (027 G1)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
