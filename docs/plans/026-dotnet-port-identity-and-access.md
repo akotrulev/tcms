@@ -50,12 +50,17 @@ Q4 org-chart test, all red on `501` only. `emailed` means the mail left (D36); t
 B6 (2026-12-17): teams (6 operations), the org chart, API tokens (3) and assistants (3) are ported; every identity and
 auth ledger row is dispositioned (`--strict` ok). The `.Auth.|.Identity.` filter is 476/500, its 24 reds all `501` on
 B7's project reads (Q1's three classes, D17's eight, D18's five — D39); two API-token counters beyond §4 (D40).
-Next: B7; every task runs one after another. Built but unverified: LDAP StartTLS and `objectGUID` subjects, GitLab and
+B7 (2026-12-17): projects (list, create, detail, archive, colour), classification (4), statuses, settings (3, review-impact
+included, D42) and repositories (4) are ported — 17 operations, gated in Project's services through `IProjectAccess`
+(D41); Q5 is green on .NET (149/149) and the `.Auth.|.Identity.` filter 500/500; Q6's 23 settings/impact tests pass,
+its 2 other non-Awaits ones wait on B8's `GET /reviews`; span `project.create`; `IClientDirectory` pending 032 (D44); a
+null status colour is a 500 (D43). One coverage run of the auth filter failed all 500 once and never again (B7 As built).
+Next: B8; every task runs one after another. Built but unverified: LDAP StartTLS and `objectGUID` subjects, GitLab and
 Google against real issuers (B4); OTLP export from a deployed container (only the
 in-process host has exported; 033 owns production export); production SMTP from .NET (D37, the cutover adds STARTTLS/AUTH); Q4's two
 `Awaits-030` tests have run only against Java; Q5's 7 DotnetOnly tests (`ProjectKeysTests`, the key-counter sweep) have
 never run against Java; Q6's `Awaits-*` tests have run only against Java; Q7's assertions past the first verb run have
-never executed (no verb exists before B9); B2's role-name queries now run under the org chart's cells (B6); its team directory (`IdentityTeamDirectory`) is reached by no kept test until B7.
+never executed (no verb exists before B9); B2's role-name queries now run under the org chart's cells (B6); its team directory (`IdentityTeamDirectory`) is reached by no kept test until B7; B7's `uq_project_key` race, a project naming a client (032) and the `project.create` span's export.
 Precondition met: plan 025 is filed and its G1 was green (`docs/plans/implemented/025-dotnet-backend-foundation.md`
 Status, "Starting facts for plan 2"). The Java backend at `1564e33d` and its tests are the specification. It is not
 edited by any task here.
@@ -674,6 +679,44 @@ metric per business event, and issuing or revoking a credential is one. B6 adds 
 decision logs with the token id (never the secret or its prefix). Reading 1, leave them out until a plan names them:
 rejected, an unmeasured credential path is the gap the rule exists for. Reading 2, **chosen**: emit them; G1's
 telemetry smoke may check them alongside §4's table. No span: ASP.NET Core's server span covers each operation.
+
+**D41 — The project module gates in its services, through `IProjectAccess`; `RequirePermission` is not applied to its
+routes (B7, 2026-12-17).** D28 left B7 two options. Reading 1, `Tcms.Server` wraps the route groups Project maps in
+`RequirePermission("<key>")`: rejected, because four of the Java's gates are not one constant key per route — a create
+names no project (a COMPANY key, honest 403, no 404), a classification write reads its key from the stored dimension
+(`project:settings` or `company:vocabulary`, decided only after the dimension resolves, and refused with no `permission`
+member), a settings read costs visibility only while its write costs a key, and the refusal sentences differ by what
+the caller pressed (archive, colour, settings). A route filter would answer the wrong key or the wrong sentence on each.
+Reading 2, **chosen**: the port Identity already implements — `ProjectGate` (`src/Tcms.Project/ProjectGate.cs`) asks
+`IProjectAccess.CanViewAsync`/`CanDoAsync`/`CanDoInCompanyAsync`, visibility before the key, as the Java
+`ProjectService.readGranted`/`writeGranted`/`createGranted`/`writeGrantedOnTarget` did and as B5's
+`ProjectMembershipService` already does. The evaluator behind it applies the API token's role cap and project pin (B3),
+so a token pinned elsewhere is a `404` on `GET /projects/{projectId}` (Q1's `…TheTokenIsProjectScoped` cases, green).
+
+**D42 — B7 ports `/settings/review-impact` and declares `IReviewImpactSource` and `ReviewSettings` (B7, 2026-12-17).**
+B7's deliverable says `/settings` (3); the third is `GET …/settings/review-impact`, which reads `review` and
+`review_participation` and every `IReviewImpactSource`. B8's prompt says B8 declares `IReviewImpactSource`. Reading 1,
+leave review-impact on the stub for B8: rejected, the deliverable counts it and the stub would have to come back off
+in B8 anyway. Reading 2, **chosen**: B7 ports it, declares `Tcms.Project.IReviewImpactSource` (async,
+`DraftDocPagesAsync`, `PlansBlockedFromRunningAsync` → contract `PlansBlockedFromRunning`), resolves it as
+`IEnumerable<T>` with none registered, and declares `Tcms.Project.ReviewSettings` (with `EditAfterApprovalMode` string
+constants) because the impact read hands it to the sources. The two review counts are the Java JPQL ported as is (IN_REVIEW
+rows per subject type; IN_REVIEW reviews with any LGTM from a user other than a non-null `created_by`). Q6's 23 non-Awaits
+tests that drive `/settings` and review-impact pass at B7 (below); B8 owns any change they need.
+
+**D43 — A case status with no colour fails the read instead of serving `null` (B7, 2026-12-17).** The contract requires
+`CaseStatus.color`; `case_status.color` is nullable; only `tcms_seed_project_defaults` writes statuses and it sets every
+colour. The Java served `null`. Reading 1, serve `null` (or `""`) as the Java did: rejected, the generated record's
+`color` is non-nullable, and the house rule for a stored value the contract cannot express is `ContractEnum`'s — fail
+loudly (`InvalidOperationException`, a `500` naming the trace id) rather than render a default. Reading 2, **chosen**:
+throw, in `ProjectConfigurationService.ViewOf`. No test reaches a null; the status-editing endpoint that first can is
+where the `NOT NULL` migration belongs, as the Java's own comment says.
+
+**D44 — `IClientDirectory` declares two of the Java's four members (B7, 2026-12-17).** The Java `ClientDirectory` also
+has `activeClients()` and `contactsOf(clientId)`, asked by `crm`/`staffing` screens plan 032 ports. Reading 1, declare
+all four now: rejected, two members with no consumer in this plan (core rule: every member has a consumer). Reading 2,
+**chosen**: `NamesOfAsync` and `ExistsInCompanyAsync`; plan 032 adds the other two with their first consumer and
+replaces `PendingClientDirectory`. `ClientContactRef` stays `pending` in the ledger for 032.
 
 ## Open questions
 
@@ -1608,6 +1651,57 @@ floor over the files B7 touched, `check.py`. Do not run the unfiltered suite.
   gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
   wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
 - **Not in B7:** reviews (B8).
+- **As built (2026-12-17):** All 17 operations are mapped in `TcmsApp.cs` ahead of `MapContractStubs` through
+  `MapProjectEndpoints` (`/projects` list/create/detail, `archive`, `color`, `/classification` + 3 value writes,
+  `/statuses`), `MapProjectSettingsEndpoints` (GET/PUT `/settings`, GET `/settings/review-impact`, D42) and
+  `MapProjectRepoEndpoints` (`/repositories` ×4), all in `src/Tcms.Project/`.
+  - **Gates (D41):** `ProjectGate` (scoped) — `VisibleAsync`, `AllVisibleAsync`, `ReadGrantedAsync`, `WriteGrantedAsync`,
+    `ReachableForWriteAsync`, `HoldsAsync(RequiredPermission)`, `HoldsInCompanyAsync`; outcome `GateResult`
+    (`Allowed`/`Denied`/`Unreachable`). Project never references Identity.
+  - **Services** (scoped, `AddTcmsProject`): `ProjectService` (list/detail and the one assembler, `ViewOfCreatedAsync`/
+    `ViewOfChangedAsync`; live-case counts by raw SQL over `test_case`/`suite`, row `ProjectCaseCount`; `myRole` from
+    `IProjectAccess.EffectiveProjectRoleNamesAsync`), `ProjectWriteService` (create in one transaction: insert,
+    `tcms_seed_project_defaults`, settings row, audit; `uq_project_key` race → the key field error; archive; colour;
+    outcome `ProjectWrite`), `ProjectConfigurationService`, `ClassificationValueWriteService` (outcome
+    `ClassificationWrite`; shared queries `ClassificationDimensions`), `ProjectSettingsService` (outcomes `SettingsWrite`,
+    `ImpactRead`; `EffectiveAsync` for B8), `ProjectRepoService` (outcomes `RepoWrite`, `ListRead`).
+  - **Validation:** `ProjectEdit`, `ClassificationValueEdit`, `SettingsEdit`, `ProjectRepoService.Validate`, all pure, over
+    `FieldErrors` (insertion-ordered). Bodies are internal records with nullable members (`ProjectBody`,
+    `ProjectArchiveBody`, `ProjectColorBody`, `ClassificationValueBody`, `ProjectSettingsBody`, `ProjectRepoBody`), as B6
+    did, so `{}` and an unknown colour or mode are field errors, not framework 400s. Regexes anchor on `\z`, not `$`.
+  - **Entities:** `Project.Behaviour.cs` (`Create`, `Colors`, `DefaultColorFor` = Java `String.hashCode` floorMod 8,
+    `Archive`/`Unarchive`/`Recolor` bump `LockVersion`, `AttachClient`), `ProjectSettings.Behaviour.cs` (`Defaults`,
+    `Initial`, `Apply`, `ToSettings`), `ProjectRepo.Behaviour.cs` (`Add`, `Apply`; values `ProjectRepoValues`),
+    `ClassificationValue.Behaviour.cs` (`Create` with the id-derived ltree label, `Rename`, `Retire`).
+  - **Keys:** `ProjectKeys : IProjectKeys` (one `UPDATE project_key_sequence … RETURNING`, row `ProjectKeyRow`) replaces
+    `PendingProjectKeys` (deleted); `ProjectKeyAllocation.SeqAt`/`KeyAt` implemented.
+  - **Ports:** `IClientDirectory` (D44) → `PendingClientDirectory` (`NotImplementedException("032")`), asked only for a
+    project that names a client; `IReviewImpactSource` (D42), none registered.
+  - **Signals:** span `project.create` (`ProjectTelemetry`, tags company/project/user id, `outcome` created | invalid |
+    forbidden); `[LoggerMessage]` decision logs on create and archive. No metric (§4 names none).
+  - **Unit tests** (Tcms.Project.UnitTests 80, up 66): `ProjectEditTests`, `ClassificationValueEditTests`,
+    `SettingsEditTests`, `ProjectRepoValidationTests`, `ProjectBehaviourTests`, `ProjectRenderingTests`,
+    `ProjectPortRegistrationTests`; `ProjectServices` now registers NSubstitute stand-ins for `IProjectAccess` and
+    `IPeopleDirectory` (the host's are Identity's); `TestIds`.
+  - **Ledger:** 86 `project` rows moved (ported/generated/dropped with notes); `ProjectKeys.Allocation` corrected from
+    `generated → Tcms.Http.Contract.Allocation` to `ported → Tcms.Project.ProjectKeyAllocation`. Still `pending` for B8:
+    the review rows, `ReviewSubjectDirectory`/`ReviewSubjectType`, `TrackerBindingDirectory`, `AuthorshipGate`,
+    `RowScopeGate` (the Java `writeGrantedByAuthorship`/`ByRowScope` gates, consumed by 027/028; not ported here) and
+    `ClientContactRef` (032, D44).
+  - **Gate:** `dotnet build Tcms.slnx` 0 warnings; `dotnet format --verify-no-changes` exit 0; Tcms.Project.UnitTests
+    80/80; Tcms.ArchitectureTests 37/37 (also Server 46, Identity 313); `.Project.&!~Review&!~Awaits` **149/149**
+    (`/tmp/b7-project-final.trx`); `(.Auth.|.Identity.)&!~Awaits` **500/500** (`/tmp/b7-auth-final.trx`), B6's 24 reds
+    included. Coverage over the 41 B7 source files (mappings excluded), unit + the two gate filters merged: **80.8%
+    branches (333/412)**; adding Q6's non-Awaits run: 87.6% (361/412). `check.py` ok; `--module project` ok.
+  - **Extra evidence (not in the gate):** Q6's `.Project.&Review&!~Awaits` 23/25 — every `Settings_`, `DocOptIn_`,
+    `Counts_` and `Gate_` test that drives B7's `/settings` and review-impact passes; the 2 reds are
+    `Isolation_…` on B8's `GET /reviews` (`501`).
+  - **Finding (unexplained, not reproduced):** one coverage run of the `.Auth.|.Identity.` filter failed all 500 in 18 s
+    (a fixture-level failure; its output was not captured). Four later runs, two of them back-to-back after the project
+    filter exactly as the failing one was, were 500/500. No code changed for it. G1 should watch for it.
+  - **Built but unverified:** the `uq_project_key` race (two interleaved creates; the Java left it untested too); a
+    project naming a client (needs 032's directory); a null status colour (D43); the `project.create` span's export
+    (no telemetry smoke in B7).
 
 ### B8 — Reviews
 
@@ -1761,65 +1855,9 @@ later task shares one solution and one build tree.
 | B9 | `be` | `be-dotnet` | B8 | — | ~135k |
 | G1 | `be` | `be-dotnet` | B9, O1 | — | ~120k |
 
-Landed: O1 (2026-12-16), O2 (2026-12-16), B1 (2026-12-17), Q1 (2026-12-17), Q2 (2026-12-17), Q3 (2026-12-17), Q4 (2026-12-17), Q5 (2026-12-17), Q6 (2026-12-17), Q7 (2026-12-17), B2 (2026-12-17), B3 (2026-12-17), B4 (2026-12-17), B5 (2026-12-17), B6 (2026-12-17). Every prompt below is live.
+Landed: O1 (2026-12-16), O2 (2026-12-16), B1 (2026-12-17), Q1 (2026-12-17), Q2 (2026-12-17), Q3 (2026-12-17), Q4 (2026-12-17), Q5 (2026-12-17), Q6 (2026-12-17), Q7 (2026-12-17), B2 (2026-12-17), B3 (2026-12-17), B4 (2026-12-17), B5 (2026-12-17), B6 (2026-12-17), B7 (2026-12-17). Every prompt below is live.
 
 ---
-
-### B7 — Projects, settings, classification, repositories, colour and keys (be-dotnet, be)
-
-````
-Depends on: B6
-Agent: be-dotnet · Stack: be
-
-You are `be-dotnet`. Task B7 of docs/plans/026-dotnet-port-identity-and-access.md: the project module, reviews
-excepted.
-
-Read, in this order:
-1. CLAUDE.md ("The hierarchy is load-bearing"), then docs/agent-context/be-dotnet.md.
-2. The plan: §3 (the ports table), §4 (B7's span), task B7, and "Close-out — every task". B3's As built.
-3. Q5's tests in tests/Tcms.IntegrationTests/Project/.
-4. The Java, as you port each: backend/src/main/java/com/tcms/project/ProjectService, ProjectCreateService,
-   ProjectKeys, ProjectArchiveService, ProjectColorService, ProjectConfigurationService, ProjectSettingsService,
-   ClassificationValueWriteService, ClassificationValueEdit, ProjectRepoService, ProjectEdit, ProjectController,
-   ProjectSettingsController, ProjectRepoController, ClientDirectory, and the entities' behaviour (Project, ProjectSettings, ProjectRepo,
-   ClassificationValue, ClassificationDimension, CaseStatus).
-
-Deliverable: Q5's tests pass on .NET, Awaits-032 excepted. /projects (list, create, detail), archive, colour,
-/classification (4), /settings (3), /statuses, /repositories (4) are ported and off the stub table. IClientDirectory
-is registered as PendingClientDirectory (NotImplementedException("032")). Span project.create.
-
-Traps:
-- D11: a bare `Project` is CS0118 outside `Tcms.Project.Persistence`. Alias the entity: `using ProjectEntity =
-  Tcms.Project.Persistence.Project;`. The Java `ProjectSettings` and `ProjectRepo` names are kept (TcmsPluralizer).
-- Issue keys come from `project_key_sequence` through `Tcms.Project.IProjectKeys` (Q5 declared it with
-  `PendingProjectKeys`; D19), not `IDisplayKeys`; replace the registration. `ProjectKeyCounterTests` (POST /projects
-  seeds the counter and all seven blocks) and `ProjectKeysTests` are the acceptance tests; `ProjectKeyCounterSweepTests`
-  and the catalogue check in `ProjectCreateEndpointTests` are green already.
-- B2 settled the direction: `Tcms.Project` declares `IProjectAccess`, `IPeopleDirectory`, `ITeamDirectory` and
-  `IProjectMemberDirectory` (async, `CancellationToken`, contract `UserRef`/`TeamRef`) and `Tcms.Identity` implements and
-  registers them; `Tcms.Project` never references `Tcms.Identity`. `myRole` is
-  `IProjectAccess.EffectiveProjectRoleNamesAsync`. Declare `IClientDirectory` the same way.
-- D28: `RequirePermission("<key>")` is in `Tcms.Identity` (`PermissionEndpoints`), which `Tcms.Project` cannot
-  reference. Choose and record one: apply it from `Tcms.Server` to the route groups Project maps, or a Project-declared
-  port that Identity implements (as `IProjectAccess`). On a `{projectId}` route it answers a bodiless `404` without
-  `project:read` and a `403` (scope PROJECT) without the key. An API token pinned to another project resolves to no
-  permissions there (the evaluator's pin, B3), which is what Q1's `…TheTokenIsProjectScoped` and
-  `…TheSiblingCompanysProject` cases read through `GET /projects/{projectId}`.
-- The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the
-  gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
-  wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
-
-Gate (own tests): from backend-dotnet/, `dotnet build Tcms.slnx`, `dotnet format Tcms.slnx --verify-no-changes`,
-`dotnet test tests/Tcms.Project.UnitTests`, `dotnet test tests/Tcms.ArchitectureTests`, `dotnet test
-tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Project.&FullyQualifiedName!~Review&TestCategory!~Awaits"`,
-`dotnet test tests/Tcms.IntegrationTests --filter "(FullyQualifiedName~.Auth.|FullyQualifiedName~.Identity.)&TestCategory!~Awaits"`
-(every class green, Q1's three B7 classes, D17's eight GET /projects tests and D18's five remaining Q4 tests included — D39; B6 left exactly 24 reds there, all 501), the coverage floor over the files B7 touched, `uv run scripts/dotnet-port/check.py`. Do not run the unfiltered suite.
-
-Not in B7: reviews (B8).
-
-Commit: `feat(dotnet): projects, settings, classification, repositories (026 B7)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### B8 — Reviews (be-dotnet, be)
 
@@ -1848,14 +1886,21 @@ Tcms.Project.UnitTests ports ReviewEventPayloadTest. Span review.transition; met
 Traps:
 - An event payload is read by a consumer in its own type (025 D36): keep the JSON member names the Java wrote.
 - Q6 declared `Tcms.Project.IReviewSubjectDirectory` (`SubjectType`, `DescribeAsync(projectId, subjectId, ct)` →
-  `ReviewSubject?`), `ReviewSubject` and `ReviewSubjectType` (D20); keep them, register no directory, and declare
-  `IReviewImpactSource` yourself. `ReviewSubjectDirectoryTests` resolves `IEnumerable<IReviewSubjectDirectory>` from
-  the host; all its rows are Awaits.
-- 25 of Q6's tests are not Awaits (174 in your `.Project.` filter, 172 red at Q6): the `Settings_` and `DocOptIn_` tests
-  drive B7's `/settings`, and the `Counts_`/`Gate_` tests B7's `/settings/review-impact`, over review rows seeded past
-  the API. B7's gate leaves them out (`FullyQualifiedName!~Review`), so they first run green here — fix B7's code if
-  they need it. The review-owned counts are `IN_REVIEW` rows per subject type and reviews with an LGTM from someone
-  other than the submitter (`created_by`), the newest verdict per person counting.
+  `ReviewSubject?`), `ReviewSubject` and `ReviewSubjectType` (D20); keep them and register no directory.
+  `ReviewSubjectDirectoryTests` resolves `IEnumerable<IReviewSubjectDirectory>` from the host; all its rows are Awaits.
+- B7 already declared `Tcms.Project.IReviewImpactSource` (resolved as `IEnumerable<T>`, none registered),
+  `Tcms.Project.ReviewSettings` and `EditAfterApprovalMode` (string constants), and ported `/settings/review-impact`
+  (D42). Reuse them; `ProjectSettingsService.EffectiveAsync(projectId, ct)` is the policy in force.
+- Gate a review endpoint through `Tcms.Project.ProjectGate` (D41: `VisibleAsync`, `ReadGrantedAsync`,
+  `WriteGrantedAsync` → `GateResult`, `ReachableForWriteAsync` + `HoldsAsync(RequiredPermission)`), not
+  `RequirePermission`. The `OWN`/`PLAN_SCOPE` gates (`AuthorshipGate`, `RowScopeGate`) are not ported; ask
+  `IProjectAccess.CanDoOnAuthoredAsync` if a review write needs one, and disposition those two ledger rows.
+  Field errors: `FieldErrors`; bodies with nullable members, as B6/B7 did.
+- 25 of Q6's tests are not Awaits: at B7, 23 pass (every `Settings_`, `DocOptIn_`, `Counts_` and `Gate_` test) and the
+  2 `Isolation_…` tests are red on your `GET /reviews` (`501`). The review-impact counts are the Java JPQL as is
+  (`ProjectSettingsService.ImpactOfAsync`); change them only if a test needs it.
+- `ClientContactRef` stays `pending` for plan 032 (D44), so `--strict` names it: that one row is expected, record it
+  in your As built; every other `project` row must be non-pending.
 - The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the
   gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
   wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.

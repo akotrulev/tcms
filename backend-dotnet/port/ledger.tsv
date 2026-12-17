@@ -1036,97 +1036,97 @@ com.tcms.integration.tracker.TrackerPort	integration	pending
 com.tcms.integration.tracker.TrackerProvider	integration	pending		
 com.tcms.integration.tracker.TrackerUnavailableException	integration	pending		
 com.tcms.project.AuthorshipGate	project	pending		
-com.tcms.project.Cardinality	project	pending		
+com.tcms.project.Cardinality	project	generated	Tcms.Http.Contract.ClassificationDimensionCardinality	the column is a string; parsed by ContractEnum (026 B7)
 com.tcms.project.CaseStatus	project	scaffolded	Tcms.Project.Persistence.CaseStatus	mapping scaffolded (026 B1); behaviour is a later behaviour partial (B2–B8)
-com.tcms.project.CaseStatusRepository	project	pending		
-com.tcms.project.CaseStatusView	project	pending		
+com.tcms.project.CaseStatusRepository	project	dropped		the DbSet; findByProjectIdOrderByPositionAscNameAsc is LINQ in ProjectConfigurationService (026 B7)
+com.tcms.project.CaseStatusView	project	generated	Tcms.Http.Contract.CaseStatus	rendered by ProjectConfigurationService.ViewOf (026 B7)
 com.tcms.project.ClassificationDimension	project	scaffolded	Tcms.Project.Persistence.ClassificationDimension	mapping scaffolded (026 B1); behaviour is a later behaviour partial (B2–B8)
-com.tcms.project.ClassificationDimensionRepository	project	pending		
-com.tcms.project.ClassificationDimensionView	project	pending		
+com.tcms.project.ClassificationDimensionRepository	project	ported	Tcms.Project.ClassificationDimensions	findForProject and the value repository's findLiveForDimensions as two shared IQueryables (026 B7)
+com.tcms.project.ClassificationDimensionView	project	generated	Tcms.Http.Contract.ClassificationDimension	(026 B7)
 com.tcms.project.ClassificationValue	project	scaffolded	Tcms.Project.Persistence.ClassificationValue	mapping scaffolded (026 B1); behaviour is a later behaviour partial (B2–B8)
-com.tcms.project.ClassificationValueEdit	project	pending		
-com.tcms.project.ClassificationValueEdit.Outcome	project	pending		
-com.tcms.project.ClassificationValueEdit.Outcome.Invalid	project	pending		
-com.tcms.project.ClassificationValueEdit.Outcome.Valid	project	pending		
+com.tcms.project.ClassificationValueEdit	project	ported	Tcms.Project.ClassificationValueEdit	(026 B7)
+com.tcms.project.ClassificationValueEdit.Outcome	project	ported	Tcms.Project.ClassificationValueEdit.Outcome	(026 B7)
+com.tcms.project.ClassificationValueEdit.Outcome.Invalid	project	ported	Tcms.Project.ClassificationValueEdit.Outcome.Invalid	(026 B7)
+com.tcms.project.ClassificationValueEdit.Outcome.Valid	project	ported	Tcms.Project.ClassificationValueEdit.Outcome.Valid	(026 B7)
 com.tcms.project.ClassificationValueInput	project	generated	Tcms.Http.Contract.ClassificationValueInput	
-com.tcms.project.ClassificationValueRepository	project	pending		
-com.tcms.project.ClassificationValueView	project	pending		
-com.tcms.project.ClassificationValueWriteService	project	pending		
-com.tcms.project.ClassificationValueWriteService.Outcome	project	pending		
-com.tcms.project.ClassificationValueWriteService.Outcome.NotFound	project	pending		
-com.tcms.project.ClassificationValueWriteService.Outcome.Forbidden	project	pending		
-com.tcms.project.ClassificationValueWriteService.Outcome.Invalid	project	pending		
-com.tcms.project.ClassificationValueWriteService.Outcome.HasChildren	project	pending		
-com.tcms.project.ClassificationValueWriteService.Outcome.Created	project	pending		
-com.tcms.project.ClassificationValueWriteService.Outcome.Updated	project	pending		
-com.tcms.project.ClassificationValueWriteService.Outcome.Retired	project	pending		
+com.tcms.project.ClassificationValueRepository	project	dropped		the DbSet; findLiveForDimensions is Tcms.Project.ClassificationDimensions.LiveValuesOf (026 B7)
+com.tcms.project.ClassificationValueView	project	generated	Tcms.Http.Contract.ClassificationValue	rendered by ProjectConfigurationService.ViewOf (026 B7)
+com.tcms.project.ClassificationValueWriteService	project	ported	Tcms.Project.ClassificationValueWriteService	(026 B7)
+com.tcms.project.ClassificationValueWriteService.Outcome	project	ported	Tcms.Project.ClassificationWrite	(026 B7)
+com.tcms.project.ClassificationValueWriteService.Outcome.NotFound	project	ported	Tcms.Project.ClassificationWrite.NotFound	(026 B7)
+com.tcms.project.ClassificationValueWriteService.Outcome.Forbidden	project	ported	Tcms.Project.ClassificationWrite.Forbidden	(026 B7)
+com.tcms.project.ClassificationValueWriteService.Outcome.Invalid	project	ported	Tcms.Project.ClassificationWrite.Invalid	(026 B7)
+com.tcms.project.ClassificationValueWriteService.Outcome.HasChildren	project	ported	Tcms.Project.ClassificationWrite.HasChildren	(026 B7)
+com.tcms.project.ClassificationValueWriteService.Outcome.Created	project	ported	Tcms.Project.ClassificationWrite.Created	(026 B7)
+com.tcms.project.ClassificationValueWriteService.Outcome.Updated	project	ported	Tcms.Project.ClassificationWrite.Updated	(026 B7)
+com.tcms.project.ClassificationValueWriteService.Outcome.Retired	project	ported	Tcms.Project.ClassificationWrite.Retired	(026 B7)
 com.tcms.project.ClientContactRef	project	pending		
-com.tcms.project.ClientDirectory	project	pending		
-com.tcms.project.EditAfterApproval	project	pending		
-com.tcms.project.GateResult	project	pending		
-com.tcms.project.GateResult.Unreachable	project	pending		
-com.tcms.project.GateResult.Denied	project	pending		
-com.tcms.project.GateResult.Allowed	project	pending		
+com.tcms.project.ClientDirectory	project	ported	Tcms.Project.IClientDirectory	namesOf and existsInCompany only; activeClients/contactsOf join with their first consumer in plan 032; PendingClientDirectory until then (026 B7)
+com.tcms.project.EditAfterApproval	project	ported	Tcms.Project.EditAfterApprovalMode	string constants for the column; the wire enum is Tcms.Http.Contract.EditAfterApproval (026 B7)
+com.tcms.project.GateResult	project	ported	Tcms.Project.GateResult	(026 B7)
+com.tcms.project.GateResult.Unreachable	project	ported	Tcms.Project.GateResult.Unreachable	(026 B7)
+com.tcms.project.GateResult.Denied	project	ported	Tcms.Project.GateResult.Denied	(026 B7)
+com.tcms.project.GateResult.Allowed	project	ported	Tcms.Project.GateResult.Allowed	(026 B7)
 com.tcms.project.PeopleDirectory	project	ported	Tcms.Project.IPeopleDirectory	implemented by Tcms.Identity.IdentityPeopleDirectory (026 B2)
 com.tcms.project.Project	project	scaffolded	Tcms.Project.Persistence.Project	mapping scaffolded (026 B1); behaviour is a later behaviour partial (B2–B8)
 com.tcms.project.ProjectAccess	project	ported	Tcms.Project.IProjectAccess	declared in Project, implemented by Tcms.Identity.IdentityProjectAccess (026 B2)
-com.tcms.project.ProjectArchiveRequest	project	pending		
-com.tcms.project.ProjectArchiveService	project	pending		
-com.tcms.project.ProjectArchiveService.Outcome	project	pending		
-com.tcms.project.ProjectArchiveService.Outcome.NotFound	project	pending		
-com.tcms.project.ProjectArchiveService.Outcome.Forbidden	project	pending		
-com.tcms.project.ProjectArchiveService.Outcome.Invalid	project	pending		
-com.tcms.project.ProjectArchiveService.Outcome.Updated	project	pending		
-com.tcms.project.ProjectColorRequest	project	pending		
-com.tcms.project.ProjectColorService	project	pending		
-com.tcms.project.ProjectColorService.Outcome	project	pending		
-com.tcms.project.ProjectColorService.Outcome.NotFound	project	pending		
-com.tcms.project.ProjectColorService.Outcome.Forbidden	project	pending		
-com.tcms.project.ProjectColorService.Outcome.Invalid	project	pending		
-com.tcms.project.ProjectColorService.Outcome.Updated	project	pending		
-com.tcms.project.ProjectConfigurationService	project	pending		
-com.tcms.project.ProjectController	project	pending		
-com.tcms.project.ProjectCreateService	project	pending		
-com.tcms.project.ProjectCreateService.Outcome	project	pending		
-com.tcms.project.ProjectCreateService.Outcome.Forbidden	project	pending		
-com.tcms.project.ProjectCreateService.Outcome.Invalid	project	pending		
-com.tcms.project.ProjectCreateService.Outcome.Created	project	pending		
-com.tcms.project.ProjectEdit	project	pending		
-com.tcms.project.ProjectEdit.Outcome	project	pending		
-com.tcms.project.ProjectEdit.Outcome.Invalid	project	pending		
-com.tcms.project.ProjectEdit.Outcome.Valid	project	pending		
-com.tcms.project.ProjectKeys	project	pending		
-com.tcms.project.ProjectKeys.Allocation	project	generated	Tcms.Http.Contract.Allocation	
+com.tcms.project.ProjectArchiveRequest	project	ported	Tcms.Project.ProjectArchiveBody	a nullable flag; the contract's ProjectArchiveInput binds {} as false (026 B7)
+com.tcms.project.ProjectArchiveService	project	ported	Tcms.Project.ProjectWriteService	SetArchivedAsync, beside the create and the colour (026 B7)
+com.tcms.project.ProjectArchiveService.Outcome	project	ported	Tcms.Project.ProjectWrite	one outcome for create, archive and colour (026 B7)
+com.tcms.project.ProjectArchiveService.Outcome.NotFound	project	ported	Tcms.Project.ProjectWrite.NotFound	(026 B7)
+com.tcms.project.ProjectArchiveService.Outcome.Forbidden	project	ported	Tcms.Project.ProjectWrite.Forbidden	(026 B7)
+com.tcms.project.ProjectArchiveService.Outcome.Invalid	project	ported	Tcms.Project.ProjectWrite.Invalid	(026 B7)
+com.tcms.project.ProjectArchiveService.Outcome.Updated	project	ported	Tcms.Project.ProjectWrite.Updated	(026 B7)
+com.tcms.project.ProjectColorRequest	project	ported	Tcms.Project.ProjectColorBody	(026 B7)
+com.tcms.project.ProjectColorService	project	ported	Tcms.Project.ProjectWriteService	SetColorAsync (026 B7)
+com.tcms.project.ProjectColorService.Outcome	project	ported	Tcms.Project.ProjectWrite	(026 B7)
+com.tcms.project.ProjectColorService.Outcome.NotFound	project	ported	Tcms.Project.ProjectWrite.NotFound	(026 B7)
+com.tcms.project.ProjectColorService.Outcome.Forbidden	project	ported	Tcms.Project.ProjectWrite.Forbidden	(026 B7)
+com.tcms.project.ProjectColorService.Outcome.Invalid	project	ported	Tcms.Project.ProjectWrite.Invalid	(026 B7)
+com.tcms.project.ProjectColorService.Outcome.Updated	project	ported	Tcms.Project.ProjectWrite.Updated	(026 B7)
+com.tcms.project.ProjectConfigurationService	project	ported	Tcms.Project.ProjectConfigurationService	(026 B7)
+com.tcms.project.ProjectController	project	ported	Tcms.Project.ProjectEndpoints	(026 B7)
+com.tcms.project.ProjectCreateService	project	ported	Tcms.Project.ProjectWriteService	CreateAsync; span project.create (026 B7)
+com.tcms.project.ProjectCreateService.Outcome	project	ported	Tcms.Project.ProjectWrite	(026 B7)
+com.tcms.project.ProjectCreateService.Outcome.Forbidden	project	ported	Tcms.Project.ProjectWrite.Forbidden	(026 B7)
+com.tcms.project.ProjectCreateService.Outcome.Invalid	project	ported	Tcms.Project.ProjectWrite.Invalid	(026 B7)
+com.tcms.project.ProjectCreateService.Outcome.Created	project	ported	Tcms.Project.ProjectWrite.Created	(026 B7)
+com.tcms.project.ProjectEdit	project	ported	Tcms.Project.ProjectEdit	(026 B7)
+com.tcms.project.ProjectEdit.Outcome	project	ported	Tcms.Project.ProjectEdit.Outcome	(026 B7)
+com.tcms.project.ProjectEdit.Outcome.Invalid	project	ported	Tcms.Project.ProjectEdit.Outcome.Invalid	(026 B7)
+com.tcms.project.ProjectEdit.Outcome.Valid	project	ported	Tcms.Project.ProjectEdit.Outcome.Valid	(026 B7)
+com.tcms.project.ProjectKeys	project	ported	Tcms.Project.ProjectKeys	behind Tcms.Project.IProjectKeys (D19) (026 B7)
+com.tcms.project.ProjectKeys.Allocation	project	ported	Tcms.Project.ProjectKeyAllocation	was generated → Tcms.Http.Contract.Allocation, an unrelated contract schema (026 B7)
 com.tcms.project.ProjectMemberDirectory	project	ported	Tcms.Project.IProjectMemberDirectory	implemented by Tcms.Identity.ProjectMembershipService (026 B2, folded by B5)
 com.tcms.project.ProjectRepo	project	scaffolded	Tcms.Project.Persistence.ProjectRepo	mapping scaffolded (026 B1), the Java name kept by TcmsPluralizer (025 D29)
-com.tcms.project.ProjectRepoController	project	pending		
-com.tcms.project.ProjectRepoInput	project	pending		
-com.tcms.project.ProjectRepoRepository	project	pending		
-com.tcms.project.ProjectRepoService	project	pending		
-com.tcms.project.ProjectRepoService.Outcome	project	pending		
-com.tcms.project.ProjectRepoService.Outcome.NotFound	project	pending		
-com.tcms.project.ProjectRepoService.Outcome.Invalid	project	pending		
-com.tcms.project.ProjectRepoService.Outcome.Written	project	pending		
-com.tcms.project.ProjectRepoService.Outcome.Deleted	project	pending		
-com.tcms.project.ProjectRepoView	project	pending		
-com.tcms.project.ProjectRepository	project	pending		
-com.tcms.project.ProjectRepository.ProjectCaseCount	project	pending		
-com.tcms.project.ProjectService	project	pending		
-com.tcms.project.ProjectService.RequiredPermission	project	pending		
-com.tcms.project.ProjectService.RequiredPermission.Scope	project	pending		
+com.tcms.project.ProjectRepoController	project	ported	Tcms.Project.ProjectRepoEndpoints	(026 B7)
+com.tcms.project.ProjectRepoInput	project	ported	Tcms.Project.ProjectRepoBody	every member nullable, so a missing one is a field error (026 B7)
+com.tcms.project.ProjectRepoRepository	project	dropped		the DbSet inside ProjectRepoService (026 B7)
+com.tcms.project.ProjectRepoService	project	ported	Tcms.Project.ProjectRepoService	(026 B7)
+com.tcms.project.ProjectRepoService.Outcome	project	ported	Tcms.Project.RepoWrite	the gate and the outcome flattened into one (026 B7)
+com.tcms.project.ProjectRepoService.Outcome.NotFound	project	ported	Tcms.Project.RepoWrite.NotFound	(026 B7)
+com.tcms.project.ProjectRepoService.Outcome.Invalid	project	ported	Tcms.Project.RepoWrite.Invalid	(026 B7)
+com.tcms.project.ProjectRepoService.Outcome.Written	project	ported	Tcms.Project.RepoWrite.Updated	Written split into Created and Updated, for the 201 (026 B7)
+com.tcms.project.ProjectRepoService.Outcome.Deleted	project	ported	Tcms.Project.RepoWrite.Deleted	(026 B7)
+com.tcms.project.ProjectRepoView	project	generated	Tcms.Http.Contract.ProjectRepository	(026 B7)
+com.tcms.project.ProjectRepository	project	dropped		the DbSet; findScopedById is the named company filter, countLiveCasesByProject raw SQL in ProjectService (026 B7)
+com.tcms.project.ProjectRepository.ProjectCaseCount	project	ported	Tcms.Project.ProjectCaseCount	(026 B7)
+com.tcms.project.ProjectService	project	ported	Tcms.Project.ProjectService	the reads and the assembler; the gates are Tcms.Project.ProjectGate (D41) (026 B7)
+com.tcms.project.ProjectService.RequiredPermission	project	ported	Tcms.Project.RequiredPermission	(026 B7)
+com.tcms.project.ProjectService.RequiredPermission.Scope	project	ported	Tcms.Project.RequiredPermission.Where	(026 B7)
 com.tcms.project.ProjectSettings	project	scaffolded	Tcms.Project.Persistence.ProjectSettings	mapping scaffolded (026 B1), the Java name kept by TcmsPluralizer (025 D29)
-com.tcms.project.ProjectSettingsController	project	pending		
-com.tcms.project.ProjectSettingsRepository	project	pending		
-com.tcms.project.ProjectSettingsRequest	project	pending		
-com.tcms.project.ProjectSettingsService	project	pending		
-com.tcms.project.ProjectSettingsService.Outcome	project	pending		
-com.tcms.project.ProjectSettingsService.Outcome.NotFound	project	pending		
-com.tcms.project.ProjectSettingsService.Outcome.Forbidden	project	pending		
-com.tcms.project.ProjectSettingsService.Outcome.Invalid	project	pending		
-com.tcms.project.ProjectSettingsService.Outcome.Updated	project	pending		
-com.tcms.project.ProjectSettingsView	project	pending		
-com.tcms.project.ProjectView	project	pending		
-com.tcms.project.ProjectWriteRequest	project	pending		
+com.tcms.project.ProjectSettingsController	project	ported	Tcms.Project.ProjectSettingsEndpoints	(026 B7)
+com.tcms.project.ProjectSettingsRepository	project	dropped		the DbSet inside ProjectSettingsService (026 B7)
+com.tcms.project.ProjectSettingsRequest	project	ported	Tcms.Project.ProjectSettingsBody	validated by Tcms.Project.SettingsEdit (026 B7)
+com.tcms.project.ProjectSettingsService	project	ported	Tcms.Project.ProjectSettingsService	includes review-impact (026 B7)
+com.tcms.project.ProjectSettingsService.Outcome	project	ported	Tcms.Project.SettingsWrite	(026 B7)
+com.tcms.project.ProjectSettingsService.Outcome.NotFound	project	ported	Tcms.Project.SettingsWrite.NotFound	(026 B7)
+com.tcms.project.ProjectSettingsService.Outcome.Forbidden	project	ported	Tcms.Project.SettingsWrite.Forbidden	(026 B7)
+com.tcms.project.ProjectSettingsService.Outcome.Invalid	project	ported	Tcms.Project.SettingsWrite.Invalid	(026 B7)
+com.tcms.project.ProjectSettingsService.Outcome.Updated	project	ported	Tcms.Project.SettingsWrite.Updated	(026 B7)
+com.tcms.project.ProjectSettingsView	project	generated	Tcms.Http.Contract.ProjectSettings	(026 B7)
+com.tcms.project.ProjectView	project	generated	Tcms.Http.Contract.Project	assembled by ProjectService (026 B7)
+com.tcms.project.ProjectWriteRequest	project	ported	Tcms.Project.ProjectBody	strings, so an unknown colour is a field error (026 B7)
 com.tcms.project.Review	project	scaffolded	Tcms.Project.Persistence.Review	mapping scaffolded (026 B1); behaviour is a later behaviour partial (B2–B8)
 com.tcms.project.ReviewApprovedEvent	project	pending		
 com.tcms.project.ReviewAssigneeEdit	project	pending		
@@ -1147,9 +1147,9 @@ com.tcms.project.ReviewCommentRequest	project	pending
 com.tcms.project.ReviewCommentResolutionRequest	project	pending		
 com.tcms.project.ReviewCommentView	project	pending		
 com.tcms.project.ReviewController	project	pending		
-com.tcms.project.ReviewImpactSource	project	pending		
-com.tcms.project.ReviewImpactSource.BlockedPlan	project	pending		
-com.tcms.project.ReviewImpactView	project	pending		
+com.tcms.project.ReviewImpactSource	project	ported	Tcms.Project.IReviewImpactSource	resolved as IEnumerable, none registered until 028/029 (026 B7)
+com.tcms.project.ReviewImpactSource.BlockedPlan	project	generated	Tcms.Http.Contract.PlansBlockedFromRunning	(026 B7)
+com.tcms.project.ReviewImpactView	project	generated	Tcms.Http.Contract.ReviewImpact	(026 B7)
 com.tcms.project.ReviewParticipation	project	scaffolded	Tcms.Project.Persistence.ReviewParticipation	mapping scaffolded (026 B1); behaviour is a later behaviour partial (B2–B8)
 com.tcms.project.ReviewParticipation.Kind	project	pending		
 com.tcms.project.ReviewParticipation.Verdict	project	pending		
@@ -1157,7 +1157,7 @@ com.tcms.project.ReviewParticipationRepository	project	pending
 com.tcms.project.ReviewParticipationRequest	project	pending		
 com.tcms.project.ReviewParticipationView	project	pending		
 com.tcms.project.ReviewRepository	project	pending		
-com.tcms.project.ReviewRepository.OpenCount	project	pending		
+com.tcms.project.ReviewRepository.OpenCount	project	dropped		an anonymous GroupBy projection in ProjectSettingsService.ImpactOfAsync (026 B7)
 com.tcms.project.ReviewRequestedEvent	project	pending		
 com.tcms.project.ReviewService	project	pending		
 com.tcms.project.ReviewService.Outcome	project	pending		
@@ -1166,7 +1166,7 @@ com.tcms.project.ReviewService.Outcome.Forbidden	project	pending
 com.tcms.project.ReviewService.Outcome.Invalid	project	pending		
 com.tcms.project.ReviewService.Outcome.Closed	project	pending		
 com.tcms.project.ReviewService.Outcome.Recorded	project	pending		
-com.tcms.project.ReviewSettings	project	pending		
+com.tcms.project.ReviewSettings	project	ported	Tcms.Project.ReviewSettings	(026 B7)
 com.tcms.project.ReviewStanding	project	pending		
 com.tcms.project.ReviewState	project	pending		
 com.tcms.project.ReviewSubjectDirectory	project	pending		
@@ -1175,7 +1175,7 @@ com.tcms.project.ReviewSubjectType	project	pending
 com.tcms.project.ReviewVerdictEvent	project	pending		
 com.tcms.project.ReviewView	project	pending		
 com.tcms.project.RowScopeGate	project	pending		
-com.tcms.project.StatusKind	project	pending		
+com.tcms.project.StatusKind	project	generated	Tcms.Http.Contract.StatusKind	the column is a string; parsed by ContractEnum (026 B7)
 com.tcms.project.TeamDirectory	project	ported	Tcms.Project.ITeamDirectory	implemented by Tcms.Identity.IdentityTeamDirectory (026 B2)
 com.tcms.project.TrackerBindingDirectory	project	pending		
 com.tcms.project.TrackerBindingDirectory.TrackerTarget	project	pending		

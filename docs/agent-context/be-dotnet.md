@@ -2,7 +2,7 @@
 # be-dotnet — orientation cache
 
 **Last verified:** 2026-12-17
-**Baseline commit:** `8c722cd4` (026 B5) + plan 026 B6 (queue-committed after it): teams, org chart, API tokens, assistants
+**Baseline commit:** `7e1bec5b` (026 B6) + plan 026 B7 (queue-committed after it): projects, settings, classification, repositories
 **Fingerprints (sha256, first 12):** `backend-dotnet/global.json` d0f5d4db736c ·
 `backend-dotnet/Directory.Build.props` dcd495929003 · `backend-dotnet/Directory.Packages.props` 8891a0ad42da
 
@@ -128,6 +128,13 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
 - `Tcms.Http.Contract.AuditEvent` collides with `Tcms.Tenancy.Persistence.AuditEvent`: alias one.
 - Permissions on endpoints: `.RequirePermission("<key>")` (`Tcms.Identity.PermissionEndpoints`; 404 without
   `project:read` on a `{projectId}` route, else 403 at PROJECT/COMPANY/SYSTEM, D28). `Tcms.Project` cannot call it.
+- Projects (026 B7), `src/Tcms.Project/`: gate in services through `ProjectGate` → `IProjectAccess` (plan 026 D41), not
+  `RequirePermission`: `VisibleAsync`/`ReadGrantedAsync`/`WriteGrantedAsync` → `GateResult` (`Allowed(Project)`/`Denied`/
+  `Unreachable` = 404), `ReachableForWriteAsync` + `HoldsAsync(RequiredPermission)` for a key known late. `ProjectService`
+  is the one `Project` view assembler; `ProjectSettingsService.EffectiveAsync` the policy in force; `ProjectKeys` the real
+  `IProjectKeys`. Field errors: `FieldErrors` (ordered). Ports declared here, implemented later: `IClientDirectory`
+  (`PendingClientDirectory`, "032"), `IReviewImpactSource` (IEnumerable, none). `Tcms.Project.UnitTests`' `ProjectServices`
+  substitutes `IProjectAccess`/`IPeopleDirectory` (Identity's in the host); `TestIds.Next()` since `Guid.NewGuid` is banned.
 - Teams, org chart, tokens, assistants (026 B6), `src/Tcms.Identity/`:
   - `TeamWriteService` (outcome `TeamWrite`, validation `TeamEdit`), `OrgChartService`, `ApiTokenService` (outcome
     `ApiTokenOutcome`; `MintOwnedAsync`/`RevokeOwnedAsync` are the assistants' no-permission paths), `AssistantService`.
@@ -247,3 +254,4 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
 - 2026-12-17 · BUILD (026 B4) · SSO/LDAP(Novell, D31)/social sign-in, provider admin + secrets, purge job; Q2 86/86; monotonic ids (D35); 81.6% branches.
 - 2026-12-17 · BUILD (026 B5) · invitations (hashed tokens, MailKit after commit, AfterCommit), users, roles, grants, grantees, members, audit log; ChildScopes → Tenancy; B5 filter 162/173 (11 × 501), B4 86/86; 82.0% branches.
 - 2026-12-17 · BUILD (026 B6) · teams, org chart (3 queries), API tokens (mint + lookup), assistants; identity/auth ledger 0 pending; gate filter 476/500 (24 × 501); 84.8% branches.
+- 2026-12-17 · BUILD (026 B7) · projects/settings(+review-impact)/classification/statuses/repositories, 17 ops, ProjectGate via IProjectAccess (D41); Q5 149/149, auth+identity 500/500; 86 ledger rows; 80.8% branches.
