@@ -9,6 +9,7 @@ using Tcms.Identity;
 using Tcms.Project;
 using Tcms.Provisioning;
 using Tcms.Repository;
+using Tcms.Repository.Suites;
 using Tcms.Storage;
 using Tcms.Tenancy;
 using Tcms.Tenancy.Persistence;
@@ -73,6 +74,7 @@ public static class TcmsApp
             .MapOrgChartEndpoints()
             .MapApiTokenEndpoints()
             .MapAssistantEndpoints()
+            .MapSuiteEndpoints()
             .MapContractStubs(await ContractDocument.LoadEmbeddedAsync(cancellationToken));
         return app;
     }

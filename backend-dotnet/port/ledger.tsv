@@ -1583,12 +1583,12 @@ com.tcms.repository.HealthSignal	repository	pending
 com.tcms.repository.HealthSignal.Severity	repository	pending		
 com.tcms.repository.ImportedFromView	repository	pending		
 com.tcms.repository.LastResultView	repository	pending		
-com.tcms.repository.LifecycleLadder	repository	pending		
-com.tcms.repository.LifecycleLadder.Keys	repository	pending		
-com.tcms.repository.LifecycleLadder.Decision	repository	pending		
-com.tcms.repository.LifecycleLadder.Decision.Move	repository	pending		
-com.tcms.repository.LifecycleLadder.Decision.Unchanged	repository	pending		
-com.tcms.repository.LifecycleLadder.Decision.Refused	repository	pending		
+com.tcms.repository.LifecycleLadder	repository	ported	Tcms.Repository.LifecycleLadder	pure; shared by the case ladder (B4) (027 B2)
+com.tcms.repository.LifecycleLadder.Keys	repository	ported	Tcms.Repository.LifecycleLadder.Keys	(027 B2)
+com.tcms.repository.LifecycleLadder.Decision	repository	ported	Tcms.Repository.LifecycleLadder.Decision	(027 B2)
+com.tcms.repository.LifecycleLadder.Decision.Move	repository	ported	Tcms.Repository.LifecycleLadder.Decision.Move	(027 B2)
+com.tcms.repository.LifecycleLadder.Decision.Unchanged	repository	ported	Tcms.Repository.LifecycleLadder.Decision.Unchanged	(027 B2)
+com.tcms.repository.LifecycleLadder.Decision.Refused	repository	ported	Tcms.Repository.LifecycleLadder.Decision.Refused	(027 B2)
 com.tcms.repository.LifecycleStatus	repository	pending		
 com.tcms.repository.OwnerStanding	repository	pending		
 com.tcms.repository.ParsedFeature	repository	pending		
@@ -1610,51 +1610,51 @@ com.tcms.repository.StepSuggestionView	repository	pending
 com.tcms.repository.Suite	repository	scaffolded	Tcms.Repository.Persistence.Suite	mapping scaffolded (027 B1); behaviour is B2-B8's, in a partial beside it
 com.tcms.repository.SuiteCase	repository	scaffolded	Tcms.Repository.Persistence.SuiteCase	mapping scaffolded (027 B1); behaviour is B2-B8's, in a partial beside it
 com.tcms.repository.SuiteCaseId	repository	dropped		EF composite key
-com.tcms.repository.SuiteCaseRepository	repository	pending		
+com.tcms.repository.SuiteCaseRepository	repository	dropped		Spring Data interface; its queries went into SuiteMembershipWriter and SuiteService (027 B2)
 com.tcms.repository.SuiteCondition	repository	scaffolded	Tcms.Repository.Persistence.SuiteCondition	mapping scaffolded (027 B1); behaviour is B2-B8's, in a partial beside it
-com.tcms.repository.SuiteConditionRepository	repository	pending		
-com.tcms.repository.SuiteConditionView	repository	pending		
-com.tcms.repository.SuiteConditions	repository	pending		
-com.tcms.repository.SuiteController	repository	pending		
-com.tcms.repository.SuiteEdit	repository	pending		
-com.tcms.repository.SuiteEdit.Outcome	repository	pending		
-com.tcms.repository.SuiteEdit.Outcome.Invalid	repository	pending		
-com.tcms.repository.SuiteEdit.Outcome.Valid	repository	pending		
-com.tcms.repository.SuiteMembership	repository	pending		
-com.tcms.repository.SuiteMembership.Arms	repository	pending		
-com.tcms.repository.SuiteMembershipWriter	repository	pending		
-com.tcms.repository.SuiteRepository	repository	pending		
+com.tcms.repository.SuiteConditionRepository	repository	dropped		Spring Data interface; its queries went into SuiteConditionQueries (shared by SuiteService and SuiteConditions) (027 B2)
+com.tcms.repository.SuiteConditionView	repository	generated	Tcms.Http.Contract.CaseConditionRef	a suite attachment is served as a CaseConditionRef (027 B2)
+com.tcms.repository.SuiteConditions	repository	ported	Tcms.Repository.Suites.SuiteConditions	the rule is the pure SuiteConditionPlan, the reads SuiteConditionQueries (027 B2)
+com.tcms.repository.SuiteController	repository	ported	Tcms.Repository.Suites.SuiteEndpoints	six operations; no RequirePermission filter, because its 403 names the key and the Java 403 did not (027 B2)
+com.tcms.repository.SuiteEdit	repository	ported	Tcms.Repository.Suites.SuiteEdit	(027 B2)
+com.tcms.repository.SuiteEdit.Outcome	repository	ported	Tcms.Repository.Suites.SuiteEdit.Outcome	(027 B2)
+com.tcms.repository.SuiteEdit.Outcome.Invalid	repository	ported	Tcms.Repository.Suites.SuiteEdit.Outcome.Invalid	(027 B2)
+com.tcms.repository.SuiteEdit.Outcome.Valid	repository	ported	Tcms.Repository.Suites.SuiteEdit.Outcome.Valid	(027 B2)
+com.tcms.repository.SuiteMembership	repository	ported	Tcms.Repository.Suites.SuiteMembership	the four native queries kept as SQL (plan D5) (027 B2)
+com.tcms.repository.SuiteMembership.Arms	repository	ported	Tcms.Repository.Suites.SuiteMembership.Arms	(027 B2)
+com.tcms.repository.SuiteMembershipWriter	repository	ported	Tcms.Repository.Suites.SuiteMembershipWriter	the set diff is SetDiff (027 B2)
+com.tcms.repository.SuiteRepository	repository	dropped		Spring Data interface; its queries went into SuiteService, SuiteWriteService and SuiteVersions (LINQ over TcmsDbContext) (027 B2)
 com.tcms.repository.SuiteReviewSubjects	repository	ported	Tcms.Repository.SuiteReviewSubjects	IReviewSubjectDirectory; a LINQ read over the live rows (deleted_at IS NULL, same project) in place of findLiveInProject; registered with TryAddEnumerable (027 B1)
-com.tcms.repository.SuiteService	repository	pending		
-com.tcms.repository.SuiteStatusRequest	repository	pending		
-com.tcms.repository.SuiteStatusService	repository	pending		
-com.tcms.repository.SuiteStatusService.Outcome	repository	pending		
-com.tcms.repository.SuiteStatusService.Outcome.NotFound	repository	pending		
-com.tcms.repository.SuiteStatusService.Outcome.Forbidden	repository	pending		
-com.tcms.repository.SuiteStatusService.Outcome.Invalid	repository	pending		
-com.tcms.repository.SuiteStatusService.Outcome.Refused	repository	pending		
-com.tcms.repository.SuiteStatusService.Outcome.Updated	repository	pending		
+com.tcms.repository.SuiteService	repository	ported	Tcms.Repository.Suites.SuiteService	(027 B2)
+com.tcms.repository.SuiteStatusRequest	repository	ported	Tcms.Repository.Suites.SuiteStatusBody	read with a nullable string so an unknown status is a field error, not a bind failure (027 B2)
+com.tcms.repository.SuiteStatusService	repository	ported	Tcms.Repository.Suites.SuiteStatusService	(027 B2)
+com.tcms.repository.SuiteStatusService.Outcome	repository	ported	Tcms.Repository.Suites.SuiteWrite	one sealed family for both suite services (027 B2)
+com.tcms.repository.SuiteStatusService.Outcome.NotFound	repository	ported	Tcms.Repository.Suites.SuiteWrite.NotFound	one sealed family for both suite services (027 B2)
+com.tcms.repository.SuiteStatusService.Outcome.Forbidden	repository	ported	Tcms.Repository.Suites.SuiteWrite.Forbidden	one sealed family for both suite services (027 B2)
+com.tcms.repository.SuiteStatusService.Outcome.Invalid	repository	ported	Tcms.Repository.Suites.SuiteWrite.Invalid	one sealed family for both suite services (027 B2)
+com.tcms.repository.SuiteStatusService.Outcome.Refused	repository	ported	Tcms.Repository.Suites.SuiteWrite.Refused	one sealed family for both suite services (027 B2)
+com.tcms.repository.SuiteStatusService.Outcome.Updated	repository	ported	Tcms.Repository.Suites.SuiteWrite.Updated	one sealed family for both suite services (027 B2)
 com.tcms.repository.SuiteTagRule	repository	scaffolded	Tcms.Repository.Persistence.SuiteTagRule	mapping scaffolded (027 B1); behaviour is B2-B8's, in a partial beside it
 com.tcms.repository.SuiteTagRuleId	repository	dropped		EF composite key
-com.tcms.repository.SuiteTagRuleRepository	repository	pending		
+com.tcms.repository.SuiteTagRuleRepository	repository	dropped		Spring Data interface; its queries went into SuiteMembershipWriter and SuiteService (027 B2)
 com.tcms.repository.SuiteVersion	repository	scaffolded	Tcms.Repository.Persistence.SuiteVersion	mapping scaffolded (027 B1); behaviour is B2-B8's, in a partial beside it
-com.tcms.repository.SuiteVersionRepository	repository	pending		
-com.tcms.repository.SuiteVersions	repository	pending		
-com.tcms.repository.SuiteVersions.Composition	repository	pending		
-com.tcms.repository.SuiteVersions.Decision	repository	pending		
-com.tcms.repository.SuiteView	repository	pending		
-com.tcms.repository.SuiteWriteRequest	repository	pending		
-com.tcms.repository.SuiteWriteService	repository	pending		
-com.tcms.repository.SuiteWriteService.Outcome	repository	pending		
-com.tcms.repository.SuiteWriteService.Outcome.NotFound	repository	pending		
-com.tcms.repository.SuiteWriteService.Outcome.Forbidden	repository	pending		
-com.tcms.repository.SuiteWriteService.Outcome.Invalid	repository	pending		
-com.tcms.repository.SuiteWriteService.Outcome.Stale	repository	pending		
-com.tcms.repository.SuiteWriteService.Outcome.NotEmpty	repository	pending		
-com.tcms.repository.SuiteWriteService.Outcome.Created	repository	pending		
-com.tcms.repository.SuiteWriteService.Outcome.Replayed	repository	pending		
-com.tcms.repository.SuiteWriteService.Outcome.Updated	repository	pending		
-com.tcms.repository.SuiteWriteService.Outcome.Deleted	repository	pending		
+com.tcms.repository.SuiteVersionRepository	repository	dropped		Spring Data interface; its queries went into SuiteVersions (027 B2)
+com.tcms.repository.SuiteVersions	repository	ported	Tcms.Repository.Suites.SuiteVersions	(027 B2)
+com.tcms.repository.SuiteVersions.Composition	repository	ported	Tcms.Repository.Suites.SuiteComposition	(027 B2)
+com.tcms.repository.SuiteVersions.Decision	repository	ported	Tcms.Repository.Suites.SuiteComposition.Decision	(027 B2)
+com.tcms.repository.SuiteView	repository	generated	Tcms.Http.Contract.Suite	(027 B2)
+com.tcms.repository.SuiteWriteRequest	repository	ported	Tcms.Repository.Suites.SuiteBody	every member nullable, so absent is told from empty (027 B2)
+com.tcms.repository.SuiteWriteService	repository	ported	Tcms.Repository.Suites.SuiteWriteService	(027 B2)
+com.tcms.repository.SuiteWriteService.Outcome	repository	ported	Tcms.Repository.Suites.SuiteWrite	(027 B2)
+com.tcms.repository.SuiteWriteService.Outcome.NotFound	repository	ported	Tcms.Repository.Suites.SuiteWrite.NotFound	(027 B2)
+com.tcms.repository.SuiteWriteService.Outcome.Forbidden	repository	ported	Tcms.Repository.Suites.SuiteWrite.Forbidden	(027 B2)
+com.tcms.repository.SuiteWriteService.Outcome.Invalid	repository	ported	Tcms.Repository.Suites.SuiteWrite.Invalid	(027 B2)
+com.tcms.repository.SuiteWriteService.Outcome.Stale	repository	ported	Tcms.Repository.Suites.SuiteWrite.Stale	(027 B2)
+com.tcms.repository.SuiteWriteService.Outcome.NotEmpty	repository	ported	Tcms.Repository.Suites.SuiteWrite.NotEmpty	(027 B2)
+com.tcms.repository.SuiteWriteService.Outcome.Created	repository	ported	Tcms.Repository.Suites.SuiteWrite.Created	(027 B2)
+com.tcms.repository.SuiteWriteService.Outcome.Replayed	repository	ported	Tcms.Repository.Suites.SuiteWrite.Replayed	(027 B2)
+com.tcms.repository.SuiteWriteService.Outcome.Updated	repository	ported	Tcms.Repository.Suites.SuiteWrite.Updated	(027 B2)
+com.tcms.repository.SuiteWriteService.Outcome.Deleted	repository	ported	Tcms.Repository.Suites.SuiteWrite.Deleted	(027 B2)
 com.tcms.repository.TagController	repository	pending		
 com.tcms.repository.TagService	repository	pending		
 com.tcms.repository.TagUsageView	repository	pending		

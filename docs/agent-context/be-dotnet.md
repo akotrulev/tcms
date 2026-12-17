@@ -2,7 +2,7 @@
 # be-dotnet — orientation cache
 
 **Last verified:** 2026-12-17
-**Baseline commit:** `68c1c70c` (plan 026 filed) + plan 027 B1 (queue-committed after it)
+**Baseline commit:** `68c1c70c` (plan 026 filed) + plan 027 B1, Q1–Q7 and B2 (queue-committed after it)
 **Fingerprints (sha256, first 12):** `backend-dotnet/global.json` d0f5d4db736c ·
 `backend-dotnet/Directory.Build.props` dcd495929003 · `backend-dotnet/Directory.Packages.props` 8891a0ad42da
 
@@ -165,6 +165,18 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   `CaseReviewSubjects`/`SuiteReviewSubjects` = internal scoped `IReviewSubjectDirectory`s over an internal `Live(projectId, id)`
   query, `TryAddEnumerable`-registered. `Tcms.Repository.UnitTests` has `RepositoryServices.Build()` (tenancy + repository only).
   `Tcms.Project.UnitTests`' "no subject directory" test still holds: its host does not register Repository.
+- Plan 027 B2, `src/Tcms.Repository/Suites/` (namespace `Tcms.Repository.Suites`), scoped in `AddTcmsRepository()`, `MapSuiteEndpoints()` in `TcmsApp`:
+  - `SuiteEndpoints` → `SuiteWriteService`/`SuiteStatusService`/`SuiteService`; outcomes are one sealed `SuiteWrite` family; bodies are nullable-member records
+    (`SuiteBody`, `ConditionRefBody`, `SuiteStatusBody`). The gate is `ProjectScope` over `IProjectAccess` (`IsVisibleAsync`, `WriteGateAsync`, `HoldsAsync`), **not**
+    `RequirePermission`: its 403 names the key, which the suite tests forbid (plan D23). `Tcms.Project`'s `ProjectGate`/`GateResult`/`RequiredPermission` are internal.
+  - `SuiteMembership` = the four Java native queries via `db.Database.SqlQuery<Row>($"…")`, aliases quoted to the row record; the suite union lives only there.
+    `SuiteVersions` (composition snapshot `{"caseIds":[…]}` + SHA-256 hex = `SuiteComposition`) also holds `HoldersBeforeAsync`/`ReconcileAfterCaseWriteAsync`: B4+ case
+    writes read the holders BEFORE they mutate and reconcile after. Pure rules, unit-tested: `SuiteEdit.Validate`, `SetDiff<T>`, `SuiteConditionPlan.Compute`,
+    `LifecycleLadder` (module root, shared with the case ladder), `SuiteEndpoints.TryParseIfMatch`/`Refusal`. `ConditionLibrary` is the two library reads (B6 extends it).
+  - Entity mutators bump `LockVersion` by hand: `Suite.ApplyEdit/ApplyStatus/SoftDelete/ApplyCompositionVersion`. A write that can race catches `DbUpdateConcurrencyException`
+    (the transaction rolls back on dispose) and answers `SuiteWrite.Stale` → `ProblemResults.Stale("suite")`. Span `repository.suite.write` via `RepositoryTelemetry`.
+  - `Tcms.Repository.UnitTests`' `RepositoryServices` registers `AddTcmsProject()` over `IProjectAccess`/`IPeopleDirectory`/`ITeamDirectory` substitutes.
+  - `Tcms.Http.Contract.Suite` is the wire view and collides with `Persistence.Suite` (alias `SuiteEntity`/`SuiteView`); `Condition` and `ReviewSubjectType` collide too.
 - `tools/Tcms.ContractGen` (console); `tools/Tcms.Scaffold` + `tools/scaffold.sh` (B4, below); tests: `Tcms.ContractGen.Tests`, `Tcms.ArchitectureTests`,
   `Tcms.Http.UnitTests`, `Tcms.Server.UnitTests`, `Tcms.Tenancy.UnitTests`, `Tcms.Storage.UnitTests` (B6).
 - `backend-dotnet/port/` and `scripts/dotnet-port/` belong to T1 (`tooling-engineer`).
@@ -281,6 +293,11 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
 - Verbs from the image: `docker compose --profile dotnet run --rm --no-deps -T -e ConnectionStrings__Owner=… -e
   Tcms__Invitation__BaseUrl=… backend-dotnet <verb>`. It prints a harmless `libgssapi_krb5.so.2` load error.
 
+- A `Tcms.IntegrationTests` run under `--collect:"XPlat Code Coverage"` writes its cobertura file only when run as `dotnet test tests/Tcms.IntegrationTests --no-build`
+  (not as a copied dll). The unit run plus the filtered integration run merged is how a service's branches are counted; `SuiteVersions`' case half and `SuiteMembership.SuitesByCaseAsync`'
+  empty branch wait for B4–B6.
+- `LifecycleLadder`'s Java sixteen-pair table: exactly seven pairs ask the approve key (every move from APPROVED, and every move to it).
+
 ## Session log
 - 2026-12-16 · BUILD (025 B1) · created the solution, analyzers, ContractGen and the two test projects.
 - 2026-12-16 · BUILD (025 B2) · error envelope, JSON, ids, health, verbs, 310 contract stubs; two test projects.
@@ -300,3 +317,4 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
 - 2026-12-17 · BUILD (026 B9) · four provisioning verbs + company export, owner pool, unstarted host (D48); Q7 57/58 (D47 is the assertion); provisioning ledger 0 pending; 98 unit tests; 88.1% branches.
 - 2026-12-17 · GATE (026 G1) · 1298 unit, 903/904 integration (D47 red), 603 BothBackends on Java; 83.2% branches over 372 files; smoke OK but B8's two (028); compose secrets; plan filed.
 - 2026-12-17 · BUILD (027 B1) · Tcms.Repository + unit project, 19 tables scaffolded, case/suite review subjects; Awaits-027 4/7 green (3 wait on B2/B6/028, plan D10); 39 unit tests.
+- 2026-12-17 · BUILD (027 B2) · six suite operations, `SuiteVersions`/`SuiteMembership` (4 native queries)/`LifecycleLadder`, `ProjectScope` gate (D23); suite filter 126/126, review filter 30/30; 158 unit tests; 87.5% branches.

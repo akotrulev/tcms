@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Tcms.Project;
 using Tcms.Repository.Health;
 using Tcms.Repository.Health.Pending;
+using Tcms.Repository.Suites;
 using Tcms.Tenancy;
 
 namespace Tcms.Repository;
@@ -22,6 +23,15 @@ public static class RepositoryServiceCollectionExtensions
         services.RegisterModule(typeof(RepositoryServiceCollectionExtensions).Assembly);
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IReviewSubjectDirectory, CaseReviewSubjects>());
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IReviewSubjectDirectory, SuiteReviewSubjects>());
+        services.AddScoped<ProjectScope>();
+        services.AddScoped<ConditionLibrary>();
+        services.AddScoped<SuiteMembership>();
+        services.AddScoped<SuiteMembershipWriter>();
+        services.AddScoped<SuiteConditions>();
+        services.AddScoped<SuiteVersions>();
+        services.AddScoped<SuiteService>();
+        services.AddScoped<SuiteWriteService>();
+        services.AddScoped<SuiteStatusService>();
         services.TryAddScoped<ICaseHealthRecompute, PendingCaseHealthRecompute>();
         services.TryAddScoped<IExecutionFacts, PendingExecutionFacts>();
         services.TryAddScoped<IApprovalFacts, PendingApprovalFacts>();

@@ -3,15 +3,18 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
+using NSubstitute;
 using Tcms.Http;
+using Tcms.Project;
 using Tcms.Tenancy;
 using Tcms.Tenancy.Persistence;
 
 namespace Tcms.Repository.UnitTests;
 
 /// <summary>
-/// <see cref="RepositoryServiceCollectionExtensions.AddTcmsRepository"/> as the host wires it: beside <c>AddTcmsTenancy()</c> and the
-/// <c>AddTcmsHttp()</c> seams it expects, over a connection string nothing opens.
+/// <see cref="RepositoryServiceCollectionExtensions.AddTcmsRepository"/> as the host wires it: beside <c>AddTcmsTenancy()</c>, <c>AddTcmsProject()</c> and the
+/// <c>AddTcmsHttp()</c> seams it expects, over a connection string nothing opens. The ports <c>Tcms.Identity</c> implements are substitutes, as in
+/// <c>Tcms.Project.UnitTests</c>.
 /// </summary>
 internal static class RepositoryServices
 {
@@ -25,6 +28,10 @@ internal static class RepositoryServices
         services.AddSingleton(TimeProvider.System);
         services.AddSingleton<IIdGenerator>(new UuidV7IdGenerator(TimeProvider.System));
         services.AddTcmsTenancy();
+        services.AddScoped(_ => Substitute.For<IProjectAccess>());
+        services.AddScoped(_ => Substitute.For<IPeopleDirectory>());
+        services.AddScoped(_ => Substitute.For<ITeamDirectory>());
+        services.AddTcmsProject();
         services.AddTcmsRepository();
         return services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true });
     }

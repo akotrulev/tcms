@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Tcms.Project;
+using Tcms.Repository.Suites;
 using Tcms.Tenancy.Persistence;
 
 namespace Tcms.Repository.UnitTests;
@@ -53,5 +54,23 @@ public sealed class RepositoryRegistrationTests
         Assert.That(
             services.Count(descriptor => descriptor.ServiceType == typeof(IReviewSubjectDirectory)),
             Is.EqualTo(2));
+    }
+
+    [Test]
+    public async Task Should_ResolveTheSuiteServicesAndOneSharedMembershipPerScope_When_TheModuleIsRegistered()
+    {
+        await using var provider = RepositoryServices.Build();
+        await using var scope = provider.CreateAsyncScope();
+
+        var write = scope.ServiceProvider.GetRequiredService<SuiteWriteService>();
+        var status = scope.ServiceProvider.GetRequiredService<SuiteStatusService>();
+        var versions = scope.ServiceProvider.GetRequiredService<SuiteVersions>();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(write, Is.Not.Null);
+            Assert.That(status, Is.Not.Null);
+            Assert.That(versions, Is.SameAs(scope.ServiceProvider.GetRequiredService<SuiteVersions>()));
+        });
     }
 }
