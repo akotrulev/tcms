@@ -31,10 +31,14 @@ none is `Awaits-032`; `ProjectKeySequenceSchemaTest` is re-filed, its provisioni
 Q6 (2026-12-17): the review tests are ported (3 classes, 105 tests in `Project/`); the 97 BothBackends ones pass
 against Java; 25 are not Awaits and are red on `501` on .NET; 72 BothBackends ones and the 8 DotnetOnly directory rows
 are `Awaits-027/028/029` by the code they reach (D20); `Tcms.Project.IReviewSubjectDirectory` is declared, nothing
-registered. Next: Q7; every task runs one after another. Built but unverified: OTLP export from a deployed container (only the
+registered. Q7 (2026-12-17): the provisioning tests are ported as in-process verb runs (7 DotnetOnly classes, 58 tests in
+`Provisioning/`, `Harness/OperatorVerbRunner`); all 58 are red on the verb being unknown (exit 2) until B9; four
+service-only Java cases go to B9's unit tests and the export's kept-column decisions live in the harness (D21).
+Next: B2; every task runs one after another. Built but unverified: OTLP export from a deployed container (only the
 in-process host has exported; 033 owns production export); invitation mail from .NET code (none sends yet); Q4's two
 `Awaits-030` tests have run only against Java; Q5's 7 DotnetOnly tests (`ProjectKeysTests`, the key-counter sweep) have
-never run against Java; Q6's `Awaits-*` tests have run only against Java.
+never run against Java; Q6's `Awaits-*` tests have run only against Java; Q7's assertions past the first verb run have
+never executed (no verb exists before B9).
 Precondition met: plan 025 is filed and its G1 was green (`docs/plans/implemented/025-dotnet-backend-foundation.md`
 Status, "Starting facts for plan 2"). The Java backend at `1564e33d` and its tests are the specification. It is not
 edited by any task here.
@@ -459,6 +463,28 @@ not `IDisplayKeys` (Q5, 2026-12-17).** The Java class had four tests over two cr
   `ReviewSubject` and `ReviewSubjectType` (no registration), as Q5 declared `IProjectKeys`. `IReviewImpactSource` was not
   declared: the Java `TheSpi.defaultsAnswerNone` tested Java default methods, and its observable is the all-zeros
   test; `registeredSourcesAreFolded` became `Sources_…` over a seeded draft page.
+
+**D21 — The provisioning tests observe the verbs from outside; what only a service call reaches is left to B9 (Q7,
+2026-12-17).** The Java classes called the services and read their result records; Q7 runs the verbs.
+- Reading 1, port service-level tests: declare `ICompanyProvisioning`, `IExportCompany` and friends in
+  `Tcms.Provisioning` with `Pending*` stubs, as Q1/Q5 declared interfaces, and call them in a DI scope. Rejected: the
+  prompt's deliverable is the verb, and a service call would fix B9's internal shape in a Q test.
+- Reading 2, **chosen**: every test drives a verb through `Harness/OperatorVerbRunner` (the server's own entry point,
+  in process) and reads its stdout in the Java commands' words (`Harness/VerbOutput`) and the database. Four Java
+  cases no verb can reach are not ported and are B9's unit tests next to `ExportCompanyCommandTest`:
+  `ExportCompanyTest.theExportRefusesWithNoCompanyContext` and `…WhenTheContextNamesAnotherCompany` (the verb opens its
+  own context from the slug), `GrantInstanceAdminServiceTest.recordsTheActor` (the command always passes no actor) and
+  `CompanyProvisioningServiceTest.doesNotLeakCompanyContext` (a Java thread-local). The request-constructor refusals
+  became the verb's usage refusals (exit 2, the message on stdout, nothing written).
+- `ExportRedactionSweepTest` stays computed from `information_schema.columns`, against what the archive's manifest
+  says it redacted (`tables[].redactedColumns`) and excluded (`excludedTables`). The Java `DELIBERATELY_KEPT` never
+  reaches the manifest, so its 17 entries — decisions that a suspect-looking name is not a credential, each with the
+  Java's reason — are `Harness/ExportCoverage.KeptOnPurpose`, swept both ways like the Java list; the suspect name
+  fragments are the Java's rule. `everyKeepCarriesAReason` is not ported: the reason is part of every entry's type.
+  A later column that is suspect but benign is added there, by a `Q` task, with its reason.
+- The manifest is read as JSON (`Dtos/ExportManifestDto`, unmapped members disallowed), not matched as Jackson's
+  pretty-printed text, so B9 keeps the Java's fields and names, not its whitespace. `schemaVersion` is asserted
+  non-empty: the .NET head is DbUp's, not Flyway's.
 
 ## Open questions
 
@@ -976,6 +1002,23 @@ counts). Do not run the unfiltered suite.
 - `ExportRedactionSweepTest` is computed over the schema (every column it redacts is named by a rule, and every
   secret-bearing column is redacted). Keep it computed from `information_schema`, never a hand list.
 - **Not in Q7:** making any test green (B9).
+- **As built (2026-12-17):** 7 DotnetOnly classes, 58 tests, in `Provisioning/` over a `[NonParallelizable]` base
+  `OperatorVerbTest`: `ProvisionCompanyVerbTests` (20, with D19's
+  `Should_SeedTheFirstProjectsIssueKeyCounterAtOne_When_AFirstProjectIsAsked`, named in the ledger note of
+  `com.tcms.tenancy.ProjectKeySequenceSchemaTest`), `ExportCompanyVerbTests` (13), `GrantInstanceAdminVerbTests` (7),
+  `IssueInvitationVerbTests` (7), `ExportTablesTests` (5), `ExportRedactionSweepTests` (4), `OperatorVerbHostTests` (2,
+  from `CliContextStartsTest`). Four Java cases no verb reaches are left to B9's unit tests (D21). Harness:
+  `OperatorVerbRunner` (invokes `typeof(Program).Assembly.EntryPoint` in process; owner connection, invitation base
+  URL and three blob roots as `--Key=Value` args; console captured per async flow by `FlowConsole`; 2-minute deadline),
+  `VerbRun`, `VerbOutput`, `OperatorVerbFlow`, `CompanyDraft`, `ProvisioningProbe`, `Seed.Provisioning.cs`, `ExportFlow`,
+  `ExportArchive`, `ExportCoverage` (computed sweeps; `KeptOnPurpose`, D21), `Dtos/Export*Dto.cs` (7). The runner was
+  proven against the one real verb with a throwaway test (`migrate`: exit 0, stdout captured), deleted after. Gate:
+  `dotnet build Tcms.slnx` 0 warnings; `.Provisioning.` 58 failed / 0 passed, all 58 messages `provision-company
+  exited 2 … Unknown verb` or the like (TRX-classified); unchanged: 025 filter 170/2, `.Auth.|.Identity.` 498 red / 6
+  green, `Sso|Ldap|Social|IdentityProvider` 81/5, `.Project.&TestCategory!~Awaits` 174 (172 red, 2 green). Ledger: the
+  seven Java classes and their 11 nested groups `ported`; `check.py --module provisioning` ok (36 pending: main code
+  and the three Java unit tests, B9's). Built but unverified: every assertion past the first verb run has never
+  executed — B9 is its first run, including the export's JSON shape and the archive searches.
 
 ### B2 — Identity core: users, memberships, roles and the permission evaluator
 
@@ -1293,53 +1336,9 @@ later task shares one solution and one build tree.
 | B9 | `be` | `be-dotnet` | B8 | — | ~135k |
 | G1 | `be` | `be-dotnet` | B9, O1 | — | ~120k |
 
-Landed: O1 (2026-12-16), O2 (2026-12-16), B1 (2026-12-17), Q1 (2026-12-17), Q2 (2026-12-17), Q3 (2026-12-17), Q4 (2026-12-17), Q5 (2026-12-17), Q6 (2026-12-17). Every prompt below is live.
+Landed: O1 (2026-12-16), O2 (2026-12-16), B1 (2026-12-17), Q1 (2026-12-17), Q2 (2026-12-17), Q3 (2026-12-17), Q4 (2026-12-17), Q5 (2026-12-17), Q6 (2026-12-17), Q7 (2026-12-17). Every prompt below is live.
 
 ---
-
-### Q7 — The operator verbs and the company export (qa-api-dotnet, qa)
-
-````
-Depends on: Q6
-Agent: qa-api-dotnet · Stack: qa
-
-You are `qa-api-dotnet`. Task Q7 of docs/plans/026-dotnet-port-identity-and-access.md: port the provisioning tests
-as in-process verb runs.
-
-Read, in this order:
-1. CLAUDE.md ("Commands": the operator CLI), then docs/agent-context/qa-api-dotnet.md.
-2. The plan: §5 (operator verbs), task Q7, and "Close-out — every task".
-3. backend-dotnet/src/Tcms.Server/Program.cs, OperatorVerbs.cs, MigrateVerb.cs.
-4. The Java: backend/src/test/java/com/tcms/provisioning/CompanyProvisioningServiceTest, ExportCompanyTest,
-   ExportRedactionSweepTest, ExportTablesTest, GrantInstanceAdminServiceTest, IssueInvitationServiceTest,
-   CliContextStartsTest.
-
-Deliverable: the seven classes' intent in tests/Tcms.IntegrationTests/Provisioning/ (all DotnetOnly), driving each
-verb through Harness/OperatorVerbRunner (args in; exit code, stdout, stderr out), plus
-backend/src/test/java/com/tcms/tenancy/ProjectKeySequenceSchemaTest.provisioningSeedsTheCounter (D19: a company
-provisioned with a first project has that project's project_key_sequence row at next_value 1 — read it with
-Harness/ProjectProbe.KeyCounterNextValueAsync; add the case to the CompanyProvisioningServiceTest port and name it in
-the ledger note of com.tcms.tenancy.ProjectKeySequenceSchemaTest). Every test is red on the verb being unknown (exit 2)
-or NotImplementedException, and nothing else. Avoid Schema, Tenancy, Ops and Review in test names: other gates'
-filters match them.
-
-Traps:
-- ExportRedactionSweepTest is computed from information_schema (every secret-bearing column is redacted); keep it
-  computed, never a hand list.
-- The verbs connect as tcms_owner where the Java did; the runner passes ConnectionStrings:Owner from
-  PostgresFixture.
-
-Gate (own tests): from backend-dotnet/, `dotnet build Tcms.slnx`, `dotnet test tests/Tcms.IntegrationTests
---filter "FullyQualifiedName~.Provisioning."` (red for the recorded reason only), and the Q1–Q6 dotnet filters
-with unchanged counts: the 025 filter 170 passed / 2 red; `.Auth.|.Identity.` 498/6; `Sso|Ldap|Social|IdentityProvider`
-81/5; `.Project.&TestCategory!~Awaits` 174 — 172 red (166 on 501, 6 on NotImplementedException: B7), 2 green. Do not run
-the unfiltered suite.
-
-Not in Q7: making any test green (B9).
-
-Commit: `test(dotnet): operator verb and export tests (026 Q7)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### B2 — Identity core: users, memberships, roles and the permission evaluator (be-dotnet, be)
 
@@ -1765,11 +1764,28 @@ Read, in this order:
 5. The Java, as you port each: backend/src/main/java/com/tcms/provisioning/ (all 17 files); the unit tests
    OperatorCommandsTest, ProvisionCompanyCommandTest, ExportCompanyCommandTest.
 
-Deliverable: Q7's tests pass. provision-company, grant-instance-admin, issue-invitation, export-company are verbs in
-Program.cs's dictionary with the Java's flags, output and exit codes. Tcms.Provisioning.UnitTests ports the three
-Java unit tests. Spans provisioning.<verb>. Every provisioning ledger row is non-pending.
+Deliverable: Q7's tests pass (58 in tests/Tcms.IntegrationTests/Provisioning/, all red today on `Unknown verb`, exit 2).
+provision-company, grant-instance-admin, issue-invitation, export-company are verbs in Program.cs's dictionary with
+the Java's flags, output and exit codes. Tcms.Provisioning.UnitTests ports the three Java unit tests plus the four
+service-level cases Q7 could not reach through a verb (D21: the export's no-context and wrong-context refusals,
+recordsTheActor, doesNotLeakCompanyContext's intent). Spans provisioning.<verb>. Every provisioning ledger row is
+non-pending (Q7 moved the seven integration-test rows to `ported`).
 
 Traps:
+- How Q7 runs a verb (Harness/OperatorVerbRunner): the server assembly's entry point in this process, args
+  `[verb, …flags, --ConnectionStrings:Owner=…, --Tcms:Invitation:BaseUrl=http://localhost:5173,
+  --Storage:Evidence:Root=…, --Storage:Reports:Root=…, --Storage:RawReports:Root=…]`. So a verb reads its settings
+  through Host.CreateApplicationBuilder's command line (MigrateVerb's way), ignores `--Key=Value` flags it does not
+  own, needs no ConnectionStrings:App and no signing key, and returns within 2 minutes. Output goes to Console.Out /
+  Console.Error (captured per async flow); write usage and refusals to stdout, as the Java's System.out did.
+- The tests read stdout in the Java commands' exact words (Harness/VerbOutput: `Company id: `, `Admin user id: `,
+  `Project id: `, `User id: `, `  created <part>` / `  existed <part>`, `granted the company:read baseline to N
+  member(s)`, the no-op sentence, the indented link). Copy the Java strings, `—` and `–` included.
+- The manifest is read as JSON with unmapped members disallowed (Dtos/ExportManifestDto): the Java's field names,
+  camelCase; `exportedAt` ISO-8601. manifest.json is the archive's last entry. `schemaVersion` is the DbUp head.
+- ExportRedactionSweepTests computes suspect columns from information_schema and accepts a column only if the
+  manifest redacts it, excludes its table, or Harness/ExportCoverage.KeptOnPurpose names it (D21): the exclusions
+  must include `schema_versions` (DbUp's journal) where the Java excluded `flyway_schema_history`.
 - D11: alias the project entity (`using ProjectEntity = Tcms.Project.Persistence.Project;`): a bare `Project` is CS0118.
 - A verb needing the owner connection validates ConnectionStrings:Owner itself (025 D24); the web host never
   needs it.

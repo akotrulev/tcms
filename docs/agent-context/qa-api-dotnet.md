@@ -1,8 +1,8 @@
 <!-- orientation-cache v1 -->
 # qa-api-dotnet — orientation cache
 
-**Last verified:** 2026-12-17 (026 Q6)
-**Baseline commit:** `735302c1` (026 Q6's work sits uncommitted on top; the queue commits it)
+**Last verified:** 2026-12-17 (026 Q7)
+**Baseline commit:** `fcedd719` (026 Q7's work sits uncommitted on top; the queue commits it)
 **Fingerprints (sha256, first 12):** `backend-dotnet/global.json` d0f5d4db736c ·
 `backend-dotnet/Directory.Build.props` dcd495929003 · `backend-dotnet/Directory.Packages.props` b9ba1fbf9f02 ·
 `backend-dotnet/tests/Tcms.IntegrationTests/Tcms.IntegrationTests.csproj` 4889cd3c4639
@@ -47,6 +47,8 @@ Q1–Q3's As built) outrank it. `backend/` is the Java backend — read it, neve
   repo root (`.env` from `.env.example`; without GitHub configured `SocialControllerTests` fails, 026 D14); 97 in
   `(.Auth.|.Identity.)&BothBackends` after Q2 (361 after Q4), `.Identity.&BothBackends` 288 after Q4; DotnetOnly fixtures are ignored, no container starts; Java owner
   connection from `TCMS_TEST_OWNER_CONNECTION` or the repo root `.env` / `.env.example`.
+- `… --filter "FullyQualifiedName~.Provisioning."` — 026 Q7's 58 (7 DotnetOnly classes in `Provisioning/`), all red on
+  the verb being unknown (`exited 2`, `Unknown verb` on stderr) until B9. Every assertion message carries the `VerbRun`.
 - Classify reds from a TRX (`--logger "trx;LogFileName=/tmp/x.trx"`), not the console tail.
 
 ## Seams (tests/Tcms.IntegrationTests)
@@ -117,6 +119,16 @@ Q1–Q3's As built) outrank it. `backend/` is the Java backend — read it, neve
   suite/case, `ReviewSettingsAsync` upsert enabling all four types, review rows past the API, peer verdicts, a draft doc
   page in the project's doc space, team row delete); `ServedJson.NamesOfFirst`; DotnetOnly `ReviewSubjectFlow` and
   `ReviewSubjectRows` (enum-computed `TestCaseData` rows carrying per-row `Awaits-0NN` categories).
+- 026 Q7 operator-verb seams: `OperatorVerbRunner(PostgresFixture)` invokes `typeof(Program).Assembly.EntryPoint`
+  in process with `[verb, …args, --ConnectionStrings:Owner=…, --Tcms:Invitation:BaseUrl=…, --Storage:*:Root=…]` (the
+  runner's settings come last, so they win) → `VerbRun(Verb, ExitCode, Stdout, Stderr)`; console captured per async
+  flow by `FlowConsole`; 2-minute deadline; own temp `EvidenceRoot` / `OutputDirectory`. Proven against `migrate`
+  (exit 0, stdout captured). `OperatorVerbFlow` (the four verbs, `ProvisionedAsync` asserts exit 0), `CompanyDraft.For
+  (prefix, ids)` (unique slug + `ops@<slug>.test`), `VerbOutput` (parses the Java commands' stdout: ids, `created`/
+  `existed` parts, baseline count, no-op line, link/secret), `ProvisioningProbe`, `Seed.Provisioning.cs`, `ExportFlow`
+  (provision with a first project, stage evidence bytes, export + read), `ExportArchive` (zip entries, manifest as
+  `Dtos/ExportManifestDto` with Disallow), `ExportCoverage` (catalogue sweeps; `KeptOnPurpose` is the Java
+  `DELIBERATELY_KEPT`, 026 D21). Base `Provisioning/OperatorVerbTest` is `[NonParallelizable]`.
 - `Seed`: company, project, suite, case, company/project defaults, user, `SignInUserAsync(password)`; each
   company-owned insert sets the GUC in its own transaction.
 - Schema: `CatalogProbe` (superuser catalogue reads), `SqlSession` (per-role session with params), `MappedModel`
@@ -153,6 +165,9 @@ Q1–Q3's As built) outrank it. `backend/` is the Java backend — read it, neve
   API need no subject (026 D20). Awaits is by the code a test reaches; a per-row category is `TestCaseData.SetCategory`.
 - Compose's Java answers every Q6 review/plan/suite/bulk body through the contract records with `Disallow` — no drift
   found there; `TcmsJson` sends nulls (not absent), which the Java plan/bulk/assign endpoints accept.
+- Verbs run on the machine clock, the shared host on its fake one (2026-12-16 09:00): a link a verb mints expires
+  machine-now + the invitation TTL, and the host redeems it while 2026-12-16 is before that — true unless the machine
+  date is earlier than the fake clock by more than the TTL.
 - The app clock is `MicrosecondTimeProvider` (D35); the harness host replaces it with a fake.
 - DbUp's journal (`schema_versions`) has no installer column; the owner of the table is the proof.
 - Npgsql's pool reset clears `app.current_company` to `''`.

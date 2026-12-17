@@ -2563,25 +2563,25 @@ com.tcms.project.ReviewImpactEndpointTest.TheSpi	project	ported	Tcms.Integration
 com.tcms.project.ReviewImpactEndpointTest.TheGate	project	ported	Tcms.IntegrationTests.Project.ReviewImpactEndpointTests	nested group, same class, prefix Gate_ (026 Q6)
 com.tcms.project.ReviewImpactEndpointTest.ReviewEnabledDoc	project	ported	Tcms.IntegrationTests.Project.ReviewImpactEndpointTests	prefix DocOptIn_; the ReviewSettings.reviewEnabledFor unit check is B8s, not ported here (026 Q6)
 com.tcms.project.ReviewSubjectDirectoryTest	project	ported	Tcms.IntegrationTests.Project.ReviewSubjectDirectoryTests	DotnetOnly, rows computed from Tcms.Project.ReviewSubjectType, each Awaits-027/028/029 by the plan porting its directory (026 Q6)
-com.tcms.provisioning.CliContextStartsTest	provisioning	pending		
-com.tcms.provisioning.CompanyProvisioningServiceTest	provisioning	pending		
-com.tcms.provisioning.CompanyProvisioningServiceTest.Fresh	provisioning	pending		
-com.tcms.provisioning.CompanyProvisioningServiceTest.FirstProject	provisioning	pending		
-com.tcms.provisioning.CompanyProvisioningServiceTest.Idempotence	provisioning	pending		
-com.tcms.provisioning.CompanyProvisioningServiceTest.MultiCompany	provisioning	pending		
-com.tcms.provisioning.CompanyProvisioningServiceTest.Validation	provisioning	pending		
+com.tcms.provisioning.CliContextStartsTest	provisioning	ported	Tcms.IntegrationTests.Provisioning.OperatorVerbHostTests	in-process verb runs with no ConnectionStrings:App and no signing key; "no filter chain" is "no server listening", the runner fails a run that never returns (026 Q7)
+com.tcms.provisioning.CompanyProvisioningServiceTest	provisioning	ported	Tcms.IntegrationTests.Provisioning.ProvisionCompanyVerbTests	through the verb: stdout is the result record (Harness/VerbOutput); adds provisioningSeedsTheCounter (026 D19); doesNotLeakCompanyContext not ported, a Java thread-local (026 D21) (026 Q7)
+com.tcms.provisioning.CompanyProvisioningServiceTest.Fresh	provisioning	ported	Tcms.IntegrationTests.Provisioning.ProvisionCompanyVerbTests	nested group, same class (026 Q7)
+com.tcms.provisioning.CompanyProvisioningServiceTest.FirstProject	provisioning	ported	Tcms.IntegrationTests.Provisioning.ProvisionCompanyVerbTests	nested group, same class (026 Q7)
+com.tcms.provisioning.CompanyProvisioningServiceTest.Idempotence	provisioning	ported	Tcms.IntegrationTests.Provisioning.ProvisionCompanyVerbTests	nested group, same class (026 Q7)
+com.tcms.provisioning.CompanyProvisioningServiceTest.MultiCompany	provisioning	ported	Tcms.IntegrationTests.Provisioning.ProvisionCompanyVerbTests	nested group, same class (026 Q7)
+com.tcms.provisioning.CompanyProvisioningServiceTest.Validation	provisioning	ported	Tcms.IntegrationTests.Provisioning.ProvisionCompanyVerbTests	nested group, same class (026 Q7)
 com.tcms.provisioning.ExportCompanyCommandTest	provisioning	pending		
-com.tcms.provisioning.ExportCompanyTest	provisioning	pending		
-com.tcms.provisioning.ExportRedactionSweepTest	provisioning	pending		
-com.tcms.provisioning.ExportTablesTest	provisioning	pending		
-com.tcms.provisioning.GrantInstanceAdminServiceTest	provisioning	pending		
-com.tcms.provisioning.GrantInstanceAdminServiceTest.Granting	provisioning	pending		
-com.tcms.provisioning.GrantInstanceAdminServiceTest.ReRunning	provisioning	pending		
-com.tcms.provisioning.GrantInstanceAdminServiceTest.Refusals	provisioning	pending		
-com.tcms.provisioning.GrantInstanceAdminServiceTest.Reach	provisioning	pending		
-com.tcms.provisioning.IssueInvitationServiceTest	provisioning	pending		
-com.tcms.provisioning.IssueInvitationServiceTest.Replacing	provisioning	pending		
-com.tcms.provisioning.IssueInvitationServiceTest.Refusals	provisioning	pending		
+com.tcms.provisioning.ExportCompanyTest	provisioning	ported	Tcms.IntegrationTests.Provisioning.ExportCompanyVerbTests	through the verb, a company staged per test; the two context refusals are service-internal, left to B9 unit tests (026 D21); manifest read as JSON (026 Q7)
+com.tcms.provisioning.ExportRedactionSweepTest	provisioning	ported	Tcms.IntegrationTests.Provisioning.ExportRedactionSweepTests	computed from information_schema against the manifest's redactedColumns/excludedTables; DELIBERATELY_KEPT is Harness/ExportCoverage.KeptOnPurpose; everyKeepCarriesAReason not ported (026 D21) (026 Q7)
+com.tcms.provisioning.ExportTablesTest	provisioning	ported	Tcms.IntegrationTests.Provisioning.ExportTablesTests	computed from pg_tables/pg_policies against an archive's manifest (Harness/ExportCoverage) (026 Q7)
+com.tcms.provisioning.GrantInstanceAdminServiceTest	provisioning	ported	Tcms.IntegrationTests.Provisioning.GrantInstanceAdminVerbTests	through the verb; recordsTheActor not ported, the command passes no actor (026 D21) (026 Q7)
+com.tcms.provisioning.GrantInstanceAdminServiceTest.Granting	provisioning	ported	Tcms.IntegrationTests.Provisioning.GrantInstanceAdminVerbTests	nested group, same class (026 Q7)
+com.tcms.provisioning.GrantInstanceAdminServiceTest.ReRunning	provisioning	ported	Tcms.IntegrationTests.Provisioning.GrantInstanceAdminVerbTests	nested group, same class (026 Q7)
+com.tcms.provisioning.GrantInstanceAdminServiceTest.Refusals	provisioning	ported	Tcms.IntegrationTests.Provisioning.GrantInstanceAdminVerbTests	nested group, same class (026 Q7)
+com.tcms.provisioning.GrantInstanceAdminServiceTest.Reach	provisioning	ported	Tcms.IntegrationTests.Provisioning.GrantInstanceAdminVerbTests	nested group, same class (026 Q7)
+com.tcms.provisioning.IssueInvitationServiceTest	provisioning	ported	Tcms.IntegrationTests.Provisioning.IssueInvitationVerbTests	through the verb; links redeemed through IInvitationService (Harness/InvitationFlow) (026 Q7)
+com.tcms.provisioning.IssueInvitationServiceTest.Replacing	provisioning	ported	Tcms.IntegrationTests.Provisioning.IssueInvitationVerbTests	nested group, same class (026 Q7)
+com.tcms.provisioning.IssueInvitationServiceTest.Refusals	provisioning	ported	Tcms.IntegrationTests.Provisioning.IssueInvitationVerbTests	nested group, same class (026 Q7)
 com.tcms.provisioning.OperatorCommandsTest	provisioning	pending		
 com.tcms.provisioning.OperatorCommandsTest.Recognises	provisioning	pending		
 com.tcms.provisioning.OperatorCommandsTest.LeavesServerStarts	provisioning	pending		
@@ -2908,7 +2908,7 @@ com.tcms.tenancy.OutboxPropertiesTest	tenancy	ported	Tcms.IntegrationTests.Tenan
 com.tcms.tenancy.PooledAsyncContextTest	tenancy	ported	Tcms.IntegrationTests.Tenancy.PooledAsyncContextTests	the reused resource is the pooled connection (Maximum Pool Size=1), not a pooled thread
 com.tcms.tenancy.PrivilegeSplitTest	tenancy	ported	Tcms.IntegrationTests.Tenancy.PrivilegeSplitTests	DbUp journal has no installed_by: the journal table's owner and script count instead; adds SET ROLE and ALTER POLICY refusals
 com.tcms.tenancy.PrivilegeSplitTest.ConnectionSupplier	tenancy	dropped		replaced by Harness/DbConnectionFactory
-com.tcms.tenancy.ProjectKeySequenceSchemaTest	tenancy	ported	Tcms.IntegrationTests.Project.ProjectKeyCounterTests	re-filed from tenancy (025 D36): POST /projects seeds the counter and all seven blocks (BothBackends, proven on Java); the both-ways sweep is ProjectKeyCounterSweepTests (DotnetOnly, superuser); provisioningSeedsTheCounter is Q7's, the verb being its subject (026 D19); no Schema in the name, so it stays out of the 025 filter (026 Q5)
+com.tcms.tenancy.ProjectKeySequenceSchemaTest	tenancy	ported	Tcms.IntegrationTests.Project.ProjectKeyCounterTests	re-filed from tenancy (025 D36): POST /projects seeds the counter and all seven blocks (BothBackends, proven on Java); the both-ways sweep is ProjectKeyCounterSweepTests (DotnetOnly, superuser); provisioningSeedsTheCounter is Q7's, the verb being its subject (026 D19): ProvisionCompanyVerbTests.Should_SeedTheFirstProjectsIssueKeyCounterAtOne_When_AFirstProjectIsAsked; no Schema in the name, so it stays out of the 025 filter (026 Q5)
 com.tcms.tenancy.RepositoryTransactionTest	tenancy	ported	Tcms.IntegrationTests.Tenancy.RepositoryTransactionTests	.NET form: no transaction needed to read your own rows; no company throws; the host context carries the interceptor
 com.tcms.tenancy.RlsIsolationTest	tenancy	ported	Tcms.IntegrationTests.Tenancy.RlsIsolationTests	seeded on audit_event (project is plan 2); require() is RepositoryTransactionTests; nested scopes are DI scopes
 com.tcms.tenancy.SchemaConventionTest	tenancy	ported	Tcms.IntegrationTests.Schema.SchemaConventionTests	the exception list parsed from ERD §0.1, flyway_schema_history -> schema_versions (D5)
