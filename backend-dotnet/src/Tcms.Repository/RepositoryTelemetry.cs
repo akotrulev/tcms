@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Diagnostics.Metrics;
 using Tcms.Http.Telemetry;
 
 namespace Tcms.Repository;
@@ -27,7 +28,14 @@ internal static class RepositoryTelemetry
     /// <summary>The total the filter matched, a count and never a title.</summary>
     public const string Matched = "total";
 
+    /// <summary>One case write, from the gate to the commit; tagged with <see cref="Operation"/> (<c>create</c>, <c>update</c>, <c>delete</c> or <c>status</c>) and its outcome.</summary>
+    public const string CaseWriteSpan = "repository.case.write";
+
     private static readonly ModuleTelemetry Module = TcmsTelemetry.For("Repository");
+
+    /// <summary>Cases created, updated, deleted or moved, by <see cref="Operation"/>; a refused or replayed write is not counted, since nothing was written.</summary>
+    public static readonly Counter<long> CasesWritten = Module.Meter.CreateCounter<long>(
+        "tcms.repository.cases.written", "{case}", "Cases written, by operation.");
 
     public static ActivitySource Source => Module.Source;
 }

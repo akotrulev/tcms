@@ -33,6 +33,14 @@ public static class RepositoryServiceCollectionExtensions
         services.AddScoped<SuiteService>();
         services.AddScoped<SuiteWriteService>();
         services.AddScoped<SuiteStatusService>();
+        services.AddScoped<CaseVersions>();
+        services.AddScoped<CaseSteps>();
+        services.AddScoped<CaseTags>();
+        services.AddScoped<CaseContentWriter>();
+        services.AddScoped<CaseCreateService>();
+        services.AddScoped<CaseUpdateService>();
+        services.AddScoped<CaseDeleteService>();
+        services.AddScoped<CaseStatusService>();
         services.AddScoped<CaseOwners>();
         services.AddScoped<CaseClassifications>();
         services.AddScoped<CaseSummaries>();

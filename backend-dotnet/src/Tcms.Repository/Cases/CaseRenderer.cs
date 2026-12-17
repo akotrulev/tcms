@@ -35,10 +35,22 @@ internal sealed class CaseRenderer(
     CaseOwners owners)
 {
     public async Task<CaseView> RenderAsync(
-        Guid companyId, Guid projectId, TestCaseRow row, IReadOnlyList<SuiteEntity> liveSuites, CancellationToken cancellationToken)
+        Guid companyId, Guid projectId, TestCaseRow row, IReadOnlyList<SuiteEntity> liveSuites, CancellationToken cancellationToken) =>
+        await RenderAsync(
+            companyId, row, liveSuites, await classification.VocabularyAsync(projectId, cancellationToken), cancellationToken);
+
+    /// <summary>
+    /// The case with a vocabulary the caller already read. A write validates against one answer to "what does this project offer" and
+    /// renders from the same one: two reads a few lines apart would accept a value and then omit it from the response reporting the save.
+    /// </summary>
+    public async Task<CaseView> RenderAsync(
+        Guid companyId,
+        TestCaseRow row,
+        IReadOnlyList<SuiteEntity> liveSuites,
+        IReadOnlyList<ClassificationDimension> vocabularies,
+        CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(row);
-        var vocabularies = await classification.VocabularyAsync(projectId, cancellationToken);
         var summary = (await summaries.RenderAsync(companyId, [row], liveSuites, vocabularies, cancellationToken))[0];
         var automationTags = await db.Set<CaseAutomationTag>().AsNoTracking()
             .Where(tag => tag.CaseId == row.Id)

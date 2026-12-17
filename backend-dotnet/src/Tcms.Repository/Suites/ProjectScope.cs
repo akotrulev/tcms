@@ -61,4 +61,12 @@ internal sealed class ProjectScope(TcmsDbContext db, IProjectAccess access)
     /// <summary>Whether the caller holds <paramref name="permission"/> on a project already known reachable — for a key the row decides.</summary>
     public Task<bool> HoldsAsync(Guid userId, Guid projectId, string permission, CancellationToken cancellationToken) =>
         access.CanDoAsync(userId, projectId, permission, cancellationToken);
+
+    /// <summary>
+    /// Whether the caller may use <paramref name="permission"/> on a row <paramref name="authorId"/> created: an <c>OWN</c>-qualified key
+    /// answers differently for the author and for everybody else. The row decides, so this runs after the row is read.
+    /// </summary>
+    public Task<bool> HoldsOnAuthoredAsync(
+        Guid userId, Guid projectId, string permission, Guid? authorId, CancellationToken cancellationToken) =>
+        access.CanDoOnAuthoredAsync(userId, projectId, permission, authorId, cancellationToken);
 }

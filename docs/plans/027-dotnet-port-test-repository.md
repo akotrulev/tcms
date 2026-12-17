@@ -6,7 +6,7 @@ steps, versions, drafts, quarantine, clone, attachments, conditions, bulk edits,
 operations this module owns answers for real on .NET, the case and suite review subjects are registered with
 `Tcms.Project`, and none of the 38 is left on the `501` stub.
 
-**Status:** B1, Q1–Q7, B2 and B3 built (2026-12-17); next: B4. `Tcms.Repository` and `Tcms.Repository.UnitTests` exist, the 19 tables are
+**Status:** B1, Q1–Q7, B2, B3 and B4 built (2026-12-17); next: B5. `Tcms.Repository` and `Tcms.Repository.UnitTests` exist, the 19 tables are
 scaffolded, and the case and suite review subjects are registered (B1 As built; D10–D12). Q1 ported the three Java suite test classes
 (141 tests, proven on Java: 141/141), removed `Awaits-027` from 026's tests and left 138 of them red on 501 on .NET (D13, D14). Q2 ported
 the four case-read classes (list, search, detail, tags: 170 tests, proven on Java: 170/170) (D15). Q3 ported the case create and update classes
@@ -14,7 +14,7 @@ the four case-read classes (list, search, detail, tags: 170 tests, proven on Jav
 draft, version, step suggestion: 131 tests, proven on Java: 131/131); on .NET `.Repository.` is 597 tests, 582 red on `NotImplemented` and 15 anonymous-401 green (D17). Q5 ported the Gherkin, feature import and bulk classes (29 + 32 + 61 = 122 tests, proven on Java: 122/122, twice); on .NET `.Repository.` is
 719 tests, 698 red on `NotImplemented` and 21 anonymous-401 green (D19), and B4's gate now carries the `PUT …/status` tests that live in the bulk class (D18). Q6 ported conditions, AI proposals and attachments (159 tests, proven on Java: 159/159; D20), after which `.Repository.&TestCategory!~Awaits` was 870 tests, 844 red on `NotImplemented` and 26 green. Q7 ported case health and the dashboard (114 + 32 = 146 tests; the dashboard proven on Java: 32/32); on .NET `.Repository.&TestCategory!~Awaits` is 1,016 tests, 989 red (`NotImplementedException("B8")` for the 114 health tests, `501` for 31 of the dashboard's) and 27 green (D21). B2 ported the six suite operations, `LifecycleLadder` and the suite services (126/126 of its filter, 87.5% branches, 158 unit tests; D23); `SuiteCompositionVersionTests` is 15 red of 16 on case endpoints until B4–B6 (D14). Unverified: that 026's `GET /projects` `caseCount` agrees with the list's total (Q2 As
 built). The Java backend at `1564e33d` and its tests are the specification. It is not edited by any task here. Plan 026 is filed; its
-starting facts held and its decisions are read, not re-decided (026 D1). B3 ported the six case reads (list, detail, versions, cross-project search, tags, step suggestions): Q2's 170 and Q4's two read classes pass on .NET with B2's suite tests, 332/332 (D24); the health columns' rendering and tally are proven only by a throwaway test until Q7's tests run at B8.
+starting facts held and its decisions are read, not re-decided (026 D1). B3 ported the six case reads (list, detail, versions, cross-project search, tags, step suggestions): Q2's 170 and Q4's two read classes pass on .NET with B2's suite tests, 332/332 (D24); the health columns' rendering and tally are proven only by a throwaway test until Q7's tests run at B8. B4 ported the four case writes (create, update, delete, status) and the case-condition write half (D25): the gate filter is 536/536, 365 unit tests, 89.2% branches over the files it touched.
 
 **Mode:** EXISTING — the Java backend is the behaviour authority (025 §2).
 
@@ -416,6 +416,21 @@ D5 here refuse). Reading 2, **chosen**: `Tcms.Project` gains the public `IProjec
 beside its siblings.
 (3) *No `RequirePermission`.* §5 says each endpoint declares the permission the Java method checks. The six reads check none: the Java gate is `ProjectService.readVisible` (project visible, then a bodiless 404), so
 they gate through `ProjectScope.IsVisibleAsync` as B2's suites do, and a filter naming `project:read` would turn a 404 into a 403 on an unreachable project.
+
+**D25 — B4 ports the case-condition write half, and four smaller differences (B4, 2026-12-17).**
+(1) *`CaseConditions`' reconcile and opt-outs.* D24 left them to B6. The Java `CaseCreateService` and `CaseUpdateService` call `CaseConditions.reconcile`, `reconcileOptouts`, `reachingAt` and
+`liveAttachedIdsOf`, and `CaseEdit` validates `preconditions`, `postconditions` and `declinedConditionIds` on every save. Reading 1: leave them to B6, so a B4 save either drops the lists silently (a save that
+lies) or refuses them (a regression against Q3's own `Partial_` and the update tests, which send them). Reading 2, **chosen**: B4 ports `CaseConditions.ReachingAtAsync`, `StoredDeclinedIdsAsync`, `LiveAttachedIdsOfAsync`,
+`ReconcileAsync`, `ReconcileOptoutsAsync` and the entity behaviours of `CaseCondition` and `CaseConditionOptout`. B6 keeps `ConditionService`, `ConditionEdit`, the library endpoints and bulk; its deliverable no
+longer lists `CaseConditions`, and Q6's `ConditionWriteEndpointTests` `Attaching_` and `Declining_` arms already pass.
+(2) *The hash.* `CaseVersions.Hash` is SHA-256 over camelCase JSON of `CaseEdit` in declaration order, nulls written, relaxed escaping, which is what Jackson writes for the Java record. A stored Java hash is not promised
+byte-equal (number and escape corners); the worst case after the cutover is one extra empty-diff version per case whose next save compares against a Java-written hash. Reading 1: pin a golden Java hash per field type;
+reading 2, **chosen**: record it. Cutover (a later plan) owns a one-time rehash if it matters.
+(3) *`CaseEditContext`.* The Java passes twelve arguments and an automation-key predicate; the port takes a record and the set of keys already taken among the keys the request names, so `Validate` stays pure and the
+unit tests build a context with `with`.
+(4) *A malformed body.* A `PATCH` or `POST` whose enum member does not exist (`"priority": "URGENTISSIMO"`) or whose shape is not a case answers 400 with `errors.body`, as Q3 asserts; Spring answered it with its own
+`HttpMessageNotReadableException` envelope. Same status, this API's envelope.
+(5) *The gate is `ProjectScope`, not `RequirePermission`* (D23's reading, the 403 names the action and never the key); `CaseRenderer` and `ProjectScope` each gained one overload or method for the write path (see As built).
 
 ## Open questions
 
@@ -992,6 +1007,28 @@ the coverage floor over the files B4 touched, `check.py`. Do not run the unfilte
   wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
 - **Not in B4:** drafts, quarantine, clone (B5); conditions on a case (B6); Gherkin (B7).
 
+**As built (2026-12-17):**
+- `src/Tcms.Repository/Cases/`: `CaseEndpoints.Write.cs` (`MapWrites`, called from `MapCaseEndpoints`: POST create, PATCH update, DELETE, PUT status; the four stubs are gone) and the services
+  `CaseCreateService`, `CaseUpdateService`, `CaseDeleteService`, `CaseStatusService`, all scoped in `AddTcmsRepository()`. One sealed outcome family `CaseWrite` (`NotFound`, `Forbidden`, `NotTheAuthor`,
+  `Invalid`, `Stale`, `Refused`, `Created`, `Replayed`, `Updated`, `Deleted`) is shared by the four and mapped once by `CaseEndpoints.Refusal`. Beside them: `CaseEdit` (+ `CaseEditContext`, the parameter
+  object that replaces the Java's twelve-argument `validate`), `CaseRequest` (one request for create and update; `CaseRequest.Overlay` is B1's leave-alone merge over a `PatchBody`), `StepRequest`, `CaseStatusBody`,
+  `CaseVersions` (`Initial`/`DecideAsync`/`Write`/`Hash`), `CaseSteps`, `CaseTags`, `CaseContentWriter` (steps → classifications → conditions → opt-outs → tags, in the order the V2 trigger needs), `CaseRows`,
+  `CaseWriteTrace`, `ClassificationVocabulary`, `JavaUuidOrder`. `CaseClassifications` and `CaseConditions` gained their write halves (D25); `CaseRenderer.RenderAsync` gained an overload that takes the vocabulary
+  the write already read; `ProjectScope.HoldsOnAuthoredAsync` answers the OWN-qualified delete. Entity behaviour is in `Persistence/*.Behaviour.cs` (`TestCase.Create`/`ApplyEdit`/`MoveToStatus`/`ReturnToDraftWithEdit`/
+  `AdvanceVersion`/`SoftDelete`, `TestStep`, `TestCaseVersion`, `CaseTag`, `CaseClassification`, `CaseCondition`, `CaseConditionOptout`).
+- Every write reads `SuiteVersions.HoldersBeforeAsync` before it mutates and calls `ReconcileAfterCaseWriteAsync` inside its own transaction; the counter is incremented after commit, so a rolled-back write is not counted.
+  The gate is `ProjectScope` (reachable first → bodiless 404; then the action-named 403), not `RequirePermission` (D23). A single-case status takes no `If-Match`; `CaseStatusService.Keys` (`case:edit`, `case:approve`)
+  is public to the module for B6's bulk path.
+- Signals: span `repository.case.write` (`operation` = `create`|`update`|`delete`|`status`, company/project/user ids, outcome; no title, key or body), metric `tcms.repository.cases.written` (`{case}`, `operation`;
+  a status call that changes nothing is not counted). Audit rows as the Java: `test_case` for create and update (`{key,versionNo}` / `{versionNo,newVersion}`) plus `case.re_review_required`, `case` for delete and status.
+- Tests: `Tcms.Repository.UnitTests` 252 → 365 (`Cases/CaseEditLensTests` = `CaseEditTest`, `CaseEditFieldTests`, `CaseEditSetTests`, `CaseRequestOverlayTests`, `CaseVersionsTests`, `CaseRowTests`,
+  `CaseStatusServiceTests`, `CaseWriteEndpointsTests`, `JavaUuidOrderTests`; fixtures in `CaseEditFixtures`). Ledger: B4's 56 Java rows are `ported`/`dropped`.
+- Gate: build 0 warnings; `dotnet format --verify-no-changes` clean; `Tcms.Repository.UnitTests` 365/365; the gate filter **536/536** (the new classes alone 191/191 on the first run: Q3, Q4's delete and the 12 `Single_`
+  tests; `SuiteCompositionVersionTests` Advancing_/Unchanged_ green); `Tcms.ArchitectureTests` 37/37, `Tcms.Server.UnitTests` 56/56; `check.py` ok. Branch coverage over the files B4 touched, unit + the filtered
+  integration run + Q6's `ConditionWriteEndpointTests` (whose 28 attach/decline tests pass on .NET already; its 21 library-CRUD tests are B6's): **89.2% (400 of 448)**, lines 97.6%. Without Q6's run `CaseConditions` is 58%
+  and the whole is 79.8%: the condition write half is exercised only by tests that sit in B6's gate. `CaseWriteTrace` is 60% (the `Activity?` arms with no listener).
+- Divergences: D25.
+
 ### B5 — Drafts, quarantine, clone, attachments and AI proposals
 
 **Stack:** `be` · **Agent:** `be-dotnet`
@@ -1031,8 +1068,8 @@ unfiltered suite.
 **Stack:** `be` · **Agent:** `be-dotnet`
 **Deliverable:** Q6's `ConditionWriteEndpointTests` and `ConditionLibraryEndpointTests` and Q5's
 `CaseBulkEndpointTests` pass on .NET. The four B6 operations of §3 are ported, and their stubs are gone.
-`ConditionService`, `ConditionEdit`, `CaseConditions`, `CaseBulkService`, `BulkOperations`, `BulkCommand`,
-`BulkVerdict` and the behaviour of `Condition`, `CaseCondition`, `CaseConditionOptout` are ported, with unit tests
+`ConditionService`, `ConditionEdit`, `CaseBulkService`, `BulkOperations`, `BulkCommand`,
+`BulkVerdict` and the behaviour of `Condition` are ported (B4 ported `CaseConditions`' write half and the `CaseCondition`/`CaseConditionOptout` behaviour, D25), with unit tests
 over every `BulkCommand` and `BulkVerdict` branch. The B6 signals are emitted.
 **Depends on:** B5 (same solution; `CaseEndpoints` partial).
 **Budget:** ~135k — floor 25k, `be-dotnet` skills 8k, plan §4 §5 3k, the Java (~1,740 lines: `CaseBulkService`
@@ -1221,61 +1258,9 @@ What runs together: nothing. Every task shares one solution and one build tree, 
 | B8 | `be` | `be-dotnet` | B7 | — | ~130k |
 | G1 | `be` | `be-dotnet` | B8 | — | ~125k |
 
-B1, Q1–Q7, B2 and B3 have landed; every prompt below is live.
+B1, Q1–Q7, B2, B3 and B4 have landed; every prompt below is live.
 
 ---
-
-### B4 — Case create, update, delete and the status ladder (be-dotnet, be)
-
-````
-Depends on: B3
-Agent: be-dotnet · Stack: be
-
-You are `be-dotnet`. Task B4 of docs/plans/027-dotnet-port-test-repository.md: the case writes.
-
-Read, in this order:
-1. CLAUDE.md, then docs/agent-context/be-dotnet.md.
-2. This plan: §3 (B4's operations), §4 (B4's signals), §5 (If-Match, Idempotency-Key), D7, task B4, B3's As built,
-   and "Close-out — every task".
-3. Q3's tests, Q4's CaseDeleteEndpointTests and the `Single_` group of Q5's CaseBulkEndpointTests.
-4. The Java, as you port each: backend/src/main/java/com/tcms/repository/CaseController (create, update, delete,
-   setStatus), CaseCreateService, CaseUpdateService, CaseEdit, CaseUpdateRequest, CaseDeleteService,
-   CaseStatusService, CaseVersions, CaseSteps, CaseTags, CaseClassifications (reconcile; B3 ported `liveValueIdsOf`), TestCase, TestStep,
-   TestCaseVersion, TestCaseRepository; unit test CaseEditTest.
-   `LifecycleLadder` is already in Tcms.Repository (B2, D23): call it, do not port it again.
-
-B3's As built and D24 first: the reads live in `Tcms.Repository.Cases` (`CaseRenderer`, `CaseDetailService.LiveInProjectAsync`, `CaseOwners`, `IProjectClassification`); `CaseVersions`,
-`CaseSteps`, `CaseTags` and `CaseClassifications.reconcile` are yours, beside `CaseEdit`; `CaseEndpoints` is a partial class: add `CaseEndpoints.Write.cs` with a `MapWrites` and call it from `MapCaseEndpoints`.
-
-Deliverable: Q3's tests, CaseDeleteEndpointTests and the `Single_` group of CaseBulkEndpointTests (the PUT …/status tests, D18) pass on .NET. POST /projects/{projectId}/cases, PATCH|DELETE
-…/cases/{caseId}, PUT …/cases/{caseId}/status are ported (CaseEndpoints.Write.cs) and off the stub table.
-Tcms.Repository.UnitTests ports CaseEditTest. Span repository.case.write; metric
-tcms.repository.cases.written (operation).
-
-Traps:
-- Keys come from IDisplayKeys (025 B5) and are never reused.
-- Suite versions: B2's `SuiteVersions` (Tcms.Repository.Suites) has `HoldersBeforeAsync(caseIds)` and
-  `ReconcileAfterCaseWriteAsync(projectId, before, caseIds, authorId, now)`. A create, update, delete (and B6's bulk) reads the holders BEFORE it mutates and reconciles after, inside its own transaction, as the Java does
-  (`CaseCreateService`, `CaseUpdateService`, `CaseDeleteService`): otherwise a suite the case left stays pinned to a
-  composition it no longer has. Q1's `SuiteCompositionVersionTests` (Advancing_, Unchanged_) are the proof.
-- A stale If-Match is caught before the write and again by the lock_version token (CaseUpdateService.java:59-61);
-  both answer the Java's status.
-- Delete is soft (deleted_at) and audited as the Java does.
-- The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the
-  gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
-  wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
-
-Gate (own tests): from backend-dotnet/, `dotnet build Tcms.slnx`, `dotnet format Tcms.slnx --verify-no-changes`,
-`dotnet test tests/Tcms.Repository.UnitTests`, `dotnet test tests/Tcms.IntegrationTests --filter
-"(FullyQualifiedName~.Repository.SuiteEndpoint|FullyQualifiedName~.Repository.SuiteWriteEndpoint|(FullyQualifiedName~.Repository.SuiteCompositionVersion&FullyQualifiedName!~Bulk_)|FullyQualifiedName~.Repository.CaseListEndpoint|FullyQualifiedName~.Repository.CaseSearch|FullyQualifiedName~.Repository.CaseDetailEndpoint|FullyQualifiedName~.Repository.TagEndpoint|FullyQualifiedName~.Repository.CaseVersionEndpoint|FullyQualifiedName~.Repository.StepSuggestionEndpoint|FullyQualifiedName~.Repository.CaseCreateEndpoint|FullyQualifiedName~.Repository.CaseUpdateEndpoint|FullyQualifiedName~.Repository.CaseDeleteEndpoint|(FullyQualifiedName~.Repository.CaseBulkEndpoint&FullyQualifiedName~.Single_&FullyQualifiedName!~WhereTheBulkPathSkips))&TestCategory!~Awaits"`,
-the coverage floor over the files B4 touched, from the repo root `uv run scripts/dotnet-port/check.py`. Do not run
-the unfiltered suite.
-
-Not in B4: drafts, quarantine, clone (B5); conditions (B6); Gherkin (B7).
-
-Commit: `feat(dotnet): case create, update, delete and status (027 B4)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### B5 — Drafts, quarantine, clone, attachments and AI proposals (be-dotnet, be)
 
@@ -1288,7 +1273,8 @@ attachments (the first upload endpoint, with the storage probe moved to start-up
 
 Read, in this order:
 1. CLAUDE.md, then docs/agent-context/be-dotnet.md ("Layout": Tcms.Storage).
-2. This plan: §3 (B5's operations, the ports table), §4 (B5's signals), D7, D8, task B5, B4's As built, and
+2. This plan: §3 (B5's operations, the ports table), §4 (B5's signals), D7, D8, task B5, B4's As built (an accept calls
+   `CaseCreateService.CreateAsync(userId, projectId, CaseRequest, idempotencyKey, ct)` and answers its `CaseWrite`), and
    "Close-out — every task". Plan 025 D36 (outbox payloads), D37 (docs/plans/implemented/025-dotnet-backend-foundation.md).
 3. backend-dotnet/src/Tcms.Storage/: StorageServiceCollectionExtensions.cs, BlobRoot.cs, UploadLimits.cs, the
    attachment store, Persistence/Attachment.Behaviour.cs, AttachmentQueries.
@@ -1347,13 +1333,16 @@ Read, in this order:
    "Close-out — every task".
 3. Q6's ConditionWriteEndpointTests, ConditionLibraryEndpointTests and Q5's CaseBulkEndpointTests.
 4. The Java, as you port each: backend/src/main/java/com/tcms/repository/ConditionController, ConditionService,
-   ConditionEdit, ConditionQuery, ConditionRepository, CaseConditions, Condition, CaseCondition,
-   CaseConditionOptout and their repositories; CaseController (bulk), CaseBulkService, BulkOperations, BulkCommand,
+   ConditionEdit, ConditionQuery, ConditionRepository, Condition and its repository; CaseController (bulk), CaseBulkService, BulkOperations, BulkCommand,
    BulkVerdict, BulkAction and the bulk records.
 5. B2 already holds the suite side of the library: `Tcms.Repository.Suites.ConditionLibrary` (`LiveIdsInProjectAsync`,
    `LiveByIdsAsync`) is `ConditionService.liveLibraryIds` and `ConditionRepository.findLiveByIds`. Extend it for
    `ConditionService`; do not write a second copy. A bulk move calls `SuiteVersions.ReconcileAfterCaseWriteAsync`
    (see B4's trap).
+6. B4's As built and D25: `CaseConditions` (both halves), `CaseCondition` and `CaseConditionOptout` are already ported (the
+   case save attaches, detaches and declines; `ConditionWriteEndpointTests`' `Attaching_`/`Declining_` pass). A bulk move that
+   changes a status calls `CaseStatusService.Keys` (`case:edit`, `case:approve`) for `LifecycleLadder`; the single-case
+   `CaseStatusService` is the model for its audit verbs (`CaseStatusService.ActionFor`).
 
 Deliverable: ConditionWriteEndpointTests, ConditionLibraryEndpointTests and CaseBulkEndpointTests pass on .NET.
 POST /projects/{projectId}/cases/bulk (CaseEndpoints.Bulk.cs), GET|POST /projects/{projectId}/conditions,

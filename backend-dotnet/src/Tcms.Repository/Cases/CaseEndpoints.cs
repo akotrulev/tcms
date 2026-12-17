@@ -15,6 +15,7 @@ public static partial class CaseEndpoints
     {
         ArgumentNullException.ThrowIfNull(api);
         MapReads(api);
+        MapWrites(api);
         return api;
     }
 }

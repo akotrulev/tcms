@@ -2,7 +2,7 @@
 # be-dotnet — orientation cache
 
 **Last verified:** 2026-12-17
-**Baseline commit:** `68c1c70c` (plan 026 filed) + plan 027 B1, Q1–Q7, B2 and B3 (queue-committed after it)
+**Baseline commit:** `68c1c70c` (plan 026 filed) + plan 027 B1, Q1–Q7, B2, B3 and B4 (queue-committed after it)
 **Fingerprints (sha256, first 12):** `backend-dotnet/global.json` d0f5d4db736c ·
 `backend-dotnet/Directory.Build.props` dcd495929003 · `backend-dotnet/Directory.Packages.props` 8891a0ad42da
 
@@ -183,8 +183,19 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   - Rendering: `CaseSummaries` (list rows, four queries) → `CaseRenderer` (detail) with `CaseConditions.ForCaseAsync` (read half) and `CaseClassifications.LiveValueIdsOfAsync`; people through `CaseOwners.ResolveAsync` → `PeopleIndex[Guid?]` (null-tolerant). `CaseDetailService.LiveInProjectAsync(db, projectId, caseId)` is the one live-case-in-project read. `LiveSuites.OfProjectAsync`. `Wire.Instant(DateTime)` for `timestamptz`.
   - The gate is `ProjectScope` (`IsVisibleAsync`, `VisibleProjectsAsync`), not `RequirePermission` (reads answer a bodiless 404). `Tcms.Project.IProjectClassification.VocabularyAsync(projectId)` is the ungated vocabulary port; `ProblemResults.BadRequest(title, detail)` exists.
   - `HealthSignals` (Java order; each column an `Expression<Func<CaseHealth,bool>>`; `Rank`, `AnyOf`), `CaseHealth.Behaviour.cs` (`Signals()`, `LastResult()`, pure `ResultOf`). The contract `HealthSignal` enum's declared order is NOT the Java's.
-  - Span `repository.case.search` (`RepositoryTelemetry.CaseSearchSpan`, tag `scope`). Not ported by B3 and left to B4: `CaseVersions`, `CaseSteps`, `CaseTags`, `CaseClassifications.reconcile`; B6: `CaseConditions` opt-outs/reconcile (D24).
+  - Span `repository.case.search` (`RepositoryTelemetry.CaseSearchSpan`, tag `scope`). (B3 left the write halves to B4; B4 took all of them, including `CaseConditions`' — D25.)
   - Unit-testing a composed query: `CaseSql.Of(db => …)` (`tests/Tcms.Repository.UnitTests/Cases/`) → `ToQueryString()`; the text shows `@param` names and the WHERE clause, and the select list always names `search_vector`, so assert on the text after `WHERE`.
+- Plan 027 B4, the case writes, same folder; `CaseEndpoints.Write.cs` = `MapWrites` (POST/PATCH/DELETE/PUT status):
+  - Four services (`CaseCreateService`, `CaseUpdateService`, `CaseDeleteService`, `CaseStatusService`), each: `ProjectScope` gate (reachable → bodiless 404, else the action-named 403) → `CaseWriteTrace.RunAsync(operation, …)`
+    (span `repository.case.write`; maps `DbUpdateConcurrencyException` → `CaseWrite.Stale`) → own transaction → `SuiteVersions.HoldersBeforeAsync` BEFORE mutating, `ReconcileAfterCaseWriteAsync` after → audit row → commit → `RepositoryTelemetry.CasesWritten.Add`.
+    Outcome is one sealed family `CaseWrite` mapped once by `CaseEndpoints.Refusal(outcome, action)`. `PATCH` binds a `JsonElement` → `PatchBody` + `As<CaseRequest>()`; a malformed body is a 400 `errors.body`.
+  - `CaseEdit.Validate(CaseRequest, CaseEditContext)` is pure (collects every error; the Java messages verbatim) → `Outcome.Valid(Edit, Tags)`; `CaseRequest.Overlay(stored, sent, patch)` is the PATCH merge (`CaseEdit.AsRequest(row, steps)` builds the stored side).
+    `CaseVersions.Hash(edit)` = SHA-256 hex over camelCase JSON in declaration order (not promised byte-equal to Jackson; D25). `JavaUuidOrder` sorts as `java.util.UUID` does.
+  - `CaseContentWriter.ReconcileAsync` order is load-bearing: steps → classifications (delete flushed first: the V2 `case_classification_integrity` trigger) → conditions → opt-outs → tags. `CaseSteps` keeps ids a request names and saves before it removes leftovers.
+    EF has no auto-flush: `SaveChangesAsync` before `CaseRenderer` reads, and `ReconcileAfterCaseWriteAsync` saves itself. `CaseRenderer.RenderAsync(companyId, projectId, row, suites, vocabularies, ct)` skips re-reading the vocabulary.
+  - Entity behaviour in `Persistence/*.Behaviour.cs`: `TestCase.Create/ApplyEdit/MoveToStatus/ReturnToDraftWithEdit/AdvanceVersion/SoftDelete` (`LockVersion` is bumped by hand; the demotion and version advance ride the edit's bump).
+    `CaseStatusService.Keys` (`case:edit`, `case:approve`) and `ActionFor(previous, target)` are for B6's bulk path. `ProjectScope.HoldsOnAuthoredAsync` answers the OWN-qualified `case:delete` (`NotTheAuthor` 403).
+  - Unit fixtures: `CaseEditFixtures.Request(format, steps…)` / `Context()` / `ErrorsOf` / `ValidOf` (a valid request changed with `with`). `Guid.NewGuid()` is banned in tests too (RS0030): use fixed ids.
 - `tools/Tcms.ContractGen` (console); `tools/Tcms.Scaffold` + `tools/scaffold.sh` (B4, below); tests: `Tcms.ContractGen.Tests`, `Tcms.ArchitectureTests`,
   `Tcms.Http.UnitTests`, `Tcms.Server.UnitTests`, `Tcms.Tenancy.UnitTests`, `Tcms.Storage.UnitTests` (B6).
 - `backend-dotnet/port/` and `scripts/dotnet-port/` belong to T1 (`tooling-engineer`).
@@ -329,3 +340,4 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
 - 2026-12-17 · BUILD (027 B1) · Tcms.Repository + unit project, 19 tables scaffolded, case/suite review subjects; Awaits-027 4/7 green (3 wait on B2/B6/028, plan D10); 39 unit tests.
 - 2026-12-17 · BUILD (027 B2) · six suite operations, `SuiteVersions`/`SuiteMembership` (4 native queries)/`LifecycleLadder`, `ProjectScope` gate (D23); suite filter 126/126, review filter 30/30; 158 unit tests; 87.5% branches.
 - 2026-12-17 · BUILD (027 B3) · six case reads (list, detail, versions, cross-project search, tags, step suggestions), `Cases/` read half, `IProjectClassification`; gate filter 332/332, 252 unit tests; 87.9% branches; write halves of versions/steps/tags left to B4 (D24).
+- 2026-12-17 · BUILD (027 B4) · four case writes (create, update, delete, status), `CaseEdit`/`CaseVersions`/`CaseSteps`/`CaseTags`/`CaseContentWriter`, case-condition write half pulled forward from B6 (D25); gate filter 536/536, 365 unit tests; 89.2% branches (needs Q6's attach/decline run merged: unit+gate alone is 79.8%).
