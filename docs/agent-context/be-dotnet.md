@@ -2,7 +2,7 @@
 # be-dotnet — orientation cache
 
 **Last verified:** 2026-12-17
-**Baseline commit:** `7e1bec5b` (026 B6) + plan 026 B7 (queue-committed after it): projects, settings, classification, repositories
+**Baseline commit:** `07bfaa8d` (026 B7) + plan 026 B8 (queue-committed after it): reviews
 **Fingerprints (sha256, first 12):** `backend-dotnet/global.json` d0f5d4db736c ·
 `backend-dotnet/Directory.Build.props` dcd495929003 · `backend-dotnet/Directory.Packages.props` 8891a0ad42da
 
@@ -135,6 +135,17 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   `IProjectKeys`. Field errors: `FieldErrors` (ordered). Ports declared here, implemented later: `IClientDirectory`
   (`PendingClientDirectory`, "032"), `IReviewImpactSource` (IEnumerable, none). `Tcms.Project.UnitTests`' `ProjectServices`
   substitutes `IProjectAccess`/`IPeopleDirectory` (Identity's in the host); `TestIds.Next()` since `Guid.NewGuid` is banned.
+- Reviews (026 B8), `src/Tcms.Project/`: `ReviewService` (internal, scoped) behind `MapReviewEndpoints` (6 ops); a write
+  resolves the review through its project (`ReachableForWriteAsync` → review by id + project → `HoldsAsync`), then a
+  `ReviewWrite` outcome. Rules live in pure `ReviewPolicy` (`Decide` → `ReviewMove`, `Refusals`, `StandingLgtms`,
+  `PeerVerdictOf`), rendering in `ReviewRendering` over `ReviewRows`; `ReviewSubjectTypes` maps the enum to its column
+  (`CASE`), `*:review` key and noun; `ReviewSettings.ReviewEnabledFor`. The ladder half is the **public** `IReviewLadder`
+  (`MovedAsync`/`RefusesAsync`/`RefusesEachAsync`/`ReReviewOnEditAsync`, same scoped instance) — 027–029's ladders call it.
+  Events `ReviewRequested/Approved/VerdictEvent` (aggregate `review`) go through `IOutbox` in the row's save;
+  `ReviewSubjectType` members carry `[JsonStringEnumMemberName("CASE")]`, so payloads say `CASE` (plan 026 D45). Column
+  constants `Persistence/ReviewStates`, `ReviewParticipationKinds`, `ReviewVerdicts`. `ITrackerBindingDirectory` →
+  `PendingTrackerBindingDirectory` ("029"). Span `review.transition` + counter `tcms.review.transitions{to_state}` live in
+  `ProjectTelemetry` and fire only from `MovedAsync` (no caller until 027/028, D46). Unit-test rows: `ReviewTestRows`.
 - Teams, org chart, tokens, assistants (026 B6), `src/Tcms.Identity/`:
   - `TeamWriteService` (outcome `TeamWrite`, validation `TeamEdit`), `OrgChartService`, `ApiTokenService` (outcome
     `ApiTokenOutcome`; `MintOwnedAsync`/`RevokeOwnedAsync` are the assistants' no-permission paths), `AssistantService`.
@@ -237,6 +248,9 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   filter silently matches nothing but the last entry.
 - A revoked API token is refused at authentication (`401`) before routing, so a test reading an unported operation with
   one is green before that operation lands (plan 026 D39).
+- Q4's `.Auth.|.Identity.` filter without `&TestCategory!~Awaits` runs 504 with 4 `Awaits-030` reds (B8); B7's 500/500 had
+  the exclusion.
+- `ReviewService`'s writes are reachable only through a ladder (027/028): its branch coverage is 2/115 until then (D46).
 - .NET 10 `BackgroundService.StartAsync` runs `ExecuteAsync` off-thread: await `ExecuteTask.WaitAsync(timeout)`,
   never assume it completed synchronously.
 
@@ -255,3 +269,4 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
 - 2026-12-17 · BUILD (026 B5) · invitations (hashed tokens, MailKit after commit, AfterCommit), users, roles, grants, grantees, members, audit log; ChildScopes → Tenancy; B5 filter 162/173 (11 × 501), B4 86/86; 82.0% branches.
 - 2026-12-17 · BUILD (026 B6) · teams, org chart (3 queries), API tokens (mint + lookup), assistants; identity/auth ledger 0 pending; gate filter 476/500 (24 × 501); 84.8% branches.
 - 2026-12-17 · BUILD (026 B7) · projects/settings(+review-impact)/classification/statuses/repositories, 17 ops, ProjectGate via IProjectAccess (D41); Q5 149/149, auth+identity 500/500; 86 ledger rows; 80.8% branches.
+- 2026-12-17 · BUILD (026 B8) · reviews (6 ops, IReviewLadder, 3 outbox events, tracker port pending 029); Q6 25/25 non-Awaits, project filter 174/174, auth+identity 500 (+4 Awaits-030); 170 unit tests; 56.2% branches (ReviewService only via Awaits, D46).

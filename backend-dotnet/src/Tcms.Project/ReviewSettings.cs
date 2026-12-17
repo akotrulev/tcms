@@ -13,4 +13,18 @@ public sealed record ReviewSettings(
     bool AuthorMayApproveOwnWork,
     string EditAfterApproval,
     bool RequireApprovedCaseForRun,
-    bool ReviewEnabledIssue);
+    bool ReviewEnabledIssue)
+{
+    /// <summary>
+    /// Whether a project reviews <paramref name="subjectType"/> at all (§6g's opt-in). Off, a ladder opens no review, so there
+    /// is nobody to ask, nothing to judge and no precondition to meet.
+    /// </summary>
+    public bool ReviewEnabledFor(ReviewSubjectType subjectType) => subjectType switch
+    {
+        ReviewSubjectType.Case => ReviewEnabledCase,
+        ReviewSubjectType.Suite => ReviewEnabledSuite,
+        ReviewSubjectType.Plan => ReviewEnabledPlan,
+        ReviewSubjectType.Doc => ReviewEnabledDoc,
+        _ => throw new ArgumentOutOfRangeException(nameof(subjectType), subjectType, "Not a review subject type."),
+    };
+}

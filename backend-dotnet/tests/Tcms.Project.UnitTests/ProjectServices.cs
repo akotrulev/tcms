@@ -13,7 +13,7 @@ namespace Tcms.Project.UnitTests;
 /// <summary>
 /// <see cref="ProjectServiceCollectionExtensions.AddTcmsProject"/> as the host wires it: beside <c>AddTcmsTenancy()</c> and the
 /// <c>AddTcmsHttp()</c> seams it expects, over a connection string nothing opens. The ports <c>Tcms.Identity</c> implements
-/// (<see cref="IProjectAccess"/>, <see cref="IPeopleDirectory"/>) are substitutes, as <c>Tcms.Project</c> never sees Identity.
+/// (<see cref="IProjectAccess"/>, <see cref="IPeopleDirectory"/>, <see cref="ITeamDirectory"/>) are substitutes, as <c>Tcms.Project</c> never sees Identity.
 /// </summary>
 internal static class ProjectServices
 {
@@ -29,6 +29,7 @@ internal static class ProjectServices
         services.AddTcmsTenancy();
         services.AddScoped(_ => Substitute.For<IProjectAccess>());
         services.AddScoped(_ => Substitute.For<IPeopleDirectory>());
+        services.AddScoped(_ => Substitute.For<ITeamDirectory>());
         services.AddTcmsProject();
         return services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true });
     }

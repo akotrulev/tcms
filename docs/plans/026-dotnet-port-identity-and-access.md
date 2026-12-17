@@ -55,12 +55,18 @@ included, D42) and repositories (4) are ported — 17 operations, gated in Proje
 (D41); Q5 is green on .NET (149/149) and the `.Auth.|.Identity.` filter 500/500; Q6's 23 settings/impact tests pass,
 its 2 other non-Awaits ones wait on B8's `GET /reviews`; span `project.create`; `IClientDirectory` pending 032 (D44); a
 null status colour is a 500 (D43). One coverage run of the auth filter failed all 500 once and never again (B7 As built).
-Next: B8; every task runs one after another. Built but unverified: LDAP StartTLS and `objectGUID` subjects, GitLab and
+B8 (2026-12-17): reviews are ported — the 6 `/reviews` operations, the five writes' gates through `ProjectGate`, the three
+review events on the outbox with the Java member names (`ReviewSubjectType` now serializes as `CASE`, D45), the ladder half
+as the public `IReviewLadder` for 027–029 (D45), `ITrackerBindingDirectory` pending 029; Q6's 25 non-Awaits tests pass,
+`.Project.&!~Awaits` 174/174, `.Auth.|.Identity.` 500/504 (the 4 reds are `Awaits-030`); every `project` ledger row but
+`ClientContactRef` (032) is non-pending; stubs 240 of 310. The coverage floor over B8's files is not met (56.2%):
+`ReviewService`'s writes are reached only by `Awaits-*` tests, and B8's span and metric have no emitter until 027/028 (D46).
+Next: B9; every task runs one after another. Built but unverified: LDAP StartTLS and `objectGUID` subjects, GitLab and
 Google against real issuers (B4); OTLP export from a deployed container (only the
 in-process host has exported; 033 owns production export); production SMTP from .NET (D37, the cutover adds STARTTLS/AUTH); Q4's two
 `Awaits-030` tests have run only against Java; Q5's 7 DotnetOnly tests (`ProjectKeysTests`, the key-counter sweep) have
 never run against Java; Q6's `Awaits-*` tests have run only against Java; Q7's assertions past the first verb run have
-never executed (no verb exists before B9); B2's role-name queries now run under the org chart's cells (B6); its team directory (`IdentityTeamDirectory`) is reached by no kept test until B7; B7's `uq_project_key` race, a project naming a client (032) and the `project.create` span's export.
+never executed (no verb exists before B9); B2's role-name queries now run under the org chart's cells (B6); its team directory (`IdentityTeamDirectory`) is reached by no kept test until B7; B7's `uq_project_key` race, a project naming a client (032) and the `project.create` span's export; every review write, the review ladder, the three review events and B8's signals (D46).
 Precondition met: plan 025 is filed and its G1 was green (`docs/plans/implemented/025-dotnet-backend-foundation.md`
 Status, "Starting facts for plan 2"). The Java backend at `1564e33d` and its tests are the specification. It is not
 edited by any task here.
@@ -717,6 +723,30 @@ has `activeClients()` and `contactsOf(clientId)`, asked by `crm`/`staffing` scre
 all four now: rejected, two members with no consumer in this plan (core rule: every member has a consumer). Reading 2,
 **chosen**: `NamesOfAsync` and `ExistsInCompanyAsync`; plan 032 adds the other two with their first consumer and
 replaces `PendingClientDirectory`. `ClientContactRef` stays `pending` in the ledger for 032.
+
+**D45 — The ladder half of `ReviewService` is the public port `IReviewLadder`; `ReviewSubjectType` serializes as the
+Java names (B8, 2026-12-17).** The Java `ReviewService.moved`/`refuses`/`refusesEach`/`reReviewOnEdit` are called by the
+suite, case, plan and page ladders in `repository`, `execution` and `documentation` (027–029). Reading 1, make
+`ReviewService` public: rejected, its constructor takes `ProjectGate` and `ProjectSettingsService`, which are internal, and
+making those public widens the foundation surface for nobody. Reading 2, **chosen**: a public `Tcms.Project.IReviewLadder`
+(those four, async), implemented by the internal `ReviewService` and registered as the same scoped instance, so a ladder and
+an endpoint read one policy — the `IProjectKeys` precedent, though the core rule frowns on a one-implementer interface.
+`actorId` is a non-null `Guid` (the Java's "null actor" arm had no path and `review_participation.user_id` is `NOT NULL`).
+Q6's `ReviewSubjectType` members gained `[JsonStringEnumMemberName("CASE")]` etc.: `TcmsJson`'s enum converter would
+otherwise write `Case`, and an outbox consumer indexes on `CASE` (025 D36; `ReviewEventPayloadTests` pins it).
+
+**D46 — The coverage floor over B8's files is not met: `ReviewService`'s write paths are reached only by `Awaits-*` tests
+(B8, 2026-12-17).** A review opens only through a status ladder (`IReviewLadder.MovedAsync`), and every ladder is a later
+plan's (027/028), so every Q6 test that writes on a review — or asserts a `review.*` outbox row, the `review.transition`
+span or `tcms.review.transitions` — is `Awaits-027/028`. Measured over the 28 files B8 touched, unit + the two gate filters
+merged: **56.2% branches (162/288)**; `ReviewService` alone 2/115 (it is async EF orchestration: unit tests may not fake
+`DbContext` or use the in-memory provider); every other file 160/173 = **92.5%**. Reading 1, reach 80% now with a
+DotnetOnly integration test that seeds an open review (`Seed.OpenReviewAsync`) and drives the five writes: rejected here —
+integration tests are `qa-api-dotnet`'s, and Q6's tests are read-only. Reading 2, **chosen**: move every rule out of the
+service into pure, unit-tested code (`ReviewPolicy`, `ReviewRendering`, `ReviewRows`, the two edits, the entity
+behaviours), leave the orchestration to the `Awaits-*` tests, and record the gap. Resolved by plan 028's gate (it removes
+`Awaits-028` from 69 of Q6's tests) or, sooner, by G1 with the user — a DotnetOnly seeded-review test is the follow-up if
+the user wants the floor met inside 026. The B8 signals are therefore built but never emitted in this plan.
 
 ## Open questions
 
@@ -1725,6 +1755,53 @@ the unfiltered suite.
   gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
   wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
 - **Not in B8:** any subject's directory (027–029).
+- **As built (2026-12-17):** All 6 review operations are mapped in `TcmsApp.cs` ahead of `MapContractStubs` through
+  `MapReviewEndpoints` (`src/Tcms.Project/ReviewEndpoints.cs`): `GET /reviews?subjectType&subjectId`, `POST
+  …/participations` (201), `POST …/comments` (201), `PUT …/comments/{commentId}/resolution` (200), `POST …/assignees` (201),
+  `DELETE …/assignees/{assignmentId}` (200). The 403 details are the Java's two sentences and name no key
+  (`ProblemResults.Forbidden(detail)`); a closed review is `409 "Review closed"`.
+  - **Service:** `ReviewService` (internal, scoped) — `FindForSubjectAsync` behind `ProjectGate.VisibleAsync`; each write
+    resolves the review through its project (`ReachableForWriteAsync`, then the review by id and project, then
+    `HoldsAsync(RequiredPermission.OnProject(...))`), so an unknown id is 404 before any key; verdict/resolution/assignment
+    cost the subject's `*:review`, a comment `case:comment`. The ladder half is the public `IReviewLadder` (`MovedAsync`,
+    `RefusesAsync`, `RefusesEachAsync`, `ReReviewOnEditAsync`; D45), registered as the same scoped instance. No write needed
+    an `OWN`/`PLAN_SCOPE` gate: `AuthorshipGate` and `RowScopeGate` are `dropped` (027/028 ask
+    `IProjectAccess.CanDoOnAuthoredAsync`/`CanDoOnScopeAsync`).
+  - **Pure parts (unit-tested):** `ReviewPolicy` (`Decide` → `ReviewMove`, `Refusals`, `StandingLgtms`, `PeerVerdictOf`,
+    `EventTypeOf`, `ClosedMessage`, `RemarkOf`), `ReviewRendering` (`Render`, `Threads`, orphan replies surface as roots),
+    `ReviewRows` (one people call, one team call, skipped when empty), `ReviewCommentEdit`, `ReviewAssigneeEdit`,
+    `ReviewSubjectTypes` (column, `*:review` key, noun, `TryParse`, `FromColumn`, `ToContract`, `CommentPermission`),
+    `ReviewSettings.ReviewEnabledFor`. Entities: `Review.Behaviour.cs` (`Open`, `Approve`, `Close`, `IsOpen`, `Subject`; the
+    two mutators bump `LockVersion`), `ReviewParticipation/ReviewComment/ReviewAssignment.Behaviour.cs`; column constants
+    `Persistence/ReviewStates`, `ReviewParticipationKinds`, `ReviewVerdicts`. Bodies with nullable members:
+    `ReviewParticipationBody` (verdict as text, so `APPROVED` is a field error), `ReviewCommentBody`,
+    `ReviewCommentResolutionBody` (`bool?`), `ReviewAssignmentBody`; outcome `ReviewWrite`.
+  - **Events:** `ReviewRequestedEvent`, `ReviewApprovedEvent`, `ReviewVerdictEvent` (aggregate `review`), recorded through
+    `IOutbox` in the same `SaveChangesAsync` as the row; `review.requested` only when a row was added (a re-ask records
+    nothing), `review.endorsed`/`review.changes_requested` by verdict, `review.approved` only on the ladder's approval arm.
+    Member names are the Java's; `ReviewSubjectType` now serializes as `CASE`… (D45).
+  - **Ports:** `ITrackerBindingDirectory` + `TrackerTarget` → `PendingTrackerBindingDirectory` (`NotImplementedException("029")`);
+    `IReviewSubjectDirectory` and `IReviewImpactSource` resolved as `IEnumerable<T>`, none registered.
+  - **Signals:** span `review.transition` (company/project/user ids, `outcome` = nothing | opened | approved | withdrawn |
+    rejected) and counter `tcms.review.transitions` {`to_state`} in `ProjectTelemetry`, both in `MovedAsync`; decision logs
+    for a transition, a verdict and an assignment. No caller of `MovedAsync` exists until 027/028, so neither is emitted in
+    this plan (D46).
+  - **Unit tests** (Tcms.Project.UnitTests 170, up 90): `ReviewEventPayloadTests` (the Java `ReviewEventPayloadTest`, serialized
+    with `TcmsJson.Options` as `Outbox` does), `ReviewPolicyTests`, `ReviewSubjectTypesTests`, `ReviewCommentEditTests`,
+    `ReviewAssigneeEditTests`, `ReviewRenderingTests`, `ReviewBehaviourTests`, three more in `ProjectPortRegistrationTests`;
+    helper `ReviewTestRows`; `ProjectServices` substitutes `ITeamDirectory` too. Mutating `Decide`'s withdraw/reject arm and
+    the peer-minimum comparison failed 4 policy tests.
+  - **Ledger:** the 44 pending `project` rows moved (ported/generated/dropped with notes); `check.py --module project
+    --strict` names one row, `ClientContactRef` (pending for 032, D44) — expected.
+  - **Gate:** `dotnet build Tcms.slnx` 0 warnings; `dotnet format --verify-no-changes` exit 0; Tcms.Project.UnitTests
+    170/170; `.Project.&TestCategory!~Awaits` **174/174** (`/tmp/b8-project.trx`; Q6's 25 non-Awaits included);
+    `.Auth.|.Identity.` 504: **500 passed, 4 failed — all `Awaits-030`** (`MeAssistantsTests.TheCap_…` ×2,
+    `ProjectMemberEndpointTests.Agreement_…` ×2), the prompt's filter carrying no `!~Awaits` (`/tmp/b8-auth.trx`). Extra:
+    Tcms.ArchitectureTests 37/37, Tcms.Server.UnitTests 46/46. Coverage over the 28 files B8 touched (unit + both filters):
+    **56.2% branches (162/288), below the 80% floor** — `ReviewService` 2/115, every other file 160/173 = 92.5% (D46).
+  - **Built but unverified:** every review write, the ladder (`MovedAsync`/`Refuses*`), the three events' rows and the B8
+    signals (all reached only by `Awaits-027/028` tests, D46); the assignment race on `uq_review_assignment_user/team`
+    surfaces as a 500, as the Java's did.
 
 ### B9 — The operator verbs and the company export
 
@@ -1855,67 +1932,9 @@ later task shares one solution and one build tree.
 | B9 | `be` | `be-dotnet` | B8 | — | ~135k |
 | G1 | `be` | `be-dotnet` | B9, O1 | — | ~120k |
 
-Landed: O1 (2026-12-16), O2 (2026-12-16), B1 (2026-12-17), Q1 (2026-12-17), Q2 (2026-12-17), Q3 (2026-12-17), Q4 (2026-12-17), Q5 (2026-12-17), Q6 (2026-12-17), Q7 (2026-12-17), B2 (2026-12-17), B3 (2026-12-17), B4 (2026-12-17), B5 (2026-12-17), B6 (2026-12-17), B7 (2026-12-17). Every prompt below is live.
+Landed: O1 (2026-12-16), O2 (2026-12-16), B1 (2026-12-17), Q1 (2026-12-17), Q2 (2026-12-17), Q3 (2026-12-17), Q4 (2026-12-17), Q5 (2026-12-17), Q6 (2026-12-17), Q7 (2026-12-17), B2 (2026-12-17), B3 (2026-12-17), B4 (2026-12-17), B5 (2026-12-17), B6 (2026-12-17), B7 (2026-12-17), B8 (2026-12-17). Every prompt below is live.
 
 ---
-
-### B8 — Reviews (be-dotnet, be)
-
-````
-Depends on: B7
-Agent: be-dotnet · Stack: be
-
-You are `be-dotnet`. Task B8 of docs/plans/026-dotnet-port-identity-and-access.md: reviews.
-
-Read, in this order:
-1. CLAUDE.md, then docs/agent-context/be-dotnet.md ("Tenancy B5": the outbox).
-2. The plan: §2 (Awaits), §3 (the ports table), §4 (B8's signals), D3, task B8, and "Close-out — every task".
-3. Q6's tests in tests/Tcms.IntegrationTests/Project/.
-4. The Java, as you port each: backend/src/main/java/com/tcms/project/ReviewService, ReviewController,
-   ReviewSettings, ReviewSubjectDirectory, ReviewImpactSource, TrackerBindingDirectory, GateResult, the review
-   entities (Review, ReviewAssignment, ReviewComment, ReviewParticipation) and enums, ReviewRequestedEvent,
-   ReviewApprovedEvent, ReviewVerdictEvent; the unit test ReviewEventPayloadTest.
-
-Deliverable: Q6's tests pass on .NET, Awaits-* excepted. GET /projects/{projectId}/reviews, participations,
-assignees (2), comments, comment resolution are ported and off the stub table. The three review events go on the
-outbox as the Java records them. IReviewSubjectDirectory and IReviewImpactSource resolve as IEnumerable<T>;
-ITrackerBindingDirectory is PendingTrackerBindingDirectory (NotImplementedException("029")).
-Tcms.Project.UnitTests ports ReviewEventPayloadTest. Span review.transition; metric tcms.review.transitions
-(to_state). Every project ledger row is non-pending.
-
-Traps:
-- An event payload is read by a consumer in its own type (025 D36): keep the JSON member names the Java wrote.
-- Q6 declared `Tcms.Project.IReviewSubjectDirectory` (`SubjectType`, `DescribeAsync(projectId, subjectId, ct)` →
-  `ReviewSubject?`), `ReviewSubject` and `ReviewSubjectType` (D20); keep them and register no directory.
-  `ReviewSubjectDirectoryTests` resolves `IEnumerable<IReviewSubjectDirectory>` from the host; all its rows are Awaits.
-- B7 already declared `Tcms.Project.IReviewImpactSource` (resolved as `IEnumerable<T>`, none registered),
-  `Tcms.Project.ReviewSettings` and `EditAfterApprovalMode` (string constants), and ported `/settings/review-impact`
-  (D42). Reuse them; `ProjectSettingsService.EffectiveAsync(projectId, ct)` is the policy in force.
-- Gate a review endpoint through `Tcms.Project.ProjectGate` (D41: `VisibleAsync`, `ReadGrantedAsync`,
-  `WriteGrantedAsync` → `GateResult`, `ReachableForWriteAsync` + `HoldsAsync(RequiredPermission)`), not
-  `RequirePermission`. The `OWN`/`PLAN_SCOPE` gates (`AuthorshipGate`, `RowScopeGate`) are not ported; ask
-  `IProjectAccess.CanDoOnAuthoredAsync` if a review write needs one, and disposition those two ledger rows.
-  Field errors: `FieldErrors`; bodies with nullable members, as B6/B7 did.
-- 25 of Q6's tests are not Awaits: at B7, 23 pass (every `Settings_`, `DocOptIn_`, `Counts_` and `Gate_` test) and the
-  2 `Isolation_…` tests are red on your `GET /reviews` (`501`). The review-impact counts are the Java JPQL as is
-  (`ProjectSettingsService.ImpactOfAsync`); change them only if a test needs it.
-- `ClientContactRef` stays `pending` for plan 032 (D44), so `--strict` names it: that one row is expected, record it
-  in your As built; every other `project` row must be non-pending.
-- The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the
-  gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
-  wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
-
-Gate (own tests): from backend-dotnet/, `dotnet build Tcms.slnx`, `dotnet format Tcms.slnx --verify-no-changes`,
-`dotnet test tests/Tcms.Project.UnitTests`, `dotnet test tests/Tcms.IntegrationTests --filter
-"FullyQualifiedName~.Project.&TestCategory!~Awaits"`, `dotnet test tests/Tcms.IntegrationTests --filter
-"FullyQualifiedName~.Auth.|FullyQualifiedName~.Identity."`, the coverage floor over the files B8 touched, `uv run
-scripts/dotnet-port/check.py --module project --strict`. Do not run the unfiltered suite.
-
-Not in B8: any subject's directory (027–029).
-
-Commit: `feat(dotnet): reviews (026 B8)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### B9 — The operator verbs and the company export (be-dotnet, be)
 
@@ -2023,6 +2042,11 @@ Traps:
 - The fix loop: reproduce each failure with the narrowest filter, fix it, rerun only what failed, then the whole
   set once to close. A failure that moves between runs is an isolation defect fixed in the harness, never retried.
 - A Q test you believe wrong stays red as a dated D<n>; resolve it with the user, never by editing it.
+- D46 (B8): `ReviewService`'s writes and `IReviewLadder.MovedAsync` are reached only by `Awaits-027/028` tests, so
+  they cover 2 of its 115 branches, and B8's two §4 signals (`review.transition`, `tcms.review.transitions`) have no
+  emitter in this plan. Count `ReviewService` into the plan-wide floor and say what it costs; leave both B8
+  signals out of the smoke as `Awaits-028` unless the user asks for a DotnetOnly seeded-review test (a
+  `qa-api-dotnet` task) to cover them inside 026. Ask the user; never weaken a Q6 test to reach it.
 - `dotnet test` takes one project per call (MSB1008).
 - D30: add `Tcms__Auth__Jwt__Secret: "${TCMS_JWT_SECRET:?set it in .env — copy .env.example}"` and B4's
   `Tcms__Auth__ProviderSecretKey: "${TCMS_IDENTITY_SECRET_KEY:?set it in .env — copy .env.example}"` (the Java's

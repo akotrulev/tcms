@@ -1035,7 +1035,7 @@ com.tcms.integration.tracker.TrackerIssueStatusCategory	integration	pending
 com.tcms.integration.tracker.TrackerPort	integration	pending		
 com.tcms.integration.tracker.TrackerProvider	integration	pending		
 com.tcms.integration.tracker.TrackerUnavailableException	integration	pending		
-com.tcms.project.AuthorshipGate	project	pending		
+com.tcms.project.AuthorshipGate	project	dropped		the Java functional interface carried an OWN answer into a lambda; 027/028 ask IProjectAccess.CanDoOnAuthoredAsync directly (026 B8)
 com.tcms.project.Cardinality	project	generated	Tcms.Http.Contract.ClassificationDimensionCardinality	the column is a string; parsed by ContractEnum (026 B7)
 com.tcms.project.CaseStatus	project	scaffolded	Tcms.Project.Persistence.CaseStatus	mapping scaffolded (026 B1); behaviour is a later behaviour partial (B2–B8)
 com.tcms.project.CaseStatusRepository	project	dropped		the DbSet; findByProjectIdOrderByPositionAscNameAsc is LINQ in ProjectConfigurationService (026 B7)
@@ -1128,57 +1128,57 @@ com.tcms.project.ProjectSettingsView	project	generated	Tcms.Http.Contract.Projec
 com.tcms.project.ProjectView	project	generated	Tcms.Http.Contract.Project	assembled by ProjectService (026 B7)
 com.tcms.project.ProjectWriteRequest	project	ported	Tcms.Project.ProjectBody	strings, so an unknown colour is a field error (026 B7)
 com.tcms.project.Review	project	scaffolded	Tcms.Project.Persistence.Review	mapping scaffolded (026 B1); behaviour is a later behaviour partial (B2–B8)
-com.tcms.project.ReviewApprovedEvent	project	pending		
-com.tcms.project.ReviewAssigneeEdit	project	pending		
-com.tcms.project.ReviewAssigneeEdit.Outcome	project	pending		
-com.tcms.project.ReviewAssigneeEdit.Outcome.Invalid	project	pending		
-com.tcms.project.ReviewAssigneeEdit.Outcome.Valid	project	pending		
-com.tcms.project.ReviewAssigneeView	project	pending		
+com.tcms.project.ReviewApprovedEvent	project	ported	Tcms.Project.ReviewApprovedEvent	JSON member names pinned by ReviewEventPayloadTests (026 B8)
+com.tcms.project.ReviewAssigneeEdit	project	ported	Tcms.Project.ReviewAssigneeEdit	(026 B8)
+com.tcms.project.ReviewAssigneeEdit.Outcome	project	ported	Tcms.Project.ReviewAssigneeEdit.Outcome	(026 B8)
+com.tcms.project.ReviewAssigneeEdit.Outcome.Invalid	project	ported	Tcms.Project.ReviewAssigneeEdit.Outcome.Invalid	(026 B8)
+com.tcms.project.ReviewAssigneeEdit.Outcome.Valid	project	ported	Tcms.Project.ReviewAssigneeEdit.Outcome.Valid	(026 B8)
+com.tcms.project.ReviewAssigneeView	project	generated	Tcms.Http.Contract.ReviewAssignee	rendered by ReviewRendering (026 B8)
 com.tcms.project.ReviewAssignment	project	scaffolded	Tcms.Project.Persistence.ReviewAssignment	mapping scaffolded (026 B1); behaviour is a later behaviour partial (B2–B8)
-com.tcms.project.ReviewAssignmentRepository	project	pending		
-com.tcms.project.ReviewAssignmentRequest	project	pending		
+com.tcms.project.ReviewAssignmentRepository	project	dropped		the DbSet; findInReview/findForUser/findForTeam/findForReviews are LINQ in ReviewService (026 B8)
+com.tcms.project.ReviewAssignmentRequest	project	ported	Tcms.Project.ReviewAssignmentBody	nullable members, as B6/B7 bodies (026 B8)
 com.tcms.project.ReviewComment	project	scaffolded	Tcms.Project.Persistence.ReviewComment	mapping scaffolded (026 B1); behaviour is a later behaviour partial (B2–B8)
-com.tcms.project.ReviewCommentEdit	project	pending		
-com.tcms.project.ReviewCommentEdit.Outcome	project	pending		
-com.tcms.project.ReviewCommentEdit.Outcome.Invalid	project	pending		
-com.tcms.project.ReviewCommentEdit.Outcome.Valid	project	pending		
-com.tcms.project.ReviewCommentRepository	project	pending		
-com.tcms.project.ReviewCommentRequest	project	pending		
-com.tcms.project.ReviewCommentResolutionRequest	project	pending		
-com.tcms.project.ReviewCommentView	project	pending		
-com.tcms.project.ReviewController	project	pending		
+com.tcms.project.ReviewCommentEdit	project	ported	Tcms.Project.ReviewCommentEdit	(026 B8)
+com.tcms.project.ReviewCommentEdit.Outcome	project	ported	Tcms.Project.ReviewCommentEdit.Outcome	(026 B8)
+com.tcms.project.ReviewCommentEdit.Outcome.Invalid	project	ported	Tcms.Project.ReviewCommentEdit.Outcome.Invalid	(026 B8)
+com.tcms.project.ReviewCommentEdit.Outcome.Valid	project	ported	Tcms.Project.ReviewCommentEdit.Outcome.Valid	(026 B8)
+com.tcms.project.ReviewCommentRepository	project	dropped		the DbSet; findInReview/findForReviews are LINQ in ReviewService (026 B8)
+com.tcms.project.ReviewCommentRequest	project	ported	Tcms.Project.ReviewCommentBody	nullable members, so a missing body is a field error (026 B8)
+com.tcms.project.ReviewCommentResolutionRequest	project	ported	Tcms.Project.ReviewCommentResolutionBody	bool?, as the Java Boolean: {} is a field error, not "re-open" (026 B8)
+com.tcms.project.ReviewCommentView	project	generated	Tcms.Http.Contract.ReviewComment	rendered by ReviewRendering.Threads (026 B8)
+com.tcms.project.ReviewController	project	ported	Tcms.Project.ReviewEndpoints	6 operations, gated in ReviewService through ProjectGate (026 B8)
 com.tcms.project.ReviewImpactSource	project	ported	Tcms.Project.IReviewImpactSource	resolved as IEnumerable, none registered until 028/029 (026 B7)
 com.tcms.project.ReviewImpactSource.BlockedPlan	project	generated	Tcms.Http.Contract.PlansBlockedFromRunning	(026 B7)
 com.tcms.project.ReviewImpactView	project	generated	Tcms.Http.Contract.ReviewImpact	(026 B7)
 com.tcms.project.ReviewParticipation	project	scaffolded	Tcms.Project.Persistence.ReviewParticipation	mapping scaffolded (026 B1); behaviour is a later behaviour partial (B2–B8)
-com.tcms.project.ReviewParticipation.Kind	project	pending		
-com.tcms.project.ReviewParticipation.Verdict	project	pending		
-com.tcms.project.ReviewParticipationRepository	project	pending		
-com.tcms.project.ReviewParticipationRequest	project	pending		
-com.tcms.project.ReviewParticipationView	project	pending		
-com.tcms.project.ReviewRepository	project	pending		
+com.tcms.project.ReviewParticipation.Kind	project	ported	Tcms.Project.Persistence.ReviewParticipationKinds	string constants for the column; the wire enum is Tcms.Http.Contract.ReviewParticipationKind (026 B8)
+com.tcms.project.ReviewParticipation.Verdict	project	ported	Tcms.Project.Persistence.ReviewVerdicts	string constants for the column; the wire enum is Tcms.Http.Contract.ReviewVerdict (026 B8)
+com.tcms.project.ReviewParticipationRepository	project	dropped		the DbSet; findForReviews is ReviewService.ParticipationsOf (026 B8)
+com.tcms.project.ReviewParticipationRequest	project	ported	Tcms.Project.ReviewParticipationBody	verdict as a string, so APPROVED is a field error (026 B8)
+com.tcms.project.ReviewParticipationView	project	generated	Tcms.Http.Contract.ReviewParticipation	rendered by ReviewRendering (026 B8)
+com.tcms.project.ReviewRepository	project	dropped		the DbSet; the open/for-subject/in-project queries are LINQ in ReviewService, the counts in ProjectSettingsService.ImpactOfAsync (026 B7, B8)
 com.tcms.project.ReviewRepository.OpenCount	project	dropped		an anonymous GroupBy projection in ProjectSettingsService.ImpactOfAsync (026 B7)
-com.tcms.project.ReviewRequestedEvent	project	pending		
-com.tcms.project.ReviewService	project	pending		
-com.tcms.project.ReviewService.Outcome	project	pending		
-com.tcms.project.ReviewService.Outcome.NotFound	project	pending		
-com.tcms.project.ReviewService.Outcome.Forbidden	project	pending		
-com.tcms.project.ReviewService.Outcome.Invalid	project	pending		
-com.tcms.project.ReviewService.Outcome.Closed	project	pending		
-com.tcms.project.ReviewService.Outcome.Recorded	project	pending		
+com.tcms.project.ReviewRequestedEvent	project	ported	Tcms.Project.ReviewRequestedEvent	JSON member names pinned by ReviewEventPayloadTests (026 B8)
+com.tcms.project.ReviewService	project	ported	Tcms.Project.ReviewService	the ladder half (moved, refuses, refusesEach, reReviewOnEdit) is public as IReviewLadder for 027-029; rules in ReviewPolicy, render in ReviewRendering (026 B8)
+com.tcms.project.ReviewService.Outcome	project	ported	Tcms.Project.ReviewWrite	(026 B8)
+com.tcms.project.ReviewService.Outcome.NotFound	project	ported	Tcms.Project.ReviewWrite.NotFound	(026 B8)
+com.tcms.project.ReviewService.Outcome.Forbidden	project	ported	Tcms.Project.ReviewWrite.Forbidden	(026 B8)
+com.tcms.project.ReviewService.Outcome.Invalid	project	ported	Tcms.Project.ReviewWrite.Invalid	(026 B8)
+com.tcms.project.ReviewService.Outcome.Closed	project	ported	Tcms.Project.ReviewWrite.Closed	(026 B8)
+com.tcms.project.ReviewService.Outcome.Recorded	project	ported	Tcms.Project.ReviewWrite.Recorded	(026 B8)
 com.tcms.project.ReviewSettings	project	ported	Tcms.Project.ReviewSettings	(026 B7)
-com.tcms.project.ReviewStanding	project	pending		
-com.tcms.project.ReviewState	project	pending		
-com.tcms.project.ReviewSubjectDirectory	project	pending		
-com.tcms.project.ReviewSubjectDirectory.Subject	project	pending		
-com.tcms.project.ReviewSubjectType	project	pending		
-com.tcms.project.ReviewVerdictEvent	project	pending		
-com.tcms.project.ReviewView	project	pending		
-com.tcms.project.RowScopeGate	project	pending		
+com.tcms.project.ReviewStanding	project	ported	Tcms.Project.ReviewStanding	(026 B8)
+com.tcms.project.ReviewState	project	ported	Tcms.Project.Persistence.ReviewStates	string constants for the column; the wire enum is Tcms.Http.Contract.ReviewState (026 B8)
+com.tcms.project.ReviewSubjectDirectory	project	ported	Tcms.Project.IReviewSubjectDirectory	declared by Q6 (D20); resolved as IEnumerable, none registered until 027-029 (026 B8)
+com.tcms.project.ReviewSubjectDirectory.Subject	project	ported	Tcms.Project.ReviewSubject	(026 Q6)
+com.tcms.project.ReviewSubjectType	project	ported	Tcms.Project.ReviewSubjectType	reviewPermission/COMMENT_PERMISSION in ReviewSubjectTypes; members serialize as the Java names (026 B8)
+com.tcms.project.ReviewVerdictEvent	project	ported	Tcms.Project.ReviewVerdictEvent	JSON member names pinned by ReviewEventPayloadTests (026 B8)
+com.tcms.project.ReviewView	project	generated	Tcms.Http.Contract.Review	rendered by ReviewRendering (026 B8)
+com.tcms.project.RowScopeGate	project	dropped		the Java functional interface carried a PLAN_SCOPE answer into a lambda; 027/028 ask IProjectAccess.CanDoOnScopeAsync directly (026 B8)
 com.tcms.project.StatusKind	project	generated	Tcms.Http.Contract.StatusKind	the column is a string; parsed by ContractEnum (026 B7)
 com.tcms.project.TeamDirectory	project	ported	Tcms.Project.ITeamDirectory	implemented by Tcms.Identity.IdentityTeamDirectory (026 B2)
-com.tcms.project.TrackerBindingDirectory	project	pending		
-com.tcms.project.TrackerBindingDirectory.TrackerTarget	project	pending		
+com.tcms.project.TrackerBindingDirectory	project	ported	Tcms.Project.ITrackerBindingDirectory	PendingTrackerBindingDirectory (NotImplementedException "029") until plan 029 (026 B8)
+com.tcms.project.TrackerBindingDirectory.TrackerTarget	project	ported	Tcms.Project.TrackerTarget	(026 B8)
 com.tcms.provisioning.CompanyProvisioningService	provisioning	pending		
 com.tcms.provisioning.CompanyProvisioningService.AdminOutcome	provisioning	pending		
 com.tcms.provisioning.CompanyProvisioningService.ProjectOutcome	provisioning	pending		
@@ -2556,7 +2556,7 @@ com.tcms.project.ReviewEndpointTest.OptIn	project	ported	Tcms.IntegrationTests.P
 com.tcms.project.ReviewEndpointTest.AuthorCannotApprove	project	ported	Tcms.IntegrationTests.Project.ReviewEndpointTests	nested group, same class, name prefix (026 Q6)
 com.tcms.project.ReviewEndpointTest.PeerMinimum	project	ported	Tcms.IntegrationTests.Project.ReviewEndpointTests	nested group, same class, name prefix (026 Q6)
 com.tcms.project.ReviewEndpointTest.EditAfterApprovalMode	project	ported	Tcms.IntegrationTests.Project.ReviewEndpointTests	nested group, same class, prefix EditAfterApproval_ (026 Q6)
-com.tcms.project.ReviewEventPayloadTest	project	pending		
+com.tcms.project.ReviewEventPayloadTest	project	ported	Tcms.Project.UnitTests.ReviewEventPayloadTests	serialized with TcmsJson.Options, as Outbox does (026 B8)
 com.tcms.project.ReviewImpactEndpointTest	project	ported	Tcms.IntegrationTests.Project.ReviewImpactEndpointTests	BothBackends over review rows seeded past the API, proven on Java; one added anonymous-401 case (026 Q6)
 com.tcms.project.ReviewImpactEndpointTest.TheCounts	project	ported	Tcms.IntegrationTests.Project.ReviewImpactEndpointTests	nested group, same class, prefix Counts_ (026 Q6)
 com.tcms.project.ReviewImpactEndpointTest.TheSpi	project	ported	Tcms.IntegrationTests.Project.ReviewImpactEndpointTests	prefix Sources_: the fold is asserted over a seeded draft page (Awaits-029); defaultsAnswerNone is the all-zeros test (026 Q6)
