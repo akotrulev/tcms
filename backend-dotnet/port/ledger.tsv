@@ -1321,32 +1321,32 @@ com.tcms.reporting.analytics.DeliveryFacts.CompletedIssue	reporting	pending
 com.tcms.reporting.analytics.DeliveryFacts.FlowIssue	reporting	pending		
 com.tcms.reporting.analytics.FlowService	reporting	pending		
 com.tcms.repository.AiProposal	repository	scaffolded	Tcms.Repository.Persistence.AiProposal	mapping scaffolded (027 B1); behaviour is B2-B8's, in a partial beside it
-com.tcms.repository.AiProposalController	repository	pending		
-com.tcms.repository.AiProposalDecisionService	repository	pending		
-com.tcms.repository.AiProposalDecisionService.Outcome	repository	pending		
-com.tcms.repository.AiProposalDecisionService.Outcome.NotFound	repository	pending		
-com.tcms.repository.AiProposalDecisionService.Outcome.Forbidden	repository	pending		
-com.tcms.repository.AiProposalDecisionService.Outcome.CredentialRefused	repository	pending		
-com.tcms.repository.AiProposalDecisionService.Outcome.Invalid	repository	pending		
-com.tcms.repository.AiProposalDecisionService.Outcome.AlreadyDecided	repository	pending		
-com.tcms.repository.AiProposalDecisionService.Outcome.Accepted	repository	pending		
-com.tcms.repository.AiProposalDecisionService.Outcome.AlreadyAccepted	repository	pending		
-com.tcms.repository.AiProposalDecisionService.Outcome.Rejected	repository	pending		
+com.tcms.repository.AiProposalController	repository	ported	Tcms.Repository.Proposals.AiProposalEndpoints	(027 B5)
+com.tcms.repository.AiProposalDecisionService	repository	ported	Tcms.Repository.Proposals.AiProposalDecisionService	(027 B5)
+com.tcms.repository.AiProposalDecisionService.Outcome	repository	ported	Tcms.Repository.Proposals.ProposalWrite	one sealed family for the filing and the two decisions (027 B5)
+com.tcms.repository.AiProposalDecisionService.Outcome.NotFound	repository	ported	Tcms.Repository.Proposals.ProposalWrite.NotFound	one sealed family for the filing and the two decisions (027 B5)
+com.tcms.repository.AiProposalDecisionService.Outcome.Forbidden	repository	ported	Tcms.Repository.Proposals.ProposalWrite.Forbidden	one sealed family for the filing and the two decisions (027 B5)
+com.tcms.repository.AiProposalDecisionService.Outcome.CredentialRefused	repository	ported	Tcms.Repository.Proposals.ProposalWrite.CredentialRefused	one sealed family for the filing and the two decisions (027 B5)
+com.tcms.repository.AiProposalDecisionService.Outcome.Invalid	repository	ported	Tcms.Repository.Proposals.ProposalWrite.Invalid	one sealed family for the filing and the two decisions (027 B5)
+com.tcms.repository.AiProposalDecisionService.Outcome.AlreadyDecided	repository	ported	Tcms.Repository.Proposals.ProposalWrite.AlreadyDecided	one sealed family for the filing and the two decisions (027 B5)
+com.tcms.repository.AiProposalDecisionService.Outcome.Accepted	repository	ported	Tcms.Repository.Proposals.ProposalWrite.Accepted	one sealed family for the filing and the two decisions (027 B5)
+com.tcms.repository.AiProposalDecisionService.Outcome.AlreadyAccepted	repository	ported	Tcms.Repository.Proposals.ProposalWrite.AlreadyAccepted	one sealed family for the filing and the two decisions (027 B5)
+com.tcms.repository.AiProposalDecisionService.Outcome.Rejected	repository	ported	Tcms.Repository.Proposals.ProposalWrite.Rejected	one sealed family for the filing and the two decisions (027 B5)
 com.tcms.repository.AiProposalInput	repository	generated	Tcms.Http.Contract.AiProposalInput	
-com.tcms.repository.AiProposalPageView	repository	pending		
-com.tcms.repository.AiProposalRepository	repository	pending		
-com.tcms.repository.AiProposalService	repository	pending		
-com.tcms.repository.AiProposalService.Outcome	repository	pending		
-com.tcms.repository.AiProposalService.Outcome.NotFound	repository	pending		
-com.tcms.repository.AiProposalService.Outcome.Forbidden	repository	pending		
-com.tcms.repository.AiProposalService.Outcome.Invalid	repository	pending		
-com.tcms.repository.AiProposalService.Outcome.Filed	repository	pending		
-com.tcms.repository.AiProposalService.Outcome.Replayed	repository	pending		
-com.tcms.repository.AiProposalService.Outcome.Found	repository	pending		
-com.tcms.repository.AiProposalService.Outcome.Listed	repository	pending		
-com.tcms.repository.AiProposalSummaryView	repository	pending		
-com.tcms.repository.AiProposalView	repository	pending		
-com.tcms.repository.AiProposalView.AcceptedCaseView	repository	pending		
+com.tcms.repository.AiProposalPageView	repository	ported	Tcms.Repository.Proposals.AiProposalPageView	serves the contract's page shape; the case is the fragment as filed, so not the generated record (027 B5)
+com.tcms.repository.AiProposalRepository	repository	dropped		its four queries are LINQ in AiProposalService and AiProposalDecisionService (027 B5)
+com.tcms.repository.AiProposalService	repository	ported	Tcms.Repository.Proposals.AiProposalService	(027 B5)
+com.tcms.repository.AiProposalService.Outcome	repository	ported	Tcms.Repository.Proposals.ProposalWrite	one sealed family for the filing and the two decisions (027 B5)
+com.tcms.repository.AiProposalService.Outcome.NotFound	repository	ported	Tcms.Repository.Proposals.ProposalWrite.NotFound	one sealed family for the filing and the two decisions (027 B5)
+com.tcms.repository.AiProposalService.Outcome.Forbidden	repository	ported	Tcms.Repository.Proposals.ProposalWrite.Forbidden	one sealed family for the filing and the two decisions (027 B5)
+com.tcms.repository.AiProposalService.Outcome.Invalid	repository	ported	Tcms.Repository.Proposals.ProposalWrite.Invalid	one sealed family for the filing and the two decisions (027 B5)
+com.tcms.repository.AiProposalService.Outcome.Filed	repository	ported	Tcms.Repository.Proposals.ProposalWrite.Filed	one sealed family for the filing and the two decisions (027 B5)
+com.tcms.repository.AiProposalService.Outcome.Replayed	repository	ported	Tcms.Repository.Proposals.ProposalWrite.Replayed	one sealed family for the filing and the two decisions (027 B5)
+com.tcms.repository.AiProposalService.Outcome.Found	repository	ported	Tcms.Repository.Proposals.ProposalWrite.Found	one sealed family for the filing and the two decisions (027 B5)
+com.tcms.repository.AiProposalService.Outcome.Listed	repository	ported	Tcms.Repository.Proposals.ProposalWrite.Listed	one sealed family for the filing and the two decisions (027 B5)
+com.tcms.repository.AiProposalSummaryView	repository	ported	Tcms.Repository.Proposals.AiProposalSummaryView	(027 B5)
+com.tcms.repository.AiProposalView	repository	ported	Tcms.Repository.Proposals.AiProposalView	the case is the fragment as filed, so not the generated record (027 B5)
+com.tcms.repository.AiProposalView.AcceptedCaseView	repository	ported	Tcms.Repository.Proposals.AcceptedCaseView	(027 B5)
 com.tcms.repository.ApprovalFacts	repository	pending		
 com.tcms.repository.AutomationStatus	repository	pending		
 com.tcms.repository.BulkAction	repository	pending		
@@ -1370,15 +1370,15 @@ com.tcms.repository.BulkVerdict	repository	pending
 com.tcms.repository.BulkVerdict.Changed	repository	pending		
 com.tcms.repository.BulkVerdict.Unchanged	repository	pending		
 com.tcms.repository.BulkVerdict.Skipped	repository	pending		
-com.tcms.repository.CaseAttachmentController	repository	pending		
-com.tcms.repository.CaseAttachmentService	repository	pending		
-com.tcms.repository.CaseAttachmentService.Outcome	repository	pending		
-com.tcms.repository.CaseAttachmentService.Outcome.NotFound	repository	pending		
-com.tcms.repository.CaseAttachmentService.Outcome.Forbidden	repository	pending		
-com.tcms.repository.CaseAttachmentService.Outcome.Invalid	repository	pending		
-com.tcms.repository.CaseAttachmentService.Outcome.Attached	repository	pending		
-com.tcms.repository.CaseAttachmentService.Outcome.Deleted	repository	pending		
-com.tcms.repository.CaseAttachmentService.Download	repository	pending		
+com.tcms.repository.CaseAttachmentController	repository	ported	Tcms.Repository.Attachments.CaseAttachmentEndpoints	(027 B5)
+com.tcms.repository.CaseAttachmentService	repository	ported	Tcms.Repository.Attachments.CaseAttachmentService	(027 B5)
+com.tcms.repository.CaseAttachmentService.Outcome	repository	ported	Tcms.Repository.Attachments.AttachmentWrite	(027 B5)
+com.tcms.repository.CaseAttachmentService.Outcome.NotFound	repository	ported	Tcms.Repository.Attachments.AttachmentWrite.NotFound	(027 B5)
+com.tcms.repository.CaseAttachmentService.Outcome.Forbidden	repository	ported	Tcms.Repository.Attachments.AttachmentWrite.Forbidden	(027 B5)
+com.tcms.repository.CaseAttachmentService.Outcome.Invalid	repository	ported	Tcms.Repository.Attachments.AttachmentWrite.Invalid	(027 B5)
+com.tcms.repository.CaseAttachmentService.Outcome.Attached	repository	ported	Tcms.Repository.Attachments.AttachmentWrite.Attached	(027 B5)
+com.tcms.repository.CaseAttachmentService.Outcome.Deleted	repository	ported	Tcms.Repository.Attachments.AttachmentWrite.Deleted	(027 B5)
+com.tcms.repository.CaseAttachmentService.Download	repository	ported	Tcms.Repository.Attachments.AttachmentDownload	(027 B5)
 com.tcms.repository.CaseAttachmentView	repository	generated	Tcms.Http.Contract.Attachment	(027 B3)
 com.tcms.repository.CaseAutomationTag	repository	scaffolded	Tcms.Repository.Persistence.CaseAutomationTag	mapping scaffolded (027 B1); behaviour is B2-B8's, in a partial beside it
 com.tcms.repository.CaseAutomationTagRepository	repository	dropped		its one query is in CaseRenderer (027 B3)
@@ -1393,14 +1393,14 @@ com.tcms.repository.CaseClassification	repository	scaffolded	Tcms.Repository.Per
 com.tcms.repository.CaseClassificationId	repository	dropped		EF composite key
 com.tcms.repository.CaseClassificationRepository	repository	dropped		EF Core over TcmsDbContext in CaseClassifications (027 B4)
 com.tcms.repository.CaseClassifications	repository	ported	Tcms.Repository.Cases.CaseClassifications	read half (B3) and the reconcile (B4) (027 B3, B4)
-com.tcms.repository.CaseCloneRequest	repository	pending		
-com.tcms.repository.CaseCloneService	repository	pending		
-com.tcms.repository.CaseCloneService.Outcome	repository	pending		
-com.tcms.repository.CaseCloneService.Outcome.NotFound	repository	pending		
-com.tcms.repository.CaseCloneService.Outcome.Forbidden	repository	pending		
-com.tcms.repository.CaseCloneService.Outcome.Invalid	repository	pending		
-com.tcms.repository.CaseCloneService.Outcome.Created	repository	pending		
-com.tcms.repository.CaseCloneService.Outcome.Replayed	repository	pending		
+com.tcms.repository.CaseCloneRequest	repository	ported	Tcms.Repository.Lifecycle.CloneBody	(027 B5)
+com.tcms.repository.CaseCloneService	repository	ported	Tcms.Repository.Lifecycle.CaseCloneService	(027 B5)
+com.tcms.repository.CaseCloneService.Outcome	repository	ported	Tcms.Repository.Cases.CaseWrite	a clone is a create, so it answers the create path's family (027 B5)
+com.tcms.repository.CaseCloneService.Outcome.NotFound	repository	ported	Tcms.Repository.Cases.CaseWrite.NotFound	a clone is a create, so it answers the create path's family (027 B5)
+com.tcms.repository.CaseCloneService.Outcome.Forbidden	repository	ported	Tcms.Repository.Cases.CaseWrite.Forbidden	a clone is a create, so it answers the create path's family (027 B5)
+com.tcms.repository.CaseCloneService.Outcome.Invalid	repository	ported	Tcms.Repository.Cases.CaseWrite.Invalid	a clone is a create, so it answers the create path's family (027 B5)
+com.tcms.repository.CaseCloneService.Outcome.Created	repository	ported	Tcms.Repository.Cases.CaseWrite.Created	a clone is a create, so it answers the create path's family (027 B5)
+com.tcms.repository.CaseCloneService.Outcome.Replayed	repository	ported	Tcms.Repository.Cases.CaseWrite.Replayed	a clone is a create, so it answers the create path's family (027 B5)
 com.tcms.repository.CaseCompleteness	repository	pending		
 com.tcms.repository.CaseCondition	repository	scaffolded	Tcms.Repository.Persistence.CaseCondition	mapping scaffolded (027 B1); behaviour is B2-B8's, in a partial beside it
 com.tcms.repository.CaseConditionInput	repository	generated	Tcms.Http.Contract.CaseConditionInput	
@@ -1430,15 +1430,15 @@ com.tcms.repository.CaseDetailService	repository	ported	Tcms.Repository.Cases.Ca
 com.tcms.repository.CaseDocLink	repository	scaffolded	Tcms.Repository.Persistence.CaseDocLink	mapping scaffolded (027 B1); behaviour is B2-B8's, in a partial beside it
 com.tcms.repository.CaseDocLinkRepository	repository	pending		
 com.tcms.repository.CaseDraftInput	repository	generated	Tcms.Http.Contract.CaseDraftInput	
-com.tcms.repository.CaseDraftService	repository	pending		
-com.tcms.repository.CaseDraftService.Outcome	repository	pending		
-com.tcms.repository.CaseDraftService.Outcome.NotFound	repository	pending		
-com.tcms.repository.CaseDraftService.Outcome.Forbidden	repository	pending		
-com.tcms.repository.CaseDraftService.Outcome.Invalid	repository	pending		
-com.tcms.repository.CaseDraftService.Outcome.Empty	repository	pending		
-com.tcms.repository.CaseDraftService.Outcome.Found	repository	pending		
-com.tcms.repository.CaseDraftService.Outcome.Discarded	repository	pending		
-com.tcms.repository.CaseDraftView	repository	pending		
+com.tcms.repository.CaseDraftService	repository	ported	Tcms.Repository.Lifecycle.CaseDraftService	(027 B5)
+com.tcms.repository.CaseDraftService.Outcome	repository	ported	Tcms.Repository.Lifecycle.DraftWrite	(027 B5)
+com.tcms.repository.CaseDraftService.Outcome.NotFound	repository	ported	Tcms.Repository.Lifecycle.DraftWrite.NotFound	(027 B5)
+com.tcms.repository.CaseDraftService.Outcome.Forbidden	repository	ported	Tcms.Repository.Lifecycle.DraftWrite.Forbidden	(027 B5)
+com.tcms.repository.CaseDraftService.Outcome.Invalid	repository	ported	Tcms.Repository.Lifecycle.DraftWrite.Invalid	(027 B5)
+com.tcms.repository.CaseDraftService.Outcome.Empty	repository	ported	Tcms.Repository.Lifecycle.DraftWrite.Empty	(027 B5)
+com.tcms.repository.CaseDraftService.Outcome.Found	repository	ported	Tcms.Repository.Lifecycle.DraftWrite.Found	(027 B5)
+com.tcms.repository.CaseDraftService.Outcome.Discarded	repository	ported	Tcms.Repository.Lifecycle.DraftWrite.Discarded	(027 B5)
+com.tcms.repository.CaseDraftView	repository	ported	Tcms.Repository.Lifecycle.CaseDraftView	serves the contract's CaseDraft shape with the content as stored (027 B5)
 com.tcms.repository.CaseEdit	repository	ported	Tcms.Repository.Cases.CaseEdit	(027 B4)
 com.tcms.repository.CaseEdit.StepEdit	repository	ported	Tcms.Repository.Cases.CaseEdit.StepEdit	(027 B4)
 com.tcms.repository.CaseEdit.Outcome	repository	ported	Tcms.Repository.Cases.CaseEdit.Outcome	(027 B4)
@@ -1446,7 +1446,7 @@ com.tcms.repository.CaseEdit.Outcome.Invalid	repository	ported	Tcms.Repository.C
 com.tcms.repository.CaseEdit.Outcome.Valid	repository	ported	Tcms.Repository.Cases.CaseEdit.Outcome.Valid	(027 B4)
 com.tcms.repository.CaseEdit.ProcedureRule	repository	ported	Tcms.Repository.Cases.CaseEdit.ProcedureRule	(027 B4)
 com.tcms.repository.CaseFlake	repository	scaffolded	Tcms.Repository.Persistence.CaseFlake	mapping scaffolded (027 B1); behaviour is B2-B8's, in a partial beside it
-com.tcms.repository.CaseFlakeRepository	repository	pending		
+com.tcms.repository.CaseFlakeRepository	repository	dropped		its authored-column reads are LINQ in CaseQuarantineService; the derived half is B8's (027 B5)
 com.tcms.repository.CaseFlakeView	repository	generated	Tcms.Http.Contract.CaseFlake	(027 B3)
 com.tcms.repository.CaseHealth	repository	scaffolded	Tcms.Repository.Persistence.CaseHealth	mapping scaffolded (027 B1); behaviour is B2-B8's, in a partial beside it
 com.tcms.repository.CaseHealthProperties	repository	pending		
@@ -1455,13 +1455,13 @@ com.tcms.repository.CaseHealthRepository	repository	pending
 com.tcms.repository.CaseHealthScheduler	repository	pending		
 com.tcms.repository.CaseOwners	repository	ported	Tcms.Repository.Cases.CaseOwners	answers a null key, as CaseOwnersNullKeyTest asks (027 B3)
 com.tcms.repository.CasePageView	repository	ported	Tcms.Repository.Cases.CasePage	inline contract schema, so not generated (027 B3)
-com.tcms.repository.CaseQuarantineRequest	repository	pending		
-com.tcms.repository.CaseQuarantineService	repository	pending		
-com.tcms.repository.CaseQuarantineService.Outcome	repository	pending		
-com.tcms.repository.CaseQuarantineService.Outcome.NotFound	repository	pending		
-com.tcms.repository.CaseQuarantineService.Outcome.Forbidden	repository	pending		
-com.tcms.repository.CaseQuarantineService.Outcome.Invalid	repository	pending		
-com.tcms.repository.CaseQuarantineService.Outcome.Done	repository	pending		
+com.tcms.repository.CaseQuarantineRequest	repository	ported	Tcms.Repository.Lifecycle.CaseQuarantineBody	(027 B5)
+com.tcms.repository.CaseQuarantineService	repository	ported	Tcms.Repository.Lifecycle.CaseQuarantineService	(027 B5)
+com.tcms.repository.CaseQuarantineService.Outcome	repository	ported	Tcms.Repository.Lifecycle.QuarantineWrite	(027 B5)
+com.tcms.repository.CaseQuarantineService.Outcome.NotFound	repository	ported	Tcms.Repository.Lifecycle.QuarantineWrite.NotFound	(027 B5)
+com.tcms.repository.CaseQuarantineService.Outcome.Forbidden	repository	ported	Tcms.Repository.Lifecycle.QuarantineWrite.Forbidden	(027 B5)
+com.tcms.repository.CaseQuarantineService.Outcome.Invalid	repository	ported	Tcms.Repository.Lifecycle.QuarantineWrite.Invalid	(027 B5)
+com.tcms.repository.CaseQuarantineService.Outcome.Done	repository	ported	Tcms.Repository.Lifecycle.QuarantineWrite.Done	(027 B5)
 com.tcms.repository.CaseQuery	repository	ported	Tcms.Repository.Cases.CaseQuery	(027 B3)
 com.tcms.repository.CaseRenderer	repository	ported	Tcms.Repository.Cases.CaseRenderer	(027 B3)
 com.tcms.repository.CaseReviewSubjects	repository	ported	Tcms.Repository.CaseReviewSubjects	IReviewSubjectDirectory; a LINQ read over the live rows (deleted_at IS NULL, same project) in place of findLiveInProject; registered with TryAddEnumerable (027 B1)
@@ -1594,11 +1594,11 @@ com.tcms.repository.OwnerStanding	repository	pending
 com.tcms.repository.ParsedFeature	repository	pending		
 com.tcms.repository.ParsedFeature.ParsedScenario	repository	pending		
 com.tcms.repository.Priority	repository	pending		
-com.tcms.repository.ProposalAcceptedEvent	repository	pending		
-com.tcms.repository.ProposalLink	repository	pending		
-com.tcms.repository.ProposalRejectionRequest	repository	pending		
-com.tcms.repository.ProposalStatus	repository	pending		
-com.tcms.repository.ProposalVerdict	repository	pending		
+com.tcms.repository.ProposalAcceptedEvent	repository	ported	Tcms.Repository.Proposals.ProposalAcceptedEvent	payload member names pinned by ProposalAcceptedEventTests (027 B5)
+com.tcms.repository.ProposalLink	repository	ported	Tcms.Repository.Proposals.ProposalClaim	(027 B5)
+com.tcms.repository.ProposalRejectionRequest	repository	ported	Tcms.Repository.Proposals.ProposalRejectionBody	(027 B5)
+com.tcms.repository.ProposalStatus	repository	generated	Tcms.Http.Contract.ProposalStatus	(027 B5)
+com.tcms.repository.ProposalVerdict	repository	generated	Tcms.Http.Contract.ProposalVerdict	(027 B5)
 com.tcms.repository.RaisedSignalView	repository	generated	Tcms.Http.Contract.RaisedSignal	(027 B3)
 com.tcms.repository.SpecLinkage	repository	pending		
 com.tcms.repository.StepFormat	repository	pending		
@@ -1662,7 +1662,7 @@ com.tcms.repository.TestCase	repository	scaffolded	Tcms.Repository.Persistence.T
 com.tcms.repository.TestCaseDetailView	repository	generated	Tcms.Http.Contract.TestCase	(027 B3)
 com.tcms.repository.TestCaseDraft	repository	scaffolded	Tcms.Repository.Persistence.TestCaseDraft	mapping scaffolded (027 B1); behaviour is B2-B8's, in a partial beside it
 com.tcms.repository.TestCaseDraftId	repository	dropped		EF composite key
-com.tcms.repository.TestCaseDraftRepository	repository	pending		
+com.tcms.repository.TestCaseDraftRepository	repository	dropped		its queries are LINQ in CaseDraftService and CaseUpdateService (027 B5)
 com.tcms.repository.TestCaseRepository	repository	dropped		EF Core over TcmsDbContext; CaseRows and TestCase.Behaviour (027 B4)
 com.tcms.repository.TestCaseSummaryView	repository	generated	Tcms.Http.Contract.TestCaseSummary	(027 B3)
 com.tcms.repository.TestCaseVersion	repository	scaffolded	Tcms.Repository.Persistence.TestCaseVersion	mapping scaffolded (027 B1); behaviour is B2-B8's, in a partial beside it
@@ -1670,7 +1670,7 @@ com.tcms.repository.TestCaseVersionRepository	repository	dropped		EF Core over T
 com.tcms.repository.TestStep	repository	scaffolded	Tcms.Repository.Persistence.TestStep	mapping scaffolded (027 B1); behaviour is B2-B8's, in a partial beside it
 com.tcms.repository.TestStepRepository	repository	dropped		EF Core over TcmsDbContext in CaseSteps (027 B4)
 com.tcms.repository.TestStepView	repository	generated	Tcms.Http.Contract.TestStep	(027 B3)
-com.tcms.repository.VerdictSource	repository	pending		
+com.tcms.repository.VerdictSource	repository	generated	Tcms.Http.Contract.VerdictSource	(027 B5)
 com.tcms.staffing.Absence	staffing	pending		
 com.tcms.staffing.AbsenceInput	staffing	generated	Tcms.Http.Contract.AbsenceInput	
 com.tcms.staffing.AbsenceKind	staffing	pending		

@@ -6,6 +6,7 @@ using Microsoft.Extensions.Options;
 using NSubstitute;
 using Tcms.Http;
 using Tcms.Project;
+using Tcms.Storage;
 using Tcms.Tenancy;
 using Tcms.Tenancy.Persistence;
 
@@ -13,7 +14,7 @@ namespace Tcms.Repository.UnitTests;
 
 /// <summary>
 /// <see cref="RepositoryServiceCollectionExtensions.AddTcmsRepository"/> as the host wires it: beside <c>AddTcmsTenancy()</c>, <c>AddTcmsProject()</c> and the
-/// <c>AddTcmsHttp()</c> seams it expects, over a connection string nothing opens. The ports <c>Tcms.Identity</c> implements are substitutes, as in
+/// <c>AddTcmsHttp()</c> seams it expects, over a connection string nothing opens. The ports <c>Tcms.Identity</c> implements and the attachment store (which <c>Tcms.Storage</c> builds over a directory) are substitutes, as in
 /// <c>Tcms.Project.UnitTests</c>.
 /// </summary>
 internal static class RepositoryServices
@@ -28,6 +29,7 @@ internal static class RepositoryServices
         services.AddSingleton(TimeProvider.System);
         services.AddSingleton<IIdGenerator>(new UuidV7IdGenerator(TimeProvider.System));
         services.AddTcmsTenancy();
+        services.AddSingleton(Substitute.For<IAttachmentStore>());
         services.AddScoped(_ => Substitute.For<IProjectAccess>());
         services.AddScoped(_ => Substitute.For<IPeopleDirectory>());
         services.AddScoped(_ => Substitute.For<ITeamDirectory>());

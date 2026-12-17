@@ -65,6 +65,14 @@ public sealed class ProblemResultsTests
     }
 
     [Test]
+    public void Should_Answer413WithTheTitleAndDetail_When_PayloadTooLarge()
+    {
+        var problem = ProblemResults.PayloadTooLarge("File too large", "Attach a smaller file.").Problem;
+
+        Assert.That(new object?[] { problem.Status, problem.Title, problem.Detail }, Is.EqualTo(new object?[] { 413, "File too large", "Attach a smaller file." }));
+    }
+
+    [Test]
     public void Should_CarryTheFieldErrors_When_BadRequest()
     {
         var body = ProblemJson.Serialize(ProblemResults.BadRequest(TitleErrors).Problem);

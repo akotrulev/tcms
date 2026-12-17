@@ -31,11 +31,28 @@ internal static class RepositoryTelemetry
     /// <summary>One case write, from the gate to the commit; tagged with <see cref="Operation"/> (<c>create</c>, <c>update</c>, <c>delete</c> or <c>status</c>) and its outcome.</summary>
     public const string CaseWriteSpan = "repository.case.write";
 
+    /// <summary>One file attached to a case, from the gate to the commit. Ids and the outcome only: a file name is a client string and never an attribute.</summary>
+    public const string AttachmentUploadSpan = "repository.attachment.upload";
+
+    /// <summary>One decision on an AI proposal, tagged with <see cref="Verdict"/> and its outcome.</summary>
+    public const string ProposalDecideSpan = "repository.proposal.decide";
+
+    /// <summary><c>accepted</c> or <c>rejected</c>.</summary>
+    public const string Verdict = "verdict";
+
     private static readonly ModuleTelemetry Module = TcmsTelemetry.For("Repository");
 
     /// <summary>Cases created, updated, deleted or moved, by <see cref="Operation"/>; a refused or replayed write is not counted, since nothing was written.</summary>
     public static readonly Counter<long> CasesWritten = Module.Meter.CreateCounter<long>(
         "tcms.repository.cases.written", "{case}", "Cases written, by operation.");
+
+    /// <summary>The size of each file attached to a case, in bytes.</summary>
+    public static readonly Histogram<long> AttachmentSize = Module.Meter.CreateHistogram<long>(
+        "tcms.repository.attachment.size", "By", "Size of case attachments, in bytes.");
+
+    /// <summary>Proposals accepted or rejected, by <see cref="Verdict"/>; a decision that answers the state already reached is not counted, since nothing was decided.</summary>
+    public static readonly Counter<long> ProposalsDecided = Module.Meter.CreateCounter<long>(
+        "tcms.repository.proposals.decided", "{proposal}", "AI proposals decided, by verdict.");
 
     public static ActivitySource Source => Module.Source;
 }

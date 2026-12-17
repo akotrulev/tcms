@@ -164,6 +164,28 @@ internal sealed class CaseConditions(TcmsDbContext db, ConditionLibrary library,
             .ToListAsync(cancellationToken);
 
     /// <summary>
+    /// The declines a clone landing in its source's own folder carries (the Java <c>declinedAtSuite</c>): the stored opt-outs whose suite
+    /// attachment belongs to <paramref name="suiteId"/>. Narrower than "every stored decline" on purpose, so it stays right if
+    /// inheritance ever widens: a decision about one folder's rules does not travel to another.
+    /// </summary>
+    public async Task<IReadOnlyList<Guid>> DeclinedAtSuiteAsync(Guid caseId, Guid? suiteId, CancellationToken cancellationToken)
+    {
+        if (suiteId is not { } suite)
+        {
+            return [];
+        }
+
+        var declined = (await StoredDeclinedIdsAsync(caseId, cancellationToken)).ToHashSet();
+        if (declined.Count == 0)
+        {
+            return [];
+        }
+
+        var attached = await SuiteConditionQueries.LibraryAttachments(db, [suite]).AsNoTracking().Select(row => row.Id).ToListAsync(cancellationToken);
+        return [.. attached.Where(declined.Contains)];
+    }
+
+    /// <summary>
     /// The case's own attachments of one kind, in order, restricted to entries the project still offers: the stored half of "acceptable", and
     /// the value an edit carries when the request omits the field.
     /// </summary>

@@ -2,9 +2,12 @@ using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Tcms.Project;
+using Tcms.Repository.Attachments;
 using Tcms.Repository.Cases;
 using Tcms.Repository.Health;
 using Tcms.Repository.Health.Pending;
+using Tcms.Repository.Lifecycle;
+using Tcms.Repository.Proposals;
 using Tcms.Repository.Suites;
 using Tcms.Tenancy;
 
@@ -41,6 +44,13 @@ public static class RepositoryServiceCollectionExtensions
         services.AddScoped<CaseUpdateService>();
         services.AddScoped<CaseDeleteService>();
         services.AddScoped<CaseStatusService>();
+        services.AddScoped<CaseQuarantineService>();
+        services.AddScoped<CaseDraftService>();
+        services.AddScoped<CaseCloneService>();
+        services.AddScoped<CaseAttachmentService>();
+        services.AddScoped<ProposalClaims>();
+        services.AddScoped<AiProposalService>();
+        services.AddScoped<AiProposalDecisionService>();
         services.AddScoped<CaseOwners>();
         services.AddScoped<CaseClassifications>();
         services.AddScoped<CaseSummaries>();

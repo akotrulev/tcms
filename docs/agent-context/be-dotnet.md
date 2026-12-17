@@ -2,7 +2,7 @@
 # be-dotnet — orientation cache
 
 **Last verified:** 2026-12-17
-**Baseline commit:** `68c1c70c` (plan 026 filed) + plan 027 B1, Q1–Q7, B2, B3 and B4 (queue-committed after it)
+**Baseline commit:** `68c1c70c` (plan 026 filed) + plan 027 B1, Q1–Q7, B2, B3, B4 and B5 (queue-committed after it)
 **Fingerprints (sha256, first 12):** `backend-dotnet/global.json` d0f5d4db736c ·
 `backend-dotnet/Directory.Build.props` dcd495929003 · `backend-dotnet/Directory.Packages.props` 8891a0ad42da
 
@@ -59,7 +59,8 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   (`Storage:{Evidence,Reports,RawReports}:Root`, defaults `/var/lib/tcms/*`; `MaxFileBytes` 10 MiB, `MaxRequestBytes`
   12 MiB; `StorageOptionsValidator` on start) and the singletons `IAttachmentStore`, `IReportStore`, `IRawReportStore`,
   `IBlobInventory`. `BlobRoot` (internal) = the Java `FilesystemBlobStore`: resolves then refuses an escaping key, probes
-  its root (create + write) in its constructor, i.e. on a store's first resolution, not at host start (plan D37).
+  its root (create + write) in its constructor. `StorageRootProbe` (internal `IHostedService`, 027 B5, reverses 025 D37) resolves the three stores in
+  `StartAsync`, so an unwritable root fails host start; every unit-test host that calls `AddTcmsRepository` needs `IAttachmentStore` (a substitute in `RepositoryServices`).
   `StorageRoot` enum = the Java `BlobRoot`. `BlobUpload.Key(company, owner, IIdGenerator)`. `Persistence/Attachment`
   (scaffolded) + `Attachment.Behaviour.cs` (factories take id + `DateTimeOffset now`) + `AttachmentQueries`
   (`OwnedBy`/`OwnedById` with `AttachmentOwner`, never a string). Upload endpoints call `.WithUploadLimits(options)`.
@@ -196,6 +197,14 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   - Entity behaviour in `Persistence/*.Behaviour.cs`: `TestCase.Create/ApplyEdit/MoveToStatus/ReturnToDraftWithEdit/AdvanceVersion/SoftDelete` (`LockVersion` is bumped by hand; the demotion and version advance ride the edit's bump).
     `CaseStatusService.Keys` (`case:edit`, `case:approve`) and `ActionFor(previous, target)` are for B6's bulk path. `ProjectScope.HoldsOnAuthoredAsync` answers the OWN-qualified `case:delete` (`NotTheAuthor` 403).
   - Unit fixtures: `CaseEditFixtures.Request(format, steps…)` / `Context()` / `ErrorsOf` / `ValidOf` (a valid request changed with `with`). `Guid.NewGuid()` is banned in tests too (RS0030): use fixed ids.
+- Plan 027 B5, same module (scoped in `AddTcmsRepository()`; `MapAiProposalEndpoints()` and `MapCaseAttachmentEndpoints(StorageOptions)` in `TcmsApp`, the latter takes the bound options for `.WithUploadLimits`):
+  - `Lifecycle/` (namespace `Tcms.Repository.Lifecycle`): `CaseQuarantineService` (`QuarantineWrite`; `case_flake` row made on demand with `CaseFlake.Unscored`), `CaseDraftService` (`DraftWrite`; one buffer per case+user, 256 KiB UTF-8 cap, `Stale` = lockVersion != case row, discard = `ExecuteDeleteAsync`),
+    `CaseCloneService` (builds a `CaseRequest` from `CaseEdit.AsRequest`, calls `CaseCreateService.CreateAsync`, then a SECOND transaction copies attachment rows + `case.cloned` audit, then `store.Copy`s bytes; replay copies nothing; no suite reconcile of its own, as the Java). Routes live in `CaseEndpoints.Lifecycle.cs` (`MapLifecycle`); `CaseEndpoints.DraftResult` is the draft mapper.
+  - `Attachments/`: `CaseAttachmentService` (`AttachmentWrite`; row + audit → save → `store.PutAsync` → commit; span `repository.attachment.upload`, histogram `tcms.repository.attachment.size`), `CaseAttachmentEndpoints` (reads the multipart form by hand so an over-limit body answers the Java's 413 via `ProblemResults.PayloadTooLarge`),
+    `AttachmentViews.Of` (shared with `CaseRenderer`). `Cases/FlakeViews.Of` is the shared case_flake rendering.
+  - `Proposals/`: `AiProposalService` (file/list/get; idempotency lookup BEFORE validation; payload stored as unvalidated `CaseRequest` JSON; `verdict_source` derived NONE/EXTERNAL, never bound), `AiProposalDecisionService` (accept = `CaseCreateService.CreateAsync` with key `"ai-proposal:"+id`, then a second transaction records the decision + audit + `repository.proposal_accepted` outbox event only when claims exist; a token credential is refused before anything is read; span `repository.proposal.decide`, counter `tcms.repository.proposals.decided{verdict}`),
+    `ProposalFiling` (pure validation), `ProposalClaims` (raw SQL over `doc_block`/`doc_page` + pure `Judge`), `ProposalAcceptedEvent` (wire names pinned by test), `ProposalWrite` (one family for filing + decisions). The `Awaits-029` Verifies tests need the doc-page endpoints (029), so `ProposalClaims`' SQL is exercised by no gate test.
+  - Behaviour partials: `CaseFlake`, `TestCaseDraft`, `AiProposal` (`File/Accept/Reject`, status constants).
 - `tools/Tcms.ContractGen` (console); `tools/Tcms.Scaffold` + `tools/scaffold.sh` (B4, below); tests: `Tcms.ContractGen.Tests`, `Tcms.ArchitectureTests`,
   `Tcms.Http.UnitTests`, `Tcms.Server.UnitTests`, `Tcms.Tenancy.UnitTests`, `Tcms.Storage.UnitTests` (B6).
 - `backend-dotnet/port/` and `scripts/dotnet-port/` belong to T1 (`tooling-engineer`).
@@ -341,3 +350,4 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
 - 2026-12-17 · BUILD (027 B2) · six suite operations, `SuiteVersions`/`SuiteMembership` (4 native queries)/`LifecycleLadder`, `ProjectScope` gate (D23); suite filter 126/126, review filter 30/30; 158 unit tests; 87.5% branches.
 - 2026-12-17 · BUILD (027 B3) · six case reads (list, detail, versions, cross-project search, tags, step suggestions), `Cases/` read half, `IProjectClassification`; gate filter 332/332, 252 unit tests; 87.9% branches; write halves of versions/steps/tags left to B4 (D24).
 - 2026-12-17 · BUILD (027 B4) · four case writes (create, update, delete, status), `CaseEdit`/`CaseVersions`/`CaseSteps`/`CaseTags`/`CaseContentWriter`, case-condition write half pulled forward from B6 (D25); gate filter 536/536, 365 unit tests; 89.2% branches (needs Q6's attach/decline run merged: unit+gate alone is 79.8%).
+- 2026-12-17 · BUILD (027 B5) · quarantine, clone, drafts, case attachments (first upload endpoint), AI proposals (13 ops), `StorageRootProbe` at host start (reverses 025 D37); B5 classes 140/140, 418 unit tests; 82.8% branches over B5's files (`AiProposalDecisionService` 63%: claim paths wait on 029).

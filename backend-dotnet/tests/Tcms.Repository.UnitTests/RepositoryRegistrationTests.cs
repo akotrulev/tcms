@@ -73,4 +73,23 @@ public sealed class RepositoryRegistrationTests
             Assert.That(versions, Is.SameAs(scope.ServiceProvider.GetRequiredService<SuiteVersions>()));
         });
     }
+
+    [Test]
+    public async Task Should_ResolveTheLifecycleAttachmentAndProposalServices_When_TheModuleIsRegistered()
+    {
+        await using var provider = RepositoryServices.Build();
+        await using var scope = provider.CreateAsyncScope();
+
+        object[] resolved =
+        [
+            scope.ServiceProvider.GetRequiredService<Tcms.Repository.Lifecycle.CaseQuarantineService>(),
+            scope.ServiceProvider.GetRequiredService<Tcms.Repository.Lifecycle.CaseDraftService>(),
+            scope.ServiceProvider.GetRequiredService<Tcms.Repository.Lifecycle.CaseCloneService>(),
+            scope.ServiceProvider.GetRequiredService<Tcms.Repository.Attachments.CaseAttachmentService>(),
+            scope.ServiceProvider.GetRequiredService<Tcms.Repository.Proposals.AiProposalService>(),
+            scope.ServiceProvider.GetRequiredService<Tcms.Repository.Proposals.AiProposalDecisionService>(),
+        ];
+
+        Assert.That(resolved, Has.All.Not.Null);
+    }
 }

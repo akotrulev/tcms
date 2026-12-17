@@ -52,6 +52,9 @@ public static class ProblemResults
     /// </summary>
     public static ProblemResult Forbidden(string detail) => Create(403, "Not allowed", detail);
 
+    /// <summary>A 413 the endpoint itself answers: an upload over its file limit, which the framework reports as an exception no handler can word for the caller.</summary>
+    public static ProblemResult PayloadTooLarge(string title, string detail) => Create(413, title, detail);
+
     /// <summary>The ordinary 403: the caller lacks <paramref name="permission"/> at <paramref name="scope"/>.</summary>
     /// <param name="permission">The catalogue key as the roles spec spells it (<c>case:approve</c>),
     /// never a role name.</param>

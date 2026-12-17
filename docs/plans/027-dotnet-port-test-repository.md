@@ -14,7 +14,7 @@ the four case-read classes (list, search, detail, tags: 170 tests, proven on Jav
 draft, version, step suggestion: 131 tests, proven on Java: 131/131); on .NET `.Repository.` is 597 tests, 582 red on `NotImplemented` and 15 anonymous-401 green (D17). Q5 ported the Gherkin, feature import and bulk classes (29 + 32 + 61 = 122 tests, proven on Java: 122/122, twice); on .NET `.Repository.` is
 719 tests, 698 red on `NotImplemented` and 21 anonymous-401 green (D19), and B4's gate now carries the `PUT …/status` tests that live in the bulk class (D18). Q6 ported conditions, AI proposals and attachments (159 tests, proven on Java: 159/159; D20), after which `.Repository.&TestCategory!~Awaits` was 870 tests, 844 red on `NotImplemented` and 26 green. Q7 ported case health and the dashboard (114 + 32 = 146 tests; the dashboard proven on Java: 32/32); on .NET `.Repository.&TestCategory!~Awaits` is 1,016 tests, 989 red (`NotImplementedException("B8")` for the 114 health tests, `501` for 31 of the dashboard's) and 27 green (D21). B2 ported the six suite operations, `LifecycleLadder` and the suite services (126/126 of its filter, 87.5% branches, 158 unit tests; D23); `SuiteCompositionVersionTests` is 15 red of 16 on case endpoints until B4–B6 (D14). Unverified: that 026's `GET /projects` `caseCount` agrees with the list's total (Q2 As
 built). The Java backend at `1564e33d` and its tests are the specification. It is not edited by any task here. Plan 026 is filed; its
-starting facts held and its decisions are read, not re-decided (026 D1). B3 ported the six case reads (list, detail, versions, cross-project search, tags, step suggestions): Q2's 170 and Q4's two read classes pass on .NET with B2's suite tests, 332/332 (D24); the health columns' rendering and tally are proven only by a throwaway test until Q7's tests run at B8. B4 ported the four case writes (create, update, delete, status) and the case-condition write half (D25): the gate filter is 536/536, 365 unit tests, 89.2% branches over the files it touched.
+starting facts held and its decisions are read, not re-decided (026 D1). B3 ported the six case reads (list, detail, versions, cross-project search, tags, step suggestions): Q2's 170 and Q4's two read classes pass on .NET with B2's suite tests, 332/332 (D24); the health columns' rendering and tally are proven only by a throwaway test until Q7's tests run at B8. B4 ported the four case writes (create, update, delete, status) and the case-condition write half (D25): the gate filter is 536/536, 365 unit tests, 89.2% branches over the files it touched. B5 ported quarantine, clone, drafts, case attachments (the first upload endpoint) and AI proposals (thirteen operations; D26), with the storage probe at host start: its five classes are 140/140, the gate filter has no red row, 418 unit tests, 82.8% branches over the files it touched; the eight `Awaits-029` `Verifies_` tests still wait on 029's doc-page endpoints.
 
 **Mode:** EXISTING — the Java backend is the behaviour authority (025 §2).
 
@@ -431,6 +431,20 @@ unit tests build a context with `with`.
 (4) *A malformed body.* A `PATCH` or `POST` whose enum member does not exist (`"priority": "URGENTISSIMO"`) or whose shape is not a case answers 400 with `errors.body`, as Q3 asserts; Spring answered it with its own
 `HttpMessageNotReadableException` envelope. Same status, this API's envelope.
 (5) *The gate is `ProjectScope`, not `RequirePermission`* (D23's reading, the 403 names the action and never the key); `CaseRenderer` and `ProjectScope` each gained one overload or method for the write path (see As built).
+
+**D26 — B5's clone and accept are two commits, the upload reads its form by hand, and the clone does not version suites itself (B5, 2026-12-17).** Five differences from the task text.
+(1) *Two commits.* The Java `CaseCloneService` and `AiProposalDecisionService` ran the create, the copy and the decision in one `@Transactional` method. `CaseCreateService` owns its transaction and answers a `CaseWrite` (B4), so on .NET a clone is the create, then a second transaction
+that adds the copied `attachment` rows and the `case.cloned` audit row, then the byte copies; an accept is the create, then a second transaction that records the decision, its audit row and the outbox event. Reading 1: widen `CaseCreateService` to join an ambient
+transaction, which changes B4's shape for two callers; reading 2, **chosen**: two commits. What it costs: a failure between them leaves a clone with no files and no `case.cloned` row, or a proposal still `PENDING` whose case exists. The accept heals itself, because the create key is
+`ai-proposal:<proposalId>`: the next press is a `Replayed` create and records the decision. A clone has no such key unless the caller sends one, so a failed second commit is an orphan clone the caller sees as a `5xx` and retries into a second clone; recorded, not fixed.
+(2) *Bytes after the commit.* The Java copied the bytes before it saved the rows, so a failed save left orphan blobs; here a row whose bytes were gone is skipped when the rows are written (the Java's orphan rule), and `store.Copy` runs after the commit, so a failed copy leaves a row whose content answers `404`
+until a later repair. Either order leaves a window; this one never leaves a blob no row names.
+(3) *The upload reads the form by hand.* `IFormFile` binding runs antiforgery inference and answers an over-limit body with the framework's `BadHttpRequestException`; the Java answered `413` with the body Q6 asserts. `Request.ReadFormAsync` is called inside the handler, `InvalidDataException` becomes
+`ProblemResults.PayloadTooLarge` (new, in `Tcms.Http`), and `.WithUploadLimits(options)` is still applied, so the request-size ceiling is the framework's and the per-file one is the service's.
+(4) *`SuiteVersions` and clone.* Its header names clone among the callers that reconcile; `CaseCloneService.java` never calls it. Reading 1: reconcile in the clone; reading 2, **chosen** (the prompt's trap): port the code, not the header. A clone's suite is therefore reconciled once, by the
+create the clone delegates to, exactly as the Java's create did, and nothing in `CaseCloneService` calls `SuiteVersions`. The header's claim is left for B6 or the gate to correct.
+(5) *`StorageRootProbe` resolves through `IServiceProvider`.* D8 said it resolves the three stores at host start. Constructor-injecting them would let the container build them before `StartAsync` runs and make the unit test unable to say what `StartAsync` itself does; the probe takes `IServiceProvider` and
+calls `GetRequiredService` three times in `StartAsync`, which is what the test calls. This reverses 025 D37 (a root probed when its store is first resolved): an unwritable root now fails host start.
 
 ## Open questions
 
@@ -1063,6 +1077,25 @@ unfiltered suite.
   wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
 - **Not in B5:** linking an accepted proposal to doc blocks (029's `LinkAcceptedProposal`); conditions (B6).
 
+**As built (2026-12-17):**
+- `src/Tcms.Repository/Cases/CaseEndpoints.Lifecycle.cs` (`MapLifecycle`, called from `MapCaseEndpoints`): `PUT …/quarantine`, `POST …/clone`, `GET|PUT|DELETE …/draft`; `DraftResult` is the one draft mapper. `src/Tcms.Repository/Lifecycle/`: `CaseQuarantineService` (`QuarantineWrite`),
+  `CaseDraftService` (`DraftWrite`, `CaseDraftBody`, `CaseDraftView`; 256 KiB UTF-8 cap; one buffer per case and user; `Stale` computed from the case row), `CaseCloneService` (builds a `CaseRequest` from `CaseEdit.AsRequest`, AUTOMATED → TO_BE_AUTOMATED and no automation key, step ids dropped,
+  conditions and declines carried only into the same suite, then `CaseCreateService.CreateAsync`; D26). `Cases/FlakeViews` is the one `case_flake` rendering, shared with `CaseRenderer`; `CaseConditions.DeclinedAtSuiteAsync` is the clone's one new read.
+- `src/Tcms.Repository/Attachments/`: `CaseAttachmentService` (`AttachmentWrite`, `AttachmentDownload`; row and audit, then `IAttachmentStore.PutAsync`, then commit), `CaseAttachmentEndpoints` (POST applies `.WithUploadLimits(options)` and reads the form by hand: 413 "File too large", 400 on `file`; GET content streams with the
+  stored type, `Content-Length` and an inline `Content-Disposition`; DELETE → 204), `AttachmentViews` (shared with `CaseRenderer`). `MapCaseAttachmentEndpoints` takes the bound `StorageOptions`, so `TcmsApp` calls it with the options value.
+- `src/Tcms.Repository/Proposals/`: `AiProposalService` (file, list, get; the idempotency lookup runs before validation, a replay is 200 with no `Location`; `verdict_source` is derived NONE/EXTERNAL and never bound), `AiProposalDecisionService` (a credential is refused before anything is read: "…is a person's decision, so it cannot be
+  done with an API token."; accept → `CaseCreateService` with key `ai-proposal:<id>`, then the decision, audit `ai_proposal.accepted` and, only when claims exist, outbox `repository.proposal_accepted`; reject keeps the first note), `ProposalFiling` (pure validation), `ProposalClaims` (raw SQL over `doc_block`/`doc_page` for
+  `PagesOfBlocksAsync` plus a pure `Judge`), `ProposalAcceptedEvent` (`ProposalId`, `ProjectId`, `CaseId`, `AcceptedBy`, `Verifies`), `ProposalWrite`, `AiProposalBodies`, `AiProposalEndpoints`. Entity behaviour: `CaseFlake`, `TestCaseDraft`, `AiProposal` partials.
+- `src/Tcms.Storage/StorageRootProbe.cs` + `AddHostedService` in `AddTcmsStorage()`; `Tcms.Http.ProblemResults.PayloadTooLarge`. The 025 D37 lazy probe is **reversed**: a root is probed at host start, so an unwritable `Storage:*:Root` now stops the host (D26 (5)).
+- Signals: spans `repository.attachment.upload` and `repository.proposal.decide` (ids and `verdict`/outcome tags only, no title, file name or body); histogram `tcms.repository.attachment.size` (By, no ids); counter `tcms.repository.proposals.decided` (`verdict` = accepted|rejected). Audit rows as the Java:
+  `case.quarantined`/`case.quarantine_released`, `case.cloned`, `case.attachment.add`/`.remove`, `ai_proposal.filed`/`.accepted`/`.rejected`.
+- Tests: `Tcms.Repository.UnitTests` 365 → 418 (`Persistence/CaseFlakeBehaviourTests`, `TestCaseDraftBehaviourTests`, `AiProposalBehaviourTests`; `Proposals/ProposalFilingTests`, `ProposalClaimsTests`, `ProposalPayloadTests`, `ProposalAcceptedEventTests`, `AiProposalServiceTests`, `ProposalWriteTests`; `Lifecycle/DraftResultTests`;
+  `Attachments/AttachmentRefusalTests`, `AttachmentViewsTests`; a registration test; `RepositoryServices` registers a substitute `IAttachmentStore`). `Tcms.Storage.UnitTests` 94 → 99 (`StorageRootProbeTests`: an unwritable root fails `StartAsync`), `Tcms.Http.UnitTests` + `PayloadTooLarge`. Ledger: B5's 66 Java rows are `ported`/`dropped`/`generated`.
+- Gate: build 0 warnings; `dotnet format --verify-no-changes` clean; `Tcms.Repository.UnitTests` 418/418, `Tcms.Storage.UnitTests` 99/99, `Tcms.Http.UnitTests` 104/104; the five B5 classes 140/140 on the first run and the whole gate filter green; Tenancy|Schema|Ops 173/173 with the probe at start; `Tcms.ArchitectureTests` 37/37,
+  `Tcms.Server.UnitTests` 56/56; `check.py` ok. Branch coverage over the files B5 touched, unit + the gate filter + Q6's `ConditionWriteEndpointTests` (for `CaseConditions`; its 21 library-CRUD tests are B6's and red on `501`): **82.8% (414 of 500)**. Weakest: `AiProposalDecisionService` 63% and `CaseAttachmentService` 72%
+  (the claim-resolution and the store-failure arms); the eight `Awaits-029` `Verifies_` tests, run once as a probe, are red on `501` for `POST /doc-pages`, which is 029's, so `ProposalClaims`' SQL runs in no gate.
+- Divergences: D26.
+
 ### B6 — Conditions and bulk edits
 
 **Stack:** `be` · **Agent:** `be-dotnet`
@@ -1258,65 +1291,9 @@ What runs together: nothing. Every task shares one solution and one build tree, 
 | B8 | `be` | `be-dotnet` | B7 | — | ~130k |
 | G1 | `be` | `be-dotnet` | B8 | — | ~125k |
 
-B1, Q1–Q7, B2, B3 and B4 have landed; every prompt below is live.
+B1, Q1–Q7, B2, B3, B4 and B5 have landed; every prompt below is live.
 
 ---
-
-### B5 — Drafts, quarantine, clone, attachments and AI proposals (be-dotnet, be)
-
-````
-Depends on: B4
-Agent: be-dotnet · Stack: be
-
-You are `be-dotnet`. Task B5 of docs/plans/027-dotnet-port-test-repository.md: drafts, quarantine, clone,
-attachments (the first upload endpoint, with the storage probe moved to start-up) and AI proposals.
-
-Read, in this order:
-1. CLAUDE.md, then docs/agent-context/be-dotnet.md ("Layout": Tcms.Storage).
-2. This plan: §3 (B5's operations, the ports table), §4 (B5's signals), D7, D8, task B5, B4's As built (an accept calls
-   `CaseCreateService.CreateAsync(userId, projectId, CaseRequest, idempotencyKey, ct)` and answers its `CaseWrite`), and
-   "Close-out — every task". Plan 025 D36 (outbox payloads), D37 (docs/plans/implemented/025-dotnet-backend-foundation.md).
-3. backend-dotnet/src/Tcms.Storage/: StorageServiceCollectionExtensions.cs, BlobRoot.cs, UploadLimits.cs, the
-   attachment store, Persistence/Attachment.Behaviour.cs, AttachmentQueries.
-4. Q4's quarantine/clone/draft tests and Q6's CaseAttachmentEndpointTests and AiProposalEndpointTests.
-5. The Java, as you port each: backend/src/main/java/com/tcms/repository/CaseController (quarantine, clone, draft),
-   CaseQuarantineService, CaseCloneService, CaseDraftService, TestCaseDraft, CaseAttachmentController,
-   CaseAttachmentService, AiProposalController, AiProposalService, AiProposalDecisionService, AiProposal,
-   AiProposalRepository, ProposalAcceptedEvent and the proposal enums and views.
-
-Deliverable: Q4's quarantine, clone and draft tests and Q6's CaseAttachmentEndpointTests and AiProposalEndpointTests
-(Awaits-029 excepted) pass on .NET. The 13 operations: PUT …/cases/{caseId}/quarantine, POST …/clone,
-GET|PUT|DELETE …/draft, POST …/attachments, DELETE …/attachments/{attachmentId}, GET …/attachments/{attachmentId}/content,
-GET|POST /projects/{projectId}/ai-proposals, GET …/ai-proposals/{proposalId}, POST …/accept, POST …/reject — ported
-and off the stub table. The upload applies .WithUploadLimits(options). StorageRootProbe : IHostedService in
-Tcms.Storage resolves IAttachmentStore, IReportStore and IRawReportStore at host start (D8), with a unit test that
-an unwritable root fails StartAsync. Accept records repository.proposal_accepted with the Java ProposalAcceptedEvent
-member names. Spans repository.attachment.upload, repository.proposal.decide; metrics
-tcms.repository.attachment.size (By), tcms.repository.proposals.decided (verdict).
-
-Traps:
-- `SuiteVersions`' header names clone among the paths that reconcile suite versions, but `CaseCloneService.java` never calls it (only create, update, delete and bulk do). Port the code, not the header; if a clone into a suite should version, that is a dated `D<n>` with both readings, never a silent fix.
-- The quarantine/clone/draft endpoints go in CaseEndpoints.Lifecycle.cs (D7); attachments and proposals in their own
-  endpoint classes.
-- An API-token credential cannot accept a proposal; an agent principal can file one. The refusal body is the Java's.
-- No title, file name or body in any attribute or log message (026 §4).
-- The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the
-  gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
-  wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
-
-Gate (own tests): from backend-dotnet/, `dotnet build Tcms.slnx`, `dotnet format Tcms.slnx --verify-no-changes`,
-`dotnet test tests/Tcms.Repository.UnitTests`, `dotnet test tests/Tcms.Storage.UnitTests`, `dotnet test
-tests/Tcms.IntegrationTests --filter
-"(FullyQualifiedName~.Repository.SuiteEndpoint|FullyQualifiedName~.Repository.SuiteWriteEndpoint|(FullyQualifiedName~.Repository.SuiteCompositionVersion&FullyQualifiedName!~Bulk_)|FullyQualifiedName~.Repository.CaseListEndpoint|FullyQualifiedName~.Repository.CaseSearch|FullyQualifiedName~.Repository.CaseDetailEndpoint|FullyQualifiedName~.Repository.TagEndpoint|FullyQualifiedName~.Repository.CaseVersionEndpoint|FullyQualifiedName~.Repository.StepSuggestionEndpoint|FullyQualifiedName~.Repository.CaseCreateEndpoint|FullyQualifiedName~.Repository.CaseUpdateEndpoint|FullyQualifiedName~.Repository.CaseDeleteEndpoint|FullyQualifiedName~.Repository.CaseQuarantineEndpoint|FullyQualifiedName~.Repository.CaseCloneEndpoint|FullyQualifiedName~.Repository.CaseDraftEndpoint|FullyQualifiedName~.Repository.CaseAttachmentEndpoint|FullyQualifiedName~.Repository.AiProposalEndpoint)&TestCategory!~Awaits"`,
-`dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~Tenancy|FullyQualifiedName~Schema|FullyQualifiedName~Ops"`
-(green with the probe at start), the coverage floor over the files B5 touched, from the repo root `uv run
-scripts/dotnet-port/check.py`. Do not run the unfiltered suite.
-
-Not in B5: linking an accepted proposal to doc blocks (029's LinkAcceptedProposal); conditions (B6).
-
-Commit: `feat(dotnet): drafts, quarantine, clone, attachments, AI proposals; storage probe at start (027 B5)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### B6 — Conditions and bulk edits (be-dotnet, be)
 

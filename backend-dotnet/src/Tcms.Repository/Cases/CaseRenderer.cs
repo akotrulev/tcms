@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Tcms.Http;
 using Tcms.Http.Contract;
 using Tcms.Project;
+using Tcms.Repository.Attachments;
 using Tcms.Repository.Persistence;
 using Tcms.Storage;
 using Tcms.Storage.Persistence;
@@ -126,19 +127,7 @@ internal sealed class CaseRenderer(
         }
 
         var people = await owners.ResolveAsync(companyId, [.. new[] { flake.QuarantinedBy }.OfType<Guid>()], cancellationToken);
-        return new FlakeView(
-            alternations: flake.Alternations,
-            caseId: flake.CaseId,
-            cells: flake.Cells,
-            computedAt: Wire.Instant(flake.ComputedAt),
-            executions: flake.Executions,
-            flakeScore: flake.FlakeScore is { } score ? (double)score : null,
-            lastAlternationAt: Wire.Instant(flake.LastAlternationAt),
-            quarantined: flake.Quarantined,
-            quarantinedAt: Wire.Instant(flake.QuarantinedAt),
-            quarantinedBy: people[flake.QuarantinedBy],
-            quarantineReason: flake.QuarantineReason,
-            transitions: flake.Transitions);
+        return FlakeViews.Of(flake, people[flake.QuarantinedBy]);
     }
 
     private async Task<IReadOnlyList<AttachmentView>> AttachmentsAsync(Guid companyId, TestCaseRow row, CancellationToken cancellationToken)
@@ -152,14 +141,7 @@ internal sealed class CaseRenderer(
         var people = await owners.ResolveAsync(companyId, [.. found.Select(file => file.CreatedBy).OfType<Guid>().Distinct()], cancellationToken);
         return
         [
-            .. found.Select(file => new AttachmentView(
-                contentType: file.ContentType,
-                filename: file.Filename,
-                id: file.Id,
-                sizeBytes: file.SizeBytes,
-                uploadedAt: Wire.Instant(file.CreatedAt),
-                uploadedBy: people[file.CreatedBy],
-                url: $"/api/v1/projects/{row.ProjectId:D}/cases/{row.Id:D}/attachments/{file.Id:D}/content")),
+            .. found.Select(file => AttachmentViews.Of(file, row.ProjectId, row.Id, people[file.CreatedBy])),
         ];
     }
 
