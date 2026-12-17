@@ -49,6 +49,14 @@ public sealed class ApiClient : IDisposable
 
     public ProjectRepositoryClient ProjectRepositories(string token) => new(this, token);
 
+    public ReviewClient Reviews(string token) => new(this, token);
+
+    public PlanClient Plans(string token) => new(this, token);
+
+    public SuiteClient Suites(string token) => new(this, token);
+
+    public CaseClient Cases(string token) => new(this, token);
+
     public UserClient Users(string token) => new(this, token);
 
     public RoleClient Roles(string token) => new(this, token);

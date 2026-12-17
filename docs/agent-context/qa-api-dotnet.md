@@ -1,8 +1,8 @@
 <!-- orientation-cache v1 -->
 # qa-api-dotnet — orientation cache
 
-**Last verified:** 2026-12-17 (026 Q5)
-**Baseline commit:** `9f8f7b7d` (026 Q5's work sits uncommitted on top; the queue commits it)
+**Last verified:** 2026-12-17 (026 Q6)
+**Baseline commit:** `735302c1` (026 Q6's work sits uncommitted on top; the queue commits it)
 **Fingerprints (sha256, first 12):** `backend-dotnet/global.json` d0f5d4db736c ·
 `backend-dotnet/Directory.Build.props` dcd495929003 · `backend-dotnet/Directory.Packages.props` b9ba1fbf9f02 ·
 `backend-dotnet/tests/Tcms.IntegrationTests/Tcms.IntegrationTests.csproj` 4889cd3c4639
@@ -37,7 +37,9 @@ Q1–Q3's As built) outrank it. `backend/` is the Java backend — read it, neve
   — 86: Q2's 81 (49 on 501, 32 on NIE B4 until B4) + 025's 5 `LdapSchemaTests` (green). Needs Docker (OpenLDAP).
 - `… --filter "FullyQualifiedName~.Project.&TestCategory!~Awaits"` — 026 Q5's 149 (Q6 adds reviews here): 147 red (141 on
   `501`, 6 on `NotImplementedException: B7`), 2 green already (`ProjectKeyCounterSweepTests`, the catalogue check in
-  `ProjectCreateEndpointTests`). Java: `.Project.&BothBackends` 142/142. B7's gate adds `&FullyQualifiedName!~Review`.
+  `ProjectCreateEndpointTests`). After Q6: 174 — 172 red (166 on `501`, 6 on `NotImplementedException: B7`), 2 green.
+  Java: `.Project.&BothBackends` 239/239 after Q6 (Q5's 142 + Q6's 97). B7's gate adds `&FullyQualifiedName!~Review`
+  (still 149 after Q6: every Q6 class name contains `Review`).
 - A test name containing `Tenancy`, `Schema` or `Ops` joins the 025 filter: don't (Q2 renamed `Tenancy_` → `CrossCompany_`;
   Q5 caught `…NoTenancyId…` by the count going 172 → 173). `Review` in a Q5 name would leave B7's filter.
 - `TCMS_TEST_TARGET=java … --filter "TestCategory=BothBackends"` — needs
@@ -106,6 +108,15 @@ Q1–Q3's As built) outrank it. `backend/` is the Java backend — read it, neve
   `FeatureValueAsync` (ltree path), `CaseStatusAsync(CaseStatusRow)`, `ProjectWithDefaultsAsync`,
   `DeleteProjectKeyCounterAsync`); `ClassificationInputs`, `ProjectRepositoryInputs`; DotnetOnly `ProjectKeysFlow`
   (`Tcms.Project.IProjectKeys`, `PendingProjectKeys` "B7") and `KeyCounterSweep` (superuser).
+- 026 Q6 review seams: clients `Reviews(token)` (list with a raw subject-type string, participate via `ReviewVerdictDto`
+  (verdict is a string, so APPROVED/REJECTED can be sent), comment, resolve (+ raw `{}`), assign, unassign), `Plans(token)`
+  (create via `PlanDraftDto`, get, rename, rescope with `If-Match`, status), `Suites(token)` (status), `Cases(token)`
+  (bulk); `ProjectClient` settings GET/PUT through `ReviewSettingsDto` (every field sent, `editAfterApproval` a string) and
+  `ReviewImpactAsync`; `ReviewFlow(api, project, ids, ct)` (plans through the ladder, `OnlyReviewAsync`,
+  `NewestCommentId`/`NewestAssignmentId`); `ReviewProbe` (`BothBackendsTest.ReviewRows`); `Seed.Review.cs` (keyed
+  suite/case, `ReviewSettingsAsync` upsert enabling all four types, review rows past the API, peer verdicts, a draft doc
+  page in the project's doc space, team row delete); `ServedJson.NamesOfFirst`; DotnetOnly `ReviewSubjectFlow` and
+  `ReviewSubjectRows` (enum-computed `TestCaseData` rows carrying per-row `Awaits-0NN` categories).
 - `Seed`: company, project, suite, case, company/project defaults, user, `SignInUserAsync(password)`; each
   company-owned insert sets the GUC in its own transaction.
 - Schema: `CatalogProbe` (superuser catalogue reads), `SqlSession` (per-role session with params), `MappedModel`
@@ -137,6 +148,11 @@ Q1–Q3's As built) outrank it. `backend/` is the Java backend — read it, neve
 - A Java project create, colour, archive and classification write all answer on compose with the defaults seeded by
   `Seed.CompanyDefaultsAsync` / `ProjectDefaultsAsync`; a forged session for an Instance Admin with no membership works.
 - `doc_page.path` is `ltree`: bind with `CAST(@p AS ltree)`.
+- A review opens only through its subject's ladder (plan status, suite status, case bulk — 028/027); the Java
+  `ReviewService` never reads `ReviewSubjectDirectory`, and `review.subject_id` has no FK, so review rows seeded past the
+  API need no subject (026 D20). Awaits is by the code a test reaches; a per-row category is `TestCaseData.SetCategory`.
+- Compose's Java answers every Q6 review/plan/suite/bulk body through the contract records with `Disallow` — no drift
+  found there; `TcmsJson` sends nulls (not absent), which the Java plan/bulk/assign endpoints accept.
 - The app clock is `MicrosecondTimeProvider` (D35); the harness host replaces it with a fake.
 - DbUp's journal (`schema_versions`) has no installer column; the owner of the table is the proof.
 - Npgsql's pool reset clears `app.current_company` to `''`.

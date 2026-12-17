@@ -28,10 +28,13 @@ Q5 (2026-12-17): the project tests are ported (8 classes, 149 tests in `Project/
 against Java, and on .NET 147 are red, 141 on `501` and 6 on `NotImplementedException: B7`, and 2 schema/catalogue reads
 are green already; `Tcms.Project.IProjectKeys` and its `PendingProjectKeys` stub exist; no test needed a CRM client, so
 none is `Awaits-032`; `ProjectKeySequenceSchemaTest` is re-filed, its provisioning case handed to Q7 (D19).
-Next: Q6; every task runs one after another. Built but unverified: OTLP export from a deployed container (only the
+Q6 (2026-12-17): the review tests are ported (3 classes, 105 tests in `Project/`); the 97 BothBackends ones pass
+against Java; 25 are not Awaits and are red on `501` on .NET; 72 BothBackends ones and the 8 DotnetOnly directory rows
+are `Awaits-027/028/029` by the code they reach (D20); `Tcms.Project.IReviewSubjectDirectory` is declared, nothing
+registered. Next: Q7; every task runs one after another. Built but unverified: OTLP export from a deployed container (only the
 in-process host has exported; 033 owns production export); invitation mail from .NET code (none sends yet); Q4's two
 `Awaits-030` tests have run only against Java; Q5's 7 DotnetOnly tests (`ProjectKeysTests`, the key-counter sweep) have
-never run against Java.
+never run against Java; Q6's `Awaits-*` tests have run only against Java.
 Precondition met: plan 025 is filed and its G1 was green (`docs/plans/implemented/025-dotnet-backend-foundation.md`
 Status, "Starting facts for plan 2"). The Java backend at `1564e33d` and its tests are the specification. It is not
 edited by any task here.
@@ -438,6 +441,24 @@ not `IDisplayKeys` (Q5, 2026-12-17).** The Java class had four tests over two cr
   or invisible counter, `ArgumentOutOfRangeException` below one), registered as `Pending/PendingProjectKeys`
   (`NotImplementedException("B7")`), the way Q1 declared the identity interfaces. B7's prompt is rewritten to match; its
   task block's bullet is superseded by this.
+
+**D20 — A review test is `Awaits-0NN` by the code it reaches, not by the subject type it names (Q6, 2026-12-17).**
+- Reading 1, by the subject type: every test naming `CASE`, `SUITE`, `PLAN` or `DOC` is `Awaits-027/028/029`. That
+  would hold back the four `Counts_` impact tests (review rows seeded past the API: `review.subject_id` has no foreign
+  key, the property that lets a review outlive its subject) and `Isolation_…NobodyEverSubmittedTheSubject` (a `GET` by a
+  seeded case's id): B8 can make all five green, and nobody would run them on .NET until 029.
+- Reading 2, **chosen**: a test is `Awaits-0NN` when it drives code plan 0NN ports — a plan's ladder or edit (028), a
+  suite's ladder or the case bulk path (027), a documentation impact source (029), a subject directory (per type). The
+  Java `ReviewService` never consults `ReviewSubjectDirectory` (only notifications do), so a review row and a `GET`
+  reach no later plan's code. A test that drives two ladders carries both categories; each plan removes its own.
+- Plans are created through `POST /plans`, as the Java fixture did ("so its shape is never a fixture's opinion"),
+  rather than seeded as the prompt's trap suggested: every plan test is `Awaits-028` either way, and a seeded
+  `test_plan` would need its version and scope rows right by hand. Suites and cases are seeded (`Seed.KeyedSuiteAsync`,
+  `KeyedCaseAsync`, as the Java wrote them in SQL); a draft page is seeded for the one `Awaits-029` test.
+- `ReviewSubjectDirectoryTest` needs the port to compile, so Q6 declared `Tcms.Project.IReviewSubjectDirectory`,
+  `ReviewSubject` and `ReviewSubjectType` (no registration), as Q5 declared `IProjectKeys`. `IReviewImpactSource` was not
+  declared: the Java `TheSpi.defaultsAnswerNone` tested Java default methods, and its observable is the all-zeros
+  test; `registeredSourcesAreFolded` became `Sources_…` over a seeded draft page.
 
 ## Open questions
 
@@ -903,6 +924,39 @@ review part of the contract 6k, 6 files written 22k, runs 10k, churn ×1.2
 - A review on Java needs a real subject. Seed the subject rows with `Seed` (project, suite, case exist; add a plan
   and a document seed where needed), on both targets.
 - **Not in Q6:** making any test green (B8).
+- **As built (2026-12-17):** 3 classes, 105 tests, all in `Project/`. BothBackends: `ReviewEndpointTests` (87, a
+  partial class: `ReviewEndpointTests.cs` holds the fixture, `Ladders_` and six added `Anonymous_` 401 rows, then one
+  file per Java group — `.PeerVerdicts.cs`, `.Comments.cs`, `.Assignment.cs`, `.Isolation.cs` (Isolation and Settings),
+  `.Policy.cs` (OptIn, AuthorCannotApprove, PeerMinimum, EditAfterApproval)) and `ReviewImpactEndpointTests` (10:
+  `Counts_`, `Sources_`, `Gate_` with one added anonymous 401, `DocOptIn_`); DotnetOnly: `ReviewSubjectDirectoryTests`
+  (8 rows, computed from the enum). Awaits (D20): 69 `Awaits-028` in `ReviewEndpointTests` (every plan subject; one of
+  them, `OptIn_…OnlyPlansAreReviewed`, also `Awaits-027`), 2 more `Awaits-027` (the suite ladder, the case bulk ladder), 1
+  `Awaits-029` (`Sources_…DraftDocumentationPage`), and the 8 directory rows `Awaits-027` ×4 / `-028` ×2 / `-029` ×2 per
+  subject type. Not Awaits: 25 — the six anonymous rows, `Isolation_` unknown type and never-submitted subject, the 8
+  `Settings_` rows, and 9 impact tests over review rows seeded past the API. Source (Q5's `IProjectKeys` precedent):
+  `src/Tcms.Project/IReviewSubjectDirectory.cs` (`SubjectType`, `DescribeAsync(projectId, subjectId, ct)` →
+  `ReviewSubject?`), `ReviewSubject.cs` (`Key`, `Title`), `ReviewSubjectType.cs` (`Case`, `Suite`, `Plan`, `Doc`);
+  nothing registered. Harness: clients `Reviews(token)` (list with a raw string subject type, participate, comment,
+  resolve with a raw `{}` overload, assign, unassign), `Plans(token)` (create, get, rename, rescope with `If-Match`,
+  status), `Suites(token)` (status), `Cases(token)` (bulk); `ProjectClient` settings GET/PUT (`ReviewSettingsDto`, enum
+  as a string) and `ReviewImpact`; DTOs `PlanDraftDto`, `PlanRenameDto`, `PlanScopeDto`, `ReviewVerdictDto`,
+  `ReviewSettingsDto`; `ReviewFlow` (plan create/move/attempt/rename/rescope, suite and case moves, `OnlyReviewAsync`,
+  `NewestCommentId`, `NewestAssignmentId`); `ReviewProbe` (`BothBackendsTest.ReviewRows`: open reviews, participation/
+  comment/resolved/assignment counts, outbox occurrences and payload, plan status and version); `Seed.Review.cs`
+  (`KeyedSuiteAsync`, `KeyedCaseAsync`, `ReviewSettingsAsync`, `OpenReviewAsync`, `WithdrawReviewAsync`,
+  `PeerVerdictAsync`, `DraftDocPageAsync`, `DeleteTeamRowAsync`); `ServedJson.NamesOfFirst`; `ReviewSubjectFlow`,
+  `ReviewSubjectRows`. Plans are created through `POST /plans` (the Java's own fixture), so no plan seed was added; the
+  document seed was (D20). Ledger: 17 rows `ported` (the three classes and their 14 nested groups;
+  `ReviewEventPayloadTest` stays B8's). Gate: Java stack from a fresh `.env` with GitHub configured (created and removed
+  by this task; the stack stopped, not taken down); `dotnet build Tcms.slnx` 0 warnings; `dotnet format
+  --verify-no-changes` clean; `TCMS_TEST_TARGET=java … .Project.&BothBackends` **239/239 passed** (Q5's 142 + 97,
+  `/tmp/q6-java.trx`); `.Project.&TestCategory!~Awaits` on .NET 174: 172 failed — 166 on `501`, 6 on
+  `NotImplementedException: B7` — 2 passed (Q5's two), from `/tmp/q6-dotnet.trx`, so all 25 new ones are red on `501`;
+  B7's filter (`…&FullyQualifiedName!~Review`) still 149 (147/2); the 025 filter 170 passed, 2 red; `.Auth.|.Identity.`
+  498 failed, 6 passed; `Sso|Ldap|Social|IdentityProvider` 81 failed, 5 passed (all unchanged); the 8 directory rows run
+  by name are red on "no directory" (none registered); `Tcms.ArchitectureTests` 37, `Tcms.Project.UnitTests` 14,
+  `check.py --module project` ok. Unverified: the 8 DotnetOnly rows never ran against Java (they cannot); the
+  `Awaits-*` tests have run only against Java.
 
 ### Q7 — The operator verbs and the company export
 
@@ -1239,50 +1293,9 @@ later task shares one solution and one build tree.
 | B9 | `be` | `be-dotnet` | B8 | — | ~135k |
 | G1 | `be` | `be-dotnet` | B9, O1 | — | ~120k |
 
-Landed: O1 (2026-12-16), O2 (2026-12-16), B1 (2026-12-17), Q1 (2026-12-17), Q2 (2026-12-17), Q3 (2026-12-17), Q4 (2026-12-17), Q5 (2026-12-17). Every prompt below is live.
+Landed: O1 (2026-12-16), O2 (2026-12-16), B1 (2026-12-17), Q1 (2026-12-17), Q2 (2026-12-17), Q3 (2026-12-17), Q4 (2026-12-17), Q5 (2026-12-17), Q6 (2026-12-17). Every prompt below is live.
 
 ---
-
-### Q6 — Reviews, proven against Java (qa-api-dotnet, qa)
-
-````
-Depends on: Q5
-Agent: qa-api-dotnet · Stack: qa
-
-You are `qa-api-dotnet`. Task Q6 of docs/plans/026-dotnet-port-identity-and-access.md: port the review tests.
-
-Read, in this order:
-1. CLAUDE.md, then docs/agent-context/qa-api-dotnet.md.
-2. The plan: §2 (the Awaits rule), §3 (the ports table: which subject is which plan's), D3, task Q6, and
-   "Close-out — every task".
-3. docs/specs/openapi.yaml: the operations under /projects/{projectId}/reviews only.
-4. The Java: backend/src/test/java/com/tcms/project/ReviewEndpointTest, ReviewImpactEndpointTest,
-   ReviewSubjectDirectoryTest.
-
-Deliverable: the three classes' intent in tests/Tcms.IntegrationTests/Project/. Every test whose subject is a test
-case or suite carries [Category("Awaits-027")], a plan [Category("Awaits-028")], a document
-[Category("Awaits-029")]. The rest pass against Java and are red on 501 on .NET.
-
-Traps:
-- A review on Java needs a real subject row: seed it with Harness/Seed.cs on both targets (project, suite and case
-  seeds exist; add plan and document seeds where needed).
-- ReviewImpactEndpointTest reads impacts from documentation and execution: those tests are Awaits-029/028.
-
-Gate (own tests): the Q5 gate's commands — from the repo root `cp -n .env.example .env` and
-`TCMS_SOCIAL_GITHUB_CLIENT_ID=gh-client TCMS_SOCIAL_GITHUB_CLIENT_SECRET=gh-secret docker compose up -d --build`; in
-backend-dotnet/ `TCMS_TEST_TARGET=java dotnet test tests/Tcms.IntegrationTests --filter
-"FullyQualifiedName~.Project.&TestCategory=BothBackends"` (all pass) and `dotnet test tests/Tcms.IntegrationTests --filter
-"FullyQualifiedName~.Project.&TestCategory!~Awaits"` (red only on 501/NotImplementedException; Q5's 149 there stay 147
-red, 2 green) — plus the Q1–Q4 .NET filters with unchanged counts (025 filter 170/2, `.Auth.|.Identity.` 498/6,
-`Sso|Ldap|Social|IdentityProvider` 81/5). Name every review test with `Review` in it: B7's gate excludes
-`FullyQualifiedName~Review`. Q5's harness is there to reuse: `Api.Projects` (settings PUT included), `ProjectRows`
-(`ProjectProbe`), `Seed.Project.cs` (cases, statuses, Feature values), `ServedJson`. Do not run the unfiltered suite.
-
-Not in Q6: making any test green (B8).
-
-Commit: `test(dotnet): review tests proven on Java (026 Q6)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### Q7 — The operator verbs and the company export (qa-api-dotnet, qa)
 
@@ -1318,7 +1331,9 @@ Traps:
 
 Gate (own tests): from backend-dotnet/, `dotnet build Tcms.slnx`, `dotnet test tests/Tcms.IntegrationTests
 --filter "FullyQualifiedName~.Provisioning."` (red for the recorded reason only), and the Q1–Q6 dotnet filters
-(unchanged counts). Do not run the unfiltered suite.
+with unchanged counts: the 025 filter 170 passed / 2 red; `.Auth.|.Identity.` 498/6; `Sso|Ldap|Social|IdentityProvider`
+81/5; `.Project.&TestCategory!~Awaits` 174 — 172 red (166 on 501, 6 on NotImplementedException: B7), 2 green. Do not run
+the unfiltered suite.
 
 Not in Q7: making any test green (B9).
 
@@ -1709,6 +1724,15 @@ Tcms.Project.UnitTests ports ReviewEventPayloadTest. Span review.transition; met
 
 Traps:
 - An event payload is read by a consumer in its own type (025 D36): keep the JSON member names the Java wrote.
+- Q6 declared `Tcms.Project.IReviewSubjectDirectory` (`SubjectType`, `DescribeAsync(projectId, subjectId, ct)` →
+  `ReviewSubject?`), `ReviewSubject` and `ReviewSubjectType` (D20); keep them, register no directory, and declare
+  `IReviewImpactSource` yourself. `ReviewSubjectDirectoryTests` resolves `IEnumerable<IReviewSubjectDirectory>` from
+  the host; all its rows are Awaits.
+- 25 of Q6's tests are not Awaits (174 in your `.Project.` filter, 172 red at Q6): the `Settings_` and `DocOptIn_` tests
+  drive B7's `/settings`, and the `Counts_`/`Gate_` tests B7's `/settings/review-impact`, over review rows seeded past
+  the API. B7's gate leaves them out (`FullyQualifiedName!~Review`), so they first run green here — fix B7's code if
+  they need it. The review-owned counts are `IN_REVIEW` rows per subject type and reviews with an LGTM from someone
+  other than the submitter (`created_by`), the newest verdict per person counting.
 - The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the
   gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
   wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.

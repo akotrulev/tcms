@@ -3,12 +3,14 @@ using System.Text.Json;
 using RestSharp;
 using Tcms.Http;
 using Tcms.Http.Contract;
+using Tcms.IntegrationTests.Harness.Dtos;
 
 namespace Tcms.IntegrationTests.Harness.Clients;
 
 /// <summary>
 /// <c>/api/v1/projects</c>: the projects the bearer of <paramref name="token"/> can see, one of them, its members, and
-/// the project's own writes and vocabularies — create, archive, colour, settings, statuses (plan 026 Q5).
+/// the project's own writes and vocabularies — create, archive, colour, settings, statuses (plan 026 Q5) — and the settings
+/// read and the review impact (plan 026 Q6).
 /// </summary>
 /// <remarks>
 /// Bodies are written with <see cref="TcmsJson.Options"/>, so an enum goes as its contract string (<c>project-5</c>,
@@ -113,6 +115,44 @@ public sealed class ProjectClient(ApiClient api, string token)
             Authorized(new RestRequest($"/api/v1/projects/{projectId:D}/settings", Method.Put)
                 .AddStringBody(JsonSerializer.Serialize(input, TcmsJson.Options), ContentType.Json)),
             cancellationToken);
+
+    /// <summary><c>PUT /projects/{id}/settings</c> with the review settings of <paramref name="input"/> (plan 026 Q6).</summary>
+    public Task<RestResponse> UpdateSettingsRawAsync(Guid projectId, ReviewSettingsDto input, CancellationToken cancellationToken) =>
+        api.ExecuteAsync(
+            Authorized(new RestRequest($"/api/v1/projects/{projectId:D}/settings", Method.Put)
+                .AddStringBody(JsonSerializer.Serialize(input, TcmsJson.Options), ContentType.Json)),
+            cancellationToken);
+
+    public async Task<ProjectSettings> UpdateSettingsAsync(
+        Guid projectId, ReviewSettingsDto input, HttpStatusCode expected, CancellationToken cancellationToken)
+    {
+        var response = await UpdateSettingsRawAsync(projectId, input, cancellationToken);
+        Assert.That(response.StatusCode, Is.EqualTo(expected), $"PUT /api/v1/projects/{projectId}/settings: {response.Content}");
+        return ApiClient.Deserialize<ProjectSettings>(response);
+    }
+
+    public Task<RestResponse> SettingsRawAsync(Guid projectId, CancellationToken cancellationToken) =>
+        api.ExecuteAsync(Authorized(new RestRequest($"/api/v1/projects/{projectId:D}/settings")), cancellationToken);
+
+    /// <summary>The project's settings — the defaults when nobody has configured it.</summary>
+    public async Task<ProjectSettings> SettingsAsync(Guid projectId, CancellationToken cancellationToken)
+    {
+        var response = await SettingsRawAsync(projectId, cancellationToken);
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK), $"GET /api/v1/projects/{projectId}/settings: {response.Content}");
+        return ApiClient.Deserialize<ProjectSettings>(response);
+    }
+
+    public Task<RestResponse> ReviewImpactRawAsync(Guid projectId, CancellationToken cancellationToken) =>
+        api.ExecuteAsync(Authorized(new RestRequest($"/api/v1/projects/{projectId:D}/settings/review-impact")), cancellationToken);
+
+    /// <summary>What a change to the review settings would land on, read now.</summary>
+    public async Task<ReviewImpact> ReviewImpactAsync(Guid projectId, CancellationToken cancellationToken)
+    {
+        var response = await ReviewImpactRawAsync(projectId, cancellationToken);
+        Assert.That(
+            response.StatusCode, Is.EqualTo(HttpStatusCode.OK), $"GET /api/v1/projects/{projectId}/settings/review-impact: {response.Content}");
+        return ApiClient.Deserialize<ReviewImpact>(response);
+    }
 
     public Task<RestResponse> StatusesRawAsync(Guid projectId, CancellationToken cancellationToken) =>
         api.ExecuteAsync(Authorized(new RestRequest($"/api/v1/projects/{projectId:D}/statuses")), cancellationToken);

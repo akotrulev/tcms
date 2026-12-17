@@ -40,6 +40,10 @@ public sealed class ServedJson(string body)
             .Select(property => property.Name)
             .ToList());
 
+    /// <summary>The property names of the object at <paramref name="member"/> on the first item of the root's <paramref name="arrayMember"/> array.</summary>
+    public IReadOnlyList<string> NamesOfFirst(string arrayMember, string member) =>
+        Read(root => root.GetProperty(arrayMember)[0].GetProperty(member).EnumerateObject().Select(property => property.Name).ToList());
+
     private T Read<T>(Func<JsonElement, T> read)
     {
         using var document = JsonDocument.Parse(body);

@@ -48,6 +48,9 @@ public abstract class BothBackendsTest
     /// <summary>Project rows as <c>tcms_owner</c> on the target's database (plan 026 Q5).</summary>
     protected static ProjectProbe ProjectRows => new(Suite.OwnerConnectionString);
 
+    /// <summary>Review rows, their outbox occurrences and their plans' columns, as <c>tcms_owner</c> on the target's database (plan 026 Q6).</summary>
+    protected static ReviewProbe ReviewRows => new(Suite.OwnerConnectionString);
+
     /// <summary>Identity rows as <c>tcms_owner</c> on the target's database.</summary>
     protected static IdentityProbe Identity => new(Suite.OwnerConnectionString);
 

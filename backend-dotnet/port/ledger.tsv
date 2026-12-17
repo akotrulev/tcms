@@ -2545,24 +2545,24 @@ com.tcms.project.ProjectEndpointTest.Colouring	project	ported	Tcms.IntegrationTe
 com.tcms.project.ProjectEndpointTest.Response	project	ported	Tcms.IntegrationTests.Project.ProjectEndpointTests	the Java Response record (status, body) is RestResponse here; no group of tests (026 Q5)
 com.tcms.project.ProjectKeysTest	project	ported	Tcms.IntegrationTests.Project.ProjectKeysTests	DotnetOnly, drives IProjectKeys (B7) through Harness/ProjectKeysFlow; IllegalStateException -> InvalidOperationException, IllegalArgumentException -> ArgumentOutOfRangeException (026 Q5)
 com.tcms.project.ProjectRepoTest	project	ported	Tcms.IntegrationTests.Project.ProjectRepoTests	BothBackends over seeded rows, proven on Java (the Java stood on TrackerEndpointTestBase); one added anonymous-401 case (026 Q5)
-com.tcms.project.ReviewEndpointTest	project	pending		
-com.tcms.project.ReviewEndpointTest.TheLadders	project	pending		
-com.tcms.project.ReviewEndpointTest.PeerVerdicts	project	pending		
-com.tcms.project.ReviewEndpointTest.Comments	project	pending		
-com.tcms.project.ReviewEndpointTest.Assignment	project	pending		
-com.tcms.project.ReviewEndpointTest.Isolation	project	pending		
-com.tcms.project.ReviewEndpointTest.Settings	project	pending		
-com.tcms.project.ReviewEndpointTest.OptIn	project	pending		
-com.tcms.project.ReviewEndpointTest.AuthorCannotApprove	project	pending		
-com.tcms.project.ReviewEndpointTest.PeerMinimum	project	pending		
-com.tcms.project.ReviewEndpointTest.EditAfterApprovalMode	project	pending		
+com.tcms.project.ReviewEndpointTest	project	ported	Tcms.IntegrationTests.Project.ReviewEndpointTests	BothBackends, proven on Java; partial class, one file per nested group; plan subjects Awaits-028, suite/case Awaits-027; six anonymous-401 cases added (026 Q6)
+com.tcms.project.ReviewEndpointTest.TheLadders	project	ported	Tcms.IntegrationTests.Project.ReviewEndpointTests	nested group, same class, prefix Ladders_ (026 Q6)
+com.tcms.project.ReviewEndpointTest.PeerVerdicts	project	ported	Tcms.IntegrationTests.Project.ReviewEndpointTests	nested group, same class, name prefix (026 Q6)
+com.tcms.project.ReviewEndpointTest.Comments	project	ported	Tcms.IntegrationTests.Project.ReviewEndpointTests	nested group, same class, name prefix (026 Q6)
+com.tcms.project.ReviewEndpointTest.Assignment	project	ported	Tcms.IntegrationTests.Project.ReviewEndpointTests	nested group, same class, name prefix (026 Q6)
+com.tcms.project.ReviewEndpointTest.Isolation	project	ported	Tcms.IntegrationTests.Project.ReviewEndpointTests	nested group, same class, name prefix (026 Q6)
+com.tcms.project.ReviewEndpointTest.Settings	project	ported	Tcms.IntegrationTests.Project.ReviewEndpointTests	nested group, same class, name prefix (026 Q6)
+com.tcms.project.ReviewEndpointTest.OptIn	project	ported	Tcms.IntegrationTests.Project.ReviewEndpointTests	nested group, same class, name prefix (026 Q6)
+com.tcms.project.ReviewEndpointTest.AuthorCannotApprove	project	ported	Tcms.IntegrationTests.Project.ReviewEndpointTests	nested group, same class, name prefix (026 Q6)
+com.tcms.project.ReviewEndpointTest.PeerMinimum	project	ported	Tcms.IntegrationTests.Project.ReviewEndpointTests	nested group, same class, name prefix (026 Q6)
+com.tcms.project.ReviewEndpointTest.EditAfterApprovalMode	project	ported	Tcms.IntegrationTests.Project.ReviewEndpointTests	nested group, same class, prefix EditAfterApproval_ (026 Q6)
 com.tcms.project.ReviewEventPayloadTest	project	pending		
-com.tcms.project.ReviewImpactEndpointTest	project	pending		
-com.tcms.project.ReviewImpactEndpointTest.TheCounts	project	pending		
-com.tcms.project.ReviewImpactEndpointTest.TheSpi	project	pending		
-com.tcms.project.ReviewImpactEndpointTest.TheGate	project	pending		
-com.tcms.project.ReviewImpactEndpointTest.ReviewEnabledDoc	project	pending		
-com.tcms.project.ReviewSubjectDirectoryTest	project	pending		
+com.tcms.project.ReviewImpactEndpointTest	project	ported	Tcms.IntegrationTests.Project.ReviewImpactEndpointTests	BothBackends over review rows seeded past the API, proven on Java; one added anonymous-401 case (026 Q6)
+com.tcms.project.ReviewImpactEndpointTest.TheCounts	project	ported	Tcms.IntegrationTests.Project.ReviewImpactEndpointTests	nested group, same class, prefix Counts_ (026 Q6)
+com.tcms.project.ReviewImpactEndpointTest.TheSpi	project	ported	Tcms.IntegrationTests.Project.ReviewImpactEndpointTests	prefix Sources_: the fold is asserted over a seeded draft page (Awaits-029); defaultsAnswerNone is the all-zeros test (026 Q6)
+com.tcms.project.ReviewImpactEndpointTest.TheGate	project	ported	Tcms.IntegrationTests.Project.ReviewImpactEndpointTests	nested group, same class, prefix Gate_ (026 Q6)
+com.tcms.project.ReviewImpactEndpointTest.ReviewEnabledDoc	project	ported	Tcms.IntegrationTests.Project.ReviewImpactEndpointTests	prefix DocOptIn_; the ReviewSettings.reviewEnabledFor unit check is B8s, not ported here (026 Q6)
+com.tcms.project.ReviewSubjectDirectoryTest	project	ported	Tcms.IntegrationTests.Project.ReviewSubjectDirectoryTests	DotnetOnly, rows computed from Tcms.Project.ReviewSubjectType, each Awaits-027/028/029 by the plan porting its directory (026 Q6)
 com.tcms.provisioning.CliContextStartsTest	provisioning	pending		
 com.tcms.provisioning.CompanyProvisioningServiceTest	provisioning	pending		
 com.tcms.provisioning.CompanyProvisioningServiceTest.Fresh	provisioning	pending		
