@@ -51,6 +51,9 @@ public abstract class BothBackendsTest
     /// <summary>Review rows, their outbox occurrences and their plans' columns, as <c>tcms_owner</c> on the target's database (plan 026 Q6).</summary>
     protected static ReviewProbe ReviewRows => new(Suite.OwnerConnectionString);
 
+    /// <summary>Suite rows, their versions, attachments and audit rows, as <c>tcms_owner</c> on the target's database (plan 027 Q1).</summary>
+    protected static SuiteProbe SuiteRows => new(Suite.OwnerConnectionString);
+
     /// <summary>Identity rows as <c>tcms_owner</c> on the target's database.</summary>
     protected static IdentityProbe Identity => new(Suite.OwnerConnectionString);
 

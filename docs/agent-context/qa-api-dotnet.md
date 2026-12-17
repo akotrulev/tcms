@@ -1,15 +1,15 @@
 <!-- orientation-cache v1 -->
 # qa-api-dotnet — orientation cache
 
-**Last verified:** 2026-12-17 (026 Q7)
-**Baseline commit:** `fcedd719` (026 Q7's work sits uncommitted on top; the queue commits it)
+**Last verified:** 2026-12-17 (027 Q1)
+**Baseline commit:** `bc250022` (027 B1; 027 Q1's work sits uncommitted on top; the queue commits it)
 **Fingerprints (sha256, first 12):** `backend-dotnet/global.json` d0f5d4db736c ·
-`backend-dotnet/Directory.Build.props` dcd495929003 · `backend-dotnet/Directory.Packages.props` b9ba1fbf9f02 ·
+`backend-dotnet/Directory.Build.props` dcd495929003 · `backend-dotnet/Directory.Packages.props` 8891a0ad42da (026 B3–B5 added src packages only; the test lane above is unchanged) ·
 `backend-dotnet/tests/Tcms.IntegrationTests/Tcms.IntegrationTests.csproj` 4889cd3c4639
 
 Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-dotnet-backend-foundation.md`
 (§5, D10, D17, D30–D35, Q1's and Q2's As built) and `docs/plans/implemented/026-dotnet-port-identity-and-access.md` (D12–D17,
-Q1–Q3's As built) outrank it. `backend/` is the Java backend — read it, never edit it.
+Q1–Q3's As built) and `docs/plans/027-dotnet-port-test-repository.md` (Q1's As built, D13, D14) outrank it. `backend/` is the Java backend — read it, never edit it.
 
 ## Version lane
 - `net10.0`, SDK 10.0.405 (`backend-dotnet/global.json`); central package management, warnings are errors,
@@ -49,6 +49,12 @@ Q1–Q3's As built) outrank it. `backend/` is the Java backend — read it, neve
   connection from `TCMS_TEST_OWNER_CONNECTION` or the repo root `.env` / `.env.example`.
 - `… --filter "FullyQualifiedName~.Provisioning."` — 026 Q7's 58 (7 DotnetOnly classes in `Provisioning/`), all red on
   the verb being unknown (`exited 2`, `Unknown verb` on stderr) until B9. Every assertion message carries the `VerbRun`.
+- `TCMS_TEST_TARGET=java … --filter "FullyQualifiedName~.Repository.Suite&TestCategory=BothBackends"` — 027 Q1's 141
+  (35 `SuiteEndpointTests`, 90 `SuiteWriteEndpointTests`, 16 `SuiteCompositionVersionTests`), all pass on compose (no GitHub
+  env needed); with `|FullyQualifiedName~.Project.Review` 238. On .NET `… --filter "FullyQualifiedName~.Repository."`: 138 red
+  on `NotImplemented`, 3 anonymous-401 green (027 D13: the deny-by-default policy answers before the stub). `.Project.Review&
+  TestCategory!~Awaits`: 31, 29 green, 2 red on 501 (suite ladder until B2, bulk ladder until B6). Compose needs `.env`
+  (`cp .env.example .env`); if you created it, `docker compose down -v` and delete it.
 - Classify reds from a TRX (`--logger "trx;LogFileName=/tmp/x.trx"`), not the console tail.
 
 ## Seams (tests/Tcms.IntegrationTests)
@@ -129,6 +135,15 @@ Q1–Q3's As built) outrank it. `backend/` is the Java backend — read it, neve
   (provision with a first project, stage evidence bytes, export + read), `ExportArchive` (zip entries, manifest as
   `Dtos/ExportManifestDto` with Disallow), `ExportCoverage` (catalogue sweeps; `KeptOnPurpose` is the Java
   `DELIBERATELY_KEPT`, 026 D21). Base `Provisioning/OperatorVerbTest` is `[NonParallelizable]`.
+- 027 Q1 suite seams: `Seed.Suite.cs` (`SuiteAsync(company, project, SuiteRow)`, `SuiteCasesAsync` → ids, `CaseTagAsync`,
+  `SuiteTagRuleAsync`, `SuiteAddedCaseAsync`, `LibraryConditionAsync(type PRE|POST|BOTH)`, `SuiteConditionAsync`, `CaseOptOutAsync`,
+  `SoftDeleteCasesInAsync`, `SuiteKeyCounterAsync`, `SuiteReviewOnAsync`), `SuiteProbe` (`BothBackendsTest.SuiteRows`: live ids,
+  name, deleted_at, lock_version, status, version numbers, snapshot case ids, tag rules, attachment positions, opt-outs, audit
+  `changes` by action, review pin), `SuiteInputs` (`Named`, `Named(name, pre, post)`, `Claiming`, `Ruled`), `CaseInputs`
+  (`Titled`, `Edit(stored)`), `CompositionFlow` (suites, cases, claim, tag rule, refile, retag, bulk move, delete as a person),
+  `ApiClient.Header`; clients `Suites(token)` (list/get/create/update/delete raw + typed, string-body and string-status raw
+  overloads, `Idempotency-Key`, `If-Match`; a `SuiteInput` is sent WITHOUT its null members, which is what makes absent = "leave
+  alone"), `Cases(token)` (create/get/update/delete + bulk; case bodies go with nulls through `TcmsJson.Options`).
 - `Seed`: company, project, suite, case, company/project defaults, user, `SignInUserAsync(password)`; each
   company-owned insert sets the GUC in its own transaction.
 - Schema: `CatalogProbe` (superuser catalogue reads), `SqlSession` (per-role session with params), `MappedModel`
@@ -168,6 +183,14 @@ Q1–Q3's As built) outrank it. `backend/` is the Java backend — read it, neve
 - Verbs run on the machine clock, the shared host on its fake one (2026-12-16 09:00): a link a verb mints expires
   machine-now + the invitation TTL, and the host redeems it while 2026-12-16 is before that — true unless the machine
   date is earlier than the fake clock by more than the TTL.
+- A suite is flat: `caseCount` = filed ∪ added ∪ tagged, deduped; the arms overlap, so `filedCount + addedCount + taggedCount` can exceed it.
+  `key_sequence` (company, entity_type) is set to the next number after seeding `TS-n` by SQL (`SuiteKeyCounterAsync`); a fresh company
+  from `tcms_seed_company_defaults` starts at 1, so per-test companies replace the Java's per-test table resets.
+- A test whose subject is a later `B` task's operation needs its Arrange to reach only operations that task ports: the composition tests
+  arrange through case writes, so B2 can turn only one of them green (027 D14).
+- An overload `Foo(…, string body, …)` beside `Foo(…, string status, …)` is a trap: a typed overload that forwards a serialized JSON
+  string picks the status one and sends `{"status":"{…}"}` (400 on Java). Forward to a private method.
+- `Assert.Multiple(async …)` is VSTHRD103: `await Assert.MultipleAsync(async …)`. NUnit has no `Is.Disjoint`; intersect and assert `Is.Empty`.
 - The app clock is `MicrosecondTimeProvider` (D35); the harness host replaces it with a fake.
 - DbUp's journal (`schema_versions`) has no installer column; the owner of the table is the proof.
 - Npgsql's pool reset clears `app.current_company` to `''`.

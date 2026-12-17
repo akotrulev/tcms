@@ -7,8 +7,8 @@ using Tcms.Http.Contract;
 namespace Tcms.IntegrationTests.Harness.Clients;
 
 /// <summary>
-/// <c>POST /api/v1/projects/{projectId}/cases/bulk</c>, the path a case's status takes, and with it the case's review
-/// (plan 026 Q6). Plan 027 ports it.
+/// <c>/api/v1/projects/{projectId}/cases</c>: the bulk path a case's status takes, and with it the case's review (plan 026
+/// Q6), and the create, read, edit and delete the suite composition tests drive (plan 027 Q1). Plan 027 B3, B4 and B6 port them.
 /// </summary>
 public sealed class CaseClient(ApiClient api, string token)
 {
@@ -24,6 +24,55 @@ public sealed class CaseClient(ApiClient api, string token)
         var response = await BulkRawAsync(projectId, operation, cancellationToken);
         Assert.That(response.StatusCode, Is.EqualTo(expected), $"POST /api/v1/projects/{projectId}/cases/bulk {operation.Action}: {response.Content}");
         return ApiClient.Deserialize<BulkResult>(response);
+    }
+
+    public Task<RestResponse> CreateRawAsync(Guid projectId, TestCaseInput input, CancellationToken cancellationToken) =>
+        api.ExecuteAsync(
+            Authorized(new RestRequest($"/api/v1/projects/{projectId:D}/cases", Method.Post)
+                .AddStringBody(JsonSerializer.Serialize(input, TcmsJson.Options), ContentType.Json)),
+            cancellationToken);
+
+    public async Task<TestCase> CreateAsync(Guid projectId, TestCaseInput input, HttpStatusCode expected, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(input);
+        var response = await CreateRawAsync(projectId, input, cancellationToken);
+        Assert.That(response.StatusCode, Is.EqualTo(expected), $"POST /api/v1/projects/{projectId}/cases {input.Title}: {response.Content}");
+        return ApiClient.Deserialize<TestCase>(response);
+    }
+
+    public Task<RestResponse> GetRawAsync(Guid projectId, Guid caseId, CancellationToken cancellationToken) =>
+        api.ExecuteAsync(Authorized(new RestRequest($"/api/v1/projects/{projectId:D}/cases/{caseId:D}")), cancellationToken);
+
+    public async Task<TestCase> GetAsync(Guid projectId, Guid caseId, HttpStatusCode expected, CancellationToken cancellationToken)
+    {
+        var response = await GetRawAsync(projectId, caseId, cancellationToken);
+        Assert.That(response.StatusCode, Is.EqualTo(expected), $"GET /api/v1/projects/{projectId}/cases/{caseId}: {response.Content}");
+        return ApiClient.Deserialize<TestCase>(response);
+    }
+
+    public Task<RestResponse> UpdateRawAsync(Guid projectId, Guid caseId, TestCaseInput input, CancellationToken cancellationToken) =>
+        api.ExecuteAsync(
+            Authorized(new RestRequest($"/api/v1/projects/{projectId:D}/cases/{caseId:D}", Method.Patch)
+                .AddStringBody(JsonSerializer.Serialize(input, TcmsJson.Options), ContentType.Json)),
+            cancellationToken);
+
+    public async Task<TestCase> UpdateAsync(
+        Guid projectId, Guid caseId, TestCaseInput input, HttpStatusCode expected, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(input);
+        var response = await UpdateRawAsync(projectId, caseId, input, cancellationToken);
+        Assert.That(response.StatusCode, Is.EqualTo(expected), $"PATCH /api/v1/projects/{projectId}/cases/{caseId} {input.Title}: {response.Content}");
+        return ApiClient.Deserialize<TestCase>(response);
+    }
+
+    public Task<RestResponse> DeleteRawAsync(Guid projectId, Guid caseId, CancellationToken cancellationToken) =>
+        api.ExecuteAsync(
+            Authorized(new RestRequest($"/api/v1/projects/{projectId:D}/cases/{caseId:D}", Method.Delete)), cancellationToken);
+
+    public async Task DeleteAsync(Guid projectId, Guid caseId, HttpStatusCode expected, CancellationToken cancellationToken)
+    {
+        var response = await DeleteRawAsync(projectId, caseId, cancellationToken);
+        Assert.That(response.StatusCode, Is.EqualTo(expected), $"DELETE /api/v1/projects/{projectId}/cases/{caseId}: {response.Content}");
     }
 
     private RestRequest Authorized(RestRequest request) =>

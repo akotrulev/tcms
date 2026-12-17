@@ -28,7 +28,8 @@ namespace Tcms.IntegrationTests.Project;
 /// </para>
 /// <para>
 /// A review opens only through its subject's ladder, which belongs to a later plan (plan 026 §2, D3): a test whose
-/// subject is a plan is <c>Awaits-028</c>, a suite or a case <c>Awaits-027</c>. Plans are created through
+/// subject is a plan is <c>Awaits-028</c>. Plan 027's Q1 removed the category of the suite and case ones: they are
+/// red on <c>501</c> until the suite status and the bulk move are ported. Plans are created through
 /// <c>POST /plans</c>, as the Java created them, so their shape is never a fixture's opinion.
 /// </para>
 /// </remarks>
@@ -36,7 +37,6 @@ namespace Tcms.IntegrationTests.Project;
 [Category("BothBackends")]
 public sealed partial class ReviewEndpointTests : BothBackendsTest
 {
-    private const string Awaits027 = "Awaits-027";
     private const string Awaits028 = "Awaits-028";
 
     private Guid acme;
@@ -210,7 +210,6 @@ public sealed partial class ReviewEndpointTests : BothBackendsTest
     }
 
     [Test]
-    [Category(Awaits027)]
     public async Task Ladders_Should_WriteTheSameRecord_When_ASuiteIsSubmittedOnItsOwnLadder()
     {
         await Banking.MoveSuiteAsync(engineer, payments, LifecycleStatus.IN_REVIEW);
@@ -225,7 +224,6 @@ public sealed partial class ReviewEndpointTests : BothBackendsTest
     }
 
     [Test]
-    [Category(Awaits027)]
     public async Task Ladders_Should_OpenOneReviewPerCaseAndCloseExactlyThose_When_CasesMoveInBulk()
     {
         await Banking.MoveCasesAsync(engineer, LifecycleStatus.IN_REVIEW, caseOne, caseTwo);

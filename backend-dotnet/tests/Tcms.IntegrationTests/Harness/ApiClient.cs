@@ -120,6 +120,13 @@ public sealed class ApiClient : IDisposable
     public static IReadOnlyList<string> FieldErrors(RestResponse response, string field) =>
         Deserialize<Tcms.Http.Contract.Problem>(response).Errors?.GetValueOrDefault(field) ?? [];
 
+    /// <summary>The first value of response header <paramref name="name"/>, null when the response carries none.</summary>
+    public static string? Header(RestResponse response, string name)
+    {
+        ArgumentNullException.ThrowIfNull(response);
+        return response.Headers?.FirstOrDefault(header => string.Equals(header.Name, name, StringComparison.OrdinalIgnoreCase))?.Value;
+    }
+
     /// <summary>The fields a <c>400</c>'s problem body files errors under, in the order served; empty when it names none.</summary>
     public static IReadOnlyList<string> ErrorFields(RestResponse response) =>
         Deserialize<Tcms.Http.Contract.Problem>(response).Errors?.Keys.ToList() ?? [];

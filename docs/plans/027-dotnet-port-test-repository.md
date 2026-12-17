@@ -6,10 +6,11 @@ steps, versions, drafts, quarantine, clone, attachments, conditions, bulk edits,
 operations this module owns answers for real on .NET, the case and suite review subjects are registered with
 `Tcms.Project`, and none of the 38 is left on the `501` stub.
 
-**Status:** B1 built (2026-12-17); next: Q1. `Tcms.Repository` and `Tcms.Repository.UnitTests` exist, the 19 tables are
-scaffolded, and the case and suite review subjects are registered (B1 As built; D10–D12). The Java backend at `1564e33d`
-and its tests are the specification. It is not edited by any task here. Plan 026 is filed; its starting facts held and
-its decisions are read, not re-decided (026 D1).
+**Status:** B1 and Q1 built (2026-12-17); next: Q2. `Tcms.Repository` and `Tcms.Repository.UnitTests` exist, the 19 tables are
+scaffolded, and the case and suite review subjects are registered (B1 As built; D10–D12). Q1 ported the three Java suite test classes
+(141 tests, proven on Java: 141/141), removed `Awaits-027` from 026's tests and left 138 of them red on 501 on .NET (D13, D14). The
+Java backend at `1564e33d` and its tests are the specification. It is not edited by any task here. Plan 026 is filed; its starting
+facts held and its decisions are read, not re-decided (026 D1).
 
 **Mode:** EXISTING — the Java backend is the behaviour authority (025 §2).
 
@@ -146,6 +147,8 @@ runs its own row plus every row above it):
 | B6 | `FullyQualifiedName~.Repository.ConditionWriteEndpoint\|FullyQualifiedName~.Repository.ConditionLibraryEndpoint\|FullyQualifiedName~.Repository.CaseBulkEndpoint` |
 | B7 | `FullyQualifiedName~.Repository.CaseGherkinEndpoint\|FullyQualifiedName~.Repository.FeatureImport` |
 | B8 | `FullyQualifiedName~.Repository.CaseHealthRecompute\|FullyQualifiedName~.Repository.DashboardEndpoint` |
+
+B2's fragment is narrower than the table says, and B3–B5's `Suite` fragment with it: D14.
 
 A test whose Arrange reaches an operation a later `B` task owns (a list test that creates its case through
 `POST /cases`, for instance) stays red on `501` until that task lands. The earlier task's `As built` names it and
@@ -322,6 +325,22 @@ name.
 `HasComputedColumnSql(…, stored: true)` for both `search_vector` columns, so `EntityTypeConfiguration.t4` is unchanged
 (`ScaffoldedMappingTests` pins it). Every Java name equals EF's singular, so `TcmsPluralizer.JavaNames` gains no row.
 
+**D13 — Three anonymous-401 tests are green on .NET already (Q1, 2026-12-17).** Q1's deliverable says every suite test is red on
+`501`. Reading 1: make the anonymous tests red on the stub too, which is contrived, since the right answer is 401 on both targets.
+Reading 2, **chosen**: since 026 B3 the whole API is behind a deny-by-default policy, so an unmapped route answers an anonymous
+caller `401` before the stub's `501`, and `Gates_Should_AnswerUnauthorized_When_TheCallerIsAnonymous`, `Detail_Should_AnswerUnauthorized…`
+and `Gates_Should_AnswerUnauthorizedOnEveryVerb…` pass on the stub. They are not vacuous: they fail the moment B2 maps a suite route
+outside the policy. The other 138 are red on `NotImplemented`, counted from the TRX.
+
+**D14 — B2–B5's gates run the composition tests in part (Q1, 2026-12-17).** B2's gate says `…Repository.Suite&TestCategory!~Awaits`
+(everything green) and B3–B5 repeat that fragment. Reading 1: keep it, which makes B2's gate unpassable, because
+`SuiteCompositionVersionTests` arranges every case through operations B3, B4 and B6 own (`POST|PATCH|DELETE /cases`, `GET /cases/{id}`,
+`POST /cases/bulk`), the same wording D10 corrected for the review ladders. Reading 2, **chosen**: B2 and B3 run
+`SuiteEndpoint`, `SuiteWriteEndpoint` and the one composition test that arranges through suites alone
+(`Creation_Should_RecordVersionOneOfNothing`); B4 and B5 run all of `SuiteCompositionVersion` but its two `Bulk_` tests; B6 on runs it
+whole (its gate is already `.Repository.`). The B2–B5 task blocks and prompts are rewritten; §3's filter table says `Suite` for B2 and
+is read with this note.
+
 ## Open questions
 
 None.
@@ -412,6 +431,40 @@ dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Repository
 - Ledger: each Java test class → `ported` to its .NET class.
 - **Not in Q1:** making any suite test green (B2).
 
+**As built (2026-12-17):**
+- `tests/Tcms.IntegrationTests/Repository/`: `SuiteEndpointTests` (35; Java `SuiteEndpointTest`), `SuiteWriteEndpointTests`
+  (90; `SuiteWriteEndpointTest`; a partial class, one file per nested group: `.Create`, `.Conditions`, `.Idempotency`,
+  `.Membership` (+ Validation), `.Rename` (+ Delete), `.Ladder`), `SuiteCompositionVersionTests` (16;
+  `SuiteCompositionVersionTest`): 141 tests, each class citing its Java class. Test names carry the Java group as their
+  prefix (`Tree_`, `CaseCount_`, `Membership_`, `Conditions_`, `Gates_`, `Detail_`, `Create_`, `Idempotency_`, `Validation_`,
+  `Rename_`, `Delete_`, `Ladder_`, `Creation_`, `Advancing_`, `Unchanged_`, `ThePin_`, `Bulk_`).
+- Harness added: `Seed.Suite.cs` + `SuiteRow` (suites in a status, the three arms, library conditions and attachments, opt-out,
+  key counter, suite review on), `SuiteProbe` (`BothBackendsTest.SuiteRows`), `SuiteInputs` (bodies sent with absent members left
+  out, so absent = "leave alone" and `[]` = "clear"), `CaseInputs`, `CompositionFlow`; `SuiteClient` now has list/get/create/update/
+  delete (raw + typed, raw string bodies, `Idempotency-Key`, `If-Match`) and a string-status `SetStatusRawAsync`; `CaseClient` has
+  create/get/update/delete beside bulk; `ApiClient.Header`.
+- **Awaits-027 removed** from every test 026 wrote, attribute only: `ReviewEndpointTests.cs` (2: suite ladder, bulk ladder) and
+  `ReviewEndpointTests.Policy.cs` (1: `OptIn_Should_RecordOnlyTheEnabledType…`, which keeps `Awaits-028`), plus the two rows of
+  `ReviewSubjectRows` (Case, Suite) that carried it. 3 test methods and 2 case rows = the seven of D10. `grep -rn 'Awaits-027'
+  backend-dotnet/tests` finds nothing. The now-unused `Awaits027` constant is gone and the two comments naming it are reworded.
+- Proof, against Java (compose, `TCMS_TEST_TARGET=java`): `.Repository.Suite&BothBackends` **141/141**; with
+  `.Project.Review&BothBackends` **238/238** (141 + Q6's 97, so the de-awaited review tests pass on Java too).
+- On .NET (`.Repository.`, classified from the TRX): **138 red, every one `But was: NotImplemented` (501)**, 3 green (D13). The four
+  tests that deserialized a list before asserting its status were corrected to assert the status first. `.Project.Review&
+  TestCategory!~Awaits`: 31 tests, 29 green (the four case/suite `ReviewSubjectDirectoryTests` rows among them) and 2 red on 501
+  (`Ladders_Should_WriteTheSameRecord_When_ASuiteIsSubmittedOnItsOwnLadder` until B2, `Ladders_Should_OpenOneReviewPerCaseAnd…
+  MoveInBulk` until B6); `OptIn_Should_RecordOnlyTheEnabledType…` stays out under `Awaits-028`.
+- Not ported: `SuiteEndpointTest.Conditions.theExclusionLivesInThePredicate` asserts a Java repository query (`findForSuites`)
+  with no HTTP shape: its observable (an inline row is not served) is `Conditions_Should_LeaveOutAnInlineAttachment_When_It…`, and
+  the query itself is B2's unit test. `SuiteWriteEndpointTest`'s unused `NEST_PARENT`/`NEST_CHILD` fixtures are not seeded.
+- Facts for B2: `SuiteCompositionVersionTests` arranges through `POST|PATCH|DELETE /cases`, `GET /cases/{id}` and bulk, so only its
+  `Creation_Should_RecordVersionOneOfNothing…` can be green at B2 (D14). Java's 403 for a viewer's suite write names `permission`
+  and no key (`Gates_Should_NamePermissionButNoKey…`). A suite's lock version starts at 0 and moves on every write
+  (`Rename_Should_AcceptTheMatchingIfMatchQuotedOrBare…`). `PATCH` reads an absent `tagRules`/`caseIds`/condition list as "leave it" and
+  `[]` as "clear it". Ledger: the three Java classes and their 22 nested groups are `ported`; `check.py --module repository` ok.
+- Gate: build clean (0 warnings), `dotnet format Tcms.slnx --verify-no-changes` clean, the four filters above, `docker compose down -v`
+  (this session created `.env`, deleted).
+
 ### Q2 — Case list, cross-project search, detail and tags, proven against Java
 
 **Stack:** `qa` · **Agent:** `qa-api-dotnet`
@@ -425,7 +478,7 @@ churn ×1.2
 **Gate: own tests** — the Q1 gate's compose start, then `dotnet build Tcms.slnx`, `TCMS_TEST_TARGET=java dotnet test
 tests/Tcms.IntegrationTests --filter "(FullyQualifiedName~.Repository.CaseListEndpoint|FullyQualifiedName~.Repository.CaseSearch|FullyQualifiedName~.Repository.CaseDetailEndpoint|FullyQualifiedName~.Repository.TagEndpoint)&TestCategory=BothBackends"`
 (all pass), `dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Repository."` (red only for the
-recorded reason; Q1's counts unchanged), `docker compose down`. Do not run the unfiltered suite.
+recorded reason; Q1's 141 suite tests unchanged: 138 red on 501, 3 anonymous-401 green, D13), `docker compose down`. Do not run the unfiltered suite.
 
 - `CaseSearchTest` drives `GET /cases/search` across projects: seed two projects with grants on one only, so the
   gate's intersection (`CrossProjectSearchService`) is observable.
@@ -558,7 +611,7 @@ unit tests over their branches. The B2 span is emitted.
 ~18 files written 36k, runs 8k, churn ×1.2
 **Gate: own tests** — `cd backend-dotnet && dotnet build Tcms.slnx`, `dotnet format Tcms.slnx --verify-no-changes`,
 `dotnet test tests/Tcms.Repository.UnitTests`, `dotnet test tests/Tcms.ArchitectureTests`, `dotnet test
-tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Repository.Suite&TestCategory!~Awaits"`, `dotnet test
+tests/Tcms.IntegrationTests --filter "(FullyQualifiedName~.Repository.SuiteEndpoint|FullyQualifiedName~.Repository.SuiteWriteEndpoint|(FullyQualifiedName~.Repository.SuiteCompositionVersion&FullyQualifiedName~Creation_Should_RecordVersionOneOfNothing))&TestCategory!~Awaits"`, `dotnet test
 tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Project.Review&TestCategory!~Awaits&FullyQualifiedName!~MoveInBulk"` (the bulk test is B6's, D10),
 the coverage floor over the files B2 touched, from the repo root `uv run scripts/dotnet-port/check.py`. Do not run the unfiltered suite.
 
@@ -587,7 +640,7 @@ and `CaseHealth`'s behaviour are ported. `Tcms.Repository.UnitTests` ports `Case
 written 38k, runs 8k, churn ×1.2
 **Gate: own tests** — `dotnet build Tcms.slnx`, `dotnet format Tcms.slnx --verify-no-changes`, `dotnet test
 tests/Tcms.Repository.UnitTests`, `dotnet test tests/Tcms.IntegrationTests --filter
-"(FullyQualifiedName~.Repository.Suite|FullyQualifiedName~.Repository.CaseListEndpoint|FullyQualifiedName~.Repository.CaseSearch|FullyQualifiedName~.Repository.CaseDetailEndpoint|FullyQualifiedName~.Repository.TagEndpoint|FullyQualifiedName~.Repository.CaseVersionEndpoint|FullyQualifiedName~.Repository.StepSuggestionEndpoint)&TestCategory!~Awaits"`,
+"(FullyQualifiedName~.Repository.SuiteEndpoint|FullyQualifiedName~.Repository.SuiteWriteEndpoint|(FullyQualifiedName~.Repository.SuiteCompositionVersion&FullyQualifiedName~Creation_Should_RecordVersionOneOfNothing)|FullyQualifiedName~.Repository.CaseListEndpoint|FullyQualifiedName~.Repository.CaseSearch|FullyQualifiedName~.Repository.CaseDetailEndpoint|FullyQualifiedName~.Repository.TagEndpoint|FullyQualifiedName~.Repository.CaseVersionEndpoint|FullyQualifiedName~.Repository.StepSuggestionEndpoint)&TestCategory!~Awaits"`,
 the coverage floor over the files B3 touched, `check.py`. Do not run the unfiltered suite.
 
 - `CaseEndpoints` is a `static partial class` (D7): B3 writes `CaseEndpoints.cs` (`MapCaseEndpoints`, calling each
@@ -616,7 +669,7 @@ and `LifecycleLadderTest`. The B4 signals are emitted.
 written 40k, runs 8k, churn ×1.2
 **Gate: own tests** — `dotnet build Tcms.slnx`, `dotnet format Tcms.slnx --verify-no-changes`, `dotnet test
 tests/Tcms.Repository.UnitTests`, `dotnet test tests/Tcms.IntegrationTests --filter
-"(FullyQualifiedName~.Repository.Suite|FullyQualifiedName~.Repository.CaseListEndpoint|FullyQualifiedName~.Repository.CaseSearch|FullyQualifiedName~.Repository.CaseDetailEndpoint|FullyQualifiedName~.Repository.TagEndpoint|FullyQualifiedName~.Repository.CaseVersionEndpoint|FullyQualifiedName~.Repository.StepSuggestionEndpoint|FullyQualifiedName~.Repository.CaseCreateEndpoint|FullyQualifiedName~.Repository.CaseUpdateEndpoint|FullyQualifiedName~.Repository.CaseDeleteEndpoint)&TestCategory!~Awaits"`,
+"(FullyQualifiedName~.Repository.SuiteEndpoint|FullyQualifiedName~.Repository.SuiteWriteEndpoint|(FullyQualifiedName~.Repository.SuiteCompositionVersion&FullyQualifiedName!~Bulk_)|FullyQualifiedName~.Repository.CaseListEndpoint|FullyQualifiedName~.Repository.CaseSearch|FullyQualifiedName~.Repository.CaseDetailEndpoint|FullyQualifiedName~.Repository.TagEndpoint|FullyQualifiedName~.Repository.CaseVersionEndpoint|FullyQualifiedName~.Repository.StepSuggestionEndpoint|FullyQualifiedName~.Repository.CaseCreateEndpoint|FullyQualifiedName~.Repository.CaseUpdateEndpoint|FullyQualifiedName~.Repository.CaseDeleteEndpoint)&TestCategory!~Awaits"`,
 the coverage floor over the files B4 touched, `check.py`. Do not run the unfiltered suite.
 
 - Keys come from `IDisplayKeys` (025 B5) and are never reused; `key_seq` is the order.
@@ -645,7 +698,7 @@ three stores at host start (D8). Accepting a proposal records `repository.propos
 38k, runs 8k, churn ×1.2
 **Gate: own tests** — `dotnet build Tcms.slnx`, `dotnet format Tcms.slnx --verify-no-changes`, `dotnet test
 tests/Tcms.Repository.UnitTests`, `dotnet test tests/Tcms.Storage.UnitTests`, `dotnet test tests/Tcms.IntegrationTests --filter
-"(FullyQualifiedName~.Repository.Suite|FullyQualifiedName~.Repository.CaseListEndpoint|FullyQualifiedName~.Repository.CaseSearch|FullyQualifiedName~.Repository.CaseDetailEndpoint|FullyQualifiedName~.Repository.TagEndpoint|FullyQualifiedName~.Repository.CaseVersionEndpoint|FullyQualifiedName~.Repository.StepSuggestionEndpoint|FullyQualifiedName~.Repository.CaseCreateEndpoint|FullyQualifiedName~.Repository.CaseUpdateEndpoint|FullyQualifiedName~.Repository.CaseDeleteEndpoint|FullyQualifiedName~.Repository.CaseQuarantineEndpoint|FullyQualifiedName~.Repository.CaseCloneEndpoint|FullyQualifiedName~.Repository.CaseDraftEndpoint|FullyQualifiedName~.Repository.CaseAttachmentEndpoint|FullyQualifiedName~.Repository.AiProposalEndpoint)&TestCategory!~Awaits"`,
+"(FullyQualifiedName~.Repository.SuiteEndpoint|FullyQualifiedName~.Repository.SuiteWriteEndpoint|(FullyQualifiedName~.Repository.SuiteCompositionVersion&FullyQualifiedName!~Bulk_)|FullyQualifiedName~.Repository.CaseListEndpoint|FullyQualifiedName~.Repository.CaseSearch|FullyQualifiedName~.Repository.CaseDetailEndpoint|FullyQualifiedName~.Repository.TagEndpoint|FullyQualifiedName~.Repository.CaseVersionEndpoint|FullyQualifiedName~.Repository.StepSuggestionEndpoint|FullyQualifiedName~.Repository.CaseCreateEndpoint|FullyQualifiedName~.Repository.CaseUpdateEndpoint|FullyQualifiedName~.Repository.CaseDeleteEndpoint|FullyQualifiedName~.Repository.CaseQuarantineEndpoint|FullyQualifiedName~.Repository.CaseCloneEndpoint|FullyQualifiedName~.Repository.CaseDraftEndpoint|FullyQualifiedName~.Repository.CaseAttachmentEndpoint|FullyQualifiedName~.Repository.AiProposalEndpoint)&TestCategory!~Awaits"`,
 `dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~Tenancy|FullyQualifiedName~Schema|FullyQualifiedName~Ops"`
 (green with the probe at start), the coverage floor over the files B5 touched, `check.py`. Do not run the
 unfiltered suite.
@@ -855,60 +908,9 @@ What runs together: nothing. Every task shares one solution and one build tree, 
 | B8 | `be` | `be-dotnet` | B7 | — | ~130k |
 | G1 | `be` | `be-dotnet` | B8 | — | ~125k |
 
-B1 has landed; every prompt below is live.
+B1 and Q1 have landed; every prompt below is live.
 
 ---
-
-### Q1 — Suites, proven against Java; 026's Awaits-027 removed (qa-api-dotnet, qa)
-
-````
-Depends on: B1
-Agent: qa-api-dotnet · Stack: qa
-
-You are `qa-api-dotnet`. Task Q1 of docs/plans/027-dotnet-port-test-repository.md: port the Java suite tests, prove
-them on the Java backend, see them red on .NET for the right reason, and remove the Awaits-027 category from 026's
-tests.
-
-Read, in this order:
-1. CLAUDE.md ("The hierarchy is load-bearing"), then docs/agent-context/qa-api-dotnet.md.
-2. This plan: §2 (the category edits), §3 (the test table, naming), §5, D1, task Q1, B1's As built, and
-   "Close-out — every task". Plan 026's Status (the sign-in helper) and D3; plan 025 D17, D30.
-3. backend-dotnet/tests/Tcms.IntegrationTests/Harness/: Target.cs, ApiClient.cs, Seed.cs, SessionTokenProvider.cs,
-   BothBackendsTest.cs, and how 026's Q tasks seed grants.
-4. The Java classes, one at a time as you port each: backend/src/test/java/com/tcms/repository/SuiteWriteEndpointTest,
-   SuiteEndpointTest, SuiteCompositionVersionTest.
-
-Deliverable: in tests/Tcms.IntegrationTests/Repository/, SuiteWriteEndpointTests, SuiteEndpointTests and
-SuiteCompositionVersionTests, each citing its Java class. BothBackends tests pass against Java in compose; on .NET
-every test is red on 501 or NotImplementedException and nothing else. [Category("Awaits-027")] is removed from every
-test 026 wrote (`grep -rn 'Awaits-027' backend-dotnet/tests`). Of the seven (plan D10): the four
-ReviewSubjectDirectoryTests are green on .NET; Ladders_Should_WriteTheSameRecord_When_ASuiteIsSubmittedOnItsOwnLadder
-(B2) and Ladders_Should_OpenOneReviewPerCaseAndCloseExactlyThose_When_CasesMoveInBulk (B6) stay red on 501 until then;
-OptIn_Should_RecordOnlyTheEnabledType_When_OnlyPlansAreReviewed carries Awaits-028 as well, so remove only
-Awaits-027 from it and it stays awaiting 028.
-
-Build:
-- Delete the Awaits-027 attribute only, never the test body (026 D3). As built lists the classes and the count.
-- Ledger: each Java class → `ported` to its .NET class.
-
-Traps:
-- A suite is flat: filed ∪ added ∪ tagged. Seed cases and tags so all three arms are observable on both targets.
-- A test that passes on .NET's stub asserts nothing; one red on 404 or a compile error is a wiring defect you fix.
-- Seed through Harness/Seed.cs as tcms_owner, with the company set on each insert.
-
-Gate (own tests): from the repo root `cp -n .env.example .env && docker compose up -d --build`, wait for
-`curl -fsS localhost:8080/actuator/health`; in backend-dotnet/: `dotnet build Tcms.slnx`;
-`TCMS_TEST_TARGET=java dotnet test tests/Tcms.IntegrationTests --filter
-"FullyQualifiedName~.Repository.Suite&TestCategory=BothBackends"` (all pass); `dotnet test tests/Tcms.IntegrationTests
---filter "FullyQualifiedName~.Repository."` (red only on 501/NotImplementedException — classify from the TRX);
-`dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Project.Review&TestCategory!~Awaits"` (green but the two de-awaited tests above,
-red on 501 until B2 and B6); `docker compose down` (`-v` only if you created .env, and then delete it). Do not run the unfiltered suite.
-
-Not in Q1: making any suite test green (B2).
-
-Commit: `test(dotnet): suite tests proven on Java; Awaits-027 removed (027 Q1)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### Q2 — Case list, cross-project search, detail and tags, proven against Java (qa-api-dotnet, qa)
 
@@ -941,7 +943,7 @@ Gate (own tests): from the repo root `cp -n .env.example .env && docker compose 
 `TCMS_TEST_TARGET=java dotnet test tests/Tcms.IntegrationTests --filter
 "(FullyQualifiedName~.Repository.CaseListEndpoint|FullyQualifiedName~.Repository.CaseSearch|FullyQualifiedName~.Repository.CaseDetailEndpoint|FullyQualifiedName~.Repository.TagEndpoint)&TestCategory=BothBackends"`
 (all pass); `dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Repository."` (red only for the
-recorded reason, from the TRX; Q1's counts unchanged); `docker compose down` (`-v` only if you created .env).
+recorded reason, from the TRX; Q1's 141 suite tests unchanged: 138 red on 501, 3 anonymous-401 green, D13); `docker compose down` (`-v` only if you created .env).
 Do not run the unfiltered suite.
 
 Not in Q2: making any test green (B3).
@@ -1200,7 +1202,7 @@ Traps:
 
 Gate (own tests): from backend-dotnet/, `dotnet build Tcms.slnx`, `dotnet format Tcms.slnx --verify-no-changes`,
 `dotnet test tests/Tcms.Repository.UnitTests`, `dotnet test tests/Tcms.ArchitectureTests`, `dotnet test
-tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Repository.Suite&TestCategory!~Awaits"`, `dotnet test
+tests/Tcms.IntegrationTests --filter "(FullyQualifiedName~.Repository.SuiteEndpoint|FullyQualifiedName~.Repository.SuiteWriteEndpoint|(FullyQualifiedName~.Repository.SuiteCompositionVersion&FullyQualifiedName~Creation_Should_RecordVersionOneOfNothing))&TestCategory!~Awaits"`, `dotnet test
 tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Project.Review&TestCategory!~Awaits&FullyQualifiedName!~MoveInBulk"` (the bulk test is B6's, D10),
 the coverage floor over the files B2 touched, from the repo root `uv run scripts/dotnet-port/check.py`. Do not run the unfiltered suite.
 
@@ -1252,7 +1254,7 @@ Traps:
 
 Gate (own tests): from backend-dotnet/, `dotnet build Tcms.slnx`, `dotnet format Tcms.slnx --verify-no-changes`,
 `dotnet test tests/Tcms.Repository.UnitTests`, `dotnet test tests/Tcms.IntegrationTests --filter
-"(FullyQualifiedName~.Repository.Suite|FullyQualifiedName~.Repository.CaseListEndpoint|FullyQualifiedName~.Repository.CaseSearch|FullyQualifiedName~.Repository.CaseDetailEndpoint|FullyQualifiedName~.Repository.TagEndpoint|FullyQualifiedName~.Repository.CaseVersionEndpoint|FullyQualifiedName~.Repository.StepSuggestionEndpoint)&TestCategory!~Awaits"`,
+"(FullyQualifiedName~.Repository.SuiteEndpoint|FullyQualifiedName~.Repository.SuiteWriteEndpoint|(FullyQualifiedName~.Repository.SuiteCompositionVersion&FullyQualifiedName~Creation_Should_RecordVersionOneOfNothing)|FullyQualifiedName~.Repository.CaseListEndpoint|FullyQualifiedName~.Repository.CaseSearch|FullyQualifiedName~.Repository.CaseDetailEndpoint|FullyQualifiedName~.Repository.TagEndpoint|FullyQualifiedName~.Repository.CaseVersionEndpoint|FullyQualifiedName~.Repository.StepSuggestionEndpoint)&TestCategory!~Awaits"`,
 the coverage floor over the files B3 touched, from the repo root `uv run scripts/dotnet-port/check.py`. Do not run
 the unfiltered suite.
 
@@ -1296,7 +1298,7 @@ Traps:
 
 Gate (own tests): from backend-dotnet/, `dotnet build Tcms.slnx`, `dotnet format Tcms.slnx --verify-no-changes`,
 `dotnet test tests/Tcms.Repository.UnitTests`, `dotnet test tests/Tcms.IntegrationTests --filter
-"(FullyQualifiedName~.Repository.Suite|FullyQualifiedName~.Repository.CaseListEndpoint|FullyQualifiedName~.Repository.CaseSearch|FullyQualifiedName~.Repository.CaseDetailEndpoint|FullyQualifiedName~.Repository.TagEndpoint|FullyQualifiedName~.Repository.CaseVersionEndpoint|FullyQualifiedName~.Repository.StepSuggestionEndpoint|FullyQualifiedName~.Repository.CaseCreateEndpoint|FullyQualifiedName~.Repository.CaseUpdateEndpoint|FullyQualifiedName~.Repository.CaseDeleteEndpoint)&TestCategory!~Awaits"`,
+"(FullyQualifiedName~.Repository.SuiteEndpoint|FullyQualifiedName~.Repository.SuiteWriteEndpoint|(FullyQualifiedName~.Repository.SuiteCompositionVersion&FullyQualifiedName!~Bulk_)|FullyQualifiedName~.Repository.CaseListEndpoint|FullyQualifiedName~.Repository.CaseSearch|FullyQualifiedName~.Repository.CaseDetailEndpoint|FullyQualifiedName~.Repository.TagEndpoint|FullyQualifiedName~.Repository.CaseVersionEndpoint|FullyQualifiedName~.Repository.StepSuggestionEndpoint|FullyQualifiedName~.Repository.CaseCreateEndpoint|FullyQualifiedName~.Repository.CaseUpdateEndpoint|FullyQualifiedName~.Repository.CaseDeleteEndpoint)&TestCategory!~Awaits"`,
 the coverage floor over the files B4 touched, from the repo root `uv run scripts/dotnet-port/check.py`. Do not run
 the unfiltered suite.
 
@@ -1349,7 +1351,7 @@ Traps:
 Gate (own tests): from backend-dotnet/, `dotnet build Tcms.slnx`, `dotnet format Tcms.slnx --verify-no-changes`,
 `dotnet test tests/Tcms.Repository.UnitTests`, `dotnet test tests/Tcms.Storage.UnitTests`, `dotnet test
 tests/Tcms.IntegrationTests --filter
-"(FullyQualifiedName~.Repository.Suite|FullyQualifiedName~.Repository.CaseListEndpoint|FullyQualifiedName~.Repository.CaseSearch|FullyQualifiedName~.Repository.CaseDetailEndpoint|FullyQualifiedName~.Repository.TagEndpoint|FullyQualifiedName~.Repository.CaseVersionEndpoint|FullyQualifiedName~.Repository.StepSuggestionEndpoint|FullyQualifiedName~.Repository.CaseCreateEndpoint|FullyQualifiedName~.Repository.CaseUpdateEndpoint|FullyQualifiedName~.Repository.CaseDeleteEndpoint|FullyQualifiedName~.Repository.CaseQuarantineEndpoint|FullyQualifiedName~.Repository.CaseCloneEndpoint|FullyQualifiedName~.Repository.CaseDraftEndpoint|FullyQualifiedName~.Repository.CaseAttachmentEndpoint|FullyQualifiedName~.Repository.AiProposalEndpoint)&TestCategory!~Awaits"`,
+"(FullyQualifiedName~.Repository.SuiteEndpoint|FullyQualifiedName~.Repository.SuiteWriteEndpoint|(FullyQualifiedName~.Repository.SuiteCompositionVersion&FullyQualifiedName!~Bulk_)|FullyQualifiedName~.Repository.CaseListEndpoint|FullyQualifiedName~.Repository.CaseSearch|FullyQualifiedName~.Repository.CaseDetailEndpoint|FullyQualifiedName~.Repository.TagEndpoint|FullyQualifiedName~.Repository.CaseVersionEndpoint|FullyQualifiedName~.Repository.StepSuggestionEndpoint|FullyQualifiedName~.Repository.CaseCreateEndpoint|FullyQualifiedName~.Repository.CaseUpdateEndpoint|FullyQualifiedName~.Repository.CaseDeleteEndpoint|FullyQualifiedName~.Repository.CaseQuarantineEndpoint|FullyQualifiedName~.Repository.CaseCloneEndpoint|FullyQualifiedName~.Repository.CaseDraftEndpoint|FullyQualifiedName~.Repository.CaseAttachmentEndpoint|FullyQualifiedName~.Repository.AiProposalEndpoint)&TestCategory!~Awaits"`,
 `dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~Tenancy|FullyQualifiedName~Schema|FullyQualifiedName~Ops"`
 (green with the probe at start), the coverage floor over the files B5 touched, from the repo root `uv run
 scripts/dotnet-port/check.py`. Do not run the unfiltered suite.

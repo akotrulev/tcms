@@ -2545,7 +2545,7 @@ com.tcms.project.ProjectEndpointTest.Colouring	project	ported	Tcms.IntegrationTe
 com.tcms.project.ProjectEndpointTest.Response	project	ported	Tcms.IntegrationTests.Project.ProjectEndpointTests	the Java Response record (status, body) is RestResponse here; no group of tests (026 Q5)
 com.tcms.project.ProjectKeysTest	project	ported	Tcms.IntegrationTests.Project.ProjectKeysTests	DotnetOnly, drives IProjectKeys (B7) through Harness/ProjectKeysFlow; IllegalStateException -> InvalidOperationException, IllegalArgumentException -> ArgumentOutOfRangeException (026 Q5)
 com.tcms.project.ProjectRepoTest	project	ported	Tcms.IntegrationTests.Project.ProjectRepoTests	BothBackends over seeded rows, proven on Java (the Java stood on TrackerEndpointTestBase); one added anonymous-401 case (026 Q5)
-com.tcms.project.ReviewEndpointTest	project	ported	Tcms.IntegrationTests.Project.ReviewEndpointTests	BothBackends, proven on Java; partial class, one file per nested group; plan subjects Awaits-028, suite/case Awaits-027; six anonymous-401 cases added (026 Q6)
+com.tcms.project.ReviewEndpointTest	project	ported	Tcms.IntegrationTests.Project.ReviewEndpointTests	BothBackends, proven on Java; partial class, one file per nested group; plan subjects Awaits-028, suite/case Awaits-027 removed by 027 Q1; six anonymous-401 cases added (026 Q6)
 com.tcms.project.ReviewEndpointTest.TheLadders	project	ported	Tcms.IntegrationTests.Project.ReviewEndpointTests	nested group, same class, prefix Ladders_ (026 Q6)
 com.tcms.project.ReviewEndpointTest.PeerVerdicts	project	ported	Tcms.IntegrationTests.Project.ReviewEndpointTests	nested group, same class, name prefix (026 Q6)
 com.tcms.project.ReviewEndpointTest.Comments	project	ported	Tcms.IntegrationTests.Project.ReviewEndpointTests	nested group, same class, name prefix (026 Q6)
@@ -2562,7 +2562,7 @@ com.tcms.project.ReviewImpactEndpointTest.TheCounts	project	ported	Tcms.Integrat
 com.tcms.project.ReviewImpactEndpointTest.TheSpi	project	ported	Tcms.IntegrationTests.Project.ReviewImpactEndpointTests	prefix Sources_: the fold is asserted over a seeded draft page (Awaits-029); defaultsAnswerNone is the all-zeros test (026 Q6)
 com.tcms.project.ReviewImpactEndpointTest.TheGate	project	ported	Tcms.IntegrationTests.Project.ReviewImpactEndpointTests	nested group, same class, prefix Gate_ (026 Q6)
 com.tcms.project.ReviewImpactEndpointTest.ReviewEnabledDoc	project	ported	Tcms.IntegrationTests.Project.ReviewImpactEndpointTests	prefix DocOptIn_; the ReviewSettings.reviewEnabledFor unit check is B8s, not ported here (026 Q6)
-com.tcms.project.ReviewSubjectDirectoryTest	project	ported	Tcms.IntegrationTests.Project.ReviewSubjectDirectoryTests	DotnetOnly, rows computed from Tcms.Project.ReviewSubjectType, each Awaits-027/028/029 by the plan porting its directory (026 Q6)
+com.tcms.project.ReviewSubjectDirectoryTest	project	ported	Tcms.IntegrationTests.Project.ReviewSubjectDirectoryTests	DotnetOnly, rows computed from Tcms.Project.ReviewSubjectType, Plan/Doc rows Awaits-028/029 by the plan porting the directory; Case/Suite rows carry none since 027 Q1 (026 Q6)
 com.tcms.provisioning.CliContextStartsTest	provisioning	ported	Tcms.IntegrationTests.Provisioning.OperatorVerbHostTests	in-process verb runs with no ConnectionStrings:App and no signing key; "no filter chain" is "no server listening", the runner fails a run that never returns (026 Q7)
 com.tcms.provisioning.CompanyProvisioningServiceTest	provisioning	ported	Tcms.IntegrationTests.Provisioning.ProvisionCompanyVerbTests	through the verb: stdout is the result record (Harness/VerbOutput); adds provisioningSeedsTheCounter (026 D19); doesNotLeakCompanyContext not ported, a Java thread-local (026 D21) (026 Q7)
 com.tcms.provisioning.CompanyProvisioningServiceTest.Fresh	provisioning	ported	Tcms.IntegrationTests.Provisioning.ProvisionCompanyVerbTests	nested group, same class (026 Q7)
@@ -2842,29 +2842,29 @@ com.tcms.repository.StepSuggestionEndpointTest.Ranking	repository	pending
 com.tcms.repository.StepSuggestionEndpointTest.Membership	repository	pending		
 com.tcms.repository.StepSuggestionEndpointTest.Isolation	repository	pending		
 com.tcms.repository.StepSuggestionEndpointTest.Query	repository	pending		
-com.tcms.repository.SuiteCompositionVersionTest	repository	pending		
-com.tcms.repository.SuiteCompositionVersionTest.Creation	repository	pending		
-com.tcms.repository.SuiteCompositionVersionTest.Advancing	repository	pending		
-com.tcms.repository.SuiteCompositionVersionTest.Unchanged	repository	pending		
-com.tcms.repository.SuiteCompositionVersionTest.ThePin	repository	pending		
-com.tcms.repository.SuiteCompositionVersionTest.Bulk	repository	pending		
-com.tcms.repository.SuiteEndpointTest	repository	pending		
-com.tcms.repository.SuiteEndpointTest.Tree	repository	pending		
-com.tcms.repository.SuiteEndpointTest.CaseCounts	repository	pending		
-com.tcms.repository.SuiteEndpointTest.Membership	repository	pending		
-com.tcms.repository.SuiteEndpointTest.Conditions	repository	pending		
-com.tcms.repository.SuiteEndpointTest.Gates	repository	pending		
-com.tcms.repository.SuiteEndpointTest.Detail	repository	pending		
-com.tcms.repository.SuiteWriteEndpointTest	repository	pending		
-com.tcms.repository.SuiteWriteEndpointTest.Gates	repository	pending		
-com.tcms.repository.SuiteWriteEndpointTest.Create	repository	pending		
-com.tcms.repository.SuiteWriteEndpointTest.Conditions	repository	pending		
-com.tcms.repository.SuiteWriteEndpointTest.Idempotency	repository	pending		
-com.tcms.repository.SuiteWriteEndpointTest.Membership	repository	pending		
-com.tcms.repository.SuiteWriteEndpointTest.Validation	repository	pending		
-com.tcms.repository.SuiteWriteEndpointTest.Rename	repository	pending		
-com.tcms.repository.SuiteWriteEndpointTest.Delete	repository	pending		
-com.tcms.repository.SuiteWriteEndpointTest.Ladder	repository	pending		
+com.tcms.repository.SuiteCompositionVersionTest	repository	ported	Tcms.IntegrationTests.Repository.SuiteCompositionVersionTests	BothBackends, proven on Java; arranges through POST/PATCH/DELETE /cases and POST /cases/bulk, so red on 501 until B4 and B6 (027 Q1)
+com.tcms.repository.SuiteCompositionVersionTest.Creation	repository	ported	Tcms.IntegrationTests.Repository.SuiteCompositionVersionTests	nested group, same class, name prefix (027 Q1)
+com.tcms.repository.SuiteCompositionVersionTest.Advancing	repository	ported	Tcms.IntegrationTests.Repository.SuiteCompositionVersionTests	nested group, same class, name prefix (027 Q1)
+com.tcms.repository.SuiteCompositionVersionTest.Unchanged	repository	ported	Tcms.IntegrationTests.Repository.SuiteCompositionVersionTests	nested group, same class, name prefix (027 Q1)
+com.tcms.repository.SuiteCompositionVersionTest.ThePin	repository	ported	Tcms.IntegrationTests.Repository.SuiteCompositionVersionTests	nested group, same class, name prefix (027 Q1)
+com.tcms.repository.SuiteCompositionVersionTest.Bulk	repository	ported	Tcms.IntegrationTests.Repository.SuiteCompositionVersionTests	nested group, same class, name prefix (027 Q1)
+com.tcms.repository.SuiteEndpointTest	repository	ported	Tcms.IntegrationTests.Repository.SuiteEndpointTests	BothBackends, proven on Java (141 with the other two); groups -> name prefixes Tree_, CaseCount_, Membership_, Conditions_, Gates_, Detail_; theExclusionLivesInThePredicate not ported (a Java repository predicate, asserted through Conditions_Should_LeaveOutAnInlineAttachment...; its unit test is B2's) (027 Q1)
+com.tcms.repository.SuiteEndpointTest.Tree	repository	ported	Tcms.IntegrationTests.Repository.SuiteEndpointTests	nested group, same class, name prefix (027 Q1)
+com.tcms.repository.SuiteEndpointTest.CaseCounts	repository	ported	Tcms.IntegrationTests.Repository.SuiteEndpointTests	nested group, same class, name prefix (027 Q1)
+com.tcms.repository.SuiteEndpointTest.Membership	repository	ported	Tcms.IntegrationTests.Repository.SuiteEndpointTests	nested group, same class, name prefix (027 Q1)
+com.tcms.repository.SuiteEndpointTest.Conditions	repository	ported	Tcms.IntegrationTests.Repository.SuiteEndpointTests	nested group, same class, name prefix (027 Q1)
+com.tcms.repository.SuiteEndpointTest.Gates	repository	ported	Tcms.IntegrationTests.Repository.SuiteEndpointTests	nested group, same class, name prefix (027 Q1)
+com.tcms.repository.SuiteEndpointTest.Detail	repository	ported	Tcms.IntegrationTests.Repository.SuiteEndpointTests	nested group, same class, name prefix (027 Q1)
+com.tcms.repository.SuiteWriteEndpointTest	repository	ported	Tcms.IntegrationTests.Repository.SuiteWriteEndpointTests	BothBackends, proven on Java; partial class, one file per nested group, name prefix per group; NEST_PARENT/NEST_CHILD fixtures not ported (no test read them) (027 Q1)
+com.tcms.repository.SuiteWriteEndpointTest.Gates	repository	ported	Tcms.IntegrationTests.Repository.SuiteWriteEndpointTests	nested group, same class, name prefix (027 Q1)
+com.tcms.repository.SuiteWriteEndpointTest.Create	repository	ported	Tcms.IntegrationTests.Repository.SuiteWriteEndpointTests	nested group, same class, name prefix (027 Q1)
+com.tcms.repository.SuiteWriteEndpointTest.Conditions	repository	ported	Tcms.IntegrationTests.Repository.SuiteWriteEndpointTests	nested group, same class, name prefix (027 Q1)
+com.tcms.repository.SuiteWriteEndpointTest.Idempotency	repository	ported	Tcms.IntegrationTests.Repository.SuiteWriteEndpointTests	nested group, same class, name prefix (027 Q1)
+com.tcms.repository.SuiteWriteEndpointTest.Membership	repository	ported	Tcms.IntegrationTests.Repository.SuiteWriteEndpointTests	nested group, same class, name prefix (027 Q1)
+com.tcms.repository.SuiteWriteEndpointTest.Validation	repository	ported	Tcms.IntegrationTests.Repository.SuiteWriteEndpointTests	nested group, same class, name prefix (027 Q1)
+com.tcms.repository.SuiteWriteEndpointTest.Rename	repository	ported	Tcms.IntegrationTests.Repository.SuiteWriteEndpointTests	nested group, same class, name prefix (027 Q1)
+com.tcms.repository.SuiteWriteEndpointTest.Delete	repository	ported	Tcms.IntegrationTests.Repository.SuiteWriteEndpointTests	nested group, same class, name prefix (027 Q1)
+com.tcms.repository.SuiteWriteEndpointTest.Ladder	repository	ported	Tcms.IntegrationTests.Repository.SuiteWriteEndpointTests	nested group, same class, name prefix (027 Q1)
 com.tcms.repository.TagEndpointTest	repository	pending		
 com.tcms.repository.TagEndpointTest.Membership	repository	pending		
 com.tcms.repository.TagEndpointTest.Ordering	repository	pending		

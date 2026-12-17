@@ -62,7 +62,6 @@ public sealed partial class ReviewEndpointTests
     }
 
     [Test]
-    [Category(Awaits027)]
     [Category(Awaits028)]
     public async Task OptIn_Should_RecordOnlyTheEnabledType_When_OnlyPlansAreReviewed()
     {
