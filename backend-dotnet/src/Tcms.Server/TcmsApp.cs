@@ -58,6 +58,11 @@ public static class TcmsApp
             .MapLdapEndpoints()
             .MapSocialEndpoints()
             .MapIdentityProviderEndpoints()
+            .MapInvitationEndpoints()
+            .MapAdminEndpoints()
+            .MapGranteeEndpoints()
+            .MapProjectMemberEndpoints()
+            .MapAuditLogEndpoints()
             .MapContractStubs(await ContractDocument.LoadEmbeddedAsync(cancellationToken));
         return app;
     }

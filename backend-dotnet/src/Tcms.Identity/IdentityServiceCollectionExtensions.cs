@@ -1,7 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
-using Tcms.Identity.Pending;
 using Tcms.Project;
 using Tcms.Tenancy;
 
@@ -19,9 +18,9 @@ public static class IdentityServiceCollectionExtensions
     /// <c>Tcms.Project</c> declares.
     /// </summary>
     /// <remarks>
-    /// The evaluator is scoped: it memoizes for the scope, which is the Java's transaction. One stand-in remains:
-    /// <see cref="IInvitationService"/>'s answers <see cref="NotImplementedException"/> ("B5"), replaced by the task that
-    /// ports it.
+    /// The evaluator is scoped: it memoizes for the scope, which is the Java's transaction. Plan 026 B5: invitations
+    /// (<see cref="InvitationOptions"/> from <c>Tcms:Invitation</c>, <see cref="MailOptions"/> from <c>Tcms:Mail</c> — a blank
+    /// host selects the unconfigured mailer), the people, grant, member and audit-log services.
     /// </remarks>
     public static IServiceCollection AddTcmsIdentity(this IServiceCollection services)
     {
@@ -38,16 +37,34 @@ public static class IdentityServiceCollectionExtensions
         services.TryAddScoped<IAppUserRepository, AppUserRepository>();
         services.TryAddScoped<ICompanyMembershipRepository, CompanyMembershipRepository>();
         services.TryAddScoped<IRoleAssignmentRepository, RoleAssignmentRepository>();
-        services.TryAddScoped<IAdminDirectory, AdminDirectory>();
+        services.TryAddScoped<AdminDirectory>();
+        services.TryAddScoped<IAdminDirectory>(provider => provider.GetRequiredService<AdminDirectory>());
         services.TryAddScoped<IProjectAccess, IdentityProjectAccess>();
         services.TryAddScoped<IPeopleDirectory, IdentityPeopleDirectory>();
         services.TryAddScoped<ITeamDirectory, IdentityTeamDirectory>();
-        services.TryAddScoped<IProjectMemberDirectory, IdentityProjectMemberDirectory>();
+        services.TryAddScoped<ProjectMembershipService>();
+        services.TryAddScoped<IProjectMemberDirectory>(provider => provider.GetRequiredService<ProjectMembershipService>());
         services.TryAddScoped<IFederatedAccounts, FederatedAccounts>();
         services.TryAddScoped<IFederatedIdentityService, FederatedIdentityService>();
         services.TryAddScoped<ISocialIdentityService, SocialIdentityService>();
         services.TryAddScoped<IdentityProviderService>();
-        services.TryAddScoped<IInvitationService, PendingInvitationService>();
+        services.AddOptions<InvitationOptions>().BindConfiguration(InvitationOptions.SectionName).ValidateOnStart();
+        services.AddSingleton<IValidateOptions<InvitationOptions>, InvitationOptionsValidator>();
+        services.AddOptions<MailOptions>().BindConfiguration(MailOptions.SectionName).ValidateOnStart();
+        services.AddSingleton<IValidateOptions<MailOptions>, MailOptionsValidator>();
+        services.TryAddSingleton<SmtpInvitationMailer>();
+        services.TryAddSingleton<UnconfiguredInvitationMailer>();
+        services.TryAddSingleton<IInvitationMailer>(provider =>
+            provider.GetRequiredService<IOptions<MailOptions>>().Value.IsConfigured
+                ? provider.GetRequiredService<SmtpInvitationMailer>()
+                : provider.GetRequiredService<UnconfiguredInvitationMailer>());
+        services.TryAddScoped<InvitationService>();
+        services.TryAddScoped<IInvitationService>(provider => provider.GetRequiredService<InvitationService>());
+        services.TryAddScoped<MembershipInviteService>();
+        services.TryAddScoped<MembershipRemovalService>();
+        services.TryAddScoped<RoleGrantService>();
+        services.TryAddScoped<GranteeLookupService>();
+        services.TryAddScoped<AuditLogService>();
         return services;
     }
 }

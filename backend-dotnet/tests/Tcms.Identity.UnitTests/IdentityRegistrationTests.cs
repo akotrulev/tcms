@@ -36,7 +36,7 @@ public sealed class IdentityRegistrationTests
     [TestCase(typeof(IProjectAccess), typeof(IdentityProjectAccess))]
     [TestCase(typeof(IPeopleDirectory), typeof(IdentityPeopleDirectory))]
     [TestCase(typeof(ITeamDirectory), typeof(IdentityTeamDirectory))]
-    [TestCase(typeof(IProjectMemberDirectory), typeof(IdentityProjectMemberDirectory))]
+    [TestCase(typeof(IProjectMemberDirectory), typeof(ProjectMembershipService))]
     [TestCase(typeof(PasswordPolicy), typeof(PasswordPolicy))]
     public async Task Should_ResolveThePort_When_TheModuleIsRegistered(Type service, Type implementation)
     {

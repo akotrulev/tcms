@@ -1,15 +1,15 @@
 using Microsoft.Extensions.DependencyInjection;
-using Tcms.Tenancy;
 
-namespace Tcms.Auth;
+namespace Tcms.Tenancy;
 
 /// <summary>
-/// A pre-authentication sign-in's DI scopes (plan 026 D24): the request's own company is entered at most once and may
-/// already be a presented session's, so a federated sign-in reads before any company in a child instance scope, and reads
-/// a provider's company-owned rows in a child scope entered in <em>that</em> company — resolved from server-side data
-/// (an attempt row, a provider id), never from a request value.
+/// A pre-authentication read's DI scopes (plan 026 D24): the request's own company is entered at most once and may already
+/// be a presented session's, so a federated sign-in or an invitation redemption reads before any company in a child
+/// instance scope, and reads company-owned rows in a child scope entered in <em>that</em> company — resolved from
+/// server-side data (an attempt row, a provider id, an invitation found by digest), never from a request value.
 /// </summary>
-internal sealed class ChildScopes(IServiceScopeFactory scopes)
+/// <remarks>Moved here from <c>Tcms.Auth</c> by plan 026 B5, so <c>Tcms.Identity</c>'s redemption uses the same seam.</remarks>
+public sealed class ChildScopes(IServiceScopeFactory scopes)
 {
     public Task<T> InInstanceAsync<T>(Func<IServiceProvider, Task<T>> work) => RunAsync(context => context.EnterInstance(), work);
 

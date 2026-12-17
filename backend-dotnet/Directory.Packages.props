@@ -53,5 +53,7 @@
     <PackageVersion Include="BCrypt.Net-Next" Version="4.2.1" />
     <!-- tests/Tcms.IntegrationTests: reads the invitation mail Harness/MailFixture receives (plan 026 Q3); B5's MailKit 5.1.1 depends on this version -->
     <PackageVersion Include="MimeKit" Version="5.1.1" />
+    <!-- src/Tcms.Identity: the invitation mail over SMTP (plan 026 §5, B5); brings MimeKit 5.1.1, the pin above -->
+    <PackageVersion Include="MailKit" Version="5.1.1" />
   </ItemGroup>
 </Project>

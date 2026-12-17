@@ -30,6 +30,55 @@ internal static class RoleAssignmentQueries
              WHERE role_id = {roleId}
             """).ToListAsync(cancellationToken);
 
+    /// <summary>
+    /// Every key every role confers, by key — the role catalogue's expansion.
+    /// backend/src/main/java/com/tcms/identity/RoleRepository.java:40
+    /// </summary>
+    public static Task<List<RolePermissionRow>> RolePermissionsAsync(this TcmsDbContext db, CancellationToken cancellationToken) =>
+        db.Database.SqlQuery<RolePermissionRow>($"""
+            SELECT role_id AS "RoleId", permission_key AS "PermissionKey"
+              FROM role_permission
+             ORDER BY permission_key
+            """).ToListAsync(cancellationToken);
+
+    /// <summary>
+    /// At most three people in <paramref name="companyId"/> holding <paramref name="permission"/>, directly or through a team,
+    /// most reachable first (a company-wide grant before a project one); REMOVED members are nobody to ask.
+    /// backend/src/main/java/com/tcms/identity/RoleAssignmentRepository.java:181
+    /// </summary>
+    public static Task<List<Guid>> GranteesAsync(
+        this TcmsDbContext db, Guid companyId, string permission, CancellationToken cancellationToken) =>
+        db.Database.SqlQuery<Guid>($"""
+            SELECT u.user_id AS "Value"
+              FROM (
+                    SELECT ra.user_id AS user_id,
+                           MIN(CASE WHEN ra.project_id IS NULL THEN 0 ELSE 1 END) AS reach
+                      FROM role_assignment ra
+                      JOIN role_permission rp ON rp.role_id = ra.role_id
+                     WHERE ra.company_id = {companyId}
+                       AND rp.permission_key = {permission}
+                       AND ra.user_id IS NOT NULL
+                     GROUP BY ra.user_id
+                     UNION ALL
+                    SELECT tm.user_id AS user_id,
+                           MIN(CASE WHEN ra.project_id IS NULL THEN 0 ELSE 1 END) AS reach
+                      FROM role_assignment ra
+                      JOIN role_permission rp ON rp.role_id = ra.role_id
+                      JOIN team_membership tm ON tm.team_id = ra.team_id
+                                             AND tm.company_id = ra.company_id
+                     WHERE ra.company_id = {companyId}
+                       AND rp.permission_key = {permission}
+                       AND ra.team_id IS NOT NULL
+                     GROUP BY tm.user_id
+                   ) u
+              JOIN company_membership cm ON cm.user_id = u.user_id
+                                        AND cm.company_id = {companyId}
+                                        AND cm.status <> 'REMOVED'
+             GROUP BY u.user_id
+             ORDER BY MIN(u.reach), u.user_id
+             LIMIT 3
+            """).ToListAsync(cancellationToken);
+
     /// <summary>The SYSTEM term. backend/src/main/java/com/tcms/identity/InstanceRoleAssignmentRepository.java:38</summary>
     public static Task<List<HeldPermissionRow>> SystemHeldPermissionsAsync(
         this TcmsDbContext db, Guid userId, CancellationToken cancellationToken) =>

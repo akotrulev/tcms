@@ -67,8 +67,8 @@ com.tcms.auth.GcraBucket	auth	ported	Tcms.Auth.Limits.GcraBucket	026 B3
 com.tcms.auth.GithubUserClient	auth	ported	Tcms.Auth.Social.GithubUserClient	through IHttpClientFactory (026 B4)
 com.tcms.auth.GithubUserClient.GithubIdentity	auth	ported	Tcms.Auth.Social.GithubIdentity	026 B4
 com.tcms.auth.GithubUserClient.VerifiedEmail	auth	dropped		a value tuple inside GithubUserClient (026 B4)
-com.tcms.auth.InvitationController	auth	pending		
-com.tcms.auth.InvitationController.AcceptRequest	auth	pending		
+com.tcms.auth.InvitationController	auth	ported	Tcms.Auth.InvitationEndpoints	(026 B5)
+com.tcms.auth.InvitationController.AcceptRequest	auth	ported	Tcms.Auth.InvitationAcceptBody	the contract body is inline (026 B5)
 com.tcms.auth.JwtConfiguration	auth	ported	Tcms.Auth.SessionTokens	the HS256 encoder and decoder live with the minting (026 B3)
 com.tcms.auth.JwtProperties	auth	ported	Tcms.Auth.JwtOptions	validated by JwtOptionsValidator (026 B3, D4)
 com.tcms.auth.KeyedBuckets	auth	ported	Tcms.Auth.Limits.KeyedBuckets	026 B3
@@ -709,9 +709,9 @@ com.tcms.execution.TrackerDefectLinkBackstop	execution	pending
 com.tcms.execution.TrackerIssueCreatedPayload	execution	pending		
 com.tcms.execution.UnmatchedTestView	execution	pending		
 com.tcms.execution.UnmatchedTests	execution	pending		
-com.tcms.identity.AdminController	identity	pending		
-com.tcms.identity.AdminDirectoryService	identity	pending		
-com.tcms.identity.AdminReach	identity	pending		
+com.tcms.identity.AdminController	identity	ported	Tcms.Identity.AdminEndpoints	/teams is B6 (026 B5)
+com.tcms.identity.AdminDirectoryService	identity	ported	Tcms.Identity.AdminDirectory	IAdminDirectory.ReachOfAsync kept; peopleById is PeopleByIdAsync (026 B5)
+com.tcms.identity.AdminReach	identity	ported	Tcms.Identity.AdminReach	widened to the seven fields (026 B5)
 com.tcms.identity.ApiToken	identity	scaffolded	Tcms.Identity.Persistence.ApiToken	mapping scaffolded (026 B1); behaviour is a later behaviour partial (B2–B8)
 com.tcms.identity.ApiTokenController	identity	pending		
 com.tcms.identity.ApiTokenIssueRequest	identity	pending		
@@ -742,11 +742,11 @@ com.tcms.identity.AssistantService.Outcome.Connected	identity	pending
 com.tcms.identity.AssistantService.Outcome.Revoked	identity	pending		
 com.tcms.identity.AssistantService.Outcome.Listed	identity	pending		
 com.tcms.identity.AssistantView	identity	pending		
-com.tcms.identity.AuditEventPageView	identity	pending		
-com.tcms.identity.AuditEventView	identity	pending		
-com.tcms.identity.AuditLogController	identity	pending		
-com.tcms.identity.AuditLogQuery	identity	pending		
-com.tcms.identity.AuditLogService	identity	pending		
+com.tcms.identity.AuditEventPageView	identity	ported	Tcms.Identity.AuditEventPage	the contract response is inline PageMeta + items (026 B5)
+com.tcms.identity.AuditEventView	identity	generated	Tcms.Http.Contract.AuditEvent	(026 B5)
+com.tcms.identity.AuditLogController	identity	ported	Tcms.Identity.AuditLogEndpoints	(026 B5)
+com.tcms.identity.AuditLogQuery	identity	ported	Tcms.Identity.AuditLogQuery	(026 B5)
+com.tcms.identity.AuditLogService	identity	ported	Tcms.Identity.AuditLogService	GateResult is Tcms.Identity.AuditTrail (026 B5)
 com.tcms.identity.CompanyEmailDomain	identity	scaffolded	Tcms.Identity.Persistence.CompanyEmailDomain	mapping scaffolded (026 B1); behaviour is a later behaviour partial (B2–B8)
 com.tcms.identity.CompanyEmailDomainRepository	identity	dropped		the DbSet inside IdentityProviderService (026 B4)
 com.tcms.identity.CompanyMembership	identity	ported	Tcms.Identity.Persistence.CompanyMembership	scaffolded mapping (composite key) + CompanyMembership.Behaviour.cs (026 B2)
@@ -758,15 +758,15 @@ com.tcms.identity.FederatedIdentityService.Claims	identity	ported	Tcms.Identity.
 com.tcms.identity.FederatedIdentityService.Resolution	identity	ported	Tcms.Identity.FederatedResolution	026 B4
 com.tcms.identity.FederatedIdentityService.Resolution.Refused	identity	ported	Tcms.Identity.FederatedResolution	nested record (026 B4)
 com.tcms.identity.FederatedIdentityService.Resolution.Resolved	identity	ported	Tcms.Identity.FederatedResolution	nested record (026 B4)
-com.tcms.identity.GranteeController	identity	pending		
-com.tcms.identity.GranteeListView	identity	pending		
-com.tcms.identity.GranteeLookupService	identity	pending		
-com.tcms.identity.GranteeView	identity	pending		
+com.tcms.identity.GranteeController	identity	ported	Tcms.Identity.GranteeEndpoints	(026 B5)
+com.tcms.identity.GranteeListView	identity	generated	Tcms.Http.Contract.GranteeList	(026 B5)
+com.tcms.identity.GranteeLookupService	identity	ported	Tcms.Identity.GranteeLookupService	findGrantees is RoleAssignmentQueries.GranteesAsync, raw SQL kept (026 B5)
+com.tcms.identity.GranteeView	identity	generated	Tcms.Http.Contract.Grantees	(026 B5)
 com.tcms.identity.HeldPermissionRow	identity	ported	Tcms.Identity.HeldPermissionRow	(026 B2)
 com.tcms.identity.IdentityConfiguration	identity	pending		
 com.tcms.identity.IdentityPeopleDirectory	identity	ported	Tcms.Identity.IdentityPeopleDirectory	implements Tcms.Project.IPeopleDirectory (026 B2)
 com.tcms.identity.IdentityProjectAccess	identity	ported	Tcms.Identity.IdentityProjectAccess	implements Tcms.Project.IProjectAccess (026 B2)
-com.tcms.identity.IdentityProjectMemberDirectory	identity	ported	Tcms.Identity.IdentityProjectMemberDirectory	implements Tcms.Project.IProjectMemberDirectory; memberIdsOf and peopleById inlined until B5 ports their owners (026 B2)
+com.tcms.identity.IdentityProjectMemberDirectory	identity	dropped		folded into Tcms.Identity.ProjectMembershipService, which implements Tcms.Project.IProjectMemberDirectory: one path (026 B5)
 com.tcms.identity.IdentityProvider	identity	scaffolded	Tcms.Identity.Persistence.IdentityProvider	mapping scaffolded (026 B1); behaviour is a later behaviour partial (B2–B8)
 com.tcms.identity.IdentityProviderController	identity	ported	Tcms.Identity.IdentityProviderEndpoints	026 B4
 com.tcms.identity.IdentityProviderController.EmailDomainsRequest	identity	ported	Tcms.Identity.EmailDomainsBody	026 B4
@@ -787,36 +787,36 @@ com.tcms.identity.IdentityProviderView	identity	ported	Tcms.Identity.IdentityPro
 com.tcms.identity.IdentityTeamDirectory	identity	ported	Tcms.Identity.IdentityTeamDirectory	implements Tcms.Project.ITeamDirectory (026 B2)
 com.tcms.identity.InstanceRoleAssignment	identity	ported	Tcms.Identity.Persistence.InstanceRoleAssignment	scaffolded mapping + InstanceRoleAssignment.Behaviour.cs; not ICompanyOwned (ERD §0.1) (026 B2)
 com.tcms.identity.InstanceRoleAssignmentRepository	identity	ported	Tcms.Identity.RoleAssignmentQueries	findSystemHeldPermissions -> SystemHeldPermissionsAsync (SqlQuery, SQL kept); findByUserId has no caller yet (026 B2)
-com.tcms.identity.InvitationMailer	identity	pending		
-com.tcms.identity.InvitationMailer.InvitationMessage	identity	pending		
-com.tcms.identity.InvitationProperties	identity	pending		
-com.tcms.identity.InvitationService	identity	pending		
-com.tcms.identity.InvitationService.Rejection	identity	pending		
-com.tcms.identity.InvitationService.AcceptOutcome	identity	pending		
-com.tcms.identity.InvitationService.Accepted	identity	pending		
-com.tcms.identity.InvitationService.Rejected	identity	pending		
-com.tcms.identity.InvitationService.IssueOutcome	identity	pending		
+com.tcms.identity.InvitationMailer	identity	ported	Tcms.Identity.IInvitationMailer	answers an InvitationDelivery rather than throwing (026 B5)
+com.tcms.identity.InvitationMailer.InvitationMessage	identity	ported	Tcms.Identity.InvitationMessage	(026 B5)
+com.tcms.identity.InvitationProperties	identity	ported	Tcms.Identity.InvitationOptions	Tcms:Invitation, InvitationOptionsValidator (D16) (026 B5)
+com.tcms.identity.InvitationService	identity	ported	Tcms.Identity.InvitationService	replaces PendingInvitationService; mail after commit through Tcms.Tenancy.Persistence.AfterCommit (026 B5)
+com.tcms.identity.InvitationService.Rejection	identity	ported	Tcms.Identity.InvitationRefusal	(026 B5)
+com.tcms.identity.InvitationService.AcceptOutcome	identity	ported	Tcms.Identity.InvitationAcceptance	(026 B5)
+com.tcms.identity.InvitationService.Accepted	identity	ported	Tcms.Identity.InvitationAcceptance.Accepted	(026 B5)
+com.tcms.identity.InvitationService.Rejected	identity	ported	Tcms.Identity.InvitationAcceptance.Refused	(026 B5)
+com.tcms.identity.InvitationService.IssueOutcome	identity	ported	Tcms.Identity.InvitationIssue	(026 B5)
 com.tcms.identity.InvitationService.InvitationPreview	identity	generated	Tcms.Http.Contract.InvitationPreview	
-com.tcms.identity.InvitationTokens	identity	pending		
-com.tcms.identity.InvitationTokens.NewToken	identity	pending		
+com.tcms.identity.InvitationTokens	identity	ported	Tcms.Identity.InvitationTokens	(026 B5)
+com.tcms.identity.InvitationTokens.NewToken	identity	ported	Tcms.Identity.InvitationToken	(026 B5)
 com.tcms.identity.IssuedApiTokenView	identity	pending		
 com.tcms.identity.IssuedAssistantView	identity	pending		
-com.tcms.identity.MailConfiguration	identity	pending		
-com.tcms.identity.MailConfiguration.UnconfiguredInvitationMailer	identity	pending		
+com.tcms.identity.MailConfiguration	identity	dropped		the mailer choice is a factory in AddTcmsIdentity on MailOptions.IsConfigured (Tcms:Mail) (026 B5)
+com.tcms.identity.MailConfiguration.UnconfiguredInvitationMailer	identity	ported	Tcms.Identity.UnconfiguredInvitationMailer	(026 B5)
 com.tcms.identity.MeAssistantsController	identity	pending		
 com.tcms.identity.MembershipInvitation	identity	scaffolded	Tcms.Identity.Persistence.MembershipInvitation	mapping scaffolded (026 B1); not ICompanyOwned: on the ERD §0.1 RLS exception list, its NOT NULL company_id is the company it admits to (026 D10)
-com.tcms.identity.MembershipInvitationRepository	identity	pending		
-com.tcms.identity.MembershipInviteService	identity	pending		
-com.tcms.identity.MembershipInviteService.Invite	identity	pending		
-com.tcms.identity.MembershipInviteService.Invite.Forbidden	identity	pending		
-com.tcms.identity.MembershipInviteService.Invite.Invalid	identity	pending		
-com.tcms.identity.MembershipInviteService.Invite.Unchanged	identity	pending		
-com.tcms.identity.MembershipInviteService.Invite.Invited	identity	pending		
-com.tcms.identity.MembershipRemovalService	identity	pending		
-com.tcms.identity.MembershipRemovalService.Removal	identity	pending		
-com.tcms.identity.MembershipRemovalService.Removal.Forbidden	identity	pending		
-com.tcms.identity.MembershipRemovalService.Removal.SelfRemoval	identity	pending		
-com.tcms.identity.MembershipRemovalService.Removal.Removed	identity	pending		
+com.tcms.identity.MembershipInvitationRepository	identity	dropped		the DbSet (026 B5)
+com.tcms.identity.MembershipInviteService	identity	ported	Tcms.Identity.MembershipInviteService	(026 B5)
+com.tcms.identity.MembershipInviteService.Invite	identity	ported	Tcms.Identity.MembershipInvite	(026 B5)
+com.tcms.identity.MembershipInviteService.Invite.Forbidden	identity	ported	Tcms.Identity.MembershipInvite.Forbidden	(026 B5)
+com.tcms.identity.MembershipInviteService.Invite.Invalid	identity	ported	Tcms.Identity.MembershipInvite.Invalid	(026 B5)
+com.tcms.identity.MembershipInviteService.Invite.Unchanged	identity	ported	Tcms.Identity.MembershipInvite.Unchanged	(026 B5)
+com.tcms.identity.MembershipInviteService.Invite.Invited	identity	ported	Tcms.Identity.MembershipInvite.Invited	(026 B5)
+com.tcms.identity.MembershipRemovalService	identity	ported	Tcms.Identity.MembershipRemovalService	(026 B5)
+com.tcms.identity.MembershipRemovalService.Removal	identity	ported	Tcms.Identity.MembershipRemoval	an enum: no outcome carries data (026 B5)
+com.tcms.identity.MembershipRemovalService.Removal.Forbidden	identity	dropped		the MembershipRemoval.Forbidden member (026 B5)
+com.tcms.identity.MembershipRemovalService.Removal.SelfRemoval	identity	dropped		the MembershipRemoval.SelfRemoval member (026 B5)
+com.tcms.identity.MembershipRemovalService.Removal.Removed	identity	dropped		the MembershipRemoval.Removed member (026 B5)
 com.tcms.identity.MembershipStatus	identity	ported	Tcms.Identity.Persistence.MembershipStatus	string constants over the scaffolded column (026 B2)
 com.tcms.identity.OrgChartAssignmentView	identity	pending		
 com.tcms.identity.OrgChartController	identity	pending		
@@ -835,8 +835,8 @@ com.tcms.identity.PermissionEvaluator.MemoKey.Scope	identity	ported	Tcms.Identit
 com.tcms.identity.PermissionQualifier	identity	ported	Tcms.Identity.PermissionQualifier	enum + PermissionQualifiers (Strongest, NarrowedBy, OfStored) (026 B2)
 com.tcms.identity.PermissionRepository	identity	dropped		the catalogue is compiled in (D22); nothing reads the permission table at run time (026 B2)
 com.tcms.identity.PermissionSet	identity	ported	Tcms.Identity.PermissionSet	(026 B2)
-com.tcms.identity.ProjectMemberController	identity	pending		
-com.tcms.identity.ProjectMembershipService	identity	pending		
+com.tcms.identity.ProjectMemberController	identity	ported	Tcms.Identity.ProjectMemberEndpoints	(026 B5)
+com.tcms.identity.ProjectMembershipService	identity	ported	Tcms.Identity.ProjectMembershipService	also the IProjectMemberDirectory, the one path to the answer (026 B5)
 com.tcms.identity.ProviderSecretProperties	identity	ported	Tcms.Identity.ProviderSecretOptions	Tcms:Auth:ProviderSecretKey, required (026 B4)
 com.tcms.identity.ProviderSecrets	identity	ported	Tcms.Identity.ProviderSecrets	AES-256-GCM, nonce ‖ cipher ‖ tag (026 B4)
 com.tcms.identity.Role	identity	ported	Tcms.Identity.Persistence.Role	scaffolded mapping + Role.Behaviour.cs: the eight built-in ids (026 B2)
@@ -847,26 +847,26 @@ com.tcms.identity.RoleAssignmentRepository.HeldCompanyWide	identity	pending
 com.tcms.identity.RoleAssignmentRepository.CompanyRoleName	identity	pending		
 com.tcms.identity.RoleAssignmentRepository.InheritedRoleName	identity	ported	Tcms.Identity.InheritedRoleName	(026 B2)
 com.tcms.identity.RoleAssignmentRepository.ProjectRoleName	identity	ported	Tcms.Identity.ProjectRoleName	(026 B2)
-com.tcms.identity.RoleAssignmentView	identity	pending		
-com.tcms.identity.RoleGrantRequest	identity	pending		
-com.tcms.identity.RoleGrantService	identity	pending		
-com.tcms.identity.RoleGrantService.Grant	identity	pending		
-com.tcms.identity.RoleGrantService.Grant.NotFound	identity	pending		
-com.tcms.identity.RoleGrantService.Grant.Forbidden	identity	pending		
-com.tcms.identity.RoleGrantService.Grant.Invalid	identity	pending		
-com.tcms.identity.RoleGrantService.Grant.Existing	identity	pending		
-com.tcms.identity.RoleGrantService.Grant.Created	identity	pending		
-com.tcms.identity.RoleGrantService.Revoke	identity	pending		
-com.tcms.identity.RoleGrantService.Revoke.NotFound	identity	pending		
-com.tcms.identity.RoleGrantService.Revoke.Forbidden	identity	pending		
-com.tcms.identity.RoleGrantService.Revoke.Invalid	identity	pending		
-com.tcms.identity.RoleGrantService.Revoke.Revoked	identity	pending		
-com.tcms.identity.RoleGrantService.SelfLockout	identity	pending		
-com.tcms.identity.RoleRepository	identity	pending		
-com.tcms.identity.RoleRepository.RolePermission	identity	pending		
+com.tcms.identity.RoleAssignmentView	identity	generated	Tcms.Http.Contract.RoleAssignment	rendered by RoleAssignmentRendering (026 B5)
+com.tcms.identity.RoleGrantRequest	identity	generated	Tcms.Http.Contract.RoleAssignmentInput	(026 B5)
+com.tcms.identity.RoleGrantService	identity	ported	Tcms.Identity.RoleGrantService	(026 B5)
+com.tcms.identity.RoleGrantService.Grant	identity	ported	Tcms.Identity.RoleGrant	(026 B5)
+com.tcms.identity.RoleGrantService.Grant.NotFound	identity	ported	Tcms.Identity.RoleGrant.NotFound	(026 B5)
+com.tcms.identity.RoleGrantService.Grant.Forbidden	identity	ported	Tcms.Identity.RoleGrant.Forbidden	(026 B5)
+com.tcms.identity.RoleGrantService.Grant.Invalid	identity	ported	Tcms.Identity.RoleGrant.Invalid	(026 B5)
+com.tcms.identity.RoleGrantService.Grant.Existing	identity	ported	Tcms.Identity.RoleGrant.Existing	(026 B5)
+com.tcms.identity.RoleGrantService.Grant.Created	identity	ported	Tcms.Identity.RoleGrant.Created	(026 B5)
+com.tcms.identity.RoleGrantService.Revoke	identity	ported	Tcms.Identity.RoleRevocation	an enum: no outcome carries data (026 B5)
+com.tcms.identity.RoleGrantService.Revoke.NotFound	identity	dropped		the RoleRevocation.NotFound member (026 B5)
+com.tcms.identity.RoleGrantService.Revoke.Forbidden	identity	dropped		the RoleRevocation.Forbidden member (026 B5)
+com.tcms.identity.RoleGrantService.Revoke.Invalid	identity	dropped		RoleRevocation.SelfLockout: the only Invalid the Java raised (026 B5)
+com.tcms.identity.RoleGrantService.Revoke.Revoked	identity	dropped		the RoleRevocation.Revoked member (026 B5)
+com.tcms.identity.RoleGrantService.SelfLockout	identity	dropped		the RoleRevocation.SelfLockout member; rolled back by the transaction, not an exception (026 B5)
+com.tcms.identity.RoleRepository	identity	dropped		the DbSet; findPermissionsByRoleIds is RoleAssignmentQueries.RolePermissionsAsync (026 B5)
+com.tcms.identity.RoleRepository.RolePermission	identity	ported	Tcms.Identity.RolePermissionRow	(026 B5)
 com.tcms.identity.RoleScope	identity	ported	Tcms.Identity.Persistence.RoleScope	string constants over the scaffolded column (026 B2)
-com.tcms.identity.RoleView	identity	pending		
-com.tcms.identity.SmtpInvitationMailer	identity	pending		
+com.tcms.identity.RoleView	identity	generated	Tcms.Http.Contract.Role	(026 B5)
+com.tcms.identity.SmtpInvitationMailer	identity	ported	Tcms.Identity.SmtpInvitationMailer	MailKit; no TLS/AUTH, as the Java default (D37) (026 B5)
 com.tcms.identity.SocialIdentityService	identity	ported	Tcms.Identity.SocialIdentityService	026 B4
 com.tcms.identity.SocialIdentityService.Claims	identity	ported	Tcms.Identity.SocialClaims	declared by 026 Q2
 com.tcms.identity.SocialIdentityService.LoginResolution	identity	ported	Tcms.Identity.SocialLoginResolution	declared by 026 Q2
@@ -904,12 +904,12 @@ com.tcms.identity.TeamWriteService.Outcome.Updated	identity	pending
 com.tcms.identity.TeamWriteService.Outcome.Deleted	identity	pending		
 com.tcms.identity.UserIdentity	identity	scaffolded	Tcms.Identity.Persistence.UserIdentity	mapping scaffolded (026 B1); behaviour is a later behaviour partial (B2–B8)
 com.tcms.identity.UserIdentityRepository	identity	dropped		the IFederatedAccounts port over the DbSet (026 B4)
-com.tcms.identity.UserInvitationRequest	identity	pending		
-com.tcms.identity.UserInvitationView	identity	pending		
+com.tcms.identity.UserInvitationRequest	identity	generated	Tcms.Http.Contract.UserInvitationInput	(026 B5)
+com.tcms.identity.UserInvitationView	identity	generated	Tcms.Http.Contract.UserInvitation	(026 B5)
 com.tcms.identity.UserSocialIdentity	identity	scaffolded	Tcms.Identity.Persistence.UserSocialIdentity	mapping scaffolded (026 B1); behaviour is a later behaviour partial (B2–B8)
 com.tcms.identity.UserSocialIdentityRepository	identity	dropped		the DbSet inside SocialIdentityService (026 B4)
 com.tcms.identity.UserStatus	identity	ported	Tcms.Identity.Persistence.UserStatus	string constants over the scaffolded column (026 B2)
-com.tcms.identity.UserView	identity	pending		
+com.tcms.identity.UserView	identity	generated	Tcms.Http.Contract.User	(026 B5)
 com.tcms.integration.ChannelConfig	integration	pending		
 com.tcms.integration.ChannelTarget	integration	pending		
 com.tcms.integration.EmailNotificationAdapter	integration	pending		
@@ -1097,7 +1097,7 @@ com.tcms.project.ProjectEdit.Outcome.Invalid	project	pending
 com.tcms.project.ProjectEdit.Outcome.Valid	project	pending		
 com.tcms.project.ProjectKeys	project	pending		
 com.tcms.project.ProjectKeys.Allocation	project	generated	Tcms.Http.Contract.Allocation	
-com.tcms.project.ProjectMemberDirectory	project	ported	Tcms.Project.IProjectMemberDirectory	implemented by Tcms.Identity.IdentityProjectMemberDirectory (026 B2)
+com.tcms.project.ProjectMemberDirectory	project	ported	Tcms.Project.IProjectMemberDirectory	implemented by Tcms.Identity.ProjectMembershipService (026 B2, folded by B5)
 com.tcms.project.ProjectRepo	project	scaffolded	Tcms.Project.Persistence.ProjectRepo	mapping scaffolded (026 B1), the Java name kept by TcmsPluralizer (025 D29)
 com.tcms.project.ProjectRepoController	project	pending		
 com.tcms.project.ProjectRepoInput	project	pending		

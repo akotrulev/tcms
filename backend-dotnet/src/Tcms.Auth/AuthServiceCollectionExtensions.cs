@@ -87,7 +87,6 @@ public static class AuthServiceCollectionExtensions
             })
             .ConfigureHttpClient((provider, client) =>
                 client.Timeout = provider.GetRequiredService<IOptions<OidcOptions>>().Value.ReadTimeout);
-        services.AddSingleton<ChildScopes>();
         services.AddSingleton<OidcDiscovery>();
         services.AddSingleton<OidcClient>();
         services.AddSingleton<OidcIdTokenVerifier>();

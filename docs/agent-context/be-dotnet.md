@@ -2,9 +2,9 @@
 # be-dotnet — orientation cache
 
 **Last verified:** 2026-12-17
-**Baseline commit:** `f5fdd4a3` (026 B3) + plan 026 B4 (queue-committed after it): SSO, LDAP, social sign-in, providers
+**Baseline commit:** `b69a330b` (026 B4) + plan 026 B5 (queue-committed after it): invitations, users, grants, members, audit log
 **Fingerprints (sha256, first 12):** `backend-dotnet/global.json` d0f5d4db736c ·
-`backend-dotnet/Directory.Build.props` dcd495929003 · `backend-dotnet/Directory.Packages.props` 11d33ece49c1
+`backend-dotnet/Directory.Build.props` dcd495929003 · `backend-dotnet/Directory.Packages.props` 8891a0ad42da
 
 Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-dotnet-backend-foundation.md`
 (§4, D5–D18) outrank it. `backend/` is the Java backend — not this agent's tree.
@@ -26,6 +26,7 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
 - 026 B4: `Microsoft.IdentityModel.Protocols.OpenIdConnect` 8.25.0 and `Novell.Directory.Ldap.NETStandard` 4.1.0
   (Tcms.Auth). **Not System.DirectoryServices.Protocols** (plan 026 D31): its macOS libldap cannot be told to trust a
   configured CA for LDAPS; Novell's managed `SslStream` path takes a validation callback.
+- 026 B5: `MailKit` 5.1.1 (Tcms.Identity), beside the existing `MimeKit` 5.1.1 pin.
 
 ## Build, run & test (from `backend-dotnet/`)
 - `dotnet build Tcms.slnx` — warnings are errors; `dotnet format Tcms.slnx --verify-no-changes`.
@@ -94,14 +95,37 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   `OutboundFailure`), `Sso/` (`ProviderResolution` over `tcms_resolve_identity_provider`, `SsoLoginService`,
   `SsoEndpoints`), `Ldap/` (`LdapOptions` ← `Tcms:Auth:Ldap` incl. `TrustedCaFile`, `LdapDirectory`, `LdapValues`,
   `BindThrottle`, `LdapLoginService`, `LdapEndpoints`), `Social/` (`SocialOptions` ← `Tcms:Auth:Social`,
-  `GithubUserClient`, `SocialLoginService` (scoped), `SocialEndpoints` incl. `/me/social-identities`), `ChildScopes`
-  (`InInstanceAsync`/`InCompanyAsync` — the D24 child scope as a singleton seam), `SsoLoginAttemptPurge` +
+  `GithubUserClient`, `SocialLoginService` (scoped), `SocialEndpoints` incl. `/me/social-identities`), `Tcms.Tenancy.ChildScopes`
+  (`InInstanceAsync`/`InCompanyAsync` — the D24 child scope as a singleton seam; moved to Tenancy by B5), `SsoLoginAttemptPurge` +
   hosted `SsoLoginAttemptPurgeService`. Every outbound call: `IHttpClientFactory.CreateClient(OidcHttp.ClientName)`
   (one named client, `SocketsHttpHandler` primary — the test CA's `TrustInHttpClients` needs that — redirects off,
   no retries). Identity: `ProviderSecrets` (AES-GCM, `Tcms:Auth:ProviderSecretKey` required), `IdentityProviderService`
   + `IdentityProviderEndpoints`, `FederatedIdentityService` over internal `IFederatedAccounts`, `SocialIdentityService`.
   `Persistence/ProviderKind` (string constants) — the contract enum is `IdentityProviderKind`; `Identity.Persistence.
   IdentityProvider` collides with `Http.Contract.IdentityProvider`: alias one. Tenancy: `AuditEvent.Record(...)`.
+- People and access (026 B5), `src/Tcms.Identity/`: `AdminDirectory` (concrete, also `IAdminDirectory`):
+  - `ReachOfAsync` returns `AdminReach`, the seven fields plus `MayStaff`/`MaySee`.
+  - `ListUsersAsync`, `ListRolesAsync`, `ListRoleAssignmentsAsync`, `ViewOfAsync`.
+  - `PeopleByIdAsync`: the one people map, including REMOVED members.
+  - Grants render through `RoleAssignmentRendering`.
+- Write services: `MembershipInviteService`, `MembershipRemovalService`, `RoleGrantService` (outcomes `RoleGrant`,
+  `RoleRevocation`), `GranteeLookupService`, `AuditLogService` (`AuditLogQuery`, `AuditTrail`, `AuditEventPage`).
+- `ProjectMembershipService` is also `IProjectMemberDirectory`: one path to the answer.
+- Endpoints: `MapAdminEndpoints`, `MapGranteeEndpoints`, `MapProjectMemberEndpoints`, `MapAuditLogEndpoints`, and
+  `Tcms.Auth.MapInvitationEndpoints`.
+- Invitations: `InvitationService` (concrete, also `IInvitationService`; `Delivered()` is what `emailed` reads, D36).
+  - `InvitationTokens`: a SHA-256 hex digest is stored.
+  - Mailers: `IInvitationMailer` is `SmtpInvitationMailer` (MailKit, plain SMTP, D37) or
+    `UnconfiguredInvitationMailer`, chosen on `MailOptions.IsConfigured`.
+  - Options: `InvitationOptions` from `Tcms:Invitation` (`Validity` is a TimeSpan, D38); `MailOptions` from
+    `Tcms:Mail`.
+  - `IdentityTelemetry`: span `identity.invitation.send`, counter `tcms.identity.invitation.sent{outcome}`.
+- After-commit work: `Tcms.Tenancy.Persistence.AfterCommit`, a scoped EF transaction interceptor.
+  - `RunAsync(db, work, ct)` runs at once with no transaction; otherwise it runs on `CommitAsync` and is dropped on
+    rollback.
+  - A synchronous `Commit` with work queued throws.
+- `Tcms.Http.ContractEnum.Parse<T>(wire)` maps a stored string to a generated enum by its wire name.
+- `Tcms.Http.Contract.AuditEvent` collides with `Tcms.Tenancy.Persistence.AuditEvent`: alias one.
 - Permissions on endpoints: `.RequirePermission("<key>")` (`Tcms.Identity.PermissionEndpoints`; 404 without
   `project:read` on a `{projectId}` route, else 403 at PROJECT/COMPANY/SYSTEM, D28). `Tcms.Project` cannot call it.
 - API tokens: `Tcms.Tenancy.TokenContext`/`ITokenContext`/`ApiTokenPrincipal` (scoped, set once); the evaluator caps by
@@ -187,6 +211,11 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   `--profile dotnet up` also starts the default services.
 - Coverage for Tenancy merges the unit and the filtered integration run; exclude the `[GeneratedRegex]` class
   (`-classfilters:"-System.Text.RegularExpressions.Generated*"`).
+- MailKit's `SecureSocketOptions.Auto` upgrades onto any advertised STARTTLS. GreenMail advertises it with a private
+  certificate, so every send failed; the mailer uses `None` (D37).
+- A `dotnet build` analyzer error such as `NUnit2009` has a mixed-case id. Grep the build output for `error`, not
+  `error [A-Z0-9]+`, or a red test build reads as green.
+- `FullyQualifiedName~Grantee` also catches Q4's `OrgChartEndpointTests.TheGaps_Should_CountNoInvitedGrantee…`.
 - .NET 10 `BackgroundService.StartAsync` runs `ExecuteAsync` off-thread: await `ExecuteTask.WaitAsync(timeout)`,
   never assume it completed synchronously.
 
@@ -202,3 +231,4 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
 - 2026-12-17 · BUILD (026 B2) · identity core + permission evaluator; Project ports; Q1's 4 DotnetOnly classes green (58); 118 unit tests; 85.2% branches.
 - 2026-12-17 · BUILD (026 B3) · auth pipeline, sessions, API-token auth + evaluator ceiling, RequirePermission, Java limiters; Q1 green but D12's 31 on 501; 84.1% branches.
 - 2026-12-17 · BUILD (026 B4) · SSO/LDAP(Novell, D31)/social sign-in, provider admin + secrets, purge job; Q2 86/86; monotonic ids (D35); 81.6% branches.
+- 2026-12-17 · BUILD (026 B5) · invitations (hashed tokens, MailKit after commit, AfterCommit), users, roles, grants, grantees, members, audit log; ChildScopes → Tenancy; B5 filter 162/173 (11 × 501), B4 86/86; 82.0% branches.

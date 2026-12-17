@@ -10,6 +10,7 @@ using Tcms.Http.Telemetry;
 using Tcms.Identity;
 using Tcms.Identity.Persistence;
 using Tcms.Tenancy.Persistence;
+using Tcms.Tenancy;
 
 namespace Tcms.Auth.Sso;
 

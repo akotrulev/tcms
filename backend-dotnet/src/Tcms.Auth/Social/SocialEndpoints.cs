@@ -6,6 +6,7 @@ using Tcms.Http;
 using Tcms.Http.Contract;
 using Tcms.Identity;
 using Tcms.Identity.Persistence;
+using Tcms.Tenancy;
 
 namespace Tcms.Auth.Social;
 

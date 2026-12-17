@@ -17,7 +17,7 @@ public static class TenancyServiceCollectionExtensions
 {
     /// <summary>
     /// The company context and the API-token context, <see cref="TcmsDbContext"/> over the <c>tcms_app</c> pool with the company
-    /// interceptor, the outbox (producer, dispatcher, its hosted loop and <see cref="OutboxOptions"/> from
+    /// interceptor and <see cref="AfterCommit"/>, <see cref="ChildScopes"/>, the outbox (producer, dispatcher, its hosted loop and <see cref="OutboxOptions"/> from
     /// <c>Tcms:Outbox</c>, validated on start), the company job scope and display keys, and Npgsql's spans (named by
     /// <see cref="NpgsqlSpanNames"/>) and metrics for <c>AddTcmsTelemetry()</c>'s providers. Reads
     /// <see cref="TcmsConnectionStrings.App"/>, which the host binds and validates. Expects <see cref="TimeProvider"/>
@@ -30,6 +30,8 @@ public static class TenancyServiceCollectionExtensions
         services.AddScoped<TokenContext>();
         services.AddScoped<ITokenContext>(provider => provider.GetRequiredService<TokenContext>());
         services.AddScoped<CompanyConnectionInterceptor>();
+        services.AddScoped<AfterCommit>();
+        services.TryAddSingleton<ChildScopes>();
         services.AddSingleton(provider =>
             new NpgsqlDataSourceBuilder(provider.GetRequiredService<IOptions<TcmsConnectionStrings>>().Value.App)
                 .ConfigureTracing(tracing => tracing
@@ -39,7 +41,8 @@ public static class TenancyServiceCollectionExtensions
         services.AddSingleton<DbDataSource>(provider => provider.GetRequiredService<NpgsqlDataSource>());
         services.AddDbContext<TcmsDbContext>((provider, options) => options
             .UseNpgsql(provider.GetRequiredService<NpgsqlDataSource>())
-            .AddInterceptors(provider.GetRequiredService<CompanyConnectionInterceptor>())
+            .AddInterceptors(
+                provider.GetRequiredService<CompanyConnectionInterceptor>(), provider.GetRequiredService<AfterCommit>())
             .ReplaceService<IModelCacheKeyFactory, TcmsModelCacheKeyFactory>());
         services.RegisterModule(typeof(TcmsDbContext).Assembly);
         services.AddOptions<OutboxOptions>().BindConfiguration(OutboxOptions.SectionName).ValidateOnStart();

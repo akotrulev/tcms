@@ -44,13 +44,15 @@ tests, red on `501` only; `UnknownPathTests` green; the `dotnet` compose profile
 B4 (2026-12-17): SSO (OIDC + PKCE), directory sign-in (LDAP over Novell, D31), GitHub/GitLab/Google sign-in and
 linking, provider administration and AES-GCM provider secrets are ported — 15 operations; Q2 is green on .NET (86/86);
 the attempt purge is a hosted job; ids are monotonic (D35) and the .NET harness no longer follows redirects (D33).
-Next: B5; every task runs one after another. Built but unverified: LDAP StartTLS and `objectGUID` subjects, GitLab and
+B5 (2026-12-17): invitations (hashed tokens, MailKit after commit through `AfterCommit`), users, roles, grants,
+grantees, project members and the audit log are ported (12 operations). Q3 is green on .NET but for D17's ten and one
+Q4 org-chart test, all red on `501` only. `emailed` means the mail left (D36); there is no SMTP TLS/AUTH yet (D37).
+Next: B6; every task runs one after another. Built but unverified: LDAP StartTLS and `objectGUID` subjects, GitLab and
 Google against real issuers (B4); OTLP export from a deployed container (only the
-in-process host has exported; 033 owns production export); invitation mail from .NET code (none sends yet); Q4's two
+in-process host has exported; 033 owns production export); production SMTP from .NET (D37, the cutover adds STARTTLS/AUTH); Q4's two
 `Awaits-030` tests have run only against Java; Q5's 7 DotnetOnly tests (`ProjectKeysTests`, the key-counter sweep) have
 never run against Java; Q6's `Awaits-*` tests have run only against Java; Q7's assertions past the first verb run have
-never executed (no verb exists before B9); B2's role-name query and people/team/project-member directories ran
-once in a deleted probe, and no kept test reaches them until B5/B7.
+never executed (no verb exists before B9); B2's role-name query and team directory ran once in a deleted probe, and no kept test reaches them until B6/B7.
 Precondition met: plan 025 is filed and its G1 was green (`docs/plans/implemented/025-dotnet-backend-foundation.md`
 Status, "Starting facts for plan 2"). The Java backend at `1564e33d` and its tests are the specification. It is not
 edited by any task here.
@@ -628,6 +630,33 @@ made") was not enforced.
 - Reading 2, **chosen**: RFC 9562 §6.2. An id that would not sort after the previous one is the previous one plus one,
   counted across the 74 random bits under a lock. Version and variant are kept, and so is the millisecond until the
   counter carries.
+
+**D36 — `emailed` means the mail left, not "a relay is configured" (B5, 2026-12-17).** The Java answered
+`emailed = issued && mailer.isConfigured()`, decided before the mail is sent: a relay that refuses the connection still
+said `emailed: true`. B5's prompt states the failure case as "logged, `emailed: false`, and the invitation stays issued
+and redeemable".
+- Reading 1, the Java's formula. Rejected: the admin would be told that a message that never left was sent, and the
+  person would never learn they were invited.
+- Reading 2, **chosen**: `emailed` is `InvitationService.Delivered(companyId, userId)`, true only when MailKit's send
+  returned for this scope's invitation. Unconfigured, failed and nothing-minted all answer `false`. No Q3 test runs a
+  dead relay through `POST /users`, so the two readings differ on no test.
+
+**D37 — The SMTP mailer speaks neither STARTTLS nor AUTH (B5, 2026-12-17).** The Java sends plain SMTP unless
+`spring.mail.properties.mail.smtp.starttls.*` and a username/password are set. Production sets them all
+(`deploy/compose.prod.yaml`: 587, STARTTLS required, AUTH, 10 s timeouts). D16 binds only `Tcms:Mail:Host`/`Port`.
+MailKit's `SecureSocketOptions.Auto` upgrades onto any advertised STARTTLS, and GreenMail advertises it with a private
+certificate, so every send failed the handshake and no Q3 mail arrived.
+- Reading 1, add `Tcms:Mail:StartTls`/`Username`/`Password` now. Rejected: nothing in this plan consumes them, and a
+  knob no test proves is an unset one.
+- Reading 2, **chosen**: `SecureSocketOptions.None`, the Java default without those properties. **The cutover plan
+  must add** STARTTLS-required, credentials and timeouts before .NET sends production mail.
+
+**D38 — `Tcms:Invitation:Validity` is a .NET `TimeSpan`, not ISO-8601 (B5, 2026-12-17).** D16 writes the default as
+`P7D`, the Java `Duration`'s form. The configuration binder reads `TimeSpan` as `d.hh:mm:ss` (`7.00:00:00`) and
+refuses `P7D`.
+- Reading 1, a custom ISO converter. Rejected: no setting in the repository uses it.
+- Reading 2, **chosen**: the binder's format. The default is 7 days; `InvitationOptionsValidator` refuses a
+  non-positive value at start-up.
 
 ## Open questions
 
@@ -1420,6 +1449,72 @@ B3's and B4's gate filters, the coverage floor over the files B5 touched, `check
   gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
   wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
 - **Not in B5:** teams and API tokens (B6).
+- **As built (2026-12-17):** All twelve operations are mapped in `TcmsApp.cs` before `MapContractStubs`, which skips
+  them:
+  - `Tcms.Identity.AdminEndpoints`: `/users` ×3, `/roles`, `/role-assignments` ×3.
+  - `GranteeEndpoints`, `ProjectMemberEndpoints` and `AuditLogEndpoints`.
+  - `Tcms.Auth.InvitationEndpoints`: the two `/auth/invitations` operations.
+
+  **Services:**
+  - `InvitationService` (`IInvitationService`) replaces the deleted `Pending/PendingInvitationService`:
+    - Tokens: `InvitationTokens` makes 32 CSPRNG bytes, base64url, stored as a SHA-256 hex digest.
+    - Redemption runs in child scopes through `ChildScopes`. It lives in `Tcms.Tenancy` now, moved from `Tcms.Auth` so
+      Identity can reuse it.
+    - It adds `MembershipInvitation.Issue/IsRedeemable/Consume`.
+  - `MembershipInviteService`, `MembershipRemovalService`, `RoleGrantService` (outcomes: `RoleGrant`, `RoleRevocation`),
+    `GranteeLookupService` and `AuditLogService` (`AuditLogQuery`, `AuditTrail`, `AuditEventPage`).
+  - `ProjectMembershipService` replaces `IdentityProjectMemberDirectory`. It is also the `IProjectMemberDirectory`, so
+    there is one path to the answer.
+  - `AdminDirectory` is widened:
+    - `AdminReach` now has the Java's seven fields, plus `MayStaff`/`MaySee`.
+    - New methods: `ListUsersAsync`, `ListRolesAsync`, `ListRoleAssignmentsAsync`, `ViewOfAsync`, `PeopleByIdAsync`,
+      rendered through `RoleAssignmentRendering`.
+  - `RoleAssignmentQueries` gains `RolePermissionsAsync` (RoleRepository.java:40) and `GranteesAsync`
+    (RoleAssignmentRepository.java:181). Both keep the raw SQL.
+  - `Tcms.Http.ContractEnum.Parse<T>` maps a wire name to a generated enum. `ContractPermissions` uses it.
+
+  **Mail:**
+  - `Tcms.Tenancy.Persistence.AfterCommit` is a scoped EF transaction interceptor: work queued inside a transaction
+    runs on `CommitAsync` and is dropped on rollback; with no transaction, it runs at once.
+  - `SmtpInvitationMailer` (MailKit 5.1.1, plain SMTP, D37) or `UnconfiguredInvitationMailer` is chosen on
+    `MailOptions.IsConfigured`.
+  - Options: `InvitationOptions` and `MailOptions` with validators and `ValidateOnStart`. Validity is a `TimeSpan`
+    (D38). `emailed` means the mail left (D36).
+
+  **Signals:**
+  - Span `identity.invitation.send` (`tcms.company.id`, `tcms.user.id`, `outcome`; Error status on a failed send).
+  - Counter `tcms.identity.invitation.sent{outcome=sent|failed|unconfigured}`.
+  - `[LoggerMessage]` decision logs, with no address and no link.
+
+  **Unit tests** (Tcms.Identity.UnitTests 257, up 59):
+  - `InvitationTokensTests`, `InvitationOptionsTests`, `MailOptionsTests`, `InvitationMailTextTests`.
+  - `MembershipInviteValidationTests`, `AdminReachTests`, `RoleGrantScopeTests`, `AuditLogQueryTests`,
+    `MembershipInvitationBehaviourTests`.
+  - Tcms.Http.UnitTests 102 (`ContractEnumTests`).
+
+  **Gate:**
+  - Build: 0 warnings. Format: exit 0.
+  - Unit tests: Identity, Http, Auth, Tenancy and Server all green; ArchitectureTests 37/37.
+  - The B5 filter (`&TestCategory!~Awaits`): **162 passed / 11 failed of 173**.
+    - D17's ten fail on `GET /projects` or `GET /teams` `501`.
+    - The eleventh is Q4's `OrgChartEndpointTests.TheGaps_Should_CountNoInvitedGrantee…`, caught by `~Grantee` in its
+      method name. It fails on `GET /org-chart` `501` and is B6's.
+  - B3's filter: 270 passed / 153 failed of 423. Every red is a `501` (checked in the TRX: zero non-501 reds):
+    - Q1's B7 classes.
+    - Q4's B6 classes.
+    - D17's.
+    - `ProjectMemberEndpointTests`' two Awaits-030 tests, which that filter does not exclude.
+
+    `AuthEndpointTests`' and `SignInLockoutTests`' invitation cases are green.
+  - B4's filter: **86/86**.
+  - Coverage: unit runs plus the B5 integration filter (with `AuthEndpointTests` and `SignInLockout`), merged over the
+    B5 files: **82.0% branches (355/433)**.
+  - `check.py`: ok. 63 ledger rows moved; `IdentityProjectMemberDirectory` is `dropped` (folded).
+
+  **Built but unverified:**
+  - A mail failure *during* `POST /users`: only the service-level dead-relay test runs one.
+  - Production SMTP (D37).
+  - The SYNC-commit guard in `AfterCommit`, which throws if queued work meets a synchronous `Commit`.
 
 ### B6 — Teams, the org chart, API tokens and assistants
 
@@ -1615,85 +1710,9 @@ later task shares one solution and one build tree.
 | B9 | `be` | `be-dotnet` | B8 | — | ~135k |
 | G1 | `be` | `be-dotnet` | B9, O1 | — | ~120k |
 
-Landed: O1 (2026-12-16), O2 (2026-12-16), B1 (2026-12-17), Q1 (2026-12-17), Q2 (2026-12-17), Q3 (2026-12-17), Q4 (2026-12-17), Q5 (2026-12-17), Q6 (2026-12-17), Q7 (2026-12-17), B2 (2026-12-17), B3 (2026-12-17), B4 (2026-12-17). Every prompt below is live.
+Landed: O1 (2026-12-16), O2 (2026-12-16), B1 (2026-12-17), Q1 (2026-12-17), Q2 (2026-12-17), Q3 (2026-12-17), Q4 (2026-12-17), Q5 (2026-12-17), Q6 (2026-12-17), Q7 (2026-12-17), B2 (2026-12-17), B3 (2026-12-17), B4 (2026-12-17), B5 (2026-12-17). Every prompt below is live.
 
 ---
-
-### B5 — Invitations, users, roles, grants, project members and the audit log (be-dotnet, be)
-
-````
-Depends on: B4
-Agent: be-dotnet · Stack: be
-
-You are `be-dotnet`. Task B5 of docs/plans/026-dotnet-port-identity-and-access.md: the people-and-access
-administration endpoints and invitation mail.
-
-Read, in this order:
-1. CLAUDE.md, then docs/agent-context/be-dotnet.md.
-2. The plan: §4 (B5's signals), §5 (Mail), task B5, D16, D17, and "Close-out — every task". B3's As built
-   (RequirePermission), Q3's As built.
-3. Q3's tests in tests/Tcms.IntegrationTests/Identity/ (RoleGrant, UserInvitation, UserInvitationDelivery,
-   UserRemoval, InvitationService, InvitationMail, Grantee, ProjectMember, AuditLogRead) and Harness/MailFixture,
-   InvitationFlow; src/Tcms.Identity/IInvitationService.cs and Pending/PendingInvitationService.cs.
-4. The Java, as you port each: backend/src/main/java/com/tcms/identity/InvitationService, MembershipInviteService,
-   InvitationTokens, InvitationMailer, SmtpInvitationMailer, MailConfiguration, InvitationProperties,
-   AdminDirectoryService, AdminController, MembershipRemovalService, RoleGrantService, GranteeLookupService,
-   GranteeController, ProjectMembershipService, ProjectMemberController, AuditLogService, AuditLogController;
-   auth/InvitationController.
-
-Deliverable: Q3's tests pass on .NET, but for D17's ten that read GET /projects (B7) or GET /teams (B6) and stay
-red on that 501, and the two Awaits-030 ones. GET|POST /users, DELETE /users/{userId}, GET /roles, GET|POST
-/role-assignments, DELETE /role-assignments/{assignmentId}, GET /permissions/{permission}/grantees, GET
-/projects/{projectId}/members, GET /audit-events, GET /projects/{projectId}/audit-events, GET
-/auth/invitations/{token}, POST /auth/invitations/{token}/accept are ported and off the stub table.
-IInvitationService is implemented and replaces PendingInvitationService. Mail through MailKit. Span
-identity.invitation.send; metric tcms.identity.invitation.sent (outcome).
-
-Traps:
-- D10: `MembershipInvitation` is not `ICompanyOwned`. Redemption reads it before authentication, and its
-  `company_id` is the company it admits the holder to.
-- Invitation tokens are stored hashed; the plain token exists only in the mail and the provisioning output.
-- B2 left (D23, As built): `AdminReach` is Q1's two fields — widen it to the Java's seven and port
-  `AdminDirectoryService` around `src/Tcms.Identity/AdminDirectory.cs` (keep `IAdminDirectory.ReachOfAsync`);
-  `findGrantees` joins `RoleAssignmentQueries` (raw SQL kept, `file:line`); `IdentityProjectMemberDirectory` inlines
-  `memberIdsOf`/`peopleById` — once `ProjectMembershipService` exists, keep exactly one path. Status values are
-  `Persistence/UserStatus`, `MembershipStatus`, `RoleScope`; role ids are `Role.CompanyMemberId` etc.; entity
-  factories (`AppUser.Invite`, `CompanyMembership.Invite`, `RoleAssignment.ForUserOnCompany`, …) take `DateTimeOffset now`.
-- Settings (D16): Tcms:Mail:Host, Tcms:Mail:Port — an absent or empty host is the unconfigured mailer, answering
-  `emailed: false` with the invitation still issued, as compose's Java does (the shared test host has none);
-  Tcms:Invitation:BaseUrl, AcceptPath (/accept-invitation), Validity (P7D), FromAddress (tcms@localhost). The link
-  is <BaseUrl><AcceptPath>?token=<secret>; the test hosts set BaseUrl to http://localhost:5173.
-- IInvitationService's contract (D16): the mail is sent after the caller's transaction commits and before the call
-  returns — none on rollback, at once with no transaction. The tests read the mailbox once and never wait.
-- An invitation mail failure is the Java's behaviour exactly (read SmtpInvitationMailer): logged, `emailed: false`,
-  and the invitation stays issued and redeemable (InvitationMailTests' dead relay) — never swallowed silently.
-- B4 left these seams; reuse them rather than writing second copies:
-  - `AuditEvent.Record(...)` (`src/Tcms.Tenancy/Persistence/AuditEvent.Behaviour.cs`) writes an audit row.
-  - `Tcms.Auth.ChildScopes` (`InInstanceAsync`, `InCompanyAsync`) runs pre-authentication reads in a child scope (D24),
-    which redemption needs.
-  - `AuthEndpoints.BlankFields(email, password)` is the blank-field 400.
-  - `FederatedAccounts.ProvisionAsync` shows the account + membership + `tcms_grant_company_read_baseline` transaction.
-  - Ids are monotonic now (D35), so a `ThenBy(id)` tie-break is creation order even under the frozen test clock.
-  - B3's filter also catches Q3/Q4 `.Identity.` classes owned by B5/B6. B4 measured it at 109/423, with every red a
-    `501`, a downstream of one, or this stub. Count from the TRX.
-- The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the
-  gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
-  wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
-
-Gate (own tests): from backend-dotnet/, `dotnet build Tcms.slnx`, `dotnet format Tcms.slnx --verify-no-changes`,
-`dotnet test tests/Tcms.Identity.UnitTests`, `dotnet test tests/Tcms.IntegrationTests --filter
-"(FullyQualifiedName~RoleGrant|FullyQualifiedName~UserInvitation|FullyQualifiedName~UserRemoval|FullyQualifiedName~InvitationService|FullyQualifiedName~InvitationMail|FullyQualifiedName~Grantee|FullyQualifiedName~ProjectMember|FullyQualifiedName~AuditLogRead)&TestCategory!~Awaits"`
-(green but D17's ten, red on the GET /projects or GET /teams 501 only — count them from the TRX), B3's and B4's
-integration filters (green but for Q1's B7 classes, D12: ApiTokenAuthenticationTests,
-ErrorDispatchStatusTests, RateLimitTests, red on 501 only; Q1's invitation tests in AuthEndpointTests and
-SignInLockoutTests are B5's and green here), the coverage floor over the files B5 touched, `uv run
-scripts/dotnet-port/check.py`. Do not run the unfiltered suite.
-
-Not in B5: teams, the org chart, API tokens, assistants (B6).
-
-Commit: `feat(dotnet): invitations, users, grants, members, audit log (026 B5)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### B6 — Teams, the org chart, API tokens and assistants (be-dotnet, be)
 
@@ -1705,7 +1724,7 @@ You are `be-dotnet`. Task B6 of docs/plans/026-dotnet-port-identity-and-access.m
 
 Read, in this order:
 1. CLAUDE.md, then docs/agent-context/be-dotnet.md.
-2. The plan: task B6 and "Close-out — every task". B3's and B5's As built.
+2. The plan: task B6, D36–D38 and "Close-out — every task". B3's and B5's As built.
 3. Q4's tests in tests/Tcms.IntegrationTests/Identity/ (TeamEndpointTests, OrgChartEndpointTests,
    ApiTokenEndpointTests, MeAssistantsTests).
 4. The Java, as you port each: backend/src/main/java/com/tcms/identity/TeamWriteService, TeamEdit, TeamController,
@@ -1731,6 +1750,17 @@ Traps:
 - An issued token's secret is returned once and stored hashed (ApiTokenSecrets, ported in B3). Q4 asserts it absent
   from the list body, from the `api_token.issued` audit row's `changes` (its 12-character prefix present), and its
   digest in `api_token_lookup` read with no company.
+- B5 left you (As built):
+  - `AdminDirectory`: `ReachOfAsync`, with `ManageTeams` and `IssueTokens` already computed; `PeopleByIdAsync`, which
+    includes REMOVED members; `ViewOfAsync`; `RoleAssignmentRendering`. Use them; do not write a second people map.
+  - `ChildScopes`, now in `Tcms.Tenancy`.
+  - `AfterCommit`, for work that must follow a commit.
+  - `Tcms.Http.ContractEnum.Parse<T>`, for stored strings that become generated enums.
+  - Audit rows through `AuditEvent.Record`, with `token.Token?.TokenId` as the actor token. The Java's grant
+    audit-change shapes are in `RoleGrantService.Audit`.
+  - Still `pending` in identity, besides B6's own rows: `AssignmentVia` and `IdentityConfiguration`, plus B4's
+    `IdentityProviderService.Outcome` ×8, left `pending` though B4 ported them as `IdentityProviderOutcome`. `--strict`
+    needs every one dispositioned.
 - An assistant is an Agent token with a server-set expiry; an act through it records `actor_token_id` (Q4,
   MeAssistantsTests). The org chart's Agreement sweeps ask GET /me/permissions?projectId= for project:read with each
   person's session, so the chart and the evaluator must agree. OrgChartRowSecurityTests is already green (RLS).
@@ -1899,6 +1929,14 @@ Traps:
   manifest redacts it, excludes its table, or Harness/ExportCoverage.KeptOnPurpose names it (D21): the exclusions
   must include `schema_versions` (DbUp's journal) where the Java excluded `flyway_schema_history`.
 - D11: alias the project entity (`using ProjectEntity = Tcms.Project.Persistence.Project;`): a bare `Project` is CS0118.
+- Invitations are B5's `Tcms.Identity.InvitationService`, behind `IInvitationService`:
+  - `IssueIfPendingAsync` needs the company entered on the scope's `CompanyContext`.
+  - It answers `Issued: false` while a redeemable invitation is outstanding. A verb that *replaces* one deletes it
+    first.
+  - Its mail runs after commit through `Tcms.Tenancy.Persistence.AfterCommit`. Commit with `CommitAsync`: a
+    synchronous `Commit` with mail queued throws.
+  - `AddTcmsIdentity` binds `Tcms:Invitation` and `Tcms:Mail` with `ValidateOnStart`. With no `Tcms:Mail:Host`, the
+    unconfigured mailer logs a warning, and the verb prints the link.
 - A verb needing the owner connection validates ConnectionStrings:Owner itself (025 D24); the web host never
   needs it.
 - The export keeps the Java archive layout, manifest (ExportManifest) and redactions (ExportRedactions).

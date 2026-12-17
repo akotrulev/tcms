@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Tcms.Auth.Persistence;
 using Tcms.Tenancy.Persistence;
+using Tcms.Tenancy;
 
 namespace Tcms.Auth;
 
