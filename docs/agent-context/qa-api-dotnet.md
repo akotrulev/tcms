@@ -1,15 +1,15 @@
 <!-- orientation-cache v1 -->
 # qa-api-dotnet — orientation cache
 
-**Last verified:** 2026-12-17 (027 Q2)
-**Baseline commit:** `4bfdd1bf` (027 Q1; 027 Q2's work sits uncommitted on top; the queue commits it)
+**Last verified:** 2026-12-17 (027 Q3)
+**Baseline commit:** `8cbb02ad` (027 Q2; 027 Q3's work sits uncommitted on top; the queue commits it)
 **Fingerprints (sha256, first 12):** `backend-dotnet/global.json` d0f5d4db736c ·
 `backend-dotnet/Directory.Build.props` dcd495929003 · `backend-dotnet/Directory.Packages.props` 8891a0ad42da (026 B3–B5 added src packages only; the test lane above is unchanged) ·
 `backend-dotnet/tests/Tcms.IntegrationTests/Tcms.IntegrationTests.csproj` 4889cd3c4639
 
 Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-dotnet-backend-foundation.md`
 (§5, D10, D17, D30–D35, Q1's and Q2's As built) and `docs/plans/implemented/026-dotnet-port-identity-and-access.md` (D12–D17,
-Q1–Q3's As built) and `docs/plans/027-dotnet-port-test-repository.md` (Q1's and Q2's As built, D13–D15) outrank it. `backend/` is the Java backend — read it, never edit it.
+Q1–Q3's As built) and `docs/plans/027-dotnet-port-test-repository.md` (Q1–Q3's As built, D13–D16) outrank it. `backend/` is the Java backend — read it, never edit it.
 
 ## Version lane
 - `net10.0`, SDK 10.0.405 (`backend-dotnet/global.json`); central package management, warnings are errors,
@@ -60,6 +60,10 @@ Q1–Q3's As built) and `docs/plans/027-dotnet-port-test-repository.md` (Q1's an
   search, 51 detail, 12 tags), all pass on compose. On .NET `… --filter "FullyQualifiedName~.Repository."` is 311 (Q1's 141 + 170): 304 red on
   `But was: NotImplemented`, 7 green (anonymous 401: Q1's 3 + Q2's 4, D13/D15). Compose + the GitHub env pair as above; nothing else in the
   gate needs a second run.
+- 027 Q3's case writes: `TCMS_TEST_TARGET=java … --filter "(FullyQualifiedName~.Repository.CaseCreateEndpoint|FullyQualifiedName~.Repository.CaseUpdateEndpoint)&
+  TestCategory=BothBackends"` — 155 (55 create, 100 update), all pass on compose. On .NET `… --filter "FullyQualifiedName~.Repository."` is 466 (Q1's 141 + Q2's 170 +
+  155): 457 red on `But was: NotImplemented`, 9 green (anonymous 401: 3 + 4 + 2). It takes ~14 s; before `Seed` pooled (D16) it ran out of macOS
+  ephemeral ports (`SocketException 49`, 149 tests on "Failed to connect to 127.0.0.1") — an infrastructure red, not the recorded reason; rerun after fixing the opens.
 - Classify reds from a TRX (`--logger "trx;LogFileName=/tmp/x.trx"`), not the console tail.
 
 ## Seams (tests/Tcms.IntegrationTests)
@@ -158,6 +162,13 @@ Q1–Q3's As built) and `docs/plans/027-dotnet-port-test-repository.md` (Q1's an
   `DeprecatedFields.GherkinSourceOf` (the pragma for `[Obsolete] gherkinSource`); `ApiClient.Body(response)`; nine more `ServedJson`
   readers (`NamesAt`, `ItemNamesIn`, `NamesOfItemKeyedIn`, `NullNamesOfItemKeyedIn`, `NullNamesAt`, `NamesOfMemberOfItemKeyedIn`,
   `NamesOfElementAt`, `NullNamesOfElementAt`, `NamesOfElementTitledIn`).
+- 027 Q3 case-write seams: `CaseBody` (a request body member by member — absent vs explicit `null` is the test's; `NewCase(title, suite)`, `Edit(title, suite,
+  UpdateStepIds)`, `Delta(title)` = the required four, `Step`, `GherkinStep`, `With`, `Without`, `Names`, `Copy`); `CaseCreateSeeder`/`CaseCreateWorld` and
+  `CaseUpdateSeeder`/`CaseUpdateWorld` (two fresh companies per test; update's `Cases["full"|"mobile"|"deleted"|"other"|"stub"|"umbra"]`, `Steps`, Feature values);
+  `CaseWriteProbe` (`BothBackendsTest.CaseWrites`: `CasesInAsync` by `key_seq`, `VersionsOfAsync` → `StoredVersion` with a `VersionSnapshot`, `StepsOfAsync`,
+  `AuditRowsAsync` → `StoredAudit.Change(name)`, `ColumnOfAsync` (column as text), `TagsOfAsync`, `ClassificationOfAsync`, `SuiteIdOfAsync`, `LockVersionOfAsync`,
+  `CompanyValueIdAsync`); `ContractSchemas.RequiredOfAsync(schema)` (YamlDotNet over the linked openapi.yaml); `CaseClient.CreateJsonRawAsync(project, CaseBody|string,
+  idempotencyKey)` / `UpdateJsonRawAsync(project, case, CaseBody|string, ifMatch)` + typed `…JsonAsync(…, expected)`. `Seed` opens pooled connections (D16).
 - `Seed`: company, project, suite, case, company/project defaults, user, `SignInUserAsync(password)`; each
   company-owned insert sets the GUC in its own transaction.
 - Schema: `CatalogProbe` (superuser catalogue reads), `SqlSession` (per-role session with params), `MappedModel`
@@ -167,6 +178,11 @@ Q1–Q3's As built) and `docs/plans/027-dotnet-port-test-repository.md` (Q1's an
   `DisplayKeyFlow`, `KeySequenceProbe`. `TimestampRoundTrip` for clock checks.
 
 ## Facts the next run needs
+- Java's case create/update answers, literally: first key `TC-1`, the next in the company's other project `TC-2` (a fresh company's counter starts at 1); replay of an
+  `Idempotency-Key` is `200` with the same case and writes no version/audit row/key; a blank key is absent; a >200-char key is `400` on `Idempotency-Key`;
+  `If-Match` quoted `"3"` or bare is accepted, missing is last-write-wins, stale is `409` (title "Someone else saved first", no `errors`), `not-a-number` and `W/"3"` are
+  `400` on `If-Match`; PATCH reads an absent member as "leave it" and `null` as "clear it"; `steps: []` on a case that has steps is `400`, on a stub `200`.
+- A new `Seed`-heavy fixture is fine now; a per-statement `new NpgsqlConnection(Suite.OwnerConnectionString)` outside `Seed`/the probes is the ephemeral-port hazard (D16).
 - The owner is policed by FORCE RLS: seeding a company-owned row needs `set_config('app.current_company', …, true)` in its transaction.
 - Compose's DB persists across runs of the Java gate, so a ported fixture seeds fresh companies and unique emails
   (`name@{companyId:N}.test`, `app_user.email` is instance-wide), never the Java's fixed UUIDs, slugs or per-test resets.

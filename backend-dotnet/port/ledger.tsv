@@ -2704,18 +2704,18 @@ com.tcms.repository.CaseCloneEndpointTest.Copying	repository	pending
 com.tcms.repository.CaseCloneEndpointTest.Stripping	repository	pending		
 com.tcms.repository.CaseCloneEndpointTest.Files	repository	pending		
 com.tcms.repository.CaseCloneEndpointTest.Replay	repository	pending		
-com.tcms.repository.CaseCreateEndpointTest	repository	pending		
-com.tcms.repository.CaseCreateEndpointTest.TheGate	repository	pending		
-com.tcms.repository.CaseCreateEndpointTest.Keys	repository	pending		
-com.tcms.repository.CaseCreateEndpointTest.VersionOne	repository	pending		
-com.tcms.repository.CaseCreateEndpointTest.Idempotency	repository	pending		
-com.tcms.repository.CaseCreateEndpointTest.ServerAssigned	repository	pending		
-com.tcms.repository.CaseCreateEndpointTest.Validation	repository	pending		
-com.tcms.repository.CaseCreateEndpointTest.TheProcedureMayBeDeferred	repository	pending		
-com.tcms.repository.CaseCreateEndpointTest.CaseRow	repository	pending		
-com.tcms.repository.CaseCreateEndpointTest.VersionRow	repository	pending		
-com.tcms.repository.CaseCreateEndpointTest.StepRow	repository	pending		
-com.tcms.repository.CaseCreateEndpointTest.AuditRow	repository	pending		
+com.tcms.repository.CaseCreateEndpointTest	repository	ported	Tcms.IntegrationTests.Repository.CaseCreateEndpointTests	BothBackends, proven on Java (55); groups -> name prefixes Gate_, Keys_, VersionOne_, Idempotency_, Assigned_, Validation_, Deferred_ (027 Q3)
+com.tcms.repository.CaseCreateEndpointTest.TheGate	repository	ported	Tcms.IntegrationTests.Repository.CaseCreateEndpointTests	nested group, same class, name prefix (027 Q3)
+com.tcms.repository.CaseCreateEndpointTest.Keys	repository	ported	Tcms.IntegrationTests.Repository.CaseCreateEndpointTests	nested group, same class, name prefix (027 Q3)
+com.tcms.repository.CaseCreateEndpointTest.VersionOne	repository	ported	Tcms.IntegrationTests.Repository.CaseCreateEndpointTests	nested group, same class, name prefix (027 Q3)
+com.tcms.repository.CaseCreateEndpointTest.Idempotency	repository	ported	Tcms.IntegrationTests.Repository.CaseCreateEndpointTests	nested group, same class, name prefix (027 Q3)
+com.tcms.repository.CaseCreateEndpointTest.ServerAssigned	repository	ported	Tcms.IntegrationTests.Repository.CaseCreateEndpointTests	nested group, same class, name prefix (027 Q3)
+com.tcms.repository.CaseCreateEndpointTest.Validation	repository	ported	Tcms.IntegrationTests.Repository.CaseCreateEndpointTests	nested group, same class, name prefix (027 Q3)
+com.tcms.repository.CaseCreateEndpointTest.TheProcedureMayBeDeferred	repository	ported	Tcms.IntegrationTests.Repository.CaseCreateEndpointTests	nested group, same class, name prefix (027 Q3)
+com.tcms.repository.CaseCreateEndpointTest.CaseRow	repository	dropped		test-local record the Java read rows into; the harness reads them as StoredCase (CaseWriteProbe, 027 Q3)
+com.tcms.repository.CaseCreateEndpointTest.VersionRow	repository	dropped		test-local record the Java read rows into; the harness reads them as StoredVersion (CaseWriteProbe, 027 Q3)
+com.tcms.repository.CaseCreateEndpointTest.StepRow	repository	dropped		test-local record the Java read rows into; the harness reads them as StoredStep (CaseWriteProbe, 027 Q3)
+com.tcms.repository.CaseCreateEndpointTest.AuditRow	repository	dropped		test-local record the Java read rows into; the harness reads them as StoredAudit (CaseWriteProbe, 027 Q3)
 com.tcms.repository.CaseDeleteEndpointTest	repository	pending		
 com.tcms.repository.CaseDeleteEndpointTest.Gates	repository	pending		
 com.tcms.repository.CaseDeleteEndpointTest.Authorship	repository	pending		
@@ -2778,21 +2778,21 @@ com.tcms.repository.CaseQuarantineEndpointTest.Gates	repository	pending
 com.tcms.repository.CaseQuarantineEndpointTest.Body	repository	pending		
 com.tcms.repository.CaseQuarantineEndpointTest.State	repository	pending		
 com.tcms.repository.CaseSearchTest	repository	ported	Tcms.IntegrationTests.Repository.CaseSearchTests	BothBackends, proven on Java (23); the grant intersection is observed with two projects, one granted (027 Q2)
-com.tcms.repository.CaseUpdateEndpointTest	repository	pending		
-com.tcms.repository.CaseUpdateEndpointTest.TheGate	repository	pending		
-com.tcms.repository.CaseUpdateEndpointTest.Versioning	repository	pending		
-com.tcms.repository.CaseUpdateEndpointTest.Steps	repository	pending		
-com.tcms.repository.CaseUpdateEndpointTest.Concurrency	repository	pending		
-com.tcms.repository.CaseUpdateEndpointTest.Validation	repository	pending		
-com.tcms.repository.CaseUpdateEndpointTest.PartialEdits	repository	pending		
-com.tcms.repository.CaseUpdateEndpointTest.RefusedFields	repository	pending		
-com.tcms.repository.CaseUpdateEndpointTest.Tags	repository	pending		
-com.tcms.repository.CaseUpdateEndpointTest.Unfiled	repository	pending		
-com.tcms.repository.CaseUpdateEndpointTest.Classification	repository	pending		
-com.tcms.repository.CaseUpdateEndpointTest.Audit	repository	pending		
-com.tcms.repository.CaseUpdateEndpointTest.VersionRow	repository	pending		
-com.tcms.repository.CaseUpdateEndpointTest.StepRow	repository	pending		
-com.tcms.repository.CaseUpdateEndpointTest.AuditRow	repository	pending		
+com.tcms.repository.CaseUpdateEndpointTest	repository	ported	Tcms.IntegrationTests.Repository.CaseUpdateEndpointTests	BothBackends, proven on Java (100); groups -> name prefixes Gate_, Versioning_, Steps_, Concurrency_, Validation_, Partial_, Refused_, Tags_, Unfiled_, Classification_, Audit_ (027 Q3)
+com.tcms.repository.CaseUpdateEndpointTest.TheGate	repository	ported	Tcms.IntegrationTests.Repository.CaseUpdateEndpointTests	nested group, same class, name prefix (027 Q3)
+com.tcms.repository.CaseUpdateEndpointTest.Versioning	repository	ported	Tcms.IntegrationTests.Repository.CaseUpdateEndpointTests	nested group, same class, name prefix (027 Q3)
+com.tcms.repository.CaseUpdateEndpointTest.Steps	repository	ported	Tcms.IntegrationTests.Repository.CaseUpdateEndpointTests	nested group, same class, name prefix (027 Q3)
+com.tcms.repository.CaseUpdateEndpointTest.Concurrency	repository	ported	Tcms.IntegrationTests.Repository.CaseUpdateEndpointTests	nested group, same class, name prefix (027 Q3)
+com.tcms.repository.CaseUpdateEndpointTest.Validation	repository	ported	Tcms.IntegrationTests.Repository.CaseUpdateEndpointTests	nested group, same class, name prefix (027 Q3)
+com.tcms.repository.CaseUpdateEndpointTest.PartialEdits	repository	ported	Tcms.IntegrationTests.Repository.CaseUpdateEndpointTests	nested group, same class, name prefix (027 Q3)
+com.tcms.repository.CaseUpdateEndpointTest.RefusedFields	repository	ported	Tcms.IntegrationTests.Repository.CaseUpdateEndpointTests	nested group, same class, name prefix (027 Q3)
+com.tcms.repository.CaseUpdateEndpointTest.Tags	repository	ported	Tcms.IntegrationTests.Repository.CaseUpdateEndpointTests	nested group, same class, name prefix (027 Q3)
+com.tcms.repository.CaseUpdateEndpointTest.Unfiled	repository	ported	Tcms.IntegrationTests.Repository.CaseUpdateEndpointTests	nested group, same class, name prefix (027 Q3)
+com.tcms.repository.CaseUpdateEndpointTest.Classification	repository	ported	Tcms.IntegrationTests.Repository.CaseUpdateEndpointTests	nested group, same class, name prefix (027 Q3)
+com.tcms.repository.CaseUpdateEndpointTest.Audit	repository	ported	Tcms.IntegrationTests.Repository.CaseUpdateEndpointTests	nested group, same class, name prefix (027 Q3)
+com.tcms.repository.CaseUpdateEndpointTest.VersionRow	repository	dropped		test-local record the Java read rows into; the harness reads them as StoredVersion (CaseWriteProbe, 027 Q3)
+com.tcms.repository.CaseUpdateEndpointTest.StepRow	repository	dropped		test-local record the Java read rows into; the harness reads them as StoredStep (CaseWriteProbe, 027 Q3)
+com.tcms.repository.CaseUpdateEndpointTest.AuditRow	repository	dropped		test-local record the Java read rows into; the harness reads them as StoredAudit (CaseWriteProbe, 027 Q3)
 com.tcms.repository.CaseVersionEndpointTest	repository	pending		
 com.tcms.repository.CaseVersionEndpointTest.Listing	repository	pending		
 com.tcms.repository.CaseVersionEndpointTest.Authors	repository	pending		

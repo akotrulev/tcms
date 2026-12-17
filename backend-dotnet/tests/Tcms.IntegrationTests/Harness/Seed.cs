@@ -17,6 +17,13 @@ namespace Tcms.IntegrationTests.Harness;
 /// </remarks>
 public sealed partial class Seed(string ownerConnectionString, IIdGenerator ids)
 {
+    // Pooled, because every statement is its own transaction on its own connection: unpooled, a case write fixture of fifty
+    // statements per test opens fifty sockets, and the Repository filter's four hundred tests exhaust the ephemeral ports of a
+    // macOS machine within one TIME_WAIT window (EADDRNOTAVAIL, 027 Q3). Each statement sets the company with a transaction-local
+    // set_config, so nothing a pooled session keeps can reach the next statement.
+    private readonly string pooledConnectionString =
+        new NpgsqlConnectionStringBuilder(ownerConnectionString) { Pooling = true, MaxPoolSize = 20 }.ConnectionString;
+
     /// <summary>The Instance Admin role, from V1's reference data.</summary>
     public static readonly Guid InstanceAdminRoleId = Guid.Parse("10000000-0000-4000-8000-000000000001");
 
@@ -215,7 +222,7 @@ public sealed partial class Seed(string ownerConnectionString, IIdGenerator ids)
 
     private async Task<NpgsqlConnection> OpenAsync(CancellationToken cancellationToken)
     {
-        var connection = new NpgsqlConnection(ownerConnectionString);
+        var connection = new NpgsqlConnection(pooledConnectionString);
         await connection.OpenAsync(cancellationToken);
         return connection;
     }

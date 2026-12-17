@@ -6,11 +6,12 @@ steps, versions, drafts, quarantine, clone, attachments, conditions, bulk edits,
 operations this module owns answers for real on .NET, the case and suite review subjects are registered with
 `Tcms.Project`, and none of the 38 is left on the `501` stub.
 
-**Status:** B1, Q1 and Q2 built (2026-12-17); next: Q3. `Tcms.Repository` and `Tcms.Repository.UnitTests` exist, the 19 tables are
+**Status:** B1, Q1, Q2 and Q3 built (2026-12-17); next: Q4. `Tcms.Repository` and `Tcms.Repository.UnitTests` exist, the 19 tables are
 scaffolded, and the case and suite review subjects are registered (B1 As built; D10–D12). Q1 ported the three Java suite test classes
 (141 tests, proven on Java: 141/141), removed `Awaits-027` from 026's tests and left 138 of them red on 501 on .NET (D13, D14). Q2 ported
-the four case-read classes (list, search, detail, tags: 170 tests, proven on Java: 170/170); on .NET `.Repository.` is 311 tests, 304 red on
-`NotImplemented` and 7 anonymous-401 green (D15). Unverified: that 026's `GET /projects` `caseCount` agrees with the list's total (Q2 As
+the four case-read classes (list, search, detail, tags: 170 tests, proven on Java: 170/170) (D15). Q3 ported the case create and update classes
+(55 + 100 tests, proven on Java: 155/155); on .NET `.Repository.` is 466 tests, 457 red on `NotImplemented` and 9 anonymous-401 green, after `Seed`
+learned to pool its connections (D16). Unverified: that 026's `GET /projects` `caseCount` agrees with the list's total (Q2 As
 built). The Java backend at `1564e33d` and its tests are the specification. It is not edited by any task here. Plan 026 is filed; its
 starting facts held and its decisions are read, not re-decided (026 D1).
 
@@ -351,6 +352,17 @@ and tag classes have none, and the qa-dotnet api rule wants a `401` test for eve
 route outside the policy. `.Repository.` is now 311 tests: 304 red on `NotImplemented`, 7 green (Q1's 3 and these 4). Gates from B3 on read
 "red only for the recorded reason" as that count.
 
+**D16 — The harness's `Seed` opens pooled connections (Q3, 2026-12-17).** Q3's gate runs `.Repository.` on .NET, which now holds 466 tests. The first run
+answered `Npgsql.NpgsqlException : Failed to connect to 127.0.0.1:<port>` / `SocketException 49 Can't assign requested address` for 149 of them, twice, the
+same 149, and the Postgres container was up throughout: the macOS ephemeral port range had run out. `Seed` opened a connection per statement through an
+unpooled string (`OwnerConnectionString` is built with `Pooling = false`), so a case-write fixture of ~50 statements per test, times 466 tests inside one
+TIME_WAIT window, passed the ~16,000 ports; Q2's 311 tests had stayed just under. Reading 1: leave `Seed` and shrink the fixtures, which only moves the
+limit to the next `Q` task (Q4–Q7 add four hundred more tests). Reading 2, **chosen**: `Seed` builds one pooled string (`Pooling = true`, `MaxPoolSize = 20`)
+from the owner string it was given and opens through that. Every `Seed` statement sets the company with a transaction-local `set_config`, so no state a pooled
+session keeps can reach the next statement; `OwnerConnectionString` itself and the probes are unchanged. After it `.Repository.` takes 14 s instead of 24 s and
+the 149 are red on `NotImplemented` like the rest; the Java filter and `.Project.Review&TestCategory!~Awaits` (29 green, 2 red on 501) are as recorded.
+A later `Q` task that adds a seed-heavy class need not budget ports; one that opens `new NpgsqlConnection(Suite.OwnerConnectionString)` per statement outside `Seed` still does.
+
 ## Open questions
 
 None.
@@ -549,6 +561,42 @@ recorded reason; earlier counts unchanged), `docker compose down`. Do not run th
   and `Problem` bodies for missing, stale and malformed values.
 - `Idempotency-Key` replays: assert the Java's replay status and body literally.
 - **Not in Q3:** making any test green (B4).
+
+**As built (2026-12-17):**
+- `tests/Tcms.IntegrationTests/Repository/`: `CaseCreateEndpointTests` (55; Java `CaseCreateEndpointTest`; a partial class, files `.cs` (`Gate_`, `Keys_`,
+  `VersionOne_`), `.Idempotency`, `.Assigned` (Java `ServerAssigned`), `.Validation` (`Validation_` and `Deferred_`, Java `TheProcedureMayBeDeferred`)) and
+  `CaseUpdateEndpointTests` (100; `CaseUpdateEndpointTest`; files `.cs` (`Gate_`, `Versioning_`, `Steps_`, `Concurrency_`), `.Validation`, `.Partial`
+  (`Partial_` = Java `PartialEdits`, `Refused_`, `Tags_`, `Unfiled_`), `.Classification`, `.Audit`): 155 tests, each class citing its Java class. None
+  of the names contains `Tenancy`, `Schema`, `Ops` or `Review`.
+- Harness added: `CaseBody` (a request body written member by member: absent, explicit `null` and the order are the test's, which the typed
+  `TestCaseInput` cannot say — the delta tests are about exactly that; `NewCase`, `Edit`, `Delta`, `Step`, `GherkinStep`, `With`, `Without`, `Names`),
+  `CaseCreateSeeder`/`CaseCreateWorld` and `CaseUpdateSeeder`/`CaseUpdateWorld` (two fresh companies per test; the update world's `full` is APPROVED at
+  version 7, lock version 3, with three steps written out of position order and `@smoke`/`@regression`), `CaseWriteProbe` (`BothBackendsTest.CaseWrites`:
+  cases by `key_seq`, versions with their snapshot as a `VersionSnapshot`, steps, audit rows with `Change(name)`, the lock version, any column as text, tags,
+  classification, a company value's id, all as `tcms_owner` with the company set), `ContractSchemas.RequiredOfAsync` (the `required` array of a schema,
+  YamlDotNet over `docs/specs/openapi.yaml`), and on `CaseClient` `CreateJsonRawAsync`/`CreateJsonAsync` (`Idempotency-Key`) and
+  `UpdateJsonRawAsync`/`UpdateJsonAsync` (`If-Match` as the header's own text — quoted, weak or not a number).
+- Proof, against Java (compose, `TCMS_TEST_TARGET=java`, the GitHub env pair set): the two classes **155/155** (55 + 100), on the first run and again after
+  the `Seed` change below. The two computed `required` checks have a vacuity guard (`enforced` is non-empty) and compare both directions.
+- On .NET (`.Repository.`, 466 tests = Q1's 141 + Q2's 170 + 155, classified from the TRX): **457 red, every one `But was: NotImplemented` (501)** — 153 of them
+  Q3's, Q1's 138 and Q2's 166 unchanged — and **9 green**: Q1's 3 and Q2's 4 and the two anonymous-`401` tests of this task (D15's reading). `.Project.Review&
+  TestCategory!~Awaits` unchanged: 31 tests, 29 green, 2 red on 501.
+- The Java's literals, kept: the first key is `TC-1` and the second, in another project of the company, `TC-2` (a fresh company's counter starts at 1 and
+  the fixture's two seeded cases are keyed 900 and 901); a replay answers `200` with the same case, `201` with `Location` `/api/v1/projects/{p}/cases/{id}` on
+  the first; `If-Match` missing is last-write-wins (`200`), stale `409` `Problem` "Someone else saved first" / "Reload the case to see the newer version, then
+  reapply your change." with no `errors`, quoted `"3"` accepted, `not-a-number` and `W/"3"` `400` "Validation failed" / "Check the highlighted fields." with
+  `errors.If-Match` = "Send the case's lockVersion as the If-Match header, or omit the header."; an unreadable body is `400` on `body` "The request body could not
+  be read as a test case."; `403`'s detail names "permission to create test cases" / "permission to edit test cases" and never the key. Asserted literally (the
+  Java asserted only `contains("Reload")` and the status of the malformed and weak cases), and green on Java.
+- Differences from the Java, none in what is asserted beyond the above: the create tests that send a refused or replayed request assert its status first (a
+  `400` that never happened could not otherwise read as a counter that did not move); `aRetryWritesNothing` counts the audit rows before the next create, as the
+  Java did, instead of after; the update class's helper `assign` writes a retired value directly with `Seed.CaseClassifiedAsync`, as the Java's `assignDirectly`.
+  The computed `required` checks accept `201`/`400` (create) and `200`/`400` (update) for each dropped field, so a `501` is a named failure and not an empty `enforced`.
+- Ledger: the two Java classes and their 18 nested groups are `ported` (20 rows) and the seven test-local records (the create class's `CaseRow`, `VersionRow`, `StepRow`, `AuditRow`
+  and the update class's `VersionRow`, `StepRow`, `AuditRow`) are `dropped` as harness records (`StoredCase`, `StoredVersion`, `StoredStep`,
+  `StoredAudit`); `check.py --module repository` ok.
+- Gate: `dotnet build Tcms.slnx` 0 warnings; `dotnet format Tcms.slnx --verify-no-changes` clean; the Java filter 155/155; `.Repository.` as above;
+  `docker compose down -v` (this session created `.env`, deleted).
 
 ### Q4 — Delete, quarantine, clone, drafts, versions and step suggestions, proven against Java
 
@@ -956,48 +1004,9 @@ What runs together: nothing. Every task shares one solution and one build tree, 
 | B8 | `be` | `be-dotnet` | B7 | — | ~130k |
 | G1 | `be` | `be-dotnet` | B8 | — | ~125k |
 
-B1, Q1 and Q2 have landed; every prompt below is live.
+B1, Q1, Q2 and Q3 have landed; every prompt below is live.
 
 ---
-
-### Q3 — Case create and update, proven against Java (qa-api-dotnet, qa)
-
-````
-Depends on: Q2
-Agent: qa-api-dotnet · Stack: qa
-
-You are `qa-api-dotnet`. Task Q3 of docs/plans/027-dotnet-port-test-repository.md: port the case create and update
-tests, prove them on Java, see them red on .NET for the right reason.
-
-Read, in this order:
-1. CLAUDE.md, then docs/agent-context/qa-api-dotnet.md.
-2. This plan: §3 (the test table, naming), §5 (If-Match, Idempotency-Key), task Q3, Q1's and Q2's As built, and
-   "Close-out — every task".
-3. backend/src/main/java/com/tcms/repository/CaseController.java:540-600 (the If-Match contract), read only.
-4. The Java classes: backend/src/test/java/com/tcms/repository/CaseCreateEndpointTest, CaseUpdateEndpointTest.
-
-Deliverable: in tests/Tcms.IntegrationTests/Repository/, CaseCreateEndpointTests and CaseUpdateEndpointTests, each
-citing its Java class. BothBackends tests pass against Java; on .NET red on 501 only. Ledger rows → `ported`.
-
-Traps:
-- If-Match carries the lockVersion the client read: assert the Java's status and Problem body for missing, stale and
-  malformed values, literally.
-- Idempotency-Key: a retry replays the original; assert the replay's status, body and Location as the Java test does.
-- Keys are allocated, never reused: assert the literal keys the Java test asserts for a fresh project.
-
-Gate (own tests): from the repo root `cp -n .env.example .env && docker compose up -d --build`, wait for
-`curl -fsS localhost:8080/actuator/health`; in backend-dotnet/: `dotnet build Tcms.slnx`;
-`TCMS_TEST_TARGET=java dotnet test tests/Tcms.IntegrationTests --filter
-"(FullyQualifiedName~.Repository.CaseCreateEndpoint|FullyQualifiedName~.Repository.CaseUpdateEndpoint)&TestCategory=BothBackends"`
-(all pass); `dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Repository."` (red only for the
-recorded reason; earlier counts unchanged); `docker compose down` (`-v` only if you created .env). Do not run the
-unfiltered suite.
-
-Not in Q3: making any test green (B4).
-
-Commit: `test(dotnet): case create and update tests proven on Java (027 Q3)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### Q4 — Delete, quarantine, clone, drafts, versions and step suggestions, proven against Java (qa-api-dotnet, qa)
 
@@ -1023,6 +1032,10 @@ Traps:
 - A draft belongs to one user and one case: sign in two users to observe the isolation the Java asserts.
 - Delete is soft: assert what the Java asserts reads back afterwards (404 on detail, absent from the list).
 - Step suggestions match a fragment of the step action case-insensitively; keep the Java's literals.
+- `.Repository.` is 466 tests after Q3 (457 red on 501, 9 anonymous-401 green: D16); Q4's count adds to that. `Seed` pools its connections now (D16):
+  an unpooled `new NpgsqlConnection(Suite.OwnerConnectionString)` per statement in a new probe or fixture can bring back `EADDRNOTAVAIL`. Reuse `CaseBody`,
+  `CaseWriteProbe` (`CaseWrites`: versions, steps, audit rows, columns), `CaseCreateSeeder`'s and `CaseUpdateSeeder`'s world shapes and `CaseClient`'s
+  `CreateJsonRawAsync`/`UpdateJsonRawAsync` (Q3 As built) before adding a seam of your own.
 
 Gate (own tests): from the repo root `cp -n .env.example .env && docker compose up -d --build`, wait for
 `curl -fsS localhost:8080/actuator/health`; in backend-dotnet/: `dotnet build Tcms.slnx`;
