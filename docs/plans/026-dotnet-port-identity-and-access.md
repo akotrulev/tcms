@@ -47,12 +47,15 @@ the attempt purge is a hosted job; ids are monotonic (D35) and the .NET harness 
 B5 (2026-12-17): invitations (hashed tokens, MailKit after commit through `AfterCommit`), users, roles, grants,
 grantees, project members and the audit log are ported (12 operations). Q3 is green on .NET but for D17's ten and one
 Q4 org-chart test, all red on `501` only. `emailed` means the mail left (D36); there is no SMTP TLS/AUTH yet (D37).
-Next: B6; every task runs one after another. Built but unverified: LDAP StartTLS and `objectGUID` subjects, GitLab and
+B6 (2026-12-17): teams (6 operations), the org chart, API tokens (3) and assistants (3) are ported; every identity and
+auth ledger row is dispositioned (`--strict` ok). The `.Auth.|.Identity.` filter is 476/500, its 24 reds all `501` on
+B7's project reads (Q1's three classes, D17's eight, D18's five — D39); two API-token counters beyond §4 (D40).
+Next: B7; every task runs one after another. Built but unverified: LDAP StartTLS and `objectGUID` subjects, GitLab and
 Google against real issuers (B4); OTLP export from a deployed container (only the
 in-process host has exported; 033 owns production export); production SMTP from .NET (D37, the cutover adds STARTTLS/AUTH); Q4's two
 `Awaits-030` tests have run only against Java; Q5's 7 DotnetOnly tests (`ProjectKeysTests`, the key-counter sweep) have
 never run against Java; Q6's `Awaits-*` tests have run only against Java; Q7's assertions past the first verb run have
-never executed (no verb exists before B9); B2's role-name query and team directory ran once in a deleted probe, and no kept test reaches them until B6/B7.
+never executed (no verb exists before B9); B2's role-name queries now run under the org chart's cells (B6); its team directory (`IdentityTeamDirectory`) is reached by no kept test until B7.
 Precondition met: plan 025 is filed and its G1 was green (`docs/plans/implemented/025-dotnet-backend-foundation.md`
 Status, "Starting facts for plan 2"). The Java backend at `1564e33d` and its tests are the specification. It is not
 edited by any task here.
@@ -657,6 +660,20 @@ refuses `P7D`.
 - Reading 1, a custom ISO converter. Rejected: no setting in the repository uses it.
 - Reading 2, **chosen**: the binder's format. The default is 7 days; `InvitationOptionsValidator` refuses a
   non-positive value at start-up.
+
+**D39 — Five Q4 tests stay red past B6, not six (B6, 2026-12-17).** D18 lists
+`MeAssistantsTests.OwnRowsOnly_Should_AnswerNoContentTwiceAndStopTheSecret…` among the six that read
+`GET /projects/{projectId}` and wait for B7. Its last request presents the *revoked* secret: `ApiTokenHandler` refuses it
+with `401` before routing, so the stub is never reached and the test is green at B6. Reading 1, it is green by accident
+and should be counted red until B7: rejected, the `401` it asserts is the authentication path's real answer, which B7
+does not change. Reading 2, **chosen**: count five, and B7's gate expects them. No test was edited.
+
+**D40 — B6 emits two counters §4 did not name (B6, 2026-12-17).** §4's table gives B6 no signal; the core rule asks a
+metric per business event, and issuing or revoking a credential is one. B6 adds `tcms.identity.api_token.issued` and
+`tcms.identity.api_token.revoked` (`{token}`, tag `surface` = `admin` | `assistant`, no ids), plus `[LoggerMessage]`
+decision logs with the token id (never the secret or its prefix). Reading 1, leave them out until a plan names them:
+rejected, an unmeasured credential path is the gap the rule exists for. Reading 2, **chosen**: emit them; G1's
+telemetry smoke may check them alongside §4's table. No span: ASP.NET Core's server span covers each operation.
 
 ## Open questions
 
@@ -1534,6 +1551,40 @@ Do not run the unfiltered suite.
   gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
   wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
 - **Not in B6:** projects (B7).
+- **As built (2026-12-17):** All 13 operations are mapped in `TcmsApp.cs` before `MapContractStubs`:
+  `Tcms.Identity.TeamEndpoints` (`/teams` ×6), `OrgChartEndpoints` (`GET /org-chart`), `ApiTokenEndpoints` (`/api-tokens`
+  ×3) and `AssistantEndpoints` (`/me/assistants` ×3, in Identity beside its service rather than in `Tcms.Auth.MeEndpoints`).
+  - **Services** (scoped, `AddTcmsIdentity`): `TeamWriteService` (outcome `TeamWrite`; validation `TeamEdit` with its
+    nested `Outcome`), `OrgChartService`, `ApiTokenService` (outcome `ApiTokenOutcome`; `ValidateAsync` static and
+    unit-tested; `MintOwnedAsync`/`RevokeOwnedAsync` for assistants), `AssistantService` (outcome `AssistantOutcome`,
+    90-day server-set expiry). `AdminDirectory` gains `ListTeamsAsync` (by caller or by a known `AdminReach`),
+    `TeamViewOfAsync` (one assembler for the list and the writes) and `StatusNameOf` (the users-list status rule, shared
+    with the chart's `OrgChartPersonStatus`).
+  - **Queries:** `RoleAssignmentQueries.CompanyRoleNamesAsync`, `HeldOnProjectsAsync`, `HeldCompanyWideAsync` (SQL kept),
+    rows `CompanyRoleName`, `HeldOnProject`, `HeldCompanyWide` (D23 closed).
+  - **Tokens:** `ApiTokenSecrets.NewSecret()` → `ApiTokenSecret` (`tcms_` + base64url of 32 CSPRNG bytes, digest,
+    12-character prefix; `ToString` hides the secret); `ApiToken.Issue(...)` → `MintedApiToken` (the token and its
+    `ApiTokenLookup.Of` row together), `ApiToken.Revoke` (keeps the first timestamp), `ApiToken.PrefixLength`.
+    `Team.Create`/`ApplyEdit` (bumps `LockVersion`), `TeamMembership.Join`/`SetLead`. `UtcInstant` puts a `timestamptz`
+    on the wire.
+  - **Bodies:** `TeamMemberBody(bool? Lead)` and `ApiTokenRequest` (nullable `RoleId`) instead of the contract's
+    `TeamMemberInput`/`ApiTokenInput`, whose non-nullable members bind a missing field as `false`/the empty id (`{}` must
+    not demote a lead). `Tcms.Http.ProblemResults.Conflict(title, detail, errors)` for the team delete's
+    `grants`/`children`.
+  - **Signals (D40):** counters `tcms.identity.api_token.issued`/`.revoked` {`surface`}; decision logs per issue/revoke.
+  - **Unit tests** (Tcms.Identity.UnitTests 313, up 56): `TeamEditTests`, `ApiTokenValidationTests`, `ApiTokenIssueTests`,
+    `TeamBehaviourTests`, `B6EndpointRenderingTests`.
+  - **Ledger:** 64 identity rows moved; `identity,auth --strict` 0 pending (B4's `IdentityProviderService.Outcome` ×8 →
+    `IdentityProviderOutcome`, `AssignmentVia` → the contract enum, `IdentityConfiguration` dropped to `PasswordHasher`,
+    the team/token repositories dropped to their DbSets).
+  - **Gate:** build 0 warnings; format exit 0; Tcms.Identity.UnitTests 313/313, Tcms.Auth.UnitTests 274/274 (also
+    Server 46, Http 102, Architecture 37); the integration filter `(.Auth.|.Identity.)&TestCategory!~Awaits`
+    **476 passed / 24 failed of 500, every red a `501`** (checked in the TRX): Q1's `ApiTokenAuthenticationTests` 7,
+    `RateLimitTests` 3, `ErrorDispatchStatusTests` 1; D17's 8 (`RoleGrantEndpointTests` 7, `UserInvitationDeliveryTests`
+    1); D18's five (D39). Q4's four classes 120/125. Coverage, unit + the integration filter merged, over the 29 files
+    B6 touched: **84.8% branches (307/362)**. `check.py --module identity,auth --strict`: ok.
+  - **Built but unverified:** the team-name and live-token-name unique races (`uq_team_name`, the partial token index)
+    answer `500`, as the Java did; no test drives them.
 
 ### B7 — Projects, settings, classification, repositories, colour and keys
 
@@ -1710,78 +1761,9 @@ later task shares one solution and one build tree.
 | B9 | `be` | `be-dotnet` | B8 | — | ~135k |
 | G1 | `be` | `be-dotnet` | B9, O1 | — | ~120k |
 
-Landed: O1 (2026-12-16), O2 (2026-12-16), B1 (2026-12-17), Q1 (2026-12-17), Q2 (2026-12-17), Q3 (2026-12-17), Q4 (2026-12-17), Q5 (2026-12-17), Q6 (2026-12-17), Q7 (2026-12-17), B2 (2026-12-17), B3 (2026-12-17), B4 (2026-12-17), B5 (2026-12-17). Every prompt below is live.
+Landed: O1 (2026-12-16), O2 (2026-12-16), B1 (2026-12-17), Q1 (2026-12-17), Q2 (2026-12-17), Q3 (2026-12-17), Q4 (2026-12-17), Q5 (2026-12-17), Q6 (2026-12-17), Q7 (2026-12-17), B2 (2026-12-17), B3 (2026-12-17), B4 (2026-12-17), B5 (2026-12-17), B6 (2026-12-17). Every prompt below is live.
 
 ---
-
-### B6 — Teams, the org chart, API tokens and assistants (be-dotnet, be)
-
-````
-Depends on: B5
-Agent: be-dotnet · Stack: be
-
-You are `be-dotnet`. Task B6 of docs/plans/026-dotnet-port-identity-and-access.md: the last identity endpoints.
-
-Read, in this order:
-1. CLAUDE.md, then docs/agent-context/be-dotnet.md.
-2. The plan: task B6, D36–D38 and "Close-out — every task". B3's and B5's As built.
-3. Q4's tests in tests/Tcms.IntegrationTests/Identity/ (TeamEndpointTests, OrgChartEndpointTests,
-   ApiTokenEndpointTests, MeAssistantsTests).
-4. The Java, as you port each: backend/src/main/java/com/tcms/identity/TeamWriteService, TeamEdit, TeamController,
-   OrgChartService, OrgChartController, ApiTokenService, ApiTokenController, ApiTokenProperties, AssistantService,
-   MeAssistantsController.
-
-Deliverable: Q4's tests pass on .NET, but for six that read GET /projects (B7) and stay red on its 501
-(TeamEndpointTests.TeamGrantsReach_* ×2; MeAssistantsTests.TheCap_Should_ReadTheScopedProject…, …ReachNothingInAnotherProject…,
-OwnRowsOnly_Should_AnswerNoContentTwiceAndStopTheSecret…, …AnswerNotFoundAndLeaveItLive…; D18) and the two Awaits-030
-ones. /teams (6 operations), GET /org-chart, /api-tokens (3), /me/assistants (3) are ported and off the stub table.
-Every identity and auth ledger row is non-pending.
-
-Traps:
-- The org chart's three queries are not ported yet (D23): `findCompanyRoleNames`, `findHeldOnProjects`,
-  `findHeldCompanyWide` and their projections (`RoleAssignmentRepository.CompanyRoleName`, `HeldOnProject`,
-  `HeldCompanyWide`, still `pending` in the ledger) join `src/Tcms.Identity/RoleAssignmentQueries.cs`;
-  `ProjectRoleNamesAsync`/`InheritedRoleNamesAsync` and `EffectiveRoleNames` exist (B2). `check.py --strict` needs them.
-- B3 ported `ApiTokenSecrets.Hash`/`Prefix`, `ApiTokenOptions`, `ApiToken.IsUsable`/`MarkUsed` and the authentication
-  side (`Tcms.Auth.ApiTokenAuthenticator` reads `api_token_lookup` by digest, then `api_token` in its company). B6 adds
-  `ApiTokenSecrets.NewSecret` (ledger row still `pending`; `tcms_` + base64url of 32 CSPRNG bytes) and an `ApiToken`
-  factory in `ApiToken.Behaviour.cs` that writes the `api_token_lookup` row beside it. Q1's 12 red
-  `ApiTokenAuthenticationTests` issue through B6's `/api-tokens`, and stay red at B6 only on `GET /projects/{projectId}`.
-- An issued token's secret is returned once and stored hashed (ApiTokenSecrets, ported in B3). Q4 asserts it absent
-  from the list body, from the `api_token.issued` audit row's `changes` (its 12-character prefix present), and its
-  digest in `api_token_lookup` read with no company.
-- B5 left you (As built):
-  - `AdminDirectory`: `ReachOfAsync`, with `ManageTeams` and `IssueTokens` already computed; `PeopleByIdAsync`, which
-    includes REMOVED members; `ViewOfAsync`; `RoleAssignmentRendering`. Use them; do not write a second people map.
-  - `ChildScopes`, now in `Tcms.Tenancy`.
-  - `AfterCommit`, for work that must follow a commit.
-  - `Tcms.Http.ContractEnum.Parse<T>`, for stored strings that become generated enums.
-  - Audit rows through `AuditEvent.Record`, with `token.Token?.TokenId` as the actor token. The Java's grant
-    audit-change shapes are in `RoleGrantService.Audit`.
-  - Still `pending` in identity, besides B6's own rows: `AssignmentVia` and `IdentityConfiguration`, plus B4's
-    `IdentityProviderService.Outcome` ×8, left `pending` though B4 ported them as `IdentityProviderOutcome`. `--strict`
-    needs every one dispositioned.
-- An assistant is an Agent token with a server-set expiry; an act through it records `actor_token_id` (Q4,
-  MeAssistantsTests). The org chart's Agreement sweeps ask GET /me/permissions?projectId= for project:read with each
-  person's session, so the chart and the evaluator must agree. OrgChartRowSecurityTests is already green (RLS).
-- The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the
-  gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
-  wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
-
-Gate (own tests): from backend-dotnet/, `dotnet build Tcms.slnx`, `dotnet format Tcms.slnx --verify-no-changes`,
-`dotnet test tests/Tcms.Identity.UnitTests`, `dotnet test tests/Tcms.Auth.UnitTests`, `dotnet test
-tests/Tcms.IntegrationTests --filter "(FullyQualifiedName~.Auth.|FullyQualifiedName~.Identity.)&TestCategory!~Awaits"`
-(every Q1–Q4 class green but Q1's ApiTokenAuthenticationTests, ErrorDispatchStatusTests and RateLimitTests, which
-read B7's GET /projects/{projectId} and stay red on its 501 only, D12, D17's eight Q3 tests that read
-GET /projects, and D18's six Q4 tests that read GET /projects or GET /projects/{projectId}, red on its 501 only —
-count them from the TRX), the coverage floor over the files B6 touched, `uv run scripts/dotnet-port/check.py --module identity,auth
---strict`. Do not run the unfiltered suite.
-
-Not in B6: projects (B7).
-
-Commit: `feat(dotnet): teams, org chart, API tokens, assistants (026 B6)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### B7 — Projects, settings, classification, repositories, colour and keys (be-dotnet, be)
 
@@ -1831,7 +1813,7 @@ Gate (own tests): from backend-dotnet/, `dotnet build Tcms.slnx`, `dotnet format
 `dotnet test tests/Tcms.Project.UnitTests`, `dotnet test tests/Tcms.ArchitectureTests`, `dotnet test
 tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Project.&FullyQualifiedName!~Review&TestCategory!~Awaits"`,
 `dotnet test tests/Tcms.IntegrationTests --filter "(FullyQualifiedName~.Auth.|FullyQualifiedName~.Identity.)&TestCategory!~Awaits"`
-(every class green, Q1's three B7 classes, D17's eight GET /projects tests and D18's six Q4 tests included), the coverage floor over the files B7 touched, `uv run scripts/dotnet-port/check.py`. Do not run the unfiltered suite.
+(every class green, Q1's three B7 classes, D17's eight GET /projects tests and D18's five remaining Q4 tests included — D39; B6 left exactly 24 reds there, all 501), the coverage floor over the files B7 touched, `uv run scripts/dotnet-port/check.py`. Do not run the unfiltered suite.
 
 Not in B7: reviews (B8).
 

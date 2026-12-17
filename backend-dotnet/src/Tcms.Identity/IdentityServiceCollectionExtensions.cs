@@ -65,6 +65,10 @@ public static class IdentityServiceCollectionExtensions
         services.TryAddScoped<RoleGrantService>();
         services.TryAddScoped<GranteeLookupService>();
         services.TryAddScoped<AuditLogService>();
+        services.TryAddScoped<TeamWriteService>();
+        services.TryAddScoped<OrgChartService>();
+        services.TryAddScoped<ApiTokenService>();
+        services.TryAddScoped<AssistantService>();
         return services;
     }
 }

@@ -37,6 +37,13 @@ public static class ProblemResults
     public static ProblemResult Conflict(string title, string detail) => Create(409, title, detail);
 
     /// <summary>
+    /// A <see cref="Conflict(string, string)"/> whose <paramref name="errors"/> name what still stands in the way, one entry
+    /// per kind, each saying what to clear first (the Java team delete's <c>grants</c>/<c>children</c>).
+    /// </summary>
+    public static ProblemResult Conflict(string title, string detail, IReadOnlyDictionary<string, IReadOnlyList<string>> errors) =>
+        Create(409, title, detail, errors: errors);
+
+    /// <summary>
     /// A 403 that is not about a catalogue permission (an authorship rule, the target's state), where
     /// <c>permission</c> has nothing true to say.
     /// </summary>

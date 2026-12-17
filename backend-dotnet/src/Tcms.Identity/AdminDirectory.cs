@@ -9,6 +9,7 @@ using PersistedUserStatus = Tcms.Identity.Persistence.UserStatus;
 using ProjectEntity = Tcms.Project.Persistence.Project;
 using RoleView = Tcms.Http.Contract.Role;
 using TeamEntity = Tcms.Identity.Persistence.Team;
+using TeamView = Tcms.Http.Contract.Team;
 using WireRoleAssignment = Tcms.Http.Contract.RoleAssignment;
 using WireRoleScope = Tcms.Http.Contract.RoleScope;
 using WireUserStatus = Tcms.Http.Contract.UserStatus;
@@ -17,7 +18,7 @@ namespace Tcms.Identity;
 
 /// <summary>
 /// The admin read surface — who is in this company, what the roles mean and who holds which — the Java
-/// <c>AdminDirectoryService</c> (its org-chart half is plan 026 B6's). Every list is a company directory: people are driven
+/// <c>AdminDirectoryService</c>. Every list is a company directory: people are driven
 /// from <c>company_membership</c>, which is policed, and <c>app_user</c> is read only for ids a membership produced.
 /// </summary>
 /// <remarks>
@@ -102,6 +103,33 @@ internal sealed class AdminDirectory(TcmsDbContext db, IPermissionEvaluator perm
         ArgumentNullException.ThrowIfNull(membership);
         var account = await db.Set<AppUser>().AsNoTracking().SingleOrDefaultAsync(user => user.Id == membership.UserId, cancellationToken);
         return Assemble(membership, account, administers, await TeamNamesByUserAsync(cancellationToken));
+    }
+
+    /// <summary>The org chart's teams, by name, with each team's people and the projects its grants reach that the caller sees.</summary>
+    public async Task<IReadOnlyList<TeamView>> ListTeamsAsync(Guid callerId, CancellationToken cancellationToken)
+    {
+        var reach = await ReachOfAsync(callerId, cancellationToken);
+        return reach.ReadsCompany ? await ListTeamsAsync(reach, cancellationToken) : [];
+    }
+
+    /// <summary>The teams for a caller whose reach is already known — the org chart's, which computed it for its own gate.</summary>
+    public async Task<IReadOnlyList<TeamView>> ListTeamsAsync(AdminReach reach, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(reach);
+        var teams = await db.Set<TeamEntity>().AsNoTracking().OrderBy(team => team.Name).ThenBy(team => team.Id).ToListAsync(cancellationToken);
+        return await RenderTeamsAsync(reach, teams, cancellationToken);
+    }
+
+    /// <summary>
+    /// One team, rendered exactly as the list renders it — what the team writes answer with, so a create cannot drift from
+    /// the list the client refetches.
+    /// </summary>
+    /// <param name="reach">The caller's reach, already computed by the write's own gate.</param>
+    public async Task<TeamView> TeamViewOfAsync(AdminReach reach, TeamEntity team, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(reach);
+        ArgumentNullException.ThrowIfNull(team);
+        return (await RenderTeamsAsync(reach, [team], cancellationToken))[0];
     }
 
     /// <summary>The built-in roles with their permissions expanded, to a reader of the company.</summary>
@@ -191,9 +219,19 @@ internal sealed class AdminDirectory(TcmsDbContext db, IPermissionEvaluator perm
 
     /// <summary>Which of a person's two statuses is on the wire — see <see cref="ListUsersAsync"/>.</summary>
     internal static WireUserStatus StatusOf(CompanyMembership membership, AppUser? account) =>
-        membership.Status == MembershipStatus.Invited
-            ? WireUserStatus.INVITED
-            : ContractEnum.Parse<WireUserStatus>(account?.Status ?? PersistedUserStatus.Deactivated);
+        ContractEnum.Parse<WireUserStatus>(StatusNameOf(membership, account));
+
+    /// <summary>
+    /// <see cref="StatusOf"/>'s answer as its wire name, for the org chart's own status enum: one rule, so whether an invitee
+    /// reads INVITED cannot depend on which screen asked.
+    /// </summary>
+    internal static string StatusNameOf(CompanyMembership membership, AppUser? account)
+    {
+        ArgumentNullException.ThrowIfNull(membership);
+        return membership.Status == MembershipStatus.Invited
+            ? MembershipStatus.Invited
+            : account?.Status ?? PersistedUserStatus.Deactivated;
+    }
 
     private Guid CompanyId => companyContext.CompanyId ?? throw new CompanyContextMissingException();
 
@@ -215,6 +253,50 @@ internal sealed class AdminDirectory(TcmsDbContext db, IPermissionEvaluator perm
             await PeopleByIdAsync(cancellationToken),
             await db.Set<TeamEntity>().AsNoTracking().ToDictionaryAsync(team => team.Id, team => team.Name, cancellationToken),
             await db.Set<ProjectEntity>().AsNoTracking().ToDictionaryAsync(project => project.Id, project => project.Name, cancellationToken));
+
+    /// <summary>
+    /// Leads and members by display name, from the one people map; a team's projects are its PROJECT-scope grants, newest
+    /// first, on projects the caller holds <c>project:read</c> on — a company-wide team grant names no project.
+    /// </summary>
+    private async Task<IReadOnlyList<TeamView>> RenderTeamsAsync(
+        AdminReach reach, IReadOnlyList<TeamEntity> subjects, CancellationToken cancellationToken)
+    {
+        var projectNames = await db.Set<ProjectEntity>().AsNoTracking()
+            .ToDictionaryAsync(project => project.Id, project => project.Name, cancellationToken);
+        var roleNames = await db.Set<PersistedRole>().AsNoTracking()
+            .ToDictionaryAsync(role => role.Id, role => role.Name, cancellationToken);
+        var people = await PeopleByIdAsync(cancellationToken);
+        var membersByTeam = (await db.Set<TeamMembership>().AsNoTracking().ToListAsync(cancellationToken))
+            .ToLookup(membership => membership.TeamId);
+        var grantsByTeam = (await db.Set<Persistence.RoleAssignment>().AsNoTracking()
+                .Where(grant => grant.TeamId != null)
+                .OrderByDescending(grant => grant.GrantedAt)
+                .ThenByDescending(grant => grant.Id)
+                .ToListAsync(cancellationToken))
+            .ToLookup(grant => grant.TeamId);
+        return subjects
+            .Select(team => new TeamView(
+                team.Description,
+                team.Id,
+                Refs(membersByTeam[team.Id].Where(membership => membership.IsLead), people),
+                Refs(membersByTeam[team.Id], people),
+                team.Name,
+                team.ParentTeamId,
+                grantsByTeam[team.Id]
+                    .Select(grant => grant.ProjectId is { } projectId && reach.MaySee(projectId)
+                        ? new Projects(projectId, projectNames[projectId], roleNames[grant.RoleId])
+                        : null)
+                    .OfType<Projects>()
+                    .ToList()))
+            .ToList();
+    }
+
+    private static IReadOnlyList<UserRef> Refs(IEnumerable<TeamMembership> memberships, IReadOnlyDictionary<Guid, UserRef> people) =>
+        memberships
+            .Select(membership => people.GetValueOrDefault(membership.UserId))
+            .OfType<UserRef>()
+            .OrderBy(person => person.DisplayName, StringComparer.OrdinalIgnoreCase)
+            .ToList();
 
     private Task<List<Guid>> ProjectIdsByNameAsync(CancellationToken cancellationToken) =>
         db.Set<ProjectEntity>()

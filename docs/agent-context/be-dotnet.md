@@ -2,7 +2,7 @@
 # be-dotnet — orientation cache
 
 **Last verified:** 2026-12-17
-**Baseline commit:** `b69a330b` (026 B4) + plan 026 B5 (queue-committed after it): invitations, users, grants, members, audit log
+**Baseline commit:** `8c722cd4` (026 B5) + plan 026 B6 (queue-committed after it): teams, org chart, API tokens, assistants
 **Fingerprints (sha256, first 12):** `backend-dotnet/global.json` d0f5d4db736c ·
 `backend-dotnet/Directory.Build.props` dcd495929003 · `backend-dotnet/Directory.Packages.props` 8891a0ad42da
 
@@ -128,9 +128,19 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
 - `Tcms.Http.Contract.AuditEvent` collides with `Tcms.Tenancy.Persistence.AuditEvent`: alias one.
 - Permissions on endpoints: `.RequirePermission("<key>")` (`Tcms.Identity.PermissionEndpoints`; 404 without
   `project:read` on a `{projectId}` route, else 403 at PROJECT/COMPANY/SYSTEM, D28). `Tcms.Project` cannot call it.
+- Teams, org chart, tokens, assistants (026 B6), `src/Tcms.Identity/`:
+  - `TeamWriteService` (outcome `TeamWrite`, validation `TeamEdit`), `OrgChartService`, `ApiTokenService` (outcome
+    `ApiTokenOutcome`; `MintOwnedAsync`/`RevokeOwnedAsync` are the assistants' no-permission paths), `AssistantService`.
+  - `AdminDirectory.ListTeamsAsync`/`TeamViewOfAsync` is the one team assembler; `StatusNameOf` the one status rule.
+  - Minting: `ApiTokenSecrets.NewSecret()` → `ApiTokenSecret`; `ApiToken.Issue(...)` → `MintedApiToken` (token + lookup row,
+    add both); `ApiToken.Revoke`. `UtcInstant.Of` for `timestamptz` → wire.
+  - A contract input whose non-nullable member must be told from "absent" is read through an internal body record
+    (`TeamMemberBody`, `ApiTokenRequest`), as B3–B5 did (`LoginBody`, `EmailDomainsBody`).
+  - Endpoints: `MapTeamEndpoints`, `MapOrgChartEndpoints`, `MapApiTokenEndpoints`, `MapAssistantEndpoints`.
+  - Counters `tcms.identity.api_token.issued`/`.revoked` {surface} (plan D40). `ProblemResults.Conflict(title, detail, errors)`.
 - API tokens: `Tcms.Tenancy.TokenContext`/`ITokenContext`/`ApiTokenPrincipal` (scoped, set once); the evaluator caps by
   the token's role and pin and keys its memo on it. `ApiTokenSecrets.Hash`/`Prefix`, `ApiTokenOptions`
-  (`Tcms:ApiToken:LastUsedResolution`), `ApiToken.IsUsable`/`MarkUsed`; minting/issuing is B6's.
+  (`Tcms:ApiToken:LastUsedResolution`), `ApiToken.IsUsable`/`MarkUsed`; minting is B6's (above).
 - `tools/Tcms.ContractGen` (console); `tools/Tcms.Scaffold` + `tools/scaffold.sh` (B4, below); tests: `Tcms.ContractGen.Tests`, `Tcms.ArchitectureTests`,
   `Tcms.Http.UnitTests`, `Tcms.Server.UnitTests`, `Tcms.Tenancy.UnitTests`, `Tcms.Storage.UnitTests` (B6).
 - `backend-dotnet/port/` and `scripts/dotnet-port/` belong to T1 (`tooling-engineer`).
@@ -216,6 +226,10 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
 - A `dotnet build` analyzer error such as `NUnit2009` has a mixed-case id. Grep the build output for `error`, not
   `error [A-Z0-9]+`, or a red test build reads as green.
 - `FullyQualifiedName~Grantee` also catches Q4's `OrgChartEndpointTests.TheGaps_Should_CountNoInvitedGrantee…`.
+- reportgenerator `-filefilters` from a zsh loop: `for f in ${=files}` — a plain `$files` is one word in zsh, and the
+  filter silently matches nothing but the last entry.
+- A revoked API token is refused at authentication (`401`) before routing, so a test reading an unported operation with
+  one is green before that operation lands (plan 026 D39).
 - .NET 10 `BackgroundService.StartAsync` runs `ExecuteAsync` off-thread: await `ExecuteTask.WaitAsync(timeout)`,
   never assume it completed synchronously.
 
@@ -232,3 +246,4 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
 - 2026-12-17 · BUILD (026 B3) · auth pipeline, sessions, API-token auth + evaluator ceiling, RequirePermission, Java limiters; Q1 green but D12's 31 on 501; 84.1% branches.
 - 2026-12-17 · BUILD (026 B4) · SSO/LDAP(Novell, D31)/social sign-in, provider admin + secrets, purge job; Q2 86/86; monotonic ids (D35); 81.6% branches.
 - 2026-12-17 · BUILD (026 B5) · invitations (hashed tokens, MailKit after commit, AfterCommit), users, roles, grants, grantees, members, audit log; ChildScopes → Tenancy; B5 filter 162/173 (11 × 501), B4 86/86; 82.0% branches.
+- 2026-12-17 · BUILD (026 B6) · teams, org chart (3 queries), API tokens (mint + lookup), assistants; identity/auth ledger 0 pending; gate filter 476/500 (24 × 501); 84.8% branches.
