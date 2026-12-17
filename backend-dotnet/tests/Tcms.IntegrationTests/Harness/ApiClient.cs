@@ -57,6 +57,22 @@ public sealed class ApiClient : IDisposable
 
     public CaseClient Cases(string token) => new(this, token);
 
+    public CaseSearchClient CaseSearch(string token) => new(this, token);
+
+    public TagClient Tags(string token) => new(this, token);
+
+    public DashboardClient Dashboards(string token) => new(this, token);
+
+    public StepSuggestionClient StepSuggestions(string token) => new(this, token);
+
+    public FeatureImportClient FeatureImports(string token) => new(this, token);
+
+    public ConditionClient Conditions(string token) => new(this, token);
+
+    public AiProposalClient AiProposals(string token) => new(this, token);
+
+    public DocPageClient DocPages(string token) => new(this, token);
+
     public UserClient Users(string token) => new(this, token);
 
     public RoleClient Roles(string token) => new(this, token);
@@ -119,6 +135,21 @@ public sealed class ApiClient : IDisposable
     /// </summary>
     public static IReadOnlyList<string> FieldErrors(RestResponse response, string field) =>
         Deserialize<Tcms.Http.Contract.Problem>(response).Errors?.GetValueOrDefault(field) ?? [];
+
+    /// <summary>The first value of response header <paramref name="name"/>, content headers (<c>Content-Disposition</c>) included; null when the response carries none.</summary>
+    public static string? Header(RestResponse response, string name)
+    {
+        ArgumentNullException.ThrowIfNull(response);
+        return (response.Headers ?? []).Concat(response.ContentHeaders ?? [])
+            .FirstOrDefault(header => string.Equals(header.Name, name, StringComparison.OrdinalIgnoreCase))?.Value;
+    }
+
+    /// <summary>The body as sent, empty when the response carried none.</summary>
+    public static string Body(RestResponse response)
+    {
+        ArgumentNullException.ThrowIfNull(response);
+        return response.Content ?? string.Empty;
+    }
 
     /// <summary>The fields a <c>400</c>'s problem body files errors under, in the order served; empty when it names none.</summary>
     public static IReadOnlyList<string> ErrorFields(RestResponse response) =>

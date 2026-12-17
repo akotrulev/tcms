@@ -9,7 +9,8 @@ public static class StorageServiceCollectionExtensions
     /// <summary>
     /// Adds the storage module: its mappings (<c>attachment</c>) to <c>TcmsDbContext</c>'s model,
     /// <see cref="StorageOptions"/> from <c>Storage</c> (validated on start), and the three stores and the inventory as
-    /// singletons. Each store probes its root when it is first built (plan 025 D37).
+    /// singletons. <see cref="StorageRootProbe"/> builds the three stores when the host starts, so an unwritable root refuses the
+    /// start (plan 027 D8, which reverses 025 D37's probe on first resolution).
     /// </summary>
     public static IServiceCollection AddTcmsStorage(this IServiceCollection services)
     {
@@ -20,6 +21,7 @@ public static class StorageServiceCollectionExtensions
         services.AddSingleton<IReportStore, FilesystemReportStore>();
         services.AddSingleton<IRawReportStore, FilesystemRawReportStore>();
         services.AddSingleton<IBlobInventory, FilesystemBlobInventory>();
+        services.AddHostedService<StorageRootProbe>();
         return services;
     }
 }

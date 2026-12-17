@@ -29,6 +29,19 @@ public sealed class ProblemResultsTests
     }
 
     [Test]
+    public void Should_CarryTitleAndDetailWithNoErrors_When_ABadRequestNamesNoField()
+    {
+        var body = ProblemJson.Serialize(ProblemResults.BadRequest("Name something to search for", "Search by text with q.").Problem);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(body.GetProperty("status").GetInt32(), Is.EqualTo(400));
+            Assert.That(body.GetProperty("title").GetString(), Is.EqualTo("Name something to search for"));
+            Assert.That(ProblemJson.MemberNames(body), Is.EqualTo(new[] { "type", "title", "status", "detail" }));
+        });
+    }
+
+    [Test]
     public void Should_NamePermissionAndScope_When_ForbiddenForAMissingKey()
     {
         var body = ProblemJson.Serialize(
@@ -49,6 +62,14 @@ public sealed class ProblemResultsTests
         var body = ProblemJson.Serialize(ProblemResults.Forbidden("Only the author may withdraw it.").Problem);
 
         Assert.That(body.TryGetProperty("permission", out _), Is.False);
+    }
+
+    [Test]
+    public void Should_Answer413WithTheTitleAndDetail_When_PayloadTooLarge()
+    {
+        var problem = ProblemResults.PayloadTooLarge("File too large", "Attach a smaller file.").Problem;
+
+        Assert.That(new object?[] { problem.Status, problem.Title, problem.Detail }, Is.EqualTo(new object?[] { 413, "File too large", "Attach a smaller file." }));
     }
 
     [Test]

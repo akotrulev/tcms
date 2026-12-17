@@ -33,6 +33,11 @@
     <None Include="../../../frontend/src/lib/permissions.ts" Link="repo/frontend/src/lib/permissions.ts" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup>
+    <!-- The .feature files the import tests send, copied from the Java suite's gherkin/import resources (plan 027 Q5):
+         both targets read the same bytes, from the output under Repository/Features. -->
+    <None Update="Repository/Features/**/*.feature" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
     <Using Include="NUnit.Framework" />
   </ItemGroup>
 </Project>

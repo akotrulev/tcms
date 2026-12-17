@@ -5,27 +5,33 @@ namespace Tcms.IntegrationTests.Harness;
 
 /// <summary>
 /// One test row per <see cref="ReviewSubjectType"/> member, computed from the enum, each carrying the category of the
-/// plan that ports its directory (plan 026 §3). A member added with no plan named here fails the source, naming it — the
-/// edit to a module that cannot see any implementation is what fails.
+/// plan that ports its directory until that plan has (plan 026 §3). A member added with no entry here fails the source,
+/// naming it — the edit to a module that cannot see any implementation is what fails. Case and suite carry none since plan
+/// 027 registered their directories.
 /// </summary>
 public sealed class ReviewSubjectRows : IEnumerable<TestCaseData>
 {
-    private static readonly Dictionary<ReviewSubjectType, string> PortedBy = new()
+    private static readonly Dictionary<ReviewSubjectType, string?> AwaitedFrom = new()
     {
-        [ReviewSubjectType.Case] = "Awaits-027",
-        [ReviewSubjectType.Suite] = "Awaits-027",
+        [ReviewSubjectType.Case] = null,
+        [ReviewSubjectType.Suite] = null,
         [ReviewSubjectType.Plan] = "Awaits-028",
         [ReviewSubjectType.Doc] = "Awaits-029",
     };
 
     public IEnumerator<TestCaseData> GetEnumerator() =>
         Enum.GetValues<ReviewSubjectType>()
-            .Select(type => new TestCaseData(type).SetCategory(
-                PortedBy.TryGetValue(type, out var category)
-                    ? category
-                    : throw new InvalidOperationException(
-                        $"ReviewSubjectType.{type} has no directory plan; add a directory in the module that owns its table, and its row here.")))
+            .Select(Row)
             .GetEnumerator();
+
+    private static TestCaseData Row(ReviewSubjectType type)
+    {
+        var row = new TestCaseData(type);
+        return AwaitedFrom.TryGetValue(type, out var category)
+            ? category is null ? row : row.SetCategory(category)
+            : throw new InvalidOperationException(
+                $"ReviewSubjectType.{type} has no directory plan; add a directory in the module that owns its table, and its row here.");
+    }
 
     IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
 }

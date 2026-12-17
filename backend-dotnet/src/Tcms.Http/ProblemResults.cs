@@ -21,6 +21,36 @@ public static class ProblemResults
     public static ProblemResult BadRequest(IReadOnlyDictionary<string, IReadOnlyList<string>> errors) =>
         Create(400, "Validation failed", "Check the highlighted fields.", errors: errors);
 
+    /// <summary>A 400 whose reason is a sentence about the request as a whole, not a field: the request names no bound, or a bound too short.</summary>
+    public static ProblemResult BadRequest(string title, string detail) => Create(400, title, detail);
+
+    /// <summary>A 400 about the request as a whole whose fields are also named (the Java feature import's absent <c>mode</c> and <c>onExisting</c>).</summary>
+    public static ProblemResult BadRequest(string title, string detail, IReadOnlyDictionary<string, IReadOnlyList<string>> errors) =>
+        Create(400, title, detail, errors: errors);
+
+    /// <summary>
+    /// One of the four Gherkin paste refusals (plan 025 D22): <paramref name="type"/> is the stable code a machine client tells apart, the
+    /// sentence is on <c>errors.text</c> (the field the paste dialog's textarea is bound to), and <paramref name="line"/> is the 1-based line the
+    /// refusal is about, left out when no line is the problem.
+    /// </summary>
+    public static ProblemResult Gherkin(string type, string title, string sentence, int? line)
+    {
+        ArgumentNullException.ThrowIfNull(sentence);
+        return new ProblemResult(new Problem(
+            "The pasted text could not be read as a scenario.",
+            new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal) { ["text"] = [sentence] },
+            line,
+            permission: null,
+            scope: null,
+            400,
+            title,
+            type));
+    }
+
+    /// <summary>The 413 both Gherkin endpoints answer: no line, since the refusal is about the whole body.</summary>
+    public static ProblemResult PasteTooLarge() =>
+        Create(413, "Pasted text too large", "This endpoint reads one scenario, up to 256 KiB. Import the file instead.", type: "payload-too-large");
+
     /// <summary>
     /// A lost update: the <c>If-Match</c> sent is not the stored version (Java <c>Problem.stale</c>).
     /// </summary>
@@ -48,6 +78,9 @@ public static class ProblemResults
     /// <c>permission</c> has nothing true to say.
     /// </summary>
     public static ProblemResult Forbidden(string detail) => Create(403, "Not allowed", detail);
+
+    /// <summary>A 413 the endpoint itself answers: an upload over its file limit, which the framework reports as an exception no handler can word for the caller.</summary>
+    public static ProblemResult PayloadTooLarge(string title, string detail) => Create(413, title, detail);
 
     /// <summary>The ordinary 403: the caller lacks <paramref name="permission"/> at <paramref name="scope"/>.</summary>
     /// <param name="permission">The catalogue key as the roles spec spells it (<c>case:approve</c>),

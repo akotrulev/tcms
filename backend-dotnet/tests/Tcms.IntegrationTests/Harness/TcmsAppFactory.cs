@@ -36,6 +36,24 @@ public sealed class TcmsAppFactory(
     /// </summary>
     public string ProviderSecretKey { get; } = Convert.ToBase64String(System.Security.Cryptography.RandomNumberGenerator.GetBytes(32));
 
+    private readonly Lock storageGate = new();
+    private DirectoryInfo? storage;
+
+    /// <summary>
+    /// The per-run directory holding this host's three blob roots (<c>Storage:Evidence|Reports|RawReports:Root</c>, plan 027 D8): created when the
+    /// host builds, so an upload endpoint finds writable roots on every host the harness makes, and deleted when the factory is disposed.
+    /// </summary>
+    public string StorageDirectory
+    {
+        get
+        {
+            lock (storageGate)
+            {
+                return (storage ??= Directory.CreateTempSubdirectory("tcms-storage-")).FullName;
+            }
+        }
+    }
+
     /// <summary>A host on <paramref name="appConnectionString"/> with <paramref name="settings"/> layered on the run's.</summary>
     public static TcmsAppFactory WithSettings(string appConnectionString, IReadOnlyList<(string Key, string Value)> settings) =>
         new(appConnectionString, builder =>
@@ -75,6 +93,9 @@ public sealed class TcmsAppFactory(
         builder.UseSetting("Tcms:Auth:ProviderSecretKey", ProviderSecretKey);
         builder.UseSetting("Tcms:Auth:Ldap:TrustedCaFile", TestCertificateAuthority.ForThisRun.RootPemPath);
         builder.UseSetting("Tcms:Invitation:BaseUrl", InvitationBaseUrl);
+        builder.UseSetting("Storage:Evidence:Root", Path.Combine(StorageDirectory, "evidence"));
+        builder.UseSetting("Storage:Reports:Root", Path.Combine(StorageDirectory, "reports"));
+        builder.UseSetting("Storage:RawReports:Root", Path.Combine(StorageDirectory, "raw-reports"));
         foreach (var (key, value) in SocialSettings.GithubOnly)
         {
             builder.UseSetting(key, value);
@@ -91,5 +112,30 @@ public sealed class TcmsAppFactory(
         }
 
         customize?.Invoke(builder);
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        base.Dispose(disposing);
+        if (disposing)
+        {
+            RemoveStorage();
+        }
+    }
+
+    public override async ValueTask DisposeAsync()
+    {
+        await base.DisposeAsync();
+        RemoveStorage();
+        GC.SuppressFinalize(this);
+    }
+
+    private void RemoveStorage()
+    {
+        lock (storageGate)
+        {
+            storage?.Delete(true);
+            storage = null;
+        }
     }
 }

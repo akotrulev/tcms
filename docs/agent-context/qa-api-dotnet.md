@@ -1,15 +1,15 @@
 <!-- orientation-cache v1 -->
 # qa-api-dotnet — orientation cache
 
-**Last verified:** 2026-12-17 (026 Q7)
-**Baseline commit:** `fcedd719` (026 Q7's work sits uncommitted on top; the queue commits it)
+**Last verified:** 2026-12-17 (027 Q7)
+**Baseline commit:** `5e6b75a8` (027 Q6; 027 Q7's work sits uncommitted on top; the queue commits it)
 **Fingerprints (sha256, first 12):** `backend-dotnet/global.json` d0f5d4db736c ·
-`backend-dotnet/Directory.Build.props` dcd495929003 · `backend-dotnet/Directory.Packages.props` b9ba1fbf9f02 ·
-`backend-dotnet/tests/Tcms.IntegrationTests/Tcms.IntegrationTests.csproj` 4889cd3c4639
+`backend-dotnet/Directory.Build.props` dcd495929003 · `backend-dotnet/Directory.Packages.props` 8891a0ad42da (026 B3–B5 added src packages only; the test lane above is unchanged) ·
+`backend-dotnet/tests/Tcms.IntegrationTests/Tcms.IntegrationTests.csproj` eecdfb6f4d89 (Q5 added the `.feature` copy item)
 
 Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-dotnet-backend-foundation.md`
 (§5, D10, D17, D30–D35, Q1's and Q2's As built) and `docs/plans/implemented/026-dotnet-port-identity-and-access.md` (D12–D17,
-Q1–Q3's As built) outrank it. `backend/` is the Java backend — read it, never edit it.
+Q1–Q3's As built) and `docs/plans/implemented/027-dotnet-port-test-repository.md` (Q1–Q7's As built, D13–D22) outrank it. `backend/` is the Java backend — read it, never edit it.
 
 ## Version lane
 - `net10.0`, SDK 10.0.405 (`backend-dotnet/global.json`); central package management, warnings are errors,
@@ -49,6 +49,34 @@ Q1–Q3's As built) outrank it. `backend/` is the Java backend — read it, neve
   connection from `TCMS_TEST_OWNER_CONNECTION` or the repo root `.env` / `.env.example`.
 - `… --filter "FullyQualifiedName~.Provisioning."` — 026 Q7's 58 (7 DotnetOnly classes in `Provisioning/`), all red on
   the verb being unknown (`exited 2`, `Unknown verb` on stderr) until B9. Every assertion message carries the `VerbRun`.
+- `TCMS_TEST_TARGET=java … --filter "FullyQualifiedName~.Repository.Suite&TestCategory=BothBackends"` — 027 Q1's 141
+  (35 `SuiteEndpointTests`, 90 `SuiteWriteEndpointTests`, 16 `SuiteCompositionVersionTests`), all pass on compose (no GitHub
+  env needed); with `|FullyQualifiedName~.Project.Review` 238. On .NET `… --filter "FullyQualifiedName~.Repository."`: 138 red
+  on `NotImplemented`, 3 anonymous-401 green (027 D13: the deny-by-default policy answers before the stub). `.Project.Review&
+  TestCategory!~Awaits`: 31, 29 green, 2 red on 501 (suite ladder until B2, bulk ladder until B6). Compose needs `.env`
+  (`cp .env.example .env`); if you created it, `docker compose down -v` and delete it.
+- 027 Q2's case reads: `TCMS_TEST_TARGET=java … --filter "(FullyQualifiedName~.Repository.CaseListEndpoint|FullyQualifiedName~.Repository.CaseSearch|
+  FullyQualifiedName~.Repository.CaseDetailEndpoint|FullyQualifiedName~.Repository.TagEndpoint)&TestCategory=BothBackends"` — 170 (84 list, 23
+  search, 51 detail, 12 tags), all pass on compose. On .NET `… --filter "FullyQualifiedName~.Repository."` is 311 (Q1's 141 + 170): 304 red on
+  `But was: NotImplemented`, 7 green (anonymous 401: Q1's 3 + Q2's 4, D13/D15). Compose + the GitHub env pair as above; nothing else in the
+  gate needs a second run.
+- 027 Q3's case writes: `TCMS_TEST_TARGET=java … --filter "(FullyQualifiedName~.Repository.CaseCreateEndpoint|FullyQualifiedName~.Repository.CaseUpdateEndpoint)&
+  TestCategory=BothBackends"` — 155 (55 create, 100 update), all pass on compose. On .NET `… --filter "FullyQualifiedName~.Repository."` is 466 (Q1's 141 + Q2's 170 +
+  155): 457 red on `But was: NotImplemented`, 9 green (anonymous 401: 3 + 4 + 2). It takes ~14 s; before `Seed` pooled (D16) it ran out of macOS
+  ephemeral ports (`SocketException 49`, 149 tests on "Failed to connect to 127.0.0.1") — an infrastructure red, not the recorded reason; rerun after fixing the opens.
+- 027 Q4's case lifecycle: `TCMS_TEST_TARGET=java … --filter "(FullyQualifiedName~.Repository.CaseDeleteEndpoint|…CaseQuarantineEndpoint|…CaseCloneEndpoint|…CaseDraftEndpoint|…CaseVersionEndpoint|
+  …StepSuggestionEndpoint)&TestCategory=BothBackends"` — 131 (24 delete, 19 quarantine, 24 clone, 28 draft, 23 version, 13 step suggestion), all pass on compose. On .NET `… --filter
+  "FullyQualifiedName~.Repository."` is 597: 582 red on `But was: NotImplemented`, 15 green (anonymous 401: 9 + Q4's six, one per class). ~19 s. A test that reads only the database or
+  only asserts "nothing contains X" is green on the stub: give it a control request that must succeed (Q4 did both).
+- 027 Q5's Gherkin, import and bulk: `TCMS_TEST_TARGET=java … --filter "(FullyQualifiedName~.Repository.CaseGherkinEndpoint|…FeatureImport|…CaseBulkEndpoint)&TestCategory=BothBackends"` — 122 (29 Gherkin, 32 import,
+  61 bulk), all pass on compose. On .NET `… --filter "FullyQualifiedName~.Repository."` is 719: 698 red on `NotImplemented`, 21 green (anonymous 401: 15 + Q5's six). ~21 s. `.Repository.CaseBulkEndpoint…Single_`
+  (12 of them, all but `…WhereTheBulkPathSkips`) are B4's to turn green (D18).
+- 027 Q6's conditions, proposals, attachments: `TCMS_TEST_TARGET=java … --filter "(FullyQualifiedName~.Repository.ConditionWriteEndpoint|…ConditionLibraryEndpoint|…AiProposalEndpoint|…CaseAttachmentEndpoint)&TestCategory=BothBackends"` — 159
+  (49 + 33 + 55 + 22), all pass on compose in ~4½ min (the 4 delivery tests wait up to a minute each on `tcms.outbox.interval`). On .NET `… --filter "FullyQualifiedName~.Repository.&TestCategory!~Awaits"` is 870: 844 red on `NotImplemented`, 26 green
+  (anonymous 401: 21 + Q6's five); with the 8 `Awaits-029` it is 878.
+- 027 Q7's case health and dashboard: `TCMS_TEST_TARGET=java … --filter "FullyQualifiedName~.Repository.DashboardEndpoint&TestCategory=BothBackends"` — 32, all pass on compose in ~5 s (the GitHub pair is not needed here). On .NET `… --filter
+  "FullyQualifiedName~.Repository.&TestCategory!~Awaits"` is 1,016: 989 red, 27 green (anonymous 401: 26 + the dashboard's). The reds: 114 on `NotImplementedException("B8")` (110 `CaseHealthRecomputeTests`, 4 `CaseHealthRecomputeEventTests` — the last through the outbox row's `last_error`
+  in the message), 31 dashboard on `501`. ~30 s. The generated `RecentActivity.Date` (`DateFormatConverter`) is local-midnight: read `.Date`, not `.UtcDateTime`, or the axis is a day off east of UTC.
 - Classify reds from a TRX (`--logger "trx;LogFileName=/tmp/x.trx"`), not the console tail.
 
 ## Seams (tests/Tcms.IntegrationTests)
@@ -129,6 +157,54 @@ Q1–Q3's As built) outrank it. `backend/` is the Java backend — read it, neve
   (provision with a first project, stage evidence bytes, export + read), `ExportArchive` (zip entries, manifest as
   `Dtos/ExportManifestDto` with Disallow), `ExportCoverage` (catalogue sweeps; `KeptOnPurpose` is the Java
   `DELIBERATELY_KEPT`, 026 D21). Base `Provisioning/OperatorVerbTest` is `[NonParallelizable]`.
+- 027 Q1 suite seams: `Seed.Suite.cs` (`SuiteAsync(company, project, SuiteRow)`, `SuiteCasesAsync` → ids, `CaseTagAsync`,
+  `SuiteTagRuleAsync`, `SuiteAddedCaseAsync`, `LibraryConditionAsync(type PRE|POST|BOTH)`, `SuiteConditionAsync`, `CaseOptOutAsync`,
+  `SoftDeleteCasesInAsync`, `SuiteKeyCounterAsync`, `SuiteReviewOnAsync`), `SuiteProbe` (`BothBackendsTest.SuiteRows`: live ids,
+  name, deleted_at, lock_version, status, version numbers, snapshot case ids, tag rules, attachment positions, opt-outs, audit
+  `changes` by action, review pin), `SuiteInputs` (`Named`, `Named(name, pre, post)`, `Claiming`, `Ruled`), `CaseInputs`
+  (`Titled`, `Edit(stored)`), `CompositionFlow` (suites, cases, claim, tag rule, refile, retag, bulk move, delete as a person),
+  `ApiClient.Header`; clients `Suites(token)` (list/get/create/update/delete raw + typed, string-body and string-status raw
+  overloads, `Idempotency-Key`, `If-Match`; a `SuiteInput` is sent WITHOUT its null members, which is what makes absent = "leave
+  alone"), `Cases(token)` (create/get/update/delete + bulk; case bodies go with nulls through `TcmsJson.Options`).
+- 027 Q2 case-read seams: `Seed.Case.cs` (`CaseAsync(CaseRow)`, `CaseClassifiedAsync`/`…ByNameAsync`, `CaseAutomationTagAsync`, `CaseStepAsync` →
+  step id, `CaseConditionAsync` (library or inline), `CaseFlakeAsync(FlakeRow)`); records `CaseRow`, `StepRow`, `FlakeRow`; per-fixture
+  seeder + world (`CaseListSeeder`, `CaseSearchSeeder`, `CaseDetailSeeder`, `TagSeeder`; the worlds hold ids and a marker → case id
+  dictionary like `world.Cases["full"]`), each seeding two fresh companies per test; `CaseQuery.Of((name, value)…)` (typed, encoded by the
+  client); `CaseClient.ListRawAsync/ListAsync` → `CasePageDto` (adds `size=200`), `Api.CaseSearch(token)` → `CaseSearchPageDto`,
+  `Api.Tags(token)`; `CaseProbe` (`CaseRows`: RLS-bounded title count as `tcms_owner` with the GUC set); `FacetCounts.Of`;
+  `DeprecatedFields.GherkinSourceOf` (the pragma for `[Obsolete] gherkinSource`); `ApiClient.Body(response)`; nine more `ServedJson`
+  readers (`NamesAt`, `ItemNamesIn`, `NamesOfItemKeyedIn`, `NullNamesOfItemKeyedIn`, `NullNamesAt`, `NamesOfMemberOfItemKeyedIn`,
+  `NamesOfElementAt`, `NullNamesOfElementAt`, `NamesOfElementTitledIn`).
+- 027 Q3 case-write seams: `CaseBody` (a request body member by member — absent vs explicit `null` is the test's; `NewCase(title, suite)`, `Edit(title, suite,
+  UpdateStepIds)`, `Delta(title)` = the required four, `Step`, `GherkinStep`, `With`, `Without`, `Names`, `Copy`); `CaseCreateSeeder`/`CaseCreateWorld` and
+  `CaseUpdateSeeder`/`CaseUpdateWorld` (two fresh companies per test; update's `Cases["full"|"mobile"|"deleted"|"other"|"stub"|"umbra"]`, `Steps`, Feature values);
+  `CaseWriteProbe` (`BothBackendsTest.CaseWrites`: `CasesInAsync` by `key_seq`, `VersionsOfAsync` → `StoredVersion` with a `VersionSnapshot`, `StepsOfAsync`,
+  `AuditRowsAsync` → `StoredAudit.Change(name)`, `ColumnOfAsync` (column as text), `TagsOfAsync`, `ClassificationOfAsync`, `SuiteIdOfAsync`, `LockVersionOfAsync`,
+  `CompanyValueIdAsync`); `ContractSchemas.RequiredOfAsync(schema)` (YamlDotNet over the linked openapi.yaml); `CaseClient.CreateJsonRawAsync(project, CaseBody|string,
+  idempotencyKey)` / `UpdateJsonRawAsync(project, case, CaseBody|string, ifMatch)` + typed `…JsonAsync(…, expected)`. `Seed` opens pooled connections (D16).
+- 027 Q4 lifecycle seams: `CaseLifecycleSeeder`/`CaseLifecycleWorld` (`SeedAsync(projectKeyPrefix)`: Acme with Banking granted to lead (Test Lead), engineer + colleague (Test Engineer), viewer,
+  robot (Automation Service), admin (Company Admin + Test Engineer); Locked granted to nobody; Umbra's outsider a Test Lead; suites Payments, Refunds, Locked, Umbra) under one content seeder per
+  class (`CaseDeleteSeeder`, `CaseQuarantineSeeder`, `CaseCloneSeeder`, `CaseDraftSeeder`, `CaseVersionSeeder`, `StepSuggestionSeeder` with its own world); `Seed.Lifecycle.cs` (`CaseVersionAsync(VersionRow)`,
+  `CaseAutomationAsync`, `CaseApprovedAsync`, `OrphanAttachmentAsync`, `NewId`); `CaseWriteProbe` + `QuarantinedAsync` (null = no `case_flake` row), `DraftUsersAsync`, `DraftRowCountAsync`,
+  `VersionRowCountAsync`, `AttachmentsOfAsync` → `StoredAttachment`; `StoredAudit.ChangeString`; `CaseClient` + `QuarantineRawAsync/QuarantineAsync`, `CloneRawAsync/CloneAsync`, `VersionsRawAsync/VersionsAsync`,
+  `DraftRawAsync/DraftAsync`, `BufferDraftRawAsync/BufferDraftAsync`, `DiscardDraftRawAsync`, `AttachRawAsync/AttachAsync` (multipart `file`), `AttachmentContentRawAsync`, `RemoveAttachmentRawAsync`;
+  `Api.StepSuggestions(token)`; `Dtos/CaseDraftDto` (lenient content), `DraftBodies` (`Titled`, `HalfWritten`, `WithSteps`, `OverTheCeiling`, `CaseEdit`), `CloneBodies`.
+- 027 Q5 seams: `CaseGherkinSeeder` (+`LegacyBlob`), `CaseBulkSeeder` (cases `TC-1`…`TC-7` by role: draft, in-review, approved, mobile, second draft, declined, stub; `DraftStep`), `FeatureImportSeeder` (five suites,
+  orphan `TC-900`, sibling `TC-901` in project `FPAY`, a custom role without `library:manage`: drop it in `[TearDown]` with `Seed.DropCustomRoleAsync`); `CaseLifecycleSeeder.SeedWithoutSuitesAsync`; `Seed.Import.cs`
+  (`CaseRenameAsync`, `CaseLifecycleAsync`, `CustomRoleAsync`); `CaseWriteProbe` + `RowCountAsync(table)`, `CaseIdOfAutomationKeyAsync`, `ImportedOfAsync`, `ImportedAutomationKeysAsync`, `OptOutCountOfAsync`,
+  `ConditionCountOfAsync`, `AuditActionsAsync` (oldest first), `StoredAudit.Id`; `CaseClient` `ParseGherkin*` (text/plain), `RenderGherkin*`, `Feature*` (sends `Accept: text/plain`), `SetStatusRawAsync`, `BulkJson*`;
+  `Api.FeatureImports(token)`; bodies `BulkBodies`, `ImportBodies`, `GherkinBodies` (all over `CaseBody`); `ImportPlanRows`, `FeatureText.MatchedInOrder`; `FeatureFixtures.Text(name)` reads the eight
+  `.feature` files under `Repository/Features/import` (csproj `<None Update … CopyToOutputDirectory>`); `ApiClient.Header` includes content headers.
+- 027 Q6 seams: `TcmsAppFactory` sets the three `Storage:*:Root` keys to a per-host temp dir (`tcms-storage-*`, deleted on dispose); clients `Api.Conditions/AiProposals/DocPages(token)` (`ConditionClient`, `AiProposalClient`, `DocPageClient` — doc pages only create/get);
+  lenient `AiProposalDto`; worlds `ConditionWriteSeeder` (`ConditionWriteWorld`), `ConditionLibrarySeeder`, `CaseAttachmentSeeder`, `AiProposalSeeder`; `ConditionBodies`, `ProposalBodies`; `Seed.Condition.cs` (`ConditionStoredUsageAsync`, `ConditionRetiredAsync`, `SuiteConditionDeletedAsync`,
+  `AgentCredentialAsync` = `api_token` with the Agent role + `project_id`, `DocPageDeletedAsync`, `OutboxRequeuedAsync`); `CaseWriteProbe.ProposalColumnAsync/OutboxEventTypesAsync/OutboxStatusesAsync`; `OutboxDelivery.AwaitSentAsync(company, eventType, rows)` (PeriodicTimer, 3 min);
+  `CaseClient.AttachBytesRawAsync/AttachBytesAsync` (null content type = a hand-written multipart body, because RestSharp sends `text/plain`).
+- 027 Q7 seams: src side `Tcms.Repository/Health/` = `ICaseHealthRecompute`, `IExecutionFacts`, `IApprovalFacts`, `IConditionDrift`, `ISpecLinkage`, `IOwnerStanding`, `ICaseCompleteness` + internal `Pending/Pending*` (NIE "B8", `TryAddScoped` in `AddTcmsRepository`) and `PendingHealthRecomputeHandler`
+  (both outbox events); thresholds via `Harness/CaseHealthBinding.Thresholds(sp)` (B8 binds it to `CaseHealthOptions`). Tests: `CompanyTransaction` (pooled owner connection, company GUC local to the transaction; `ExecuteAsync`/`QueryAsync`), `CaseHealthSeeder`/`CaseHealthWorld` (`world.Case("never")`,
+  ~70 Acme cases and three `foreign*` Umbra ones, dated from the target clock), `CaseHealthProbe` (`SignalsAsync` in `SignalColumns` order, `LastResultAsync` → `StoredLastResult`, `MirroredAsync` → `MirroredLink`, `SetSignalAsync`, `SetEverySignalAsync`, `LinkAsync`, `WithdrawLinkAsync`, `RemoveExecutionsAsync`, `SetMembershipAsync`,
+  `LastResultDisagreementsAsync`), `CaseHealthFlow(host)` (`RecomputeAsync`, `RunAsync(CaseHealthStatement)` inside a `TcmsDbContext` transaction, `RecordAsync`/`DispatchAsync`; `Statements` = the seven fact statements and the columns they own), `CaseHealthStatementRows`. Event tests start their own
+  host with `OutboxBinding.HostSettings` (`TcmsAppFactory.WithSettings`). Dashboard: `Api.Dashboards(token)` (`ReadRawAsync`, `ReadServedAsync` = asserted 200 raw, `ReadAsync` → generated `RepositoryDashboard`; filters are `object` = `JsonElement`), `DashboardSeeder`/`DashboardWorld` (`world.Case("tc1")`, `DaysAgo(n)`, `LiveCaseCount` 6),
+  `DashboardPanels` (total, tile, bar, segment, activity by day, `FilterKeys`/`FilterValue`/`QueryOf`), `DashboardDrill(cases, project)` (`TilesAsync`/`BarsAsync` follow every filter to the case list), `Seed.CaseCreatedAtAsync`/`CaseHealthResultAsync`, `ContractSchemas.QueryParametersOfAsync(path)`, `ServedJson.NestedItemNamesIn`.
 - `Seed`: company, project, suite, case, company/project defaults, user, `SignInUserAsync(password)`; each
   company-owned insert sets the GUC in its own transaction.
 - Schema: `CatalogProbe` (superuser catalogue reads), `SqlSession` (per-role session with params), `MappedModel`
@@ -138,7 +214,32 @@ Q1–Q3's As built) outrank it. `backend/` is the Java backend — read it, neve
   `DisplayKeyFlow`, `KeySequenceProbe`. `TimestampRoundTrip` for clock checks.
 
 ## Facts the next run needs
+- Java's case create/update answers, literally: first key `TC-1`, the next in the company's other project `TC-2` (a fresh company's counter starts at 1); replay of an
+  `Idempotency-Key` is `200` with the same case and writes no version/audit row/key; a blank key is absent; a >200-char key is `400` on `Idempotency-Key`;
+  `If-Match` quoted `"3"` or bare is accepted, missing is last-write-wins, stale is `409` (title "Someone else saved first", no `errors`), `not-a-number` and `W/"3"` are
+  `400` on `If-Match`; PATCH reads an absent member as "leave it" and `null` as "clear it"; `steps: []` on a case that has steps is `400`, on a stub `200`.
+- Java's lifecycle answers, literally: delete `204` no body then `404`; `updated_by` is the deleter; a draft with no row is `204` and the key is (case, user); quarantine release of a never-quarantined case
+  writes no `case_flake` row; a clone replay is `200`, an `AUTOMATED` source clones as `TO_BE_AUTOMATED` with no key; versions of a case with no history are `200 []`, of a deleted case `404` with no body.
+- The generated `CaseDraft.Content` is a whole `TestCaseInput` (required enums): a draft fragment does not read as one, use `CaseDraftDto`. Compose's blob root is unreachable from the harness: a
+  file whose bytes are gone is a row over a key nothing stored.
+- Java's Gherkin/import/bulk answers, literally: the four refusals are `400` with `type` `gherkin-syntax|-outline|-many-scenarios|-empty` and `errors.text[0]`, `line` 4/3/4/absent; `413 payload-too-large` over 256 KiB;
+  `GET …/feature` is `406` to RestSharp's default `Accept` (send `text/plain`) and carries `Content-Disposition: inline; filename="<case key>.feature"`; an import by a `case:read`-only caller is `200` with every row
+  `needs case:create`; bulk `skipped[].key` is the display key, or the id's text for an id that is no case of the project; a stale-status or missing-`case:approve` edge is a skipped row in bulk and `403` on `PUT …/status`.
+- Java facts (Q6): oversize upload (> 10 MiB) → `413`; no part content type → stored as `application/octet-stream`; proposal accept by an API token → `403` saying it is a person's decision; `/projects/{id}/ai-proposals` file replay → `200` without `Location`;
+  the outbox dispatcher on compose runs once a minute. A name with `Tenancy` (`…TenancyFields…`) also joins the 025 filter; Q1's `Tree_…TenancyColumns…` is in it and red on 501 by design.
+- A test name containing `drops`/`Ops` joins the 025 `~Ops` filter (Q5 renamed `…TheFileDropsIt`); check `--list-tests` for that filter still shows 175.
+- RestSharp's default `Accept` is JSON: an operation producing `text/plain` answers it `406` before auth or routing matters (the sibling-project 404 read as 406 until the client said `text/plain`).
+- A test name containing `OpS` (`NoOpSave`, Q3) joins the 025 `~Ops` filter: `--list-tests` for it shows 175, not 172.
+- A new `Seed`-heavy fixture is fine now; a per-statement `new NpgsqlConnection(Suite.OwnerConnectionString)` outside `Seed`/the probes is the ephemeral-port hazard (D16).
 - The owner is policed by FORCE RLS: seeding a company-owned row needs `set_config('app.current_company', …, true)` in its transaction.
+- Compose's DB persists across runs of the Java gate, so a ported fixture seeds fresh companies and unique emails
+  (`name@{companyId:N}.test`, `app_user.email` is instance-wide), never the Java's fixed UUIDs, slugs or per-test resets.
+- A test class stays inside `dotnet format`'s whitespace rules: multi-property initializers go one property per line when a line is long;
+  run `dotnet format Tcms.slnx --verify-no-changes` before the gate, it is part of it.
+- `[Obsolete]` contract members (`TestCase.GherkinSource`) fail the build (warnings are errors): read them only through
+  `DeprecatedFields`.
+- The harness's `CaseClient.ListRawAsync` appends `size=200` unless the query names a `size` (the Java helper did the same); a
+  search term's `%` and `_` are literal (`CaseSpecifications.escapeLike`), `100%` goes out as `100%25`.
 - Compose's Java has no SMTP relay: invites answer `emailed: false, issued: true`; anything needing the mailed link is
   DotnetOnly against `MailFixture` (026 D16). GreenMail REST: an unknown mailbox answers 400 (read as empty).
 - A test asserting "nothing changed" after a refused request must assert that request's status first, or it is
@@ -168,6 +269,14 @@ Q1–Q3's As built) outrank it. `backend/` is the Java backend — read it, neve
 - Verbs run on the machine clock, the shared host on its fake one (2026-12-16 09:00): a link a verb mints expires
   machine-now + the invitation TTL, and the host redeems it while 2026-12-16 is before that — true unless the machine
   date is earlier than the fake clock by more than the TTL.
+- A suite is flat: `caseCount` = filed ∪ added ∪ tagged, deduped; the arms overlap, so `filedCount + addedCount + taggedCount` can exceed it.
+  `key_sequence` (company, entity_type) is set to the next number after seeding `TS-n` by SQL (`SuiteKeyCounterAsync`); a fresh company
+  from `tcms_seed_company_defaults` starts at 1, so per-test companies replace the Java's per-test table resets.
+- A test whose subject is a later `B` task's operation needs its Arrange to reach only operations that task ports: the composition tests
+  arrange through case writes, so B2 can turn only one of them green (027 D14).
+- An overload `Foo(…, string body, …)` beside `Foo(…, string status, …)` is a trap: a typed overload that forwards a serialized JSON
+  string picks the status one and sends `{"status":"{…}"}` (400 on Java). Forward to a private method.
+- `Assert.Multiple(async …)` is VSTHRD103: `await Assert.MultipleAsync(async …)`. NUnit has no `Is.Disjoint`; intersect and assert `Is.Empty`.
 - The app clock is `MicrosecondTimeProvider` (D35); the harness host replaces it with a fake.
 - DbUp's journal (`schema_versions`) has no installer column; the owner of the table is the proof.
 - Npgsql's pool reset clears `app.current_company` to `''`.

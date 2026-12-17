@@ -40,6 +40,7 @@ internal static class ModuleRules
             ["Tcms.Identity"] = Set("Tcms.Http", "Tcms.Tenancy", "Tcms.Project"),
             ["Tcms.Auth"] = Set("Tcms.Http", "Tcms.Tenancy", "Tcms.Identity"),
             ["Tcms.Provisioning"] = Set("Tcms.Tenancy", "Tcms.Identity", "Tcms.Project", "Tcms.Storage"),
+            ["Tcms.Repository"] = Set("Tcms.Http", "Tcms.Tenancy", "Tcms.Storage", "Tcms.Identity", "Tcms.Project"),
         };
 
     /// <summary>
