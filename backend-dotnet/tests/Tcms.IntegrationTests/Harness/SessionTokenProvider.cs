@@ -9,9 +9,9 @@ namespace Tcms.IntegrationTests.Harness;
 /// <see cref="Seed.SignInUserAsync"/> with a password random per call, signed in through <c>POST /auth/login</c>.
 /// </summary>
 /// <remarks>
-/// The .NET target has no authentication until plan 2 — its sign-in answers <c>501</c> and nothing it serves asks
-/// for a credential — so for it the token is <c>string.Empty</c>, anonymous (plan 025 D33). Plan 2 removes the
-/// branch, and every BothBackends test then signs in on both targets.
+/// The same on both targets since plan 026 Q1, which deleted the .NET branch that answered <c>string.Empty</c>
+/// (plan 025 D33): until B3 ports the sign-in, the .NET target answers it <c>501</c>, and a test that signs in is
+/// red there for that reason.
 /// </remarks>
 public static class SessionTokenProvider
 {
@@ -20,11 +20,6 @@ public static class SessionTokenProvider
         ArgumentNullException.ThrowIfNull(target);
         ArgumentNullException.ThrowIfNull(seed);
         ArgumentNullException.ThrowIfNull(api);
-        if (target.IsDotnet)
-        {
-            return string.Empty;
-        }
-
         var password = Convert.ToHexString(RandomNumberGenerator.GetBytes(16));
         var email = await seed.SignInUserAsync(password, cancellationToken);
         var session = await api.Auth.LoginAsync(

@@ -34,6 +34,16 @@ public sealed class Target
 
     public bool IsDotnet => Backend == TargetBackend.Dotnet;
 
+    /// <summary>
+    /// The name the backend reaches a test double on this machine by (plan 026 Q2): the in-process .NET host shares
+    /// the loopback; the Java backend runs in a compose container, which reaches the host as
+    /// <c>host.docker.internal</c>.
+    /// </summary>
+    public string HostSeenByTheBackend => IsDotnet ? "127.0.0.1" : "host.docker.internal";
+
+    /// <summary>Where an in-process double listens so <see cref="HostSeenByTheBackend"/> reaches it.</summary>
+    public System.Net.IPAddress DoubleListenAddress => IsDotnet ? System.Net.IPAddress.Loopback : System.Net.IPAddress.Any;
+
     public static Target FromEnvironment()
     {
         var backend = Environment.GetEnvironmentVariable(TargetVariable) switch

@@ -14,6 +14,8 @@ internal sealed class TcmsPluralizer : IPluralizer
     private static readonly IReadOnlyDictionary<string, string> JavaNames = new Dictionary<string, string>(StringComparer.Ordinal)
     {
         ["Outbox"] = "OutboxEntry",
+        ["ProjectRepository"] = "ProjectRepo",
+        ["ProjectSettings"] = "ProjectSettings",
     };
 
     public string Pluralize(string identifier) => identifier.Pluralize(inputIsKnownToBeSingular: false);

@@ -1,34 +1,54 @@
 <!-- orientation-cache v1 -->
 # qa-api-dotnet — orientation cache
 
-**Last verified:** 2026-12-16
-**Baseline commit:** `8a971d03` (025 Q2's work sits uncommitted on top; the queue commits it)
+**Last verified:** 2026-12-17 (026 Q7)
+**Baseline commit:** `fcedd719` (026 Q7's work sits uncommitted on top; the queue commits it)
 **Fingerprints (sha256, first 12):** `backend-dotnet/global.json` d0f5d4db736c ·
-`backend-dotnet/Directory.Build.props` dcd495929003 · `backend-dotnet/Directory.Packages.props` ad29fc54d856 ·
-`backend-dotnet/tests/Tcms.IntegrationTests/Tcms.IntegrationTests.csproj` 535483284fb6
+`backend-dotnet/Directory.Build.props` dcd495929003 · `backend-dotnet/Directory.Packages.props` b9ba1fbf9f02 ·
+`backend-dotnet/tests/Tcms.IntegrationTests/Tcms.IntegrationTests.csproj` 4889cd3c4639
 
 Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-dotnet-backend-foundation.md`
-(§5, D10, D17, D30–D35, Q1's and Q2's As built) outrank it. `backend/` is the Java backend — read it, never edit it.
+(§5, D10, D17, D30–D35, Q1's and Q2's As built) and `docs/plans/implemented/026-dotnet-port-identity-and-access.md` (D12–D17,
+Q1–Q3's As built) outrank it. `backend/` is the Java backend — read it, never edit it.
 
 ## Version lane
 - `net10.0`, SDK 10.0.405 (`backend-dotnet/global.json`); central package management, warnings are errors,
   `var` is the house style (the codebase wins over api.md's "explicit types").
 - NUnit 4.6.1 (no Allure anywhere in the solution), RestSharp 114.1.0, Testcontainers.PostgreSql 4.17.0
   (`new PostgreSqlBuilder("postgres:17")`, `WithResourceMapping(bytes, FilePath.Of(path))`),
+  Testcontainers generic `new ContainerBuilder(image)` for `osixia/openldap:1.5.0` (arm64 ok),
   Microsoft.AspNetCore.Mvc.Testing 10.0.16 (stay on 10.x for net10), Microsoft.Extensions.TimeProvider.Testing 11.1.0,
-  BCrypt.Net-Next 4.2.1 (test-only: the Java signs in `{bcrypt}` hashes only).
+  BCrypt.Net-Next 4.2.1 (test-only: the Java signs in `{bcrypt}` hashes only), MimeKit 5.1.1 (test-only: decodes
+  GreenMail's raw messages), `greenmail/standalone:2.1.18` (pinned in `MailFixture`).
 - Analyzers: `VSTHRD103` flags sync `IsDBNull`/`GetFieldValue`/`TestContext.Out.WriteLine` and
-  `Assert.Multiple(async …)` — await first, assert after. `Guid.NewGuid`, `DateTime*.Now`, `Task.Delay` are
+  `Assert.Multiple(async …)` — use `await Assert.MultipleAsync(async …)` or await first, assert after. `Guid.NewGuid`, `DateTime*.Now`, `Task.Delay` are
   banned (`BannedSymbols*.txt`): ids from `UuidV7IdGenerator`. NUnit1032: dispose a field host in OneTimeTearDown.
 - Expected exceptions: `Assert.ThrowsAsync<T>` (exact) / `Assert.CatchAsync<T>` (derived), outside `Assert.Multiple`
   (inside it a failed one returns null).
 
 ## Run (from `backend-dotnet/`)
 - `dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~Tenancy|FullyQualifiedName~Schema|FullyQualifiedName~Ops"`
-  — Docker; 168 tests in ~1 s after the container. Until B5: 38 red, all `NotImplementedException: B5`.
-- `TCMS_TEST_TARGET=java … --filter "TestCategory=BothBackends"` — needs `docker compose up -d --build` at the
-  repo root (`.env` from `.env.example`); DotnetOnly fixtures are ignored, no container starts; Java owner
+  — Docker; 172 tests. On 2026-12-17 (after Q4): 170 green, `Ops/UnknownPathTests` (2) red on the sign-in 501 until 026 B3.
+- `… --filter "FullyQualifiedName~.Auth.|FullyQualifiedName~.Identity."` — 026's identity/access tests (504 after
+  Q4: Q1's 124 + Q2's 81 + Q3's 174 + Q4's 125); red on 501 / `NotImplementedException: B2|B4|B5` until B2–B6, three
+  on 404 until B3 (026 D13); Q4's 6 `OrgChartRowSecurityTests` green already. `.Identity.` alone: 397. From B5 on add
+  `&TestCategory!~Awaits` (Q3's two and Q4's two `Awaits-030`).
+- `… --filter "FullyQualifiedName~Sso|FullyQualifiedName~Ldap|FullyQualifiedName~Social|FullyQualifiedName~IdentityProvider"`
+  — 86: Q2's 81 (49 on 501, 32 on NIE B4 until B4) + 025's 5 `LdapSchemaTests` (green). Needs Docker (OpenLDAP).
+- `… --filter "FullyQualifiedName~.Project.&TestCategory!~Awaits"` — 026 Q5's 149 (Q6 adds reviews here): 147 red (141 on
+  `501`, 6 on `NotImplementedException: B7`), 2 green already (`ProjectKeyCounterSweepTests`, the catalogue check in
+  `ProjectCreateEndpointTests`). After Q6: 174 — 172 red (166 on `501`, 6 on `NotImplementedException: B7`), 2 green.
+  Java: `.Project.&BothBackends` 239/239 after Q6 (Q5's 142 + Q6's 97). B7's gate adds `&FullyQualifiedName!~Review`
+  (still 149 after Q6: every Q6 class name contains `Review`).
+- A test name containing `Tenancy`, `Schema` or `Ops` joins the 025 filter: don't (Q2 renamed `Tenancy_` → `CrossCompany_`;
+  Q5 caught `…NoTenancyId…` by the count going 172 → 173). `Review` in a Q5 name would leave B7's filter.
+- `TCMS_TEST_TARGET=java … --filter "TestCategory=BothBackends"` — needs
+  `TCMS_SOCIAL_GITHUB_CLIENT_ID=gh-client TCMS_SOCIAL_GITHUB_CLIENT_SECRET=gh-secret docker compose up -d --build` at the
+  repo root (`.env` from `.env.example`; without GitHub configured `SocialControllerTests` fails, 026 D14); 97 in
+  `(.Auth.|.Identity.)&BothBackends` after Q2 (361 after Q4), `.Identity.&BothBackends` 288 after Q4; DotnetOnly fixtures are ignored, no container starts; Java owner
   connection from `TCMS_TEST_OWNER_CONNECTION` or the repo root `.env` / `.env.example`.
+- `… --filter "FullyQualifiedName~.Provisioning."` — 026 Q7's 58 (7 DotnetOnly classes in `Provisioning/`), all red on
+  the verb being unknown (`exited 2`, `Unknown verb` on stderr) until B9. Every assertion message carries the `VerbRun`.
 - Classify reds from a TRX (`--logger "trx;LogFileName=/tmp/x.trx"`), not the console tail.
 
 ## Seams (tests/Tcms.IntegrationTests)
@@ -41,7 +61,74 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
 - `BothBackendsTest` base: `Api` per test (`ForDotnet(App.CreateClient())` / `ForJava(BaseUrl)`), `NewClient()`,
   `Seed` over the target's owner connection. Typed clients on `ApiClient`: `Health`, `Auth`, `UnmappedPaths(token)`;
   DTOs in `Harness/Dtos/`; contract models `Tcms.Http.Contract.*` (`Problem`, `AuthResult`).
-- `SessionTokenProvider.SignInAsync(target, seed, api)` — Java: bcrypt account + real login; .NET: `string.Empty` until plan 2 (D33).
+- `SessionTokenProvider.SignInAsync(target, seed, api)` — real `POST /auth/login` on both targets (026 Q1).
+- 026 Q1 identity seams: `Seed.Identity.cs` (accounts with canonical name, memberships with `MembershipState`, company/
+  project/team grants by `RoleIds`, instance admin, the baseline function, `ProvisionedAdminAsync` → `SeededAccount`,
+  `PendingAdminAsync` + invitation, `ApiTokenAsync`, deactivate, `pv` bumps, `LabelledAccountAsync`); `SecretMint`
+  (Java token/invitation digests) → `MintedSecret`; `IdentityProbe` (pv, last-used, lookup row, roles holding a key);
+  `SessionTokenForger` + `IntegrationSuite.SessionSigningKey()` (the host's random `Tcms:Auth:Jwt:Secret` or compose's
+  `TCMS_JWT_SECRET`); `BothBackendsTest.TargetNow` / `NewAddress`; `IdentityFlow` (DotnetOnly service driver, one
+  DI scope per call); `RoleQualifierOverride` (restore in TearDown, `[NonParallelizable]`); `RolePersonaSeeder`;
+  `AuthLimitsBinding` (`Tcms:RateLimit:*`) and `ClientAddressSeam` (`X-Test-Client-Address` → RemoteIpAddress) for
+  limit fixtures on their own host; `LimitRefusal`. Clients: `Me`, `ApiTokens` (`IssueForCiAsync`), `Projects`,
+  `Operations` (`SweepAsync` over `ContractDocument.ReadOperations`).
+- 026 Q2 federation seams: `TestCertificateAuthority.ForThisRun` (per-run root; `IssueServerCertificate`,
+  `RootPemPath`, `TrustInHttpClients` → every `IHttpClientFactory` handler), `InProcessHttpsServer`,
+  `StubOidcIssuer.StartAsync(target, clock)` (`WillIssue`), `StubGithub.StartAsync(target)` (`NewSubject`,
+  `WillAssert`), `LdapDirectoryFixture.StartAsync` (`UrlFor(target)`: ldaps 127.0.0.1 on .NET, plain ldap
+  host.docker.internal on Java; `AddPersonAsync`, `ChangeMailAsync`), `ProviderSecretSealer` (Java layout),
+  `Seed.Federation.cs` (`OidcProviderAsync`, `DirectoryProviderAsync(DirectoryProviderRow)`, identities, attempts),
+  `FederationProbe`, `FederationFlow` (instance scope), `BrowserRedirect.Expect` (clients assert the 302),
+  `SocialSettings`, `SocialClaimsBuilder`, `IdentityProviderBodies`; clients `Sso`, `Ldap`, `Social`,
+  `SocialIdentities(token)`, `IdentityProviders(token)`; `BothBackendsTest.IssuedSessionAsync`, `Federation`;
+  `Target.HostSeenByTheBackend` / `DoubleListenAddress`; `IntegrationSuite.ProviderSecretKey()`. Every host sets
+  `Tcms:Auth:ProviderSecretKey`, `Tcms:Auth:Ldap:TrustedCaFile` and the GitHub pair. No client follows redirects (D15).
+- 026 Q3 access seams: `MailFixture.StartAsync` (`HostSettings` → `Tcms:Mail:Host|Port`, `DeadRelaySettings()`,
+  `ReceivedByAsync(address)` → `ReceivedMail`, `InvitationTokenSentToAsync`); `TcmsAppFactory.WithSettings(conn,
+  settings)`, `SessionFor(user, company, pv, tokenId)` (sessions on a fixture's own host), `InvitationBaseUrl`;
+  `AccessProbe` (`BothBackendsTest.Access`: membership, account, outstanding invitations/hashes, grants, baseline,
+  `AuditRowsAsync(company, action)` → `AuditRow` with top-level `Changes`); `Seed.Access.cs` (`NamedCompanyAsync`,
+  `NamedProjectAsync`, `ActiveMemberAsync`, `UninvitedAdminAsync`, `CompanyInvitingAsync`, invitations expire/spend,
+  `ForceMembershipStateAsync`, `ForceDeactivatedAsync`, `TeamLeadAsync`, `NamedApiTokenAsync`, `RecordLoginAsync`,
+  `AuditActAsync(AuditAct)`); `InvitationFlow` (DotnetOnly `IInvitationService` driver; `IssueAndRollBackAsync`,
+  `SecretOf`); `GrantInputs.ToUser/ToTeam`; `ApiClient.FieldErrors(response, field)`; `RoleIds.Agent`; clients
+  `Users`, `Roles` (`RoleDto`, string keys), `RoleAssignments`, `Teams`, `Grantees`, `AuditEvents` (`AuditTrailQuery`),
+  `Issues`, `Projects(token).ListAsync/MembersAsync`. `InvitationAcceptDto.Password` null → `{}`.
+- 026 Q4 seams: clients `OrgChart(token)` (`GetAsync` → `OrgChartView`: `Chart`, raw `Body`, `Person`/`Cell`/`GapsOn`,
+  property names as served), `Assistants(token)`; `TeamClient` create/update/delete/staff/unstaff (raw + typed,
+  `PutMemberRawAsync(…, "{}")`); `ApiTokenClient.ListAsync`; `IssueClient.CreateAsync`/`DeleteRawAsync`
+  (`Dtos/IssueDraftDto`); `OrgChartAgreement` (canView = `project:read` on `GET /me/permissions?projectId=`);
+  `AccessProbe` team reads (`TeamMembershipRow`); `AuditRow.ActorTokenId`; `IdentityProbe.LookupAsync`/`ApiTokenAsync`;
+  `Seed.ChildTeamAsync`/`DeleteGrantAsync`; `TenancyProbe.CountRowsAsync`/`CountCompanyRowsAsSuperuserAsync`.
+- 026 Q5 project seams: clients `Projects(token)` (now list/get/create/archive/color/settings/statuses, raw string-body
+  overloads for `{}` and out-of-enum values; bodies with enums go through `TcmsJson.Options` — RestSharp's default sends
+  enums as numbers), `Classification(token)` (dimensions, value create/update/retire), `ProjectRepositories(token)`;
+  `ApiClient.ErrorFields(response)`; `ServedJson` (property names / null names as served, root array items, nested
+  arrays); `BothBackendsTest.ProjectRows` → `ProjectProbe` (archived_at, colour, project count, audit actions oldest-first
+  with an `xmin` tiebreak, target types, key counter, rows per project table, dimension/value ids, catalogue sweep);
+  `Seed.Project.cs` (`DescribedProjectAsync` with description/archived, `CasesAsync` live+deleted under a key prefix,
+  `FeatureValueAsync` (ltree path), `CaseStatusAsync(CaseStatusRow)`, `ProjectWithDefaultsAsync`,
+  `DeleteProjectKeyCounterAsync`); `ClassificationInputs`, `ProjectRepositoryInputs`; DotnetOnly `ProjectKeysFlow`
+  (`Tcms.Project.IProjectKeys`, `PendingProjectKeys` "B7") and `KeyCounterSweep` (superuser).
+- 026 Q6 review seams: clients `Reviews(token)` (list with a raw subject-type string, participate via `ReviewVerdictDto`
+  (verdict is a string, so APPROVED/REJECTED can be sent), comment, resolve (+ raw `{}`), assign, unassign), `Plans(token)`
+  (create via `PlanDraftDto`, get, rename, rescope with `If-Match`, status), `Suites(token)` (status), `Cases(token)`
+  (bulk); `ProjectClient` settings GET/PUT through `ReviewSettingsDto` (every field sent, `editAfterApproval` a string) and
+  `ReviewImpactAsync`; `ReviewFlow(api, project, ids, ct)` (plans through the ladder, `OnlyReviewAsync`,
+  `NewestCommentId`/`NewestAssignmentId`); `ReviewProbe` (`BothBackendsTest.ReviewRows`); `Seed.Review.cs` (keyed
+  suite/case, `ReviewSettingsAsync` upsert enabling all four types, review rows past the API, peer verdicts, a draft doc
+  page in the project's doc space, team row delete); `ServedJson.NamesOfFirst`; DotnetOnly `ReviewSubjectFlow` and
+  `ReviewSubjectRows` (enum-computed `TestCaseData` rows carrying per-row `Awaits-0NN` categories).
+- 026 Q7 operator-verb seams: `OperatorVerbRunner(PostgresFixture)` invokes `typeof(Program).Assembly.EntryPoint`
+  in process with `[verb, …args, --ConnectionStrings:Owner=…, --Tcms:Invitation:BaseUrl=…, --Storage:*:Root=…]` (the
+  runner's settings come last, so they win) → `VerbRun(Verb, ExitCode, Stdout, Stderr)`; console captured per async
+  flow by `FlowConsole`; 2-minute deadline; own temp `EvidenceRoot` / `OutputDirectory`. Proven against `migrate`
+  (exit 0, stdout captured). `OperatorVerbFlow` (the four verbs, `ProvisionedAsync` asserts exit 0), `CompanyDraft.For
+  (prefix, ids)` (unique slug + `ops@<slug>.test`), `VerbOutput` (parses the Java commands' stdout: ids, `created`/
+  `existed` parts, baseline count, no-op line, link/secret), `ProvisioningProbe`, `Seed.Provisioning.cs`, `ExportFlow`
+  (provision with a first project, stage evidence bytes, export + read), `ExportArchive` (zip entries, manifest as
+  `Dtos/ExportManifestDto` with Disallow), `ExportCoverage` (catalogue sweeps; `KeptOnPurpose` is the Java
+  `DELIBERATELY_KEPT`, 026 D21). Base `Provisioning/OperatorVerbTest` is `[NonParallelizable]`.
 - `Seed`: company, project, suite, case, company/project defaults, user, `SignInUserAsync(password)`; each
   company-owned insert sets the GUC in its own transaction.
 - Schema: `CatalogProbe` (superuser catalogue reads), `SqlSession` (per-role session with params), `MappedModel`
@@ -52,9 +139,35 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
 
 ## Facts the next run needs
 - The owner is policed by FORCE RLS: seeding a company-owned row needs `set_config('app.current_company', …, true)` in its transaction.
-- Java answers an anonymous `/api/v1/**` request with a bodiless 401 before routing; .NET has no auth until plan 2 (D33).
+- Compose's Java has no SMTP relay: invites answer `emailed: false, issued: true`; anything needing the mailed link is
+  DotnetOnly against `MailFixture` (026 D16). GreenMail REST: an unknown mailbox answers 400 (read as empty).
+- A test asserting "nothing changed" after a refused request must assert that request's status first, or it is
+  vacuously green on .NET's 501.
+- Java answers an anonymous `/api/v1/**` request with a bodiless 401 before routing; .NET has no auth until 026 B3 (025 D33).
+- Java's sign-in answer `user.displayName` is `app_user.canonical_name`; `/me` answers the membership's name. Seed
+  both alike (provisioning does) or the BothBackends login test reads the email.
+- Compose's Java runs default rate limits and sees every caller as the Docker gateway (no X-Forwarded-For outside
+  `prod`): a test needing the Java test's own limits or addresses is DotnetOnly (026 D12).
+- Java compose JWT: HS256 over the UTF-8 bytes of `TCMS_JWT_SECRET`, issuer `tcms`, claims iss/sub/iat/exp/jti/pv/co.
 - Java health body carries `groups`; .NET's does not (D34). Unknown-path Problem bodies are identical.
+- Java runtime gates: OIDC issuers must be https (and the JVM trusts only its default store), GitHub URLs are
+  hard-coded, LDAP trusts the JVM truststore (no CA column); so SSO and the social service are DotnetOnly (026 D14).
+- The OpenLDAP container needs the people OU added after start; `LDAPTLS_REQCERT=never` only in its own wait command.
+- A `tcms_app` read of a compose Java table has no connection in the harness (owner only): such a check is
+  DotnetOnly (026 Q4 `OrgChartRowSecurityTests`).
+- `GET /projects/{id}` through a token answers 200 in scope, 404 outside, 401 revoked on Java (026 D18).
+- Java's 403 Problem names the missing key (`permission`, `scope`, 005 C1a); only `detail` keeps it out of the sentence.
+- A Java project create, colour, archive and classification write all answer on compose with the defaults seeded by
+  `Seed.CompanyDefaultsAsync` / `ProjectDefaultsAsync`; a forged session for an Instance Admin with no membership works.
 - `doc_page.path` is `ltree`: bind with `CAST(@p AS ltree)`.
+- A review opens only through its subject's ladder (plan status, suite status, case bulk — 028/027); the Java
+  `ReviewService` never reads `ReviewSubjectDirectory`, and `review.subject_id` has no FK, so review rows seeded past the
+  API need no subject (026 D20). Awaits is by the code a test reaches; a per-row category is `TestCaseData.SetCategory`.
+- Compose's Java answers every Q6 review/plan/suite/bulk body through the contract records with `Disallow` — no drift
+  found there; `TcmsJson` sends nulls (not absent), which the Java plan/bulk/assign endpoints accept.
+- Verbs run on the machine clock, the shared host on its fake one (2026-12-16 09:00): a link a verb mints expires
+  machine-now + the invitation TTL, and the host redeems it while 2026-12-16 is before that — true unless the machine
+  date is earlier than the fake clock by more than the TTL.
 - The app clock is `MicrosecondTimeProvider` (D35); the harness host replaces it with a fake.
 - DbUp's journal (`schema_versions`) has no installer column; the owner of the table is the proof.
 - Npgsql's pool reset clears `app.current_company` to `''`.

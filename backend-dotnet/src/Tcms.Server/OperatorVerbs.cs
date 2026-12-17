@@ -5,11 +5,13 @@ public delegate Task<int> OperatorVerb(IReadOnlyList<string> arguments, Cancella
 
 /// <summary>
 /// The operator commands the image runs instead of the web host — <c>Tcms.Server migrate</c>, as the
-/// Java image ran <c>provision-company</c> — dispatched on <c>args[0]</c> before the host is built.
+/// Java image ran <c>provision-company</c> — dispatched before the host is built.
 /// </summary>
 /// <remarks>
-/// A first argument that starts with a lower-case letter and holds no <c>=</c> is a verb; anything else
-/// (<c>--urls …</c>, <c>key=value</c>) is configuration for the web host, which then starts.
+/// A registered verb is found wherever it stands among the arguments, by its exact name: one that configuration
+/// precedes would otherwise start a server that never exits. With none, a first argument that starts with a
+/// lower-case letter and holds no <c>=</c> is an unknown verb; anything else (<c>--urls …</c>, <c>key=value</c>)
+/// is configuration for the web host, which then starts.
 /// </remarks>
 public sealed class OperatorVerbs(IReadOnlyDictionary<string, OperatorVerb> verbs)
 {
@@ -21,14 +23,15 @@ public sealed class OperatorVerbs(IReadOnlyDictionary<string, OperatorVerb> verb
     {
         ArgumentNullException.ThrowIfNull(args);
         ArgumentNullException.ThrowIfNull(error);
+        var position = Array.FindIndex(args, verbs.ContainsKey);
+        if (position >= 0)
+        {
+            return await verbs[args[position]]([.. args[..position], .. args[(position + 1)..]], cancellationToken);
+        }
+
         if (args.Length == 0 || !IsVerb(args[0]))
         {
             return null;
-        }
-
-        if (verbs.TryGetValue(args[0], out var verb))
-        {
-            return await verb(args[1..], cancellationToken);
         }
 
         var known = verbs.Count == 0 ? "none" : string.Join(", ", verbs.Keys.Order(StringComparer.Ordinal));

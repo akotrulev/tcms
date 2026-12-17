@@ -38,107 +38,107 @@ com.tcms.api.ProblemWriter	api	ported	Tcms.Http.ProblemResult	ProblemResult.Exec
 com.tcms.api.ReleaseSortKey	api	ported	Tcms.Http.ReleaseSortKey	
 com.tcms.api.TeamRef	api	generated	Tcms.Http.Contract.TeamRef	
 com.tcms.api.UserRef	api	generated	Tcms.Http.Contract.UserRef	
-com.tcms.auth.AbuseLog	auth	pending		
-com.tcms.auth.AccountSecurityService	auth	pending		
-com.tcms.auth.AccountSecurityService.PasswordChange	auth	pending		
-com.tcms.auth.AccountSecurityService.PasswordChange.Changed	auth	pending		
-com.tcms.auth.AccountSecurityService.PasswordChange.WrongCurrent	auth	pending		
-com.tcms.auth.AccountSecurityService.PasswordChange.Unacceptable	auth	pending		
-com.tcms.auth.ApiTokenAuthenticationFilter	auth	pending		
-com.tcms.auth.ApiTokenAuthenticationService	auth	pending		
-com.tcms.auth.AttemptBackoff	auth	pending		
-com.tcms.auth.AttemptBackoff.Policy	auth	pending		
-com.tcms.auth.AttemptBackoff.State	auth	pending		
-com.tcms.auth.AttemptBackoff.Ticket	auth	pending		
-com.tcms.auth.AttemptBackoff.Step	auth	pending		
-com.tcms.auth.AuthController	auth	pending		
-com.tcms.auth.AuthController.LoginRequest	auth	pending		
-com.tcms.auth.AuthController.LoginResponse	auth	pending		
-com.tcms.auth.AuthenticationService	auth	pending		
-com.tcms.auth.AuthenticationService.Authenticated	auth	pending		
-com.tcms.auth.BindThrottle	auth	pending		
-com.tcms.auth.BindThrottle.Key	auth	pending		
-com.tcms.auth.BindThrottle.Failures	auth	pending		
-com.tcms.auth.ClientAddress	auth	pending		
-com.tcms.auth.CompanyContextFilter	auth	pending		
-com.tcms.auth.CurrentUserService	auth	pending		
+com.tcms.auth.AbuseLog	auth	ported	Tcms.Auth.AbuseLog	the account as typed is not logged (plan 026 §4, D24)
+com.tcms.auth.AccountSecurityService	auth	ported	Tcms.Auth.AccountSecurityService	026 B3
+com.tcms.auth.AccountSecurityService.PasswordChange	auth	ported	Tcms.Auth.PasswordChange	026 B3
+com.tcms.auth.AccountSecurityService.PasswordChange.Changed	auth	ported	Tcms.Auth.PasswordChangeOutcome	an enum member (026 B3)
+com.tcms.auth.AccountSecurityService.PasswordChange.WrongCurrent	auth	ported	Tcms.Auth.PasswordChangeOutcome	an enum member (026 B3)
+com.tcms.auth.AccountSecurityService.PasswordChange.Unacceptable	auth	ported	Tcms.Auth.PasswordChangeOutcome	an enum member; the reason rides on PasswordChange (026 B3)
+com.tcms.auth.ApiTokenAuthenticationFilter	auth	ported	Tcms.Auth.ApiTokenHandler	an authentication handler behind the policy scheme (026 B3)
+com.tcms.auth.ApiTokenAuthenticationService	auth	ported	Tcms.Auth.ApiTokenAuthenticator	the lookup and the token read in child scopes (026 B3, D24)
+com.tcms.auth.AttemptBackoff	auth	ported	Tcms.Auth.Limits.AttemptBackoff	026 B3
+com.tcms.auth.AttemptBackoff.Policy	auth	ported	Tcms.Auth.Limits.BackoffPolicy	026 B3
+com.tcms.auth.AttemptBackoff.State	auth	ported	Tcms.Auth.Limits.BackoffState	026 B3
+com.tcms.auth.AttemptBackoff.Ticket	auth	ported	Tcms.Auth.Limits.BackoffTicket	026 B3
+com.tcms.auth.AttemptBackoff.Step	auth	dropped		the compute-lambda carrier; AttemptBackoff decides under its Lock (026 B3)
+com.tcms.auth.AuthController	auth	ported	Tcms.Auth.AuthEndpoints	minimal API (026 B3)
+com.tcms.auth.AuthController.LoginRequest	auth	ported	Tcms.Auth.LoginBody	an inline schema in the contract, so no generated record (026 B3)
+com.tcms.auth.AuthController.LoginResponse	auth	dropped		the contract AuthResult (Tcms.Http.Contract.AuthResult) (026 B3)
+com.tcms.auth.AuthenticationService	auth	ported	Tcms.Auth.PasswordSignIn	026 B3
+com.tcms.auth.AuthenticationService.Authenticated	auth	ported	Tcms.Auth.SignedIn	026 B3
+com.tcms.auth.BindThrottle	auth	ported	Tcms.Auth.Ldap.BindThrottle	026 B4
+com.tcms.auth.BindThrottle.Key	auth	dropped		a private record inside BindThrottle (026 B4)
+com.tcms.auth.BindThrottle.Failures	auth	dropped		a private record inside BindThrottle (026 B4)
+com.tcms.auth.ClientAddress	auth	ported	Tcms.Auth.Limits.ClientAddress	reads the connection IPAddress, no string parsing (026 B3, D25)
+com.tcms.auth.CompanyContextFilter	auth	ported	Tcms.Auth.SessionBearerHandler	the company is entered in each handler success path (026 B3); ApiTokenHandler likewise
+com.tcms.auth.CurrentUserService	auth	ported	Tcms.Auth.CurrentUserService	026 B3
 com.tcms.auth.CurrentUserService.CurrentUser	auth	generated	Tcms.Http.Contract.CurrentUser	
-com.tcms.auth.GcraBucket	auth	pending		
-com.tcms.auth.GithubUserClient	auth	pending		
-com.tcms.auth.GithubUserClient.GithubIdentity	auth	pending		
-com.tcms.auth.GithubUserClient.VerifiedEmail	auth	pending		
-com.tcms.auth.InvitationController	auth	pending		
-com.tcms.auth.InvitationController.AcceptRequest	auth	pending		
-com.tcms.auth.JwtConfiguration	auth	pending		
-com.tcms.auth.JwtProperties	auth	pending		
-com.tcms.auth.KeyedBuckets	auth	pending		
-com.tcms.auth.LdapController	auth	pending		
-com.tcms.auth.LdapController.DirectoryLoginRequest	auth	pending		
-com.tcms.auth.LdapDirectory	auth	pending		
-com.tcms.auth.LdapDirectory.Target	auth	pending		
-com.tcms.auth.LdapDirectory.Entry	auth	pending		
-com.tcms.auth.LdapLoginService	auth	pending		
-com.tcms.auth.LdapLoginService.SignedIn	auth	pending		
-com.tcms.auth.LdapProperties	auth	pending		
-com.tcms.auth.MeController	auth	pending		
-com.tcms.auth.MeController.PasswordChangeRequest	auth	pending		
-com.tcms.auth.MeController.PermissionsResponse	auth	pending		
+com.tcms.auth.GcraBucket	auth	ported	Tcms.Auth.Limits.GcraBucket	026 B3
+com.tcms.auth.GithubUserClient	auth	ported	Tcms.Auth.Social.GithubUserClient	through IHttpClientFactory (026 B4)
+com.tcms.auth.GithubUserClient.GithubIdentity	auth	ported	Tcms.Auth.Social.GithubIdentity	026 B4
+com.tcms.auth.GithubUserClient.VerifiedEmail	auth	dropped		a value tuple inside GithubUserClient (026 B4)
+com.tcms.auth.InvitationController	auth	ported	Tcms.Auth.InvitationEndpoints	(026 B5)
+com.tcms.auth.InvitationController.AcceptRequest	auth	ported	Tcms.Auth.InvitationAcceptBody	the contract body is inline (026 B5)
+com.tcms.auth.JwtConfiguration	auth	ported	Tcms.Auth.SessionTokens	the HS256 encoder and decoder live with the minting (026 B3)
+com.tcms.auth.JwtProperties	auth	ported	Tcms.Auth.JwtOptions	validated by JwtOptionsValidator (026 B3, D4)
+com.tcms.auth.KeyedBuckets	auth	ported	Tcms.Auth.Limits.KeyedBuckets	026 B3
+com.tcms.auth.LdapController	auth	ported	Tcms.Auth.Ldap.LdapEndpoints	026 B4
+com.tcms.auth.LdapController.DirectoryLoginRequest	auth	ported	Tcms.Auth.Ldap.DirectoryLoginBody	026 B4
+com.tcms.auth.LdapDirectory	auth	ported	Tcms.Auth.Ldap.LdapDirectory	over Novell.Directory.Ldap, not S.DS.P (026 B4, D31)
+com.tcms.auth.LdapDirectory.Target	auth	ported	Tcms.Auth.Ldap.LdapTarget	026 B4
+com.tcms.auth.LdapDirectory.Entry	auth	ported	Tcms.Auth.Ldap.LdapEntry	026 B4
+com.tcms.auth.LdapLoginService	auth	ported	Tcms.Auth.Ldap.LdapLoginService	child scopes, D24 (026 B4)
+com.tcms.auth.LdapLoginService.SignedIn	auth	dropped		answers the contract AuthResult directly (026 B4)
+com.tcms.auth.LdapProperties	auth	ported	Tcms.Auth.Ldap.LdapOptions	Tcms:Auth:Ldap, validated on start (026 B4)
+com.tcms.auth.MeController	auth	ported	Tcms.Auth.MeEndpoints	minimal API (026 B3)
+com.tcms.auth.MeController.PasswordChangeRequest	auth	ported	Tcms.Auth.PasswordChangeBody	both members nullable so a null newPassword is refused (026 B3)
+com.tcms.auth.MeController.PermissionsResponse	auth	dropped		the contract EffectivePermissions (Tcms.Http.Contract.EffectivePermissions) (026 B3)
 com.tcms.auth.MeController.HeldPermission	auth	generated	Tcms.Http.Contract.HeldPermission	
-com.tcms.auth.OidcClient	auth	pending		
-com.tcms.auth.OidcConfiguration	auth	pending		
-com.tcms.auth.OidcDiscovery	auth	pending		
-com.tcms.auth.OidcDiscovery.Cached	auth	pending		
-com.tcms.auth.OidcDiscoveryDocument	auth	pending		
-com.tcms.auth.OidcIdTokenVerifier	auth	pending		
-com.tcms.auth.OidcIdTokenVerifier.Expected	auth	pending		
-com.tcms.auth.OidcIdTokenVerifier.DecoderKey	auth	pending		
-com.tcms.auth.OidcProperties	auth	pending		
-com.tcms.auth.OidcTokenResponse	auth	pending		
-com.tcms.auth.PermissionVersionFilter	auth	pending		
-com.tcms.auth.ProviderResolution	auth	pending		
-com.tcms.auth.ProviderResolution.Resolved	auth	pending		
-com.tcms.auth.PublicRouteLimitFilter	auth	pending		
-com.tcms.auth.PublicRouteLimitFilter.Route	auth	pending		
-com.tcms.auth.PublicRouteLimitFilter.RateRefusal	auth	pending		
-com.tcms.auth.RateDecision	auth	pending		
-com.tcms.auth.RateLimitFilter	auth	pending		
-com.tcms.auth.RateLimitProperties	auth	pending		
-com.tcms.auth.SecurityConfiguration	auth	pending		
-com.tcms.auth.SessionTokens	auth	pending		
-com.tcms.auth.SessionTokens.Session	auth	pending		
-com.tcms.auth.SignInGuard	auth	pending		
-com.tcms.auth.SignInGuard.Pass	auth	pending		
-com.tcms.auth.SignInGuard.Admission	auth	pending		
-com.tcms.auth.SignInGuard.Admitted	auth	pending		
-com.tcms.auth.SignInGuard.Refused	auth	pending		
-com.tcms.auth.SocialController	auth	pending		
+com.tcms.auth.OidcClient	auth	ported	Tcms.Auth.Oidc.OidcClient	026 B4
+com.tcms.auth.OidcConfiguration	auth	dropped		the named HttpClient in AddTcmsAuth (026 B4)
+com.tcms.auth.OidcDiscovery	auth	ported	Tcms.Auth.Oidc.OidcDiscovery	026 B4
+com.tcms.auth.OidcDiscovery.Cached	auth	dropped		a private record inside OidcDiscovery (026 B4)
+com.tcms.auth.OidcDiscoveryDocument	auth	ported	Tcms.Auth.Oidc.OidcDiscoveryDocument	026 B4
+com.tcms.auth.OidcIdTokenVerifier	auth	ported	Tcms.Auth.Oidc.OidcIdTokenVerifier	JsonWebTokenHandler, lifetime on TimeProvider (026 B4)
+com.tcms.auth.OidcIdTokenVerifier.Expected	auth	ported	Tcms.Auth.Oidc.OidcExpectation	026 B4
+com.tcms.auth.OidcIdTokenVerifier.DecoderKey	auth	dropped		a private record inside OidcIdTokenVerifier (026 B4)
+com.tcms.auth.OidcProperties	auth	ported	Tcms.Auth.Oidc.OidcOptions	Tcms:Auth:Oidc, validated on start (026 B4)
+com.tcms.auth.OidcTokenResponse	auth	dropped		OidcClient reads id_token from the JSON directly (026 B4)
+com.tcms.auth.PermissionVersionFilter	auth	ported	Tcms.Auth.SessionEpochs	the pv check inside SessionBearerHandler (026 B3)
+com.tcms.auth.ProviderResolution	auth	ported	Tcms.Auth.Sso.ProviderResolution	FromSql over tcms_resolve_identity_provider (026 B4)
+com.tcms.auth.ProviderResolution.Resolved	auth	ported	Tcms.Auth.Sso.ResolvedProvider	026 B4
+com.tcms.auth.PublicRouteLimitFilter	auth	ported	Tcms.Auth.Limits.PublicRouteLimitMiddleware	026 B3
+com.tcms.auth.PublicRouteLimitFilter.Route	auth	ported	Tcms.Auth.Limits.PublicRoute	026 B3
+com.tcms.auth.PublicRouteLimitFilter.RateRefusal	auth	dropped		a private record inside PublicRouteLimitMiddleware (026 B3)
+com.tcms.auth.RateDecision	auth	ported	Tcms.Auth.Limits.RateDecision	026 B3
+com.tcms.auth.RateLimitFilter	auth	ported	Tcms.Auth.Limits.TokenRateLimitMiddleware	026 B3
+com.tcms.auth.RateLimitProperties	auth	ported	Tcms.Auth.Limits.RateLimitOptions	validated by RateLimitOptionsValidator (026 B3)
+com.tcms.auth.SecurityConfiguration	auth	ported	Tcms.Auth.AuthServiceCollectionExtensions	AddTcmsAuth + UseTcmsAuth; deny-by-default in TcmsAuthenticationMiddleware (026 B3)
+com.tcms.auth.SessionTokens	auth	ported	Tcms.Auth.SessionTokens	026 B3
+com.tcms.auth.SessionTokens.Session	auth	ported	Tcms.Auth.Session	026 B3
+com.tcms.auth.SignInGuard	auth	ported	Tcms.Auth.Limits.SignInGuard	026 B3
+com.tcms.auth.SignInGuard.Pass	auth	ported	Tcms.Auth.Limits.SignInPass	026 B3
+com.tcms.auth.SignInGuard.Admission	auth	ported	Tcms.Auth.Limits.SignInAdmission	026 B3
+com.tcms.auth.SignInGuard.Admitted	auth	ported	Tcms.Auth.Limits.SignInAdmitted	026 B3
+com.tcms.auth.SignInGuard.Refused	auth	ported	Tcms.Auth.Limits.SignInRefused	026 B3
+com.tcms.auth.SocialController	auth	ported	Tcms.Auth.Social.SocialEndpoints	026 B4
 com.tcms.auth.SocialController.SocialProviderList	auth	generated	Tcms.Http.Contract.SocialProviderList	
 com.tcms.auth.SocialController.SocialRedirect	auth	generated	Tcms.Http.Contract.SocialRedirect	
-com.tcms.auth.SocialIdentityController	auth	pending		
-com.tcms.auth.SocialIdentityController.SocialIdentityView	auth	pending		
+com.tcms.auth.SocialIdentityController	auth	ported	Tcms.Auth.Social.SocialEndpoints	the /me/social-identities routes (026 B4)
+com.tcms.auth.SocialIdentityController.SocialIdentityView	auth	dropped		the contract SocialIdentity (Tcms.Http.Contract.SocialIdentity) (026 B4)
 com.tcms.auth.SocialIdentityController.SocialIdentityList	auth	generated	Tcms.Http.Contract.SocialIdentityList	
-com.tcms.auth.SocialLoginAttempt	auth	pending		
-com.tcms.auth.SocialLoginAttempt.Intent	auth	pending		
-com.tcms.auth.SocialLoginAttemptRepository	auth	pending		
-com.tcms.auth.SocialLoginService	auth	pending		
-com.tcms.auth.SocialLoginService.SignedIn	auth	pending		
-com.tcms.auth.SocialLoginService.Outcome	auth	pending		
-com.tcms.auth.SocialLoginService.Outcome.LoggedIn	auth	pending		
-com.tcms.auth.SocialLoginService.Outcome.Linked	auth	pending		
-com.tcms.auth.SocialLoginService.Outcome.Failed	auth	pending		
-com.tcms.auth.SocialProperties	auth	pending		
+com.tcms.auth.SocialLoginAttempt	auth	scaffolded	Tcms.Auth.Persistence.SocialLoginAttempt	mapping scaffolded (026 B1); instance-level, no company_id
+com.tcms.auth.SocialLoginAttempt.Intent	auth	ported	Tcms.Auth.Persistence.SocialLoginAttempt	IntentLogin/IntentLink constants on the entity (026 B4)
+com.tcms.auth.SocialLoginAttemptRepository	auth	dropped		the DbSet, claim by ExecuteUpdateAsync (026 B4)
+com.tcms.auth.SocialLoginService	auth	ported	Tcms.Auth.Social.SocialLoginService	026 B4
+com.tcms.auth.SocialLoginService.SignedIn	auth	ported	Tcms.Auth.SocialSignedIn	declared by 026 Q2; ExpiresAt added (026 B4)
+com.tcms.auth.SocialLoginService.Outcome	auth	ported	Tcms.Auth.SocialLoginOutcome	declared by 026 Q2
+com.tcms.auth.SocialLoginService.Outcome.LoggedIn	auth	ported	Tcms.Auth.SocialLoginOutcome	nested record (026 Q2)
+com.tcms.auth.SocialLoginService.Outcome.Linked	auth	ported	Tcms.Auth.SocialLoginOutcome	nested record (026 Q2)
+com.tcms.auth.SocialLoginService.Outcome.Failed	auth	ported	Tcms.Auth.SocialLoginOutcome	nested record (026 Q2)
+com.tcms.auth.SocialProperties	auth	ported	Tcms.Auth.Social.SocialOptions	Tcms:Auth:Social, validated on start (026 B4)
 com.tcms.auth.SocialProperties.Client	auth	generated	Tcms.Http.Contract.Client	
-com.tcms.auth.SsoController	auth	pending		
-com.tcms.auth.SsoController.ProviderDiscoveryRequest	auth	pending		
-com.tcms.auth.SsoController.ProviderDiscoveryResponse	auth	pending		
-com.tcms.auth.SsoLoginAttempt	auth	pending		
-com.tcms.auth.SsoLoginAttemptPurge	auth	pending		
-com.tcms.auth.SsoLoginAttemptRepository	auth	pending		
-com.tcms.auth.SsoLoginService	auth	pending		
-com.tcms.auth.SsoLoginService.ProviderChoice	auth	pending		
-com.tcms.auth.SsoLoginService.SignedIn	auth	pending		
-com.tcms.auth.TokenRateLimiter	auth	pending		
-com.tcms.auth.UnauthenticatedLimitProperties	auth	pending		
+com.tcms.auth.SsoController	auth	ported	Tcms.Auth.Sso.SsoEndpoints	026 B4
+com.tcms.auth.SsoController.ProviderDiscoveryRequest	auth	ported	Tcms.Auth.Sso.ProviderDiscoveryBody	026 B4
+com.tcms.auth.SsoController.ProviderDiscoveryResponse	auth	dropped		the contract SsoProviderDiscovery (026 B4)
+com.tcms.auth.SsoLoginAttempt	auth	scaffolded	Tcms.Auth.Persistence.SsoLoginAttempt	mapping scaffolded (026 B1); not ICompanyOwned: on the ERD §0.1 RLS exception list, read before authentication (026 D10)
+com.tcms.auth.SsoLoginAttemptPurge	auth	ported	Tcms.Auth.SsoLoginAttemptPurge	instance-wide; scheduled by SsoLoginAttemptPurgeService (026 B4)
+com.tcms.auth.SsoLoginAttemptRepository	auth	dropped		the DbSet, claim by ExecuteUpdateAsync (026 B4)
+com.tcms.auth.SsoLoginService	auth	ported	Tcms.Auth.Sso.SsoLoginService	child scopes, D24 (026 B4)
+com.tcms.auth.SsoLoginService.ProviderChoice	auth	ported	Tcms.Auth.Sso.ProviderChoice	026 B4
+com.tcms.auth.SsoLoginService.SignedIn	auth	ported	Tcms.Auth.SignedIn	B3's record, reused (026 B4)
+com.tcms.auth.TokenRateLimiter	auth	ported	Tcms.Auth.Limits.TokenRateLimiter	026 B3
+com.tcms.auth.UnauthenticatedLimitProperties	auth	ported	Tcms.Auth.Limits.UnauthenticatedLimitOptions	nested under Tcms:RateLimit:Unauthenticated (026 B3)
 com.tcms.billing.ApprovedTimeFacts	billing	pending		
 com.tcms.billing.ApprovedTimeFacts.ApprovedEntry	billing	pending		
 com.tcms.billing.ApprovedTimeFacts.PersonHours	billing	pending		
@@ -709,207 +709,207 @@ com.tcms.execution.TrackerDefectLinkBackstop	execution	pending
 com.tcms.execution.TrackerIssueCreatedPayload	execution	pending		
 com.tcms.execution.UnmatchedTestView	execution	pending		
 com.tcms.execution.UnmatchedTests	execution	pending		
-com.tcms.identity.AdminController	identity	pending		
-com.tcms.identity.AdminDirectoryService	identity	pending		
-com.tcms.identity.AdminReach	identity	pending		
-com.tcms.identity.ApiToken	identity	pending		
-com.tcms.identity.ApiTokenController	identity	pending		
-com.tcms.identity.ApiTokenIssueRequest	identity	pending		
-com.tcms.identity.ApiTokenLookup	identity	pending		
-com.tcms.identity.ApiTokenLookupRepository	identity	pending		
-com.tcms.identity.ApiTokenProperties	identity	pending		
-com.tcms.identity.ApiTokenRepository	identity	pending		
-com.tcms.identity.ApiTokenSecrets	identity	pending		
-com.tcms.identity.ApiTokenSecrets.NewSecret	identity	pending		
-com.tcms.identity.ApiTokenService	identity	pending		
-com.tcms.identity.ApiTokenService.Outcome	identity	pending		
-com.tcms.identity.ApiTokenService.Outcome.Forbidden	identity	pending		
-com.tcms.identity.ApiTokenService.Outcome.NotFound	identity	pending		
-com.tcms.identity.ApiTokenService.Outcome.Invalid	identity	pending		
-com.tcms.identity.ApiTokenService.Outcome.Issued	identity	pending		
-com.tcms.identity.ApiTokenService.Outcome.Revoked	identity	pending		
-com.tcms.identity.ApiTokenService.Outcome.Listed	identity	pending		
-com.tcms.identity.ApiTokenView	identity	pending		
-com.tcms.identity.AppUser	identity	pending		
-com.tcms.identity.AppUserRepository	identity	pending		
-com.tcms.identity.AssignmentVia	identity	pending		
+com.tcms.identity.AdminController	identity	ported	Tcms.Identity.AdminEndpoints	/teams is B6 (026 B5)
+com.tcms.identity.AdminDirectoryService	identity	ported	Tcms.Identity.AdminDirectory	IAdminDirectory.ReachOfAsync kept; peopleById is PeopleByIdAsync (026 B5)
+com.tcms.identity.AdminReach	identity	ported	Tcms.Identity.AdminReach	widened to the seven fields (026 B5)
+com.tcms.identity.ApiToken	identity	scaffolded	Tcms.Identity.Persistence.ApiToken	mapping scaffolded (026 B1); behaviour is a later behaviour partial (B2–B8)
+com.tcms.identity.ApiTokenController	identity	ported	Tcms.Identity.ApiTokenEndpoints	GET|POST /api-tokens, DELETE /api-tokens/{tokenId} (026 B6)
+com.tcms.identity.ApiTokenIssueRequest	identity	ported	Tcms.Identity.ApiTokenRequest	the body, read with a nullable roleId: the contract ApiTokenInput binds a missing one as the empty id (026 B6)
+com.tcms.identity.ApiTokenLookup	identity	scaffolded	Tcms.Identity.Persistence.ApiTokenLookup	mapping scaffolded (026 B1); not ICompanyOwned: on the ERD §0.1 RLS exception list, read before authentication (026 D10)
+com.tcms.identity.ApiTokenLookupRepository	identity	dropped		the DbSet; the row is written by ApiToken.Issue beside its token, read by Tcms.Auth.ApiTokenAuthenticator (026 B6)
+com.tcms.identity.ApiTokenProperties	identity	ported	Tcms.Identity.ApiTokenOptions	026 B3
+com.tcms.identity.ApiTokenRepository	identity	dropped		the DbSet inside ApiTokenService and AssistantService; existsByNameAndRevokedAtIsNull and findByOwnerIdAndRoleIdOrderByCreatedAtDesc are LINQ (026 B6)
+com.tcms.identity.ApiTokenSecrets	identity	ported	Tcms.Identity.ApiTokenSecrets	Hash and the prefix (026 B3); minting is B6
+com.tcms.identity.ApiTokenSecrets.NewSecret	identity	ported	Tcms.Identity.ApiTokenSecret	minted by ApiTokenSecrets.NewSecret(); ToString never shows the secret (026 B6)
+com.tcms.identity.ApiTokenService	identity	ported	Tcms.Identity.ApiTokenService	validation is the testable static ValidateAsync; counters tcms.identity.api_token.issued/revoked {surface} (026 B6)
+com.tcms.identity.ApiTokenService.Outcome	identity	ported	Tcms.Identity.ApiTokenOutcome	(026 B6)
+com.tcms.identity.ApiTokenService.Outcome.Forbidden	identity	ported	Tcms.Identity.ApiTokenOutcome.Forbidden	(026 B6)
+com.tcms.identity.ApiTokenService.Outcome.NotFound	identity	ported	Tcms.Identity.ApiTokenOutcome.NotFound	(026 B6)
+com.tcms.identity.ApiTokenService.Outcome.Invalid	identity	ported	Tcms.Identity.ApiTokenOutcome.Invalid	(026 B6)
+com.tcms.identity.ApiTokenService.Outcome.Issued	identity	ported	Tcms.Identity.ApiTokenOutcome.Issued	(026 B6)
+com.tcms.identity.ApiTokenService.Outcome.Revoked	identity	ported	Tcms.Identity.ApiTokenOutcome.Revoked	(026 B6)
+com.tcms.identity.ApiTokenService.Outcome.Listed	identity	ported	Tcms.Identity.ApiTokenOutcome.Listed	(026 B6)
+com.tcms.identity.ApiTokenView	identity	generated	Tcms.Http.Contract.ApiToken	rendered by ApiTokenService.ViewOf (026 B6)
+com.tcms.identity.AppUser	identity	ported	Tcms.Identity.Persistence.AppUser	scaffolded mapping + AppUser.Behaviour.cs: Invite/Federate/Activate/Deactivate/RevokeSessions; every change bumps LockVersion (026 B2)
+com.tcms.identity.AppUserRepository	identity	ported	Tcms.Identity.AppUserRepository	IAppUserRepository; findByEmail keeps its CAST AS citext via FromSql; existsByIdAndStatus is LINQ in PermissionEvaluator; findByIdIn left to B5 (026 B2)
+com.tcms.identity.AssignmentVia	identity	generated	Tcms.Http.Contract.OrgChartAssignmentVia	the org chart cell arm; the contract enum is the only one (026 B6)
 com.tcms.identity.AssistantInput	identity	generated	Tcms.Http.Contract.AssistantInput	
-com.tcms.identity.AssistantService	identity	pending		
-com.tcms.identity.AssistantService.Outcome	identity	pending		
-com.tcms.identity.AssistantService.Outcome.NotFound	identity	pending		
-com.tcms.identity.AssistantService.Outcome.Invalid	identity	pending		
-com.tcms.identity.AssistantService.Outcome.Connected	identity	pending		
-com.tcms.identity.AssistantService.Outcome.Revoked	identity	pending		
-com.tcms.identity.AssistantService.Outcome.Listed	identity	pending		
-com.tcms.identity.AssistantView	identity	pending		
-com.tcms.identity.AuditEventPageView	identity	pending		
-com.tcms.identity.AuditEventView	identity	pending		
-com.tcms.identity.AuditLogController	identity	pending		
-com.tcms.identity.AuditLogQuery	identity	pending		
-com.tcms.identity.AuditLogService	identity	pending		
-com.tcms.identity.CompanyEmailDomain	identity	pending		
-com.tcms.identity.CompanyEmailDomainRepository	identity	pending		
-com.tcms.identity.CompanyMembership	identity	pending		
-com.tcms.identity.CompanyMembershipId	identity	pending		
-com.tcms.identity.CompanyMembershipRepository	identity	pending		
-com.tcms.identity.EffectiveRoleNames	identity	pending		
-com.tcms.identity.FederatedIdentityService	identity	pending		
-com.tcms.identity.FederatedIdentityService.Claims	identity	pending		
-com.tcms.identity.FederatedIdentityService.Resolution	identity	pending		
-com.tcms.identity.FederatedIdentityService.Resolution.Refused	identity	pending		
-com.tcms.identity.FederatedIdentityService.Resolution.Resolved	identity	pending		
-com.tcms.identity.GranteeController	identity	pending		
-com.tcms.identity.GranteeListView	identity	pending		
-com.tcms.identity.GranteeLookupService	identity	pending		
-com.tcms.identity.GranteeView	identity	pending		
-com.tcms.identity.HeldPermissionRow	identity	pending		
-com.tcms.identity.IdentityConfiguration	identity	pending		
-com.tcms.identity.IdentityPeopleDirectory	identity	pending		
-com.tcms.identity.IdentityProjectAccess	identity	pending		
-com.tcms.identity.IdentityProjectMemberDirectory	identity	pending		
-com.tcms.identity.IdentityProvider	identity	pending		
-com.tcms.identity.IdentityProviderController	identity	pending		
-com.tcms.identity.IdentityProviderController.EmailDomainsRequest	identity	pending		
-com.tcms.identity.IdentityProviderController.EmailDomainsResponse	identity	pending		
+com.tcms.identity.AssistantService	identity	ported	Tcms.Identity.AssistantService	(026 B6)
+com.tcms.identity.AssistantService.Outcome	identity	ported	Tcms.Identity.AssistantOutcome	(026 B6)
+com.tcms.identity.AssistantService.Outcome.NotFound	identity	ported	Tcms.Identity.AssistantOutcome.NotFound	(026 B6)
+com.tcms.identity.AssistantService.Outcome.Invalid	identity	ported	Tcms.Identity.AssistantOutcome.Invalid	(026 B6)
+com.tcms.identity.AssistantService.Outcome.Connected	identity	ported	Tcms.Identity.AssistantOutcome.Connected	(026 B6)
+com.tcms.identity.AssistantService.Outcome.Revoked	identity	ported	Tcms.Identity.AssistantOutcome.Revoked	(026 B6)
+com.tcms.identity.AssistantService.Outcome.Listed	identity	ported	Tcms.Identity.AssistantOutcome.Listed	(026 B6)
+com.tcms.identity.AssistantView	identity	generated	Tcms.Http.Contract.Assistant	(026 B6)
+com.tcms.identity.AuditEventPageView	identity	ported	Tcms.Identity.AuditEventPage	the contract response is inline PageMeta + items (026 B5)
+com.tcms.identity.AuditEventView	identity	generated	Tcms.Http.Contract.AuditEvent	(026 B5)
+com.tcms.identity.AuditLogController	identity	ported	Tcms.Identity.AuditLogEndpoints	(026 B5)
+com.tcms.identity.AuditLogQuery	identity	ported	Tcms.Identity.AuditLogQuery	(026 B5)
+com.tcms.identity.AuditLogService	identity	ported	Tcms.Identity.AuditLogService	GateResult is Tcms.Identity.AuditTrail (026 B5)
+com.tcms.identity.CompanyEmailDomain	identity	scaffolded	Tcms.Identity.Persistence.CompanyEmailDomain	mapping scaffolded (026 B1); behaviour is a later behaviour partial (B2–B8)
+com.tcms.identity.CompanyEmailDomainRepository	identity	dropped		the DbSet inside IdentityProviderService (026 B4)
+com.tcms.identity.CompanyMembership	identity	ported	Tcms.Identity.Persistence.CompanyMembership	scaffolded mapping (composite key) + CompanyMembership.Behaviour.cs (026 B2)
+com.tcms.identity.CompanyMembershipId	identity	dropped		JPA @IdClass; the scaffolded CompanyMembership mapping keys (company_id, user_id) as an EF composite key, so no id class exists (026 B1)
+com.tcms.identity.CompanyMembershipRepository	identity	ported	Tcms.Identity.CompanyMembershipRepository	ICompanyMembershipRepository; findCompanyIdsForUser via SqlQuery over tcms_companies_for_user; derived finders are LINQ at their callers (026 B2)
+com.tcms.identity.EffectiveRoleNames	identity	ported	Tcms.Identity.EffectiveRoleNames	(026 B2)
+com.tcms.identity.FederatedIdentityService	identity	ported	Tcms.Identity.FederatedIdentityService	over the IFederatedAccounts port (026 B4)
+com.tcms.identity.FederatedIdentityService.Claims	identity	ported	Tcms.Identity.FederatedClaims	026 B4
+com.tcms.identity.FederatedIdentityService.Resolution	identity	ported	Tcms.Identity.FederatedResolution	026 B4
+com.tcms.identity.FederatedIdentityService.Resolution.Refused	identity	ported	Tcms.Identity.FederatedResolution	nested record (026 B4)
+com.tcms.identity.FederatedIdentityService.Resolution.Resolved	identity	ported	Tcms.Identity.FederatedResolution	nested record (026 B4)
+com.tcms.identity.GranteeController	identity	ported	Tcms.Identity.GranteeEndpoints	(026 B5)
+com.tcms.identity.GranteeListView	identity	generated	Tcms.Http.Contract.GranteeList	(026 B5)
+com.tcms.identity.GranteeLookupService	identity	ported	Tcms.Identity.GranteeLookupService	findGrantees is RoleAssignmentQueries.GranteesAsync, raw SQL kept (026 B5)
+com.tcms.identity.GranteeView	identity	generated	Tcms.Http.Contract.Grantees	(026 B5)
+com.tcms.identity.HeldPermissionRow	identity	ported	Tcms.Identity.HeldPermissionRow	(026 B2)
+com.tcms.identity.IdentityConfiguration	identity	dropped		its one bean, the {bcrypt} cost-12 PasswordEncoder, is Tcms.Identity.PasswordHasher (026 B3; dispositioned by B6)
+com.tcms.identity.IdentityPeopleDirectory	identity	ported	Tcms.Identity.IdentityPeopleDirectory	implements Tcms.Project.IPeopleDirectory (026 B2)
+com.tcms.identity.IdentityProjectAccess	identity	ported	Tcms.Identity.IdentityProjectAccess	implements Tcms.Project.IProjectAccess (026 B2)
+com.tcms.identity.IdentityProjectMemberDirectory	identity	dropped		folded into Tcms.Identity.ProjectMembershipService, which implements Tcms.Project.IProjectMemberDirectory: one path (026 B5)
+com.tcms.identity.IdentityProvider	identity	scaffolded	Tcms.Identity.Persistence.IdentityProvider	mapping scaffolded (026 B1); behaviour is a later behaviour partial (B2–B8)
+com.tcms.identity.IdentityProviderController	identity	ported	Tcms.Identity.IdentityProviderEndpoints	026 B4
+com.tcms.identity.IdentityProviderController.EmailDomainsRequest	identity	ported	Tcms.Identity.EmailDomainsBody	026 B4
+com.tcms.identity.IdentityProviderController.EmailDomainsResponse	identity	dropped		the contract EmailDomains (026 B4)
 com.tcms.identity.IdentityProviderInput	identity	generated	Tcms.Http.Contract.IdentityProviderInput	
-com.tcms.identity.IdentityProviderKind	identity	pending		
-com.tcms.identity.IdentityProviderRepository	identity	pending		
-com.tcms.identity.IdentityProviderService	identity	pending		
-com.tcms.identity.IdentityProviderService.Outcome	identity	pending		
-com.tcms.identity.IdentityProviderService.Outcome.Forbidden	identity	pending		
-com.tcms.identity.IdentityProviderService.Outcome.NotFound	identity	pending		
-com.tcms.identity.IdentityProviderService.Outcome.Invalid	identity	pending		
-com.tcms.identity.IdentityProviderService.Outcome.Registered	identity	pending		
-com.tcms.identity.IdentityProviderService.Outcome.Saved	identity	pending		
-com.tcms.identity.IdentityProviderService.Outcome.Listed	identity	pending		
-com.tcms.identity.IdentityProviderService.Outcome.Domains	identity	pending		
-com.tcms.identity.IdentityProviderView	identity	pending		
-com.tcms.identity.IdentityTeamDirectory	identity	pending		
-com.tcms.identity.InstanceRoleAssignment	identity	pending		
-com.tcms.identity.InstanceRoleAssignmentRepository	identity	pending		
-com.tcms.identity.InvitationMailer	identity	pending		
-com.tcms.identity.InvitationMailer.InvitationMessage	identity	pending		
-com.tcms.identity.InvitationProperties	identity	pending		
-com.tcms.identity.InvitationService	identity	pending		
-com.tcms.identity.InvitationService.Rejection	identity	pending		
-com.tcms.identity.InvitationService.AcceptOutcome	identity	pending		
-com.tcms.identity.InvitationService.Accepted	identity	pending		
-com.tcms.identity.InvitationService.Rejected	identity	pending		
-com.tcms.identity.InvitationService.IssueOutcome	identity	pending		
+com.tcms.identity.IdentityProviderKind	identity	ported	Tcms.Identity.Persistence.ProviderKind	string constants; the contract enum is IdentityProviderKind (026 B4)
+com.tcms.identity.IdentityProviderRepository	identity	dropped		the DbSet (026 B4)
+com.tcms.identity.IdentityProviderService	identity	ported	Tcms.Identity.IdentityProviderService	026 B4
+com.tcms.identity.IdentityProviderService.Outcome	identity	ported	Tcms.Identity.IdentityProviderOutcome	(026 B4; dispositioned by B6)
+com.tcms.identity.IdentityProviderService.Outcome.Forbidden	identity	ported	Tcms.Identity.IdentityProviderOutcome.Forbidden	(026 B4; dispositioned by B6)
+com.tcms.identity.IdentityProviderService.Outcome.NotFound	identity	ported	Tcms.Identity.IdentityProviderOutcome.NotFound	(026 B4; dispositioned by B6)
+com.tcms.identity.IdentityProviderService.Outcome.Invalid	identity	ported	Tcms.Identity.IdentityProviderOutcome.Invalid	(026 B4; dispositioned by B6)
+com.tcms.identity.IdentityProviderService.Outcome.Registered	identity	ported	Tcms.Identity.IdentityProviderOutcome.Registered	(026 B4; dispositioned by B6)
+com.tcms.identity.IdentityProviderService.Outcome.Saved	identity	ported	Tcms.Identity.IdentityProviderOutcome.Saved	(026 B4; dispositioned by B6)
+com.tcms.identity.IdentityProviderService.Outcome.Listed	identity	ported	Tcms.Identity.IdentityProviderOutcome.Listed	(026 B4; dispositioned by B6)
+com.tcms.identity.IdentityProviderService.Outcome.Domains	identity	ported	Tcms.Identity.IdentityProviderOutcome.Domains	(026 B4; dispositioned by B6)
+com.tcms.identity.IdentityProviderView	identity	ported	Tcms.Identity.IdentityProviderViews	maps to the contract IdentityProvider (026 B4)
+com.tcms.identity.IdentityTeamDirectory	identity	ported	Tcms.Identity.IdentityTeamDirectory	implements Tcms.Project.ITeamDirectory (026 B2)
+com.tcms.identity.InstanceRoleAssignment	identity	ported	Tcms.Identity.Persistence.InstanceRoleAssignment	scaffolded mapping + InstanceRoleAssignment.Behaviour.cs; not ICompanyOwned (ERD §0.1) (026 B2)
+com.tcms.identity.InstanceRoleAssignmentRepository	identity	ported	Tcms.Identity.RoleAssignmentQueries	findSystemHeldPermissions -> SystemHeldPermissionsAsync (SqlQuery, SQL kept); findByUserId has no caller yet (026 B2)
+com.tcms.identity.InvitationMailer	identity	ported	Tcms.Identity.IInvitationMailer	answers an InvitationDelivery rather than throwing (026 B5)
+com.tcms.identity.InvitationMailer.InvitationMessage	identity	ported	Tcms.Identity.InvitationMessage	(026 B5)
+com.tcms.identity.InvitationProperties	identity	ported	Tcms.Identity.InvitationOptions	Tcms:Invitation, InvitationOptionsValidator (D16) (026 B5)
+com.tcms.identity.InvitationService	identity	ported	Tcms.Identity.InvitationService	replaces PendingInvitationService; mail after commit through Tcms.Tenancy.Persistence.AfterCommit (026 B5)
+com.tcms.identity.InvitationService.Rejection	identity	ported	Tcms.Identity.InvitationRefusal	(026 B5)
+com.tcms.identity.InvitationService.AcceptOutcome	identity	ported	Tcms.Identity.InvitationAcceptance	(026 B5)
+com.tcms.identity.InvitationService.Accepted	identity	ported	Tcms.Identity.InvitationAcceptance.Accepted	(026 B5)
+com.tcms.identity.InvitationService.Rejected	identity	ported	Tcms.Identity.InvitationAcceptance.Refused	(026 B5)
+com.tcms.identity.InvitationService.IssueOutcome	identity	ported	Tcms.Identity.InvitationIssue	(026 B5)
 com.tcms.identity.InvitationService.InvitationPreview	identity	generated	Tcms.Http.Contract.InvitationPreview	
-com.tcms.identity.InvitationTokens	identity	pending		
-com.tcms.identity.InvitationTokens.NewToken	identity	pending		
-com.tcms.identity.IssuedApiTokenView	identity	pending		
-com.tcms.identity.IssuedAssistantView	identity	pending		
-com.tcms.identity.MailConfiguration	identity	pending		
-com.tcms.identity.MailConfiguration.UnconfiguredInvitationMailer	identity	pending		
-com.tcms.identity.MeAssistantsController	identity	pending		
-com.tcms.identity.MembershipInvitation	identity	pending		
-com.tcms.identity.MembershipInvitationRepository	identity	pending		
-com.tcms.identity.MembershipInviteService	identity	pending		
-com.tcms.identity.MembershipInviteService.Invite	identity	pending		
-com.tcms.identity.MembershipInviteService.Invite.Forbidden	identity	pending		
-com.tcms.identity.MembershipInviteService.Invite.Invalid	identity	pending		
-com.tcms.identity.MembershipInviteService.Invite.Unchanged	identity	pending		
-com.tcms.identity.MembershipInviteService.Invite.Invited	identity	pending		
-com.tcms.identity.MembershipRemovalService	identity	pending		
-com.tcms.identity.MembershipRemovalService.Removal	identity	pending		
-com.tcms.identity.MembershipRemovalService.Removal.Forbidden	identity	pending		
-com.tcms.identity.MembershipRemovalService.Removal.SelfRemoval	identity	pending		
-com.tcms.identity.MembershipRemovalService.Removal.Removed	identity	pending		
-com.tcms.identity.MembershipStatus	identity	pending		
-com.tcms.identity.OrgChartAssignmentView	identity	pending		
-com.tcms.identity.OrgChartController	identity	pending		
-com.tcms.identity.OrgChartGapView	identity	pending		
-com.tcms.identity.OrgChartPersonView	identity	pending		
-com.tcms.identity.OrgChartProjectView	identity	pending		
-com.tcms.identity.OrgChartService	identity	pending		
-com.tcms.identity.OrgChartService.Membership	identity	pending		
-com.tcms.identity.OrgChartView	identity	pending		
-com.tcms.identity.PasswordPolicy	identity	pending		
-com.tcms.identity.Permission	identity	pending		
-com.tcms.identity.PermissionCatalogue	identity	pending		
-com.tcms.identity.PermissionEvaluator	identity	pending		
-com.tcms.identity.PermissionEvaluator.MemoKey	identity	pending		
-com.tcms.identity.PermissionEvaluator.MemoKey.Scope	identity	pending		
-com.tcms.identity.PermissionQualifier	identity	pending		
-com.tcms.identity.PermissionRepository	identity	pending		
-com.tcms.identity.PermissionSet	identity	pending		
-com.tcms.identity.ProjectMemberController	identity	pending		
-com.tcms.identity.ProjectMembershipService	identity	pending		
-com.tcms.identity.ProviderSecretProperties	identity	pending		
-com.tcms.identity.ProviderSecrets	identity	pending		
-com.tcms.identity.Role	identity	pending		
-com.tcms.identity.RoleAssignment	identity	pending		
-com.tcms.identity.RoleAssignmentRepository	identity	pending		
-com.tcms.identity.RoleAssignmentRepository.HeldOnProject	identity	pending		
-com.tcms.identity.RoleAssignmentRepository.HeldCompanyWide	identity	pending		
-com.tcms.identity.RoleAssignmentRepository.CompanyRoleName	identity	pending		
-com.tcms.identity.RoleAssignmentRepository.InheritedRoleName	identity	pending		
-com.tcms.identity.RoleAssignmentRepository.ProjectRoleName	identity	pending		
-com.tcms.identity.RoleAssignmentView	identity	pending		
-com.tcms.identity.RoleGrantRequest	identity	pending		
-com.tcms.identity.RoleGrantService	identity	pending		
-com.tcms.identity.RoleGrantService.Grant	identity	pending		
-com.tcms.identity.RoleGrantService.Grant.NotFound	identity	pending		
-com.tcms.identity.RoleGrantService.Grant.Forbidden	identity	pending		
-com.tcms.identity.RoleGrantService.Grant.Invalid	identity	pending		
-com.tcms.identity.RoleGrantService.Grant.Existing	identity	pending		
-com.tcms.identity.RoleGrantService.Grant.Created	identity	pending		
-com.tcms.identity.RoleGrantService.Revoke	identity	pending		
-com.tcms.identity.RoleGrantService.Revoke.NotFound	identity	pending		
-com.tcms.identity.RoleGrantService.Revoke.Forbidden	identity	pending		
-com.tcms.identity.RoleGrantService.Revoke.Invalid	identity	pending		
-com.tcms.identity.RoleGrantService.Revoke.Revoked	identity	pending		
-com.tcms.identity.RoleGrantService.SelfLockout	identity	pending		
-com.tcms.identity.RoleRepository	identity	pending		
-com.tcms.identity.RoleRepository.RolePermission	identity	pending		
-com.tcms.identity.RoleScope	identity	pending		
-com.tcms.identity.RoleView	identity	pending		
-com.tcms.identity.SmtpInvitationMailer	identity	pending		
-com.tcms.identity.SocialIdentityService	identity	pending		
-com.tcms.identity.SocialIdentityService.Claims	identity	pending		
-com.tcms.identity.SocialIdentityService.LoginResolution	identity	pending		
-com.tcms.identity.SocialIdentityService.LoginResolution.Refused	identity	pending		
-com.tcms.identity.SocialIdentityService.LoginResolution.Resolved	identity	pending		
-com.tcms.identity.SocialIdentityService.LinkOutcome	identity	pending		
-com.tcms.identity.SocialIdentityService.LinkOutcome.Linked	identity	pending		
-com.tcms.identity.SocialIdentityService.LinkOutcome.Refused	identity	pending		
-com.tcms.identity.SocialIdentityService.UnlinkOutcome	identity	pending		
-com.tcms.identity.SocialIdentityService.UnlinkOutcome.Unlinked	identity	pending		
-com.tcms.identity.SocialIdentityService.UnlinkOutcome.LastCredential	identity	pending		
-com.tcms.identity.SocialProviderKey	identity	pending		
-com.tcms.identity.Team	identity	pending		
-com.tcms.identity.TeamController	identity	pending		
-com.tcms.identity.TeamEdit	identity	pending		
-com.tcms.identity.TeamEdit.Outcome	identity	pending		
-com.tcms.identity.TeamEdit.Outcome.Invalid	identity	pending		
-com.tcms.identity.TeamEdit.Outcome.Valid	identity	pending		
+com.tcms.identity.InvitationTokens	identity	ported	Tcms.Identity.InvitationTokens	(026 B5)
+com.tcms.identity.InvitationTokens.NewToken	identity	ported	Tcms.Identity.InvitationToken	(026 B5)
+com.tcms.identity.IssuedApiTokenView	identity	generated	Tcms.Http.Contract.IssuedApiToken	the only answer carrying the secret (026 B6)
+com.tcms.identity.IssuedAssistantView	identity	generated	Tcms.Http.Contract.IssuedAssistant	(026 B6)
+com.tcms.identity.MailConfiguration	identity	dropped		the mailer choice is a factory in AddTcmsIdentity on MailOptions.IsConfigured (Tcms:Mail) (026 B5)
+com.tcms.identity.MailConfiguration.UnconfiguredInvitationMailer	identity	ported	Tcms.Identity.UnconfiguredInvitationMailer	(026 B5)
+com.tcms.identity.MeAssistantsController	identity	ported	Tcms.Identity.AssistantEndpoints	/me/assistants ×3, in Identity beside its service rather than in Tcms.Auth MeEndpoints (026 B6)
+com.tcms.identity.MembershipInvitation	identity	scaffolded	Tcms.Identity.Persistence.MembershipInvitation	mapping scaffolded (026 B1); not ICompanyOwned: on the ERD §0.1 RLS exception list, its NOT NULL company_id is the company it admits to (026 D10)
+com.tcms.identity.MembershipInvitationRepository	identity	dropped		the DbSet (026 B5)
+com.tcms.identity.MembershipInviteService	identity	ported	Tcms.Identity.MembershipInviteService	(026 B5)
+com.tcms.identity.MembershipInviteService.Invite	identity	ported	Tcms.Identity.MembershipInvite	(026 B5)
+com.tcms.identity.MembershipInviteService.Invite.Forbidden	identity	ported	Tcms.Identity.MembershipInvite.Forbidden	(026 B5)
+com.tcms.identity.MembershipInviteService.Invite.Invalid	identity	ported	Tcms.Identity.MembershipInvite.Invalid	(026 B5)
+com.tcms.identity.MembershipInviteService.Invite.Unchanged	identity	ported	Tcms.Identity.MembershipInvite.Unchanged	(026 B5)
+com.tcms.identity.MembershipInviteService.Invite.Invited	identity	ported	Tcms.Identity.MembershipInvite.Invited	(026 B5)
+com.tcms.identity.MembershipRemovalService	identity	ported	Tcms.Identity.MembershipRemovalService	(026 B5)
+com.tcms.identity.MembershipRemovalService.Removal	identity	ported	Tcms.Identity.MembershipRemoval	an enum: no outcome carries data (026 B5)
+com.tcms.identity.MembershipRemovalService.Removal.Forbidden	identity	dropped		the MembershipRemoval.Forbidden member (026 B5)
+com.tcms.identity.MembershipRemovalService.Removal.SelfRemoval	identity	dropped		the MembershipRemoval.SelfRemoval member (026 B5)
+com.tcms.identity.MembershipRemovalService.Removal.Removed	identity	dropped		the MembershipRemoval.Removed member (026 B5)
+com.tcms.identity.MembershipStatus	identity	ported	Tcms.Identity.Persistence.MembershipStatus	string constants over the scaffolded column (026 B2)
+com.tcms.identity.OrgChartAssignmentView	identity	generated	Tcms.Http.Contract.OrgChartAssignment	(026 B6)
+com.tcms.identity.OrgChartController	identity	ported	Tcms.Identity.OrgChartEndpoints	(026 B6)
+com.tcms.identity.OrgChartGapView	identity	generated	Tcms.Http.Contract.OrgChartGap	(026 B6)
+com.tcms.identity.OrgChartPersonView	identity	generated	Tcms.Http.Contract.OrgChartPerson	status through AdminDirectory.StatusNameOf, the users list rule (026 B6)
+com.tcms.identity.OrgChartProjectView	identity	generated	Tcms.Http.Contract.OrgChartProject	(026 B6)
+com.tcms.identity.OrgChartService	identity	ported	Tcms.Identity.OrgChartService	(026 B6)
+com.tcms.identity.OrgChartService.Membership	identity	dropped		an ILookup of team memberships by person inside OrgChartService.ChartParts (026 B6)
+com.tcms.identity.OrgChartView	identity	generated	Tcms.Http.Contract.OrgChart	(026 B6)
+com.tcms.identity.PasswordPolicy	identity	ported	Tcms.Identity.PasswordPolicy	RejectionReason returns null for acceptable, not Optional (026 B2)
+com.tcms.identity.Permission	identity	scaffolded	Tcms.Identity.Persistence.Permission	mapping scaffolded (026 B1); behaviour is a later behaviour partial (B2–B8)
+com.tcms.identity.PermissionCatalogue	identity	ported	Tcms.Identity.PermissionCatalogue	a compiled-in list (PermissionKeys), not a table read (D22) (026 B2)
+com.tcms.identity.PermissionEvaluator	identity	ported	Tcms.Identity.PermissionEvaluator	scoped, memoized per DI scope; the API token ceiling (cappedToToken) is B3 (026 B2)
+com.tcms.identity.PermissionEvaluator.MemoKey	identity	ported	Tcms.Identity.PermissionEvaluator	private record struct MemoKey, no token component until B3 (026 B2)
+com.tcms.identity.PermissionEvaluator.MemoKey.Scope	identity	ported	Tcms.Identity.PermissionEvaluator	private enum MemoScope (026 B2)
+com.tcms.identity.PermissionQualifier	identity	ported	Tcms.Identity.PermissionQualifier	enum + PermissionQualifiers (Strongest, NarrowedBy, OfStored) (026 B2)
+com.tcms.identity.PermissionRepository	identity	dropped		the catalogue is compiled in (D22); nothing reads the permission table at run time (026 B2)
+com.tcms.identity.PermissionSet	identity	ported	Tcms.Identity.PermissionSet	(026 B2)
+com.tcms.identity.ProjectMemberController	identity	ported	Tcms.Identity.ProjectMemberEndpoints	(026 B5)
+com.tcms.identity.ProjectMembershipService	identity	ported	Tcms.Identity.ProjectMembershipService	also the IProjectMemberDirectory, the one path to the answer (026 B5)
+com.tcms.identity.ProviderSecretProperties	identity	ported	Tcms.Identity.ProviderSecretOptions	Tcms:Auth:ProviderSecretKey, required (026 B4)
+com.tcms.identity.ProviderSecrets	identity	ported	Tcms.Identity.ProviderSecrets	AES-256-GCM, nonce ‖ cipher ‖ tag (026 B4)
+com.tcms.identity.Role	identity	ported	Tcms.Identity.Persistence.Role	scaffolded mapping + Role.Behaviour.cs: the eight built-in ids (026 B2)
+com.tcms.identity.RoleAssignment	identity	ported	Tcms.Identity.Persistence.RoleAssignment	scaffolded mapping + RoleAssignment.Behaviour.cs: the four factories (026 B2)
+com.tcms.identity.RoleAssignmentRepository	identity	ported	Tcms.Identity.RoleAssignmentRepository	IRoleAssignmentRepository; native queries in RoleAssignmentQueries (evaluator four + findProjectRoleNames, findInheritedRoleNames); findGrantees, findCompanyRoleNames, findHeldOnProjects, findHeldCompanyWide go with their B5/B6 callers (026 B2)
+com.tcms.identity.RoleAssignmentRepository.HeldOnProject	identity	ported	Tcms.Identity.HeldOnProject	RoleAssignmentQueries.HeldOnProjectsAsync, SQL kept (026 B6)
+com.tcms.identity.RoleAssignmentRepository.HeldCompanyWide	identity	ported	Tcms.Identity.HeldCompanyWide	RoleAssignmentQueries.HeldCompanyWideAsync, SQL kept (026 B6)
+com.tcms.identity.RoleAssignmentRepository.CompanyRoleName	identity	ported	Tcms.Identity.CompanyRoleName	RoleAssignmentQueries.CompanyRoleNamesAsync, SQL kept (026 B6)
+com.tcms.identity.RoleAssignmentRepository.InheritedRoleName	identity	ported	Tcms.Identity.InheritedRoleName	(026 B2)
+com.tcms.identity.RoleAssignmentRepository.ProjectRoleName	identity	ported	Tcms.Identity.ProjectRoleName	(026 B2)
+com.tcms.identity.RoleAssignmentView	identity	generated	Tcms.Http.Contract.RoleAssignment	rendered by RoleAssignmentRendering (026 B5)
+com.tcms.identity.RoleGrantRequest	identity	generated	Tcms.Http.Contract.RoleAssignmentInput	(026 B5)
+com.tcms.identity.RoleGrantService	identity	ported	Tcms.Identity.RoleGrantService	(026 B5)
+com.tcms.identity.RoleGrantService.Grant	identity	ported	Tcms.Identity.RoleGrant	(026 B5)
+com.tcms.identity.RoleGrantService.Grant.NotFound	identity	ported	Tcms.Identity.RoleGrant.NotFound	(026 B5)
+com.tcms.identity.RoleGrantService.Grant.Forbidden	identity	ported	Tcms.Identity.RoleGrant.Forbidden	(026 B5)
+com.tcms.identity.RoleGrantService.Grant.Invalid	identity	ported	Tcms.Identity.RoleGrant.Invalid	(026 B5)
+com.tcms.identity.RoleGrantService.Grant.Existing	identity	ported	Tcms.Identity.RoleGrant.Existing	(026 B5)
+com.tcms.identity.RoleGrantService.Grant.Created	identity	ported	Tcms.Identity.RoleGrant.Created	(026 B5)
+com.tcms.identity.RoleGrantService.Revoke	identity	ported	Tcms.Identity.RoleRevocation	an enum: no outcome carries data (026 B5)
+com.tcms.identity.RoleGrantService.Revoke.NotFound	identity	dropped		the RoleRevocation.NotFound member (026 B5)
+com.tcms.identity.RoleGrantService.Revoke.Forbidden	identity	dropped		the RoleRevocation.Forbidden member (026 B5)
+com.tcms.identity.RoleGrantService.Revoke.Invalid	identity	dropped		RoleRevocation.SelfLockout: the only Invalid the Java raised (026 B5)
+com.tcms.identity.RoleGrantService.Revoke.Revoked	identity	dropped		the RoleRevocation.Revoked member (026 B5)
+com.tcms.identity.RoleGrantService.SelfLockout	identity	dropped		the RoleRevocation.SelfLockout member; rolled back by the transaction, not an exception (026 B5)
+com.tcms.identity.RoleRepository	identity	dropped		the DbSet; findPermissionsByRoleIds is RoleAssignmentQueries.RolePermissionsAsync (026 B5)
+com.tcms.identity.RoleRepository.RolePermission	identity	ported	Tcms.Identity.RolePermissionRow	(026 B5)
+com.tcms.identity.RoleScope	identity	ported	Tcms.Identity.Persistence.RoleScope	string constants over the scaffolded column (026 B2)
+com.tcms.identity.RoleView	identity	generated	Tcms.Http.Contract.Role	(026 B5)
+com.tcms.identity.SmtpInvitationMailer	identity	ported	Tcms.Identity.SmtpInvitationMailer	MailKit; no TLS/AUTH, as the Java default (D37) (026 B5)
+com.tcms.identity.SocialIdentityService	identity	ported	Tcms.Identity.SocialIdentityService	026 B4
+com.tcms.identity.SocialIdentityService.Claims	identity	ported	Tcms.Identity.SocialClaims	declared by 026 Q2
+com.tcms.identity.SocialIdentityService.LoginResolution	identity	ported	Tcms.Identity.SocialLoginResolution	declared by 026 Q2
+com.tcms.identity.SocialIdentityService.LoginResolution.Refused	identity	ported	Tcms.Identity.SocialLoginResolution	nested record (026 Q2)
+com.tcms.identity.SocialIdentityService.LoginResolution.Resolved	identity	ported	Tcms.Identity.SocialLoginResolution	nested record (026 Q2)
+com.tcms.identity.SocialIdentityService.LinkOutcome	identity	ported	Tcms.Identity.SocialLinkOutcome	declared by 026 Q2
+com.tcms.identity.SocialIdentityService.LinkOutcome.Linked	identity	ported	Tcms.Identity.SocialLinkOutcome	nested record (026 Q2)
+com.tcms.identity.SocialIdentityService.LinkOutcome.Refused	identity	ported	Tcms.Identity.SocialLinkOutcome	nested record (026 Q2)
+com.tcms.identity.SocialIdentityService.UnlinkOutcome	identity	ported	Tcms.Identity.SocialUnlinkOutcome	declared by 026 Q2
+com.tcms.identity.SocialIdentityService.UnlinkOutcome.Unlinked	identity	ported	Tcms.Identity.SocialUnlinkOutcome	nested record (026 Q2)
+com.tcms.identity.SocialIdentityService.UnlinkOutcome.LastCredential	identity	ported	Tcms.Identity.SocialUnlinkOutcome	nested record (026 Q2)
+com.tcms.identity.SocialProviderKey	identity	ported	Tcms.Identity.SocialProviderKey	declared by 026 Q2
+com.tcms.identity.Team	identity	scaffolded	Tcms.Identity.Persistence.Team	mapping scaffolded (026 B1); behaviour is a later behaviour partial (B2–B8)
+com.tcms.identity.TeamController	identity	ported	Tcms.Identity.TeamEndpoints	/teams ×6 (026 B6)
+com.tcms.identity.TeamEdit	identity	ported	Tcms.Identity.TeamEdit	(026 B6)
+com.tcms.identity.TeamEdit.Outcome	identity	ported	Tcms.Identity.TeamEdit.Outcome	(026 B6)
+com.tcms.identity.TeamEdit.Outcome.Invalid	identity	ported	Tcms.Identity.TeamEdit.Outcome.Invalid	(026 B6)
+com.tcms.identity.TeamEdit.Outcome.Valid	identity	ported	Tcms.Identity.TeamEdit.Outcome.Valid	(026 B6)
 com.tcms.identity.TeamInput	identity	generated	Tcms.Http.Contract.TeamInput	
 com.tcms.identity.TeamMemberInput	identity	generated	Tcms.Http.Contract.TeamMemberInput	
-com.tcms.identity.TeamMembership	identity	pending		
-com.tcms.identity.TeamMembershipId	identity	pending		
-com.tcms.identity.TeamMembershipRepository	identity	pending		
-com.tcms.identity.TeamRepository	identity	pending		
-com.tcms.identity.TeamView	identity	pending		
-com.tcms.identity.TeamView.ProjectRole	identity	pending		
-com.tcms.identity.TeamWriteService	identity	pending		
-com.tcms.identity.TeamWriteService.Outcome	identity	pending		
-com.tcms.identity.TeamWriteService.Outcome.Forbidden	identity	pending		
-com.tcms.identity.TeamWriteService.Outcome.NotFound	identity	pending		
-com.tcms.identity.TeamWriteService.Outcome.Invalid	identity	pending		
-com.tcms.identity.TeamWriteService.Outcome.StillInUse	identity	pending		
-com.tcms.identity.TeamWriteService.Outcome.Created	identity	pending		
-com.tcms.identity.TeamWriteService.Outcome.Updated	identity	pending		
-com.tcms.identity.TeamWriteService.Outcome.Deleted	identity	pending		
-com.tcms.identity.UserIdentity	identity	pending		
-com.tcms.identity.UserIdentityRepository	identity	pending		
-com.tcms.identity.UserInvitationRequest	identity	pending		
-com.tcms.identity.UserInvitationView	identity	pending		
-com.tcms.identity.UserSocialIdentity	identity	pending		
-com.tcms.identity.UserSocialIdentityRepository	identity	pending		
-com.tcms.identity.UserStatus	identity	pending		
-com.tcms.identity.UserView	identity	pending		
+com.tcms.identity.TeamMembership	identity	scaffolded	Tcms.Identity.Persistence.TeamMembership	mapping scaffolded (026 B1); keyed (team_id, user_id) as an EF composite key
+com.tcms.identity.TeamMembershipId	identity	dropped		JPA @IdClass; the scaffolded TeamMembership mapping keys (team_id, user_id) as an EF composite key, so no id class exists (026 B1)
+com.tcms.identity.TeamMembershipRepository	identity	dropped		the DbSet inside TeamWriteService, AdminDirectory and OrgChartService (026 B6)
+com.tcms.identity.TeamRepository	identity	dropped		the DbSet; findScopedById, findAllByOrderByNameAsc and countByParentTeamId are LINQ under the company filter (026 B6)
+com.tcms.identity.TeamView	identity	generated	Tcms.Http.Contract.Team	rendered by AdminDirectory.TeamViewOfAsync / ListTeamsAsync, one assembler (026 B6)
+com.tcms.identity.TeamView.ProjectRole	identity	generated	Tcms.Http.Contract.Projects	the contract names the inline schema Projects (026 B6)
+com.tcms.identity.TeamWriteService	identity	ported	Tcms.Identity.TeamWriteService	(026 B6)
+com.tcms.identity.TeamWriteService.Outcome	identity	ported	Tcms.Identity.TeamWrite	(026 B6)
+com.tcms.identity.TeamWriteService.Outcome.Forbidden	identity	ported	Tcms.Identity.TeamWrite.Forbidden	(026 B6)
+com.tcms.identity.TeamWriteService.Outcome.NotFound	identity	ported	Tcms.Identity.TeamWrite.NotFound	(026 B6)
+com.tcms.identity.TeamWriteService.Outcome.Invalid	identity	ported	Tcms.Identity.TeamWrite.Invalid	(026 B6)
+com.tcms.identity.TeamWriteService.Outcome.StillInUse	identity	ported	Tcms.Identity.TeamWrite.StillInUse	(026 B6)
+com.tcms.identity.TeamWriteService.Outcome.Created	identity	ported	Tcms.Identity.TeamWrite.Created	(026 B6)
+com.tcms.identity.TeamWriteService.Outcome.Updated	identity	ported	Tcms.Identity.TeamWrite.Updated	(026 B6)
+com.tcms.identity.TeamWriteService.Outcome.Deleted	identity	ported	Tcms.Identity.TeamWrite.Deleted	(026 B6)
+com.tcms.identity.UserIdentity	identity	scaffolded	Tcms.Identity.Persistence.UserIdentity	mapping scaffolded (026 B1); behaviour is a later behaviour partial (B2–B8)
+com.tcms.identity.UserIdentityRepository	identity	dropped		the IFederatedAccounts port over the DbSet (026 B4)
+com.tcms.identity.UserInvitationRequest	identity	generated	Tcms.Http.Contract.UserInvitationInput	(026 B5)
+com.tcms.identity.UserInvitationView	identity	generated	Tcms.Http.Contract.UserInvitation	(026 B5)
+com.tcms.identity.UserSocialIdentity	identity	scaffolded	Tcms.Identity.Persistence.UserSocialIdentity	mapping scaffolded (026 B1); behaviour is a later behaviour partial (B2–B8)
+com.tcms.identity.UserSocialIdentityRepository	identity	dropped		the DbSet inside SocialIdentityService (026 B4)
+com.tcms.identity.UserStatus	identity	ported	Tcms.Identity.Persistence.UserStatus	string constants over the scaffolded column (026 B2)
+com.tcms.identity.UserView	identity	generated	Tcms.Http.Contract.User	(026 B5)
 com.tcms.integration.ChannelConfig	integration	pending		
 com.tcms.integration.ChannelTarget	integration	pending		
 com.tcms.integration.EmailNotificationAdapter	integration	pending		
@@ -1035,181 +1035,181 @@ com.tcms.integration.tracker.TrackerIssueStatusCategory	integration	pending
 com.tcms.integration.tracker.TrackerPort	integration	pending		
 com.tcms.integration.tracker.TrackerProvider	integration	pending		
 com.tcms.integration.tracker.TrackerUnavailableException	integration	pending		
-com.tcms.project.AuthorshipGate	project	pending		
-com.tcms.project.Cardinality	project	pending		
-com.tcms.project.CaseStatus	project	pending		
-com.tcms.project.CaseStatusRepository	project	pending		
-com.tcms.project.CaseStatusView	project	pending		
-com.tcms.project.ClassificationDimension	project	pending		
-com.tcms.project.ClassificationDimensionRepository	project	pending		
-com.tcms.project.ClassificationDimensionView	project	pending		
-com.tcms.project.ClassificationValue	project	pending		
-com.tcms.project.ClassificationValueEdit	project	pending		
-com.tcms.project.ClassificationValueEdit.Outcome	project	pending		
-com.tcms.project.ClassificationValueEdit.Outcome.Invalid	project	pending		
-com.tcms.project.ClassificationValueEdit.Outcome.Valid	project	pending		
+com.tcms.project.AuthorshipGate	project	dropped		the Java functional interface carried an OWN answer into a lambda; 027/028 ask IProjectAccess.CanDoOnAuthoredAsync directly (026 B8)
+com.tcms.project.Cardinality	project	generated	Tcms.Http.Contract.ClassificationDimensionCardinality	the column is a string; parsed by ContractEnum (026 B7)
+com.tcms.project.CaseStatus	project	scaffolded	Tcms.Project.Persistence.CaseStatus	mapping scaffolded (026 B1); behaviour is a later behaviour partial (B2–B8)
+com.tcms.project.CaseStatusRepository	project	dropped		the DbSet; findByProjectIdOrderByPositionAscNameAsc is LINQ in ProjectConfigurationService (026 B7)
+com.tcms.project.CaseStatusView	project	generated	Tcms.Http.Contract.CaseStatus	rendered by ProjectConfigurationService.ViewOf (026 B7)
+com.tcms.project.ClassificationDimension	project	scaffolded	Tcms.Project.Persistence.ClassificationDimension	mapping scaffolded (026 B1); behaviour is a later behaviour partial (B2–B8)
+com.tcms.project.ClassificationDimensionRepository	project	ported	Tcms.Project.ClassificationDimensions	findForProject and the value repository's findLiveForDimensions as two shared IQueryables (026 B7)
+com.tcms.project.ClassificationDimensionView	project	generated	Tcms.Http.Contract.ClassificationDimension	(026 B7)
+com.tcms.project.ClassificationValue	project	scaffolded	Tcms.Project.Persistence.ClassificationValue	mapping scaffolded (026 B1); behaviour is a later behaviour partial (B2–B8)
+com.tcms.project.ClassificationValueEdit	project	ported	Tcms.Project.ClassificationValueEdit	(026 B7)
+com.tcms.project.ClassificationValueEdit.Outcome	project	ported	Tcms.Project.ClassificationValueEdit.Outcome	(026 B7)
+com.tcms.project.ClassificationValueEdit.Outcome.Invalid	project	ported	Tcms.Project.ClassificationValueEdit.Outcome.Invalid	(026 B7)
+com.tcms.project.ClassificationValueEdit.Outcome.Valid	project	ported	Tcms.Project.ClassificationValueEdit.Outcome.Valid	(026 B7)
 com.tcms.project.ClassificationValueInput	project	generated	Tcms.Http.Contract.ClassificationValueInput	
-com.tcms.project.ClassificationValueRepository	project	pending		
-com.tcms.project.ClassificationValueView	project	pending		
-com.tcms.project.ClassificationValueWriteService	project	pending		
-com.tcms.project.ClassificationValueWriteService.Outcome	project	pending		
-com.tcms.project.ClassificationValueWriteService.Outcome.NotFound	project	pending		
-com.tcms.project.ClassificationValueWriteService.Outcome.Forbidden	project	pending		
-com.tcms.project.ClassificationValueWriteService.Outcome.Invalid	project	pending		
-com.tcms.project.ClassificationValueWriteService.Outcome.HasChildren	project	pending		
-com.tcms.project.ClassificationValueWriteService.Outcome.Created	project	pending		
-com.tcms.project.ClassificationValueWriteService.Outcome.Updated	project	pending		
-com.tcms.project.ClassificationValueWriteService.Outcome.Retired	project	pending		
-com.tcms.project.ClientContactRef	project	pending		
-com.tcms.project.ClientDirectory	project	pending		
-com.tcms.project.EditAfterApproval	project	pending		
-com.tcms.project.GateResult	project	pending		
-com.tcms.project.GateResult.Unreachable	project	pending		
-com.tcms.project.GateResult.Denied	project	pending		
-com.tcms.project.GateResult.Allowed	project	pending		
-com.tcms.project.PeopleDirectory	project	pending		
-com.tcms.project.Project	project	pending		
-com.tcms.project.ProjectAccess	project	pending		
-com.tcms.project.ProjectArchiveRequest	project	pending		
-com.tcms.project.ProjectArchiveService	project	pending		
-com.tcms.project.ProjectArchiveService.Outcome	project	pending		
-com.tcms.project.ProjectArchiveService.Outcome.NotFound	project	pending		
-com.tcms.project.ProjectArchiveService.Outcome.Forbidden	project	pending		
-com.tcms.project.ProjectArchiveService.Outcome.Invalid	project	pending		
-com.tcms.project.ProjectArchiveService.Outcome.Updated	project	pending		
-com.tcms.project.ProjectColorRequest	project	pending		
-com.tcms.project.ProjectColorService	project	pending		
-com.tcms.project.ProjectColorService.Outcome	project	pending		
-com.tcms.project.ProjectColorService.Outcome.NotFound	project	pending		
-com.tcms.project.ProjectColorService.Outcome.Forbidden	project	pending		
-com.tcms.project.ProjectColorService.Outcome.Invalid	project	pending		
-com.tcms.project.ProjectColorService.Outcome.Updated	project	pending		
-com.tcms.project.ProjectConfigurationService	project	pending		
-com.tcms.project.ProjectController	project	pending		
-com.tcms.project.ProjectCreateService	project	pending		
-com.tcms.project.ProjectCreateService.Outcome	project	pending		
-com.tcms.project.ProjectCreateService.Outcome.Forbidden	project	pending		
-com.tcms.project.ProjectCreateService.Outcome.Invalid	project	pending		
-com.tcms.project.ProjectCreateService.Outcome.Created	project	pending		
-com.tcms.project.ProjectEdit	project	pending		
-com.tcms.project.ProjectEdit.Outcome	project	pending		
-com.tcms.project.ProjectEdit.Outcome.Invalid	project	pending		
-com.tcms.project.ProjectEdit.Outcome.Valid	project	pending		
-com.tcms.project.ProjectKeys	project	pending		
-com.tcms.project.ProjectKeys.Allocation	project	generated	Tcms.Http.Contract.Allocation	
-com.tcms.project.ProjectMemberDirectory	project	pending		
-com.tcms.project.ProjectRepo	project	pending		
-com.tcms.project.ProjectRepoController	project	pending		
-com.tcms.project.ProjectRepoInput	project	pending		
-com.tcms.project.ProjectRepoRepository	project	pending		
-com.tcms.project.ProjectRepoService	project	pending		
-com.tcms.project.ProjectRepoService.Outcome	project	pending		
-com.tcms.project.ProjectRepoService.Outcome.NotFound	project	pending		
-com.tcms.project.ProjectRepoService.Outcome.Invalid	project	pending		
-com.tcms.project.ProjectRepoService.Outcome.Written	project	pending		
-com.tcms.project.ProjectRepoService.Outcome.Deleted	project	pending		
-com.tcms.project.ProjectRepoView	project	pending		
-com.tcms.project.ProjectRepository	project	pending		
-com.tcms.project.ProjectRepository.ProjectCaseCount	project	pending		
-com.tcms.project.ProjectService	project	pending		
-com.tcms.project.ProjectService.RequiredPermission	project	pending		
-com.tcms.project.ProjectService.RequiredPermission.Scope	project	pending		
-com.tcms.project.ProjectSettings	project	pending		
-com.tcms.project.ProjectSettingsController	project	pending		
-com.tcms.project.ProjectSettingsRepository	project	pending		
-com.tcms.project.ProjectSettingsRequest	project	pending		
-com.tcms.project.ProjectSettingsService	project	pending		
-com.tcms.project.ProjectSettingsService.Outcome	project	pending		
-com.tcms.project.ProjectSettingsService.Outcome.NotFound	project	pending		
-com.tcms.project.ProjectSettingsService.Outcome.Forbidden	project	pending		
-com.tcms.project.ProjectSettingsService.Outcome.Invalid	project	pending		
-com.tcms.project.ProjectSettingsService.Outcome.Updated	project	pending		
-com.tcms.project.ProjectSettingsView	project	pending		
-com.tcms.project.ProjectView	project	pending		
-com.tcms.project.ProjectWriteRequest	project	pending		
-com.tcms.project.Review	project	pending		
-com.tcms.project.ReviewApprovedEvent	project	pending		
-com.tcms.project.ReviewAssigneeEdit	project	pending		
-com.tcms.project.ReviewAssigneeEdit.Outcome	project	pending		
-com.tcms.project.ReviewAssigneeEdit.Outcome.Invalid	project	pending		
-com.tcms.project.ReviewAssigneeEdit.Outcome.Valid	project	pending		
-com.tcms.project.ReviewAssigneeView	project	pending		
-com.tcms.project.ReviewAssignment	project	pending		
-com.tcms.project.ReviewAssignmentRepository	project	pending		
-com.tcms.project.ReviewAssignmentRequest	project	pending		
-com.tcms.project.ReviewComment	project	pending		
-com.tcms.project.ReviewCommentEdit	project	pending		
-com.tcms.project.ReviewCommentEdit.Outcome	project	pending		
-com.tcms.project.ReviewCommentEdit.Outcome.Invalid	project	pending		
-com.tcms.project.ReviewCommentEdit.Outcome.Valid	project	pending		
-com.tcms.project.ReviewCommentRepository	project	pending		
-com.tcms.project.ReviewCommentRequest	project	pending		
-com.tcms.project.ReviewCommentResolutionRequest	project	pending		
-com.tcms.project.ReviewCommentView	project	pending		
-com.tcms.project.ReviewController	project	pending		
-com.tcms.project.ReviewImpactSource	project	pending		
-com.tcms.project.ReviewImpactSource.BlockedPlan	project	pending		
-com.tcms.project.ReviewImpactView	project	pending		
-com.tcms.project.ReviewParticipation	project	pending		
-com.tcms.project.ReviewParticipation.Kind	project	pending		
-com.tcms.project.ReviewParticipation.Verdict	project	pending		
-com.tcms.project.ReviewParticipationRepository	project	pending		
-com.tcms.project.ReviewParticipationRequest	project	pending		
-com.tcms.project.ReviewParticipationView	project	pending		
-com.tcms.project.ReviewRepository	project	pending		
-com.tcms.project.ReviewRepository.OpenCount	project	pending		
-com.tcms.project.ReviewRequestedEvent	project	pending		
-com.tcms.project.ReviewService	project	pending		
-com.tcms.project.ReviewService.Outcome	project	pending		
-com.tcms.project.ReviewService.Outcome.NotFound	project	pending		
-com.tcms.project.ReviewService.Outcome.Forbidden	project	pending		
-com.tcms.project.ReviewService.Outcome.Invalid	project	pending		
-com.tcms.project.ReviewService.Outcome.Closed	project	pending		
-com.tcms.project.ReviewService.Outcome.Recorded	project	pending		
-com.tcms.project.ReviewSettings	project	pending		
-com.tcms.project.ReviewStanding	project	pending		
-com.tcms.project.ReviewState	project	pending		
-com.tcms.project.ReviewSubjectDirectory	project	pending		
-com.tcms.project.ReviewSubjectDirectory.Subject	project	pending		
-com.tcms.project.ReviewSubjectType	project	pending		
-com.tcms.project.ReviewVerdictEvent	project	pending		
-com.tcms.project.ReviewView	project	pending		
-com.tcms.project.RowScopeGate	project	pending		
-com.tcms.project.StatusKind	project	pending		
-com.tcms.project.TeamDirectory	project	pending		
-com.tcms.project.TrackerBindingDirectory	project	pending		
-com.tcms.project.TrackerBindingDirectory.TrackerTarget	project	pending		
-com.tcms.provisioning.CompanyProvisioningService	provisioning	pending		
-com.tcms.provisioning.CompanyProvisioningService.AdminOutcome	provisioning	pending		
-com.tcms.provisioning.CompanyProvisioningService.ProjectOutcome	provisioning	pending		
-com.tcms.provisioning.ExportCompanyCommand	provisioning	pending		
-com.tcms.provisioning.ExportCompanyCommand.Arguments	provisioning	pending		
-com.tcms.provisioning.ExportCompanyResult	provisioning	pending		
-com.tcms.provisioning.ExportCompanyService	provisioning	pending		
-com.tcms.provisioning.ExportCompanyService.BlobRef	provisioning	pending		
-com.tcms.provisioning.ExportManifest	provisioning	pending		
-com.tcms.provisioning.ExportManifest.CompanyRef	provisioning	pending		
-com.tcms.provisioning.ExportManifest.TableEntry	provisioning	pending		
-com.tcms.provisioning.ExportManifest.ExcludedTable	provisioning	pending		
-com.tcms.provisioning.ExportManifest.BlobSummary	provisioning	pending		
-com.tcms.provisioning.ExportManifest.MissingBlob	provisioning	pending		
-com.tcms.provisioning.ExportManifest.OrphanBlob	provisioning	pending		
-com.tcms.provisioning.ExportRedactions	provisioning	pending		
-com.tcms.provisioning.ExportTables	provisioning	pending		
-com.tcms.provisioning.ExportTables.Exclusion	provisioning	pending		
-com.tcms.provisioning.GrantInstanceAdminCommand	provisioning	pending		
-com.tcms.provisioning.GrantInstanceAdminResult	provisioning	pending		
-com.tcms.provisioning.GrantInstanceAdminResult.Outcome	provisioning	pending		
-com.tcms.provisioning.GrantInstanceAdminService	provisioning	pending		
-com.tcms.provisioning.IssueInvitationCommand	provisioning	pending		
-com.tcms.provisioning.IssueInvitationResult	provisioning	pending		
-com.tcms.provisioning.IssueInvitationResult.Outcome	provisioning	pending		
-com.tcms.provisioning.IssueInvitationService	provisioning	pending		
-com.tcms.provisioning.OperatorCommands	provisioning	pending		
-com.tcms.provisioning.ProvisionCompanyCommand	provisioning	pending		
-com.tcms.provisioning.ProvisionCompanyRequest	provisioning	pending		
-com.tcms.provisioning.ProvisionCompanyRequest.FirstProject	provisioning	pending		
-com.tcms.provisioning.ProvisionCompanyResult	provisioning	pending		
+com.tcms.project.ClassificationValueRepository	project	dropped		the DbSet; findLiveForDimensions is Tcms.Project.ClassificationDimensions.LiveValuesOf (026 B7)
+com.tcms.project.ClassificationValueView	project	generated	Tcms.Http.Contract.ClassificationValue	rendered by ProjectConfigurationService.ViewOf (026 B7)
+com.tcms.project.ClassificationValueWriteService	project	ported	Tcms.Project.ClassificationValueWriteService	(026 B7)
+com.tcms.project.ClassificationValueWriteService.Outcome	project	ported	Tcms.Project.ClassificationWrite	(026 B7)
+com.tcms.project.ClassificationValueWriteService.Outcome.NotFound	project	ported	Tcms.Project.ClassificationWrite.NotFound	(026 B7)
+com.tcms.project.ClassificationValueWriteService.Outcome.Forbidden	project	ported	Tcms.Project.ClassificationWrite.Forbidden	(026 B7)
+com.tcms.project.ClassificationValueWriteService.Outcome.Invalid	project	ported	Tcms.Project.ClassificationWrite.Invalid	(026 B7)
+com.tcms.project.ClassificationValueWriteService.Outcome.HasChildren	project	ported	Tcms.Project.ClassificationWrite.HasChildren	(026 B7)
+com.tcms.project.ClassificationValueWriteService.Outcome.Created	project	ported	Tcms.Project.ClassificationWrite.Created	(026 B7)
+com.tcms.project.ClassificationValueWriteService.Outcome.Updated	project	ported	Tcms.Project.ClassificationWrite.Updated	(026 B7)
+com.tcms.project.ClassificationValueWriteService.Outcome.Retired	project	ported	Tcms.Project.ClassificationWrite.Retired	(026 B7)
+com.tcms.project.ClientContactRef	project	generated	Tcms.Http.Contract.ClientContact	the same five fields under the same schema; first served by IClientDirectory.contactsOf in plan 032 (026 G1, D52)
+com.tcms.project.ClientDirectory	project	ported	Tcms.Project.IClientDirectory	namesOf and existsInCompany only; activeClients/contactsOf join with their first consumer in plan 032; PendingClientDirectory until then (026 B7)
+com.tcms.project.EditAfterApproval	project	ported	Tcms.Project.EditAfterApprovalMode	string constants for the column; the wire enum is Tcms.Http.Contract.EditAfterApproval (026 B7)
+com.tcms.project.GateResult	project	ported	Tcms.Project.GateResult	(026 B7)
+com.tcms.project.GateResult.Unreachable	project	ported	Tcms.Project.GateResult.Unreachable	(026 B7)
+com.tcms.project.GateResult.Denied	project	ported	Tcms.Project.GateResult.Denied	(026 B7)
+com.tcms.project.GateResult.Allowed	project	ported	Tcms.Project.GateResult.Allowed	(026 B7)
+com.tcms.project.PeopleDirectory	project	ported	Tcms.Project.IPeopleDirectory	implemented by Tcms.Identity.IdentityPeopleDirectory (026 B2)
+com.tcms.project.Project	project	scaffolded	Tcms.Project.Persistence.Project	mapping scaffolded (026 B1); behaviour is a later behaviour partial (B2–B8)
+com.tcms.project.ProjectAccess	project	ported	Tcms.Project.IProjectAccess	declared in Project, implemented by Tcms.Identity.IdentityProjectAccess (026 B2)
+com.tcms.project.ProjectArchiveRequest	project	ported	Tcms.Project.ProjectArchiveBody	a nullable flag; the contract's ProjectArchiveInput binds {} as false (026 B7)
+com.tcms.project.ProjectArchiveService	project	ported	Tcms.Project.ProjectWriteService	SetArchivedAsync, beside the create and the colour (026 B7)
+com.tcms.project.ProjectArchiveService.Outcome	project	ported	Tcms.Project.ProjectWrite	one outcome for create, archive and colour (026 B7)
+com.tcms.project.ProjectArchiveService.Outcome.NotFound	project	ported	Tcms.Project.ProjectWrite.NotFound	(026 B7)
+com.tcms.project.ProjectArchiveService.Outcome.Forbidden	project	ported	Tcms.Project.ProjectWrite.Forbidden	(026 B7)
+com.tcms.project.ProjectArchiveService.Outcome.Invalid	project	ported	Tcms.Project.ProjectWrite.Invalid	(026 B7)
+com.tcms.project.ProjectArchiveService.Outcome.Updated	project	ported	Tcms.Project.ProjectWrite.Updated	(026 B7)
+com.tcms.project.ProjectColorRequest	project	ported	Tcms.Project.ProjectColorBody	(026 B7)
+com.tcms.project.ProjectColorService	project	ported	Tcms.Project.ProjectWriteService	SetColorAsync (026 B7)
+com.tcms.project.ProjectColorService.Outcome	project	ported	Tcms.Project.ProjectWrite	(026 B7)
+com.tcms.project.ProjectColorService.Outcome.NotFound	project	ported	Tcms.Project.ProjectWrite.NotFound	(026 B7)
+com.tcms.project.ProjectColorService.Outcome.Forbidden	project	ported	Tcms.Project.ProjectWrite.Forbidden	(026 B7)
+com.tcms.project.ProjectColorService.Outcome.Invalid	project	ported	Tcms.Project.ProjectWrite.Invalid	(026 B7)
+com.tcms.project.ProjectColorService.Outcome.Updated	project	ported	Tcms.Project.ProjectWrite.Updated	(026 B7)
+com.tcms.project.ProjectConfigurationService	project	ported	Tcms.Project.ProjectConfigurationService	(026 B7)
+com.tcms.project.ProjectController	project	ported	Tcms.Project.ProjectEndpoints	(026 B7)
+com.tcms.project.ProjectCreateService	project	ported	Tcms.Project.ProjectWriteService	CreateAsync; span project.create (026 B7)
+com.tcms.project.ProjectCreateService.Outcome	project	ported	Tcms.Project.ProjectWrite	(026 B7)
+com.tcms.project.ProjectCreateService.Outcome.Forbidden	project	ported	Tcms.Project.ProjectWrite.Forbidden	(026 B7)
+com.tcms.project.ProjectCreateService.Outcome.Invalid	project	ported	Tcms.Project.ProjectWrite.Invalid	(026 B7)
+com.tcms.project.ProjectCreateService.Outcome.Created	project	ported	Tcms.Project.ProjectWrite.Created	(026 B7)
+com.tcms.project.ProjectEdit	project	ported	Tcms.Project.ProjectEdit	(026 B7)
+com.tcms.project.ProjectEdit.Outcome	project	ported	Tcms.Project.ProjectEdit.Outcome	(026 B7)
+com.tcms.project.ProjectEdit.Outcome.Invalid	project	ported	Tcms.Project.ProjectEdit.Outcome.Invalid	(026 B7)
+com.tcms.project.ProjectEdit.Outcome.Valid	project	ported	Tcms.Project.ProjectEdit.Outcome.Valid	(026 B7)
+com.tcms.project.ProjectKeys	project	ported	Tcms.Project.ProjectKeys	behind Tcms.Project.IProjectKeys (D19) (026 B7)
+com.tcms.project.ProjectKeys.Allocation	project	ported	Tcms.Project.ProjectKeyAllocation	was generated → Tcms.Http.Contract.Allocation, an unrelated contract schema (026 B7)
+com.tcms.project.ProjectMemberDirectory	project	ported	Tcms.Project.IProjectMemberDirectory	implemented by Tcms.Identity.ProjectMembershipService (026 B2, folded by B5)
+com.tcms.project.ProjectRepo	project	scaffolded	Tcms.Project.Persistence.ProjectRepo	mapping scaffolded (026 B1), the Java name kept by TcmsPluralizer (025 D29)
+com.tcms.project.ProjectRepoController	project	ported	Tcms.Project.ProjectRepoEndpoints	(026 B7)
+com.tcms.project.ProjectRepoInput	project	ported	Tcms.Project.ProjectRepoBody	every member nullable, so a missing one is a field error (026 B7)
+com.tcms.project.ProjectRepoRepository	project	dropped		the DbSet inside ProjectRepoService (026 B7)
+com.tcms.project.ProjectRepoService	project	ported	Tcms.Project.ProjectRepoService	(026 B7)
+com.tcms.project.ProjectRepoService.Outcome	project	ported	Tcms.Project.RepoWrite	the gate and the outcome flattened into one (026 B7)
+com.tcms.project.ProjectRepoService.Outcome.NotFound	project	ported	Tcms.Project.RepoWrite.NotFound	(026 B7)
+com.tcms.project.ProjectRepoService.Outcome.Invalid	project	ported	Tcms.Project.RepoWrite.Invalid	(026 B7)
+com.tcms.project.ProjectRepoService.Outcome.Written	project	ported	Tcms.Project.RepoWrite.Updated	Written split into Created and Updated, for the 201 (026 B7)
+com.tcms.project.ProjectRepoService.Outcome.Deleted	project	ported	Tcms.Project.RepoWrite.Deleted	(026 B7)
+com.tcms.project.ProjectRepoView	project	generated	Tcms.Http.Contract.ProjectRepository	(026 B7)
+com.tcms.project.ProjectRepository	project	dropped		the DbSet; findScopedById is the named company filter, countLiveCasesByProject raw SQL in ProjectService (026 B7)
+com.tcms.project.ProjectRepository.ProjectCaseCount	project	ported	Tcms.Project.ProjectCaseCount	(026 B7)
+com.tcms.project.ProjectService	project	ported	Tcms.Project.ProjectService	the reads and the assembler; the gates are Tcms.Project.ProjectGate (D41) (026 B7)
+com.tcms.project.ProjectService.RequiredPermission	project	ported	Tcms.Project.RequiredPermission	(026 B7)
+com.tcms.project.ProjectService.RequiredPermission.Scope	project	ported	Tcms.Project.RequiredPermission.Where	(026 B7)
+com.tcms.project.ProjectSettings	project	scaffolded	Tcms.Project.Persistence.ProjectSettings	mapping scaffolded (026 B1), the Java name kept by TcmsPluralizer (025 D29)
+com.tcms.project.ProjectSettingsController	project	ported	Tcms.Project.ProjectSettingsEndpoints	(026 B7)
+com.tcms.project.ProjectSettingsRepository	project	dropped		the DbSet inside ProjectSettingsService (026 B7)
+com.tcms.project.ProjectSettingsRequest	project	ported	Tcms.Project.ProjectSettingsBody	validated by Tcms.Project.SettingsEdit (026 B7)
+com.tcms.project.ProjectSettingsService	project	ported	Tcms.Project.ProjectSettingsService	includes review-impact (026 B7)
+com.tcms.project.ProjectSettingsService.Outcome	project	ported	Tcms.Project.SettingsWrite	(026 B7)
+com.tcms.project.ProjectSettingsService.Outcome.NotFound	project	ported	Tcms.Project.SettingsWrite.NotFound	(026 B7)
+com.tcms.project.ProjectSettingsService.Outcome.Forbidden	project	ported	Tcms.Project.SettingsWrite.Forbidden	(026 B7)
+com.tcms.project.ProjectSettingsService.Outcome.Invalid	project	ported	Tcms.Project.SettingsWrite.Invalid	(026 B7)
+com.tcms.project.ProjectSettingsService.Outcome.Updated	project	ported	Tcms.Project.SettingsWrite.Updated	(026 B7)
+com.tcms.project.ProjectSettingsView	project	generated	Tcms.Http.Contract.ProjectSettings	(026 B7)
+com.tcms.project.ProjectView	project	generated	Tcms.Http.Contract.Project	assembled by ProjectService (026 B7)
+com.tcms.project.ProjectWriteRequest	project	ported	Tcms.Project.ProjectBody	strings, so an unknown colour is a field error (026 B7)
+com.tcms.project.Review	project	scaffolded	Tcms.Project.Persistence.Review	mapping scaffolded (026 B1); behaviour is a later behaviour partial (B2–B8)
+com.tcms.project.ReviewApprovedEvent	project	ported	Tcms.Project.ReviewApprovedEvent	JSON member names pinned by ReviewEventPayloadTests (026 B8)
+com.tcms.project.ReviewAssigneeEdit	project	ported	Tcms.Project.ReviewAssigneeEdit	(026 B8)
+com.tcms.project.ReviewAssigneeEdit.Outcome	project	ported	Tcms.Project.ReviewAssigneeEdit.Outcome	(026 B8)
+com.tcms.project.ReviewAssigneeEdit.Outcome.Invalid	project	ported	Tcms.Project.ReviewAssigneeEdit.Outcome.Invalid	(026 B8)
+com.tcms.project.ReviewAssigneeEdit.Outcome.Valid	project	ported	Tcms.Project.ReviewAssigneeEdit.Outcome.Valid	(026 B8)
+com.tcms.project.ReviewAssigneeView	project	generated	Tcms.Http.Contract.ReviewAssignee	rendered by ReviewRendering (026 B8)
+com.tcms.project.ReviewAssignment	project	scaffolded	Tcms.Project.Persistence.ReviewAssignment	mapping scaffolded (026 B1); behaviour is a later behaviour partial (B2–B8)
+com.tcms.project.ReviewAssignmentRepository	project	dropped		the DbSet; findInReview/findForUser/findForTeam/findForReviews are LINQ in ReviewService (026 B8)
+com.tcms.project.ReviewAssignmentRequest	project	ported	Tcms.Project.ReviewAssignmentBody	nullable members, as B6/B7 bodies (026 B8)
+com.tcms.project.ReviewComment	project	scaffolded	Tcms.Project.Persistence.ReviewComment	mapping scaffolded (026 B1); behaviour is a later behaviour partial (B2–B8)
+com.tcms.project.ReviewCommentEdit	project	ported	Tcms.Project.ReviewCommentEdit	(026 B8)
+com.tcms.project.ReviewCommentEdit.Outcome	project	ported	Tcms.Project.ReviewCommentEdit.Outcome	(026 B8)
+com.tcms.project.ReviewCommentEdit.Outcome.Invalid	project	ported	Tcms.Project.ReviewCommentEdit.Outcome.Invalid	(026 B8)
+com.tcms.project.ReviewCommentEdit.Outcome.Valid	project	ported	Tcms.Project.ReviewCommentEdit.Outcome.Valid	(026 B8)
+com.tcms.project.ReviewCommentRepository	project	dropped		the DbSet; findInReview/findForReviews are LINQ in ReviewService (026 B8)
+com.tcms.project.ReviewCommentRequest	project	ported	Tcms.Project.ReviewCommentBody	nullable members, so a missing body is a field error (026 B8)
+com.tcms.project.ReviewCommentResolutionRequest	project	ported	Tcms.Project.ReviewCommentResolutionBody	bool?, as the Java Boolean: {} is a field error, not "re-open" (026 B8)
+com.tcms.project.ReviewCommentView	project	generated	Tcms.Http.Contract.ReviewComment	rendered by ReviewRendering.Threads (026 B8)
+com.tcms.project.ReviewController	project	ported	Tcms.Project.ReviewEndpoints	6 operations, gated in ReviewService through ProjectGate (026 B8)
+com.tcms.project.ReviewImpactSource	project	ported	Tcms.Project.IReviewImpactSource	resolved as IEnumerable, none registered until 028/029 (026 B7)
+com.tcms.project.ReviewImpactSource.BlockedPlan	project	generated	Tcms.Http.Contract.PlansBlockedFromRunning	(026 B7)
+com.tcms.project.ReviewImpactView	project	generated	Tcms.Http.Contract.ReviewImpact	(026 B7)
+com.tcms.project.ReviewParticipation	project	scaffolded	Tcms.Project.Persistence.ReviewParticipation	mapping scaffolded (026 B1); behaviour is a later behaviour partial (B2–B8)
+com.tcms.project.ReviewParticipation.Kind	project	ported	Tcms.Project.Persistence.ReviewParticipationKinds	string constants for the column; the wire enum is Tcms.Http.Contract.ReviewParticipationKind (026 B8)
+com.tcms.project.ReviewParticipation.Verdict	project	ported	Tcms.Project.Persistence.ReviewVerdicts	string constants for the column; the wire enum is Tcms.Http.Contract.ReviewVerdict (026 B8)
+com.tcms.project.ReviewParticipationRepository	project	dropped		the DbSet; findForReviews is ReviewService.ParticipationsOf (026 B8)
+com.tcms.project.ReviewParticipationRequest	project	ported	Tcms.Project.ReviewParticipationBody	verdict as a string, so APPROVED is a field error (026 B8)
+com.tcms.project.ReviewParticipationView	project	generated	Tcms.Http.Contract.ReviewParticipation	rendered by ReviewRendering (026 B8)
+com.tcms.project.ReviewRepository	project	dropped		the DbSet; the open/for-subject/in-project queries are LINQ in ReviewService, the counts in ProjectSettingsService.ImpactOfAsync (026 B7, B8)
+com.tcms.project.ReviewRepository.OpenCount	project	dropped		an anonymous GroupBy projection in ProjectSettingsService.ImpactOfAsync (026 B7)
+com.tcms.project.ReviewRequestedEvent	project	ported	Tcms.Project.ReviewRequestedEvent	JSON member names pinned by ReviewEventPayloadTests (026 B8)
+com.tcms.project.ReviewService	project	ported	Tcms.Project.ReviewService	the ladder half (moved, refuses, refusesEach, reReviewOnEdit) is public as IReviewLadder for 027-029; rules in ReviewPolicy, render in ReviewRendering (026 B8)
+com.tcms.project.ReviewService.Outcome	project	ported	Tcms.Project.ReviewWrite	(026 B8)
+com.tcms.project.ReviewService.Outcome.NotFound	project	ported	Tcms.Project.ReviewWrite.NotFound	(026 B8)
+com.tcms.project.ReviewService.Outcome.Forbidden	project	ported	Tcms.Project.ReviewWrite.Forbidden	(026 B8)
+com.tcms.project.ReviewService.Outcome.Invalid	project	ported	Tcms.Project.ReviewWrite.Invalid	(026 B8)
+com.tcms.project.ReviewService.Outcome.Closed	project	ported	Tcms.Project.ReviewWrite.Closed	(026 B8)
+com.tcms.project.ReviewService.Outcome.Recorded	project	ported	Tcms.Project.ReviewWrite.Recorded	(026 B8)
+com.tcms.project.ReviewSettings	project	ported	Tcms.Project.ReviewSettings	(026 B7)
+com.tcms.project.ReviewStanding	project	ported	Tcms.Project.ReviewStanding	(026 B8)
+com.tcms.project.ReviewState	project	ported	Tcms.Project.Persistence.ReviewStates	string constants for the column; the wire enum is Tcms.Http.Contract.ReviewState (026 B8)
+com.tcms.project.ReviewSubjectDirectory	project	ported	Tcms.Project.IReviewSubjectDirectory	declared by Q6 (D20); resolved as IEnumerable, none registered until 027-029 (026 B8)
+com.tcms.project.ReviewSubjectDirectory.Subject	project	ported	Tcms.Project.ReviewSubject	(026 Q6)
+com.tcms.project.ReviewSubjectType	project	ported	Tcms.Project.ReviewSubjectType	reviewPermission/COMMENT_PERMISSION in ReviewSubjectTypes; members serialize as the Java names (026 B8)
+com.tcms.project.ReviewVerdictEvent	project	ported	Tcms.Project.ReviewVerdictEvent	JSON member names pinned by ReviewEventPayloadTests (026 B8)
+com.tcms.project.ReviewView	project	generated	Tcms.Http.Contract.Review	rendered by ReviewRendering (026 B8)
+com.tcms.project.RowScopeGate	project	dropped		the Java functional interface carried a PLAN_SCOPE answer into a lambda; 027/028 ask IProjectAccess.CanDoOnScopeAsync directly (026 B8)
+com.tcms.project.StatusKind	project	generated	Tcms.Http.Contract.StatusKind	the column is a string; parsed by ContractEnum (026 B7)
+com.tcms.project.TeamDirectory	project	ported	Tcms.Project.ITeamDirectory	implemented by Tcms.Identity.IdentityTeamDirectory (026 B2)
+com.tcms.project.TrackerBindingDirectory	project	ported	Tcms.Project.ITrackerBindingDirectory	PendingTrackerBindingDirectory (NotImplementedException "029") until plan 029 (026 B8)
+com.tcms.project.TrackerBindingDirectory.TrackerTarget	project	ported	Tcms.Project.TrackerTarget	(026 B8)
+com.tcms.provisioning.CompanyProvisioningService	provisioning	ported	Tcms.Provisioning.CompanyProvisioningService	runs in the scope of the company it provisions, whose id the command decides; actor parameter dropped, no caller has one (026 D50) (026 B9)
+com.tcms.provisioning.CompanyProvisioningService.AdminOutcome	provisioning	dropped		a tuple inside CompanyProvisioningService (026 B9)
+com.tcms.provisioning.CompanyProvisioningService.ProjectOutcome	provisioning	dropped		a tuple inside CompanyProvisioningService (026 B9)
+com.tcms.provisioning.ExportCompanyCommand	provisioning	ported	Tcms.Provisioning.ExportCompanyCommand	exit codes and catch-all live in OperatorCommandRunner (026 B9)
+com.tcms.provisioning.ExportCompanyCommand.Arguments	provisioning	dropped		a tuple from ExportCompanyCommand.Parse (026 B9)
+com.tcms.provisioning.ExportCompanyResult	provisioning	ported	Tcms.Provisioning.ExportCompanyResult	(026 B9)
+com.tcms.provisioning.ExportCompanyService	provisioning	ported	Tcms.Provisioning.ExportCompanyService	split: reads in ExportReader, zip entries in ExportArchiveWriter, bytes and reconciliation in ExportBlobs (026 B9)
+com.tcms.provisioning.ExportCompanyService.BlobRef	provisioning	ported	Tcms.Provisioning.ExportBlobRef	(026 B9)
+com.tcms.provisioning.ExportManifest	provisioning	ported	Tcms.Provisioning.ExportManifest	schemaVersion is the head script's number from schema_versions (026 D49) (026 B9)
+com.tcms.provisioning.ExportManifest.CompanyRef	provisioning	ported	Tcms.Provisioning.ExportManifest.CompanyRef	(026 B9)
+com.tcms.provisioning.ExportManifest.TableEntry	provisioning	ported	Tcms.Provisioning.ExportManifest.TableEntry	(026 B9)
+com.tcms.provisioning.ExportManifest.ExcludedTable	provisioning	ported	Tcms.Provisioning.ExportManifest.ExcludedTable	(026 B9)
+com.tcms.provisioning.ExportManifest.BlobSummary	provisioning	ported	Tcms.Provisioning.ExportManifest.BlobSummary	(026 B9)
+com.tcms.provisioning.ExportManifest.MissingBlob	provisioning	ported	Tcms.Provisioning.ExportManifest.MissingBlob	(026 B9)
+com.tcms.provisioning.ExportManifest.OrphanBlob	provisioning	ported	Tcms.Provisioning.ExportManifest.OrphanBlob	(026 B9)
+com.tcms.provisioning.ExportRedactions	provisioning	ported	Tcms.Provisioning.ExportRedactions	DELIBERATELY_KEPT lives in the harness, ExportCoverage.KeptOnPurpose (026 D21) (026 B9)
+com.tcms.provisioning.ExportTables	provisioning	ported	Tcms.Provisioning.ExportTables	excludes schema_versions where the Java excluded flyway_schema_history (026 B9)
+com.tcms.provisioning.ExportTables.Exclusion	provisioning	ported	Tcms.Provisioning.ExportExclusion	string constants, the Java enum's names (026 B9)
+com.tcms.provisioning.GrantInstanceAdminCommand	provisioning	ported	Tcms.Provisioning.GrantInstanceAdminCommand	(026 B9)
+com.tcms.provisioning.GrantInstanceAdminResult	provisioning	ported	Tcms.Provisioning.GrantInstanceAdminResult	one nested record per outcome (026 B9)
+com.tcms.provisioning.GrantInstanceAdminResult.Outcome	provisioning	dropped		the nested records of GrantInstanceAdminResult are the outcomes (026 B9)
+com.tcms.provisioning.GrantInstanceAdminService	provisioning	ported	Tcms.Provisioning.GrantInstanceAdminService	the choice is the pure Decide, which keeps the actor (026 D50) (026 B9)
+com.tcms.provisioning.IssueInvitationCommand	provisioning	ported	Tcms.Provisioning.IssueInvitationCommand	(026 B9)
+com.tcms.provisioning.IssueInvitationResult	provisioning	ported	Tcms.Provisioning.IssueInvitationResult	one nested record per outcome (026 B9)
+com.tcms.provisioning.IssueInvitationResult.Outcome	provisioning	dropped		the nested records of IssueInvitationResult are the outcomes (026 B9)
+com.tcms.provisioning.IssueInvitationService	provisioning	ported	Tcms.Provisioning.IssueInvitationService	the slug is resolved by CompanyLookup in the command, the member in the company's scope (026 B9)
+com.tcms.provisioning.OperatorCommands	provisioning	ported	Tcms.Provisioning.OperatorCommands	the names only; which arguments name one is Tcms.Server.OperatorVerbs; seed-demo-data and migrate-gherkin-source are 033's (026 B9)
+com.tcms.provisioning.ProvisionCompanyCommand	provisioning	ported	Tcms.Provisioning.ProvisionCompanyCommand	(026 B9)
+com.tcms.provisioning.ProvisionCompanyRequest	provisioning	ported	Tcms.Provisioning.ProvisionCompanyRequest	(026 B9)
+com.tcms.provisioning.ProvisionCompanyRequest.FirstProject	provisioning	ported	Tcms.Provisioning.FirstProjectRequest	(026 B9)
+com.tcms.provisioning.ProvisionCompanyResult	provisioning	ported	Tcms.Provisioning.ProvisionCompanyResult	(026 B9)
 com.tcms.reporting.AggregateExecutionReport	reporting	pending		
 com.tcms.reporting.AggregateExecutionReport.Totals	reporting	pending		
 com.tcms.reporting.AggregateExecutionReport.StatusRow	reporting	pending		
@@ -1741,7 +1741,7 @@ com.tcms.storage.StoredBlob	storage	ported	Tcms.Storage.StoredBlob	a sealed clas
 com.tcms.tenancy.AsyncTenancyConfiguration	tenancy	dropped		Spring @EnableAsync/@EnableScheduling configuration; replaced by DI registration in AddTcmsTenancy (the OutboxDispatcherService hosted service) and Tcms.Tenancy.Jobs.CompanyJobScope (B5)
 com.tcms.tenancy.AuditEvent	tenancy	scaffolded	Tcms.Tenancy.Persistence.AuditEvent	mapping scaffolded (B4); record() is a later behaviour partial
 com.tcms.tenancy.AuditEventRepository	tenancy	dropped		Spring Data interface; reads are LINQ over db.Set<AuditEvent>() — pageForProject/pageForCompany port with the audit-log endpoints' module plan, which owns their callers (B5)
-com.tcms.tenancy.Company	tenancy	scaffolded	Tcms.Tenancy.Persistence.Company	mapping scaffolded (B4); status is a string column, lock_version the concurrency token; provision/suspend/rename are a later behaviour partial
+com.tcms.tenancy.Company	tenancy	scaffolded	Tcms.Tenancy.Persistence.Company	mapping scaffolded (B4); status is a string column, lock_version the concurrency token; Provision is Company.Behaviour (026 B9); suspend and rename come with the surface that does them
 com.tcms.tenancy.CompanyAwareTransactionManager	tenancy	ported	Tcms.Tenancy.Persistence.CompanyConnectionInterceptor	GUC on every connection open, not per transaction; no company throws CompanyContextMissingException (D7)
 com.tcms.tenancy.CompanyContext	tenancy	ported	Tcms.Tenancy.CompanyContext	a DI-scoped value set once (EnterCompany/EnterInstance) behind ICompanyContext; no ThreadLocal or AsyncLocal (plan 025 §5)
 com.tcms.tenancy.CompanyContext.Scope	tenancy	dropped		the DI scope is the scope guard: the value dies with it, so there is no previous company to restore (plan 025 §5)
@@ -1753,7 +1753,7 @@ com.tcms.tenancy.CompanyStatus	tenancy	ported	Tcms.Tenancy.Persistence.CompanySt
 com.tcms.tenancy.DisplayKeys	tenancy	ported	Tcms.Tenancy.DisplayKeys	IDisplayKeys over one UPDATE key_sequence … RETURNING through the scope's TcmsDbContext, so it joins the caller's transaction (B5)
 com.tcms.tenancy.DisplayKeys.EntityType	tenancy	ported	Tcms.Tenancy.DisplayKeyEntityType	top-level type; B5 maps members to key_sequence.entity_type
 com.tcms.tenancy.DisplayKeys.Allocation	tenancy	ported	Tcms.Tenancy.DisplayKeyAllocation	T1 pre-filled generated → Tcms.Http.Contract.Allocation by name, but that schema is staffing's person allocation, not this (B3, 2026-12-16)
-com.tcms.tenancy.InstanceAuditEvent	tenancy	scaffolded	Tcms.Tenancy.Persistence.InstanceAuditEvent	mapping scaffolded (B4); not ICompanyOwned: its company_id is nullable data, not the owner
+com.tcms.tenancy.InstanceAuditEvent	tenancy	scaffolded	Tcms.Tenancy.Persistence.InstanceAuditEvent	mapping scaffolded (B4); not ICompanyOwned: its company_id is nullable data, not the owner; Record is InstanceAuditEvent.Behaviour (026 B9)
 com.tcms.tenancy.InstanceAuditEventRepository	tenancy	dropped		Spring Data interface; findByCompanyIdOrderByOccurredAtDesc is LINQ over db.Set<InstanceAuditEvent>() with its caller, the operator verbs' plan (B5)
 com.tcms.tenancy.Outbox	tenancy	ported	Tcms.Tenancy.Outbox	IOutbox; adds the row to the caller's unit of work rather than refusing outside a transaction (D25, D32) (B5)
 com.tcms.tenancy.OutboxDispatcher	tenancy	ported	Tcms.Tenancy.OutboxDispatcher	one company per scope; three transactions per event; refuses an open transaction (B5)
@@ -1767,8 +1767,8 @@ com.tcms.tenancy.OutboxRepository	tenancy	dropped		Spring Data interface; findDu
 com.tcms.tenancy.OutboxScheduler	tenancy	ported	Tcms.Tenancy.OutboxDispatcherService	a BackgroundService on the injected TimeProvider; the company loop and its per-company catch are CompanyJobScope's (B5, D36)
 com.tcms.tenancy.OutboxStatus	tenancy	ported	Tcms.Tenancy.Persistence.OutboxStatus	string constants over the scaffolded status column, not an enum (B5)
 com.tcms.tenancy.TenancyConfiguration	tenancy	ported	Tcms.Tenancy.TenancyServiceCollectionExtensions	AddTcmsTenancy(): context, interceptor, TcmsDbContext, B5 seams
-com.tcms.tenancy.TokenContext	tenancy	dropped		the API-token principal is authentication's; plan 2 ports it as a scope value beside ICompanyContext and re-files this row as ported (B5, D36)
-com.tcms.tenancy.TokenContext.ApiTokenPrincipal	tenancy	dropped		with TokenContext: plan 2 (authentication) (B5, D36)
+com.tcms.tenancy.TokenContext	tenancy	ported	Tcms.Tenancy.TokenContext	a scoped value beside CompanyContext, entered once (026 B3)
+com.tcms.tenancy.TokenContext.ApiTokenPrincipal	tenancy	ported	Tcms.Tenancy.ApiTokenPrincipal	026 B3
 com.tcms.tenancy.TokenContext.Scope	tenancy	dropped		a ThreadLocal restore guard; the DI scope is the guard (plan 025 §5) (B5)
 com.tcms.time.EpicTimeRollupView	time	pending		
 com.tcms.time.EpicTimeRollupView.ChildView	time	pending		
@@ -2117,69 +2117,69 @@ com.tcms.MigrateGherkinSourceTest.RehearsingAndRepeating	root	pending
 com.tcms.MigrateGherkinSourceTest.Boundaries	root	pending		
 com.tcms.MigrateGherkinSourceTest.Version	root	pending		
 com.tcms.api.ReleaseSortKeyTest	api	ported	Tcms.Http.UnitTests.ReleaseSortKeyTests	
-com.tcms.architecture.ArchitectureRules	architecture	pending		
-com.tcms.architecture.ArchitectureRulesTest	architecture	pending		
-com.tcms.architecture.BillingReadsAndNeverWritesTest	architecture	pending		
-com.tcms.architecture.ModuleStructureTest	architecture	pending		
-com.tcms.architecture.NoVelocityAnywhereTest	architecture	pending		
-com.tcms.architecture.ReportingReadsAndNeverWritesTest	architecture	pending		
-com.tcms.architecture.StaffingReadsNoTimeEntryTest	architecture	pending		
-com.tcms.architecture.TimeWritesNoIssueFactTest	architecture	pending		
-com.tcms.auth.AccountSecurityEndpointTest	auth	pending		
-com.tcms.auth.AccountSecurityEndpointTest.HasPassword	auth	pending		
-com.tcms.auth.AccountSecurityEndpointTest.ChangePassword	auth	pending		
-com.tcms.auth.AccountSecurityEndpointTest.SignOutOthers	auth	pending		
-com.tcms.auth.AccountSecurityEndpointTest.Fixture	auth	pending		
-com.tcms.auth.ApiTokenAuthenticationTest	auth	pending		
-com.tcms.auth.ApiTokenAuthenticationTest.Resolving	auth	pending		
-com.tcms.auth.ApiTokenAuthenticationTest.Cap	auth	pending		
-com.tcms.auth.ApiTokenAuthenticationTest.Lifecycle	auth	pending		
-com.tcms.auth.ApiTokenAuthenticationTest.LastUsed	auth	pending		
-com.tcms.auth.ApiTokenAuthenticationTest.Deactivation	auth	pending		
-com.tcms.auth.AttemptBackoffTest	auth	pending		
-com.tcms.auth.AttemptBackoffTest.Locking	auth	pending		
-com.tcms.auth.AttemptBackoffTest.Unlocking	auth	pending		
-com.tcms.auth.AttemptBackoffTest.Backoff	auth	pending		
-com.tcms.auth.AuthEndpointTest	auth	pending		
-com.tcms.auth.AuthEndpointTest.SigningIn	auth	pending		
-com.tcms.auth.AuthEndpointTest.UsingTheSession	auth	pending		
-com.tcms.auth.AuthEndpointTest.Redeeming	auth	pending		
-com.tcms.auth.AuthEndpointTest.Fixture	auth	pending		
-com.tcms.auth.BindThrottleTest	auth	pending		
-com.tcms.auth.BindThrottleTest.MutableClock	auth	pending		
-com.tcms.auth.ClientAddressTest	auth	pending		
-com.tcms.auth.EndpointAccessTest	auth	pending		
-com.tcms.auth.ErrorDispatchStatusTest	auth	pending		
-com.tcms.auth.GithubUserClientTest	auth	pending		
-com.tcms.auth.JwtPropertiesTest	auth	pending		
-com.tcms.auth.JwtPropertiesTest.BindJwtProperties	auth	pending		
-com.tcms.auth.LdapDirectoryTest	auth	pending		
-com.tcms.auth.LdapDirectoryTest.TrustingTheTestServer	auth	pending		
-com.tcms.auth.LdapLoginEndpointTest	auth	pending		
-com.tcms.auth.LdapLoginEndpointTest.TrustingTheTestDirectory	auth	pending		
-com.tcms.auth.OidcDiscoveryTest	auth	pending		
-com.tcms.auth.OidcIdTokenVerifierTest	auth	pending		
-com.tcms.auth.PublicRouteLimitFilterTest	auth	pending		
-com.tcms.auth.RateLimitTest	auth	pending		
-com.tcms.auth.SignInGuardTest	auth	pending		
-com.tcms.auth.SignInLockoutTest	auth	pending		
-com.tcms.auth.SocialControllerTest	auth	pending		
-com.tcms.auth.SocialControllerTest.Fixture	auth	pending		
-com.tcms.auth.SocialLoginServiceTest	auth	pending		
-com.tcms.auth.SocialPropertiesTest	auth	pending		
-com.tcms.auth.SsoFlowIntegrationTest	auth	pending		
-com.tcms.auth.SsoFlowIntegrationTest.LoopbackDiscovery	auth	pending		
-com.tcms.auth.SsoLoginAttemptPurgeTest	auth	pending		
-com.tcms.auth.StubIssuer	auth	pending		
-com.tcms.auth.TestClock	auth	pending		
-com.tcms.auth.TlsTestDirectory	auth	pending		
-com.tcms.auth.TlsTestDirectory.TrustAllSockets	auth	pending		
-com.tcms.auth.TokenRateLimiterTest	auth	pending		
-com.tcms.auth.TokenRateLimiterTest.Spending	auth	pending		
-com.tcms.auth.TokenRateLimiterTest.RetryAfter	auth	pending		
-com.tcms.auth.TokenRateLimiterTest.Tracking	auth	pending		
-com.tcms.auth.TokenRateLimiterTest.Configuration	auth	pending		
-com.tcms.auth.TokenRateLimiterTest.MutableClock	auth	pending		
+com.tcms.architecture.ArchitectureRules	architecture	ported	Tcms.ArchitectureTests.ModuleRules	FOUNDATION_MODULES -> FoundationModules; package-info allowedDependencies -> Declarations; moduleOf has no subject: the project is the module (026 B1)
+com.tcms.architecture.ArchitectureRulesTest	architecture	ported	Tcms.ArchitectureTests.ArchitectureRulesTests	tenancy/storage/api edges -> ReferenceExactlyItsDeclaration; cross-module -> ModuleReferenceTests; provisioning/auth leaves -> BeReferencedOnlyByTheCompositionRoot (integration leaf: 029); packages -> namespace-under-project rule; wall clock -> BannedSymbols.txt; event handler takes a company-scoped event -> IOutboxHandler<TEvent> signature (OutboxMessage carries the company); lock_version @Version -> each module's ScaffoldedMappingTests; importer-never-reaches-integration -> 030 (tracker); not ported, Java-specific: class-set precondition (ArchUnit import), Spring bean simple names, Clock.millis, api record-shape tally (wire shapes are generated into Tcms.Http.Contract), repository-method/bean-method/column reader/column writer/entity-writer tallies (Spring Data and JPA call-graph audits; no .NET counterpart is built here) (026 B1)
+com.tcms.architecture.BillingReadsAndNeverWritesTest	architecture	dropped		its subject is billing: plan 032 ports it with that module and re-files this row (026 §3)
+com.tcms.architecture.ModuleStructureTest	architecture	ported	Tcms.ArchitectureTests.ModuleStructureTests	modules exactly as declared, references within the declaration, declarations within the foundation, no cycle, the composition root wires every module (026 B1)
+com.tcms.architecture.NoVelocityAnywhereTest	architecture	dropped		its subject is the tracker: plan 030 ports it with that module and re-files this row (026 §3)
+com.tcms.architecture.ReportingReadsAndNeverWritesTest	architecture	dropped		its subject is reporting: plan 031 ports it with that module and re-files this row (026 §3)
+com.tcms.architecture.StaffingReadsNoTimeEntryTest	architecture	dropped		its subject is staffing: plan 032 ports it with that module and re-files this row (026 §3)
+com.tcms.architecture.TimeWritesNoIssueFactTest	architecture	dropped		its subject is time: plan 032 ports it with that module and re-files this row (026 §3)
+com.tcms.auth.AccountSecurityEndpointTest	auth	ported	Tcms.IntegrationTests.Auth.AccountSecurityEndpointTests	BothBackends, proven on Java (026 Q1)
+com.tcms.auth.AccountSecurityEndpointTest.HasPassword	auth	ported	Tcms.IntegrationTests.Auth.AccountSecurityEndpointTests	nested group, same class (026 Q1)
+com.tcms.auth.AccountSecurityEndpointTest.ChangePassword	auth	ported	Tcms.IntegrationTests.Auth.AccountSecurityEndpointTests	nested group, same class (026 Q1)
+com.tcms.auth.AccountSecurityEndpointTest.SignOutOthers	auth	ported	Tcms.IntegrationTests.Auth.AccountSecurityEndpointTests	nested group, same class (026 Q1)
+com.tcms.auth.AccountSecurityEndpointTest.Fixture	auth	ported	Tcms.IntegrationTests.Harness.SeededAccount	the provisioned account a test signs in as (026 Q1)
+com.tcms.auth.ApiTokenAuthenticationTest	auth	ported	Tcms.IntegrationTests.Auth.ApiTokenAuthenticationTests	BothBackends, proven on Java; the project-scoped read is GET /projects/{projectId}, not /cases (027's) (026 Q1, D12)
+com.tcms.auth.ApiTokenAuthenticationTest.Resolving	auth	ported	Tcms.IntegrationTests.Auth.ApiTokenAuthenticationTests	nested group, same class (026 Q1)
+com.tcms.auth.ApiTokenAuthenticationTest.Cap	auth	ported	Tcms.IntegrationTests.Auth.ApiTokenAuthenticationTests	nested group, same class (026 Q1)
+com.tcms.auth.ApiTokenAuthenticationTest.Lifecycle	auth	ported	Tcms.IntegrationTests.Auth.ApiTokenAuthenticationTests	nested group, same class (026 Q1)
+com.tcms.auth.ApiTokenAuthenticationTest.LastUsed	auth	ported	Tcms.IntegrationTests.Auth.ApiTokenAuthenticationTests	nested group, same class (026 Q1)
+com.tcms.auth.ApiTokenAuthenticationTest.Deactivation	auth	ported	Tcms.IntegrationTests.Auth.ApiTokenAuthenticationTests	nested group, same class (026 Q1)
+com.tcms.auth.AttemptBackoffTest	auth	ported	Tcms.Auth.UnitTests.AttemptBackoffTests	FakeTimeProvider (026 B3)
+com.tcms.auth.AttemptBackoffTest.Locking	auth	ported	Tcms.Auth.UnitTests.AttemptBackoffTests	nested group, same class (026 B3)
+com.tcms.auth.AttemptBackoffTest.Unlocking	auth	ported	Tcms.Auth.UnitTests.AttemptBackoffTests	nested group, same class (026 B3)
+com.tcms.auth.AttemptBackoffTest.Backoff	auth	ported	Tcms.Auth.UnitTests.AttemptBackoffTests	nested group, same class (026 B3)
+com.tcms.auth.AuthEndpointTest	auth	ported	Tcms.IntegrationTests.Auth.AuthEndpointTests	BothBackends, proven on Java (026 Q1); provisioning and acceptance seeded as the rows they leave (Seed.ProvisionedAdminAsync, PendingAdminAsync); "leaves no company context on the thread" not ported: the .NET context is the request DI scope (025 §5)
+com.tcms.auth.AuthEndpointTest.SigningIn	auth	ported	Tcms.IntegrationTests.Auth.AuthEndpointTests	nested group, same class (026 Q1)
+com.tcms.auth.AuthEndpointTest.UsingTheSession	auth	ported	Tcms.IntegrationTests.Auth.AuthEndpointTests	nested group, same class (026 Q1)
+com.tcms.auth.AuthEndpointTest.Redeeming	auth	ported	Tcms.IntegrationTests.Auth.AuthEndpointTests	nested group, same class (026 Q1)
+com.tcms.auth.AuthEndpointTest.Fixture	auth	ported	Tcms.IntegrationTests.Harness.SeededAccount	the provisioned account a test signs in as (026 Q1)
+com.tcms.auth.BindThrottleTest	auth	ported	Tcms.Auth.UnitTests.Federation.BindThrottleTests	026 B4
+com.tcms.auth.BindThrottleTest.MutableClock	auth	dropped		FakeTimeProvider (026 B4)
+com.tcms.auth.ClientAddressTest	auth	ported	Tcms.Auth.UnitTests.ClientAddressTests	garbage-string rows not ported: no string is parsed (026 B3, D25)
+com.tcms.auth.EndpointAccessTest	auth	ported	Tcms.IntegrationTests.Auth.EndpointAccessTests	BothBackends, proven on Java; sweeps the contract's operations instead of the Spring handler mapping; /actuator/env asserted 401, the Java's exact answer (026 Q1)
+com.tcms.auth.ErrorDispatchStatusTest	auth	ported	Tcms.IntegrationTests.Auth.ErrorDispatchStatusTests	BothBackends, proven on Java; provoked on this plan's operations (an issue body with an unreadable expiresAt, DELETE /me/permissions, an unknown project) instead of /cases and /suites (027's) (026 Q1, D12)
+com.tcms.auth.GithubUserClientTest	auth	ported	Tcms.Auth.UnitTests.Federation.GithubUserClientTests	026 B4
+com.tcms.auth.JwtPropertiesTest	auth	ported	Tcms.Auth.UnitTests.JwtOptionsTests	the shipped key pinned as a literal, not read from the Java application.yml (026 B3)
+com.tcms.auth.JwtPropertiesTest.BindJwtProperties	auth	dropped		Spring binder plumbing; ConfigConventionTests builds the host instead (026 B3)
+com.tcms.auth.LdapDirectoryTest	auth	ported	Tcms.Auth.UnitTests.Federation.LdapValuesTests	the pure cases here and in LdapDirectoryTests; the binds are LdapLoginEndpointTests' (026 B4, D32)
+com.tcms.auth.LdapDirectoryTest.TrustingTheTestServer	auth	dropped		Tcms:Auth:Ldap:TrustedCaFile carries the trust (026 B4, D32)
+com.tcms.auth.LdapLoginEndpointTest	auth	ported	Tcms.IntegrationTests.Auth.LdapLoginEndpointTests	BothBackends, proven on Java over the plain listener; ldaps on .NET (026 D14)
+com.tcms.auth.LdapLoginEndpointTest.TrustingTheTestDirectory	auth	ported	Tcms.IntegrationTests.Harness.TestCertificateAuthority	the host trusts the run root through Tcms:Auth:Ldap:TrustedCaFile, not a trust-all socket factory (026 D14)
+com.tcms.auth.OidcDiscoveryTest	auth	ported	Tcms.Auth.UnitTests.Federation.OidcDiscoveryTests	026 B4
+com.tcms.auth.OidcIdTokenVerifierTest	auth	ported	Tcms.Auth.UnitTests.Federation.OidcIdTokenVerifierTests	026 B4
+com.tcms.auth.PublicRouteLimitFilterTest	auth	ported	Tcms.Auth.UnitTests.PublicRouteLimitMiddlewareTests	FakeTimeProvider (026 B3)
+com.tcms.auth.RateLimitTest	auth	ported	Tcms.IntegrationTests.Auth.RateLimitTests	DotnetOnly with the Java test's limits on its own host (AuthLimitsBinding); GET /projects/{projectId} instead of /cases (026 Q1, D12)
+com.tcms.auth.SignInGuardTest	auth	ported	Tcms.Auth.UnitTests.SignInGuardTests	FakeTimeProvider (026 B3)
+com.tcms.auth.SignInLockoutTest	auth	ported	Tcms.IntegrationTests.Auth.SignInLockoutTests	DotnetOnly with the Java test's limits and client addresses on its own host (AuthLimitsBinding, ClientAddressSeam) (026 Q1, D12)
+com.tcms.auth.SocialControllerTest	auth	ported	Tcms.IntegrationTests.Auth.SocialControllerTests	BothBackends; GitHub configured on every host and on compose at the Java gate (026 D14)
+com.tcms.auth.SocialControllerTest.Fixture	auth	ported	Tcms.IntegrationTests.Harness.SeededAccount	the provisioned account a test signs in as (026 Q2)
+com.tcms.auth.SocialLoginServiceTest	auth	ported	Tcms.IntegrationTests.Auth.SocialLoginServiceTests	DotnetOnly, drives ISocialLoginService (B4); StubGithub and StubOidcIssuer replace the four Mockito beans (026 D14)
+com.tcms.auth.SocialPropertiesTest	auth	ported	Tcms.Auth.UnitTests.Federation.SocialOptionsTests	026 B4
+com.tcms.auth.SsoFlowIntegrationTest	auth	ported	Tcms.IntegrationTests.Auth.SsoFlowTests	DotnetOnly (D14): the compose JVM refuses an http issuer and cannot trust a per-run root; driven over the two browser legs against an HTTPS StubOidcIssuer (026 Q2)
+com.tcms.auth.SsoFlowIntegrationTest.LoopbackDiscovery	auth	dropped		no exemption: the stub issuer speaks HTTPS and the host trusts the run root through TestCertificateAuthority.TrustInHttpClients (026 D14)
+com.tcms.auth.SsoLoginAttemptPurgeTest	auth	ported	Tcms.IntegrationTests.Auth.SsoLoginAttemptPurgeTests	DotnetOnly, drives ISsoLoginAttemptPurge (B4) once (026 Q2)
+com.tcms.auth.StubIssuer	auth	ported	Tcms.IntegrationTests.Harness.StubOidcIssuer	HTTPS over InProcessHttpsServer; iat/exp from the target clock (026 Q2, D14)
+com.tcms.auth.TestClock	auth	dropped		Microsoft.Extensions.Time.Testing.FakeTimeProvider, the host clock (TcmsAppFactory.Time)
+com.tcms.auth.TlsTestDirectory	auth	ported	Tcms.IntegrationTests.Harness.LdapDirectoryFixture	osixia/openldap:1.5.0 with a certificate from the run root (026 Q2)
+com.tcms.auth.TlsTestDirectory.TrustAllSockets	auth	dropped		trust-all replaced by the run root; see TestCertificateAuthority (026 D14)
+com.tcms.auth.TokenRateLimiterTest	auth	ported	Tcms.Auth.UnitTests.TokenRateLimiterTests	FakeTimeProvider; the GCRA arithmetic is asserted here too (026 B3)
+com.tcms.auth.TokenRateLimiterTest.Spending	auth	ported	Tcms.Auth.UnitTests.TokenRateLimiterTests	nested group, same class (026 B3)
+com.tcms.auth.TokenRateLimiterTest.RetryAfter	auth	ported	Tcms.Auth.UnitTests.TokenRateLimiterTests	nested group, same class (026 B3)
+com.tcms.auth.TokenRateLimiterTest.Tracking	auth	ported	Tcms.Auth.UnitTests.TokenRateLimiterTests	nested group, same class (026 B3)
+com.tcms.auth.TokenRateLimiterTest.Configuration	auth	ported	Tcms.Auth.UnitTests.RateLimitOptionsValidatorTests	options validation (026 B3)
+com.tcms.auth.TokenRateLimiterTest.MutableClock	auth	dropped		Microsoft.Extensions.Time.Testing.FakeTimeProvider (026 B3)
 com.tcms.billing.BillingMoneyBoundaryTest	billing	pending		
 com.tcms.billing.BillingTestBase	billing	pending		
 com.tcms.billing.BudgetBurnTest	billing	pending		
@@ -2187,7 +2187,7 @@ com.tcms.billing.ClientBillingSummaryTest	billing	pending
 com.tcms.billing.InvoiceLifecycleTest	billing	pending		
 com.tcms.billing.PricingTest	billing	pending		
 com.tcms.billing.RateCardEndpointTest	billing	pending		
-com.tcms.config.ConfigConventionTest	config	pending		
+com.tcms.config.ConfigConventionTest	config	ported	Tcms.Server.UnitTests.ConfigConventionTests	D4: no secret value in a committed appsettings*.json; the host refuses a missing or residue JWT secret (026 B3)
 com.tcms.config.ConfigConventionTest.StorageRoot	config	pending		
 com.tcms.config.GitObjectNameRuleTest	config	pending		
 com.tcms.config.IdempotencyKeyCapTest	config	pending		
@@ -2380,102 +2380,102 @@ com.tcms.execution.SuiteHistoryEndpointTest.OrdinaryStates	execution	pending
 com.tcms.execution.SuiteHistoryEndpointTest.Gates	execution	pending		
 com.tcms.execution.SuiteScopeAgreementTest	execution	pending		
 com.tcms.execution.TrackerIssueCreatedPayloadTest	execution	pending		
-com.tcms.identity.ApiTokenEndpointTest	identity	pending		
-com.tcms.identity.ApiTokenEndpointTest.Gate	identity	pending		
-com.tcms.identity.ApiTokenEndpointTest.Secret	identity	pending		
-com.tcms.identity.ApiTokenEndpointTest.Validation	identity	pending		
-com.tcms.identity.ApiTokenEndpointTest.Revoking	identity	pending		
-com.tcms.identity.ApiTokenEndpointTest.Isolation	identity	pending		
-com.tcms.identity.AppUserEmailCaseTest	identity	pending		
-com.tcms.identity.AuditLogReadTest	identity	pending		
-com.tcms.identity.AuditLogReadTest.TheProjectTrail	identity	pending		
-com.tcms.identity.AuditLogReadTest.TheActors	identity	pending		
-com.tcms.identity.AuditLogReadTest.TheCompanyTrail	identity	pending		
-com.tcms.identity.AuditLogReadTest.Paging	identity	pending		
-com.tcms.identity.CompaniesForUserTest	identity	pending		
-com.tcms.identity.CompanyReadBaselineTest	identity	pending		
-com.tcms.identity.CompanyReadBaselineTest.Catalogue	identity	pending		
-com.tcms.identity.CompanyReadBaselineTest.JoinPaths	identity	pending		
-com.tcms.identity.CompanyReadBaselineTest.RoleRow	identity	pending		
-com.tcms.identity.EffectiveRoleNamesTest	identity	pending		
-com.tcms.identity.EffectiveRoleNamesTest.TheOverride	identity	pending		
-com.tcms.identity.EffectiveRoleNamesTest.TheRanking	identity	pending		
-com.tcms.identity.EffectiveRoleNamesTest.ForPerson	identity	pending		
-com.tcms.identity.FederatedIdentityServiceTest	identity	pending		
-com.tcms.identity.GranteeEndpointTest	identity	pending		
-com.tcms.identity.IdentityProviderEndpointTest	identity	pending		
-com.tcms.identity.IdentityProviderEndpointTest.Gate	identity	pending		
-com.tcms.identity.IdentityProviderEndpointTest.Registration	identity	pending		
-com.tcms.identity.IdentityProviderEndpointTest.Secret	identity	pending		
-com.tcms.identity.IdentityProviderEndpointTest.Validation	identity	pending		
-com.tcms.identity.IdentityProviderEndpointTest.Directories	identity	pending		
-com.tcms.identity.IdentityProviderEndpointTest.Tenancy	identity	pending		
-com.tcms.identity.IdentityProviderEndpointTest.EmailDomains	identity	pending		
-com.tcms.identity.InvitationMailTest	identity	pending		
-com.tcms.identity.InvitationServiceTest	identity	pending		
-com.tcms.identity.InvitationServiceTest.Issuing	identity	pending		
-com.tcms.identity.InvitationServiceTest.Accepting	identity	pending		
-com.tcms.identity.InvitationServiceTest.SecondCompany	identity	pending		
-com.tcms.identity.InvitationServiceTest.Preview	identity	pending		
-com.tcms.identity.MeAssistantsTest	identity	pending		
-com.tcms.identity.MeAssistantsTest.Connecting	identity	pending		
-com.tcms.identity.MeAssistantsTest.TheCap	identity	pending		
-com.tcms.identity.MeAssistantsTest.OwnRowsOnly	identity	pending		
-com.tcms.identity.OrgChartEndpointTest	identity	pending		
-com.tcms.identity.OrgChartEndpointTest.ThePeopleAxis	identity	pending		
-com.tcms.identity.OrgChartEndpointTest.TheGaps	identity	pending		
-com.tcms.identity.OrgChartEndpointTest.TheRedactedFields	identity	pending		
-com.tcms.identity.OrgChartEndpointTest.TheProjectAxis	identity	pending		
-com.tcms.identity.OrgChartEndpointTest.Via	identity	pending		
-com.tcms.identity.OrgChartEndpointTest.Agreement	identity	pending		
-com.tcms.identity.OrgChartEndpointTest.Tenancy	identity	pending		
-com.tcms.identity.OrgChartEndpointTest.ContractShape	identity	pending		
-com.tcms.identity.PermissionEvaluatorTest	identity	pending		
-com.tcms.identity.PermissionEvaluatorTest.MemberWithNoGrant	identity	pending		
-com.tcms.identity.PermissionEvaluatorTest.CrossCompanyUser	identity	pending		
-com.tcms.identity.PermissionEvaluatorTest.Gates	identity	pending		
-com.tcms.identity.PermissionEvaluatorTest.SystemScope	identity	pending		
-com.tcms.identity.PermissionEvaluatorTest.TeamGrants	identity	pending		
-com.tcms.identity.PermissionEvaluatorTest.Contract	identity	pending		
-com.tcms.identity.PermissionEvaluatorTest.Qualifier	identity	pending		
-com.tcms.identity.PermissionEvaluatorTest.OneComputation	identity	pending		
-com.tcms.identity.PermissionEvaluatorTest.Inheritance	identity	pending		
-com.tcms.identity.PermissionEvaluatorTest.TransactionScopedMemo	identity	pending		
-com.tcms.identity.PermissionQualifierTest	identity	pending		
-com.tcms.identity.PermissionSetTest	identity	pending		
-com.tcms.identity.ProjectMemberEndpointTest	identity	pending		
-com.tcms.identity.ProjectMemberEndpointTest.Membership	identity	pending		
-com.tcms.identity.ProjectMemberEndpointTest.Gate	identity	pending		
-com.tcms.identity.ProjectMemberEndpointTest.Agreement	identity	pending		
-com.tcms.identity.RoleGrantEndpointTest	identity	pending		
-com.tcms.identity.RoleGrantEndpointTest.Gate	identity	pending		
-com.tcms.identity.RoleGrantEndpointTest.Effect	identity	pending		
-com.tcms.identity.RoleGrantEndpointTest.Idempotence	identity	pending		
-com.tcms.identity.RoleGrantEndpointTest.Validation	identity	pending		
-com.tcms.identity.RoleGrantEndpointTest.Revoking	identity	pending		
-com.tcms.identity.RoleGrantEndpointTest.Reads	identity	pending		
-com.tcms.identity.SocialIdentityServiceTest	identity	pending		
-com.tcms.identity.TeamEndpointTest	identity	pending		
-com.tcms.identity.TeamEndpointTest.Gate	identity	pending		
-com.tcms.identity.TeamEndpointTest.Writing	identity	pending		
-com.tcms.identity.TeamEndpointTest.Deleting	identity	pending		
-com.tcms.identity.TeamEndpointTest.Membership	identity	pending		
-com.tcms.identity.TeamEndpointTest.TeamGrantsReach	identity	pending		
-com.tcms.identity.UserInvitationEndpointTest	identity	pending		
-com.tcms.identity.UserInvitationEndpointTest.Gate	identity	pending		
-com.tcms.identity.UserInvitationEndpointTest.Inviting	identity	pending		
-com.tcms.identity.UserInvitationEndpointTest.Idempotence	identity	pending		
-com.tcms.identity.UserInvitationEndpointTest.Disclosure	identity	pending		
-com.tcms.identity.UserInvitationEndpointTest.Rejoining	identity	pending		
-com.tcms.identity.UserInvitationEndpointTest.Accepting	identity	pending		
-com.tcms.identity.UserInvitationEndpointTest.Validation	identity	pending		
-com.tcms.identity.UserInvitationEndpointTest.Person	identity	pending		
-com.tcms.identity.UserRemovalEndpointTest	identity	pending		
-com.tcms.identity.UserRemovalEndpointTest.Gate	identity	pending		
-com.tcms.identity.UserRemovalEndpointTest.Removing	identity	pending		
-com.tcms.identity.UserRemovalEndpointTest.Revocation	identity	pending		
-com.tcms.identity.UserRemovalEndpointTest.Pending	identity	pending		
-com.tcms.identity.UserRemovalEndpointTest.SelfRemoval	identity	pending		
+com.tcms.identity.ApiTokenEndpointTest	identity	ported	Tcms.IntegrationTests.Identity.ApiTokenEndpointTests	BothBackends, proven on Java; two added anonymous-401 cases (026 Q4)
+com.tcms.identity.ApiTokenEndpointTest.Gate	identity	ported	Tcms.IntegrationTests.Identity.ApiTokenEndpointTests	nested group, same class, name prefix (026 Q4)
+com.tcms.identity.ApiTokenEndpointTest.Secret	identity	ported	Tcms.IntegrationTests.Identity.ApiTokenEndpointTests	nested group, same class, name prefix (026 Q4)
+com.tcms.identity.ApiTokenEndpointTest.Validation	identity	ported	Tcms.IntegrationTests.Identity.ApiTokenEndpointTests	nested group, same class, name prefix (026 Q4)
+com.tcms.identity.ApiTokenEndpointTest.Revoking	identity	ported	Tcms.IntegrationTests.Identity.ApiTokenEndpointTests	nested group, same class, name prefix (026 Q4)
+com.tcms.identity.ApiTokenEndpointTest.Isolation	identity	ported	Tcms.IntegrationTests.Identity.ApiTokenEndpointTests	nested group, same class, name prefix (026 Q4)
+com.tcms.identity.AppUserEmailCaseTest	identity	ported	Tcms.IntegrationTests.Identity.AppUserEmailCaseTests	DotnetOnly, drives IAppUserRepository (B2) (026 Q1)
+com.tcms.identity.AuditLogReadTest	identity	ported	Tcms.IntegrationTests.Identity.AuditLogReadTests	BothBackends, proven on Java (026 Q3)
+com.tcms.identity.AuditLogReadTest.TheProjectTrail	identity	ported	Tcms.IntegrationTests.Identity.AuditLogReadTests	nested group, same class, name prefix (026 Q3)
+com.tcms.identity.AuditLogReadTest.TheActors	identity	ported	Tcms.IntegrationTests.Identity.AuditLogReadTests	nested group, same class, name prefix (026 Q3)
+com.tcms.identity.AuditLogReadTest.TheCompanyTrail	identity	ported	Tcms.IntegrationTests.Identity.AuditLogReadTests	nested group, same class, name prefix (026 Q3)
+com.tcms.identity.AuditLogReadTest.Paging	identity	ported	Tcms.IntegrationTests.Identity.AuditLogReadTests	nested group, same class, name prefix (026 Q3)
+com.tcms.identity.CompaniesForUserTest	identity	ported	Tcms.IntegrationTests.Identity.CompaniesForUserTests	DotnetOnly, drives ICompanyMembershipRepository (B2) (026 Q1)
+com.tcms.identity.CompanyReadBaselineTest	identity	ported	Tcms.IntegrationTests.Identity.CompanyReadBaselineTests	DotnetOnly, drives IPermissionEvaluator, IAdminDirectory, IRoleAssignmentRepository (B2) (026 Q1)
+com.tcms.identity.CompanyReadBaselineTest.Catalogue	identity	ported	Tcms.IntegrationTests.Identity.CompanyReadBaselineTests	nested group, same class (026 Q1)
+com.tcms.identity.CompanyReadBaselineTest.JoinPaths	identity	ported	Tcms.IntegrationTests.Identity.CompanyReadBaselineTests	nested group, same class (026 Q1)
+com.tcms.identity.CompanyReadBaselineTest.RoleRow	identity	ported	Tcms.IntegrationTests.Harness.RoleRow	(026 Q1)
+com.tcms.identity.EffectiveRoleNamesTest	identity	ported	Tcms.Identity.UnitTests.EffectiveRoleNamesTests	(026 B2)
+com.tcms.identity.EffectiveRoleNamesTest.TheOverride	identity	ported	Tcms.Identity.UnitTests.EffectiveRoleNamesTests	nested group as a name prefix (026 B2)
+com.tcms.identity.EffectiveRoleNamesTest.TheRanking	identity	ported	Tcms.Identity.UnitTests.EffectiveRoleNamesTests	nested group as a name prefix (026 B2)
+com.tcms.identity.EffectiveRoleNamesTest.ForPerson	identity	ported	Tcms.Identity.UnitTests.EffectiveRoleNamesTests	nested group as a name prefix (026 B2)
+com.tcms.identity.FederatedIdentityServiceTest	identity	ported	Tcms.Identity.UnitTests.Federation.FederatedIdentityServiceTests	026 B4
+com.tcms.identity.GranteeEndpointTest	identity	ported	Tcms.IntegrationTests.Identity.GranteeEndpointTests	BothBackends, proven on Java; one added anonymous-401 case (026 Q3)
+com.tcms.identity.IdentityProviderEndpointTest	identity	ported	Tcms.IntegrationTests.Identity.IdentityProviderEndpointTests	BothBackends, proven on Java; sessions signed as the target signs them (026 Q2)
+com.tcms.identity.IdentityProviderEndpointTest.Gate	identity	ported	Tcms.IntegrationTests.Identity.IdentityProviderEndpointTests	nested group, same class, name prefix (026 Q2)
+com.tcms.identity.IdentityProviderEndpointTest.Registration	identity	ported	Tcms.IntegrationTests.Identity.IdentityProviderEndpointTests	nested group, same class, name prefix (026 Q2)
+com.tcms.identity.IdentityProviderEndpointTest.Secret	identity	ported	Tcms.IntegrationTests.Identity.IdentityProviderEndpointTests	nested group, same class, name prefix (026 Q2)
+com.tcms.identity.IdentityProviderEndpointTest.Validation	identity	ported	Tcms.IntegrationTests.Identity.IdentityProviderEndpointTests	nested group, same class, name prefix (026 Q2)
+com.tcms.identity.IdentityProviderEndpointTest.Directories	identity	ported	Tcms.IntegrationTests.Identity.IdentityProviderEndpointTests	nested group, same class, name prefix (026 Q2)
+com.tcms.identity.IdentityProviderEndpointTest.Tenancy	identity	ported	Tcms.IntegrationTests.Identity.IdentityProviderEndpointTests	nested group, same class, name prefix (026 Q2)
+com.tcms.identity.IdentityProviderEndpointTest.EmailDomains	identity	ported	Tcms.IntegrationTests.Identity.IdentityProviderEndpointTests	nested group, same class, name prefix (026 Q2)
+com.tcms.identity.InvitationMailTest	identity	ported	Tcms.IntegrationTests.Identity.InvitationMailTests	DotnetOnly: compose Java mails its own relay; a real relay (MailFixture, greenmail/standalone:2.1.18) and a dead one; issues via IInvitationService, not provisioning (026 Q3, D16)
+com.tcms.identity.InvitationServiceTest	identity	ported	Tcms.IntegrationTests.Identity.InvitationServiceTests	DotnetOnly, drives IInvitationService (B5) (026 Q3)
+com.tcms.identity.InvitationServiceTest.Issuing	identity	ported	Tcms.IntegrationTests.Identity.InvitationServiceTests	nested group, name prefix; issues via IssueIfPendingAsync on a seeded pending admin, not provisioning — wasNoOp and the reused account are Q7 (026 Q3, D16)
+com.tcms.identity.InvitationServiceTest.Accepting	identity	ported	Tcms.IntegrationTests.Identity.InvitationServiceTests	nested group, same class, name prefix (026 Q3)
+com.tcms.identity.InvitationServiceTest.SecondCompany	identity	ported	Tcms.IntegrationTests.Identity.InvitationServiceTests	nested group, same class, name prefix (026 Q3)
+com.tcms.identity.InvitationServiceTest.Preview	identity	ported	Tcms.IntegrationTests.Identity.InvitationServiceTests	nested group, same class, name prefix (026 Q3)
+com.tcms.identity.MeAssistantsTest	identity	ported	Tcms.IntegrationTests.Identity.MeAssistantsTests	BothBackends over seeded rows, proven on Java; reach read via GET /projects/{id} (026 D18); two Awaits-030; one added anonymous-401 case (026 Q4)
+com.tcms.identity.MeAssistantsTest.Connecting	identity	ported	Tcms.IntegrationTests.Identity.MeAssistantsTests	nested group, same class, name prefix (026 Q4)
+com.tcms.identity.MeAssistantsTest.TheCap	identity	ported	Tcms.IntegrationTests.Identity.MeAssistantsTests	nested group, same class, name prefix (026 Q4)
+com.tcms.identity.MeAssistantsTest.OwnRowsOnly	identity	ported	Tcms.IntegrationTests.Identity.MeAssistantsTests	nested group, same class, name prefix (026 Q4)
+com.tcms.identity.OrgChartEndpointTest	identity	ported	Tcms.IntegrationTests.Identity.OrgChartEndpointTests	BothBackends, proven on Java; Agreement asks GET /me/permissions; one added anonymous-401 case (026 Q4)
+com.tcms.identity.OrgChartEndpointTest.ThePeopleAxis	identity	ported	Tcms.IntegrationTests.Identity.OrgChartEndpointTests	nested group, same class, name prefix (026 Q4)
+com.tcms.identity.OrgChartEndpointTest.TheGaps	identity	ported	Tcms.IntegrationTests.Identity.OrgChartEndpointTests	nested group, same class, name prefix (026 Q4)
+com.tcms.identity.OrgChartEndpointTest.TheRedactedFields	identity	ported	Tcms.IntegrationTests.Identity.OrgChartEndpointTests	nested group, same class, name prefix (026 Q4)
+com.tcms.identity.OrgChartEndpointTest.TheProjectAxis	identity	ported	Tcms.IntegrationTests.Identity.OrgChartEndpointTests	nested group, same class, name prefix (026 Q4)
+com.tcms.identity.OrgChartEndpointTest.Via	identity	ported	Tcms.IntegrationTests.Identity.OrgChartEndpointTests	nested group, same class, name prefix (026 Q4)
+com.tcms.identity.OrgChartEndpointTest.Agreement	identity	ported	Tcms.IntegrationTests.Identity.OrgChartEndpointTests	nested group, same class, name prefix (026 Q4)
+com.tcms.identity.OrgChartEndpointTest.Tenancy	identity	ported	Tcms.IntegrationTests.Identity.OrgChartEndpointTests	nested group: CrossCompany_ prefix in OrgChartEndpointTests; the two RLS arms are Tcms.IntegrationTests.Identity.OrgChartRowSecurityTests, DotnetOnly (026 Q4)
+com.tcms.identity.OrgChartEndpointTest.ContractShape	identity	ported	Tcms.IntegrationTests.Identity.OrgChartEndpointTests	nested group, same class, name prefix (026 Q4)
+com.tcms.identity.PermissionEvaluatorTest	identity	ported	Tcms.IntegrationTests.Identity.PermissionEvaluatorTests	DotnetOnly, drives IPermissionEvaluator and PermissionSet (B2); the memo is per DI scope, the Java's per transaction; a null project id is Guid.Empty (026 Q1)
+com.tcms.identity.PermissionEvaluatorTest.MemberWithNoGrant	identity	ported	Tcms.IntegrationTests.Identity.PermissionEvaluatorTests	nested group, same class (026 Q1)
+com.tcms.identity.PermissionEvaluatorTest.CrossCompanyUser	identity	ported	Tcms.IntegrationTests.Identity.PermissionEvaluatorTests	nested group, same class (026 Q1)
+com.tcms.identity.PermissionEvaluatorTest.Gates	identity	ported	Tcms.IntegrationTests.Identity.PermissionEvaluatorTests	nested group, same class (026 Q1)
+com.tcms.identity.PermissionEvaluatorTest.SystemScope	identity	ported	Tcms.IntegrationTests.Identity.PermissionEvaluatorTests	nested group, same class (026 Q1)
+com.tcms.identity.PermissionEvaluatorTest.TeamGrants	identity	ported	Tcms.IntegrationTests.Identity.PermissionEvaluatorTests	nested group, same class (026 Q1)
+com.tcms.identity.PermissionEvaluatorTest.Contract	identity	ported	Tcms.IntegrationTests.Identity.PermissionEvaluatorTests	nested group, same class (026 Q1)
+com.tcms.identity.PermissionEvaluatorTest.Qualifier	identity	ported	Tcms.IntegrationTests.Identity.PermissionEvaluatorTests	nested group, same class (026 Q1)
+com.tcms.identity.PermissionEvaluatorTest.OneComputation	identity	ported	Tcms.IntegrationTests.Identity.PermissionEvaluatorTests	nested group, same class (026 Q1)
+com.tcms.identity.PermissionEvaluatorTest.Inheritance	identity	ported	Tcms.IntegrationTests.Identity.PermissionEvaluatorTests	nested group, same class (026 Q1)
+com.tcms.identity.PermissionEvaluatorTest.TransactionScopedMemo	identity	ported	Tcms.IntegrationTests.Identity.PermissionEvaluatorTests	nested group, same class (026 Q1)
+com.tcms.identity.PermissionQualifierTest	identity	ported	Tcms.Identity.UnitTests.PermissionQualifierTests	(026 B2)
+com.tcms.identity.PermissionSetTest	identity	ported	Tcms.Identity.UnitTests.PermissionSetTests	catalogueIsMemoized dropped (no table read, D22); the empty catalogue is PermissionCatalogueTests (026 B2)
+com.tcms.identity.ProjectMemberEndpointTest	identity	ported	Tcms.IntegrationTests.Identity.ProjectMemberEndpointTests	BothBackends, proven on Java; one added anonymous-401 case (026 Q3)
+com.tcms.identity.ProjectMemberEndpointTest.Membership	identity	ported	Tcms.IntegrationTests.Identity.ProjectMemberEndpointTests	nested group, same class, name prefix (026 Q3)
+com.tcms.identity.ProjectMemberEndpointTest.Gate	identity	ported	Tcms.IntegrationTests.Identity.ProjectMemberEndpointTests	nested group, same class, name prefix (026 Q3)
+com.tcms.identity.ProjectMemberEndpointTest.Agreement	identity	ported	Tcms.IntegrationTests.Identity.ProjectMemberEndpointTests	nested group, name prefix; Awaits-030 (026 Q3, D17)
+com.tcms.identity.RoleGrantEndpointTest	identity	ported	Tcms.IntegrationTests.Identity.RoleGrantEndpointTests	BothBackends, proven on Java; aCompanyRoleCannotBeNarrowed and its duplicate are one test; one added anonymous-401 case (026 Q3)
+com.tcms.identity.RoleGrantEndpointTest.Gate	identity	ported	Tcms.IntegrationTests.Identity.RoleGrantEndpointTests	nested group, same class, name prefix (026 Q3)
+com.tcms.identity.RoleGrantEndpointTest.Effect	identity	ported	Tcms.IntegrationTests.Identity.RoleGrantEndpointTests	nested group, same class, name prefix (026 Q3)
+com.tcms.identity.RoleGrantEndpointTest.Idempotence	identity	ported	Tcms.IntegrationTests.Identity.RoleGrantEndpointTests	nested group, same class, name prefix (026 Q3)
+com.tcms.identity.RoleGrantEndpointTest.Validation	identity	ported	Tcms.IntegrationTests.Identity.RoleGrantEndpointTests	nested group, same class, name prefix (026 Q3)
+com.tcms.identity.RoleGrantEndpointTest.Revoking	identity	ported	Tcms.IntegrationTests.Identity.RoleGrantEndpointTests	nested group, same class, name prefix (026 Q3)
+com.tcms.identity.RoleGrantEndpointTest.Reads	identity	ported	Tcms.IntegrationTests.Identity.RoleGrantEndpointTests	nested group, same class, name prefix (026 Q3)
+com.tcms.identity.SocialIdentityServiceTest	identity	ported	Tcms.IntegrationTests.Identity.SocialIdentityServiceTests	DotnetOnly, drives ISocialIdentityService (B4) in the instance scope (026 Q2)
+com.tcms.identity.TeamEndpointTest	identity	ported	Tcms.IntegrationTests.Identity.TeamEndpointTests	BothBackends, proven on Java; one added anonymous-401 case; TeamGrantsReach reads GET /projects (B7) (026 Q4)
+com.tcms.identity.TeamEndpointTest.Gate	identity	ported	Tcms.IntegrationTests.Identity.TeamEndpointTests	nested group, same class, name prefix (026 Q4)
+com.tcms.identity.TeamEndpointTest.Writing	identity	ported	Tcms.IntegrationTests.Identity.TeamEndpointTests	nested group, same class, name prefix (026 Q4)
+com.tcms.identity.TeamEndpointTest.Deleting	identity	ported	Tcms.IntegrationTests.Identity.TeamEndpointTests	nested group, same class, name prefix (026 Q4)
+com.tcms.identity.TeamEndpointTest.Membership	identity	ported	Tcms.IntegrationTests.Identity.TeamEndpointTests	nested group, same class, name prefix (026 Q4)
+com.tcms.identity.TeamEndpointTest.TeamGrantsReach	identity	ported	Tcms.IntegrationTests.Identity.TeamEndpointTests	nested group, same class, name prefix (026 Q4)
+com.tcms.identity.UserInvitationEndpointTest	identity	ported	Tcms.IntegrationTests.Identity.UserInvitationEndpointTests	BothBackends on the no-relay install; the mailed half is UserInvitationDeliveryTests, DotnetOnly (026 Q3, D16)
+com.tcms.identity.UserInvitationEndpointTest.Gate	identity	ported	Tcms.IntegrationTests.Identity.UserInvitationEndpointTests	nested group, same class, name prefix (026 Q3)
+com.tcms.identity.UserInvitationEndpointTest.Inviting	identity	ported	Tcms.IntegrationTests.Identity.UserInvitationEndpointTests	nested group, same class, name prefix (026 Q3)
+com.tcms.identity.UserInvitationEndpointTest.Idempotence	identity	ported	Tcms.IntegrationTests.Identity.UserInvitationEndpointTests	nested group, same class, name prefix (026 Q3)
+com.tcms.identity.UserInvitationEndpointTest.Disclosure	identity	ported	Tcms.IntegrationTests.Identity.UserInvitationEndpointTests	nested group, same class, name prefix (026 Q3)
+com.tcms.identity.UserInvitationEndpointTest.Rejoining	identity	ported	Tcms.IntegrationTests.Identity.UserInvitationEndpointTests	nested group, same class, name prefix (026 Q3)
+com.tcms.identity.UserInvitationEndpointTest.Accepting	identity	ported	Tcms.IntegrationTests.Identity.UserInvitationDeliveryTests	nested group; needs the mailed link, so DotnetOnly against MailFixture (026 Q3, D16)
+com.tcms.identity.UserInvitationEndpointTest.Validation	identity	ported	Tcms.IntegrationTests.Identity.UserInvitationEndpointTests	nested group, same class, name prefix (026 Q3)
+com.tcms.identity.UserInvitationEndpointTest.Person	identity	dropped		a (id, email, displayName) holder; tests mint addresses with NewAddress and seed with Seed.AccountAsync (026 Q3)
+com.tcms.identity.UserRemovalEndpointTest	identity	ported	Tcms.IntegrationTests.Identity.UserRemovalEndpointTests	BothBackends, proven on Java; one added anonymous-401 case (026 Q3)
+com.tcms.identity.UserRemovalEndpointTest.Gate	identity	ported	Tcms.IntegrationTests.Identity.UserRemovalEndpointTests	nested group, same class, name prefix (026 Q3)
+com.tcms.identity.UserRemovalEndpointTest.Removing	identity	ported	Tcms.IntegrationTests.Identity.UserRemovalEndpointTests	nested group, same class, name prefix (026 Q3)
+com.tcms.identity.UserRemovalEndpointTest.Revocation	identity	ported	Tcms.IntegrationTests.Identity.UserRemovalEndpointTests	nested group, same class, name prefix (026 Q3)
+com.tcms.identity.UserRemovalEndpointTest.Pending	identity	ported	Tcms.IntegrationTests.Identity.UserRemovalEndpointTests	nested group, same class, name prefix (026 Q3)
+com.tcms.identity.UserRemovalEndpointTest.SelfRemoval	identity	ported	Tcms.IntegrationTests.Identity.UserRemovalEndpointTests	nested group, same class, name prefix (026 Q3)
 com.tcms.integration.CredentialProtectionTest	integration	pending		
 com.tcms.integration.CredentialProtectionTest.Cipher	integration	pending		
 com.tcms.integration.CredentialProtectionTest.Hint	integration	pending		
@@ -2518,74 +2518,74 @@ com.tcms.integration.tracker.TrackerTransportTest.AzureDevOps	integration	pendin
 com.tcms.integration.tracker.TrackerTransportTest.Client	integration	pending		
 com.tcms.ops.ClockResolutionTest	ops	ported	Tcms.IntegrationTests.Ops.ClockTests	the host keeps its production clock; the deterministic half (a 100 ns base clock) is Tcms.Http.UnitTests.MicrosecondTimeProviderTests; the Java one-nanosecond Clock.tick case has no .NET counterpart
 com.tcms.ops.HealthReportTest	ops	ported	Tcms.IntegrationTests.Ops.HealthTests	BothBackends: the aggregate UP with 200; the two Spring mail-bean assertions have no .NET subject
-com.tcms.project.ClassificationValueWriteEndpointTest	project	pending		
-com.tcms.project.ClassificationValueWriteEndpointTest.Gate	project	pending		
-com.tcms.project.ClassificationValueWriteEndpointTest.Create	project	pending		
-com.tcms.project.ClassificationValueWriteEndpointTest.Uniqueness	project	pending		
-com.tcms.project.ClassificationValueWriteEndpointTest.Edit	project	pending		
-com.tcms.project.ClassificationValueWriteEndpointTest.Retire	project	pending		
-com.tcms.project.ProjectConfigurationEndpointTest	project	pending		
-com.tcms.project.ProjectConfigurationEndpointTest.Classification	project	pending		
-com.tcms.project.ProjectConfigurationEndpointTest.Statuses	project	pending		
-com.tcms.project.ProjectConfigurationEndpointTest.Gates	project	pending		
-com.tcms.project.ProjectCreateEndpointTest	project	pending		
-com.tcms.project.ProjectCreateEndpointTest.Gate	project	pending		
-com.tcms.project.ProjectCreateEndpointTest.Visibility	project	pending		
-com.tcms.project.ProjectCreateEndpointTest.Isolation	project	pending		
-com.tcms.project.ProjectCreateEndpointTest.Validation	project	pending		
-com.tcms.project.ProjectCreateEndpointTest.Seeding	project	pending		
-com.tcms.project.ProjectCreateEndpointTest.Colour	project	pending		
-com.tcms.project.ProjectEndpointTest	project	pending		
-com.tcms.project.ProjectEndpointTest.GrantGate	project	pending		
-com.tcms.project.ProjectEndpointTest.CompanyGate	project	pending		
-com.tcms.project.ProjectEndpointTest.NotFoundNotForbidden	project	pending		
-com.tcms.project.ProjectEndpointTest.Projection	project	pending		
-com.tcms.project.ProjectEndpointTest.Archiving	project	pending		
-com.tcms.project.ProjectEndpointTest.Colouring	project	pending		
-com.tcms.project.ProjectEndpointTest.Response	project	pending		
-com.tcms.project.ProjectKeysTest	project	pending		
-com.tcms.project.ProjectRepoTest	project	pending		
-com.tcms.project.ReviewEndpointTest	project	pending		
-com.tcms.project.ReviewEndpointTest.TheLadders	project	pending		
-com.tcms.project.ReviewEndpointTest.PeerVerdicts	project	pending		
-com.tcms.project.ReviewEndpointTest.Comments	project	pending		
-com.tcms.project.ReviewEndpointTest.Assignment	project	pending		
-com.tcms.project.ReviewEndpointTest.Isolation	project	pending		
-com.tcms.project.ReviewEndpointTest.Settings	project	pending		
-com.tcms.project.ReviewEndpointTest.OptIn	project	pending		
-com.tcms.project.ReviewEndpointTest.AuthorCannotApprove	project	pending		
-com.tcms.project.ReviewEndpointTest.PeerMinimum	project	pending		
-com.tcms.project.ReviewEndpointTest.EditAfterApprovalMode	project	pending		
-com.tcms.project.ReviewEventPayloadTest	project	pending		
-com.tcms.project.ReviewImpactEndpointTest	project	pending		
-com.tcms.project.ReviewImpactEndpointTest.TheCounts	project	pending		
-com.tcms.project.ReviewImpactEndpointTest.TheSpi	project	pending		
-com.tcms.project.ReviewImpactEndpointTest.TheGate	project	pending		
-com.tcms.project.ReviewImpactEndpointTest.ReviewEnabledDoc	project	pending		
-com.tcms.project.ReviewSubjectDirectoryTest	project	pending		
-com.tcms.provisioning.CliContextStartsTest	provisioning	pending		
-com.tcms.provisioning.CompanyProvisioningServiceTest	provisioning	pending		
-com.tcms.provisioning.CompanyProvisioningServiceTest.Fresh	provisioning	pending		
-com.tcms.provisioning.CompanyProvisioningServiceTest.FirstProject	provisioning	pending		
-com.tcms.provisioning.CompanyProvisioningServiceTest.Idempotence	provisioning	pending		
-com.tcms.provisioning.CompanyProvisioningServiceTest.MultiCompany	provisioning	pending		
-com.tcms.provisioning.CompanyProvisioningServiceTest.Validation	provisioning	pending		
-com.tcms.provisioning.ExportCompanyCommandTest	provisioning	pending		
-com.tcms.provisioning.ExportCompanyTest	provisioning	pending		
-com.tcms.provisioning.ExportRedactionSweepTest	provisioning	pending		
-com.tcms.provisioning.ExportTablesTest	provisioning	pending		
-com.tcms.provisioning.GrantInstanceAdminServiceTest	provisioning	pending		
-com.tcms.provisioning.GrantInstanceAdminServiceTest.Granting	provisioning	pending		
-com.tcms.provisioning.GrantInstanceAdminServiceTest.ReRunning	provisioning	pending		
-com.tcms.provisioning.GrantInstanceAdminServiceTest.Refusals	provisioning	pending		
-com.tcms.provisioning.GrantInstanceAdminServiceTest.Reach	provisioning	pending		
-com.tcms.provisioning.IssueInvitationServiceTest	provisioning	pending		
-com.tcms.provisioning.IssueInvitationServiceTest.Replacing	provisioning	pending		
-com.tcms.provisioning.IssueInvitationServiceTest.Refusals	provisioning	pending		
-com.tcms.provisioning.OperatorCommandsTest	provisioning	pending		
-com.tcms.provisioning.OperatorCommandsTest.Recognises	provisioning	pending		
-com.tcms.provisioning.OperatorCommandsTest.LeavesServerStarts	provisioning	pending		
-com.tcms.provisioning.ProvisionCompanyCommandTest	provisioning	pending		
+com.tcms.project.ClassificationValueWriteEndpointTest	project	ported	Tcms.IntegrationTests.Project.ClassificationValueWriteEndpointTests	BothBackends, proven on Java; dimension ids read from the seeded rows, not GET /classification (026 Q5)
+com.tcms.project.ClassificationValueWriteEndpointTest.Gate	project	ported	Tcms.IntegrationTests.Project.ClassificationValueWriteEndpointTests	nested group, same class, name prefix (026 Q5)
+com.tcms.project.ClassificationValueWriteEndpointTest.Create	project	ported	Tcms.IntegrationTests.Project.ClassificationValueWriteEndpointTests	nested group, same class, name prefix (026 Q5)
+com.tcms.project.ClassificationValueWriteEndpointTest.Uniqueness	project	ported	Tcms.IntegrationTests.Project.ClassificationValueWriteEndpointTests	nested group, same class, name prefix (026 Q5)
+com.tcms.project.ClassificationValueWriteEndpointTest.Edit	project	ported	Tcms.IntegrationTests.Project.ClassificationValueWriteEndpointTests	nested group, same class, name prefix (026 Q5)
+com.tcms.project.ClassificationValueWriteEndpointTest.Retire	project	ported	Tcms.IntegrationTests.Project.ClassificationValueWriteEndpointTests	nested group, same class, name prefix (026 Q5)
+com.tcms.project.ProjectConfigurationEndpointTest	project	ported	Tcms.IntegrationTests.Project.ProjectConfigurationEndpointTests	BothBackends, proven on Java; cross-company cases are CrossCompany_ (026 Q5)
+com.tcms.project.ProjectConfigurationEndpointTest.Classification	project	ported	Tcms.IntegrationTests.Project.ProjectConfigurationEndpointTests	nested group, same class, name prefix (026 Q5)
+com.tcms.project.ProjectConfigurationEndpointTest.Statuses	project	ported	Tcms.IntegrationTests.Project.ProjectConfigurationEndpointTests	nested group, same class, name prefix (026 Q5)
+com.tcms.project.ProjectConfigurationEndpointTest.Gates	project	ported	Tcms.IntegrationTests.Project.ProjectConfigurationEndpointTests	nested group, same class, name prefix (026 Q5)
+com.tcms.project.ProjectCreateEndpointTest	project	ported	Tcms.IntegrationTests.Project.ProjectCreateEndpointTests	BothBackends, proven on Java; defaultIsDeterministic over HTTP (one key, two companies); the catalogue sweep reads reference data and passes on .NET already (026 Q5)
+com.tcms.project.ProjectCreateEndpointTest.Gate	project	ported	Tcms.IntegrationTests.Project.ProjectCreateEndpointTests	nested group, same class, name prefix (026 Q5)
+com.tcms.project.ProjectCreateEndpointTest.Visibility	project	ported	Tcms.IntegrationTests.Project.ProjectCreateEndpointTests	nested group, same class, name prefix (026 Q5)
+com.tcms.project.ProjectCreateEndpointTest.Isolation	project	ported	Tcms.IntegrationTests.Project.ProjectCreateEndpointTests	nested group, same class, name prefix (026 Q5)
+com.tcms.project.ProjectCreateEndpointTest.Validation	project	ported	Tcms.IntegrationTests.Project.ProjectCreateEndpointTests	nested group, same class, name prefix (026 Q5)
+com.tcms.project.ProjectCreateEndpointTest.Seeding	project	ported	Tcms.IntegrationTests.Project.ProjectCreateEndpointTests	nested group, same class, name prefix (026 Q5)
+com.tcms.project.ProjectCreateEndpointTest.Colour	project	ported	Tcms.IntegrationTests.Project.ProjectCreateEndpointTests	nested group, same class, name prefix (026 Q5)
+com.tcms.project.ProjectEndpointTest	project	ported	Tcms.IntegrationTests.Project.ProjectEndpointTests	BothBackends, proven on Java; CompanyGate -> CrossCompany_, NotFoundNotForbidden -> Unreachable_; Projection.companyScopeIsExcludedByTheQueryNotByAccident not ported (a Java repository predicate; its observable, myRole null, is asserted) (026 Q5)
+com.tcms.project.ProjectEndpointTest.GrantGate	project	ported	Tcms.IntegrationTests.Project.ProjectEndpointTests	nested group, same class, name prefix (026 Q5)
+com.tcms.project.ProjectEndpointTest.CompanyGate	project	ported	Tcms.IntegrationTests.Project.ProjectEndpointTests	nested group, same class, name prefix (026 Q5)
+com.tcms.project.ProjectEndpointTest.NotFoundNotForbidden	project	ported	Tcms.IntegrationTests.Project.ProjectEndpointTests	nested group, same class, name prefix (026 Q5)
+com.tcms.project.ProjectEndpointTest.Projection	project	ported	Tcms.IntegrationTests.Project.ProjectEndpointTests	nested group, same class, name prefix (026 Q5)
+com.tcms.project.ProjectEndpointTest.Archiving	project	ported	Tcms.IntegrationTests.Project.ProjectEndpointTests	nested group, same class, name prefix (026 Q5)
+com.tcms.project.ProjectEndpointTest.Colouring	project	ported	Tcms.IntegrationTests.Project.ProjectEndpointTests	nested group, same class, name prefix (026 Q5)
+com.tcms.project.ProjectEndpointTest.Response	project	ported	Tcms.IntegrationTests.Project.ProjectEndpointTests	the Java Response record (status, body) is RestResponse here; no group of tests (026 Q5)
+com.tcms.project.ProjectKeysTest	project	ported	Tcms.IntegrationTests.Project.ProjectKeysTests	DotnetOnly, drives IProjectKeys (B7) through Harness/ProjectKeysFlow; IllegalStateException -> InvalidOperationException, IllegalArgumentException -> ArgumentOutOfRangeException (026 Q5)
+com.tcms.project.ProjectRepoTest	project	ported	Tcms.IntegrationTests.Project.ProjectRepoTests	BothBackends over seeded rows, proven on Java (the Java stood on TrackerEndpointTestBase); one added anonymous-401 case (026 Q5)
+com.tcms.project.ReviewEndpointTest	project	ported	Tcms.IntegrationTests.Project.ReviewEndpointTests	BothBackends, proven on Java; partial class, one file per nested group; plan subjects Awaits-028, suite/case Awaits-027; six anonymous-401 cases added (026 Q6)
+com.tcms.project.ReviewEndpointTest.TheLadders	project	ported	Tcms.IntegrationTests.Project.ReviewEndpointTests	nested group, same class, prefix Ladders_ (026 Q6)
+com.tcms.project.ReviewEndpointTest.PeerVerdicts	project	ported	Tcms.IntegrationTests.Project.ReviewEndpointTests	nested group, same class, name prefix (026 Q6)
+com.tcms.project.ReviewEndpointTest.Comments	project	ported	Tcms.IntegrationTests.Project.ReviewEndpointTests	nested group, same class, name prefix (026 Q6)
+com.tcms.project.ReviewEndpointTest.Assignment	project	ported	Tcms.IntegrationTests.Project.ReviewEndpointTests	nested group, same class, name prefix (026 Q6)
+com.tcms.project.ReviewEndpointTest.Isolation	project	ported	Tcms.IntegrationTests.Project.ReviewEndpointTests	nested group, same class, name prefix (026 Q6)
+com.tcms.project.ReviewEndpointTest.Settings	project	ported	Tcms.IntegrationTests.Project.ReviewEndpointTests	nested group, same class, name prefix (026 Q6)
+com.tcms.project.ReviewEndpointTest.OptIn	project	ported	Tcms.IntegrationTests.Project.ReviewEndpointTests	nested group, same class, name prefix (026 Q6)
+com.tcms.project.ReviewEndpointTest.AuthorCannotApprove	project	ported	Tcms.IntegrationTests.Project.ReviewEndpointTests	nested group, same class, name prefix (026 Q6)
+com.tcms.project.ReviewEndpointTest.PeerMinimum	project	ported	Tcms.IntegrationTests.Project.ReviewEndpointTests	nested group, same class, name prefix (026 Q6)
+com.tcms.project.ReviewEndpointTest.EditAfterApprovalMode	project	ported	Tcms.IntegrationTests.Project.ReviewEndpointTests	nested group, same class, prefix EditAfterApproval_ (026 Q6)
+com.tcms.project.ReviewEventPayloadTest	project	ported	Tcms.Project.UnitTests.ReviewEventPayloadTests	serialized with TcmsJson.Options, as Outbox does (026 B8)
+com.tcms.project.ReviewImpactEndpointTest	project	ported	Tcms.IntegrationTests.Project.ReviewImpactEndpointTests	BothBackends over review rows seeded past the API, proven on Java; one added anonymous-401 case (026 Q6)
+com.tcms.project.ReviewImpactEndpointTest.TheCounts	project	ported	Tcms.IntegrationTests.Project.ReviewImpactEndpointTests	nested group, same class, prefix Counts_ (026 Q6)
+com.tcms.project.ReviewImpactEndpointTest.TheSpi	project	ported	Tcms.IntegrationTests.Project.ReviewImpactEndpointTests	prefix Sources_: the fold is asserted over a seeded draft page (Awaits-029); defaultsAnswerNone is the all-zeros test (026 Q6)
+com.tcms.project.ReviewImpactEndpointTest.TheGate	project	ported	Tcms.IntegrationTests.Project.ReviewImpactEndpointTests	nested group, same class, prefix Gate_ (026 Q6)
+com.tcms.project.ReviewImpactEndpointTest.ReviewEnabledDoc	project	ported	Tcms.IntegrationTests.Project.ReviewImpactEndpointTests	prefix DocOptIn_; the ReviewSettings.reviewEnabledFor unit check is B8s, not ported here (026 Q6)
+com.tcms.project.ReviewSubjectDirectoryTest	project	ported	Tcms.IntegrationTests.Project.ReviewSubjectDirectoryTests	DotnetOnly, rows computed from Tcms.Project.ReviewSubjectType, each Awaits-027/028/029 by the plan porting its directory (026 Q6)
+com.tcms.provisioning.CliContextStartsTest	provisioning	ported	Tcms.IntegrationTests.Provisioning.OperatorVerbHostTests	in-process verb runs with no ConnectionStrings:App and no signing key; "no filter chain" is "no server listening", the runner fails a run that never returns (026 Q7)
+com.tcms.provisioning.CompanyProvisioningServiceTest	provisioning	ported	Tcms.IntegrationTests.Provisioning.ProvisionCompanyVerbTests	through the verb: stdout is the result record (Harness/VerbOutput); adds provisioningSeedsTheCounter (026 D19); doesNotLeakCompanyContext not ported, a Java thread-local (026 D21) (026 Q7)
+com.tcms.provisioning.CompanyProvisioningServiceTest.Fresh	provisioning	ported	Tcms.IntegrationTests.Provisioning.ProvisionCompanyVerbTests	nested group, same class (026 Q7)
+com.tcms.provisioning.CompanyProvisioningServiceTest.FirstProject	provisioning	ported	Tcms.IntegrationTests.Provisioning.ProvisionCompanyVerbTests	nested group, same class (026 Q7)
+com.tcms.provisioning.CompanyProvisioningServiceTest.Idempotence	provisioning	ported	Tcms.IntegrationTests.Provisioning.ProvisionCompanyVerbTests	nested group, same class (026 Q7)
+com.tcms.provisioning.CompanyProvisioningServiceTest.MultiCompany	provisioning	ported	Tcms.IntegrationTests.Provisioning.ProvisionCompanyVerbTests	nested group, same class (026 Q7)
+com.tcms.provisioning.CompanyProvisioningServiceTest.Validation	provisioning	ported	Tcms.IntegrationTests.Provisioning.ProvisionCompanyVerbTests	nested group, same class (026 Q7)
+com.tcms.provisioning.ExportCompanyCommandTest	provisioning	ported	Tcms.Provisioning.UnitTests.ExportCompanyCommandTests	theVerbIsRegistered is OperatorCommandsTests (026 B9)
+com.tcms.provisioning.ExportCompanyTest	provisioning	ported	Tcms.IntegrationTests.Provisioning.ExportCompanyVerbTests	through the verb, a company staged per test; the two context refusals are service-internal, left to B9 unit tests (026 D21); manifest read as JSON (026 Q7)
+com.tcms.provisioning.ExportRedactionSweepTest	provisioning	ported	Tcms.IntegrationTests.Provisioning.ExportRedactionSweepTests	computed from information_schema against the manifest's redactedColumns/excludedTables; DELIBERATELY_KEPT is Harness/ExportCoverage.KeptOnPurpose; everyKeepCarriesAReason not ported (026 D21) (026 Q7)
+com.tcms.provisioning.ExportTablesTest	provisioning	ported	Tcms.IntegrationTests.Provisioning.ExportTablesTests	computed from pg_tables/pg_policies against an archive's manifest (Harness/ExportCoverage) (026 Q7)
+com.tcms.provisioning.GrantInstanceAdminServiceTest	provisioning	ported	Tcms.IntegrationTests.Provisioning.GrantInstanceAdminVerbTests	through the verb; recordsTheActor not ported, the command passes no actor (026 D21) (026 Q7)
+com.tcms.provisioning.GrantInstanceAdminServiceTest.Granting	provisioning	ported	Tcms.IntegrationTests.Provisioning.GrantInstanceAdminVerbTests	nested group, same class (026 Q7)
+com.tcms.provisioning.GrantInstanceAdminServiceTest.ReRunning	provisioning	ported	Tcms.IntegrationTests.Provisioning.GrantInstanceAdminVerbTests	nested group, same class (026 Q7)
+com.tcms.provisioning.GrantInstanceAdminServiceTest.Refusals	provisioning	ported	Tcms.IntegrationTests.Provisioning.GrantInstanceAdminVerbTests	nested group, same class (026 Q7)
+com.tcms.provisioning.GrantInstanceAdminServiceTest.Reach	provisioning	ported	Tcms.IntegrationTests.Provisioning.GrantInstanceAdminVerbTests	nested group, same class (026 Q7)
+com.tcms.provisioning.IssueInvitationServiceTest	provisioning	ported	Tcms.IntegrationTests.Provisioning.IssueInvitationVerbTests	through the verb; links redeemed through IInvitationService (Harness/InvitationFlow) (026 Q7)
+com.tcms.provisioning.IssueInvitationServiceTest.Replacing	provisioning	ported	Tcms.IntegrationTests.Provisioning.IssueInvitationVerbTests	nested group, same class (026 Q7)
+com.tcms.provisioning.IssueInvitationServiceTest.Refusals	provisioning	ported	Tcms.IntegrationTests.Provisioning.IssueInvitationVerbTests	nested group, same class (026 Q7)
+com.tcms.provisioning.OperatorCommandsTest	provisioning	ported	Tcms.Server.UnitTests.OperatorVerbsTests	the dispatch is the host's; that every verb has a command is Tcms.Provisioning.UnitTests.OperatorCommandsTests (026 B9)
+com.tcms.provisioning.OperatorCommandsTest.Recognises	provisioning	ported	Tcms.Server.UnitTests.OperatorVerbsTests	nested group, same class (026 B9)
+com.tcms.provisioning.OperatorCommandsTest.LeavesServerStarts	provisioning	ported	Tcms.Server.UnitTests.OperatorVerbsTests	nested group, same class (026 B9)
+com.tcms.provisioning.ProvisionCompanyCommandTest	provisioning	ported	Tcms.Provisioning.UnitTests.ProvisionCompanyCommandTests	(026 B9)
 com.tcms.reporting.AggregateExecutionCrossCheckTest	reporting	pending		
 com.tcms.reporting.AggregateExecutionCrossCheckTest.Asymmetries	reporting	pending		
 com.tcms.reporting.AggregateSelectionTest	reporting	pending		
@@ -2908,7 +2908,7 @@ com.tcms.tenancy.OutboxPropertiesTest	tenancy	ported	Tcms.IntegrationTests.Tenan
 com.tcms.tenancy.PooledAsyncContextTest	tenancy	ported	Tcms.IntegrationTests.Tenancy.PooledAsyncContextTests	the reused resource is the pooled connection (Maximum Pool Size=1), not a pooled thread
 com.tcms.tenancy.PrivilegeSplitTest	tenancy	ported	Tcms.IntegrationTests.Tenancy.PrivilegeSplitTests	DbUp journal has no installed_by: the journal table's owner and script count instead; adds SET ROLE and ALTER POLICY refusals
 com.tcms.tenancy.PrivilegeSplitTest.ConnectionSupplier	tenancy	dropped		replaced by Harness/DbConnectionFactory
-com.tcms.tenancy.ProjectKeySequenceSchemaTest	tenancy	dropped		its subject is project creation seeding project_key_sequence — plan 2's project module, whose qa task ports it and re-files this row (B3 named it plan 2's; B5, D36)
+com.tcms.tenancy.ProjectKeySequenceSchemaTest	tenancy	ported	Tcms.IntegrationTests.Project.ProjectKeyCounterTests	re-filed from tenancy (025 D36): POST /projects seeds the counter and all seven blocks (BothBackends, proven on Java); the both-ways sweep is ProjectKeyCounterSweepTests (DotnetOnly, superuser); provisioningSeedsTheCounter is Q7's, the verb being its subject (026 D19): ProvisionCompanyVerbTests.Should_SeedTheFirstProjectsIssueKeyCounterAtOne_When_AFirstProjectIsAsked; no Schema in the name, so it stays out of the 025 filter (026 Q5)
 com.tcms.tenancy.RepositoryTransactionTest	tenancy	ported	Tcms.IntegrationTests.Tenancy.RepositoryTransactionTests	.NET form: no transaction needed to read your own rows; no company throws; the host context carries the interceptor
 com.tcms.tenancy.RlsIsolationTest	tenancy	ported	Tcms.IntegrationTests.Tenancy.RlsIsolationTests	seeded on audit_event (project is plan 2); require() is RepositoryTransactionTests; nested scopes are DI scopes
 com.tcms.tenancy.SchemaConventionTest	tenancy	ported	Tcms.IntegrationTests.Schema.SchemaConventionTests	the exception list parsed from ERD §0.1, flyway_schema_history -> schema_versions (D5)

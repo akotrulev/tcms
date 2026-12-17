@@ -20,11 +20,51 @@ public abstract class BothBackendsTest
 
     protected static Seed Seed => new(Suite.OwnerConnectionString, Ids);
 
+    /// <summary>Federated-identity rows as <c>tcms_owner</c> on the target's database.</summary>
+    protected static FederationProbe Federation => new(Suite.OwnerConnectionString);
+
+    /// <summary>
+    /// A session for <paramref name="userId"/> in <paramref name="companyId"/>, signed as the target signs one at its
+    /// current <c>pv</c> — what the Java tests' <c>SessionTokens.issue</c> handed them, with no sign-in in between.
+    /// </summary>
+    protected static async Task<string> IssuedSessionAsync(Guid userId, Guid companyId)
+    {
+        var now = TargetNow;
+        return SessionTokenForger.Sign(
+            Suite.SessionSigningKey(),
+            new SessionClaims(
+                SessionTokenForger.Issuer,
+                userId,
+                companyId,
+                await Identity.PermissionVersionAsync(userId, Cancellation),
+                Ids.NewId(),
+                now,
+                now.AddHours(1)));
+    }
+
+    /// <summary>Membership, invitation, grant and audit rows as <c>tcms_owner</c> on the target's database (plan 026 Q3).</summary>
+    protected static AccessProbe Access => new(Suite.OwnerConnectionString);
+
+    /// <summary>Project rows as <c>tcms_owner</c> on the target's database (plan 026 Q5).</summary>
+    protected static ProjectProbe ProjectRows => new(Suite.OwnerConnectionString);
+
+    /// <summary>Review rows, their outbox occurrences and their plans' columns, as <c>tcms_owner</c> on the target's database (plan 026 Q6).</summary>
+    protected static ReviewProbe ReviewRows => new(Suite.OwnerConnectionString);
+
+    /// <summary>Identity rows as <c>tcms_owner</c> on the target's database.</summary>
+    protected static IdentityProbe Identity => new(Suite.OwnerConnectionString);
+
+    /// <summary>The target's clock: what "now" means to the server under test.</summary>
+    protected static DateTimeOffset TargetNow => Suite.Now();
+
+    /// <summary>A fresh address nobody holds, so no limit counted in an earlier run carries over.</summary>
+    protected static string NewAddress(string label) => $"{label}-{Ids.NewId():N}@example.test";
+
     protected ApiClient Api => api ?? throw new InvalidOperationException("The test's client is not open; OpenTheClient has not run.");
 
     /// <summary>A client of the target: over the host's in-memory handler for .NET, over the base URL for Java.</summary>
     protected static ApiClient NewClient() =>
-        Suite.App is { } app ? ApiClient.ForDotnet(app.CreateClient()) : ApiClient.ForJava(Suite.Target.BaseUrl);
+        Suite.App is { } app ? ApiClient.ForHost(app) : ApiClient.ForJava(Suite.Target.BaseUrl);
 
     [SetUp]
     public void OpenTheClient()

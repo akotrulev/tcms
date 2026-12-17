@@ -1,10 +1,10 @@
 <!-- orientation-cache v1 -->
 # be-dotnet — orientation cache
 
-**Last verified:** 2026-12-16
-**Baseline commit:** `08b90a9c` (025 G1 changed no code; plan 025 filed to `docs/plans/implemented/`)
+**Last verified:** 2026-12-17
+**Baseline commit:** `03fedc12` (026 B9) + plan 026 G1 (queue-committed after it): no source change; plan 026 filed
 **Fingerprints (sha256, first 12):** `backend-dotnet/global.json` d0f5d4db736c ·
-`backend-dotnet/Directory.Build.props` dcd495929003 · `backend-dotnet/Directory.Packages.props` ad29fc54d856
+`backend-dotnet/Directory.Build.props` dcd495929003 · `backend-dotnet/Directory.Packages.props` 8891a0ad42da
 
 Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-dotnet-backend-foundation.md`
 (§4, D5–D18) outrank it. `backend/` is the Java backend — not this agent's tree.
@@ -20,6 +20,13 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   read openapi.yaml (plan D23) — do not reach for it. `Microsoft.EntityFrameworkCore.Design` 10.0.16 in
   `tools/Tcms.Scaffold` only (B4; `DesignTimePackageTests` refuses it in src/). Local tools: `.config/dotnet-tools.json` — reportgenerator 5.6.3,
   dotnet-ef 10.0.16.
+- 026 B3: `Microsoft.IdentityModel.JsonWebTokens` 8.25.0 (Tcms.Auth) and `Microsoft.Bcl.Cryptography` pinned 10.0.16 —
+  8.25.0 brings 10.0.2 transitively, a NU1903 advisory that fails the build; drop the pin when IdentityModel moves past it.
+  `BCrypt.Net-Next` is in Tcms.Identity (`PasswordHasher`) and the integration harness (seeded hashes).
+- 026 B4: `Microsoft.IdentityModel.Protocols.OpenIdConnect` 8.25.0 and `Novell.Directory.Ldap.NETStandard` 4.1.0
+  (Tcms.Auth). **Not System.DirectoryServices.Protocols** (plan 026 D31): its macOS libldap cannot be told to trust a
+  configured CA for LDAPS; Novell's managed `SslStream` path takes a validation callback.
+- 026 B5: `MailKit` 5.1.1 (Tcms.Identity), beside the existing `MimeKit` 5.1.1 pin.
 
 ## Build, run & test (from `backend-dotnet/`)
 - `dotnet build Tcms.slnx` — warnings are errors; `dotnet format Tcms.slnx --verify-no-changes`.
@@ -57,6 +64,101 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   (scaffolded) + `Attachment.Behaviour.cs` (factories take id + `DateTimeOffset now`) + `AttachmentQueries`
   (`OwnedBy`/`OwnedById` with `AttachmentOwner`, never a string). Upload endpoints call `.WithUploadLimits(options)`.
   `InternalsVisibleTo Tcms.Storage.UnitTests`; unit tests derive from `TempRoot` (a temp dir per test).
+- Plan 026 B1 modules (one `Add<Module>()` each, called in `TcmsApp` after `AddTcmsStorage`, each `RegisterModule`s its
+  assembly): `src/Tcms.Project` (→ Http, Tenancy), `src/Tcms.Identity` (→ Http, Tenancy, **Project**), `src/Tcms.Auth`
+  (→ Http, Tenancy, Identity), `src/Tcms.Provisioning` (→ Tenancy, Identity, Project, Storage; no tables). Project must
+  never reference Identity (cycle); Project declares ports, Identity implements. Unit tests: `Tcms.<Module>.UnitTests`,
+  each with `<Module>Services.Build()` and a registration test; Identity/Project/Auth also `ScaffoldedMappingTests`.
+- **`Project` is a namespace and an entity (plan 026 D11):** outside `Tcms.Project.Persistence` a bare `Project` is
+  CS0118 — write `using ProjectEntity = Tcms.Project.Persistence.Project;`.
+- Identity core (026 B2): `PermissionKeys.All` is the compiled-in catalogue (D22; `PermissionCatalogueTests` compares
+  it with `frontend/src/lib/permissions.ts`, linked into `Tcms.Identity.UnitTests`' output). `IPermissionEvaluator` →
+  internal scoped `PermissionEvaluator` (memo per scope; `ForgetMemoizedAnswers()`; no API token cap until B3, D23).
+  Raw SQL over the unmapped `role_permission` lives in `RoleAssignmentQueries` (`db.Database.SqlQuery<T>($"…")`, aliases
+  quoted to the record's property names, `IN (:ids)` → `= ANY({array})`). Status values are string constants
+  (`Persistence/UserStatus`, `MembershipStatus`, `RoleScope`); role ids `Role.<Name>Id`. Entity mutators bump `LockVersion`
+  by hand (no `@Version`). `Tcms.Project` declares `IProjectAccess`/`IPeopleDirectory`/`ITeamDirectory`/
+  `IProjectMemberDirectory`; Identity implements them. `Persistence.Team` collides with `Tcms.Http.Contract.Team`: alias it.
+- Auth (026 B3): `AddTcmsAuth()` + `UseTcmsAuth()` (in `TcmsApp` after `UseStatusCodePages`): `PublicRouteLimitMiddleware`
+  → `TcmsAuthenticationMiddleware` (calls `AuthenticateAsync()` on the policy scheme `Tcms` → `TcmsSession` |
+  `TcmsApiToken`; deny-by-default **before routing**, bodiless 401 with status pages off; no `UseAuthentication`/
+  `UseAuthorization`, plan D27) → `TokenRateLimitMiddleware`. Handlers enter the request's company **once** on success;
+  every pre-auth read runs in a child scope (`IServiceScopeFactory.CreateAsyncScope` + its own `Enter*`, D24). Claims:
+  `Tcms.Http.TcmsClaims` (`sub`, `co`, `pv`, `tkn`) and `ClaimsPrincipal.UserId()`. Sessions: internal `SessionTokens`
+  (`Issue`, `VerifyAsync`; HS256 over UTF-8 of `Tcms:Auth:Jwt:Secret`, required, D4). Sign-in pieces to reuse:
+  `PasswordSignIn`, `CurrentUserService.DescribeAsync`, `AccountSecurityService`, `SignInGuard`, `AbuseLog` (no email),
+  `AuthTelemetry` (spans `auth.sign_in`/`auth.authenticate`, counters `tcms.auth.sign_in`, `tcms.auth.rate_limited`).
+  Limits: `Limits/` (GCRA `GcraBucket`, `KeyedBuckets`, `AttemptBackoff`, `ClientAddress` from the connection IP),
+  options `Tcms:RateLimit` (+`:Unauthenticated`), Java defaults. Endpoints: `MapAuthEndpoints()`, `MapMeEndpoints()`.
+- Federation (026 B4), `src/Tcms.Auth/`: `Oidc/` (`OidcOptions` ← `Tcms:Auth:Oidc`, SPA origin from
+  `Tcms:Invitation:BaseUrl`; `OidcDiscovery`, `OidcClient`, `OidcIdTokenVerifier`, `FlowSecrets`, `FlowUrls`,
+  `OutboundFailure`), `Sso/` (`ProviderResolution` over `tcms_resolve_identity_provider`, `SsoLoginService`,
+  `SsoEndpoints`), `Ldap/` (`LdapOptions` ← `Tcms:Auth:Ldap` incl. `TrustedCaFile`, `LdapDirectory`, `LdapValues`,
+  `BindThrottle`, `LdapLoginService`, `LdapEndpoints`), `Social/` (`SocialOptions` ← `Tcms:Auth:Social`,
+  `GithubUserClient`, `SocialLoginService` (scoped), `SocialEndpoints` incl. `/me/social-identities`), `Tcms.Tenancy.ChildScopes`
+  (`InInstanceAsync`/`InCompanyAsync` — the D24 child scope as a singleton seam; moved to Tenancy by B5), `SsoLoginAttemptPurge` +
+  hosted `SsoLoginAttemptPurgeService`. Every outbound call: `IHttpClientFactory.CreateClient(OidcHttp.ClientName)`
+  (one named client, `SocketsHttpHandler` primary — the test CA's `TrustInHttpClients` needs that — redirects off,
+  no retries). Identity: `ProviderSecrets` (AES-GCM, `Tcms:Auth:ProviderSecretKey` required), `IdentityProviderService`
+  + `IdentityProviderEndpoints`, `FederatedIdentityService` over internal `IFederatedAccounts`, `SocialIdentityService`.
+  `Persistence/ProviderKind` (string constants) — the contract enum is `IdentityProviderKind`; `Identity.Persistence.
+  IdentityProvider` collides with `Http.Contract.IdentityProvider`: alias one. Tenancy: `AuditEvent.Record(...)`.
+- People and access (026 B5), `src/Tcms.Identity/`: `AdminDirectory` (concrete, also `IAdminDirectory`):
+  - `ReachOfAsync` returns `AdminReach`, the seven fields plus `MayStaff`/`MaySee`.
+  - `ListUsersAsync`, `ListRolesAsync`, `ListRoleAssignmentsAsync`, `ViewOfAsync`.
+  - `PeopleByIdAsync`: the one people map, including REMOVED members.
+  - Grants render through `RoleAssignmentRendering`.
+- Write services: `MembershipInviteService`, `MembershipRemovalService`, `RoleGrantService` (outcomes `RoleGrant`,
+  `RoleRevocation`), `GranteeLookupService`, `AuditLogService` (`AuditLogQuery`, `AuditTrail`, `AuditEventPage`).
+- `ProjectMembershipService` is also `IProjectMemberDirectory`: one path to the answer.
+- Endpoints: `MapAdminEndpoints`, `MapGranteeEndpoints`, `MapProjectMemberEndpoints`, `MapAuditLogEndpoints`, and
+  `Tcms.Auth.MapInvitationEndpoints`.
+- Invitations: `InvitationService` (concrete, also `IInvitationService`; `Delivered()` is what `emailed` reads, D36).
+  - `InvitationTokens`: a SHA-256 hex digest is stored.
+  - Mailers: `IInvitationMailer` is `SmtpInvitationMailer` (MailKit, plain SMTP, D37) or
+    `UnconfiguredInvitationMailer`, chosen on `MailOptions.IsConfigured`.
+  - Options: `InvitationOptions` from `Tcms:Invitation` (`Validity` is a TimeSpan, D38); `MailOptions` from
+    `Tcms:Mail`.
+  - `IdentityTelemetry`: span `identity.invitation.send`, counter `tcms.identity.invitation.sent{outcome}`.
+- After-commit work: `Tcms.Tenancy.Persistence.AfterCommit`, a scoped EF transaction interceptor.
+  - `RunAsync(db, work, ct)` runs at once with no transaction; otherwise it runs on `CommitAsync` and is dropped on
+    rollback.
+  - A synchronous `Commit` with work queued throws.
+- `Tcms.Http.ContractEnum.Parse<T>(wire)` maps a stored string to a generated enum by its wire name.
+- `Tcms.Http.Contract.AuditEvent` collides with `Tcms.Tenancy.Persistence.AuditEvent`: alias one.
+- Permissions on endpoints: `.RequirePermission("<key>")` (`Tcms.Identity.PermissionEndpoints`; 404 without
+  `project:read` on a `{projectId}` route, else 403 at PROJECT/COMPANY/SYSTEM, D28). `Tcms.Project` cannot call it.
+- Projects (026 B7), `src/Tcms.Project/`: gate in services through `ProjectGate` → `IProjectAccess` (plan 026 D41), not
+  `RequirePermission`: `VisibleAsync`/`ReadGrantedAsync`/`WriteGrantedAsync` → `GateResult` (`Allowed(Project)`/`Denied`/
+  `Unreachable` = 404), `ReachableForWriteAsync` + `HoldsAsync(RequiredPermission)` for a key known late. `ProjectService`
+  is the one `Project` view assembler; `ProjectSettingsService.EffectiveAsync` the policy in force; `ProjectKeys` the real
+  `IProjectKeys`. Field errors: `FieldErrors` (ordered). Ports declared here, implemented later: `IClientDirectory`
+  (`PendingClientDirectory`, "032"), `IReviewImpactSource` (IEnumerable, none). `Tcms.Project.UnitTests`' `ProjectServices`
+  substitutes `IProjectAccess`/`IPeopleDirectory` (Identity's in the host); `TestIds.Next()` since `Guid.NewGuid` is banned.
+- Reviews (026 B8), `src/Tcms.Project/`: `ReviewService` (internal, scoped) behind `MapReviewEndpoints` (6 ops); a write
+  resolves the review through its project (`ReachableForWriteAsync` → review by id + project → `HoldsAsync`), then a
+  `ReviewWrite` outcome. Rules live in pure `ReviewPolicy` (`Decide` → `ReviewMove`, `Refusals`, `StandingLgtms`,
+  `PeerVerdictOf`), rendering in `ReviewRendering` over `ReviewRows`; `ReviewSubjectTypes` maps the enum to its column
+  (`CASE`), `*:review` key and noun; `ReviewSettings.ReviewEnabledFor`. The ladder half is the **public** `IReviewLadder`
+  (`MovedAsync`/`RefusesAsync`/`RefusesEachAsync`/`ReReviewOnEditAsync`, same scoped instance) — 027–029's ladders call it.
+  Events `ReviewRequested/Approved/VerdictEvent` (aggregate `review`) go through `IOutbox` in the row's save;
+  `ReviewSubjectType` members carry `[JsonStringEnumMemberName("CASE")]`, so payloads say `CASE` (plan 026 D45). Column
+  constants `Persistence/ReviewStates`, `ReviewParticipationKinds`, `ReviewVerdicts`. `ITrackerBindingDirectory` →
+  `PendingTrackerBindingDirectory` ("029"). Span `review.transition` + counter `tcms.review.transitions{to_state}` live in
+  `ProjectTelemetry` and fire only from `MovedAsync` (no caller until 027/028, D46). Unit-test rows: `ReviewTestRows`.
+- Teams, org chart, tokens, assistants (026 B6), `src/Tcms.Identity/`:
+  - `TeamWriteService` (outcome `TeamWrite`, validation `TeamEdit`), `OrgChartService`, `ApiTokenService` (outcome
+    `ApiTokenOutcome`; `MintOwnedAsync`/`RevokeOwnedAsync` are the assistants' no-permission paths), `AssistantService`.
+  - `AdminDirectory.ListTeamsAsync`/`TeamViewOfAsync` is the one team assembler; `StatusNameOf` the one status rule.
+  - Minting: `ApiTokenSecrets.NewSecret()` → `ApiTokenSecret`; `ApiToken.Issue(...)` → `MintedApiToken` (token + lookup row,
+    add both); `ApiToken.Revoke`. `UtcInstant.Of` for `timestamptz` → wire.
+  - A contract input whose non-nullable member must be told from "absent" is read through an internal body record
+    (`TeamMemberBody`, `ApiTokenRequest`), as B3–B5 did (`LoginBody`, `EmailDomainsBody`).
+  - Endpoints: `MapTeamEndpoints`, `MapOrgChartEndpoints`, `MapApiTokenEndpoints`, `MapAssistantEndpoints`.
+  - Counters `tcms.identity.api_token.issued`/`.revoked` {surface} (plan D40). `ProblemResults.Conflict(title, detail, errors)`.
+- API tokens: `Tcms.Tenancy.TokenContext`/`ITokenContext`/`ApiTokenPrincipal` (scoped, set once); the evaluator caps by
+  the token's role and pin and keys its memo on it. `ApiTokenSecrets.Hash`/`Prefix`, `ApiTokenOptions`
+  (`Tcms:ApiToken:LastUsedResolution`), `ApiToken.IsUsable`/`MarkUsed`; minting is B6's (above).
 - `tools/Tcms.ContractGen` (console); `tools/Tcms.Scaffold` + `tools/scaffold.sh` (B4, below); tests: `Tcms.ContractGen.Tests`, `Tcms.ArchitectureTests`,
   `Tcms.Http.UnitTests`, `Tcms.Server.UnitTests`, `Tcms.Tenancy.UnitTests`, `Tcms.Storage.UnitTests` (B6).
 - `backend-dotnet/port/` and `scripts/dotnet-port/` belong to T1 (`tooling-engineer`).
@@ -70,8 +172,11 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   `[JsonConstructor]`, `init` properties, STJ attributes, `JsonStringEnumMemberName` enum names
   (`JsonLibraryVersion = 10`), `IReadOnlyList`/`IReadOnlyDictionary`. A schema that lists properties
   is closed (no `JsonExtensionData` bag). 468 types: the 376 component schemas + 92 named inline ones.
-- Module rule: `tests/Tcms.ArchitectureTests/ModuleRules.cs` — `FoundationModules` constant,
-  `CompositionRoot = "Tcms.Server"`; `ProjectGraph` parses `src/**/*.csproj`.
+- Module rule: `tests/Tcms.ArchitectureTests/ModuleRules.cs` — `FoundationModules` (Http, Tenancy, Storage, Project,
+  Identity), `CompositionRoot = "Tcms.Server"`, `Declarations` (each module's allowed references — a new `src/` project
+  needs a row, `ModuleStructureTests` fails otherwise, and Server must reference it), `Leaves` (Auth, Provisioning);
+  `ArchitectureRulesTests` also requires every `src/Tcms.X/**/*.cs` namespace to be `Tcms.X[.…]`. `ProjectGraph` parses
+  `src/**/*.csproj`.
 - Tests: NUnit constraint model, `Should_X_When_Y`, synchronous tests return `void`, async ones `Task`.
 
 - Errors: every refusal is a `ProblemResult` (`application/problem+json`, `TcmsJson.Options`). The stable
@@ -84,10 +189,18 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
 - Endpoints: modules map into `app.MapGroup(TcmsApp.ApiPrefix)` **before** `MapContractStubs`, which skips
   any operation already mapped (`RouteKey`: method + path, parameters as `{}`). Health:
   `HealthEndpoint.MapTcmsHealth()`, GET/HEAD only; add checks with `AddHealthChecks().AddCheck…`.
-- DI: `AddTcmsHttp()` registers `TimeProvider.System` and `IIdGenerator` with `TryAddSingleton`.
+- DI: `AddTcmsHttp()` registers `TimeProvider.System` and `IIdGenerator` with `TryAddSingleton`. `UuidV7IdGenerator`
+  is monotonic within a millisecond (plan 026 D35), so `ThenBy(id)` is creation order even on a frozen test clock.
 - Operator verbs: `OperatorVerb` delegate `(IReadOnlyList<string>, CancellationToken) → Task<int>`,
   registered in `Program.cs`'s dictionary. `migrate` = `new MigrateVerb(Console.Error).RunAsync`: config via
-  `Host.CreateApplicationBuilder`, `ConnectionStrings:Owner` only; exits 0 / 1 (script failed) / 2 (config).
+  `VerbHost` (`Host.CreateApplicationBuilder` + the owner string), `ConnectionStrings:Owner` only; exits 0 / 1 (script
+  failed) / 2 (config). A registered verb is found anywhere among the arguments, by exact name (plan 026 D48).
+- Provisioning verbs (026 B9): a new one = a name in `Tcms.Provisioning.OperatorCommands.All` + an `IOperatorCommand`
+  singleton (`Name`, `SpanName`, `Usage`, `RunAsync(OperatorOptions, ct)` → `OperatorAnswer`) in `AddTcmsProvisioning`;
+  `OperatorCommandRunner` owns the span, exit codes and printing. `Tcms.Server.ProvisioningVerb` composes the modules
+  (no Auth) over the **owner** string and never starts the host, so it resolves the OTel providers itself. Commands open
+  scopes through `ChildScopes`; `CompanyLookup.BySlugAsync` finds the company first. Logs → stderr, answers → stdout.
+  A new table must be company-owned or added to `ExportTables.Excluded`, or every export refuses.
 - Persistence: one `TcmsDbContext` (D6) over one `NpgsqlDataSource` singleton (`ConnectionStrings:App`, also
   `DbDataSource`); the interceptor is scoped and per-scope instances do not split EF's internal provider
   (tested). Company filter = EF 10 named filter `"company"`; instance scope folds to `WHERE FALSE`. The
@@ -103,12 +216,25 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   `tools/Tcms.Scaffold/CodeTemplates/EFCore/*.t4` and run `tools/scaffold.sh <Module> <every table of the
   module>` (Docker, ~10 s, idempotent). Behaviour goes in `<Entity>.Behaviour.cs` (same namespace). Rules:
   sealed partial, private ctor, private setters, no navigations (FKs as `HasOne<T>().WithMany()`),
-  `ICompanyOwned` iff `company_id uuid NOT NULL`, arrays as `IReadOnlyList<T>`, `lock_version` →
+  `ICompanyOwned` iff the table has FORCE RLS (pg_class, read by scaffold.sh into `TCMS_SCAFFOLD_RLS_TABLES`) **and**
+  `company_id uuid NOT NULL` (plan 026 D10 — `membership_invitation`, `api_token_lookup`, `sso_login_attempt` are not), arrays as `IReadOnlyList<T>`, `lock_version` →
   concurrency token. A Java name that differs from EF's singular table name → `TcmsPluralizer.JavaNames`
-  (`Outbox` → `OutboxEntry`). Status/enum columns scaffold as `string`.
+  (`Outbox` → `OutboxEntry`, `ProjectRepository` → `ProjectRepo`, `ProjectSettings` → `ProjectSettings`). Status/enum
+  columns scaffold as `string`. `TcmsModelTests` (Server.UnitTests) pins the host's exact table and filtered-table sets:
+  scaffolding a table means editing it. `scaffold.sh` under zsh: pass tables as separate words (`${=var}`), not one string.
 
 ## Known unknowns
-- No auth (plan 2). Nothing sets the company in a web request yet.
+- `Tcms.Auth.UnitTests`' `AuthServices.Build()` needs `AddTcmsIdentity()` (added in B3). A test host must supply
+  `Tcms:Auth:Jwt:Secret` (≥ 32 chars, not `?`/`-`-prefixed): the host fails `ValidateOnStart` without it.
+- The shared integration host runs default limits on a frozen clock: the public-route global bucket (60) and the
+  failed-sign-in ceiling (20) never refill (plan 026 D29); the whole 904-test run met no `429` (G1).
+- A test host must also supply `Tcms:Auth:ProviderSecretKey` (base64, 32 bytes) since B4. `compose.yaml`'s `backend-dotnet`
+  maps it from `TCMS_IDENTITY_SECRET_KEY` and the JWT secret from `TCMS_JWT_SECRET` (026 G1).
+- Integration harness: RestSharp 114 follows redirects itself, past `AllowAutoRedirect`; `ApiClient.ForDotnet` sets
+  `FollowRedirects = false` (plan 026 D33). Unit-testing outbound HTTP: a handler-level double that is also the
+  `IHttpClientFactory` (`tests/Tcms.Auth.UnitTests/Federation/StubHttp.cs`), never an `HttpClient` substitute.
+  NSubstitute over an internal interface needs `InternalsVisibleTo DynamicProxyGenAssembly2` (Tcms.Identity has it);
+  a fixture whose substitutes are configured per test needs `[FixtureLifeCycle(LifeCycle.InstancePerTestCase)]`.
 - Unit tests that call `AddTcmsTenancy()` need TimeProvider, IIdGenerator, logging and an IConfiguration —
   `tests/Tcms.Tenancy.UnitTests/TenancyServices.cs` (`Refused` = a connection string that fails at once).
 - Whole-plan coverage (G1): run every unit project and `Tcms.IntegrationTests` with `--collect:"XPlat Code Coverage"
@@ -120,8 +246,31 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   `--profile dotnet up` also starts the default services.
 - Coverage for Tenancy merges the unit and the filtered integration run; exclude the `[GeneratedRegex]` class
   (`-classfilters:"-System.Text.RegularExpressions.Generated*"`).
+- MailKit's `SecureSocketOptions.Auto` upgrades onto any advertised STARTTLS. GreenMail advertises it with a private
+  certificate, so every send failed; the mailer uses `None` (D37).
+- A `dotnet build` analyzer error such as `NUnit2009` has a mixed-case id. Grep the build output for `error`, not
+  `error [A-Z0-9]+`, or a red test build reads as green.
+- `FullyQualifiedName~Grantee` also catches Q4's `OrgChartEndpointTests.TheGaps_Should_CountNoInvitedGrantee…`.
+- reportgenerator `-filefilters` from a zsh loop: `for f in ${=files}` — a plain `$files` is one word in zsh, and the
+  filter silently matches nothing but the last entry.
+- A revoked API token is refused at authentication (`401`) before routing, so a test reading an unported operation with
+  one is green before that operation lands (plan 026 D39).
+- Q4's `.Auth.|.Identity.` filter without `&TestCategory!~Awaits` runs 504 with 4 `Awaits-030` reds (B8); B7's 500/500 had
+  the exclusion.
+- `ReviewService`'s writes are reachable only through a ladder (027/028): its branch coverage is 2/115 until then (D46).
+- NUnit `Is.SubsetOf` counts duplicates: `[a, a]` is not a subset of `[a, b]` (plan 026 D47). Use `.Distinct()`.
+- `export-company` needs a company with a project: `case_status`, a sentinel, is seeded per project (plan 026 D51).
+- A query against a refused port throws EF's `InvalidOperationException` with the `NpgsqlException` inside; assert on
+  `GetBaseException()`.
 - .NET 10 `BackgroundService.StartAsync` runs `ExecuteAsync` off-thread: await `ExecuteTask.WaitAsync(timeout)`,
   never assume it completed synchronously.
+- Gate runs (026 G1): the unit projects run in parallel after one build (`--no-build`, one output folder each). For a Java
+  run beside a coverage run, copy `bin/Debug/net10.0` to `bin/JavaRun` and `dotnet test` that dll: coverlet rewrites the
+  DLLs in place. Java 603 tests ~55 s, .NET 904 ~1 min.
+- `tcms.job.company.failed` is emitted by no integration test: run the image with `OTEL_EXPORTER_OTLP_ENDPOINT` and
+  `tcms_app`'s `outbox` rights revoked for over a minute (`OutboxDispatcherService.InitialDelay`), plan 026 D53.
+- Verbs from the image: `docker compose --profile dotnet run --rm --no-deps -T -e ConnectionStrings__Owner=… -e
+  Tcms__Invitation__BaseUrl=… backend-dotnet <verb>`. It prints a harmless `libgssapi_krb5.so.2` load error.
 
 ## Session log
 - 2026-12-16 · BUILD (025 B1) · created the solution, analyzers, ContractGen and the two test projects.
@@ -131,3 +280,13 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
 - 2026-12-16 · BUILD (025 B5) · outbox (producer, ledger, dispatcher, hosted loop, options), CompanyJobScope, DisplayKeys; Q2's 38 green.
 - 2026-12-16 · BUILD (025 B6) · storage: three stores, BlobRoot, inventory, options + upload limits, Attachment factories/queries; 94 unit tests.
 - 2026-12-16 · GATE (025 G1) · whole set green first pass (348 unit, 168 integration, 3 BothBackends on Java); 90.2% branches over 91 files; no code changed; plan filed.
+- 2026-12-17 · BUILD (026 B1) · Tcms.Identity/Project/Auth/Provisioning + 4 unit projects; 27 tables; ICompanyOwned follows RLS (D10); module declarations + namespace rule.
+- 2026-12-17 · BUILD (026 B2) · identity core + permission evaluator; Project ports; Q1's 4 DotnetOnly classes green (58); 118 unit tests; 85.2% branches.
+- 2026-12-17 · BUILD (026 B3) · auth pipeline, sessions, API-token auth + evaluator ceiling, RequirePermission, Java limiters; Q1 green but D12's 31 on 501; 84.1% branches.
+- 2026-12-17 · BUILD (026 B4) · SSO/LDAP(Novell, D31)/social sign-in, provider admin + secrets, purge job; Q2 86/86; monotonic ids (D35); 81.6% branches.
+- 2026-12-17 · BUILD (026 B5) · invitations (hashed tokens, MailKit after commit, AfterCommit), users, roles, grants, grantees, members, audit log; ChildScopes → Tenancy; B5 filter 162/173 (11 × 501), B4 86/86; 82.0% branches.
+- 2026-12-17 · BUILD (026 B6) · teams, org chart (3 queries), API tokens (mint + lookup), assistants; identity/auth ledger 0 pending; gate filter 476/500 (24 × 501); 84.8% branches.
+- 2026-12-17 · BUILD (026 B7) · projects/settings(+review-impact)/classification/statuses/repositories, 17 ops, ProjectGate via IProjectAccess (D41); Q5 149/149, auth+identity 500/500; 86 ledger rows; 80.8% branches.
+- 2026-12-17 · BUILD (026 B8) · reviews (6 ops, IReviewLadder, 3 outbox events, tracker port pending 029); Q6 25/25 non-Awaits, project filter 174/174, auth+identity 500 (+4 Awaits-030); 170 unit tests; 56.2% branches (ReviewService only via Awaits, D46).
+- 2026-12-17 · BUILD (026 B9) · four provisioning verbs + company export, owner pool, unstarted host (D48); Q7 57/58 (D47 is the assertion); provisioning ledger 0 pending; 98 unit tests; 88.1% branches.
+- 2026-12-17 · GATE (026 G1) · 1298 unit, 903/904 integration (D47 red), 603 BothBackends on Java; 83.2% branches over 372 files; smoke OK but B8's two (028); compose secrets; plan filed.

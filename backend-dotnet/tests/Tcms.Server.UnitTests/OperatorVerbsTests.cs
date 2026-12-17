@@ -1,3 +1,5 @@
+using Tcms.Provisioning;
+
 namespace Tcms.Server.UnitTests;
 
 [TestFixture]
@@ -69,4 +71,48 @@ public sealed class OperatorVerbsTests
             Assert.That(received, Is.EqualTo(new[] { "--dry-run" }));
         });
     }
+
+    /// <summary>The Java <c>OperatorCommandsTest.afterOptions</c>: missed, it starts a server that never exits.</summary>
+    [Test]
+    public async Task Should_RunTheVerbWithEveryOtherArgument_When_ConfigurationPrecedesIt()
+    {
+        IReadOnlyList<string> received = [];
+        var verbs = Recording(arguments => received = arguments);
+
+        var exitCode = await verbs.DispatchAsync(
+            ["--Tcms:Environment=prod", OperatorCommands.ProvisionCompany, "--slug=acme"], TextWriter.Null, CancellationToken.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(exitCode, Is.Zero);
+            Assert.That(received, Is.EqualTo(new[] { "--Tcms:Environment=prod", "--slug=acme" }));
+        });
+    }
+
+    /// <summary>The Java <c>OperatorCommandsTest.notAPrefixMatch</c>: a name that says it creates nothing must create nothing.</summary>
+    [Test]
+    public async Task Should_NotRunTheVerb_When_AnotherNameMerelyStartsWithIt(
+        [ValueSource(typeof(OperatorCommands), nameof(OperatorCommands.All))] string verb)
+    {
+        var ran = false;
+        var verbs = Recording(_ => ran = true);
+
+        var exitCode = await verbs.DispatchAsync([$"{verb}-dry-run"], TextWriter.Null, CancellationToken.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(exitCode, Is.EqualTo(OperatorVerbs.UnknownVerbExitCode));
+            Assert.That(ran, Is.False);
+        });
+    }
+
+    private static OperatorVerbs Recording(Action<IReadOnlyList<string>> record) =>
+        new(OperatorCommands.All.ToDictionary<string, string, OperatorVerb>(
+            name => name,
+            _ => (arguments, _) =>
+            {
+                record(arguments);
+                return Task.FromResult(0);
+            },
+            StringComparer.Ordinal));
 }

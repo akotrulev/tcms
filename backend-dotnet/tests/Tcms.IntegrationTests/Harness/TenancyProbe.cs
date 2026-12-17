@@ -29,6 +29,25 @@ public sealed class TenancyProbe(DbConnectionFactory connections)
         return (long)(await count.ExecuteScalarAsync(cancellationToken))!;
     }
 
+    /// <summary>
+    /// How many rows of <paramref name="table"/> <paramref name="connection"/> can see. The name is a literal the
+    /// calling test owns, never a value from a request.
+    /// </summary>
+    public static async Task<long> CountRowsAsync(NpgsqlConnection connection, string table, CancellationToken cancellationToken)
+    {
+        await using var count = new NpgsqlCommand($"SELECT count(*) FROM {QuotedIdentifier(table)}", connection);
+        return (long)(await count.ExecuteScalarAsync(cancellationToken))!;
+    }
+
+    /// <summary>How many rows of <paramref name="table"/> belong to <paramref name="companyId"/>, past every policy.</summary>
+    public async Task<long> CountCompanyRowsAsSuperuserAsync(string table, Guid companyId, CancellationToken cancellationToken)
+    {
+        await using var connection = await connections.OpenSuperuserAsync(cancellationToken);
+        await using var count = new NpgsqlCommand($"SELECT count(*) FROM {QuotedIdentifier(table)} WHERE company_id = @company", connection);
+        count.Parameters.AddWithValue("company", companyId);
+        return (long)(await count.ExecuteScalarAsync(cancellationToken))!;
+    }
+
     /// <summary>The physical connection behind <paramref name="connection"/> and the company its session carries.</summary>
     public static async Task<ConnectionSession> SessionAsync(DbConnection connection, CancellationToken cancellationToken)
     {
@@ -122,4 +141,9 @@ public sealed class TenancyProbe(DbConnectionFactory connections)
 
         return values;
     }
+
+    private static string QuotedIdentifier(string table) =>
+        table.All(character => char.IsAsciiLetterLower(character) || character == '_')
+            ? $"\"{table}\""
+            : throw new ArgumentException($"'{table}' is not a plain table name.", nameof(table));
 }

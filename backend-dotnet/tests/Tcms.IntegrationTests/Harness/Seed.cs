@@ -15,7 +15,7 @@ namespace Tcms.IntegrationTests.Harness;
 /// company — the policy's <c>USING</c> clause doubles as its insert check. <c>company</c>, <c>app_user</c>
 /// and <c>instance_role_assignment</c> are outside RLS (ERD §0.1) and need no company.
 /// </remarks>
-public sealed class Seed(string ownerConnectionString, IIdGenerator ids)
+public sealed partial class Seed(string ownerConnectionString, IIdGenerator ids)
 {
     /// <summary>The Instance Admin role, from V1's reference data.</summary>
     public static readonly Guid InstanceAdminRoleId = Guid.Parse("10000000-0000-4000-8000-000000000001");

@@ -19,15 +19,22 @@
     //  - a private parameterless constructor, for EF's materializer only;
     //  - `{ get; private set; }` on every property; no navigation properties — foreign keys are scalar ids,
     //    as in the Java entities, and the relationship lives in the configuration (EntityTypeConfiguration.t4);
-    //  - `ICompanyOwned` on a table whose `company_id` is a NOT NULL uuid (ERD §0.1). A nullable one — on
-    //    `instance_audit_event` it names the company acted on — is data, not the owner;
+    //  - `ICompanyOwned` on a table under FORCE ROW LEVEL SECURITY whose `company_id` is a NOT NULL uuid
+    //    (ERD §0.1; plan 026 D10). The RLS set is read from pg_class by tools/scaffold.sh and handed over in
+    //    TCMS_SCAFFOLD_RLS_TABLES. A nullable `company_id` (`instance_audit_event`: the company acted on) is
+    //    data, and so is a NOT NULL one on the exception list (`membership_invitation`, `api_token_lookup`,
+    //    `sso_login_attempt`: the company a pre-authentication credential targets) — the company filter
+    //    would hide those rows from the very lookup they exist for;
     //  - a Postgres array (EF's `List<T>`) is exposed as `IReadOnlyList<T>`: no mutable list on the surface;
     //  - no `= null!` on reference properties: CS8618 is suppressed once, on the materializer constructor.
     var services = (IServiceProvider)Host;
     var code = services.GetRequiredService<ICSharpHelper>();
 
-    var companyOwned = EntityType.GetProperties().Any(p =>
-        p.GetColumnName() == "company_id" && !p.IsNullable && p.ClrType == typeof(Guid));
+    var rlsTables = (Environment.GetEnvironmentVariable("TCMS_SCAFFOLD_RLS_TABLES")
+            ?? throw new InvalidOperationException("TCMS_SCAFFOLD_RLS_TABLES is unset: run tools/scaffold.sh, not dotnet ef."))
+        .Split(',', StringSplitOptions.RemoveEmptyEntries);
+    var companyOwned = rlsTables.Contains(EntityType.GetTableName())
+        && EntityType.GetProperties().Any(p => p.GetColumnName() == "company_id" && !p.IsNullable && p.ClrType == typeof(Guid));
     var hasNonNullableReference = EntityType.GetProperties().Any(p => !p.IsNullable && !p.ClrType.IsValueType);
 
     var usings = new List<string>();

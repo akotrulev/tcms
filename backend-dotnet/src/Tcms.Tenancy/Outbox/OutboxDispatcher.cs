@@ -1,9 +1,11 @@
+using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.Text.Json;
 using System.Transactions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using Tcms.Http.Telemetry;
 using Tcms.Tenancy.Jobs;
 using Tcms.Tenancy.Persistence;
 
@@ -23,6 +25,8 @@ namespace Tcms.Tenancy;
 /// <para>A handler's scope is opened from the row's own <c>company_id</c>, not inherited. That is the scope's
 /// company by construction under RLS, and asserted anyway: the day they differ is the day one client's handler
 /// writes into another's tables.</para>
+/// <para>Each attempt is one <c>outbox.dispatch</c> span (<c>event_type</c>, <c>tcms.company.id</c>) and one count:
+/// <c>tcms.outbox.delivered</c>, or <c>tcms.outbox.failed</c> with <c>outcome</c> <c>retry</c> or <c>dead</c>.</para>
 /// </remarks>
 public sealed partial class OutboxDispatcher
 {
@@ -91,18 +95,23 @@ public sealed partial class OutboxDispatcher
         return delivered;
     }
 
+    /// <summary>One event's attempt, in its own <c>outbox.dispatch</c> span; whether it was delivered.</summary>
     private async Task<bool> DeliverAsync(Guid companyId, Guid entryId, CancellationToken cancellationToken)
     {
+        using var activity = TenancyTelemetry.Source.StartActivity(TenancyTelemetry.OutboxDispatchSpan);
+        activity?.SetTag(TelemetryAttributes.CompanyId, companyId);
         var message = await ledger.ClaimAsync(entryId, time.GetUtcNow(), cancellationToken);
         if (message is null)
         {
             return false;
         }
 
+        activity?.SetTag(TelemetryAttributes.EventType, message.EventType);
         var refusal = Refusal(companyId, entryId, message);
         if (refusal is not null)
         {
             await ledger.DeadAsync(entryId, refusal, cancellationToken);
+            Dead(activity, message.EventType);
             return false;
         }
 
@@ -111,20 +120,40 @@ public sealed partial class OutboxDispatcher
         if (payloads is null)
         {
             await ledger.DeadAsync(entryId, $"The payload of '{message.EventType}' does not read as every handler's event type.", cancellationToken);
+            Dead(activity, message.EventType);
             return false;
         }
 
         var failure = await HandleAsync(message, claimants, payloads, cancellationToken);
         if (failure is not null)
         {
-            await ledger.FailedAsync(entryId, time.GetUtcNow(), Describe(failure), cancellationToken);
-            LogDeliveryFailed(failure, entryId, message.EventType);
+            var status = await ledger.FailedAsync(entryId, time.GetUtcNow(), Describe(failure), cancellationToken);
+            var outcome = status == OutboxStatus.Pending ? TenancyTelemetry.OutcomeRetry : TenancyTelemetry.OutcomeDead;
+            activity.Failed(failure);
+            TenancyTelemetry.OutboxFailed.Add(1, Tags(message.EventType, outcome));
+            LogDeliveryFailed(failure, entryId, message.EventType, outcome);
             return false;
         }
 
         await ledger.SucceededAsync(entryId, cancellationToken);
+        TenancyTelemetry.OutboxDelivered.Add(1, new KeyValuePair<string, object?>(TelemetryAttributes.EventType, message.EventType));
+        LogDelivered(entryId, message.EventType, claimants.Count);
         return true;
     }
+
+    /// <summary>Parked <c>DEAD</c> without a handler running: counted, and the span says so.</summary>
+    private static void Dead(Activity? activity, string eventType)
+    {
+        activity?.SetStatus(ActivityStatusCode.Error, OutboxStatus.Dead);
+        TenancyTelemetry.OutboxFailed.Add(1, Tags(eventType, TenancyTelemetry.OutcomeDead));
+    }
+
+    private static TagList Tags(string eventType, string outcome) =>
+        new()
+        {
+            { TelemetryAttributes.EventType, eventType },
+            { TelemetryAttributes.Outcome, outcome },
+        };
 
     private string? Refusal(Guid companyId, Guid entryId, OutboxMessage message)
     {
@@ -197,8 +226,11 @@ public sealed partial class OutboxDispatcher
     /// <summary>The type as well as the text: a bare message on a null-reference failure says nothing.</summary>
     private static string Describe(Exception failure) => $"{failure.GetType().Name}: {failure.Message}";
 
-    [LoggerMessage(Level = LogLevel.Warning, Message = "Outbox delivery failed for entry {EntryId} ({EventType}); it will be retried")]
-    private partial void LogDeliveryFailed(Exception failure, Guid entryId, string eventType);
+    [LoggerMessage(Level = LogLevel.Information, Message = "Outbox entry {EntryId} ({EventType}) delivered to {Handlers} handler(s)")]
+    private partial void LogDelivered(Guid entryId, string eventType, int handlers);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Outbox delivery failed for entry {EntryId} ({EventType}); outcome {Outcome}: retry is another attempt later, dead waits for an operator")]
+    private partial void LogDeliveryFailed(Exception failure, Guid entryId, string eventType, string outcome);
 
     [LoggerMessage(Level = LogLevel.Error, Message = "Outbox entry {EntryId} crossed a company boundary: row {RowCompanyId} claimed under {ScopeCompanyId}")]
     private partial void LogCrossedCompanies(Guid entryId, Guid rowCompanyId, Guid scopeCompanyId);

@@ -1,5 +1,13 @@
 using Microsoft.Extensions.Options;
+using Tcms.Auth;
+using Tcms.Auth.Ldap;
+using Tcms.Auth.Social;
+using Tcms.Auth.Sso;
 using Tcms.Http;
+using Tcms.Http.Telemetry;
+using Tcms.Identity;
+using Tcms.Project;
+using Tcms.Provisioning;
 using Tcms.Storage;
 using Tcms.Tenancy;
 using Tcms.Tenancy.Persistence;
@@ -19,6 +27,7 @@ public static class TcmsApp
     {
         var builder = WebApplication.CreateBuilder(args);
         builder.Services.AddTcmsHttp();
+        builder.Services.AddTcmsTelemetry(builder.Configuration);
         builder.Services.AddExceptionHandler<TcmsExceptionHandler>();
         builder.Services.AddOptions<TcmsConnectionStrings>()
             .BindConfiguration(TcmsConnectionStrings.SectionName)
@@ -26,6 +35,10 @@ public static class TcmsApp
         builder.Services.AddSingleton<IValidateOptions<TcmsConnectionStrings>>(ConnectionStringValidator.App);
         builder.Services.AddTcmsTenancy();
         builder.Services.AddTcmsStorage();
+        builder.Services.AddTcmsProject();
+        builder.Services.AddTcmsIdentity();
+        builder.Services.AddTcmsAuth();
+        builder.Services.AddTcmsProvisioning();
         builder.Services.AddHealthChecks().AddCheck<DatabaseHealthCheck>(DatabaseHealthCheck.Name);
         builder.Services.Configure<RouteHandlerOptions>(options => options.ThrowOnBadRequest = true);
 
@@ -36,8 +49,28 @@ public static class TcmsApp
                 .ExecuteAsync(httpContext),
         });
         app.UseStatusCodePages(ContainerProblemPages.WriteAsync);
+        app.UseTcmsAuth();
         app.MapTcmsHealth();
         app.MapGroup(ApiPrefix)
+            .MapAuthEndpoints()
+            .MapMeEndpoints()
+            .MapSsoEndpoints()
+            .MapLdapEndpoints()
+            .MapSocialEndpoints()
+            .MapIdentityProviderEndpoints()
+            .MapInvitationEndpoints()
+            .MapAdminEndpoints()
+            .MapGranteeEndpoints()
+            .MapProjectEndpoints()
+            .MapProjectSettingsEndpoints()
+            .MapProjectRepoEndpoints()
+            .MapReviewEndpoints()
+            .MapProjectMemberEndpoints()
+            .MapAuditLogEndpoints()
+            .MapTeamEndpoints()
+            .MapOrgChartEndpoints()
+            .MapApiTokenEndpoints()
+            .MapAssistantEndpoints()
             .MapContractStubs(await ContractDocument.LoadEmbeddedAsync(cancellationToken));
         return app;
     }

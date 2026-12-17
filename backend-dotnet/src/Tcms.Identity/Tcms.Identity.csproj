@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The Java `identity` module (plan 026 B1), a foundation module: people, memberships, roles, grants, teams and API tokens. References what the Java declared: api, tenancy, project. -->
+  <PropertyGroup>
+    <RootNamespace>Tcms.Identity</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Tcms.Http/Tcms.Http.csproj" />
+    <ProjectReference Include="../Tcms.Tenancy/Tcms.Tenancy.csproj" />
+    <ProjectReference Include="../Tcms.Project/Tcms.Project.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Password hashes, {bcrypt} at cost 12 as the Java wrote them (plan 026 §5, B3). -->
+    <PackageReference Include="BCrypt.Net-Next" />
+    <!-- The invitation mail over SMTP (plan 026 §5, B5). -->
+    <PackageReference Include="MailKit" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Tcms.Identity.UnitTests" />
+    <!-- NSubstitute's proxies, so a unit test can stand in for an internal port (IFederatedAccounts, plan 026 B4). -->
+    <InternalsVisibleTo Include="DynamicProxyGenAssembly2" />
+  </ItemGroup>
+</Project>

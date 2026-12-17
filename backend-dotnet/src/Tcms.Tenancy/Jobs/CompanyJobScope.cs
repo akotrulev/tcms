@@ -2,6 +2,7 @@ using System.Diagnostics.CodeAnalysis;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Tcms.Http.Telemetry;
 using Tcms.Tenancy.Persistence;
 
 namespace Tcms.Tenancy.Jobs;
@@ -23,7 +24,8 @@ public sealed partial class CompanyJobScope(IServiceScopeFactory scopes, ILogger
 {
     /// <summary>
     /// Runs <paramref name="work"/> once per company, each in its own scope set to that company. One company's
-    /// failure is logged with its id and the loop moves on; cancellation ends the pass.
+    /// failure is logged with its id, counted (<c>tcms.job.company.failed</c>, no id) and the loop moves on;
+    /// cancellation ends the pass.
     /// </summary>
     public async Task<CompanyJobRun> ForEachCompanyAsync(
         Func<IServiceProvider, CancellationToken, Task> work, CancellationToken cancellationToken)
@@ -33,14 +35,31 @@ public sealed partial class CompanyJobScope(IServiceScopeFactory scopes, ILogger
         return await RunEachAsync(companies, work, cancellationToken);
     }
 
-    /// <summary>Runs <paramref name="work"/> in a fresh scope set to <paramref name="companyId"/>; its exception is the caller's.</summary>
+    /// <summary>
+    /// Runs <paramref name="work"/> in a fresh scope set to <paramref name="companyId"/>, inside a <c>job.company</c> span
+    /// carrying the company; its exception is the caller's, and marks the span failed unless it is shutdown.
+    /// </summary>
     public async Task RunInCompanyAsync(
         Guid companyId, Func<IServiceProvider, CancellationToken, Task> work, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(work);
-        await using var scope = scopes.CreateAsyncScope();
-        scope.ServiceProvider.GetRequiredService<CompanyContext>().EnterCompany(companyId);
-        await work(scope.ServiceProvider, cancellationToken);
+        using var activity = TenancyTelemetry.Source.StartActivity(TenancyTelemetry.JobCompanySpan);
+        activity?.SetTag(TelemetryAttributes.CompanyId, companyId);
+        try
+        {
+            await using var scope = scopes.CreateAsyncScope();
+            scope.ServiceProvider.GetRequiredService<CompanyContext>().EnterCompany(companyId);
+            await work(scope.ServiceProvider, cancellationToken);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception failure)
+        {
+            activity.Failed(failure);
+            throw;
+        }
     }
 
     [SuppressMessage(
@@ -65,6 +84,7 @@ public sealed partial class CompanyJobScope(IServiceScopeFactory scopes, ILogger
             catch (Exception failure)
             {
                 failed++;
+                TenancyTelemetry.JobCompanyFailed.Add(1);
                 LogCompanyFailed(failure, companyId);
             }
         }

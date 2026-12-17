@@ -37,6 +37,13 @@ public static class ProblemResults
     public static ProblemResult Conflict(string title, string detail) => Create(409, title, detail);
 
     /// <summary>
+    /// A <see cref="Conflict(string, string)"/> whose <paramref name="errors"/> name what still stands in the way, one entry
+    /// per kind, each saying what to clear first (the Java team delete's <c>grants</c>/<c>children</c>).
+    /// </summary>
+    public static ProblemResult Conflict(string title, string detail, IReadOnlyDictionary<string, IReadOnlyList<string>> errors) =>
+        Create(409, title, detail, errors: errors);
+
+    /// <summary>
     /// A 403 that is not about a catalogue permission (an authorship rule, the target's state), where
     /// <c>permission</c> has nothing true to say.
     /// </summary>
@@ -60,6 +67,14 @@ public static class ProblemResults
     /// password rejection a field map keyed on the account would say whether one exists.
     /// </summary>
     public static ProblemResult Unprocessable(string title, string detail) => Create(422, title, detail);
+
+    /// <summary>
+    /// A 422 that names the field it is about — where the field is the caller's own input on their own account (the
+    /// Java <c>MeController</c>'s rejected new password), so the map says nothing about anybody else.
+    /// </summary>
+    public static ProblemResult Unprocessable(
+        string title, string detail, IReadOnlyDictionary<string, IReadOnlyList<string>> errors) =>
+        Create(422, title, detail, errors: errors);
 
     /// <summary>
     /// The contract stub's answer (plan 025 §6). The type is the stable code, as the gherkin

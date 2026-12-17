@@ -29,18 +29,81 @@ public sealed class ApiClient : IDisposable
 
     public AuthClient Auth => new(this);
 
+    public MeClient Me(string token) => new(this, token);
+
+    public SsoClient Sso => new(this);
+
+    public LdapClient Ldap => new(this);
+
+    public SocialClient Social => new(this);
+
+    public SocialIdentityClient SocialIdentities(string token) => new(this, token);
+
+    public IdentityProviderClient IdentityProviders(string token) => new(this, token);
+
+    public ApiTokenClient ApiTokens(string token) => new(this, token);
+
+    public ProjectClient Projects(string token) => new(this, token);
+
+    public ClassificationClient Classification(string token) => new(this, token);
+
+    public ProjectRepositoryClient ProjectRepositories(string token) => new(this, token);
+
+    public ReviewClient Reviews(string token) => new(this, token);
+
+    public PlanClient Plans(string token) => new(this, token);
+
+    public SuiteClient Suites(string token) => new(this, token);
+
+    public CaseClient Cases(string token) => new(this, token);
+
+    public UserClient Users(string token) => new(this, token);
+
+    public RoleClient Roles(string token) => new(this, token);
+
+    public RoleAssignmentClient RoleAssignments(string token) => new(this, token);
+
+    public TeamClient Teams(string token) => new(this, token);
+
+    public OrgChartClient OrgChart(string token) => new(this, token);
+
+    public AssistantClient Assistants(string token) => new(this, token);
+
+    public GranteeClient Grantees(string token) => new(this, token);
+
+    public AuditEventClient AuditEvents(string token) => new(this, token);
+
+    public IssueClient Issues(string token) => new(this, token);
+
+    /// <summary>Any method on any path, with <paramref name="token"/> (<c>string.Empty</c> for anonymous).</summary>
+    public OperationClient Operations(string token) => new(this, token);
+
     /// <summary>Paths with no operation, asked with <paramref name="token"/> (<c>string.Empty</c> for anonymous).</summary>
     public UnmappedPathClient UnmappedPaths(string token) => new(this, token);
 
     /// <summary>The trace id every request of this client carries.</summary>
     public string TraceId => traceId;
 
-    /// <summary>Over the factory's in-memory handler; the client does not own it.</summary>
+    /// <summary>
+    /// Over <paramref name="host"/>'s in-memory handler, redirects not followed: a <c>302</c> is an answer to assert,
+    /// as it is over the network to Java (plan 026 Q2).
+    /// </summary>
+    public static ApiClient ForHost(Microsoft.AspNetCore.Mvc.Testing.WebApplicationFactory<Program> host)
+    {
+        ArgumentNullException.ThrowIfNull(host);
+        return ForDotnet(host.CreateClient(new Microsoft.AspNetCore.Mvc.Testing.WebApplicationFactoryClientOptions { AllowAutoRedirect = false }));
+    }
+
+    /// <summary>
+    /// Over the factory's in-memory handler; the client does not own it. Redirects are not followed here either: RestSharp
+    /// 114 follows them itself, past the handler's <c>AllowAutoRedirect</c>, and a followed 302 would be answered by the
+    /// in-memory host whatever origin it named (plan 026 D33).
+    /// </summary>
     public static ApiClient ForDotnet(HttpClient httpClient) =>
-        new(new RestClient(httpClient, new RestClientOptions(httpClient.BaseAddress!) { ThrowOnAnyError = false }));
+        new(new RestClient(httpClient, new RestClientOptions(httpClient.BaseAddress!) { ThrowOnAnyError = false, FollowRedirects = false }));
 
     public static ApiClient ForJava(Uri baseUrl) =>
-        new(new RestClient(new RestClientOptions(baseUrl) { ThrowOnAnyError = false }));
+        new(new RestClient(new RestClientOptions(baseUrl) { ThrowOnAnyError = false, FollowRedirects = false }));
 
     /// <summary>Sends <paramref name="request"/> and returns the response whatever its status.</summary>
     public Task<RestResponse> ExecuteAsync(RestRequest request, CancellationToken cancellationToken)
@@ -50,6 +113,16 @@ public sealed class ApiClient : IDisposable
         request.AddOrUpdateHeader("traceparent", $"00-{traceId}-{spanId}-01");
         return rest.ExecuteAsync(request, cancellationToken);
     }
+
+    /// <summary>
+    /// The messages a <c>400</c>'s problem body files under <paramref name="field"/>, empty when it names none.
+    /// </summary>
+    public static IReadOnlyList<string> FieldErrors(RestResponse response, string field) =>
+        Deserialize<Tcms.Http.Contract.Problem>(response).Errors?.GetValueOrDefault(field) ?? [];
+
+    /// <summary>The fields a <c>400</c>'s problem body files errors under, in the order served; empty when it names none.</summary>
+    public static IReadOnlyList<string> ErrorFields(RestResponse response) =>
+        Deserialize<Tcms.Http.Contract.Problem>(response).Errors?.Keys.ToList() ?? [];
 
     /// <summary>
     /// The body as <typeparamref name="T"/>, refusing any member the type does not declare; a failure names

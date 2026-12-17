@@ -9,6 +9,8 @@
   <ItemGroup>
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
     <PackageReference Include="dbup-postgresql" />
+    <!-- Npgsql's spans and metrics, subscribed by AddTcmsTenancy (plan 026 O2). -->
+    <PackageReference Include="Npgsql.OpenTelemetry" />
   </ItemGroup>
   <ItemGroup>
     <!-- IIdGenerator and TcmsJson.Options: the outbox's ids and its one serializer configuration (B5). -->

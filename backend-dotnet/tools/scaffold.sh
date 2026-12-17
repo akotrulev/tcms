@@ -82,6 +82,13 @@ cd "$backend"
 echo "scaffold: migrating as tcms_owner" >&2
 ConnectionStrings__Owner="$owner" dotnet run --project src/Tcms.Server --no-launch-profile -- migrate >&2
 
+# ICompanyOwned follows RLS, not the column alone (plan 026 D10): the template reads this set.
+TCMS_SCAFFOLD_RLS_TABLES="$(docker exec -e PGPASSWORD="$owner_password" "$container" \
+    psql -h 127.0.0.1 -U tcms_owner -d tcms -tAc \
+    "SELECT string_agg(relname, ',' ORDER BY relname) FROM pg_class WHERE relnamespace = 'public'::regnamespace AND relkind IN ('r', 'p') AND relforcerowsecurity")"
+[[ -n "$TCMS_SCAFFOLD_RLS_TABLES" ]] || { echo "scaffold: no table carries FORCE ROW LEVEL SECURITY" >&2; exit 1; }
+export TCMS_SCAFFOLD_RLS_TABLES
+
 dotnet tool restore >/dev/null
 rm -rf "$work"
 table_args=()

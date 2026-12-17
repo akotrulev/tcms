@@ -720,6 +720,9 @@ OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4317 dotnet test tests/Tcms.Integra
 docker compose -f ../deploy/local/docker-compose.yml down -v
 ```
 
+- 026 B8's two signals are first emitted here (026 D46, D54): widen the smoke's test filter with
+  `|FullyQualifiedName~ReviewEndpointTests` and check the span `review.transition` (`SMOKE_SPANS`) and the metric
+  `tcms.review.transitions` as well.
 - `tcms.execution.schedule.fired` needs one real firing pass: drive `RunScheduleJob` once in the smoke run (the
   `RunScheduleFiringTests` path), never by lowering the 3-minute initial delay in committed configuration.
 - The fix loop of plan-format §5: reproduce each failure with the narrowest filter, fix it, rerun only what
@@ -1510,6 +1513,9 @@ Gate (this is the last runnable task, so it runs the whole set once more across 
   docker compose down (with -v and the .env removed only if this run created them)
 
 Traps:
+- 026 B8's two signals are first emitted here (026 D46, D54): widen the smoke's test filter with
+  `|FullyQualifiedName~ReviewEndpointTests` and check the span `review.transition` (SMOKE_SPANS) and the metric
+  tcms.review.transitions as well.
 - tcms.execution.schedule.fired needs one real firing pass: drive RunScheduleJob once in the smoke run, never by
   lowering the committed 3-minute initial delay.
 - The fix loop: reproduce each failure with the narrowest filter, fix it, rerun only what failed, then the whole

@@ -6,8 +6,8 @@ namespace Tcms.Server.UnitTests;
 
 /// <summary>
 /// The composition root registers every module's mappings with the one <see cref="TcmsDbContext"/>
-/// (plan 025 D6): the model the host builds holds the foundation's tables, filtered by company exactly
-/// where the table has a NOT NULL <c>company_id</c>. Builds the model only; nothing connects.
+/// (plan 025 D6): the model the host builds holds every module's tables, filtered by company exactly
+/// where the table is under row-level security (plan 026 D10). Builds the model only; nothing connects.
 /// </summary>
 [TestFixture]
 public sealed class TcmsModelTests
@@ -15,7 +15,7 @@ public sealed class TcmsModelTests
     private const string NeverOpened = "--ConnectionStrings:App=Host=never.invalid;Database=tcms;Username=tcms_app";
 
     [Test]
-    public async Task Should_MapTheFoundationTables_When_TheHostBuildsTheModel()
+    public async Task Should_MapEveryModulesTables_When_TheHostBuildsTheModel()
     {
         await using var app = await TcmsApp.BuildAsync([NeverOpened], CancellationToken.None);
         await using var scope = app.Services.CreateAsyncScope();
@@ -23,7 +23,16 @@ public sealed class TcmsModelTests
         var tables = scope.ServiceProvider.GetRequiredService<TcmsDbContext>().Model.GetEntityTypes()
             .Select(entity => entity.GetTableName());
 
-        Assert.That(tables, Is.EquivalentTo(new[] { "company", "audit_event", "instance_audit_event", "outbox", "attachment" }));
+        Assert.That(tables, Is.EquivalentTo(new[]
+        {
+            "company", "audit_event", "instance_audit_event", "outbox", "attachment",
+            "app_user", "user_identity", "user_social_identity", "company_membership", "company_email_domain",
+            "membership_invitation", "identity_provider", "role", "permission", "role_assignment",
+            "instance_role_assignment", "team", "team_membership", "api_token", "api_token_lookup",
+            "project", "project_settings", "project_repository", "case_status", "classification_dimension",
+            "classification_value", "review", "review_assignment", "review_comment", "review_participation",
+            "sso_login_attempt", "social_login_attempt",
+        }));
     }
 
     [Test]
@@ -36,6 +45,13 @@ public sealed class TcmsModelTests
             .Where(entity => entity.GetDeclaredQueryFilters().Any(filter => filter.Key == TcmsDbContext.CompanyFilterName))
             .Select(entity => entity.GetTableName());
 
-        Assert.That(filtered, Is.EquivalentTo(new[] { "audit_event", "outbox", "attachment" }));
+        Assert.That(filtered, Is.EquivalentTo(new[]
+        {
+            "audit_event", "outbox", "attachment",
+            "user_identity", "company_membership", "company_email_domain", "identity_provider", "role_assignment",
+            "team", "team_membership", "api_token",
+            "project", "project_settings", "project_repository", "case_status", "classification_dimension",
+            "classification_value", "review", "review_assignment", "review_comment", "review_participation",
+        }));
     }
 }
