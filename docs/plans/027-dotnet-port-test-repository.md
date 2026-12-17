@@ -6,7 +6,7 @@ steps, versions, drafts, quarantine, clone, attachments, conditions, bulk edits,
 operations this module owns answers for real on .NET, the case and suite review subjects are registered with
 `Tcms.Project`, and none of the 38 is left on the `501` stub.
 
-**Status:** B1, Q1–Q7 and B2–B7 built (2026-12-17); next: B8. `Tcms.Repository` and `Tcms.Repository.UnitTests` exist, the 19 tables are
+**Status:** B1, Q1–Q7 and B2–B8 built (2026-12-17); next: G1 (the whole plan, gated once). `Tcms.Repository` and `Tcms.Repository.UnitTests` exist, the 19 tables are
 scaffolded, and the case and suite review subjects are registered (B1 As built; D10–D12). Q1 ported the three Java suite test classes
 (141 tests, proven on Java: 141/141), removed `Awaits-027` from 026's tests and left 138 of them red on 501 on .NET (D13, D14). Q2 ported
 the four case-read classes (list, search, detail, tags: 170 tests, proven on Java: 170/170) (D15). Q3 ported the case create and update classes
@@ -14,7 +14,7 @@ the four case-read classes (list, search, detail, tags: 170 tests, proven on Jav
 draft, version, step suggestion: 131 tests, proven on Java: 131/131); on .NET `.Repository.` is 597 tests, 582 red on `NotImplemented` and 15 anonymous-401 green (D17). Q5 ported the Gherkin, feature import and bulk classes (29 + 32 + 61 = 122 tests, proven on Java: 122/122, twice); on .NET `.Repository.` is
 719 tests, 698 red on `NotImplemented` and 21 anonymous-401 green (D19), and B4's gate now carries the `PUT …/status` tests that live in the bulk class (D18). Q6 ported conditions, AI proposals and attachments (159 tests, proven on Java: 159/159; D20), after which `.Repository.&TestCategory!~Awaits` was 870 tests, 844 red on `NotImplemented` and 26 green. Q7 ported case health and the dashboard (114 + 32 = 146 tests; the dashboard proven on Java: 32/32); on .NET `.Repository.&TestCategory!~Awaits` is 1,016 tests, 989 red (`NotImplementedException("B8")` for the 114 health tests, `501` for 31 of the dashboard's) and 27 green (D21). B2 ported the six suite operations, `LifecycleLadder` and the suite services (126/126 of its filter, 87.5% branches, 158 unit tests; D23); `SuiteCompositionVersionTests` is 15 red of 16 on case endpoints until B4–B6 (D14). Unverified: that 026's `GET /projects` `caseCount` agrees with the list's total (Q2 As
 built). The Java backend at `1564e33d` and its tests are the specification. It is not edited by any task here. Plan 026 is filed; its
-starting facts held and its decisions are read, not re-decided (026 D1). B3 ported the six case reads (list, detail, versions, cross-project search, tags, step suggestions): Q2's 170 and Q4's two read classes pass on .NET with B2's suite tests, 332/332 (D24); the health columns' rendering and tally are proven only by a throwaway test until Q7's tests run at B8. B4 ported the four case writes (create, update, delete, status) and the case-condition write half (D25): the gate filter is 536/536, 365 unit tests, 89.2% branches over the files it touched. B5 ported quarantine, clone, drafts, case attachments (the first upload endpoint) and AI proposals (thirteen operations; D26), with the storage probe at host start: its five classes are 140/140, the gate filter has no red row, 418 unit tests, 82.8% branches over the files it touched; the eight `Awaits-029` `Verifies_` tests still wait on 029's doc-page endpoints. B6 ported the conditions library (list, create, edit) and the bulk edit (four operations; D27): its three classes are 82/82 and 61/61 on first run, the gate filter (every class of B2–B6) is 809/809, 528 unit tests, 88.4% branches over the files it touched; `ConditionService`'s two import-only methods were B7's. B7 ported Gherkin parse, render, the `.feature` view and `.feature` import (four operations; D28): `CaseGherkinEndpointTests` + `FeatureImportTests` are 61/61 on their first run, the gate filter (every class of B2–B7) is 870/870, 641 unit tests, 82.9% branches over the files it touched (the `GherkinBackfill` orchestration is untested until 033's verb calls it).
+starting facts held and its decisions are read, not re-decided (026 D1). B3 ported the six case reads (list, detail, versions, cross-project search, tags, step suggestions): Q2's 170 and Q4's two read classes pass on .NET with B2's suite tests, 332/332 (D24); the health columns' rendering and tally are proven only by a throwaway test until Q7's tests run at B8. B4 ported the four case writes (create, update, delete, status) and the case-condition write half (D25): the gate filter is 536/536, 365 unit tests, 89.2% branches over the files it touched. B5 ported quarantine, clone, drafts, case attachments (the first upload endpoint) and AI proposals (thirteen operations; D26), with the storage probe at host start: its five classes are 140/140, the gate filter has no red row, 418 unit tests, 82.8% branches over the files it touched; the eight `Awaits-029` `Verifies_` tests still wait on 029's doc-page endpoints. B6 ported the conditions library (list, create, edit) and the bulk edit (four operations; D27): its three classes are 82/82 and 61/61 on first run, the gate filter (every class of B2–B6) is 809/809, 528 unit tests, 88.4% branches over the files it touched; `ConditionService`'s two import-only methods were B7's. B7 ported Gherkin parse, render, the `.feature` view and `.feature` import (four operations; D28): `CaseGherkinEndpointTests` + `FeatureImportTests` are 61/61 on their first run, the gate filter (every class of B2–B7) is 870/870, 641 unit tests, 82.9% branches over the files it touched (the `GherkinBackfill` orchestration is untested until 033's verb calls it). B8 ported case health and the dashboard (D29): the recompute and its seven fact sources replace `Health/Pending/*`, the hourly `CaseHealthJob` and the two outbox handlers exist only under `Tcms:CaseHealth:Enabled`, and `GET /projects/{projectId}/dashboard` is off the stub table (202 stubbed of 310): Q7's 146 pass on their first run, the gate filter (every class of B2–B8) is 1,016/1,016, 696 unit tests, 91.1% branches over the files it touched; every `repository` ledger row is non-`pending` (`check.py --module repository --strict` ok). Unverified: the hourly job against a real company list (its pass is `CaseHealthPass`, a unit-tested seam, and no gate test advances the host's clock); `Tcms:CaseHealth:Enabled=false` through a factory host (D29 (2)).
 
 **Mode:** EXISTING — the Java backend is the behaviour authority (025 §2).
 
@@ -466,6 +466,13 @@ Reading 2, **chosen**: `Tcms.Repository.WriteTransaction.BeginAsync` begins when
 (4) *An absent or unknown `mode` / `onExisting`.* The Java bound the enums: an unknown value was Spring's `400`, an absent one the controller's. Both are one `400` here (title `That request could not be read`, `errors.mode` and `errors.onExisting`), checked before the project is looked up, so a caller with no grant who sends no mode hears about the mode first.
 (5) *`tcms.repository.feature_import.files` counts committed applies only*, once per file, `outcome` = `imported` (a row was created or updated), `refused` (every row refused) or `skipped`; a preview counts nothing (D27 (2)'s rule). `repository.gherkin.parse` is on the paste endpoint, not on each imported file (the import has `repository.feature_import.run`); neither carries step text, Gherkin source, a path or a file name.
 (6) *`GherkinBackfill` is a service with no caller.* The verb is 033's. Its decisions (`GherkinBackfillPlan`: live, already migrated, parse refusal, validation, the Background note) and the report are unit-tested; the orchestration (the candidate query, the per-project context, one transaction per case) is database-bound and runs in no gate until 033's verb is tested, so its 24 branches are 2 covered. Reading 1: a `Tcms.IntegrationTests` class for it, which is `qa-api-dotnet`'s and has no endpoint to drive; reading 2, **chosen**: leave it to 033's acceptance test and say so here.
+
+**D29 — B8's recompute: four differences (B8, 2026-12-17).**
+(1) *The fact SQL carries no `company_id = @company`.* B8's prompt and D5 say the predicate is "kept"; D5's own words are "as the Java spells it", and none of the seven statements nor the mirror's DELETE and INSERT spells it: the Java relied on the transaction's company and row-level security alone (`queries.tsv`). Reading 1: add `AND c.company_id = @company` to each, a second guard the Java never had and one parameter more per statement. Reading 2, **chosen**: the text verbatim, so each statement stays comparable with `queries.tsv` line for line; the scope's company is the RLS policy's (`CompanyConnectionInterceptor`), as for every other raw statement of the module.
+(2) *The `Enabled` switch is read when services are registered.* The Java beans were `@ConditionalOnProperty`, so with it off neither the scheduler nor the handlers exist and an event of either type is parked. `AddTcmsRepository(IConfiguration? = null)` reads `Tcms:CaseHealth:Enabled` once, now (null reads as on), and `TcmsApp` passes `builder.Configuration`. Reading 1: register always and have the job and handlers no-op when off, which keeps `UseSetting` in a factory host working but delivers the events and silently discards them, where the Java parked them. Reading 2, **chosen**. The cost: `WebApplicationFactory` settings may reach `builder.Configuration` after `AddTcmsRepository` has read it, so a test host cannot be trusted to switch it off; no test does, and `CaseHealthRegistrationTests` proves both states over an `IConfiguration`. The thresholds are options, read at run time.
+(3) *The recompute's interface takes its trigger.* Q7 declared `RecomputeAsync(ct)`; the metric's `trigger` tag needs the caller. The interface is now `RecomputeAsync(HealthTrigger, ct)` and the one-argument call is an extension that runs as `Schedule`, so no test changed. Reading 1: a second member on the interface; reading 2, **chosen**: one member, one default in one place.
+(4) *The job's period is fixed-rate, and its first interval starts in `StartAsync`.* The Java was `fixedDelay` (an hour after each pass ended); a `PeriodicTimer` ticks every hour from the first tick and drops a tick that falls during a pass, and the period is set before the pass runs so a slow pass does not move the schedule. The timer is created in `StartAsync`, not in `ExecuteAsync`: since .NET 10 `ExecuteAsync` runs off the starting thread, and a test that advanced the fake clock before the loop had started saw "two minutes" mean four.
+(5) *The hourly company loop is `CaseHealthPass`, behind an internal `ICaseHealthPass`.* `CompanyJobScope` is sealed and reads the company list from a database, so the job's timing could not be unit-tested without one (the rule: the loop is never tested through the base class with a real store). The pass is four lines over `ForEachCompanyAsync`; its success path is untested, its failure path (company list unreadable) is.
 
 ## Open questions
 
@@ -1236,6 +1243,21 @@ scripts/dotnet-port/check.py --module repository --strict`. Do not run the unfil
   The fact sources write through the scope's `TcmsDbContext` connection and transaction, and `RecomputeAsync` opens its own (D22). The four `CaseHealthRecomputeEventTests` dispatch on a host of their own: the handlers must be registered by the module, not by the test.
 - **Not in B8:** the producers of either event (028, 029).
 
+**As built (2026-12-17):**
+- `src/Tcms.Repository/Health/` (namespace `Tcms.Repository.Health`): `CaseHealthRecomputeService` (implements `ICaseHealthRecompute`; one `WriteTransaction.BeginAsync`, so a caller's transaction is joined and never nested; span `repository.health.recompute` tagged `trigger`, `cases`, company id; counter `tcms.repository.health.recomputes{trigger}` and histogram `tcms.repository.health.recompute.duration` (`s`) on commit only),
+  the six fact sources `ExecutionFacts`, `ApprovalFacts`, `ConditionDrift`, `SpecLinkage`, `OwnerStanding`, `CaseCompleteness` (each implements its Q7 interface; the Java SQL as `db.Database.ExecuteSqlAsync($"""…""")` over the scope's connection and transaction), `DocumentationFacts` (internal, no interface: `RefreshCaseDocLinksAsync` = the DELETE and the INSERT … UNION ALL),
+  `CaseHealthOptions` (`Tcms:CaseHealth`: `Enabled` true, `LongUnexecuted` 90 d, `StaleAutomation` 14 d, as `TimeSpan`s) + `CaseHealthOptionsValidator` (positive windows, `ValidateOnStart`), `HealthTrigger` (+ `Tag()`), `CaseHealthJob : BackgroundService` over `ICaseHealthPass`/`CaseHealthPass` (`CompanyJobScope.ForEachCompanyAsync` → `ICaseHealthRecompute`; no catch of its own),
+  `HealthRecomputeOnResultsChanged`/`HealthRecomputeOnLinksChanged` (`IOutboxHandler<RecomputeRequest>`, an empty module-owned record). `Health/Pending/*` is deleted. `src/Tcms.Repository/Dashboard/`: `DashboardService` (static `Health`, `Lifecycle`, `CoverageOf`, `FeatureLabels` are the pure rules), `DashboardTallies` (LINQ over `CaseSpecifications.Matching`), `DashboardEndpoints` (`MapDashboardEndpoints()` in `TcmsApp`, gate = `ProjectScope.IsVisibleAsync`, bodiless 404).
+  `AddTcmsRepository(IConfiguration? = null)`; `TcmsApp` passes `builder.Configuration`.
+- `ICaseHealthRecompute.RecomputeAsync(HealthTrigger, ct)` is the interface; the one-argument call Q7's tests make is the extension `CaseHealthRecomputeExtensions.RecomputeAsync(ct)` (runs as `Schedule`). The one edit under `tests/Tcms.IntegrationTests`: `Harness/CaseHealthBinding.Thresholds` reads `IOptions<CaseHealthOptions>` from the host.
+- Signals added: span `repository.health.recompute`; metrics `tcms.repository.health.recomputes` (`{run}`, `trigger` = `schedule`|`results_changed`|`links_changed`), `tcms.repository.health.recompute.duration` (`s`). Logs: `Debug` per recompute (case and link counts), `Debug` per pass, `Warning` when a pass fails before reaching a company. Counted on commit only, as B4–B7.
+- Tests: `Tcms.Repository.UnitTests` 641 → 696 (`Dashboard/HealthTileOrderTests` = `HealthTileOrderTest`, `Cases/RaisedSignalTests` = `RaisedSignalTest`, `Dashboard/DashboardRulesTests`, `Health/CaseHealthJobTests` on a `FakeTimeProvider`, `CaseHealthOptionsTests`, `CaseHealthRegistrationTests`, `CaseHealthRecomputeServiceTests`); `RepositoryServices.Build(IConfiguration?)`; the project references `Microsoft.Extensions.TimeProvider.Testing`.
+  `RaisedSignalTests` builds a `CaseHealth` by reflection over private setters, as the Java test did over private fields: the entity has no public factory for a bare row.
+- Gate: `dotnet build Tcms.slnx` 0 warnings; `dotnet format --verify-no-changes` clean; `Tcms.Repository.UnitTests` 696/696; `CaseHealthRecompute*` 114/114 and `DashboardEndpoint*` 32/32 on the first run; `.Repository.&TestCategory!~Awaits` 1,016/1,016 (was 27 green, 989 red); `~Outbox` 26/26; also `Tcms.Server.UnitTests` 56/56 (`stubbed 202 of 310`) and `Tcms.ArchitectureTests` 37/37.
+  Coverage (unit + the two integration classes, merged, files B8 touched): 91.1% branches (62 of 68); weakest `CaseHealthJob` 1 of 2, `DashboardService` 15 of 16. `check.py --module repository --strict`: 547 rows, 0 pending (431 ported, 56 generated, 19 scaffolded, 41 dropped).
+- Not verified: the job's real `CaseHealthPass` against a company list (no gate test advances a host's clock); `Enabled=false` through a factory host (D29 (2)); the telemetry smoke (G1).
+- Divergences: D29.
+
 ### G1 — The whole plan, gated once
 
 **Stack:** `be` · **Agent:** `be-dotnet`
@@ -1340,69 +1362,9 @@ What runs together: nothing. Every task shares one solution and one build tree, 
 | B8 | `be` | `be-dotnet` | B7 | — | ~130k |
 | G1 | `be` | `be-dotnet` | B8 | — | ~125k |
 
-B1, Q1–Q7, B2, B3, B4, B5, B6 and B7 have landed; every prompt below is live.
+B1, Q1–Q7 and B2–B8 have landed; every prompt below is live.
 
 ---
-
-### B8 — Case health, its job and handlers, and the dashboard (be-dotnet, be)
-
-````
-Depends on: B7
-Agent: be-dotnet · Stack: be
-
-You are `be-dotnet`. Task B8 of docs/plans/027-dotnet-port-test-repository.md: case health (the recompute, its
-hourly job and its two event handlers) and the project dashboard; then every repository ledger row is done.
-
-Read, in this order:
-1. CLAUDE.md, then docs/agent-context/be-dotnet.md ("Tenancy B5": the outbox and CompanyJobScope).
-2. .claude/rules/be-dotnet/dotnet-jobs.md.
-3. This plan: §3 (the ports table, B8's operation), §4 (B8's signals), D5, D6, task B8, B7's As built, Q7's As built
-   (the health seam it left), and "Close-out — every task". Plan 025 D36.
-4. backend-dotnet/src/Tcms.Tenancy/Jobs/CompanyJobScope.cs, src/Tcms.Tenancy/Outbox/OutboxEvents.cs.
-5. Q7's tests.
-6. The Java, as you port each: backend/src/main/java/com/tcms/repository/CaseHealthRecomputeService, ExecutionFacts,
-   ApprovalFacts, ConditionDrift, SpecLinkage, OwnerStanding, CaseCompleteness, DocumentationFacts, CaseHealth,
-   CaseFlake, CaseDocLink, CaseHealthScheduler, HealthRecomputeOnResultsChanged, HealthRecomputeOnLinksChanged,
-   CaseHealthProperties, DashboardService, DashboardTallies, DashboardController, DashboardView; unit tests
-   HealthTileOrderTest, RaisedSignalTest.
-
-Deliverable: Q7's tests pass on .NET. GET /projects/{projectId}/dashboard is ported and off the stub table. The
-recompute and its fact sources implement Q7's seven interfaces in src/Tcms.Repository/Health/ and replace Health/Pending/*
-(delete it); CaseHealthBinding.Thresholds (tests/Tcms.IntegrationTests/Harness) is bound to CaseHealthOptions, the one edit under tests/. CaseHealthJob : BackgroundService runs
-CompanyJobScope.ForEachCompanyAsync on a PeriodicTimer over the injected TimeProvider (2 min, then hourly);
-the execution.results_changed and documentation.links_changed handlers are registered with
-services.AddOutboxHandler<…>(OutboxEvents.ResultsChanged / DocLinksChanged); the job and both handlers exist only
-when Tcms:CaseHealth:Enabled is true (default); CaseHealthOptions binds the thresholds and validates on start.
-Tcms.Repository.UnitTests ports HealthTileOrderTest and RaisedSignalTest and tests the job on FakeTimeProvider.
-Span repository.health.recompute; metrics tcms.repository.health.recomputes (trigger),
-tcms.repository.health.recompute.duration (s). `check.py --module repository --strict` passes.
-
-Traps:
-- D22: fact sources write through the scope's TcmsDbContext connection and transaction (the tests call one statement inside a
-  transaction of their own); ICaseHealthRecompute.RecomputeAsync opens its own. The Pending handler Q7 registered for both
-  events is replaced by AddOutboxHandler<…> under Tcms:CaseHealth:Enabled, and an event with no handler goes DEAD.
-- The 14 fact queries stay SQL from queries.tsv (ApprovalFacts.java:108, CaseCompleteness.java:162,
-  ConditionDrift.java:121, DocumentationFacts.java:120/222/224, ExecutionFacts.java:204/332, OwnerStanding.java:141,
-  SpecLinkage.java:176), company_id = @company kept (D5).
-- B7's `Tcms.Repository.WriteTransaction.BeginAsync(db, ct)` begins a transaction or joins the open one (D28 (2)); use it for the recompute's own transaction, so a caller's transaction is joined and never nested (EF throws on nested `BeginTransactionAsync`).
-- The per-company catch is CompanyJobScope's (025 D36); do not add one. A handler's payload is read into this
-  module's own type.
-- .NET 10's BackgroundService runs ExecuteAsync off-thread: tests await ExecuteTask.WaitAsync(timeout).
-- The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the
-  gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
-  wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
-
-Gate (own tests): from backend-dotnet/, `dotnet build Tcms.slnx`, `dotnet format Tcms.slnx --verify-no-changes`,
-`dotnet test tests/Tcms.Repository.UnitTests`, `dotnet test tests/Tcms.IntegrationTests --filter
-"FullyQualifiedName~.Repository.&TestCategory!~Awaits"` (all green), `dotnet test tests/Tcms.IntegrationTests
---filter "FullyQualifiedName~Outbox"`, the coverage floor over the files B8 touched, from the repo root `uv run
-scripts/dotnet-port/check.py --module repository --strict`. Do not run the unfiltered suite.
-
-Not in B8: the producers of either event (028, 029).
-
-Commit: `feat(dotnet): case health, its job and handlers, dashboard (027 B8)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### G1 — The whole plan, gated once (be-dotnet, be)
 
@@ -1449,7 +1411,12 @@ Traps:
   wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
 - `dotnet test` takes one project per call (MSB1008).
 - The health metrics need the job or a handler to run during the smoke: the integration run records
-  execution.results_changed, so tcms.repository.health.recomputes has a series.
+  execution.results_changed and documentation.links_changed (Q7's event tests), so tcms.repository.health.recomputes has
+  series for `results_changed` and `links_changed`, and for `schedule` (the direct calls), and
+  tcms.repository.health.recompute.duration (a histogram, unit s) has points. The hourly CaseHealthJob never fires on
+  the hosts' fake clock, so the smoke does not prove it (B8 D29 (5)).
+- B8 left every `repository` ledger row non-pending and `ContractRouteTableTests` at 202 stubbed of 310: G1 confirms
+  both and does not re-derive them. The `Tcms:CaseHealth:Enabled=false` path is unit-tested only (B8 D29 (2)).
 
 Filing duty: G1 is the last task (Documentation task: none). When its prompt block is deleted, it files the plan.
 

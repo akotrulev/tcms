@@ -19,11 +19,12 @@ namespace Tcms.Repository.UnitTests;
 /// </summary>
 internal static class RepositoryServices
 {
-    public static ServiceProvider Build()
+    public static ServiceProvider Build(IConfiguration? configuration = null)
     {
         var services = new ServiceCollection();
         services.AddSingleton(Options.Create(new TcmsConnectionStrings { App = "Host=never.invalid;Database=tcms;Username=tcms_app" }));
-        services.AddSingleton<IConfiguration>(new ConfigurationBuilder().Build());
+        configuration ??= new ConfigurationBuilder().Build();
+        services.AddSingleton(configuration);
         services.AddSingleton<ILoggerFactory>(NullLoggerFactory.Instance);
         services.AddSingleton(typeof(ILogger<>), typeof(Logger<>));
         services.AddSingleton(TimeProvider.System);
@@ -35,7 +36,7 @@ internal static class RepositoryServices
         services.AddScoped(_ => Substitute.For<ITeamDirectory>());
         services.AddScoped(_ => Substitute.For<IProjectMemberDirectory>());
         services.AddTcmsProject();
-        services.AddTcmsRepository();
+        services.AddTcmsRepository(configuration);
         return services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true });
     }
 }

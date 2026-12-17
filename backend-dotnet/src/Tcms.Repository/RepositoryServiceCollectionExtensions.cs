@@ -1,14 +1,16 @@
-using System.Text.Json;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Options;
 using Tcms.Project;
 using Tcms.Repository.Attachments;
 using Tcms.Repository.Bulk;
 using Tcms.Repository.Cases;
 using Tcms.Repository.Conditions;
 using Tcms.Repository.Features;
+using Tcms.Repository.Dashboard;
 using Tcms.Repository.Health;
-using Tcms.Repository.Health.Pending;
 using Tcms.Repository.Lifecycle;
 using Tcms.Repository.Proposals;
 using Tcms.Repository.Suites;
@@ -21,11 +23,13 @@ public static class RepositoryServiceCollectionExtensions
     /// <summary>
     /// Adds the Java <c>repository</c> module: its nineteen mappings on <c>TcmsDbContext</c>'s model and the case and suite
     /// <see cref="IReviewSubjectDirectory"/> implementations <c>Tcms.Project</c> resolves as <c>IEnumerable&lt;T&gt;</c>.
-    /// The case-health recompute and its six fact sources are <c>Pending*</c> (<see cref="NotImplementedException"/> "B8", plan 027 Q7), and the two
-    /// events that ask for a recompute (<c>execution.results_changed</c>, <c>documentation.links_changed</c>) are claimed by
-    /// <see cref="PendingHealthRecomputeHandler"/>, until B8 registers the real ones.
     /// </summary>
-    public static IServiceCollection AddTcmsRepository(this IServiceCollection services)
+    /// <param name="services">The collection.</param>
+    /// <param name="configuration">
+    /// Read once, now, for <c>Tcms:CaseHealth:Enabled</c> (default <c>true</c>): the hourly <see cref="CaseHealthJob"/> and the two handlers of
+    /// <c>execution.results_changed</c> and <c>documentation.links_changed</c> exist only when it is on, as the Java beans did. Null reads as on.
+    /// </param>
+    public static IServiceCollection AddTcmsRepository(this IServiceCollection services, IConfiguration? configuration = null)
     {
         services.RegisterModule(typeof(RepositoryServiceCollectionExtensions).Assembly);
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IReviewSubjectDirectory, CaseReviewSubjects>());
@@ -70,15 +74,26 @@ public static class RepositoryServiceCollectionExtensions
         services.AddScoped<CrossProjectSearchService>();
         services.AddScoped<FeatureImportService>();
         services.AddScoped<GherkinBackfill>();
-        services.TryAddScoped<ICaseHealthRecompute, PendingCaseHealthRecompute>();
-        services.TryAddScoped<IExecutionFacts, PendingExecutionFacts>();
-        services.TryAddScoped<IApprovalFacts, PendingApprovalFacts>();
-        services.TryAddScoped<IConditionDrift, PendingConditionDrift>();
-        services.TryAddScoped<ISpecLinkage, PendingSpecLinkage>();
-        services.TryAddScoped<IOwnerStanding, PendingOwnerStanding>();
-        services.TryAddScoped<ICaseCompleteness, PendingCaseCompleteness>();
-        services.AddOutboxHandler<JsonElement, PendingHealthRecomputeHandler>(OutboxEvents.ResultsChanged);
-        services.AddOutboxHandler<JsonElement, PendingHealthRecomputeHandler>(OutboxEvents.DocLinksChanged);
+        services.AddScoped<ICaseHealthRecompute, CaseHealthRecomputeService>();
+        services.AddScoped<IExecutionFacts, ExecutionFacts>();
+        services.AddScoped<IApprovalFacts, ApprovalFacts>();
+        services.AddScoped<IConditionDrift, ConditionDrift>();
+        services.AddScoped<ISpecLinkage, SpecLinkage>();
+        services.AddScoped<IOwnerStanding, OwnerStanding>();
+        services.AddScoped<ICaseCompleteness, CaseCompleteness>();
+        services.AddScoped<DocumentationFacts>();
+        services.AddScoped<DashboardTallies>();
+        services.AddScoped<DashboardService>();
+        services.AddOptions<CaseHealthOptions>().BindConfiguration(CaseHealthOptions.SectionName).ValidateOnStart();
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IValidateOptions<CaseHealthOptions>, CaseHealthOptionsValidator>());
+        if (configuration?.GetValue(CaseHealthOptions.EnabledKey, true) ?? true)
+        {
+            services.AddSingleton<ICaseHealthPass, CaseHealthPass>();
+            services.AddHostedService<CaseHealthJob>();
+            services.AddOutboxHandler<RecomputeRequest, HealthRecomputeOnResultsChanged>(OutboxEvents.ResultsChanged);
+            services.AddOutboxHandler<RecomputeRequest, HealthRecomputeOnLinksChanged>(OutboxEvents.DocLinksChanged);
+        }
+
         return services;
     }
 }

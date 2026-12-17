@@ -12,6 +12,7 @@ using Tcms.Repository;
 using Tcms.Repository.Attachments;
 using Tcms.Repository.Cases;
 using Tcms.Repository.Conditions;
+using Tcms.Repository.Dashboard;
 using Tcms.Repository.Features;
 using Tcms.Repository.Proposals;
 using Tcms.Repository.Suites;
@@ -45,7 +46,7 @@ public static class TcmsApp
         builder.Services.AddTcmsProject();
         builder.Services.AddTcmsIdentity();
         builder.Services.AddTcmsAuth();
-        builder.Services.AddTcmsRepository();
+        builder.Services.AddTcmsRepository(builder.Configuration);
         builder.Services.AddTcmsProvisioning();
         builder.Services.AddHealthChecks().AddCheck<DatabaseHealthCheck>(DatabaseHealthCheck.Name);
         builder.Services.Configure<RouteHandlerOptions>(options => options.ThrowOnBadRequest = true);
@@ -87,6 +88,7 @@ public static class TcmsApp
             .MapCrossProjectSearchEndpoints()
             .MapTagEndpoints()
             .MapStepSuggestionEndpoints()
+            .MapDashboardEndpoints()
             .MapFeatureImportEndpoints()
             .MapContractStubs(await ContractDocument.LoadEmbeddedAsync(cancellationToken));
         return app;

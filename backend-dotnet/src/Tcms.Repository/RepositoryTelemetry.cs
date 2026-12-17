@@ -61,6 +61,15 @@ internal static class RepositoryTelemetry
     /// <summary><c>PREVIEW</c> or <c>APPLY</c>.</summary>
     public const string ImportMode = "mode";
 
+    /// <summary>One whole-company case-health recompute; tagged with <see cref="Trigger"/> and the number of <see cref="Cases"/> written. No case id, title or signal name.</summary>
+    public const string HealthRecomputeSpan = "repository.health.recompute";
+
+    /// <summary>What asked for the recompute: <c>schedule</c>, <c>results_changed</c> or <c>links_changed</c>.</summary>
+    public const string Trigger = "trigger";
+
+    /// <summary>How many cases a recompute wrote.</summary>
+    public const string Cases = "cases";
+
     private static readonly ModuleTelemetry Module = TcmsTelemetry.For("Repository");
 
     /// <summary>Cases created, updated, deleted or moved, by <see cref="Operation"/>; a refused or replayed write is not counted, since nothing was written.</summary>
@@ -88,6 +97,14 @@ internal static class RepositoryTelemetry
     /// </summary>
     public static readonly Counter<long> FeatureImportFiles = Module.Meter.CreateCounter<long>(
         "tcms.repository.feature_import.files", "{file}", "Files in committed .feature imports, by outcome.");
+
+    /// <summary>Whole-company recomputes that committed, by <see cref="Trigger"/>.</summary>
+    public static readonly Counter<long> HealthRecomputes = Module.Meter.CreateCounter<long>(
+        "tcms.repository.health.recomputes", "{run}", "Case-health recomputes, by trigger.");
+
+    /// <summary>How long a committed recompute took, in seconds, by <see cref="Trigger"/>.</summary>
+    public static readonly Histogram<double> HealthRecomputeDuration = Module.Meter.CreateHistogram<double>(
+        "tcms.repository.health.recompute.duration", "s", "Duration of case-health recomputes, in seconds.");
 
     public static ActivitySource Source => Module.Source;
 }

@@ -2,7 +2,7 @@
 # be-dotnet — orientation cache
 
 **Last verified:** 2026-12-17
-**Baseline commit:** `68c1c70c` (plan 026 filed) + plan 027 B1, Q1–Q7, B2, B3, B4, B5, B6 and B7 (queue-committed after it)
+**Baseline commit:** `68c1c70c` (plan 026 filed) + plan 027 B1, Q1–Q7, B2, B3, B4, B5, B6, B7 and B8 (queue-committed after it)
 **Fingerprints (sha256, first 12):** `backend-dotnet/global.json` d0f5d4db736c ·
 `backend-dotnet/Directory.Build.props` dcd495929003 · `backend-dotnet/Directory.Packages.props` 89a8e06756e6
 
@@ -217,6 +217,13 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
     `FeatureImportEndpoints` (`MapFeatureImportEndpoints()`; `Respond` is the one outcome→status map), `GherkinBackfill` (+ `GherkinBackfillPlan`, `GherkinBackfillReport`: service only, 033 owns the verb; its orchestration is untested). The paste endpoints are `Cases/CaseEndpoints.Gherkin.cs` (`MapGherkin`; body read by hand, `text/plain` only, 256 KiB + 1 cap, 415 for JSON). Fixture `tests/Tcms.Repository.UnitTests/Features/Gherkin/everything.feature` is copied to the output directory.
   - **`WriteTransaction.BeginAsync(db, ct)`** (B7, `src/Tcms.Repository/`): begin-or-join. Every write service that an import composes opens through it; EF throws on a nested `BeginTransactionAsync`, and a joined `RollbackAsync` throws (let the exception reach the owner). A new write service that may run inside another's transaction must use it, not `db.Database.BeginTransactionAsync`.
   - Signals (B7): spans `repository.gherkin.parse`, `repository.feature_import.run`; counter `tcms.repository.feature_import.files{outcome}` (committed applies only, D28 (5)). `FeatureImportBody.Mode/OnExisting` are strings so an absent value is a 400 and not a default (`ImportInput.From`); a contract type named `ImportInput` also exists in `Tcms.Http.Contract` (alias in tests).
+- Plan 027 B8, same module: `Health/` and `Dashboard/` (namespaces `Tcms.Repository.Health`, `.Dashboard`):
+  - `CaseHealthRecomputeService : ICaseHealthRecompute` (`RecomputeAsync(HealthTrigger, ct)`; the one-argument call is the extension `CaseHealthRecomputeExtensions`, = `Schedule`) runs eight steps in one `WriteTransaction`. The seven fact sources are internal scoped classes over `db.Database.ExecuteSqlAsync($"""…""")`, the Java SQL verbatim: no `company_id` predicate, RLS is the company (D29 (1)).
+    `DocumentationFacts` (no interface) rewrites the `case_doc_link` mirror before `SpecLinkage` reads it. Signals: span `repository.health.recompute` (`trigger`, `cases`), `tcms.repository.health.recomputes{trigger}`, `…recompute.duration` (s); committed runs only.
+  - `CaseHealthOptions` (`Tcms:CaseHealth`: `Enabled`, `LongUnexecuted` 90 d, `StaleAutomation` 14 d, TimeSpans, `90.00:00:00` not ISO) + validator. `AddTcmsRepository(IConfiguration? = null)` reads `Enabled` at registration: off removes `CaseHealthJob`, `CaseHealthPass` and both `AddOutboxHandler<RecomputeRequest, …>`s (a factory host's `UseSetting` may arrive too late for it, D29 (2)).
+    `CaseHealthJob` creates its `PeriodicTimer` (2 min, then `Interval` 1 h set before each pass) in `StartAsync`, because .NET 10 starts `ExecuteAsync` off-thread; it calls `ICaseHealthPass` (`CaseHealthPass` = `CompanyJobScope.ForEachCompanyAsync`), the seam a unit test fakes.
+  - Dashboard: `DashboardService` (pure statics `Health`, `Lifecycle`, `CoverageOf`, `FeatureLabels`), `DashboardTallies` (LINQ subqueries over `CaseSpecifications.Matching`), `DashboardEndpoints`. Contract `DashboardTile.Filter`/`Segments.Filter` are `object`: the service gives `Dictionary<string, object>`; `RecentActivity.Date` is a midnight-UTC `DateTimeOffset` the generated converter writes as `yyyy-MM-dd`.
+  - Unit tests `RepositoryServices.Build(IConfiguration?)`; `Tcms.Repository.UnitTests` references the TimeProvider.Testing package. `CaseHealthBinding.Thresholds` (integration harness) reads `IOptions<CaseHealthOptions>`.
 - `tools/Tcms.ContractGen` (console); `tools/Tcms.Scaffold` + `tools/scaffold.sh` (B4, below); tests: `Tcms.ContractGen.Tests`, `Tcms.ArchitectureTests`,
   `Tcms.Http.UnitTests`, `Tcms.Server.UnitTests`, `Tcms.Tenancy.UnitTests`, `Tcms.Storage.UnitTests` (B6).
 - `backend-dotnet/port/` and `scripts/dotnet-port/` belong to T1 (`tooling-engineer`).
@@ -338,7 +345,8 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   empty branch wait for B4–B6.
 - `LifecycleLadder`'s Java sixteen-pair table: exactly seven pairs ask the approve key (every move from APPROVED, and every move to it).
 
-- A Q2 list/search test never seeds `case_health` flags, so a case-health read with data is proven only by Q7's tests (run at B8); `Seed.CaseHealthResultAsync` writes the last-result columns only.
+- A Q2 list/search test never seeds `case_health` flags: a case-health read with data is proven by Q7's tests (green since B8); `Seed.CaseHealthResultAsync` writes the last-result columns only.
+- Coverage of an in-process integration run: the cobertura file had zero hits for every `src` assembly on one run and full hits on the next (same command). Re-run it before believing 0%; check the `hits` sum per package.
 
 ## Session log
 - 2026-12-16 · BUILD (025 B1) · created the solution, analyzers, ContractGen and the two test projects.
@@ -365,3 +373,4 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
 - 2026-12-17 · BUILD (027 B5) · quarantine, clone, drafts, case attachments (first upload endpoint), AI proposals (13 ops), `StorageRootProbe` at host start (reverses 025 D37); B5 classes 140/140, 418 unit tests; 82.8% branches over B5's files (`AiProposalDecisionService` 63%: claim paths wait on 029).
 - 2026-12-17 · BUILD (027 B6) · conditions library (list, create, edit; `ConditionLibrary` extended) and bulk edits (`Bulk/`: closed `BulkCommand`/`BulkVerdict`, pure parse and verdict rules, one-transaction commit with versions for authored changes); Condition 82/82, Bulk 61/61, gate filter 809/809, 528 unit tests; 88.4% branches over B6's files; import-only `ConditionService` methods left to B7 (D27).
 - 2026-12-17 · BUILD (027 B7) · Gherkin parse, render, `.feature` view and import (4 ops, `Features/`, `WriteTransaction`, `Gherkin` 43.1.1, D28); CaseGherkin + FeatureImport 61/61 first run, gate filter 870/870, 641 unit tests; 82.9% branches over B7's files (`GherkinBackfill` orchestration untested until 033); 43 ledger rows moved off pending.
+- 2026-12-17 · BUILD (027 B8) · case health (recompute + seven SQL fact sources, hourly job, two outbox handlers under `Tcms:CaseHealth:Enabled`, options) and the dashboard (1 op, 202 stubbed left); Q7 146/146 first run, gate filter 1016/1016, 696 unit tests; 91.1% branches over B8's files; repository ledger 0 pending (D29).
