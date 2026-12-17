@@ -30,6 +30,7 @@ public static class ProjectServiceCollectionExtensions
         services.AddScoped<ProjectService>();
         services.AddScoped<ProjectWriteService>();
         services.AddScoped<ProjectConfigurationService>();
+        services.AddScoped<IProjectClassification, ProjectClassification>();
         services.AddScoped<ClassificationValueWriteService>();
         services.AddScoped<ProjectSettingsService>();
         services.AddScoped<ProjectRepoService>();

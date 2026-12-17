@@ -29,6 +29,19 @@ public sealed class ProblemResultsTests
     }
 
     [Test]
+    public void Should_CarryTitleAndDetailWithNoErrors_When_ABadRequestNamesNoField()
+    {
+        var body = ProblemJson.Serialize(ProblemResults.BadRequest("Name something to search for", "Search by text with q.").Problem);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(body.GetProperty("status").GetInt32(), Is.EqualTo(400));
+            Assert.That(body.GetProperty("title").GetString(), Is.EqualTo("Name something to search for"));
+            Assert.That(ProblemJson.MemberNames(body), Is.EqualTo(new[] { "type", "title", "status", "detail" }));
+        });
+    }
+
+    [Test]
     public void Should_NamePermissionAndScope_When_ForbiddenForAMissingKey()
     {
         var body = ProblemJson.Serialize(

@@ -2,7 +2,7 @@
 # be-dotnet — orientation cache
 
 **Last verified:** 2026-12-17
-**Baseline commit:** `68c1c70c` (plan 026 filed) + plan 027 B1, Q1–Q7 and B2 (queue-committed after it)
+**Baseline commit:** `68c1c70c` (plan 026 filed) + plan 027 B1, Q1–Q7, B2 and B3 (queue-committed after it)
 **Fingerprints (sha256, first 12):** `backend-dotnet/global.json` d0f5d4db736c ·
 `backend-dotnet/Directory.Build.props` dcd495929003 · `backend-dotnet/Directory.Packages.props` 8891a0ad42da
 
@@ -177,6 +177,14 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
     (the transaction rolls back on dispose) and answers `SuiteWrite.Stale` → `ProblemResults.Stale("suite")`. Span `repository.suite.write` via `RepositoryTelemetry`.
   - `Tcms.Repository.UnitTests`' `RepositoryServices` registers `AddTcmsProject()` over `IProjectAccess`/`IPeopleDirectory`/`ITeamDirectory` substitutes.
   - `Tcms.Http.Contract.Suite` is the wire view and collides with `Persistence.Suite` (alias `SuiteEntity`/`SuiteView`); `Condition` and `ReviewSubjectType` collide too.
+- Plan 027 B3, `src/Tcms.Repository/Cases/` (namespace `Tcms.Repository.Cases`), scoped in `AddTcmsRepository()`; `MapCaseEndpoints`/`MapCrossProjectSearchEndpoints`/`MapTagEndpoints`/`MapStepSuggestionEndpoints` in `TcmsApp`:
+  - `CaseEndpoints` is a `static partial class` (D7): `CaseEndpoints.cs` calls `MapReads`; B4+ add their own `Map…` part and call it. Query binding is `[AsParameters]` records (`CaseListParameters`, `CaseSearchParameters`) → `CaseQuery`/`CrossProjectSearchQuery`.
+  - One predicate: `db.Matching(request, scope)` (extension, `CaseSpecifications`) → `.OrderedBy(db, sort)` (`CaseSort`); `CaseSearch` runs page, total, `TallyAsync(FacetColumn)` and `TallyHealthAsync` over it. Subqueries are captured `IQueryable`s tested with `Contains`, never a join. `CaseScope` guards its own contradictions.
+  - Rendering: `CaseSummaries` (list rows, four queries) → `CaseRenderer` (detail) with `CaseConditions.ForCaseAsync` (read half) and `CaseClassifications.LiveValueIdsOfAsync`; people through `CaseOwners.ResolveAsync` → `PeopleIndex[Guid?]` (null-tolerant). `CaseDetailService.LiveInProjectAsync(db, projectId, caseId)` is the one live-case-in-project read. `LiveSuites.OfProjectAsync`. `Wire.Instant(DateTime)` for `timestamptz`.
+  - The gate is `ProjectScope` (`IsVisibleAsync`, `VisibleProjectsAsync`), not `RequirePermission` (reads answer a bodiless 404). `Tcms.Project.IProjectClassification.VocabularyAsync(projectId)` is the ungated vocabulary port; `ProblemResults.BadRequest(title, detail)` exists.
+  - `HealthSignals` (Java order; each column an `Expression<Func<CaseHealth,bool>>`; `Rank`, `AnyOf`), `CaseHealth.Behaviour.cs` (`Signals()`, `LastResult()`, pure `ResultOf`). The contract `HealthSignal` enum's declared order is NOT the Java's.
+  - Span `repository.case.search` (`RepositoryTelemetry.CaseSearchSpan`, tag `scope`). Not ported by B3 and left to B4: `CaseVersions`, `CaseSteps`, `CaseTags`, `CaseClassifications.reconcile`; B6: `CaseConditions` opt-outs/reconcile (D24).
+  - Unit-testing a composed query: `CaseSql.Of(db => …)` (`tests/Tcms.Repository.UnitTests/Cases/`) → `ToQueryString()`; the text shows `@param` names and the WHERE clause, and the select list always names `search_vector`, so assert on the text after `WHERE`.
 - `tools/Tcms.ContractGen` (console); `tools/Tcms.Scaffold` + `tools/scaffold.sh` (B4, below); tests: `Tcms.ContractGen.Tests`, `Tcms.ArchitectureTests`,
   `Tcms.Http.UnitTests`, `Tcms.Server.UnitTests`, `Tcms.Tenancy.UnitTests`, `Tcms.Storage.UnitTests` (B6).
 - `backend-dotnet/port/` and `scripts/dotnet-port/` belong to T1 (`tooling-engineer`).
@@ -298,6 +306,8 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   empty branch wait for B4–B6.
 - `LifecycleLadder`'s Java sixteen-pair table: exactly seven pairs ask the approve key (every move from APPROVED, and every move to it).
 
+- A Q2 list/search test never seeds `case_health` flags, so a case-health read with data is proven only by Q7's tests (run at B8); `Seed.CaseHealthResultAsync` writes the last-result columns only.
+
 ## Session log
 - 2026-12-16 · BUILD (025 B1) · created the solution, analyzers, ContractGen and the two test projects.
 - 2026-12-16 · BUILD (025 B2) · error envelope, JSON, ids, health, verbs, 310 contract stubs; two test projects.
@@ -318,3 +328,4 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
 - 2026-12-17 · GATE (026 G1) · 1298 unit, 903/904 integration (D47 red), 603 BothBackends on Java; 83.2% branches over 372 files; smoke OK but B8's two (028); compose secrets; plan filed.
 - 2026-12-17 · BUILD (027 B1) · Tcms.Repository + unit project, 19 tables scaffolded, case/suite review subjects; Awaits-027 4/7 green (3 wait on B2/B6/028, plan D10); 39 unit tests.
 - 2026-12-17 · BUILD (027 B2) · six suite operations, `SuiteVersions`/`SuiteMembership` (4 native queries)/`LifecycleLadder`, `ProjectScope` gate (D23); suite filter 126/126, review filter 30/30; 158 unit tests; 87.5% branches.
+- 2026-12-17 · BUILD (027 B3) · six case reads (list, detail, versions, cross-project search, tags, step suggestions), `Cases/` read half, `IProjectClassification`; gate filter 332/332, 252 unit tests; 87.9% branches; write halves of versions/steps/tags left to B4 (D24).

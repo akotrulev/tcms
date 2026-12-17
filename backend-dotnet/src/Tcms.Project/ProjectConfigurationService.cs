@@ -62,7 +62,7 @@ internal sealed class ProjectConfigurationService(TcmsDbContext db, ProjectGate 
         return new ValueView(value.Color, value.Id, value.Name, value.ParentId, value.Path.ToString());
     }
 
-    private async Task<IReadOnlyList<DimensionView>> ClassificationOfAsync(Guid projectId, CancellationToken cancellationToken)
+    internal async Task<IReadOnlyList<DimensionView>> ClassificationOfAsync(Guid projectId, CancellationToken cancellationToken)
     {
         var dimensions = await ClassificationDimensions.ForProject(db, projectId).AsNoTracking().ToListAsync(cancellationToken);
         if (dimensions.Count == 0)

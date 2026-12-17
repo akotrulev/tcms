@@ -1379,9 +1379,9 @@ com.tcms.repository.CaseAttachmentService.Outcome.Invalid	repository	pending
 com.tcms.repository.CaseAttachmentService.Outcome.Attached	repository	pending		
 com.tcms.repository.CaseAttachmentService.Outcome.Deleted	repository	pending		
 com.tcms.repository.CaseAttachmentService.Download	repository	pending		
-com.tcms.repository.CaseAttachmentView	repository	pending		
+com.tcms.repository.CaseAttachmentView	repository	generated	Tcms.Http.Contract.Attachment	(027 B3)
 com.tcms.repository.CaseAutomationTag	repository	scaffolded	Tcms.Repository.Persistence.CaseAutomationTag	mapping scaffolded (027 B1); behaviour is B2-B8's, in a partial beside it
-com.tcms.repository.CaseAutomationTagRepository	repository	pending		
+com.tcms.repository.CaseAutomationTagRepository	repository	dropped		its one query is in CaseRenderer (027 B3)
 com.tcms.repository.CaseBulkService	repository	pending		
 com.tcms.repository.CaseBulkService.Outcome	repository	pending		
 com.tcms.repository.CaseBulkService.Outcome.NotFound	repository	pending		
@@ -1392,7 +1392,7 @@ com.tcms.repository.CaseBulkService.Context	repository	pending
 com.tcms.repository.CaseClassification	repository	scaffolded	Tcms.Repository.Persistence.CaseClassification	mapping scaffolded (027 B1); behaviour is B2-B8's, in a partial beside it
 com.tcms.repository.CaseClassificationId	repository	dropped		EF composite key
 com.tcms.repository.CaseClassificationRepository	repository	pending		
-com.tcms.repository.CaseClassifications	repository	pending		
+com.tcms.repository.CaseClassifications	repository	ported	Tcms.Repository.Cases.CaseClassifications	read half (liveValueIdsOf); the reconcile is B4's (027 B3)
 com.tcms.repository.CaseCloneRequest	repository	pending		
 com.tcms.repository.CaseCloneService	repository	pending		
 com.tcms.repository.CaseCloneService.Outcome	repository	pending		
@@ -1407,11 +1407,11 @@ com.tcms.repository.CaseConditionInput	repository	generated	Tcms.Http.Contract.C
 com.tcms.repository.CaseConditionOptout	repository	scaffolded	Tcms.Repository.Persistence.CaseConditionOptout	mapping scaffolded (027 B1); behaviour is B2-B8's, in a partial beside it
 com.tcms.repository.CaseConditionOptoutId	repository	dropped		EF composite key
 com.tcms.repository.CaseConditionOptoutRepository	repository	pending		
-com.tcms.repository.CaseConditionRefView	repository	pending		
+com.tcms.repository.CaseConditionRefView	repository	generated	Tcms.Http.Contract.CaseConditionRef	(027 B3)
 com.tcms.repository.CaseConditionRepository	repository	pending		
-com.tcms.repository.CaseConditions	repository	pending		
+com.tcms.repository.CaseConditions	repository	ported	Tcms.Repository.Cases.CaseConditions	read half (forCase); reconcile and opt-outs are B4's and B6's (027 B3)
 com.tcms.repository.CaseConditions.Reaching	repository	pending		
-com.tcms.repository.CaseConditions.Resolved	repository	pending		
+com.tcms.repository.CaseConditions.Resolved	repository	ported	Tcms.Repository.Cases.CaseConditions.Resolved	(027 B3)
 com.tcms.repository.CaseController	repository	pending		
 com.tcms.repository.CaseCreateService	repository	pending		
 com.tcms.repository.CaseCreateService.Outcome	repository	pending		
@@ -1426,7 +1426,7 @@ com.tcms.repository.CaseDeleteService.Outcome.NotFound	repository	pending
 com.tcms.repository.CaseDeleteService.Outcome.Forbidden	repository	pending		
 com.tcms.repository.CaseDeleteService.Outcome.NotTheAuthor	repository	pending		
 com.tcms.repository.CaseDeleteService.Outcome.Deleted	repository	pending		
-com.tcms.repository.CaseDetailService	repository	pending		
+com.tcms.repository.CaseDetailService	repository	ported	Tcms.Repository.Cases.CaseDetailService	findOne; parseGherkin and renderGherkin are B7's (027 B3)
 com.tcms.repository.CaseDocLink	repository	scaffolded	Tcms.Repository.Persistence.CaseDocLink	mapping scaffolded (027 B1); behaviour is B2-B8's, in a partial beside it
 com.tcms.repository.CaseDocLinkRepository	repository	pending		
 com.tcms.repository.CaseDraftInput	repository	generated	Tcms.Http.Contract.CaseDraftInput	
@@ -1447,14 +1447,14 @@ com.tcms.repository.CaseEdit.Outcome.Valid	repository	pending
 com.tcms.repository.CaseEdit.ProcedureRule	repository	pending		
 com.tcms.repository.CaseFlake	repository	scaffolded	Tcms.Repository.Persistence.CaseFlake	mapping scaffolded (027 B1); behaviour is B2-B8's, in a partial beside it
 com.tcms.repository.CaseFlakeRepository	repository	pending		
-com.tcms.repository.CaseFlakeView	repository	pending		
+com.tcms.repository.CaseFlakeView	repository	generated	Tcms.Http.Contract.CaseFlake	(027 B3)
 com.tcms.repository.CaseHealth	repository	scaffolded	Tcms.Repository.Persistence.CaseHealth	mapping scaffolded (027 B1); behaviour is B2-B8's, in a partial beside it
 com.tcms.repository.CaseHealthProperties	repository	pending		
 com.tcms.repository.CaseHealthRecomputeService	repository	pending		
 com.tcms.repository.CaseHealthRepository	repository	pending		
 com.tcms.repository.CaseHealthScheduler	repository	pending		
-com.tcms.repository.CaseOwners	repository	pending		
-com.tcms.repository.CasePageView	repository	pending		
+com.tcms.repository.CaseOwners	repository	ported	Tcms.Repository.Cases.CaseOwners	answers a null key, as CaseOwnersNullKeyTest asks (027 B3)
+com.tcms.repository.CasePageView	repository	ported	Tcms.Repository.Cases.CasePage	inline contract schema, so not generated (027 B3)
 com.tcms.repository.CaseQuarantineRequest	repository	pending		
 com.tcms.repository.CaseQuarantineService	repository	pending		
 com.tcms.repository.CaseQuarantineService.Outcome	repository	pending		
@@ -1462,16 +1462,16 @@ com.tcms.repository.CaseQuarantineService.Outcome.NotFound	repository	pending
 com.tcms.repository.CaseQuarantineService.Outcome.Forbidden	repository	pending		
 com.tcms.repository.CaseQuarantineService.Outcome.Invalid	repository	pending		
 com.tcms.repository.CaseQuarantineService.Outcome.Done	repository	pending		
-com.tcms.repository.CaseQuery	repository	pending		
-com.tcms.repository.CaseRenderer	repository	pending		
+com.tcms.repository.CaseQuery	repository	ported	Tcms.Repository.Cases.CaseQuery	(027 B3)
+com.tcms.repository.CaseRenderer	repository	ported	Tcms.Repository.Cases.CaseRenderer	(027 B3)
 com.tcms.repository.CaseReviewSubjects	repository	ported	Tcms.Repository.CaseReviewSubjects	IReviewSubjectDirectory; a LINQ read over the live rows (deleted_at IS NULL, same project) in place of findLiveInProject; registered with TryAddEnumerable (027 B1)
-com.tcms.repository.CaseScope	repository	pending		
-com.tcms.repository.CaseSearch	repository	pending		
-com.tcms.repository.CaseSearchHitView	repository	pending		
-com.tcms.repository.CaseSearchPageView	repository	pending		
-com.tcms.repository.CaseService	repository	pending		
-com.tcms.repository.CaseSort	repository	pending		
-com.tcms.repository.CaseSpecifications	repository	pending		
+com.tcms.repository.CaseScope	repository	ported	Tcms.Repository.Cases.CaseScope	(027 B3)
+com.tcms.repository.CaseSearch	repository	ported	Tcms.Repository.Cases.CaseSearch	(027 B3)
+com.tcms.repository.CaseSearchHitView	repository	generated	Tcms.Http.Contract.CaseSearchHit	(027 B3)
+com.tcms.repository.CaseSearchPageView	repository	ported	Tcms.Repository.Cases.CaseSearchPage	inline contract schema, so not generated (027 B3)
+com.tcms.repository.CaseService	repository	ported	Tcms.Repository.Cases.CaseService	(027 B3)
+com.tcms.repository.CaseSort	repository	ported	Tcms.Repository.Cases.CaseSort	(027 B3)
+com.tcms.repository.CaseSpecifications	repository	ported	Tcms.Repository.Cases.CaseSpecifications	LIKE with an escape character, never the search_vector (D3) (027 B3)
 com.tcms.repository.CaseStatusRequest	repository	pending		
 com.tcms.repository.CaseStatusService	repository	pending		
 com.tcms.repository.CaseStatusService.Outcome	repository	pending		
@@ -1481,11 +1481,11 @@ com.tcms.repository.CaseStatusService.Outcome.Invalid	repository	pending
 com.tcms.repository.CaseStatusService.Outcome.Refused	repository	pending		
 com.tcms.repository.CaseStatusService.Outcome.Updated	repository	pending		
 com.tcms.repository.CaseSteps	repository	pending		
-com.tcms.repository.CaseSummaries	repository	pending		
-com.tcms.repository.CaseSummaries.ClassifiedCases	repository	pending		
+com.tcms.repository.CaseSummaries	repository	ported	Tcms.Repository.Cases.CaseSummaries	(027 B3)
+com.tcms.repository.CaseSummaries.ClassifiedCases	repository	ported	Tcms.Repository.Cases.CaseSummaries.ClassifiedCases	(027 B3)
 com.tcms.repository.CaseTag	repository	scaffolded	Tcms.Repository.Persistence.CaseTag	mapping scaffolded (027 B1); behaviour is B2-B8's, in a partial beside it
 com.tcms.repository.CaseTagId	repository	dropped		EF composite key
-com.tcms.repository.CaseTagRepository	repository	pending		
+com.tcms.repository.CaseTagRepository	repository	dropped		its queries are in CaseSpecifications, CaseSummaries and TagService (027 B3)
 com.tcms.repository.CaseTags	repository	pending		
 com.tcms.repository.CaseUpdateRequest	repository	pending		
 com.tcms.repository.CaseUpdateRequest.StepInput	repository	pending		
@@ -1496,7 +1496,7 @@ com.tcms.repository.CaseUpdateService.Outcome.Forbidden	repository	pending
 com.tcms.repository.CaseUpdateService.Outcome.Invalid	repository	pending		
 com.tcms.repository.CaseUpdateService.Outcome.Stale	repository	pending		
 com.tcms.repository.CaseUpdateService.Outcome.Updated	repository	pending		
-com.tcms.repository.CaseVersionService	repository	pending		
+com.tcms.repository.CaseVersionService	repository	ported	Tcms.Repository.Cases.CaseVersionService	(027 B3)
 com.tcms.repository.CaseVersions	repository	pending		
 com.tcms.repository.CaseVersions.Decision	repository	pending		
 com.tcms.repository.ClassificationVocabulary	repository	pending		
@@ -1522,9 +1522,9 @@ com.tcms.repository.ConditionType	repository	pending
 com.tcms.repository.ConditionUsage	repository	pending		
 com.tcms.repository.ConditionView	repository	pending		
 com.tcms.repository.ConditionWriteRequest	repository	pending		
-com.tcms.repository.CrossProjectSearchController	repository	pending		
-com.tcms.repository.CrossProjectSearchQuery	repository	pending		
-com.tcms.repository.CrossProjectSearchService	repository	pending		
+com.tcms.repository.CrossProjectSearchController	repository	ported	Tcms.Repository.Cases.CrossProjectSearchEndpoints	(027 B3)
+com.tcms.repository.CrossProjectSearchQuery	repository	ported	Tcms.Repository.Cases.CrossProjectSearchQuery	(027 B3)
+com.tcms.repository.CrossProjectSearchService	repository	ported	Tcms.Repository.Cases.CrossProjectSearchService	(027 B3)
 com.tcms.repository.DashboardController	repository	pending		
 com.tcms.repository.DashboardService	repository	pending		
 com.tcms.repository.DashboardTallies	repository	pending		
@@ -1535,12 +1535,12 @@ com.tcms.repository.DashboardView.SegmentView	repository	pending
 com.tcms.repository.DashboardView.AutomationCoverageView	repository	pending		
 com.tcms.repository.DashboardView.ActivityPointView	repository	pending		
 com.tcms.repository.DimensionKeys	repository	pending		
-com.tcms.repository.DocLinkView	repository	pending		
+com.tcms.repository.DocLinkView	repository	generated	Tcms.Http.Contract.DocLink	(027 B3)
 com.tcms.repository.DocumentationFacts	repository	pending		
-com.tcms.repository.EntityVersionView	repository	pending		
+com.tcms.repository.EntityVersionView	repository	generated	Tcms.Http.Contract.EntityVersion	(027 B3)
 com.tcms.repository.ExecutionFacts	repository	pending		
-com.tcms.repository.FacetView	repository	pending		
-com.tcms.repository.FacetView.Value	repository	pending		
+com.tcms.repository.FacetView	repository	generated	Tcms.Http.Contract.Facet	(027 B3)
+com.tcms.repository.FacetView.Value	repository	generated	Tcms.Http.Contract.Values	(027 B3)
 com.tcms.repository.FeatureImportController	repository	pending		
 com.tcms.repository.FeatureImportPlan	repository	generated	Tcms.Http.Contract.FeatureImportPlan	
 com.tcms.repository.FeatureImportPlan.ImportRow	repository	generated	Tcms.Http.Contract.ImportRow	
@@ -1579,10 +1579,10 @@ com.tcms.repository.GherkinSyntaxException	repository	pending
 com.tcms.repository.GherkinSyntaxException.Reason	repository	pending		
 com.tcms.repository.HealthRecomputeOnLinksChanged	repository	pending		
 com.tcms.repository.HealthRecomputeOnResultsChanged	repository	pending		
-com.tcms.repository.HealthSignal	repository	pending		
-com.tcms.repository.HealthSignal.Severity	repository	pending		
-com.tcms.repository.ImportedFromView	repository	pending		
-com.tcms.repository.LastResultView	repository	pending		
+com.tcms.repository.HealthSignal	repository	ported	Tcms.Repository.Cases.HealthSignals	the contract enum is Tcms.Http.Contract.HealthSignal; the column per signal is an expression (027 B3)
+com.tcms.repository.HealthSignal.Severity	repository	generated	Tcms.Http.Contract.HealthSignalSeverity	(027 B3)
+com.tcms.repository.ImportedFromView	repository	generated	Tcms.Http.Contract.ImportedFrom	(027 B3)
+com.tcms.repository.LastResultView	repository	generated	Tcms.Http.Contract.LastResult	(027 B3)
 com.tcms.repository.LifecycleLadder	repository	ported	Tcms.Repository.LifecycleLadder	pure; shared by the case ladder (B4) (027 B2)
 com.tcms.repository.LifecycleLadder.Keys	repository	ported	Tcms.Repository.LifecycleLadder.Keys	(027 B2)
 com.tcms.repository.LifecycleLadder.Decision	repository	ported	Tcms.Repository.LifecycleLadder.Decision	(027 B2)
@@ -1599,14 +1599,14 @@ com.tcms.repository.ProposalLink	repository	pending
 com.tcms.repository.ProposalRejectionRequest	repository	pending		
 com.tcms.repository.ProposalStatus	repository	pending		
 com.tcms.repository.ProposalVerdict	repository	pending		
-com.tcms.repository.RaisedSignalView	repository	pending		
+com.tcms.repository.RaisedSignalView	repository	generated	Tcms.Http.Contract.RaisedSignal	(027 B3)
 com.tcms.repository.SpecLinkage	repository	pending		
 com.tcms.repository.StepFormat	repository	pending		
 com.tcms.repository.StepKeyword	repository	pending		
-com.tcms.repository.StepSuggestionController	repository	pending		
-com.tcms.repository.StepSuggestionQuery	repository	pending		
-com.tcms.repository.StepSuggestionService	repository	pending		
-com.tcms.repository.StepSuggestionView	repository	pending		
+com.tcms.repository.StepSuggestionController	repository	ported	Tcms.Repository.Cases.StepSuggestionEndpoints	(027 B3)
+com.tcms.repository.StepSuggestionQuery	repository	dropped		a record of one string: StepSuggestionService.NeedleOf is the one thing that read it (027 B3)
+com.tcms.repository.StepSuggestionService	repository	ported	Tcms.Repository.Cases.StepSuggestionService	(027 B3)
+com.tcms.repository.StepSuggestionView	repository	generated	Tcms.Http.Contract.StepSuggestion	(027 B3)
 com.tcms.repository.Suite	repository	scaffolded	Tcms.Repository.Persistence.Suite	mapping scaffolded (027 B1); behaviour is B2-B8's, in a partial beside it
 com.tcms.repository.SuiteCase	repository	scaffolded	Tcms.Repository.Persistence.SuiteCase	mapping scaffolded (027 B1); behaviour is B2-B8's, in a partial beside it
 com.tcms.repository.SuiteCaseId	repository	dropped		EF composite key
@@ -1655,21 +1655,21 @@ com.tcms.repository.SuiteWriteService.Outcome.Created	repository	ported	Tcms.Rep
 com.tcms.repository.SuiteWriteService.Outcome.Replayed	repository	ported	Tcms.Repository.Suites.SuiteWrite.Replayed	(027 B2)
 com.tcms.repository.SuiteWriteService.Outcome.Updated	repository	ported	Tcms.Repository.Suites.SuiteWrite.Updated	(027 B2)
 com.tcms.repository.SuiteWriteService.Outcome.Deleted	repository	ported	Tcms.Repository.Suites.SuiteWrite.Deleted	(027 B2)
-com.tcms.repository.TagController	repository	pending		
-com.tcms.repository.TagService	repository	pending		
-com.tcms.repository.TagUsageView	repository	pending		
+com.tcms.repository.TagController	repository	ported	Tcms.Repository.Cases.TagEndpoints	(027 B3)
+com.tcms.repository.TagService	repository	ported	Tcms.Repository.Cases.TagService	(027 B3)
+com.tcms.repository.TagUsageView	repository	generated	Tcms.Http.Contract.TagUsage	(027 B3)
 com.tcms.repository.TestCase	repository	scaffolded	Tcms.Repository.Persistence.TestCase	mapping scaffolded (027 B1); behaviour is B2-B8's, in a partial beside it
-com.tcms.repository.TestCaseDetailView	repository	pending		
+com.tcms.repository.TestCaseDetailView	repository	generated	Tcms.Http.Contract.TestCase	(027 B3)
 com.tcms.repository.TestCaseDraft	repository	scaffolded	Tcms.Repository.Persistence.TestCaseDraft	mapping scaffolded (027 B1); behaviour is B2-B8's, in a partial beside it
 com.tcms.repository.TestCaseDraftId	repository	dropped		EF composite key
 com.tcms.repository.TestCaseDraftRepository	repository	pending		
 com.tcms.repository.TestCaseRepository	repository	pending		
-com.tcms.repository.TestCaseSummaryView	repository	pending		
+com.tcms.repository.TestCaseSummaryView	repository	generated	Tcms.Http.Contract.TestCaseSummary	(027 B3)
 com.tcms.repository.TestCaseVersion	repository	scaffolded	Tcms.Repository.Persistence.TestCaseVersion	mapping scaffolded (027 B1); behaviour is B2-B8's, in a partial beside it
 com.tcms.repository.TestCaseVersionRepository	repository	pending		
 com.tcms.repository.TestStep	repository	scaffolded	Tcms.Repository.Persistence.TestStep	mapping scaffolded (027 B1); behaviour is B2-B8's, in a partial beside it
 com.tcms.repository.TestStepRepository	repository	pending		
-com.tcms.repository.TestStepView	repository	pending		
+com.tcms.repository.TestStepView	repository	generated	Tcms.Http.Contract.TestStep	(027 B3)
 com.tcms.repository.VerdictSource	repository	pending		
 com.tcms.staffing.Absence	staffing	pending		
 com.tcms.staffing.AbsenceInput	staffing	generated	Tcms.Http.Contract.AbsenceInput	
@@ -2745,7 +2745,7 @@ com.tcms.repository.CaseGherkinEndpointTest.Parsing	repository	ported	Tcms.Integ
 com.tcms.repository.CaseGherkinEndpointTest.RefusalLines	repository	ported	Tcms.IntegrationTests.Repository.CaseGherkinEndpointTests	nested group, same class, name prefix (027 Q5)
 com.tcms.repository.CaseGherkinEndpointTest.RenderingADraft	repository	ported	Tcms.IntegrationTests.Repository.CaseGherkinEndpointTests	nested group, same class, name prefix (027 Q5)
 com.tcms.repository.CaseGherkinEndpointTest.RoundTrip	repository	ported	Tcms.IntegrationTests.Repository.CaseGherkinEndpointTests	nested group, same class, name prefix (027 Q5)
-com.tcms.repository.CaseHealthAttributesTest	repository	pending		
+com.tcms.repository.CaseHealthAttributesTest	repository	ported	Tcms.Repository.UnitTests.Cases.HealthSignalsTests	the attribute is an expression now, so the test checks names, types and distinctness (027 B3)
 com.tcms.repository.CaseHealthRecomputeTest	repository	ported	Tcms.IntegrationTests.Repository.CaseHealthRecomputeTests	DotnetOnly (a service, not an HTTP surface): the recompute and its six fact sources are interfaces in Tcms.Repository.Health with Pending* implementations that throw NotImplementedException("B8"); every test is red on that and nothing else; plus CaseHealthRecomputeEventTests (own host, both outbox events) (027 Q7)
 com.tcms.repository.CaseHealthRecomputeTest.Signals	repository	ported	Tcms.IntegrationTests.Repository.CaseHealthRecomputeTests	nested group, same class, name prefix Signals_ (027 Q7)
 com.tcms.repository.CaseHealthRecomputeTest.TheLastResult	repository	ported	Tcms.IntegrationTests.Repository.CaseHealthRecomputeTests	nested group, same class, name prefix LastResult_ (027 Q7)
@@ -2771,8 +2771,8 @@ com.tcms.repository.CaseListEndpointTest.Owners	repository	ported	Tcms.Integrati
 com.tcms.repository.CaseListEndpointTest.Authorship	repository	ported	Tcms.IntegrationTests.Repository.CaseListEndpointTests	nested group, same class, name prefix (027 Q2)
 com.tcms.repository.CaseListEndpointTest.Classification	repository	ported	Tcms.IntegrationTests.Repository.CaseListEndpointTests	nested group, same class, name prefix (027 Q2)
 com.tcms.repository.CaseListEndpointTest.Gates	repository	ported	Tcms.IntegrationTests.Repository.CaseListEndpointTests	nested group, same class, name prefix (027 Q2)
-com.tcms.repository.CaseOwnersNullKeyTest	repository	pending		
-com.tcms.repository.CaseOwnersNullKeyTest.EmptyDirectory	repository	pending		
+com.tcms.repository.CaseOwnersNullKeyTest	repository	ported	Tcms.Repository.UnitTests.Cases.CaseOwnersTests	(027 B3)
+com.tcms.repository.CaseOwnersNullKeyTest.EmptyDirectory	repository	dropped		an NSubstitute IPeopleDirectory (027 B3)
 com.tcms.repository.CaseQuarantineEndpointTest	repository	ported	Tcms.IntegrationTests.Repository.CaseQuarantineEndpointTests	BothBackends, proven on Java (19); groups -> name prefixes Gates->Gate_, Body->Body_, State->State_ (027 Q4)
 com.tcms.repository.CaseQuarantineEndpointTest.Gates	repository	ported	Tcms.IntegrationTests.Repository.CaseQuarantineEndpointTests	nested group, same class, name prefix (027 Q4)
 com.tcms.repository.CaseQuarantineEndpointTest.Body	repository	ported	Tcms.IntegrationTests.Repository.CaseQuarantineEndpointTests	nested group, same class, name prefix (027 Q4)

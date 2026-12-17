@@ -15,6 +15,18 @@ internal static class RepositoryTelemetry
     /// <summary><c>create</c>, <c>rename</c>, <c>delete</c> or <c>status</c>.</summary>
     public const string Operation = "operation";
 
+    /// <summary>One case search or list read: the gate, the page, its total and the facet tallies.</summary>
+    public const string CaseSearchSpan = "repository.case.search";
+
+    /// <summary><c>project</c> for the project's case list, <c>company</c> for the cross-project search.</summary>
+    public const string SearchScope = "scope";
+
+    /// <summary>How many projects a cross-project search reached after the gate.</summary>
+    public const string ProjectsSearched = "projects";
+
+    /// <summary>The total the filter matched, a count and never a title.</summary>
+    public const string Matched = "total";
+
     private static readonly ModuleTelemetry Module = TcmsTelemetry.For("Repository");
 
     public static ActivitySource Source => Module.Source;

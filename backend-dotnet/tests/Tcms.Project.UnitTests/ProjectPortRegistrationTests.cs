@@ -16,6 +16,15 @@ public sealed class ProjectPortRegistrationTests
     }
 
     [Test]
+    public async Task Should_ResolveTheClassificationVocabulary_When_AnotherModuleAsksForIt()
+    {
+        await using var provider = ProjectServices.Build();
+        await using var scope = provider.CreateAsyncScope();
+
+        Assert.That(scope.ServiceProvider.GetRequiredService<IProjectClassification>(), Is.InstanceOf<ProjectClassification>());
+    }
+
+    [Test]
     public async Task Should_RefuseAllocatingNothing_When_TheCountIsBelowOne()
     {
         await using var provider = ProjectServices.Build();
