@@ -2,7 +2,7 @@
 # be-dotnet — orientation cache
 
 **Last verified:** 2026-12-17
-**Baseline commit:** `2d9c96be` (026 B8) + plan 026 B9 (queue-committed after it): the provisioning verbs
+**Baseline commit:** `03fedc12` (026 B9) + plan 026 G1 (queue-committed after it): no source change; plan 026 filed
 **Fingerprints (sha256, first 12):** `backend-dotnet/global.json` d0f5d4db736c ·
 `backend-dotnet/Directory.Build.props` dcd495929003 · `backend-dotnet/Directory.Packages.props` 8891a0ad42da
 
@@ -227,9 +227,9 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
 - `Tcms.Auth.UnitTests`' `AuthServices.Build()` needs `AddTcmsIdentity()` (added in B3). A test host must supply
   `Tcms:Auth:Jwt:Secret` (≥ 32 chars, not `?`/`-`-prefixed): the host fails `ValidateOnStart` without it.
 - The shared integration host runs default limits on a frozen clock: the public-route global bucket (60) and the
-  failed-sign-in ceiling (20) never refill (plan 026 D29). `compose.yaml`'s dotnet profile lacks the JWT secret (D30).
-- A test host must also supply `Tcms:Auth:ProviderSecretKey` (base64, 32 bytes) since B4; compose's dotnet profile lacks
-  it too (D30 → G1 maps `TCMS_IDENTITY_SECRET_KEY`).
+  failed-sign-in ceiling (20) never refill (plan 026 D29); the whole 904-test run met no `429` (G1).
+- A test host must also supply `Tcms:Auth:ProviderSecretKey` (base64, 32 bytes) since B4. `compose.yaml`'s `backend-dotnet`
+  maps it from `TCMS_IDENTITY_SECRET_KEY` and the JWT secret from `TCMS_JWT_SECRET` (026 G1).
 - Integration harness: RestSharp 114 follows redirects itself, past `AllowAutoRedirect`; `ApiClient.ForDotnet` sets
   `FollowRedirects = false` (plan 026 D33). Unit-testing outbound HTTP: a handler-level double that is also the
   `IHttpClientFactory` (`tests/Tcms.Auth.UnitTests/Federation/StubHttp.cs`), never an `HttpClient` substitute.
@@ -264,6 +264,13 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   `GetBaseException()`.
 - .NET 10 `BackgroundService.StartAsync` runs `ExecuteAsync` off-thread: await `ExecuteTask.WaitAsync(timeout)`,
   never assume it completed synchronously.
+- Gate runs (026 G1): the unit projects run in parallel after one build (`--no-build`, one output folder each). For a Java
+  run beside a coverage run, copy `bin/Debug/net10.0` to `bin/JavaRun` and `dotnet test` that dll: coverlet rewrites the
+  DLLs in place. Java 603 tests ~55 s, .NET 904 ~1 min.
+- `tcms.job.company.failed` is emitted by no integration test: run the image with `OTEL_EXPORTER_OTLP_ENDPOINT` and
+  `tcms_app`'s `outbox` rights revoked for over a minute (`OutboxDispatcherService.InitialDelay`), plan 026 D53.
+- Verbs from the image: `docker compose --profile dotnet run --rm --no-deps -T -e ConnectionStrings__Owner=… -e
+  Tcms__Invitation__BaseUrl=… backend-dotnet <verb>`. It prints a harmless `libgssapi_krb5.so.2` load error.
 
 ## Session log
 - 2026-12-16 · BUILD (025 B1) · created the solution, analyzers, ContractGen and the two test projects.
@@ -282,3 +289,4 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
 - 2026-12-17 · BUILD (026 B7) · projects/settings(+review-impact)/classification/statuses/repositories, 17 ops, ProjectGate via IProjectAccess (D41); Q5 149/149, auth+identity 500/500; 86 ledger rows; 80.8% branches.
 - 2026-12-17 · BUILD (026 B8) · reviews (6 ops, IReviewLadder, 3 outbox events, tracker port pending 029); Q6 25/25 non-Awaits, project filter 174/174, auth+identity 500 (+4 Awaits-030); 170 unit tests; 56.2% branches (ReviewService only via Awaits, D46).
 - 2026-12-17 · BUILD (026 B9) · four provisioning verbs + company export, owner pool, unstarted host (D48); Q7 57/58 (D47 is the assertion); provisioning ledger 0 pending; 98 unit tests; 88.1% branches.
+- 2026-12-17 · GATE (026 G1) · 1298 unit, 903/904 integration (D47 red), 603 BothBackends on Java; 83.2% branches over 372 files; smoke OK but B8's two (028); compose secrets; plan filed.

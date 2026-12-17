@@ -1060,7 +1060,7 @@ com.tcms.project.ClassificationValueWriteService.Outcome.HasChildren	project	por
 com.tcms.project.ClassificationValueWriteService.Outcome.Created	project	ported	Tcms.Project.ClassificationWrite.Created	(026 B7)
 com.tcms.project.ClassificationValueWriteService.Outcome.Updated	project	ported	Tcms.Project.ClassificationWrite.Updated	(026 B7)
 com.tcms.project.ClassificationValueWriteService.Outcome.Retired	project	ported	Tcms.Project.ClassificationWrite.Retired	(026 B7)
-com.tcms.project.ClientContactRef	project	pending		
+com.tcms.project.ClientContactRef	project	generated	Tcms.Http.Contract.ClientContact	the same five fields under the same schema; first served by IClientDirectory.contactsOf in plan 032 (026 G1, D52)
 com.tcms.project.ClientDirectory	project	ported	Tcms.Project.IClientDirectory	namesOf and existsInCompany only; activeClients/contactsOf join with their first consumer in plan 032; PendingClientDirectory until then (026 B7)
 com.tcms.project.EditAfterApproval	project	ported	Tcms.Project.EditAfterApprovalMode	string constants for the column; the wire enum is Tcms.Http.Contract.EditAfterApproval (026 B7)
 com.tcms.project.GateResult	project	ported	Tcms.Project.GateResult	(026 B7)

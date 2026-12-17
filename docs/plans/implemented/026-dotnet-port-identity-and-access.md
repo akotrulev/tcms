@@ -7,69 +7,46 @@ LDAP, GitHub or an API token. The company context is set on every request from t
 checked by the ported evaluator. Projects, their settings, classification and reviews answer for real. The four
 operator verbs run. Every one of the 70 operations these modules own is ported, and none is left on the `501` stub.
 
-**Status:** O1 and O2 landed (2026-12-16). O1: the local telemetry stack `deploy/local/`
-(`grafana/otel-lgtm:0.43.0`) and `smoke.sh`. O2: the .NET backend's OpenTelemetry base (`AddTcmsTelemetry`,
-`TcmsTelemetry.For`) and the outbox and job signals; its telemetry smoke passed against the .NET backend for the
-first time. B1 (2026-12-17): `Tcms.Identity`, `Tcms.Project`, `Tcms.Auth` and `Tcms.Provisioning` exist, their 27
-tables are scaffolded, the module rules are pinned (`ModuleRules.Declarations`), and `ICompanyOwned` follows RLS (D10).
-Q1 (2026-12-17): the sign-in, session, token and access tests are ported (12 classes, 124 tests); the
-57 BothBackends ones pass against Java, and on .NET all are red, 121 on `501`/`NotImplementedException` and 3 on
-`404` until B3 (D13); the identity service interfaces and their `Pending*` stubs exist. Two limit classes are
-DotnetOnly and never ran against Java (D12). Q2 (2026-12-17): the SSO, LDAP, social and provider tests are ported
-(7 classes, 81 tests) with three HTTPS/TLS doubles from a per-run root (D14); the 40 BothBackends ones pass against Java
-(started with GitHub configured, D14), and on .NET all 81 are red, 49 on `501` and 32 on `NotImplementedException: B4`.
-Q3 (2026-12-17): the invitation, user, grant, member and audit-log tests are ported (9 classes, 174 tests) with a
-GreenMail relay (`Harness/MailFixture`); the 145 BothBackends ones pass against Java on its no-relay install, the
-29 DotnetOnly ones prove the mail (D16); on .NET all 174 are red, 151 on `501` and 23 on
-`NotImplementedException: B5`. Twelve stay red past B5 (D17). Q4 (2026-12-17): the team, org-chart, API-token and
-assistant tests are ported (5 classes, 125 tests); the 119 BothBackends ones pass against Java and are red on `501` on
-.NET; the 6 DotnetOnly RLS cases are green. Six stay red past B6 on `GET /projects` (D18) and two are `Awaits-030`.
-Q5 (2026-12-17): the project tests are ported (8 classes, 149 tests in `Project/`); the 142 BothBackends ones pass
-against Java, and on .NET 147 are red, 141 on `501` and 6 on `NotImplementedException: B7`, and 2 schema/catalogue reads
-are green already; `Tcms.Project.IProjectKeys` and its `PendingProjectKeys` stub exist; no test needed a CRM client, so
-none is `Awaits-032`; `ProjectKeySequenceSchemaTest` is re-filed, its provisioning case handed to Q7 (D19).
-Q6 (2026-12-17): the review tests are ported (3 classes, 105 tests in `Project/`); the 97 BothBackends ones pass
-against Java; 25 are not Awaits and are red on `501` on .NET; 72 BothBackends ones and the 8 DotnetOnly directory rows
-are `Awaits-027/028/029` by the code they reach (D20); `Tcms.Project.IReviewSubjectDirectory` is declared, nothing
-registered. Q7 (2026-12-17): the provisioning tests are ported as in-process verb runs (7 DotnetOnly classes, 58 tests in
-`Provisioning/`, `Harness/OperatorVerbRunner`); all 58 are red on the verb being unknown (exit 2) until B9; four
-service-only Java cases go to B9's unit tests and the export's kept-column decisions live in the harness (D21).
-B2 (2026-12-17): the identity core and the permission evaluator are ported — catalogue (compiled in, D22), permission
-set, qualifiers, evaluator (no API token ceiling until B3, D23), the account, membership and grant repositories, the
-reach question, the project ports `Tcms.Project` declares and `Tcms.Identity` implements; Q1's four DotnetOnly identity
-classes are green (58), `Tcms.Identity.UnitTests` 118. B3 (2026-12-17): password sign-in, sessions (HS256, `pv`),
-API-token authentication with the evaluator's token ceiling, the company per request (D24), deny-by-default (D27),
-`RequirePermission` (D28) and the Java limiter family are ported; Q1 is green on .NET but for D12's five B5 and 26 B7
-tests, red on `501` only; `UnknownPathTests` green; the `dotnet` compose profile needs the JWT secret (D30).
-B4 (2026-12-17): SSO (OIDC + PKCE), directory sign-in (LDAP over Novell, D31), GitHub/GitLab/Google sign-in and
-linking, provider administration and AES-GCM provider secrets are ported — 15 operations; Q2 is green on .NET (86/86);
-the attempt purge is a hosted job; ids are monotonic (D35) and the .NET harness no longer follows redirects (D33).
-B5 (2026-12-17): invitations (hashed tokens, MailKit after commit through `AfterCommit`), users, roles, grants,
-grantees, project members and the audit log are ported (12 operations). Q3 is green on .NET but for D17's ten and one
-Q4 org-chart test, all red on `501` only. `emailed` means the mail left (D36); there is no SMTP TLS/AUTH yet (D37).
-B6 (2026-12-17): teams (6 operations), the org chart, API tokens (3) and assistants (3) are ported; every identity and
-auth ledger row is dispositioned (`--strict` ok). The `.Auth.|.Identity.` filter is 476/500, its 24 reds all `501` on
-B7's project reads (Q1's three classes, D17's eight, D18's five — D39); two API-token counters beyond §4 (D40).
-B7 (2026-12-17): projects (list, create, detail, archive, colour), classification (4), statuses, settings (3, review-impact
-included, D42) and repositories (4) are ported — 17 operations, gated in Project's services through `IProjectAccess`
-(D41); Q5 is green on .NET (149/149) and the `.Auth.|.Identity.` filter 500/500; Q6's 23 settings/impact tests pass,
-its 2 other non-Awaits ones wait on B8's `GET /reviews`; span `project.create`; `IClientDirectory` pending 032 (D44); a
-null status colour is a 500 (D43). One coverage run of the auth filter failed all 500 once and never again (B7 As built).
-B8 (2026-12-17): reviews are ported — the 6 `/reviews` operations, the five writes' gates through `ProjectGate`, the three
-review events on the outbox with the Java member names (`ReviewSubjectType` now serializes as `CASE`, D45), the ladder half
-as the public `IReviewLadder` for 027–029 (D45), `ITrackerBindingDirectory` pending 029; Q6's 25 non-Awaits tests pass,
-`.Project.&!~Awaits` 174/174, `.Auth.|.Identity.` 500/504 (the 4 reds are `Awaits-030`); every `project` ledger row but
-`ClientContactRef` (032) is non-pending; stubs 240 of 310. The coverage floor over B8's files is not met (56.2%):
-`ReviewService`'s writes are reached only by `Awaits-*` tests, and B8's span and metric have no emitter until 027/028 (D46).
-B9 (2026-12-17): the four provisioning verbs are ported (`provision-company`, `grant-instance-admin`, `issue-invitation`,
-`export-company`), run as the owner on a host that is never started (D48); Q7 is 57/58 on .NET, the one red an assertion no
-correct manifest can pass (D47); every `provisioning` ledger row is non-pending; 88.1% branches; the four spans were seen in
-Tempo. `export-company` refuses a company with no project, as the Java does (D51).
-Next: G1, the last task. Built but unverified: the verbs from the container image (B9); LDAP StartTLS and `objectGUID` subjects, GitLab and
-Google against real issuers (B4); OTLP export from a deployed container (only the
-in-process host has exported; 033 owns production export); production SMTP from .NET (D37, the cutover adds STARTTLS/AUTH); Q4's two
-`Awaits-030` tests have run only against Java; Q5's 7 DotnetOnly tests (`ProjectKeysTests`, the key-counter sweep) have
-never run against Java; Q6's `Awaits-*` tests have run only against Java; B2's role-name queries now run under the org chart's cells (B6); its team directory (`IdentityTeamDirectory`) is reached by no kept test until B7; B7's `uq_project_key` race, a project naming a client (032) and the `project.create` span's export; every review write, the review ladder, the three review events and B8's signals (D46).
+**Status:** Delivered (2026-12-17) — every task landed and G1 ran the whole set (G1 As built). The plan delivered: the
+local telemetry stack and `smoke.sh` (O1); OpenTelemetry traces, metrics and logs in the .NET backend (O2); the four
+modules' projects and 27 tables (B1); the Java tests ported and proven on Java first (Q1–Q7); the permission evaluator
+(B2); password, session and API-token sign-in with the company set on every request and the Java's limits (B3); SSO, LDAP
+and GitHub/GitLab/Google sign-in (B4); invitations, users, roles, grants, members and the audit log (B5); teams, the org
+chart, API tokens and assistants (B6); projects, settings, classification and repositories (B7); reviews (B8); the four
+provisioning verbs and the company export (B9). Gate: 1298 unit tests green; 903 of 904 non-`Awaits` integration tests
+green, the one red being D47's assertion, which no correct manifest can pass; all 603 `BothBackends` tests green on
+Java; branch coverage 83.2% over the plan's 372 hand-written `.cs` files, the unexercised `ReviewService` included; every
+§4 signal found but B8's two.
+
+**Starting facts for plan 027.**
+- **Stub count:** 240 of 310 stubbed, 70 ported (`ContractRouteTableTests`).
+- **`Awaits-*` tests, 84 in all:** `Awaits-027` 7, `Awaits-028` 71, `Awaits-029` 3, `Awaits-030` 4, `Awaits-032` 0. One
+  test carries both 027 and 028, so it stays `Awaits-028` after 027 Q1.
+- **Signing in from a `Q` test:** `Harness/SessionTokenProvider.SignInAsync(target, seed, api, cancellationToken)`, a real
+  `POST /api/v1/auth/login` on both backends. Accounts and grants come from `Harness/Seed.Identity.cs`, one account per
+  role from `RolePersonaSeeder`. `docs/agent-context/qa-api-dotnet.md` lists the rest of the harness.
+- **Permission on a route:** `.RequirePermission("<key>")` (`Tcms.Identity.PermissionEndpoints`, any
+  `IEndpointConventionBuilder`; an unknown key throws at mapping). With a `{projectId}` route value: `404` with no body
+  without `project:read`, else `403` scope PROJECT. Without one: `403` COMPANY, or SYSTEM when no company is open (D28).
+  Where the key is known only after a read, gate in the service through `IProjectAccess`, as `Tcms.Project` does (D41).
+- **`check.py --strict`:** api 13 (8 ported, 5 generated); auth 156 (125, 6, 2 scaffolded, 23 dropped); identity 297 (234,
+  26, 10, 27); project 189 (151, 16, 10, 12); provisioning 54 (49 ported, 5 dropped); storage 19 (18 ported, 1
+  scaffolded); tenancy 57 (34 ported, 4 scaffolded, 19 dropped); 0 pending.
+- **Reviews wait for their ladders:** `IReviewLadder` (D45) is what 027's suite and case ladders call.
+- **Java runs** need `TCMS_SOCIAL_GITHUB_CLIENT_ID=gh-client TCMS_SOCIAL_GITHUB_CLIENT_SECRET=gh-secret` (D14).
+- **A new table** must be company-owned or added to `ExportTables.Excluded`, or every export refuses (B9).
+
+**For the user to decide (D54):** the one-line fix to D47's test; whether `export-company` should go on refusing a
+company with no project (D51).
+
+**Built but unverified:** every review write, the review ladder, the three review events and B8's two signals until 028
+(D46); LDAP StartTLS and `objectGUID` subjects, and GitLab and Google against real issuers (B4); production SMTP, which
+needs STARTTLS and AUTH at the cutover (D37); of the 84 `Awaits-*` tests, 76 are green on
+Java only and the 8 `DotnetOnly` ones nowhere yet; no `DotnetOnly` test has run on Java; the `uq_project_key` race and a project naming a client (B7, 032); a large
+company's export (B9). The .NET image logs `libgssapi_krb5.so.2: cannot open shared object file` to stderr
+in the verb runs; nothing failed from it (G1 As built). No sign-in has been made against the running image, only its
+health endpoint and the two verbs.
+
 Precondition met: plan 025 is filed and its G1 was green (`docs/plans/implemented/025-dotnet-backend-foundation.md`
 Status, "Starting facts for plan 2"). The Java backend at `1564e33d` and its tests are the specification. It is not
 edited by any task here.
@@ -792,9 +769,38 @@ The way round it is to give the company a project first (re-running `provision-c
 `--project-name` does). The Java's side is read from its code and seed functions, not run. The fix is small (a sentinel list
 without the per-project tables) and is the user's decision, for both backends or after the cutover.
 
+**D52 — `ClientContactRef` is `generated`, not `pending` (G1, 2026-12-17).** D44 left the ledger row `pending` for plan
+032, and G1's deliverable is `check.py --strict` with nothing pending in `project`: the two cannot both hold.
+- Reading 1, leave it and let the strict check fail on one known row. Rejected: the gates of 027 to 032 run the same
+  check over `project`, so each would be red for a type that is not theirs.
+- Reading 2, **chosen**: `generated`, `Tcms.Http.Contract.ClientContact`. The Java test `ContractConventionTest` pins
+  `ClientContactRef` to the `ClientContact` schema, and the generated record has the same five fields, so the .NET type
+  exists. What 032 still owes is `contactsOf` itself; the `ClientDirectory` row's note says so, and D44 stands on that.
+
+**D53 — `tcms.job.company.failed` is proven from the running container, not by the smoke's test filter (G1,
+2026-12-17).** The counter moves only when a job fails for one company, and no integration test makes one fail: the filter
+in G1's gate exported every other signal and never this one. The unit test for it (`CompanyJobScopeTelemetryTests`) does
+not export.
+- Reading 1, leave it out of the smoke. Rejected: §4 names it, and it can be emitted today.
+- Reading 2, **chosen**: run the `backend-dotnet` image with `OTEL_EXPORTER_OTLP_ENDPOINT` set, with `tcms_app`'s rights on
+  `outbox` revoked in the throwaway database, past the dispatcher's one-minute initial delay. Both companies' runs
+  failed, the loop carried on, and the counter read 2 in Prometheus. The grant was put back, then the database dropped.
+  A later gate that wants this signal has to do the same or have a `Q` task write a failing job.
+
+**D54 — D46, D47 and D51 were put to the user and not answered before G1 closed; each keeps its no-change reading (G1,
+2026-12-17).**
+- *D47:* the test is unedited and red. The fix is `.Distinct()` on the reasons in the last assertion of
+  `ExportTablesTests.Should_WalkOrExcludeEveryTableAndNeverBoth_When_ACompanyIsExported`.
+- *D51:* `export-company` still refuses a company with no project, as the Java does.
+- *D46:* no seeded-review test is added. The plan-wide floor is met without it (83.2% with `ReviewService`'s 2 of 115
+  counted, 86.4% without). B8's two signals move to 028's gate, whose smoke did not name them; G1 added them to it.
+
 ## Open questions
 
-None. 025's open question 1 is answered by D2.
+1. May `ExportTablesTests`' last assertion gain `.Distinct()`? Red until then (D47, D54).
+2. Should `export-company` accept a company with no project, on .NET, on both backends, or after the cutover (D51, D54)?
+
+025's open question 1 is answered by D2.
 
 ## 6. Tasks
 
@@ -1935,6 +1941,27 @@ docker compose -f ../deploy/local/docker-compose.yml down -v
   every later `Q` task signs in with, `RequirePermission`'s shape, `check.py`'s per-module counts.
 - **Filing duty:** G1 is the last task (Documentation task: none — see the header). When its prompt block is
   deleted, it files the plan (close-out step 8).
+- **As built (2026-12-17):**
+  - **No source or test changed.** The edits are `compose.yaml` (D30's two variables), the ledger row of D52, and the two
+    review signals added to 028's G1 (D54).
+  - **Port check:** inventory regenerated with no diff; `--strict` over the seven modules `ok`, 785 rows, 0 pending.
+  - **Build and format:** 0 warnings; `dotnet format --verify-no-changes` exit 0.
+  - **Unit, 1298 green:** ContractGen 23, Architecture 37, Http 102, Server 56, Tenancy 131, Storage 94, Identity 313,
+    Project 170, Auth 274, Provisioning 98. `ContractRouteTableTests`: "stubbed 240 of 310; ported 70".
+  - **Integration on .NET** (`TestCategory!~Awaits`): 903/904 in one run, D47's the one red; no `429` (D29).
+  - **`BothBackends` on Java:** 603/603, its 76 `Awaits-*` ones included.
+  - **Coverage:** **83.2% branches (2562/3079)**, 93.2% lines, over 372 files (unit + integration merged; `*.g.cs`,
+    scaffolded mappings and the `[GeneratedRegex]` class left out). `ReviewService` is 2/115; without it 86.4%.
+  - **Telemetry smoke:** `smoke: OK` with 13 spans, the log lines of one `auth.sign_in` trace, and 8 metrics (§4's but
+    B8's, and D40's two). `tcms.job.company.failed` came from the container (D53), which also proves OTLP export from the
+    image. The gate's smoke filter does not exclude `Awaits`, so that run shows 81 reds: the 80 `Awaits-*` and D47's.
+  - **The `dotnet` compose profile:** `docker compose --profile dotnet up -d --build` reaches `/actuator/health`
+    (`{"status":"UP"}`). From the image, with the owner string passed for the run: `provision-company` exit 0,
+    `export-company` exit 0 (112 tables, 120 rows), a missing argument exit 2.
+  - **Seen in the image:** `libgssapi_krb5.so.2: cannot open shared object file` on stderr in the verb runs, which still
+    finished (exit 0). Not fixed here; the cutover (033) owns the image.
+  - **Not done: step 6's merge of `master`.** The queue forbids this task to commit. `git merge-tree` shows it merges
+    with no conflict; `master`'s new commits are documents only.
 
 ## Close-out — every task
 
@@ -2000,75 +2027,4 @@ later task shares one solution and one build tree.
 | B9 | `be` | `be-dotnet` | B8 | — | ~135k |
 | G1 | `be` | `be-dotnet` | B9, O1 | — | ~120k |
 
-Landed: O1 (2026-12-16), O2 (2026-12-16), B1 (2026-12-17), Q1 (2026-12-17), Q2 (2026-12-17), Q3 (2026-12-17), Q4 (2026-12-17), Q5 (2026-12-17), Q6 (2026-12-17), Q7 (2026-12-17), B2 (2026-12-17), B3 (2026-12-17), B4 (2026-12-17), B5 (2026-12-17), B6 (2026-12-17), B7 (2026-12-17), B8 (2026-12-17), B9 (2026-12-17). Every prompt below is live.
-
----
-
-### G1 — The whole plan, gated once (be-dotnet, be)
-
-````
-Depends on: B9, O1
-Agent: be-dotnet · Stack: be
-
-You are `be-dotnet`. Task G1 of docs/plans/026-dotnet-port-identity-and-access.md: run every test this plan
-wrote once, fix what fails, prove the telemetry, and file the plan.
-
-Read, in this order:
-1. CLAUDE.md, then docs/agent-context/be-dotnet.md.
-2. The plan: Status, §2, §4, task G1, every task's As built, Decisions from D7 on, and "Close-out — every task".
-3. deploy/local/README.md (the stack and smoke.sh).
-
-Deliverable: every test this plan wrote passes in one run, Awaits-* excepted, and the BothBackends tests pass
-against Java as well. Branch coverage ≥ 80% over the plan's hand-written src/ files. `check.py --module
-api,tenancy,storage,identity,project,auth,provisioning --strict` passes. ContractRouteTableTests reports 240
-stubbed. The telemetry smoke finds every §4 signal. Status names what is built, what is unverified, and plan 027's
-starting facts (stub count, Awaits-* counts per plan, the sign-in helper every later Q task uses,
-RequirePermission's shape, check.py's per-module counts).
-
-Gate (this is the last runnable task, so it runs the whole set once more across the plan, in run order):
-  uv run scripts/dotnet-port/inventory.py && uv run scripts/dotnet-port/check.py --module api,tenancy,storage,identity,project,auth,provisioning --strict
-  cd backend-dotnet && dotnet build Tcms.slnx && dotnet format Tcms.slnx --verify-no-changes
-  one `dotnet test tests/Tcms.<P>` per unit project: ContractGen.Tests ArchitectureTests Http.UnitTests
-    Server.UnitTests Tenancy.UnitTests Storage.UnitTests Identity.UnitTests Project.UnitTests Auth.UnitTests
-    Provisioning.UnitTests
-  dotnet test tests/Tcms.IntegrationTests --filter "TestCategory!~Awaits"
-  (cd .. && cp -n .env.example .env && TCMS_SOCIAL_GITHUB_CLIENT_ID=gh-client TCMS_SOCIAL_GITHUB_CLIENT_SECRET=gh-secret docker compose up -d --build) && TCMS_TEST_TARGET=java dotnet test tests/Tcms.IntegrationTests --filter "TestCategory=BothBackends"
-  git diff --name-only "$(git log --diff-filter=A --format=%h -1 -- docs/plans/026-dotnet-port-identity-and-access.md)" HEAD -- backend-dotnet/src
-    → the coverage floor over exactly those files, minus *.g.cs and scaffolded Persistence/ mappings, ≥ 80% branches
-  docker compose -f ../deploy/local/docker-compose.yml up -d
-  OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4317 dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Auth.|FullyQualifiedName~.Project.|FullyQualifiedName~.Provisioning.|FullyQualifiedName~Outbox"
-  SMOKE_SPANS="<every other §4 span>" ../deploy/local/smoke.sh span:auth.sign_in <every §4 metric> (D7; the
-    Grafana URL is TCMS_GRAFANA_URL, never GRAFANA_URL); docker compose -f ../deploy/local/docker-compose.yml down -v
-  docker compose down (with -v and the .env removed only if this run created them)
-
-Traps:
-- The fix loop: reproduce each failure with the narrowest filter, fix it, rerun only what failed, then the whole
-  set once to close. A failure that moves between runs is an isolation defect fixed in the harness, never retried.
-- A Q test you believe wrong stays red as a dated D<n>; resolve it with the user, never by editing it.
-- D46 (B8): `ReviewService`'s writes and `IReviewLadder.MovedAsync` are reached only by `Awaits-027/028` tests, so
-  they cover 2 of its 115 branches, and B8's two §4 signals (`review.transition`, `tcms.review.transitions`) have no
-  emitter in this plan. Count `ReviewService` into the plan-wide floor and say what it costs; leave both B8
-  signals out of the smoke as `Awaits-028` unless the user asks for a DotnetOnly seeded-review test (a
-  `qa-api-dotnet` task) to cover them inside 026. Ask the user; never weaken a Q6 test to reach it.
-- D47 (B9): `ExportTablesTests.Should_WalkOrExcludeEveryTableAndNeverBoth_When_ACompanyIsExported` is red on its last
-  assertion and no correct manifest can pass it (`Is.SubsetOf` counts duplicates). Ask the user for the one-line fix
-  (`.Distinct()` on the reasons); until then the run has exactly this one red.
-- D51 (B9): `export-company` refuses a company with no project, as the Java does. Put the question to the user; do not
-  change it unasked.
-- B9's spans come from `.Provisioning.` (in the smoke filter above): provisioning.provision_company,
-  provisioning.grant_instance_admin, provisioning.issue_invitation, provisioning.export_company. No B9 metric.
-- `docker compose --profile dotnet run --rm backend-dotnet <verb>` exits 2 today: that service has no owner string, on
-  purpose (025 D24). Pass it for the one run (`-e ConnectionStrings__Owner="Host=postgres-dotnet;…"`) and
-  `-e Tcms__Invitation__BaseUrl=…`, and prove `provision-company` and `export-company` once from the image. Give
-  `provision-company` a `--project-key` and `--project-name` (D51).
-- `dotnet test` takes one project per call (MSB1008).
-- D30: add `Tcms__Auth__Jwt__Secret: "${TCMS_JWT_SECRET:?set it in .env — copy .env.example}"` and B4's
-  `Tcms__Auth__ProviderSecretKey: "${TCMS_IDENTITY_SECRET_KEY:?set it in .env — copy .env.example}"` (the Java's
-  name for the same base64 32-byte key) to `compose.yaml`'s `backend-dotnet` service and prove
-  `docker compose --profile dotnet up` reaches `/actuator/health`. D29: a `429` on the shared test host is the harness's.
-
-Filing duty: G1 is the last task (Documentation task: none). When its prompt block is deleted, it files the plan.
-
-Commit: `chore(dotnet): 026 gated whole (026 G1)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
+Landed: O1 (2026-12-16), O2 (2026-12-16), B1 (2026-12-17), Q1 (2026-12-17), Q2 (2026-12-17), Q3 (2026-12-17), Q4 (2026-12-17), Q5 (2026-12-17), Q6 (2026-12-17), Q7 (2026-12-17), B2 (2026-12-17), B3 (2026-12-17), B4 (2026-12-17), B5 (2026-12-17), B6 (2026-12-17), B7 (2026-12-17), B8 (2026-12-17), B9 (2026-12-17), G1 (2026-12-17). No prompt is left: every task has landed.

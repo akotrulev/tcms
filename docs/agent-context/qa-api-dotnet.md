@@ -8,7 +8,7 @@
 `backend-dotnet/tests/Tcms.IntegrationTests/Tcms.IntegrationTests.csproj` 4889cd3c4639
 
 Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-dotnet-backend-foundation.md`
-(§5, D10, D17, D30–D35, Q1's and Q2's As built) and `docs/plans/026-dotnet-port-identity-and-access.md` (D12–D17,
+(§5, D10, D17, D30–D35, Q1's and Q2's As built) and `docs/plans/implemented/026-dotnet-port-identity-and-access.md` (D12–D17,
 Q1–Q3's As built) outrank it. `backend/` is the Java backend — read it, never edit it.
 
 ## Version lane
