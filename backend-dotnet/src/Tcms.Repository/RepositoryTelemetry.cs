@@ -40,6 +40,18 @@ internal static class RepositoryTelemetry
     /// <summary><c>accepted</c> or <c>rejected</c>.</summary>
     public const string Verdict = "verdict";
 
+    /// <summary>One bulk request, from the parse to the commit; tagged with <see cref="BulkAction"/>, <see cref="DryRun"/> and its outcome.</summary>
+    public const string BulkApplySpan = "repository.bulk.apply";
+
+    /// <summary>The Java <c>BulkAction</c> name the request carried (<c>SUBMIT_FOR_REVIEW</c> stays what it was sent as on the span, and is <c>SET_STATUS</c> on the metric).</summary>
+    public const string BulkAction = "action";
+
+    /// <summary>The Java <c>BulkVerdict</c> variant name: <c>Changed</c>, <c>Unchanged</c> or <c>Skipped</c>.</summary>
+    public const string BulkVerdict = "verdict";
+
+    /// <summary>Whether the request was a preview.</summary>
+    public const string DryRun = "dry_run";
+
     private static readonly ModuleTelemetry Module = TcmsTelemetry.For("Repository");
 
     /// <summary>Cases created, updated, deleted or moved, by <see cref="Operation"/>; a refused or replayed write is not counted, since nothing was written.</summary>
@@ -53,6 +65,13 @@ internal static class RepositoryTelemetry
     /// <summary>Proposals accepted or rejected, by <see cref="Verdict"/>; a decision that answers the state already reached is not counted, since nothing was decided.</summary>
     public static readonly Counter<long> ProposalsDecided = Module.Meter.CreateCounter<long>(
         "tcms.repository.proposals.decided", "{proposal}", "AI proposals decided, by verdict.");
+
+    /// <summary>
+    /// The verdict of each case in a committed bulk operation, by action and verdict. A preview is not counted: it wrote nothing, and a client
+    /// previews before every commit, so counting both would report every selection twice.
+    /// </summary>
+    public static readonly Counter<long> BulkItems = Module.Meter.CreateCounter<long>(
+        "tcms.repository.bulk.items", "{case}", "Cases in committed bulk operations, by action and verdict.");
 
     public static ActivitySource Source => Module.Source;
 }

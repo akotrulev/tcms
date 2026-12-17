@@ -33,6 +33,7 @@ internal static class RepositoryServices
         services.AddScoped(_ => Substitute.For<IProjectAccess>());
         services.AddScoped(_ => Substitute.For<IPeopleDirectory>());
         services.AddScoped(_ => Substitute.For<ITeamDirectory>());
+        services.AddScoped(_ => Substitute.For<IProjectMemberDirectory>());
         services.AddTcmsProject();
         services.AddTcmsRepository();
         return services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true });

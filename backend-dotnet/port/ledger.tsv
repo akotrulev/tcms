@@ -1349,27 +1349,27 @@ com.tcms.repository.AiProposalView	repository	ported	Tcms.Repository.Proposals.A
 com.tcms.repository.AiProposalView.AcceptedCaseView	repository	ported	Tcms.Repository.Proposals.AcceptedCaseView	(027 B5)
 com.tcms.repository.ApprovalFacts	repository	pending		
 com.tcms.repository.AutomationStatus	repository	pending		
-com.tcms.repository.BulkAction	repository	pending		
-com.tcms.repository.BulkCommand	repository	pending		
-com.tcms.repository.BulkCommand.SetStatus	repository	pending		
-com.tcms.repository.BulkCommand.SetAutomationStatus	repository	pending		
-com.tcms.repository.BulkCommand.SetOwner	repository	pending		
-com.tcms.repository.BulkCommand.MoveToSuite	repository	pending		
-com.tcms.repository.BulkCommand.AddTags	repository	pending		
-com.tcms.repository.BulkCommand.AttachCondition	repository	pending		
-com.tcms.repository.BulkCommand.DetachCondition	repository	pending		
-com.tcms.repository.BulkOperationRequest	repository	pending		
-com.tcms.repository.BulkOperations	repository	pending		
-com.tcms.repository.BulkOperations.Outcome	repository	pending		
-com.tcms.repository.BulkOperations.Outcome.Valid	repository	pending		
-com.tcms.repository.BulkOperations.Outcome.Invalid	repository	pending		
-com.tcms.repository.BulkPayloadInput	repository	pending		
-com.tcms.repository.BulkResultView	repository	pending		
-com.tcms.repository.BulkResultView.SkippedCase	repository	pending		
-com.tcms.repository.BulkVerdict	repository	pending		
-com.tcms.repository.BulkVerdict.Changed	repository	pending		
-com.tcms.repository.BulkVerdict.Unchanged	repository	pending		
-com.tcms.repository.BulkVerdict.Skipped	repository	pending		
+com.tcms.repository.BulkAction	repository	generated	Tcms.Http.Contract.BulkOperationAction	the wire enum; SUBMIT_FOR_REVIEW stays on the wire and aliases to SET_STATUS at the parse (027 B6)
+com.tcms.repository.BulkCommand	repository	ported	Tcms.Repository.Bulk.BulkCommand	abstract record, private constructor, sealed subtypes; per-variant facts are abstract members (027 B6, D27)
+com.tcms.repository.BulkCommand.SetStatus	repository	ported	Tcms.Repository.Bulk.BulkCommand.SetStatus	(027 B6)
+com.tcms.repository.BulkCommand.SetAutomationStatus	repository	ported	Tcms.Repository.Bulk.BulkCommand.SetAutomationStatus	(027 B6)
+com.tcms.repository.BulkCommand.SetOwner	repository	ported	Tcms.Repository.Bulk.BulkCommand.SetOwner	(027 B6)
+com.tcms.repository.BulkCommand.MoveToSuite	repository	ported	Tcms.Repository.Bulk.BulkCommand.MoveToSuite	(027 B6)
+com.tcms.repository.BulkCommand.AddTags	repository	ported	Tcms.Repository.Bulk.BulkCommand.AddTags	(027 B6)
+com.tcms.repository.BulkCommand.AttachCondition	repository	ported	Tcms.Repository.Bulk.BulkCommand.AttachCondition	(027 B6)
+com.tcms.repository.BulkCommand.DetachCondition	repository	ported	Tcms.Repository.Bulk.BulkCommand.DetachCondition	(027 B6)
+com.tcms.repository.BulkOperationRequest	repository	ported	Tcms.Repository.Bulk.BulkOperationBody	every member nullable, so an absent action is not the first enum member (027 B6)
+com.tcms.repository.BulkOperations	repository	ported	Tcms.Repository.Bulk.BulkOperations	(027 B6)
+com.tcms.repository.BulkOperations.Outcome	repository	ported	Tcms.Repository.Bulk.BulkOperations.Outcome	(027 B6)
+com.tcms.repository.BulkOperations.Outcome.Valid	repository	ported	Tcms.Repository.Bulk.BulkOperations.Outcome.Valid	(027 B6)
+com.tcms.repository.BulkOperations.Outcome.Invalid	repository	ported	Tcms.Repository.Bulk.BulkOperations.Outcome.Invalid	(027 B6)
+com.tcms.repository.BulkPayloadInput	repository	ported	Tcms.Repository.Bulk.BulkPayloadBody	(027 B6)
+com.tcms.repository.BulkResultView	repository	generated	Tcms.Http.Contract.BulkResult	(027 B6)
+com.tcms.repository.BulkResultView.SkippedCase	repository	generated	Tcms.Http.Contract.Skipped	(027 B6)
+com.tcms.repository.BulkVerdict	repository	ported	Tcms.Repository.Bulk.BulkVerdict	(027 B6)
+com.tcms.repository.BulkVerdict.Changed	repository	ported	Tcms.Repository.Bulk.BulkVerdict.Changed	(027 B6)
+com.tcms.repository.BulkVerdict.Unchanged	repository	ported	Tcms.Repository.Bulk.BulkVerdict.Unchanged	(027 B6)
+com.tcms.repository.BulkVerdict.Skipped	repository	ported	Tcms.Repository.Bulk.BulkVerdict.Skipped	(027 B6)
 com.tcms.repository.CaseAttachmentController	repository	ported	Tcms.Repository.Attachments.CaseAttachmentEndpoints	(027 B5)
 com.tcms.repository.CaseAttachmentService	repository	ported	Tcms.Repository.Attachments.CaseAttachmentService	(027 B5)
 com.tcms.repository.CaseAttachmentService.Outcome	repository	ported	Tcms.Repository.Attachments.AttachmentWrite	(027 B5)
@@ -1382,13 +1382,13 @@ com.tcms.repository.CaseAttachmentService.Download	repository	ported	Tcms.Reposi
 com.tcms.repository.CaseAttachmentView	repository	generated	Tcms.Http.Contract.Attachment	(027 B3)
 com.tcms.repository.CaseAutomationTag	repository	scaffolded	Tcms.Repository.Persistence.CaseAutomationTag	mapping scaffolded (027 B1); behaviour is B2-B8's, in a partial beside it
 com.tcms.repository.CaseAutomationTagRepository	repository	dropped		its one query is in CaseRenderer (027 B3)
-com.tcms.repository.CaseBulkService	repository	pending		
-com.tcms.repository.CaseBulkService.Outcome	repository	pending		
-com.tcms.repository.CaseBulkService.Outcome.NotFound	repository	pending		
-com.tcms.repository.CaseBulkService.Outcome.Forbidden	repository	pending		
-com.tcms.repository.CaseBulkService.Outcome.Invalid	repository	pending		
-com.tcms.repository.CaseBulkService.Outcome.Done	repository	pending		
-com.tcms.repository.CaseBulkService.Context	repository	pending		
+com.tcms.repository.CaseBulkService	repository	ported	Tcms.Repository.Bulk.CaseBulkService	(027 B6)
+com.tcms.repository.CaseBulkService.Outcome	repository	ported	Tcms.Repository.Bulk.BulkOutcome	one sealed family; adds Stale for a write race, which Spring answered with CaseController's OptimisticLockingFailureException handler (027 B6)
+com.tcms.repository.CaseBulkService.Outcome.NotFound	repository	ported	Tcms.Repository.Bulk.BulkOutcome.NotFound	(027 B6)
+com.tcms.repository.CaseBulkService.Outcome.Forbidden	repository	ported	Tcms.Repository.Bulk.BulkOutcome.Forbidden	(027 B6)
+com.tcms.repository.CaseBulkService.Outcome.Invalid	repository	ported	Tcms.Repository.Bulk.BulkOutcome.Invalid	(027 B6)
+com.tcms.repository.CaseBulkService.Outcome.Done	repository	ported	Tcms.Repository.Bulk.BulkOutcome.Done	(027 B6)
+com.tcms.repository.CaseBulkService.Context	repository	ported	Tcms.Repository.Bulk.BulkContext	(027 B6)
 com.tcms.repository.CaseClassification	repository	scaffolded	Tcms.Repository.Persistence.CaseClassification	mapping scaffolded (027 B1); behaviour is B2-B8's, in a partial beside it
 com.tcms.repository.CaseClassificationId	repository	dropped		EF composite key
 com.tcms.repository.CaseClassificationRepository	repository	dropped		EF Core over TcmsDbContext in CaseClassifications (027 B4)
@@ -1501,27 +1501,27 @@ com.tcms.repository.CaseVersions	repository	ported	Tcms.Repository.Cases.CaseVer
 com.tcms.repository.CaseVersions.Decision	repository	ported	Tcms.Repository.Cases.CaseVersions.Decision	(027 B4)
 com.tcms.repository.ClassificationVocabulary	repository	ported	Tcms.Repository.Cases.ClassificationVocabulary	(027 B4)
 com.tcms.repository.Condition	repository	scaffolded	Tcms.Repository.Persistence.Condition	mapping scaffolded (027 B1); behaviour is B2-B8's, in a partial beside it
-com.tcms.repository.ConditionController	repository	pending		
+com.tcms.repository.ConditionController	repository	ported	Tcms.Repository.Conditions.ConditionEndpoints	(027 B6)
 com.tcms.repository.ConditionDrift	repository	pending		
-com.tcms.repository.ConditionEdit	repository	pending		
-com.tcms.repository.ConditionEdit.Outcome	repository	pending		
-com.tcms.repository.ConditionEdit.Outcome.Invalid	repository	pending		
-com.tcms.repository.ConditionEdit.Outcome.Valid	repository	pending		
-com.tcms.repository.ConditionKind	repository	pending		
-com.tcms.repository.ConditionQuery	repository	pending		
-com.tcms.repository.ConditionRepository	repository	pending		
-com.tcms.repository.ConditionService	repository	pending		
-com.tcms.repository.ConditionService.Outcome	repository	pending		
-com.tcms.repository.ConditionService.Outcome.NotFound	repository	pending		
-com.tcms.repository.ConditionService.Outcome.Forbidden	repository	pending		
-com.tcms.repository.ConditionService.Outcome.Invalid	repository	pending		
-com.tcms.repository.ConditionService.Outcome.Conflict	repository	pending		
-com.tcms.repository.ConditionService.Outcome.Created	repository	pending		
-com.tcms.repository.ConditionService.Outcome.Updated	repository	pending		
-com.tcms.repository.ConditionType	repository	pending		
-com.tcms.repository.ConditionUsage	repository	pending		
-com.tcms.repository.ConditionView	repository	pending		
-com.tcms.repository.ConditionWriteRequest	repository	pending		
+com.tcms.repository.ConditionEdit	repository	ported	Tcms.Repository.Conditions.ConditionEdit	(027 B6)
+com.tcms.repository.ConditionEdit.Outcome	repository	ported	Tcms.Repository.Conditions.ConditionEdit.Outcome	(027 B6)
+com.tcms.repository.ConditionEdit.Outcome.Invalid	repository	ported	Tcms.Repository.Conditions.ConditionEdit.Outcome.Invalid	(027 B6)
+com.tcms.repository.ConditionEdit.Outcome.Valid	repository	ported	Tcms.Repository.Conditions.ConditionEdit.Outcome.Valid	(027 B6)
+com.tcms.repository.ConditionKind	repository	dropped		the case_condition.kind column's PRE and POST are the string constants SuiteCondition.Pre and Post; the wire form is the contract's BulkPayloadConditionKind (027 B6)
+com.tcms.repository.ConditionQuery	repository	ported	Tcms.Repository.Conditions.ConditionQuery	(027 B6)
+com.tcms.repository.ConditionRepository	repository	dropped		Spring Data interface; its queries went into ConditionLibrary (shared by suites, cases and the library endpoints) (027 B6)
+com.tcms.repository.ConditionService	repository	ported	Tcms.Repository.Conditions.ConditionService	(027 B6)
+com.tcms.repository.ConditionService.Outcome	repository	ported	Tcms.Repository.Conditions.ConditionWrite	(027 B6)
+com.tcms.repository.ConditionService.Outcome.NotFound	repository	ported	Tcms.Repository.Conditions.ConditionWrite.NotFound	(027 B6)
+com.tcms.repository.ConditionService.Outcome.Forbidden	repository	ported	Tcms.Repository.Conditions.ConditionWrite.Forbidden	(027 B6)
+com.tcms.repository.ConditionService.Outcome.Invalid	repository	ported	Tcms.Repository.Conditions.ConditionWrite.Invalid	(027 B6)
+com.tcms.repository.ConditionService.Outcome.Conflict	repository	ported	Tcms.Repository.Conditions.ConditionWrite.Stale	renamed: it is a lost update, and the endpoint answers ProblemResults.Stale (027 B6)
+com.tcms.repository.ConditionService.Outcome.Created	repository	ported	Tcms.Repository.Conditions.ConditionWrite.Created	(027 B6)
+com.tcms.repository.ConditionService.Outcome.Updated	repository	ported	Tcms.Repository.Conditions.ConditionWrite.Updated	(027 B6)
+com.tcms.repository.ConditionType	repository	generated	Tcms.Http.Contract.ConditionType	(027 B6)
+com.tcms.repository.ConditionUsage	repository	dropped		a two-column projection; ConditionLibrary.UsageOfAsync returns two dictionaries (027 B6)
+com.tcms.repository.ConditionView	repository	generated	Tcms.Http.Contract.Condition	(027 B6)
+com.tcms.repository.ConditionWriteRequest	repository	ported	Tcms.Repository.Conditions.ConditionBody	(027 B6)
 com.tcms.repository.CrossProjectSearchController	repository	ported	Tcms.Repository.Cases.CrossProjectSearchEndpoints	(027 B3)
 com.tcms.repository.CrossProjectSearchQuery	repository	ported	Tcms.Repository.Cases.CrossProjectSearchQuery	(027 B3)
 com.tcms.repository.CrossProjectSearchService	repository	ported	Tcms.Repository.Cases.CrossProjectSearchService	(027 B3)

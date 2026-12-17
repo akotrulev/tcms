@@ -11,6 +11,7 @@ using Tcms.Provisioning;
 using Tcms.Repository;
 using Tcms.Repository.Attachments;
 using Tcms.Repository.Cases;
+using Tcms.Repository.Conditions;
 using Tcms.Repository.Proposals;
 using Tcms.Repository.Suites;
 using Tcms.Storage;
@@ -78,6 +79,7 @@ public static class TcmsApp
             .MapApiTokenEndpoints()
             .MapAssistantEndpoints()
             .MapSuiteEndpoints()
+            .MapConditionEndpoints()
             .MapCaseEndpoints()
             .MapCaseAttachmentEndpoints(app.Services.GetRequiredService<IOptions<StorageOptions>>().Value)
             .MapAiProposalEndpoints()

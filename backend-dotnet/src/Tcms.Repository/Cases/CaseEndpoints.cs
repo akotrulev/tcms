@@ -17,6 +17,7 @@ public static partial class CaseEndpoints
         MapReads(api);
         MapWrites(api);
         MapLifecycle(api);
+        MapBulk(api);
         return api;
     }
 }

@@ -63,6 +63,34 @@ public sealed partial class TestCase
     /// §6g's edit-after-approval demotion. It rides the edit's own save, so it does not bump again: the Java flushed once and
     /// <c>@Version</c> moved once.
     /// </summary>
+    /// <summary>A bulk automation change: the status and its reason together, since the reason is allowed only beside <c>NOT_AUTOMATABLE</c>.</summary>
+    public void ApplyAutomationStatus(string status, string? notAutomatableReason, Guid actorId, DateTimeOffset now)
+    {
+        AutomationStatus = status;
+        NotAutomatableReason = notAutomatableReason;
+        UpdatedAt = now.UtcDateTime;
+        UpdatedBy = actorId;
+        LockVersion++;
+    }
+
+    /// <summary>A bulk owner change; null clears the owner, which is meaningful and not "absent".</summary>
+    public void AssignOwner(Guid? ownerId, Guid actorId, DateTimeOffset now)
+    {
+        OwnerId = ownerId;
+        UpdatedAt = now.UtcDateTime;
+        UpdatedBy = actorId;
+        LockVersion++;
+    }
+
+    /// <summary>A bulk move into another folder.</summary>
+    public void MoveToSuite(Guid suiteId, Guid actorId, DateTimeOffset now)
+    {
+        SuiteId = suiteId;
+        UpdatedAt = now.UtcDateTime;
+        UpdatedBy = actorId;
+        LockVersion++;
+    }
+
     public void ReturnToDraftWithEdit() => LifecycleStatus = Draft;
 
     /// <summary>Stamped by the same save as the edit that decided it.</summary>

@@ -3,7 +3,9 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Tcms.Project;
 using Tcms.Repository.Attachments;
+using Tcms.Repository.Bulk;
 using Tcms.Repository.Cases;
+using Tcms.Repository.Conditions;
 using Tcms.Repository.Health;
 using Tcms.Repository.Health.Pending;
 using Tcms.Repository.Lifecycle;
@@ -29,6 +31,7 @@ public static class RepositoryServiceCollectionExtensions
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IReviewSubjectDirectory, SuiteReviewSubjects>());
         services.AddScoped<ProjectScope>();
         services.AddScoped<ConditionLibrary>();
+        services.AddScoped<ConditionService>();
         services.AddScoped<SuiteMembership>();
         services.AddScoped<SuiteMembershipWriter>();
         services.AddScoped<SuiteConditions>();
@@ -44,6 +47,7 @@ public static class RepositoryServiceCollectionExtensions
         services.AddScoped<CaseUpdateService>();
         services.AddScoped<CaseDeleteService>();
         services.AddScoped<CaseStatusService>();
+        services.AddScoped<CaseBulkService>();
         services.AddScoped<CaseQuarantineService>();
         services.AddScoped<CaseDraftService>();
         services.AddScoped<CaseCloneService>();

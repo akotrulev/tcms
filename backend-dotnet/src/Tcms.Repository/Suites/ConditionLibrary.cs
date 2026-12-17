@@ -5,8 +5,9 @@ using Tcms.Tenancy.Persistence;
 namespace Tcms.Repository.Suites;
 
 /// <summary>
-/// The two reads of the project's condition library that a suite needs (the Java <c>ConditionRepository.findLiveIdsInProject</c>
-/// and <c>findLiveByIds</c>). The library's own writes and listing are the conditions task's (plan 027 B6).
+/// The reads of the project's condition library (the Java <c>ConditionRepository</c>): the two a suite needs (<c>findLiveIdsInProject</c>
+/// and <c>findLiveByIds</c>, B2) and the three the library's own endpoints add (<c>findLibrary</c>, <c>findLiveInProject</c> and the two usage
+/// counts, B6). One class, so a case, a suite and the library cannot disagree about what "live in this project" means.
 /// </summary>
 internal sealed class ConditionLibrary(TcmsDbContext db)
 {
@@ -46,5 +47,66 @@ internal sealed class ConditionLibrary(TcmsDbContext db)
         return await db.Set<Condition>().AsNoTracking()
             .Where(condition => condition.DeletedAt == null && wanted.Contains(condition.Id))
             .ToDictionaryAsync(condition => condition.Id, cancellationToken);
+    }
+
+    /// <summary>
+    /// The project's live entries whose role is one of <paramref name="types"/> and whose lower-cased title matches <paramref name="needle"/>,
+    /// by title then id. A <c>LIKE</c> over the title, never the search vector (plan 027 D3), with <see cref="Conditions.ConditionQuery.Escape"/>
+    /// as its escape character.
+    /// </summary>
+    public async Task<IReadOnlyList<Condition>> FindLibraryAsync(
+        Guid projectId, IReadOnlyList<string> types, string needle, CancellationToken cancellationToken)
+    {
+        var roles = types.ToArray();
+        return await db.Set<Condition>().AsNoTracking()
+            .Where(condition => condition.ProjectId == projectId
+                && condition.DeletedAt == null
+                && roles.Contains(condition.Type)
+                && EF.Functions.Like(condition.Title.ToLower(), needle, Conditions.ConditionQuery.Escape))
+            .OrderBy(condition => condition.Title).ThenBy(condition => condition.Id)
+            .ToListAsync(cancellationToken);
+    }
+
+    /// <summary>
+    /// The entry, tracked, when it is live and in <em>this project</em>. Resolving by id alone would be scoped to the company, so a sibling
+    /// project's entry would pass the filter and RLS alike and a caller could edit a library they hold no grant on.
+    /// </summary>
+    public Task<Condition?> FindLiveInProjectAsync(Guid projectId, Guid conditionId, CancellationToken cancellationToken) =>
+        db.Set<Condition>().FirstOrDefaultAsync(
+            condition => condition.Id == conditionId && condition.ProjectId == projectId && condition.DeletedAt == null, cancellationToken);
+
+    /// <summary>
+    /// How many distinct live cases attach each entry <em>directly</em>, and how many distinct live suites do. Derived, never the stored
+    /// <c>usage_count</c>, which stays at its default; an entry nothing attaches has no row in a <c>GROUP BY</c>, so the caller defaults it
+    /// to zero. Two queries for the whole page rather than one per row.
+    /// </summary>
+    public async Task<(IReadOnlyDictionary<Guid, int> Cases, IReadOnlyDictionary<Guid, int> Suites)> UsageOfAsync(
+        IReadOnlyCollection<Guid> conditionIds, CancellationToken cancellationToken)
+    {
+        if (conditionIds.Count == 0)
+        {
+            return (new Dictionary<Guid, int>(), new Dictionary<Guid, int>());
+        }
+
+        var wanted = conditionIds.ToArray();
+        var cases = await (
+            from attachment in db.Set<CaseCondition>()
+            join testCase in db.Set<TestCase>() on attachment.CaseId equals testCase.Id
+            where testCase.DeletedAt == null && attachment.ConditionId != null && wanted.Contains(attachment.ConditionId.Value)
+            select new { ConditionId = attachment.ConditionId!.Value, attachment.CaseId })
+            .Distinct()
+            .GroupBy(pair => pair.ConditionId)
+            .Select(group => new { group.Key, Count = group.Count() })
+            .ToDictionaryAsync(row => row.Key, row => row.Count, cancellationToken);
+        var suites = await (
+            from attachment in db.Set<SuiteCondition>()
+            join suite in db.Set<Suite>() on attachment.SuiteId equals suite.Id
+            where suite.DeletedAt == null && attachment.ConditionId != null && wanted.Contains(attachment.ConditionId.Value)
+            select new { ConditionId = attachment.ConditionId!.Value, attachment.SuiteId })
+            .Distinct()
+            .GroupBy(pair => pair.ConditionId)
+            .Select(group => new { group.Key, Count = group.Count() })
+            .ToDictionaryAsync(row => row.Key, row => row.Count, cancellationToken);
+        return (cases, suites);
     }
 }
