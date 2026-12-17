@@ -61,6 +61,8 @@ public sealed class ApiClient : IDisposable
 
     public TagClient Tags(string token) => new(this, token);
 
+    public StepSuggestionClient StepSuggestions(string token) => new(this, token);
+
     public UserClient Users(string token) => new(this, token);
 
     public RoleClient Roles(string token) => new(this, token);

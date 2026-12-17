@@ -1,15 +1,15 @@
 <!-- orientation-cache v1 -->
 # qa-api-dotnet — orientation cache
 
-**Last verified:** 2026-12-17 (027 Q3)
-**Baseline commit:** `8cbb02ad` (027 Q2; 027 Q3's work sits uncommitted on top; the queue commits it)
+**Last verified:** 2026-12-17 (027 Q4)
+**Baseline commit:** `71819752` (027 Q3; 027 Q4's work sits uncommitted on top; the queue commits it)
 **Fingerprints (sha256, first 12):** `backend-dotnet/global.json` d0f5d4db736c ·
 `backend-dotnet/Directory.Build.props` dcd495929003 · `backend-dotnet/Directory.Packages.props` 8891a0ad42da (026 B3–B5 added src packages only; the test lane above is unchanged) ·
 `backend-dotnet/tests/Tcms.IntegrationTests/Tcms.IntegrationTests.csproj` 4889cd3c4639
 
 Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-dotnet-backend-foundation.md`
 (§5, D10, D17, D30–D35, Q1's and Q2's As built) and `docs/plans/implemented/026-dotnet-port-identity-and-access.md` (D12–D17,
-Q1–Q3's As built) and `docs/plans/027-dotnet-port-test-repository.md` (Q1–Q3's As built, D13–D16) outrank it. `backend/` is the Java backend — read it, never edit it.
+Q1–Q3's As built) and `docs/plans/027-dotnet-port-test-repository.md` (Q1–Q4's As built, D13–D17) outrank it. `backend/` is the Java backend — read it, never edit it.
 
 ## Version lane
 - `net10.0`, SDK 10.0.405 (`backend-dotnet/global.json`); central package management, warnings are errors,
@@ -64,6 +64,10 @@ Q1–Q3's As built) and `docs/plans/027-dotnet-port-test-repository.md` (Q1–Q3
   TestCategory=BothBackends"` — 155 (55 create, 100 update), all pass on compose. On .NET `… --filter "FullyQualifiedName~.Repository."` is 466 (Q1's 141 + Q2's 170 +
   155): 457 red on `But was: NotImplemented`, 9 green (anonymous 401: 3 + 4 + 2). It takes ~14 s; before `Seed` pooled (D16) it ran out of macOS
   ephemeral ports (`SocketException 49`, 149 tests on "Failed to connect to 127.0.0.1") — an infrastructure red, not the recorded reason; rerun after fixing the opens.
+- 027 Q4's case lifecycle: `TCMS_TEST_TARGET=java … --filter "(FullyQualifiedName~.Repository.CaseDeleteEndpoint|…CaseQuarantineEndpoint|…CaseCloneEndpoint|…CaseDraftEndpoint|…CaseVersionEndpoint|
+  …StepSuggestionEndpoint)&TestCategory=BothBackends"` — 131 (24 delete, 19 quarantine, 24 clone, 28 draft, 23 version, 13 step suggestion), all pass on compose. On .NET `… --filter
+  "FullyQualifiedName~.Repository."` is 597: 582 red on `But was: NotImplemented`, 15 green (anonymous 401: 9 + Q4's six, one per class). ~19 s. A test that reads only the database or
+  only asserts "nothing contains X" is green on the stub: give it a control request that must succeed (Q4 did both).
 - Classify reds from a TRX (`--logger "trx;LogFileName=/tmp/x.trx"`), not the console tail.
 
 ## Seams (tests/Tcms.IntegrationTests)
@@ -169,6 +173,13 @@ Q1–Q3's As built) and `docs/plans/027-dotnet-port-test-repository.md` (Q1–Q3
   `AuditRowsAsync` → `StoredAudit.Change(name)`, `ColumnOfAsync` (column as text), `TagsOfAsync`, `ClassificationOfAsync`, `SuiteIdOfAsync`, `LockVersionOfAsync`,
   `CompanyValueIdAsync`); `ContractSchemas.RequiredOfAsync(schema)` (YamlDotNet over the linked openapi.yaml); `CaseClient.CreateJsonRawAsync(project, CaseBody|string,
   idempotencyKey)` / `UpdateJsonRawAsync(project, case, CaseBody|string, ifMatch)` + typed `…JsonAsync(…, expected)`. `Seed` opens pooled connections (D16).
+- 027 Q4 lifecycle seams: `CaseLifecycleSeeder`/`CaseLifecycleWorld` (`SeedAsync(projectKeyPrefix)`: Acme with Banking granted to lead (Test Lead), engineer + colleague (Test Engineer), viewer,
+  robot (Automation Service), admin (Company Admin + Test Engineer); Locked granted to nobody; Umbra's outsider a Test Lead; suites Payments, Refunds, Locked, Umbra) under one content seeder per
+  class (`CaseDeleteSeeder`, `CaseQuarantineSeeder`, `CaseCloneSeeder`, `CaseDraftSeeder`, `CaseVersionSeeder`, `StepSuggestionSeeder` with its own world); `Seed.Lifecycle.cs` (`CaseVersionAsync(VersionRow)`,
+  `CaseAutomationAsync`, `CaseApprovedAsync`, `OrphanAttachmentAsync`, `NewId`); `CaseWriteProbe` + `QuarantinedAsync` (null = no `case_flake` row), `DraftUsersAsync`, `DraftRowCountAsync`,
+  `VersionRowCountAsync`, `AttachmentsOfAsync` → `StoredAttachment`; `StoredAudit.ChangeString`; `CaseClient` + `QuarantineRawAsync/QuarantineAsync`, `CloneRawAsync/CloneAsync`, `VersionsRawAsync/VersionsAsync`,
+  `DraftRawAsync/DraftAsync`, `BufferDraftRawAsync/BufferDraftAsync`, `DiscardDraftRawAsync`, `AttachRawAsync/AttachAsync` (multipart `file`), `AttachmentContentRawAsync`, `RemoveAttachmentRawAsync`;
+  `Api.StepSuggestions(token)`; `Dtos/CaseDraftDto` (lenient content), `DraftBodies` (`Titled`, `HalfWritten`, `WithSteps`, `OverTheCeiling`, `CaseEdit`), `CloneBodies`.
 - `Seed`: company, project, suite, case, company/project defaults, user, `SignInUserAsync(password)`; each
   company-owned insert sets the GUC in its own transaction.
 - Schema: `CatalogProbe` (superuser catalogue reads), `SqlSession` (per-role session with params), `MappedModel`
@@ -182,6 +193,11 @@ Q1–Q3's As built) and `docs/plans/027-dotnet-port-test-repository.md` (Q1–Q3
   `Idempotency-Key` is `200` with the same case and writes no version/audit row/key; a blank key is absent; a >200-char key is `400` on `Idempotency-Key`;
   `If-Match` quoted `"3"` or bare is accepted, missing is last-write-wins, stale is `409` (title "Someone else saved first", no `errors`), `not-a-number` and `W/"3"` are
   `400` on `If-Match`; PATCH reads an absent member as "leave it" and `null` as "clear it"; `steps: []` on a case that has steps is `400`, on a stub `200`.
+- Java's lifecycle answers, literally: delete `204` no body then `404`; `updated_by` is the deleter; a draft with no row is `204` and the key is (case, user); quarantine release of a never-quarantined case
+  writes no `case_flake` row; a clone replay is `200`, an `AUTOMATED` source clones as `TO_BE_AUTOMATED` with no key; versions of a case with no history are `200 []`, of a deleted case `404` with no body.
+- The generated `CaseDraft.Content` is a whole `TestCaseInput` (required enums): a draft fragment does not read as one, use `CaseDraftDto`. Compose's blob root is unreachable from the harness: a
+  file whose bytes are gone is a row over a key nothing stored.
+- A test name containing `OpS` (`NoOpSave`, Q3) joins the 025 `~Ops` filter: `--list-tests` for it shows 175, not 172.
 - A new `Seed`-heavy fixture is fine now; a per-statement `new NpgsqlConnection(Suite.OwnerConnectionString)` outside `Seed`/the probes is the ephemeral-port hazard (D16).
 - The owner is policed by FORCE RLS: seeding a company-owned row needs `set_config('app.current_company', …, true)` in its transaction.
 - Compose's DB persists across runs of the Java gate, so a ported fixture seeds fresh companies and unique emails

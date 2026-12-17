@@ -6,12 +6,12 @@ steps, versions, drafts, quarantine, clone, attachments, conditions, bulk edits,
 operations this module owns answers for real on .NET, the case and suite review subjects are registered with
 `Tcms.Project`, and none of the 38 is left on the `501` stub.
 
-**Status:** B1, Q1, Q2 and Q3 built (2026-12-17); next: Q4. `Tcms.Repository` and `Tcms.Repository.UnitTests` exist, the 19 tables are
+**Status:** B1, Q1, Q2, Q3 and Q4 built (2026-12-17); next: Q5. `Tcms.Repository` and `Tcms.Repository.UnitTests` exist, the 19 tables are
 scaffolded, and the case and suite review subjects are registered (B1 As built; D10–D12). Q1 ported the three Java suite test classes
 (141 tests, proven on Java: 141/141), removed `Awaits-027` from 026's tests and left 138 of them red on 501 on .NET (D13, D14). Q2 ported
 the four case-read classes (list, search, detail, tags: 170 tests, proven on Java: 170/170) (D15). Q3 ported the case create and update classes
-(55 + 100 tests, proven on Java: 155/155); on .NET `.Repository.` is 466 tests, 457 red on `NotImplemented` and 9 anonymous-401 green, after `Seed`
-learned to pool its connections (D16). Unverified: that 026's `GET /projects` `caseCount` agrees with the list's total (Q2 As
+(55 + 100 tests, proven on Java: 155/155) after `Seed` learned to pool its connections (D16). Q4 ported the six case lifecycle and helper classes (delete, quarantine, clone,
+draft, version, step suggestion: 131 tests, proven on Java: 131/131); on .NET `.Repository.` is 597 tests, 582 red on `NotImplemented` and 15 anonymous-401 green (D17). Unverified: that 026's `GET /projects` `caseCount` agrees with the list's total (Q2 As
 built). The Java backend at `1564e33d` and its tests are the specification. It is not edited by any task here. Plan 026 is filed; its
 starting facts held and its decisions are read, not re-decided (026 D1).
 
@@ -363,6 +363,15 @@ session keeps can reach the next statement; `OwnerConnectionString` itself and t
 the 149 are red on `NotImplemented` like the rest; the Java filter and `.Project.Review&TestCategory!~Awaits` (29 green, 2 red on 501) are as recorded.
 A later `Q` task that adds a seed-heavy class need not budget ports; one that opens `new NpgsqlConnection(Suite.OwnerConnectionString)` per statement outside `Seed` still does.
 
+**D17 — Q4's Arrange avoids later endpoints, its greens are the anonymous 401s, and the Files group reads through the API (Q4, 2026-12-17).** Q4's deliverable says every test is
+red on `501` on .NET. Three readings of what the Java did differ from it. (1) *The clone fixture.* The Java built its source case through `POST /cases` and `POST /conditions`. Reading 1: keep it,
+so the clone tests turn green at B5 only if B4 (cases) and B6 (conditions) have landed, which B6 has not when B5's gate runs (D14's rule). Reading 2, **chosen**: write the source as rows
+(`CaseCloneSeeder`), which is the same case the product makes, and count one `case.created` audit row (the clone's) where the Java counted two. (2) *The anonymous 401.* Six tests, one per class,
+answer `401` on .NET already because the deny-by-default policy answers before the stub; D13's and D15's reading 2 stands (they are the 401 the real endpoint owes). 582 are red on `501`, 15 green.
+(3) *The Files group.* The Java's `AttachmentStore` is in the test's process; compose's blob volume is not reachable from the harness. Reading 1: skip the two tests that touch it. Reading 2, **chosen**:
+assert what the API shows (the clone's content endpoint serves the source's bytes, its row has another key and the same checksum, deleting the clone's file leaves the source's readable) and seed
+the orphan as a row over a key nothing stored. What is lost: the assertion that the clone's key exists in the store is the content endpoint answering `200` with the bytes.
+
 ## Open questions
 
 None.
@@ -614,6 +623,43 @@ recorded reason; earlier counts unchanged), `docker compose down`. Do not run th
 
 - A draft is per user and per case: two signed-in users are needed to observe the isolation the Java asserts.
 - **Not in Q4:** making any test green (B3, B4, B5).
+
+**As built (2026-12-17):**
+- `tests/Tcms.IntegrationTests/Repository/`: `CaseDeleteEndpointTests` (24; Java `CaseDeleteEndpointTest`; prefixes `Gate_`, `Authorship_`, `Effect_`), `CaseQuarantineEndpointTests`
+  (19; `Gate_`, `Body_`, `State_`), `CaseCloneEndpointTests` (24; `Gate_`, `Copying_`, `Stripping_`, `Files_`, `Replay_`), `CaseDraftEndpointTests` (28; `Gate_`,
+  `Writing_`, `Reading_`, `Staleness_`, `Promotion_`), `CaseVersionEndpointTests` (23; `Listing_`, `Authors_`, `Gate_`, `CrossCompany_` for the Java's `Tenancy` group, so no name joins
+  the 025 filter) and `StepSuggestionEndpointTests` (13; `Ranking_`, `Membership_`, `Isolation_`, `Query_`): 131 tests, each class citing its Java class and a
+  group per Java nested class. Where the Java had a nested `Gates` group the .NET prefix is `Gate_`, as Q3's.
+- Harness added: `CaseLifecycleSeeder`/`CaseLifecycleWorld` (two fresh companies per test; Banking granted to lead, engineer, colleague, viewer, robot (Automation Service) and admin
+  (Company Admin plus Test Engineer on the project); Locked granted to nobody; Umbra's outsider is a Test Lead; the no-grant member holds nothing; suites Payments, Refunds,
+  Locked, Umbra) with one content seeder per class (`CaseDeleteSeeder`, `CaseQuarantineSeeder`, `CaseCloneSeeder`, `CaseDraftSeeder`, `CaseVersionSeeder`,
+  `StepSuggestionSeeder`, whose literals are the Java's), `Seed.Lifecycle.cs` (`CaseVersionAsync` + `VersionRow`, `CaseAutomationAsync`, `CaseApprovedAsync`,
+  `OrphanAttachmentAsync`, `NewId`), `CaseWriteProbe` + `QuarantinedAsync` (bool?, null = no `case_flake` row), `DraftUsersAsync`, `DraftRowCountAsync`, `VersionRowCountAsync`,
+  `AttachmentsOfAsync` → `StoredAttachment`, `StoredAudit.ChangeString`; `CaseClient` + quarantine, clone (`Idempotency-Key`), versions, draft get/put/discard (a body as text),
+  and the attachment upload (multipart `file`), content and delete the clone tests need (Q6 extends them); `StepSuggestionClient` (`Api.StepSuggestions(token)`);
+  `Dtos/CaseDraftDto` (the generated `CaseDraft` carries a whole `TestCaseInput`, whose required enums cannot read the fragment a draft may be; the content DTO names
+  title, objective and steps and skips the rest); `DraftBodies`, `CloneBodies`.
+- Proof, against Java (compose, `TCMS_TEST_TARGET=java`, the GitHub env pair set): the six classes **131/131**, on the first run and after the two edits below.
+- On .NET (`.Repository.`, 597 tests = 466 + 131, classified from the TRX): **582 red, every one `But was: NotImplemented` (501)** — 125 of them Q4's, the earlier 466's 457 unchanged —
+  and **15 green**: the 9 of Q1–Q3 and Q4's six anonymous-`401` tests (one per class; D13/D15's reading, D17). `.Project.Review&TestCategory!~Awaits` unchanged: 31 tests, 29 green, 2 red on 501.
+- Two edits after the first .NET run, so no test other than the anonymous ones is green on the stub: the step-suggestion class's separate fixture-guard test (the triple is written
+  three times in one case, read as `tcms_owner`) is folded into the ranking test, whose first assertion it is; and `CrossCompany_Should_NeverEchoTheOtherClientsComments…` (green on
+  501 because no body held the string) first reads the other client's own history as its own lead and asserts the comments are there to be leaked.
+- Differences from the Java (D17): the clone class's source case is written as rows, not through `POST /cases`, `POST /conditions` and `GET /classification`, so no clone test arranges through an
+  endpoint a later task ports (D14; B6's conditions would otherwise sit under B5's clone tests), and its audit test counts one `case.created` row where the Java counted two. The clone
+  `Files_` group cannot reach the Java's in-process `AttachmentStore`: "the clone's bytes exist" is read back through the content endpoint, and the orphan (`store.delete` after an
+  upload) is a file row over a key nothing stored (`Seed.OrphanAttachmentAsync`), which is the state the Java's write ordering leaves. The draft tests' `PATCH` bodies are the SPA's full
+  payload through `CaseBody`. Every refusal test that then asserts something did not change asserts the refusal's status first.
+- The Java answered, literally, and the tests keep it: delete `204` with no body, a second delete `404`, `updated_by` the deleter and `created_by` the author; a quarantine `200` with the
+  `CaseFlake`, `flakeScore` null and `executions` 0 for an unscored case, a release of a case never quarantined writes no `case_flake` row and answers `quarantined: false`; a draft with no
+  row is `204` with no body, `updatedBy` is not served, the key is (case, user), a draft over 256 KiB is `400` naming `content`; the versions list serves `[]` for no history and `404` with no
+  body for a deleted case whose rows survive; a clone is `201` first and `200` on an `Idempotency-Key` replay, copies the checksum, answers the source's suite when none is named and
+  `400` on `suiteId` for another project's, sets `TO_BE_AUTOMATED` and a null key for an `AUTOMATED` source.
+- Ledger: the six Java classes and their 24 nested groups are `ported` (30 rows); `check.py --module repository` ok.
+- Observation, not changed (a Q3 test name): `Versioning_Should_WriteTheNextVersion_When_ARealChangeFollowsANoOpSave` contains `OpS`, which the case-insensitive `~Ops` of the 025 filter
+  matches; `--list-tests` for that filter shows 175 names, none of Q4's. B4 renames it if the 025 count has to stay 172.
+- Gate: `dotnet build Tcms.slnx` 0 warnings; `dotnet format Tcms.slnx --verify-no-changes` clean; the Java filter 131/131; `.Repository.` as above; `docker compose down -v` (this session
+  created `.env`, deleted).
 
 ### Q5 — Gherkin, `.feature` import and bulk edits, proven against Java
 
@@ -1004,52 +1050,9 @@ What runs together: nothing. Every task shares one solution and one build tree, 
 | B8 | `be` | `be-dotnet` | B7 | — | ~130k |
 | G1 | `be` | `be-dotnet` | B8 | — | ~125k |
 
-B1, Q1, Q2 and Q3 have landed; every prompt below is live.
+B1, Q1, Q2, Q3 and Q4 have landed; every prompt below is live.
 
 ---
-
-### Q4 — Delete, quarantine, clone, drafts, versions and step suggestions, proven against Java (qa-api-dotnet, qa)
-
-````
-Depends on: Q3
-Agent: qa-api-dotnet · Stack: qa
-
-You are `qa-api-dotnet`. Task Q4 of docs/plans/027-dotnet-port-test-repository.md: port six case lifecycle and
-helper test classes, prove them on Java, see them red on .NET for the right reason.
-
-Read, in this order:
-1. CLAUDE.md, then docs/agent-context/qa-api-dotnet.md.
-2. This plan: §3 (the test table, naming), task Q4, Q1–Q3's As built, and "Close-out — every task".
-3. The Java classes, one at a time: backend/src/test/java/com/tcms/repository/CaseDeleteEndpointTest,
-   CaseQuarantineEndpointTest, CaseCloneEndpointTest, CaseDraftEndpointTest, CaseVersionEndpointTest,
-   StepSuggestionEndpointTest.
-
-Deliverable: in tests/Tcms.IntegrationTests/Repository/, CaseDeleteEndpointTests, CaseQuarantineEndpointTests,
-CaseCloneEndpointTests, CaseDraftEndpointTests, CaseVersionEndpointTests, StepSuggestionEndpointTests, each citing
-its Java class. BothBackends tests pass against Java; on .NET red on 501 only. Ledger rows → `ported`.
-
-Traps:
-- A draft belongs to one user and one case: sign in two users to observe the isolation the Java asserts.
-- Delete is soft: assert what the Java asserts reads back afterwards (404 on detail, absent from the list).
-- Step suggestions match a fragment of the step action case-insensitively; keep the Java's literals.
-- `.Repository.` is 466 tests after Q3 (457 red on 501, 9 anonymous-401 green: D16); Q4's count adds to that. `Seed` pools its connections now (D16):
-  an unpooled `new NpgsqlConnection(Suite.OwnerConnectionString)` per statement in a new probe or fixture can bring back `EADDRNOTAVAIL`. Reuse `CaseBody`,
-  `CaseWriteProbe` (`CaseWrites`: versions, steps, audit rows, columns), `CaseCreateSeeder`'s and `CaseUpdateSeeder`'s world shapes and `CaseClient`'s
-  `CreateJsonRawAsync`/`UpdateJsonRawAsync` (Q3 As built) before adding a seam of your own.
-
-Gate (own tests): from the repo root `cp -n .env.example .env && docker compose up -d --build`, wait for
-`curl -fsS localhost:8080/actuator/health`; in backend-dotnet/: `dotnet build Tcms.slnx`;
-`TCMS_TEST_TARGET=java dotnet test tests/Tcms.IntegrationTests --filter
-"(FullyQualifiedName~.Repository.CaseDeleteEndpoint|FullyQualifiedName~.Repository.CaseQuarantineEndpoint|FullyQualifiedName~.Repository.CaseCloneEndpoint|FullyQualifiedName~.Repository.CaseDraftEndpoint|FullyQualifiedName~.Repository.CaseVersionEndpoint|FullyQualifiedName~.Repository.StepSuggestionEndpoint)&TestCategory=BothBackends"`
-(all pass); `dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Repository."` (red only for the
-recorded reason; earlier counts unchanged); `docker compose down` (`-v` only if you created .env). Do not run the
-unfiltered suite.
-
-Not in Q4: making any test green (B3, B4, B5).
-
-Commit: `test(dotnet): delete, quarantine, clone, draft, version and suggestion tests proven on Java (027 Q4)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### Q5 — Gherkin, .feature import and bulk edits, proven against Java (qa-api-dotnet, qa)
 
@@ -1072,6 +1075,8 @@ CaseBulkEndpointTests, each citing its Java class, with their .feature fixtures 
 BothBackends tests pass against Java; on .NET red on 501 only. Ledger rows → `ported`.
 
 Traps:
+- `.Repository.` is 597 tests after Q4 (582 red on 501, 15 anonymous-401 green: D16, D17); Q5's count adds to that. Reuse `CaseLifecycleSeeder` (the people, projects and suites every
+  case class needs: Q4 As built), `CaseBody`, `CaseWriteProbe` and `CaseClient` (create/update/clone/draft/versions raw overloads take a body as text) before adding a seam.
 - parse-gherkin takes text/plain and GET …/feature returns text/plain (CaseController.java:220, :381): send and read
   raw text, never JSON.
 - The four Gherkin refusals: assert `type` and `line` literally, line numbers included.
@@ -1119,6 +1124,9 @@ Storage:RawReports:Root to per-run temporary directories, deleted on dispose. Bo
 (Awaits-029 included); on .NET red on 501 only. Ledger rows → `ported`.
 
 Traps:
+- Q4 already added the attachment upload, content and delete to `CaseClient` (`AttachAsync`/`AttachRawAsync` multipart `file`, `AttachmentContentRawAsync`, `RemoveAttachmentRawAsync`),
+  `CaseWriteProbe.AttachmentsOfAsync` and `Seed.OrphanAttachmentAsync` (a file row over a key nothing stored): extend them, do not write a second set. Compose's blob root is not
+  reachable from the harness, so a test cannot read or delete stored bytes directly (D17).
 - Set the storage keys in TcmsAppFactory itself, so every host the harness builds has writable roots (D8).
 - The upload is multipart/form-data with part name `file`; a file over 10 MiB is refused — assert the Java's
   status and body.

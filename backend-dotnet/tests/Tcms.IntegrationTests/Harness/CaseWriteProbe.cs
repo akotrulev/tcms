@@ -14,6 +14,9 @@ public sealed record StoredStep(Guid Id, int Position, string Action, string? Ex
 /// <summary>A <c>test_case_version</c> row: its number, the stored snapshot, the comment, the pin and the author.</summary>
 public sealed record StoredVersion(int VersionNo, VersionSnapshot Snapshot, string? ChangeComment, bool Pinned, Guid? CreatedBy);
 
+/// <summary>An <c>attachment</c> row of a case: its id, the key its bytes are stored under and the checksum recorded for them.</summary>
+public sealed record StoredAttachment(Guid Id, string StorageKey, string? Checksum);
+
 /// <summary>An <c>audit_event</c> row of a case write: the columns the tests assert on and its <c>changes</c> text.</summary>
 public sealed record StoredAudit(Guid CompanyId, Guid? ProjectId, Guid? ActorUserId, string Action, string TargetType, IReadOnlyList<Guid> TargetIds, string Changes)
 {
@@ -22,6 +25,13 @@ public sealed record StoredAudit(Guid CompanyId, Guid? ProjectId, Guid? ActorUse
     {
         using var document = JsonDocument.Parse(Changes);
         return document.RootElement.GetProperty(name).GetRawText();
+    }
+
+    /// <summary>The top-level string entry <paramref name="name"/> of <see cref="Changes"/>, unescaped.</summary>
+    public string ChangeString(string name)
+    {
+        using var document = JsonDocument.Parse(Changes);
+        return document.RootElement.GetProperty(name).GetString()!;
     }
 }
 
@@ -199,6 +209,50 @@ public sealed class CaseWriteProbe(string ownerConnectionString)
             ("company", companyId),
             ("dimension", dimensionKey),
             ("name", name));
+
+    /// <summary>
+    /// <c>case_flake.quarantined</c> of <paramref name="caseId"/>, or null when the case has no row there at all (plan 027 Q4): a
+    /// release of a case never quarantined must not leave a row whose every column is a default.
+    /// </summary>
+    public async Task<bool?> QuarantinedAsync(Guid companyId, Guid caseId, CancellationToken cancellationToken)
+    {
+        var rows = await ReadAsync(
+            companyId,
+            "SELECT quarantined FROM case_flake WHERE case_id = @case",
+            reader => reader.GetFieldValueAsync<bool>(0, cancellationToken),
+            cancellationToken,
+            ("case", caseId));
+        return rows.Count == 1 ? rows[0] : rows.Count == 0 ? null : throw new AssertionException($"case_flake holds {rows.Count} rows for {caseId}");
+    }
+
+    /// <summary>The people who hold a buffered draft on <paramref name="caseId"/>: the table's key is (case, user).</summary>
+    public Task<IReadOnlyList<Guid>> DraftUsersAsync(Guid companyId, Guid caseId, CancellationToken cancellationToken) =>
+        ReadAsync(
+            companyId,
+            "SELECT user_id FROM test_case_draft WHERE case_id = @case",
+            reader => reader.GetFieldValueAsync<Guid>(0, cancellationToken),
+            cancellationToken,
+            ("case", caseId));
+
+    /// <summary>Every draft row of <paramref name="companyId"/>, whichever case and person.</summary>
+    public Task<long> DraftRowCountAsync(Guid companyId, CancellationToken cancellationToken) =>
+        ScalarAsync<long>(companyId, "SELECT count(*) FROM test_case_draft", cancellationToken);
+
+    /// <summary>Every version row of <paramref name="companyId"/>, whichever case.</summary>
+    public Task<long> VersionRowCountAsync(Guid companyId, CancellationToken cancellationToken) =>
+        ScalarAsync<long>(companyId, "SELECT count(*) FROM test_case_version", cancellationToken);
+
+    /// <summary>The file rows of <paramref name="caseId"/>, whatever the store holds under their keys.</summary>
+    public Task<IReadOnlyList<StoredAttachment>> AttachmentsOfAsync(Guid companyId, Guid caseId, CancellationToken cancellationToken) =>
+        ReadAsync(
+            companyId,
+            "SELECT id, storage_key, checksum FROM attachment WHERE owner_type = 'CASE' AND owner_id = @case ORDER BY created_at, id",
+            async reader => new StoredAttachment(
+                await reader.GetFieldValueAsync<Guid>(0, cancellationToken),
+                await reader.GetFieldValueAsync<string>(1, cancellationToken),
+                await reader.IsDBNullAsync(2, cancellationToken) ? null : await reader.GetFieldValueAsync<string>(2, cancellationToken)),
+            cancellationToken,
+            ("case", caseId));
 
     private async Task<T> ScalarAsync<T>(
         Guid companyId, string sql, CancellationToken cancellationToken, params (string Name, object Value)[] parameters)

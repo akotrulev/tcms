@@ -147,6 +147,104 @@ public sealed class CaseClient(ApiClient api, string token)
         return ApiClient.Deserialize<TestCase>(response);
     }
 
+    /// <summary><c>PUT …/cases/{caseId}/quarantine</c> with <paramref name="body"/> as written (plan 027 Q4): the Java tests send <c>{"reason": …}</c> with no state.</summary>
+    public Task<RestResponse> QuarantineRawAsync(Guid projectId, Guid caseId, string body, CancellationToken cancellationToken) =>
+        api.ExecuteAsync(
+            Authorized(new RestRequest($"/api/v1/projects/{projectId:D}/cases/{caseId:D}/quarantine", Method.Put).AddStringBody(body, ContentType.Json)),
+            cancellationToken);
+
+    public async Task<CaseFlake> QuarantineAsync(
+        Guid projectId, Guid caseId, string body, HttpStatusCode expected, CancellationToken cancellationToken)
+    {
+        var response = await QuarantineRawAsync(projectId, caseId, body, cancellationToken);
+        Assert.That(response.StatusCode, Is.EqualTo(expected), $"PUT /api/v1/projects/{projectId}/cases/{caseId}/quarantine: {response.Content}");
+        return ApiClient.Deserialize<CaseFlake>(response);
+    }
+
+    /// <summary><c>POST …/cases/{caseId}/clone</c> with <paramref name="body"/> as written and <paramref name="idempotencyKey"/> when there is one (plan 027 Q4).</summary>
+    public Task<RestResponse> CloneRawAsync(
+        Guid projectId, Guid caseId, string body, string? idempotencyKey, CancellationToken cancellationToken)
+    {
+        var request = new RestRequest($"/api/v1/projects/{projectId:D}/cases/{caseId:D}/clone", Method.Post).AddStringBody(body, ContentType.Json);
+        return api.ExecuteAsync(
+            Authorized(idempotencyKey is null ? request : request.AddHeader("Idempotency-Key", idempotencyKey)), cancellationToken);
+    }
+
+    public async Task<TestCase> CloneAsync(
+        Guid projectId, Guid caseId, string body, string? idempotencyKey, HttpStatusCode expected, CancellationToken cancellationToken)
+    {
+        var response = await CloneRawAsync(projectId, caseId, body, idempotencyKey, cancellationToken);
+        Assert.That(response.StatusCode, Is.EqualTo(expected), $"POST /api/v1/projects/{projectId}/cases/{caseId}/clone: {response.Content}");
+        return ApiClient.Deserialize<TestCase>(response);
+    }
+
+    /// <summary><c>GET …/cases/{caseId}/versions</c> (plan 027 Q4).</summary>
+    public Task<RestResponse> VersionsRawAsync(Guid projectId, Guid caseId, CancellationToken cancellationToken) =>
+        api.ExecuteAsync(Authorized(new RestRequest($"/api/v1/projects/{projectId:D}/cases/{caseId:D}/versions")), cancellationToken);
+
+    public async Task<IReadOnlyList<EntityVersion>> VersionsAsync(
+        Guid projectId, Guid caseId, HttpStatusCode expected, CancellationToken cancellationToken)
+    {
+        var response = await VersionsRawAsync(projectId, caseId, cancellationToken);
+        Assert.That(response.StatusCode, Is.EqualTo(expected), $"GET /api/v1/projects/{projectId}/cases/{caseId}/versions: {response.Content}");
+        return ApiClient.Deserialize<List<EntityVersion>>(response);
+    }
+
+    /// <summary><c>GET …/cases/{caseId}/draft</c>: the caller's own buffer (plan 027 Q4).</summary>
+    public Task<RestResponse> DraftRawAsync(Guid projectId, Guid caseId, CancellationToken cancellationToken) =>
+        api.ExecuteAsync(Authorized(new RestRequest($"/api/v1/projects/{projectId:D}/cases/{caseId:D}/draft")), cancellationToken);
+
+    public async Task<CaseDraftDto> DraftAsync(Guid projectId, Guid caseId, HttpStatusCode expected, CancellationToken cancellationToken)
+    {
+        var response = await DraftRawAsync(projectId, caseId, cancellationToken);
+        Assert.That(response.StatusCode, Is.EqualTo(expected), $"GET /api/v1/projects/{projectId}/cases/{caseId}/draft: {response.Content}");
+        return ApiClient.Deserialize<CaseDraftDto>(response);
+    }
+
+    /// <summary><c>PUT …/cases/{caseId}/draft</c> with <paramref name="body"/> as written: a fragment is the point (plan 027 Q4).</summary>
+    public Task<RestResponse> BufferDraftRawAsync(Guid projectId, Guid caseId, string body, CancellationToken cancellationToken) =>
+        api.ExecuteAsync(
+            Authorized(new RestRequest($"/api/v1/projects/{projectId:D}/cases/{caseId:D}/draft", Method.Put).AddStringBody(body, ContentType.Json)),
+            cancellationToken);
+
+    public async Task<CaseDraftDto> BufferDraftAsync(
+        Guid projectId, Guid caseId, string body, HttpStatusCode expected, CancellationToken cancellationToken)
+    {
+        var response = await BufferDraftRawAsync(projectId, caseId, body, cancellationToken);
+        Assert.That(response.StatusCode, Is.EqualTo(expected), $"PUT /api/v1/projects/{projectId}/cases/{caseId}/draft: {response.Content}");
+        return ApiClient.Deserialize<CaseDraftDto>(response);
+    }
+
+    public Task<RestResponse> DiscardDraftRawAsync(Guid projectId, Guid caseId, CancellationToken cancellationToken) =>
+        api.ExecuteAsync(Authorized(new RestRequest($"/api/v1/projects/{projectId:D}/cases/{caseId:D}/draft", Method.Delete)), cancellationToken);
+
+    /// <summary><c>POST …/cases/{caseId}/attachments</c>, one multipart <c>file</c> part of <paramref name="content"/> (plan 027 Q4; Q6 owns the attachment tests).</summary>
+    public Task<RestResponse> AttachRawAsync(
+        Guid projectId, Guid caseId, string filename, string content, CancellationToken cancellationToken) =>
+        api.ExecuteAsync(
+            Authorized(
+                new RestRequest($"/api/v1/projects/{projectId:D}/cases/{caseId:D}/attachments", Method.Post)
+                    .AddFile("file", System.Text.Encoding.UTF8.GetBytes(content), filename, "application/pdf")),
+            cancellationToken);
+
+    /// <summary>Uploads and returns the new file's id; the upload must answer <c>201</c>.</summary>
+    public async Task<Guid> AttachAsync(
+        Guid projectId, Guid caseId, string filename, string content, CancellationToken cancellationToken)
+    {
+        var response = await AttachRawAsync(projectId, caseId, filename, content, cancellationToken);
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Created), $"POST …/cases/{caseId}/attachments {filename}: {response.Content}");
+        return ApiClient.Deserialize<Attachment>(response).Id;
+    }
+
+    public Task<RestResponse> AttachmentContentRawAsync(Guid projectId, Guid caseId, Guid attachmentId, CancellationToken cancellationToken) =>
+        api.ExecuteAsync(
+            Authorized(new RestRequest($"/api/v1/projects/{projectId:D}/cases/{caseId:D}/attachments/{attachmentId:D}/content")), cancellationToken);
+
+    public Task<RestResponse> RemoveAttachmentRawAsync(Guid projectId, Guid caseId, Guid attachmentId, CancellationToken cancellationToken) =>
+        api.ExecuteAsync(
+            Authorized(new RestRequest($"/api/v1/projects/{projectId:D}/cases/{caseId:D}/attachments/{attachmentId:D}", Method.Delete)),
+            cancellationToken);
+
     private RestRequest Authorized(RestRequest request) =>
         token.Length > 0 ? request.AddHeader("Authorization", $"Bearer {token}") : request;
 }
