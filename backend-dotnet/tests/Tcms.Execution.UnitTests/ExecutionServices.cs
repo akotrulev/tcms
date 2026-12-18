@@ -35,6 +35,7 @@ internal static class ExecutionServices
         services.AddScoped(_ => Substitute.For<ICompanyMembershipRepository>());
         services.AddScoped(_ => Substitute.For<ITrackerBindingDirectory>());
         services.AddSingleton(Substitute.For<IAttachmentStore>());
+        services.AddSingleton(Substitute.For<IRawReportStore>());
         services.AddTcmsExecution();
         return services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true });
     }

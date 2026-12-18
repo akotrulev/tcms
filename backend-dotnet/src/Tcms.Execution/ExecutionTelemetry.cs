@@ -30,6 +30,14 @@ internal static class ExecutionTelemetry
     /// <summary>One plan's statistics, tagged with the policy and whether a rollup or the executions answered.</summary>
     public const string PlanStatisticsSpan = "execution.plan.statistics";
 
+    /// <summary>One posted report, from validation to the commit; tagged with its outcome.</summary>
+    public const string IngestSpan = "execution.ingestion.ingest";
+
+    /// <summary>One report parse, tagged with its format and whether it could be read.</summary>
+    public const string ReportParseSpan = "execution.report.parse";
+
+    public const string FormatTag = "format";
+
     public static ActivitySource Source => Module.Source;
 
     /// <summary>Runs created, by <c>source</c> (<c>manual</c>, <c>ingested</c>, <c>scheduled</c>).</summary>
@@ -47,4 +55,12 @@ internal static class ExecutionTelemetry
     /// <summary>The size of each file attached to a result.</summary>
     public static readonly Histogram<long> EvidenceSize = Module.Meter.CreateHistogram<long>(
         "tcms.execution.evidence.size", "By", "Evidence files attached to results.");
+
+    /// <summary>Ingestion jobs, by <c>format</c> and <c>outcome</c> (<c>completed</c>, <c>failed</c>, <c>replayed</c>).</summary>
+    public static readonly Counter<long> IngestionJobs = Module.Meter.CreateCounter<long>(
+        "tcms.execution.ingestion.jobs", "{job}", "CI reports ingested, refused as unreadable or replayed.");
+
+    /// <summary>Tests of completed ingestions that recorded no result.</summary>
+    public static readonly Counter<long> IngestionUnmatched = Module.Meter.CreateCounter<long>(
+        "tcms.execution.ingestion.unmatched", "{test}", "Reported tests that no result was recorded for.");
 }

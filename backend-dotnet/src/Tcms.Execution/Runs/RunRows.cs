@@ -18,7 +18,7 @@ internal static class RunRows
     /// </summary>
     /// <returns>1 when this call started the run, 0 when it was already started, closed or not this project's.</returns>
     public static Task<int> StartIfNotStartedAsync(
-        this TcmsDbContext db, Guid projectId, Guid runId, Guid actorId, DateTimeOffset now, CancellationToken cancellationToken)
+        this TcmsDbContext db, Guid projectId, Guid runId, Guid? actorId, DateTimeOffset now, CancellationToken cancellationToken)
     {
         var instant = now.UtcDateTime;
         return db.LiveRuns(projectId)

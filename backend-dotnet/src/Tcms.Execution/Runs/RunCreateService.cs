@@ -30,6 +30,7 @@ internal sealed class RunCreateService(
     IDisplayKeys displayKeys,
     ICompanyContext companyContext,
     ITokenContext token,
+    AfterCommit afterCommit,
     TimeProvider time,
     IIdGenerator ids)
 {
@@ -44,11 +45,29 @@ internal sealed class RunCreateService(
     private Guid CompanyId => companyContext.CompanyId ?? throw new CompanyContextMissingException();
 
     /// <param name="clonedFrom">A clone's source, whose <c>run.cloned</c> row commits with the new run; null for a plain create.</param>
-    public async Task<RunWrite> CreateAsync(
+    public Task<RunWrite> CreateAsync(
         Guid userId,
         Guid projectId,
         RunWriteBody request,
         string? idempotencyKey,
+        TestRunRow? clonedFrom,
+        CancellationToken cancellationToken) =>
+        FromDoorAsync(userId, projectId, request, idempotencyKey, RunSource.Manual, clonedFrom, cancellationToken);
+
+    /// <summary>
+    /// The run an ingested report opens — the Java <c>createIngested</c>: the same gate, pins, key and approval gate, and no
+    /// scope request, because nobody asked for one. It writes in the caller's transaction, which the caller commits.
+    /// </summary>
+    public Task<RunWrite> CreateIngestedAsync(
+        Guid userId, Guid projectId, RunWriteBody request, string idempotencyKey, CancellationToken cancellationToken) =>
+        FromDoorAsync(userId, projectId, request, idempotencyKey, RunSource.Ingested, clonedFrom: null, cancellationToken);
+
+    private async Task<RunWrite> FromDoorAsync(
+        Guid userId,
+        Guid projectId,
+        RunWriteBody request,
+        string? idempotencyKey,
+        string source,
         TestRunRow? clonedFrom,
         CancellationToken cancellationToken)
     {
@@ -60,7 +79,8 @@ internal sealed class RunCreateService(
         {
             var outcome = await scope.WriteGateAsync(userId, projectId, CreateRun, cancellationToken) switch
             {
-                ProjectScope.Gate.Allowed => await ApplyAsync(userId, projectId, request, idempotencyKey, clonedFrom, cancellationToken),
+                ProjectScope.Gate.Allowed =>
+                    await ApplyAsync(userId, projectId, request, idempotencyKey, source, clonedFrom, cancellationToken),
                 ProjectScope.Gate.Denied => new RunWrite.Forbidden(),
                 _ => new RunWrite.NotFound(),
             };
@@ -79,6 +99,7 @@ internal sealed class RunCreateService(
         Guid projectId,
         RunWriteBody request,
         string? idempotencyKey,
+        string source,
         TestRunRow? clonedFrom,
         CancellationToken cancellationToken)
     {
@@ -124,7 +145,7 @@ internal sealed class RunCreateService(
         }
 
         return await WriteAsync(
-            userId, projectId, request, edit, configuration.Id, pins, gate, idempotencyKey, clonedFrom, cancellationToken);
+            userId, projectId, request, edit, configuration.Id, pins, gate, idempotencyKey, source, clonedFrom, cancellationToken);
     }
 
     /// <summary>The run a key already made, or the key being too long; null when the write should run.</summary>
@@ -227,23 +248,28 @@ internal sealed class RunCreateService(
         IReadOnlyDictionary<Guid, Guid> pins,
         ApprovalGating.Verdict gate,
         string? idempotencyKey,
+        string source,
         TestRunRow? clonedFrom,
         CancellationToken cancellationToken)
     {
         var companyId = CompanyId;
         var now = time.GetUtcNow();
-        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        // Null when the caller's transaction is open: its commit, and its rollback, are the caller's.
+        await using var transaction = db.Database.CurrentTransaction is null
+            ? await db.Database.BeginTransactionAsync(cancellationToken)
+            : null;
 
         var allocated = await displayKeys.AllocateAsync(DisplayKeyEntityType.Run, 1, cancellationToken);
         var created = TestRunRow.Create(
             ids.NewId(), companyId, projectId, configurationId, allocated.KeyAt(0), allocated.SeqAt(0), edit,
-            RunScopeDocument.Of(request), userId, idempotencyKey, now);
+            source, source == RunSource.Ingested ? null : RunScopeDocument.Of(request), userId, idempotencyKey, now);
         db.Add(created);
         try
         {
             await db.SaveChangesAsync(cancellationToken);
         }
-        catch (DbUpdateException race) when (race.InnerException is PostgresException { ConstraintName: IdempotencyIndex })
+        catch (DbUpdateException race) when (
+            transaction is not null && race.InnerException is PostgresException { ConstraintName: IdempotencyIndex })
         {
             // Two requests of one intent raced past the read: the loser answers with the winner's run.
             await transaction.RollbackAsync(cancellationToken);
@@ -283,9 +309,19 @@ internal sealed class RunCreateService(
 
         await db.SaveChangesAsync(cancellationToken);
         var view = await views.ViewOfAsync(created, cancellationToken);
-        await transaction.CommitAsync(cancellationToken);
-        ExecutionTelemetry.RunsCreated.Add(1, new TagList { { "source", "manual" } });
+        await afterCommit.RunAsync(db, _ => Count(source), cancellationToken);
+        if (transaction is not null)
+        {
+            await transaction.CommitAsync(cancellationToken);
+        }
+
         return new RunWrite.Created(view);
+    }
+
+    private static Task Count(string source)
+    {
+        ExecutionTelemetry.RunsCreated.Add(1, new TagList { { "source", source.ToLowerInvariant() } });
+        return Task.CompletedTask;
     }
 
     private void Audit(Guid userId, TestRunRow run, string action, JsonObject changes, DateTimeOffset now) =>

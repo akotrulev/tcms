@@ -6,12 +6,12 @@ plans, runs, recorded results, evidence, defect links, plan statistics, case and
 ingestion with its report parsers and automation mappings, and run schedules fired by a per-company job. Every one
 of the 38 operations the module owns is ported, and none is left on the `501` stub.
 
-**Status:** B1, Q1–Q5 and B2–B7 landed (2026-12-18). B1 and the Q tasks: the module, its 12 scaffolded tables and every
-acceptance test of this plan, proven on Java (`.Execution.&BothBackends` 566/566). B2–B7: the plan lifecycle, the runs, their
-executions, evidence, defect links, plan statistics and case and suite history are ported (26 of the 38 operations: plans
+**Status:** B1, Q1–Q5 and B2–B8 landed (2026-12-18). B1 and the Q tasks: the module, its 12 scaffolded tables and every
+acceptance test of this plan, proven on Java (`.Execution.&BothBackends` 566/566). B2–B8: the plan lifecycle, the runs, their
+executions, evidence, defect links, plan statistics, case and suite history, CI ingestion and automation mappings are ported (33 of the 38 operations: plans
 list, create, detail, edit, delete, clone, status, archive and statistics; runs list, create, detail, clone, status;
 configurations; execution read, record, assign and bulk assign; evidence attach, download and delete; defect link and
-unlink; case and suite history; `ContractRouteTableTests` says 176 stubbed, 134 ported). A run closing records
+unlink; case and suite history; the four ingestion and three automation-mapping operations; `ContractRouteTableTests` says 169 stubbed, 141 ported). A run closing records
 `execution.run_completed`, a recorded result the coalesced `execution.results_changed`; plan moves drive 026's review
 ladder; the tracker backstop handles `integration.tracker_issue_created`. Outside this plan's files: 027's case-attachment
 download still answers `500` for a non-ASCII filename (D28 (2)). Built and unverified: the warm-rollup half of the
@@ -20,7 +20,8 @@ red on `031`; all 12 passed once with the Java refresh SQL bound temporarily); t
 (all ran once against Postgres in a throwaway probe); a defect link naming a `bindingId` waits on 029; the raced-key branch
 of both creates; two writers racing one plan or one execution on .NET (the `lock_version` `409` is proven by a stale
 `If-Match` and a unit test of the mapping, not by a real race); the firing tests' due read has never run on either backend.
-Next: B8, then every task one after another. 027's facts that change this plan are D9–D17 (read them before a block's older
+An ingestion replay is company-wide, as the Java's is: a key another project
+used answers that project's job (D31, for the user). Next: B9, then G1. 027's facts that change this plan are D9–D17 (read them before a block's older
 wording), D20 moves one Q3 test from B5 to B7, D23 says how Q4's timelines are written, D24 how Q5 posts and fires, D25–D29
 how the .NET plan, run, execution and history code differ from the Java. The Java backend at `1564e33d` and its tests are
 the specification. No task here edits it.
@@ -466,6 +467,28 @@ verdict with no `executed_at` in a run never started, or a fact-log run whose ro
 every writer stamps `executed_at` with a verdict. (2) Two trend points at one instant, and two blockers of one case key.
 Reading 1: the Java keeps whatever order its map or its query returned. Reading 2, **chosen**: run key, then execution id,
 so the live and the rolled-up path answer in one order.
+
+**D30 — What the .NET report parsers read differently from the Java (B8, 2026-12-18).** (1) A duration below 0 or above
+2,147,483,647 ms, or `NaN`/`Infinity`. Reading 1: the Java stores what `Math.round` gives. Reading 2, **chosen**: unknown
+(null); the response member is 32-bit (D27 (2)). (2) The XML declaration's encoding. Reading 1: the Java re-encodes the
+string as UTF-8 and decodes it as declared, so a `windows-1252` report gets mangled names. Reading 2, **chosen**: not
+read; the report arrives as decoded text. XML 1.1 is refused, where the Java reads it. (3) A JSON report with text after
+its value, or a NUL or half a surrogate pair in a name or message. Reading 1: the Java ignores the tail, and fails with a
+`500` at the insert for a NUL. Reading 2, **chosen**: malformed, `400`. (4) A stored mapping name is lower-cased by
+`ToLowerInvariant`. It differs from `Locale.ROOT` for `İ` (the Java writes `i` + U+0307; .NET keeps `İ`) and a
+word-final `Σ` (`ς` against `σ`): a mapping the Java confirmed on such a name would not match on .NET. Reading 1:
+reimplement Java's casing. Reading 2, **chosen**: left, and 033 decides whether stored mappings need rewriting.
+
+**D31 — A replay is found by the key alone, across projects, as the Java does (B8, 2026-12-18).** The completed-job index
+is company-wide, so a `result:submit` holder on project B posting a key project A already used gets `200` with A's job
+(counts, run key, unmatched names), and B's report is not ingested. A CI that keys by build number collides by accident.
+Reading 1, **kept**: parity; `findCompletedByIdempotencyKey` says why the Java reads it so. Reading 2: answer `409` when
+the job is another project's. It is a contract change on both backends: **for the user**.
+
+**D32 — Where B8's writes answer a collision the Java left to fail (B8, 2026-12-18).** (1) Two posts racing one key: the
+loser answers `200` with the winner's job (D25 (2)); where both name one run and write verdicts, it answers (2)'s `409`
+and its retry replays. (2) A verdict recorded by hand on a named run while the report is
+being written: `409` stale. (3) Two confirmations racing one new name: the loser reads again and moves the binding.
 
 ## Open questions
 
@@ -1039,6 +1062,22 @@ floor over the files B8 touched, `uv run scripts/dotnet-port/check.py`. Do not r
   gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
   wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
 - **Not in B8:** run schedules (B9).
+- **As built (2026-12-18):** `Tcms.Execution/Ingestion/` (`MapIngestionEndpoints()`; `IngestionService`,
+  `IngestionReadService`, pure `IngestionEdit`/`IngestionRules`/`MatchLadder`/`IngestionPayload`/`IngestionViews`, outcome
+  `IngestionWrite`, `AutomationMatcher`, four `IReportParser`s behind `ReportParsers`, `ReportXml`, `ReportJson`) and
+  `Tcms.Execution/Mappings/` (`MapAutomationMappingEndpoints()`, `AutomationMappingService`), both wired at
+  `TcmsApp`. `RunCreateService.CreateIngestedAsync` joins the ingestion's transaction; the run counter fires through
+  `AfterCommit` with the door's `source`. `TestRun.Create` takes `source` and a nullable `scopeRequest`;
+  `TestExecution.Record` and `StartIfNotStartedAsync` take a nullable actor; `ResultStatuses.InOrderAsync` is new.
+  Spans `execution.ingestion.ingest`, `execution.report.parse`; metrics `tcms.execution.ingestion.jobs{format,outcome}`
+  (`format` lower-case; a post refused before any job is not counted), `…ingestion.unmatched`, and
+  `results.recorded{source=ingested}`. A CI key over 193 characters is a `400` when the report would open a run
+  (`ingest:` + key passes the run's cap of 200), as the Java. Automation mappings were built here: no B8b.
+  Gate: build 0 warnings, format clean, `IngestionEndpoint` 57/57, `.Execution.` but `RunSchedule` plus `Review` 666/666,
+  unit 478 execution, 59 server (`IdempotencyKeyCap` 3/3 among them), 37 architecture; 88.3% branches (439/497) over the
+  `src/` files touched; `check.py` ok. Built and unverified: two posts racing one key and two confirmations racing one
+  name (the retry branches have no test), a `409` for a verdict landing on a named run mid-ingestion, and the new
+  signals (G1's smoke). No Java run of the ingestion class in this task (Q5 proved it).
 
 ### B9 — Run schedules and the job that fires them
 
@@ -1181,81 +1220,9 @@ What runs together: nothing. Every task shares one solution and one build tree, 
 | B9 | `be` | `be-dotnet` | B8 | — | ~125k |
 | G1 | `be` | `be-dotnet` | B9 | — | ~120k |
 
-Landed: B1, Q1, Q2, Q3, Q4, Q5, B2, B3, B4, B5, B6, B7. Every prompt below is live.
+Landed: B1, Q1, Q2, Q3, Q4, Q5, B2, B3, B4, B5, B6, B7, B8. Every prompt below is live.
 
 ---
-
-### B8 — Ingestion, the report parsers and automation mappings (be-dotnet, be)
-
-````
-Depends on: B7
-Agent: be-dotnet · Stack: be
-
-You are `be-dotnet`. Task B8 of docs/plans/028-dotnet-port-execution.md: CI result ingestion.
-
-Read, in this order:
-1. CLAUDE.md, then docs/agent-context/be-dotnet.md.
-2. The plan: §3 (operations, IReportParser), §4 (B8's signals), §5, D2, D5, task B8, and "Close-out — every task".
-3. Q5's IngestionEndpointTests.
-4. backend-dotnet/src/Tcms.Storage/IRawReportStore.cs; backend-dotnet/port/queries.tsv rows for
-   IngestionJobRepository.
-5. The Java, as you port each: backend/src/main/java/com/tcms/execution/IngestionService, IngestionReadService,
-   IngestionController, IngestionJob, IngestionEdit, IngestionJobView, IngestionJobRow, IngestionRequest,
-   IngestedResult, IngestedOutcome, IngestionStatus, IngestionJobRepository, ReportFormat, ReportParser,
-   ReportParsers, ReportXml, ReportJson, JUnitReportParser, TestNgReportParser, AllureReportParser,
-   CucumberReportParser, AutomationMappingService, AutomationMatcher, AutomationMappingController,
-   AutomationKeyMapping, AutomationKeyMappingRepository, UnmatchedTests, AutomationMappingView,
-   AutomationMappingRequest, UnmatchedTestView; the unit tests ReportParserTest, AutomationKeysTest.
-
-Deliverable: Q5's IngestionEndpointTests pass on .NET. listIngestions, ingestResults, getIngestion,
-downloadIngestionReport, listAutomationMappings, confirmAutomationMapping, deleteAutomationMapping are ported and
-off the stub table. Four IReportParsers (D2), resolved as IEnumerable<IReportParser>. The raw report is stored
-through IRawReportStore and served back. A replay of a completed Idempotency-Key answers 200 with the first job.
-Tcms.Execution.UnitTests ports ReportParserTest and AutomationKeysTest. Spans execution.ingestion.ingest,
-execution.report.parse; metrics tcms.execution.ingestion.jobs (format, outcome), tcms.execution.ingestion.unmatched.
-
-Traps:
-- Gate through B2's ProjectScope, never RequirePermission (D10). IngestionEndpoints reads Idempotency-Key, so
-  IngestionEdit's cap is what D11's count needs.
-- B4's `Runs/RunCreateService.CreateAsync` is the manual door only. Add the ingested one there (Java
-  `createIngested`: no scope request), add `RunSource.Ingested`, and give `tcms.execution.runs.created` its `source`
-  from the door (it is the literal `manual` today).
-- B5's verdict writers: `TestExecution.Record(...)`, `StepOutcome.Record`, and
-  `ExecutionTelemetry.ResultsRecorded` (`source` = `ingested`). A stored `duration_ms` above `int.MaxValue` makes its
-  run unreadable on .NET (the response member is 32-bit; the manual door refuses it, `ResultRules.MaxDurationMs`,
-  D27 (2)): check what each parser can produce.
-- XML: XmlReader with DtdProcessing.Prohibit and XmlResolver = null; a DOCTYPE is a malformed report (400, the
-  Java's message), never an empty one. A parser misconfiguration is a 500 (D2).
-- IngestionService commits in steps (TransactionTemplate, :115-125) and writes the raw report where the Java does
-  (:611): keep those boundaries with an explicit BeginTransactionAsync per step.
-- The 1 MiB cap (IngestionEdit.MAX_REPORT_BYTES) is checked in code with the Java's message; the body is JSON, so
-  no upload limit applies. IngestionEdit's Idempotency-Key cap is spelled `const int MaxIdempotencyKey = 200;`, the
-  text `IdempotencyKeyCapTests` reads (D5). `ICaseFacts` already has CaseIdsByAutomationKeyAsync,
-  CaseIdsByDisplayKeyAsync and CaseKeysAsync (B2).
-- Q5's tests post with an API token (D24). They expect: a Viewer's malformed report is `400` with no job row, not
-  `403`; a replay answers `200` with no `Location`; the download's header is exactly
-  `inline; filename="ingestion-<jobId>-junit.xml"` with the quotes (.NET's ContentDispositionHeaderValue drops them
-  for such a name) and `Content-Type: application/xml`.
-- AutomationKeysTest reads backend/src/test/resources/gherkin/import/report.json: link it into the test output,
-  never copy it.
-- Over budget: automation mappings move to a B8b before B9, recorded in Decisions.
-- The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the
-  gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
-  wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
-
-Gate (own tests): from backend-dotnet/, `dotnet build Tcms.slnx`, `dotnet format Tcms.slnx --verify-no-changes`,
-`dotnet test tests/Tcms.Execution.UnitTests`, `dotnet test tests/Tcms.Server.UnitTests --filter
-"FullyQualifiedName~IdempotencyKeyCap"`, `dotnet test tests/Tcms.IntegrationTests --filter
-"FullyQualifiedName~IngestionEndpoint&TestCategory!~Awaits"`, `dotnet test tests/Tcms.IntegrationTests --filter
-"(FullyQualifiedName~.Execution.&FullyQualifiedName!~RunSchedule|FullyQualifiedName~Review)&TestCategory!~Awaits"`
-(green but for the run-schedule classes, which B9 builds), the coverage floor over the files B8 touched, `uv run
-scripts/dotnet-port/check.py`. Do not run the unfiltered suite.
-
-Not in B8: run schedules (B9).
-
-Commit: `feat(dotnet): ingestion, report parsers, automation mappings (028 B8)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### B9 — Run schedules and the job that fires them (be-dotnet, be)
 
@@ -1294,9 +1261,11 @@ Traps:
 - D16: read Tcms:RunSchedule:Enabled when the job starts, not at registration; create the PeriodicTimer in
   StartAsync; reach CompanyJobScope (sealed, database-backed) through a small internal interface the test fakes.
   src/Tcms.Repository/Health/CaseHealthJob.cs is the shape.
-- B4's `RunCreateService` has no scheduled door: add it (Java `createScheduled`: the gate asks the schedule's owner,
-  while `created_by`, `updated_by` and the audit actor are null, so `TestRun.Create` needs a nullable creator), with
-  `RunSource.Scheduled` and the counter's `source`.
+- `RunCreateService` has the manual and ingested doors, both through `FromDoorAsync(…, source, …)` (B8). Add the
+  scheduled one (Java `createScheduled`: the gate asks the schedule's owner, while `created_by`, `updated_by` and the
+  audit actor are null, so `TestRun.Create`'s `creatorId` and `Audit` need to be nullable) and `RunSource.Scheduled`.
+  `scope_request` is recorded for it (only `Ingested` leaves it null), and `tcms.execution.runs.created` already takes
+  its `source` from the door. `WriteAsync` joins an open transaction and then neither commits nor catches a raced key.
 - nextAfter is exclusive; a null next fire is stored null ("will not fire again").
 - IRunScheduleFiring is called in a scope with the company entered and no transaction open: DueAsync and FireAsync
   each own their unit of work. DueAsync in the instance scope returns empty, it does not throw. TcmsAppFactory already

@@ -10,12 +10,18 @@ namespace Tcms.Execution;
 /// <summary>A project's result statuses by id — the Java <c>ResultStatuses</c>, over <c>project</c>'s table.</summary>
 internal sealed class ResultStatuses(TcmsDbContext db)
 {
-    public async Task<IReadOnlyDictionary<Guid, CaseStatusView>> ByIdAsync(Guid projectId, CancellationToken cancellationToken)
+    public async Task<IReadOnlyDictionary<Guid, CaseStatusView>> ByIdAsync(Guid projectId, CancellationToken cancellationToken) =>
+        (await InOrderAsync(projectId, cancellationToken)).ToDictionary(status => status.Id);
+
+    /// <summary>In the project's own order, position then name: the first of a kind is the one the project prefers.</summary>
+    public async Task<IReadOnlyList<CaseStatusView>> InOrderAsync(Guid projectId, CancellationToken cancellationToken)
     {
         var rows = await db.Set<CaseStatusRow>().AsNoTracking()
             .Where(status => status.ProjectId == projectId)
+            .OrderBy(status => status.Position)
+            .ThenBy(status => status.Name)
             .ToListAsync(cancellationToken);
-        return rows.ToDictionary(status => status.Id, ViewOf);
+        return [.. rows.Select(ViewOf)];
     }
 
     /// <summary>

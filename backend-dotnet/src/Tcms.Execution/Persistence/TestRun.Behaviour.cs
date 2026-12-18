@@ -6,7 +6,7 @@ namespace Tcms.Execution.Persistence;
 public sealed partial class TestRun
 {
     /// <summary>
-    /// A new manual run: not started, because a run starts with its first recorded result, not with the click that made it. The
+    /// A new run: not started, because a run starts with its first recorded result, not with the click that made it. The
     /// release sort key is derived from the release in the one statement that sets either, so the two cannot disagree.
     /// </summary>
     internal static TestRun Create(
@@ -17,7 +17,8 @@ public sealed partial class TestRun
         string key,
         long keySeq,
         RunEdit edit,
-        string scopeRequest,
+        string source,
+        string? scopeRequest,
         Guid creatorId,
         string? idempotencyKey,
         DateTimeOffset now) =>
@@ -37,7 +38,7 @@ public sealed partial class TestRun
             BuildNumber = edit.BuildNumber,
             CommitSha = edit.CommitSha,
             Branch = edit.Branch,
-            Source = RunSource.Manual,
+            Source = source,
             ScopeRequest = scopeRequest,
             CreatedAt = now.UtcDateTime,
             CreatedBy = creatorId,

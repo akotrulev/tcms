@@ -4,4 +4,5 @@ namespace Tcms.Execution.Persistence;
 internal static class RunSource
 {
     public const string Manual = "MANUAL";
+    public const string Ingested = "INGESTED";
 }

@@ -32,9 +32,10 @@ public sealed partial class TestExecution
 
     /// <summary>
     /// A verdict, first or amended. Comment and duration are the request's: one left out clears the stored value. The version
-    /// is bumped by hand, so a second writer that read the same row fails on save.
+    /// is bumped by hand, so a second writer that read the same row fails on save. An ingested verdict has no actor: the
+    /// token's owner did not run the test.
     /// </summary>
-    internal void Record(Guid statusId, Guid actorId, Guid? tokenId, string? comment, long? durationMs, DateTimeOffset now)
+    internal void Record(Guid statusId, Guid? actorId, Guid? tokenId, string? comment, long? durationMs, DateTimeOffset now)
     {
         StatusId = statusId;
         ExecutedBy = actorId;

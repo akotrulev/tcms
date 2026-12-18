@@ -13,6 +13,10 @@
     <ProjectReference Include="../../src/Tcms.Execution/Tcms.Execution.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <!-- The report a CI job posts for the feature files the Java import test imports: linked, never copied. -->
+    <None Include="../../../backend/src/test/resources/gherkin/import/report.json" Link="Ingestion/report.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
     <Using Include="NUnit.Framework" />
   </ItemGroup>
 </Project>

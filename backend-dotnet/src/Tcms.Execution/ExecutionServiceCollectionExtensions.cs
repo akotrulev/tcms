@@ -4,6 +4,8 @@ using Tcms.Execution.Attachments;
 using Tcms.Execution.Defects;
 using Tcms.Execution.Executions;
 using Tcms.Execution.History;
+using Tcms.Execution.Ingestion;
+using Tcms.Execution.Mappings;
 using Tcms.Execution.Pending;
 using Tcms.Execution.Plans;
 using Tcms.Execution.Runs;
@@ -17,7 +19,7 @@ public static class ExecutionServiceCollectionExtensions
 {
     /// <summary>
     /// Adds the Java <c>execution</c> module: its twelve mappings on <c>TcmsDbContext</c>'s model, its plan, run, execution,
-    /// evidence, defect-link, statistics and history services, the tracker backstop, and the plan
+    /// evidence, defect-link, statistics, history, ingestion and automation-mapping services, the four report parsers, the tracker backstop, and the plan
     /// <see cref="IReviewSubjectDirectory"/> and <see cref="IReviewImpactSource"/> <c>Tcms.Project</c> resolves as
     /// <c>IEnumerable&lt;T&gt;</c>. <see cref="IRunScheduleFiring"/> is pending until plan 028 B9.
     /// </summary>
@@ -56,6 +58,15 @@ public static class ExecutionServiceCollectionExtensions
         services.AddScoped<IPlanStatistics, PlanStatisticsService>();
         services.AddScoped<CaseHistoryService>();
         services.AddScoped<ISuiteHistory, SuiteHistoryService>();
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IReportParser, JUnitReportParser>());
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IReportParser, TestNgReportParser>());
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IReportParser, AllureReportParser>());
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IReportParser, CucumberReportParser>());
+        services.AddSingleton<ReportParsers>();
+        services.AddScoped<AutomationMatcher>();
+        services.AddScoped<IngestionService>();
+        services.AddScoped<IngestionReadService>();
+        services.AddScoped<AutomationMappingService>();
         services.TryAddScoped<IRunScheduleFiring, PendingRunScheduleFiring>();
         return services;
     }
