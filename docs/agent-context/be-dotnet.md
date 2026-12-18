@@ -2,7 +2,7 @@
 # be-dotnet — orientation cache
 
 **Last verified:** 2026-12-18
-**Baseline commit:** plan 028 B4 (queue-committed after `f583de1c`, 028 B3). Plans 025–027 are filed under `docs/plans/implemented/`
+**Baseline commit:** plan 028 B5 (queue-committed after `854cae00`, 028 B4). Plans 025–027 are filed under `docs/plans/implemented/`
 **Fingerprints (sha256, first 12):** `backend-dotnet/global.json` d0f5d4db736c ·
 `backend-dotnet/Directory.Build.props` dcd495929003 · `backend-dotnet/Directory.Packages.props` 89a8e06756e6
 
@@ -251,6 +251,12 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   `MapConfigurationEndpoints()`. `ExecutionServices.Build()` also substitutes `IPeopleDirectory` and `ICompanyMembershipRepository`;
   `Runs/TestIds.Of(n)` there (`Guid.NewGuid` is banned). Project settings from `execution`: `db.Set<Tcms.Project.Persistence.ProjectSettings>()`
   → `ToSettings()`, else `Defaults`.
+- Plan 028 B5, `Executions/` (namespace `Tcms.Execution.Executions`): `ExecutionService` (find, record), `ExecutionAssignmentService`,
+  `ExecutionBulkAssignService`, `ExecutionTargets` (the one reading of a `…/executions/{id}` path), pure `ResultRules`/`BulkAssignRules`,
+  outcome `ExecutionWrite`; routes in `Runs/RunEndpoints.Executions.cs`; the one-execution view is `ExecutionViews.DetailAsync`
+  (evidence lists empty until B6). Verdict writers: `TestExecution.Record`/`AssignTo` (bump `LockVersion`), `StepOutcome.Record`/`Amend`.
+  `AuditEvent.PartOf(operationId)` marks a bulk row. `RunLifecycle.ClosedMessage`. Counter `tcms.execution.results.recorded{source}`,
+  span `execution.result.record`. The contract's `durationMs` response is int32: keep a stored one `<= int.MaxValue`.
 - `tools/Tcms.ContractGen` (console); `tools/Tcms.Scaffold` + `tools/scaffold.sh` (B4, below); tests: `Tcms.ContractGen.Tests`, `Tcms.ArchitectureTests`,
   `Tcms.Http.UnitTests`, `Tcms.Server.UnitTests`, `Tcms.Tenancy.UnitTests`, `Tcms.Storage.UnitTests` (B6).
 - `backend-dotnet/port/` and `scripts/dotnet-port/` belong to T1 (`tooling-engineer`).
@@ -386,6 +392,8 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
 - A `Tcms.IntegrationTests` run once failed two fixtures' `OneTimeSetUp` with "The migrator failed … operation has timed out"
   (Testcontainers start under load); the same command passed on the next run.
 - Q3's nested fixtures filter as `FullyQualifiedName~ExecutionEndpointTests+Runs` (`+`, not `.`).
+- A whole integration run red in `OneTimeSetUp` with `ResourceReaperException: Initialization has been cancelled` (every test
+  ~1 min) is Testcontainers' cleanup container failing to start, not the code: the same command passed on the next run (028 B5).
 
 - Nullable analysis reads `Assert.That(x.Equals((T?)null), …)` as a null test of `x`: a later `x.Member` in the lambda is CS8602.
 
@@ -420,3 +428,4 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
 - 2026-12-18 · BUILD (028 B1) · Tcms.Execution + unit project, 12 tables scaffolded, no-token table list in the template; 22 unit tests; 027's contradictions recorded as 028 D9–D18.
 - 2026-12-18 · BUILD (028 B2) · plan create/list/detail, `CaseFacts` (18 queries), plan review ports, idempotency-cap check; 199 stubbed; PlanCreate 42/42, 69 Review reds wait on B3; 90 unit tests; 85.5% branches.
 - 2026-12-18 · BUILD (028 B4) · runs (list, create, detail, clone, status), approval gate, configurations, `run_completed`; 188 stubbed; run classes 90/93 (3 wait on B5), plan+Review 253/253, 225 unit tests; 89% branches.
+- 2026-12-18 · BUILD (028 B5) · execution read/record/assign/bulk assign; 184 stubbed; B5 filter 113/113, plan+run+Review 346/346, 252 unit tests; 83.1% branches.

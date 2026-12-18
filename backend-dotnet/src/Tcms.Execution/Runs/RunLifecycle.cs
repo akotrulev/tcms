@@ -18,6 +18,10 @@ internal static class RunLifecycle
         internal sealed record Refused(string Message) : Decision;
     }
 
+    /// <summary>Why a write to a closed run's results is refused.</summary>
+    public const string ClosedMessage =
+        "This run has ended, so its results and evidence can no longer change. Reopen the run to make changes.";
+
     /// <summary>The status named, or null for anything that is not one.</summary>
     public static string? Parse(string? value) => value?.Trim().ToUpperInvariant() switch
     {

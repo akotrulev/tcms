@@ -6,11 +6,11 @@ using Tcms.Http;
 namespace Tcms.Execution.Runs;
 
 /// <summary>
-/// A project's test runs — the run half of the Java <c>RunController</c>; the executions arrive with plan 028 B5. The gates are
+/// A project's test runs and their executions — the Java <c>RunController</c>. The gates are
 /// the services' (<see cref="ProjectScope"/>): 404, never 403, for a project the caller cannot see, and a 403 that names the
 /// action and no permission key.
 /// </summary>
-public static class RunEndpoints
+public static partial class RunEndpoints
 {
     private const string Runs = "/projects/{projectId:guid}/runs";
     private const string Run = Runs + "/{runId:guid}";
@@ -25,6 +25,7 @@ public static class RunEndpoints
         api.MapGet(Run, DetailAsync);
         api.MapPost(Run + "/clone", CloneAsync);
         api.MapPut(Run + "/status", SetStatusAsync);
+        MapExecutions(api);
         return api;
     }
 

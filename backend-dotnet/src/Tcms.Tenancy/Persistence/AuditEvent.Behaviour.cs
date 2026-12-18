@@ -32,4 +32,11 @@ public sealed partial class AuditEvent
             Changes = changes,
             OccurredAt = now.UtcDateTime,
         };
+
+    /// <summary>Marks this row as one of the rows a single bulk act wrote, which share <paramref name="bulkOperationId"/>.</summary>
+    public AuditEvent PartOf(Guid bulkOperationId)
+    {
+        BulkOperationId = bulkOperationId;
+        return this;
+    }
 }

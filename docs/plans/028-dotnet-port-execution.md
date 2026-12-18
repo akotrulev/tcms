@@ -6,20 +6,21 @@ plans, runs, recorded results, evidence, defect links, plan statistics, case and
 ingestion with its report parsers and automation mappings, and run schedules fired by a per-company job. Every one
 of the 38 operations the module owns is ported, and none is left on the `501` stub.
 
-**Status:** B1, Q1–Q5 and B2–B4 landed (2026-12-18). B1 and the Q tasks: the module, its 12 scaffolded tables and every
-acceptance test of this plan, proven on Java (`.Execution.&BothBackends` 566/566). B2–B4: the whole plan lifecycle and the
-runs are ported (14 of the 38 operations: plans list, create, detail, edit, delete, clone, status, archive; runs list,
-create, detail, clone, status; configurations; `ContractRouteTableTests` says 188 stubbed, 122 ported). A run closing
-records `execution.run_completed`; plan moves drive 026's review ladder. Red on a later task's `501`: three
-`RunCreateEndpointTests` and 14 of Q3's `Lifecycle`/`QuarantineBadge` tests (B5, B6). Built and unverified: the `CaseFacts`
-reads no landed task calls yet (all ran once against Postgres in a throwaway probe); a plan read's `passRate`, `coverage`
-and `exitCriteriaMet` are null/null/0 until B7; the raced-key branch of both creates; `RunRows.StartIfNotStartedAsync`
-(B5 is its first caller); two writers racing one plan on .NET (the `lock_version` `409` is proven by a stale `If-Match` and
-a unit test of the mapping, not by a real race); the firing tests' due read has never run on either backend. Next: B5, then
-every task one after another. 027's facts that change this plan are D9–D17 (read them before a block's older wording), D20
-moves one Q3 test from B5 to B7, D23 says how Q4's timelines are written, D24 how Q5 posts and fires, D25 and D26 how the
-.NET plan and run code differ from the Java. The Java backend at
-`1564e33d` and its tests are the specification. No task here edits it.
+**Status:** B1, Q1–Q5 and B2–B5 landed (2026-12-18). B1 and the Q tasks: the module, its 12 scaffolded tables and every
+acceptance test of this plan, proven on Java (`.Execution.&BothBackends` 566/566). B2–B5: the plan lifecycle, the runs and
+their executions are ported (18 of the 38 operations: plans list, create, detail, edit, delete, clone, status, archive;
+runs list, create, detail, clone, status; configurations; execution read, record, assign and bulk assign;
+`ContractRouteTableTests` says 184 stubbed, 126 ported). A run closing records `execution.run_completed`, a recorded
+result the coalesced `execution.results_changed`; plan moves drive 026's review ladder. Red on a later task's `501`: Q3's
+`EvidenceAttachment` and `DefectLinks` fixtures and two `Lifecycle` evidence tests (B6), and one `Plans` statistics test
+(B7, D20). Built and unverified: the `CaseFacts` reads no landed task calls yet (all ran once against Postgres in a
+throwaway probe); a plan read's `passRate`, `coverage` and `exitCriteriaMet` are null/null/0 until B7; an execution's
+`evidence` lists are empty until B6; the raced-key branch of both creates; two writers racing one plan or one execution on
+.NET (the `lock_version` `409` is proven by a stale `If-Match` and a unit test of the mapping, not by a real race); the
+firing tests' due read has never run on either backend. Next: B6, then every task one after another. 027's facts that
+change this plan are D9–D17 (read them before a block's older wording), D20 moves one Q3 test from B5 to B7, D23 says how
+Q4's timelines are written, D24 how Q5 posts and fires, D25–D27 how the .NET plan, run and execution code differ from the
+Java. The Java backend at `1564e33d` and its tests are the specification. No task here edits it.
 
 **Mode:** EXISTING — the Java backend is the behaviour authority (025 §2).
 
@@ -431,6 +432,16 @@ and (2) hold for it unchanged: blank is no key, and a raced key is caught by con
 winner's run. (2) A result status with no colour. Reading 1: the Java serves `"color": null`, which the contract's
 `required` array forbids. Reading 2, **chosen**: the read fails (`500`), as 027's status list does; only the project seed
 writes statuses, and it sets every colour.
+
+**D27 — Four places where B5's executions differ from the Java (B5, 2026-12-18).** (1) A pinned condition's
+`declineCount`. Reading 1: the Java's `ConditionRefView` serves no such member. Reading 2, **chosen**: the contract's
+`CaseConditionRef` requires it, and serves `0`, its stated value for a case's own and inherited rows. (2) A
+`durationMs` above 2,147,483,647. Reading 1: the Java stores and serves it. Reading 2, **chosen**: `400` on
+`durationMs`; the contract's response member is a 32-bit integer, so the stored row could never be read on .NET. (3) One
+request naming a new step twice. Reading 1: the Java inserts both and fails on `uq_step_result`. Reading 2, **chosen**:
+one row holding the last verdict sent, as a repeat on a stored step already does in both. (4) A pinned step or condition
+with no id, or a condition with no title. Reading 1: the Java serves null, which the contract's `required` forbids.
+Reading 2, **chosen**: the read fails (`500`), as D26 (2); every snapshot the application writes carries them.
 
 ## Open questions
 
@@ -861,6 +872,22 @@ scripts/dotnet-port/check.py`. Do not run the unfiltered suite.
 - Q3 (D20): the filter above also excludes two `Lifecycle` evidence tests and one `Plans` statistics test; the prompt
   block has the exact filter.
 - **Not in B5:** evidence and defect links (B6).
+- **As built (2026-12-18):** `Tcms.Execution/Executions`: `ExecutionService` (find, record), `ExecutionAssignmentService`,
+  `ExecutionBulkAssignService`, `ExecutionTargets`/`ExecutionTarget`, the pure `ResultRules` and `BulkAssignRules`,
+  outcome `ExecutionWrite`, `AssignmentAudit` and the body records. Routes in `Runs/RunEndpoints.Executions.cs`; the
+  one-execution view is `ExecutionViews.DetailAsync`, whose `evidence` lists (execution and step) are **empty until B6
+  reads them**. Behaviour in `TestExecution.Behaviour.cs` (`Record`, `AssignTo`, each bumping `LockVersion`) and
+  `StepOutcome.Behaviour.cs`; `AuditEvent.PartOf(bulkOperationId)` in `Tcms.Tenancy` (the factory had no way to set it);
+  `RunLifecycle.ClosedMessage`. `RunRows.StartIfNotStartedAsync` has its caller. `ExecutionTokens` is not ported: its one
+  caller is `CaseHistoryService` (B7). Signals added: span `execution.result.record`, counter
+  `tcms.execution.results.recorded` (`source` = `manual`). Where .NET differs from the Java: D27. Gate: build 0 warnings,
+  `format` clean, Execution.UnitTests 252/252, B5's filter 113/113, plan, run, suite-scope and `Review` filter 346/346
+  (the three create tests B4 left red are green), branches 83.1% (272/327) over `Executions/`, `ExecutionViews`,
+  `ExecutionPeople`, `RunEndpoints*`, `RunRows` and the three behaviour files; `check.py` ok (execution 140 pending),
+  `ContractRouteTableTests` `stubbed 184 of 310; ported 126`; also ArchitectureTests 37/37, Server.UnitTests 59/59,
+  Tenancy.UnitTests 131/131. Unverified: the raced-write `409` on .NET (a stale `If-Match` is tested, two interleaved
+  saves are not); no integration test pins a case with preconditions, so the condition rendering is unit-tested only; the
+  telemetry is G1's smoke.
 
 ### B6 — Evidence and defect links
 
@@ -893,6 +920,7 @@ unfiltered suite.
   gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
   wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
 - Q3 (D20): the `ExecutionEndpoint` filter above excludes `Plans.Should_MeasurePassRateAndCoverage…` until B7.
+- B5: `ExecutionViews.DetailAsync` serves `evidence: []` on the execution and on every step; B6 fills both.
 - **Not in B6:** the tracker binding directory (029).
 
 ### B7 — Plan statistics, case history and suite history
@@ -1098,76 +1126,9 @@ What runs together: nothing. Every task shares one solution and one build tree, 
 | B9 | `be` | `be-dotnet` | B8 | — | ~125k |
 | G1 | `be` | `be-dotnet` | B9 | — | ~120k |
 
-Landed: B1, Q1, Q2, Q3, Q4, Q5, B2, B3, B4. Every prompt below is live.
+Landed: B1, Q1, Q2, Q3, Q4, Q5, B2, B3, B4, B5. Every prompt below is live.
 
 ---
-
-### B5 — Executions: recording results and steps, assignment, bulk assignment (be-dotnet, be)
-
-````
-Depends on: B4
-Agent: be-dotnet · Stack: be
-
-You are `be-dotnet`. Task B5 of docs/plans/028-dotnet-port-execution.md: recording results.
-
-Read, in this order:
-1. CLAUDE.md, then docs/agent-context/be-dotnet.md.
-2. The plan: §3 (operations, produced events), §4 (B5's signals), §5, task B5, and "Close-out — every task". B4's
-   As built (RunEndpoints, ExecutionViews, RunRows).
-3. Q3's ExecutionEndpointTests (every fixture but EvidenceAttachment and DefectLinks), ExecutionDurationTests; Q2's
-   ExecutionBulkAssignTests.
-4. backend-dotnet/port/queries.tsv rows for TestExecutionRepository and StepOutcomeRepository.
-5. The Java, as you port each: backend/src/main/java/com/tcms/execution/RunController (execution, record, assign,
-   bulkAssign), ExecutionService, TestExecution, ExecutionViews, ExecutionAssignmentService,
-   ExecutionBulkAssignService, StepOutcome, TestExecutionRepository, StepOutcomeRepository, ExecutionAssignmentAudit,
-   ExecutionTargets, ExecutionTokens, ExecutionPeople, ResultStatuses, TestExecutionView, StepResultView,
-   TestExecutionSummaryView, StepFormat, ExecutionResultRequest, ExecutionAssigneeRequest,
-   ExecutionBulkAssignRequest, ExecutionBulkAssignResult, ExecutionBulkAssignPayload; the unit test
-   PeopleResolutionNullKeyTest.
-
-Deliverable: Q3's ExecutionEndpointTests pass on .NET except the EvidenceAttachment and DefectLinks fixtures and
-the three tests D20 names (two Lifecycle evidence tests: B6; Plans.Should_MeasurePassRateAndCoverage…: B7), and
-so do ExecutionDurationTests, Q2's ExecutionBulkAssignTests and the three RunCreateEndpointTests that B4 left red on
-the execution read. GET|PATCH …/runs/{runId}/executions/{executionId},
-PUT …/assignee and POST …/executions/bulk are ported and off the stub table. A recorded result records the
-coalesced execution.results_changed. Tcms.Execution.UnitTests ports PeopleResolutionNullKeyTest. Span
-execution.result.record; metric tcms.execution.results.recorded (source).
-
-Traps:
-- Gate through B2's ProjectScope, never RequirePermission (D10).
-- Three Lifecycle tests hold the run's row from a second connection while a request is in flight
-  (Harness/RunRowLock.cs, D21). The first result starts the run with a conditional UPDATE … WHERE status =
-  'NOT_STARTED' (TestRunRepository.java:116-127), never a load-and-save; PUT status (B4) must write only the columns
-  it changes, so a start it never read survives (the Java TestRun is @DynamicUpdate).
-- TestExecution answers 409 on a stale lockVersion and the response carries the bumped version (the Java
-  saveAndFlush, ExecutionService.java:326): read it back after SaveChangesAsync. StepOutcome has no token (D6).
-- ExecutionPeople resolves a null key without throwing (ExecutionPeople.java:76-83).
-- B4 built the shared half: `Runs/RunEndpoints.cs` (add the execution routes), `ExecutionViews.RenderAsync`/`Tally`
-  (summaries; the one-execution view is yours), `ResultStatuses.ByIdAsync`, `ExecutionPeople` (`ResolveAsync` returns an
-  index that already answers null for a null id), `Runs/RunRows` (`db.LiveRuns`, `db.StartIfNotStartedAsync`, not yet
-  called by anything) and `Runs/RunLifecycle.IsClosed`. The closed-run `409` is titled "This run cannot change that way".
-- B3 left the `If-Match` reader: `IfMatch.TryParse` (src/Tcms.Execution/IfMatch.cs); read in RunController what it
-  answers for a header that is not a number.
-- B2 built `ICaseFacts.PinnedCasesAsync` (records `PinnedCase`/`PinnedStep`/`PinnedCondition`) and
-  `QuarantinedCaseIdsAsync`. The contract's `CaseConditionRef` requires `declineCount`, which `PinnedCondition` (the
-  Java `ConditionRefView`) lacks: read what the Java serves and the tests assert before choosing its value.
-- The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the
-  gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
-  wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
-
-Gate (own tests): from backend-dotnet/, `dotnet build Tcms.slnx`, `dotnet format Tcms.slnx --verify-no-changes`,
-`dotnet test tests/Tcms.Execution.UnitTests`, `dotnet test tests/Tcms.IntegrationTests --filter
-"((FullyQualifiedName~ExecutionEndpoint&FullyQualifiedName!~EvidenceAttachment&FullyQualifiedName!~DefectLinks&Name!~MeasurePassRateAndCoverage&Name!~EvidenceIsAttachedToAClosedRun&Name!~TheAuthorDeletesFromAClosedRun)|FullyQualifiedName~ExecutionDuration|FullyQualifiedName~ExecutionBulkAssign)&TestCategory!~Awaits"`,
-`dotnet test tests/Tcms.IntegrationTests --filter
-"(FullyQualifiedName~PlanCreateEndpoint|FullyQualifiedName~PlanUpdateEndpoint|FullyQualifiedName~PlanLifecycleEndpoint|FullyQualifiedName~PlanCloneEndpoint|FullyQualifiedName~RunCreateEndpoint|FullyQualifiedName~RunCloneEndpoint|FullyQualifiedName~SuiteScopeAgreement|FullyQualifiedName~Review)&TestCategory!~Awaits"`
-(green), the coverage floor over the files B5 touched, `uv run scripts/dotnet-port/check.py`. Do not run the
-unfiltered suite.
-
-Not in B5: evidence and defect links (B6).
-
-Commit: `feat(dotnet): recording results, assignment, bulk assignment (028 B5)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### B6 — Evidence and defect links (be-dotnet, be)
 
@@ -1209,6 +1170,10 @@ Traps:
 - A link naming no binding, or one the project lacks, is EXTERNAL (DefectLinkService.java:195-202); only a named
   binding reaches PendingTrackerBindingDirectory (those tests are Awaits-029).
 - No file name, defect key or URL in any span attribute or log message.
+- B5 left `ExecutionViews.DetailAsync` serving `evidence: []` on the execution and on every step (`Step(...)`): read
+  the rows there, partitioned by `step_result` as `EvidenceViews.partition` does. Reuse
+  `Executions/ExecutionTargets.ResolveAsync` (404 for every unreachable path), `RunLifecycle.IsClosed` and
+  `.ClosedMessage`; the closed-run `409` is `RunEndpoints.RunClosed` (private, `Runs/RunEndpoints.Executions.cs`).
 - The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the
   gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
   wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
@@ -1265,6 +1230,9 @@ Traps:
 - B2's `Plans/PlanViews.Render` passes `passRate`/`coverage` null and `exitCriteriaMet` 0 (total = declared count);
   `PlanCriteria` has `Parse` and no `evaluate`. `ICaseFacts` already has CaseIdsByPlansAsync, CasesInPlanScopeAsync,
   CurrentVersionNoAsync, VersionMarkersAsync, CaseIdsInSuiteAsync and SuiteVersionMarkersAsync.
+- B5 did not port `ExecutionTokens` (`CaseHistoryService` is its one caller) and left
+  `TestExecutionRepository`'s `findForPlan`, `findForCase` and `tallyForCases` to you; `ExecutionViews` renders the
+  checklist rows and `Tally`.
 - After B7, `--filter "FullyQualifiedName~RollupAgreement"` (excluded from the gate) is 2 green and 10 red on
   NotImplementedException("031"); any other red is B7's defect.
 - RollupFacts#suiteRunSummaries, #runsWithoutSummary, #planSnapshot, #planTrend and
@@ -1323,6 +1291,10 @@ Traps:
 - B4's `Runs/RunCreateService.CreateAsync` is the manual door only. Add the ingested one there (Java
   `createIngested`: no scope request), add `RunSource.Ingested`, and give `tcms.execution.runs.created` its `source`
   from the door (it is the literal `manual` today).
+- B5's verdict writers: `TestExecution.Record(...)`, `StepOutcome.Record`, and
+  `ExecutionTelemetry.ResultsRecorded` (`source` = `ingested`). A stored `duration_ms` above `int.MaxValue` makes its
+  run unreadable on .NET (the response member is 32-bit; the manual door refuses it, `ResultRules.MaxDurationMs`,
+  D27 (2)): check what each parser can produce.
 - XML: XmlReader with DtdProcessing.Prohibit and XmlResolver = null; a DOCTYPE is a malformed report (400, the
   Java's message), never an empty one. A parser misconfiguration is a 500 (D2).
 - IngestionService commits in steps (TransactionTemplate, :115-125) and writes the raw report where the Java does

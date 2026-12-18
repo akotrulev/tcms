@@ -29,4 +29,27 @@ public sealed partial class TestExecution
             CreatedAt = now.UtcDateTime,
             UpdatedAt = now.UtcDateTime,
         };
+
+    /// <summary>
+    /// A verdict, first or amended. Comment and duration are the request's: one left out clears the stored value. The version
+    /// is bumped by hand, so a second writer that read the same row fails on save.
+    /// </summary>
+    internal void Record(Guid statusId, Guid actorId, Guid? tokenId, string? comment, long? durationMs, DateTimeOffset now)
+    {
+        StatusId = statusId;
+        ExecutedBy = actorId;
+        ExecutedByToken = tokenId;
+        ExecutedAt = now.UtcDateTime;
+        Comment = comment;
+        DurationMs = durationMs;
+        UpdatedAt = now.UtcDateTime;
+        LockVersion++;
+    }
+
+    internal void AssignTo(Guid? assigneeId, DateTimeOffset now)
+    {
+        AssigneeId = assigneeId;
+        UpdatedAt = now.UtcDateTime;
+        LockVersion++;
+    }
 }

@@ -21,6 +21,9 @@ internal static class ExecutionTelemetry
     /// <summary>One run status move, from the gate to the save; tagged with its outcome.</summary>
     public const string RunStatusSpan = "execution.run.status";
 
+    /// <summary>One verdict recorded or amended by hand, from the path's reading to the commit; tagged with its outcome.</summary>
+    public const string ResultRecordSpan = "execution.result.record";
+
     public static ActivitySource Source => Module.Source;
 
     /// <summary>Runs created, by <c>source</c> (<c>manual</c>, <c>ingested</c>, <c>scheduled</c>).</summary>
@@ -30,4 +33,8 @@ internal static class ExecutionTelemetry
     /// <summary>Runs ended, by <c>status</c> (<c>completed</c>, <c>aborted</c>).</summary>
     public static readonly Counter<long> RunsClosed = Module.Meter.CreateCounter<long>(
         "tcms.execution.runs.closed", "{run}", "Test runs completed or aborted.");
+
+    /// <summary>Verdicts recorded, amendments included, by <c>source</c> (<c>manual</c>, <c>ingested</c>).</summary>
+    public static readonly Counter<long> ResultsRecorded = Module.Meter.CreateCounter<long>(
+        "tcms.execution.results.recorded", "{result}", "Execution results recorded.");
 }

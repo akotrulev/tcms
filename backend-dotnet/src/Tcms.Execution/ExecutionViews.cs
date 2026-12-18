@@ -1,15 +1,17 @@
 using Microsoft.EntityFrameworkCore;
 using Tcms.Execution.Persistence;
+using Tcms.Http;
 using Tcms.Http.Contract;
 using Tcms.Tenancy.Persistence;
 using CaseStatusView = Tcms.Http.Contract.CaseStatus;
 using DefectLinkRow = Tcms.Execution.Persistence.DefectLink;
 using DefectLinkView = Tcms.Http.Contract.DefectLink;
+using ExecutionView = Tcms.Http.Contract.TestExecution;
 using TestExecutionRow = Tcms.Execution.Persistence.TestExecution;
 
 namespace Tcms.Execution;
 
-/// <summary>A run's checklist and its counts as the API serves them — the Java <c>ExecutionViews</c>.</summary>
+/// <summary>A run's checklist, its counts and one execution of it as the API serves them — the Java <c>ExecutionViews</c>.</summary>
 internal sealed class ExecutionViews(TcmsDbContext db, ICaseFacts cases, ExecutionPeople people)
 {
     /// <summary>
@@ -59,6 +61,44 @@ internal sealed class ExecutionViews(TcmsDbContext db, ICaseFacts cases, Executi
     }
 
     /// <summary>
+    /// One execution as it is worked: the pinned version's steps and conditions with the verdicts recorded against them. The
+    /// evidence lists are empty until plan 028 B6 reads them.
+    /// </summary>
+    public async Task<ExecutionView> DetailAsync(
+        Guid companyId,
+        TestExecutionRow row,
+        IReadOnlyDictionary<Guid, CaseStatusView> statuses,
+        CancellationToken cancellationToken)
+    {
+        var summary = (await RenderAsync(companyId, [row], statuses, cancellationToken))[0];
+        var pin = (await cases.PinnedCasesAsync([row.CaseVersionId], cancellationToken)).GetValueOrDefault(row.CaseVersionId);
+        var recorded = await db.Set<StepOutcome>().AsNoTracking()
+            .Where(outcome => outcome.ExecutionId == row.Id)
+            .ToDictionaryAsync(outcome => outcome.StepId, cancellationToken);
+        return new ExecutionView(
+            summary.Assignee,
+            summary.CaseId,
+            summary.CaseKey,
+            summary.CaseTitle,
+            summary.CaseVersionNo,
+            row.Comment,
+            summary.Defects,
+            summary.DurationMs,
+            evidence: [],
+            summary.ExecutedAt,
+            summary.ExecutedBy,
+            summary.Id,
+            checked((int)row.LockVersion),
+            [.. (pin?.Postconditions ?? []).Select(Condition)],
+            [.. (pin?.Preconditions ?? []).Select(Condition)],
+            summary.Quarantined,
+            row.ReleaseVersion,
+            summary.Status,
+            pin?.StepFormat ?? StepFormat.STRUCTURED,
+            [.. (pin?.Steps ?? []).Select(step => Step(step, recorded))]);
+    }
+
+    /// <summary>
     /// How many executions stand at each kind. No verdict, <c>UNTESTED</c>, <c>RETEST</c> and <c>WIP</c> are all still owed one.
     /// </summary>
     public static ResultCounts Tally(
@@ -89,6 +129,41 @@ internal sealed class ExecutionViews(TcmsDbContext db, ICaseFacts cases, Executi
 
         return new ResultCounts(blocked, failed, notRun, passed, skipped, passed + failed + blocked + skipped + notRun);
     }
+
+    /// <summary>A step of the pinned version beside its current verdict. Every written snapshot names its steps' ids.</summary>
+    internal static StepResult Step(PinnedStep step, Dictionary<Guid, StepOutcome> recorded)
+    {
+        var stepId = step.StepId ?? throw new InvalidOperationException($"A pinned step at position {step.Position} has no id.");
+        var outcome = recorded.GetValueOrDefault(stepId);
+        return new StepResult(
+            step.Action,
+            outcome?.Comment,
+            step.DataTable,
+            step.DocString,
+            evidence: [],
+            step.ExpectedResult,
+            step.Keyword is { } keyword ? ContractEnum.Parse<StepKeyword>(keyword) : null,
+            step.Position,
+            outcome?.StatusId,
+            stepId,
+            step.TestData);
+    }
+
+    /// <summary>
+    /// A pinned condition. Only a suite's attachment can be declined and a pinned list is the case's own view, so the count the
+    /// contract requires is zero.
+    /// </summary>
+    internal static CaseConditionRef Condition(PinnedCondition condition) =>
+        new(
+            condition.Body,
+            condition.ConditionId,
+            declineCount: 0,
+            condition.Id ?? throw new InvalidOperationException($"A pinned condition at position {condition.Position} has no id."),
+            condition.Inherited,
+            condition.InheritedFrom,
+            condition.Inline,
+            condition.Position,
+            condition.Title ?? throw new InvalidOperationException($"A pinned condition at position {condition.Position} has no title."));
 
     private async Task<ILookup<Guid, DefectLinkView>> DefectsByExecutionAsync(
         Guid[] executionIds, CancellationToken cancellationToken)
