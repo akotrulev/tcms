@@ -2270,23 +2270,23 @@ com.tcms.execution.CaseHistoryEndpointTest.Gates	execution	pending
 com.tcms.execution.CronScheduleTest	execution	pending		
 com.tcms.execution.ExecutionBulkAssignTest	execution	ported	Tcms.IntegrationTests.Execution.ExecutionBulkAssignTests	BothBackends (15), proven on Java; red on 501 on .NET until B5, except the 1 anonymous 401 it adds (028 Q2)
 com.tcms.execution.ExecutionBulkAssignTest.AuditRow	execution	ported	Tcms.IntegrationTests.Harness.ExecutionAuditRow	the audit row record, read by RunProbe (028 Q2)
-com.tcms.execution.ExecutionDurationTest	execution	pending		
-com.tcms.execution.ExecutionEndpointTest	execution	pending		
-com.tcms.execution.ExecutionEndpointTest.Gates	execution	pending		
-com.tcms.execution.ExecutionEndpointTest.ThePin	execution	pending		
-com.tcms.execution.ExecutionEndpointTest.Plans	execution	pending		
-com.tcms.execution.ExecutionEndpointTest.Runs	execution	pending		
-com.tcms.execution.ExecutionEndpointTest.ResultsChangedEvent	execution	pending		
-com.tcms.execution.ExecutionEndpointTest.Recording	execution	pending		
-com.tcms.execution.ExecutionEndpointTest.Preconditions	execution	pending		
-com.tcms.execution.ExecutionEndpointTest.Steps	execution	pending		
-com.tcms.execution.ExecutionEndpointTest.EvidenceAttachment	execution	pending		
-com.tcms.execution.ExecutionEndpointTest.Lifecycle	execution	pending		
-com.tcms.execution.ExecutionEndpointTest.Assignment	execution	pending		
-com.tcms.execution.ExecutionEndpointTest.Configurations	execution	pending		
-com.tcms.execution.ExecutionEndpointTest.QuarantineBadge	execution	pending		
-com.tcms.execution.ExecutionEndpointTest.DefectLinks	execution	pending		
-com.tcms.execution.ExecutionEndpointTest.RunRow	execution	pending		
+com.tcms.execution.ExecutionDurationTest	execution	ported	Tcms.IntegrationTests.Execution.ExecutionDurationTests	BothBackends (4), proven on Java; red on 501 on .NET until B5 (028 Q3)
+com.tcms.execution.ExecutionEndpointTest	execution	ported	Tcms.IntegrationTests.Execution.ExecutionEndpointTests	one nested fixture per Java nested class, 133 tests, proven on Java (028 Q3)
+com.tcms.execution.ExecutionEndpointTest.Gates	execution	ported	Tcms.IntegrationTests.Execution.ExecutionEndpointTests.Gates	BothBackends (9), proven on Java; red on 501 on .NET until B5, except the 1 anonymous 401 it adds (028 Q3)
+com.tcms.execution.ExecutionEndpointTest.ThePin	execution	ported	Tcms.IntegrationTests.Execution.ExecutionEndpointTests.ThePin	BothBackends (3), proven on Java; red on 501 on .NET until B5 (028 Q3)
+com.tcms.execution.ExecutionEndpointTest.Plans	execution	ported	Tcms.IntegrationTests.Execution.ExecutionEndpointTests.Plans	BothBackends (6), proven on Java; red on 501 on .NET until B5 (028 Q3)
+com.tcms.execution.ExecutionEndpointTest.Runs	execution	ported	Tcms.IntegrationTests.Execution.ExecutionEndpointTests.Runs	BothBackends (8), proven on Java; red on 501 on .NET until B5 (028 Q3)
+com.tcms.execution.ExecutionEndpointTest.ResultsChangedEvent	execution	ported	Tcms.IntegrationTests.Execution.ExecutionEndpointTests.ResultsChangedEvent	BothBackends (2), proven on Java; red on 501 on .NET until B5 (028 Q3)
+com.tcms.execution.ExecutionEndpointTest.Recording	execution	ported	Tcms.IntegrationTests.Execution.ExecutionEndpointTests.Recording	BothBackends (14), proven on Java; red on 501 on .NET until B5, except the 1 anonymous 401 it adds (028 Q3)
+com.tcms.execution.ExecutionEndpointTest.Preconditions	execution	ported	Tcms.IntegrationTests.Execution.ExecutionEndpointTests.Preconditions	BothBackends (7), proven on Java; red on 501 on .NET until B5 (028 Q3)
+com.tcms.execution.ExecutionEndpointTest.Steps	execution	ported	Tcms.IntegrationTests.Execution.ExecutionEndpointTests.Steps	BothBackends (4), proven on Java; red on 501 on .NET until B5 (028 Q3)
+com.tcms.execution.ExecutionEndpointTest.EvidenceAttachment	execution	ported	Tcms.IntegrationTests.Execution.ExecutionEndpointTests.EvidenceAttachment	BothBackends (17), proven on Java; red on 501 on .NET until B6, except the 3 anonymous 401 it adds (028 Q3)
+com.tcms.execution.ExecutionEndpointTest.Lifecycle	execution	ported	Tcms.IntegrationTests.Execution.ExecutionEndpointTests.Lifecycle	BothBackends (24), proven on Java; red on 501 on .NET until B5 (028 Q3)
+com.tcms.execution.ExecutionEndpointTest.Assignment	execution	ported	Tcms.IntegrationTests.Execution.ExecutionEndpointTests.Assignment	BothBackends (12), proven on Java; red on 501 on .NET until B5, except the 1 anonymous 401 it adds (028 Q3)
+com.tcms.execution.ExecutionEndpointTest.Configurations	execution	ported	Tcms.IntegrationTests.Execution.ExecutionEndpointTests.Configurations	BothBackends (4), proven on Java; red on 501 on .NET until B5, except the 1 anonymous 401 it adds (028 Q3)
+com.tcms.execution.ExecutionEndpointTest.QuarantineBadge	execution	ported	Tcms.IntegrationTests.Execution.ExecutionEndpointTests.QuarantineBadge	BothBackends (4), proven on Java; red on 501 on .NET until B5 (028 Q3)
+com.tcms.execution.ExecutionEndpointTest.DefectLinks	execution	ported	Tcms.IntegrationTests.Execution.ExecutionEndpointTests.DefectLinks	BothBackends (19), proven on Java; red on 501 on .NET until B6, except the 2 anonymous 401 it adds; 3 are Awaits-029 (028 Q3)
+com.tcms.execution.ExecutionEndpointTest.RunRow	execution	ported	Tcms.IntegrationTests.Harness.RunLifecycleRow	the three lifecycle columns, read by RunProbe (028 Q3)
 com.tcms.execution.IngestionEndpointTest	execution	pending		
 com.tcms.execution.IngestionEndpointTest.Ladder	execution	pending		
 com.tcms.execution.IngestionEndpointTest.Run	execution	pending		

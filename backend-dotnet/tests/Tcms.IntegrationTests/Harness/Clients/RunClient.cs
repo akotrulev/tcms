@@ -5,10 +5,11 @@ using Tcms.Http.Contract;
 namespace Tcms.IntegrationTests.Harness.Clients;
 
 /// <summary>
-/// <c>/api/v1/projects/{projectId}/runs</c>: list, read, create, clone and the status move (plan 028 B4 ports them), and one
-/// execution's read, its assignee and the bulk assignment (B5) — the operations the run, clone and bulk-assignment tests drive
-/// (plan 028 Q2). Every body goes as the test wrote it (<see cref="CaseBody"/>), because the endpoints read a member left out
-/// and a member sent as <c>null</c> differently.
+/// <c>/api/v1/projects/{projectId}/runs</c>: list, read, create, clone and the status move, and the project's configurations
+/// (plan 028 B4 ports them); one execution's read, its recorded result, its assignee and the bulk assignment (B5); its
+/// evidence and defect links (B6) — the operations the run and execution tests drive (plan 028 Q2, Q3). Every body goes as
+/// the test wrote it (<see cref="CaseBody"/>), because the endpoints read a member left out and a member sent as
+/// <c>null</c> differently.
 /// </summary>
 public sealed class RunClient(ApiClient api, string token)
 {
@@ -89,7 +90,108 @@ public sealed class RunClient(ApiClient api, string token)
         return ApiClient.Deserialize<ExecutionBulkResult>(response);
     }
 
+    /// <summary><c>GET …/runs</c> narrowed by the query parameters, each sent even when its value is empty.</summary>
+    public Task<RestResponse> ListFilteredRawAsync(
+        Guid projectId, CancellationToken cancellationToken, params (string Name, string Value)[] parameters)
+    {
+        var query = string.Join('&', parameters.Select(parameter => $"{parameter.Name}={Uri.EscapeDataString(parameter.Value)}"));
+        return api.ExecuteAsync(Authorized(new RestRequest($"{Runs(projectId)}?{query}")), cancellationToken);
+    }
+
+    public Task<RestResponse> ConfigurationsRawAsync(Guid projectId, CancellationToken cancellationToken) =>
+        api.ExecuteAsync(Authorized(new RestRequest($"/api/v1/projects/{projectId:D}/configurations")), cancellationToken);
+
+    public Task<RestResponse> ExecutionRawAsync(Guid projectId, Guid runId, Guid executionId, CancellationToken cancellationToken) =>
+        api.ExecuteAsync(Authorized(new RestRequest(Execution(projectId, runId, executionId))), cancellationToken);
+
+    /// <summary><c>PATCH …/executions/{executionId}</c>, with the <c>If-Match</c> header when there is one.</summary>
+    public Task<RestResponse> RecordRawAsync(
+        Guid projectId, Guid runId, Guid executionId, CaseBody body, string? ifMatch, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(body);
+        var request = new RestRequest(Execution(projectId, runId, executionId), Method.Patch).AddStringBody(body.ToJson(), ContentType.Json);
+        return api.ExecuteAsync(Authorized(ifMatch is null ? request : request.AddHeader("If-Match", ifMatch)), cancellationToken);
+    }
+
+    public async Task<TestExecution> RecordAsync(
+        Guid projectId,
+        Guid runId,
+        Guid executionId,
+        CaseBody body,
+        string? ifMatch,
+        HttpStatusCode expected,
+        CancellationToken cancellationToken)
+    {
+        var response = await RecordRawAsync(projectId, runId, executionId, body, ifMatch, cancellationToken);
+        Assert.That(response.StatusCode, Is.EqualTo(expected), $"PATCH {Execution(projectId, runId, executionId)}: {response.Content}");
+        return ApiClient.Deserialize<TestExecution>(response);
+    }
+
+    public Task<RestResponse> AssignRawAsync(
+        Guid projectId, Guid runId, Guid executionId, CaseBody body, CancellationToken cancellationToken) =>
+        PutAsync($"{Execution(projectId, runId, executionId)}/assignee", body, cancellationToken);
+
+    /// <summary><c>POST …/executions/{executionId}/evidence</c> as multipart: the file, and the caption and step id when given.</summary>
+    public Task<RestResponse> AttachEvidenceRawAsync(
+        Guid projectId, Guid runId, Guid executionId, EvidenceUpload upload, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(upload);
+        var request = new RestRequest($"{Execution(projectId, runId, executionId)}/evidence", Method.Post)
+            .AddFile("file", upload.Content, upload.Filename, upload.ContentType);
+        if (upload.Caption is not null)
+        {
+            request.AddParameter("caption", upload.Caption);
+        }
+
+        if (upload.StepId is { } stepId)
+        {
+            request.AddParameter("stepId", stepId.ToString("D"));
+        }
+
+        return api.ExecuteAsync(Authorized(request), cancellationToken);
+    }
+
+    /// <summary>Uploads, which must answer <c>201</c>.</summary>
+    public async Task<Evidence> AttachEvidenceAsync(
+        Guid projectId, Guid runId, Guid executionId, EvidenceUpload upload, CancellationToken cancellationToken)
+    {
+        var response = await AttachEvidenceRawAsync(projectId, runId, executionId, upload, cancellationToken);
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Created), $"POST …/evidence {upload.Filename}: {response.Content}");
+        return ApiClient.Deserialize<Evidence>(response);
+    }
+
+    /// <summary>A download through <paramref name="url"/>, the path the server advertised for the file.</summary>
+    public Task<RestResponse> EvidenceContentRawAsync(string url, CancellationToken cancellationToken) =>
+        api.ExecuteAsync(Authorized(new RestRequest(url)), cancellationToken);
+
+    public Task<RestResponse> DeleteEvidenceRawAsync(
+        Guid projectId, Guid runId, Guid executionId, Guid evidenceId, CancellationToken cancellationToken) =>
+        api.ExecuteAsync(
+            Authorized(new RestRequest($"{Execution(projectId, runId, executionId)}/evidence/{evidenceId:D}", Method.Delete)),
+            cancellationToken);
+
+    public Task<RestResponse> LinkDefectRawAsync(
+        Guid projectId, Guid runId, Guid executionId, CaseBody body, CancellationToken cancellationToken) =>
+        PostAsync($"{Execution(projectId, runId, executionId)}/defects", body, null, cancellationToken);
+
+    public async Task<DefectLink> LinkDefectAsync(
+        Guid projectId, Guid runId, Guid executionId, CaseBody body, HttpStatusCode expected, CancellationToken cancellationToken)
+    {
+        var response = await LinkDefectRawAsync(projectId, runId, executionId, body, cancellationToken);
+        Assert.That(response.StatusCode, Is.EqualTo(expected), $"POST …/executions/{executionId}/defects: {response.Content}");
+        return ApiClient.Deserialize<DefectLink>(response);
+    }
+
+    public Task<RestResponse> UnlinkDefectRawAsync(
+        Guid projectId, Guid runId, Guid executionId, Guid linkId, CancellationToken cancellationToken) =>
+        api.ExecuteAsync(
+            Authorized(new RestRequest($"{Execution(projectId, runId, executionId)}/defects/{linkId:D}", Method.Delete)),
+            cancellationToken);
+
     private static string Runs(Guid projectId) => $"/api/v1/projects/{projectId:D}/runs";
+
+    private static string Execution(Guid projectId, Guid runId, Guid executionId) =>
+        $"{Runs(projectId)}/{runId:D}/executions/{executionId:D}";
 
     private Task<RestResponse> PostAsync(string path, CaseBody body, string? idempotencyKey, CancellationToken cancellationToken)
     {

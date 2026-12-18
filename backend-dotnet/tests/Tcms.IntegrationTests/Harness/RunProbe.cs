@@ -6,6 +6,9 @@ namespace Tcms.IntegrationTests.Harness;
 /// <summary>One <c>execution.*</c> audit row: what it did, the <c>changes</c> document as stored, its bulk operation and its target.</summary>
 public sealed record ExecutionAuditRow(Guid Id, string Action, string Changes, Guid? BulkOperationId, Guid Target);
 
+/// <summary>The three columns a run's lifecycle moves, as stored.</summary>
+public sealed record RunLifecycleRow(string Status, DateTimeOffset? StartedAt, DateTimeOffset? CompletedAt);
+
 /// <summary>
 /// Reads what a run write left behind as <c>tcms_owner</c> on the target's database, in a transaction set to the company so
 /// row-level security is in force (plan 028 Q2), so a row of the other company is as absent here as it was to the Java tests'
@@ -112,6 +115,73 @@ public sealed class RunProbe(string ownerConnectionString)
         var seen = mark.Select(row => row.Id).ToHashSet();
         return (await ExecutionAuditAsync(companyId, cancellationToken)).Where(row => !seen.Contains(row.Id)).ToList();
     }
+
+    public Task<RunLifecycleRow> LifecycleAsync(Guid companyId, Guid runId, CancellationToken cancellationToken) =>
+        SingleAsync(
+            companyId,
+            "SELECT status, started_at, completed_at FROM test_run WHERE id = @run",
+            reader => new RunLifecycleRow(
+                reader.GetString(0),
+                reader.IsDBNull(1) ? null : reader.GetFieldValue<DateTimeOffset>(1),
+                reader.IsDBNull(2) ? null : reader.GetFieldValue<DateTimeOffset>(2)),
+            cancellationToken,
+            ("run", runId));
+
+    /// <summary>The stored verdict's status kind, null when the execution holds none.</summary>
+    public Task<string?> VerdictKindAsync(Guid companyId, Guid executionId, CancellationToken cancellationToken) =>
+        SingleAsync(
+            companyId,
+            "SELECT s.kind FROM test_execution e LEFT JOIN case_status s ON s.id = e.status_id WHERE e.id = @execution",
+            reader => reader.IsDBNull(0) ? null : reader.GetString(0),
+            cancellationToken,
+            ("execution", executionId));
+
+    public Task<long> StepResultCountAsync(Guid companyId, Guid executionId, CancellationToken cancellationToken) =>
+        SingleAsync(
+            companyId,
+            "SELECT count(*) FROM step_result WHERE execution_id = @execution",
+            reader => reader.GetInt64(0),
+            cancellationToken,
+            ("execution", executionId));
+
+    /// <summary>The project's result status of <paramref name="kind"/>, as its defaults seeded it.</summary>
+    public Task<Guid> StatusIdAsync(Guid companyId, Guid projectId, string kind, CancellationToken cancellationToken) =>
+        SingleAsync(
+            companyId,
+            "SELECT id FROM case_status WHERE project_id = @project AND kind = @kind",
+            reader => reader.GetGuid(0),
+            cancellationToken,
+            ("project", projectId),
+            ("kind", kind));
+
+    public Task<Guid> ExecutionIdAsync(Guid companyId, Guid runId, Guid caseId, CancellationToken cancellationToken) =>
+        SingleAsync(
+            companyId,
+            "SELECT id FROM test_execution WHERE run_id = @run AND case_id = @case",
+            reader => reader.GetGuid(0),
+            cancellationToken,
+            ("run", runId),
+            ("case", caseId));
+
+    /// <summary>The company's outbox rows, oldest first.</summary>
+    public Task<IReadOnlyList<OutboxRow>> OutboxAsync(Guid companyId, CancellationToken cancellationToken) =>
+        QueryAsync(
+            companyId,
+            """
+            SELECT id, aggregate_type, aggregate_id, event_type, payload::text, status, attempts, next_attempt_at, last_error
+              FROM outbox ORDER BY created_at, id
+            """,
+            reader => new OutboxRow(
+                reader.GetGuid(0),
+                reader.GetString(1),
+                reader.IsDBNull(2) ? null : reader.GetGuid(2),
+                reader.GetString(3),
+                reader.GetString(4),
+                reader.GetString(5),
+                reader.GetInt32(6),
+                reader.IsDBNull(7) ? null : reader.GetFieldValue<DateTimeOffset>(7),
+                reader.IsDBNull(8) ? null : reader.GetString(8)),
+            cancellationToken);
 
     private Task<long> CountOfRunAsync(Guid companyId, Guid runId, string predicate, CancellationToken cancellationToken) =>
         SingleAsync(

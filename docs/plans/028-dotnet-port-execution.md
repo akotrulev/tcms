@@ -6,13 +6,13 @@ plans, runs, recorded results, evidence, defect links, plan statistics, case and
 ingestion with its report parsers and automation mappings, and run schedules fired by a per-company job. Every one
 of the 38 operations the module owns is ported, and none is left on the `501` stub.
 
-**Status:** B1, Q1 and Q2 landed (2026-12-18). B1: `Tcms.Execution`, its 12 scaffolded tables and its unit test project
-exist and are wired into the host. Q1: the five plan test classes. Q2: the run, run-clone and bulk-assignment test
-classes (108 tests), all green on Java; on .NET 102 are red on `501` and the 6 anonymous-`401` tests green. No
-behaviour and no operation is ported yet: all 38 are still on the `501` stub. Next: Q3, then every task one after
-another. Built but unverified: `Seed.ExecutionAsync` still has no committed test (Q2 made its executions through
-`POST /runs`). 027's facts that change this plan are D9–D17 (read them before a block's older wording). The Java
-backend at `1564e33d` and its tests are the specification. No task here edits it.
+**Status:** B1, Q1, Q2 and Q3 landed (2026-12-18). B1: `Tcms.Execution`, its 12 scaffolded tables and its unit test
+project exist and are wired into the host. Q1: the five plan test classes. Q2: the run, run-clone and bulk-assignment
+test classes (108 tests). Q3: the recording, evidence and defect-link classes (137 tests, 3 of them `Awaits-029`). All
+green on Java; on .NET Q2's 102 and Q3's 125 are red on `501`, and only the anonymous-`401` tests (6 and 9) green. No
+behaviour and no operation is ported yet: all 38 are still on the `501` stub. Next: Q4, then every task one after
+another. 027's facts that change this plan are D9–D17 (read them before a block's older wording), and D20 moves one
+Q3 test from B5 to B7. The Java backend at `1564e33d` and its tests are the specification. No task here edits it.
 
 **Mode:** EXISTING — the Java backend is the behaviour authority (025 §2).
 
@@ -368,6 +368,30 @@ Java. (2) `paymentsFilesNothing` reads the database alone and calls no operation
 1: keep it as a test and count it apart. Reading 2, **chosen**: it is a guard at the top of the suite-arm test, the
 one test its fact protects.
 
+**D20 — Three Q3 tests outside the two named fixtures cannot turn green at B5 (Q3, 2026-12-18).** B5's block reads
+"`ExecutionEndpointTests` pass except `EvidenceAttachment` and `DefectLinks`". (1) Two `Lifecycle` tests attach
+evidence to a closed run (`Should_Answer409_When_EvidenceIsAttachedToAClosedRun`,
+`…_AndKeepTheFile_When_TheAuthorDeletesFromAClosedRun`): B6's operations. (2)
+`Plans.Should_MeasurePassRateAndCoverageOverTheScope_…` reads `passRate` and `coverage` from the plan read, which
+`PlanListStatistics` computes: B7's deliverable. Reading 1: B5 builds what they need, out of its cut. Reading 2,
+**chosen**: B5's filter excludes all three, B6's excludes the `Plans` one, and B7's (which already runs
+`ExecutionEndpoint` whole) turns it green. B2 serves both fields null until B7.
+
+**D21 — Q3 seeds by SQL where the Java did, and the three repository-level races run over HTTP (Q3, 2026-12-18).**
+(1) Reading 1: build each run through `POST /runs`, so every `ExecutionEndpointTests` red names B4's operation first.
+Reading 2, **chosen**: `ExecutionSeeder` inserts the Java fixture's rows, so a test reaches only the operation it
+asserts. `ExecutionDurationTests` creates its run through `POST /runs`, as the Java did. (2)
+`aCloseIsNotErasedByALateStart`, `theStartAnswersOnce` and `closingDoesNotEraseAStartItNeverSaw` call the Java run
+repository. Reading 1: `DotnetOnly` tests of the .NET source, never proven on Java. Reading 2, **chosen**: `RunRowLock`
+holds the run's row from a second connection, the requests are sent, the test waits until they block on it and then
+commits. Proven on Java (with a temporary throw for "answered without waiting", the three still passed).
+
+**D22 — The backstop tests are `BothBackends`, not `DotnetOnly` (Q3, 2026-12-18; §3 said "record the event
+directly").** Reading 1: call the .NET handler. Reading 2, **chosen**: `TrackerEventDelivery` writes the outbox row
+and lets the target deliver it (the .NET dispatcher is driven once; Java's own poller is awaited), so the Java handler
+proves the expectation. A test naming a binding only in the event payload carries no `Awaits-029`, because the handler
+never asks the directory.
+
 ## Open questions
 
 None.
@@ -523,6 +547,24 @@ suite.
 - The storage roots are set in the harness as 027 left them (025 D37). If 027 did not set them, set the three
   `Storage:*` roots in `TcmsAppFactory` to a temp directory per run and record a `D<n>`.
 - **Not in Q3:** making any test green (B5, B6).
+- **As built (2026-12-18):** `tests/Tcms.IntegrationTests/Execution/` holds `ExecutionEndpointTests` (133 tests in the 14
+  nested fixtures, over `ExecutionEndpointTests*.cs`, on the base `ExecutionEndpointFixture`) and
+  `ExecutionDurationTests` (4). All `BothBackends`: the Java's 121 + 4, plus 9 anonymous `401` and 3 from splitting
+  Java tests that made two or three calls (`Runs` +2, `ResultsChangedEvent` +1). Changed
+  in shape: D21 (seeding and the three race tests), D22 (the backstop tests); runs, plans and executions are seeded by
+  the test that needs them, never in `[SetUp]`; audit and outbox rows are marked and read forward, never deleted.
+  `Awaits-029`: `Should_NameTheResolvedTracker_…`, `Should_FallBackToExternal_…`,
+  `Should_HoldOneRow_When_TheBackstopFollowsALinkThatNamedTheBinding`.
+  Harness: `RunClient` (+ execution read, record, evidence, defect links, filtered list, configurations),
+  `ExecutionSeeder` (`ExecutionSheet`: the Java fixture's plans, runs and executions, by SQL), `ExecutionFlow`
+  (Gherkin case, step ids), `ResultBodies`, `DefectBodies`, `EvidenceUpload`, `RunRowLock`, `TrackerIssueEvents`,
+  `TrackerEventDelivery`, `Seed.Execution.cs`, `RunProbe` (+ lifecycle, verdict, step count, ids, outbox rows).
+  Which B task turns what green: D20.
+  Gate: build 0 warnings, `format` clean; Java `.Execution.&BothBackends` 380/380; .NET Q3 filter 134 = 125 red on
+  `501` + 9 green (the anonymous `401`s), none red otherwise (TRX); Q1's filter unchanged, 143 = 127 red + 16 green;
+  Q2's unchanged, 108 = 102 red + 6 green; `Tenancy|Schema|Ops` 173/173 (175 listed); ArchitectureTests 37/37;
+  `check.py` ok, 17 ledger rows `ported`. Q3 wrote no `src/` code, so it has no coverage floor. Unverified until B2,
+  B5, B6 and B7: nothing has run these assertions against .NET behaviour.
 
 ### Q4 — Plan statistics, case and suite history and the rollups, proven against Java
 
@@ -691,6 +733,8 @@ scripts/dotnet-port/check.py`. Do not run the unfiltered suite.
 - The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the
   gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
   wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
+- Q3 (D20): the filter above also excludes two `Lifecycle` evidence tests and one `Plans` statistics test; the prompt
+  block has the exact filter.
 - **Not in B5:** evidence and defect links (B6).
 
 ### B6 — Evidence and defect links
@@ -723,6 +767,7 @@ unfiltered suite.
 - The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the
   gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
   wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
+- Q3 (D20): the `ExecutionEndpoint` filter above excludes `Plans.Should_MeasurePassRateAndCoverage…` until B7.
 - **Not in B6:** the tracker binding directory (029).
 
 ### B7 — Plan statistics, case history and suite history
@@ -928,53 +973,9 @@ What runs together: nothing. Every task shares one solution and one build tree, 
 | B9 | `be` | `be-dotnet` | B8 | — | ~125k |
 | G1 | `be` | `be-dotnet` | B9 | — | ~120k |
 
-Landed: B1, Q1, Q2. Every prompt below is live.
+Landed: B1, Q1, Q2, Q3. Every prompt below is live.
 
 ---
-
-### Q3 — Recording results, evidence and defect links, proven against Java (qa-api-dotnet, qa)
-
-````
-Depends on: Q2
-Agent: qa-api-dotnet · Stack: qa
-
-You are `qa-api-dotnet`. Task Q3 of docs/plans/028-dotnet-port-execution.md: port ExecutionEndpointTest (14 nested
-classes) and ExecutionDurationTest.
-
-Read, in this order:
-1. CLAUDE.md, then docs/agent-context/qa-api-dotnet.md.
-2. The plan: §2 (Awaits), §3 (the ports table: ITrackerBindingDirectory, the produced events), §5 (uploads),
-   task Q3, and "Close-out — every task". Q1's and Q2's As built. Plan 025 D37.
-3. Harness/TcmsAppFactory.cs, Harness/OutboxProbe.cs.
-4. The Java: backend/src/test/java/com/tcms/execution/ExecutionEndpointTest, ExecutionDurationTest.
-
-Deliverable: both classes' intent in tests/Tcms.IntegrationTests/Execution/, ExecutionEndpointTests with nested
-NUnit fixtures keeping the Java names (Gates, ThePin, Plans, Runs, ResultsChangedEvent, Recording, Preconditions,
-Steps, EvidenceAttachment, Lifecycle, Assignment, Configurations, QuarantineBadge, DefectLinks). Evidence is uploaded
-as multipart through ApiClient. Every defect-link test naming a bindingId carries [Category("Awaits-029")].
-BothBackends tests pass against Java; on .NET red on 501/NotImplementedException and nothing else. Ledger: each →
-`ported`.
-
-Reuse from Q2: `Api.Runs(token)` (RunClient has execution read, assignee, status and bulk; add PATCH, evidence and
-defect links), RunBodies, RunFlow (CasesAsync, ReleasePlanAsync, RunAsync, ExecutionsAsync, FirstExecutionAsync),
-RunSeeder, RunProbe (`RunRows`). Create plans and runs in the test that needs them, never in `[SetUp]`, or an
-anonymous test reaches a `501` before it asserts. Q2's dotnet filter is 108 = 102 red + 6 green.
-
-Traps:
-- ResultsChangedEvent asserts the recorded outbox row, never its delivery (§3).
-- TcmsAppFactory already sets the three Storage:*:Root keys (D17): set none.
-- An anonymous-401 test passes on .NET's stub: keep it, count it apart. Seeds open through Harness/Seed (D13).
-- B tasks filter on the nested names (`FullyQualifiedName~EvidenceAttachment`): keep them exactly.
-
-Gate (own tests): the Q1 gate's commands with `FullyQualifiedName~.Execution.&TestCategory=BothBackends` on java
-and `(FullyQualifiedName~ExecutionEndpoint|FullyQualifiedName~ExecutionDuration)&TestCategory!~Awaits` on dotnet
-(red for the right reason), plus Q1's and Q2's dotnet filters (unchanged counts). Do not run the unfiltered suite.
-
-Not in Q3: making any test green (B5, B6).
-
-Commit: `test(dotnet): execution, evidence and defect-link tests proven on Java (028 Q3)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### Q4 — Plan statistics, case and suite history and the rollups, proven against Java (qa-api-dotnet, qa)
 
@@ -1002,6 +1003,11 @@ SuiteScopeAgreementTests is DotnetOnly and compares ICaseFacts (declared, Pendin
 NotImplementedException("B2")) with 027's suite-membership port. ReleaseSortKeyOrderingTests is a schema test,
 green on .NET. BothBackends tests pass against Java; on .NET red on 501/NotImplementedException and nothing else.
 Ledger: each → `ported`.
+
+Reuse from Q3: ExecutionSeeder (runs and executions with chosen verdicts, by SQL), ResultBodies, RunClient's record,
+and Seed.Execution.cs. Q3's dotnet filter is
+`(FullyQualifiedName~ExecutionEndpoint|FullyQualifiedName~ExecutionDuration)&TestCategory!~Awaits` = 134 = 125 red +
+9 green. ExecutionEndpointTests already asserts the plan read's passRate and coverage once (D20: B7's).
 
 Traps:
 - Counts and percentages are the Java test's literals for its staged results; never a formula.
@@ -1248,7 +1254,8 @@ Read, in this order:
    ExecutionBulkAssignRequest, ExecutionBulkAssignResult, ExecutionBulkAssignPayload; the unit test
    PeopleResolutionNullKeyTest.
 
-Deliverable: Q3's ExecutionEndpointTests pass on .NET except the EvidenceAttachment and DefectLinks fixtures, and
+Deliverable: Q3's ExecutionEndpointTests pass on .NET except the EvidenceAttachment and DefectLinks fixtures and
+the three tests D20 names (two Lifecycle evidence tests: B6; Plans.Should_MeasurePassRateAndCoverage…: B7), and
 so do ExecutionDurationTests, Q2's ExecutionBulkAssignTests and the three RunCreateEndpointTests that B4 left red on
 the execution read. GET|PATCH …/runs/{runId}/executions/{executionId},
 PUT …/assignee and POST …/executions/bulk are ported and off the stub table. A recorded result records the
@@ -1257,6 +1264,10 @@ execution.result.record; metric tcms.execution.results.recorded (source).
 
 Traps:
 - Gate through B2's ProjectScope, never RequirePermission (D10).
+- Three Lifecycle tests hold the run's row from a second connection while a request is in flight
+  (Harness/RunRowLock.cs, D21). The first result starts the run with a conditional UPDATE … WHERE status =
+  'NOT_STARTED' (TestRunRepository.java:116-127), never a load-and-save; PUT status (B4) must write only the columns
+  it changes, so a start it never read survives (the Java TestRun is @DynamicUpdate).
 - TestExecution answers 409 on a stale lockVersion and the response carries the bumped version (the Java
   saveAndFlush, ExecutionService.java:326): read it back after SaveChangesAsync. StepOutcome has no token (D6).
 - ExecutionPeople resolves a null key without throwing (ExecutionPeople.java:76-83).
@@ -1266,7 +1277,7 @@ Traps:
 
 Gate (own tests): from backend-dotnet/, `dotnet build Tcms.slnx`, `dotnet format Tcms.slnx --verify-no-changes`,
 `dotnet test tests/Tcms.Execution.UnitTests`, `dotnet test tests/Tcms.IntegrationTests --filter
-"((FullyQualifiedName~ExecutionEndpoint&FullyQualifiedName!~EvidenceAttachment&FullyQualifiedName!~DefectLinks)|FullyQualifiedName~ExecutionDuration|FullyQualifiedName~ExecutionBulkAssign)&TestCategory!~Awaits"`,
+"((FullyQualifiedName~ExecutionEndpoint&FullyQualifiedName!~EvidenceAttachment&FullyQualifiedName!~DefectLinks&Name!~MeasurePassRateAndCoverage&Name!~EvidenceIsAttachedToAClosedRun&Name!~TheAuthorDeletesFromAClosedRun)|FullyQualifiedName~ExecutionDuration|FullyQualifiedName~ExecutionBulkAssign)&TestCategory!~Awaits"`,
 `dotnet test tests/Tcms.IntegrationTests --filter
 "(FullyQualifiedName~PlanCreateEndpoint|FullyQualifiedName~PlanUpdateEndpoint|FullyQualifiedName~PlanLifecycleEndpoint|FullyQualifiedName~PlanCloneEndpoint|FullyQualifiedName~RunCreateEndpoint|FullyQualifiedName~RunCloneEndpoint|FullyQualifiedName~SuiteScopeAgreement|FullyQualifiedName~Review)&TestCategory!~Awaits"`
 (green), the coverage floor over the files B5 touched, `uv run scripts/dotnet-port/check.py`. Do not run the
@@ -1299,7 +1310,7 @@ Read, in this order:
    DefectLinkController, DefectLink, DefectLinkView, DefectLinkRepository, TrackerDefectLinkBackstop,
    TrackerIssueCreatedPayload; the unit test TrackerIssueCreatedPayloadTest.
 
-Deliverable: the EvidenceAttachment and DefectLinks fixtures pass on .NET, Awaits-029 excepted. attachEvidence,
+Deliverable: the EvidenceAttachment and DefectLinks fixtures pass on .NET, Awaits-029 excepted. So do the two Lifecycle evidence tests B5 left red (D20). attachEvidence,
 deleteEvidence, downloadEvidence, linkDefect, unlinkDefect are ported and off the stub table. The attach endpoint
 calls .WithUploadLimits(options) and reads its form by hand; bytes go through IAttachmentStore. TrackerDefectLinkBackstop is registered with
 AddOutboxHandler for OutboxEvents.TrackerIssueCreated. Tcms.Execution.UnitTests ports
@@ -1310,6 +1321,8 @@ Traps:
 - No IFormFile binding: `Request.ReadFormAsync` in the handler, InvalidDataException →
   ProblemResults.PayloadTooLarge, as src/Tcms.Repository/Attachments/CaseAttachmentEndpoints.cs does (D17).
 - Tcms.Execution.UnitTests' ExecutionServices needs an IAttachmentStore substitute once a service takes one.
+- The backstop tests (D22) write the outbox row and drive OutboxBinding.DispatchDueAsync; the handler must be
+  registered in the host, and the event's payload members are those in Harness/TrackerIssueEvents.cs.
 - The download streams the StoredBlob outside any transaction (EvidenceService.java:201); the response disposes it.
 - OWN-qualified delete: 026's authorship gate over the row's created_by (EvidenceService.java:309); no author is
   not the caller's own.
@@ -1322,7 +1335,8 @@ Traps:
 
 Gate (own tests): from backend-dotnet/, `dotnet build Tcms.slnx`, `dotnet format Tcms.slnx --verify-no-changes`,
 `dotnet test tests/Tcms.Execution.UnitTests`, `dotnet test tests/Tcms.IntegrationTests --filter
-"FullyQualifiedName~ExecutionEndpoint&TestCategory!~Awaits"` (every fixture green), `dotnet test
+"FullyQualifiedName~ExecutionEndpoint&Name!~MeasurePassRateAndCoverage&TestCategory!~Awaits"` (every fixture green;
+the excluded test is B7's, D20), `dotnet test
 tests/Tcms.IntegrationTests --filter
 "(FullyQualifiedName~PlanCreateEndpoint|FullyQualifiedName~PlanUpdateEndpoint|FullyQualifiedName~PlanLifecycleEndpoint|FullyQualifiedName~PlanCloneEndpoint|FullyQualifiedName~RunCreateEndpoint|FullyQualifiedName~RunCloneEndpoint|FullyQualifiedName~ExecutionDuration|FullyQualifiedName~ExecutionBulkAssign|FullyQualifiedName~SuiteScopeAgreement|FullyQualifiedName~Review)&TestCategory!~Awaits"`
 (green), the coverage floor over the files B6 touched, `uv run scripts/dotnet-port/check.py`. Do not run the
@@ -1358,6 +1372,9 @@ Deliverable: Q4's four bound classes pass on .NET; RollupAgreementTests stays Aw
 real IPlanStatistics/ISuiteHistory. GET …/plans/{planId}/statistics, GET …/cases/{caseId}/history, GET
 …/suites/{suiteId}/history are ported and off the stub table. RollupFacts reads execution_fact and
 suite_run_summary and falls back to the live path when cold. Span execution.plan.statistics.
+
+Also: the plan read's passRate and coverage (PlanListStatistics, B2 left them null) turn
+ExecutionEndpointTests.Plans.Should_MeasurePassRateAndCoverage… green (D20).
 
 Traps:
 - Gate through B2's ProjectScope, never RequirePermission (D10): an unreachable read is a bodiless 404.

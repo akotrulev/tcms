@@ -1,15 +1,15 @@
 <!-- orientation-cache v1 -->
 # qa-api-dotnet — orientation cache
 
-**Last verified:** 2026-12-18 (028 Q2)
-**Baseline commit:** `3d400e00` (028 Q1; 028 Q2's work sits uncommitted on top; the queue commits it)
+**Last verified:** 2026-12-18 (028 Q3)
+**Baseline commit:** `c4b1dbf2` (028 Q2; 028 Q3's work sits uncommitted on top; the queue commits it)
 **Fingerprints (sha256, first 12):** `backend-dotnet/global.json` d0f5d4db736c ·
 `backend-dotnet/Directory.Build.props` dcd495929003 · `backend-dotnet/Directory.Packages.props` 89a8e06756e6 (026 B3–B5 and 027 added src packages only; the test lane above is unchanged) ·
 `backend-dotnet/tests/Tcms.IntegrationTests/Tcms.IntegrationTests.csproj` eecdfb6f4d89 (Q5 added the `.feature` copy item)
 
 Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-dotnet-backend-foundation.md`
 (§5, D10, D17, D30–D35, Q1's and Q2's As built) and `docs/plans/implemented/026-dotnet-port-identity-and-access.md` (D12–D17,
-Q1–Q3's As built) and `docs/plans/implemented/027-dotnet-port-test-repository.md` (Q1–Q7's As built, D13–D22) and `docs/plans/028-dotnet-port-execution.md` (B1's, Q1's and Q2's As built) outrank it. `backend/` is the Java backend — read it, never edit it.
+Q1–Q3's As built) and `docs/plans/implemented/027-dotnet-port-test-repository.md` (Q1–Q7's As built, D13–D22) and `docs/plans/028-dotnet-port-execution.md` (B1's, Q1's, Q2's and Q3's As built) outrank it. `backend/` is the Java backend — read it, never edit it.
 
 ## Version lane
 - `net10.0`, SDK 10.0.405 (`backend-dotnet/global.json`); central package management, warnings are errors,
@@ -82,6 +82,8 @@ Q1–Q3's As built) and `docs/plans/implemented/027-dotnet-port-test-repository.
   43 green, 74 red: the 69 ex-`Awaits-028` on `501`, 2 `ReviewSubjectDirectoryTests` `Plan` rows (no plan directory until B2), 3 `Awaits-029` Doc ones. `~Tenancy|~Schema|~Ops`: 173 run (175 listed), all green.
 - 028 Q2's runs: `TCMS_TEST_TARGET=java … --filter "FullyQualifiedName~.Execution.&TestCategory=BothBackends"` — 243, all pass on compose in ~15 s. On .NET
   `…~RunCreateEndpoint|~RunCloneEndpoint|~ExecutionBulkAssign`: 108 = 102 red on `501`, 6 green (anonymous 401).
+- 028 Q3's recording, evidence, defect links: Java `.Execution.&TestCategory=BothBackends` — 380, all pass on compose in ~3 min (the backstop tests wait for Java's 1-minute outbox dispatcher). On .NET
+  `(FullyQualifiedName~ExecutionEndpoint|FullyQualifiedName~ExecutionDuration)&TestCategory!~Awaits`: 134 = 125 red on `501`, 9 green (anonymous 401). Three of them are later than their fixture's B task (028 D20).
 - `~Review` is case-insensitive and matches `Preview`: a test name holding it joins that filter (Q2 renamed `Preview_…` → `DryRun_…`).
 - Classify reds from a TRX (`--logger "trx;LogFileName=/tmp/x.trx"`), not the console tail.
 
@@ -225,13 +227,22 @@ Q1–Q3's As built) and `docs/plans/implemented/027-dotnet-port-test-repository.
   `AttemptMoveAsync`, `ApprovedPlanAsync` — through the endpoints); `PlanBodies` over `CaseBody` (`Named`, `New`, `Full`, `Section`, `Criterion`, `Archived`, `Status`); `PlanProbe` (`BothBackendsTest.PlanRows`: column as text,
   scope targets, version numbers/snapshot, criteria columns, `AuditMarkAsync` + `AuditSinceAsync` instead of the Java's audit delete); `PlanClient` list/get/create/update/delete/clone/status/archive (raw + typed over `CaseBody`).
 
-- 028 Q2 run seams: `RunClient` (`Api.Runs(token)`: list/get/create/clone/status raw + typed, `ExecutionAsync`, `AssignAsync`, `BulkRawAsync/BulkAsync`, bodies as `CaseBody`; no PATCH yet), `RunBodies`
+- 028 Q2 run seams: `RunClient` (`Api.Runs(token)`: list/get/create/clone/status raw + typed, `ExecutionAsync`, `AssignAsync`, `BulkRawAsync/BulkAsync`, bodies as `CaseBody`), `RunBodies`
   (`FromPlan`, `OnCases`, `OnScope`, `Named`, `Status`, `Assignee`, `Assign`, `Distribute`), `RunSeeder(Seed, RunRows)` → `RunWorld` (`PlanSeeder`'s people + Automation Service robot, `PlanSuites` with the `refunds` tag rule on Payments,
   default configurations), `BulkAssignSeeder` → `BulkAssignWorld`, `RunFlow` (`CasesAsync` → `RunCases`, `ReleasePlanAsync`, `RunAsync`, `EditToVersionTwoAsync`, `ApproveAsync`, `GateAsync`, `ExecutionsAsync`, `FirstExecutionAsync`,
   `NumberedCasesAsync`, `BulkRunsAsync`), `RunProbe` (`BothBackendsTest.RunRows`: run/execution counts, `CaseIdsOfAsync`, `ColumnAsync`, `AssigneesAsync`, `ExecutionAuditAsync` + `…SinceAsync`, `SameDocument`), `Seed.Run.cs` (`ClearRunScopeAsync`).
   A plan or run is created by the test that needs it, not in `[SetUp]`, so an anonymous test passes on the stub.
 
+- 028 Q3 execution seams: `RunClient` + `ListFilteredRawAsync`, `ConfigurationsRawAsync`, `ExecutionRawAsync`, `RecordRawAsync/RecordAsync` (`If-Match`), `AssignRawAsync`, `AttachEvidenceRawAsync/AttachEvidenceAsync`
+  (`EvidenceUpload.Image/Text`, `with { Caption, StepId }`), `EvidenceContentRawAsync(url)`, `DeleteEvidenceRawAsync`, `LinkDefectRawAsync/LinkDefectAsync`, `UnlinkDefectRawAsync`; `ResultBodies` (`Verdict`, `WithSteps`, `Step`,
+  `Timed`), `DefectBodies.Link`; `ExecutionSeeder(Seed, RunRows).SheetAsync(world, cases)` → `ExecutionSheet` (plans, five runs, executions, Passed/Failed ids, by SQL), `.ExecutionAsync(…)`; `ExecutionFlow`
+  (`GherkinCaseAsync`, `StepIdsAsync`); `Seed.Execution.cs`; `RunProbe` + `LifecycleAsync`, `VerdictKindAsync`, `StepResultCountAsync`, `StatusIdAsync`, `ExecutionIdAsync`, `OutboxAsync` (works on both targets, unlike `OutboxProbe`);
+  `RunRowLock` (hold a run's row from a second connection, await the requests blocking on it, commit: a repository-level race, over HTTP); `TrackerIssueEvents` (`FiledIssue`) + `TrackerEventDelivery` (write an outbox row,
+  have either target deliver it); `FlakeRow.QuarantinedOnly`. Fixture base `Execution/ExecutionEndpointFixture` (nested fixtures inherit `[Category("BothBackends")]`).
+
 ## Facts the next run needs
+- `GET /projects/{id}/plans` items are whole `TestPlan` objects (with `description`), not `TestPlanSummary`: `Deserialize<List<TestPlan>>`.
+- A harness record named like a contract type (`TrackerIssue`) is CS0104 in a test file.
 - Java's run answers, literally: first key `TR-1` per company; `Idempotency-Key` replay `200` without `Location`, key over 200 → field `Idempotency-Key`; limits name 200, branch 255, tag 60, sha 7–40 hex; gate refusal `409`
   "only runs approved test cases" + "n of the m" + case keys; a finished run refuses bulk assignment `409` naming "Reopen"; bulk `dryRun` absent = preview; unchanged rows write no audit row.
 - Java's plan answers, literally: first key `TP-1`, one counter per company across projects; a replayed `Idempotency-Key` is `200` without `Location`; names 200, description 2000, milestone name 200 chars; `If-Match` is the bare
