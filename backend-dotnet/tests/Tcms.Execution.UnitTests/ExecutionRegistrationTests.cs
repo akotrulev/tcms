@@ -1,0 +1,27 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Tcms.Tenancy.Persistence;
+
+namespace Tcms.Execution.UnitTests;
+
+/// <summary><c>AddTcmsExecution()</c> adds the twelve <c>execution</c> tables of plan 028 §1 to <c>TcmsDbContext</c>'s model.</summary>
+[TestFixture]
+public sealed class ExecutionRegistrationTests
+{
+    [Test]
+    public async Task Should_MapTheExecutionTables_When_TheModuleIsRegistered()
+    {
+        await using var provider = ExecutionServices.Build();
+        await using var scope = provider.CreateAsyncScope();
+
+        var tables = scope.ServiceProvider.GetRequiredService<TcmsDbContext>().Model.GetEntityTypes()
+            .Where(entity => entity.ClrType.Assembly == typeof(ExecutionServiceCollectionExtensions).Assembly)
+            .Select(entity => entity.GetTableName());
+
+        Assert.That(tables, Is.EquivalentTo(new[]
+        {
+            "automation_key_mapping", "configuration", "defect_link", "evidence", "ingestion_job", "plan_scope_item",
+            "run_schedule", "step_result", "test_execution", "test_plan", "test_plan_version", "test_run",
+        }));
+    }
+}

@@ -16,6 +16,7 @@ internal sealed class TcmsPluralizer : IPluralizer
         ["Outbox"] = "OutboxEntry",
         ["ProjectRepository"] = "ProjectRepo",
         ["ProjectSettings"] = "ProjectSettings",
+        ["StepResult"] = "StepOutcome",
     };
 
     public string Pluralize(string identifier) => identifier.Pluralize(inputIsKnownToBeSingular: false);

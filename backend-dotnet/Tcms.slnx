@@ -1,6 +1,7 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/Tcms.Auth/Tcms.Auth.csproj" />
+    <Project Path="src/Tcms.Execution/Tcms.Execution.csproj" />
     <Project Path="src/Tcms.Http/Tcms.Http.csproj" />
     <Project Path="src/Tcms.Identity/Tcms.Identity.csproj" />
     <Project Path="src/Tcms.Project/Tcms.Project.csproj" />
@@ -14,6 +15,7 @@
     <Project Path="tests/Tcms.ArchitectureTests/Tcms.ArchitectureTests.csproj" />
     <Project Path="tests/Tcms.Auth.UnitTests/Tcms.Auth.UnitTests.csproj" />
     <Project Path="tests/Tcms.ContractGen.Tests/Tcms.ContractGen.Tests.csproj" />
+    <Project Path="tests/Tcms.Execution.UnitTests/Tcms.Execution.UnitTests.csproj" />
     <Project Path="tests/Tcms.Http.UnitTests/Tcms.Http.UnitTests.csproj" />
     <Project Path="tests/Tcms.Identity.UnitTests/Tcms.Identity.UnitTests.csproj" />
     <Project Path="tests/Tcms.IntegrationTests/Tcms.IntegrationTests.csproj" />

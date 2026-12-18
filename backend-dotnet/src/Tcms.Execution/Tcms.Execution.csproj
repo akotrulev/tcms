@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The Java `execution` module (plan 028 B1): test plans, runs, recorded results, evidence, defect links, CI ingestion and run schedules. References what the Java imported: api, tenancy, project, storage, identity. -->
+  <PropertyGroup>
+    <RootNamespace>Tcms.Execution</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Tcms.Http/Tcms.Http.csproj" />
+    <ProjectReference Include="../Tcms.Tenancy/Tcms.Tenancy.csproj" />
+    <ProjectReference Include="../Tcms.Storage/Tcms.Storage.csproj" />
+    <ProjectReference Include="../Tcms.Identity/Tcms.Identity.csproj" />
+    <ProjectReference Include="../Tcms.Project/Tcms.Project.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Tcms.Execution.UnitTests" />
+  </ItemGroup>
+</Project>

@@ -6,10 +6,10 @@ plans, runs, recorded results, evidence, defect links, plan statistics, case and
 ingestion with its report parsers and automation mappings, and run schedules fired by a per-company job. Every one
 of the 38 operations the module owns is ported, and none is left on the `501` stub.
 
-**Status:** Written (2026-12-16); no task has run. Next: B1, then every task one after another. Precondition: plan
-027 (`repository`) is filed in `docs/plans/implemented/` and its G1 was green. B1 reads 027's `Status:` starting
-facts and its `Decisions` before anything else (D1). The Java backend at `1564e33d` and its tests are the
-specification. No task here edits it.
+**Status:** B1 landed (2026-12-18): `Tcms.Execution`, its 12 scaffolded tables and its unit test project exist and are
+wired into the host. No behaviour and no operation is ported yet: all 38 are still on the `501` stub. Next: Q1, then
+every task one after another. 027's facts that change this plan are D9–D17 (read them before a block's older wording).
+The Java backend at `1564e33d` and its tests are the specification. No task here edits it.
 
 **Mode:** EXISTING — the Java backend is the behaviour authority (025 §2).
 
@@ -62,8 +62,9 @@ after the one above it is filed, because all of them share one solution and one 
   plan named in the category removes the category in its first `Q` task; that removal is the only edit a later plan
   makes to an earlier plan's acceptance test.
 - **What this plan removes:** every `[Category("Awaits-028")]` in `backend-dotnet/tests/`, found by
-  `grep -rln 'Awaits-028' backend-dotnet/tests` (computed, never listed by hand). 026 Q6 wrote the plan-subject
-  review tests with it; 027 may have written more. Q1 removes them all.
+  ~~`grep -rln 'Awaits-028' backend-dotnet/tests`~~ → superseded by D15:
+  `grep -rnE 'Awaits-028|Awaits028' backend-dotnet/tests` (computed, never listed by hand). 026 Q6 wrote the
+  plan-subject review tests with it, most through a `const Awaits028`. Q1 removes them all.
 - **What this plan creates:** `Awaits-029` (a defect link naming a tracker binding needs
   `integration/tracker/TrackerBindings`) and `Awaits-031` (the rollup agreement needs `reporting`'s refresh
   services). §3 lists them.
@@ -172,9 +173,10 @@ integration tests, then `B` tasks port the code, add unit tests, take their oper
 their ledger rows.
 
 - **Authentication and permissions are 026's** (026 §5). Every endpoint maps into `app.MapGroup(TcmsApp.ApiPrefix)`
-  before `MapContractStubs`, and checks a permission with `RequirePermission("<permission>")` as B3 of 026 built
-  it, the permission names exactly as the Java controller's checks (roles spec §A3). Code checks permissions, never
-  role names. The ingestion endpoint takes an API-token caller (026 B3's `ApiTokenHandler`).
+  before `MapContractStubs`, ~~and checks a permission with `RequirePermission("<permission>")` as B3 of 026 built
+  it~~ → superseded by D10: the services gate through a module-owned scope over `IProjectAccess`, the permission names
+  exactly as the Java's `ProjectService` calls (roles spec §A3). Code checks permissions, never role names. The
+  ingestion endpoint takes an API-token caller (026 B3's `ApiTokenHandler`).
 - **One endpoint class per Java controller** (025 D9): `PlanEndpoints`, `RunEndpoints`, `EvidenceEndpoints`,
   `DefectLinkEndpoints`, `ConfigurationEndpoints`, `CaseHistoryEndpoints`, `SuiteHistoryEndpoints`,
   `IngestionEndpoints`, `AutomationMappingEndpoints`, `RunScheduleEndpoints`. Where two tasks build one Java
@@ -291,6 +293,70 @@ reference.** The Java `execution` imports nothing from `repository` (one test im
 `Tcms.Repository` is not a foundation project (025 D8), so the .NET keeps that shape. `SuiteScopeAgreementTests`
 is the check that the two resolutions agree. The test project may reference `Tcms.Repository`; `src/` may not.
 
+**D9 — The registration method is `AddTcmsExecution()`, not `AddExecution()` (B1, 2026-12-18; 027 D11).** Reading 1: the
+name this plan wrote. Reading 2, **chosen**: every module's is `AddTcms<Module>()`, and the codebase wins where it is
+consistent.
+
+**D10 — `execution` gates through its own scope over `IProjectAccess`, not `RequirePermission` (B1, 2026-12-18; 027
+D23 (2), D24 (3), D25 (5)).** Reading 1: §5 as written, each endpoint declares `RequirePermission`. Its 403 names the
+permission key, which the Java never did and 027's tests forbid, and it turns the Java's bodiless `404` on an
+unreachable project into a `403`. Reading 2, **chosen**: the Java controllers carry no `@PreAuthorize`; the services
+ask `ProjectService` (`readVisible` 15 calls, `writeGranted` 19, `holds` 2, `readGranted`, `writeGrantedByAuthorship`,
+`writeGrantedOnTarget` 1 each). The .NET port is one internal `ProjectScope` in `Tcms.Execution` over `IProjectAccess`
+(`CanViewAsync`, `CanDoAsync`, `CanDoOnAuthoredAsync`, `CanDoOnScopeAsync`), shaped like
+`Tcms.Repository/Suites/ProjectScope.cs`, which is internal to a module `execution` may not reference. A read on an
+unreachable project is a bodiless `404`; a `403` names the action (`ProblemResults.Forbidden`), never the key. B2
+creates it; B3–B9 reuse it.
+
+**D11 — D5's third check counts per project, not per file (B1, 2026-12-18).** Reading 1: every `src/` file that reads
+the `Idempotency-Key` header declares a cap. It fails on 027's landed code, where the endpoint file reads the header
+(`SuiteEndpoints`, `CaseEndpoints.Write`, `AiProposalEndpoints`) and the service declares the cap
+(`SuiteWriteService.cs:57`, `CaseCreateService.cs:57`, `ProposalFiling.cs:11`). Reading 2, **chosen**: in every `src/`
+project, the `MaxIdempotencyKey` declarations number at least as many as the `*Endpoints*.cs` files that name
+`"Idempotency-Key"`. It holds today (3 and 3) and matches `execution`'s Java (3 controllers, 3 caps). 027 already
+spells the constant `public const int MaxIdempotencyKey = 200;`, so D5's rename does not happen.
+
+**D12 — G1's coverage base is the merge of 027, `b53dc0cd` (B1, 2026-12-18; 027 D30).** Reading 1: the commit that added
+this plan file (`00c77aab`), which predates the plans before this one, so it lists their files too. Reading 2,
+**chosen**: `git diff --name-only b53dc0cd HEAD -- backend-dotnet/src`, minus `*.g.cs` and the scaffolded mappings.
+
+**D13 — Two harness facts for every `Q` task (B1, 2026-12-18; 027 D13, D15, D16, D19).** (1) A test of an anonymous
+caller's `401` passes on the .NET stub, because deny-by-default answers before the `501`. "Red on `501` and nothing
+else" is read with that: keep the test, count it apart. (2) Seeds open through `Harness/Seed` (a partial class, one
+`Seed.<Area>.cs` per area), which pools; a `new NpgsqlConnection(Suite.OwnerConnectionString)` per statement runs the
+macOS ephemeral ports out.
+
+**D14 — Q4 opens `SuiteMembership` to the integration tests with one `InternalsVisibleTo` (B1, 2026-12-18).** D8 says
+the test project may reference `Tcms.Repository`. 027's port, `Tcms.Repository.Suites.SuiteMembership`, is `internal`
+and no `src/` project names `Tcms.IntegrationTests`. Reading 1: compare through the suite endpoints, which is not the
+Java's comparison (two resolutions of one union). Reading 2, **chosen**: Q4 adds
+`<InternalsVisibleTo Include="Tcms.IntegrationTests" />` to `Tcms.Repository.csproj`.
+
+**D15 — The plan-subject review tests are named by a constant, and they turn green at B3, not B2 (B1, 2026-12-18; the
+reading of 027 D10).** (1) `grep -rln 'Awaits-028'` finds two files; the category is also `[Category(Awaits028)]` in
+the other parts of `ReviewEndpointTests`. Q1 greps `Awaits-028|Awaits028` and removes the attributes and the constant.
+(2) Those tests create a plan (B2) and then move or rename it (`ReviewFlow.MovePlanAsync`, `RenamePlanAsync`: B3).
+Reading 1: B2's gate expects them green, which it cannot. Reading 2, **chosen**: at B2 the `ReviewSubjectRows` plan
+rows pass, and a `ReviewEndpointTests` plan test may stay red on a B3 operation's `501`, named in B2's `As built`; B3's
+gate runs `Review` green.
+
+**D16 — The run-schedule job follows 027's case-health job (B1, 2026-12-18; 027 D29 (2), (4), (5)).**
+`Tcms:RunSchedule:Enabled` is read when the job starts, not when services are registered: a factory host's `UseSetting`
+may arrive too late for registration, and D4 has the integration host set it `false`. The `PeriodicTimer` is created in
+`StartAsync`, because .NET 10 runs `ExecuteAsync` off the starting thread. `CompanyJobScope` is sealed and reads the
+company list from a database, so the job calls it through a small internal interface that a `FakeTimeProvider` unit
+test can fake.
+
+**D17 — The evidence upload reads its form by hand, and the harness already sets the storage roots (B1, 2026-12-18; 027
+D8, D26 (3)).** `IFormFile` binding runs antiforgery inference and answers an over-limit body with the framework's
+envelope. B6 calls `Request.ReadFormAsync` inside the handler, maps `InvalidDataException` to
+`ProblemResults.PayloadTooLarge`, and still applies `.WithUploadLimits(options)`, as
+`CaseAttachmentEndpoints` does. `TcmsAppFactory` sets the three `Storage:*:Root` keys, so Q3 sets none.
+
+**D18 — D6's table list lives in the template, not in a C# file beside `JavaNames` (B1, 2026-12-18).** Reading 1: a
+class in `tools/Tcms.Scaffold`, which the T4 template would have to load by assembly reference. Reading 2, **chosen**:
+`unversionedTables` in `tools/Tcms.Scaffold/CodeTemplates/EFCore/EntityTypeConfiguration.t4`, its one reader.
+
 ## Open questions
 
 None.
@@ -300,7 +366,7 @@ None.
 ### B1 — `Tcms.Execution`, its tables and its unit test project
 
 **Stack:** `be` · **Agent:** `be-dotnet`
-**Deliverable:** `src/Tcms.Execution` exists with `AddExecution()` called by `TcmsApp`, registering its assembly as
+**Deliverable:** `src/Tcms.Execution` exists with ~~`AddExecution()`~~ → `AddTcmsExecution()` (D9) called by `TcmsApp`, registering its assembly as
 a model module. Its `.csproj` references only foundation projects. The 12 tables of §1 are scaffolded into
 `src/Tcms.Execution/Persistence/` by `tools/scaffold.sh`. `test_run` and `step_result` carry no concurrency token
 (D6), and `ScaffoldedMappingTests` pins both. `tests/Tcms.Execution.UnitTests` exists in `Tcms.slnx` with a
@@ -326,6 +392,17 @@ unfiltered suite.
   `scaffold.sh` line so the whole tree is regenerated by the same template.
 - Ledger: the 12 entity rows → `scaffolded` with their `dotnet_type`.
 - **Not in B1:** any behaviour on the entities, any endpoint (B2–B9).
+- **As built (2026-12-18):** `backend-dotnet/src/Tcms.Execution` (references `Http`, `Tenancy`, `Storage`, `Identity`,
+  `Project`; `ModuleRules.cs` row added) with `AddTcmsExecution()` (D9), called in `TcmsApp.cs` after
+  `AddTcmsRepository`; `ProvisioningVerb` does not register it, as it does not register `Repository`. 12 entities and
+  configurations scaffolded, all `ICompanyOwned`, no navigations; `step_result` → `StepOutcome`; no token on
+  `test_run`/`step_result` (D18), token on `test_plan`, `test_execution`, `run_schedule`. `test_run.release_id` (V6) is
+  mapped as `TestRun.ReleaseId`. Contract records `TestPlan`, `TestRun`, `TestExecution`, `Evidence`, `DefectLink`,
+  `Configuration`, `IngestionJob`, `RunSchedule` share the entities' names: a file that uses both aliases one.
+  Every other module's `scaffold.sh` line re-run with no diff. `tests/Tcms.Execution.UnitTests` (22 tests; breaking the
+  token or the registration reddens them); `TcmsModelTests` lists the 12 tables. Gate: build 0 warnings, `format`
+  clean, ArchitectureTests 37/37, Execution.UnitTests 22/22, `Schema` 85/85, `check.py` ok (`execution`: 428 pending,
+  4 generated, 12 scaffolded); also Server.UnitTests 56/56. Coverage floor: B1 wrote no branch in `src/`.
 
 ### Q1 — Plans, proven against Java; the `Awaits-028` categories removed
 
@@ -333,9 +410,10 @@ unfiltered suite.
 **Deliverable:** In `tests/Tcms.IntegrationTests/Execution/`, the intent of `PlanCreateEndpointTest`,
 `PlanUpdateEndpointTest`, `PlanLifecycleEndpointTest`, `PlanCloneEndpointTest` and `PlanScopeConstraintTest` is
 ported, one .NET class per Java class, each citing it. The `BothBackends` tests pass against the Java backend in
-compose. Against .NET every new test is red on `501` or `NotImplementedException`, and nothing else, except
+compose. Against .NET every new test is red on `501` or `NotImplementedException`, and nothing else (the anonymous
+`401` tests excepted, D13), except
 `PlanScopeConstraintTests` (a schema test, green on .NET). Every `[Category("Awaits-028")]` under
-`backend-dotnet/tests/` is removed (`grep -rln 'Awaits-028' backend-dotnet/tests` prints nothing). Those tests pass
+`backend-dotnet/tests/` is removed (`grep -rnE 'Awaits-028|Awaits028' backend-dotnet/tests` prints nothing, D15). Those tests pass
 against Java, and on .NET are red for the reason recorded in `As built` (the plan subject is not yet registered).
 **Depends on:** B1 (the entities the seeds use; same solution).
 **Budget:** ~145k — floor 25k, `qa-dotnet` skills 16k, plan §2 §3 §5 4k, the 5 Java classes (3,176 lines) 36k,
@@ -405,7 +483,7 @@ suite.
 refresh through `Harness/ReportingRollupBinding` (D7) and the reads through `IPlanStatistics` and `ISuiteHistory`,
 declared in `src/Tcms.Execution` with `Pending*` implementations (`NotImplementedException("B7")`).
 `SuiteScopeAgreementTests` is `DotnetOnly` and compares `ICaseFacts` (declared, `PendingCaseFacts`,
-`NotImplementedException("B2")`) with 027's suite-membership port. `ReleaseSortKeyOrderingTests` is a schema test,
+`NotImplementedException("B2")`) with 027's suite-membership port (`SuiteMembership`, opened by D14). `ReleaseSortKeyOrderingTests` is a schema test,
 green on .NET. The `BothBackends` tests pass against Java, and on .NET are red on `501`/`NotImplementedException`
 and nothing else.
 **Depends on:** Q3 (same test project).
@@ -448,11 +526,11 @@ suite.
 
 **Stack:** `be` · **Agent:** `be-dotnet`
 **Deliverable:** Q1's `PlanCreateEndpointTests` and Q4's `SuiteScopeAgreementTests` pass on .NET, and so do the
-tests Q1 took out of `Awaits-028`. `GET|POST /projects/{projectId}/plans` and `GET …/plans/{planId}` are ported and
+tests Q1 took out of `Awaits-028`, those that move or rename a plan excepted (D15: B3). `GET|POST /projects/{projectId}/plans` and `GET …/plans/{planId}` are ported and
 off the stub table. `CaseFacts : ICaseFacts` holds the 18 `CaseFacts` queries. `PlanReviewSubjects` and
 `PlanRunGateImpact` are registered in the `IReviewSubjectDirectory` and `IReviewImpactSource` enumerables.
 `Tcms.Execution.UnitTests` ports `PlanScopeTest`. `Tcms.Server.UnitTests/IdempotencyKeyCapTests` holds D5's three
-checks. The B2 span is emitted.
+checks (the third as D11 restates it). The module's `ProjectScope` exists (D10). The B2 span is emitted.
 **Depends on:** Q5 (every `Q` test exists; same solution).
 **Budget:** ~150k — floor 25k, `be-dotnet` skills 8k + `dotnet-persistence.md` 3k, plan §3 §5 D5 D8 5k, the Java
 (~1,870 lines: `CaseFacts` 558, `TestPlan`, `PlanService`, `PlanCreateService`, `PlanEdit`, `PlanScope`,
@@ -484,7 +562,7 @@ the unfiltered suite.
 .NET, except tests red on a B4–B9 operation's `501` (each named in `As built`). `PATCH|DELETE
 /projects/{projectId}/plans/{planId}`, `POST …/clone`, `PUT …/status`, `PUT …/archive` are ported and off the stub
 table. A plan moving into or out of review goes through 026's `ReviewService` port as `PlanStatusService` does.
-`TestPlan.LockVersion` answers `409` on a stale write.
+`TestPlan.LockVersion` answers `409` on a stale write. The `Review` tests are green (D15).
 **Depends on:** B2 (`PlanEndpoints`, `CaseFacts`; same solution).
 **Budget:** ~120k — floor 25k, `be-dotnet` skills 8k, plan §3 §5 3k, the Java (~930 lines: `PlanController`,
 `PlanUpdateService`, `PlanCloneService`, `PlanStatusService`, `PlanArchiveService`, `PlanDeleteService`,
@@ -567,7 +645,7 @@ scripts/dotnet-port/check.py`. Do not run the unfiltered suite.
 **Stack:** `be` · **Agent:** `be-dotnet`
 **Deliverable:** Q3's `EvidenceAttachment` and `DefectLinks` fixtures pass on .NET, `Awaits-029` excepted. The
 three evidence operations and the two defect-link operations are ported and off the stub table. The attach endpoint
-calls `.WithUploadLimits(options)`. Evidence bytes go through `IAttachmentStore`. `TrackerDefectLinkBackstop` is
+calls `.WithUploadLimits(options)` and reads its form by hand (D17). Evidence bytes go through `IAttachmentStore`. `TrackerDefectLinkBackstop` is
 registered as the outbox handler for `integration.tracker_issue_created`. `Tcms.Execution.UnitTests` ports
 `TrackerIssueCreatedPayloadTest`. The B6 signals are emitted.
 **Depends on:** B5 (same solution).
@@ -662,7 +740,8 @@ floor over the files B8 touched, `uv run scripts/dotnet-port/check.py`. Do not r
 **Deliverable:** Q5's `RunScheduleEndpointTests` and `RunScheduleFiringTests` pass on .NET. The five run-schedule
 operations are ported and off the stub table. `CronSchedule` parses with Cronos (D3). `RunScheduleJob` (a
 `BackgroundService`, D4) fires due schedules per company through `CompanyJobScope.ForEachCompanyAsync`.
-`Tcms.Execution.UnitTests` ports `CronScheduleTest` and tests the job on `FakeTimeProvider`. The B9 signals are
+`Tcms.Execution.UnitTests` ports `CronScheduleTest` and tests the job on `FakeTimeProvider` (built as D16 says).
+The B9 signals are
 emitted. Every `execution` ledger row is non-`pending`.
 **Depends on:** B8 (same solution).
 **Budget:** ~125k — floor 25k, `be-dotnet` skills 8k + `dotnet-jobs.md` 2k, plan §3 §4 D3 D4 4k, the Java (~840
@@ -696,7 +775,7 @@ against Java as well. The tests that left `Awaits-028` pass on .NET. Branch cove
 hand-written `src/` files. `check.py --module
 api,tenancy,storage,identity,project,auth,provisioning,repository,execution --strict` passes, and the
 `com.tcms.config.IdempotencyKeyCapTest` ledger row is `ported`. `ContractRouteTableTests` reports **027's G1 stub count
-minus 38**. The telemetry smoke finds every §4 signal. `Status:` names what is built, what is unverified, and plan
+minus 38** (202 − 38 = 164 stubbed, 146 ported). The telemetry smoke finds every §4 signal. `Status:` names what is built, what is unverified, and plan
 029's starting facts.
 **Depends on:** B9 (and through it every task above).
 **Budget:** ~120k — floor 25k, `be-dotnet` skills 8k, plan §4 4k, the whole set's read-back 14k + 2k × 14 tasks,
@@ -712,7 +791,7 @@ for p in ArchitectureTests Server.UnitTests Execution.UnitTests; do dotnet test 
 dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Execution.&TestCategory!~Awaits"
 dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~Review&TestCategory!~Awaits"
 (cd .. && cp -n .env.example .env && docker compose up -d --build) && TCMS_TEST_TARGET=java dotnet test tests/Tcms.IntegrationTests --filter "(FullyQualifiedName~.Execution.|FullyQualifiedName~Review)&TestCategory=BothBackends"
-git diff --name-only "$(git log --diff-filter=A --format=%h -1 -- docs/plans/028-dotnet-port-execution.md)" HEAD -- backend-dotnet/src
+git diff --name-only b53dc0cd HEAD -- backend-dotnet/src     # D12: the merge of 027
 #   → the coverage floor over exactly those files, minus *.g.cs and scaffolded Persistence/ mappings, ≥ 80% branches
 docker compose -f ../deploy/local/docker-compose.yml up -d
 OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4317 dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Execution.&TestCategory!~Awaits"
@@ -796,62 +875,9 @@ What runs together: nothing. Every task shares one solution and one build tree, 
 | B9 | `be` | `be-dotnet` | B8 | — | ~125k |
 | G1 | `be` | `be-dotnet` | B9 | — | ~120k |
 
-No task has landed; every prompt below is live.
+Landed: B1. Every prompt below is live.
 
 ---
-
-### B1 — Tcms.Execution, its tables and its unit test project (be-dotnet, be)
-
-````
-Depends on: none
-Agent: be-dotnet · Stack: be
-
-You are `be-dotnet`. Task B1 of docs/plans/028-dotnet-port-execution.md: create Tcms.Execution, scaffold its 12
-tables, and add its unit test project. You are the first task of this plan, so you read plan 027's facts first.
-
-Read, in this order:
-1. CLAUDE.md, then docs/agent-context/be-dotnet.md ("Layout", "Entities").
-2. docs/plans/implemented/027-*.md: its Status (the starting facts) and its Decisions. Where they contradict
-   anything below, they win (plan D1): record each difference as a dated D<n> in this plan and rewrite the
-   affected prompt blocks below in place.
-3. The plan: §1, §3, §5, D1, D6, task B1, and "Close-out — every task". Plan 025 D8, D16, D27–D29
-   (docs/plans/implemented/025-dotnet-backend-foundation.md).
-4. backend-dotnet/tools/scaffold.sh, tools/Tcms.Scaffold/TcmsPluralizer.cs,
-   tools/Tcms.Scaffold/CodeTemplates/EFCore/EntityTypeConfiguration.t4, tests/Tcms.ArchitectureTests/ModuleRules.cs,
-   and the Add<Module>() of a module 026 or 027 created (the pattern).
-5. The Java entities, for names and lock boundaries only: backend/src/main/java/com/tcms/execution/TestPlan,
-   TestPlanVersion, PlanScopeItem, TestRun (:59-95), TestExecution, StepOutcome (:24), Evidence, DefectLink,
-   Configuration, IngestionJob, AutomationKeyMapping, RunSchedule.
-
-Deliverable: src/Tcms.Execution exists with AddExecution() called by TcmsApp, registering its assembly as a model
-module; its .csproj references foundation projects only. Tables scaffolded by:
-  tools/scaffold.sh Execution automation_key_mapping configuration defect_link evidence ingestion_job plan_scope_item run_schedule step_result test_execution test_plan test_plan_version test_run
-test_run and step_result carry no concurrency token (D6), pinned in ScaffoldedMappingTests.
-tests/Tcms.Execution.UnitTests exists in Tcms.slnx with a registration test. SchemaModelTests and
-Tcms.ArchitectureTests stay green. Ledger: the 12 entity rows → `scaffolded` with their dotnet_type.
-
-Build:
-- step_result → Java StepOutcome: a TcmsPluralizer.JavaNames row. configuration scaffolds
-  ConfigurationConfiguration.cs, which is correct.
-- D6: a table list in tools/Tcms.Scaffold whose lock_version is not a concurrency token, read by the template. If
-  027 already added such a list, add test_run and step_result to it.
-
-Traps:
-- Never hand-edit a scaffolded <Entity>.cs or <Entity>Configuration.cs; change the template and re-run.
-- A template change regenerates every module: re-run each existing module's scaffold.sh line (the earlier plans'
-  B1 blocks name them) and confirm `git status` shows only the intended changes.
-- TestPlan, TestExecution and RunSchedule keep their token: the Java maps @Version on those three.
-
-Gate (own tests): from backend-dotnet/, `dotnet build Tcms.slnx`, `dotnet format Tcms.slnx --verify-no-changes`,
-`dotnet test tests/Tcms.ArchitectureTests`, `dotnet test tests/Tcms.Execution.UnitTests`, `dotnet test
-tests/Tcms.IntegrationTests --filter "FullyQualifiedName~Schema"`, from the repo root `uv run
-scripts/dotnet-port/check.py`. Do not run the unfiltered suite.
-
-Not in B1: behaviour on any entity, any endpoint (B2–B9).
-
-Commit: `feat(dotnet): execution project and tables (028 B1)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### Q1 — Plans, proven against Java; the Awaits-028 categories removed (qa-api-dotnet, qa)
 
@@ -870,7 +896,7 @@ Read, in this order:
    implemented/ copy).
 3. backend-dotnet/tests/Tcms.IntegrationTests/Harness/: Target.cs, ApiClient.cs, Seed.cs,
    SessionTokenProvider.cs, BothBackendsTest.cs, DotnetOnlyTest.cs.
-4. `grep -rln 'Awaits-028' backend-dotnet/tests` — the tests whose category you remove (read each for its
+4. `grep -rnE 'Awaits-028|Awaits028' backend-dotnet/tests` — the tests whose category you remove (read each for its
    category and subject only).
 5. The Java classes, one at a time as you port each: backend/src/test/java/com/tcms/execution/
    PlanCreateEndpointTest, PlanUpdateEndpointTest, PlanLifecycleEndpointTest, PlanCloneEndpointTest,
@@ -879,16 +905,21 @@ Read, in this order:
 Deliverable: in tests/Tcms.IntegrationTests/Execution/, one .NET class per Java class above, each citing it.
 BothBackends tests pass against Java in compose; on .NET every new test is red on 501 or NotImplementedException
 and nothing else, except PlanScopeConstraintTests (a schema test, DotnetOnly, green). Every Awaits-028 category is
-removed (the grep prints nothing); those tests pass on Java and are red on .NET for the reason you record in As
-built (the plan subject is not yet registered). Ledger: each Java class → `ported`.
+removed (`grep -rnE 'Awaits-028|Awaits028' backend-dotnet/tests` prints nothing: most carry it as
+`[Category(Awaits028)]`, a const, in the parts of ReviewEndpointTests, D15); those tests pass on Java and are red on
+.NET for the reason you record in As built (the plan subject is not yet registered). Ledger: each Java class → `ported`.
 
 Build:
 - Extend Harness/Seed.cs with plan, plan-scope, run and execution seeds where 026 Q6 and 027 have not, as
   tcms_owner with the company set on each insert. Q2–Q5 reuse them.
 - Typed clients for the plan operations on ApiClient, over Tcms.Http.Contract.* models.
+- Seeds go in a Seed.<Area>.cs partial and open through Seed, which pools: never `new
+  NpgsqlConnection(Suite.OwnerConnectionString)` per statement (D13). 027's CaseHealthSeeder already writes
+  test_run and test_execution rows.
 
 Traps:
-- A test that passes on .NET's stub asserts nothing; one red on 404 or a compile error is a wiring defect you fix.
+- An anonymous-401 test passes on .NET's stub (deny-by-default answers first): keep it and count it apart (D13).
+- Any other test that passes on .NET's stub asserts nothing; one red on 404 or a compile error is a wiring defect you fix.
 - Assert the Java test's literal messages, status codes and Idempotency-Key behaviour (200 on a replay); never
   derive them.
 - Removing a category is the only edit you make to another plan's test; never touch its body.
@@ -929,6 +960,7 @@ Deliverable: the three classes' intent in tests/Tcms.IntegrationTests/Execution/
 BothBackends tests pass against Java; on .NET red on 501 and nothing else. Ledger: each → `ported`.
 
 Traps:
+- An anonymous-401 test passes on .NET's stub: keep it, count it apart. Seeds open through Harness/Seed (D13).
 - The approval gate (requireApprovedCaseForRun) is a project setting 026 ported: set it the same way on both
   targets (the settings endpoint or the seed).
 - Literal refusal sentences and status codes from the Java test; never derived.
@@ -957,7 +989,7 @@ Read, in this order:
 1. CLAUDE.md, then docs/agent-context/qa-api-dotnet.md.
 2. The plan: §2 (Awaits), §3 (the ports table: ITrackerBindingDirectory, the produced events), §5 (uploads),
    task Q3, and "Close-out — every task". Q1's and Q2's As built. Plan 025 D37.
-3. Harness/TcmsAppFactory.cs (the Storage:* roots as 027 left them), Harness/OutboxProbe.cs.
+3. Harness/TcmsAppFactory.cs, Harness/OutboxProbe.cs.
 4. The Java: backend/src/test/java/com/tcms/execution/ExecutionEndpointTest, ExecutionDurationTest.
 
 Deliverable: both classes' intent in tests/Tcms.IntegrationTests/Execution/, ExecutionEndpointTests with nested
@@ -969,8 +1001,8 @@ BothBackends tests pass against Java; on .NET red on 501/NotImplementedException
 
 Traps:
 - ResultsChangedEvent asserts the recorded outbox row, never its delivery (§3).
-- If 027 did not set the three Storage:* roots in the harness, set them to a temp directory per run in
-  TcmsAppFactory and record a D<n>.
+- TcmsAppFactory already sets the three Storage:*:Root keys (D17): set none.
+- An anonymous-401 test passes on .NET's stub: keep it, count it apart. Seeds open through Harness/Seed (D13).
 - B tasks filter on the nested names (`FullyQualifiedName~EvidenceAttachment`): keep them exactly.
 
 Gate (own tests): the Q1 gate's commands with `FullyQualifiedName~.Execution.&TestCategory=BothBackends` on java
@@ -996,7 +1028,8 @@ Read, in this order:
 1. CLAUDE.md, then docs/agent-context/qa-api-dotnet.md.
 2. The plan: §2 (Awaits), §3 (the classified tests and the ports table), D7, D8, task Q4, and "Close-out — every
    task". Q1–Q3's As built.
-3. Harness/OutboxBinding.cs (the binding pattern, 025 D32); 027's suite-membership port (its As built names it).
+3. Harness/OutboxBinding.cs (the binding pattern, 025 D32); 027's suite-membership port,
+   src/Tcms.Repository/Suites/SuiteMembership.cs (internal: D14).
 4. The Java: backend/src/test/java/com/tcms/execution/PlanStatisticsEndpointTest, CaseHistoryEndpointTest,
    SuiteHistoryEndpointTest, RollupAgreementTest, SuiteScopeAgreementTest, ReleaseSortKeyOrderingTest.
 
@@ -1011,7 +1044,9 @@ Ledger: each → `ported`.
 
 Traps:
 - Counts and percentages are the Java test's literals for its staged results; never a formula.
-- Only the test project may reference Tcms.Repository; src/Tcms.Execution may not (D8).
+- Only the test project may reference Tcms.Repository; src/Tcms.Execution may not (D8). SuiteMembership is internal:
+  add `<InternalsVisibleTo Include="Tcms.IntegrationTests" />` to Tcms.Repository.csproj (D14).
+- An anonymous-401 test passes on .NET's stub: keep it, count it apart. Seeds open through Harness/Seed (D13).
 - ReportingRollupBinding is harness: 031 binds it and removes the category, and edits no test file.
 
 Gate (own tests): the Q1 gate's commands with `FullyQualifiedName~.Execution.&TestCategory=BothBackends` on java
@@ -1050,6 +1085,7 @@ Tcms:RunSchedule:Enabled = false (D4). BothBackends tests pass against Java; on 
 Traps:
 - A report over 1 MiB (the Java IngestionEdit.MAX_REPORT_BYTES) is generated in the test, never committed.
 - Cron expressions and zones in the tests are the Java's literals (six fields, seconds first).
+- An anonymous-401 test passes on .NET's stub: keep it, count it apart. Seeds open through Harness/Seed (D13).
 
 Gate (own tests): the Q1 gate's commands with `FullyQualifiedName~.Execution.&TestCategory=BothBackends` on java
 and `FullyQualifiedName~IngestionEndpoint|FullyQualifiedName~RunScheduleEndpoint|FullyQualifiedName~RunScheduleFiring`
@@ -1087,18 +1123,25 @@ Read, in this order:
    backend/src/test/java/com/tcms/config/IdempotencyKeyCapTest.
 
 Deliverable: Q1's PlanCreateEndpointTests and Q4's SuiteScopeAgreementTests pass on .NET, and so do the tests Q1
-took out of Awaits-028. GET|POST /projects/{projectId}/plans and GET …/plans/{planId} are ported and off the stub
+took out of Awaits-028, except those that move or rename a plan (PUT …/status, PATCH: B3's, D15), named in As
+built. GET|POST /projects/{projectId}/plans and GET …/plans/{planId} are ported and off the stub
 table (PlanEndpoints). CaseFacts : ICaseFacts replaces PendingCaseFacts. PlanReviewSubjects and PlanRunGateImpact
 are registered in the IReviewSubjectDirectory and IReviewImpactSource enumerables. Tcms.Execution.UnitTests ports
-PlanScopeTest. Tcms.Server.UnitTests/IdempotencyKeyCapTests holds D5's three checks. Span execution.plan.create.
+PlanScopeTest. Tcms.Server.UnitTests/IdempotencyKeyCapTests holds D5's three checks, the third as D11 restates it.
+An internal ProjectScope over IProjectAccess is the module's gate (D10). Span execution.plan.create.
 
 Traps:
 - CaseFacts' native SQL stays verbatim with its Java file:line in a comment (D8); src/ never references
   Tcms.Repository.
 - Idempotency-Key: over 200 characters → 400 field error "Send a key of at most 200 characters."
-  (PlanCreateService.java:231-233); a replay → 200 with the plan it created. The constant is `const int
-  MaxIdempotencyKey = 200;` in the service. If 027 spelled its copies differently, rename them and say so in As
-  built (D5).
+  (PlanCreateService.java:231-233); a replay → 200 with the plan it created. The constant is `public const int
+  MaxIdempotencyKey = 200;` in the service, as 027 spells its three. D5's third check counts per src/ project:
+  declarations ≥ `*Endpoints*.cs` files naming "Idempotency-Key" (D11).
+- The gate is NOT RequirePermission (D10): copy the shape of src/Tcms.Repository/Suites/ProjectScope.cs. An
+  unreachable project is a bodiless 404; a 403 names the action, never the permission key.
+- Register the subject directory with `services.TryAddEnumerable(ServiceDescriptor.Scoped<IReviewSubjectDirectory,
+  PlanReviewSubjects>())`.
+- Contract TestPlan, TestRun, Configuration and others share the entities' names: alias one.
 - Over budget: move CaseFacts and SuiteScopeAgreementTests to a B2b before B3, recorded in Decisions.
 - The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the
   gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
@@ -1108,7 +1151,8 @@ Gate (own tests): from backend-dotnet/, `dotnet build Tcms.slnx`, `dotnet format
 `dotnet test tests/Tcms.Execution.UnitTests`, `dotnet test tests/Tcms.Server.UnitTests --filter
 "FullyQualifiedName~IdempotencyKeyCap|FullyQualifiedName~ContractRouteTable"`, `dotnet test
 tests/Tcms.ArchitectureTests`, `dotnet test tests/Tcms.IntegrationTests --filter
-"(FullyQualifiedName~PlanCreateEndpoint|FullyQualifiedName~SuiteScopeAgreement|FullyQualifiedName~PlanScopeConstraint|FullyQualifiedName~Review)&TestCategory!~Awaits"`,
+"(FullyQualifiedName~PlanCreateEndpoint|FullyQualifiedName~SuiteScopeAgreement|FullyQualifiedName~PlanScopeConstraint|FullyQualifiedName~Review)&TestCategory!~Awaits"`
+(the only reds allowed: ReviewEndpointTests plan tests on a B3 operation's 501, D15),
 `dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~Schema"`, the coverage floor over the files
 B2 touched (plan 025 §4's reportgenerator command), from the repo root `uv run scripts/dotnet-port/check.py`. Do
 not run the unfiltered suite.
@@ -1140,9 +1184,10 @@ Read, in this order:
 Deliverable: Q1's three classes pass on .NET, except tests red on a B4–B9 operation's 501 (each named in As built).
 PATCH|DELETE /projects/{projectId}/plans/{planId}, POST …/clone, PUT …/status, PUT …/archive are ported and off the
 stub table. A move into or out of review goes through 026's review service as PlanStatusService does.
-TestPlan.LockVersion answers 409 on a stale write.
+TestPlan.LockVersion answers 409 on a stale write. The Review tests are green, the plan-subject ones included (D15).
 
 Traps:
+- Gate through B2's ProjectScope, never RequirePermission (D10). A lost write race is `ProblemResults.Stale("plan")`.
 - The review policy binds only on a move to APPROVED (PlanStatusService.java:164); the version pinned is the plan's
   current one.
 - A test red only because it reaches a run endpoint's 501 stays red and is named in As built; B4 turns it green.
@@ -1192,6 +1237,7 @@ and RunCompletedPayloadTest. Spans execution.run.create, execution.run.status; m
 (source), tcms.execution.runs.closed (status).
 
 Traps:
+- Gate through B2's ProjectScope, never RequirePermission (D10).
 - TestRun has no concurrency token (D6). TestRunRepository#startIfNotStarted (:118) is a conditional UPDATE: port
   it as ExecuteUpdateAsync with the same predicate, never read-then-write.
 - release_sort_key comes from release_version through Tcms.Http.ReleaseSortKey on create (TestRun.java:30-35).
@@ -1245,6 +1291,7 @@ coalesced execution.results_changed. Tcms.Execution.UnitTests ports PeopleResolu
 execution.result.record; metric tcms.execution.results.recorded (source).
 
 Traps:
+- Gate through B2's ProjectScope, never RequirePermission (D10).
 - TestExecution answers 409 on a stale lockVersion and the response carries the bumped version (the Java
   saveAndFlush, ExecutionService.java:326): read it back after SaveChangesAsync. StepOutcome has no token (D6).
 - ExecutionPeople resolves a null key without throwing (ExecutionPeople.java:76-83).
@@ -1289,11 +1336,15 @@ Read, in this order:
 
 Deliverable: the EvidenceAttachment and DefectLinks fixtures pass on .NET, Awaits-029 excepted. attachEvidence,
 deleteEvidence, downloadEvidence, linkDefect, unlinkDefect are ported and off the stub table. The attach endpoint
-calls .WithUploadLimits(options); bytes go through IAttachmentStore. TrackerDefectLinkBackstop is registered with
+calls .WithUploadLimits(options) and reads its form by hand; bytes go through IAttachmentStore. TrackerDefectLinkBackstop is registered with
 AddOutboxHandler for OutboxEvents.TrackerIssueCreated. Tcms.Execution.UnitTests ports
 TrackerIssueCreatedPayloadTest. Span execution.evidence.attach; metric tcms.execution.evidence.size (By).
 
 Traps:
+- Gate through B2's ProjectScope, never RequirePermission (D10).
+- No IFormFile binding: `Request.ReadFormAsync` in the handler, InvalidDataException →
+  ProblemResults.PayloadTooLarge, as src/Tcms.Repository/Attachments/CaseAttachmentEndpoints.cs does (D17).
+- Tcms.Execution.UnitTests' ExecutionServices needs an IAttachmentStore substitute once a service takes one.
 - The download streams the StoredBlob outside any transaction (EvidenceService.java:201); the response disposes it.
 - OWN-qualified delete: 026's authorship gate over the row's created_by (EvidenceService.java:309); no author is
   not the caller's own.
@@ -1344,6 +1395,7 @@ real IPlanStatistics/ISuiteHistory. GET …/plans/{planId}/statistics, GET …/c
 suite_run_summary and falls back to the live path when cold. Span execution.plan.statistics.
 
 Traps:
+- Gate through B2's ProjectScope, never RequirePermission (D10): an unreachable read is a bodiless 404.
 - RollupFacts#suiteRunSummaries, #runsWithoutSummary, #planSnapshot, #planTrend and
   PlanListStatistics#latestResults keep their SQL verbatim with their file:line (D8).
 - WORST and ALL stay live with a null computedAt; the freshness line reports the stalest row.
@@ -1395,6 +1447,8 @@ Tcms.Execution.UnitTests ports ReportParserTest and AutomationKeysTest. Spans ex
 execution.report.parse; metrics tcms.execution.ingestion.jobs (format, outcome), tcms.execution.ingestion.unmatched.
 
 Traps:
+- Gate through B2's ProjectScope, never RequirePermission (D10). IngestionEndpoints reads Idempotency-Key, so
+  IngestionEdit's cap is what D11's count needs.
 - XML: XmlReader with DtdProcessing.Prohibit and XmlResolver = null; a DOCTYPE is a malformed report (400, the
   Java's message), never an empty one. A parser misconfiguration is a 500 (D2).
 - IngestionService commits in steps (TransactionTemplate, :115-125) and writes the raw report where the Java does
@@ -1454,6 +1508,10 @@ Traps:
 - D3's checks, not assumptions: Cronos's DST gap/overlap reading and a restricted day-of-month with a restricted
   day-of-week, against CronScheduleTest and Spring's documented reading. A difference is a dated D<n> and a unit
   test. Zone ids through TimeZoneInfo.FindSystemTimeZoneById; MAX_EXPRESSION (100) checked before the parse.
+- Gate through B2's ProjectScope, never RequirePermission (D10).
+- D16: read Tcms:RunSchedule:Enabled when the job starts, not at registration; create the PeriodicTimer in
+  StartAsync; reach CompanyJobScope (sealed, database-backed) through a small internal interface the test fakes.
+  src/Tcms.Repository/Health/CaseHealthJob.cs is the shape.
 - nextAfter is exclusive; a null next fire is stored null ("will not fire again").
 - Firing re-reads the schedule by id in its own unit of work; RunSchedule answers 409 on a stale lockVersion.
 - Await ExecuteTask.WaitAsync(timeout) in job tests; never assume ExecuteAsync ran synchronously.
@@ -1492,7 +1550,7 @@ Deliverable: every test this plan wrote passes in one run, Awaits-* excepted, an
 against Java as well; the tests that left Awaits-028 pass on .NET. Branch coverage ≥ 80% over the plan's
 hand-written src/ files. `check.py --module api,tenancy,storage,identity,project,auth,provisioning,repository,execution
 --strict` passes and the com.tcms.config.IdempotencyKeyCapTest ledger row is `ported`. ContractRouteTableTests
-reports 027's G1 stub count minus 38. The telemetry smoke finds every §4 signal. Status names what is built, what is
+reports 027's G1 stub count minus 38 (164 stubbed, 146 ported). The telemetry smoke finds every §4 signal. Status names what is built, what is
 unverified, and plan 029's starting facts (stub count, Awaits-* counts per plan, the run/plan/execution seeds,
 ReportingRollupBinding for 031, check.py's per-module counts).
 
@@ -1504,7 +1562,7 @@ Gate (this is the last runnable task, so it runs the whole set once more across 
   dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Execution.&TestCategory!~Awaits"
   dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~Review&TestCategory!~Awaits"
   (cd .. && cp -n .env.example .env && docker compose up -d --build) && TCMS_TEST_TARGET=java dotnet test tests/Tcms.IntegrationTests --filter "(FullyQualifiedName~.Execution.|FullyQualifiedName~Review)&TestCategory=BothBackends"
-  git diff --name-only "$(git log --diff-filter=A --format=%h -1 -- docs/plans/028-dotnet-port-execution.md)" HEAD -- backend-dotnet/src
+  git diff --name-only b53dc0cd HEAD -- backend-dotnet/src     (D12: the merge of 027)
     → the coverage floor over exactly those files, minus *.g.cs and scaffolded Persistence/ mappings, ≥ 80% branches
   docker compose -f ../deploy/local/docker-compose.yml up -d
   OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4317 dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Execution.&TestCategory!~Awaits"

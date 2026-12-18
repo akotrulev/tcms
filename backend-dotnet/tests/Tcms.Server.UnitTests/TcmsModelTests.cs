@@ -36,6 +36,8 @@ public sealed class TcmsModelTests
             "case_doc_link", "case_flake", "case_health", "case_tag", "condition", "suite", "suite_case",
             "suite_condition", "suite_tag_rule", "suite_version", "test_case", "test_case_draft", "test_case_version",
             "test_step",
+            "automation_key_mapping", "configuration", "defect_link", "evidence", "ingestion_job", "plan_scope_item",
+            "run_schedule", "step_result", "test_execution", "test_plan", "test_plan_version", "test_run",
         }));
     }
 
@@ -60,6 +62,8 @@ public sealed class TcmsModelTests
             "case_doc_link", "case_flake", "case_health", "case_tag", "condition", "suite", "suite_case",
             "suite_condition", "suite_tag_rule", "suite_version", "test_case", "test_case_draft", "test_case_version",
             "test_step",
+            "automation_key_mapping", "configuration", "defect_link", "evidence", "ingestion_job", "plan_scope_item",
+            "run_schedule", "step_result", "test_execution", "test_plan", "test_plan_version", "test_run",
         }));
     }
 }

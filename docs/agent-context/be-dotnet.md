@@ -1,8 +1,8 @@
 <!-- orientation-cache v1 -->
 # be-dotnet — orientation cache
 
-**Last verified:** 2026-12-17
-**Baseline commit:** `20d7e048` (plan 027 B8) + plan 027 G1 (queue-committed after it; no code changed). Plan 027 is filed under `docs/plans/implemented/`
+**Last verified:** 2026-12-18
+**Baseline commit:** plan 028 B1 (queue-committed after `b53dc0cd`, the merge of 027). Plans 025–027 are filed under `docs/plans/implemented/`
 **Fingerprints (sha256, first 12):** `backend-dotnet/global.json` d0f5d4db736c ·
 `backend-dotnet/Directory.Build.props` dcd495929003 · `backend-dotnet/Directory.Packages.props` 89a8e06756e6
 
@@ -224,6 +224,12 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
     `CaseHealthJob` creates its `PeriodicTimer` (2 min, then `Interval` 1 h set before each pass) in `StartAsync`, because .NET 10 starts `ExecuteAsync` off-thread; it calls `ICaseHealthPass` (`CaseHealthPass` = `CompanyJobScope.ForEachCompanyAsync`), the seam a unit test fakes.
   - Dashboard: `DashboardService` (pure statics `Health`, `Lifecycle`, `CoverageOf`, `FeatureLabels`), `DashboardTallies` (LINQ subqueries over `CaseSpecifications.Matching`), `DashboardEndpoints`. Contract `DashboardTile.Filter`/`Segments.Filter` are `object`: the service gives `Dictionary<string, object>`; `RecentActivity.Date` is a midnight-UTC `DateTimeOffset` the generated converter writes as `yyyy-MM-dd`.
   - Unit tests `RepositoryServices.Build(IConfiguration?)`; `Tcms.Repository.UnitTests` references the TimeProvider.Testing package. `CaseHealthBinding.Thresholds` (integration harness) reads `IOptions<CaseHealthOptions>`.
+- Plan 028 B1: `src/Tcms.Execution` (→ Http, Tenancy, Storage, Identity, Project; not a leaf), `AddTcmsExecution()` (027 D11's
+  naming, 028 D9) in `TcmsApp` after `AddTcmsRepository`; not in `ProvisioningVerb`. 12 scaffolded tables, all `ICompanyOwned`,
+  no behaviour yet; `step_result` → `StepOutcome`; `TestRun`/`StepOutcome` have `LockVersion` with no token.
+  Entity names collide with `Tcms.Http.Contract` (`TestPlan`, `TestRun`, `TestExecution`, `Evidence`, `DefectLink`,
+  `Configuration`, `IngestionJob`, `RunSchedule`): alias one. `Tcms.Execution.UnitTests` has `ExecutionServices.Build()`
+  (tenancy + execution only). Gate shape for this module: 028 D10 (own `ProjectScope` over `IProjectAccess`, B2 creates it).
 - `tools/Tcms.ContractGen` (console); `tools/Tcms.Scaffold` + `tools/scaffold.sh` (B4, below); tests: `Tcms.ContractGen.Tests`, `Tcms.ArchitectureTests`,
   `Tcms.Http.UnitTests`, `Tcms.Server.UnitTests`, `Tcms.Tenancy.UnitTests`, `Tcms.Storage.UnitTests` (B6).
 - `backend-dotnet/port/` and `scripts/dotnet-port/` belong to T1 (`tooling-engineer`).
@@ -283,8 +289,8 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   sealed partial, private ctor, private setters, no navigations (FKs as `HasOne<T>().WithMany()`),
   `ICompanyOwned` iff the table has FORCE RLS (pg_class, read by scaffold.sh into `TCMS_SCAFFOLD_RLS_TABLES`) **and**
   `company_id uuid NOT NULL` (plan 026 D10 — `membership_invitation`, `api_token_lookup`, `sso_login_attempt` are not), arrays as `IReadOnlyList<T>`, `lock_version` →
-  concurrency token. A Java name that differs from EF's singular table name → `TcmsPluralizer.JavaNames`
-  (`Outbox` → `OutboxEntry`, `ProjectRepository` → `ProjectRepo`, `ProjectSettings` → `ProjectSettings`). Status/enum
+  concurrency token, except the tables in `unversionedTables` in `EntityTypeConfiguration.t4` (028 D6, D18). A Java name that differs from EF's singular table name → `TcmsPluralizer.JavaNames`
+  (`Outbox` → `OutboxEntry`, `ProjectRepository` → `ProjectRepo`, `StepResult` → `StepOutcome`, `ProjectSettings` → `ProjectSettings`). Status/enum
   columns scaffold as `string`. `TcmsModelTests` (Server.UnitTests) pins the host's exact table and filtered-table sets:
   scaffolding a table means editing it. `scaffold.sh` under zsh: pass tables as separate words (`${=var}`), not one string.
 
@@ -383,3 +389,4 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
 - 2026-12-17 · BUILD (027 B7) · Gherkin parse, render, `.feature` view and import (4 ops, `Features/`, `WriteTransaction`, `Gherkin` 43.1.1, D28); CaseGherkin + FeatureImport 61/61 first run, gate filter 870/870, 641 unit tests; 82.9% branches over B7's files (`GherkinBackfill` orchestration untested until 033); 43 ledger rows moved off pending.
 - 2026-12-17 · BUILD (027 B8) · case health (recompute + seven SQL fact sources, hourly job, two outbox handlers under `Tcms:CaseHealth:Enabled`, options) and the dashboard (1 op, 202 stubbed left); Q7 146/146 first run, gate filter 1016/1016, 696 unit tests; 91.1% branches over B8's files; repository ledger 0 pending (D29).
 - 2026-12-17 · GATE (027 G1) · whole set green first pass (1,150 unit, 1,016 `.Repository.` + 31 review integration, 910 BothBackends on Java); 86.4% branches over 160 files (D30); stubbed 202 of 310; smoke found 9 spans + 7 metrics; no code changed; plan filed.
+- 2026-12-18 · BUILD (028 B1) · Tcms.Execution + unit project, 12 tables scaffolded, no-token table list in the template; 22 unit tests; 027's contradictions recorded as 028 D9–D18.

@@ -391,7 +391,7 @@ com.tcms.execution.AggregationPolicy	execution	pending
 com.tcms.execution.AllureReportParser	execution	pending		
 com.tcms.execution.ApprovalGating	execution	pending		
 com.tcms.execution.ApprovalGating.Verdict	execution	pending		
-com.tcms.execution.AutomationKeyMapping	execution	pending		
+com.tcms.execution.AutomationKeyMapping	execution	scaffolded	Tcms.Execution.Persistence.AutomationKeyMapping	mapping scaffolded (028 B1); behaviour is B2-B9's, in a partial beside it
 com.tcms.execution.AutomationKeyMappingRepository	execution	pending		
 com.tcms.execution.AutomationMappingController	execution	pending		
 com.tcms.execution.AutomationMappingRequest	execution	pending		
@@ -422,7 +422,7 @@ com.tcms.execution.CaseHistoryView.SummaryView	execution	pending
 com.tcms.execution.CaseHistoryView.EntryView	execution	pending		
 com.tcms.execution.CaseHistoryView.MarkerView	execution	pending		
 com.tcms.execution.ConditionRefView	execution	pending		
-com.tcms.execution.Configuration	execution	pending		
+com.tcms.execution.Configuration	execution	scaffolded	Tcms.Execution.Persistence.Configuration	mapping scaffolded (028 B1); behaviour is B2-B9's, in a partial beside it
 com.tcms.execution.ConfigurationController	execution	pending		
 com.tcms.execution.ConfigurationRepository	execution	pending		
 com.tcms.execution.ConfigurationService	execution	pending		
@@ -432,7 +432,7 @@ com.tcms.execution.CriterionView	execution	pending
 com.tcms.execution.CronSchedule	execution	pending		
 com.tcms.execution.CucumberReportParser	execution	pending		
 com.tcms.execution.CucumberReportParser.Scenario	execution	pending		
-com.tcms.execution.DefectLink	execution	pending		
+com.tcms.execution.DefectLink	execution	scaffolded	Tcms.Execution.Persistence.DefectLink	mapping scaffolded (028 B1); behaviour is B2-B9's, in a partial beside it
 com.tcms.execution.DefectLinkController	execution	pending		
 com.tcms.execution.DefectLinkInput	execution	generated	Tcms.Http.Contract.DefectLinkInput	
 com.tcms.execution.DefectLinkRepository	execution	pending		
@@ -445,7 +445,7 @@ com.tcms.execution.DefectLinkService.Outcome.RunClosed	execution	pending
 com.tcms.execution.DefectLinkService.Outcome.Linked	execution	pending		
 com.tcms.execution.DefectLinkService.Outcome.Unlinked	execution	pending		
 com.tcms.execution.DefectLinkView	execution	pending		
-com.tcms.execution.Evidence	execution	pending		
+com.tcms.execution.Evidence	execution	scaffolded	Tcms.Execution.Persistence.Evidence	mapping scaffolded (028 B1); behaviour is B2-B9's, in a partial beside it
 com.tcms.execution.EvidenceController	execution	pending		
 com.tcms.execution.EvidenceRepository	execution	pending		
 com.tcms.execution.EvidenceService	execution	pending		
@@ -504,7 +504,7 @@ com.tcms.execution.IngestedOutcome	execution	pending
 com.tcms.execution.IngestedResult	execution	pending		
 com.tcms.execution.IngestionController	execution	pending		
 com.tcms.execution.IngestionEdit	execution	pending		
-com.tcms.execution.IngestionJob	execution	pending		
+com.tcms.execution.IngestionJob	execution	scaffolded	Tcms.Execution.Persistence.IngestionJob	mapping scaffolded (028 B1); behaviour is B2-B9's, in a partial beside it
 com.tcms.execution.IngestionJobRepository	execution	pending		
 com.tcms.execution.IngestionJobRow	execution	pending		
 com.tcms.execution.IngestionJobSummary	execution	generated	Tcms.Http.Contract.IngestionJobSummary	
@@ -573,7 +573,7 @@ com.tcms.execution.PlanRunGateImpact	execution	pending
 com.tcms.execution.PlanScope	execution	pending		
 com.tcms.execution.PlanScope.Section	execution	pending		
 com.tcms.execution.PlanScope.Draft	execution	pending		
-com.tcms.execution.PlanScopeItem	execution	pending		
+com.tcms.execution.PlanScopeItem	execution	scaffolded	Tcms.Execution.Persistence.PlanScopeItem	mapping scaffolded (028 B1); behaviour is B2-B9's, in a partial beside it
 com.tcms.execution.PlanScopeItemRepository	execution	pending		
 com.tcms.execution.PlanSectionInput	execution	generated	Tcms.Http.Contract.PlanSectionInput	
 com.tcms.execution.PlanSectionView	execution	pending		
@@ -647,7 +647,7 @@ com.tcms.execution.RunLifecycle.Decision	execution	pending
 com.tcms.execution.RunLifecycle.Decision.Move	execution	pending		
 com.tcms.execution.RunLifecycle.Decision.Unchanged	execution	pending		
 com.tcms.execution.RunLifecycle.Decision.Refused	execution	pending		
-com.tcms.execution.RunSchedule	execution	pending		
+com.tcms.execution.RunSchedule	execution	scaffolded	Tcms.Execution.Persistence.RunSchedule	mapping scaffolded (028 B1); behaviour is B2-B9's, in a partial beside it
 com.tcms.execution.RunScheduleController	execution	pending		
 com.tcms.execution.RunScheduleEdit	execution	pending		
 com.tcms.execution.RunScheduleEdit.Outcome	execution	pending		
@@ -683,7 +683,7 @@ com.tcms.execution.RunStatusService.Outcome.Refused	execution	pending
 com.tcms.execution.RunStatusService.Outcome.Updated	execution	pending		
 com.tcms.execution.RunWriteRequest	execution	pending		
 com.tcms.execution.StepFormat	execution	pending		
-com.tcms.execution.StepOutcome	execution	pending		
+com.tcms.execution.StepOutcome	execution	scaffolded	Tcms.Execution.Persistence.StepOutcome	mapping scaffolded (028 B1); behaviour is B2-B9's, in a partial beside it
 com.tcms.execution.StepOutcomeRepository	execution	pending		
 com.tcms.execution.StepResultView	execution	pending		
 com.tcms.execution.SuiteHistoryController	execution	pending		
@@ -691,17 +691,17 @@ com.tcms.execution.SuiteHistoryService	execution	pending
 com.tcms.execution.SuiteHistoryService.Tally	execution	pending		
 com.tcms.execution.SuiteHistoryView	execution	pending		
 com.tcms.execution.SuiteHistoryView.EntryView	execution	pending		
-com.tcms.execution.TestExecution	execution	pending		
+com.tcms.execution.TestExecution	execution	scaffolded	Tcms.Execution.Persistence.TestExecution	mapping scaffolded (028 B1); behaviour is B2-B9's, in a partial beside it
 com.tcms.execution.TestExecutionRepository	execution	pending		
 com.tcms.execution.TestExecutionSummaryView	execution	pending		
 com.tcms.execution.TestExecutionView	execution	pending		
 com.tcms.execution.TestNgReportParser	execution	pending		
-com.tcms.execution.TestPlan	execution	pending		
+com.tcms.execution.TestPlan	execution	scaffolded	Tcms.Execution.Persistence.TestPlan	mapping scaffolded (028 B1); behaviour is B2-B9's, in a partial beside it
 com.tcms.execution.TestPlanRepository	execution	pending		
-com.tcms.execution.TestPlanVersion	execution	pending		
+com.tcms.execution.TestPlanVersion	execution	scaffolded	Tcms.Execution.Persistence.TestPlanVersion	mapping scaffolded (028 B1); behaviour is B2-B9's, in a partial beside it
 com.tcms.execution.TestPlanVersionRepository	execution	pending		
 com.tcms.execution.TestPlanView	execution	pending		
-com.tcms.execution.TestRun	execution	pending		
+com.tcms.execution.TestRun	execution	scaffolded	Tcms.Execution.Persistence.TestRun	mapping scaffolded (028 B1); behaviour is B2-B9's, in a partial beside it
 com.tcms.execution.TestRunDetailView	execution	pending		
 com.tcms.execution.TestRunRepository	execution	pending		
 com.tcms.execution.TestRunView	execution	pending		
