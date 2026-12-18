@@ -7,6 +7,7 @@ using NSubstitute;
 using Tcms.Http;
 using Tcms.Identity;
 using Tcms.Project;
+using Tcms.Storage;
 using Tcms.Tenancy;
 using Tcms.Tenancy.Persistence;
 
@@ -32,6 +33,8 @@ internal static class ExecutionServices
         services.AddScoped(_ => Substitute.For<IReviewLadder>());
         services.AddScoped(_ => Substitute.For<IPeopleDirectory>());
         services.AddScoped(_ => Substitute.For<ICompanyMembershipRepository>());
+        services.AddScoped(_ => Substitute.For<ITrackerBindingDirectory>());
+        services.AddSingleton(Substitute.For<IAttachmentStore>());
         services.AddTcmsExecution();
         return services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true });
     }

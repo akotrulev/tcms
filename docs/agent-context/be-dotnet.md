@@ -2,7 +2,7 @@
 # be-dotnet — orientation cache
 
 **Last verified:** 2026-12-18
-**Baseline commit:** plan 028 B5 (queue-committed after `854cae00`, 028 B4). Plans 025–027 are filed under `docs/plans/implemented/`
+**Baseline commit:** plan 028 B6 (queue-committed after `f7194151`, 028 B5). Plans 025–027 are filed under `docs/plans/implemented/`
 **Fingerprints (sha256, first 12):** `backend-dotnet/global.json` d0f5d4db736c ·
 `backend-dotnet/Directory.Build.props` dcd495929003 · `backend-dotnet/Directory.Packages.props` 89a8e06756e6
 
@@ -254,9 +254,15 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
 - Plan 028 B5, `Executions/` (namespace `Tcms.Execution.Executions`): `ExecutionService` (find, record), `ExecutionAssignmentService`,
   `ExecutionBulkAssignService`, `ExecutionTargets` (the one reading of a `…/executions/{id}` path), pure `ResultRules`/`BulkAssignRules`,
   outcome `ExecutionWrite`; routes in `Runs/RunEndpoints.Executions.cs`; the one-execution view is `ExecutionViews.DetailAsync`
-  (evidence lists empty until B6). Verdict writers: `TestExecution.Record`/`AssignTo` (bump `LockVersion`), `StepOutcome.Record`/`Amend`.
+  (evidence read by B6's `EvidenceViews`). Verdict writers: `TestExecution.Record`/`AssignTo` (bump `LockVersion`), `StepOutcome.Record`/`Amend`.
   `AuditEvent.PartOf(operationId)` marks a bulk row. `RunLifecycle.ClosedMessage`. Counter `tcms.execution.results.recorded{source}`,
   span `execution.result.record`. The contract's `durationMs` response is int32: keep a stored one `<= int.MaxValue`.
+- Plan 028 B6: `Attachments/` (namespace `Tcms.Execution.Attachments`: `MapEvidenceEndpoints(StorageOptions)`, `EvidenceService`,
+  `EvidenceViews.OfExecutionAsync`) and `Defects/` (`MapDefectLinkEndpoints()`, `DefectLinkService`, pure `DefectLinkRules`,
+  `DefectLinkViews.Of`, `TrackerDefectLinkBackstop` over `integration.tracker_issue_created`, the module's first outbox
+  handler). `evidence.attachment_id` is a database key not in the model: save the attachment first, remove the evidence first.
+  Span `execution.evidence.attach`, histogram `tcms.execution.evidence.size`. `ExecutionServices.Build()` also substitutes
+  `IAttachmentStore` and `ITrackerBindingDirectory`.
 - `tools/Tcms.ContractGen` (console); `tools/Tcms.Scaffold` + `tools/scaffold.sh` (B4, below); tests: `Tcms.ContractGen.Tests`, `Tcms.ArchitectureTests`,
   `Tcms.Http.UnitTests`, `Tcms.Server.UnitTests`, `Tcms.Tenancy.UnitTests`, `Tcms.Storage.UnitTests` (B6).
 - `backend-dotnet/port/` and `scripts/dotnet-port/` belong to T1 (`tooling-engineer`).
@@ -322,6 +328,9 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   scaffolding a table means editing it. `scaffold.sh` under zsh: pass tables as separate words (`${=var}`), not one string.
 
 ## Known unknowns
+- **A client string in a response header must be ASCII on Kestrel**, else `500`; `TestServer` does not check, so no integration
+  test sees it (028 D28 (2)). `EvidenceEndpoints.Disposition` is the safe form; `CaseAttachmentEndpoints.ContentAsync` (027) still
+  has the unsafe one.
 - A fresh worktree needs `dotnet restore tools/Tcms.Scaffold` before `tools/scaffold.sh` (NETSDK1004 otherwise). `scaffold.sh` builds
   `Tcms.Server`, so the module's `Add…` call and `using` must compile before the first scaffold run.
 - `TcmsModelTests` (Server.UnitTests) must list each module's tables twice: all tables, and the company-filtered ones.
@@ -398,6 +407,7 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
 - Nullable analysis reads `Assert.That(x.Equals((T?)null), …)` as a null test of `x`: a later `x.Member` in the lambda is CS8602.
 
 ## Session log
+- 2026-12-18 · BUILD (028 B6) · evidence attach/download/delete, defect link/unlink, tracker backstop; 179 stubbed; 129 + 365 integration, 295 unit; 83.1% branches.
 - 2026-12-18 · BUILD (028 B3) · plan edit, status, clone, archive, delete; 194 stubbed; B3 classes 93/93, Review 160 filter green; 143 unit tests; 93% branches.
 - 2026-12-16 · BUILD (025 B1) · created the solution, analyzers, ContractGen and the two test projects.
 - 2026-12-16 · BUILD (025 B2) · error envelope, JSON, ids, health, verbs, 310 contract stubs; two test projects.

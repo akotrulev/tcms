@@ -6,18 +6,19 @@ plans, runs, recorded results, evidence, defect links, plan statistics, case and
 ingestion with its report parsers and automation mappings, and run schedules fired by a per-company job. Every one
 of the 38 operations the module owns is ported, and none is left on the `501` stub.
 
-**Status:** B1, Q1–Q5 and B2–B5 landed (2026-12-18). B1 and the Q tasks: the module, its 12 scaffolded tables and every
-acceptance test of this plan, proven on Java (`.Execution.&BothBackends` 566/566). B2–B5: the plan lifecycle, the runs and
-their executions are ported (18 of the 38 operations: plans list, create, detail, edit, delete, clone, status, archive;
-runs list, create, detail, clone, status; configurations; execution read, record, assign and bulk assign;
-`ContractRouteTableTests` says 184 stubbed, 126 ported). A run closing records `execution.run_completed`, a recorded
-result the coalesced `execution.results_changed`; plan moves drive 026's review ladder. Red on a later task's `501`: Q3's
-`EvidenceAttachment` and `DefectLinks` fixtures and two `Lifecycle` evidence tests (B6), and one `Plans` statistics test
-(B7, D20). Built and unverified: the `CaseFacts` reads no landed task calls yet (all ran once against Postgres in a
-throwaway probe); a plan read's `passRate`, `coverage` and `exitCriteriaMet` are null/null/0 until B7; an execution's
-`evidence` lists are empty until B6; the raced-key branch of both creates; two writers racing one plan or one execution on
+**Status:** B1, Q1–Q5 and B2–B6 landed (2026-12-18). B1 and the Q tasks: the module, its 12 scaffolded tables and every
+acceptance test of this plan, proven on Java (`.Execution.&BothBackends` 566/566). B2–B6: the plan lifecycle, the runs, their
+executions, evidence and defect links are ported (23 of the 38 operations: plans list, create, detail, edit, delete, clone,
+status, archive; runs list, create, detail, clone, status; configurations; execution read, record, assign and bulk assign;
+evidence attach, download and delete; defect link and unlink; `ContractRouteTableTests` says 179 stubbed, 131 ported). A
+run closing records `execution.run_completed`, a recorded result the coalesced `execution.results_changed`; plan moves
+drive 026's review ladder; the tracker backstop handles `integration.tracker_issue_created`. Red on a later task's `501`:
+one `Plans` statistics test (B7, D20). Outside this plan's files: 027's case-attachment download still answers `500` for a
+non-ASCII filename (D28 (2)). Built and unverified: the `CaseFacts` reads no landed task calls yet (all ran once against Postgres in a
+throwaway probe); a plan read's `passRate`, `coverage` and `exitCriteriaMet` are null/null/0 until B7; a defect link naming a
+`bindingId` waits on 029; the raced-key branch of both creates; two writers racing one plan or one execution on
 .NET (the `lock_version` `409` is proven by a stale `If-Match` and a unit test of the mapping, not by a real race); the
-firing tests' due read has never run on either backend. Next: B6, then every task one after another. 027's facts that
+firing tests' due read has never run on either backend. Next: B7, then every task one after another. 027's facts that
 change this plan are D9–D17 (read them before a block's older wording), D20 moves one Q3 test from B5 to B7, D23 says how
 Q4's timelines are written, D24 how Q5 posts and fires, D25–D27 how the .NET plan, run and execution code differ from the
 Java. The Java backend at `1564e33d` and its tests are the specification. No task here edits it.
@@ -442,6 +443,20 @@ request naming a new step twice. Reading 1: the Java inserts both and fails on `
 one row holding the last verdict sent, as a repeat on a stored step already does in both. (4) A pinned step or condition
 with no id, or a condition with no title. Reading 1: the Java serves null, which the contract's `required` forbids.
 Reading 2, **chosen**: the read fails (`500`), as D26 (2); every snapshot the application writes carries them.
+
+**D28 — Three places where B6's evidence and defect links differ from the Java (B6, 2026-12-18).** (1) Two writers of one
+defect link (a retry, or the client racing the backstop). Reading 1: the Java catches nothing, and the loser fails on
+`defect_link_execution_key_idx`. Reading 2, **chosen**: the violation is caught by constraint name and answers `200` with
+the stored row, as D25 (2). (2) A download whose filename is not ASCII. Reading 1: build the Java's
+`inline; filename="…"` header as 027's case attachments do. Kestrel refuses a header outside ASCII, so the download is a
+`500` (seen on a real Kestrel host with U+202F, which macOS screenshot names hold; `TestServer` does not check). Reading
+2, **chosen**: an ASCII name keeps the Java's header; any other travels as RFC 6266 `filename*` beside an ASCII
+`filename`, and a stored content type outside ASCII is served as `application/octet-stream`.
+`Tcms.Repository/Attachments/CaseAttachmentEndpoints.ContentAsync` (027) builds the header the reading-1 way and is not
+B6's file: **it still has the defect, and no task of this plan owns it.** (3) A defect address whose host has an
+underscore or a non-ASCII letter. Reading 1: the Java refuses it (`java.net.URI` gives no host). Reading 2, **chosen**:
+accepted; the scheme bound and the refused characters are the Java's. Reproducing the parser's host grammar protects
+nothing.
 
 ## Open questions
 
@@ -922,6 +937,22 @@ unfiltered suite.
 - Q3 (D20): the `ExecutionEndpoint` filter above excludes `Plans.Should_MeasurePassRateAndCoverage…` until B7.
 - B5: `ExecutionViews.DetailAsync` serves `evidence: []` on the execution and on every step; B6 fills both.
 - **Not in B6:** the tracker binding directory (029).
+- **As built (2026-12-18):** `Tcms.Execution/Attachments` (`EvidenceEndpoints` with `MapEvidenceEndpoints(StorageOptions)`,
+  `EvidenceService`, `EvidenceViews` + `PartitionedEvidence`, outcome `EvidenceWrite`, `EvidenceUpload`,
+  `EvidenceDownload`) and `Tcms.Execution/Defects` (`DefectLinkEndpoints`, `DefectLinkService`, pure `DefectLinkRules`,
+  `DefectLinkViews.Of`, outcome `DefectLinkWrite`, `DefectLinkBody`, `TrackerDefectLinkBackstop`,
+  `TrackerIssueCreatedPayload`). Behaviour in `Persistence/Evidence.Behaviour.cs` and `DefectLink.Behaviour.cs`.
+  `ExecutionViews.DetailAsync` now serves evidence on the execution and on each step. The folders are not named
+  `Evidence`: that is the entity's and the contract model's name. `evidence.attachment_id` is a database key the model
+  does not know, so the attach saves the attachment first and the delete removes the evidence row first. Signals added:
+  span `execution.evidence.attach`, histogram `tcms.execution.evidence.size` (`By`, no attributes). Where .NET differs
+  from the Java: D28. Ledger: 29 rows moved off `pending` (execution 111 pending). Gate: build 0 warnings, `format`
+  clean, Execution.UnitTests 295/295, the `ExecutionEndpoint` filter 129/129, the plan, run and `Review` filter 365/365,
+  branches 83.1% (192/231) over B6's `Tcms.Execution` files, `check.py` ok, `ContractRouteTableTests`
+  `stubbed 179 of 310; ported 131`; also ArchitectureTests 37/37, Server.UnitTests 59/59, Tenancy.UnitTests 131/131.
+  Run once in a throwaway probe and in no committed test: eight identical links at once (one `201`, seven `200`), both
+  upload limits (`413`), and link and unlink on a closed run (`409`). Unverified: a link naming a `bindingId` (029); the
+  telemetry is G1's smoke.
 
 ### B7 — Plan statistics, case history and suite history
 
@@ -1126,72 +1157,9 @@ What runs together: nothing. Every task shares one solution and one build tree, 
 | B9 | `be` | `be-dotnet` | B8 | — | ~125k |
 | G1 | `be` | `be-dotnet` | B9 | — | ~120k |
 
-Landed: B1, Q1, Q2, Q3, Q4, Q5, B2, B3, B4, B5. Every prompt below is live.
+Landed: B1, Q1, Q2, Q3, Q4, Q5, B2, B3, B4, B5, B6. Every prompt below is live.
 
 ---
-
-### B6 — Evidence and defect links (be-dotnet, be)
-
-````
-Depends on: B5
-Agent: be-dotnet · Stack: be
-
-You are `be-dotnet`. Task B6 of docs/plans/028-dotnet-port-execution.md: evidence uploads and defect links.
-
-Read, in this order:
-1. CLAUDE.md, then docs/agent-context/be-dotnet.md (Tcms.Storage, the outbox).
-2. .claude/rules/be-dotnet/dotnet-api.md.
-3. The plan: §3 (operations, ports table: ITrackerBindingDirectory, the tracker_issue_created handler), §4 (B6's
-   signals), §5 (uploads), task B6, and "Close-out — every task". Plan 025 D36, D37.
-4. backend-dotnet/src/Tcms.Storage/IAttachmentStore.cs, BlobUpload.cs, UploadLimits.cs,
-   Persistence/Attachment.Behaviour.cs.
-5. Q3's ExecutionEndpointTests fixtures EvidenceAttachment and DefectLinks.
-6. The Java, as you port each: backend/src/main/java/com/tcms/execution/EvidenceService, EvidenceController,
-   EvidenceViews, Evidence, EvidenceView, EvidenceUpload, EvidenceRepository, DefectLinkService,
-   DefectLinkController, DefectLink, DefectLinkView, DefectLinkRepository, TrackerDefectLinkBackstop,
-   TrackerIssueCreatedPayload; the unit test TrackerIssueCreatedPayloadTest.
-
-Deliverable: the EvidenceAttachment and DefectLinks fixtures pass on .NET, Awaits-029 excepted. So do the two Lifecycle evidence tests B5 left red (D20). attachEvidence,
-deleteEvidence, downloadEvidence, linkDefect, unlinkDefect are ported and off the stub table. The attach endpoint
-calls .WithUploadLimits(options) and reads its form by hand; bytes go through IAttachmentStore. TrackerDefectLinkBackstop is registered with
-AddOutboxHandler for OutboxEvents.TrackerIssueCreated. Tcms.Execution.UnitTests ports
-TrackerIssueCreatedPayloadTest. Span execution.evidence.attach; metric tcms.execution.evidence.size (By).
-
-Traps:
-- Gate through B2's ProjectScope, never RequirePermission (D10).
-- No IFormFile binding: `Request.ReadFormAsync` in the handler, InvalidDataException →
-  ProblemResults.PayloadTooLarge, as src/Tcms.Repository/Attachments/CaseAttachmentEndpoints.cs does (D17).
-- Tcms.Execution.UnitTests' ExecutionServices needs an IAttachmentStore substitute once a service takes one.
-- The backstop tests (D22) write the outbox row and drive OutboxBinding.DispatchDueAsync; the handler must be
-  registered in the host, and the event's payload members are those in Harness/TrackerIssueEvents.cs.
-- The download streams the StoredBlob outside any transaction (EvidenceService.java:201); the response disposes it.
-- OWN-qualified delete: 026's authorship gate over the row's created_by (EvidenceService.java:309); no author is
-  not the caller's own.
-- A link naming no binding, or one the project lacks, is EXTERNAL (DefectLinkService.java:195-202); only a named
-  binding reaches PendingTrackerBindingDirectory (those tests are Awaits-029).
-- No file name, defect key or URL in any span attribute or log message.
-- B5 left `ExecutionViews.DetailAsync` serving `evidence: []` on the execution and on every step (`Step(...)`): read
-  the rows there, partitioned by `step_result` as `EvidenceViews.partition` does. Reuse
-  `Executions/ExecutionTargets.ResolveAsync` (404 for every unreachable path), `RunLifecycle.IsClosed` and
-  `.ClosedMessage`; the closed-run `409` is `RunEndpoints.RunClosed` (private, `Runs/RunEndpoints.Executions.cs`).
-- The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the
-  gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
-  wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
-
-Gate (own tests): from backend-dotnet/, `dotnet build Tcms.slnx`, `dotnet format Tcms.slnx --verify-no-changes`,
-`dotnet test tests/Tcms.Execution.UnitTests`, `dotnet test tests/Tcms.IntegrationTests --filter
-"FullyQualifiedName~ExecutionEndpoint&Name!~MeasurePassRateAndCoverage&TestCategory!~Awaits"` (every fixture green;
-the excluded test is B7's, D20), `dotnet test
-tests/Tcms.IntegrationTests --filter
-"(FullyQualifiedName~PlanCreateEndpoint|FullyQualifiedName~PlanUpdateEndpoint|FullyQualifiedName~PlanLifecycleEndpoint|FullyQualifiedName~PlanCloneEndpoint|FullyQualifiedName~RunCreateEndpoint|FullyQualifiedName~RunCloneEndpoint|FullyQualifiedName~ExecutionDuration|FullyQualifiedName~ExecutionBulkAssign|FullyQualifiedName~SuiteScopeAgreement|FullyQualifiedName~Review)&TestCategory!~Awaits"`
-(green), the coverage floor over the files B6 touched, `uv run scripts/dotnet-port/check.py`. Do not run the
-unfiltered suite.
-
-Not in B6: the tracker binding directory (029).
-
-Commit: `feat(dotnet): evidence and defect links (028 B6)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### B7 — Plan statistics, case history and suite history (be-dotnet, be)
 
@@ -1223,6 +1191,9 @@ ExecutionEndpointTests.Plans.Should_MeasurePassRateAndCoverage… green (D20).
 
 Traps:
 - Gate through B2's ProjectScope, never RequirePermission (D10): an unreachable read is a bodiless 404.
+- B6 gave `ExecutionViews` an `EvidenceViews` dependency. For history: `Defects/DefectLinkViews.Of` is the one rendering
+  of a `defect_link` row, and the evidence count per execution reads `Persistence.Evidence` (both entity names collide with
+  contract models: alias them).
 - Keep Q4's signatures: IPlanStatistics.StatisticsAsync(userId, projectId, planId, policy, ct) and
   ISuiteHistory.HistoryAsync(userId, projectId, suiteId, ct), null when unreachable. RollupAgreementTests calls them
   with no HTTP request, so neither may read the current user. Case history has no generated response record (the

@@ -1,4 +1,6 @@
 using Microsoft.EntityFrameworkCore;
+using Tcms.Execution.Attachments;
+using Tcms.Execution.Defects;
 using Tcms.Execution.Persistence;
 using Tcms.Http;
 using Tcms.Http.Contract;
@@ -6,13 +8,15 @@ using Tcms.Tenancy.Persistence;
 using CaseStatusView = Tcms.Http.Contract.CaseStatus;
 using DefectLinkRow = Tcms.Execution.Persistence.DefectLink;
 using DefectLinkView = Tcms.Http.Contract.DefectLink;
+using EvidenceView = Tcms.Http.Contract.Evidence;
 using ExecutionView = Tcms.Http.Contract.TestExecution;
 using TestExecutionRow = Tcms.Execution.Persistence.TestExecution;
 
 namespace Tcms.Execution;
 
 /// <summary>A run's checklist, its counts and one execution of it as the API serves them — the Java <c>ExecutionViews</c>.</summary>
-internal sealed class ExecutionViews(TcmsDbContext db, ICaseFacts cases, ExecutionPeople people)
+internal sealed class ExecutionViews(
+    TcmsDbContext db, ICaseFacts cases, ExecutionPeople people, EvidenceViews evidence)
 {
     /// <summary>
     /// The rows in case-key order, each reading as the version it pinned. A pin that does not resolve is served blank and last,
@@ -61,8 +65,8 @@ internal sealed class ExecutionViews(TcmsDbContext db, ICaseFacts cases, Executi
     }
 
     /// <summary>
-    /// One execution as it is worked: the pinned version's steps and conditions with the verdicts recorded against them. The
-    /// evidence lists are empty until plan 028 B6 reads them.
+    /// One execution as it is worked: the pinned version's steps and conditions with the verdicts and evidence recorded against
+    /// them.
     /// </summary>
     public async Task<ExecutionView> DetailAsync(
         Guid companyId,
@@ -75,6 +79,7 @@ internal sealed class ExecutionViews(TcmsDbContext db, ICaseFacts cases, Executi
         var recorded = await db.Set<StepOutcome>().AsNoTracking()
             .Where(outcome => outcome.ExecutionId == row.Id)
             .ToDictionaryAsync(outcome => outcome.StepId, cancellationToken);
+        var proof = await evidence.OfExecutionAsync(companyId, row.ProjectId, row.RunId, row.Id, cancellationToken);
         return new ExecutionView(
             summary.Assignee,
             summary.CaseId,
@@ -84,7 +89,7 @@ internal sealed class ExecutionViews(TcmsDbContext db, ICaseFacts cases, Executi
             row.Comment,
             summary.Defects,
             summary.DurationMs,
-            evidence: [],
+            proof.OnExecution,
             summary.ExecutedAt,
             summary.ExecutedBy,
             summary.Id,
@@ -95,7 +100,7 @@ internal sealed class ExecutionViews(TcmsDbContext db, ICaseFacts cases, Executi
             row.ReleaseVersion,
             summary.Status,
             pin?.StepFormat ?? StepFormat.STRUCTURED,
-            [.. (pin?.Steps ?? []).Select(step => Step(step, recorded))]);
+            [.. (pin?.Steps ?? []).Select(step => Step(step, recorded, proof.ByStepResult))]);
     }
 
     /// <summary>
@@ -131,7 +136,8 @@ internal sealed class ExecutionViews(TcmsDbContext db, ICaseFacts cases, Executi
     }
 
     /// <summary>A step of the pinned version beside its current verdict. Every written snapshot names its steps' ids.</summary>
-    internal static StepResult Step(PinnedStep step, Dictionary<Guid, StepOutcome> recorded)
+    internal static StepResult Step(
+        PinnedStep step, Dictionary<Guid, StepOutcome> recorded, ILookup<Guid, EvidenceView>? proof = null)
     {
         var stepId = step.StepId ?? throw new InvalidOperationException($"A pinned step at position {step.Position} has no id.");
         var outcome = recorded.GetValueOrDefault(stepId);
@@ -140,7 +146,7 @@ internal sealed class ExecutionViews(TcmsDbContext db, ICaseFacts cases, Executi
             outcome?.Comment,
             step.DataTable,
             step.DocString,
-            evidence: [],
+            outcome is null || proof is null ? [] : [.. proof[outcome.Id]],
             step.ExpectedResult,
             step.Keyword is { } keyword ? ContractEnum.Parse<StepKeyword>(keyword) : null,
             step.Position,
@@ -174,6 +180,6 @@ internal sealed class ExecutionViews(TcmsDbContext db, ICaseFacts cases, Executi
             .ToListAsync(cancellationToken);
         return links.ToLookup(
             link => link.ExecutionId.GetValueOrDefault(),
-            link => new DefectLinkView(link.ExternalKey, link.Id, link.Provider, link.StatusCache, link.Url));
+            DefectLinkViews.Of);
     }
 }

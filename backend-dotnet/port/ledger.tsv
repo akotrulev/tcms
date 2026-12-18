@@ -433,35 +433,35 @@ com.tcms.execution.CronSchedule	execution	pending
 com.tcms.execution.CucumberReportParser	execution	pending		
 com.tcms.execution.CucumberReportParser.Scenario	execution	pending		
 com.tcms.execution.DefectLink	execution	scaffolded	Tcms.Execution.Persistence.DefectLink	mapping scaffolded (028 B1); behaviour is B2-B9's, in a partial beside it
-com.tcms.execution.DefectLinkController	execution	pending		
+com.tcms.execution.DefectLinkController	execution	ported	Tcms.Execution.Defects.DefectLinkEndpoints	(028 B6)
 com.tcms.execution.DefectLinkInput	execution	generated	Tcms.Http.Contract.DefectLinkInput	
-com.tcms.execution.DefectLinkRepository	execution	pending		
-com.tcms.execution.DefectLinkService	execution	pending		
-com.tcms.execution.DefectLinkService.Outcome	execution	pending		
-com.tcms.execution.DefectLinkService.Outcome.NotFound	execution	pending		
-com.tcms.execution.DefectLinkService.Outcome.Forbidden	execution	pending		
-com.tcms.execution.DefectLinkService.Outcome.Invalid	execution	pending		
-com.tcms.execution.DefectLinkService.Outcome.RunClosed	execution	pending		
-com.tcms.execution.DefectLinkService.Outcome.Linked	execution	pending		
-com.tcms.execution.DefectLinkService.Outcome.Unlinked	execution	pending		
+com.tcms.execution.DefectLinkRepository	execution	dropped		(028 B6) Spring Data interface; its two lookups are LINQ in DefectLinkService and TrackerDefectLinkBackstop
+com.tcms.execution.DefectLinkService	execution	ported	Tcms.Execution.Defects.DefectLinkService	(028 B6); validate is DefectLinkRules
+com.tcms.execution.DefectLinkService.Outcome	execution	ported	Tcms.Execution.Defects.DefectLinkWrite	(028 B6)
+com.tcms.execution.DefectLinkService.Outcome.NotFound	execution	ported	Tcms.Execution.Defects.DefectLinkWrite.NotFound	(028 B6)
+com.tcms.execution.DefectLinkService.Outcome.Forbidden	execution	ported	Tcms.Execution.Defects.DefectLinkWrite.Forbidden	(028 B6)
+com.tcms.execution.DefectLinkService.Outcome.Invalid	execution	ported	Tcms.Execution.Defects.DefectLinkWrite.Invalid	(028 B6)
+com.tcms.execution.DefectLinkService.Outcome.RunClosed	execution	ported	Tcms.Execution.Defects.DefectLinkWrite.RunClosed	(028 B6)
+com.tcms.execution.DefectLinkService.Outcome.Linked	execution	ported	Tcms.Execution.Defects.DefectLinkWrite.Linked	(028 B6)
+com.tcms.execution.DefectLinkService.Outcome.Unlinked	execution	ported	Tcms.Execution.Defects.DefectLinkWrite.Unlinked	(028 B6)
 com.tcms.execution.DefectLinkView	execution	generated	Tcms.Http.Contract.DefectLink	(028 B4)
 com.tcms.execution.Evidence	execution	scaffolded	Tcms.Execution.Persistence.Evidence	mapping scaffolded (028 B1); behaviour is B2-B9's, in a partial beside it
-com.tcms.execution.EvidenceController	execution	pending		
-com.tcms.execution.EvidenceRepository	execution	pending		
-com.tcms.execution.EvidenceService	execution	pending		
-com.tcms.execution.EvidenceService.Outcome	execution	pending		
-com.tcms.execution.EvidenceService.Outcome.NotFound	execution	pending		
-com.tcms.execution.EvidenceService.Outcome.Forbidden	execution	pending		
-com.tcms.execution.EvidenceService.Outcome.NotTheAuthor	execution	pending		
-com.tcms.execution.EvidenceService.Outcome.Invalid	execution	pending		
-com.tcms.execution.EvidenceService.Outcome.RunClosed	execution	pending		
-com.tcms.execution.EvidenceService.Outcome.Attached	execution	pending		
-com.tcms.execution.EvidenceService.Outcome.Deleted	execution	pending		
-com.tcms.execution.EvidenceService.Download	execution	pending		
-com.tcms.execution.EvidenceUpload	execution	pending		
-com.tcms.execution.EvidenceView	execution	pending		
-com.tcms.execution.EvidenceViews	execution	pending		
-com.tcms.execution.EvidenceViews.Partitioned	execution	pending		
+com.tcms.execution.EvidenceController	execution	ported	Tcms.Execution.Attachments.EvidenceEndpoints	(028 B6)
+com.tcms.execution.EvidenceRepository	execution	dropped		(028 B6) Spring Data interface; its reads are LINQ in EvidenceService and EvidenceViews
+com.tcms.execution.EvidenceService	execution	ported	Tcms.Execution.Attachments.EvidenceService	(028 B6)
+com.tcms.execution.EvidenceService.Outcome	execution	ported	Tcms.Execution.Attachments.EvidenceWrite	(028 B6)
+com.tcms.execution.EvidenceService.Outcome.NotFound	execution	ported	Tcms.Execution.Attachments.EvidenceWrite.NotFound	(028 B6)
+com.tcms.execution.EvidenceService.Outcome.Forbidden	execution	ported	Tcms.Execution.Attachments.EvidenceWrite.Forbidden	(028 B6)
+com.tcms.execution.EvidenceService.Outcome.NotTheAuthor	execution	ported	Tcms.Execution.Attachments.EvidenceWrite.NotTheAuthor	(028 B6)
+com.tcms.execution.EvidenceService.Outcome.Invalid	execution	ported	Tcms.Execution.Attachments.EvidenceWrite.Invalid	(028 B6)
+com.tcms.execution.EvidenceService.Outcome.RunClosed	execution	ported	Tcms.Execution.Attachments.EvidenceWrite.RunClosed	(028 B6)
+com.tcms.execution.EvidenceService.Outcome.Attached	execution	ported	Tcms.Execution.Attachments.EvidenceWrite.Attached	(028 B6)
+com.tcms.execution.EvidenceService.Outcome.Deleted	execution	ported	Tcms.Execution.Attachments.EvidenceWrite.Deleted	(028 B6)
+com.tcms.execution.EvidenceService.Download	execution	ported	Tcms.Execution.Attachments.EvidenceDownload	(028 B6)
+com.tcms.execution.EvidenceUpload	execution	ported	Tcms.Execution.Attachments.EvidenceUpload	(028 B6); carries the step id beside the caption
+com.tcms.execution.EvidenceView	execution	generated	Tcms.Http.Contract.Evidence	(028 B6)
+com.tcms.execution.EvidenceViews	execution	ported	Tcms.Execution.Attachments.EvidenceViews	(028 B6)
+com.tcms.execution.EvidenceViews.Partitioned	execution	ported	Tcms.Execution.Attachments.PartitionedEvidence	(028 B6)
 com.tcms.execution.ExecutionAssigneeRequest	execution	ported	Tcms.Execution.Executions.ExecutionAssigneeBody	(028 B5)
 com.tcms.execution.ExecutionAssignmentAudit	execution	ported	Tcms.Execution.Executions.AssignmentAudit	(028 B5); bulkRow is AuditEvent.PartOf on the same row
 com.tcms.execution.ExecutionAssignmentService	execution	ported	Tcms.Execution.Executions.ExecutionAssignmentService	(028 B5)
@@ -705,8 +705,8 @@ com.tcms.execution.TestRun	execution	scaffolded	Tcms.Execution.Persistence.TestR
 com.tcms.execution.TestRunDetailView	execution	generated	Tcms.Http.Contract.TestRunDetail	(028 B4)
 com.tcms.execution.TestRunRepository	execution	ported	Tcms.Execution.Runs.RunRows	LiveRuns and startIfNotStarted (028 B4); findRunKeys is B7's, the rest LINQ at its callers
 com.tcms.execution.TestRunView	execution	generated	Tcms.Http.Contract.TestRun	(028 B4)
-com.tcms.execution.TrackerDefectLinkBackstop	execution	pending		
-com.tcms.execution.TrackerIssueCreatedPayload	execution	pending		
+com.tcms.execution.TrackerDefectLinkBackstop	execution	ported	Tcms.Execution.Defects.TrackerDefectLinkBackstop	(028 B6)
+com.tcms.execution.TrackerIssueCreatedPayload	execution	ported	Tcms.Execution.Defects.TrackerIssueCreatedPayload	(028 B6)
 com.tcms.execution.UnmatchedTestView	execution	pending		
 com.tcms.execution.UnmatchedTests	execution	pending		
 com.tcms.identity.AdminController	identity	ported	Tcms.Identity.AdminEndpoints	/teams is B6 (026 B5)
@@ -2379,7 +2379,7 @@ com.tcms.execution.SuiteHistoryEndpointTest.WithdrawnRuns	execution	ported	Tcms.
 com.tcms.execution.SuiteHistoryEndpointTest.OrdinaryStates	execution	ported	Tcms.IntegrationTests.Execution.SuiteHistoryEndpointTests.OrdinaryStates	BothBackends, proven on Java; red on 501 on .NET until B7 (028 Q4)
 com.tcms.execution.SuiteHistoryEndpointTest.Gates	execution	ported	Tcms.IntegrationTests.Execution.SuiteHistoryEndpointTests.Gates	BothBackends, proven on Java; red on 501 on .NET until B7, the anonymous 401 green (028 Q4)
 com.tcms.execution.SuiteScopeAgreementTest	execution	ported	Tcms.IntegrationTests.Execution.SuiteScopeAgreementTests	DotnetOnly; red on NotImplementedException until B2 (028 Q4)
-com.tcms.execution.TrackerIssueCreatedPayloadTest	execution	pending		
+com.tcms.execution.TrackerIssueCreatedPayloadTest	execution	ported	Tcms.Execution.UnitTests.Defects.TrackerIssueCreatedPayloadTests	(028 B6)
 com.tcms.identity.ApiTokenEndpointTest	identity	ported	Tcms.IntegrationTests.Identity.ApiTokenEndpointTests	BothBackends, proven on Java; two added anonymous-401 cases (026 Q4)
 com.tcms.identity.ApiTokenEndpointTest.Gate	identity	ported	Tcms.IntegrationTests.Identity.ApiTokenEndpointTests	nested group, same class, name prefix (026 Q4)
 com.tcms.identity.ApiTokenEndpointTest.Secret	identity	ported	Tcms.IntegrationTests.Identity.ApiTokenEndpointTests	nested group, same class, name prefix (026 Q4)

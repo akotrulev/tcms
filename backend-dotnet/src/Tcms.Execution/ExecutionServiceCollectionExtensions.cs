@@ -1,5 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Tcms.Execution.Attachments;
+using Tcms.Execution.Defects;
 using Tcms.Execution.Executions;
 using Tcms.Execution.Pending;
 using Tcms.Execution.Plans;
@@ -12,7 +14,8 @@ namespace Tcms.Execution;
 public static class ExecutionServiceCollectionExtensions
 {
     /// <summary>
-    /// Adds the Java <c>execution</c> module: its twelve mappings on <c>TcmsDbContext</c>'s model, its plan, run and execution services, and the plan
+    /// Adds the Java <c>execution</c> module: its twelve mappings on <c>TcmsDbContext</c>'s model, its plan, run, execution, evidence and defect-link services, the
+    /// tracker backstop, and the plan
     /// <see cref="IReviewSubjectDirectory"/> and <see cref="IReviewImpactSource"/> <c>Tcms.Project</c> resolves as
     /// <c>IEnumerable&lt;T&gt;</c>. <see cref="IPlanStatistics"/> and <see cref="ISuiteHistory"/> are pending until plan 028 B7,
     /// <see cref="IRunScheduleFiring"/> until B9.
@@ -36,6 +39,10 @@ public static class ExecutionServiceCollectionExtensions
         services.AddScoped<ExecutionService>();
         services.AddScoped<ExecutionAssignmentService>();
         services.AddScoped<ExecutionBulkAssignService>();
+        services.AddScoped<EvidenceViews>();
+        services.AddScoped<EvidenceService>();
+        services.AddScoped<DefectLinkService>();
+        services.AddOutboxHandler<TrackerIssueCreatedPayload, TrackerDefectLinkBackstop>(OutboxEvents.TrackerIssueCreated);
         services.AddScoped<PlanService>();
         services.AddScoped<PlanCreateService>();
         services.AddScoped<PlanUpdateService>();

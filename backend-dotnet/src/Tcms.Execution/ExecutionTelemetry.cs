@@ -24,6 +24,9 @@ internal static class ExecutionTelemetry
     /// <summary>One verdict recorded or amended by hand, from the path's reading to the commit; tagged with its outcome.</summary>
     public const string ResultRecordSpan = "execution.result.record";
 
+    /// <summary>One evidence upload, from the path's reading to the commit; tagged with its outcome. No file name, ever.</summary>
+    public const string EvidenceAttachSpan = "execution.evidence.attach";
+
     public static ActivitySource Source => Module.Source;
 
     /// <summary>Runs created, by <c>source</c> (<c>manual</c>, <c>ingested</c>, <c>scheduled</c>).</summary>
@@ -37,4 +40,8 @@ internal static class ExecutionTelemetry
     /// <summary>Verdicts recorded, amendments included, by <c>source</c> (<c>manual</c>, <c>ingested</c>).</summary>
     public static readonly Counter<long> ResultsRecorded = Module.Meter.CreateCounter<long>(
         "tcms.execution.results.recorded", "{result}", "Execution results recorded.");
+
+    /// <summary>The size of each file attached to a result.</summary>
+    public static readonly Histogram<long> EvidenceSize = Module.Meter.CreateHistogram<long>(
+        "tcms.execution.evidence.size", "By", "Evidence files attached to results.");
 }

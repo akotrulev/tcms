@@ -1,6 +1,8 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Tcms.Execution.Defects;
 using Tcms.Project;
+using Tcms.Tenancy;
 using Tcms.Tenancy.Persistence;
 
 namespace Tcms.Execution.UnitTests;
@@ -39,5 +41,16 @@ public sealed class ExecutionRegistrationTests
             Assert.That(services.GetServices<IReviewSubjectDirectory>().Select(found => found.GetType()), Is.EqualTo(new[] { typeof(PlanReviewSubjects) }));
             Assert.That(services.GetServices<IReviewImpactSource>().Select(found => found.GetType()), Is.EqualTo(new[] { typeof(PlanRunGateImpact) }));
         });
+    }
+
+    [Test]
+    public async Task Should_HandleFiledTrackerIssues_When_TheModuleIsRegistered()
+    {
+        await using var provider = ExecutionServices.Build();
+
+        var handled = provider.GetServices<OutboxHandlerRegistration>()
+            .Select(registration => (registration.EventType, registration.HandlerType));
+
+        Assert.That(handled, Is.EqualTo(new[] { (OutboxEvents.TrackerIssueCreated, typeof(TrackerDefectLinkBackstop)) }));
     }
 }

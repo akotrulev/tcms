@@ -1,6 +1,7 @@
 using Tcms.Execution.Persistence;
 using Tcms.Execution.UnitTests.Runs;
 using Tcms.Http.Contract;
+using EvidenceView = Tcms.Http.Contract.Evidence;
 
 namespace Tcms.Execution.UnitTests.Executions;
 
@@ -13,6 +14,20 @@ public sealed class PinnedChecklistTests
 
     private static PinnedCondition Condition(Guid? id, string? title) =>
         new(id, 2, TestIds.Of(3), title, ["A customer exists"], Inline: false, Inherited: true, "Billing");
+
+    [Test]
+    public void Should_ServeOnlyItsOwnEvidence_When_AStepHasSome()
+    {
+        var stepId = TestIds.Of(1);
+        var outcome = StepOutcome.Record(TestIds.Of(2), TestIds.Of(3), TestIds.Of(4), stepId, null, null);
+        var files = new[] { (Result: outcome.Id, Name: "mine.png"), (Result: TestIds.Of(9), Name: "other.png") }.ToLookup(
+            entry => entry.Result,
+            entry => new EvidenceView(null, "image/png", default, null, entry.Name, TestIds.Of(5), 3, null, "/content"));
+
+        var served = ExecutionViews.Step(Step(stepId), new Dictionary<Guid, StepOutcome> { [stepId] = outcome }, files);
+
+        Assert.That(served.Evidence.Select(file => file.Filename), Is.EqualTo(new[] { "mine.png" }));
+    }
 
     [Test]
     public void Should_CarryTheVerdictRecordedAgainstTheStep_When_ThereIsOne()

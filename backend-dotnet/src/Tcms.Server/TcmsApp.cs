@@ -4,6 +4,8 @@ using Tcms.Auth.Ldap;
 using Tcms.Auth.Social;
 using Tcms.Auth.Sso;
 using Tcms.Execution;
+using Tcms.Execution.Attachments;
+using Tcms.Execution.Defects;
 using Tcms.Execution.Plans;
 using Tcms.Execution.Runs;
 using Tcms.Http;
@@ -96,6 +98,8 @@ public static class TcmsApp
             .MapFeatureImportEndpoints()
             .MapPlanEndpoints()
             .MapRunEndpoints()
+            .MapEvidenceEndpoints(app.Services.GetRequiredService<IOptions<StorageOptions>>().Value)
+            .MapDefectLinkEndpoints()
             .MapConfigurationEndpoints()
             .MapContractStubs(await ContractDocument.LoadEmbeddedAsync(cancellationToken));
         return app;
