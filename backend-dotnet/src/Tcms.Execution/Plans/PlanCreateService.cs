@@ -81,6 +81,7 @@ internal sealed class PlanCreateService(
                 PlanCriteria.Serialize(valid.Edit.EntryCriteria),
                 PlanCriteria.Serialize(valid.Edit.ExitCriteria),
                 idempotencyKey,
+                clonedFrom: null,
                 cancellationToken),
             PlanEdit.Outcome.Invalid invalid => new PlanWrite.Invalid(invalid.Errors),
             _ => throw new InvalidOperationException("Unknown plan validation outcome."),
@@ -110,7 +111,10 @@ internal sealed class PlanCreateService(
             : null;
     }
 
-    /// <summary>Writes a validated plan in its own transaction. Ungated: the caller has passed <c>plan:create</c>.</summary>
+    /// <summary>
+    /// Writes a validated plan in its own transaction. Ungated: the caller has passed <c>plan:create</c>. A clone names its
+    /// source in <paramref name="clonedFrom"/>, and that provenance row commits with the plan.
+    /// </summary>
     public async Task<PlanWrite> WriteAsync(
         Guid userId,
         Guid projectId,
@@ -118,6 +122,7 @@ internal sealed class PlanCreateService(
         string? entryCriteriaJson,
         string? exitCriteriaJson,
         string? idempotencyKey,
+        TestPlanRow? clonedFrom,
         CancellationToken cancellationToken)
     {
         var companyId = CompanyId;
@@ -149,6 +154,18 @@ internal sealed class PlanCreateService(
         db.Add(AuditEventEntity.Record(
             ids.NewId(), companyId, projectId, userId, token.Token?.TokenId, "plan.created", "test_plan", [created.Id],
             new JsonObject { ["key"] = created.Key, ["scopeItems"] = items.Count }.ToJsonString(), now));
+        if (clonedFrom is not null)
+        {
+            db.Add(AuditEventEntity.Record(
+                ids.NewId(), companyId, projectId, userId, token.Token?.TokenId, "plan.cloned", "test_plan", [created.Id],
+                new JsonObject
+                {
+                    ["key"] = created.Key,
+                    ["clonedFrom"] = clonedFrom.Key,
+                    ["clonedFromId"] = clonedFrom.Id.ToString("D"),
+                }.ToJsonString(), now));
+        }
+
         await db.SaveChangesAsync(cancellationToken);
         var view = await views.ViewOfAsync(created, cancellationToken);
         await transaction.CommitAsync(cancellationToken);

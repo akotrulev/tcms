@@ -6,18 +6,19 @@ plans, runs, recorded results, evidence, defect links, plan statistics, case and
 ingestion with its report parsers and automation mappings, and run schedules fired by a per-company job. Every one
 of the 38 operations the module owns is ported, and none is left on the `501` stub.
 
-**Status:** B1, Q1–Q5 and B2 landed (2026-12-18). B1 and the Q tasks: the module, its 12 scaffolded tables and every
-acceptance test of this plan, proven on Java (`.Execution.&BothBackends` 566/566). B2: plan create, list and detail are
-ported (3 of the 38 operations; `ContractRouteTableTests` says 199 stubbed, 111 ported), `CaseFacts` holds the 18 reads of
-`repository`'s tables, the plan review subject and run-gate impact are registered, and the module's `ProjectScope` and
-idempotency-cap check exist. Red on purpose until B3: the 69 plan-subject results of `ReviewEndpointTests`, all on
-`PUT …/plans/{planId}/status`'s `501` (D15). Built and unverified: most `CaseFacts` reads have no committed test until the
-tasks that call them (all ran once against Postgres in a throwaway probe); a plan read's `passRate`, `coverage` and
-`exitCriteriaMet` are null/null/0 until B7; the raced-key branch of the create; the firing tests' due read has never run on
-either backend. Next: B3, then every task one after another. 027's facts that change this plan are D9–D17 (read them
-before a block's older wording), D20 moves one Q3 test from B5 to B7, D23 says how Q4's timelines are written, D24 how Q5
-posts and fires, D25 how B2's plan core differs from the Java. The Java backend at `1564e33d` and its tests are the
-specification. No task here edits it.
+**Status:** B1, Q1–Q5, B2 and B3 landed (2026-12-18). B1 and the Q tasks: the module, its 12 scaffolded tables and every
+acceptance test of this plan, proven on Java (`.Execution.&BothBackends` 566/566). B2 and B3: the whole plan lifecycle is
+ported (8 of the 38 operations: list, create, detail, edit, delete, clone, status, archive; `ContractRouteTableTests` says
+194 stubbed, 116 ported), `CaseFacts` holds the 18 reads of `repository`'s tables, the plan review subject and run-gate
+impact are registered, and the module's `ProjectScope` and idempotency-cap check exist. Plan moves now drive 026's review
+ladder; the `Review` tests are green, plan subjects included. Built and unverified: most `CaseFacts` reads have no committed
+test until the tasks that call them (all ran once against Postgres in a throwaway probe); a plan read's `passRate`,
+`coverage` and `exitCriteriaMet` are null/null/0 until B7; the raced-key branch of the create; two writers racing one plan
+on .NET (the `lock_version` `409` is proven by a stale `If-Match` and a unit test of the mapping, not by a real race); the
+firing tests' due read has never run on either backend. Next: B4, then every task one after another. 027's facts that
+change this plan are D9–D17 (read them before a block's older wording), D20 moves one Q3 test from B5 to B7, D23 says how
+Q4's timelines are written, D24 how Q5 posts and fires, D25 how B2's plan core differs from the Java. The Java backend at
+`1564e33d` and its tests are the specification. No task here edits it.
 
 **Mode:** EXISTING — the Java backend is the behaviour authority (025 §2).
 
@@ -762,6 +763,18 @@ scripts/dotnet-port/check.py`. Do not run the unfiltered suite.
   gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
   wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
 - **Not in B3:** runs (B4); plan statistics (B7).
+- **As built (2026-12-18):** in `backend-dotnet/src/Tcms.Execution/Plans`: `PlanUpdateService`, `PlanCloneService`,
+  `PlanStatusService`, `PlanArchiveService`, `PlanDeleteService` and the pure `PlanLifecycle`; five more maps in
+  `PlanEndpoints.cs`; `PlanEdit.ValidateUpdate` (`ValidateCreate` is it over an empty stored scope); the row's writers in
+  `Persistence/TestPlan.Behaviour.cs`, each one `lockVersion`; `PlanWrite` gained `Updated`, `Stale`, `Refused`, `Deleted`,
+  `RefusedBy(gate)` and `OrStaleAsync`. Seams for later tasks: `PlanRows.LivePlanAsync` (tracked) and the module's
+  `IfMatch.TryParse`. `PlanCreateService.WriteAsync` takes `clonedFrom`, so `plan.cloned` commits with the new plan.
+  Review goes through `IReviewLadder` (`RefusesAsync`, `MovedAsync`, `ReReviewOnEditAsync`). `PlanVersions.decide/write`
+  are two locals in `PlanUpdateService`, not a class. Signals added: none of this module's (§4 names none for B3); 026's
+  `review.transition` and `tcms.review.transitions` can now fire, from a plan move. No B3 test is red on a later `501`.
+  Gate: build 0 warnings, `format` clean, Execution.UnitTests 143/143, the three B3 classes 93/93,
+  `PlanCreateEndpoint|SuiteScopeAgreement|Review` 160/160, `IdempotencyKeyCap|ContractRouteTable` 8/8 (stubbed 194 of 310),
+  ArchitectureTests 37/37, branches 93% (255/274) over the 17 `src/` files touched, `check.py` ok.
 
 ### B4 — Runs: create, the approval gate, clone, status, configurations
 
@@ -1062,63 +1075,9 @@ What runs together: nothing. Every task shares one solution and one build tree, 
 | B9 | `be` | `be-dotnet` | B8 | — | ~125k |
 | G1 | `be` | `be-dotnet` | B9 | — | ~120k |
 
-Landed: B1, Q1, Q2, Q3, Q4, Q5, B2. Every prompt below is live.
+Landed: B1, Q1, Q2, Q3, Q4, Q5, B2, B3. Every prompt below is live.
 
 ---
-
-### B3 — Plan edit, status, clone, archive and delete (be-dotnet, be)
-
-````
-Depends on: B2
-Agent: be-dotnet · Stack: be
-
-You are `be-dotnet`. Task B3 of docs/plans/028-dotnet-port-execution.md: the rest of the plan lifecycle.
-
-Read, in this order:
-1. CLAUDE.md, then docs/agent-context/be-dotnet.md.
-2. The plan: §3 (operations), §5 (a bound test red on a later operation's 501), task B3, and "Close-out — every
-   task". B2's As built (PlanEndpoints, ICaseFacts).
-3. Q1's PlanUpdateEndpointTests, PlanLifecycleEndpointTests, PlanCloneEndpointTests.
-4. 026's review service port in src/Tcms.Project (what PlanStatusService calls).
-5. The Java, as you port each: backend/src/main/java/com/tcms/execution/PlanController (update, delete, clone,
-   status, archive), PlanUpdateService, PlanCloneService, PlanStatusService, PlanArchiveService, PlanDeleteService,
-   PlanLifecycle, PlanUpdateRequest, PlanStatusRequest, PlanCloneRequest, PlanArchiveRequest.
-
-Deliverable: Q1's three classes pass on .NET, except tests red on a B4–B9 operation's 501 (each named in As built).
-PATCH|DELETE /projects/{projectId}/plans/{planId}, POST …/clone, PUT …/status, PUT …/archive are ported and off the
-stub table. A move into or out of review goes through 026's review service as PlanStatusService does.
-TestPlan.LockVersion answers 409 on a stale write. The Review tests are green, the plan-subject ones included (D15).
-
-What B2 left you (src/Tcms.Execution/Plans/): extend `PlanWrite` (add the Updated, Stale, Refused, Deleted cases) and
-`PlanEndpoints.Refusal(outcome, action)`. `PlanEdit` has `ValidateCreate` only: the update rules fall back to the stored
-scope for an arm not sent (PlanEdit.java validateScope). Clone calls `PlanCreateService.ReplayOfAsync` and `WriteAsync`
-(its own transaction). `PlanScope` is equal by content; a version is `PlanSnapshot.Of(plan, scope).Rendered()` (text,
-hash) in `TestPlanVersion.Of`, and PlanVersions' decide/write are yours. `PlanService.ViewOfAsync` renders one plan. The
-ledger already says `ported` for PlanController, PlanEdit, PlanVersions and `dropped` for the two repositories. The 69
-`ReviewEndpointTests` plan results are red only on PUT …/status.
-
-Traps:
-- Gate through B2's ProjectScope, never RequirePermission (D10). A lost write race is `ProblemResults.Stale("plan")`.
-- The review policy binds only on a move to APPROVED (PlanStatusService.java:164); the version pinned is the plan's
-  current one.
-- A test red only because it reaches a run endpoint's 501 stays red and is named in As built; B4 turns it green.
-- The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the
-  gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
-  wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
-
-Gate (own tests): from backend-dotnet/, `dotnet build Tcms.slnx`, `dotnet format Tcms.slnx --verify-no-changes`,
-`dotnet test tests/Tcms.Execution.UnitTests`, `dotnet test tests/Tcms.IntegrationTests --filter
-"(FullyQualifiedName~PlanUpdateEndpoint|FullyQualifiedName~PlanLifecycleEndpoint|FullyQualifiedName~PlanCloneEndpoint)&TestCategory!~Awaits"`,
-`dotnet test tests/Tcms.IntegrationTests --filter
-"(FullyQualifiedName~PlanCreateEndpoint|FullyQualifiedName~SuiteScopeAgreement|FullyQualifiedName~Review)&TestCategory!~Awaits"`
-(green), the coverage floor over the files B3 touched, `uv run scripts/dotnet-port/check.py`. Do not run the
-unfiltered suite.
-
-Not in B3: runs (B4); plan statistics (B7).
-
-Commit: `feat(dotnet): plan edit, status, clone, archive, delete (028 B3)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### B4 — Runs: create, the approval gate, clone, status, configurations (be-dotnet, be)
 
@@ -1218,6 +1177,8 @@ Traps:
 - TestExecution answers 409 on a stale lockVersion and the response carries the bumped version (the Java
   saveAndFlush, ExecutionService.java:326): read it back after SaveChangesAsync. StepOutcome has no token (D6).
 - ExecutionPeople resolves a null key without throwing (ExecutionPeople.java:76-83).
+- B3 left the `If-Match` reader: `IfMatch.TryParse` (src/Tcms.Execution/IfMatch.cs); read in RunController what it
+  answers for a header that is not a number.
 - B2 built `ICaseFacts.PinnedCasesAsync` (records `PinnedCase`/`PinnedStep`/`PinnedCondition`) and
   `QuarantinedCaseIdsAsync`. The contract's `CaseConditionRef` requires `declineCount`, which `PinnedCondition` (the
   Java `ConditionRefView`) lacks: read what the Java serves and the tests assert before choosing its value.

@@ -28,6 +28,7 @@ internal static class ExecutionServices
         services.AddSingleton<IIdGenerator>(new UuidV7IdGenerator(TimeProvider.System));
         services.AddTcmsTenancy();
         services.AddScoped(_ => Substitute.For<IProjectAccess>());
+        services.AddScoped(_ => Substitute.For<IReviewLadder>());
         services.AddTcmsExecution();
         return services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true });
     }

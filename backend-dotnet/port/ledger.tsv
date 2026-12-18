@@ -524,23 +524,23 @@ com.tcms.execution.IngestionService.Outcome.Replayed	execution	pending
 com.tcms.execution.IngestionService.OpenedRun	execution	pending		
 com.tcms.execution.IngestionStatus	execution	pending		
 com.tcms.execution.JUnitReportParser	execution	pending		
-com.tcms.execution.PlanArchiveRequest	execution	pending		
-com.tcms.execution.PlanArchiveService	execution	pending		
-com.tcms.execution.PlanArchiveService.Outcome	execution	pending		
-com.tcms.execution.PlanArchiveService.Outcome.NotFound	execution	pending		
-com.tcms.execution.PlanArchiveService.Outcome.Forbidden	execution	pending		
-com.tcms.execution.PlanArchiveService.Outcome.Invalid	execution	pending		
-com.tcms.execution.PlanArchiveService.Outcome.Updated	execution	pending		
+com.tcms.execution.PlanArchiveRequest	execution	ported	Tcms.Execution.Plans.PlanArchiveBody	(028 B3)
+com.tcms.execution.PlanArchiveService	execution	ported	Tcms.Execution.Plans.PlanArchiveService	(028 B3)
+com.tcms.execution.PlanArchiveService.Outcome	execution	ported	Tcms.Execution.Plans.PlanWrite	(028 B3)
+com.tcms.execution.PlanArchiveService.Outcome.NotFound	execution	ported	Tcms.Execution.Plans.PlanWrite.NotFound	(028 B3)
+com.tcms.execution.PlanArchiveService.Outcome.Forbidden	execution	ported	Tcms.Execution.Plans.PlanWrite.Forbidden	(028 B3)
+com.tcms.execution.PlanArchiveService.Outcome.Invalid	execution	ported	Tcms.Execution.Plans.PlanWrite.Invalid	(028 B3)
+com.tcms.execution.PlanArchiveService.Outcome.Updated	execution	ported	Tcms.Execution.Plans.PlanWrite.Updated	(028 B3)
 com.tcms.execution.PlanCaseRefView	execution	pending		
-com.tcms.execution.PlanCloneRequest	execution	pending		
-com.tcms.execution.PlanCloneService	execution	pending		
-com.tcms.execution.PlanCloneService.Outcome	execution	pending		
-com.tcms.execution.PlanCloneService.Outcome.NotFound	execution	pending		
-com.tcms.execution.PlanCloneService.Outcome.Forbidden	execution	pending		
-com.tcms.execution.PlanCloneService.Outcome.Invalid	execution	pending		
-com.tcms.execution.PlanCloneService.Outcome.Created	execution	pending		
-com.tcms.execution.PlanCloneService.Outcome.Replayed	execution	pending		
-com.tcms.execution.PlanController	execution	ported	Tcms.Execution.Plans.PlanEndpoints	list, detail, create (028 B2); the other operations are B3's and B7's
+com.tcms.execution.PlanCloneRequest	execution	ported	Tcms.Execution.Plans.PlanCloneBody	(028 B3)
+com.tcms.execution.PlanCloneService	execution	ported	Tcms.Execution.Plans.PlanCloneService	(028 B3)
+com.tcms.execution.PlanCloneService.Outcome	execution	ported	Tcms.Execution.Plans.PlanWrite	(028 B3)
+com.tcms.execution.PlanCloneService.Outcome.NotFound	execution	ported	Tcms.Execution.Plans.PlanWrite.NotFound	(028 B3)
+com.tcms.execution.PlanCloneService.Outcome.Forbidden	execution	ported	Tcms.Execution.Plans.PlanWrite.Forbidden	(028 B3)
+com.tcms.execution.PlanCloneService.Outcome.Invalid	execution	ported	Tcms.Execution.Plans.PlanWrite.Invalid	(028 B3)
+com.tcms.execution.PlanCloneService.Outcome.Created	execution	ported	Tcms.Execution.Plans.PlanWrite.Created	(028 B3)
+com.tcms.execution.PlanCloneService.Outcome.Replayed	execution	ported	Tcms.Execution.Plans.PlanWrite.Replayed	(028 B3)
+com.tcms.execution.PlanController	execution	ported	Tcms.Execution.Plans.PlanEndpoints	all but statistics, which is B7's (028 B2, B3)
 com.tcms.execution.PlanCreateService	execution	ported	Tcms.Execution.Plans.PlanCreateService	(028 B2)
 com.tcms.execution.PlanCreateService.Outcome	execution	ported	Tcms.Execution.Plans.PlanWrite	(028 B2)
 com.tcms.execution.PlanCreateService.Outcome.NotFound	execution	ported	Tcms.Execution.Plans.PlanWrite.NotFound	(028 B2)
@@ -549,22 +549,22 @@ com.tcms.execution.PlanCreateService.Outcome.Invalid	execution	ported	Tcms.Execu
 com.tcms.execution.PlanCreateService.Outcome.Created	execution	ported	Tcms.Execution.Plans.PlanWrite.Created	(028 B2)
 com.tcms.execution.PlanCreateService.Outcome.Replayed	execution	ported	Tcms.Execution.Plans.PlanWrite.Replayed	(028 B2)
 com.tcms.execution.PlanCriteria	execution	ported	Tcms.Execution.Plans.PlanCriteria	parse, serialize, attributes (028 B2); evaluate is B7's
-com.tcms.execution.PlanDeleteService	execution	pending		
-com.tcms.execution.PlanDeleteService.Outcome	execution	pending		
-com.tcms.execution.PlanDeleteService.Outcome.NotFound	execution	pending		
-com.tcms.execution.PlanDeleteService.Outcome.Forbidden	execution	pending		
-com.tcms.execution.PlanDeleteService.Outcome.Refused	execution	pending		
-com.tcms.execution.PlanDeleteService.Outcome.Deleted	execution	pending		
-com.tcms.execution.PlanEdit	execution	ported	Tcms.Execution.Plans.PlanEdit	create rules (028 B2); the update rules are B3's
+com.tcms.execution.PlanDeleteService	execution	ported	Tcms.Execution.Plans.PlanDeleteService	(028 B3)
+com.tcms.execution.PlanDeleteService.Outcome	execution	ported	Tcms.Execution.Plans.PlanWrite	(028 B3)
+com.tcms.execution.PlanDeleteService.Outcome.NotFound	execution	ported	Tcms.Execution.Plans.PlanWrite.NotFound	(028 B3)
+com.tcms.execution.PlanDeleteService.Outcome.Forbidden	execution	ported	Tcms.Execution.Plans.PlanWrite.Forbidden	(028 B3)
+com.tcms.execution.PlanDeleteService.Outcome.Refused	execution	ported	Tcms.Execution.Plans.PlanWrite.Refused	(028 B3)
+com.tcms.execution.PlanDeleteService.Outcome.Deleted	execution	ported	Tcms.Execution.Plans.PlanWrite.Deleted	(028 B3)
+com.tcms.execution.PlanEdit	execution	ported	Tcms.Execution.Plans.PlanEdit	create rules (028 B2), update rules (028 B3)
 com.tcms.execution.PlanEdit.Outcome	execution	ported	Tcms.Execution.Plans.PlanEdit.Outcome	(028 B2)
 com.tcms.execution.PlanEdit.Outcome.Invalid	execution	ported	Tcms.Execution.Plans.PlanEdit.Outcome.Invalid	(028 B2)
 com.tcms.execution.PlanEdit.Outcome.Valid	execution	ported	Tcms.Execution.Plans.PlanEdit.Outcome.Valid	(028 B2)
 com.tcms.execution.PlanEdit.Fields	execution	dropped		a three-member carrier; PlanEdit.ValidateCreate holds the three locals (028 B2)
-com.tcms.execution.PlanLifecycle	execution	pending		
-com.tcms.execution.PlanLifecycle.Decision	execution	pending		
-com.tcms.execution.PlanLifecycle.Decision.Move	execution	pending		
-com.tcms.execution.PlanLifecycle.Decision.Unchanged	execution	pending		
-com.tcms.execution.PlanLifecycle.Decision.Refused	execution	pending		
+com.tcms.execution.PlanLifecycle	execution	ported	Tcms.Execution.Plans.PlanLifecycle	(028 B3)
+com.tcms.execution.PlanLifecycle.Decision	execution	ported	Tcms.Execution.Plans.PlanLifecycle.Decision	(028 B3)
+com.tcms.execution.PlanLifecycle.Decision.Move	execution	ported	Tcms.Execution.Plans.PlanLifecycle.Decision.Move	(028 B3)
+com.tcms.execution.PlanLifecycle.Decision.Unchanged	execution	ported	Tcms.Execution.Plans.PlanLifecycle.Decision.Unchanged	(028 B3)
+com.tcms.execution.PlanLifecycle.Decision.Refused	execution	ported	Tcms.Execution.Plans.PlanLifecycle.Decision.Refused	(028 B3)
 com.tcms.execution.PlanListStatistics	execution	pending		
 com.tcms.execution.PlanListStatistics.PlanStats	execution	pending		
 com.tcms.execution.PlanListStatistics.LatestResult	execution	pending		
@@ -574,7 +574,7 @@ com.tcms.execution.PlanScope	execution	ported	Tcms.Execution.Plans.PlanScope	(02
 com.tcms.execution.PlanScope.Section	execution	ported	Tcms.Execution.Plans.PlanScope.Section	(028 B2)
 com.tcms.execution.PlanScope.Draft	execution	dropped		the accumulator of ofItems; PlanScope.OfItems groups with LINQ (028 B2)
 com.tcms.execution.PlanScopeItem	execution	scaffolded	Tcms.Execution.Persistence.PlanScopeItem	mapping scaffolded (028 B1); behaviour is B2-B9's, in a partial beside it
-com.tcms.execution.PlanScopeItemRepository	execution	dropped		Spring Data interface; LINQ in PlanService and AddRange in PlanCreateService; deleteForPlan is B3's (028 B2)
+com.tcms.execution.PlanScopeItemRepository	execution	dropped		Spring Data interface; LINQ in PlanService, AddRange in PlanCreateService and PlanUpdateService, deleteForPlan an ExecuteDeleteAsync (028 B2, B3)
 com.tcms.execution.PlanSectionInput	execution	generated	Tcms.Http.Contract.PlanSectionInput	
 com.tcms.execution.PlanSectionView	execution	generated	Tcms.Http.Contract.PlanSection	(028 B2)
 com.tcms.execution.PlanService	execution	ported	Tcms.Execution.Plans.PlanService	passRate and coverage are null until B7 (028 D20)
@@ -588,24 +588,24 @@ com.tcms.execution.PlanStatisticsView.ConfigurationCountsView	execution	pending
 com.tcms.execution.PlanStatisticsView.SuiteCountsView	execution	pending		
 com.tcms.execution.PlanStatisticsView.TrendPointView	execution	pending		
 com.tcms.execution.PlanStatus	execution	generated	Tcms.Http.Contract.TestPlanSummaryStatus	the column spelling is Tcms.Execution.Persistence.PlanStatus (028 B2)
-com.tcms.execution.PlanStatusRequest	execution	pending		
-com.tcms.execution.PlanStatusService	execution	pending		
-com.tcms.execution.PlanStatusService.Outcome	execution	pending		
-com.tcms.execution.PlanStatusService.Outcome.NotFound	execution	pending		
-com.tcms.execution.PlanStatusService.Outcome.Forbidden	execution	pending		
-com.tcms.execution.PlanStatusService.Outcome.Invalid	execution	pending		
-com.tcms.execution.PlanStatusService.Outcome.Refused	execution	pending		
-com.tcms.execution.PlanStatusService.Outcome.Updated	execution	pending		
-com.tcms.execution.PlanUpdateRequest	execution	pending		
-com.tcms.execution.PlanUpdateService	execution	pending		
-com.tcms.execution.PlanUpdateService.Outcome	execution	pending		
-com.tcms.execution.PlanUpdateService.Outcome.NotFound	execution	pending		
-com.tcms.execution.PlanUpdateService.Outcome.Forbidden	execution	pending		
-com.tcms.execution.PlanUpdateService.Outcome.Stale	execution	pending		
-com.tcms.execution.PlanUpdateService.Outcome.Invalid	execution	pending		
-com.tcms.execution.PlanUpdateService.Outcome.Updated	execution	pending		
-com.tcms.execution.PlanVersions	execution	ported	Tcms.Execution.Plans.PlanSnapshot	the initial version: PlanSnapshot.Rendered + TestPlanVersion.Of (028 B2); decide and write are B3's
-com.tcms.execution.PlanVersions.Decision	execution	pending		
+com.tcms.execution.PlanStatusRequest	execution	ported	Tcms.Execution.Plans.PlanStatusBody	(028 B3)
+com.tcms.execution.PlanStatusService	execution	ported	Tcms.Execution.Plans.PlanStatusService	(028 B3)
+com.tcms.execution.PlanStatusService.Outcome	execution	ported	Tcms.Execution.Plans.PlanWrite	(028 B3)
+com.tcms.execution.PlanStatusService.Outcome.NotFound	execution	ported	Tcms.Execution.Plans.PlanWrite.NotFound	(028 B3)
+com.tcms.execution.PlanStatusService.Outcome.Forbidden	execution	ported	Tcms.Execution.Plans.PlanWrite.Forbidden	(028 B3)
+com.tcms.execution.PlanStatusService.Outcome.Invalid	execution	ported	Tcms.Execution.Plans.PlanWrite.Invalid	(028 B3)
+com.tcms.execution.PlanStatusService.Outcome.Refused	execution	ported	Tcms.Execution.Plans.PlanWrite.Refused	(028 B3)
+com.tcms.execution.PlanStatusService.Outcome.Updated	execution	ported	Tcms.Execution.Plans.PlanWrite.Updated	(028 B3)
+com.tcms.execution.PlanUpdateRequest	execution	ported	Tcms.Execution.Plans.PlanWriteBody	the create's twelve members, so one body record serves both (028 B3)
+com.tcms.execution.PlanUpdateService	execution	ported	Tcms.Execution.Plans.PlanUpdateService	(028 B3)
+com.tcms.execution.PlanUpdateService.Outcome	execution	ported	Tcms.Execution.Plans.PlanWrite	(028 B3)
+com.tcms.execution.PlanUpdateService.Outcome.NotFound	execution	ported	Tcms.Execution.Plans.PlanWrite.NotFound	(028 B3)
+com.tcms.execution.PlanUpdateService.Outcome.Forbidden	execution	ported	Tcms.Execution.Plans.PlanWrite.Forbidden	(028 B3)
+com.tcms.execution.PlanUpdateService.Outcome.Stale	execution	ported	Tcms.Execution.Plans.PlanWrite.Stale	(028 B3)
+com.tcms.execution.PlanUpdateService.Outcome.Invalid	execution	ported	Tcms.Execution.Plans.PlanWrite.Invalid	(028 B3)
+com.tcms.execution.PlanUpdateService.Outcome.Updated	execution	ported	Tcms.Execution.Plans.PlanWrite.Updated	(028 B3)
+com.tcms.execution.PlanVersions	execution	ported	Tcms.Execution.Plans.PlanSnapshot	the initial version: PlanSnapshot.Rendered + TestPlanVersion.Of (028 B2); decide and write are in PlanUpdateService (028 B3)
+com.tcms.execution.PlanVersions.Decision	execution	dropped		PlanUpdateService.SaveAsync holds the hash comparison as two locals (028 B3)
 com.tcms.execution.PlanWriteRequest	execution	ported	Tcms.Execution.Plans.PlanWriteBody	nullable members and string metric/op, so a wrong value is a field error (028 B2)
 com.tcms.execution.ReportFormat	execution	pending		
 com.tcms.execution.ReportJson	execution	pending		

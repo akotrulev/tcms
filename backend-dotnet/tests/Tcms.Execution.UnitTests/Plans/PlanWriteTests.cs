@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Tcms.Execution.Plans;
 using Tcms.Http;
@@ -53,4 +54,51 @@ public sealed class PlanWriteTests
     [Test]
     public void Should_Throw_When_ASuccessIsMappedAsARefusal() =>
         Assert.That(() => PlanEndpoints.Refusal(new PlanWrite.Created(null!), "x"), Throws.InvalidOperationException);
+
+    [TestCase("stale", "Reload the plan to see the newer version, then reapply your change.")]
+    [TestCase("refused", "Only a draft plan can be submitted for review.")]
+    public void Should_Answer409_When_TheWriteIsStaleOrThePlanRefuses(string kind, string detail)
+    {
+        var outcomes = new Dictionary<string, PlanWrite>
+        {
+            ["stale"] = new PlanWrite.Stale(),
+            ["refused"] = new PlanWrite.Refused("Only a draft plan can be submitted for review."),
+        };
+
+        var problem = ((ProblemResult)PlanEndpoints.Refusal(outcomes[kind], "x")).Problem;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(problem.Status, Is.EqualTo(409));
+            Assert.That(problem.Detail, Is.EqualTo(detail));
+        });
+    }
+
+    [Test]
+    public void Should_RefuseAsTheGateDid_When_TheProjectGateAnswers() =>
+        Assert.Multiple(() =>
+        {
+            Assert.That(PlanWrite.RefusedBy(ProjectScope.Gate.Allowed), Is.Null);
+            Assert.That(PlanWrite.RefusedBy(ProjectScope.Gate.Denied), Is.InstanceOf<PlanWrite.Forbidden>());
+            Assert.That(PlanWrite.RefusedBy(ProjectScope.Gate.Unreachable), Is.InstanceOf<PlanWrite.NotFound>());
+        });
+
+    [Test]
+    public async Task Should_AnswerStale_When_TheWriteLosesTheRace()
+    {
+        var outcome = await PlanWrite.OrStaleAsync(() => Task.FromException<PlanWrite>(new DbUpdateConcurrencyException()));
+
+        Assert.That(outcome, Is.InstanceOf<PlanWrite.Stale>());
+    }
+
+    [Test]
+    public void Should_LetAnyOtherFailureThrough_When_TheWriteFails() =>
+        Assert.ThrowsAsync<DbUpdateException>(() => PlanWrite.OrStaleAsync(() => Task.FromException<PlanWrite>(new DbUpdateException())));
+
+    [TestCase(1, "1 test run has been executed against this plan, so deleting it would leave that run pointing at a plan nobody can open. "
+        + "Delete that run first if this plan really was never used.")]
+    [TestCase(2, "2 test runs have been executed against this plan, so deleting it would leave those runs pointing at a plan nobody can open. "
+        + "Delete those runs first if this plan really was never used.")]
+    public void Should_CountTheRunsInTheWay_When_ADeleteIsRefused(int runs, string sentence) =>
+        Assert.That(PlanDeleteService.RunsInTheWay(runs), Is.EqualTo(sentence));
 }

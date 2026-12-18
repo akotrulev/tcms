@@ -41,7 +41,16 @@ internal sealed record PlanEdit(
     public static IReadOnlyList<Guid> RequestedCaseIds(PlanWriteBody request) =>
         Distinct([.. SectionsOf(request).SelectMany(section => section.CaseIds ?? []), .. request.CaseIds ?? []]);
 
-    public static Outcome ValidateCreate(PlanWriteBody request, IReadOnlySet<Guid> liveSuiteIds, IReadOnlySet<Guid> liveCaseIds)
+    /// <summary>A create is an edit of nothing: an absent list and an empty one are the same request.</summary>
+    public static Outcome ValidateCreate(PlanWriteBody request, IReadOnlySet<Guid> liveSuiteIds, IReadOnlySet<Guid> liveCaseIds) =>
+        ValidateUpdate(request, PlanScope.Empty(), liveSuiteIds, liveCaseIds);
+
+    /// <summary>
+    /// An absent list keeps what is <paramref name="stored"/> and <c>[]</c> clears it; an absent scalar clears. A stored id is
+    /// checked like a sent one, so a suite deleted since is surfaced and not written back.
+    /// </summary>
+    public static Outcome ValidateUpdate(
+        PlanWriteBody request, PlanScope stored, IReadOnlySet<Guid> liveSuiteIds, IReadOnlySet<Guid> liveCaseIds)
     {
         var errors = new FieldErrors();
 
@@ -57,7 +66,7 @@ internal sealed record PlanEdit(
 
         var description = Bounded(request.Description, "description", MaxDescription, "the description", errors);
         var milestoneName = Bounded(request.MilestoneName, "milestoneName", MaxMilestoneName, "the milestone name", errors);
-        var scope = ValidateScope(request, liveSuiteIds, liveCaseIds, errors);
+        var scope = ValidateScope(request, stored, liveSuiteIds, liveCaseIds, errors);
         var entry = ValidateCriteria(request.EntryCriteria, "entryCriteria", errors);
         var exit = ValidateCriteria(request.ExitCriteria, "exitCriteria", errors);
         var scopeText = Bounded(request.ScopeText, "scopeText", MaxScopeText, "this", errors);
@@ -84,13 +93,13 @@ internal sealed record PlanEdit(
     }
 
     private static PlanScope ValidateScope(
-        PlanWriteBody request, IReadOnlySet<Guid> liveSuiteIds, IReadOnlySet<Guid> liveCaseIds, FieldErrors errors)
+        PlanWriteBody request, PlanScope stored, IReadOnlySet<Guid> liveSuiteIds, IReadOnlySet<Guid> liveCaseIds, FieldErrors errors)
     {
         var scope = PlanScope.Of(
-            request.SuiteIds,
-            request.CaseIds,
-            NormalizeTags(request.Tags, "tags", errors),
-            request.Sections is null ? [] : ValidateSections(request.Sections, errors));
+            request.SuiteIds ?? stored.SuiteIds.Cast<Guid?>(),
+            request.CaseIds ?? stored.CaseIds.Cast<Guid?>(),
+            request.Tags is null ? stored.Tags : NormalizeTags(request.Tags, "tags", errors),
+            request.Sections is null ? stored.Sections : ValidateSections(request.Sections, errors));
 
         if (scope.ItemCount() > MaxScopeItems)
         {

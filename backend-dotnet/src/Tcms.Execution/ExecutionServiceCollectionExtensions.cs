@@ -25,6 +25,11 @@ public static class ExecutionServiceCollectionExtensions
         services.AddScoped<ConfigurationService>();
         services.AddScoped<PlanService>();
         services.AddScoped<PlanCreateService>();
+        services.AddScoped<PlanUpdateService>();
+        services.AddScoped<PlanCloneService>();
+        services.AddScoped<PlanStatusService>();
+        services.AddScoped<PlanArchiveService>();
+        services.AddScoped<PlanDeleteService>();
         services.TryAddScoped<IPlanStatistics, PendingPlanStatistics>();
         services.TryAddScoped<ISuiteHistory, PendingSuiteHistory>();
         services.TryAddScoped<IRunScheduleFiring, PendingRunScheduleFiring>();

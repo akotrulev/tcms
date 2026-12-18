@@ -2,7 +2,7 @@
 # be-dotnet — orientation cache
 
 **Last verified:** 2026-12-18
-**Baseline commit:** plan 028 B2 (queue-committed after `f0f30ba1`, 028 Q5). Plans 025–027 are filed under `docs/plans/implemented/`
+**Baseline commit:** plan 028 B3 (queue-committed after `2ada0ac2`, 028 B2). Plans 025–027 are filed under `docs/plans/implemented/`
 **Fingerprints (sha256, first 12):** `backend-dotnet/global.json` d0f5d4db736c ·
 `backend-dotnet/Directory.Build.props` dcd495929003 · `backend-dotnet/Directory.Packages.props` 89a8e06756e6
 
@@ -238,6 +238,12 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   `PlanCriteria`/`PlanSnapshot`/`PlanViews`. Entity aliases: `TestPlanRow` for the entity beside `Http.Contract.TestPlan`.
   `ExecutionServices.Build()` substitutes `IProjectAccess`. A request body with strings the contract makes enums is an internal nullable record
   (`PlanWriteBody`). `Tcms.Server.UnitTests/IdempotencyKeyCapTests` reads source text: spell a cap `const int MaxIdempotencyKey = 200;`.
+- Plan 028 B3, `Plans/`: `PlanUpdateService`, `PlanCloneService` (→ `PlanCreateService.WriteAsync(…, clonedFrom, ct)`),
+  `PlanStatusService`, `PlanArchiveService`, `PlanDeleteService`, pure `PlanLifecycle` (keys, moves, `ReviewStanding`);
+  `PlanWrite.RefusedBy(gate)` / `OrStaleAsync` (race on `lock_version` → `Stale`), `PlanRows.LivePlanAsync` (tracked),
+  module-level `IfMatch.TryParse`. Entity mutators in `TestPlan.Behaviour.cs` bump `LockVersion` once per write.
+  `ExecutionServices.Build()` substitutes `IReviewLadder` too. A plan move is the first caller of `IReviewLadder` outside
+  `repository`, so the 026 review tests' plan subjects are green.
 - `tools/Tcms.ContractGen` (console); `tools/Tcms.Scaffold` + `tools/scaffold.sh` (B4, below); tests: `Tcms.ContractGen.Tests`, `Tcms.ArchitectureTests`,
   `Tcms.Http.UnitTests`, `Tcms.Server.UnitTests`, `Tcms.Tenancy.UnitTests`, `Tcms.Storage.UnitTests` (B6).
 - `backend-dotnet/port/` and `scripts/dotnet-port/` belong to T1 (`tooling-engineer`).
@@ -373,6 +379,7 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
 - Nullable analysis reads `Assert.That(x.Equals((T?)null), …)` as a null test of `x`: a later `x.Member` in the lambda is CS8602.
 
 ## Session log
+- 2026-12-18 · BUILD (028 B3) · plan edit, status, clone, archive, delete; 194 stubbed; B3 classes 93/93, Review 160 filter green; 143 unit tests; 93% branches.
 - 2026-12-16 · BUILD (025 B1) · created the solution, analyzers, ContractGen and the two test projects.
 - 2026-12-16 · BUILD (025 B2) · error envelope, JSON, ids, health, verbs, 310 contract stubs; two test projects.
 - 2026-12-16 · BUILD (025 B3) · migrator + migrate verb, Tcms.Tenancy (context, DbContext, interceptor, B5 stubs), DB health check.
