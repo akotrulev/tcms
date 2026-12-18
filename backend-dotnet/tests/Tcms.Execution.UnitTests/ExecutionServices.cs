@@ -3,7 +3,9 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
+using NSubstitute;
 using Tcms.Http;
+using Tcms.Project;
 using Tcms.Tenancy;
 using Tcms.Tenancy.Persistence;
 
@@ -25,6 +27,7 @@ internal static class ExecutionServices
         services.AddSingleton(TimeProvider.System);
         services.AddSingleton<IIdGenerator>(new UuidV7IdGenerator(TimeProvider.System));
         services.AddTcmsTenancy();
+        services.AddScoped(_ => Substitute.For<IProjectAccess>());
         services.AddTcmsExecution();
         return services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true });
     }

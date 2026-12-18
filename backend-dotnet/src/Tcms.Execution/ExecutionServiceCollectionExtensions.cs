@@ -1,6 +1,8 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Tcms.Execution.Pending;
+using Tcms.Execution.Plans;
+using Tcms.Project;
 using Tcms.Tenancy;
 
 namespace Tcms.Execution;
@@ -8,14 +10,21 @@ namespace Tcms.Execution;
 public static class ExecutionServiceCollectionExtensions
 {
     /// <summary>
-    /// Adds the Java <c>execution</c> module: its twelve mappings on <c>TcmsDbContext</c>'s model. <see cref="ICaseFacts"/> is
-    /// pending until plan 028 B2, <see cref="IPlanStatistics"/> and <see cref="ISuiteHistory"/> until B7, <see cref="IRunScheduleFiring"/>
-    /// until B9.
+    /// Adds the Java <c>execution</c> module: its twelve mappings on <c>TcmsDbContext</c>'s model, its plan services, and the plan
+    /// <see cref="IReviewSubjectDirectory"/> and <see cref="IReviewImpactSource"/> <c>Tcms.Project</c> resolves as
+    /// <c>IEnumerable&lt;T&gt;</c>. <see cref="IPlanStatistics"/> and <see cref="ISuiteHistory"/> are pending until plan 028 B7,
+    /// <see cref="IRunScheduleFiring"/> until B9.
     /// </summary>
     public static IServiceCollection AddTcmsExecution(this IServiceCollection services)
     {
         services.RegisterModule(typeof(ExecutionServiceCollectionExtensions).Assembly);
-        services.TryAddScoped<ICaseFacts, PendingCaseFacts>();
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<IReviewSubjectDirectory, PlanReviewSubjects>());
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<IReviewImpactSource, PlanRunGateImpact>());
+        services.TryAddScoped<ICaseFacts, CaseFacts>();
+        services.AddScoped<ProjectScope>();
+        services.AddScoped<ConfigurationService>();
+        services.AddScoped<PlanService>();
+        services.AddScoped<PlanCreateService>();
         services.TryAddScoped<IPlanStatistics, PendingPlanStatistics>();
         services.TryAddScoped<ISuiteHistory, PendingSuiteHistory>();
         services.TryAddScoped<IRunScheduleFiring, PendingRunScheduleFiring>();

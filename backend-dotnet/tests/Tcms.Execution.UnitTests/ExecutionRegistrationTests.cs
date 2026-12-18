@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Tcms.Project;
 using Tcms.Tenancy.Persistence;
 
 namespace Tcms.Execution.UnitTests;
@@ -23,5 +24,20 @@ public sealed class ExecutionRegistrationTests
             "automation_key_mapping", "configuration", "defect_link", "evidence", "ingestion_job", "plan_scope_item",
             "run_schedule", "step_result", "test_execution", "test_plan", "test_plan_version", "test_run",
         }));
+    }
+
+    [Test]
+    public async Task Should_AnswerThePlanPortsAndCaseReads_When_TheModuleIsRegistered()
+    {
+        await using var provider = ExecutionServices.Build();
+        await using var scope = provider.CreateAsyncScope();
+        var services = scope.ServiceProvider;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(services.GetRequiredService<ICaseFacts>(), Is.InstanceOf<CaseFacts>());
+            Assert.That(services.GetServices<IReviewSubjectDirectory>().Select(found => found.GetType()), Is.EqualTo(new[] { typeof(PlanReviewSubjects) }));
+            Assert.That(services.GetServices<IReviewImpactSource>().Select(found => found.GetType()), Is.EqualTo(new[] { typeof(PlanRunGateImpact) }));
+        });
     }
 }
