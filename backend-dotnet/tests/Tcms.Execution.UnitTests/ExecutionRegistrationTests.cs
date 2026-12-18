@@ -1,6 +1,9 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Options;
 using Tcms.Execution.Defects;
+using Tcms.Execution.Schedules;
 using Tcms.Project;
 using Tcms.Tenancy;
 using Tcms.Tenancy.Persistence;
@@ -52,5 +55,20 @@ public sealed class ExecutionRegistrationTests
             .Select(registration => (registration.EventType, registration.HandlerType));
 
         Assert.That(handled, Is.EqualTo(new[] { (OutboxEvents.TrackerIssueCreated, typeof(TrackerDefectLinkBackstop)) }));
+    }
+
+    [Test]
+    public async Task Should_HostTheFiringJob_When_TheModuleIsRegistered()
+    {
+        await using var provider = ExecutionServices.Build();
+        await using var scope = provider.CreateAsyncScope();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(provider.GetServices<IHostedService>(), Has.Some.TypeOf<RunScheduleJob>());
+            Assert.That(provider.GetRequiredService<IRunSchedulePass>(), Is.TypeOf<RunSchedulePass>());
+            Assert.That(scope.ServiceProvider.GetRequiredService<IRunScheduleFiring>(), Is.TypeOf<RunScheduleFiring>());
+            Assert.That(provider.GetRequiredService<IOptions<RunScheduleOptions>>().Value.Enabled, Is.True, "on unless switched off");
+        });
     }
 }

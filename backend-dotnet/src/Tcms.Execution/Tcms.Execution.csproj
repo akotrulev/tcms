@@ -11,6 +11,9 @@
     <ProjectReference Include="../Tcms.Project/Tcms.Project.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <PackageReference Include="Cronos" />
+  </ItemGroup>
+  <ItemGroup>
     <InternalsVisibleTo Include="Tcms.Execution.UnitTests" />
   </ItemGroup>
 </Project>

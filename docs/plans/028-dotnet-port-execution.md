@@ -6,12 +6,12 @@ plans, runs, recorded results, evidence, defect links, plan statistics, case and
 ingestion with its report parsers and automation mappings, and run schedules fired by a per-company job. Every one
 of the 38 operations the module owns is ported, and none is left on the `501` stub.
 
-**Status:** B1, Q1–Q5 and B2–B8 landed (2026-12-18). B1 and the Q tasks: the module, its 12 scaffolded tables and every
-acceptance test of this plan, proven on Java (`.Execution.&BothBackends` 566/566). B2–B8: the plan lifecycle, the runs, their
-executions, evidence, defect links, plan statistics, case and suite history, CI ingestion and automation mappings are ported (33 of the 38 operations: plans
+**Status:** B1, Q1–Q5 and B2–B9 landed (2026-12-18). B1 and the Q tasks: the module, its 12 scaffolded tables and every
+acceptance test of this plan, proven on Java (`.Execution.&BothBackends` 566/566). B2–B9: the plan lifecycle, the runs, their
+executions, evidence, defect links, plan statistics, case and suite history, CI ingestion, automation mappings and run schedules with their firing job are ported (all 38 operations: plans
 list, create, detail, edit, delete, clone, status, archive and statistics; runs list, create, detail, clone, status;
 configurations; execution read, record, assign and bulk assign; evidence attach, download and delete; defect link and
-unlink; case and suite history; the four ingestion and three automation-mapping operations; `ContractRouteTableTests` says 169 stubbed, 141 ported). A run closing records
+unlink; case and suite history; the four ingestion and three automation-mapping operations; the five run-schedule operations; `ContractRouteTableTests` says 164 stubbed, 146 ported; `check.py --module execution --strict` passes with 0 pending). A run closing records
 `execution.run_completed`, a recorded result the coalesced `execution.results_changed`; plan moves drive 026's review
 ladder; the tracker backstop handles `integration.tracker_issue_created`. Outside this plan's files: 027's case-attachment
 download still answers `500` for a non-ASCII filename (D28 (2)). Built and unverified: the warm-rollup half of the
@@ -19,11 +19,13 @@ statistics and suite history has no committed test until 031 fills `reporting`'s
 red on `031`; all 12 passed once with the Java refresh SQL bound temporarily); the `CaseFacts` reads no landed task calls yet
 (all ran once against Postgres in a throwaway probe); a defect link naming a `bindingId` waits on 029; the raced-key branch
 of both creates; two writers racing one plan or one execution on .NET (the `lock_version` `409` is proven by a stale
-`If-Match` and a unit test of the mapping, not by a real race); the firing tests' due read has never run on either backend.
+`If-Match` and a unit test of the mapping, not by a real race); for schedules, two instances racing one slot and a save
+racing a fire (no test), and the committed tests never run the real company loop (it ran once from a throwaway test, D34).
 An ingestion replay is company-wide, as the Java's is: a key another project
-used answers that project's job (D31, for the user). Next: B9, then G1. 027's facts that change this plan are D9–D17 (read them before a block's older
-wording), D20 moves one Q3 test from B5 to B7, D23 says how Q4's timelines are written, D24 how Q5 posts and fires, D25–D29
-how the .NET plan, run, execution and history code differ from the Java. The Java backend at `1564e33d` and its tests are
+used answers that project's job (D31, for the user). For the user too: .NET reads some cron expressions and daylight-saving
+slots differently from the Java (D33). Next: G1. 027's facts that change this plan are D9–D17 (read them before a block's older
+wording), D20 moves one Q3 test from B5 to B7, D23 says how Q4's timelines are written, D24 how Q5 posts and fires, D25–D34
+how the .NET code differs from the Java. The Java backend at `1564e33d` and its tests are
 the specification. No task here edits it.
 
 **Mode:** EXISTING — the Java backend is the behaviour authority (025 §2).
@@ -489,6 +491,31 @@ the job is another project's. It is a contract change on both backends: **for th
 loser answers `200` with the winner's job (D25 (2)); where both name one run and write verdicts, it answers (2)'s `409`
 and its retry replays. (2) A verdict recorded by hand on a named run while the report is
 being written: `409` stale. (3) Two confirmations racing one new name: the loser reads again and moves the binding.
+
+**D33 — Where Cronos reads differently from Spring's `CronExpression` (B9, 2026-12-18; D3's checks).** Both were run on the
+same inputs (spring-context 6.2.19 against Cronos 0.13.0). A day-of-month and a day-of-week both restricted: the same, both
+must match. (1) A daily slot inside a spring-forward gap. Reading 1: Spring skips that day. Reading 2, **chosen**: it fires
+as the gap ends. (2) A daily slot inside a repeated hour. Reading 1: Spring fires twice in Sofia and New York, which is two
+runs and two checklists. Reading 2, **chosen**: once, at the first. Hourly slots fire in both hours on both. (3) `*/n` in
+day-of-week. Reading 1: Cronos counts from Sunday, so `*/2` silently names other days. Reading 2, **chosen**: Spring's,
+`CronSchedule` rewrites it to `1-7/n`. (4) `nW` where the nth is a Sunday that ends the month (`31W`, May 2026). Reading 1:
+Spring skips the month. Reading 2, **chosen**: Cronos's Friday before. (5) Accepted here and refused by Spring: reversed
+ranges (`FRI-MON`, `22-2`), `L-3W`, `@every_second`, `@every_minute`, `?` outside the two day fields. **Left**: each has one
+plain meaning. (6) Refused here and accepted by Spring: `L`, `W` or `#` inside a list (`1,L`, `MON#1,MON#3`), a step past
+its field's range (`*/60` minutes, `*/25` hours), a `+` sign. Reading 1: port Spring's parser by hand (rejected by D3).
+Reading 2, **chosen**: a `400` on write. A row the Java stored in one of these forms would fire its due slot once more, get
+a null next fire and log `will not fire again`: **033 must check stored expressions**. (7) Zones. Reading 1: `ZoneId.of`
+takes `+02:00`, `Z`, `UT`, `GMT+2`. Reading 2, **chosen**: refused (no `CronScheduleTest` literal asserts one, D3); a
+Windows id or another casing, which .NET would find, is refused as the Java refuses it. 033 checks stored zones too.
+
+**D34 — Where B9's job and firing differ from the Java (B9, 2026-12-18).** (1) A fire that throws. Reading 1: the Java
+catches per company, so it costs that company's later schedules their tick. Reading 2, **chosen**: caught per schedule, each
+in its own scope (`dotnet-jobs.md`); it stays due, as in the Java, and counts `outcome=failed`. (2) A run name cut at the cap
+in the middle of a surrogate pair. Reading 1: the Java's `substring` keeps the lone half. Reading 2, **chosen**: cut before
+the pair; Npgsql would refuse the half on every tick. (3) `tcms.execution.schedule.fired` is counted by the firing service,
+after its commit: `fired` with a run (a replay included), `failed` without one (a recorded refusal or an exception); a row
+no longer due is neither, and its span says `skipped`. No lease, as the Java: the slot's idempotency key and `lock_version`
+keep two instances to one run.
 
 ## Open questions
 
@@ -1111,6 +1138,19 @@ green), the coverage floor over the files B9 touched, `uv run scripts/dotnet-por
   gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
   wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
 - **Not in B9:** anything outside `execution`.
+- **As built (2026-12-18):** `Tcms.Execution/Schedules/` (`MapRunScheduleEndpoints()`, `RunScheduleService`,
+  `RunScheduleFiring` = `IRunScheduleFiring` (the `Pending/` folder is gone), pure `CronSchedule` over Cronos 0.13.0 and
+  `RunScheduleEdit`, outcome `RunScheduleWrite`, `RunScheduleJob`, `IRunSchedulePass`/`RunSchedulePass`,
+  `RunScheduleOptions` ← `Tcms:RunSchedule`), `Persistence/RunSchedule.Behaviour.cs`.
+  `RunCreateService.CreateScheduledAsync` joins the fire's transaction; `TestRun.Create` takes a nullable creator;
+  `RunSource.Scheduled`. Span `execution.schedule.fire` (under `job.company`), metric
+  `tcms.execution.schedule.fired{outcome}`, `runs.created{source=scheduled}`. 23 ledger rows moved off `pending` (18 ported, 2 generated,
+  3 dropped; `PlanCaseRefView` and `TestPlanVersionRepository` were B7's and B3's leftovers). Gate: build 0 warnings, format clean, `RunScheduleEndpoint` +
+  `RunScheduleFiring` 46/46 first run, `.Execution.` + `Review` 712/712, unit 547 execution (59 server and 37 architecture
+  green too), 87.4% branches (250/286) over the `src/` files touched, `check.py --module execution --strict` ok (444 rows,
+  0 pending), 164 stubbed / 146 ported. The real pass (company loop, per-schedule scope) ran once from a throwaway test
+  against Postgres: one run made, one refusal recorded, both signals seen. Built and unverified: D34's racing cases; the job
+  on a wall clock (its timing is proven on `FakeTimeProvider` only). Divergences: D33, D34.
 
 ### G1 — The whole plan, gated once
 
@@ -1220,74 +1260,9 @@ What runs together: nothing. Every task shares one solution and one build tree, 
 | B9 | `be` | `be-dotnet` | B8 | — | ~125k |
 | G1 | `be` | `be-dotnet` | B9 | — | ~120k |
 
-Landed: B1, Q1, Q2, Q3, Q4, Q5, B2, B3, B4, B5, B6, B7, B8. Every prompt below is live.
+Landed: B1, Q1, Q2, Q3, Q4, Q5, B2, B3, B4, B5, B6, B7, B8, B9. Every prompt below is live.
 
 ---
-
-### B9 — Run schedules and the job that fires them (be-dotnet, be)
-
-````
-Depends on: B8
-Agent: be-dotnet · Stack: be
-
-You are `be-dotnet`. Task B9 of docs/plans/028-dotnet-port-execution.md: run schedules, Cronos, and the
-per-company firing job.
-
-Read, in this order:
-1. CLAUDE.md, then docs/agent-context/be-dotnet.md ("Tenancy B5": CompanyJobScope; "Known unknowns":
-   BackgroundService).
-2. .claude/rules/be-dotnet/dotnet-jobs.md.
-3. The plan: §3 (operations), §4 (B9's signals), D3, D4, task B9, and "Close-out — every task".
-4. backend-dotnet/src/Tcms.Tenancy/Jobs/CompanyJobScope.cs.
-5. Q5's RunScheduleEndpointTests, RunScheduleFiringTests, Harness/ScheduleFiringFlow.cs, and
-   src/Tcms.Execution/IRunScheduleFiring.cs with the PendingRunScheduleFiring you replace (D24).
-6. The Java, as you port each: backend/src/main/java/com/tcms/execution/RunScheduleService, RunSchedule,
-   RunScheduleFiringService, RunScheduleEdit, RunScheduleController, CronSchedule, RunScheduleScheduler,
-   RunScheduleView, RunScheduleWriteRequest, RunScheduleRepository; the unit test CronScheduleTest.
-
-Deliverable: Q5's two run-schedule classes pass on .NET. listRunSchedules, createRunSchedule, getRunSchedule,
-updateRunSchedule, deleteRunSchedule are ported and off the stub table. CronSchedule parses with Cronos
-(CronFormat.IncludeSeconds, pinned at the latest stable read from nuget.org). RunScheduleJob (a BackgroundService on
-TimeProvider: first pass after 3 min, then every 1 min; Tcms:RunSchedule:Enabled, default true) fires due schedules
-through CompanyJobScope.ForEachCompanyAsync. Tcms.Execution.UnitTests ports CronScheduleTest and tests the job on
-FakeTimeProvider. Span execution.schedule.fire; metric tcms.execution.schedule.fired (outcome). Every execution
-ledger row is non-pending.
-
-Traps:
-- D3's checks, not assumptions: Cronos's DST gap/overlap reading and a restricted day-of-month with a restricted
-  day-of-week, against CronScheduleTest and Spring's documented reading. A difference is a dated D<n> and a unit
-  test. Zone ids through TimeZoneInfo.FindSystemTimeZoneById; MAX_EXPRESSION (100) checked before the parse.
-- Gate through B2's ProjectScope, never RequirePermission (D10).
-- D16: read Tcms:RunSchedule:Enabled when the job starts, not at registration; create the PeriodicTimer in
-  StartAsync; reach CompanyJobScope (sealed, database-backed) through a small internal interface the test fakes.
-  src/Tcms.Repository/Health/CaseHealthJob.cs is the shape.
-- `RunCreateService` has the manual and ingested doors, both through `FromDoorAsync(…, source, …)` (B8). Add the
-  scheduled one (Java `createScheduled`: the gate asks the schedule's owner, while `created_by`, `updated_by` and the
-  audit actor are null, so `TestRun.Create`'s `creatorId` and `Audit` need to be nullable) and `RunSource.Scheduled`.
-  `scope_request` is recorded for it (only `Ingested` leaves it null), and `tcms.execution.runs.created` already takes
-  its `source` from the door. `WriteAsync` joins an open transaction and then neither commits nor catches a raced key.
-- nextAfter is exclusive; a null next fire is stored null ("will not fire again").
-- IRunScheduleFiring is called in a scope with the company entered and no transaction open: DueAsync and FireAsync
-  each own their unit of work. DueAsync in the instance scope returns empty, it does not throw. TcmsAppFactory already
-  sets Tcms:RunSchedule:Enabled = false.
-- Firing re-reads the schedule by id in its own unit of work; RunSchedule answers 409 on a stale lockVersion.
-- Await ExecuteTask.WaitAsync(timeout) in job tests; never assume ExecuteAsync ran synchronously.
-- The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the
-  gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
-  wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
-
-Gate (own tests): from backend-dotnet/, `dotnet build Tcms.slnx`, `dotnet format Tcms.slnx --verify-no-changes`,
-`dotnet test tests/Tcms.Execution.UnitTests`, `dotnet test tests/Tcms.IntegrationTests --filter
-"(FullyQualifiedName~RunScheduleEndpoint|FullyQualifiedName~RunScheduleFiring)&TestCategory!~Awaits"`, `dotnet test
-tests/Tcms.IntegrationTests --filter "(FullyQualifiedName~.Execution.|FullyQualifiedName~Review)&TestCategory!~Awaits"`
-(every class green), the coverage floor over the files B9 touched, `uv run scripts/dotnet-port/check.py --module
-execution --strict`. Do not run the unfiltered suite.
-
-Not in B9: anything outside execution.
-
-Commit: `feat(dotnet): run schedules and the firing job (028 B9)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### G1 — The whole plan, gated once (be-dotnet, be)
 
@@ -1331,8 +1306,9 @@ Traps:
 - 026 B8's two signals are first emitted here (026 D46, D54): widen the smoke's test filter with
   `|FullyQualifiedName~ReviewEndpointTests` and check the span `review.transition` (SMOKE_SPANS) and the metric
   tcms.review.transitions as well.
-- tcms.execution.schedule.fired needs one real firing pass: drive RunScheduleJob once in the smoke run, never by
-  lowering the committed 3-minute initial delay.
+- tcms.execution.schedule.fired and execution.schedule.fire are emitted by the firing service itself, so
+  RunScheduleFiringTests' DotnetOnly fires (inside the .Execution. filter) emit both: no job run is needed, and the
+  committed 3-minute initial delay stays as it is (B9).
 - The fix loop: reproduce each failure with the narrowest filter, fix it, rerun only what failed, then the whole
   set once to close. A failure that moves between runs is an isolation defect fixed in the harness, never retried.
 - A Q test you believe wrong stays red as a dated D<n>; resolve it with the user, never by editing it.

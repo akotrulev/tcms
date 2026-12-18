@@ -36,6 +36,9 @@ internal static class ExecutionTelemetry
     /// <summary>One report parse, tagged with its format and whether it could be read.</summary>
     public const string ReportParseSpan = "execution.report.parse";
 
+    /// <summary>One schedule's fire, from the re-read to the commit; tagged <c>fired</c>, <c>failed</c> or <c>skipped</c>.</summary>
+    public const string ScheduleFireSpan = "execution.schedule.fire";
+
     public const string FormatTag = "format";
 
     public static ActivitySource Source => Module.Source;
@@ -63,4 +66,8 @@ internal static class ExecutionTelemetry
     /// <summary>Tests of completed ingestions that recorded no result.</summary>
     public static readonly Counter<long> IngestionUnmatched = Module.Meter.CreateCounter<long>(
         "tcms.execution.ingestion.unmatched", "{test}", "Reported tests that no result was recorded for.");
+
+    /// <summary>Due schedules fired, by <c>outcome</c>: <c>fired</c> with a run, <c>failed</c> without one.</summary>
+    public static readonly Counter<long> SchedulesFired = Module.Meter.CreateCounter<long>(
+        "tcms.execution.schedule.fired", "{run}", "Due run schedules fired.");
 }

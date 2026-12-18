@@ -2,8 +2,7 @@ namespace Tcms.Execution;
 
 /// <summary>
 /// The poller's two steps for one company — the Java <c>RunScheduleRepository.findDue</c> and
-/// <c>RunScheduleFiringService.fire</c>. Declared in plan 028 Q5 so the firing tests could be written before the code; plan 028 B9
-/// implements it.
+/// <c>RunScheduleFiringService.fire</c>; public so the firing tests drive them as the job does.
 /// </summary>
 /// <remarks>
 /// The caller has set the company and opened no transaction: each call is its own unit of work, and joins a caller's when there

@@ -5,4 +5,5 @@ internal static class RunSource
 {
     public const string Manual = "MANUAL";
     public const string Ingested = "INGESTED";
+    public const string Scheduled = "SCHEDULED";
 }

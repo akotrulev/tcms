@@ -2,9 +2,9 @@
 # be-dotnet — orientation cache
 
 **Last verified:** 2026-12-18
-**Baseline commit:** plan 028 B8 (queue-committed after `355bd8b7`, 028 B7). Plans 025–027 are filed under `docs/plans/implemented/`
+**Baseline commit:** plan 028 B9 (queue-committed after `aaf24336`, 028 B8). Plans 025–027 are filed under `docs/plans/implemented/`
 **Fingerprints (sha256, first 12):** `backend-dotnet/global.json` d0f5d4db736c ·
-`backend-dotnet/Directory.Build.props` dcd495929003 · `backend-dotnet/Directory.Packages.props` 89a8e06756e6
+`backend-dotnet/Directory.Build.props` dcd495929003 · `backend-dotnet/Directory.Packages.props` cca94558cdf8
 
 Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-dotnet-backend-foundation.md`
 (§4, D5–D18) outrank it; so do `docs/plans/implemented/026-*.md` and `027-*.md` (their Decisions). `backend/` is the Java backend — not this agent's tree.
@@ -27,6 +27,7 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   (Tcms.Auth). **Not System.DirectoryServices.Protocols** (plan 026 D31): its macOS libldap cannot be told to trust a
   configured CA for LDAPS; Novell's managed `SslStream` path takes a validation callback.
 - 026 B5: `MailKit` 5.1.1 (Tcms.Identity), beside the existing `MimeKit` 5.1.1 pin.
+- 028 B9: `Cronos` 0.13.0 (Tcms.Execution).
 
 ## Build, run & test (from `backend-dotnet/`)
 - `dotnet build Tcms.slnx` — warnings are errors; `dotnet format Tcms.slnx --verify-no-changes`.
@@ -267,8 +268,7 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   `PlanAggregation`, `PlanListStatistics`/`PlanMeasures` behind `PlanViews.Render`, `RollupFacts` = the only reads of
   `reporting`'s tables) and `History/` (`CaseHistoryService` + `CaseHistorySummaries`, `SuiteHistoryService` = `ISuiteHistory`
   + `SuiteTallies`, `VersionMarkerViews`). Module root `QueryChoice` (an enum query parameter with a named `400`);
-  `ExecutionViews.KindOf` and the two `Tally`s are the one status-to-bucket arithmetic. `IRunScheduleFiring` is the last
-  `Pending` port (B9).
+  `ExecutionViews.KindOf` and the two `Tally`s are the one status-to-bucket arithmetic.
 - Plan 028 B8: `Ingestion/` (namespace `Tcms.Execution.Ingestion`: `MapIngestionEndpoints()`, `IngestionService`,
   `IngestionReadService`, `AutomationMatcher`, pure `IngestionEdit`/`IngestionRules`/`MatchLadder`/`IngestionPayload`; four
   `IReportParser`s behind the singleton `ReportParsers`; `ReportXml`/`ReportJson` are the only parses) and `Mappings/`
@@ -277,6 +277,14 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   `ResultStatuses.InOrderAsync` is position-then-name. Spans `execution.ingestion.ingest`, `execution.report.parse`;
   counters `tcms.execution.ingestion.jobs{format,outcome}`, `…ingestion.unmatched`. `ExecutionServices.Build()` also
   substitutes `IRawReportStore`. The unit project links the Java's `gherkin/import/report.json`.
+- Plan 028 B9: `Schedules/` (namespace `Tcms.Execution.Schedules`: `MapRunScheduleEndpoints()`, `RunScheduleService`,
+  `RunScheduleFiring` = `IRunScheduleFiring`, pure `CronSchedule` (Cronos; differences from Spring = plan 028 D33) and
+  `RunScheduleEdit`, `RunScheduleJob` → `IRunSchedulePass` = `RunSchedulePass` (`CompanyJobScope` + one `ChildScopes`
+  scope per fire), `Tcms:RunSchedule:Enabled`). `RunCreateService.CreateScheduledAsync` is the third door. Span
+  `execution.schedule.fire`, counter `tcms.execution.schedule.fired{outcome}`, both emitted by the firing service.
+  `execution` has no `Pending` port and no pending ledger row. Reuse for a timed job: `RunScheduleJob` (options read in
+  `StartAsync`, timer created there). To drive an internal job pass once, a throwaway integration test resolves it by
+  reflection from `Suite.App!.Services`.
 - `tools/Tcms.ContractGen` (console); `tools/Tcms.Scaffold` + `tools/scaffold.sh` (B4, below); tests: `Tcms.ContractGen.Tests`, `Tcms.ArchitectureTests`,
   `Tcms.Http.UnitTests`, `Tcms.Server.UnitTests`, `Tcms.Tenancy.UnitTests`, `Tcms.Storage.UnitTests` (B6).
 - `backend-dotnet/port/` and `scripts/dotnet-port/` belong to T1 (`tooling-engineer`).
@@ -425,6 +433,7 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   (12/12 at B7), restore the file.
 
 ## Session log
+- 2026-12-18 · BUILD (028 B9) · run schedules (5 ops), Cronos, firing service and job; 164 stubbed; 712 integration, 547 execution unit; 87.4% branches.
 - 2026-12-18 · BUILD (028 B8) · CI ingestion, four report parsers, automation mappings; 169 stubbed; 666 integration, 478 unit; 88.3% branches.
 - 2026-12-18 · BUILD (028 B7) · plan statistics, case and suite history, the plan list's pass rate and coverage; 176 stubbed; 106 + 495 integration, 372 unit; 86.3% branches.
 - 2026-12-18 · BUILD (028 B6) · evidence attach/download/delete, defect link/unlink, tracker backstop; 179 stubbed; 129 + 365 integration, 295 unit; 83.1% branches.

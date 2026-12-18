@@ -429,7 +429,7 @@ com.tcms.execution.ConfigurationService	execution	ported	Tcms.Execution.Configur
 com.tcms.execution.ConfigurationView	execution	generated	Tcms.Http.Contract.Configuration	(028 B2)
 com.tcms.execution.CriterionInput	execution	generated	Tcms.Http.Contract.CriterionInput	
 com.tcms.execution.CriterionView	execution	generated	Tcms.Http.Contract.Criterion	(028 B2)
-com.tcms.execution.CronSchedule	execution	pending		
+com.tcms.execution.CronSchedule	execution	ported	Tcms.Execution.Schedules.CronSchedule	over Cronos, plan D33 (028 B9)
 com.tcms.execution.CucumberReportParser	execution	ported	Tcms.Execution.Ingestion.CucumberReportParser	(028 B8)
 com.tcms.execution.CucumberReportParser.Scenario	execution	dropped		the parser builds the IngestedResult directly (028 B8)
 com.tcms.execution.DefectLink	execution	scaffolded	Tcms.Execution.Persistence.DefectLink	mapping scaffolded (028 B1); behaviour is B2-B9's, in a partial beside it
@@ -531,7 +531,7 @@ com.tcms.execution.PlanArchiveService.Outcome.NotFound	execution	ported	Tcms.Exe
 com.tcms.execution.PlanArchiveService.Outcome.Forbidden	execution	ported	Tcms.Execution.Plans.PlanWrite.Forbidden	(028 B3)
 com.tcms.execution.PlanArchiveService.Outcome.Invalid	execution	ported	Tcms.Execution.Plans.PlanWrite.Invalid	(028 B3)
 com.tcms.execution.PlanArchiveService.Outcome.Updated	execution	ported	Tcms.Execution.Plans.PlanWrite.Updated	(028 B3)
-com.tcms.execution.PlanCaseRefView	execution	pending		
+com.tcms.execution.PlanCaseRefView	execution	generated	Tcms.Http.Contract.PlanCaseRef	(028 B7)
 com.tcms.execution.PlanCloneRequest	execution	ported	Tcms.Execution.Plans.PlanCloneBody	(028 B3)
 com.tcms.execution.PlanCloneService	execution	ported	Tcms.Execution.Plans.PlanCloneService	(028 B3)
 com.tcms.execution.PlanCloneService.Outcome	execution	ported	Tcms.Execution.Plans.PlanWrite	(028 B3)
@@ -648,25 +648,25 @@ com.tcms.execution.RunLifecycle.Decision.Move	execution	ported	Tcms.Execution.Ru
 com.tcms.execution.RunLifecycle.Decision.Unchanged	execution	ported	Tcms.Execution.Runs.RunLifecycle.Decision.Unchanged	(028 B4)
 com.tcms.execution.RunLifecycle.Decision.Refused	execution	ported	Tcms.Execution.Runs.RunLifecycle.Decision.Refused	(028 B4)
 com.tcms.execution.RunSchedule	execution	scaffolded	Tcms.Execution.Persistence.RunSchedule	mapping scaffolded (028 B1); behaviour is B2-B9's, in a partial beside it
-com.tcms.execution.RunScheduleController	execution	pending		
-com.tcms.execution.RunScheduleEdit	execution	pending		
-com.tcms.execution.RunScheduleEdit.Outcome	execution	pending		
-com.tcms.execution.RunScheduleEdit.Outcome.Invalid	execution	pending		
-com.tcms.execution.RunScheduleEdit.Outcome.Valid	execution	pending		
-com.tcms.execution.RunScheduleFiringService	execution	pending		
-com.tcms.execution.RunScheduleRepository	execution	pending		
-com.tcms.execution.RunScheduleScheduler	execution	pending		
-com.tcms.execution.RunScheduleService	execution	pending		
-com.tcms.execution.RunScheduleService.Outcome	execution	pending		
-com.tcms.execution.RunScheduleService.Outcome.NotFound	execution	pending		
-com.tcms.execution.RunScheduleService.Outcome.Forbidden	execution	pending		
-com.tcms.execution.RunScheduleService.Outcome.Invalid	execution	pending		
-com.tcms.execution.RunScheduleService.Outcome.Read	execution	pending		
-com.tcms.execution.RunScheduleService.Outcome.Created	execution	pending		
-com.tcms.execution.RunScheduleService.Outcome.Updated	execution	pending		
-com.tcms.execution.RunScheduleService.Outcome.Deleted	execution	pending		
-com.tcms.execution.RunScheduleView	execution	pending		
-com.tcms.execution.RunScheduleWriteRequest	execution	pending		
+com.tcms.execution.RunScheduleController	execution	ported	Tcms.Execution.Schedules.RunScheduleEndpoints	(028 B9)
+com.tcms.execution.RunScheduleEdit	execution	ported	Tcms.Execution.Schedules.RunScheduleEdit	(028 B9)
+com.tcms.execution.RunScheduleEdit.Outcome	execution	ported	Tcms.Execution.Schedules.RunScheduleEdit.Outcome	(028 B9)
+com.tcms.execution.RunScheduleEdit.Outcome.Invalid	execution	ported	Tcms.Execution.Schedules.RunScheduleEdit.Outcome.Invalid	(028 B9)
+com.tcms.execution.RunScheduleEdit.Outcome.Valid	execution	ported	Tcms.Execution.Schedules.RunScheduleEdit.Outcome.Valid	(028 B9)
+com.tcms.execution.RunScheduleFiringService	execution	ported	Tcms.Execution.Schedules.RunScheduleFiring	(028 B9)
+com.tcms.execution.RunScheduleRepository	execution	dropped		Spring Data interface; LINQ in RunScheduleService and RunScheduleFiring (028 B9)
+com.tcms.execution.RunScheduleScheduler	execution	ported	Tcms.Execution.Schedules.RunScheduleJob	the company loop is RunSchedulePass (028 B9)
+com.tcms.execution.RunScheduleService	execution	ported	Tcms.Execution.Schedules.RunScheduleService	(028 B9)
+com.tcms.execution.RunScheduleService.Outcome	execution	ported	Tcms.Execution.Schedules.RunScheduleWrite	(028 B9)
+com.tcms.execution.RunScheduleService.Outcome.NotFound	execution	ported	Tcms.Execution.Schedules.RunScheduleWrite.NotFound	(028 B9)
+com.tcms.execution.RunScheduleService.Outcome.Forbidden	execution	ported	Tcms.Execution.Schedules.RunScheduleWrite.Forbidden	(028 B9)
+com.tcms.execution.RunScheduleService.Outcome.Invalid	execution	ported	Tcms.Execution.Schedules.RunScheduleWrite.Invalid	(028 B9)
+com.tcms.execution.RunScheduleService.Outcome.Read	execution	dropped		a read answers the view or null (028 B9)
+com.tcms.execution.RunScheduleService.Outcome.Created	execution	ported	Tcms.Execution.Schedules.RunScheduleWrite.Created	(028 B9)
+com.tcms.execution.RunScheduleService.Outcome.Updated	execution	ported	Tcms.Execution.Schedules.RunScheduleWrite.Updated	(028 B9)
+com.tcms.execution.RunScheduleService.Outcome.Deleted	execution	ported	Tcms.Execution.Schedules.RunScheduleWrite.Deleted	(028 B9)
+com.tcms.execution.RunScheduleView	execution	generated	Tcms.Http.Contract.RunSchedule	(028 B9)
+com.tcms.execution.RunScheduleWriteRequest	execution	ported	Tcms.Execution.Schedules.RunScheduleBody	(028 B9)
 com.tcms.execution.RunScopeDocument	execution	ported	Tcms.Execution.Runs.RunScopeDocument	with RunScopeRequestView's parse (028 B4)
 com.tcms.execution.RunScopeRequestView	execution	generated	Tcms.Http.Contract.RunScopeRequest	(028 B4)
 com.tcms.execution.RunService	execution	ported	Tcms.Execution.Runs.RunService	(028 B4)
@@ -699,7 +699,7 @@ com.tcms.execution.TestNgReportParser	execution	ported	Tcms.Execution.Ingestion.
 com.tcms.execution.TestPlan	execution	scaffolded	Tcms.Execution.Persistence.TestPlan	mapping scaffolded (028 B1); behaviour is B2-B9's, in a partial beside it
 com.tcms.execution.TestPlanRepository	execution	dropped		Spring Data interface; LINQ in PlanService, PlanCreateService and PlanReviewSubjects (028 B2)
 com.tcms.execution.TestPlanVersion	execution	scaffolded	Tcms.Execution.Persistence.TestPlanVersion	mapping scaffolded (028 B1); behaviour is B2-B9's, in a partial beside it
-com.tcms.execution.TestPlanVersionRepository	execution	pending		
+com.tcms.execution.TestPlanVersionRepository	execution	dropped		Spring Data interface; LINQ in PlanUpdateService (028 B3)
 com.tcms.execution.TestPlanView	execution	generated	Tcms.Http.Contract.TestPlan	(028 B2)
 com.tcms.execution.TestRun	execution	scaffolded	Tcms.Execution.Persistence.TestRun	mapping scaffolded (028 B1); behaviour is B2-B9's, in a partial beside it
 com.tcms.execution.TestRunDetailView	execution	generated	Tcms.Http.Contract.TestRunDetail	(028 B4)
@@ -2267,7 +2267,7 @@ com.tcms.execution.CaseHistoryEndpointTest.DerivedInsight	execution	ported	Tcms.
 com.tcms.execution.CaseHistoryEndpointTest.WithdrawnRuns	execution	ported	Tcms.IntegrationTests.Execution.CaseHistoryEndpointTests.WithdrawnRuns	BothBackends, proven on Java; red on 501 on .NET until B7 (028 Q4)
 com.tcms.execution.CaseHistoryEndpointTest.OrdinaryStates	execution	ported	Tcms.IntegrationTests.Execution.CaseHistoryEndpointTests.OrdinaryStates	BothBackends, proven on Java; red on 501 on .NET until B7 (028 Q4)
 com.tcms.execution.CaseHistoryEndpointTest.Gates	execution	ported	Tcms.IntegrationTests.Execution.CaseHistoryEndpointTests.Gates	BothBackends, proven on Java; red on 501 on .NET until B7, the anonymous 401 green (028 Q4)
-com.tcms.execution.CronScheduleTest	execution	pending		
+com.tcms.execution.CronScheduleTest	execution	ported	Tcms.Execution.UnitTests.Schedules.CronScheduleTests	(028 B9)
 com.tcms.execution.ExecutionBulkAssignTest	execution	ported	Tcms.IntegrationTests.Execution.ExecutionBulkAssignTests	BothBackends (15), proven on Java; red on 501 on .NET until B5, except the 1 anonymous 401 it adds (028 Q2)
 com.tcms.execution.ExecutionBulkAssignTest.AuditRow	execution	ported	Tcms.IntegrationTests.Harness.ExecutionAuditRow	the audit row record, read by RunProbe (028 Q2)
 com.tcms.execution.ExecutionDurationTest	execution	ported	Tcms.IntegrationTests.Execution.ExecutionDurationTests	BothBackends (4), proven on Java; red on 501 on .NET until B5 (028 Q3)

@@ -6,9 +6,9 @@ using Tcms.Execution.Executions;
 using Tcms.Execution.History;
 using Tcms.Execution.Ingestion;
 using Tcms.Execution.Mappings;
-using Tcms.Execution.Pending;
 using Tcms.Execution.Plans;
 using Tcms.Execution.Runs;
+using Tcms.Execution.Schedules;
 using Tcms.Execution.Statistics;
 using Tcms.Project;
 using Tcms.Tenancy;
@@ -19,9 +19,9 @@ public static class ExecutionServiceCollectionExtensions
 {
     /// <summary>
     /// Adds the Java <c>execution</c> module: its twelve mappings on <c>TcmsDbContext</c>'s model, its plan, run, execution,
-    /// evidence, defect-link, statistics, history, ingestion and automation-mapping services, the four report parsers, the tracker backstop, and the plan
+    /// evidence, defect-link, statistics, history, ingestion and automation-mapping services, the four report parsers, the tracker backstop, the run schedules and their firing job, and the plan
     /// <see cref="IReviewSubjectDirectory"/> and <see cref="IReviewImpactSource"/> <c>Tcms.Project</c> resolves as
-    /// <c>IEnumerable&lt;T&gt;</c>. <see cref="IRunScheduleFiring"/> is pending until plan 028 B9.
+    /// <c>IEnumerable&lt;T&gt;</c>.
     /// </summary>
     public static IServiceCollection AddTcmsExecution(this IServiceCollection services)
     {
@@ -67,7 +67,11 @@ public static class ExecutionServiceCollectionExtensions
         services.AddScoped<IngestionService>();
         services.AddScoped<IngestionReadService>();
         services.AddScoped<AutomationMappingService>();
-        services.TryAddScoped<IRunScheduleFiring, PendingRunScheduleFiring>();
+        services.AddOptions<RunScheduleOptions>().BindConfiguration(RunScheduleOptions.SectionName).ValidateOnStart();
+        services.AddScoped<RunScheduleService>();
+        services.AddScoped<IRunScheduleFiring, RunScheduleFiring>();
+        services.AddSingleton<IRunSchedulePass, RunSchedulePass>();
+        services.AddHostedService<RunScheduleJob>();
         return services;
     }
 }

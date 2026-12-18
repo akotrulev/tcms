@@ -11,6 +11,7 @@ using Tcms.Execution.Defects;
 using Tcms.Execution.History;
 using Tcms.Execution.Plans;
 using Tcms.Execution.Runs;
+using Tcms.Execution.Schedules;
 using Tcms.Http;
 using Tcms.Http.Telemetry;
 using Tcms.Identity;
@@ -106,6 +107,7 @@ public static class TcmsApp
             .MapEvidenceEndpoints(app.Services.GetRequiredService<IOptions<StorageOptions>>().Value)
             .MapIngestionEndpoints()
             .MapAutomationMappingEndpoints()
+            .MapRunScheduleEndpoints()
             .MapDefectLinkEndpoints()
             .MapConfigurationEndpoints()
             .MapContractStubs(await ContractDocument.LoadEmbeddedAsync(cancellationToken));

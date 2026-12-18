@@ -9,6 +9,7 @@ public sealed partial class TestRun
     /// A new run: not started, because a run starts with its first recorded result, not with the click that made it. The
     /// release sort key is derived from the release in the one statement that sets either, so the two cannot disagree.
     /// </summary>
+    /// <param name="creatorId">Null for a scheduled run: nobody performed the act.</param>
     internal static TestRun Create(
         Guid id,
         Guid companyId,
@@ -19,7 +20,7 @@ public sealed partial class TestRun
         RunEdit edit,
         string source,
         string? scopeRequest,
-        Guid creatorId,
+        Guid? creatorId,
         string? idempotencyKey,
         DateTimeOffset now) =>
         new()

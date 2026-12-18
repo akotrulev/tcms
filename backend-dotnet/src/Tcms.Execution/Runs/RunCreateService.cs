@@ -34,7 +34,9 @@ internal sealed class RunCreateService(
     TimeProvider time,
     IIdGenerator ids)
 {
-    private const string CreateRun = "run:create";
+    /// <summary>The key every door asks for, the schedules' writes included.</summary>
+    internal const string CreateRun = "run:create";
+
     private const string ApproveCase = "case:approve";
     private const string IdempotencyIndex = "test_run_created_idempotency_key_idx";
     private const int RefusalKeysQuoted = 5;
@@ -61,6 +63,14 @@ internal sealed class RunCreateService(
     public Task<RunWrite> CreateIngestedAsync(
         Guid userId, Guid projectId, RunWriteBody request, string idempotencyKey, CancellationToken cancellationToken) =>
         FromDoorAsync(userId, projectId, request, idempotencyKey, RunSource.Ingested, clonedFrom: null, cancellationToken);
+
+    /// <summary>
+    /// The run a schedule opens — the Java <c>createScheduled</c>: the gate asks the schedule's owner, while the run and its audit
+    /// row name nobody. It writes in the caller's transaction.
+    /// </summary>
+    public Task<RunWrite> CreateScheduledAsync(
+        Guid ownerId, Guid projectId, RunWriteBody request, string idempotencyKey, CancellationToken cancellationToken) =>
+        FromDoorAsync(ownerId, projectId, request, idempotencyKey, RunSource.Scheduled, clonedFrom: null, cancellationToken);
 
     private async Task<RunWrite> FromDoorAsync(
         Guid userId,
@@ -259,10 +269,11 @@ internal sealed class RunCreateService(
             ? await db.Database.BeginTransactionAsync(cancellationToken)
             : null;
 
+        Guid? actorId = source == RunSource.Scheduled ? null : userId;
         var allocated = await displayKeys.AllocateAsync(DisplayKeyEntityType.Run, 1, cancellationToken);
         var created = TestRunRow.Create(
             ids.NewId(), companyId, projectId, configurationId, allocated.KeyAt(0), allocated.SeqAt(0), edit,
-            source, source == RunSource.Ingested ? null : RunScopeDocument.Of(request), userId, idempotencyKey, now);
+            source, source == RunSource.Ingested ? null : RunScopeDocument.Of(request), actorId, idempotencyKey, now);
         db.Add(created);
         try
         {
@@ -291,11 +302,11 @@ internal sealed class RunCreateService(
             changes["approvalGateOverridden"] = true;
         }
 
-        Audit(userId, created, "run.created", changes, now);
+        Audit(actorId, created, "run.created", changes, now);
         if (clonedFrom is not null)
         {
             Audit(
-                userId,
+                actorId,
                 created,
                 "run.cloned",
                 new JsonObject
@@ -324,8 +335,8 @@ internal sealed class RunCreateService(
         return Task.CompletedTask;
     }
 
-    private void Audit(Guid userId, TestRunRow run, string action, JsonObject changes, DateTimeOffset now) =>
+    private void Audit(Guid? actorId, TestRunRow run, string action, JsonObject changes, DateTimeOffset now) =>
         db.Add(AuditEventEntity.Record(
-            ids.NewId(), run.CompanyId, run.ProjectId, userId, token.Token?.TokenId, action, "test_run", [run.Id],
+            ids.NewId(), run.CompanyId, run.ProjectId, actorId, token.Token?.TokenId, action, "test_run", [run.Id],
             changes.ToJsonString(), now));
 }
