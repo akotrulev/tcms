@@ -6,27 +6,51 @@ plans, runs, recorded results, evidence, defect links, plan statistics, case and
 ingestion with its report parsers and automation mappings, and run schedules fired by a per-company job. Every one
 of the 38 operations the module owns is ported, and none is left on the `501` stub.
 
-**Status:** B1, Q1–Q5 and B2–B9 landed (2026-12-18). B1 and the Q tasks: the module, its 12 scaffolded tables and every
-acceptance test of this plan, proven on Java (`.Execution.&BothBackends` 566/566). B2–B9: the plan lifecycle, the runs, their
-executions, evidence, defect links, plan statistics, case and suite history, CI ingestion, automation mappings and run schedules with their firing job are ported (all 38 operations: plans
-list, create, detail, edit, delete, clone, status, archive and statistics; runs list, create, detail, clone, status;
-configurations; execution read, record, assign and bulk assign; evidence attach, download and delete; defect link and
-unlink; case and suite history; the four ingestion and three automation-mapping operations; the five run-schedule operations; `ContractRouteTableTests` says 164 stubbed, 146 ported; `check.py --module execution --strict` passes with 0 pending). A run closing records
-`execution.run_completed`, a recorded result the coalesced `execution.results_changed`; plan moves drive 026's review
-ladder; the tracker backstop handles `integration.tracker_issue_created`. Outside this plan's files: 027's case-attachment
-download still answers `500` for a non-ASCII filename (D28 (2)). Built and unverified: the warm-rollup half of the
-statistics and suite history has no committed test until 031 fills `reporting`'s tables (`RollupAgreementTests` 2 green, 10
-red on `031`; all 12 passed once with the Java refresh SQL bound temporarily); the `CaseFacts` reads no landed task calls yet
-(all ran once against Postgres in a throwaway probe); a defect link naming a `bindingId` waits on 029; the raced-key branch
-of both creates; two writers racing one plan or one execution on .NET (the `lock_version` `409` is proven by a stale
-`If-Match` and a unit test of the mapping, not by a real race); for schedules, two instances racing one slot and a save
-racing a fire (no test), and the committed tests never run the real company loop (it ran once from a throwaway test, D34).
-An ingestion replay is company-wide, as the Java's is: a key another project
-used answers that project's job (D31, for the user). For the user too: .NET reads some cron expressions and daylight-saving
-slots differently from the Java (D33). Next: G1. 027's facts that change this plan are D9–D17 (read them before a block's older
-wording), D20 moves one Q3 test from B5 to B7, D23 says how Q4's timelines are written, D24 how Q5 posts and fires, D25–D34
-how the .NET code differs from the Java. The Java backend at `1564e33d` and its tests are
-the specification. No task here edits it.
+**Status:** Built and gated (2026-12-18); every task has landed and the plan is filed. The .NET backend answers all 38
+`execution` operations: plans (list, create, detail, edit, delete, clone, status, archive, statistics), runs (list,
+create, detail, clone, status), configurations, execution read, record, assign and bulk assign, evidence, defect links,
+case and suite history, CI ingestion with its four parsers, automation mappings, and run schedules with their firing job.
+A run closing records `execution.run_completed`, a recorded result the coalesced `execution.results_changed`; plan moves
+drive 026's review ladder; the tracker backstop handles `integration.tracker_issue_created`. G1 ran the whole set once,
+green on the first pass with no code change: 37 architecture, 59 server and 547 execution unit tests; on .NET 598
+`.Execution.` and 114 `Review` integration tests; 673 `BothBackends` on Java; 88.2% branches (1,830 of 2,074) over the 166
+hand-written `src/` files changed since `b53dc0cd`; `check.py --strict` ok over the nine modules; the telemetry smoke found
+all ten spans and eight metrics.
+
+**Built and unverified.**
+- The warm-rollup half of the statistics and suite history has no committed test until 031 fills `reporting`'s tables
+  (`RollupAgreementTests`, 12, `Awaits-031`; all 12 passed once in B7 with the Java refresh SQL bound temporarily).
+- A defect link naming a `bindingId` (029).
+- Races on .NET: the raced-key branch of both creates and of ingestion, two confirmations racing one mapping name, a
+  verdict landing on a named run mid-ingestion, two writers of one plan or execution (the `lock_version` `409` is proven
+  by a stale `If-Match` and a unit test, not by a real race), two instances racing one schedule slot, a save racing a fire.
+- The run-schedule job on a wall clock and its company loop: no committed test runs them (B9 ran the loop once from a
+  throwaway test), and G1 did not see `execution.schedule.fire` under `job.company` (D35).
+- Seen only in throwaway probes (B6): eight identical defect links at once, both upload limits (`413`), link and unlink on
+  a closed run (`409`).
+
+**Open, outside this plan's tasks.** 027's case-attachment download answers `500` for a non-ASCII filename (D28 (2)); no
+task owns it. For the user: an ingestion replay is company-wide, as the Java's is (D31), and .NET reads some cron
+expressions and daylight-saving slots differently from the Java (D33). For 033: stored mapping names with `İ` or a
+word-final `Σ` (D30 (4)) and stored cron expressions and zones (D33 (6), (7)).
+
+**Starting facts for plan 029.**
+- `ContractRouteTableTests`: `stubbed 164 of 310; ported 146`.
+- `Awaits-*` results in `Tcms.IntegrationTests` (`--filter "TestCategory=Awaits-0NN" --list-tests`): **029 = 14** (3 in
+  `ExecutionEndpointTests+DefectLinks`, 8 `Verifies_*` in `AiProposalEndpointTests`, 3 document-subject review tests),
+  **030 = 4**, **031 = 12** (`RollupAgreementTests`); 027, 028, 032 and 033 = 0.
+- Seeds, under `tests/Tcms.IntegrationTests/Harness/`: `Seed.Plan.cs` (`PlanAsync`, `PlanScopeItemAsync`,
+  `PlanStatusAsync`, `RunAsync`, `ExecutionAsync`, `SoftDeleteCaseAsync`), `Seed.Run.cs`, `Seed.Execution.cs`,
+  `Seed.History.cs`, `Seed.Ingestion.cs`, `Seed.Schedule.cs`; `PlanSeeder` (`PlanWorld`), `RunSeeder` (`RunWorld`),
+  `ExecutionSeeder` (`ExecutionSheet`), `IngestionSeeder`, `ScheduleSeeder`.
+- For 031: `Harness/ReportingRollupBinding.cs` (`RefreshFactsAsync`, `RefreshRollupsAsync`) throws
+  `NotImplementedException("031")`.
+- `ITrackerBindingDirectory` is still `PendingTrackerBindingDirectory` (029). Until 029 an `execution.run_completed`
+  outbox row is parked `DEAD`.
+- `check.py` per module (rows / pending / ported / generated / scaffolded / dropped): `api` 13/0/8/5/0/0, `auth`
+  156/0/125/6/2/23, `execution` 444/0/368/40/12/24, `identity` 297/0/234/26/10/27, `project` 189/0/151/16/10/12,
+  `provisioning` 54/0/49/0/0/5, `repository` 547/0/431/56/19/41, `storage` 19/0/18/0/1/0, `tenancy` 57/0/34/0/4/19;
+  total 1776/0/1418/149/58/151.
 
 **Mode:** EXISTING — the Java backend is the behaviour authority (025 §2).
 
@@ -516,6 +540,11 @@ the pair; Npgsql would refuse the half on every tick. (3) `tcms.execution.schedu
 after its commit: `fired` with a run (a replay included), `failed` without one (a recorded refusal or an exception); a row
 no longer due is neither, and its span says `skipped`. No lease, as the Java: the slot's idempotency key and `lock_version`
 keep two instances to one run.
+
+**D35 — G1's telemetry smoke did not drive `RunScheduleJob` (G1, 2026-12-18).** Reading 1: the G1 task block, "drive
+`RunScheduleJob` once in the smoke run". Reading 2, **chosen**: the G1 prompt as B9 rewrote it. The firing service emits
+`execution.schedule.fire` and `tcms.execution.schedule.fired` itself, so `RunScheduleFiringTests`' fires are enough and
+both were found. They run with no job, so the span's place under 026 O2's `job.company` was not observed on the collector.
 
 ## Open questions
 
@@ -1200,6 +1229,17 @@ docker compose -f ../deploy/local/docker-compose.yml down -v
 - **Filing duty:** G1 is the last task (Documentation task: none — see the header). When its prompt block is
   deleted, it files the plan (close-out step 8).
 
+- **As built (2026-12-18):** the whole set passed on the first run, so there was no fix loop and no file under
+  `backend-dotnet/` changed. `inventory.py` changed nothing; `check.py … --strict` `ok (strict)`, the
+  `IdempotencyKeyCapTest` row `ported`; build 0 warnings, `format` clean; ArchitectureTests 37/37, Server.UnitTests 59/59,
+  Execution.UnitTests 547/547; `.Execution.` 598/598 and `Review` 114/114 on .NET; Java `BothBackends` 673/673; branches
+  88.2% (1830/2074) over 166 files, merged from the unit and both .NET integration runs; `stubbed 164 of 310; ported
+  146`. Smoke run 685/685 with the OTLP endpoint set, then `smoke: OK`: the ten spans (`review.transition` among them)
+  and eight metrics (`tcms.review.transitions` among them), a Loki line on the run-create trace, metric labels all bounded
+  and without ids, span attributes the ids of §4 plus enums. Both compose stacks, their volumes and the `.env` were
+  created by this run and removed. The default branch was still at `b53dc0cd`, so there was nothing to merge. Committed by
+  Plan Queue, not by the task. Divergence: D35.
+
 ## Close-out — every task
 
 Before you stop, in this order, in this file. Another task may be running in this working tree:
@@ -1260,63 +1300,4 @@ What runs together: nothing. Every task shares one solution and one build tree, 
 | B9 | `be` | `be-dotnet` | B8 | — | ~125k |
 | G1 | `be` | `be-dotnet` | B9 | — | ~120k |
 
-Landed: B1, Q1, Q2, Q3, Q4, Q5, B2, B3, B4, B5, B6, B7, B8, B9. Every prompt below is live.
-
----
-
-### G1 — The whole plan, gated once (be-dotnet, be)
-
-````
-Depends on: B9
-Agent: be-dotnet · Stack: be
-
-You are `be-dotnet`. Task G1 of docs/plans/028-dotnet-port-execution.md: run every test this plan wrote once, fix
-what fails, prove the telemetry, and file the plan.
-
-Read, in this order:
-1. CLAUDE.md, then docs/agent-context/be-dotnet.md.
-2. The plan: Status, §2, §3, §4, task G1, every task's As built, Decisions from D9 on, and "Close-out — every task".
-3. deploy/local/README.md (the stack and smoke.sh).
-
-Deliverable: every test this plan wrote passes in one run, Awaits-* excepted, and the BothBackends tests pass
-against Java as well; the tests that left Awaits-028 pass on .NET. Branch coverage ≥ 80% over the plan's
-hand-written src/ files. `check.py --module api,tenancy,storage,identity,project,auth,provisioning,repository,execution
---strict` passes and the com.tcms.config.IdempotencyKeyCapTest ledger row is `ported`. ContractRouteTableTests
-reports 027's G1 stub count minus 38 (164 stubbed, 146 ported). The telemetry smoke finds every §4 signal. Status names what is built, what is
-unverified, and plan 029's starting facts (stub count, Awaits-* counts per plan, the run/plan/execution seeds,
-ReportingRollupBinding for 031, check.py's per-module counts).
-
-Gate (this is the last runnable task, so it runs the whole set once more across the plan, in run order):
-  uv run scripts/dotnet-port/inventory.py && uv run scripts/dotnet-port/check.py --module api,tenancy,storage,identity,project,auth,provisioning,repository,execution --strict
-  awk -F'\t' '$1=="com.tcms.config.IdempotencyKeyCapTest"' backend-dotnet/port/ledger.tsv   (→ ported)
-  cd backend-dotnet && dotnet build Tcms.slnx && dotnet format Tcms.slnx --verify-no-changes
-  one `dotnet test tests/Tcms.<P>` per project: ArchitectureTests Server.UnitTests Execution.UnitTests
-  dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Execution.&TestCategory!~Awaits"
-  dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~Review&TestCategory!~Awaits"
-  (cd .. && cp -n .env.example .env && docker compose up -d --build) && TCMS_TEST_TARGET=java dotnet test tests/Tcms.IntegrationTests --filter "(FullyQualifiedName~.Execution.|FullyQualifiedName~Review)&TestCategory=BothBackends"
-  git diff --name-only b53dc0cd HEAD -- backend-dotnet/src     (D12: the merge of 027)
-    → the coverage floor over exactly those files, minus *.g.cs and scaffolded Persistence/ mappings, ≥ 80% branches
-  docker compose -f ../deploy/local/docker-compose.yml up -d
-  OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4317 dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Execution.&TestCategory!~Awaits"
-  ../deploy/local/smoke.sh <a trace id from that run> tcms.execution.runs.created tcms.execution.runs.closed tcms.execution.results.recorded tcms.execution.evidence.size tcms.execution.ingestion.jobs tcms.execution.ingestion.unmatched tcms.execution.schedule.fired
-  docker compose -f ../deploy/local/docker-compose.yml down -v
-  docker compose down (with -v and the .env removed only if this run created them)
-
-Traps:
-- 026 B8's two signals are first emitted here (026 D46, D54): widen the smoke's test filter with
-  `|FullyQualifiedName~ReviewEndpointTests` and check the span `review.transition` (SMOKE_SPANS) and the metric
-  tcms.review.transitions as well.
-- tcms.execution.schedule.fired and execution.schedule.fire are emitted by the firing service itself, so
-  RunScheduleFiringTests' DotnetOnly fires (inside the .Execution. filter) emit both: no job run is needed, and the
-  committed 3-minute initial delay stays as it is (B9).
-- The fix loop: reproduce each failure with the narrowest filter, fix it, rerun only what failed, then the whole
-  set once to close. A failure that moves between runs is an isolation defect fixed in the harness, never retried.
-- A Q test you believe wrong stays red as a dated D<n>; resolve it with the user, never by editing it.
-- `dotnet test` takes one project per call (MSB1008). Run no other plan's tests beyond the Review tests this plan
-  took out of Awaits-028.
-
-Filing duty: G1 is the last task (Documentation task: none). When its prompt block is deleted, it files the plan.
-
-Commit: `chore(dotnet): 028 gated whole (028 G1)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
+Landed: B1, Q1, Q2, Q3, Q4, Q5, B2, B3, B4, B5, B6, B7, B8, B9, G1. No prompt is left.

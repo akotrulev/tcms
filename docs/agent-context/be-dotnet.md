@@ -2,12 +2,12 @@
 # be-dotnet — orientation cache
 
 **Last verified:** 2026-12-18
-**Baseline commit:** plan 028 B9 (queue-committed after `aaf24336`, 028 B8). Plans 025–027 are filed under `docs/plans/implemented/`
+**Baseline commit:** plan 028 G1 (queue-committed after `33d6231e`, 028 B9). Plans 025–028 are filed under `docs/plans/implemented/`
 **Fingerprints (sha256, first 12):** `backend-dotnet/global.json` d0f5d4db736c ·
 `backend-dotnet/Directory.Build.props` dcd495929003 · `backend-dotnet/Directory.Packages.props` cca94558cdf8
 
 Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-dotnet-backend-foundation.md`
-(§4, D5–D18) outrank it; so do `docs/plans/implemented/026-*.md` and `027-*.md` (their Decisions). `backend/` is the Java backend — not this agent's tree.
+(§4, D5–D18) outrank it; so do `docs/plans/implemented/026-*.md`, `027-*.md` and `028-*.md` (their Decisions; 028's `Status:` holds 029's starting facts). `backend/` is the Java backend — not this agent's tree.
 
 ## Version lane
 - .NET SDK 10.0.405 pinned, `rollForward: latestFeature` (`backend-dotnet/global.json`); TFM `net10.0`
@@ -414,7 +414,7 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
 - Plan 027 G1 gate facts: a plan's coverage set is `git diff --name-only <merge of the PREVIOUS plan> HEAD -- backend-dotnet/src` minus `*.g.cs` and files headed "Scaffolded by tools/scaffold.sh"
   (a plan file's own first commit predates the plans before it: 027's literal command listed 026's 376 files, D30). The filter list is built with a `while read` loop writing `+*src/Tcms.X/…;`
   (reportgenerator, `-classfilters:"-System.Text.RegularExpressions.Generated*"`); nine cobertura files merge (seven unit projects + `.Repository.` + `.Project.Review` integration runs, `--no-build`).
-- 027's `Awaits-*` counts at filing: 027 = 0, 028 = 71, 029 = 11 (8 AiProposal `Verifies_*`), 030 = 4; `--filter "TestCategory=Awaits-0NN" --list-tests` counts them. `stubbed 202 of 310` prints from
+- `Awaits-*` results at 028's filing: 029 = 14, 030 = 4, 031 = 12, every other plan 0; count with `--filter "TestCategory=Awaits-0NN" --list-tests 2>/dev/null | grep -c '^    '` (no match still prints a header line). `stubbed 202 of 310` prints from
   `ContractRouteTableTests.Should_AccountForEveryOperation…` (`--logger "console;verbosity=detailed"`).
 - Telemetry smoke (G1): run the filtered `.Repository.` integration set under `OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4317`, wait ~15 s, find a trace with
   `curl -G $G/tempo/api/search --data-urlencode 'q={name="repository.case.write"}'`, then `SMOKE_SPANS="<all spans>" deploy/local/smoke.sh <id> <metrics…>`. The Java `compose` run created
@@ -431,8 +431,11 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
 - A warm rollup has no committed test until 031: to check `RollupFacts`, temporarily bind `Harness/ReportingRollupBinding` to
   the Java `reporting/ExecutionSource` statements through `ExecuteSqlRawAsync` (double the braces), run `RollupAgreement`
   (12/12 at B7), restore the file.
+- 028 G1 gate facts: the coverage set is `git diff --name-only --diff-filter=d b53dc0cd HEAD -- backend-dotnet/src` minus `*.g.cs` and scaffolded files (166), merged from the Execution and Server unit runs and the two filtered integration runs.
+  The telemetry smoke needs no `RunScheduleJob` run: `RunScheduleFiringTests` emit both schedule signals. `deploy/local/smoke.sh span:execution.run.create <metrics…>` needs no trace id.
 
 ## Session log
+- 2026-12-18 · GATE (028 G1) · whole set green first pass (643 unit and architecture, 598 `.Execution.` + 114 review integration, 673 BothBackends on Java); 88.2% branches over 166 files; 164 stubbed; smoke found 10 spans + 8 metrics; no code changed; plan filed.
 - 2026-12-18 · BUILD (028 B9) · run schedules (5 ops), Cronos, firing service and job; 164 stubbed; 712 integration, 547 execution unit; 87.4% branches.
 - 2026-12-18 · BUILD (028 B8) · CI ingestion, four report parsers, automation mappings; 169 stubbed; 666 integration, 478 unit; 88.3% branches.
 - 2026-12-18 · BUILD (028 B7) · plan statistics, case and suite history, the plan list's pass rate and coverage; 176 stubbed; 106 + 495 integration, 372 unit; 86.3% branches.
