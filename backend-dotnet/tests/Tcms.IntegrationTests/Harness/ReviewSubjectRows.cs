@@ -7,7 +7,7 @@ namespace Tcms.IntegrationTests.Harness;
 /// One test row per <see cref="ReviewSubjectType"/> member, computed from the enum, each carrying the category of the
 /// plan that ports its directory until that plan has (plan 026 §3). A member added with no entry here fails the source,
 /// naming it — the edit to a module that cannot see any implementation is what fails. Case and suite carry none since plan
-/// 027 registered their directories.
+/// 027 registered their directories, and plan none since plan 028's Q1.
 /// </summary>
 public sealed class ReviewSubjectRows : IEnumerable<TestCaseData>
 {
@@ -15,7 +15,7 @@ public sealed class ReviewSubjectRows : IEnumerable<TestCaseData>
     {
         [ReviewSubjectType.Case] = null,
         [ReviewSubjectType.Suite] = null,
-        [ReviewSubjectType.Plan] = "Awaits-028",
+        [ReviewSubjectType.Plan] = null,
         [ReviewSubjectType.Doc] = "Awaits-029",
     };
 

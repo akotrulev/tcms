@@ -347,6 +347,31 @@ public sealed class CaseClient(ApiClient api, string token)
         return ApiClient.Deserialize<BulkResult>(response);
     }
 
+    /// <summary><c>GET …/cases/{caseId}/history</c> with the query parameters given (plan 028 B7).</summary>
+    public Task<RestResponse> HistoryRawAsync(
+        Guid projectId, Guid caseId, CancellationToken cancellationToken, params (string Name, string Value)[] parameters)
+    {
+        var request = new RestRequest($"/api/v1/projects/{projectId:D}/cases/{caseId:D}/history");
+        foreach (var (name, value) in parameters)
+        {
+            request.AddQueryParameter(name, value);
+        }
+
+        return api.ExecuteAsync(Authorized(request), cancellationToken);
+    }
+
+    public async Task<CaseHistoryDto> HistoryAsync(
+        Guid projectId,
+        Guid caseId,
+        HttpStatusCode expected,
+        CancellationToken cancellationToken,
+        params (string Name, string Value)[] parameters)
+    {
+        var response = await HistoryRawAsync(projectId, caseId, cancellationToken, parameters);
+        Assert.That(response.StatusCode, Is.EqualTo(expected), $"GET /api/v1/projects/{projectId}/cases/{caseId}/history: {response.Content}");
+        return ApiClient.Deserialize<CaseHistoryDto>(response);
+    }
+
     private RestRequest Authorized(RestRequest request) =>
         token.Length > 0 ? request.AddHeader("Authorization", $"Bearer {token}") : request;
 }

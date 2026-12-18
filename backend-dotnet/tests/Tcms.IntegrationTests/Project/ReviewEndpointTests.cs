@@ -27,18 +27,16 @@ namespace Tcms.IntegrationTests.Project;
 /// <c>TC-2</c>; Acme and Umbra each hold a team called QA.
 /// </para>
 /// <para>
-/// A review opens only through its subject's ladder, which belongs to a later plan (plan 026 §2, D3): a test whose
-/// subject is a plan is <c>Awaits-028</c>. Plan 027's Q1 removed the category of the suite and case ones: they are
-/// red on <c>501</c> until the suite status and the bulk move are ported. Plans are created through
-/// <c>POST /plans</c>, as the Java created them, so their shape is never a fixture's opinion.
+/// A review opens only through its subject's ladder, which belongs to a later plan (plan 026 §2, D3): until that
+/// ladder was due, its tests carried the plan's awaiting category. Plan 027's Q1 removed the suite and case ones and
+/// plan 028's Q1 the plan ones, which are red on <c>501</c> until the plan create and status moves are ported. Plans
+/// are created through <c>POST /plans</c>, as the Java created them, so their shape is never a fixture's opinion.
 /// </para>
 /// </remarks>
 [TestFixture]
 [Category("BothBackends")]
 public sealed partial class ReviewEndpointTests : BothBackendsTest
 {
-    private const string Awaits028 = "Awaits-028";
-
     private Guid acme;
     private Guid umbra;
     private Guid acmeBanking;
@@ -104,7 +102,6 @@ public sealed partial class ReviewEndpointTests : BothBackendsTest
     }
 
     [Test]
-    [Category(Awaits028)]
     public async Task Ladders_Should_OpenAReviewPinnedToTheSubmittedVersion_When_APlanIsSubmitted()
     {
         var plan = await Banking.PlanAsync(lead, "Release 4.3");
@@ -123,7 +120,6 @@ public sealed partial class ReviewEndpointTests : BothBackendsTest
     }
 
     [Test]
-    [Category(Awaits028)]
     public async Task Ladders_Should_CloseItNameTheSignerAndWriteTheApproval_When_ThePlanIsApproved()
     {
         var plan = await Banking.PlanAsync(lead, "Release 4.4");
@@ -143,7 +139,6 @@ public sealed partial class ReviewEndpointTests : BothBackendsTest
     }
 
     [Test]
-    [Category(Awaits028)]
     public async Task Ladders_Should_RecordAWithdrawalWithNoVerdict_When_TheSubmitterTakesItBack()
     {
         var plan = await Banking.PlanAsync(engineer, "Release 4.5");
@@ -160,7 +155,6 @@ public sealed partial class ReviewEndpointTests : BothBackendsTest
     }
 
     [Test]
-    [Category(Awaits028)]
     public async Task Ladders_Should_RecordARejectionWithItsVerdict_When_SomebodyElseSendsItBack()
     {
         var plan = await Banking.PlanAsync(engineer, "Release 4.6");
@@ -179,7 +173,6 @@ public sealed partial class ReviewEndpointTests : BothBackendsTest
     }
 
     [Test]
-    [Category(Awaits028)]
     public async Task Ladders_Should_WriteNothing_When_AMoveNeverTouchesReview()
     {
         var plan = await Banking.PlanAsync(lead, "Release 4.7");
@@ -190,7 +183,6 @@ public sealed partial class ReviewEndpointTests : BothBackendsTest
     }
 
     [Test]
-    [Category(Awaits028)]
     public async Task Ladders_Should_OpenASecondReviewWithOnlyOneOpen_When_ThePlanIsResubmitted()
     {
         var plan = await Banking.PlanAsync(lead, "Release 4.8");
@@ -244,7 +236,6 @@ public sealed partial class ReviewEndpointTests : BothBackendsTest
     }
 
     [Test]
-    [Category(Awaits028)]
     public async Task Ladders_Should_KeepTheSubmittedVersion_When_ThePlanIsEditedInReview()
     {
         var plan = await Banking.PlanAsync(lead, "Release 4.9");

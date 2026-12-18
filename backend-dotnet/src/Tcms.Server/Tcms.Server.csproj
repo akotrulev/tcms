@@ -4,6 +4,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../Tcms.Auth/Tcms.Auth.csproj" />
+    <ProjectReference Include="../Tcms.Execution/Tcms.Execution.csproj" />
     <ProjectReference Include="../Tcms.Http/Tcms.Http.csproj" />
     <ProjectReference Include="../Tcms.Identity/Tcms.Identity.csproj" />
     <ProjectReference Include="../Tcms.Project/Tcms.Project.csproj" />

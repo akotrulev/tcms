@@ -20,13 +20,19 @@
     //  - `ToTable("<table>")` and `HasColumnName("<column>")` always, whether or not EF's convention
     //    would arrive at the same name; database comments are not repeated into the model;
     //  - a `lock_version` column is the concurrency token (the Java `@Version`); the behaviour partial
-    //    increments it;
+    //    increments it. A table in `unversionedTables` below has the column and no token, because its Java
+    //    entity leaves `@Version` off on purpose (plan 028 D6): two testers recording results in one run must
+    //    not collide on the run (`TestRun.java`), and a step row is written only under its execution's lock
+    //    (`StepOutcome.java`);
     //  - foreign keys are relationships without navigations — `HasOne<T>().WithMany()` — and exist only
     //    between tables scaffolded in the same run, so only within the module;
     //  - the configuration is `internal`: `TcmsDbContext` finds it through `RegisterModule(Assembly)`.
     var services = (IServiceProvider)Host;
     var annotationCodeGenerator = services.GetRequiredService<IAnnotationCodeGenerator>();
     var code = services.GetRequiredService<ICSharpHelper>();
+
+    var unversionedTables = new[] { "step_result", "test_run" };
+    var hasToken = !unversionedTables.Contains(EntityType.GetTableName());
 
     var usings = new List<string>
     {
@@ -104,7 +110,7 @@
 #>
 
         builder.Property(e => e.<#= property.Name #>)
-            .HasColumnName(<#= code.Literal(property.GetColumnName()) #>)<#= chain #><#= property.GetColumnName() == "lock_version" ? "\n            .IsConcurrencyToken()" : "" #>;
+            .HasColumnName(<#= code.Literal(property.GetColumnName()) #>)<#= chain #><#= hasToken && property.GetColumnName() == "lock_version" ? "\n            .IsConcurrencyToken()" : "" #>;
 <#
     }
 

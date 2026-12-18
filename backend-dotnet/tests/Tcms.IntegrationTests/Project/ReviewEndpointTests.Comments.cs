@@ -8,7 +8,6 @@ namespace Tcms.IntegrationTests.Project;
 public sealed partial class ReviewEndpointTests
 {
     [Test]
-    [Category(Awaits028)]
     public async Task Comments_Should_LetAViewerComment_When_TheReviewIsOfAPlan()
     {
         var review = await Banking.OpenPlanReviewAsync(lead);
@@ -26,7 +25,6 @@ public sealed partial class ReviewEndpointTests
     }
 
     [Test]
-    [Category(Awaits028)]
     public async Task Comments_Should_HangTheReplyUnderItsRoot_When_ARootIsAnswered()
     {
         var review = await Banking.OpenPlanReviewAsync(lead);
@@ -45,7 +43,6 @@ public sealed partial class ReviewEndpointTests
     }
 
     [Test]
-    [Category(Awaits028)]
     public async Task Comments_Should_RefuseTheParentAndWriteNothing_When_ItIsAReply()
     {
         var review = await Banking.OpenPlanReviewAsync(lead);
@@ -66,7 +63,6 @@ public sealed partial class ReviewEndpointTests
     }
 
     [Test]
-    [Category(Awaits028)]
     public async Task Comments_Should_RefuseTheParentAndStoreNothing_When_ItBelongsToAnotherReview()
     {
         var mine = await Banking.OpenPlanReviewAsync(lead);
@@ -89,7 +85,6 @@ public sealed partial class ReviewEndpointTests
     }
 
     [Test]
-    [Category(Awaits028)]
     public async Task Comments_Should_RefuseTheBodyAndWriteNothing_When_ItIsBlank()
     {
         var review = await Banking.OpenPlanReviewAsync(lead);
@@ -106,7 +101,6 @@ public sealed partial class ReviewEndpointTests
     }
 
     [Test]
-    [Category(Awaits028)]
     public async Task Comments_Should_RefuseTheBody_When_ItIsPastTheLengthBound()
     {
         var review = await Banking.OpenPlanReviewAsync(lead);
@@ -118,7 +112,6 @@ public sealed partial class ReviewEndpointTests
     }
 
     [Test]
-    [Category(Awaits028)]
     public async Task Comments_Should_Refuse409WithTheVerdictsSentence_When_TheReviewHasClosed()
     {
         var plan = await Banking.PlanAsync(lead, "Release 6.1");
@@ -138,7 +131,6 @@ public sealed partial class ReviewEndpointTests
     }
 
     [Test]
-    [Category(Awaits028)]
     public async Task Comments_Should_NameWhoResolvedIt_When_AnEngineerResolvesAThread()
     {
         var review = await Banking.OpenPlanReviewAsync(lead);
@@ -156,7 +148,6 @@ public sealed partial class ReviewEndpointTests
     }
 
     [Test]
-    [Category(Awaits028)]
     public async Task Comments_Should_Refuse403_When_AViewerResolvesTheirOwnRemark()
     {
         var review = await Banking.OpenPlanReviewAsync(lead);
@@ -170,7 +161,6 @@ public sealed partial class ReviewEndpointTests
     }
 
     [Test]
-    [Category(Awaits028)]
     public async Task Comments_Should_RefuseTheResolution_When_TheCommentIsAReply()
     {
         var review = await Banking.OpenPlanReviewAsync(lead);
@@ -191,7 +181,6 @@ public sealed partial class ReviewEndpointTests
     }
 
     [Test]
-    [Category(Awaits028)]
     public async Task Comments_Should_ClearBothColumns_When_AThreadIsReopened()
     {
         var review = await Banking.OpenPlanReviewAsync(lead);
@@ -210,7 +199,6 @@ public sealed partial class ReviewEndpointTests
     }
 
     [Test]
-    [Category(Awaits028)]
     public async Task Comments_Should_RestampNothing_When_AResolvedThreadIsResolvedAgain()
     {
         var review = await Banking.OpenPlanReviewAsync(lead);
@@ -230,7 +218,6 @@ public sealed partial class ReviewEndpointTests
     }
 
     [Test]
-    [Category(Awaits028)]
     public async Task Comments_Should_RefuseTheResolution_When_ResolvedIsAbsent()
     {
         var review = await Banking.OpenPlanReviewAsync(lead);
@@ -244,7 +231,6 @@ public sealed partial class ReviewEndpointTests
     }
 
     [Test]
-    [Category(Awaits028)]
     public async Task Comments_Should_Answer404AndResolveNothing_When_TheCommentBelongsToAnotherReview()
     {
         var mine = await Banking.OpenPlanReviewAsync(lead);
@@ -259,7 +245,6 @@ public sealed partial class ReviewEndpointTests
     }
 
     [Test]
-    [Category(Awaits028)]
     public async Task Comments_Should_Answer404_When_TheCommentIdNamesNothing()
     {
         var review = await Banking.OpenPlanReviewAsync(lead);
@@ -270,7 +255,6 @@ public sealed partial class ReviewEndpointTests
     }
 
     [Test]
-    [Category(Awaits028)]
     public async Task Comments_Should_Answer404AndWriteNothing_When_TheMemberHoldsNoGrant()
     {
         var review = await Banking.OpenPlanReviewAsync(lead);

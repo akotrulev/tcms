@@ -1,13 +1,13 @@
 <!-- orientation-cache v1 -->
 # be-dotnet — orientation cache
 
-**Last verified:** 2026-12-17
-**Baseline commit:** `20d7e048` (plan 027 B8) + plan 027 G1 (queue-committed after it; no code changed). Plan 027 is filed under `docs/plans/implemented/`
+**Last verified:** 2026-12-18
+**Baseline commit:** plan 028 G1 (queue-committed after `33d6231e`, 028 B9). Plans 025–028 are filed under `docs/plans/implemented/`
 **Fingerprints (sha256, first 12):** `backend-dotnet/global.json` d0f5d4db736c ·
-`backend-dotnet/Directory.Build.props` dcd495929003 · `backend-dotnet/Directory.Packages.props` 89a8e06756e6
+`backend-dotnet/Directory.Build.props` dcd495929003 · `backend-dotnet/Directory.Packages.props` cca94558cdf8
 
 Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-dotnet-backend-foundation.md`
-(§4, D5–D18) outrank it; so do `docs/plans/implemented/026-*.md` and `027-*.md` (their Decisions). `backend/` is the Java backend — not this agent's tree.
+(§4, D5–D18) outrank it; so do `docs/plans/implemented/026-*.md`, `027-*.md` and `028-*.md` (their Decisions; 028's `Status:` holds 029's starting facts). `backend/` is the Java backend — not this agent's tree.
 
 ## Version lane
 - .NET SDK 10.0.405 pinned, `rollForward: latestFeature` (`backend-dotnet/global.json`); TFM `net10.0`
@@ -27,6 +27,7 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   (Tcms.Auth). **Not System.DirectoryServices.Protocols** (plan 026 D31): its macOS libldap cannot be told to trust a
   configured CA for LDAPS; Novell's managed `SslStream` path takes a validation callback.
 - 026 B5: `MailKit` 5.1.1 (Tcms.Identity), beside the existing `MimeKit` 5.1.1 pin.
+- 028 B9: `Cronos` 0.13.0 (Tcms.Execution).
 
 ## Build, run & test (from `backend-dotnet/`)
 - `dotnet build Tcms.slnx` — warnings are errors; `dotnet format Tcms.slnx --verify-no-changes`.
@@ -224,6 +225,66 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
     `CaseHealthJob` creates its `PeriodicTimer` (2 min, then `Interval` 1 h set before each pass) in `StartAsync`, because .NET 10 starts `ExecuteAsync` off-thread; it calls `ICaseHealthPass` (`CaseHealthPass` = `CompanyJobScope.ForEachCompanyAsync`), the seam a unit test fakes.
   - Dashboard: `DashboardService` (pure statics `Health`, `Lifecycle`, `CoverageOf`, `FeatureLabels`), `DashboardTallies` (LINQ subqueries over `CaseSpecifications.Matching`), `DashboardEndpoints`. Contract `DashboardTile.Filter`/`Segments.Filter` are `object`: the service gives `Dictionary<string, object>`; `RecentActivity.Date` is a midnight-UTC `DateTimeOffset` the generated converter writes as `yyyy-MM-dd`.
   - Unit tests `RepositoryServices.Build(IConfiguration?)`; `Tcms.Repository.UnitTests` references the TimeProvider.Testing package. `CaseHealthBinding.Thresholds` (integration harness) reads `IOptions<CaseHealthOptions>`.
+- Plan 028 B1: `src/Tcms.Execution` (→ Http, Tenancy, Storage, Identity, Project; not a leaf), `AddTcmsExecution()` (027 D11's
+  naming, 028 D9) in `TcmsApp` after `AddTcmsRepository`; not in `ProvisioningVerb`. 12 scaffolded tables, all `ICompanyOwned`,
+  no behaviour yet; `step_result` → `StepOutcome`; `TestRun`/`StepOutcome` have `LockVersion` with no token.
+  Entity names collide with `Tcms.Http.Contract` (`TestPlan`, `TestRun`, `TestExecution`, `Evidence`, `DefectLink`,
+  `Configuration`, `IngestionJob`, `RunSchedule`): alias one. `Tcms.Execution.UnitTests` has `ExecutionServices.Build()`
+  (tenancy + execution only). Gate shape for this module: 028 D10 (own `ProjectScope` over `IProjectAccess`, B2 creates it).
+- Plan 028 B2, `src/Tcms.Execution/`: `ICaseFacts`/`CaseFacts` (the only reads of `repository`'s tables: `SqlQueryRaw` + `NpgsqlParameter`,
+  the Java SQL with `= ANY(@x)`, no company predicate; records in `CaseFactsRecords.cs`, snapshot parsing in `PinnedSnapshot`), internal
+  `ProjectScope` (`IsVisibleAsync`, `WriteGateAsync`, `Holds…Async`), `ConfigurationService.OfAsync`, `PlanReviewSubjects`, `PlanRunGateImpact`,
+  `ExecutionTelemetry` (span `execution.plan.create`), `FieldErrors`. `Plans/` (namespace `Tcms.Execution.Plans`): `MapPlanEndpoints()`,
+  `PlanCreateService` (`ReplayOfAsync`/`WriteAsync`), `PlanService.ViewOfAsync`, one `PlanWrite` family, pure `PlanEdit`/`PlanScope`/
+  `PlanCriteria`/`PlanSnapshot`/`PlanViews`. Entity aliases: `TestPlanRow` for the entity beside `Http.Contract.TestPlan`.
+  `ExecutionServices.Build()` substitutes `IProjectAccess`. A request body with strings the contract makes enums is an internal nullable record
+  (`PlanWriteBody`). `Tcms.Server.UnitTests/IdempotencyKeyCapTests` reads source text: spell a cap `const int MaxIdempotencyKey = 200;`.
+- Plan 028 B3, `Plans/`: `PlanUpdateService`, `PlanCloneService` (→ `PlanCreateService.WriteAsync(…, clonedFrom, ct)`),
+  `PlanStatusService`, `PlanArchiveService`, `PlanDeleteService`, pure `PlanLifecycle` (keys, moves, `ReviewStanding`);
+  `PlanWrite.RefusedBy(gate)` / `OrStaleAsync` (race on `lock_version` → `Stale`), `PlanRows.LivePlanAsync` (tracked),
+  module-level `IfMatch.TryParse`. Entity mutators in `TestPlan.Behaviour.cs` bump `LockVersion` once per write.
+  `ExecutionServices.Build()` substitutes `IReviewLadder` too. A plan move is the first caller of `IReviewLadder` outside
+  `repository`, so the 026 review tests' plan subjects are green.
+- Plan 028 B4, `Runs/` (namespace `Tcms.Execution.Runs`): `MapRunEndpoints()` (B5 adds the execution routes), `RunService`
+  (`ViewOfAsync`), `RunCreateService.CreateAsync(…, clonedFrom, ct)` (manual door only), `RunCloneService`, `RunStatusService`, pure
+  `RunEdit`/`RunLifecycle`/`ApprovalGating`/`RunScopeDocument`, `RunWrite`, `RunRows` (`db.LiveRuns`, `db.StartIfNotStartedAsync`).
+  Module root: `ExecutionViews` (`RenderAsync`, static `Tally`), `ResultStatuses`, `ExecutionPeople`, `Instant.Of`,
+  `MapConfigurationEndpoints()`. `ExecutionServices.Build()` also substitutes `IPeopleDirectory` and `ICompanyMembershipRepository`;
+  `Runs/TestIds.Of(n)` there (`Guid.NewGuid` is banned). Project settings from `execution`: `db.Set<Tcms.Project.Persistence.ProjectSettings>()`
+  → `ToSettings()`, else `Defaults`.
+- Plan 028 B5, `Executions/` (namespace `Tcms.Execution.Executions`): `ExecutionService` (find, record), `ExecutionAssignmentService`,
+  `ExecutionBulkAssignService`, `ExecutionTargets` (the one reading of a `…/executions/{id}` path), pure `ResultRules`/`BulkAssignRules`,
+  outcome `ExecutionWrite`; routes in `Runs/RunEndpoints.Executions.cs`; the one-execution view is `ExecutionViews.DetailAsync`
+  (evidence read by B6's `EvidenceViews`). Verdict writers: `TestExecution.Record`/`AssignTo` (bump `LockVersion`), `StepOutcome.Record`/`Amend`.
+  `AuditEvent.PartOf(operationId)` marks a bulk row. `RunLifecycle.ClosedMessage`. Counter `tcms.execution.results.recorded{source}`,
+  span `execution.result.record`. The contract's `durationMs` response is int32: keep a stored one `<= int.MaxValue`.
+- Plan 028 B6: `Attachments/` (namespace `Tcms.Execution.Attachments`: `MapEvidenceEndpoints(StorageOptions)`, `EvidenceService`,
+  `EvidenceViews.OfExecutionAsync`) and `Defects/` (`MapDefectLinkEndpoints()`, `DefectLinkService`, pure `DefectLinkRules`,
+  `DefectLinkViews.Of`, `TrackerDefectLinkBackstop` over `integration.tracker_issue_created`, the module's first outbox
+  handler). `evidence.attachment_id` is a database key not in the model: save the attachment first, remove the evidence first.
+  Span `execution.evidence.attach`, histogram `tcms.execution.evidence.size`. `ExecutionServices.Build()` also substitutes
+  `IAttachmentStore` and `ITrackerBindingDirectory`.
+- Plan 028 B7: `Statistics/` (namespace `Tcms.Execution.Statistics`: `PlanStatisticsService` = `IPlanStatistics`, pure
+  `PlanAggregation`, `PlanListStatistics`/`PlanMeasures` behind `PlanViews.Render`, `RollupFacts` = the only reads of
+  `reporting`'s tables) and `History/` (`CaseHistoryService` + `CaseHistorySummaries`, `SuiteHistoryService` = `ISuiteHistory`
+  + `SuiteTallies`, `VersionMarkerViews`). Module root `QueryChoice` (an enum query parameter with a named `400`);
+  `ExecutionViews.KindOf` and the two `Tally`s are the one status-to-bucket arithmetic.
+- Plan 028 B8: `Ingestion/` (namespace `Tcms.Execution.Ingestion`: `MapIngestionEndpoints()`, `IngestionService`,
+  `IngestionReadService`, `AutomationMatcher`, pure `IngestionEdit`/`IngestionRules`/`MatchLadder`/`IngestionPayload`; four
+  `IReportParser`s behind the singleton `ReportParsers`; `ReportXml`/`ReportJson` are the only parses) and `Mappings/`
+  (`MapAutomationMappingEndpoints()`, `AutomationMappingService`). `RunCreateService.CreateIngestedAsync` writes in the
+  caller's transaction (`CurrentTransaction` null = it opens its own); its counter goes through `AfterCommit`.
+  `ResultStatuses.InOrderAsync` is position-then-name. Spans `execution.ingestion.ingest`, `execution.report.parse`;
+  counters `tcms.execution.ingestion.jobs{format,outcome}`, `…ingestion.unmatched`. `ExecutionServices.Build()` also
+  substitutes `IRawReportStore`. The unit project links the Java's `gherkin/import/report.json`.
+- Plan 028 B9: `Schedules/` (namespace `Tcms.Execution.Schedules`: `MapRunScheduleEndpoints()`, `RunScheduleService`,
+  `RunScheduleFiring` = `IRunScheduleFiring`, pure `CronSchedule` (Cronos; differences from Spring = plan 028 D33) and
+  `RunScheduleEdit`, `RunScheduleJob` → `IRunSchedulePass` = `RunSchedulePass` (`CompanyJobScope` + one `ChildScopes`
+  scope per fire), `Tcms:RunSchedule:Enabled`). `RunCreateService.CreateScheduledAsync` is the third door. Span
+  `execution.schedule.fire`, counter `tcms.execution.schedule.fired{outcome}`, both emitted by the firing service.
+  `execution` has no `Pending` port and no pending ledger row. Reuse for a timed job: `RunScheduleJob` (options read in
+  `StartAsync`, timer created there). To drive an internal job pass once, a throwaway integration test resolves it by
+  reflection from `Suite.App!.Services`.
 - `tools/Tcms.ContractGen` (console); `tools/Tcms.Scaffold` + `tools/scaffold.sh` (B4, below); tests: `Tcms.ContractGen.Tests`, `Tcms.ArchitectureTests`,
   `Tcms.Http.UnitTests`, `Tcms.Server.UnitTests`, `Tcms.Tenancy.UnitTests`, `Tcms.Storage.UnitTests` (B6).
 - `backend-dotnet/port/` and `scripts/dotnet-port/` belong to T1 (`tooling-engineer`).
@@ -283,12 +344,15 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   sealed partial, private ctor, private setters, no navigations (FKs as `HasOne<T>().WithMany()`),
   `ICompanyOwned` iff the table has FORCE RLS (pg_class, read by scaffold.sh into `TCMS_SCAFFOLD_RLS_TABLES`) **and**
   `company_id uuid NOT NULL` (plan 026 D10 — `membership_invitation`, `api_token_lookup`, `sso_login_attempt` are not), arrays as `IReadOnlyList<T>`, `lock_version` →
-  concurrency token. A Java name that differs from EF's singular table name → `TcmsPluralizer.JavaNames`
-  (`Outbox` → `OutboxEntry`, `ProjectRepository` → `ProjectRepo`, `ProjectSettings` → `ProjectSettings`). Status/enum
+  concurrency token, except the tables in `unversionedTables` in `EntityTypeConfiguration.t4` (028 D6, D18). A Java name that differs from EF's singular table name → `TcmsPluralizer.JavaNames`
+  (`Outbox` → `OutboxEntry`, `ProjectRepository` → `ProjectRepo`, `StepResult` → `StepOutcome`, `ProjectSettings` → `ProjectSettings`). Status/enum
   columns scaffold as `string`. `TcmsModelTests` (Server.UnitTests) pins the host's exact table and filtered-table sets:
   scaffolding a table means editing it. `scaffold.sh` under zsh: pass tables as separate words (`${=var}`), not one string.
 
 ## Known unknowns
+- **A client string in a response header must be ASCII on Kestrel**, else `500`; `TestServer` does not check, so no integration
+  test sees it (028 D28 (2)). `EvidenceEndpoints.Disposition` is the safe form; `CaseAttachmentEndpoints.ContentAsync` (027) still
+  has the unsafe one.
 - A fresh worktree needs `dotnet restore tools/Tcms.Scaffold` before `tools/scaffold.sh` (NETSDK1004 otherwise). `scaffold.sh` builds
   `Tcms.Server`, so the module's `Add…` call and `using` must compile before the first scaffold run.
 - `TcmsModelTests` (Server.UnitTests) must list each module's tables twice: all tables, and the company-filtered ones.
@@ -350,13 +414,33 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
 - Plan 027 G1 gate facts: a plan's coverage set is `git diff --name-only <merge of the PREVIOUS plan> HEAD -- backend-dotnet/src` minus `*.g.cs` and files headed "Scaffolded by tools/scaffold.sh"
   (a plan file's own first commit predates the plans before it: 027's literal command listed 026's 376 files, D30). The filter list is built with a `while read` loop writing `+*src/Tcms.X/…;`
   (reportgenerator, `-classfilters:"-System.Text.RegularExpressions.Generated*"`); nine cobertura files merge (seven unit projects + `.Repository.` + `.Project.Review` integration runs, `--no-build`).
-- 027's `Awaits-*` counts at filing: 027 = 0, 028 = 71, 029 = 11 (8 AiProposal `Verifies_*`), 030 = 4; `--filter "TestCategory=Awaits-0NN" --list-tests` counts them. `stubbed 202 of 310` prints from
+- `Awaits-*` results at 028's filing: 029 = 14, 030 = 4, 031 = 12, every other plan 0; count with `--filter "TestCategory=Awaits-0NN" --list-tests 2>/dev/null | grep -c '^    '` (no match still prints a header line). `stubbed 202 of 310` prints from
   `ContractRouteTableTests.Should_AccountForEveryOperation…` (`--logger "console;verbosity=detailed"`).
 - Telemetry smoke (G1): run the filtered `.Repository.` integration set under `OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4317`, wait ~15 s, find a trace with
   `curl -G $G/tempo/api/search --data-urlencode 'q={name="repository.case.write"}'`, then `SMOKE_SPANS="<all spans>" deploy/local/smoke.sh <id> <metrics…>`. The Java `compose` run created
   `tcms_pgdata`/`tcms_tcmsblobs` (check `docker volume ls | grep ^tcms` first; a run that finds none created them and may `down -v`).
 
+- A `Tcms.IntegrationTests` run once failed two fixtures' `OneTimeSetUp` with "The migrator failed … operation has timed out"
+  (Testcontainers start under load); the same command passed on the next run.
+- Q3's nested fixtures filter as `FullyQualifiedName~ExecutionEndpointTests+Runs` (`+`, not `.`).
+- A whole integration run red in `OneTimeSetUp` with `ResourceReaperException: Initialization has been cancelled` (every test
+  ~1 min) is Testcontainers' cleanup container failing to start, not the code: the same command passed on the next run (028 B5).
+
+- Nullable analysis reads `Assert.That(x.Equals((T?)null), …)` as a null test of `x`: a later `x.Member` in the lambda is CS8602.
+
+- A warm rollup has no committed test until 031: to check `RollupFacts`, temporarily bind `Harness/ReportingRollupBinding` to
+  the Java `reporting/ExecutionSource` statements through `ExecuteSqlRawAsync` (double the braces), run `RollupAgreement`
+  (12/12 at B7), restore the file.
+- 028 G1 gate facts: the coverage set is `git diff --name-only --diff-filter=d b53dc0cd HEAD -- backend-dotnet/src` minus `*.g.cs` and scaffolded files (166), merged from the Execution and Server unit runs and the two filtered integration runs.
+  The telemetry smoke needs no `RunScheduleJob` run: `RunScheduleFiringTests` emit both schedule signals. `deploy/local/smoke.sh span:execution.run.create <metrics…>` needs no trace id.
+
 ## Session log
+- 2026-12-18 · GATE (028 G1) · whole set green first pass (643 unit and architecture, 598 `.Execution.` + 114 review integration, 673 BothBackends on Java); 88.2% branches over 166 files; 164 stubbed; smoke found 10 spans + 8 metrics; no code changed; plan filed.
+- 2026-12-18 · BUILD (028 B9) · run schedules (5 ops), Cronos, firing service and job; 164 stubbed; 712 integration, 547 execution unit; 87.4% branches.
+- 2026-12-18 · BUILD (028 B8) · CI ingestion, four report parsers, automation mappings; 169 stubbed; 666 integration, 478 unit; 88.3% branches.
+- 2026-12-18 · BUILD (028 B7) · plan statistics, case and suite history, the plan list's pass rate and coverage; 176 stubbed; 106 + 495 integration, 372 unit; 86.3% branches.
+- 2026-12-18 · BUILD (028 B6) · evidence attach/download/delete, defect link/unlink, tracker backstop; 179 stubbed; 129 + 365 integration, 295 unit; 83.1% branches.
+- 2026-12-18 · BUILD (028 B3) · plan edit, status, clone, archive, delete; 194 stubbed; B3 classes 93/93, Review 160 filter green; 143 unit tests; 93% branches.
 - 2026-12-16 · BUILD (025 B1) · created the solution, analyzers, ContractGen and the two test projects.
 - 2026-12-16 · BUILD (025 B2) · error envelope, JSON, ids, health, verbs, 310 contract stubs; two test projects.
 - 2026-12-16 · BUILD (025 B3) · migrator + migrate verb, Tcms.Tenancy (context, DbContext, interceptor, B5 stubs), DB health check.
@@ -383,3 +467,7 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
 - 2026-12-17 · BUILD (027 B7) · Gherkin parse, render, `.feature` view and import (4 ops, `Features/`, `WriteTransaction`, `Gherkin` 43.1.1, D28); CaseGherkin + FeatureImport 61/61 first run, gate filter 870/870, 641 unit tests; 82.9% branches over B7's files (`GherkinBackfill` orchestration untested until 033); 43 ledger rows moved off pending.
 - 2026-12-17 · BUILD (027 B8) · case health (recompute + seven SQL fact sources, hourly job, two outbox handlers under `Tcms:CaseHealth:Enabled`, options) and the dashboard (1 op, 202 stubbed left); Q7 146/146 first run, gate filter 1016/1016, 696 unit tests; 91.1% branches over B8's files; repository ledger 0 pending (D29).
 - 2026-12-17 · GATE (027 G1) · whole set green first pass (1,150 unit, 1,016 `.Repository.` + 31 review integration, 910 BothBackends on Java); 86.4% branches over 160 files (D30); stubbed 202 of 310; smoke found 9 spans + 7 metrics; no code changed; plan filed.
+- 2026-12-18 · BUILD (028 B1) · Tcms.Execution + unit project, 12 tables scaffolded, no-token table list in the template; 22 unit tests; 027's contradictions recorded as 028 D9–D18.
+- 2026-12-18 · BUILD (028 B2) · plan create/list/detail, `CaseFacts` (18 queries), plan review ports, idempotency-cap check; 199 stubbed; PlanCreate 42/42, 69 Review reds wait on B3; 90 unit tests; 85.5% branches.
+- 2026-12-18 · BUILD (028 B4) · runs (list, create, detail, clone, status), approval gate, configurations, `run_completed`; 188 stubbed; run classes 90/93 (3 wait on B5), plan+Review 253/253, 225 unit tests; 89% branches.
+- 2026-12-18 · BUILD (028 B5) · execution read/record/assign/bulk assign; 184 stubbed; B5 filter 113/113, plan+run+Review 346/346, 252 unit tests; 83.1% branches.

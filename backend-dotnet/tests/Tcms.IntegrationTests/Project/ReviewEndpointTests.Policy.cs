@@ -15,7 +15,6 @@ public sealed partial class ReviewEndpointTests
         new() { ReviewEnabledPlan = true, AuthorMayApproveOwnWork = true, EditAfterApproval = "RE_REVIEW" };
 
     [Test]
-    [Category(Awaits028)]
     public async Task OptIn_Should_OpenNoReview_When_ReviewIsOffAndAPlanIsSubmitted()
     {
         await Api.Projects(lead).UpdateSettingsAsync(acmeBanking, new ReviewSettingsDto(), HttpStatusCode.OK, Cancellation);
@@ -27,7 +26,6 @@ public sealed partial class ReviewEndpointTests
     }
 
     [Test]
-    [Category(Awaits028)]
     public async Task OptIn_Should_StillMoveTheStatus_When_ReviewIsOff()
     {
         await Api.Projects(lead).UpdateSettingsAsync(acmeBanking, new ReviewSettingsDto(), HttpStatusCode.OK, Cancellation);
@@ -44,7 +42,6 @@ public sealed partial class ReviewEndpointTests
     }
 
     [Test]
-    [Category(Awaits028)]
     public async Task OptIn_Should_LeaveAnOpenReviewOpen_When_ReviewIsSwitchedOff()
     {
         var plan = await Banking.PlanAsync(lead, "Release, mid-flight");
@@ -62,7 +59,6 @@ public sealed partial class ReviewEndpointTests
     }
 
     [Test]
-    [Category(Awaits028)]
     public async Task OptIn_Should_RecordOnlyTheEnabledType_When_OnlyPlansAreReviewed()
     {
         await Api.Projects(lead).UpdateSettingsAsync(acmeBanking, new ReviewSettingsDto { ReviewEnabledPlan = true }, HttpStatusCode.OK, Cancellation);
@@ -81,7 +77,6 @@ public sealed partial class ReviewEndpointTests
     }
 
     [Test]
-    [Category(Awaits028)]
     public async Task AuthorCannotApprove_Should_Refuse409AndLeaveTheReview_When_TheSubmitterApproves()
     {
         await Seed.ReviewSettingsAsync(acme, acmeBanking, 0, false, Cancellation);
@@ -100,7 +95,6 @@ public sealed partial class ReviewEndpointTests
     }
 
     [Test]
-    [Category(Awaits028)]
     public async Task AuthorCannotApprove_Should_LetADifferentPersonApprove_When_TheRuleIsOn()
     {
         await Seed.ReviewSettingsAsync(acme, acmeBanking, 0, false, Cancellation);
@@ -113,7 +107,6 @@ public sealed partial class ReviewEndpointTests
     }
 
     [Test]
-    [Category(Awaits028)]
     public async Task AuthorCannotApprove_Should_LetTheSubmitterApprove_When_TheRuleIsOff()
     {
         var plan = await Banking.PlanAsync(lead, "Release, small team");
@@ -125,7 +118,6 @@ public sealed partial class ReviewEndpointTests
     }
 
     [Test]
-    [Category(Awaits028)]
     public async Task PeerMinimum_Should_RefuseApprovalUntilMet_When_OnePeerIsRequired()
     {
         await Seed.ReviewSettingsAsync(acme, acmeBanking, 1, true, Cancellation);
@@ -147,7 +139,6 @@ public sealed partial class ReviewEndpointTests
     }
 
     [Test]
-    [Category(Awaits028)]
     public async Task PeerMinimum_Should_NotCountTheSubmittersOwnLgtm_When_ThePeerMinimumIsChecked()
     {
         await Seed.ReviewSettingsAsync(acme, acmeBanking, 1, true, Cancellation);
@@ -163,7 +154,6 @@ public sealed partial class ReviewEndpointTests
     }
 
     [Test]
-    [Category(Awaits028)]
     public async Task PeerMinimum_Should_StopCountingAPeer_When_TheirLatestVerdictRequestsChanges()
     {
         await Seed.ReviewSettingsAsync(acme, acmeBanking, 1, true, Cancellation);
@@ -180,7 +170,6 @@ public sealed partial class ReviewEndpointTests
     }
 
     [Test]
-    [Category(Awaits028)]
     public async Task PeerMinimum_Should_GovernByThePinnedCount_When_TheMinimumIsRaisedMidReview()
     {
         var plan = await Banking.PlanAsync(lead, "Release, bar raised later");
@@ -193,7 +182,6 @@ public sealed partial class ReviewEndpointTests
     }
 
     [Test]
-    [Category(Awaits028)]
     public async Task EditAfterApproval_Should_LeaveThePlanApproved_When_ItIsRetained()
     {
         var plan = await Banking.ApprovedPlanAsync(lead, "Release, retained");
@@ -204,7 +192,6 @@ public sealed partial class ReviewEndpointTests
     }
 
     [Test]
-    [Category(Awaits028)]
     public async Task EditAfterApproval_Should_ReturnThePlanToDraftAndKeepTheReview_When_ReReviewIsSet()
     {
         var plan = await Banking.ApprovedPlanAsync(lead, "Release, re-reviewed");
@@ -222,7 +209,6 @@ public sealed partial class ReviewEndpointTests
     }
 
     [Test]
-    [Category(Awaits028)]
     public async Task EditAfterApproval_Should_DemoteThePlan_When_AnEngineerWithEditRightsOnlyEditsIt()
     {
         var plan = await Banking.ApprovedPlanAsync(lead, "Release, engineer edits");
@@ -234,7 +220,6 @@ public sealed partial class ReviewEndpointTests
     }
 
     [Test]
-    [Category(Awaits028)]
     public async Task EditAfterApproval_Should_NotFire_When_ReviewIsOffForPlans()
     {
         var plan = await Banking.ApprovedPlanAsync(lead, "Release, review off later");

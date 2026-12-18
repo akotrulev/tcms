@@ -387,328 +387,328 @@ com.tcms.documentation.PlanFacts.PlanRef	documentation	pending
 com.tcms.documentation.ProposalAcceptedPayload	documentation	pending		
 com.tcms.documentation.ProposalAcceptedPayload.Target	documentation	pending		
 com.tcms.documentation.ReportFacts	documentation	pending		
-com.tcms.execution.AggregationPolicy	execution	pending		
-com.tcms.execution.AllureReportParser	execution	pending		
-com.tcms.execution.ApprovalGating	execution	pending		
-com.tcms.execution.ApprovalGating.Verdict	execution	pending		
-com.tcms.execution.AutomationKeyMapping	execution	pending		
-com.tcms.execution.AutomationKeyMappingRepository	execution	pending		
-com.tcms.execution.AutomationMappingController	execution	pending		
-com.tcms.execution.AutomationMappingRequest	execution	pending		
-com.tcms.execution.AutomationMappingService	execution	pending		
-com.tcms.execution.AutomationMappingService.Outcome	execution	pending		
-com.tcms.execution.AutomationMappingService.Outcome.NotFound	execution	pending		
-com.tcms.execution.AutomationMappingService.Outcome.Forbidden	execution	pending		
-com.tcms.execution.AutomationMappingService.Outcome.Invalid	execution	pending		
-com.tcms.execution.AutomationMappingService.Outcome.Listed	execution	pending		
-com.tcms.execution.AutomationMappingService.Outcome.Confirmed	execution	pending		
-com.tcms.execution.AutomationMappingService.Outcome.Deleted	execution	pending		
-com.tcms.execution.AutomationMappingView	execution	pending		
-com.tcms.execution.AutomationMatcher	execution	pending		
-com.tcms.execution.AutomationMatcher.MatchKind	execution	pending		
-com.tcms.execution.AutomationMatcher.Match	execution	pending		
-com.tcms.execution.CaseFacts	execution	pending		
-com.tcms.execution.CaseFacts.PinnedCase	execution	pending		
-com.tcms.execution.CaseFacts.PinnedStep	execution	pending		
-com.tcms.execution.CaseFacts.ScopedCase	execution	pending		
-com.tcms.execution.CaseFacts.VersionMark	execution	pending		
-com.tcms.execution.CaseHistoryController	execution	pending		
-com.tcms.execution.CaseHistoryService	execution	pending		
-com.tcms.execution.CaseHistoryService.Scope	execution	pending		
-com.tcms.execution.CaseHistoryService.Row	execution	pending		
-com.tcms.execution.CaseHistoryService.Streak	execution	pending		
-com.tcms.execution.CaseHistoryView	execution	pending		
-com.tcms.execution.CaseHistoryView.SummaryView	execution	pending		
-com.tcms.execution.CaseHistoryView.EntryView	execution	pending		
-com.tcms.execution.CaseHistoryView.MarkerView	execution	pending		
-com.tcms.execution.ConditionRefView	execution	pending		
-com.tcms.execution.Configuration	execution	pending		
-com.tcms.execution.ConfigurationController	execution	pending		
-com.tcms.execution.ConfigurationRepository	execution	pending		
-com.tcms.execution.ConfigurationService	execution	pending		
-com.tcms.execution.ConfigurationView	execution	pending		
+com.tcms.execution.AggregationPolicy	execution	generated	Tcms.Http.Contract.AggregationPolicy	(028 B7)
+com.tcms.execution.AllureReportParser	execution	ported	Tcms.Execution.Ingestion.AllureReportParser	(028 B8)
+com.tcms.execution.ApprovalGating	execution	ported	Tcms.Execution.Runs.ApprovalGating	(028 B4)
+com.tcms.execution.ApprovalGating.Verdict	execution	ported	Tcms.Execution.Runs.ApprovalGating.Verdict	(028 B4)
+com.tcms.execution.AutomationKeyMapping	execution	scaffolded	Tcms.Execution.Persistence.AutomationKeyMapping	mapping scaffolded (028 B1); behaviour in AutomationKeyMapping.Behaviour.cs (028 B8)
+com.tcms.execution.AutomationKeyMappingRepository	execution	dropped		its three queries are LINQ in AutomationMatcher and AutomationMappingService (028 B8)
+com.tcms.execution.AutomationMappingController	execution	ported	Tcms.Execution.Mappings.AutomationMappingEndpoints	(028 B8)
+com.tcms.execution.AutomationMappingRequest	execution	ported	Tcms.Execution.Mappings.AutomationMappingBody	nullable members, so a missing one is a field error (028 B8)
+com.tcms.execution.AutomationMappingService	execution	ported	Tcms.Execution.Mappings.AutomationMappingService	(028 B8)
+com.tcms.execution.AutomationMappingService.Outcome	execution	ported	Tcms.Execution.Mappings.AutomationMappingWrite	(028 B8)
+com.tcms.execution.AutomationMappingService.Outcome.NotFound	execution	ported	Tcms.Execution.Mappings.AutomationMappingWrite.NotFound	(028 B8)
+com.tcms.execution.AutomationMappingService.Outcome.Forbidden	execution	ported	Tcms.Execution.Mappings.AutomationMappingWrite.Forbidden	(028 B8)
+com.tcms.execution.AutomationMappingService.Outcome.Invalid	execution	ported	Tcms.Execution.Mappings.AutomationMappingWrite.Invalid	(028 B8)
+com.tcms.execution.AutomationMappingService.Outcome.Listed	execution	ported	Tcms.Execution.Mappings.AutomationMappingWrite.Listed	(028 B8)
+com.tcms.execution.AutomationMappingService.Outcome.Confirmed	execution	ported	Tcms.Execution.Mappings.AutomationMappingWrite.Confirmed	(028 B8)
+com.tcms.execution.AutomationMappingService.Outcome.Deleted	execution	ported	Tcms.Execution.Mappings.AutomationMappingWrite.Deleted	(028 B8)
+com.tcms.execution.AutomationMappingView	execution	generated	Tcms.Http.Contract.AutomationMapping	(028 B8)
+com.tcms.execution.AutomationMatcher	execution	ported	Tcms.Execution.Ingestion.AutomationMatcher	its pure half is MatchLadder (028 B8)
+com.tcms.execution.AutomationMatcher.MatchKind	execution	ported	Tcms.Execution.Ingestion.MatchKinds	(028 B8)
+com.tcms.execution.AutomationMatcher.Match	execution	ported	Tcms.Execution.Ingestion.CaseMatch	(028 B8)
+com.tcms.execution.CaseFacts	execution	ported	Tcms.Execution.CaseFacts	the 18 queries behind ICaseFacts; SQL verbatim, IN (:x) written = ANY(@x) (028 B2)
+com.tcms.execution.CaseFacts.PinnedCase	execution	ported	Tcms.Execution.PinnedCase	(028 B2)
+com.tcms.execution.CaseFacts.PinnedStep	execution	ported	Tcms.Execution.PinnedStep	(028 B2)
+com.tcms.execution.CaseFacts.ScopedCase	execution	ported	Tcms.Execution.ScopedCase	(028 B2)
+com.tcms.execution.CaseFacts.VersionMark	execution	ported	Tcms.Execution.VersionMark	(028 B2)
+com.tcms.execution.CaseHistoryController	execution	ported	Tcms.Execution.History.CaseHistoryEndpoints	(028 B7)
+com.tcms.execution.CaseHistoryService	execution	ported	Tcms.Execution.History.CaseHistoryService	the figures are CaseHistorySummaries (028 B7)
+com.tcms.execution.CaseHistoryService.Scope	execution	ported	Tcms.Execution.History.CaseHistoryScope	(028 B7)
+com.tcms.execution.CaseHistoryService.Row	execution	ported	Tcms.Execution.History.CaseResult	(028 B7)
+com.tcms.execution.CaseHistoryService.Streak	execution	dropped		(028 B7) the streak is its first CaseResult
+com.tcms.execution.CaseHistoryView	execution	ported	Tcms.Execution.History.CaseHistoryResponse	the contract declares it inline (028 B7)
+com.tcms.execution.CaseHistoryView.SummaryView	execution	generated	Tcms.Http.Contract.CaseHistorySummary	(028 B7)
+com.tcms.execution.CaseHistoryView.EntryView	execution	generated	Tcms.Http.Contract.ExecutionHistoryEntry	(028 B7)
+com.tcms.execution.CaseHistoryView.MarkerView	execution	generated	Tcms.Http.Contract.VersionMarker	(028 B7)
+com.tcms.execution.ConditionRefView	execution	ported	Tcms.Execution.PinnedCondition	what CaseFacts reads (028 B2); the wire CaseConditionRef is ExecutionViews.Condition (028 B5)
+com.tcms.execution.Configuration	execution	scaffolded	Tcms.Execution.Persistence.Configuration	mapping scaffolded (028 B1); behaviour is B2-B9's, in a partial beside it
+com.tcms.execution.ConfigurationController	execution	ported	Tcms.Execution.ConfigurationEndpoints	(028 B4)
+com.tcms.execution.ConfigurationRepository	execution	dropped		Spring Data interface; LINQ in ConfigurationService (028 B2, B4)
+com.tcms.execution.ConfigurationService	execution	ported	Tcms.Execution.ConfigurationService	(028 B2, B4)
+com.tcms.execution.ConfigurationView	execution	generated	Tcms.Http.Contract.Configuration	(028 B2)
 com.tcms.execution.CriterionInput	execution	generated	Tcms.Http.Contract.CriterionInput	
-com.tcms.execution.CriterionView	execution	pending		
-com.tcms.execution.CronSchedule	execution	pending		
-com.tcms.execution.CucumberReportParser	execution	pending		
-com.tcms.execution.CucumberReportParser.Scenario	execution	pending		
-com.tcms.execution.DefectLink	execution	pending		
-com.tcms.execution.DefectLinkController	execution	pending		
+com.tcms.execution.CriterionView	execution	generated	Tcms.Http.Contract.Criterion	(028 B2)
+com.tcms.execution.CronSchedule	execution	ported	Tcms.Execution.Schedules.CronSchedule	over Cronos, plan D33 (028 B9)
+com.tcms.execution.CucumberReportParser	execution	ported	Tcms.Execution.Ingestion.CucumberReportParser	(028 B8)
+com.tcms.execution.CucumberReportParser.Scenario	execution	dropped		the parser builds the IngestedResult directly (028 B8)
+com.tcms.execution.DefectLink	execution	scaffolded	Tcms.Execution.Persistence.DefectLink	mapping scaffolded (028 B1); behaviour is B2-B9's, in a partial beside it
+com.tcms.execution.DefectLinkController	execution	ported	Tcms.Execution.Defects.DefectLinkEndpoints	(028 B6)
 com.tcms.execution.DefectLinkInput	execution	generated	Tcms.Http.Contract.DefectLinkInput	
-com.tcms.execution.DefectLinkRepository	execution	pending		
-com.tcms.execution.DefectLinkService	execution	pending		
-com.tcms.execution.DefectLinkService.Outcome	execution	pending		
-com.tcms.execution.DefectLinkService.Outcome.NotFound	execution	pending		
-com.tcms.execution.DefectLinkService.Outcome.Forbidden	execution	pending		
-com.tcms.execution.DefectLinkService.Outcome.Invalid	execution	pending		
-com.tcms.execution.DefectLinkService.Outcome.RunClosed	execution	pending		
-com.tcms.execution.DefectLinkService.Outcome.Linked	execution	pending		
-com.tcms.execution.DefectLinkService.Outcome.Unlinked	execution	pending		
-com.tcms.execution.DefectLinkView	execution	pending		
-com.tcms.execution.Evidence	execution	pending		
-com.tcms.execution.EvidenceController	execution	pending		
-com.tcms.execution.EvidenceRepository	execution	pending		
-com.tcms.execution.EvidenceService	execution	pending		
-com.tcms.execution.EvidenceService.Outcome	execution	pending		
-com.tcms.execution.EvidenceService.Outcome.NotFound	execution	pending		
-com.tcms.execution.EvidenceService.Outcome.Forbidden	execution	pending		
-com.tcms.execution.EvidenceService.Outcome.NotTheAuthor	execution	pending		
-com.tcms.execution.EvidenceService.Outcome.Invalid	execution	pending		
-com.tcms.execution.EvidenceService.Outcome.RunClosed	execution	pending		
-com.tcms.execution.EvidenceService.Outcome.Attached	execution	pending		
-com.tcms.execution.EvidenceService.Outcome.Deleted	execution	pending		
-com.tcms.execution.EvidenceService.Download	execution	pending		
-com.tcms.execution.EvidenceUpload	execution	pending		
-com.tcms.execution.EvidenceView	execution	pending		
-com.tcms.execution.EvidenceViews	execution	pending		
-com.tcms.execution.EvidenceViews.Partitioned	execution	pending		
-com.tcms.execution.ExecutionAssigneeRequest	execution	pending		
-com.tcms.execution.ExecutionAssignmentAudit	execution	pending		
-com.tcms.execution.ExecutionAssignmentService	execution	pending		
-com.tcms.execution.ExecutionAssignmentService.Outcome	execution	pending		
-com.tcms.execution.ExecutionAssignmentService.Outcome.NotFound	execution	pending		
-com.tcms.execution.ExecutionAssignmentService.Outcome.Forbidden	execution	pending		
-com.tcms.execution.ExecutionAssignmentService.Outcome.Invalid	execution	pending		
-com.tcms.execution.ExecutionAssignmentService.Outcome.RunClosed	execution	pending		
-com.tcms.execution.ExecutionAssignmentService.Outcome.Assigned	execution	pending		
-com.tcms.execution.ExecutionBulkAssignPayload	execution	pending		
-com.tcms.execution.ExecutionBulkAssignRequest	execution	pending		
-com.tcms.execution.ExecutionBulkAssignResult	execution	pending		
-com.tcms.execution.ExecutionBulkAssignResult.AssignmentChange	execution	pending		
-com.tcms.execution.ExecutionBulkAssignResult.SkippedRow	execution	pending		
-com.tcms.execution.ExecutionBulkAssignService	execution	pending		
-com.tcms.execution.ExecutionBulkAssignService.Outcome	execution	pending		
-com.tcms.execution.ExecutionBulkAssignService.Outcome.NotFound	execution	pending		
-com.tcms.execution.ExecutionBulkAssignService.Outcome.Forbidden	execution	pending		
-com.tcms.execution.ExecutionBulkAssignService.Outcome.Invalid	execution	pending		
-com.tcms.execution.ExecutionBulkAssignService.Outcome.RunClosed	execution	pending		
-com.tcms.execution.ExecutionBulkAssignService.Outcome.Applied	execution	pending		
-com.tcms.execution.ExecutionPeople	execution	pending		
-com.tcms.execution.ExecutionResultRequest	execution	pending		
-com.tcms.execution.ExecutionResultRequest.StepResultRequest	execution	pending		
-com.tcms.execution.ExecutionService	execution	pending		
-com.tcms.execution.ExecutionService.Outcome	execution	pending		
-com.tcms.execution.ExecutionService.Outcome.NotFound	execution	pending		
-com.tcms.execution.ExecutionService.Outcome.Forbidden	execution	pending		
-com.tcms.execution.ExecutionService.Outcome.NotExecuting	execution	pending		
-com.tcms.execution.ExecutionService.Outcome.Invalid	execution	pending		
-com.tcms.execution.ExecutionService.Outcome.Stale	execution	pending		
-com.tcms.execution.ExecutionService.Outcome.RunClosed	execution	pending		
-com.tcms.execution.ExecutionService.Outcome.Recorded	execution	pending		
-com.tcms.execution.ExecutionService.StepFault	execution	pending		
-com.tcms.execution.ExecutionTargets	execution	pending		
-com.tcms.execution.ExecutionTargets.Target	execution	pending		
-com.tcms.execution.ExecutionTokens	execution	pending		
-com.tcms.execution.ExecutionViews	execution	pending		
-com.tcms.execution.IngestedOutcome	execution	pending		
-com.tcms.execution.IngestedResult	execution	pending		
-com.tcms.execution.IngestionController	execution	pending		
-com.tcms.execution.IngestionEdit	execution	pending		
-com.tcms.execution.IngestionJob	execution	pending		
-com.tcms.execution.IngestionJobRepository	execution	pending		
-com.tcms.execution.IngestionJobRow	execution	pending		
+com.tcms.execution.DefectLinkRepository	execution	dropped		(028 B6) Spring Data interface; its two lookups are LINQ in DefectLinkService and TrackerDefectLinkBackstop
+com.tcms.execution.DefectLinkService	execution	ported	Tcms.Execution.Defects.DefectLinkService	(028 B6); validate is DefectLinkRules
+com.tcms.execution.DefectLinkService.Outcome	execution	ported	Tcms.Execution.Defects.DefectLinkWrite	(028 B6)
+com.tcms.execution.DefectLinkService.Outcome.NotFound	execution	ported	Tcms.Execution.Defects.DefectLinkWrite.NotFound	(028 B6)
+com.tcms.execution.DefectLinkService.Outcome.Forbidden	execution	ported	Tcms.Execution.Defects.DefectLinkWrite.Forbidden	(028 B6)
+com.tcms.execution.DefectLinkService.Outcome.Invalid	execution	ported	Tcms.Execution.Defects.DefectLinkWrite.Invalid	(028 B6)
+com.tcms.execution.DefectLinkService.Outcome.RunClosed	execution	ported	Tcms.Execution.Defects.DefectLinkWrite.RunClosed	(028 B6)
+com.tcms.execution.DefectLinkService.Outcome.Linked	execution	ported	Tcms.Execution.Defects.DefectLinkWrite.Linked	(028 B6)
+com.tcms.execution.DefectLinkService.Outcome.Unlinked	execution	ported	Tcms.Execution.Defects.DefectLinkWrite.Unlinked	(028 B6)
+com.tcms.execution.DefectLinkView	execution	generated	Tcms.Http.Contract.DefectLink	(028 B4)
+com.tcms.execution.Evidence	execution	scaffolded	Tcms.Execution.Persistence.Evidence	mapping scaffolded (028 B1); behaviour is B2-B9's, in a partial beside it
+com.tcms.execution.EvidenceController	execution	ported	Tcms.Execution.Attachments.EvidenceEndpoints	(028 B6)
+com.tcms.execution.EvidenceRepository	execution	dropped		(028 B6) Spring Data interface; its reads are LINQ in EvidenceService and EvidenceViews
+com.tcms.execution.EvidenceService	execution	ported	Tcms.Execution.Attachments.EvidenceService	(028 B6)
+com.tcms.execution.EvidenceService.Outcome	execution	ported	Tcms.Execution.Attachments.EvidenceWrite	(028 B6)
+com.tcms.execution.EvidenceService.Outcome.NotFound	execution	ported	Tcms.Execution.Attachments.EvidenceWrite.NotFound	(028 B6)
+com.tcms.execution.EvidenceService.Outcome.Forbidden	execution	ported	Tcms.Execution.Attachments.EvidenceWrite.Forbidden	(028 B6)
+com.tcms.execution.EvidenceService.Outcome.NotTheAuthor	execution	ported	Tcms.Execution.Attachments.EvidenceWrite.NotTheAuthor	(028 B6)
+com.tcms.execution.EvidenceService.Outcome.Invalid	execution	ported	Tcms.Execution.Attachments.EvidenceWrite.Invalid	(028 B6)
+com.tcms.execution.EvidenceService.Outcome.RunClosed	execution	ported	Tcms.Execution.Attachments.EvidenceWrite.RunClosed	(028 B6)
+com.tcms.execution.EvidenceService.Outcome.Attached	execution	ported	Tcms.Execution.Attachments.EvidenceWrite.Attached	(028 B6)
+com.tcms.execution.EvidenceService.Outcome.Deleted	execution	ported	Tcms.Execution.Attachments.EvidenceWrite.Deleted	(028 B6)
+com.tcms.execution.EvidenceService.Download	execution	ported	Tcms.Execution.Attachments.EvidenceDownload	(028 B6)
+com.tcms.execution.EvidenceUpload	execution	ported	Tcms.Execution.Attachments.EvidenceUpload	(028 B6); carries the step id beside the caption
+com.tcms.execution.EvidenceView	execution	generated	Tcms.Http.Contract.Evidence	(028 B6)
+com.tcms.execution.EvidenceViews	execution	ported	Tcms.Execution.Attachments.EvidenceViews	(028 B6)
+com.tcms.execution.EvidenceViews.Partitioned	execution	ported	Tcms.Execution.Attachments.PartitionedEvidence	(028 B6)
+com.tcms.execution.ExecutionAssigneeRequest	execution	ported	Tcms.Execution.Executions.ExecutionAssigneeBody	(028 B5)
+com.tcms.execution.ExecutionAssignmentAudit	execution	ported	Tcms.Execution.Executions.AssignmentAudit	(028 B5); bulkRow is AuditEvent.PartOf on the same row
+com.tcms.execution.ExecutionAssignmentService	execution	ported	Tcms.Execution.Executions.ExecutionAssignmentService	(028 B5)
+com.tcms.execution.ExecutionAssignmentService.Outcome	execution	ported	Tcms.Execution.Executions.ExecutionWrite	(028 B5)
+com.tcms.execution.ExecutionAssignmentService.Outcome.NotFound	execution	ported	Tcms.Execution.Executions.ExecutionWrite.NotFound	(028 B5)
+com.tcms.execution.ExecutionAssignmentService.Outcome.Forbidden	execution	ported	Tcms.Execution.Executions.ExecutionWrite.Forbidden	(028 B5)
+com.tcms.execution.ExecutionAssignmentService.Outcome.Invalid	execution	ported	Tcms.Execution.Executions.ExecutionWrite.Invalid	(028 B5)
+com.tcms.execution.ExecutionAssignmentService.Outcome.RunClosed	execution	ported	Tcms.Execution.Executions.ExecutionWrite.RunClosed	(028 B5)
+com.tcms.execution.ExecutionAssignmentService.Outcome.Assigned	execution	ported	Tcms.Execution.Executions.ExecutionWrite.Updated	(028 B5)
+com.tcms.execution.ExecutionBulkAssignPayload	execution	ported	Tcms.Execution.Executions.BulkAssignPayloadBody	(028 B5)
+com.tcms.execution.ExecutionBulkAssignRequest	execution	ported	Tcms.Execution.Executions.BulkAssignBody	(028 B5)
+com.tcms.execution.ExecutionBulkAssignResult	execution	generated	Tcms.Http.Contract.ExecutionBulkResult	(028 B5)
+com.tcms.execution.ExecutionBulkAssignResult.AssignmentChange	execution	generated	Tcms.Http.Contract.Changed	(028 B5)
+com.tcms.execution.ExecutionBulkAssignResult.SkippedRow	execution	generated	Tcms.Http.Contract.Skipped2	(028 B5)
+com.tcms.execution.ExecutionBulkAssignService	execution	ported	Tcms.Execution.Executions.ExecutionBulkAssignService	(028 B5); validate and destinations are BulkAssignRules
+com.tcms.execution.ExecutionBulkAssignService.Outcome	execution	ported	Tcms.Execution.Executions.ExecutionWrite	(028 B5)
+com.tcms.execution.ExecutionBulkAssignService.Outcome.NotFound	execution	ported	Tcms.Execution.Executions.ExecutionWrite.NotFound	(028 B5)
+com.tcms.execution.ExecutionBulkAssignService.Outcome.Forbidden	execution	ported	Tcms.Execution.Executions.ExecutionWrite.Forbidden	(028 B5)
+com.tcms.execution.ExecutionBulkAssignService.Outcome.Invalid	execution	ported	Tcms.Execution.Executions.ExecutionWrite.Invalid	(028 B5)
+com.tcms.execution.ExecutionBulkAssignService.Outcome.RunClosed	execution	ported	Tcms.Execution.Executions.ExecutionWrite.RunClosed	(028 B5)
+com.tcms.execution.ExecutionBulkAssignService.Outcome.Applied	execution	ported	Tcms.Execution.Executions.ExecutionWrite.BulkAssigned	(028 B5)
+com.tcms.execution.ExecutionPeople	execution	ported	Tcms.Execution.ExecutionPeople	(028 B4)
+com.tcms.execution.ExecutionResultRequest	execution	ported	Tcms.Execution.Executions.ExecutionResultBody	(028 B5)
+com.tcms.execution.ExecutionResultRequest.StepResultRequest	execution	ported	Tcms.Execution.Executions.StepResultBody	(028 B5)
+com.tcms.execution.ExecutionService	execution	ported	Tcms.Execution.Executions.ExecutionService	(028 B5); validate and stepFaults are ResultRules
+com.tcms.execution.ExecutionService.Outcome	execution	ported	Tcms.Execution.Executions.ExecutionWrite	(028 B5)
+com.tcms.execution.ExecutionService.Outcome.NotFound	execution	ported	Tcms.Execution.Executions.ExecutionWrite.NotFound	(028 B5)
+com.tcms.execution.ExecutionService.Outcome.Forbidden	execution	ported	Tcms.Execution.Executions.ExecutionWrite.Forbidden	(028 B5)
+com.tcms.execution.ExecutionService.Outcome.NotExecuting	execution	ported	Tcms.Execution.Executions.ExecutionWrite.NotExecuting	(028 B5)
+com.tcms.execution.ExecutionService.Outcome.Invalid	execution	ported	Tcms.Execution.Executions.ExecutionWrite.Invalid	(028 B5)
+com.tcms.execution.ExecutionService.Outcome.Stale	execution	ported	Tcms.Execution.Executions.ExecutionWrite.Stale	(028 B5)
+com.tcms.execution.ExecutionService.Outcome.RunClosed	execution	ported	Tcms.Execution.Executions.ExecutionWrite.RunClosed	(028 B5)
+com.tcms.execution.ExecutionService.Outcome.Recorded	execution	ported	Tcms.Execution.Executions.ExecutionWrite.Updated	(028 B5)
+com.tcms.execution.ExecutionService.StepFault	execution	ported	Tcms.Execution.Executions.ResultRules	the faults are FieldErrors messages (028 B5)
+com.tcms.execution.ExecutionTargets	execution	ported	Tcms.Execution.Executions.ExecutionTargets	(028 B5)
+com.tcms.execution.ExecutionTargets.Target	execution	ported	Tcms.Execution.Executions.ExecutionTarget	(028 B5)
+com.tcms.execution.ExecutionTokens	execution	dropped		(028 B7) one query in CaseHistoryService, its one caller
+com.tcms.execution.ExecutionViews	execution	ported	Tcms.Execution.ExecutionViews	the checklist and the tally (028 B4), the one-execution view (028 B5); its evidence is B6's
+com.tcms.execution.IngestedOutcome	execution	generated	Tcms.Http.Contract.IngestedOutcome	kind and severity are Tcms.Execution.Ingestion.IngestedOutcomes (028 B8)
+com.tcms.execution.IngestedResult	execution	ported	Tcms.Execution.Ingestion.IngestedResult	(028 B8)
+com.tcms.execution.IngestionController	execution	ported	Tcms.Execution.Ingestion.IngestionEndpoints	(028 B8)
+com.tcms.execution.IngestionEdit	execution	ported	Tcms.Execution.Ingestion.IngestionEdit	(028 B8)
+com.tcms.execution.IngestionJob	execution	scaffolded	Tcms.Execution.Persistence.IngestionJob	mapping scaffolded (028 B1); behaviour in IngestionJob.Behaviour.cs (028 B8)
+com.tcms.execution.IngestionJobRepository	execution	dropped		its three queries are LINQ in IngestionService and IngestionReadService (028 B8)
+com.tcms.execution.IngestionJobRow	execution	dropped		an anonymous projection in IngestionReadService (028 B8)
 com.tcms.execution.IngestionJobSummary	execution	generated	Tcms.Http.Contract.IngestionJobSummary	
-com.tcms.execution.IngestionJobView	execution	pending		
-com.tcms.execution.IngestionReadService	execution	pending		
-com.tcms.execution.IngestionReadService.RawReport	execution	pending		
-com.tcms.execution.IngestionReadService.Located	execution	pending		
-com.tcms.execution.IngestionRequest	execution	pending		
-com.tcms.execution.IngestionService	execution	pending		
-com.tcms.execution.IngestionService.Outcome	execution	pending		
-com.tcms.execution.IngestionService.Outcome.NotFound	execution	pending		
-com.tcms.execution.IngestionService.Outcome.Forbidden	execution	pending		
-com.tcms.execution.IngestionService.Outcome.Invalid	execution	pending		
-com.tcms.execution.IngestionService.Outcome.RunClosed	execution	pending		
-com.tcms.execution.IngestionService.Outcome.Ingested	execution	pending		
-com.tcms.execution.IngestionService.Outcome.Replayed	execution	pending		
-com.tcms.execution.IngestionService.OpenedRun	execution	pending		
-com.tcms.execution.IngestionStatus	execution	pending		
-com.tcms.execution.JUnitReportParser	execution	pending		
-com.tcms.execution.PlanArchiveRequest	execution	pending		
-com.tcms.execution.PlanArchiveService	execution	pending		
-com.tcms.execution.PlanArchiveService.Outcome	execution	pending		
-com.tcms.execution.PlanArchiveService.Outcome.NotFound	execution	pending		
-com.tcms.execution.PlanArchiveService.Outcome.Forbidden	execution	pending		
-com.tcms.execution.PlanArchiveService.Outcome.Invalid	execution	pending		
-com.tcms.execution.PlanArchiveService.Outcome.Updated	execution	pending		
-com.tcms.execution.PlanCaseRefView	execution	pending		
-com.tcms.execution.PlanCloneRequest	execution	pending		
-com.tcms.execution.PlanCloneService	execution	pending		
-com.tcms.execution.PlanCloneService.Outcome	execution	pending		
-com.tcms.execution.PlanCloneService.Outcome.NotFound	execution	pending		
-com.tcms.execution.PlanCloneService.Outcome.Forbidden	execution	pending		
-com.tcms.execution.PlanCloneService.Outcome.Invalid	execution	pending		
-com.tcms.execution.PlanCloneService.Outcome.Created	execution	pending		
-com.tcms.execution.PlanCloneService.Outcome.Replayed	execution	pending		
-com.tcms.execution.PlanController	execution	pending		
-com.tcms.execution.PlanCreateService	execution	pending		
-com.tcms.execution.PlanCreateService.Outcome	execution	pending		
-com.tcms.execution.PlanCreateService.Outcome.NotFound	execution	pending		
-com.tcms.execution.PlanCreateService.Outcome.Forbidden	execution	pending		
-com.tcms.execution.PlanCreateService.Outcome.Invalid	execution	pending		
-com.tcms.execution.PlanCreateService.Outcome.Created	execution	pending		
-com.tcms.execution.PlanCreateService.Outcome.Replayed	execution	pending		
-com.tcms.execution.PlanCriteria	execution	pending		
-com.tcms.execution.PlanDeleteService	execution	pending		
-com.tcms.execution.PlanDeleteService.Outcome	execution	pending		
-com.tcms.execution.PlanDeleteService.Outcome.NotFound	execution	pending		
-com.tcms.execution.PlanDeleteService.Outcome.Forbidden	execution	pending		
-com.tcms.execution.PlanDeleteService.Outcome.Refused	execution	pending		
-com.tcms.execution.PlanDeleteService.Outcome.Deleted	execution	pending		
-com.tcms.execution.PlanEdit	execution	pending		
-com.tcms.execution.PlanEdit.Outcome	execution	pending		
-com.tcms.execution.PlanEdit.Outcome.Invalid	execution	pending		
-com.tcms.execution.PlanEdit.Outcome.Valid	execution	pending		
-com.tcms.execution.PlanEdit.Fields	execution	pending		
-com.tcms.execution.PlanLifecycle	execution	pending		
-com.tcms.execution.PlanLifecycle.Decision	execution	pending		
-com.tcms.execution.PlanLifecycle.Decision.Move	execution	pending		
-com.tcms.execution.PlanLifecycle.Decision.Unchanged	execution	pending		
-com.tcms.execution.PlanLifecycle.Decision.Refused	execution	pending		
-com.tcms.execution.PlanListStatistics	execution	pending		
-com.tcms.execution.PlanListStatistics.PlanStats	execution	pending		
-com.tcms.execution.PlanListStatistics.LatestResult	execution	pending		
-com.tcms.execution.PlanReviewSubjects	execution	pending		
-com.tcms.execution.PlanRunGateImpact	execution	pending		
-com.tcms.execution.PlanScope	execution	pending		
-com.tcms.execution.PlanScope.Section	execution	pending		
-com.tcms.execution.PlanScope.Draft	execution	pending		
-com.tcms.execution.PlanScopeItem	execution	pending		
-com.tcms.execution.PlanScopeItemRepository	execution	pending		
+com.tcms.execution.IngestionJobView	execution	generated	Tcms.Http.Contract.IngestionJob	assembled by Tcms.Execution.Ingestion.IngestionViews (028 B8)
+com.tcms.execution.IngestionReadService	execution	ported	Tcms.Execution.Ingestion.IngestionReadService	(028 B8)
+com.tcms.execution.IngestionReadService.RawReport	execution	ported	Tcms.Execution.Ingestion.RawReportDownload	(028 B8)
+com.tcms.execution.IngestionReadService.Located	execution	dropped		the job row is read directly (028 B8)
+com.tcms.execution.IngestionRequest	execution	ported	Tcms.Execution.Ingestion.IngestionBody	nullable members and a string format (028 B8)
+com.tcms.execution.IngestionService	execution	ported	Tcms.Execution.Ingestion.IngestionService	its pure half is IngestionRules and IngestionPayload (028 B8)
+com.tcms.execution.IngestionService.Outcome	execution	ported	Tcms.Execution.Ingestion.IngestionWrite	(028 B8)
+com.tcms.execution.IngestionService.Outcome.NotFound	execution	ported	Tcms.Execution.Ingestion.IngestionWrite.NotFound	(028 B8)
+com.tcms.execution.IngestionService.Outcome.Forbidden	execution	ported	Tcms.Execution.Ingestion.IngestionWrite.Forbidden	(028 B8)
+com.tcms.execution.IngestionService.Outcome.Invalid	execution	ported	Tcms.Execution.Ingestion.IngestionWrite.Invalid	(028 B8)
+com.tcms.execution.IngestionService.Outcome.RunClosed	execution	ported	Tcms.Execution.Ingestion.IngestionWrite.RunClosed	(028 B8)
+com.tcms.execution.IngestionService.Outcome.Ingested	execution	ported	Tcms.Execution.Ingestion.IngestionWrite.Ingested	(028 B8)
+com.tcms.execution.IngestionService.Outcome.Replayed	execution	ported	Tcms.Execution.Ingestion.IngestionWrite.Replayed	(028 B8)
+com.tcms.execution.IngestionService.OpenedRun	execution	dropped		a tuple in IngestionService.OpenRunAsync (028 B8)
+com.tcms.execution.IngestionStatus	execution	generated	Tcms.Http.Contract.IngestionStatus	the stored values written are Persistence.IngestionStatuses (028 B8)
+com.tcms.execution.JUnitReportParser	execution	ported	Tcms.Execution.Ingestion.JUnitReportParser	(028 B8)
+com.tcms.execution.PlanArchiveRequest	execution	ported	Tcms.Execution.Plans.PlanArchiveBody	(028 B3)
+com.tcms.execution.PlanArchiveService	execution	ported	Tcms.Execution.Plans.PlanArchiveService	(028 B3)
+com.tcms.execution.PlanArchiveService.Outcome	execution	ported	Tcms.Execution.Plans.PlanWrite	(028 B3)
+com.tcms.execution.PlanArchiveService.Outcome.NotFound	execution	ported	Tcms.Execution.Plans.PlanWrite.NotFound	(028 B3)
+com.tcms.execution.PlanArchiveService.Outcome.Forbidden	execution	ported	Tcms.Execution.Plans.PlanWrite.Forbidden	(028 B3)
+com.tcms.execution.PlanArchiveService.Outcome.Invalid	execution	ported	Tcms.Execution.Plans.PlanWrite.Invalid	(028 B3)
+com.tcms.execution.PlanArchiveService.Outcome.Updated	execution	ported	Tcms.Execution.Plans.PlanWrite.Updated	(028 B3)
+com.tcms.execution.PlanCaseRefView	execution	generated	Tcms.Http.Contract.PlanCaseRef	(028 B7)
+com.tcms.execution.PlanCloneRequest	execution	ported	Tcms.Execution.Plans.PlanCloneBody	(028 B3)
+com.tcms.execution.PlanCloneService	execution	ported	Tcms.Execution.Plans.PlanCloneService	(028 B3)
+com.tcms.execution.PlanCloneService.Outcome	execution	ported	Tcms.Execution.Plans.PlanWrite	(028 B3)
+com.tcms.execution.PlanCloneService.Outcome.NotFound	execution	ported	Tcms.Execution.Plans.PlanWrite.NotFound	(028 B3)
+com.tcms.execution.PlanCloneService.Outcome.Forbidden	execution	ported	Tcms.Execution.Plans.PlanWrite.Forbidden	(028 B3)
+com.tcms.execution.PlanCloneService.Outcome.Invalid	execution	ported	Tcms.Execution.Plans.PlanWrite.Invalid	(028 B3)
+com.tcms.execution.PlanCloneService.Outcome.Created	execution	ported	Tcms.Execution.Plans.PlanWrite.Created	(028 B3)
+com.tcms.execution.PlanCloneService.Outcome.Replayed	execution	ported	Tcms.Execution.Plans.PlanWrite.Replayed	(028 B3)
+com.tcms.execution.PlanController	execution	ported	Tcms.Execution.Plans.PlanEndpoints	(028 B2, B3; statistics B7)
+com.tcms.execution.PlanCreateService	execution	ported	Tcms.Execution.Plans.PlanCreateService	(028 B2)
+com.tcms.execution.PlanCreateService.Outcome	execution	ported	Tcms.Execution.Plans.PlanWrite	(028 B2)
+com.tcms.execution.PlanCreateService.Outcome.NotFound	execution	ported	Tcms.Execution.Plans.PlanWrite.NotFound	(028 B2)
+com.tcms.execution.PlanCreateService.Outcome.Forbidden	execution	ported	Tcms.Execution.Plans.PlanWrite.Forbidden	(028 B2)
+com.tcms.execution.PlanCreateService.Outcome.Invalid	execution	ported	Tcms.Execution.Plans.PlanWrite.Invalid	(028 B2)
+com.tcms.execution.PlanCreateService.Outcome.Created	execution	ported	Tcms.Execution.Plans.PlanWrite.Created	(028 B2)
+com.tcms.execution.PlanCreateService.Outcome.Replayed	execution	ported	Tcms.Execution.Plans.PlanWrite.Replayed	(028 B2)
+com.tcms.execution.PlanCriteria	execution	ported	Tcms.Execution.Plans.PlanCriteria	parse, serialize, attributes (028 B2); evaluate (028 B7)
+com.tcms.execution.PlanDeleteService	execution	ported	Tcms.Execution.Plans.PlanDeleteService	(028 B3)
+com.tcms.execution.PlanDeleteService.Outcome	execution	ported	Tcms.Execution.Plans.PlanWrite	(028 B3)
+com.tcms.execution.PlanDeleteService.Outcome.NotFound	execution	ported	Tcms.Execution.Plans.PlanWrite.NotFound	(028 B3)
+com.tcms.execution.PlanDeleteService.Outcome.Forbidden	execution	ported	Tcms.Execution.Plans.PlanWrite.Forbidden	(028 B3)
+com.tcms.execution.PlanDeleteService.Outcome.Refused	execution	ported	Tcms.Execution.Plans.PlanWrite.Refused	(028 B3)
+com.tcms.execution.PlanDeleteService.Outcome.Deleted	execution	ported	Tcms.Execution.Plans.PlanWrite.Deleted	(028 B3)
+com.tcms.execution.PlanEdit	execution	ported	Tcms.Execution.Plans.PlanEdit	create rules (028 B2), update rules (028 B3)
+com.tcms.execution.PlanEdit.Outcome	execution	ported	Tcms.Execution.Plans.PlanEdit.Outcome	(028 B2)
+com.tcms.execution.PlanEdit.Outcome.Invalid	execution	ported	Tcms.Execution.Plans.PlanEdit.Outcome.Invalid	(028 B2)
+com.tcms.execution.PlanEdit.Outcome.Valid	execution	ported	Tcms.Execution.Plans.PlanEdit.Outcome.Valid	(028 B2)
+com.tcms.execution.PlanEdit.Fields	execution	dropped		a three-member carrier; PlanEdit.ValidateCreate holds the three locals (028 B2)
+com.tcms.execution.PlanLifecycle	execution	ported	Tcms.Execution.Plans.PlanLifecycle	(028 B3)
+com.tcms.execution.PlanLifecycle.Decision	execution	ported	Tcms.Execution.Plans.PlanLifecycle.Decision	(028 B3)
+com.tcms.execution.PlanLifecycle.Decision.Move	execution	ported	Tcms.Execution.Plans.PlanLifecycle.Decision.Move	(028 B3)
+com.tcms.execution.PlanLifecycle.Decision.Unchanged	execution	ported	Tcms.Execution.Plans.PlanLifecycle.Decision.Unchanged	(028 B3)
+com.tcms.execution.PlanLifecycle.Decision.Refused	execution	ported	Tcms.Execution.Plans.PlanLifecycle.Decision.Refused	(028 B3)
+com.tcms.execution.PlanListStatistics	execution	ported	Tcms.Execution.Statistics.PlanListStatistics	(028 B7)
+com.tcms.execution.PlanListStatistics.PlanStats	execution	ported	Tcms.Execution.Statistics.PlanMeasures	(028 B7)
+com.tcms.execution.PlanListStatistics.LatestResult	execution	ported	Tcms.Execution.Statistics.LatestResult	(028 B7)
+com.tcms.execution.PlanReviewSubjects	execution	ported	Tcms.Execution.PlanReviewSubjects	(028 B2)
+com.tcms.execution.PlanRunGateImpact	execution	ported	Tcms.Execution.PlanRunGateImpact	(028 B2)
+com.tcms.execution.PlanScope	execution	ported	Tcms.Execution.Plans.PlanScope	(028 B2)
+com.tcms.execution.PlanScope.Section	execution	ported	Tcms.Execution.Plans.PlanScope.Section	(028 B2)
+com.tcms.execution.PlanScope.Draft	execution	dropped		the accumulator of ofItems; PlanScope.OfItems groups with LINQ (028 B2)
+com.tcms.execution.PlanScopeItem	execution	scaffolded	Tcms.Execution.Persistence.PlanScopeItem	mapping scaffolded (028 B1); behaviour is B2-B9's, in a partial beside it
+com.tcms.execution.PlanScopeItemRepository	execution	dropped		Spring Data interface; LINQ in PlanService, AddRange in PlanCreateService and PlanUpdateService, deleteForPlan an ExecuteDeleteAsync (028 B2, B3)
 com.tcms.execution.PlanSectionInput	execution	generated	Tcms.Http.Contract.PlanSectionInput	
-com.tcms.execution.PlanSectionView	execution	pending		
-com.tcms.execution.PlanService	execution	pending		
-com.tcms.execution.PlanSnapshot	execution	pending		
-com.tcms.execution.PlanStatisticsService	execution	pending		
-com.tcms.execution.PlanStatisticsService.Row	execution	pending		
-com.tcms.execution.PlanStatisticsService.Contribution	execution	pending		
-com.tcms.execution.PlanStatisticsService.Accumulator	execution	pending		
-com.tcms.execution.PlanStatisticsView	execution	pending		
-com.tcms.execution.PlanStatisticsView.ConfigurationCountsView	execution	pending		
-com.tcms.execution.PlanStatisticsView.SuiteCountsView	execution	pending		
-com.tcms.execution.PlanStatisticsView.TrendPointView	execution	pending		
-com.tcms.execution.PlanStatus	execution	pending		
-com.tcms.execution.PlanStatusRequest	execution	pending		
-com.tcms.execution.PlanStatusService	execution	pending		
-com.tcms.execution.PlanStatusService.Outcome	execution	pending		
-com.tcms.execution.PlanStatusService.Outcome.NotFound	execution	pending		
-com.tcms.execution.PlanStatusService.Outcome.Forbidden	execution	pending		
-com.tcms.execution.PlanStatusService.Outcome.Invalid	execution	pending		
-com.tcms.execution.PlanStatusService.Outcome.Refused	execution	pending		
-com.tcms.execution.PlanStatusService.Outcome.Updated	execution	pending		
-com.tcms.execution.PlanUpdateRequest	execution	pending		
-com.tcms.execution.PlanUpdateService	execution	pending		
-com.tcms.execution.PlanUpdateService.Outcome	execution	pending		
-com.tcms.execution.PlanUpdateService.Outcome.NotFound	execution	pending		
-com.tcms.execution.PlanUpdateService.Outcome.Forbidden	execution	pending		
-com.tcms.execution.PlanUpdateService.Outcome.Stale	execution	pending		
-com.tcms.execution.PlanUpdateService.Outcome.Invalid	execution	pending		
-com.tcms.execution.PlanUpdateService.Outcome.Updated	execution	pending		
-com.tcms.execution.PlanVersions	execution	pending		
-com.tcms.execution.PlanVersions.Decision	execution	pending		
-com.tcms.execution.PlanWriteRequest	execution	pending		
-com.tcms.execution.ReportFormat	execution	pending		
-com.tcms.execution.ReportJson	execution	pending		
-com.tcms.execution.ReportParser	execution	pending		
-com.tcms.execution.ReportParsers	execution	pending		
-com.tcms.execution.ReportXml	execution	pending		
-com.tcms.execution.ReportXml.MalformedReportException	execution	pending		
-com.tcms.execution.ResultCountsView	execution	pending		
-com.tcms.execution.ResultStatuses	execution	pending		
-com.tcms.execution.RollupFacts	execution	pending		
-com.tcms.execution.RollupFacts.SuiteRunRow	execution	pending		
-com.tcms.execution.RollupFacts.PlanSnapshotRow	execution	pending		
-com.tcms.execution.RollupFacts.PlanTrendRow	execution	pending		
-com.tcms.execution.RunCloneRequest	execution	pending		
-com.tcms.execution.RunCloneService	execution	pending		
-com.tcms.execution.RunCloneService.Outcome	execution	pending		
-com.tcms.execution.RunCloneService.Outcome.NotFound	execution	pending		
-com.tcms.execution.RunCloneService.Outcome.Forbidden	execution	pending		
-com.tcms.execution.RunCloneService.Outcome.Invalid	execution	pending		
-com.tcms.execution.RunCloneService.Outcome.Refused	execution	pending		
-com.tcms.execution.RunCloneService.Outcome.Created	execution	pending		
-com.tcms.execution.RunCloneService.Outcome.Replayed	execution	pending		
-com.tcms.execution.RunCompletedEvent	execution	pending		
-com.tcms.execution.RunController	execution	pending		
-com.tcms.execution.RunCreateService	execution	pending		
-com.tcms.execution.RunCreateService.Outcome	execution	pending		
-com.tcms.execution.RunCreateService.Outcome.NotFound	execution	pending		
-com.tcms.execution.RunCreateService.Outcome.Forbidden	execution	pending		
-com.tcms.execution.RunCreateService.Outcome.Invalid	execution	pending		
-com.tcms.execution.RunCreateService.Outcome.Refused	execution	pending		
-com.tcms.execution.RunCreateService.Outcome.Created	execution	pending		
-com.tcms.execution.RunCreateService.Outcome.Replayed	execution	pending		
-com.tcms.execution.RunEdit	execution	pending		
-com.tcms.execution.RunEdit.Outcome	execution	pending		
-com.tcms.execution.RunEdit.Outcome.Invalid	execution	pending		
-com.tcms.execution.RunEdit.Outcome.Valid	execution	pending		
-com.tcms.execution.RunLifecycle	execution	pending		
-com.tcms.execution.RunLifecycle.Decision	execution	pending		
-com.tcms.execution.RunLifecycle.Decision.Move	execution	pending		
-com.tcms.execution.RunLifecycle.Decision.Unchanged	execution	pending		
-com.tcms.execution.RunLifecycle.Decision.Refused	execution	pending		
-com.tcms.execution.RunSchedule	execution	pending		
-com.tcms.execution.RunScheduleController	execution	pending		
-com.tcms.execution.RunScheduleEdit	execution	pending		
-com.tcms.execution.RunScheduleEdit.Outcome	execution	pending		
-com.tcms.execution.RunScheduleEdit.Outcome.Invalid	execution	pending		
-com.tcms.execution.RunScheduleEdit.Outcome.Valid	execution	pending		
-com.tcms.execution.RunScheduleFiringService	execution	pending		
-com.tcms.execution.RunScheduleRepository	execution	pending		
-com.tcms.execution.RunScheduleScheduler	execution	pending		
-com.tcms.execution.RunScheduleService	execution	pending		
-com.tcms.execution.RunScheduleService.Outcome	execution	pending		
-com.tcms.execution.RunScheduleService.Outcome.NotFound	execution	pending		
-com.tcms.execution.RunScheduleService.Outcome.Forbidden	execution	pending		
-com.tcms.execution.RunScheduleService.Outcome.Invalid	execution	pending		
-com.tcms.execution.RunScheduleService.Outcome.Read	execution	pending		
-com.tcms.execution.RunScheduleService.Outcome.Created	execution	pending		
-com.tcms.execution.RunScheduleService.Outcome.Updated	execution	pending		
-com.tcms.execution.RunScheduleService.Outcome.Deleted	execution	pending		
-com.tcms.execution.RunScheduleView	execution	pending		
-com.tcms.execution.RunScheduleWriteRequest	execution	pending		
-com.tcms.execution.RunScopeDocument	execution	pending		
-com.tcms.execution.RunScopeRequestView	execution	pending		
-com.tcms.execution.RunService	execution	pending		
-com.tcms.execution.RunService.Context	execution	pending		
-com.tcms.execution.RunSource	execution	pending		
-com.tcms.execution.RunStatus	execution	pending		
-com.tcms.execution.RunStatusRequest	execution	pending		
-com.tcms.execution.RunStatusService	execution	pending		
-com.tcms.execution.RunStatusService.Outcome	execution	pending		
-com.tcms.execution.RunStatusService.Outcome.NotFound	execution	pending		
-com.tcms.execution.RunStatusService.Outcome.Forbidden	execution	pending		
-com.tcms.execution.RunStatusService.Outcome.Invalid	execution	pending		
-com.tcms.execution.RunStatusService.Outcome.Refused	execution	pending		
-com.tcms.execution.RunStatusService.Outcome.Updated	execution	pending		
-com.tcms.execution.RunWriteRequest	execution	pending		
-com.tcms.execution.StepFormat	execution	pending		
-com.tcms.execution.StepOutcome	execution	pending		
-com.tcms.execution.StepOutcomeRepository	execution	pending		
-com.tcms.execution.StepResultView	execution	pending		
-com.tcms.execution.SuiteHistoryController	execution	pending		
-com.tcms.execution.SuiteHistoryService	execution	pending		
-com.tcms.execution.SuiteHistoryService.Tally	execution	pending		
-com.tcms.execution.SuiteHistoryView	execution	pending		
-com.tcms.execution.SuiteHistoryView.EntryView	execution	pending		
-com.tcms.execution.TestExecution	execution	pending		
-com.tcms.execution.TestExecutionRepository	execution	pending		
-com.tcms.execution.TestExecutionSummaryView	execution	pending		
-com.tcms.execution.TestExecutionView	execution	pending		
-com.tcms.execution.TestNgReportParser	execution	pending		
-com.tcms.execution.TestPlan	execution	pending		
-com.tcms.execution.TestPlanRepository	execution	pending		
-com.tcms.execution.TestPlanVersion	execution	pending		
-com.tcms.execution.TestPlanVersionRepository	execution	pending		
-com.tcms.execution.TestPlanView	execution	pending		
-com.tcms.execution.TestRun	execution	pending		
-com.tcms.execution.TestRunDetailView	execution	pending		
-com.tcms.execution.TestRunRepository	execution	pending		
-com.tcms.execution.TestRunView	execution	pending		
-com.tcms.execution.TrackerDefectLinkBackstop	execution	pending		
-com.tcms.execution.TrackerIssueCreatedPayload	execution	pending		
-com.tcms.execution.UnmatchedTestView	execution	pending		
-com.tcms.execution.UnmatchedTests	execution	pending		
+com.tcms.execution.PlanSectionView	execution	generated	Tcms.Http.Contract.PlanSection	(028 B2)
+com.tcms.execution.PlanService	execution	ported	Tcms.Execution.Plans.PlanService	passRate and coverage are null until B7 (028 D20)
+com.tcms.execution.PlanSnapshot	execution	ported	Tcms.Execution.Plans.PlanSnapshot	(028 B2)
+com.tcms.execution.PlanStatisticsService	execution	ported	Tcms.Execution.Statistics.PlanStatisticsService	the arithmetic is PlanAggregation (028 B7)
+com.tcms.execution.PlanStatisticsService.Row	execution	ported	Tcms.Execution.Statistics.PlanRow	(028 B7)
+com.tcms.execution.PlanStatisticsService.Contribution	execution	dropped		(028 B7) a resolved PlanRow is the contribution
+com.tcms.execution.PlanStatisticsService.Accumulator	execution	dropped		(028 B7) a GroupBy in PlanAggregation.TrendOf
+com.tcms.execution.PlanStatisticsView	execution	generated	Tcms.Http.Contract.PlanStatistics	(028 B7)
+com.tcms.execution.PlanStatisticsView.ConfigurationCountsView	execution	generated	Tcms.Http.Contract.ByConfiguration	(028 B7)
+com.tcms.execution.PlanStatisticsView.SuiteCountsView	execution	generated	Tcms.Http.Contract.BySuite	(028 B7)
+com.tcms.execution.PlanStatisticsView.TrendPointView	execution	generated	Tcms.Http.Contract.Trend	(028 B7)
+com.tcms.execution.PlanStatus	execution	generated	Tcms.Http.Contract.TestPlanSummaryStatus	the column spelling is Tcms.Execution.Persistence.PlanStatus (028 B2)
+com.tcms.execution.PlanStatusRequest	execution	ported	Tcms.Execution.Plans.PlanStatusBody	(028 B3)
+com.tcms.execution.PlanStatusService	execution	ported	Tcms.Execution.Plans.PlanStatusService	(028 B3)
+com.tcms.execution.PlanStatusService.Outcome	execution	ported	Tcms.Execution.Plans.PlanWrite	(028 B3)
+com.tcms.execution.PlanStatusService.Outcome.NotFound	execution	ported	Tcms.Execution.Plans.PlanWrite.NotFound	(028 B3)
+com.tcms.execution.PlanStatusService.Outcome.Forbidden	execution	ported	Tcms.Execution.Plans.PlanWrite.Forbidden	(028 B3)
+com.tcms.execution.PlanStatusService.Outcome.Invalid	execution	ported	Tcms.Execution.Plans.PlanWrite.Invalid	(028 B3)
+com.tcms.execution.PlanStatusService.Outcome.Refused	execution	ported	Tcms.Execution.Plans.PlanWrite.Refused	(028 B3)
+com.tcms.execution.PlanStatusService.Outcome.Updated	execution	ported	Tcms.Execution.Plans.PlanWrite.Updated	(028 B3)
+com.tcms.execution.PlanUpdateRequest	execution	ported	Tcms.Execution.Plans.PlanWriteBody	the create's twelve members, so one body record serves both (028 B3)
+com.tcms.execution.PlanUpdateService	execution	ported	Tcms.Execution.Plans.PlanUpdateService	(028 B3)
+com.tcms.execution.PlanUpdateService.Outcome	execution	ported	Tcms.Execution.Plans.PlanWrite	(028 B3)
+com.tcms.execution.PlanUpdateService.Outcome.NotFound	execution	ported	Tcms.Execution.Plans.PlanWrite.NotFound	(028 B3)
+com.tcms.execution.PlanUpdateService.Outcome.Forbidden	execution	ported	Tcms.Execution.Plans.PlanWrite.Forbidden	(028 B3)
+com.tcms.execution.PlanUpdateService.Outcome.Stale	execution	ported	Tcms.Execution.Plans.PlanWrite.Stale	(028 B3)
+com.tcms.execution.PlanUpdateService.Outcome.Invalid	execution	ported	Tcms.Execution.Plans.PlanWrite.Invalid	(028 B3)
+com.tcms.execution.PlanUpdateService.Outcome.Updated	execution	ported	Tcms.Execution.Plans.PlanWrite.Updated	(028 B3)
+com.tcms.execution.PlanVersions	execution	ported	Tcms.Execution.Plans.PlanSnapshot	the initial version: PlanSnapshot.Rendered + TestPlanVersion.Of (028 B2); decide and write are in PlanUpdateService (028 B3)
+com.tcms.execution.PlanVersions.Decision	execution	dropped		PlanUpdateService.SaveAsync holds the hash comparison as two locals (028 B3)
+com.tcms.execution.PlanWriteRequest	execution	ported	Tcms.Execution.Plans.PlanWriteBody	nullable members and string metric/op, so a wrong value is a field error (028 B2)
+com.tcms.execution.ReportFormat	execution	generated	Tcms.Http.Contract.ReportFormat	(028 B8)
+com.tcms.execution.ReportJson	execution	ported	Tcms.Execution.Ingestion.ReportJson	(028 B8)
+com.tcms.execution.ReportParser	execution	ported	Tcms.Execution.Ingestion.IReportParser	(028 B8)
+com.tcms.execution.ReportParsers	execution	ported	Tcms.Execution.Ingestion.ReportParsers	(028 B8)
+com.tcms.execution.ReportXml	execution	ported	Tcms.Execution.Ingestion.ReportXml	(028 B8)
+com.tcms.execution.ReportXml.MalformedReportException	execution	ported	Tcms.Execution.Ingestion.MalformedReportException	(028 B8)
+com.tcms.execution.ResultCountsView	execution	generated	Tcms.Http.Contract.ResultCounts	(028 B4)
+com.tcms.execution.ResultStatuses	execution	ported	Tcms.Execution.ResultStatuses	(028 B4)
+com.tcms.execution.RollupFacts	execution	ported	Tcms.Execution.Statistics.RollupFacts	SQL verbatim (028 B7)
+com.tcms.execution.RollupFacts.SuiteRunRow	execution	ported	Tcms.Execution.Statistics.SuiteRunRow	(028 B7)
+com.tcms.execution.RollupFacts.PlanSnapshotRow	execution	ported	Tcms.Execution.Statistics.PlanSnapshotRow	(028 B7)
+com.tcms.execution.RollupFacts.PlanTrendRow	execution	ported	Tcms.Execution.Statistics.PlanTrendRow	(028 B7)
+com.tcms.execution.RunCloneRequest	execution	ported	Tcms.Execution.Runs.RunCloneBody	(028 B4)
+com.tcms.execution.RunCloneService	execution	ported	Tcms.Execution.Runs.RunCloneService	(028 B4)
+com.tcms.execution.RunCloneService.Outcome	execution	ported	Tcms.Execution.Runs.RunWrite	(028 B4)
+com.tcms.execution.RunCloneService.Outcome.NotFound	execution	ported	Tcms.Execution.Runs.RunWrite.NotFound	(028 B4)
+com.tcms.execution.RunCloneService.Outcome.Forbidden	execution	ported	Tcms.Execution.Runs.RunWrite.Forbidden	(028 B4)
+com.tcms.execution.RunCloneService.Outcome.Invalid	execution	ported	Tcms.Execution.Runs.RunWrite.Invalid	(028 B4)
+com.tcms.execution.RunCloneService.Outcome.Refused	execution	ported	Tcms.Execution.Runs.RunWrite.Gated	(028 B4)
+com.tcms.execution.RunCloneService.Outcome.Created	execution	ported	Tcms.Execution.Runs.RunWrite.Created	(028 B4)
+com.tcms.execution.RunCloneService.Outcome.Replayed	execution	ported	Tcms.Execution.Runs.RunWrite.Replayed	(028 B4)
+com.tcms.execution.RunCompletedEvent	execution	ported	Tcms.Execution.Runs.RunCompletedEvent	(028 B4)
+com.tcms.execution.RunController	execution	ported	Tcms.Execution.Runs.RunEndpoints	the run routes (028 B4), the execution routes in RunEndpoints.Executions (028 B5)
+com.tcms.execution.RunCreateService	execution	ported	Tcms.Execution.Runs.RunCreateService	the manual and ingested doors (028 B4, B8); the scheduled door is B9's
+com.tcms.execution.RunCreateService.Outcome	execution	ported	Tcms.Execution.Runs.RunWrite	(028 B4)
+com.tcms.execution.RunCreateService.Outcome.NotFound	execution	ported	Tcms.Execution.Runs.RunWrite.NotFound	(028 B4)
+com.tcms.execution.RunCreateService.Outcome.Forbidden	execution	ported	Tcms.Execution.Runs.RunWrite.Forbidden	(028 B4)
+com.tcms.execution.RunCreateService.Outcome.Invalid	execution	ported	Tcms.Execution.Runs.RunWrite.Invalid	(028 B4)
+com.tcms.execution.RunCreateService.Outcome.Refused	execution	ported	Tcms.Execution.Runs.RunWrite.Gated	(028 B4)
+com.tcms.execution.RunCreateService.Outcome.Created	execution	ported	Tcms.Execution.Runs.RunWrite.Created	(028 B4)
+com.tcms.execution.RunCreateService.Outcome.Replayed	execution	ported	Tcms.Execution.Runs.RunWrite.Replayed	(028 B4)
+com.tcms.execution.RunEdit	execution	ported	Tcms.Execution.Runs.RunEdit	(028 B4)
+com.tcms.execution.RunEdit.Outcome	execution	ported	Tcms.Execution.Runs.RunEdit.Outcome	(028 B4)
+com.tcms.execution.RunEdit.Outcome.Invalid	execution	ported	Tcms.Execution.Runs.RunEdit.Outcome.Invalid	(028 B4)
+com.tcms.execution.RunEdit.Outcome.Valid	execution	ported	Tcms.Execution.Runs.RunEdit.Outcome.Valid	(028 B4)
+com.tcms.execution.RunLifecycle	execution	ported	Tcms.Execution.Runs.RunLifecycle	(028 B4)
+com.tcms.execution.RunLifecycle.Decision	execution	ported	Tcms.Execution.Runs.RunLifecycle.Decision	(028 B4)
+com.tcms.execution.RunLifecycle.Decision.Move	execution	ported	Tcms.Execution.Runs.RunLifecycle.Decision.Move	(028 B4)
+com.tcms.execution.RunLifecycle.Decision.Unchanged	execution	ported	Tcms.Execution.Runs.RunLifecycle.Decision.Unchanged	(028 B4)
+com.tcms.execution.RunLifecycle.Decision.Refused	execution	ported	Tcms.Execution.Runs.RunLifecycle.Decision.Refused	(028 B4)
+com.tcms.execution.RunSchedule	execution	scaffolded	Tcms.Execution.Persistence.RunSchedule	mapping scaffolded (028 B1); behaviour is B2-B9's, in a partial beside it
+com.tcms.execution.RunScheduleController	execution	ported	Tcms.Execution.Schedules.RunScheduleEndpoints	(028 B9)
+com.tcms.execution.RunScheduleEdit	execution	ported	Tcms.Execution.Schedules.RunScheduleEdit	(028 B9)
+com.tcms.execution.RunScheduleEdit.Outcome	execution	ported	Tcms.Execution.Schedules.RunScheduleEdit.Outcome	(028 B9)
+com.tcms.execution.RunScheduleEdit.Outcome.Invalid	execution	ported	Tcms.Execution.Schedules.RunScheduleEdit.Outcome.Invalid	(028 B9)
+com.tcms.execution.RunScheduleEdit.Outcome.Valid	execution	ported	Tcms.Execution.Schedules.RunScheduleEdit.Outcome.Valid	(028 B9)
+com.tcms.execution.RunScheduleFiringService	execution	ported	Tcms.Execution.Schedules.RunScheduleFiring	(028 B9)
+com.tcms.execution.RunScheduleRepository	execution	dropped		Spring Data interface; LINQ in RunScheduleService and RunScheduleFiring (028 B9)
+com.tcms.execution.RunScheduleScheduler	execution	ported	Tcms.Execution.Schedules.RunScheduleJob	the company loop is RunSchedulePass (028 B9)
+com.tcms.execution.RunScheduleService	execution	ported	Tcms.Execution.Schedules.RunScheduleService	(028 B9)
+com.tcms.execution.RunScheduleService.Outcome	execution	ported	Tcms.Execution.Schedules.RunScheduleWrite	(028 B9)
+com.tcms.execution.RunScheduleService.Outcome.NotFound	execution	ported	Tcms.Execution.Schedules.RunScheduleWrite.NotFound	(028 B9)
+com.tcms.execution.RunScheduleService.Outcome.Forbidden	execution	ported	Tcms.Execution.Schedules.RunScheduleWrite.Forbidden	(028 B9)
+com.tcms.execution.RunScheduleService.Outcome.Invalid	execution	ported	Tcms.Execution.Schedules.RunScheduleWrite.Invalid	(028 B9)
+com.tcms.execution.RunScheduleService.Outcome.Read	execution	dropped		a read answers the view or null (028 B9)
+com.tcms.execution.RunScheduleService.Outcome.Created	execution	ported	Tcms.Execution.Schedules.RunScheduleWrite.Created	(028 B9)
+com.tcms.execution.RunScheduleService.Outcome.Updated	execution	ported	Tcms.Execution.Schedules.RunScheduleWrite.Updated	(028 B9)
+com.tcms.execution.RunScheduleService.Outcome.Deleted	execution	ported	Tcms.Execution.Schedules.RunScheduleWrite.Deleted	(028 B9)
+com.tcms.execution.RunScheduleView	execution	generated	Tcms.Http.Contract.RunSchedule	(028 B9)
+com.tcms.execution.RunScheduleWriteRequest	execution	ported	Tcms.Execution.Schedules.RunScheduleBody	(028 B9)
+com.tcms.execution.RunScopeDocument	execution	ported	Tcms.Execution.Runs.RunScopeDocument	with RunScopeRequestView's parse (028 B4)
+com.tcms.execution.RunScopeRequestView	execution	generated	Tcms.Http.Contract.RunScopeRequest	(028 B4)
+com.tcms.execution.RunService	execution	ported	Tcms.Execution.Runs.RunService	(028 B4)
+com.tcms.execution.RunService.Context	execution	ported	Tcms.Execution.Runs.RunService	the private PageContext record (028 B4)
+com.tcms.execution.RunSource	execution	ported	Tcms.Execution.Persistence.RunSource	the stored values; the wire enum is the contract's (028 B4)
+com.tcms.execution.RunStatus	execution	ported	Tcms.Execution.Persistence.RunStatus	the stored values; the wire enum is the contract's (028 B4)
+com.tcms.execution.RunStatusRequest	execution	ported	Tcms.Execution.Runs.RunStatusBody	(028 B4)
+com.tcms.execution.RunStatusService	execution	ported	Tcms.Execution.Runs.RunStatusService	(028 B4)
+com.tcms.execution.RunStatusService.Outcome	execution	ported	Tcms.Execution.Runs.RunWrite	(028 B4)
+com.tcms.execution.RunStatusService.Outcome.NotFound	execution	ported	Tcms.Execution.Runs.RunWrite.NotFound	(028 B4)
+com.tcms.execution.RunStatusService.Outcome.Forbidden	execution	ported	Tcms.Execution.Runs.RunWrite.Forbidden	(028 B4)
+com.tcms.execution.RunStatusService.Outcome.Invalid	execution	ported	Tcms.Execution.Runs.RunWrite.Invalid	(028 B4)
+com.tcms.execution.RunStatusService.Outcome.Refused	execution	ported	Tcms.Execution.Runs.RunWrite.Refused	(028 B4)
+com.tcms.execution.RunStatusService.Outcome.Updated	execution	ported	Tcms.Execution.Runs.RunWrite.Updated	(028 B4)
+com.tcms.execution.RunWriteRequest	execution	ported	Tcms.Execution.Runs.RunWriteBody	(028 B4)
+com.tcms.execution.StepFormat	execution	generated	Tcms.Http.Contract.StepFormat	PinnedSnapshot reads it (028 B2, B5)
+com.tcms.execution.StepOutcome	execution	scaffolded	Tcms.Execution.Persistence.StepOutcome	mapping scaffolded (028 B1); behaviour is B2-B9's, in a partial beside it
+com.tcms.execution.StepOutcomeRepository	execution	dropped		Spring Data interface; LINQ in ExecutionService and ExecutionViews (028 B5)
+com.tcms.execution.StepResultView	execution	generated	Tcms.Http.Contract.StepResult	(028 B5)
+com.tcms.execution.SuiteHistoryController	execution	ported	Tcms.Execution.History.SuiteHistoryEndpoints	(028 B7)
+com.tcms.execution.SuiteHistoryService	execution	ported	Tcms.Execution.History.SuiteHistoryService	(028 B7)
+com.tcms.execution.SuiteHistoryService.Tally	execution	ported	Tcms.Execution.History.SuiteTally	(028 B7)
+com.tcms.execution.SuiteHistoryView	execution	generated	Tcms.Http.Contract.SuiteHistoryResponse	(028 B7)
+com.tcms.execution.SuiteHistoryView.EntryView	execution	generated	Tcms.Http.Contract.SuiteRunSummary	(028 B7)
+com.tcms.execution.TestExecution	execution	scaffolded	Tcms.Execution.Persistence.TestExecution	mapping scaffolded (028 B1); behaviour is B2-B9's, in a partial beside it
+com.tcms.execution.TestExecutionRepository	execution	dropped		Spring Data interface; LINQ at its callers (028 B4, B5); findForPlan, findForCase, tallyForCases and the rollup's unrecorded and recorded-case reads are LINQ in Statistics and History (028 B7)
+com.tcms.execution.TestExecutionSummaryView	execution	generated	Tcms.Http.Contract.TestExecutionSummary	(028 B4)
+com.tcms.execution.TestExecutionView	execution	generated	Tcms.Http.Contract.TestExecution	(028 B5)
+com.tcms.execution.TestNgReportParser	execution	ported	Tcms.Execution.Ingestion.TestNgReportParser	(028 B8)
+com.tcms.execution.TestPlan	execution	scaffolded	Tcms.Execution.Persistence.TestPlan	mapping scaffolded (028 B1); behaviour is B2-B9's, in a partial beside it
+com.tcms.execution.TestPlanRepository	execution	dropped		Spring Data interface; LINQ in PlanService, PlanCreateService and PlanReviewSubjects (028 B2)
+com.tcms.execution.TestPlanVersion	execution	scaffolded	Tcms.Execution.Persistence.TestPlanVersion	mapping scaffolded (028 B1); behaviour is B2-B9's, in a partial beside it
+com.tcms.execution.TestPlanVersionRepository	execution	dropped		Spring Data interface; LINQ in PlanUpdateService (028 B3)
+com.tcms.execution.TestPlanView	execution	generated	Tcms.Http.Contract.TestPlan	(028 B2)
+com.tcms.execution.TestRun	execution	scaffolded	Tcms.Execution.Persistence.TestRun	mapping scaffolded (028 B1); behaviour is B2-B9's, in a partial beside it
+com.tcms.execution.TestRunDetailView	execution	generated	Tcms.Http.Contract.TestRunDetail	(028 B4)
+com.tcms.execution.TestRunRepository	execution	ported	Tcms.Execution.Runs.RunRows	LiveRuns and startIfNotStarted (028 B4); findRunKeys is B7's, the rest LINQ at its callers
+com.tcms.execution.TestRunView	execution	generated	Tcms.Http.Contract.TestRun	(028 B4)
+com.tcms.execution.TrackerDefectLinkBackstop	execution	ported	Tcms.Execution.Defects.TrackerDefectLinkBackstop	(028 B6)
+com.tcms.execution.TrackerIssueCreatedPayload	execution	ported	Tcms.Execution.Defects.TrackerIssueCreatedPayload	(028 B6)
+com.tcms.execution.UnmatchedTestView	execution	generated	Tcms.Http.Contract.UnmatchedTest	(028 B8)
+com.tcms.execution.UnmatchedTests	execution	ported	Tcms.Execution.Ingestion.IngestionPayload	(028 B8)
 com.tcms.identity.AdminController	identity	ported	Tcms.Identity.AdminEndpoints	/teams is B6 (026 B5)
 com.tcms.identity.AdminDirectoryService	identity	ported	Tcms.Identity.AdminDirectory	IAdminDirectory.ReachOfAsync kept; peopleById is PeopleByIdAsync (026 B5)
 com.tcms.identity.AdminReach	identity	ported	Tcms.Identity.AdminReach	widened to the seven fields (026 B5)
@@ -2190,7 +2190,7 @@ com.tcms.billing.RateCardEndpointTest	billing	pending
 com.tcms.config.ConfigConventionTest	config	ported	Tcms.Server.UnitTests.ConfigConventionTests	D4: no secret value in a committed appsettings*.json; the host refuses a missing or residue JWT secret (026 B3)
 com.tcms.config.ConfigConventionTest.StorageRoot	config	pending		
 com.tcms.config.GitObjectNameRuleTest	config	pending		
-com.tcms.config.IdempotencyKeyCapTest	config	pending		
+com.tcms.config.IdempotencyKeyCapTest	config	ported	Tcms.Server.UnitTests.IdempotencyKeyCapTests	the pinned count is a per-project check (028 D5, D11)
 com.tcms.contract.ContractConventionTest	contract	pending		
 com.tcms.contract.ContractEnumTest	contract	pending		
 com.tcms.contract.ContractParameterBindingTest	contract	pending		
@@ -2258,128 +2258,128 @@ com.tcms.documentation.PlanDocumentEndpointTest.Adoption	documentation	pending
 com.tcms.documentation.PlanDocumentEndpointTest.Links	documentation	pending		
 com.tcms.documentation.PlanDocumentEndpointTest.Traceability	documentation	pending		
 com.tcms.documentation.PlanDocumentEndpointTest.Depth	documentation	pending		
-com.tcms.execution.ApprovalGatingTest	execution	pending		
-com.tcms.execution.AutomationKeysTest	execution	pending		
-com.tcms.execution.CaseHistoryEndpointTest	execution	pending		
-com.tcms.execution.CaseHistoryEndpointTest.ScopeParameter	execution	pending		
-com.tcms.execution.CaseHistoryEndpointTest.Markers	execution	pending		
-com.tcms.execution.CaseHistoryEndpointTest.DerivedInsight	execution	pending		
-com.tcms.execution.CaseHistoryEndpointTest.WithdrawnRuns	execution	pending		
-com.tcms.execution.CaseHistoryEndpointTest.OrdinaryStates	execution	pending		
-com.tcms.execution.CaseHistoryEndpointTest.Gates	execution	pending		
-com.tcms.execution.CronScheduleTest	execution	pending		
-com.tcms.execution.ExecutionBulkAssignTest	execution	pending		
-com.tcms.execution.ExecutionBulkAssignTest.AuditRow	execution	pending		
-com.tcms.execution.ExecutionDurationTest	execution	pending		
-com.tcms.execution.ExecutionEndpointTest	execution	pending		
-com.tcms.execution.ExecutionEndpointTest.Gates	execution	pending		
-com.tcms.execution.ExecutionEndpointTest.ThePin	execution	pending		
-com.tcms.execution.ExecutionEndpointTest.Plans	execution	pending		
-com.tcms.execution.ExecutionEndpointTest.Runs	execution	pending		
-com.tcms.execution.ExecutionEndpointTest.ResultsChangedEvent	execution	pending		
-com.tcms.execution.ExecutionEndpointTest.Recording	execution	pending		
-com.tcms.execution.ExecutionEndpointTest.Preconditions	execution	pending		
-com.tcms.execution.ExecutionEndpointTest.Steps	execution	pending		
-com.tcms.execution.ExecutionEndpointTest.EvidenceAttachment	execution	pending		
-com.tcms.execution.ExecutionEndpointTest.Lifecycle	execution	pending		
-com.tcms.execution.ExecutionEndpointTest.Assignment	execution	pending		
-com.tcms.execution.ExecutionEndpointTest.Configurations	execution	pending		
-com.tcms.execution.ExecutionEndpointTest.QuarantineBadge	execution	pending		
-com.tcms.execution.ExecutionEndpointTest.DefectLinks	execution	pending		
-com.tcms.execution.ExecutionEndpointTest.RunRow	execution	pending		
-com.tcms.execution.IngestionEndpointTest	execution	pending		
-com.tcms.execution.IngestionEndpointTest.Ladder	execution	pending		
-com.tcms.execution.IngestionEndpointTest.Run	execution	pending		
-com.tcms.execution.IngestionEndpointTest.Idempotency	execution	pending		
-com.tcms.execution.IngestionEndpointTest.Gates	execution	pending		
-com.tcms.execution.IngestionEndpointTest.Refusals	execution	pending		
-com.tcms.execution.IngestionEndpointTest.Mappings	execution	pending		
-com.tcms.execution.IngestionEndpointTest.History	execution	pending		
-com.tcms.execution.IngestionEndpointTest.SameInstant	execution	pending		
-com.tcms.execution.IngestionEndpointTest.RawReport	execution	pending		
-com.tcms.execution.IngestionEndpointTest.Attribution	execution	pending		
-com.tcms.execution.IngestionEndpointTest.CiToken	execution	pending		
-com.tcms.execution.PeopleResolutionNullKeyTest	execution	pending		
-com.tcms.execution.PeopleResolutionNullKeyTest.EmptyDirectory	execution	pending		
-com.tcms.execution.PlanCloneEndpointTest	execution	pending		
-com.tcms.execution.PlanCloneEndpointTest.Gate	execution	pending		
-com.tcms.execution.PlanCloneEndpointTest.Copying	execution	pending		
-com.tcms.execution.PlanCloneEndpointTest.Trail	execution	pending		
-com.tcms.execution.PlanCreateEndpointTest	execution	pending		
-com.tcms.execution.PlanCreateEndpointTest.Gate	execution	pending		
-com.tcms.execution.PlanCreateEndpointTest.Created	execution	pending		
-com.tcms.execution.PlanCreateEndpointTest.Scope	execution	pending		
-com.tcms.execution.PlanCreateEndpointTest.Validation	execution	pending		
-com.tcms.execution.PlanCreateEndpointTest.Idempotency	execution	pending		
-com.tcms.execution.PlanCreateEndpointTest.Isolation	execution	pending		
-com.tcms.execution.PlanCreateEndpointTest.CompleteInOneRequest	execution	pending		
-com.tcms.execution.PlanLifecycleEndpointTest	execution	pending		
-com.tcms.execution.PlanLifecycleEndpointTest.Gate	execution	pending		
-com.tcms.execution.PlanLifecycleEndpointTest.Ladder	execution	pending		
-com.tcms.execution.PlanLifecycleEndpointTest.Delete	execution	pending		
-com.tcms.execution.PlanLifecycleEndpointTest.Archiving	execution	pending		
-com.tcms.execution.PlanScopeConstraintTest	execution	pending		
-com.tcms.execution.PlanScopeTest	execution	pending		
-com.tcms.execution.PlanStatisticsEndpointTest	execution	pending		
-com.tcms.execution.PlanStatisticsEndpointTest.Scope	execution	pending		
-com.tcms.execution.PlanStatisticsEndpointTest.Aggregation	execution	pending		
-com.tcms.execution.PlanStatisticsEndpointTest.ListStatistics	execution	pending		
-com.tcms.execution.PlanStatisticsEndpointTest.Breakdowns	execution	pending		
-com.tcms.execution.PlanStatisticsEndpointTest.ExitCriteria	execution	pending		
-com.tcms.execution.PlanStatisticsEndpointTest.Freshness	execution	pending		
-com.tcms.execution.PlanStatisticsEndpointTest.Gates	execution	pending		
-com.tcms.execution.PlanUpdateEndpointTest	execution	pending		
-com.tcms.execution.PlanUpdateEndpointTest.Gate	execution	pending		
-com.tcms.execution.PlanUpdateEndpointTest.Criteria	execution	pending		
-com.tcms.execution.PlanUpdateEndpointTest.Scope	execution	pending		
-com.tcms.execution.PlanUpdateEndpointTest.TagArm	execution	pending		
-com.tcms.execution.PlanUpdateEndpointTest.Sections	execution	pending		
-com.tcms.execution.PlanUpdateEndpointTest.Prose	execution	pending		
-com.tcms.execution.PlanUpdateEndpointTest.Versioning	execution	pending		
-com.tcms.execution.PlanUpdateEndpointTest.Preconditions	execution	pending		
-com.tcms.execution.ReleaseSortKeyOrderingTest	execution	pending		
-com.tcms.execution.ReleaseSortKeyOrderingTest.Collation	execution	pending		
-com.tcms.execution.ReleaseSortKeyOrderingTest.Isolation	execution	pending		
-com.tcms.execution.ReleaseSortKeyOrderingTest.Coverage	execution	pending		
-com.tcms.execution.ReportParserTest	execution	pending		
-com.tcms.execution.ReportParserTest.JUnit	execution	pending		
-com.tcms.execution.ReportParserTest.TestNg	execution	pending		
-com.tcms.execution.ReportParserTest.Allure	execution	pending		
-com.tcms.execution.ReportParserTest.Cucumber	execution	pending		
-com.tcms.execution.ReportParserTest.Hardening	execution	pending		
-com.tcms.execution.ReportParserTest.Normalization	execution	pending		
-com.tcms.execution.RollupAgreementTest	execution	pending		
-com.tcms.execution.RollupAgreementTest.TwoInstants	execution	pending		
-com.tcms.execution.RunCloneEndpointTest	execution	pending		
-com.tcms.execution.RunCloneEndpointTest.RecordedScope	execution	pending		
-com.tcms.execution.RunCloneEndpointTest.Gate	execution	pending		
-com.tcms.execution.RunCloneEndpointTest.Copying	execution	pending		
-com.tcms.execution.RunCloneEndpointTest.Gating	execution	pending		
-com.tcms.execution.RunCompletedPayloadTest	execution	pending		
-com.tcms.execution.RunCreateEndpointTest	execution	pending		
-com.tcms.execution.RunCreateEndpointTest.Gate	execution	pending		
-com.tcms.execution.RunCreateEndpointTest.Materialization	execution	pending		
-com.tcms.execution.RunCreateEndpointTest.Scope	execution	pending		
-com.tcms.execution.RunCreateEndpointTest.TheRun	execution	pending		
-com.tcms.execution.RunCreateEndpointTest.GitTraceability	execution	pending		
-com.tcms.execution.RunCreateEndpointTest.Validation	execution	pending		
-com.tcms.execution.RunCreateEndpointTest.Idempotency	execution	pending		
-com.tcms.execution.RunCreateEndpointTest.Gating	execution	pending		
-com.tcms.execution.RunScheduleEndpointTest	execution	pending		
-com.tcms.execution.RunScheduleEndpointTest.Gate	execution	pending		
-com.tcms.execution.RunScheduleEndpointTest.Validation	execution	pending		
-com.tcms.execution.RunScheduleEndpointTest.Lifecycle	execution	pending		
-com.tcms.execution.RunScheduleEndpointTest.Tenancy	execution	pending		
-com.tcms.execution.RunScheduleFiringTest	execution	pending		
-com.tcms.execution.SuiteHistoryEndpointTest	execution	pending		
-com.tcms.execution.SuiteHistoryEndpointTest.Membership	execution	pending		
-com.tcms.execution.SuiteHistoryEndpointTest.Counts	execution	pending		
-com.tcms.execution.SuiteHistoryEndpointTest.Versions	execution	pending		
-com.tcms.execution.SuiteHistoryEndpointTest.WithdrawnRuns	execution	pending		
-com.tcms.execution.SuiteHistoryEndpointTest.OrdinaryStates	execution	pending		
-com.tcms.execution.SuiteHistoryEndpointTest.Gates	execution	pending		
-com.tcms.execution.SuiteScopeAgreementTest	execution	pending		
-com.tcms.execution.TrackerIssueCreatedPayloadTest	execution	pending		
+com.tcms.execution.ApprovalGatingTest	execution	ported	Tcms.Execution.UnitTests.Runs.ApprovalGatingTests	(028 B4)
+com.tcms.execution.AutomationKeysTest	execution	ported	Tcms.Execution.UnitTests.Ingestion.AutomationKeysTests	(028 B8)
+com.tcms.execution.CaseHistoryEndpointTest	execution	ported	Tcms.IntegrationTests.Execution.CaseHistoryEndpointTests	BothBackends, proven on Java; red on 501 on .NET until B7, the anonymous 401 green (028 Q4)
+com.tcms.execution.CaseHistoryEndpointTest.ScopeParameter	execution	ported	Tcms.IntegrationTests.Execution.CaseHistoryEndpointTests.ScopeParameter	BothBackends, proven on Java; red on 501 on .NET until B7 (028 Q4)
+com.tcms.execution.CaseHistoryEndpointTest.Markers	execution	ported	Tcms.IntegrationTests.Execution.CaseHistoryEndpointTests.Markers	BothBackends, proven on Java; red on 501 on .NET until B7 (028 Q4)
+com.tcms.execution.CaseHistoryEndpointTest.DerivedInsight	execution	ported	Tcms.IntegrationTests.Execution.CaseHistoryEndpointTests.DerivedInsight	BothBackends, proven on Java; red on 501 on .NET until B7 (028 Q4)
+com.tcms.execution.CaseHistoryEndpointTest.WithdrawnRuns	execution	ported	Tcms.IntegrationTests.Execution.CaseHistoryEndpointTests.WithdrawnRuns	BothBackends, proven on Java; red on 501 on .NET until B7 (028 Q4)
+com.tcms.execution.CaseHistoryEndpointTest.OrdinaryStates	execution	ported	Tcms.IntegrationTests.Execution.CaseHistoryEndpointTests.OrdinaryStates	BothBackends, proven on Java; red on 501 on .NET until B7 (028 Q4)
+com.tcms.execution.CaseHistoryEndpointTest.Gates	execution	ported	Tcms.IntegrationTests.Execution.CaseHistoryEndpointTests.Gates	BothBackends, proven on Java; red on 501 on .NET until B7, the anonymous 401 green (028 Q4)
+com.tcms.execution.CronScheduleTest	execution	ported	Tcms.Execution.UnitTests.Schedules.CronScheduleTests	(028 B9)
+com.tcms.execution.ExecutionBulkAssignTest	execution	ported	Tcms.IntegrationTests.Execution.ExecutionBulkAssignTests	BothBackends (15), proven on Java; red on 501 on .NET until B5, except the 1 anonymous 401 it adds (028 Q2)
+com.tcms.execution.ExecutionBulkAssignTest.AuditRow	execution	ported	Tcms.IntegrationTests.Harness.ExecutionAuditRow	the audit row record, read by RunProbe (028 Q2)
+com.tcms.execution.ExecutionDurationTest	execution	ported	Tcms.IntegrationTests.Execution.ExecutionDurationTests	BothBackends (4), proven on Java; red on 501 on .NET until B5 (028 Q3)
+com.tcms.execution.ExecutionEndpointTest	execution	ported	Tcms.IntegrationTests.Execution.ExecutionEndpointTests	one nested fixture per Java nested class, 133 tests, proven on Java (028 Q3)
+com.tcms.execution.ExecutionEndpointTest.Gates	execution	ported	Tcms.IntegrationTests.Execution.ExecutionEndpointTests.Gates	BothBackends (9), proven on Java; red on 501 on .NET until B5, except the 1 anonymous 401 it adds (028 Q3)
+com.tcms.execution.ExecutionEndpointTest.ThePin	execution	ported	Tcms.IntegrationTests.Execution.ExecutionEndpointTests.ThePin	BothBackends (3), proven on Java; red on 501 on .NET until B5 (028 Q3)
+com.tcms.execution.ExecutionEndpointTest.Plans	execution	ported	Tcms.IntegrationTests.Execution.ExecutionEndpointTests.Plans	BothBackends (6), proven on Java; red on 501 on .NET until B5 (028 Q3)
+com.tcms.execution.ExecutionEndpointTest.Runs	execution	ported	Tcms.IntegrationTests.Execution.ExecutionEndpointTests.Runs	BothBackends (8), proven on Java; red on 501 on .NET until B5 (028 Q3)
+com.tcms.execution.ExecutionEndpointTest.ResultsChangedEvent	execution	ported	Tcms.IntegrationTests.Execution.ExecutionEndpointTests.ResultsChangedEvent	BothBackends (2), proven on Java; red on 501 on .NET until B5 (028 Q3)
+com.tcms.execution.ExecutionEndpointTest.Recording	execution	ported	Tcms.IntegrationTests.Execution.ExecutionEndpointTests.Recording	BothBackends (14), proven on Java; red on 501 on .NET until B5, except the 1 anonymous 401 it adds (028 Q3)
+com.tcms.execution.ExecutionEndpointTest.Preconditions	execution	ported	Tcms.IntegrationTests.Execution.ExecutionEndpointTests.Preconditions	BothBackends (7), proven on Java; red on 501 on .NET until B5 (028 Q3)
+com.tcms.execution.ExecutionEndpointTest.Steps	execution	ported	Tcms.IntegrationTests.Execution.ExecutionEndpointTests.Steps	BothBackends (4), proven on Java; red on 501 on .NET until B5 (028 Q3)
+com.tcms.execution.ExecutionEndpointTest.EvidenceAttachment	execution	ported	Tcms.IntegrationTests.Execution.ExecutionEndpointTests.EvidenceAttachment	BothBackends (17), proven on Java; red on 501 on .NET until B6, except the 3 anonymous 401 it adds (028 Q3)
+com.tcms.execution.ExecutionEndpointTest.Lifecycle	execution	ported	Tcms.IntegrationTests.Execution.ExecutionEndpointTests.Lifecycle	BothBackends (24), proven on Java; red on 501 on .NET until B5 (028 Q3)
+com.tcms.execution.ExecutionEndpointTest.Assignment	execution	ported	Tcms.IntegrationTests.Execution.ExecutionEndpointTests.Assignment	BothBackends (12), proven on Java; red on 501 on .NET until B5, except the 1 anonymous 401 it adds (028 Q3)
+com.tcms.execution.ExecutionEndpointTest.Configurations	execution	ported	Tcms.IntegrationTests.Execution.ExecutionEndpointTests.Configurations	BothBackends (4), proven on Java; red on 501 on .NET until B5, except the 1 anonymous 401 it adds (028 Q3)
+com.tcms.execution.ExecutionEndpointTest.QuarantineBadge	execution	ported	Tcms.IntegrationTests.Execution.ExecutionEndpointTests.QuarantineBadge	BothBackends (4), proven on Java; red on 501 on .NET until B5 (028 Q3)
+com.tcms.execution.ExecutionEndpointTest.DefectLinks	execution	ported	Tcms.IntegrationTests.Execution.ExecutionEndpointTests.DefectLinks	BothBackends (19), proven on Java; red on 501 on .NET until B6, except the 2 anonymous 401 it adds; 3 are Awaits-029 (028 Q3)
+com.tcms.execution.ExecutionEndpointTest.RunRow	execution	ported	Tcms.IntegrationTests.Harness.RunLifecycleRow	the three lifecycle columns, read by RunProbe (028 Q3)
+com.tcms.execution.IngestionEndpointTest	execution	ported	Tcms.IntegrationTests.Execution.IngestionEndpointTests	BothBackends, proven on Java; green on .NET (028 Q5, B8)
+com.tcms.execution.IngestionEndpointTest.Ladder	execution	ported	Tcms.IntegrationTests.Execution.IngestionEndpointTests.Ladder	BothBackends, proven on Java; green on .NET (028 Q5, B8)
+com.tcms.execution.IngestionEndpointTest.Run	execution	ported	Tcms.IntegrationTests.Execution.IngestionEndpointTests.TheRun	BothBackends, proven on Java; green on .NET (028 Q5, B8)
+com.tcms.execution.IngestionEndpointTest.Idempotency	execution	ported	Tcms.IntegrationTests.Execution.IngestionEndpointTests.Idempotency	BothBackends, proven on Java; green on .NET (028 Q5, B8)
+com.tcms.execution.IngestionEndpointTest.Gates	execution	ported	Tcms.IntegrationTests.Execution.IngestionEndpointTests.Gates	BothBackends, proven on Java; green on .NET (028 Q5, B8)
+com.tcms.execution.IngestionEndpointTest.Refusals	execution	ported	Tcms.IntegrationTests.Execution.IngestionEndpointTests.Refusals	BothBackends, proven on Java; green on .NET (028 Q5, B8)
+com.tcms.execution.IngestionEndpointTest.Mappings	execution	ported	Tcms.IntegrationTests.Execution.IngestionEndpointTests.Mappings	BothBackends, proven on Java; green on .NET (028 Q5, B8)
+com.tcms.execution.IngestionEndpointTest.History	execution	ported	Tcms.IntegrationTests.Execution.IngestionEndpointTests.History	BothBackends, proven on Java; green on .NET (028 Q5, B8)
+com.tcms.execution.IngestionEndpointTest.SameInstant	execution	ported	Tcms.IntegrationTests.Execution.IngestionEndpointTests.SameInstant	BothBackends, proven on Java; green on .NET (028 Q5, B8)
+com.tcms.execution.IngestionEndpointTest.RawReport	execution	ported	Tcms.IntegrationTests.Execution.IngestionEndpointTests.RawReport	BothBackends, proven on Java; green on .NET (028 Q5, B8)
+com.tcms.execution.IngestionEndpointTest.Attribution	execution	ported	Tcms.IntegrationTests.Execution.IngestionEndpointTests.Attribution	BothBackends, proven on Java; green on .NET (028 Q5, B8)
+com.tcms.execution.IngestionEndpointTest.CiToken	execution	ported	Tcms.IntegrationTests.Harness.CiCredential	the token fixture record, seeded by IngestionSeeder (028 Q5)
+com.tcms.execution.PeopleResolutionNullKeyTest	execution	ported	Tcms.Execution.UnitTests.PeopleResolutionNullKeyTests	(028 B5)
+com.tcms.execution.PeopleResolutionNullKeyTest.EmptyDirectory	execution	dropped		an NSubstitute directory in the test (028 B5)
+com.tcms.execution.PlanCloneEndpointTest	execution	ported	Tcms.IntegrationTests.Execution.PlanCloneEndpointTests	BothBackends (13), proven on Java; red on 501 on .NET until B3, except the anonymous 401s it adds (028 Q1)
+com.tcms.execution.PlanCloneEndpointTest.Gate	execution	ported	Tcms.IntegrationTests.Execution.PlanCloneEndpointTests	nested group, same class, name prefix (028 Q1)
+com.tcms.execution.PlanCloneEndpointTest.Copying	execution	ported	Tcms.IntegrationTests.Execution.PlanCloneEndpointTests	nested group, same class, name prefix (028 Q1)
+com.tcms.execution.PlanCloneEndpointTest.Trail	execution	ported	Tcms.IntegrationTests.Execution.PlanCloneEndpointTests	nested group, same class, name prefix (028 Q1)
+com.tcms.execution.PlanCreateEndpointTest	execution	ported	Tcms.IntegrationTests.Execution.PlanCreateEndpointTests	BothBackends (42), proven on Java; red on 501 on .NET until B2, except the anonymous 401s it adds (028 Q1)
+com.tcms.execution.PlanCreateEndpointTest.Gate	execution	ported	Tcms.IntegrationTests.Execution.PlanCreateEndpointTests	nested group, same class, name prefix (028 Q1)
+com.tcms.execution.PlanCreateEndpointTest.Created	execution	ported	Tcms.IntegrationTests.Execution.PlanCreateEndpointTests	nested group, same class, name prefix (028 Q1)
+com.tcms.execution.PlanCreateEndpointTest.Scope	execution	ported	Tcms.IntegrationTests.Execution.PlanCreateEndpointTests	nested group, same class, name prefix (028 Q1)
+com.tcms.execution.PlanCreateEndpointTest.Validation	execution	ported	Tcms.IntegrationTests.Execution.PlanCreateEndpointTests	nested group, same class, name prefix (028 Q1)
+com.tcms.execution.PlanCreateEndpointTest.Idempotency	execution	ported	Tcms.IntegrationTests.Execution.PlanCreateEndpointTests	nested group, same class, name prefix (028 Q1)
+com.tcms.execution.PlanCreateEndpointTest.Isolation	execution	ported	Tcms.IntegrationTests.Execution.PlanCreateEndpointTests	nested group, same class, name prefix (028 Q1)
+com.tcms.execution.PlanCreateEndpointTest.CompleteInOneRequest	execution	ported	Tcms.IntegrationTests.Execution.PlanCreateEndpointTests	nested group, same class, name prefix (028 Q1)
+com.tcms.execution.PlanLifecycleEndpointTest	execution	ported	Tcms.IntegrationTests.Execution.PlanLifecycleEndpointTests	BothBackends (32), proven on Java; red on 501 on .NET until B3, except the anonymous 401s it adds (028 Q1)
+com.tcms.execution.PlanLifecycleEndpointTest.Gate	execution	ported	Tcms.IntegrationTests.Execution.PlanLifecycleEndpointTests	nested group, same class, name prefix (028 Q1)
+com.tcms.execution.PlanLifecycleEndpointTest.Ladder	execution	ported	Tcms.IntegrationTests.Execution.PlanLifecycleEndpointTests	nested group, same class, name prefix (028 Q1)
+com.tcms.execution.PlanLifecycleEndpointTest.Delete	execution	ported	Tcms.IntegrationTests.Execution.PlanLifecycleEndpointTests	nested group, same class, name prefix (028 Q1)
+com.tcms.execution.PlanLifecycleEndpointTest.Archiving	execution	ported	Tcms.IntegrationTests.Execution.PlanLifecycleEndpointTests	nested group, same class, name prefix (028 Q1)
+com.tcms.execution.PlanScopeConstraintTest	execution	ported	Tcms.IntegrationTests.Execution.PlanScopeConstraintTests	DotnetOnly (8), green: the CHECK is the schema's; raw SQL as tcms_owner with the company set, which the CHECK binds as it binds the application role (028 Q1)
+com.tcms.execution.PlanScopeTest	execution	ported	Tcms.Execution.UnitTests.Plans.PlanScopeTests	(028 B2)
+com.tcms.execution.PlanStatisticsEndpointTest	execution	ported	Tcms.IntegrationTests.Execution.PlanStatisticsEndpointTests	BothBackends, proven on Java; red on 501 on .NET until B7, the anonymous 401 green (028 Q4)
+com.tcms.execution.PlanStatisticsEndpointTest.Scope	execution	ported	Tcms.IntegrationTests.Execution.PlanStatisticsEndpointTests.Scope	BothBackends, proven on Java; red on 501 on .NET until B7 (028 Q4)
+com.tcms.execution.PlanStatisticsEndpointTest.Aggregation	execution	ported	Tcms.IntegrationTests.Execution.PlanStatisticsEndpointTests.Aggregation	BothBackends, proven on Java; red on 501 on .NET until B7 (028 Q4)
+com.tcms.execution.PlanStatisticsEndpointTest.ListStatistics	execution	ported	Tcms.IntegrationTests.Execution.PlanStatisticsEndpointTests.ListStatistics	BothBackends, proven on Java; red on 501 on .NET until B7 (028 Q4)
+com.tcms.execution.PlanStatisticsEndpointTest.Breakdowns	execution	ported	Tcms.IntegrationTests.Execution.PlanStatisticsEndpointTests.Breakdowns	BothBackends, proven on Java; red on 501 on .NET until B7 (028 Q4)
+com.tcms.execution.PlanStatisticsEndpointTest.ExitCriteria	execution	ported	Tcms.IntegrationTests.Execution.PlanStatisticsEndpointTests.ExitCriteria	BothBackends, proven on Java; red on 501 on .NET until B7 (028 Q4)
+com.tcms.execution.PlanStatisticsEndpointTest.Freshness	execution	ported	Tcms.IntegrationTests.Execution.PlanStatisticsEndpointTests.Freshness	BothBackends, proven on Java; red on 501 on .NET until B7 (028 Q4)
+com.tcms.execution.PlanStatisticsEndpointTest.Gates	execution	ported	Tcms.IntegrationTests.Execution.PlanStatisticsEndpointTests.Gates	BothBackends, proven on Java; red on 501 on .NET until B7, the anonymous 401 green (028 Q4)
+com.tcms.execution.PlanUpdateEndpointTest	execution	ported	Tcms.IntegrationTests.Execution.PlanUpdateEndpointTests	BothBackends (48), proven on Java; red on 501 on .NET until B3, except the anonymous 401s it adds (028 Q1)
+com.tcms.execution.PlanUpdateEndpointTest.Gate	execution	ported	Tcms.IntegrationTests.Execution.PlanUpdateEndpointTests	nested group, same class, name prefix (028 Q1)
+com.tcms.execution.PlanUpdateEndpointTest.Criteria	execution	ported	Tcms.IntegrationTests.Execution.PlanUpdateEndpointTests	nested group, same class, name prefix (028 Q1)
+com.tcms.execution.PlanUpdateEndpointTest.Scope	execution	ported	Tcms.IntegrationTests.Execution.PlanUpdateEndpointTests	nested group, same class, name prefix (028 Q1)
+com.tcms.execution.PlanUpdateEndpointTest.TagArm	execution	ported	Tcms.IntegrationTests.Execution.PlanUpdateEndpointTests	nested group, same class, name prefix (028 Q1)
+com.tcms.execution.PlanUpdateEndpointTest.Sections	execution	ported	Tcms.IntegrationTests.Execution.PlanUpdateEndpointTests	nested group, same class, name prefix (028 Q1)
+com.tcms.execution.PlanUpdateEndpointTest.Prose	execution	ported	Tcms.IntegrationTests.Execution.PlanUpdateEndpointTests	nested group, same class, name prefix (028 Q1)
+com.tcms.execution.PlanUpdateEndpointTest.Versioning	execution	ported	Tcms.IntegrationTests.Execution.PlanUpdateEndpointTests	nested group, same class, name prefix (028 Q1)
+com.tcms.execution.PlanUpdateEndpointTest.Preconditions	execution	ported	Tcms.IntegrationTests.Execution.PlanUpdateEndpointTests	nested group, same class, name prefix (028 Q1)
+com.tcms.execution.ReleaseSortKeyOrderingTest	execution	ported	Tcms.IntegrationTests.Execution.ReleaseSortKeyOrderingTests	DotnetOnly schema test, green on .NET (028 Q4)
+com.tcms.execution.ReleaseSortKeyOrderingTest.Collation	execution	ported	Tcms.IntegrationTests.Execution.ReleaseSortKeyOrderingTests	DotnetOnly schema test, green on .NET (028 Q4)
+com.tcms.execution.ReleaseSortKeyOrderingTest.Isolation	execution	ported	Tcms.IntegrationTests.Execution.ReleaseSortKeyOrderingTests	DotnetOnly schema test, green on .NET (028 Q4)
+com.tcms.execution.ReleaseSortKeyOrderingTest.Coverage	execution	ported	Tcms.IntegrationTests.Execution.ReleaseSortKeyOrderingTests	DotnetOnly schema test, green on .NET (028 Q4)
+com.tcms.execution.ReportParserTest	execution	ported	Tcms.Execution.UnitTests.Ingestion.ReportParserTests	(028 B8)
+com.tcms.execution.ReportParserTest.JUnit	execution	ported	Tcms.Execution.UnitTests.Ingestion.ReportParserTests	cases of the one fixture (028 B8)
+com.tcms.execution.ReportParserTest.TestNg	execution	ported	Tcms.Execution.UnitTests.Ingestion.ReportParserTests	cases of the one fixture (028 B8)
+com.tcms.execution.ReportParserTest.Allure	execution	ported	Tcms.Execution.UnitTests.Ingestion.ReportParserTests	cases of the one fixture (028 B8)
+com.tcms.execution.ReportParserTest.Cucumber	execution	ported	Tcms.Execution.UnitTests.Ingestion.ReportParserTests	cases of the one fixture (028 B8)
+com.tcms.execution.ReportParserTest.Hardening	execution	ported	Tcms.Execution.UnitTests.Ingestion.ReportParserTests	cases of the one fixture (028 B8)
+com.tcms.execution.ReportParserTest.Normalization	execution	ported	Tcms.Execution.UnitTests.Ingestion.ReportParserTests	cases of the one fixture (028 B8)
+com.tcms.execution.RollupAgreementTest	execution	ported	Tcms.IntegrationTests.Execution.RollupAgreementTests	DotnetOnly, Awaits-031: reads red on NotImplementedException until B7, the refresh until 031 binds ReportingRollupBinding (028 Q4)
+com.tcms.execution.RollupAgreementTest.TwoInstants	execution	ported	Tcms.IntegrationTests.Execution.RollupAgreementTests.TwoInstants	DotnetOnly, Awaits-031: reads red on NotImplementedException until B7, the refresh until 031 binds ReportingRollupBinding (028 Q4)
+com.tcms.execution.RunCloneEndpointTest	execution	ported	Tcms.IntegrationTests.Execution.RunCloneEndpointTests	BothBackends (21), proven on Java; red on 501 on .NET until B4, except the 1 anonymous 401 it adds (028 Q2)
+com.tcms.execution.RunCloneEndpointTest.RecordedScope	execution	ported	Tcms.IntegrationTests.Execution.RunCloneEndpointTests	nested group, same class, name prefix (028 Q2)
+com.tcms.execution.RunCloneEndpointTest.Gate	execution	ported	Tcms.IntegrationTests.Execution.RunCloneEndpointTests	nested group, same class, name prefix (028 Q2)
+com.tcms.execution.RunCloneEndpointTest.Copying	execution	ported	Tcms.IntegrationTests.Execution.RunCloneEndpointTests	nested group, same class, name prefix (028 Q2)
+com.tcms.execution.RunCloneEndpointTest.Gating	execution	ported	Tcms.IntegrationTests.Execution.RunCloneEndpointTests	nested group, same class, name prefix (028 Q2)
+com.tcms.execution.RunCompletedPayloadTest	execution	ported	Tcms.Execution.UnitTests.Runs.RunCompletedPayloadTests	(028 B4)
+com.tcms.execution.RunCreateEndpointTest	execution	ported	Tcms.IntegrationTests.Execution.RunCreateEndpointTests	BothBackends (72), proven on Java; red on 501 on .NET until B4, except the 4 anonymous 401s it adds (028 Q2)
+com.tcms.execution.RunCreateEndpointTest.Gate	execution	ported	Tcms.IntegrationTests.Execution.RunCreateEndpointTests	nested group, same class, name prefix (028 Q2)
+com.tcms.execution.RunCreateEndpointTest.Materialization	execution	ported	Tcms.IntegrationTests.Execution.RunCreateEndpointTests	nested group, same class, name prefix (028 Q2)
+com.tcms.execution.RunCreateEndpointTest.Scope	execution	ported	Tcms.IntegrationTests.Execution.RunCreateEndpointTests	nested group, same class, name prefix (028 Q2)
+com.tcms.execution.RunCreateEndpointTest.TheRun	execution	ported	Tcms.IntegrationTests.Execution.RunCreateEndpointTests	nested group, same class, name prefix (028 Q2)
+com.tcms.execution.RunCreateEndpointTest.GitTraceability	execution	ported	Tcms.IntegrationTests.Execution.RunCreateEndpointTests	nested group, same class, name prefix (028 Q2)
+com.tcms.execution.RunCreateEndpointTest.Validation	execution	ported	Tcms.IntegrationTests.Execution.RunCreateEndpointTests	nested group, same class, name prefix (028 Q2)
+com.tcms.execution.RunCreateEndpointTest.Idempotency	execution	ported	Tcms.IntegrationTests.Execution.RunCreateEndpointTests	nested group, same class, name prefix (028 Q2)
+com.tcms.execution.RunCreateEndpointTest.Gating	execution	ported	Tcms.IntegrationTests.Execution.RunCreateEndpointTests	nested group, same class, name prefix (028 Q2)
+com.tcms.execution.RunScheduleEndpointTest	execution	ported	Tcms.IntegrationTests.Execution.RunScheduleEndpointTests	BothBackends, proven on Java; red on 501 on .NET until B9, the anonymous 401s green (028 Q5)
+com.tcms.execution.RunScheduleEndpointTest.Gate	execution	ported	Tcms.IntegrationTests.Execution.RunScheduleEndpointTests.Gate	BothBackends, proven on Java; red on 501 on .NET until B9 (028 Q5)
+com.tcms.execution.RunScheduleEndpointTest.Validation	execution	ported	Tcms.IntegrationTests.Execution.RunScheduleEndpointTests.Validation	BothBackends, proven on Java; red on 501 on .NET until B9 (028 Q5)
+com.tcms.execution.RunScheduleEndpointTest.Lifecycle	execution	ported	Tcms.IntegrationTests.Execution.RunScheduleEndpointTests.Lifecycle	BothBackends, proven on Java; red on 501 on .NET until B9 (028 Q5)
+com.tcms.execution.RunScheduleEndpointTest.Tenancy	execution	ported	Tcms.IntegrationTests.Execution.RunScheduleEndpointTests.CrossCompany	BothBackends, proven on Java; red on 501 on .NET until B9 (028 Q5)
+com.tcms.execution.RunScheduleFiringTest	execution	ported	Tcms.IntegrationTests.Execution.RunScheduleFiringTests	the hand-made run BothBackends, the firing DotnetOnly over IRunScheduleFiring (proven once on the Java poller); red on 501 until B9 (028 Q5)
+com.tcms.execution.SuiteHistoryEndpointTest	execution	ported	Tcms.IntegrationTests.Execution.SuiteHistoryEndpointTests	BothBackends, proven on Java; red on 501 on .NET until B7, the anonymous 401 green (028 Q4)
+com.tcms.execution.SuiteHistoryEndpointTest.Membership	execution	ported	Tcms.IntegrationTests.Execution.SuiteHistoryEndpointTests.Membership	BothBackends, proven on Java; red on 501 on .NET until B7 (028 Q4)
+com.tcms.execution.SuiteHistoryEndpointTest.Counts	execution	ported	Tcms.IntegrationTests.Execution.SuiteHistoryEndpointTests.Counts	BothBackends, proven on Java; red on 501 on .NET until B7 (028 Q4)
+com.tcms.execution.SuiteHistoryEndpointTest.Versions	execution	ported	Tcms.IntegrationTests.Execution.SuiteHistoryEndpointTests.Versions	BothBackends, proven on Java; red on 501 on .NET until B7 (028 Q4)
+com.tcms.execution.SuiteHistoryEndpointTest.WithdrawnRuns	execution	ported	Tcms.IntegrationTests.Execution.SuiteHistoryEndpointTests.WithdrawnRuns	BothBackends, proven on Java; red on 501 on .NET until B7 (028 Q4)
+com.tcms.execution.SuiteHistoryEndpointTest.OrdinaryStates	execution	ported	Tcms.IntegrationTests.Execution.SuiteHistoryEndpointTests.OrdinaryStates	BothBackends, proven on Java; red on 501 on .NET until B7 (028 Q4)
+com.tcms.execution.SuiteHistoryEndpointTest.Gates	execution	ported	Tcms.IntegrationTests.Execution.SuiteHistoryEndpointTests.Gates	BothBackends, proven on Java; red on 501 on .NET until B7, the anonymous 401 green (028 Q4)
+com.tcms.execution.SuiteScopeAgreementTest	execution	ported	Tcms.IntegrationTests.Execution.SuiteScopeAgreementTests	DotnetOnly; red on NotImplementedException until B2 (028 Q4)
+com.tcms.execution.TrackerIssueCreatedPayloadTest	execution	ported	Tcms.Execution.UnitTests.Defects.TrackerIssueCreatedPayloadTests	(028 B6)
 com.tcms.identity.ApiTokenEndpointTest	identity	ported	Tcms.IntegrationTests.Identity.ApiTokenEndpointTests	BothBackends, proven on Java; two added anonymous-401 cases (026 Q4)
 com.tcms.identity.ApiTokenEndpointTest.Gate	identity	ported	Tcms.IntegrationTests.Identity.ApiTokenEndpointTests	nested group, same class, name prefix (026 Q4)
 com.tcms.identity.ApiTokenEndpointTest.Secret	identity	ported	Tcms.IntegrationTests.Identity.ApiTokenEndpointTests	nested group, same class, name prefix (026 Q4)

@@ -102,6 +102,27 @@ public sealed class SuiteClient(ApiClient api, string token)
         return ApiClient.Deserialize<Suite>(response);
     }
 
+    /// <summary><c>GET …/suites/{suiteId}/history</c> with the query parameters given (plan 028 B7).</summary>
+    public Task<RestResponse> HistoryRawAsync(
+        Guid projectId, Guid suiteId, CancellationToken cancellationToken, params (string Name, string Value)[] parameters)
+    {
+        var request = new RestRequest($"{SuiteOf(projectId, suiteId)}/history");
+        foreach (var (name, value) in parameters)
+        {
+            request.AddQueryParameter(name, value);
+        }
+
+        return api.ExecuteAsync(Authorized(request), cancellationToken);
+    }
+
+    public async Task<SuiteHistoryResponse> HistoryAsync(
+        Guid projectId, Guid suiteId, HttpStatusCode expected, CancellationToken cancellationToken)
+    {
+        var response = await HistoryRawAsync(projectId, suiteId, cancellationToken);
+        Assert.That(response.StatusCode, Is.EqualTo(expected), $"GET {SuiteOf(projectId, suiteId)}/history: {response.Content}");
+        return ApiClient.Deserialize<SuiteHistoryResponse>(response);
+    }
+
     private Task<RestResponse> PutStatusAsync(Guid projectId, Guid suiteId, string body, CancellationToken cancellationToken) =>
         api.ExecuteAsync(
             Authorized(new RestRequest($"{SuiteOf(projectId, suiteId)}/status", Method.Put).AddStringBody(body, ContentType.Json)),

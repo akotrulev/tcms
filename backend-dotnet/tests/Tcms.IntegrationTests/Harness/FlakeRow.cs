@@ -11,4 +11,9 @@ public sealed record FlakeRow(
     string? Score,
     bool Quarantined,
     Guid? Decider,
-    string? Reason);
+    string? Reason)
+{
+    /// <summary>A case quarantined by <paramref name="decider"/> and never scored: no counts, the decision and its reason.</summary>
+    public static FlakeRow QuarantinedOnly(Guid decider) =>
+        new(0, 0, 0, null, true, decider, "Times out on the shared staging database about once a week");
+}

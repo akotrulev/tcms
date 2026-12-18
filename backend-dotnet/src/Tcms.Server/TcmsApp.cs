@@ -3,6 +3,15 @@ using Tcms.Auth;
 using Tcms.Auth.Ldap;
 using Tcms.Auth.Social;
 using Tcms.Auth.Sso;
+using Tcms.Execution.Ingestion;
+using Tcms.Execution.Mappings;
+using Tcms.Execution;
+using Tcms.Execution.Attachments;
+using Tcms.Execution.Defects;
+using Tcms.Execution.History;
+using Tcms.Execution.Plans;
+using Tcms.Execution.Runs;
+using Tcms.Execution.Schedules;
 using Tcms.Http;
 using Tcms.Http.Telemetry;
 using Tcms.Identity;
@@ -47,6 +56,7 @@ public static class TcmsApp
         builder.Services.AddTcmsIdentity();
         builder.Services.AddTcmsAuth();
         builder.Services.AddTcmsRepository(builder.Configuration);
+        builder.Services.AddTcmsExecution();
         builder.Services.AddTcmsProvisioning();
         builder.Services.AddHealthChecks().AddCheck<DatabaseHealthCheck>(DatabaseHealthCheck.Name);
         builder.Services.Configure<RouteHandlerOptions>(options => options.ThrowOnBadRequest = true);
@@ -90,6 +100,16 @@ public static class TcmsApp
             .MapStepSuggestionEndpoints()
             .MapDashboardEndpoints()
             .MapFeatureImportEndpoints()
+            .MapPlanEndpoints()
+            .MapCaseHistoryEndpoints()
+            .MapSuiteHistoryEndpoints()
+            .MapRunEndpoints()
+            .MapEvidenceEndpoints(app.Services.GetRequiredService<IOptions<StorageOptions>>().Value)
+            .MapIngestionEndpoints()
+            .MapAutomationMappingEndpoints()
+            .MapRunScheduleEndpoints()
+            .MapDefectLinkEndpoints()
+            .MapConfigurationEndpoints()
             .MapContractStubs(await ContractDocument.LoadEmbeddedAsync(cancellationToken));
         return app;
     }

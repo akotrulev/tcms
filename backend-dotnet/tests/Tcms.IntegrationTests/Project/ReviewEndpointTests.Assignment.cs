@@ -9,7 +9,6 @@ namespace Tcms.IntegrationTests.Project;
 public sealed partial class ReviewEndpointTests
 {
     [Test]
-    [Category(Awaits028)]
     public async Task Assignment_Should_NameBothPeople_When_ALeadAsksAnEngineer()
     {
         var review = await Banking.OpenPlanReviewAsync(lead);
@@ -26,7 +25,6 @@ public sealed partial class ReviewEndpointTests
     }
 
     [Test]
-    [Category(Awaits028)]
     public async Task Assignment_Should_NotExpandItsMembers_When_ATeamIsAsked()
     {
         var review = await Banking.OpenPlanReviewAsync(lead);
@@ -44,7 +42,6 @@ public sealed partial class ReviewEndpointTests
     }
 
     [Test]
-    [Category(Awaits028)]
     public async Task Assignment_Should_LetAnEngineerAskAViewer_When_TheEngineerHoldsReviewNotApprove()
     {
         var review = await Banking.OpenPlanReviewAsync(lead);
@@ -55,7 +52,6 @@ public sealed partial class ReviewEndpointTests
     }
 
     [Test]
-    [Category(Awaits028)]
     public async Task Assignment_Should_Refuse403AndWriteNothing_When_AViewerAsks()
     {
         var review = await Banking.OpenPlanReviewAsync(lead);
@@ -72,7 +68,6 @@ public sealed partial class ReviewEndpointTests
     }
 
     [Test]
-    [Category(Awaits028)]
     public async Task Assignment_Should_KeepTheOriginalAsker_When_SomebodyAlreadyAskedIsAskedAgain()
     {
         var review = await Banking.OpenPlanReviewAsync(lead);
@@ -90,7 +85,6 @@ public sealed partial class ReviewEndpointTests
     }
 
     [Test]
-    [Category(Awaits028)]
     public async Task Assignment_Should_RecordOneOccurrence_When_TheSameReviewerIsAskedTwice()
     {
         var review = await Banking.OpenPlanReviewAsync(lead);
@@ -105,7 +99,6 @@ public sealed partial class ReviewEndpointTests
     }
 
     [Test]
-    [Category(Awaits028)]
     public async Task Assignment_Should_RecordAnOccurrenceNamingTheTeam_When_ATeamIsAsked()
     {
         var review = await Banking.OpenPlanReviewAsync(lead);
@@ -123,7 +116,6 @@ public sealed partial class ReviewEndpointTests
     }
 
     [Test]
-    [Category(Awaits028)]
     public async Task Assignment_Should_RefuseUserIdAndWriteNothing_When_NeitherIsNamed()
     {
         var review = await Banking.OpenPlanReviewAsync(lead);
@@ -140,7 +132,6 @@ public sealed partial class ReviewEndpointTests
     }
 
     [Test]
-    [Category(Awaits028)]
     public async Task Assignment_Should_RefuseUserIdAndWriteNeitherHalf_When_BothAreNamed()
     {
         var review = await Banking.OpenPlanReviewAsync(lead);
@@ -157,7 +148,6 @@ public sealed partial class ReviewEndpointTests
     }
 
     [Test]
-    [Category(Awaits028)]
     public async Task Assignment_Should_RefuseUserId_When_TheColleagueCannotSeeTheProject()
     {
         var review = await Banking.OpenPlanReviewAsync(lead);
@@ -174,7 +164,6 @@ public sealed partial class ReviewEndpointTests
     }
 
     [Test]
-    [Category(Awaits028)]
     public async Task Assignment_Should_RefuseWithTheNoGrantSentence_When_TheAccountIsASiblingCompanys()
     {
         var review = await Banking.OpenPlanReviewAsync(lead);
@@ -195,7 +184,6 @@ public sealed partial class ReviewEndpointTests
     }
 
     [Test]
-    [Category(Awaits028)]
     public async Task Assignment_Should_RefuseUserId_When_TheSubmitterIsAsked()
     {
         var review = await Banking.OpenPlanReviewAsync(lead);
@@ -212,7 +200,6 @@ public sealed partial class ReviewEndpointTests
     }
 
     [Test]
-    [Category(Awaits028)]
     public async Task Assignment_Should_RefuseTeamId_When_TheTeamIsASiblingCompanys()
     {
         var review = await Banking.OpenPlanReviewAsync(lead);
@@ -229,7 +216,6 @@ public sealed partial class ReviewEndpointTests
     }
 
     [Test]
-    [Category(Awaits028)]
     public async Task Assignment_Should_Refuse409_When_TheReviewHasClosed()
     {
         var plan = await Banking.PlanAsync(lead, "Release 6.1");
@@ -244,7 +230,6 @@ public sealed partial class ReviewEndpointTests
     }
 
     [Test]
-    [Category(Awaits028)]
     public async Task Assignment_Should_DeleteTheRowAndAnswerTheReview_When_TheRequestIsWithdrawn()
     {
         var review = await Banking.OpenPlanReviewAsync(lead);
@@ -262,7 +247,6 @@ public sealed partial class ReviewEndpointTests
     }
 
     [Test]
-    [Category(Awaits028)]
     public async Task Assignment_Should_Answer404AndDeleteNothing_When_TheAssignmentIsAnotherReviews()
     {
         var mine = await Banking.OpenPlanReviewAsync(lead);
@@ -277,7 +261,6 @@ public sealed partial class ReviewEndpointTests
     }
 
     [Test]
-    [Category(Awaits028)]
     public async Task Assignment_Should_AnswerABodiless404_When_TheAssignmentIdNamesNothing()
     {
         var review = await Banking.OpenPlanReviewAsync(lead);
@@ -289,7 +272,6 @@ public sealed partial class ReviewEndpointTests
     }
 
     [Test]
-    [Category(Awaits028)]
     public async Task Assignment_Should_Refuse409AndKeepTheRow_When_AWithdrawalComesAfterTheReviewClosed()
     {
         var plan = await Banking.PlanAsync(lead, "Release 6.2");
@@ -306,7 +288,6 @@ public sealed partial class ReviewEndpointTests
     }
 
     [Test]
-    [Category(Awaits028)]
     public async Task Assignment_Should_TakeOnlyTheTeamsRequest_When_TheTeamIsDeleted()
     {
         var plan = await Banking.PlanAsync(lead, "Release 6.3");
@@ -327,7 +308,6 @@ public sealed partial class ReviewEndpointTests
     }
 
     [Test]
-    [Category(Awaits028)]
     public async Task Assignment_Should_ServeAskedAndSpokeAsTwoLists_When_TheAskedReviewerSpeaks()
     {
         var review = await Banking.OpenPlanReviewAsync(lead);

@@ -39,6 +39,9 @@
     <!-- src/Tcms.Repository: the Gherkin parser, cucumber/gherkin's own .NET build (plan 027 D2). nuget.org's latest stable read
          2026-12-17 is 43.1.1; the Java is on 42.0.1 (same grammar, the classic exception-throwing parser rather than 42's envelopes, D28). -->
     <PackageVersion Include="Gherkin" Version="43.1.1" />
+    <!-- src/Tcms.Execution: run schedules' cron expressions, six fields with seconds (plan 028 D3). nuget.org's latest stable read
+         2026-12-18. -->
+    <PackageVersion Include="Cronos" Version="0.13.0" />
     <!-- Tests -->
     <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
     <PackageVersion Include="NUnit" Version="4.6.1" />

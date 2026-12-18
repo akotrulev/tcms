@@ -96,6 +96,8 @@ public sealed class TcmsAppFactory(
         builder.UseSetting("Storage:Evidence:Root", Path.Combine(StorageDirectory, "evidence"));
         builder.UseSetting("Storage:Reports:Root", Path.Combine(StorageDirectory, "reports"));
         builder.UseSetting("Storage:RawReports:Root", Path.Combine(StorageDirectory, "raw-reports"));
+        // Plan 028 D4: no host polls the run schedules; the firing tests drive one fire at a time.
+        builder.UseSetting("Tcms:RunSchedule:Enabled", "false");
         foreach (var (key, value) in SocialSettings.GithubOnly)
         {
             builder.UseSetting(key, value);
