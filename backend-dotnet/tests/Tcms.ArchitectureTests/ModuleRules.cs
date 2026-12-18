@@ -25,10 +25,12 @@ internal static class ModuleRules
     /// <summary>
     /// Every module in <c>src/</c> but the composition root, and the projects it may reference: the Java
     /// <c>@ApplicationModule(allowedDependencies)</c> of each <c>package-info.java</c>, with <c>api</c> as
-    /// <c>Tcms.Http</c>. Two rows differ from the Java, each by an edge to <c>Tcms.Http</c>, which references nothing:
+    /// <c>Tcms.Http</c>. Three rows differ from the Java. Two by an edge to <c>Tcms.Http</c>, which references nothing:
     /// <c>Tcms.Tenancy</c> (the outbox and the jobs use its ids and telemetry, plan 025 D36) and <c>Tcms.Storage</c>
-    /// (<c>BlobUpload.Key</c> takes an <c>IIdGenerator</c>, B6). A new module is a new row here, made on purpose, in
-    /// the same change as its project — <see cref="ModuleStructureTests"/> fails until it is.
+    /// (<c>BlobUpload.Key</c> takes an <c>IIdGenerator</c>, B6). <c>Tcms.Integration</c> may reference all five foundation
+    /// projects (plan 029 §3), where the Java allows it <c>api</c>, <c>tenancy</c> and <c>project</c>. A new module is a
+    /// new row here, made on purpose, in the same change as its project — <see cref="ModuleStructureTests"/> fails until
+    /// it is.
     /// </summary>
     public static readonly IReadOnlyDictionary<string, IReadOnlySet<string>> Declarations =
         new Dictionary<string, IReadOnlySet<string>>(StringComparer.Ordinal)
@@ -42,6 +44,8 @@ internal static class ModuleRules
             ["Tcms.Provisioning"] = Set("Tcms.Tenancy", "Tcms.Identity", "Tcms.Project", "Tcms.Storage"),
             ["Tcms.Repository"] = Set("Tcms.Http", "Tcms.Tenancy", "Tcms.Storage", "Tcms.Identity", "Tcms.Project"),
             ["Tcms.Execution"] = Set("Tcms.Http", "Tcms.Tenancy", "Tcms.Storage", "Tcms.Identity", "Tcms.Project"),
+            ["Tcms.Documentation"] = Set("Tcms.Http", "Tcms.Tenancy", "Tcms.Storage", "Tcms.Identity", "Tcms.Project"),
+            ["Tcms.Integration"] = Set("Tcms.Http", "Tcms.Tenancy", "Tcms.Storage", "Tcms.Identity", "Tcms.Project"),
         };
 
     /// <summary>
@@ -49,9 +53,10 @@ internal static class ModuleRules
     /// why. <c>Tcms.Auth</c> owns the session, and a module that can see the session will decide authorization itself
     /// instead of asking the permission evaluator. <c>Tcms.Provisioning</c> composes a company from tenancy, identity and
     /// project, and a second caller is a second provisioning path, one that creates a company without its vocabularies,
-    /// counters or administrator. <c>Tcms.Integration</c> joins in plan 029.
+    /// counters or administrator. <c>Tcms.Integration</c> holds the outbound credentials and webhooks: a module that wants
+    /// something sent records an outbox event, and one that wants a tracker binding asks <c>Tcms.Project</c>'s port.
     /// </summary>
-    public static readonly IReadOnlySet<string> Leaves = Set("Tcms.Auth", "Tcms.Provisioning");
+    public static readonly IReadOnlySet<string> Leaves = Set("Tcms.Auth", "Tcms.Integration", "Tcms.Provisioning");
 
     public static IReadOnlyList<string> Violations(IEnumerable<ProjectNode> srcProjects) =>
         srcProjects.SelectMany(Check).ToList();

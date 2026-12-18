@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The Java `documentation` module (plan 029 B1): pages and their blocks and versions, the links to them, and the artifact register. References what the Java imported: api, tenancy, project, storage, identity. -->
+  <PropertyGroup>
+    <RootNamespace>Tcms.Documentation</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Tcms.Http/Tcms.Http.csproj" />
+    <ProjectReference Include="../Tcms.Tenancy/Tcms.Tenancy.csproj" />
+    <ProjectReference Include="../Tcms.Storage/Tcms.Storage.csproj" />
+    <ProjectReference Include="../Tcms.Identity/Tcms.Identity.csproj" />
+    <ProjectReference Include="../Tcms.Project/Tcms.Project.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Tcms.Documentation.UnitTests" />
+  </ItemGroup>
+</Project>

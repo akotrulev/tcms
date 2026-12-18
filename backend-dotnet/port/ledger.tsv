@@ -240,7 +240,7 @@ com.tcms.crm.ContactEdit	crm	pending
 com.tcms.crm.CrmClientDirectory	crm	pending		
 com.tcms.crm.ProjectClientController	crm	pending		
 com.tcms.crm.ProjectClientRequest	crm	pending		
-com.tcms.documentation.Artifact	documentation	pending		
+com.tcms.documentation.Artifact	documentation	scaffolded	Tcms.Documentation.Persistence.Artifact	
 com.tcms.documentation.ArtifactController	documentation	pending		
 com.tcms.documentation.ArtifactEditInput	documentation	generated	Tcms.Http.Contract.ArtifactEditInput	
 com.tcms.documentation.ArtifactFileController	documentation	pending		
@@ -285,15 +285,15 @@ com.tcms.documentation.BlockLinks	documentation	pending
 com.tcms.documentation.BlockLinks.PageLinks	documentation	pending		
 com.tcms.documentation.CatalogueFacts	documentation	pending		
 com.tcms.documentation.CatalogueFacts.CatalogueRef	documentation	pending		
-com.tcms.documentation.DocBlock	documentation	pending		
+com.tcms.documentation.DocBlock	documentation	scaffolded	Tcms.Documentation.Persistence.DocBlock	
 com.tcms.documentation.DocBlockInput	documentation	generated	Tcms.Http.Contract.DocBlockInput	
 com.tcms.documentation.DocBlockRepository	documentation	pending		
 com.tcms.documentation.DocBlockType	documentation	pending		
 com.tcms.documentation.DocBlockTypeConverter	documentation	pending		
 com.tcms.documentation.DocBlockView	documentation	pending		
-com.tcms.documentation.DocLink	documentation	pending		
+com.tcms.documentation.DocLink	documentation	scaffolded	Tcms.Documentation.Persistence.DocLink	
 com.tcms.documentation.DocLinkRepository	documentation	pending		
-com.tcms.documentation.DocPage	documentation	pending		
+com.tcms.documentation.DocPage	documentation	scaffolded	Tcms.Documentation.Persistence.DocPage	
 com.tcms.documentation.DocPageAttachmentController	documentation	pending		
 com.tcms.documentation.DocPageAttachmentService	documentation	pending		
 com.tcms.documentation.DocPageAttachmentService.Outcome	documentation	pending		
@@ -313,7 +313,7 @@ com.tcms.documentation.DocPageService	documentation	pending
 com.tcms.documentation.DocPageStatus	documentation	pending		
 com.tcms.documentation.DocPageStatusInput	documentation	generated	Tcms.Http.Contract.DocPageStatusInput	
 com.tcms.documentation.DocPageSummaryView	documentation	pending		
-com.tcms.documentation.DocPageVersion	documentation	pending		
+com.tcms.documentation.DocPageVersion	documentation	scaffolded	Tcms.Documentation.Persistence.DocPageVersion	
 com.tcms.documentation.DocPageVersionRepository	documentation	pending		
 com.tcms.documentation.DocPageView	documentation	pending		
 com.tcms.documentation.DocPageWriteService	documentation	pending		
@@ -329,7 +329,7 @@ com.tcms.documentation.DocPageWriteService.Outcome.Updated	documentation	pending
 com.tcms.documentation.DocPageWriteService.Outcome.Deleted	documentation	pending		
 com.tcms.documentation.DocReviewImpact	documentation	pending		
 com.tcms.documentation.DocReviewSubjects	documentation	pending		
-com.tcms.documentation.DocSpace	documentation	pending		
+com.tcms.documentation.DocSpace	documentation	scaffolded	Tcms.Documentation.Persistence.DocSpace	
 com.tcms.documentation.DocSpaceRepository	documentation	pending		
 com.tcms.documentation.DocSubject	documentation	pending		
 com.tcms.documentation.DocSubjectType	documentation	pending		
@@ -916,7 +916,7 @@ com.tcms.integration.EmailNotificationAdapter	integration	pending
 com.tcms.integration.IntegrationProperties	integration	pending		
 com.tcms.integration.ItemAssignedNotifier	integration	pending		
 com.tcms.integration.ItemAssignedPayload	integration	pending		
-com.tcms.integration.NotificationChannel	integration	pending		
+com.tcms.integration.NotificationChannel	integration	scaffolded	Tcms.Integration.Persistence.NotificationChannel	
 com.tcms.integration.NotificationChannelController	integration	pending		
 com.tcms.integration.NotificationChannelInput	integration	generated	Tcms.Http.Contract.NotificationChannelInput	
 com.tcms.integration.NotificationChannelInput.SubscriptionInput	integration	pending		
@@ -932,7 +932,7 @@ com.tcms.integration.NotificationChannelService.Outcome.Conflict	integration	pen
 com.tcms.integration.NotificationChannelService.Outcome.Saved	integration	pending		
 com.tcms.integration.NotificationChannelService.Outcome.Deleted	integration	pending		
 com.tcms.integration.NotificationChannelView	integration	pending		
-com.tcms.integration.NotificationDelivery	integration	pending		
+com.tcms.integration.NotificationDelivery	integration	scaffolded	Tcms.Integration.Persistence.NotificationDelivery	
 com.tcms.integration.NotificationDelivery.Status	integration	pending		
 com.tcms.integration.NotificationDeliveryRepository	integration	pending		
 com.tcms.integration.NotificationDeliveryView	integration	pending		
@@ -941,7 +941,7 @@ com.tcms.integration.NotificationDispatchService.NotificationDeliveryFailure	int
 com.tcms.integration.NotificationLedger	integration	pending		
 com.tcms.integration.NotificationMailProperties	integration	pending		
 com.tcms.integration.NotificationProjects	integration	pending		
-com.tcms.integration.NotificationSubscription	integration	pending		
+com.tcms.integration.NotificationSubscription	integration	scaffolded	Tcms.Integration.Persistence.NotificationSubscription	
 com.tcms.integration.NotificationSubscriptionRepository	integration	pending		
 com.tcms.integration.NotificationSubscriptionView	integration	pending		
 com.tcms.integration.NotificationTexts	integration	pending		
@@ -974,7 +974,7 @@ com.tcms.integration.tracker.JiraAdapter	integration	pending
 com.tcms.integration.tracker.TrackerAdapters	integration	pending		
 com.tcms.integration.tracker.TrackerAuthHeader	integration	pending		
 com.tcms.integration.tracker.TrackerAuthMethod	integration	pending		
-com.tcms.integration.tracker.TrackerBinding	integration	pending		
+com.tcms.integration.tracker.TrackerBinding	integration	scaffolded	Tcms.Integration.Persistence.TrackerBinding	
 com.tcms.integration.tracker.TrackerBindingController	integration	pending		
 com.tcms.integration.tracker.TrackerBindingInput	integration	generated	Tcms.Http.Contract.TrackerBindingInput	
 com.tcms.integration.tracker.TrackerBindingPatch	integration	generated	Tcms.Http.Contract.TrackerBindingPatch	
@@ -1001,7 +1001,7 @@ com.tcms.integration.tracker.TrackerConnectionCheckView	integration	pending
 com.tcms.integration.tracker.TrackerConnectionState	integration	pending		
 com.tcms.integration.tracker.TrackerCredential	integration	pending		
 com.tcms.integration.tracker.TrackerDraft	integration	pending		
-com.tcms.integration.tracker.TrackerIdentity	integration	pending		
+com.tcms.integration.tracker.TrackerIdentity	integration	scaffolded	Tcms.Integration.Persistence.TrackerIdentity	
 com.tcms.integration.tracker.TrackerIdentityController	integration	pending		
 com.tcms.integration.tracker.TrackerIdentityInput	integration	generated	Tcms.Http.Contract.TrackerIdentityInput	
 com.tcms.integration.tracker.TrackerIdentityRepository	integration	pending		
@@ -1019,7 +1019,7 @@ com.tcms.integration.tracker.TrackerIssueController	integration	pending
 com.tcms.integration.tracker.TrackerIssueCreateInput	integration	generated	Tcms.Http.Contract.TrackerIssueCreateInput	
 com.tcms.integration.tracker.TrackerIssueCreatedEvent	integration	pending		
 com.tcms.integration.tracker.TrackerIssueCreatedView	integration	pending		
-com.tcms.integration.tracker.TrackerIssueCreation	integration	pending		
+com.tcms.integration.tracker.TrackerIssueCreation	integration	scaffolded	Tcms.Integration.Persistence.TrackerIssueCreation	
 com.tcms.integration.tracker.TrackerIssueCreationRepository	integration	pending		
 com.tcms.integration.tracker.TrackerIssueLookupView	integration	pending		
 com.tcms.integration.tracker.TrackerIssueSearchView	integration	pending		

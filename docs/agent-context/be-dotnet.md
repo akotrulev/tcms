@@ -1,8 +1,8 @@
 <!-- orientation-cache v1 -->
 # be-dotnet — orientation cache
 
-**Last verified:** 2026-12-18
-**Baseline commit:** plan 028 G1 (queue-committed after `33d6231e`, 028 B9). Plans 025–028 are filed under `docs/plans/implemented/`
+**Last verified:** 2026-12-19
+**Baseline commit:** `dc8cdae7` + plan 029 B1 (queue-committed after it). Plans 025–028 are filed under `docs/plans/implemented/`; 029 is running.
 **Fingerprints (sha256, first 12):** `backend-dotnet/global.json` d0f5d4db736c ·
 `backend-dotnet/Directory.Build.props` dcd495929003 · `backend-dotnet/Directory.Packages.props` cca94558cdf8
 
@@ -285,6 +285,13 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   `execution` has no `Pending` port and no pending ledger row. Reuse for a timed job: `RunScheduleJob` (options read in
   `StartAsync`, timer created there). To drive an internal job pass once, a throwaway integration test resolves it by
   reflection from `Suite.App!.Services`.
+- Plan 029 B1: `src/Tcms.Documentation` and `src/Tcms.Integration` (→ Http, Tenancy, Storage, Identity, Project),
+  `AddTcmsDocumentation()` / `AddTcmsIntegration()` in `TcmsApp` after `AddTcmsExecution`; not in `ProvisioningVerb`.
+  `Tcms.Integration` is in `ModuleRules.Leaves`. 6 scaffolded tables each, all `ICompanyOwned`, no behaviour yet:
+  `DocSpace`, `DocPage` (`Path` = `LTree`, `SearchVector` trigger-maintained), `DocBlock`, `DocPageVersion`, `DocLink`,
+  `Artifact`; `NotificationChannel`/`Subscription`/`Delivery`, `TrackerBinding`/`Identity`/`IssueCreation`. `jsonb` →
+  `string`. No test has read or written a row (029 B2 is first). Unit tests: `DocumentationServices.Build()`,
+  `IntegrationServices.Build()`. Gate shape: 029 D10 (own `ProjectScope`, B2 and B3 create them).
 - `tools/Tcms.ContractGen` (console); `tools/Tcms.Scaffold` + `tools/scaffold.sh` (B4, below); tests: `Tcms.ContractGen.Tests`, `Tcms.ArchitectureTests`,
   `Tcms.Http.UnitTests`, `Tcms.Server.UnitTests`, `Tcms.Tenancy.UnitTests`, `Tcms.Storage.UnitTests` (B6).
 - `backend-dotnet/port/` and `scripts/dotnet-port/` belong to T1 (`tooling-engineer`).
@@ -435,6 +442,7 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   The telemetry smoke needs no `RunScheduleJob` run: `RunScheduleFiringTests` emit both schedule signals. `deploy/local/smoke.sh span:execution.run.create <metrics…>` needs no trace id.
 
 ## Session log
+- 2026-12-19 · BUILD (029 B1) · Tcms.Documentation + Tcms.Integration and their unit projects, 12 tables scaffolded, no template change; 029 D9–D14 carry 028's facts into the later blocks.
 - 2026-12-18 · GATE (028 G1) · whole set green first pass (643 unit and architecture, 598 `.Execution.` + 114 review integration, 673 BothBackends on Java); 88.2% branches over 166 files; 164 stubbed; smoke found 10 spans + 8 metrics; no code changed; plan filed.
 - 2026-12-18 · BUILD (028 B9) · run schedules (5 ops), Cronos, firing service and job; 164 stubbed; 712 integration, 547 execution unit; 87.4% branches.
 - 2026-12-18 · BUILD (028 B8) · CI ingestion, four report parsers, automation mappings; 169 stubbed; 666 integration, 478 unit; 88.3% branches.
@@ -444,30 +452,3 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
 - 2026-12-16 · BUILD (025 B1) · created the solution, analyzers, ContractGen and the two test projects.
 - 2026-12-16 · BUILD (025 B2) · error envelope, JSON, ids, health, verbs, 310 contract stubs; two test projects.
 - 2026-12-16 · BUILD (025 B3) · migrator + migrate verb, Tcms.Tenancy (context, DbContext, interceptor, B5 stubs), DB health check.
-- 2026-12-16 · BUILD (025 B4) · Tcms.Scaffold templates + scaffold.sh; five foundation tables scaffolded; Tcms.Storage.
-- 2026-12-16 · BUILD (025 B5) · outbox (producer, ledger, dispatcher, hosted loop, options), CompanyJobScope, DisplayKeys; Q2's 38 green.
-- 2026-12-16 · BUILD (025 B6) · storage: three stores, BlobRoot, inventory, options + upload limits, Attachment factories/queries; 94 unit tests.
-- 2026-12-16 · GATE (025 G1) · whole set green first pass (348 unit, 168 integration, 3 BothBackends on Java); 90.2% branches over 91 files; no code changed; plan filed.
-- 2026-12-17 · BUILD (026 B1) · Tcms.Identity/Project/Auth/Provisioning + 4 unit projects; 27 tables; ICompanyOwned follows RLS (D10); module declarations + namespace rule.
-- 2026-12-17 · BUILD (026 B2) · identity core + permission evaluator; Project ports; Q1's 4 DotnetOnly classes green (58); 118 unit tests; 85.2% branches.
-- 2026-12-17 · BUILD (026 B3) · auth pipeline, sessions, API-token auth + evaluator ceiling, RequirePermission, Java limiters; Q1 green but D12's 31 on 501; 84.1% branches.
-- 2026-12-17 · BUILD (026 B4) · SSO/LDAP(Novell, D31)/social sign-in, provider admin + secrets, purge job; Q2 86/86; monotonic ids (D35); 81.6% branches.
-- 2026-12-17 · BUILD (026 B5) · invitations (hashed tokens, MailKit after commit, AfterCommit), users, roles, grants, grantees, members, audit log; ChildScopes → Tenancy; B5 filter 162/173 (11 × 501), B4 86/86; 82.0% branches.
-- 2026-12-17 · BUILD (026 B6) · teams, org chart (3 queries), API tokens (mint + lookup), assistants; identity/auth ledger 0 pending; gate filter 476/500 (24 × 501); 84.8% branches.
-- 2026-12-17 · BUILD (026 B7) · projects/settings(+review-impact)/classification/statuses/repositories, 17 ops, ProjectGate via IProjectAccess (D41); Q5 149/149, auth+identity 500/500; 86 ledger rows; 80.8% branches.
-- 2026-12-17 · BUILD (026 B8) · reviews (6 ops, IReviewLadder, 3 outbox events, tracker port pending 029); Q6 25/25 non-Awaits, project filter 174/174, auth+identity 500 (+4 Awaits-030); 170 unit tests; 56.2% branches (ReviewService only via Awaits, D46).
-- 2026-12-17 · BUILD (026 B9) · four provisioning verbs + company export, owner pool, unstarted host (D48); Q7 57/58 (D47 is the assertion); provisioning ledger 0 pending; 98 unit tests; 88.1% branches.
-- 2026-12-17 · GATE (026 G1) · 1298 unit, 903/904 integration (D47 red), 603 BothBackends on Java; 83.2% branches over 372 files; smoke OK but B8's two (028); compose secrets; plan filed.
-- 2026-12-17 · BUILD (027 B1) · Tcms.Repository + unit project, 19 tables scaffolded, case/suite review subjects; Awaits-027 4/7 green (3 wait on B2/B6/028, plan D10); 39 unit tests.
-- 2026-12-17 · BUILD (027 B2) · six suite operations, `SuiteVersions`/`SuiteMembership` (4 native queries)/`LifecycleLadder`, `ProjectScope` gate (D23); suite filter 126/126, review filter 30/30; 158 unit tests; 87.5% branches.
-- 2026-12-17 · BUILD (027 B3) · six case reads (list, detail, versions, cross-project search, tags, step suggestions), `Cases/` read half, `IProjectClassification`; gate filter 332/332, 252 unit tests; 87.9% branches; write halves of versions/steps/tags left to B4 (D24).
-- 2026-12-17 · BUILD (027 B4) · four case writes (create, update, delete, status), `CaseEdit`/`CaseVersions`/`CaseSteps`/`CaseTags`/`CaseContentWriter`, case-condition write half pulled forward from B6 (D25); gate filter 536/536, 365 unit tests; 89.2% branches (needs Q6's attach/decline run merged: unit+gate alone is 79.8%).
-- 2026-12-17 · BUILD (027 B5) · quarantine, clone, drafts, case attachments (first upload endpoint), AI proposals (13 ops), `StorageRootProbe` at host start (reverses 025 D37); B5 classes 140/140, 418 unit tests; 82.8% branches over B5's files (`AiProposalDecisionService` 63%: claim paths wait on 029).
-- 2026-12-17 · BUILD (027 B6) · conditions library (list, create, edit; `ConditionLibrary` extended) and bulk edits (`Bulk/`: closed `BulkCommand`/`BulkVerdict`, pure parse and verdict rules, one-transaction commit with versions for authored changes); Condition 82/82, Bulk 61/61, gate filter 809/809, 528 unit tests; 88.4% branches over B6's files; import-only `ConditionService` methods left to B7 (D27).
-- 2026-12-17 · BUILD (027 B7) · Gherkin parse, render, `.feature` view and import (4 ops, `Features/`, `WriteTransaction`, `Gherkin` 43.1.1, D28); CaseGherkin + FeatureImport 61/61 first run, gate filter 870/870, 641 unit tests; 82.9% branches over B7's files (`GherkinBackfill` orchestration untested until 033); 43 ledger rows moved off pending.
-- 2026-12-17 · BUILD (027 B8) · case health (recompute + seven SQL fact sources, hourly job, two outbox handlers under `Tcms:CaseHealth:Enabled`, options) and the dashboard (1 op, 202 stubbed left); Q7 146/146 first run, gate filter 1016/1016, 696 unit tests; 91.1% branches over B8's files; repository ledger 0 pending (D29).
-- 2026-12-17 · GATE (027 G1) · whole set green first pass (1,150 unit, 1,016 `.Repository.` + 31 review integration, 910 BothBackends on Java); 86.4% branches over 160 files (D30); stubbed 202 of 310; smoke found 9 spans + 7 metrics; no code changed; plan filed.
-- 2026-12-18 · BUILD (028 B1) · Tcms.Execution + unit project, 12 tables scaffolded, no-token table list in the template; 22 unit tests; 027's contradictions recorded as 028 D9–D18.
-- 2026-12-18 · BUILD (028 B2) · plan create/list/detail, `CaseFacts` (18 queries), plan review ports, idempotency-cap check; 199 stubbed; PlanCreate 42/42, 69 Review reds wait on B3; 90 unit tests; 85.5% branches.
-- 2026-12-18 · BUILD (028 B4) · runs (list, create, detail, clone, status), approval gate, configurations, `run_completed`; 188 stubbed; run classes 90/93 (3 wait on B5), plan+Review 253/253, 225 unit tests; 89% branches.
-- 2026-12-18 · BUILD (028 B5) · execution read/record/assign/bulk assign; 184 stubbed; B5 filter 113/113, plan+run+Review 346/346, 252 unit tests; 83.1% branches.
