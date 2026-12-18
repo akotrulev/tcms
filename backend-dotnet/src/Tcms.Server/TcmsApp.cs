@@ -5,6 +5,7 @@ using Tcms.Auth.Social;
 using Tcms.Auth.Sso;
 using Tcms.Execution;
 using Tcms.Execution.Plans;
+using Tcms.Execution.Runs;
 using Tcms.Http;
 using Tcms.Http.Telemetry;
 using Tcms.Identity;
@@ -94,6 +95,8 @@ public static class TcmsApp
             .MapDashboardEndpoints()
             .MapFeatureImportEndpoints()
             .MapPlanEndpoints()
+            .MapRunEndpoints()
+            .MapConfigurationEndpoints()
             .MapContractStubs(await ContractDocument.LoadEmbeddedAsync(cancellationToken));
         return app;
     }

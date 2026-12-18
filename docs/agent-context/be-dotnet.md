@@ -2,7 +2,7 @@
 # be-dotnet — orientation cache
 
 **Last verified:** 2026-12-18
-**Baseline commit:** plan 028 B3 (queue-committed after `2ada0ac2`, 028 B2). Plans 025–027 are filed under `docs/plans/implemented/`
+**Baseline commit:** plan 028 B4 (queue-committed after `f583de1c`, 028 B3). Plans 025–027 are filed under `docs/plans/implemented/`
 **Fingerprints (sha256, first 12):** `backend-dotnet/global.json` d0f5d4db736c ·
 `backend-dotnet/Directory.Build.props` dcd495929003 · `backend-dotnet/Directory.Packages.props` 89a8e06756e6
 
@@ -244,6 +244,13 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   module-level `IfMatch.TryParse`. Entity mutators in `TestPlan.Behaviour.cs` bump `LockVersion` once per write.
   `ExecutionServices.Build()` substitutes `IReviewLadder` too. A plan move is the first caller of `IReviewLadder` outside
   `repository`, so the 026 review tests' plan subjects are green.
+- Plan 028 B4, `Runs/` (namespace `Tcms.Execution.Runs`): `MapRunEndpoints()` (B5 adds the execution routes), `RunService`
+  (`ViewOfAsync`), `RunCreateService.CreateAsync(…, clonedFrom, ct)` (manual door only), `RunCloneService`, `RunStatusService`, pure
+  `RunEdit`/`RunLifecycle`/`ApprovalGating`/`RunScopeDocument`, `RunWrite`, `RunRows` (`db.LiveRuns`, `db.StartIfNotStartedAsync`).
+  Module root: `ExecutionViews` (`RenderAsync`, static `Tally`), `ResultStatuses`, `ExecutionPeople`, `Instant.Of`,
+  `MapConfigurationEndpoints()`. `ExecutionServices.Build()` also substitutes `IPeopleDirectory` and `ICompanyMembershipRepository`;
+  `Runs/TestIds.Of(n)` there (`Guid.NewGuid` is banned). Project settings from `execution`: `db.Set<Tcms.Project.Persistence.ProjectSettings>()`
+  → `ToSettings()`, else `Defaults`.
 - `tools/Tcms.ContractGen` (console); `tools/Tcms.Scaffold` + `tools/scaffold.sh` (B4, below); tests: `Tcms.ContractGen.Tests`, `Tcms.ArchitectureTests`,
   `Tcms.Http.UnitTests`, `Tcms.Server.UnitTests`, `Tcms.Tenancy.UnitTests`, `Tcms.Storage.UnitTests` (B6).
 - `backend-dotnet/port/` and `scripts/dotnet-port/` belong to T1 (`tooling-engineer`).
@@ -376,6 +383,10 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   `curl -G $G/tempo/api/search --data-urlencode 'q={name="repository.case.write"}'`, then `SMOKE_SPANS="<all spans>" deploy/local/smoke.sh <id> <metrics…>`. The Java `compose` run created
   `tcms_pgdata`/`tcms_tcmsblobs` (check `docker volume ls | grep ^tcms` first; a run that finds none created them and may `down -v`).
 
+- A `Tcms.IntegrationTests` run once failed two fixtures' `OneTimeSetUp` with "The migrator failed … operation has timed out"
+  (Testcontainers start under load); the same command passed on the next run.
+- Q3's nested fixtures filter as `FullyQualifiedName~ExecutionEndpointTests+Runs` (`+`, not `.`).
+
 - Nullable analysis reads `Assert.That(x.Equals((T?)null), …)` as a null test of `x`: a later `x.Member` in the lambda is CS8602.
 
 ## Session log
@@ -408,3 +419,4 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
 - 2026-12-17 · GATE (027 G1) · whole set green first pass (1,150 unit, 1,016 `.Repository.` + 31 review integration, 910 BothBackends on Java); 86.4% branches over 160 files (D30); stubbed 202 of 310; smoke found 9 spans + 7 metrics; no code changed; plan filed.
 - 2026-12-18 · BUILD (028 B1) · Tcms.Execution + unit project, 12 tables scaffolded, no-token table list in the template; 22 unit tests; 027's contradictions recorded as 028 D9–D18.
 - 2026-12-18 · BUILD (028 B2) · plan create/list/detail, `CaseFacts` (18 queries), plan review ports, idempotency-cap check; 199 stubbed; PlanCreate 42/42, 69 Review reds wait on B3; 90 unit tests; 85.5% branches.
+- 2026-12-18 · BUILD (028 B4) · runs (list, create, detail, clone, status), approval gate, configurations, `run_completed`; 188 stubbed; run classes 90/93 (3 wait on B5), plan+Review 253/253, 225 unit tests; 89% branches.

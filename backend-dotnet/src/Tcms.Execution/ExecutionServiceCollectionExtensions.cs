@@ -2,6 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Tcms.Execution.Pending;
 using Tcms.Execution.Plans;
+using Tcms.Execution.Runs;
 using Tcms.Project;
 using Tcms.Tenancy;
 
@@ -10,7 +11,7 @@ namespace Tcms.Execution;
 public static class ExecutionServiceCollectionExtensions
 {
     /// <summary>
-    /// Adds the Java <c>execution</c> module: its twelve mappings on <c>TcmsDbContext</c>'s model, its plan services, and the plan
+    /// Adds the Java <c>execution</c> module: its twelve mappings on <c>TcmsDbContext</c>'s model, its plan and run services, and the plan
     /// <see cref="IReviewSubjectDirectory"/> and <see cref="IReviewImpactSource"/> <c>Tcms.Project</c> resolves as
     /// <c>IEnumerable&lt;T&gt;</c>. <see cref="IPlanStatistics"/> and <see cref="ISuiteHistory"/> are pending until plan 028 B7,
     /// <see cref="IRunScheduleFiring"/> until B9.
@@ -23,6 +24,13 @@ public static class ExecutionServiceCollectionExtensions
         services.TryAddScoped<ICaseFacts, CaseFacts>();
         services.AddScoped<ProjectScope>();
         services.AddScoped<ConfigurationService>();
+        services.AddScoped<ExecutionPeople>();
+        services.AddScoped<ResultStatuses>();
+        services.AddScoped<ExecutionViews>();
+        services.AddScoped<RunService>();
+        services.AddScoped<RunCreateService>();
+        services.AddScoped<RunCloneService>();
+        services.AddScoped<RunStatusService>();
         services.AddScoped<PlanService>();
         services.AddScoped<PlanCreateService>();
         services.AddScoped<PlanUpdateService>();

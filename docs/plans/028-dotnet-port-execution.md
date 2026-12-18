@@ -6,18 +6,19 @@ plans, runs, recorded results, evidence, defect links, plan statistics, case and
 ingestion with its report parsers and automation mappings, and run schedules fired by a per-company job. Every one
 of the 38 operations the module owns is ported, and none is left on the `501` stub.
 
-**Status:** B1, Q1–Q5, B2 and B3 landed (2026-12-18). B1 and the Q tasks: the module, its 12 scaffolded tables and every
-acceptance test of this plan, proven on Java (`.Execution.&BothBackends` 566/566). B2 and B3: the whole plan lifecycle is
-ported (8 of the 38 operations: list, create, detail, edit, delete, clone, status, archive; `ContractRouteTableTests` says
-194 stubbed, 116 ported), `CaseFacts` holds the 18 reads of `repository`'s tables, the plan review subject and run-gate
-impact are registered, and the module's `ProjectScope` and idempotency-cap check exist. Plan moves now drive 026's review
-ladder; the `Review` tests are green, plan subjects included. Built and unverified: most `CaseFacts` reads have no committed
-test until the tasks that call them (all ran once against Postgres in a throwaway probe); a plan read's `passRate`,
-`coverage` and `exitCriteriaMet` are null/null/0 until B7; the raced-key branch of the create; two writers racing one plan
-on .NET (the `lock_version` `409` is proven by a stale `If-Match` and a unit test of the mapping, not by a real race); the
-firing tests' due read has never run on either backend. Next: B4, then every task one after another. 027's facts that
-change this plan are D9–D17 (read them before a block's older wording), D20 moves one Q3 test from B5 to B7, D23 says how
-Q4's timelines are written, D24 how Q5 posts and fires, D25 how B2's plan core differs from the Java. The Java backend at
+**Status:** B1, Q1–Q5 and B2–B4 landed (2026-12-18). B1 and the Q tasks: the module, its 12 scaffolded tables and every
+acceptance test of this plan, proven on Java (`.Execution.&BothBackends` 566/566). B2–B4: the whole plan lifecycle and the
+runs are ported (14 of the 38 operations: plans list, create, detail, edit, delete, clone, status, archive; runs list,
+create, detail, clone, status; configurations; `ContractRouteTableTests` says 188 stubbed, 122 ported). A run closing
+records `execution.run_completed`; plan moves drive 026's review ladder. Red on a later task's `501`: three
+`RunCreateEndpointTests` and 14 of Q3's `Lifecycle`/`QuarantineBadge` tests (B5, B6). Built and unverified: the `CaseFacts`
+reads no landed task calls yet (all ran once against Postgres in a throwaway probe); a plan read's `passRate`, `coverage`
+and `exitCriteriaMet` are null/null/0 until B7; the raced-key branch of both creates; `RunRows.StartIfNotStartedAsync`
+(B5 is its first caller); two writers racing one plan on .NET (the `lock_version` `409` is proven by a stale `If-Match` and
+a unit test of the mapping, not by a real race); the firing tests' due read has never run on either backend. Next: B5, then
+every task one after another. 027's facts that change this plan are D9–D17 (read them before a block's older wording), D20
+moves one Q3 test from B5 to B7, D23 says how Q4's timelines are written, D24 how Q5 posts and fires, D25 and D26 how the
+.NET plan and run code differ from the Java. The Java backend at
 `1564e33d` and its tests are the specification. No task here edits it.
 
 **Mode:** EXISTING — the Java backend is the behaviour authority (025 §2).
@@ -425,6 +426,12 @@ and answers `200` with the winner's plan, as `SuiteWriteService` does. (3) "`Cas
 Reading 1: byte for byte, which EF cannot run. Reading 2, **chosen**: the text is kept, `IN (:x)` is `= ANY(@x)` and the
 columns carry aliases, 027's convention.
 
+**D26 — Two places where B4's runs differ from the Java (B4, 2026-12-18).** (1) A run create's `Idempotency-Key`. D25 (1)
+and (2) hold for it unchanged: blank is no key, and a raced key is caught by constraint name and answers `200` with the
+winner's run. (2) A result status with no colour. Reading 1: the Java serves `"color": null`, which the contract's
+`required` array forbids. Reading 2, **chosen**: the read fails (`500`), as 027's status list does; only the project seed
+writes statuses, and it sets every colour.
+
 ## Open questions
 
 None.
@@ -806,6 +813,22 @@ Do not run the unfiltered suite.
   gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
   wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
 - **Not in B4:** recording results and assignment (B5).
+- **As built (2026-12-18):** `Tcms.Execution/Runs`: `RunEndpoints`, `RunService`, `RunCreateService`, `RunCloneService`,
+  `RunStatusService`, the pure `RunEdit`, `RunLifecycle`, `ApprovalGating`, `RunScopeDocument`, `RunCompletedEvent`,
+  outcome `RunWrite`, and `RunRows` (`LiveRuns`, `StartIfNotStartedAsync`). Module root: `ExecutionViews`
+  (`RenderAsync`, `Tally`), `ResultStatuses`, `ExecutionPeople`, `ConfigurationEndpoints` and the gated
+  `ConfigurationService.ListAsync`. Rows' writers in `Persistence/TestRun.Behaviour.cs` and `TestExecution.Behaviour.cs`.
+  A clone is a create: `RunCreateService.CreateAsync(…, clonedFrom, …)` commits `run.cloned` with the new run. The approval
+  setting is read from `Tcms.Project.Persistence.ProjectSettings` (its service is internal there). Only the manual door is
+  built: the ingested and scheduled ones are B8's and B9's. Signals added: spans `execution.run.create`,
+  `execution.run.status`; counters `tcms.execution.runs.created` (`source`), `tcms.execution.runs.closed` (`status`). Still
+  red on B5's `501`, as planned: `Materialization_Should_PinTheCurrentVersion_When_TheCaseWasEditedBeforeTheRun`,
+  `Materialization_Should_HoldThePin_When_TheCaseIsEditedAfterTheRun`,
+  `Materialization_Should_PutTheAssigneeOnEveryExecution_When_OneIsNamed`. Gate: build 0 warnings, `format` clean,
+  Execution.UnitTests 225/225, the two run classes 90/93 (the three above), B2's and B3's filters 253/253, branches 89%
+  (269/301) over the files B4 added plus `ConfigurationService` and `ExecutionTelemetry`, `check.py` ok; also
+  ArchitectureTests 37/37, Server.UnitTests 59/59, and Q3's `Runs`, `Configurations`, `Lifecycle` and `QuarantineBadge`
+  fixtures 26/40 (the 14 red are `501`s of B5's and B6's operations).
 
 ### B5 — Executions: recording results and steps, assignment, bulk assignment
 
@@ -1075,67 +1098,9 @@ What runs together: nothing. Every task shares one solution and one build tree, 
 | B9 | `be` | `be-dotnet` | B8 | — | ~125k |
 | G1 | `be` | `be-dotnet` | B9 | — | ~120k |
 
-Landed: B1, Q1, Q2, Q3, Q4, Q5, B2, B3. Every prompt below is live.
+Landed: B1, Q1, Q2, Q3, Q4, Q5, B2, B3, B4. Every prompt below is live.
 
 ---
-
-### B4 — Runs: create, the approval gate, clone, status, configurations (be-dotnet, be)
-
-````
-Depends on: B3
-Agent: be-dotnet · Stack: be
-
-You are `be-dotnet`. Task B4 of docs/plans/028-dotnet-port-execution.md: runs.
-
-Read, in this order:
-1. CLAUDE.md, then docs/agent-context/be-dotnet.md ("Tenancy B5": the outbox).
-2. The plan: §3 (operations, produced events), §4 (B4's signals), §5, D6, task B4, and "Close-out — every task".
-   B2's and B3's As built (which B3 tests wait on a run operation).
-3. Q2's RunCreateEndpointTests, RunCloneEndpointTests.
-4. The Java, as you port each: backend/src/main/java/com/tcms/execution/RunController (list, create, detail,
-   clone, status), RunCreateService, TestRun, RunEdit, RunService, RunCloneService, RunStatusService, RunLifecycle,
-   ApprovalGating, RunCompletedEvent, TestRunDetailView, RunScopeRequestView, TestRunView, RunScopeDocument,
-   RunWriteRequest, RunCloneRequest, RunStatusRequest, RunStatus, RunSource, TestRunRepository, Configuration,
-   ConfigurationService, ConfigurationController, ConfigurationView, ConfigurationRepository; the unit tests
-   ApprovalGatingTest, RunCompletedPayloadTest.
-
-Deliverable: Q2's two run classes pass on .NET, except three RunCreateEndpointTests that read one execution and
-stay red on B5's 501 (Materialization_Should_PinTheCurrentVersion_…, …_HoldThePin_…,
-…_PutTheAssigneeOnEveryExecution_…): name them in As built.
-GET|POST /projects/{projectId}/runs, GET …/runs/{runId}, POST …/clone, PUT …/status, GET
-/projects/{projectId}/configurations are ported and off the stub table (RunEndpoints, ConfigurationEndpoints). A
-run closing records execution.run_completed with the Java payload. Tcms.Execution.UnitTests ports ApprovalGatingTest
-and RunCompletedPayloadTest. Spans execution.run.create, execution.run.status; metrics tcms.execution.runs.created
-(source), tcms.execution.runs.closed (status).
-
-Traps:
-- Gate through B2's ProjectScope, never RequirePermission (D10).
-- B2 built the case reads (src/Tcms.Execution/ICaseFacts.cs: CaseIdsInPlanScopeAsync, CaseIdsInRunScopeAsync,
-  UnapprovedCasesAsync, CurrentVersionIdsAsync, LiveSuiteIdsAsync, LiveCaseIdsAsync) and
-  `ConfigurationService.OfAsync` (ungated; add the gated list beside it). Those run-side queries have no committed test
-  yet: yours are the first. `Gating_Should_NameTheBlockedPlan_…` is already green.
-- TestRun has no concurrency token (D6). TestRunRepository#startIfNotStarted (:118) is a conditional UPDATE: port
-  it as ExecuteUpdateAsync with the same predicate, never read-then-write.
-- release_sort_key comes from release_version through Tcms.Http.ReleaseSortKey on create (TestRun.java:30-35).
-- The override is audited only when the gate fired (ApprovalGating.Verdict.overridden).
-- Until 029, a run_completed row is parked DEAD after dispatch (no handler); that is expected (§3).
-- The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the
-  gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
-  wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
-
-Gate (own tests): from backend-dotnet/, `dotnet build Tcms.slnx`, `dotnet format Tcms.slnx --verify-no-changes`,
-`dotnet test tests/Tcms.Execution.UnitTests`, `dotnet test tests/Tcms.IntegrationTests --filter
-"(FullyQualifiedName~RunCreateEndpoint|FullyQualifiedName~RunCloneEndpoint)&TestCategory!~Awaits"`, `dotnet test
-tests/Tcms.IntegrationTests --filter
-"(FullyQualifiedName~PlanCreateEndpoint|FullyQualifiedName~PlanUpdateEndpoint|FullyQualifiedName~PlanLifecycleEndpoint|FullyQualifiedName~PlanCloneEndpoint|FullyQualifiedName~SuiteScopeAgreement|FullyQualifiedName~Review)&TestCategory!~Awaits"`
-(green), the coverage floor over the files B4 touched, `uv run scripts/dotnet-port/check.py`. Do not run the
-unfiltered suite.
-
-Not in B4: recording results and assignment (B5).
-
-Commit: `feat(dotnet): runs, approval gate, clone, status, configurations (028 B4)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### B5 — Executions: recording results and steps, assignment, bulk assignment (be-dotnet, be)
 
@@ -1148,7 +1113,7 @@ You are `be-dotnet`. Task B5 of docs/plans/028-dotnet-port-execution.md: recordi
 Read, in this order:
 1. CLAUDE.md, then docs/agent-context/be-dotnet.md.
 2. The plan: §3 (operations, produced events), §4 (B5's signals), §5, task B5, and "Close-out — every task". B4's
-   As built (RunEndpoints).
+   As built (RunEndpoints, ExecutionViews, RunRows).
 3. Q3's ExecutionEndpointTests (every fixture but EvidenceAttachment and DefectLinks), ExecutionDurationTests; Q2's
    ExecutionBulkAssignTests.
 4. backend-dotnet/port/queries.tsv rows for TestExecutionRepository and StepOutcomeRepository.
@@ -1177,6 +1142,10 @@ Traps:
 - TestExecution answers 409 on a stale lockVersion and the response carries the bumped version (the Java
   saveAndFlush, ExecutionService.java:326): read it back after SaveChangesAsync. StepOutcome has no token (D6).
 - ExecutionPeople resolves a null key without throwing (ExecutionPeople.java:76-83).
+- B4 built the shared half: `Runs/RunEndpoints.cs` (add the execution routes), `ExecutionViews.RenderAsync`/`Tally`
+  (summaries; the one-execution view is yours), `ResultStatuses.ByIdAsync`, `ExecutionPeople` (`ResolveAsync` returns an
+  index that already answers null for a null id), `Runs/RunRows` (`db.LiveRuns`, `db.StartIfNotStartedAsync`, not yet
+  called by anything) and `Runs/RunLifecycle.IsClosed`. The closed-run `409` is titled "This run cannot change that way".
 - B3 left the `If-Match` reader: `IfMatch.TryParse` (src/Tcms.Execution/IfMatch.cs); read in RunController what it
   answers for a header that is not a number.
 - B2 built `ICaseFacts.PinnedCasesAsync` (records `PinnedCase`/`PinnedStep`/`PinnedCondition`) and
@@ -1351,6 +1320,9 @@ execution.report.parse; metrics tcms.execution.ingestion.jobs (format, outcome),
 Traps:
 - Gate through B2's ProjectScope, never RequirePermission (D10). IngestionEndpoints reads Idempotency-Key, so
   IngestionEdit's cap is what D11's count needs.
+- B4's `Runs/RunCreateService.CreateAsync` is the manual door only. Add the ingested one there (Java
+  `createIngested`: no scope request), add `RunSource.Ingested`, and give `tcms.execution.runs.created` its `source`
+  from the door (it is the literal `manual` today).
 - XML: XmlReader with DtdProcessing.Prohibit and XmlResolver = null; a DOCTYPE is a malformed report (400, the
   Java's message), never an empty one. A parser misconfiguration is a 500 (D2).
 - IngestionService commits in steps (TransactionTemplate, :115-125) and writes the raw report where the Java does
@@ -1421,6 +1393,9 @@ Traps:
 - D16: read Tcms:RunSchedule:Enabled when the job starts, not at registration; create the PeriodicTimer in
   StartAsync; reach CompanyJobScope (sealed, database-backed) through a small internal interface the test fakes.
   src/Tcms.Repository/Health/CaseHealthJob.cs is the shape.
+- B4's `RunCreateService` has no scheduled door: add it (Java `createScheduled`: the gate asks the schedule's owner,
+  while `created_by`, `updated_by` and the audit actor are null, so `TestRun.Create` needs a nullable creator), with
+  `RunSource.Scheduled` and the counter's `source`.
 - nextAfter is exclusive; a null next fire is stored null ("will not fire again").
 - IRunScheduleFiring is called in a scope with the company entered and no transaction open: DueAsync and FireAsync
   each own their unit of work. DueAsync in the instance scope returns empty, it does not throw. TcmsAppFactory already

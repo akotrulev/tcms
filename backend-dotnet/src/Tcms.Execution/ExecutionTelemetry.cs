@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Diagnostics.Metrics;
 using Tcms.Http.Telemetry;
 
 namespace Tcms.Execution;
@@ -14,5 +15,19 @@ internal static class ExecutionTelemetry
     /// <summary>One plan create, from the gate to the commit; tagged with its outcome.</summary>
     public const string PlanCreateSpan = "execution.plan.create";
 
+    /// <summary>One run create or clone, from the gate to the commit; tagged with its outcome.</summary>
+    public const string RunCreateSpan = "execution.run.create";
+
+    /// <summary>One run status move, from the gate to the save; tagged with its outcome.</summary>
+    public const string RunStatusSpan = "execution.run.status";
+
     public static ActivitySource Source => Module.Source;
+
+    /// <summary>Runs created, by <c>source</c> (<c>manual</c>, <c>ingested</c>, <c>scheduled</c>).</summary>
+    public static readonly Counter<long> RunsCreated = Module.Meter.CreateCounter<long>(
+        "tcms.execution.runs.created", "{run}", "Test runs created.");
+
+    /// <summary>Runs ended, by <c>status</c> (<c>completed</c>, <c>aborted</c>).</summary>
+    public static readonly Counter<long> RunsClosed = Module.Meter.CreateCounter<long>(
+        "tcms.execution.runs.closed", "{run}", "Test runs completed or aborted.");
 }

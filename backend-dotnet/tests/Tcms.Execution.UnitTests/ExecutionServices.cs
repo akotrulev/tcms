@@ -5,6 +5,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using NSubstitute;
 using Tcms.Http;
+using Tcms.Identity;
 using Tcms.Project;
 using Tcms.Tenancy;
 using Tcms.Tenancy.Persistence;
@@ -29,6 +30,8 @@ internal static class ExecutionServices
         services.AddTcmsTenancy();
         services.AddScoped(_ => Substitute.For<IProjectAccess>());
         services.AddScoped(_ => Substitute.For<IReviewLadder>());
+        services.AddScoped(_ => Substitute.For<IPeopleDirectory>());
+        services.AddScoped(_ => Substitute.For<ICompanyMembershipRepository>());
         services.AddTcmsExecution();
         return services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true });
     }

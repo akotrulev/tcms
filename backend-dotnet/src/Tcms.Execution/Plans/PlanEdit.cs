@@ -227,7 +227,8 @@ internal sealed record PlanEdit(
 
     private static List<Guid> Distinct(IReadOnlyList<Guid?>? ids) => ids is null ? [] : [.. ids.OfType<Guid>().Distinct()];
 
-    private static string? TrimToNull(string? value)
+    /// <summary>The Java <c>trimToNull</c>, for this module's validators.</summary>
+    internal static string? TrimToNull(string? value)
     {
         var trimmed = value?.Trim();
         return string.IsNullOrEmpty(trimmed) ? null : trimmed;
