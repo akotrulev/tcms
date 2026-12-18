@@ -6,12 +6,13 @@ plans, runs, recorded results, evidence, defect links, plan statistics, case and
 ingestion with its report parsers and automation mappings, and run schedules fired by a per-company job. Every one
 of the 38 operations the module owns is ported, and none is left on the `501` stub.
 
-**Status:** B1 and Q1 landed (2026-12-18). B1: `Tcms.Execution`, its 12 scaffolded tables and its unit test project
-exist and are wired into the host. Q1: the five plan test classes are ported, green on Java where `BothBackends` and
-red on `501` on .NET, and no test carries `Awaits-028`. No behaviour and no operation is ported yet: all 38 are still
-on the `501` stub. Next: Q2, then every task one after another. Built but unverified: `Seed.ExecutionAsync` has no
-committed test until Q2 uses it. 027's facts that change this plan are D9–D17 (read them before a block's older
-wording). The Java backend at `1564e33d` and its tests are the specification. No task here edits it.
+**Status:** B1, Q1 and Q2 landed (2026-12-18). B1: `Tcms.Execution`, its 12 scaffolded tables and its unit test project
+exist and are wired into the host. Q1: the five plan test classes. Q2: the run, run-clone and bulk-assignment test
+classes (108 tests), all green on Java; on .NET 102 are red on `501` and the 6 anonymous-`401` tests green. No
+behaviour and no operation is ported yet: all 38 are still on the `501` stub. Next: Q3, then every task one after
+another. Built but unverified: `Seed.ExecutionAsync` still has no committed test (Q2 made its executions through
+`POST /runs`). 027's facts that change this plan are D9–D17 (read them before a block's older wording). The Java
+backend at `1564e33d` and its tests are the specification. No task here edits it.
 
 **Mode:** EXISTING — the Java backend is the behaviour authority (025 §2).
 
@@ -359,6 +360,14 @@ envelope. B6 calls `Request.ReadFormAsync` inside the handler, maps `InvalidData
 class in `tools/Tcms.Scaffold`, which the T4 template would have to load by assembly reference. Reading 2, **chosen**:
 `unversionedTables` in `tools/Tcms.Scaffold/CodeTemplates/EFCore/EntityTypeConfiguration.t4`, its one reader.
 
+**D19 — Two Java tests of `RunCreateEndpointTest` change shape (Q2, 2026-12-18).** (1)
+`blockedPlansAreNamedWhileTheGateIsOn` calls `PlanRunGateImpact` with hand-built `ReviewSettings`. Reading 1: a
+`DotnetOnly` test of the .NET source, which would never be proven on Java. Reading 2, **chosen**: the same three
+answers (gate off, gate on, cases approved) from `GET …/settings/review-impact` after `PUT …/settings`, proven on
+Java. (2) `paymentsFilesNothing` reads the database alone and calls no operation, so it is green on the stub. Reading
+1: keep it as a test and count it apart. Reading 2, **chosen**: it is a guard at the top of the suite-arm test, the
+one test its fact protects.
+
 ## Open questions
 
 None.
@@ -474,6 +483,24 @@ on dotnet (red for the right reason), plus Q1's dotnet filter (unchanged counts)
   endpoint or the seed, on both targets alike.
 - Assert the Java test's literal refusal sentences and status codes; never derive them.
 - **Not in Q2:** making any test green (B4, B5).
+- **As built (2026-12-18):** `tests/Tcms.IntegrationTests/Execution/` holds `RunCreateEndpointTests` (72: 68 from the
+  Java's 66, two of which are split, one folded away (D19), and 4 anonymous `401`: create, list, read, status),
+  `RunCloneEndpointTests` (21: 20 + the anonymous clone) and `ExecutionBulkAssignTests` (15: 14 + the anonymous bulk).
+  All `BothBackends`. Also changed in shape: plans and runs are created by the test that needs them, not in `[SetUp]`,
+  so the anonymous tests reach no `501` on the way; audit rows are marked and read forward, never deleted; the
+  distribute splits are written out as literals.
+  Harness: `RunClient` (`Api.Runs(token)`), `RunBodies`, `RunFlow`, `RunSeeder` (`RunWorld`: `PlanSeeder`'s people plus a
+  robot, suites, default configurations), `BulkAssignSeeder`, `RunProbe` (`BothBackendsTest.RunRows`), `Seed.Run.cs`
+  (`ClearRunScopeAsync`).
+  When they turn green: `Gating_Should_NameTheBlockedPlan_…` at B2 (it calls no run operation). Three
+  `RunCreateEndpointTests` read one execution, so they stay red on B5's `501` after B4:
+  `Materialization_Should_PinTheCurrentVersion_…`, `…_HoldThePin_…`, `…_PutTheAssigneeOnEveryExecution_…`. No B3 test
+  waits on a run operation (Q1's As built), so B4's "B3's tests that were red on a run operation" is empty.
+  Gate: build 0 warnings, `format` clean; Java `.Execution.&BothBackends` 243/243; .NET Q2 filter 108 = 102 red on `501` +
+  6 green (the anonymous `401`s), none red otherwise (TRX); Q1's filter unchanged, 143 = 127 red + 16 green;
+  `Tenancy|Schema|Ops` 173/173; ArchitectureTests 37/37; `check.py` ok, 16 ledger rows `ported`. Q2 wrote no `src/`
+  code, so it has no coverage floor. Unverified until B2, B4 and B5: nothing has run these assertions against .NET
+  behaviour.
 
 ### Q3 — Recording results, evidence and defect links, proven against Java
 
@@ -552,6 +579,7 @@ suite.
 tests Q1 took out of `Awaits-028`, those that move or rename a plan excepted (D15: B3). `GET|POST /projects/{projectId}/plans` and `GET …/plans/{planId}` are ported and
 off the stub table. `CaseFacts : ICaseFacts` holds the 18 `CaseFacts` queries. `PlanReviewSubjects` and
 `PlanRunGateImpact` are registered in the `IReviewSubjectDirectory` and `IReviewImpactSource` enumerables.
+Q2's `Gating_Should_NameTheBlockedPlan_…` passes (D19).
 `Tcms.Execution.UnitTests` ports `PlanScopeTest`. `Tcms.Server.UnitTests/IdempotencyKeyCapTests` holds D5's three
 checks (the third as D11 restates it). The module's `ProjectScope` exists (D10). The B2 span is emitted.
 **Depends on:** Q5 (every `Q` test exists; same solution).
@@ -565,7 +593,7 @@ repositories, `PlanReviewSubjects`, `PlanRunGateImpact`) 26k, `config/Idempotenc
 `dotnet test tests/Tcms.Execution.UnitTests`, `dotnet test tests/Tcms.Server.UnitTests --filter
 "FullyQualifiedName~IdempotencyKeyCap|FullyQualifiedName~ContractRouteTable"`, `dotnet test tests/Tcms.ArchitectureTests`,
 `dotnet test tests/Tcms.IntegrationTests --filter
-"(FullyQualifiedName~PlanCreateEndpoint|FullyQualifiedName~SuiteScopeAgreement|FullyQualifiedName~PlanScopeConstraint|FullyQualifiedName~Review)&TestCategory!~Awaits"`,
+"(FullyQualifiedName~PlanCreateEndpoint|FullyQualifiedName~SuiteScopeAgreement|FullyQualifiedName~PlanScopeConstraint|FullyQualifiedName~Review|FullyQualifiedName~NameTheBlockedPlan)&TestCategory!~Awaits"`,
 B1's gate projects, the coverage floor over the files B2 touched, `uv run scripts/dotnet-port/check.py`. Do not run
 the unfiltered suite.
 
@@ -607,8 +635,9 @@ scripts/dotnet-port/check.py`. Do not run the unfiltered suite.
 ### B4 — Runs: create, the approval gate, clone, status, configurations
 
 **Stack:** `be` · **Agent:** `be-dotnet`
-**Deliverable:** Q2's `RunCreateEndpointTests` and `RunCloneEndpointTests` pass on .NET, and B3's tests that were
-red on a run operation are green. `GET|POST /projects/{projectId}/runs`, `GET …/runs/{runId}`, `POST …/clone`,
+**Deliverable:** Q2's `RunCreateEndpointTests` and `RunCloneEndpointTests` pass on .NET, ~~and B3's tests that were
+red on a run operation are green~~ → none is (Q1's As built), except three create tests that read one execution and
+wait for B5 (Q2's As built). `GET|POST /projects/{projectId}/runs`, `GET …/runs/{runId}`, `POST …/clone`,
 `PUT …/status`, `GET /projects/{projectId}/configurations` are ported and off the stub table. A run closing records
 `execution.run_completed` on the outbox with the Java payload. `Tcms.Execution.UnitTests` ports `ApprovalGatingTest`
 and `RunCompletedPayloadTest`. The B4 signals are emitted.
@@ -638,7 +667,8 @@ Do not run the unfiltered suite.
 
 **Stack:** `be` · **Agent:** `be-dotnet`
 **Deliverable:** Q3's `ExecutionEndpointTests` pass on .NET except the `EvidenceAttachment` and `DefectLinks`
-fixtures, and so do `ExecutionDurationTests` and Q2's `ExecutionBulkAssignTests`. `GET|PATCH
+fixtures, and so do `ExecutionDurationTests`, Q2's `ExecutionBulkAssignTests` and the three `RunCreateEndpointTests`
+that read one execution (Q2's As built). `GET|PATCH
 …/runs/{runId}/executions/{executionId}`, `PUT …/assignee` and `POST …/executions/bulk` are ported and off the stub
 table. A recorded result records the coalesced `execution.results_changed`. `Tcms.Execution.UnitTests` ports
 `PeopleResolutionNullKeyTest`. The B5 signals are emitted.
@@ -898,45 +928,9 @@ What runs together: nothing. Every task shares one solution and one build tree, 
 | B9 | `be` | `be-dotnet` | B8 | — | ~125k |
 | G1 | `be` | `be-dotnet` | B9 | — | ~120k |
 
-Landed: B1, Q1. Every prompt below is live.
+Landed: B1, Q1, Q2. Every prompt below is live.
 
 ---
-
-### Q2 — Runs, run clones and bulk assignment, proven against Java (qa-api-dotnet, qa)
-
-````
-Depends on: Q1
-Agent: qa-api-dotnet · Stack: qa
-
-You are `qa-api-dotnet`. Task Q2 of docs/plans/028-dotnet-port-execution.md: port the run, run-clone and
-bulk-assignment tests.
-
-Read, in this order:
-1. CLAUDE.md, then docs/agent-context/qa-api-dotnet.md.
-2. The plan: §3 (the classified tests), §5, task Q2, and "Close-out — every task". Q1's As built (the seeds and
-   clients it added).
-3. The Java: backend/src/test/java/com/tcms/execution/RunCreateEndpointTest, RunCloneEndpointTest,
-   ExecutionBulkAssignTest.
-
-Deliverable: the three classes' intent in tests/Tcms.IntegrationTests/Execution/, each citing its Java class.
-BothBackends tests pass against Java; on .NET red on 501 and nothing else. Ledger: each → `ported`.
-
-Traps:
-- An anonymous-401 test passes on .NET's stub: keep it, count it apart. Seeds open through Harness/Seed (D13).
-- The approval gate (requireApprovedCaseForRun) is a project setting 026 ported: set it the same way on both
-  targets (the settings endpoint or the seed).
-- Literal refusal sentences and status codes from the Java test; never derived.
-
-Gate (own tests): the Q1 gate's commands (compose up, java and dotnet runs, compose down) with
-`FullyQualifiedName~.Execution.&TestCategory=BothBackends` on java and
-`FullyQualifiedName~RunCreateEndpoint|FullyQualifiedName~RunCloneEndpoint|FullyQualifiedName~ExecutionBulkAssign`
-on dotnet (red for the right reason), plus Q1's dotnet filter (unchanged counts). Do not run the unfiltered suite.
-
-Not in Q2: making any test green (B4, B5).
-
-Commit: `test(dotnet): run, clone and bulk-assign tests proven on Java (028 Q2)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### Q3 — Recording results, evidence and defect links, proven against Java (qa-api-dotnet, qa)
 
@@ -960,6 +954,11 @@ Steps, EvidenceAttachment, Lifecycle, Assignment, Configurations, QuarantineBadg
 as multipart through ApiClient. Every defect-link test naming a bindingId carries [Category("Awaits-029")].
 BothBackends tests pass against Java; on .NET red on 501/NotImplementedException and nothing else. Ledger: each →
 `ported`.
+
+Reuse from Q2: `Api.Runs(token)` (RunClient has execution read, assignee, status and bulk; add PATCH, evidence and
+defect links), RunBodies, RunFlow (CasesAsync, ReleasePlanAsync, RunAsync, ExecutionsAsync, FirstExecutionAsync),
+RunSeeder, RunProbe (`RunRows`). Create plans and runs in the test that needs them, never in `[SetUp]`, or an
+anonymous test reaches a `501` before it asserts. Q2's dotnet filter is 108 = 102 red + 6 green.
 
 Traps:
 - ResultsChangedEvent asserts the recorded outbox row, never its delivery (§3).
@@ -1086,7 +1085,8 @@ Read, in this order:
 
 Deliverable: Q1's PlanCreateEndpointTests and Q4's SuiteScopeAgreementTests pass on .NET, and so do the tests Q1
 took out of Awaits-028, except those that move or rename a plan (PUT …/status, PATCH: B3's, D15), named in As
-built. GET|POST /projects/{projectId}/plans and GET …/plans/{planId} are ported and off the stub
+built. Q2's RunCreateEndpointTests.Gating_Should_NameTheBlockedPlan_… passes too: it needs only plan create and
+PlanRunGateImpact (D19). GET|POST /projects/{projectId}/plans and GET …/plans/{planId} are ported and off the stub
 table (PlanEndpoints). CaseFacts : ICaseFacts replaces PendingCaseFacts. PlanReviewSubjects and PlanRunGateImpact
 are registered in the IReviewSubjectDirectory and IReviewImpactSource enumerables. Tcms.Execution.UnitTests ports
 PlanScopeTest. Tcms.Server.UnitTests/IdempotencyKeyCapTests holds D5's three checks, the third as D11 restates it.
@@ -1113,7 +1113,7 @@ Gate (own tests): from backend-dotnet/, `dotnet build Tcms.slnx`, `dotnet format
 `dotnet test tests/Tcms.Execution.UnitTests`, `dotnet test tests/Tcms.Server.UnitTests --filter
 "FullyQualifiedName~IdempotencyKeyCap|FullyQualifiedName~ContractRouteTable"`, `dotnet test
 tests/Tcms.ArchitectureTests`, `dotnet test tests/Tcms.IntegrationTests --filter
-"(FullyQualifiedName~PlanCreateEndpoint|FullyQualifiedName~SuiteScopeAgreement|FullyQualifiedName~PlanScopeConstraint|FullyQualifiedName~Review)&TestCategory!~Awaits"`
+"(FullyQualifiedName~PlanCreateEndpoint|FullyQualifiedName~SuiteScopeAgreement|FullyQualifiedName~PlanScopeConstraint|FullyQualifiedName~Review|FullyQualifiedName~NameTheBlockedPlan)&TestCategory!~Awaits"`
 (the only reds allowed: ReviewEndpointTests plan tests on a B3 operation's 501, D15),
 `dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~Schema"`, the coverage floor over the files
 B2 touched (plan 025 §4's reportgenerator command), from the repo root `uv run scripts/dotnet-port/check.py`. Do
@@ -1191,7 +1191,9 @@ Read, in this order:
    ConfigurationService, ConfigurationController, ConfigurationView, ConfigurationRepository; the unit tests
    ApprovalGatingTest, RunCompletedPayloadTest.
 
-Deliverable: Q2's two run classes pass on .NET, and B3's tests that waited on a run operation are green.
+Deliverable: Q2's two run classes pass on .NET, except three RunCreateEndpointTests that read one execution and
+stay red on B5's 501 (Materialization_Should_PinTheCurrentVersion_…, …_HoldThePin_…,
+…_PutTheAssigneeOnEveryExecution_…): name them in As built.
 GET|POST /projects/{projectId}/runs, GET …/runs/{runId}, POST …/clone, PUT …/status, GET
 /projects/{projectId}/configurations are ported and off the stub table (RunEndpoints, ConfigurationEndpoints). A
 run closing records execution.run_completed with the Java payload. Tcms.Execution.UnitTests ports ApprovalGatingTest
@@ -1247,7 +1249,8 @@ Read, in this order:
    PeopleResolutionNullKeyTest.
 
 Deliverable: Q3's ExecutionEndpointTests pass on .NET except the EvidenceAttachment and DefectLinks fixtures, and
-so do ExecutionDurationTests and Q2's ExecutionBulkAssignTests. GET|PATCH …/runs/{runId}/executions/{executionId},
+so do ExecutionDurationTests, Q2's ExecutionBulkAssignTests and the three RunCreateEndpointTests that B4 left red on
+the execution read. GET|PATCH …/runs/{runId}/executions/{executionId},
 PUT …/assignee and POST …/executions/bulk are ported and off the stub table. A recorded result records the
 coalesced execution.results_changed. Tcms.Execution.UnitTests ports PeopleResolutionNullKeyTest. Span
 execution.result.record; metric tcms.execution.results.recorded (source).

@@ -63,6 +63,9 @@ public abstract class BothBackendsTest
     /// <summary>Plan rows, their scope lines, versions and audit rows, as <c>tcms_owner</c> with the company set (plan 028 Q1).</summary>
     protected static PlanProbe PlanRows => new(Suite.OwnerConnectionString);
 
+    /// <summary>Run and execution rows and their audit rows, as <c>tcms_owner</c> with the company set (plan 028 Q2).</summary>
+    protected static RunProbe RunRows => new(Suite.OwnerConnectionString);
+
     /// <summary>Identity rows as <c>tcms_owner</c> on the target's database.</summary>
     protected static IdentityProbe Identity => new(Suite.OwnerConnectionString);
 

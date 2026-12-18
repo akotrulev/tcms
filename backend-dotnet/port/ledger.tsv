@@ -2268,8 +2268,8 @@ com.tcms.execution.CaseHistoryEndpointTest.WithdrawnRuns	execution	pending
 com.tcms.execution.CaseHistoryEndpointTest.OrdinaryStates	execution	pending		
 com.tcms.execution.CaseHistoryEndpointTest.Gates	execution	pending		
 com.tcms.execution.CronScheduleTest	execution	pending		
-com.tcms.execution.ExecutionBulkAssignTest	execution	pending		
-com.tcms.execution.ExecutionBulkAssignTest.AuditRow	execution	pending		
+com.tcms.execution.ExecutionBulkAssignTest	execution	ported	Tcms.IntegrationTests.Execution.ExecutionBulkAssignTests	BothBackends (15), proven on Java; red on 501 on .NET until B5, except the 1 anonymous 401 it adds (028 Q2)
+com.tcms.execution.ExecutionBulkAssignTest.AuditRow	execution	ported	Tcms.IntegrationTests.Harness.ExecutionAuditRow	the audit row record, read by RunProbe (028 Q2)
 com.tcms.execution.ExecutionDurationTest	execution	pending		
 com.tcms.execution.ExecutionEndpointTest	execution	pending		
 com.tcms.execution.ExecutionEndpointTest.Gates	execution	pending		
@@ -2350,21 +2350,21 @@ com.tcms.execution.ReportParserTest.Hardening	execution	pending
 com.tcms.execution.ReportParserTest.Normalization	execution	pending		
 com.tcms.execution.RollupAgreementTest	execution	pending		
 com.tcms.execution.RollupAgreementTest.TwoInstants	execution	pending		
-com.tcms.execution.RunCloneEndpointTest	execution	pending		
-com.tcms.execution.RunCloneEndpointTest.RecordedScope	execution	pending		
-com.tcms.execution.RunCloneEndpointTest.Gate	execution	pending		
-com.tcms.execution.RunCloneEndpointTest.Copying	execution	pending		
-com.tcms.execution.RunCloneEndpointTest.Gating	execution	pending		
+com.tcms.execution.RunCloneEndpointTest	execution	ported	Tcms.IntegrationTests.Execution.RunCloneEndpointTests	BothBackends (21), proven on Java; red on 501 on .NET until B4, except the 1 anonymous 401 it adds (028 Q2)
+com.tcms.execution.RunCloneEndpointTest.RecordedScope	execution	ported	Tcms.IntegrationTests.Execution.RunCloneEndpointTests	nested group, same class, name prefix (028 Q2)
+com.tcms.execution.RunCloneEndpointTest.Gate	execution	ported	Tcms.IntegrationTests.Execution.RunCloneEndpointTests	nested group, same class, name prefix (028 Q2)
+com.tcms.execution.RunCloneEndpointTest.Copying	execution	ported	Tcms.IntegrationTests.Execution.RunCloneEndpointTests	nested group, same class, name prefix (028 Q2)
+com.tcms.execution.RunCloneEndpointTest.Gating	execution	ported	Tcms.IntegrationTests.Execution.RunCloneEndpointTests	nested group, same class, name prefix (028 Q2)
 com.tcms.execution.RunCompletedPayloadTest	execution	pending		
-com.tcms.execution.RunCreateEndpointTest	execution	pending		
-com.tcms.execution.RunCreateEndpointTest.Gate	execution	pending		
-com.tcms.execution.RunCreateEndpointTest.Materialization	execution	pending		
-com.tcms.execution.RunCreateEndpointTest.Scope	execution	pending		
-com.tcms.execution.RunCreateEndpointTest.TheRun	execution	pending		
-com.tcms.execution.RunCreateEndpointTest.GitTraceability	execution	pending		
-com.tcms.execution.RunCreateEndpointTest.Validation	execution	pending		
-com.tcms.execution.RunCreateEndpointTest.Idempotency	execution	pending		
-com.tcms.execution.RunCreateEndpointTest.Gating	execution	pending		
+com.tcms.execution.RunCreateEndpointTest	execution	ported	Tcms.IntegrationTests.Execution.RunCreateEndpointTests	BothBackends (72), proven on Java; red on 501 on .NET until B4, except the 4 anonymous 401s it adds (028 Q2)
+com.tcms.execution.RunCreateEndpointTest.Gate	execution	ported	Tcms.IntegrationTests.Execution.RunCreateEndpointTests	nested group, same class, name prefix (028 Q2)
+com.tcms.execution.RunCreateEndpointTest.Materialization	execution	ported	Tcms.IntegrationTests.Execution.RunCreateEndpointTests	nested group, same class, name prefix (028 Q2)
+com.tcms.execution.RunCreateEndpointTest.Scope	execution	ported	Tcms.IntegrationTests.Execution.RunCreateEndpointTests	nested group, same class, name prefix (028 Q2)
+com.tcms.execution.RunCreateEndpointTest.TheRun	execution	ported	Tcms.IntegrationTests.Execution.RunCreateEndpointTests	nested group, same class, name prefix (028 Q2)
+com.tcms.execution.RunCreateEndpointTest.GitTraceability	execution	ported	Tcms.IntegrationTests.Execution.RunCreateEndpointTests	nested group, same class, name prefix (028 Q2)
+com.tcms.execution.RunCreateEndpointTest.Validation	execution	ported	Tcms.IntegrationTests.Execution.RunCreateEndpointTests	nested group, same class, name prefix (028 Q2)
+com.tcms.execution.RunCreateEndpointTest.Idempotency	execution	ported	Tcms.IntegrationTests.Execution.RunCreateEndpointTests	nested group, same class, name prefix (028 Q2)
+com.tcms.execution.RunCreateEndpointTest.Gating	execution	ported	Tcms.IntegrationTests.Execution.RunCreateEndpointTests	nested group, same class, name prefix (028 Q2)
 com.tcms.execution.RunScheduleEndpointTest	execution	pending		
 com.tcms.execution.RunScheduleEndpointTest.Gate	execution	pending		
 com.tcms.execution.RunScheduleEndpointTest.Validation	execution	pending		

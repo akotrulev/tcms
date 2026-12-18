@@ -53,6 +53,8 @@ public sealed class ApiClient : IDisposable
 
     public PlanClient Plans(string token) => new(this, token);
 
+    public RunClient Runs(string token) => new(this, token);
+
     public SuiteClient Suites(string token) => new(this, token);
 
     public CaseClient Cases(string token) => new(this, token);
