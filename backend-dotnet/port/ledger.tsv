@@ -2301,24 +2301,24 @@ com.tcms.execution.IngestionEndpointTest.Attribution	execution	pending
 com.tcms.execution.IngestionEndpointTest.CiToken	execution	pending		
 com.tcms.execution.PeopleResolutionNullKeyTest	execution	pending		
 com.tcms.execution.PeopleResolutionNullKeyTest.EmptyDirectory	execution	pending		
-com.tcms.execution.PlanCloneEndpointTest	execution	pending		
-com.tcms.execution.PlanCloneEndpointTest.Gate	execution	pending		
-com.tcms.execution.PlanCloneEndpointTest.Copying	execution	pending		
-com.tcms.execution.PlanCloneEndpointTest.Trail	execution	pending		
-com.tcms.execution.PlanCreateEndpointTest	execution	pending		
-com.tcms.execution.PlanCreateEndpointTest.Gate	execution	pending		
-com.tcms.execution.PlanCreateEndpointTest.Created	execution	pending		
-com.tcms.execution.PlanCreateEndpointTest.Scope	execution	pending		
-com.tcms.execution.PlanCreateEndpointTest.Validation	execution	pending		
-com.tcms.execution.PlanCreateEndpointTest.Idempotency	execution	pending		
-com.tcms.execution.PlanCreateEndpointTest.Isolation	execution	pending		
-com.tcms.execution.PlanCreateEndpointTest.CompleteInOneRequest	execution	pending		
-com.tcms.execution.PlanLifecycleEndpointTest	execution	pending		
-com.tcms.execution.PlanLifecycleEndpointTest.Gate	execution	pending		
-com.tcms.execution.PlanLifecycleEndpointTest.Ladder	execution	pending		
-com.tcms.execution.PlanLifecycleEndpointTest.Delete	execution	pending		
-com.tcms.execution.PlanLifecycleEndpointTest.Archiving	execution	pending		
-com.tcms.execution.PlanScopeConstraintTest	execution	pending		
+com.tcms.execution.PlanCloneEndpointTest	execution	ported	Tcms.IntegrationTests.Execution.PlanCloneEndpointTests	BothBackends (13), proven on Java; red on 501 on .NET until B3, except the anonymous 401s it adds (028 Q1)
+com.tcms.execution.PlanCloneEndpointTest.Gate	execution	ported	Tcms.IntegrationTests.Execution.PlanCloneEndpointTests	nested group, same class, name prefix (028 Q1)
+com.tcms.execution.PlanCloneEndpointTest.Copying	execution	ported	Tcms.IntegrationTests.Execution.PlanCloneEndpointTests	nested group, same class, name prefix (028 Q1)
+com.tcms.execution.PlanCloneEndpointTest.Trail	execution	ported	Tcms.IntegrationTests.Execution.PlanCloneEndpointTests	nested group, same class, name prefix (028 Q1)
+com.tcms.execution.PlanCreateEndpointTest	execution	ported	Tcms.IntegrationTests.Execution.PlanCreateEndpointTests	BothBackends (42), proven on Java; red on 501 on .NET until B2, except the anonymous 401s it adds (028 Q1)
+com.tcms.execution.PlanCreateEndpointTest.Gate	execution	ported	Tcms.IntegrationTests.Execution.PlanCreateEndpointTests	nested group, same class, name prefix (028 Q1)
+com.tcms.execution.PlanCreateEndpointTest.Created	execution	ported	Tcms.IntegrationTests.Execution.PlanCreateEndpointTests	nested group, same class, name prefix (028 Q1)
+com.tcms.execution.PlanCreateEndpointTest.Scope	execution	ported	Tcms.IntegrationTests.Execution.PlanCreateEndpointTests	nested group, same class, name prefix (028 Q1)
+com.tcms.execution.PlanCreateEndpointTest.Validation	execution	ported	Tcms.IntegrationTests.Execution.PlanCreateEndpointTests	nested group, same class, name prefix (028 Q1)
+com.tcms.execution.PlanCreateEndpointTest.Idempotency	execution	ported	Tcms.IntegrationTests.Execution.PlanCreateEndpointTests	nested group, same class, name prefix (028 Q1)
+com.tcms.execution.PlanCreateEndpointTest.Isolation	execution	ported	Tcms.IntegrationTests.Execution.PlanCreateEndpointTests	nested group, same class, name prefix (028 Q1)
+com.tcms.execution.PlanCreateEndpointTest.CompleteInOneRequest	execution	ported	Tcms.IntegrationTests.Execution.PlanCreateEndpointTests	nested group, same class, name prefix (028 Q1)
+com.tcms.execution.PlanLifecycleEndpointTest	execution	ported	Tcms.IntegrationTests.Execution.PlanLifecycleEndpointTests	BothBackends (32), proven on Java; red on 501 on .NET until B3, except the anonymous 401s it adds (028 Q1)
+com.tcms.execution.PlanLifecycleEndpointTest.Gate	execution	ported	Tcms.IntegrationTests.Execution.PlanLifecycleEndpointTests	nested group, same class, name prefix (028 Q1)
+com.tcms.execution.PlanLifecycleEndpointTest.Ladder	execution	ported	Tcms.IntegrationTests.Execution.PlanLifecycleEndpointTests	nested group, same class, name prefix (028 Q1)
+com.tcms.execution.PlanLifecycleEndpointTest.Delete	execution	ported	Tcms.IntegrationTests.Execution.PlanLifecycleEndpointTests	nested group, same class, name prefix (028 Q1)
+com.tcms.execution.PlanLifecycleEndpointTest.Archiving	execution	ported	Tcms.IntegrationTests.Execution.PlanLifecycleEndpointTests	nested group, same class, name prefix (028 Q1)
+com.tcms.execution.PlanScopeConstraintTest	execution	ported	Tcms.IntegrationTests.Execution.PlanScopeConstraintTests	DotnetOnly (8), green: the CHECK is the schema's; raw SQL as tcms_owner with the company set, which the CHECK binds as it binds the application role (028 Q1)
 com.tcms.execution.PlanScopeTest	execution	pending		
 com.tcms.execution.PlanStatisticsEndpointTest	execution	pending		
 com.tcms.execution.PlanStatisticsEndpointTest.Scope	execution	pending		
@@ -2328,15 +2328,15 @@ com.tcms.execution.PlanStatisticsEndpointTest.Breakdowns	execution	pending
 com.tcms.execution.PlanStatisticsEndpointTest.ExitCriteria	execution	pending		
 com.tcms.execution.PlanStatisticsEndpointTest.Freshness	execution	pending		
 com.tcms.execution.PlanStatisticsEndpointTest.Gates	execution	pending		
-com.tcms.execution.PlanUpdateEndpointTest	execution	pending		
-com.tcms.execution.PlanUpdateEndpointTest.Gate	execution	pending		
-com.tcms.execution.PlanUpdateEndpointTest.Criteria	execution	pending		
-com.tcms.execution.PlanUpdateEndpointTest.Scope	execution	pending		
-com.tcms.execution.PlanUpdateEndpointTest.TagArm	execution	pending		
-com.tcms.execution.PlanUpdateEndpointTest.Sections	execution	pending		
-com.tcms.execution.PlanUpdateEndpointTest.Prose	execution	pending		
-com.tcms.execution.PlanUpdateEndpointTest.Versioning	execution	pending		
-com.tcms.execution.PlanUpdateEndpointTest.Preconditions	execution	pending		
+com.tcms.execution.PlanUpdateEndpointTest	execution	ported	Tcms.IntegrationTests.Execution.PlanUpdateEndpointTests	BothBackends (48), proven on Java; red on 501 on .NET until B3, except the anonymous 401s it adds (028 Q1)
+com.tcms.execution.PlanUpdateEndpointTest.Gate	execution	ported	Tcms.IntegrationTests.Execution.PlanUpdateEndpointTests	nested group, same class, name prefix (028 Q1)
+com.tcms.execution.PlanUpdateEndpointTest.Criteria	execution	ported	Tcms.IntegrationTests.Execution.PlanUpdateEndpointTests	nested group, same class, name prefix (028 Q1)
+com.tcms.execution.PlanUpdateEndpointTest.Scope	execution	ported	Tcms.IntegrationTests.Execution.PlanUpdateEndpointTests	nested group, same class, name prefix (028 Q1)
+com.tcms.execution.PlanUpdateEndpointTest.TagArm	execution	ported	Tcms.IntegrationTests.Execution.PlanUpdateEndpointTests	nested group, same class, name prefix (028 Q1)
+com.tcms.execution.PlanUpdateEndpointTest.Sections	execution	ported	Tcms.IntegrationTests.Execution.PlanUpdateEndpointTests	nested group, same class, name prefix (028 Q1)
+com.tcms.execution.PlanUpdateEndpointTest.Prose	execution	ported	Tcms.IntegrationTests.Execution.PlanUpdateEndpointTests	nested group, same class, name prefix (028 Q1)
+com.tcms.execution.PlanUpdateEndpointTest.Versioning	execution	ported	Tcms.IntegrationTests.Execution.PlanUpdateEndpointTests	nested group, same class, name prefix (028 Q1)
+com.tcms.execution.PlanUpdateEndpointTest.Preconditions	execution	ported	Tcms.IntegrationTests.Execution.PlanUpdateEndpointTests	nested group, same class, name prefix (028 Q1)
 com.tcms.execution.ReleaseSortKeyOrderingTest	execution	pending		
 com.tcms.execution.ReleaseSortKeyOrderingTest.Collation	execution	pending		
 com.tcms.execution.ReleaseSortKeyOrderingTest.Isolation	execution	pending		

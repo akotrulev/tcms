@@ -1,15 +1,15 @@
 <!-- orientation-cache v1 -->
 # qa-api-dotnet — orientation cache
 
-**Last verified:** 2026-12-17 (027 Q7)
-**Baseline commit:** `5e6b75a8` (027 Q6; 027 Q7's work sits uncommitted on top; the queue commits it)
+**Last verified:** 2026-12-18 (028 Q1)
+**Baseline commit:** `864438b5` (028 B1; 028 Q1's work sits uncommitted on top; the queue commits it)
 **Fingerprints (sha256, first 12):** `backend-dotnet/global.json` d0f5d4db736c ·
-`backend-dotnet/Directory.Build.props` dcd495929003 · `backend-dotnet/Directory.Packages.props` 8891a0ad42da (026 B3–B5 added src packages only; the test lane above is unchanged) ·
+`backend-dotnet/Directory.Build.props` dcd495929003 · `backend-dotnet/Directory.Packages.props` 89a8e06756e6 (026 B3–B5 and 027 added src packages only; the test lane above is unchanged) ·
 `backend-dotnet/tests/Tcms.IntegrationTests/Tcms.IntegrationTests.csproj` eecdfb6f4d89 (Q5 added the `.feature` copy item)
 
 Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-dotnet-backend-foundation.md`
 (§5, D10, D17, D30–D35, Q1's and Q2's As built) and `docs/plans/implemented/026-dotnet-port-identity-and-access.md` (D12–D17,
-Q1–Q3's As built) and `docs/plans/implemented/027-dotnet-port-test-repository.md` (Q1–Q7's As built, D13–D22) outrank it. `backend/` is the Java backend — read it, never edit it.
+Q1–Q3's As built) and `docs/plans/implemented/027-dotnet-port-test-repository.md` (Q1–Q7's As built, D13–D22) and `docs/plans/028-dotnet-port-execution.md` (B1's and Q1's As built) outrank it. `backend/` is the Java backend — read it, never edit it.
 
 ## Version lane
 - `net10.0`, SDK 10.0.405 (`backend-dotnet/global.json`); central package management, warnings are errors,
@@ -77,6 +77,9 @@ Q1–Q3's As built) and `docs/plans/implemented/027-dotnet-port-test-repository.
 - 027 Q7's case health and dashboard: `TCMS_TEST_TARGET=java … --filter "FullyQualifiedName~.Repository.DashboardEndpoint&TestCategory=BothBackends"` — 32, all pass on compose in ~5 s (the GitHub pair is not needed here). On .NET `… --filter
   "FullyQualifiedName~.Repository.&TestCategory!~Awaits"` is 1,016: 989 red, 27 green (anonymous 401: 26 + the dashboard's). The reds: 114 on `NotImplementedException("B8")` (110 `CaseHealthRecomputeTests`, 4 `CaseHealthRecomputeEventTests` — the last through the outbox row's `last_error`
   in the message), 31 dashboard on `501`. ~30 s. The generated `RecentActivity.Date` (`DateFormatConverter`) is local-midnight: read `.Date`, not `.UtcDateTime`, or the axis is a day off east of UTC.
+- 028 Q1's plans: `TCMS_TEST_TARGET=java … --filter "(FullyQualifiedName~.Execution.|FullyQualifiedName~Review)&TestCategory=BothBackends"` — 242, all pass on compose in ~15 s (no GitHub
+  env needed). On .NET `…~PlanCreateEndpoint|~PlanUpdateEndpoint|~PlanLifecycleEndpoint|~PlanCloneEndpoint|~PlanScopeConstraint`: 143 = 127 red on `501`, 16 green (8 anonymous 401 + 8 schema). `~Review` on .NET: 117 =
+  43 green, 74 red: the 69 ex-`Awaits-028` on `501`, 2 `ReviewSubjectDirectoryTests` `Plan` rows (no plan directory until B2), 3 `Awaits-029` Doc ones. `~Tenancy|~Schema|~Ops`: 173 run (175 listed), all green.
 - Classify reds from a TRX (`--logger "trx;LogFileName=/tmp/x.trx"`), not the console tail.
 
 ## Seams (tests/Tcms.IntegrationTests)
@@ -213,7 +216,15 @@ Q1–Q3's As built) and `docs/plans/implemented/027-dotnet-port-test-repository.
 - Outbox / keys: `OutboxBinding` (B5 binds it, D32; config section `Tcms:Outbox`), `OutboxFlow`, `OutboxProbe`,
   `DisplayKeyFlow`, `KeySequenceProbe`. `TimestampRoundTrip` for clock checks.
 
+- 028 Q1 plan seams: `Seed.Plan.cs` (`PlanAsync(company, project, PlanRow)` = DRAFT, no scope or version row; `PlanScopeItemAsync(PlanScopeRow)`; `PlanStatusAsync`; `RunAsync(RunRow)` NOT_STARTED manual on the default
+  configuration; `ExecutionAsync(company, project, run, case)` — a SEEDED case needs `CaseVersionAsync` first, or `case_version_id` is null and the insert fails; `SoftDeleteCaseAsync`); `PlanSeeder`
+  (`SeedAsync(keyPrefix)` → `PlanWorld`: Acme Banking + Mobile and Umbra, lead/engineer/viewer/noGrant/outsider; `SuitesAsync`, `ContentAsync`); `PlanFlow(api, ct)` (case, plan, `FullPlanAsync`, `MoveAsync`,
+  `AttemptMoveAsync`, `ApprovedPlanAsync` — through the endpoints); `PlanBodies` over `CaseBody` (`Named`, `New`, `Full`, `Section`, `Criterion`, `Archived`, `Status`); `PlanProbe` (`BothBackendsTest.PlanRows`: column as text,
+  scope targets, version numbers/snapshot, criteria columns, `AuditMarkAsync` + `AuditSinceAsync` instead of the Java's audit delete); `PlanClient` list/get/create/update/delete/clone/status/archive (raw + typed over `CaseBody`).
+
 ## Facts the next run needs
+- Java's plan answers, literally: first key `TP-1`, one counter per company across projects; a replayed `Idempotency-Key` is `200` without `Location`; names 200, description 2000, milestone name 200 chars; `If-Match` is the bare
+  `lockVersion`, stale `409` with "Reload" in `detail`; a delete with runs is `409` ("2 test runs have …", "Delete those runs first"); an approved plan goes back to `DRAFT` only; a clone is born `DRAFT` at version 1 and audits `plan.created` + `plan.cloned`.
 - Java's case create/update answers, literally: first key `TC-1`, the next in the company's other project `TC-2` (a fresh company's counter starts at 1); replay of an
   `Idempotency-Key` is `200` with the same case and writes no version/audit row/key; a blank key is absent; a >200-char key is `400` on `Idempotency-Key`;
   `If-Match` quoted `"3"` or bare is accepted, missing is last-write-wins, stale is `409` (title "Someone else saved first", no `errors`), `not-a-number` and `W/"3"` are

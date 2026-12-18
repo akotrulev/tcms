@@ -12,7 +12,6 @@ namespace Tcms.IntegrationTests.Project;
 public sealed partial class ReviewEndpointTests
 {
     [Test]
-    [Category(Awaits028)]
     public async Task Isolation_Should_Answer404AndWriteNothing_When_TheReviewIsASiblingProjects()
     {
         var review = await Banking.OpenPlanReviewAsync(lead);
@@ -24,7 +23,6 @@ public sealed partial class ReviewEndpointTests
     }
 
     [Test]
-    [Category(Awaits028)]
     public async Task Isolation_Should_Answer404NotAnEmptyList_When_AnotherCompanysCallerReads()
     {
         var plan = await Banking.PlanAsync(lead, "Release 5.4");
@@ -36,7 +34,6 @@ public sealed partial class ReviewEndpointTests
     }
 
     [Test]
-    [Category(Awaits028)]
     public async Task Isolation_Should_Answer404_When_TheMemberHoldsNoGrant()
     {
         var plan = await Banking.PlanAsync(lead, "Release 5.5");

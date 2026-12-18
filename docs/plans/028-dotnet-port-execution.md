@@ -6,10 +6,12 @@ plans, runs, recorded results, evidence, defect links, plan statistics, case and
 ingestion with its report parsers and automation mappings, and run schedules fired by a per-company job. Every one
 of the 38 operations the module owns is ported, and none is left on the `501` stub.
 
-**Status:** B1 landed (2026-12-18): `Tcms.Execution`, its 12 scaffolded tables and its unit test project exist and are
-wired into the host. No behaviour and no operation is ported yet: all 38 are still on the `501` stub. Next: Q1, then
-every task one after another. 027's facts that change this plan are D9–D17 (read them before a block's older wording).
-The Java backend at `1564e33d` and its tests are the specification. No task here edits it.
+**Status:** B1 and Q1 landed (2026-12-18). B1: `Tcms.Execution`, its 12 scaffolded tables and its unit test project
+exist and are wired into the host. Q1: the five plan test classes are ported, green on Java where `BothBackends` and
+red on `501` on .NET, and no test carries `Awaits-028`. No behaviour and no operation is ported yet: all 38 are still
+on the `501` stub. Next: Q2, then every task one after another. Built but unverified: `Seed.ExecutionAsync` has no
+committed test until Q2 uses it. 027's facts that change this plan are D9–D17 (read them before a block's older
+wording). The Java backend at `1564e33d` and its tests are the specification. No task here edits it.
 
 **Mode:** EXISTING — the Java backend is the behaviour authority (025 §2).
 
@@ -433,6 +435,27 @@ only if this session created `.env`). Do not run the unfiltered suite.
 - Typed clients for the plan operations on `ApiClient`, over the generated contract models (`Tcms.Http.Contract.*`).
 - Ledger: each Java test class → `ported` to its .NET class.
 - **Not in Q1:** making any test green (B2, B3).
+- **As built (2026-12-18):** `tests/Tcms.IntegrationTests/Execution/` holds `PlanCreateEndpointTests` (42),
+  `PlanUpdateEndpointTests` (48), `PlanLifecycleEndpointTests` (32), `PlanCloneEndpointTests` (13) and
+  `PlanScopeConstraintTests` (8, `DotnetOnly`; its raw SQL runs as `tcms_owner`, where the Java used the application
+  role). Every Java test maps to one or more .NET tests. Added: 8 anonymous-`401` tests, one per plan operation
+  (counted apart, D13). Changed in shape: the clone's catalogue check clones first (it passed on the stub otherwise);
+  audit assertions mark and read forward instead of deleting `audit_event`; fresh companies replace the per-test
+  resets.
+  Harness: `Seed.Plan.cs` (`PlanAsync`, `PlanScopeItemAsync`, `PlanStatusAsync`, `RunAsync`, `ExecutionAsync`,
+  `SoftDeleteCaseAsync`), `PlanProbe` (`BothBackendsTest.PlanRows`), `PlanBodies`, `PlanSeeder`, `PlanFlow`;
+  `PlanClient` gained list, create, update, delete, clone, status and archive over `CaseBody`. `ExecutionAsync` pins the
+  newest case version, so a seeded case needs `CaseVersionAsync` first; it was proven once by a temporary test that
+  was not kept, and no committed test calls it yet.
+  `Awaits-028`: removed from the six parts of `ReviewEndpointTests` (68 methods, 69 results), with the constant and the
+  `ReviewSubjectRows` `Plan` row; the grep prints nothing. The 69 pass on Java and are red on .NET on the `501` of
+  `POST /plans`, so they never reach a subject directory. The 2 `ReviewSubjectDirectoryTests` `Plan` rows are red
+  because no directory claims `Plan` (B2).
+  For B3: none of the three classes it turns green calls a run endpoint (runs are seeded), so no B4 `501` is expected.
+  Gate: build 0 warnings, `format` clean; Java 242/242; .NET plan filter 143 = 127 red on `501` + 16 green (8 anonymous
+  `401`, 8 schema), none red otherwise (TRX); `Tenancy|Schema|Ops` 173/173 (175 listed); also ArchitectureTests 37/37;
+  `check.py` ok, 27 ledger rows `ported`. `~Review` on .NET: 117 = 43 green, 74 red (the 69, the 2 `Plan` rows, 3
+  `Awaits-029`). Q1 wrote no `src/` code, so it has no coverage floor.
 
 ### Q2 — Runs, run clones and bulk assignment, proven against Java
 
@@ -875,70 +898,9 @@ What runs together: nothing. Every task shares one solution and one build tree, 
 | B9 | `be` | `be-dotnet` | B8 | — | ~125k |
 | G1 | `be` | `be-dotnet` | B9 | — | ~120k |
 
-Landed: B1. Every prompt below is live.
+Landed: B1, Q1. Every prompt below is live.
 
 ---
-
-### Q1 — Plans, proven against Java; the Awaits-028 categories removed (qa-api-dotnet, qa)
-
-````
-Depends on: B1
-Agent: qa-api-dotnet · Stack: qa
-
-You are `qa-api-dotnet`. Task Q1 of docs/plans/028-dotnet-port-execution.md: port the plan tests, prove them on the
-Java backend, see them red on .NET for the right reason, and take every Awaits-028 category off the earlier plans'
-tests.
-
-Read, in this order:
-1. CLAUDE.md, then docs/agent-context/qa-api-dotnet.md.
-2. The plan: §2 (the Awaits rule), §3 (the classified tests), §5, D1, task Q1, and "Close-out — every task". B1's
-   As built and any D<n> B1 added. Plan 026 §2 and D3 (docs/plans/026-dotnet-port-identity-and-access.md, or its
-   implemented/ copy).
-3. backend-dotnet/tests/Tcms.IntegrationTests/Harness/: Target.cs, ApiClient.cs, Seed.cs,
-   SessionTokenProvider.cs, BothBackendsTest.cs, DotnetOnlyTest.cs.
-4. `grep -rnE 'Awaits-028|Awaits028' backend-dotnet/tests` — the tests whose category you remove (read each for its
-   category and subject only).
-5. The Java classes, one at a time as you port each: backend/src/test/java/com/tcms/execution/
-   PlanCreateEndpointTest, PlanUpdateEndpointTest, PlanLifecycleEndpointTest, PlanCloneEndpointTest,
-   PlanScopeConstraintTest.
-
-Deliverable: in tests/Tcms.IntegrationTests/Execution/, one .NET class per Java class above, each citing it.
-BothBackends tests pass against Java in compose; on .NET every new test is red on 501 or NotImplementedException
-and nothing else, except PlanScopeConstraintTests (a schema test, DotnetOnly, green). Every Awaits-028 category is
-removed (`grep -rnE 'Awaits-028|Awaits028' backend-dotnet/tests` prints nothing: most carry it as
-`[Category(Awaits028)]`, a const, in the parts of ReviewEndpointTests, D15); those tests pass on Java and are red on
-.NET for the reason you record in As built (the plan subject is not yet registered). Ledger: each Java class → `ported`.
-
-Build:
-- Extend Harness/Seed.cs with plan, plan-scope, run and execution seeds where 026 Q6 and 027 have not, as
-  tcms_owner with the company set on each insert. Q2–Q5 reuse them.
-- Typed clients for the plan operations on ApiClient, over Tcms.Http.Contract.* models.
-- Seeds go in a Seed.<Area>.cs partial and open through Seed, which pools: never `new
-  NpgsqlConnection(Suite.OwnerConnectionString)` per statement (D13). 027's CaseHealthSeeder already writes
-  test_run and test_execution rows.
-
-Traps:
-- An anonymous-401 test passes on .NET's stub (deny-by-default answers first): keep it and count it apart (D13).
-- Any other test that passes on .NET's stub asserts nothing; one red on 404 or a compile error is a wiring defect you fix.
-- Assert the Java test's literal messages, status codes and Idempotency-Key behaviour (200 on a replay); never
-  derive them.
-- Removing a category is the only edit you make to another plan's test; never touch its body.
-
-Gate (own tests): from the repo root `cp -n .env.example .env && docker compose up -d --build`, wait for
-`curl -fsS localhost:8080/actuator/health`; in backend-dotnet/: `dotnet build Tcms.slnx`;
-`TCMS_TEST_TARGET=java dotnet test tests/Tcms.IntegrationTests --filter
-"(FullyQualifiedName~.Execution.|FullyQualifiedName~Review)&TestCategory=BothBackends"` (all pass);
-`dotnet test tests/Tcms.IntegrationTests --filter
-"FullyQualifiedName~PlanCreateEndpoint|FullyQualifiedName~PlanUpdateEndpoint|FullyQualifiedName~PlanLifecycleEndpoint|FullyQualifiedName~PlanCloneEndpoint|FullyQualifiedName~PlanScopeConstraint"`
-(red only for the recorded reasons — classify from the TRX); `dotnet test tests/Tcms.IntegrationTests --filter
-"FullyQualifiedName~Tenancy|FullyQualifiedName~Schema|FullyQualifiedName~Ops"` (green); `docker compose down`
-(`-v` only if you created .env, and then delete it). Do not run the unfiltered suite.
-
-Not in Q1: making any test green (B2, B3).
-
-Commit: `test(dotnet): plan tests proven on Java; Awaits-028 removed (028 Q1)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### Q2 — Runs, run clones and bulk assignment, proven against Java (qa-api-dotnet, qa)
 

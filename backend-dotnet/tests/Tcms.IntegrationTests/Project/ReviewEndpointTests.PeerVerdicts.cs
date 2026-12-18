@@ -9,7 +9,6 @@ namespace Tcms.IntegrationTests.Project;
 public sealed partial class ReviewEndpointTests
 {
     [Test]
-    [Category(Awaits028)]
     public async Task PeerVerdicts_Should_AnswerTheWholeTrail_When_AnEngineerRecordsLgtm()
     {
         var review = await Banking.OpenPlanReviewAsync(lead);
@@ -27,7 +26,6 @@ public sealed partial class ReviewEndpointTests
     }
 
     [Test]
-    [Category(Awaits028)]
     public async Task PeerVerdicts_Should_LeaveThePlanInReview_When_ChangesAreRequested()
     {
         var plan = await Banking.PlanAsync(lead, "Release 5.1");
@@ -48,7 +46,6 @@ public sealed partial class ReviewEndpointTests
 
     [TestCase("APPROVED")]
     [TestCase("REJECTED")]
-    [Category(Awaits028)]
     public async Task PeerVerdicts_Should_RefuseTheVerdictAndWriteNothing_When_ItIsTheLaddersSignOff(string verdict)
     {
         var review = await Banking.OpenPlanReviewAsync(lead);
@@ -65,7 +62,6 @@ public sealed partial class ReviewEndpointTests
     }
 
     [Test]
-    [Category(Awaits028)]
     public async Task PeerVerdicts_Should_Refuse403WithoutNamingTheKey_When_AViewerRecordsOne()
     {
         var review = await Banking.OpenPlanReviewAsync(lead);
@@ -82,7 +78,6 @@ public sealed partial class ReviewEndpointTests
     }
 
     [Test]
-    [Category(Awaits028)]
     public async Task PeerVerdicts_Should_KeepBothInOrder_When_OnePersonChangesTheirMind()
     {
         var review = await Banking.OpenPlanReviewAsync(lead);
@@ -99,7 +94,6 @@ public sealed partial class ReviewEndpointTests
     }
 
     [Test]
-    [Category(Awaits028)]
     public async Task PeerVerdicts_Should_Refuse409_When_TheReviewHasClosed()
     {
         var plan = await Banking.PlanAsync(lead, "Release 5.2");
@@ -114,7 +108,6 @@ public sealed partial class ReviewEndpointTests
     }
 
     [Test]
-    [Category(Awaits028)]
     public async Task PeerVerdicts_Should_StoreNoComment_When_TheCommentIsBlank()
     {
         var review = await Banking.OpenPlanReviewAsync(lead);
