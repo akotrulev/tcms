@@ -175,6 +175,25 @@ public sealed class PlanClient(ApiClient api, string token)
         return ApiClient.Deserialize<TestPlan>(response);
     }
 
+    /// <summary><c>GET …/plans/{planId}/statistics</c>, with <c>?aggregation=</c> when one is named (plan 028 B7).</summary>
+    public Task<RestResponse> StatisticsRawAsync(Guid projectId, Guid planId, string? aggregation, CancellationToken cancellationToken)
+    {
+        var request = new RestRequest($"/api/v1/projects/{projectId:D}/plans/{planId:D}/statistics");
+        return api.ExecuteAsync(
+            Authorized(aggregation is null ? request : request.AddQueryParameter("aggregation", aggregation)), cancellationToken);
+    }
+
+    public async Task<PlanStatistics> StatisticsAsync(
+        Guid projectId, Guid planId, string? aggregation, HttpStatusCode expected, CancellationToken cancellationToken)
+    {
+        var response = await StatisticsRawAsync(projectId, planId, aggregation, cancellationToken);
+        Assert.That(
+            response.StatusCode,
+            Is.EqualTo(expected),
+            $"GET /api/v1/projects/{projectId}/plans/{planId}/statistics?aggregation={aggregation}: {response.Content}");
+        return ApiClient.Deserialize<PlanStatistics>(response);
+    }
+
     private static string Json<T>(T body) => JsonSerializer.Serialize(body, TcmsJson.Options);
 
     private RestRequest Authorized(RestRequest request) =>

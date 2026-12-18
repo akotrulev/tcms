@@ -6,13 +6,15 @@ plans, runs, recorded results, evidence, defect links, plan statistics, case and
 ingestion with its report parsers and automation mappings, and run schedules fired by a per-company job. Every one
 of the 38 operations the module owns is ported, and none is left on the `501` stub.
 
-**Status:** B1, Q1, Q2 and Q3 landed (2026-12-18). B1: `Tcms.Execution`, its 12 scaffolded tables and its unit test
+**Status:** B1 and Q1–Q4 landed (2026-12-18). B1: `Tcms.Execution`, its 12 scaffolded tables and its unit test
 project exist and are wired into the host. Q1: the five plan test classes. Q2: the run, run-clone and bulk-assignment
-test classes (108 tests). Q3: the recording, evidence and defect-link classes (137 tests, 3 of them `Awaits-029`). All
-green on Java; on .NET Q2's 102 and Q3's 125 are red on `501`, and only the anonymous-`401` tests (6 and 9) green. No
-behaviour and no operation is ported yet: all 38 are still on the `501` stub. Next: Q4, then every task one after
-another. 027's facts that change this plan are D9–D17 (read them before a block's older wording), and D20 moves one
-Q3 test from B5 to B7. The Java backend at `1564e33d` and its tests are the specification. No task here edits it.
+test classes (108 tests). Q3: the recording, evidence and defect-link classes (137 tests, 3 of them `Awaits-029`).
+Q4: statistics, case and suite history (97 tests), the sort-key schema test (9, green on .NET), the suite-scope
+agreement (4) and the rollup agreement (12, `Awaits-031`), with `IPlanStatistics`, `ISuiteHistory` and `ICaseFacts`
+declared as throwing stubs. Java `.Execution.&BothBackends` is 477/477. No behaviour and no operation is ported yet:
+all 38 are still on the `501` stub. Next: Q5, then every task one after another. 027's facts that change this plan
+are D9–D17 (read them before a block's older wording), D20 moves one Q3 test from B5 to B7, and D23 says how Q4's
+timelines are written. The Java backend at `1564e33d` and its tests are the specification. No task here edits it.
 
 **Mode:** EXISTING — the Java backend is the behaviour authority (025 §2).
 
@@ -392,6 +394,14 @@ and lets the target deliver it (the .NET dispatcher is driven once; Java's own p
 proves the expectation. A test naming a binding only in the event payload carries no `Awaits-029`, because the handler
 never asks the directory.
 
+**D23 — Q4 writes its timelines through the real endpoints, not Q3's `ExecutionSeeder` (Q4, 2026-12-18).** Q4's
+block named `ExecutionSeeder` for reuse. Reading 1: seed the runs and verdicts by SQL, as D21 did. Reading 2,
+**chosen**: create plans, runs, results and the suite claim over HTTP and move their instants by SQL, as the Java did.
+The reads under test render what the writers wrote (pinned versions, suite version marks, the recorder), and
+`ExecutionSeeder`'s sheet is Q3's fixture, not these timelines. B7 runs after B2–B5, so every writer exists by then;
+until then a .NET red may name a writer's `501` rather than the read's. `RollupAgreementTests` seeds by SQL
+(`RollupSeeder`), as the Java did.
+
 ## Open questions
 
 None.
@@ -591,6 +601,30 @@ counts). Do not run the unfiltered suite.
   formula.
 - `ReportingRollupBinding` is harness, not a test; 031 binds it (D7).
 - **Not in Q4:** making any test green (B2, B7).
+- **As built (2026-12-18):** `tests/Tcms.IntegrationTests/Execution/` holds `PlanStatisticsEndpointTests` (48),
+  `CaseHistoryEndpointTests` (26) and `SuiteHistoryEndpointTests` (23), all `BothBackends`, the Java's nested classes
+  under their names; `RollupAgreementTests` (12, `DotnetOnly`, `Awaits-031`), `SuiteScopeAgreementTests` (4) and
+  `ReleaseSortKeyOrderingTests` (9). Added over the Java: an anonymous `401` for statistics. The timelines are written
+  through the real endpoints, not `ExecutionSeeder` (D23).
+  Declared in `src/Tcms.Execution`, registered with `TryAddScoped`: `IPlanStatistics.StatisticsAsync(userId,
+  projectId, planId, AggregationPolicy, ct) → PlanStatistics?` and `ISuiteHistory.HistoryAsync(userId, projectId,
+  suiteId, ct) → SuiteHistoryResponse?` (`Pending/`, `"B7"`; null is unreachable);
+  `ICaseFacts.CaseIdsInSuiteAsync(projectId, suiteId, ct)` (`PendingCaseFacts`, `"B2"`). `Tcms.Repository.csproj`
+  opens to the integration tests (D14).
+  Harness: `ResultFlow` (run, then record, over HTTP), `PlanStatisticsFlow`, `CaseHistoryFlow`, `SuiteHistoryFlow`,
+  `RollupSeeder`, `RollupFlow`, `RollupProbe`, `ReportingRollupBinding`, `SuiteScopeFlow`, `HostUnitOfWork` (a host
+  scope in a company and a transaction), `ReleaseKeyProbe`, `CountVector`, `Seed.History.cs`,
+  `Dtos/CaseHistoryDto` (the contract declares that body inline, so nothing is generated), and `StatisticsAsync` on
+  `PlanClient`, `HistoryAsync` on `CaseClient` and `SuiteClient`.
+  Gate: build 0 warnings, `format` clean; Java `.Execution.&BothBackends` 477/477 (380 + 97); .NET Q4 filter 110 =
+  94 red on `501` + 4 red on `NotImplementedException("B2")` + 12 green (9 sort-key, 3 anonymous `401`), none red
+  otherwise (TRX); `RollupAgreement` 12 red, 6 on `"B7"` and 6 on `"031"`; Q1's filter unchanged, 143 = 127 + 16;
+  Q2's, 108 = 102 + 6; Q3's, 134 = 125 + 9; `Tenancy|Schema|Ops` 173/173 (175 listed); every unit project green;
+  ArchitectureTests 37/37; `check.py` ok, 29 ledger rows `ported`. The new `src/` code is interfaces and throwing
+  stubs, with no branch to cover. With `repository`'s union temporarily standing in for `ICaseFacts`, 3 of the 4
+  suite-scope tests passed and only the soft-deleted-case one stayed red, then the file was restored. Unverified until
+  B2, B7 and 031: the statistics, history and rollup assertions have never run against .NET behaviour, and
+  `RollupUpdatedAtAsync`/`RowCountAsync` have never run at all (they sit behind the refresh).
 
 ### Q5 — Ingestion and run schedules, proven against Java
 
@@ -973,59 +1007,9 @@ What runs together: nothing. Every task shares one solution and one build tree, 
 | B9 | `be` | `be-dotnet` | B8 | — | ~125k |
 | G1 | `be` | `be-dotnet` | B9 | — | ~120k |
 
-Landed: B1, Q1, Q2, Q3. Every prompt below is live.
+Landed: B1, Q1, Q2, Q3, Q4. Every prompt below is live.
 
 ---
-
-### Q4 — Plan statistics, case and suite history and the rollups, proven against Java (qa-api-dotnet, qa)
-
-````
-Depends on: Q3
-Agent: qa-api-dotnet · Stack: qa
-
-You are `qa-api-dotnet`. Task Q4 of docs/plans/028-dotnet-port-execution.md: port the statistics, history and
-rollup tests, with the reporting refresh behind a harness binding.
-
-Read, in this order:
-1. CLAUDE.md, then docs/agent-context/qa-api-dotnet.md.
-2. The plan: §2 (Awaits), §3 (the classified tests and the ports table), D7, D8, task Q4, and "Close-out — every
-   task". Q1–Q3's As built.
-3. Harness/OutboxBinding.cs (the binding pattern, 025 D32); 027's suite-membership port,
-   src/Tcms.Repository/Suites/SuiteMembership.cs (internal: D14).
-4. The Java: backend/src/test/java/com/tcms/execution/PlanStatisticsEndpointTest, CaseHistoryEndpointTest,
-   SuiteHistoryEndpointTest, RollupAgreementTest, SuiteScopeAgreementTest, ReleaseSortKeyOrderingTest.
-
-Deliverable: the six classes' intent in tests/Tcms.IntegrationTests/Execution/. RollupAgreementTests is DotnetOnly
-and [Category("Awaits-031")], driving the refresh through Harness/ReportingRollupBinding (RefreshFactsAsync,
-RefreshRollupsAsync → NotImplementedException("031")) and the reads through IPlanStatistics and ISuiteHistory,
-declared in src/Tcms.Execution with Pending* implementations (NotImplementedException("B7")).
-SuiteScopeAgreementTests is DotnetOnly and compares ICaseFacts (declared, PendingCaseFacts →
-NotImplementedException("B2")) with 027's suite-membership port. ReleaseSortKeyOrderingTests is a schema test,
-green on .NET. BothBackends tests pass against Java; on .NET red on 501/NotImplementedException and nothing else.
-Ledger: each → `ported`.
-
-Reuse from Q3: ExecutionSeeder (runs and executions with chosen verdicts, by SQL), ResultBodies, RunClient's record,
-and Seed.Execution.cs. Q3's dotnet filter is
-`(FullyQualifiedName~ExecutionEndpoint|FullyQualifiedName~ExecutionDuration)&TestCategory!~Awaits` = 134 = 125 red +
-9 green. ExecutionEndpointTests already asserts the plan read's passRate and coverage once (D20: B7's).
-
-Traps:
-- Counts and percentages are the Java test's literals for its staged results; never a formula.
-- Only the test project may reference Tcms.Repository; src/Tcms.Execution may not (D8). SuiteMembership is internal:
-  add `<InternalsVisibleTo Include="Tcms.IntegrationTests" />` to Tcms.Repository.csproj (D14).
-- An anonymous-401 test passes on .NET's stub: keep it, count it apart. Seeds open through Harness/Seed (D13).
-- ReportingRollupBinding is harness: 031 binds it and removes the category, and edits no test file.
-
-Gate (own tests): the Q1 gate's commands with `FullyQualifiedName~.Execution.&TestCategory=BothBackends` on java
-and `(FullyQualifiedName~PlanStatisticsEndpoint|FullyQualifiedName~CaseHistoryEndpoint|FullyQualifiedName~SuiteHistoryEndpoint|FullyQualifiedName~SuiteScopeAgreement|FullyQualifiedName~ReleaseSortKeyOrdering)&TestCategory!~Awaits`
-on dotnet (red for the right reason; ReleaseSortKeyOrdering green), plus Q1–Q3's dotnet filters (unchanged
-counts). Do not run the unfiltered suite.
-
-Not in Q4: making any test green (B2, B7).
-
-Commit: `test(dotnet): statistics, history and rollup tests proven on Java (028 Q4)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### Q5 — Ingestion and run schedules, proven against Java (qa-api-dotnet, qa)
 
@@ -1056,8 +1040,9 @@ Traps:
 
 Gate (own tests): the Q1 gate's commands with `FullyQualifiedName~.Execution.&TestCategory=BothBackends` on java
 and `FullyQualifiedName~IngestionEndpoint|FullyQualifiedName~RunScheduleEndpoint|FullyQualifiedName~RunScheduleFiring`
-on dotnet (red for the right reason), plus Q1–Q4's dotnet filters (unchanged counts). Do not run the unfiltered
-suite.
+on dotnet (red for the right reason), plus Q1–Q4's dotnet filters (unchanged counts: Q1's 143 = 127 red + 16
+green, Q2's 108 = 102 + 6, Q3's 134 = 125 + 9, Q4's 110 = 98 + 12). Java `.Execution.&BothBackends` was 477 at Q4.
+Do not run the unfiltered suite.
 
 Not in Q5: making any test green (B8, B9).
 
@@ -1110,6 +1095,9 @@ Traps:
 - Register the subject directory with `services.TryAddEnumerable(ServiceDescriptor.Scoped<IReviewSubjectDirectory,
   PlanReviewSubjects>())`.
 - Contract TestPlan, TestRun, Configuration and others share the entities' names: alias one.
+- Q4 declared ICaseFacts with one method, CaseIdsInSuiteAsync(projectId, suiteId, ct): keep its signature and add the
+  other reads. SuiteScopeAgreementTests calls it in a host scope with a company and a transaction but no signed-in
+  user, and expects soft-deleted cases to be included.
 - Over budget: move CaseFacts and SuiteScopeAgreementTests to a B2b before B3, recorded in Decisions.
 - The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the
   gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
@@ -1378,6 +1366,12 @@ ExecutionEndpointTests.Plans.Should_MeasurePassRateAndCoverage… green (D20).
 
 Traps:
 - Gate through B2's ProjectScope, never RequirePermission (D10): an unreachable read is a bodiless 404.
+- Keep Q4's signatures: IPlanStatistics.StatisticsAsync(userId, projectId, planId, policy, ct) and
+  ISuiteHistory.HistoryAsync(userId, projectId, suiteId, ct), null when unreachable. RollupAgreementTests calls them
+  with no HTTP request, so neither may read the current user. Case history has no generated response record (the
+  contract declares it inline): write one with summary, entries and versionMarkers.
+- After B7, `--filter "FullyQualifiedName~RollupAgreement"` (excluded from the gate) is 2 green and 10 red on
+  NotImplementedException("031"); any other red is B7's defect.
 - RollupFacts#suiteRunSummaries, #runsWithoutSummary, #planSnapshot, #planTrend and
   PlanListStatistics#latestResults keep their SQL verbatim with their file:line (D8).
 - WORST and ALL stay live with a null computedAt; the freshness line reports the stalest row.

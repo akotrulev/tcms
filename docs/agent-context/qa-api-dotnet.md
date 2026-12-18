@@ -1,15 +1,15 @@
 <!-- orientation-cache v1 -->
 # qa-api-dotnet — orientation cache
 
-**Last verified:** 2026-12-18 (028 Q3)
-**Baseline commit:** `c4b1dbf2` (028 Q2; 028 Q3's work sits uncommitted on top; the queue commits it)
+**Last verified:** 2026-12-18 (028 Q4)
+**Baseline commit:** `1be40949` (028 Q3; 028 Q4's work sits uncommitted on top; the queue commits it)
 **Fingerprints (sha256, first 12):** `backend-dotnet/global.json` d0f5d4db736c ·
 `backend-dotnet/Directory.Build.props` dcd495929003 · `backend-dotnet/Directory.Packages.props` 89a8e06756e6 (026 B3–B5 and 027 added src packages only; the test lane above is unchanged) ·
 `backend-dotnet/tests/Tcms.IntegrationTests/Tcms.IntegrationTests.csproj` eecdfb6f4d89 (Q5 added the `.feature` copy item)
 
 Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-dotnet-backend-foundation.md`
 (§5, D10, D17, D30–D35, Q1's and Q2's As built) and `docs/plans/implemented/026-dotnet-port-identity-and-access.md` (D12–D17,
-Q1–Q3's As built) and `docs/plans/implemented/027-dotnet-port-test-repository.md` (Q1–Q7's As built, D13–D22) and `docs/plans/028-dotnet-port-execution.md` (B1's, Q1's, Q2's and Q3's As built) outrank it. `backend/` is the Java backend — read it, never edit it.
+Q1–Q3's As built) and `docs/plans/implemented/027-dotnet-port-test-repository.md` (Q1–Q7's As built, D13–D22) and `docs/plans/028-dotnet-port-execution.md` (B1's, Q1's–Q4's As built) outrank it. `backend/` is the Java backend — read it, never edit it.
 
 ## Version lane
 - `net10.0`, SDK 10.0.405 (`backend-dotnet/global.json`); central package management, warnings are errors,
@@ -28,7 +28,7 @@ Q1–Q3's As built) and `docs/plans/implemented/027-dotnet-port-test-repository.
 
 ## Run (from `backend-dotnet/`)
 - `dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~Tenancy|FullyQualifiedName~Schema|FullyQualifiedName~Ops"`
-  — Docker; 172 tests. On 2026-12-17 (after Q4): 170 green, `Ops/UnknownPathTests` (2) red on the sign-in 501 until 026 B3.
+  — Docker; 173 run (175 listed), all green (028 Q4).
 - `… --filter "FullyQualifiedName~.Auth.|FullyQualifiedName~.Identity."` — 026's identity/access tests (504 after
   Q4: Q1's 124 + Q2's 81 + Q3's 174 + Q4's 125); red on 501 / `NotImplementedException: B2|B4|B5` until B2–B6, three
   on 404 until B3 (026 D13); Q4's 6 `OrgChartRowSecurityTests` green already. `.Identity.` alone: 397. From B5 on add
@@ -84,6 +84,9 @@ Q1–Q3's As built) and `docs/plans/implemented/027-dotnet-port-test-repository.
   `…~RunCreateEndpoint|~RunCloneEndpoint|~ExecutionBulkAssign`: 108 = 102 red on `501`, 6 green (anonymous 401).
 - 028 Q3's recording, evidence, defect links: Java `.Execution.&TestCategory=BothBackends` — 380, all pass on compose in ~3 min (the backstop tests wait for Java's 1-minute outbox dispatcher). On .NET
   `(FullyQualifiedName~ExecutionEndpoint|FullyQualifiedName~ExecutionDuration)&TestCategory!~Awaits`: 134 = 125 red on `501`, 9 green (anonymous 401). Three of them are later than their fixture's B task (028 D20).
+- 028 Q4's statistics, history, rollups: Java `.Execution.&TestCategory=BothBackends` — 477. On .NET
+  `(FullyQualifiedName~PlanStatisticsEndpoint|~CaseHistoryEndpoint|~SuiteHistoryEndpoint|~SuiteScopeAgreement|~ReleaseSortKeyOrdering)&TestCategory!~Awaits`: 110 = 94 red on `501`, 4 on
+  `NotImplementedException("B2")`, 12 green (9 sort-key + 3 anonymous 401). `~RollupAgreement` (`Awaits-031`): 12 red, 6 `"B7"` + 6 `"031"`.
 - `~Review` is case-insensitive and matches `Preview`: a test name holding it joins that filter (Q2 renamed `Preview_…` → `DryRun_…`).
 - Classify reds from a TRX (`--logger "trx;LogFileName=/tmp/x.trx"`), not the console tail.
 
@@ -240,7 +243,13 @@ Q1–Q3's As built) and `docs/plans/implemented/027-dotnet-port-test-repository.
   `RunRowLock` (hold a run's row from a second connection, await the requests blocking on it, commit: a repository-level race, over HTTP); `TrackerIssueEvents` (`FiledIssue`) + `TrackerEventDelivery` (write an outbox row,
   have either target deliver it); `FlakeRow.QuarantinedOnly`. Fixture base `Execution/ExecutionEndpointFixture` (nested fixtures inherit `[Category("BothBackends")]`).
 
+- 028 Q4 seams: src `IPlanStatistics`, `ISuiteHistory` (`"B7"`), `ICaseFacts` (`"B2"`) with `Tcms.Execution/Pending/`; `Tcms.Repository` internals are visible to the integration tests (D14). `ResultFlow` (run + record
+  over HTTP), `PlanStatisticsFlow`/`CaseHistoryFlow`/`SuiteHistoryFlow`, `RollupSeeder`/`RollupFlow`/`RollupProbe`, `ReportingRollupBinding` (031 binds it), `SuiteScopeFlow`, `HostUnitOfWork` (call a host service in a company
+  + transaction), `ReleaseKeyProbe`, `CountVector`, `Seed.History.cs` (configuration, moving verdict/run/version instants, `ExecutionFactsAsync`), `Dtos/CaseHistoryDto`; `PlanClient.StatisticsAsync`, `CaseClient.HistoryAsync`,
+  `SuiteClient.HistoryAsync`.
+
 ## Facts the next run needs
+- `Has.Exactly(n).Items.And.Ordered` throws "Stack empty" in NUnit 4.6.1: assert the count and the order separately.
 - `GET /projects/{id}/plans` items are whole `TestPlan` objects (with `description`), not `TestPlanSummary`: `Deserialize<List<TestPlan>>`.
 - A harness record named like a contract type (`TrackerIssue`) is CS0104 in a test file.
 - Java's run answers, literally: first key `TR-1` per company; `Idempotency-Key` replay `200` without `Location`, key over 200 → field `Idempotency-Key`; limits name 200, branch 255, tag 60, sha 7–40 hex; gate refusal `409`
@@ -277,7 +286,7 @@ Q1–Q3's As built) and `docs/plans/implemented/027-dotnet-port-test-repository.
   DotnetOnly against `MailFixture` (026 D16). GreenMail REST: an unknown mailbox answers 400 (read as empty).
 - A test asserting "nothing changed" after a refused request must assert that request's status first, or it is
   vacuously green on .NET's 501.
-- Java answers an anonymous `/api/v1/**` request with a bodiless 401 before routing; .NET has no auth until 026 B3 (025 D33).
+- Java answers an anonymous `/api/v1/**` request with a bodiless 401 before routing; .NET answers 401 too, before a `501` stub.
 - Java's sign-in answer `user.displayName` is `app_user.canonical_name`; `/me` answers the membership's name. Seed
   both alike (provisioning does) or the BothBackends login test reads the email.
 - Compose's Java runs default rate limits and sees every caller as the Docker gateway (no X-Forwarded-For outside

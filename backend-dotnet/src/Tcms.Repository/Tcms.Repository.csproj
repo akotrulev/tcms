@@ -15,5 +15,7 @@
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="Tcms.Repository.UnitTests" />
+    <!-- SuiteScopeAgreementTests compares the suite union with execution's (plan 028 D14). -->
+    <InternalsVisibleTo Include="Tcms.IntegrationTests" />
   </ItemGroup>
 </Project>

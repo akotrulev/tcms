@@ -2260,13 +2260,13 @@ com.tcms.documentation.PlanDocumentEndpointTest.Traceability	documentation	pendi
 com.tcms.documentation.PlanDocumentEndpointTest.Depth	documentation	pending		
 com.tcms.execution.ApprovalGatingTest	execution	pending		
 com.tcms.execution.AutomationKeysTest	execution	pending		
-com.tcms.execution.CaseHistoryEndpointTest	execution	pending		
-com.tcms.execution.CaseHistoryEndpointTest.ScopeParameter	execution	pending		
-com.tcms.execution.CaseHistoryEndpointTest.Markers	execution	pending		
-com.tcms.execution.CaseHistoryEndpointTest.DerivedInsight	execution	pending		
-com.tcms.execution.CaseHistoryEndpointTest.WithdrawnRuns	execution	pending		
-com.tcms.execution.CaseHistoryEndpointTest.OrdinaryStates	execution	pending		
-com.tcms.execution.CaseHistoryEndpointTest.Gates	execution	pending		
+com.tcms.execution.CaseHistoryEndpointTest	execution	ported	Tcms.IntegrationTests.Execution.CaseHistoryEndpointTests	BothBackends, proven on Java; red on 501 on .NET until B7, the anonymous 401 green (028 Q4)
+com.tcms.execution.CaseHistoryEndpointTest.ScopeParameter	execution	ported	Tcms.IntegrationTests.Execution.CaseHistoryEndpointTests.ScopeParameter	BothBackends, proven on Java; red on 501 on .NET until B7 (028 Q4)
+com.tcms.execution.CaseHistoryEndpointTest.Markers	execution	ported	Tcms.IntegrationTests.Execution.CaseHistoryEndpointTests.Markers	BothBackends, proven on Java; red on 501 on .NET until B7 (028 Q4)
+com.tcms.execution.CaseHistoryEndpointTest.DerivedInsight	execution	ported	Tcms.IntegrationTests.Execution.CaseHistoryEndpointTests.DerivedInsight	BothBackends, proven on Java; red on 501 on .NET until B7 (028 Q4)
+com.tcms.execution.CaseHistoryEndpointTest.WithdrawnRuns	execution	ported	Tcms.IntegrationTests.Execution.CaseHistoryEndpointTests.WithdrawnRuns	BothBackends, proven on Java; red on 501 on .NET until B7 (028 Q4)
+com.tcms.execution.CaseHistoryEndpointTest.OrdinaryStates	execution	ported	Tcms.IntegrationTests.Execution.CaseHistoryEndpointTests.OrdinaryStates	BothBackends, proven on Java; red on 501 on .NET until B7 (028 Q4)
+com.tcms.execution.CaseHistoryEndpointTest.Gates	execution	ported	Tcms.IntegrationTests.Execution.CaseHistoryEndpointTests.Gates	BothBackends, proven on Java; red on 501 on .NET until B7, the anonymous 401 green (028 Q4)
 com.tcms.execution.CronScheduleTest	execution	pending		
 com.tcms.execution.ExecutionBulkAssignTest	execution	ported	Tcms.IntegrationTests.Execution.ExecutionBulkAssignTests	BothBackends (15), proven on Java; red on 501 on .NET until B5, except the 1 anonymous 401 it adds (028 Q2)
 com.tcms.execution.ExecutionBulkAssignTest.AuditRow	execution	ported	Tcms.IntegrationTests.Harness.ExecutionAuditRow	the audit row record, read by RunProbe (028 Q2)
@@ -2320,14 +2320,14 @@ com.tcms.execution.PlanLifecycleEndpointTest.Delete	execution	ported	Tcms.Integr
 com.tcms.execution.PlanLifecycleEndpointTest.Archiving	execution	ported	Tcms.IntegrationTests.Execution.PlanLifecycleEndpointTests	nested group, same class, name prefix (028 Q1)
 com.tcms.execution.PlanScopeConstraintTest	execution	ported	Tcms.IntegrationTests.Execution.PlanScopeConstraintTests	DotnetOnly (8), green: the CHECK is the schema's; raw SQL as tcms_owner with the company set, which the CHECK binds as it binds the application role (028 Q1)
 com.tcms.execution.PlanScopeTest	execution	pending		
-com.tcms.execution.PlanStatisticsEndpointTest	execution	pending		
-com.tcms.execution.PlanStatisticsEndpointTest.Scope	execution	pending		
-com.tcms.execution.PlanStatisticsEndpointTest.Aggregation	execution	pending		
-com.tcms.execution.PlanStatisticsEndpointTest.ListStatistics	execution	pending		
-com.tcms.execution.PlanStatisticsEndpointTest.Breakdowns	execution	pending		
-com.tcms.execution.PlanStatisticsEndpointTest.ExitCriteria	execution	pending		
-com.tcms.execution.PlanStatisticsEndpointTest.Freshness	execution	pending		
-com.tcms.execution.PlanStatisticsEndpointTest.Gates	execution	pending		
+com.tcms.execution.PlanStatisticsEndpointTest	execution	ported	Tcms.IntegrationTests.Execution.PlanStatisticsEndpointTests	BothBackends, proven on Java; red on 501 on .NET until B7, the anonymous 401 green (028 Q4)
+com.tcms.execution.PlanStatisticsEndpointTest.Scope	execution	ported	Tcms.IntegrationTests.Execution.PlanStatisticsEndpointTests.Scope	BothBackends, proven on Java; red on 501 on .NET until B7 (028 Q4)
+com.tcms.execution.PlanStatisticsEndpointTest.Aggregation	execution	ported	Tcms.IntegrationTests.Execution.PlanStatisticsEndpointTests.Aggregation	BothBackends, proven on Java; red on 501 on .NET until B7 (028 Q4)
+com.tcms.execution.PlanStatisticsEndpointTest.ListStatistics	execution	ported	Tcms.IntegrationTests.Execution.PlanStatisticsEndpointTests.ListStatistics	BothBackends, proven on Java; red on 501 on .NET until B7 (028 Q4)
+com.tcms.execution.PlanStatisticsEndpointTest.Breakdowns	execution	ported	Tcms.IntegrationTests.Execution.PlanStatisticsEndpointTests.Breakdowns	BothBackends, proven on Java; red on 501 on .NET until B7 (028 Q4)
+com.tcms.execution.PlanStatisticsEndpointTest.ExitCriteria	execution	ported	Tcms.IntegrationTests.Execution.PlanStatisticsEndpointTests.ExitCriteria	BothBackends, proven on Java; red on 501 on .NET until B7 (028 Q4)
+com.tcms.execution.PlanStatisticsEndpointTest.Freshness	execution	ported	Tcms.IntegrationTests.Execution.PlanStatisticsEndpointTests.Freshness	BothBackends, proven on Java; red on 501 on .NET until B7 (028 Q4)
+com.tcms.execution.PlanStatisticsEndpointTest.Gates	execution	ported	Tcms.IntegrationTests.Execution.PlanStatisticsEndpointTests.Gates	BothBackends, proven on Java; red on 501 on .NET until B7, the anonymous 401 green (028 Q4)
 com.tcms.execution.PlanUpdateEndpointTest	execution	ported	Tcms.IntegrationTests.Execution.PlanUpdateEndpointTests	BothBackends (48), proven on Java; red on 501 on .NET until B3, except the anonymous 401s it adds (028 Q1)
 com.tcms.execution.PlanUpdateEndpointTest.Gate	execution	ported	Tcms.IntegrationTests.Execution.PlanUpdateEndpointTests	nested group, same class, name prefix (028 Q1)
 com.tcms.execution.PlanUpdateEndpointTest.Criteria	execution	ported	Tcms.IntegrationTests.Execution.PlanUpdateEndpointTests	nested group, same class, name prefix (028 Q1)
@@ -2337,10 +2337,10 @@ com.tcms.execution.PlanUpdateEndpointTest.Sections	execution	ported	Tcms.Integra
 com.tcms.execution.PlanUpdateEndpointTest.Prose	execution	ported	Tcms.IntegrationTests.Execution.PlanUpdateEndpointTests	nested group, same class, name prefix (028 Q1)
 com.tcms.execution.PlanUpdateEndpointTest.Versioning	execution	ported	Tcms.IntegrationTests.Execution.PlanUpdateEndpointTests	nested group, same class, name prefix (028 Q1)
 com.tcms.execution.PlanUpdateEndpointTest.Preconditions	execution	ported	Tcms.IntegrationTests.Execution.PlanUpdateEndpointTests	nested group, same class, name prefix (028 Q1)
-com.tcms.execution.ReleaseSortKeyOrderingTest	execution	pending		
-com.tcms.execution.ReleaseSortKeyOrderingTest.Collation	execution	pending		
-com.tcms.execution.ReleaseSortKeyOrderingTest.Isolation	execution	pending		
-com.tcms.execution.ReleaseSortKeyOrderingTest.Coverage	execution	pending		
+com.tcms.execution.ReleaseSortKeyOrderingTest	execution	ported	Tcms.IntegrationTests.Execution.ReleaseSortKeyOrderingTests	DotnetOnly schema test, green on .NET (028 Q4)
+com.tcms.execution.ReleaseSortKeyOrderingTest.Collation	execution	ported	Tcms.IntegrationTests.Execution.ReleaseSortKeyOrderingTests	DotnetOnly schema test, green on .NET (028 Q4)
+com.tcms.execution.ReleaseSortKeyOrderingTest.Isolation	execution	ported	Tcms.IntegrationTests.Execution.ReleaseSortKeyOrderingTests	DotnetOnly schema test, green on .NET (028 Q4)
+com.tcms.execution.ReleaseSortKeyOrderingTest.Coverage	execution	ported	Tcms.IntegrationTests.Execution.ReleaseSortKeyOrderingTests	DotnetOnly schema test, green on .NET (028 Q4)
 com.tcms.execution.ReportParserTest	execution	pending		
 com.tcms.execution.ReportParserTest.JUnit	execution	pending		
 com.tcms.execution.ReportParserTest.TestNg	execution	pending		
@@ -2348,8 +2348,8 @@ com.tcms.execution.ReportParserTest.Allure	execution	pending
 com.tcms.execution.ReportParserTest.Cucumber	execution	pending		
 com.tcms.execution.ReportParserTest.Hardening	execution	pending		
 com.tcms.execution.ReportParserTest.Normalization	execution	pending		
-com.tcms.execution.RollupAgreementTest	execution	pending		
-com.tcms.execution.RollupAgreementTest.TwoInstants	execution	pending		
+com.tcms.execution.RollupAgreementTest	execution	ported	Tcms.IntegrationTests.Execution.RollupAgreementTests	DotnetOnly, Awaits-031: reads red on NotImplementedException until B7, the refresh until 031 binds ReportingRollupBinding (028 Q4)
+com.tcms.execution.RollupAgreementTest.TwoInstants	execution	ported	Tcms.IntegrationTests.Execution.RollupAgreementTests.TwoInstants	DotnetOnly, Awaits-031: reads red on NotImplementedException until B7, the refresh until 031 binds ReportingRollupBinding (028 Q4)
 com.tcms.execution.RunCloneEndpointTest	execution	ported	Tcms.IntegrationTests.Execution.RunCloneEndpointTests	BothBackends (21), proven on Java; red on 501 on .NET until B4, except the 1 anonymous 401 it adds (028 Q2)
 com.tcms.execution.RunCloneEndpointTest.RecordedScope	execution	ported	Tcms.IntegrationTests.Execution.RunCloneEndpointTests	nested group, same class, name prefix (028 Q2)
 com.tcms.execution.RunCloneEndpointTest.Gate	execution	ported	Tcms.IntegrationTests.Execution.RunCloneEndpointTests	nested group, same class, name prefix (028 Q2)
@@ -2371,14 +2371,14 @@ com.tcms.execution.RunScheduleEndpointTest.Validation	execution	pending
 com.tcms.execution.RunScheduleEndpointTest.Lifecycle	execution	pending		
 com.tcms.execution.RunScheduleEndpointTest.Tenancy	execution	pending		
 com.tcms.execution.RunScheduleFiringTest	execution	pending		
-com.tcms.execution.SuiteHistoryEndpointTest	execution	pending		
-com.tcms.execution.SuiteHistoryEndpointTest.Membership	execution	pending		
-com.tcms.execution.SuiteHistoryEndpointTest.Counts	execution	pending		
-com.tcms.execution.SuiteHistoryEndpointTest.Versions	execution	pending		
-com.tcms.execution.SuiteHistoryEndpointTest.WithdrawnRuns	execution	pending		
-com.tcms.execution.SuiteHistoryEndpointTest.OrdinaryStates	execution	pending		
-com.tcms.execution.SuiteHistoryEndpointTest.Gates	execution	pending		
-com.tcms.execution.SuiteScopeAgreementTest	execution	pending		
+com.tcms.execution.SuiteHistoryEndpointTest	execution	ported	Tcms.IntegrationTests.Execution.SuiteHistoryEndpointTests	BothBackends, proven on Java; red on 501 on .NET until B7, the anonymous 401 green (028 Q4)
+com.tcms.execution.SuiteHistoryEndpointTest.Membership	execution	ported	Tcms.IntegrationTests.Execution.SuiteHistoryEndpointTests.Membership	BothBackends, proven on Java; red on 501 on .NET until B7 (028 Q4)
+com.tcms.execution.SuiteHistoryEndpointTest.Counts	execution	ported	Tcms.IntegrationTests.Execution.SuiteHistoryEndpointTests.Counts	BothBackends, proven on Java; red on 501 on .NET until B7 (028 Q4)
+com.tcms.execution.SuiteHistoryEndpointTest.Versions	execution	ported	Tcms.IntegrationTests.Execution.SuiteHistoryEndpointTests.Versions	BothBackends, proven on Java; red on 501 on .NET until B7 (028 Q4)
+com.tcms.execution.SuiteHistoryEndpointTest.WithdrawnRuns	execution	ported	Tcms.IntegrationTests.Execution.SuiteHistoryEndpointTests.WithdrawnRuns	BothBackends, proven on Java; red on 501 on .NET until B7 (028 Q4)
+com.tcms.execution.SuiteHistoryEndpointTest.OrdinaryStates	execution	ported	Tcms.IntegrationTests.Execution.SuiteHistoryEndpointTests.OrdinaryStates	BothBackends, proven on Java; red on 501 on .NET until B7 (028 Q4)
+com.tcms.execution.SuiteHistoryEndpointTest.Gates	execution	ported	Tcms.IntegrationTests.Execution.SuiteHistoryEndpointTests.Gates	BothBackends, proven on Java; red on 501 on .NET until B7, the anonymous 401 green (028 Q4)
+com.tcms.execution.SuiteScopeAgreementTest	execution	ported	Tcms.IntegrationTests.Execution.SuiteScopeAgreementTests	DotnetOnly; red on NotImplementedException until B2 (028 Q4)
 com.tcms.execution.TrackerIssueCreatedPayloadTest	execution	pending		
 com.tcms.identity.ApiTokenEndpointTest	identity	ported	Tcms.IntegrationTests.Identity.ApiTokenEndpointTests	BothBackends, proven on Java; two added anonymous-401 cases (026 Q4)
 com.tcms.identity.ApiTokenEndpointTest.Gate	identity	ported	Tcms.IntegrationTests.Identity.ApiTokenEndpointTests	nested group, same class, name prefix (026 Q4)
