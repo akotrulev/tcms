@@ -1,15 +1,15 @@
 <!-- orientation-cache v1 -->
 # qa-api-dotnet — orientation cache
 
-**Last verified:** 2026-12-18 (028 Q4)
-**Baseline commit:** `1be40949` (028 Q3; 028 Q4's work sits uncommitted on top; the queue commits it)
+**Last verified:** 2026-12-18 (028 Q5)
+**Baseline commit:** `e7e66a41` (028 Q4; 028 Q5's work sits uncommitted on top; the queue commits it)
 **Fingerprints (sha256, first 12):** `backend-dotnet/global.json` d0f5d4db736c ·
 `backend-dotnet/Directory.Build.props` dcd495929003 · `backend-dotnet/Directory.Packages.props` 89a8e06756e6 (026 B3–B5 and 027 added src packages only; the test lane above is unchanged) ·
 `backend-dotnet/tests/Tcms.IntegrationTests/Tcms.IntegrationTests.csproj` eecdfb6f4d89 (Q5 added the `.feature` copy item)
 
 Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-dotnet-backend-foundation.md`
 (§5, D10, D17, D30–D35, Q1's and Q2's As built) and `docs/plans/implemented/026-dotnet-port-identity-and-access.md` (D12–D17,
-Q1–Q3's As built) and `docs/plans/implemented/027-dotnet-port-test-repository.md` (Q1–Q7's As built, D13–D22) and `docs/plans/028-dotnet-port-execution.md` (B1's, Q1's–Q4's As built) outrank it. `backend/` is the Java backend — read it, never edit it.
+Q1–Q3's As built) and `docs/plans/implemented/027-dotnet-port-test-repository.md` (Q1–Q7's As built, D13–D22) and `docs/plans/028-dotnet-port-execution.md` (B1's, Q1's–Q5's As built) outrank it. `backend/` is the Java backend — read it, never edit it.
 
 ## Version lane
 - `net10.0`, SDK 10.0.405 (`backend-dotnet/global.json`); central package management, warnings are errors,
@@ -248,7 +248,16 @@ Q1–Q3's As built) and `docs/plans/implemented/027-dotnet-port-test-repository.
   + transaction), `ReleaseKeyProbe`, `CountVector`, `Seed.History.cs` (configuration, moving verdict/run/version instants, `ExecutionFactsAsync`), `Dtos/CaseHistoryDto`; `PlanClient.StatisticsAsync`, `CaseClient.HistoryAsync`,
   `SuiteClient.HistoryAsync`.
 
+- 028 Q5 seams: `Api.Ingestions/AutomationMappings/RunSchedules(token)` (an API token's secret is a token too); `IngestionBodies`, `ScheduleBodies`, `JUnitReportBuilder` (`PaddedTo(report, utf8Bytes)`);
+  `IngestionSeeder.SeedAsync(api, signIn)` → `IngestionWorld` (project-bound CI token, one case per ladder rung), `ScheduleSeeder` → `ScheduleWorld` / `FiringWorld`, `HandMadeRunAsync`; `BothBackendsTest.IngestionRows/ScheduleRows`;
+  `Seed.Ingestion.cs` (`ProjectApiTokenAsync` = token row + lookup, `IngestionJobAsync`, `RunCompletedAsync`), `Seed.Schedule.cs` (next fire, disable, last run, archive, change role); `ScheduleFiringFlow(app)`
+  over `IRunScheduleFiring` (`"B9"`). `TcmsAppFactory` sets `Tcms:RunSchedule:Enabled=false`. A schedule is created by the test, never in an anonymous test's `[SetUp]`.
+
 ## Facts the next run needs
+- Compose's run-schedule poller is on: first pass 3 minutes after the backend starts, then every minute; a schedule left due (or `0 * * * * *`) keeps firing in the persistent DB. Q5 proved the firing literals once by
+  making `ScheduleFiringFlow.FireAsync` wait for the row's `next_fire_at` to move, with `[Parallelizable(ParallelScope.All)]` + `InstancePerTestCase` on the fixture, then restored.
+- `dotnet test --filter` over firing tests in .NET reaches `POST /run-schedules`' `501` first, so a red there says nothing about the seam.
+- `Task.Delay`, `DateTimeOffset.UtcNow` and `Guid.NewGuid()` are banned (RS0030): use `Ids.NewId()`, `TargetNow`/`App.Time`.
 - `Has.Exactly(n).Items.And.Ordered` throws "Stack empty" in NUnit 4.6.1: assert the count and the order separately.
 - `GET /projects/{id}/plans` items are whole `TestPlan` objects (with `description`), not `TestPlanSummary`: `Deserialize<List<TestPlan>>`.
 - A harness record named like a contract type (`TrackerIssue`) is CS0104 in a test file.

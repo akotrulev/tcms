@@ -6,15 +6,17 @@ plans, runs, recorded results, evidence, defect links, plan statistics, case and
 ingestion with its report parsers and automation mappings, and run schedules fired by a per-company job. Every one
 of the 38 operations the module owns is ported, and none is left on the `501` stub.
 
-**Status:** B1 and Q1–Q4 landed (2026-12-18). B1: `Tcms.Execution`, its 12 scaffolded tables and its unit test
+**Status:** B1 and Q1–Q5 landed (2026-12-18). B1: `Tcms.Execution`, its 12 scaffolded tables and its unit test
 project exist and are wired into the host. Q1: the five plan test classes. Q2: the run, run-clone and bulk-assignment
 test classes (108 tests). Q3: the recording, evidence and defect-link classes (137 tests, 3 of them `Awaits-029`).
 Q4: statistics, case and suite history (97 tests), the sort-key schema test (9, green on .NET), the suite-scope
 agreement (4) and the rollup agreement (12, `Awaits-031`), with `IPlanStatistics`, `ISuiteHistory` and `ICaseFacts`
-declared as throwing stubs. Java `.Execution.&BothBackends` is 477/477. No behaviour and no operation is ported yet:
-all 38 are still on the `501` stub. Next: Q5, then every task one after another. 027's facts that change this plan
-are D9–D17 (read them before a block's older wording), D20 moves one Q3 test from B5 to B7, and D23 says how Q4's
-timelines are written. The Java backend at `1564e33d` and its tests are the specification. No task here edits it.
+declared as throwing stubs. Q5: ingestion (57), run-schedule CRUD (31) and firing (15) tests, with
+`IRunScheduleFiring` declared as a throwing stub; on .NET they are red on `501`, only the 12 anonymous `401`s green.
+Java `.Execution.&BothBackends` is 566/566. No behaviour and no operation is ported yet: all 38 are still on the `501`
+stub. Built and unverified: the firing tests' due read has never run on either backend. Next: B2, then every task one
+after another. 027's facts that change this plan are D9–D17 (read them before a block's older wording), D20 moves one
+Q3 test from B5 to B7, D23 says how Q4's timelines are written and D24 how Q5 posts and fires. The Java backend at `1564e33d` and its tests are the specification. No task here edits it.
 
 **Mode:** EXISTING — the Java backend is the behaviour authority (025 §2).
 
@@ -402,6 +404,17 @@ The reads under test render what the writers wrote (pinned versions, suite versi
 until then a .NET red may name a writer's `501` rather than the read's. `RollupAgreementTests` seeds by SQL
 (`RollupSeeder`), as the Java did.
 
+**D24 — Q5 posts reports with an API token, and fires schedules through a two-method seam (Q5, 2026-12-18).** (1)
+Q5's block says "Ingestion posts as an API-token caller, as the Java does"; the Java posts with a session for the CI
+account everywhere except its four attribution tests. Reading 1: a session, as the Java's code does. Reading 2,
+**chosen**: every CI post carries the token's secret, the shape the deliverable names and a real CI job has;
+`aSessionWriteNamesNoCredential` keeps the session post. Proven on Java. (2) Added over the Java: the 1 MiB report
+cap from both sides (1,048,576 bytes accepted, one more refused), two-byte characters so a cap counted in characters
+fails; and an anonymous `401` per operation (12). (3) The Java's nested `Tenancy` is `CrossCompany`: `Tenancy` in a
+test name joins 025's `~Tenancy` filter. (4) `IRunScheduleFiring` carries the Java's `findDue` as well as `fire`, so
+the due-read test has a subject. The Java's "no company context reads nothing" is the .NET instance scope: a scope
+with no company at all throws before it reads (`CompanyContextMissingException`).
+
 ## Open questions
 
 None.
@@ -647,6 +660,25 @@ suite.
 - A report fixture over 1 MiB (the Java `IngestionEdit.MAX_REPORT_BYTES`) is generated in the test, never
   committed.
 - **Not in Q5:** making any test green (B8, B9).
+- **As built (2026-12-18):** `tests/Tcms.IntegrationTests/Execution/` holds `IngestionEndpointTests` (57, two partial
+  files and `IngestionFixture`), `RunScheduleEndpointTests` (31) and `RunScheduleFiringTests` (15: the hand-made run
+  `BothBackends`, 14 `DotnetOnly`). The Java's 46, 26 and 15 methods are all there (two of ingestion's split in two);
+  D24 lists what differs. Declared in `src/Tcms.Execution`, registered with `TryAddScoped`:
+  `IRunScheduleFiring.DueAsync(now, ct) → IReadOnlyList<Guid>` and `FireAsync(scheduleId, now, ct)`
+  (`Pending/PendingRunScheduleFiring`, `"B9"`). `TcmsAppFactory` sets `Tcms:RunSchedule:Enabled = false`.
+  Harness: `Clients/IngestionClient`, `AutomationMappingClient`, `RunScheduleClient` (`ApiClient.Ingestions`,
+  `AutomationMappings`, `RunSchedules`), `IngestionBodies`, `ScheduleBodies`, `JUnitReportBuilder`,
+  `IngestionSeeder`, `ScheduleSeeder`, `IngestionProbe`, `ScheduleProbe`, `ScheduleFiringFlow`,
+  `Seed.Ingestion.cs` (`ProjectApiTokenAsync`: a project-bound token with its lookup row), `Seed.Schedule.cs`.
+  Gate: build 0 warnings, `format` clean; Java `.Execution.&BothBackends` 566/566 (477 + 89); .NET Q5 filter 103 =
+  91 red on `501` + 12 anonymous `401` green, none red otherwise (TRX); Q1's filter unchanged, 143 = 127 + 16; Q2's,
+  108 = 102 + 6; Q3's, 134 = 125 + 9; Q4's, 110 = 98 + 12; `Tenancy|Schema|Ops` 173/173 (175 listed); every unit
+  project and `ContractGen.Tests` green; ArchitectureTests 37/37; `check.py` ok, 18 ledger rows `ported`. The new
+  `src/` code is an interface and a throwing stub, with no branch to cover. No .NET red reaches `"B9"` yet (each
+  firing test first creates its schedule over HTTP); a throwaway test confirmed all three flow calls throw it. With
+  `ScheduleFiringFlow` temporarily waiting for the compose poller instead, 13 of the 14 firing tests passed against
+  Java (`DueAsync` stubbed empty in that run), then the files were restored. Unverified: the due read
+  (`Should_FindTheDueScheduleOnlyInItsCompany…` and the due assertion of the disabled test) on either backend.
 
 ### B2 — Plan core: the case reads, plan create and read, the review ports, the idempotency cap
 
@@ -1007,48 +1039,9 @@ What runs together: nothing. Every task shares one solution and one build tree, 
 | B9 | `be` | `be-dotnet` | B8 | — | ~125k |
 | G1 | `be` | `be-dotnet` | B9 | — | ~120k |
 
-Landed: B1, Q1, Q2, Q3, Q4. Every prompt below is live.
+Landed: B1, Q1, Q2, Q3, Q4, Q5. Every prompt below is live.
 
 ---
-
-### Q5 — Ingestion and run schedules, proven against Java (qa-api-dotnet, qa)
-
-````
-Depends on: Q4
-Agent: qa-api-dotnet · Stack: qa
-
-You are `qa-api-dotnet`. Task Q5 of docs/plans/028-dotnet-port-execution.md: port the ingestion and run-schedule
-tests.
-
-Read, in this order:
-1. CLAUDE.md, then docs/agent-context/qa-api-dotnet.md.
-2. The plan: §3 (the classified tests), D3, D4, task Q5, and "Close-out — every task". Q1–Q4's As built.
-3. 026's API-token seeding in Harness/ (its As built names it) and Harness/TcmsAppFactory.cs.
-4. The Java: backend/src/test/java/com/tcms/execution/IngestionEndpointTest, RunScheduleEndpointTest,
-   RunScheduleFiringTest.
-
-Deliverable: the three classes' intent in tests/Tcms.IntegrationTests/Execution/. Ingestion posts as an API-token
-caller, as the Java does. The firing half of RunScheduleFiringTests is DotnetOnly over IRunScheduleFiring, declared
-in src/Tcms.Execution with PendingRunScheduleFiring (NotImplementedException("B9")). TcmsAppFactory sets
-Tcms:RunSchedule:Enabled = false (D4). BothBackends tests pass against Java; on .NET red on
-501/NotImplementedException and nothing else. Ledger: each → `ported`.
-
-Traps:
-- A report over 1 MiB (the Java IngestionEdit.MAX_REPORT_BYTES) is generated in the test, never committed.
-- Cron expressions and zones in the tests are the Java's literals (six fields, seconds first).
-- An anonymous-401 test passes on .NET's stub: keep it, count it apart. Seeds open through Harness/Seed (D13).
-
-Gate (own tests): the Q1 gate's commands with `FullyQualifiedName~.Execution.&TestCategory=BothBackends` on java
-and `FullyQualifiedName~IngestionEndpoint|FullyQualifiedName~RunScheduleEndpoint|FullyQualifiedName~RunScheduleFiring`
-on dotnet (red for the right reason), plus Q1–Q4's dotnet filters (unchanged counts: Q1's 143 = 127 red + 16
-green, Q2's 108 = 102 + 6, Q3's 134 = 125 + 9, Q4's 110 = 98 + 12). Java `.Execution.&BothBackends` was 477 at Q4.
-Do not run the unfiltered suite.
-
-Not in Q5: making any test green (B8, B9).
-
-Commit: `test(dotnet): ingestion and run-schedule tests proven on Java (028 Q5)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### B2 — Plan core: the case reads, plan create and read, the review ports, the idempotency cap (be-dotnet, be)
 
@@ -1431,6 +1424,10 @@ Traps:
   (:611): keep those boundaries with an explicit BeginTransactionAsync per step.
 - The 1 MiB cap (IngestionEdit.MAX_REPORT_BYTES) is checked in code with the Java's message; the body is JSON, so
   no upload limit applies. IngestionEdit's Idempotency-Key cap is a `MaxIdempotencyKey` (D5).
+- Q5's tests post with an API token (D24). They expect: a Viewer's malformed report is `400` with no job row, not
+  `403`; a replay answers `200` with no `Location`; the download's header is exactly
+  `inline; filename="ingestion-<jobId>-junit.xml"` with the quotes (.NET's ContentDispositionHeaderValue drops them
+  for such a name) and `Content-Type: application/xml`.
 - AutomationKeysTest reads backend/src/test/resources/gherkin/import/report.json: link it into the test output,
   never copy it.
 - Over budget: automation mappings move to a B8b before B9, recorded in Decisions.
@@ -1467,7 +1464,8 @@ Read, in this order:
 2. .claude/rules/be-dotnet/dotnet-jobs.md.
 3. The plan: §3 (operations), §4 (B9's signals), D3, D4, task B9, and "Close-out — every task".
 4. backend-dotnet/src/Tcms.Tenancy/Jobs/CompanyJobScope.cs.
-5. Q5's RunScheduleEndpointTests, RunScheduleFiringTests and the PendingRunScheduleFiring it declared.
+5. Q5's RunScheduleEndpointTests, RunScheduleFiringTests, Harness/ScheduleFiringFlow.cs, and
+   src/Tcms.Execution/IRunScheduleFiring.cs with the PendingRunScheduleFiring you replace (D24).
 6. The Java, as you port each: backend/src/main/java/com/tcms/execution/RunScheduleService, RunSchedule,
    RunScheduleFiringService, RunScheduleEdit, RunScheduleController, CronSchedule, RunScheduleScheduler,
    RunScheduleView, RunScheduleWriteRequest, RunScheduleRepository; the unit test CronScheduleTest.
@@ -1489,6 +1487,9 @@ Traps:
   StartAsync; reach CompanyJobScope (sealed, database-backed) through a small internal interface the test fakes.
   src/Tcms.Repository/Health/CaseHealthJob.cs is the shape.
 - nextAfter is exclusive; a null next fire is stored null ("will not fire again").
+- IRunScheduleFiring is called in a scope with the company entered and no transaction open: DueAsync and FireAsync
+  each own their unit of work. DueAsync in the instance scope returns empty, it does not throw. TcmsAppFactory already
+  sets Tcms:RunSchedule:Enabled = false.
 - Firing re-reads the schedule by id in its own unit of work; RunSchedule answers 409 on a stale lockVersion.
 - Await ExecuteTask.WaitAsync(timeout) in job tests; never assume ExecuteAsync ran synchronously.
 - The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the

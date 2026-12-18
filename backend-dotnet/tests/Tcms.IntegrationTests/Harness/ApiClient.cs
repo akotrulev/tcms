@@ -55,6 +55,12 @@ public sealed class ApiClient : IDisposable
 
     public RunClient Runs(string token) => new(this, token);
 
+    public IngestionClient Ingestions(string token) => new(this, token);
+
+    public AutomationMappingClient AutomationMappings(string token) => new(this, token);
+
+    public RunScheduleClient RunSchedules(string token) => new(this, token);
+
     public SuiteClient Suites(string token) => new(this, token);
 
     public CaseClient Cases(string token) => new(this, token);
