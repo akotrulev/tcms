@@ -6,8 +6,8 @@ using Tcms.Http.Contract;
 namespace Tcms.Execution.Plans;
 
 /// <summary>
-/// The stored JSON of a plan's criteria and of a configuration's attributes — the Java <c>PlanCriteria</c>. Scoring a criterion
-/// against measured values arrives with the statistics (plan 028 B7).
+/// The stored JSON of a plan's criteria and of a configuration's attributes, and the scoring of a criterion against measured
+/// values — the Java <c>PlanCriteria</c>.
 /// </summary>
 internal static class PlanCriteria
 {
@@ -46,6 +46,27 @@ internal static class PlanCriteria
         return parsed;
     }
 
+    /// <summary>
+    /// The criteria with <c>met</c> and <c>actual</c> filled in where <paramref name="actuals"/> has the metric. A metric with no
+    /// actual, or an operator nobody knows, stays null: not evaluated, which is not unmet. The verdict compares the unrounded
+    /// value, so a gate at <c>&gt;= 95</c> is not met by a 94.96 that reads 95.0.
+    /// </summary>
+    public static IReadOnlyList<Criterion> Evaluate(IReadOnlyList<Criterion> criteria, IReadOnlyDictionary<string, double> actuals) =>
+    [
+        .. criteria.Select(criterion => actuals.TryGetValue(criterion.Metric, out var actual)
+            ? new Criterion(
+                OneDecimal(actual),
+                criterion.Label,
+                Satisfies(actual, criterion.Op, criterion.Value),
+                criterion.Metric,
+                criterion.Op,
+                criterion.Value)
+            : criterion),
+    ];
+
+    /// <summary>Half up to one decimal, as the Java's <c>Math.round(x * 10) / 10</c>.</summary>
+    public static double OneDecimal(double value) => Math.Floor((value * 10.0) + 0.5) / 10.0;
+
     /// <summary>The column's text, or null when the request sent no list.</summary>
     public static string? Serialize(IReadOnlyList<CriterionBody>? criteria) =>
         criteria is null ? null : JsonSerializer.Serialize(criteria, TcmsJson.Options);
@@ -77,6 +98,18 @@ internal static class PlanCriteria
 
         return parsed;
     }
+
+    /// <summary>Equality has a tolerance far below one display decimal: a measured percentage is a division.</summary>
+    private static bool? Satisfies(double actual, string op, double target) => op switch
+    {
+        ">=" => actual >= target,
+        ">" => actual > target,
+        "<=" => actual <= target,
+        "<" => actual < target,
+        "=" or "==" => Math.Abs(actual - target) < 1e-9,
+        "!=" or "<>" => Math.Abs(actual - target) >= 1e-9,
+        _ => null,
+    };
 
     /// <summary>A number as the Java's default label spelled it: <c>90.0</c>, <c>99.5</c>, <c>1.0E7</c>.</summary>
     private static string JavaNumber(double value)

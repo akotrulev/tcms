@@ -1,3 +1,4 @@
+using Tcms.Execution.Statistics;
 using Tcms.Http;
 using Tcms.Http.Contract;
 using ConfigurationView = Tcms.Http.Contract.Configuration;
@@ -9,29 +10,25 @@ namespace Tcms.Execution.Plans;
 /// <summary>A plan as the API serves it, one rendering for the list, the detail and the write that made it.</summary>
 internal static class PlanViews
 {
-    /// <summary>
-    /// <c>passRate</c> and <c>coverage</c> are null and no exit criterion is met until the list statistics land (plan 028 B7, D20).
-    /// </summary>
     public static PlanView Render(
         TestPlanRow plan,
         long caseCount,
         IReadOnlyDictionary<string, long> sectionCounts,
         PlanScope scope,
-        IReadOnlyList<ConfigurationView> configurations)
-    {
-        var exit = PlanCriteria.Parse(plan.ExitCriteria);
-        return new PlanView(
+        IReadOnlyList<ConfigurationView> configurations,
+        PlanMeasures measures) =>
+        new(
             plan.ArchivedAt is not null,
             checked((int)caseCount),
             scope.CaseIds,
             configurations,
-            coverage: null,
+            measures.Coverage,
             plan.CurrentVersionNo,
             plan.Description,
             PlanCriteria.Parse(plan.EntryCriteria),
-            exit,
-            exitCriteriaMet: 0,
-            exit.Count,
+            PlanCriteria.Parse(plan.ExitCriteria),
+            measures.ExitCriteriaMet,
+            measures.ExitCriteriaTotal,
             plan.Id,
             plan.Key,
             checked((int)plan.KeySeq),
@@ -40,7 +37,7 @@ internal static class PlanViews
             plan.MilestoneName,
             plan.Name,
             plan.OutOfScopeText,
-            passRate: null,
+            measures.PassRate,
             plan.ScopeText,
             [.. scope.Sections.Select(section => new PlanSection(
                 checked((int)sectionCounts.GetValueOrDefault(section.Name)),
@@ -52,5 +49,4 @@ internal static class PlanViews
             ContractEnum.Parse<TestPlanSummaryStatus>(plan.Status),
             scope.SuiteIds,
             scope.Tags);
-    }
 }

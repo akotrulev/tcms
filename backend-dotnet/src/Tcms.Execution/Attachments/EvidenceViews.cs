@@ -49,7 +49,7 @@ internal sealed class EvidenceViews(TcmsDbContext db, ExecutionPeople people)
                     return (row.StepResultId, new EvidenceView(
                         row.Caption,
                         file.ContentType,
-                        Instant.Of(row.CreatedAt).GetValueOrDefault(),
+                        Instant.Of(row.CreatedAt),
                         authors[row.CreatedBy],
                         file.Filename,
                         row.Id,

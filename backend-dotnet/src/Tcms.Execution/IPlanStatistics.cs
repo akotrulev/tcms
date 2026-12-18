@@ -3,8 +3,8 @@ using Tcms.Http.Contract;
 namespace Tcms.Execution;
 
 /// <summary>
-/// Where a plan stands, under one aggregation policy — the Java <c>PlanStatisticsService</c>. Declared in plan 028 Q4 so the
-/// rollup agreement could be written before the code; plan 028 B7 implements it.
+/// Where a plan stands, under one aggregation policy — the Java <c>PlanStatisticsService</c>. An interface because the rollup
+/// agreement reads it with no HTTP request.
 /// </summary>
 public interface IPlanStatistics
 {

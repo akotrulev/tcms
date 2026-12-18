@@ -6,6 +6,7 @@ using Tcms.Auth.Sso;
 using Tcms.Execution;
 using Tcms.Execution.Attachments;
 using Tcms.Execution.Defects;
+using Tcms.Execution.History;
 using Tcms.Execution.Plans;
 using Tcms.Execution.Runs;
 using Tcms.Http;
@@ -97,6 +98,8 @@ public static class TcmsApp
             .MapDashboardEndpoints()
             .MapFeatureImportEndpoints()
             .MapPlanEndpoints()
+            .MapCaseHistoryEndpoints()
+            .MapSuiteHistoryEndpoints()
             .MapRunEndpoints()
             .MapEvidenceEndpoints(app.Services.GetRequiredService<IOptions<StorageOptions>>().Value)
             .MapDefectLinkEndpoints()

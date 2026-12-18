@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Tcms.Execution.Persistence;
+using Tcms.Execution.Statistics;
 using Tcms.Tenancy.Persistence;
 using PlanView = Tcms.Http.Contract.TestPlan;
 using TestPlanRow = Tcms.Execution.Persistence.TestPlan;
@@ -10,7 +11,8 @@ namespace Tcms.Execution.Plans;
 /// The plan list and detail — the Java <c>PlanService</c>. Both are behind the project read gate, and a deleted plan is in
 /// neither. A page costs the same handful of queries as one plan.
 /// </summary>
-internal sealed class PlanService(TcmsDbContext db, ProjectScope scope, ICaseFacts cases, ConfigurationService configurations)
+internal sealed class PlanService(
+    TcmsDbContext db, ProjectScope scope, ICaseFacts cases, ConfigurationService configurations, PlanListStatistics statistics)
 {
     /// <summary>The project's plans, newest key first; null (a 404) when the caller may not see the project.</summary>
     public async Task<IReadOnlyList<PlanView>?> ListAsync(Guid userId, Guid projectId, bool includeArchived, CancellationToken cancellationToken)
@@ -56,6 +58,7 @@ internal sealed class PlanService(TcmsDbContext db, ProjectScope scope, ICaseFac
             .GroupBy(item => item.PlanId)
             .ToDictionary(group => group.Key, PlanScope.OfItems);
         var projectConfigurations = await configurations.OfAsync(projectId, cancellationToken);
+        var measures = await statistics.ForPlansAsync(projectId, rows, cancellationToken);
         return
         [
             .. rows.Select(plan => PlanViews.Render(
@@ -63,7 +66,8 @@ internal sealed class PlanService(TcmsDbContext db, ProjectScope scope, ICaseFac
                 caseCounts.GetValueOrDefault(plan.Id),
                 sectionCounts.GetValueOrDefault(plan.Id) ?? new Dictionary<string, long>(),
                 scopes.GetValueOrDefault(plan.Id) ?? PlanScope.Empty(),
-                projectConfigurations)),
+                projectConfigurations,
+                measures[plan.Id])),
         ];
     }
 }

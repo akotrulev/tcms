@@ -6,22 +6,24 @@ plans, runs, recorded results, evidence, defect links, plan statistics, case and
 ingestion with its report parsers and automation mappings, and run schedules fired by a per-company job. Every one
 of the 38 operations the module owns is ported, and none is left on the `501` stub.
 
-**Status:** B1, Q1–Q5 and B2–B6 landed (2026-12-18). B1 and the Q tasks: the module, its 12 scaffolded tables and every
-acceptance test of this plan, proven on Java (`.Execution.&BothBackends` 566/566). B2–B6: the plan lifecycle, the runs, their
-executions, evidence and defect links are ported (23 of the 38 operations: plans list, create, detail, edit, delete, clone,
-status, archive; runs list, create, detail, clone, status; configurations; execution read, record, assign and bulk assign;
-evidence attach, download and delete; defect link and unlink; `ContractRouteTableTests` says 179 stubbed, 131 ported). A
-run closing records `execution.run_completed`, a recorded result the coalesced `execution.results_changed`; plan moves
-drive 026's review ladder; the tracker backstop handles `integration.tracker_issue_created`. Red on a later task's `501`:
-one `Plans` statistics test (B7, D20). Outside this plan's files: 027's case-attachment download still answers `500` for a
-non-ASCII filename (D28 (2)). Built and unverified: the `CaseFacts` reads no landed task calls yet (all ran once against Postgres in a
-throwaway probe); a plan read's `passRate`, `coverage` and `exitCriteriaMet` are null/null/0 until B7; a defect link naming a
-`bindingId` waits on 029; the raced-key branch of both creates; two writers racing one plan or one execution on
-.NET (the `lock_version` `409` is proven by a stale `If-Match` and a unit test of the mapping, not by a real race); the
-firing tests' due read has never run on either backend. Next: B7, then every task one after another. 027's facts that
-change this plan are D9–D17 (read them before a block's older wording), D20 moves one Q3 test from B5 to B7, D23 says how
-Q4's timelines are written, D24 how Q5 posts and fires, D25–D27 how the .NET plan, run and execution code differ from the
-Java. The Java backend at `1564e33d` and its tests are the specification. No task here edits it.
+**Status:** B1, Q1–Q5 and B2–B7 landed (2026-12-18). B1 and the Q tasks: the module, its 12 scaffolded tables and every
+acceptance test of this plan, proven on Java (`.Execution.&BothBackends` 566/566). B2–B7: the plan lifecycle, the runs, their
+executions, evidence, defect links, plan statistics and case and suite history are ported (26 of the 38 operations: plans
+list, create, detail, edit, delete, clone, status, archive and statistics; runs list, create, detail, clone, status;
+configurations; execution read, record, assign and bulk assign; evidence attach, download and delete; defect link and
+unlink; case and suite history; `ContractRouteTableTests` says 176 stubbed, 134 ported). A run closing records
+`execution.run_completed`, a recorded result the coalesced `execution.results_changed`; plan moves drive 026's review
+ladder; the tracker backstop handles `integration.tracker_issue_created`. Outside this plan's files: 027's case-attachment
+download still answers `500` for a non-ASCII filename (D28 (2)). Built and unverified: the warm-rollup half of the
+statistics and suite history has no committed test until 031 fills `reporting`'s tables (`RollupAgreementTests` 2 green, 10
+red on `031`; all 12 passed once with the Java refresh SQL bound temporarily); the `CaseFacts` reads no landed task calls yet
+(all ran once against Postgres in a throwaway probe); a defect link naming a `bindingId` waits on 029; the raced-key branch
+of both creates; two writers racing one plan or one execution on .NET (the `lock_version` `409` is proven by a stale
+`If-Match` and a unit test of the mapping, not by a real race); the firing tests' due read has never run on either backend.
+Next: B8, then every task one after another. 027's facts that change this plan are D9–D17 (read them before a block's older
+wording), D20 moves one Q3 test from B5 to B7, D23 says how Q4's timelines are written, D24 how Q5 posts and fires, D25–D29
+how the .NET plan, run, execution and history code differ from the Java. The Java backend at `1564e33d` and its tests are
+the specification. No task here edits it.
 
 **Mode:** EXISTING — the Java backend is the behaviour authority (025 §2).
 
@@ -457,6 +459,13 @@ B6's file: **it still has the defect, and no task of this plan owns it.** (3) A 
 underscore or a non-ASCII letter. Reading 1: the Java refuses it (`java.net.URI` gives no host). Reading 2, **chosen**:
 accepted; the scheme bound and the refused characters are the Java's. Reproducing the parser's host grammar protects
 nothing.
+
+**D29 — Two places where B7's statistics differ from the Java (B7, 2026-12-18).** (1) A trend point with no instant (a
+verdict with no `executed_at` in a run never started, or a fact-log run whose rows all lack one). Reading 1: the Java serves
+`"executedAt": null`, which the contract's `required` forbids. Reading 2, **chosen**: the read fails (`500`), as D26 (2);
+every writer stamps `executed_at` with a verdict. (2) Two trend points at one instant, and two blockers of one case key.
+Reading 1: the Java keeps whatever order its map or its query returned. Reading 2, **chosen**: run key, then execution id,
+so the live and the rolled-up path answer in one order.
 
 ## Open questions
 
@@ -981,6 +990,21 @@ scripts/dotnet-port/check.py`. Do not run the unfiltered suite.
   gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
   wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
 - **Not in B7:** the rollup refresh (031).
+- **As built (2026-12-18):** `Statistics/` (`PlanStatisticsService` = `IPlanStatistics`, the pure `PlanAggregation`,
+  `PlanListStatistics` + `PlanMeasures`, `RollupFacts` with its four queries verbatim at
+  `src/Tcms.Execution/Statistics/RollupFacts.cs`) and `History/` (`CaseHistoryService`, `CaseHistorySummaries`,
+  `CaseHistoryResponse`, `SuiteHistoryService` = `ISuiteHistory`, `SuiteTallies`, the two endpoint classes); the statistics
+  route is in `PlanEndpoints`; `QueryChoice` reads the two enum query parameters with the Java's `400` texts. Both `Pending`
+  stubs are deleted. `ExecutionTokens` is one query in `CaseHistoryService`. `PlanViews.Render` now takes a `PlanMeasures`,
+  so B2's `PlanRenderingTests` passes one and asserts it. `ExecutionViews` has a second `Tally` over resolved kinds, and
+  `KindOf`; `Instant.Of(DateTime)` returns a non-null instant. Span `execution.plan.statistics` (tags `policy`, `source` =
+  `live`|`rollup`, `outcome`). Gate: build 0 warnings, format clean, Execution.UnitTests 372/372, the four bound classes
+  106/106, B2–B6's filter 495/495 (D20's `Plans` test green), branches 86.3% (322/373) over the 31 `src/` files B7 touched
+  (unit + both filtered integration runs), `check.py` ok; also ArchitectureTests 37/37, Server.UnitTests 59/59,
+  `stubbed 176 of 310; ported 134`. `RollupAgreement`: 2 green, 10 red on `NotImplementedException("031")`; its first run
+  failed all 12 in `OneTimeSetUp` (the migrator's connection dropped as the container started) and the same command then
+  gave 2/10. Run once and committed nowhere: `ReportingRollupBinding` temporarily bound to the Java's fact and rollup SQL,
+  all 12 green, then restored. Unverified: the warm-rollup path in any committed test (031); the span on a collector (G1).
 
 ### B8 — Ingestion, the report parsers and automation mappings
 
@@ -1157,75 +1181,9 @@ What runs together: nothing. Every task shares one solution and one build tree, 
 | B9 | `be` | `be-dotnet` | B8 | — | ~125k |
 | G1 | `be` | `be-dotnet` | B9 | — | ~120k |
 
-Landed: B1, Q1, Q2, Q3, Q4, Q5, B2, B3, B4, B5, B6. Every prompt below is live.
+Landed: B1, Q1, Q2, Q3, Q4, Q5, B2, B3, B4, B5, B6, B7. Every prompt below is live.
 
 ---
-
-### B7 — Plan statistics, case history and suite history (be-dotnet, be)
-
-````
-Depends on: B6
-Agent: be-dotnet · Stack: be
-
-You are `be-dotnet`. Task B7 of docs/plans/028-dotnet-port-execution.md: statistics and history.
-
-Read, in this order:
-1. CLAUDE.md, then docs/agent-context/be-dotnet.md.
-2. The plan: §3 (operations, the reporting row of the ports table), §4 (B7's span), D7, D8, task B7, and
-   "Close-out — every task".
-3. Q4's PlanStatisticsEndpointTests, CaseHistoryEndpointTests, SuiteHistoryEndpointTests,
-   ReleaseSortKeyOrderingTests, and RollupAgreementTests with the IPlanStatistics/ISuiteHistory stubs it declared.
-4. backend-dotnet/port/queries.tsv rows for RollupFacts and PlanListStatistics.
-5. The Java, as you port each: backend/src/main/java/com/tcms/execution/PlanStatisticsService, CaseHistoryService,
-   SuiteHistoryService, RollupFacts, PlanListStatistics, PlanController (statistics), CaseHistoryController,
-   SuiteHistoryController, CaseHistoryView, SuiteHistoryView, PlanStatisticsView, ResultCountsView,
-   AggregationPolicy.
-
-Deliverable: Q4's four bound classes pass on .NET; RollupAgreementTests stays Awaits-031 and compiles against the
-real IPlanStatistics/ISuiteHistory. GET …/plans/{planId}/statistics, GET …/cases/{caseId}/history, GET
-…/suites/{suiteId}/history are ported and off the stub table. RollupFacts reads execution_fact and
-suite_run_summary and falls back to the live path when cold. Span execution.plan.statistics.
-
-Also: the plan read's passRate and coverage (PlanListStatistics, B2 left them null) turn
-ExecutionEndpointTests.Plans.Should_MeasurePassRateAndCoverage… green (D20).
-
-Traps:
-- Gate through B2's ProjectScope, never RequirePermission (D10): an unreachable read is a bodiless 404.
-- B6 gave `ExecutionViews` an `EvidenceViews` dependency. For history: `Defects/DefectLinkViews.Of` is the one rendering
-  of a `defect_link` row, and the evidence count per execution reads `Persistence.Evidence` (both entity names collide with
-  contract models: alias them).
-- Keep Q4's signatures: IPlanStatistics.StatisticsAsync(userId, projectId, planId, policy, ct) and
-  ISuiteHistory.HistoryAsync(userId, projectId, suiteId, ct), null when unreachable. RollupAgreementTests calls them
-  with no HTTP request, so neither may read the current user. Case history has no generated response record (the
-  contract declares it inline): write one with summary, entries and versionMarkers.
-- B2's `Plans/PlanViews.Render` passes `passRate`/`coverage` null and `exitCriteriaMet` 0 (total = declared count);
-  `PlanCriteria` has `Parse` and no `evaluate`. `ICaseFacts` already has CaseIdsByPlansAsync, CasesInPlanScopeAsync,
-  CurrentVersionNoAsync, VersionMarkersAsync, CaseIdsInSuiteAsync and SuiteVersionMarkersAsync.
-- B5 did not port `ExecutionTokens` (`CaseHistoryService` is its one caller) and left
-  `TestExecutionRepository`'s `findForPlan`, `findForCase` and `tallyForCases` to you; `ExecutionViews` renders the
-  checklist rows and `Tally`.
-- After B7, `--filter "FullyQualifiedName~RollupAgreement"` (excluded from the gate) is 2 green and 10 red on
-  NotImplementedException("031"); any other red is B7's defect.
-- RollupFacts#suiteRunSummaries, #runsWithoutSummary, #planSnapshot, #planTrend and
-  PlanListStatistics#latestResults keep their SQL verbatim with their file:line (D8).
-- WORST and ALL stay live with a null computedAt; the freshness line reports the stalest row.
-- The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the
-  gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
-  wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
-
-Gate (own tests): from backend-dotnet/, `dotnet build Tcms.slnx`, `dotnet format Tcms.slnx --verify-no-changes`,
-`dotnet test tests/Tcms.Execution.UnitTests`, `dotnet test tests/Tcms.IntegrationTests --filter
-"(FullyQualifiedName~PlanStatisticsEndpoint|FullyQualifiedName~CaseHistoryEndpoint|FullyQualifiedName~SuiteHistoryEndpoint|FullyQualifiedName~ReleaseSortKeyOrdering)&TestCategory!~Awaits"`,
-`dotnet test tests/Tcms.IntegrationTests --filter
-"(FullyQualifiedName~PlanCreateEndpoint|FullyQualifiedName~PlanUpdateEndpoint|FullyQualifiedName~PlanLifecycleEndpoint|FullyQualifiedName~PlanCloneEndpoint|FullyQualifiedName~RunCreateEndpoint|FullyQualifiedName~RunCloneEndpoint|FullyQualifiedName~ExecutionEndpoint|FullyQualifiedName~ExecutionDuration|FullyQualifiedName~ExecutionBulkAssign|FullyQualifiedName~SuiteScopeAgreement|FullyQualifiedName~Review)&TestCategory!~Awaits"`
-(green), the coverage floor over the files B7 touched, `uv run scripts/dotnet-port/check.py`. Do not run the
-unfiltered suite.
-
-Not in B7: the rollup refresh (031).
-
-Commit: `feat(dotnet): plan statistics, case and suite history (028 B7)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### B8 — Ingestion, the report parsers and automation mappings (be-dotnet, be)
 

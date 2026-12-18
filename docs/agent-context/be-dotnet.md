@@ -2,7 +2,7 @@
 # be-dotnet — orientation cache
 
 **Last verified:** 2026-12-18
-**Baseline commit:** plan 028 B6 (queue-committed after `f7194151`, 028 B5). Plans 025–027 are filed under `docs/plans/implemented/`
+**Baseline commit:** plan 028 B7 (queue-committed after `34e05ce3`, 028 B6). Plans 025–027 are filed under `docs/plans/implemented/`
 **Fingerprints (sha256, first 12):** `backend-dotnet/global.json` d0f5d4db736c ·
 `backend-dotnet/Directory.Build.props` dcd495929003 · `backend-dotnet/Directory.Packages.props` 89a8e06756e6
 
@@ -263,6 +263,12 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   handler). `evidence.attachment_id` is a database key not in the model: save the attachment first, remove the evidence first.
   Span `execution.evidence.attach`, histogram `tcms.execution.evidence.size`. `ExecutionServices.Build()` also substitutes
   `IAttachmentStore` and `ITrackerBindingDirectory`.
+- Plan 028 B7: `Statistics/` (namespace `Tcms.Execution.Statistics`: `PlanStatisticsService` = `IPlanStatistics`, pure
+  `PlanAggregation`, `PlanListStatistics`/`PlanMeasures` behind `PlanViews.Render`, `RollupFacts` = the only reads of
+  `reporting`'s tables) and `History/` (`CaseHistoryService` + `CaseHistorySummaries`, `SuiteHistoryService` = `ISuiteHistory`
+  + `SuiteTallies`, `VersionMarkerViews`). Module root `QueryChoice` (an enum query parameter with a named `400`);
+  `ExecutionViews.KindOf` and the two `Tally`s are the one status-to-bucket arithmetic. `IRunScheduleFiring` is the last
+  `Pending` port (B9).
 - `tools/Tcms.ContractGen` (console); `tools/Tcms.Scaffold` + `tools/scaffold.sh` (B4, below); tests: `Tcms.ContractGen.Tests`, `Tcms.ArchitectureTests`,
   `Tcms.Http.UnitTests`, `Tcms.Server.UnitTests`, `Tcms.Tenancy.UnitTests`, `Tcms.Storage.UnitTests` (B6).
 - `backend-dotnet/port/` and `scripts/dotnet-port/` belong to T1 (`tooling-engineer`).
@@ -406,7 +412,12 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
 
 - Nullable analysis reads `Assert.That(x.Equals((T?)null), …)` as a null test of `x`: a later `x.Member` in the lambda is CS8602.
 
+- A warm rollup has no committed test until 031: to check `RollupFacts`, temporarily bind `Harness/ReportingRollupBinding` to
+  the Java `reporting/ExecutionSource` statements through `ExecuteSqlRawAsync` (double the braces), run `RollupAgreement`
+  (12/12 at B7), restore the file.
+
 ## Session log
+- 2026-12-18 · BUILD (028 B7) · plan statistics, case and suite history, the plan list's pass rate and coverage; 176 stubbed; 106 + 495 integration, 372 unit; 86.3% branches.
 - 2026-12-18 · BUILD (028 B6) · evidence attach/download/delete, defect link/unlink, tracker backstop; 179 stubbed; 129 + 365 integration, 295 unit; 83.1% branches.
 - 2026-12-18 · BUILD (028 B3) · plan edit, status, clone, archive, delete; 194 stubbed; B3 classes 93/93, Review 160 filter green; 143 unit tests; 93% branches.
 - 2026-12-16 · BUILD (025 B1) · created the solution, analyzers, ContractGen and the two test projects.

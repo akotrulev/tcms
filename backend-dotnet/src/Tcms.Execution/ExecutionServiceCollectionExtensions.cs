@@ -3,9 +3,11 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Tcms.Execution.Attachments;
 using Tcms.Execution.Defects;
 using Tcms.Execution.Executions;
+using Tcms.Execution.History;
 using Tcms.Execution.Pending;
 using Tcms.Execution.Plans;
 using Tcms.Execution.Runs;
+using Tcms.Execution.Statistics;
 using Tcms.Project;
 using Tcms.Tenancy;
 
@@ -14,11 +16,10 @@ namespace Tcms.Execution;
 public static class ExecutionServiceCollectionExtensions
 {
     /// <summary>
-    /// Adds the Java <c>execution</c> module: its twelve mappings on <c>TcmsDbContext</c>'s model, its plan, run, execution, evidence and defect-link services, the
-    /// tracker backstop, and the plan
+    /// Adds the Java <c>execution</c> module: its twelve mappings on <c>TcmsDbContext</c>'s model, its plan, run, execution,
+    /// evidence, defect-link, statistics and history services, the tracker backstop, and the plan
     /// <see cref="IReviewSubjectDirectory"/> and <see cref="IReviewImpactSource"/> <c>Tcms.Project</c> resolves as
-    /// <c>IEnumerable&lt;T&gt;</c>. <see cref="IPlanStatistics"/> and <see cref="ISuiteHistory"/> are pending until plan 028 B7,
-    /// <see cref="IRunScheduleFiring"/> until B9.
+    /// <c>IEnumerable&lt;T&gt;</c>. <see cref="IRunScheduleFiring"/> is pending until plan 028 B9.
     /// </summary>
     public static IServiceCollection AddTcmsExecution(this IServiceCollection services)
     {
@@ -50,8 +51,11 @@ public static class ExecutionServiceCollectionExtensions
         services.AddScoped<PlanStatusService>();
         services.AddScoped<PlanArchiveService>();
         services.AddScoped<PlanDeleteService>();
-        services.TryAddScoped<IPlanStatistics, PendingPlanStatistics>();
-        services.TryAddScoped<ISuiteHistory, PendingSuiteHistory>();
+        services.AddScoped<RollupFacts>();
+        services.AddScoped<PlanListStatistics>();
+        services.AddScoped<IPlanStatistics, PlanStatisticsService>();
+        services.AddScoped<CaseHistoryService>();
+        services.AddScoped<ISuiteHistory, SuiteHistoryService>();
         services.TryAddScoped<IRunScheduleFiring, PendingRunScheduleFiring>();
         return services;
     }

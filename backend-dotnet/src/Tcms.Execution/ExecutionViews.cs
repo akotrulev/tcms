@@ -107,12 +107,16 @@ internal sealed class ExecutionViews(
     /// How many executions stand at each kind. No verdict, <c>UNTESTED</c>, <c>RETEST</c> and <c>WIP</c> are all still owed one.
     /// </summary>
     public static ResultCounts Tally(
-        IEnumerable<(Guid? StatusId, int Count)> groups, IReadOnlyDictionary<Guid, CaseStatusView> statuses)
+        IEnumerable<(Guid? StatusId, int Count)> groups, IReadOnlyDictionary<Guid, CaseStatusView> statuses) =>
+        Tally(groups.Select(group => (KindOf(group.StatusId, statuses), group.Count)), notRun: 0);
+
+    /// <summary>The same buckets over kinds already resolved, on top of <paramref name="notRun"/> cases that hold no row.</summary>
+    public static ResultCounts Tally(IEnumerable<(StatusKind Kind, int Count)> groups, int notRun)
     {
-        int passed = 0, failed = 0, blocked = 0, skipped = 0, notRun = 0;
-        foreach (var (statusId, count) in groups)
+        int passed = 0, failed = 0, blocked = 0, skipped = 0;
+        foreach (var (kind, count) in groups)
         {
-            switch (statusId is { } id && statuses.TryGetValue(id, out var status) ? status.Kind : StatusKind.UNTESTED)
+            switch (kind)
             {
                 case StatusKind.PASSED:
                     passed += count;
@@ -134,6 +138,10 @@ internal sealed class ExecutionViews(
 
         return new ResultCounts(blocked, failed, notRun, passed, skipped, passed + failed + blocked + skipped + notRun);
     }
+
+    /// <summary>A result's kind, never its status name: statuses are the project's own words.</summary>
+    public static StatusKind KindOf(Guid? statusId, IReadOnlyDictionary<Guid, CaseStatusView> statuses) =>
+        statusId is { } id && statuses.TryGetValue(id, out var status) ? status.Kind : StatusKind.UNTESTED;
 
     /// <summary>A step of the pinned version beside its current verdict. Every written snapshot names its steps' ids.</summary>
     internal static StepResult Step(

@@ -27,6 +27,9 @@ internal static class ExecutionTelemetry
     /// <summary>One evidence upload, from the path's reading to the commit; tagged with its outcome. No file name, ever.</summary>
     public const string EvidenceAttachSpan = "execution.evidence.attach";
 
+    /// <summary>One plan's statistics, tagged with the policy and whether a rollup or the executions answered.</summary>
+    public const string PlanStatisticsSpan = "execution.plan.statistics";
+
     public static ActivitySource Source => Module.Source;
 
     /// <summary>Runs created, by <c>source</c> (<c>manual</c>, <c>ingested</c>, <c>scheduled</c>).</summary>

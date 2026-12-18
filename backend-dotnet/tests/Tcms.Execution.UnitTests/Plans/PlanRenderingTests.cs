@@ -1,5 +1,6 @@
 using Tcms.Execution.Persistence;
 using Tcms.Execution.Plans;
+using Tcms.Execution.Statistics;
 using Tcms.Http.Contract;
 using TestPlanRow = Tcms.Execution.Persistence.TestPlan;
 
@@ -19,7 +20,7 @@ public sealed class PlanRenderingTests
     {
         var plan = Row(new DateOnly(2026, 9, 30), """[{"metric":"coverage","op":">=","value":80}]""");
 
-        var view = PlanViews.Render(plan, 3, new Dictionary<string, long> { ["A"] = 2 }, Scope(), []);
+        var view = PlanViews.Render(plan, 3, new Dictionary<string, long> { ["A"] = 2 }, Scope(), [], new PlanMeasures(25d, 50d, 1, 2));
 
         Assert.Multiple(() =>
         {
@@ -33,17 +34,22 @@ public sealed class PlanRenderingTests
             Assert.That(view.SuiteIds, Is.EqualTo(new[] { Suite }));
             Assert.That(view.MilestoneDate, Is.EqualTo(new DateTimeOffset(2026, 9, 30, 0, 0, 0, TimeSpan.Zero)));
             Assert.That(view.ExitCriteria, Has.Count.EqualTo(1));
-            Assert.That(view.ExitCriteriaTotal, Is.EqualTo(1));
-            Assert.That(view.ExitCriteriaMet, Is.Zero);
-            Assert.That(view.PassRate, Is.Null);
-            Assert.That(view.Coverage, Is.Null);
+            Assert.That(view.ExitCriteriaTotal, Is.EqualTo(2));
+            Assert.That(view.ExitCriteriaMet, Is.EqualTo(1));
+            Assert.That(view.PassRate, Is.EqualTo(25d));
+            Assert.That(view.Coverage, Is.EqualTo(50d));
             Assert.That(view.Archived, Is.False);
         });
     }
 
     [Test]
-    public void Should_ServeNoMilestoneDate_When_NoneIsStored() =>
-        Assert.That(PlanViews.Render(Row(null, null), 0, new Dictionary<string, long>(), PlanScope.Empty(), []).MilestoneDate, Is.Null);
+    public void Should_ServeNoMilestoneDate_When_NoneIsStored()
+    {
+        var view = PlanViews.Render(
+            Row(null, null), 0, new Dictionary<string, long>(), PlanScope.Empty(), [], new PlanMeasures(null, null, 0, 0));
+
+        Assert.That(view.MilestoneDate, Is.Null);
+    }
 
     [Test]
     public void Should_HashTheSameContentAlike_When_RenderedTwice()

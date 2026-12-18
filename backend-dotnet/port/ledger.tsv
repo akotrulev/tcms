@@ -387,7 +387,7 @@ com.tcms.documentation.PlanFacts.PlanRef	documentation	pending
 com.tcms.documentation.ProposalAcceptedPayload	documentation	pending		
 com.tcms.documentation.ProposalAcceptedPayload.Target	documentation	pending		
 com.tcms.documentation.ReportFacts	documentation	pending		
-com.tcms.execution.AggregationPolicy	execution	pending		
+com.tcms.execution.AggregationPolicy	execution	generated	Tcms.Http.Contract.AggregationPolicy	(028 B7)
 com.tcms.execution.AllureReportParser	execution	pending		
 com.tcms.execution.ApprovalGating	execution	ported	Tcms.Execution.Runs.ApprovalGating	(028 B4)
 com.tcms.execution.ApprovalGating.Verdict	execution	ported	Tcms.Execution.Runs.ApprovalGating.Verdict	(028 B4)
@@ -412,15 +412,15 @@ com.tcms.execution.CaseFacts.PinnedCase	execution	ported	Tcms.Execution.PinnedCa
 com.tcms.execution.CaseFacts.PinnedStep	execution	ported	Tcms.Execution.PinnedStep	(028 B2)
 com.tcms.execution.CaseFacts.ScopedCase	execution	ported	Tcms.Execution.ScopedCase	(028 B2)
 com.tcms.execution.CaseFacts.VersionMark	execution	ported	Tcms.Execution.VersionMark	(028 B2)
-com.tcms.execution.CaseHistoryController	execution	pending		
-com.tcms.execution.CaseHistoryService	execution	pending		
-com.tcms.execution.CaseHistoryService.Scope	execution	pending		
-com.tcms.execution.CaseHistoryService.Row	execution	pending		
-com.tcms.execution.CaseHistoryService.Streak	execution	pending		
-com.tcms.execution.CaseHistoryView	execution	pending		
-com.tcms.execution.CaseHistoryView.SummaryView	execution	pending		
-com.tcms.execution.CaseHistoryView.EntryView	execution	pending		
-com.tcms.execution.CaseHistoryView.MarkerView	execution	pending		
+com.tcms.execution.CaseHistoryController	execution	ported	Tcms.Execution.History.CaseHistoryEndpoints	(028 B7)
+com.tcms.execution.CaseHistoryService	execution	ported	Tcms.Execution.History.CaseHistoryService	the figures are CaseHistorySummaries (028 B7)
+com.tcms.execution.CaseHistoryService.Scope	execution	ported	Tcms.Execution.History.CaseHistoryScope	(028 B7)
+com.tcms.execution.CaseHistoryService.Row	execution	ported	Tcms.Execution.History.CaseResult	(028 B7)
+com.tcms.execution.CaseHistoryService.Streak	execution	dropped		(028 B7) the streak is its first CaseResult
+com.tcms.execution.CaseHistoryView	execution	ported	Tcms.Execution.History.CaseHistoryResponse	the contract declares it inline (028 B7)
+com.tcms.execution.CaseHistoryView.SummaryView	execution	generated	Tcms.Http.Contract.CaseHistorySummary	(028 B7)
+com.tcms.execution.CaseHistoryView.EntryView	execution	generated	Tcms.Http.Contract.ExecutionHistoryEntry	(028 B7)
+com.tcms.execution.CaseHistoryView.MarkerView	execution	generated	Tcms.Http.Contract.VersionMarker	(028 B7)
 com.tcms.execution.ConditionRefView	execution	ported	Tcms.Execution.PinnedCondition	what CaseFacts reads (028 B2); the wire CaseConditionRef is ExecutionViews.Condition (028 B5)
 com.tcms.execution.Configuration	execution	scaffolded	Tcms.Execution.Persistence.Configuration	mapping scaffolded (028 B1); behaviour is B2-B9's, in a partial beside it
 com.tcms.execution.ConfigurationController	execution	ported	Tcms.Execution.ConfigurationEndpoints	(028 B4)
@@ -498,7 +498,7 @@ com.tcms.execution.ExecutionService.Outcome.Recorded	execution	ported	Tcms.Execu
 com.tcms.execution.ExecutionService.StepFault	execution	ported	Tcms.Execution.Executions.ResultRules	the faults are FieldErrors messages (028 B5)
 com.tcms.execution.ExecutionTargets	execution	ported	Tcms.Execution.Executions.ExecutionTargets	(028 B5)
 com.tcms.execution.ExecutionTargets.Target	execution	ported	Tcms.Execution.Executions.ExecutionTarget	(028 B5)
-com.tcms.execution.ExecutionTokens	execution	pending		
+com.tcms.execution.ExecutionTokens	execution	dropped		(028 B7) one query in CaseHistoryService, its one caller
 com.tcms.execution.ExecutionViews	execution	ported	Tcms.Execution.ExecutionViews	the checklist and the tally (028 B4), the one-execution view (028 B5); its evidence is B6's
 com.tcms.execution.IngestedOutcome	execution	pending		
 com.tcms.execution.IngestedResult	execution	pending		
@@ -540,7 +540,7 @@ com.tcms.execution.PlanCloneService.Outcome.Forbidden	execution	ported	Tcms.Exec
 com.tcms.execution.PlanCloneService.Outcome.Invalid	execution	ported	Tcms.Execution.Plans.PlanWrite.Invalid	(028 B3)
 com.tcms.execution.PlanCloneService.Outcome.Created	execution	ported	Tcms.Execution.Plans.PlanWrite.Created	(028 B3)
 com.tcms.execution.PlanCloneService.Outcome.Replayed	execution	ported	Tcms.Execution.Plans.PlanWrite.Replayed	(028 B3)
-com.tcms.execution.PlanController	execution	ported	Tcms.Execution.Plans.PlanEndpoints	all but statistics, which is B7's (028 B2, B3)
+com.tcms.execution.PlanController	execution	ported	Tcms.Execution.Plans.PlanEndpoints	(028 B2, B3; statistics B7)
 com.tcms.execution.PlanCreateService	execution	ported	Tcms.Execution.Plans.PlanCreateService	(028 B2)
 com.tcms.execution.PlanCreateService.Outcome	execution	ported	Tcms.Execution.Plans.PlanWrite	(028 B2)
 com.tcms.execution.PlanCreateService.Outcome.NotFound	execution	ported	Tcms.Execution.Plans.PlanWrite.NotFound	(028 B2)
@@ -548,7 +548,7 @@ com.tcms.execution.PlanCreateService.Outcome.Forbidden	execution	ported	Tcms.Exe
 com.tcms.execution.PlanCreateService.Outcome.Invalid	execution	ported	Tcms.Execution.Plans.PlanWrite.Invalid	(028 B2)
 com.tcms.execution.PlanCreateService.Outcome.Created	execution	ported	Tcms.Execution.Plans.PlanWrite.Created	(028 B2)
 com.tcms.execution.PlanCreateService.Outcome.Replayed	execution	ported	Tcms.Execution.Plans.PlanWrite.Replayed	(028 B2)
-com.tcms.execution.PlanCriteria	execution	ported	Tcms.Execution.Plans.PlanCriteria	parse, serialize, attributes (028 B2); evaluate is B7's
+com.tcms.execution.PlanCriteria	execution	ported	Tcms.Execution.Plans.PlanCriteria	parse, serialize, attributes (028 B2); evaluate (028 B7)
 com.tcms.execution.PlanDeleteService	execution	ported	Tcms.Execution.Plans.PlanDeleteService	(028 B3)
 com.tcms.execution.PlanDeleteService.Outcome	execution	ported	Tcms.Execution.Plans.PlanWrite	(028 B3)
 com.tcms.execution.PlanDeleteService.Outcome.NotFound	execution	ported	Tcms.Execution.Plans.PlanWrite.NotFound	(028 B3)
@@ -565,9 +565,9 @@ com.tcms.execution.PlanLifecycle.Decision	execution	ported	Tcms.Execution.Plans.
 com.tcms.execution.PlanLifecycle.Decision.Move	execution	ported	Tcms.Execution.Plans.PlanLifecycle.Decision.Move	(028 B3)
 com.tcms.execution.PlanLifecycle.Decision.Unchanged	execution	ported	Tcms.Execution.Plans.PlanLifecycle.Decision.Unchanged	(028 B3)
 com.tcms.execution.PlanLifecycle.Decision.Refused	execution	ported	Tcms.Execution.Plans.PlanLifecycle.Decision.Refused	(028 B3)
-com.tcms.execution.PlanListStatistics	execution	pending		
-com.tcms.execution.PlanListStatistics.PlanStats	execution	pending		
-com.tcms.execution.PlanListStatistics.LatestResult	execution	pending		
+com.tcms.execution.PlanListStatistics	execution	ported	Tcms.Execution.Statistics.PlanListStatistics	(028 B7)
+com.tcms.execution.PlanListStatistics.PlanStats	execution	ported	Tcms.Execution.Statistics.PlanMeasures	(028 B7)
+com.tcms.execution.PlanListStatistics.LatestResult	execution	ported	Tcms.Execution.Statistics.LatestResult	(028 B7)
 com.tcms.execution.PlanReviewSubjects	execution	ported	Tcms.Execution.PlanReviewSubjects	(028 B2)
 com.tcms.execution.PlanRunGateImpact	execution	ported	Tcms.Execution.PlanRunGateImpact	(028 B2)
 com.tcms.execution.PlanScope	execution	ported	Tcms.Execution.Plans.PlanScope	(028 B2)
@@ -579,14 +579,14 @@ com.tcms.execution.PlanSectionInput	execution	generated	Tcms.Http.Contract.PlanS
 com.tcms.execution.PlanSectionView	execution	generated	Tcms.Http.Contract.PlanSection	(028 B2)
 com.tcms.execution.PlanService	execution	ported	Tcms.Execution.Plans.PlanService	passRate and coverage are null until B7 (028 D20)
 com.tcms.execution.PlanSnapshot	execution	ported	Tcms.Execution.Plans.PlanSnapshot	(028 B2)
-com.tcms.execution.PlanStatisticsService	execution	pending		
-com.tcms.execution.PlanStatisticsService.Row	execution	pending		
-com.tcms.execution.PlanStatisticsService.Contribution	execution	pending		
-com.tcms.execution.PlanStatisticsService.Accumulator	execution	pending		
-com.tcms.execution.PlanStatisticsView	execution	pending		
-com.tcms.execution.PlanStatisticsView.ConfigurationCountsView	execution	pending		
-com.tcms.execution.PlanStatisticsView.SuiteCountsView	execution	pending		
-com.tcms.execution.PlanStatisticsView.TrendPointView	execution	pending		
+com.tcms.execution.PlanStatisticsService	execution	ported	Tcms.Execution.Statistics.PlanStatisticsService	the arithmetic is PlanAggregation (028 B7)
+com.tcms.execution.PlanStatisticsService.Row	execution	ported	Tcms.Execution.Statistics.PlanRow	(028 B7)
+com.tcms.execution.PlanStatisticsService.Contribution	execution	dropped		(028 B7) a resolved PlanRow is the contribution
+com.tcms.execution.PlanStatisticsService.Accumulator	execution	dropped		(028 B7) a GroupBy in PlanAggregation.TrendOf
+com.tcms.execution.PlanStatisticsView	execution	generated	Tcms.Http.Contract.PlanStatistics	(028 B7)
+com.tcms.execution.PlanStatisticsView.ConfigurationCountsView	execution	generated	Tcms.Http.Contract.ByConfiguration	(028 B7)
+com.tcms.execution.PlanStatisticsView.SuiteCountsView	execution	generated	Tcms.Http.Contract.BySuite	(028 B7)
+com.tcms.execution.PlanStatisticsView.TrendPointView	execution	generated	Tcms.Http.Contract.Trend	(028 B7)
 com.tcms.execution.PlanStatus	execution	generated	Tcms.Http.Contract.TestPlanSummaryStatus	the column spelling is Tcms.Execution.Persistence.PlanStatus (028 B2)
 com.tcms.execution.PlanStatusRequest	execution	ported	Tcms.Execution.Plans.PlanStatusBody	(028 B3)
 com.tcms.execution.PlanStatusService	execution	ported	Tcms.Execution.Plans.PlanStatusService	(028 B3)
@@ -615,10 +615,10 @@ com.tcms.execution.ReportXml	execution	pending
 com.tcms.execution.ReportXml.MalformedReportException	execution	pending		
 com.tcms.execution.ResultCountsView	execution	generated	Tcms.Http.Contract.ResultCounts	(028 B4)
 com.tcms.execution.ResultStatuses	execution	ported	Tcms.Execution.ResultStatuses	(028 B4)
-com.tcms.execution.RollupFacts	execution	pending		
-com.tcms.execution.RollupFacts.SuiteRunRow	execution	pending		
-com.tcms.execution.RollupFacts.PlanSnapshotRow	execution	pending		
-com.tcms.execution.RollupFacts.PlanTrendRow	execution	pending		
+com.tcms.execution.RollupFacts	execution	ported	Tcms.Execution.Statistics.RollupFacts	SQL verbatim (028 B7)
+com.tcms.execution.RollupFacts.SuiteRunRow	execution	ported	Tcms.Execution.Statistics.SuiteRunRow	(028 B7)
+com.tcms.execution.RollupFacts.PlanSnapshotRow	execution	ported	Tcms.Execution.Statistics.PlanSnapshotRow	(028 B7)
+com.tcms.execution.RollupFacts.PlanTrendRow	execution	ported	Tcms.Execution.Statistics.PlanTrendRow	(028 B7)
 com.tcms.execution.RunCloneRequest	execution	ported	Tcms.Execution.Runs.RunCloneBody	(028 B4)
 com.tcms.execution.RunCloneService	execution	ported	Tcms.Execution.Runs.RunCloneService	(028 B4)
 com.tcms.execution.RunCloneService.Outcome	execution	ported	Tcms.Execution.Runs.RunWrite	(028 B4)
@@ -686,13 +686,13 @@ com.tcms.execution.StepFormat	execution	generated	Tcms.Http.Contract.StepFormat	
 com.tcms.execution.StepOutcome	execution	scaffolded	Tcms.Execution.Persistence.StepOutcome	mapping scaffolded (028 B1); behaviour is B2-B9's, in a partial beside it
 com.tcms.execution.StepOutcomeRepository	execution	dropped		Spring Data interface; LINQ in ExecutionService and ExecutionViews (028 B5)
 com.tcms.execution.StepResultView	execution	generated	Tcms.Http.Contract.StepResult	(028 B5)
-com.tcms.execution.SuiteHistoryController	execution	pending		
-com.tcms.execution.SuiteHistoryService	execution	pending		
-com.tcms.execution.SuiteHistoryService.Tally	execution	pending		
-com.tcms.execution.SuiteHistoryView	execution	pending		
-com.tcms.execution.SuiteHistoryView.EntryView	execution	pending		
+com.tcms.execution.SuiteHistoryController	execution	ported	Tcms.Execution.History.SuiteHistoryEndpoints	(028 B7)
+com.tcms.execution.SuiteHistoryService	execution	ported	Tcms.Execution.History.SuiteHistoryService	(028 B7)
+com.tcms.execution.SuiteHistoryService.Tally	execution	ported	Tcms.Execution.History.SuiteTally	(028 B7)
+com.tcms.execution.SuiteHistoryView	execution	generated	Tcms.Http.Contract.SuiteHistoryResponse	(028 B7)
+com.tcms.execution.SuiteHistoryView.EntryView	execution	generated	Tcms.Http.Contract.SuiteRunSummary	(028 B7)
 com.tcms.execution.TestExecution	execution	scaffolded	Tcms.Execution.Persistence.TestExecution	mapping scaffolded (028 B1); behaviour is B2-B9's, in a partial beside it
-com.tcms.execution.TestExecutionRepository	execution	dropped		Spring Data interface; LINQ at its callers (028 B4, B5); findForPlan, findForCase and tallyForCases are B7's
+com.tcms.execution.TestExecutionRepository	execution	dropped		Spring Data interface; LINQ at its callers (028 B4, B5); findForPlan, findForCase, tallyForCases and the rollup's unrecorded and recorded-case reads are LINQ in Statistics and History (028 B7)
 com.tcms.execution.TestExecutionSummaryView	execution	generated	Tcms.Http.Contract.TestExecutionSummary	(028 B4)
 com.tcms.execution.TestExecutionView	execution	generated	Tcms.Http.Contract.TestExecution	(028 B5)
 com.tcms.execution.TestNgReportParser	execution	pending		

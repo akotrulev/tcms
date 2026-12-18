@@ -3,8 +3,8 @@ using Tcms.Http.Contract;
 namespace Tcms.Execution;
 
 /// <summary>
-/// One suite's pass rate, run by run — the Java <c>SuiteHistoryService</c>. Declared in plan 028 Q4 so the rollup agreement could
-/// be written before the code; plan 028 B7 implements it.
+/// One suite's pass rate, run by run — the Java <c>SuiteHistoryService</c>. An interface because the rollup
+/// agreement reads it with no HTTP request.
 /// </summary>
 public interface ISuiteHistory
 {

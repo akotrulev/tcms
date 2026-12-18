@@ -2,11 +2,12 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Tcms.Http;
+using Tcms.Http.Contract;
 
 namespace Tcms.Execution.Plans;
 
 /// <summary>
-/// A project's test plans — the Java <c>PlanController</c>; statistics arrive with plan 028 B7. The gates are the services' (<see cref="ProjectScope"/>): 404, never 403, for a
+/// A project's test plans — the Java <c>PlanController</c>. The gates are the services' (<see cref="ProjectScope"/>): 404, never 403, for a
 /// project the caller cannot see, and a 403 that names the action and no permission key.
 /// </summary>
 public static class PlanEndpoints
@@ -26,6 +27,7 @@ public static class PlanEndpoints
         api.MapPost(Plan + "/clone", CloneAsync);
         api.MapPut(Plan + "/status", SetStatusAsync);
         api.MapPut(Plan + "/archive", ArchiveAsync);
+        api.MapGet(Plan + "/statistics", StatisticsAsync);
         return api;
     }
 
@@ -40,6 +42,23 @@ public static class PlanEndpoints
         await plans.FindOneAsync(http.User.UserId(), projectId, planId, cancellationToken) is { } plan
             ? Results.Ok(plan)
             : Results.NotFound();
+
+    /// <summary>
+    /// <c>aggregation</c> is read as text so that an unknown one answers with the four policies rather than a binding error that
+    /// names a type. A blank one is the default.
+    /// </summary>
+    internal static async Task<IResult> StatisticsAsync(
+        Guid projectId, Guid planId, string? aggregation, HttpContext http, IPlanStatistics statistics, CancellationToken cancellationToken)
+    {
+        if (!QueryChoice.TryParse(aggregation, AggregationPolicy.LATEST, out var policy))
+        {
+            return QueryChoice.Unknown<AggregationPolicy>("Unknown aggregation policy", "an aggregation policy", aggregation);
+        }
+
+        return await statistics.StatisticsAsync(http.User.UserId(), projectId, planId, policy, cancellationToken) is { } found
+            ? Results.Ok(found)
+            : Results.NotFound();
+    }
 
     /// <summary>A replayed <c>Idempotency-Key</c> answers 200 with the plan it made, and no <c>Location</c>: nothing was created.</summary>
     internal static async Task<IResult> CreateAsync(
