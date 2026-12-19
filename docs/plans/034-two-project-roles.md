@@ -7,7 +7,9 @@ credentials. An assistant does Member work only, and a CI credential may also cr
 on issues. Spec: `docs/specs/2026-12-12-two-project-roles-design.md` (system plan 024, F1).
 
 **Status:** C1, S1 and B1 are built (2026-12-20): the contract, its three generated copies, the roles
-spec and its matrix copies describe Manager, Member and the 11 keys, and V16 seeds them. Next: TD1.
+spec and its matrix copies describe Manager, Member and the 11 keys, and V16 seeds them. The test plan
+is written (TD1). Next: TD2. TD1's defaults for where the spec and the code disagree are the test
+plan's §12, waiting for the owner (D17, D18).
 Built but unverified: the five new operations answer `501` and `firstManagerId` is ignored (B4). The
 check sites still name retired keys (B2), so those endpoints answer `500` and `seed-demo-data` fails.
 Red until a later task: `SeedDemoDataTests` and most module suites (B2, B3); two `Tcms.ContractTests`
@@ -257,6 +259,27 @@ of 37. B3's and B4's prompts are corrected. Cost: B1 lands with `seed-demo-data`
 `501` either: `POST /projects` accepts it and ignores it. Q1's prompt is corrected. Cost: until B2 a
 `500` can hide another defect behind it.
 
+**D17 (2026-12-20, TD1) — B4 also changes what `GET /role-assignments` returns.** The plan and the
+spec's endpoint map leave the read as it is, and the spec's screen matrix builds People on it. The code
+returns only the grants the caller may administer (`AdminDirectory.ListRoleAssignmentsAsync`), so a
+Member gets `[]` and a Manager no company-wide row: AC17 and AC9 cannot be met. It also lists, and plan
+§3's count would include, the kept grants of members removed from the company, so AC6 could be bypassed
+and AC7's "no Manager" would never show. Default: `project:read` on a project reads its grants,
+company-wide grants are read by anyone on at least one project, a removed member's grant is neither
+listed nor counted, and writes are gated as before. Cost: the list no longer means "what you may
+revoke", so every screen that lists it gates revoke row by row.
+
+**D18 (2026-12-20, TD1) — The last-Manager rule meets the older self-lockout.** `RoleGrantService`
+refuses with `400` a revoke that removes the caller's own right to revoke. Plan §3 and J3 need
+`409 last-manager` when the only Manager acts on themselves; the spec is silent on a Manager acting on
+themselves while another exists. Default: the sole Manager gets `409`; otherwise `DELETE` of one's own
+grant stays `400`, as the contract says, and `PATCH` to Member is `200`, the contract listing no
+refusal. Only the `409` is tested. Cost: the two verbs differ until the owner decides.
+
+**D19 (2026-12-20, TD1) — AC17 and the people refusals sit in `ManagerReachTests`, not
+`MemberReachTests`.** Task Q1 puts AC17 in `MemberReachTests`, which B2 and B3 gate; both need B4 (D17
+and the stubs). Cost: the class names follow the gates, not the criteria.
+
 ## Answered questions (2026-12-12)
 
 The interview's answers are in the spec's `## Decisions from the interview`. None arose while
@@ -498,6 +521,14 @@ Test plan created 3k. Read-back 6k. Churn ×1.2.
 executor resolves) is the check.
 
 - **Not in TD1:** the cases (TD2) and the tests (Q1, FE2).
+- **As built (2026-12-20):**
+  - `docs/test-plans/034-two-project-roles.md`: 66 rows, `TP-001`–`TP-066` (50 P1; 2 existing, 33
+    extend, 31 new), every one of AC1–AC17 traced; Ready and Done in §11; open questions with their
+    defaults in §12.
+  - Also written: `docs/agent-context/qa-test-planner.md`, the planner's orientation cache.
+  - Found while planning: D17–D19; four existing tests that assert the old behaviour (test plan §7);
+    the lab serves `master`, so it cannot host G1's walk of this branch (§8).
+  - Nothing was run: every coverage verdict comes from reading the cited files.
 
 ### TD2 — the test cases
 
@@ -854,45 +885,9 @@ G1's walk, which re-seeds the lab only.
 | G1 | `fe` | `fe-react` | FE2, T1, B4, TD2 | — | ~150k |
 | DOC1 | `docs` | `documenter` | G1 | — | ~120k |
 
-Landed: C1, S1, B1 (2026-12-20). Every other prompt is live.
+Landed: C1, S1, B1, TD1 (2026-12-20). Every other prompt is live.
 
 ---
-
-### TD1 — the test plan (qa-test-planner, qa)
-
-````
-Depends on: B1
-Agent: qa-test-planner · Stack: qa
-
-You are `qa-test-planner`. Task TD1 of docs/plans/034-two-project-roles.md: the test plan for two
-project roles.
-
-Deliverable: docs/test-plans/034-two-project-roles.md with a TP- scenario per AC1–AC17, each bound
-to its executor (qa-api-dotnet for Q1; fe-react for FE2's journey tests; a manual walk in G1 for J1–J5
-in a browser), the harness (NUnit + Testcontainers in Tcms.IntegrationTests; Vitest + RTL with
-contract-checked fetch doubles), the Definition of Ready and the Definition of Done.
-
-Read, in this order:
-1. CLAUDE.md ("Test-harness rules the suites enforce").
-2. The plan: §3, §4, D5, D6, task TD1, and "Close-out — every task".
-3. docs/specs/2026-12-12-two-project-roles-design.md: `## Acceptance criteria`, `## Testing`,
-   `## API surface` (`### Endpoint map`), `## Experience` (`### Journeys`).
-4. backend/tests/Tcms.IntegrationTests/Harness/ (TcmsAppFactory, ApiClient, Seed) and
-   Identity/RoleGrantEndpointTests.cs as the harness.
-
-Traps:
-- No browser e2e harness exists (D6): do not plan one; bind journeys to FE2's RTL tests plus G1's
-  manual walk.
-- Gates for later tasks run locally, with Docker up (plan §4); name that in the harness section.
-
-Not in TD1: cases (TD2), tests (Q1, FE2).
-
-Gate: none — a test plan is a document; your own review (every criterion traced, every executor
-resolves) is the check.
-
-Commit: `docs(test-plans): two project roles (034 TD1)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### TD2 — the test cases (qa-test-case-designer, qa)
 
@@ -937,16 +932,26 @@ Agent: qa-api-dotnet · Stack: qa
 You are `qa-api-dotnet`. Task Q1 of docs/plans/034-two-project-roles.md: the API acceptance tests,
 written before the behaviour, red for their recorded reasons.
 
+Your rows in docs/test-plans/034-two-project-roles.md, by class (cite the id beside the AC):
+- MemberReachTests: TP-013–TP-017, TP-019, TP-021, TP-022
+- ManagerReachTests: TP-012, TP-020, TP-023–TP-025, TP-041, TP-045, TP-046 (AC17 is here, plan D19)
+- LastManagerTests: TP-010, TP-037–TP-040, TP-042
+- ProjectInvitationTests: TP-007, TP-028–TP-030, TP-043, TP-055 (invitation fields)
+- CredentialReachTests: TP-008, TP-009, TP-032–TP-035, TP-044, TP-055 (credential fields)
+- CompanyWideMemberTests: TP-011, TP-018, TP-026, TP-027, TP-031, TP-036, TP-056
+
 Deliverable: backend/tests/Tcms.IntegrationTests/Acceptance/TwoRoles/ holds acceptance tests for every
 API-observable criterion (AC1–AC14, AC16, AC17), each citing its AC<k> and TP- id, each red for its
 recorded reason: 501 not-implemented on the five stubbed operations; 500 where an existing endpoint
 still checks a retired key (it throws, plan D16); and for firstManagerId, which POST /projects accepts
-and ignores, the missing Manager grant.
+and ignores, the missing Manager grant. Behaviour that is simply not built yet is a fourth reason:
+a sole Manager's grant is revoked (204, or 400 on oneself), Manager is granted to a team (201), a
+second role answers 500 (B1), and GET /role-assignments answers [] to a Member.
 
 Read, in this order:
 1. CLAUDE.md ("Tenancy", "Test-harness rules", "Run the gates locally").
 2. The plan: §2, §3, §4, D5, D8, task Q1, and "Close-out — every task".
-3. docs/test-plans/034-two-project-roles.md — the TP- rows bound to qa-api-dotnet.
+3. docs/test-plans/034-two-project-roles.md — §7, §10 (your rows) and §12 (the defaults you assert).
 4. docs/specs/2026-12-12-two-project-roles-design.md: `## Acceptance criteria`, `## API surface`
    (`### Endpoint map`, `### Validation & error contract`).
 5. backend/tests/Tcms.IntegrationTests/Harness/ (TcmsAppFactory, ApiClient, Seed); Identity/
@@ -970,6 +975,11 @@ Traps:
   fails in setup.
 - The harness's `BothBackends` category compared .NET with Java during the port; nothing here runs
   against Java.
+- AC11 and AC12 cases must pass at B3: issue their tokens through Seed or `/api-tokens`, never through
+  the CI-credential stubs. TP-008 uses those endpoints, so cite it as AC13.
+- AC16: the rule refuses the person who submitted (test plan §12 OQ4). Use one person as author and
+  submitter.
+- Assert test plan §12 OQ1 and OQ2 (plan D17). Of OQ3 assert only the sole Manager's 409 (D18).
 
 Not in Q1: UI tests (FE2); fixing what the tests find. From here, these tests are read-only to every
 later task except G1.
@@ -1080,6 +1090,8 @@ Traps:
 - A module with no unit-test project is skipped by the gate's loop: name it under As built.
 - Warnings are errors; `dotnet test` takes one project per call.
 - The demo-seed integration class is SeedDemoDataTests; `~DemoSeed` matches nothing there (plan D15).
+- MeAssistantsTests' "ATestLeadsAssistantDeletesAnIssue" asserts the old rule: a Member may now delete
+  an issue, so their assistant may too (AC1, AC11). Rewrite it on a Manager-only action.
 - Two tests stay red until FE1: PermissionCatalogueTests' SPA-keys test (Identity.UnitTests) and
   SeedDataTests' SPA-areas test. So the unit loop does not stop at the first red project.
 - PermissionEndpointFilterTests (Identity.UnitTests) has 3 tests red on the literal `suite:manage`:
@@ -1114,7 +1126,7 @@ at ≥ 80% of branches.
 
 Read, in this order:
 1. CLAUDE.md ("Tenancy", "Backend", "Run the gates locally").
-2. The plan: §3, §4, D8, task B4, and "Close-out — every task".
+2. The plan: §3, §4, D8, D17, D18, task B4, and "Close-out — every task".
 3. docs/specs/2026-12-12-two-project-roles-design.md: `## API surface`, `## Error handling`,
    `## Data model`.
 4. backend/tests/Tcms.IntegrationTests/Acceptance/TwoRoles/ — all six classes.
@@ -1146,6 +1158,16 @@ Do:
   direct grant returns it unchanged (201 only when a link was minted); CiCredential is its own schema,
   not ApiToken, with name 1–100 (ApiToken allows 120) and a nullable expiresAt.
 - Span and metric names from plan 026's naming scheme.
+- GET /role-assignments (plan D17): project:read on a project reads its direct and team grants;
+  company-wide grants are read by anyone on at least one project; a person on no project still gets
+  []. Writes stay gated as they are. A grant of a member removed from the company is neither listed nor
+  counted by the last-Manager rule; the row stays. Say the new visibility in the operation's
+  description in openapi.yaml and regenerate all three copies.
+- The sole Manager acting on themselves gets 409 last-manager, before the self-lockout 400; with
+  another Manager, DELETE of one's own grant stays 400 and PATCH to Member is 200 (D18).
+- Existing tests that assert the old behaviour, yours to change: ProjectCreateEndpointTests'
+  "ServeANullRole_When_NoProjectGrantWasMinted"; RoleGrantEndpointTests'
+  "ATestLeadRevokesTheirOwnLeadGrant" and "ShowATestLeadOnlyTheGrantsOnTheirProject" (test plan §7).
 
 Traps:
 - Q1's tests are read-only. A test you believe wrong stays red as a dated D<n> with both readings.
@@ -1316,6 +1338,13 @@ Do:
 - Role reference: six roles + Assistant + CI credential, derived from the catalogue.
 - Settings rail: People for everyone; CI credentials on project:members.
 - Test ids exactly as the spec's `### Screens` name them.
+- Your rows in docs/test-plans/034-two-project-roles.md: TP-001–TP-005 (J1–J5), TP-047–TP-052,
+  TP-057. Cite the id beside the AC.
+- S2's picker is GET /users plus GET /teams: the grantees lookup the spec names returns at most three
+  display names and no id (test plan §12 OQ9). It offers somebody who is on the project only through a
+  company-wide grant, or a Manager has no way to make them Manager (AC9).
+- GET /role-assignments now returns rows the caller may not revoke (plan D17): gate the actions per row,
+  on the company screen too.
 
 Traps:
 - Every fetch double is checked against openapi.yaml; anchor path-keyed mock arms
@@ -1384,6 +1413,10 @@ Traps:
 - Frontend: THE gate is `npm run build` (tsc -b), not `tsc --noEmit`.
 - Walk J1–J5 on the lab after re-seeding it (`seed-demo-data`), or list each as unverified. Re-seed
   the lab only; push and deploy nothing.
+- The lab serves master, so it does not run this branch. Unless it does serve the commit under test,
+  walk the local stack (`docker compose up --build`, `npm run dev`) and say which in As built. The
+  compose project is `tcms` from any directory: its volumes are the main checkout's too.
+- The Definition of Done is test plan §11; its one allowed red is ExportTablesTests (033 D47).
 
 Not in G1: feature work and product documentation (DOC1).
 
