@@ -18,8 +18,8 @@ public static class TrackerServiceCollectionExtensions
 {
     /// <summary>
     /// Adds the Java <c>tracker</c> module: its sixteen mappings on <c>TcmsDbContext</c>'s model, the services of issues, the
-    /// workflow and their two mirrors, of boards, cards, ranks and labels, the mirrors' outbox handlers, and stand-ins for the services not
-    /// ported yet.
+    /// workflow and their two mirrors, of boards, cards, ranks, labels, releases and verification, the mirrors' outbox handlers, and
+    /// stand-ins for the import services not ported yet.
     /// </summary>
     public static IServiceCollection AddTcmsTracker(this IServiceCollection services)
     {
@@ -50,9 +50,11 @@ public static class TrackerServiceCollectionExtensions
         services.AddScoped<IBoardCardService, BoardCardService>();
         services.AddScoped<IBoardMoveService, BoardMoveService>();
         services.AddScoped<IRankService, RankService>();
-        services.TryAddScoped<IReleaseService, PendingReleaseService>();
-        services.TryAddScoped<IReadinessService, PendingReadinessService>();
-        services.TryAddScoped<IVerificationService, PendingVerificationService>();
+        services.AddScoped<ReadinessService>();
+        services.AddScoped<IReadinessService>(provider => provider.GetRequiredService<ReadinessService>());
+        services.AddScoped<RoadmapService>();
+        services.AddScoped<IReleaseService, ReleaseService>();
+        services.AddScoped<IVerificationService, VerificationService>();
         services.TryAddScoped<IImportReaper, PendingImportReaper>();
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IImportSource, PendingImportSource>());
         return services;

@@ -36,6 +36,12 @@ internal static class TrackerTelemetry
     /// <summary>One backlog placement, from the gate to the commit; tagged with its outcome.</summary>
     public const string IssueRankSpan = "tracker.issue.rank";
 
+    /// <summary>One release's full readiness answer, from the lookup to the answer; tagged with its verdict.</summary>
+    public const string ReleaseReadinessSpan = "tracker.release.readiness";
+
+    /// <summary>One publish asked for, from the lookup to the save; tagged with its outcome.</summary>
+    public const string ReleasePublishSpan = "tracker.release.publish";
+
     public const string OperationTag = "operation";
 
     public const string LevelTag = "level";
@@ -61,4 +67,8 @@ internal static class TrackerTelemetry
     /// </summary>
     public static readonly Counter<long> BoardMoves = Module.Meter.CreateCounter<long>(
         "tcms.tracker.board.moves", "{move}", "Board card moves.");
+
+    /// <summary>Releases marked released. Publishing one already out writes nothing and is not counted.</summary>
+    public static readonly Counter<long> ReleasesPublished = Module.Meter.CreateCounter<long>(
+        "tcms.tracker.releases.published", "{release}", "Releases published.");
 }

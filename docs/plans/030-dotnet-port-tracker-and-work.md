@@ -16,9 +16,11 @@ with `Pending` stubs), B2 (issue create, read, list, update, delete and search o
 comments, watchers, doc links, the issue fact and the agent context, with their two outbox handlers; Q1's bound classes
 green, D17's board-card test since B5), B4 (board configuration, the status claim, coverage and labels; its branch
 coverage was 77.7%, under the floor, D26), B5 (board cards, card moves, the backlog and ranks; Q2's three bound classes
-green; 83.2% of branches over its files; 86 of 310 operations still on the stub). **Next:** B6. **Built and
-unverified:** the `backend-dotnet` image has not been built with the two new projects; Q2's release tests have not run
-past their first stubbed service, nor Q3's import tests past their first `501` or the reaper stub; B2's existing-keys
+green; 83.2% of branches over its files), B6 (releases, readiness, the roadmap and case verification; Q2's two release
+classes green; 82.6% of branches over its files; 75 of 310 operations still on the stub). **Next:** B7. **Built and
+unverified:** the `backend-dotnet` image has not been built with the two new projects; Q3's import tests have not run
+past their first `501` or the reaper stub; no standing test drives a lost release or verification race, a roadmap with
+an epic or a readiness that names a run, and B6's spans and counter were not read in a collector; B2's existing-keys
 query has no caller yet and its lost-race branches no test; no standing test dispatches B3's two events, drives label
 list, rename or delete, or a card move or rank that loses a race; B5's spans and counter were not read in a collector.
 Plan 029 is filed; D9–D15 carry its facts into the prompt blocks. The Java backend at `1564e33d` and its tests are the
@@ -485,6 +487,15 @@ only: a drop onto the column that already claims the issue's status, and a lost 
 ported them; this plan gave them to B6, which now adds the other two queries to `ReleaseFacts`. (4) A card's labels are
 listed by name; the Java lists them in whatever order its assignment query returns.
 
+**D29 — Where B6 differs from the Java or from Q2's declarations (B6, 2026-12-19).** (1) `ReleaseOutcome.Stale`: an
+update, delete or publish that loses a `lock_version` race answers `409`, as §5 asks. (2) Reading 1: port the Java,
+which checks a version is free and links a case without catching the index, so the loser of either race gets a `500`
+(read from the code). Reading 2, **chosen**: `uq_release_version` answers the duplicate-version `409`, and
+`issue_link_pkey` answers `VerificationOutcome.Stale`, a `409`. (3) `ReleaseService#importRelease` is not ported: its
+only caller is B8's writer. (4) The list and the roadmap work out readiness one release at a time, as the Java does; kept
+for parity, not batched. (5) Releases with one sort key are ordered by id, and case verifications by case id; the Java
+leaves both to the database.
+
 ## Open questions
 
 None.
@@ -911,6 +922,24 @@ not run the unfiltered suite.
   gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
   wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
 - **Not in B6:** imports (B7, B8).
+- **As built (2026-12-19):** the eleven operations are mapped by `ReleaseEndpoints`, `ReadinessEndpoints` and
+  `VerificationEndpoints` and off the stub table (75 of 310 stubbed, 235 ported). Under
+  `src/Tcms.Tracker/Releases/`: `ReleaseService`, `ReadinessService`, `VerificationService`, `RoadmapService` (concrete,
+  no test drives it as a port), the pure `ReleaseRules`, `ReadinessRules`, `RoadmapLanes` and `VerificationViews`,
+  `ReleaseQueries`, the bodies `ReleaseBody` and `IssueTestCasesBody`, and `ReleaseFacts`' last two queries. New
+  elsewhere: `Persistence/Release.Behaviour.cs`, `VerificationLink.ToCase`. `IReleaseService` gained get, update and
+  delete, `IVerificationService` list, and each outcome family a `Stale` arm (D29). The three `Pending` stubs are
+  deleted. Port ledger: 40 rows; no `tracker.release` row is `pending`.
+  Proof: build 0 warnings, format clean, `Tcms.Tracker.UnitTests` 361, `ArchitectureTests` 52, `Server.UnitTests` 66,
+  B6's two classes 32/32, with B2–B5's in one run 234/234 (`&Name!~DropDoneFromThePersonalBoardCard`, D17), `check.py`
+  ok. **Branch coverage 82.6% (167/202)** over the touched files. Five rules were broken on purpose and each turned a
+  unit test red.
+  A temporary probe, since removed, ran on .NET: the verification routes with a case that has a result, readiness with a
+  real run, epics and scope added, a roadmap with a dated and a dateless epic, `PATCH`'s clear, duplicate and bad-body
+  answers, delete, and publish, update and delete each losing the version race.
+  **Unverified:** no standing test drives a lost race, the two unique-violation answers, `GET /issues/{key}/test-cases`
+  past its `401`, a roadmap holding an epic or a readiness naming a run; the two spans and the counter were not read in
+  a collector; Q2's classes were not re-run against Java; the image was not rebuilt.
 
 ### B7 — Import sources, the import client, the URL guard and the preview
 
@@ -1114,66 +1143,9 @@ What runs together: nothing. Every task shares one solution and one build tree, 
 | B9 | `be` | `be-dotnet` | B8 | — | ~110k |
 | G1 | `be` | `be-dotnet` | B9 | — | ~120k |
 
-Landed: B1 (2026-12-19), Q1 (2026-12-19), Q2 (2026-12-19), Q3 (2026-12-19), B2 (2026-12-19), B3 (2026-12-19), B4 (2026-12-19), B5 (2026-12-19). Every prompt below is live.
+Landed: B1 (2026-12-19), Q1 (2026-12-19), Q2 (2026-12-19), Q3 (2026-12-19), B2 (2026-12-19), B3 (2026-12-19), B4 (2026-12-19), B5 (2026-12-19), B6 (2026-12-19). Every prompt below is live.
 
 ---
-
-### B6 — Releases, readiness, the roadmap and case verification (be-dotnet, be)
-
-````
-Depends on: B5
-Agent: be-dotnet · Stack: be
-
-You are `be-dotnet`. Task B6 of docs/plans/030-dotnet-port-tracker-and-work.md: releases, their readiness and
-publication, the roadmap, and the issue-to-case verification links.
-
-Read, in this order:
-1. CLAUDE.md, then docs/agent-context/be-dotnet.md.
-2. The plan: §3 (operations B6, the tables read by SQL), §4 (B6's signals), §5, D8, task B6, and "Close-out — every
-   task". B5's As built.
-3. Q2's ReleaseEndpointTests and ReleaseReadinessTests, and the IReleaseService, IReadinessService,
-   IVerificationService declarations.
-4. The Java, as you port each: backend/src/main/java/com/tcms/tracker/release/ (all: ReadinessService, ReleaseService,
-   ReleaseFacts, VerificationService, Release, ReleaseController, RoadmapService, VerificationController,
-   LinkedCaseFacts, VerificationLink, ReadinessController, the views); the unit test ReleaseSortOrderTest.
-
-Deliverable: Q2's two release classes pass on .NET. listReleases, createRelease, getRelease, updateRelease,
-deleteRelease, publishRelease, getReleaseReadiness, getRoadmap, listIssueTestCases, putIssueTestCases,
-listCaseVerifications are ported and off the stub table. IReleaseService, IReadinessService, IVerificationService are
-real. Release answers 409 on a stale lockVersion. Tcms.Tracker.UnitTests ports ReleaseSortOrderTest against
-Tcms.Http.ReleaseSortKey. Spans tracker.release.readiness, tracker.release.publish; metric
-tcms.tracker.releases.published.
-
-Traps:
-- Gate through B2's ProjectScope, never RequirePermission (D10). VerificationLink maps issue_link.
-- Q2 declared the three interfaces in src/Tcms.Tracker/Releases/ with only what its tests call (IReleaseService: list,
-  create, publish): add get, update and delete. Delete their Pending/ stubs; the tests call them inside HostUnitOfWork's
-  open transaction with the caller's userId: join it.
-- A second publish answers the stored releasedAt: the test moves it back a day between the two calls (D20).
-- B5 already ported part of the release package; reuse it, do not port it again (D28): src/Tcms.Tracker/Releases/
-  ReleaseFacts (CasesOfAsync :170 and LastResultsOfAsync :187, with CaseRef and LastResult; add only the :205 and :222
-  queries and their two records), LinkedCaseFacts (registered, with LinkedCases), Persistence.VerificationLink.TestCase,
-  and IssueViews.RefOf(release) for a ReleaseRef. Its ledger rows are done; ReleaseFacts' own row is still pending.
-- ReadinessService (:377, :398, :422), ReleaseFacts (:205, :222), RoadmapService#epicsOf (:126),
-  VerificationService#issueRefsOf (:205) are native SQL kept verbatim with file:line (D8). ReleaseFacts reads
-  execution_fact, which exists whether or not 031 has landed.
-- Scope added after creation reads issue_fact.release_assigned_at (B3's projection), never issue.updated_at.
-- The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the
-  gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
-  wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
-
-Gate (own tests): from backend-dotnet/, `dotnet build Tcms.slnx`, `dotnet format Tcms.slnx --verify-no-changes`,
-`dotnet test tests/Tcms.Tracker.UnitTests`, `dotnet test tests/Tcms.IntegrationTests --filter
-"(FullyQualifiedName~ReleaseEndpoint|FullyQualifiedName~ReleaseReadiness)&TestCategory!~Awaits"`, B2–B5's
-integration filters (green), the coverage floor over the files B6 touched, `uv run scripts/dotnet-port/check.py`. Do
-not run the unfiltered suite.
-Where a filter takes in AgentCloseRefusalTests, add `&Name!~DropDoneFromThePersonalBoardCard` (D17).
-
-Not in B6: imports (B7, B8).
-
-Commit: `feat(dotnet): releases, readiness, roadmap and verification (030 B6)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### B7 — Import sources, the import client, the URL guard and the preview (be-dotnet, be)
 
@@ -1278,6 +1250,10 @@ Traps:
 - B4 left the importer's label seam to you: port LabelService#importLabels and #importAssignment (LabelService.java,
   un-gated, names truncated to LabelRules.MaxName, matched by LabelRules.Taken's case rule, colours cycled) into
   src/Tcms.Tracker/Boards/LabelService.cs (D27).
+- B6 left the importer's release seam to you: port ReleaseService#importRelease (ReleaseService.java:189-206) into
+  src/Tcms.Tracker/Releases/ReleaseService.cs. Un-gated; a version is matched without regard to case
+  (ReleaseRules.Taken's rule) and reused, never renamed or republished; a new name is cut to ReleaseRules.MaxVersion,
+  made by Release.Create and, when the source says released, published by Release.Publish (D29).
 - Issue keys are allocated through Tcms.Project.IProjectKeys, not IDisplayKeys (D23). B2's IssueQueries.ExistingKeysAsync
   and CriteriaColumn are there to reuse; rank is ValueGeneratedOnAdd, so an explicit one is written only when set.
 - Dispatch only after the RUNNING row's transaction commits (ImportRunService.java:54-59).

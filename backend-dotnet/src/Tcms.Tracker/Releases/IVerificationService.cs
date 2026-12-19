@@ -5,6 +5,9 @@ namespace Tcms.Tracker.Releases;
 /// <summary>The Java <c>VerificationService</c>: which test cases verify which issues.</summary>
 public interface IVerificationService
 {
+    /// <summary>The cases the issue is verified by.</summary>
+    Task<TrackerGate<IReadOnlyList<IssueTestCase>>> ListAsync(Guid userId, string key, CancellationToken cancellationToken);
+
     /// <summary>Replaces the whole set of cases the issue is verified by.</summary>
     Task<TrackerGate<VerificationOutcome>> ReplaceAsync(
         Guid userId, string key, IssueTestCasesInput input, CancellationToken cancellationToken);
@@ -24,4 +27,7 @@ public abstract record VerificationOutcome
     public sealed record Invalid(IReadOnlyDictionary<string, IReadOnlyList<string>> Errors) : VerificationOutcome;
 
     public sealed record Replaced(IReadOnlyList<IssueTestCase> Views) : VerificationOutcome;
+
+    /// <summary>Another writer linked the same case to the issue first.</summary>
+    public sealed record Stale : VerificationOutcome;
 }

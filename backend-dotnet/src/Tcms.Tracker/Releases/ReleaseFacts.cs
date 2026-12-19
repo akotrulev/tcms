@@ -9,6 +9,13 @@ internal sealed record CaseRef(Guid Id, string Key, string Title);
 /// <summary>What a case last did, anywhere. A case that never ran has no row, or a row of nulls.</summary>
 internal sealed record LastResult(Guid CaseId, string? StatusKind, DateTime? ExecutedAt, string? ReleaseVersion);
 
+/// <summary>What a case last did against one release version.</summary>
+internal sealed record VersionResult(
+    Guid CaseId, string StatusKind, bool CountsAsPass, DateTime ExecutedAt, Guid RunId, Guid? ExecutedBy);
+
+/// <summary>The run a readiness answer came from.</summary>
+internal sealed record RunRef(Guid RunId, string Name, DateTime ExecutedAt, Guid? ExecutedBy);
+
 /// <summary>
 /// The Java <c>ReleaseFacts</c>: the one place this module names a table it does not own (plan 030 D8). The SQL is the Java's,
 /// each with its <c>file:line</c>; the only changes are the column aliases EF maps by and <c>IN (:ids)</c> written
@@ -59,5 +66,62 @@ internal sealed class ReleaseFacts(TcmsDbContext db)
              WHERE h.case_id = ANY({wanted})
             """).ToListAsync(cancellationToken);
         return rows.ToDictionary(row => row.CaseId);
+    }
+
+    /// <summary>
+    /// The latest result of each case <em>against this version</em>, by case id: readiness is this statement. Matched on the
+    /// version's text, and the latest rather than the best, so a failure nobody re-ran is a failure.
+    /// </summary>
+    public async Task<IReadOnlyDictionary<Guid, VersionResult>> LatestPerCaseForVersionAsync(
+        Guid projectId, string version, IReadOnlyCollection<Guid> caseIds, CancellationToken cancellationToken)
+    {
+        if (caseIds.Count == 0 || string.IsNullOrWhiteSpace(version))
+        {
+            return new Dictionary<Guid, VersionResult>();
+        }
+
+        var wanted = caseIds.ToArray();
+
+        // backend/src/main/java/com/tcms/tracker/release/ReleaseFacts.java:205
+        var rows = await db.Database.SqlQuery<VersionResult>(
+            $"""
+            SELECT DISTINCT ON (f.case_id)
+                   f.case_id AS "CaseId", f.status_kind AS "StatusKind", f.counts_as_pass AS "CountsAsPass",
+                   f.executed_at AS "ExecutedAt", f.run_id AS "RunId", f.executed_by AS "ExecutedBy"
+              FROM execution_fact f
+             WHERE f.project_id = {projectId}
+               AND f.release_version = {version}
+               AND f.executed_at IS NOT NULL
+               AND f.case_id = ANY({wanted})
+             ORDER BY f.case_id, f.executed_at DESC
+            """).ToListAsync(cancellationToken);
+        return rows.ToDictionary(row => row.CaseId);
+    }
+
+    /// <summary>The newest execution of these cases against this version and its run, or null when none has run.</summary>
+    public async Task<RunRef?> LatestRunForVersionAsync(
+        Guid projectId, string version, IReadOnlyCollection<Guid> caseIds, CancellationToken cancellationToken)
+    {
+        if (caseIds.Count == 0 || string.IsNullOrWhiteSpace(version))
+        {
+            return null;
+        }
+
+        var wanted = caseIds.ToArray();
+
+        // backend/src/main/java/com/tcms/tracker/release/ReleaseFacts.java:222
+        var rows = await db.Database.SqlQuery<RunRef>(
+            $"""
+            SELECT f.run_id AS "RunId", r.name AS "Name", f.executed_at AS "ExecutedAt", f.executed_by AS "ExecutedBy"
+              FROM execution_fact f
+              JOIN test_run r ON r.id = f.run_id
+             WHERE f.project_id = {projectId}
+               AND f.release_version = {version}
+               AND f.executed_at IS NOT NULL
+               AND f.case_id = ANY({wanted})
+             ORDER BY f.executed_at DESC
+             LIMIT 1
+            """).ToListAsync(cancellationToken);
+        return rows.Count == 0 ? null : rows[0];
     }
 }

@@ -43,6 +43,7 @@ using Tcms.Tracker.Boards;
 using Tcms.Tracker.Comments;
 using Tcms.Tracker.DocLinks;
 using Tcms.Tracker.Issues;
+using Tcms.Tracker.Releases;
 using Tcms.Tracker.Workflow;
 using Tcms.Work;
 
@@ -155,6 +156,9 @@ public static class TcmsApp
             .MapBoardCardEndpoints()
             .MapBacklogEndpoints()
             .MapRankEndpoints()
+            .MapReleaseEndpoints()
+            .MapReadinessEndpoints()
+            .MapVerificationEndpoints()
             .MapContractStubs(await ContractDocument.LoadEmbeddedAsync(cancellationToken));
         return app;
     }

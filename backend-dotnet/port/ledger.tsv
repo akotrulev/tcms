@@ -2039,55 +2039,55 @@ com.tcms.tracker.imports.SourceStatus	tracker	ported	Tcms.Tracker.Imports.Source
 com.tcms.tracker.imports.SourceType	tracker	ported	Tcms.Tracker.Imports.SourceType	030 Q3
 com.tcms.tracker.imports.SourceVersion	tracker	ported	Tcms.Tracker.Imports.SourceVersion	030 Q3
 com.tcms.tracker.imports.StatusMappingEntry	tracker	generated	Tcms.Http.Contract.StatusMappingEntry	
-com.tcms.tracker.release.CaseVerificationView	tracker	pending		
-com.tcms.tracker.release.IssueRefView	tracker	pending		
-com.tcms.tracker.release.IssueTestCaseView	tracker	pending		
+com.tcms.tracker.release.CaseVerificationView	tracker	generated	Tcms.Http.Contract.CaseVerification	(030 B6)
+com.tcms.tracker.release.IssueRefView	tracker	generated	Tcms.Http.Contract.IssueRef	(030 B6)
+com.tcms.tracker.release.IssueTestCaseView	tracker	generated	Tcms.Http.Contract.IssueTestCase	(030 B6)
 com.tcms.tracker.release.IssueTestCasesInput	tracker	generated	Tcms.Http.Contract.IssueTestCasesInput	
 com.tcms.tracker.release.LinkedCaseFacts	tracker	ported	Tcms.Tracker.Releases.LinkedCaseFacts	(030 B5)
 com.tcms.tracker.release.LinkedCaseFacts.LinkedCases	tracker	ported	Tcms.Tracker.Releases.LinkedCases	(030 B5)
-com.tcms.tracker.release.ReadinessController	tracker	pending		
-com.tcms.tracker.release.ReadinessService	tracker	pending		
-com.tcms.tracker.release.ReadinessService.Core	tracker	pending		
-com.tcms.tracker.release.ReadinessService.ScopeRow	tracker	pending		
-com.tcms.tracker.release.ReadinessSummaryView	tracker	pending		
-com.tcms.tracker.release.ReadinessView	tracker	pending		
+com.tcms.tracker.release.ReadinessController	tracker	ported	Tcms.Tracker.Releases.ReadinessEndpoints	(030 B6)
+com.tcms.tracker.release.ReadinessService	tracker	ported	Tcms.Tracker.Releases.ReadinessService	arithmetic in ReadinessRules (030 B6)
+com.tcms.tracker.release.ReadinessService.Core	tracker	ported	Tcms.Tracker.Releases.ReadinessService	private record Core (030 B6)
+com.tcms.tracker.release.ReadinessService.ScopeRow	tracker	ported	Tcms.Tracker.Releases.ScopeRow	(030 B6)
+com.tcms.tracker.release.ReadinessSummaryView	tracker	generated	Tcms.Http.Contract.ReadinessSummary	(030 B6)
+com.tcms.tracker.release.ReadinessView	tracker	generated	Tcms.Http.Contract.ReleaseReadiness	(030 B6)
 com.tcms.tracker.release.Release	tracker	scaffolded	Tcms.Tracker.Persistence.Release	
-com.tcms.tracker.release.ReleaseBlockerView	tracker	pending		
-com.tcms.tracker.release.ReleaseController	tracker	pending		
-com.tcms.tracker.release.ReleaseFacts	tracker	pending		
+com.tcms.tracker.release.ReleaseBlockerView	tracker	generated	Tcms.Http.Contract.ReleaseBlocker	(030 B6)
+com.tcms.tracker.release.ReleaseController	tracker	ported	Tcms.Tracker.Releases.ReleaseEndpoints	(030 B6)
+com.tcms.tracker.release.ReleaseFacts	tracker	ported	Tcms.Tracker.Releases.ReleaseFacts	(030 B6)
 com.tcms.tracker.release.ReleaseFacts.CaseRef	tracker	ported	Tcms.Tracker.Releases.CaseRef	(030 B5)
 com.tcms.tracker.release.ReleaseFacts.LastResult	tracker	ported	Tcms.Tracker.Releases.LastResult	(030 B5)
-com.tcms.tracker.release.ReleaseFacts.VersionResult	tracker	pending		
-com.tcms.tracker.release.ReleaseFacts.RunRef	tracker	pending		
+com.tcms.tracker.release.ReleaseFacts.VersionResult	tracker	ported	Tcms.Tracker.Releases.VersionResult	(030 B6)
+com.tcms.tracker.release.ReleaseFacts.RunRef	tracker	ported	Tcms.Tracker.Releases.RunRef	(030 B6)
 com.tcms.tracker.release.ReleaseInput	tracker	generated	Tcms.Http.Contract.ReleaseInput	
-com.tcms.tracker.release.ReleaseRefView	tracker	pending		
-com.tcms.tracker.release.ReleaseRepository	tracker	pending		
-com.tcms.tracker.release.ReleaseService	tracker	pending		
-com.tcms.tracker.release.ReleaseService.Outcome	tracker	pending		
-com.tcms.tracker.release.ReleaseService.Outcome.Invalid	tracker	pending		
-com.tcms.tracker.release.ReleaseService.Outcome.Duplicate	tracker	pending		
-com.tcms.tracker.release.ReleaseService.Outcome.Written	tracker	pending		
-com.tcms.tracker.release.ReleaseService.Outcome.Deleted	tracker	pending		
-com.tcms.tracker.release.ReleaseStatus	tracker	pending		
-com.tcms.tracker.release.ReleaseStoriesView	tracker	pending		
-com.tcms.tracker.release.ReleaseSummaryView	tracker	pending		
-com.tcms.tracker.release.ReleaseTestsView	tracker	pending		
+com.tcms.tracker.release.ReleaseRefView	tracker	generated	Tcms.Http.Contract.ReleaseRef	(030 B6)
+com.tcms.tracker.release.ReleaseRepository	tracker	ported	Tcms.Tracker.Releases.ReleaseQueries	(030 B6)
+com.tcms.tracker.release.ReleaseService	tracker	ported	Tcms.Tracker.Releases.ReleaseService	importRelease is B8 (030 B6)
+com.tcms.tracker.release.ReleaseService.Outcome	tracker	ported	Tcms.Tracker.Releases.ReleaseOutcome	(030 B6)
+com.tcms.tracker.release.ReleaseService.Outcome.Invalid	tracker	ported	Tcms.Tracker.Releases.ReleaseOutcome.Invalid	(030 B6)
+com.tcms.tracker.release.ReleaseService.Outcome.Duplicate	tracker	ported	Tcms.Tracker.Releases.ReleaseOutcome.Duplicate	(030 B6)
+com.tcms.tracker.release.ReleaseService.Outcome.Written	tracker	ported	Tcms.Tracker.Releases.ReleaseOutcome.Written	(030 B6)
+com.tcms.tracker.release.ReleaseService.Outcome.Deleted	tracker	ported	Tcms.Tracker.Releases.ReleaseOutcome.Deleted	(030 B6)
+com.tcms.tracker.release.ReleaseStatus	tracker	generated	Tcms.Http.Contract.ReleaseStatus	(030 B6)
+com.tcms.tracker.release.ReleaseStoriesView	tracker	generated	Tcms.Http.Contract.ReleaseStories	(030 B6)
+com.tcms.tracker.release.ReleaseSummaryView	tracker	generated	Tcms.Http.Contract.ReleaseSummary	(030 B6)
+com.tcms.tracker.release.ReleaseTestsView	tracker	generated	Tcms.Http.Contract.ReleaseTests	(030 B6)
 com.tcms.tracker.release.ReleaseUpdate	tracker	generated	Tcms.Http.Contract.ReleaseUpdate	
-com.tcms.tracker.release.ReleaseVerdict	tracker	pending		
-com.tcms.tracker.release.ReleaseView	tracker	pending		
-com.tcms.tracker.release.RoadmapEpicView	tracker	pending		
-com.tcms.tracker.release.RoadmapReleaseView	tracker	pending		
-com.tcms.tracker.release.RoadmapService	tracker	pending		
-com.tcms.tracker.release.RoadmapService.EpicRow	tracker	pending		
-com.tcms.tracker.release.RoadmapView	tracker	pending		
-com.tcms.tracker.release.VerificationController	tracker	pending		
+com.tcms.tracker.release.ReleaseVerdict	tracker	generated	Tcms.Http.Contract.ReleaseVerdict	(030 B6)
+com.tcms.tracker.release.ReleaseView	tracker	generated	Tcms.Http.Contract.Release	(030 B6)
+com.tcms.tracker.release.RoadmapEpicView	tracker	generated	Tcms.Http.Contract.RoadmapEpic	(030 B6)
+com.tcms.tracker.release.RoadmapReleaseView	tracker	generated	Tcms.Http.Contract.RoadmapRelease	(030 B6)
+com.tcms.tracker.release.RoadmapService	tracker	ported	Tcms.Tracker.Releases.RoadmapService	lanes in RoadmapLanes (030 B6)
+com.tcms.tracker.release.RoadmapService.EpicRow	tracker	ported	Tcms.Tracker.Releases.EpicRow	(030 B6)
+com.tcms.tracker.release.RoadmapView	tracker	generated	Tcms.Http.Contract.Roadmap	(030 B6)
+com.tcms.tracker.release.VerificationController	tracker	ported	Tcms.Tracker.Releases.VerificationEndpoints	(030 B6)
 com.tcms.tracker.release.VerificationLink	tracker	scaffolded	Tcms.Tracker.Persistence.VerificationLink	
 com.tcms.tracker.release.VerificationLinkId	tracker	dropped		EF composite key
-com.tcms.tracker.release.VerificationLinkRepository	tracker	pending		
-com.tcms.tracker.release.VerificationService	tracker	pending		
-com.tcms.tracker.release.VerificationService.Outcome	tracker	pending		
-com.tcms.tracker.release.VerificationService.Outcome.Invalid	tracker	pending		
-com.tcms.tracker.release.VerificationService.Outcome.Replaced	tracker	pending		
+com.tcms.tracker.release.VerificationLinkRepository	tracker	ported	Tcms.Tracker.Releases.VerificationService	LINQ (030 B6)
+com.tcms.tracker.release.VerificationService	tracker	ported	Tcms.Tracker.Releases.VerificationService	(030 B6)
+com.tcms.tracker.release.VerificationService.Outcome	tracker	ported	Tcms.Tracker.Releases.VerificationOutcome	(030 B6)
+com.tcms.tracker.release.VerificationService.Outcome.Invalid	tracker	ported	Tcms.Tracker.Releases.VerificationOutcome.Invalid	(030 B6)
+com.tcms.tracker.release.VerificationService.Outcome.Replaced	tracker	ported	Tcms.Tracker.Releases.VerificationOutcome.Replaced	(030 B6)
 com.tcms.work.AnnotationController	work	pending		
 com.tcms.work.BoardCardView	work	pending		
 com.tcms.work.BoardController	work	pending		
@@ -2960,7 +2960,7 @@ com.tcms.tracker.imports.ImportWriterTest	tracker	ported	Tcms.IntegrationTests.T
 com.tcms.tracker.imports.JiraImportSourceTest	tracker	pending		
 com.tcms.tracker.release.ReleaseEndpointTest	tracker	ported	Tcms.IntegrationTests.Tracker.ReleaseEndpointTests	
 com.tcms.tracker.release.ReleaseReadinessTest	tracker	ported	Tcms.IntegrationTests.Tracker.ReleaseReadinessTests	
-com.tcms.tracker.release.ReleaseSortOrderTest	tracker	pending		
+com.tcms.tracker.release.ReleaseSortOrderTest	tracker	ported	Tcms.Tracker.UnitTests.Releases.ReleaseSortOrderTests	(030 B6)
 com.tcms.work.BoardCompositionTest	work	ported	Tcms.IntegrationTests.Work.BoardCompositionTests	
 com.tcms.work.BoardEndpointTest	work	ported	Tcms.IntegrationTests.Work.BoardEndpointTests	
 com.tcms.work.BoardEndpointTest.Shape	work	ported	Tcms.IntegrationTests.Work.BoardEndpointTests.Shape	
