@@ -123,19 +123,38 @@ deletes the Java tree and renames `backend-dotnet/` to `backend/` (plan 025 §3,
 ```bash
 cd backend
 dotnet build Tcms.slnx && dotnet format Tcms.slnx --verify-no-changes    # warnings are errors
-dotnet test tests/Tcms.Storage.UnitTests                                 # one project per call (MSB1008)
-dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Acceptance.Media."
+dotnet test --no-build tests/Tcms.Storage.UnitTests                      # one project per call (MSB1008)
+dotnet test --no-build tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Acceptance.Media."
 (cd ../frontend && npm ci && npm run build && npm run lint && npx vitest run src/components)
 (cd ../packages && npm ci && npm run build && npx vitest run --root cli src/writes.test.ts)
 ```
 
 One gate runs at a time; this plan runs sequentially.
 
+**The inner loop (2026-12-20, D14).** Inside a task, each edit is checked by the narrowest command
+that can fail on it, and the task's `Gate:` runs once, whole, at close (`engineering:quality-constraints`
+→ "The inner loop", and its `references/inner-loop.md`):
+
+- **.NET:** `dotnet build Tcms.slnx` once, then `dotnet test --no-build tests/<Project> --filter
+  "FullyQualifiedName~<Class>"` for the class being changed. A `dotnet test` without `--no-build`
+  builds again, which is why every gate in this plan passes it after its build.
+- **TypeScript:** `npx vitest related --run <changed source files>` from the workspace being changed
+  (in `packages/`, with `--root client`, `--root cli` or `--root mcp`).
+- **At close:** the task's `Gate:` exactly as written — whole-solution `dotnet format
+  --verify-no-changes`, the filtered suites, the coverage floor. A scoped run never stands in for it.
+- **Output goes to a log file, read by its tail, never into a pipe:**
+  `dotnet build Tcms.slnx > /tmp/035-<id>-build.log 2>&1; tail -40 /tmp/035-<id>-build.log`. MSBuild
+  leaves its worker nodes running for reuse, they inherit the pipe, and `dotnet build … | tail` never
+  returns.
+- **Integration tests stay filtered by namespace** (`--filter "FullyQualifiedName~…"`), not by the
+  `[Category("<area>")]` tag the reference prefers: the suite's fixtures carry no NUnit categories, and
+  tagging them is not this plan's work.
+
 **Coverage floor.** .NET: coverlet and reportgenerator, already in the solution (plan 025 §4), ≥ 80% of
 branches over the task's changed files:
 
 ```bash
-dotnet test tests/Tcms.Storage.UnitTests --collect:"XPlat Code Coverage" --results-directory TestResults
+dotnet test --no-build tests/Tcms.Storage.UnitTests --collect:"XPlat Code Coverage" --results-directory TestResults
 dotnet tool run reportgenerator -reports:"TestResults/*/coverage.cobertura.xml" \
   -targetdir:TestResults/coverage -reporttypes:"TextSummary" -filefilters:"+*FilesystemAttachmentStore.cs;+*FilesystemDiskSpace.cs"
 #   → "Branch coverage" in TestResults/coverage/Summary.txt
@@ -223,6 +242,17 @@ the spec, the rules of §2 as behaviour, the contract, the proxy and the TypeScr
 plan waits for plan 033 and plan 034, and names .NET files by the class names the port kept, which
 each backend task confirms against the tree before it edits.
 
+**D14 (2026-12-20) — Tasks iterate on the inner loop; every gate builds once and tests with
+`--no-build`.** The engineering rules gained an inner loop on 2026-12-19 (skills-library `0d276bd`,
+`engineering:quality-constraints`): scoped build and tests while iterating, the whole gate once at close,
+long output to a log file. This plan predates it: its prompts named only the close-out gate, every
+`dotnet test` after `dotnet build Tcms.slnx` built the solution again, and nothing kept `dotnet` output
+out of a pipe, where MSBuild's worker nodes hang it. Now each code prompt carries an "Inner loop"
+paragraph, every `dotnet test` in a gate takes `--no-build`.
+Kept: what each gate runs and filters, including whole-solution `dotnet format --verify-no-changes`
+once per task — a task's gate is its close. Not adopted: the reference's `[Category("<area>")]`
+filters; integration filters stay by namespace (§4). Cost: none to what the gates cover.
+
 ## Answered questions (2026-12-12)
 
 The interview's answers are in the spec's `## Decisions from the interview`. None arose while writing
@@ -302,9 +332,9 @@ three changed ones return `attachments: []`.
 3k; scaffold output and `ContractModels.g.cs` (diff stat only) 3k; one test created 2k; ERD row 1.5k.
 Read-back 10k. Churn ×1.2.
 **Gate: own tests** — `cd backend && dotnet run --project tools/Tcms.ContractGen && dotnet build Tcms.slnx && dotnet format Tcms.slnx --verify-no-changes`,
-`dotnet test tests/Tcms.ContractGen.Tests`, `dotnet test tests/Tcms.Storage.UnitTests`,
-`dotnet test tests/Tcms.Server.UnitTests --filter "FullyQualifiedName~ContractRouteTable"`,
-`dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Schema.SchemaConventionTests|FullyQualifiedName~.Schema.SchemaModelTests|FullyQualifiedName~.Tenancy.|FullyQualifiedName~.Repository.CaseAttachmentEndpointTests"`,
+`dotnet test --no-build tests/Tcms.ContractGen.Tests`, `dotnet test --no-build tests/Tcms.Storage.UnitTests`,
+`dotnet test --no-build tests/Tcms.Server.UnitTests --filter "FullyQualifiedName~ContractRouteTable"`,
+`dotnet test --no-build tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Schema.SchemaConventionTests|FullyQualifiedName~.Schema.SchemaModelTests|FullyQualifiedName~.Tenancy.|FullyQualifiedName~.Repository.CaseAttachmentEndpointTests"`,
 then the floor over `Attachment.Behaviour.cs`, `AttachmentOwner`, `StorageOptions` and its validator. Do
 not run the unfiltered suite.
 
@@ -380,7 +410,7 @@ which is green and recorded so.
 `## API surface` 12k; plan §2 3k. The harness (`Harness/TcmsAppFactory.cs`, `ApiClient.cs`, `Seed.cs`),
 `CaseAttachmentEndpointTests`, `CommentEndpointTests` as patterns ~20k. Eight classes created 16k; one
 shared fixture 2k. Read-back 10k. Churn ×1.2.
-**Gate: own tests** — `cd backend && dotnet build Tcms.slnx && dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Acceptance.Media."`;
+**Gate: own tests** — `cd backend && dotnet build Tcms.slnx && dotnet test --no-build tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Acceptance.Media."`;
 every test runs and fails for its recorded reason. Red on a compile error, a wrong URL or a `404` from
 a wrong path is a wiring defect to fix here.
 
@@ -412,8 +442,8 @@ services ~20k. `IDiskSpace`, `FilesystemDiskSpace`, `StorageUsage` created 6k; s
 `BlobUpload` modified 4.5k; four services modified 6k; endpoints created 2k; three unit tests 6k.
 Read-back 10k. Churn ×1.2. **Split point if over:** the four calling services move to the start of B3.
 **Gate: own tests** — `cd backend && dotnet build Tcms.slnx && dotnet format Tcms.slnx --verify-no-changes`,
-`for p in Storage Repository Execution Documentation Provisioning Identity; do dotnet test tests/Tcms.$p.UnitTests || break; done`,
-`dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Storage.|FullyQualifiedName~.Repository.CaseAttachment|FullyQualifiedName~.Repository.CaseClone|FullyQualifiedName~.Documentation.DocPageAttachment|FullyQualifiedName~.Documentation.ArtifactFile|FullyQualifiedName~.Execution.|FullyQualifiedName~.Provisioning.ExportCompany|FullyQualifiedName~.Identity.|FullyQualifiedName~.Acceptance.Media.LimitAndDisk|FullyQualifiedName~.Acceptance.Media.StorageUsage"`,
+`for p in Storage Repository Execution Documentation Provisioning Identity; do dotnet test --no-build tests/Tcms.$p.UnitTests || break; done`,
+`dotnet test --no-build tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Storage.|FullyQualifiedName~.Repository.CaseAttachment|FullyQualifiedName~.Repository.CaseClone|FullyQualifiedName~.Documentation.DocPageAttachment|FullyQualifiedName~.Documentation.ArtifactFile|FullyQualifiedName~.Execution.|FullyQualifiedName~.Provisioning.ExportCompany|FullyQualifiedName~.Identity.|FullyQualifiedName~.Acceptance.Media.LimitAndDisk|FullyQualifiedName~.Acceptance.Media.StorageUsage"`,
 then the floor over `src/Tcms.Storage` and `StorageUsageEndpoints`.
 
 - `PutStreamAsync(string key, Stream content, CancellationToken)` → `StoredBlob` facts: temp file in
@@ -445,8 +475,8 @@ attachment endpoints and service as pattern ~25k. Five classes created 12k; two 
 four unit tests 8k (`MarkdownReferencesTests`, `DraftSweeperTests`, `IssueAttachmentServiceTests`,
 `ContentDispositionTests`). Read-back 10k. Churn ×1.2.
 **Gate: own tests** — `cd backend && dotnet build Tcms.slnx && dotnet format Tcms.slnx --verify-no-changes`,
-`dotnet test tests/Tcms.Tracker.UnitTests`, `dotnet test tests/Tcms.ArchitectureTests`,
-`dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Tracker.|FullyQualifiedName~.Acceptance.Media.IssueFiles|FullyQualifiedName~.Acceptance.Media.SafeServing|FullyQualifiedName~.Acceptance.Media.FileRemoval|FullyQualifiedName~.Acceptance.Media.FileIsolation|FullyQualifiedName~.Acceptance.Media.LimitAndDisk"`,
+`dotnet test --no-build tests/Tcms.Tracker.UnitTests`, `dotnet test --no-build tests/Tcms.ArchitectureTests`,
+`dotnet test --no-build tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Tracker.|FullyQualifiedName~.Acceptance.Media.IssueFiles|FullyQualifiedName~.Acceptance.Media.SafeServing|FullyQualifiedName~.Acceptance.Media.FileRemoval|FullyQualifiedName~.Acceptance.Media.FileIsolation|FullyQualifiedName~.Acceptance.Media.LimitAndDisk"`,
 then the floor over the five new classes.
 
 - Range: serve with `Results.File(…, enableRangeProcessing: true)`, which answers `206` and `416`
@@ -471,9 +501,9 @@ spec `## Components`, `## Error handling` 4k. The API-token authentication handl
 `UploadLinkService`, `UploadLinkEndpoints` created 6k; comment service and endpoints modified 3k; three
 unit tests 6k. Read-back 10k. Churn ×1.2.
 **Gate: own tests** — `cd backend && dotnet build Tcms.slnx && dotnet format Tcms.slnx --verify-no-changes`,
-`for p in Tracker Auth Tenancy; do dotnet test tests/Tcms.$p.UnitTests || break; done`,
-`dotnet test tests/Tcms.Server.UnitTests --filter "FullyQualifiedName~ContractRouteTable"`,
-`dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Tracker.|FullyQualifiedName~.Auth.|FullyQualifiedName~.Tenancy.|FullyQualifiedName~.Acceptance.Media."`,
+`for p in Tracker Auth Tenancy; do dotnet test --no-build tests/Tcms.$p.UnitTests || break; done`,
+`dotnet test --no-build tests/Tcms.Server.UnitTests --filter "FullyQualifiedName~ContractRouteTable"`,
+`dotnet test --no-build tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Tracker.|FullyQualifiedName~.Auth.|FullyQualifiedName~.Tenancy.|FullyQualifiedName~.Acceptance.Media."`,
 then the floor over `UploadLink*` and the comment changes.
 
 - The `PUT` is `AllowAnonymous()` and enters the company the way the API-token path does after its
@@ -564,7 +594,7 @@ TD1's Definition of Done 3k. Gate output and the fix loop (12k + 2k × 12) 36k. 
 
 ```bash
 cd backend && dotnet build Tcms.slnx && dotnet format Tcms.slnx --verify-no-changes
-for p in tests/*/; do dotnet test "$p" --collect:"XPlat Code Coverage" --results-directory TestResults || break; done
+for p in tests/*/; do dotnet test --no-build "$p" --collect:"XPlat Code Coverage" --results-directory TestResults || break; done
 dotnet tool run reportgenerator -reports:"TestResults/*/coverage.cobertura.xml" -targetdir:TestResults/coverage -reporttypes:"TextSummary" \
   -filefilters:"$(git diff --name-only "$(git log --diff-filter=A --format=%h -1 -- ../docs/plans/035-media-on-issues-and-comments.md)" HEAD -- src | sed 's#.*/#+*#' | paste -sd';' -)"
 cd ..
@@ -707,6 +737,10 @@ Traps:
 
 Not in C1: server code (B1–B4), call sites (T1, FE1, FE2).
 
+Inner loop, while you iterate (plan §4, D14): run only the tests that cover what you changed —
+`npx vitest related --root <client|cli|mcp> --run <changed source files>` from packages/. The build,
+lint and the gate below run once, at close; a scoped run never stands in for the gate.
+
 Gate:
   (cd packages && npm ci && npm run build -w @tcms/client && npx vitest run --root client src/test/contractPairing.test.ts src/test/shapesContract.test.ts src/test/citedFiles.test.ts)
 Do not run the unfiltered suites.
@@ -797,12 +831,19 @@ Traps:
 Not in B1: streaming and the disk floor (B2); claiming, serving, sweeping (B3); comment edit and links
 (B4).
 
+Inner loop, while you iterate (plan §4, D14) — build, then run only the class you are changing:
+  dotnet build Tcms.slnx > /tmp/035-B1-build.log 2>&1; tail -40 /tmp/035-B1-build.log
+  dotnet test --no-build tests/<Project> --filter "FullyQualifiedName~<Class>" > /tmp/035-B1-test.log 2>&1; tail -60 /tmp/035-B1-test.log
+`dotnet format` and the gate below run once, at close; a scoped run never stands in for the gate.
+Every dotnet command's output, the gate's included, goes to a log file read by its tail — never
+`| tail`: MSBuild's worker nodes inherit the pipe and the command never returns.
+
 Gate:
   cd backend && dotnet run --project tools/Tcms.ContractGen && dotnet build Tcms.slnx && dotnet format Tcms.slnx --verify-no-changes
-  dotnet test tests/Tcms.ContractGen.Tests
-  dotnet test tests/Tcms.Storage.UnitTests
-  dotnet test tests/Tcms.Server.UnitTests --filter "FullyQualifiedName~ContractRouteTable"
-  dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Schema.SchemaConventionTests|FullyQualifiedName~.Schema.SchemaModelTests|FullyQualifiedName~.Tenancy.|FullyQualifiedName~.Repository.CaseAttachmentEndpointTests"
+  dotnet test --no-build tests/Tcms.ContractGen.Tests
+  dotnet test --no-build tests/Tcms.Storage.UnitTests
+  dotnet test --no-build tests/Tcms.Server.UnitTests --filter "FullyQualifiedName~ContractRouteTable"
+  dotnet test --no-build tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Schema.SchemaConventionTests|FullyQualifiedName~.Schema.SchemaModelTests|FullyQualifiedName~.Tenancy.|FullyQualifiedName~.Repository.CaseAttachmentEndpointTests"
 Then the branch floor over the hand-written C# you changed (plan §4). Do not run the unfiltered suite.
 
 Commit: `feat(storage): issue and comment owners, V17–V18, 100 MB limits (035 B1)`.
@@ -909,9 +950,16 @@ Traps:
 Not in Q1: UI tests (FE1, FE2), package tests (T1), fixing what the tests find. From here, these tests
 are read-only to every later task except G1.
 
+Inner loop, while you iterate (plan §4, D14) — build, then run only the class you are changing:
+  dotnet build Tcms.slnx > /tmp/035-Q1-build.log 2>&1; tail -40 /tmp/035-Q1-build.log
+  dotnet test --no-build tests/<Project> --filter "FullyQualifiedName~<Class>" > /tmp/035-Q1-test.log 2>&1; tail -60 /tmp/035-Q1-test.log
+`dotnet format` and the gate below run once, at close; a scoped run never stands in for the gate.
+Every dotnet command's output, the gate's included, goes to a log file read by its tail — never
+`| tail`: MSBuild's worker nodes inherit the pipe and the command never returns.
+
 Gate:
   cd backend && dotnet build Tcms.slnx
-  dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Acceptance.Media."
+  dotnet test --no-build tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Acceptance.Media."
 Every test must run and fail for its recorded reason; record the reasons under As built.
 
 Commit: `test(acceptance): media on issues and comments, red (035 Q1)`.
@@ -956,10 +1004,17 @@ Traps:
 
 Not in B2: anything issue-shaped (B3, B4).
 
+Inner loop, while you iterate (plan §4, D14) — build, then run only the class you are changing:
+  dotnet build Tcms.slnx > /tmp/035-B2-build.log 2>&1; tail -40 /tmp/035-B2-build.log
+  dotnet test --no-build tests/<Project> --filter "FullyQualifiedName~<Class>" > /tmp/035-B2-test.log 2>&1; tail -60 /tmp/035-B2-test.log
+`dotnet format` and the gate below run once, at close; a scoped run never stands in for the gate.
+Every dotnet command's output, the gate's included, goes to a log file read by its tail — never
+`| tail`: MSBuild's worker nodes inherit the pipe and the command never returns.
+
 Gate:
   cd backend && dotnet build Tcms.slnx && dotnet format Tcms.slnx --verify-no-changes
-  for p in Storage Repository Execution Documentation Provisioning Identity; do dotnet test tests/Tcms.$p.UnitTests || break; done
-  dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Storage.|FullyQualifiedName~.Repository.CaseAttachment|FullyQualifiedName~.Repository.CaseClone|FullyQualifiedName~.Documentation.DocPageAttachment|FullyQualifiedName~.Documentation.ArtifactFile|FullyQualifiedName~.Execution.|FullyQualifiedName~.Provisioning.ExportCompany|FullyQualifiedName~.Identity.|FullyQualifiedName~.Acceptance.Media.LimitAndDisk|FullyQualifiedName~.Acceptance.Media.StorageUsage"
+  for p in Storage Repository Execution Documentation Provisioning Identity; do dotnet test --no-build tests/Tcms.$p.UnitTests || break; done
+  dotnet test --no-build tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Storage.|FullyQualifiedName~.Repository.CaseAttachment|FullyQualifiedName~.Repository.CaseClone|FullyQualifiedName~.Documentation.DocPageAttachment|FullyQualifiedName~.Documentation.ArtifactFile|FullyQualifiedName~.Execution.|FullyQualifiedName~.Provisioning.ExportCompany|FullyQualifiedName~.Identity.|FullyQualifiedName~.Acceptance.Media.LimitAndDisk|FullyQualifiedName~.Acceptance.Media.StorageUsage"
 Then the branch floor over src/Tcms.Storage and StorageUsageEndpoints (plan §4). Do not run the
 unfiltered suite.
 
@@ -1014,11 +1069,18 @@ Traps:
 
 Not in B3: comment edit and delete, upload links (B4).
 
+Inner loop, while you iterate (plan §4, D14) — build, then run only the class you are changing:
+  dotnet build Tcms.slnx > /tmp/035-B3-build.log 2>&1; tail -40 /tmp/035-B3-build.log
+  dotnet test --no-build tests/<Project> --filter "FullyQualifiedName~<Class>" > /tmp/035-B3-test.log 2>&1; tail -60 /tmp/035-B3-test.log
+`dotnet format` and the gate below run once, at close; a scoped run never stands in for the gate.
+Every dotnet command's output, the gate's included, goes to a log file read by its tail — never
+`| tail`: MSBuild's worker nodes inherit the pipe and the command never returns.
+
 Gate:
   cd backend && dotnet build Tcms.slnx && dotnet format Tcms.slnx --verify-no-changes
-  dotnet test tests/Tcms.Tracker.UnitTests
-  dotnet test tests/Tcms.ArchitectureTests
-  dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Tracker.|FullyQualifiedName~.Acceptance.Media.IssueFiles|FullyQualifiedName~.Acceptance.Media.SafeServing|FullyQualifiedName~.Acceptance.Media.FileRemoval|FullyQualifiedName~.Acceptance.Media.FileIsolation|FullyQualifiedName~.Acceptance.Media.LimitAndDisk"
+  dotnet test --no-build tests/Tcms.Tracker.UnitTests
+  dotnet test --no-build tests/Tcms.ArchitectureTests
+  dotnet test --no-build tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Tracker.|FullyQualifiedName~.Acceptance.Media.IssueFiles|FullyQualifiedName~.Acceptance.Media.SafeServing|FullyQualifiedName~.Acceptance.Media.FileRemoval|FullyQualifiedName~.Acceptance.Media.FileIsolation|FullyQualifiedName~.Acceptance.Media.LimitAndDisk"
 Then the branch floor over the five new classes (plan §4). Do not run the unfiltered suite.
 
 Commit: `feat(tracker): files on issues and comments (035 B3)`.
@@ -1069,11 +1131,18 @@ Traps:
 
 Not in B4: CLI and MCP (T1).
 
+Inner loop, while you iterate (plan §4, D14) — build, then run only the class you are changing:
+  dotnet build Tcms.slnx > /tmp/035-B4-build.log 2>&1; tail -40 /tmp/035-B4-build.log
+  dotnet test --no-build tests/<Project> --filter "FullyQualifiedName~<Class>" > /tmp/035-B4-test.log 2>&1; tail -60 /tmp/035-B4-test.log
+`dotnet format` and the gate below run once, at close; a scoped run never stands in for the gate.
+Every dotnet command's output, the gate's included, goes to a log file read by its tail — never
+`| tail`: MSBuild's worker nodes inherit the pipe and the command never returns.
+
 Gate:
   cd backend && dotnet build Tcms.slnx && dotnet format Tcms.slnx --verify-no-changes
-  for p in Tracker Auth Tenancy; do dotnet test tests/Tcms.$p.UnitTests || break; done
-  dotnet test tests/Tcms.Server.UnitTests --filter "FullyQualifiedName~ContractRouteTable"
-  dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Tracker.|FullyQualifiedName~.Auth.|FullyQualifiedName~.Tenancy.|FullyQualifiedName~.Acceptance.Media."
+  for p in Tracker Auth Tenancy; do dotnet test --no-build tests/Tcms.$p.UnitTests || break; done
+  dotnet test --no-build tests/Tcms.Server.UnitTests --filter "FullyQualifiedName~ContractRouteTable"
+  dotnet test --no-build tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Tracker.|FullyQualifiedName~.Auth.|FullyQualifiedName~.Tenancy.|FullyQualifiedName~.Acceptance.Media."
 Then the branch floor over UploadLink* and the comment changes (plan §4). Do not run the unfiltered
 suite.
 
@@ -1112,6 +1181,10 @@ Traps:
 - Delete tools keep the consent prompt.
 
 Not in T1: the web app.
+
+Inner loop, while you iterate (plan §4, D14): run only the tests that cover what you changed —
+`npx vitest related --root <client|cli|mcp> --run <changed source files>` from packages/. The build,
+lint and the gate below run once, at close; a scoped run never stands in for the gate.
 
 Gate:
   (cd packages && npm ci && npm run build && npm run lint --workspaces && npx vitest run --root cli src/writes.test.ts src/writeConformance.test.ts && npx vitest run --root mcp src/writes.test.ts src/writeConformance.test.ts src/reads.test.ts src/http.test.ts)
@@ -1153,6 +1226,10 @@ Traps:
 
 Not in FE1: comments and the Storage page (FE2).
 
+Inner loop, while you iterate (plan §4, D14): run only the tests that cover what you changed —
+`npx vitest related --run <changed source files>` from frontend/. `npm run build`, lint and the gate
+below run once, at close; a scoped run never stands in for the gate.
+
 Gate:
   (cd frontend && npm ci && npm run build && npm run lint && npx vitest run src/components src/features/tracker src/api)
 Then the ≥ 80% branch floor over the four components.
@@ -1193,6 +1270,10 @@ Traps:
 
 Not in FE2: changes to FE1's components beyond using them.
 
+Inner loop, while you iterate (plan §4, D14): run only the tests that cover what you changed —
+`npx vitest related --run <changed source files>` from frontend/. `npm run build`, lint and the gate
+below run once, at close; a scoped run never stands in for the gate.
+
 Gate:
   (cd frontend && npm run build && npm run lint && npx vitest run src/features/tracker src/features/admin src/app src/components)
 Then the ≥ 80% branch floor over the changed files.
@@ -1223,9 +1304,16 @@ Read, in this order:
 3. docs/test-plans/035-media-on-issues-and-comments.md — the Definition of Done.
 4. Each landed task's As built notes in the plan.
 
+Output (plan §4, D14): the gate builds the solution once and runs each test project with
+--no-build. Send every dotnet command's output to a log file and read its tail —
+`… > /tmp/035-G1-<step>.log 2>&1; tail -60 /tmp/035-G1-<step>.log` — never `| tail`: MSBuild's worker nodes
+inherit the pipe and the command never returns. In the fix loop, reproduce with
+`dotnet test --no-build tests/<Project> --filter "FullyQualifiedName~<Class>"` after a build, or
+`npx vitest related --run <file>`.
+
 Gate, in this order:
   cd backend && dotnet build Tcms.slnx && dotnet format Tcms.slnx --verify-no-changes
-  for p in tests/*/; do dotnet test "$p" --collect:"XPlat Code Coverage" --results-directory TestResults || break; done
+  for p in tests/*/; do dotnet test --no-build "$p" --collect:"XPlat Code Coverage" --results-directory TestResults || break; done
   dotnet tool run reportgenerator -reports:"TestResults/*/coverage.cobertura.xml" -targetdir:TestResults/coverage -reporttypes:"TextSummary" -filefilters:"$(git diff --name-only "$(git log --diff-filter=A --format=%h -1 -- ../docs/plans/035-media-on-issues-and-comments.md)" HEAD -- src | sed 's#.*/#+*#' | paste -sd';' -)"
   cd ..
   (cd packages && npm ci && npm run build && npm run lint --workspaces && npm run test:run --workspaces && npm run pack:release -- --version 0.0.0 --out /tmp/rel035)
