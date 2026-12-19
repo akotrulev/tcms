@@ -1980,28 +1980,28 @@ com.tcms.tracker.board.RankService.Outcome.Placed	tracker	ported	Tcms.Tracker.Bo
 com.tcms.tracker.board.SwimlaneBy	tracker	generated	Tcms.Http.Contract.SwimlaneBy	(030 B4)
 com.tcms.tracker.board.WipBreachView	tracker	generated	Tcms.Http.Contract.WipBreach	(030 B5)
 com.tcms.tracker.imports.AppliedStatusMappingView	tracker	pending		
-com.tcms.tracker.imports.AzureDevOpsImportSource	tracker	pending		
-com.tcms.tracker.imports.AzureDevOpsImportSource.FieldMeta	tracker	pending		
-com.tcms.tracker.imports.DroppedFieldView	tracker	pending		
-com.tcms.tracker.imports.DroppedFields	tracker	pending		
-com.tcms.tracker.imports.ImportBlockerKind	tracker	pending		
-com.tcms.tracker.imports.ImportBlockerView	tracker	pending		
+com.tcms.tracker.imports.AzureDevOpsImportSource	tracker	ported	Tcms.Tracker.Imports.AzureDevOpsImportSource	(030 B7)
+com.tcms.tracker.imports.AzureDevOpsImportSource.FieldMeta	tracker	ported	Tcms.Tracker.Imports.SourceFieldMeta	shared with Jira (030 B7)
+com.tcms.tracker.imports.DroppedFieldView	tracker	generated	Tcms.Http.Contract.DroppedField	(030 B7)
+com.tcms.tracker.imports.DroppedFields	tracker	ported	Tcms.Tracker.Imports.DroppedFields	(030 B7)
+com.tcms.tracker.imports.ImportBlockerKind	tracker	generated	Tcms.Http.Contract.ImportBlockerKind	(030 B7)
+com.tcms.tracker.imports.ImportBlockerView	tracker	generated	Tcms.Http.Contract.ImportBlocker	(030 B7)
 com.tcms.tracker.imports.ImportConnection	tracker	generated	Tcms.Http.Contract.ImportConnection	
 com.tcms.tracker.imports.ImportController	tracker	pending		
 com.tcms.tracker.imports.ImportCounts	tracker	pending		
 com.tcms.tracker.imports.ImportDispatch	tracker	pending		
 com.tcms.tracker.imports.ImportDroppedField	tracker	scaffolded	Tcms.Tracker.Persistence.ImportDroppedField	
 com.tcms.tracker.imports.ImportDroppedFieldRepository	tracker	pending		
-com.tcms.tracker.imports.ImportHttp	tracker	pending		
+com.tcms.tracker.imports.ImportHttp	tracker	ported	Tcms.Tracker.Imports.ImportHttp	(030 B7)
 com.tcms.tracker.imports.ImportInput	tracker	generated	Tcms.Http.Contract.ImportInput	
 com.tcms.tracker.imports.ImportOptions	tracker	generated	Tcms.Http.Contract.ImportOptions	
 com.tcms.tracker.imports.ImportPreviewInput	tracker	generated	Tcms.Http.Contract.ImportPreviewInput	
-com.tcms.tracker.imports.ImportPreviewService	tracker	pending		
-com.tcms.tracker.imports.ImportPreviewService.ProjectFacts	tracker	pending		
-com.tcms.tracker.imports.ImportPreviewTotalsView	tracker	pending		
-com.tcms.tracker.imports.ImportPreviewView	tracker	pending		
-com.tcms.tracker.imports.ImportProperties	tracker	pending		
-com.tcms.tracker.imports.ImportProvider	tracker	pending		
+com.tcms.tracker.imports.ImportPreviewService	tracker	ported	Tcms.Tracker.Imports.ImportPreviewService	its pure half is ImportPreviewRules (030 B7)
+com.tcms.tracker.imports.ImportPreviewService.ProjectFacts	tracker	dropped		the gated Project row is read untracked and passed whole (030 B7)
+com.tcms.tracker.imports.ImportPreviewTotalsView	tracker	generated	Tcms.Http.Contract.ImportPreviewTotals	(030 B7)
+com.tcms.tracker.imports.ImportPreviewView	tracker	generated	Tcms.Http.Contract.ImportPreview	(030 B7)
+com.tcms.tracker.imports.ImportProperties	tracker	ported	Tcms.Tracker.Imports.ImportSettings	(030 B7)
+com.tcms.tracker.imports.ImportProvider	tracker	generated	Tcms.Http.Contract.ImportProvider	(030 B7)
 com.tcms.tracker.imports.ImportReaper	tracker	pending		
 com.tcms.tracker.imports.ImportRun	tracker	scaffolded	Tcms.Tracker.Persistence.ImportRun	
 com.tcms.tracker.imports.ImportRunRepository	tracker	pending		
@@ -2014,17 +2014,17 @@ com.tcms.tracker.imports.ImportRunService.Outcome.Replayed	tracker	pending
 com.tcms.tracker.imports.ImportRunStatus	tracker	pending		
 com.tcms.tracker.imports.ImportRunSummaryView	tracker	pending		
 com.tcms.tracker.imports.ImportRunView	tracker	pending		
-com.tcms.tracker.imports.ImportSites	tracker	pending		
+com.tcms.tracker.imports.ImportSites	tracker	ported	Tcms.Tracker.Imports.ImportSources	the site check is the first step of CallAsync (030 B7)
 com.tcms.tracker.imports.ImportSource	tracker	ported	Tcms.Tracker.Imports.IImportSource	030 Q3
 com.tcms.tracker.imports.ImportSourceUnavailableException	tracker	ported	Tcms.Tracker.Imports.ImportSourceUnavailableException	030 Q3
-com.tcms.tracker.imports.ImportSources	tracker	pending		
-com.tcms.tracker.imports.ImportUrlGuard	tracker	pending		
-com.tcms.tracker.imports.ImportUrlGuard.Verdict	tracker	pending		
-com.tcms.tracker.imports.ImportUrlRefusedException	tracker	pending		
+com.tcms.tracker.imports.ImportSources	tracker	ported	Tcms.Tracker.Imports.ImportSources	(030 B7)
+com.tcms.tracker.imports.ImportUrlGuard	tracker	ported	Tcms.Tracker.Imports.ImportUrlGuard	(030 B7)
+com.tcms.tracker.imports.ImportUrlGuard.Verdict	tracker	ported	Tcms.Tracker.Imports.ImportUrlGuard.Verdict	(030 B7)
+com.tcms.tracker.imports.ImportUrlRefusedException	tracker	ported	Tcms.Tracker.Imports.ImportUrlRefusedException	(030 B7)
 com.tcms.tracker.imports.ImportWriter	tracker	pending		
 com.tcms.tracker.imports.ImportedPersonView	tracker	pending		
-com.tcms.tracker.imports.JiraImportSource	tracker	pending		
-com.tcms.tracker.imports.JiraImportSource.FieldMeta	tracker	pending		
+com.tcms.tracker.imports.JiraImportSource	tracker	ported	Tcms.Tracker.Imports.JiraImportSource	(030 B7)
+com.tcms.tracker.imports.JiraImportSource.FieldMeta	tracker	ported	Tcms.Tracker.Imports.SourceFieldMeta	(030 B7)
 com.tcms.tracker.imports.PreviewStatusRow	tracker	generated	Tcms.Http.Contract.PreviewStatusRow	
 com.tcms.tracker.imports.PreviewTypeRow	tracker	generated	Tcms.Http.Contract.PreviewTypeRow	
 com.tcms.tracker.imports.SourceComment	tracker	ported	Tcms.Tracker.Imports.SourceComment	030 Q3
@@ -2032,9 +2032,9 @@ com.tcms.tracker.imports.SourceField	tracker	ported	Tcms.Tracker.Imports.SourceF
 com.tcms.tracker.imports.SourceIssue	tracker	ported	Tcms.Tracker.Imports.SourceIssue	030 Q3
 com.tcms.tracker.imports.SourcePerson	tracker	ported	Tcms.Tracker.Imports.SourcePerson	030 Q3
 com.tcms.tracker.imports.SourceProject	tracker	generated	Tcms.Http.Contract.SourceProject	
-com.tcms.tracker.imports.SourceProjectListView	tracker	pending		
+com.tcms.tracker.imports.SourceProjectListView	tracker	generated	Tcms.Http.Contract.SourceProjectList	(030 B7)
 com.tcms.tracker.imports.SourceProjectSnapshot	tracker	ported	Tcms.Tracker.Imports.SourceProjectSnapshot	030 Q3
-com.tcms.tracker.imports.SourceProjectView	tracker	pending		
+com.tcms.tracker.imports.SourceProjectView	tracker	generated	Tcms.Http.Contract.SourceProject	(030 B7)
 com.tcms.tracker.imports.SourceStatus	tracker	ported	Tcms.Tracker.Imports.SourceStatus	030 Q3
 com.tcms.tracker.imports.SourceType	tracker	ported	Tcms.Tracker.Imports.SourceType	030 Q3
 com.tcms.tracker.imports.SourceVersion	tracker	ported	Tcms.Tracker.Imports.SourceVersion	030 Q3
@@ -2942,8 +2942,8 @@ com.tcms.tracker.board.BoardSchemaTest	tracker	ported	Tcms.IntegrationTests.Trac
 com.tcms.tracker.board.BoardSchemaTest.Seeded	tracker	ported	Tcms.IntegrationTests.Tracker.BoardSchemaTests	
 com.tcms.tracker.board.RankServiceTest	tracker	ported	Tcms.IntegrationTests.Tracker.RankServiceTests	
 com.tcms.tracker.board.StatusClaimTest	tracker	ported	Tcms.IntegrationTests.Tracker.StatusClaimTests	
-com.tcms.tracker.imports.AzureDevOpsImportSourceTest	tracker	pending		
-com.tcms.tracker.imports.DroppedFieldsTest	tracker	pending		
+com.tcms.tracker.imports.AzureDevOpsImportSourceTest	tracker	ported	Tcms.Tracker.UnitTests.Imports.AzureDevOpsImportSourceTests	(030 B7)
+com.tcms.tracker.imports.DroppedFieldsTest	tracker	ported	Tcms.Tracker.UnitTests.Imports.DroppedFieldsTests	(030 B7)
 com.tcms.tracker.imports.FakeImportSource	tracker	ported	Tcms.IntegrationTests.Harness.FakeImportSource	
 com.tcms.tracker.imports.ImportPreviewWritesNothingTest	tracker	ported	Tcms.IntegrationTests.Tracker.ImportPreviewWritesNothingTests	
 com.tcms.tracker.imports.ImportReaperTest	tracker	ported	Tcms.IntegrationTests.Tracker.ImportReaperTests	
@@ -2952,12 +2952,12 @@ com.tcms.tracker.imports.ImportRunEndpointTest	tracker	ported	Tcms.IntegrationTe
 com.tcms.tracker.imports.ImportSourceProjectsEndpointTest	tracker	ported	Tcms.IntegrationTests.Tracker.ImportSourceProjectsEndpointTests	nested by target: OverTheSource (DotnetOnly), Refusals (BothBackends) (030 Q3)
 com.tcms.tracker.imports.ImportTestBase	tracker	ported	Tcms.IntegrationTests.Harness.ImportFixture	
 com.tcms.tracker.imports.ImportTestBase.Sources	tracker	ported	Tcms.IntegrationTests.Harness.ImportFixture	the fake registered by ConfigureTestServices (030 D4)
-com.tcms.tracker.imports.ImportUrlGuardMirrorsTheOutboundGuardTest	tracker	pending		
-com.tcms.tracker.imports.ImportUrlGuardTest	tracker	pending		
-com.tcms.tracker.imports.ImportUrlGuardTest.Enforcing	tracker	pending		
-com.tcms.tracker.imports.ImportUrlGuardTest.Permissive	tracker	pending		
+com.tcms.tracker.imports.ImportUrlGuardMirrorsTheOutboundGuardTest	tracker	ported	Tcms.Tracker.UnitTests.Imports.ImportUrlGuardMirrorsTheOutboundGuardTests	(030 B7)
+com.tcms.tracker.imports.ImportUrlGuardTest	tracker	ported	Tcms.Tracker.UnitTests.Imports.ImportUrlGuardTests	(030 B7)
+com.tcms.tracker.imports.ImportUrlGuardTest.Enforcing	tracker	ported	Tcms.Tracker.UnitTests.Imports.ImportUrlGuardTests	(030 B7)
+com.tcms.tracker.imports.ImportUrlGuardTest.Permissive	tracker	ported	Tcms.Tracker.UnitTests.Imports.ImportUrlGuardTests	(030 B7)
 com.tcms.tracker.imports.ImportWriterTest	tracker	ported	Tcms.IntegrationTests.Tracker.ImportWriterTests	
-com.tcms.tracker.imports.JiraImportSourceTest	tracker	pending		
+com.tcms.tracker.imports.JiraImportSourceTest	tracker	ported	Tcms.Tracker.UnitTests.Imports.JiraImportSourceTests	(030 B7)
 com.tcms.tracker.release.ReleaseEndpointTest	tracker	ported	Tcms.IntegrationTests.Tracker.ReleaseEndpointTests	
 com.tcms.tracker.release.ReleaseReadinessTest	tracker	ported	Tcms.IntegrationTests.Tracker.ReleaseReadinessTests	
 com.tcms.tracker.release.ReleaseSortOrderTest	tracker	ported	Tcms.Tracker.UnitTests.Releases.ReleaseSortOrderTests	(030 B6)

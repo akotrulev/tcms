@@ -18,7 +18,8 @@ namespace Tcms.Tracker.UnitTests;
 /// </summary>
 internal static class TrackerServices
 {
-    public static ServiceProvider Build()
+    /// <param name="configure">Registrations made after the module's, so they win: a test's stub handler for a named client.</param>
+    public static ServiceProvider Build(Action<IServiceCollection>? configure = null)
     {
         var services = new ServiceCollection();
         services.AddSingleton(Options.Create(new TcmsConnectionStrings { App = "Host=never.invalid;Database=tcms;Username=tcms_app" }));
@@ -34,6 +35,7 @@ internal static class TrackerServices
         services.AddScoped(_ => Substitute.For<IProjectRepositories>());
         services.AddScoped(_ => Substitute.For<ICompanyMembershipRepository>());
         services.AddTcmsTracker();
+        configure?.Invoke(services);
         return services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true });
     }
 }

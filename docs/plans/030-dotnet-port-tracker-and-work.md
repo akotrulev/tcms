@@ -17,14 +17,16 @@ comments, watchers, doc links, the issue fact and the agent context, with their 
 green, D17's board-card test since B5), B4 (board configuration, the status claim, coverage and labels; its branch
 coverage was 77.7%, under the floor, D26), B5 (board cards, card moves, the backlog and ranks; Q2's three bound classes
 green; 83.2% of branches over its files), B6 (releases, readiness, the roadmap and case verification; Q2's two release
-classes green; 82.6% of branches over its files; 75 of 310 operations still on the stub). **Next:** B7. **Built and
-unverified:** the `backend-dotnet` image has not been built with the two new projects; Q3's import tests have not run
-past their first `501` or the reaper stub; no standing test drives a lost release or verification race, a roadmap with
-an epic or a readiness that names a run, and B6's spans and counter were not read in a collector; B2's existing-keys
-query has no caller yet and its lost-race branches no test; no standing test dispatches B3's two events, drives label
-list, rename or delete, or a card move or rank that loses a race; B5's spans and counter were not read in a collector.
-Plan 029 is filed; D9–D15 carry its facts into the prompt blocks. The Java backend at `1564e33d` and its tests are the
-specification. No task here edits it.
+classes green; 82.6% of branches over its files), B7 (the Jira and Azure DevOps sources, the import client, the URL
+guard and the preview; Q3's two preview-side classes green; 82.7% of branches over its files; 73 of 310 operations still
+on the stub). **Next:** B8. **Built and unverified:** the `backend-dotnet` image has not been built with the two new
+projects; neither import source has met a real Jira or Azure DevOps; Q3's run-side import tests have not run past their
+first `501` or the reaper stub; no standing test drives a lost release or verification race, a roadmap with an epic or a
+readiness that names a run, or the preview's over-cap and already-imported answers through the API; B6's and B7's spans
+and counters were not read in a collector; B2's lost-race branches have no test; no standing test dispatches B3's two
+events, drives label list, rename or delete, or a card move or rank that loses a race; B5's spans and counter were not
+read in a collector. Plan 029 is filed; D9–D15 carry its facts into the prompt blocks. The Java backend at `1564e33d`
+and its tests are the specification. No task here edits it.
 
 **Mode:** EXISTING — the Java backend is the behaviour authority (025 §2).
 
@@ -495,6 +497,23 @@ which checks a version is free and links a case without catching the index, so t
 only caller is B8's writer. (4) The list and the roadmap work out readiness one release at a time, as the Java does; kept
 for parity, not batched. (5) Releases with one sort key are ordered by id, and case verifications by case id; the Java
 leaves both to the database.
+
+**D30 — Where B7 differs from the Java, from Q3's declarations or from §4 (B7, 2026-12-19).** Java behaviour here is
+read from the code, not observed. (1) §4 reading 1: the source site URL goes into no attribute. Reading 2, **kept**: §4's
+last sentence asks for `HttpClient` client spans for Jira and Azure DevOps calls, and such a span carries `server.address`
+and `url.full`, so the site and the project's and work item types' names reach the trace. Nothing this module writes
+carries them, the token travels only in the `Authorization` header, and the client logs no request. The other choice is
+029 D34's (no client span for this client); G1 or the user can take it. (2) Azure DevOps path segments are escaped with
+`%20`; the Java's `URLEncoder` writes `+`, which a path reads literally, so a project or type such as `User Story` would
+not be found there. (3) A `3xx`, or a `200` that is empty or not JSON, is the source not answering; the Java's client
+would read a redirect's empty body as an empty answer. (4) `SourceIssue.CreatedAt` and `SourceComment.CreatedAt`, declared
+non-null by Q3, are nullable: the Java's `Instant` is, and an unreadable date is not invented. (5) The preview opens no
+read-only transaction. (6) `ImportSites` is the first step of `ImportSources.CallAsync`, so a refused site is counted
+`refused`; both sources' `FieldMeta` are one `SourceFieldMeta`. (7) A missing `projectId`, provider or token, or a token
+holding a control character, answers `400` with field errors, where the Java fails further in. (8) Azure DevOps revision
+counts that cannot be read are logged once. (9) The mirror test also compares the `Illegal` declaration, which sits above
+the markers. Kept for parity: the preview looks for the source project among the first 100 the source lists, so one past
+that answers `502` "not found".
 
 ## Open questions
 
@@ -977,6 +996,18 @@ scripts/dotnet-port/check.py`. Do not run the unfiltered suite.
   gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
   wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
 - **Not in B7:** starting a run, the writer, the reaper (B8).
+- **As built (2026-12-19):** `src/Tcms.Tracker/Imports/` holds `ImportEndpoints` (the two operations),
+  `ImportPreviewService` with its pure half `ImportPreviewRules`, `ImportSources`, `ImportHttp` (client
+  `tracker-import`: no redirects, 4 MiB, 5 s to connect, no request logging), `ImportUrlGuard` (mirrored region 79
+  lines), `JiraImportSource`, `AzureDevOpsImportSource` (no B7b needed), `DroppedFields` and `ImportSettings` with its
+  validator. `ProblemResults` gained `import-url-refused` (`400`) and `import-source-unavailable` (`502`).
+  `PendingImportSource` is deleted; 29 ledger rows moved. Departures are D30. **Proof:** build 0 warnings, format clean;
+  `Tcms.Tracker.UnitTests` 449; `ConfigConvention` 11; Q3's two classes 15 of 15; B2–B6's filters 234; architecture
+  tests 52; the route table reports `stubbed 73 of 310`; 91.5% of lines and 82.7% of branches (283 of 342) over the
+  files B7 touched; `check.py` ok. **Unverified:** no real Jira or Azure DevOps has answered either source; no standing
+  integration test drives the preview's over-cap, already-imported, mid-read-failure, `403` or `404` answers (a
+  temporary probe saw each answer `200`, `200`, `502`, `403`, `404`, without reading the already-imported blocker); the
+  span and the counter were not read in a collector; the image was not rebuilt.
 
 ### B8 — Import runs, the writer, the in-memory dispatch and the reaper
 
@@ -1143,76 +1174,9 @@ What runs together: nothing. Every task shares one solution and one build tree, 
 | B9 | `be` | `be-dotnet` | B8 | — | ~110k |
 | G1 | `be` | `be-dotnet` | B9 | — | ~120k |
 
-Landed: B1 (2026-12-19), Q1 (2026-12-19), Q2 (2026-12-19), Q3 (2026-12-19), B2 (2026-12-19), B3 (2026-12-19), B4 (2026-12-19), B5 (2026-12-19), B6 (2026-12-19). Every prompt below is live.
+Landed: B1 (2026-12-19), Q1 (2026-12-19), Q2 (2026-12-19), Q3 (2026-12-19), B2 (2026-12-19), B3 (2026-12-19), B4 (2026-12-19), B5 (2026-12-19), B6 (2026-12-19), B7 (2026-12-19). Every prompt below is live.
 
 ---
-
-### B7 — Import sources, the import client, the URL guard and the preview (be-dotnet, be)
-
-````
-Depends on: B6
-Agent: be-dotnet · Stack: be
-
-You are `be-dotnet`. Task B7 of docs/plans/030-dotnet-port-tracker-and-work.md: the Jira and Azure DevOps import
-sources, the import client and URL guard, and the two preview-side operations.
-
-Read, in this order:
-1. CLAUDE.md, then docs/agent-context/be-dotnet.md.
-2. .claude/rules/be-dotnet/dotnet-api.md and dotnet-config.md.
-3. The plan: §3 (operations B7, the ports table), §4 (B7's signals), §5 (imports), D4, D5, task B7, and
-   "Close-out — every task". B6's As built. Plan 029 D2, D3 and B3's As built (docs/plans/implemented/029-*.md): the
-   named-client pattern, OutboundUrlGuard's file and its mirrored block, the stub HttpMessageHandler pattern.
-4. Q3's ImportSourceProjectsEndpointTests, ImportPreviewWritesNothingTests, Harness/FakeImportSource.cs,
-   Harness/ImportFixture.cs and the IImportSource declaration.
-5. The Java, as you port each: backend/src/main/java/com/tcms/tracker/imports/JiraImportSource,
-   AzureDevOpsImportSource, ImportHttp, ImportUrlGuard, ImportPreviewService, DroppedFields, ImportSources,
-   ImportSites, ImportUrlRefusedException, ImportSourceUnavailableException, ImportProperties, the Source* and
-   preview records, ImportController (sourceProjects, preview); the unit tests JiraImportSourceTest,
-   AzureDevOpsImportSourceTest, ImportUrlGuardTest, ImportUrlGuardMirrorsTheOutboundGuardTest, DroppedFieldsTest.
-
-Deliverable: Q3's two preview-side classes pass on .NET. listSourceProjects and previewImport are ported and off the
-stub table, in the first file of ImportEndpoints (a static partial class). JiraImportSource and AzureDevOpsImportSource
-implement IImportSource over the named import client behind ImportUrlGuard. Settings Tcms:Tracker:Imports:MaxIssues
-(5000), ReadTimeout (00:00:30), RunTimeout (00:30:00), AllowPrivateHosts (false). Tcms.Tracker.UnitTests ports the
-five unit tests; the mirror test compares the two C# marked regions byte for byte and pins the C# region's own line
-count (D5). Span tracker.import.preview; metric tcms.tracker.import.source_calls (provider, outcome).
-
-Traps:
-- Gate through B2's ProjectScope, never RequirePermission (D10).
-- The guard to copy is src/Tcms.Integration/OutboundUrlGuard.cs lines 41–121, between `// ---- BEGIN MIRRORED
-  SOURCE ----` and `// ---- END MIRRORED SOURCE ----`; your copy uses the same two marker lines (D13).
-- MockRestServiceServer fixtures become a stub HttpMessageHandler behind the named client, as 029 B3 did; assert the
-  request sent and the parse. "Built and unverified against a real Jira or Azure DevOps" stays true.
-- No redirects, a response cap, the read timeout; the guard resolves every address and refuses private, loopback,
-  link-local and unique-local unless this module's own AllowPrivateHosts.
-- The preview refuses above MaxIssues naming the number, and writes nothing.
-- No credential in any log line, attribute or exception message. The generated `ImportConnection` is a record whose
-  `ToString()` prints `ApiToken` (the Java overrides it): never log or interpolate it, or any input that holds it.
-- Resolve sources only as `IEnumerable<IImportSource>` and pick by `Supports`: `ImportFixture` removes that service and
-  registers the fake, so a source resolved by its concrete type would dial out under test. Delete `PendingImportSource`
-  and its registration.
-- The private-host refusal names `Tcms:Tracker:Imports:AllowPrivateHosts` (D22); the plain-http one says `https://`; a
-  source failure is `502` titled "The source system did not answer" (the Java's `ImportController`).
-- Q3's import tests have never run past their first `501`.
-- The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the
-  gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
-  wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
-- If this session runs over budget, AzureDevOpsImportSource and its test move to a B7b before B8: write its prompt
-  block below yours and record the split in Decisions.
-
-Gate (own tests): from backend-dotnet/, `dotnet build Tcms.slnx`, `dotnet format Tcms.slnx --verify-no-changes`,
-`dotnet test tests/Tcms.Tracker.UnitTests`, `dotnet test tests/Tcms.Server.UnitTests --filter
-"FullyQualifiedName~ConfigConvention"`, `dotnet test tests/Tcms.IntegrationTests --filter
-"(FullyQualifiedName~ImportSourceProjectsEndpoint|FullyQualifiedName~ImportPreviewWritesNothing)&TestCategory!~Awaits"`,
-B2–B6's integration filters (green), the coverage floor over the files B7 touched, `uv run
-scripts/dotnet-port/check.py`. Do not run the unfiltered suite.
-Where a filter takes in AgentCloseRefusalTests, add `&Name!~DropDoneFromThePersonalBoardCard` (D17).
-
-Not in B7: starting a run, the writer, the reaper (B8).
-
-Commit: `feat(dotnet): import sources, URL guard and preview (030 B7)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### B8 — Import runs, the writer, the in-memory dispatch and the reaper (be-dotnet, be)
 
@@ -1247,6 +1211,15 @@ tcms.tracker.import.issues_written. Every tracker ledger row is non-pending.
 
 Traps:
 - Gate through B2's ProjectScope, never RequirePermission (D10).
+- B7 built what a run shares with the preview, all in src/Tcms.Tracker/Imports/ (D30): call a source only through
+  ImportSources.CallAsync(connection, source => …, ct), which vets the site, picks by Supports and counts the call;
+  reuse ImportPreviewRules.MatchType for a source type, DroppedFields.Of(snapshot, labelPerSprint), and
+  db.AlreadyImportedAsync (ImportQueries); read the request's connection through ImportConnectionBody.Read(), a class so
+  nothing prints the token; add your operations to a second ImportEndpoints file and reuse its AnsweringTheSourceAsync;
+  the completed status is ImportRun.Completed (Persistence/ImportRun.Behaviour.cs); ImportSettings.RunTimeout is
+  validated and still unread.
+- SourceIssue.CreatedAt and SourceComment.CreatedAt are nullable. The Java writes `now` for an issue with none
+  (ImportWriter.java:274) and passes a comment's null through (:485): read what that becomes before choosing.
 - B4 left the importer's label seam to you: port LabelService#importLabels and #importAssignment (LabelService.java,
   un-gated, names truncated to LabelRules.MaxName, matched by LabelRules.Taken's case rule, colours cycled) into
   src/Tcms.Tracker/Boards/LabelService.cs (D27).

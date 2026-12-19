@@ -12,6 +12,11 @@
   <ItemGroup>
     <ProjectReference Include="../../src/Tcms.Tracker/Tcms.Tracker.csproj" />
   </ItemGroup>
+  <!-- The two guards' sources, read as text: nothing else can say their mirrored blocks are the same. -->
+  <ItemGroup>
+    <None Include="../../src/Tcms.Tracker/Imports/ImportUrlGuard.cs" Link="repo/Tcms.Tracker/ImportUrlGuard.cs" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../src/Tcms.Integration/OutboundUrlGuard.cs" Link="repo/Tcms.Integration/OutboundUrlGuard.cs" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
   <ItemGroup>
     <Using Include="NUnit.Framework" />
   </ItemGroup>

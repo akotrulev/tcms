@@ -65,6 +65,16 @@ public static class ProblemResults
     public static ProblemResult TrackerUnavailable(string detail) =>
         Create(502, "The tracker did not accept it", detail, type: "tracker-unavailable");
 
+    /// <summary>An import's site address is refused before it is dialled (plan 030).</summary>
+    /// <param name="detail">Which rule refused it; it names the host and never the path.</param>
+    public static ProblemResult ImportUrlRefused(string detail) =>
+        Create(400, "That site address cannot be used", detail, type: "import-url-refused");
+
+    /// <summary>The system being imported from rejected the credential, refused the account or did not answer.</summary>
+    /// <param name="detail">One sentence that quotes neither the address nor the credential.</param>
+    public static ProblemResult ImportSourceUnavailable(string detail) =>
+        Create(502, "The source system did not answer", detail, type: "import-source-unavailable");
+
     /// <summary>
     /// A lost update: the <c>If-Match</c> sent is not the stored version (Java <c>Problem.stale</c>).
     /// </summary>

@@ -42,6 +42,7 @@ using Tcms.Tracker.Agent;
 using Tcms.Tracker.Boards;
 using Tcms.Tracker.Comments;
 using Tcms.Tracker.DocLinks;
+using Tcms.Tracker.Imports;
 using Tcms.Tracker.Issues;
 using Tcms.Tracker.Releases;
 using Tcms.Tracker.Workflow;
@@ -159,6 +160,7 @@ public static class TcmsApp
             .MapReleaseEndpoints()
             .MapReadinessEndpoints()
             .MapVerificationEndpoints()
+            .MapImportEndpoints()
             .MapContractStubs(await ContractDocument.LoadEmbeddedAsync(cancellationToken));
         return app;
     }

@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Options;
 using Tcms.Tenancy;
 using Tcms.Tracker.Agent;
 using Tcms.Tracker.Boards;
@@ -18,8 +19,8 @@ public static class TrackerServiceCollectionExtensions
 {
     /// <summary>
     /// Adds the Java <c>tracker</c> module: its sixteen mappings on <c>TcmsDbContext</c>'s model, the services of issues, the
-    /// workflow and their two mirrors, of boards, cards, ranks, labels, releases and verification, the mirrors' outbox handlers, and
-    /// stand-ins for the import services not ported yet.
+    /// workflow and their two mirrors, of boards, cards, ranks, labels, releases and verification, the mirrors' outbox handlers,
+    /// the import sources with their preview, and a stand-in for the reaper, which is not ported yet.
     /// </summary>
     public static IServiceCollection AddTcmsTracker(this IServiceCollection services)
     {
@@ -56,7 +57,30 @@ public static class TrackerServiceCollectionExtensions
         services.AddScoped<IReleaseService, ReleaseService>();
         services.AddScoped<IVerificationService, VerificationService>();
         services.TryAddScoped<IImportReaper, PendingImportReaper>();
-        services.TryAddEnumerable(ServiceDescriptor.Singleton<IImportSource, PendingImportSource>());
+        services.AddImports();
         return services;
+    }
+
+    /// <summary>
+    /// The import sources behind their one named client, which logs no request: the default logger writes the URL, and the URL
+    /// names the customer's site and project.
+    /// </summary>
+    private static void AddImports(this IServiceCollection services)
+    {
+        services.AddOptions<ImportSettings>().BindConfiguration(ImportSettings.SectionName).ValidateOnStart();
+        services.AddSingleton<IValidateOptions<ImportSettings>, ImportSettingsValidator>();
+        services.AddHttpClient(ImportHttp.ClientName, static (provider, client) =>
+            {
+                client.Timeout = provider.GetRequiredService<IOptions<ImportSettings>>().Value.ReadTimeout;
+                client.MaxResponseContentBufferSize = ImportHttp.MaxResponseBytes;
+            })
+            .ConfigurePrimaryHttpMessageHandler(ImportHttp.Handler)
+            .RemoveAllLoggers();
+        services.AddSingleton<ImportUrlGuard>();
+        services.AddSingleton<ImportHttp>();
+        services.AddSingleton<ImportSources>();
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IImportSource, JiraImportSource>());
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IImportSource, AzureDevOpsImportSource>());
+        services.AddScoped<ImportPreviewService>();
     }
 }

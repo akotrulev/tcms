@@ -5,6 +5,7 @@ namespace Tcms.Tracker.Imports;
 /// <param name="ParentKey">The source's parent, by key until every issue has an id.</param>
 /// <param name="EpicKey">Jira's separate epic link.</param>
 /// <param name="RankPosition">The source's own backlog position.</param>
+/// <param name="CreatedAt">Null when the source's date cannot be read.</param>
 public sealed record SourceIssue(
     string Key,
     string TypeName,
@@ -19,5 +20,5 @@ public sealed record SourceIssue(
     IReadOnlyList<string> FixVersions,
     IReadOnlyList<string> SprintNames,
     int RankPosition,
-    DateTimeOffset CreatedAt,
+    DateTimeOffset? CreatedAt,
     IReadOnlyList<SourceComment> Comments);

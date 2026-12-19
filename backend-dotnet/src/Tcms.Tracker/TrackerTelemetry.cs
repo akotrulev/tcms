@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Diagnostics.Metrics;
+using Tcms.Http.Contract;
 using Tcms.Http.Telemetry;
 
 namespace Tcms.Tracker;
@@ -42,6 +43,11 @@ internal static class TrackerTelemetry
     /// <summary>One publish asked for, from the lookup to the save; tagged with its outcome.</summary>
     public const string ReleasePublishSpan = "tracker.release.publish";
 
+    /// <summary>One dry run, from the gate's yes to the assembled preview; tagged with its provider and outcome.</summary>
+    public const string ImportPreviewSpan = "tracker.import.preview";
+
+    public const string ProviderTag = "provider";
+
     public const string OperationTag = "operation";
 
     public const string LevelTag = "level";
@@ -71,4 +77,19 @@ internal static class TrackerTelemetry
     /// <summary>Releases marked released. Publishing one already out writes nothing and is not counted.</summary>
     public static readonly Counter<long> ReleasesPublished = Module.Meter.CreateCounter<long>(
         "tcms.tracker.releases.published", "{release}", "Releases published.");
+
+    /// <summary>
+    /// Calls handed to an import source, by <c>provider</c> and <c>outcome</c> (<c>ok</c>, <c>refused</c>, <c>unavailable</c>);
+    /// a site the guard refused counts as <c>refused</c> though no source was asked.
+    /// </summary>
+    public static readonly Counter<long> ImportSourceCalls = Module.Meter.CreateCounter<long>(
+        "tcms.tracker.import.source_calls", "{call}", "Calls to an import source.");
+
+    /// <summary>The provider as the metric and span spell it: <c>jira_cloud</c>, <c>jira_data_center</c>, <c>azure_devops</c>.</summary>
+    public static string ProviderName(ImportProvider provider) => provider switch
+    {
+        ImportProvider.JIRA_CLOUD => "jira_cloud",
+        ImportProvider.JIRA_DATA_CENTER => "jira_data_center",
+        _ => "azure_devops",
+    };
 }
