@@ -2,15 +2,15 @@
 # be-dotnet — orientation cache
 
 **Last verified:** 2026-12-19
-**Baseline commit:** `bedd3559` (merge of 029) + 030 B1, Q1–Q3, B2 (`37cc3e4a`), B3 (`fdc8c19a`), B4 (`1e0dcfc6`), B5 (`933b03a3`), B6 (`eeb8feec`), B7 (`f2330e0b`), B8 (`d7859b1c`) B9 (`85d4eca0`) and G1 (`f3a08ff4`; no code change), merged as `c6ae2ca9`, + 031 B1–Q3 (`bb04c626`), B2 (`6bc53613`), B3 (`e1efc752`), B4 (`7d4bf8fd`), B5 (`495945e1`), B6 (`246a0c5c`), B7 (`8dfbec6b`) and G1 (queue-committed after it; no `src/` change), merged as `b026a6d0`, + 032 B1–Q2 (`21d0123f`), B2 (`baeccd45`), B3 (`02bfcdd5`), B4 (`061ac20f`), B5 (`9f018410`), B6 (`1e27fb76`) and G1 (queue-committed after it; no `src/` or `tests/` change), + 033 Q1 (`c02569c3`) and B1 (`8f25c5a6`) and B2 (`50aa21a6`) and B3 and B4 (both queue-committed), + 033 O1 (`e92d449a`), C1 (`5863c6e0`) and C2 (queue-committed). Plans 025–032 are filed under `docs/plans/implemented/`.
-**Fingerprints (sha256, first 12):** `backend-dotnet/global.json` d0f5d4db736c ·
-`backend-dotnet/Directory.Build.props` dcd495929003 · `backend-dotnet/Directory.Packages.props` cca94558cdf8
+**Baseline commit:** `bedd3559` (merge of 029) + 030 B1, Q1–Q3, B2 (`37cc3e4a`), B3 (`fdc8c19a`), B4 (`1e0dcfc6`), B5 (`933b03a3`), B6 (`eeb8feec`), B7 (`f2330e0b`), B8 (`d7859b1c`) B9 (`85d4eca0`) and G1 (`f3a08ff4`; no code change), merged as `c6ae2ca9`, + 031 B1–Q3 (`bb04c626`), B2 (`6bc53613`), B3 (`e1efc752`), B4 (`7d4bf8fd`), B5 (`495945e1`), B6 (`246a0c5c`), B7 (`8dfbec6b`) and G1 (queue-committed after it; no `src/` change), merged as `b026a6d0`, + 032 B1–Q2 (`21d0123f`), B2 (`baeccd45`), B3 (`02bfcdd5`), B4 (`061ac20f`), B5 (`9f018410`), B6 (`1e27fb76`) and G1 (queue-committed after it; no `src/` or `tests/` change), + 033 Q1 (`c02569c3`) and B1 (`8f25c5a6`) and B2 (`50aa21a6`) and B3 and B4 (both queue-committed), + 033 O1 (`e92d449a`), C1 (`5863c6e0`) and C2 (queue-committed), + 033 P1, Q2, I1, S1, S2, I2, I3 (`4a9b5703`) and G1 (queue-committed after it). Plans 025–032 are filed under `docs/plans/implemented/`.
+**Fingerprints (sha256, first 12):** `backend/global.json` d0f5d4db736c ·
+`backend/Directory.Build.props` dcd495929003 · `backend/Directory.Packages.props` 70bbcec95f01
 
 Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-dotnet-backend-foundation.md`
-(§4, D5–D18) outrank it; so do `docs/plans/implemented/026-*.md` to `032-*.md` (their Decisions; 032's `Status:` holds 033's starting facts). `backend/` is the Java backend — not this agent's tree.
+(§4, D5–D18) outrank it; so do `docs/plans/implemented/026-*.md` to `032-*.md` (their Decisions; 032's `Status:` holds 033's starting facts). **Since 033 I1 `backend/` is the .NET solution and the Java is deleted: read `backend-dotnet/` anywhere below as `backend/`** (compose services: `backend`, `migrate`, `operator`).
 
 ## Version lane
-- .NET SDK 10.0.405 pinned, `rollForward: latestFeature` (`backend-dotnet/global.json`); TFM `net10.0`
+- .NET SDK 10.0.405 pinned, `rollForward: latestFeature` (`backend/global.json`); TFM `net10.0`
   for every project (`Directory.Build.props`). 10.0.301 and 8/7/6 SDKs are also installed.
 - Central package management: `Directory.Packages.props` is the only version source. NUnit stays
   4.x (4.6.1) though 5.0 exists; NSwag.Core.Yaml 14.8.0 + NJsonSchema.CodeGeneration.CSharp 11.6.2.
@@ -29,7 +29,7 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
 - 026 B5: `MailKit` 5.1.1 (Tcms.Identity), beside the existing `MimeKit` 5.1.1 pin.
 - 028 B9: `Cronos` 0.13.0 (Tcms.Execution).
 
-## Build, run & test (from `backend-dotnet/`)
+## Build, run & test (from `backend/`)
 - `dotnet build Tcms.slnx` — warnings are errors; `dotnet format Tcms.slnx --verify-no-changes`.
 - `dotnet test tests/<Project>`; never the unfiltered suite outside the plan's gate task.
 - `dotnet run --project tools/Tcms.ContractGen` regenerates the contract models; works from the
@@ -659,8 +659,15 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   DLLs in place. Java 603 tests ~55 s, .NET 904 ~1 min.
 - `tcms.job.company.failed` is emitted by no integration test: run the image with `OTEL_EXPORTER_OTLP_ENDPOINT` and
   `tcms_app`'s `outbox` rights revoked for over a minute (`OutboxDispatcherService.InitialDelay`), plan 026 D53.
-- Verbs from the image: `docker compose --profile dotnet run --rm --no-deps -T -e ConnectionStrings__Owner=… -e
-  Tcms__Invitation__BaseUrl=… backend-dotnet <verb>`. It prints a harmless `libgssapi_krb5.so.2` load error.
+- Verbs from the image (033 D49): `docker compose run --rm operator <verb>` for the four that write as the owner,
+  `backend <verb>` for the rest. The image prints a harmless `libgssapi_krb5.so.2` load error.
+- **A request URL can be a credential** (033 D59): `TcmsApp` holds `Microsoft.AspNetCore` at `Warning`, and
+  `PublicRouteLimitMiddleware` puts `PublicRoute`'s templated path into the server span's `url.path`. A new route with a
+  secret in its path belongs in `PublicRoute.Of`. The instrumentation already redacts query values in spans.
+- 033 G1 gate facts: 22 Docker-free projects 4,668 tests (~3 min one at a time), integration 4,124 (~6 min, one red:
+  `ExportTablesTests`, 033 D47). Coverage base `c02569c3^` over `backend-dotnet/src backend/src` with `-l0 -M`
+  (234 files), merged with reportgenerator from the unit and integration cobertura files. `npm install` under npm 10
+  strips `libc` fields from both lockfiles: restore them.
 
 - A `Tcms.IntegrationTests` run under `--collect:"XPlat Code Coverage"` writes its cobertura file only when run as `dotnet test tests/Tcms.IntegrationTests --no-build`
   (not as a copied dll). The unit run plus the filtered integration run merged is how a service's branches are counted; `SuiteVersions`' case half and `SuiteMembership.SuitesByCaseAsync`'
@@ -729,6 +736,7 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   `host.Time` a minute at a time and waiting on a real `PeriodicTimer`; `OutboxFlow.CoalesceAsync` records the event.
 
 ## Session log
+- 2026-12-19 · GATE (033 G1) · whole set on the renamed tree; one known red (D47); fixed request URLs (invitation tokens, OAuth codes) in logs and spans (D59); 86.3% branches over 234 files.
 - 2026-12-19 · BUILD (033 C2) · contract enum, parameter-binding and error-body rules; `TcmsRefusals` split out of `TcmsApp`; 47 contract, 258 server unit, 134 architecture; D38–D41.
 - 2026-12-19 · BUILD (033 C1) · `Tcms.ContractTests` (convention and pairing rules, route table moved in); no `src/` change; 17 contract, 258 server unit, 134 architecture; D32–D37.
 - 2026-12-19 · BUILD (033 B4) · health probe groups and the `health` verb; 260 server unit, 78 `.Ops.` + seed + Gherkin integration; 100% branches over the 5 touched files.

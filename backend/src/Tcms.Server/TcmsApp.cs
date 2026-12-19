@@ -66,10 +66,15 @@ public static class TcmsApp
     /// <summary>The contract's <c>servers</c> url. Its paths do not repeat it.</summary>
     public const string ApiPrefix = "/api/v1";
 
+    /// <remarks>
+    /// The framework logs at <c>Warning</c>: its request lines carry the URL as sent, and a URL here can be a credential
+    /// (an invitation token, an OAuth code). Naming a narrower category in configuration is how to see them.
+    /// </remarks>
     public static async Task<WebApplication> BuildAsync(string[] args, CancellationToken cancellationToken)
     {
         var builder = WebApplication.CreateBuilder(args);
         builder.WebHost.ConfigureKestrel(kestrel => kestrel.AddServerHeader = false);
+        builder.Logging.AddFilter("Microsoft.AspNetCore", LogLevel.Warning);
         builder.Services.AddTcmsHttp();
         builder.Services.AddTcmsTelemetry(builder.Configuration);
         builder.Services.AddTcmsRefusals();

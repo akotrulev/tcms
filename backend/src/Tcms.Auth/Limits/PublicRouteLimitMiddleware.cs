@@ -1,5 +1,6 @@
 using System.Globalization;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.Features;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Microsoft.Net.Http.Headers;
@@ -61,6 +62,7 @@ internal sealed class PublicRouteLimitMiddleware : IMiddleware
         }
 
         var route = PublicRoute.Of(context.Request);
+        TemplateTheRequestSpan(context, route);
         if (limits.Enabled && Admit(context, route) is { } refusal)
         {
             abuse.RateLimited(context, route.Route, refusal.Limit, refusal.Decision.RetryAfterSeconds);
@@ -75,6 +77,10 @@ internal sealed class PublicRouteLimitMiddleware : IMiddleware
             abuse.AuthFailed(context, route.Route, "token_not_redeemable");
         }
     }
+
+    /// <summary>The server span records the path as sent; the log's templated one replaces it.</summary>
+    private static void TemplateTheRequestSpan(HttpContext context, PublicRoute route) =>
+        context.Features.Get<IHttpActivityFeature>()?.Activity.SetTag("url.path", route.Route);
 
     private Refusal? Admit(HttpContext context, PublicRoute route)
     {

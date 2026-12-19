@@ -1,5 +1,7 @@
+using System.Diagnostics;
 using System.Net;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.Features;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
 using Tcms.Auth.Limits;
@@ -147,6 +149,22 @@ public sealed class PublicRouteLimitMiddlewareTests
         Assert.That(PublicRoute.Of(context.Request), Is.EqualTo(new PublicRoute(route, token)));
     }
 
+    [TestCase(Invitation + "secret-token", Invitation + "{token}")]
+    [TestCase(Invitation + "secret-token/accept", Invitation + "{token}/accept")]
+    [TestCase("/api/v1/auth/providers", "/api/v1/auth/providers")]
+    public async Task Should_KeepTheTokenOutOfTheRequestSpan_When_ThePathIsOnAPublicRoute(string path, string traced)
+    {
+        using var span = new Activity("request").Start();
+        span.SetTag("url.path", path);
+        var context = new DefaultHttpContext();
+        context.Request.Path = path;
+        context.Features.Set<IHttpActivityFeature>(new RequestSpan { Activity = span });
+
+        await limiter.InvokeAsync(context, NotFound);
+
+        Assert.That(span.GetTagItem("url.path"), Is.EqualTo(traced));
+    }
+
     [Test]
     public void Should_BoundTheTokenKey_When_TheValueIsLongerThanAnyIssued()
     {
@@ -180,6 +198,11 @@ public sealed class PublicRouteLimitMiddlewareTests
         context.Response.Body = new MemoryStream();
         await limiter.InvokeAsync(context, NotFound);
         return context;
+    }
+
+    private sealed class RequestSpan : IHttpActivityFeature
+    {
+        public required Activity Activity { get; set; }
     }
 
     private Task NotFound(HttpContext context)

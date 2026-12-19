@@ -6,24 +6,43 @@ deleting `backend/`, renaming `backend-dotnet/` to `backend/`, and moving compos
 scrub and every document onto it. When it lands, `docker compose up --build` runs the .NET backend on 8080, CI
 tests and ships it, and an operator cuts an instance over with a clean wipe (025 D2).
 
-**Status:** Q1, B1–B4, O1, C1, C2, W1, P1, Q2, I1, S1, S2, I2 and I3 are built (2026-12-19). **The .NET backend is
-`backend/`, the Java is deleted, compose runs .NET on 8080, and CI, the public mirror and the production deploy files
-name it** (the As builts of I1, I2, I3). **Parity is proven as far as P1 could run it** (its As built): on .NET 22 test
-projects pass and 4,123 of 4,124 integration tests; on Java 3,083 of 3,115 `BothBackends` tests, the 32 red all from
-D20's seed defect. **One test stays red for the user to decide (D47, `ExportTablesTests`)**; it reddens `tests.yml`
-and the public copy's CI. Next: G1.
+**Status:** Every task before H1 is built, and G1 gated the whole set on the renamed tree (2026-12-19). **The .NET
+backend is `backend/`, the Java is deleted, compose runs .NET on 8080, and CI, the public mirror and the production
+deploy files name it.** G1 results (its As built): 4,668 Docker-free tests and 4,123 of 4,124 integration tests pass;
+frontend 3,222 and packages 650 tests pass; 86.3% of branches over the plan's code; the telemetry smoke passes. G1
+fixed one defect of the port: invitation tokens and OAuth codes reached the logs and spans (D59). **One test stays red
+for the user to decide (D47, D60, `ExportTablesTests`)**; it reddens `tests.yml` and the public copy's CI. Next: DOC1,
+and H1 (the user's).
 Built and unverified: no workflow or deploy path has run on a runner or a box; export from a deployed backend;
 forwarded headers behind the real proxy (D44); mail to a real relay; what W1 left unwalked.
-**For the user before H1: both `tcms-lab` runners are offline (I2's As built), so no push would build or deliver.**
-**For the user before H1: .NET cannot send through an authenticated SMTP relay, and production uses one (D52, open
-question 5). No task of this plan builds it.**
+
+**H1 starts from here.**
+
+1. **Commits to push.** `origin/master` is `90fe2792`. Local `master` (`a06e64b7`, 025–032) is 138 commits ahead of
+   it, and this plan's branch `plan-queue/033-dotnet-cutover-6ee401` adds 14 more plus G1's own. Merge the branch into
+   `master`; the push is `origin/master..master`, a fast-forward. **Push nothing before step 2.**
+2. **Wipe the lab first** (D11): §1 of `deploy/README.md`, "Cutting an instance over to the .NET backend". `ci.yml`
+   delivers every push of `master` to the lab, and `migrate` cannot run over a database the Java built.
+3. **`/etc/tcms/tcms.env`**, as `deploy/README.md` has it:
+   - delete `TCMS_JAVA_OPTS`, `SPRING_PROFILES_ACTIVE`;
+   - rename `SPRING_MAIL_HOST`/`PORT`/`USERNAME`/`PASSWORD` to `SMTP_HOST`/`PORT`/`USERNAME`/`PASSWORD` (nothing reads
+     the last two yet, D52);
+   - add `TCMS_ENVIRONMENT=lab` on shanks (unset means `production`);
+   - optional `OTEL_EXPORTER_OTLP_ENDPOINT`, `_PROTOCOL`, `_HEADERS` (unset means no export);
+   - `TCMS_IDENTITY_SECRET_KEY`, `TCMS_INTEGRATION_SECRET_KEY` are required: keep them, or add `openssl rand -base64 32`;
+   - `TCMS_API_BASE_URL` is now passed (unset means `TCMS_BASE_URL`); everything else is unchanged, and no database
+     password may hold `;` or a quote.
+4. **A runner.** On 2026-12-19 the repository has **no registered self-hosted runner** (`gh api
+   repos/akotrulev/tcms/actions/runners` → `total_count: 0`; I2 had found both offline), and one scheduled
+   `tests` run sits queued. No push would build or deliver until a `tcms-lab` runner is registered again.
+5. **Before production mail:** .NET cannot send through an authenticated SMTP relay, and production uses one (D52, open
+   question 5). No task of this plan builds it.
+
 **For the user: no demo project has review turned on, in Java or .NET (D28, open question 3).** The Java seed defects
 of D20 went with the Java. R1 landed on 2026-12-16, outside this plan's queue (D19).
 Precondition met: plan 032 is filed, and all 310 contract operations are ported (026 70, 027 38, 028 38, 029 48,
-030 48, 031 12, 032 56). **No task pushes. Do not push any commit from I1 onwards until H1's first step (the lab
-wipe) is done**: `ci.yml` delivers every push of `master` to the lab, and the .NET `migrate` cannot run over a
-database Java's Flyway built. Plan 024 stays paused until DOC1 lifts the pause (D12). Nothing here is metered; H1,
-the production dispatch, is the user's.
+030 48, 031 12, 032 56). Plan 024 stays paused until DOC1 lifts the pause (D12). Nothing here is metered; H1, the
+production dispatch, is the user's.
 
 **Mode:** EXISTING — the Java backend at `1564e33d` and its tests are the behaviour authority (025 §2) until
 P1 has run. P1 is the last task that runs the Java. I1 deletes it.
@@ -696,6 +715,23 @@ commit until the plan merges. Reading 1, run it in the worktree: rejected, it pu
 `public.patch` cannot apply to it. Reading 2, **chosen**: clone the branch into scratch, commit the task's files
 there, point that clone's `master` at them and run its `publish.sh`. The repository's own refs and tree are untouched.
 `publish.sh` is unchanged: in CI it runs on `master`.
+
+**D59 (2026-12-19) — The port logged URLs that are credentials; G1 fixed it, outside "run the checks" (G1).** The
+running image wrote `Request starting … GET /api/v1/auth/invitations/<token>` and `…/social/callback?code=…&state=…` at
+`Information`: the .NET tree had no logging configuration, so ASP.NET Core's request lines were on. The server span's
+`url.path` carried the token too. The abuse log already templates it (`PublicRoute`), and the Java wrote no request
+line. Reading 1, record it for a later task: rejected, H1 would ship it, and with OTLP on, the token reaches the log
+store. Reading 2, **chosen**: fixed. `TcmsApp` holds `Microsoft.AspNetCore` at `Warning` (in code, so it does not
+depend on an `appsettings.json` being found), and `PublicRouteLimitMiddleware` sets the span's `url.path` to the
+templated route. Query values in spans were already redacted by the instrumentation. The cost: no per-request log line;
+requests are in the traces and metrics. A narrower category in configuration
+(`Logging__LogLevel__Microsoft.AspNetCore.Hosting.Diagnostics=Information`) turns the lines on again, token included.
+No box has run the .NET backend, so nothing leaked from a deployment.
+
+**D60 (2026-12-19) — D47 was to be settled with the user in G1, and was not (G1).** G1 ran in the queue with no way to
+ask. The test is unedited and red. The fix on offer is still 026 D47's: `.Distinct()` on the reasons in the last
+assertion of `ExportTablesTests.Should_WalkOrExcludeEveryTableAndNeverBoth_When_ACompanyIsExported`. Until then
+`tests.yml` and the public copy's `backend` job are red.
 
 ## Open questions
 
@@ -1601,6 +1637,38 @@ COMPOSE_PROJECT_NAME=tcms-g1 docker compose down -v                    # and rem
 - Write H1's starting state into `Status:`: the commits to push, the exact `/etc/tcms/tcms.env` diff from
   `deploy/README.md`, and that the lab must be wiped first (D11).
 - **Writes no documentation.** DOC1 and DOC2 do.
+- **As built (2026-12-19):**
+  - **.NET:** `dotnet build Tcms.slnx` 0 warnings; `format --verify-no-changes` exit 0; the 22 Docker-free projects,
+    one at a time, 4,668 tests passed; the integration project 4,123 of 4,124 in 5 m 54 s, the red one
+    `ExportTablesTests` (D47, D60). Stub table empty (310 of 310 ported, P1).
+  - **SPA and packages:** `build`, `lint`, `test:run` pass in both: frontend 225 files / 3,222 tests, packages 31
+    files / 650. `pack:release` wrote the CLI and MCP tarballs. Under npm 10.9.9 `npm install` strips `libc` fields
+    from both lockfiles; they were put back, unchanged.
+  - **Image and stack:** `docker build` exit 0; under `tcms-g1`, from empty volumes, `migrate` exit 0, `backend`
+    `healthy`, readiness `{"status":"UP"}`, `seed-demo-data` exit 0; `down -v`. `.env` existed before the run and
+    stays.
+  - **CI files and the public copy:** `actionlint` exit 0, the overlay included. `publish.sh --out` run from a scratch
+    clone whose `master` holds this task's files (D58): exit 0.
+  - **Coverage** over the 234 files of the diff (187 with code): 86.3% of branches (2,577 of 2,985), 96.1% of lines,
+    unit and integration merged.
+  - **Telemetry:** `.Operator.` with OTLP on, 67/67; `smoke.sh` found the spans `operator.seed_demo_data` and
+    `operator.migrate_gherkin_source`, a log line on the seed's trace and `tcms.operator.seed.refusals`. From the
+    image: `telemetry export on`/`off`.
+  - **Fixed (D59):** request URLs in logs and spans. `TcmsApp.cs` (framework at `Warning`),
+    `PublicRouteLimitMiddleware.cs` (templated `url.path`, 100% of branches), with `RequestLoggingTests` and
+    `Should_KeepTheTokenOutOfTheRequestSpan…`, seen red before the fix. Against the image with export on, probe tokens
+    appear in no log line, in Loki or in any span.
+  - **One run that was not a result:** an integration run started beside this task's own image rebuild and stack
+    restart, with another project's containers busy on the same daemon, failed all 4,124 in `OneTimeSetUp`
+    (`ResourceReaperException: Initialization has been cancelled`) with no test executed. Run again alone: the result
+    above.
+  - **Seen, not fixed:** each backend start prints a `libgssapi_krb5.so.2` load error (harmless, known since 026) and
+    ASP.NET Core's ephemeral data-protection key warnings. gitleaks' count in `publish.sh` still exceeds the "8 known"
+    its message names (I2). I3's two: the upload `413` texts say "10 MB", and telemetry's `service.version` does not
+    follow the release.
+  - **Runners:** none registered (`total_count: 0`), one `tests` run queued. See Status, H1 step 4.
+  - **No merge:** `master` holds nothing this branch lacks. No commit by this task: Plan Queue commits, with the
+    prompt's message `chore: 033 gated whole on the .NET backend (033 G1)`.
 
 ### DOC1 — The repository's own documents describe the .NET backend
 
@@ -1742,66 +1810,9 @@ touch. Every other task shares the .NET solution or a file with the task above i
 | — (H1) | the production cutover (§8) | **Aleksandar** | G1 | DOC1 | the user's time |
 | DOC2 | `docs` | `documenter` | H1, DOC1 | — | ~120k |
 
-R1 (2026-12-16, D19), Q1, B1, B2, B3, B4, O1, C1, C2, W1, P1, Q2, I1, S1, I3, S2 and I2 (2026-12-19) have landed and their prompts are deleted; every prompt below is live. H1 is the user's and has no prompt.
+R1 (2026-12-16, D19), Q1, B1, B2, B3, B4, O1, C1, C2, W1, P1, Q2, I1, S1, I3, S2, I2 and G1 (2026-12-19) have landed and their prompts are deleted; every prompt below is live. H1 is the user's and has no prompt.
 
 ---
-
-### G1 — The whole plan, gated once on the renamed tree (be-dotnet, be)
-
-````
-Depends on: I2, I3
-Agent: be-dotnet · Stack: be
-
-You are `be-dotnet`. Task G1 of docs/plans/033-dotnet-cutover.md: run every test and check once on the renamed tree,
-fix what fails, prove the telemetry, and write the state H1 starts from.
-
-Read, in this order:
-1. CLAUDE.md (still Java-shaped until DOC1; the plan outranks it here), then docs/agent-context/be-dotnet.md.
-2. Plan 033: Status, §5, §6, §8, task G1, every As built, Decisions from D19 on, and "Close-out — every task".
-3. deploy/local/README.md (the stack and smoke.sh).
-
-Deliverable: every test of the .NET solution passes in one run from backend/; frontend and packages builds, lint
-and suites pass; the image builds; the compose stack is healthy and seeds; actionlint passes; publish.sh --out
-succeeds; branch coverage ≥ 80% over the code this plan wrote; the telemetry smoke finds §6's signals. Status names
-what is built, what is unverified, and H1's starting state (the commits to push, the env-file diff from
-deploy/README.md, the lab wipe first).
-
-Gate (this is the last runnable task, so it runs the whole set once more across the plan, in run order):
-  cd backend && dotnet build Tcms.slnx && dotnet format Tcms.slnx --verify-no-changes
-  for p in tests/*/; do case "$p" in *IntegrationTests*) ;; *) dotnet test "$p" || break ;; esac; done
-  dotnet test tests/Tcms.IntegrationTests
-  cd .. && docker build -f backend/Dockerfile .
-  cp -n .env.example .env && COMPOSE_PROJECT_NAME=tcms-g1 docker compose up -d --build   (poll docker inspect tcms-g1-backend-1 → healthy)
-  COMPOSE_PROJECT_NAME=tcms-g1 docker compose run --rm backend seed-demo-data   (→ 0)
-  (cd frontend && npm install && npm run build && npm run lint && npm run test:run)
-  (cd packages && npm install && npm run build && npm run lint --workspaces && npm run test:run --workspaces && npm run pack:release -- --version 0.0.0 --out "$SCRATCH/rel")
-  actionlint .github/workflows/*.yml scripts/publish-public/overlay/.github/workflows/ci.yml
-  git clone -q --no-local --branch "$(git rev-parse --abbrev-ref HEAD)" . "$SCRATCH/src" && git -C "$SCRATCH/src" branch -f master HEAD
-  "$SCRATCH/src/scripts/publish-public/publish.sh" --out "$SCRATCH/tcms-public"   (D58)
-  base='c02569c3^'   # the parent of Q1's commit: the plan file is older than 026–032's code
-  git diff -l0 -M --name-status "$base" HEAD -- backend-dotnet/src backend/src | awk '$1=="A"||$1=="M"||($1 ~ /^R/ && $1!="R100"){print $NF}'
-    → the coverage floor over exactly those files, minus *.g.cs and scaffolded Persistence/ mappings, ≥ 80% branches
-  docker compose -f deploy/local/docker-compose.yml up -d
-  (cd backend && OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4317 dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Operator.")
-  deploy/local/smoke.sh <trace-id> tcms.operator.seed.refusals   (+ span operator.migrate_gherkin_source)
-  docker compose -f deploy/local/docker-compose.yml down -v
-  COMPOSE_PROJECT_NAME=tcms-g1 docker compose down -v   (remove .env if this run created it)
-
-Traps:
-- Name both folders and keep -l0: with `backend/src` alone, or with git's rename limit, every file I1 renamed reads
-  as added by this plan. R100 renames are not this plan's code.
-- The fix loop: narrowest filter, fix, rerun only what failed, then the whole set once. A failure that moves
-  between runs is an isolation defect, never retried until green.
-- A Q test believed wrong (any D<n> from P1 on) is resolved with the user here, never by editing it. One is known:
-  Provisioning/ExportTablesTests (D47, first recorded as 026 D47).
-- From I2: `publish.sh` builds local `master`, so run it from the scratch clone above, after your fixes are committed
-  (D58). On a checkout that is on `master`, run it in place. Its gitleaks line reads 16 (test fixtures), not 8.
-- Both `tcms-lab` runners were offline on 2026-12-19 (I2's As built). Say so in H1's starting state if still true.
-- Write no documentation (DOC1, DOC2). No push (H1).
-
-Commit: `chore: 033 gated whole on the .NET backend (033 G1)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### DOC1 — The repository's own documents describe the .NET backend (documenter, docs)
 
@@ -1855,6 +1866,9 @@ Traps:
 - From I1: the four owner verbs run as `docker compose run --rm operator <verb>`, the rest on `backend` (D49). A
   `pgdata` volume Java created needs `docker compose down -v`. The other agent-context files still say
   `backend-dotnet/`.
+- From G1: ASP.NET Core logs at `Warning`, so there is no per-request log line, and a public route's secret is templated
+  in the server span (D59; `TcmsApp.cs`, `PublicRouteLimitMiddleware.cs`). `be-dotnet.md`'s header says `backend/`
+  since G1, and most of its body still says `backend-dotnet/`. `ExportTablesTests` is still red (D60).
 
 Gate (own tests): the documenter's doc lint over the documents you touched; `cd packages/client && npx vitest run
 src/test/matrixCopies.test.ts src/test/citedFiles.test.ts`; after the commit, publish.sh --out exits 0.
@@ -1893,6 +1907,7 @@ Traps:
 - Not delivered rows come from As built notes and open D<n>s, never from intent.
 - From I1: document the owner verbs on the `operator` service (D49). `export-company` refuses a company with no
   project, as the Java did. Say what became of authenticated mail (D52).
+- From G1: what works differently includes the logs: no per-request line, and requests are read from traces (D59).
 - Screenshots, if any, come from the lab, never production; without them write `**Screenshots:** pending`.
 
 Gate (own tests): the documenter's doc lint over the documents you touched and over docs/deliveries.
