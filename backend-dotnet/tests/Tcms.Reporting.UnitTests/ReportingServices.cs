@@ -3,7 +3,9 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
+using NSubstitute;
 using Tcms.Http;
+using Tcms.Project;
 using Tcms.Tenancy;
 using Tcms.Tenancy.Persistence;
 
@@ -11,7 +13,8 @@ namespace Tcms.Reporting.UnitTests;
 
 /// <summary>
 /// <see cref="ReportingServiceCollectionExtensions.AddTcmsReporting"/> as the host wires it: beside <c>AddTcmsTenancy()</c>
-/// and the <c>AddTcmsHttp()</c> seams it expects, over a connection string nothing opens.
+/// and the <c>AddTcmsHttp()</c> seams it expects, over a connection string nothing opens. The people directory is
+/// <c>Tcms.Identity</c>'s in the host.
 /// </summary>
 internal static class ReportingServices
 {
@@ -30,6 +33,7 @@ internal static class ReportingServices
         services.AddSingleton(typeof(ILogger<>), typeof(Logger<>));
         services.AddSingleton(TimeProvider.System);
         services.AddSingleton<IIdGenerator>(new UuidV7IdGenerator(TimeProvider.System));
+        services.AddSingleton(Substitute.For<IPeopleDirectory>());
         services.AddTcmsTenancy();
         services.AddTcmsReporting(configuration);
         return services;

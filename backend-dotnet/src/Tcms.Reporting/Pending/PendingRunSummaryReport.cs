@@ -4,6 +4,8 @@ internal sealed class PendingRunSummaryReport : IRunSummaryReport
 {
     public string Type => throw new NotImplementedException("B4");
 
+    public string Description => throw new NotImplementedException("B4");
+
     public Task<ReportModel> ComputeAsync(Guid projectId, ReportParameters parameters, CancellationToken cancellationToken) =>
         throw new NotImplementedException("B4");
 }

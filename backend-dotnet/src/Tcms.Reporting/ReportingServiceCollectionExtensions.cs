@@ -11,8 +11,8 @@ public static class ReportingServiceCollectionExtensions
 {
     /// <summary>
     /// Adds the Java <c>reporting</c> module: its three mappings on <c>TcmsDbContext</c>'s model, the fact-log and rollup
-    /// services with their scheduled job and results handler, the report computations, <c>Pending*</c> until plan 031 B3 and B4,
-    /// and the report job services, <c>Pending*</c> until B7.
+    /// services with their scheduled job and results handler, the report computations (the run summary and coverage matrix
+    /// <c>Pending*</c> until plan 031 B4), their registry and header, and the report job services, <c>Pending*</c> until B7.
     /// </summary>
     /// <param name="services">The host's services.</param>
     /// <param name="configuration">Read here for <c>Tcms:Reporting:Enabled</c> alone: off, neither the job nor the handler exists.</param>
@@ -27,7 +27,13 @@ public static class ReportingServiceCollectionExtensions
         services.TryAddScoped<IDocumentationSource>(provider => provider.GetRequiredService<DocumentationSource>());
         services.TryAddScoped<IExecutionFactRefresh, ExecutionFactRefreshService>();
         services.TryAddScoped<IRollupRefresh, RollupRefreshService>();
-        services.TryAddScoped<IAggregateExecutionReport, PendingAggregateExecutionReport>();
+        services.TryAddScoped<AggregateExecutionReport>();
+        services.TryAddScoped<IAggregateExecutionReport>(provider => provider.GetRequiredService<AggregateExecutionReport>());
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<IReportComputation, AggregateExecutionReport>(
+            provider => provider.GetRequiredService<AggregateExecutionReport>()));
+        services.TryAddScoped<ReportComputations>();
+        services.TryAddScoped<ReportTypes>();
+        services.TryAddScoped<ReportHeaders>();
         services.TryAddScoped<IRunSummaryReport, PendingRunSummaryReport>();
         services.TryAddScoped<ICoverageMatrixReport, PendingCoverageMatrixReport>();
         services.TryAddScoped<IReportJobService, PendingReportJobService>();

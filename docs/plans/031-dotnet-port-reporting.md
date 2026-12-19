@@ -8,13 +8,15 @@ through a queued report job. It saves report definitions and serves the three de
 time, cumulative flow). Every one of the 12 operations the module owns is ported, and none is left on the `501`
 stub.
 
-**Status:** B1, Q1–Q3 and B2 landed (2026-12-19). `src/Tcms.Reporting` now keeps the fact log and the two rollups: the
-source reads and statements, both refresh services, `Tcms:Reporting` options, the `execution.results_changed` handler and
-`ExecutionFactJob`; Q1's six classes and `RollupAgreementTests` pass on .NET (87/87). Next: B3, then every task one after
-another. Still stubbed: the three computations (red on `"B3"`/`"B4"`, Q2's 97 tests) and the report job services, with
-all 12 operations on `501` (`"B7"`). Built and unverified: the job has not run on its own timer, the dispatcher has not
-delivered to the handler, no signal has been seen in the telemetry stack, and the .NET image was not rebuilt. 030's facts
-are applied (D9–D13). The Java backend at `1564e33d` and its tests are the specification. No task here edits it.
+**Status:** B1, Q1–Q3, B2 and B3 landed (2026-12-19). `src/Tcms.Reporting` keeps the fact log and the two rollups (B2) and
+computes the aggregate execution report behind the computation seam (B3): `ReportComputations`, `ReportTypes`,
+`ReportParameters`, `ReportHeaders`. Q1's six classes, `RollupAgreementTests` (87/87) and Q2's four aggregate classes
+(59/59) pass on .NET. Next: B4, then every task one after another. Still stubbed: the run summary and coverage matrix
+(red on `"B4"`) and the report job services, with all 12 operations on `501` (`"B7"`). Built and unverified: the job
+has not run on its own timer, the dispatcher has not delivered to the handler, no committed test reaches
+`ReportHeaders.OfAsync` (B7's job is its first caller), no signal has been seen in the telemetry stack, and the .NET
+image was not rebuilt. 030's facts are applied (D9–D13). The Java backend at `1564e33d` and its tests are the
+specification. No task here edits it.
 
 **Mode:** EXISTING — the Java backend is the behaviour authority (025 §2).
 
@@ -393,6 +395,18 @@ coverage commands, Cobertura. ReportGenerator merging two Cobertura files keeps 
 the union (75% read where 81.2% are covered). Reading 2, **chosen**: collect OpenCover
 (`-- DataCollectionRunSettings.DataCollectors.DataCollector.Configuration.Format=opencover`) before merging.
 
+**D21 — Where B3 is built differently from its block (B3, 2026-12-19).** (1) Reading 1: task B3 and Q2's seam,
+`IReportComputation` is `Type` and `ComputeAsync`. `ReportHeaders` also reads the Java's `description()` and
+`freshness()`. Reading 2, **chosen**: both are members, `Freshness` defaulting to `Live`, and `DataFreshness` is public
+with them. (2) Reading 1: D7, the SQL verbatim. Npgsql binds arrays, so as built: `IN (:ids)` is `= ANY(@ids)`, the
+feature literal `ARRAY[:feature0, …]::uuid[]` is one `@featureIds`, and the empty quarantine set is an empty array
+instead of the literal `false`. Column aliases are quoted to the row records. (3) Reading 1: the Java refuses two
+computations claiming one type at startup. Reading 2, **chosen**: the computations are scoped services, so
+`ReportComputations` refuses them when a scope first resolves it; a startup probe would be a second path for a mistake
+only a code change can make. (4) Reading 1: the Java's parsers. As built, `ReportParameters` refuses three inputs Jackson
+or Java accepts and no client of this product sends: text after the closing brace, a UUID not written 8-4-4-4-12, and an
+instant with more than seven fraction digits. Each is a refusal with the Java's sentence, never a different number.
+
 ## Open questions
 
 None.
@@ -663,6 +677,20 @@ scripts/dotnet-port/check.py`. Do not run the unfiltered suite.
   gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
   wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
 - **Not in B3:** the run summary and coverage matrix (B4); rendering (B6).
+- **As built (2026-12-19):** in `src/Tcms.Reporting/`: `AggregateExecutionReport` (`.cs`, `.Sections.cs`, `.Queries.cs`
+  with the eight statements under their `file:line`), `AggregateSelection`, `AggregationPolicy`, `DataFreshness`,
+  `ReportParameters`, `ReportHeader`, `ReportHeaders`, `ReportComputations`, `ReportTypes`, and two the Java has no class
+  for, `ComputeTrace` (§4's span and histogram) and `ReportFigures` (`Count`, `Share`). `ReportModel` gained
+  `Section.Of`/`Section.Text` and `Table`'s row-width refusal; `IReportComputation` gained `Description` and
+  `Freshness` (D21). `PendingAggregateExecutionReport` is deleted; the two other pending computations gained a
+  `Description` that throws `"B4"`. The report is one scoped instance under `IAggregateExecutionReport` and
+  `IReportComputation`. 23 ledger rows → `ported`. Gate: build 0 warnings, format clean, reporting unit 103/103, the
+  four aggregate classes 59/59, B2's seven 87/87, `check.py` ok (reporting: 79 `pending`); also `ArchitectureTests`
+  52/52, `Server.UnitTests` 66/66. Coverage over the 31 `src/` files B2 and B3 touched: 93.8% lines, 86.2% branches
+  (238 of 276), OpenCover. Seven rules were broken on purpose and each failed a unit test. A temporary integration
+  test, then deleted, ran what no committed test reaches: the `sources` and `automationStatuses` facets, and
+  `ReportHeaders.OfAsync` over a seeded `report_job` row. **Unverified:** that last read has no standing test, and
+  `reporting.compute` and its histogram have not been seen in Tempo or Prometheus.
 
 ### B4 — The run summary and the coverage matrix
 
@@ -900,70 +928,9 @@ What runs together: nothing. Every task shares one solution and one build tree, 
 | B7 | `be` | `be-dotnet` | B6 | — | ~140k |
 | G1 | `be` | `be-dotnet` | B7 | — | ~115k |
 
-B1, Q1, Q2, Q3 and B2 have landed (2026-12-19); every prompt below is live.
+B1, Q1, Q2, Q3, B2 and B3 have landed (2026-12-19); every prompt below is live.
 
 ---
-
-### B3 — The aggregate execution report and the computation seam (be-dotnet, be)
-
-````
-Depends on: B2
-Agent: be-dotnet · Stack: be
-
-You are `be-dotnet`. Task B3 of docs/plans/031-dotnet-port-reporting.md: the aggregate execution report, and the
-seam every report computation plugs into.
-
-Read, in this order:
-1. CLAUDE.md, then docs/agent-context/be-dotnet.md.
-2. The plan: §3 (the ports table), §4 (B3's signals), §5, D2, D7, task B3, and "Close-out — every task".
-3. Q2's four Aggregate* test classes and the seam Q2 declared (IReportComputation, IAggregateExecutionReport,
-   ReportModel, ReportParameters).
-4. backend-dotnet/port/queries.tsv rows for AggregateExecutionReport.
-5. The Java, as you port each: backend/src/main/java/com/tcms/reporting/AggregateExecutionReport,
-   AggregateSelection, AggregationPolicy, DataFreshness, ReportParameters, ReportModel, ReportComputation,
-   ReportComputations, ReportTypes, ReportHeaders, ReportHeader.
-
-Deliverable: Q2's AggregateSelectionTests, AggregateVariabilityTests, AggregateVersionDivergenceTests and
-AggregateExecutionCrossCheckTests pass on .NET. AggregateExecutionReport (type aggregate_execution),
-AggregateSelection, AggregationPolicy, DataFreshness, ReportParameters, ReportHeaders/ReportHeader,
-ReportComputations and ReportTypes are ported; the aggregate pending class is deleted. Span reporting.compute
-(report_type); histogram tcms.reporting.compute.duration (s, report_type).
-
-Build:
-- The 8 native queries (#totals, #statuses, #groups, #featureGroups, #inconsistentCases, #versionDivergence,
-  #automationSplit, #retryOutcomes) keep their SQL verbatim with their file:line.
-- ReportComputations takes IEnumerable<IReportComputation> and refuses two computations claiming one type with the
-  Java's message; ReportTypes' refusals list the supported types sorted.
-
-Traps:
-- AggregationPolicy is reporting's own; never reference Tcms.Execution (D7).
-- Case labels, version numbers and quarantines come from B2's IExecutionSource (CaseLabelsAsync,
-  CaseVersionNumbersAsync, QuarantinedCasesAsync). Coverage that merges two runs needs OpenCover output (D20(4)).
-- ReportingServices.Build() (unit tests; it takes (key, value) settings) validates on build: a new service that takes a foundation port
-  (IPeopleDirectory, IProjectAccess, IReportStore) needs a substitute there.
-- ReportParameters' refusal sentences are shared by every bad request ("one wording"): keep the Java's text, and
-  throw ArgumentException or a subclass (D16).
-- Q2's IAggregateExecutionReport also has WorstFirst (the Java WORST_FIRST, D16). ReportModel and ReportParameters are
-  declared: fill the ReportParameters bodies, keep the member names.
-- The tests resolve the report by its own interface (Harness/ReportComputationFlow), one company transaction per call:
-  register the class under IAggregateExecutionReport as well as IReportComputation, the same scoped instance.
-- The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the
-  gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
-  wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
-
-Gate (own tests): from backend-dotnet/, `dotnet build Tcms.slnx`, `dotnet format Tcms.slnx --verify-no-changes`,
-`dotnet test tests/Tcms.Reporting.UnitTests`, `dotnet test tests/Tcms.IntegrationTests --filter
-"(FullyQualifiedName~AggregateSelection|FullyQualifiedName~AggregateVariability|FullyQualifiedName~AggregateVersionDivergence|FullyQualifiedName~AggregateExecutionCrossCheck)&TestCategory!~Awaits"`
-(green), `dotnet test tests/Tcms.IntegrationTests --filter
-"(FullyQualifiedName~ExecutionFactRefresh|FullyQualifiedName~FailingRepeatedly|FullyQualifiedName~FlakeScore|FullyQualifiedName~PlanSnapshotRefresh|FullyQualifiedName~SuiteRunSummaryRefresh|FullyQualifiedName~SiblingProjectReads|FullyQualifiedName~RollupAgreement)&TestCategory!~Awaits"`
-(green), the coverage floor over the files B2 and B3 touched, from the repo root `uv run scripts/dotnet-port/check.py`.
-Do not run the unfiltered suite.
-
-Not in B3: the run summary and coverage matrix (B4); rendering (B6).
-
-Commit: `feat(dotnet): aggregate execution report and computation seam (031 B3)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### B4 — The run summary and the coverage matrix (be-dotnet, be)
 
@@ -992,6 +959,12 @@ Traps:
   verbatim with their file:line. Tester names come through 026's IPeopleDirectory, as the Java's PeopleDirectory.
 - CoverageMatrixReport reads the documentation side through B2's DocumentationSource, never a Tcms.Documentation
   reference (D7).
+- B3's seam: implement IReportComputation (Type, Description, ComputeAsync; Freshness defaults to Live, so declare
+  none), run ComputeAsync through ComputeTrace.RunAsync (the span and histogram are done there), write numbers with
+  ReportFigures.Count/Share, build sections with ReportModel.Section.Of/Text. "(not filed)" is
+  AggregateExecutionReport.NotFiled. ReportParameters.RequireUuid and OptionalText are ready. Delete both pending
+  classes with their registrations and add the two TryAddEnumerable lines beside the aggregate report's.
+  AggregateExecutionReport.Queries.cs is the pattern for raw SQL with quoted aliases.
 - Inject the internal classes ExecutionSource and DocumentationSource where you need FindRunAsync (RunSummaryReport),
   BlocksAsync or VerifyingCasesByBlockAsync (CoverageMatrixReport): B2's interfaces do not carry them (D20(1)). No
   committed test reaches those three yet; yours are the first. Coverage that merges two runs needs OpenCover output
@@ -1060,6 +1033,8 @@ Traps:
   `Project` collides with the namespace (`using ProjectEntity = Tcms.Project.Persistence.Project;`). Unit host:
   ReportingServices.Build() needs an IProjectAccess substitute. A saved definition is its owner's: the list is the caller's, someone else's is 404, report:view is enough to save.
 - deleteReportDefinition leaves the jobs and artifacts it produced (ON DELETE SET NULL).
+- An unknown or missing report type is refused with B3's ReportTypes.Refusal(type) (null = usable), never a second copy
+  of the sentence.
 - The rule's scope is the two tracker tables only: reporting writes case_health and case_flake by design (D3, D6).
 - The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the
   gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
@@ -1111,6 +1086,8 @@ Build:
 - JSON: System.Text.Json indented with \n line ends, the Java record member names.
 
 Traps:
+- B3 already ported ReportHeader (with Entries()) and DataFreshness, and gave ReportModel.Table its row-width refusal
+  and Section its Of/Text: use them, add none of them again. ReportDocument pairs a ReportHeader with a ReportModel.
 - Not HtmlEncoder.Default: it encodes non-ASCII and breaks "the value appears verbatim" (D4).
 - No <script>, <link>, <img> or absolute URL anywhere (HtmlIsSelfContained); \n line ends, invariant-culture numbers,
   no clock: every time on the page comes from the document.
@@ -1178,6 +1155,9 @@ Traps:
   CompanyContextMissingException.
 - B2's IExecutionFactRefresh joins the transaction you have open (D20(2)), so the compute transaction just calls it; its
   counter is recorded when you commit. It requires a company. Coverage that merges two runs needs OpenCover (D20(4)).
+- B3 ported what the job composes: ReportTypes.Refusal(type) at request time; ReportParameters.Parse and the internal
+  Merge(definition, request) for the stored text; ReportComputations.Require(job.Type); ReportHeaders.OfAsync(job,
+  parameters, generatedAt, watermark, ct), called in the company's scope. No committed test reaches OfAsync yet.
 - A parameter refusal (ReportParameters' sentences) is the job's error; anything else is the Java's unexplained-failure
   message, never the exception text.
 - Gate through B5's ProjectScope (D10): report:export to request and to download, report:view for the other reads.

@@ -15,7 +15,12 @@ internal static class ReportingTelemetry
     /// <summary>One company's refresh of both rollups.</summary>
     public const string RollupsRefreshSpan = "reporting.rollups.refresh";
 
+    /// <summary>One report's computation.</summary>
+    public const string ComputeSpan = "reporting.compute";
+
     public const string TableTag = "table";
+
+    public const string ReportTypeTag = "report_type";
 
     public static ActivitySource Source => Module.Source;
 
@@ -26,4 +31,8 @@ internal static class ReportingTelemetry
     /// <summary>Rollup rows inserted, corrected or pruned, by <c>table</c> (<c>suite_run_summary</c>, <c>plan_snapshot</c>).</summary>
     public static readonly Counter<long> RollupRowsWritten = Module.Meter.CreateCounter<long>(
         "tcms.reporting.rollups.written", "{row}", "Rollup rows inserted, corrected or pruned.");
+
+    /// <summary>How long a report's model took to compute, by <c>report_type</c>; computed reports only.</summary>
+    public static readonly Histogram<double> ComputeDuration = Module.Meter.CreateHistogram<double>(
+        "tcms.reporting.compute.duration", "s", "Time to compute a report's model.");
 }
