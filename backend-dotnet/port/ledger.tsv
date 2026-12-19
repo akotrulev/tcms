@@ -2199,8 +2199,8 @@ com.tcms.contract.ErrorBodyPolicyTest.Refusals	contract	pending
 com.tcms.contract.OpenApiContract	contract	pending		
 com.tcms.contract.OpenApiContract.Operation	contract	pending		
 com.tcms.contract.OpenApiContract.NodeVisitor	contract	pending		
-com.tcms.crm.ClientEndpointTest	crm	pending		
-com.tcms.crm.CrmCreatesNoLoginTest	crm	pending		
+com.tcms.crm.ClientEndpointTest	crm	ported	Tcms.IntegrationTests.Crm.ClientEndpointTests	over HTTP (032 Q1)
+com.tcms.crm.CrmCreatesNoLoginTest	crm	ported	Tcms.IntegrationTests.Crm.CrmCreatesNoLoginTests	over HTTP (032 Q1)
 com.tcms.documentation.ArtifactCirculationTest	documentation	ported	Tcms.Documentation.UnitTests.Artifacts.ArtifactCirculationTests	(029 B5)
 com.tcms.documentation.ArtifactCirculationTest.Parsing	documentation	ported	Tcms.Documentation.UnitTests.Artifacts.ArtifactCirculationTests.Parsing	(029 B5)
 com.tcms.documentation.ArtifactCirculationTest.Moving	documentation	ported	Tcms.Documentation.UnitTests.Artifacts.ArtifactCirculationTests.Moving	(029 B5)
@@ -2877,12 +2877,12 @@ com.tcms.schema.RoleScopeShapeTest	schema	ported	Tcms.IntegrationTests.Schema.Ro
 com.tcms.schema.SchemaCommentTest	schema	ported	Tcms.IntegrationTests.Schema.SchemaCommentTests	
 com.tcms.schema.SearchVectorTest	schema	ported	Tcms.IntegrationTests.Schema.SearchVectorTests	
 com.tcms.schema.SeedDataTest	schema	ported	Tcms.IntegrationTests.Schema.SeedDataTests	
-com.tcms.staffing.AbsenceZeroesCapacityTest	staffing	pending		
-com.tcms.staffing.AllocationOverlapTest	staffing	pending		
+com.tcms.staffing.AbsenceZeroesCapacityTest	staffing	ported	Tcms.IntegrationTests.Staffing.AbsenceZeroesCapacityTests	over HTTP (032 Q1)
+com.tcms.staffing.AllocationOverlapTest	staffing	ported	Tcms.IntegrationTests.Staffing.AllocationOverlapTests	over HTTP (032 Q1)
 com.tcms.staffing.CapacityTest	staffing	pending		
-com.tcms.staffing.DirectoryQueryTest	staffing	pending		
-com.tcms.staffing.OverAllocationTest	staffing	pending		
-com.tcms.staffing.StaffingTestBase	staffing	pending		
+com.tcms.staffing.DirectoryQueryTest	staffing	ported	Tcms.IntegrationTests.Staffing.DirectoryQueryTests	over HTTP (032 Q1)
+com.tcms.staffing.OverAllocationTest	staffing	ported	Tcms.IntegrationTests.Staffing.OverAllocationTests	over HTTP (032 Q1)
+com.tcms.staffing.StaffingTestBase	staffing	ported	Tcms.IntegrationTests.Harness.Seed	Seed.Staffing.cs; a company per test replaces the wipe (032 Q1)
 com.tcms.storage.BlobUploadTest	storage	ported	Tcms.Storage.UnitTests.BlobUploadTests	
 com.tcms.storage.FilesystemBlobStoreTest	storage	ported	Tcms.Storage.UnitTests.BlobRootTests	
 com.tcms.storage.FilesystemBlobStoreTest.Adapters	storage	ported	Tcms.Storage.UnitTests.FilesystemStoreTests	
@@ -2913,11 +2913,11 @@ com.tcms.tenancy.RepositoryTransactionTest	tenancy	ported	Tcms.IntegrationTests.
 com.tcms.tenancy.RlsIsolationTest	tenancy	ported	Tcms.IntegrationTests.Tenancy.RlsIsolationTests	seeded on audit_event (project is plan 2); require() is RepositoryTransactionTests; nested scopes are DI scopes
 com.tcms.tenancy.SchemaConventionTest	tenancy	ported	Tcms.IntegrationTests.Schema.SchemaConventionTests	the exception list parsed from ERD §0.1, flyway_schema_history -> schema_versions (D5)
 com.tcms.time.PeriodsTest	time	pending		
-com.tcms.time.TimeMoneyBoundaryTest	time	pending		
-com.tcms.time.TimeRollupTest	time	pending		
-com.tcms.time.TimeTestBase	time	pending		
-com.tcms.time.TimesheetLifecycleTest	time	pending		
-com.tcms.time.TrackTimeSettingTest	time	pending		
+com.tcms.time.TimeMoneyBoundaryTest	time	ported	Tcms.IntegrationTests.Time.TimeMoneyBoundaryTests	over HTTP (032 Q1)
+com.tcms.time.TimeRollupTest	time	ported	Tcms.IntegrationTests.Time.TimeRollupTests	over HTTP (032 Q1)
+com.tcms.time.TimeTestBase	time	ported	Tcms.IntegrationTests.Harness.Seed	Seed.Time.cs; a company per test replaces the wipe (032 Q1)
+com.tcms.time.TimesheetLifecycleTest	time	ported	Tcms.IntegrationTests.Time.TimesheetLifecycleTests	over HTTP (032 Q1)
+com.tcms.time.TrackTimeSettingTest	time	ported	Tcms.IntegrationTests.Time.TrackTimeSettingTests	over HTTP (032 Q1)
 com.tcms.tracker.AgentCloseRefusalTest	tracker	ported	Tcms.IntegrationTests.Tracker.AgentCloseRefusalTests	
 com.tcms.tracker.AgentContextScopeTest	tracker	ported	Tcms.IntegrationTests.Tracker.AgentContextScopeTests	
 com.tcms.tracker.CommentEndpointTest	tracker	ported	Tcms.IntegrationTests.Tracker.CommentEndpointTests	
