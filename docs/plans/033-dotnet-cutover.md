@@ -18,8 +18,10 @@ Grafana stack (D31). C1 built (2026-12-19): the contract's convention and pairin
 `tests/Tcms.ContractTests`; nothing in `src/` needed a fix (D32–D37). They run per push only once I2 adds the project
 to `ci.yml`. C2 built (2026-12-19): the enum, parameter-binding and error-body rules are beside them, the server half over
 a `TestServer` host; no rule found a defect in `src/`, and every `contract` ledger row is `ported` (D38–D41).
-Next: W1. Not verified: export from a deployed backend (I3), the screens over the seeded data (W1), and the `health`
-verb inside the image (I1 adds the `HEALTHCHECK`).
+W1 built (2026-12-19): the screens over the seeded data were walked against both backends;
+`docs/audits/033-dotnet-parity-walk.md` holds 16 findings, one Critical (W1-01) and two Major (W1-02, W1-03).
+Next: P1. Not verified: export from a deployed backend (I3), and the `health` verb inside the image (I1 adds the
+`HEALTHCHECK`). **Open for the user: how the four owner verbs run in compose (open question 4).**
 **For the user: no demo project has review turned on, in Java or .NET (D28, open question 3).** R1 landed on
 2026-12-16, outside this plan's queue (D19). **Open for the user: the shipped Java `seed-demo-data` fails on an empty
 database, and `POST /issues` with `agentEligible: true` answers `500` (D20, open question 2); it affects W1 and P1.**
@@ -558,10 +560,21 @@ one way: a value the contract lacks fails, a contract value it lacks does not.
 error status by hand are listed with why. The Java's three bodiless-403 files and four blocker-keyed `errors` files are
 two and three here, because the artifact file upload answers through `ArtifactEndpoints`' mapping.
 
+**D42 (2026-12-19) — How W1 compared, and what it could not decide (W1).**
+- The Java. Reading 1, the shipped Java alone, as W1's prompt says: clients, billing, staffing, time, board,
+  artifacts, report jobs, channels and tokens stay empty, so those screens compare against nothing. Reading 2,
+  **chosen**: the shipped Java (admin walk) **and** a throwaway copy of `backend/` outside the repo with D20's two
+  fixes on port 8084, used for every full comparison. `backend/` is unchanged and open question 2 stays open.
+- The method. The task says network panel and screenshot. **Chosen:** a scripted Playwright walk of every route plus
+  a differential HTTP client for the calls behind it. A difference no screen shows has responses and no screenshot.
+- W1-02 is not P1's to fix alone: D24 keeps the owner string off the serving container, the Java runs every verb
+  there, and the fix may be in `compose.yaml`, which P1 does not edit. Open question 4; I1 builds the answer.
+
 ## Open questions
 
 | # | Question | Options | Blocks | Owner |
 |---|---|---|---|---|
+| 4 | How do the four owner verbs run in compose (W1-02)? | (a) a one-shot service under a profile that holds the owner string; (b) document `-e ConnectionStrings__Owner=…` on `run`; (c) give `backend` the owner string (reverses D24) | I1's compose, H1 step 3, DOC2 | Aleksandar |
 | 3 | Should the demo projects have review on (D28)? | (a) leave it: the fixture stays as the Java's code leaves it; (b) fix after the cutover: send `RE_REVIEW`/`RETAIN` and change the seed so approvals pass the peer-review rule, which changes what Q1's cases count | nothing in this plan | Aleksandar |
 | 2 | May the two Java seed defects (D20) be fixed in `backend/` before W1? | (a) yes: two small changes in a tree I1 deletes, and the lab's Java stops answering `500`; (b) no: W1 compares the workspace screens against an unseeded Java, and P1 records `SeedDemoDataTests` red on Java with Q1's patched-copy run as its proof | W1's comparison, P1's "every `BothBackends` test passes against Java" | Aleksandar |
 | 1 | Where does production telemetry go? | (a) nowhere for now: export off (D10's default); (b) the `grafana/otel-lgtm` image of 026 O1 on shanks, under a compose profile; (c) a hosted OTLP endpoint with a header credential | nothing in this plan. Only H1's optional `OTEL_*` lines in `/etc/tcms/tcms.env` | Aleksandar |
@@ -972,6 +985,15 @@ deliverable has a section, and each section has its findings or "no difference".
 - Drive the resilience switches once per backend (`tcmsFaults.expire()`, `tcmsFaults.status(503, 30)`): the
   session recovery and retry paths must behave alike.
 - **Not in W1:** fixing anything (P1).
+- **As built (2026-12-19):** `docs/audits/033-dotnet-parity-walk.md`. 16 findings: W1-01 Critical (.NET answers `500`
+  downloading a case attachment with a non-ASCII name), W1-02 Major (`provision-company`, `issue-invitation`,
+  `grant-instance-admin` and `export-company` fail in the .NET serving container: no owner string), W1-03 Major
+  (.NET drops the security and no-cache headers), W1-04 to W1-07 Minor, W1-08 to W1-10 Cosmetic, W1-11 to W1-16
+  where .NET is the better side; S1 to S6 are defects both backends share. Compared: 213 screens per side as five
+  accounts (203, 206, 204, 204 and 212 identical), 2,756 read calls per side, 511 write steps. Each area of the
+  deliverable has a section. Not verified: write dialogs clicked one by one (writes went through the API), SSO against
+  Keycloak, e-mail, an external tracker, PDF, the CLI and MCP. Evidence is git-ignored under
+  `evidence/2026-12-19-parity-walk/`, in the plan's worktree only. See D42.
 
 ### P1 — Parity, gated once while the Java still exists
 
@@ -1393,56 +1415,9 @@ touch. Every other task shares the .NET solution or a file with the task above i
 | — (H1) | the production cutover (§8) | **Aleksandar** | G1 | DOC1 | the user's time |
 | DOC2 | `docs` | `documenter` | H1, DOC1 | — | ~120k |
 
-R1 (2026-12-16, D19), Q1, B1, B2, B3, B4, O1, C1 and C2 (2026-12-19) have landed and their prompts are deleted; every prompt below is live. H1 is the user's and has no prompt.
+R1 (2026-12-16, D19), Q1, B1, B2, B3, B4, O1, C1, C2 and W1 (2026-12-19) have landed and their prompts are deleted; every prompt below is live. H1 is the user's and has no prompt.
 
 ---
-
-### W1 — The app walked against both backends, side by side (qa-explorer, qa)
-
-````
-Depends on: C2
-Agent: qa-explorer · Stack: qa
-
-You are `qa-explorer`. Task W1 of docs/plans/033-dotnet-cutover.md: walk every screen of the SPA against the .NET
-backend and the Java backend side by side, and record every difference. Fix nothing.
-
-Read, in this order:
-1. CLAUDE.md ("Commands", "Driving resilience behaviour").
-2. Plan 033: §3, task W1, and "Close-out — every task".
-3. docs/business-model/INDEX.md and the headings of docs/business-model/areas/*.md (the areas to cover).
-
-Deliverable: docs/audits/033-dotnet-parity-walk.md — per area (the six of docs/business-model/areas/, plus tracker
-and board, time, staffing, clients, billing, reporting, administration): every difference between the two
-backends, with the screen, the steps, both backends' network responses and a screenshot, or "no difference".
-
-Run:
-- Java: `cp -n .env.example .env && docker compose up -d --build`, then `docker compose run --rm backend
-  seed-demo-data`.
-- .NET: `docker compose --profile dotnet up -d --build backend-dotnet`, then `docker compose --profile dotnet run
-  --rm backend-dotnet seed-demo-data`. Each prints the sign-in addresses and the shared password.
-- Two dev servers: `npm run dev` with VITE_API_PROXY_TARGET=http://localhost:8080, and a second on another port
-  with http://localhost:8082.
-- Once per backend: tcmsFaults.expire() and tcmsFaults.status(503, 30) in the console; session recovery and retry
-  must behave alike.
-
-Traps:
-- Unless plan 033's open question 2 was answered with a fix, the Java seed is broken (D20): run it until it exits 0
-  (the fourth run); clients, billing, staffing, time, board, artifacts, report jobs, channels and tokens stay
-  empty on Java. Say which screens were compared against an empty Java; do not record the gap as a difference.
-- After changing frontend/.env.local, kill vite and `rm -rf node_modules/.vite`, or the page renders blank.
-- The two seeds create different ids: compare shapes, counts and behaviour, not ids.
-- A difference where the .NET matches openapi.yaml and the Java does not is still a finding; say which side matches
-  the contract.
-
-Gate: none — an exploratory walk writes a report and no code. Check: every area named above has a section with its
-findings or "no difference". Stop both stacks (`docker compose --profile dotnet down`; `-v` only for volumes you
-created).
-
-Not in W1: fixing anything (P1).
-
-Commit: `docs(audits): 033 parity walk, Java vs .NET (033 W1)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### P1 — Parity, gated once while the Java still exists (be-dotnet, be)
 
@@ -1456,7 +1431,15 @@ fix what fails and every W1 finding, and record the port's final counts. This is
 Read, in this order:
 1. CLAUDE.md, then docs/agent-context/be-dotnet.md.
 2. Plan 033: Status, D1, D8, D15, task P1, every As built so far, and "Close-out — every task".
-3. docs/audits/033-dotnet-parity-walk.md (W1's findings).
+3. docs/audits/033-dotnet-parity-walk.md (W1's findings) and D42.
+
+W1's findings, sorted by what P1 does with them:
+- Fix in backend-dotnet/: W1-01 (CaseAttachmentEndpoints writes a raw non-ASCII Content-Disposition; the doc,
+  artifact and evidence downloads already do it right), W1-03, W1-05, W1-06, W1-07.
+- W1-04: .NET matches openapi.yaml. Record it in a D<n>; change .NET only if a test or the SPA copy demands it.
+- W1-08 to W1-10: fix or record in a D<n>. W1-11 to W1-16: the Java was the defect, record in a D<n>.
+- W1-02: the compose side is I1's (open question 4). Record it in a D<n>.
+- S1 to S6 are shared with the Java: not parity findings. List them in the D<n>; fix none unless the user asks.
 
 Deliverable: in one run, every .NET test project passes, the integration suite included; every BothBackends test
 passes against Java; ContractRouteTableTests prints "stubbed 0 of 310"; `check.py --strict` (every module) passes;
@@ -1572,6 +1555,9 @@ Traps:
   reasoning that still holds (127.0.0.1 binds, required passwords, named blob volume).
 - packages' citedFiles.test.ts goes red with this commit by decision (D16); do not touch packages/.
 - No push (D11): the lab would migrate over a Java database.
+- W1-02 (docs/audits/033-dotnet-parity-walk.md): provision-company, issue-invitation, grant-instance-admin and
+  export-company fail on a service that holds only the app connection. Build plan 033 open question 4's answer;
+  unanswered, take (a) and record a D<n>. deploy/ calls these verbs on `backend`: tell I3 and DOC2 in that D<n>.
 - The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the
   gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
   wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
