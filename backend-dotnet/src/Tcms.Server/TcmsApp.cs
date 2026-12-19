@@ -3,6 +3,12 @@ using Tcms.Auth;
 using Tcms.Auth.Ldap;
 using Tcms.Auth.Social;
 using Tcms.Auth.Sso;
+using Tcms.Documentation;
+using Tcms.Documentation.Artifacts;
+using Tcms.Documentation.Attachments;
+using Tcms.Documentation.Links;
+using Tcms.Documentation.Pages;
+using Tcms.Documentation.Plans;
 using Tcms.Execution.Ingestion;
 using Tcms.Execution.Mappings;
 using Tcms.Execution;
@@ -15,6 +21,9 @@ using Tcms.Execution.Schedules;
 using Tcms.Http;
 using Tcms.Http.Telemetry;
 using Tcms.Identity;
+using Tcms.Integration;
+using Tcms.Integration.Notifications;
+using Tcms.Integration.Tracker;
 using Tcms.Project;
 using Tcms.Provisioning;
 using Tcms.Repository;
@@ -57,6 +66,8 @@ public static class TcmsApp
         builder.Services.AddTcmsAuth();
         builder.Services.AddTcmsRepository(builder.Configuration);
         builder.Services.AddTcmsExecution();
+        builder.Services.AddTcmsDocumentation();
+        builder.Services.AddTcmsIntegration(builder.Configuration);
         builder.Services.AddTcmsProvisioning();
         builder.Services.AddHealthChecks().AddCheck<DatabaseHealthCheck>(DatabaseHealthCheck.Name);
         builder.Services.Configure<RouteHandlerOptions>(options => options.ThrowOnBadRequest = true);
@@ -110,6 +121,17 @@ public static class TcmsApp
             .MapRunScheduleEndpoints()
             .MapDefectLinkEndpoints()
             .MapConfigurationEndpoints()
+            .MapDocPageEndpoints()
+            .MapExternalLinkEndpoints()
+            .MapIssueLinkEndpoints()
+            .MapPlanDocumentEndpoints()
+            .MapArtifactEndpoints()
+            .MapArtifactFileEndpoints(app.Services.GetRequiredService<IOptions<StorageOptions>>().Value)
+            .MapDocPageAttachmentEndpoints(app.Services.GetRequiredService<IOptions<StorageOptions>>().Value)
+            .MapTrackerBindingEndpoints()
+            .MapTrackerIdentityEndpoints()
+            .MapTrackerIssueEndpoints()
+            .MapNotificationChannelEndpoints()
             .MapContractStubs(await ContractDocument.LoadEmbeddedAsync(cancellationToken));
         return app;
     }

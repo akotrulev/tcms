@@ -18,6 +18,7 @@ namespace Tcms.IntegrationTests.Repository;
 /// </remarks>
 [TestFixture]
 [Category("BothBackends")]
+[NonParallelizable]
 public sealed class FeatureImportTests : BothBackendsTest
 {
     private FeatureImportWorld world = null!;

@@ -251,10 +251,11 @@ services:
     environment:
       # The application pool: unprivileged, RLS in force. No Owner string here (D24).
       ConnectionStrings__App: "Host=postgres-dotnet;Port=5432;Database=tcms;Username=tcms_app;Password=${DB_PASSWORD:?set it in .env — copy .env.example}"
-      # Both are required by the host's ValidateOnStart and have no default (plan 026 D4, D30). They
-      # are the Java service's own variables: one signing key and one provider-secret key per install.
+      # All three are required by the host's ValidateOnStart and have no default (plan 026 D4, D30; 029 D5).
+      # They are the Java service's own variables: one signing, one provider-secret and one integration key per install.
       Tcms__Auth__Jwt__Secret: "${TCMS_JWT_SECRET:?set it in .env — copy .env.example}"
       Tcms__Auth__ProviderSecretKey: "${TCMS_IDENTITY_SECRET_KEY:?set it in .env — copy .env.example}"
+      Tcms__Integration__SecretKey: "${TCMS_INTEGRATION_SECRET_KEY:?set it in .env — copy .env.example}"
     volumes:
       # Its own blobs, for pgdata-dotnet's reason: rows and the files they name are dropped together.
       - tcmsblobs-dotnet:/var/lib/tcms

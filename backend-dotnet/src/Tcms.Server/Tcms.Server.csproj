@@ -4,9 +4,11 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../Tcms.Auth/Tcms.Auth.csproj" />
+    <ProjectReference Include="../Tcms.Documentation/Tcms.Documentation.csproj" />
     <ProjectReference Include="../Tcms.Execution/Tcms.Execution.csproj" />
     <ProjectReference Include="../Tcms.Http/Tcms.Http.csproj" />
     <ProjectReference Include="../Tcms.Identity/Tcms.Identity.csproj" />
+    <ProjectReference Include="../Tcms.Integration/Tcms.Integration.csproj" />
     <ProjectReference Include="../Tcms.Project/Tcms.Project.csproj" />
     <ProjectReference Include="../Tcms.Provisioning/Tcms.Provisioning.csproj" />
     <ProjectReference Include="../Tcms.Repository/Tcms.Repository.csproj" />

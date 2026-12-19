@@ -38,6 +38,9 @@ public sealed class TcmsModelTests
             "test_step",
             "automation_key_mapping", "configuration", "defect_link", "evidence", "ingestion_job", "plan_scope_item",
             "run_schedule", "step_result", "test_execution", "test_plan", "test_plan_version", "test_run",
+            "artifact", "doc_block", "doc_link", "doc_page", "doc_page_version", "doc_space",
+            "notification_channel", "notification_delivery", "notification_subscription", "tracker_binding",
+            "tracker_identity", "tracker_issue_creation",
         }));
     }
 
@@ -64,6 +67,9 @@ public sealed class TcmsModelTests
             "test_step",
             "automation_key_mapping", "configuration", "defect_link", "evidence", "ingestion_job", "plan_scope_item",
             "run_schedule", "step_result", "test_execution", "test_plan", "test_plan_version", "test_run",
+            "artifact", "doc_block", "doc_link", "doc_page", "doc_page_version", "doc_space",
+            "notification_channel", "notification_delivery", "notification_subscription", "tracker_binding",
+            "tracker_identity", "tracker_issue_creation",
         }));
     }
 }

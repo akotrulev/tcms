@@ -62,24 +62,6 @@ public sealed class ProjectPortRegistrationTests
     }
 
     [Test]
-    public async Task Should_NamePlan029_When_TheTrackerBindingDirectoryIsAsked()
-    {
-        await using var provider = ProjectServices.Build();
-        await using var scope = provider.CreateAsyncScope();
-        var bindings = scope.ServiceProvider.GetRequiredService<ITrackerBindingDirectory>();
-
-        Assert.Multiple(() =>
-        {
-            Assert.That(
-                Assert.ThrowsAsync<NotImplementedException>(() => bindings.ResolveAsync(TestIds.Next(), TestIds.Next(), CancellationToken.None))?.Message,
-                Is.EqualTo("029"));
-            Assert.That(
-                Assert.ThrowsAsync<NotImplementedException>(() => bindings.ForHostAsync(TestIds.Next(), "JIRA_CLOUD", "jira.example", CancellationToken.None))?.Message,
-                Is.EqualTo("029"));
-        });
-    }
-
-    [Test]
     public async Task Should_HandTheLaddersTheReviewServiceTheEndpointsUse_When_AScopeAsksForTheLadder()
     {
         await using var provider = ProjectServices.Build();

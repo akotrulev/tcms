@@ -28,7 +28,9 @@ public sealed partial class Seed
     /// <summary>
     /// A project-scope role called <paramref name="name"/> holding exactly <paramref name="permissions"/>. No catalogue role holds
     /// <c>case:create</c> without <c>library:manage</c> (roles spec §A3 grants the two together), so the per-row refusal has no
-    /// persona to drive it; the role is dropped by <see cref="DropCustomRoleAsync"/>.
+    /// persona to drive it; the role is dropped by <see cref="DropCustomRoleAsync"/>. While it exists, both backends answer
+    /// <c>500</c> to every request that renders the role catalogue (the name is outside the contract's closed <c>RoleName</c>),
+    /// so a fixture that adds one is <c>[NonParallelizable]</c>.
     /// </summary>
     public async Task<Guid> CustomRoleAsync(string name, IReadOnlyList<string> permissions, CancellationToken cancellationToken)
     {

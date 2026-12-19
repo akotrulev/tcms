@@ -176,7 +176,7 @@ public sealed partial class Seed
     /// <summary>Instance Admin for <paramref name="userId"/>: a SYSTEM grant, outside every company.</summary>
     public Task InstanceAdminAsync(Guid userId, CancellationToken cancellationToken) =>
         ExecuteAsync(
-            "INSERT INTO instance_role_assignment (id, role_id, user_id) VALUES (@id, @role, @user)",
+            "INSERT INTO instance_role_assignment (id, role_id, user_id, granted_at) VALUES (@id, @role, @user, 'epoch')",
             cancellationToken,
             ("id", ids.NewId()),
             ("role", RoleIds.InstanceAdmin),

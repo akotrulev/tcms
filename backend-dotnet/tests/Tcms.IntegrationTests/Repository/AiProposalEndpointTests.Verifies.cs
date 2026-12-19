@@ -18,7 +18,6 @@ public sealed partial class AiProposalEndpointTests
     private OutboxDelivery Delivery => new(CaseWrites);
 
     [Test]
-    [Category("Awaits-029")]
     public async Task Verifies_Should_CarryTheClaimsBackExactlyAsFiled_When_AProposalClaimsOneBlock()
     {
         var spec = await Api.DocPages(engineer).CreateAsync(crew.Banking, "Refunds", ["A refund lands within 30 days", "Nothing is charged"], Cancellation);
@@ -54,7 +53,6 @@ public sealed partial class AiProposalEndpointTests
     }
 
     [Test]
-    [Category("Awaits-029")]
     public async Task Verifies_Should_BeFiledAndRefusedAtAccept_When_TheClaimNamesABlockThatIsGone()
     {
         var spec = await Api.DocPages(engineer).CreateAsync(crew.Banking, "Refunds", ["A refund lands within 30 days"], Cancellation);
@@ -79,7 +77,6 @@ public sealed partial class AiProposalEndpointTests
     }
 
     [Test]
-    [Category("Awaits-029")]
     public async Task Verifies_Should_Answer400_When_TheBlockIsOnAnotherPageOfTheProject()
     {
         var refunds = await Api.DocPages(engineer).CreateAsync(crew.Banking, "Refunds", ["A refund lands within 30 days"], Cancellation);
@@ -98,7 +95,6 @@ public sealed partial class AiProposalEndpointTests
     }
 
     [Test]
-    [Category("Awaits-029")]
     public async Task Verifies_Should_Answer400AtFileTime_When_TheRelationshipIsOutsideTheThree()
     {
         var spec = await Api.DocPages(engineer).CreateAsync(crew.Banking, "Refunds", ["A refund lands within 30 days"], Cancellation);
@@ -125,7 +121,6 @@ public sealed partial class AiProposalEndpointTests
     }
 
     [Test]
-    [Category("Awaits-029")]
     public async Task Verifies_Should_LinkTheCaseToTheClaimedBlockOnly_When_APersonAccepts()
     {
         var spec = await Api.DocPages(engineer).CreateAsync(crew.Banking, "Refunds", ["A refund lands within 30 days", "Nothing is charged"], Cancellation);
@@ -151,7 +146,6 @@ public sealed partial class AiProposalEndpointTests
     }
 
     [Test]
-    [Category("Awaits-029")]
     public async Task Verifies_Should_WriteTheRelationshipSent_When_TwoClaimsBecomeTwoLinks()
     {
         var spec = await Api.DocPages(engineer).CreateAsync(crew.Banking, "Refunds", ["A refund lands within 30 days", "Nothing is charged"], Cancellation);
@@ -174,7 +168,6 @@ public sealed partial class AiProposalEndpointTests
     }
 
     [Test]
-    [Category("Awaits-029")]
     public async Task Verifies_Should_WriteOneLink_When_TheEventIsDeliveredTwice()
     {
         var spec = await Api.DocPages(engineer).CreateAsync(crew.Banking, "Refunds", ["A refund lands within 30 days"], Cancellation);
@@ -206,7 +199,6 @@ public sealed partial class AiProposalEndpointTests
     }
 
     [Test]
-    [Category("Awaits-029")]
     public async Task Verifies_Should_LoseTheLinkAndKeepTheCase_When_ThePageIsDeletedBetweenAcceptAndDelivery()
     {
         var spec = await Api.DocPages(engineer).CreateAsync(crew.Banking, "Refunds", ["A refund lands within 30 days"], Cancellation);

@@ -96,7 +96,6 @@ public static partial class ExecutionEndpointTests
         }
 
         [Test]
-        [Category("Awaits-029")]
         public async Task Should_NameTheResolvedTracker_When_ABindingIsSent()
         {
             var sheet = await Sheets.SheetAsync(World, Cases, Cancellation);
@@ -114,7 +113,6 @@ public static partial class ExecutionEndpointTests
         }
 
         [Test]
-        [Category("Awaits-029")]
         public async Task Should_FallBackToExternal_When_TheProjectHasNoSuchBinding()
         {
             var sheet = await Sheets.SheetAsync(World, Cases, Cancellation);
@@ -131,7 +129,6 @@ public static partial class ExecutionEndpointTests
         }
 
         [Test]
-        [Category("Awaits-029")]
         public async Task Should_HoldOneRow_When_TheBackstopFollowsALinkThatNamedTheBinding()
         {
             var sheet = await Sheets.SheetAsync(World, Cases, Cancellation);

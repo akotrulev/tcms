@@ -72,6 +72,9 @@ public abstract class BothBackendsTest
     /// <summary>Run schedules and the runs they made, as <c>tcms_owner</c> with the company set (plan 028 Q5).</summary>
     protected static ScheduleProbe ScheduleRows => new(Suite.OwnerConnectionString);
 
+    /// <summary>Documentation pages, blocks, versions, links and page attachments, as <c>tcms_owner</c> with the company set (plan 029 Q1).</summary>
+    protected static DocumentationProbe DocRows => new(Suite.OwnerConnectionString);
+
     /// <summary>Identity rows as <c>tcms_owner</c> on the target's database.</summary>
     protected static IdentityProbe Identity => new(Suite.OwnerConnectionString);
 

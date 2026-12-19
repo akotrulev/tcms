@@ -240,153 +240,153 @@ com.tcms.crm.ContactEdit	crm	pending
 com.tcms.crm.CrmClientDirectory	crm	pending		
 com.tcms.crm.ProjectClientController	crm	pending		
 com.tcms.crm.ProjectClientRequest	crm	pending		
-com.tcms.documentation.Artifact	documentation	pending		
-com.tcms.documentation.ArtifactController	documentation	pending		
+com.tcms.documentation.Artifact	documentation	scaffolded	Tcms.Documentation.Persistence.Artifact	
+com.tcms.documentation.ArtifactController	documentation	ported	Tcms.Documentation.Artifacts.ArtifactEndpoints	(029 B5)
 com.tcms.documentation.ArtifactEditInput	documentation	generated	Tcms.Http.Contract.ArtifactEditInput	
-com.tcms.documentation.ArtifactFileController	documentation	pending		
+com.tcms.documentation.ArtifactFileController	documentation	ported	Tcms.Documentation.Artifacts.ArtifactFileEndpoints	(029 B5)
 com.tcms.documentation.ArtifactFileInput	documentation	generated	Tcms.Http.Contract.ArtifactFileInput	
-com.tcms.documentation.ArtifactFiles	documentation	pending		
+com.tcms.documentation.ArtifactFiles	documentation	ported	Tcms.Documentation.Artifacts.ArtifactFiles	(029 B5)
 com.tcms.documentation.ArtifactInput	documentation	generated	Tcms.Http.Contract.ArtifactInput	
-com.tcms.documentation.ArtifactKind	documentation	pending		
-com.tcms.documentation.ArtifactPeople	documentation	pending		
-com.tcms.documentation.ArtifactRepository	documentation	pending		
-com.tcms.documentation.ArtifactScope	documentation	pending		
-com.tcms.documentation.ArtifactService	documentation	pending		
-com.tcms.documentation.ArtifactService.Download	documentation	pending		
-com.tcms.documentation.ArtifactStatus	documentation	pending		
+com.tcms.documentation.ArtifactKind	documentation	ported	Tcms.Documentation.Persistence.ArtifactKinds	(029 B5)
+com.tcms.documentation.ArtifactPeople	documentation	dropped		(029 B5) the same resolution as Tcms.Project.IPeopleDirectory, which ArtifactViews reads
+com.tcms.documentation.ArtifactRepository	documentation	dropped		(029 B5) its queries are LINQ in ArtifactService and ArtifactWriteService; isSupersedingSomething is SQL kept there
+com.tcms.documentation.ArtifactScope	documentation	ported	Tcms.Documentation.Persistence.ArtifactScopes	(029 B5)
+com.tcms.documentation.ArtifactService	documentation	ported	Tcms.Documentation.Artifacts.ArtifactService	(029 B5)
+com.tcms.documentation.ArtifactService.Download	documentation	ported	Tcms.Documentation.FileDownload	(029 B5)
+com.tcms.documentation.ArtifactStatus	documentation	ported	Tcms.Documentation.Persistence.ArtifactStatuses	(029 B5)
 com.tcms.documentation.ArtifactStatusInput	documentation	generated	Tcms.Http.Contract.ArtifactStatusInput	
-com.tcms.documentation.ArtifactView	documentation	pending		
-com.tcms.documentation.ArtifactWriteService	documentation	pending		
-com.tcms.documentation.ArtifactWriteService.Outcome	documentation	pending		
-com.tcms.documentation.ArtifactWriteService.Outcome.NotFound	documentation	pending		
-com.tcms.documentation.ArtifactWriteService.Outcome.Forbidden	documentation	pending		
-com.tcms.documentation.ArtifactWriteService.Outcome.ForbiddenAtScope	documentation	pending		
-com.tcms.documentation.ArtifactWriteService.Outcome.Invalid	documentation	pending		
-com.tcms.documentation.ArtifactWriteService.Outcome.Created	documentation	pending		
-com.tcms.documentation.ArtifactWriteService.Outcome.Replayed	documentation	pending		
-com.tcms.documentation.ArtifactWriteService.Outcome.Updated	documentation	pending		
-com.tcms.documentation.ArtifactWriteService.Outcome.Unchangeable	documentation	pending		
-com.tcms.documentation.ArtifactWriteService.Outcome.Undeletable	documentation	pending		
-com.tcms.documentation.ArtifactWriteService.Outcome.Deleted	documentation	pending		
-com.tcms.documentation.BlockContent	documentation	pending		
-com.tcms.documentation.BlockCoverageView	documentation	pending		
+com.tcms.documentation.ArtifactView	documentation	generated	Tcms.Http.Contract.Artifact	(029 B5) the factory is ArtifactViews
+com.tcms.documentation.ArtifactWriteService	documentation	ported	Tcms.Documentation.Artifacts.ArtifactWriteService	(029 B5)
+com.tcms.documentation.ArtifactWriteService.Outcome	documentation	ported	Tcms.Documentation.Artifacts.ArtifactWrite	(029 B5)
+com.tcms.documentation.ArtifactWriteService.Outcome.NotFound	documentation	ported	Tcms.Documentation.Artifacts.ArtifactWrite.NotFound	(029 B5)
+com.tcms.documentation.ArtifactWriteService.Outcome.Forbidden	documentation	ported	Tcms.Documentation.Artifacts.ArtifactWrite.Forbidden	(029 B5)
+com.tcms.documentation.ArtifactWriteService.Outcome.ForbiddenAtScope	documentation	ported	Tcms.Documentation.Artifacts.ArtifactWrite.ForbiddenAtScope	(029 B5)
+com.tcms.documentation.ArtifactWriteService.Outcome.Invalid	documentation	ported	Tcms.Documentation.Artifacts.ArtifactWrite.Invalid	(029 B5)
+com.tcms.documentation.ArtifactWriteService.Outcome.Created	documentation	ported	Tcms.Documentation.Artifacts.ArtifactWrite.Created	(029 B5)
+com.tcms.documentation.ArtifactWriteService.Outcome.Replayed	documentation	ported	Tcms.Documentation.Artifacts.ArtifactWrite.Replayed	(029 B5)
+com.tcms.documentation.ArtifactWriteService.Outcome.Updated	documentation	ported	Tcms.Documentation.Artifacts.ArtifactWrite.Updated	(029 B5)
+com.tcms.documentation.ArtifactWriteService.Outcome.Unchangeable	documentation	ported	Tcms.Documentation.Artifacts.ArtifactWrite.Unchangeable	(029 B5)
+com.tcms.documentation.ArtifactWriteService.Outcome.Undeletable	documentation	ported	Tcms.Documentation.Artifacts.ArtifactWrite.Undeletable	(029 B5)
+com.tcms.documentation.ArtifactWriteService.Outcome.Deleted	documentation	ported	Tcms.Documentation.Artifacts.ArtifactWrite.Deleted	(029 B5)
+com.tcms.documentation.BlockContent	documentation	ported	Tcms.Documentation.Pages.BlockContent	(029 B2)
+com.tcms.documentation.BlockCoverageView	documentation	generated	Tcms.Http.Contract.Coverage	(029 B2)
 com.tcms.documentation.BlockLinkInput	documentation	generated	Tcms.Http.Contract.BlockLinkInput	
-com.tcms.documentation.BlockLinkService	documentation	pending		
-com.tcms.documentation.BlockLinkService.Outcome	documentation	pending		
-com.tcms.documentation.BlockLinkService.Outcome.NotFound	documentation	pending		
-com.tcms.documentation.BlockLinkService.Outcome.Forbidden	documentation	pending		
-com.tcms.documentation.BlockLinkService.Outcome.Invalid	documentation	pending		
-com.tcms.documentation.BlockLinkService.Outcome.Created	documentation	pending		
-com.tcms.documentation.BlockLinkService.Outcome.Existing	documentation	pending		
-com.tcms.documentation.BlockLinkService.Outcome.Deleted	documentation	pending		
-com.tcms.documentation.BlockLinkService.Outcome.Relabelled	documentation	pending		
-com.tcms.documentation.BlockLinkView	documentation	pending		
-com.tcms.documentation.BlockLinks	documentation	pending		
-com.tcms.documentation.BlockLinks.PageLinks	documentation	pending		
-com.tcms.documentation.CatalogueFacts	documentation	pending		
-com.tcms.documentation.CatalogueFacts.CatalogueRef	documentation	pending		
-com.tcms.documentation.DocBlock	documentation	pending		
+com.tcms.documentation.BlockLinkService	documentation	ported	Tcms.Documentation.Links.BlockLinkService	(029 B4)
+com.tcms.documentation.BlockLinkService.Outcome	documentation	ported	Tcms.Documentation.Links.LinkWrite	(029 B4)
+com.tcms.documentation.BlockLinkService.Outcome.NotFound	documentation	ported	Tcms.Documentation.Links.LinkWrite.NotFound	(029 B4)
+com.tcms.documentation.BlockLinkService.Outcome.Forbidden	documentation	ported	Tcms.Documentation.Links.LinkWrite.Forbidden	(029 B4)
+com.tcms.documentation.BlockLinkService.Outcome.Invalid	documentation	ported	Tcms.Documentation.Links.LinkWrite.Invalid	(029 B4)
+com.tcms.documentation.BlockLinkService.Outcome.Created	documentation	ported	Tcms.Documentation.Links.LinkWrite.Created	(029 B4)
+com.tcms.documentation.BlockLinkService.Outcome.Existing	documentation	ported	Tcms.Documentation.Links.LinkWrite.Existing	(029 B4)
+com.tcms.documentation.BlockLinkService.Outcome.Deleted	documentation	ported	Tcms.Documentation.Links.LinkWrite.Deleted	(029 B4)
+com.tcms.documentation.BlockLinkService.Outcome.Relabelled	documentation	ported	Tcms.Documentation.Links.LinkWrite.Relabelled	(029 B4)
+com.tcms.documentation.BlockLinkView	documentation	generated	Tcms.Http.Contract.BlockLink	(029 B2)
+com.tcms.documentation.BlockLinks	documentation	ported	Tcms.Documentation.BlockLinks	(029 B2)
+com.tcms.documentation.BlockLinks.PageLinks	documentation	ported	Tcms.Documentation.PageLinks	(029 B2)
+com.tcms.documentation.CatalogueFacts	documentation	ported	Tcms.Documentation.CatalogueFacts	(029 B2)
+com.tcms.documentation.CatalogueFacts.CatalogueRef	documentation	ported	Tcms.Documentation.CatalogueRef	(029 B2)
+com.tcms.documentation.DocBlock	documentation	scaffolded	Tcms.Documentation.Persistence.DocBlock	
 com.tcms.documentation.DocBlockInput	documentation	generated	Tcms.Http.Contract.DocBlockInput	
-com.tcms.documentation.DocBlockRepository	documentation	pending		
-com.tcms.documentation.DocBlockType	documentation	pending		
-com.tcms.documentation.DocBlockTypeConverter	documentation	pending		
-com.tcms.documentation.DocBlockView	documentation	pending		
-com.tcms.documentation.DocLink	documentation	pending		
-com.tcms.documentation.DocLinkRepository	documentation	pending		
-com.tcms.documentation.DocPage	documentation	pending		
-com.tcms.documentation.DocPageAttachmentController	documentation	pending		
-com.tcms.documentation.DocPageAttachmentService	documentation	pending		
-com.tcms.documentation.DocPageAttachmentService.Outcome	documentation	pending		
-com.tcms.documentation.DocPageAttachmentService.Outcome.NotFound	documentation	pending		
-com.tcms.documentation.DocPageAttachmentService.Outcome.Forbidden	documentation	pending		
-com.tcms.documentation.DocPageAttachmentService.Outcome.Invalid	documentation	pending		
-com.tcms.documentation.DocPageAttachmentService.Outcome.Attached	documentation	pending		
-com.tcms.documentation.DocPageAttachmentService.Outcome.Deleted	documentation	pending		
-com.tcms.documentation.DocPageAttachmentService.Outcome.InUse	documentation	pending		
-com.tcms.documentation.DocPageAttachmentService.Download	documentation	pending		
-com.tcms.documentation.DocPageAttachmentView	documentation	pending		
-com.tcms.documentation.DocPageController	documentation	pending		
+com.tcms.documentation.DocBlockRepository	documentation	dropped		(029 B2, B5) findForPage and countLinksTargeting are LINQ; countBlocksReferencing is SQL kept in DocPageAttachmentService
+com.tcms.documentation.DocBlockType	documentation	ported	Tcms.Documentation.Pages.BlockTypes	(029 B2)
+com.tcms.documentation.DocBlockTypeConverter	documentation	dropped		the column is the wire spelling; BlockTypes.Parse reads it
+com.tcms.documentation.DocBlockView	documentation	generated	Tcms.Http.Contract.DocBlock	(029 B2)
+com.tcms.documentation.DocLink	documentation	scaffolded	Tcms.Documentation.Persistence.DocLink	
+com.tcms.documentation.DocLinkRepository	documentation	dropped		(029 B2, B4) its queries are LINQ in BlockLinks and the link services
+com.tcms.documentation.DocPage	documentation	scaffolded	Tcms.Documentation.Persistence.DocPage	
+com.tcms.documentation.DocPageAttachmentController	documentation	ported	Tcms.Documentation.Attachments.DocPageAttachmentEndpoints	(029 B5)
+com.tcms.documentation.DocPageAttachmentService	documentation	ported	Tcms.Documentation.Attachments.DocPageAttachmentService	(029 B5)
+com.tcms.documentation.DocPageAttachmentService.Outcome	documentation	ported	Tcms.Documentation.Attachments.PageFileWrite	(029 B5)
+com.tcms.documentation.DocPageAttachmentService.Outcome.NotFound	documentation	ported	Tcms.Documentation.Attachments.PageFileWrite.NotFound	(029 B5)
+com.tcms.documentation.DocPageAttachmentService.Outcome.Forbidden	documentation	ported	Tcms.Documentation.Attachments.PageFileWrite.Forbidden	(029 B5)
+com.tcms.documentation.DocPageAttachmentService.Outcome.Invalid	documentation	dropped		(029 B5) its one case, an empty file, is refused by DocPageAttachmentEndpoints before the service
+com.tcms.documentation.DocPageAttachmentService.Outcome.Attached	documentation	ported	Tcms.Documentation.Attachments.PageFileWrite.Attached	(029 B5)
+com.tcms.documentation.DocPageAttachmentService.Outcome.Deleted	documentation	ported	Tcms.Documentation.Attachments.PageFileWrite.Deleted	(029 B5)
+com.tcms.documentation.DocPageAttachmentService.Outcome.InUse	documentation	ported	Tcms.Documentation.Attachments.PageFileWrite.InUse	(029 B5)
+com.tcms.documentation.DocPageAttachmentService.Download	documentation	ported	Tcms.Documentation.FileDownload	(029 B5)
+com.tcms.documentation.DocPageAttachmentView	documentation	generated	Tcms.Http.Contract.Attachment	(029 B2)
+com.tcms.documentation.DocPageController	documentation	ported	Tcms.Documentation.Pages.DocPageEndpoints	(029 B2: the page operations; B4: link, relabel, unlink)
 com.tcms.documentation.DocPageInput	documentation	generated	Tcms.Http.Contract.DocPageInput	
-com.tcms.documentation.DocPageRepository	documentation	pending		
-com.tcms.documentation.DocPageSearchHitView	documentation	pending		
-com.tcms.documentation.DocPageService	documentation	pending		
-com.tcms.documentation.DocPageStatus	documentation	pending		
+com.tcms.documentation.DocPageRepository	documentation	dropped		(029 B2, B4) its queries are LINQ in DocPageService, DocPageWriteService and PlanDocumentService
+com.tcms.documentation.DocPageSearchHitView	documentation	generated	Tcms.Http.Contract.DocPageSearchHit	(029 B2)
+com.tcms.documentation.DocPageService	documentation	ported	Tcms.Documentation.Pages.DocPageService	(029 B2)
+com.tcms.documentation.DocPageStatus	documentation	ported	Tcms.Documentation.Persistence.DocPageStatuses	(029 B2)
 com.tcms.documentation.DocPageStatusInput	documentation	generated	Tcms.Http.Contract.DocPageStatusInput	
-com.tcms.documentation.DocPageSummaryView	documentation	pending		
-com.tcms.documentation.DocPageVersion	documentation	pending		
-com.tcms.documentation.DocPageVersionRepository	documentation	pending		
-com.tcms.documentation.DocPageView	documentation	pending		
-com.tcms.documentation.DocPageWriteService	documentation	pending		
-com.tcms.documentation.DocPageWriteService.Outcome	documentation	pending		
-com.tcms.documentation.DocPageWriteService.Outcome.NotFound	documentation	pending		
-com.tcms.documentation.DocPageWriteService.Outcome.Forbidden	documentation	pending		
-com.tcms.documentation.DocPageWriteService.Outcome.Invalid	documentation	pending		
-com.tcms.documentation.DocPageWriteService.Outcome.Stale	documentation	pending		
-com.tcms.documentation.DocPageWriteService.Outcome.WouldBreak	documentation	pending		
-com.tcms.documentation.DocPageWriteService.Outcome.Created	documentation	pending		
-com.tcms.documentation.DocPageWriteService.Outcome.Replayed	documentation	pending		
-com.tcms.documentation.DocPageWriteService.Outcome.Updated	documentation	pending		
-com.tcms.documentation.DocPageWriteService.Outcome.Deleted	documentation	pending		
-com.tcms.documentation.DocReviewImpact	documentation	pending		
-com.tcms.documentation.DocReviewSubjects	documentation	pending		
-com.tcms.documentation.DocSpace	documentation	pending		
-com.tcms.documentation.DocSpaceRepository	documentation	pending		
-com.tcms.documentation.DocSubject	documentation	pending		
-com.tcms.documentation.DocSubjectType	documentation	pending		
-com.tcms.documentation.ExternalLinkController	documentation	pending		
+com.tcms.documentation.DocPageSummaryView	documentation	generated	Tcms.Http.Contract.DocPageSummary	(029 B2)
+com.tcms.documentation.DocPageVersion	documentation	scaffolded	Tcms.Documentation.Persistence.DocPageVersion	
+com.tcms.documentation.DocPageVersionRepository	documentation	dropped		Spring Data interface; its one query is LINQ in PageVersions
+com.tcms.documentation.DocPageView	documentation	generated	Tcms.Http.Contract.DocPage	(029 B2)
+com.tcms.documentation.DocPageWriteService	documentation	ported	Tcms.Documentation.Pages.DocPageWriteService	(029 B2)
+com.tcms.documentation.DocPageWriteService.Outcome	documentation	ported	Tcms.Documentation.Pages.DocPageWrite	(029 B2)
+com.tcms.documentation.DocPageWriteService.Outcome.NotFound	documentation	ported	Tcms.Documentation.Pages.DocPageWrite.NotFound	(029 B2)
+com.tcms.documentation.DocPageWriteService.Outcome.Forbidden	documentation	ported	Tcms.Documentation.Pages.DocPageWrite.Forbidden	(029 B2)
+com.tcms.documentation.DocPageWriteService.Outcome.Invalid	documentation	ported	Tcms.Documentation.Pages.DocPageWrite.Invalid	(029 B2)
+com.tcms.documentation.DocPageWriteService.Outcome.Stale	documentation	ported	Tcms.Documentation.Pages.DocPageWrite.Stale	(029 B2)
+com.tcms.documentation.DocPageWriteService.Outcome.WouldBreak	documentation	ported	Tcms.Documentation.Pages.DocPageWrite.WouldBreak	(029 B2)
+com.tcms.documentation.DocPageWriteService.Outcome.Created	documentation	ported	Tcms.Documentation.Pages.DocPageWrite.Created	(029 B2)
+com.tcms.documentation.DocPageWriteService.Outcome.Replayed	documentation	ported	Tcms.Documentation.Pages.DocPageWrite.Replayed	(029 B2)
+com.tcms.documentation.DocPageWriteService.Outcome.Updated	documentation	ported	Tcms.Documentation.Pages.DocPageWrite.Updated	(029 B2)
+com.tcms.documentation.DocPageWriteService.Outcome.Deleted	documentation	ported	Tcms.Documentation.Pages.DocPageWrite.Deleted	(029 B2)
+com.tcms.documentation.DocReviewImpact	documentation	ported	Tcms.Documentation.DocReviewImpact	(029 B2)
+com.tcms.documentation.DocReviewSubjects	documentation	ported	Tcms.Documentation.DocReviewSubjects	(029 B2)
+com.tcms.documentation.DocSpace	documentation	scaffolded	Tcms.Documentation.Persistence.DocSpace	
+com.tcms.documentation.DocSpaceRepository	documentation	dropped		Spring Data interface; requireForProject is DocPageWriteService.SpaceOfAsync
+com.tcms.documentation.DocSubject	documentation	dropped		(029 B4) the two subject columns of DocPage, set together by DocPage.LinkTo
+com.tcms.documentation.DocSubjectType	documentation	ported	Tcms.Documentation.Persistence.DocSubjectTypes	(029 B4)
+com.tcms.documentation.ExternalLinkController	documentation	ported	Tcms.Documentation.Links.ExternalLinkEndpoints	(029 B4)
 com.tcms.documentation.ExternalLinkInput	documentation	generated	Tcms.Http.Contract.ExternalLinkInput	
-com.tcms.documentation.ExternalLinkService	documentation	pending		
-com.tcms.documentation.ExternalLinkService.Outcome	documentation	pending		
-com.tcms.documentation.ExternalLinkService.Outcome.NotFound	documentation	pending		
-com.tcms.documentation.ExternalLinkService.Outcome.Forbidden	documentation	pending		
-com.tcms.documentation.ExternalLinkService.Outcome.Invalid	documentation	pending		
-com.tcms.documentation.ExternalLinkService.Outcome.Created	documentation	pending		
-com.tcms.documentation.ExternalLinkService.Outcome.Existing	documentation	pending		
-com.tcms.documentation.ExternalLinkService.Outcome.Deleted	documentation	pending		
-com.tcms.documentation.ExternalLinkService.Outcome.Relabelled	documentation	pending		
-com.tcms.documentation.ExternalLinkView	documentation	pending		
-com.tcms.documentation.IssueLinkController	documentation	pending		
+com.tcms.documentation.ExternalLinkService	documentation	ported	Tcms.Documentation.Links.ExternalLinkService	(029 B4)
+com.tcms.documentation.ExternalLinkService.Outcome	documentation	ported	Tcms.Documentation.Links.LinkWrite	(029 B4)
+com.tcms.documentation.ExternalLinkService.Outcome.NotFound	documentation	ported	Tcms.Documentation.Links.LinkWrite.NotFound	(029 B4)
+com.tcms.documentation.ExternalLinkService.Outcome.Forbidden	documentation	ported	Tcms.Documentation.Links.LinkWrite.Forbidden	(029 B4)
+com.tcms.documentation.ExternalLinkService.Outcome.Invalid	documentation	ported	Tcms.Documentation.Links.LinkWrite.Invalid	(029 B4)
+com.tcms.documentation.ExternalLinkService.Outcome.Created	documentation	ported	Tcms.Documentation.Links.LinkWrite.Created	(029 B4)
+com.tcms.documentation.ExternalLinkService.Outcome.Existing	documentation	ported	Tcms.Documentation.Links.LinkWrite.Existing	(029 B4)
+com.tcms.documentation.ExternalLinkService.Outcome.Deleted	documentation	ported	Tcms.Documentation.Links.LinkWrite.Deleted	(029 B4)
+com.tcms.documentation.ExternalLinkService.Outcome.Relabelled	documentation	ported	Tcms.Documentation.Links.LinkWrite.Relabelled	(029 B4)
+com.tcms.documentation.ExternalLinkView	documentation	generated	Tcms.Http.Contract.ExternalLink	(029 B4)
+com.tcms.documentation.IssueLinkController	documentation	ported	Tcms.Documentation.Links.IssueLinkEndpoints	(029 B4)
 com.tcms.documentation.IssueLinkInput	documentation	generated	Tcms.Http.Contract.IssueLinkInput	
-com.tcms.documentation.IssueLinkService	documentation	pending		
-com.tcms.documentation.IssueLinkService.Outcome	documentation	pending		
-com.tcms.documentation.IssueLinkService.Outcome.NotFound	documentation	pending		
-com.tcms.documentation.IssueLinkService.Outcome.Forbidden	documentation	pending		
-com.tcms.documentation.IssueLinkService.Outcome.Invalid	documentation	pending		
-com.tcms.documentation.IssueLinkService.Outcome.Duplicate	documentation	pending		
-com.tcms.documentation.IssueLinkService.Outcome.Linked	documentation	pending		
-com.tcms.documentation.IssueLinkService.Outcome.Unlinked	documentation	pending		
-com.tcms.documentation.IssueLinkView	documentation	pending		
-com.tcms.documentation.LinkAcceptedProposal	documentation	pending		
+com.tcms.documentation.IssueLinkService	documentation	ported	Tcms.Documentation.Links.IssueLinkService	(029 B4)
+com.tcms.documentation.IssueLinkService.Outcome	documentation	ported	Tcms.Documentation.Links.LinkWrite	(029 B4)
+com.tcms.documentation.IssueLinkService.Outcome.NotFound	documentation	ported	Tcms.Documentation.Links.LinkWrite.NotFound	(029 B4)
+com.tcms.documentation.IssueLinkService.Outcome.Forbidden	documentation	ported	Tcms.Documentation.Links.LinkWrite.Forbidden	(029 B4)
+com.tcms.documentation.IssueLinkService.Outcome.Invalid	documentation	ported	Tcms.Documentation.Links.LinkWrite.Invalid	(029 B4)
+com.tcms.documentation.IssueLinkService.Outcome.Duplicate	documentation	ported	Tcms.Documentation.Links.LinkWrite.Duplicate	(029 B4)
+com.tcms.documentation.IssueLinkService.Outcome.Linked	documentation	ported	Tcms.Documentation.Links.LinkWrite.Created	(029 B4)
+com.tcms.documentation.IssueLinkService.Outcome.Unlinked	documentation	ported	Tcms.Documentation.Links.LinkWrite.Deleted	(029 B4)
+com.tcms.documentation.IssueLinkView	documentation	generated	Tcms.Http.Contract.IssueLink	(029 B4)
+com.tcms.documentation.LinkAcceptedProposal	documentation	ported	Tcms.Documentation.Links.LinkAcceptedProposal	(029 B4)
 com.tcms.documentation.LinkRelabelInput	documentation	generated	Tcms.Http.Contract.LinkRelabelInput	
-com.tcms.documentation.LinkRelationship	documentation	pending		
-com.tcms.documentation.LinkSourceType	documentation	pending		
-com.tcms.documentation.PageAttachments	documentation	pending		
-com.tcms.documentation.PageContent	documentation	pending		
-com.tcms.documentation.PageContent.Outcome	documentation	pending		
-com.tcms.documentation.PageContent.Outcome.Invalid	documentation	pending		
-com.tcms.documentation.PageContent.Outcome.Valid	documentation	pending		
-com.tcms.documentation.PageContent.Reconciliation	documentation	pending		
-com.tcms.documentation.PageContent.Reconciliation.Rewrite	documentation	pending		
-com.tcms.documentation.PageContent.Reconciliation.Addition	documentation	pending		
-com.tcms.documentation.PageVersions	documentation	pending		
-com.tcms.documentation.PageVersions.Snapshot	documentation	pending		
-com.tcms.documentation.PageVersions.SnapshotBlock	documentation	pending		
-com.tcms.documentation.PlanDocumentController	documentation	pending		
+com.tcms.documentation.LinkRelationship	documentation	ported	Tcms.Documentation.LinkRelationships	(029 B4)
+com.tcms.documentation.LinkSourceType	documentation	ported	Tcms.Documentation.LinkSourceTypes	(029 B2)
+com.tcms.documentation.PageAttachments	documentation	ported	Tcms.Documentation.PageAttachments	(029 B2)
+com.tcms.documentation.PageContent	documentation	ported	Tcms.Documentation.Pages.PageContent	(029 B2)
+com.tcms.documentation.PageContent.Outcome	documentation	ported	Tcms.Documentation.Pages.PageCheck	(029 B2)
+com.tcms.documentation.PageContent.Outcome.Invalid	documentation	ported	Tcms.Documentation.Pages.PageCheck.Invalid	(029 B2)
+com.tcms.documentation.PageContent.Outcome.Valid	documentation	ported	Tcms.Documentation.Pages.PageCheck.Valid	(029 B2)
+com.tcms.documentation.PageContent.Reconciliation	documentation	ported	Tcms.Documentation.Pages.PageContent.Reconciliation	(029 B2)
+com.tcms.documentation.PageContent.Reconciliation.Rewrite	documentation	ported	Tcms.Documentation.Pages.PageContent.Rewrite	(029 B2)
+com.tcms.documentation.PageContent.Reconciliation.Addition	documentation	ported	Tcms.Documentation.Pages.PageContent.Addition	(029 B2)
+com.tcms.documentation.PageVersions	documentation	ported	Tcms.Documentation.Pages.PageVersions	(029 B2)
+com.tcms.documentation.PageVersions.Snapshot	documentation	ported	Tcms.Documentation.Pages.PageSnapshot	(029 B2)
+com.tcms.documentation.PageVersions.SnapshotBlock	documentation	ported	Tcms.Documentation.Pages.PageSnapshot	(029 B2)
+com.tcms.documentation.PlanDocumentController	documentation	ported	Tcms.Documentation.Plans.PlanDocumentEndpoints	(029 B4)
 com.tcms.documentation.PlanDocumentLinkInput	documentation	generated	Tcms.Http.Contract.PlanDocumentLinkInput	
-com.tcms.documentation.PlanDocumentService	documentation	pending		
-com.tcms.documentation.PlanDocumentService.Outcome	documentation	pending		
-com.tcms.documentation.PlanDocumentService.Outcome.NotFound	documentation	pending		
-com.tcms.documentation.PlanDocumentService.Outcome.Forbidden	documentation	pending		
-com.tcms.documentation.PlanDocumentService.Outcome.Invalid	documentation	pending		
-com.tcms.documentation.PlanDocumentService.Outcome.AlreadyExists	documentation	pending		
-com.tcms.documentation.PlanDocumentService.Outcome.TakenByAnotherPlan	documentation	pending		
-com.tcms.documentation.PlanDocumentService.Outcome.Linked	documentation	pending		
-com.tcms.documentation.PlanDocumentService.Outcome.Unlinked	documentation	pending		
-com.tcms.documentation.PlanFacts	documentation	pending		
-com.tcms.documentation.PlanFacts.PlanRef	documentation	pending		
-com.tcms.documentation.ProposalAcceptedPayload	documentation	pending		
-com.tcms.documentation.ProposalAcceptedPayload.Target	documentation	pending		
-com.tcms.documentation.ReportFacts	documentation	pending		
+com.tcms.documentation.PlanDocumentService	documentation	ported	Tcms.Documentation.Plans.PlanDocumentService	(029 B4)
+com.tcms.documentation.PlanDocumentService.Outcome	documentation	ported	Tcms.Documentation.Plans.PlanDocumentWrite	(029 B4)
+com.tcms.documentation.PlanDocumentService.Outcome.NotFound	documentation	ported	Tcms.Documentation.Plans.PlanDocumentWrite.NotFound	(029 B4)
+com.tcms.documentation.PlanDocumentService.Outcome.Forbidden	documentation	ported	Tcms.Documentation.Plans.PlanDocumentWrite.Forbidden	(029 B4)
+com.tcms.documentation.PlanDocumentService.Outcome.Invalid	documentation	ported	Tcms.Documentation.Plans.PlanDocumentWrite.Invalid	(029 B4)
+com.tcms.documentation.PlanDocumentService.Outcome.AlreadyExists	documentation	ported	Tcms.Documentation.Plans.PlanDocumentWrite.AlreadyExists	(029 B4)
+com.tcms.documentation.PlanDocumentService.Outcome.TakenByAnotherPlan	documentation	ported	Tcms.Documentation.Plans.PlanDocumentWrite.TakenByAnotherPlan	(029 B4)
+com.tcms.documentation.PlanDocumentService.Outcome.Linked	documentation	ported	Tcms.Documentation.Plans.PlanDocumentWrite.Linked	(029 B4)
+com.tcms.documentation.PlanDocumentService.Outcome.Unlinked	documentation	ported	Tcms.Documentation.Plans.PlanDocumentWrite.Unlinked	(029 B4)
+com.tcms.documentation.PlanFacts	documentation	ported	Tcms.Documentation.Plans.PlanFacts	(029 B4)
+com.tcms.documentation.PlanFacts.PlanRef	documentation	ported	Tcms.Documentation.Plans.PlanRef	(029 B4)
+com.tcms.documentation.ProposalAcceptedPayload	documentation	ported	Tcms.Documentation.Links.ProposalAcceptedPayload	(029 B4)
+com.tcms.documentation.ProposalAcceptedPayload.Target	documentation	ported	Tcms.Documentation.Links.ProposalAcceptedTarget	(029 B4)
+com.tcms.documentation.ReportFacts	documentation	ported	Tcms.Documentation.Artifacts.ReportFacts	(029 B5)
 com.tcms.execution.AggregationPolicy	execution	generated	Tcms.Http.Contract.AggregationPolicy	(028 B7)
 com.tcms.execution.AllureReportParser	execution	ported	Tcms.Execution.Ingestion.AllureReportParser	(028 B8)
 com.tcms.execution.ApprovalGating	execution	ported	Tcms.Execution.Runs.ApprovalGating	(028 B4)
@@ -910,131 +910,131 @@ com.tcms.identity.UserSocialIdentity	identity	scaffolded	Tcms.Identity.Persisten
 com.tcms.identity.UserSocialIdentityRepository	identity	dropped		the DbSet inside SocialIdentityService (026 B4)
 com.tcms.identity.UserStatus	identity	ported	Tcms.Identity.Persistence.UserStatus	string constants over the scaffolded column (026 B2)
 com.tcms.identity.UserView	identity	generated	Tcms.Http.Contract.User	(026 B5)
-com.tcms.integration.ChannelConfig	integration	pending		
-com.tcms.integration.ChannelTarget	integration	pending		
-com.tcms.integration.EmailNotificationAdapter	integration	pending		
-com.tcms.integration.IntegrationProperties	integration	pending		
-com.tcms.integration.ItemAssignedNotifier	integration	pending		
-com.tcms.integration.ItemAssignedPayload	integration	pending		
-com.tcms.integration.NotificationChannel	integration	pending		
-com.tcms.integration.NotificationChannelController	integration	pending		
+com.tcms.integration.ChannelConfig	integration	ported	Tcms.Integration.Notifications.ChannelConfig	(029 B6)
+com.tcms.integration.ChannelTarget	integration	dropped		the ledger returns ChannelConfig; the channel name comes from SubscribedChannel (029 B6)
+com.tcms.integration.EmailNotificationAdapter	integration	ported	Tcms.Integration.Notifications.EmailNotificationAdapter	(029 B6)
+com.tcms.integration.IntegrationProperties	integration	ported	Tcms.Integration.IntegrationOptions	(029 B3)
+com.tcms.integration.ItemAssignedNotifier	integration	ported	Tcms.Integration.Notifications.ItemAssignedNotifier	(029 B6)
+com.tcms.integration.ItemAssignedPayload	integration	ported	Tcms.Integration.Notifications.ItemAssignedPayload	(029 B6)
+com.tcms.integration.NotificationChannel	integration	scaffolded	Tcms.Integration.Persistence.NotificationChannel	
+com.tcms.integration.NotificationChannelController	integration	ported	Tcms.Integration.Notifications.NotificationChannelEndpoints	(029 B6)
 com.tcms.integration.NotificationChannelInput	integration	generated	Tcms.Http.Contract.NotificationChannelInput	
-com.tcms.integration.NotificationChannelInput.SubscriptionInput	integration	pending		
-com.tcms.integration.NotificationChannelKind	integration	pending		
-com.tcms.integration.NotificationChannelPort	integration	pending		
-com.tcms.integration.NotificationChannelRepository	integration	pending		
-com.tcms.integration.NotificationChannelService	integration	pending		
-com.tcms.integration.NotificationChannelService.Outcome	integration	pending		
-com.tcms.integration.NotificationChannelService.Outcome.NotFound	integration	pending		
-com.tcms.integration.NotificationChannelService.Outcome.Forbidden	integration	pending		
-com.tcms.integration.NotificationChannelService.Outcome.Invalid	integration	pending		
-com.tcms.integration.NotificationChannelService.Outcome.Conflict	integration	pending		
-com.tcms.integration.NotificationChannelService.Outcome.Saved	integration	pending		
-com.tcms.integration.NotificationChannelService.Outcome.Deleted	integration	pending		
-com.tcms.integration.NotificationChannelView	integration	pending		
-com.tcms.integration.NotificationDelivery	integration	pending		
-com.tcms.integration.NotificationDelivery.Status	integration	pending		
-com.tcms.integration.NotificationDeliveryRepository	integration	pending		
-com.tcms.integration.NotificationDeliveryView	integration	pending		
-com.tcms.integration.NotificationDispatchService	integration	pending		
-com.tcms.integration.NotificationDispatchService.NotificationDeliveryFailure	integration	pending		
-com.tcms.integration.NotificationLedger	integration	pending		
-com.tcms.integration.NotificationMailProperties	integration	pending		
-com.tcms.integration.NotificationProjects	integration	pending		
-com.tcms.integration.NotificationSubscription	integration	pending		
-com.tcms.integration.NotificationSubscriptionRepository	integration	pending		
-com.tcms.integration.NotificationSubscriptionView	integration	pending		
-com.tcms.integration.NotificationTexts	integration	pending		
-com.tcms.integration.OutboundProperties	integration	pending		
-com.tcms.integration.OutboundUrlGuard	integration	pending		
-com.tcms.integration.OutboundUrlGuard.Verdict	integration	pending		
-com.tcms.integration.RenderedNotification	integration	pending		
-com.tcms.integration.RenderedNotification.Fact	integration	pending		
-com.tcms.integration.ReviewApprovedNotifier	integration	pending		
-com.tcms.integration.ReviewApprovedPayload	integration	pending		
-com.tcms.integration.ReviewChangesRequestedNotifier	integration	pending		
-com.tcms.integration.ReviewEndorsedNotifier	integration	pending		
-com.tcms.integration.ReviewNotices	integration	pending		
-com.tcms.integration.ReviewRequestedNotifier	integration	pending		
-com.tcms.integration.ReviewRequestedPayload	integration	pending		
-com.tcms.integration.ReviewSubjects	integration	pending		
-com.tcms.integration.ReviewVerdictPayload	integration	pending		
-com.tcms.integration.ReviewVerdicts	integration	pending		
-com.tcms.integration.RunCompletedNotifier	integration	pending		
-com.tcms.integration.RunCompletedPayload	integration	pending		
-com.tcms.integration.SecretCipher	integration	pending		
-com.tcms.integration.SecretHint	integration	pending		
-com.tcms.integration.SecretRedaction	integration	pending		
-com.tcms.integration.SlackWebhookAdapter	integration	pending		
-com.tcms.integration.TeamsWebhookAdapter	integration	pending		
-com.tcms.integration.WebhookPoster	integration	pending		
-com.tcms.integration.tracker.AzureDevOpsAdapter	integration	pending		
-com.tcms.integration.tracker.FakeTrackerAdapter	integration	pending		
-com.tcms.integration.tracker.JiraAdapter	integration	pending		
-com.tcms.integration.tracker.TrackerAdapters	integration	pending		
-com.tcms.integration.tracker.TrackerAuthHeader	integration	pending		
-com.tcms.integration.tracker.TrackerAuthMethod	integration	pending		
-com.tcms.integration.tracker.TrackerBinding	integration	pending		
-com.tcms.integration.tracker.TrackerBindingController	integration	pending		
+com.tcms.integration.NotificationChannelInput.SubscriptionInput	integration	generated	Tcms.Http.Contract.NotificationSubscriptionInput	
+com.tcms.integration.NotificationChannelKind	integration	generated	Tcms.Http.Contract.NotificationChannelKind	
+com.tcms.integration.NotificationChannelPort	integration	ported	Tcms.Integration.Notifications.INotificationChannelPort	(029 B6)
+com.tcms.integration.NotificationChannelRepository	integration	dropped		queries are LINQ over TcmsDbContext in NotificationChannelService and NotificationLedger (029 B6)
+com.tcms.integration.NotificationChannelService	integration	ported	Tcms.Integration.Notifications.NotificationChannelService	(029 B6)
+com.tcms.integration.NotificationChannelService.Outcome	integration	ported	Tcms.Integration.Notifications.NotificationChannelWrite	(029 B6)
+com.tcms.integration.NotificationChannelService.Outcome.NotFound	integration	ported	Tcms.Integration.Notifications.NotificationChannelWrite.NotFound	(029 B6)
+com.tcms.integration.NotificationChannelService.Outcome.Forbidden	integration	ported	Tcms.Integration.Notifications.NotificationChannelWrite.Forbidden	(029 B6)
+com.tcms.integration.NotificationChannelService.Outcome.Invalid	integration	ported	Tcms.Integration.Notifications.NotificationChannelWrite.Invalid	(029 B6)
+com.tcms.integration.NotificationChannelService.Outcome.Conflict	integration	ported	Tcms.Integration.Notifications.NotificationChannelWrite.Conflict	(029 B6)
+com.tcms.integration.NotificationChannelService.Outcome.Saved	integration	ported	Tcms.Integration.Notifications.NotificationChannelWrite.Saved	(029 B6)
+com.tcms.integration.NotificationChannelService.Outcome.Deleted	integration	ported	Tcms.Integration.Notifications.NotificationChannelWrite.Deleted	(029 B6)
+com.tcms.integration.NotificationChannelView	integration	generated	Tcms.Http.Contract.NotificationChannel	
+com.tcms.integration.NotificationDelivery	integration	scaffolded	Tcms.Integration.Persistence.NotificationDelivery	
+com.tcms.integration.NotificationDelivery.Status	integration	generated	Tcms.Http.Contract.NotificationDeliveryStatus	
+com.tcms.integration.NotificationDeliveryRepository	integration	dropped		queries are LINQ over TcmsDbContext in NotificationChannelService and NotificationLedger (029 B6)
+com.tcms.integration.NotificationDeliveryView	integration	generated	Tcms.Http.Contract.NotificationDelivery	
+com.tcms.integration.NotificationDispatchService	integration	ported	Tcms.Integration.Notifications.NotificationDispatcher	(029 B6)
+com.tcms.integration.NotificationDispatchService.NotificationDeliveryFailure	integration	ported	Tcms.Integration.Notifications.NotificationDeliveryFailedException	(029 B6)
+com.tcms.integration.NotificationLedger	integration	ported	Tcms.Integration.Notifications.NotificationLedger	(029 B6)
+com.tcms.integration.NotificationMailProperties	integration	ported	Tcms.Integration.Notifications.NotificationMailOptions	(029 B6)
+com.tcms.integration.NotificationProjects	integration	ported	Tcms.Integration.Notifications.NotificationProjects	(029 B6)
+com.tcms.integration.NotificationSubscription	integration	scaffolded	Tcms.Integration.Persistence.NotificationSubscription	
+com.tcms.integration.NotificationSubscriptionRepository	integration	dropped		queries are LINQ over TcmsDbContext in NotificationChannelService and NotificationLedger (029 B6)
+com.tcms.integration.NotificationSubscriptionView	integration	generated	Tcms.Http.Contract.NotificationSubscription	
+com.tcms.integration.NotificationTexts	integration	ported	Tcms.Integration.Notifications.NotificationTexts	(029 B6)
+com.tcms.integration.OutboundProperties	integration	ported	Tcms.Integration.OutboundOptions	(029 B3)
+com.tcms.integration.OutboundUrlGuard	integration	ported	Tcms.Integration.OutboundUrlGuard	(029 B3)
+com.tcms.integration.OutboundUrlGuard.Verdict	integration	ported	Tcms.Integration.OutboundUrlGuard.Verdict	(029 B3)
+com.tcms.integration.RenderedNotification	integration	ported	Tcms.Integration.Notifications.RenderedNotification	(029 B6)
+com.tcms.integration.RenderedNotification.Fact	integration	ported	Tcms.Integration.Notifications.NotificationFact	(029 B6)
+com.tcms.integration.ReviewApprovedNotifier	integration	ported	Tcms.Integration.Notifications.ReviewApprovedNotifier	(029 B6)
+com.tcms.integration.ReviewApprovedPayload	integration	ported	Tcms.Integration.Notifications.ReviewApprovedPayload	(029 B6)
+com.tcms.integration.ReviewChangesRequestedNotifier	integration	ported	Tcms.Integration.Notifications.ReviewChangesRequestedNotifier	(029 B6)
+com.tcms.integration.ReviewEndorsedNotifier	integration	ported	Tcms.Integration.Notifications.ReviewEndorsedNotifier	(029 B6)
+com.tcms.integration.ReviewNotices	integration	ported	Tcms.Integration.Notifications.ReviewNotices	(029 B6)
+com.tcms.integration.ReviewRequestedNotifier	integration	ported	Tcms.Integration.Notifications.ReviewRequestedNotifier	(029 B6)
+com.tcms.integration.ReviewRequestedPayload	integration	ported	Tcms.Integration.Notifications.ReviewRequestedPayload	(029 B6)
+com.tcms.integration.ReviewSubjects	integration	ported	Tcms.Integration.Notifications.ReviewSubjects	(029 B6)
+com.tcms.integration.ReviewVerdictPayload	integration	ported	Tcms.Integration.Notifications.ReviewVerdictPayload	(029 B6)
+com.tcms.integration.ReviewVerdicts	integration	dropped		the dispatcher reads the payload into the handler's type (025 D36) (029 B6)
+com.tcms.integration.RunCompletedNotifier	integration	ported	Tcms.Integration.Notifications.RunCompletedNotifier	(029 B6)
+com.tcms.integration.RunCompletedPayload	integration	ported	Tcms.Integration.Notifications.RunCompletedPayload	(029 B6)
+com.tcms.integration.SecretCipher	integration	ported	Tcms.Integration.SecretCipher	(029 B3)
+com.tcms.integration.SecretHint	integration	ported	Tcms.Integration.SecretHint	(029 B3)
+com.tcms.integration.SecretRedaction	integration	ported	Tcms.Integration.SecretRedaction	(029 B3)
+com.tcms.integration.SlackWebhookAdapter	integration	ported	Tcms.Integration.Notifications.SlackWebhookAdapter	(029 B6)
+com.tcms.integration.TeamsWebhookAdapter	integration	ported	Tcms.Integration.Notifications.TeamsWebhookAdapter	(029 B6)
+com.tcms.integration.WebhookPoster	integration	ported	Tcms.Integration.Notifications.WebhookPoster	(029 B6)
+com.tcms.integration.tracker.AzureDevOpsAdapter	integration	ported	Tcms.Integration.Tracker.AzureDevOpsAdapter	(029 B3)
+com.tcms.integration.tracker.FakeTrackerAdapter	integration	ported	Tcms.Integration.Tracker.FakeTrackerAdapter	(029 B3)
+com.tcms.integration.tracker.JiraAdapter	integration	ported	Tcms.Integration.Tracker.JiraAdapter	(029 B3)
+com.tcms.integration.tracker.TrackerAdapters	integration	ported	Tcms.Integration.Tracker.TrackerAdapters	(029 B3)
+com.tcms.integration.tracker.TrackerAuthHeader	integration	ported	Tcms.Integration.Tracker.TrackerAuthHeader	(029 B3)
+com.tcms.integration.tracker.TrackerAuthMethod	integration	generated	Tcms.Http.Contract.TrackerIdentityAuthMethod	(029 B3)
+com.tcms.integration.tracker.TrackerBinding	integration	scaffolded	Tcms.Integration.Persistence.TrackerBinding	
+com.tcms.integration.tracker.TrackerBindingController	integration	ported	Tcms.Integration.Tracker.TrackerBindingEndpoints	(029 B3)
 com.tcms.integration.tracker.TrackerBindingInput	integration	generated	Tcms.Http.Contract.TrackerBindingInput	
 com.tcms.integration.tracker.TrackerBindingPatch	integration	generated	Tcms.Http.Contract.TrackerBindingPatch	
-com.tcms.integration.tracker.TrackerBindingRepository	integration	pending		
-com.tcms.integration.tracker.TrackerBindingService	integration	pending		
-com.tcms.integration.tracker.TrackerBindingService.Outcome	integration	pending		
-com.tcms.integration.tracker.TrackerBindingService.Outcome.NotFound	integration	pending		
-com.tcms.integration.tracker.TrackerBindingService.Outcome.Forbidden	integration	pending		
-com.tcms.integration.tracker.TrackerBindingService.Outcome.Invalid	integration	pending		
-com.tcms.integration.tracker.TrackerBindingService.Outcome.Stale	integration	pending		
-com.tcms.integration.tracker.TrackerBindingService.Outcome.Duplicate	integration	pending		
-com.tcms.integration.tracker.TrackerBindingService.Outcome.Saved	integration	pending		
-com.tcms.integration.tracker.TrackerBindingService.Outcome.Deleted	integration	pending		
-com.tcms.integration.tracker.TrackerBindingTarget	integration	pending		
-com.tcms.integration.tracker.TrackerBindingView	integration	pending		
-com.tcms.integration.tracker.TrackerBindings	integration	pending		
-com.tcms.integration.tracker.TrackerCache	integration	pending		
-com.tcms.integration.tracker.TrackerCache.Key	integration	pending		
-com.tcms.integration.tracker.TrackerCache.Entry	integration	pending		
-com.tcms.integration.tracker.TrackerClient	integration	pending		
-com.tcms.integration.tracker.TrackerConnectedMemberView	integration	pending		
-com.tcms.integration.tracker.TrackerConnectedMemberView.HostState	integration	pending		
-com.tcms.integration.tracker.TrackerConnectionCheckView	integration	pending		
-com.tcms.integration.tracker.TrackerConnectionState	integration	pending		
-com.tcms.integration.tracker.TrackerCredential	integration	pending		
-com.tcms.integration.tracker.TrackerDraft	integration	pending		
-com.tcms.integration.tracker.TrackerIdentity	integration	pending		
-com.tcms.integration.tracker.TrackerIdentityController	integration	pending		
+com.tcms.integration.tracker.TrackerBindingRepository	integration	dropped		queries on TcmsDbContext in TrackerBindingService and TrackerBindings (029 B3)
+com.tcms.integration.tracker.TrackerBindingService	integration	ported	Tcms.Integration.Tracker.TrackerBindingService	(029 B3)
+com.tcms.integration.tracker.TrackerBindingService.Outcome	integration	ported	Tcms.Integration.Tracker.TrackerBindingWrite	(029 B3)
+com.tcms.integration.tracker.TrackerBindingService.Outcome.NotFound	integration	ported	Tcms.Integration.Tracker.TrackerBindingWrite.NotFound	(029 B3)
+com.tcms.integration.tracker.TrackerBindingService.Outcome.Forbidden	integration	ported	Tcms.Integration.Tracker.TrackerBindingWrite.Forbidden	(029 B3)
+com.tcms.integration.tracker.TrackerBindingService.Outcome.Invalid	integration	ported	Tcms.Integration.Tracker.TrackerBindingWrite.Invalid	(029 B3)
+com.tcms.integration.tracker.TrackerBindingService.Outcome.Stale	integration	ported	Tcms.Integration.Tracker.TrackerBindingWrite.Stale	(029 B3)
+com.tcms.integration.tracker.TrackerBindingService.Outcome.Duplicate	integration	ported	Tcms.Integration.Tracker.TrackerBindingWrite.Duplicate	(029 B3)
+com.tcms.integration.tracker.TrackerBindingService.Outcome.Saved	integration	ported	Tcms.Integration.Tracker.TrackerBindingWrite.Saved	(029 B3)
+com.tcms.integration.tracker.TrackerBindingService.Outcome.Deleted	integration	ported	Tcms.Integration.Tracker.TrackerBindingWrite.Deleted	(029 B3)
+com.tcms.integration.tracker.TrackerBindingTarget	integration	ported	Tcms.Integration.Tracker.TrackerBindingTarget	(029 B3)
+com.tcms.integration.tracker.TrackerBindingView	integration	generated	Tcms.Http.Contract.TrackerBinding	(029 B3)
+com.tcms.integration.tracker.TrackerBindings	integration	ported	Tcms.Integration.Tracker.TrackerBindings	(029 B3)
+com.tcms.integration.tracker.TrackerCache	integration	ported	Tcms.Integration.Tracker.TrackerCache	(029 B3)
+com.tcms.integration.tracker.TrackerCache.Key	integration	dropped		a private record inside TrackerCache (029 B3)
+com.tcms.integration.tracker.TrackerCache.Entry	integration	dropped		a private record inside TrackerCache (029 B3)
+com.tcms.integration.tracker.TrackerClient	integration	ported	Tcms.Integration.Tracker.TrackerClient	(029 B3)
+com.tcms.integration.tracker.TrackerConnectedMemberView	integration	generated	Tcms.Http.Contract.TrackerConnectedMember	(029 B3)
+com.tcms.integration.tracker.TrackerConnectedMemberView.HostState	integration	generated	Tcms.Http.Contract.Hosts	(029 B3)
+com.tcms.integration.tracker.TrackerConnectionCheckView	integration	generated	Tcms.Http.Contract.TrackerConnectionCheck	(029 B3)
+com.tcms.integration.tracker.TrackerConnectionState	integration	generated	Tcms.Http.Contract.TrackerConnectionState	(029 B3)
+com.tcms.integration.tracker.TrackerCredential	integration	ported	Tcms.Integration.Tracker.TrackerCredential	(029 B3)
+com.tcms.integration.tracker.TrackerDraft	integration	ported	Tcms.Integration.Tracker.TrackerDraft	(029 B3)
+com.tcms.integration.tracker.TrackerIdentity	integration	scaffolded	Tcms.Integration.Persistence.TrackerIdentity	
+com.tcms.integration.tracker.TrackerIdentityController	integration	ported	Tcms.Integration.Tracker.TrackerIdentityEndpoints	(029 B3)
 com.tcms.integration.tracker.TrackerIdentityInput	integration	generated	Tcms.Http.Contract.TrackerIdentityInput	
-com.tcms.integration.tracker.TrackerIdentityRepository	integration	pending		
-com.tcms.integration.tracker.TrackerIdentityService	integration	pending		
-com.tcms.integration.tracker.TrackerIdentityService.Outcome	integration	pending		
-com.tcms.integration.tracker.TrackerIdentityService.Outcome.NotFound	integration	pending		
-com.tcms.integration.tracker.TrackerIdentityService.Outcome.Invalid	integration	pending		
-com.tcms.integration.tracker.TrackerIdentityService.Outcome.Connected	integration	pending		
-com.tcms.integration.tracker.TrackerIdentityService.Outcome.Disconnected	integration	pending		
-com.tcms.integration.tracker.TrackerIdentityService.Outcome.Checked	integration	pending		
-com.tcms.integration.tracker.TrackerIdentityView	integration	pending		
+com.tcms.integration.tracker.TrackerIdentityRepository	integration	dropped		queries on TcmsDbContext in TrackerIdentityService (029 B3)
+com.tcms.integration.tracker.TrackerIdentityService	integration	ported	Tcms.Integration.Tracker.TrackerIdentityService	(029 B3)
+com.tcms.integration.tracker.TrackerIdentityService.Outcome	integration	ported	Tcms.Integration.Tracker.TrackerIdentityWrite	(029 B3)
+com.tcms.integration.tracker.TrackerIdentityService.Outcome.NotFound	integration	ported	Tcms.Integration.Tracker.TrackerIdentityWrite.NotFound	(029 B3)
+com.tcms.integration.tracker.TrackerIdentityService.Outcome.Invalid	integration	ported	Tcms.Integration.Tracker.TrackerIdentityWrite.Invalid	(029 B3)
+com.tcms.integration.tracker.TrackerIdentityService.Outcome.Connected	integration	ported	Tcms.Integration.Tracker.TrackerIdentityWrite.Connected	(029 B3)
+com.tcms.integration.tracker.TrackerIdentityService.Outcome.Disconnected	integration	ported	Tcms.Integration.Tracker.TrackerIdentityWrite.Disconnected	(029 B3)
+com.tcms.integration.tracker.TrackerIdentityService.Outcome.Checked	integration	ported	Tcms.Integration.Tracker.TrackerIdentityWrite.Checked	(029 B3)
+com.tcms.integration.tracker.TrackerIdentityView	integration	generated	Tcms.Http.Contract.TrackerIdentity	(029 B3)
 com.tcms.integration.tracker.TrackerIssue	integration	generated	Tcms.Http.Contract.TrackerIssue	
-com.tcms.integration.tracker.TrackerIssueAvailability	integration	pending		
-com.tcms.integration.tracker.TrackerIssueController	integration	pending		
+com.tcms.integration.tracker.TrackerIssueAvailability	integration	generated	Tcms.Http.Contract.TrackerIssueAvailability	(029 B3)
+com.tcms.integration.tracker.TrackerIssueController	integration	ported	Tcms.Integration.Tracker.TrackerIssueEndpoints	(029 B3)
 com.tcms.integration.tracker.TrackerIssueCreateInput	integration	generated	Tcms.Http.Contract.TrackerIssueCreateInput	
-com.tcms.integration.tracker.TrackerIssueCreatedEvent	integration	pending		
-com.tcms.integration.tracker.TrackerIssueCreatedView	integration	pending		
-com.tcms.integration.tracker.TrackerIssueCreation	integration	pending		
-com.tcms.integration.tracker.TrackerIssueCreationRepository	integration	pending		
-com.tcms.integration.tracker.TrackerIssueLookupView	integration	pending		
-com.tcms.integration.tracker.TrackerIssueSearchView	integration	pending		
-com.tcms.integration.tracker.TrackerIssueService	integration	pending		
-com.tcms.integration.tracker.TrackerIssueService.Outcome	integration	pending		
-com.tcms.integration.tracker.TrackerIssueService.Outcome.NotFound	integration	pending		
-com.tcms.integration.tracker.TrackerIssueService.Outcome.Forbidden	integration	pending		
-com.tcms.integration.tracker.TrackerIssueService.Outcome.Invalid	integration	pending		
-com.tcms.integration.tracker.TrackerIssueService.Outcome.NotConnected	integration	pending		
-com.tcms.integration.tracker.TrackerIssueService.Outcome.Unavailable	integration	pending		
-com.tcms.integration.tracker.TrackerIssueService.Outcome.Filed	integration	pending		
-com.tcms.integration.tracker.TrackerIssueStatusCategory	integration	pending		
-com.tcms.integration.tracker.TrackerPort	integration	pending		
-com.tcms.integration.tracker.TrackerProvider	integration	pending		
-com.tcms.integration.tracker.TrackerUnavailableException	integration	pending		
+com.tcms.integration.tracker.TrackerIssueCreatedEvent	integration	ported	Tcms.Integration.Tracker.TrackerIssueCreatedEvent	(029 B3)
+com.tcms.integration.tracker.TrackerIssueCreatedView	integration	ported	Tcms.Integration.Tracker.TrackerIssueCreatedView	(029 B3)
+com.tcms.integration.tracker.TrackerIssueCreation	integration	scaffolded	Tcms.Integration.Persistence.TrackerIssueCreation	
+com.tcms.integration.tracker.TrackerIssueCreationRepository	integration	dropped		one query on TcmsDbContext in TrackerIssueService (029 B3)
+com.tcms.integration.tracker.TrackerIssueLookupView	integration	generated	Tcms.Http.Contract.TrackerIssueLookup	(029 B3)
+com.tcms.integration.tracker.TrackerIssueSearchView	integration	generated	Tcms.Http.Contract.TrackerIssueSearch	(029 B3)
+com.tcms.integration.tracker.TrackerIssueService	integration	ported	Tcms.Integration.Tracker.TrackerIssueService	(029 B3)
+com.tcms.integration.tracker.TrackerIssueService.Outcome	integration	ported	Tcms.Integration.Tracker.TrackerIssueWrite	(029 B3)
+com.tcms.integration.tracker.TrackerIssueService.Outcome.NotFound	integration	ported	Tcms.Integration.Tracker.TrackerIssueWrite.NotFound	(029 B3)
+com.tcms.integration.tracker.TrackerIssueService.Outcome.Forbidden	integration	ported	Tcms.Integration.Tracker.TrackerIssueWrite.Forbidden	(029 B3)
+com.tcms.integration.tracker.TrackerIssueService.Outcome.Invalid	integration	ported	Tcms.Integration.Tracker.TrackerIssueWrite.Invalid	(029 B3)
+com.tcms.integration.tracker.TrackerIssueService.Outcome.NotConnected	integration	ported	Tcms.Integration.Tracker.TrackerIssueWrite.NotConnected	(029 B3)
+com.tcms.integration.tracker.TrackerIssueService.Outcome.Unavailable	integration	ported	Tcms.Integration.Tracker.TrackerIssueWrite.Unavailable	(029 B3)
+com.tcms.integration.tracker.TrackerIssueService.Outcome.Filed	integration	ported	Tcms.Integration.Tracker.TrackerIssueWrite.Filed	(029 B3)
+com.tcms.integration.tracker.TrackerIssueStatusCategory	integration	generated	Tcms.Http.Contract.TrackerIssueStatusCategory	(029 B3)
+com.tcms.integration.tracker.TrackerPort	integration	ported	Tcms.Integration.Tracker.ITrackerPort	(029 B3)
+com.tcms.integration.tracker.TrackerProvider	integration	generated	Tcms.Http.Contract.TrackerProvider	(029 B3)
+com.tcms.integration.tracker.TrackerUnavailableException	integration	ported	Tcms.Integration.Tracker.TrackerUnavailableException	(029 B3)
 com.tcms.project.AuthorshipGate	project	dropped		the Java functional interface carried an OWN answer into a lambda; 027/028 ask IProjectAccess.CanDoOnAuthoredAsync directly (026 B8)
 com.tcms.project.Cardinality	project	generated	Tcms.Http.Contract.ClassificationDimensionCardinality	the column is a string; parsed by ContractEnum (026 B7)
 com.tcms.project.CaseStatus	project	scaffolded	Tcms.Project.Persistence.CaseStatus	mapping scaffolded (026 B1); behaviour is a later behaviour partial (B2–B8)
@@ -2189,7 +2189,7 @@ com.tcms.billing.PricingTest	billing	pending
 com.tcms.billing.RateCardEndpointTest	billing	pending		
 com.tcms.config.ConfigConventionTest	config	ported	Tcms.Server.UnitTests.ConfigConventionTests	D4: no secret value in a committed appsettings*.json; the host refuses a missing or residue JWT secret (026 B3)
 com.tcms.config.ConfigConventionTest.StorageRoot	config	pending		
-com.tcms.config.GitObjectNameRuleTest	config	pending		
+com.tcms.config.GitObjectNameRuleTest	config	ported	Tcms.Server.UnitTests.GitObjectNameRuleTests	(029 B4)
 com.tcms.config.IdempotencyKeyCapTest	config	ported	Tcms.Server.UnitTests.IdempotencyKeyCapTests	the pinned count is a per-project check (028 D5, D11)
 com.tcms.contract.ContractConventionTest	contract	pending		
 com.tcms.contract.ContractEnumTest	contract	pending		
@@ -2201,63 +2201,63 @@ com.tcms.contract.OpenApiContract.Operation	contract	pending
 com.tcms.contract.OpenApiContract.NodeVisitor	contract	pending		
 com.tcms.crm.ClientEndpointTest	crm	pending		
 com.tcms.crm.CrmCreatesNoLoginTest	crm	pending		
-com.tcms.documentation.ArtifactCirculationTest	documentation	pending		
-com.tcms.documentation.ArtifactCirculationTest.Parsing	documentation	pending		
-com.tcms.documentation.ArtifactCirculationTest.Moving	documentation	pending		
-com.tcms.documentation.ArtifactEndpointTest	documentation	pending		
-com.tcms.documentation.ArtifactEndpointTest.Qualifier	documentation	pending		
-com.tcms.documentation.ArtifactEndpointTest.Idempotency	documentation	pending		
-com.tcms.documentation.ArtifactEndpointTest.Inheritance	documentation	pending		
-com.tcms.documentation.ArtifactEndpointTest.ScopeAgreement	documentation	pending		
-com.tcms.documentation.ArtifactEndpointTest.Kinds	documentation	pending		
-com.tcms.documentation.ArtifactEndpointTest.PinnedReports	documentation	pending		
-com.tcms.documentation.ArtifactEndpointTest.SignOffRecords	documentation	pending		
-com.tcms.documentation.ArtifactEndpointTest.Reachability	documentation	pending		
-com.tcms.documentation.ArtifactEndpointTest.Response	documentation	pending		
-com.tcms.documentation.ArtifactEndpointTest.Supersession	documentation	pending		
-com.tcms.documentation.ArtifactEndpointTest.Circulation	documentation	pending		
-com.tcms.documentation.ArtifactEndpointTest.Deletion	documentation	pending		
-com.tcms.documentation.ArtifactEndpointTest.Correcting	documentation	pending		
-com.tcms.documentation.ArtifactFileEndpointTest	documentation	pending		
-com.tcms.documentation.ArtifactFileEndpointTest.Idempotency	documentation	pending		
-com.tcms.documentation.ArtifactFileEndpointTest.Gates	documentation	pending		
-com.tcms.documentation.ArtifactFileEndpointTest.Registration	documentation	pending		
-com.tcms.documentation.ArtifactFileEndpointTest.Register	documentation	pending		
-com.tcms.documentation.ArtifactFileEndpointTest.Removal	documentation	pending		
-com.tcms.documentation.ArtifactFileEndpointTest.Scoping	documentation	pending		
-com.tcms.documentation.DocPageAttachmentEndpointTest	documentation	pending		
-com.tcms.documentation.DocPageAttachmentEndpointTest.Gates	documentation	pending		
-com.tcms.documentation.DocPageAttachmentEndpointTest.Scoping	documentation	pending		
-com.tcms.documentation.DocPageAttachmentEndpointTest.Detail	documentation	pending		
-com.tcms.documentation.DocPageAttachmentEndpointTest.Writes	documentation	pending		
-com.tcms.documentation.DocPageEndpointTest	documentation	pending		
-com.tcms.documentation.DocPageEndpointTest.Space	documentation	pending		
-com.tcms.documentation.DocPageEndpointTest.Gates	documentation	pending		
-com.tcms.documentation.DocPageEndpointTest.BlockIdentity	documentation	pending		
-com.tcms.documentation.DocPageEndpointTest.Traceability	documentation	pending		
-com.tcms.documentation.DocPageEndpointTest.Coverage	documentation	pending		
-com.tcms.documentation.DocPageEndpointTest.Identity	documentation	pending		
-com.tcms.documentation.DocPageEndpointTest.Payload	documentation	pending		
-com.tcms.documentation.DocPageEndpointTest.Reads	documentation	pending		
-com.tcms.documentation.DocPageEndpointTest.Searching	documentation	pending		
-com.tcms.documentation.DocPageEndpointTest.TableBlocks	documentation	pending		
-com.tcms.documentation.DocPageEndpointTest.ImageBlocks	documentation	pending		
-com.tcms.documentation.DocPageEndpointTest.Idempotency	documentation	pending		
-com.tcms.documentation.DocPageEndpointTest.Isolation	documentation	pending		
-com.tcms.documentation.ExternalLinkEndpointTest	documentation	pending		
-com.tcms.documentation.ExternalLinkEndpointTest.Gates	documentation	pending		
-com.tcms.documentation.ExternalLinkEndpointTest.TheWrite	documentation	pending		
-com.tcms.documentation.ExternalLinkEndpointTest.Idempotency	documentation	pending		
-com.tcms.documentation.ExternalLinkEndpointTest.Validation	documentation	pending		
-com.tcms.documentation.ExternalLinkEndpointTest.Removal	documentation	pending		
-com.tcms.documentation.ExternalLinkEndpointTest.Relabelling	documentation	pending		
-com.tcms.documentation.ExternalLinkEndpointTest.IssueLinks	documentation	pending		
-com.tcms.documentation.ExternalLinkEndpointTest.Row	documentation	pending		
-com.tcms.documentation.PlanDocumentEndpointTest	documentation	pending		
-com.tcms.documentation.PlanDocumentEndpointTest.Adoption	documentation	pending		
-com.tcms.documentation.PlanDocumentEndpointTest.Links	documentation	pending		
-com.tcms.documentation.PlanDocumentEndpointTest.Traceability	documentation	pending		
-com.tcms.documentation.PlanDocumentEndpointTest.Depth	documentation	pending		
+com.tcms.documentation.ArtifactCirculationTest	documentation	ported	Tcms.Documentation.UnitTests.Artifacts.ArtifactCirculationTests	(029 B5)
+com.tcms.documentation.ArtifactCirculationTest.Parsing	documentation	ported	Tcms.Documentation.UnitTests.Artifacts.ArtifactCirculationTests.Parsing	(029 B5)
+com.tcms.documentation.ArtifactCirculationTest.Moving	documentation	ported	Tcms.Documentation.UnitTests.Artifacts.ArtifactCirculationTests.Moving	(029 B5)
+com.tcms.documentation.ArtifactEndpointTest	documentation	ported	Tcms.IntegrationTests.Documentation.ArtifactEndpointTests	
+com.tcms.documentation.ArtifactEndpointTest.Qualifier	documentation	ported	Tcms.IntegrationTests.Documentation.ArtifactEndpointTests.Qualifier	
+com.tcms.documentation.ArtifactEndpointTest.Idempotency	documentation	ported	Tcms.IntegrationTests.Documentation.ArtifactEndpointTests.Idempotency	
+com.tcms.documentation.ArtifactEndpointTest.Inheritance	documentation	ported	Tcms.IntegrationTests.Documentation.ArtifactEndpointTests.Inheritance	
+com.tcms.documentation.ArtifactEndpointTest.ScopeAgreement	documentation	ported	Tcms.IntegrationTests.Documentation.ArtifactEndpointTests.ScopeAgreement	
+com.tcms.documentation.ArtifactEndpointTest.Kinds	documentation	ported	Tcms.IntegrationTests.Documentation.ArtifactEndpointTests.Kinds	
+com.tcms.documentation.ArtifactEndpointTest.PinnedReports	documentation	ported	Tcms.IntegrationTests.Documentation.ArtifactEndpointTests.PinnedReports	
+com.tcms.documentation.ArtifactEndpointTest.SignOffRecords	documentation	ported	Tcms.IntegrationTests.Documentation.ArtifactEndpointTests.SignOffRecords	
+com.tcms.documentation.ArtifactEndpointTest.Reachability	documentation	ported	Tcms.IntegrationTests.Documentation.ArtifactEndpointTests.Reachability	
+com.tcms.documentation.ArtifactEndpointTest.Response	documentation	ported	Tcms.IntegrationTests.Documentation.ArtifactEndpointTests.Response	
+com.tcms.documentation.ArtifactEndpointTest.Supersession	documentation	ported	Tcms.IntegrationTests.Documentation.ArtifactEndpointTests.Supersession	
+com.tcms.documentation.ArtifactEndpointTest.Circulation	documentation	ported	Tcms.IntegrationTests.Documentation.ArtifactEndpointTests.Circulation	
+com.tcms.documentation.ArtifactEndpointTest.Deletion	documentation	ported	Tcms.IntegrationTests.Documentation.ArtifactEndpointTests.Deletion	
+com.tcms.documentation.ArtifactEndpointTest.Correcting	documentation	ported	Tcms.IntegrationTests.Documentation.ArtifactEndpointTests.Correcting	
+com.tcms.documentation.ArtifactFileEndpointTest	documentation	ported	Tcms.IntegrationTests.Documentation.ArtifactFileEndpointTests	
+com.tcms.documentation.ArtifactFileEndpointTest.Idempotency	documentation	ported	Tcms.IntegrationTests.Documentation.ArtifactFileEndpointTests.Idempotency	
+com.tcms.documentation.ArtifactFileEndpointTest.Gates	documentation	ported	Tcms.IntegrationTests.Documentation.ArtifactFileEndpointTests.Gates	
+com.tcms.documentation.ArtifactFileEndpointTest.Registration	documentation	ported	Tcms.IntegrationTests.Documentation.ArtifactFileEndpointTests.Registration	the AttachmentStore half is RegistrationInProcess (DotnetOnly)
+com.tcms.documentation.ArtifactFileEndpointTest.Register	documentation	ported	Tcms.IntegrationTests.Documentation.ArtifactFileEndpointTests.Register	
+com.tcms.documentation.ArtifactFileEndpointTest.Removal	documentation	ported	Tcms.IntegrationTests.Documentation.ArtifactFileEndpointTests.Removal	the AttachmentStore halves are RemovalInProcess (DotnetOnly)
+com.tcms.documentation.ArtifactFileEndpointTest.Scoping	documentation	ported	Tcms.IntegrationTests.Documentation.ArtifactFileEndpointTests.Scoping	
+com.tcms.documentation.DocPageAttachmentEndpointTest	documentation	ported	Tcms.IntegrationTests.Documentation.DocPageAttachmentEndpointTests	
+com.tcms.documentation.DocPageAttachmentEndpointTest.Gates	documentation	ported	Tcms.IntegrationTests.Documentation.DocPageAttachmentEndpointTests.Gates	
+com.tcms.documentation.DocPageAttachmentEndpointTest.Scoping	documentation	ported	Tcms.IntegrationTests.Documentation.DocPageAttachmentEndpointTests.Scoping	
+com.tcms.documentation.DocPageAttachmentEndpointTest.Detail	documentation	ported	Tcms.IntegrationTests.Documentation.DocPageAttachmentEndpointTests.Detail	
+com.tcms.documentation.DocPageAttachmentEndpointTest.Writes	documentation	ported	Tcms.IntegrationTests.Documentation.DocPageAttachmentEndpointTests.Writes	the two AttachmentStore halves are WritesInProcess (DotnetOnly)
+com.tcms.documentation.DocPageEndpointTest	documentation	ported	Tcms.IntegrationTests.Documentation.DocPageEndpointTests	
+com.tcms.documentation.DocPageEndpointTest.Space	documentation	ported	Tcms.IntegrationTests.Documentation.DocPageEndpointTests.Space	
+com.tcms.documentation.DocPageEndpointTest.Gates	documentation	ported	Tcms.IntegrationTests.Documentation.DocPageEndpointTests.Gates	the DocReviewImpact test is GatesInProcess (DotnetOnly), bound by B2
+com.tcms.documentation.DocPageEndpointTest.BlockIdentity	documentation	ported	Tcms.IntegrationTests.Documentation.DocPageEndpointTests.BlockIdentity	
+com.tcms.documentation.DocPageEndpointTest.Traceability	documentation	ported	Tcms.IntegrationTests.Documentation.DocPageEndpointTests.Traceability	
+com.tcms.documentation.DocPageEndpointTest.Coverage	documentation	ported	Tcms.IntegrationTests.Documentation.DocPageEndpointTests.Coverage	
+com.tcms.documentation.DocPageEndpointTest.Identity	documentation	ported	Tcms.IntegrationTests.Documentation.DocPageEndpointTests.Identity	
+com.tcms.documentation.DocPageEndpointTest.Payload	documentation	ported	Tcms.IntegrationTests.Documentation.DocPageEndpointTests.Payload	
+com.tcms.documentation.DocPageEndpointTest.Reads	documentation	ported	Tcms.IntegrationTests.Documentation.DocPageEndpointTests.Reads	
+com.tcms.documentation.DocPageEndpointTest.Searching	documentation	ported	Tcms.IntegrationTests.Documentation.DocPageEndpointTests.Searching	
+com.tcms.documentation.DocPageEndpointTest.TableBlocks	documentation	ported	Tcms.IntegrationTests.Documentation.DocPageEndpointTests.TableBlocks	
+com.tcms.documentation.DocPageEndpointTest.ImageBlocks	documentation	ported	Tcms.IntegrationTests.Documentation.DocPageEndpointTests.ImageBlocks	
+com.tcms.documentation.DocPageEndpointTest.Idempotency	documentation	ported	Tcms.IntegrationTests.Documentation.DocPageEndpointTests.Idempotency	
+com.tcms.documentation.DocPageEndpointTest.Isolation	documentation	ported	Tcms.IntegrationTests.Documentation.DocPageEndpointTests.Isolation	
+com.tcms.documentation.ExternalLinkEndpointTest	documentation	ported	Tcms.IntegrationTests.Documentation.ExternalLinkEndpointTests	
+com.tcms.documentation.ExternalLinkEndpointTest.Gates	documentation	ported	Tcms.IntegrationTests.Documentation.ExternalLinkEndpointTests.Gates	
+com.tcms.documentation.ExternalLinkEndpointTest.TheWrite	documentation	ported	Tcms.IntegrationTests.Documentation.ExternalLinkEndpointTests.TheWrite	
+com.tcms.documentation.ExternalLinkEndpointTest.Idempotency	documentation	ported	Tcms.IntegrationTests.Documentation.ExternalLinkEndpointTests.Idempotency	
+com.tcms.documentation.ExternalLinkEndpointTest.Validation	documentation	ported	Tcms.IntegrationTests.Documentation.ExternalLinkEndpointTests.Validation	
+com.tcms.documentation.ExternalLinkEndpointTest.Removal	documentation	ported	Tcms.IntegrationTests.Documentation.ExternalLinkEndpointTests.Removal	
+com.tcms.documentation.ExternalLinkEndpointTest.Relabelling	documentation	ported	Tcms.IntegrationTests.Documentation.ExternalLinkEndpointTests.Relabelling	
+com.tcms.documentation.ExternalLinkEndpointTest.IssueLinks	documentation	ported	Tcms.IntegrationTests.Documentation.ExternalLinkEndpointTests.IssueLinks	
+com.tcms.documentation.ExternalLinkEndpointTest.Row	documentation	ported	Tcms.IntegrationTests.Harness.StoredDocLink	
+com.tcms.documentation.PlanDocumentEndpointTest	documentation	ported	Tcms.IntegrationTests.Documentation.PlanDocumentEndpointTests	
+com.tcms.documentation.PlanDocumentEndpointTest.Adoption	documentation	ported	Tcms.IntegrationTests.Documentation.PlanDocumentEndpointTests.Adoption	
+com.tcms.documentation.PlanDocumentEndpointTest.Links	documentation	ported	Tcms.IntegrationTests.Documentation.PlanDocumentEndpointTests.Links	
+com.tcms.documentation.PlanDocumentEndpointTest.Traceability	documentation	ported	Tcms.IntegrationTests.Documentation.PlanDocumentEndpointTests.Traceability	
+com.tcms.documentation.PlanDocumentEndpointTest.Depth	documentation	ported	Tcms.IntegrationTests.Documentation.PlanDocumentEndpointTests.Depth	
 com.tcms.execution.ApprovalGatingTest	execution	ported	Tcms.Execution.UnitTests.Runs.ApprovalGatingTests	(028 B4)
 com.tcms.execution.AutomationKeysTest	execution	ported	Tcms.Execution.UnitTests.Ingestion.AutomationKeysTests	(028 B8)
 com.tcms.execution.CaseHistoryEndpointTest	execution	ported	Tcms.IntegrationTests.Execution.CaseHistoryEndpointTests	BothBackends, proven on Java; red on 501 on .NET until B7, the anonymous 401 green (028 Q4)
@@ -2476,46 +2476,46 @@ com.tcms.identity.UserRemovalEndpointTest.Removing	identity	ported	Tcms.Integrat
 com.tcms.identity.UserRemovalEndpointTest.Revocation	identity	ported	Tcms.IntegrationTests.Identity.UserRemovalEndpointTests	nested group, same class, name prefix (026 Q3)
 com.tcms.identity.UserRemovalEndpointTest.Pending	identity	ported	Tcms.IntegrationTests.Identity.UserRemovalEndpointTests	nested group, same class, name prefix (026 Q3)
 com.tcms.identity.UserRemovalEndpointTest.SelfRemoval	identity	ported	Tcms.IntegrationTests.Identity.UserRemovalEndpointTests	nested group, same class, name prefix (026 Q3)
-com.tcms.integration.CredentialProtectionTest	integration	pending		
-com.tcms.integration.CredentialProtectionTest.Cipher	integration	pending		
-com.tcms.integration.CredentialProtectionTest.Hint	integration	pending		
-com.tcms.integration.CredentialProtectionTest.Redaction	integration	pending		
-com.tcms.integration.ItemAssignedPayloadTest	integration	pending		
-com.tcms.integration.NotificationChannelTest	integration	pending		
-com.tcms.integration.NotificationChannelTest.Gate	integration	pending		
-com.tcms.integration.NotificationChannelTest.Credential	integration	pending		
-com.tcms.integration.NotificationChannelTest.Subscriptions	integration	pending		
-com.tcms.integration.NotificationChannelTest.Isolation	integration	pending		
-com.tcms.integration.NotificationDeliveryTest	integration	pending		
-com.tcms.integration.NotificationEventTypeTest	integration	pending		
-com.tcms.integration.NotificationRenderingTest	integration	pending		
-com.tcms.integration.NotificationRenderingTest.Model	integration	pending		
-com.tcms.integration.NotificationRenderingTest.Slack	integration	pending		
-com.tcms.integration.NotificationRenderingTest.Teams	integration	pending		
-com.tcms.integration.NotificationRenderingTest.Email	integration	pending		
-com.tcms.integration.NotificationRenderingTest.Threshold	integration	pending		
-com.tcms.integration.OutboundUrlGuardTest	integration	pending		
-com.tcms.integration.OutboundUrlGuardTest.PrivateHostsAllowed	integration	pending		
-com.tcms.integration.ReviewNotificationTest	integration	pending		
-com.tcms.integration.ReviewNotifierTest	integration	pending		
-com.tcms.integration.ReviewPayloadTest	integration	pending		
-com.tcms.integration.ReviewRenderingTest	integration	pending		
-com.tcms.integration.RunCompletedPayloadTest	integration	pending		
-com.tcms.integration.tracker.TrackerCacheTest	integration	pending		
-com.tcms.integration.tracker.TrackerConnectionTest	integration	pending		
-com.tcms.integration.tracker.TrackerConnectionTest.Bindings	integration	pending		
-com.tcms.integration.tracker.TrackerConnectionTest.Identities	integration	pending		
-com.tcms.integration.tracker.TrackerConnectionTest.ConnectedMembers	integration	pending		
-com.tcms.integration.tracker.TrackerConnectionTest.Isolation	integration	pending		
-com.tcms.integration.tracker.TrackerIssueCreatedEventTest	integration	pending		
-com.tcms.integration.tracker.TrackerIssueEndpointTest	integration	pending		
-com.tcms.integration.tracker.TrackerIssueEndpointTest.Availability	integration	pending		
-com.tcms.integration.tracker.TrackerIssueEndpointTest.TheLeak	integration	pending		
-com.tcms.integration.tracker.TrackerIssueEndpointTest.Filing	integration	pending		
-com.tcms.integration.tracker.TrackerTransportTest	integration	pending		
-com.tcms.integration.tracker.TrackerTransportTest.Jira	integration	pending		
-com.tcms.integration.tracker.TrackerTransportTest.AzureDevOps	integration	pending		
-com.tcms.integration.tracker.TrackerTransportTest.Client	integration	pending		
+com.tcms.integration.CredentialProtectionTest	integration	ported	Tcms.Integration.UnitTests.CredentialProtectionTests	(029 B3)
+com.tcms.integration.CredentialProtectionTest.Cipher	integration	ported	Tcms.Integration.UnitTests.CredentialProtectionTests	(029 B3)
+com.tcms.integration.CredentialProtectionTest.Hint	integration	ported	Tcms.Integration.UnitTests.CredentialProtectionTests	(029 B3)
+com.tcms.integration.CredentialProtectionTest.Redaction	integration	ported	Tcms.Integration.UnitTests.CredentialProtectionTests	(029 B3)
+com.tcms.integration.ItemAssignedPayloadTest	integration	ported	Tcms.Integration.UnitTests.Notifications.PayloadShapeTests	(029 B6)
+com.tcms.integration.NotificationChannelTest	integration	ported	Tcms.IntegrationTests.Integration.NotificationChannelTests	
+com.tcms.integration.NotificationChannelTest.Gate	integration	ported	Tcms.IntegrationTests.Integration.NotificationChannelTests.Gate	
+com.tcms.integration.NotificationChannelTest.Credential	integration	ported	Tcms.IntegrationTests.Integration.NotificationChannelTests.Credential	
+com.tcms.integration.NotificationChannelTest.Subscriptions	integration	ported	Tcms.IntegrationTests.Integration.NotificationChannelTests.Subscriptions	
+com.tcms.integration.NotificationChannelTest.Isolation	integration	ported	Tcms.IntegrationTests.Integration.NotificationChannelTests.Isolation	
+com.tcms.integration.NotificationDeliveryTest	integration	ported	Tcms.IntegrationTests.Integration.NotificationDeliveryTests	
+com.tcms.integration.NotificationEventTypeTest	integration	ported	Tcms.Integration.UnitTests.Notifications.NotificationEventTypeTests	(029 B6)
+com.tcms.integration.NotificationRenderingTest	integration	ported	Tcms.Integration.UnitTests.Notifications.NotificationRenderingTests	(029 B6)
+com.tcms.integration.NotificationRenderingTest.Model	integration	ported	Tcms.Integration.UnitTests.Notifications.NotificationRenderingTests	(029 B6)
+com.tcms.integration.NotificationRenderingTest.Slack	integration	ported	Tcms.Integration.UnitTests.Notifications.NotificationRenderingTests	(029 B6)
+com.tcms.integration.NotificationRenderingTest.Teams	integration	ported	Tcms.Integration.UnitTests.Notifications.NotificationRenderingTests	(029 B6)
+com.tcms.integration.NotificationRenderingTest.Email	integration	ported	Tcms.Integration.UnitTests.Notifications.NotificationRenderingTests	(029 B6)
+com.tcms.integration.NotificationRenderingTest.Threshold	integration	ported	Tcms.Integration.UnitTests.Notifications.NotificationRenderingTests	(029 B6)
+com.tcms.integration.OutboundUrlGuardTest	integration	ported	Tcms.Integration.UnitTests.OutboundUrlGuardTests	(029 B3)
+com.tcms.integration.OutboundUrlGuardTest.PrivateHostsAllowed	integration	ported	Tcms.Integration.UnitTests.OutboundUrlGuardTests	(029 B3)
+com.tcms.integration.ReviewNotificationTest	integration	ported	Tcms.IntegrationTests.Integration.ReviewNotificationTests	
+com.tcms.integration.ReviewNotifierTest	integration	ported	Tcms.Integration.UnitTests.Notifications.ReviewNotifierTests	(029 B6)
+com.tcms.integration.ReviewPayloadTest	integration	ported	Tcms.Integration.UnitTests.Notifications.PayloadShapeTests	(029 B6)
+com.tcms.integration.ReviewRenderingTest	integration	ported	Tcms.Integration.UnitTests.Notifications.ReviewRenderingTests	(029 B6)
+com.tcms.integration.RunCompletedPayloadTest	integration	ported	Tcms.Integration.UnitTests.Notifications.PayloadShapeTests	(029 B6)
+com.tcms.integration.tracker.TrackerCacheTest	integration	ported	Tcms.Integration.UnitTests.Tracker.TrackerCacheTests	(029 B3)
+com.tcms.integration.tracker.TrackerConnectionTest	integration	ported	Tcms.IntegrationTests.Integration.TrackerConnectionTests	
+com.tcms.integration.tracker.TrackerConnectionTest.Bindings	integration	ported	Tcms.IntegrationTests.Integration.TrackerConnectionTests.Bindings	
+com.tcms.integration.tracker.TrackerConnectionTest.Identities	integration	ported	Tcms.IntegrationTests.Integration.TrackerConnectionTests.Identities	
+com.tcms.integration.tracker.TrackerConnectionTest.ConnectedMembers	integration	ported	Tcms.IntegrationTests.Integration.TrackerConnectionTests.ConnectedMembers	
+com.tcms.integration.tracker.TrackerConnectionTest.Isolation	integration	ported	Tcms.IntegrationTests.Integration.TrackerConnectionTests.Isolation	
+com.tcms.integration.tracker.TrackerIssueCreatedEventTest	integration	ported	Tcms.Integration.UnitTests.Tracker.TrackerIssueCreatedEventTests	(029 B3)
+com.tcms.integration.tracker.TrackerIssueEndpointTest	integration	ported	Tcms.IntegrationTests.Integration.TrackerIssueEndpointTests	
+com.tcms.integration.tracker.TrackerIssueEndpointTest.Availability	integration	ported	Tcms.IntegrationTests.Integration.TrackerIssueEndpointTests.Availability	
+com.tcms.integration.tracker.TrackerIssueEndpointTest.TheLeak	integration	ported	Tcms.IntegrationTests.Integration.TrackerIssueEndpointTests.TheLeak	
+com.tcms.integration.tracker.TrackerIssueEndpointTest.Filing	integration	ported	Tcms.IntegrationTests.Integration.TrackerIssueEndpointTests.Filing	
+com.tcms.integration.tracker.TrackerTransportTest	integration	ported	Tcms.Integration.UnitTests.Tracker.TrackerTransportTests	(029 B3)
+com.tcms.integration.tracker.TrackerTransportTest.Jira	integration	ported	Tcms.Integration.UnitTests.Tracker.TrackerTransportTests	(029 B3)
+com.tcms.integration.tracker.TrackerTransportTest.AzureDevOps	integration	ported	Tcms.Integration.UnitTests.Tracker.TrackerTransportTests	(029 B3)
+com.tcms.integration.tracker.TrackerTransportTest.Client	integration	ported	Tcms.Integration.UnitTests.Tracker.TrackerTransportTests	(029 B3)
 com.tcms.ops.ClockResolutionTest	ops	ported	Tcms.IntegrationTests.Ops.ClockTests	the host keeps its production clock; the deterministic half (a 100 ns base clock) is Tcms.Http.UnitTests.MicrosecondTimeProviderTests; the Java one-nanosecond Clock.tick case has no .NET counterpart
 com.tcms.ops.HealthReportTest	ops	ported	Tcms.IntegrationTests.Ops.HealthTests	BothBackends: the aggregate UP with 200; the two Spring mail-bean assertions have no .NET subject
 com.tcms.project.ClassificationValueWriteEndpointTest	project	ported	Tcms.IntegrationTests.Project.ClassificationValueWriteEndpointTests	BothBackends, proven on Java; dimension ids read from the seeded rows, not GET /classification (026 Q5)

@@ -1,15 +1,15 @@
 <!-- orientation-cache v1 -->
 # qa-api-dotnet — orientation cache
 
-**Last verified:** 2026-12-18 (028 Q5)
-**Baseline commit:** `e7e66a41` (028 Q4; 028 Q5's work sits uncommitted on top; the queue commits it)
+**Last verified:** 2026-12-19 (029 Q3)
+**Baseline commit:** `325c62ae` (029 Q2; 029 Q3's work sits uncommitted on top; the queue commits it)
 **Fingerprints (sha256, first 12):** `backend-dotnet/global.json` d0f5d4db736c ·
 `backend-dotnet/Directory.Build.props` dcd495929003 · `backend-dotnet/Directory.Packages.props` 89a8e06756e6 (026 B3–B5 and 027 added src packages only; the test lane above is unchanged) ·
 `backend-dotnet/tests/Tcms.IntegrationTests/Tcms.IntegrationTests.csproj` eecdfb6f4d89 (Q5 added the `.feature` copy item)
 
 Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-dotnet-backend-foundation.md`
 (§5, D10, D17, D30–D35, Q1's and Q2's As built) and `docs/plans/implemented/026-dotnet-port-identity-and-access.md` (D12–D17,
-Q1–Q3's As built) and `docs/plans/implemented/027-dotnet-port-test-repository.md` (Q1–Q7's As built, D13–D22) and `docs/plans/028-dotnet-port-execution.md` (B1's, Q1's–Q5's As built) outrank it. `backend/` is the Java backend — read it, never edit it.
+Q1–Q3's As built) and `docs/plans/implemented/027-dotnet-port-test-repository.md` (Q1–Q7's As built, D13–D22) and `docs/plans/implemented/028-dotnet-port-execution.md` (B1's, Q1's–Q5's As built) and `docs/plans/029-dotnet-port-documentation-and-integrations.md` (D9–D21, B1's and Q1–Q3's As built) outrank it. `backend/` is the Java backend — read it, never edit it.
 
 ## Version lane
 - `net10.0`, SDK 10.0.405 (`backend-dotnet/global.json`); central package management, warnings are errors,
@@ -34,7 +34,7 @@ Q1–Q3's As built) and `docs/plans/implemented/027-dotnet-port-test-repository.
   on 404 until B3 (026 D13); Q4's 6 `OrgChartRowSecurityTests` green already. `.Identity.` alone: 397. From B5 on add
   `&TestCategory!~Awaits` (Q3's two and Q4's two `Awaits-030`).
 - `… --filter "FullyQualifiedName~Sso|FullyQualifiedName~Ldap|FullyQualifiedName~Social|FullyQualifiedName~IdentityProvider"`
-  — 86: Q2's 81 (49 on 501, 32 on NIE B4 until B4) + 025's 5 `LdapSchemaTests` (green). Needs Docker (OpenLDAP).
+  — 86 at 026 (Q2's 81 + 025's 5 `LdapSchemaTests`), listed 103 on 2026-12-19 (later plans' names; none of 029 Q1's). Needs Docker (OpenLDAP).
 - `… --filter "FullyQualifiedName~.Project.&TestCategory!~Awaits"` — 026 Q5's 149 (Q6 adds reviews here): 147 red (141 on
   `501`, 6 on `NotImplementedException: B7`), 2 green already (`ProjectKeyCounterSweepTests`, the catalogue check in
   `ProjectCreateEndpointTests`). After Q6: 174 — 172 red (166 on `501`, 6 on `NotImplementedException: B7`), 2 green.
@@ -73,13 +73,13 @@ Q1–Q3's As built) and `docs/plans/implemented/027-dotnet-port-test-repository.
   (12 of them, all but `…WhereTheBulkPathSkips`) are B4's to turn green (D18).
 - 027 Q6's conditions, proposals, attachments: `TCMS_TEST_TARGET=java … --filter "(FullyQualifiedName~.Repository.ConditionWriteEndpoint|…ConditionLibraryEndpoint|…AiProposalEndpoint|…CaseAttachmentEndpoint)&TestCategory=BothBackends"` — 159
   (49 + 33 + 55 + 22), all pass on compose in ~4½ min (the 4 delivery tests wait up to a minute each on `tcms.outbox.interval`). On .NET `… --filter "FullyQualifiedName~.Repository.&TestCategory!~Awaits"` is 870: 844 red on `NotImplemented`, 26 green
-  (anonymous 401: 21 + Q6's five); with the 8 `Awaits-029` it is 878.
+  (anonymous 401: 21 + Q6's five); 878 with the 8 proposal tests that carried `Awaits-029` until 029 Q1.
 - 027 Q7's case health and dashboard: `TCMS_TEST_TARGET=java … --filter "FullyQualifiedName~.Repository.DashboardEndpoint&TestCategory=BothBackends"` — 32, all pass on compose in ~5 s (the GitHub pair is not needed here). On .NET `… --filter
   "FullyQualifiedName~.Repository.&TestCategory!~Awaits"` is 1,016: 989 red, 27 green (anonymous 401: 26 + the dashboard's). The reds: 114 on `NotImplementedException("B8")` (110 `CaseHealthRecomputeTests`, 4 `CaseHealthRecomputeEventTests` — the last through the outbox row's `last_error`
   in the message), 31 dashboard on `501`. ~30 s. The generated `RecentActivity.Date` (`DateFormatConverter`) is local-midnight: read `.Date`, not `.UtcDateTime`, or the axis is a day off east of UTC.
 - 028 Q1's plans: `TCMS_TEST_TARGET=java … --filter "(FullyQualifiedName~.Execution.|FullyQualifiedName~Review)&TestCategory=BothBackends"` — 242, all pass on compose in ~15 s (no GitHub
   env needed). On .NET `…~PlanCreateEndpoint|~PlanUpdateEndpoint|~PlanLifecycleEndpoint|~PlanCloneEndpoint|~PlanScopeConstraint`: 143 = 127 red on `501`, 16 green (8 anonymous 401 + 8 schema). `~Review` on .NET: 117 =
-  43 green, 74 red: the 69 ex-`Awaits-028` on `501`, 2 `ReviewSubjectDirectoryTests` `Plan` rows (no plan directory until B2), 3 `Awaits-029` Doc ones. `~Tenancy|~Schema|~Ops`: 173 run (175 listed), all green.
+  43 green, 74 red: the 69 ex-`Awaits-028` on `501`, 2 `ReviewSubjectDirectoryTests` `Plan` rows (no plan directory until B2), 3 Doc ones (029 B2's). `~Tenancy|~Schema|~Ops`: 173 run (175 listed), all green.
 - 028 Q2's runs: `TCMS_TEST_TARGET=java … --filter "FullyQualifiedName~.Execution.&TestCategory=BothBackends"` — 243, all pass on compose in ~15 s. On .NET
   `…~RunCreateEndpoint|~RunCloneEndpoint|~ExecutionBulkAssign`: 108 = 102 red on `501`, 6 green (anonymous 401).
 - 028 Q3's recording, evidence, defect links: Java `.Execution.&TestCategory=BothBackends` — 380, all pass on compose in ~3 min (the backstop tests wait for Java's 1-minute outbox dispatcher). On .NET
@@ -87,6 +87,17 @@ Q1–Q3's As built) and `docs/plans/implemented/027-dotnet-port-test-repository.
 - 028 Q4's statistics, history, rollups: Java `.Execution.&TestCategory=BothBackends` — 477. On .NET
   `(FullyQualifiedName~PlanStatisticsEndpoint|~CaseHistoryEndpoint|~SuiteHistoryEndpoint|~SuiteScopeAgreement|~ReleaseSortKeyOrdering)&TestCategory!~Awaits`: 110 = 94 red on `501`, 4 on
   `NotImplementedException("B2")`, 12 green (9 sort-key + 3 anonymous 401). `~RollupAgreement` (`Awaits-031`): 12 red, 6 `"B7"` + 6 `"031"`.
+- 029 Q1's documentation: `TCMS_TEST_TARGET=java … --filter "FullyQualifiedName~.Documentation.&TestCategory=BothBackends"` — 161, all pass on compose in ~5 s (no
+  GitHub env needed). On .NET `… --filter "FullyQualifiedName~.Documentation."`: 164 = 148 red on `501`, 16 green (anonymous 401). The 14 ex-`Awaits-029`:
+  7 are B2's, 3 DefectLinks B3's (`500`, `PendingTrackerBindingDirectory` NIE "029"), 4 proposal delivery ones B4's; their Java run takes ~5 min (outbox).
+- 029 Q2's artifacts and case links: Java `.Documentation.&BothBackends` — 325 (Q1's 161 + 164), all pass on compose in
+  ~3 min (the three issue-link delivery tests wait for the outbox). On .NET `.Documentation.`: 332 = 302 red on `501`,
+  30 green (29 anonymous 401 + the `/me/permissions` qualifier test, 029 D18). ~8 s.
+- 029 Q3's integration: Java `.IntegrationTests.Integration.&BothBackends` — 95, all pass on compose in ~2 s (no GitHub env).
+  On .NET `.IntegrationTests.Integration.`: 168 = 76 red on `501`, 41 `NotImplementedException: B3`, 29 `B6`, 22 green
+  (19 anonymous 401 + 3 delivery tests that only read what 026/028 record, 029 D19). `&FullyQualifiedName~Tracker`: 101.
+  The delivery reds show `B6` through the outbox row's `last_error` in the assertion message. `ReviewNotificationTests`
+  (6) also joins every `~Review` filter of 026/028.
 - `~Review` is case-insensitive and matches `Preview`: a test name holding it joins that filter (Q2 renamed `Preview_…` → `DryRun_…`).
 - Classify reds from a TRX (`--logger "trx;LogFileName=/tmp/x.trx"`), not the console tail.
 
@@ -253,7 +264,34 @@ Q1–Q3's As built) and `docs/plans/implemented/027-dotnet-port-test-repository.
   `Seed.Ingestion.cs` (`ProjectApiTokenAsync` = token row + lookup, `IngestionJobAsync`, `RunCompletedAsync`), `Seed.Schedule.cs` (next fire, disable, last run, archive, change role); `ScheduleFiringFlow(app)`
   over `IRunScheduleFiring` (`"B9"`). `TcmsAppFactory` sets `Tcms:RunSchedule:Enabled=false`. A schedule is created by the test, never in an anonymous test's `[SetUp]`.
 
+- 029 Q1 documentation seams: `DocPageSeeder` → `DocPageWorld` (two fresh companies, five password accounts; `MemberAsync`, `JoinUmbraAsync` — call it AFTER
+  the sign-in, login picks the company), `CoverageAsync` → `CoverageCases`, `PlanDocumentAsync` → `PlanDocumentCatalogue`; `SessionTokenProvider.SignInAsync(SeededAccount, api)`;
+  `DocPageBodies` over `CaseBody`; `Api.DocPages(token)` (now tree/search/get/create/edit/status/delete/block links, raw + typed), `Api.DocPageAttachments(token)`,
+  `PlanClient.Document*`; `PlanDocumentFlow`; `Seed.Documentation.cs` (`DocLinkAsync`); `DocumentationProbe` (`BothBackendsTest.DocRows`);
+  `DocumentationBinding.DraftDocPagesAsync` (`"B2"`); `ServedJson.Text(member)`.
+
+- 029 Q2 seams: `ArtifactSeeder`/`ArtifactWorld` (`DocPageWorld` + three plans), `CaseLinkSeeder`/`CaseLinkWorld`,
+  `ArtifactBodies`, `CaseLinkBodies`, `Seed.Artifact.cs` (artifact, report job), `Seed.Tracker.cs` (binding),
+  `DocumentationProbe` + artifact/attachment counts, `DocLinksAsync`, `MirroredIssuesAsync`; `Api.Artifacts(token)`
+  (multipart upload as the SPA sends it), `Api.ExternalLinks(token)`, `Api.IssueLinks(token)`.
+
+- 029 Q3 integration seams: `IntegrationBinding` (every unbuilt tracker/notification service call, `B3`/`B6`;
+  `AddNotifiers(services)` = throwing stand-ins B6 empties) answering `Gated<T>`/`Written<T>` (`ServiceAnswers.cs`);
+  `IntegrationSeeder` → `IntegrationWorld` (banking/payments/umbra, lead/engineer/viewer/outsider),
+  `TrackerIssueSeeder`, `NotificationDeliverySeeder` (own host, channels by SQL, secret sealed under
+  `TcmsAppFactory.IntegrationSecretKey` with `ProviderSecretSealer`'s layout), `NotificationProbe` (ledger rows,
+  redacted outbox state), `Seed.Notification.cs`, `Seed.Tracker.cs` (+ identity, issue-creation rows), `TrackerInputs`,
+  `NotificationInputs`, `IntegrationBodies` (route bodies; `https://192.0.2.10` passes the guard with no DNS);
+  `Api.NotificationChannels/TrackerBindings/TrackerIdentities/TrackerIssues(token)`.
+
 ## Facts the next run needs
+- Compose refuses private destinations, so no stub is reachable from Java: route tests stop before any outbound call,
+  and a row whose credential must decrypt is never seeded there.
+- The shared .NET host's clock is fake and nothing advances it: its outbox dispatcher never ticks, and a row due at the
+  database's `now()` is in its future. `OutboxDelivery` runs a pass itself on .NET (029 D17); seed a due row at the
+  epoch.
+- Java's two plan-document `409`s carry `pageId` / `planId`, which `openapi.yaml`'s `Problem` does not declare: `Deserialize<Problem>` refuses them, read
+  `ServedJson.Text("detail")`.
 - Compose's run-schedule poller is on: first pass 3 minutes after the backend starts, then every minute; a schedule left due (or `0 * * * * *`) keeps firing in the persistent DB. Q5 proved the firing literals once by
   making `ScheduleFiringFlow.FireAsync` wait for the row's `next_fire_at` to move, with `[Parallelizable(ParallelScope.All)]` + `InstancePerTestCase` on the fixture, then restored.
 - `dotnet test --filter` over firing tests in .NET reaches `POST /run-schedules`' `501` first, so a red there says nothing about the seam.

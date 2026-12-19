@@ -81,6 +81,14 @@ public sealed class ApiClient : IDisposable
 
     public DocPageClient DocPages(string token) => new(this, token);
 
+    public DocPageAttachmentClient DocPageAttachments(string token) => new(this, token);
+
+    public ArtifactClient Artifacts(string token) => new(this, token);
+
+    public ExternalLinkClient ExternalLinks(string token) => new(this, token);
+
+    public IssueLinkClient IssueLinks(string token) => new(this, token);
+
     public UserClient Users(string token) => new(this, token);
 
     public RoleClient Roles(string token) => new(this, token);
@@ -98,6 +106,14 @@ public sealed class ApiClient : IDisposable
     public AuditEventClient AuditEvents(string token) => new(this, token);
 
     public IssueClient Issues(string token) => new(this, token);
+
+    public NotificationChannelClient NotificationChannels(string token) => new(this, token);
+
+    public TrackerBindingClient TrackerBindings(string token) => new(this, token);
+
+    public TrackerIdentityClient TrackerIdentities(string token) => new(this, token);
+
+    public TrackerIssueClient TrackerIssues(string token) => new(this, token);
 
     /// <summary>Any method on any path, with <paramref name="token"/> (<c>string.Empty</c> for anonymous).</summary>
     public OperationClient Operations(string token) => new(this, token);
