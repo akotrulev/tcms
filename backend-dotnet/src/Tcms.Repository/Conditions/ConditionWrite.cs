@@ -3,7 +3,7 @@ using Tcms.Http.Contract;
 namespace Tcms.Repository.Conditions;
 
 /// <summary>What a library write did — the Java <c>ConditionService.Outcome</c>, sealed so the endpoint's one mapping is exhaustive.</summary>
-internal abstract record ConditionWrite
+public abstract record ConditionWrite
 {
     private ConditionWrite()
     {

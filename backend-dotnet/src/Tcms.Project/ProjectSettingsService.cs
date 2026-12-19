@@ -21,7 +21,7 @@ internal sealed class ProjectSettingsService(
     IPeopleDirectory people,
     IEnumerable<IReviewImpactSource> impactSources,
     ICompanyContext companyContext,
-    TimeProvider time)
+    TimeProvider time) : IProjectSettingsService
 {
     private const string ProjectSettings = "project:settings";
     private const string InReview = "IN_REVIEW";

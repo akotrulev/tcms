@@ -37,7 +37,7 @@ internal sealed partial class ReviewService(
     ICompanyContext companyContext,
     TimeProvider time,
     IIdGenerator ids,
-    ILogger<ReviewService> logger) : IReviewLadder
+    ILogger<ReviewService> logger) : IReviewWriteService, IReviewLadder
 {
     public async Task MovedAsync(
         Guid projectId,

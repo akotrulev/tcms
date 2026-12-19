@@ -21,7 +21,7 @@ internal sealed class DefectLinkService(
     ITrackerBindingDirectory bindings,
     ICompanyContext companyContext,
     TimeProvider time,
-    IIdGenerator ids)
+    IIdGenerator ids) : IDefectLinkService
 {
     private const string CreateDefect = "defect:create";
     private const string ExecutionKeyIndex = "defect_link_execution_key_idx";

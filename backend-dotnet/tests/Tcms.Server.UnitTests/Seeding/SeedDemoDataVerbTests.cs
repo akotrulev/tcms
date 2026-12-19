@@ -94,7 +94,7 @@ public sealed class SeedDemoDataVerbTests
             {
                 if (refusal is not null)
                 {
-                    call.Arg<DemoSeedReport>().Refusal(refusal);
+                    call.Arg<DemoSeedReport>().Refusal(DemoElement.Artifact, refusal);
                 }
             });
         await using var world = new SeedingWorld(content);
@@ -125,6 +125,25 @@ public sealed class SeedDemoDataVerbTests
         });
     }
 
+    /// <summary>The span carries the exit code, and each refusal is counted by the kind of element it was about.</summary>
+    [Test]
+    public async Task Should_TraceTheRunAndCountEachRefusal_When_AnElementIsRefused()
+    {
+        var content = Substitute.For<IDemoProjectSeeder>();
+        content.WhenForAnyArgs(seeder => seeder.SeedAsync(default!, default!, default, default, default!, default!, default))
+            .Do(call => call.Arg<DemoSeedReport>().Refusal(DemoElement.Run, "Run 'x' was refused: Gated"));
+        await using var world = new SeedingWorld(content);
+        using var signals = new OperatorSignals();
+
+        await world.Command().SeedAsync(false, TextWriter.Null, CancellationToken.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(signals.ExitCodes("operator.seed_demo_data"), Is.EqualTo(new object[] { 3 }));
+            Assert.That(signals.RefusedElements, Has.Count.EqualTo(5).And.All.EqualTo("run"), "one per project");
+        });
+    }
+
     [Test]
     public async Task Should_RethrowTheCancellation_When_TheCallerCancels()
     {
@@ -136,19 +155,6 @@ public sealed class SeedDemoDataVerbTests
 
         Assert.ThrowsAsync<OperationCanceledException>(
             () => world.Command().SeedAsync(false, TextWriter.Null, cancelled.Token));
-    }
-
-    [Test]
-    public async Task Should_SeedEveryCompanyBeforeFailing_When_ProjectContentIsNotPorted()
-    {
-        await using var world = new SeedingWorld(new PendingDemoProjectSeeder());
-        var seeder = world.Services.GetRequiredService<DemoDataSeeder>();
-
-        var pending = Assert.ThrowsAsync<NotImplementedException>(() => seeder.SeedAsync(false, CancellationToken.None));
-
-        Assert.That(pending.Message, Is.EqualTo("B3"));
-        await world.Provisioning.Received(2).ProvisionAsync(Arg.Any<ProvisionCompanyRequest>(), Arg.Any<CancellationToken>());
-        await world.Projects.ReceivedWithAnyArgs(1).SetArchivedAsync(default, default, default, default);
     }
 
     [TestCase(true, "company created")]

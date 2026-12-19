@@ -6,7 +6,7 @@ namespace Tcms.Repository.Proposals;
 /// What a proposal operation did (the Java <c>AiProposalService.Outcome</c> and <c>AiProposalDecisionService.Outcome</c>), one sealed family so
 /// each endpoint maps it exhaustively and a new shape cannot be defaulted.
 /// </summary>
-internal abstract record ProposalWrite
+public abstract record ProposalWrite
 {
     private ProposalWrite()
     {

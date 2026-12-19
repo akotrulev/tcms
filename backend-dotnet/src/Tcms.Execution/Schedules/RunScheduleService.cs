@@ -23,7 +23,7 @@ internal sealed class RunScheduleService(
     ICompanyContext companyContext,
     ITokenContext token,
     TimeProvider time,
-    IIdGenerator ids)
+    IIdGenerator ids) : IRunScheduleService
 {
     private Guid CompanyId => companyContext.CompanyId ?? throw new CompanyContextMissingException();
 

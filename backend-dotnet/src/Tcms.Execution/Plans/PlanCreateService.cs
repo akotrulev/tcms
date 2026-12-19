@@ -24,7 +24,7 @@ internal sealed class PlanCreateService(
     ICompanyContext companyContext,
     ITokenContext token,
     TimeProvider time,
-    IIdGenerator ids)
+    IIdGenerator ids) : IPlanCreateService
 {
     private const string CreatePlan = "plan:create";
     private const string IdempotencyIndex = "test_plan_created_idempotency_key_idx";

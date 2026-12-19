@@ -69,7 +69,7 @@ public sealed partial class DemoIntegrationSeeder(
 
         if (outcome is not NotificationChannelWrite.Invalid)
         {
-            Refuse(report, $"Channel '{body.Name}' was refused: {outcome.GetType().Name}");
+            Refuse(report, DemoElement.Channel, $"Channel '{body.Name}' was refused: {outcome.GetType().Name}");
         }
 
         return 0;
@@ -91,14 +91,14 @@ public sealed partial class DemoIntegrationSeeder(
             var why = outcome is ApiTokenOutcome.Invalid invalid
                 ? $"Invalid {DemoRefusals.Fields(invalid.Errors)}"
                 : outcome.GetType().Name;
-            Refuse(report, $"Token '{tokenName}' was refused: {why}");
+            Refuse(report, DemoElement.Token, $"Token '{tokenName}' was refused: {why}");
         }
     }
 
-    private void Refuse(DemoSeedReport report, string refusal)
+    private void Refuse(DemoSeedReport report, string element, string refusal)
     {
         LogRefused(refusal);
-        report.Refusal(refusal);
+        report.Refusal(element, refusal);
     }
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Demo seed: {Refusal}")]

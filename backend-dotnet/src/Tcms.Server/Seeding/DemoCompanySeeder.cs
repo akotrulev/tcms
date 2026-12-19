@@ -1,4 +1,3 @@
-using System.Runtime.ExceptionServices;
 using Tcms.Http.Contract;
 using Tcms.Identity;
 using Tcms.Project;
@@ -29,11 +28,7 @@ public sealed class DemoCompanySeeder(
     private const string Quality = "Quality Engineering";
     private const string Squad = "Storefront Squad";
 
-    /// <returns>
-    /// The first content seeding that is not ported yet, for the caller to throw once every company has its people; null when
-    /// there is none. Plan 033 B3 removes it with <see cref="PendingDemoProjectSeeder"/>.
-    /// </returns>
-    public async Task<ExceptionDispatchInfo?> SeedAsync(
+    public async Task SeedAsync(
         DemoSeedPlan.CompanySpec spec,
         ProvisionCompanyResult provisioned,
         bool force,
@@ -53,13 +48,12 @@ public sealed class DemoCompanySeeder(
         var projectIds = await ProjectsAsync(spec, adminId, report, label, cancellationToken);
         var peopleIds = await PeopleAsync(spec, provisioned, projectIds, report, label, cancellationToken);
         await TeamsAsync(adminId, peopleIds, report, label, cancellationToken);
-        var unported = await ContentAsync(spec, provisioned, projectIds, peopleIds, force, report, label, cancellationToken);
+        await ContentAsync(spec, provisioned, projectIds, peopleIds, force, report, label, cancellationToken);
 
         await ArchiveAsync(spec, adminId, projectIds, report, label, cancellationToken);
-        return unported;
     }
 
-    private async Task<ExceptionDispatchInfo?> ContentAsync(
+    private async Task ContentAsync(
         DemoSeedPlan.CompanySpec spec,
         ProvisionCompanyResult provisioned,
         Dictionary<string, Guid> projectIds,
@@ -69,7 +63,6 @@ public sealed class DemoCompanySeeder(
         string label,
         CancellationToken cancellationToken)
     {
-        ExceptionDispatchInfo? unported = null;
         foreach (var project in spec.Projects)
         {
             if (!projectIds.TryGetValue(project.Key, out var projectId))
@@ -79,17 +72,8 @@ public sealed class DemoCompanySeeder(
 
             store.Forget();
             var cast = new DemoCast(provisioned.CompanyId, provisioned.AdminUserId, AuthorsFor(spec, peopleIds, project.Key));
-            try
-            {
-                await content.SeedAsync(cast, project, projectId, force, report, label, cancellationToken);
-            }
-            catch (NotImplementedException pending)
-            {
-                unported ??= ExceptionDispatchInfo.Capture(pending);
-            }
+            await content.SeedAsync(cast, project, projectId, force, report, label, cancellationToken);
         }
-
-        return unported;
     }
 
     private async Task<Dictionary<string, Guid>> ProjectsAsync(
@@ -113,7 +97,7 @@ public sealed class DemoCompanySeeder(
             }
             else
             {
-                report.Refusal($"project {project.Key} was refused: {outcome.GetType().Name}");
+                report.Refusal(DemoElement.Project, $"project {project.Key} was refused: {outcome.GetType().Name}");
             }
         }
 

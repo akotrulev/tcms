@@ -21,7 +21,7 @@ internal sealed class ClassificationValueWriteService(
     ICompanyContext companyContext,
     ITokenContext token,
     TimeProvider time,
-    IIdGenerator ids)
+    IIdGenerator ids) : IClassificationValueWriteService
 {
     private const string ProjectSettings = "project:settings";
     private const string CompanyVocabulary = "company:vocabulary";

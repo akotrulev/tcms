@@ -1,4 +1,3 @@
-using System.Runtime.ExceptionServices;
 using Tcms.Provisioning;
 using Tcms.Tenancy;
 
@@ -16,7 +15,6 @@ public sealed partial class DemoDataSeeder(
     public async Task<DemoSeedReport> SeedAsync(bool force, CancellationToken cancellationToken)
     {
         var report = new DemoSeedReport();
-        ExceptionDispatchInfo? unported = null;
         foreach (var spec in DemoSeedPlan.Companies)
         {
             var label = $"{spec.DisplayName}  ({spec.Slug})";
@@ -26,13 +24,14 @@ public sealed partial class DemoDataSeeder(
             LogSeeding(provisioned.CompanyId);
             report.Line(label, provisioned.CompanyCreated ? "company created" : "company already existed");
 
-            var left = await scopes.InCompanyAsync(provisioned.CompanyId, services => services
-                .GetRequiredService<DemoCompanySeeder>()
-                .SeedAsync(spec, provisioned, force, report, label, cancellationToken));
-            unported ??= left;
+            await scopes.InCompanyAsync(provisioned.CompanyId, async services =>
+            {
+                await services.GetRequiredService<DemoCompanySeeder>()
+                    .SeedAsync(spec, provisioned, force, report, label, cancellationToken);
+                return report;
+            });
         }
 
-        unported?.Throw();
         return report;
     }
 

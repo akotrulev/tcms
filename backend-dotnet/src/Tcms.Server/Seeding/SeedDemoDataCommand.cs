@@ -1,8 +1,11 @@
+using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using Microsoft.Extensions.Logging.Console;
 using Microsoft.Extensions.Options;
 using OpenTelemetry.Metrics;
 using OpenTelemetry.Trace;
+using Tcms.Http.Telemetry;
+using Tcms.Server.Verbs;
 using Tcms.Tenancy.Persistence;
 
 namespace Tcms.Server.Seeding;
@@ -92,13 +95,21 @@ public sealed partial class SeedDemoDataCommand(DemoDataSeeder seeder, ILogger<S
         builder.Services.AddSeeding(builder.Configuration);
     }
 
+    public async Task<int> SeedAsync(bool force, TextWriter output, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(output);
+        using var activity = OperatorTelemetry.Source.StartActivity(OperatorTelemetry.SeedDemoDataSpan);
+        var exitCode = await AnswerAsync(force, output, activity, cancellationToken);
+        activity?.SetTag(OperatorTelemetry.ExitCode, exitCode);
+        return exitCode;
+    }
+
     [SuppressMessage(
         "Design",
         "CA1031:Do not catch general exception types",
         Justification = "The verb's outermost boundary: any failure is logged with its cause and answered as exit 1, the code a deployment script reads. Cancellation is rethrown first.")]
-    public async Task<int> SeedAsync(bool force, TextWriter output, CancellationToken cancellationToken)
+    private async Task<int> AnswerAsync(bool force, TextWriter output, Activity? activity, CancellationToken cancellationToken)
     {
-        ArgumentNullException.ThrowIfNull(output);
         try
         {
             var report = await seeder.SeedAsync(force, cancellationToken);
@@ -111,6 +122,7 @@ public sealed partial class SeedDemoDataCommand(DemoDataSeeder seeder, ILogger<S
         }
         catch (Exception failure)
         {
+            activity.Failed(failure);
             LogFailed(failure);
             return FailedExitCode;
         }

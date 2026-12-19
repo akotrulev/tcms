@@ -46,7 +46,7 @@ internal sealed class CaseCreateService(
     ICompanyContext companyContext,
     ITokenContext token,
     TimeProvider time,
-    IIdGenerator ids)
+    IIdGenerator ids) : ICaseCreateService
 {
     private const string CreateCase = "case:create";
     private const string AuditAction = "case.created";

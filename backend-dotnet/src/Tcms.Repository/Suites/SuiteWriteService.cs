@@ -46,7 +46,7 @@ internal sealed class SuiteWriteService(
     ICompanyContext companyContext,
     ITokenContext token,
     TimeProvider time,
-    IIdGenerator ids)
+    IIdGenerator ids) : ISuiteWriteService
 {
     private const string ManageSuite = "suite:manage";
     private const string DeleteSuite = "suite:delete";

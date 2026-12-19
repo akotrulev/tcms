@@ -5,7 +5,7 @@ namespace Tcms.Repository.Suites;
 /// non-nullable, so <c>{}</c> would bind as an empty name rather than "absent". An absent <c>tagRules</c>, <c>caseIds</c>,
 /// <c>preconditions</c> or <c>postconditions</c> leaves the stored ones alone; an empty one clears them.
 /// </summary>
-internal sealed record SuiteBody(
+public sealed record SuiteBody(
     string? Name,
     string? Description,
     IReadOnlyList<string?>? TagRules,
@@ -14,7 +14,7 @@ internal sealed record SuiteBody(
     IReadOnlyList<ConditionRefBody?>? Postconditions);
 
 /// <summary>One condition a suite attaches: a library id, or an inline body the server refuses.</summary>
-internal sealed record ConditionRefBody(Guid? ConditionId, IReadOnlyList<string>? InlineBody);
+public sealed record ConditionRefBody(Guid? ConditionId, IReadOnlyList<string>? InlineBody);
 
 /// <summary><c>PUT …/status</c>'s body: the status as the caller spelled it, so an unknown one is a field error and not a bind failure.</summary>
-internal sealed record SuiteStatusBody(string? Status);
+public sealed record SuiteStatusBody(string? Status);

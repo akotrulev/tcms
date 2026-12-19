@@ -31,7 +31,7 @@ internal sealed class ExecutionService(
     ICompanyContext companyContext,
     ITokenContext token,
     TimeProvider time,
-    IIdGenerator ids)
+    IIdGenerator ids) : IExecutionService
 {
     private const string SubmitResult = "result:submit";
     private const string AmendResult = "result:amend";

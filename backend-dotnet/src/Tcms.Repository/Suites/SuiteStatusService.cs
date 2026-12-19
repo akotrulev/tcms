@@ -37,7 +37,7 @@ internal sealed class SuiteStatusService(
     ICompanyContext companyContext,
     ITokenContext token,
     TimeProvider time,
-    IIdGenerator ids)
+    IIdGenerator ids) : ISuiteStatusService
 {
     private const string AuditTarget = "suite";
 

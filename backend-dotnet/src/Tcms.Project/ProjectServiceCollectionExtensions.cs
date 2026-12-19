@@ -30,11 +30,14 @@ public static class ProjectServiceCollectionExtensions
         services.AddScoped<ProjectConfigurationService>();
         services.AddScoped<IProjectClassification, ProjectClassification>();
         services.AddScoped<ClassificationValueWriteService>();
+        services.AddScoped<IClassificationValueWriteService>(provider => provider.GetRequiredService<ClassificationValueWriteService>());
         services.AddScoped<ProjectSettingsService>();
+        services.AddScoped<IProjectSettingsService>(provider => provider.GetRequiredService<ProjectSettingsService>());
         services.AddScoped<ProjectRepoService>();
         services.AddScoped<IProjectRepositories>(provider => provider.GetRequiredService<ProjectRepoService>());
         services.AddScoped<ReviewService>();
         services.AddScoped<IReviewLadder>(provider => provider.GetRequiredService<ReviewService>());
+        services.AddScoped<IReviewWriteService>(provider => provider.GetRequiredService<ReviewService>());
         return services;
     }
 }

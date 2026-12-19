@@ -9,19 +9,19 @@ namespace Tcms.Repository.Proposals;
 /// it whole at filing would answer "is this a legal case" twice, a week apart, against a project that has moved. <c>verdict</c> is a claim and
 /// never a source: a <c>verdictSource</c> member in the body is an undeclared one and is ignored.
 /// </summary>
-internal sealed record AiProposalBody(
+public sealed record AiProposalBody(
     CaseRequest? TestCase, ProposalVerdict? Verdict, IReadOnlyList<ProposalClaimBody?>? Verifies, JsonElement? Grounding);
 
 /// <summary>One claim on the way in, every member nullable so a missing page or block is a field error and not a bind failure.</summary>
-internal sealed record ProposalClaimBody(Guid? PageId, Guid? BlockId, string? Relationship);
+public sealed record ProposalClaimBody(Guid? PageId, Guid? BlockId, string? Relationship);
 
 /// <summary>One claim as stored and as served, relationship exactly as the proposer spelled it (a consumer parses it, the queue shows it).</summary>
-internal sealed record ProposalClaim(Guid PageId, Guid BlockId, string? Relationship);
+public sealed record ProposalClaim(Guid PageId, Guid BlockId, string? Relationship);
 
 /// <summary><c>POST …/reject</c>: the note is optional, because a mandatory reason on a queue of fifty is a form filled with the word no.</summary>
 internal sealed record ProposalRejectionBody(string? Note);
 
-internal sealed record AiProposalView(
+public sealed record AiProposalView(
     Guid Id,
     Guid ProjectId,
     Guid? SuiteId,
@@ -40,9 +40,9 @@ internal sealed record AiProposalView(
     string? DecisionNote,
     AcceptedCaseView? AcceptedCase);
 
-internal sealed record AcceptedCaseView(Guid Id, string Key);
+public sealed record AcceptedCaseView(Guid Id, string Key);
 
-internal sealed record AiProposalSummaryView(
+public sealed record AiProposalSummaryView(
     Guid Id,
     string Title,
     Guid? SuiteId,
@@ -54,7 +54,7 @@ internal sealed record AiProposalSummaryView(
     bool FiledByAgent,
     int StepCount);
 
-internal sealed record AiProposalPageView(IReadOnlyList<AiProposalSummaryView> Items, int Page, int Size, long Total);
+public sealed record AiProposalPageView(IReadOnlyList<AiProposalSummaryView> Items, int Page, int Size, long Total);
 
 /// <summary>
 /// <c>repository.proposal_accepted</c>'s payload — the Java <c>ProposalAcceptedEvent</c>. The member names are a wire format the documentation

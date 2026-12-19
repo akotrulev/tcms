@@ -23,7 +23,7 @@ internal sealed class RunStatusService(
     ICompanyContext companyContext,
     ITokenContext token,
     TimeProvider time,
-    IIdGenerator ids)
+    IIdGenerator ids) : IRunStatusService
 {
     private const string CloseRun = "run:close";
 

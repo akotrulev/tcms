@@ -21,7 +21,7 @@ internal sealed class PlanStatusService(
     IReviewLadder reviews,
     ITokenContext token,
     TimeProvider time,
-    IIdGenerator ids)
+    IIdGenerator ids) : IPlanStatusService
 {
     public Task<PlanWrite> SetStatusAsync(
         Guid userId, Guid projectId, Guid planId, PlanStatusBody request, CancellationToken cancellationToken) =>

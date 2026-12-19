@@ -31,7 +31,7 @@ internal sealed class EvidenceService(
     IAttachmentStore store,
     ICompanyContext companyContext,
     TimeProvider time,
-    IIdGenerator ids)
+    IIdGenerator ids) : IEvidenceService
 {
     private const string AttachEvidence = "evidence:attach";
     private const string DeleteEvidence = "evidence:delete";

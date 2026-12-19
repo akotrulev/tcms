@@ -38,7 +38,7 @@ internal sealed partial class IngestionService(
     ITokenContext token,
     TimeProvider time,
     IIdGenerator ids,
-    ILogger<IngestionService> logger)
+    ILogger<IngestionService> logger) : IIngestionService
 {
     private const string SubmitResult = "result:submit";
     private const string AuditAction = "ingestion.completed";

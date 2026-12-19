@@ -1,6 +1,6 @@
 namespace Tcms.Server.Seeding;
 
-/// <summary>Fills one project's content (the Java <c>DemoProjectSeeder.seed</c>). Plan 033 B3 implements it.</summary>
+/// <summary>Fills one project's content (the Java <c>DemoProjectSeeder.seed</c>).</summary>
 /// <remarks>The caller's scope is entered in the company; the seeder writes through module services only.</remarks>
 public interface IDemoProjectSeeder
 {

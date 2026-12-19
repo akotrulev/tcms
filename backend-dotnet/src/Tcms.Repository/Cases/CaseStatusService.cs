@@ -34,7 +34,7 @@ internal sealed class CaseStatusService(
     ICompanyContext companyContext,
     ITokenContext token,
     TimeProvider time,
-    IIdGenerator ids)
+    IIdGenerator ids) : ICaseStatusService
 {
     private const string AuditTarget = "case";
 

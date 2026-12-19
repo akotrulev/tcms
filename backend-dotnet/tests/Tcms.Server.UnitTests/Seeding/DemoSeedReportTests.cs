@@ -10,7 +10,7 @@ public sealed class DemoSeedReportTests
     public void Should_AppearAndMarkTheRunIncomplete_When_SomethingIsRefused()
     {
         var report = new DemoSeedReport();
-        report.Refusal("Artifact 'Sandbox test cards' was refused: Invalid {description=[too long]}");
+        report.Refusal(DemoElement.Artifact, "Artifact 'Sandbox test cards' was refused: Invalid {description=[too long]}");
 
         Assert.Multiple(() =>
         {

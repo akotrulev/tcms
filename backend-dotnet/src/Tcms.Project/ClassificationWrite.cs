@@ -3,7 +3,7 @@ using ValueView = Tcms.Http.Contract.ClassificationValue;
 namespace Tcms.Project;
 
 /// <summary>What a classification value write came to — the Java <c>ClassificationValueWriteService.Outcome</c>.</summary>
-internal abstract record ClassificationWrite
+public abstract record ClassificationWrite
 {
     private ClassificationWrite()
     {

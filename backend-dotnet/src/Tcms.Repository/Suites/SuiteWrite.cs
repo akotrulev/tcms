@@ -3,7 +3,7 @@ using Tcms.Http.Contract;
 namespace Tcms.Repository.Suites;
 
 /// <summary>What a suite write did — the Java <c>SuiteWriteService.Outcome</c> and <c>SuiteStatusService.Outcome</c> in one sealed family, so an endpoint's mapping is exhaustive.</summary>
-internal abstract record SuiteWrite
+public abstract record SuiteWrite
 {
     private SuiteWrite()
     {

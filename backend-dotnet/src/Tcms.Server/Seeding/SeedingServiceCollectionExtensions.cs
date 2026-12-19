@@ -1,6 +1,7 @@
 using Tcms.Billing;
 using Tcms.Crm;
 using Tcms.Documentation;
+using Tcms.Execution;
 using Tcms.Http;
 using Tcms.Http.Telemetry;
 using Tcms.Identity;
@@ -29,6 +30,7 @@ public static class SeedingServiceCollectionExtensions
         services.AddTcmsProject();
         services.AddTcmsIdentity();
         services.AddTcmsRepository(configuration);
+        services.AddTcmsExecution();
         services.AddTcmsDocumentation();
         services.AddTcmsIntegration(configuration);
         services.AddTcmsTracker();
@@ -43,7 +45,13 @@ public static class SeedingServiceCollectionExtensions
         services.AddSingleton<SeedDemoDataCommand>();
         services.AddScoped<IDemoStore, DemoStore>();
         services.AddScoped<DemoCompanySeeder>();
-        services.AddScoped<IDemoProjectSeeder, PendingDemoProjectSeeder>();
+        services.AddScoped<IDemoProjectSeeder, DemoProjectSeeder>();
+        services.AddScoped<DemoRepositorySeeder>();
+        services.AddScoped<DemoLifecycleSeeder>();
+        services.AddScoped<DemoExecutionSeeder>();
+        services.AddScoped<DemoPlanSeeder>();
+        services.AddScoped<DemoRunSeeder>();
+        services.AddScoped<DemoAutomationSeeder>();
         services.AddScoped<DemoWorkspaceSeeder>();
         services.AddScoped<DemoDocumentSeeder>();
         services.AddScoped<DemoBoardSeeder>();

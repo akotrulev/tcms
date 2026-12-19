@@ -3,7 +3,7 @@ using ReviewView = Tcms.Http.Contract.Review;
 namespace Tcms.Project;
 
 /// <summary>What a review write came to — the Java <c>ReviewService.Outcome</c>.</summary>
-internal abstract record ReviewWrite
+public abstract record ReviewWrite
 {
     private ReviewWrite()
     {

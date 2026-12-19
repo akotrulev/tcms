@@ -2,7 +2,7 @@
 # be-dotnet — orientation cache
 
 **Last verified:** 2026-12-19
-**Baseline commit:** `bedd3559` (merge of 029) + 030 B1, Q1–Q3, B2 (`37cc3e4a`), B3 (`fdc8c19a`), B4 (`1e0dcfc6`), B5 (`933b03a3`), B6 (`eeb8feec`), B7 (`f2330e0b`), B8 (`d7859b1c`) B9 (`85d4eca0`) and G1 (`f3a08ff4`; no code change), merged as `c6ae2ca9`, + 031 B1–Q3 (`bb04c626`), B2 (`6bc53613`), B3 (`e1efc752`), B4 (`7d4bf8fd`), B5 (`495945e1`), B6 (`246a0c5c`), B7 (`8dfbec6b`) and G1 (queue-committed after it; no `src/` change), merged as `b026a6d0`, + 032 B1–Q2 (`21d0123f`), B2 (`baeccd45`), B3 (`02bfcdd5`), B4 (`061ac20f`), B5 (`9f018410`), B6 (`1e27fb76`) and G1 (queue-committed after it; no `src/` or `tests/` change), + 033 Q1 (`c02569c3`) and B1 (`8f25c5a6`) and B2 (queue-committed after it). Plans 025–032 are filed under `docs/plans/implemented/`.
+**Baseline commit:** `bedd3559` (merge of 029) + 030 B1, Q1–Q3, B2 (`37cc3e4a`), B3 (`fdc8c19a`), B4 (`1e0dcfc6`), B5 (`933b03a3`), B6 (`eeb8feec`), B7 (`f2330e0b`), B8 (`d7859b1c`) B9 (`85d4eca0`) and G1 (`f3a08ff4`; no code change), merged as `c6ae2ca9`, + 031 B1–Q3 (`bb04c626`), B2 (`6bc53613`), B3 (`e1efc752`), B4 (`7d4bf8fd`), B5 (`495945e1`), B6 (`246a0c5c`), B7 (`8dfbec6b`) and G1 (queue-committed after it; no `src/` change), merged as `b026a6d0`, + 032 B1–Q2 (`21d0123f`), B2 (`baeccd45`), B3 (`02bfcdd5`), B4 (`061ac20f`), B5 (`9f018410`), B6 (`1e27fb76`) and G1 (queue-committed after it; no `src/` or `tests/` change), + 033 Q1 (`c02569c3`) and B1 (`8f25c5a6`) and B2 (`50aa21a6`) and B3 (queue-committed after it). Plans 025–032 are filed under `docs/plans/implemented/`.
 **Fingerprints (sha256, first 12):** `backend-dotnet/global.json` d0f5d4db736c ·
 `backend-dotnet/Directory.Build.props` dcd495929003 · `backend-dotnet/Directory.Packages.props` cca94558cdf8
 
@@ -536,14 +536,19 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   filtered out before `VerbHost.CreateBuilder`: the configuration command line reads the argument after a bare `--flag` as
   its value and loses that setting. `OperatorOptions`/`OperatorUsageException` are public. Test the composition with
   `--environment=Development` (validates the container) against a closed port.
-- Demo seed (033 B2), `src/Tcms.Server/Seeding/`: `SeedDemoDataCommand` composes every module through `AddSeeding` on
+- Demo seed (033 B2, B3), `src/Tcms.Server/Seeding/`: `SeedDemoDataCommand` composes every module through `AddSeeding` on
   `ConnectionStrings:App` alone (033 D26). `DemoDataSeeder` provisions (`ICompanyProvisioning`), then one scope per company:
-  `DemoCompanySeeder` → `IDemoProjectSeeder` (`PendingDemoProjectSeeder` throws `B3`; B3 replaces it) and
-  `DemoWorkspaceSeeder` (uncalled until B3; per-area `Demo*Seeder`). Reuse `DemoCast`, `DemoSeedReport`,
-  `DemoIdempotency`, `DemoRoles`. **A module service expects a request's `DbContext`**: `PutSkillsAsync` twice for one
-  person in one scope throws on tracked keys, so the seed clears the tracker per project (`IDemoStore.Forget`).
+  `DemoCompanySeeder` → `DemoProjectSeeder` (`IDemoProjectSeeder`): `DemoRepositorySeeder` → `DemoLifecycleSeeder` →
+  `DemoExecutionSeeder` (`DemoPlanSeeder`, `DemoRunSeeder`, `DemoAutomationSeeder`, then rollups, execution facts, case
+  health) → `DemoWorkspaceSeeder`. Data: `DemoContent`. Refusals go through `DemoSeedReport.Refusal(DemoElement.X, …)`,
+  which counts `tcms.operator.seed.refusals`. **A module service expects a request's `DbContext`**, so the seed clears the
+  tracker before service calls (`IDemoStore.Forget`). No hosted worker runs: the outbox is left for the running server.
+  As in Java, the settings write is refused and every demo project keeps default settings, so no review opens (033 D28).
+  Unit fakes: `tests/Tcms.Server.UnitTests/Seeding/ContentWorld` (content), `SeedingWorld` (company),
+  `OperatorSignals` (spans and refusal counter).
 - Module services a host verb writes through have public interfaces (033 D25): `I<Name>Service` in Identity, Project,
-  Crm, Staffing, Time, Billing, Documentation, Integration, Tracker; `ICompanyProvisioning` (provision in the company's
+  Crm, Staffing, Time, Billing, Documentation, Integration, Tracker, Repository, Execution (the interface holds only the
+  methods the verb calls; its request and outcome records are public with it); `ICompanyProvisioning` (provision in the company's
   scope) and `IInvitationService.ReissueAsync`.
 - Provisioning verbs (026 B9): a new one = a name in `Tcms.Provisioning.OperatorCommands.All` + an `IOperatorCommand`
   singleton (`Name`, `SpanName`, `Usage`, `RunAsync(OperatorOptions, ct)` → `OperatorAnswer`) in `AddTcmsProvisioning`;
@@ -701,6 +706,7 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   `host.Time` a minute at a time and waiting on a real `PeriodicTimer`; `OutboxFlow.CoalesceAsync` records the event.
 
 ## Session log
+- 2026-12-19 · BUILD (033 B3) · project, content and execution seeders; 223 server unit, 67/67 seed + Gherkin integration; 95.8% branches over `Seeding/` + `Verbs/`; image seeds a fresh compose database, exit 0; D28–D30.
 - 2026-12-19 · BUILD (033 B2) · `seed-demo-data` command and workspace seeder; 177 server unit; 41 green + 26 red on `B3` in the seed and Gherkin integration filter; 93.4% branches over `Seeding/`; D25–D27.
 - 2026-12-19 · GATE (032 G1) · whole set green; 90.6% branches over 168 files; 0 stubbed; smoke found 8 spans + 4 metrics; no `src/` change; D11 resolved with the user (one test's example name); 134/134 architecture; plan filed.
 - 2026-12-19 · BUILD (032 B6) · invoices and the two billing summaries (7 ops); 0 stubbed; 137 billing unit, 116 `.Billing.` integration, 132 BothBackends on Java; 90.6% branches.

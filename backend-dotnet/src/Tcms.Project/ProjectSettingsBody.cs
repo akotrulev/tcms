@@ -5,7 +5,7 @@ namespace Tcms.Project;
 /// a missing peer count as zero and an unknown <c>editAfterApproval</c> as a framework 400, where the Java files each as a
 /// field error and reads the mode without case.
 /// </summary>
-internal sealed record ProjectSettingsBody(
+public sealed record ProjectSettingsBody(
     bool? ReviewEnabledCase,
     bool? ReviewEnabledSuite,
     bool? ReviewEnabledPlan,

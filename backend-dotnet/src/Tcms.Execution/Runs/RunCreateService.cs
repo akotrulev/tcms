@@ -32,7 +32,7 @@ internal sealed class RunCreateService(
     ITokenContext token,
     AfterCommit afterCommit,
     TimeProvider time,
-    IIdGenerator ids)
+    IIdGenerator ids) : IRunCreateService
 {
     /// <summary>The key every door asks for, the schedules' writes included.</summary>
     internal const string CreateRun = "run:create";
@@ -45,6 +45,10 @@ internal sealed class RunCreateService(
     public const int MaxIdempotencyKey = 200;
 
     private Guid CompanyId => companyContext.CompanyId ?? throw new CompanyContextMissingException();
+
+    Task<RunWrite> IRunCreateService.CreateAsync(
+        Guid userId, Guid projectId, RunWriteBody request, string? idempotencyKey, CancellationToken cancellationToken) =>
+        CreateAsync(userId, projectId, request, idempotencyKey, clonedFrom: null, cancellationToken);
 
     /// <param name="clonedFrom">A clone's source, whose <c>run.cloned</c> row commits with the new run; null for a plain create.</param>
     public Task<RunWrite> CreateAsync(

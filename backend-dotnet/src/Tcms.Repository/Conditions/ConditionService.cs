@@ -33,7 +33,7 @@ internal sealed class ConditionService(
     ICompanyContext companyContext,
     ITokenContext token,
     TimeProvider time,
-    IIdGenerator ids)
+    IIdGenerator ids) : IConditionService
 {
     /// <summary>Roles spec, Repository table: Test Engineer and above; not Viewer, not Automation Service.</summary>
     private const string ManageLibrary = "library:manage";

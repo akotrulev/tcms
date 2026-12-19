@@ -7,7 +7,7 @@ namespace Tcms.Repository.Cases;
 /// <c>CaseStatusService</c> outcomes in one sealed family, so every endpoint's mapping is exhaustive and a sixth shape added later cannot
 /// be quietly defaulted.
 /// </summary>
-internal abstract record CaseWrite
+public abstract record CaseWrite
 {
     private CaseWrite()
     {

@@ -153,7 +153,7 @@ public sealed partial class DemoDocumentSeeder(
         }
 
         var why = outcome is DocPageWrite.Invalid invalid ? $"Invalid {DemoRefusals.Fields(invalid.Errors)}" : outcome.GetType().Name;
-        Refuse(report, $"Doc page '{title}' was refused: {why}");
+        Refuse(report, DemoElement.DocPage, $"Doc page '{title}' was refused: {why}");
         return null;
     }
 
@@ -164,14 +164,14 @@ public sealed partial class DemoDocumentSeeder(
             cast.Lead, projectId, body, DemoIdempotency.Key(projectId, "artifact", body.Title ?? ""), cancellationToken);
         if (outcome is not ArtifactWrite.Created)
         {
-            Refuse(report, $"Artifact '{body.Title}' was refused: {outcome.GetType().Name}");
+            Refuse(report, DemoElement.Artifact, $"Artifact '{body.Title}' was refused: {outcome.GetType().Name}");
         }
     }
 
-    private void Refuse(DemoSeedReport report, string refusal)
+    private void Refuse(DemoSeedReport report, string element, string refusal)
     {
         LogRefused(refusal);
-        report.Refusal(refusal);
+        report.Refusal(element, refusal);
     }
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Demo seed: {Refusal}")]

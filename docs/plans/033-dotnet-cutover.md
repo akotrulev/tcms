@@ -9,8 +9,10 @@ tests and ships it, and an operator cuts an instance over with a clean wipe (025
 **Status:** Q1 built (2026-12-19): the root verbs' and health groups' acceptance tests, 53 `BothBackends` cases green
 on a patched Java and 21 of 53 on the shipped one, red on .NET for their recorded reasons. B1 built (2026-12-19):
 `migrate-gherkin-source` is ported, its 30 acceptance tests are green on .NET. B2 built (2026-12-19): `seed-demo-data`
-seeds companies, people, teams and projects on .NET; its workspace half is ported and unit-tested but not called until
-B3, so 26 of Q1's 37 seed cases stay red. Next: B3. R1 landed on
+seeds companies, people, teams and projects on .NET. B3 built (2026-12-19): the project, content and execution halves
+are ported and all 37 of Q1's seed cases are green; the image seeds a fresh compose database, exit `0`. Next: B4. Not
+verified: the seed's span and metric in the Grafana stack (O1's smoke), and the screens over the seeded data (W1).
+**For the user: no demo project has review turned on, in Java or .NET (D28, open question 3).** R1 landed on
 2026-12-16, outside this plan's queue (D19). **Open for the user: the shipped Java `seed-demo-data` fails on an empty
 database, and `POST /issues` with `agentEligible: true` answers `500` (D20, open question 2); it affects W1 and P1.**
 Precondition met: plan 032 is filed, and all 310 contract operations are ported (026 70, 027 38, 028 38, 029 48,
@@ -450,10 +452,40 @@ expecting `0`. Reading 2, **chosen**: the app's string, as D24 did for B1. A pla
   left tracked. Over HTTP a request never does that, so the service is unchanged.
 - Grants name the built-in roles by `Role.*Id` rather than looking a name up.
 
+**D28 (2026-12-19) — The demo projects keep default settings, as the Java's code leaves them (B3).**
+`DemoProjectSeeder.applySettings` (`DemoProjectSeeder.java:157-169`) sends `editAfterApproval`
+`"REQUIRES_REREVIEW"` or `"ALLOWED"`. Only `RETAIN` and `RE_REVIEW` are accepted
+(`ProjectSettingsService.java:215-219,311`; `SettingsEdit.ParseMode`), so the whole write is refused and the Java
+ignores the answer. No demo project has review on: the two cases left `IN_REVIEW` open no review, so there is no
+assignment, comment or endorsement, and the `"ENDORSED"` verdict the Java would record is not one either backend
+accepts. Seen on .NET; read, not run, on Java. Reading 1, send a valid mode in .NET: rejected here. With review on
+and one peer review required, the lead's approvals would be refused and the run gate would hold, which moves counts
+Q1 asserts (reasoned, not run). Reading 2, **chosen**: port it as it is, and log
+`Demo seed: Settings of project '<key>' was refused: Invalid` at warning. It is not counted as a refusal, so the
+exit code stays `0`.
+
+**D29 (2026-12-19) — The seams B3 opened (B3, under D14 and D25).**
+- Public interfaces holding only the methods the seeder calls: `Project` (`IProjectSettingsService`,
+  `IClassificationValueWriteService`, `IReviewWriteService`), `Repository` (`IConditionService`,
+  `ISuiteWriteService`, `ISuiteStatusService`, `ICaseCreateService`, `ICaseStatusService`, `IAiProposalService`),
+  `Execution` (`IConfigurationService`, `IPlanCreateService`, `IPlanStatusService`, `IRunCreateService`,
+  `IRunService`, `IRunStatusService`, `IRunScheduleService`, `IExecutionService`, `IEvidenceService`,
+  `IDefectLinkService`, `IIngestionService`). Their request bodies and outcome types are public with them.
+- `IRunCreateService.CreateAsync` has no `clonedFrom`; `RunCreateService` implements it explicitly.
+- No `Documentation` seam was added: B2's cover it.
+
+**D30 (2026-12-19) — How the .NET content seed differs from the Java's (B3).**
+- The tracker is cleared (`IDemoStore.Forget`) between service calls, not only per project (D27).
+- No hosted worker runs, so the seeder refreshes the rollups, execution facts and case health itself, as the Java
+  seeder did, and leaves the outbox rows for the running server.
+- `element` on `tcms.operator.seed.refusals` is one of `DemoElement`'s values: `project`, `doc_page`, `artifact`,
+  `notification_channel`, `api_token`, `plan`, `run`, `result`, `ingestion`.
+
 ## Open questions
 
 | # | Question | Options | Blocks | Owner |
 |---|---|---|---|---|
+| 3 | Should the demo projects have review on (D28)? | (a) leave it: the fixture stays as the Java's code leaves it; (b) fix after the cutover: send `RE_REVIEW`/`RETAIN` and change the seed so approvals pass the peer-review rule, which changes what Q1's cases count | nothing in this plan | Aleksandar |
 | 2 | May the two Java seed defects (D20) be fixed in `backend/` before W1? | (a) yes: two small changes in a tree I1 deletes, and the lab's Java stops answering `500`; (b) no: W1 compares the workspace screens against an unseeded Java, and P1 records `SeedDemoDataTests` red on Java with Q1's patched-copy run as its proof | W1's comparison, P1's "every `BothBackends` test passes against Java" | Aleksandar |
 | 1 | Where does production telemetry go? | (a) nowhere for now: export off (D10's default); (b) the `grafana/otel-lgtm` image of 026 O1 on shanks, under a compose profile; (c) a hosted OTLP endpoint with a header credential | nothing in this plan. Only H1's optional `OTEL_*` lines in `/etc/tcms/tcms.env` | Aleksandar |
 
@@ -636,6 +668,24 @@ files B2 and B3 touched, `check.py --module root --strict`. Do not run the unfil
   gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
   wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
 - **Not in B3:** health (B4).
+- **As built (2026-12-19):** `src/Tcms.Server/Seeding/` gained `DemoProjectSeeder`, `DemoRepositorySeeder` (with
+  `DemoRepository`), `DemoLifecycleSeeder`, `DemoExecutionSeeder`, `DemoPlanSeeder`, `DemoRunSeeder`,
+  `DemoAutomationSeeder`, `DemoContent` and `DemoElement`; `PendingDemoProjectSeeder` and the deferral are gone.
+  `OperatorTelemetry` has the span and the counter. D28 to D30, open question 3. Ledger: `root` 0 pending, 34 ported,
+  2 dropped (`port/ledger.tsv`). No integration test was edited. Results:
+  - `dotnet build Tcms.slnx` 0 warnings; `format --verify-no-changes` clean; `Server.UnitTests` 223,
+    `ArchitectureTests` 134, `Project.UnitTests` 170, `Repository.UnitTests` 696, `Execution.UnitTests` 547,
+    `Identity.UnitTests` 313, `Provisioning.UnitTests` 98; `check.py --module root --strict` ok.
+  - `~SeedDemoData|~MigrateGherkinSource`: 67 of 67. `~Invitation|~Provision`: 125 green, 1 red
+    (`ExportTablesTests`, 026 D47).
+  - Branch coverage: 95.8% over `Seeding/` and `Verbs/`; 92.5% with B2's provisioning and invitation files. The
+    `Project`, `Repository` and `Execution` files B3 touched changed visibility and interfaces only (D29) and are not
+    in either figure.
+  - From the built image on a fresh compose database: `seed-demo-data` exit `0`, `--force` exit `3`. With OTLP sent
+    to a local HTTP sink, the span `operator.seed_demo_data` left the process on both runs and
+    `tcms.operator.seed.refusals` on the forced one. The counter has no point without a refusal, so a clean first
+    seed exports none.
+  - Not verified: either signal in Tempo or Prometheus (O1), and the screens over the seeded data (W1).
 
 ### B4 — The health groups and the `health` verb
 
@@ -1192,67 +1242,9 @@ touch. Every other task shares the .NET solution or a file with the task above i
 | — (H1) | the production cutover (§8) | **Aleksandar** | G1 | DOC1 | the user's time |
 | DOC2 | `docs` | `documenter` | H1, DOC1 | — | ~120k |
 
-R1 (2026-12-16, D19), Q1, B1 and B2 (2026-12-19) have landed and their prompts are deleted; every prompt below is live. H1 is the user's and has no prompt.
+R1 (2026-12-16, D19), Q1, B1, B2 and B3 (2026-12-19) have landed and their prompts are deleted; every prompt below is live. H1 is the user's and has no prompt.
 
 ---
-
-### B3 — `seed-demo-data`: projects, content and execution (be-dotnet, be)
-
-````
-Depends on: B2
-Agent: be-dotnet · Stack: be
-
-You are `be-dotnet`. Task B3 of docs/plans/033-dotnet-cutover.md: port the project, content and execution seeders,
-so seed-demo-data seeds everything the Java does.
-
-Read, in this order:
-1. CLAUDE.md, then docs/agent-context/be-dotnet.md.
-2. Plan 033: §3, §6 (the signals), D14, D17, task B3, B2's As built, and "Close-out — every task".
-3. src/Tcms.Server/Seeding/ as B2 left it, D25 to D27; Q1's SeedDemoDataTests.
-4. The Java: backend/src/main/java/com/tcms/DemoProjectSeeder, DemoContent, DemoExecutionSeeder.
-5. The service interfaces they call: Tcms.Repository (case create), Tcms.Execution (results), Tcms.Documentation.
-
-Deliverable: every Q1 SeedDemoDataTests test passes on .NET. src/Tcms.Server/Seeding/ ports DemoProjectSeeder,
-DemoContent, DemoExecutionSeeder: cases with real keys, versions and hashes, test plans, doc pages, runs and results
-through the services, so the rollups move as in production. Span `operator.seed_demo_data` and metric
-`tcms.operator.seed.refusals` ({refusal}, attribute `element`), flushed before exit. Every `root` ledger row is
-non-pending.
-
-Seams B2 left:
-- Register the real `IDemoProjectSeeder` in `SeedingServiceCollectionExtensions` and delete `PendingDemoProjectSeeder`.
-  With it go the `NotImplementedException` deferral (`DemoCompanySeeder.ContentAsync` returns an
-  `ExceptionDispatchInfo`, `DemoDataSeeder` throws it) and `Should_SeedEveryCompanyBeforeFailing_…`.
-- Call `DemoWorkspaceSeeder.SeedAsync` last, after cases and execution, and only where the Java does: it returns before
-  it for an EMPTY project and for one that holds cases without --force. `DemoCast`, `DemoIdempotency.Key` and
-  `DemoRoles` are ready.
-- The seed uses ConnectionStrings:App alone (D26) and one scope per company, cleared before each project
-  (`IDemoStore.Forget`). A service that refuses rows an earlier call left tracked needs that between the calls (D27).
-
-Traps:
-- The host is never started, so no hosted worker runs (outbox, report jobs): whatever the Java relied on in process is
-  drained by the seeder or left for the running server. Say which.
-- --force exits 3, with refusals, and takes condition 3→6 and run_schedule 1→2 on northwind (D21).
-- The shipped Java cannot be run as a reference: its seed dies at the first board card (D20). Read it instead.
-- DemoContent is data: C# records with the Java's exact strings.
-- Results go through the execution service; reporting's rollups recompute from execution.results_changed (031).
-- Metrics carry no id (026 §4).
-- `Verbs/OperatorTelemetry.cs` (B1) holds the `Tcms.Operator` source and the exit-code tag; add the seed span and the
-  meter there. Building the host and resolving TracerProvider/MeterProvider, then disposing it, is the flush.
-- The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the
-  gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
-  wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
-
-Gate (own tests): from backend-dotnet/, `dotnet build Tcms.slnx`, `dotnet format Tcms.slnx --verify-no-changes`,
-`dotnet test tests/Tcms.Server.UnitTests`, `dotnet test tests/Tcms.IntegrationTests --filter
-"FullyQualifiedName~SeedDemoData|FullyQualifiedName~MigrateGherkinSource"` (all green), the coverage floor over
-the files B2 and B3 touched, from the repo root `uv run scripts/dotnet-port/check.py --module root --strict`. Do
-not run the unfiltered suite.
-
-Not in B3: health (B4).
-
-Commit: `feat(dotnet): seed-demo-data projects, content and execution (033 B3)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### B4 — The health groups and the `health` verb (be-dotnet, be)
 

@@ -1,13 +1,13 @@
 java_type	module	disposition	dotnet_type	note
 com.tcms.DemoCast	root	ported	Tcms.Server.Seeding.DemoCast	(033 B2)
-com.tcms.DemoContent	root	pending		
-com.tcms.DemoContent.CaseSpec	root	pending		
-com.tcms.DemoContent.Step	root	pending		
-com.tcms.DemoContent.SuiteSpec	root	pending		
-com.tcms.DemoContent.ConditionSpec	root	pending		
+com.tcms.DemoContent	root	ported	Tcms.Server.Seeding.DemoContent	(033 B3)
+com.tcms.DemoContent.CaseSpec	root	ported	Tcms.Server.Seeding.DemoContent.CaseSpec	(033 B3)
+com.tcms.DemoContent.Step	root	ported	Tcms.Server.Seeding.DemoContent.Step	(033 B3)
+com.tcms.DemoContent.SuiteSpec	root	ported	Tcms.Server.Seeding.DemoContent.SuiteSpec	(033 B3)
+com.tcms.DemoContent.ConditionSpec	root	ported	Tcms.Server.Seeding.DemoContent.ConditionSpec	(033 B3)
 com.tcms.DemoDataSeeder	root	ported	Tcms.Server.Seeding.DemoDataSeeder	seedCompany is DemoCompanySeeder, scoped to the company (033 B2)
-com.tcms.DemoExecutionSeeder	root	pending		
-com.tcms.DemoProjectSeeder	root	pending		
+com.tcms.DemoExecutionSeeder	root	ported	Tcms.Server.Seeding.DemoExecutionSeeder	(033 B3)
+com.tcms.DemoProjectSeeder	root	ported	Tcms.Server.Seeding.DemoProjectSeeder	(033 B3)
 com.tcms.DemoSeedPlan	root	ported	Tcms.Server.Seeding.DemoSeedPlan	(033 B2)
 com.tcms.DemoSeedPlan.Person	root	ported	Tcms.Server.Seeding.DemoSeedPlan.Person	(033 B2)
 com.tcms.DemoSeedPlan.ProjectSpec	root	ported	Tcms.Server.Seeding.DemoSeedPlan.ProjectSpec	(033 B2)

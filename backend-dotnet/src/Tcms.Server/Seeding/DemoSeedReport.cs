@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using Tcms.Server.Verbs;
 
 namespace Tcms.Server.Seeding;
 
@@ -38,7 +39,12 @@ public sealed class DemoSeedReport
     /// A documented fixture element the run asked for and did not get. Only this makes the exit code non-zero: a note is a skip,
     /// a refusal is the run disagreeing with itself.
     /// </summary>
-    public void Refusal(string refusal) => refusals.Add(refusal);
+    /// <param name="element">A <see cref="DemoElement"/>, which the refusal is counted by.</param>
+    public void Refusal(string element, string refusal)
+    {
+        refusals.Add(refusal);
+        OperatorTelemetry.SeedRefusals.Add(1, new KeyValuePair<string, object?>(OperatorTelemetry.Element, element));
+    }
 
     public string Render()
     {

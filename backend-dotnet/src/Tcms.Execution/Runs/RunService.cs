@@ -23,7 +23,7 @@ internal sealed class RunService(
     ExecutionViews executions,
     ExecutionPeople people,
     ConfigurationService configurations,
-    ICompanyContext companyContext)
+    ICompanyContext companyContext) : IRunService
 {
     private Guid CompanyId => companyContext.CompanyId ?? throw new CompanyContextMissingException();
 

@@ -13,7 +13,7 @@ namespace Tcms.Repository.Cases;
 /// <c>ownerId</c> and <c>automationTags</c> are declared so they can be refused when they would change something, never silently
 /// dropped. <c>gherkinSource</c> is not declared: §255 made it a spelling of the steps, and an undeclared member is ignored.
 /// </remarks>
-internal sealed record CaseRequest(
+public sealed record CaseRequest(
     string? Title,
     Guid? SuiteId,
     string? Description,
@@ -80,7 +80,7 @@ internal sealed record CaseRequest(
 /// answers "Step 3 has an unrecognized keyword." on the field, where binding the enum would answer a deserialization failure.
 /// <c>Id</c> is what makes a reorder safe: <c>step_result</c> rows reference it, so a step that keeps its id keeps its evidence.
 /// </summary>
-internal sealed record StepRequest(
+public sealed record StepRequest(
     Guid? Id,
     string? Keyword,
     string? Action,

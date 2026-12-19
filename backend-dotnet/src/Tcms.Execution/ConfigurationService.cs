@@ -9,7 +9,7 @@ namespace Tcms.Execution;
 /// <summary>
 /// A project's configurations, the default first and the rest by name — the Java <c>ConfigurationService</c>.
 /// </summary>
-internal sealed class ConfigurationService(TcmsDbContext db, ProjectScope scope)
+internal sealed class ConfigurationService(TcmsDbContext db, ProjectScope scope) : IConfigurationService
 {
     /// <summary>The list operation: null (a 404) when the caller may not see the project.</summary>
     public async Task<IReadOnlyList<ConfigurationView>?> ListAsync(Guid userId, Guid projectId, CancellationToken cancellationToken) =>

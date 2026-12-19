@@ -31,7 +31,7 @@ internal sealed class AiProposalService(
     ICompanyContext companyContext,
     ITokenContext token,
     TimeProvider time,
-    IIdGenerator ids)
+    IIdGenerator ids) : IAiProposalService
 {
     private const string CreateCase = "case:create";
     private const string IdempotencyIndex = "ai_proposal_created_idempotency_key_idx";
