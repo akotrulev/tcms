@@ -4,7 +4,7 @@ paths:
   - "**/TestCore/**/{Http,Clients}/**/*.cs"
   - "**/*Tests/**/{Actions,Pocos}/**/*.cs"
   - "**/*Tests/**/*{Actions,Poco}.cs"
-  - "backend-dotnet/tests/Tcms.IntegrationTests/**/*.cs"
+  - "backend/tests/Tcms.IntegrationTests/**/*.cs"
 ---
 
 <!-- qa-dotnet rules v2 (2026-11-17): API tests. Installed by /qa-dotnet:rules; edit the paths above to where this project keeps its API suites. -->

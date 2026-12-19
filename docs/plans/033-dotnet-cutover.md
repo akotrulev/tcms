@@ -6,18 +6,19 @@ deleting `backend/`, renaming `backend-dotnet/` to `backend/`, and moving compos
 scrub and every document onto it. When it lands, `docker compose up --build` runs the .NET backend on 8080, CI
 tests and ships it, and an operator cuts an instance over with a clean wipe (025 D2).
 
-**Status:** Q1, B1–B4, O1, C1, C2, W1, P1 and Q2 are built (2026-12-19). **Parity is proven as far as P1 could run it**
-(its As built): on .NET 22 test projects pass and 4,123 of 4,124 integration tests; on Java 3,083 of 3,115 `BothBackends`
-tests, the 32 red all from D20's seed defect; `check.py --strict` passes and no contract operation is stubbed. W1's
-Critical (W1-01) and W1-03 are fixed. **One test stays red for the user to decide (D47, `ExportTablesTests`).** Q2 left the
-integration suite with one target and the same 4,123 passes. Next: I1.
-Not verified: export from a deployed backend (I3), the `health` verb inside the image (I1 adds the `HEALTHCHECK`),
-forwarded headers behind a proxy (I3, D44), and what W1 left unwalked. C1's contract rules run per push only once I2
-adds the project to `ci.yml`.
-**Open for the user: how the four owner verbs run in compose (open question 4, W1-02).**
-**For the user: no demo project has review turned on, in Java or .NET (D28, open question 3).** **The shipped Java
-`seed-demo-data` fails on an empty database, and `POST /issues` with `agentEligible: true` answers `500` (D20, open
-question 2); .NET has neither.** R1 landed on 2026-12-16, outside this plan's queue (D19).
+**Status:** Q1, B1–B4, O1, C1, C2, W1, P1, Q2 and I1 are built (2026-12-19). **The .NET backend is `backend/`, the
+Java is deleted, and compose runs .NET on 8080** (I1's As built). **Parity is proven as far as P1 could run it** (its
+As built): on .NET 22 test projects pass and 4,123 of 4,124 integration tests; on Java 3,083 of 3,115 `BothBackends`
+tests, the 32 red all from D20's seed defect. **One test stays red for the user to decide (D47, `ExportTablesTests`).**
+Next: S1 (I3 may run beside it). Red by decision until their tasks: `packages`' `citedFiles.test.ts` and
+`tierClaims.test.ts` (D16, S1), and
+`ci.yml`, `tests.yml` and `deploy.yml` still name the Java (I2, I3).
+Not verified: export from a deployed backend (I3), forwarded headers behind a proxy (I3, D44), mail to a real relay,
+and what W1 left unwalked. C1's contract rules run per push only once I2 adds the project to `ci.yml`.
+**For the user before H1: .NET cannot send through an authenticated SMTP relay, and production uses one (D52, open
+question 5). No task of this plan builds it.**
+**For the user: no demo project has review turned on, in Java or .NET (D28, open question 3).** The Java seed defects
+of D20 went with the Java. R1 landed on 2026-12-16, outside this plan's queue (D19).
 Precondition met: plan 032 is filed, and all 310 contract operations are ported (026 70, 027 38, 028 38, 029 48,
 030 48, 031 12, 032 56). **No task pushes. Do not push any commit from I1 onwards until H1's first step (the lab
 wipe) is done**: `ci.yml` delivers every push of `master` to the lab, and the .NET `migrate` cannot run over a
@@ -623,11 +624,39 @@ attribute, a base name or a using in a test file, beside D46's header comments.
   provider or a setting name, one inside an assertion (`ImportSourceProjectsEndpointTests.cs:105`). Reading 2,
   **chosen**: kept, holding only the loopback address of the in-process host.
 
+**D49 (2026-12-19) — Open question 4 answered (a): the owner verbs run on an `operator` service (I1).** The question
+was unanswered when I1 ran, and I1's prompt says to take (a). Reading (b), `-e ConnectionStrings__Owner=…` on `run`:
+rejected, it puts the owner's password on a command line. Reading (c), give `backend` the owner string: rejected, it
+reverses D24. Reading (a), **chosen**: `operator`, under `profiles: [operator]`, holding the owner connection, the
+invitation and mail settings and the blob volume. `docker compose run --rm operator <verb>` for `provision-company`,
+`issue-invitation`, `grant-instance-admin` and `export-company`; every other verb stays on `backend`. **For I3, DOC1,
+DOC2 and H1:** `deploy/` calls these verbs on `backend` (`compose.prod.yaml:81`,
+`deploy/shanks/provision-host.sh:514,616`), which fails on .NET; the production compose needs the same service.
+
+**D50 (2026-12-19) — One Java test fixture moved into the .NET tree (I1).** §4 and I1 delete `backend/` whole, but
+`Tcms.Execution.UnitTests` linked `backend/src/test/resources/gherkin/import/report.json`, which
+`AutomationKeysTests` reads. Reading 1, delete as written: rejected, the project loses its input. Reading 2,
+**chosen**: `git mv` to `backend/tests/Tcms.Execution.UnitTests/Ingestion/report.json`, content unchanged.
+
+**D51 (2026-12-19) — Two path literals in a `Q` test (I1).** `Tracker/IssueFactProjectionTests.cs:44,51` names
+`backend-dotnet/src`, the folder I1 renames. Reading 1, leave the test as it is: not taken, I1's deliverable requires
+the grep for `backend-dotnet` to print nothing under `backend/`, and the test would depend on the csproj keeping the
+old name for its copied sources. Reading 2, **chosen**: both literals and the csproj `Link` now say `backend/src`. No
+assertion's meaning, data or timeout moved; the class passes.
+
+**D52 (2026-12-19) — .NET cannot use an authenticated SMTP relay, and D9 assumes it can (I1).** 026 D37 left
+STARTTLS, AUTH and the timeouts to "the cutover plan"; no task here builds them. `Tcms:Mail` binds `Host` and `Port`
+only, and `SmtpInvitationMailer` and `EmailNotificationAdapter` never authenticate. `deploy/compose.prod.yaml:87-99`
+runs Java with AUTH and required STARTTLS on 587, so D9's `SMTP_USERNAME`/`SMTP_PASSWORD` have no .NET key, and after
+H1 production could send no invitation or email notification. Reading 1, build it in I1: rejected, product code and
+its tests are a `be` task. Reading 2, **chosen**: recorded, not built. Open question 5.
+
 ## Open questions
 
 | # | Question | Options | Blocks | Owner |
 |---|---|---|---|---|
-| 4 | How do the four owner verbs run in compose (W1-02)? | (a) a one-shot service under a profile that holds the owner string; (b) document `-e ConnectionStrings__Owner=…` on `run`; (c) give `backend` the owner string (reverses D24) | I1's compose, H1 step 3, DOC2 | Aleksandar |
+| 5 | Who adds SMTP AUTH and required STARTTLS to .NET (D52)? | (a) a new `be-dotnet` task before G1; (b) cut over without authenticated mail and deliver invitations by the printed link | H1 step 4 (production mail), I3's `SMTP_*` lines | Aleksandar |
+| 4 | ~~How do the four owner verbs run in compose (W1-02)?~~ → answered (a) by I1, D49 | (a) a one-shot service under a profile that holds the owner string; (b) document `-e ConnectionStrings__Owner=…` on `run`; (c) give `backend` the owner string (reverses D24) | I1's compose, H1 step 3, DOC2 | Aleksandar |
 | 3 | Should the demo projects have review on (D28)? | (a) leave it: the fixture stays as the Java's code leaves it; (b) fix after the cutover: send `RE_REVIEW`/`RETAIN` and change the seed so approvals pass the peer-review rule, which changes what Q1's cases count | nothing in this plan | Aleksandar |
 | 2 | May the two Java seed defects (D20) be fixed in `backend/` before W1? | (a) yes: two small changes in a tree I1 deletes, and the lab's Java stops answering `500`; (b) no: W1 compares the workspace screens against an unseeded Java, and P1 records `SeedDemoDataTests` red on Java with Q1's patched-copy run as its proof | W1's comparison, P1's "every `BothBackends` test passes against Java" | Aleksandar |
 | 1 | Where does production telemetry go? | (a) nowhere for now: export off (D10's default); (b) the `grafana/otel-lgtm` image of 026 O1 on shanks, under a compose profile; (c) a hosted OTLP endpoint with a header credential | nothing in this plan. Only H1's optional `OTEL_*` lines in `/etc/tcms/tcms.env` | Aleksandar |
@@ -1229,6 +1258,36 @@ not run the unfiltered suite.
   gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
   wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
 - **Not in I1:** CI (I2); deploy (I3); citations (S1, S2); `CLAUDE.md` and the other documents (DOC1). No push (D11).
+- **As built (2026-12-19):**
+  - **The tree.** Moved and deleted in the stated order; `find backend -name '*.java' -o -name '*.kts'` prints nothing
+    and `docs/dotnet-port/` holds the four TSVs. Also: D50 (a fixture), D51 (two path literals), one dead
+    `backend/gradlew` mention in `.gitattributes`, and `be-java.md` deleted.
+  - **`.gitignore`.** The Java template rules above the Gradle block (`*.class`, `*.jar`, …) went with it. A checkout
+    that built either tree keeps ignored output (`backend/build/`, `backend/.gradle/`, `backend-dotnet/`) that now
+    shows as untracked: delete it by hand, never `git add -A` there.
+  - **Settings, computed (I3 reads this).** Refused at start without a value: `ConnectionStrings:App`,
+    `ConnectionStrings:Owner` (`migrate`, owner verbs), `Tcms:Auth:Jwt:Secret` ← `TCMS_JWT_SECRET`,
+    `Tcms:Auth:ProviderSecretKey` ← `TCMS_IDENTITY_SECRET_KEY`, `Tcms:Integration:SecretKey` ←
+    `TCMS_INTEGRATION_SECRET_KEY`. Mapped with a default: `Tcms:Invitation:BaseUrl` ← `TCMS_BASE_URL` (the OIDC SPA
+    origin reads it too), `Tcms:Invitation:FromAddress` ← `TCMS_MAIL_FROM`, `Tcms:Mail:Host`/`Port` ← `SMTP_HOST`/
+    `SMTP_PORT`, `Tcms:Auth:Oidc:ApiBaseUrl` ← `TCMS_API_BASE_URL`,
+    `Tcms:Auth:Social:{Github,Gitlab,Google}:ClientId`/`ClientSecret` and `…:Gitlab:BaseUrl` ← `TCMS_SOCIAL_*`.
+    **An empty `Gitlab:BaseUrl` is refused at start** (seen in the container), so compose defaults it to
+    `https://gitlab.com`. No template gained a variable.
+  - **Compose.** `migrate`, `backend` and `operator` (D49) share the tag `<project>-backend`, so `up --build` refreshes
+    the verbs' image too. A `pgdata` volume Java created needs `docker compose down -v` first.
+  - **Gate:** the grep prints nothing; `dotnet build` 0 warnings; `format --verify-no-changes` exit 0; 22 non-integration
+    projects pass (4,661 tests); `.Ops.|.Schema.` 95 passed, and `IssueFactProjectionTests` run besides (D51);
+    `docker build` exit 0, the image carries §5's `HEALTHCHECK`, user 10001; under `tcms-i1`, `backend` `healthy` after
+    7 s, `migrate` exit 0, readiness `{"status":"UP"}`, `seed-demo-data` exit 0, `config --services` the four.
+  - **Also run:** the four owner verbs on `operator` (exit 0), and `provision-company` from empty volumes.
+    `export-company` refuses a company with no project (empty `case_status`; the Java's sentinel list, so shared) and
+    exports `northwind`. Owner verbs print `Cannot load library libgssapi_krb5.so.2` and an `Error:` line for it on a
+    successful run: Npgsql's GSS probe, harmless.
+  - **Not verified:** lane B's `.env`; SSO or LDAP sign-in against the stack; any mail relay (D52).
+  - **`packages` is red as D16 expects, and by one test more than it names:** `packages/client` 173 passed, 4 failed —
+    three in `citedFiles.test.ts` and `tierClaims.test.ts`'s "reads every corpus". S1's deliverable covers both.
+  - No commit by this task: Plan Queue commits (the `feat!:` message in the prompt is the intended one).
 
 ### S1 — The citation check reads the .NET tree (packages)
 
@@ -1540,70 +1599,9 @@ touch. Every other task shares the .NET solution or a file with the task above i
 | — (H1) | the production cutover (§8) | **Aleksandar** | G1 | DOC1 | the user's time |
 | DOC2 | `docs` | `documenter` | H1, DOC1 | — | ~120k |
 
-R1 (2026-12-16, D19), Q1, B1, B2, B3, B4, O1, C1, C2, W1, P1 and Q2 (2026-12-19) have landed and their prompts are deleted; every prompt below is live. H1 is the user's and has no prompt.
+R1 (2026-12-16, D19), Q1, B1, B2, B3, B4, O1, C1, C2, W1, P1, Q2 and I1 (2026-12-19) have landed and their prompts are deleted; every prompt below is live. H1 is the user's and has no prompt.
 
 ---
-
-### I1 — The tree: Java deleted, .NET renamed, compose and the image (devops-engineer, infra)
-
-````
-Depends on: Q2, B4
-Agent: devops-engineer · Stack: infra
-
-You are `devops-engineer`. Task I1 of docs/plans/033-dotnet-cutover.md: delete the Java backend, make the .NET
-solution `backend/`, and run it by default in compose on 8080 with a Docker HEALTHCHECK.
-
-Read, in this order:
-1. CLAUDE.md ("Commands", "Git workflow"), then docs/agent-context/devops-engineer.md.
-2. Plan 033: §4 (the table is your file list), §5, D4, D6, D7, D9, D16, task I1, and "Close-out — every task".
-   Plan 025 I1's As built (the dotnet profile, the Dockerfile's stages) and D24.
-3. compose.yaml, backend-dotnet/Dockerfile, backend-dotnet/Dockerfile.dockerignore, .env.example,
-   .env.lane-b.example, .gitignore, .claude/settings.json, the `paths:` lines of .claude/rules/be-dotnet/*.md and
-   .claude/rules/qa-dotnet/*.md.
-4. Every options class bound with ValidateOnStart and every ConnectionStrings:* key under backend-dotnet/src (grep):
-   the settings compose's backend must supply.
-
-Deliverable: backend/ is the .NET solution and holds no Java; docs/dotnet-port/ holds the four frozen TSVs;
-scripts/dotnet-port/ is gone; `grep -rn backend-dotnet backend .claude compose.yaml .env.example .env.lane-b.example
---exclude-dir=bin --exclude-dir=obj` prints nothing; backend/Dockerfile has `HEALTHCHECK --interval=30s
---timeout=5s --start-period=90s --retries=3 CMD ["dotnet", "Tcms.Server.dll", "health"]`; compose runs postgres,
-migrate (one shot, owner connection only), backend (.NET, 127.0.0.1:${BACKEND_PORT:-8080}:8080, app connection
-only, every required setting mapped from the existing .env names), keycloak — no profile, volumes pgdata and
-tcmsblobs; DOTNET_* gone from both env templates; the Gradle block gone from .gitignore; rule `paths:` say
-backend/; jdtls-lsp no longer enabled; docs/agent-context/be-java.md deleted.
-
-Order: `git mv backend-dotnet/port docs/dotnet-port`; `git rm -r backend scripts/dotnet-port`; `git mv
-backend-dotnet backend`; then the in-tree paths of §4 (Dockerfile COPY lines and .dockerignore included).
-
-Traps:
-- The .csproj links (../../../docs/specs/…, ../../../frontend/src/lib/permissions.ts) keep working: same depth.
-- Rewrite or strike through (→ superseded) compose comments about Flyway, Spring and the profile; keep the
-  reasoning that still holds (127.0.0.1 binds, required passwords, named blob volume).
-- packages' citedFiles.test.ts goes red with this commit by decision (D16); do not touch packages/.
-- Tcms.Server.UnitTests' StorageRootConventionTests reads the Dockerfile and compose.yaml: the backend keeps its
-  volume at `:/var/lib/tcms` and the image keeps creating the three blob roots (D45).
-- No push (D11): the lab would migrate over a Java database.
-- W1-02 (docs/audits/033-dotnet-parity-walk.md): provision-company, issue-invitation, grant-instance-admin and
-  export-company fail on a service that holds only the app connection. Build plan 033 open question 4's answer;
-  unanswered, take (a) and record a D<n>. deploy/ calls these verbs on `backend`: tell I3 and DOC2 in that D<n>.
-- The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the
-  gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
-  wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
-
-Gate (own tests): the grep above; `cd backend && dotnet build Tcms.slnx && dotnet format Tcms.slnx
---verify-no-changes`, one `dotnet test` per project under tests/ except Tcms.IntegrationTests, `dotnet test
-tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Ops.|FullyQualifiedName~.Schema."`; from the root `docker
-build -f backend/Dockerfile .`; `COMPOSE_PROJECT_NAME=tcms-i1 docker compose up -d --build`, poll `docker inspect -f
-'{{.State.Health.Status}}' tcms-i1-backend-1` to `healthy` (90 s), `curl -fsS
-localhost:8080/actuator/health/readiness`, `COMPOSE_PROJECT_NAME=tcms-i1 docker compose run --rm backend
-seed-demo-data` (exit 0), `docker compose config --services` (postgres migrate backend keycloak),
-`COMPOSE_PROJECT_NAME=tcms-i1 docker compose down -v`. Do not run the unfiltered suite.
-
-Not in I1: CI (I2), deploy (I3), citations (S1, S2), CLAUDE.md and other documents (DOC1).
-
-Commit: `feat!: the .NET backend is backend/; Java deleted (033 I1)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### S1 — The citation check reads the .NET tree (tooling-engineer, ts)
 
@@ -1766,6 +1764,13 @@ Traps:
 - Keep the blob bind mounts as `- <root>:<root>`; after editing, `dotnet test backend/tests/Tcms.Server.UnitTests
   --filter FullyQualifiedName~StorageRootConvention` (D45).
 - Never ssh, push or dispatch; the runbook is written, not run (D11).
+- From I1: compose.prod.yaml needs an `operator` service like compose.yaml's (profile `operator`, owner connection,
+  invitation and mail settings, the blob mounts), because the four owner verbs fail on `backend` (D49). Move the calls
+  at `compose.prod.yaml:81` and `provision-host.sh:514,616` onto it, and the runbook's re-provision commands.
+- From I1: an empty `Tcms__Auth__Social__Gitlab__BaseUrl` stops the host at start. Default it to
+  `https://gitlab.com`, as compose.yaml does.
+- From I1: .NET has no SMTP AUTH or STARTTLS (D52, open question 5). Unless a task has added them by now, invent no
+  key: say in the runbook and in compose.prod.yaml that authenticated mail does not work yet.
 
 Gate (own tests): `docker compose -f deploy/compose.prod.yaml --env-file "$SCRATCH/tcms.env" config -q`;
 `actionlint .github/workflows/deploy.yml`; `bash -n deploy/deploy.sh deploy/shanks/provision-host.sh`, shellcheck
@@ -1811,8 +1816,8 @@ Gate (this is the last runnable task, so it runs the whole set once more across 
   (cd frontend && npm install && npm run build && npm run lint && npm run test:run)
   (cd packages && npm install && npm run build && npm run lint --workspaces && npm run test:run --workspaces && npm run pack:release -- --version 0.0.0 --out "$SCRATCH/rel")
   actionlint .github/workflows/*.yml && scripts/publish-public/publish.sh --out "$SCRATCH/tcms-public"
-  base=$(git log --diff-filter=A --format=%h -1 -- docs/plans/033-dotnet-cutover.md)
-  git diff -M --name-status "$base" HEAD -- backend/src | awk '$1=="A"||$1=="M"||($1 ~ /^R/ && $1!="R100"){print $NF}'
+  base='c02569c3^'   # the parent of Q1's commit: the plan file is older than 026–032's code
+  git diff -l0 -M --name-status "$base" HEAD -- backend-dotnet/src backend/src | awk '$1=="A"||$1=="M"||($1 ~ /^R/ && $1!="R100"){print $NF}'
     → the coverage floor over exactly those files, minus *.g.cs and scaffolded Persistence/ mappings, ≥ 80% branches
   docker compose -f deploy/local/docker-compose.yml up -d
   (cd backend && OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4317 dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Operator.")
@@ -1821,7 +1826,8 @@ Gate (this is the last runnable task, so it runs the whole set once more across 
   COMPOSE_PROJECT_NAME=tcms-g1 docker compose down -v   (remove .env if this run created it)
 
 Traps:
-- Without -M every file I1 renamed counts as written by this plan; R100 renames are not this plan's code.
+- Name both folders and keep -l0: with `backend/src` alone, or with git's rename limit, every file I1 renamed reads
+  as added by this plan. R100 renames are not this plan's code.
 - The fix loop: narrowest filter, fix, rerun only what failed, then the whole set once. A failure that moves
   between runs is an isolation defect, never retried until green.
 - A Q test believed wrong (any D<n> from P1 on) is resolved with the user here, never by editing it. One is known:
@@ -1876,6 +1882,9 @@ Traps:
   "$SCRATCH/tcms-public"`; if the patch no longer applies, re-anchor that hunk with the same public edits in a
   follow-up commit.
 - README.md is compared with the roles spec by packages' matrixCopies test: keep the matrix untouched.
+- From I1: the four owner verbs run as `docker compose run --rm operator <verb>`, the rest on `backend` (D49). A
+  `pgdata` volume Java created needs `docker compose down -v`. The other agent-context files still say
+  `backend-dotnet/`.
 
 Gate (own tests): the documenter's doc lint over the documents you touched; `cd packages/client && npx vitest run
 src/test/matrixCopies.test.ts src/test/citedFiles.test.ts`; after the commit, publish.sh --out exits 0.
@@ -1912,6 +1921,8 @@ delivered table, and D13's follow-ups.
 
 Traps:
 - Not delivered rows come from As built notes and open D<n>s, never from intent.
+- From I1: document the owner verbs on the `operator` service (D49). `export-company` refuses a company with no
+  project, as the Java did. Say what became of authenticated mail (D52).
 - Screenshots, if any, come from the lab, never production; without them write `**Screenshots:** pending`.
 
 Gate (own tests): the documenter's doc lint over the documents you touched and over docs/deliveries.

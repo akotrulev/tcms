@@ -2,7 +2,7 @@
 paths:
   - "**/*{ApiTests,UiTests,AppiumTests,MobileTests,DesktopTests,E2ETests,IntegrationTests,AcceptanceTests,BddTests,Bdd.Tests}/**/*.cs"
   - "**/TestCore/**/*.cs"
-  - "backend-dotnet/tests/Tcms.IntegrationTests/**/*.cs"
+  - "backend/tests/Tcms.IntegrationTests/**/*.cs"
 ---
 
 <!-- qa-dotnet rules v2 (2026-11-17): core. Installed by /qa-dotnet:rules; edit the paths above to where this project keeps its automated suites. -->
