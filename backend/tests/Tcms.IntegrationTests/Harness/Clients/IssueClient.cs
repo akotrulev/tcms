@@ -22,6 +22,12 @@ public sealed class IssueClient(ApiClient api, string token)
         return workflow.Types.Single(type => type.Name == typeName).Id;
     }
 
+    /// <summary><c>PUT /api/v1/issues/{key}/rank</c>: places the issue before <paramref name="beforeKey"/> in the backlog.</summary>
+    public Task<RestResponse> RankBeforeRawAsync(string key, string beforeKey, CancellationToken cancellationToken) =>
+        api.ExecuteAsync(
+            Authorized(new RestRequest($"/api/v1/issues/{key}/rank", Method.Put).AddJsonBody(new RankInput(null, beforeKey))),
+            cancellationToken);
+
     public Task<RestResponse> CreateRawAsync(IssueProbeDto issue, CancellationToken cancellationToken) =>
         api.ExecuteAsync(Authorized(new RestRequest("/api/v1/issues", Method.Post).AddJsonBody(issue)), cancellationToken);
 

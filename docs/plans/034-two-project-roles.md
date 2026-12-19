@@ -8,14 +8,16 @@ on issues. Spec: `docs/specs/2026-12-12-two-project-roles-design.md` (system pla
 
 **Status:** C1, S1 and B1 are built (2026-12-20): the contract, its three generated copies, the roles
 spec and its matrix copies describe Manager, Member and the 11 keys, and V16 seeds them. The test plan
-is written (TD1). Next: TD2. TD1's defaults for where the spec and the code disagree are the test
-plan's §12, waiting for the owner (D17, D18).
+(TD1) and the 74-case suite (TD2) are written. Q1's 108 acceptance tests are written: 92 red for their
+recorded reasons, 15 green on arrival and one that flips on a race (D22). Next: B2. Waiting for the owner: the
+test plan's §12 defaults (D17, D18), and two criteria the code does not meet as written — AC12's
+quarantine clause (D20) and AC16 under default settings (D21).
 Built but unverified: the five new operations answer `501` and `firstManagerId` is ignored (B4). The
 check sites still name retired keys (B2), so those endpoints answer `500` and `seed-demo-data` fails.
 Red until a later task: `SeedDemoDataTests` and most module suites (B2, B3); two `Tcms.ContractTests`
 (B4); the two SPA-catalogue tests and the frontend's `npm run build` (FE1); `processes.test.ts` in
 `@tcms/client` and the `@tcms/mcp` typecheck (T1). The `@tcms/cli` and `@tcms/mcp` suites were not run
-(T1). Every acceptance test is unwritten. Existing instances (the lab included) must be rebuilt or
+(T1). The assertions behind Q1's 43 `501` reds have never run. Existing instances (the lab included) must be rebuilt or
 re-seeded once B2 lands (system plan 024 D5; D15). Re-based on the .NET backend on 2026-12-16
 (D8; system plan 024 D25).
 
@@ -279,6 +281,28 @@ refusal. Only the `409` is tested. Cost: the two verbs differ until the owner de
 **D19 (2026-12-20, TD1) — AC17 and the people refusals sit in `ManagerReachTests`, not
 `MemberReachTests`.** Task Q1 puts AC17 in `MemberReachTests`, which B2 and B3 gate; both need B4 (D17
 and the stubs). Cost: the class names follow the gates, not the criteria.
+
+**D20 (2026-12-20, TD2) — There is no quarantine rule in the code.** The spec (`### Roles`, AC12) and
+plan §2 say a CI credential's `case:create` is confined to the quarantine folder by a rule in code, left
+unchanged. The code has no such rule and no quarantine folder: `CaseCreateService.cs:21-23` says the
+qualifier is not enforced, and create, clone and feature import check `case:create` alone, so the
+credential adds cases anywhere. Default: no task builds the rule or invents a folder; Q1 writes the
+refusal as AC12 states it, in a class of its own that no B gate names, and it stays red. Cost: AC12 is
+not fully delivered until the owner says what the quarantine folder is (suite cases `TC-ROLE-046`, `047`).
+
+**D21 (2026-12-20, TD2) — The self-approval refusal needs review switched on.** AC16 says that with the
+switch on (the default) a Member cannot approve their own work. The refusal applies to an open review
+only (`ReviewService.cs:95-113`), and review of cases, suites and plans is off by default, so under
+default settings nothing refuses. Default: Q1 turns review on for the subject type and asserts nothing
+about the default settings. Cost: the default-settings reading of AC16 is untested (`TC-ROLE-030`) until
+the owner decides.
+
+**D22 (2026-12-20, Q1) — Not every Q1 test is red.** The task says every test runs and fails for its
+recorded reason. 15 pass on arrival and a concurrency test passes about one run in three: they assert what
+the code already does, or a race it loses only sometimes. Built: they stay as guards, listed under Q1's As
+built, and no assertion was bent to redden one. Cost: their passing says nothing about B2–B4. The task
+block also expected `501` for `firstManagerId` and `403` for a retired key; the code ignores the first and
+answers `500` to the second (B1's note).
 
 ## Answered questions (2026-12-12)
 
@@ -545,6 +569,18 @@ and a journey case for each of J1–J5. Each case cites
   every project and Manager on one; a team that is a Member; a Manager's assistant; a CI credential on
   each of its four keys and on one key it lacks.
 - **Not in TD2:** automation.
+- **As built (2026-12-20):**
+  - `docs/test-cases/034-two-project-roles.md`: 74 cases, `TC-ROLE-001`–`074` (15 journeys, 35 rules,
+    10 states, 10 connections, 4 field; 57 P1). AC1–AC17, J1–J5, `TP-001`–`TP-057` and `TP-060` are each
+    mapped; the rows with no manual case are listed there.
+  - Also written: `docs/test-cases/034-two-project-roles-basis.md` (the test basis) and
+    `docs/agent-context/qa-test-case-designer.md`.
+  - Found while designing: D20 (no quarantine rule), D21 (self-approval with review off), and an open
+    race the test plan does not name: a demotion running while the other Manager is removed from the
+    company (`TC-ROLE-069`, basis Q-3).
+  - `TP-045` expects `404` throughout; revoking another company's grant id answers `204`, as the
+    contract says for an unknown id and `RoleGrantService.cs:87-93` does (`TC-ROLE-066`).
+  - No case was executed, and no gate runs for a document.
 
 ### Q1 — API acceptance tests for AC1–AC17
 
@@ -576,6 +612,36 @@ URL is a wiring defect to fix here.
   member grant, an audit read, a release publish (cut), a time approval.
 - **Read-only from here:** every later task but G1 treats these tests as the spec.
 - **Not in Q1:** UI tests (FE2); fixing anything they find.
+- **As built (2026-12-20):** `backend/tests/Tcms.IntegrationTests/Acceptance/TwoRoles/`, 108 tests in eight
+  classes: the six above, `MemberReachImportTests` (the import needs its own host) and `QuarantineRuleTests`
+  (D20). Harness additions: `ProjectInvitationClient`, `CiCredentialClient`, `RoleAssignments.ChangeAsync`,
+  `Issues.RankBeforeRawAsync`, `Seed.JitProvisioningAsync`, `Seed.ExpireApiTokenAsync`. No product file touched.
+  - Gate: `dotnet build Tcms.slnx` 0 warnings; `dotnet format --verify-no-changes` clean; the filter gives
+    108 run, 92 failed, 16 passed (93/15 when the race goes the other way). No red is a `404`, a compile
+    error or a wrong URL. No coverage figure: the task changes no product code.
+  - Reds, `501` / `500` / not built / green: `MemberReach` 0/15/0/1 · `MemberReachImport` 0/1/0/0 ·
+    `ManagerReach` 6/6/1/2 · `LastManager` 5/0/3/1 · `ProjectInvitation` 15/0/0/3 · `CredentialReach`
+    13/6/0/2 · `CompanyWideMember` 4/7/9/7 · `QuarantineRule` 0/0/1/0. Total 43/35/14/16.
+  - `501`: every test that calls `PATCH /role-assignments/{id}`, a project invitation or a CI credential.
+  - `500`: 34 on a retired key; one (`Should_Answer409AlreadyOnProject_…`) on V16's unique index (B1).
+  - Not built (14): a sole Manager's grant is revoked, `204`, or `400` on oneself (2); a removed sole
+    Manager's grant is still listed (1); `GET /role-assignments` is `[]` to a Member (1); Manager is given to
+    a team or company-wide, `201` (3); `firstManagerId` is ignored, so no Manager grant (3) and no `400` (3);
+    the quarantine refusal, `201` (1, D20).
+  - Green on arrival (15): the five allowed grant cells; the eight role names; taking back Member on every
+    project keeps what else gives access; CI reads cases, issues and board; an assistant loses a project
+    with its owner; leaving a granted team ends access; a Manager adds and removes a team; a Member logs
+    their own time; the same grant twice at once; an invited or SSO joiner is on no project.
+  - The race: `Should_LeaveExactlyOneManager_When_TwoManagersRemoveEachOtherAtOnce` passes about one run in
+    three, because today nothing locks the project: both revokes get `204`. With a `FOR UPDATE` on the
+    project row and a Manager count added on a throwaway copy it passed 10 of 10.
+  - Wiring check, on a throwaway copy with §2's mapping applied to `backend/src`: 34 of the 35 `500`s turn
+    green (the 35th is the unique index), and the `501` and not-built reds stay.
+  - `401` for the new operations is `Auth/EndpointAccessTests`' sweep over the contract, not repeated here.
+  - Cases with no test of their own: `TC-ROLE-002`, `038`–`041`, `056`, `058` are screens (FE2); `001`,
+    `003`, `005`–`007`, `009`, `010`, `028`, `057` are covered by tests citing `051`, `034`, `052`, `054`,
+    `059`, `033`, `031` and `032`; `030` has none by D21; `042` (demo data) is `SeedDemoDataTests`'; `046`
+    has no folder to write to (D20); `069` has no expected result until the test plan's Q-3 is answered.
 
 ### B2 — check sites rewritten; the test repository modules green
 
@@ -885,113 +951,9 @@ G1's walk, which re-seeds the lab only.
 | G1 | `fe` | `fe-react` | FE2, T1, B4, TD2 | — | ~150k |
 | DOC1 | `docs` | `documenter` | G1 | — | ~120k |
 
-Landed: C1, S1, B1, TD1 (2026-12-20). Every other prompt is live.
+Landed: C1, S1, B1, TD1, TD2, Q1 (2026-12-20). Every other prompt is live.
 
 ---
-
-### TD2 — the test cases (qa-test-case-designer, qa)
-
-````
-Depends on: TD1
-Agent: qa-test-case-designer · Stack: qa
-
-You are `qa-test-case-designer`. Task TD2 of docs/plans/034-two-project-roles.md: the test-case suite
-for two project roles.
-
-Deliverable: docs/test-cases/034-two-project-roles.md holds a case for every AC1–AC17 and a journey
-case for each of J1–J5, each citing `docs/specs/2026-12-12-two-project-roles-design.md AC<k>` and its
-TP- row.
-
-Read, in this order:
-1. The plan: §3, task TD2, and "Close-out — every task".
-2. docs/test-plans/034-two-project-roles.md (TD1).
-3. docs/specs/2026-12-12-two-project-roles-design.md: `## Acceptance criteria`, `## Error handling`,
-   `## Experience` (`### Journeys`, `### Screens`).
-
-Cover the boundaries: last Manager with one, two, and two demoting at once; a person who is Member on
-every project and Manager on one; a team Member; a Manager's assistant; a CI credential on each of its
-four keys and on one it lacks.
-
-Traps:
-- Cases are implementation-agnostic: no class names, no SQL.
-- "Member on every project" and "CI credential" are glossary terms (docs/business-model/glossary.md,
-  2026-12-12 section): use them.
-
-Gate: none — a test-case suite is a document; your review is the check.
-
-Commit: `docs(test-cases): two project roles (034 TD2)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
-
-### Q1 — API acceptance tests for AC1–AC17 (qa-api-dotnet, qa)
-
-````
-Depends on: TD1, B1
-Agent: qa-api-dotnet · Stack: qa
-
-You are `qa-api-dotnet`. Task Q1 of docs/plans/034-two-project-roles.md: the API acceptance tests,
-written before the behaviour, red for their recorded reasons.
-
-Your rows in docs/test-plans/034-two-project-roles.md, by class (cite the id beside the AC):
-- MemberReachTests: TP-013–TP-017, TP-019, TP-021, TP-022
-- ManagerReachTests: TP-012, TP-020, TP-023–TP-025, TP-041, TP-045, TP-046 (AC17 is here, plan D19)
-- LastManagerTests: TP-010, TP-037–TP-040, TP-042
-- ProjectInvitationTests: TP-007, TP-028–TP-030, TP-043, TP-055 (invitation fields)
-- CredentialReachTests: TP-008, TP-009, TP-032–TP-035, TP-044, TP-055 (credential fields)
-- CompanyWideMemberTests: TP-011, TP-018, TP-026, TP-027, TP-031, TP-036, TP-056
-
-Deliverable: backend/tests/Tcms.IntegrationTests/Acceptance/TwoRoles/ holds acceptance tests for every
-API-observable criterion (AC1–AC14, AC16, AC17), each citing its AC<k> and TP- id, each red for its
-recorded reason: 501 not-implemented on the five stubbed operations; 500 where an existing endpoint
-still checks a retired key (it throws, plan D16); and for firstManagerId, which POST /projects accepts
-and ignores, the missing Manager grant. Behaviour that is simply not built yet is a fourth reason:
-a sole Manager's grant is revoked (204, or 400 on oneself), Manager is granted to a team (201), a
-second role answers 500 (B1), and GET /role-assignments answers [] to a Member.
-
-Read, in this order:
-1. CLAUDE.md ("Tenancy", "Test-harness rules", "Run the gates locally").
-2. The plan: §2, §3, §4, D5, D8, task Q1, and "Close-out — every task".
-3. docs/test-plans/034-two-project-roles.md — §7, §10 (your rows) and §12 (the defaults you assert).
-4. docs/specs/2026-12-12-two-project-roles-design.md: `## Acceptance criteria`, `## API surface`
-   (`### Endpoint map`, `### Validation & error contract`).
-5. backend/tests/Tcms.IntegrationTests/Harness/ (TcmsAppFactory, ApiClient, Seed); Identity/
-   RoleGrantEndpointTests.cs, ApiTokenEndpointTests.cs, UserInvitationEndpointTests.cs as patterns.
-
-Write: MemberReachTests (AC1, AC2, AC17), ManagerReachTests (AC3, AC4), LastManagerTests (AC6, AC7, with
-a concurrent demotion on two tasks), ProjectInvitationTests (AC5, AC14; new vs existing address compared
-field by field), CredentialReachTests (AC11, AC12, AC13), CompanyWideMemberTests (AC8, AC9, AC10, AC15,
-AC16). AC1/AC2 sample one endpoint per module (case edit, run close, document publish, report read,
-issue delete, backlog rank, release edit, time log; then settings write, member grant, audit read,
-release publish, time approval).
-
-Traps:
-- Use the existing NUnit harness in Tcms.IntegrationTests (D5); add no test project and no second HTTP
-  client.
-- `backend/` is the .NET tree after plan 033's rename; if it is still backend-dotnet/, use it and say
-  so under As built (plan §4).
-- A test red on 404, a compile error or a wrong URL is a wiring defect: fix it here.
-- Role ids: Role.ManagerId / Role.MemberId, in the harness RoleIds.Manager / RoleIds.Member (B1).
-- A grantee holds one direct role per project (two unique indexes, V16): a fixture that grants two
-  fails in setup.
-- The harness's `BothBackends` category compared .NET with Java during the port; nothing here runs
-  against Java.
-- AC11 and AC12 cases must pass at B3: issue their tokens through Seed or `/api-tokens`, never through
-  the CI-credential stubs. TP-008 uses those endpoints, so cite it as AC13.
-- AC16: the rule refuses the person who submitted (test plan §12 OQ4). Use one person as author and
-  submitter.
-- Assert test plan §12 OQ1 and OQ2 (plan D17). Of OQ3 assert only the sole Manager's 409 (D18).
-
-Not in Q1: UI tests (FE2); fixing what the tests find. From here, these tests are read-only to every
-later task except G1.
-
-Gate:
-  cd backend && dotnet build Tcms.slnx
-  dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Acceptance.TwoRoles."
-Every test must run and fail for its recorded reason; record the reasons under As built.
-
-Commit: `test(acceptance): two project roles, red on stubs and retired keys (034 Q1)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### B2 — check sites rewritten; the test repository modules green (be-dotnet, be)
 
@@ -1010,7 +972,8 @@ Read, in this order:
 1. CLAUDE.md ("Tenancy", "Backend", "Run the gates locally").
 2. The plan: §2 (the mapping and the rewrite rule), §4, D3, D8, task B2, and "Close-out — every task".
 3. docs/specs/2026-12-12-two-project-roles-design.md: `## Components` (the catalogue), E15.
-4. backend/tests/Tcms.IntegrationTests/Acceptance/TwoRoles/MemberReachTests.cs.
+4. backend/tests/Tcms.IntegrationTests/Acceptance/TwoRoles/MemberReachTests.cs and
+   MemberReachImportTests.cs.
 5. backend/tests/Tcms.ArchitectureTests/ModuleRules.cs, as the pattern for the new architecture test.
 
 Do:
@@ -1034,10 +997,12 @@ Left by B1 (its As built note):
 
 Traps:
 - Q1's tests are read-only. A test you believe wrong stays red as a dated D<n> with both readings.
+- Q1 ran your mapping on a throwaway copy: all 16 MemberReach tests (the import one included, which your
+  filter matches) pass with it. A red one is in your mapping.
 - `backend/` is the .NET tree after plan 033's rename (plan §4).
 - Warnings are errors; `dotnet test` takes one project per call.
-- The quarantine rule on case:create is code, not a key: leave it (B3 renames its key in the
-  ingestion path).
+- There is no quarantine rule on case:create, in ingestion or anywhere else (plan D20): build none and
+  invent no folder.
 
 Not in B2: the other modules' tests (B3); new behaviour (B4).
 
@@ -1080,12 +1045,14 @@ Do:
 - Identity tests on the Test Engineer → Test Lead delta (EffectiveRoleNamesTests,
   PermissionEvaluatorTests, RoleGrantEndpointTests) restate it as Member → Manager.
   ProjectMemberEndpointTests and the GET /roles tests assert the eight role names.
-- The quarantine rule in Repository's ingestion path: its key becomes the new one (plan §2).
+- ~~The quarantine rule in Repository's ingestion path: its key becomes the new one (plan §2).~~ → no
+  such rule exists (plan D20, 2026-12-20): build none. QuarantineRuleTests stays red.
 - Rewrite comments in these modules that name a retired role as current.
 
 Traps:
 - Q1's tests are read-only. A test you believe wrong stays red as a dated D<n> with both readings.
-- CredentialReachTests' AC13 cases stay red on 501 until B4: expected, do not stub around it.
+- CredentialReachTests' AC13 cases stay red on 501 until B4: expected, do not stub around it (13 tests).
+  Its other 8 pass under plan §2's mapping (Q1's check).
 - `backend/` is the .NET tree after plan 033's rename (plan §4).
 - A module with no unit-test project is skipped by the gate's loop: name it under As built.
 - Warnings are errors; `dotnet test` takes one project per call.
@@ -1120,7 +1087,7 @@ You are `be-dotnet`. Task B4 of docs/plans/034-two-project-roles.md: the grant r
 Manager, project invitations, the first Manager and project CI credentials.
 
 Deliverable: the five stubbed operations and firstManagerId behave as plan §3 states and none of the
-five is left on the contract stub table; every Q1 test passes; unit tests cover RoleGrantService's new
+five is left on the contract stub table; every Q1 test but QuarantineRuleTests (D20) passes; unit tests cover RoleGrantService's new
 branches, ProjectInviteService, ProjectCreateService's first-Manager path and the CI-credential service
 at ≥ 80% of branches.
 
@@ -1129,7 +1096,7 @@ Read, in this order:
 2. The plan: §3, §4, D8, D17, D18, task B4, and "Close-out — every task".
 3. docs/specs/2026-12-12-two-project-roles-design.md: `## API surface`, `## Error handling`,
    `## Data model`.
-4. backend/tests/Tcms.IntegrationTests/Acceptance/TwoRoles/ — all six classes.
+4. backend/tests/Tcms.IntegrationTests/Acceptance/TwoRoles/ — every class there, and Q1's As built.
 5. In backend/src/Tcms.Identity: RoleGrantService, MembershipInviteService, ApiTokenService and their
    endpoint classes; in backend/src/Tcms.Project: ProjectCreateService.
 
@@ -1176,6 +1143,11 @@ Traps:
 - A company-owned query in a scope with no company throws CompanyContextMissingException.
 - Problem bodies go through Tcms.Http's helpers; never write a status and a string by hand.
 - `backend/` is the .NET tree after plan 033's rename (plan §4).
+- The assertions behind Q1's 501s have never run: a failure after an operation lands may be the test's.
+  It still stays red, as a D<n>.
+- Q1's concurrency tests hold the project row `FOR UPDATE` and wait for both requests to queue behind it.
+  TwoManagersRemoveEachOtherAtOnce flips today; with the lock taken before the count it passed 10 of 10,
+  so a flip after your change means the lock is missing or late.
 
 Not in B4: screens (FE2); CLI and MCP verbs for these endpoints.
 
@@ -1417,6 +1389,8 @@ Traps:
   walk the local stack (`docker compose up --build`, `npm run dev`) and say which in As built. The
   compose project is `tcms` from any directory: its volumes are the main checkout's too.
 - The Definition of Done is test plan §11; its one allowed red is ExportTablesTests (033 D47).
+  QuarantineRuleTests is also red, under D20: leave it, invent no quarantine folder, and carry AC12's
+  clause and D21 into Status as not delivered.
 
 Not in G1: feature work and product documentation (DOC1).
 

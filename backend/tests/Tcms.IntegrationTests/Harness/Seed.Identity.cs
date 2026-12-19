@@ -239,6 +239,15 @@ public sealed partial class Seed
         return new SeededAccount(companyId, userId, email, string.Empty);
     }
 
+    /// <summary>Moves a token's expiry, so a test crosses it without moving the application's shared clock.</summary>
+    public Task ExpireApiTokenAsync(Guid companyId, Guid tokenId, DateTimeOffset expiresAt, CancellationToken cancellationToken) =>
+        InCompanyAsync(
+            companyId,
+            "UPDATE api_token SET expires_at = @expires WHERE id = @id",
+            cancellationToken,
+            ("id", tokenId),
+            ("expires", expiresAt));
+
     /// <summary>
     /// An API token written straight to <c>api_token</c> and <c>api_token_lookup</c> — for the states the issue
     /// endpoint cannot produce: an owner who is not the caller, an expiry in the past.

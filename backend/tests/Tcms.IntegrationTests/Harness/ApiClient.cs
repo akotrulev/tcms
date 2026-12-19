@@ -94,6 +94,10 @@ public sealed class ApiClient : IDisposable
 
     public RoleAssignmentClient RoleAssignments(string token) => new(this, token);
 
+    public ProjectInvitationClient ProjectInvitations(string token) => new(this, token);
+
+    public CiCredentialClient CiCredentials(string token) => new(this, token);
+
     public TeamClient Teams(string token) => new(this, token);
 
     public OrgChartClient OrgChart(string token) => new(this, token);
