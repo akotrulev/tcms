@@ -48,7 +48,12 @@ public sealed class ContractRouteTableTests
 
         var operational = RouteTable.Endpoints(app).SelectMany(RouteTable.Keys).Where(key => !IsUnderApiPrefix(key));
 
-        Assert.That(operational, Is.EquivalentTo(new[] { "GET /actuator/health", "HEAD /actuator/health" }));
+        Assert.That(operational, Is.EquivalentTo(new[]
+        {
+            "GET /actuator/health", "HEAD /actuator/health",
+            "GET /actuator/health/liveness", "HEAD /actuator/health/liveness",
+            "GET /actuator/health/readiness", "HEAD /actuator/health/readiness",
+        }));
     }
 
     [Test]

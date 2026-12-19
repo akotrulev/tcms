@@ -4,8 +4,9 @@ using Microsoft.Extensions.Diagnostics.HealthChecks;
 namespace Tcms.Server;
 
 /// <summary>
-/// <c>SELECT 1</c> over the <c>tcms_app</c> pool, so <c>/actuator/health</c> answers <c>DOWN</c> when the
-/// application cannot reach its database as the role it runs as. No company context: it reads no table.
+/// <c>SELECT 1</c> over the <c>tcms_app</c> pool, so <c>/actuator/health</c> and its readiness group answer
+/// <c>DOWN</c> when the application cannot reach its database as the role it runs as. No company context: it reads
+/// no table.
 /// </summary>
 public sealed class DatabaseHealthCheck(DbDataSource dataSource) : IHealthCheck
 {

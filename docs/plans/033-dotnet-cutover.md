@@ -10,8 +10,10 @@ tests and ships it, and an operator cuts an instance over with a clean wipe (025
 on a patched Java and 21 of 53 on the shipped one, red on .NET for their recorded reasons. B1 built (2026-12-19):
 `migrate-gherkin-source` is ported, its 30 acceptance tests are green on .NET. B2 built (2026-12-19): `seed-demo-data`
 seeds companies, people, teams and projects on .NET. B3 built (2026-12-19): the project, content and execution halves
-are ported and all 37 of Q1's seed cases are green; the image seeds a fresh compose database, exit `0`. Next: B4. Not
-verified: the seed's span and metric in the Grafana stack (O1's smoke), and the screens over the seeded data (W1).
+are ported and all 37 of Q1's seed cases are green; the image seeds a fresh compose database, exit `0`. B4 built
+(2026-12-19): the liveness and readiness groups and the `health` verb; Q1's `HealthGroupTests` are green on .NET.
+Next: O1. Not verified: the seed's span and metric in the Grafana stack (O1's smoke), the screens over the seeded data
+(W1), and the `health` verb inside the image (I1 adds the `HEALTHCHECK`).
 **For the user: no demo project has review turned on, in Java or .NET (D28, open question 3).** R1 landed on
 2026-12-16, outside this plan's queue (D19). **Open for the user: the shipped Java `seed-demo-data` fails on an empty
 database, and `POST /issues` with `agentEligible: true` answers `500` (D20, open question 2); it affects W1 and P1.**
@@ -712,6 +714,18 @@ floor over the files B4 touched. Do not run the unfiltered suite.
   gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
   wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
 - **Not in B4:** the image's `HEALTHCHECK` line (I1, after the rename).
+- **As built (2026-12-19):** `HealthEndpoint.MapTcmsHealth()` maps the three paths; the root has its own writer
+  (`WriteRootAsync`, `ActuatorRootHealth`), the groups keep `WriteAsync`; the database check is tagged
+  `HealthEndpoint.ReadinessTag` (`TcmsApp.cs`). `src/Tcms.Server/Verbs/HealthVerb.cs`, registered in `Program.cs`, so it
+  is now listed among the known verbs. Choices §5 did not fix: the verb uses no proxy and follows no redirect (a `3xx`
+  is exit `1`); any argument other than one `--url=<http|https url>`, a repeated one included, is exit `2`; the failure
+  line leaves out URL credentials. It builds no host, so it sends through an `HttpMessageInvoker`, not
+  `IHttpClientFactory`. `Tcms.Server.UnitTests` gained `HealthVerbTests`, the liveness/readiness split against a closed
+  database port (`HealthEndpointTests`), and the `Microsoft.Extensions.TimeProvider.Testing` reference. Proof: build 0
+  warnings, format clean, 260/260 unit, 78/78 of the gate's integration filter, 100% of branches (44/44) and 98.3% of
+  lines over the five `src/` files touched. Run by hand against the built server with no database: root and readiness
+  `503 DOWN`, liveness `200 UP`; `health` exit `1`, `health --url=…/liveness` `0`, a bad argument `2`, server stopped
+  `1`. Unverified: the verb inside the container (I1).
 
 ### O1 — Production telemetry: the backend side
 
@@ -1242,50 +1256,9 @@ touch. Every other task shares the .NET solution or a file with the task above i
 | — (H1) | the production cutover (§8) | **Aleksandar** | G1 | DOC1 | the user's time |
 | DOC2 | `docs` | `documenter` | H1, DOC1 | — | ~120k |
 
-R1 (2026-12-16, D19), Q1, B1, B2 and B3 (2026-12-19) have landed and their prompts are deleted; every prompt below is live. H1 is the user's and has no prompt.
+R1 (2026-12-16, D19), Q1, B1, B2, B3 and B4 (2026-12-19) have landed and their prompts are deleted; every prompt below is live. H1 is the user's and has no prompt.
 
 ---
-
-### B4 — The health groups and the `health` verb (be-dotnet, be)
-
-````
-Depends on: B3
-Agent: be-dotnet · Stack: be
-
-You are `be-dotnet`. Task B4 of docs/plans/033-dotnet-cutover.md: serve the liveness and readiness probe groups,
-and add the `health` verb the image's HEALTHCHECK will run.
-
-Read, in this order:
-1. CLAUDE.md, then docs/agent-context/be-dotnet.md ("Endpoints", "Operator verbs").
-2. Plan 033: §5 (the decided shape), D3, D4, task B4, and "Close-out — every task". Plan 025 D34.
-3. backend-dotnet/src/Tcms.Server/HealthEndpoint.cs, DatabaseHealthCheck.cs, OperatorVerbs.cs, Program.cs;
-   tests/Tcms.Server.UnitTests/ContractRouteTableTests.cs; Q1's tests/Tcms.IntegrationTests/Ops/HealthGroupTests.cs.
-
-Deliverable: Q1's HealthGroupTests pass on .NET. /actuator/health/liveness (no checks) and /readiness (the
-database) answer per §5; /actuator/health's body is {"status":"UP","groups":["liveness","readiness"]}. `health
-[--url=…]` exits 0 (200 + UP), 1 (anything else), 2 (usage); default URL
-http://127.0.0.1:<first ASPNETCORE_HTTP_PORTS port, else 8080>/actuator/health/readiness; 3-second timeout; no host
-built; no telemetry. Tcms.Server.UnitTests covers the verb with a stub HttpMessageHandler (UP, 503 DOWN, refused,
-timeout, unreadable body, bad --url). ContractRouteTableTests' outside-the-prefix test expects the six health keys.
-
-Traps:
-- Tag the database check `readiness`; liveness maps with a predicate that selects no check.
-- The verb must finish within the probe's 5 s timeout: keep its own at 3 s.
-- One line to stderr on failure, nothing on success.
-- The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the
-  gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
-  wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
-
-Gate (own tests): from backend-dotnet/, `dotnet build Tcms.slnx`, `dotnet format Tcms.slnx --verify-no-changes`,
-`dotnet test tests/Tcms.Server.UnitTests`, `dotnet test tests/Tcms.IntegrationTests --filter
-"FullyQualifiedName~.Ops.|FullyQualifiedName~SeedDemoData|FullyQualifiedName~MigrateGherkinSource"`, the coverage
-floor over the files B4 touched. Do not run the unfiltered suite.
-
-Not in B4: the Dockerfile HEALTHCHECK line (I1).
-
-Commit: `feat(dotnet): health probe groups and the health verb (033 B4)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### O1 — Production telemetry: the backend side (observability-engineer-dotnet, be)
 
@@ -1343,7 +1316,9 @@ Read, in this order:
    docs/agent-context/be-dotnet.md.
 2. Plan 033: D2, D15, task C1, and "Close-out — every task". Plan 025 D9, D15, D20, D23.
 3. backend-dotnet/src/Tcms.Server/ContractDocument.cs, ContractOperation.cs, RouteKey.cs;
-   tests/Tcms.Server.UnitTests/ContractRouteTableTests.cs and its .csproj (the openapi.yaml link).
+   tests/Tcms.Server.UnitTests/ContractRouteTableTests.cs and its .csproj (the openapi.yaml link). Its helper
+   RouteTable.cs is also used by ContractStubEndpointsTests and HealthEndpointTests (B4), which stay: do not move
+   it away from them.
 4. The Java, rule by rule: backend/src/test/java/com/tcms/contract/OpenApiContract.java,
    ContractConventionTest.java.
 
