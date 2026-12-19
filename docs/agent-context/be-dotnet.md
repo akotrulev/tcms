@@ -7,7 +7,7 @@
 `backend/Directory.Build.props` dcd495929003 · `backend/Directory.Packages.props` 70bbcec95f01
 
 Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-dotnet-backend-foundation.md`
-(§4, D5–D18) outrank it; so do `docs/plans/implemented/026-*.md` to `032-*.md` (their Decisions; 032's `Status:` holds 033's starting facts). **Since 033 I1 `backend/` is the .NET solution and the Java is deleted: read `backend-dotnet/` anywhere below as `backend/`** (compose services: `backend`, `migrate`, `operator`).
+(§4, D5–D18) outrank it; so do `docs/plans/implemented/026-*.md` to `032-*.md` (their Decisions; 032's `Status:` holds 033's starting facts). **Since 033 I1 `backend/` is the .NET solution and the Java is deleted** (compose services: `backend`, `migrate`, `operator`). 033 DOC1 rewrote the paths above the Session log; the log keeps the ones of its day. ~~Read `backend-dotnet/` anywhere below as `backend/`~~ → superseded 2026-12-19. A "Java" class or method named below is what the .NET code was ported from, not a file to open.
 
 ## Version lane
 - .NET SDK 10.0.405 pinned, `rollForward: latestFeature` (`backend/global.json`); TFM `net10.0`
@@ -47,7 +47,7 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   `EnterInstance` once), `CompanyContextMissingException`, `IOutbox`/`IDisplayKeys` (B5 implemented, see below),
   `AddTcmsTenancy()`, `services.RegisterModule(Assembly)`; `Persistence/`: `TcmsDbContext`, `TcmsMigrator`,
   `MigrationScriptOrder`, `CompanyConnectionInterceptor`, `TcmsConnectionStrings` + `ConnectionStringValidator`,
-  `TcmsModelCacheKeyFactory`. `backend-dotnet/db/migrations/V1…V15` = the Java Flyway files verbatim.
+  `TcmsModelCacheKeyFactory`. `backend/db/migrations/V1…V15` = the Java Flyway files verbatim.
 - Tenancy B5 (plan D36): references `Tcms.Http` + the ASP.NET shared framework (Http must never reference back).
   `Outbox/` types are in namespace `Tcms.Tenancy` (`Outbox`, `OutboxLedger`, `OutboxDispatcher`,
   `OutboxDispatcherService` hosted, `OutboxOptions` ← `Tcms:Outbox` + `OutboxOptionsValidator` ValidateOnStart,
@@ -484,7 +484,7 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
 - `invoice_line` rows of one issue share `created_at`; read them `created_at, id` (032 D23).
 - A number in a refusal sentence is written as a literal: interpolating a `decimal` follows the machine's culture.
 - A `TestCase` mutation run with a constant `false` condition needs `-p:TreatWarningsAsErrors=false` (CS0162).
-- Java parity without touching the dev data: `COMPOSE_PROJECT_NAME=tcms-<task> docker compose up -d --build --wait`
+- Compose without touching the dev data: `COMPOSE_PROJECT_NAME=tcms-<task> docker compose up -d --build --wait`
   (needs `.env`; ports 5432/8080/8081 free), then `down -v` under the same name (032 B4).
 - Coverage over unit + integration: pass `-- DataCollectionRunSettings.DataCollectors.DataCollector.Configuration.Format=opencover`
   to both `dotnet test --collect` runs, or the reportgenerator merge loses branches.
@@ -492,11 +492,12 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   `decimal`'s range) is the one rounding. `Math.Round`/`decimal.Round` without a mode are banned everywhere. The
   analyzer cannot ban the `(decimal)double` cast (no operator method on a built-in conversion), so
   `Tcms.ArchitectureTests/DecimalCastTests` refuses it in the four modules' source.
-- A Java-parity check for pure code: `javac` the Java sources plus a `main` into a temp dir (Spring/Jackson jars from
-  `~/.gradle/caches`), render the same input on both sides, `cmp` (031 B6).
+- ~~A Java-parity check for pure code: `javac` the Java sources plus a `main` and `cmp` the two renders (031 B6)~~ →
+  superseded 2026-12-19: there are no Java sources.
 - `tools/Tcms.ContractGen` (console); `tools/Tcms.Scaffold` + `tools/scaffold.sh` (B4, below); tests: `Tcms.ContractGen.Tests`, `Tcms.ArchitectureTests`,
   `Tcms.Http.UnitTests`, `Tcms.Server.UnitTests`, `Tcms.Tenancy.UnitTests`, `Tcms.Storage.UnitTests` (B6).
-- `backend-dotnet/port/` and `scripts/dotnet-port/` belong to T1 (`tooling-engineer`).
+- ~~`backend-dotnet/port/` and `scripts/dotnet-port/` belong to T1 (`tooling-engineer`)~~ → superseded 2026-12-19: the tools
+  are deleted and the tables frozen in `docs/dotnet-port/` (033 D6).
 
 - Plan 033 C1, `tests/Tcms.ContractTests` (Docker-free, ~6 s, references `Tcms.Server`; `openapi.yaml` linked into its
   output): the contract against itself and the server. `ContractRouteTableTests` lives here now (`RouteTable.cs` is
@@ -602,6 +603,7 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   scaffolding a table means editing it. `scaffold.sh` under zsh: pass tables as separate words (`${=var}`), not one string.
 
 ## Known unknowns
+- Counts "on Java", `BothBackends` and `DotnetOnly` below record gates run before 033 I1 and Q2; there is one target now.
 - `ModuleStructureTests`' undeclared-module example is `Tcms.Unlisted` (032 D27): a module of that name would redden it.
 - 032 G1 gate facts: coverage base `b026a6d0` (168 hand-written files; 6 unit + 1 integration OpenCover, 90.6%
   branches). `.Crm.|.Time.|.Staffing.|.Billing.` is 307 on .NET (~8 s) and 272 `BothBackends` on Java. No Java social env
@@ -618,7 +620,7 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   `Tcms:Auth:Jwt:Secret` (≥ 32 chars, not `?`/`-`-prefixed): the host fails `ValidateOnStart` without it.
 - The shared integration host runs default limits on a frozen clock: the public-route global bucket (60) and the
   failed-sign-in ceiling (20) never refill (plan 026 D29); the whole 904-test run met no `429` (G1).
-- A test host must also supply `Tcms:Auth:ProviderSecretKey` (base64, 32 bytes) since B4. `compose.yaml`'s `backend-dotnet`
+- A test host must also supply `Tcms:Auth:ProviderSecretKey` (base64, 32 bytes) since B4. `compose.yaml`'s `backend`
   maps it from `TCMS_IDENTITY_SECRET_KEY` and the JWT secret from `TCMS_JWT_SECRET` (026 G1).
 - Integration harness: RestSharp 114 follows redirects itself, past `AllowAutoRedirect`; `ApiClient.ForDotnet` sets
   `FollowRedirects = false` (plan 026 D33). Unit-testing outbound HTTP: a handler-level double that is also the
@@ -631,9 +633,9 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   --results-directory TestResults/<run>`, then one `reportgenerator` over all seven cobertura files with
   `-filefilters` = `+*<path>` per file (`;`-joined). `tools/Tcms.Scaffold` is loaded by no test: `TcmsPluralizer` is
   proven by re-running `tools/scaffold.sh` and seeing a clean `git status`.
-- Java target: `cp .env.example .env`; `docker compose up -d --build` (project name `tcms`, volumes `tcms_pgdata`,
-  `tcms_tcmsblobs` — shared by name with every checkout, so check `docker volume inspect` dates before `down -v`);
-  `--profile dotnet up` also starts the default services.
+- ~~Java target: `docker compose up -d --build`, with .NET under `--profile dotnet`~~ → superseded 2026-12-19: the default
+  stack is .NET. It names the project `tcms` (volumes `tcms_pgdata`, `tcms_tcmsblobs`), shared by name with every
+  checkout, so check `docker volume inspect` dates before `down -v`.
 - Coverage for Tenancy merges the unit and the filtered integration run; exclude the `[GeneratedRegex]` class
   (`-classfilters:"-System.Text.RegularExpressions.Generated*"`).
 - MailKit's `SecureSocketOptions.Auto` upgrades onto any advertised STARTTLS. GreenMail advertises it with a private
@@ -654,9 +656,8 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   `GetBaseException()`.
 - .NET 10 `BackgroundService.StartAsync` runs `ExecuteAsync` off-thread: await `ExecuteTask.WaitAsync(timeout)`,
   never assume it completed synchronously.
-- Gate runs (026 G1): the unit projects run in parallel after one build (`--no-build`, one output folder each). For a Java
-  run beside a coverage run, copy `bin/Debug/net10.0` to `bin/JavaRun` and `dotnet test` that dll: coverlet rewrites the
-  DLLs in place. Java 603 tests ~55 s, .NET 904 ~1 min.
+- Gate runs (026 G1): the unit projects run in parallel after one build (`--no-build`, one output folder each).
+  ~~A Java run beside a coverage run needs a copy of `bin/`~~ → superseded 2026-12-19.
 - `tcms.job.company.failed` is emitted by no integration test: run the image with `OTEL_EXPORTER_OTLP_ENDPOINT` and
   `tcms_app`'s `outbox` rights revoked for over a minute (`OutboxDispatcherService.InitialDelay`), plan 026 D53.
 - Verbs from the image (033 D49): `docker compose run --rm operator <verb>` for the four that write as the owner,
@@ -665,7 +666,7 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   `PublicRouteLimitMiddleware` puts `PublicRoute`'s templated path into the server span's `url.path`. A new route with a
   secret in its path belongs in `PublicRoute.Of`. The instrumentation already redacts query values in spans.
 - 033 G1 gate facts: 22 Docker-free projects 4,668 tests (~3 min one at a time), integration 4,124 (~6 min, one red:
-  `ExportTablesTests`, 033 D47). Coverage base `c02569c3^` over `backend-dotnet/src backend/src` with `-l0 -M`
+  `ExportTablesTests`, 033 D47). Coverage base `c02569c3^` over `backend-dotnet/src backend/src` (the old and new folder, because the range spans the rename) with `-l0 -M`
   (234 files), merged with reportgenerator from the unit and integration cobertura files. `npm install` under npm 10
   strips `libc` fields from both lockfiles: restore them.
 
@@ -676,13 +677,13 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
 
 - A Q2 list/search test never seeds `case_health` flags: a case-health read with data is proven by Q7's tests (green since B8); `Seed.CaseHealthResultAsync` writes the last-result columns only.
 - Coverage of an in-process integration run: the cobertura file had zero hits for every `src` assembly on one run and full hits on the next (same command). Re-run it before believing 0%; check the `hits` sum per package.
-- Plan 027 G1 gate facts: a plan's coverage set is `git diff --name-only <merge of the PREVIOUS plan> HEAD -- backend-dotnet/src` minus `*.g.cs` and files headed "Scaffolded by tools/scaffold.sh"
+- Plan 027 G1 gate facts: a plan's coverage set is `git diff --name-only <merge of the PREVIOUS plan> HEAD -- backend/src` minus `*.g.cs` and files headed "Scaffolded by tools/scaffold.sh"
   (a plan file's own first commit predates the plans before it: 027's literal command listed 026's 376 files, D30). The filter list is built with a `while read` loop writing `+*src/Tcms.X/…;`
   (reportgenerator, `-classfilters:"-System.Text.RegularExpressions.Generated*"`); nine cobertura files merge (seven unit projects + `.Repository.` + `.Project.Review` integration runs, `--no-build`).
 - `Awaits-*` results at 028's filing: 029 = 14, 030 = 4, 031 = 12, every other plan 0; count with `--filter "TestCategory=Awaits-0NN" --list-tests 2>/dev/null | grep -c '^    '` (no match still prints a header line). `stubbed 202 of 310` prints from
   `ContractRouteTableTests.Should_AccountForEveryOperation…` (`--logger "console;verbosity=detailed"`).
 - Telemetry smoke (G1): run the filtered `.Repository.` integration set under `OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4317`, wait ~15 s, find a trace with
-  `curl -G $G/tempo/api/search --data-urlencode 'q={name="repository.case.write"}'`, then `SMOKE_SPANS="<all spans>" deploy/local/smoke.sh <id> <metrics…>`. The Java `compose` run created
+  `curl -G $G/tempo/api/search --data-urlencode 'q={name="repository.case.write"}'`, then `SMOKE_SPANS="<all spans>" deploy/local/smoke.sh <id> <metrics…>`. ~~The Java~~ A `compose` run creates
   `tcms_pgdata`/`tcms_tcmsblobs` (check `docker volume ls | grep ^tcms` first; a run that finds none created them and may `down -v`).
 
 - A `Tcms.IntegrationTests` run once failed two fixtures' `OneTimeSetUp` with "The migrator failed … operation has timed out"
@@ -700,7 +701,7 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
 - A warm rollup has no committed test until 031: to check `RollupFacts`, temporarily bind `Harness/ReportingRollupBinding` to
   the Java `reporting/ExecutionSource` statements through `ExecuteSqlRawAsync` (double the braces), run `RollupAgreement`
   (12/12 at B7), restore the file.
-- 028 G1 gate facts: the coverage set is `git diff --name-only --diff-filter=d b53dc0cd HEAD -- backend-dotnet/src` minus `*.g.cs` and scaffolded files (166), merged from the Execution and Server unit runs and the two filtered integration runs.
+- 028 G1 gate facts: the coverage set is `git diff --name-only --diff-filter=d b53dc0cd HEAD -- backend/src` minus `*.g.cs` and scaffolded files (166), merged from the Execution and Server unit runs and the two filtered integration runs.
   The telemetry smoke needs no `RunScheduleJob` run: `RunScheduleFiringTests` emit both schedule signals. `deploy/local/smoke.sh span:execution.run.create <metrics…>` needs no trace id.
 
 - ReportGenerator merging two **Cobertura** files takes each line's larger branch count, not the union (031 B2 read 75%
@@ -710,8 +711,8 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   runs inside that class's static initialiser and poisons the type for every later test.
 
 - 029 G1 gate facts: coverage base `dc8cdae7` (175 files; 14 unit + 1 integration cobertura). A whole `.NET` integration
-  run is 3,109 tests in ~2.6 min, the Java `BothBackends` run 2,495 in 5–7 min. **The Java containers need
-  `TCMS_SOCIAL_GITHUB_CLIENT_ID=gh-client TCMS_SOCIAL_GITHUB_CLIENT_SECRET=gh-secret`** (026 D14). The one standing red
+  run is 3,109 tests in ~2.6 min, the Java `BothBackends` run 2,495 in 5–7 min. ~~The Java containers need
+  `TCMS_SOCIAL_GITHUB_CLIENT_ID` and `_SECRET`~~ → superseded 2026-12-19 (026 D14). The one standing red
   is 026 D47's `ExportTablesTests` (029 D38).
 - A custom `role` row makes every role list and grant answer 500 (the name is parsed into the closed `RoleName`); a
   fixture adding one is `[NonParallelizable]` (029 D37). Instance grants `Seed` writes are stamped `epoch` and left out

@@ -29,6 +29,8 @@ Written 2026-12-16 by plan 025 I1; rewritten 2026-12-19 by plan 033 I1, updated 
   `Tcms:Auth:ProviderSecretKey`, `Tcms:Integration:SecretKey`.
 - Traps: an **empty** `Tcms:Auth:Social:Gitlab:BaseUrl` is refused at start (default it to `https://gitlab.com`);
   `Tcms:Mail` has `Host` and `Port` only — no SMTP AUTH or STARTTLS (026 D37, 033 D52).
+- Logs: `Microsoft.AspNetCore` is held at `Warning`, so there is no per-request line (a URL can be a credential,
+  033 D59); read requests from traces. OTLP export only when `OTEL_EXPORTER_OTLP_ENDPOINT` is non-empty.
 
 ## Commands
 

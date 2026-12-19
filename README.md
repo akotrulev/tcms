@@ -1,7 +1,8 @@
 # TCMS
 
-A self-hosted, Java test case management system serving **multiple client companies from one
-instance**. One deployable: Spring Boot REST API + React SPA.
+A self-hosted test case management system serving **multiple client companies from one
+instance**. One deployable: an ASP.NET Core REST API (.NET 10) + React SPA. ~~A Java system on Spring
+Boot.~~ → superseded 2026-12-19: ported to .NET (plan 033).
 
 Not a test runner (it ingests results), not a defect tracker (it links out), not public multi-tenant
 SaaS (companies are provisioned by an operator script).
@@ -13,7 +14,7 @@ suites. "Payments" is a Feature or a suite, never a project.
 
 | | |
 |---|---|
-| Agent orientation, read first | `docs/agent-context/be-java.md`, `docs/agent-context/fe-react.md` |
+| Agent orientation, read first | `docs/agent-context/be-dotnet.md`, `docs/agent-context/fe-react.md` |
 | Session handoff (index + `docs/handoff/NN-slug.md`) | `docs/HANDOFF.md` |
 | Build/run instructions and conventions | `CLAUDE.md` |
 | Permissions, roles, grants — **authoritative** | `docs/specs/2026-07-30-tcms-roles-permissions-naming.md` |
@@ -21,8 +22,9 @@ suites. "Payments" is a Feature or a suite, never a project.
 | Entity design; §0.1 is the `company_id` rule | `docs/specs/2026-07-30-tcms-erd.md` |
 | Master design doc (§6a–§6v, milestones) | `docs/plans/2026-07-30-tcms-high-level-plan.md` |
 
-Backend: `cd backend && ./gradlew build` (needs Docker — every test boots Postgres 17 via
-Testcontainers). Frontend: `cd frontend && npm run build`. Local stack: `docker compose up --build`
+Backend: `cd backend && dotnet build Tcms.slnx && dotnet test Tcms.slnx` (.NET 10 SDK; the
+integration tests need Docker and boot Postgres 17 via Testcontainers). Frontend:
+`cd frontend && npm run build`. Local stack: `cp .env.example .env`, then `docker compose up --build`
 from the repo root. Details and the traps in `CLAUDE.md`.
 
 ---

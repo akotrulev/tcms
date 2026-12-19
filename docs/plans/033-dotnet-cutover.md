@@ -11,15 +11,16 @@ backend is `backend/`, the Java is deleted, compose runs .NET on 8080, and CI, t
 deploy files name it.** G1 results (its As built): 4,668 Docker-free tests and 4,123 of 4,124 integration tests pass;
 frontend 3,222 and packages 650 tests pass; 86.3% of branches over the plan's code; the telemetry smoke passes. G1
 fixed one defect of the port: invitation tokens and OAuth codes reached the logs and spans (D59). **One test stays red
-for the user to decide (D47, D60, `ExportTablesTests`)**; it reddens `tests.yml` and the public copy's CI. Next: DOC1,
-and H1 (the user's).
+for the user to decide (D47, D60, `ExportTablesTests`)**; it reddens `tests.yml` and the public copy's CI. DOC1 (2026-12-19) moved
+`CLAUDE.md`, the two specs, the agent-context files and `README.md` to the .NET backend, re-anchored `public.patch`
+and lifted plan 024's pause. Next: H1 (the user's), then DOC2.
 Built and unverified: no workflow or deploy path has run on a runner or a box; export from a deployed backend;
 forwarded headers behind the real proxy (D44); mail to a real relay; what W1 left unwalked.
 
 **H1 starts from here.**
 
 1. **Commits to push.** `origin/master` is `90fe2792`. Local `master` (`a06e64b7`, 025–032) is 138 commits ahead of
-   it, and this plan's branch `plan-queue/033-dotnet-cutover-6ee401` adds 14 more plus G1's own. Merge the branch into
+   it, and this plan's branch `plan-queue/033-dotnet-cutover-6ee401` adds 14 more plus G1's and DOC1's. Merge the branch into
    `master`; the push is `origin/master..master`, a fast-forward. **Push nothing before step 2.**
 2. **Wipe the lab first** (D11): §1 of `deploy/README.md`, "Cutting an instance over to the .NET backend". `ci.yml`
    delivers every push of `master` to the lab, and `migrate` cannot run over a database the Java built.
@@ -41,7 +42,7 @@ forwarded headers behind the real proxy (D44); mail to a real relay; what W1 lef
 **For the user: no demo project has review turned on, in Java or .NET (D28, open question 3).** The Java seed defects
 of D20 went with the Java. R1 landed on 2026-12-16, outside this plan's queue (D19).
 Precondition met: plan 032 is filed, and all 310 contract operations are ported (026 70, 027 38, 028 38, 029 48,
-030 48, 031 12, 032 56). Plan 024 stays paused until DOC1 lifts the pause (D12). Nothing here is metered; H1, the
+030 48, 031 12, 032 56). DOC1 lifted plan 024's pause (D12). Nothing here is metered; H1, the
 production dispatch, is the user's.
 
 **Mode:** EXISTING — the Java backend at `1564e33d` and its tests are the behaviour authority (025 §2) until
@@ -732,6 +733,14 @@ No box has run the .NET backend, so nothing leaked from a deployment.
 ask. The test is unedited and red. The fix on offer is still 026 D47's: `.Distinct()` on the reasons in the last
 assertion of `ExportTablesTests.Should_WalkOrExcludeEveryTableAndNeverBoth_When_ACompanyIsExported`. Until then
 `tests.yml` and the public copy's `backend` job are red.
+
+**D61 (2026-12-19) — Three places where DOC1's prompt did not fit (DOC1).** (1) The gate asks for the documenter's doc
+lint over the touched documents. It lints guides and delivery notes, and DOC1 touches neither. Reading 1, shape the
+documents to pass it: rejected, `CLAUDE.md` is not a user guide. Reading 2, **chosen**: run, reported, not counted as
+a gate. (2) The prompt puts a re-anchored `public.patch` in a follow-up commit. DOC1 runs under Plan Queue, which
+commits for it: the patch lands in the same commit, which also keeps every commit publishable. (3) "Six agent-context
+files" say the same: `be-planner.md`'s Java seam table is kept under a struck heading, not re-derived in .NET.
+Rewriting it is that agent's next orientation run.
 
 ## Open questions
 
@@ -1708,6 +1717,26 @@ commit, `scripts/publish-public/publish.sh --out "$SCRATCH/tcms-public"` exits `
   longer applies, re-anchor that hunk on the new text with the same public edits, in a follow-up commit.
 - **Not in DOC1:** `docs/features.md`, `deploy/README.md`, `docs/business-model/`, the delivery note (DOC2, after
   H1).
+- **As built (2026-12-19):**
+  - **Documents:** `CLAUDE.md` (every item of the deliverable; superseded statements struck through),
+    `docs/specs/tenancy-invariants.md`, `parallel-work-rules.md`, `README.md`'s backend lines (the matrix untouched),
+    the six agent-context files, and 024's `Status:` ("Resumed (033 G1, 2026-12-19)", and its "not ported yet"
+    sentence struck). New: `docs/agent-context/documenter.md`.
+  - **From the code, differing from the task's wording:** 15 migrations (`V1`–`V15`). The image takes eight verbs
+    (the Java's six, `migrate`, `health`). DbUp runs a late, lower-numbered script where Flyway refused it, so
+    `parallel-work-rules.md` says so (the no-checksum half of that rests on DbUp's journal, not on a run here).
+    `tcms_seed_project_defaults` has a second caller, `ProjectWriteService`, against the old "only provisioning".
+  - **`public.patch`** re-anchored on the new `CLAUDE.md` with the same public edits; `publish.sh --out` from a scratch
+    clone whose `master` holds these files: exit 0, gitleaks 16.
+  - **Gate:** `matrixCopies` and `citedFiles` 6/6. The doc lint over the touched documents exits 1 and proves nothing:
+    it is the guide linter, and every finding is a guide-shape rule (D61). `--dir docs/agent-context`: `no-guides`.
+  - **Not verified:** no `dotnet`, compose or CI command in the new text was run by this task; each was read from the
+    code, `compose.yaml` and the workflows.
+  - **Seen, not fixed:** `README.md` still points at `docs/handoff/` and
+    `docs/plans/2026-07-30-tcms-high-level-plan.md`, which are not on disk. `be-planner.md`'s seam table still names
+    Java files, under a struck heading that says to map them through `docs/dotnet-port/ledger.tsv`.
+  - **No commit by this task:** Plan Queue commits, with the prompt's message
+    `docs: CLAUDE.md, specs and agent context describe the .NET backend (033 DOC1)`.
 
 ### H1 — The production cutover
 
@@ -1810,74 +1839,9 @@ touch. Every other task shares the .NET solution or a file with the task above i
 | — (H1) | the production cutover (§8) | **Aleksandar** | G1 | DOC1 | the user's time |
 | DOC2 | `docs` | `documenter` | H1, DOC1 | — | ~120k |
 
-R1 (2026-12-16, D19), Q1, B1, B2, B3, B4, O1, C1, C2, W1, P1, Q2, I1, S1, I3, S2, I2 and G1 (2026-12-19) have landed and their prompts are deleted; every prompt below is live. H1 is the user's and has no prompt.
+R1 (2026-12-16, D19), Q1, B1, B2, B3, B4, O1, C1, C2, W1, P1, Q2, I1, S1, I3, S2, I2, G1 and DOC1 (2026-12-19) have landed and their prompts are deleted; every prompt below is live. H1 is the user's and has no prompt.
 
 ---
-
-### DOC1 — The repository's own documents describe the .NET backend (documenter, docs)
-
-````
-Depends on: G1, R1
-Agent: documenter · Stack: docs
-
-You are `documenter`. Task DOC1 of docs/plans/033-dotnet-cutover.md: make CLAUDE.md, the specs and the
-agent-context files describe the .NET backend that now runs, from the code at HEAD, and lift plan 024's pause.
-
-Read, in this order:
-1. CLAUDE.md (whole: it is the main subject).
-2. Plan 033: §4, §5, §6, D3–D10, D12, task DOC1, every As built (leads, not evidence), and
-   "Close-out — every task".
-3. The code each claim rests on: backend/src/Tcms.Server/TcmsApp.cs, Program.cs, OperatorVerbs.cs,
-   HealthEndpoint.cs, MigrateVerb.cs; backend/src/Tcms.Tenancy/Persistence/CompanyConnectionInterceptor.cs,
-   TcmsDbContext.cs; backend/tests/Tcms.ArchitectureTests/ModuleRules.cs; `ls backend/db/migrations`;
-   compose.yaml; .github/workflows/ci.yml, tests.yml.
-4. docs/specs/tenancy-invariants.md, docs/specs/parallel-work-rules.md, docs/agent-context/be-dotnet.md,
-   qa-api-dotnet.md, devops-engineer.md, tooling-engineer.md, be-planner.md, data-architect.md; README.md.
-
-Deliverable: CLAUDE.md describes the .NET backend:
-- What this is: ASP.NET Core + React.
-- Authoritative documents: three generated contract copies, the third at backend/src/Tcms.Http/Contract/.
-- Commands: the backend/ block with dotnet, migrate, health and the six verbs of the Java's OperatorCommands.java
-  (provision-company, issue-invitation, grant-instance-admin, export-company, migrate-gherkin-source,
-  seed-demo-data).
-- CI: D8.
-- Harness rules: Out-of-source inputs retired with Gradle's cache; the cited-files corpus is backend/{src,tests,tools}.
-- Tenancy: the DI-scoped context, CompanyConnectionInterceptor, and the @Transactional trap replaced by
-  CompanyContextMissingException.
-- Backend: projects per module, ModuleRules, DbUp as tcms_owner with the real V count, SchemaModelTests,
-  warnings as errors.
-- Working agreement: the ${VAR:?} trap for .NET configuration.
-- Plugin skills: the Java gone.
-- Lane B ports.
-Every superseded statement is struck through with "→ superseded". The two specs, the six agent-context files and
-README.md agree. 024's pause line becomes "Resumed (033 G1, <date>)".
-
-Traps:
-- Every claim from the code at HEAD; "There is exactly one migration" is stale (count the files).
-- public.patch carries a CLAUDE.md hunk, covering the `shanks-runner-details.md` row, the struck shanks paragraph
-  under "Run the gates locally", "What CI does and does not run" and "Push after each lane". `publish.sh` builds
-  local `master` (D58): after your commit, `git clone -q --no-local --branch "$(git rev-parse --abbrev-ref HEAD)" .
-  "$SCRATCH/src" && git -C "$SCRATCH/src" branch -f master HEAD`, then run that clone's
-  `scripts/publish-public/publish.sh --out "$SCRATCH/tcms-public"` (on `master`, run it in place). If the patch no
-  longer applies, re-anchor the hunk with the same public edits in a follow-up commit.
-- CI as built (I2): `ci.yml`'s `backend` is build, `dotnet format --verify-no-changes` and every Docker-free test
-  project, gating `lab` and `public`; `tests.yml`'s `backend` is the whole solution nightly.
-- README.md is compared with the roles spec by packages' matrixCopies test: keep the matrix untouched.
-- From I1: the four owner verbs run as `docker compose run --rm operator <verb>`, the rest on `backend` (D49). A
-  `pgdata` volume Java created needs `docker compose down -v`. The other agent-context files still say
-  `backend-dotnet/`.
-- From G1: ASP.NET Core logs at `Warning`, so there is no per-request log line, and a public route's secret is templated
-  in the server span (D59; `TcmsApp.cs`, `PublicRouteLimitMiddleware.cs`). `be-dotnet.md`'s header says `backend/`
-  since G1, and most of its body still says `backend-dotnet/`. `ExportTablesTests` is still red (D60).
-
-Gate (own tests): the documenter's doc lint over the documents you touched; `cd packages/client && npx vitest run
-src/test/matrixCopies.test.ts src/test/citedFiles.test.ts`; after the commit, publish.sh --out exits 0.
-
-Not in DOC1: docs/features.md, deploy/README.md, docs/business-model/, the delivery note (DOC2, after H1).
-
-Commit: `docs: CLAUDE.md, specs and agent context describe the .NET backend (033 DOC1)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### DOC2 — Operators' documents and the delivery note (documenter, docs)
 

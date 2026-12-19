@@ -200,7 +200,7 @@ Trust this as a lead, not evidence; `CLAUDE.md`, `docs/specs/openapi.yaml` and
   `uv run scripts/dotnet-port/check.py [--module a,b] [--strict]`. No Docker, no backend; ~3 s.
 - `uv run --with pytest` gives pytest only, so `conftest.py` `uv pip install --target`s the pins into
   `$TMPDIR/tcms-dotnet-port-deps-<hash>` and puts it on `sys.path`. Needs `uv` on PATH.
-- Outputs in `backend-dotnet/port/`: three generated TSVs (overwritten) and `ledger.tsv`
+- Outputs in `docs/dotnet-port/` (~~`backend-dotnet/port/`~~ → moved 2026-12-19, frozen): three generated TSVs (overwritten) and `ledger.tsv`
   (hand-kept; `inventory.py` only appends, byte-preserving). Columns and rules: `scripts/dotnet-port/README.md`.
 - Measured at T1 (`b3f89e4e` + T1): 2,972 types (main 2,108 · test 864); 310/310 operations map to
   exactly one Java method, 0 `java_only`; 292 queries; only **96** records match a schema by exact

@@ -3,16 +3,17 @@
 
 **Last verified:** 2026-12-19 (033 Q2)
 **Baseline commit:** `ff0d4f9e` (033 P1; Q2's work sits uncommitted on top; the queue commits it)
-**Fingerprints (sha256, first 12):** `backend-dotnet/global.json` d0f5d4db736c ·
-`backend-dotnet/Directory.Build.props` dcd495929003 · `backend-dotnet/Directory.Packages.props` cca94558cdf8 (src packages only since 026; the test lane above is unchanged) ·
-`backend-dotnet/tests/Tcms.IntegrationTests/Tcms.IntegrationTests.csproj` 96a729c2ca42 (030 Q1 links `src/**/*.cs` under `repo/`)
+**Fingerprints (sha256, first 12):** `backend/global.json` d0f5d4db736c ·
+`backend/Directory.Build.props` dcd495929003 · `backend/Directory.Packages.props` 70bbcec95f01 (taken 2026-12-19, 033 DOC1) ·
+`backend/tests/Tcms.IntegrationTests/Tcms.IntegrationTests.csproj` 5e4716291258 (030 Q1 links `src/**/*.cs` under `repo/`)
 
 Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-dotnet-backend-foundation.md`
 (§5, D10, D17, D30–D35, Q1's and Q2's As built) and `docs/plans/implemented/026-dotnet-port-identity-and-access.md` (D12–D17,
-Q1–Q3's As built) and `docs/plans/implemented/027-dotnet-port-test-repository.md` (Q1–Q7's As built, D13–D22) and `docs/plans/implemented/028-dotnet-port-execution.md` (B1's, Q1's–Q5's As built) and `docs/plans/029-dotnet-port-documentation-and-integrations.md` (D9–D21, B1's and Q1–Q3's As built) and `docs/plans/030-dotnet-port-tracker-and-work.md` (D9–D20, B1's, Q1's–Q3's As built) and `docs/plans/031-dotnet-port-reporting.md` (D9–D19, B1's and Q1–Q3's As built) and `docs/plans/033-dotnet-cutover.md` (D5, D47, D48, Q1's and Q2's As built) outrank it. `backend/` is the Java backend — read it, never edit it.
+Q1–Q3's As built) and `docs/plans/implemented/027-dotnet-port-test-repository.md` (Q1–Q7's As built, D13–D22) and `docs/plans/implemented/028-dotnet-port-execution.md` (B1's, Q1's–Q5's As built) and `docs/plans/implemented/029-dotnet-port-documentation-and-integrations.md` (D9–D21, B1's and Q1–Q3's As built) and `docs/plans/implemented/030-dotnet-port-tracker-and-work.md` (D9–D20, B1's, Q1's–Q3's As built) and `docs/plans/implemented/031-dotnet-port-reporting.md` (D9–D19, B1's and Q1–Q3's As built) and `docs/plans/033-dotnet-cutover.md` (D5, D47, D48, Q1's and Q2's As built) outrank it. `backend/` is the .NET solution (033 I1). ~~`backend/` is the Java backend — read it, never edit it~~ →
+superseded 2026-12-19: the Java is deleted.
 
 ## Version lane
-- `net10.0`, SDK 10.0.405 (`backend-dotnet/global.json`); central package management, warnings are errors,
+- `net10.0`, SDK 10.0.405 (`backend/global.json`); central package management, warnings are errors,
   `var` is the house style (the codebase wins over api.md's "explicit types").
 - NUnit 4.6.1 (no Allure anywhere in the solution), RestSharp 114.1.0, Testcontainers.PostgreSql 4.17.0
   (`new PostgreSqlBuilder("postgres:17")`, `WithResourceMapping(bytes, FilePath.Of(path))`),
@@ -26,7 +27,7 @@ Q1–Q3's As built) and `docs/plans/implemented/027-dotnet-port-test-repository.
 - Expected exceptions: `Assert.ThrowsAsync<T>` (exact) / `Assert.CatchAsync<T>` (derived), outside `Assert.Multiple`
   (inside it a failed one returns null).
 
-## Run (from `backend-dotnet/`)
+## Run (from `backend/`)
 - One target since 033 Q2: the in-process host over a Testcontainers Postgres 17. No target variable, no categories on
   fixtures; only `ReviewSubjectRows` still sets per-row `Awaits-0NN` categories where a row names one.
 - `dotnet test tests/Tcms.IntegrationTests` (Docker): 4,124 tests in ~5½ min; 4,123 pass. The one red is
