@@ -2015,8 +2015,8 @@ com.tcms.tracker.imports.ImportRunStatus	tracker	pending
 com.tcms.tracker.imports.ImportRunSummaryView	tracker	pending		
 com.tcms.tracker.imports.ImportRunView	tracker	pending		
 com.tcms.tracker.imports.ImportSites	tracker	pending		
-com.tcms.tracker.imports.ImportSource	tracker	pending		
-com.tcms.tracker.imports.ImportSourceUnavailableException	tracker	pending		
+com.tcms.tracker.imports.ImportSource	tracker	ported	Tcms.Tracker.Imports.IImportSource	030 Q3
+com.tcms.tracker.imports.ImportSourceUnavailableException	tracker	ported	Tcms.Tracker.Imports.ImportSourceUnavailableException	030 Q3
 com.tcms.tracker.imports.ImportSources	tracker	pending		
 com.tcms.tracker.imports.ImportUrlGuard	tracker	pending		
 com.tcms.tracker.imports.ImportUrlGuard.Verdict	tracker	pending		
@@ -2027,17 +2027,17 @@ com.tcms.tracker.imports.JiraImportSource	tracker	pending
 com.tcms.tracker.imports.JiraImportSource.FieldMeta	tracker	pending		
 com.tcms.tracker.imports.PreviewStatusRow	tracker	generated	Tcms.Http.Contract.PreviewStatusRow	
 com.tcms.tracker.imports.PreviewTypeRow	tracker	generated	Tcms.Http.Contract.PreviewTypeRow	
-com.tcms.tracker.imports.SourceComment	tracker	pending		
-com.tcms.tracker.imports.SourceField	tracker	pending		
-com.tcms.tracker.imports.SourceIssue	tracker	pending		
-com.tcms.tracker.imports.SourcePerson	tracker	pending		
+com.tcms.tracker.imports.SourceComment	tracker	ported	Tcms.Tracker.Imports.SourceComment	030 Q3
+com.tcms.tracker.imports.SourceField	tracker	ported	Tcms.Tracker.Imports.SourceField	030 Q3
+com.tcms.tracker.imports.SourceIssue	tracker	ported	Tcms.Tracker.Imports.SourceIssue	030 Q3
+com.tcms.tracker.imports.SourcePerson	tracker	ported	Tcms.Tracker.Imports.SourcePerson	030 Q3
 com.tcms.tracker.imports.SourceProject	tracker	generated	Tcms.Http.Contract.SourceProject	
 com.tcms.tracker.imports.SourceProjectListView	tracker	pending		
-com.tcms.tracker.imports.SourceProjectSnapshot	tracker	pending		
+com.tcms.tracker.imports.SourceProjectSnapshot	tracker	ported	Tcms.Tracker.Imports.SourceProjectSnapshot	030 Q3
 com.tcms.tracker.imports.SourceProjectView	tracker	pending		
-com.tcms.tracker.imports.SourceStatus	tracker	pending		
-com.tcms.tracker.imports.SourceType	tracker	pending		
-com.tcms.tracker.imports.SourceVersion	tracker	pending		
+com.tcms.tracker.imports.SourceStatus	tracker	ported	Tcms.Tracker.Imports.SourceStatus	030 Q3
+com.tcms.tracker.imports.SourceType	tracker	ported	Tcms.Tracker.Imports.SourceType	030 Q3
+com.tcms.tracker.imports.SourceVersion	tracker	ported	Tcms.Tracker.Imports.SourceVersion	030 Q3
 com.tcms.tracker.imports.StatusMappingEntry	tracker	generated	Tcms.Http.Contract.StatusMappingEntry	
 com.tcms.tracker.release.CaseVerificationView	tracker	pending		
 com.tcms.tracker.release.IssueRefView	tracker	pending		
@@ -2944,30 +2944,30 @@ com.tcms.tracker.board.RankServiceTest	tracker	ported	Tcms.IntegrationTests.Trac
 com.tcms.tracker.board.StatusClaimTest	tracker	ported	Tcms.IntegrationTests.Tracker.StatusClaimTests	
 com.tcms.tracker.imports.AzureDevOpsImportSourceTest	tracker	pending		
 com.tcms.tracker.imports.DroppedFieldsTest	tracker	pending		
-com.tcms.tracker.imports.FakeImportSource	tracker	pending		
-com.tcms.tracker.imports.ImportPreviewWritesNothingTest	tracker	pending		
-com.tcms.tracker.imports.ImportReaperTest	tracker	pending		
-com.tcms.tracker.imports.ImportReportMatchesPreviewTest	tracker	pending		
-com.tcms.tracker.imports.ImportRunEndpointTest	tracker	pending		
-com.tcms.tracker.imports.ImportSourceProjectsEndpointTest	tracker	pending		
-com.tcms.tracker.imports.ImportTestBase	tracker	pending		
-com.tcms.tracker.imports.ImportTestBase.Sources	tracker	pending		
+com.tcms.tracker.imports.FakeImportSource	tracker	ported	Tcms.IntegrationTests.Harness.FakeImportSource	
+com.tcms.tracker.imports.ImportPreviewWritesNothingTest	tracker	ported	Tcms.IntegrationTests.Tracker.ImportPreviewWritesNothingTests	
+com.tcms.tracker.imports.ImportReaperTest	tracker	ported	Tcms.IntegrationTests.Tracker.ImportReaperTests	
+com.tcms.tracker.imports.ImportReportMatchesPreviewTest	tracker	ported	Tcms.IntegrationTests.Tracker.ImportReportMatchesPreviewTests	
+com.tcms.tracker.imports.ImportRunEndpointTest	tracker	ported	Tcms.IntegrationTests.Tracker.ImportRunEndpointTests	
+com.tcms.tracker.imports.ImportSourceProjectsEndpointTest	tracker	ported	Tcms.IntegrationTests.Tracker.ImportSourceProjectsEndpointTests	nested by target: OverTheSource (DotnetOnly), Refusals (BothBackends) (030 Q3)
+com.tcms.tracker.imports.ImportTestBase	tracker	ported	Tcms.IntegrationTests.Harness.ImportFixture	
+com.tcms.tracker.imports.ImportTestBase.Sources	tracker	ported	Tcms.IntegrationTests.Harness.ImportFixture	the fake registered by ConfigureTestServices (030 D4)
 com.tcms.tracker.imports.ImportUrlGuardMirrorsTheOutboundGuardTest	tracker	pending		
 com.tcms.tracker.imports.ImportUrlGuardTest	tracker	pending		
 com.tcms.tracker.imports.ImportUrlGuardTest.Enforcing	tracker	pending		
 com.tcms.tracker.imports.ImportUrlGuardTest.Permissive	tracker	pending		
-com.tcms.tracker.imports.ImportWriterTest	tracker	pending		
+com.tcms.tracker.imports.ImportWriterTest	tracker	ported	Tcms.IntegrationTests.Tracker.ImportWriterTests	
 com.tcms.tracker.imports.JiraImportSourceTest	tracker	pending		
 com.tcms.tracker.release.ReleaseEndpointTest	tracker	ported	Tcms.IntegrationTests.Tracker.ReleaseEndpointTests	
 com.tcms.tracker.release.ReleaseReadinessTest	tracker	ported	Tcms.IntegrationTests.Tracker.ReleaseReadinessTests	
 com.tcms.tracker.release.ReleaseSortOrderTest	tracker	pending		
-com.tcms.work.BoardCompositionTest	work	pending		
-com.tcms.work.BoardEndpointTest	work	pending		
-com.tcms.work.BoardEndpointTest.Shape	work	pending		
-com.tcms.work.BoardEndpointTest.Derived	work	pending		
-com.tcms.work.BoardEndpointTest.Reviews	work	pending		
-com.tcms.work.BoardEndpointTest.Quarantine	work	pending		
-com.tcms.work.BoardEndpointTest.Gates	work	pending		
-com.tcms.work.BoardEndpointTest.Mine	work	pending		
-com.tcms.work.BoardEndpointTest.MyWork	work	pending		
-com.tcms.work.BoardEndpointTest.TeamBoard	work	pending		
+com.tcms.work.BoardCompositionTest	work	ported	Tcms.IntegrationTests.Work.BoardCompositionTests	
+com.tcms.work.BoardEndpointTest	work	ported	Tcms.IntegrationTests.Work.BoardEndpointTests	
+com.tcms.work.BoardEndpointTest.Shape	work	ported	Tcms.IntegrationTests.Work.BoardEndpointTests.Shape	
+com.tcms.work.BoardEndpointTest.Derived	work	ported	Tcms.IntegrationTests.Work.BoardEndpointTests.Derived	
+com.tcms.work.BoardEndpointTest.Reviews	work	ported	Tcms.IntegrationTests.Work.BoardEndpointTests.Reviews	
+com.tcms.work.BoardEndpointTest.Quarantine	work	ported	Tcms.IntegrationTests.Work.BoardEndpointTests.Quarantine	
+com.tcms.work.BoardEndpointTest.Gates	work	ported	Tcms.IntegrationTests.Work.BoardEndpointTests.Gates	
+com.tcms.work.BoardEndpointTest.Mine	work	ported	Tcms.IntegrationTests.Work.BoardEndpointTests.Mine	
+com.tcms.work.BoardEndpointTest.MyWork	work	ported	Tcms.IntegrationTests.Work.BoardEndpointTests.MyWork	
+com.tcms.work.BoardEndpointTest.TeamBoard	work	ported	Tcms.IntegrationTests.Work.BoardEndpointTests.TeamBoard	

@@ -2,6 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Tcms.Tenancy;
 using Tcms.Tracker.Boards;
+using Tcms.Tracker.Imports;
 using Tcms.Tracker.Pending;
 using Tcms.Tracker.Releases;
 
@@ -29,6 +30,8 @@ public static class TrackerServiceCollectionExtensions
         services.TryAddScoped<IReleaseService, PendingReleaseService>();
         services.TryAddScoped<IReadinessService, PendingReadinessService>();
         services.TryAddScoped<IVerificationService, PendingVerificationService>();
+        services.TryAddScoped<IImportReaper, PendingImportReaper>();
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IImportSource, PendingImportSource>());
         return services;
     }
 }

@@ -11,9 +11,11 @@ none is left on the `501` stub.
 **Status:** Running (2026-12-19). **Built:** B1 (`Tcms.Tracker`, `Tcms.Work`, their 17 tables, unit test projects and
 the no-velocity rule), Q1 (126 issue, workflow, transition, comment, doc-link, issue-fact and agent tests; `Awaits-030`
 removed), Q2 (123 board, label, card, rank and release tests; eleven tracker service interfaces declared with `Pending`
-stubs). **Next:** Q3. **Built and unverified:** nothing reads or writes the new tables yet; the `backend-dotnet` image
-has not been built with the two new projects; Q1's 13 `DotnetOnly` projection tests have never run past their setup,
-and Q2's service-driven tests have never run past their first service call.
+stubs), Q3 (29 import tests over a fake source and 64 work-board tests; `IImportSource` and `IImportReaper` declared
+with `Pending` stubs). **Next:** B2. **Built and unverified:** nothing reads or writes the new tables yet; the
+`backend-dotnet` image has not been built with the two new projects; Q1's 13 `DotnetOnly` projection tests have never
+run past their setup, Q2's service-driven tests past their first service call, and Q3's import tests past their first
+`501` or the reaper stub.
 Plan 029 is filed; D9–D15 carry its facts into the prompt blocks. The Java backend at `1564e33d` and its tests are the
 specification. No task here edits it.
 
@@ -432,6 +434,17 @@ nullable, so `ReplaceAsync` takes `WorkflowSubmission`. (3) `publishIsIdempotent
 Reading 2, **chosen**: the shared .NET clock is frozen (D15), so two stamps are equal even from a publish that restamps;
 the port moves `released_at` back a day between the two publishes and asserts the second answers the moved value.
 
+**D21 — Q3's greens on .NET are 8, and the preview snapshot is one company's (Q3, 2026-12-19).** Reading 1: task Q3, every
+test red. Reading 2, **chosen**: 7 anonymous `401`s (D15; none in the Java) and
+`Should_SeeAWrite_When_TheSnapshotIsTakenAroundOne`, the control that proves the "wrote nothing" snapshot can see a write.
+The snapshot hashes every `company_id` table for the test's own company, not whole tables as the Java did: the database is
+shared with fixtures running beside it.
+
+**D22 — A private-host refusal names the target's own setting (Q3, 2026-12-19).** Reading 1: port the Java's assertion, the
+detail names `tcms.tracker.imports.allow-private-hosts`. Reading 2, **chosen**: that is what Java is asked; .NET is asked
+for `Tcms:Tracker:Imports:AllowPrivateHosts`, the key its operator sets (029's refusal names
+`Tcms:Integration:Outbound:AllowPrivateHosts` the same way). B7 writes that key into the sentence.
+
 ## Open questions
 
 None.
@@ -618,6 +631,25 @@ Q1's and Q2's dotnet filters (unchanged counts). Do not run the unfiltered suite
 - Work-board tests seed issues, executions, reviews and quarantined cases by SQL through `Seed`, on both targets
   alike; nested fixtures share no ids or slugs (`TrackerEndpointTestBase.java`'s header).
 - **Not in Q3:** making any test green (B7, B8, B9).
+
+**As built (2026-12-19):**
+- `src/Tcms.Tracker/Imports/`: `IImportSource` (the Java's four members, taking the contract's `ImportConnection` and
+  `ImportProvider`), the eight `Source*` records, `ImportSourceUnavailableException`, `IImportReaper`.
+  `Pending/PendingImportSource` (`"B7"`) and `PendingImportReaper` (`"B8"`), registered in `AddTcmsTracker()`.
+- Tests: the six import classes (24 Java cases and 5 added anonymous `401`s); `Work/BoardEndpointTests` (the Java's 54
+  in 8 nested fixtures and 2 added `401`s); `Work/BoardCompositionTests` (8).
+- `BothBackends` in the import classes, all in `ImportSourceProjectsEndpointTests+Refusals`: the engineer's `403`, the
+  plain-`http` `400`, the private-host `400` and the five `401`s. Everything else there is `DotnetOnly`.
+- Proven: Java 72/72. .NET 93 = 85 red (83 on `501`, 2 on `NotImplementedException: B8`), 8 green (D21). Q1's 249 =
+  176 red, 73 green (`.Tracker.` now needs `&FullyQualifiedName!~.Tracker.Import` to count them); Q2's 123 = 81 red,
+  42 green; `Tenancy|Schema|Ops` 188 green; `Tcms.ArchitectureTests` 52; build 0 warnings; format clean.
+- Ledger: 29 rows `ported` (the test classes, `ImportTestBase`, `FakeImportSource`, and the source types now in `src/`);
+  `check.py` green for `tracker` and `work`.
+- **Unverified:** what follows the first `501` in an import test (the poller, the report assertions) is ported by
+  reading. The probe SQL, the fake and the fixture's single-source wiring were checked once by a throwaway test, then
+  deleted.
+- **Not cleaned up:** auto mode refused `docker compose down`, so the stack was stopped (`docker compose stop`) and its
+  containers and volumes remain. The `.env` this task created is deleted.
 
 ### B2 — Issues: create, read, list, update, delete and search
 
@@ -975,60 +1007,9 @@ What runs together: nothing. Every task shares one solution and one build tree, 
 | B9 | `be` | `be-dotnet` | B8 | — | ~110k |
 | G1 | `be` | `be-dotnet` | B9 | — | ~120k |
 
-Landed: B1 (2026-12-19), Q1 (2026-12-19), Q2 (2026-12-19). Every prompt below is live.
+Landed: B1 (2026-12-19), Q1 (2026-12-19), Q2 (2026-12-19), Q3 (2026-12-19). Every prompt below is live.
 
 ---
-
-### Q3 — Imports and the work board, proven against Java (qa-api-dotnet, qa)
-
-````
-Depends on: Q2
-Agent: qa-api-dotnet · Stack: qa
-
-You are `qa-api-dotnet`. Task Q3 of docs/plans/030-dotnet-port-tracker-and-work.md: port the import tests over a fake
-source, and the work-board tests.
-
-Read, in this order:
-1. CLAUDE.md, then docs/agent-context/qa-api-dotnet.md.
-2. The plan: §3 (the classified tests, the ports table), §5, D2, D3, D4, task Q3, and "Close-out — every task".
-   Q1's and Q2's As built.
-3. Harness/TcmsAppFactory.cs (a fixture's own host with ConfigureTestServices), Q1's tracker seed, and Q2's
-   Harness/Seed.Board.cs, IssueRows.cs, TrackerServices.cs and TrackerAnswers.cs.
-4. The Java: backend/src/main/java/com/tcms/tracker/imports/ImportSource and the Source* records it returns;
-   backend/src/test/java/com/tcms/tracker/imports/FakeImportSource, ImportTestBase, ImportSourceProjectsEndpointTest,
-   ImportPreviewWritesNothingTest, ImportRunEndpointTest, ImportWriterTest, ImportReportMatchesPreviewTest,
-   ImportReaperTest; work/BoardEndpointTest, BoardCompositionTest.
-
-Deliverable: the six import classes' intent in tests/Tcms.IntegrationTests/Tracker/ over Harness/FakeImportSource
-(implementing IImportSource, declared in src/Tcms.Tracker with the Java ImportSource's members and records) and
-Harness/ImportFixture (a host with every IImportSource removed and the one fake registered, D4). The two work classes'
-intent in tests/Tcms.IntegrationTests/Work/, BoardEndpointTests with nested fixtures Shape, Derived, Reviews,
-Quarantine, Gates, Mine, MyWork, TeamBoard. ImportReaperTests drives IImportReaper.ReapOpenCompanyAsync
-(PendingImportReaper, NotImplementedException("B8")). BothBackends tests pass against Java; on .NET red on
-501/NotImplementedException and nothing else. Ledger: each → `ported`; ImportTestBase → ImportFixture;
-FakeImportSource → Harness/FakeImportSource.
-
-Traps:
-- IImportSource and PendingImportReaper are registered by AddTcmsTracker() (D9). D15's harness facts apply.
-- The import classes are DotnetOnly: the Java in compose has no fake source. A case that never reaches a source (the
-  permission gate, a validation 400, a private-host refusal) may be BothBackends in the same class; name each in As
-  built.
-- Q2's dotnet filter is 123 tests: 81 red, 42 green (D19); `.Tracker.` as a whole is 249: 176 red, 73 green.
-- The fake keeps failAfter, rejecting(status), page size and extra statuses, and Reset() runs in every [SetUp] that
-  uses it. AwaitTerminalAsync polls GET /imports/{importRunId} with the Java's 20-second deadline.
-- Work-board seeds (issues, executions, reviews, quarantined cases) go through Seed by SQL on both targets alike;
-  nested fixtures share no ids or slugs.
-
-Gate (own tests): the Q1 gate's commands with
-`(FullyQualifiedName~.Tracker.Import|FullyQualifiedName~.Work.)&TestCategory=BothBackends` on java and
-`FullyQualifiedName~.Tracker.Import|FullyQualifiedName~.Work.` on dotnet (red for the right reason), plus Q1's and
-Q2's dotnet filters (unchanged counts). Do not run the unfiltered suite.
-
-Not in Q3: making any test green (B7, B8, B9).
-
-Commit: `test(dotnet): import and work-board tests proven on Java (030 Q3)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### B2 — Issues: create, read, list, update, delete and search (be-dotnet, be)
 
@@ -1356,7 +1337,14 @@ Traps:
 - No redirects, a response cap, the read timeout; the guard resolves every address and refuses private, loopback,
   link-local and unique-local unless this module's own AllowPrivateHosts.
 - The preview refuses above MaxIssues naming the number, and writes nothing.
-- No credential in any log line, attribute or exception message.
+- No credential in any log line, attribute or exception message. The generated `ImportConnection` is a record whose
+  `ToString()` prints `ApiToken` (the Java overrides it): never log or interpolate it, or any input that holds it.
+- Resolve sources only as `IEnumerable<IImportSource>` and pick by `Supports`: `ImportFixture` removes that service and
+  registers the fake, so a source resolved by its concrete type would dial out under test. Delete `PendingImportSource`
+  and its registration.
+- The private-host refusal names `Tcms:Tracker:Imports:AllowPrivateHosts` (D22); the plain-http one says `https://`; a
+  source failure is `502` titled "The source system did not answer" (the Java's `ImportController`).
+- Q3's import tests have never run past their first `501`.
 - The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the
   gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
   wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
@@ -1416,6 +1404,14 @@ Traps:
   sentence.
 - The credential is never logged, stored, or kept after the run (D2). ABANDONED's sentence is the Java's verbatim.
 - Await ExecuteTask.WaitAsync(timeout) in job tests; never assume ExecuteAsync ran synchronously.
+- ImportReaperTests calls ReapOpenCompanyAsync inside CompanyJobScope with no transaction around it: the reaper opens its
+  own. Its cutoff comes from TimeProvider (the host's fake clock reads 2026-12-16, so machine time would reap the fresh
+  run). Delete PendingImportReaper.
+- That fake clock never advances and ImportRunPoller waits 20 real seconds: ImportRunner must not wait on a
+  TimeProvider delay or tick before it starts a dispatched run.
+- ImportInput holds the connection, whose generated ToString() prints ApiToken: never log or interpolate either.
+- No Q3 test reads listImportRuns beyond its 401, or replays an Idempotency-Key (the Java has neither): port both from
+  the Java and report them as unverified or add your own tests.
 - The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the
   gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
   wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.

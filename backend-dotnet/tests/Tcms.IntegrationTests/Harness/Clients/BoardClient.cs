@@ -8,7 +8,7 @@ namespace Tcms.IntegrationTests.Harness.Clients;
 
 /// <summary>
 /// The board reads that carry <c>allowedTransitions</c>: a project's boards, one board's cards, and the person's own
-/// <c>GET /board</c> (plan 030 Q1, for the review-to-close tests), the board configuration, coverage and backlog (Q2); Q3 extends it.
+/// <c>GET /board</c> (plan 030 Q1, for the review-to-close tests), the board configuration, coverage and backlog (Q2), and the personal and team boards with their annotations (Q3).
 /// </summary>
 public sealed class BoardClient(ApiClient api, string token)
 {
@@ -37,6 +37,52 @@ public sealed class BoardClient(ApiClient api, string token)
             Authorized(new RestRequest("/api/v1/board").AddQueryParameter("projectId", projectId.ToString("D"))), cancellationToken);
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK), $"GET /api/v1/board?projectId={projectId}: {response.Content}");
         return ApiClient.Deserialize<List<BoardCard>>(response);
+    }
+
+    public Task<RestResponse> ReadRawAsync(BoardQuery query, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(query);
+        var request = new RestRequest("/api/v1/board");
+        if (query.ProjectId is { } projectId)
+        {
+            request.AddQueryParameter("projectId", projectId.ToString("D"));
+        }
+
+        if (query.TeamId is { } teamId)
+        {
+            request.AddQueryParameter("teamId", teamId.ToString("D"));
+        }
+
+        if (query.Mine is { } mine)
+        {
+            request.AddQueryParameter("mine", mine ? "true" : "false");
+        }
+
+        return api.ExecuteAsync(Authorized(request), cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<BoardCard>> ReadAsync(BoardQuery query, CancellationToken cancellationToken)
+    {
+        var response = await ReadRawAsync(query, cancellationToken);
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK), $"GET /api/v1/board {query}: {response.Content}");
+        return ApiClient.Deserialize<List<BoardCard>>(response);
+    }
+
+    /// <summary><c>PUT /board/annotations/ISSUE/{id}</c>: the caller's own note on a card, member by member.</summary>
+    public Task<RestResponse> AnnotateIssueRawAsync(Guid issueId, CaseBody body, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(body);
+        return api.ExecuteAsync(
+            Authorized(new RestRequest($"/api/v1/board/annotations/ISSUE/{issueId:D}", Method.Put)
+                .AddStringBody(body.ToJson(), ContentType.Json)),
+            cancellationToken);
+    }
+
+    public async Task<CardAnnotation> AnnotateIssueAsync(Guid issueId, CaseBody body, CancellationToken cancellationToken)
+    {
+        var response = await AnnotateIssueRawAsync(issueId, body, cancellationToken);
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK), $"PUT /api/v1/board/annotations/ISSUE/{issueId}: {response.Content}");
+        return ApiClient.Deserialize<CardAnnotation>(response);
     }
 
     public Task<RestResponse> GetRawAsync(Guid boardId, CancellationToken cancellationToken) =>
