@@ -1,15 +1,15 @@
 <!-- orientation-cache v1 -->
 # qa-api-dotnet — orientation cache
 
-**Last verified:** 2026-12-19 (029 Q3)
-**Baseline commit:** `325c62ae` (029 Q2; 029 Q3's work sits uncommitted on top; the queue commits it)
+**Last verified:** 2026-12-19 (030 Q1)
+**Baseline commit:** `f78d3440` (030 B1; 030 Q1's work sits uncommitted on top; the queue commits it)
 **Fingerprints (sha256, first 12):** `backend-dotnet/global.json` d0f5d4db736c ·
 `backend-dotnet/Directory.Build.props` dcd495929003 · `backend-dotnet/Directory.Packages.props` 89a8e06756e6 (026 B3–B5 and 027 added src packages only; the test lane above is unchanged) ·
-`backend-dotnet/tests/Tcms.IntegrationTests/Tcms.IntegrationTests.csproj` eecdfb6f4d89 (Q5 added the `.feature` copy item)
+`backend-dotnet/tests/Tcms.IntegrationTests/Tcms.IntegrationTests.csproj` 96a729c2ca42 (030 Q1 links `src/**/*.cs` under `repo/`)
 
 Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-dotnet-backend-foundation.md`
 (§5, D10, D17, D30–D35, Q1's and Q2's As built) and `docs/plans/implemented/026-dotnet-port-identity-and-access.md` (D12–D17,
-Q1–Q3's As built) and `docs/plans/implemented/027-dotnet-port-test-repository.md` (Q1–Q7's As built, D13–D22) and `docs/plans/implemented/028-dotnet-port-execution.md` (B1's, Q1's–Q5's As built) and `docs/plans/029-dotnet-port-documentation-and-integrations.md` (D9–D21, B1's and Q1–Q3's As built) outrank it. `backend/` is the Java backend — read it, never edit it.
+Q1–Q3's As built) and `docs/plans/implemented/027-dotnet-port-test-repository.md` (Q1–Q7's As built, D13–D22) and `docs/plans/implemented/028-dotnet-port-execution.md` (B1's, Q1's–Q5's As built) and `docs/plans/029-dotnet-port-documentation-and-integrations.md` (D9–D21, B1's and Q1–Q3's As built) and `docs/plans/030-dotnet-port-tracker-and-work.md` (D9–D18, B1's and Q1's As built) outrank it. `backend/` is the Java backend — read it, never edit it.
 
 ## Version lane
 - `net10.0`, SDK 10.0.405 (`backend-dotnet/global.json`); central package management, warnings are errors,
@@ -98,6 +98,10 @@ Q1–Q3's As built) and `docs/plans/implemented/027-dotnet-port-test-repository.
   (19 anonymous 401 + 3 delivery tests that only read what 026/028 record, 029 D19). `&FullyQualifiedName~Tracker`: 101.
   The delivery reds show `B6` through the outbox row's `last_error` in the assertion message. `ReviewNotificationTests`
   (6) also joins every `~Review` filter of 026/028.
+- 030 Q1's tracker: `TCMS_TEST_TARGET=java … --filter "FullyQualifiedName~.Tracker.&TestCategory=BothBackends"` — 98, all
+  pass on compose in ~5 s (no GitHub env). On .NET `… --filter "FullyQualifiedName~.Tracker."`: 126 = 95 red on `501`,
+  31 green (15 anonymous 401, 14 schema, 2 more: 030 D16). `~.Tracker.` does not match `.Integration.Tracker*`.
+  `Tcms.ArchitectureTests`: 52.
 - `~Review` is case-insensitive and matches `Preview`: a test name holding it joins that filter (Q2 renamed `Preview_…` → `DryRun_…`).
 - Classify reds from a TRX (`--logger "trx;LogFileName=/tmp/x.trx"`), not the console tail.
 
@@ -284,7 +288,22 @@ Q1–Q3's As built) and `docs/plans/implemented/027-dotnet-port-test-repository.
   `NotificationInputs`, `IntegrationBodies` (route bodies; `https://192.0.2.10` passes the guard with no DNS);
   `Api.NotificationChannels/TrackerBindings/TrackerIdentities/TrackerIssues(token)`.
 
+- 030 Q1 tracker seams: `Seed.Issue.cs` (`TrackerCompanyAsync`, `TrackerProjectAsync`, `TrackerMemberAsync`, move/status/
+  backdate/doc-link writes, `StoryRowAsync`); `TrackerProbe` (`BothBackendsTest.TrackerRows`: type/status/issue ids,
+  `issue_fact` row, assignment and issues-changed outbox rows); `IssueFlow` (file, move, walk to Done, allowed moves,
+  watchers), `CloseGuardFlow`, `IssueBodies`, `WorkflowEdits`; clients `Api.Issues/Workflows/Boards(token)`;
+  `HostSession.ForAsync` (a forged session for a `DotnetOnlyTest` over `ApiClient.ForHost(App)`); `TrackerProjections`
+  (refresh over `HostUnitOfWork`); `RepositoryFiles.FilesUnder/WritersOfAsync`. src: `IIssueFactProjection`,
+  `IDocLinkProjection` with `Tcms.Tracker/Pending/` (`"B3"`).
+
 ## Facts the next run needs
+- `compose.yaml` names the project `tcms` whatever the directory, so a worktree shares volumes with the main checkout:
+  `docker volume ls` before `down -v`.
+- `tcms_seed_project_defaults` refuses (`42501`) without `app.current_company`, the superuser included: set it per company
+  on a scratch database too.
+- An anonymous-401 test behind a `[SetUp]` that writes over HTTP is red on the stub: give it its own fixture.
+- Instants written twice on the shared .NET host are equal (frozen clock): backdate the row by SQL before asserting that a
+  write moved or kept one.
 - Compose refuses private destinations, so no stub is reachable from Java: route tests stop before any outbound call,
   and a row whose credential must decrypt is never seeded there.
 - The shared .NET host's clock is fake and nothing advances it: its outbox dispatcher never ticks, and a row due at the

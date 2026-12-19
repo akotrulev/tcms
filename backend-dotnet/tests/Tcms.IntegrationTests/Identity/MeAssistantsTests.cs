@@ -153,7 +153,6 @@ public sealed class MeAssistantsTests : BothBackendsTest
     }
 
     [Test]
-    [Category("Awaits-030")]
     public async Task TheCap_Should_RefuseTheTokenAndAllowTheOwner_When_ATestLeadsAssistantDeletesAnIssue()
     {
         var task = await Api.Issues(lead).TypeIdAsync(atlas, "Task", Cancellation);
@@ -171,7 +170,6 @@ public sealed class MeAssistantsTests : BothBackendsTest
     }
 
     [Test]
-    [Category("Awaits-030")]
     public async Task TheCap_Should_AttributeTheActToThePersonViaTheAssistant_When_TheTokenFilesAnIssue()
     {
         var task = await Api.Issues(lead).TypeIdAsync(atlas, "Task", Cancellation);

@@ -2918,21 +2918,21 @@ com.tcms.time.TimeRollupTest	time	pending
 com.tcms.time.TimeTestBase	time	pending		
 com.tcms.time.TimesheetLifecycleTest	time	pending		
 com.tcms.time.TrackTimeSettingTest	time	pending		
-com.tcms.tracker.AgentCloseRefusalTest	tracker	pending		
-com.tcms.tracker.AgentContextScopeTest	tracker	pending		
-com.tcms.tracker.CommentEndpointTest	tracker	pending		
+com.tcms.tracker.AgentCloseRefusalTest	tracker	ported	Tcms.IntegrationTests.Tracker.AgentCloseRefusalTests	
+com.tcms.tracker.AgentContextScopeTest	tracker	ported	Tcms.IntegrationTests.Tracker.AgentContextScopeTests	
+com.tcms.tracker.CommentEndpointTest	tracker	ported	Tcms.IntegrationTests.Tracker.CommentEndpointTests	
 com.tcms.tracker.CompletionTest	tracker	pending		
 com.tcms.tracker.EpicStatusTest	tracker	pending		
 com.tcms.tracker.IssueAssignedPayloadTest	tracker	pending		
-com.tcms.tracker.IssueDocLinkTest	tracker	pending		
+com.tcms.tracker.IssueDocLinkTest	tracker	ported	Tcms.IntegrationTests.Tracker.IssueDocLinkTests	
 com.tcms.tracker.IssueEditTest	tracker	pending		
-com.tcms.tracker.IssueEndpointTest	tracker	pending		
-com.tcms.tracker.IssueFactProjectionTest	tracker	pending		
-com.tcms.tracker.TrackerEndpointTestBase	tracker	pending		
-com.tcms.tracker.TransitionEndpointTest	tracker	pending		
-com.tcms.tracker.WorkItemMigrationTest	tracker	pending		
-com.tcms.tracker.WorkflowEndpointTest	tracker	pending		
-com.tcms.tracker.WorkflowSeedTest	tracker	pending		
+com.tcms.tracker.IssueEndpointTest	tracker	ported	Tcms.IntegrationTests.Tracker.IssueEndpointTests	
+com.tcms.tracker.IssueFactProjectionTest	tracker	ported	Tcms.IntegrationTests.Tracker.IssueFactProjectionTests	
+com.tcms.tracker.TrackerEndpointTestBase	tracker	ported	Tcms.IntegrationTests.Harness.Seed	
+com.tcms.tracker.TransitionEndpointTest	tracker	ported	Tcms.IntegrationTests.Tracker.TransitionEndpointTests	
+com.tcms.tracker.WorkItemMigrationTest	tracker	ported	Tcms.IntegrationTests.Tracker.WorkItemMigrationTests	
+com.tcms.tracker.WorkflowEndpointTest	tracker	ported	Tcms.IntegrationTests.Tracker.WorkflowEndpointTests	
+com.tcms.tracker.WorkflowSeedTest	tracker	ported	Tcms.IntegrationTests.Tracker.WorkflowSeedTests	
 com.tcms.tracker.board.BoardCardServiceTest	tracker	pending		
 com.tcms.tracker.board.BoardConfigEndpointTest	tracker	pending		
 com.tcms.tracker.board.BoardConfigServiceTest	tracker	pending		

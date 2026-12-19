@@ -9,9 +9,11 @@ person's work board with its annotations. Every one of the **48 operations** the
 none is left on the `501` stub.
 
 **Status:** Running (2026-12-19). **Built:** B1 (`Tcms.Tracker`, `Tcms.Work`, their 17 tables, unit test projects and
-the no-velocity rule). **Next:** Q1. **Built and unverified:** nothing reads or writes the new tables yet, and the
-`backend-dotnet` image has not been built with the two new projects. Plan 029 is filed; D9–D15 carry its facts into the
-prompt blocks. The Java backend at `1564e33d` and its tests are the specification. No task here edits it.
+the no-velocity rule), Q1 (126 issue, workflow, transition, comment, doc-link, issue-fact and agent tests; `Awaits-030`
+removed). **Next:** Q2. **Built and unverified:** nothing reads or writes the new tables yet; the `backend-dotnet` image
+has not been built with the two new projects; Q1's 13 `DotnetOnly` projection tests have never run past their setup.
+Plan 029 is filed; D9–D15 carry its facts into the prompt blocks. The Java backend at `1564e33d` and its tests are the
+specification. No task here edits it.
 
 **Mode:** EXISTING — the Java backend is the behaviour authority (025 §2).
 
@@ -399,6 +401,23 @@ tracker bindings), so Q1's fixture is `Seed.Issue.cs`. (3) `Harness/Clients/Issu
 (4) The shared .NET host's clock is frozen: a test waiting for a delivery dispatches for itself (029 D17), and an order
 by time needs an id tie-break in `src/`.
 
+**D16 — Q1's greens on .NET are 31, not the schema classes and the `401`s alone (Q1, 2026-12-19).** Reading 1: task Q1,
+every other test red. Reading 2, **chosen**: 15 anonymous `401`s (D15), 9 `WorkflowSeedTests`, 5
+`WorkItemMigrationTests`, and two that reach only what already works: the `reviewEnabledIssue` round-trip (026's
+settings operations) and D8's only-writer check (no writer exists yet; it also asserts at most one writer and more than
+200 sources read). Also: `WorkflowSeedTests` sweeps the projects it seeds, not every project of the shared database,
+where other fixtures rename and remove statuses. Added beyond the Java: the anonymous `401`s, and one test that an
+assigned create replayed records `work.item_assigned` once and `tracker.issues_changed`.
+
+**D17 — Two close-guard tests wait past B3 (Q1, 2026-12-19).** Reading 1: task B3, every `AgentCloseRefusalTests` passes.
+Reading 2, **chosen**: `Should_DropDoneFromTheBoardCardForTheAssigneeOnly_…` reads `listBoards` (B4) and `getBoardCards`
+(B5), and `Should_DropDoneFromThePersonalBoardCard_…` reads `getBoard` (B9), so each turns green in B5 and B9. The B3–B8
+prompt blocks exclude them by name until then.
+
+**D18 — D11's grep prints one doc-comment line (Q1, 2026-12-19).** Reading 1: task Q1, the grep prints nothing. Reading 2,
+**chosen**: `Identity/ProjectMemberEndpointTests.cs:18` names `[Category("Awaits-030")]` in its remarks, and D11 says to
+edit no comment. No attribute remains.
+
 ## Open questions
 
 None.
@@ -491,6 +510,25 @@ only if this session created `.env`). Do not run the unfiltered suite.
   (`OutboxProbe`), never their delivery (§3).
 - Ledger: each Java test class → `ported` to its .NET class.
 - **Not in Q1:** making any test green (B2, B3).
+- **As built (2026-12-19):** 126 tests in `backend-dotnet/tests/Tcms.IntegrationTests/Tracker/`, ten classes
+  (`IssueDocLinkTests` is three nested fixtures: `Endpoints`, `Projection`, `Anonymous`). Java in compose:
+  `.Tracker.&TestCategory=BothBackends` 98/98. .NET: `.Tracker.` 95 red, every one on a `501`, and 31 green (D16). None
+  is red on `NotImplementedException` yet: each projection test stops at its first create's `501`. Also: build 0
+  warnings, `dotnet format` clean, `Tenancy|Schema|Ops` 173/173, `Tcms.ArchitectureTests` 52/52, `check.py` ok, 11
+  ledger rows `ported`.
+  Green from B3 (ex-`Awaits-030`, 4/4 on Java, red on `getProjectWorkflow`'s `501` on .NET):
+  `TheCap_Should_RefuseTheTokenAndAllowTheOwner_When_ATestLeadsAssistantDeletesAnIssue`,
+  `TheCap_Should_AttributeTheActToThePersonViaTheAssistant_When_TheTokenFilesAnIssue`,
+  `Agreement_Should_AcceptEveryListedMemberAsAnAssignee_When_AnIssueIsCreated`,
+  `Agreement_Should_RefuseAnAssignee_When_TheyAreAbsentFromTheList`.
+  Added in `src/Tcms.Tracker`: `IIssueFactProjection`, `IDocLinkProjection` (`Task<int> RefreshAsync`) and their
+  `Pending/` stubs (`"B3"`), registered by `AddTcmsTracker()`.
+  Harness: `Seed.Issue.cs`, `TrackerProbe`, `HostSession`, `IssueBodies`, `IssueFlow`, `CloseGuardFlow`,
+  `TrackerProjections`, `WorkflowEdits`, clients `IssueClient` (extended), `WorkflowClient`, `BoardClient`;
+  `RepositoryFiles.FilesUnder/WritersOfAsync` over `src/**/*.cs` linked under `repo/backend-dotnet/src/`.
+  **Unverified:** what follows each test's first `501` is proven on Java only, and the `DotnetOnly` projection tests
+  (`IssueFactProjectionTests`' eight, `IssueDocLinkTests.Projection`'s five) are ported by reading: no backend has run
+  their assertions.
 
 ### Q2 — Boards, columns, labels, cards, ranks and releases, proven against Java
 
@@ -907,79 +945,9 @@ What runs together: nothing. Every task shares one solution and one build tree, 
 | B9 | `be` | `be-dotnet` | B8 | — | ~110k |
 | G1 | `be` | `be-dotnet` | B9 | — | ~120k |
 
-Landed: B1 (2026-12-19). Every prompt below is live.
+Landed: B1 (2026-12-19), Q1 (2026-12-19). Every prompt below is live.
 
 ---
-
-### Q1 — Issues, workflow, transitions, comments, doc links and the agent, proven against Java; Awaits-030 removed (qa-api-dotnet, qa)
-
-````
-Depends on: B1
-Agent: qa-api-dotnet · Stack: qa
-
-You are `qa-api-dotnet`. Task Q1 of docs/plans/030-dotnet-port-tracker-and-work.md: port the issue, workflow,
-transition, comment, doc-link, issue-fact and agent tests, prove them on the Java backend, see them red on .NET for
-the right reason, and take every Awaits-030 category off earlier plans' tests.
-
-Read, in this order:
-1. CLAUDE.md, then docs/agent-context/qa-api-dotnet.md.
-2. The plan: §2 (the Awaits rule), §3 (the classified tests, the events table), §5, D7, D8, task Q1, and
-   "Close-out — every task". B1's As built and any D<n> B1 added. Plan 026 §2 and D3.
-3. backend-dotnet/tests/Tcms.IntegrationTests/Harness/: Target.cs, ApiClient.cs, Seed.cs, SessionTokenProvider.cs,
-   BothBackendsTest.cs, DotnetOnlyTest.cs, PostgresFixture.cs, ScratchDatabase.cs, OutboxProbe.cs, RepositoryFiles.cs.
-4. The four tests whose category you remove (plan D11): `grep -rn 'Category("Awaits-030")' backend-dotnet/tests
-   --include='*.cs'` — two in Identity/MeAssistantsTests, two in Identity/ProjectMemberEndpointTests. Read each for its
-   category and subject only. Then D9 and D15.
-5. The Java, one class at a time as you port each: backend/src/test/java/com/tcms/tracker/TrackerEndpointTestBase
-   (the fixture), IssueEndpointTest, TransitionEndpointTest, WorkflowEndpointTest, CommentEndpointTest,
-   AgentCloseRefusalTest, AgentContextScopeTest, IssueDocLinkTest, IssueFactProjectionTest, WorkflowSeedTest,
-   WorkItemMigrationTest.
-
-Deliverable: in tests/Tcms.IntegrationTests/Tracker/, one .NET class per Java class above, each citing it.
-BothBackends tests pass against Java in compose; on .NET every new test is red on 501 or NotImplementedException and
-nothing else, except WorkflowSeedTests and WorkItemMigrationTests (schema, DotnetOnly, green) and the anonymous 401
-cases (D15). The grep prints nothing: the four tests have their category removed and are named in As built as green
-from B3.
-Ledger: each Java class → `ported`; TrackerEndpointTestBase → `ported` to Seed.
-
-Build:
-- Add Harness/Seed.Issue.cs (a Seed partial; Seed.Tracker.cs is 029's) with TrackerEndpointTestBase's fixture where
-  026–029 have not: company, active user,
-  membership, project grant, project seeded through tcms_seed_project_defaults, as tcms_owner with the company set
-  on each insert. Q2 and Q3 reuse it.
-- Typed clients on ApiClient for the issue, workflow, transition, comment, watcher, doc-link and agent-context
-  operations, over Tcms.Http.Contract.* models. Extend Harness/Clients/IssueClient.cs, which 026 started.
-- IIssueFactProjection and IDocLinkProjection in src/Tcms.Tracker with Pending* throwing NotImplementedException("B3"),
-  registered by AddTcmsTracker(). IssueFactProjectionTests is DotnetOnly; IssueDocLinkTests' projection half is
-  DotnetOnly, its HTTP half BothBackends.
-- The "only writer of issue_fact" check (D8): every *.cs under backend-dotnet/src/, linked into the test output under
-  repo/ the RepositoryFiles way; fail on INSERT INTO / UPDATE / DELETE FROM issue_fact outside src/Tcms.Tracker/.
-- WorkItemMigrationTests (D7): CreateScratchDatabaseAsync → MigrateTo(2) → seed work_item as the superuser (all five
-  WorkItemStatus values, two companies, three projects) → MigrateTo(3) → count both sides as the superuser.
-
-Traps:
-- A test that passes on .NET's stub asserts nothing, except an anonymous caller's 401 (D15: keep it, count it apart);
-  one red on 404 or a compile error is a wiring defect you fix.
-- The .NET host's clock is frozen: a test that waits for a delivery dispatches for itself there (029 D17).
-- Assert the Java test's literal messages, status codes and Idempotency-Key behaviour; never derive them.
-  work.item_assigned and tracker.issues_changed are asserted as recorded outbox rows (OutboxProbe), never delivered.
-- FORCE RLS: a count of zero as tcms_owner is the policy, not a missing seed. Schema counts read as the superuser.
-- Removing a category is the only edit you make to another plan's test; never touch its body.
-
-Gate (own tests): from the repo root `cp -n .env.example .env && docker compose up -d --build`, wait for
-`curl -fsS localhost:8080/actuator/health`; in backend-dotnet/: `dotnet build Tcms.slnx`;
-`TCMS_TEST_TARGET=java dotnet test tests/Tcms.IntegrationTests --filter
-"FullyQualifiedName~.Tracker.&TestCategory=BothBackends"` (all pass); `dotnet test tests/Tcms.IntegrationTests
---filter "FullyQualifiedName~.Tracker."` (red only for the recorded reasons — classify from the TRX; the two schema
-classes green); `dotnet test tests/Tcms.IntegrationTests --filter
-"FullyQualifiedName~Tenancy|FullyQualifiedName~Schema|FullyQualifiedName~Ops"` (green); `docker compose down` (`-v`
-only if you created .env, and then delete it). Do not run the unfiltered suite.
-
-Not in Q1: making any test green (B2, B3).
-
-Commit: `test(dotnet): issue, workflow and transition tests proven on Java; Awaits-030 removed (030 Q1)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### Q2 — Boards, columns, labels, cards, ranks and releases, proven against Java (qa-api-dotnet, qa)
 
@@ -993,7 +961,8 @@ rank and release tests.
 Read, in this order:
 1. CLAUDE.md, then docs/agent-context/qa-api-dotnet.md.
 2. The plan: §3 (the classified tests, the ports table), §5, task Q2, and "Close-out — every task". Q1's As built
-   (the tracker seed and clients).
+   (the tracker seed and clients): Harness/Seed.Issue.cs, TrackerProbe.cs, IssueFlow.cs, IssueBodies.cs,
+   Clients/{IssueClient,WorkflowClient,BoardClient}.cs, HostSession.cs (sessions in a DotnetOnly fixture).
 3. The Java services, for the members each test calls and their Outcome records only:
    backend/src/main/java/com/tcms/tracker/WorkflowService, TransitionService; tracker/board/BoardConfigService,
    BoardCoverageService, LabelService, BoardCardService, BoardMoveService, RankService;
@@ -1009,6 +978,10 @@ IBoardConfigService, IBoardCoverageService, ILabelService ("B4"), IBoardCardServ
 red on 501/NotImplementedException and nothing else, except BoardSchemaTests (green). Ledger: each → `ported`.
 
 Traps:
+- A test class holds no private method that drives the app: extend a flow (IssueFlow, CloseGuardFlow). A test name
+  holding "ops" in any case ("Stops", "Drops") joins the ~Ops filter, and "Review" joins ~Review.
+- compose.yaml names the project `tcms` in a worktree too: run `docker volume ls` before `down -v`, so it never removes
+  volumes this session did not create.
 - Declarations are registered by AddTcmsTracker() (D9). Entity names collide with Tcms.Http.Contract (B1's As built in
   be-dotnet.md): alias one. D15's harness facts apply.
 - Each interface holds only what the Java test calls, with the Java's Outcome and view shapes; an outcome that maps
@@ -1100,8 +1073,8 @@ Read, in this order:
    AcceptanceCriteria, EpicStatus, TrackerPeople, IssueAssignedEvent, the Issue* views and inputs, IssueLevel,
    IssueStatusKind, Priority; unit tests CompletionTest, EpicStatusTest, IssueAssignedPayloadTest, IssueEditTest.
 
-Deliverable: Q1's IssueEndpointTests pass on .NET, except tests red on a B3–B9 operation's 501 (each named in As
-built). listIssues, createIssue, getIssue, updateIssue, deleteIssue, searchIssues are ported and off the stub table.
+Deliverable: all of Q1's IssueEndpointTests pass on .NET: they reach only this task's operations (type and status ids
+are read from the database). listIssues, createIssue, getIssue, updateIssue, deleteIssue, searchIssues are ported and off the stub table.
 Keys come from IDisplayKeys. Create honours Idempotency-Key (const int MaxIdempotencyKey = 200; over it → 400 field
 error "Send a key of at most 200 characters."; a replay → 200 with the first issue). Writes record the coalesced
 tracker.issues_changed; an assignee change records work.item_assigned with IssueAssignedEvent's member names
@@ -1160,7 +1133,7 @@ Read, in this order:
    DocLinkController, DocLinkProjection, DocLinkRefreshOnLinksChanged, IssueFactProjection, IssueFactOnIssuesChanged;
    tracker/agent/ (all).
 
-Deliverable: Q1's seven bound classes pass on .NET, and so do B2's tests that were red on a B3 operation.
+Deliverable: Q1's seven bound classes pass on .NET, except the two AgentCloseRefusalTests that read boards (D17).
 getProjectWorkflow, putProjectWorkflow, deleteWorkflowStatus, transitionIssue, listIssueComments,
 createIssueComment, putIssueWatch, listIssueDocLinks, getAgentTaskContext are ported and off the stub table.
 IWorkflowService, ITransitionService, IIssueFactProjection, IDocLinkProjection are real (Pending* deleted).
@@ -1169,6 +1142,10 @@ OutboxEvents.DocLinksChanged. Spans tracker.issue.transition, tracker.issue_fact
 metric tcms.tracker.transitions (outcome).
 
 Traps:
+- The projection tests call RefreshAsync (Task<int>) inside HostUnitOfWork's open transaction: a service that begins
+  its own joins an open one (`db.Database.CurrentTransaction is null`, src/Tcms.Execution/Schedules/
+  RunScheduleFiring.cs:101). Their assertions have never run on any backend (Q1's As built).
+- Q1's only-writer check reads every src/*.cs, comments included: one file in src/Tcms.Tracker writes issue_fact.
 - Gate through B2's ProjectScope, never RequirePermission (D10).
 - The four tests Q1 took out of Awaits-030 (Identity/MeAssistantsTests, Identity/ProjectMemberEndpointTests) turn
   green here: they need getProjectWorkflow (D11). Run them by name with your gate.
@@ -1188,6 +1165,9 @@ Gate (own tests): from backend-dotnet/, `dotnet build Tcms.slnx`, `dotnet format
 `dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Tracker.IssueEndpointTests&TestCategory!~Awaits"`
 (green), the coverage floor over the files B3 touched, `uv run scripts/dotnet-port/check.py`. Do not run the
 unfiltered suite.
+
+Add `&Name!~DropDoneFromTheBoardCard&Name!~DropDoneFromThePersonalBoardCard` to the gate's first
+filter (D17).
 
 Not in B3: boards and labels (B4).
 
@@ -1236,6 +1216,7 @@ Gate (own tests): from backend-dotnet/, `dotnet build Tcms.slnx`, `dotnet format
 "(FullyQualifiedName~BoardConfigEndpoint|FullyQualifiedName~BoardConfigService|FullyQualifiedName~StatusClaim|FullyQualifiedName~BoardCoverage|FullyQualifiedName~BoardSchema)&TestCategory!~Awaits"`,
 B2's and B3's integration filters (green), the coverage floor over the files B4 touched, `uv run
 scripts/dotnet-port/check.py`. Do not run the unfiltered suite.
+Where a filter takes in AgentCloseRefusalTests, add `&Name!~DropDoneFromTheBoardCard&Name!~DropDoneFromThePersonalBoardCard` (D17).
 
 Not in B4: cards, moves, backlog, ranks (B5).
 
@@ -1282,6 +1263,8 @@ Gate (own tests): from backend-dotnet/, `dotnet build Tcms.slnx`, `dotnet format
 "(FullyQualifiedName~BoardCardService|FullyQualifiedName~BoardMoveService|FullyQualifiedName~RankService)&TestCategory!~Awaits"`,
 B2–B4's integration filters (green), the coverage floor over the files B5 touched, `uv run
 scripts/dotnet-port/check.py`. Do not run the unfiltered suite.
+Where a filter takes in AgentCloseRefusalTests, add `&Name!~DropDoneFromThePersonalBoardCard` (D17). Q1's
+`--filter "Name~DropDoneFromTheBoardCard"` turns green here: run it with your gate.
 
 Not in B5: releases (B6).
 
@@ -1330,6 +1313,7 @@ Gate (own tests): from backend-dotnet/, `dotnet build Tcms.slnx`, `dotnet format
 "(FullyQualifiedName~ReleaseEndpoint|FullyQualifiedName~ReleaseReadiness)&TestCategory!~Awaits"`, B2–B5's
 integration filters (green), the coverage floor over the files B6 touched, `uv run scripts/dotnet-port/check.py`. Do
 not run the unfiltered suite.
+Where a filter takes in AgentCloseRefusalTests, add `&Name!~DropDoneFromThePersonalBoardCard` (D17).
 
 Not in B6: imports (B7, B8).
 
@@ -1389,6 +1373,7 @@ Gate (own tests): from backend-dotnet/, `dotnet build Tcms.slnx`, `dotnet format
 "(FullyQualifiedName~ImportSourceProjectsEndpoint|FullyQualifiedName~ImportPreviewWritesNothing)&TestCategory!~Awaits"`,
 B2–B6's integration filters (green), the coverage floor over the files B7 touched, `uv run
 scripts/dotnet-port/check.py`. Do not run the unfiltered suite.
+Where a filter takes in AgentCloseRefusalTests, add `&Name!~DropDoneFromThePersonalBoardCard` (D17).
 
 Not in B7: starting a run, the writer, the reaper (B8).
 
@@ -1446,6 +1431,7 @@ Gate (own tests): from backend-dotnet/, `dotnet build Tcms.slnx`, `dotnet format
 `dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Tracker.&TestCategory!~Awaits"` (every tracker
 class green), the coverage floor over the files B8 touched, `uv run scripts/dotnet-port/check.py --module tracker
 --strict`. Do not run the unfiltered suite.
+Where a filter takes in AgentCloseRefusalTests, add `&Name!~DropDoneFromThePersonalBoardCard` (D17).
 
 Not in B8: the work board (B9).
 
@@ -1493,6 +1479,7 @@ tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Work.&TestCategory!~Aw
 tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Tracker.&TestCategory!~Awaits"` (green), the coverage floor
 over the files B9 touched, `uv run scripts/dotnet-port/check.py --module work --strict`. Do not run the unfiltered
 suite.
+Q1's `--filter "Name~DropDoneFromThePersonalBoardCard"` turns green here (D17).
 
 Not in B9: anything outside work.
 

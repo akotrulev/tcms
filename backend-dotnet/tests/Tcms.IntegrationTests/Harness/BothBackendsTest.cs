@@ -75,6 +75,9 @@ public abstract class BothBackendsTest
     /// <summary>Documentation pages, blocks, versions, links and page attachments, as <c>tcms_owner</c> with the company set (plan 029 Q1).</summary>
     protected static DocumentationProbe DocRows => new(Suite.OwnerConnectionString);
 
+    /// <summary>Tracker rows and the outbox rows the tracker records, as <c>tcms_owner</c> with the company set (plan 030 Q1).</summary>
+    protected static TrackerProbe TrackerRows => new(Suite.OwnerConnectionString);
+
     /// <summary>Identity rows as <c>tcms_owner</c> on the target's database.</summary>
     protected static IdentityProbe Identity => new(Suite.OwnerConnectionString);
 
