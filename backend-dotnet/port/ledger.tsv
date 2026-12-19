@@ -1961,7 +1961,7 @@ com.tcms.tracker.board.IssueLabelRepository	tracker	dropped		the DbSet (030 B4)
 com.tcms.tracker.board.IssueLabelsInput	tracker	generated	Tcms.Http.Contract.IssueLabelsInput	
 com.tcms.tracker.board.LabelController	tracker	ported	Tcms.Tracker.Boards.LabelEndpoints	(030 B4)
 com.tcms.tracker.board.LabelInput	tracker	generated	Tcms.Http.Contract.LabelInput	
-com.tcms.tracker.board.LabelService	tracker	ported	Tcms.Tracker.Boards.LabelService	importLabels and importAssignment are B8 (030 B4)
+com.tcms.tracker.board.LabelService	tracker	ported	Tcms.Tracker.Boards.LabelService	importLabels and importAssignment are ImportLabelsAsync and ImportAssignment (030 B4, B8)
 com.tcms.tracker.board.LabelService.Outcome	tracker	ported	Tcms.Tracker.Boards.LabelOutcome	(030 B4)
 com.tcms.tracker.board.LabelService.Outcome.Invalid	tracker	ported	Tcms.Tracker.Boards.LabelOutcome.Invalid	(030 B4)
 com.tcms.tracker.board.LabelService.Outcome.Duplicate	tracker	ported	Tcms.Tracker.Boards.LabelOutcome.Duplicate	(030 B4)
@@ -1979,7 +1979,7 @@ com.tcms.tracker.board.RankService.Outcome.Invalid	tracker	ported	Tcms.Tracker.B
 com.tcms.tracker.board.RankService.Outcome.Placed	tracker	ported	Tcms.Tracker.Boards.RankOutcome.Placed	(030 B5)
 com.tcms.tracker.board.SwimlaneBy	tracker	generated	Tcms.Http.Contract.SwimlaneBy	(030 B4)
 com.tcms.tracker.board.WipBreachView	tracker	generated	Tcms.Http.Contract.WipBreach	(030 B5)
-com.tcms.tracker.imports.AppliedStatusMappingView	tracker	pending		
+com.tcms.tracker.imports.AppliedStatusMappingView	tracker	generated	Tcms.Http.Contract.AppliedStatusMapping	(030 B8)
 com.tcms.tracker.imports.AzureDevOpsImportSource	tracker	ported	Tcms.Tracker.Imports.AzureDevOpsImportSource	(030 B7)
 com.tcms.tracker.imports.AzureDevOpsImportSource.FieldMeta	tracker	ported	Tcms.Tracker.Imports.SourceFieldMeta	shared with Jira (030 B7)
 com.tcms.tracker.imports.DroppedFieldView	tracker	generated	Tcms.Http.Contract.DroppedField	(030 B7)
@@ -1987,11 +1987,11 @@ com.tcms.tracker.imports.DroppedFields	tracker	ported	Tcms.Tracker.Imports.Dropp
 com.tcms.tracker.imports.ImportBlockerKind	tracker	generated	Tcms.Http.Contract.ImportBlockerKind	(030 B7)
 com.tcms.tracker.imports.ImportBlockerView	tracker	generated	Tcms.Http.Contract.ImportBlocker	(030 B7)
 com.tcms.tracker.imports.ImportConnection	tracker	generated	Tcms.Http.Contract.ImportConnection	
-com.tcms.tracker.imports.ImportController	tracker	pending		
-com.tcms.tracker.imports.ImportCounts	tracker	pending		
-com.tcms.tracker.imports.ImportDispatch	tracker	pending		
+com.tcms.tracker.imports.ImportController	tracker	ported	Tcms.Tracker.Imports.ImportEndpoints	the run operations are in ImportEndpoints.Runs.cs (030 B8)
+com.tcms.tracker.imports.ImportCounts	tracker	ported	Tcms.Tracker.Imports.ImportCounts	(030 B8)
+com.tcms.tracker.imports.ImportDispatch	tracker	ported	Tcms.Tracker.Imports.ImportDispatch	(030 B8)
 com.tcms.tracker.imports.ImportDroppedField	tracker	scaffolded	Tcms.Tracker.Persistence.ImportDroppedField	
-com.tcms.tracker.imports.ImportDroppedFieldRepository	tracker	pending		
+com.tcms.tracker.imports.ImportDroppedFieldRepository	tracker	dropped		queried through TcmsDbContext (030 B8)
 com.tcms.tracker.imports.ImportHttp	tracker	ported	Tcms.Tracker.Imports.ImportHttp	(030 B7)
 com.tcms.tracker.imports.ImportInput	tracker	generated	Tcms.Http.Contract.ImportInput	
 com.tcms.tracker.imports.ImportOptions	tracker	generated	Tcms.Http.Contract.ImportOptions	
@@ -2002,18 +2002,18 @@ com.tcms.tracker.imports.ImportPreviewTotalsView	tracker	generated	Tcms.Http.Con
 com.tcms.tracker.imports.ImportPreviewView	tracker	generated	Tcms.Http.Contract.ImportPreview	(030 B7)
 com.tcms.tracker.imports.ImportProperties	tracker	ported	Tcms.Tracker.Imports.ImportSettings	(030 B7)
 com.tcms.tracker.imports.ImportProvider	tracker	generated	Tcms.Http.Contract.ImportProvider	(030 B7)
-com.tcms.tracker.imports.ImportReaper	tracker	pending		
+com.tcms.tracker.imports.ImportReaper	tracker	ported	Tcms.Tracker.Imports.ImportReaper	the schedule is ImportReaperJob, the company loop ImportReapPass (030 B8)
 com.tcms.tracker.imports.ImportRun	tracker	scaffolded	Tcms.Tracker.Persistence.ImportRun	
-com.tcms.tracker.imports.ImportRunRepository	tracker	pending		
-com.tcms.tracker.imports.ImportRunService	tracker	pending		
-com.tcms.tracker.imports.ImportRunService.Outcome	tracker	pending		
-com.tcms.tracker.imports.ImportRunService.Outcome.Invalid	tracker	pending		
-com.tcms.tracker.imports.ImportRunService.Outcome.AlreadyImported	tracker	pending		
-com.tcms.tracker.imports.ImportRunService.Outcome.Accepted	tracker	pending		
-com.tcms.tracker.imports.ImportRunService.Outcome.Replayed	tracker	pending		
-com.tcms.tracker.imports.ImportRunStatus	tracker	pending		
-com.tcms.tracker.imports.ImportRunSummaryView	tracker	pending		
-com.tcms.tracker.imports.ImportRunView	tracker	pending		
+com.tcms.tracker.imports.ImportRunRepository	tracker	dropped		queried through TcmsDbContext (030 B8)
+com.tcms.tracker.imports.ImportRunService	tracker	ported	Tcms.Tracker.Imports.ImportRunService	its pure half is ImportRunRules (030 B8)
+com.tcms.tracker.imports.ImportRunService.Outcome	tracker	ported	Tcms.Tracker.Imports.ImportStart	(030 B8)
+com.tcms.tracker.imports.ImportRunService.Outcome.Invalid	tracker	ported	Tcms.Tracker.Imports.ImportStart.Invalid	(030 B8)
+com.tcms.tracker.imports.ImportRunService.Outcome.AlreadyImported	tracker	ported	Tcms.Tracker.Imports.ImportStart.AlreadyImported	(030 B8)
+com.tcms.tracker.imports.ImportRunService.Outcome.Accepted	tracker	ported	Tcms.Tracker.Imports.ImportStart.Accepted	(030 B8)
+com.tcms.tracker.imports.ImportRunService.Outcome.Replayed	tracker	ported	Tcms.Tracker.Imports.ImportStart.Replayed	(030 B8)
+com.tcms.tracker.imports.ImportRunStatus	tracker	generated	Tcms.Http.Contract.ImportRunStatus	(030 B8)
+com.tcms.tracker.imports.ImportRunSummaryView	tracker	generated	Tcms.Http.Contract.ImportRunSummary	(030 B8)
+com.tcms.tracker.imports.ImportRunView	tracker	generated	Tcms.Http.Contract.ImportRun	(030 B8)
 com.tcms.tracker.imports.ImportSites	tracker	ported	Tcms.Tracker.Imports.ImportSources	the site check is the first step of CallAsync (030 B7)
 com.tcms.tracker.imports.ImportSource	tracker	ported	Tcms.Tracker.Imports.IImportSource	030 Q3
 com.tcms.tracker.imports.ImportSourceUnavailableException	tracker	ported	Tcms.Tracker.Imports.ImportSourceUnavailableException	030 Q3
@@ -2021,8 +2021,8 @@ com.tcms.tracker.imports.ImportSources	tracker	ported	Tcms.Tracker.Imports.Impor
 com.tcms.tracker.imports.ImportUrlGuard	tracker	ported	Tcms.Tracker.Imports.ImportUrlGuard	(030 B7)
 com.tcms.tracker.imports.ImportUrlGuard.Verdict	tracker	ported	Tcms.Tracker.Imports.ImportUrlGuard.Verdict	(030 B7)
 com.tcms.tracker.imports.ImportUrlRefusedException	tracker	ported	Tcms.Tracker.Imports.ImportUrlRefusedException	(030 B7)
-com.tcms.tracker.imports.ImportWriter	tracker	pending		
-com.tcms.tracker.imports.ImportedPersonView	tracker	pending		
+com.tcms.tracker.imports.ImportWriter	tracker	ported	Tcms.Tracker.Imports.ImportWriter	its pure half is ImportWriteRules, its @Async half ImportRunner (030 B8)
+com.tcms.tracker.imports.ImportedPersonView	tracker	generated	Tcms.Http.Contract.ImportedPerson	(030 B8)
 com.tcms.tracker.imports.JiraImportSource	tracker	ported	Tcms.Tracker.Imports.JiraImportSource	(030 B7)
 com.tcms.tracker.imports.JiraImportSource.FieldMeta	tracker	ported	Tcms.Tracker.Imports.SourceFieldMeta	(030 B7)
 com.tcms.tracker.imports.PreviewStatusRow	tracker	generated	Tcms.Http.Contract.PreviewStatusRow	
@@ -2062,7 +2062,7 @@ com.tcms.tracker.release.ReleaseFacts.RunRef	tracker	ported	Tcms.Tracker.Release
 com.tcms.tracker.release.ReleaseInput	tracker	generated	Tcms.Http.Contract.ReleaseInput	
 com.tcms.tracker.release.ReleaseRefView	tracker	generated	Tcms.Http.Contract.ReleaseRef	(030 B6)
 com.tcms.tracker.release.ReleaseRepository	tracker	ported	Tcms.Tracker.Releases.ReleaseQueries	(030 B6)
-com.tcms.tracker.release.ReleaseService	tracker	ported	Tcms.Tracker.Releases.ReleaseService	importRelease is B8 (030 B6)
+com.tcms.tracker.release.ReleaseService	tracker	ported	Tcms.Tracker.Releases.ReleaseService	importRelease is the batched ImportReleasesAsync (030 B6, B8)
 com.tcms.tracker.release.ReleaseService.Outcome	tracker	ported	Tcms.Tracker.Releases.ReleaseOutcome	(030 B6)
 com.tcms.tracker.release.ReleaseService.Outcome.Invalid	tracker	ported	Tcms.Tracker.Releases.ReleaseOutcome.Invalid	(030 B6)
 com.tcms.tracker.release.ReleaseService.Outcome.Duplicate	tracker	ported	Tcms.Tracker.Releases.ReleaseOutcome.Duplicate	(030 B6)

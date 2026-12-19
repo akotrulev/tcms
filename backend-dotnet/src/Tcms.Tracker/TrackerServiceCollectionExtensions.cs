@@ -1,3 +1,4 @@
+using System.Threading.Channels;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
@@ -9,7 +10,6 @@ using Tcms.Tracker.DocLinks;
 using Tcms.Tracker.Facts;
 using Tcms.Tracker.Imports;
 using Tcms.Tracker.Issues;
-using Tcms.Tracker.Pending;
 using Tcms.Tracker.Releases;
 using Tcms.Tracker.Workflow;
 
@@ -20,7 +20,7 @@ public static class TrackerServiceCollectionExtensions
     /// <summary>
     /// Adds the Java <c>tracker</c> module: its sixteen mappings on <c>TcmsDbContext</c>'s model, the services of issues, the
     /// workflow and their two mirrors, of boards, cards, ranks, labels, releases and verification, the mirrors' outbox handlers,
-    /// the import sources with their preview, and a stand-in for the reaper, which is not ported yet.
+    /// and the imports: their sources, preview, runs, the runner that writes them and the job that fails stranded ones.
     /// </summary>
     public static IServiceCollection AddTcmsTracker(this IServiceCollection services)
     {
@@ -44,7 +44,8 @@ public static class TrackerServiceCollectionExtensions
         services.AddScoped<BoardConfigService>();
         services.AddScoped<IBoardConfigService>(provider => provider.GetRequiredService<BoardConfigService>());
         services.AddScoped<IBoardCoverageService, BoardCoverageService>();
-        services.AddScoped<ILabelService, LabelService>();
+        services.AddScoped<LabelService>();
+        services.AddScoped<ILabelService>(provider => provider.GetRequiredService<LabelService>());
         services.AddScoped<ReleaseFacts>();
         services.AddScoped<LinkedCaseFacts>();
         services.AddScoped<ProjectCardsReader>();
@@ -54,11 +55,24 @@ public static class TrackerServiceCollectionExtensions
         services.AddScoped<ReadinessService>();
         services.AddScoped<IReadinessService>(provider => provider.GetRequiredService<ReadinessService>());
         services.AddScoped<RoadmapService>();
-        services.AddScoped<IReleaseService, ReleaseService>();
+        services.AddScoped<ReleaseService>();
+        services.AddScoped<IReleaseService>(provider => provider.GetRequiredService<ReleaseService>());
         services.AddScoped<IVerificationService, VerificationService>();
-        services.TryAddScoped<IImportReaper, PendingImportReaper>();
         services.AddImports();
+        services.AddImportRuns();
         return services;
+    }
+
+    /// <summary>The dispatch is an in-memory channel and nothing durable: it carries the source's credential.</summary>
+    private static void AddImportRuns(this IServiceCollection services)
+    {
+        services.AddSingleton(Channel.CreateUnbounded<ImportDispatch>(new UnboundedChannelOptions { SingleReader = true }));
+        services.AddScoped<ImportRunService>();
+        services.AddScoped<ImportWriter>();
+        services.AddHostedService<ImportRunner>();
+        services.AddScoped<IImportReaper, ImportReaper>();
+        services.AddSingleton<IImportReapPass, ImportReapPass>();
+        services.AddHostedService<ImportReaperJob>();
     }
 
     /// <summary>

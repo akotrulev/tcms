@@ -18,10 +18,11 @@ green, D17's board-card test since B5), B4 (board configuration, the status clai
 coverage was 77.7%, under the floor, D26), B5 (board cards, card moves, the backlog and ranks; Q2's three bound classes
 green; 83.2% of branches over its files), B6 (releases, readiness, the roadmap and case verification; Q2's two release
 classes green; 82.6% of branches over its files), B7 (the Jira and Azure DevOps sources, the import client, the URL
-guard and the preview; Q3's two preview-side classes green; 82.7% of branches over its files; 73 of 310 operations still
-on the stub). **Next:** B8. **Built and unverified:** the `backend-dotnet` image has not been built with the two new
-projects; neither import source has met a real Jira or Azure DevOps; Q3's run-side import tests have not run past their
-first `501` or the reaper stub; no standing test drives a lost release or verification race, a roadmap with an epic or a
+guard and the preview; Q3's two preview-side classes green; 82.7% of branches over its files), B8 (import runs, the
+one-transaction writer, the in-memory dispatch and the reaper; Q3's four run-side classes green; 80.3% of branches over
+its files; every `tracker` ledger row non-pending; 70 of 310 operations still on the stub). **Next:** B9. **Built and unverified:** the `backend-dotnet` image has not been built with the two new
+projects; neither import source has met a real Jira or Azure DevOps; B8's run metrics and reap span were not read in a
+collector, and no test drives a run that crashes or is cut off by shutdown; no standing test drives a lost release or verification race, a roadmap with an epic or a
 readiness that names a run, or the preview's over-cap and already-imported answers through the API; B6's and B7's spans
 and counters were not read in a collector; B2's lost-race branches have no test; no standing test dispatches B3's two
 events, drives label list, rename or delete, or a card move or rank that loses a race; B5's spans and counter were not
@@ -514,6 +515,28 @@ holding a control character, answers `400` with field errors, where the Java fai
 counts that cannot be read are logged once. (9) The mirror test also compares the `Illegal` declaration, which sits above
 the markers. Kept for parity: the preview looks for the source project among the first 100 the source lists, so one past
 that answers `502` "not found".
+
+**D31 — Where B8 differs from the Java, from this plan or from the agent's defaults (B8, 2026-12-19).** Java behaviour
+here is read from the code, not observed. (1) A missing `projectId` answers `400` naming it, the Java `404` (as D30(7)).
+(2) Reading 1, the Java: an `Idempotency-Key` is looked up company-wide, so a caller gated on one project is answered
+with another project's report. Reading 2, **chosen**: only a run of the same project replays; else `400` on
+`Idempotency-Key`. (3) Two requests racing one key: the loser replays; the Java answers `500`. (4) Failing and reaping
+update only a row still `RUNNING`; completion does not check, so a run reaped while still working ends `COMPLETED`, which
+is what it did. (5) A comment with no date gets the run's time. The Java passes null into `issue_comment.created_at`
+(`NOT NULL`) and the whole run fails. (6) A label over 32 characters is assigned under its stored name, where the Java
+creates it and assigns it to nothing; a version over 40 is matched under its stored name, where the Java fails the run on
+`uq_release_version` once that release exists. (7) Both option booleans are required; the Java reads a missing one as
+`false`. (8) A source's failure message, which the report carries, goes into no log or span, and a site refused by the
+URL guard at run time ends with the unexplained sentence. (9) The run span's parent is the accepting request, which §4
+does not say. (10) The person lookup is a new Identity port; the plan named no Identity change. (11) Reading 1,
+`be-dotnet`'s default: unit tests only, as D26. Reading 2, **chosen**: the prompt allowed own tests, and the run service
+and writer have no unit seam, so `ImportRunHistoryTests` is an integration class (list, replay, refusals, matched
+members, a taken key, an unoffered status, the run span).
+
+Kept for parity, each a possible follow-up: `releasesCreated` counts reused releases and `labelsCreated` every label of
+the project; two source statuses on one target each report the target's total; two source fields with one display name
+violate `uq_import_dropped_field` and always fail the run; an imported `DONE` issue has no `done_at`; concurrent runs
+are not limited.
 
 ## Open questions
 
@@ -1043,6 +1066,20 @@ class green), the coverage floor over the files B8 touched, `uv run scripts/dotn
   gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
   wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
 - **Not in B8:** the work board (B9).
+- **As built (2026-12-19):** `GET /imports`, `POST /imports` and `GET /imports/{importRunId}` are in
+  `src/Tcms.Tracker/Imports/ImportEndpoints.Runs.cs` over `ImportRunService` (`ImportRunRules` is its pure half); the run
+  is `Channel<ImportDispatch>` → `ImportRunner` → `ImportWriter` (`ImportWriteRules`), and the stranded ones
+  `ImportReaperJob` → `ImportReapPass` → `ImportReaper`. `PendingImportReaper` is deleted. The importer's seams are
+  `LabelService.ImportLabelsAsync`/`ImportAssignment` and `ReleaseService.ImportReleasesAsync`; one file outside
+  `Tracker` changed besides the ledger, `Tcms.Identity` (`ICompanyMembershipRepository.FindByEmailsAsync`,
+  `MemberByEmail`). Gate: build 0 warnings; format clean; `Tracker.UnitTests` 499; `IdempotencyKeyCap` 3; Q3's four
+  classes 14/14; `.Tracker.` 283/283 (with `Name!~DropDoneFromThePersonalBoardCard`), 6 of them this task's own
+  `ImportRunHistoryTests`; 91.1% of lines and 80.3% of branches (299 of 372) over the 36 touched `src/` files; `check.py
+  --module tracker --strict` ok, 322 rows, 0 pending. Beyond the gate: `ArchitectureTests` 52, `Server.UnitTests` 66,
+  route table `stubbed 70 of 310`. **Unverified:** no run has read a real Jira or Azure DevOps; the runner's two
+  failure paths that need a fault (an unexpected exception, a shutdown mid-run), two requests racing one key and two
+  instances reaping together have no test; the two metrics and the reap span were not read in a collector; the image was
+  not built. Differences: D31.
 
 ### B9 — The work board and its annotations
 
@@ -1174,93 +1211,9 @@ What runs together: nothing. Every task shares one solution and one build tree, 
 | B9 | `be` | `be-dotnet` | B8 | — | ~110k |
 | G1 | `be` | `be-dotnet` | B9 | — | ~120k |
 
-Landed: B1 (2026-12-19), Q1 (2026-12-19), Q2 (2026-12-19), Q3 (2026-12-19), B2 (2026-12-19), B3 (2026-12-19), B4 (2026-12-19), B5 (2026-12-19), B6 (2026-12-19), B7 (2026-12-19). Every prompt below is live.
+Landed: B1 (2026-12-19), Q1 (2026-12-19), Q2 (2026-12-19), Q3 (2026-12-19), B2 (2026-12-19), B3 (2026-12-19), B4 (2026-12-19), B5 (2026-12-19), B6 (2026-12-19), B7 (2026-12-19), B8 (2026-12-19). Every prompt below is live.
 
 ---
-
-### B8 — Import runs, the writer, the in-memory dispatch and the reaper (be-dotnet, be)
-
-````
-Depends on: B7
-Agent: be-dotnet · Stack: be
-
-You are `be-dotnet`. Task B8 of docs/plans/030-dotnet-port-tracker-and-work.md: starting and reading import runs, the
-one-transaction writer, the in-memory dispatch and the reaper.
-
-Read, in this order:
-1. CLAUDE.md, then docs/agent-context/be-dotnet.md ("Seams and conventions").
-2. .claude/rules/be-dotnet/dotnet-jobs.md.
-3. The plan: §3 (operations B8, the events table), §4 (B8's signals), §5, D2, D3, task B8, and "Close-out — every
-   task". B7's As built. Plan 025 D36 (CompanyJobScope). The per-company job 027 or 028 built (027 D6, 028 D4), as
-   the pattern.
-4. Q3's ImportRunEndpointTests, ImportWriterTests, ImportReportMatchesPreviewTests, ImportReaperTests and the
-   IImportReaper declaration.
-5. The Java, as you port each: backend/src/main/java/com/tcms/tracker/imports/ImportRunService, ImportWriter,
-   ImportRun, ImportDroppedField, ImportReaper, ImportDispatch, ImportRunRepository, ImportController (list, start,
-   report), ImportRunView, ImportRunSummaryView, ImportInput, ImportOptions, StatusMappingEntry, ImportCounts,
-   ImportRunStatus.
-
-Deliverable: Q3's four run-side classes pass on .NET. listImportRuns, startImport, getImportRun are ported and off the
-stub table, in the second file of ImportEndpoints. An accepted import answers 202 and runs through D2: a singleton
-Channel<ImportDispatch> written after the commit, read by ImportRunner (a BackgroundService) that starts each run in
-CompanyJobScope.RunInCompanyAsync(dispatch.CompanyId, …). ImportReaperJob (a BackgroundService on TimeProvider: first
-pass 2 min, then every 5 min) runs ForEachCompanyAsync over IImportReaper.ReapOpenCompanyAsync, which is real. A
-replay of a completed Idempotency-Key (MaxIdempotencyKey = 200) answers with the first run. Spans tracker.import.run,
-tracker.import.reap; metrics tcms.tracker.import.runs (provider, outcome = completed|failed|abandoned),
-tcms.tracker.import.issues_written. Every tracker ledger row is non-pending.
-
-Traps:
-- Gate through B2's ProjectScope, never RequirePermission (D10).
-- B7 built what a run shares with the preview, all in src/Tcms.Tracker/Imports/ (D30): call a source only through
-  ImportSources.CallAsync(connection, source => …, ct), which vets the site, picks by Supports and counts the call;
-  reuse ImportPreviewRules.MatchType for a source type, DroppedFields.Of(snapshot, labelPerSprint), and
-  db.AlreadyImportedAsync (ImportQueries); read the request's connection through ImportConnectionBody.Read(), a class so
-  nothing prints the token; add your operations to a second ImportEndpoints file and reuse its AnsweringTheSourceAsync;
-  the completed status is ImportRun.Completed (Persistence/ImportRun.Behaviour.cs); ImportSettings.RunTimeout is
-  validated and still unread.
-- SourceIssue.CreatedAt and SourceComment.CreatedAt are nullable. The Java writes `now` for an issue with none
-  (ImportWriter.java:274) and passes a comment's null through (:485): read what that becomes before choosing.
-- B4 left the importer's label seam to you: port LabelService#importLabels and #importAssignment (LabelService.java,
-  un-gated, names truncated to LabelRules.MaxName, matched by LabelRules.Taken's case rule, colours cycled) into
-  src/Tcms.Tracker/Boards/LabelService.cs (D27).
-- B6 left the importer's release seam to you: port ReleaseService#importRelease (ReleaseService.java:189-206) into
-  src/Tcms.Tracker/Releases/ReleaseService.cs. Un-gated; a version is matched without regard to case
-  (ReleaseRules.Taken's rule) and reused, never renamed or republished; a new name is cut to ReleaseRules.MaxVersion,
-  made by Release.Create and, when the source says released, published by Release.Publish (D29).
-- Issue keys are allocated through Tcms.Project.IProjectKeys, not IDisplayKeys (D23). B2's IssueQueries.ExistingKeysAsync
-  and CriteriaColumn are there to reuse; rank is ValueGeneratedOnAdd, so an explicit one is written only when set.
-- Dispatch only after the RUNNING row's transaction commits (ImportRunService.java:54-59).
-- One write transaction: issues, comments, people, dropped fields, tracker.issues_changed once inside it,
-  ImportWriter#nextRank native SQL kept (:619). A mid-run failure writes nothing and ends FAILED with the Java's
-  sentence.
-- The credential is never logged, stored, or kept after the run (D2). ABANDONED's sentence is the Java's verbatim.
-- Await ExecuteTask.WaitAsync(timeout) in job tests; never assume ExecuteAsync ran synchronously.
-- ImportReaperTests calls ReapOpenCompanyAsync inside CompanyJobScope with no transaction around it: the reaper opens its
-  own. Its cutoff comes from TimeProvider (the host's fake clock reads 2026-12-16, so machine time would reap the fresh
-  run). Delete PendingImportReaper.
-- That fake clock never advances and ImportRunPoller waits 20 real seconds: ImportRunner must not wait on a
-  TimeProvider delay or tick before it starts a dispatched run.
-- ImportInput holds the connection, whose generated ToString() prints ApiToken: never log or interpolate either.
-- No Q3 test reads listImportRuns beyond its 401, or replays an Idempotency-Key (the Java has neither): port both from
-  the Java and report them as unverified or add your own tests.
-- The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the
-  gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
-  wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
-
-Gate (own tests): from backend-dotnet/, `dotnet build Tcms.slnx`, `dotnet format Tcms.slnx --verify-no-changes`,
-`dotnet test tests/Tcms.Tracker.UnitTests`, `dotnet test tests/Tcms.Server.UnitTests --filter
-"FullyQualifiedName~IdempotencyKeyCap"`, `dotnet test tests/Tcms.IntegrationTests --filter
-"(FullyQualifiedName~ImportRunEndpoint|FullyQualifiedName~ImportWriter|FullyQualifiedName~ImportReportMatchesPreview|FullyQualifiedName~ImportReaper)&TestCategory!~Awaits"`,
-`dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Tracker.&TestCategory!~Awaits"` (every tracker
-class green), the coverage floor over the files B8 touched, `uv run scripts/dotnet-port/check.py --module tracker
---strict`. Do not run the unfiltered suite.
-Where a filter takes in AgentCloseRefusalTests, add `&Name!~DropDoneFromThePersonalBoardCard` (D17).
-
-Not in B8: the work board (B9).
-
-Commit: `feat(dotnet): import runs, writer, dispatch and reaper (030 B8)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### B9 — The work board and its annotations (be-dotnet, be)
 
@@ -1354,8 +1307,8 @@ Gate (this is the last runnable task, so it runs the whole set once more across 
 Traps:
 - The smoke also finds §4's spans by name in Tempo and one log line on the chosen trace in Loki. The abandoned
   outcome comes from ImportReaperTests' direct call; never shorten the job's committed 2-minute delay to produce it.
-- B4 ended at 77.7% branch coverage (D26): LabelService is the gap, still 7/20 after B5. Check its list, rename and
-  delete in the whole-plan figure; no acceptance test drives them, so report that to the user as a qa-api-dotnet gap if it stays.
+- B4 ended at 77.7% branch coverage (D26): LabelService is the gap, 65% of branches after B8. Check its list, rename
+  and delete in the whole-plan figure; no acceptance test drives them, so report that to the user as a qa-api-dotnet gap if it stays.
 - The fix loop: reproduce each failure with the narrowest filter, fix it, rerun only what failed, then the whole
   set once to close. A failure that moves between runs is an isolation defect fixed in the harness, never retried.
 - A Q test you believe wrong stays red as a dated D<n>; resolve it with the user, never by editing it.

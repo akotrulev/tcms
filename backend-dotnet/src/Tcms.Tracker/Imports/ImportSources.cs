@@ -14,6 +14,7 @@ internal sealed partial class ImportSources(
     private const string Ok = "ok";
     private const string Refused = "refused";
     private const string Unavailable = "unavailable";
+    private const string NotFound = "That project was not found, or this account cannot read it.";
 
     /// <exception cref="ImportUrlRefusedException">The site may not be dialled; no source was asked.</exception>
     /// <exception cref="ImportSourceUnavailableException">The source did not answer.</exception>
@@ -42,6 +43,17 @@ internal sealed partial class ImportSources(
             Failed(connection.Provider, Unavailable);
             throw;
         }
+    }
+
+    /// <summary>The source's own count of one project's issues, asked before a project too large to import is read whole.</summary>
+    /// <exception cref="ImportSourceUnavailableException">The credential cannot see the project: one state for every
+    /// source-side failure, so this is no oracle for what exists in the source.</exception>
+    public async Task<int> IssueCountAsync(ImportConnection connection, string projectKey, CancellationToken cancellationToken)
+    {
+        var projects = await CallAsync(
+            connection, source => source.ProjectsAsync(connection, cancellationToken), cancellationToken);
+        return projects.FirstOrDefault(found => string.Equals(found.Key, projectKey, StringComparison.OrdinalIgnoreCase))?.IssueCount
+            ?? throw new ImportSourceUnavailableException(NotFound);
     }
 
     private IImportSource ForProvider(ImportProvider provider) =>

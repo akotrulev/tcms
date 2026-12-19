@@ -29,8 +29,6 @@ internal sealed partial class ImportPreviewService(
 {
     private const string Import = "issue:import";
 
-    private const string NotFound = "That project was not found, or this account cannot read it.";
-
     /// <summary>
     /// The projects one credential can see. The request names no project of ours, so the gate is holding
     /// <c>issue:import</c> on any visible one; there is nothing whose existence a 404 would hide.
@@ -125,7 +123,7 @@ internal sealed partial class ImportPreviewService(
         ProjectEntity project, ImportConnection connection, string key, CancellationToken cancellationToken)
     {
         var maxIssues = settings.Value.MaxIssues;
-        var sourceIssues = await IssueCountAsync(connection, key, cancellationToken);
+        var sourceIssues = await sources.IssueCountAsync(connection, key, cancellationToken);
         if (sourceIssues > maxIssues)
         {
             return OverCap(project, key, sourceIssues, maxIssues);
@@ -136,17 +134,6 @@ internal sealed partial class ImportPreviewService(
             source => source.SnapshotAsync(connection, key, static _ => { }, cancellationToken),
             cancellationToken);
         return await AssembleAsync(project, connection, key, snapshot, cancellationToken);
-    }
-
-    /// <summary>The source's own count, asked before a project that cannot be imported is read whole.</summary>
-    /// <exception cref="ImportSourceUnavailableException">The credential cannot see the project: one state for every
-    /// source-side failure, so this is no oracle for what exists in the source.</exception>
-    private async Task<int> IssueCountAsync(ImportConnection connection, string key, CancellationToken cancellationToken)
-    {
-        var projects = await sources.CallAsync(
-            connection, source => source.ProjectsAsync(connection, cancellationToken), cancellationToken);
-        return projects.FirstOrDefault(found => string.Equals(found.Key, key, StringComparison.OrdinalIgnoreCase))?.IssueCount
-            ?? throw new ImportSourceUnavailableException(NotFound);
     }
 
     /// <summary>An over-large source is a preview with one blocker, not an error the connect step would render as a fault.</summary>

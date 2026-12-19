@@ -46,6 +46,18 @@ internal static class TrackerTelemetry
     /// <summary>One dry run, from the gate's yes to the assembled preview; tagged with its provider and outcome.</summary>
     public const string ImportPreviewSpan = "tracker.import.preview";
 
+    /// <summary>One accepted run, from its dispatch to its end; tagged with its provider and outcome.</summary>
+    public const string ImportRunSpan = "tracker.import.run";
+
+    /// <summary>One company's sweep for stranded runs, inside its <c>job.company</c> span.</summary>
+    public const string ImportReapSpan = "tracker.import.reap";
+
+    public const string CompletedOutcome = "completed";
+
+    public const string FailedOutcome = "failed";
+
+    public const string AbandonedOutcome = "abandoned";
+
     public const string ProviderTag = "provider";
 
     public const string OperationTag = "operation";
@@ -84,6 +96,20 @@ internal static class TrackerTelemetry
     /// </summary>
     public static readonly Counter<long> ImportSourceCalls = Module.Meter.CreateCounter<long>(
         "tcms.tracker.import.source_calls", "{call}", "Calls to an import source.");
+
+    /// <summary>Import runs that ended, by <c>provider</c> and <c>outcome</c> (<c>completed</c>, <c>failed</c>, <c>abandoned</c>).</summary>
+    private static readonly Counter<long> ImportRuns = Module.Meter.CreateCounter<long>(
+        "tcms.tracker.import.runs", "{run}", "Import runs ended.");
+
+    /// <summary>Issues written by completed import runs.</summary>
+    public static readonly Counter<long> ImportIssuesWritten = Module.Meter.CreateCounter<long>(
+        "tcms.tracker.import.issues_written", "{issue}", "Issues written by imports.");
+
+    public static void RunEnded(string provider, string outcome) =>
+        ImportRuns.Add(
+            1,
+            new KeyValuePair<string, object?>(ProviderTag, provider),
+            new KeyValuePair<string, object?>(TelemetryAttributes.Outcome, outcome));
 
     /// <summary>The provider as the metric and span spell it: <c>jira_cloud</c>, <c>jira_data_center</c>, <c>azure_devops</c>.</summary>
     public static string ProviderName(ImportProvider provider) => provider switch

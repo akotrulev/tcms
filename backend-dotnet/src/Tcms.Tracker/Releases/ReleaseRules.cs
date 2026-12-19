@@ -11,6 +11,13 @@ internal static class ReleaseRules
     /// <summary>The version as stored: trimmed, and empty for none sent.</summary>
     public static string VersionOf(string? submitted) => submitted?.Trim() ?? string.Empty;
 
+    /// <summary>A source system's version as this product stores it: cut to <see cref="MaxVersion"/> rather than refused.</summary>
+    public static string ImportedVersion(string name)
+    {
+        var version = VersionOf(name);
+        return version.Length > MaxVersion ? version[..MaxVersion] : version;
+    }
+
     /// <summary>The field error of a version that cannot be stored, or null.</summary>
     public static ReleaseOutcome.Invalid? Refusal(string version)
     {

@@ -12,13 +12,20 @@ namespace Tcms.Tracker.Boards;
 /// <summary>
 /// The Java <c>LabelService</c>: a project's labels and the set each issue carries. Configuring labels is
 /// <c>board:configure</c>; putting one on an issue edits the issue, so it is <c>issue:edit</c>. Deleting a label takes it off
-/// every issue (the database cascades). The importer's un-gated seam (<c>importLabels</c>) is B8's.
+/// every issue (the database cascades). The importer's two writes are un-gated: a role may import without configuring boards,
+/// so the import's own gate is the one that counts.
 /// </summary>
 internal sealed class LabelService(
     TcmsDbContext db, ProjectScope scope, ICompanyContext companyContext, TimeProvider time, IIdGenerator ids) : ILabelService
 {
     private const string Configure = "board:configure";
     private const string EditIssue = "issue:edit";
+
+    /// <summary>A label's colour is a palette token, so a source's own colours cannot come across; these are cycled.</summary>
+    private static readonly IReadOnlyList<string> ImportColors =
+    [
+        "label-1", "label-2", "label-3", "label-4", "label-5", "label-6", "label-7", "label-8", "label-9", "label-10",
+    ];
 
     private Guid CompanyId => companyContext.CompanyId ?? throw new CompanyContextMissingException();
 
@@ -56,6 +63,38 @@ internal sealed class LabelService(
                 userId, issue.ProjectId, EditIssue,
                 project => ApplyIssueLabelsAsync(project.Id, issue.Id, input, cancellationToken), cancellationToken)
             : new TrackerGate<LabelOutcome>.Unreachable();
+
+    /// <summary>
+    /// The project's labels once every one of <paramref name="names"/> exists: a name already held is reused, without regard
+    /// to case, and the rest are added to the caller's unit of work, which saves them.
+    /// </summary>
+    /// <returns>Every label of the project, by its name without regard to case.</returns>
+    public async Task<IReadOnlyDictionary<string, Guid>> ImportLabelsAsync(
+        Guid projectId, IReadOnlyList<string> names, Guid actorId, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        var byName = (await LabelsOfAsync(projectId, cancellationToken))
+            .ToDictionary(label => label.Name, label => label.Id, StringComparer.OrdinalIgnoreCase);
+        var created = 0;
+        foreach (var name in names.Select(LabelRules.ImportedName).Where(name => name.Length > 0))
+        {
+            if (byName.ContainsKey(name))
+            {
+                continue;
+            }
+
+            var label = IssueLabelRow.Create(
+                ids.NewId(), CompanyId, projectId, name, ImportColors[created % ImportColors.Count], actorId, now);
+            db.Add(label);
+            byName.Add(name, label.Id);
+            created++;
+        }
+
+        return byName;
+    }
+
+    /// <summary>One label on one issue the caller's unit of work is creating, so there is nothing to collide with.</summary>
+    public void ImportAssignment(Guid issueId, Guid labelId, DateTimeOffset now) =>
+        db.Add(IssueLabelAssignmentRow.Of(CompanyId, issueId, labelId, now));
 
     /// <summary>The label first: the project to gate against is a property of the stored row.</summary>
     private async Task<TrackerGate<LabelOutcome>> OnLabelAsync(

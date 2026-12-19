@@ -43,6 +43,61 @@ public sealed partial class Issue
         return created;
     }
 
+    /// <summary>
+    /// An issue brought from another tracker: the source's key and creation date, the project's own number, type and status.
+    /// No source vocabulary maps onto a priority, so it is the one a create without a choice gets.
+    /// </summary>
+    /// <param name="rank">The backlog position taken from the source, or null to leave it to V5's trigger.</param>
+    internal static Issue Imported(
+        Guid id,
+        Guid companyId,
+        Guid projectId,
+        string key,
+        long keySeq,
+        Guid typeId,
+        Guid statusId,
+        Guid? parentId,
+        string title,
+        string? description,
+        Guid? releaseId,
+        Guid? assigneeId,
+        Guid? reporterId,
+        Guid importedBy,
+        DateTimeOffset createdAt,
+        decimal? rank,
+        DateTimeOffset now)
+    {
+        var imported = new Issue
+        {
+            Id = id,
+            CompanyId = companyId,
+            ProjectId = projectId,
+            IssueKey = key,
+            KeySeq = keySeq,
+            TypeId = typeId,
+            StatusId = statusId,
+            ParentId = parentId,
+            Title = title,
+            Description = description,
+            AcceptanceCriteria = CriteriaColumn.ToJson([]),
+            Priority = nameof(Http.Contract.Priority.MEDIUM),
+            ReleaseId = releaseId,
+            AssigneeId = assigneeId,
+            ReporterId = reporterId,
+            StatusEnteredAt = createdAt.UtcDateTime,
+            CreatedAt = createdAt.UtcDateTime,
+            CreatedBy = importedBy,
+            UpdatedAt = now.UtcDateTime,
+            UpdatedBy = importedBy,
+        };
+        if (rank is { } position)
+        {
+            imported.Rank = position;
+        }
+
+        return imported;
+    }
+
     /// <summary>The fields <c>PATCH /issues/{key}</c> writes. Status is not among them, by design.</summary>
     internal void ApplyEdit(IssueEdit edit, Guid? parentId, string? prUrl, bool agentEligible, Guid actorId, DateTimeOffset now)
     {

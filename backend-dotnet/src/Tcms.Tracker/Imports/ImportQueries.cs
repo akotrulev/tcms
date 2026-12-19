@@ -29,4 +29,23 @@ internal static class ImportQueries
                 && run.Status == ImportRunRow.Completed,
             cancellationToken);
     }
+
+    /// <summary>
+    /// <c>FAILED</c> with <paramref name="reason"/>, only for a row still <c>RUNNING</c>: a run that finished between the
+    /// reaper's read and its write keeps its end.
+    /// </summary>
+    /// <returns>Whether a row was failed.</returns>
+    public static async Task<bool> FailRunAsync(
+        this TcmsDbContext db, Guid runId, string reason, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        DateTime? finishedAt = now.UtcDateTime;
+        return await db.Set<ImportRunRow>()
+            .Where(run => run.Id == runId && run.Status == ImportRunRow.Running)
+            .ExecuteUpdateAsync(
+                set => set
+                    .SetProperty(run => run.Status, ImportRunRow.Failed)
+                    .SetProperty(run => run.FailureReason, reason)
+                    .SetProperty(run => run.FinishedAt, finishedAt),
+                cancellationToken) == 1;
+    }
 }

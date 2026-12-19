@@ -18,4 +18,10 @@ public sealed class LabelRulesTests
     [TestCase("  abcdefghijklmnopqrstuvwxyz123456  ")]
     public void Should_AcceptTheLabel_When_TheTrimmedNameFits(string name) =>
         Assert.That(LabelRules.Refusal(new LabelInput("label-1", name)), Is.Null);
+
+    [TestCase("  web  ", "web")]
+    [TestCase("abcdefghijklmnopqrstuvwxyzABCDEF", "abcdefghijklmnopqrstuvwxyzABCDEF")]
+    [TestCase("abcdefghijklmnopqrstuvwxyzABCDEFGH", "abcdefghijklmnopqrstuvwxyzABCDEF")]
+    public void Should_TrimAndCut_When_ALabelIsImported(string sent, string stored) =>
+        Assert.That(LabelRules.ImportedName(sent), Is.EqualTo(stored));
 }

@@ -8,7 +8,7 @@ namespace Tcms.Tracker.Imports;
 /// </summary>
 internal sealed class ImportConnectionBody
 {
-    private const string Incomplete =
+    public const string Incomplete =
         "Name the provider, the site address and an API token. The token is used for this import and is not stored afterwards.";
 
     public string? Provider { get; init; }

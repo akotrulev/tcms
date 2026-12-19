@@ -7,6 +7,16 @@ internal static class LabelRules
 {
     public const int MaxName = 32;
 
+    /// <summary>
+    /// A source system's label as this product stores it: trimmed, and cut to <see cref="MaxName"/> rather than refused,
+    /// because a long label is no reason to fail a whole import.
+    /// </summary>
+    public static string ImportedName(string name)
+    {
+        var trimmed = name.Trim();
+        return trimmed.Length > MaxName ? trimmed[..MaxName] : trimmed;
+    }
+
     /// <summary>The first field the caller has to fix, or null.</summary>
     public static LabelOutcome.Invalid? Refusal(LabelInput input)
     {

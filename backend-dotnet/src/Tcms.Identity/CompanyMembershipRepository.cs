@@ -25,4 +25,16 @@ internal sealed class CompanyMembershipRepository(TcmsDbContext db) : ICompanyMe
                           && membership.UserId == userId
                           && membership.Status == MembershipStatus.Active,
             cancellationToken);
+
+    public async Task<IReadOnlyList<MemberByEmail>> FindByEmailsAsync(
+        Guid companyId, IReadOnlyList<string> emails, CancellationToken cancellationToken)
+    {
+        var addresses = emails.ToArray();
+        return await db.Database.SqlQuery<MemberByEmail>($"""
+            SELECT m.user_id AS "UserId", u.email AS "Email", m.display_name AS "DisplayName"
+              FROM company_membership m
+              JOIN app_user u ON u.id = m.user_id
+             WHERE m.company_id = {companyId} AND u.email = ANY(CAST({addresses} AS citext[]))
+            """).ToListAsync(cancellationToken);
+    }
 }

@@ -63,4 +63,9 @@ public sealed class ReleaseRulesTests
     {
         Assert.That(ReleaseRules.DayOf(null), Is.Null);
     }
+
+    [TestCase("  2.4  ", 3)]
+    [TestCase("1234567890123456789012345678901234567890123", ReleaseRules.MaxVersion)]
+    public void Should_TrimAndCut_When_AVersionIsImported(string sent, int length) =>
+        Assert.That(ReleaseRules.ImportedVersion(sent), Has.Length.EqualTo(length));
 }

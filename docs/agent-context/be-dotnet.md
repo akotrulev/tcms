@@ -2,7 +2,7 @@
 # be-dotnet — orientation cache
 
 **Last verified:** 2026-12-19
-**Baseline commit:** `bedd3559` (merge of 029) + 030 B1, Q1–Q3, B2 (`37cc3e4a`), B3 (`fdc8c19a`), B4 (`1e0dcfc6`), B5 (`933b03a3`), B6 (`eeb8feec`) and B7 (queue-committed after it). Plans 025–029 are filed under `docs/plans/implemented/`; 030 is running.
+**Baseline commit:** `bedd3559` (merge of 029) + 030 B1, Q1–Q3, B2 (`37cc3e4a`), B3 (`fdc8c19a`), B4 (`1e0dcfc6`), B5 (`933b03a3`), B6 (`eeb8feec`), B7 (`f2330e0b`) and B8 (queue-committed after it). Plans 025–029 are filed under `docs/plans/implemented/`; 030 is running.
 **Fingerprints (sha256, first 12):** `backend-dotnet/global.json` d0f5d4db736c ·
 `backend-dotnet/Directory.Build.props` dcd495929003 · `backend-dotnet/Directory.Packages.props` cca94558cdf8
 
@@ -372,11 +372,11 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   `Releases/ReleaseFacts` (B6 added the version queries) and `LinkedCaseFacts` exist.
   Reuse `Workflow/TransitionRefusals`, `IssueViews.MovesOffered`/`RefOf`. No `Pending` card, move or rank stub remains.
 - Plan 030 B6, `src/Tcms.Tracker/Releases/`: `ReleaseEndpoints`, `ReadinessEndpoints`, `VerificationEndpoints`;
-  `ReleaseService` (`Stale` = 409; B8 adds `importRelease`), `ReadinessService` (`SummaryOfAsync`, `PercentagesOfAsync`),
+  `ReleaseService` (`Stale` = 409; the importer's un-gated `ImportReleasesAsync`), `ReadinessService` (`SummaryOfAsync`, `PercentagesOfAsync`),
   `RoadmapService`, `VerificationService`; pure `ReleaseRules`, `ReadinessRules`, `RoadmapLanes`, `VerificationViews`;
   `ReleaseQueries` (`ReleasesOfAsync`, `ReleaseByIdAsync`); `Release.Behaviour.cs` bumps `LockVersion` by hand.
   `Tcms.Http.Contract.LastResult` collides with `Releases.LastResult` in a test namespace: alias one.
-- Plan 030 B7, `src/Tcms.Tracker/Imports/`: `ImportEndpoints` (partial; B8 adds the run half), `ImportPreviewService` +
+- Plan 030 B7, `src/Tcms.Tracker/Imports/`: `ImportEndpoints` (partial; the run half is `ImportEndpoints.Runs.cs`), `ImportPreviewService` +
   pure `ImportPreviewRules` and `DroppedFields`, `ImportSources.CallAsync` (the one door to a source: site check, pick by
   `Supports`, count), `ImportHttp` + client `tracker-import`, `ImportUrlGuard` (a mirrored copy of
   `Integration/OutboundUrlGuard`'s marked block, held by a test), `Jira`/`AzureDevOpsImportSource`, `ImportSettings`
@@ -384,6 +384,15 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   `ImportConnection.ToString()` prints the token). `Tcms.Http.Contract.ImportRun` collides with the entity: alias it.
   Source unit tests use `Imports/SourceUnderTest` (stub handler behind the named client) and public IP literals, so
   the guard makes no lookup.
+- Plan 030 B8, same folder: `ImportRunService` + pure `ImportRunRules`; singleton `Channel<ImportDispatch>` →
+  `ImportRunner` (hosted; `CompanyJobScope.RunInCompanyAsync`; the dispatch carries the request's `ActivityContext`) →
+  `ImportWriter` + pure `ImportWriteRules`; `ImportReaperJob` → `IImportReapPass` → `IImportReaper`
+  (`ImportQueries.FailRunAsync` fails only a `RUNNING` row). Un-gated seams another module's writer takes are registered
+  concrete and forwarded (`LabelService`, `ReleaseService`). `ImportConnection`, `ConfirmedImport` and `ImportDispatch`
+  hold the source token: never records, never interpolated. `Tcms.Identity`'s
+  `ICompanyMembershipRepository.FindByEmailsAsync` finds members by address. Own integration tests:
+  `Tracker/ImportRunHistoryTests`. A background task's span takes its parent from the context carried on its message
+  (`StartActivity(name, ActivityKind.Internal, context)`).
 - `tools/Tcms.ContractGen` (console); `tools/Tcms.Scaffold` + `tools/scaffold.sh` (B4, below); tests: `Tcms.ContractGen.Tests`, `Tcms.ArchitectureTests`,
   `Tcms.Http.UnitTests`, `Tcms.Server.UnitTests`, `Tcms.Tenancy.UnitTests`, `Tcms.Storage.UnitTests` (B6).
 - `backend-dotnet/port/` and `scripts/dotnet-port/` belong to T1 (`tooling-engineer`).
@@ -554,6 +563,7 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   explicitly.
 
 ## Session log
+- 2026-12-19 · BUILD (030 B8) · import runs, writer, dispatch, reaper (3 ops); 70 stubbed; 283 `.Tracker.` integration, 499 tracker unit; 80.3% branches. The port ledger and `queries.tsv` are under `backend-dotnet/port/`, `check.py` runs from the repo root.
 - 2026-12-19 · BUILD (030 B7) · Jira/ADO sources, import client, URL guard, preview (2 ops); 73 stubbed; 15/15 bound, 449 tracker unit; 82.7% branches. `dotnet build`'s default logger wraps error text, so a line grep shows only the project: use `-tl:off`.
 - 2026-12-19 · BUILD (030 B6) · releases, readiness, roadmap, verification (11 ops); 75 stubbed; 234 integration, 361 tracker unit; 82.6% branches.
 - 2026-12-19 · BUILD (030 B5) · board cards, moves, backlog, ranks (4 ops); 86 stubbed; 202 + 1 integration, 298 tracker unit; 83.2% branches (`LabelService` 7/20).

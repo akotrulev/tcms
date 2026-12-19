@@ -6,6 +6,7 @@ using Tcms.Http.Contract;
 using Tcms.Http.Telemetry;
 using Tcms.Tenancy;
 using Tcms.Tenancy.Persistence;
+using Tcms.Tracker.Imports;
 using ReleaseRow = Tcms.Tracker.Persistence.Release;
 using ReleaseView = Tcms.Http.Contract.Release;
 
@@ -80,6 +81,46 @@ internal sealed class ReleaseService(
             activity.Failed(failure);
             throw;
         }
+    }
+
+    /// <summary>
+    /// The importer's write, un-gated: a role may import without managing releases, so the import's own gate is the one that
+    /// counts. A version the project already has is reused, without regard to case, and is never renamed or republished. A
+    /// new one is added to the caller's unit of work, which saves it, and published when the source says it shipped.
+    /// </summary>
+    /// <returns>The release of each source version, by the source's own name for it without regard to case.</returns>
+    public async Task<IReadOnlyDictionary<string, Guid>> ImportReleasesAsync(
+        Guid projectId, IReadOnlyList<SourceVersion> versions, Guid actorId, CancellationToken cancellationToken)
+    {
+        var held = (await db.ReleasesOfAsync(projectId, cancellationToken))
+            .ToDictionary(release => release.Version, release => release.Id, StringComparer.OrdinalIgnoreCase);
+        var bySourceName = new Dictionary<string, Guid>(StringComparer.OrdinalIgnoreCase);
+        foreach (var version in versions)
+        {
+            var stored = ReleaseRules.ImportedVersion(version.Name);
+            if (!held.TryGetValue(stored, out var releaseId))
+            {
+                releaseId = AddImported(projectId, stored, version.Released, actorId);
+                held.Add(stored, releaseId);
+            }
+
+            bySourceName[ReleaseRules.VersionOf(version.Name)] = releaseId;
+        }
+
+        return bySourceName;
+    }
+
+    private Guid AddImported(Guid projectId, string version, bool released, Guid actorId)
+    {
+        var now = time.GetUtcNow();
+        var release = ReleaseRow.Create(ids.NewId(), CompanyId, projectId, version, null, null, actorId, now);
+        if (released)
+        {
+            release.Publish(actorId, now);
+        }
+
+        db.Add(release);
+        return release.Id;
     }
 
     /// <summary>

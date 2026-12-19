@@ -7,8 +7,8 @@ using Tcms.Http.Contract;
 namespace Tcms.Tracker.Imports;
 
 /// <summary>
-/// <c>/imports</c> — the Java <c>ImportController</c>. Its two preview-side operations are <c>POST</c> because the body carries
-/// a credential; neither writes anything.
+/// <c>/imports</c> — the Java <c>ImportController</c>. Its two preview-side operations, here, are <c>POST</c> because the body
+/// carries a credential; neither writes anything. The three run operations are in <c>ImportEndpoints.Runs.cs</c>.
 /// </summary>
 public static partial class ImportEndpoints
 {
@@ -23,6 +23,7 @@ public static partial class ImportEndpoints
         ArgumentNullException.ThrowIfNull(api);
         api.MapPost("/imports/source-projects", SourceProjectsAsync);
         api.MapPost("/imports/preview", PreviewAsync);
+        MapRuns(api);
         return api;
     }
 
