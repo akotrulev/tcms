@@ -1,8 +1,8 @@
 <!-- orientation-cache v1 -->
 # qa-api-dotnet — orientation cache
 
-**Last verified:** 2026-12-19 (031 Q3)
-**Baseline commit:** `821a6994` (031 Q2; 031 Q3's work sits uncommitted on top; the queue commits it)
+**Last verified:** 2026-12-19 (032 Q2)
+**Baseline commit:** `762a4ba4` (032 Q1; 032 Q2's work sits uncommitted on top; the queue commits it)
 **Fingerprints (sha256, first 12):** `backend-dotnet/global.json` d0f5d4db736c ·
 `backend-dotnet/Directory.Build.props` dcd495929003 · `backend-dotnet/Directory.Packages.props` cca94558cdf8 (src packages only since 026; the test lane above is unchanged) ·
 `backend-dotnet/tests/Tcms.IntegrationTests/Tcms.IntegrationTests.csproj` 96a729c2ca42 (030 Q1 links `src/**/*.cs` under `repo/`)
@@ -128,6 +128,13 @@ Q1–Q3's As built) and `docs/plans/implemented/027-dotnet-port-test-repository.
   → 78, ~7.5 min (the worker ticks every 30 s). `tcms_pgdata`/`tcms_tcmsblobs` are shared with the main checkout:
   check `docker volume ls` before `up`, and `down -v` only volumes this session created.
 - A `ResourceReaperException` on every test is Testcontainers' host setup timing out, not a test result: rerun.
+
+- 032 Q1: `… --filter "FullyQualifiedName~.Crm.|FullyQualifiedName~.Time.|FullyQualifiedName~.Staffing."` — 71 (Crm 16,
+  Time 36, Staffing 19); with `(…)&TestCategory=BothBackends` on java all 71 pass (plain compose, no GitHub env). On .NET
+  all 71 red on `501`; `CrmCreatesNoLoginTests.Should_ServeBillingOnItsOwnPathAlone_…` stays red until 032 B6.
+- 032 Q2: `… --filter "FullyQualifiedName~.Billing."` — 61 (rate cards 8, burn 8, invoices 14, client billing 8, money boundary
+  23); with `&TestCategory=BothBackends` on java all 61 pass (plain compose, ~3 s). On .NET all 61 red on `501` until 032 B5
+  (rate cards, budgets, expenses) and B6.
 
 ## Seams (tests/Tcms.IntegrationTests)
 - `SuiteSetup` (`[SetUpFixture]`, assembly `Parallelizable(Fixtures)`) → `IntegrationSuite`: `Target`,
@@ -452,3 +459,18 @@ Q1–Q3's As built) and `docs/plans/implemented/027-dotnet-port-test-repository.
   (DotnetOnly), `ReportEndpointSeeder`/`ReportJobPipelineSeeder`/`AnalyticsIsolationSeeder` + `*World`,
   `ReportJobProbe`, `Seed.Delivery.cs` (`DatedReleaseAsync`, `IssueFactAsync`; `IssueFactRow` is taken by
   `TrackerProbe`), `RunRow { Name = … }`, `ServedJson.TextAt`.
+- 032 Q1 crm/time/staffing seams: `Seed.Crm.cs` (`ClientAsync`, `AttachClientAsync`), `Seed.Time.cs`
+  (`TimeIssueFactAsync(TimeIssueRow)`, written directly as the Java base does), `Seed.Staffing.cs` (profile, allocation);
+  no period, entry, contact, skill or absence seed yet. Clients `Api.Crm|Timesheets|TimeRollups|Staffing|Allocations(token)`,
+  `ProjectClient.SaveSettingsRawAsync(CaseBody)`, `CrmProbe` (`BothBackendsTest.CrmRows`, superuser on both targets via
+  `IntegrationSuite.SuperuserConnectionString`), `ContractSchemas.PathsTaggedAsync`, `RoleIds.AccountManager`,
+  `CalendarDay`, `TimeEntryBodies`, `ClientBodies`, `TrackTimeBodies`.
+- 032 Q2 billing seams: `Seed.Billing.cs` (`TimesheetPeriodAsync(BillingPeriodRow)`, `PeriodWithIssueHoursAsync`,
+  `IssueEntryAsync`/`NonIssueEntryAsync(BillingEntryRow)`, `ClientContactAsync`), `Api.Billing(token)` (one client for rate
+  cards, budgets/burn, expenses, invoices, summary; client billing is `CrmClient.BillingAsync`), `BillingBodies`,
+  `BillingOperationRequests` (one request per `billing`-tagged operation, checked against the contract),
+  `ContractSchemas.OperationsTaggedAsync`, `RoleIds.Finance`. The generated `InvoiceDraftInput` takes `periodEnd` BEFORE
+  `periodStart`: build bodies with named arguments.
+- A contract `date` is `DateTimeOffset` read at local midnight: compare the day (`CalendarDay.On`), never `UtcDateTime`.
+- Under `Harness/Clients`, the contract's `Project` is shadowed by the `Tcms.IntegrationTests.Project` namespace
+  (CS0118): write `Tcms.Http.Contract.Project`.

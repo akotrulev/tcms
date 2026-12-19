@@ -4,6 +4,8 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../Tcms.Auth/Tcms.Auth.csproj" />
+    <ProjectReference Include="../Tcms.Billing/Tcms.Billing.csproj" />
+    <ProjectReference Include="../Tcms.Crm/Tcms.Crm.csproj" />
     <ProjectReference Include="../Tcms.Documentation/Tcms.Documentation.csproj" />
     <ProjectReference Include="../Tcms.Execution/Tcms.Execution.csproj" />
     <ProjectReference Include="../Tcms.Http/Tcms.Http.csproj" />
@@ -13,8 +15,10 @@
     <ProjectReference Include="../Tcms.Provisioning/Tcms.Provisioning.csproj" />
     <ProjectReference Include="../Tcms.Reporting/Tcms.Reporting.csproj" />
     <ProjectReference Include="../Tcms.Repository/Tcms.Repository.csproj" />
+    <ProjectReference Include="../Tcms.Staffing/Tcms.Staffing.csproj" />
     <ProjectReference Include="../Tcms.Storage/Tcms.Storage.csproj" />
     <ProjectReference Include="../Tcms.Tenancy/Tcms.Tenancy.csproj" />
+    <ProjectReference Include="../Tcms.Time/Tcms.Time.csproj" />
     <ProjectReference Include="../Tcms.Tracker/Tcms.Tracker.csproj" />
     <ProjectReference Include="../Tcms.Work/Tcms.Work.csproj" />
   </ItemGroup>

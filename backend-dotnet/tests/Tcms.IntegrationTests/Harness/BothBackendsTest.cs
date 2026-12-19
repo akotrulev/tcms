@@ -81,6 +81,9 @@ public abstract class BothBackendsTest
     /// <summary>Identity rows as <c>tcms_owner</c> on the target's database.</summary>
     protected static IdentityProbe Identity => new(Suite.OwnerConnectionString);
 
+    /// <summary>Instance-wide identity counts and the permission catalogue, past every policy (plan 032 Q1).</summary>
+    protected static CrmProbe CrmRows => new(Suite.SuperuserConnectionString);
+
     /// <summary>The target's clock: what "now" means to the server under test.</summary>
     protected static DateTimeOffset TargetNow => Suite.Now();
 

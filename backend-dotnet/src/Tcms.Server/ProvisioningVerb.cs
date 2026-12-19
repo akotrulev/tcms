@@ -2,6 +2,7 @@ using Microsoft.Extensions.Logging.Console;
 using Microsoft.Extensions.Options;
 using OpenTelemetry.Metrics;
 using OpenTelemetry.Trace;
+using Tcms.Crm;
 using Tcms.Http;
 using Tcms.Http.Telemetry;
 using Tcms.Identity;
@@ -52,6 +53,7 @@ public sealed class ProvisioningVerb(string name, TextWriter output, TextWriter 
         builder.Services.AddTcmsStorage();
         builder.Services.AddTcmsProject();
         builder.Services.AddTcmsIdentity();
+        builder.Services.AddTcmsCrm();
         builder.Services.AddTcmsProvisioning();
     }
 }

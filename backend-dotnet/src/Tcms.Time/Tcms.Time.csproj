@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The Java `time` module (plan 032 B1): timesheets, time entries, their approval and the time rollups. References foundation projects only. It reads the tracker's issue projection by SQL (plan 032 D7). -->
+  <PropertyGroup>
+    <RootNamespace>Tcms.Time</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Tcms.Http/Tcms.Http.csproj" />
+    <ProjectReference Include="../Tcms.Tenancy/Tcms.Tenancy.csproj" />
+    <ProjectReference Include="../Tcms.Identity/Tcms.Identity.csproj" />
+    <ProjectReference Include="../Tcms.Project/Tcms.Project.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Tcms.Time.UnitTests" />
+    <InternalsVisibleTo Include="Tcms.IntegrationTests" />
+  </ItemGroup>
+</Project>

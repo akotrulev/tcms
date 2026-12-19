@@ -18,4 +18,10 @@ public static class RoleIds
 
     /// <summary>The Project Manager role (V2): the tier holding <c>board:configure</c>, <c>board:rank</c> and <c>release:manage</c>.</summary>
     public static readonly Guid ProjectManager = Guid.Parse("10000000-0000-4000-8000-000000000009");
+
+    /// <summary>The Account Manager role (V10): a company role holding the client and staffing keys and no money key.</summary>
+    public static readonly Guid AccountManager = Guid.Parse("10000000-0000-4000-8000-000000000010");
+
+    /// <summary>The Finance role (V2): a company role holding every money key.</summary>
+    public static readonly Guid Finance = Guid.Parse("10000000-0000-4000-8000-000000000011");
 }

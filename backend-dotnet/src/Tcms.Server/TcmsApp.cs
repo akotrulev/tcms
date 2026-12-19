@@ -3,6 +3,8 @@ using Tcms.Auth;
 using Tcms.Auth.Ldap;
 using Tcms.Auth.Social;
 using Tcms.Auth.Sso;
+using Tcms.Billing;
+using Tcms.Crm;
 using Tcms.Documentation;
 using Tcms.Documentation.Artifacts;
 using Tcms.Documentation.Attachments;
@@ -36,9 +38,11 @@ using Tcms.Repository.Dashboard;
 using Tcms.Repository.Features;
 using Tcms.Repository.Proposals;
 using Tcms.Repository.Suites;
+using Tcms.Staffing;
 using Tcms.Storage;
 using Tcms.Tenancy;
 using Tcms.Tenancy.Persistence;
+using Tcms.Time;
 using Tcms.Tracker;
 using Tcms.Tracker.Agent;
 using Tcms.Tracker.Boards;
@@ -83,6 +87,10 @@ public static class TcmsApp
         builder.Services.AddTcmsTracker();
         builder.Services.AddTcmsWork();
         builder.Services.AddTcmsReporting(builder.Configuration);
+        builder.Services.AddTcmsCrm();
+        builder.Services.AddTcmsTime();
+        builder.Services.AddTcmsStaffing();
+        builder.Services.AddTcmsBilling();
         builder.Services.AddTcmsProvisioning();
         builder.Services.AddHealthChecks().AddCheck<DatabaseHealthCheck>(DatabaseHealthCheck.Name);
         builder.Services.Configure<RouteHandlerOptions>(options => options.ThrowOnBadRequest = true);
@@ -169,6 +177,19 @@ public static class TcmsApp
             .MapReportDefinitionEndpoints()
             .MapAnalyticsEndpoints()
             .MapReportEndpoints()
+            .MapClientEndpoints()
+            .MapProjectClientEndpoints()
+            .MapTimesheetEndpoints()
+            .MapTimeEntryEndpoints()
+            .MapRollupEndpoints()
+            .MapStaffingEndpoints()
+            .MapAllocationEndpoints()
+            .MapRateCardEndpoints()
+            .MapBudgetEndpoints()
+            .MapExpenseEndpoints()
+            .MapInvoiceEndpoints()
+            .MapBillingSummaryEndpoints()
+            .MapClientBillingEndpoints()
             .MapContractStubs(await ContractDocument.LoadEmbeddedAsync(cancellationToken));
         return app;
     }

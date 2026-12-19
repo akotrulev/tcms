@@ -49,6 +49,10 @@ internal static class ModuleRules
             ["Tcms.Tracker"] = Set("Tcms.Http", "Tcms.Tenancy", "Tcms.Storage", "Tcms.Identity", "Tcms.Project"),
             ["Tcms.Work"] = Set("Tcms.Http", "Tcms.Tenancy", "Tcms.Storage", "Tcms.Identity", "Tcms.Project"),
             ["Tcms.Reporting"] = Set("Tcms.Http", "Tcms.Tenancy", "Tcms.Storage", "Tcms.Identity", "Tcms.Project"),
+            ["Tcms.Crm"] = Set("Tcms.Http", "Tcms.Tenancy", "Tcms.Identity", "Tcms.Project"),
+            ["Tcms.Time"] = Set("Tcms.Http", "Tcms.Tenancy", "Tcms.Identity", "Tcms.Project"),
+            ["Tcms.Staffing"] = Set("Tcms.Http", "Tcms.Tenancy", "Tcms.Identity", "Tcms.Project"),
+            ["Tcms.Billing"] = Set("Tcms.Http", "Tcms.Tenancy", "Tcms.Identity", "Tcms.Project"),
         };
 
     /// <summary>

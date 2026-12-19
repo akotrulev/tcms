@@ -1,6 +1,8 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/Tcms.Auth/Tcms.Auth.csproj" />
+    <Project Path="src/Tcms.Billing/Tcms.Billing.csproj" />
+    <Project Path="src/Tcms.Crm/Tcms.Crm.csproj" />
     <Project Path="src/Tcms.Documentation/Tcms.Documentation.csproj" />
     <Project Path="src/Tcms.Execution/Tcms.Execution.csproj" />
     <Project Path="src/Tcms.Http/Tcms.Http.csproj" />
@@ -11,15 +13,19 @@
     <Project Path="src/Tcms.Reporting/Tcms.Reporting.csproj" />
     <Project Path="src/Tcms.Repository/Tcms.Repository.csproj" />
     <Project Path="src/Tcms.Server/Tcms.Server.csproj" />
+    <Project Path="src/Tcms.Staffing/Tcms.Staffing.csproj" />
     <Project Path="src/Tcms.Storage/Tcms.Storage.csproj" />
     <Project Path="src/Tcms.Tenancy/Tcms.Tenancy.csproj" />
+    <Project Path="src/Tcms.Time/Tcms.Time.csproj" />
     <Project Path="src/Tcms.Tracker/Tcms.Tracker.csproj" />
     <Project Path="src/Tcms.Work/Tcms.Work.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Tcms.ArchitectureTests/Tcms.ArchitectureTests.csproj" />
     <Project Path="tests/Tcms.Auth.UnitTests/Tcms.Auth.UnitTests.csproj" />
+    <Project Path="tests/Tcms.Billing.UnitTests/Tcms.Billing.UnitTests.csproj" />
     <Project Path="tests/Tcms.ContractGen.Tests/Tcms.ContractGen.Tests.csproj" />
+    <Project Path="tests/Tcms.Crm.UnitTests/Tcms.Crm.UnitTests.csproj" />
     <Project Path="tests/Tcms.Documentation.UnitTests/Tcms.Documentation.UnitTests.csproj" />
     <Project Path="tests/Tcms.Execution.UnitTests/Tcms.Execution.UnitTests.csproj" />
     <Project Path="tests/Tcms.Http.UnitTests/Tcms.Http.UnitTests.csproj" />
@@ -31,8 +37,10 @@
     <Project Path="tests/Tcms.Reporting.UnitTests/Tcms.Reporting.UnitTests.csproj" />
     <Project Path="tests/Tcms.Repository.UnitTests/Tcms.Repository.UnitTests.csproj" />
     <Project Path="tests/Tcms.Server.UnitTests/Tcms.Server.UnitTests.csproj" />
+    <Project Path="tests/Tcms.Staffing.UnitTests/Tcms.Staffing.UnitTests.csproj" />
     <Project Path="tests/Tcms.Storage.UnitTests/Tcms.Storage.UnitTests.csproj" />
     <Project Path="tests/Tcms.Tenancy.UnitTests/Tcms.Tenancy.UnitTests.csproj" />
+    <Project Path="tests/Tcms.Time.UnitTests/Tcms.Time.UnitTests.csproj" />
     <Project Path="tests/Tcms.Tracker.UnitTests/Tcms.Tracker.UnitTests.csproj" />
     <Project Path="tests/Tcms.Work.UnitTests/Tcms.Work.UnitTests.csproj" />
   </Folder>

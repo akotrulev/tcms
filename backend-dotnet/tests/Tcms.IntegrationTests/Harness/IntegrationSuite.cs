@@ -27,6 +27,10 @@ public sealed class IntegrationSuite : IAsyncDisposable
     public string OwnerConnectionString =>
         Postgres?.OwnerConnectionString ?? Target.JavaOwnerConnectionString();
 
+    /// <summary>The target's database as its superuser: ground truth past every policy, never the subject of a test.</summary>
+    public string SuperuserConnectionString =>
+        Postgres?.SuperuserConnectionString ?? Target.JavaSuperuserConnectionString();
+
     /// <summary>
     /// The key the target signs sessions with: the .NET host's own, or the Java stack's <c>TCMS_JWT_SECRET</c> from
     /// what compose read (plan 025 D30). Read when asked, never at start.

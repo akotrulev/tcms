@@ -57,6 +57,15 @@ public sealed class Target
         return new Target(backend, new Uri(baseUrl, UriKind.Absolute));
     }
 
+    /// <summary>The Java stack's database as its superuser, on the owner connection's host: what reads past every policy.</summary>
+    public static string JavaSuperuserConnectionString() =>
+        new NpgsqlConnectionStringBuilder(JavaOwnerConnectionString())
+        {
+            Username = PostgresFixture.SuperuserRole,
+            Password = ComposeEnvironment.Read().GetValueOrDefault("POSTGRES_SUPERUSER_PASSWORD")
+                ?? throw new InvalidOperationException("POSTGRES_SUPERUSER_PASSWORD is in neither .env nor .env.example."),
+        }.ConnectionString;
+
     /// <summary>The Java stack's database as <c>tcms_owner</c>. Read when asked, never at start.</summary>
     public static string JavaOwnerConnectionString()
     {

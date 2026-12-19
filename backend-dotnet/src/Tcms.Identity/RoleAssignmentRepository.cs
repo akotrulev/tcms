@@ -18,6 +18,18 @@ internal sealed class RoleAssignmentRepository(TcmsDbContext db) : IRoleAssignme
             .ThenBy(grant => grant.Id)
             .ToListAsync(cancellationToken);
 
+    public async Task<IReadOnlyList<HeldProjectRole>> ProjectRolesHeldByAsync(
+        Guid companyId, IReadOnlyCollection<Guid> userIds, CancellationToken cancellationToken)
+    {
+        var named = await db.ProjectRoleNamesAsync(companyId, userIds, cancellationToken);
+        var inherited = await db.InheritedRoleNamesAsync(companyId, userIds, cancellationToken);
+        return
+        [
+            .. named.Select(grant => new HeldProjectRole(grant.UserId, grant.ProjectId, grant.RoleName)),
+            .. inherited.Select(grant => new HeldProjectRole(grant.UserId, null, grant.RoleName)),
+        ];
+    }
+
     /// <summary>A grant of another company, or none, deletes nothing: under the filter and RLS the two are one answer.</summary>
     public Task DeleteAsync(Guid assignmentId, CancellationToken cancellationToken) =>
         db.Set<RoleAssignment>().Where(grant => grant.Id == assignmentId).ExecuteDeleteAsync(cancellationToken);

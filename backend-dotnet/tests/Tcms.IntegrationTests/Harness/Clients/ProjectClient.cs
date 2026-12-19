@@ -123,6 +123,15 @@ public sealed class ProjectClient(ApiClient api, string token)
                 .AddStringBody(JsonSerializer.Serialize(input, TcmsJson.Options), ContentType.Json)),
             cancellationToken);
 
+    /// <summary><c>PUT /projects/{id}/settings</c> member by member, so a setting can be left out (plan 032 Q1).</summary>
+    public Task<RestResponse> SaveSettingsRawAsync(Guid projectId, CaseBody body, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(body);
+        return api.ExecuteAsync(
+            Authorized(new RestRequest($"/api/v1/projects/{projectId:D}/settings", Method.Put).AddStringBody(body.ToJson(), ContentType.Json)),
+            cancellationToken);
+    }
+
     public async Task<ProjectSettings> UpdateSettingsAsync(
         Guid projectId, ReviewSettingsDto input, HttpStatusCode expected, CancellationToken cancellationToken)
     {

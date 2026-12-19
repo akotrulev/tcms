@@ -19,6 +19,7 @@ namespace Tcms.Project;
 /// </remarks>
 internal sealed class ProjectService(
     TcmsDbContext db, ProjectGate gate, IProjectAccess access, IClientDirectory clients, ICompanyContext companyContext)
+    : IProjectViews
 {
     /// <summary>Every visible project, archived ones included and marked, by name. Empty is the ordinary answer for a member with no grant.</summary>
     public async Task<IReadOnlyList<ProjectView>> ListVisibleAsync(Guid userId, CancellationToken cancellationToken) =>

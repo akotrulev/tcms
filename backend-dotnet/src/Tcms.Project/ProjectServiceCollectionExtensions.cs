@@ -1,6 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using Tcms.Project.Pending;
 using Tcms.Tenancy;
 
 namespace Tcms.Project;
@@ -12,8 +11,7 @@ public static class ProjectServiceCollectionExtensions
     /// classification and the four review tables) on <c>TcmsDbContext</c>'s model, its services, and the issue-key allocator.
     /// </summary>
     /// <remarks>
-    /// <see cref="IClientDirectory"/> is <see cref="PendingClientDirectory"/> (<see cref="NotImplementedException"/> "032")
-    /// until plan 032 registers <c>crm</c>'s; it is asked only about a project that names a client.
+    /// <see cref="IClientDirectory"/> is <c>Tcms.Crm</c>'s and none is registered here.
     /// <see cref="ITrackerBindingDirectory"/> is <c>Tcms.Integration</c>'s and none is registered here.
     /// <see cref="IReviewSubjectDirectory"/> and <see cref="IReviewImpactSource"/> are resolved as
     /// <c>IEnumerable&lt;T&gt;</c> and none is registered here: plans 027–029 add one per subject type. The
@@ -24,9 +22,9 @@ public static class ProjectServiceCollectionExtensions
     {
         services.RegisterModule(typeof(ProjectServiceCollectionExtensions).Assembly);
         services.TryAddScoped<IProjectKeys, ProjectKeys>();
-        services.TryAddScoped<IClientDirectory, PendingClientDirectory>();
         services.AddScoped<ProjectGate>();
         services.AddScoped<ProjectService>();
+        services.AddScoped<IProjectViews>(provider => provider.GetRequiredService<ProjectService>());
         services.AddScoped<ProjectWriteService>();
         services.AddScoped<ProjectConfigurationService>();
         services.AddScoped<IProjectClassification, ProjectClassification>();

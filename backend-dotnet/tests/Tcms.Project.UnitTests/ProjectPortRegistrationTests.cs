@@ -2,7 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Tcms.Project.UnitTests;
 
-/// <summary>B7's and B8's registrations: the real key allocator and review ladder, and the ports pending plans 027–032.</summary>
+/// <summary>B7's and B8's registrations: the real key allocator and review ladder, and the ports later plans implement.</summary>
 [TestFixture]
 public sealed class ProjectPortRegistrationTests
 {
@@ -32,24 +32,6 @@ public sealed class ProjectPortRegistrationTests
         var keys = scope.ServiceProvider.GetRequiredService<IProjectKeys>();
 
         Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => keys.AllocateAsync(TestIds.Next(), 0, CancellationToken.None));
-    }
-
-    [Test]
-    public async Task Should_NamePlan032_When_TheClientDirectoryIsAsked()
-    {
-        await using var provider = ProjectServices.Build();
-        await using var scope = provider.CreateAsyncScope();
-        var clients = scope.ServiceProvider.GetRequiredService<IClientDirectory>();
-
-        Assert.Multiple(() =>
-        {
-            Assert.That(
-                Assert.ThrowsAsync<NotImplementedException>(() => clients.ExistsInCompanyAsync(TestIds.Next(), CancellationToken.None))?.Message,
-                Is.EqualTo("032"));
-            Assert.That(
-                Assert.ThrowsAsync<NotImplementedException>(() => clients.NamesOfAsync([TestIds.Next()], CancellationToken.None))?.Message,
-                Is.EqualTo("032"));
-        });
     }
 
     [Test]

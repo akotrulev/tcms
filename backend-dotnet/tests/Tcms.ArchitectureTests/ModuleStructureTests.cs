@@ -74,10 +74,10 @@ public sealed class ModuleStructureTests
     [Test]
     public void Should_ReportTheModule_When_ItHasNoDeclaration()
     {
-        var project = new ProjectNode("src/Tcms.Billing/Tcms.Billing.csproj", ["src/Tcms.Tenancy/Tcms.Tenancy.csproj"]);
+        var project = new ProjectNode("src/Tcms.Unlisted/Tcms.Unlisted.csproj", ["src/Tcms.Tenancy/Tcms.Tenancy.csproj"]);
 
         Assert.That(
             ModuleRules.UndeclaredReferences([project]),
-            Is.EqualTo(new[] { "src/Tcms.Billing/Tcms.Billing.csproj has no row in ModuleRules.Declarations" }));
+            Is.EqualTo(new[] { "src/Tcms.Unlisted/Tcms.Unlisted.csproj has no row in ModuleRules.Declarations" }));
     }
 }

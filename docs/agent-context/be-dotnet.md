@@ -2,12 +2,12 @@
 # be-dotnet — orientation cache
 
 **Last verified:** 2026-12-19
-**Baseline commit:** `bedd3559` (merge of 029) + 030 B1, Q1–Q3, B2 (`37cc3e4a`), B3 (`fdc8c19a`), B4 (`1e0dcfc6`), B5 (`933b03a3`), B6 (`eeb8feec`), B7 (`f2330e0b`), B8 (`d7859b1c`) B9 (`85d4eca0`) and G1 (`f3a08ff4`; no code change), merged as `c6ae2ca9`, + 031 B1–Q3 (`bb04c626`), B2 (`6bc53613`), B3 (`e1efc752`), B4 (`7d4bf8fd`), B5 (`495945e1`), B6 (`246a0c5c`), B7 (`8dfbec6b`) and G1 (queue-committed after it; no `src/` change). Plans 025–031 are filed under `docs/plans/implemented/`.
+**Baseline commit:** `bedd3559` (merge of 029) + 030 B1, Q1–Q3, B2 (`37cc3e4a`), B3 (`fdc8c19a`), B4 (`1e0dcfc6`), B5 (`933b03a3`), B6 (`eeb8feec`), B7 (`f2330e0b`), B8 (`d7859b1c`) B9 (`85d4eca0`) and G1 (`f3a08ff4`; no code change), merged as `c6ae2ca9`, + 031 B1–Q3 (`bb04c626`), B2 (`6bc53613`), B3 (`e1efc752`), B4 (`7d4bf8fd`), B5 (`495945e1`), B6 (`246a0c5c`), B7 (`8dfbec6b`) and G1 (queue-committed after it; no `src/` change), merged as `b026a6d0`, + 032 B1–Q2 (`21d0123f`), B2 (`baeccd45`), B3 (`02bfcdd5`), B4 (`061ac20f`), B5 (`9f018410`), B6 (`1e27fb76`) and G1 (queue-committed after it; no `src/` or `tests/` change). Plans 025–032 are filed under `docs/plans/implemented/`.
 **Fingerprints (sha256, first 12):** `backend-dotnet/global.json` d0f5d4db736c ·
 `backend-dotnet/Directory.Build.props` dcd495929003 · `backend-dotnet/Directory.Packages.props` cca94558cdf8
 
 Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-dotnet-backend-foundation.md`
-(§4, D5–D18) outrank it; so do `docs/plans/implemented/026-*.md` to `031-*.md` (their Decisions; 031's `Status:` holds 032's starting facts). `backend/` is the Java backend — not this agent's tree.
+(§4, D5–D18) outrank it; so do `docs/plans/implemented/026-*.md` to `032-*.md` (their Decisions; 032's `Status:` holds 033's starting facts). `backend/` is the Java backend — not this agent's tree.
 
 ## Version lane
 - .NET SDK 10.0.405 pinned, `rollForward: latestFeature` (`backend-dotnet/global.json`); TFM `net10.0`
@@ -135,7 +135,7 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   `Unreachable` = 404), `ReachableForWriteAsync` + `HoldsAsync(RequiredPermission)` for a key known late. `ProjectService`
   is the one `Project` view assembler; `ProjectSettingsService.EffectiveAsync` the policy in force; `ProjectKeys` the real
   `IProjectKeys`. Field errors: `FieldErrors` (ordered). Ports declared here, implemented later: `IClientDirectory`
-  (`PendingClientDirectory`, "032"), `IReviewImpactSource` (IEnumerable, none). `Tcms.Project.UnitTests`' `ProjectServices`
+  (`Tcms.Crm`, 032 B2), `IReviewImpactSource` (IEnumerable, none). `Tcms.Project.UnitTests`' `ProjectServices`
   substitutes `IProjectAccess`/`IPeopleDirectory` (Identity's in the host); `TestIds.Next()` since `Guid.NewGuid` is banned.
 - Reviews (026 B8), `src/Tcms.Project/`: `ReviewService` (internal, scoped) behind `MapReviewEndpoints` (6 ops); a write
   resolves the review through its project (`ReachableForWriteAsync` → review by id + project → `HoldsAsync`), then a
@@ -436,6 +436,62 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   `ReportEndpoints`, and `ReportJobWorker` → `IReportJobPass` → `CompanyJobScope` → `IReportJobRunner` (1 min, then every
   30 s). Job state moves only by conditional `ExecuteUpdate` (`ReportJobRows`). Unit `ReportingServices` also substitutes
   `IReportStore`.
+- Plan 032 B1: `src/Tcms.{Crm,Time,Staffing,Billing}` (→ Http, Tenancy, Identity, Project; no Storage, none a leaf),
+  `AddTcms{Crm,Time,Staffing,Billing}()` in `TcmsApp` after `AddTcmsReporting`; not in `ProvisioningVerb`. 17 scaffolded
+  tables, all `ICompanyOwned`, no behaviour yet; ten carry a token; `PersonSkill` keys `(company_id, user_id, skill_id)`;
+  `timestamptz` is `DateTime`, `date` is `DateOnly`. 14 entity names are also `Http.Contract` types: alias one. Unit
+  tests: `<Module>Services.Build()`.
+- Plan 032 B2, `src/Tcms.Crm/` (`AddTcmsCrm()`, also in `ProvisioningVerb`): `MapClientEndpoints()` /
+  `MapProjectClientEndpoints()`, `ClientService`, `ProjectClientService`, own `ProjectScope`, `CrmClientDirectory` =
+  `IClientDirectory` (`NamesOfAsync`, `ExistsInCompanyAsync`, `ActiveClientsAsync`, `ContactsOfAsync`). Outcome
+  `CrmOutcome<T>` mapped once by `CrmResults`; `db.TrySaveAsync` (`ClientQueries`) turns a lost `lock_version` into
+  `Stale`. A company-scope route is gated in its service (`IProjectAccess.CanDoInCompanyAsync` + the Java sentence),
+  not `RequirePermission` (032 D15). `Tcms.Project.IProjectViews.ViewOfChangedAsync` is the `Project` view for a module
+  that changed the row. A unit host calling `AddTcmsProject()` substitutes `IClientDirectory`.
+  Contract `Client`/`ClientContact` collide with the entities: alias (`ClientEntity`/`ClientView`). Span
+  `crm.client.create`.
+- Plan 032 B3, `src/Tcms.Time/`: `MapTimesheetEndpoints()` / `MapTimeEntryEndpoints()` / `MapRollupEndpoints()` over
+  `TimesheetService`, `TimeEntryService` (also the one way a period is found or created), `RollupService.RestateAsync`
+  (call inside the writer's transaction; it takes an advisory lock per issue, D17), `TimesheetViews`, `IssueFacts` (the
+  one file naming `issue_fact`), own `ProjectScope` (`GateAsync`, `GrantingAsync`, `HoldsAnywhereAsync`). Outcome
+  `TimeOutcome<T>` mapped by `TimeResults`. A unit host calling `AddTcmsTime()` substitutes `IProjectAccess` and
+  `IPeopleDirectory`. Spans `time.entry.log`, `time.timesheet.decide`; meters `tcms.time.entries.logged`,
+  `tcms.time.timesheets.decided`. 34 operations left on the stub table.
+- Plan 032 B4, `src/Tcms.Staffing/`: `MapStaffingEndpoints()` / `MapAllocationEndpoints()` over `StaffingService`,
+  `ProfileService`, `AbsenceService`, `AllocationService`, `CapacityReader` (the one load behind every capacity figure),
+  `TimeFacts` (the one file naming `time_entry`/`timesheet_period`), own `ProjectScope`; pure `Capacity`. Outcome
+  `StaffingOutcome<T>` mapped by `StaffingResults`; `db.LockUntilCommitAsync(key, ct)` (`StaffingLocks`) before a
+  check-then-write (D18). A unit host substitutes `IProjectAccess` and `IPeopleDirectory`. Spans
+  `staffing.allocation.write`, `staffing.capacity.read`; meter `tcms.staffing.allocation.conflicts`. 19 operations left
+  on the stub table at B4, all `billing`'s.
+- Plan 032 B5, `src/Tcms.Billing/`: `MapRateCardEndpoints()` / `MapBudgetEndpoints()` / `MapExpenseEndpoints()` over
+  `RateCardService` (`CardsForAsync`, ungated batch), `BudgetService` (private `ViewsAsync` builds the money view),
+  `ExpenseService`; pure `PricingService.RateFor`, `Burn`, `*Edit` validators; `ApprovedTimeFacts` (the one file naming
+  `time_entry`/`timesheet_period`), `IssueSubjectFacts` (the one naming `issue_fact`), `PersonRoles`, `EntryLabels`;
+  `ProjectScope` (`GateAsync`, and `CompanyWideGateAsync` for budget writes, D21). Outcome `BillingOutcome<T>` mapped by
+  `BillingResults`; `db.LockUntilCommitAsync` (`BillingLocks`, D20). A unit host substitutes `IProjectAccess`,
+  `IPeopleDirectory`, `IClientDirectory` and `IRoleAssignmentRepository`. Every grant a person holds, for pricing:
+  `IRoleAssignmentRepository.ProjectRolesHeldByAsync` → `HeldProjectRole` (`Tcms.Identity`). Span
+  `billing.budget.burn`.
+- Plan 032 B6, same module: `MapInvoiceEndpoints()` / `MapBillingSummaryEndpoints()` / `MapClientBillingEndpoints()`;
+  `InvoiceService` (gates, draft, issue with one retry, discard), `InvoiceReader` (draft computed on read, issued read
+  from its rows), `BillingSummaryService`, `ClientBillingService`; pure `InvoiceLines`, `InvoiceNumbers`,
+  `DraftableTotals`, `ClientBillingRows`, `BillingWindows`; `BudgetService.ViewsForAsync` (ungated). Spans
+  `billing.invoice.draft` / `.issue`, counter `tcms.billing.invoices.issued`. No operation is left on the stub table.
+- A scaffolded `HasDefaultValue(x)` makes EF omit the CLR default from the insert (0 stored as x). Where 0 or `false`
+  is a legal value, add `ValueGeneratedNever()` in a hand-written `<Entity>ValuesConfiguration` (032 D24); the shape
+  in modules outside 032 is unchecked.
+- `invoice_line` rows of one issue share `created_at`; read them `created_at, id` (032 D23).
+- A number in a refusal sentence is written as a literal: interpolating a `decimal` follows the machine's culture.
+- A `TestCase` mutation run with a constant `false` condition needs `-p:TreatWarningsAsErrors=false` (CS0162).
+- Java parity without touching the dev data: `COMPOSE_PROJECT_NAME=tcms-<task> docker compose up -d --build --wait`
+  (needs `.env`; ports 5432/8080/8081 free), then `down -v` under the same name (032 B4).
+- Coverage over unit + integration: pass `-- DataCollectionRunSettings.DataCollectors.DataCollector.Configuration.Format=opencover`
+  to both `dotnet test --collect` runs, or the reportgenerator merge loses branches.
+- Money and hours (032 B1): `Tcms.Http.TcmsDecimal` (`HalfUp`, `DivideHalfUp`, `FromDouble`; `FromDouble` throws past
+  `decimal`'s range) is the one rounding. `Math.Round`/`decimal.Round` without a mode are banned everywhere. The
+  analyzer cannot ban the `(decimal)double` cast (no operator method on a built-in conversion), so
+  `Tcms.ArchitectureTests/DecimalCastTests` refuses it in the four modules' source.
 - A Java-parity check for pure code: `javac` the Java sources plus a `main` into a temp dir (Spring/Jackson jars from
   `~/.gradle/caches`), render the same input on both sides, `cmp` (031 B6).
 - `tools/Tcms.ContractGen` (console); `tools/Tcms.Scaffold` + `tools/scaffold.sh` (B4, below); tests: `Tcms.ContractGen.Tests`, `Tcms.ArchitectureTests`,
@@ -503,6 +559,10 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   scaffolding a table means editing it. `scaffold.sh` under zsh: pass tables as separate words (`${=var}`), not one string.
 
 ## Known unknowns
+- `ModuleStructureTests`' undeclared-module example is `Tcms.Unlisted` (032 D27): a module of that name would redden it.
+- 032 G1 gate facts: coverage base `b026a6d0` (168 hand-written files; 6 unit + 1 integration OpenCover, 90.6%
+  branches). `.Crm.|.Time.|.Staffing.|.Billing.` is 307 on .NET (~8 s) and 272 `BothBackends` on Java. No Java social env
+  needed. Stub table empty (310 of 310); `check.py` 0 pending in every module.
 - The shared integration host's clock is frozen: rows written in one test share `created_at`, so every ordering needs an
   id tie-break or the test is flaky (029 D36). Every `OrderBy…(CreatedAt)` under `src/` had one at B6.
 - **A client string in a response header must be ASCII on Kestrel**, else `500`; `TestServer` does not check, so no integration
@@ -626,6 +686,13 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   `host.Time` a minute at a time and waiting on a real `PeriodicTimer`; `OutboxFlow.CoalesceAsync` records the event.
 
 ## Session log
+- 2026-12-19 · GATE (032 G1) · whole set green; 90.6% branches over 168 files; 0 stubbed; smoke found 8 spans + 4 metrics; no `src/` change; D11 resolved with the user (one test's example name); 134/134 architecture; plan filed.
+- 2026-12-19 · BUILD (032 B6) · invoices and the two billing summaries (7 ops); 0 stubbed; 137 billing unit, 116 `.Billing.` integration, 132 BothBackends on Java; 90.6% branches.
+- 2026-12-19 · BUILD (032 B5) · rate cards, pricing, budgets and burn, expenses (12 ops), the billing boundary rule; 7 stubbed; 96 billing unit, 85 BothBackends on Java; 91.5% branches.
+- 2026-12-19 · BUILD (032 B4) · staffing profiles, skills, absences, capacity, allocations (15 ops); 19 stubbed; 90 `.Staffing.` integration, 81 staffing unit, 81 BothBackends on Java; 92.9% branches.
+- 2026-12-19 · BUILD (032 B3) · timesheets, entries, approval, rollups (12 ops); 34 stubbed; 69 `.Time.` integration, 94 time unit, 63 BothBackends on Java; 89.1% branches.
+- 2026-12-19 · BUILD (032 B2) · clients, contacts, project client, IClientDirectory (10 ops); 46 stubbed; 30 of 31 `.Crm.` (B6's billing), 29 crm unit, 26 BothBackends on Java; 90% branches.
+- 2026-12-19 · BUILD (032 B1) · Tcms.Crm/Time/Staffing/Billing and their unit projects, 17 tables, TcmsDecimal, the cast rule; 84/85 architecture (plan D11), 138 http, 66 server, 22 new module unit, 100 schema.
 - 2026-12-19 · GATE (031 G1) · whole set green first pass; 91.2% branches over 98 files; 56 stubbed; smoke found 9 spans + 5 metrics; no `src/` change; plan filed.
 - 2026-12-19 · BUILD (031 B7) · report jobs, worker, downloads and capabilities (6 ops); 56 stubbed; 87 + 280 integration, 314 reporting unit, 70 architecture, 66 server unit; 91.2% branches.
 - 2026-12-19 · BUILD (031 B6) · HTML, Markdown and JSON renderers, registry, capabilities; 270 reporting unit, 209 integration, 70 architecture, 66 server unit; 90.6% branches.

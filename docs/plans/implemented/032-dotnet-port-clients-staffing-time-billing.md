@@ -9,10 +9,23 @@ burn, expenses, invoices from draft to issue, and the billing summaries. Every o
 modules own is ported, and with it **the last operation on the `501` stub table**: after this plan the stub count
 is zero.
 
-**Status:** Written (2026-12-16); no task has run. Next: B1, then every task one after another. Precondition: plan
-031 (`reporting`) is filed in `docs/plans/implemented/` and its G1 was green. B1 reads 031's `Status:` starting
-facts and its `Decisions` before anything else (D1). The Java backend at `1564e33d` and its tests are the
-specification. No task here edits it.
+**Status:** delivered and filed (2026-12-19). The .NET backend answers for the `crm`, `time`, `staffing` and `billing`
+modules (17 tables, `TcmsDecimal`, all 56 operations of §3), so no operation of the contract is left on the stub table.
+G1 ran the whole set green: .NET and Java acceptance runs, every unit and architecture project of this plan, 90.6%
+branches, `check.py --strict` over every module, and every §4 span and metric seen in the local telemetry stack.
+**Unverified:** a lost race on a client-contact write, a client delete or an attach (B2); the column-default mapping of
+D24 outside this plan's modules; CI on the merged branch.
+
+**Plan 033 starts from:** stub count 0 (310 of 310 ported). No `Awaits-*` category attribute is left; `grep` finds two
+doc comments that mention one. `check.py`: 2906 rows, 0 pending, 2220 ported, 354 generated, 107 scaffolded, 225
+dropped (`billing` 84 = 48 ported, 21 generated, 7 scaffolded, 8 dropped; `crm` 26 = 17, 5, 2, 2; `staffing` 58 = 30,
+17, 5, 6; `time` 45 = 27, 12, 3, 3). Seeds for `seed-demo-data` to copy the shapes of, in
+`tests/Tcms.IntegrationTests/Harness/`: `Seed.Crm.cs` (`ClientAsync`, `AttachClientAsync`), `Seed.Time.cs`
+(`TimeIssueFactAsync`), `Seed.Staffing.cs` (`PersonProfileAsync`, `RemovePersonProfileAsync`, `AllocationAsync`),
+`Seed.Billing.cs` (`TimesheetPeriodAsync`, `IssueEntryAsync`, `PeriodWithIssueHoursAsync`, `NonIssueEntryAsync`,
+`ClientContactAsync`). Rounding is `Tcms.Http.TcmsDecimal` (`HalfUp`, `DivideHalfUp`, `FromDouble`). Follow-ups left
+as the Java has them: D16 (2), D17 (2), D20 (4), D24, D25. G1 did not run 026 D47's `ExportTablesTests`, which B2 saw
+red. The Java backend at `1564e33d` and its tests are the specification. No task here edits it.
 
 **Mode:** EXISTING — the Java backend is the behaviour authority (025 §2).
 
@@ -333,6 +346,162 @@ SQL text, each statement with its Java `file:line` in a comment. `Tcms.Time`, `T
 reference no module project; `billing` reaches `crm` through `IClientDirectory` (§3) and `identity` through the
 foundation reference. The test projects may reference any module.
 
+**D8 — The registration methods are `AddTcmsCrm()`, `AddTcmsTime()`, `AddTcmsStaffing()`, `AddTcmsBilling()` (B1,
+2026-12-19; 031 D9).** Reading 1: task B1, `AddCrm()` and so on. Reading 2, **chosen**: every module's is
+`AddTcms<Module>()`, and D1 says 031's facts win.
+
+**D9 — The `double` cast is held by a source rule, not a banned symbol (B1, 2026-12-19; D2's fallback).** (1) Reading
+1: D2, five `BannedSymbols.txt` lines. The `op_Explicit(System.Double)` line compiles and never fires: a probe cast
+built clean while the four rounding lines each failed the build. Reading 2, **chosen**: four lines, and
+`Tcms.ArchitectureTests/DecimalCastTests` refuses a `(decimal)` cast or `Convert.ToDecimal(` in the four modules'
+source, comments stripped. `Convert.ToDecimal(double)` is the same 15-digit conversion, so the rule names it too.
+(2) Reading 1: `TcmsDecimal.cs` suppresses the banned members. Reading 2, **chosen**: it calls none of them
+(`Math.Round` with a `MidpointRounding` is not banned, and `FromDouble` parses), so it carries no `#pragma`.
+
+**D10 — 031's facts that change later blocks (B1, 2026-12-19; D1).** (1) Reading 1: §1, §2 and Q1, B2–B6, G1 expect
+`Awaits-032` tests to remove and rerun. There are none: 026 wrote none, and `grep -rn 'Awaits-032'
+backend-dotnet/tests` prints nothing. Reading 2, **chosen**: no task removes or filters for that category. (2)
+Reading 1: §1, the three boundary-rule ledger rows are `pending`. They are `dropped` with a re-file note. Reading 2,
+**chosen**: B3, B4 and B5 each re-file theirs as `ported`. (3) Reading 1: §3, `GateResult` is used as 026 left it.
+`Tcms.Project`'s `ProjectGate`/`GateResult` are internal. Reading 2, **chosen** (028 D10 to 031 D10): a module that
+gates a project route does so through its own internal `ProjectScope` over `IProjectAccess`, shaped like
+`Tcms.Documentation/ProjectScope.cs`. §5's `RequirePermission` stays for the routes with no `{projectId}`. (4)
+Reading 1: G1's coverage base is the commit that added this plan, which predates 027–031. Reading 2, **chosen** (031
+D12): the merge of 031, `b026a6d0`. (5) Reading 1: each prompt's "Commit" line. Under Plan Queue the queue commits
+(031 D25); B1 ran no `git commit`.
+
+**D11 — `ModuleStructureTests.Should_ReportTheModule_When_ItHasNoDeclaration` stays red (B1, 2026-12-19).** The test
+(026 B1) builds a `ProjectNode` named `Tcms.Billing` as its example of a module with no row in
+`ModuleRules.Declarations`. Reading 1: the test's intent, "a module with no row is reported". Reading 2: task B1,
+which creates `Tcms.Billing` and must declare it. No production code satisfies both, and the rule still works: only
+the example name is taken. The test is left as it is, per the queue's rule for a test believed wrong. The fix is one
+word in two places of that method (a name no plan will create, such as `Tcms.Unlisted`); the user or G1 decides.
+Every other test of `Tcms.ArchitectureTests` passes.
+
+**D12 — B1 edits `TcmsModelTests` and references no `Tcms.Storage` (B1, 2026-12-19; 031 D13).** (1) Reading 1: task
+B1's gate names no `Server.UnitTests` run, but `TcmsModelTests` pins the host's exact table and company-filtered
+sets. Reading 2, **chosen**: add the 17 tables to both and run the project. (2) Reading 1: the Java's
+`package-info.java` allows `time` and `staffing` `storage` too. Reading 2, **chosen**: none of the four imports it, so
+each references `Http`, `Tenancy`, `Identity`, `Project`, and `ModuleRules.Declarations` says the same.
+
+**D13 — How Q1's seeds and assertions differ from its block (Q1, 2026-12-19).** (1) Reading 1: task Q1, "Issues come
+from 030's issue seed or the tracker API, so `issue_fact` holds them on both targets". Reading 2, **chosen**: the Java
+`TimeTestBase` inserts `issue_fact` directly and §5 allows that where it did, so `Seed.TimeIssueFactAsync` does too.
+(2) Reading 1: task Q1 seeds clients and contacts, periods and entries in each state, profiles, skills, absences and
+allocations. Reading 2, **chosen**: only the seeds a test uses exist (client, its attachment, `issue_fact`, profile,
+allocation). The Java arranged contacts, periods, entries, skills and absences through its services, so the port
+arranges them through the operations; a seed for them would have no caller. (3) Reading 1: each .NET test asserts
+what its Java test asserts, over HTTP (permissions through `GET /me/permissions`). Some Java assertions never reach
+the module under port (catalogue keys, role keys, contract paths, the settings round trip) and would pass on the
+stub. Reading 2, **chosen**: each of those also calls an operation of the module, and the track-time cases assert
+what `time` does with the switch (`201` while on, the Java's sentence under `issueKey` while off, hours kept across
+off and on). No anonymous-`401` case was added: `Auth/EndpointAccessTests` sweeps every operation of the contract.
+
+**D14 — How Q2's port differs from its block and from the Java's shape (Q2, 2026-12-19).** (1) Reading 1: task Q2,
+`BillingTestBase` becomes `Seed` methods, one per insert. Reading 2, **chosen**: `client`, `attach` and `issueFact` are
+Q1's `ClientAsync`, `AttachClientAsync` and `TimeIssueFactAsync` (the same columns), and `wipeBilling` has no port: a
+company per test. (2) Reading 1: the Java calls services and asserts `GateResult`/`Outcome`. Reading 2, **chosen**: over
+HTTP, the status each controller maps them to (403, 404, 400 with `errors`, 409, 201, 204). (3) Reading 1:
+`BillingMoneyBoundaryTest` holds a literal list of 11 paths and two tests of refusals. Reading 2, **chosen** (the
+block: never a hand list): the refused operations are read from the contract's `billing` tag, one case each, and
+`BillingOperationRequests`' keys are compared with the same read, so an added operation fails until it has a request.
+(4) Reading 1: task Q2, the issue year comes from the clock the Java test sets. Reading 2, **chosen**:
+`InvoiceLifecycleTest` sets none and matches `INV-\d{4}-001`, and the port does the same, so no acceptance test pins
+D4's year. `ClientBillingSummaryTest` works in `LocalDate.now()`'s month, ported as the target's clock. (5) The Test
+Engineer's permission case also calls `GET /billing/summary`, so it cannot pass on the stub (D13's rule).
+
+**D15 — A company-scope route is gated in its service with the Java's sentence, not by `RequirePermission` (B2,
+2026-12-19).** Reading 1: §5 and D10 (3), `RequirePermission("<key>")` on the routes with no `{projectId}`; its 403
+reads "This needs the client:read permission in this company, which you do not hold." and carries `permission` and
+`scope`. Reading 2, **chosen**: `ClientService` asks `IProjectAccess.CanDoInCompanyAsync` and answers the Java
+controller's own sentence with neither member, because the Java is the behaviour authority, and every module ported so
+far gates this way (nothing under `src/` calls `RequirePermission`). The same evaluator answers both.
+
+**D16 — A lost `lock_version` race is a 409; a duplicate client name stays the Java's 500 (B2, 2026-12-19).** (1)
+Reading 1: the Java `crm` controllers handle no optimistic-lock failure, so a lost race is a 500. Reading 2,
+**chosen**: §5, 409. `ClientQueries.TrySaveAsync` → `CrmOutcome.Stale` → `ProblemResults.Stale`. (2) Reading 1: a second
+client of the same name breaks `uq_client_name` and answers 500 on both backends, where the be-dotnet rules ask for a
+409 by constraint name. Reading 2, **chosen**: left as the Java answers it, since the contract declares no 409 on
+`POST` or `PUT /clients`. A follow-up for the user or 033, to be fixed with the contract.
+
+**D17 — Where the time writes race, .NET does not answer as the Java does (B3, 2026-12-19).** (1) Reading 1: port the
+Java's find-or-insert of a period and its unlocked rollup restatement as they are. Two first requests for one fortnight
+then break `uq_timesheet_period`, and two writers on one issue either both insert its `issue_time_rollup` row or each sum
+without the other's uncommitted hour, against 016 D-h's "cannot drift". Both unique violations were reproduced on .NET.
+Reading 2, **chosen**: the period is inserted `ON CONFLICT DO NOTHING` and re-read, and `RollupService.RestateAsync` takes
+`pg_advisory_xact_lock` per issue, in id order, before it sums. A lost `lock_version` on a period or an entry is a 409
+(D16). (2) Left as the Java, and a follow-up for the user or 033: `Idempotency-Key` on `POST /timesheets/entries` is not
+honoured; an entry logged while its period is being approved is not refused and then counts as approved; an amend does
+not check the project's time-tracking switch.
+
+**D18 — Where the staffing writes race, .NET does not answer as the Java does (B4, 2026-12-19).** (1) Reading 1: port
+the Java's check-then-insert of an allocation, which nothing in the database backs, so two concurrent writers both pass
+the overlap check and one person gets two bars on one project (017 D-n). Reading 2, **chosen**: create and `PATCH` take
+`pg_advisory_xact_lock` on (project, person) before they look for a clash, so the second answers the `409`. (2) Reading
+1: two first `PUT …/profile` calls for one person break `uq_person_profile`, two `PUT …/skills` calls can both insert
+one chip, and two `POST /staffing/skills` of one name break `uq_skill_name`, each a `500`. Reading 2, **chosen**: the
+two `PUT`s are locked per person, and the skill race answers the `409` the sequential repeat answers, by constraint
+name. A lost `lock_version` is a `409` (D16). (3) Left as the Java: overlapping absences are accepted (capacity caps a
+day at whole), and a removed member's absence can still be deleted.
+
+**D19 — A figure the column cannot hold is a 400 (B5, 2026-12-19).** Reading 1: the Java validates only the sign, so a
+rate over `9999999999.99`, a budget or an expense over `999999999999.99`, and a budget or an expense that rounds to
+`0.00` each break the column or its check and answer `500`. Reading 2, **chosen**: each is a field error on the field
+the Java already uses (`entries`, `amount`); the zero cases answer the Java's own zero sentence. A figure is rounded
+HALF_UP to two places before it is stored.
+
+**D20 — Where the billing writes race, .NET does not answer as the Java does (B5, 2026-12-19).** (1) Reading 1: port the
+Java's find-then-insert of a budget, so two first `PUT …/budget` calls break `uq_budget_project` and one answers `500`.
+Reading 2, **chosen**: the write takes `pg_advisory_xact_lock` per project before it reads, as D18's writers do.
+(2) Two concurrent creates of one client's rate card: the loser answers the sequential repeat's `409`, by the name
+`uq_rate_card_client`. (3) A lost `lock_version` on a card or a budget is a `409` (D16). (4) Left as the Java, and a
+follow-up for the user or 033: a rate card entry naming a person or role id that does not exist breaks its foreign key
+and answers `500`; one naming the account id of somebody outside the company is stored, and the card then shows that
+account's name, to a caller who already knows the id and holds `ratecard:manage`.
+
+**D21 — The budget writes ask the company key and then whether the project exists, with no view gate (B5,
+2026-12-19).** Reading 1: task B5's prompt, the `/projects/{projectId}/budget*` routes gate through a billing
+`ProjectScope`, which in D10's other modules answers `404` to a caller who cannot see the project. Reading 2,
+**chosen**: the burn does that (`project:read`); `PUT` and `DELETE` go through `ProjectScope.CompanyWideGateAsync`
+(`billing:budget`, then existence), because the Java does and Finance, who sets budgets, holds no grant on the
+project. `GET /budgets` is ordered by project name, then id, where the Java's order is unspecified.
+
+**D22 — What an issue does when it collides (B6, 2026-12-19).** Reading 1: D4 as written, one retry in a new DI
+scope on `uq_invoice_seq` or `uq_invoice_number` only. Reading 2, **chosen**: the retry also covers
+`uq_invoice_line_entry_time` (the Java retries on any integrity violation, so two drafts racing for one hour both
+issue, the second without it), and it runs in the same scope with the change tracker cleared, in a new transaction,
+which has the same effect. A second collision is not caught and answers `500`, as the Java does. A draft issued or
+discarded over a lost `lock_version` answers `409` (D16).
+
+**D23 — Where an issued invoice reads differently from the Java (B6, 2026-12-19).** (1) Lines: the Java reads them
+`ORDER BY created_at`, which every line of one issue shares, so its order is unspecified; .NET breaks the tie by the
+time-ordered id and keeps the draft's order (`InvoiceStoredOrderTests`). (2) A line's `projectName` is looked up by the
+line's own project, where the Java looks among the client's current projects and serves `null` once the project has
+moved. (3) An hour whose issue has no `issue_fact` row has `subjectKey` and `subjectTitle` `""`: the contract requires
+both strings, and the Java serves `null`.
+
+**D24 — A column with a constant default swallowed the CLR default (B6, 2026-12-19).** EF leaves such a property out of
+the insert when its value is `0`, so an invoice with `termsDays: 0` was stored as 30 and a first profile with
+`weeklyHours: 0` (B4) as 40. Reading 1: change the scaffold template and re-scaffold every module. Reading 2,
+**chosen**: a hand-written `InvoiceValuesConfiguration` and `PersonProfileValuesConfiguration` beside the scaffolded
+ones mark the two properties `ValueGeneratedNever`; a re-scaffold leaves them. `absence.day_fraction` cannot reach `0`
+(minimum 0.25). The same mapping shape in modules outside this plan (`HasDefaultValue(true)` and `(1)`) was not checked:
+a follow-up for the user or 033.
+
+**D25 — A draft keeps the currency it was raised in (B6, 2026-12-19).** Left as the Java, and a follow-up for the user
+or 033: a draft is priced from the client's card as it is now and labelled with the currency stored when the draft was
+raised, so changing the card's currency afterwards shows, and issues, the new rates under the old currency.
+
+**D26 — How G1 ran its gate (G1, 2026-12-19).** (1) Reading 1: task G1, `docker compose up` under the `tcms` project.
+Reading 2, **chosen**: `COMPOSE_PROJECT_NAME=tcms-g1`, because `tcms_pgdata` and `tcms_tcmsblobs` are shared with
+every checkout and predate the run; the new project was removed with its volumes, and `.env` with it. (2) Reading 1:
+the six unit projects and the architecture project. Reading 2, **chosen**: also the fixtures this plan edited in the
+`Project`, `Provisioning` and `Repository` unit projects, filtered to those, since they are tests this plan wrote.
+
+**D27 — D11 resolved (G1 with the user, 2026-12-19).** Reading 1: D11, the test stays red. Reading 2, **chosen** by
+the user: `ModuleStructureTests.Should_ReportTheModule_When_ItHasNoDeclaration` names `Tcms.Unlisted`, a module no plan
+creates, in place of `Tcms.Billing`. The assertion is unchanged.
+
 ## Open questions
 
 None.
@@ -379,8 +548,28 @@ over `TcmsDecimal.cs`, from the repo root `uv run scripts/dotnet-port/check.py`.
   `BannedSymbols.txt` lines; `TcmsDecimal.cs` suppresses them with a `#pragma` naming D2.
 - Ledger: every scaffolded entity row → `scaffolded` with its `dotnet_type`; `PersonSkillId` → `dropped`.
 - **Not in B1:** any behaviour on the entities, any endpoint, the architecture rules (B3–B5).
+- **As built (2026-12-19):**
+  - `src/Tcms.{Crm,Time,Staffing,Billing}`, each with one `<Module>ServiceCollectionExtensions.cs`
+    (`AddTcms<Module>()`, D8), called in `TcmsApp` after `AddTcmsReporting`; not in `ProvisioningVerb`. Entities and
+    configurations in `Persistence/`, written by the four `tools/scaffold.sh` runs; all 17 names are the Java's, so no
+    `TcmsPluralizer` row and no template change. All 17 are `ICompanyOwned`.
+  - Exactly ten configurations carry `IsConcurrencyToken` (`grep` over the scaffold output), the ten Java `@Version`
+    entities and the ten `lock_version` columns of V9–V12. `person_skill` keys `(company_id, user_id, skill_id)`, the
+    Java `PersonSkillId`'s order. Each module's unit project has `<Module>Services.Build()`, a registration test and
+    `ScaffoldedMappingTests` (tokens and company filter; `InvoiceLine` has no token).
+  - `Tcms.Http/TcmsDecimal.cs` (`HalfUp`, `DivideHalfUp`, `FromDouble`). `FromDouble` throws `OverflowException` past
+    `decimal`'s range (about 7.9e28) and `FormatException` on NaN or infinity, where `BigDecimal` has no range: check
+    a request's `double` against its limits before converting it.
+  - Ledger: 17 rows `scaffolded`, `PersonSkillId` `dropped`. `check.py`: ok, 227 `pending` (`billing` 74, `crm` 24,
+    `staffing` 44, `time` 40).
+  - Fourteen of the 17 entity names are also contract types (all but `IssueTimeRollup`, `PersonSkill`,
+    `InvoiceLineEntry`): alias one where both are in scope.
+  - Gate: build 0 warnings, 0 errors; `dotnet format --verify-no-changes` exit 0; `ArchitectureTests` 84 of 85 (the
+    red is D11); `Http.UnitTests` 138, `Server.UnitTests` 66, `Crm` 3, `Time` 4, `Staffing` 7, `Billing` 8 unit;
+    `IntegrationTests` `~Schema` 100. `TcmsDecimal.cs` 100% of lines; it has no branches.
+  - No telemetry, configuration key or migration was added.
 
-### Q1 — Clients, time and staffing, proven against Java; the `Awaits-032` categories removed
+### Q1 — Clients, time and staffing, proven against Java
 
 **Stack:** `qa` · **Agent:** `qa-api-dotnet`
 **Deliverable:** In `tests/Tcms.IntegrationTests/Crm/`, `Time/` and `Staffing/`, the intent of
@@ -388,20 +577,18 @@ over `TcmsDecimal.cs`, from the repo root `uv run scripts/dotnet-port/check.py`.
 `TrackTimeSettingTest`, `AbsenceZeroesCapacityTest`, `AllocationOverlapTest`, `DirectoryQueryTest` and
 `OverAllocationTest` is ported, one .NET class per Java class, each citing it. `TimeTestBase` and
 `StaffingTestBase` become `Harness/Seed.cs` methods. The `BothBackends` tests pass against the Java backend in
-compose. Against .NET every new test is red on `501` or `NotImplementedException`, and nothing else. Every
-`[Category("Awaits-032")]` under `backend-dotnet/tests/` is removed (`grep -rln 'Awaits-032' backend-dotnet/tests`
-prints nothing); those tests pass against Java, and on .NET are red on `PendingClientDirectory`'s
-`NotImplementedException("032")` or a `crm` `501`.
+compose. Against .NET every new test is red on `501` or `NotImplementedException`, and nothing else. No
+`Awaits-032` category exists to remove (D10).
 **Depends on:** B1 (the entities the seeds use; same solution).
 **Budget:** ~145k — floor 25k, `qa-dotnet` skills 16k, plan §2 §3 §5 4k, the 10 Java classes and 2 bases (2,536
 lines) 30k, the harness (`Seed.cs`, `SessionTokenProvider.cs`, `ApiClient.cs`, `BothBackendsTest.cs`, 030's issue
-seeds) 8k, the `Awaits-032` tests read for their category only 2k, ~14 files written 30k, two runs' read-back 8k,
+seeds) 8k, ~14 files written 30k, two runs' read-back 8k,
 churn ×1.2
 **Gate: own tests** — from the repo root `cp -n .env.example .env && docker compose up -d --build`, wait for
 `curl -fsS localhost:8080/actuator/health`; in `backend-dotnet/`: `dotnet build Tcms.slnx`;
 `TCMS_TEST_TARGET=java dotnet test tests/Tcms.IntegrationTests --filter
 "(FullyQualifiedName~.Crm.|FullyQualifiedName~.Time.|FullyQualifiedName~.Staffing.)&TestCategory=BothBackends"`
-(all pass), and the same on java for the classes that left `Awaits-032` (their filter written into `As built`);
+(all pass);
 `dotnet test tests/Tcms.IntegrationTests --filter
 "FullyQualifiedName~.Crm.|FullyQualifiedName~.Time.|FullyQualifiedName~.Staffing."` (red only for the recorded
 reasons, counted from the TRX); `dotnet test tests/Tcms.IntegrationTests --filter
@@ -416,10 +603,33 @@ only if this session created `.env`). Do not run the unfiltered suite.
   numbers and strings (D2's cost: the JSON text of `40.00` and `40` differs).
 - `CrmCreatesNoLoginTest`'s case on `/clients/{clientId}/billing` is red on that operation's `501` until B6; a
   `TimeMoneyBoundaryTest` case on a billing path is red until B5 or B6. Name each in `As built`.
-- Write the filter of the classes that left `Awaits-032` into the B2 and G1 prompt blocks.
 - Ledger: each Java test class → `ported` to its .NET class; `TimeTestBase`, `StaffingTestBase` → `ported` to
   `Harness/Seed.cs`.
 - **Not in Q1:** making any test green (B2–B4); billing (Q2).
+- **As built (2026-12-19):**
+  - Ten classes, one per Java class, 71 tests: `Crm/` 16, `Time/` 36, `Staffing/` 19. The Java has 63 test methods:
+    tests asserting two behaviours are split, and the hours bound is two cases. 12 ledger rows are `ported` (10 classes, 2 bases);
+    `check.py` passes, total pending 227 → 215.
+  - Gate: `dotnet build` 0 warnings, `dotnet format --verify-no-changes` clean; java
+    `(~.Crm.|~.Time.|~.Staffing.)&TestCategory=BothBackends` **71 passed**; .NET the same three modules **71 failed,
+    all 71 on `501` `not-implemented`** (read from the TRX; no `NotImplementedException` is reached, and all nine
+    parts of the one multi-assert are `501`); `~Tenancy|~Schema|~Ops` 188 passed.
+  - **Red until B6:**
+    `CrmCreatesNoLoginTests.Should_ServeBillingOnItsOwnPathAlone_When_TheContractsClientPathsAreListed`
+    (`GET /clients/{clientId}/billing`). `TimeMoneyBoundaryTests` has **no** case on a billing path.
+  - Harness names: `RoleIds.AccountManager`; `Seed.ClientAsync`, `AttachClientAsync`, `TimeIssueFactAsync`
+    (`TimeIssueRow`), `PersonProfileAsync`, `RemovePersonProfileAsync`, `AllocationAsync`; typed clients
+    `Api.Crm|Timesheets|TimeRollups|Staffing|Allocations(token)`; `ProjectClient.SaveSettingsRawAsync`; `CrmProbe`
+    (`BothBackendsTest.CrmRows`, superuser: identity row counts and the permission catalogue);
+    `IntegrationSuite.SuperuserConnectionString`; `ContractSchemas.PathsTaggedAsync`; `CalendarDay`, `ClientBodies`,
+    `TimeEntryBodies`, `TrackTimeBodies`.
+  - **No acceptance test drives these successfully on either target**, so their `B` task covers them with its own
+    tests: `updateClientContact`, `deleteClientContact` (B2: only the `403`); `listTimesheetPeriods`,
+    `amendTimeEntry` (B3); `putPersonProfile` (seeded by SQL), `listSkills`, `listAbsences`, `deleteAbsence`,
+    `deleteAllocation` (only the `404`) (B4).
+  - `compose.yaml` names its project `tcms` in every checkout, so `tcms_pgdata` and `tcms_tcmsblobs` are shared with
+    the main checkout and existed before this run: the stack was taken down **without** `-v`, `.env` removed. The
+    java run leaves its freshly seeded companies in that database.
 
 ### Q2 — Billing, proven against Java
 
@@ -443,27 +653,46 @@ Do not run the unfiltered suite.
   `docs/specs/openapi.yaml`, never a hand list.
 - Ledger: each Java test class → `ported`; `BillingTestBase` → `ported` to `Harness/Seed.cs`.
 - **Not in Q2:** making any test green (B5, B6).
+- **As built (2026-12-19):**
+  - Five classes in `tests/Tcms.IntegrationTests/Billing/`, 61 tests: `RateCardEndpointTests` 8, `BudgetBurnTests` 8,
+    `InvoiceLifecycleTests` 14, `ClientBillingSummaryTests` 8, `BillingMoneyBoundaryTests` 23 (17 of them one refusal
+    case per contract operation). The Java has 40 test methods: tests asserting two behaviours are split (D14).
+    6 ledger rows are `ported`; `check.py` passes, total pending 215 → 209.
+  - Gate: `dotnet build` 0 warnings, `dotnet format --verify-no-changes` clean; java
+    `~.Billing.&TestCategory=BothBackends` **61 passed**; .NET `~.Billing.` **61 failed, all on `501`** (read from the
+    TRX; no `NotImplementedException` is reached, and no other assertion fails); Q1's three modules **71 failed, all on
+    `501`**; `~Tenancy|~Schema|~Ops` 188 passed.
+  - Harness names: `Seed.Billing.cs` (`TimesheetPeriodAsync`, `PeriodWithIssueHoursAsync`, `IssueEntryAsync`,
+    `NonIssueEntryAsync`, `ClientContactAsync`), `BillingPeriodRow`, `BillingEntryRow`, `BillingBodies`,
+    `BillingOperationRequests`, typed client `Api.Billing(token)`, `CrmClient.BillingAsync`,
+    `ContractSchemas.OperationsTaggedAsync`, `RoleIds.Finance`.
+  - **Green at B5:** `RateCardEndpointTests`, `BudgetBurnTests` and 12 boundary cases; the other 11 boundary cases,
+    `InvoiceLifecycleTests` and `ClientBillingSummaryTests` at B6.
+  - **Only the `403` is asserted** for `listExpenses`, `recordExpense`, `deleteExpense` and `clearProjectBudget` (the
+    Java tests drive no success there); their `B` task covers them with its own tests.
+  - `tcms_pgdata` and `tcms_tcmsblobs` existed before this run: the stack was taken down **without** `-v`, `.env`
+    removed. The java run leaves its seeded companies in that database.
 
 ### B2 — Clients, contacts, a project's client, and `IClientDirectory`
 
 **Stack:** `be` · **Agent:** `be-dotnet`
 **Deliverable:** Q1's `ClientEndpointTests` and `CrmCreatesNoLoginTests` pass on .NET (its
-`/clients/{clientId}/billing` case excepted, red on `501` until B6), and so do the tests Q1 took out of
-`Awaits-032`. B2's 10 operations of §3 are ported and off the stub table (`ClientEndpoints`,
-`ProjectClientEndpoints`). `CrmClientDirectory : IClientDirectory` is registered by `AddCrm()`, and
+`/clients/{clientId}/billing` case excepted, red on `501` until B6). B2's 10 operations of §3 are ported and off the stub table (`ClientEndpoints`,
+`ProjectClientEndpoints`). `CrmClientDirectory : IClientDirectory` is registered by `AddTcmsCrm()`, and
 `PendingClientDirectory` and its registration are gone from `Tcms.Project`. Span `crm.client.create`. Every `crm`
 ledger row is non-`pending`.
 **Depends on:** Q2 (every `Q` test exists; same solution).
 **Budget:** ~105k — floor 25k, `be-dotnet` skills 8k, plan §3 §5 4k, the Java (724 lines: `ClientService`,
 `ClientController`, `ProjectClientController`, `CrmClientDirectory`, `Client`, `ClientContact`, `ClientRepository`,
-`ClientContactRepository`, records) 10k, `IClientDirectory` and `PendingClientDirectory` 2k, Q1's crm tests and the
-former `Awaits-032` tests 6k, ~12 files written 22k, runs 8k, churn ×1.2
+`ClientContactRepository`, records) 10k, `IClientDirectory` and `PendingClientDirectory` 2k, Q1's crm tests 6k, ~12 files written 22k, runs 8k, churn ×1.2
 **Gate: own tests** — `cd backend-dotnet && dotnet build Tcms.slnx`, `dotnet format Tcms.slnx --verify-no-changes`,
 `dotnet test tests/Tcms.Crm.UnitTests`, `dotnet test tests/Tcms.Project.UnitTests`, `dotnet test
-tests/Tcms.ArchitectureTests`, `dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Crm."` (green
-but the one B6 case), the former `Awaits-032` classes' filter (green), the coverage floor over the files B2
-touched, `uv run scripts/dotnet-port/check.py --module crm --strict`. Do not run the unfiltered suite.
+tests/Tcms.ArchitectureTests` (the one D11 red), `dotnet test tests/Tcms.IntegrationTests --filter
+"FullyQualifiedName~.Crm."` (green but the one B6 case), the coverage floor over the files B2 touched, `uv run scripts/dotnet-port/check.py --module crm --strict`. Do not run the unfiltered suite.
 
+- With `PendingClientDirectory` gone, `ProvisioningVerb` needs `AddTcmsCrm()` beside `AddTcmsProject()`, each unit
+  host that calls `AddTcmsProject()` (Project, Repository, Provisioning) needs an `IClientDirectory` substitute, and
+  `ProjectPortRegistrationTests`' "plan 032" test (026) goes with the class it tests.
 - `namesOf` with an empty set returns an empty map without a query (`CrmClientDirectory.java`'s comment);
   `contactsOf` of a client this company cannot see is empty.
 - A client with projects is refused, and the refusal names archiving (018 D-k, `ClientEndpointTest`); the count is
@@ -473,6 +702,30 @@ touched, `uv run scripts/dotnet-port/check.py --module crm --strict`. Do not run
   gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
   wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
 - **Not in B2:** a client's billing (B6).
+- **As built (2026-12-19):**
+  - `src/Tcms.Crm`: `ClientEndpoints` (8 routes) and `ProjectClientEndpoints` (2), over `ClientService`,
+    `ProjectClientService` and an own `ProjectScope`; `CrmClientDirectory`; `CrmOutcome<T>` mapped once by
+    `CrmResults`; `Client`/`ClientContact.Behaviour.cs`. Span `crm.client.create` (company id, user id, outcome). No
+    log, metric, configuration key or migration.
+  - `src/Tcms.Project`: `IClientDirectory` gained `ActiveClientsAsync` (`ClientRef`) and `ContactsOfAsync` (the
+    contract's `ClientContact`, by name). New public port `IProjectViews.ViewOfChangedAsync`, answered by
+    `ProjectService`, renders the project after an attach. `Project.MoveToClient` takes a `lock_version` only on a
+    change. `PendingClientDirectory` and the empty `Pending/` folder are gone.
+  - `ProvisioningVerb` calls `AddTcmsCrm()`; the Project, Repository and Provisioning unit hosts substitute
+    `IClientDirectory`; `Should_NamePlan032_When_TheClientDirectoryIsAsked` went with the class.
+  - Own tests: `Crm/ClientWriteTests` (10, `BothBackends`: contact update and delete, list filters, replacement,
+    404s), `Crm/ClientDirectoryTests` (4) and `Crm/ClientStaleWriteTests` (1, both `DotnetOnly`), 29 in
+    `Tcms.Crm.UnitTests`, one in `ProjectBehaviourTests`. `Tcms.Crm` shows its internals to `IntegrationTests`.
+  - Gate: build 0 warnings, 0 errors; `dotnet format --verify-no-changes` exit 0; `Crm` 29 and `Project` 170 unit;
+    `ArchitectureTests` 84 of 85 (D11); `~.Crm.` 30 of 31, the red being
+    `Should_ServeBillingOnItsOwnPathAlone_…` on `501` (B6); `check.py --module crm --strict` ok, 0 `pending`;
+    coverage over the 25 files touched 98.3% of lines, 90% of branches (153/170).
+  - Beyond the gate: `Repository` 696, `Provisioning` 98, `Server` 66 unit (`stubbed 46 of 310`);
+    `~.Crm.|~.Project.|~.Provisioning.` 341 of 343, the other red being 026 D47's `ExportTablesTests`. On Java,
+    `~.Crm.&TestCategory=BothBackends` **26 passed** (16 from Q1, 10 new); the stack was taken down without `-v`
+    (the volumes are shared), `.env` removed.
+  - Not driven by a test: a lost race on a contact write, a delete or an attach (only the client update's).
+    `ActiveClientsAsync` and `ContactsOfAsync` have no HTTP caller until B5 and B6.
 
 ### B3 — Timesheets, time entries, approval and the rollups
 
@@ -507,6 +760,24 @@ integration filters (green), the coverage floor over the files B3 touched, `uv r
   gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
   wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
 - **Not in B3:** staffing's read of approved hours (B4); billing's (B5).
+- **As built (2026-12-19):**
+  - `src/Tcms.Time`: `TimesheetEndpoints` (6 routes), `TimeEntryEndpoints` (3) and `RollupEndpoints` (3) over
+    `TimesheetService`, `TimeEntryService`, `RollupService`, `TimesheetViews`, `IssueFacts` and an own `ProjectScope`;
+    `TimeOutcome<T>` mapped once by `TimeResults`; the rules as pure types (`Periods`, `TimeEntryEdit`, `DecisionMove`,
+    `TimesheetRules`, `RollupViews`); three `Persistence/*.Behaviour.cs`. `TimeEntryRepository`'s two JPQL sums are one
+    grouped LINQ read. Signals as §4 names them. No log, configuration key or migration. D17.
+  - `TimeWritesNoIssueFactTests` failed on the 7-file corpus before the module was written and passes now. Its ledger
+    row and the `time` rows are `ported`, `generated`, `scaffolded` or `dropped`.
+  - Q1's 36 time tests pass, unedited. Own tests: `Time/TimeEntryWriteTests` (20 cases) and
+    `Time/TimesheetHistoryTests` (7), both `BothBackends`; `Time/TimeStaleWriteTests` (6, `DotnetOnly`);
+    `Tcms.Time.UnitTests` with `PeriodsTests`, now 94, its host substituting `IProjectAccess` and `IPeopleDirectory`.
+    `Tcms.Time` shows its internals to `IntegrationTests`; `TimesheetClient` gained amend and list.
+  - Gate: build 0 warnings, 0 errors; `dotnet format --verify-no-changes` exit 0; `Time` 94 and `Crm` 29 unit;
+    `ArchitectureTests` 99 of 100 (D11); `~.Time.` 69 of 69; `~.Crm.` 30 of 31 (the B6 case);
+    `check.py --module crm,time --strict` ok; coverage over the files B3 touched 97.6% of lines, 89.1% of branches
+    (289/324), `ProjectScope` and `TimesheetRules` 100%.
+  - Beyond the gate: `Server` 66 unit (`stubbed 34 of 310`). On Java, `~.Time.&TestCategory=BothBackends`
+    **63 passed** (36 from Q1, 27 new); the stack was taken down without `-v`, `.env` removed.
 
 ### B4 — Profiles, skills, absences, capacity and allocations
 
@@ -539,12 +810,33 @@ scripts/dotnet-port/check.py --module crm,time,staffing --strict`. Do not run th
   gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
   wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
 - **Not in B4:** anything in `billing` (B5, B6).
+- **As built (2026-12-19):**
+  - `src/Tcms.Staffing`: `StaffingEndpoints` (11 routes) and `AllocationEndpoints` (4) over `StaffingService`,
+    `ProfileService`, `AbsenceService`, `AllocationService`, `CapacityReader`, `TimeFacts`, `StaffingViews` and an own
+    `ProjectScope`; `StaffingOutcome<T>` mapped once by `StaffingResults`; pure `Capacity`, `StaffingWindow`,
+    `ProfileEdit`, `AbsenceEdit`, `AllocationTerms`; five `Persistence/*.Behaviour.cs`. The Java `ProfileService` is
+    split: its absences are `AbsenceService`. Signals as §4 names them. No log, configuration key or migration. D18.
+  - `StaffingReadsNoTimeEntryTests` failed on the 11-file corpus before the module was written and passes now. Every
+    `staffing` ledger row is non-`pending`, and the boundary test's row is re-filed `ported`.
+  - Q1's 19 staffing tests pass, unedited. Own tests: `Staffing/ProfileAndAbsenceTests` (31) and
+    `CapacityAndAllocationTests` (31), both `BothBackends`; `StaffingRaceTests` (7) and `StaffingTelemetryTests` (2),
+    `DotnetOnly`; `Tcms.Staffing.UnitTests` with `CapacityTests`, now 81, its host substituting `IProjectAccess` and
+    `IPeopleDirectory`. `Tcms.Staffing` shows its internals to `IntegrationTests`; `StaffingClient` and
+    `AllocationClient` gained `SendRawAsync`.
+  - Gate: build 0 warnings, 0 errors; `dotnet format --verify-no-changes` exit 0; `Staffing` 81 and `Time` 94 unit;
+    `ArchitectureTests` 115 of 116 (D11); `~.Staffing.` 90 of 90; `~.Crm.|~.Time.` 99 of 100 (the B6 case);
+    `check.py --module crm,time,staffing --strict` ok; coverage over `Tcms.Staffing` 99.3% of lines, 92.9% of branches
+    (merged unit and integration, before the two telemetry tests).
+  - Beyond the gate: `Server` 66 unit (`stubbed 19 of 310`). On Java,
+    `~.Staffing.&TestCategory=BothBackends` **81 passed** (19 from Q1, 62 new), in a compose project of its own
+    (`COMPOSE_PROJECT_NAME=tcms-b4parity`), removed with its volumes; `tcms_pgdata` untouched; `.env` removed.
 
 ### B5 — Rate cards, pricing, budgets and burn, and expenses
 
 **Stack:** `be` · **Agent:** `be-dotnet`
 **Deliverable:** Q2's `RateCardEndpointTests` and `BudgetBurnTests` pass on .NET, and so do
-`BillingMoneyBoundaryTests`' rate-card, budget and expense cases. B5's 12 operations of §3 are ported and off the
+12 of `BillingMoneyBoundaryTests`' 23 (the 11 refusal cases under `/rate-cards`, `/budgets`,
+`/projects/{projectId}/budget` and `/expenses`, and `Should_ServeTheBurnToATestEngineer_…`). B5's 12 operations of §3 are ported and off the
 stub table (`RateCardEndpoints`, `BudgetEndpoints`, `ExpenseEndpoints`). `ApprovedTimeFacts` and `IssueSubjectFacts`
 read by SQL (D7). `Tcms.Billing.UnitTests` ports `PricingTest`. `Tcms.ArchitectureTests/BillingReadsAndNeverWritesTests`
 holds D6's `billing` rule. §4's B5 span is emitted.
@@ -556,10 +848,12 @@ the Java (~1,460 lines: `RateCardService`, `PricingService`, `BudgetService`, `E
 `PricingTest` 5k, Q2's tests 8k, `IClientDirectory` 1k, ~24 files written 40k, runs 8k, churn ×1.2 — at the edge; if
 it runs over, expenses (`ExpenseService`, `ExpenseController`, `Expense`) are the split, as B5b before B6
 **Gate: own tests** — `cd backend-dotnet && dotnet build Tcms.slnx`, `dotnet format Tcms.slnx --verify-no-changes`,
-`dotnet test tests/Tcms.Billing.UnitTests`, `dotnet test tests/Tcms.ArchitectureTests`, `dotnet test
+`dotnet test tests/Tcms.Billing.UnitTests`, `dotnet test tests/Tcms.ArchitectureTests` (one red, D11), `dotnet test
 tests/Tcms.IntegrationTests --filter
 "FullyQualifiedName~RateCardEndpoint|FullyQualifiedName~BudgetBurn|FullyQualifiedName~BillingMoneyBoundary"`
-(`BillingMoneyBoundary`'s invoice and summary cases still red on `501`), B2–B4's integration filters, the coverage
+(11 `BillingMoneyBoundary` cases stay red on `501` until B6: the six refusal cases on `/billing/summary` and
+`/invoices`, and `Should_SendARequestForEveryBillingOperation_…`, `Should_HoldTimeLogAndNoMoneyKey_…`,
+`Should_RefuseEveryMoneyScreen_…`, `Should_HideEveryAmount_…`, `Should_RefuseTheClientsBilling_…`), B2–B4's integration filters, the coverage
 floor over the files B5 touched, `uv run scripts/dotnet-port/check.py`. Do not run the unfiltered suite.
 
 - Write `BillingReadsAndNeverWritesTests` first (D6); its vacuity guard goes green when `ApprovedTimeFacts.cs` and
@@ -573,7 +867,25 @@ floor over the files B5 touched, `uv run scripts/dotnet-port/check.py`. Do not r
 - The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the
   gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
   wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
+- No acceptance test drives these successfully on either target (only the `403`), so B5 covers them with its own
+  tests: `listExpenses`, `recordExpense`, `deleteExpense`, `clearProjectBudget`, `listBudgets`' `clientId` filter (Q2).
 - **Not in B5:** invoices and the summaries (B6).
+- **As built (2026-12-19):** not split; expenses are in. `src/Tcms.Billing/` holds `RateCardEndpoints`,
+  `BudgetEndpoints`, `ExpenseEndpoints`, `RateCardService` (`CardsForAsync`), `BudgetService`, `ExpenseService`,
+  `ApprovedTimeFacts` (all four statements; `DraftableOnAsync` and `UnapprovedOnAsync` have no caller until B6 and are
+  tested directly), `IssueSubjectFacts`, `PricingService.RateFor`, `PersonRoles`/`HeldRoles`, `RoleNames`,
+  `EntryLabels`, `Burn`, `Money`, `ColumnValues`, `BillingOutcome<T>`, `BillingResults`, `BillingQuery`,
+  `BillingTelemetry`, the request bodies and edits, and four `Persistence/*.Behaviour.cs`. `Tcms.Identity` gained
+  `HeldProjectRole` and `IRoleAssignmentRepository.ProjectRolesHeldByAsync` (its two existing role queries, no new
+  SQL). Divergences: D19, D20, D21. Tests: `PricingTests` and the other unit fixtures (`Tcms.Billing.UnitTests`, 96
+  green), `BillingReadsAndNeverWritesTests` (18 green), and in `Tcms.IntegrationTests/Billing/` `BillingEndpointTests`
+  (`BothBackends`), `BillingRaceTests`, `BillingFactsTests` and `BillingTelemetryTests` (`DotnetOnly`). Gate: build 0
+  warnings, format clean; `RateCardEndpoint|BudgetBurn|BillingMoneyBoundary` 28 green and the 11 named cases red;
+  `Crm|Time|Staffing` 189 green, 1 red (B6's `Should_ServeBillingOnItsOwnPathAlone_…`); `ArchitectureTests` 133 green,
+  1 red (D11); every unit project green; `check.py` ok, and `--module billing --strict` names 25 rows, all B6's;
+  branch coverage over the touched files 91.5% (271/296). Beyond the gate, `TCMS_TEST_TARGET=java` over
+  `FullyQualifiedName~.Billing.&TestCategory=BothBackends` passed 85 of 85. Unverified: `billing.budget.burn` in a
+  telemetry stack (G1).
 
 ### B6 — Invoices, the client billing summary and the company billing summary
 
@@ -591,7 +903,7 @@ built 3k, the Java (~1,290 lines: `InvoiceService` 520, `InvoiceNumbers`, `Clien
 18k, Q2's tests 8k, ~18 files written 36k, runs 8k, churn ×1.2
 **Gate: own tests** — `cd backend-dotnet && dotnet build Tcms.slnx`, `dotnet format Tcms.slnx --verify-no-changes`,
 `dotnet test tests/Tcms.Billing.UnitTests`, `dotnet test tests/Tcms.Server.UnitTests --filter
-"FullyQualifiedName~ContractRouteTable"`, `dotnet test tests/Tcms.ArchitectureTests`, `dotnet test
+"FullyQualifiedName~ContractRouteTable"`, `dotnet test tests/Tcms.ArchitectureTests` (one red, D11), `dotnet test
 tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Billing."`, `dotnet test tests/Tcms.IntegrationTests
 --filter "FullyQualifiedName~.Crm.|FullyQualifiedName~.Time.|FullyQualifiedName~.Staffing."` (every Q1 case green
 now), the coverage floor over the files B6 touched, `uv run scripts/dotnet-port/check.py --module
@@ -606,16 +918,33 @@ crm,time,staffing,billing --strict`. Do not run the unfiltered suite.
   as D3. Entries with no rate or not approved are the Java's `ExcludedReason` (`NOT_APPROVED`, `NO_RATE`) buckets.
 - The client billing summary answers an Account Manager with no amounts (019 D-i), and refuses a caller without
   `client:read`.
+- No acceptance test pins D4's year or the `clientId` filter of `GET /invoices` (D14): B6's own tests do.
+  `ClientBillingSummaryTests` seed the month of the target's clock, so "today" comes from `TimeProvider`.
 - The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the
   gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
   wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
 - **Not in B6:** demo data for these modules (033's `seed-demo-data`).
 
+- **As built (2026-12-19):** `src/Tcms.Billing/` gained `InvoiceEndpoints`, `BillingSummaryEndpoints`,
+  `ClientBillingEndpoints`; `InvoiceService` (writes), `InvoiceReader` (the composed reads), `BillingSummaryService`,
+  `ClientBillingService`; the pure `InvoiceLines`, `InvoiceNumbers`, `InvoiceDraftEdit`, `ExclusionBuckets`,
+  `DraftableTotals`, `ClientBillingRows`, `BillingWindows` and their records; three `Persistence/*.Behaviour.cs` and
+  `InvoiceValuesConfiguration`. `BudgetService.ViewsForAsync` is the ungated by-id entry. `Tcms.Staffing` gained
+  `PersonProfileValuesConfiguration` (D24). Divergences: D22 to D25. 25 ledger rows. Tests:
+  `Tcms.Billing.UnitTests` 137 green; `InvoiceEndpointTests` (`BothBackends`), `InvoiceStoredOrderTests`, and additions
+  to `BillingRaceTests`, `BillingTelemetryTests` and `ProfileAndAbsenceTests`. Gate: build 0 warnings, format clean;
+  `ContractRouteTable` 5 green, "stubbed 0 of 310"; `.Billing.` 116 green; `Crm|Time|Staffing` 191 green;
+  `ArchitectureTests` 133 green, 1 red (D11); `check.py --module crm,time,staffing,billing --strict` ok; branch coverage
+  over the touched files 90.6% (214/236). Beyond the gate, `TCMS_TEST_TARGET=java` over the `BothBackends` billing and
+  `ProfileAndAbsenceTests` cases passed 133 of 133 (under `COMPOSE_PROJECT_NAME=tcms-b6parity`, so the shared `tcms_*`
+  volumes were not touched). Unverified: the two invoice spans and `tcms.billing.invoices.issued` in a telemetry stack
+  (G1).
+
 ### G1 — The whole plan, gated once
 
 **Stack:** `be` · **Agent:** `be-dotnet`
 **Deliverable:** Every test this plan wrote passes in one run, except `Awaits-*` (of which this plan's own tests
-carry none). The `BothBackends` tests pass against Java as well. The tests that left `Awaits-032` pass on .NET.
+carry none). The `BothBackends` tests pass against Java as well. D11's red is resolved with the user.
 Branch coverage is ≥ 80% over the plan's hand-written `src/` files. `check.py --module
 api,tenancy,storage,identity,project,auth,provisioning,repository,execution,documentation,integration,tracker,work,reporting,crm,staffing,time,billing
 --strict` passes, and the three `architecture` ledger rows of §3 are `ported`. `ContractRouteTableTests` reports
@@ -633,11 +962,10 @@ awk -F'\t' '$1 ~ /BillingReadsAndNeverWritesTest|StaffingReadsNoTimeEntryTest|Ti
 grep -rn 'Category("Awaits-' backend-dotnet/tests   # → expected empty; anything printed goes into Status for 033
 cd backend-dotnet
 dotnet build Tcms.slnx && dotnet format Tcms.slnx --verify-no-changes
-for p in ArchitectureTests Http.UnitTests Server.UnitTests Crm.UnitTests Time.UnitTests Staffing.UnitTests Billing.UnitTests; do dotnet test tests/Tcms.$p || break; done
+for p in Http.UnitTests Server.UnitTests Crm.UnitTests Time.UnitTests Staffing.UnitTests Billing.UnitTests ArchitectureTests; do dotnet test tests/Tcms.$p || break; done
 dotnet test tests/Tcms.IntegrationTests --filter "(FullyQualifiedName~.Crm.|FullyQualifiedName~.Time.|FullyQualifiedName~.Staffing.|FullyQualifiedName~.Billing.)&TestCategory!~Awaits"
-dotnet test tests/Tcms.IntegrationTests --filter "<the classes Q1 took out of Awaits-032, from Q1's As built>"
 (cd .. && cp -n .env.example .env && docker compose up -d --build) && TCMS_TEST_TARGET=java dotnet test tests/Tcms.IntegrationTests --filter "(FullyQualifiedName~.Crm.|FullyQualifiedName~.Time.|FullyQualifiedName~.Staffing.|FullyQualifiedName~.Billing.)&TestCategory=BothBackends"
-git diff --name-only "$(git log --diff-filter=A --format=%h -1 -- docs/plans/032-dotnet-port-clients-staffing-time-billing.md)" HEAD -- backend-dotnet/src
+git diff --name-only --diff-filter=d b026a6d0 HEAD -- backend-dotnet/src
 #   → the coverage floor over exactly those files, minus *.g.cs and scaffolded Persistence/ mappings, ≥ 80% branches
 docker compose -f ../deploy/local/docker-compose.yml up -d
 OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4317 dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Crm.|FullyQualifiedName~.Time.|FullyQualifiedName~.Staffing.|FullyQualifiedName~.Billing."
@@ -651,12 +979,27 @@ docker compose -f ../deploy/local/docker-compose.yml down -v
 - The fix loop of plan-format §5: reproduce each failure with the narrowest filter, fix it, rerun only what
   failed, then the whole set once to close. A failure that moves between runs is an isolation defect fixed in the
   harness, never retried until green.
-- This gate runs this plan's tests and the tests this plan took out of `Awaits-032`. It runs no other plan's tests.
+- This gate runs this plan's tests. It runs no other plan's tests.
 - Write plan 033's starting facts into `Status:`: the stub count (0), any `Awaits-*` left anywhere, the
   `Seed.cs` methods for clients, time, staffing and billing (033's `seed-demo-data` port reuses their shapes),
   `TcmsDecimal`, and `check.py`'s per-module counts.
 - **Filing duty:** G1 is the last task (Documentation task: none — see the header). When its prompt block is
   deleted, it files the plan (close-out step 8).
+- **As built (2026-12-19):** the whole set ran once, green but for D11. No `src/` or `tests/` file changed.
+  - `check.py` over all 18 modules `--strict`: `ok (strict)`, 2906 rows, 0 `pending`, 310 of 310 operations mapped.
+    The three `architecture` rows are `ported`. `inventory.py` added no row.
+  - `grep -rn 'Category("Awaits-'` prints two doc comments and no attribute:
+    `Repository/AiProposalEndpointTests.cs:16`, `Identity/ProjectMemberEndpointTests.cs:18`.
+  - Build 0 warnings, 0 errors; `dotnet format --verify-no-changes` clean. `ArchitectureTests` 133 of 134 (D11);
+    `Http.UnitTests` 138, `Server.UnitTests` 66 (`stubbed 0 of 310; ported 310`), `Crm` 29, `Time` 94, `Staffing` 81,
+    `Billing` 137. The plan's edits in other unit projects: `Project` 19, `Provisioning` 1, `Repository` 13 (D26).
+  - `.Crm.|.Time.|.Staffing.|.Billing.` integration: .NET **307 of 307**; Java `BothBackends` **272 of 272** (D26).
+  - Branch coverage **90.6%** (1170 of 1290), lines 97.6%, over the 168 hand-written `.cs` files of
+    `git diff b026a6d0 HEAD -- backend-dotnet/src`, from the integration run and six unit runs merged as OpenCover.
+  - Telemetry smoke `OK`: the eight §4 spans, the four metrics, and 5 Loki lines on an invoice draft-and-issue trace.
+    Module spans carry `outcome` and company, user and project ids only; the metrics' own labels are `subject_type` and
+    `decision`; the four modules write no log line of their own.
+  - D11 resolved with the user (D27): `ArchitectureTests` **134 of 134**, format clean.
 
 ## Close-out — every task
 
@@ -712,515 +1055,4 @@ What runs together: nothing. Every task shares one solution and one build tree, 
 | B6 | `be` | `be-dotnet` | B5 | — | ~140k |
 | G1 | `be` | `be-dotnet` | B6 | — | ~115k |
 
-No task has landed; every prompt below is live.
-
----
-
-### B1 — The four projects, their tables, TcmsDecimal and the unit test projects (be-dotnet, be)
-
-````
-Depends on: none
-Agent: be-dotnet · Stack: be
-
-You are `be-dotnet`. Task B1 of docs/plans/032-dotnet-port-clients-staffing-time-billing.md: create Tcms.Crm,
-Tcms.Time, Tcms.Staffing and Tcms.Billing, scaffold their 17 tables, add the HALF_UP helper every later task rounds
-through, and the four unit test projects.
-
-Read, in this order:
-1. docs/plans/implemented/031-*.md: its Status (the starting facts) and its Decisions. Where they contradict this
-   block, they win: record the difference as a dated D<n> here and rewrite the blocks below (D1).
-2. CLAUDE.md, then docs/agent-context/be-dotnet.md ("Layout", "Entities").
-3. The plan: §1, §3 (the projects and tables), §5, D1, D2, task B1, and "Close-out — every task". Plan 025 D8, D16,
-   D27–D29 (docs/plans/implemented/025-dotnet-backend-foundation.md); 028 D6 (the scaffold template's token rule).
-4. backend-dotnet/tools/scaffold.sh, tools/Tcms.Scaffold/TcmsPluralizer.cs, the EntityTypeConfiguration.t4 template,
-   tests/Tcms.ArchitectureTests/ModuleRules.cs, an existing module's Add<Module>() (src/Tcms.Execution) as the pattern,
-   backend-dotnet/BannedSymbols.txt.
-
-Deliverable: src/Tcms.Crm, src/Tcms.Time, src/Tcms.Staffing, src/Tcms.Billing exist with AddCrm(), AddTime(),
-AddStaffing(), AddBilling() called by TcmsApp, each registering its assembly as a model module, each .csproj
-referencing only foundation projects. Tables scaffolded by:
-  tools/scaffold.sh Crm client client_contact
-  tools/scaffold.sh Time timesheet_period time_entry issue_time_rollup
-  tools/scaffold.sh Staffing person_profile skill person_skill allocation absence
-  tools/scaffold.sh Billing rate_card rate_card_entry budget expense invoice invoice_line invoice_line_entry
-src/Tcms.Http/TcmsDecimal.cs: HalfUp(decimal value, int scale) (Java setScale(scale, HALF_UP), result padded to
-exactly `scale`), DivideHalfUp(decimal a, decimal b, int scale) (Java divide(b, scale, HALF_UP)), FromDouble(double)
-(Java BigDecimal.valueOf: parse the "R" string, invariant culture). Tcms.Http.UnitTests/TcmsDecimalTests pins
-java.math.RoundingMode's HALF_UP table at scale 0 (5.5→6, 2.5→3, 1.6→2, 1.1→1, 1.0→1, −1.0→−1, −1.1→−1, −1.6→−2,
-−2.5→−3, −5.5→−6), that HalfUp(40m, 2) prints "40.00", and FromDouble(0.1) == 0.1m. BannedSymbols.txt bans
-M:System.Math.Round(System.Decimal), M:System.Math.Round(System.Decimal,System.Int32),
-M:System.Decimal.Round(System.Decimal), M:System.Decimal.Round(System.Decimal,System.Int32) and
-M:System.Decimal.op_Explicit(System.Double)~System.Decimal; TcmsDecimal.cs alone suppresses them, naming D2.
-Tcms.Crm.UnitTests, Tcms.Time.UnitTests, Tcms.Staffing.UnitTests, Tcms.Billing.UnitTests in Tcms.slnx, each with a
-registration test. SchemaModelTests and Tcms.ArchitectureTests stay green.
-
-Traps:
-- Every table's singular must be its Java entity name (Client, ClientContact, TimesheetPeriod, TimeEntry,
-  IssueTimeRollup, PersonProfile, Skill, PersonSkill, Allocation, Absence, RateCard, RateCardEntry, Budget, Expense,
-  Invoice, InvoiceLine, InvoiceLineEntry). A difference is a TcmsPluralizer.JavaNames row, never a hand edit.
-- Confirm by query that the ten lock_version tables are exactly the Java @Version entities (§1), so no token
-  exception is needed; pin invoice_line (no token) in ScaffoldedMappingTests.
-- person_skill is a composite key; Java PersonSkillId → a `dropped` ledger row saying so.
-- If BannedApiAnalyzers cannot ban the double→decimal operator, add a Tcms.ArchitectureTests source-text rule for
-  (decimal) casts in the four modules instead and record a dated D<n>.
-- Ledger: every scaffolded entity → `scaffolded` with its dotnet_type.
-
-Gate (own tests): from backend-dotnet/, `dotnet build Tcms.slnx`, `dotnet format Tcms.slnx --verify-no-changes`,
-`dotnet test tests/Tcms.ArchitectureTests`, `dotnet test tests/Tcms.Http.UnitTests`, each of the four new unit test
-projects (one per call), `dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~Schema"`, the coverage
-floor over TcmsDecimal.cs (plan 025 §4's reportgenerator command), from the repo root
-`uv run scripts/dotnet-port/check.py`. Do not run the unfiltered suite.
-
-Not in B1: behaviour on any entity, any endpoint, the architecture rules (B3–B5).
-
-Commit: `feat(dotnet): crm, time, staffing, billing projects, tables and TcmsDecimal (032 B1)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
-
-### Q1 — Clients, time and staffing, proven against Java; the Awaits-032 categories removed (qa-api-dotnet, qa)
-
-````
-Depends on: B1
-Agent: qa-api-dotnet · Stack: qa
-
-You are `qa-api-dotnet`. Task Q1 of docs/plans/032-dotnet-port-clients-staffing-time-billing.md: port the crm,
-time and staffing integration tests, prove them on the Java backend, see them red on .NET for the right reason, and
-take every Awaits-032 category out.
-
-Read, in this order:
-1. CLAUDE.md, then docs/agent-context/qa-api-dotnet.md.
-2. The plan: §2 (the Awaits rule), §3 (the test table), §5, D2 (its cost paragraph), D5, task Q1, and "Close-out —
-   every task". B1's As built. Plan 025 D17, D30.
-3. backend-dotnet/tests/Tcms.IntegrationTests/Harness/: Target.cs, ApiClient.cs, Seed.cs (and 030's issue seeds),
-   SessionTokenProvider.cs, BothBackendsTest.cs, DotnetOnlyTest.cs.
-4. `grep -rln 'Awaits-032' backend-dotnet/tests`, then each file it prints, for its category only.
-5. The Java, one class at a time as you port each: backend/src/test/java/com/tcms/crm/ClientEndpointTest,
-   CrmCreatesNoLoginTest; time/TimeTestBase, TimesheetLifecycleTest, TimeRollupTest, TimeMoneyBoundaryTest,
-   TrackTimeSettingTest; staffing/StaffingTestBase, AbsenceZeroesCapacityTest, AllocationOverlapTest,
-   DirectoryQueryTest, OverAllocationTest.
-
-Deliverable: in tests/Tcms.IntegrationTests/Crm/, Time/ and Staffing/, one .NET class per Java class above (the two
-bases become Harness/Seed.cs methods), each citing it. BothBackends tests pass against Java in compose; on .NET every
-new test is red on 501 or NotImplementedException and nothing else. Every [Category("Awaits-032")] under
-backend-dotnet/tests/ is removed (the grep prints nothing); those tests pass against Java and on .NET are red on
-PendingClientDirectory's NotImplementedException("032") or a crm 501. Ledger: each Java test class → `ported`; the
-two bases → `ported` to Harness/Seed.cs.
-
-Build:
-- Seeds as tcms_owner with the company set on each insert, on both targets alike: clients and contacts, timesheet
-  periods and entries in each state, profiles, skills, absences, allocations. Issues come from 030's issue seed or
-  the tracker API, so issue_fact holds them on both targets.
-- Typed clients on ApiClient over the generated contract models (Tcms.Http.Contract.*).
-- Write the filter for the classes that left Awaits-032 into your As built and into the B2 and G1 prompt blocks.
-
-Traps:
-- Hours, capacities, utilisation percentages and refusal sentences are the Java tests' literals, compared as parsed
-  numbers and strings: the Java writes 40.00 and the .NET 40 (D2), so never compare response text.
-- CrmCreatesNoLoginTest's /clients/{clientId}/billing case is red on 501 until B6, and any TimeMoneyBoundaryTest
-  case on a billing path until B5/B6: name each in As built. That is the right reason, not a wiring defect.
-- A test red on 404, a compile error or a wrong URL is a wiring defect you fix; one that passes on the stub asserts
-  nothing.
-
-Gate (own tests): from the repo root `cp -n .env.example .env && docker compose up -d --build`, wait for
-`curl -fsS localhost:8080/actuator/health`; in backend-dotnet/: `dotnet build Tcms.slnx`;
-`TCMS_TEST_TARGET=java dotnet test tests/Tcms.IntegrationTests --filter
-"(FullyQualifiedName~.Crm.|FullyQualifiedName~.Time.|FullyQualifiedName~.Staffing.)&TestCategory=BothBackends"`
-(all pass), and the same on java over the classes that left Awaits-032; `dotnet test tests/Tcms.IntegrationTests
---filter "FullyQualifiedName~.Crm.|FullyQualifiedName~.Time.|FullyQualifiedName~.Staffing."` (red only for the
-recorded reasons — classify from the TRX); `dotnet test tests/Tcms.IntegrationTests --filter
-"FullyQualifiedName~Tenancy|FullyQualifiedName~Schema|FullyQualifiedName~Ops"` (green); `docker compose down`
-(`-v` only if you created .env, and then delete it). Do not run the unfiltered suite.
-
-Not in Q1: making any test green (B2–B4); billing (Q2).
-
-Commit: `test(dotnet): crm, time and staffing tests proven on Java; Awaits-032 removed (032 Q1)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
-
-### Q2 — Billing, proven against Java (qa-api-dotnet, qa)
-
-````
-Depends on: Q1
-Agent: qa-api-dotnet · Stack: qa
-
-You are `qa-api-dotnet`. Task Q2 of docs/plans/032-dotnet-port-clients-staffing-time-billing.md: port the billing
-integration tests.
-
-Read, in this order:
-1. CLAUDE.md, then docs/agent-context/qa-api-dotnet.md.
-2. The plan: §3 (the test table), §5, D3, D4, D5, task Q2, and "Close-out — every task". Q1's As built (seeds,
-   clients).
-3. docs/specs/openapi.yaml: only the operations under /rate-cards, /budgets, /projects/{projectId}/budget*,
-   /expenses, /invoices, /billing/summary and /clients/{clientId}/billing.
-4. The Java, one at a time: backend/src/test/java/com/tcms/billing/BillingTestBase, RateCardEndpointTest,
-   BudgetBurnTest, InvoiceLifecycleTest, ClientBillingSummaryTest, BillingMoneyBoundaryTest.
-
-Deliverable: the five classes' intent in tests/Tcms.IntegrationTests/Billing/, each citing its Java class;
-BillingTestBase's inserts (BillingTestBase.java:42-215: clients, approved periods, entries, contacts, issue_fact) as
-Harness/Seed.cs methods with the same columns. BothBackends tests pass against Java; on .NET red on
-501/NotImplementedException and nothing else. Ledger: each Java class → `ported`; BillingTestBase → `ported` to
-Harness/Seed.cs.
-
-Traps:
-- Amounts, rates, burn percentages, per-currency rows and invoice numbers (INV-<year>-<seq>) are the Java tests'
-  literals; the issue year comes from the clock the Java test sets, never today's date. Never a pricing formula or
-  rate table in the test.
-- BillingMoneyBoundaryTest derives its paths from the contract's billing-tagged operations: keep it computed from
-  docs/specs/openapi.yaml, never a hand list.
-- Compare parsed numbers, never response text (D2's cost).
-
-Gate (own tests): the Q1 gate's commands (compose up, java and dotnet runs, compose down) with
-`FullyQualifiedName~.Billing.&TestCategory=BothBackends` on java (all pass) and `FullyQualifiedName~.Billing.` on
-dotnet (red for the right reason), plus Q1's dotnet filter (unchanged counts). Do not run the unfiltered suite.
-
-Not in Q2: making any test green (B5, B6).
-
-Commit: `test(dotnet): billing tests proven on Java (032 Q2)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
-
-### B2 — Clients, contacts, a project's client, and IClientDirectory (be-dotnet, be)
-
-````
-Depends on: Q2
-Agent: be-dotnet · Stack: be
-
-You are `be-dotnet`. Task B2 of docs/plans/032-dotnet-port-clients-staffing-time-billing.md: the crm module and the
-real IClientDirectory.
-
-Read, in this order:
-1. CLAUDE.md, then docs/agent-context/be-dotnet.md.
-2. The plan: §3 (operations, the ports table), §4 (B2's span), §5, task B2, and "Close-out — every task". B1's and
-   the Q tasks' As built.
-3. src/Tcms.Project: IClientDirectory, PendingClientDirectory and where it is registered.
-4. Q1's ClientEndpointTests, CrmCreatesNoLoginTests, and the classes Q1 took out of Awaits-032 (Q1's As built names
-   them and their filter).
-5. The Java, as you port each: backend/src/main/java/com/tcms/crm/ClientService, ClientController,
-   ProjectClientController, CrmClientDirectory, Client, ClientContact, ClientRepository, ClientContactRepository,
-   ClientStatus and the records; backend/src/main/java/com/tcms/project/ClientDirectory.
-
-Deliverable: Q1's ClientEndpointTests and CrmCreatesNoLoginTests pass on .NET (its /clients/{clientId}/billing case
-excepted, red on 501 until B6), and so do the tests Q1 took out of Awaits-032. GET|POST /clients, GET|PUT|DELETE
-/clients/{clientId}, POST /clients/{clientId}/contacts, PUT|DELETE /clients/{clientId}/contacts/{contactId}, PUT
-/projects/{projectId}/client and GET /projects/{projectId}/settings/client-options are ported and off the stub table
-(ClientEndpoints, ProjectClientEndpoints). CrmClientDirectory : IClientDirectory is registered by AddCrm();
-PendingClientDirectory and its registration are deleted from Tcms.Project. Span crm.client.create. Every crm ledger
-row is non-pending.
-
-Traps:
-- namesOf(empty) returns an empty map without a query; contactsOf an unseen client is empty (CrmClientDirectory.java).
-- A client with projects is refused and the refusal names archiving (018 D-k); ClientRepository#countProjectsNaming
-  as LINQ.
-- Adding a contact creates no user, membership or invitation; no contact name, email or phone in any log or span.
-- Permissions exactly as the Java controllers check them: client:read|create|edit|delete.
-- The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the
-  gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
-  wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
-
-Gate (own tests): from backend-dotnet/, `dotnet build Tcms.slnx`, `dotnet format Tcms.slnx --verify-no-changes`,
-`dotnet test tests/Tcms.Crm.UnitTests`, `dotnet test tests/Tcms.Project.UnitTests`, `dotnet test
-tests/Tcms.ArchitectureTests`, `dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Crm."` (green
-but the one B6 case), `dotnet test tests/Tcms.IntegrationTests --filter "<the former Awaits-032 classes, from Q1's As
-built>"` (green), the coverage floor over the files B2 touched (plan 025 §4's reportgenerator command), from the repo
-root `uv run scripts/dotnet-port/check.py --module crm --strict`. Do not run the unfiltered suite.
-
-Not in B2: a client's billing (B6).
-
-Commit: `feat(dotnet): clients, contacts, project client and IClientDirectory (032 B2)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
-
-### B3 — Timesheets, time entries, approval and the rollups (be-dotnet, be)
-
-````
-Depends on: B2
-Agent: be-dotnet · Stack: be
-
-You are `be-dotnet`. Task B3 of docs/plans/032-dotnet-port-clients-staffing-time-billing.md: the time module, its
-read of the tracker's issue projection, and the time boundary rule.
-
-Read, in this order:
-1. CLAUDE.md ("Tenancy"), then docs/agent-context/be-dotnet.md.
-2. .claude/rules/be-dotnet/dotnet-persistence.md.
-3. The plan: §3 (operations, crossings), §4 (B3's signals), §5, D2, D5, D6, D7, task B3, and "Close-out — every
-   task". B1's (TcmsDecimal) and B2's As built.
-4. Q1's tests in tests/Tcms.IntegrationTests/Time/.
-5. backend-dotnet/port/queries.tsv rows for module `time`.
-6. The Java, as you port each: backend/src/main/java/com/tcms/time/TimeEntryService, TimesheetService,
-   RollupService, IssueFacts, TimeAccess, Periods, PeriodBounds, TimeEntry, TimesheetPeriod, IssueTimeRollup,
-   TimesheetState, TimeSubjectType, TimesheetController, TimeEntryController, RollupController, the repositories and
-   records, package-info.java; the unit test backend/src/test/java/com/tcms/time/PeriodsTest; the architecture test
-   backend/src/test/java/com/tcms/architecture/TimeWritesNoIssueFactTest.
-
-Deliverable: Q1's TimesheetLifecycleTests, TimeRollupTests, TimeMoneyBoundaryTests (billing-path cases excepted until
-B5/B6) and TrackTimeSettingTests pass on .NET. GET /timesheets/periods/current, GET /timesheets/periods, GET
-/timesheets/periods/{periodId}, POST /timesheets/entries, PATCH|DELETE /timesheets/entries/{entryId}, POST
-/timesheets/periods/{periodId}/submit, GET /timesheets/approvals, POST /timesheets/periods/{periodId}/decision, GET
-/time/rollup/issues/{key}, GET /time/rollup/issues, GET /time/rollup/epics/{key} are ported and off the stub table
-(TimesheetEndpoints, TimeEntryEndpoints, RollupEndpoints). issue_time_rollup is maintained in the writer's
-transaction. Tcms.Time.UnitTests ports PeriodsTest. Tcms.ArchitectureTests/TimeWritesNoIssueFactTests holds D6's time
-rule. Spans time.entry.log, time.timesheet.decide; metrics tcms.time.entries.logged (subject_type),
-tcms.time.timesheets.decided (decision = approved|rejected). Every time ledger row and TimeWritesNoIssueFactTest's
-are non-pending.
-
-Traps:
-- Write TimeWritesNoIssueFactTests first and see it fail on the empty corpus (D6): issue_fact named only in
-  IssueFacts.cs, never written, comments stripped, word-boundary match, corpus floor > 15 files.
-- Hours: TcmsDecimal.FromDouble, then HalfUp(…, 2), then the [0.25, 24] check with the Java's sentence
-  (TimeEntryService.java:46-47, 332-348). No minute rounding exists (D5).
-- Periods are half-months over DateOnly; "today" is the TimeProvider's date as the Java computes it.
-- IssueFacts' four native queries: SQL text kept, Java file:line in a comment; Tcms.Time references no module
-  project (D7).
-- A Test Lead cannot approve a timesheet (016 D-f): time:approve, never a role name.
-- The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the
-  gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
-  wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
-
-Gate (own tests): from backend-dotnet/, `dotnet build Tcms.slnx`, `dotnet format Tcms.slnx --verify-no-changes`,
-`dotnet test tests/Tcms.Time.UnitTests`, `dotnet test tests/Tcms.Crm.UnitTests`, `dotnet test
-tests/Tcms.ArchitectureTests`, `dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Time."` (green
-but the recorded billing-path cases), `dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Crm."`
-and the former Awaits-032 classes' filter (green), the coverage floor over the files B3 touched, from the repo root
-`uv run scripts/dotnet-port/check.py --module crm,time --strict`. Do not run the unfiltered suite.
-
-Not in B3: staffing's read of approved hours (B4); billing's (B5).
-
-Commit: `feat(dotnet): timesheets, time entries, approval and rollups (032 B3)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
-
-### B4 — Profiles, skills, absences, capacity and allocations (be-dotnet, be)
-
-````
-Depends on: B3
-Agent: be-dotnet · Stack: be
-
-You are `be-dotnet`. Task B4 of docs/plans/032-dotnet-port-clients-staffing-time-billing.md: the staffing module,
-its read of approved time, and the staffing boundary rule.
-
-Read, in this order:
-1. CLAUDE.md, then docs/agent-context/be-dotnet.md.
-2. .claude/rules/be-dotnet/dotnet-persistence.md.
-3. The plan: §3 (operations, crossings), §4 (B4's signals), §5, D2, D5, D6, D7, task B4, and "Close-out — every
-   task". B3's As built.
-4. Q1's tests in tests/Tcms.IntegrationTests/Staffing/.
-5. backend-dotnet/port/queries.tsv rows for module `staffing`.
-6. The Java, as you port each: backend/src/main/java/com/tcms/staffing/ProfileService, StaffingService,
-   AllocationService, Capacity, CapacityReader, TimeFacts, PersonProfile, Allocation, Absence, Skill, PersonSkill,
-   AbsenceKind, StaffingWindow, StaffingController, AllocationController, the repositories and records; the unit test
-   backend/src/test/java/com/tcms/staffing/CapacityTest; backend/src/test/java/com/tcms/architecture/
-   StaffingReadsNoTimeEntryTest.
-
-Deliverable: Q1's AbsenceZeroesCapacityTests, AllocationOverlapTests, DirectoryQueryTests and OverAllocationTests
-pass on .NET. GET /staffing/people, GET /staffing/people/{userId}, PUT …/profile, PUT …/skills, GET|POST
-…/absences, DELETE …/absences/{absenceId}, GET|POST /staffing/skills, GET /staffing/capacity, GET
-/staffing/capacity/me, GET /projects/{projectId}/staffing, POST /projects/{projectId}/allocations, PATCH|DELETE
-/projects/{projectId}/allocations/{allocationId} are ported and off the stub table (StaffingEndpoints,
-AllocationEndpoints). TimeFacts reads approved hours by SQL. Tcms.Staffing.UnitTests ports CapacityTest.
-Tcms.ArchitectureTests/StaffingReadsNoTimeEntryTests holds D6's staffing rule. Spans staffing.allocation.write,
-staffing.capacity.read; metric tcms.staffing.allocation.conflicts. Every staffing ledger row and
-StaffingReadsNoTimeEntryTest's are non-pending.
-
-Traps:
-- Write StaffingReadsNoTimeEntryTests first (D6): time_entry and timesheet_period named only in TimeFacts.cs, never
-  written, corpus floor > 20 files.
-- Capacity is a pure function over DateOnly with D5's arithmetic through TcmsDecimal (daily = weekly ÷ 5 at four
-  places, Mon–Fri, totals at two, utilisation at zero places HALF_UP, null on zero allocated capacity). CapacityTest's
-  literals are the spec.
-- An overlapping allocation of the same person on the same project is a 409 naming the range; a PATCH does not
-  conflict with itself (AllocationRepository#overlapping as LINQ).
-- Your own absence needs no staffing key; somebody else's needs staffing:absence (017 D-h).
-- The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the
-  gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
-  wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
-
-Gate (own tests): from backend-dotnet/, `dotnet build Tcms.slnx`, `dotnet format Tcms.slnx --verify-no-changes`,
-`dotnet test tests/Tcms.Staffing.UnitTests`, `dotnet test tests/Tcms.Time.UnitTests`, `dotnet test
-tests/Tcms.ArchitectureTests`, `dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Staffing."`,
-`dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Crm.|FullyQualifiedName~.Time."` and the
-former Awaits-032 classes' filter, the coverage floor over the files B4 touched, from the repo root
-`uv run scripts/dotnet-port/check.py --module crm,time,staffing --strict`. Do not run the unfiltered suite.
-
-Not in B4: anything in billing (B5, B6).
-
-Commit: `feat(dotnet): staffing profiles, skills, absences, capacity, allocations (032 B4)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
-
-### B5 — Rate cards, pricing, budgets and burn, and expenses (be-dotnet, be)
-
-````
-Depends on: B4
-Agent: be-dotnet · Stack: be
-
-You are `be-dotnet`. Task B5 of docs/plans/032-dotnet-port-clients-staffing-time-billing.md: the first half of
-billing — rate cards, the pricing ladder, budgets and their burn, expenses — and the billing boundary rule.
-
-Read, in this order:
-1. CLAUDE.md, then docs/agent-context/be-dotnet.md.
-2. .claude/rules/be-dotnet/dotnet-persistence.md.
-3. The plan: §3 (operations, ports and crossings), §4 (B5's span), §5, D2, D3, D5, D6, D7, task B5, and "Close-out
-   — every task". B2's (IClientDirectory) and B4's As built.
-4. Q2's RateCardEndpointTests, BudgetBurnTests, BillingMoneyBoundaryTests.
-5. backend-dotnet/port/queries.tsv rows for module `billing`.
-6. The Java, as you port each: backend/src/main/java/com/tcms/billing/RateCardService, PricingService,
-   BudgetService, ExpenseService, ApprovedTimeFacts, IssueSubjectFacts, PersonRoles, RoleNames, EntryLabels,
-   BillingResponses, Outcome, Money, RateCard, RateCardEntry, Budget, Expense, RateCardScope, BudgetBasis,
-   RateCardController, BudgetController, ExpenseController, their repositories and records, package-info.java; the
-   unit test backend/src/test/java/com/tcms/billing/PricingTest; backend/src/test/java/com/tcms/architecture/
-   BillingReadsAndNeverWritesTest.
-
-Deliverable: Q2's RateCardEndpointTests and BudgetBurnTests pass on .NET, and so do BillingMoneyBoundaryTests'
-rate-card, budget and expense cases. GET|POST /rate-cards, GET|PUT|DELETE /rate-cards/{rateCardId}, GET /budgets,
-PUT|DELETE /projects/{projectId}/budget, GET /projects/{projectId}/budget-burn, GET|POST /expenses, DELETE
-/expenses/{expenseId} are ported and off the stub table (RateCardEndpoints, BudgetEndpoints, ExpenseEndpoints).
-ApprovedTimeFacts and IssueSubjectFacts read by SQL. Tcms.Billing.UnitTests ports PricingTest.
-Tcms.ArchitectureTests/BillingReadsAndNeverWritesTests holds D6's billing rule. Span billing.budget.burn.
-
-Traps:
-- Write BillingReadsAndNeverWritesTests first (D6): time_entry and timesheet_period only in ApprovedTimeFacts.cs,
-  issue_fact only in IssueSubjectFacts.cs, issue_time_rollup in no file, none written; the guard requires the first
-  three named by exactly their owner; word boundaries (time_entry_id is not time_entry); corpus floor > 20 files.
-- PricingService.rateFor is internal, visible to Tcms.Billing.UnitTests; the ladder is D5's (person, else the
-  highest held role with ties by id, else all roles; most recent effectiveFrom, then highest rate).
-- Currency is D3's regex with the Java's field-error sentences; MONEY budgets need one, HOURS budgets refuse one
-  (BudgetService.java:430-453). Burn percent at one place HALF_UP; a MONEY budget in another currency than its card
-  has no percent (BudgetService.java:379-394).
-- BudgetBurnView has no amount and no currency member (019 D-h). No amount, rate or currency in any log or span.
-- Tcms.Billing references no module project: clients through IClientDirectory, roles through Tcms.Identity (D7).
-- Over budget: split expenses (ExpenseService, ExpenseController, Expense) into B5b before B6, recorded in Decisions.
-- The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the
-  gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
-  wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
-
-Gate (own tests): from backend-dotnet/, `dotnet build Tcms.slnx`, `dotnet format Tcms.slnx --verify-no-changes`,
-`dotnet test tests/Tcms.Billing.UnitTests`, `dotnet test tests/Tcms.ArchitectureTests`, `dotnet test
-tests/Tcms.IntegrationTests --filter
-"FullyQualifiedName~RateCardEndpoint|FullyQualifiedName~BudgetBurn|FullyQualifiedName~BillingMoneyBoundary"`
-(BillingMoneyBoundary's invoice and summary cases still red on 501), `dotnet test tests/Tcms.IntegrationTests --filter
-"FullyQualifiedName~.Crm.|FullyQualifiedName~.Time.|FullyQualifiedName~.Staffing."` and the former Awaits-032
-classes' filter, the coverage floor over the files B5 touched, from the repo root `uv run
-scripts/dotnet-port/check.py`. Do not run the unfiltered suite.
-
-Not in B5: invoices and the summaries (B6).
-
-Commit: `feat(dotnet): rate cards, pricing, budgets, expenses (032 B5)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
-
-### B6 — Invoices, the client billing summary and the company billing summary (be-dotnet, be)
-
-````
-Depends on: B5
-Agent: be-dotnet · Stack: be
-
-You are `be-dotnet`. Task B6 of docs/plans/032-dotnet-port-clients-staffing-time-billing.md: invoices from draft to
-issue, and the two billing summaries — the last operations on the stub table.
-
-Read, in this order:
-1. CLAUDE.md, then docs/agent-context/be-dotnet.md.
-2. .claude/rules/be-dotnet/dotnet-persistence.md.
-3. The plan: §2 (the stub count), §3 (operations), §4 (B6's signals), D2, D3, D4, D5, task B6, and "Close-out —
-   every task". B5's As built (Money, ApprovedTimeFacts, PricingService, IssueSubjectFacts as built).
-4. Q2's InvoiceLifecycleTests, ClientBillingSummaryTests, BillingMoneyBoundaryTests; Q1's As built for the cases left
-   red for B6.
-5. The Java, as you port each: backend/src/main/java/com/tcms/billing/InvoiceService, InvoiceNumbers,
-   InvoiceRepository, ClientBillingService, BillingSummaryService, Invoice, InvoiceLine, InvoiceLineEntry,
-   InvoiceStatus, ExcludedReason, InvoiceController, BillingSummaryController, ClientBillingController, the remaining
-   repositories and records.
-
-Deliverable: Q2's InvoiceLifecycleTests, ClientBillingSummaryTests and BillingMoneyBoundaryTests pass on .NET, and so
-do the cases Q1 left red for B6. GET|POST /invoices, GET|DELETE /invoices/{invoiceId}, POST
-/invoices/{invoiceId}/issue, GET /billing/summary and GET /clients/{clientId}/billing are ported and off the stub
-table (InvoiceEndpoints, BillingSummaryEndpoints, ClientBillingEndpoints); ContractRouteTableTests reports no crm,
-staffing, time or billing operation stubbed. Invoice numbers follow D4. Spans billing.invoice.draft,
-billing.invoice.issue; metric tcms.billing.invoices.issued. Every billing ledger row and
-BillingReadsAndNeverWritesTest's are non-pending.
-
-Traps:
-- A draft is computed on read and stored nowhere; lines and entries are written once, at issue, in one transaction
-  with the total (the ck_invoice_* constraints hold the shape).
-- D4: number INV-<UTC year of issuedAt>-<seq.ToString("000", InvariantCulture)>; seq = MAX(seq)+1 under RLS; flush
-  before commit inside the try; on DbUpdateException whose inner PostgresException is 23505 on uq_invoice_seq or
-  uq_invoice_number, one retry in a new scope and transaction; a second collision answers as
-  InvoiceService.java:260-350 does.
-- Lines group by project, scope, person, role and rate at two places; amount = rate × hours at two places HALF_UP;
-  order by project name, rate descending, scope name (InvoiceService.java:540-625). Per-currency totals keyed as D3
-  (SortedDictionary, the Java TreeMap's order). Unpriced and unapproved entries are the NOT_APPROVED/NO_RATE buckets.
-- The client billing summary answers an Account Manager with no amounts (019 D-i) and refuses a caller without
-  client:read.
-- The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the
-  gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
-  wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
-
-Gate (own tests): from backend-dotnet/, `dotnet build Tcms.slnx`, `dotnet format Tcms.slnx --verify-no-changes`,
-`dotnet test tests/Tcms.Billing.UnitTests`, `dotnet test tests/Tcms.Server.UnitTests --filter
-"FullyQualifiedName~ContractRouteTable"`, `dotnet test tests/Tcms.ArchitectureTests`, `dotnet test
-tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Billing."`, `dotnet test tests/Tcms.IntegrationTests
---filter "FullyQualifiedName~.Crm.|FullyQualifiedName~.Time.|FullyQualifiedName~.Staffing."` (every Q1 case green
-now) and the former Awaits-032 classes' filter, the coverage floor over the files B6 touched, from the repo root
-`uv run scripts/dotnet-port/check.py --module crm,time,staffing,billing --strict`. Do not run the unfiltered suite.
-
-Not in B6: demo data for these modules (033's seed-demo-data).
-
-Commit: `feat(dotnet): invoices and billing summaries (032 B6)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
-
-### G1 — The whole plan, gated once (be-dotnet, be)
-
-````
-Depends on: B6
-Agent: be-dotnet · Stack: be
-
-You are `be-dotnet`. Task G1 of docs/plans/032-dotnet-port-clients-staffing-time-billing.md: run every test this
-plan wrote once, fix what fails, prove the telemetry and the empty stub table, and file the plan.
-
-Read, in this order:
-1. CLAUDE.md, then docs/agent-context/be-dotnet.md.
-2. The plan: Status, §2 (the stub count table), §3, §4, task G1, every task's As built, Decisions from D8 on, and
-   "Close-out — every task".
-3. deploy/local/README.md (the stack and smoke.sh).
-
-Deliverable: every test this plan wrote passes in one run, Awaits-* excepted, and the BothBackends tests pass against
-Java as well; the tests that left Awaits-032 pass on .NET. Branch coverage ≥ 80% over the plan's hand-written src/
-files. `check.py --module
-api,tenancy,storage,identity,project,auth,provisioning,repository,execution,documentation,integration,tracker,work,reporting,crm,staffing,time,billing
---strict` passes, and the BillingReadsAndNeverWritesTest, StaffingReadsNoTimeEntryTest and TimeWritesNoIssueFactTest
-ledger rows are `ported`. ContractRouteTableTests reports 031's G1 stub count minus 56, which is 0. Whatever
-`grep -rn 'Category("Awaits-' backend-dotnet/tests` prints is named in Status. The telemetry smoke finds every §4
-signal. Status names what is built, what is unverified, and plan 033's starting facts (stub count, any Awaits-* left,
-the Seed.cs methods for clients, time, staffing and billing, TcmsDecimal, check.py's per-module counts).
-
-Gate (this is the last runnable task, so it runs the whole set once more across the plan, in run order):
-  uv run scripts/dotnet-port/inventory.py && uv run scripts/dotnet-port/check.py --module api,tenancy,storage,identity,project,auth,provisioning,repository,execution,documentation,integration,tracker,work,reporting,crm,staffing,time,billing --strict
-  awk -F'\t' '$1 ~ /BillingReadsAndNeverWritesTest|StaffingReadsNoTimeEntryTest|TimeWritesNoIssueFactTest/' backend-dotnet/port/ledger.tsv   (→ ported ×3)
-  grep -rn 'Category("Awaits-' backend-dotnet/tests   (→ expected empty; anything printed goes into Status)
-  cd backend-dotnet && dotnet build Tcms.slnx && dotnet format Tcms.slnx --verify-no-changes
-  one `dotnet test tests/Tcms.<P>` per project: ArchitectureTests Http.UnitTests Server.UnitTests Crm.UnitTests
-    Time.UnitTests Staffing.UnitTests Billing.UnitTests
-  dotnet test tests/Tcms.IntegrationTests --filter "(FullyQualifiedName~.Crm.|FullyQualifiedName~.Time.|FullyQualifiedName~.Staffing.|FullyQualifiedName~.Billing.)&TestCategory!~Awaits"
-  dotnet test tests/Tcms.IntegrationTests --filter "<the classes Q1 took out of Awaits-032, from Q1's As built>"
-  (cd .. && cp -n .env.example .env && docker compose up -d --build) && TCMS_TEST_TARGET=java dotnet test tests/Tcms.IntegrationTests --filter "(FullyQualifiedName~.Crm.|FullyQualifiedName~.Time.|FullyQualifiedName~.Staffing.|FullyQualifiedName~.Billing.)&TestCategory=BothBackends"
-  git diff --name-only "$(git log --diff-filter=A --format=%h -1 -- docs/plans/032-dotnet-port-clients-staffing-time-billing.md)" HEAD -- backend-dotnet/src
-    → the coverage floor over exactly those files, minus *.g.cs and scaffolded Persistence/ mappings, ≥ 80% branches
-  docker compose -f ../deploy/local/docker-compose.yml up -d
-  OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4317 dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Crm.|FullyQualifiedName~.Time.|FullyQualifiedName~.Staffing.|FullyQualifiedName~.Billing."
-  ../deploy/local/smoke.sh <a trace id from that run> tcms.time.entries.logged tcms.time.timesheets.decided tcms.staffing.allocation.conflicts tcms.billing.invoices.issued
-  docker compose -f ../deploy/local/docker-compose.yml down -v
-  docker compose down (with -v and the .env removed only if this run created them)
-
-Traps:
-- If ContractRouteTableTests is not at 0, name each remaining operation and the plan whose module owns it in Status
-  for 033; never port another plan's module here.
-- The fix loop: reproduce each failure with the narrowest filter, fix it, rerun only what failed, then the whole
-  set once to close. A failure that moves between runs is an isolation defect fixed in the harness, never retried.
-- A Q test you believe wrong stays red as a dated D<n>; resolve it with the user, never by editing it.
-- `dotnet test` takes one project per call (MSB1008). Run no other plan's tests beyond the ones this plan took out
-  of Awaits-032.
-
-Filing duty: G1 is the last task (Documentation task: none). When its prompt block is deleted, it files the plan.
-
-Commit: `chore(dotnet): 032 gated whole (032 G1)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
+Landed: B1, Q1, Q2, B2, B3, B4, B5, B6, G1. No prompt is left.

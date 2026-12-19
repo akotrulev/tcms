@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
+using NSubstitute;
 using Tcms.Http;
 using Tcms.Identity;
 using Tcms.Project;
@@ -35,6 +36,7 @@ internal static class ProvisioningServices
         services.AddTcmsTenancy();
         services.AddTcmsStorage();
         services.AddTcmsProject();
+        services.AddScoped(_ => Substitute.For<IClientDirectory>());
         services.AddTcmsIdentity();
         services.AddTcmsProvisioning();
         customize?.Invoke(services);

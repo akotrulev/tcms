@@ -139,107 +139,107 @@ com.tcms.auth.SsoLoginService.ProviderChoice	auth	ported	Tcms.Auth.Sso.ProviderC
 com.tcms.auth.SsoLoginService.SignedIn	auth	ported	Tcms.Auth.SignedIn	B3's record, reused (026 B4)
 com.tcms.auth.TokenRateLimiter	auth	ported	Tcms.Auth.Limits.TokenRateLimiter	026 B3
 com.tcms.auth.UnauthenticatedLimitProperties	auth	ported	Tcms.Auth.Limits.UnauthenticatedLimitOptions	nested under Tcms:RateLimit:Unauthenticated (026 B3)
-com.tcms.billing.ApprovedTimeFacts	billing	pending		
-com.tcms.billing.ApprovedTimeFacts.ApprovedEntry	billing	pending		
-com.tcms.billing.ApprovedTimeFacts.PersonHours	billing	pending		
-com.tcms.billing.BillingResponses	billing	pending		
-com.tcms.billing.BillingSummaryController	billing	pending		
-com.tcms.billing.BillingSummaryService	billing	pending		
-com.tcms.billing.BillingSummaryService.Draftable	billing	pending		
-com.tcms.billing.BillingSummaryView	billing	pending		
-com.tcms.billing.Budget	billing	pending		
-com.tcms.billing.BudgetBasis	billing	pending		
-com.tcms.billing.BudgetBurnView	billing	pending		
-com.tcms.billing.BudgetController	billing	pending		
-com.tcms.billing.BudgetEdit	billing	pending		
-com.tcms.billing.BudgetRepository	billing	pending		
-com.tcms.billing.BudgetService	billing	pending		
-com.tcms.billing.BudgetView	billing	pending		
-com.tcms.billing.BudgetWriteRequest	billing	pending		
-com.tcms.billing.ClientBillingController	billing	pending		
-com.tcms.billing.ClientBillingRowView	billing	pending		
-com.tcms.billing.ClientBillingService	billing	pending		
-com.tcms.billing.ClientBillingService.Cell	billing	pending		
-com.tcms.billing.ClientBillingSummaryView	billing	pending		
-com.tcms.billing.EntryLabels	billing	pending		
-com.tcms.billing.EntryLabels.Labels	billing	pending		
-com.tcms.billing.ExcludedHoursView	billing	pending		
-com.tcms.billing.ExcludedReason	billing	pending		
-com.tcms.billing.Expense	billing	pending		
-com.tcms.billing.ExpenseController	billing	pending		
-com.tcms.billing.ExpenseRepository	billing	pending		
-com.tcms.billing.ExpenseService	billing	pending		
-com.tcms.billing.ExpenseView	billing	pending		
-com.tcms.billing.ExpenseWriteRequest	billing	pending		
-com.tcms.billing.Invoice	billing	pending		
-com.tcms.billing.InvoiceController	billing	pending		
-com.tcms.billing.InvoiceDetailView	billing	pending		
+com.tcms.billing.ApprovedTimeFacts	billing	ported	Tcms.Billing.ApprovedTimeFacts	(032 B5)
+com.tcms.billing.ApprovedTimeFacts.ApprovedEntry	billing	ported	Tcms.Billing.ApprovedEntry	(032 B5)
+com.tcms.billing.ApprovedTimeFacts.PersonHours	billing	ported	Tcms.Billing.PersonHours	(032 B5)
+com.tcms.billing.BillingResponses	billing	ported	Tcms.Billing.BillingResults	(032 B5)
+com.tcms.billing.BillingSummaryController	billing	ported	Tcms.Billing.BillingSummaryEndpoints	(032 B6)
+com.tcms.billing.BillingSummaryService	billing	ported	Tcms.Billing.BillingSummaryService	(032 B6) the year and month windows are BillingWindows
+com.tcms.billing.BillingSummaryService.Draftable	billing	ported	Tcms.Billing.DraftableTotals	(032 B6)
+com.tcms.billing.BillingSummaryView	billing	generated	Tcms.Http.Contract.BillingSummary	
+com.tcms.billing.Budget	billing	scaffolded	Tcms.Billing.Persistence.Budget	
+com.tcms.billing.BudgetBasis	billing	generated	Tcms.Http.Contract.BudgetBasis	
+com.tcms.billing.BudgetBurnView	billing	generated	Tcms.Http.Contract.BudgetBurn	
+com.tcms.billing.BudgetController	billing	ported	Tcms.Billing.BudgetEndpoints	(032 B5)
+com.tcms.billing.BudgetEdit	billing	ported	Tcms.Billing.BudgetEdit	(032 B5)
+com.tcms.billing.BudgetRepository	billing	dropped		(032 B5) its queries are LINQ in BudgetService
+com.tcms.billing.BudgetService	billing	ported	Tcms.Billing.BudgetService	(032 B5) Burn holds the percentage
+com.tcms.billing.BudgetView	billing	generated	Tcms.Http.Contract.Budget	
+com.tcms.billing.BudgetWriteRequest	billing	ported	Tcms.Billing.BudgetBody	(032 B5)
+com.tcms.billing.ClientBillingController	billing	ported	Tcms.Billing.ClientBillingEndpoints	(032 B6)
+com.tcms.billing.ClientBillingRowView	billing	generated	Tcms.Http.Contract.ClientBillingRow	
+com.tcms.billing.ClientBillingService	billing	ported	Tcms.Billing.ClientBillingService	(032 B6) the rows are ClientBillingRows
+com.tcms.billing.ClientBillingService.Cell	billing	dropped		(032 B6) a GroupBy key in ClientBillingRows
+com.tcms.billing.ClientBillingSummaryView	billing	generated	Tcms.Http.Contract.ClientBillingSummary	
+com.tcms.billing.EntryLabels	billing	ported	Tcms.Billing.EntryLabels	(032 B5)
+com.tcms.billing.EntryLabels.Labels	billing	ported	Tcms.Billing.Labels	(032 B5)
+com.tcms.billing.ExcludedHoursView	billing	generated	Tcms.Http.Contract.ExcludedHours	
+com.tcms.billing.ExcludedReason	billing	generated	Tcms.Http.Contract.ExcludedHoursReason	
+com.tcms.billing.Expense	billing	scaffolded	Tcms.Billing.Persistence.Expense	
+com.tcms.billing.ExpenseController	billing	ported	Tcms.Billing.ExpenseEndpoints	(032 B5)
+com.tcms.billing.ExpenseRepository	billing	dropped		(032 B5) its queries are LINQ in ExpenseService
+com.tcms.billing.ExpenseService	billing	ported	Tcms.Billing.ExpenseService	(032 B5)
+com.tcms.billing.ExpenseView	billing	generated	Tcms.Http.Contract.Expense	
+com.tcms.billing.ExpenseWriteRequest	billing	ported	Tcms.Billing.ExpenseBody	(032 B5)
+com.tcms.billing.Invoice	billing	scaffolded	Tcms.Billing.Persistence.Invoice	
+com.tcms.billing.InvoiceController	billing	ported	Tcms.Billing.InvoiceEndpoints	(032 B6)
+com.tcms.billing.InvoiceDetailView	billing	generated	Tcms.Http.Contract.InvoiceDetail	
 com.tcms.billing.InvoiceDraftInput	billing	generated	Tcms.Http.Contract.InvoiceDraftInput	
-com.tcms.billing.InvoiceEntryView	billing	pending		
-com.tcms.billing.InvoiceLine	billing	pending		
-com.tcms.billing.InvoiceLineEntry	billing	pending		
-com.tcms.billing.InvoiceLineEntryRepository	billing	pending		
-com.tcms.billing.InvoiceLineRepository	billing	pending		
-com.tcms.billing.InvoiceLineView	billing	pending		
-com.tcms.billing.InvoiceNumbers	billing	pending		
-com.tcms.billing.InvoiceRepository	billing	pending		
-com.tcms.billing.InvoiceService	billing	pending		
-com.tcms.billing.InvoiceService.LineKey	billing	pending		
-com.tcms.billing.InvoiceService.ComposedLine	billing	pending		
-com.tcms.billing.InvoiceService.Composition	billing	pending		
-com.tcms.billing.InvoiceStatus	billing	pending		
-com.tcms.billing.InvoiceView	billing	pending		
-com.tcms.billing.IssueSubjectFacts	billing	pending		
-com.tcms.billing.IssueSubjectFacts.Subject	billing	pending		
+com.tcms.billing.InvoiceEntryView	billing	generated	Tcms.Http.Contract.InvoiceEntry	
+com.tcms.billing.InvoiceLine	billing	scaffolded	Tcms.Billing.Persistence.InvoiceLine	
+com.tcms.billing.InvoiceLineEntry	billing	scaffolded	Tcms.Billing.Persistence.InvoiceLineEntry	
+com.tcms.billing.InvoiceLineEntryRepository	billing	dropped		(032 B6) its queries are LINQ in InvoiceReader
+com.tcms.billing.InvoiceLineRepository	billing	dropped		(032 B6) its queries are LINQ in InvoiceReader and ClientBillingService
+com.tcms.billing.InvoiceLineView	billing	generated	Tcms.Http.Contract.InvoiceLine	
+com.tcms.billing.InvoiceNumbers	billing	ported	Tcms.Billing.InvoiceNumbers	(032 B6) the sequence is read in InvoiceService
+com.tcms.billing.InvoiceRepository	billing	dropped		(032 B6) its queries are LINQ in InvoiceService, ClientBillingService and BillingSummaryService
+com.tcms.billing.InvoiceService	billing	ported	Tcms.Billing.InvoiceService	(032 B6) the composed reads are InvoiceReader
+com.tcms.billing.InvoiceService.LineKey	billing	ported	Tcms.Billing.LineKey	(032 B6)
+com.tcms.billing.InvoiceService.ComposedLine	billing	ported	Tcms.Billing.ComposedLine	(032 B6)
+com.tcms.billing.InvoiceService.Composition	billing	ported	Tcms.Billing.DraftPricing	(032 B6)
+com.tcms.billing.InvoiceStatus	billing	generated	Tcms.Http.Contract.InvoiceStatus	
+com.tcms.billing.InvoiceView	billing	generated	Tcms.Http.Contract.Invoice	
+com.tcms.billing.IssueSubjectFacts	billing	ported	Tcms.Billing.IssueSubjectFacts	(032 B5)
+com.tcms.billing.IssueSubjectFacts.Subject	billing	ported	Tcms.Billing.IssueSubject	(032 B5)
 com.tcms.billing.Money	billing	generated	Tcms.Http.Contract.Money	
-com.tcms.billing.Outcome	billing	pending		
-com.tcms.billing.Outcome.Invalid	billing	pending		
-com.tcms.billing.Outcome.Missing	billing	pending		
-com.tcms.billing.Outcome.Conflict	billing	pending		
-com.tcms.billing.Outcome.Written	billing	pending		
-com.tcms.billing.Outcome.Removed	billing	pending		
-com.tcms.billing.PersonRoles	billing	pending		
-com.tcms.billing.PersonRoles.Held	billing	pending		
-com.tcms.billing.PricingService	billing	pending		
-com.tcms.billing.PricingService.Priced	billing	pending		
-com.tcms.billing.RateCard	billing	pending		
-com.tcms.billing.RateCardController	billing	pending		
-com.tcms.billing.RateCardEntry	billing	pending		
+com.tcms.billing.Outcome	billing	ported	Tcms.Billing.BillingOutcome`1	(032 B5)
+com.tcms.billing.Outcome.Invalid	billing	ported	Tcms.Billing.BillingOutcome`1.Invalid	(032 B5)
+com.tcms.billing.Outcome.Missing	billing	ported	Tcms.Billing.BillingOutcome`1.Missing	(032 B5)
+com.tcms.billing.Outcome.Conflict	billing	ported	Tcms.Billing.BillingOutcome`1.Conflict	(032 B5)
+com.tcms.billing.Outcome.Written	billing	ported	Tcms.Billing.BillingOutcome`1.Written	(032 B5)
+com.tcms.billing.Outcome.Removed	billing	ported	Tcms.Billing.BillingOutcome`1.Removed	(032 B5)
+com.tcms.billing.PersonRoles	billing	ported	Tcms.Billing.PersonRoles	(032 B5) reads IRoleAssignmentRepository.ProjectRolesHeldByAsync
+com.tcms.billing.PersonRoles.Held	billing	ported	Tcms.Billing.HeldRoles	(032 B5)
+com.tcms.billing.PricingService	billing	ported	Tcms.Billing.PricingService	(032 B5)
+com.tcms.billing.PricingService.Priced	billing	ported	Tcms.Billing.Priced	(032 B5)
+com.tcms.billing.RateCard	billing	scaffolded	Tcms.Billing.Persistence.RateCard	
+com.tcms.billing.RateCardController	billing	ported	Tcms.Billing.RateCardEndpoints	(032 B5)
+com.tcms.billing.RateCardEntry	billing	scaffolded	Tcms.Billing.Persistence.RateCardEntry	
 com.tcms.billing.RateCardEntryInput	billing	generated	Tcms.Http.Contract.RateCardEntryInput	
-com.tcms.billing.RateCardEntryRepository	billing	pending		
-com.tcms.billing.RateCardEntryView	billing	pending		
-com.tcms.billing.RateCardRepository	billing	pending		
-com.tcms.billing.RateCardScope	billing	pending		
-com.tcms.billing.RateCardService	billing	pending		
-com.tcms.billing.RateCardService.PricedCard	billing	pending		
-com.tcms.billing.RateCardSlotView	billing	pending		
-com.tcms.billing.RateCardView	billing	pending		
-com.tcms.billing.RateCardWriteRequest	billing	pending		
-com.tcms.billing.RoleNames	billing	pending		
-com.tcms.crm.Client	crm	pending		
-com.tcms.crm.ClientContact	crm	pending		
-com.tcms.crm.ClientContactRepository	crm	pending		
-com.tcms.crm.ClientContactView	crm	pending		
-com.tcms.crm.ClientContactWriteRequest	crm	pending		
-com.tcms.crm.ClientController	crm	pending		
-com.tcms.crm.ClientDetailView	crm	pending		
-com.tcms.crm.ClientEdit	crm	pending		
-com.tcms.crm.ClientProjectView	crm	pending		
-com.tcms.crm.ClientRepository	crm	pending		
-com.tcms.crm.ClientService	crm	pending		
-com.tcms.crm.ClientService.Outcome	crm	pending		
-com.tcms.crm.ClientService.Outcome.Invalid	crm	pending		
-com.tcms.crm.ClientService.Outcome.Missing	crm	pending		
-com.tcms.crm.ClientService.Outcome.Conflict	crm	pending		
-com.tcms.crm.ClientService.Outcome.Written	crm	pending		
-com.tcms.crm.ClientService.Outcome.Removed	crm	pending		
-com.tcms.crm.ClientStatus	crm	pending		
-com.tcms.crm.ClientView	crm	pending		
-com.tcms.crm.ClientWriteRequest	crm	pending		
-com.tcms.crm.ContactEdit	crm	pending		
-com.tcms.crm.CrmClientDirectory	crm	pending		
-com.tcms.crm.ProjectClientController	crm	pending		
-com.tcms.crm.ProjectClientRequest	crm	pending		
+com.tcms.billing.RateCardEntryRepository	billing	dropped		(032 B5) its queries are LINQ in RateCardService
+com.tcms.billing.RateCardEntryView	billing	generated	Tcms.Http.Contract.RateCardEntry	
+com.tcms.billing.RateCardRepository	billing	dropped		(032 B5) its queries are LINQ in RateCardService
+com.tcms.billing.RateCardScope	billing	generated	Tcms.Http.Contract.RateCardScope	
+com.tcms.billing.RateCardService	billing	ported	Tcms.Billing.RateCardService	(032 B5)
+com.tcms.billing.RateCardService.PricedCard	billing	ported	Tcms.Billing.PricedCard	(032 B5)
+com.tcms.billing.RateCardSlotView	billing	generated	Tcms.Http.Contract.RateCardSlot	
+com.tcms.billing.RateCardView	billing	generated	Tcms.Http.Contract.RateCard	
+com.tcms.billing.RateCardWriteRequest	billing	ported	Tcms.Billing.RateCardBody	(032 B5)
+com.tcms.billing.RoleNames	billing	ported	Tcms.Billing.RoleNames	(032 B5)
+com.tcms.crm.Client	crm	scaffolded	Tcms.Crm.Persistence.Client	
+com.tcms.crm.ClientContact	crm	scaffolded	Tcms.Crm.Persistence.ClientContact	
+com.tcms.crm.ClientContactRepository	crm	dropped		(032 B2) its queries are LINQ in ClientService and CrmClientDirectory
+com.tcms.crm.ClientContactView	crm	generated	Tcms.Http.Contract.ClientContact	(032 B2) the factory is ClientViews
+com.tcms.crm.ClientContactWriteRequest	crm	ported	Tcms.Crm.ClientContactBody	(032 B2) every member optional, so a missing name is the field error
+com.tcms.crm.ClientController	crm	ported	Tcms.Crm.ClientEndpoints	(032 B2)
+com.tcms.crm.ClientDetailView	crm	generated	Tcms.Http.Contract.ClientDetail	(032 B2)
+com.tcms.crm.ClientEdit	crm	ported	Tcms.Crm.ClientEdit	(032 B2)
+com.tcms.crm.ClientProjectView	crm	generated	Tcms.Http.Contract.ClientProject	(032 B2)
+com.tcms.crm.ClientRepository	crm	dropped		(032 B2) its queries are LINQ in ClientService and ClientQueries; countProjectsNaming is in ClientService
+com.tcms.crm.ClientService	crm	ported	Tcms.Crm.ClientService	(032 B2) the picker and the attach are ProjectClientService
+com.tcms.crm.ClientService.Outcome	crm	ported	Tcms.Crm.CrmOutcome	(032 B2) with the GateResult arms
+com.tcms.crm.ClientService.Outcome.Invalid	crm	ported	Tcms.Crm.CrmOutcome.Invalid	(032 B2)
+com.tcms.crm.ClientService.Outcome.Missing	crm	ported	Tcms.Crm.CrmOutcome.Missing	(032 B2)
+com.tcms.crm.ClientService.Outcome.Conflict	crm	ported	Tcms.Crm.CrmOutcome.Conflict	(032 B2)
+com.tcms.crm.ClientService.Outcome.Written	crm	ported	Tcms.Crm.CrmOutcome.Written	(032 B2)
+com.tcms.crm.ClientService.Outcome.Removed	crm	ported	Tcms.Crm.CrmOutcome.Removed	(032 B2)
+com.tcms.crm.ClientStatus	crm	ported	Tcms.Crm.ClientStatuses	(032 B2) stored string constants
+com.tcms.crm.ClientView	crm	generated	Tcms.Http.Contract.Client	(032 B2) the factory is ClientViews
+com.tcms.crm.ClientWriteRequest	crm	ported	Tcms.Crm.ClientBody	(032 B2) every member optional, so a missing name is the field error
+com.tcms.crm.ContactEdit	crm	ported	Tcms.Crm.ContactEdit	(032 B2)
+com.tcms.crm.CrmClientDirectory	crm	ported	Tcms.Crm.CrmClientDirectory	(032 B2)
+com.tcms.crm.ProjectClientController	crm	ported	Tcms.Crm.ProjectClientEndpoints	(032 B2)
+com.tcms.crm.ProjectClientRequest	crm	generated	Tcms.Http.Contract.ProjectClientInput	(032 B2)
 com.tcms.documentation.Artifact	documentation	scaffolded	Tcms.Documentation.Persistence.Artifact	
 com.tcms.documentation.ArtifactController	documentation	ported	Tcms.Documentation.Artifacts.ArtifactEndpoints	(029 B5)
 com.tcms.documentation.ArtifactEditInput	documentation	generated	Tcms.Http.Contract.ArtifactEditInput	
@@ -1061,7 +1061,7 @@ com.tcms.project.ClassificationValueWriteService.Outcome.Created	project	ported	
 com.tcms.project.ClassificationValueWriteService.Outcome.Updated	project	ported	Tcms.Project.ClassificationWrite.Updated	(026 B7)
 com.tcms.project.ClassificationValueWriteService.Outcome.Retired	project	ported	Tcms.Project.ClassificationWrite.Retired	(026 B7)
 com.tcms.project.ClientContactRef	project	generated	Tcms.Http.Contract.ClientContact	the same five fields under the same schema; first served by IClientDirectory.contactsOf in plan 032 (026 G1, D52)
-com.tcms.project.ClientDirectory	project	ported	Tcms.Project.IClientDirectory	namesOf and existsInCompany only; activeClients/contactsOf join with their first consumer in plan 032; PendingClientDirectory until then (026 B7)
+com.tcms.project.ClientDirectory	project	ported	Tcms.Project.IClientDirectory	all four methods since 032 B2; implemented by Tcms.Crm.CrmClientDirectory (026 B7)
 com.tcms.project.EditAfterApproval	project	ported	Tcms.Project.EditAfterApprovalMode	string constants for the column; the wire enum is Tcms.Http.Contract.EditAfterApproval (026 B7)
 com.tcms.project.GateResult	project	ported	Tcms.Project.GateResult	(026 B7)
 com.tcms.project.GateResult.Unreachable	project	ported	Tcms.Project.GateResult.Unreachable	(026 B7)
@@ -1671,58 +1671,58 @@ com.tcms.repository.TestStep	repository	scaffolded	Tcms.Repository.Persistence.T
 com.tcms.repository.TestStepRepository	repository	dropped		EF Core over TcmsDbContext in CaseSteps (027 B4)
 com.tcms.repository.TestStepView	repository	generated	Tcms.Http.Contract.TestStep	(027 B3)
 com.tcms.repository.VerdictSource	repository	generated	Tcms.Http.Contract.VerdictSource	(027 B5)
-com.tcms.staffing.Absence	staffing	pending		
+com.tcms.staffing.Absence	staffing	scaffolded	Tcms.Staffing.Persistence.Absence	
 com.tcms.staffing.AbsenceInput	staffing	generated	Tcms.Http.Contract.AbsenceInput	
-com.tcms.staffing.AbsenceKind	staffing	pending		
-com.tcms.staffing.AbsenceRepository	staffing	pending		
-com.tcms.staffing.AbsenceView	staffing	pending		
-com.tcms.staffing.Allocation	staffing	pending		
-com.tcms.staffing.AllocationController	staffing	pending		
+com.tcms.staffing.AbsenceKind	staffing	generated	Tcms.Http.Contract.AbsenceKind	(032 B4)
+com.tcms.staffing.AbsenceRepository	staffing	dropped		no repository: TcmsDbContext.Set<Absence>() in its callers (032 B4)
+com.tcms.staffing.AbsenceView	staffing	generated	Tcms.Http.Contract.Absence	(032 B4)
+com.tcms.staffing.Allocation	staffing	scaffolded	Tcms.Staffing.Persistence.Allocation	
+com.tcms.staffing.AllocationController	staffing	ported	Tcms.Staffing.AllocationEndpoints	(032 B4)
 com.tcms.staffing.AllocationInput	staffing	generated	Tcms.Http.Contract.AllocationInput	
 com.tcms.staffing.AllocationPatch	staffing	generated	Tcms.Http.Contract.AllocationPatch	
-com.tcms.staffing.AllocationRepository	staffing	pending		
-com.tcms.staffing.AllocationService	staffing	pending		
-com.tcms.staffing.AllocationService.Outcome	staffing	pending		
-com.tcms.staffing.AllocationService.Outcome.Invalid	staffing	pending		
-com.tcms.staffing.AllocationService.Outcome.Overlaps	staffing	pending		
-com.tcms.staffing.AllocationService.Outcome.NoSuchAllocation	staffing	pending		
-com.tcms.staffing.AllocationService.Outcome.Written	staffing	pending		
-com.tcms.staffing.AllocationService.Outcome.Removed	staffing	pending		
-com.tcms.staffing.AllocationSpanView	staffing	pending		
-com.tcms.staffing.AllocationView	staffing	pending		
-com.tcms.staffing.Capacity	staffing	pending		
-com.tcms.staffing.Capacity.AllocatedSpan	staffing	pending		
-com.tcms.staffing.Capacity.AbsentSpan	staffing	pending		
-com.tcms.staffing.Capacity.Window	staffing	pending		
-com.tcms.staffing.CapacityReader	staffing	pending		
-com.tcms.staffing.CapacityReader.PersonWindow	staffing	pending		
-com.tcms.staffing.PersonCapacityView	staffing	pending		
-com.tcms.staffing.PersonProfile	staffing	pending		
+com.tcms.staffing.AllocationRepository	staffing	dropped		no repository: TcmsDbContext.Set<Allocation>(); #overlapping is LINQ in AllocationService (032 B4)
+com.tcms.staffing.AllocationService	staffing	ported	Tcms.Staffing.AllocationService	(032 B4)
+com.tcms.staffing.AllocationService.Outcome	staffing	ported	Tcms.Staffing.StaffingOutcome<T>	(032 B4) one outcome set for the module
+com.tcms.staffing.AllocationService.Outcome.Invalid	staffing	ported	Tcms.Staffing.StaffingOutcome<T>.Invalid	(032 B4)
+com.tcms.staffing.AllocationService.Outcome.Overlaps	staffing	ported	Tcms.Staffing.StaffingOutcome<T>.Conflict	(032 B4)
+com.tcms.staffing.AllocationService.Outcome.NoSuchAllocation	staffing	ported	Tcms.Staffing.StaffingOutcome<T>.Missing	(032 B4)
+com.tcms.staffing.AllocationService.Outcome.Written	staffing	ported	Tcms.Staffing.StaffingOutcome<T>.Written	(032 B4)
+com.tcms.staffing.AllocationService.Outcome.Removed	staffing	ported	Tcms.Staffing.StaffingOutcome<T>.Removed	(032 B4)
+com.tcms.staffing.AllocationSpanView	staffing	generated	Tcms.Http.Contract.AllocationSpan	(032 B4)
+com.tcms.staffing.AllocationView	staffing	generated	Tcms.Http.Contract.Allocation	(032 B4)
+com.tcms.staffing.Capacity	staffing	ported	Tcms.Staffing.Capacity	(032 B4)
+com.tcms.staffing.Capacity.AllocatedSpan	staffing	ported	Tcms.Staffing.AllocatedSpan	(032 B4)
+com.tcms.staffing.Capacity.AbsentSpan	staffing	ported	Tcms.Staffing.AbsentSpan	(032 B4)
+com.tcms.staffing.Capacity.Window	staffing	ported	Tcms.Staffing.CapacityWindow	(032 B4)
+com.tcms.staffing.CapacityReader	staffing	ported	Tcms.Staffing.CapacityReader	(032 B4)
+com.tcms.staffing.CapacityReader.PersonWindow	staffing	ported	Tcms.Staffing.PersonWindow	(032 B4)
+com.tcms.staffing.PersonCapacityView	staffing	generated	Tcms.Http.Contract.PersonCapacity	(032 B4)
+com.tcms.staffing.PersonProfile	staffing	scaffolded	Tcms.Staffing.Persistence.PersonProfile	
 com.tcms.staffing.PersonProfileInput	staffing	generated	Tcms.Http.Contract.PersonProfileInput	
-com.tcms.staffing.PersonProfileRepository	staffing	pending		
-com.tcms.staffing.PersonProfileView	staffing	pending		
-com.tcms.staffing.PersonSkill	staffing	pending		
-com.tcms.staffing.PersonSkillId	staffing	pending		
-com.tcms.staffing.PersonSkillRepository	staffing	pending		
+com.tcms.staffing.PersonProfileRepository	staffing	dropped		no repository: TcmsDbContext.Set<PersonProfile>() in its callers (032 B4)
+com.tcms.staffing.PersonProfileView	staffing	generated	Tcms.Http.Contract.PersonProfile	(032 B4)
+com.tcms.staffing.PersonSkill	staffing	scaffolded	Tcms.Staffing.Persistence.PersonSkill	
+com.tcms.staffing.PersonSkillId	staffing	dropped		PersonSkill's composite key is EF's (company_id, user_id, skill_id), scaffolded in PersonSkillConfiguration (032 B1)
+com.tcms.staffing.PersonSkillRepository	staffing	dropped		no repository: TcmsDbContext.Set<PersonSkill>(); its two queries are LINQ in StaffingService and ProfileService (032 B4)
 com.tcms.staffing.PersonSkillsInput	staffing	generated	Tcms.Http.Contract.PersonSkillsInput	
-com.tcms.staffing.ProfileService	staffing	pending		
-com.tcms.staffing.ProfileService.Outcome	staffing	pending		
-com.tcms.staffing.ProfileService.Outcome.Invalid	staffing	pending		
-com.tcms.staffing.ProfileService.Outcome.Conflict	staffing	pending		
-com.tcms.staffing.ProfileService.Outcome.Written	staffing	pending		
-com.tcms.staffing.ProfileService.Outcome.Removed	staffing	pending		
-com.tcms.staffing.ProjectStaffingPersonView	staffing	pending		
+com.tcms.staffing.ProfileService	staffing	ported	Tcms.Staffing.ProfileService	(032 B4) its absence operations are Tcms.Staffing.AbsenceService
+com.tcms.staffing.ProfileService.Outcome	staffing	ported	Tcms.Staffing.StaffingOutcome<T>	(032 B4) one outcome set for the module
+com.tcms.staffing.ProfileService.Outcome.Invalid	staffing	ported	Tcms.Staffing.StaffingOutcome<T>.Invalid	(032 B4)
+com.tcms.staffing.ProfileService.Outcome.Conflict	staffing	ported	Tcms.Staffing.StaffingOutcome<T>.Conflict	(032 B4)
+com.tcms.staffing.ProfileService.Outcome.Written	staffing	ported	Tcms.Staffing.StaffingOutcome<T>.Written	(032 B4)
+com.tcms.staffing.ProfileService.Outcome.Removed	staffing	ported	Tcms.Staffing.StaffingOutcome<T>.Removed	(032 B4)
+com.tcms.staffing.ProjectStaffingPersonView	staffing	generated	Tcms.Http.Contract.ProjectStaffingPerson	(032 B4)
 com.tcms.staffing.ProjectStaffingView	staffing	generated	Tcms.Http.Contract.ProjectStaffingView	
-com.tcms.staffing.SelfCapacityView	staffing	pending		
-com.tcms.staffing.Skill	staffing	pending		
+com.tcms.staffing.SelfCapacityView	staffing	generated	Tcms.Http.Contract.SelfCapacity	(032 B4)
+com.tcms.staffing.Skill	staffing	scaffolded	Tcms.Staffing.Persistence.Skill	
 com.tcms.staffing.SkillInput	staffing	generated	Tcms.Http.Contract.SkillInput	
-com.tcms.staffing.SkillRepository	staffing	pending		
-com.tcms.staffing.SkillView	staffing	pending		
+com.tcms.staffing.SkillRepository	staffing	dropped		no repository: TcmsDbContext.Set<Skill>(); #findByName is FromSql in ProfileService (032 B4)
+com.tcms.staffing.SkillView	staffing	generated	Tcms.Http.Contract.Skill	(032 B4)
 com.tcms.staffing.StaffingCapacityView	staffing	generated	Tcms.Http.Contract.StaffingCapacityView	
-com.tcms.staffing.StaffingController	staffing	pending		
-com.tcms.staffing.StaffingService	staffing	pending		
-com.tcms.staffing.StaffingWindow	staffing	pending		
-com.tcms.staffing.TimeFacts	staffing	pending		
+com.tcms.staffing.StaffingController	staffing	ported	Tcms.Staffing.StaffingEndpoints	(032 B4)
+com.tcms.staffing.StaffingService	staffing	ported	Tcms.Staffing.StaffingService	(032 B4)
+com.tcms.staffing.StaffingWindow	staffing	ported	Tcms.Staffing.StaffingWindow	(032 B4)
+com.tcms.staffing.TimeFacts	staffing	ported	Tcms.Staffing.TimeFacts	(032 B4)
 com.tcms.storage.Attachment	storage	scaffolded	Tcms.Storage.Persistence.Attachment	mapping scaffolded (B4); the factories and owner vocabulary are B6's, in a partial beside it
 com.tcms.storage.AttachmentOwner	storage	ported	Tcms.Storage.AttachmentOwner	PascalCase members; the column spelling is AttachmentOwnerExtensions.ColumnValue, held equal to V1's CHECK by AttachmentOwnerTests
 com.tcms.storage.AttachmentRepository	storage	ported	Tcms.Storage.Persistence.AttachmentQueries	the typed reads (findOwnedBy, findOwnedById) as IQueryable<Attachment> extensions over db.Set<Attachment>(); findByIdIn is a Where in its caller
@@ -1770,45 +1770,45 @@ com.tcms.tenancy.TenancyConfiguration	tenancy	ported	Tcms.Tenancy.TenancyService
 com.tcms.tenancy.TokenContext	tenancy	ported	Tcms.Tenancy.TokenContext	a scoped value beside CompanyContext, entered once (026 B3)
 com.tcms.tenancy.TokenContext.ApiTokenPrincipal	tenancy	ported	Tcms.Tenancy.ApiTokenPrincipal	026 B3
 com.tcms.tenancy.TokenContext.Scope	tenancy	dropped		a ThreadLocal restore guard; the DI scope is the guard (plan 025 §5) (B5)
-com.tcms.time.EpicTimeRollupView	time	pending		
-com.tcms.time.EpicTimeRollupView.ChildView	time	pending		
-com.tcms.time.IssueFacts	time	pending		
-com.tcms.time.IssueFacts.IssueSubject	time	pending		
-com.tcms.time.IssueFacts.EpicChildFact	time	pending		
-com.tcms.time.IssueTimeRollup	time	pending		
-com.tcms.time.IssueTimeRollupRepository	time	pending		
-com.tcms.time.PeriodBounds	time	pending		
-com.tcms.time.Periods	time	pending		
-com.tcms.time.RollupController	time	pending		
-com.tcms.time.RollupService	time	pending		
-com.tcms.time.TimeAccess	time	pending		
-com.tcms.time.TimeEntry	time	pending		
-com.tcms.time.TimeEntryController	time	pending		
+com.tcms.time.EpicTimeRollupView	time	generated	Tcms.Http.Contract.EpicTimeRollup	(032 B3) assembled by RollupViews
+com.tcms.time.EpicTimeRollupView.ChildView	time	generated	Tcms.Http.Contract.Children	(032 B3)
+com.tcms.time.IssueFacts	time	ported	Tcms.Time.IssueFacts	(032 B3)
+com.tcms.time.IssueFacts.IssueSubject	time	ported	Tcms.Time.IssueSubject	(032 B3)
+com.tcms.time.IssueFacts.EpicChildFact	time	ported	Tcms.Time.EpicChildFact	(032 B3)
+com.tcms.time.IssueTimeRollup	time	scaffolded	Tcms.Time.Persistence.IssueTimeRollup	
+com.tcms.time.IssueTimeRollupRepository	time	dropped		(032 B3) its queries are LINQ in RollupService
+com.tcms.time.PeriodBounds	time	ported	Tcms.Time.PeriodBounds	(032 B3)
+com.tcms.time.Periods	time	ported	Tcms.Time.Periods	(032 B3)
+com.tcms.time.RollupController	time	ported	Tcms.Time.RollupEndpoints	(032 B3)
+com.tcms.time.RollupService	time	ported	Tcms.Time.RollupService	(032 B3)
+com.tcms.time.TimeAccess	time	ported	Tcms.Time.ProjectScope	(032 B3) with the module project gate (032 D10)
+com.tcms.time.TimeEntry	time	scaffolded	Tcms.Time.Persistence.TimeEntry	
+com.tcms.time.TimeEntryController	time	ported	Tcms.Time.TimeEntryEndpoints	(032 B3)
 com.tcms.time.TimeEntryInput	time	generated	Tcms.Http.Contract.TimeEntryInput	
-com.tcms.time.TimeEntryRepository	time	pending		
-com.tcms.time.TimeEntryService	time	pending		
-com.tcms.time.TimeEntryService.Outcome	time	pending		
-com.tcms.time.TimeEntryService.Outcome.Invalid	time	pending		
-com.tcms.time.TimeEntryService.Outcome.Locked	time	pending		
-com.tcms.time.TimeEntryService.Outcome.Written	time	pending		
-com.tcms.time.TimeEntryService.Outcome.Deleted	time	pending		
-com.tcms.time.TimeEntryView	time	pending		
-com.tcms.time.TimeEntryView.SubjectView	time	pending		
-com.tcms.time.TimeRollupView	time	pending		
-com.tcms.time.TimeSubjectType	time	pending		
-com.tcms.time.TimesheetController	time	pending		
+com.tcms.time.TimeEntryRepository	time	dropped		(032 B3) its queries are LINQ in TimeEntryService, TimesheetViews and RollupService
+com.tcms.time.TimeEntryService	time	ported	Tcms.Time.TimeEntryService	(032 B3)
+com.tcms.time.TimeEntryService.Outcome	time	ported	Tcms.Time.TimeOutcome<T>	(032 B3) one outcome set for the module
+com.tcms.time.TimeEntryService.Outcome.Invalid	time	ported	Tcms.Time.TimeOutcome<T>.Invalid	(032 B3)
+com.tcms.time.TimeEntryService.Outcome.Locked	time	ported	Tcms.Time.TimeOutcome<T>.Conflict	(032 B3)
+com.tcms.time.TimeEntryService.Outcome.Written	time	ported	Tcms.Time.TimeOutcome<T>.Written	(032 B3)
+com.tcms.time.TimeEntryService.Outcome.Deleted	time	ported	Tcms.Time.TimeOutcome<T>.Removed	(032 B3)
+com.tcms.time.TimeEntryView	time	generated	Tcms.Http.Contract.TimeEntry	(032 B3) assembled by TimesheetViews
+com.tcms.time.TimeEntryView.SubjectView	time	generated	Tcms.Http.Contract.Subject	(032 B3)
+com.tcms.time.TimeRollupView	time	generated	Tcms.Http.Contract.TimeRollup	(032 B3) assembled by RollupViews
+com.tcms.time.TimeSubjectType	time	generated	Tcms.Http.Contract.TimeSubjectType	(032 B3)
+com.tcms.time.TimesheetController	time	ported	Tcms.Time.TimesheetEndpoints	(032 B3)
 com.tcms.time.TimesheetDecisionInput	time	generated	Tcms.Http.Contract.TimesheetDecisionInput	
-com.tcms.time.TimesheetPeriod	time	pending		
-com.tcms.time.TimesheetPeriodRepository	time	pending		
-com.tcms.time.TimesheetPeriodView	time	pending		
-com.tcms.time.TimesheetQueueEntryView	time	pending		
-com.tcms.time.TimesheetQueueEntryView.ProjectTotalView	time	pending		
-com.tcms.time.TimesheetService	time	pending		
-com.tcms.time.TimesheetService.Outcome	time	pending		
-com.tcms.time.TimesheetService.Outcome.Invalid	time	pending		
-com.tcms.time.TimesheetService.Outcome.NotInThatState	time	pending		
-com.tcms.time.TimesheetService.Outcome.Decided	time	pending		
-com.tcms.time.TimesheetState	time	pending		
+com.tcms.time.TimesheetPeriod	time	scaffolded	Tcms.Time.Persistence.TimesheetPeriod	
+com.tcms.time.TimesheetPeriodRepository	time	dropped		(032 B3) its queries are LINQ in TimesheetService and TimeEntryService
+com.tcms.time.TimesheetPeriodView	time	generated	Tcms.Http.Contract.TimesheetPeriod	(032 B3) assembled by TimesheetViews
+com.tcms.time.TimesheetQueueEntryView	time	generated	Tcms.Http.Contract.TimesheetQueueEntry	(032 B3)
+com.tcms.time.TimesheetQueueEntryView.ProjectTotalView	time	generated	Tcms.Http.Contract.ProjectTotals	(032 B3)
+com.tcms.time.TimesheetService	time	ported	Tcms.Time.TimesheetService	(032 B3)
+com.tcms.time.TimesheetService.Outcome	time	ported	Tcms.Time.TimeOutcome<T>	(032 B3) one outcome set for the module
+com.tcms.time.TimesheetService.Outcome.Invalid	time	ported	Tcms.Time.TimeOutcome<T>.Invalid	(032 B3)
+com.tcms.time.TimesheetService.Outcome.NotInThatState	time	ported	Tcms.Time.TimeOutcome<T>.Conflict	(032 B3)
+com.tcms.time.TimesheetService.Outcome.Decided	time	ported	Tcms.Time.TimeOutcome<T>.Written	(032 B3)
+com.tcms.time.TimesheetState	time	generated	Tcms.Http.Contract.TimesheetState	(032 B3)
 com.tcms.tracker.AcceptanceCriteria	tracker	ported	Tcms.Tracker.Issues.CriteriaColumn	(030 B2)
 com.tcms.tracker.AcceptanceCriterion	tracker	generated	Tcms.Http.Contract.AcceptanceCriteria	(030 B2)
 com.tcms.tracker.CommentController	tracker	ported	Tcms.Tracker.Comments.CommentEndpoints	(030 B3)
@@ -2119,12 +2119,12 @@ com.tcms.MigrateGherkinSourceTest.Version	root	pending
 com.tcms.api.ReleaseSortKeyTest	api	ported	Tcms.Http.UnitTests.ReleaseSortKeyTests	
 com.tcms.architecture.ArchitectureRules	architecture	ported	Tcms.ArchitectureTests.ModuleRules	FOUNDATION_MODULES -> FoundationModules; package-info allowedDependencies -> Declarations; moduleOf has no subject: the project is the module (026 B1)
 com.tcms.architecture.ArchitectureRulesTest	architecture	ported	Tcms.ArchitectureTests.ArchitectureRulesTests	tenancy/storage/api edges -> ReferenceExactlyItsDeclaration; cross-module -> ModuleReferenceTests; provisioning/auth leaves -> BeReferencedOnlyByTheCompositionRoot (integration leaf: 029); packages -> namespace-under-project rule; wall clock -> BannedSymbols.txt; event handler takes a company-scoped event -> IOutboxHandler<TEvent> signature (OutboxMessage carries the company); lock_version @Version -> each module's ScaffoldedMappingTests; importer-never-reaches-integration -> 030 (tracker); not ported, Java-specific: class-set precondition (ArchUnit import), Spring bean simple names, Clock.millis, api record-shape tally (wire shapes are generated into Tcms.Http.Contract), repository-method/bean-method/column reader/column writer/entity-writer tallies (Spring Data and JPA call-graph audits; no .NET counterpart is built here) (026 B1)
-com.tcms.architecture.BillingReadsAndNeverWritesTest	architecture	dropped		its subject is billing: plan 032 ports it with that module and re-files this row (026 §3)
+com.tcms.architecture.BillingReadsAndNeverWritesTest	architecture	ported	Tcms.ArchitectureTests.BillingReadsAndNeverWritesTests	(032 B5) re-filed from dropped with its module (026 §3)
 com.tcms.architecture.ModuleStructureTest	architecture	ported	Tcms.ArchitectureTests.ModuleStructureTests	modules exactly as declared, references within the declaration, declarations within the foundation, no cycle, the composition root wires every module (026 B1)
 com.tcms.architecture.NoVelocityAnywhereTest	architecture	ported	Tcms.ArchitectureTests.NoVelocityAnywhereTests	reads backend-dotnet/src and the contract instead of the Java tree (030 D6)
 com.tcms.architecture.ReportingReadsAndNeverWritesTest	architecture	ported	Tcms.ArchitectureTests.ReportingReadsAndNeverWritesTests	(031 B5)
-com.tcms.architecture.StaffingReadsNoTimeEntryTest	architecture	dropped		its subject is staffing: plan 032 ports it with that module and re-files this row (026 §3)
-com.tcms.architecture.TimeWritesNoIssueFactTest	architecture	dropped		its subject is time: plan 032 ports it with that module and re-files this row (026 §3)
+com.tcms.architecture.StaffingReadsNoTimeEntryTest	architecture	ported	Tcms.ArchitectureTests.StaffingReadsNoTimeEntryTests	(032 B4)
+com.tcms.architecture.TimeWritesNoIssueFactTest	architecture	ported	Tcms.ArchitectureTests.TimeWritesNoIssueFactTests	(032 B3) re-filed from dropped (032 D10)
 com.tcms.auth.AccountSecurityEndpointTest	auth	ported	Tcms.IntegrationTests.Auth.AccountSecurityEndpointTests	BothBackends, proven on Java (026 Q1)
 com.tcms.auth.AccountSecurityEndpointTest.HasPassword	auth	ported	Tcms.IntegrationTests.Auth.AccountSecurityEndpointTests	nested group, same class (026 Q1)
 com.tcms.auth.AccountSecurityEndpointTest.ChangePassword	auth	ported	Tcms.IntegrationTests.Auth.AccountSecurityEndpointTests	nested group, same class (026 Q1)
@@ -2180,13 +2180,13 @@ com.tcms.auth.TokenRateLimiterTest.RetryAfter	auth	ported	Tcms.Auth.UnitTests.To
 com.tcms.auth.TokenRateLimiterTest.Tracking	auth	ported	Tcms.Auth.UnitTests.TokenRateLimiterTests	nested group, same class (026 B3)
 com.tcms.auth.TokenRateLimiterTest.Configuration	auth	ported	Tcms.Auth.UnitTests.RateLimitOptionsValidatorTests	options validation (026 B3)
 com.tcms.auth.TokenRateLimiterTest.MutableClock	auth	dropped		Microsoft.Extensions.Time.Testing.FakeTimeProvider (026 B3)
-com.tcms.billing.BillingMoneyBoundaryTest	billing	pending		
-com.tcms.billing.BillingTestBase	billing	pending		
-com.tcms.billing.BudgetBurnTest	billing	pending		
-com.tcms.billing.ClientBillingSummaryTest	billing	pending		
-com.tcms.billing.InvoiceLifecycleTest	billing	pending		
-com.tcms.billing.PricingTest	billing	pending		
-com.tcms.billing.RateCardEndpointTest	billing	pending		
+com.tcms.billing.BillingMoneyBoundaryTest	billing	ported	Tcms.IntegrationTests.Billing.BillingMoneyBoundaryTests	over HTTP (032 Q2)
+com.tcms.billing.BillingTestBase	billing	ported	Tcms.IntegrationTests.Harness.Seed	Seed.Billing.cs; a company per test replaces the wipe (032 Q2)
+com.tcms.billing.BudgetBurnTest	billing	ported	Tcms.IntegrationTests.Billing.BudgetBurnTests	over HTTP (032 Q2)
+com.tcms.billing.ClientBillingSummaryTest	billing	ported	Tcms.IntegrationTests.Billing.ClientBillingSummaryTests	over HTTP (032 Q2)
+com.tcms.billing.InvoiceLifecycleTest	billing	ported	Tcms.IntegrationTests.Billing.InvoiceLifecycleTests	over HTTP (032 Q2)
+com.tcms.billing.PricingTest	billing	ported	Tcms.Billing.UnitTests.PricingTests	(032 B5)
+com.tcms.billing.RateCardEndpointTest	billing	ported	Tcms.IntegrationTests.Billing.RateCardEndpointTests	over HTTP (032 Q2)
 com.tcms.config.ConfigConventionTest	config	ported	Tcms.Server.UnitTests.ConfigConventionTests	D4: no secret value in a committed appsettings*.json; the host refuses a missing or residue JWT secret (026 B3)
 com.tcms.config.ConfigConventionTest.StorageRoot	config	pending		
 com.tcms.config.GitObjectNameRuleTest	config	ported	Tcms.Server.UnitTests.GitObjectNameRuleTests	(029 B4)
@@ -2199,8 +2199,8 @@ com.tcms.contract.ErrorBodyPolicyTest.Refusals	contract	pending
 com.tcms.contract.OpenApiContract	contract	pending		
 com.tcms.contract.OpenApiContract.Operation	contract	pending		
 com.tcms.contract.OpenApiContract.NodeVisitor	contract	pending		
-com.tcms.crm.ClientEndpointTest	crm	pending		
-com.tcms.crm.CrmCreatesNoLoginTest	crm	pending		
+com.tcms.crm.ClientEndpointTest	crm	ported	Tcms.IntegrationTests.Crm.ClientEndpointTests	over HTTP (032 Q1)
+com.tcms.crm.CrmCreatesNoLoginTest	crm	ported	Tcms.IntegrationTests.Crm.CrmCreatesNoLoginTests	over HTTP (032 Q1)
 com.tcms.documentation.ArtifactCirculationTest	documentation	ported	Tcms.Documentation.UnitTests.Artifacts.ArtifactCirculationTests	(029 B5)
 com.tcms.documentation.ArtifactCirculationTest.Parsing	documentation	ported	Tcms.Documentation.UnitTests.Artifacts.ArtifactCirculationTests.Parsing	(029 B5)
 com.tcms.documentation.ArtifactCirculationTest.Moving	documentation	ported	Tcms.Documentation.UnitTests.Artifacts.ArtifactCirculationTests.Moving	(029 B5)
@@ -2877,12 +2877,12 @@ com.tcms.schema.RoleScopeShapeTest	schema	ported	Tcms.IntegrationTests.Schema.Ro
 com.tcms.schema.SchemaCommentTest	schema	ported	Tcms.IntegrationTests.Schema.SchemaCommentTests	
 com.tcms.schema.SearchVectorTest	schema	ported	Tcms.IntegrationTests.Schema.SearchVectorTests	
 com.tcms.schema.SeedDataTest	schema	ported	Tcms.IntegrationTests.Schema.SeedDataTests	
-com.tcms.staffing.AbsenceZeroesCapacityTest	staffing	pending		
-com.tcms.staffing.AllocationOverlapTest	staffing	pending		
-com.tcms.staffing.CapacityTest	staffing	pending		
-com.tcms.staffing.DirectoryQueryTest	staffing	pending		
-com.tcms.staffing.OverAllocationTest	staffing	pending		
-com.tcms.staffing.StaffingTestBase	staffing	pending		
+com.tcms.staffing.AbsenceZeroesCapacityTest	staffing	ported	Tcms.IntegrationTests.Staffing.AbsenceZeroesCapacityTests	over HTTP (032 Q1)
+com.tcms.staffing.AllocationOverlapTest	staffing	ported	Tcms.IntegrationTests.Staffing.AllocationOverlapTests	over HTTP (032 Q1)
+com.tcms.staffing.CapacityTest	staffing	ported	Tcms.Staffing.UnitTests.CapacityTests	(032 B4)
+com.tcms.staffing.DirectoryQueryTest	staffing	ported	Tcms.IntegrationTests.Staffing.DirectoryQueryTests	over HTTP (032 Q1)
+com.tcms.staffing.OverAllocationTest	staffing	ported	Tcms.IntegrationTests.Staffing.OverAllocationTests	over HTTP (032 Q1)
+com.tcms.staffing.StaffingTestBase	staffing	ported	Tcms.IntegrationTests.Harness.Seed	Seed.Staffing.cs; a company per test replaces the wipe (032 Q1)
 com.tcms.storage.BlobUploadTest	storage	ported	Tcms.Storage.UnitTests.BlobUploadTests	
 com.tcms.storage.FilesystemBlobStoreTest	storage	ported	Tcms.Storage.UnitTests.BlobRootTests	
 com.tcms.storage.FilesystemBlobStoreTest.Adapters	storage	ported	Tcms.Storage.UnitTests.FilesystemStoreTests	
@@ -2912,12 +2912,12 @@ com.tcms.tenancy.ProjectKeySequenceSchemaTest	tenancy	ported	Tcms.IntegrationTes
 com.tcms.tenancy.RepositoryTransactionTest	tenancy	ported	Tcms.IntegrationTests.Tenancy.RepositoryTransactionTests	.NET form: no transaction needed to read your own rows; no company throws; the host context carries the interceptor
 com.tcms.tenancy.RlsIsolationTest	tenancy	ported	Tcms.IntegrationTests.Tenancy.RlsIsolationTests	seeded on audit_event (project is plan 2); require() is RepositoryTransactionTests; nested scopes are DI scopes
 com.tcms.tenancy.SchemaConventionTest	tenancy	ported	Tcms.IntegrationTests.Schema.SchemaConventionTests	the exception list parsed from ERD §0.1, flyway_schema_history -> schema_versions (D5)
-com.tcms.time.PeriodsTest	time	pending		
-com.tcms.time.TimeMoneyBoundaryTest	time	pending		
-com.tcms.time.TimeRollupTest	time	pending		
-com.tcms.time.TimeTestBase	time	pending		
-com.tcms.time.TimesheetLifecycleTest	time	pending		
-com.tcms.time.TrackTimeSettingTest	time	pending		
+com.tcms.time.PeriodsTest	time	ported	Tcms.Time.UnitTests.PeriodsTests	(032 B3)
+com.tcms.time.TimeMoneyBoundaryTest	time	ported	Tcms.IntegrationTests.Time.TimeMoneyBoundaryTests	over HTTP (032 Q1)
+com.tcms.time.TimeRollupTest	time	ported	Tcms.IntegrationTests.Time.TimeRollupTests	over HTTP (032 Q1)
+com.tcms.time.TimeTestBase	time	ported	Tcms.IntegrationTests.Harness.Seed	Seed.Time.cs; a company per test replaces the wipe (032 Q1)
+com.tcms.time.TimesheetLifecycleTest	time	ported	Tcms.IntegrationTests.Time.TimesheetLifecycleTests	over HTTP (032 Q1)
+com.tcms.time.TrackTimeSettingTest	time	ported	Tcms.IntegrationTests.Time.TrackTimeSettingTests	over HTTP (032 Q1)
 com.tcms.tracker.AgentCloseRefusalTest	tracker	ported	Tcms.IntegrationTests.Tracker.AgentCloseRefusalTests	
 com.tcms.tracker.AgentContextScopeTest	tracker	ported	Tcms.IntegrationTests.Tracker.AgentContextScopeTests	
 com.tcms.tracker.CommentEndpointTest	tracker	ported	Tcms.IntegrationTests.Tracker.CommentEndpointTests	

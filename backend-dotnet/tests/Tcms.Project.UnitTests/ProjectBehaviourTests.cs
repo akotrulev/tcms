@@ -31,6 +31,26 @@ public sealed class ProjectBehaviourTests
     }
 
     [Test]
+    public void Should_BumpTheVersionOnlyOnAChange_When_AStoredProjectIsMovedToAClient()
+    {
+        var project = ProjectEntity.Create(TestIds.Next(), TestIds.Next(), "OLB", "Online Banking", null, Now);
+        var client = TestIds.Next();
+
+        project.MoveToClient(null);
+        project.MoveToClient(client);
+        project.MoveToClient(client);
+        var attached = (project.ClientId, project.LockVersion);
+        project.MoveToClient(null);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(attached, Is.EqualTo(((Guid?)client, 1L)));
+            Assert.That(project.ClientId, Is.Null);
+            Assert.That(project.LockVersion, Is.EqualTo(2));
+        });
+    }
+
+    [Test]
     public void Should_StampAndClearTheArchiveAndBumpTheVersion_When_ArchivedThenRestored()
     {
         var project = ProjectEntity.Create(TestIds.Next(), TestIds.Next(), "OLB", "Online Banking", null, Now);
