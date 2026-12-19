@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Tcms.Project;
 using Tcms.Tenancy.Persistence;
 
 namespace Tcms.Documentation.UnitTests;
@@ -22,5 +23,21 @@ public sealed class DocumentationRegistrationTests
         {
             "artifact", "doc_block", "doc_link", "doc_page", "doc_page_version", "doc_space",
         }));
+    }
+
+    [Test]
+    public async Task Should_JoinTheReviewDirectories_When_TheModuleIsRegistered()
+    {
+        await using var provider = DocumentationServices.Build();
+        await using var scope = provider.CreateAsyncScope();
+
+        var subjects = scope.ServiceProvider.GetServices<IReviewSubjectDirectory>().Select(directory => directory.SubjectType);
+        var impacts = scope.ServiceProvider.GetServices<IReviewImpactSource>();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(subjects, Is.EqualTo(new[] { ReviewSubjectType.Doc }));
+            Assert.That(impacts.Count(), Is.EqualTo(1));
+        });
     }
 }

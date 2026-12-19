@@ -2,7 +2,7 @@
 # be-dotnet — orientation cache
 
 **Last verified:** 2026-12-19
-**Baseline commit:** `dc8cdae7` + plan 029 B1 (queue-committed after it). Plans 025–028 are filed under `docs/plans/implemented/`; 029 is running.
+**Baseline commit:** `0a7ecd80` + plan 029 B2 (queue-committed after it). Plans 025–028 are filed under `docs/plans/implemented/`; 029 is running.
 **Fingerprints (sha256, first 12):** `backend-dotnet/global.json` d0f5d4db736c ·
 `backend-dotnet/Directory.Build.props` dcd495929003 · `backend-dotnet/Directory.Packages.props` cca94558cdf8
 
@@ -290,8 +290,15 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   `Tcms.Integration` is in `ModuleRules.Leaves`. 6 scaffolded tables each, all `ICompanyOwned`, no behaviour yet:
   `DocSpace`, `DocPage` (`Path` = `LTree`, `SearchVector` trigger-maintained), `DocBlock`, `DocPageVersion`, `DocLink`,
   `Artifact`; `NotificationChannel`/`Subscription`/`Delivery`, `TrackerBinding`/`Identity`/`IssueCreation`. `jsonb` →
-  `string`. No test has read or written a row (029 B2 is first). Unit tests: `DocumentationServices.Build()`,
+  `string`. B2 reads and writes the four `DocPage*`/`DocBlock`/`DocSpace` ones; no .NET code has touched an
+  `integration` row. Unit tests: `DocumentationServices.Build()`,
   `IntegrationServices.Build()`. Gate shape: 029 D10 (own `ProjectScope`, B2 and B3 create them).
+- Plan 029 B2: documentation pages. `Tcms.Documentation/Pages/` (`DocPageEndpoints` with the `Refusal` switch,
+  `DocPageService` reads and search, `DocPageWriteService`, pure `PageContent`, `PageVersions`); module root holds
+  `ProjectScope`, `CatalogueFacts`, `BlockLinks`/`PageLinks`, `PageAttachments`, `DocReviewSubjects`/`DocReviewImpact`.
+  Gotchas: a `jsonb` column mapped to `string` reads back re-spaced, so compare parsed values before assigning
+  (`BlockContent.Over`); `LTree` needs no `CAST` through EF; save the token-carrying row before inserting its next
+  version row; unit `DocumentationServices` substitutes `IProjectAccess` and `IPeopleDirectory`.
 - `tools/Tcms.ContractGen` (console); `tools/Tcms.Scaffold` + `tools/scaffold.sh` (B4, below); tests: `Tcms.ContractGen.Tests`, `Tcms.ArchitectureTests`,
   `Tcms.Http.UnitTests`, `Tcms.Server.UnitTests`, `Tcms.Tenancy.UnitTests`, `Tcms.Storage.UnitTests` (B6).
 - `backend-dotnet/port/` and `scripts/dotnet-port/` belong to T1 (`tooling-engineer`).
@@ -442,6 +449,7 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   The telemetry smoke needs no `RunScheduleJob` run: `RunScheduleFiringTests` emit both schedule signals. `deploy/local/smoke.sh span:execution.run.create <metrics…>` needs no trace id.
 
 ## Session log
+- 2026-12-19 · BUILD (029 B2) · documentation page operations (7), search, versions, review subject and impact; 93/93 filtered, 103 unit; 89.2% branches.
 - 2026-12-19 · BUILD (029 B1) · Tcms.Documentation + Tcms.Integration and their unit projects, 12 tables scaffolded, no template change; 029 D9–D14 carry 028's facts into the later blocks.
 - 2026-12-18 · GATE (028 G1) · whole set green first pass (643 unit and architecture, 598 `.Execution.` + 114 review integration, 673 BothBackends on Java); 88.2% branches over 166 files; 164 stubbed; smoke found 10 spans + 8 metrics; no code changed; plan filed.
 - 2026-12-18 · BUILD (028 B9) · run schedules (5 ops), Cronos, firing service and job; 164 stubbed; 712 integration, 547 execution unit; 87.4% branches.

@@ -8,15 +8,14 @@ plan document, the artifact register with its files, and page attachments. A pro
 file issues through it. Notification channels (Slack, Teams, email) deliver review, run and assignment notices
 through the outbox. Every one of the 48 operations these modules own is ported, and none is left on the `501` stub.
 
-**Status:** B1, Q1, Q2 and Q3 landed (2026-12-19): every acceptance test of the plan exists. Q1 and Q2 wrote 332
-`.Documentation.` tests (302 red on `501`, 30 green on .NET) and released the 14 `Awaits-029` tests. Q3 wrote 168
-`.Integration.` tests; the 95 `BothBackends` ones pass on Java, and on .NET the 168 are 76 red on `501`, 41 on
-`NotImplementedException: B3`, 29 on `B6` and 22 green (D19). Next: B2; every task runs one after another. 028 was
-filed and green, so the precondition is met; where its facts contradicted a block here, D9–D14 record it. Built and
-unverified: no test has yet got a .NET read or write of the 12 new entities past the `501`, so B1's `LTree`,
-`NpgsqlTsVector` and `jsonb` mappings are proven by column type only; no member of `DocumentationBinding` or
-`IntegrationBinding` has been reached, and no .NET code has opened a secret the harness sealed. The Java backend at
-`1564e33d` and its tests are the specification. No task here edits it.
+**Status:** B1, Q1, Q2, Q3 and B2 landed (2026-12-19). B2: the seven page operations are built and green on .NET
+(`DocPageEndpointTests` 93 of 93 in its filter, `Traceability` 4 of 4); of `ImageBlocks` 2 of 6 pass and of
+`PlanDocumentEndpointTests` 10 of 32, the rest on routes B5 and B4 port. Next: B3; every task runs one after another.
+028 was filed and green, so the precondition is met; where its facts contradicted a block here, D9–D14 record it. Built
+and unverified: no .NET code has read or written a row of the `integration` entities, no member of `IntegrationBinding`
+has been reached, and no .NET code has opened a secret the harness sealed; a page's attachments have not been read
+through .NET with a file on it (B5). The Java backend at `1564e33d` and its tests are the specification. No task here
+edits it.
 
 **Mode:** EXISTING — the Java backend is the behaviour authority (025 §2).
 
@@ -386,6 +385,19 @@ block, refusals, SQL-seeded reads and deletes. Reading 2, **chosen**: channel cr
 patch, identity connect and rotate, and an issue replay answered from a seeded ledger row also call nothing, and they
 are the only HTTP proof of `201`/`200`/`409`, `Location` and that a write echoes no credential. All pass on Java.
 
+**D22 — One `lock_version` step per page write (B2, 2026-12-19).** Reading 1: repeat whatever Hibernate's flush order
+gives `doc_page.lock_version` on an edit that also writes a version. Reading 2, **chosen**: the .NET write bumps it
+once, as the other ported modules do. A client sends back the value it was served, so the step is not part of the
+contract; Java's step on such an edit was not observed.
+
+**D23 — `doc_page.path` is bound by its type, not by `CAST` (B2, 2026-12-19).** Reading 1: the B2 block, bind it as
+`CAST(@p AS ltree)`. Reading 2, **chosen**: EF maps the column to `LTree` (B1) and Npgsql sends it typed, so no
+hand-written insert exists to cast in. Proven by `DocPageEndpointTests` creating root and child pages.
+
+**D24 — `countBlocksReferencing` is B5's (B2, 2026-12-19).** Reading 1: the B2 block, port `DocBlockRepository#count*`.
+Reading 2, **chosen**: only `countLinksTargeting` has a caller among B2's operations. The other count is read by the
+attachment delete alone, so B5 ports it with that operation and its test.
+
 ## Open questions
 
 None.
@@ -631,6 +643,25 @@ over the files B2 touched, `uv run scripts/dotnet-port/check.py`. Do not run the
   wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
 - **Not in B2:** the link writes (B4); attachment upload (B5).
 
+**As built (2026-12-19):**
+- `Tcms.Documentation`: `ProjectScope`, `CatalogueFacts`, `BlockLinks`/`PageLinks`, `PageAttachments`,
+  `DocReviewSubjects`, `DocReviewImpact`, the behaviour of `DocPage`, `DocBlock` and `DocPageVersion`, and `Pages/`
+  (`DocPageEndpoints`, `DocPageService`, `DocPageWriteService`, `PageContent`, `PageVersions`). `TcmsApp` maps
+  `MapDocPageEndpoints()`; `DocumentationBinding` resolves the documentation `IReviewImpactSource`. Not split: there is
+  no B2b.
+- An edit saves the page row before it adds a version, in one transaction, so a concurrent edit answers the stale 409
+  and never collides on `uq_doc_page_version`. A block whose content did not change is not rewritten: `jsonb` reads back
+  re-spaced, and each rewrite would rebuild the page's search vector (`BlockContent.Over`).
+- Gate: build 0 warnings, format clean, `Documentation.UnitTests` 103, `Server.UnitTests` 59, `ArchitectureTests` 38,
+  the filtered `DocPageEndpointTests` 93; the seven `Awaits-029` tests, `Traceability` and `Depth` 22 of 22 in one run;
+  `check.py` ok. Branch coverage over the touched files 89.2% (307 of 344), line 95.7%.
+- Run outside the gate: `PlanDocumentEndpointTests` 10 pass and 22 fail on the `501` of the plan-document routes;
+  `ImageBlocks` 2 pass, 4 fail until B5; the four other `Verifies_*` time out at three minutes each until B4.
+- No test reaches `PUT .../status` with an unknown word or on a missing page, or a write that loses a race
+  (idempotency key, `lock_version` at save). `PageAttachments` with a file on the page is first covered by B5.
+- Signals: spans `documentation.page.save` (create and edit) and `documentation.page.search` (with `hits`), counter
+  `tcms.documentation.page.saved`. No new log, configuration key or migration.
+
 ### B3 — Tracker bindings, identities and issues; credentials and the outbound guard
 
 **Stack:** `be` · **Agent:** `be-dotnet`
@@ -864,77 +895,9 @@ project with the one before it.
 | B6 | `be` | `be-dotnet` | B5 | — | ~145k |
 | G1 | `be` | `be-dotnet` | B6 | — | ~120k |
 
-Landed: B1 (2026-12-19), Q1 (2026-12-19), Q2 (2026-12-19), Q3 (2026-12-19). Every prompt below is live.
+Landed: B1 (2026-12-19), Q1 (2026-12-19), Q2 (2026-12-19), Q3 (2026-12-19), B2 (2026-12-19). Every prompt below is live.
 
 ---
-
-### B2 — Documentation pages, blocks, versions, search, and documents under review (be-dotnet, be)
-
-````
-Depends on: Q3
-Agent: be-dotnet · Stack: be
-
-You are `be-dotnet`. Task B2 of docs/plans/029-dotnet-port-documentation-and-integrations.md: documentation pages
-— the space, the tree, blocks with stable ids, versions, status, search — and documents as review subjects.
-
-Read, in this order:
-1. CLAUDE.md ("Tenancy", "Working agreement"), then docs/agent-context/be-dotnet.md.
-2. .claude/rules/be-dotnet/dotnet-persistence.md and dotnet-api.md.
-3. The plan: §3 (the ports and events tables), §4 (B2's signals), §5, D6, D10, D11, task B1's As built, task B2,
-   Q1's As built (which formerly Awaits-029 tests are B2's), and "Close-out — every task". Then
-   backend-dotnet/src/Tcms.Execution/ProjectScope.cs.
-4. Q1's tests in tests/Tcms.IntegrationTests/Documentation/DocPageEndpointTests*.cs and Harness/DocumentationBinding
-   (bind `DraftDocPagesAsync(host, companyId, projectId, ct)`).
-5. The Java, as you port each: backend/src/main/java/com/tcms/documentation/DocPageController (tree, create,
-   search, page, edit, delete, status — not link/unlink/relabel), DocPageService, DocPageWriteService,
-   PageContent, PageVersions, BlockLinks, CatalogueFacts, PageAttachments, DocPage, DocBlock, DocPageVersion,
-   DocSpace, DocLink (read side), DocPageRepository, DocBlockRepository, DocPageVersionRepository,
-   DocSpaceRepository, DocLinkRepository, DocReviewSubjects, DocReviewImpact, the Doc* views, inputs and enums,
-   BlockContent, DocBlockTypeConverter.
-
-Deliverable: DocPageEndpointTests pass on .NET; the nested Traceability (B4) and ImageBlocks (B5) groups are outside
-your filter. Traceability and PlanDocumentEndpointTests+Depth need only your operations, so expect both green (D15);
-the rest of PlanDocumentEndpointTests stays red on 501. The formerly Awaits-029 tests Q1 assigned to B2 pass. Seven operations are ported and off
-the stub table: GET|POST /projects/{projectId}/doc-pages, GET /doc-pages/search, GET|PATCH|DELETE
-/doc-pages/{pageId}, PUT /doc-pages/{pageId}/status. The page read carries its blocks' links and coverage and its
-attachments. DocReviewSubjects and DocReviewImpact join the Tcms.Project directories; Harness/DocumentationBinding
-is bound. DOC_LINKS_CHANGED is recorded (coalesced) as the Java does. Spans documentation.page.save,
-documentation.page.search; metric tcms.documentation.page.saved ({page}; outcome = created|edited|refused).
-Tcms.Documentation.UnitTests covers PageContent's rules.
-
-Traps:
-- PageContent's identity rule ports exactly. An id on the page is rewritten in place. An absent id is a new block.
-  An id not on the page is a 400. An omitted block is deleted. Position is array order and is never read from the
-  payload.
-- Search is D6: the SQL text from DocPageRepository.java:171, then load by id and re-impose its order.
-  CatalogueFacts and DocBlockRepository#count* are native: FromSql/SqlQuery with the SQL kept and the Java file:line
-  in a comment. doc_page.path binds as CAST(@p AS ltree).
-- The gate is an internal Tcms.Documentation/ProjectScope.cs over IProjectAccess that you create, not
-  RequirePermission (D10): a read on an unreachable project is a bodiless 404; a 403 names the action, never the key.
-- Idempotency-Key on create: declare `const int MaxIdempotencyKey = 200;` in the write service, spelled exactly so
-  (D11; Tcms.Server.UnitTests/IdempotencyKeyCapTests reads the source).
-- The entities are scaffolded (B1): DocPage.Path is EF's LTree, SearchVector is trigger-maintained (never set it),
-  block content and version snapshots are `string` over jsonb, DocPage.LockVersion is the token and you bump it by
-  hand. No test has yet read or written a row of them: prove the LTree round trip early.
-- AddTcmsDocumentation() is the registration (D9); unit tests go through DocumentationServices.Build().
-- If this task runs over ~150k, split out search and versions (DocPageRepository#search, PageVersions, the
-  Searching group) as B2b: write its block and prompt, and record it.
-- The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the
-  gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
-  wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
-
-Gate (own tests): from backend-dotnet/, `dotnet build Tcms.slnx`, `dotnet format Tcms.slnx --verify-no-changes`,
-`dotnet test tests/Tcms.Documentation.UnitTests`, `dotnet test tests/Tcms.Server.UnitTests`, `dotnet test tests/Tcms.IntegrationTests --filter
-"FullyQualifiedName~DocPageEndpointTests&FullyQualifiedName!~Traceability&FullyQualifiedName!~ImageBlocks"`, the
-formerly Awaits-029 tests Q1 assigned to B2 (by name), `dotnet test tests/Tcms.ArchitectureTests`, the coverage
-floor (plan 025 §4's reportgenerator command) over the files B2 touched minus scaffolded Persistence/ mappings,
-from the repo root `uv run scripts/dotnet-port/check.py`. Do not run the unfiltered suite.
-
-Not in B2: the link writes (B4); attachment upload (B5).
-
-Commit: `feat(dotnet): documentation pages, search and document reviews (029 B2)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### B3 — Tracker bindings, identities and issues; credentials and the outbound guard (be-dotnet, be)
 
@@ -1063,6 +1026,12 @@ Traps:
 - PUT /plans/{planId}/document's two 409s carry `pageId` / `planId` beside `detail`, as PlanDocumentController sends
   them; openapi.yaml declares neither and no test holds them (D16).
 - Gate through B2's Tcms.Documentation/ProjectScope, not RequirePermission (D10).
+- From B2: the page code is in `src/Tcms.Documentation/Pages/` (`DocPageWriteService` holds the gate, the audit row
+  `doc_page` and the create). The plan document needs a create under a subject, adopt and release: add them there, with
+  `DocPage`'s subject behaviour in `Persistence/DocPage.Behaviour.cs`. `DocLink` has no behaviour yet. `CatalogueFacts`,
+  `BlockLinks`, `PageLinks`, `LinkSourceTypes` and `LinkRelationships` (only `Verifies` so far) are in the module root;
+  `CatalogueFacts.find` is not ported. The link create, unlink and relabel routes join `Pages/DocPageEndpoints.cs`, which has
+  the `Refusal` switch.
 - The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the
   gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
   wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
@@ -1127,6 +1096,10 @@ Traps:
   ReadFormAsync puts it in `form.Files`, not in the form fields. A part with an empty filename, as the Java test sent,
   is a form field: read both.
 - Gate through B2's Tcms.Documentation/ProjectScope, not RequirePermission (D10).
+- From B2: `Tcms.Documentation.PageAttachments.ForPageAsync` already serves a page's files and builds their content
+  url; reuse it, and read uploaders through `Tcms.Project.IPeopleDirectory` as it does (it is what `ArtifactPeople`
+  does; give that ledger row its disposition). Port `DocBlockRepository#countBlocksReferencing` with the attachment
+  delete, SQL kept (D24). `ProjectScope` and `FieldErrors` are in the module root.
 - The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the
   gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
   wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.

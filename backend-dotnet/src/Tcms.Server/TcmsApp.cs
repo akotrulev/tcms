@@ -4,6 +4,7 @@ using Tcms.Auth.Ldap;
 using Tcms.Auth.Social;
 using Tcms.Auth.Sso;
 using Tcms.Documentation;
+using Tcms.Documentation.Pages;
 using Tcms.Execution.Ingestion;
 using Tcms.Execution.Mappings;
 using Tcms.Execution;
@@ -114,6 +115,7 @@ public static class TcmsApp
             .MapRunScheduleEndpoints()
             .MapDefectLinkEndpoints()
             .MapConfigurationEndpoints()
+            .MapDocPageEndpoints()
             .MapContractStubs(await ContractDocument.LoadEmbeddedAsync(cancellationToken));
         return app;
     }

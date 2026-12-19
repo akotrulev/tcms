@@ -3,7 +3,9 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
+using NSubstitute;
 using Tcms.Http;
+using Tcms.Project;
 using Tcms.Tenancy;
 using Tcms.Tenancy.Persistence;
 
@@ -11,7 +13,7 @@ namespace Tcms.Documentation.UnitTests;
 
 /// <summary>
 /// <see cref="DocumentationServiceCollectionExtensions.AddTcmsDocumentation"/> as the host wires it: beside <c>AddTcmsTenancy()</c> and the
-/// <c>AddTcmsHttp()</c> seams it expects, over a connection string nothing opens.
+/// <c>AddTcmsHttp()</c> seams and the two Identity ports it expects, over a connection string nothing opens.
 /// </summary>
 internal static class DocumentationServices
 {
@@ -25,6 +27,8 @@ internal static class DocumentationServices
         services.AddSingleton(TimeProvider.System);
         services.AddSingleton<IIdGenerator>(new UuidV7IdGenerator(TimeProvider.System));
         services.AddTcmsTenancy();
+        services.AddScoped(_ => Substitute.For<IProjectAccess>());
+        services.AddScoped(_ => Substitute.For<IPeopleDirectory>());
         services.AddTcmsDocumentation();
         return services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true });
     }

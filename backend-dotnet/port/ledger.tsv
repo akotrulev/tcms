@@ -268,8 +268,8 @@ com.tcms.documentation.ArtifactWriteService.Outcome.Updated	documentation	pendin
 com.tcms.documentation.ArtifactWriteService.Outcome.Unchangeable	documentation	pending		
 com.tcms.documentation.ArtifactWriteService.Outcome.Undeletable	documentation	pending		
 com.tcms.documentation.ArtifactWriteService.Outcome.Deleted	documentation	pending		
-com.tcms.documentation.BlockContent	documentation	pending		
-com.tcms.documentation.BlockCoverageView	documentation	pending		
+com.tcms.documentation.BlockContent	documentation	ported	Tcms.Documentation.Pages.BlockContent	(029 B2)
+com.tcms.documentation.BlockCoverageView	documentation	generated	Tcms.Http.Contract.Coverage	(029 B2)
 com.tcms.documentation.BlockLinkInput	documentation	generated	Tcms.Http.Contract.BlockLinkInput	
 com.tcms.documentation.BlockLinkService	documentation	pending		
 com.tcms.documentation.BlockLinkService.Outcome	documentation	pending		
@@ -280,19 +280,19 @@ com.tcms.documentation.BlockLinkService.Outcome.Created	documentation	pending
 com.tcms.documentation.BlockLinkService.Outcome.Existing	documentation	pending		
 com.tcms.documentation.BlockLinkService.Outcome.Deleted	documentation	pending		
 com.tcms.documentation.BlockLinkService.Outcome.Relabelled	documentation	pending		
-com.tcms.documentation.BlockLinkView	documentation	pending		
-com.tcms.documentation.BlockLinks	documentation	pending		
-com.tcms.documentation.BlockLinks.PageLinks	documentation	pending		
-com.tcms.documentation.CatalogueFacts	documentation	pending		
-com.tcms.documentation.CatalogueFacts.CatalogueRef	documentation	pending		
+com.tcms.documentation.BlockLinkView	documentation	generated	Tcms.Http.Contract.BlockLink	(029 B2)
+com.tcms.documentation.BlockLinks	documentation	ported	Tcms.Documentation.BlockLinks	(029 B2)
+com.tcms.documentation.BlockLinks.PageLinks	documentation	ported	Tcms.Documentation.PageLinks	(029 B2)
+com.tcms.documentation.CatalogueFacts	documentation	ported	Tcms.Documentation.CatalogueFacts	(029 B2)
+com.tcms.documentation.CatalogueFacts.CatalogueRef	documentation	ported	Tcms.Documentation.CatalogueRef	(029 B2)
 com.tcms.documentation.DocBlock	documentation	scaffolded	Tcms.Documentation.Persistence.DocBlock	
 com.tcms.documentation.DocBlockInput	documentation	generated	Tcms.Http.Contract.DocBlockInput	
-com.tcms.documentation.DocBlockRepository	documentation	pending		
-com.tcms.documentation.DocBlockType	documentation	pending		
-com.tcms.documentation.DocBlockTypeConverter	documentation	pending		
-com.tcms.documentation.DocBlockView	documentation	pending		
+com.tcms.documentation.DocBlockRepository	documentation	pending		029 B2 ported findForPage and countLinksTargeting; countBlocksReferencing is B5
+com.tcms.documentation.DocBlockType	documentation	ported	Tcms.Documentation.Pages.BlockTypes	(029 B2)
+com.tcms.documentation.DocBlockTypeConverter	documentation	dropped		the column is the wire spelling; BlockTypes.Parse reads it
+com.tcms.documentation.DocBlockView	documentation	generated	Tcms.Http.Contract.DocBlock	(029 B2)
 com.tcms.documentation.DocLink	documentation	scaffolded	Tcms.Documentation.Persistence.DocLink	
-com.tcms.documentation.DocLinkRepository	documentation	pending		
+com.tcms.documentation.DocLinkRepository	documentation	pending		029 B2 ported findForPage in BlockLinks; the other three queries are B4
 com.tcms.documentation.DocPage	documentation	scaffolded	Tcms.Documentation.Persistence.DocPage	
 com.tcms.documentation.DocPageAttachmentController	documentation	pending		
 com.tcms.documentation.DocPageAttachmentService	documentation	pending		
@@ -304,33 +304,33 @@ com.tcms.documentation.DocPageAttachmentService.Outcome.Attached	documentation	p
 com.tcms.documentation.DocPageAttachmentService.Outcome.Deleted	documentation	pending		
 com.tcms.documentation.DocPageAttachmentService.Outcome.InUse	documentation	pending		
 com.tcms.documentation.DocPageAttachmentService.Download	documentation	pending		
-com.tcms.documentation.DocPageAttachmentView	documentation	pending		
-com.tcms.documentation.DocPageController	documentation	pending		
+com.tcms.documentation.DocPageAttachmentView	documentation	generated	Tcms.Http.Contract.Attachment	(029 B2)
+com.tcms.documentation.DocPageController	documentation	pending		029 B2 ported the seven page operations to Pages.DocPageEndpoints; link, relabel and unlink are B4
 com.tcms.documentation.DocPageInput	documentation	generated	Tcms.Http.Contract.DocPageInput	
-com.tcms.documentation.DocPageRepository	documentation	pending		
-com.tcms.documentation.DocPageSearchHitView	documentation	pending		
-com.tcms.documentation.DocPageService	documentation	pending		
-com.tcms.documentation.DocPageStatus	documentation	pending		
+com.tcms.documentation.DocPageRepository	documentation	pending		029 B2 ported the page reads and search; findLiveForSubject is B4
+com.tcms.documentation.DocPageSearchHitView	documentation	generated	Tcms.Http.Contract.DocPageSearchHit	(029 B2)
+com.tcms.documentation.DocPageService	documentation	ported	Tcms.Documentation.Pages.DocPageService	(029 B2)
+com.tcms.documentation.DocPageStatus	documentation	ported	Tcms.Documentation.Persistence.DocPageStatuses	(029 B2)
 com.tcms.documentation.DocPageStatusInput	documentation	generated	Tcms.Http.Contract.DocPageStatusInput	
-com.tcms.documentation.DocPageSummaryView	documentation	pending		
+com.tcms.documentation.DocPageSummaryView	documentation	generated	Tcms.Http.Contract.DocPageSummary	(029 B2)
 com.tcms.documentation.DocPageVersion	documentation	scaffolded	Tcms.Documentation.Persistence.DocPageVersion	
-com.tcms.documentation.DocPageVersionRepository	documentation	pending		
-com.tcms.documentation.DocPageView	documentation	pending		
-com.tcms.documentation.DocPageWriteService	documentation	pending		
-com.tcms.documentation.DocPageWriteService.Outcome	documentation	pending		
-com.tcms.documentation.DocPageWriteService.Outcome.NotFound	documentation	pending		
-com.tcms.documentation.DocPageWriteService.Outcome.Forbidden	documentation	pending		
-com.tcms.documentation.DocPageWriteService.Outcome.Invalid	documentation	pending		
-com.tcms.documentation.DocPageWriteService.Outcome.Stale	documentation	pending		
-com.tcms.documentation.DocPageWriteService.Outcome.WouldBreak	documentation	pending		
-com.tcms.documentation.DocPageWriteService.Outcome.Created	documentation	pending		
-com.tcms.documentation.DocPageWriteService.Outcome.Replayed	documentation	pending		
-com.tcms.documentation.DocPageWriteService.Outcome.Updated	documentation	pending		
-com.tcms.documentation.DocPageWriteService.Outcome.Deleted	documentation	pending		
-com.tcms.documentation.DocReviewImpact	documentation	pending		
-com.tcms.documentation.DocReviewSubjects	documentation	pending		
+com.tcms.documentation.DocPageVersionRepository	documentation	dropped		Spring Data interface; its one query is LINQ in PageVersions
+com.tcms.documentation.DocPageView	documentation	generated	Tcms.Http.Contract.DocPage	(029 B2)
+com.tcms.documentation.DocPageWriteService	documentation	ported	Tcms.Documentation.Pages.DocPageWriteService	(029 B2)
+com.tcms.documentation.DocPageWriteService.Outcome	documentation	ported	Tcms.Documentation.Pages.DocPageWrite	(029 B2)
+com.tcms.documentation.DocPageWriteService.Outcome.NotFound	documentation	ported	Tcms.Documentation.Pages.DocPageWrite.NotFound	(029 B2)
+com.tcms.documentation.DocPageWriteService.Outcome.Forbidden	documentation	ported	Tcms.Documentation.Pages.DocPageWrite.Forbidden	(029 B2)
+com.tcms.documentation.DocPageWriteService.Outcome.Invalid	documentation	ported	Tcms.Documentation.Pages.DocPageWrite.Invalid	(029 B2)
+com.tcms.documentation.DocPageWriteService.Outcome.Stale	documentation	ported	Tcms.Documentation.Pages.DocPageWrite.Stale	(029 B2)
+com.tcms.documentation.DocPageWriteService.Outcome.WouldBreak	documentation	ported	Tcms.Documentation.Pages.DocPageWrite.WouldBreak	(029 B2)
+com.tcms.documentation.DocPageWriteService.Outcome.Created	documentation	ported	Tcms.Documentation.Pages.DocPageWrite.Created	(029 B2)
+com.tcms.documentation.DocPageWriteService.Outcome.Replayed	documentation	ported	Tcms.Documentation.Pages.DocPageWrite.Replayed	(029 B2)
+com.tcms.documentation.DocPageWriteService.Outcome.Updated	documentation	ported	Tcms.Documentation.Pages.DocPageWrite.Updated	(029 B2)
+com.tcms.documentation.DocPageWriteService.Outcome.Deleted	documentation	ported	Tcms.Documentation.Pages.DocPageWrite.Deleted	(029 B2)
+com.tcms.documentation.DocReviewImpact	documentation	ported	Tcms.Documentation.DocReviewImpact	(029 B2)
+com.tcms.documentation.DocReviewSubjects	documentation	ported	Tcms.Documentation.DocReviewSubjects	(029 B2)
 com.tcms.documentation.DocSpace	documentation	scaffolded	Tcms.Documentation.Persistence.DocSpace	
-com.tcms.documentation.DocSpaceRepository	documentation	pending		
+com.tcms.documentation.DocSpaceRepository	documentation	dropped		Spring Data interface; requireForProject is DocPageWriteService.SpaceOfAsync
 com.tcms.documentation.DocSubject	documentation	pending		
 com.tcms.documentation.DocSubjectType	documentation	pending		
 com.tcms.documentation.ExternalLinkController	documentation	pending		
@@ -359,18 +359,18 @@ com.tcms.documentation.IssueLinkView	documentation	pending
 com.tcms.documentation.LinkAcceptedProposal	documentation	pending		
 com.tcms.documentation.LinkRelabelInput	documentation	generated	Tcms.Http.Contract.LinkRelabelInput	
 com.tcms.documentation.LinkRelationship	documentation	pending		
-com.tcms.documentation.LinkSourceType	documentation	pending		
-com.tcms.documentation.PageAttachments	documentation	pending		
-com.tcms.documentation.PageContent	documentation	pending		
-com.tcms.documentation.PageContent.Outcome	documentation	pending		
-com.tcms.documentation.PageContent.Outcome.Invalid	documentation	pending		
-com.tcms.documentation.PageContent.Outcome.Valid	documentation	pending		
-com.tcms.documentation.PageContent.Reconciliation	documentation	pending		
-com.tcms.documentation.PageContent.Reconciliation.Rewrite	documentation	pending		
-com.tcms.documentation.PageContent.Reconciliation.Addition	documentation	pending		
-com.tcms.documentation.PageVersions	documentation	pending		
-com.tcms.documentation.PageVersions.Snapshot	documentation	pending		
-com.tcms.documentation.PageVersions.SnapshotBlock	documentation	pending		
+com.tcms.documentation.LinkSourceType	documentation	ported	Tcms.Documentation.LinkSourceTypes	(029 B2)
+com.tcms.documentation.PageAttachments	documentation	ported	Tcms.Documentation.PageAttachments	(029 B2)
+com.tcms.documentation.PageContent	documentation	ported	Tcms.Documentation.Pages.PageContent	(029 B2)
+com.tcms.documentation.PageContent.Outcome	documentation	ported	Tcms.Documentation.Pages.PageCheck	(029 B2)
+com.tcms.documentation.PageContent.Outcome.Invalid	documentation	ported	Tcms.Documentation.Pages.PageCheck.Invalid	(029 B2)
+com.tcms.documentation.PageContent.Outcome.Valid	documentation	ported	Tcms.Documentation.Pages.PageCheck.Valid	(029 B2)
+com.tcms.documentation.PageContent.Reconciliation	documentation	ported	Tcms.Documentation.Pages.PageContent.Reconciliation	(029 B2)
+com.tcms.documentation.PageContent.Reconciliation.Rewrite	documentation	ported	Tcms.Documentation.Pages.PageContent.Rewrite	(029 B2)
+com.tcms.documentation.PageContent.Reconciliation.Addition	documentation	ported	Tcms.Documentation.Pages.PageContent.Addition	(029 B2)
+com.tcms.documentation.PageVersions	documentation	ported	Tcms.Documentation.Pages.PageVersions	(029 B2)
+com.tcms.documentation.PageVersions.Snapshot	documentation	ported	Tcms.Documentation.Pages.PageSnapshot	(029 B2)
+com.tcms.documentation.PageVersions.SnapshotBlock	documentation	ported	Tcms.Documentation.Pages.PageSnapshot	(029 B2)
 com.tcms.documentation.PlanDocumentController	documentation	pending		
 com.tcms.documentation.PlanDocumentLinkInput	documentation	generated	Tcms.Http.Contract.PlanDocumentLinkInput	
 com.tcms.documentation.PlanDocumentService	documentation	pending		
