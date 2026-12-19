@@ -71,6 +71,13 @@ public sealed partial class Issue
         LockVersion++;
     }
 
+    /// <summary>A backlog placement: no actor and no <c>updated_at</c>, because reordering is not an edit to the issue.</summary>
+    internal void RankAt(decimal rank)
+    {
+        Rank = rank;
+        LockVersion++;
+    }
+
     internal void SoftDelete(Guid actorId, DateTimeOffset now)
     {
         DeletedAt = now.UtcDateTime;

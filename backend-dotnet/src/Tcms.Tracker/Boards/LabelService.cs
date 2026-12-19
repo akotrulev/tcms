@@ -143,5 +143,5 @@ internal sealed class LabelService(
             .OrderBy(label => label.Name).ThenBy(label => label.Id)
             .ToListAsync(cancellationToken);
 
-    private static Label View(IssueLabelRow label) => new(label.Color, label.Id, label.Name);
+    internal static Label View(IssueLabelRow label) => new(label.Color, label.Id, label.Name);
 }

@@ -23,4 +23,7 @@ public abstract record BoardMoveOutcome
     public sealed record CloseRefused(string Detail) : BoardMoveOutcome;
 
     public sealed record Moved(CardMoveResult Result) : BoardMoveOutcome;
+
+    /// <summary>Another write landed on the issue between the read and the save.</summary>
+    public sealed record Stale : BoardMoveOutcome;
 }

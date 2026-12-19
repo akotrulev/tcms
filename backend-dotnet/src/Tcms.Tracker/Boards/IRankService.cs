@@ -18,4 +18,7 @@ public abstract record RankOutcome
     public sealed record Invalid(IReadOnlyDictionary<string, IReadOnlyList<string>> Errors) : RankOutcome;
 
     public sealed record Placed(RankResult Result) : RankOutcome;
+
+    /// <summary>Another write landed on the issue between the read and the save.</summary>
+    public sealed record Stale : RankOutcome;
 }

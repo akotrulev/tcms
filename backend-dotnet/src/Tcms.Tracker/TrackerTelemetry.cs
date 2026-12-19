@@ -30,6 +30,12 @@ internal static class TrackerTelemetry
     /// <summary>One board create, update or delete, from the gate to the commit; tagged with its operation and outcome.</summary>
     public const string BoardWriteSpan = "tracker.board.write";
 
+    /// <summary>One card dropped into a column, from the lookup to the answer; tagged with its outcome.</summary>
+    public const string BoardMoveSpan = "tracker.board.move";
+
+    /// <summary>One backlog placement, from the gate to the commit; tagged with its outcome.</summary>
+    public const string IssueRankSpan = "tracker.issue.rank";
+
     public const string OperationTag = "operation";
 
     public const string LevelTag = "level";
@@ -48,4 +54,11 @@ internal static class TrackerTelemetry
     /// </summary>
     public static readonly Counter<long> Transitions = Module.Meter.CreateCounter<long>(
         "tcms.tracker.transitions", "{transition}", "Issue status moves.");
+
+    /// <summary>
+    /// Cards dropped onto a column that changed the issue's status or were refused by the workflow, by <c>outcome</c>. A drop onto
+    /// the column the card is in already writes nothing and is not counted.
+    /// </summary>
+    public static readonly Counter<long> BoardMoves = Module.Meter.CreateCounter<long>(
+        "tcms.tracker.board.moves", "{move}", "Board card moves.");
 }

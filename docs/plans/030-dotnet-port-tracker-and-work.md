@@ -14,11 +14,13 @@ removed), Q2 (123 board, label, card, rank and release tests; eleven tracker ser
 stubs), Q3 (29 import tests over a fake source and 64 work-board tests; `IImportSource` and `IImportReaper` declared
 with `Pending` stubs), B2 (issue create, read, list, update, delete and search on .NET), B3 (workflow, transitions,
 comments, watchers, doc links, the issue fact and the agent context, with their two outbox handlers; Q1's bound classes
-green but for the two board-reading tests, D17), B4 (board configuration, the status claim, coverage and labels; its
-branch coverage is 77.7%, under the floor, D26). **Next:** B5. **Built and unverified:** the `backend-dotnet` image has
-not been built with the two new projects; Q2's card, move, rank and release tests have not run past their first stubbed
-service, nor Q3's import tests past their first `501` or the reaper stub; B2's existing-keys query has no caller yet and
-its lost-race branches no test; no standing test dispatches B3's two events, or drives label list, rename or delete.
+green, D17's board-card test since B5), B4 (board configuration, the status claim, coverage and labels; its branch
+coverage was 77.7%, under the floor, D26), B5 (board cards, card moves, the backlog and ranks; Q2's three bound classes
+green; 83.2% of branches over its files; 86 of 310 operations still on the stub). **Next:** B6. **Built and
+unverified:** the `backend-dotnet` image has not been built with the two new projects; Q2's release tests have not run
+past their first stubbed service, nor Q3's import tests past their first `501` or the reaper stub; B2's existing-keys
+query has no caller yet and its lost-race branches no test; no standing test dispatches B3's two events, drives label
+list, rename or delete, or a card move or rank that loses a race; B5's spans and counter were not read in a collector.
 Plan 029 is filed; D9–D15 carry its facts into the prompt blocks. The Java backend at `1564e33d` and its tests are the
 specification. No task here edits it.
 
@@ -475,6 +477,14 @@ every `PATCH`, before the columns are rewritten, so two writers of one board col
 also declares list, update and delete, which Q2 did not need, so the five label routes take one seam. (3) The importer's
 `importLabels` and `importAssignment` are not ported: their only caller is B8's writer.
 
+**D28 — Where B5 differs from the Java, from Q2's declarations or from this plan (B5, 2026-12-19).** (1)
+`BoardMoveOutcome` and `RankOutcome` have a `Stale` arm: a move or placement that loses a `lock_version` race answers
+`409`. The Java has no such arm and no handler on either route. (2) `tcms.tracker.board.moves` counts §4's four outcomes
+only: a drop onto the column that already claims the issue's status, and a lost race, add nothing. (3) A card's
+`linkedCases` needs the release package's `LinkedCaseFacts` and `ReleaseFacts.casesOf` and `lastResultsOf`, so B5
+ported them; this plan gave them to B6, which now adds the other two queries to `ReleaseFacts`. (4) A card's labels are
+listed by name; the Java lists them in whatever order its assignment query returns.
+
 ## Open questions
 
 None.
@@ -858,6 +868,21 @@ scripts/dotnet-port/check.py`. Do not run the unfiltered suite.
   gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
   wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
 - **Not in B5:** releases (B6).
+- **As built (2026-12-19):** the four operations are mapped by `BoardCardEndpoints`, `BacklogEndpoints` and
+  `RankEndpoints` and off the stub table (86 of 310 stubbed, 224 ported). Under `src/Tcms.Tracker/Boards/`:
+  `BoardCardService`, `BoardMoveService`, `RankService`, the pure `ProjectCards` (read by `ProjectCardsReader`),
+  `BoardLanes`, `BoardScope`, `RankRules` and `BoardFilters`. New elsewhere: `Releases/ReleaseFacts` (two of its four
+  queries) and `LinkedCaseFacts`, `Workflow/TransitionRefusals` (the three `409` sentences, shared with the transition
+  route), `IssueViews.MovesOffered` and `RefOf`, `IssueEndpoints.LevelNamed` and `UnknownLevel`, `Issue.RankAt`,
+  `VerificationLink.TestCase`. The three `Pending` stubs are deleted. Port ledger: 34 rows.
+  Proof: build 0 warnings, format clean, `Tcms.Tracker.UnitTests` 298, `ArchitectureTests` 52, `Server.UnitTests` 66,
+  B5's three bound classes with B2–B4's in one run 202/202 (`&Name!~DropDoneFromThePersonalBoardCard`, D17),
+  `Name~DropDoneFromTheBoardCard` 1/1, `check.py` ok. **Branch coverage 83.2% (353/424)** over the touched files;
+  `LabelService.cs` 7/20 (35%): create and put run, list, rename and delete do not.
+  A temporary probe, since removed, ran on .NET: the four routes' `400`, `403`, `404`, `409` and `401` answers, the
+  label, assignee, priority and release lanes, and a move and a rank that lost the version race.
+  **Unverified:** no standing test drives either lost race; the spans and the counter were not read in a collector;
+  Q2's classes were not re-run against Java; the image was not rebuilt.
 
 ### B6 — Releases, readiness, the roadmap and case verification
 
@@ -1089,67 +1114,9 @@ What runs together: nothing. Every task shares one solution and one build tree, 
 | B9 | `be` | `be-dotnet` | B8 | — | ~110k |
 | G1 | `be` | `be-dotnet` | B9 | — | ~120k |
 
-Landed: B1 (2026-12-19), Q1 (2026-12-19), Q2 (2026-12-19), Q3 (2026-12-19), B2 (2026-12-19), B3 (2026-12-19), B4 (2026-12-19). Every prompt below is live.
+Landed: B1 (2026-12-19), Q1 (2026-12-19), Q2 (2026-12-19), Q3 (2026-12-19), B2 (2026-12-19), B3 (2026-12-19), B4 (2026-12-19), B5 (2026-12-19). Every prompt below is live.
 
 ---
-
-### B5 — Cards, moves, the backlog and ranks (be-dotnet, be)
-
-````
-Depends on: B4
-Agent: be-dotnet · Stack: be
-
-You are `be-dotnet`. Task B5 of docs/plans/030-dotnet-port-tracker-and-work.md: board cards, card moves, the backlog
-and ranks.
-
-Read, in this order:
-1. CLAUDE.md, then docs/agent-context/be-dotnet.md.
-2. The plan: §3 (operations B5), §4 (B5's signals), §5, task B5, and "Close-out — every task". B4's As built.
-3. Q2's BoardCardServiceTests, BoardMoveServiceTests, RankServiceTests and the IBoardCardService, IBoardMoveService,
-   IRankService declarations.
-4. backend/src/main/resources/db/migration/V5__tracker_board.sql: the rank column and its midpoint function only.
-5. The Java, as you port each: backend/src/main/java/com/tcms/tracker/board/BoardCardService, BoardCardController,
-   BoardMoveService, RankService, RankController, BacklogController, BoardIssueCardView, BacklogRowView, the move,
-   rank and lane views.
-
-Deliverable: Q2's three bound classes pass on .NET. getBoardCards, moveBoardCard, getBacklog, rankIssue are ported and
-off the stub table. IBoardCardService, IBoardMoveService, IRankService are real. A move applies B3's transition rules
-through ITransitionService. Spans tracker.board.move, tracker.issue.rank; metric tcms.tracker.board.moves (outcome).
-
-Traps:
-- Gate through B2's ProjectScope, never RequirePermission (D10).
-- Q2 declared the three interfaces in src/Tcms.Tracker/Boards/ (BoardCardFilter beside IBoardCardService); delete their
-  Pending/ stubs. Its tests call them inside HostUnitOfWork's open transaction with the caller's userId: join it.
-- getBacklog refuses releaseId with unscheduled (400, errors.unscheduled): Q2's ReleaseEndpointTests assert it, and they
-  run first in B6's gate.
-- RankService#adjacentRank (:218) and #rebalance (:242) are native SQL kept verbatim; a midpoint insert never
-  rewrites its neighbours.
-- A move refuses what a transition refuses (NotAllowed, BlockingFromDone, CloseRefused) with the same sentences, by
-  calling the rule, never by copying it.
-- TransitionOutcome has a Stale arm (a lost lockVersion race, 409) that the Java lacks (D25): map it too.
-- A WIP breach is reported (WipBreachView), not refused.
-- B4 built the board reads to reuse, in src/Tcms.Tracker/Boards/: BoardReads (db.BoardsOfAsync, ColumnsOfAsync,
-  ClaimsOfAsync, WorkflowStatusesAsync) and BoardViews.SwimlaneOf. Labels are Persistence.IssueLabel and
-  IssueLabelAssignment.
-- BoardCardServiceTests' label tests are the first standing tests of B4's LabelService (D26): add
-  src/Tcms.Tracker/Boards/LabelService.cs to your coverage files and report its figure.
-- The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the
-  gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
-  wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
-
-Gate (own tests): from backend-dotnet/, `dotnet build Tcms.slnx`, `dotnet format Tcms.slnx --verify-no-changes`,
-`dotnet test tests/Tcms.Tracker.UnitTests`, `dotnet test tests/Tcms.IntegrationTests --filter
-"(FullyQualifiedName~BoardCardService|FullyQualifiedName~BoardMoveService|FullyQualifiedName~RankService)&TestCategory!~Awaits"`,
-B2–B4's integration filters (green), the coverage floor over the files B5 touched, `uv run
-scripts/dotnet-port/check.py`. Do not run the unfiltered suite.
-Where a filter takes in AgentCloseRefusalTests, add `&Name!~DropDoneFromThePersonalBoardCard` (D17). Q1's
-`--filter "Name~DropDoneFromTheBoardCard"` turns green here: run it with your gate.
-
-Not in B5: releases (B6).
-
-Commit: `feat(dotnet): board cards, moves, backlog and ranks (030 B5)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### B6 — Releases, readiness, the roadmap and case verification (be-dotnet, be)
 
@@ -1183,7 +1150,11 @@ Traps:
   create, publish): add get, update and delete. Delete their Pending/ stubs; the tests call them inside HostUnitOfWork's
   open transaction with the caller's userId: join it.
 - A second publish answers the stored releasedAt: the test moves it back a day between the two calls (D20).
-- ReadinessService (:377, :398, :422), ReleaseFacts (:170, :187, :205, :222), RoadmapService#epicsOf (:126),
+- B5 already ported part of the release package; reuse it, do not port it again (D28): src/Tcms.Tracker/Releases/
+  ReleaseFacts (CasesOfAsync :170 and LastResultsOfAsync :187, with CaseRef and LastResult; add only the :205 and :222
+  queries and their two records), LinkedCaseFacts (registered, with LinkedCases), Persistence.VerificationLink.TestCase,
+  and IssueViews.RefOf(release) for a ReleaseRef. Its ledger rows are done; ReleaseFacts' own row is still pending.
+- ReadinessService (:377, :398, :422), ReleaseFacts (:205, :222), RoadmapService#epicsOf (:126),
   VerificationService#issueRefsOf (:205) are native SQL kept verbatim with file:line (D8). ReleaseFacts reads
   execution_fact, which exists whether or not 031 has landed.
 - Scope added after creation reads issue_fact.release_assigned_at (B3's projection), never issue.updated_at.
@@ -1434,8 +1405,8 @@ Gate (this is the last runnable task, so it runs the whole set once more across 
 Traps:
 - The smoke also finds §4's spans by name in Tempo and one log line on the chosen trace in Loki. The abandoned
   outcome comes from ImportReaperTests' direct call; never shorten the job's committed 2-minute delay to produce it.
-- B4 ended at 77.7% branch coverage (D26): LabelService is the gap. Check its list, rename and delete in the
-  whole-plan figure; no acceptance test drives them, so report that to the user as a qa-api-dotnet gap if it stays.
+- B4 ended at 77.7% branch coverage (D26): LabelService is the gap, still 7/20 after B5. Check its list, rename and
+  delete in the whole-plan figure; no acceptance test drives them, so report that to the user as a qa-api-dotnet gap if it stays.
 - The fix loop: reproduce each failure with the narrowest filter, fix it, rerun only what failed, then the whole
   set once to close. A failure that moves between runs is an isolation defect fixed in the harness, never retried.
 - A Q test you believe wrong stays red as a dated D<n>; resolve it with the user, never by editing it.

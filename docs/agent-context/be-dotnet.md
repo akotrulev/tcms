@@ -2,7 +2,7 @@
 # be-dotnet — orientation cache
 
 **Last verified:** 2026-12-19
-**Baseline commit:** `bedd3559` (merge of 029) + 030 B1, Q1–Q3, B2 (`37cc3e4a`), B3 (`fdc8c19a`) and B4 (queue-committed after it). Plans 025–029 are filed under `docs/plans/implemented/`; 030 is running.
+**Baseline commit:** `bedd3559` (merge of 029) + 030 B1, Q1–Q3, B2 (`37cc3e4a`), B3 (`fdc8c19a`), B4 (`1e0dcfc6`) and B5 (queue-committed after it). Plans 025–029 are filed under `docs/plans/implemented/`; 030 is running.
 **Fingerprints (sha256, first 12):** `backend-dotnet/global.json` d0f5d4db736c ·
 `backend-dotnet/Directory.Build.props` dcd495929003 · `backend-dotnet/Directory.Packages.props` cca94558cdf8
 
@@ -365,6 +365,12 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   (`db.BoardsOfAsync`, `ColumnsOfAsync`, `ClaimsOfAsync`, `WorkflowStatusesAsync`). A board write saves the board row
   first (it is the lock), and columns are parked at negative positions before a reorder (`uq_board_column_position`).
   Span `tracker.board.write`. No `Pending` board-config, coverage or label stub remains.
+- Plan 030 B5, `src/Tcms.Tracker/Boards/`: `BoardCardService`, `BoardMoveService` (drops go through `ITransitionService`;
+  `Stale` = 409), `RankService` (two native queries; respace past scale 12). Card faces, filters, backlog and WIP
+  breaches are the pure `ProjectCards`, fed by `ProjectCardsReader` (ungated, per project); also pure `BoardLanes`,
+  `BoardScope`, `RankRules`, `BoardFilters`. Unit tests build a project's rows with `Boards/CardWorld`.
+  `Releases/ReleaseFacts` (cases and last results only; B6 adds the version queries) and `LinkedCaseFacts` exist.
+  Reuse `Workflow/TransitionRefusals`, `IssueViews.MovesOffered`/`RefOf`. No `Pending` card, move or rank stub remains.
 - `tools/Tcms.ContractGen` (console); `tools/Tcms.Scaffold` + `tools/scaffold.sh` (B4, below); tests: `Tcms.ContractGen.Tests`, `Tcms.ArchitectureTests`,
   `Tcms.Http.UnitTests`, `Tcms.Server.UnitTests`, `Tcms.Tenancy.UnitTests`, `Tcms.Storage.UnitTests` (B6).
 - `backend-dotnet/port/` and `scripts/dotnet-port/` belong to T1 (`tooling-engineer`).
@@ -535,6 +541,7 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   explicitly.
 
 ## Session log
+- 2026-12-19 · BUILD (030 B5) · board cards, moves, backlog, ranks (4 ops); 86 stubbed; 202 + 1 integration, 298 tracker unit; 83.2% branches (`LabelService` 7/20).
 - 2026-12-19 · BUILD (030 B4) · board configuration, status claim, coverage, labels (11 ops); 90 stubbed; 166 integration, 208 tracker unit; 77.7% branches (`LabelService` 0/20 until B5, plan D26).
 - 2026-12-19 · BUILD (030 B3) · workflow, transitions, comments, watchers, doc links, issue fact, agent context (9 ops, 2 handlers); 79/79 bound, 169 tracker unit; 84.9% branches.
 - 2026-12-19 · BUILD (030 B2) · issue CRUD and search (6 ops); 31/31 `IssueEndpointTests`, 121 tracker unit, 100 schema; 93.3% lines, 81.8% branches.

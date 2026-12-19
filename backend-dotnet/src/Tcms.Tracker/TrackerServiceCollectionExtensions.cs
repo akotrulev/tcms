@@ -18,7 +18,7 @@ public static class TrackerServiceCollectionExtensions
 {
     /// <summary>
     /// Adds the Java <c>tracker</c> module: its sixteen mappings on <c>TcmsDbContext</c>'s model, the services of issues, the
-    /// workflow and their two mirrors, of boards and labels, the mirrors' outbox handlers, and stand-ins for the services not
+    /// workflow and their two mirrors, of boards, cards, ranks and labels, the mirrors' outbox handlers, and stand-ins for the services not
     /// ported yet.
     /// </summary>
     public static IServiceCollection AddTcmsTracker(this IServiceCollection services)
@@ -44,9 +44,12 @@ public static class TrackerServiceCollectionExtensions
         services.AddScoped<IBoardConfigService>(provider => provider.GetRequiredService<BoardConfigService>());
         services.AddScoped<IBoardCoverageService, BoardCoverageService>();
         services.AddScoped<ILabelService, LabelService>();
-        services.TryAddScoped<IBoardCardService, PendingBoardCardService>();
-        services.TryAddScoped<IBoardMoveService, PendingBoardMoveService>();
-        services.TryAddScoped<IRankService, PendingRankService>();
+        services.AddScoped<ReleaseFacts>();
+        services.AddScoped<LinkedCaseFacts>();
+        services.AddScoped<ProjectCardsReader>();
+        services.AddScoped<IBoardCardService, BoardCardService>();
+        services.AddScoped<IBoardMoveService, BoardMoveService>();
+        services.AddScoped<IRankService, RankService>();
         services.TryAddScoped<IReleaseService, PendingReleaseService>();
         services.TryAddScoped<IReadinessService, PendingReadinessService>();
         services.TryAddScoped<IVerificationService, PendingVerificationService>();

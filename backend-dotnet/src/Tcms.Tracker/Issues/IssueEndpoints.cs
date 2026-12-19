@@ -31,17 +31,10 @@ public static class IssueEndpoints
     internal static async Task<IResult> ListAsync(
         [AsParameters] IssueListParameters query, HttpContext http, IssueService issues, CancellationToken cancellationToken)
     {
-        IssueLevel? level = query.Level?.Trim().ToUpperInvariant() switch
-        {
-            "EPIC" => IssueLevel.EPIC,
-            "STORY" => IssueLevel.STORY,
-            "TASK" => IssueLevel.TASK,
-            _ => null,
-        };
+        var level = LevelNamed(query.Level);
         if (level is null && query.Level is not null)
         {
-            return ProblemResults.BadRequest(FieldErrors.One(
-                "level", $"'{query.Level}' is not a level. Valid values: EPIC, STORY, TASK."));
+            return ProblemResults.BadRequest(UnknownLevel(query.Level));
         }
 
         var filter = new IssueFilter(
@@ -51,6 +44,18 @@ public static class IssueEndpoints
             ? Results.Ok(rows)
             : Results.NotFound();
     }
+
+    /// <summary>The level a query names, in any case; null for none and for an unknown one.</summary>
+    internal static IssueLevel? LevelNamed(string? level) => level?.Trim().ToUpperInvariant() switch
+    {
+        "EPIC" => IssueLevel.EPIC,
+        "STORY" => IssueLevel.STORY,
+        "TASK" => IssueLevel.TASK,
+        _ => null,
+    };
+
+    internal static IReadOnlyDictionary<string, IReadOnlyList<string>> UnknownLevel(string level) =>
+        FieldErrors.One("level", $"'{level}' is not a level. Valid values: EPIC, STORY, TASK.");
 
     internal static async Task<IResult> GetAsync(
         string key, HttpContext http, IssueService issues, CancellationToken cancellationToken) =>

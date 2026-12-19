@@ -116,10 +116,6 @@ internal sealed class IssueViews(TcmsDbContext db, IPeopleDirectory people, ICom
         return following.Where(everyone.ContainsKey).Select(userId => everyone[userId]).ToList();
     }
 
-    /// <summary>
-    /// The workflow's moves from where the issue stands, plus a blocked issue's remembered origin (021 D-c), less the
-    /// <c>DONE</c> targets the close guard withholds.
-    /// </summary>
     private async Task<IReadOnlyList<IssueStatusRef>> AllowedTransitionsAsync(
         Guid userId, IssueRow issue, IssueCatalogue catalogue, CancellationToken cancellationToken)
     {
@@ -128,21 +124,28 @@ internal sealed class IssueViews(TcmsDbContext db, IPeopleDirectory people, ICom
             .Where(move => move.FromStatusId == issue.StatusId)
             .Select(move => move.ToStatusId)
             .ToListAsync(cancellationToken);
-        var origin = BlockedOrigin(issue, catalogue);
+        return MovesOffered(issue, targets, catalogue, withholdDone);
+    }
 
-        return targets
+    /// <summary>
+    /// The workflow's moves from where the issue stands, plus a blocked issue's remembered origin (021 D-c), less the
+    /// <c>DONE</c> targets the close guard withholds. A card and the issue's own page offer this one answer.
+    /// </summary>
+    /// <param name="targets">The workflow's moves from the issue's status.</param>
+    internal static IReadOnlyList<IssueStatusRef> MovesOffered(
+        IssueRow issue, IEnumerable<Guid> targets, IssueCatalogue catalogue, bool withholdDone) =>
+        targets
             .Select(target => catalogue.Statuses.GetValueOrDefault(target))
-            .Append(origin)
+            .Append(BlockedOrigin(issue, catalogue))
             .OfType<IssueStatusRow>()
             .Where(status => !withholdDone || IssueCatalogue.KindOf(status) != IssueStatusKind.DONE)
             .DistinctBy(status => status.Id)
             .OrderBy(status => status.Position).ThenBy(status => status.Id)
             .Select(IssueCatalogue.Ref)
             .ToList();
-    }
 
     /// <summary>Where a blocked issue came from, read only while it is in the blocking status.</summary>
-    private static IssueStatusRow? BlockedOrigin(IssueRow issue, IssueCatalogue catalogue) =>
+    internal static IssueStatusRow? BlockedOrigin(IssueRow issue, IssueCatalogue catalogue) =>
         catalogue.Statuses.GetValueOrDefault(issue.StatusId) is { Blocking: true } && issue.BlockedFromStatusId is { } origin
             ? catalogue.Statuses.GetValueOrDefault(origin)
             : null;
@@ -177,7 +180,7 @@ internal sealed class IssueViews(TcmsDbContext db, IPeopleDirectory people, ICom
     }
 
     /// <summary>Server-side, on the server's day: a finished issue is never overdue.</summary>
-    private static bool Overdue(IssueRow issue, IssueStatusRow status, DateOnly today) =>
+    internal static bool Overdue(IssueRow issue, IssueStatusRow status, DateOnly today) =>
         issue.DueDate < today && IssueCatalogue.KindOf(status) != IssueStatusKind.DONE;
 
     /// <summary>The issues' parents, and the parents of those that are not epics, in two reads. Deleted rows included.</summary>
@@ -199,7 +202,7 @@ internal sealed class IssueViews(TcmsDbContext db, IPeopleDirectory people, ICom
     }
 
     /// <summary>A story's epic is its parent; a task's is its parent's parent. The depth rule bounds the walk.</summary>
-    private static IssueRow? EpicOf(IssueRow? parent, IReadOnlyDictionary<Guid, IssueRow> ancestors, IssueCatalogue catalogue)
+    internal static IssueRow? EpicOf(IssueRow? parent, IReadOnlyDictionary<Guid, IssueRow> ancestors, IssueCatalogue catalogue)
     {
         if (parent is null || IsEpic(parent, catalogue))
         {
@@ -229,8 +232,10 @@ internal sealed class IssueViews(TcmsDbContext db, IPeopleDirectory people, ICom
         var rows = await db.Set<ReleaseRow>().AsNoTracking()
             .Where(release => wanted.Contains(release.Id))
             .ToListAsync(cancellationToken);
-        return rows.ToDictionary(row => row.Id, row => new ReleaseRef(row.Id, Instant.Day(row.TargetDate), row.Version));
+        return rows.ToDictionary(row => row.Id, RefOf);
     }
+
+    internal static ReleaseRef RefOf(ReleaseRow release) => new(release.Id, Instant.Day(release.TargetDate), release.Version);
 
     private static UserRef? Person(IReadOnlyDictionary<Guid, UserRef> everyone, Guid? userId) =>
         userId is { } id ? everyone.GetValueOrDefault(id) : null;

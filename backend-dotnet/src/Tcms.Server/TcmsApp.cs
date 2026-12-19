@@ -152,6 +152,9 @@ public static class TcmsApp
             .MapAgentContextEndpoints()
             .MapBoardConfigEndpoints()
             .MapLabelEndpoints()
+            .MapBoardCardEndpoints()
+            .MapBacklogEndpoints()
+            .MapRankEndpoints()
             .MapContractStubs(await ContractDocument.LoadEmbeddedAsync(cancellationToken));
         return app;
     }
