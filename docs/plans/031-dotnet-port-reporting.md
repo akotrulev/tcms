@@ -8,15 +8,13 @@ through a queued report job. It saves report definitions and serves the three de
 time, cumulative flow). Every one of the 12 operations the module owns is ported, and none is left on the `501`
 stub.
 
-**Status:** B1, Q1, Q2 and Q3 landed (2026-12-19): `src/Tcms.Reporting` with its 3 scaffolded tables, the refresh,
-read, computation and report-job interfaces as stubs, the `ReportModel` records, `tests/Tcms.Reporting.UnitTests`, the
-six fact-log, rollup and sibling-read classes (red on `"B2"` except four fixture controls, D15), the six
-report-computation classes (97 tests, red on `"B2"` and, for one, `"B3"`), and the report endpoint, job pipeline and
-analytics classes (96 tests: the 78 over HTTP pass on Java; on .NET red on `501` or `"B7"` except 12 anonymous 401s,
-D18). No `Awaits-031` category is left (D14). Next: B2, then every task one after another. No behaviour is built. Built
-and unverified: the .NET image was not rebuilt with the new project, and no `DotnetOnly` assertion has run past the
-stubs. 030's facts are applied (D9–D13). The Java backend at `1564e33d` and its tests are the specification. No task
-here edits it.
+**Status:** B1, Q1–Q3 and B2 landed (2026-12-19). `src/Tcms.Reporting` now keeps the fact log and the two rollups: the
+source reads and statements, both refresh services, `Tcms:Reporting` options, the `execution.results_changed` handler and
+`ExecutionFactJob`; Q1's six classes and `RollupAgreementTests` pass on .NET (87/87). Next: B3, then every task one after
+another. Still stubbed: the three computations (red on `"B3"`/`"B4"`, Q2's 97 tests) and the report job services, with
+all 12 operations on `501` (`"B7"`). Built and unverified: the job has not run on its own timer, the dispatcher has not
+delivered to the handler, no signal has been seen in the telemetry stack, and the .NET image was not rebuilt. 030's facts
+are applied (D9–D13). The Java backend at `1564e33d` and its tests are the specification. No task here edits it.
 
 **Mode:** EXISTING — the Java backend is the behaviour authority (025 §2).
 
@@ -383,6 +381,18 @@ first waits for one tick to complete another job; on .NET nothing waits. (b) Rea
 custom roles for the class. Reading 2, **chosen**: the `ReportEndpointTests` fixtures are `[NonParallelizable]` and drop
 their roles after each test, since roles are instance-level.
 
+**D20 — Where B2 is built differently from its block (B2, 2026-12-19).** (1) Reading 1: task B2 and D2, the sources are
+reached through Q1's interfaces. Those carry only what Q1's tests call. Reading 2, **chosen**: `FindRunAsync`,
+`BlocksAsync` and `VerifyingCasesByBlockAsync`, with `RunHeader` and `BlockRow`, are on the internal classes
+`ExecutionSource` and `DocumentationSource`, which are registered themselves; B4 injects the classes. (2) Reading 1: the
+B2 prompt, "each service opens its own" transaction. Reading 2, **chosen**: it opens one when none is open and joins the
+caller's otherwise, as the Java `@Transactional` does, because B7's compute transaction refreshes inside itself; the
+counters then wait for that commit (`AfterCommit`). (3) Reading 1: §4, `tcms.reporting.rollups.written`. Reading 2,
+**chosen**: it counts inserted, corrected and pruned rows, the sum the Java's `refresh()` returns. (4) Reading 1: §4's
+coverage commands, Cobertura. ReportGenerator merging two Cobertura files keeps the larger branch count of a line, not
+the union (75% read where 81.2% are covered). Reading 2, **chosen**: collect OpenCover
+(`-- DataCollectionRunSettings.DataCollectors.DataCollector.Configuration.Format=opencover`) before merging.
+
 ## Open questions
 
 None.
@@ -604,6 +614,25 @@ scripts/dotnet-port/check.py`. Do not run the unfiltered suite.
   gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
   wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
 - **Not in B2:** any computation (B3, B4); the report job (B7).
+- **As built (2026-12-19):** in `src/Tcms.Reporting/`: `ExecutionSource` (internal, partial: `ExecutionSource.cs` the
+  reads with `FindRunAsync`, `.Facts.cs`, `.Rollups.cs`; the statements carry `queries.tsv`'s `file:line`),
+  `DocumentationSource` (`FindPageAsync`, `BlocksAsync`, `VerifyingCasesByBlockAsync`), `RunHeader`, `BlockRow`,
+  `ExecutionFactRefreshService`, `RollupRefreshService`, `WriteTransaction`, `ReportingOptions` and its validator,
+  `FactRefreshOnResultsChanged` (payload `ResultsChanged`), `ExecutionFactJob` → `IExecutionFactPass` =
+  `ExecutionFactPass`, `ReportingTelemetry`; the four `Pending*` refresh and source classes are deleted.
+  `AddTcmsReporting(IConfiguration? = null)`, `TcmsApp` passing `builder.Configuration`. `ReportingRollupBinding`'s two
+  bodies call the refreshes (two `using`s added; its class remark "Neither type exists until plan 031" is now stale and
+  was left). 12 ledger rows → `ported`. Gate: build 0 warnings, format clean, reporting unit 35/35, the seven classes
+  87/87 (75 Q1, 12 `RollupAgreement`), architecture 52/52, Schema 100/100, `check.py` ok (reporting: 102 `pending`);
+  also `Server.UnitTests` 66/66. Coverage over the 16 `src/` files B2 touched: 92.3% lines, 81.2% branches (39 of 48),
+  from OpenCover output of both runs (D20(4)); `DocumentationSource`'s two block reads and `FindRunAsync` wait for B4's
+  tests. One of seven integration-filter runs failed all 87 after 1 m, the four fixture controls among them; the message
+  was not captured and the rerun passed. A temporary test, then deleted, showed: the run's test host registers neither
+  job nor handler and an `Enabled=true` host registers both (the `UseSetting` arrives in time); that host's handler
+  and job pass fill the fact log; a refresh inside a caller's transaction works; `FindRunAsync`, `BlocksAsync` and
+  `VerifyingCasesByBlockAsync` run against the seeded schema. **Unverified:** no run has started the job on its own
+  timer against a database, the outbox dispatcher has not delivered an event to the handler, the signals have not been
+  seen in Tempo or Prometheus, and the Docker image was not rebuilt.
 
 ### B3 — The aggregate execution report and the computation seam
 
@@ -871,84 +900,9 @@ What runs together: nothing. Every task shares one solution and one build tree, 
 | B7 | `be` | `be-dotnet` | B6 | — | ~140k |
 | G1 | `be` | `be-dotnet` | B7 | — | ~115k |
 
-B1, Q1, Q2 and Q3 have landed (2026-12-19); every prompt below is live.
+B1, Q1, Q2, Q3 and B2 have landed (2026-12-19); every prompt below is live.
 
 ---
-
-### B2 — The fact log, the rollups and the job that refreshes them (be-dotnet, be)
-
-````
-Depends on: Q3
-Agent: be-dotnet · Stack: be
-
-You are `be-dotnet`. Task B2 of docs/plans/031-dotnet-port-reporting.md: the execution fact log, the two rollups,
-their per-company job and their outbox handler; and binding 028's ReportingRollupBinding.
-
-Read, in this order:
-1. CLAUDE.md, then docs/agent-context/be-dotnet.md ("Tenancy B5": the outbox and CompanyJobScope; "Known unknowns":
-   BackgroundService).
-2. .claude/rules/be-dotnet/dotnet-jobs.md and dotnet-config.md.
-3. The plan: §3 (the events table, the tables reporting writes), §4 (B2's signals), §5, D3, D5, D7, task B2, and
-   "Close-out — every task". Plan 028 D4 (the job shape) and D7 (the binding).
-4. Q1's tests and the interfaces it declared; tests/Tcms.IntegrationTests/Harness/ReportingRollupBinding.cs and
-   Execution/RollupAgreementTests.cs.
-5. backend-dotnet/port/queries.tsv rows for ExecutionSource and DocumentationSource.
-6. The Java, as you port each: backend/src/main/java/com/tcms/reporting/ExecutionSource, ExecutionFactRefreshService,
-   RollupRefreshService, FactRefreshOnResultsChanged, ExecutionFactScheduler, ReportingProperties,
-   DocumentationSource; backend/src/main/resources/application.yml:378-390 (the defaults).
-
-Deliverable: Q1's six classes pass on .NET, and so does RollupAgreementTests. ExecutionSource, DocumentationSource,
-ExecutionFactRefreshService, RollupRefreshService, ReportingOptions (← Tcms:Reporting, validated on start with the
-Java's four refusal sentences), the execution.results_changed handler and ExecutionFactJob are ported; the Pending*
-classes Q1 declared are deleted. ReportingRollupBinding's two bodies call IExecutionFactRefresh and IRollupRefresh.
-Tcms.Reporting.UnitTests tests the job and the handler on FakeTimeProvider and the options' refusals. Spans
-reporting.facts.refresh, reporting.rollups.refresh; metrics tcms.reporting.facts.projected ({fact}),
-tcms.reporting.rollups.written ({row}, table).
-
-Build:
-- Statements are the Java text with their file:line (D3). Fact refresh: projectRecordedExecutions,
-  recomputeFailingRepeatedly, recomputeFlakeScores, one transaction, that order. Rollup refresh:
-  insertNewSuiteRunSummaries, correctSuiteRunCounts, refreshPlanSnapshot, prunePlanSnapshot, one transaction, that
-  order.
-- ExecutionFactJob (D5): BackgroundService + PeriodicTimer on TimeProvider, first pass 3 min after start, then every
-  15 min; per company through CompanyJobScope.ForEachCompanyAsync, facts then rollups, each its own transaction.
-- The handler: AddOutboxHandler<TEvent, THandler>(OutboxEvents.ResultsChanged), its own payload type, facts then
-  rollups. It and the job are registered only when Tcms:Reporting:Enabled (default true).
-
-Traps:
-- An instance scope (EnterInstance) sets the GUC to '' and every statement matches zero rows and
-  "succeeds": refuse it explicitly, the port of CompanyContext.require(). Both refresh services throw exactly
-  Tcms.Tenancy.CompanyContextMissingException, for an unset scope and for an instance scope (four tests).
-- The tests call RefreshAsync in a company scope with no transaction open: each service opens its own. The fact
-  refresh returns the upsert's row count (5 on the fixture), not a sum over its three statements. The reads are called
-  inside a transaction. case_health.computed_at and case_flake.computed_at equal the TimeProvider's now.
-- RollupAgreementTests is 10 red on "031" and 2 already green (D14).
-- Time from TimeProvider, never a direct clock (025 D11). .NET 10's BackgroundService runs ExecuteAsync off-thread:
-  tests await ExecuteTask.WaitAsync(timeout).
-- ReportingRollupBinding is harness: replace its two bodies and nothing else in tests/.
-- Enabled is read at registration: AddTcmsReporting(IConfiguration? = null), TcmsApp passing builder.Configuration, as
-  AddTcmsRepository does (plan 027 D29(2)). A WebApplicationFactory UseSetting can arrive late for such a read (029 B3
-  found it in time): check that the test host really runs neither the job nor the handler.
-- The job's PeriodicTimer is created in StartAsync (027 D29(4)).
-- tests/Tcms.Reporting.UnitTests: the host is ReportingServices.Build() (tenancy + reporting, ValidateOnBuild), so give
-  it the configuration and a substitute for each foundation port a new service takes; FakeTimeProvider needs a
-  Microsoft.Extensions.TimeProvider.Testing PackageReference.
-- The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the
-  gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
-  wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
-
-Gate (own tests): from backend-dotnet/, `dotnet build Tcms.slnx`, `dotnet format Tcms.slnx --verify-no-changes`,
-`dotnet test tests/Tcms.Reporting.UnitTests`, `dotnet test tests/Tcms.IntegrationTests --filter
-"(FullyQualifiedName~ExecutionFactRefresh|FullyQualifiedName~FailingRepeatedly|FullyQualifiedName~FlakeScore|FullyQualifiedName~PlanSnapshotRefresh|FullyQualifiedName~SuiteRunSummaryRefresh|FullyQualifiedName~SiblingProjectReads|FullyQualifiedName~RollupAgreement)&TestCategory!~Awaits"`
-(green), `dotnet test tests/Tcms.ArchitectureTests`, `dotnet test tests/Tcms.IntegrationTests --filter
-"FullyQualifiedName~Schema"`, the coverage floor over the files B2 touched, from the repo root `uv run
-scripts/dotnet-port/check.py`. Do not run the unfiltered suite.
-
-Not in B2: any computation (B3, B4); the report job (B7).
-
-Commit: `feat(dotnet): execution fact log, rollups and their refresh job (031 B2)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### B3 — The aggregate execution report and the computation seam (be-dotnet, be)
 
@@ -983,7 +937,9 @@ Build:
 
 Traps:
 - AggregationPolicy is reporting's own; never reference Tcms.Execution (D7).
-- ReportingServices.Build() (unit tests) validates on build: a new service that takes a foundation port
+- Case labels, version numbers and quarantines come from B2's IExecutionSource (CaseLabelsAsync,
+  CaseVersionNumbersAsync, QuarantinedCasesAsync). Coverage that merges two runs needs OpenCover output (D20(4)).
+- ReportingServices.Build() (unit tests; it takes (key, value) settings) validates on build: a new service that takes a foundation port
   (IPeopleDirectory, IProjectAccess, IReportStore) needs a substitute there.
 - ReportParameters' refusal sentences are shared by every bad request ("one wording"): keep the Java's text, and
   throw ArgumentException or a subclass (D16).
@@ -1036,6 +992,10 @@ Traps:
   verbatim with their file:line. Tester names come through 026's IPeopleDirectory, as the Java's PeopleDirectory.
 - CoverageMatrixReport reads the documentation side through B2's DocumentationSource, never a Tcms.Documentation
   reference (D7).
+- Inject the internal classes ExecutionSource and DocumentationSource where you need FindRunAsync (RunSummaryReport),
+  BlocksAsync or VerifyingCasesByBlockAsync (CoverageMatrixReport): B2's interfaces do not carry them (D20(1)). No
+  committed test reaches those three yet; yours are the first. Coverage that merges two runs needs OpenCover output
+  (D20(4)).
 - An unknown, deleted or foreign run or page, and a missing runId or docPageId, throw ArgumentException with the Java's
   sentence (D16). The tests resolve each report by its own interface (Harness/ReportComputationFlow): register each
   class under it as well as under IReportComputation, the same scoped instance.
@@ -1216,6 +1176,8 @@ Traps:
   `parameters` is the raw JSON text; a non-object is Invalid on "parameters". The tests want outcomes
   (ReportJobRequest, ReportRead<T>), not exceptions, and a runner call with no company to throw
   CompanyContextMissingException.
+- B2's IExecutionFactRefresh joins the transaction you have open (D20(2)), so the compute transaction just calls it; its
+  counter is recorded when you commit. It requires a company. Coverage that merges two runs needs OpenCover (D20(4)).
 - A parameter refusal (ReportParameters' sentences) is the job's error; anything else is the Java's unexplained-failure
   message, never the exception text.
 - Gate through B5's ProjectScope (D10): report:export to request and to download, report:view for the other reads.
@@ -1288,6 +1250,7 @@ Traps:
 - The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the
   gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
   wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
+- Coverage: collect OpenCover, not Cobertura, before reportgenerator merges the runs (D20(4)).
 - `dotnet test` takes one project per call (MSB1008). Run no other plan's tests beyond those this plan took out of
   Awaits-031.
 

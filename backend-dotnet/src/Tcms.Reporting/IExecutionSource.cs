@@ -2,7 +2,7 @@ namespace Tcms.Reporting;
 
 /// <summary>
 /// What a report reads about runs, cases and quarantines, each bounded to one project: the reads of the Java
-/// <c>ExecutionSource</c>. Row-level security bounds the company and no further. Plan 031 B2 implements it.
+/// <c>ExecutionSource</c>. Row-level security bounds the company and no further.
 /// </summary>
 public interface IExecutionSource
 {

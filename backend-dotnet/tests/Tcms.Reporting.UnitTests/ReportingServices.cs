@@ -15,17 +15,23 @@ namespace Tcms.Reporting.UnitTests;
 /// </summary>
 internal static class ReportingServices
 {
-    public static ServiceProvider Build()
+    public static ServiceProvider Build(params (string Key, string Value)[] settings) =>
+        Services(settings).BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true });
+
+    public static ServiceCollection Services(params (string Key, string Value)[] settings)
     {
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(settings.Select(setting => KeyValuePair.Create(setting.Key, (string?)setting.Value)))
+            .Build();
         var services = new ServiceCollection();
         services.AddSingleton(Options.Create(new TcmsConnectionStrings { App = "Host=never.invalid;Database=tcms;Username=tcms_app" }));
-        services.AddSingleton<IConfiguration>(new ConfigurationBuilder().Build());
+        services.AddSingleton<IConfiguration>(configuration);
         services.AddSingleton<ILoggerFactory>(NullLoggerFactory.Instance);
         services.AddSingleton(typeof(ILogger<>), typeof(Logger<>));
         services.AddSingleton(TimeProvider.System);
         services.AddSingleton<IIdGenerator>(new UuidV7IdGenerator(TimeProvider.System));
         services.AddTcmsTenancy();
-        services.AddTcmsReporting();
-        return services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true });
+        services.AddTcmsReporting(configuration);
+        return services;
     }
 }

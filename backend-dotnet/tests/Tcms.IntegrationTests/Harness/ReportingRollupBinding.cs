@@ -1,3 +1,6 @@
+using Microsoft.Extensions.DependencyInjection;
+using Tcms.Reporting;
+
 namespace Tcms.IntegrationTests.Harness;
 
 /// <summary>
@@ -11,15 +14,13 @@ public static class ReportingRollupBinding
     public static Task RefreshFactsAsync(IServiceProvider scope, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(scope);
-        cancellationToken.ThrowIfCancellationRequested();
-        throw new NotImplementedException("031");
+        return scope.GetRequiredService<IExecutionFactRefresh>().RefreshAsync(cancellationToken);
     }
 
     /// <summary>Refreshes <c>plan_snapshot</c> and <c>suite_run_summary</c> for the scope's company.</summary>
     public static Task RefreshRollupsAsync(IServiceProvider scope, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(scope);
-        cancellationToken.ThrowIfCancellationRequested();
-        throw new NotImplementedException("031");
+        return scope.GetRequiredService<IRollupRefresh>().RefreshAsync(cancellationToken);
     }
 }

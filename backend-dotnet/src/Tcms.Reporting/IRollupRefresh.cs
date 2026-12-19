@@ -2,7 +2,7 @@ namespace Tcms.Reporting;
 
 /// <summary>
 /// Refreshes <c>suite_run_summary</c> and <c>plan_snapshot</c> for the scope's company: the Java
-/// <c>RollupRefreshService</c>. Plan 031 B2 implements it.
+/// <c>RollupRefreshService</c>.
 /// </summary>
 public interface IRollupRefresh
 {

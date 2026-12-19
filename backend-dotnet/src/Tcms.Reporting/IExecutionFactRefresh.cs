@@ -2,7 +2,7 @@ namespace Tcms.Reporting;
 
 /// <summary>
 /// Brings <c>execution_fact</c>, and the two health signals read off it, up to date for the scope's company: the Java
-/// <c>ExecutionFactRefreshService</c>. Plan 031 B2 implements it.
+/// <c>ExecutionFactRefreshService</c>.
 /// </summary>
 public interface IExecutionFactRefresh
 {

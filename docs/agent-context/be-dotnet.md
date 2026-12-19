@@ -2,7 +2,7 @@
 # be-dotnet — orientation cache
 
 **Last verified:** 2026-12-19
-**Baseline commit:** `bedd3559` (merge of 029) + 030 B1, Q1–Q3, B2 (`37cc3e4a`), B3 (`fdc8c19a`), B4 (`1e0dcfc6`), B5 (`933b03a3`), B6 (`eeb8feec`), B7 (`f2330e0b`), B8 (`d7859b1c`) B9 (`85d4eca0`) and G1 (`f3a08ff4`; no code change), merged as `c6ae2ca9`, + 031 B1 (queue-committed after it). Plans 025–030 are filed under `docs/plans/implemented/`.
+**Baseline commit:** `bedd3559` (merge of 029) + 030 B1, Q1–Q3, B2 (`37cc3e4a`), B3 (`fdc8c19a`), B4 (`1e0dcfc6`), B5 (`933b03a3`), B6 (`eeb8feec`), B7 (`f2330e0b`), B8 (`d7859b1c`) B9 (`85d4eca0`) and G1 (`f3a08ff4`; no code change), merged as `c6ae2ca9`, + 031 B1–Q3 (`bb04c626`) and B2 (queue-committed after it). Plans 025–030 are filed under `docs/plans/implemented/`.
 **Fingerprints (sha256, first 12):** `backend-dotnet/global.json` d0f5d4db736c ·
 `backend-dotnet/Directory.Build.props` dcd495929003 · `backend-dotnet/Directory.Packages.props` cca94558cdf8
 
@@ -404,6 +404,13 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   yet; `jsonb`, `format` and `status` are `string`, `timestamptz` is `DateTime`, no concurrency token. Unit tests:
   `ReportingServices.Build()` (tenancy + reporting). `execution_fact`, `suite_run_summary`, `plan_snapshot` stay unmapped
   (031 D3). Gate shape: 031 D10 (own `ProjectScope`, B5 creates it).
+- Plan 031 B2: `AddTcmsReporting(IConfiguration? = null)` (`Tcms:Reporting:Enabled` read at registration; off = no
+  `ExecutionFactJob`, no `execution.results_changed` handler). Internal `ExecutionSource` (partial: reads incl.
+  `FindRunAsync`, `.Facts.cs`, `.Rollups.cs`) and `DocumentationSource` (`BlocksAsync`, `VerifyingCasesByBlockAsync`) are
+  registered as themselves and as `IExecutionSource`/`IDocumentationSource`. `ExecutionFactRefreshService` /
+  `RollupRefreshService` open or join a transaction (`WriteTransaction`) and count after commit (`AfterCommit`).
+  `ReportingOptions` (`Tcms:Reporting`), `ReportingTelemetry`. Unit `ReportingServices.Build(params (key, value))` /
+  `.Services(…)`.
 - `tools/Tcms.ContractGen` (console); `tools/Tcms.Scaffold` + `tools/scaffold.sh` (B4, below); tests: `Tcms.ContractGen.Tests`, `Tcms.ArchitectureTests`,
   `Tcms.Http.UnitTests`, `Tcms.Server.UnitTests`, `Tcms.Tenancy.UnitTests`, `Tcms.Storage.UnitTests` (B6).
 - `backend-dotnet/port/` and `scripts/dotnet-port/` belong to T1 (`tooling-engineer`).
@@ -555,6 +562,9 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
 - 028 G1 gate facts: the coverage set is `git diff --name-only --diff-filter=d b53dc0cd HEAD -- backend-dotnet/src` minus `*.g.cs` and scaffolded files (166), merged from the Execution and Server unit runs and the two filtered integration runs.
   The telemetry smoke needs no `RunScheduleJob` run: `RunScheduleFiringTests` emit both schedule signals. `deploy/local/smoke.sh span:execution.run.create <metrics…>` needs no trace id.
 
+- ReportGenerator merging two **Cobertura** files takes each line's larger branch count, not the union (031 B2 read 75%
+  for 81.2%): collect OpenCover (`-- DataCollectionRunSettings.DataCollectors.DataCollector.Configuration.Format=opencover`)
+  before merging unit and integration runs.
 - A unit test's `ActivityListener.ShouldListenTo` must match the source by name: reading `XxxTelemetry.Source` there
   runs inside that class's static initialiser and poisons the type for every later test.
 
@@ -580,6 +590,7 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   `PeriodicTimer` waits because `Task.Delay` is banned) produces all three (030 D33).
 
 ## Session log
+- 2026-12-19 · BUILD (031 B2) · fact log, rollups, refresh job and results handler; 87 integration, 35 reporting unit, 52 architecture, 100 schema, 66 server unit; 81.2% branches.
 - 2026-12-19 · BUILD (031 B1) · Tcms.Reporting and its unit project, 3 tables, no template change; 52 architecture, 5 reporting unit, 66 server unit, 100 schema; 031 D9–D13 carry 028–030's facts into the later blocks.
 - 2026-12-19 · GATE (030 G1) · whole set green first pass; 83.7% branches over 206 files; 68 stubbed; smoke found 17 spans + 8 metrics; no code changed; plan filed.
 - 2026-12-19 · BUILD (030 B9) · the work board and annotations (2 ops); 68 stubbed; 68 `.Work.` + 284 `.Tracker.` integration, 26 work unit; 87.9% branches.

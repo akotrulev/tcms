@@ -1,5 +1,7 @@
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Options;
 using Tcms.Reporting.Pending;
 using Tcms.Tenancy;
 
@@ -9,22 +11,35 @@ public static class ReportingServiceCollectionExtensions
 {
     /// <summary>
     /// Adds the Java <c>reporting</c> module: its three mappings on <c>TcmsDbContext</c>'s model, the fact-log and rollup
-    /// services, <c>Pending*</c> until plan 031 B2, the report computations, <c>Pending*</c> until B3 and B4, and the report job
-    /// services, <c>Pending*</c> until B7.
+    /// services with their scheduled job and results handler, the report computations, <c>Pending*</c> until plan 031 B3 and B4,
+    /// and the report job services, <c>Pending*</c> until B7.
     /// </summary>
-    public static IServiceCollection AddTcmsReporting(this IServiceCollection services)
+    /// <param name="services">The host's services.</param>
+    /// <param name="configuration">Read here for <c>Tcms:Reporting:Enabled</c> alone: off, neither the job nor the handler exists.</param>
+    public static IServiceCollection AddTcmsReporting(this IServiceCollection services, IConfiguration? configuration = null)
     {
         services.RegisterModule(typeof(ReportingServiceCollectionExtensions).Assembly);
-        services.TryAddScoped<IExecutionFactRefresh, PendingExecutionFactRefresh>();
-        services.TryAddScoped<IRollupRefresh, PendingRollupRefresh>();
-        services.TryAddScoped<IExecutionSource, PendingExecutionSource>();
-        services.TryAddScoped<IDocumentationSource, PendingDocumentationSource>();
+        services.AddOptions<ReportingOptions>().BindConfiguration(ReportingOptions.SectionName).ValidateOnStart();
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IValidateOptions<ReportingOptions>, ReportingOptionsValidator>());
+        services.TryAddScoped<ExecutionSource>();
+        services.TryAddScoped<IExecutionSource>(provider => provider.GetRequiredService<ExecutionSource>());
+        services.TryAddScoped<DocumentationSource>();
+        services.TryAddScoped<IDocumentationSource>(provider => provider.GetRequiredService<DocumentationSource>());
+        services.TryAddScoped<IExecutionFactRefresh, ExecutionFactRefreshService>();
+        services.TryAddScoped<IRollupRefresh, RollupRefreshService>();
         services.TryAddScoped<IAggregateExecutionReport, PendingAggregateExecutionReport>();
         services.TryAddScoped<IRunSummaryReport, PendingRunSummaryReport>();
         services.TryAddScoped<ICoverageMatrixReport, PendingCoverageMatrixReport>();
         services.TryAddScoped<IReportJobService, PendingReportJobService>();
         services.TryAddScoped<IReportJobRunner, PendingReportJobRunner>();
         services.TryAddScoped<IReportReadService, PendingReportReadService>();
+        if (configuration?.GetValue(ReportingOptions.EnabledKey, true) ?? true)
+        {
+            services.TryAddSingleton<IExecutionFactPass, ExecutionFactPass>();
+            services.AddHostedService<ExecutionFactJob>();
+            services.AddOutboxHandler<ResultsChanged, FactRefreshOnResultsChanged>(OutboxEvents.ResultsChanged);
+        }
+
         return services;
     }
 }

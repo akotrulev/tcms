@@ -1226,16 +1226,16 @@ com.tcms.reporting.CoverageMatrixReport.LatestResult	reporting	pending
 com.tcms.reporting.CoverageMatrixReport.State	reporting	pending		
 com.tcms.reporting.CoverageMatrixReport.Tally	reporting	pending		
 com.tcms.reporting.DataFreshness	reporting	pending		
-com.tcms.reporting.DocumentationSource	reporting	pending		
-com.tcms.reporting.DocumentationSource.PageHeader	reporting	pending		
-com.tcms.reporting.DocumentationSource.BlockRow	reporting	pending		
-com.tcms.reporting.ExecutionFactRefreshService	reporting	pending		
-com.tcms.reporting.ExecutionFactScheduler	reporting	pending		
-com.tcms.reporting.ExecutionSource	reporting	pending		
-com.tcms.reporting.ExecutionSource.RunHeader	reporting	pending		
-com.tcms.reporting.ExecutionSource.CaseLabel	reporting	pending		
-com.tcms.reporting.ExecutionSource.QuarantinedCase	reporting	pending		
-com.tcms.reporting.FactRefreshOnResultsChanged	reporting	pending		
+com.tcms.reporting.DocumentationSource	reporting	ported	Tcms.Reporting.DocumentationSource	(031 B2)
+com.tcms.reporting.DocumentationSource.PageHeader	reporting	ported	Tcms.Reporting.PageHeader	(031 B2)
+com.tcms.reporting.DocumentationSource.BlockRow	reporting	ported	Tcms.Reporting.BlockRow	(031 B2)
+com.tcms.reporting.ExecutionFactRefreshService	reporting	ported	Tcms.Reporting.ExecutionFactRefreshService	(031 B2)
+com.tcms.reporting.ExecutionFactScheduler	reporting	ported	Tcms.Reporting.ExecutionFactJob	(031 B2)
+com.tcms.reporting.ExecutionSource	reporting	ported	Tcms.Reporting.ExecutionSource	(031 B2)
+com.tcms.reporting.ExecutionSource.RunHeader	reporting	ported	Tcms.Reporting.RunHeader	(031 B2)
+com.tcms.reporting.ExecutionSource.CaseLabel	reporting	ported	Tcms.Reporting.CaseLabel	(031 B2)
+com.tcms.reporting.ExecutionSource.QuarantinedCase	reporting	ported	Tcms.Reporting.QuarantinedCase	(031 B2)
+com.tcms.reporting.FactRefreshOnResultsChanged	reporting	ported	Tcms.Reporting.FactRefreshOnResultsChanged	(031 B2)
 com.tcms.reporting.HtmlReportRenderer	reporting	pending		
 com.tcms.reporting.JsonReportRenderer	reporting	pending		
 com.tcms.reporting.MarkdownReportRenderer	reporting	pending		
@@ -1295,8 +1295,8 @@ com.tcms.reporting.ReportReadService.Located	reporting	pending
 com.tcms.reporting.ReportRenderer	reporting	pending		
 com.tcms.reporting.ReportRenderers	reporting	pending		
 com.tcms.reporting.ReportTypes	reporting	pending		
-com.tcms.reporting.ReportingProperties	reporting	pending		
-com.tcms.reporting.RollupRefreshService	reporting	pending		
+com.tcms.reporting.ReportingProperties	reporting	ported	Tcms.Reporting.ReportingOptions	(031 B2)
+com.tcms.reporting.RollupRefreshService	reporting	ported	Tcms.Reporting.RollupRefreshService	(031 B2)
 com.tcms.reporting.RunSummaryReport	reporting	pending		
 com.tcms.reporting.RunSummaryReport.Totals	reporting	pending		
 com.tcms.reporting.RunSummaryReport.StatusRow	reporting	pending		
