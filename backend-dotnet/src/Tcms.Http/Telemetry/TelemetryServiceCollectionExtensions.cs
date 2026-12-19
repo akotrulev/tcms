@@ -2,6 +2,8 @@ using System.Reflection;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 using OpenTelemetry;
 using OpenTelemetry.Logs;
 using OpenTelemetry.Metrics;
@@ -35,7 +37,8 @@ public static class TelemetryServiceCollectionExtensions
     /// </summary>
     /// <remarks>
     /// <para>Exports over OTLP (gRPC by default, to the Collector, never a backend) <strong>only when
-    /// <see cref="OtlpEndpointKey"/> is set</strong>. Unset, the providers still build and every instrument still
+    /// <see cref="OtlpEndpointKey"/> is set</strong>; empty or whitespace is unset, which is what Compose's
+    /// <c>${VAR:-}</c> passes. A started host says which it is (<see cref="TelemetryExportAnnouncement"/>). Unset, the providers still build and every instrument still
     /// records — a test adds an in-memory exporter to the same pipeline — but nothing leaves the process. The
     /// endpoint, protocol and headers are the SDK's own <c>OTEL_EXPORTER_OTLP_*</c> settings, read from
     /// <paramref name="configuration"/>.</para>
@@ -62,6 +65,9 @@ public static class TelemetryServiceCollectionExtensions
             telemetry.UseOtlpExporter();
         }
 
+        var endpoint = configuration[OtlpEndpointKey];
+        services.AddHostedService(provider => new TelemetryExportAnnouncement(
+            endpoint, provider.GetRequiredService<ILogger<TelemetryExportAnnouncement>>()));
         return services;
     }
 
@@ -73,9 +79,12 @@ public static class TelemetryServiceCollectionExtensions
     internal static bool IsTraced(HttpContext context) => !context.Request.Path.StartsWithSegments(HealthPath);
 
     /// <summary>The informational version of the build (<c>1.0.0+&lt;commit&gt;</c>): every project ships from one build.</summary>
-    internal static string ServiceVersion { get; } =
-        typeof(TcmsTelemetry).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion
-        ?? typeof(TcmsTelemetry).Assembly.GetName().Version?.ToString()
+    internal static string ServiceVersion { get; } = VersionOf(typeof(TcmsTelemetry).Assembly);
+
+    /// <summary><paramref name="assembly"/>'s informational version, else its assembly version.</summary>
+    internal static string VersionOf(Assembly assembly) =>
+        assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion
+        ?? assembly.GetName().Version?.ToString()
         ?? "unknown";
 
     private static void Describe(ResourceBuilder resource, IConfiguration configuration)

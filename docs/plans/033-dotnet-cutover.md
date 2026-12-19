@@ -12,8 +12,11 @@ on a patched Java and 21 of 53 on the shipped one, red on .NET for their recorde
 seeds companies, people, teams and projects on .NET. B3 built (2026-12-19): the project, content and execution halves
 are ported and all 37 of Q1's seed cases are green; the image seeds a fresh compose database, exit `0`. B4 built
 (2026-12-19): the liveness and readiness groups and the `health` verb; Q1's `HealthGroupTests` are green on .NET.
-Next: O1. Not verified: the seed's span and metric in the Grafana stack (O1's smoke), the screens over the seeded data
-(W1), and the `health` verb inside the image (I1 adds the `HEALTHCHECK`).
+O1 built
+(2026-12-19): an empty endpoint is off, the host says so at start-up, and the seed's span and metric reached the local
+Grafana stack (D31).
+Next: C1. Not verified: export from a deployed backend (I3), the screens over the seeded data (W1), and the `health`
+verb inside the image (I1 adds the `HEALTHCHECK`).
 **For the user: no demo project has review turned on, in Java or .NET (D28, open question 3).** R1 landed on
 2026-12-16, outside this plan's queue (D19). **Open for the user: the shipped Java `seed-demo-data` fails on an empty
 database, and `POST /issues` with `agentEligible: true` answers `500` (D20, open question 2); it affects W1 and P1.**
@@ -483,6 +486,14 @@ exit code stays `0`.
 - `element` on `tcms.operator.seed.refusals` is one of `DemoElement`'s values: `project`, `doc_page`, `artifact`,
   `notification_channel`, `api_token`, `plan`, `run`, `result`, `ingestion`.
 
+**D31 (2026-12-19) — The start-up line has a third form, for an endpoint that is not an `http` or `https` URL (O1).**
+§6 and O1 name two lines, `telemetry export on (<scheme>://<host>:<port>)` and `telemetry export off`. A value such as
+`collector:4317` is not blank, so the OTLP exporter is registered, yet it has no scheme, host and port to print, and
+echoing it could print a credential. The host writes, at `Warning`, `telemetry export on
+(OTEL_EXPORTER_OTLP_ENDPOINT is not an http or https URL)`. The other reading, to treat it as `off` or to refuse the
+start, would change what is exported or whether an instance starts. Where the SDK sends for such a value was not
+checked.
+
 ## Open questions
 
 | # | Question | Options | Blocks | Owner |
@@ -751,6 +762,26 @@ the telemetry smoke: `docker compose -f ../deploy/local/docker-compose.yml up -d
   gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
   wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
 - **Not in O1:** `deploy/compose.prod.yaml` and the box's env (I3, D10); choosing a collector (open question 1).
+- **As built (2026-12-19):** O2 already treated an empty or whitespace endpoint as unset
+  (`TelemetryServiceCollectionExtensions.IsExportConfigured`, `:75`) and `Tcms:Environment` already set
+  `deployment.environment`, so neither changed; O1 added their tests. New:
+  `src/Tcms.Http/Telemetry/TelemetryExportAnnouncement.cs`, a hosted service that `AddTcmsTelemetry` registers (`:69`),
+  category `Tcms.Http.Telemetry.TelemetryExportAnnouncement`, `Information`. A verb never starts its host, so it writes
+  no line; neither does a host whose settings fail `ValidateOnStart`, which runs before hosted services. D31.
+  `CommittedSettings` counts `OTEL_EXPORTER_OTLP_HEADERS` and its per-signal forms as secrets (no `appsettings*.json`
+  is committed today, so the file scan finds nothing to read). `ServiceVersion` became `VersionOf(assembly)` (`:85`)
+  so that its fallback has a test. Proof:
+  - `dotnet build Tcms.slnx` 0 warnings; `format --verify-no-changes` clean; `Http.UnitTests` 150,
+    `Server.UnitTests` 263, `ArchitectureTests` 134.
+  - Coverage over the two `src/` files touched: 100% of lines, 90% of branches (18/20).
+  - `~SeedDemoData` with export on: 37 of 37. `smoke.sh span:operator.seed_demo_data tcms.operator.seed.refusals`
+    passed: the span in Tempo (trace `52409a0de7b9210276101c8b7d59793e`), 4 log lines with its id in Loki, 5 counter
+    series in Prometheus, each with `deployment_environment="o1-smoke"` from `Tcms__Environment`. The stack was then
+    removed with `down -v`.
+  - The built server with no database, started three times: endpoint unset, and endpoint, protocol and headers all
+    empty, both wrote `telemetry export off`; endpoint and a header set wrote
+    `telemetry export on (http://127.0.0.1:4317)`, and the header's value was nowhere in the output.
+  - Not verified: export from a deployed backend or through compose's `${VAR:-}` (I3), and `http/protobuf`.
 
 ### C1 — The contract checked against itself: conventions
 
@@ -1256,51 +1287,9 @@ touch. Every other task shares the .NET solution or a file with the task above i
 | — (H1) | the production cutover (§8) | **Aleksandar** | G1 | DOC1 | the user's time |
 | DOC2 | `docs` | `documenter` | H1, DOC1 | — | ~120k |
 
-R1 (2026-12-16, D19), Q1, B1, B2, B3 and B4 (2026-12-19) have landed and their prompts are deleted; every prompt below is live. H1 is the user's and has no prompt.
+R1 (2026-12-16, D19), Q1, B1, B2, B3, B4 and O1 (2026-12-19) have landed and their prompts are deleted; every prompt below is live. H1 is the user's and has no prompt.
 
 ---
-
-### O1 — Production telemetry: the backend side (observability-engineer-dotnet, be)
-
-````
-Depends on: B4
-Agent: observability-engineer-dotnet · Stack: be
-
-You are `observability-engineer-dotnet`. Task O1 of docs/plans/033-dotnet-cutover.md: make the deployed backend's
-OTel export safe to configure from an env file.
-
-Read, in this order:
-1. CLAUDE.md, then docs/agent-context/be-dotnet.md.
-2. Plan 033: §6, D10, task O1, and "Close-out — every task". Plan 026 §4 and O2's As built.
-3. backend-dotnet/src/Tcms.Http/Telemetry/*; tests/Tcms.Http.UnitTests (the telemetry tests);
-   tests/Tcms.Server.UnitTests/ConfigConventionTests.cs; deploy/local/README.md.
-
-Deliverable: OTEL_EXPORTER_OTLP_ENDPOINT empty or whitespace = unset (nothing exported, host and verbs).
-Tcms:Environment sets deployment.environment. One start-up log line, `telemetry export on
-(<scheme>://<host>:<port>)` or `telemetry export off`, never containing OTEL_EXPORTER_OTLP_HEADERS.
-Tcms.Http.UnitTests proves unset/empty/set and the log line with an in-memory logger. ConfigConventionTests refuses a
-committed OTEL_EXPORTER_OTLP_HEADERS value in any appsettings*.json.
-
-Traps:
-- Compose's `${VAR:-}` passes an empty string, not an absent variable: that is the case this task exists for.
-- If O2 already treats empty as unset, add only the test and say so in As built.
-- The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the
-  gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
-  wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
-
-Gate (own tests): from backend-dotnet/, `dotnet build Tcms.slnx`, `dotnet format Tcms.slnx --verify-no-changes`,
-`dotnet test tests/Tcms.Http.UnitTests`, `dotnet test tests/Tcms.Server.UnitTests`, the coverage floor over the
-files O1 touched; the telemetry smoke: `docker compose -f ../deploy/local/docker-compose.yml up -d`,
-`OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4317 dotnet test tests/Tcms.IntegrationTests --filter
-"FullyQualifiedName~SeedDemoData"`, `../deploy/local/smoke.sh <trace-id> tcms.operator.seed.refusals` (finds span
-operator.seed_demo_data), `docker compose -f ../deploy/local/docker-compose.yml down -v`. Do not run the
-unfiltered suite.
-
-Not in O1: deploy/compose.prod.yaml (I3); choosing a collector (open question 1).
-
-Commit: `feat(telemetry): empty endpoint is off, environment from config (033 O1)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### C1 — The contract checked against itself: conventions (be-dotnet, be)
 

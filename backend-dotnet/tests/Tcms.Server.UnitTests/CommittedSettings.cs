@@ -30,8 +30,9 @@ internal static partial class CommittedSettings
             .Where(file => !file.FullName.Split(Path.DirectorySeparatorChar).Any(part => part is "bin" or "obj"))];
 
     /// <summary>
-    /// The colon-joined keys of <paramref name="json"/> that name a secret (<c>Secret</c>, <c>Password</c>, or ending
-    /// <c>Key</c>) and carry a non-empty value. An empty string is allowed: it documents the key and binds as missing.
+    /// The colon-joined keys of <paramref name="json"/> that name a secret (<c>Secret</c>, <c>Password</c>, ending
+    /// <c>Key</c>, or an <c>OTEL_EXPORTER_OTLP_*HEADERS</c> variable, which carries the collector's credential) and carry a
+    /// non-empty value. An empty string is allowed: it documents the key and binds as missing.
     /// </summary>
     public static IReadOnlyList<string> SecretsIn(string json)
     {
@@ -72,6 +73,6 @@ internal static partial class CommittedSettings
             _ => true,
         };
 
-    [GeneratedRegex("Secret|Password|Key$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    [GeneratedRegex("Secret|Password|Key$|^OTEL_EXPORTER_OTLP_([A-Z]+_)?HEADERS$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex SecretName();
 }

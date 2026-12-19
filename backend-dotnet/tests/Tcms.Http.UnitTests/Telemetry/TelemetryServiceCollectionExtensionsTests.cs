@@ -1,9 +1,14 @@
+using System.Collections.Concurrent;
 using System.Diagnostics;
+using System.Reflection;
+using System.Reflection.Emit;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using OpenTelemetry;
+using OpenTelemetry.Exporter;
 using OpenTelemetry.Logs;
 using OpenTelemetry.Metrics;
 using OpenTelemetry.Trace;
@@ -113,30 +118,68 @@ public sealed class TelemetryServiceCollectionExtensionsTests
         });
     }
 
-    [Test]
-    public void Should_NotExport_When_TheEndpointIsUnset() =>
-        Assert.That(TelemetryServiceCollectionExtensions.IsExportConfigured(Configuration()), Is.False);
-
-    [Test]
-    public void Should_NotExport_When_TheEndpointIsBlank() =>
-        Assert.That(
-            TelemetryServiceCollectionExtensions.IsExportConfigured(
-                Configuration(new Dictionary<string, string?> { [TelemetryServiceCollectionExtensions.OtlpEndpointKey] = " " })),
-            Is.False);
-
-    [Test]
-    public void Should_Export_When_TheEndpointIsSet() =>
-        Assert.That(
-            TelemetryServiceCollectionExtensions.IsExportConfigured(
-                Configuration(new Dictionary<string, string?> { [TelemetryServiceCollectionExtensions.OtlpEndpointKey] = "http://127.0.0.1:4317" })),
-            Is.True);
-
-    [Test]
-    public void Should_BuildWithTheOtlpExporter_When_TheEndpointIsSet()
+    [TestCase(null, false, TestName = "Should_RegisterNoExporter_When_TheEndpointIsUnset")]
+    [TestCase("", false, TestName = "Should_RegisterNoExporter_When_TheEndpointIsEmpty")]
+    [TestCase("  ", false, TestName = "Should_RegisterNoExporter_When_TheEndpointIsWhitespace")]
+    [TestCase("http://127.0.0.1:4317", true, TestName = "Should_RegisterTheOtlpExporter_When_TheEndpointIsSet")]
+    public void Should_RegisterTheExporterOnlyForAnEndpoint(string? endpoint, bool exports)
     {
-        using var provider = Build(new Dictionary<string, string?> { [TelemetryServiceCollectionExtensions.OtlpEndpointKey] = "http://127.0.0.1:1" });
+        var services = new ServiceCollection();
 
-        Assert.That(() => provider.GetRequiredService<TracerProvider>(), Throws.Nothing);
+        services.AddTcmsTelemetry(Configuration(Endpoint(endpoint)));
+
+        var exporterAssembly = typeof(OtlpExporterOptions).Assembly;
+        Assert.That(services.Any(service => service.ServiceType.Assembly == exporterAssembly), Is.EqualTo(exports));
+    }
+
+    [TestCase(null, "telemetry export off")]
+    [TestCase("", "telemetry export off")]
+    [TestCase("  ", "telemetry export off")]
+    [TestCase("http://127.0.0.1:1", "telemetry export on (http://127.0.0.1:1)")]
+    [TestCase("https://user:pa55@collector.example/otlp?key=pa55", "telemetry export on (https://collector.example:443)")]
+    [TestCase("http://[::1]:4317", "telemetry export on (http://[::1]:4317)")]
+    [TestCase("collector:4317", "telemetry export on (OTEL_EXPORTER_OTLP_ENDPOINT is not an http or https URL)")]
+    [TestCase("pa55 nonsense", "telemetry export on (OTEL_EXPORTER_OTLP_ENDPOINT is not an http or https URL)")]
+    public async Task Should_SayOnceWhereTelemetryGoes_When_TheHostStarts(string? endpoint, string line)
+    {
+        var written = await StartHostAsync(Endpoint(endpoint));
+
+        Assert.That(
+            written.Where(entry => entry.Category == typeof(TelemetryExportAnnouncement).FullName).Select(entry => entry.Message),
+            Is.EqualTo(new[] { line }));
+        Assert.That(written.Select(entry => entry.Message), Has.None.Contains("pa55"));
+    }
+
+    [Test]
+    public async Task Should_NeverLogTheHeaders_When_TheCollectorNeedsACredential()
+    {
+        var settings = Endpoint("http://127.0.0.1:1");
+        settings["OTEL_EXPORTER_OTLP_HEADERS"] = "authorization=Basic c2VjcmV0";
+
+        var written = await StartHostAsync(settings);
+
+        Assert.That(written.Select(entry => entry.Message), Has.None.Contains("c2VjcmV0").And.None.Contains("authorization"));
+        Assert.That(written.Select(entry => entry.Message), Has.Some.EqualTo("telemetry export on (http://127.0.0.1:1)"));
+    }
+
+    [Test]
+    public void Should_Start_When_ComposePassesTheOtherExporterSettingsEmpty()
+    {
+        var settings = Endpoint("http://127.0.0.1:1");
+        settings["OTEL_EXPORTER_OTLP_PROTOCOL"] = string.Empty;
+        settings["OTEL_EXPORTER_OTLP_HEADERS"] = string.Empty;
+
+        Assert.That(() => StartHostAsync(settings), Throws.Nothing);
+    }
+
+    [Test]
+    public void Should_FallBackToLocal_When_TcmsEnvironmentIsBlank()
+    {
+        using var provider = Build(new Dictionary<string, string?> { [TelemetryServiceCollectionExtensions.EnvironmentKey] = " " });
+
+        var attributes = provider.GetRequiredService<TracerProvider>().GetResource().Attributes.ToDictionary(pair => pair.Key, pair => pair.Value);
+
+        Assert.That(attributes["deployment.environment"], Is.EqualTo("local"));
     }
 
     [TestCase("/actuator/health", false)]
@@ -162,6 +205,57 @@ public sealed class TelemetryServiceCollectionExtensionsTests
         return services.BuildServiceProvider();
     }
 
+    [Test]
+    public void Should_UseTheAssemblyVersion_When_TheBuildStampedNoInformationalVersion()
+    {
+        var unstamped = AssemblyBuilder.DefineDynamicAssembly(
+            new AssemblyName("Unstamped") { Version = new Version(2, 3, 4, 5) }, AssemblyBuilderAccess.RunAndCollect);
+
+        Assert.That(TelemetryServiceCollectionExtensions.VersionOf(unstamped), Is.EqualTo("2.3.4.5"));
+    }
+
+    private static Dictionary<string, string?> Endpoint(string? endpoint) =>
+        endpoint is null ? [] : new() { [TelemetryServiceCollectionExtensions.OtlpEndpointKey] = endpoint };
+
+    /// <summary>A real host, started and stopped, so that its providers are built and its hosted services run.</summary>
+    private static async Task<IReadOnlyList<(string Category, string Message)>> StartHostAsync(
+        IReadOnlyDictionary<string, string?> settings)
+    {
+        using var written = new InMemoryLoggerProvider();
+        var builder = Host.CreateEmptyApplicationBuilder(new HostApplicationBuilderSettings());
+        builder.Configuration.AddInMemoryCollection(settings);
+        builder.Logging.AddProvider(written);
+        builder.Services.AddTcmsTelemetry(builder.Configuration);
+        using var host = builder.Build();
+        await host.StartAsync();
+        await host.StopAsync();
+        return [.. written.Entries];
+    }
+
     private static IConfiguration Configuration(IReadOnlyDictionary<string, string?>? settings = null) =>
         new ConfigurationBuilder().AddInMemoryCollection(settings ?? new Dictionary<string, string?>()).Build();
+}
+
+/// <summary>Keeps every line the host writes, whatever its category.</summary>
+internal sealed class InMemoryLoggerProvider : ILoggerProvider
+{
+    public ConcurrentQueue<(string Category, string Message)> Entries { get; } = new();
+
+    public ILogger CreateLogger(string categoryName) => new Logger(categoryName, Entries);
+
+    public void Dispose()
+    {
+    }
+
+    private sealed class Logger(string category, ConcurrentQueue<(string Category, string Message)> entries) : ILogger
+    {
+        public IDisposable? BeginScope<TState>(TState state)
+            where TState : notnull => null;
+
+        public bool IsEnabled(LogLevel logLevel) => true;
+
+        public void Log<TState>(
+            LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter) =>
+            entries.Enqueue((category, formatter(state, exception)));
+    }
 }

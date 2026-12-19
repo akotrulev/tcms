@@ -30,6 +30,8 @@ public sealed class ConfigConventionTests
     [TestCase("""{ "Tcms": { "Auth": { "ProviderSecretKey": "committed" } } }""", "Tcms:Auth:ProviderSecretKey")]
     [TestCase("""{ "Smtp": { "Password": "committed" } }""", "Smtp:Password")]
     [TestCase("""{ "Things": [ { "ApiKey": "committed" } ] }""", "Things:0:ApiKey")]
+    [TestCase("""{ "OTEL_EXPORTER_OTLP_HEADERS": "authorization=committed" }""", "OTEL_EXPORTER_OTLP_HEADERS")]
+    [TestCase("""{ "OTEL_EXPORTER_OTLP_TRACES_HEADERS": "authorization=committed" }""", "OTEL_EXPORTER_OTLP_TRACES_HEADERS")]
     public void Should_FindTheSecret_When_ItIsCommittedWithAValue(string json, string key)
     {
         Assert.That(CommittedSettings.SecretsIn(json), Is.EqualTo(new[] { key }));
@@ -38,6 +40,7 @@ public sealed class ConfigConventionTests
     [TestCase("""{ "Tcms": { "Auth": { "Jwt": { "Secret": "" } } } }""")]
     [TestCase("""{ "Tcms": { "Auth": { "Jwt": { "Secret": null } } } }""")]
     [TestCase("""{ "Logging": { "LogLevel": { "Default": "Information" } }, "KeyRing": "x" }""")]
+    [TestCase("""{ "OTEL_EXPORTER_OTLP_HEADERS": "", "OTEL_EXPORTER_OTLP_ENDPOINT": "http://collector:4317" }""")]
     public void Should_FindNothing_When_TheKeyIsEmptyOrNotASecret(string json)
     {
         Assert.That(CommittedSettings.SecretsIn(json), Is.Empty);
