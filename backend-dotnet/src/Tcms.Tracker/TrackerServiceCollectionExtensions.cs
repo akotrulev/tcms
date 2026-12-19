@@ -1,7 +1,9 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Tcms.Tenancy;
+using Tcms.Tracker.Boards;
 using Tcms.Tracker.Pending;
+using Tcms.Tracker.Releases;
 
 namespace Tcms.Tracker;
 
@@ -16,6 +18,17 @@ public static class TrackerServiceCollectionExtensions
         services.RegisterModule(typeof(TrackerServiceCollectionExtensions).Assembly);
         services.TryAddScoped<IIssueFactProjection, PendingIssueFactProjection>();
         services.TryAddScoped<IDocLinkProjection, PendingDocLinkProjection>();
+        services.TryAddScoped<IWorkflowService, PendingWorkflowService>();
+        services.TryAddScoped<ITransitionService, PendingTransitionService>();
+        services.TryAddScoped<IBoardConfigService, PendingBoardConfigService>();
+        services.TryAddScoped<IBoardCoverageService, PendingBoardCoverageService>();
+        services.TryAddScoped<ILabelService, PendingLabelService>();
+        services.TryAddScoped<IBoardCardService, PendingBoardCardService>();
+        services.TryAddScoped<IBoardMoveService, PendingBoardMoveService>();
+        services.TryAddScoped<IRankService, PendingRankService>();
+        services.TryAddScoped<IReleaseService, PendingReleaseService>();
+        services.TryAddScoped<IReadinessService, PendingReadinessService>();
+        services.TryAddScoped<IVerificationService, PendingVerificationService>();
         return services;
     }
 }

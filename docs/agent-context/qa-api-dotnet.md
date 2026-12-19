@@ -1,15 +1,15 @@
 <!-- orientation-cache v1 -->
 # qa-api-dotnet — orientation cache
 
-**Last verified:** 2026-12-19 (030 Q1)
-**Baseline commit:** `f78d3440` (030 B1; 030 Q1's work sits uncommitted on top; the queue commits it)
+**Last verified:** 2026-12-19 (030 Q2)
+**Baseline commit:** `4044ccce` (030 Q1; 030 Q2's work sits uncommitted on top; the queue commits it)
 **Fingerprints (sha256, first 12):** `backend-dotnet/global.json` d0f5d4db736c ·
 `backend-dotnet/Directory.Build.props` dcd495929003 · `backend-dotnet/Directory.Packages.props` 89a8e06756e6 (026 B3–B5 and 027 added src packages only; the test lane above is unchanged) ·
 `backend-dotnet/tests/Tcms.IntegrationTests/Tcms.IntegrationTests.csproj` 96a729c2ca42 (030 Q1 links `src/**/*.cs` under `repo/`)
 
 Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-dotnet-backend-foundation.md`
 (§5, D10, D17, D30–D35, Q1's and Q2's As built) and `docs/plans/implemented/026-dotnet-port-identity-and-access.md` (D12–D17,
-Q1–Q3's As built) and `docs/plans/implemented/027-dotnet-port-test-repository.md` (Q1–Q7's As built, D13–D22) and `docs/plans/implemented/028-dotnet-port-execution.md` (B1's, Q1's–Q5's As built) and `docs/plans/029-dotnet-port-documentation-and-integrations.md` (D9–D21, B1's and Q1–Q3's As built) and `docs/plans/030-dotnet-port-tracker-and-work.md` (D9–D18, B1's and Q1's As built) outrank it. `backend/` is the Java backend — read it, never edit it.
+Q1–Q3's As built) and `docs/plans/implemented/027-dotnet-port-test-repository.md` (Q1–Q7's As built, D13–D22) and `docs/plans/implemented/028-dotnet-port-execution.md` (B1's, Q1's–Q5's As built) and `docs/plans/029-dotnet-port-documentation-and-integrations.md` (D9–D21, B1's and Q1–Q3's As built) and `docs/plans/030-dotnet-port-tracker-and-work.md` (D9–D20, B1's, Q1's and Q2's As built) outrank it. `backend/` is the Java backend — read it, never edit it.
 
 ## Version lane
 - `net10.0`, SDK 10.0.405 (`backend-dotnet/global.json`); central package management, warnings are errors,
@@ -28,7 +28,7 @@ Q1–Q3's As built) and `docs/plans/implemented/027-dotnet-port-test-repository.
 
 ## Run (from `backend-dotnet/`)
 - `dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~Tenancy|FullyQualifiedName~Schema|FullyQualifiedName~Ops"`
-  — Docker; 173 run (175 listed), all green (028 Q4).
+  — Docker; 188 run, all green (030 Q2: 173 + `BoardSchemaTests`' 15).
 - `… --filter "FullyQualifiedName~.Auth.|FullyQualifiedName~.Identity."` — 026's identity/access tests (504 after
   Q4: Q1's 124 + Q2's 81 + Q3's 174 + Q4's 125); red on 501 / `NotImplementedException: B2|B4|B5` until B2–B6, three
   on 404 until B3 (026 D13); Q4's 6 `OrgChartRowSecurityTests` green already. `.Identity.` alone: 397. From B5 on add
@@ -102,6 +102,9 @@ Q1–Q3's As built) and `docs/plans/implemented/027-dotnet-port-test-repository.
   pass on compose in ~5 s (no GitHub env). On .NET `… --filter "FullyQualifiedName~.Tracker."`: 126 = 95 red on `501`,
   31 green (15 anonymous 401, 14 schema, 2 more: 030 D16). `~.Tracker.` does not match `.Integration.Tracker*`.
   `Tcms.ArchitectureTests`: 52.
+- 030 Q2's boards and releases: Java `.Tracker.&TestCategory=BothBackends` — 142 (Q1's 98 + 44), all pass on compose. On .NET
+  `~BoardConfigEndpoint|~BoardConfigService|~StatusClaim|~BoardCoverage|~BoardSchema|~BoardCardService|~BoardMoveService|~RankService|~ReleaseEndpoint|~ReleaseReadiness`:
+  123 = 81 red (`501`, `NotImplementedException: B3|B4|B5|B6`), 42 green (030 D19). `.Tracker.` 249 = 176 red, 73 green.
 - `~Review` is case-insensitive and matches `Preview`: a test name holding it joins that filter (Q2 renamed `Preview_…` → `DryRun_…`).
 - Classify reds from a TRX (`--logger "trx;LogFileName=/tmp/x.trx"`), not the console tail.
 
@@ -389,3 +392,8 @@ Q1–Q3's As built) and `docs/plans/implemented/027-dotnet-port-test-repository.
 - DbUp's journal (`schema_versions`) has no installer column; the owner of the table is the proof.
 - Npgsql's pool reset clears `app.current_company` to `''`.
 - EF interceptors fire only on EF's own opens; a transaction begun in an unset scope fails at the interceptor first.
+- 030 Q2 board/release seams: `Seed.Board.cs` (issue rows by type and parent, assignee, status with `done_at`, links,
+  release target, `execution_fact`), `IssueRows` (numbered issues and cases of one project), `TrackerServices` (one
+  tracker service call in `HostUnitOfWork`), `TrackerAnswers.Allowed/Arm` (opens a `TrackerGate<T>`), flows `BoardFlow`,
+  `RankFlow`, `ReleaseFlow`, `BoardInputs`, `BoardSchemaRows` (superuser), `TrackerProbe` (statuses, ranks, board ids),
+  clients `BoardClient` (config, coverage, backlog), `ReleaseClient` (`Api.Releases(token)`), `RoleIds.ProjectManager`.

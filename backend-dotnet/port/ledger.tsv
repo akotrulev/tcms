@@ -2933,15 +2933,15 @@ com.tcms.tracker.TransitionEndpointTest	tracker	ported	Tcms.IntegrationTests.Tra
 com.tcms.tracker.WorkItemMigrationTest	tracker	ported	Tcms.IntegrationTests.Tracker.WorkItemMigrationTests	
 com.tcms.tracker.WorkflowEndpointTest	tracker	ported	Tcms.IntegrationTests.Tracker.WorkflowEndpointTests	
 com.tcms.tracker.WorkflowSeedTest	tracker	ported	Tcms.IntegrationTests.Tracker.WorkflowSeedTests	
-com.tcms.tracker.board.BoardCardServiceTest	tracker	pending		
-com.tcms.tracker.board.BoardConfigEndpointTest	tracker	pending		
-com.tcms.tracker.board.BoardConfigServiceTest	tracker	pending		
-com.tcms.tracker.board.BoardCoverageTest	tracker	pending		
-com.tcms.tracker.board.BoardMoveServiceTest	tracker	pending		
-com.tcms.tracker.board.BoardSchemaTest	tracker	pending		
-com.tcms.tracker.board.BoardSchemaTest.Seeded	tracker	pending		
-com.tcms.tracker.board.RankServiceTest	tracker	pending		
-com.tcms.tracker.board.StatusClaimTest	tracker	pending		
+com.tcms.tracker.board.BoardCardServiceTest	tracker	ported	Tcms.IntegrationTests.Tracker.BoardCardServiceTests	
+com.tcms.tracker.board.BoardConfigEndpointTest	tracker	ported	Tcms.IntegrationTests.Tracker.BoardConfigEndpointTests	
+com.tcms.tracker.board.BoardConfigServiceTest	tracker	ported	Tcms.IntegrationTests.Tracker.BoardConfigServiceTests	
+com.tcms.tracker.board.BoardCoverageTest	tracker	ported	Tcms.IntegrationTests.Tracker.BoardCoverageTests	
+com.tcms.tracker.board.BoardMoveServiceTest	tracker	ported	Tcms.IntegrationTests.Tracker.BoardMoveServiceTests	
+com.tcms.tracker.board.BoardSchemaTest	tracker	ported	Tcms.IntegrationTests.Tracker.BoardSchemaTests	
+com.tcms.tracker.board.BoardSchemaTest.Seeded	tracker	ported	Tcms.IntegrationTests.Tracker.BoardSchemaTests	
+com.tcms.tracker.board.RankServiceTest	tracker	ported	Tcms.IntegrationTests.Tracker.RankServiceTests	
+com.tcms.tracker.board.StatusClaimTest	tracker	ported	Tcms.IntegrationTests.Tracker.StatusClaimTests	
 com.tcms.tracker.imports.AzureDevOpsImportSourceTest	tracker	pending		
 com.tcms.tracker.imports.DroppedFieldsTest	tracker	pending		
 com.tcms.tracker.imports.FakeImportSource	tracker	pending		
@@ -2958,8 +2958,8 @@ com.tcms.tracker.imports.ImportUrlGuardTest.Enforcing	tracker	pending
 com.tcms.tracker.imports.ImportUrlGuardTest.Permissive	tracker	pending		
 com.tcms.tracker.imports.ImportWriterTest	tracker	pending		
 com.tcms.tracker.imports.JiraImportSourceTest	tracker	pending		
-com.tcms.tracker.release.ReleaseEndpointTest	tracker	pending		
-com.tcms.tracker.release.ReleaseReadinessTest	tracker	pending		
+com.tcms.tracker.release.ReleaseEndpointTest	tracker	ported	Tcms.IntegrationTests.Tracker.ReleaseEndpointTests	
+com.tcms.tracker.release.ReleaseReadinessTest	tracker	ported	Tcms.IntegrationTests.Tracker.ReleaseReadinessTests	
 com.tcms.tracker.release.ReleaseSortOrderTest	tracker	pending		
 com.tcms.work.BoardCompositionTest	work	pending		
 com.tcms.work.BoardEndpointTest	work	pending		

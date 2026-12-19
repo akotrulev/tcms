@@ -111,6 +111,8 @@ public sealed class ApiClient : IDisposable
 
     public BoardClient Boards(string token) => new(this, token);
 
+    public ReleaseClient Releases(string token) => new(this, token);
+
     public NotificationChannelClient NotificationChannels(string token) => new(this, token);
 
     public TrackerBindingClient TrackerBindings(string token) => new(this, token);

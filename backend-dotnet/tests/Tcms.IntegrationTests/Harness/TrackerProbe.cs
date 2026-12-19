@@ -1,4 +1,5 @@
 using Npgsql;
+using Tcms.Http.Contract;
 
 namespace Tcms.IntegrationTests.Harness;
 
@@ -91,6 +92,71 @@ public sealed class TrackerProbe(string ownerConnectionString)
             "SELECT count(*) FROM outbox WHERE event_type = 'tracker.issues_changed'",
             reader => reader.GetInt64(0),
             cancellationToken);
+
+    /// <summary>The project's statuses in workflow order, as the workflow read would serve them, without asking for it.</summary>
+    public Task<IReadOnlyList<IssueStatusRef>> StatusesAsync(Guid companyId, Guid projectId, CancellationToken cancellationToken) =>
+        QueryAsync(
+            companyId,
+            "SELECT id, name, kind, \"position\", blocking FROM issue_status WHERE project_id = @project ORDER BY \"position\"",
+            reader => new IssueStatusRef(
+                reader.GetBoolean(4),
+                reader.GetGuid(0),
+                Enum.Parse<IssueStatusKind>(reader.GetString(2)),
+                reader.GetString(1),
+                reader.GetInt32(3)),
+            cancellationToken,
+            ("project", projectId));
+
+    public Task<Guid> BoardIdAsync(Guid companyId, Guid projectId, string name, CancellationToken cancellationToken) =>
+        SingleAsync(
+            companyId,
+            "SELECT id FROM board WHERE project_id = @project AND name = @name",
+            reader => reader.GetGuid(0),
+            cancellationToken,
+            ("project", projectId),
+            ("name", name));
+
+    public Task<long> IssueCountAsync(Guid companyId, Guid projectId, CancellationToken cancellationToken) =>
+        SingleAsync(
+            companyId,
+            "SELECT count(*) FROM issue WHERE project_id = @project",
+            reader => reader.GetInt64(0),
+            cancellationToken,
+            ("project", projectId));
+
+    public Task<string> StatusNameOfAsync(Guid companyId, string issueKey, CancellationToken cancellationToken) =>
+        SingleAsync(
+            companyId,
+            "SELECT s.name FROM issue i JOIN issue_status s ON s.id = i.status_id WHERE i.issue_key = @key",
+            reader => reader.GetString(0),
+            cancellationToken,
+            ("key", issueKey));
+
+    /// <summary>The keys of the project's live issues in backlog order, ties broken as the backlog breaks them.</summary>
+    public Task<IReadOnlyList<string>> RankedKeysAsync(Guid companyId, Guid projectId, CancellationToken cancellationToken) =>
+        QueryAsync(
+            companyId,
+            "SELECT issue_key FROM issue WHERE project_id = @project AND deleted_at IS NULL ORDER BY rank, created_at, id",
+            reader => reader.GetString(0),
+            cancellationToken,
+            ("project", projectId));
+
+    /// <summary>The ranks of the project's live issues in backlog order, as text: <c>numeric</c> has more digits than a decimal holds.</summary>
+    public Task<IReadOnlyList<string>> RanksAsync(Guid companyId, Guid projectId, CancellationToken cancellationToken) =>
+        QueryAsync(
+            companyId,
+            "SELECT trim_scale(rank)::text FROM issue WHERE project_id = @project AND deleted_at IS NULL ORDER BY rank, created_at, id",
+            reader => reader.GetString(0),
+            cancellationToken,
+            ("project", projectId));
+
+    public Task<decimal> RankOfAsync(Guid companyId, string issueKey, CancellationToken cancellationToken) =>
+        SingleAsync(
+            companyId,
+            "SELECT rank FROM issue WHERE issue_key = @key",
+            reader => reader.GetDecimal(0),
+            cancellationToken,
+            ("key", issueKey));
 
     private async Task<IReadOnlyList<T>> QueryAsync<T>(
         Guid companyId, string sql, Func<NpgsqlDataReader, T> read, CancellationToken cancellationToken, params (string Name, object? Value)[] parameters)
