@@ -23,7 +23,7 @@ internal sealed class RateCardService(
     EntryLabels labels,
     ICompanyContext companyContext,
     TimeProvider time,
-    IIdGenerator ids)
+    IIdGenerator ids) : IRateCardService
 {
     private const string Read = "ratecard:read";
     private const string Manage = "ratecard:manage";

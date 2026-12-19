@@ -27,7 +27,7 @@ internal sealed class DocPageWriteService(
     ICompanyContext companyContext,
     ITokenContext token,
     TimeProvider time,
-    IIdGenerator ids)
+    IIdGenerator ids) : IDocPageWriteService
 {
     private const string EditDoc = "doc:edit";
     private const string PublishDoc = "doc:publish";

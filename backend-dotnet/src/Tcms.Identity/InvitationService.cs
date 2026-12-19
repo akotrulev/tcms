@@ -69,6 +69,24 @@ internal sealed partial class InvitationService(
         return await MintAsync(companyId, membership, issuedBy, now, cancellationToken);
     }
 
+    public async Task<InvitationIssue> ReissueAsync(
+        Guid companyId, Guid userId, Guid? issuedBy, CancellationToken cancellationToken)
+    {
+        await using var own = db.Database.CurrentTransaction is null
+            ? await db.Database.BeginTransactionAsync(cancellationToken)
+            : null;
+        await db.Set<MembershipInvitation>()
+            .Where(row => row.CompanyId == companyId && row.UserId == userId && row.ConsumedAt == null)
+            .ExecuteDeleteAsync(cancellationToken);
+        var issued = await IssueIfPendingAsync(companyId, userId, issuedBy, cancellationToken);
+        if (own is not null)
+        {
+            await own.CommitAsync(cancellationToken);
+        }
+
+        return issued;
+    }
+
     public async Task<InvitationDescription?> PreviewAsync(string? secret, CancellationToken cancellationToken)
     {
         if (await FindRedeemableAsync(secret, cancellationToken) is not { } invitation)

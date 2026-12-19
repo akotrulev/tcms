@@ -24,7 +24,7 @@ internal sealed class ClientService(
     IPeopleDirectory people,
     ICompanyContext companyContext,
     TimeProvider time,
-    IIdGenerator ids)
+    IIdGenerator ids) : IClientService
 {
     private const string Read = "client:read";
     private const string CreateKey = "client:create";

@@ -3,7 +3,7 @@ using TeamView = Tcms.Http.Contract.Team;
 namespace Tcms.Identity;
 
 /// <summary>What a team write came to — the Java <c>TeamWriteService.Outcome</c>.</summary>
-internal abstract record TeamWrite
+public abstract record TeamWrite
 {
     private TeamWrite()
     {

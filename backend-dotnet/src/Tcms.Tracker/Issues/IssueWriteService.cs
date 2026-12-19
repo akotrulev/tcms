@@ -31,7 +31,7 @@ internal sealed class IssueWriteService(
     ICompanyContext companyContext,
     ITokenContext token,
     TimeProvider time,
-    IIdGenerator ids)
+    IIdGenerator ids) : IIssueWriteService
 {
     private const string CreateIssue = "issue:create";
     private const string EditIssue = "issue:edit";

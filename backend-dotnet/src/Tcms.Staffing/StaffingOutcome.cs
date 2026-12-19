@@ -1,7 +1,7 @@
 namespace Tcms.Staffing;
 
 /// <summary>What a <c>staffing</c> operation came to — the Java <c>GateResult</c> and the two sealed <c>Outcome</c>s as one set.</summary>
-internal abstract record StaffingOutcome<T>
+public abstract record StaffingOutcome<T>
 {
     private StaffingOutcome()
     {

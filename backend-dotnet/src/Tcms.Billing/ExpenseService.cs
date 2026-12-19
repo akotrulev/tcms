@@ -15,7 +15,7 @@ internal sealed class ExpenseService(
     IProjectAccess access,
     ICompanyContext companyContext,
     TimeProvider time,
-    IIdGenerator ids)
+    IIdGenerator ids) : IExpenseService
 {
     private const string Read = "billing:read";
     private const string Record = "billing:expense";

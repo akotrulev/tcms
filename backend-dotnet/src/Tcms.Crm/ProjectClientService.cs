@@ -12,7 +12,7 @@ namespace Tcms.Crm;
 /// The project side of a client — the settings picker, and the one field that attaches a project to a client. Both cost
 /// <c>project:settings</c> and not a <c>client:*</c> key: a Project Manager holds no company-wide one.
 /// </summary>
-internal sealed class ProjectClientService(TcmsDbContext db, ProjectScope scope, IProjectViews projects)
+internal sealed class ProjectClientService(TcmsDbContext db, ProjectScope scope, IProjectViews projects) : IProjectClientService
 {
     private const string ProjectSettings = "project:settings";
 

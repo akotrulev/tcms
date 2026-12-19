@@ -30,7 +30,7 @@ internal sealed partial class MembershipInviteService(
     ICompanyContext companyContext,
     ITokenContext token,
     TimeProvider time,
-    IIdGenerator ids)
+    IIdGenerator ids) : IMembershipInviteService
 {
     private const string AuditInvited = "company_membership.invited";
     private const string AuditTarget = "company_membership";

@@ -1,6 +1,4 @@
-using Microsoft.Extensions.DependencyInjection;
 using Tcms.Http;
-using Tcms.Tenancy;
 
 namespace Tcms.Provisioning;
 
@@ -8,7 +6,7 @@ namespace Tcms.Provisioning;
 /// <c>provision-company</c> — the Java <c>ProvisionCompanyCommand</c>. Exit 0 whether this run created the company or found
 /// it: a top-up is a supported use.
 /// </summary>
-internal sealed class ProvisionCompanyCommand(CompanyLookup companies, ChildScopes scopes, IIdGenerator ids) : IOperatorCommand
+internal sealed class ProvisionCompanyCommand(ICompanyProvisioning provisioning) : IOperatorCommand
 {
     public string Name => OperatorCommands.ProvisionCompany;
 
@@ -30,11 +28,7 @@ internal sealed class ProvisionCompanyCommand(CompanyLookup companies, ChildScop
 
     public async Task<OperatorAnswer> RunAsync(OperatorOptions options, CancellationToken cancellationToken)
     {
-        var request = Parse(options);
-        var existing = await companies.BySlugAsync(request.Slug, cancellationToken);
-        var result = await scopes.InCompanyAsync(
-            existing?.Id ?? ids.NewId(),
-            services => services.GetRequiredService<CompanyProvisioningService>().ProvisionAsync(request, cancellationToken));
+        var result = await provisioning.ProvisionAsync(Parse(options), cancellationToken);
         return new OperatorAnswer(OperatorExitCodes.Ok, Report(result));
     }
 

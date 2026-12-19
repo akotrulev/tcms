@@ -27,7 +27,7 @@ internal sealed class InvoiceService(
     InvoiceReader reader,
     ICompanyContext companyContext,
     TimeProvider time,
-    IIdGenerator ids)
+    IIdGenerator ids) : IInvoiceService
 {
     private const string Read = "billing:read";
     private const string Draft = "billing:invoice";

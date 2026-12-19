@@ -17,6 +17,7 @@ internal static class NotificationRegistration
                 $"{NotificationMailOptions.SectionName}:FromAddress must be an email address.")
             .ValidateOnStart();
         services.AddScoped<NotificationChannelService>();
+        services.AddScoped<INotificationChannelService>(provider => provider.GetRequiredService<NotificationChannelService>());
         services.AddScoped<INotificationLedger, NotificationLedger>();
         services.AddScoped<INotificationProjects, NotificationProjects>();
         services.AddScoped<ReviewSubjects>();

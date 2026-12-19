@@ -1,22 +1,22 @@
 java_type	module	disposition	dotnet_type	note
-com.tcms.DemoCast	root	pending		
+com.tcms.DemoCast	root	ported	Tcms.Server.Seeding.DemoCast	(033 B2)
 com.tcms.DemoContent	root	pending		
 com.tcms.DemoContent.CaseSpec	root	pending		
 com.tcms.DemoContent.Step	root	pending		
 com.tcms.DemoContent.SuiteSpec	root	pending		
 com.tcms.DemoContent.ConditionSpec	root	pending		
-com.tcms.DemoDataSeeder	root	pending		
+com.tcms.DemoDataSeeder	root	ported	Tcms.Server.Seeding.DemoDataSeeder	seedCompany is DemoCompanySeeder, scoped to the company (033 B2)
 com.tcms.DemoExecutionSeeder	root	pending		
 com.tcms.DemoProjectSeeder	root	pending		
-com.tcms.DemoSeedPlan	root	pending		
-com.tcms.DemoSeedPlan.Person	root	pending		
-com.tcms.DemoSeedPlan.ProjectSpec	root	pending		
-com.tcms.DemoSeedPlan.Depth	root	pending		
-com.tcms.DemoSeedPlan.CompanySpec	root	pending		
-com.tcms.DemoSeedReport	root	pending		
-com.tcms.DemoWorkspaceSeeder	root	pending		
-com.tcms.DemoWorkspaceSeeder.Card	root	pending		
-com.tcms.DemoWorkspaceSeeder.ClientSlot	root	pending		
+com.tcms.DemoSeedPlan	root	ported	Tcms.Server.Seeding.DemoSeedPlan	(033 B2)
+com.tcms.DemoSeedPlan.Person	root	ported	Tcms.Server.Seeding.DemoSeedPlan.Person	(033 B2)
+com.tcms.DemoSeedPlan.ProjectSpec	root	ported	Tcms.Server.Seeding.DemoSeedPlan.ProjectSpec	(033 B2)
+com.tcms.DemoSeedPlan.Depth	root	ported	Tcms.Server.Seeding.DemoSeedPlan.Depth	(033 B2)
+com.tcms.DemoSeedPlan.CompanySpec	root	ported	Tcms.Server.Seeding.DemoSeedPlan.CompanySpec	(033 B2)
+com.tcms.DemoSeedReport	root	ported	Tcms.Server.Seeding.DemoSeedReport	(033 B2)
+com.tcms.DemoWorkspaceSeeder	root	ported	Tcms.Server.Seeding.DemoWorkspaceSeeder	split by area into Demo{Document,Board,Staffing,Billing,Time,Integration}Seeder (033 B2)
+com.tcms.DemoWorkspaceSeeder.Card	root	ported	Tcms.Server.Seeding.DemoBoardSeeder	its private Card record (033 B2)
+com.tcms.DemoWorkspaceSeeder.ClientSlot	root	ported	Tcms.Server.Seeding.DemoBillingSeeder	its private ClientSlot record (033 B2)
 com.tcms.MigrateGherkinSourceCommand	root	ported	Tcms.Server.Verbs.MigrateGherkinSourceVerb	the migration stays Tcms.Repository's GherkinBackfill, behind IGherkinBackfill (033 B1)
 com.tcms.MigrateGherkinSourceCommand.Resolution	root	ported	Tcms.Server.GherkinSourceResolution	(033 B1)
 com.tcms.MigrateGherkinSourceCommand.Resolution.NoSuchActor	root	ported	Tcms.Server.GherkinSourceResolution.NoSuchActor	(033 B1)
@@ -24,8 +24,8 @@ com.tcms.MigrateGherkinSourceCommand.Resolution.NoSuchCompany	root	ported	Tcms.S
 com.tcms.MigrateGherkinSourceCommand.Resolution.NotAMember	root	ported	Tcms.Server.GherkinSourceResolution.NotAMember	(033 B1)
 com.tcms.MigrateGherkinSourceCommand.Resolution.Ready	root	ported	Tcms.Server.GherkinSourceResolution.Ready	(033 B1)
 com.tcms.MigrateGherkinSourceCommand.Arguments	root	ported	Tcms.Server.Verbs.MigrateGherkinSourceArguments	(033 B1)
-com.tcms.SeedDemoDataCommand	root	pending		
-com.tcms.TcmsApplication	root	pending		
+com.tcms.SeedDemoDataCommand	root	ported	Tcms.Server.Seeding.SeedDemoDataCommand	(033 B2)
+com.tcms.TcmsApplication	root	dropped		the host is Program.cs + TcmsApp (033 B2)
 com.tcms.api.AutomationKeys	api	ported	Tcms.Http.AutomationKeys	
 com.tcms.api.ClientRef	api	generated	Tcms.Http.Contract.ClientRef	
 com.tcms.api.PatchBody	api	ported	Tcms.Http.PatchBody	over System.Text.Json JsonElement; As<T>() reads with TcmsJson.Options (no mapper parameter)
@@ -2107,7 +2107,7 @@ com.tcms.work.CardAnnotationInput	work	generated	Tcms.Http.Contract.CardAnnotati
 com.tcms.work.CardAnnotationRepository	work	dropped		(030 B9) the DbSet, read by AnnotationService
 com.tcms.work.CardAnnotationView	work	generated	Tcms.Http.Contract.CardAnnotation	
 com.tcms.work.CardStatus	work	generated	Tcms.Http.Contract.Status	
-com.tcms.DemoSeedReportTest	root	pending		
+com.tcms.DemoSeedReportTest	root	ported	Tcms.Server.UnitTests.Seeding.DemoSeedReportTests	(033 B2)
 com.tcms.IntegrationTestBase	root	dropped		the harness, 025 Q1
 com.tcms.MigrateGherkinSourceCommandTest	root	ported	Tcms.Server.UnitTests.MigrateGherkinSourceVerbTests	registration is asserted through the entry point (033 B1)
 com.tcms.MigrateGherkinSourceTest	root	ported	Tcms.IntegrationTests.Operator.MigrateGherkinSourceTests	(033 Q1)

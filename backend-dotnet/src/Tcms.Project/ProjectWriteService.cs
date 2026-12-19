@@ -27,7 +27,7 @@ internal sealed partial class ProjectWriteService(
     ITokenContext token,
     TimeProvider time,
     IIdGenerator ids,
-    ILogger<ProjectWriteService> logger)
+    ILogger<ProjectWriteService> logger) : IProjectWriteService
 {
     private const string CreateProject = "project:create";
     private const string ProjectSettings = "project:settings";

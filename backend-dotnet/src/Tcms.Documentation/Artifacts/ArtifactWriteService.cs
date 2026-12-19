@@ -31,7 +31,7 @@ internal sealed class ArtifactWriteService(
     ICompanyContext companyContext,
     ITokenContext token,
     TimeProvider time,
-    IIdGenerator ids)
+    IIdGenerator ids) : IArtifactWriteService
 {
     private const string EditArtifact = "artifact:edit";
     private const string DeleteArtifact = "artifact:delete";

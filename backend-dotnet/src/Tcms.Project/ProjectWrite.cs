@@ -3,7 +3,7 @@ using ProjectView = Tcms.Http.Contract.Project;
 namespace Tcms.Project;
 
 /// <summary>What a write to a project itself came to — the Java create, archive and colour services' <c>Outcome</c>s.</summary>
-internal abstract record ProjectWrite
+public abstract record ProjectWrite
 {
     private ProjectWrite()
     {

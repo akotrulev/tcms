@@ -3,7 +3,7 @@ using IssueView = Tcms.Http.Contract.Issue;
 namespace Tcms.Tracker.Issues;
 
 /// <summary>What a create, edit or delete did — the Java <c>IssueService.Outcome</c> behind its <c>GateResult</c>.</summary>
-internal abstract record IssueWrite
+public abstract record IssueWrite
 {
     private IssueWrite()
     {

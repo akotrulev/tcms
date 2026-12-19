@@ -20,10 +20,14 @@ public static class BillingServiceCollectionExtensions
         services.AddScoped<PersonRoles>();
         services.AddScoped<EntryLabels>();
         services.AddScoped<RateCardService>();
+        services.AddScoped<IRateCardService>(provider => provider.GetRequiredService<RateCardService>());
         services.AddScoped<BudgetService>();
+        services.AddScoped<IBudgetService>(provider => provider.GetRequiredService<BudgetService>());
         services.AddScoped<ExpenseService>();
+        services.AddScoped<IExpenseService>(provider => provider.GetRequiredService<ExpenseService>());
         services.AddScoped<InvoiceReader>();
         services.AddScoped<InvoiceService>();
+        services.AddScoped<IInvoiceService>(provider => provider.GetRequiredService<InvoiceService>());
         services.AddScoped<BillingSummaryService>();
         services.AddScoped<ClientBillingService>();
         return services;

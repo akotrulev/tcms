@@ -29,6 +29,7 @@ public static class TrackerServiceCollectionExtensions
         services.AddScoped<IssueViews>();
         services.AddScoped<IssueService>();
         services.AddScoped<IssueWriteService>();
+        services.AddScoped<IIssueWriteService>(provider => provider.GetRequiredService<IssueWriteService>());
         services.AddScoped<IssueSearchService>();
         services.AddScoped<TrackerAudit>();
         services.AddScoped<IWorkflowService, WorkflowService>();

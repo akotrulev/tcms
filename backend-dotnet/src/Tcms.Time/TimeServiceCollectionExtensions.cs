@@ -17,7 +17,9 @@ public static class TimeServiceCollectionExtensions
         services.AddScoped<TimesheetViews>();
         services.AddScoped<RollupService>();
         services.AddScoped<TimeEntryService>();
+        services.AddScoped<ITimeEntryService>(provider => provider.GetRequiredService<TimeEntryService>());
         services.AddScoped<TimesheetService>();
+        services.AddScoped<ITimesheetService>(provider => provider.GetRequiredService<TimesheetService>());
         return services;
     }
 }

@@ -29,6 +29,7 @@ public static class DocumentationServiceCollectionExtensions
         services.AddScoped<PageVersions>();
         services.AddScoped<DocPageService>();
         services.AddScoped<DocPageWriteService>();
+        services.AddScoped<IDocPageWriteService>(provider => provider.GetRequiredService<DocPageWriteService>());
         services.AddScoped<LinkAudit>();
         services.AddScoped<LinkTrace>();
         services.AddScoped<BlockLinkService>();
@@ -42,6 +43,7 @@ public static class DocumentationServiceCollectionExtensions
         services.AddScoped<ArtifactViews>();
         services.AddScoped<ArtifactService>();
         services.AddScoped<ArtifactWriteService>();
+        services.AddScoped<IArtifactWriteService>(provider => provider.GetRequiredService<ArtifactWriteService>());
         services.AddScoped<DocPageAttachmentService>();
         services.AddOutboxHandler<ProposalAcceptedPayload, LinkAcceptedProposal>(OutboxEvents.ProposalAccepted);
         return services;

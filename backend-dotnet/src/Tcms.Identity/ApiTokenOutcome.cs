@@ -4,7 +4,7 @@ using TokenView = Tcms.Http.Contract.ApiToken;
 namespace Tcms.Identity;
 
 /// <summary>What an API-token call came to — the Java <c>ApiTokenService.Outcome</c>.</summary>
-internal abstract record ApiTokenOutcome
+public abstract record ApiTokenOutcome
 {
     private ApiTokenOutcome()
     {

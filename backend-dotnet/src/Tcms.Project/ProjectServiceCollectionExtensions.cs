@@ -26,6 +26,7 @@ public static class ProjectServiceCollectionExtensions
         services.AddScoped<ProjectService>();
         services.AddScoped<IProjectViews>(provider => provider.GetRequiredService<ProjectService>());
         services.AddScoped<ProjectWriteService>();
+        services.AddScoped<IProjectWriteService>(provider => provider.GetRequiredService<ProjectWriteService>());
         services.AddScoped<ProjectConfigurationService>();
         services.AddScoped<IProjectClassification, ProjectClassification>();
         services.AddScoped<ClassificationValueWriteService>();

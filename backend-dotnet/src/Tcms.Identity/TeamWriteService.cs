@@ -23,7 +23,7 @@ internal sealed class TeamWriteService(
     ICompanyContext companyContext,
     ITokenContext token,
     TimeProvider time,
-    IIdGenerator ids)
+    IIdGenerator ids) : ITeamWriteService
 {
     private const string AuditTarget = "team";
     private const string AuditMemberTarget = "team_membership";

@@ -29,7 +29,7 @@ internal sealed class RoleGrantService(
     ICompanyContext companyContext,
     ITokenContext token,
     TimeProvider time,
-    IIdGenerator ids)
+    IIdGenerator ids) : IRoleGrantService
 {
     private const string AuditGranted = "role_assignment.granted";
     private const string AuditRevoked = "role_assignment.revoked";

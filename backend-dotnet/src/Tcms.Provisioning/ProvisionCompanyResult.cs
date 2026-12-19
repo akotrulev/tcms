@@ -9,7 +9,7 @@ namespace Tcms.Provisioning;
 /// <param name="InvitationLink">Only when this run minted the token; an outstanding one is stored as a digest and cannot
 /// be reprinted.</param>
 /// <param name="InvitationExpiry">When the outstanding invitation lapses, whoever minted it; null once accepted.</param>
-internal sealed record ProvisionCompanyResult(
+public sealed record ProvisionCompanyResult(
     Guid CompanyId,
     bool CompanyCreated,
     Guid AdminUserId,

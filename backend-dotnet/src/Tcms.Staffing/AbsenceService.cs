@@ -18,7 +18,7 @@ internal sealed class AbsenceService(
     IPeopleDirectory people,
     ICompanyContext companyContext,
     TimeProvider time,
-    IIdGenerator ids)
+    IIdGenerator ids) : IAbsenceService
 {
     private const string Directory = "staffing:directory";
     private const string OnBehalf = "staffing:absence";

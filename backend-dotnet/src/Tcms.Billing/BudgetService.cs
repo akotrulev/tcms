@@ -26,7 +26,7 @@ internal sealed class BudgetService(
     PersonRoles personRoles,
     ICompanyContext companyContext,
     TimeProvider time,
-    IIdGenerator ids)
+    IIdGenerator ids) : IBudgetService
 {
     private const string Read = "billing:read";
     private const string Write = "billing:budget";

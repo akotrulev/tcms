@@ -19,6 +19,13 @@ public interface IInvitationService
     /// </summary>
     Task<InvitationIssue> IssueIfPendingAsync(Guid companyId, Guid userId, Guid? issuedBy, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Replaces whatever invitation is outstanding with a new one, for a caller who needs the link itself: only a digest of a
+    /// token is stored, so <see cref="IssueIfPendingAsync"/> can never hand back one already sent. An ACTIVE or missing
+    /// membership issues nothing. It joins the caller's transaction, or runs in its own.
+    /// </summary>
+    Task<InvitationIssue> ReissueAsync(Guid companyId, Guid userId, Guid? issuedBy, CancellationToken cancellationToken);
+
     /// <summary>What a redeemable <paramref name="secret"/> admits its holder to; null for anything else.</summary>
     Task<InvitationDescription?> PreviewAsync(string? secret, CancellationToken cancellationToken);
 

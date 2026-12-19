@@ -1,7 +1,7 @@
 namespace Tcms.Crm;
 
 /// <summary>What a <c>crm</c> operation came to — the Java <c>GateResult</c> and <c>ClientService.Outcome</c> as one closed set.</summary>
-internal abstract record CrmOutcome<T>
+public abstract record CrmOutcome<T>
 {
     private CrmOutcome()
     {

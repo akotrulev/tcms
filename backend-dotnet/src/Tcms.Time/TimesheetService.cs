@@ -20,7 +20,7 @@ internal sealed class TimesheetService(
     TimesheetViews views,
     RollupService rollups,
     ICompanyContext companyContext,
-    TimeProvider time)
+    TimeProvider time) : ITimesheetService
 {
     private const string Log = "time:log";
     private const string Read = "time:read";

@@ -4,7 +4,7 @@ namespace Tcms.Documentation.Artifacts;
 /// <c>ArtifactInput</c> as it is read: every member nullable and every enum a string, so an absent title or a mistyped kind is a
 /// named field error and not a failure to read the body.
 /// </summary>
-internal sealed record ArtifactBody(
+public sealed record ArtifactBody(
     string? Scope,
     Guid? PlanId,
     string? Category,

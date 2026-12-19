@@ -23,7 +23,7 @@ internal sealed class TimeEntryService(
     RollupService rollups,
     ICompanyContext companyContext,
     TimeProvider time,
-    IIdGenerator ids)
+    IIdGenerator ids) : ITimeEntryService
 {
     private const string Log = "time:log";
     private const string Edit = "time:edit";

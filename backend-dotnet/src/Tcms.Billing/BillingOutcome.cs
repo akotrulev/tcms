@@ -1,7 +1,7 @@
 namespace Tcms.Billing;
 
 /// <summary>What a <c>billing</c> operation came to — the Java <c>GateResult</c> and <c>Outcome</c> as one set.</summary>
-internal abstract record BillingOutcome<T>
+public abstract record BillingOutcome<T>
 {
     private BillingOutcome()
     {

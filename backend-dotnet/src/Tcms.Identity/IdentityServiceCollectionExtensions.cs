@@ -61,13 +61,17 @@ public static class IdentityServiceCollectionExtensions
         services.TryAddScoped<InvitationService>();
         services.TryAddScoped<IInvitationService>(provider => provider.GetRequiredService<InvitationService>());
         services.TryAddScoped<MembershipInviteService>();
+        services.TryAddScoped<IMembershipInviteService>(provider => provider.GetRequiredService<MembershipInviteService>());
         services.TryAddScoped<MembershipRemovalService>();
         services.TryAddScoped<RoleGrantService>();
+        services.TryAddScoped<IRoleGrantService>(provider => provider.GetRequiredService<RoleGrantService>());
         services.TryAddScoped<GranteeLookupService>();
         services.TryAddScoped<AuditLogService>();
         services.TryAddScoped<TeamWriteService>();
+        services.TryAddScoped<ITeamWriteService>(provider => provider.GetRequiredService<TeamWriteService>());
         services.TryAddScoped<OrgChartService>();
         services.TryAddScoped<ApiTokenService>();
+        services.TryAddScoped<IApiTokenService>(provider => provider.GetRequiredService<ApiTokenService>());
         services.TryAddScoped<AssistantService>();
         return services;
     }

@@ -16,7 +16,9 @@ public static class CrmServiceCollectionExtensions
         services.RegisterModule(typeof(CrmServiceCollectionExtensions).Assembly);
         services.AddScoped<ProjectScope>();
         services.AddScoped<ClientService>();
+        services.AddScoped<IClientService>(provider => provider.GetRequiredService<ClientService>());
         services.AddScoped<ProjectClientService>();
+        services.AddScoped<IProjectClientService>(provider => provider.GetRequiredService<ProjectClientService>());
         services.AddScoped<IClientDirectory, CrmClientDirectory>();
         return services;
     }

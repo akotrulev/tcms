@@ -22,7 +22,7 @@ internal sealed class AllocationService(
     CapacityReader capacity,
     ICompanyContext companyContext,
     TimeProvider time,
-    IIdGenerator ids)
+    IIdGenerator ids) : IAllocationService
 {
     private const string Read = "staffing:read";
     private const string Allocate = "staffing:allocate";

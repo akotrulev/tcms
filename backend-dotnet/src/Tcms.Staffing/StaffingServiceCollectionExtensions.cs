@@ -17,8 +17,11 @@ public static class StaffingServiceCollectionExtensions
         services.AddScoped<CapacityReader>();
         services.AddScoped<StaffingService>();
         services.AddScoped<ProfileService>();
+        services.AddScoped<IProfileService>(provider => provider.GetRequiredService<ProfileService>());
         services.AddScoped<AbsenceService>();
+        services.AddScoped<IAbsenceService>(provider => provider.GetRequiredService<AbsenceService>());
         services.AddScoped<AllocationService>();
+        services.AddScoped<IAllocationService>(provider => provider.GetRequiredService<AllocationService>());
         return services;
     }
 }

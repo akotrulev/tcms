@@ -1,7 +1,7 @@
 namespace Tcms.Time;
 
 /// <summary>What a <c>time</c> operation came to — the Java <c>GateResult</c> and the two sealed <c>Outcome</c>s as one set.</summary>
-internal abstract record TimeOutcome<T>
+public abstract record TimeOutcome<T>
 {
     private TimeOutcome()
     {

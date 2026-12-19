@@ -6,7 +6,7 @@ namespace Tcms.Provisioning;
 /// The optional first project of a new company: a whole client product, never a feature area. The key is unique per
 /// company and never changes once cases carry it.
 /// </summary>
-internal sealed partial record FirstProjectRequest
+public sealed partial record FirstProjectRequest
 {
     private FirstProjectRequest(string key, string name)
     {

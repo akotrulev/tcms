@@ -38,10 +38,7 @@ internal sealed partial class IssueInvitationService(
             return new IssueInvitationResult.AlreadyActive();
         }
 
-        await db.Set<MembershipInvitation>()
-            .Where(row => row.CompanyId == companyId && row.UserId == user.Id && row.ConsumedAt == null)
-            .ExecuteDeleteAsync(cancellationToken);
-        if (await invitations.IssueIfPendingAsync(companyId, user.Id, null, cancellationToken)
+        if (await invitations.ReissueAsync(companyId, user.Id, null, cancellationToken)
             is not { AcceptUrl: { } link, ExpiresAt: { } expiresAt })
         {
             throw new InvalidOperationException(

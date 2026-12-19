@@ -6,7 +6,7 @@ namespace Tcms.Provisioning;
 /// What an operator supplies to provision a company, trimmed and checked when it is made. The formats are the database's
 /// own (<c>ck_company_slug_format</c>), restated so an operator is told which argument is wrong before a transaction opens.
 /// </summary>
-internal sealed partial record ProvisionCompanyRequest
+public sealed partial record ProvisionCompanyRequest
 {
     private ProvisionCompanyRequest(
         string slug, string displayName, string adminEmail, string adminName, FirstProjectRequest? firstProject)

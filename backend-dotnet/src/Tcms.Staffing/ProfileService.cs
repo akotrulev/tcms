@@ -22,7 +22,7 @@ internal sealed class ProfileService(
     IPeopleDirectory people,
     ICompanyContext companyContext,
     TimeProvider time,
-    IIdGenerator ids)
+    IIdGenerator ids) : IProfileService
 {
     private const string Profile = "staffing:profile";
     private const string Directory = "staffing:directory";

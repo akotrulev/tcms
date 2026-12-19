@@ -29,7 +29,7 @@ internal sealed partial class ApiTokenService(
     ITokenContext token,
     TimeProvider time,
     IIdGenerator ids,
-    ILogger<ApiTokenService> logger)
+    ILogger<ApiTokenService> logger) : IApiTokenService
 {
     public const string AdminSurface = "admin";
     public const string AssistantSurface = "assistant";

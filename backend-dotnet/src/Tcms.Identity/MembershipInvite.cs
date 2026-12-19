@@ -3,7 +3,7 @@ using Tcms.Http.Contract;
 namespace Tcms.Identity;
 
 /// <summary>What an invite came to — the Java <c>MembershipInviteService.Invite</c>.</summary>
-internal abstract record MembershipInvite
+public abstract record MembershipInvite
 {
     private MembershipInvite()
     {

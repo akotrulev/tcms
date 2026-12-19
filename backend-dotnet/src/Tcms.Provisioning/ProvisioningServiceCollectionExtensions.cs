@@ -16,6 +16,7 @@ public static class ProvisioningServiceCollectionExtensions
     {
         services.RegisterModule(typeof(ProvisioningServiceCollectionExtensions).Assembly);
         services.AddSingleton<CompanyLookup>();
+        services.AddSingleton<ICompanyProvisioning, CompanyProvisioning>();
         services.AddSingleton<IOperatorCommand, ProvisionCompanyCommand>();
         services.AddSingleton<IOperatorCommand, GrantInstanceAdminCommand>();
         services.AddSingleton<IOperatorCommand, IssueInvitationCommand>();

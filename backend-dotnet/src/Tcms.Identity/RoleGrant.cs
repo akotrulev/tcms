@@ -3,7 +3,7 @@ using WireRoleAssignment = Tcms.Http.Contract.RoleAssignment;
 namespace Tcms.Identity;
 
 /// <summary>What a grant came to — the Java <c>RoleGrantService.Grant</c>.</summary>
-internal abstract record RoleGrant
+public abstract record RoleGrant
 {
     private RoleGrant()
     {

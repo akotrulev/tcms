@@ -24,7 +24,7 @@ internal sealed class NotificationChannelService(
     SecretCipher cipher,
     ICompanyContext companyContext,
     TimeProvider time,
-    IIdGenerator ids)
+    IIdGenerator ids) : INotificationChannelService
 {
     public const string Manage = "integration:manage";
 

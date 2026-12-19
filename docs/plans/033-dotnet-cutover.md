@@ -8,7 +8,9 @@ tests and ships it, and an operator cuts an instance over with a clean wipe (025
 
 **Status:** Q1 built (2026-12-19): the root verbs' and health groups' acceptance tests, 53 `BothBackends` cases green
 on a patched Java and 21 of 53 on the shipped one, red on .NET for their recorded reasons. B1 built (2026-12-19):
-`migrate-gherkin-source` is ported, its 30 acceptance tests are green on .NET. Next: B2. R1 landed on
+`migrate-gherkin-source` is ported, its 30 acceptance tests are green on .NET. B2 built (2026-12-19): `seed-demo-data`
+seeds companies, people, teams and projects on .NET; its workspace half is ported and unit-tested but not called until
+B3, so 26 of Q1's 37 seed cases stay red. Next: B3. R1 landed on
 2026-12-16, outside this plan's queue (D19). **Open for the user: the shipped Java `seed-demo-data` fails on an empty
 database, and `POST /issues` with `agentEligible: true` answers `500` (D20, open question 2); it affects W1 and P1.**
 Precondition met: plan 032 is filed, and all 310 contract operations are ported (026 70, 027 38, 028 38, 029 48,
@@ -419,6 +421,35 @@ green", is red on its five cases until B4, and on 026 D47's `ExportTablesTests`.
   `OperatorCommands.All` is the list `Tcms.Provisioning`'s runner answers and that module may not reference
   `repository`. The ported registration test goes through the entry point.
 
+**D25 (2026-12-19) — The seams B2 opened (B2, under D14).**
+- Public interfaces, each holding only the methods the seeder calls, in the owning module: `Identity`
+  (`IMembershipInviteService`, `IRoleGrantService`, `ITeamWriteService`, `IApiTokenService`), `Project`
+  (`IProjectWriteService`), `Crm` (`IClientService`, `IProjectClientService`), `Staffing` (`IProfileService`,
+  `IAbsenceService`, `IAllocationService`), `Time` (`ITimeEntryService`, `ITimesheetService`), `Billing`
+  (`IRateCardService`, `IBudgetService`, `IExpenseService`, `IInvoiceService`), `Documentation`
+  (`IDocPageWriteService`, `IArtifactWriteService`), `Integration` (`INotificationChannelService`), `Tracker`
+  (`IIssueWriteService`). Their request bodies and outcome types are public with them.
+- D14 says a public interface. Two seams needed more. `Provisioning` gained `ICompanyProvisioning`, a facade that
+  looks the slug up and runs the service in the company's scope, which `ProvisionCompanyCommand` now calls too.
+  `IInvitationService` gained `ReissueAsync`, the Java's reissue, which `IssueInvitationService` now calls instead of
+  its own delete and issue. Reading 1, copy both into the host: rejected, two copies of an invitation rule.
+
+**D26 (2026-12-19) — `seed-demo-data` runs on `ConnectionStrings:App` alone, provisioning included (B2).** B2 says
+"the way 026 B9's `provision-company` runs (owner where the Java used the owner)". Reading 1, provisioning on
+`ConnectionStrings:Owner` as 026 D48 has `provision-company`: rejected. The Java seed used no owner connection, the
+compose `backend-dotnet` service holds only the app's string, and §4, P1, I1 and G1 all run the verb in that service
+expecting `0`. Reading 2, **chosen**: the app's string, as D24 did for B1. A plain
+`docker compose --profile dotnet run --rm backend-dotnet seed-demo-data` reaches the `B3` stop from the built image.
+
+**D27 (2026-12-19) — What the .NET seed does that the Java's did not have to (B2).**
+- Until B3, `DemoCompanySeeder` carries on past the `NotImplementedException` of `PendingDemoProjectSeeder`, finishes
+  both companies and the archive, and the run then fails with it (exit `1`). Stopping at the first project left
+  `vertex` unseeded. B3 removes the deferral.
+- The company's scope forgets its tracked rows before each project's content. The Java ran each service call in its own
+  persistence context; `PutSkillsAsync`, called for the same person by a second project, threw on the rows the first
+  left tracked. Over HTTP a request never does that, so the service is unchanged.
+- Grants name the built-in roles by `Role.*Id` rather than looking a name up.
+
 ## Open questions
 
 | # | Question | Options | Blocks | Owner |
@@ -564,6 +595,22 @@ touched, `check.py`. Do not run the unfiltered suite.
   gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
   wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
 - **Not in B2:** projects, suites, cases, runs, documents (B3).
+- **As built (2026-12-19):** `src/Tcms.Server/Seeding/` holds `SeedDemoDataCommand` and `SeedDemoDataArguments`,
+  `DemoDataSeeder` and `DemoCompanySeeder`, `DemoSeedPlan`, `DemoSeedReport`, `DemoCast`, and `DemoWorkspaceSeeder`,
+  split by area into `Demo{Document,Board,Staffing,Billing,Time,Integration}Seeder`. Beside them:
+  `IDemoProjectSeeder` with `PendingDemoProjectSeeder`, `IDemoStore`, `DemoIdempotency`, `DemoRoles`, `DemoRefusals`
+  and `AddSeeding` (the composition). The verb is registered in `Program.cs`. D25 to D27. B2b was not needed. The verb
+  has no span or metric of its own yet: B3 adds both. Ledger: `root` 7 pending, 27 ported, 2 dropped. Results:
+  - `dotnet build Tcms.slnx` 0 warnings; `format --verify-no-changes` clean; `Server.UnitTests` 177,
+    `Identity.UnitTests` 313, `Provisioning.UnitTests` 98, `ArchitectureTests` 134; `check.py` ok. Every other
+    `*.UnitTests` project and `ContractGen.Tests` passed on the seam changes, before D26.
+  - `~SeedDemoData|~MigrateGherkinSource`: 41 green, 26 red, every red on `NotImplementedException("B3")`.
+    `~Invitation|~Provision`: 125 green, 1 red (`ExportTablesTests`, 026 D47, not B2's).
+  - Branch coverage: 93.4% over `Seeding/`, 89.9% with the provisioning and invitation files B2 changed.
+  - With a temporary project seeder that called only `DemoWorkspaceSeeder` (then removed), 27 of the 37 seed cases
+    passed, the second run adding no row; the 10 reds assert cases, plans, runs and their content.
+  - Not verified: the printed report and exit `0` from a complete seed, and exit `3` under the real project seeder
+    (B3); both exit codes are unit-tested.
 
 ### B3 — `seed-demo-data`: projects, content and execution
 
@@ -1145,71 +1192,9 @@ touch. Every other task shares the .NET solution or a file with the task above i
 | — (H1) | the production cutover (§8) | **Aleksandar** | G1 | DOC1 | the user's time |
 | DOC2 | `docs` | `documenter` | H1, DOC1 | — | ~120k |
 
-R1 (2026-12-16, D19), Q1 and B1 (2026-12-19) have landed and their prompts are deleted; every prompt below is live. H1 is the user's and has no prompt.
+R1 (2026-12-16, D19), Q1, B1 and B2 (2026-12-19) have landed and their prompts are deleted; every prompt below is live. H1 is the user's and has no prompt.
 
 ---
-
-### B2 — `seed-demo-data`: the command, the plan, the report and the workspace (be-dotnet, be)
-
-````
-Depends on: B1
-Agent: be-dotnet · Stack: be
-
-You are `be-dotnet`. Task B2 of docs/plans/033-dotnet-cutover.md: port the seed-demo-data verb's command, plan,
-report and cast, and the workspace seeder (companies, people, teams, clients, staffing, time, billing).
-
-Read, in this order:
-1. CLAUDE.md ("Tenancy"), then docs/agent-context/be-dotnet.md.
-2. Plan 033: §3, D14, D17, task B2, Q1's and B1's As built, and "Close-out — every task".
-3. 032's Status starting facts (the Seed.cs shapes for clients, time, staffing, billing; TcmsDecimal).
-4. Q1's tests/Tcms.IntegrationTests/Operator/SeedDemoDataTests.cs.
-5. The Java, as you port each: backend/src/main/java/com/tcms/SeedDemoDataCommand, DemoDataSeeder, DemoSeedPlan,
-   DemoSeedReport, DemoCast, DemoWorkspaceSeeder; backend/src/test/java/com/tcms/DemoSeedReportTest.
-6. The public service interfaces of Tcms.Identity, Tcms.Crm, Tcms.Staffing, Tcms.Time, Tcms.Billing, Tcms.Work that
-   DemoWorkspaceSeeder's Java calls map to.
-
-Deliverable: `seed-demo-data [--force]` is a verb with the Java's usage, exit codes 0/1/2/3 and printed report.
-src/Tcms.Server/Seeding/ ports the six types above. Tcms.Server.UnitTests ports DemoSeedReportTest. Q1's
-SeedDemoDataTests for companies and people pass. The project-content assertions stay red until B3, from
-IDemoProjectSeeder's Pending registration (NotImplementedException("B3")); each failure message carries the run. Ledger: the six types + nested →
-ported; TcmsApplication → dropped ("the host is Program.cs + TcmsApp").
-
-Traps:
-- The Java seeder is broken on a fresh database (D20): do not port the two defects. ensureClients must list the
-  clients and create only the missing names; a Conflict never comes back.
-- The verb catches a failure and exits 1. An exception that escapes it fails the fixture's setup, so every test.
-- The Java order per company is provision, admin, projects, people, teams, then content per project. A Pending
-  content seeder that stops the run leaves vertex unseeded, and its company and people tests red.
-- Q1's runner already passes ConnectionStrings:App, Owner, the three secrets and the storage roots (D23).
-- B1's `Verbs/MigrateGherkinSourceVerb.cs` is the pattern for a host verb. Keep `--force` (and any flag of yours) out of
-  the arguments given to VerbHost.CreateBuilder: the command line reads the argument after a bare flag as its value, and
-  the runner's next argument is `--ConnectionStrings:Owner`. `OperatorOptions` and `OperatorUsageException` are public
-  (D24). `VerbHost.AppConnectionAsync` and `OwnerConnectionAsync` read the two strings.
-- Project's services need `AddTcmsCrm()` (IClientDirectory). Production builds without it; `--environment=Development`
-  validates the container, so give the composition a unit test that uses it.
-- Seed through each module's services in a company scope entered once per company; never INSERT a row a service
-  could create (the Java header's whole point).
-- A needed service that is `internal`: give it a public interface in its own module and record a dated D<n> (D14);
-  never InternalsVisibleTo Tcms.Server.
-- No --reset. Idempotence: a project with cases is skipped unless --force.
-- Exit 3 = completed with at least one refusal, which the report names; a note is not a refusal.
-- The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the
-  gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
-  wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
-
-Gate (own tests): from backend-dotnet/, `dotnet build Tcms.slnx`, `dotnet format Tcms.slnx --verify-no-changes`,
-`dotnet test tests/Tcms.Server.UnitTests`, `dotnet test tests/Tcms.ArchitectureTests`, `dotnet test
-tests/Tcms.IntegrationTests --filter "FullyQualifiedName~SeedDemoData|FullyQualifiedName~MigrateGherkinSource"`
-(B1's green; companies and people green; project content red on NotImplementedException("B3") only), the coverage
-floor over the files B2 touched, `uv run scripts/dotnet-port/check.py` from the repo root. Do not run the
-unfiltered suite. If the session runs over, split DemoWorkspaceSeeder's staffing/time/billing half into B2b and
-write its prompt below this one.
-
-Not in B2: projects, suites, cases, runs, documents (B3).
-
-Commit: `feat(dotnet): seed-demo-data command and workspace seeder (033 B2)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### B3 — `seed-demo-data`: projects, content and execution (be-dotnet, be)
 
@@ -1223,7 +1208,7 @@ so seed-demo-data seeds everything the Java does.
 Read, in this order:
 1. CLAUDE.md, then docs/agent-context/be-dotnet.md.
 2. Plan 033: §3, §6 (the signals), D14, D17, task B3, B2's As built, and "Close-out — every task".
-3. src/Tcms.Server/Seeding/ as B2 left it; Q1's SeedDemoDataTests.
+3. src/Tcms.Server/Seeding/ as B2 left it, D25 to D27; Q1's SeedDemoDataTests.
 4. The Java: backend/src/main/java/com/tcms/DemoProjectSeeder, DemoContent, DemoExecutionSeeder.
 5. The service interfaces they call: Tcms.Repository (case create), Tcms.Execution (results), Tcms.Documentation.
 
@@ -1233,7 +1218,19 @@ through the services, so the rollups move as in production. Span `operator.seed_
 `tcms.operator.seed.refusals` ({refusal}, attribute `element`), flushed before exit. Every `root` ledger row is
 non-pending.
 
+Seams B2 left:
+- Register the real `IDemoProjectSeeder` in `SeedingServiceCollectionExtensions` and delete `PendingDemoProjectSeeder`.
+  With it go the `NotImplementedException` deferral (`DemoCompanySeeder.ContentAsync` returns an
+  `ExceptionDispatchInfo`, `DemoDataSeeder` throws it) and `Should_SeedEveryCompanyBeforeFailing_…`.
+- Call `DemoWorkspaceSeeder.SeedAsync` last, after cases and execution, and only where the Java does: it returns before
+  it for an EMPTY project and for one that holds cases without --force. `DemoCast`, `DemoIdempotency.Key` and
+  `DemoRoles` are ready.
+- The seed uses ConnectionStrings:App alone (D26) and one scope per company, cleared before each project
+  (`IDemoStore.Forget`). A service that refuses rows an earlier call left tracked needs that between the calls (D27).
+
 Traps:
+- The host is never started, so no hosted worker runs (outbox, report jobs): whatever the Java relied on in process is
+  drained by the seeder or left for the running server. Say which.
 - --force exits 3, with refusals, and takes condition 3→6 and run_schedule 1→2 on northwind (D21).
 - The shipped Java cannot be run as a reference: its seed dies at the first board card (D20). Read it instead.
 - DemoContent is data: C# records with the Java's exact strings.
