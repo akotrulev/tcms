@@ -1,15 +1,15 @@
 <!-- orientation-cache v1 -->
 # qa-api-dotnet — orientation cache
 
-**Last verified:** 2026-12-19 (031 Q2)
-**Baseline commit:** `82b060ac` (031 Q1; 031 Q2's work sits uncommitted on top; the queue commits it)
+**Last verified:** 2026-12-19 (031 Q3)
+**Baseline commit:** `821a6994` (031 Q2; 031 Q3's work sits uncommitted on top; the queue commits it)
 **Fingerprints (sha256, first 12):** `backend-dotnet/global.json` d0f5d4db736c ·
 `backend-dotnet/Directory.Build.props` dcd495929003 · `backend-dotnet/Directory.Packages.props` cca94558cdf8 (src packages only since 026; the test lane above is unchanged) ·
 `backend-dotnet/tests/Tcms.IntegrationTests/Tcms.IntegrationTests.csproj` 96a729c2ca42 (030 Q1 links `src/**/*.cs` under `repo/`)
 
 Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-dotnet-backend-foundation.md`
 (§5, D10, D17, D30–D35, Q1's and Q2's As built) and `docs/plans/implemented/026-dotnet-port-identity-and-access.md` (D12–D17,
-Q1–Q3's As built) and `docs/plans/implemented/027-dotnet-port-test-repository.md` (Q1–Q7's As built, D13–D22) and `docs/plans/implemented/028-dotnet-port-execution.md` (B1's, Q1's–Q5's As built) and `docs/plans/029-dotnet-port-documentation-and-integrations.md` (D9–D21, B1's and Q1–Q3's As built) and `docs/plans/030-dotnet-port-tracker-and-work.md` (D9–D20, B1's, Q1's–Q3's As built) and `docs/plans/031-dotnet-port-reporting.md` (D9–D16, B1's, Q1's and Q2's As built) outrank it. `backend/` is the Java backend — read it, never edit it.
+Q1–Q3's As built) and `docs/plans/implemented/027-dotnet-port-test-repository.md` (Q1–Q7's As built, D13–D22) and `docs/plans/implemented/028-dotnet-port-execution.md` (B1's, Q1's–Q5's As built) and `docs/plans/029-dotnet-port-documentation-and-integrations.md` (D9–D21, B1's and Q1–Q3's As built) and `docs/plans/030-dotnet-port-tracker-and-work.md` (D9–D20, B1's, Q1's–Q3's As built) and `docs/plans/031-dotnet-port-reporting.md` (D9–D19, B1's and Q1–Q3's As built) outrank it. `backend/` is the Java backend — read it, never edit it.
 
 ## Version lane
 - `net10.0`, SDK 10.0.405 (`backend-dotnet/global.json`); central package management, warnings are errors,
@@ -121,6 +121,13 @@ Q1–Q3's As built) and `docs/plans/implemented/027-dotnet-port-test-repository.
 - 031 Q2's computations: `… --filter "FullyQualifiedName~AggregateSelection|FullyQualifiedName~AggregateVariability|FullyQualifiedName~AggregateVersionDivergence|FullyQualifiedName~AggregateExecutionCrossCheck|FullyQualifiedName~CoverageMatrixReport|FullyQualifiedName~RunSummaryReport"`
   — 97, DotnetOnly, ~1 s: 96 red (`NotImplementedException: B2`, the Arrange refresh), 1 red (`B3`, the severity ladder).
   Aggregate (59) green after B3, run summary and coverage (38) after B4.
+
+- 031 Q3's report, job and analytics tests: `… --filter "FullyQualifiedName~ReportEndpoint|FullyQualifiedName~ReportJobPipeline|FullyQualifiedName~AnalyticsIsolation"`
+  → 96: 66 red `501`, 18 `"B7"`, 12 green (anonymous 401s). B5 greens `Definitions.` + analytics, B7 the rest.
+- Java target for reporting: `TCMS_TEST_TARGET=java … --filter "FullyQualifiedName~.Reporting.&TestCategory=BothBackends"`
+  → 78, ~7.5 min (the worker ticks every 30 s). `tcms_pgdata`/`tcms_tcmsblobs` are shared with the main checkout:
+  check `docker volume ls` before `up`, and `down -v` only volumes this session created.
+- A `ResourceReaperException` on every test is Testcontainers' host setup timing out, not a test result: rerun.
 
 ## Seams (tests/Tcms.IntegrationTests)
 - `SuiteSetup` (`[SetUpFixture]`, assembly `Parallelizable(Fixtures)`) → `IntegrationSuite`: `Target`,
@@ -439,3 +446,9 @@ Q1–Q3's As built) and `docs/plans/implemented/027-dotnet-port-test-repository.
   `FactExecutorReplacedAsync`; `ResultRow.ExecutedBy`.
 - `Seed.UserAsync` is an invited account and holds no permission anywhere: a service-level caller that must pass a project
   gate is `LabelledAccountAsync` + `MembershipAsync(…, MembershipState.Active)` + `ProjectGrantAsync`.
+- 031 Q3 reporting seams: src `IReportJobService`/`IReportJobRunner`/`IReportReadService` (`ReportJobRequest`,
+  `ReportRead<T>`; `Pending/*` → B7). Harness: `ReportClient` (`Api.Reports(token)`), `AnalyticsClient`
+  (`Api.Analytics(token)`), `ReportBodies`, `ReportJobCompletion` (both targets), `ReportRequestFlow`, `ReportJobFlow`
+  (DotnetOnly), `ReportEndpointSeeder`/`ReportJobPipelineSeeder`/`AnalyticsIsolationSeeder` + `*World`,
+  `ReportJobProbe`, `Seed.Delivery.cs` (`DatedReleaseAsync`, `IssueFactAsync`; `IssueFactRow` is taken by
+  `TrackerProbe`), `RunRow { Name = … }`, `ServedJson.TextAt`.

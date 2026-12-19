@@ -7,7 +7,11 @@ public sealed record PlanRow(string Key, long KeySeq, string Name);
 public sealed record PlanScopeRow(Guid? SuiteId = null, Guid? CaseId = null, string? Tag = null, string? Section = null);
 
 /// <summary>A <c>test_run</c> row: its key and number, the plan it executes (none for an ad hoc run) and whether it is soft-deleted.</summary>
-public sealed record RunRow(string Key, long KeySeq, Guid? PlanId = null, bool Deleted = false);
+public sealed record RunRow(string Key, long KeySeq, Guid? PlanId = null, bool Deleted = false)
+{
+    /// <summary>The run's name; <c>Run of {Key}</c> when a test does not care.</summary>
+    public string? Name { get; init; }
+}
 
 /// <summary>
 /// Plans, their scope lines, runs and executions written as <c>tcms_owner</c> with the company set on each insert (plan 028
@@ -84,7 +88,7 @@ public sealed partial class Seed
             ("plan", (object?)row.PlanId ?? DBNull.Value),
             ("key", row.Key),
             ("seq", row.KeySeq),
-            ("name", $"Run of {row.Key}"),
+            ("name", row.Name ?? $"Run of {row.Key}"),
             ("deleted", row.Deleted));
         return id;
     }

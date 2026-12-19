@@ -2630,20 +2630,20 @@ com.tcms.reporting.PlanSnapshotRefreshTest.WhatIsSnapshotted	reporting	ported	Tc
 com.tcms.reporting.PlanSnapshotRefreshTest.Prune	reporting	ported	Tcms.IntegrationTests.Reporting.PlanSnapshotRefreshTests.Prune	(031 Q1)
 com.tcms.reporting.PlanSnapshotRefreshTest.Isolation	reporting	ported	Tcms.IntegrationTests.Reporting.PlanSnapshotRefreshTests.Isolation	(031 Q1)
 com.tcms.reporting.ReportCapabilitiesTest	reporting	pending		
-com.tcms.reporting.ReportEndpointTest	reporting	pending		
-com.tcms.reporting.ReportEndpointTest.Generating	reporting	pending		
-com.tcms.reporting.ReportEndpointTest.Polling	reporting	pending		
-com.tcms.reporting.ReportEndpointTest.Model	reporting	pending		
-com.tcms.reporting.ReportEndpointTest.Listing	reporting	pending		
-com.tcms.reporting.ReportEndpointTest.Capabilities	reporting	pending		
-com.tcms.reporting.ReportEndpointTest.Downloading	reporting	pending		
-com.tcms.reporting.ReportEndpointTest.Definitions	reporting	pending		
-com.tcms.reporting.ReportEndpointTest.Regenerating	reporting	pending		
-com.tcms.reporting.ReportJobPipelineTest	reporting	pending		
-com.tcms.reporting.ReportJobPipelineTest.Requesting	reporting	pending		
-com.tcms.reporting.ReportJobPipelineTest.Pipeline	reporting	pending		
-com.tcms.reporting.ReportJobPipelineTest.Reaping	reporting	pending		
-com.tcms.reporting.ReportJobPipelineTest.Isolation	reporting	pending		
+com.tcms.reporting.ReportEndpointTest	reporting	ported	Tcms.IntegrationTests.Reporting.ReportEndpointTests	(031 Q3)
+com.tcms.reporting.ReportEndpointTest.Generating	reporting	ported	Tcms.IntegrationTests.Reporting.ReportEndpointTests.Generating	(031 Q3)
+com.tcms.reporting.ReportEndpointTest.Polling	reporting	ported	Tcms.IntegrationTests.Reporting.ReportEndpointTests.Polling	(031 Q3)
+com.tcms.reporting.ReportEndpointTest.Model	reporting	ported	Tcms.IntegrationTests.Reporting.ReportEndpointTests.Model	(031 Q3)
+com.tcms.reporting.ReportEndpointTest.Listing	reporting	ported	Tcms.IntegrationTests.Reporting.ReportEndpointTests.Listing	(031 Q3)
+com.tcms.reporting.ReportEndpointTest.Capabilities	reporting	ported	Tcms.IntegrationTests.Reporting.ReportEndpointTests.Capabilities	(031 Q3)
+com.tcms.reporting.ReportEndpointTest.Downloading	reporting	ported	Tcms.IntegrationTests.Reporting.ReportEndpointTests.Downloading	(031 Q3)
+com.tcms.reporting.ReportEndpointTest.Definitions	reporting	ported	Tcms.IntegrationTests.Reporting.ReportEndpointTests.Definitions	(031 Q3)
+com.tcms.reporting.ReportEndpointTest.Regenerating	reporting	ported	Tcms.IntegrationTests.Reporting.ReportEndpointTests.Regenerating	(031 Q3)
+com.tcms.reporting.ReportJobPipelineTest	reporting	ported	Tcms.IntegrationTests.Reporting.ReportJobPipelineTests	(031 Q3)
+com.tcms.reporting.ReportJobPipelineTest.Requesting	reporting	ported	Tcms.IntegrationTests.Reporting.ReportJobPipelineTests.Requesting	(031 Q3)
+com.tcms.reporting.ReportJobPipelineTest.Pipeline	reporting	ported	Tcms.IntegrationTests.Reporting.ReportJobPipelineTests.Pipeline	(031 Q3)
+com.tcms.reporting.ReportJobPipelineTest.Reaping	reporting	ported	Tcms.IntegrationTests.Reporting.ReportJobPipelineTests.Reaping	(031 Q3)
+com.tcms.reporting.ReportJobPipelineTest.Isolation	reporting	ported	Tcms.IntegrationTests.Reporting.ReportJobPipelineTests.Isolation	(031 Q3)
 com.tcms.reporting.ReportRenderingTest	reporting	pending		
 com.tcms.reporting.ReportRenderingTest.Model	reporting	pending		
 com.tcms.reporting.ReportRenderingTest.Markdown	reporting	pending		
@@ -2669,7 +2669,7 @@ com.tcms.reporting.SuiteRunSummaryRefreshTest.Freeze	reporting	ported	Tcms.Integ
 com.tcms.reporting.SuiteRunSummaryRefreshTest.Agreement	reporting	ported	Tcms.IntegrationTests.Reporting.SuiteRunSummaryRefreshTests.Agreement	(031 Q1)
 com.tcms.reporting.SuiteRunSummaryRefreshTest.Isolation	reporting	ported	Tcms.IntegrationTests.Reporting.SuiteRunSummaryRefreshTests.Isolation	(031 Q1)
 com.tcms.reporting.analytics.AnalyticsFacts	reporting	pending		
-com.tcms.reporting.analytics.AnalyticsIsolationTest	reporting	pending		
+com.tcms.reporting.analytics.AnalyticsIsolationTest	reporting	ported	Tcms.IntegrationTests.Reporting.Analytics.AnalyticsIsolationTests	(031 Q3)
 com.tcms.reporting.analytics.BurnUpServiceTest	reporting	pending		
 com.tcms.reporting.analytics.CycleTimeServiceTest	reporting	pending		
 com.tcms.reporting.analytics.FlowServiceTest	reporting	pending		

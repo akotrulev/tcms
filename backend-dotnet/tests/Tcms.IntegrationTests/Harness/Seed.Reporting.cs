@@ -220,4 +220,20 @@ public sealed partial class Seed
             cancellationToken,
             ("by", executedBy),
             ("case", caseId));
+
+    /// <summary>
+    /// Puts a report job where a worker that died leaves it: <c>RUNNING</c>, claimed at <paramref name="startedAt"/>.
+    /// Returns how many rows it wrote, which is none when the company is not the job's.
+    /// </summary>
+    public async Task<int> ReportJobClaimedAsync(Guid companyId, Guid jobId, DateTimeOffset startedAt, CancellationToken cancellationToken)
+    {
+        await using var rows = await CompanyTransaction.BeginAsync(ownerConnectionString, companyId, cancellationToken);
+        var written = await rows.ExecuteAsync(
+            "UPDATE report_job SET status = 'RUNNING', attempts = 1, started_at = @at WHERE id = @job",
+            cancellationToken,
+            ("at", startedAt.ToUniversalTime()),
+            ("job", jobId));
+        await rows.CommitAsync(cancellationToken);
+        return written;
+    }
 }

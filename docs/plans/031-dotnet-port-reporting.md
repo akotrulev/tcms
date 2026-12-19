@@ -8,13 +8,15 @@ through a queued report job. It saves report definitions and serves the three de
 time, cumulative flow). Every one of the 12 operations the module owns is ported, and none is left on the `501`
 stub.
 
-**Status:** B1, Q1 and Q2 landed (2026-12-19): `src/Tcms.Reporting` with its 3 scaffolded tables, the refresh, read
-and computation interfaces as stubs, the `ReportModel` records, `tests/Tcms.Reporting.UnitTests`, the six fact-log,
-rollup and sibling-read classes (red on `"B2"` except four fixture controls, D15) and the six report-computation classes
-(97 tests, red on `"B2"` and, for one, `"B3"`). No `Awaits-031` category is left (D14). Next: Q3, then every task one
-after another. No behaviour is built. Built and unverified: the .NET image was not rebuilt with the new project, and no
-`Q1` or `Q2` assertion has run past the stubs. 030's facts are applied (D9–D13). The Java backend at `1564e33d` and its
-tests are the specification. No task here edits it.
+**Status:** B1, Q1, Q2 and Q3 landed (2026-12-19): `src/Tcms.Reporting` with its 3 scaffolded tables, the refresh,
+read, computation and report-job interfaces as stubs, the `ReportModel` records, `tests/Tcms.Reporting.UnitTests`, the
+six fact-log, rollup and sibling-read classes (red on `"B2"` except four fixture controls, D15), the six
+report-computation classes (97 tests, red on `"B2"` and, for one, `"B3"`), and the report endpoint, job pipeline and
+analytics classes (96 tests: the 78 over HTTP pass on Java; on .NET red on `501` or `"B7"` except 12 anonymous 401s,
+D18). No `Awaits-031` category is left (D14). Next: B2, then every task one after another. No behaviour is built. Built
+and unverified: the .NET image was not rebuilt with the new project, and no `DotnetOnly` assertion has run past the
+stubs. 030's facts are applied (D9–D13). The Java backend at `1564e33d` and its tests are the specification. No task
+here edits it.
 
 **Mode:** EXISTING — the Java backend is the behaviour authority (025 §2).
 
@@ -366,6 +368,21 @@ D2 declares `IReportComputation`'s two members. Reading 2, **chosen**: `IAggrega
 `IReadOnlyList<StatusKind> WorstFirst`, the Java's package-visible `WORST_FIRST`, because `theLadderNamesEveryKind` reads
 it.
 
+**D17 — The analytics rows are written by SQL (Q3, 2026-12-19).** Reading 1: task Q3, the seed 030 made of the Java
+`TrackerEndpointTestBase`. Reading 2, **chosen**, as that task allows: 030 left no seed for `release` or `issue_fact`,
+and neither the API (which stamps now) nor the outbox delivery can date a release 30 days back, so `Harness/
+Seed.Delivery.cs` inserts both as the Java test does.
+
+**D18 — Each of the 12 operations has an anonymous 401 test the Java classes did not (Q3, 2026-12-19).** Reading 1:
+task Q3, red on .NET for every ported test and nothing else. Reading 2, **chosen**: `qa-dotnet`'s API rule wants one
+per endpoint; the 12 pass on .NET already, because the stubs authenticate first. Every other test is red.
+
+**D19 — Two test-side differences from the Java (Q3, 2026-12-19).** (a) Reading 1: `anUnfinishedJobHasNoModelUrl` polls
+right after the request. Reading 2, **chosen**: on Java the compose worker can finish the job in between, so the test
+first waits for one tick to complete another job; on .NET nothing waits. (b) Reading 1: the Java context holds its two
+custom roles for the class. Reading 2, **chosen**: the `ReportEndpointTests` fixtures are `[NonParallelizable]` and drop
+their roles after each test, since roles are instance-level.
+
 ## Open questions
 
 None.
@@ -535,6 +552,22 @@ only if this session created `.env`). Do not run the unfiltered suite.
   literals.
 - Ledger: each Java test class → `ported`.
 - **Not in Q3:** making any test green (B5, B7).
+- **As built (2026-12-19):** `Reporting/ReportEndpointTests` (the eight nested fixtures, 69 tests),
+  `Reporting/Analytics/AnalyticsIsolationTests` (9) and `Reporting/ReportJobPipelineTests` (`Requesting`, `Pipeline`,
+  `Reaping`, `Isolation`, 18): the 84 Java tests plus 12 anonymous 401s, one per operation (D18).
+  `src/Tcms.Reporting` declares `IReportJobService.RequestAsync(userId, projectId, definitionId, type, format,
+  parameters, idempotencyKey)` → `ReportJobRequest` (`NotFound`, `Forbidden`, `Invalid(Errors)`, `Accepted(Job)`,
+  `Replayed(Job)`), `IReportJobRunner.RunPendingJobsAsync` (returns the count) and `IReportReadService.PollAsync` →
+  `ReportRead<ReportJob>` (`NotFound`, `Forbidden`, `Found(Value)`), each `Pending*` on `"B7"`; for all three the caller
+  has set the company and opened no transaction, and `parameters` is the raw JSON text. Harness: `ReportClient`,
+  `AnalyticsClient`, `ReportJobCompletion`, `ReportRequestFlow`, `ReportJobFlow`, the three seeders and their worlds,
+  `ReportJobProbe`, `Seed.Delivery.cs`; `RunRow` takes a `Name`. Proof: `dotnet build` 0 warnings, `dotnet format`
+  clean; against Java in compose 78 of 78 in 7 m 29 s (D8); on .NET 96 = 66 red on `501`, 18 on `"B7"`, 12 green
+  (the 401s); Q1's filter 75 (71 red on `"B2"`, 4 green) and Q2's 97 (96 `"B2"`, 1 `"B3"`), both unchanged; the 025
+  filter 188 of 188; `check.py` ok, `reporting` 114 `pending`. The first .NET run stopped in host setup on a
+  Testcontainers reaper timeout with no test run; the rerun is the one counted. `docker compose down` without `-v`:
+  `tcms_pgdata` and `tcms_tcmsblobs` existed before this session, so they were kept, with the run's per-test companies
+  in them. Built and unverified: no `DotnetOnly` assertion has run past the stubs.
 
 ### B2 — The fact log, the rollups and the job that refreshes them
 
@@ -838,61 +871,9 @@ What runs together: nothing. Every task shares one solution and one build tree, 
 | B7 | `be` | `be-dotnet` | B6 | — | ~140k |
 | G1 | `be` | `be-dotnet` | B7 | — | ~115k |
 
-B1, Q1 and Q2 have landed (2026-12-19); every prompt below is live.
+B1, Q1, Q2 and Q3 have landed (2026-12-19); every prompt below is live.
 
 ---
-
-### Q3 — Report jobs, saved definitions and analytics, proven against Java (qa-api-dotnet, qa)
-
-````
-Depends on: Q2
-Agent: qa-api-dotnet · Stack: qa
-
-You are `qa-api-dotnet`. Task Q3 of docs/plans/031-dotnet-port-reporting.md: port the report endpoint, job pipeline
-and analytics isolation tests, prove the HTTP ones on the Java backend, and see them red on .NET for the right
-reason.
-
-Read, in this order:
-1. CLAUDE.md, then docs/agent-context/qa-api-dotnet.md.
-2. The plan: §3 (the classified tests, the 12 operations), §5, D2, D8, task Q3, and "Close-out — every task". Q1's and
-   Q2's As built.
-3. backend-dotnet/tests/Tcms.IntegrationTests/Harness/: Target.cs, ApiClient.cs, BothBackendsTest.cs,
-   SessionTokenProvider.cs, Seed.cs and its partials (026's role-assignment seeds; 030's tracker seed is Seed.Issue.cs
-   and Seed.Board.cs; Seed.Tracker.cs is 029's tracker bindings), Clients/ReleaseClient.cs, TrackerEventDelivery.cs.
-4. docs/specs/openapi.yaml: the /projects/{projectId}/reports and /analytics paths only.
-5. The Java classes, one at a time as you port each: backend/src/test/java/com/tcms/reporting/ReportEndpointTest,
-   ReportJobPipelineTest, analytics/AnalyticsIsolationTest.
-
-Deliverable: in tests/Tcms.IntegrationTests/Reporting/ (Analytics/ for the analytics class), ReportEndpointTests with
-nested NUnit fixtures keeping the Java names (Generating, Polling, Model, Listing, Capabilities, Downloading,
-Definitions, Regenerating), BothBackends; ReportJobPipelineTests, DotnetOnly over IReportJobService, IReportJobRunner
-and IReportReadService, which you declare in src/Tcms.Reporting with Pending* implementations
-(NotImplementedException("B7")); AnalyticsIsolationTests, BothBackends. Harness/ReportJobCompletion finishes a job:
-on .NET it runs IReportJobRunner.RunPendingJobsAsync in the project's company scope, on Java it polls GET
-…/reports/jobs/{jobId} until the status is terminal, at most 120 s (D8). BothBackends tests pass against Java in
-compose; on .NET red on 501/NotImplementedException and nothing else. Ledger: each → `ported`.
-
-Traps:
-- Permission names, the PDF refusal sentence, the capability list, the Content-Disposition and the media types are
-  the Java test's literals; never derived.
-- B tasks filter on the nested names (`FullyQualifiedName~Definitions.`): keep them exactly.
-- No Seed partial inserts issue_fact or release: 030 fills issue_fact from the outbox, on a frozen clock. If neither
-  the API nor that delivery gives the rows the Java test stages, seed them by SQL in Seed and record a D<n>.
-- Record the Java run's duration in As built: the Java worker's first tick is 60 s after start.
-
-Gate (own tests): from the repo root `cp -n .env.example .env && docker compose up -d --build`, wait for
-`curl -fsS localhost:8080/actuator/health`; in backend-dotnet/: `dotnet build Tcms.slnx`; `TCMS_TEST_TARGET=java
-dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Reporting.&TestCategory=BothBackends"` (all
-pass); `dotnet test tests/Tcms.IntegrationTests --filter
-"FullyQualifiedName~ReportEndpoint|FullyQualifiedName~ReportJobPipeline|FullyQualifiedName~AnalyticsIsolation"` (red
-for the right reason — classify from the TRX); Q1's and Q2's filters (unchanged counts); `docker compose down` (`-v`
-only if you created .env, and then delete it). Do not run the unfiltered suite.
-
-Not in Q3: making any test green (B5, B7).
-
-Commit: `test(dotnet): report endpoint, job and analytics tests proven on Java (031 Q3)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### B2 — The fact log, the rollups and the job that refreshes them (be-dotnet, be)
 
@@ -1230,6 +1211,11 @@ Build:
 - A replayed Idempotency-Key answers 200 with the first job; a new request answers 202 with a Location that resolves.
 
 Traps:
+- Q3's signatures (its As built): IReportJobService.RequestAsync, IReportJobRunner.RunPendingJobsAsync and
+  IReportReadService.PollAsync are called with the company set and no open transaction, so each opens its own.
+  `parameters` is the raw JSON text; a non-object is Invalid on "parameters". The tests want outcomes
+  (ReportJobRequest, ReportRead<T>), not exceptions, and a runner call with no company to throw
+  CompanyContextMissingException.
 - A parameter refusal (ReportParameters' sentences) is the job's error; anything else is the Java's unexplained-failure
   message, never the exception text.
 - Gate through B5's ProjectScope (D10): report:export to request and to download, report:view for the other reads.
