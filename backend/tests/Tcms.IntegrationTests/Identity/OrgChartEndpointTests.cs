@@ -81,13 +81,13 @@ public sealed class OrgChartEndpointTests : ApiTest
         await Seed.TeamLeadAsync(north, platformTeam, engineerId, Cancellation);
 
         grantAdmin = await Seed.CompanyGrantAsync(north, RoleIds.CompanyAdmin, adminId, Cancellation);
-        grantLeadAtlas = await Seed.ProjectGrantAsync(north, RoleIds.TestLead, leadId, atlas, Cancellation);
-        grantLeadBoreal = await Seed.ProjectGrantAsync(north, RoleIds.TestLead, leadId, boreal, Cancellation);
-        grantQaTeam = await Seed.TeamProjectGrantAsync(north, RoleIds.TestEngineer, qaTeam, atlas, Cancellation);
-        grantRover = await Seed.CompanyGrantAsync(north, RoleIds.TestEngineer, roverId, Cancellation);
-        await Seed.ProjectGrantAsync(north, RoleIds.Viewer, viewerId, atlas, Cancellation);
+        grantLeadAtlas = await Seed.ProjectGrantAsync(north, RoleIds.Manager, leadId, atlas, Cancellation);
+        grantLeadBoreal = await Seed.ProjectGrantAsync(north, RoleIds.Manager, leadId, boreal, Cancellation);
+        grantQaTeam = await Seed.TeamProjectGrantAsync(north, RoleIds.Member, qaTeam, atlas, Cancellation);
+        grantRover = await Seed.CompanyGrantAsync(north, RoleIds.Member, roverId, Cancellation);
+        await Seed.ProjectGrantAsync(north, RoleIds.Member, viewerId, atlas, Cancellation); // 034: was Viewer — B2/B3 decide
         await Seed.CompanyReadBaselineAsync(north, Cancellation);
-        await Seed.ProjectGrantAsync(south, RoleIds.TestLead, outsiderId, southProject, Cancellation);
+        await Seed.ProjectGrantAsync(south, RoleIds.Manager, outsiderId, southProject, Cancellation);
         await Seed.CompanyReadBaselineAsync(south, Cancellation);
 
         sessions = new Dictionary<Guid, string>
@@ -203,7 +203,7 @@ public sealed class OrgChartEndpointTests : ApiTest
     {
         await Seed.DeleteGrantAsync(north, grantLeadBoreal, Cancellation);
         await Seed.DeleteGrantAsync(north, grantAdmin, Cancellation);
-        await Seed.ProjectGrantAsync(north, RoleIds.TestLead, inviteeId, boreal, Cancellation);
+        await Seed.ProjectGrantAsync(north, RoleIds.Manager, inviteeId, boreal, Cancellation);
 
         var view = await Api.OrgChart(sessions[roverId]).GetAsync(Cancellation);
 
@@ -404,7 +404,7 @@ public sealed class OrgChartEndpointTests : ApiTest
     [Test]
     public async Task Via_Should_ReplaceTheInheritedRole_When_AGrantNamesTheProject()
     {
-        await Seed.ProjectGrantAsync(north, RoleIds.Viewer, roverId, atlas, Cancellation);
+        await Seed.ProjectGrantAsync(north, RoleIds.Member, roverId, atlas, Cancellation); // 034: was Viewer — B2/B3 decide
 
         var view = await Api.OrgChart(sessions[adminId]).GetAsync(Cancellation);
 
@@ -421,7 +421,7 @@ public sealed class OrgChartEndpointTests : ApiTest
     [Test]
     public async Task Via_Should_FollowTheStrongerGrant_When_TwoGrantsNameOneProject()
     {
-        await Seed.ProjectGrantAsync(north, RoleIds.Viewer, engineerId, atlas, Cancellation);
+        await Seed.ProjectGrantAsync(north, RoleIds.Member, engineerId, atlas, Cancellation); // 034: was Viewer — B2/B3 decide
 
         var view = await Api.OrgChart(sessions[adminId]).GetAsync(Cancellation);
 

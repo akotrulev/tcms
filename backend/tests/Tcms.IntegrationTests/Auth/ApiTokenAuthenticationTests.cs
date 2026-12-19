@@ -47,7 +47,7 @@ public sealed class ApiTokenAuthenticationTests : ApiTest
         await Seed.MembershipAsync(north, adminId, "A. Admin", MembershipState.Active, Cancellation);
         await Seed.MembershipAsync(north, engineer, "E. Engineer", MembershipState.Active, Cancellation);
         await Seed.CompanyGrantAsync(north, RoleIds.CompanyAdmin, adminId, Cancellation);
-        await Seed.ProjectGrantAsync(north, RoleIds.TestEngineer, engineer, atlas, Cancellation);
+        await Seed.ProjectGrantAsync(north, RoleIds.Member, engineer, atlas, Cancellation);
         await Seed.CompanyReadBaselineAsync(north, Cancellation);
 
         await Seed.MembershipAsync(south, southAdmin, "S. Admin", MembershipState.Active, Cancellation);

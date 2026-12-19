@@ -89,11 +89,11 @@ public sealed partial class SuiteWriteEndpointTests : ApiTest
         var viewerId = await Seed.ActiveMemberAsync(acme, "sw-viewer", "V. Viewer", Cancellation);
         var noGrantId = await Seed.ActiveMemberAsync(acme, "sw-nogrant", "N. Grant", Cancellation);
         var outsiderId = await Seed.ActiveMemberAsync(umbra, "sw-outsider", "O. Outsider", Cancellation);
-        await Seed.ProjectGrantAsync(acme, RoleIds.TestLead, leadId, banking, Cancellation);
-        await Seed.ProjectGrantAsync(acme, RoleIds.TestLead, leadId, mobile, Cancellation);
-        await Seed.ProjectGrantAsync(acme, RoleIds.TestEngineer, engineerId, banking, Cancellation);
-        await Seed.ProjectGrantAsync(acme, RoleIds.Viewer, viewerId, banking, Cancellation);
-        await Seed.ProjectGrantAsync(umbra, RoleIds.TestEngineer, outsiderId, umbraBanking, Cancellation);
+        await Seed.ProjectGrantAsync(acme, RoleIds.Manager, leadId, banking, Cancellation);
+        await Seed.ProjectGrantAsync(acme, RoleIds.Manager, leadId, mobile, Cancellation);
+        await Seed.ProjectGrantAsync(acme, RoleIds.Member, engineerId, banking, Cancellation);
+        await Seed.ProjectGrantAsync(acme, RoleIds.Member, viewerId, banking, Cancellation); // 034: was Viewer — B2/B3 decide
+        await Seed.ProjectGrantAsync(umbra, RoleIds.Member, outsiderId, umbraBanking, Cancellation);
 
         payments = await Seed.SuiteAsync(acme, banking, new SuiteRow("TS-1", 1, "Payments", "DRAFT"), Cancellation);
         refunds = await Seed.SuiteAsync(acme, banking, new SuiteRow("TS-2", 2, "Refunds", "DRAFT"), Cancellation);

@@ -34,10 +34,10 @@ public sealed class TrackerIssueSeeder(Seed seed, TcmsAppFactory host)
         var alice = await seed.ActiveMemberAsync(company, "issue-alice", "A. Lice", cancellationToken);
         var bob = await seed.ActiveMemberAsync(company, "issue-bob", "B. Ob", cancellationToken);
         var carla = await seed.ActiveMemberAsync(company, "issue-carla", "C. Arla", cancellationToken);
-        await seed.ProjectGrantAsync(company, RoleIds.TestLead, lead, project, cancellationToken);
+        await seed.ProjectGrantAsync(company, RoleIds.Manager, lead, project, cancellationToken);
         foreach (var engineer in new[] { alice, bob, carla })
         {
-            await seed.ProjectGrantAsync(company, RoleIds.TestEngineer, engineer, project, cancellationToken);
+            await seed.ProjectGrantAsync(company, RoleIds.Member, engineer, project, cancellationToken);
         }
 
         var aliceAccount = $"alice-{company:N}@acme.test";

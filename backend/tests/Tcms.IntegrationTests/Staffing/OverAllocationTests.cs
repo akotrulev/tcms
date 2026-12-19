@@ -29,7 +29,7 @@ public sealed class OverAllocationTests : ApiTest
         var accountManager = await Seed.TrackerMemberAsync(company, "M. Manager", Cancellation);
         await Seed.CompanyGrantAsync(company, RoleIds.AccountManager, accountManager, Cancellation);
         developer = await Seed.TrackerMemberAsync(company, "D. Developer", Cancellation);
-        var projectManager = await Seed.TrackerMemberAsync(company, "P. Manager", RoleIds.ProjectManager, [loyalty], Cancellation);
+        var projectManager = await Seed.TrackerMemberAsync(company, "P. Manager", RoleIds.Manager, [loyalty], Cancellation);
         await Seed.PersonProfileAsync(company, developer, 40m, Cancellation);
         staffing = Api.Staffing(await IssuedSessionAsync(accountManager, company));
         projectStaffing = Api.Allocations(await IssuedSessionAsync(projectManager, company));

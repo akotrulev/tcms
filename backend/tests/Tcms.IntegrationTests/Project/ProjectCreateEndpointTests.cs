@@ -56,8 +56,8 @@ public sealed class ProjectCreateEndpointTests : ApiTest
         var operatorId = await Seed.LabelledAccountAsync("create-operator", Cancellation);
 
         await Seed.CompanyGrantAsync(west, RoleIds.CompanyAdmin, adminId, Cancellation);
-        await Seed.ProjectGrantAsync(west, RoleIds.TestLead, leadId, westExisting, Cancellation);
-        await Seed.CompanyGrantAsync(west, RoleIds.Viewer, viewerId, Cancellation);
+        await Seed.ProjectGrantAsync(west, RoleIds.Manager, leadId, westExisting, Cancellation);
+        await Seed.CompanyGrantAsync(west, RoleIds.Member, viewerId, Cancellation); // 034: was Viewer — B2/B3 decide
         await Seed.CompanyGrantAsync(east, RoleIds.CompanyAdmin, eastAdminId, Cancellation);
         await Seed.InstanceAdminAsync(operatorId, Cancellation);
 
@@ -72,7 +72,7 @@ public sealed class ProjectCreateEndpointTests : ApiTest
     [Test]
     public async Task Gate_Should_CreateWithALocation_When_ACompanyAdminCreates()
     {
-        var response = await Api.Projects(admin).CreateRawAsync(new ProjectInput(null, null, "Cards and SEPA", "PAY", "Payments Platform"), Cancellation);
+        var response = await Api.Projects(admin).CreateRawAsync(new ProjectInput(null, null, "Cards and SEPA", null, "PAY", "Payments Platform"), Cancellation);
 
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Created), response.Content);
         var created = ApiClient.Deserialize<Tcms.Http.Contract.Project>(response);
@@ -84,7 +84,7 @@ public sealed class ProjectCreateEndpointTests : ApiTest
     [Test]
     public async Task Gate_Should_Create_When_AnInstanceAdminWithNoMembershipCreates()
     {
-        var response = await Api.Projects(operatorSession).CreateRawAsync(new ProjectInput(null, null, null, "OPS", "Operator Project"), Cancellation);
+        var response = await Api.Projects(operatorSession).CreateRawAsync(new ProjectInput(null, null, null, null, "OPS", "Operator Project"), Cancellation);
 
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Created), $"the SYSTEM term is not behind the company gate: {response.Content}");
     }
@@ -92,7 +92,7 @@ public sealed class ProjectCreateEndpointTests : ApiTest
     [Test]
     public async Task Gate_Should_Refuse_When_ATestLeadRunningAProjectStartsAnother()
     {
-        var response = await Api.Projects(lead).CreateRawAsync(new ProjectInput(null, null, null, "NEW", "Lead's Project"), Cancellation);
+        var response = await Api.Projects(lead).CreateRawAsync(new ProjectInput(null, null, null, null, "NEW", "Lead's Project"), Cancellation);
 
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), response.Content);
     }
@@ -100,7 +100,7 @@ public sealed class ProjectCreateEndpointTests : ApiTest
     [Test]
     public async Task Gate_Should_Refuse_When_AMemberHoldsNoGrant()
     {
-        var response = await Api.Projects(noGrant).CreateRawAsync(new ProjectInput(null, null, null, "NEW", "Nobody's Project"), Cancellation);
+        var response = await Api.Projects(noGrant).CreateRawAsync(new ProjectInput(null, null, null, null, "NEW", "Nobody's Project"), Cancellation);
 
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), response.Content);
     }
@@ -110,7 +110,7 @@ public sealed class ProjectCreateEndpointTests : ApiTest
     {
         var before = await ProjectRows.ProjectCountAsync(west, Cancellation);
 
-        var response = await Api.Projects(lead).CreateRawAsync(new ProjectInput(null, null, null, "NEW", "Lead's Project"), Cancellation);
+        var response = await Api.Projects(lead).CreateRawAsync(new ProjectInput(null, null, null, null, "NEW", "Lead's Project"), Cancellation);
 
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), response.Content);
         var after = await ProjectRows.ProjectCountAsync(west, Cancellation);
@@ -130,7 +130,7 @@ public sealed class ProjectCreateEndpointTests : ApiTest
     public async Task Gate_Should_Refuse_When_ACompanyWideViewerCreates()
     {
         var response = await Api.Projects(companyViewer).CreateRawAsync(
-            new ProjectInput(null, null, null, "NEW", "Stakeholder's Project"), Cancellation);
+            new ProjectInput(null, null, null, null, "NEW", "Stakeholder's Project"), Cancellation);
 
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), $"company:read and project:read are not project:create: {response.Content}");
     }
@@ -138,7 +138,7 @@ public sealed class ProjectCreateEndpointTests : ApiTest
     [Test]
     public async Task Gate_Should_RefuseBeforeReadingThePayload_When_ARefusedCallerSendsATakenKey()
     {
-        var response = await Api.Projects(lead).CreateRawAsync(new ProjectInput(null, null, null, "OLB", "Second Banking"), Cancellation);
+        var response = await Api.Projects(lead).CreateRawAsync(new ProjectInput(null, null, null, null, "OLB", "Second Banking"), Cancellation);
 
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), $"403, not a 400 that confirms the key exists: {response.Content}");
     }
@@ -146,7 +146,7 @@ public sealed class ProjectCreateEndpointTests : ApiTest
     [Test]
     public async Task Gate_Should_AnswerUnauthorized_When_TheCallerIsAnonymous()
     {
-        var response = await Api.Projects(string.Empty).CreateRawAsync(new ProjectInput(null, null, null, "ANY", "Anything"), Cancellation);
+        var response = await Api.Projects(string.Empty).CreateRawAsync(new ProjectInput(null, null, null, null, "ANY", "Anything"), Cancellation);
 
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Unauthorized));
     }
@@ -167,7 +167,7 @@ public sealed class ProjectCreateEndpointTests : ApiTest
     [Test]
     public async Task Visibility_Should_ListTheNewProject_When_TheCreatorListsNext()
     {
-        var created = await Api.Projects(admin).CreateAsync(new ProjectInput(null, null, null, "PAY", "Payments Platform"), HttpStatusCode.Created, Cancellation);
+        var created = await Api.Projects(admin).CreateAsync(new ProjectInput(null, null, null, null, "PAY", "Payments Platform"), HttpStatusCode.Created, Cancellation);
 
         var listed = await Api.Projects(admin).ListAsync(Cancellation);
 
@@ -177,7 +177,7 @@ public sealed class ProjectCreateEndpointTests : ApiTest
     [Test]
     public async Task Visibility_Should_AnswerOk_When_TheCreatorReadsTheNewProject()
     {
-        var created = await Api.Projects(admin).CreateAsync(new ProjectInput(null, null, null, "PAY", "Payments Platform"), HttpStatusCode.Created, Cancellation);
+        var created = await Api.Projects(admin).CreateAsync(new ProjectInput(null, null, null, null, "PAY", "Payments Platform"), HttpStatusCode.Created, Cancellation);
 
         var response = await Api.Projects(admin).GetRawAsync(created.Id, Cancellation);
 
@@ -187,7 +187,7 @@ public sealed class ProjectCreateEndpointTests : ApiTest
     [Test]
     public async Task Visibility_Should_ServeANullRole_When_NoProjectGrantWasMinted()
     {
-        var response = await Api.Projects(admin).CreateRawAsync(new ProjectInput(null, null, null, "PAY", "Payments Platform"), Cancellation);
+        var response = await Api.Projects(admin).CreateRawAsync(new ProjectInput(null, null, null, null, "PAY", "Payments Platform"), Cancellation);
 
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Created), response.Content);
         Assert.That(new ServedJson(response.Content!).NullNames(), Does.Contain("myRole"), "a COMPANY grant labels no single project");
@@ -196,7 +196,7 @@ public sealed class ProjectCreateEndpointTests : ApiTest
     [Test]
     public async Task Visibility_Should_HideTheNewProject_When_ATestLeadOfAnotherProjectLooks()
     {
-        var created = await Api.Projects(admin).CreateAsync(new ProjectInput(null, null, null, "PAY", "Payments Platform"), HttpStatusCode.Created, Cancellation);
+        var created = await Api.Projects(admin).CreateAsync(new ProjectInput(null, null, null, null, "PAY", "Payments Platform"), HttpStatusCode.Created, Cancellation);
 
         var listed = await Api.Projects(lead).ListAsync(Cancellation);
         var detail = await Api.Projects(lead).GetRawAsync(created.Id, Cancellation);
@@ -211,7 +211,7 @@ public sealed class ProjectCreateEndpointTests : ApiTest
     [Test]
     public async Task Isolation_Should_HideTheProjectFromTheOtherCompany_When_ItIsCreatedInWest()
     {
-        var created = await Api.Projects(admin).CreateAsync(new ProjectInput(null, null, null, "PAY", "Payments Platform"), HttpStatusCode.Created, Cancellation);
+        var created = await Api.Projects(admin).CreateAsync(new ProjectInput(null, null, null, null, "PAY", "Payments Platform"), HttpStatusCode.Created, Cancellation);
 
         var listed = await Api.Projects(eastAdmin).ListAsync(Cancellation);
         var detail = await Api.Projects(eastAdmin).GetRawAsync(created.Id, Cancellation);
@@ -226,8 +226,8 @@ public sealed class ProjectCreateEndpointTests : ApiTest
     [Test]
     public async Task Isolation_Should_AllowOneKeyInBothCompanies_When_EachCreatesIt()
     {
-        var inWest = await Api.Projects(admin).CreateRawAsync(new ProjectInput(null, null, null, "PAY", "Payments Platform"), Cancellation);
-        var inEast = await Api.Projects(eastAdmin).CreateRawAsync(new ProjectInput(null, null, null, "PAY", "Payments"), Cancellation);
+        var inWest = await Api.Projects(admin).CreateRawAsync(new ProjectInput(null, null, null, null, "PAY", "Payments Platform"), Cancellation);
+        var inEast = await Api.Projects(eastAdmin).CreateRawAsync(new ProjectInput(null, null, null, null, "PAY", "Payments"), Cancellation);
 
         Assert.That(
             new[] { inWest.StatusCode, inEast.StatusCode },
@@ -254,7 +254,7 @@ public sealed class ProjectCreateEndpointTests : ApiTest
     [Test]
     public async Task Validation_Should_FileAFieldErrorOnKey_When_TheCompanyAlreadyUsesIt()
     {
-        var response = await Api.Projects(admin).CreateRawAsync(new ProjectInput(null, null, null, "OLB", "Second Banking"), Cancellation);
+        var response = await Api.Projects(admin).CreateRawAsync(new ProjectInput(null, null, null, null, "OLB", "Second Banking"), Cancellation);
 
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest), $"a 400, not a 409: {response.Content}");
         Assert.That(
@@ -265,7 +265,7 @@ public sealed class ProjectCreateEndpointTests : ApiTest
     [Test]
     public async Task Validation_Should_RefuseAndNotUpperCase_When_TheKeyIsLowerCase()
     {
-        var response = await Api.Projects(admin).CreateRawAsync(new ProjectInput(null, null, null, "olb", "Lowercase"), Cancellation);
+        var response = await Api.Projects(admin).CreateRawAsync(new ProjectInput(null, null, null, null, "olb", "Lowercase"), Cancellation);
 
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest), response.Content);
         var count = await ProjectRows.ProjectCountAsync(west, Cancellation);
@@ -283,7 +283,7 @@ public sealed class ProjectCreateEndpointTests : ApiTest
     [TestCase("  ", TestName = "Validation_Should_RefuseTheKey_When_ItIsBlank")]
     public async Task Validation_Should_RefuseTheKey_When_ItBreaksTheFormat(string key)
     {
-        var response = await Api.Projects(admin).CreateRawAsync(new ProjectInput(null, null, null, key, "Whatever"), Cancellation);
+        var response = await Api.Projects(admin).CreateRawAsync(new ProjectInput(null, null, null, null, key, "Whatever"), Cancellation);
 
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest), $"key '{key}': {response.Content}");
     }
@@ -300,7 +300,7 @@ public sealed class ProjectCreateEndpointTests : ApiTest
     [Test]
     public async Task Validation_Should_NameBothFields_When_KeyAndNameAreBothWrong()
     {
-        var response = await Api.Projects(admin).CreateRawAsync(new ProjectInput(null, null, null, "bad key", string.Empty), Cancellation);
+        var response = await Api.Projects(admin).CreateRawAsync(new ProjectInput(null, null, null, null, "bad key", string.Empty), Cancellation);
 
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest), response.Content);
         Assert.Multiple(() =>
@@ -314,7 +314,7 @@ public sealed class ProjectCreateEndpointTests : ApiTest
     public async Task Validation_Should_RefuseNotTruncate_When_TheNameIsOverTheCeiling()
     {
         var response = await Api.Projects(admin).CreateRawAsync(
-            new ProjectInput(null, null, null, "PAY", new string('N', MaxName + 1)), Cancellation);
+            new ProjectInput(null, null, null, null, "PAY", new string('N', MaxName + 1)), Cancellation);
 
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest), response.Content);
     }
@@ -322,7 +322,7 @@ public sealed class ProjectCreateEndpointTests : ApiTest
     [Test]
     public async Task Validation_Should_StoreNull_When_TheDescriptionIsBlank()
     {
-        var response = await Api.Projects(admin).CreateRawAsync(new ProjectInput(null, null, "   ", "PAY", "Payments"), Cancellation);
+        var response = await Api.Projects(admin).CreateRawAsync(new ProjectInput(null, null, "   ", null, "PAY", "Payments"), Cancellation);
 
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Created), response.Content);
         Assert.That(new ServedJson(response.Content!).NullNames(), Does.Contain("description"), "absence, not whitespace");
@@ -333,7 +333,7 @@ public sealed class ProjectCreateEndpointTests : ApiTest
     {
         var before = await ProjectRows.ProjectCountAsync(west, Cancellation);
 
-        var response = await Api.Projects(admin).CreateRawAsync(new ProjectInput(null, null, null, "olb", "Lowercase"), Cancellation);
+        var response = await Api.Projects(admin).CreateRawAsync(new ProjectInput(null, null, null, null, "olb", "Lowercase"), Cancellation);
 
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest), response.Content);
         var after = await ProjectRows.ProjectCountAsync(west, Cancellation);
@@ -348,7 +348,7 @@ public sealed class ProjectCreateEndpointTests : ApiTest
     [Test]
     public async Task Seeding_Should_GiveTheSevenStatuses_When_AProjectIsCreated()
     {
-        var created = await Api.Projects(admin).CreateAsync(new ProjectInput(null, null, null, "PAY", "Payments Platform"), HttpStatusCode.Created, Cancellation);
+        var created = await Api.Projects(admin).CreateAsync(new ProjectInput(null, null, null, null, "PAY", "Payments Platform"), HttpStatusCode.Created, Cancellation);
 
         var statuses = await Api.Projects(admin).StatusesAsync(created.Id, Cancellation);
 
@@ -361,7 +361,7 @@ public sealed class ProjectCreateEndpointTests : ApiTest
     [Test]
     public async Task Seeding_Should_OfferTheFeatureDimensionBesideTheCompanys_When_AProjectIsCreated()
     {
-        var created = await Api.Projects(admin).CreateAsync(new ProjectInput(null, null, null, "PAY", "Payments Platform"), HttpStatusCode.Created, Cancellation);
+        var created = await Api.Projects(admin).CreateAsync(new ProjectInput(null, null, null, null, "PAY", "Payments Platform"), HttpStatusCode.Created, Cancellation);
 
         var dimensions = await Api.Classification(admin).DimensionsAsync(created.Id, Cancellation);
 
@@ -373,7 +373,7 @@ public sealed class ProjectCreateEndpointTests : ApiTest
     [Test]
     public async Task Seeding_Should_AnswerTheContractsProjectWithoutCompanyId_When_AProjectIsCreated()
     {
-        var response = await Api.Projects(admin).CreateRawAsync(new ProjectInput(null, null, "Cards and SEPA", "PAY", "Payments Platform"), Cancellation);
+        var response = await Api.Projects(admin).CreateRawAsync(new ProjectInput(null, null, "Cards and SEPA", null, "PAY", "Payments Platform"), Cancellation);
 
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Created), response.Content);
         var created = ApiClient.Deserialize<Tcms.Http.Contract.Project>(response);
@@ -392,7 +392,7 @@ public sealed class ProjectCreateEndpointTests : ApiTest
     public async Task Seeding_Should_AuditTheCreateWithTheNameIntact_When_TheNameWouldBreakNaiveJson()
     {
         const string awkward = "Acme \"Retail\" \\ Wealth";
-        var created = await Api.Projects(admin).CreateAsync(new ProjectInput(null, null, null, "PAY", awkward), HttpStatusCode.Created, Cancellation);
+        var created = await Api.Projects(admin).CreateAsync(new ProjectInput(null, null, null, null, "PAY", awkward), HttpStatusCode.Created, Cancellation);
 
         var rows = await Access.AuditRowsAsync(west, "project.created", Cancellation);
         var targetTypes = await ProjectRows.AuditTargetTypesAsync(west, "project.created", Cancellation);
@@ -411,7 +411,7 @@ public sealed class ProjectCreateEndpointTests : ApiTest
     [Test]
     public async Task Colour_Should_AssignOneOfTheEight_When_NoneIsSent()
     {
-        var created = await Api.Projects(admin).CreateAsync(new ProjectInput(null, null, null, "CLR", "Colourless"), HttpStatusCode.Created, Cancellation);
+        var created = await Api.Projects(admin).CreateAsync(new ProjectInput(null, null, null, null, "CLR", "Colourless"), HttpStatusCode.Created, Cancellation);
 
         Assert.That(Enum.IsDefined(created.Color), Is.True, $"served {created.Color}");
     }
@@ -419,8 +419,8 @@ public sealed class ProjectCreateEndpointTests : ApiTest
     [Test]
     public async Task Colour_Should_AssignTheSameColour_When_TheSameKeyIsCreatedTwice()
     {
-        var inWest = await Api.Projects(admin).CreateAsync(new ProjectInput(null, null, null, "CLR", "Colourless"), HttpStatusCode.Created, Cancellation);
-        var inEast = await Api.Projects(eastAdmin).CreateAsync(new ProjectInput(null, null, null, "CLR", "Colourless"), HttpStatusCode.Created, Cancellation);
+        var inWest = await Api.Projects(admin).CreateAsync(new ProjectInput(null, null, null, null, "CLR", "Colourless"), HttpStatusCode.Created, Cancellation);
+        var inEast = await Api.Projects(eastAdmin).CreateAsync(new ProjectInput(null, null, null, null, "CLR", "Colourless"), HttpStatusCode.Created, Cancellation);
 
         Assert.That(inEast.Color, Is.EqualTo(inWest.Color), "the default is deterministic from the key");
     }
@@ -429,7 +429,7 @@ public sealed class ProjectCreateEndpointTests : ApiTest
     public async Task Colour_Should_KeepTheColour_When_OneIsSent()
     {
         var created = await Api.Projects(admin).CreateAsync(
-            new ProjectInput(null, ProjectColor.Project7, null, "CLS", "Coloured"), HttpStatusCode.Created, Cancellation);
+            new ProjectInput(null, ProjectColor.Project7, null, null, "CLS", "Coloured"), HttpStatusCode.Created, Cancellation);
 
         Assert.That(created.Color, Is.EqualTo(ProjectColor.Project7));
     }

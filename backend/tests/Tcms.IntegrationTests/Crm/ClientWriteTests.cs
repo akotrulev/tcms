@@ -201,7 +201,7 @@ public sealed class ClientWriteTests : ApiTest
     [Test]
     public async Task Should_RefuseTheProjectsClient_When_TheCallerSeesTheProjectButCannotChangeItsSettings()
     {
-        var viewer = await Seed.TrackerMemberAsync(company, "Vi Viewer", RoleIds.Viewer, [storefront], Cancellation);
+        var viewer = await Seed.TrackerMemberAsync(company, "Vi Viewer", RoleIds.Member, [storefront], Cancellation); // 034: was Viewer — B2/B3 decide
         var client = Api.Crm(await IssuedSessionAsync(viewer, company));
 
         var options = await client.OptionsRawAsync(storefront, Cancellation);

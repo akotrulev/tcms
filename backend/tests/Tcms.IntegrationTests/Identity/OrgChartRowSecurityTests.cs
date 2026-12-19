@@ -27,7 +27,7 @@ public sealed class OrgChartRowSecurityTests : InProcessTest
         var memberId = await Seed.ActiveMemberAsync(north, "rls-member", "M. Member", Cancellation);
         var team = await Seed.TeamAsync(north, "QA", Cancellation);
         await Seed.TeamMemberAsync(north, team, memberId, Cancellation);
-        await Seed.ProjectGrantAsync(north, RoleIds.Viewer, memberId, atlas, Cancellation);
+        await Seed.ProjectGrantAsync(north, RoleIds.Member, memberId, atlas, Cancellation); // 034: was Viewer — B2/B3 decide
     }
 
     [TestCase("company_membership")]

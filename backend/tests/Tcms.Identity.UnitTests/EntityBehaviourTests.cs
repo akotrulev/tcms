@@ -137,7 +137,7 @@ public sealed class EntityBehaviourTests
     [Test]
     public void Should_NameOneSubjectAndTheProject_When_AUserIsGrantedOnAProject()
     {
-        var grant = RoleAssignment.ForUserOnProject(Grant, Company, Role.TestLeadId, User, ProjectId, null, Now);
+        var grant = RoleAssignment.ForUserOnProject(Grant, Company, Role.ManagerId, User, ProjectId, null, Now);
 
         Assert.Multiple(() =>
         {
@@ -166,7 +166,7 @@ public sealed class EntityBehaviourTests
     [Test]
     public void Should_NameTheTeam_When_ATeamIsGrantedOnAProject()
     {
-        var grant = RoleAssignment.ForTeamOnProject(Grant, Company, Role.TestEngineerId, Team, ProjectId, null, Now);
+        var grant = RoleAssignment.ForTeamOnProject(Grant, Company, Role.MemberId, Team, ProjectId, null, Now);
 
         Assert.That((grant.TeamId, grant.ProjectId), Is.EqualTo(((Guid?)Team, (Guid?)ProjectId)));
     }
@@ -182,7 +182,7 @@ public sealed class EntityBehaviourTests
     [Test]
     public void Should_RefuseTheGrant_When_AProjectGrantHasNoProject()
     {
-        Assert.That(() => RoleAssignment.ForUserOnProject(Grant, Company, Role.ViewerId, User, Guid.Empty, null, Now),
+        Assert.That(() => RoleAssignment.ForUserOnProject(Grant, Company, Role.MemberId /* 034: was Viewer — B2/B3 decide */, User, Guid.Empty, null, Now),
             Throws.ArgumentException.With.Message.Contains("ForUserOnCompany"));
     }
 

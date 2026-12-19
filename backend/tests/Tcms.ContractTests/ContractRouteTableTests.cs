@@ -11,6 +11,18 @@ namespace Tcms.ContractTests;
 [TestFixture]
 public sealed class ContractRouteTableTests
 {
+    /// <summary>
+    /// Plan 034 (two project roles): contracted by C1, answering <c>501</c> until B4 builds them and empties this list.
+    /// </summary>
+    private static readonly string[] AwaitingPlan034 =
+    [
+        RouteKey.Of("POST", TcmsApp.ApiPrefix + "/projects/{projectId}/invitations"),
+        RouteKey.Of("PATCH", TcmsApp.ApiPrefix + "/role-assignments/{assignmentId}"),
+        RouteKey.Of("GET", TcmsApp.ApiPrefix + "/projects/{projectId}/ci-credentials"),
+        RouteKey.Of("POST", TcmsApp.ApiPrefix + "/projects/{projectId}/ci-credentials"),
+        RouteKey.Of("DELETE", TcmsApp.ApiPrefix + "/projects/{projectId}/ci-credentials/{tokenId}"),
+    ];
+
     [Test]
     public async Task Should_MapEveryContractOperationExactlyOnce_When_TheAppIsBuilt()
     {
@@ -64,12 +76,18 @@ public sealed class ContractRouteTableTests
     {
         await using var app = await TcmsApp.BuildAsync([], CancellationToken.None);
         var api = RouteTable.Endpoints(app).Where(endpoint => RouteTable.Keys(endpoint).Any(IsUnderApiPrefix)).ToList();
-        var stubbed = api.Count(endpoint => endpoint.Metadata.GetMetadata<ContractStub>() is not null);
+        var stubbed = api.Where(endpoint => endpoint.Metadata.GetMetadata<ContractStub>() is not null)
+            .SelectMany(RouteTable.Keys)
+            .ToList();
         var contract = await ContractOnDiskAsync();
 
-        await TestContext.Out.WriteLineAsync($"stubbed {stubbed} of {contract.Count}; ported {api.Count - stubbed}");
+        await TestContext.Out.WriteLineAsync($"stubbed {stubbed.Count} of {contract.Count}; ported {api.Count - stubbed.Count}");
 
-        Assert.That(api, Has.Count.EqualTo(contract.Count));
+        Assert.Multiple(() =>
+        {
+            Assert.That(api, Has.Count.EqualTo(contract.Count));
+            Assert.That(stubbed, Is.EquivalentTo(AwaitingPlan034));
+        });
     }
 
     [Test]

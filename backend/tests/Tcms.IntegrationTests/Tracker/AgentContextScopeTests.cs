@@ -24,7 +24,7 @@ public sealed class AgentContextScopeTests : ApiTest
         company = await Seed.TrackerCompanyAsync(Cancellation);
         atlas = await Seed.TrackerProjectAsync(company, "ACXA", "Atlas", Cancellation);
         beacon = await Seed.TrackerProjectAsync(company, "ACXB", "Beacon", Cancellation);
-        var leadId = await Seed.TrackerMemberAsync(company, "Leonora Lead", RoleIds.TestLead, [atlas, beacon], Cancellation);
+        var leadId = await Seed.TrackerMemberAsync(company, "Leonora Lead", RoleIds.Manager, [atlas, beacon], Cancellation);
         lead = await IssuedSessionAsync(leadId, company);
     }
 

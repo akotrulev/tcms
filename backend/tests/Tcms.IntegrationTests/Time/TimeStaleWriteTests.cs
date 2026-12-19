@@ -29,7 +29,7 @@ public sealed class TimeStaleWriteTests : InProcessTest
     {
         company = await Seed.CompanyAsync(Cancellation);
         var project = await Seed.TrackerProjectAsync(company, "STL", "Stale Project", Cancellation);
-        admin = await Seed.TrackerMemberAsync(company, "Ada Admin", RoleIds.ProjectManager, [project], Cancellation);
+        admin = await Seed.TrackerMemberAsync(company, "Ada Admin", RoleIds.Manager, [project], Cancellation);
         story = await Seed.TimeIssueFactAsync(company, project, new TimeIssueRow("STL-1", "Raced story"), Cancellation);
     }
 

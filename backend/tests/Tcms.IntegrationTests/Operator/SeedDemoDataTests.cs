@@ -66,22 +66,28 @@ public sealed class SeedDemoDataTests : ApiTest
     [TestCase(Northwind, new[]
     {
         "admin@northwind.test", "engineer@northwind.test", "lead@northwind.test", "tester@northwind.test",
-        "viewer@northwind.test",
     })]
-    [TestCase(Vertex, new[] { "admin@vertex.test", "lead@vertex.test" })]
+    [TestCase(Vertex, new[] { "admin@vertex.test", "lead@vertex.test", "member@vertex.test" })]
     public void Should_ActivateEveryPersonWithAPassword_When_ACompanyIsSeeded(string company, string[] people) =>
         Assert.That(census[company].People, Is.EqualTo(people), $"{company}: {firstRun}");
 
     [TestCase(Northwind, new[]
     {
         "admin@northwind.test | Company Admin | *",
-        "engineer@northwind.test | Test Engineer | MOB",
-        "engineer@northwind.test | Test Engineer | WEB",
-        "lead@northwind.test | Test Lead | *",
-        "tester@northwind.test | Test Engineer | WEB",
-        "viewer@northwind.test | Viewer | WEB",
+        "engineer@northwind.test | Member | MOB",
+        "engineer@northwind.test | Member | WEB",
+        "lead@northwind.test | Manager | LEG",
+        "lead@northwind.test | Manager | MOB",
+        "lead@northwind.test | Manager | PAY",
+        "lead@northwind.test | Manager | WEB",
+        "tester@northwind.test | Member | *",
     })]
-    [TestCase(Vertex, new[] { "admin@vertex.test | Company Admin | *", "lead@vertex.test | Test Lead | *" })]
+    [TestCase(Vertex, new[]
+    {
+        "admin@vertex.test | Company Admin | *",
+        "lead@vertex.test | Manager | EHR",
+        "member@vertex.test | Member | EHR",
+    })]
     public void Should_GrantEachPersonTheirRole_When_ACompanyIsSeeded(string company, string[] grants) =>
         Assert.That(census[company].Grants, Is.EqualTo(grants), $"{company}: {firstRun}");
 
@@ -164,12 +170,12 @@ public sealed class SeedDemoDataTests : ApiTest
 
     [TestCase(Northwind, new[]
     {
-        "Quality Engineering | under - | members=4",
+        "Quality Engineering | under - | members=3",
         "Storefront Squad | under Quality Engineering | members=2",
     })]
     [TestCase(Vertex, new[]
     {
-        "Quality Engineering | under - | members=1",
+        "Quality Engineering | under - | members=2",
         "Storefront Squad | under Quality Engineering | members=0",
     })]
     public void Should_BuildTheTeamTree_When_ACompanyIsSeeded(string company, string[] teams) =>

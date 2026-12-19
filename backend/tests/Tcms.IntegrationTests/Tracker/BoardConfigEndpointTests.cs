@@ -25,8 +25,8 @@ public sealed class BoardConfigEndpointTests : ApiTest
     {
         company = await Seed.TrackerCompanyAsync(Cancellation);
         project = await Seed.TrackerProjectAsync(company, "BEND", "Board Endpoint Project", Cancellation);
-        var managerId = await Seed.TrackerMemberAsync(company, "Paula Manager", RoleIds.ProjectManager, [project], Cancellation);
-        var leadId = await Seed.TrackerMemberAsync(company, "Leonora Lead", RoleIds.TestLead, [project], Cancellation);
+        var managerId = await Seed.TrackerMemberAsync(company, "Paula Manager", RoleIds.Manager, [project], Cancellation);
+        var leadId = await Seed.TrackerMemberAsync(company, "Leonora Lead", RoleIds.Manager, [project], Cancellation);
         manager = await IssuedSessionAsync(managerId, company);
         lead = await IssuedSessionAsync(leadId, company);
     }

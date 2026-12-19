@@ -17,7 +17,7 @@ public sealed class FeatureImportSeeder(Seed seed)
 
         var pay = await seed.NamedProjectAsync(crew.Acme, "FPAY", "Payments platform", cancellationToken);
         await seed.ProjectDefaultsAsync(crew.Acme, pay, cancellationToken);
-        await seed.ProjectGrantAsync(crew.Acme, RoleIds.TestLead, crew.Lead, pay, cancellationToken);
+        await seed.ProjectGrantAsync(crew.Acme, RoleIds.Manager, crew.Lead, pay, cancellationToken);
 
         var libraryless = await seed.AccountAsync($"nolib@{crew.Acme:N}.test", "N. Olib", null, cancellationToken);
         await seed.MembershipAsync(crew.Acme, libraryless, "N. Olib", MembershipState.Active, cancellationToken);

@@ -37,7 +37,7 @@ public sealed class StaffingRaceTests : InProcessTest
     {
         company = await Seed.CompanyAsync(Cancellation);
         project = await Seed.TrackerProjectAsync(company, "RACE", "Raced Project", Cancellation);
-        admin = await Seed.TrackerMemberAsync(company, "Ada Admin", RoleIds.ProjectManager, [project], Cancellation);
+        admin = await Seed.TrackerMemberAsync(company, "Ada Admin", RoleIds.Manager, [project], Cancellation);
         await Seed.CompanyGrantAsync(company, RoleIds.CompanyAdmin, admin, Cancellation);
         developer = await Seed.TrackerMemberAsync(company, "D. Developer", Cancellation);
     }

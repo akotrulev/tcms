@@ -6,15 +6,15 @@ invite people by email, keep at least one Manager on every project, and issue th
 credentials. An assistant does Member work only, and a CI credential may also create, edit and comment
 on issues. Spec: `docs/specs/2026-12-12-two-project-roles-design.md` (system plan 024, F1).
 
-**Status:** C1 and S1 are built (2026-12-20): the contract, both TypeScript copies, the roles spec and
-its two matrix copies describe Manager, Member and the 11 keys. Next: B1. Built but unverified: no
-server serves the new operations or `firstManagerId`, the C# contract models are stale until B1, and
-the seeded matrix is still the old one (the roles spec says so; its §A8). Red until a later task: the
-.NET tests that compare the server, the models or the seed with `openapi.yaml` or roles spec §A3 (B1;
-not run); `processes.test.ts` in `@tcms/client` (run, 1 red) and the `@tcms/mcp` typecheck (T1); the
-frontend's `npm run build` (FE1). `tierClaims.test.ts` was not run (G1), nor the `@tcms/cli` and
-`@tcms/mcp` suites (T1). Every acceptance test is unwritten. Existing instances (the lab included) must
-be rebuilt or re-seeded once B1 lands (system plan 024 D5). Re-based on the .NET backend on 2026-12-16
+**Status:** C1, S1 and B1 are built (2026-12-20): the contract, its three generated copies, the roles
+spec and its matrix copies describe Manager, Member and the 11 keys, and V16 seeds them. Next: TD1.
+Built but unverified: the five new operations answer `501` and `firstManagerId` is ignored (B4). The
+check sites still name retired keys (B2), so those endpoints answer `500` and `seed-demo-data` fails.
+Red until a later task: `SeedDemoDataTests` and most module suites (B2, B3); two `Tcms.ContractTests`
+(B4); the two SPA-catalogue tests and the frontend's `npm run build` (FE1); `processes.test.ts` in
+`@tcms/client` and the `@tcms/mcp` typecheck (T1). The `@tcms/cli` and `@tcms/mcp` suites were not run
+(T1). Every acceptance test is unwritten. Existing instances (the lab included) must be rebuilt or
+re-seeded once B2 lands (system plan 024 D5; D15). Re-based on the .NET backend on 2026-12-16
 (D8; system plan 024 D25).
 
 **Test design:** TD1 (test plan) and TD2 (test cases) cover AC1–AC17. UI journeys J1–J5 are proven by
@@ -236,6 +236,27 @@ backend's `PermissionDocuments`) read every table between `### A3.` and `### A4.
 the old tables moved verbatim, under struck headings, outside that span. Cost: a reader follows one
 pointer to see the old cells.
 
+**D14 (2026-12-20, B1) — V16 does not delete every token of a retired role.** The spec and task B1
+say to delete them. `test_execution.executed_by_token` and `audit_event.actor_token_id` reference
+`api_token` without a cascade, so deleting a token that history names would fail the migration on a
+used instance, or lose who acted. Such a token is moved to `Automation Service` and revoked, so it
+authenticates nobody; the rest are deleted. `invoice_line.role_id`, which the spec does not name, is
+set to null, and the line keeps its label and money. Cost: a revoked token shows as
+`Automation Service`, not the role it had.
+
+**D15 (2026-12-20, B1) — Two gate lines name tests that are not where they say.** `~DemoSeed`
+matches no integration test: the class is `SeedDemoDataTests`. `ContractRouteTableTests` has been in
+`Tcms.ContractTests`, not `Tcms.Server.UnitTests`, since 033 C1. B1 ran both where they are.
+`SeedDemoDataTests` is red (32 of 37) until B2, because the seeder drives services whose check sites
+still name retired keys; on a throwaway copy with §2's mapping applied to `backend/src` it passed 37
+of 37. B3's and B4's prompts are corrected. Cost: B1 lands with `seed-demo-data` failing.
+
+**D16 (2026-12-20, B1) — A check on a retired key answers `500`, not `403`.** Task Q1 expects `403`.
+`PermissionSet.Has` throws on a key the catalogue does not hold, and `TcmsExceptionHandler` answers
+`500`. B1 changes no check site, so Q1 records `500` for those endpoints. `firstManagerId` is not a
+`501` either: `POST /projects` accepts it and ignores it. Q1's prompt is corrected. Cost: until B2 a
+`500` can hide another defect behind it.
+
 ## Answered questions (2026-12-12)
 
 The interview's answers are in the spec's `## Decisions from the interview`. None arose while
@@ -430,6 +451,37 @@ unfiltered suite.
   Manager and Members. The Viewer persona goes.
 - **Not in B1:** permission check sites (B2, B3); grant rules (B4). From here until B3, most module
   suites are red (plan §4, "halfway stop").
+- **As built (2026-12-20):**
+  - `backend/db/migrations/V16__two_project_roles.sql`. Manager is
+    `10000000-0000-4000-8000-000000000012`, Member `…013` (`Role.ManagerId` / `.MemberId`, harness
+    `RoleIds.Manager` / `.Member`). Grants, tokens and invoice lines are handled company by company
+    because of forced RLS (D14 for what is not deleted).
+  - `Schema/TwoProjectRolesMigrationTests` (new) applies V16 over a populated V15 scratch database of two
+    companies, which an empty database does not prove.
+  - `PermissionKeys.All` holds 41 keys. `PermissionCatalogue.cs` did not change: the list it serves is in
+    `PermissionKeys.cs`.
+  - `ContractModels.g.cs` regenerated. `ContractRouteTableTests` names the five stubbed operations in
+    `AwaitingPlan034` rather than counting them. `ProjectBody` has no `firstManagerId` member, so the host
+    skips it (`ProjectEndpoints.CreateAsync` says so).
+  - Test projects scripted per D3; 68 `// 034: was Viewer` markers, 10 of the marked files under
+    `IntegrationTests/Harness/`.
+  - Demo seed: `lead@northwind.test` is Manager on all four projects, `engineer@` Member on WEB and MOB,
+    `tester@` Member on every project; Vertex has a Manager and a Member (`member@vertex.test`) on EHR.
+    `viewer@northwind.test` is gone.
+  - Proof: `dotnet build Tcms.slnx` 0 warnings; `dotnet format --verify-no-changes` clean;
+    `ContractGen.Tests` 23/23; `ContractRouteTable` 5/5; `SeedDataTests` + the migration tests 30 of 31;
+    `Server.UnitTests` 288, `Tenancy` 131, `Auth` 280, `ArchitectureTests` 134, all green;
+    `citedFiles` + `tierClaims` 10/10. Branch coverage of the changed hand-written C# 81.2% (13 of 16).
+  - **Red from here:** `SeedDataTests`' SPA-areas test and `PermissionCatalogueTests`' SPA-keys test
+    (FE1). `PermissionEndpointFilterTests`, 3 tests on the literal `suite:manage` (B3; they compile, so D3
+    left them). `SeedDemoDataTests`, 32 of 37 (B2; D15). `Tcms.ContractTests`, 2 of 47: the five
+    operations have no handler and `ProjectBody` lacks `firstManagerId` (B4). `ci.yml` runs these on a
+    push.
+  - **Behaviour until a later task:** an endpoint checking a retired key answers `500` (D16; B2). Granting
+    a second, different role to a grantee already on a project answers `500`, because
+    `RoleGrantService.DuplicateGrantIndexes` does not list the two new indexes (B4). `seed-demo-data`
+    fails (B2), so rebuild no instance, the lab included, before B2.
+  - `CLAUDE.md` still says 15 migrations, `V1`–`V15`; it is outside this task.
 
 ### TD1 — the test plan
 
@@ -802,86 +854,9 @@ G1's walk, which re-seeds the lab only.
 | G1 | `fe` | `fe-react` | FE2, T1, B4, TD2 | — | ~150k |
 | DOC1 | `docs` | `documenter` | G1 | — | ~120k |
 
-Landed: C1, S1 (2026-12-20). Every other prompt is live.
+Landed: C1, S1, B1 (2026-12-20). Every other prompt is live.
 
 ---
-
-### B1 — V16, the seed, the stubs and a compiling test tree (be-dotnet, be)
-
-````
-Depends on: C1, S1
-Agent: be-dotnet · Stack: be
-
-You are `be-dotnet`. Task B1 of docs/plans/034-two-project-roles.md: the migration that retires four
-roles and seeds Manager and Member, the seed test, the regenerated contract models, the 501 stubs, and
-a .NET solution that compiles.
-
-Deliverable: backend/db/migrations/V16__two_project_roles.sql applies on an empty database through the
-migrator; SeedDataTests proves the seeded matrix equals S1's §A3 cell by cell, Agent = Member,
-Automation Service = its four keys, Manager − Member = the five Manager keys; ContractModels.g.cs is
-regenerated; the five new or changed operations answer 501 with a problem body from the contract stub
-table; `dotnet build Tcms.slnx` compiles every source and test project.
-
-Read, in this order:
-1. CLAUDE.md ("Tenancy", "Backend", "Commands", "Run the gates locally").
-2. The plan: §2, §3, §4, D2, D3, D8, task B1, and "Close-out — every task".
-3. docs/specs/2026-12-12-two-project-roles-design.md: `## Data model` (`### Tables`,
-   `### Reference and seed data`).
-4. The roles spec §A3 as S1 left it: one `PROJECT` table headed `MEM` (Member) · `AS` (Automation
-   Service) · `AG` (Agent) · `MGR` (Manager) · `CA` · `IA`, then a `Covers` column the parser skips.
-   The old matrix is in §A8, outside what the test reads.
-5. backend/db/migrations/V1__initial_schema.sql lines 229–470 (role tables, api_token) and
-   V2__pm_foundation.sql from line 397; backend/tests/Tcms.IntegrationTests/Schema/SeedDataTests.cs;
-   Role.cs and PermissionCatalogue.cs in backend/src/Tcms.Identity; DemoSeedPlan and DemoCast
-   (`grep -rl "class DemoSeedPlan" backend/src`).
-
-Do:
-- V16, in the order of plan task B1's first bullet; comment each step's why.
-- Role.ManagerId, Role.MemberId; remove the Viewer, Test Engineer, Test Lead and Project Manager
-  constants. PermissionCatalogue: the 11 PROJECT keys of plan §2.
-- SeedDataTests rewritten per plan task B1 (keep the qualifier, company:read and project:read
-  precondition tests and Should_MatchTheSpasPermissionAreas_When_TheCatalogueIsSeeded — the last, and
-  the catalogue-against-SPA test in Tcms.Identity.UnitTests, stay red until FE1; record both).
-  In Harness/PermissionDocuments.cs, SpecColumns must map MEM, MGR, AG, AS, CA, IA (drop PM, TL, TE,
-  V). MatrixDivergenceByDecision names only retired roles: expect it to end up empty, since Manager's
-  and Member's rows carry no company:read.
-- `dotnet run --project tools/Tcms.ContractGen`: the C# contract models, stale since C1. New from C1:
-  RoleAssignmentChange, ProjectInvitationInput, ProjectInvitation, CiCredentialInput, CiCredential,
-  IssuedCiCredential (: CiCredential), and ProjectInput.firstManagerId (not a ProjectWriteRequest,
-  D9). Until you regenerate, Tcms.ContractGen.Tests and Tcms.ContractTests are red (the enum and route
-  checks read openapi.yaml). Run Tcms.ContractTests once too: `dotnet test tests/Tcms.ContractTests`.
-- 501 stubs: write no handler. Confirm the stub table answers POST /projects/{projectId}/invitations,
-  PATCH /role-assignments/{assignmentId} and the three /projects/{projectId}/ci-credentials operations,
-  and move ContractRouteTableTests' stubbed count from 0 to 5. POST /projects accepts firstManagerId
-  and ignores it until B4 (say so in a comment).
-- Script the test projects per D3: Test Engineer → MemberId, Test Lead and Project Manager →
-  ManagerId, Viewer → MemberId with `// 034: was Viewer — B2/B3 decide`. Fix only what stops
-  `dotnet build Tcms.slnx`.
-- Demo seed: each demo project has a Manager and Members; no Viewer persona.
-
-Traps:
-- `backend/` is the .NET tree after plan 033's rename; if the folder is still backend-dotnet/, use it
-  and say so under As built (plan §4).
-- ls backend/db/migrations first: the next migration must be V16.
-- Postgres RLS: a count of 0 as tcms_owner is fail-closed RLS, not missing rows.
-- Warnings are errors: an unused `using` left by the script fails the build; `dotnet format
-  --verify-no-changes` is part of the gate.
-- A company-owned query in a scope with no company throws CompanyContextMissingException (plan 025 §5).
-- `dotnet test` takes one project per call.
-
-Not in B1: check sites (B2, B3), grant rules (B4). Most module suites are red after B1; that is plan §4's
-halfway stop.
-
-Gate:
-  cd backend && dotnet run --project tools/Tcms.ContractGen && dotnet build Tcms.slnx && dotnet format Tcms.slnx --verify-no-changes
-  dotnet test tests/Tcms.ContractGen.Tests
-  dotnet test tests/Tcms.Server.UnitTests --filter "FullyQualifiedName~ContractRouteTable"
-  dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Schema.SeedDataTests|FullyQualifiedName~DemoSeed"
-Then the branch floor over the hand-written C# you changed (plan §4). Do not run the unfiltered suite.
-
-Commit: `feat(identity): V16 two project roles, seed test and 501 stubs (034 B1)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### TD1 — the test plan (qa-test-planner, qa)
 
@@ -964,8 +939,9 @@ written before the behaviour, red for their recorded reasons.
 
 Deliverable: backend/tests/Tcms.IntegrationTests/Acceptance/TwoRoles/ holds acceptance tests for every
 API-observable criterion (AC1–AC14, AC16, AC17), each citing its AC<k> and TP- id, each red for its
-recorded reason: 501 not-implemented on the five stubbed operations and firstManagerId, 403 where an
-existing endpoint still checks a retired key.
+recorded reason: 501 not-implemented on the five stubbed operations; 500 where an existing endpoint
+still checks a retired key (it throws, plan D16); and for firstManagerId, which POST /projects accepts
+and ignores, the missing Manager grant.
 
 Read, in this order:
 1. CLAUDE.md ("Tenancy", "Test-harness rules", "Run the gates locally").
@@ -989,7 +965,9 @@ Traps:
 - `backend/` is the .NET tree after plan 033's rename; if it is still backend-dotnet/, use it and say
   so under As built (plan §4).
 - A test red on 404, a compile error or a wrong URL is a wiring defect: fix it here.
-- Role ids: Role.ManagerId / Role.MemberId (B1).
+- Role ids: Role.ManagerId / Role.MemberId, in the harness RoleIds.Manager / RoleIds.Member (B1).
+- A grantee holds one direct role per project (two unique indexes, V16): a fixture that grants two
+  fails in setup.
 - The harness's `BothBackends` category compared .NET with Java during the port; nothing here runs
   against Java.
 
@@ -1036,6 +1014,13 @@ Do:
   which, and why.
 - Rewrite comments in these modules that name a retired role as current, struck through
   (`~~Test Lead~~ → Manager`): tierClaims.test.ts reads comments.
+
+Left by B1 (its As built note):
+- A check on a retired key throws and answers 500, not 403.
+- `// 034: was Viewer` markers also sit in IntegrationTests/Harness/, which every module shares.
+- A fixture that grants one grantee two project roles on one project now fails on V16's unique indexes.
+- SeedDemoDataTests is red only on the check sites; your mapping turns it green (plan D15). Run it:
+  `dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~SeedDemoData"`.
 
 Traps:
 - Q1's tests are read-only. A test you believe wrong stays red as a dated D<n> with both readings.
@@ -1094,14 +1079,19 @@ Traps:
 - `backend/` is the .NET tree after plan 033's rename (plan §4).
 - A module with no unit-test project is skipped by the gate's loop: name it under As built.
 - Warnings are errors; `dotnet test` takes one project per call.
+- The demo-seed integration class is SeedDemoDataTests; `~DemoSeed` matches nothing there (plan D15).
+- Two tests stay red until FE1: PermissionCatalogueTests' SPA-keys test (Identity.UnitTests) and
+  SeedDataTests' SPA-areas test. So the unit loop does not stop at the first red project.
+- PermissionEndpointFilterTests (Identity.UnitTests) has 3 tests red on the literal `suite:manage`:
+  yours.
 
 Not in B3: grant rules, invitations, first Manager, CI-credential endpoints (B4).
 
 Gate:
   cd backend && dotnet build Tcms.slnx && dotnet format Tcms.slnx --verify-no-changes
-  for p in Identity Auth Project Tracker Work Integration Time Staffing Crm Billing Provisioning Server; do dotnet test tests/Tcms.$p.UnitTests || break; done
+  for p in Identity Auth Project Tracker Work Integration Time Staffing Crm Billing Provisioning Server; do [ -d tests/Tcms.$p.UnitTests ] && dotnet test tests/Tcms.$p.UnitTests; done
   dotnet test tests/Tcms.ArchitectureTests
-  dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Identity.|FullyQualifiedName~.Auth.|FullyQualifiedName~.Project.|FullyQualifiedName~.Tracker.|FullyQualifiedName~.Work.|FullyQualifiedName~.Integration.|FullyQualifiedName~.Time.|FullyQualifiedName~.Staffing.|FullyQualifiedName~.Crm.|FullyQualifiedName~.Billing.|FullyQualifiedName~.Provisioning.|FullyQualifiedName~DemoSeed|FullyQualifiedName~.Schema.SeedDataTests|FullyQualifiedName~.Acceptance.TwoRoles.MemberReach|FullyQualifiedName~.Acceptance.TwoRoles.CredentialReach"
+  dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Identity.|FullyQualifiedName~.Auth.|FullyQualifiedName~.Project.|FullyQualifiedName~.Tracker.|FullyQualifiedName~.Work.|FullyQualifiedName~.Integration.|FullyQualifiedName~.Time.|FullyQualifiedName~.Staffing.|FullyQualifiedName~.Crm.|FullyQualifiedName~.Billing.|FullyQualifiedName~.Provisioning.|FullyQualifiedName~SeedDemoData|FullyQualifiedName~.Schema.SeedDataTests|FullyQualifiedName~.Acceptance.TwoRoles.MemberReach|FullyQualifiedName~.Acceptance.TwoRoles.CredentialReach"
 Then the branch floor over the files you changed (plan §4). Do not run the unfiltered suite.
 
 Commit: `refactor(permissions): remaining modules on two project roles (034 B3)`.
@@ -1144,8 +1134,13 @@ Do:
 - ProjectCiCredentialEndpoints and its service over ApiTokenService: Automation Service only, project
   fixed to the path, owner = caller, optional expiresAt, the secret returned once; a token of another
   project or another role is 404.
-- Take each operation off the stub table as it lands; ContractRouteTableTests' stubbed count is 0
-  again.
+- Take each operation off the stub table as it lands, and its line out of
+  ContractRouteTableTests.AwaitingPlan034 (tests/Tcms.ContractTests); the list ends empty and goes.
+- ProjectBody gains FirstManagerId: Tcms.ContractTests reports it as contract-only until then.
+- RoleGrantService.DuplicateGrantIndexes does not list V16's uq_role_assignment_project_user / _team,
+  so a different second role answers 500 today.
+- V16 parked some retired-role tokens on Automation Service, revoked (plan D14): the credential list
+  must not show one as live.
 - Follow the operation descriptions C1 wrote in openapi.yaml: an identical re-grant stays 200 and
   only a different role is 409 already-on-project; an invitation to somebody who already holds a
   direct grant returns it unchanged (201 only when a link was minted); CiCredential is its own schema,
@@ -1166,8 +1161,9 @@ Gate:
   cd backend && dotnet build Tcms.slnx && dotnet format Tcms.slnx --verify-no-changes
   dotnet test tests/Tcms.Identity.UnitTests
   dotnet test tests/Tcms.Project.UnitTests
-  dotnet test tests/Tcms.Server.UnitTests --filter "FullyQualifiedName~ContractRouteTable"
+  dotnet test tests/Tcms.ContractTests
   dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Acceptance.TwoRoles.|FullyQualifiedName~.Identity.|FullyQualifiedName~.Project.|FullyQualifiedName~.Schema.SeedDataTests"
+The two SPA-catalogue tests (Identity.UnitTests, SeedDataTests) stay red until FE1.
 Then the branch floor over the files you created or changed (plan §4). Do not run the unfiltered suite.
 
 Commit: `feat(identity): last Manager, project invitations, first Manager, project CI credentials (034 B4)`.

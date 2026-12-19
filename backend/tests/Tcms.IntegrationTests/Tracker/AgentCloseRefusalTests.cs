@@ -26,8 +26,8 @@ public sealed class AgentCloseRefusalTests : ApiTest
     {
         company = await Seed.TrackerCompanyAsync(Cancellation);
         project = await Seed.TrackerProjectAsync(company, "CLGA", "Atlas", Cancellation);
-        var adminId = await Seed.TrackerMemberAsync(company, "L. Lead", RoleIds.TestLead, [project], Cancellation);
-        danaId = await Seed.TrackerMemberAsync(company, "Dana Developer", RoleIds.TestEngineer, [project], Cancellation);
+        var adminId = await Seed.TrackerMemberAsync(company, "L. Lead", RoleIds.Manager, [project], Cancellation);
+        danaId = await Seed.TrackerMemberAsync(company, "Dana Developer", RoleIds.Member, [project], Cancellation);
         admin = await IssuedSessionAsync(adminId, company);
         dana = await IssuedSessionAsync(danaId, company);
     }

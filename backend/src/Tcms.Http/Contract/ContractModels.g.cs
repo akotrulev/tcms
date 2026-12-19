@@ -1666,8 +1666,7 @@ namespace Tcms.Http.Contract
         /// <summary>
         /// The caller's role on this project, or null when they hold no project grant.
         /// <br/>Company membership conveys authentication and ZERO project visibility, so a
-        /// <br/>listed project always carries a grant — but Viewer is the default, never
-        /// <br/>Test Engineer (plan §6b).
+        /// <br/>listed project always carries a grant.
         /// <br/>
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("myRole")]
@@ -1695,7 +1694,7 @@ namespace Tcms.Http.Contract
     }
 
     /// <summary>
-    /// The body of `POST /projects`. Deliberately three fields: `archived`, `caseCount` and
+    /// The body of `POST /projects`. `archived`, `caseCount` and
     /// <br/>`myRole` are server-owned or computed per caller, and a field on an input schema is a
     /// <br/>field somebody eventually binds — a create that could set `archived` would let a project
     /// <br/>be born retired.
@@ -1705,11 +1704,12 @@ namespace Tcms.Http.Contract
     public partial record ProjectInput
     {
         [System.Text.Json.Serialization.JsonConstructor]
-        public ProjectInput(System.Guid? @clientId, ProjectColor? @color, string? @description, string @key, string @name)
+        public ProjectInput(System.Guid? @clientId, ProjectColor? @color, string? @description, System.Guid? @firstManagerId, string @key, string @name)
         {
             this.Key = @key;
             this.Name = @name;
             this.Description = @description;
+            this.FirstManagerId = @firstManagerId;
             this.Color = @color;
             this.ClientId = @clientId;
         }
@@ -1733,6 +1733,14 @@ namespace Tcms.Http.Contract
 
         [System.Text.Json.Serialization.JsonPropertyName("description")]
         public string? Description { get; init; }
+
+        /// <summary>
+        /// The project's first Manager. Optional: absent means the caller. It must be an
+        /// <br/>`ACTIVE` or `INVITED` member of this company, otherwise `400` on `firstManagerId`.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("firstManagerId")]
+        public System.Guid? FirstManagerId { get; init; }
 
         /// <summary>
         /// Optional. Absent means the server assigns one, so a create that does not care still
@@ -9497,6 +9505,133 @@ namespace Tcms.Http.Contract
     }
 
     /// <summary>
+    /// The body of `POST /projects/{projectId}/ci-credentials`. No role, project or owner: the
+    /// <br/>role is always `Automation Service`, the project is the path's and the owner is the
+    /// <br/>caller.
+    /// <br/>
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public partial record CiCredentialInput
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public CiCredentialInput(System.DateTimeOffset? @expiresAt, string @name)
+        {
+            this.Name = @name;
+            this.ExpiresAt = @expiresAt;
+        }
+
+        /// <summary>
+        /// What this credential is for. A clash with another live token in the company is a
+        /// <br/>field error on `name`.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("name")]
+        public string Name { get; init; }
+
+        /// <summary>
+        /// Must be in the future. Absent or null means it does not expire.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("expiresAt")]
+        public System.DateTimeOffset? ExpiresAt { get; init; }
+
+    }
+
+    /// <summary>
+    /// One project CI credential — `ApiToken`'s fields, without the secret. `projectId` is
+    /// <br/>always the project in the path and `roleName` is always `Automation Service`.
+    /// <br/>
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public partial record CiCredential
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public CiCredential(System.DateTimeOffset @createdAt, System.DateTimeOffset? @expiresAt, System.Guid @id, System.DateTimeOffset? @lastUsedAt, string @name, System.Guid @ownerId, System.Guid @projectId, System.DateTimeOffset? @revokedAt, System.Guid @roleId, string @roleName, string @tokenPrefix)
+        {
+            this.Id = @id;
+            this.Name = @name;
+            this.TokenPrefix = @tokenPrefix;
+            this.OwnerId = @ownerId;
+            this.RoleId = @roleId;
+            this.RoleName = @roleName;
+            this.ProjectId = @projectId;
+            this.ExpiresAt = @expiresAt;
+            this.LastUsedAt = @lastUsedAt;
+            this.RevokedAt = @revokedAt;
+            this.CreatedAt = @createdAt;
+        }
+
+        [System.Text.Json.Serialization.JsonPropertyName("id")]
+        public System.Guid Id { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("name")]
+        public string Name { get; init; }
+
+        /// <summary>
+        /// The first 12 characters of the secret. Not a credential.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("tokenPrefix")]
+        public string TokenPrefix { get; init; }
+
+        /// <summary>
+        /// Who created it. Their own grants cap what it can do.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("ownerId")]
+        public System.Guid OwnerId { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("roleId")]
+        public System.Guid RoleId { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("roleName")]
+        public string RoleName { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("projectId")]
+        public System.Guid ProjectId { get; init; }
+
+        /// <summary>
+        /// Null for a credential that does not expire.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("expiresAt")]
+        public System.DateTimeOffset? ExpiresAt { get; init; }
+
+        /// <summary>
+        /// Always null today, as on `ApiToken`.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("lastUsedAt")]
+        public System.DateTimeOffset? LastUsedAt { get; init; }
+
+        /// <summary>
+        /// When it was revoked, or null while it is live.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("revokedAt")]
+        public System.DateTimeOffset? RevokedAt { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("createdAt")]
+        public System.DateTimeOffset CreatedAt { get; init; }
+
+    }
+
+    /// <summary>
+    /// The creation response, and the only CI-credential shape carrying the secret.
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public partial record IssuedCiCredential : CiCredential
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public IssuedCiCredential(System.DateTimeOffset @createdAt, System.DateTimeOffset? @expiresAt, System.Guid @id, System.DateTimeOffset? @lastUsedAt, string @name, System.Guid @ownerId, System.Guid @projectId, System.DateTimeOffset? @revokedAt, System.Guid @roleId, string @roleName, string @secret, string @tokenPrefix)
+            : base(createdAt, expiresAt, id, lastUsedAt, name, ownerId, projectId, revokedAt, roleId, roleName, tokenPrefix)
+        {
+            this.Secret = @secret;
+        }
+
+        /// <summary>
+        /// The plaintext, shown once. It cannot be recovered.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("secret")]
+        public string Secret { get; init; }
+
+    }
+
+    /// <summary>
     /// An instance-level social sign-in authority — for people, not companies, which is why
     /// <br/>this is a closed enum and not an `identity_provider` row.
     /// <br/>
@@ -10405,22 +10540,19 @@ namespace Tcms.Http.Contract
     /// <br/>A COMPANY-scope grant covers every project in that company, present and future.
     /// <br/>That is what makes Company Admin work, and why nothing else is granted there.
     /// <br/>
-    /// <br/>**Ten names, and only eight of them may be granted to a person.** Two are
-    /// <br/>capability ceilings a *credential* carries: `Agent` (roles spec §A6a), and
-    /// <br/>`Automation Service` (§A6), which has been documented as "attached to API
-    /// <br/>tokens, never people" since M0 and was made non-assignable by `V41`. Both are
-    /// <br/>listed here because the token-issue form is the only place either is ever
-    /// <br/>chosen, and both are refused by `POST /role-assignments`. Filter this list by
-    /// <br/>`assignable` when rendering a grant picker — see that field. The eleventh
-    /// <br/>seeded row, the `Company Member` membership baseline, is filtered out
-    /// <br/>server-side and never appears here at all.
+    /// <br/>**Eight names, and only six of them may be granted to a person** (plan 034,
+    /// <br/>2026-12-12). A project has a `Manager` and `Member`s and nothing else. `Manager` is
+    /// <br/>granted to a person on one project only; `Member` to a person or a team, on one project
+    /// <br/>or company-wide as "Member on every project". Two names are capability ceilings a
+    /// <br/>*credential* carries and no person holds: `Agent` (an assistant's token, equal to
+    /// <br/>`Member`) and `Automation Service` (a CI credential). Both are refused by
+    /// <br/>`POST /role-assignments`; filter this list by `assignable` when rendering a grant
+    /// <br/>picker — see that field. The seeded `Company Member` membership baseline is filtered
+    /// <br/>out server-side and never appears here at all.
     /// <br/>
-    /// <br/>~~Seven names, and only five of them may be granted to a person.~~ →
-    /// <br/>**superseded 2026-08-30 (`V2`, plan 010): D3 of the project-management
-    /// <br/>expansion adds Project Manager at `PROJECT` scope and Account Manager and
-    /// <br/>Finance at `COMPANY` scope.** They are seeded, immutable and assignable like
-    /// <br/>the rest; nothing in the code checks a role name, so the three arrive
-    /// <br/>grantable through the screens that already exist.
+    /// <br/>~~Ten names, and only eight of them may be granted to a person.~~ →
+    /// <br/>**superseded 2026-12-12 (plan 034):** Viewer, Test Engineer, Test Lead and Project
+    /// <br/>Manager are retired, and Manager and Member replace them.
     /// <br/>
     /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
@@ -10480,8 +10612,8 @@ namespace Tcms.Http.Contract
         /// <summary>
         /// Permission keys, `resource:action`. The authoritative catalogue and the
         /// <br/>per-role grants live in docs/specs/2026-07-30-tcms-roles-permissions-naming.md.
-        /// <br/>`OWN`-qualified entries (case:delete, evidence:delete for Test Engineer) are
-        /// <br/>resolved server-side against createdBy — they are NOT separate keys.
+        /// <br/>An `OWN` or `PLAN_SCOPE` qualifier is resolved server-side and is NOT a separate
+        /// <br/>key. No seeded grant carries one.
         /// <br/>
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("permissions")]
@@ -10585,479 +10717,230 @@ namespace Tcms.Http.Contract
     }
 
     /// <summary>
-    /// The full v1 catalogue. Grouped by area, in the order the spec lists them.
-    /// <br/>Six of these are newer than the first UI pass — suite:delete, project:audit,
-    /// <br/>case:comment, defect:create, workitem:manage, library:manage — and three split
-    /// <br/>a boundary that was previously wrong (suite:delete out of suite:manage,
-    /// <br/>project:audit out of audit:view, case:comment below the review tier).
+    /// The full catalogue: **41 keys** — 11 at `PROJECT` scope, the rest at `COMPANY` and
+    /// <br/>`SYSTEM` scope. The authoritative catalogue and the per-role grants live in
+    /// <br/>docs/specs/2026-07-30-tcms-roles-permissions-naming.md.
     /// <br/>
-    /// <br/>**89 since `V2` of the project-management expansion (2026-08-30, plan 010).**
-    /// <br/>`V3` seeded 55, `V71` added `doc:review`, and `V2` adds 33 across eight new
-    /// <br/>namespaces — `issue:*`, `board:*`, `release:*`, `time:*`, `staffing:*`,
-    /// <br/>`client:*`, `ratecard:*` and `billing:*`. They are seeded before the
-    /// <br/>features that read them, once, rather than a namespace per module: the
-    /// <br/>catalogue is transcribed into four documents that a test pins byte-for-byte,
-    /// <br/>and eight rounds of that is eight chances for one of them to drift.
-    /// <br/>`SeedDataTest.catalogueMatchesTheContract` compares this list to the seeded
-    /// <br/>rows in both directions; nothing else does.
+    /// <br/>The eleven project keys and what each one covers (plan 034 §2): `project:read` reads
+    /// <br/>everything in a project; `project:contribute` does the everyday work that changes it
+    /// <br/>(cases, suites, plans, runs, documents, artifacts, reports, releases, the backlog);
+    /// <br/>`case:create`, `result:submit` and `issue:write` are separate because a CI credential
+    /// <br/>holds them without `project:contribute`; `time:log` logs one's own time.
+    /// <br/>`project:settings`, `project:members`, `project:audit`, `release:cut` and `time:approve`
+    /// <br/>are the five a Manager holds and a Member does not.
     /// <br/>
-    /// <br/>~~56 since `V71` (2026-08-28), and `doc:review` is the only one added since
-    /// <br/>`V3` seeded the other 55.~~ It is still the fourth `*:review` key, held by the
-    /// <br/>same tier as `plan:review`, and it exists because a documentation page became
-    /// <br/>a reviewable artifact (005 S9b). `V3` derived its role rows from the catalogue
-    /// <br/>*as it stood then*, so a later key needs its own `INSERT` — which is why 006's
-    /// <br/>batching corrected S9b's "no migration" and why that member was missed here for
-    /// <br/>one wave: the seed, the roles spec, `permission-matrix-summary.md`, `README.md`
-    /// <br/>and `lib/permissions.ts` all carried it while this enum did not.
+    /// <br/>~~89 since `V2` of the project-management expansion (2026-08-30, plan 010).~~ →
+    /// <br/>**superseded 2026-12-12 (plan 034):** 59 project keys became 11. `SeedDataTests`
+    /// <br/>compares this list to the seeded rows in both directions; nothing else does.
     /// <br/>
     /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
     public enum PermissionKey
     {
 
-        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"suite:manage")]
-        [System.Runtime.Serialization.EnumMember(Value = @"suite:manage")]
-        SuiteManage = 0,
-
-
-        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"suite:delete")]
-        [System.Runtime.Serialization.EnumMember(Value = @"suite:delete")]
-        SuiteDelete = 1,
-
-
-        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"case:read")]
-        [System.Runtime.Serialization.EnumMember(Value = @"case:read")]
-        CaseRead = 2,
-
-
-        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"case:create")]
-        [System.Runtime.Serialization.EnumMember(Value = @"case:create")]
-        CaseCreate = 3,
-
-
-        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"case:edit")]
-        [System.Runtime.Serialization.EnumMember(Value = @"case:edit")]
-        CaseEdit = 4,
-
-
-        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"case:delete")]
-        [System.Runtime.Serialization.EnumMember(Value = @"case:delete")]
-        CaseDelete = 5,
-
-
-        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"library:manage")]
-        [System.Runtime.Serialization.EnumMember(Value = @"library:manage")]
-        LibraryManage = 6,
-
-
-        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"case:comment")]
-        [System.Runtime.Serialization.EnumMember(Value = @"case:comment")]
-        CaseComment = 7,
-
-
-        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"case:review")]
-        [System.Runtime.Serialization.EnumMember(Value = @"case:review")]
-        CaseReview = 8,
-
-
-        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"suite:review")]
-        [System.Runtime.Serialization.EnumMember(Value = @"suite:review")]
-        SuiteReview = 9,
-
-
-        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"plan:review")]
-        [System.Runtime.Serialization.EnumMember(Value = @"plan:review")]
-        PlanReview = 10,
-
-
-        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"doc:review")]
-        [System.Runtime.Serialization.EnumMember(Value = @"doc:review")]
-        DocReview = 11,
-
-
-        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"case:approve")]
-        [System.Runtime.Serialization.EnumMember(Value = @"case:approve")]
-        CaseApprove = 12,
-
-
-        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"suite:approve")]
-        [System.Runtime.Serialization.EnumMember(Value = @"suite:approve")]
-        SuiteApprove = 13,
-
-
-        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"plan:approve")]
-        [System.Runtime.Serialization.EnumMember(Value = @"plan:approve")]
-        PlanApprove = 14,
-
-
-        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"plan:create")]
-        [System.Runtime.Serialization.EnumMember(Value = @"plan:create")]
-        PlanCreate = 15,
-
-
-        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"plan:edit")]
-        [System.Runtime.Serialization.EnumMember(Value = @"plan:edit")]
-        PlanEdit = 16,
-
-
-        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"plan:delete")]
-        [System.Runtime.Serialization.EnumMember(Value = @"plan:delete")]
-        PlanDelete = 17,
-
-
-        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"run:create")]
-        [System.Runtime.Serialization.EnumMember(Value = @"run:create")]
-        RunCreate = 18,
-
-
-        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"run:execute")]
-        [System.Runtime.Serialization.EnumMember(Value = @"run:execute")]
-        RunExecute = 19,
-
-
-        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"run:close")]
-        [System.Runtime.Serialization.EnumMember(Value = @"run:close")]
-        RunClose = 20,
-
-
-        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"result:submit")]
-        [System.Runtime.Serialization.EnumMember(Value = @"result:submit")]
-        ResultSubmit = 21,
-
-
-        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"result:amend")]
-        [System.Runtime.Serialization.EnumMember(Value = @"result:amend")]
-        ResultAmend = 22,
-
-
-        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"evidence:attach")]
-        [System.Runtime.Serialization.EnumMember(Value = @"evidence:attach")]
-        EvidenceAttach = 23,
-
-
-        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"evidence:delete")]
-        [System.Runtime.Serialization.EnumMember(Value = @"evidence:delete")]
-        EvidenceDelete = 24,
-
-
-        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"defect:create")]
-        [System.Runtime.Serialization.EnumMember(Value = @"defect:create")]
-        DefectCreate = 25,
-
-
-        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"workitem:manage")]
-        [System.Runtime.Serialization.EnumMember(Value = @"workitem:manage")]
-        WorkitemManage = 26,
-
-
-        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"report:view")]
-        [System.Runtime.Serialization.EnumMember(Value = @"report:view")]
-        ReportView = 27,
-
-
-        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"report:export")]
-        [System.Runtime.Serialization.EnumMember(Value = @"report:export")]
-        ReportExport = 28,
-
-
-        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"doc:read")]
-        [System.Runtime.Serialization.EnumMember(Value = @"doc:read")]
-        DocRead = 29,
-
-
-        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"doc:edit")]
-        [System.Runtime.Serialization.EnumMember(Value = @"doc:edit")]
-        DocEdit = 30,
-
-
-        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"doc:publish")]
-        [System.Runtime.Serialization.EnumMember(Value = @"doc:publish")]
-        DocPublish = 31,
-
-
-        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"artifact:read")]
-        [System.Runtime.Serialization.EnumMember(Value = @"artifact:read")]
-        ArtifactRead = 32,
-
-
-        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"artifact:edit")]
-        [System.Runtime.Serialization.EnumMember(Value = @"artifact:edit")]
-        ArtifactEdit = 33,
-
-
-        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"artifact:delete")]
-        [System.Runtime.Serialization.EnumMember(Value = @"artifact:delete")]
-        ArtifactDelete = 34,
-
-
         [System.Text.Json.Serialization.JsonStringEnumMemberName(@"project:read")]
         [System.Runtime.Serialization.EnumMember(Value = @"project:read")]
-        ProjectRead = 35,
+        ProjectRead = 0,
 
 
-        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"project:audit")]
-        [System.Runtime.Serialization.EnumMember(Value = @"project:audit")]
-        ProjectAudit = 36,
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"project:contribute")]
+        [System.Runtime.Serialization.EnumMember(Value = @"project:contribute")]
+        ProjectContribute = 1,
 
 
         [System.Text.Json.Serialization.JsonStringEnumMemberName(@"project:settings")]
         [System.Runtime.Serialization.EnumMember(Value = @"project:settings")]
-        ProjectSettings = 37,
+        ProjectSettings = 2,
 
 
         [System.Text.Json.Serialization.JsonStringEnumMemberName(@"project:members")]
         [System.Runtime.Serialization.EnumMember(Value = @"project:members")]
-        ProjectMembers = 38,
+        ProjectMembers = 3,
 
 
-        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"integration:manage")]
-        [System.Runtime.Serialization.EnumMember(Value = @"integration:manage")]
-        IntegrationManage = 39,
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"project:audit")]
+        [System.Runtime.Serialization.EnumMember(Value = @"project:audit")]
+        ProjectAudit = 4,
 
 
-        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"company:read")]
-        [System.Runtime.Serialization.EnumMember(Value = @"company:read")]
-        CompanyRead = 40,
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"case:create")]
+        [System.Runtime.Serialization.EnumMember(Value = @"case:create")]
+        CaseCreate = 5,
 
 
-        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"company:settings")]
-        [System.Runtime.Serialization.EnumMember(Value = @"company:settings")]
-        CompanySettings = 41,
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"result:submit")]
+        [System.Runtime.Serialization.EnumMember(Value = @"result:submit")]
+        ResultSubmit = 6,
 
 
-        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"company:members")]
-        [System.Runtime.Serialization.EnumMember(Value = @"company:members")]
-        CompanyMembers = 42,
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"issue:write")]
+        [System.Runtime.Serialization.EnumMember(Value = @"issue:write")]
+        IssueWrite = 7,
 
 
-        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"company:teams")]
-        [System.Runtime.Serialization.EnumMember(Value = @"company:teams")]
-        CompanyTeams = 43,
-
-
-        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"company:vocabulary")]
-        [System.Runtime.Serialization.EnumMember(Value = @"company:vocabulary")]
-        CompanyVocabulary = 44,
-
-
-        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"company:idp")]
-        [System.Runtime.Serialization.EnumMember(Value = @"company:idp")]
-        CompanyIdp = 45,
-
-
-        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"project:create")]
-        [System.Runtime.Serialization.EnumMember(Value = @"project:create")]
-        ProjectCreate = 46,
-
-
-        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"token:issue")]
-        [System.Runtime.Serialization.EnumMember(Value = @"token:issue")]
-        TokenIssue = 47,
-
-
-        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"audit:view")]
-        [System.Runtime.Serialization.EnumMember(Value = @"audit:view")]
-        AuditView = 48,
-
-
-        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"company:create")]
-        [System.Runtime.Serialization.EnumMember(Value = @"company:create")]
-        CompanyCreate = 49,
-
-
-        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"company:delete")]
-        [System.Runtime.Serialization.EnumMember(Value = @"company:delete")]
-        CompanyDelete = 50,
-
-
-        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"company:suspend")]
-        [System.Runtime.Serialization.EnumMember(Value = @"company:suspend")]
-        CompanySuspend = 51,
-
-
-        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"user:manage")]
-        [System.Runtime.Serialization.EnumMember(Value = @"user:manage")]
-        UserManage = 52,
-
-
-        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"role:manage")]
-        [System.Runtime.Serialization.EnumMember(Value = @"role:manage")]
-        RoleManage = 53,
-
-
-        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"system:settings")]
-        [System.Runtime.Serialization.EnumMember(Value = @"system:settings")]
-        SystemSettings = 54,
-
-
-        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"instance:audit")]
-        [System.Runtime.Serialization.EnumMember(Value = @"instance:audit")]
-        InstanceAudit = 55,
-
-
-        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"issue:read")]
-        [System.Runtime.Serialization.EnumMember(Value = @"issue:read")]
-        IssueRead = 56,
-
-
-        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"issue:create")]
-        [System.Runtime.Serialization.EnumMember(Value = @"issue:create")]
-        IssueCreate = 57,
-
-
-        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"issue:edit")]
-        [System.Runtime.Serialization.EnumMember(Value = @"issue:edit")]
-        IssueEdit = 58,
-
-
-        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"issue:delete")]
-        [System.Runtime.Serialization.EnumMember(Value = @"issue:delete")]
-        IssueDelete = 59,
-
-
-        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"issue:comment")]
-        [System.Runtime.Serialization.EnumMember(Value = @"issue:comment")]
-        IssueComment = 60,
-
-
-        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"issue:workflow")]
-        [System.Runtime.Serialization.EnumMember(Value = @"issue:workflow")]
-        IssueWorkflow = 61,
-
-
-        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"issue:import")]
-        [System.Runtime.Serialization.EnumMember(Value = @"issue:import")]
-        IssueImport = 62,
-
-
-        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"board:read")]
-        [System.Runtime.Serialization.EnumMember(Value = @"board:read")]
-        BoardRead = 63,
-
-
-        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"board:rank")]
-        [System.Runtime.Serialization.EnumMember(Value = @"board:rank")]
-        BoardRank = 64,
-
-
-        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"board:configure")]
-        [System.Runtime.Serialization.EnumMember(Value = @"board:configure")]
-        BoardConfigure = 65,
-
-
-        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"release:read")]
-        [System.Runtime.Serialization.EnumMember(Value = @"release:read")]
-        ReleaseRead = 66,
-
-
-        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"release:manage")]
-        [System.Runtime.Serialization.EnumMember(Value = @"release:manage")]
-        ReleaseManage = 67,
-
-
-        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"release:publish")]
-        [System.Runtime.Serialization.EnumMember(Value = @"release:publish")]
-        ReleasePublish = 68,
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"release:cut")]
+        [System.Runtime.Serialization.EnumMember(Value = @"release:cut")]
+        ReleaseCut = 8,
 
 
         [System.Text.Json.Serialization.JsonStringEnumMemberName(@"time:log")]
         [System.Runtime.Serialization.EnumMember(Value = @"time:log")]
-        TimeLog = 69,
-
-
-        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"time:read")]
-        [System.Runtime.Serialization.EnumMember(Value = @"time:read")]
-        TimeRead = 70,
-
-
-        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"time:edit")]
-        [System.Runtime.Serialization.EnumMember(Value = @"time:edit")]
-        TimeEdit = 71,
+        TimeLog = 9,
 
 
         [System.Text.Json.Serialization.JsonStringEnumMemberName(@"time:approve")]
         [System.Runtime.Serialization.EnumMember(Value = @"time:approve")]
-        TimeApprove = 72,
+        TimeApprove = 10,
 
 
-        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"staffing:read")]
-        [System.Runtime.Serialization.EnumMember(Value = @"staffing:read")]
-        StaffingRead = 73,
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"company:read")]
+        [System.Runtime.Serialization.EnumMember(Value = @"company:read")]
+        CompanyRead = 11,
 
 
-        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"staffing:allocate")]
-        [System.Runtime.Serialization.EnumMember(Value = @"staffing:allocate")]
-        StaffingAllocate = 74,
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"company:settings")]
+        [System.Runtime.Serialization.EnumMember(Value = @"company:settings")]
+        CompanySettings = 12,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"company:members")]
+        [System.Runtime.Serialization.EnumMember(Value = @"company:members")]
+        CompanyMembers = 13,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"company:teams")]
+        [System.Runtime.Serialization.EnumMember(Value = @"company:teams")]
+        CompanyTeams = 14,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"company:vocabulary")]
+        [System.Runtime.Serialization.EnumMember(Value = @"company:vocabulary")]
+        CompanyVocabulary = 15,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"company:idp")]
+        [System.Runtime.Serialization.EnumMember(Value = @"company:idp")]
+        CompanyIdp = 16,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"project:create")]
+        [System.Runtime.Serialization.EnumMember(Value = @"project:create")]
+        ProjectCreate = 17,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"token:issue")]
+        [System.Runtime.Serialization.EnumMember(Value = @"token:issue")]
+        TokenIssue = 18,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"audit:view")]
+        [System.Runtime.Serialization.EnumMember(Value = @"audit:view")]
+        AuditView = 19,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"company:create")]
+        [System.Runtime.Serialization.EnumMember(Value = @"company:create")]
+        CompanyCreate = 20,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"company:delete")]
+        [System.Runtime.Serialization.EnumMember(Value = @"company:delete")]
+        CompanyDelete = 21,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"company:suspend")]
+        [System.Runtime.Serialization.EnumMember(Value = @"company:suspend")]
+        CompanySuspend = 22,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"user:manage")]
+        [System.Runtime.Serialization.EnumMember(Value = @"user:manage")]
+        UserManage = 23,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"role:manage")]
+        [System.Runtime.Serialization.EnumMember(Value = @"role:manage")]
+        RoleManage = 24,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"system:settings")]
+        [System.Runtime.Serialization.EnumMember(Value = @"system:settings")]
+        SystemSettings = 25,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"instance:audit")]
+        [System.Runtime.Serialization.EnumMember(Value = @"instance:audit")]
+        InstanceAudit = 26,
 
 
         [System.Text.Json.Serialization.JsonStringEnumMemberName(@"staffing:directory")]
         [System.Runtime.Serialization.EnumMember(Value = @"staffing:directory")]
-        StaffingDirectory = 75,
+        StaffingDirectory = 27,
 
 
         [System.Text.Json.Serialization.JsonStringEnumMemberName(@"staffing:profile")]
         [System.Runtime.Serialization.EnumMember(Value = @"staffing:profile")]
-        StaffingProfile = 76,
+        StaffingProfile = 28,
 
 
         [System.Text.Json.Serialization.JsonStringEnumMemberName(@"staffing:absence")]
         [System.Runtime.Serialization.EnumMember(Value = @"staffing:absence")]
-        StaffingAbsence = 77,
+        StaffingAbsence = 29,
 
 
         [System.Text.Json.Serialization.JsonStringEnumMemberName(@"client:read")]
         [System.Runtime.Serialization.EnumMember(Value = @"client:read")]
-        ClientRead = 78,
+        ClientRead = 30,
 
 
         [System.Text.Json.Serialization.JsonStringEnumMemberName(@"client:create")]
         [System.Runtime.Serialization.EnumMember(Value = @"client:create")]
-        ClientCreate = 79,
+        ClientCreate = 31,
 
 
         [System.Text.Json.Serialization.JsonStringEnumMemberName(@"client:edit")]
         [System.Runtime.Serialization.EnumMember(Value = @"client:edit")]
-        ClientEdit = 80,
+        ClientEdit = 32,
 
 
         [System.Text.Json.Serialization.JsonStringEnumMemberName(@"client:delete")]
         [System.Runtime.Serialization.EnumMember(Value = @"client:delete")]
-        ClientDelete = 81,
+        ClientDelete = 33,
 
 
         [System.Text.Json.Serialization.JsonStringEnumMemberName(@"ratecard:read")]
         [System.Runtime.Serialization.EnumMember(Value = @"ratecard:read")]
-        RatecardRead = 82,
+        RatecardRead = 34,
 
 
         [System.Text.Json.Serialization.JsonStringEnumMemberName(@"ratecard:manage")]
         [System.Runtime.Serialization.EnumMember(Value = @"ratecard:manage")]
-        RatecardManage = 83,
+        RatecardManage = 35,
 
 
         [System.Text.Json.Serialization.JsonStringEnumMemberName(@"billing:read")]
         [System.Runtime.Serialization.EnumMember(Value = @"billing:read")]
-        BillingRead = 84,
+        BillingRead = 36,
 
 
         [System.Text.Json.Serialization.JsonStringEnumMemberName(@"billing:budget")]
         [System.Runtime.Serialization.EnumMember(Value = @"billing:budget")]
-        BillingBudget = 85,
+        BillingBudget = 37,
 
 
         [System.Text.Json.Serialization.JsonStringEnumMemberName(@"billing:expense")]
         [System.Runtime.Serialization.EnumMember(Value = @"billing:expense")]
-        BillingExpense = 86,
+        BillingExpense = 38,
 
 
         [System.Text.Json.Serialization.JsonStringEnumMemberName(@"billing:invoice")]
         [System.Runtime.Serialization.EnumMember(Value = @"billing:invoice")]
-        BillingInvoice = 87,
+        BillingInvoice = 39,
 
 
         [System.Text.Json.Serialization.JsonStringEnumMemberName(@"billing:issue")]
         [System.Runtime.Serialization.EnumMember(Value = @"billing:issue")]
-        BillingIssue = 88,
+        BillingIssue = 40,
 
 
     }
@@ -11160,6 +11043,122 @@ namespace Tcms.Http.Contract
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("projectId")]
         public System.Guid? ProjectId { get; init; }
+
+    }
+
+    /// <summary>
+    /// The body of `PATCH /role-assignments/{assignmentId}`: the role the grant is to carry.
+    /// <br/>The grantee and the project are the grant's own and cannot be changed.
+    /// <br/>
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public partial record RoleAssignmentChange
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public RoleAssignmentChange(System.Guid @roleId)
+        {
+            this.RoleId = @roleId;
+        }
+
+        /// <summary>
+        /// A `PROJECT`-scope assignable role — `Manager` or `Member`.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("roleId")]
+        public System.Guid RoleId { get; init; }
+
+    }
+
+    /// <summary>
+    /// The body of `POST /projects/{projectId}/invitations`. No role: the invitee always joins
+    /// <br/>as Member, and a Manager promotes them afterwards.
+    /// <br/>
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public partial record ProjectInvitationInput
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public ProjectInvitationInput(string @displayName, string @email)
+        {
+            this.Email = @email;
+            this.DisplayName = @displayName;
+        }
+
+        /// <summary>
+        /// Case-insensitive. An existing account is reused without saying so.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("email")]
+        public string Email { get; init; }
+
+        /// <summary>
+        /// This company's name for the person, as on `UserInvitationInput`.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("displayName")]
+        public string DisplayName { get; init; }
+
+    }
+
+    /// <summary>
+    /// The invitee's grant on the project — the one this call created, or the one they already
+    /// <br/>held — and where their membership of this company stands. `RoleAssignment`'s fields
+    /// <br/>plus `status`, written out so that every one of them is required: this is always a
+    /// <br/>grant to a person on one project.
+    /// <br/>
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public partial record ProjectInvitation
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public ProjectInvitation(System.DateTimeOffset @grantedAt, UserRef? @grantedBy, System.Guid @id, System.Guid @projectId, string @projectName, Role @role, ProjectInvitationStatus @status, TeamRef? @team, UserRef @user)
+        {
+            this.Id = @id;
+            this.Role = @role;
+            this.User = @user;
+            this.Team = @team;
+            this.ProjectId = @projectId;
+            this.ProjectName = @projectName;
+            this.GrantedAt = @grantedAt;
+            this.GrantedBy = @grantedBy;
+            this.Status = @status;
+        }
+
+        [System.Text.Json.Serialization.JsonPropertyName("id")]
+        public System.Guid Id { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("role")]
+        public Role Role { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("user")]
+        public UserRef User { get; init; }
+
+        /// <summary>
+        /// Always null — an invitation is for a person.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("team")]
+        public TeamRef? Team { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("projectId")]
+        public System.Guid ProjectId { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("projectName")]
+        public string ProjectName { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("grantedAt")]
+        public System.DateTimeOffset GrantedAt { get; init; }
+
+        /// <summary>
+        /// Null when no person made the grant, as on `RoleAssignment`.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("grantedBy")]
+        public UserRef? GrantedBy { get; init; }
+
+        /// <summary>
+        /// This company's membership of the person, never anything about their account or
+        /// <br/>another company.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("status")]
+        [System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<ProjectInvitationStatus>))]
+        public ProjectInvitationStatus Status { get; init; }
 
     }
 
@@ -20254,19 +20253,19 @@ namespace Tcms.Http.Contract
     public enum RoleName
     {
 
-        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"Instance Admin")]
-        [System.Runtime.Serialization.EnumMember(Value = @"Instance Admin")]
-        Instance_Admin = 0,
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"Manager")]
+        [System.Runtime.Serialization.EnumMember(Value = @"Manager")]
+        Manager = 0,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"Member")]
+        [System.Runtime.Serialization.EnumMember(Value = @"Member")]
+        Member = 1,
 
 
         [System.Text.Json.Serialization.JsonStringEnumMemberName(@"Company Admin")]
         [System.Runtime.Serialization.EnumMember(Value = @"Company Admin")]
-        Company_Admin = 1,
-
-
-        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"Project Manager")]
-        [System.Runtime.Serialization.EnumMember(Value = @"Project Manager")]
-        Project_Manager = 2,
+        Company_Admin = 2,
 
 
         [System.Text.Json.Serialization.JsonStringEnumMemberName(@"Account Manager")]
@@ -20279,29 +20278,19 @@ namespace Tcms.Http.Contract
         Finance = 4,
 
 
-        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"Test Lead")]
-        [System.Runtime.Serialization.EnumMember(Value = @"Test Lead")]
-        Test_Lead = 5,
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"Instance Admin")]
+        [System.Runtime.Serialization.EnumMember(Value = @"Instance Admin")]
+        Instance_Admin = 5,
 
 
-        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"Test Engineer")]
-        [System.Runtime.Serialization.EnumMember(Value = @"Test Engineer")]
-        Test_Engineer = 6,
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"Agent")]
+        [System.Runtime.Serialization.EnumMember(Value = @"Agent")]
+        Agent = 6,
 
 
         [System.Text.Json.Serialization.JsonStringEnumMemberName(@"Automation Service")]
         [System.Runtime.Serialization.EnumMember(Value = @"Automation Service")]
         Automation_Service = 7,
-
-
-        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"Viewer")]
-        [System.Runtime.Serialization.EnumMember(Value = @"Viewer")]
-        Viewer = 8,
-
-
-        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"Agent")]
-        [System.Runtime.Serialization.EnumMember(Value = @"Agent")]
-        Agent = 9,
 
 
     }
@@ -20323,6 +20312,22 @@ namespace Tcms.Http.Contract
         [System.Text.Json.Serialization.JsonStringEnumMemberName(@"PROJECT")]
         [System.Runtime.Serialization.EnumMember(Value = @"PROJECT")]
         PROJECT = 2,
+
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public enum ProjectInvitationStatus
+    {
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"INVITED")]
+        [System.Runtime.Serialization.EnumMember(Value = @"INVITED")]
+        INVITED = 0,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"ACTIVE")]
+        [System.Runtime.Serialization.EnumMember(Value = @"ACTIVE")]
+        ACTIVE = 1,
 
 
     }

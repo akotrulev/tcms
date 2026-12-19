@@ -35,7 +35,7 @@ public static class IssueDocLinkTests
             company = await Seed.TrackerCompanyAsync(Cancellation);
             project = await Seed.TrackerProjectAsync(company, "DLNK", "Doc Link Project", Cancellation);
             sibling = await Seed.TrackerProjectAsync(company, "DLNS", "Sibling Project", Cancellation);
-            var leadId = await Seed.TrackerMemberAsync(company, "Leonora Lead", RoleIds.TestLead, [project, sibling], Cancellation);
+            var leadId = await Seed.TrackerMemberAsync(company, "Leonora Lead", RoleIds.Manager, [project, sibling], Cancellation);
             lead = await IssuedSessionAsync(leadId, company);
             var epicType = await TrackerRows.TypeIdAsync(company, project, "Epic", Cancellation);
             epic = (await Api.Issues(lead).CreateAsync(IssueBodies.New(project, epicType, "Checkout hardening"), Cancellation)).Key;
@@ -102,7 +102,7 @@ public static class IssueDocLinkTests
         {
             company = await Seed.TrackerCompanyAsync(Cancellation);
             project = await Seed.TrackerProjectAsync(company, "DLNK", "Doc Link Project", Cancellation);
-            var leadId = await Seed.TrackerMemberAsync(company, "Leonora Lead", RoleIds.TestLead, [project], Cancellation);
+            var leadId = await Seed.TrackerMemberAsync(company, "Leonora Lead", RoleIds.Manager, [project], Cancellation);
             lead = await HostSession.ForAsync(Postgres.OwnerConnectionString, leadId, company, Cancellation);
             api = ApiClient.ForHost(App);
             var rows = new TrackerProbe(Postgres.OwnerConnectionString);

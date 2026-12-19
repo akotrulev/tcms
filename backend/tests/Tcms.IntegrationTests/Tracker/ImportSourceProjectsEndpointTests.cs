@@ -26,7 +26,7 @@ public static class ImportSourceProjectsEndpointTests
         [SetUp]
         public async Task SeedTheManager()
         {
-            manager = await SeedImportProjectAsync(Key, Name, "Paula Manager", RoleIds.ProjectManager);
+            manager = await SeedImportProjectAsync(Key, Name, "Paula Manager", RoleIds.Manager);
             Source.Holding(new SourceProject("PROJ", "Northwind Storefront", 1482), SourceSnapshots.Of("PROJ", 4));
         }
 
@@ -63,8 +63,8 @@ public static class ImportSourceProjectsEndpointTests
         {
             var company = await Seed.TrackerCompanyAsync(Cancellation);
             var project = await Seed.TrackerProjectAsync(company, Key, Name, Cancellation);
-            var managerId = await Seed.TrackerMemberAsync(company, "Paula Manager", RoleIds.ProjectManager, [project], Cancellation);
-            var engineerId = await Seed.TrackerMemberAsync(company, "Terry Engineer", RoleIds.TestEngineer, [project], Cancellation);
+            var managerId = await Seed.TrackerMemberAsync(company, "Paula Manager", RoleIds.Manager, [project], Cancellation);
+            var engineerId = await Seed.TrackerMemberAsync(company, "Terry Engineer", RoleIds.Member, [project], Cancellation);
             manager = await IssuedSessionAsync(managerId, company);
             engineer = await IssuedSessionAsync(engineerId, company);
         }

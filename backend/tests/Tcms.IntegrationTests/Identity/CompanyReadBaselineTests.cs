@@ -82,7 +82,7 @@ public sealed class CompanyReadBaselineTests : InProcessTest
     {
         var stranger = await Seed.AccountAsync($"stranger-{Ids.NewId():N}@baseline.test", "S. Stranger", null, Cancellation);
         await Seed.MembershipAsync(company, stranger, "S. Stranger", MembershipState.Active, Cancellation);
-        await Seed.ProjectGrantAsync(company, RoleIds.Viewer, stranger, project, Cancellation);
+        await Seed.ProjectGrantAsync(company, RoleIds.Member, stranger, project, Cancellation); // 034: was Viewer — B2/B3 decide
         await Seed.DeleteCompanyReadBaselineAsync(company, stranger, Cancellation);
 
         var withoutBaseline = await Flow.EvaluateCompanyWideAsync(company, stranger, Cancellation);

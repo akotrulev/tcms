@@ -53,7 +53,7 @@ public static class DocPageAttachmentEndpointTests
             var seeder = new DocPageSeeder(Seed);
             World = await seeder.SeedAsync(Cancellation);
             var otherLead = await seeder.MemberAsync(World.Acme, "doc-other", "O. Other", Cancellation);
-            await Seed.ProjectGrantAsync(World.Acme, RoleIds.TestLead, otherLead.UserId, World.Locked, Cancellation);
+            await Seed.ProjectGrantAsync(World.Acme, RoleIds.Manager, otherLead.UserId, World.Locked, Cancellation);
             Lead = await SessionTokenProvider.SignInAsync(World.Lead, Api, Cancellation);
             await seeder.JoinUmbraAsync(World, Cancellation);
             Engineer = await SessionTokenProvider.SignInAsync(World.Engineer, Api, Cancellation);

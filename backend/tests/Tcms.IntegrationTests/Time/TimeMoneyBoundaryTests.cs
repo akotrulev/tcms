@@ -33,8 +33,8 @@ public sealed class TimeMoneyBoundaryTests : ApiTest
     {
         var company = await Seed.CompanyAsync(Cancellation);
         project = await Seed.TrackerProjectAsync(company, "MNY", "Storefront", Cancellation);
-        var engineer = await Seed.TrackerMemberAsync(company, "Dana Engineer", RoleIds.TestEngineer, [project], Cancellation);
-        var lead = await Seed.TrackerMemberAsync(company, "Leo Lead", RoleIds.TestLead, [project], Cancellation);
+        var engineer = await Seed.TrackerMemberAsync(company, "Dana Engineer", RoleIds.Member, [project], Cancellation);
+        var lead = await Seed.TrackerMemberAsync(company, "Leo Lead", RoleIds.Manager, [project], Cancellation);
         var accountManager = await Seed.TrackerMemberAsync(company, "Anna Konto", Cancellation);
         await Seed.CompanyGrantAsync(company, RoleIds.AccountManager, accountManager, Cancellation);
         await Seed.TimeIssueFactAsync(company, project, new TimeIssueRow("MNY-1", "Guest checkout") { EstimateHours = 16.00m }, Cancellation);

@@ -63,12 +63,12 @@ public sealed class ProjectEndpointTests : ApiTest
         await Seed.TeamMemberAsync(north, qaTeam, teamMemberId, Cancellation);
         await Seed.TeamMemberAsync(north, leadsTeam, dualId, Cancellation);
 
-        await Seed.ProjectGrantAsync(north, RoleIds.TestLead, leadId, northBanking, Cancellation);
+        await Seed.ProjectGrantAsync(north, RoleIds.Manager, leadId, northBanking, Cancellation);
         await Seed.CompanyGrantAsync(north, RoleIds.CompanyAdmin, adminId, Cancellation);
-        await Seed.TeamProjectGrantAsync(north, RoleIds.TestEngineer, qaTeam, northMobile, Cancellation);
-        await Seed.ProjectGrantAsync(north, RoleIds.Viewer, dualId, northBanking, Cancellation);
-        await Seed.TeamProjectGrantAsync(north, RoleIds.TestLead, leadsTeam, northBanking, Cancellation);
-        await Seed.ProjectGrantAsync(south, RoleIds.TestEngineer, southernerId, southBanking, Cancellation);
+        await Seed.TeamProjectGrantAsync(north, RoleIds.Member, qaTeam, northMobile, Cancellation);
+        await Seed.ProjectGrantAsync(north, RoleIds.Member, dualId, northBanking, Cancellation); // 034: was Viewer — B2/B3 decide
+        await Seed.TeamProjectGrantAsync(north, RoleIds.Manager, leadsTeam, northBanking, Cancellation);
+        await Seed.ProjectGrantAsync(south, RoleIds.Member, southernerId, southBanking, Cancellation);
 
         await Seed.CasesAsync(north, northBanking, "NB", 3, 2, Cancellation);
         await Seed.CasesAsync(north, northMobile, "NM", 0, 1, Cancellation);

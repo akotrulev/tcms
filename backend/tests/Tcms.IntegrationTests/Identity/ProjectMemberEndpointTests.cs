@@ -56,14 +56,14 @@ public sealed class ProjectMemberEndpointTests : ApiTest
         await Seed.MembershipAsync(acme, inviteeId, "I. Invitee (Acme)", MembershipState.Invited, Cancellation);
         var team = await Seed.TeamAsync(acme, "Payments squad", Cancellation);
         await Seed.TeamMemberAsync(acme, team, viaTeamId, Cancellation);
-        await Seed.ProjectGrantAsync(acme, RoleIds.TestLead, leadId, project, Cancellation);
-        await Seed.ProjectGrantAsync(acme, RoleIds.Viewer, viewerId, project, Cancellation);
-        await Seed.TeamProjectGrantAsync(acme, RoleIds.TestEngineer, team, project, Cancellation);
+        await Seed.ProjectGrantAsync(acme, RoleIds.Manager, leadId, project, Cancellation);
+        await Seed.ProjectGrantAsync(acme, RoleIds.Member, viewerId, project, Cancellation); // 034: was Viewer — B2/B3 decide
+        await Seed.TeamProjectGrantAsync(acme, RoleIds.Member, team, project, Cancellation);
         await Seed.CompanyGrantAsync(acme, RoleIds.CompanyAdmin, companyAdminId, Cancellation);
-        await Seed.ProjectGrantAsync(acme, RoleIds.TestEngineer, inviteeId, project, Cancellation);
+        await Seed.ProjectGrantAsync(acme, RoleIds.Member, inviteeId, project, Cancellation);
         await Seed.ProjectDefaultsAsync(acme, project, Cancellation);
         await Seed.MembershipAsync(umbra, foreignerId, "F. Foreign (Umbra)", MembershipState.Active, Cancellation);
-        await Seed.ProjectGrantAsync(umbra, RoleIds.TestLead, foreignerId, umbraProject, Cancellation);
+        await Seed.ProjectGrantAsync(umbra, RoleIds.Manager, foreignerId, umbraProject, Cancellation);
         lead = await IssuedSessionAsync(leadId, acme);
         viewer = await IssuedSessionAsync(viewerId, acme);
         noGrant = await IssuedSessionAsync(noGrantId, acme);

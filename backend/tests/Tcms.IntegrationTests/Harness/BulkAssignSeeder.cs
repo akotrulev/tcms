@@ -40,8 +40,8 @@ public sealed class BulkAssignSeeder(Seed seed)
         var invitee = await seed.LabelledAccountAsync("ba-invitee", cancellationToken);
         await seed.MembershipAsync(acme, invitee, "I. Invitee", MembershipState.Invited, cancellationToken);
         var stranger = await seed.ActiveMemberAsync(rival, "ba-stranger", "S. Stranger of Rival", cancellationToken);
-        await seed.ProjectGrantAsync(acme, RoleIds.TestLead, lead, atlas, cancellationToken);
-        await seed.ProjectGrantAsync(acme, RoleIds.Viewer, onlooker, atlas, cancellationToken);
+        await seed.ProjectGrantAsync(acme, RoleIds.Manager, lead, atlas, cancellationToken);
+        await seed.ProjectGrantAsync(acme, RoleIds.Member, onlooker, atlas, cancellationToken); // 034: was Viewer — B2/B3 decide
 
         return new BulkAssignWorld(acme, atlas, payments, lead, ana, ben, cho, dev, eve, stranger, invitee, onlooker);
     }

@@ -18,7 +18,7 @@ public sealed class ImportReportMatchesPreviewTests : ImportFixture
     [SetUp]
     public async Task SeedTheProject()
     {
-        lead = await SeedImportProjectAsync("IMRP", "Import Report", "Leonora Lead", RoleIds.TestLead);
+        lead = await SeedImportProjectAsync("IMRP", "Import Report", "Leonora Lead", RoleIds.Manager);
         HoldTheStorefront(SourceIssues);
         var target = await Rows.FirstStatusIdAsync(lead.CompanyId, lead.ProjectId, Cancellation);
         run = ImportRequests.Run(lead.ProjectId, target, ImportRequests.Defaults());

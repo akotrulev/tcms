@@ -159,7 +159,7 @@ public static partial class ArtifactEndpointTests
         {
             var projectRow = await Api.Artifacts(Lead).CreateAsync(Banking, ArtifactBodies.Url("Test strategy"), Cancellation);
             var planRow = await Api.Artifacts(Lead).CreateAsync(Banking, ArtifactBodies.Cycle(World.Plan, "Cycle snapshot"), Cancellation);
-            await qualifiers.SetAsync(RoleIds.TestEngineer, "artifact:edit", "PLAN_SCOPE", Cancellation);
+            await qualifiers.SetAsync(RoleIds.Member, "artifact:edit", "PLAN_SCOPE", Cancellation);
 
             var own = await Api.Artifacts(Engineer).EditRawAsync(
                 Banking, planRow.Id, ArtifactBodies.Edit("Cycle snapshot v2", "Cycle", null), Cancellation);

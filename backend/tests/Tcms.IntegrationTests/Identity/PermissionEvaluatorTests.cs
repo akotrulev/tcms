@@ -85,23 +85,23 @@ public sealed class PermissionEvaluatorTests : InProcessTest
         var qaTeam = await Seed.TeamAsync(acme, "QA", Cancellation);
         await Seed.TeamMemberAsync(acme, qaTeam, teamEngineer, Cancellation);
 
-        await Seed.ProjectGrantAsync(acme, RoleIds.TestLead, lead, acmeProject, Cancellation);
-        await Seed.ProjectGrantAsync(acme, RoleIds.TestLead, invitedOnly, acmeProject, Cancellation);
-        await Seed.ProjectGrantAsync(acme, RoleIds.TestLead, deactivatedOperator, acmeProject, Cancellation);
+        await Seed.ProjectGrantAsync(acme, RoleIds.Manager, lead, acmeProject, Cancellation);
+        await Seed.ProjectGrantAsync(acme, RoleIds.Manager, invitedOnly, acmeProject, Cancellation);
+        await Seed.ProjectGrantAsync(acme, RoleIds.Manager, deactivatedOperator, acmeProject, Cancellation);
         await Seed.CompanyGrantAsync(acme, RoleIds.CompanyAdmin, crossCompany, Cancellation);
-        await Seed.TeamProjectGrantAsync(acme, RoleIds.TestEngineer, qaTeam, acmeProject, Cancellation);
+        await Seed.TeamProjectGrantAsync(acme, RoleIds.Member, qaTeam, acmeProject, Cancellation);
         await Seed.CompanyGrantAsync(acme, RoleIds.CompanyAdmin, dualGrant, Cancellation);
-        await Seed.ProjectGrantAsync(acme, RoleIds.TestEngineer, dualGrant, acmeProject, Cancellation);
-        await Seed.CompanyGrantAsync(acme, RoleIds.TestLead, inheritor, Cancellation);
-        await Seed.ProjectGrantAsync(acme, RoleIds.Viewer, inheritor, acmeProject, Cancellation);
-        await Seed.CompanyGrantAsync(acme, RoleIds.TestEngineer, qualifiedInheritor, Cancellation);
-        await Seed.ProjectGrantAsync(acme, RoleIds.TestLead, qualifiedInheritor, acmeProject, Cancellation);
+        await Seed.ProjectGrantAsync(acme, RoleIds.Member, dualGrant, acmeProject, Cancellation);
+        await Seed.CompanyGrantAsync(acme, RoleIds.Manager, inheritor, Cancellation);
+        await Seed.ProjectGrantAsync(acme, RoleIds.Member, inheritor, acmeProject, Cancellation); // 034: was Viewer — B2/B3 decide
+        await Seed.CompanyGrantAsync(acme, RoleIds.Member, qualifiedInheritor, Cancellation);
+        await Seed.ProjectGrantAsync(acme, RoleIds.Manager, qualifiedInheritor, acmeProject, Cancellation);
 
         await Seed.MembershipAsync(globex, crossCompany, "Cross (Vendor)", MembershipState.Active, Cancellation);
-        await Seed.ProjectGrantAsync(globex, RoleIds.TestEngineer, crossCompany, globexProject, Cancellation);
+        await Seed.ProjectGrantAsync(globex, RoleIds.Member, crossCompany, globexProject, Cancellation);
 
         await Seed.MembershipAsync(zenith, zenithLead, "Zenith Lead", MembershipState.Active, Cancellation);
-        await Seed.ProjectGrantAsync(zenith, RoleIds.TestLead, zenithLead, zenithProject, Cancellation);
+        await Seed.ProjectGrantAsync(zenith, RoleIds.Manager, zenithLead, zenithProject, Cancellation);
     }
 
     [TearDown]
@@ -552,7 +552,7 @@ public sealed class PermissionEvaluatorTests : InProcessTest
     [NonParallelizable]
     public async Task Should_OverrideTheQualifierToo_When_AProjectGrantReplacesTheInheritedRole()
     {
-        await Qualifiers.SetAsync(RoleIds.TestEngineer, "artifact:edit", "PLAN_SCOPE", Cancellation);
+        await Qualifiers.SetAsync(RoleIds.Member, "artifact:edit", "PLAN_SCOPE", Cancellation);
 
         var onTheProject = await Flow.QualifierOfAsync(acme, qualifiedInheritor, acmeProject, "artifact:edit", Cancellation);
         var elsewhere = await Flow.QualifierOfAsync(acme, qualifiedInheritor, acmeSecondProject, "artifact:edit", Cancellation);
@@ -589,7 +589,7 @@ public sealed class PermissionEvaluatorTests : InProcessTest
     {
         var revocable = await Seed.LabelledAccountAsync("revocable", Cancellation);
         await Seed.MembershipAsync(acme, revocable, "Revocable Lead", MembershipState.Active, Cancellation);
-        var grant = await Seed.ProjectGrantAsync(acme, RoleIds.TestLead, revocable, acmeProject, Cancellation);
+        var grant = await Seed.ProjectGrantAsync(acme, RoleIds.Manager, revocable, acmeProject, Cancellation);
         var before = await Flow.EvaluateAsync(acme, revocable, acmeProject, Cancellation);
 
         await Flow.RevokeAsync(acme, grant, Cancellation);
@@ -607,7 +607,7 @@ public sealed class PermissionEvaluatorTests : InProcessTest
     {
         var revocable = await Seed.LabelledAccountAsync("revocable-inside", Cancellation);
         await Seed.MembershipAsync(acme, revocable, "Revocable Lead", MembershipState.Active, Cancellation);
-        var grant = await Seed.ProjectGrantAsync(acme, RoleIds.TestLead, revocable, acmeProject, Cancellation);
+        var grant = await Seed.ProjectGrantAsync(acme, RoleIds.Manager, revocable, acmeProject, Cancellation);
 
         var (before, afterDelete, afterForget) = await Flow.RevokeInsideOneScopeAsync(acme, revocable, acmeProject, grant, Cancellation);
 

@@ -19,7 +19,7 @@ public sealed class ImportWriterTests : ImportFixture
     [SetUp]
     public async Task SeedTheProject()
     {
-        lead = await SeedImportProjectAsync("IMWR", "Import Writer", "Leonora Lead", RoleIds.TestLead);
+        lead = await SeedImportProjectAsync("IMWR", "Import Writer", "Leonora Lead", RoleIds.Manager);
         HoldTheStorefront(SourceIssues);
         target = await Rows.FirstStatusIdAsync(lead.CompanyId, lead.ProjectId, Cancellation);
     }

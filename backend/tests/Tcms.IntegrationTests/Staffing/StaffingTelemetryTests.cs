@@ -33,7 +33,7 @@ public sealed class StaffingTelemetryTests : InProcessTest
     {
         company = await Seed.CompanyAsync(Cancellation);
         project = await Seed.TrackerProjectAsync(company, "SIG", "Signal Project", Cancellation);
-        admin = await Seed.TrackerMemberAsync(company, "Ada Admin", RoleIds.ProjectManager, [project], Cancellation);
+        admin = await Seed.TrackerMemberAsync(company, "Ada Admin", RoleIds.Manager, [project], Cancellation);
         spans.Clear();
         conflicts.Clear();
         activities = new ActivityListener

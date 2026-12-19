@@ -60,14 +60,14 @@ public sealed class CaseLifecycleSeeder(Seed seed)
         await seed.MembershipAsync(acme, robot, "CI Runner", MembershipState.Active, cancellationToken);
         await seed.MembershipAsync(acme, admin, "A. Admin", MembershipState.Active, cancellationToken);
         await seed.MembershipAsync(umbra, outsider, "O. Outsider", MembershipState.Active, cancellationToken);
-        await seed.ProjectGrantAsync(acme, RoleIds.TestLead, lead, banking, cancellationToken);
-        await seed.ProjectGrantAsync(acme, RoleIds.TestEngineer, engineer, banking, cancellationToken);
-        await seed.ProjectGrantAsync(acme, RoleIds.TestEngineer, colleague, banking, cancellationToken);
-        await seed.ProjectGrantAsync(acme, RoleIds.Viewer, viewer, banking, cancellationToken);
+        await seed.ProjectGrantAsync(acme, RoleIds.Manager, lead, banking, cancellationToken);
+        await seed.ProjectGrantAsync(acme, RoleIds.Member, engineer, banking, cancellationToken);
+        await seed.ProjectGrantAsync(acme, RoleIds.Member, colleague, banking, cancellationToken);
+        await seed.ProjectGrantAsync(acme, RoleIds.Member, viewer, banking, cancellationToken); // 034: was Viewer — B2/B3 decide
         await seed.ProjectGrantAsync(acme, RoleIds.AutomationService, robot, banking, cancellationToken);
         await seed.CompanyGrantAsync(acme, RoleIds.CompanyAdmin, admin, cancellationToken);
-        await seed.ProjectGrantAsync(acme, RoleIds.TestEngineer, admin, banking, cancellationToken);
-        await seed.ProjectGrantAsync(umbra, RoleIds.TestLead, outsider, umbraBanking, cancellationToken);
+        await seed.ProjectGrantAsync(acme, RoleIds.Member, admin, banking, cancellationToken);
+        await seed.ProjectGrantAsync(umbra, RoleIds.Manager, outsider, umbraBanking, cancellationToken);
 
         await seed.CompanyDefaultsAsync(acme, cancellationToken);
         await seed.CompanyDefaultsAsync(umbra, cancellationToken);

@@ -77,11 +77,11 @@ public sealed partial class ReviewEndpointTests : ApiTest
         viewerId = await Seed.ActiveMemberAsync(acme, "rv-viewer", "V. Viewer", Cancellation);
         noGrantId = await Seed.ActiveMemberAsync(acme, "rv-nogrant", "N. Grant", Cancellation);
         outsiderId = await Seed.ActiveMemberAsync(umbra, "rv-outsider", "O. Outsider", Cancellation);
-        await Seed.ProjectGrantAsync(acme, RoleIds.TestLead, leadId, acmeBanking, Cancellation);
-        await Seed.ProjectGrantAsync(acme, RoleIds.TestLead, leadId, acmeMobile, Cancellation);
-        await Seed.ProjectGrantAsync(acme, RoleIds.TestEngineer, engineerId, acmeBanking, Cancellation);
-        await Seed.ProjectGrantAsync(acme, RoleIds.Viewer, viewerId, acmeBanking, Cancellation);
-        await Seed.ProjectGrantAsync(umbra, RoleIds.TestLead, outsiderId, umbraBanking, Cancellation);
+        await Seed.ProjectGrantAsync(acme, RoleIds.Manager, leadId, acmeBanking, Cancellation);
+        await Seed.ProjectGrantAsync(acme, RoleIds.Manager, leadId, acmeMobile, Cancellation);
+        await Seed.ProjectGrantAsync(acme, RoleIds.Member, engineerId, acmeBanking, Cancellation);
+        await Seed.ProjectGrantAsync(acme, RoleIds.Member, viewerId, acmeBanking, Cancellation); // 034: was Viewer — B2/B3 decide
+        await Seed.ProjectGrantAsync(umbra, RoleIds.Manager, outsiderId, umbraBanking, Cancellation);
         acmeQaTeam = await Seed.TeamAsync(acme, "QA", Cancellation);
         umbraTeam = await Seed.TeamAsync(umbra, "QA", Cancellation);
 

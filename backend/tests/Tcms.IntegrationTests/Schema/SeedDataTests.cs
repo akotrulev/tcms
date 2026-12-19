@@ -3,7 +3,7 @@ using Tcms.IntegrationTests.Harness;
 namespace Tcms.IntegrationTests.Schema;
 
 /// <summary>
-/// The seeded reference data — the 89-key permission catalogue and the built-in roles — against the contract's
+/// The seeded reference data — the 41-key permission catalogue and the built-in roles — against the contract's
 /// <c>PermissionKey</c>, the SPA's permission areas and roles spec §A3, plus the tier boundaries the spec draws.
 /// Ported from <c>backend/src/test/java/com/tcms/schema/SeedDataTest.java</c>.
 /// </summary>
@@ -13,28 +13,19 @@ public sealed class SeedDataTests : InProcessTest
 {
     private const string InstanceAdmin = "Instance Admin";
     private const string CompanyAdmin = "Company Admin";
-    private const string TestLead = "Test Lead";
-    private const string TestEngineer = "Test Engineer";
+    private const string Manager = "Manager";
+    private const string Member = "Member";
     private const string AutomationService = "Automation Service";
-    private const string Viewer = "Viewer";
-    private const string ProjectManager = "Project Manager";
     private const string AccountManager = "Account Manager";
     private const string Finance = "Finance";
     private const string CompanyMember = "Company Member";
     private const string Agent = "Agent";
 
     /// <summary>
-    /// Cells where the seed and §A3 disagree by decision: company:read is seeded per role while §A3's COMPANY table
-    /// says "Every member", V15's baseline. The row is inert rather than wrong; removing it is a migration and a
-    /// spec edit (the Java <c>COMPANY_READ_IS_SEEDED_PER_ROLE</c>).
+    /// Cells where the seed and §A3 disagree by decision (<c>"Role / key"</c>). None today: the four that did were
+    /// <c>company:read</c> rows of roles V16 retired.
     /// </summary>
-    private static readonly IReadOnlySet<string> MatrixDivergenceByDecision = new HashSet<string>(StringComparer.Ordinal)
-    {
-        $"{TestLead} / company:read",
-        $"{TestEngineer} / company:read",
-        $"{Viewer} / company:read",
-        $"{ProjectManager} / company:read",
-    };
+    private static readonly IReadOnlySet<string> MatrixDivergenceByDecision = new HashSet<string>(StringComparer.Ordinal);
 
     private SqlSession? session;
 
@@ -64,7 +55,7 @@ public sealed class SeedDataTests : InProcessTest
         {
             Assert.That(seeded.Except(contract), Is.Empty, "seeded keys the contract's closed PermissionKey does not declare");
             Assert.That(contract.Except(seeded), Is.Empty, "contract keys nothing seeds: no grant of them can ever be made");
-            Assert.That(seeded, Has.Count.EqualTo(89), "spec Part A3: 55 at V3, doc:review at V71, 33 at V2");
+            Assert.That(seeded, Has.Count.EqualTo(41), "spec Part A3: 89 before V16, which retires 51 and adds 3");
         });
     }
 
@@ -91,7 +82,7 @@ public sealed class SeedDataTests : InProcessTest
 
         Assert.Multiple(() =>
         {
-            Assert.That(spec.Keys, Has.Count.EqualTo(89), "§A3 parsed as fewer keys than the catalogue: a table stopped parsing");
+            Assert.That(spec.Keys, Has.Count.EqualTo(41), "§A3 parsed as fewer keys than the catalogue: a table stopped parsing");
             Assert.That(comparison.Unexplained, Is.Empty, "cells where the seed and roles spec §A3 disagree; the spec is authoritative");
             Assert.That(comparison.Explained, Is.EquivalentTo(MatrixDivergenceByDecision),
                 "divergences-by-decision that no longer diverge: delete the entry");
@@ -99,7 +90,7 @@ public sealed class SeedDataTests : InProcessTest
     }
 
     [Test]
-    public async Task Should_SeedNineBuiltInRolesPlusTheTwoCeilings_When_TheRolesAreSeeded()
+    public async Task Should_SeedSixPersonRolesTheBaselineAndTheTwoCeilings_When_TheRolesAreSeeded()
     {
         var builtIn = await Session.StringsAsync("SELECT name || ' / ' || scope FROM role WHERE built_in ORDER BY name", Cancellation);
         var custom = await Session.StringsAsync("SELECT name FROM role WHERE NOT built_in", Cancellation);
@@ -110,13 +101,11 @@ public sealed class SeedDataTests : InProcessTest
             {
                 $"{InstanceAdmin} / SYSTEM",
                 $"{CompanyAdmin} / COMPANY",
-                $"{ProjectManager} / PROJECT",
                 $"{AccountManager} / COMPANY",
                 $"{Finance} / COMPANY",
-                $"{TestLead} / PROJECT",
-                $"{TestEngineer} / PROJECT",
+                $"{Manager} / PROJECT",
+                $"{Member} / PROJECT",
                 $"{AutomationService} / PROJECT",
-                $"{Viewer} / PROJECT",
                 $"{CompanyMember} / COMPANY",
                 $"{Agent} / PROJECT",
             }), "an addition is a new tier and needs a spec decision (spec A2)");
@@ -134,32 +123,35 @@ public sealed class SeedDataTests : InProcessTest
     }
 
     [Test]
-    public async Task Should_MakeTheEightPersonRolesAssignable_When_TheRolesAreSeeded()
+    public async Task Should_MakeTheSixPersonRolesAssignable_When_TheRolesAreSeeded()
     {
         var assignable = await Session.StringsAsync("SELECT name FROM role WHERE assignable ORDER BY name", Cancellation);
 
-        Assert.That(assignable, Is.EqualTo(new[]
-        {
-            AccountManager, CompanyAdmin, Finance, InstanceAdmin, ProjectManager, TestEngineer, TestLead, Viewer,
-        }));
+        Assert.That(assignable, Is.EqualTo(new[] { AccountManager, CompanyAdmin, Finance, InstanceAdmin, Manager, Member }));
     }
 
     [Test]
-    public async Task Should_GrantAgentTestEngineerMinusCompanyRead_When_TheRolesAreSeeded()
+    public async Task Should_GrantAgentExactlyWhatMemberHolds_When_TheRolesAreSeeded()
     {
         var agent = await ReferenceData.GrantsOfAsync(Agent, Cancellation);
-        var engineer = await ReferenceData.GrantsOfAsync(TestEngineer, Cancellation);
+        var member = await ReferenceData.GrantsOfAsync(Member, Cancellation);
+
+        Assert.That(agent, Is.EquivalentTo(member), "an assistant does Member work and nothing else (spec §A6a)");
+    }
+
+    [Test]
+    public async Task Should_SeparateMemberFromManagerByExactlyFiveKeys_When_TheRolesAreSeeded()
+    {
+        var member = await ReferenceData.GrantsOfAsync(Member, Cancellation);
+        var manager = await ReferenceData.GrantsOfAsync(Manager, Cancellation);
 
         Assert.Multiple(() =>
         {
-            Assert.That(engineer.Except(agent), Is.EqualTo(new[] { "company:read" }),
-                "a reachability exclusion, not a ceiling: a token has no membership baseline");
-            Assert.That(agent.Except(engineer), Is.Empty, "an agent that can do what a contributor cannot is no ceiling at all");
-            Assert.That(agent.Intersect(new[]
+            Assert.That(manager.Except(member), Is.EquivalentTo(new[]
             {
-                "case:approve", "suite:approve", "plan:approve", "project:settings", "project:members", "project:audit",
-                "integration:manage",
-            }), Is.Empty, "approvals and project configuration are Test Lead's");
+                "project:audit", "project:members", "project:settings", "release:cut", "time:approve",
+            }), "what spec §A4 reserves for the Manager");
+            Assert.That(member.Except(manager), Is.Empty, "the tiers differ by what is added, never by what is taken away");
         });
     }
 
@@ -197,31 +189,6 @@ public sealed class SeedDataTests : InProcessTest
     }
 
     [Test]
-    public async Task Should_SeparateTestEngineerFromTestLeadByApprovalsAndConfiguration_When_TheRolesAreSeeded()
-    {
-        var engineer = await ReferenceData.GrantsOfAsync(TestEngineer, Cancellation);
-        var lead = await ReferenceData.GrantsOfAsync(TestLead, Cancellation);
-
-        Assert.Multiple(() =>
-        {
-            Assert.That(lead.Except(engineer).Order(StringComparer.Ordinal), Is.EqualTo(new[]
-            {
-                "case:approve", "integration:manage", "issue:delete", "issue:import", "issue:workflow", "plan:approve",
-                "project:audit", "project:members", "project:settings", "suite:approve",
-            }), "the two things spec §A4 names: giving approvals, and managing the project");
-            Assert.That(engineer.Except(lead), Is.Empty, "the tiers differ by what is added, never by what is taken away");
-            Assert.That(engineer, Is.SupersetOf(new[]
-            {
-                "suite:delete", "artifact:delete", "run:close", "result:amend", "doc:publish", "plan:delete", "case:delete",
-                "evidence:delete", "suite:manage", "case:create", "case:edit", "plan:create", "run:execute", "case:review",
-                "suite:review", "plan:review",
-            }), "the V51 and V52 grants, every creative permission, and review");
-            Assert.That(engineer.Where(key => key.EndsWith(":approve", StringComparison.Ordinal)), Is.Empty,
-                "only Lead and above sign off");
-        });
-    }
-
-    [Test]
     public async Task Should_KeepMoneyWithFinanceAndTheAdmins_When_TheRolesAreSeeded()
     {
         var leaks = await Session.StringsAsync(
@@ -255,12 +222,12 @@ public sealed class SeedDataTests : InProcessTest
             """,
             Cancellation);
         var companyAdmin = await ReferenceData.GrantsOfAsync(CompanyAdmin, Cancellation);
-        var lead = await ReferenceData.GrantsOfAsync(TestLead, Cancellation);
+        var manager = await ReferenceData.GrantsOfAsync(Manager, Cancellation);
 
         Assert.Multiple(() =>
         {
             Assert.That(systemGrants, Is.Empty, "SYSTEM-area keys are the operator's alone (spec A4)");
-            Assert.That(companyAdmin, Is.SupersetOf(lead), "Company Admin is Test Lead plus company configuration");
+            Assert.That(companyAdmin, Is.SupersetOf(manager), "Company Admin is Manager plus company configuration");
             Assert.That(companyAdmin, Is.SupersetOf(new[]
             {
                 "company:settings", "company:members", "company:teams", "company:vocabulary", "company:idp", "project:create",
@@ -283,49 +250,6 @@ public sealed class SeedDataTests : InProcessTest
             Cancellation);
 
         Assert.That(inert, Is.Empty, "a PROJECT role without project:read answers 404 to everything it holds");
-    }
-
-    [Test]
-    public async Task Should_LetEveryReviewerComment_When_TheRolesAreSeeded()
-    {
-        var reviewersWhoCannotComment = await Session.StringsAsync(
-            """
-            SELECT DISTINCT r.name FROM role r JOIN role_permission rp ON rp.role_id = r.id
-             WHERE rp.permission_key IN ('case:review', 'suite:review', 'plan:review', 'doc:review')
-               AND NOT EXISTS (SELECT 1 FROM role_permission held WHERE held.role_id = r.id AND held.permission_key = 'case:comment')
-             ORDER BY r.name
-            """,
-            Cancellation);
-
-        Assert.That(reviewersWhoCannotComment, Is.Empty, "the comment endpoint is gated on case:comment for every review subject");
-    }
-
-    [Test]
-    public async Task Should_HoldDocReviewExactlyWherePlanReviewIs_When_TheRolesAreSeeded()
-    {
-        var docReview = await Session.StringsAsync(HoldersOf, Cancellation, ("key", "doc:review"));
-        var planReview = await Session.StringsAsync(HoldersOf, Cancellation, ("key", "plan:review"));
-        var area = await Session.StringsAsync("SELECT area FROM permission WHERE key = 'doc:review'", Cancellation);
-
-        Assert.Multiple(() =>
-        {
-            Assert.That(docReview, Is.EqualTo(planReview), "doc:review is the fourth rung of the review tier (V71)");
-            Assert.That(area, Is.EqualTo(new[] { "review" }));
-        });
-    }
-
-    [Test]
-    public async Task Should_LetEveryApproverEdit_When_TheRolesAreSeeded()
-    {
-        var approversWhoCannotEdit = await Session.StringsAsync(
-            """
-            SELECT r.name FROM role r
-             WHERE EXISTS (SELECT 1 FROM role_permission rp WHERE rp.role_id = r.id AND rp.permission_key = 'case:approve')
-               AND NOT EXISTS (SELECT 1 FROM role_permission rp WHERE rp.role_id = r.id AND rp.permission_key = 'case:edit')
-            """,
-            Cancellation);
-
-        Assert.That(approversWhoCannotEdit, Is.Empty, "the bulk gate asks only the stronger key");
     }
 
     [Test]
@@ -391,63 +315,17 @@ public sealed class SeedDataTests : InProcessTest
     }
 
     [Test]
-    public async Task Should_GrantArtifactEditUnqualified_When_ARoleHoldsIt()
-    {
-        var grants = await Session.StringsAsync(
-            """
-            SELECT r.name || ' / ' || rp.permission_key || ' = ' || rp.qualifier
-              FROM role_permission rp JOIN role r ON r.id = rp.role_id
-             WHERE rp.permission_key = 'artifact:edit' ORDER BY r.name
-            """,
-            Cancellation);
-
-        Assert.That(grants, Is.EqualTo(new[]
-        {
-            "Agent / artifact:edit = ALL",
-            "Company Admin / artifact:edit = ALL",
-            "Instance Admin / artifact:edit = ALL",
-            "Test Engineer / artifact:edit = ALL",
-            "Test Lead / artifact:edit = ALL",
-        }), "the spec's Artifacts table is authoritative");
-    }
-
-    [Test]
-    public async Task Should_GrantAutomationServiceExactlyTheEightOfSpecA6_When_TheRolesAreSeeded()
+    public async Task Should_GrantAutomationServiceExactlyTheFourOfSpecA6_When_TheRolesAreSeeded()
     {
         var grants = await ReferenceData.GrantsOfAsync(AutomationService, Cancellation);
 
-        Assert.That(grants, Is.EquivalentTo(new[]
-        {
-            "case:read", "case:create", "run:create", "result:submit", "evidence:attach", "project:read", "issue:read", "board:read",
-        }), "a token that reads every report is an exfiltration path; one that deletes cases turns a leak into destruction");
-    }
-
-    [Test]
-    public async Task Should_LetViewerReadCommentAndExportOnly_When_TheRolesAreSeeded()
-    {
-        var viewer = await ReferenceData.GrantsOfAsync(Viewer, Cancellation);
-
-        Assert.Multiple(() =>
-        {
-            Assert.That(viewer, Is.SupersetOf(new[]
-            {
-                "case:read", "case:comment", "report:view", "report:export", "doc:read", "artifact:read", "project:read", "company:read",
-            }), "built for the client reviewing their own coverage (spec A2, A3)");
-            Assert.That(viewer.Intersect(new[]
-            {
-                "case:create", "case:edit", "case:delete", "suite:manage", "doc:edit", "run:execute", "result:submit",
-                "workitem:manage", "case:review", "case:approve",
-            }), Is.Empty, "Viewer is every entry point's default; anything writable here is everyone's");
-        });
+        Assert.That(grants, Is.EquivalentTo(new[] { "project:read", "case:create", "result:submit", "issue:write" }),
+            "a leaked CI token must not edit or delete a real case, close a run or change the project");
     }
 
     [TestCase(CompanyAdmin)]
-    [TestCase(ProjectManager)]
     [TestCase(AccountManager)]
     [TestCase(Finance)]
-    [TestCase(TestLead)]
-    [TestCase(TestEngineer)]
-    [TestCase(Viewer)]
     public async Task Should_GrantCompanyReadExplicitly_When_TheRoleIsHeldByAMember(string role)
     {
         var grants = await ReferenceData.GrantsOfAsync(role, Cancellation);
@@ -489,7 +367,4 @@ public sealed class SeedDataTests : InProcessTest
 
         Assert.That(after, Is.EqualTo(before), "re-running V3's derived grant changes nothing");
     }
-
-    private const string HoldersOf =
-        "SELECT r.name FROM role r JOIN role_permission rp ON rp.role_id = r.id WHERE rp.permission_key = @key ORDER BY r.name";
 }

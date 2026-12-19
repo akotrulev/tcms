@@ -45,9 +45,9 @@ public sealed class MeAssistantsTests : ApiTest
 
         var leadId = await Seed.ActiveMemberAsync(acme, "assistants-lead", "Leonora Lead", Cancellation);
         devId = await Seed.ActiveMemberAsync(acme, "assistants-dev", "D. Developer", Cancellation);
-        await Seed.ProjectGrantAsync(acme, RoleIds.TestLead, leadId, atlas, Cancellation);
-        await Seed.ProjectGrantAsync(acme, RoleIds.TestLead, leadId, beacon, Cancellation);
-        await Seed.ProjectGrantAsync(acme, RoleIds.TestEngineer, devId, atlas, Cancellation);
+        await Seed.ProjectGrantAsync(acme, RoleIds.Manager, leadId, atlas, Cancellation);
+        await Seed.ProjectGrantAsync(acme, RoleIds.Manager, leadId, beacon, Cancellation);
+        await Seed.ProjectGrantAsync(acme, RoleIds.Member, devId, atlas, Cancellation);
 
         lead = await IssuedSessionAsync(leadId, acme);
         dev = await IssuedSessionAsync(devId, acme);

@@ -47,9 +47,9 @@ public sealed class IngestionSeeder(Seed seed, IIdGenerator ids)
         var lead = await seed.ActiveMemberAsync(company, "in-lead", "L. Lead", cancellationToken);
         var robot = await seed.ActiveMemberAsync(company, "in-ci", "CI", cancellationToken);
         var viewer = await seed.ActiveMemberAsync(company, "in-viewer", "V. Viewer", cancellationToken);
-        await seed.ProjectGrantAsync(company, RoleIds.TestLead, lead, banking, cancellationToken);
+        await seed.ProjectGrantAsync(company, RoleIds.Manager, lead, banking, cancellationToken);
         await seed.ProjectGrantAsync(company, RoleIds.AutomationService, robot, banking, cancellationToken);
-        await seed.ProjectGrantAsync(company, RoleIds.Viewer, viewer, banking, cancellationToken);
+        await seed.ProjectGrantAsync(company, RoleIds.Member, viewer, banking, cancellationToken); // 034: was Viewer — B2/B3 decide
 
         var secret = SecretMint.ApiToken();
         var tokenName = $"ci {ids.NewId():N}";

@@ -44,7 +44,7 @@ public sealed class UserRemovalEndpointTests : ApiTest
         memberId = await Seed.ActiveMemberAsync(acme, "rm-member", "M. Member (Acme)", Cancellation);
         await Seed.CompanyGrantAsync(acme, RoleIds.CompanyAdmin, adminId, Cancellation);
         await Seed.CompanyGrantAsync(acme, RoleIds.CompanyAdmin, deputyId, Cancellation);
-        await Seed.ProjectGrantAsync(acme, RoleIds.TestLead, leadId, project, Cancellation);
+        await Seed.ProjectGrantAsync(acme, RoleIds.Manager, leadId, project, Cancellation);
         admin = await IssuedSessionAsync(adminId, acme);
         lead = await IssuedSessionAsync(leadId, acme);
         member = await IssuedSessionAsync(memberId, acme);
@@ -141,7 +141,7 @@ public sealed class UserRemovalEndpointTests : ApiTest
     public async Task Removing_Should_KeepTheGrantsButMakeThemInert_When_AMemberIsRemoved()
     {
         var joiner = await Seed.ActiveMemberAsync(acme, "rm-joiner", JoinerName, Cancellation);
-        await Seed.ProjectGrantAsync(acme, RoleIds.Viewer, joiner, project, Cancellation);
+        await Seed.ProjectGrantAsync(acme, RoleIds.Member, joiner, project, Cancellation); // 034: was Viewer — B2/B3 decide
         var heldBefore = await Api.Me(await IssuedSessionAsync(joiner, acme)).PermissionKeysAsync(project, Cancellation);
 
         await Api.Users(admin).RemoveRawAsync(joiner, Cancellation);

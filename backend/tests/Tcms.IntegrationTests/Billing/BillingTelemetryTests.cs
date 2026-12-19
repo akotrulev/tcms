@@ -31,7 +31,7 @@ public sealed class BillingTelemetryTests : InProcessTest
     {
         company = await Seed.CompanyAsync(Cancellation);
         project = await Seed.TrackerProjectAsync(company, "BSIG", "Signal Project", Cancellation);
-        manager = await Seed.TrackerMemberAsync(company, "Pam Manager", RoleIds.ProjectManager, [project], Cancellation);
+        manager = await Seed.TrackerMemberAsync(company, "Pam Manager", RoleIds.Manager, [project], Cancellation);
         outsider = await Seed.TrackerMemberAsync(company, "Otto Outsider", Cancellation);
         spans.Clear();
         issuedCount = 0;

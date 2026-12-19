@@ -173,10 +173,10 @@ public sealed partial class DemoBillingSeeder(
             ?
             [
                 new("ALL_ROLES", null, null, 95, lastMonth.AddMonths(-6)),
-                new("ROLE", null, Role.TestLeadId, 120, lastMonth),
+                new("ROLE", null, Role.ManagerId, 120, lastMonth),
                 new("PERSON", cast.Engineer, null, 140, ThisMonth),
             ]
-            : [new("ROLE", null, Role.TestLeadId, 150, ThisMonth.AddMonths(-3))];
+            : [new("ROLE", null, Role.ManagerId, 150, ThisMonth.AddMonths(-3))];
 
         if (await rateCards.CreateAsync(admin, new RateCardBody(client.Id, currency, rungs), cancellationToken)
             is not BillingOutcome<RateCard>.Written)

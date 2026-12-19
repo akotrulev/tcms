@@ -94,7 +94,7 @@ public sealed class RateCardEndpointTests : ApiTest
                 acme,
                 "CHF",
                 BillingBodies.AllRoles(95.00),
-                BillingBodies.Role(RoleIds.TestLead, 120.00),
+                BillingBodies.Role(RoleIds.Manager, 120.00),
                 BillingBodies.Person(mira, 140.00)),
             Cancellation);
 

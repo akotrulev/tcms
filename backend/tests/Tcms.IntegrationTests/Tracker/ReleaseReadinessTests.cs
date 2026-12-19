@@ -21,7 +21,7 @@ public sealed class ReleaseReadinessTests : InProcessTest
     {
         company = await Seed.TrackerCompanyAsync(Cancellation);
         var project = await Seed.TrackerProjectAsync(company, "RDY", "Readiness Project", Cancellation);
-        var manager = await Seed.TrackerMemberAsync(company, "Paula Manager", RoleIds.ProjectManager, [project], Cancellation);
+        var manager = await Seed.TrackerMemberAsync(company, "Paula Manager", RoleIds.Manager, [project], Cancellation);
         issues = new IssueRows(Seed, company, project, "RDY", Cancellation);
         releases = new ReleaseFlow(
             new TrackerServices(App, company), Seed, issues, company, project, manager, App.Time.GetUtcNow(), Cancellation);

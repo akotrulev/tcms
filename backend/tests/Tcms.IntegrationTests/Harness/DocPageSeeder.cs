@@ -20,10 +20,10 @@ public sealed class DocPageSeeder(Seed seed)
         var viewer = await MemberAsync(acme, "doc-view", "V. Viewer", cancellationToken);
         var noGrant = await MemberAsync(acme, "doc-nogrant", "N. Grant", cancellationToken);
         var outsider = await MemberAsync(umbra, "doc-out", "O. Outsider", cancellationToken);
-        await seed.ProjectGrantAsync(acme, RoleIds.TestLead, lead.UserId, banking, cancellationToken);
-        await seed.ProjectGrantAsync(acme, RoleIds.TestEngineer, engineer.UserId, banking, cancellationToken);
-        await seed.ProjectGrantAsync(acme, RoleIds.Viewer, viewer.UserId, banking, cancellationToken);
-        await seed.ProjectGrantAsync(umbra, RoleIds.TestLead, outsider.UserId, umbraBanking, cancellationToken);
+        await seed.ProjectGrantAsync(acme, RoleIds.Manager, lead.UserId, banking, cancellationToken);
+        await seed.ProjectGrantAsync(acme, RoleIds.Member, engineer.UserId, banking, cancellationToken);
+        await seed.ProjectGrantAsync(acme, RoleIds.Member, viewer.UserId, banking, cancellationToken); // 034: was Viewer — B2/B3 decide
+        await seed.ProjectGrantAsync(umbra, RoleIds.Manager, outsider.UserId, umbraBanking, cancellationToken);
 
         return new DocPageWorld(acme, umbra, banking, locked, umbraBanking, lead, engineer, viewer, noGrant, outsider);
     }
@@ -46,7 +46,7 @@ public sealed class DocPageSeeder(Seed seed)
     {
         ArgumentNullException.ThrowIfNull(world);
         await seed.MembershipAsync(world.Umbra, world.Lead.UserId, "L. Lead", MembershipState.Active, cancellationToken);
-        await seed.ProjectGrantAsync(world.Umbra, RoleIds.TestLead, world.Lead.UserId, world.UmbraBanking, cancellationToken);
+        await seed.ProjectGrantAsync(world.Umbra, RoleIds.Manager, world.Lead.UserId, world.UmbraBanking, cancellationToken);
     }
 
     public async Task<CoverageCases> CoverageAsync(DocPageWorld world, CancellationToken cancellationToken)
@@ -75,7 +75,7 @@ public sealed class DocPageSeeder(Seed seed)
     public async Task<PlanDocumentCatalogue> PlanDocumentAsync(DocPageWorld world, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(world);
-        await seed.ProjectGrantAsync(world.Acme, RoleIds.TestEngineer, world.Engineer.UserId, world.Locked, cancellationToken);
+        await seed.ProjectGrantAsync(world.Acme, RoleIds.Member, world.Engineer.UserId, world.Locked, cancellationToken);
         var plan = await seed.PlanAsync(world.Acme, world.Banking, new PlanRow("TP-1", 1, "Release 24.1"), cancellationToken);
         var siblingPlan = await seed.PlanAsync(world.Acme, world.Locked, new PlanRow("TP-2", 2, "Payments 24.1"), cancellationToken);
         var otherPlan = await seed.PlanAsync(world.Acme, world.Banking, new PlanRow("TP-3", 3, "Release 24.2"), cancellationToken);

@@ -30,8 +30,8 @@ public sealed class ReportEndpointSeeder(Seed seed)
         var reportBlindRole = await seed.CustomRoleAsync(
             $"Report Blind (031 Q3 {acme:N})", ["project:read", "case:read"], cancellationToken);
 
-        await seed.ProjectGrantAsync(acme, RoleIds.TestLead, lead, project, cancellationToken);
-        await seed.ProjectGrantAsync(acme, RoleIds.TestLead, lead, sibling, cancellationToken);
+        await seed.ProjectGrantAsync(acme, RoleIds.Manager, lead, project, cancellationToken);
+        await seed.ProjectGrantAsync(acme, RoleIds.Manager, lead, sibling, cancellationToken);
         await seed.ProjectGrantAsync(acme, screenOnlyRole, screenOnly, project, cancellationToken);
         await seed.ProjectGrantAsync(acme, reportBlindRole, reportBlind, project, cancellationToken);
 

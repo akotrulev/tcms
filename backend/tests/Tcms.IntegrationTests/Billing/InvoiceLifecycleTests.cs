@@ -41,8 +41,8 @@ public sealed class InvoiceLifecycleTests : ApiTest
         await Seed.TrackerProjectAsync(company, "INVL", "Acme Loyalty", Cancellation);
         var admin = await Seed.TrackerMemberAsync(company, "Ada Admin", Cancellation);
         await Seed.CompanyGrantAsync(company, RoleIds.CompanyAdmin, admin, Cancellation);
-        mira = await Seed.TrackerMemberAsync(company, "Mira Sund", RoleIds.TestEngineer, [storefront], Cancellation);
-        tomas = await Seed.TrackerMemberAsync(company, "Tomas Ek", RoleIds.TestEngineer, [storefront], Cancellation);
+        mira = await Seed.TrackerMemberAsync(company, "Mira Sund", RoleIds.Member, [storefront], Cancellation);
+        tomas = await Seed.TrackerMemberAsync(company, "Tomas Ek", RoleIds.Member, [storefront], Cancellation);
         client = await Seed.ClientAsync(company, "Acme Retail", "ACTIVE", Cancellation);
         await Seed.ClientContactAsync(company, client, "Anna Krogh", "invoices@acme.test", Cancellation);
         await Seed.AttachClientAsync(company, storefront, client, Cancellation);

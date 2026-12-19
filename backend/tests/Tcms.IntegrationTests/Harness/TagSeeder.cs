@@ -24,9 +24,9 @@ public sealed class TagSeeder(Seed seed)
         await seed.MembershipAsync(acme, engineer, "E. Engineer", MembershipState.Active, cancellationToken);
         await seed.MembershipAsync(acme, noGrant, "N. Grant", MembershipState.Active, cancellationToken);
         await seed.MembershipAsync(umbra, outsider, "O. Engineer", MembershipState.Active, cancellationToken);
-        await seed.ProjectGrantAsync(acme, RoleIds.TestEngineer, engineer, banking, cancellationToken);
-        await seed.ProjectGrantAsync(acme, RoleIds.TestEngineer, engineer, empty, cancellationToken);
-        await seed.ProjectGrantAsync(umbra, RoleIds.TestEngineer, outsider, umbraBanking, cancellationToken);
+        await seed.ProjectGrantAsync(acme, RoleIds.Member, engineer, banking, cancellationToken);
+        await seed.ProjectGrantAsync(acme, RoleIds.Member, engineer, empty, cancellationToken);
+        await seed.ProjectGrantAsync(umbra, RoleIds.Member, outsider, umbraBanking, cancellationToken);
 
         var suite = await seed.SuiteAsync(acme, banking, new SuiteRow("6COLB-S1", 1, "Suite 6COLB-S1", "DRAFT"), cancellationToken);
         var mobileSuite = await seed.SuiteAsync(acme, mobile, new SuiteRow("6CMOB-S1", 2, "Suite 6CMOB-S1", "DRAFT"), cancellationToken);

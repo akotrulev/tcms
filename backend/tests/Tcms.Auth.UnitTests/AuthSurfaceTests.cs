@@ -39,7 +39,7 @@ public sealed class AuthSurfaceTests
     [TestCase(IdentityQualifier.PlanScope, PermissionQualifier.PLAN_SCOPE)]
     public void Should_NameTheQualifierAsTheContractDoes_When_APermissionIsAnswered(IdentityQualifier held, PermissionQualifier wire)
     {
-        Assert.That(ContractPermissions.Of("suite:manage", held), Is.EqualTo(new HeldPermission(PermissionKey.SuiteManage, wire)));
+        Assert.That(ContractPermissions.Of("project:contribute", held), Is.EqualTo(new HeldPermission(PermissionKey.ProjectContribute, wire)));
     }
 
     [Test]

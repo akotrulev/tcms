@@ -57,13 +57,13 @@ public sealed class AuditLogReadTests : ApiTest
         outsiderId = await Seed.ActiveMemberAsync(rival, "audit-outsider", "O. Outsider", Cancellation);
         unaffiliatedId = await Seed.AccountAsync(NewAddress("audit-unaffiliated"), "unaffiliated", null, Cancellation);
         await Seed.CompanyGrantAsync(acme, RoleIds.CompanyAdmin, adminId, Cancellation);
-        await Seed.ProjectGrantAsync(acme, RoleIds.TestLead, leadId, atlas, Cancellation);
-        await Seed.ProjectGrantAsync(acme, RoleIds.TestEngineer, engineerId, atlas, Cancellation);
-        await Seed.ProjectGrantAsync(acme, RoleIds.TestEngineer, departedId, atlas, Cancellation);
+        await Seed.ProjectGrantAsync(acme, RoleIds.Manager, leadId, atlas, Cancellation);
+        await Seed.ProjectGrantAsync(acme, RoleIds.Member, engineerId, atlas, Cancellation);
+        await Seed.ProjectGrantAsync(acme, RoleIds.Member, departedId, atlas, Cancellation);
         await Seed.CompanyReadBaselineAsync(acme, Cancellation);
         await Seed.CompanyGrantAsync(rival, RoleIds.CompanyAdmin, outsiderId, Cancellation);
         await Seed.CompanyReadBaselineAsync(rival, Cancellation);
-        ciToken = await Seed.NamedApiTokenAsync(acme, leadId, RoleIds.TestEngineer, atlas, TokenName, Cancellation);
+        ciToken = await Seed.NamedApiTokenAsync(acme, leadId, RoleIds.Member, atlas, TokenName, Cancellation);
         admin = await IssuedSessionAsync(adminId, acme);
         lead = await IssuedSessionAsync(leadId, acme);
         engineer = await IssuedSessionAsync(engineerId, acme);

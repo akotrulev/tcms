@@ -45,7 +45,7 @@ public sealed class ApiTokenEndpointTests : ApiTest
         var outsiderId = await Seed.ActiveMemberAsync(south, "token-outsider", "O. Outsider", Cancellation);
 
         await Seed.CompanyGrantAsync(north, RoleIds.CompanyAdmin, adminId, Cancellation);
-        await Seed.ProjectGrantAsync(north, RoleIds.TestLead, leadId, atlas, Cancellation);
+        await Seed.ProjectGrantAsync(north, RoleIds.Manager, leadId, atlas, Cancellation);
         await Seed.CompanyGrantAsync(south, RoleIds.CompanyAdmin, outsiderId, Cancellation);
         await Seed.CompanyReadBaselineAsync(north, Cancellation);
         await Seed.CompanyReadBaselineAsync(south, Cancellation);

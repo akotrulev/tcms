@@ -35,6 +35,10 @@ public static class ProjectEndpoints
     internal static async Task<IResult> ListAsync(HttpContext http, ProjectService projects, CancellationToken cancellationToken) =>
         Results.Ok(await projects.ListVisibleAsync(http.User.UserId(), cancellationToken));
 
+    /// <remarks>
+    /// The contract's <c>firstManagerId</c> is accepted and ignored until plan 034 B4: <see cref="ProjectBody"/> has no
+    /// member for it, so no first Manager is granted yet.
+    /// </remarks>
     internal static async Task<IResult> CreateAsync(
         ProjectBody body, HttpContext http, ProjectWriteService writes, CancellationToken cancellationToken) =>
         await writes.CreateAsync(http.User.UserId(), body, cancellationToken) switch

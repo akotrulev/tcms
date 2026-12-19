@@ -55,9 +55,9 @@ public sealed class ReviewImpactEndpointTests : ApiTest
         engineerId = await Seed.ActiveMemberAsync(acme, "ri-engineer", "E. Engineer", Cancellation);
         viewerId = await Seed.ActiveMemberAsync(acme, "ri-viewer", "V. Viewer", Cancellation);
         var noGrantId = await Seed.ActiveMemberAsync(acme, "ri-nogrant", "N. Grant", Cancellation);
-        await Seed.ProjectGrantAsync(acme, RoleIds.TestLead, leadId, impact, Cancellation);
-        await Seed.ProjectGrantAsync(acme, RoleIds.TestEngineer, engineerId, impact, Cancellation);
-        await Seed.ProjectGrantAsync(acme, RoleIds.Viewer, viewerId, impact, Cancellation);
+        await Seed.ProjectGrantAsync(acme, RoleIds.Manager, leadId, impact, Cancellation);
+        await Seed.ProjectGrantAsync(acme, RoleIds.Member, engineerId, impact, Cancellation);
+        await Seed.ProjectGrantAsync(acme, RoleIds.Member, viewerId, impact, Cancellation); // 034: was Viewer — B2/B3 decide
 
         lead = await IssuedSessionAsync(leadId, acme);
         engineer = await IssuedSessionAsync(engineerId, acme);

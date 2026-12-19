@@ -23,7 +23,7 @@ public sealed class InvoiceStoredOrderTests : InProcessTest
         var portal = await Seed.TrackerProjectAsync(company, "ORDP", "Acme Portal", Cancellation);
         var admin = await Seed.TrackerMemberAsync(company, "Ada Admin", Cancellation);
         await Seed.CompanyGrantAsync(company, RoleIds.CompanyAdmin, admin, Cancellation);
-        var mira = await Seed.TrackerMemberAsync(company, "Mira Sund", RoleIds.TestEngineer, [storefront, portal], Cancellation);
+        var mira = await Seed.TrackerMemberAsync(company, "Mira Sund", RoleIds.Member, [storefront, portal], Cancellation);
         var client = await Seed.ClientAsync(company, "Acme Retail", "ACTIVE", Cancellation);
         await Seed.AttachClientAsync(company, storefront, client, Cancellation);
         await Seed.AttachClientAsync(company, portal, client, Cancellation);

@@ -1,8 +1,8 @@
 <!-- orientation-cache v1 -->
 # be-dotnet — orientation cache
 
-**Last verified:** 2026-12-19
-**Baseline commit:** `bedd3559` (merge of 029) + 030 B1, Q1–Q3, B2 (`37cc3e4a`), B3 (`fdc8c19a`), B4 (`1e0dcfc6`), B5 (`933b03a3`), B6 (`eeb8feec`), B7 (`f2330e0b`), B8 (`d7859b1c`) B9 (`85d4eca0`) and G1 (`f3a08ff4`; no code change), merged as `c6ae2ca9`, + 031 B1–Q3 (`bb04c626`), B2 (`6bc53613`), B3 (`e1efc752`), B4 (`7d4bf8fd`), B5 (`495945e1`), B6 (`246a0c5c`), B7 (`8dfbec6b`) and G1 (queue-committed after it; no `src/` change), merged as `b026a6d0`, + 032 B1–Q2 (`21d0123f`), B2 (`baeccd45`), B3 (`02bfcdd5`), B4 (`061ac20f`), B5 (`9f018410`), B6 (`1e27fb76`) and G1 (queue-committed after it; no `src/` or `tests/` change), + 033 Q1 (`c02569c3`) and B1 (`8f25c5a6`) and B2 (`50aa21a6`) and B3 and B4 (both queue-committed), + 033 O1 (`e92d449a`), C1 (`5863c6e0`) and C2 (queue-committed), + 033 P1, Q2, I1, S1, S2, I2, I3 (`4a9b5703`) and G1 (queue-committed after it). Plans 025–032 are filed under `docs/plans/implemented/`.
+**Last verified:** 2026-12-20
+**Baseline commit:** `bedd3559` (merge of 029) + 030 B1, Q1–Q3, B2 (`37cc3e4a`), B3 (`fdc8c19a`), B4 (`1e0dcfc6`), B5 (`933b03a3`), B6 (`eeb8feec`), B7 (`f2330e0b`), B8 (`d7859b1c`) B9 (`85d4eca0`) and G1 (`f3a08ff4`; no code change), merged as `c6ae2ca9`, + 031 B1–Q3 (`bb04c626`), B2 (`6bc53613`), B3 (`e1efc752`), B4 (`7d4bf8fd`), B5 (`495945e1`), B6 (`246a0c5c`), B7 (`8dfbec6b`) and G1 (queue-committed after it; no `src/` change), merged as `b026a6d0`, + 032 B1–Q2 (`21d0123f`), B2 (`baeccd45`), B3 (`02bfcdd5`), B4 (`061ac20f`), B5 (`9f018410`), B6 (`1e27fb76`) and G1 (queue-committed after it; no `src/` or `tests/` change), + 033 Q1 (`c02569c3`) and B1 (`8f25c5a6`) and B2 (`50aa21a6`) and B3 and B4 (both queue-committed), + 033 O1 (`e92d449a`), C1 (`5863c6e0`) and C2 (queue-committed), + 033 P1, Q2, I1, S1, S2, I2, I3 (`4a9b5703`) and G1 (queue-committed after it), + 034 C1 (`0910397e`), S1 (`595164a4`) and B1 (queue-committed after it). Plans 025–032 are filed under `docs/plans/implemented/`.
 **Fingerprints (sha256, first 12):** `backend/global.json` d0f5d4db736c ·
 `backend/Directory.Build.props` dcd495929003 · `backend/Directory.Packages.props` 70bbcec95f01
 
@@ -47,7 +47,7 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   `EnterInstance` once), `CompanyContextMissingException`, `IOutbox`/`IDisplayKeys` (B5 implemented, see below),
   `AddTcmsTenancy()`, `services.RegisterModule(Assembly)`; `Persistence/`: `TcmsDbContext`, `TcmsMigrator`,
   `MigrationScriptOrder`, `CompanyConnectionInterceptor`, `TcmsConnectionStrings` + `ConnectionStringValidator`,
-  `TcmsModelCacheKeyFactory`. `backend/db/migrations/V1…V15` = the Java Flyway files verbatim.
+  `TcmsModelCacheKeyFactory`. `backend/db/migrations/V1…V15` = the Java Flyway files verbatim; V16 (034 B1) is the first written here.
 - Tenancy B5 (plan D36): references `Tcms.Http` + the ASP.NET shared framework (Http must never reference back).
   `Outbox/` types are in namespace `Tcms.Tenancy` (`Outbox`, `OutboxLedger`, `OutboxDispatcher`,
   `OutboxDispatcherService` hosted, `OutboxOptions` ← `Tcms:Outbox` + `OutboxOptionsValidator` ValidateOnStart,
@@ -602,6 +602,26 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   columns scaffold as `string`. `TcmsModelTests` (Server.UnitTests) pins the host's exact table and filtered-table sets:
   scaffolding a table means editing it. `scaffold.sh` under zsh: pass tables as separate words (`${=var}`), not one string.
 
+## Two project roles (034; between B1 and B4)
+- **The seed is new, the check sites are old.** V16 seeds Manager/Member and 41 keys (`PermissionKeys.All`);
+  84 literals in eight modules still name retired keys until B2/B3. Such a check **throws**
+  `ArgumentException` (`PermissionCatalogueChecks`) and answers **500**, not 403.
+- `Role.ManagerId` / `Role.MemberId` (`…012` / `…013`); harness `RoleIds.Manager` / `.Member`. `// 034: was Viewer`
+  marks tests B2/B3 must decide.
+- `role_assignment` has two more unique indexes, `uq_role_assignment_project_user` / `_team` (one direct grant per
+  grantee per project). `RoleGrantService.DuplicateGrantIndexes` does not list them yet (B4), and the scaffolded
+  `RoleAssignmentConfiguration` does not declare them (no column changed).
+- A test that grants one grantee two project roles on one project now fails on those indexes.
+- A data migration over a forced-RLS table loops `company` and sets `app.current_company` (V13, V15, V16).
+  Prove it on a populated scratch database: `Schema/TwoProjectRolesMigrationTests` (`ScratchDatabase.MigrateTo(n)`).
+  V1 itself seeds one `company` row.
+- Two unit tests pin the script list, both move with each migration: `Tcms.Server.UnitTests` `MigrateVerbTests`
+  (count) and `Tcms.Tenancy.UnitTests` `TcmsMigratorTests` (V1…Vn).
+- `ContractRouteTableTests.AwaitingPlan034` names the five stubbed operations; B4 empties it. Until then two
+  `Tcms.ContractTests` tests are red (a handler per operation; `ProjectBody` lacks `firstManagerId`).
+- `SeedDemoDataTests` (integration) is red until B2; a `~DemoSeed` filter matches only Server.UnitTests' seeding tests.
+- Red on literals until B3/FE1: `PermissionEndpointFilterTests` (3, `suite:manage`), the two SPA-catalogue tests (FE1).
+
 ## Known unknowns
 - Counts "on Java", `BothBackends` and `DotnetOnly` below record gates run before 033 I1 and Q2; there is one target now.
 - `ModuleStructureTests`' undeclared-module example is `Tcms.Unlisted` (032 D27): a module of that name would redden it.
@@ -737,6 +757,7 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   `host.Time` a minute at a time and waiting on a real `PeriodicTimer`; `OutboxFlow.CoalesceAsync` records the event.
 
 ## Session log
+- 2026-12-20 · BUILD (034 B1) · V16 two project roles, seed test, 5 stubbed; halfway stop until B3.
 - 2026-12-19 · GATE (033 G1) · whole set on the renamed tree; one known red (D47); fixed request URLs (invitation tokens, OAuth codes) in logs and spans (D59); 86.3% branches over 234 files.
 - 2026-12-19 · BUILD (033 C2) · contract enum, parameter-binding and error-body rules; `TcmsRefusals` split out of `TcmsApp`; 47 contract, 258 server unit, 134 architecture; D38–D41.
 - 2026-12-19 · BUILD (033 C1) · `Tcms.ContractTests` (convention and pairing rules, route table moved in); no `src/` change; 17 contract, 258 server unit, 134 architecture; D32–D37.

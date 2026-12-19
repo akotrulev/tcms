@@ -33,7 +33,7 @@ public sealed class RollupSeeder(Seed seed, RunProbe probe)
         await seed.CompanyDefaultsAsync(company, cancellationToken);
         await seed.ProjectDefaultsAsync(company, project, cancellationToken);
         var user = await seed.ActiveMemberAsync(company, "rga", "Agreement", cancellationToken);
-        await seed.ProjectGrantAsync(company, RoleIds.TestLead, user, project, cancellationToken);
+        await seed.ProjectGrantAsync(company, RoleIds.Manager, user, project, cancellationToken);
 
         var taggedSuite = await seed.SuiteAsync(company, project, new SuiteRow("TS-1", 1, "Smoke", "APPROVED"), cancellationToken);
         var filedSuite = await seed.SuiteAsync(company, project, new SuiteRow("TS-2", 2, "Checkout", "APPROVED"), cancellationToken);

@@ -231,7 +231,7 @@ public static class RunScheduleFiringTests
         {
             var schedule = await ScheduleAsync("Nightly smoke", "smoke");
             await DueSinceAsync(schedule, TimeSpan.FromMinutes(1));
-            await Seed.ProjectRoleChangedAsync(World.Company, World.Owner, World.Banking, RoleIds.Viewer, Cancellation);
+            await Seed.ProjectRoleChangedAsync(World.Company, World.Owner, World.Banking, RoleIds.Member, Cancellation); // 034: was Viewer — B2/B3 decide
 
             await firing.FireAsync(World.Company, schedule, TargetNow, Cancellation);
 

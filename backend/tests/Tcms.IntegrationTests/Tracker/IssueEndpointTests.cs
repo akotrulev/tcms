@@ -39,8 +39,8 @@ public sealed class IssueEndpointTests : ApiTest
         project = await Seed.TrackerProjectAsync(company, "ISSA", "Issue Project", Cancellation);
         umbra = await Seed.TrackerCompanyAsync(Cancellation);
         umbraProject = await Seed.TrackerProjectAsync(umbra, "ISSU", "Umbra Project", Cancellation);
-        var leadId = await Seed.TrackerMemberAsync(company, "Leonora Lead", RoleIds.TestLead, [project], Cancellation);
-        viewerId = await Seed.TrackerMemberAsync(company, "V. Viewer", RoleIds.Viewer, [project], Cancellation);
+        var leadId = await Seed.TrackerMemberAsync(company, "Leonora Lead", RoleIds.Manager, [project], Cancellation);
+        viewerId = await Seed.TrackerMemberAsync(company, "V. Viewer", RoleIds.Member, [project], Cancellation); // 034: was Viewer — B2/B3 decide
         noGrantId = await Seed.TrackerMemberAsync(company, "N. Grant", Cancellation);
         await Seed.RenameIssueStatusAsync(company, project, "New", "Icebox", Cancellation);
         lead = await IssuedSessionAsync(leadId, company);

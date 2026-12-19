@@ -9,14 +9,13 @@ public sealed class DemoCastTests
     private static readonly Guid Lead = new("00000000-0000-0000-0000-00000000000b");
     private static readonly Guid Engineer = new("00000000-0000-0000-0000-00000000000c");
     private static readonly Guid Tester = new("00000000-0000-0000-0000-00000000000d");
-    private static readonly Guid Viewer = new("00000000-0000-0000-0000-00000000000e");
 
     [Test]
     public void Should_PickEachPersonByRole_When_EverybodyIsOnTheProject()
     {
-        var cast = Cast(("lead@a", Lead), ("engineer@a", Engineer), ("tester@a", Tester), ("viewer@a", Viewer));
+        var cast = Cast(("lead@a", Lead), ("engineer@a", Engineer), ("tester@a", Tester));
 
-        Assert.That(new[] { cast.Lead, cast.Engineer, cast.Tester, cast.Viewer }, Is.EqualTo(new[] { Lead, Engineer, Tester, Viewer }));
+        Assert.That(new[] { cast.Lead, cast.Engineer, cast.Tester }, Is.EqualTo(new[] { Lead, Engineer, Tester }));
     }
 
     [Test]
@@ -24,7 +23,7 @@ public sealed class DemoCastTests
     {
         var cast = Cast();
 
-        Assert.That(new[] { cast.Lead, cast.Engineer, cast.Tester, cast.Viewer }, Is.All.EqualTo(Admin));
+        Assert.That(new[] { cast.Lead, cast.Engineer, cast.Tester }, Is.All.EqualTo(Admin));
     }
 
     [Test]

@@ -18,7 +18,7 @@ public sealed class ImportPreviewWritesNothingTests : ImportFixture
     [SetUp]
     public async Task SeedTheProject()
     {
-        lead = await SeedImportProjectAsync("IMPV", "Import Preview", "Leonora Lead", RoleIds.TestLead);
+        lead = await SeedImportProjectAsync("IMPV", "Import Preview", "Leonora Lead", RoleIds.Manager);
         HoldTheStorefront(SourceIssues);
     }
 

@@ -427,7 +427,7 @@ public static partial class DocPageEndpointTests
         [Test]
         public async Task Should_LeaveOutASiblingProjectsPage_When_Searching()
         {
-            await Seed.ProjectGrantAsync(World.Acme, RoleIds.TestLead, World.Lead.UserId, World.Locked, Cancellation);
+            await Seed.ProjectGrantAsync(World.Acme, RoleIds.Manager, World.Lead.UserId, World.Locked, Cancellation);
             var mine = await Api.DocPages(Lead).CreateAsync(World.Banking, DocPageBodies.Page("Refund policy"), Cancellation);
             await Api.DocPages(Lead).CreateAsync(World.Locked, DocPageBodies.Page("Refund policy"), Cancellation);
 

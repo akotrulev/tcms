@@ -14,7 +14,7 @@ public sealed class AggregateCrossCheckSeeder(Seed seed)
         var acme = await reporting.ProjectAsync("AERC", cancellationToken);
         var lead = await seed.LabelledAccountAsync("aggregate-lead", cancellationToken);
         await seed.MembershipAsync(acme.Company, lead, "Aggregate", MembershipState.Active, cancellationToken);
-        await seed.ProjectGrantAsync(acme.Company, RoleIds.TestLead, lead, acme.Project, cancellationToken);
+        await seed.ProjectGrantAsync(acme.Company, RoleIds.Manager, lead, acme.Project, cancellationToken);
         var billing = await reporting.SuiteAsync(acme, 1, "Billing", cancellationToken);
         var checkout = await reporting.SuiteAsync(acme, 2, "Checkout", cancellationToken);
 

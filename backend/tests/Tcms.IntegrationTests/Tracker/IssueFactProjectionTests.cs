@@ -24,7 +24,7 @@ public sealed class IssueFactProjectionTests : InProcessTest
     {
         company = await Seed.TrackerCompanyAsync(Cancellation);
         project = await Seed.TrackerProjectAsync(company, "FCTA", "Fact Project", Cancellation);
-        var leadId = await Seed.TrackerMemberAsync(company, "Leonora Lead", RoleIds.TestLead, [project], Cancellation);
+        var leadId = await Seed.TrackerMemberAsync(company, "Leonora Lead", RoleIds.Manager, [project], Cancellation);
         lead = await HostSession.ForAsync(Postgres.OwnerConnectionString, leadId, company, Cancellation);
         api = ApiClient.ForHost(App);
     }

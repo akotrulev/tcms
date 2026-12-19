@@ -47,11 +47,11 @@ public sealed class PlanSeeder(Seed seed)
         var viewer = await seed.ActiveMemberAsync(acme, "pl-viewer", "V. Viewer", cancellationToken);
         var noGrant = await seed.ActiveMemberAsync(acme, "pl-nogrant", "N. Grant", cancellationToken);
         var outsider = await seed.ActiveMemberAsync(umbra, "pl-outsider", "O. Outsider", cancellationToken);
-        await seed.ProjectGrantAsync(acme, RoleIds.TestLead, lead, banking, cancellationToken);
-        await seed.ProjectGrantAsync(acme, RoleIds.TestLead, lead, mobile, cancellationToken);
-        await seed.ProjectGrantAsync(acme, RoleIds.TestEngineer, engineer, banking, cancellationToken);
-        await seed.ProjectGrantAsync(acme, RoleIds.Viewer, viewer, banking, cancellationToken);
-        await seed.ProjectGrantAsync(umbra, RoleIds.TestLead, outsider, umbraBanking, cancellationToken);
+        await seed.ProjectGrantAsync(acme, RoleIds.Manager, lead, banking, cancellationToken);
+        await seed.ProjectGrantAsync(acme, RoleIds.Manager, lead, mobile, cancellationToken);
+        await seed.ProjectGrantAsync(acme, RoleIds.Member, engineer, banking, cancellationToken);
+        await seed.ProjectGrantAsync(acme, RoleIds.Member, viewer, banking, cancellationToken); // 034: was Viewer — B2/B3 decide
+        await seed.ProjectGrantAsync(umbra, RoleIds.Manager, outsider, umbraBanking, cancellationToken);
 
         return new PlanWorld(acme, umbra, banking, mobile, umbraBanking, lead, engineer, viewer, noGrant, outsider);
     }

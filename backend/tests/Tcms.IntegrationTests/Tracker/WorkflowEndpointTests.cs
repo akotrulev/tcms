@@ -30,8 +30,8 @@ public sealed class WorkflowEndpointTests : ApiTest
     {
         company = await Seed.TrackerCompanyAsync(Cancellation);
         project = await Seed.TrackerProjectAsync(company, "FLWA", "Flow Project", Cancellation);
-        var leadId = await Seed.TrackerMemberAsync(company, "Leonora Lead", RoleIds.TestLead, [project], Cancellation);
-        var viewerId = await Seed.TrackerMemberAsync(company, "V. Viewer", RoleIds.Viewer, [project], Cancellation);
+        var leadId = await Seed.TrackerMemberAsync(company, "Leonora Lead", RoleIds.Manager, [project], Cancellation);
+        var viewerId = await Seed.TrackerMemberAsync(company, "V. Viewer", RoleIds.Member, [project], Cancellation); // 034: was Viewer — B2/B3 decide
         lead = await IssuedSessionAsync(leadId, company);
         viewer = await IssuedSessionAsync(viewerId, company);
         storyType = await TrackerRows.TypeIdAsync(company, project, "Story", Cancellation);

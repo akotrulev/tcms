@@ -32,8 +32,8 @@ public sealed class ProjectRepoTests : ApiTest
 
         var leadId = await Seed.ActiveMemberAsync(acme, "repos-lead", "L. Lead", Cancellation);
         var devId = await Seed.ActiveMemberAsync(acme, "repos-dev", "D. Developer", Cancellation);
-        await Seed.ProjectGrantAsync(acme, RoleIds.TestLead, leadId, atlas, Cancellation);
-        await Seed.ProjectGrantAsync(acme, RoleIds.TestEngineer, devId, atlas, Cancellation);
+        await Seed.ProjectGrantAsync(acme, RoleIds.Manager, leadId, atlas, Cancellation);
+        await Seed.ProjectGrantAsync(acme, RoleIds.Member, devId, atlas, Cancellation);
 
         lead = await IssuedSessionAsync(leadId, acme);
         dev = await IssuedSessionAsync(devId, acme);

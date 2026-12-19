@@ -48,7 +48,7 @@ public sealed class BillingMoneyBoundaryTests : ApiTest
         await Seed.CompanyGrantAsync(company, RoleIds.Finance, finance, Cancellation);
         var accountManager = await Seed.TrackerMemberAsync(company, "Anna Konto", Cancellation);
         await Seed.CompanyGrantAsync(company, RoleIds.AccountManager, accountManager, Cancellation);
-        var engineer = await Seed.TrackerMemberAsync(company, "Dana Test", RoleIds.TestEngineer, [project], Cancellation);
+        var engineer = await Seed.TrackerMemberAsync(company, "Dana Test", RoleIds.Member, [project], Cancellation);
         client = await Seed.ClientAsync(company, "Acme Retail", "ACTIVE", Cancellation);
         await Seed.AttachClientAsync(company, project, client, Cancellation);
         var issue = await Seed.TimeIssueFactAsync(company, project, new TimeIssueRow("BND-1", "Card capture"), Cancellation);

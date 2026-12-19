@@ -53,8 +53,8 @@ public sealed class ClassificationValueWriteEndpointTests : ApiTest
         var adminId = await Seed.ActiveMemberAsync(acme, "voc-admin", "A. Admin", Cancellation);
         var engineerId = await Seed.ActiveMemberAsync(acme, "voc-engineer", "E. Engineer", Cancellation);
         var noGrantId = await Seed.ActiveMemberAsync(acme, "voc-nogrant", "N. Grant", Cancellation);
-        await Seed.ProjectGrantAsync(acme, RoleIds.TestLead, leadId, banking, Cancellation);
-        await Seed.ProjectGrantAsync(acme, RoleIds.TestEngineer, engineerId, banking, Cancellation);
+        await Seed.ProjectGrantAsync(acme, RoleIds.Manager, leadId, banking, Cancellation);
+        await Seed.ProjectGrantAsync(acme, RoleIds.Member, engineerId, banking, Cancellation);
         await Seed.CompanyGrantAsync(acme, RoleIds.CompanyAdmin, adminId, Cancellation);
 
         featureDimension = await ProjectRows.DimensionIdAsync(acme, banking, "feature", Cancellation);

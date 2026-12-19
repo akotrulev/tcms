@@ -47,7 +47,7 @@ public sealed class UserInvitationEndpointTests : ApiTest
         settledId = await Seed.AccountAsync(settledEmail, "Sam Settled", null, Cancellation);
         await Seed.MembershipAsync(acme, settledId, "S. Settled (Acme)", MembershipState.Active, Cancellation);
         await Seed.CompanyGrantAsync(acme, RoleIds.CompanyAdmin, adminId, Cancellation);
-        await Seed.ProjectGrantAsync(acme, RoleIds.TestLead, leadId, project, Cancellation);
+        await Seed.ProjectGrantAsync(acme, RoleIds.Manager, leadId, project, Cancellation);
         admin = await IssuedSessionAsync(adminId, acme);
         lead = await IssuedSessionAsync(leadId, acme);
         member = await IssuedSessionAsync(memberId, acme);

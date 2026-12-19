@@ -14,10 +14,9 @@ public static class DemoSeedPlan
         "admin@northwind.test",
         "Dana Whitfield",
         [
-            Person.CompanyWide("lead@northwind.test", "Priya Raman", "Test Lead"),
-            new("engineer@northwind.test", "Marco Ferreira", "Test Engineer", ["WEB", "MOB"]),
-            new("tester@northwind.test", "Aiko Tanaka", "Test Engineer", ["WEB"]),
-            new("viewer@northwind.test", "Tom Brennan", "Viewer", ["WEB"]),
+            new("lead@northwind.test", "Priya Raman", DemoRoles.Manager, ["WEB", "MOB", "PAY", "LEG"]),
+            new("engineer@northwind.test", "Marco Ferreira", DemoRoles.Member, ["WEB", "MOB"]),
+            Person.CompanyWide("tester@northwind.test", "Aiko Tanaka", DemoRoles.Member),
         ],
         [
             new("WEB", "Storefront Web", "The customer-facing shop — catalogue, cart, checkout and account.", Depth.Full, false),
@@ -32,7 +31,10 @@ public static class DemoSeedPlan
         "Vertex Health",
         "admin@vertex.test",
         "Ines Duarte",
-        [Person.CompanyWide("lead@vertex.test", "Samir Haddad", "Test Lead")],
+        [
+            new("lead@vertex.test", "Samir Haddad", DemoRoles.Manager, ["EHR"]),
+            new("member@vertex.test", "Noor Aziz", DemoRoles.Member, ["EHR"]),
+        ],
         [new("EHR", "Patient Records", "Clinical record keeping — the regulated half of the product.", Depth.Partial, false)]);
 
     public static readonly IReadOnlyList<CompanySpec> Companies = [Northwind, Vertex];

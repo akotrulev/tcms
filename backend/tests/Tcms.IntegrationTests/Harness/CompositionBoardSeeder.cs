@@ -11,8 +11,8 @@ public sealed class CompositionBoardSeeder(Seed seed, CancellationToken cancella
         var company = await seed.TrackerCompanyAsync(cancellationToken);
         var storefront = await seed.TrackerProjectAsync(company, "ACME", "Acme Storefront", cancellationToken);
         var portal = await seed.TrackerProjectAsync(company, "BERG", "Bergstrom Portal", cancellationToken);
-        var dana = await seed.TrackerMemberAsync(company, "Dana Diaz", RoleIds.TestLead, [storefront, portal], cancellationToken);
-        var mira = await seed.TrackerMemberAsync(company, "Mira Okafor", RoleIds.TestLead, [storefront], cancellationToken);
+        var dana = await seed.TrackerMemberAsync(company, "Dana Diaz", RoleIds.Manager, [storefront, portal], cancellationToken);
+        var mira = await seed.TrackerMemberAsync(company, "Mira Okafor", RoleIds.Manager, [storefront], cancellationToken);
 
         var suite = await seed.SuiteAsync(company, storefront, new SuiteRow("TS-1", 1, "Root", "APPROVED"), cancellationToken);
         var toRun = await seed.WorkCaseAsync(company, storefront, suite, "TC-1", 1, dana, cancellationToken);

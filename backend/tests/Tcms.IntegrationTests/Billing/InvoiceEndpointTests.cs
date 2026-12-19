@@ -39,7 +39,7 @@ public sealed class InvoiceEndpointTests : ApiTest
         portal = await Seed.TrackerProjectAsync(company, "IEP", "Acme Portal", Cancellation);
         admin = await Seed.TrackerMemberAsync(company, "Ada Admin", Cancellation);
         await Seed.CompanyGrantAsync(company, RoleIds.CompanyAdmin, admin, Cancellation);
-        mira = await Seed.TrackerMemberAsync(company, "Mira Sund", RoleIds.TestEngineer, [storefront, portal], Cancellation);
+        mira = await Seed.TrackerMemberAsync(company, "Mira Sund", RoleIds.Member, [storefront, portal], Cancellation);
         acme = await Seed.ClientAsync(company, "Acme Retail", "ACTIVE", Cancellation);
         globex = await Seed.ClientAsync(company, "Globex", "ACTIVE", Cancellation);
         await Seed.AttachClientAsync(company, storefront, acme, Cancellation);

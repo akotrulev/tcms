@@ -56,9 +56,9 @@ public sealed class ProjectConfigurationEndpointTests : ApiTest
         var noGrantId = await Seed.ActiveMemberAsync(acme, "conf-nogrant", "N. Grant", Cancellation);
         var adminId = await Seed.ActiveMemberAsync(acme, "conf-admin", "A. Admin", Cancellation);
         var outsiderId = await Seed.ActiveMemberAsync(umbra, "conf-outsider", "O. Engineer", Cancellation);
-        await Seed.ProjectGrantAsync(acme, RoleIds.TestLead, leadId, acmeBanking, Cancellation);
+        await Seed.ProjectGrantAsync(acme, RoleIds.Manager, leadId, acmeBanking, Cancellation);
         await Seed.CompanyGrantAsync(acme, RoleIds.CompanyAdmin, adminId, Cancellation);
-        await Seed.ProjectGrantAsync(umbra, RoleIds.TestEngineer, outsiderId, umbraBanking, Cancellation);
+        await Seed.ProjectGrantAsync(umbra, RoleIds.Member, outsiderId, umbraBanking, Cancellation);
 
         lead = await IssuedSessionAsync(leadId, acme);
         noGrant = await IssuedSessionAsync(noGrantId, acme);
