@@ -9,11 +9,11 @@ burn, expenses, invoices from draft to issue, and the billing summaries. Every o
 modules own is ported, and with it **the last operation on the `501` stub table**: after this plan the stub count
 is zero.
 
-**Status:** B1 and Q1 landed (2026-12-19): the four module projects, their 17 scaffolded tables, `TcmsDecimal`,
-four unit test projects, and 71 `crm`/`time`/`staffing` acceptance tests that pass on Java and are red on `501` on
-.NET. Next: Q2, then every task one after another. Nothing serves an operation yet. **One test is red on purpose**
-(beyond the acceptance tests waiting for their `B` tasks):
-`ModuleStructureTests.Should_ReportTheModule_When_ItHasNoDeclaration` names `Tcms.Billing` as a module
+**Status:** B1, Q1 and Q2 landed (2026-12-19): the four module projects, their 17 scaffolded tables, `TcmsDecimal`,
+four unit test projects, and 132 acceptance tests (71 `crm`/`time`/`staffing`, 61 `billing`) that pass on Java and are
+red on `501` on .NET. Every acceptance test of this plan now exists. Next: B2, then every task one after another.
+Nothing serves an operation yet. **One test is red on purpose** (beyond the acceptance tests waiting for their `B`
+tasks): `ModuleStructureTests.Should_ReportTheModule_When_ItHasNoDeclaration` names `Tcms.Billing` as a module
 nobody declared (D11), so `dotnet test tests/Tcms.ArchitectureTests`, which CI runs on each push, reports 1 failure
 until the user or G1 resolves it. The Java backend at `1564e33d` and its tests are the specification. No task here
 edits it.
@@ -388,6 +388,19 @@ stub. Reading 2, **chosen**: each of those also calls an operation of the module
 what `time` does with the switch (`201` while on, the Java's sentence under `issueKey` while off, hours kept across
 off and on). No anonymous-`401` case was added: `Auth/EndpointAccessTests` sweeps every operation of the contract.
 
+**D14 — How Q2's port differs from its block and from the Java's shape (Q2, 2026-12-19).** (1) Reading 1: task Q2,
+`BillingTestBase` becomes `Seed` methods, one per insert. Reading 2, **chosen**: `client`, `attach` and `issueFact` are
+Q1's `ClientAsync`, `AttachClientAsync` and `TimeIssueFactAsync` (the same columns), and `wipeBilling` has no port: a
+company per test. (2) Reading 1: the Java calls services and asserts `GateResult`/`Outcome`. Reading 2, **chosen**: over
+HTTP, the status each controller maps them to (403, 404, 400 with `errors`, 409, 201, 204). (3) Reading 1:
+`BillingMoneyBoundaryTest` holds a literal list of 11 paths and two tests of refusals. Reading 2, **chosen** (the
+block: never a hand list): the refused operations are read from the contract's `billing` tag, one case each, and
+`BillingOperationRequests`' keys are compared with the same read, so an added operation fails until it has a request.
+(4) Reading 1: task Q2, the issue year comes from the clock the Java test sets. Reading 2, **chosen**:
+`InvoiceLifecycleTest` sets none and matches `INV-\d{4}-001`, and the port does the same, so no acceptance test pins
+D4's year. `ClientBillingSummaryTest` works in `LocalDate.now()`'s month, ported as the target's clock. (5) The Test
+Engineer's permission case also calls `GET /billing/summary`, so it cannot pass on the stub (D13's rule).
+
 ## Open questions
 
 None.
@@ -539,6 +552,25 @@ Do not run the unfiltered suite.
   `docs/specs/openapi.yaml`, never a hand list.
 - Ledger: each Java test class → `ported`; `BillingTestBase` → `ported` to `Harness/Seed.cs`.
 - **Not in Q2:** making any test green (B5, B6).
+- **As built (2026-12-19):**
+  - Five classes in `tests/Tcms.IntegrationTests/Billing/`, 61 tests: `RateCardEndpointTests` 8, `BudgetBurnTests` 8,
+    `InvoiceLifecycleTests` 14, `ClientBillingSummaryTests` 8, `BillingMoneyBoundaryTests` 23 (17 of them one refusal
+    case per contract operation). The Java has 40 test methods: tests asserting two behaviours are split (D14).
+    6 ledger rows are `ported`; `check.py` passes, total pending 215 → 209.
+  - Gate: `dotnet build` 0 warnings, `dotnet format --verify-no-changes` clean; java
+    `~.Billing.&TestCategory=BothBackends` **61 passed**; .NET `~.Billing.` **61 failed, all on `501`** (read from the
+    TRX; no `NotImplementedException` is reached, and no other assertion fails); Q1's three modules **71 failed, all on
+    `501`**; `~Tenancy|~Schema|~Ops` 188 passed.
+  - Harness names: `Seed.Billing.cs` (`TimesheetPeriodAsync`, `PeriodWithIssueHoursAsync`, `IssueEntryAsync`,
+    `NonIssueEntryAsync`, `ClientContactAsync`), `BillingPeriodRow`, `BillingEntryRow`, `BillingBodies`,
+    `BillingOperationRequests`, typed client `Api.Billing(token)`, `CrmClient.BillingAsync`,
+    `ContractSchemas.OperationsTaggedAsync`, `RoleIds.Finance`.
+  - **Green at B5:** `RateCardEndpointTests`, `BudgetBurnTests` and 12 boundary cases; the other 11 boundary cases,
+    `InvoiceLifecycleTests` and `ClientBillingSummaryTests` at B6.
+  - **Only the `403` is asserted** for `listExpenses`, `recordExpense`, `deleteExpense` and `clearProjectBudget` (the
+    Java tests drive no success there); their `B` task covers them with its own tests.
+  - `tcms_pgdata` and `tcms_tcmsblobs` existed before this run: the stack was taken down **without** `-v`, `.env`
+    removed. The java run leaves its seeded companies in that database.
 
 ### B2 — Clients, contacts, a project's client, and `IClientDirectory`
 
@@ -640,7 +672,8 @@ scripts/dotnet-port/check.py --module crm,time,staffing --strict`. Do not run th
 
 **Stack:** `be` · **Agent:** `be-dotnet`
 **Deliverable:** Q2's `RateCardEndpointTests` and `BudgetBurnTests` pass on .NET, and so do
-`BillingMoneyBoundaryTests`' rate-card, budget and expense cases. B5's 12 operations of §3 are ported and off the
+12 of `BillingMoneyBoundaryTests`' 23 (the 11 refusal cases under `/rate-cards`, `/budgets`,
+`/projects/{projectId}/budget` and `/expenses`, and `Should_ServeTheBurnToATestEngineer_…`). B5's 12 operations of §3 are ported and off the
 stub table (`RateCardEndpoints`, `BudgetEndpoints`, `ExpenseEndpoints`). `ApprovedTimeFacts` and `IssueSubjectFacts`
 read by SQL (D7). `Tcms.Billing.UnitTests` ports `PricingTest`. `Tcms.ArchitectureTests/BillingReadsAndNeverWritesTests`
 holds D6's `billing` rule. §4's B5 span is emitted.
@@ -655,7 +688,9 @@ it runs over, expenses (`ExpenseService`, `ExpenseController`, `Expense`) are th
 `dotnet test tests/Tcms.Billing.UnitTests`, `dotnet test tests/Tcms.ArchitectureTests` (one red, D11), `dotnet test
 tests/Tcms.IntegrationTests --filter
 "FullyQualifiedName~RateCardEndpoint|FullyQualifiedName~BudgetBurn|FullyQualifiedName~BillingMoneyBoundary"`
-(`BillingMoneyBoundary`'s invoice and summary cases still red on `501`), B2–B4's integration filters, the coverage
+(11 `BillingMoneyBoundary` cases stay red on `501` until B6: the six refusal cases on `/billing/summary` and
+`/invoices`, and `Should_SendARequestForEveryBillingOperation_…`, `Should_HoldTimeLogAndNoMoneyKey_…`,
+`Should_RefuseEveryMoneyScreen_…`, `Should_HideEveryAmount_…`, `Should_RefuseTheClientsBilling_…`), B2–B4's integration filters, the coverage
 floor over the files B5 touched, `uv run scripts/dotnet-port/check.py`. Do not run the unfiltered suite.
 
 - Write `BillingReadsAndNeverWritesTests` first (D6); its vacuity guard goes green when `ApprovedTimeFacts.cs` and
@@ -669,6 +704,8 @@ floor over the files B5 touched, `uv run scripts/dotnet-port/check.py`. Do not r
 - The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the
   gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
   wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
+- No acceptance test drives these successfully on either target (only the `403`), so B5 covers them with its own
+  tests: `listExpenses`, `recordExpense`, `deleteExpense`, `clearProjectBudget`, `listBudgets`' `clientId` filter (Q2).
 - **Not in B5:** invoices and the summaries (B6).
 
 ### B6 — Invoices, the client billing summary and the company billing summary
@@ -702,6 +739,8 @@ crm,time,staffing,billing --strict`. Do not run the unfiltered suite.
   as D3. Entries with no rate or not approved are the Java's `ExcludedReason` (`NOT_APPROVED`, `NO_RATE`) buckets.
 - The client billing summary answers an Account Manager with no amounts (019 D-i), and refuses a caller without
   `client:read`.
+- No acceptance test pins D4's year or the `clientId` filter of `GET /invoices` (D14): B6's own tests do.
+  `ClientBillingSummaryTests` seed the month of the target's clock, so "today" comes from `TimeProvider`.
 - The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the
   gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
   wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
@@ -807,63 +846,9 @@ What runs together: nothing. Every task shares one solution and one build tree, 
 | B6 | `be` | `be-dotnet` | B5 | — | ~140k |
 | G1 | `be` | `be-dotnet` | B6 | — | ~115k |
 
-Landed: B1, Q1. Every prompt below is live.
+Landed: B1, Q1, Q2. Every prompt below is live.
 
 ---
-
-### Q2 — Billing, proven against Java (qa-api-dotnet, qa)
-
-````
-Depends on: Q1
-Agent: qa-api-dotnet · Stack: qa
-
-You are `qa-api-dotnet`. Task Q2 of docs/plans/032-dotnet-port-clients-staffing-time-billing.md: port the billing
-integration tests.
-
-Read, in this order:
-1. CLAUDE.md, then docs/agent-context/qa-api-dotnet.md.
-2. The plan: §3 (the test table), §5, D3, D4, D5, task Q2, and "Close-out — every task". Q1's As built (seeds,
-   clients).
-3. docs/specs/openapi.yaml: only the operations under /rate-cards, /budgets, /projects/{projectId}/budget*,
-   /expenses, /invoices, /billing/summary and /clients/{clientId}/billing.
-4. The Java, one at a time: backend/src/test/java/com/tcms/billing/BillingTestBase, RateCardEndpointTest,
-   BudgetBurnTest, InvoiceLifecycleTest, ClientBillingSummaryTest, BillingMoneyBoundaryTest.
-
-Deliverable: the five classes' intent in tests/Tcms.IntegrationTests/Billing/, each citing its Java class;
-BillingTestBase's inserts (BillingTestBase.java:42-215: clients, approved periods, entries, contacts, issue_fact) as
-Harness/Seed.cs methods with the same columns. BothBackends tests pass against Java; on .NET red on
-501/NotImplementedException and nothing else. Ledger: each Java class → `ported`; BillingTestBase → `ported` to
-Harness/Seed.cs.
-
-Traps:
-- Amounts, rates, burn percentages, per-currency rows and invoice numbers (INV-<year>-<seq>) are the Java tests'
-  literals; the issue year comes from the clock the Java test sets, never today's date. Never a pricing formula or
-  rate table in the test.
-- BillingMoneyBoundaryTest derives its paths from the contract's billing-tagged operations: keep it computed from
-  docs/specs/openapi.yaml, never a hand list.
-- Compare parsed numbers, never response text (D2's cost).
-- Q1 wrote no period, entry or contact seed (D13): write them from BillingTestBase's inserts. Seed.ClientAsync,
-  AttachClientAsync and TimeIssueFactAsync exist. A case that could pass on the 501 stub (a catalogue, contract-path or
-  role-key assertion) also calls a billing operation.
-- A test name containing Tenancy, Schema, Ops or Review (any case, e.g. "drops") joins other plans' filters.
-- compose.yaml's project is `tcms` in every checkout: check `docker volume ls` before `up`, and pass `-v` only if no
-  tcms volume existed then, whether or not you created .env.
-
-Gate (own tests): from the repo root `cp -n .env.example .env && docker compose up -d --build`, wait for
-`curl -fsS localhost:8080/actuator/health`; in backend-dotnet/: `dotnet build Tcms.slnx`, `dotnet format Tcms.slnx
---verify-no-changes`; `TCMS_TEST_TARGET=java dotnet test tests/Tcms.IntegrationTests --filter
-"FullyQualifiedName~.Billing.&TestCategory=BothBackends"` (all pass); `dotnet test tests/Tcms.IntegrationTests --filter
-"FullyQualifiedName~.Billing."` (red for the right reason, classified from the TRX); `dotnet test
-tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Crm.|FullyQualifiedName~.Time.|FullyQualifiedName~.Staffing."`
-(unchanged: 71 failed, all on 501); `dotnet test tests/Tcms.IntegrationTests --filter
-"FullyQualifiedName~Tenancy|FullyQualifiedName~Schema|FullyQualifiedName~Ops"` (green); `docker compose down` (`-v`
-only if no tcms volume existed before `up`; delete .env if you created it). Do not run the unfiltered suite.
-
-Not in Q2: making any test green (B5, B6).
-
-Commit: `test(dotnet): billing tests proven on Java (032 Q2)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### B2 — Clients, contacts, a project's client, and IClientDirectory (be-dotnet, be)
 
@@ -1075,7 +1060,9 @@ Read, in this order:
    BillingReadsAndNeverWritesTest.
 
 Deliverable: Q2's RateCardEndpointTests and BudgetBurnTests pass on .NET, and so do BillingMoneyBoundaryTests'
-rate-card, budget and expense cases. GET|POST /rate-cards, GET|PUT|DELETE /rate-cards/{rateCardId}, GET /budgets,
+12 of BillingMoneyBoundaryTests' 23
+cases (the 11 refusal cases under /rate-cards, /budgets, /projects/{projectId}/budget and /expenses, and
+Should_ServeTheBurnToATestEngineer_…). GET|POST /rate-cards, GET|PUT|DELETE /rate-cards/{rateCardId}, GET /budgets,
 PUT|DELETE /projects/{projectId}/budget, GET /projects/{projectId}/budget-burn, GET|POST /expenses, DELETE
 /expenses/{expenseId} are ported and off the stub table (RateCardEndpoints, BudgetEndpoints, ExpenseEndpoints).
 ApprovedTimeFacts and IssueSubjectFacts read by SQL. Tcms.Billing.UnitTests ports PricingTest.
@@ -1096,6 +1083,8 @@ Traps:
 - BudgetBurnView has no amount and no currency member (019 D-h). No amount, rate or currency in any log or span.
 - Tcms.Billing references no module project: clients through IClientDirectory, roles through Tcms.Identity (D7).
 - Over budget: split expenses (ExpenseService, ExpenseController, Expense) into B5b before B6, recorded in Decisions.
+- No acceptance test drives listExpenses, recordExpense, deleteExpense, clearProjectBudget or listBudgets' clientId
+  filter successfully (only the 403): cover them with your own tests.
 - The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the
   gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
   wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
@@ -1104,7 +1093,9 @@ Gate (own tests): from backend-dotnet/, `dotnet build Tcms.slnx`, `dotnet format
 `dotnet test tests/Tcms.Billing.UnitTests`, `dotnet test tests/Tcms.ArchitectureTests` (one red, D11), `dotnet test
 tests/Tcms.IntegrationTests --filter
 "FullyQualifiedName~RateCardEndpoint|FullyQualifiedName~BudgetBurn|FullyQualifiedName~BillingMoneyBoundary"`
-(BillingMoneyBoundary's invoice and summary cases still red on 501), `dotnet test tests/Tcms.IntegrationTests --filter
+(11 BillingMoneyBoundary cases stay red on 501 until B6: the six refusal cases on /billing/summary and /invoices,
+and Should_SendARequestForEveryBillingOperation_…, Should_HoldTimeLogAndNoMoneyKey_…,
+Should_RefuseEveryMoneyScreen_…, Should_HideEveryAmount_…, Should_RefuseTheClientsBilling_…), `dotnet test tests/Tcms.IntegrationTests --filter
 "FullyQualifiedName~.Crm.|FullyQualifiedName~.Time.|FullyQualifiedName~.Staffing."`, the coverage floor over the
 files B5 touched, from the repo root `uv run
 scripts/dotnet-port/check.py`. Do not run the unfiltered suite.
@@ -1156,6 +1147,8 @@ Traps:
   (SortedDictionary, the Java TreeMap's order). Unpriced and unapproved entries are the NOT_APPROVED/NO_RATE buckets.
 - The client billing summary answers an Account Manager with no amounts (019 D-i) and refuses a caller without
   client:read.
+- No acceptance test pins D4's year or GET /invoices' clientId filter (D14): cover both with your own tests.
+  ClientBillingSummaryTests seed the month of the target's clock, so "today" comes from TimeProvider.
 - The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the
   gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
   wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.

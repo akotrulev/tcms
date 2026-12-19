@@ -137,6 +137,8 @@ public sealed class ApiClient : IDisposable
 
     public AllocationClient Allocations(string token) => new(this, token);
 
+    public BillingClient Billing(string token) => new(this, token);
+
     /// <summary>Any method on any path, with <paramref name="token"/> (<c>string.Empty</c> for anonymous).</summary>
     public OperationClient Operations(string token) => new(this, token);
 

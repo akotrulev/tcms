@@ -75,6 +75,27 @@ public static class ContractSchemas
             .ToList();
     }
 
+    /// <summary>
+    /// Every operation of the contract tagged <paramref name="tag"/>, as its upper-cased method and its path (plan 032 Q2): the
+    /// population of a computed check, so an operation added to the contract joins it with no edit here.
+    /// </summary>
+    public static async Task<IReadOnlyList<(string Method, string Path)>> OperationsTaggedAsync(
+        string tag, CancellationToken cancellationToken)
+    {
+        var yaml = await RepositoryFiles.ReadAllTextAsync(RepositoryFiles.Contract, cancellationToken);
+        var stream = new YamlStream();
+        stream.Load(new StringReader(yaml));
+        var root = (YamlMappingNode)stream.Documents[0].RootNode;
+        var paths = (YamlMappingNode)root.Children[new YamlScalarNode("paths")];
+        return (
+            from path in paths.Children
+            from operation in ((YamlMappingNode)path.Value).Children
+            where operation.Value is YamlMappingNode body
+                && body.Children.TryGetValue(new YamlScalarNode("tags"), out var tags)
+                && ((YamlSequenceNode)tags).Children.Cast<YamlScalarNode>().Any(named => named.Value == tag)
+            select (((YamlScalarNode)operation.Key).Value!.ToUpperInvariant(), ((YamlScalarNode)path.Key).Value!)).ToList();
+    }
+
     private static void CollectQueryParameters(YamlMappingNode root, YamlMappingNode owner, HashSet<string> into)
     {
         if (!owner.Children.TryGetValue(new YamlScalarNode("parameters"), out var parameters))

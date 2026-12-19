@@ -2180,13 +2180,13 @@ com.tcms.auth.TokenRateLimiterTest.RetryAfter	auth	ported	Tcms.Auth.UnitTests.To
 com.tcms.auth.TokenRateLimiterTest.Tracking	auth	ported	Tcms.Auth.UnitTests.TokenRateLimiterTests	nested group, same class (026 B3)
 com.tcms.auth.TokenRateLimiterTest.Configuration	auth	ported	Tcms.Auth.UnitTests.RateLimitOptionsValidatorTests	options validation (026 B3)
 com.tcms.auth.TokenRateLimiterTest.MutableClock	auth	dropped		Microsoft.Extensions.Time.Testing.FakeTimeProvider (026 B3)
-com.tcms.billing.BillingMoneyBoundaryTest	billing	pending		
-com.tcms.billing.BillingTestBase	billing	pending		
-com.tcms.billing.BudgetBurnTest	billing	pending		
-com.tcms.billing.ClientBillingSummaryTest	billing	pending		
-com.tcms.billing.InvoiceLifecycleTest	billing	pending		
+com.tcms.billing.BillingMoneyBoundaryTest	billing	ported	Tcms.IntegrationTests.Billing.BillingMoneyBoundaryTests	over HTTP (032 Q2)
+com.tcms.billing.BillingTestBase	billing	ported	Tcms.IntegrationTests.Harness.Seed	Seed.Billing.cs; a company per test replaces the wipe (032 Q2)
+com.tcms.billing.BudgetBurnTest	billing	ported	Tcms.IntegrationTests.Billing.BudgetBurnTests	over HTTP (032 Q2)
+com.tcms.billing.ClientBillingSummaryTest	billing	ported	Tcms.IntegrationTests.Billing.ClientBillingSummaryTests	over HTTP (032 Q2)
+com.tcms.billing.InvoiceLifecycleTest	billing	ported	Tcms.IntegrationTests.Billing.InvoiceLifecycleTests	over HTTP (032 Q2)
 com.tcms.billing.PricingTest	billing	pending		
-com.tcms.billing.RateCardEndpointTest	billing	pending		
+com.tcms.billing.RateCardEndpointTest	billing	ported	Tcms.IntegrationTests.Billing.RateCardEndpointTests	over HTTP (032 Q2)
 com.tcms.config.ConfigConventionTest	config	ported	Tcms.Server.UnitTests.ConfigConventionTests	D4: no secret value in a committed appsettings*.json; the host refuses a missing or residue JWT secret (026 B3)
 com.tcms.config.ConfigConventionTest.StorageRoot	config	pending		
 com.tcms.config.GitObjectNameRuleTest	config	ported	Tcms.Server.UnitTests.GitObjectNameRuleTests	(029 B4)

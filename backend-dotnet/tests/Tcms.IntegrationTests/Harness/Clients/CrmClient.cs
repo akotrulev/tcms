@@ -63,6 +63,9 @@ public sealed class CrmClient(ApiClient api, string token)
     public Task<RestResponse> BillingRawAsync(Guid clientId, CancellationToken cancellationToken) =>
         SendAsync(new RestRequest($"/api/v1/clients/{clientId:D}/billing"), cancellationToken);
 
+    public async Task<ClientBillingSummary> BillingAsync(Guid clientId, CancellationToken cancellationToken) =>
+        Read<ClientBillingSummary>(await BillingRawAsync(clientId, cancellationToken), HttpStatusCode.OK);
+
     private Task<RestResponse> SendAsync(RestRequest request, CancellationToken cancellationToken) =>
         api.ExecuteAsync(
             token.Length > 0 ? request.AddHeader("Authorization", $"Bearer {token}") : request, cancellationToken);
