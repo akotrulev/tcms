@@ -41,6 +41,9 @@ public sealed class TcmsModelTests
             "artifact", "doc_block", "doc_link", "doc_page", "doc_page_version", "doc_space",
             "notification_channel", "notification_delivery", "notification_subscription", "tracker_binding",
             "tracker_identity", "tracker_issue_creation",
+            "board", "board_column", "board_column_status", "import_dropped_field", "import_run", "issue", "issue_comment",
+            "issue_doc_link", "issue_label", "issue_label_assignment", "issue_link", "issue_status", "issue_transition",
+            "issue_type", "issue_watcher", "release", "derived_item_annotation",
         }));
     }
 
@@ -70,6 +73,9 @@ public sealed class TcmsModelTests
             "artifact", "doc_block", "doc_link", "doc_page", "doc_page_version", "doc_space",
             "notification_channel", "notification_delivery", "notification_subscription", "tracker_binding",
             "tracker_identity", "tracker_issue_creation",
+            "board", "board_column", "board_column_status", "import_dropped_field", "import_run", "issue", "issue_comment",
+            "issue_doc_link", "issue_label", "issue_label_assignment", "issue_link", "issue_status", "issue_transition",
+            "issue_type", "issue_watcher", "release", "derived_item_annotation",
         }));
     }
 }

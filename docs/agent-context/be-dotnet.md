@@ -2,7 +2,7 @@
 # be-dotnet — orientation cache
 
 **Last verified:** 2026-12-19
-**Baseline commit:** `67d497e9` + plan 029 G1 (queue-committed after it). Plans 025–029 are filed under `docs/plans/implemented/`; 030 is next.
+**Baseline commit:** `bedd3559` (merge of 029) + 030 B1 (queue-committed after it). Plans 025–029 are filed under `docs/plans/implemented/`; 030 is running.
 **Fingerprints (sha256, first 12):** `backend-dotnet/global.json` d0f5d4db736c ·
 `backend-dotnet/Directory.Build.props` dcd495929003 · `backend-dotnet/Directory.Packages.props` cca94558cdf8
 
@@ -336,6 +336,15 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   **A URL that is a credential must not reach a span:** `OutboundHttp.WebhookHandler()` sets
   `ActivityHeadersPropagator = null` (029 D34); `RemoveAllLoggers()` does not cover tracing.
   MailKit's `SendAsync(message, ct)` needs `using MailKit;`, and its `Timeout` does not bound async reads.
+- Plan 030 B1: `src/Tcms.Tracker` and `src/Tcms.Work` (→ Http, Tenancy, Storage, Identity, Project; neither a leaf),
+  `AddTcmsTracker()` / `AddTcmsWork()` in `TcmsApp` after `AddTcmsIntegration`; not in `ProvisioningVerb`. 16 + 1 scaffolded
+  tables, all `ICompanyOwned`, no behaviour yet; `issue_link` → `VerificationLink`, `derived_item_annotation` →
+  `CardAnnotation`. Only `Issue`, `Board`, `Release` carry a concurrency token. **`board_column_status` and
+  `issue_label_assignment` key on `company_id` first** (`FindAsync` takes all three; the Java id classes have two).
+  Entity names that collide with `Tcms.Http.Contract`: `Board`, `BoardColumn`, `ImportRun`, `Issue`, `IssueComment`,
+  `IssueDocLink`, `Release`, `CardAnnotation` (alias one). Unit tests: `TrackerServices.Build()`, `WorkServices.Build()`
+  (tenancy + the module only). Gate shape for both: 030 D10. `Tcms.ArchitectureTests/NoVelocityAnywhereTests` reads
+  every `src/**/*.cs` and `openapi.yaml` (030 D6).
 - `tools/Tcms.ContractGen` (console); `tools/Tcms.Scaffold` + `tools/scaffold.sh` (B4, below); tests: `Tcms.ContractGen.Tests`, `Tcms.ArchitectureTests`,
   `Tcms.Http.UnitTests`, `Tcms.Server.UnitTests`, `Tcms.Tenancy.UnitTests`, `Tcms.Storage.UnitTests` (B6).
 - `backend-dotnet/port/` and `scripts/dotnet-port/` belong to T1 (`tooling-engineer`).
@@ -501,6 +510,7 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   and check the line count before believing that a search found nothing.
 
 ## Session log
+- 2026-12-19 · BUILD (030 B1) · Tcms.Tracker + Tcms.Work and their unit projects, 17 tables, the no-velocity rule; 116 stubbed; 52 architecture, 23 + 3 unit, 85 schema.
 - 2026-12-19 · GATE (029 G1) · whole set; three reds (two isolation defects fixed in the tests, one known); 88.3% branches over 175 files; 116 stubbed; smoke found 9 spans + 8 metrics; no `src/` change; plan filed.
 - 2026-12-19 · BUILD (029 B6) · notification channels (6 ops), ledger, 3 adapters, 6 notifiers; 116 stubbed; 168 + 332 integration, 208 unit; 90.2% branches.
 - 2026-12-19 · BUILD (029 B5) · artifact register, files, page attachments (10 ops); 122 stubbed; 332 filtered integration, 267 unit; 92.4% branches.

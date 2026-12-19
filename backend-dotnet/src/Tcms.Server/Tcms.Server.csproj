@@ -14,6 +14,8 @@
     <ProjectReference Include="../Tcms.Repository/Tcms.Repository.csproj" />
     <ProjectReference Include="../Tcms.Storage/Tcms.Storage.csproj" />
     <ProjectReference Include="../Tcms.Tenancy/Tcms.Tenancy.csproj" />
+    <ProjectReference Include="../Tcms.Tracker/Tcms.Tracker.csproj" />
+    <ProjectReference Include="../Tcms.Work/Tcms.Work.csproj" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="YamlDotNet" />

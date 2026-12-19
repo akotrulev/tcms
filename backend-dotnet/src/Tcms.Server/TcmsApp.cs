@@ -37,6 +37,8 @@ using Tcms.Repository.Suites;
 using Tcms.Storage;
 using Tcms.Tenancy;
 using Tcms.Tenancy.Persistence;
+using Tcms.Tracker;
+using Tcms.Work;
 
 namespace Tcms.Server;
 
@@ -68,6 +70,8 @@ public static class TcmsApp
         builder.Services.AddTcmsExecution();
         builder.Services.AddTcmsDocumentation();
         builder.Services.AddTcmsIntegration(builder.Configuration);
+        builder.Services.AddTcmsTracker();
+        builder.Services.AddTcmsWork();
         builder.Services.AddTcmsProvisioning();
         builder.Services.AddHealthChecks().AddCheck<DatabaseHealthCheck>(DatabaseHealthCheck.Name);
         builder.Services.Configure<RouteHandlerOptions>(options => options.ThrowOnBadRequest = true);

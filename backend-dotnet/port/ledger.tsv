@@ -1826,13 +1826,13 @@ com.tcms.tracker.DocLinkProjection	tracker	pending
 com.tcms.tracker.DocLinkRefreshOnLinksChanged	tracker	pending		
 com.tcms.tracker.DocLinkService	tracker	pending		
 com.tcms.tracker.EpicStatus	tracker	pending		
-com.tcms.tracker.Issue	tracker	pending		
+com.tcms.tracker.Issue	tracker	scaffolded	Tcms.Tracker.Persistence.Issue	
 com.tcms.tracker.IssueAssignedEvent	tracker	pending		
-com.tcms.tracker.IssueComment	tracker	pending		
+com.tcms.tracker.IssueComment	tracker	scaffolded	Tcms.Tracker.Persistence.IssueComment	
 com.tcms.tracker.IssueCommentInput	tracker	generated	Tcms.Http.Contract.IssueCommentInput	
 com.tcms.tracker.IssueCommentRepository	tracker	pending		
 com.tcms.tracker.IssueController	tracker	pending		
-com.tcms.tracker.IssueDocLink	tracker	pending		
+com.tcms.tracker.IssueDocLink	tracker	scaffolded	Tcms.Tracker.Persistence.IssueDocLink	
 com.tcms.tracker.IssueDocLinkFacts	tracker	pending		
 com.tcms.tracker.IssueDocLinkRepository	tracker	pending		
 com.tcms.tracker.IssueDocLinkView	tracker	pending		
@@ -1857,16 +1857,16 @@ com.tcms.tracker.IssueService.Outcome.Updated	tracker	pending
 com.tcms.tracker.IssueService.Outcome.Deleted	tracker	pending		
 com.tcms.tracker.IssueService.Outcome.HasChildren	tracker	pending		
 com.tcms.tracker.IssueService.Filter	tracker	pending		
-com.tcms.tracker.IssueStatus	tracker	pending		
+com.tcms.tracker.IssueStatus	tracker	scaffolded	Tcms.Tracker.Persistence.IssueStatus	
 com.tcms.tracker.IssueStatusKind	tracker	pending		
 com.tcms.tracker.IssueStatusRepository	tracker	pending		
 com.tcms.tracker.IssueStatusView	tracker	pending		
 com.tcms.tracker.IssueSummaryView	tracker	pending		
-com.tcms.tracker.IssueTransition	tracker	pending		
-com.tcms.tracker.IssueTransitionId	tracker	pending		
+com.tcms.tracker.IssueTransition	tracker	scaffolded	Tcms.Tracker.Persistence.IssueTransition	
+com.tcms.tracker.IssueTransitionId	tracker	dropped		EF composite key
 com.tcms.tracker.IssueTransitionInput	tracker	generated	Tcms.Http.Contract.IssueTransitionInput	
 com.tcms.tracker.IssueTransitionRepository	tracker	pending		
-com.tcms.tracker.IssueType	tracker	pending		
+com.tcms.tracker.IssueType	tracker	scaffolded	Tcms.Tracker.Persistence.IssueType	
 com.tcms.tracker.IssueTypeRepository	tracker	pending		
 com.tcms.tracker.IssueTypeRow	tracker	pending		
 com.tcms.tracker.IssueTypeView	tracker	pending		
@@ -1874,8 +1874,8 @@ com.tcms.tracker.IssueUpdate	tracker	generated	Tcms.Http.Contract.IssueUpdate
 com.tcms.tracker.IssueUpdate.CriterionUpdate	tracker	pending		
 com.tcms.tracker.IssueView	tracker	pending		
 com.tcms.tracker.IssueWatchInput	tracker	pending		
-com.tcms.tracker.IssueWatcher	tracker	pending		
-com.tcms.tracker.IssueWatcherId	tracker	pending		
+com.tcms.tracker.IssueWatcher	tracker	scaffolded	Tcms.Tracker.Persistence.IssueWatcher	
+com.tcms.tracker.IssueWatcherId	tracker	dropped		EF composite key
 com.tcms.tracker.IssueWatcherRepository	tracker	pending		
 com.tcms.tracker.Priority	tracker	pending		
 com.tcms.tracker.StatusRemovalInput	tracker	generated	Tcms.Http.Contract.StatusRemovalInput	
@@ -1910,7 +1910,7 @@ com.tcms.tracker.agent.AgentStoryContextView.Criterion	tracker	generated	Tcms.Ht
 com.tcms.tracker.agent.AgentTaskContextView	tracker	pending		
 com.tcms.tracker.board.BacklogController	tracker	pending		
 com.tcms.tracker.board.BacklogRowView	tracker	pending		
-com.tcms.tracker.board.Board	tracker	pending		
+com.tcms.tracker.board.Board	tracker	scaffolded	Tcms.Tracker.Persistence.Board	
 com.tcms.tracker.board.BoardCardController	tracker	pending		
 com.tcms.tracker.board.BoardCardController.BoardFilters	tracker	pending		
 com.tcms.tracker.board.BoardCardController.BoardFilters.Parsed	tracker	pending		
@@ -1921,11 +1921,11 @@ com.tcms.tracker.board.BoardCardService.BoardReach	tracker	pending
 com.tcms.tracker.board.BoardCardService.BoardScope	tracker	pending		
 com.tcms.tracker.board.BoardCardService.Facts	tracker	pending		
 com.tcms.tracker.board.BoardClaimView	tracker	pending		
-com.tcms.tracker.board.BoardColumn	tracker	pending		
+com.tcms.tracker.board.BoardColumn	tracker	scaffolded	Tcms.Tracker.Persistence.BoardColumn	
 com.tcms.tracker.board.BoardColumnInput	tracker	generated	Tcms.Http.Contract.BoardColumnInput	
 com.tcms.tracker.board.BoardColumnRepository	tracker	pending		
-com.tcms.tracker.board.BoardColumnStatus	tracker	pending		
-com.tcms.tracker.board.BoardColumnStatusId	tracker	pending		
+com.tcms.tracker.board.BoardColumnStatus	tracker	scaffolded	Tcms.Tracker.Persistence.BoardColumnStatus	
+com.tcms.tracker.board.BoardColumnStatusId	tracker	dropped		EF composite key
 com.tcms.tracker.board.BoardColumnStatusRepository	tracker	pending		
 com.tcms.tracker.board.BoardColumnView	tracker	pending		
 com.tcms.tracker.board.BoardConfigController	tracker	pending		
@@ -1953,9 +1953,9 @@ com.tcms.tracker.board.BoardView	tracker	pending
 com.tcms.tracker.board.CardElsewhereView	tracker	pending		
 com.tcms.tracker.board.CardMoveInput	tracker	generated	Tcms.Http.Contract.CardMoveInput	
 com.tcms.tracker.board.CardMoveResultView	tracker	pending		
-com.tcms.tracker.board.IssueLabel	tracker	pending		
-com.tcms.tracker.board.IssueLabelAssignment	tracker	pending		
-com.tcms.tracker.board.IssueLabelAssignmentId	tracker	pending		
+com.tcms.tracker.board.IssueLabel	tracker	scaffolded	Tcms.Tracker.Persistence.IssueLabel	
+com.tcms.tracker.board.IssueLabelAssignment	tracker	scaffolded	Tcms.Tracker.Persistence.IssueLabelAssignment	
+com.tcms.tracker.board.IssueLabelAssignmentId	tracker	dropped		EF composite key
 com.tcms.tracker.board.IssueLabelAssignmentRepository	tracker	pending		
 com.tcms.tracker.board.IssueLabelRepository	tracker	pending		
 com.tcms.tracker.board.IssueLabelsInput	tracker	generated	Tcms.Http.Contract.IssueLabelsInput	
@@ -1990,7 +1990,7 @@ com.tcms.tracker.imports.ImportConnection	tracker	generated	Tcms.Http.Contract.I
 com.tcms.tracker.imports.ImportController	tracker	pending		
 com.tcms.tracker.imports.ImportCounts	tracker	pending		
 com.tcms.tracker.imports.ImportDispatch	tracker	pending		
-com.tcms.tracker.imports.ImportDroppedField	tracker	pending		
+com.tcms.tracker.imports.ImportDroppedField	tracker	scaffolded	Tcms.Tracker.Persistence.ImportDroppedField	
 com.tcms.tracker.imports.ImportDroppedFieldRepository	tracker	pending		
 com.tcms.tracker.imports.ImportHttp	tracker	pending		
 com.tcms.tracker.imports.ImportInput	tracker	generated	Tcms.Http.Contract.ImportInput	
@@ -2003,7 +2003,7 @@ com.tcms.tracker.imports.ImportPreviewView	tracker	pending
 com.tcms.tracker.imports.ImportProperties	tracker	pending		
 com.tcms.tracker.imports.ImportProvider	tracker	pending		
 com.tcms.tracker.imports.ImportReaper	tracker	pending		
-com.tcms.tracker.imports.ImportRun	tracker	pending		
+com.tcms.tracker.imports.ImportRun	tracker	scaffolded	Tcms.Tracker.Persistence.ImportRun	
 com.tcms.tracker.imports.ImportRunRepository	tracker	pending		
 com.tcms.tracker.imports.ImportRunService	tracker	pending		
 com.tcms.tracker.imports.ImportRunService.Outcome	tracker	pending		
@@ -2051,7 +2051,7 @@ com.tcms.tracker.release.ReadinessService.Core	tracker	pending
 com.tcms.tracker.release.ReadinessService.ScopeRow	tracker	pending		
 com.tcms.tracker.release.ReadinessSummaryView	tracker	pending		
 com.tcms.tracker.release.ReadinessView	tracker	pending		
-com.tcms.tracker.release.Release	tracker	pending		
+com.tcms.tracker.release.Release	tracker	scaffolded	Tcms.Tracker.Persistence.Release	
 com.tcms.tracker.release.ReleaseBlockerView	tracker	pending		
 com.tcms.tracker.release.ReleaseController	tracker	pending		
 com.tcms.tracker.release.ReleaseFacts	tracker	pending		
@@ -2081,8 +2081,8 @@ com.tcms.tracker.release.RoadmapService	tracker	pending
 com.tcms.tracker.release.RoadmapService.EpicRow	tracker	pending		
 com.tcms.tracker.release.RoadmapView	tracker	pending		
 com.tcms.tracker.release.VerificationController	tracker	pending		
-com.tcms.tracker.release.VerificationLink	tracker	pending		
-com.tcms.tracker.release.VerificationLinkId	tracker	pending		
+com.tcms.tracker.release.VerificationLink	tracker	scaffolded	Tcms.Tracker.Persistence.VerificationLink	
+com.tcms.tracker.release.VerificationLinkId	tracker	dropped		EF composite key
 com.tcms.tracker.release.VerificationLinkRepository	tracker	pending		
 com.tcms.tracker.release.VerificationService	tracker	pending		
 com.tcms.tracker.release.VerificationService.Outcome	tracker	pending		
@@ -2101,8 +2101,8 @@ com.tcms.work.BoardFacts.QuarantinedCase	work	pending
 com.tcms.work.BoardPeople	work	pending		
 com.tcms.work.BoardService	work	pending		
 com.tcms.work.BoardStatusRef	work	pending		
-com.tcms.work.CardAnnotation	work	pending		
-com.tcms.work.CardAnnotationId	work	pending		
+com.tcms.work.CardAnnotation	work	scaffolded	Tcms.Work.Persistence.CardAnnotation	
+com.tcms.work.CardAnnotationId	work	dropped		EF composite key
 com.tcms.work.CardAnnotationInput	work	generated	Tcms.Http.Contract.CardAnnotationInput	
 com.tcms.work.CardAnnotationRepository	work	pending		
 com.tcms.work.CardAnnotationView	work	pending		
@@ -2121,7 +2121,7 @@ com.tcms.architecture.ArchitectureRules	architecture	ported	Tcms.ArchitectureTes
 com.tcms.architecture.ArchitectureRulesTest	architecture	ported	Tcms.ArchitectureTests.ArchitectureRulesTests	tenancy/storage/api edges -> ReferenceExactlyItsDeclaration; cross-module -> ModuleReferenceTests; provisioning/auth leaves -> BeReferencedOnlyByTheCompositionRoot (integration leaf: 029); packages -> namespace-under-project rule; wall clock -> BannedSymbols.txt; event handler takes a company-scoped event -> IOutboxHandler<TEvent> signature (OutboxMessage carries the company); lock_version @Version -> each module's ScaffoldedMappingTests; importer-never-reaches-integration -> 030 (tracker); not ported, Java-specific: class-set precondition (ArchUnit import), Spring bean simple names, Clock.millis, api record-shape tally (wire shapes are generated into Tcms.Http.Contract), repository-method/bean-method/column reader/column writer/entity-writer tallies (Spring Data and JPA call-graph audits; no .NET counterpart is built here) (026 B1)
 com.tcms.architecture.BillingReadsAndNeverWritesTest	architecture	dropped		its subject is billing: plan 032 ports it with that module and re-files this row (026 §3)
 com.tcms.architecture.ModuleStructureTest	architecture	ported	Tcms.ArchitectureTests.ModuleStructureTests	modules exactly as declared, references within the declaration, declarations within the foundation, no cycle, the composition root wires every module (026 B1)
-com.tcms.architecture.NoVelocityAnywhereTest	architecture	dropped		its subject is the tracker: plan 030 ports it with that module and re-files this row (026 §3)
+com.tcms.architecture.NoVelocityAnywhereTest	architecture	ported	Tcms.ArchitectureTests.NoVelocityAnywhereTests	reads backend-dotnet/src and the contract instead of the Java tree (030 D6)
 com.tcms.architecture.ReportingReadsAndNeverWritesTest	architecture	dropped		its subject is reporting: plan 031 ports it with that module and re-files this row (026 §3)
 com.tcms.architecture.StaffingReadsNoTimeEntryTest	architecture	dropped		its subject is staffing: plan 032 ports it with that module and re-files this row (026 §3)
 com.tcms.architecture.TimeWritesNoIssueFactTest	architecture	dropped		its subject is time: plan 032 ports it with that module and re-files this row (026 §3)

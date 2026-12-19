@@ -1,0 +1,28 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Tcms.Tenancy.Persistence;
+
+namespace Tcms.Tracker.UnitTests;
+
+/// <summary><c>AddTcmsTracker()</c> adds the sixteen <c>tracker</c> tables of plan 030 §1 to <c>TcmsDbContext</c>'s model.</summary>
+[TestFixture]
+public sealed class TrackerRegistrationTests
+{
+    [Test]
+    public async Task Should_MapTheTrackerTables_When_TheModuleIsRegistered()
+    {
+        await using var provider = TrackerServices.Build();
+        await using var scope = provider.CreateAsyncScope();
+
+        var tables = scope.ServiceProvider.GetRequiredService<TcmsDbContext>().Model.GetEntityTypes()
+            .Where(entity => entity.ClrType.Assembly == typeof(TrackerServiceCollectionExtensions).Assembly)
+            .Select(entity => entity.GetTableName());
+
+        Assert.That(tables, Is.EquivalentTo(new[]
+        {
+            "board", "board_column", "board_column_status", "import_dropped_field", "import_run", "issue",
+            "issue_comment", "issue_doc_link", "issue_label", "issue_label_assignment", "issue_link", "issue_status",
+            "issue_transition", "issue_type", "issue_watcher", "release",
+        }));
+    }
+}
