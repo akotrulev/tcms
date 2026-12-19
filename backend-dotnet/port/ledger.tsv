@@ -139,38 +139,38 @@ com.tcms.auth.SsoLoginService.ProviderChoice	auth	ported	Tcms.Auth.Sso.ProviderC
 com.tcms.auth.SsoLoginService.SignedIn	auth	ported	Tcms.Auth.SignedIn	B3's record, reused (026 B4)
 com.tcms.auth.TokenRateLimiter	auth	ported	Tcms.Auth.Limits.TokenRateLimiter	026 B3
 com.tcms.auth.UnauthenticatedLimitProperties	auth	ported	Tcms.Auth.Limits.UnauthenticatedLimitOptions	nested under Tcms:RateLimit:Unauthenticated (026 B3)
-com.tcms.billing.ApprovedTimeFacts	billing	pending		
-com.tcms.billing.ApprovedTimeFacts.ApprovedEntry	billing	pending		
-com.tcms.billing.ApprovedTimeFacts.PersonHours	billing	pending		
-com.tcms.billing.BillingResponses	billing	pending		
+com.tcms.billing.ApprovedTimeFacts	billing	ported	Tcms.Billing.ApprovedTimeFacts	(032 B5)
+com.tcms.billing.ApprovedTimeFacts.ApprovedEntry	billing	ported	Tcms.Billing.ApprovedEntry	(032 B5)
+com.tcms.billing.ApprovedTimeFacts.PersonHours	billing	ported	Tcms.Billing.PersonHours	(032 B5)
+com.tcms.billing.BillingResponses	billing	ported	Tcms.Billing.BillingResults	(032 B5)
 com.tcms.billing.BillingSummaryController	billing	pending		
 com.tcms.billing.BillingSummaryService	billing	pending		
 com.tcms.billing.BillingSummaryService.Draftable	billing	pending		
 com.tcms.billing.BillingSummaryView	billing	pending		
 com.tcms.billing.Budget	billing	scaffolded	Tcms.Billing.Persistence.Budget	
-com.tcms.billing.BudgetBasis	billing	pending		
-com.tcms.billing.BudgetBurnView	billing	pending		
-com.tcms.billing.BudgetController	billing	pending		
-com.tcms.billing.BudgetEdit	billing	pending		
-com.tcms.billing.BudgetRepository	billing	pending		
-com.tcms.billing.BudgetService	billing	pending		
-com.tcms.billing.BudgetView	billing	pending		
-com.tcms.billing.BudgetWriteRequest	billing	pending		
+com.tcms.billing.BudgetBasis	billing	generated	Tcms.Http.Contract.BudgetBasis	
+com.tcms.billing.BudgetBurnView	billing	generated	Tcms.Http.Contract.BudgetBurn	
+com.tcms.billing.BudgetController	billing	ported	Tcms.Billing.BudgetEndpoints	(032 B5)
+com.tcms.billing.BudgetEdit	billing	ported	Tcms.Billing.BudgetEdit	(032 B5)
+com.tcms.billing.BudgetRepository	billing	dropped		(032 B5) its queries are LINQ in BudgetService
+com.tcms.billing.BudgetService	billing	ported	Tcms.Billing.BudgetService	(032 B5) Burn holds the percentage
+com.tcms.billing.BudgetView	billing	generated	Tcms.Http.Contract.Budget	
+com.tcms.billing.BudgetWriteRequest	billing	ported	Tcms.Billing.BudgetBody	(032 B5)
 com.tcms.billing.ClientBillingController	billing	pending		
 com.tcms.billing.ClientBillingRowView	billing	pending		
 com.tcms.billing.ClientBillingService	billing	pending		
 com.tcms.billing.ClientBillingService.Cell	billing	pending		
 com.tcms.billing.ClientBillingSummaryView	billing	pending		
-com.tcms.billing.EntryLabels	billing	pending		
-com.tcms.billing.EntryLabels.Labels	billing	pending		
+com.tcms.billing.EntryLabels	billing	ported	Tcms.Billing.EntryLabels	(032 B5)
+com.tcms.billing.EntryLabels.Labels	billing	ported	Tcms.Billing.Labels	(032 B5)
 com.tcms.billing.ExcludedHoursView	billing	pending		
 com.tcms.billing.ExcludedReason	billing	pending		
 com.tcms.billing.Expense	billing	scaffolded	Tcms.Billing.Persistence.Expense	
-com.tcms.billing.ExpenseController	billing	pending		
-com.tcms.billing.ExpenseRepository	billing	pending		
-com.tcms.billing.ExpenseService	billing	pending		
-com.tcms.billing.ExpenseView	billing	pending		
-com.tcms.billing.ExpenseWriteRequest	billing	pending		
+com.tcms.billing.ExpenseController	billing	ported	Tcms.Billing.ExpenseEndpoints	(032 B5)
+com.tcms.billing.ExpenseRepository	billing	dropped		(032 B5) its queries are LINQ in ExpenseService
+com.tcms.billing.ExpenseService	billing	ported	Tcms.Billing.ExpenseService	(032 B5)
+com.tcms.billing.ExpenseView	billing	generated	Tcms.Http.Contract.Expense	
+com.tcms.billing.ExpenseWriteRequest	billing	ported	Tcms.Billing.ExpenseBody	(032 B5)
 com.tcms.billing.Invoice	billing	scaffolded	Tcms.Billing.Persistence.Invoice	
 com.tcms.billing.InvoiceController	billing	pending		
 com.tcms.billing.InvoiceDetailView	billing	pending		
@@ -189,33 +189,33 @@ com.tcms.billing.InvoiceService.ComposedLine	billing	pending
 com.tcms.billing.InvoiceService.Composition	billing	pending		
 com.tcms.billing.InvoiceStatus	billing	pending		
 com.tcms.billing.InvoiceView	billing	pending		
-com.tcms.billing.IssueSubjectFacts	billing	pending		
-com.tcms.billing.IssueSubjectFacts.Subject	billing	pending		
+com.tcms.billing.IssueSubjectFacts	billing	ported	Tcms.Billing.IssueSubjectFacts	(032 B5)
+com.tcms.billing.IssueSubjectFacts.Subject	billing	ported	Tcms.Billing.IssueSubject	(032 B5)
 com.tcms.billing.Money	billing	generated	Tcms.Http.Contract.Money	
-com.tcms.billing.Outcome	billing	pending		
-com.tcms.billing.Outcome.Invalid	billing	pending		
-com.tcms.billing.Outcome.Missing	billing	pending		
-com.tcms.billing.Outcome.Conflict	billing	pending		
-com.tcms.billing.Outcome.Written	billing	pending		
-com.tcms.billing.Outcome.Removed	billing	pending		
-com.tcms.billing.PersonRoles	billing	pending		
-com.tcms.billing.PersonRoles.Held	billing	pending		
-com.tcms.billing.PricingService	billing	pending		
-com.tcms.billing.PricingService.Priced	billing	pending		
+com.tcms.billing.Outcome	billing	ported	Tcms.Billing.BillingOutcome`1	(032 B5)
+com.tcms.billing.Outcome.Invalid	billing	ported	Tcms.Billing.BillingOutcome`1.Invalid	(032 B5)
+com.tcms.billing.Outcome.Missing	billing	ported	Tcms.Billing.BillingOutcome`1.Missing	(032 B5)
+com.tcms.billing.Outcome.Conflict	billing	ported	Tcms.Billing.BillingOutcome`1.Conflict	(032 B5)
+com.tcms.billing.Outcome.Written	billing	ported	Tcms.Billing.BillingOutcome`1.Written	(032 B5)
+com.tcms.billing.Outcome.Removed	billing	ported	Tcms.Billing.BillingOutcome`1.Removed	(032 B5)
+com.tcms.billing.PersonRoles	billing	ported	Tcms.Billing.PersonRoles	(032 B5) reads IRoleAssignmentRepository.ProjectRolesHeldByAsync
+com.tcms.billing.PersonRoles.Held	billing	ported	Tcms.Billing.HeldRoles	(032 B5)
+com.tcms.billing.PricingService	billing	ported	Tcms.Billing.PricingService	(032 B5)
+com.tcms.billing.PricingService.Priced	billing	ported	Tcms.Billing.Priced	(032 B5)
 com.tcms.billing.RateCard	billing	scaffolded	Tcms.Billing.Persistence.RateCard	
-com.tcms.billing.RateCardController	billing	pending		
+com.tcms.billing.RateCardController	billing	ported	Tcms.Billing.RateCardEndpoints	(032 B5)
 com.tcms.billing.RateCardEntry	billing	scaffolded	Tcms.Billing.Persistence.RateCardEntry	
 com.tcms.billing.RateCardEntryInput	billing	generated	Tcms.Http.Contract.RateCardEntryInput	
-com.tcms.billing.RateCardEntryRepository	billing	pending		
-com.tcms.billing.RateCardEntryView	billing	pending		
-com.tcms.billing.RateCardRepository	billing	pending		
-com.tcms.billing.RateCardScope	billing	pending		
-com.tcms.billing.RateCardService	billing	pending		
-com.tcms.billing.RateCardService.PricedCard	billing	pending		
-com.tcms.billing.RateCardSlotView	billing	pending		
-com.tcms.billing.RateCardView	billing	pending		
-com.tcms.billing.RateCardWriteRequest	billing	pending		
-com.tcms.billing.RoleNames	billing	pending		
+com.tcms.billing.RateCardEntryRepository	billing	dropped		(032 B5) its queries are LINQ in RateCardService
+com.tcms.billing.RateCardEntryView	billing	generated	Tcms.Http.Contract.RateCardEntry	
+com.tcms.billing.RateCardRepository	billing	dropped		(032 B5) its queries are LINQ in RateCardService
+com.tcms.billing.RateCardScope	billing	generated	Tcms.Http.Contract.RateCardScope	
+com.tcms.billing.RateCardService	billing	ported	Tcms.Billing.RateCardService	(032 B5)
+com.tcms.billing.RateCardService.PricedCard	billing	ported	Tcms.Billing.PricedCard	(032 B5)
+com.tcms.billing.RateCardSlotView	billing	generated	Tcms.Http.Contract.RateCardSlot	
+com.tcms.billing.RateCardView	billing	generated	Tcms.Http.Contract.RateCard	
+com.tcms.billing.RateCardWriteRequest	billing	ported	Tcms.Billing.RateCardBody	(032 B5)
+com.tcms.billing.RoleNames	billing	ported	Tcms.Billing.RoleNames	(032 B5)
 com.tcms.crm.Client	crm	scaffolded	Tcms.Crm.Persistence.Client	
 com.tcms.crm.ClientContact	crm	scaffolded	Tcms.Crm.Persistence.ClientContact	
 com.tcms.crm.ClientContactRepository	crm	dropped		(032 B2) its queries are LINQ in ClientService and CrmClientDirectory
@@ -2119,7 +2119,7 @@ com.tcms.MigrateGherkinSourceTest.Version	root	pending
 com.tcms.api.ReleaseSortKeyTest	api	ported	Tcms.Http.UnitTests.ReleaseSortKeyTests	
 com.tcms.architecture.ArchitectureRules	architecture	ported	Tcms.ArchitectureTests.ModuleRules	FOUNDATION_MODULES -> FoundationModules; package-info allowedDependencies -> Declarations; moduleOf has no subject: the project is the module (026 B1)
 com.tcms.architecture.ArchitectureRulesTest	architecture	ported	Tcms.ArchitectureTests.ArchitectureRulesTests	tenancy/storage/api edges -> ReferenceExactlyItsDeclaration; cross-module -> ModuleReferenceTests; provisioning/auth leaves -> BeReferencedOnlyByTheCompositionRoot (integration leaf: 029); packages -> namespace-under-project rule; wall clock -> BannedSymbols.txt; event handler takes a company-scoped event -> IOutboxHandler<TEvent> signature (OutboxMessage carries the company); lock_version @Version -> each module's ScaffoldedMappingTests; importer-never-reaches-integration -> 030 (tracker); not ported, Java-specific: class-set precondition (ArchUnit import), Spring bean simple names, Clock.millis, api record-shape tally (wire shapes are generated into Tcms.Http.Contract), repository-method/bean-method/column reader/column writer/entity-writer tallies (Spring Data and JPA call-graph audits; no .NET counterpart is built here) (026 B1)
-com.tcms.architecture.BillingReadsAndNeverWritesTest	architecture	dropped		its subject is billing: plan 032 ports it with that module and re-files this row (026 §3)
+com.tcms.architecture.BillingReadsAndNeverWritesTest	architecture	ported	Tcms.ArchitectureTests.BillingReadsAndNeverWritesTests	(032 B5) re-filed from dropped with its module (026 §3)
 com.tcms.architecture.ModuleStructureTest	architecture	ported	Tcms.ArchitectureTests.ModuleStructureTests	modules exactly as declared, references within the declaration, declarations within the foundation, no cycle, the composition root wires every module (026 B1)
 com.tcms.architecture.NoVelocityAnywhereTest	architecture	ported	Tcms.ArchitectureTests.NoVelocityAnywhereTests	reads backend-dotnet/src and the contract instead of the Java tree (030 D6)
 com.tcms.architecture.ReportingReadsAndNeverWritesTest	architecture	ported	Tcms.ArchitectureTests.ReportingReadsAndNeverWritesTests	(031 B5)
@@ -2185,7 +2185,7 @@ com.tcms.billing.BillingTestBase	billing	ported	Tcms.IntegrationTests.Harness.Se
 com.tcms.billing.BudgetBurnTest	billing	ported	Tcms.IntegrationTests.Billing.BudgetBurnTests	over HTTP (032 Q2)
 com.tcms.billing.ClientBillingSummaryTest	billing	ported	Tcms.IntegrationTests.Billing.ClientBillingSummaryTests	over HTTP (032 Q2)
 com.tcms.billing.InvoiceLifecycleTest	billing	ported	Tcms.IntegrationTests.Billing.InvoiceLifecycleTests	over HTTP (032 Q2)
-com.tcms.billing.PricingTest	billing	pending		
+com.tcms.billing.PricingTest	billing	ported	Tcms.Billing.UnitTests.PricingTests	(032 B5)
 com.tcms.billing.RateCardEndpointTest	billing	ported	Tcms.IntegrationTests.Billing.RateCardEndpointTests	over HTTP (032 Q2)
 com.tcms.config.ConfigConventionTest	config	ported	Tcms.Server.UnitTests.ConfigConventionTests	D4: no secret value in a committed appsettings*.json; the host refuses a missing or residue JWT secret (026 B3)
 com.tcms.config.ConfigConventionTest.StorageRoot	config	pending		

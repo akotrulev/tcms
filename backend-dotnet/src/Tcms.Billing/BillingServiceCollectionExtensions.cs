@@ -5,10 +5,23 @@ namespace Tcms.Billing;
 
 public static class BillingServiceCollectionExtensions
 {
-    /// <summary>Adds the Java <c>billing</c> module: its seven mappings on <c>TcmsDbContext</c>'s model.</summary>
+    /// <summary>
+    /// Adds the Java <c>billing</c> module: its seven mappings on <c>TcmsDbContext</c>'s model and its services. The
+    /// <c>IProjectAccess</c>, <c>IPeopleDirectory</c> and <c>IRoleAssignmentRepository</c> it consumes are <c>Tcms.Identity</c>'s,
+    /// the <c>IClientDirectory</c> <c>Tcms.Crm</c>'s.
+    /// </summary>
     public static IServiceCollection AddTcmsBilling(this IServiceCollection services)
     {
         services.RegisterModule(typeof(BillingServiceCollectionExtensions).Assembly);
+        services.AddScoped<ProjectScope>();
+        services.AddScoped<ApprovedTimeFacts>();
+        services.AddScoped<IssueSubjectFacts>();
+        services.AddScoped<RoleNames>();
+        services.AddScoped<PersonRoles>();
+        services.AddScoped<EntryLabels>();
+        services.AddScoped<RateCardService>();
+        services.AddScoped<BudgetService>();
+        services.AddScoped<ExpenseService>();
         return services;
     }
 }

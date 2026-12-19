@@ -11,5 +11,6 @@
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="Tcms.Billing.UnitTests" />
+    <InternalsVisibleTo Include="Tcms.IntegrationTests" />
   </ItemGroup>
 </Project>

@@ -9,13 +9,14 @@ burn, expenses, invoices from draft to issue, and the billing summaries. Every o
 modules own is ported, and with it **the last operation on the `501` stub table**: after this plan the stub count
 is zero.
 
-**Status:** B1, Q1, Q2, B2, B3 and B4 landed (2026-12-19): the four module projects, their 17 scaffolded tables,
-`TcmsDecimal`, four unit test projects, 132 acceptance tests proven on Java, and the `crm`, `time` and `staffing`
-modules: their 37 operations are served, `IClientDirectory` is real, and 19 operations are left on the stub table, all
-`billing`'s. Next: B5, then every task one after another. Unverified: the spans `crm.client.create`, `time.entry.log`,
-`time.timesheet.decide`, `staffing.allocation.write` and `staffing.capacity.read`, the two `tcms.time.*` metrics and
+**Status:** B1, Q1, Q2, B2, B3, B4 and B5 landed (2026-12-19): the four module projects, their 17 scaffolded tables,
+`TcmsDecimal`, four unit test projects, 132 acceptance tests proven on Java, the `crm`, `time` and `staffing` modules,
+and the first half of `billing` (rate cards, the pricing ladder, budgets and their burn, expenses): 49 operations are
+served, `IClientDirectory` is real, and 7 operations are left on the stub table, the invoices and the two summaries.
+Next: B6, then G1. Unverified: the spans `crm.client.create`, `time.entry.log`, `time.timesheet.decide`,
+`staffing.allocation.write`, `staffing.capacity.read` and `billing.budget.burn`, the two `tcms.time.*` metrics and
 `tcms.staffing.allocation.conflicts` have not been seen in a telemetry stack (G1). **Red on purpose**, beyond the
-acceptance tests waiting for their `B` tasks:
+acceptance tests waiting for B6:
 `ModuleStructureTests.Should_ReportTheModule_When_ItHasNoDeclaration` names `Tcms.Billing` as a module nobody declared
 (D11), so `dotnet test tests/Tcms.ArchitectureTests`, which CI runs on each push, reports 1 failure until the user or
 G1 resolves it. The Java backend at `1564e33d` and its tests are the specification. No task here edits it.
@@ -437,6 +438,28 @@ two `PUT`s are locked per person, and the skill race answers the `409` the seque
 name. A lost `lock_version` is a `409` (D16). (3) Left as the Java: overlapping absences are accepted (capacity caps a
 day at whole), and a removed member's absence can still be deleted.
 
+**D19 — A figure the column cannot hold is a 400 (B5, 2026-12-19).** Reading 1: the Java validates only the sign, so a
+rate over `9999999999.99`, a budget or an expense over `999999999999.99`, and a budget or an expense that rounds to
+`0.00` each break the column or its check and answer `500`. Reading 2, **chosen**: each is a field error on the field
+the Java already uses (`entries`, `amount`); the zero cases answer the Java's own zero sentence. A figure is rounded
+HALF_UP to two places before it is stored.
+
+**D20 — Where the billing writes race, .NET does not answer as the Java does (B5, 2026-12-19).** (1) Reading 1: port the
+Java's find-then-insert of a budget, so two first `PUT …/budget` calls break `uq_budget_project` and one answers `500`.
+Reading 2, **chosen**: the write takes `pg_advisory_xact_lock` per project before it reads, as D18's writers do.
+(2) Two concurrent creates of one client's rate card: the loser answers the sequential repeat's `409`, by the name
+`uq_rate_card_client`. (3) A lost `lock_version` on a card or a budget is a `409` (D16). (4) Left as the Java, and a
+follow-up for the user or 033: a rate card entry naming a person or role id that does not exist breaks its foreign key
+and answers `500`; one naming the account id of somebody outside the company is stored, and the card then shows that
+account's name, to a caller who already knows the id and holds `ratecard:manage`.
+
+**D21 — The budget writes ask the company key and then whether the project exists, with no view gate (B5,
+2026-12-19).** Reading 1: task B5's prompt, the `/projects/{projectId}/budget*` routes gate through a billing
+`ProjectScope`, which in D10's other modules answers `404` to a caller who cannot see the project. Reading 2,
+**chosen**: the burn does that (`project:read`); `PUT` and `DELETE` go through `ProjectScope.CompanyWideGateAsync`
+(`billing:budget`, then existence), because the Java does and Finance, who sets budgets, holds no grant on the
+project. `GET /budgets` is ordered by project name, then id, where the Java's order is unspecified.
+
 ## Open questions
 
 None.
@@ -805,6 +828,22 @@ floor over the files B5 touched, `uv run scripts/dotnet-port/check.py`. Do not r
 - No acceptance test drives these successfully on either target (only the `403`), so B5 covers them with its own
   tests: `listExpenses`, `recordExpense`, `deleteExpense`, `clearProjectBudget`, `listBudgets`' `clientId` filter (Q2).
 - **Not in B5:** invoices and the summaries (B6).
+- **As built (2026-12-19):** not split; expenses are in. `src/Tcms.Billing/` holds `RateCardEndpoints`,
+  `BudgetEndpoints`, `ExpenseEndpoints`, `RateCardService` (`CardsForAsync`), `BudgetService`, `ExpenseService`,
+  `ApprovedTimeFacts` (all four statements; `DraftableOnAsync` and `UnapprovedOnAsync` have no caller until B6 and are
+  tested directly), `IssueSubjectFacts`, `PricingService.RateFor`, `PersonRoles`/`HeldRoles`, `RoleNames`,
+  `EntryLabels`, `Burn`, `Money`, `ColumnValues`, `BillingOutcome<T>`, `BillingResults`, `BillingQuery`,
+  `BillingTelemetry`, the request bodies and edits, and four `Persistence/*.Behaviour.cs`. `Tcms.Identity` gained
+  `HeldProjectRole` and `IRoleAssignmentRepository.ProjectRolesHeldByAsync` (its two existing role queries, no new
+  SQL). Divergences: D19, D20, D21. Tests: `PricingTests` and the other unit fixtures (`Tcms.Billing.UnitTests`, 96
+  green), `BillingReadsAndNeverWritesTests` (18 green), and in `Tcms.IntegrationTests/Billing/` `BillingEndpointTests`
+  (`BothBackends`), `BillingRaceTests`, `BillingFactsTests` and `BillingTelemetryTests` (`DotnetOnly`). Gate: build 0
+  warnings, format clean; `RateCardEndpoint|BudgetBurn|BillingMoneyBoundary` 28 green and the 11 named cases red;
+  `Crm|Time|Staffing` 189 green, 1 red (B6's `Should_ServeBillingOnItsOwnPathAlone_…`); `ArchitectureTests` 133 green,
+  1 red (D11); every unit project green; `check.py` ok, and `--module billing --strict` names 25 rows, all B6's;
+  branch coverage over the touched files 91.5% (271/296). Beyond the gate, `TCMS_TEST_TARGET=java` over
+  `FullyQualifiedName~.Billing.&TestCategory=BothBackends` passed 85 of 85. Unverified: `billing.budget.burn` in a
+  telemetry stack (G1).
 
 ### B6 — Invoices, the client billing summary and the company billing summary
 
@@ -944,90 +983,9 @@ What runs together: nothing. Every task shares one solution and one build tree, 
 | B6 | `be` | `be-dotnet` | B5 | — | ~140k |
 | G1 | `be` | `be-dotnet` | B6 | — | ~115k |
 
-Landed: B1, Q1, Q2, B2, B3, B4. Every prompt below is live.
+Landed: B1, Q1, Q2, B2, B3, B4, B5. Every prompt below is live.
 
 ---
-
-### B5 — Rate cards, pricing, budgets and burn, and expenses (be-dotnet, be)
-
-````
-Depends on: B4
-Agent: be-dotnet · Stack: be
-
-You are `be-dotnet`. Task B5 of docs/plans/032-dotnet-port-clients-staffing-time-billing.md: the first half of
-billing — rate cards, the pricing ladder, budgets and their burn, expenses — and the billing boundary rule.
-
-Read, in this order:
-1. CLAUDE.md, then docs/agent-context/be-dotnet.md.
-2. .claude/rules/be-dotnet/dotnet-persistence.md.
-3. The plan: §3 (operations, ports and crossings), §4 (B5's span), §5, D2, D3, D5, D6, D7, D9, D10, D11, task B5,
-   and "Close-out — every task". B1's, B2's (IClientDirectory) and B4's As built.
-4. Q2's RateCardEndpointTests, BudgetBurnTests, BillingMoneyBoundaryTests.
-5. backend-dotnet/port/queries.tsv rows for module `billing`.
-6. The Java, as you port each: backend/src/main/java/com/tcms/billing/RateCardService, PricingService,
-   BudgetService, ExpenseService, ApprovedTimeFacts, IssueSubjectFacts, PersonRoles, RoleNames, EntryLabels,
-   BillingResponses, Outcome, Money, RateCard, RateCardEntry, Budget, Expense, RateCardScope, BudgetBasis,
-   RateCardController, BudgetController, ExpenseController, their repositories and records, package-info.java; the
-   unit test backend/src/test/java/com/tcms/billing/PricingTest; backend/src/test/java/com/tcms/architecture/
-   BillingReadsAndNeverWritesTest.
-
-Deliverable: Q2's RateCardEndpointTests and BudgetBurnTests pass on .NET, and so do BillingMoneyBoundaryTests'
-12 of BillingMoneyBoundaryTests' 23
-cases (the 11 refusal cases under /rate-cards, /budgets, /projects/{projectId}/budget and /expenses, and
-Should_ServeTheBurnToATestEngineer_…). GET|POST /rate-cards, GET|PUT|DELETE /rate-cards/{rateCardId}, GET /budgets,
-PUT|DELETE /projects/{projectId}/budget, GET /projects/{projectId}/budget-burn, GET|POST /expenses, DELETE
-/expenses/{expenseId} are ported and off the stub table (RateCardEndpoints, BudgetEndpoints, ExpenseEndpoints).
-ApprovedTimeFacts and IssueSubjectFacts read by SQL. Tcms.Billing.UnitTests ports PricingTest.
-Tcms.ArchitectureTests/BillingReadsAndNeverWritesTests holds D6's billing rule. Span billing.budget.burn.
-
-Traps:
-- Write BillingReadsAndNeverWritesTests first (D6): time_entry and timesheet_period only in ApprovedTimeFacts.cs,
-  issue_fact only in IssueSubjectFacts.cs, issue_time_rollup in no file, none written; the guard requires the first
-  three named by exactly their owner; word boundaries (time_entry_id is not time_entry); corpus floor > 20 files.
-- PricingService.rateFor is internal, visible to Tcms.Billing.UnitTests; the ladder is D5's (person, else the
-  highest held role with ties by id, else all roles; most recent effectiveFrom, then highest rate).
-- Currency is D3's regex with the Java's field-error sentences; MONEY budgets need one, HOURS budgets refuse one
-  (BudgetService.java:430-453). Burn percent at one place HALF_UP; a MONEY budget in another currency than its card
-  has no percent (BudgetService.java:379-394).
-- The /projects/{projectId}/budget* routes gate through a billing ProjectScope over IProjectAccess (D10). A
-  (decimal) cast is refused by DecimalCastTests (D9); TcmsDecimal.FromDouble throws past decimal's range, so check a
-  request's limits first. Re-file the dropped BillingReadsAndNeverWritesTest ledger row as ported.
-- BudgetBurnView has no amount and no currency member (019 D-h). No amount, rate or currency in any log or span.
-- Tcms.Billing references no module project: clients through IClientDirectory, roles through Tcms.Identity (D7).
-- Over budget: split expenses (ExpenseService, ExpenseController, Expense) into B5b before B6, recorded in Decisions.
-- No acceptance test drives listExpenses, recordExpense, deleteExpense, clearProjectBudget or listBudgets' clientId
-  filter successfully (only the 403): cover them with your own tests.
-- Gate a route with no {projectId} in its service (IProjectAccess.CanDoInCompanyAsync and the Java's 403 sentence), not
-  RequirePermission (D15), as Tcms.Crm/ClientService does; a lost lock_version is ProblemResults.Stale, 409 (D16).
-- IClientDirectory is real since B2 (ActiveClientsAsync, NamesOfAsync; Tcms.Crm answers it). A unit host that
-  calls AddTcmsProject() substitutes it.
-- Tcms.Staffing (B4) is the newest module: StaffingOutcome/StaffingResults, ProjectScope, StaffingLocks (B4 locked
-  its check-then-write paths, D18: decide the same for the budget upsert), TimeFacts for a facts read over an array.
-- A test's ActivityListener matches the source by name ("Tcms.Billing"): reading BillingTelemetry.Source inside
-  ShouldListenTo runs during the class's own initialiser and every later request answers 500.
-- Tcms.Time/IssueFacts.cs (B3) is the shape for IssueSubjectFacts: SQL text kept, quoted column aliases, an array passed
-  as (object)array. The source rule matches the table name in any non-comment text, string literals included.
-- The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the
-  gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
-  wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
-
-Gate (own tests): from backend-dotnet/, `dotnet build Tcms.slnx`, `dotnet format Tcms.slnx --verify-no-changes`,
-`dotnet test tests/Tcms.Billing.UnitTests`, `dotnet test tests/Tcms.ArchitectureTests` (one red, D11), `dotnet test
-tests/Tcms.IntegrationTests --filter
-"FullyQualifiedName~RateCardEndpoint|FullyQualifiedName~BudgetBurn|FullyQualifiedName~BillingMoneyBoundary"`
-(11 BillingMoneyBoundary cases stay red on 501 until B6: the six refusal cases on /billing/summary and /invoices,
-and Should_SendARequestForEveryBillingOperation_…, Should_HoldTimeLogAndNoMoneyKey_…,
-Should_RefuseEveryMoneyScreen_…, Should_HideEveryAmount_…, Should_RefuseTheClientsBilling_…), `dotnet test tests/Tcms.IntegrationTests --filter
-"FullyQualifiedName~.Crm.|FullyQualifiedName~.Time.|FullyQualifiedName~.Staffing."` (red only for the one B6 case),
-the coverage floor over the
-files B5 touched, from the repo root `uv run
-scripts/dotnet-port/check.py`. Do not run the unfiltered suite.
-
-Not in B5: invoices and the summaries (B6).
-
-Commit: `feat(dotnet): rate cards, pricing, budgets, expenses (032 B5)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### B6 — Invoices, the client billing summary and the company billing summary (be-dotnet, be)
 
@@ -1075,6 +1033,14 @@ Traps:
 - Gate a route with no {projectId} in its service (IProjectAccess.CanDoInCompanyAsync and the Java's 403 sentence), not
   RequirePermission (D15), as Tcms.Crm/ClientService does; a lost lock_version is ProblemResults.Stale, 409 (D16).
 - IClientDirectory.ContactsOfAsync (B2) answers the contract's ClientContact, by name.
+- B5 left these in Tcms.Billing, ported and tested: ApprovedTimeFacts.DraftableOnAsync / UnapprovedOnAsync,
+  IssueSubjectFacts.ByIdsAsync, PricingService.RateFor(entries, held, person, project, day) → Priced?,
+  PersonRoles.HeldByAsync, EntryLabels.ForAsync(entries) → Labels.Of(scope, person, role),
+  RateCardService.CardsForAsync(clientIds) (the Java's cardFor, batched and ungated), Money, BillingOutcome<T> with
+  BillingResults.Answer, BillingQuery.TryDate/TryId, ColumnValues. Map no rule twice.
+- The issue response carries the touched budgets (InvoiceService.java:704, budgets.viewsFor): BudgetService builds them
+  in its private ViewsAsync(projects, budgetsByProject); give it an ungated by-id entry and reuse it.
+- A writer that reads before it writes takes a BillingLocks key or maps its unique violation (D20).
 - The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the
   gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
   wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
