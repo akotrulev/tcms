@@ -1,6 +1,8 @@
 using Microsoft.EntityFrameworkCore;
+using Tcms.Project;
 using Tcms.Tenancy.Persistence;
 using IssueRow = Tcms.Tracker.Persistence.Issue;
+using SettingsEntity = Tcms.Project.Persistence.ProjectSettings;
 
 namespace Tcms.Tracker.Issues;
 
@@ -12,6 +14,19 @@ internal static class IssueQueries
 {
     /// <summary>The issues not soft-deleted.</summary>
     public static IQueryable<IssueRow> LiveIssues(this TcmsDbContext db) => db.Set<IssueRow>().Where(issue => issue.DeletedAt == null);
+
+    /// <summary>The live issue a key names in the caller's company, tracked, or null. Says nothing about reach.</summary>
+    public static Task<IssueRow?> LiveByKeyAsync(this TcmsDbContext db, string key, CancellationToken cancellationToken) =>
+        db.LiveIssues().SingleOrDefaultAsync(issue => issue.IssueKey == key, cancellationToken);
+
+    /// <summary>The review settings in force for one project: its row, else the defaults. Ungated.</summary>
+    public static async Task<ReviewSettings> ReviewSettingsAsync(
+        this TcmsDbContext db, Guid projectId, CancellationToken cancellationToken)
+    {
+        var stored = await db.Set<SettingsEntity>().AsNoTracking()
+            .SingleOrDefaultAsync(row => row.ProjectId == projectId, cancellationToken);
+        return stored?.ToSettings() ?? SettingsEntity.Defaults;
+    }
 
     /// <summary>Which of <paramref name="keys"/> this company owns. Soft-deleted issues count: <c>uq_issue_key</c> still holds theirs.</summary>
     public static async Task<IReadOnlyList<string>> ExistingKeysAsync(

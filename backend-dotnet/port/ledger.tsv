@@ -1811,37 +1811,37 @@ com.tcms.time.TimesheetService.Outcome.Decided	time	pending
 com.tcms.time.TimesheetState	time	pending		
 com.tcms.tracker.AcceptanceCriteria	tracker	ported	Tcms.Tracker.Issues.CriteriaColumn	(030 B2)
 com.tcms.tracker.AcceptanceCriterion	tracker	generated	Tcms.Http.Contract.AcceptanceCriteria	(030 B2)
-com.tcms.tracker.CommentController	tracker	pending		
-com.tcms.tracker.CommentService	tracker	pending		
-com.tcms.tracker.CommentService.Outcome	tracker	pending		
-com.tcms.tracker.CommentService.Outcome.Invalid	tracker	pending		
-com.tcms.tracker.CommentService.Outcome.Created	tracker	pending		
-com.tcms.tracker.CommentView	tracker	pending		
+com.tcms.tracker.CommentController	tracker	ported	Tcms.Tracker.Comments.CommentEndpoints	(030 B3)
+com.tcms.tracker.CommentService	tracker	ported	Tcms.Tracker.Comments.CommentService	(030 B3)
+com.tcms.tracker.CommentService.Outcome	tracker	ported	Tcms.Tracker.Comments.CommentWrite	the gate is TrackerGate (030 B3)
+com.tcms.tracker.CommentService.Outcome.Invalid	tracker	ported	Tcms.Tracker.Comments.CommentWrite.Invalid	(030 B3)
+com.tcms.tracker.CommentService.Outcome.Created	tracker	ported	Tcms.Tracker.Comments.CommentWrite.Created	(030 B3)
+com.tcms.tracker.CommentView	tracker	generated	Tcms.Http.Contract.IssueComment	(030 B3)
 com.tcms.tracker.Completion	tracker	ported	Tcms.Tracker.Issues.Completion	(030 B2)
 com.tcms.tracker.Completion.Basis	tracker	generated	Tcms.Http.Contract.IssueCompletionBasis	(030 B2)
 com.tcms.tracker.CompletionView	tracker	generated	Tcms.Http.Contract.IssueCompletion	(030 B2)
 com.tcms.tracker.CountedIssue	tracker	ported	Tcms.Tracker.Issues.CountedIssue	(030 B2)
-com.tcms.tracker.DocLinkController	tracker	pending		
-com.tcms.tracker.DocLinkProjection	tracker	pending		
-com.tcms.tracker.DocLinkRefreshOnLinksChanged	tracker	pending		
-com.tcms.tracker.DocLinkService	tracker	pending		
+com.tcms.tracker.DocLinkController	tracker	ported	Tcms.Tracker.DocLinks.DocLinkEndpoints	(030 B3)
+com.tcms.tracker.DocLinkProjection	tracker	ported	Tcms.Tracker.DocLinks.DocLinkProjection	(030 B3)
+com.tcms.tracker.DocLinkRefreshOnLinksChanged	tracker	ported	Tcms.Tracker.DocLinks.DocLinkRefreshOnLinksChanged	(030 B3)
+com.tcms.tracker.DocLinkService	tracker	ported	Tcms.Tracker.DocLinks.DocLinkService	(030 B3)
 com.tcms.tracker.EpicStatus	tracker	ported	Tcms.Tracker.Issues.EpicStatus	(030 B2)
 com.tcms.tracker.Issue	tracker	scaffolded	Tcms.Tracker.Persistence.Issue	
 com.tcms.tracker.IssueAssignedEvent	tracker	ported	Tcms.Tracker.Issues.IssueAssignedEvent	(030 B2)
 com.tcms.tracker.IssueComment	tracker	scaffolded	Tcms.Tracker.Persistence.IssueComment	
 com.tcms.tracker.IssueCommentInput	tracker	generated	Tcms.Http.Contract.IssueCommentInput	
-com.tcms.tracker.IssueCommentRepository	tracker	pending		
+com.tcms.tracker.IssueCommentRepository	tracker	dropped		(030 B3) the DbSet
 com.tcms.tracker.IssueController	tracker	ported	Tcms.Tracker.Issues.IssueEndpoints	(030 B2)
 com.tcms.tracker.IssueDocLink	tracker	scaffolded	Tcms.Tracker.Persistence.IssueDocLink	
-com.tcms.tracker.IssueDocLinkFacts	tracker	pending		
-com.tcms.tracker.IssueDocLinkRepository	tracker	pending		
-com.tcms.tracker.IssueDocLinkView	tracker	pending		
+com.tcms.tracker.IssueDocLinkFacts	tracker	ported	Tcms.Tracker.DocLinks.DocLinkProjection	its native SQL, in the projection (030 B3)
+com.tcms.tracker.IssueDocLinkRepository	tracker	dropped		(030 B3) the DbSet
+com.tcms.tracker.IssueDocLinkView	tracker	generated	Tcms.Http.Contract.IssueDocLink	(030 B3)
 com.tcms.tracker.IssueEdit	tracker	ported	Tcms.Tracker.Issues.IssueEdit	(030 B2)
 com.tcms.tracker.IssueEdit.Outcome	tracker	ported	Tcms.Tracker.Issues.IssueEdit.Outcome	(030 B2)
 com.tcms.tracker.IssueEdit.Outcome.Invalid	tracker	ported	Tcms.Tracker.Issues.IssueEdit.Outcome.Invalid	(030 B2)
 com.tcms.tracker.IssueEdit.Outcome.Valid	tracker	ported	Tcms.Tracker.Issues.IssueEdit.Outcome.Valid	(030 B2)
-com.tcms.tracker.IssueFactOnIssuesChanged	tracker	pending		
-com.tcms.tracker.IssueFactProjection	tracker	pending		
+com.tcms.tracker.IssueFactOnIssuesChanged	tracker	ported	Tcms.Tracker.Facts.IssueFactOnIssuesChanged	(030 B3)
+com.tcms.tracker.IssueFactProjection	tracker	ported	Tcms.Tracker.Facts.IssueFactProjection	(030 B3)
 com.tcms.tracker.IssueInput	tracker	generated	Tcms.Http.Contract.IssueInput	
 com.tcms.tracker.IssueLevel	tracker	generated	Tcms.Http.Contract.IssueLevel	(030 B2)
 com.tcms.tracker.IssueRepository	tracker	dropped		(030 B2) its queries are LINQ in IssueQueries
@@ -1865,7 +1865,7 @@ com.tcms.tracker.IssueSummaryView	tracker	generated	Tcms.Http.Contract.IssueSumm
 com.tcms.tracker.IssueTransition	tracker	scaffolded	Tcms.Tracker.Persistence.IssueTransition	
 com.tcms.tracker.IssueTransitionId	tracker	dropped		EF composite key
 com.tcms.tracker.IssueTransitionInput	tracker	generated	Tcms.Http.Contract.IssueTransitionInput	
-com.tcms.tracker.IssueTransitionRepository	tracker	pending		
+com.tcms.tracker.IssueTransitionRepository	tracker	dropped		(030 B3) the DbSet
 com.tcms.tracker.IssueType	tracker	scaffolded	Tcms.Tracker.Persistence.IssueType	
 com.tcms.tracker.IssueTypeRepository	tracker	dropped		(030 B2) the DbSet, read by IssueCatalogue
 com.tcms.tracker.IssueTypeRow	tracker	ported	Tcms.Tracker.Issues.IssueTypeRow	(030 B2)
@@ -1873,41 +1873,41 @@ com.tcms.tracker.IssueTypeView	tracker	generated	Tcms.Http.Contract.IssueTypeRef
 com.tcms.tracker.IssueUpdate	tracker	generated	Tcms.Http.Contract.IssueUpdate	
 com.tcms.tracker.IssueUpdate.CriterionUpdate	tracker	ported	Tcms.Tracker.Issues.CriterionBody	(030 B2)
 com.tcms.tracker.IssueView	tracker	generated	Tcms.Http.Contract.Issue	(030 B2)
-com.tcms.tracker.IssueWatchInput	tracker	pending		
+com.tcms.tracker.IssueWatchInput	tracker	ported	Tcms.Tracker.Comments.WatchBody	nullable, so an absent value is refused (030 B3)
 com.tcms.tracker.IssueWatcher	tracker	scaffolded	Tcms.Tracker.Persistence.IssueWatcher	
 com.tcms.tracker.IssueWatcherId	tracker	dropped		EF composite key
-com.tcms.tracker.IssueWatcherRepository	tracker	pending		
+com.tcms.tracker.IssueWatcherRepository	tracker	dropped		(030 B3) the DbSet
 com.tcms.tracker.Priority	tracker	generated	Tcms.Http.Contract.Priority	(030 B2)
 com.tcms.tracker.StatusRemovalInput	tracker	generated	Tcms.Http.Contract.StatusRemovalInput	
 com.tcms.tracker.TrackerPeople	tracker	dropped		(030 B2) names are Tcms.Project.IPeopleDirectory, read by IssueViews; assignability is in IssueWriteService
-com.tcms.tracker.TransitionController	tracker	pending		
-com.tcms.tracker.TransitionService	tracker	pending		
-com.tcms.tracker.TransitionService.Outcome	tracker	pending		
-com.tcms.tracker.TransitionService.Outcome.UnknownStatus	tracker	pending		
-com.tcms.tracker.TransitionService.Outcome.NotAllowed	tracker	pending		
-com.tcms.tracker.TransitionService.Outcome.BlockingFromDone	tracker	pending		
-com.tcms.tracker.TransitionService.Outcome.CloseRefused	tracker	pending		
-com.tcms.tracker.TransitionService.Outcome.Moved	tracker	pending		
-com.tcms.tracker.WatcherController	tracker	pending		
-com.tcms.tracker.WatcherService	tracker	pending		
-com.tcms.tracker.WorkflowController	tracker	pending		
-com.tcms.tracker.WorkflowService	tracker	pending		
-com.tcms.tracker.WorkflowService.Outcome	tracker	pending		
-com.tcms.tracker.WorkflowService.Outcome.Invalid	tracker	pending		
-com.tcms.tracker.WorkflowService.Outcome.StatusInUse	tracker	pending		
-com.tcms.tracker.WorkflowService.Outcome.TwoBlockingStatuses	tracker	pending		
-com.tcms.tracker.WorkflowService.Outcome.LastDoneStatus	tracker	pending		
-com.tcms.tracker.WorkflowService.Outcome.Replaced	tracker	pending		
-com.tcms.tracker.WorkflowService.Outcome.Removed	tracker	pending		
-com.tcms.tracker.WorkflowView	tracker	pending		
-com.tcms.tracker.WorkflowView.TransitionView	tracker	pending		
-com.tcms.tracker.agent.AgentContextController	tracker	pending		
-com.tcms.tracker.agent.AgentContextService	tracker	pending		
-com.tcms.tracker.agent.AgentEpicContextView	tracker	pending		
-com.tcms.tracker.agent.AgentSpecExcerptView	tracker	pending		
-com.tcms.tracker.agent.AgentStoryContextView	tracker	pending		
+com.tcms.tracker.TransitionController	tracker	ported	Tcms.Tracker.Workflow.TransitionEndpoints	(030 B3)
+com.tcms.tracker.TransitionService	tracker	ported	Tcms.Tracker.Workflow.TransitionService	(030 B3)
+com.tcms.tracker.TransitionService.Outcome	tracker	ported	Tcms.Tracker.TransitionOutcome	(030 B3)
+com.tcms.tracker.TransitionService.Outcome.UnknownStatus	tracker	ported	Tcms.Tracker.TransitionOutcome.UnknownStatus	(030 B3)
+com.tcms.tracker.TransitionService.Outcome.NotAllowed	tracker	ported	Tcms.Tracker.TransitionOutcome.NotAllowed	(030 B3)
+com.tcms.tracker.TransitionService.Outcome.BlockingFromDone	tracker	ported	Tcms.Tracker.TransitionOutcome.BlockingFromDone	(030 B3)
+com.tcms.tracker.TransitionService.Outcome.CloseRefused	tracker	ported	Tcms.Tracker.TransitionOutcome.CloseRefused	(030 B3)
+com.tcms.tracker.TransitionService.Outcome.Moved	tracker	ported	Tcms.Tracker.TransitionOutcome.Moved	(030 B3)
+com.tcms.tracker.WatcherController	tracker	ported	Tcms.Tracker.Comments.WatcherEndpoints	(030 B3)
+com.tcms.tracker.WatcherService	tracker	ported	Tcms.Tracker.Comments.WatcherService	(030 B3)
+com.tcms.tracker.WorkflowController	tracker	ported	Tcms.Tracker.Workflow.WorkflowEndpoints	(030 B3)
+com.tcms.tracker.WorkflowService	tracker	ported	Tcms.Tracker.Workflow.WorkflowService	claimNewStatus is B4 (030 B3)
+com.tcms.tracker.WorkflowService.Outcome	tracker	ported	Tcms.Tracker.WorkflowOutcome	(030 B3)
+com.tcms.tracker.WorkflowService.Outcome.Invalid	tracker	ported	Tcms.Tracker.WorkflowOutcome.Invalid	(030 B3)
+com.tcms.tracker.WorkflowService.Outcome.StatusInUse	tracker	ported	Tcms.Tracker.WorkflowOutcome.StatusInUse	(030 B3)
+com.tcms.tracker.WorkflowService.Outcome.TwoBlockingStatuses	tracker	ported	Tcms.Tracker.WorkflowOutcome.TwoBlockingStatuses	(030 B3)
+com.tcms.tracker.WorkflowService.Outcome.LastDoneStatus	tracker	ported	Tcms.Tracker.WorkflowOutcome.LastDoneStatus	(030 B3)
+com.tcms.tracker.WorkflowService.Outcome.Replaced	tracker	ported	Tcms.Tracker.WorkflowOutcome.Replaced	(030 B3)
+com.tcms.tracker.WorkflowService.Outcome.Removed	tracker	ported	Tcms.Tracker.WorkflowOutcome.Removed	(030 B3)
+com.tcms.tracker.WorkflowView	tracker	generated	Tcms.Http.Contract.ProjectWorkflow	(030 B3)
+com.tcms.tracker.WorkflowView.TransitionView	tracker	generated	Tcms.Http.Contract.Transitions	(030 B3)
+com.tcms.tracker.agent.AgentContextController	tracker	ported	Tcms.Tracker.Agent.AgentContextEndpoints	(030 B3)
+com.tcms.tracker.agent.AgentContextService	tracker	ported	Tcms.Tracker.Agent.AgentContextService	(030 B3)
+com.tcms.tracker.agent.AgentEpicContextView	tracker	generated	Tcms.Http.Contract.AgentEpicContext	(030 B3)
+com.tcms.tracker.agent.AgentSpecExcerptView	tracker	generated	Tcms.Http.Contract.AgentSpecExcerpt	(030 B3)
+com.tcms.tracker.agent.AgentStoryContextView	tracker	generated	Tcms.Http.Contract.AgentStoryContext	(030 B3)
 com.tcms.tracker.agent.AgentStoryContextView.Criterion	tracker	generated	Tcms.Http.Contract.Criterion	
-com.tcms.tracker.agent.AgentTaskContextView	tracker	pending		
+com.tcms.tracker.agent.AgentTaskContextView	tracker	generated	Tcms.Http.Contract.AgentTaskContext	(030 B3)
 com.tcms.tracker.board.BacklogController	tracker	pending		
 com.tcms.tracker.board.BacklogRowView	tracker	pending		
 com.tcms.tracker.board.Board	tracker	scaffolded	Tcms.Tracker.Persistence.Board	

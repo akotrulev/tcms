@@ -10,6 +10,10 @@ public interface IWorkflowService
 
     Task<TrackerGate<WorkflowOutcome>> ReplaceAsync(
         Guid userId, Guid projectId, WorkflowSubmission submitted, CancellationToken cancellationToken);
+
+    /// <summary>Removes one status and moves the issues holding it to <paramref name="reassignToStatusId"/>, in one transaction.</summary>
+    Task<TrackerGate<WorkflowOutcome>> RemoveStatusAsync(
+        Guid userId, Guid projectId, Guid statusId, Guid? reassignToStatusId, CancellationToken cancellationToken);
 }
 
 /// <summary>

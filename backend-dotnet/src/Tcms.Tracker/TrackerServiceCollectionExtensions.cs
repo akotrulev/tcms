@@ -1,19 +1,24 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Tcms.Tenancy;
+using Tcms.Tracker.Agent;
 using Tcms.Tracker.Boards;
+using Tcms.Tracker.Comments;
+using Tcms.Tracker.DocLinks;
+using Tcms.Tracker.Facts;
 using Tcms.Tracker.Imports;
 using Tcms.Tracker.Issues;
 using Tcms.Tracker.Pending;
 using Tcms.Tracker.Releases;
+using Tcms.Tracker.Workflow;
 
 namespace Tcms.Tracker;
 
 public static class TrackerServiceCollectionExtensions
 {
     /// <summary>
-    /// Adds the Java <c>tracker</c> module: its sixteen mappings on <c>TcmsDbContext</c>'s model, the services of issues and their
-    /// search, and stand-ins for the services not ported yet.
+    /// Adds the Java <c>tracker</c> module: its sixteen mappings on <c>TcmsDbContext</c>'s model, the services of issues, the
+    /// workflow and their two mirrors, the mirrors' outbox handlers, and stand-ins for the services not ported yet.
     /// </summary>
     public static IServiceCollection AddTcmsTracker(this IServiceCollection services)
     {
@@ -23,10 +28,17 @@ public static class TrackerServiceCollectionExtensions
         services.AddScoped<IssueService>();
         services.AddScoped<IssueWriteService>();
         services.AddScoped<IssueSearchService>();
-        services.TryAddScoped<IIssueFactProjection, PendingIssueFactProjection>();
-        services.TryAddScoped<IDocLinkProjection, PendingDocLinkProjection>();
-        services.TryAddScoped<IWorkflowService, PendingWorkflowService>();
-        services.TryAddScoped<ITransitionService, PendingTransitionService>();
+        services.AddScoped<TrackerAudit>();
+        services.AddScoped<IWorkflowService, WorkflowService>();
+        services.AddScoped<ITransitionService, TransitionService>();
+        services.AddScoped<CommentService>();
+        services.AddScoped<WatcherService>();
+        services.AddScoped<DocLinkService>();
+        services.AddScoped<AgentContextService>();
+        services.AddScoped<IIssueFactProjection, IssueFactProjection>();
+        services.AddScoped<IDocLinkProjection, DocLinkProjection>();
+        services.AddOutboxHandler<StateChanged, IssueFactOnIssuesChanged>(OutboxEvents.IssuesChanged);
+        services.AddOutboxHandler<StateChanged, DocLinkRefreshOnLinksChanged>(OutboxEvents.DocLinksChanged);
         services.TryAddScoped<IBoardConfigService, PendingBoardConfigService>();
         services.TryAddScoped<IBoardCoverageService, PendingBoardCoverageService>();
         services.TryAddScoped<ILabelService, PendingLabelService>();

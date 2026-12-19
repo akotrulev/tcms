@@ -25,4 +25,7 @@ public abstract record TransitionOutcome
     public sealed record CloseRefused(string Detail) : TransitionOutcome;
 
     public sealed record Moved(Issue View) : TransitionOutcome;
+
+    /// <summary>Another write landed on the issue between the read and the save.</summary>
+    public sealed record Stale : TransitionOutcome;
 }

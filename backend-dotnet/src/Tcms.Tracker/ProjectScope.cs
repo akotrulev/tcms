@@ -51,4 +51,14 @@ internal sealed class ProjectScope(TcmsDbContext db, IProjectAccess access)
             ? new TrackerGate<ProjectEntity>.Allowed(project)
             : new TrackerGate<ProjectEntity>.Denied();
     }
+
+    /// <summary><see cref="GateAsync"/>, with <paramref name="work"/> run only for a caller it allows.</summary>
+    public async Task<TrackerGate<T>> GatedAsync<T>(
+        Guid userId, Guid projectId, string permission, Func<ProjectEntity, Task<T>> work, CancellationToken cancellationToken) =>
+        await GateAsync(userId, projectId, permission, cancellationToken) switch
+        {
+            TrackerGate<ProjectEntity>.Allowed allowed => new TrackerGate<T>.Allowed(await work(allowed.Value)),
+            TrackerGate<ProjectEntity>.Denied => new TrackerGate<T>.Denied(),
+            _ => new TrackerGate<T>.Unreachable(),
+        };
 }

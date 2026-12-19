@@ -33,6 +33,7 @@ public static class ProjectServiceCollectionExtensions
         services.AddScoped<ClassificationValueWriteService>();
         services.AddScoped<ProjectSettingsService>();
         services.AddScoped<ProjectRepoService>();
+        services.AddScoped<IProjectRepositories>(provider => provider.GetRequiredService<ProjectRepoService>());
         services.AddScoped<ReviewService>();
         services.AddScoped<IReviewLadder>(provider => provider.GetRequiredService<ReviewService>());
         return services;

@@ -18,11 +18,29 @@ internal static class TrackerTelemetry
     /// <summary>One field edit, from the gate to the save; tagged with its outcome.</summary>
     public const string IssueUpdateSpan = "tracker.issue.update";
 
+    /// <summary>One move asked for, from the gate to the save; tagged with its outcome.</summary>
+    public const string IssueTransitionSpan = "tracker.issue.transition";
+
+    /// <summary>One whole-company re-projection of <c>issue_fact</c>.</summary>
+    public const string IssueFactRefreshSpan = "tracker.issue_fact.refresh";
+
+    /// <summary>One whole-company rebuild of the issue documentation link mirror.</summary>
+    public const string DocLinksRefreshSpan = "tracker.doc_links.refresh";
+
     public const string LevelTag = "level";
+
+    public const string RowsTag = "tcms.rows";
 
     public static ActivitySource Source => Module.Source;
 
     /// <summary>Issues filed, by <c>level</c> (<c>epic</c>, <c>story</c>, <c>task</c>). A replayed create files nothing and is not counted.</summary>
     public static readonly Counter<long> IssuesCreated = Module.Meter.CreateCounter<long>(
         "tcms.tracker.issues.created", "{issue}", "Issues created.");
+
+    /// <summary>
+    /// Moves that changed a status or were refused by the workflow, by <c>outcome</c>. A move to the status the issue is already in
+    /// is a retry and is not counted.
+    /// </summary>
+    public static readonly Counter<long> Transitions = Module.Meter.CreateCounter<long>(
+        "tcms.tracker.transitions", "{transition}", "Issue status moves.");
 }

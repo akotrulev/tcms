@@ -12,11 +12,12 @@ none is left on the `501` stub.
 the no-velocity rule), Q1 (126 issue, workflow, transition, comment, doc-link, issue-fact and agent tests; `Awaits-030`
 removed), Q2 (123 board, label, card, rank and release tests; eleven tracker service interfaces declared with `Pending`
 stubs), Q3 (29 import tests over a fake source and 64 work-board tests; `IImportSource` and `IImportReaper` declared
-with `Pending` stubs), B2 (issue create, read, list, update, delete and search on .NET; Q1's 31 `IssueEndpointTests`
-green). **Next:** B3. **Built and unverified:** the `backend-dotnet` image has not been built with the two new
-projects; Q1's 13 `DotnetOnly` projection tests have never run past their setup, Q2's service-driven tests past their
-first service call, and Q3's import tests past their first `501` or the reaper stub; B2's `reassign*` and
-existing-keys queries have no caller yet, and its lost-race branches no test.
+with `Pending` stubs), B2 (issue create, read, list, update, delete and search on .NET), B3 (workflow, transitions,
+comments, watchers, doc links, the issue fact and the agent context, with their two outbox handlers; Q1's bound classes
+green but for the two board-reading tests, D17). **Next:** B4. **Built and unverified:** the `backend-dotnet` image has
+not been built with the two new projects; Q2's service-driven tests have not run past their first stubbed service, nor
+Q3's import tests past their first `501` or the reaper stub; B2's existing-keys query has no caller yet and its
+lost-race branches no test; no standing test dispatches B3's two events.
 Plan 029 is filed; D9–D15 carry its facts into the prompt blocks. The Java backend at `1564e33d` and its tests are the
 specification. No task here edits it.
 
@@ -451,6 +452,15 @@ from `IDisplayKeys`, the Java `ProjectKeys` allocation. Reading 2, **chosen**: `
 cases, suites, plans, runs and doc pages; the Java `IssueService` allocates from `project.ProjectKeys`, whose port is
 `Tcms.Project.IProjectKeys.AllocateAsync`. B8's `ImportWriter` uses the same.
 
+**D24 — The agent context reads repositories through a new `Tcms.Project` port (B3, 2026-12-19).** Reading 1: B3
+writes `Tcms.Tracker` only. Reading 2, **chosen**: the Java `AgentContextService` calls `ProjectRepoService#forProject`,
+and the .NET service had no public ungated read, so `Tcms.Project.IProjectRepositories.ForProjectAsync` was added.
+
+**D25 — Where B3 answers differently from the Java (B3, 2026-12-19).** (1) A workflow status with no readable `kind`,
+or a named type with no readable `level`, is a `400` naming `statuses` or `types`. Reading 1: port the Java, which
+dereferences the null (`500`, read from the code). Reading 2, **chosen**: the contract requires both. (2) A lost
+`lockVersion` race on a move is `TransitionOutcome.Stale`, a `409`; the Java's sealed outcome has no such arm.
+
 ## Open questions
 
 None.
@@ -742,6 +752,24 @@ Do not run the unfiltered suite.
   gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
   wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
 - **Not in B3:** boards and labels (B4).
+- **As built (2026-12-19):** the nine operations are mapped and off the stub table: `Workflow/` (workflow and
+  transitions), `Comments/` (comments and watchers), `DocLinks/`, `Facts/`, `Agent/` under `src/Tcms.Tracker/`; the
+  four `Pending/` stubs are deleted. Added seams: `ProjectScope.GatedAsync`, `WriteTransaction` (begins unless one is
+  open), `TrackerAudit`, `StateChanged` (the payload of both coalesced events), `Issue.MoveTo`,
+  `IssueQueries.LiveByKeyAsync`/`ReviewSettingsAsync`, `IWorkflowService.RemoveStatusAsync`, `TransitionOutcome.Stale`,
+  `Tcms.Project.IProjectRepositories` (D24, D25). 46 ledger rows are non-pending. `claimNewStatus` is not called yet: B4.
+  A move to the status the issue already has answers `200` and is not counted in `tcms.tracker.transitions`.
+  Proof: build 0 warnings, format clean, the seven classes 79/79 (the two board-reading ones excluded, D17),
+  `IssueEndpointTests` 31/31, the four ex-`Awaits-030` tests green, `Tcms.Tracker.UnitTests` 169, `Tcms.Project.UnitTests`
+  170, `Tcms.ArchitectureTests` 52, `Tcms.Server.UnitTests` 66, 84.9% of branches (345/406) over the 45 touched files,
+  `check.py` ok. A temporary probe, since removed, saw the dispatcher deliver both events (one fact, one mirrored link).
+  **Unverified:** no standing test drives the two handlers through the dispatcher; the spans and the metric were not
+  read in a collector; the image was not rebuilt.
+  **Kept at Java parity, follow-ups:** (1) removing a status that only a deleted issue holds answers `500`, on the
+  `issue.status_id` foreign key (seen on .NET by the probe). Reasoned from the code, not run: (2) a status removal or
+  rename records no `tracker.issues_changed`, so `issue_fact` is stale until the next issue change; (3) two concurrent
+  watches or first comments by one person can collide on the `issue_watcher` key; (4) a replacement adding a status
+  named like one it removes hits `uq_issue_status_name`.
 
 ### B4 — Board configuration, the status claim, coverage and labels
 
@@ -1029,85 +1057,9 @@ What runs together: nothing. Every task shares one solution and one build tree, 
 | B9 | `be` | `be-dotnet` | B8 | — | ~110k |
 | G1 | `be` | `be-dotnet` | B9 | — | ~120k |
 
-Landed: B1 (2026-12-19), Q1 (2026-12-19), Q2 (2026-12-19), Q3 (2026-12-19), B2 (2026-12-19). Every prompt below is live.
+Landed: B1 (2026-12-19), Q1 (2026-12-19), Q2 (2026-12-19), Q3 (2026-12-19), B2 (2026-12-19), B3 (2026-12-19). Every prompt below is live.
 
 ---
-
-### B3 — Workflow, transitions, comments, watchers, doc links, the issue fact and the agent context (be-dotnet, be)
-
-````
-Depends on: B2
-Agent: be-dotnet · Stack: be
-
-You are `be-dotnet`. Task B3 of docs/plans/030-dotnet-port-tracker-and-work.md: the rest of the issue surface, the
-issue_fact projection and the two outbox handlers.
-
-Read, in this order:
-1. CLAUDE.md, then docs/agent-context/be-dotnet.md.
-2. The plan: §3 (operations B3, the events table), §4 (B3's signals), §5, D8, task B3, and "Close-out — every task".
-   B2's As built.
-3. Q1's TransitionEndpointTests, WorkflowEndpointTests, CommentEndpointTests, AgentCloseRefusalTests,
-   AgentContextScopeTests, IssueDocLinkTests, IssueFactProjectionTests; Q2's use of IWorkflowService and
-   ITransitionService (their declared members).
-4. src/Tcms.Tenancy/Outbox/OutboxHandlerRegistration.cs and a handler 027 or 028 registered (the pattern).
-5. The Java, as you port each: backend/src/main/java/com/tcms/tracker/WorkflowService, WorkflowController,
-   TransitionService, TransitionController, IssueTransition, CommentService, IssueComment, CommentController,
-   WatcherService, IssueWatcher, WatcherController, IssueDocLink, IssueDocLinkFacts, DocLinkService,
-   DocLinkController, DocLinkProjection, DocLinkRefreshOnLinksChanged, IssueFactProjection, IssueFactOnIssuesChanged;
-   tracker/agent/ (all).
-
-Deliverable: Q1's seven bound classes pass on .NET, except the two AgentCloseRefusalTests that read boards (D17).
-getProjectWorkflow, putProjectWorkflow, deleteWorkflowStatus, transitionIssue, listIssueComments,
-createIssueComment, putIssueWatch, listIssueDocLinks, getAgentTaskContext are ported and off the stub table.
-IWorkflowService, ITransitionService, IIssueFactProjection, IDocLinkProjection are real (Pending* deleted).
-IssueFactOnIssuesChanged handles OutboxEvents.IssuesChanged; DocLinkRefreshOnLinksChanged handles
-OutboxEvents.DocLinksChanged. Spans tracker.issue.transition, tracker.issue_fact.refresh, tracker.doc_links.refresh;
-metric tcms.tracker.transitions (outcome).
-
-Traps:
-- Q2 declared IWorkflowService, ITransitionService and TrackerGate<T> (src/Tcms.Tracker/); delete their two Pending/
-  stubs. ReplaceAsync takes WorkflowSubmission: a new status has a null Id, which the generated IssueStatusRef cannot
-  hold, so the controller maps an absent id to null (D20).
-- Q2's service-driven tests call every service inside HostUnitOfWork's open transaction, company entered, and pass the
-  caller's userId: join the open transaction, and read no caller from HttpContext.
-- The Java replace calls BoardConfigService#claimNewStatus (WorkflowService.java:240). There is no board service until
-  B4, which ports the claim and wires it in.
-- The projection tests call RefreshAsync (Task<int>) inside HostUnitOfWork's open transaction: a service that begins
-  its own joins an open one (`db.Database.CurrentTransaction is null`, src/Tcms.Execution/Schedules/
-  RunScheduleFiring.cs:101). Their assertions have never run on any backend (Q1's As built).
-- Q1's only-writer check reads every src/*.cs, comments included: one file in src/Tcms.Tracker writes issue_fact.
-- Gate through B2's ProjectScope, never RequirePermission (D10).
-- B2's seams, in src/Tcms.Tracker/Issues/: IssueViews (ViewOfAsync for the transition's answer, WatchersOfAsync),
-  IssueQueries (LiveIssues, ReassignStatusAsync, ReassignBlockedOriginAsync), IssueCatalogue, CloseGuard.Binds,
-  CriteriaColumn (the agent context's criteria). Persistence/Issue.Behaviour.cs has no status move yet; a move bumps
-  LockVersion by hand like its neighbours.
-- The four tests Q1 took out of Awaits-030 (Identity/MeAssistantsTests, Identity/ProjectMemberEndpointTests) turn
-  green here: they need getProjectWorkflow (D11). Run them by name with your gate.
-- IssueFactProjection#refresh (:153) and IssueDocLinkFacts#refreshIssueDocLinks (:122, :124) are native SQL kept
-  verbatim with their file:line (D8). Whole-company upsert; done_at survives a reopen; a deleted issue is mirrored.
-- Review-to-close: off by default, refused for the assignee, allowed for a second person; the setting is 026's.
-- Workflow refusals (status in use, two blocking statuses, the last done status) keep the Java's sentences
-  (WorkflowService.java:85-113).
-- Both handlers read no payload and are idempotent under at-least-once delivery.
-- The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the
-  gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
-  wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
-
-Gate (own tests): from backend-dotnet/, `dotnet build Tcms.slnx`, `dotnet format Tcms.slnx --verify-no-changes`,
-`dotnet test tests/Tcms.Tracker.UnitTests`, `dotnet test tests/Tcms.IntegrationTests --filter
-"(FullyQualifiedName~TransitionEndpoint|FullyQualifiedName~WorkflowEndpoint|FullyQualifiedName~CommentEndpoint|FullyQualifiedName~AgentCloseRefusal|FullyQualifiedName~AgentContextScope|FullyQualifiedName~IssueDocLink|FullyQualifiedName~IssueFactProjection)&TestCategory!~Awaits"`,
-`dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Tracker.IssueEndpointTests&TestCategory!~Awaits"`
-(green), the coverage floor over the files B3 touched, `uv run scripts/dotnet-port/check.py`. Do not run the
-unfiltered suite.
-
-Add `&Name!~DropDoneFromTheBoardCard&Name!~DropDoneFromThePersonalBoardCard` to the gate's first
-filter (D17).
-
-Not in B3: boards and labels (B4).
-
-Commit: `feat(dotnet): workflow, transitions, comments, doc links and issue facts (030 B3)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### B4 — Board configuration, the status claim, coverage and labels (be-dotnet, be)
 
@@ -1138,7 +1090,11 @@ Traps:
 - Q2 declared the three interfaces in src/Tcms.Tracker/Boards/; delete their Pending/ stubs. Its tests call them inside
   HostUnitOfWork's open transaction with the caller's userId: join it.
 - StatusClaimTests go through IWorkflowService.ReplaceAsync: port claimNewStatus (BoardConfigService.java:161) and call
-  it from B3's WorkflowService.
+  it from WorkflowService.ApplyReplaceAsync (src/Tcms.Tracker/Workflow/) right after its second SaveChangesAsync, before
+  transitions and statuses are removed. It needs each new status and the one before it in the submitted order (null at
+  position 0): Upsert holds both and returns only the live ids, so capture them there. The transaction is open.
+- Reuse ProjectScope.GatedAsync, WriteTransaction and TrackerAudit. V5's trigger tcms_board_follows_status_removal
+  already repairs board columns when a status is deleted: do not repeat it.
 - board_column_status and issue_label_assignment key on (CompanyId, …): the EF keys have three parts where the Java id
   classes have two.
 - The database enforces one column per status per board (BoardSchemaTests); answer the Java's Unprocessable outcome,
@@ -1195,6 +1151,7 @@ Traps:
   rewrites its neighbours.
 - A move refuses what a transition refuses (NotAllowed, BlockingFromDone, CloseRefused) with the same sentences, by
   calling the rule, never by copying it.
+- TransitionOutcome has a Stale arm (a lost lockVersion race, 409) that the Java lacks (D25): map it too.
 - A WIP breach is reported (WipBreachView), not refused.
 - The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the
   gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is

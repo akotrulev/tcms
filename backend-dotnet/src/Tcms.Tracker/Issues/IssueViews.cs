@@ -10,7 +10,6 @@ using IssueView = Tcms.Http.Contract.Issue;
 using IssueWatcherRow = Tcms.Tracker.Persistence.IssueWatcher;
 using ProjectEntity = Tcms.Project.Persistence.Project;
 using ReleaseRow = Tcms.Tracker.Persistence.Release;
-using SettingsEntity = Tcms.Project.Persistence.ProjectSettings;
 
 namespace Tcms.Tracker.Issues;
 
@@ -124,9 +123,7 @@ internal sealed class IssueViews(TcmsDbContext db, IPeopleDirectory people, ICom
     private async Task<IReadOnlyList<IssueStatusRef>> AllowedTransitionsAsync(
         Guid userId, IssueRow issue, IssueCatalogue catalogue, CancellationToken cancellationToken)
     {
-        var settings = await db.Set<SettingsEntity>().AsNoTracking()
-            .SingleOrDefaultAsync(row => row.ProjectId == issue.ProjectId, cancellationToken);
-        var withholdDone = CloseGuard.Binds(settings?.ToSettings() ?? SettingsEntity.Defaults, issue, userId);
+        var withholdDone = CloseGuard.Binds(await db.ReviewSettingsAsync(issue.ProjectId, cancellationToken), issue, userId);
         var targets = await db.Set<IssueTransitionRow>()
             .Where(move => move.FromStatusId == issue.StatusId)
             .Select(move => move.ToStatusId)

@@ -2,7 +2,7 @@
 # be-dotnet — orientation cache
 
 **Last verified:** 2026-12-19
-**Baseline commit:** `bedd3559` (merge of 029) + 030 B1, Q1–Q3 (`db00cd16`) and B2 (queue-committed after it). Plans 025–029 are filed under `docs/plans/implemented/`; 030 is running.
+**Baseline commit:** `bedd3559` (merge of 029) + 030 B1, Q1–Q3, B2 (`37cc3e4a`) and B3 (queue-committed after it). Plans 025–029 are filed under `docs/plans/implemented/`; 030 is running.
 **Fingerprints (sha256, first 12):** `backend-dotnet/global.json` d0f5d4db736c ·
 `backend-dotnet/Directory.Build.props` dcd495929003 · `backend-dotnet/Directory.Packages.props` cca94558cdf8
 
@@ -353,6 +353,12 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   `TrackerTelemetry`, `FieldErrors`, `Instant`. Writers in `Persistence/Issue.Behaviour.cs` bump `LockVersion` by hand.
   **Issue keys are `IProjectKeys`, not `IDisplayKeys`** (030 D23). `rank` is `ValueGeneratedOnAdd`
   (`IssueRankConfiguration`) so V5's trigger assigns it: a column a trigger fills needs this beside the scaffold.
+- Plan 030 B3, `src/Tcms.Tracker/{Workflow,Comments,DocLinks,Facts,Agent}/`: `WorkflowService : IWorkflowService` (B4 wires
+  `claimNewStatus` into `ApplyReplaceAsync`), `TransitionService : ITransitionService` (the only status move,
+  `Issue.MoveTo`; `TransitionOutcome.Stale` = 409), `IssueFactProjection` (the only `src` file that writes `issue_fact`,
+  checked by text, comments included) and `DocLinkProjection`, both fed by outbox handlers over the empty `StateChanged`.
+  Root: `WriteTransaction` (begins unless one is open), `TrackerAudit`, `ProjectScope.GatedAsync`. `Tcms.Project` exposes
+  `IProjectRepositories` (ungated). No namespace under `Tcms.Tracker` may be named `Transitions` (a contract type).
 - `tools/Tcms.ContractGen` (console); `tools/Tcms.Scaffold` + `tools/scaffold.sh` (B4, below); tests: `Tcms.ContractGen.Tests`, `Tcms.ArchitectureTests`,
   `Tcms.Http.UnitTests`, `Tcms.Server.UnitTests`, `Tcms.Tenancy.UnitTests`, `Tcms.Storage.UnitTests` (B6).
 - `backend-dotnet/port/` and `scripts/dotnet-port/` belong to T1 (`tooling-engineer`).
@@ -518,6 +524,7 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   and check the line count before believing that a search found nothing.
 
 ## Session log
+- 2026-12-19 · BUILD (030 B3) · workflow, transitions, comments, watchers, doc links, issue fact, agent context (9 ops, 2 handlers); 79/79 bound, 169 tracker unit; 84.9% branches.
 - 2026-12-19 · BUILD (030 B2) · issue CRUD and search (6 ops); 31/31 `IssueEndpointTests`, 121 tracker unit, 100 schema; 93.3% lines, 81.8% branches.
 - 2026-12-19 · BUILD (030 B1) · Tcms.Tracker + Tcms.Work and their unit projects, 17 tables, the no-velocity rule; 116 stubbed; 52 architecture, 23 + 3 unit, 85 schema.
 - 2026-12-19 · GATE (029 G1) · whole set; three reds (two isolation defects fixed in the tests, one known); 88.3% branches over 175 files; 116 stubbed; smoke found 9 spans + 8 metrics; no `src/` change; plan filed.
