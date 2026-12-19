@@ -57,7 +57,7 @@ public static class IdentityProviderEndpoints
         IdentityProviderOutcome.Saved saved => Results.Ok(saved.View),
         IdentityProviderOutcome.Domains domains => Results.Ok(new EmailDomains(domains.Claimed)),
         IdentityProviderOutcome.NotFound => Results.NotFound(),
-        IdentityProviderOutcome.Invalid invalid => ProblemResults.BadRequest(invalid.Errors),
+        IdentityProviderOutcome.Invalid invalid => ProblemResults.DetailsNeedCorrecting(invalid.Errors),
         IdentityProviderOutcome.Forbidden => ProblemResults.Forbidden(Forbidden, IdentityProviderService.ManageIdp, ProblemScope.COMPANY),
         _ => throw new InvalidOperationException($"Unmapped identity provider outcome {outcome.GetType().Name}."),
     };

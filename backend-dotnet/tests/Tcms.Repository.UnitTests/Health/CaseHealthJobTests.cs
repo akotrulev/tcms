@@ -69,8 +69,10 @@ public sealed class CaseHealthJobTests
     [Test]
     public async Task Should_EndQuietly_When_StoppedBetweenPasses()
     {
-        var (job, _, _) = Build();
+        var (job, pass, time) = Build();
         await job.StartAsync(CancellationToken.None);
+        time.Advance(CaseHealthJob.InitialDelay);
+        await pass.WaitForAsync(1);
 
         await job.StopAsync(CancellationToken.None);
 

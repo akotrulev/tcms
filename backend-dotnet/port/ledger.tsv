@@ -2188,7 +2188,7 @@ com.tcms.billing.InvoiceLifecycleTest	billing	ported	Tcms.IntegrationTests.Billi
 com.tcms.billing.PricingTest	billing	ported	Tcms.Billing.UnitTests.PricingTests	(032 B5)
 com.tcms.billing.RateCardEndpointTest	billing	ported	Tcms.IntegrationTests.Billing.RateCardEndpointTests	over HTTP (032 Q2)
 com.tcms.config.ConfigConventionTest	config	ported	Tcms.Server.UnitTests.ConfigConventionTests	D4: no secret value in a committed appsettings*.json; the host refuses a missing or residue JWT secret (026 B3)
-com.tcms.config.ConfigConventionTest.StorageRoot	config	pending		
+com.tcms.config.ConfigConventionTest.StorageRoot	config	ported	Tcms.Server.UnitTests.StorageRootConventionTests	The storage-root rules; the mount rule asks for the path, not a variable: the .NET defaults are the paths (033 P1)
 com.tcms.config.GitObjectNameRuleTest	config	ported	Tcms.Server.UnitTests.GitObjectNameRuleTests	(029 B4)
 com.tcms.config.IdempotencyKeyCapTest	config	ported	Tcms.Server.UnitTests.IdempotencyKeyCapTests	the pinned count is a per-project check (028 D5, D11)
 com.tcms.contract.ContractConventionTest	contract	ported	Tcms.ContractTests.ContractConventionTests	the pairing rules read handler bodies from compiled code (033 C1, D32-D36)

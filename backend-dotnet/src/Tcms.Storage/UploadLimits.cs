@@ -1,4 +1,6 @@
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.Features;
 
 namespace Tcms.Storage;
 
@@ -7,7 +9,8 @@ public static class UploadLimits
     /// <summary>
     /// Caps an upload endpoint at <see cref="StorageOptions.MaxFileBytes"/> per multipart section and
     /// <see cref="StorageOptions.MaxRequestBytes"/> per request — the Java <c>spring.servlet.multipart</c> pair, per
-    /// endpoint here so a JSON body elsewhere is not held to a file's limit. Each upload endpoint calls it.
+    /// endpoint here so a JSON body elsewhere is not held to a file's limit. Each upload endpoint calls it. A multipart body is read by
+    /// <see cref="UploadFormFeature"/>.
     /// </summary>
     public static TBuilder WithUploadLimits<TBuilder>(this TBuilder builder, StorageOptions limits)
         where TBuilder : IEndpointConventionBuilder
@@ -16,6 +19,16 @@ public static class UploadLimits
         ArgumentNullException.ThrowIfNull(limits);
         return builder
             .WithFormOptions(multipartBodyLengthLimit: limits.MaxFileBytes)
-            .WithMetadata(new RequestSizeLimit(limits.MaxRequestBytes));
+            .WithMetadata(new RequestSizeLimit(limits.MaxRequestBytes))
+            .AddEndpointFilter((invocation, next) =>
+            {
+                var http = invocation.HttpContext;
+                if (UploadFormFeature.Reads(http.Request))
+                {
+                    http.Features.Set<IFormFeature>(new UploadFormFeature(http.Request, limits.MaxFileBytes));
+                }
+
+                return next(invocation);
+            });
     }
 }

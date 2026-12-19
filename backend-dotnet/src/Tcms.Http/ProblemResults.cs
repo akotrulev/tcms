@@ -21,6 +21,13 @@ public static class ProblemResults
     public static ProblemResult BadRequest(IReadOnlyDictionary<string, IReadOnlyList<string>> errors) =>
         Create(400, "Validation failed", "Check the highlighted fields.", errors: errors);
 
+    /// <summary>
+    /// <see cref="BadRequest(IReadOnlyDictionary{string, IReadOnlyList{string}})"/> in the other sentence the Java used, on teams, tokens,
+    /// assistants, identity providers and automation mappings (plan 033 W1-06).
+    /// </summary>
+    public static ProblemResult DetailsNeedCorrecting(IReadOnlyDictionary<string, IReadOnlyList<string>> errors) =>
+        Create(400, "Validation failed", "Some of the details need correcting.", errors: errors);
+
     /// <summary>A 400 whose reason is a sentence about the request as a whole, not a field: the request names no bound, or a bound too short.</summary>
     public static ProblemResult BadRequest(string title, string detail) => Create(400, title, detail);
 

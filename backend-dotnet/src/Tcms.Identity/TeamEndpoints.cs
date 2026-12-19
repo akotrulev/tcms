@@ -60,7 +60,7 @@ public static class TeamEndpoints
         TeamWrite.NotFound => Results.NotFound(),
         TeamWrite.Forbidden => ProblemResults.Forbidden(
             "You do not have permission to manage this company's teams.", "company:teams", ProblemScope.COMPANY),
-        TeamWrite.Invalid invalid => ProblemResults.BadRequest(invalid.Errors),
+        TeamWrite.Invalid invalid => ProblemResults.DetailsNeedCorrecting(invalid.Errors),
         TeamWrite.StillInUse inUse => StillInUse(inUse),
         _ => throw new InvalidOperationException($"Unmapped team outcome {outcome.GetType().Name}."),
     };

@@ -18,6 +18,12 @@
     <None Include="../../../docs/specs/openapi.yaml" Link="openapi.yaml" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup>
+    <!-- What StorageRootConventionTests reads. The public copy has no production compose (plan 033 I2). -->
+    <None Include="../../Dockerfile" Link="repo/Dockerfile" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../../compose.yaml" Link="repo/compose.yaml" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../../deploy/compose.prod.yaml" Link="repo/compose.prod.yaml" CopyToOutputDirectory="PreserveNewest" Condition="Exists('../../../deploy/compose.prod.yaml')" />
+  </ItemGroup>
+  <ItemGroup>
     <Using Include="NUnit.Framework" />
     <Using Include="Microsoft.AspNetCore.Builder" />
     <Using Include="Microsoft.AspNetCore.Http" />

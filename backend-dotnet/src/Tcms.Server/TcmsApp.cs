@@ -69,6 +69,7 @@ public static class TcmsApp
     public static async Task<WebApplication> BuildAsync(string[] args, CancellationToken cancellationToken)
     {
         var builder = WebApplication.CreateBuilder(args);
+        builder.WebHost.ConfigureKestrel(kestrel => kestrel.AddServerHeader = false);
         builder.Services.AddTcmsHttp();
         builder.Services.AddTcmsTelemetry(builder.Configuration);
         builder.Services.AddTcmsRefusals();
@@ -98,6 +99,7 @@ public static class TcmsApp
             .AddCheck<DatabaseHealthCheck>(DatabaseHealthCheck.Name, tags: [HealthEndpoint.ReadinessTag]);
 
         var app = builder.Build();
+        app.UseTcmsResponseHeaders();
         app.UseTcmsRefusals();
         app.UseTcmsAuth();
         app.MapTcmsHealth();

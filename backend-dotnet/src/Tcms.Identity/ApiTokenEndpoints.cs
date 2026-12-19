@@ -44,7 +44,7 @@ public static class ApiTokenEndpoints
         ApiTokenOutcome.NotFound => Results.NotFound(),
         ApiTokenOutcome.Forbidden => ProblemResults.Forbidden(
             "You do not have permission to manage this company's API tokens.", "token:issue", ProblemScope.COMPANY),
-        ApiTokenOutcome.Invalid invalid => ProblemResults.BadRequest(invalid.Errors),
+        ApiTokenOutcome.Invalid invalid => ProblemResults.DetailsNeedCorrecting(invalid.Errors),
         _ => throw new InvalidOperationException($"Unmapped API token outcome {outcome.GetType().Name}."),
     };
 }

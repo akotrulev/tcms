@@ -23,11 +23,12 @@ public sealed class OutboxDispatcherServiceTests
     [Test]
     public async Task Should_WaitForTheInitialDelay_When_Started()
     {
-        var time = new FakeTimeProvider(new DateTimeOffset(2026, 12, 16, 9, 0, 0, TimeSpan.Zero));
+        var time = new TimerSignal(new DateTimeOffset(2026, 12, 16, 9, 0, 0, TimeSpan.Zero));
         await using var provider = TenancyServices.Build(time: time);
         var service = provider.GetServices<IHostedService>().OfType<OutboxDispatcherService>().Single();
 
         await service.StartAsync(CancellationToken.None);
+        Assert.That(await time.WaitForTimerAsync(), Is.True, "the loop never started");
         var waiting = service.ExecuteTask?.IsCompleted;
         await service.StopAsync(CancellationToken.None);
 
@@ -56,5 +57,23 @@ public sealed class OutboxDispatcherServiceTests
         await stopping.CancelAsync();
 
         Assert.That(() => service.RunGuardedAsync(stopping.Token), Throws.InstanceOf<OperationCanceledException>());
+    }
+
+    /// <summary>
+    /// Says when the loop has started to wait. .NET 10 queues <c>ExecuteAsync</c> under the stopping token, so a stop that arrives first
+    /// cancels a loop that never ran.
+    /// </summary>
+    private sealed class TimerSignal(DateTimeOffset start) : FakeTimeProvider(start)
+    {
+        private readonly SemaphoreSlim created = new(0);
+
+        public Task<bool> WaitForTimerAsync() => created.WaitAsync(TimeSpan.FromSeconds(10));
+
+        public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period)
+        {
+            var timer = base.CreateTimer(callback, state, dueTime, period);
+            created.Release();
+            return timer;
+        }
     }
 }

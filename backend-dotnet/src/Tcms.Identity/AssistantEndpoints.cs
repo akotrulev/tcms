@@ -43,7 +43,7 @@ public static class AssistantEndpoints
         AssistantOutcome.Connected connected => Results.Ok(connected.View),
         AssistantOutcome.Revoked => Results.NoContent(),
         AssistantOutcome.NotFound => Results.NotFound(),
-        AssistantOutcome.Invalid invalid => ProblemResults.BadRequest(invalid.Errors),
+        AssistantOutcome.Invalid invalid => ProblemResults.DetailsNeedCorrecting(invalid.Errors),
         _ => throw new InvalidOperationException($"Unmapped assistant outcome {outcome.GetType().Name}."),
     };
 }

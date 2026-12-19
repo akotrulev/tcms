@@ -45,7 +45,7 @@ public static class AutomationMappingEndpoints
         AutomationMappingWrite.Deleted => Results.NoContent(),
         AutomationMappingWrite.NotFound => Results.NotFound(),
         AutomationMappingWrite.Forbidden => ProblemResults.Forbidden("You do not have permission to edit this project's cases."),
-        AutomationMappingWrite.Invalid invalid => ProblemResults.BadRequest(invalid.Errors),
+        AutomationMappingWrite.Invalid invalid => ProblemResults.DetailsNeedCorrecting(invalid.Errors),
         _ => throw new InvalidOperationException($"Unmapped mapping outcome {outcome.GetType().Name}."),
     };
 }

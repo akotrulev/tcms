@@ -31,7 +31,8 @@ public static class AuthEndpoints
     /// <summary>
     /// Signs in — or refuses before verifying anything, 429 with <c>Retry-After</c>, when <see cref="SignInGuard"/> says this
     /// account, this address or the instance has failed too often. Which bound refused goes to the log and the metric, never
-    /// to the caller. A failed sign-in is a bodiless 401: any detail turns the form into a directory of who exists here.
+    /// to the caller. A failed sign-in is a bodiless 401: any detail turns the form into a directory of who exists here. A blank
+    /// field is one too: the contract declares no 400 for this operation, and it is refused before it is counted.
     /// </summary>
     /// <remarks>Sign-in is instance-level work: the request runs in the instance scope unless a presented session has
     /// already given it a company.</remarks>
@@ -48,7 +49,7 @@ public static class AuthEndpoints
         if (body.Email is not { } email || body.Password is not { } password
             || string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(password))
         {
-            return ProblemResults.BadRequest(BlankFields(body.Email, body.Password));
+            return Results.Unauthorized();
         }
 
         using var activity = AuthTelemetry.Source.StartActivity(AuthTelemetry.SignInSpan);
@@ -90,7 +91,7 @@ public static class AuthEndpoints
     /// </summary>
     internal static IResult Logout() => Results.NoContent();
 
-    /// <summary>The 400 a blank sign-in field answers — the password and directory forms share it.</summary>
+    /// <summary>The 400 a blank field answers on the directory form, whose operation declares one.</summary>
     internal static Dictionary<string, IReadOnlyList<string>> BlankFields(string? email, string? password)
     {
         var errors = new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal);

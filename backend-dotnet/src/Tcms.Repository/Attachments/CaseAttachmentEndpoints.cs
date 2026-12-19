@@ -1,7 +1,6 @@
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
-using Microsoft.Net.Http.Headers;
 using Tcms.Http;
 using Tcms.Storage;
 
@@ -71,21 +70,20 @@ public static class CaseAttachmentEndpoints
     }
 
     /// <summary>
-    /// <c>inline</c>, so a reference screenshot renders beside the steps it belongs to. The filename is the one client string that reaches a
-    /// response header, so it is neutralised; a stored content type that cannot be parsed is served as generic bytes rather than turning every
-    /// download of that file into a 500.
+    /// <c>inline</c>, so a reference screenshot renders beside the steps it belongs to. Both headers are client strings, so both go through
+    /// <see cref="DownloadHeaders"/>.
     /// </summary>
     internal static async Task<IResult> ContentAsync(
-        Guid projectId, Guid caseId, Guid attachmentId, HttpContext http, CaseAttachmentService files, CancellationToken cancellationToken)
-    {
-        if (await files.OpenAsync(http.User.UserId(), projectId, caseId, attachmentId, cancellationToken) is not { } download)
-        {
-            return Results.NotFound();
-        }
+        Guid projectId, Guid caseId, Guid attachmentId, HttpContext http, CaseAttachmentService files, CancellationToken cancellationToken) =>
+        await files.OpenAsync(http.User.UserId(), projectId, caseId, attachmentId, cancellationToken) is { } download
+            ? Serve(http, download)
+            : Results.NotFound();
 
+    internal static IResult Serve(HttpContext http, AttachmentDownload download)
+    {
         http.Response.ContentLength = download.Blob.Size;
-        http.Response.Headers.ContentDisposition = $"inline; filename=\"{BlobUpload.HeaderSafeFilename(download.Filename)}\"";
-        return Results.Stream(download.Blob.Content, MediaTypeHeaderValue.TryParse(download.ContentType, out var parsed) ? parsed.ToString() : Generic);
+        http.Response.Headers.ContentDisposition = DownloadHeaders.Disposition("inline", download.Filename);
+        return Results.Stream(download.Blob.Content, DownloadHeaders.ServedType(download.ContentType));
     }
 
     internal static async Task<IResult> DeleteAsync(
