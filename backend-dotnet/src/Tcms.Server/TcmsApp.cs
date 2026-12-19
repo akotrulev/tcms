@@ -179,6 +179,9 @@ public static class TcmsApp
             .MapReportEndpoints()
             .MapClientEndpoints()
             .MapProjectClientEndpoints()
+            .MapTimesheetEndpoints()
+            .MapTimeEntryEndpoints()
+            .MapRollupEndpoints()
             .MapContractStubs(await ContractDocument.LoadEmbeddedAsync(cancellationToken));
         return app;
     }

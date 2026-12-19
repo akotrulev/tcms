@@ -9,10 +9,11 @@ burn, expenses, invoices from draft to issue, and the billing summaries. Every o
 modules own is ported, and with it **the last operation on the `501` stub table**: after this plan the stub count
 is zero.
 
-**Status:** B1, Q1, Q2 and B2 landed (2026-12-19): the four module projects, their 17 scaffolded tables,
-`TcmsDecimal`, four unit test projects, 132 acceptance tests proven on Java, and the `crm` module: its 10 operations
-are served, `IClientDirectory` is real, and 46 operations are left on the stub table. Next: B3, then every task one
-after another. Unverified: the `crm.client.create` span has not been seen in a telemetry stack (G1). **Red on
+**Status:** B1, Q1, Q2, B2 and B3 landed (2026-12-19): the four module projects, their 17 scaffolded tables,
+`TcmsDecimal`, four unit test projects, 132 acceptance tests proven on Java, and the `crm` and `time` modules: their
+22 operations are served, `IClientDirectory` is real, and 34 operations are left on the stub table. Next: B4, then
+every task one after another. Unverified: the spans `crm.client.create`, `time.entry.log` and `time.timesheet.decide`
+and the two `tcms.time.*` metrics have not been seen in a telemetry stack (G1). **Red on
 purpose**, beyond the acceptance tests waiting for their `B` tasks:
 `ModuleStructureTests.Should_ReportTheModule_When_ItHasNoDeclaration` names `Tcms.Billing` as a module nobody declared
 (D11), so `dotnet test tests/Tcms.ArchitectureTests`, which CI runs on each push, reports 1 failure until the user or
@@ -415,6 +416,16 @@ client of the same name breaks `uq_client_name` and answers 500 on both backends
 409 by constraint name. Reading 2, **chosen**: left as the Java answers it, since the contract declares no 409 on
 `POST` or `PUT /clients`. A follow-up for the user or 033, to be fixed with the contract.
 
+**D17 — Where the time writes race, .NET does not answer as the Java does (B3, 2026-12-19).** (1) Reading 1: port the
+Java's find-or-insert of a period and its unlocked rollup restatement as they are. Two first requests for one fortnight
+then break `uq_timesheet_period`, and two writers on one issue either both insert its `issue_time_rollup` row or each sum
+without the other's uncommitted hour, against 016 D-h's "cannot drift". Both unique violations were reproduced on .NET.
+Reading 2, **chosen**: the period is inserted `ON CONFLICT DO NOTHING` and re-read, and `RollupService.RestateAsync` takes
+`pg_advisory_xact_lock` per issue, in id order, before it sums. A lost `lock_version` on a period or an entry is a 409
+(D16). (2) Left as the Java, and a follow-up for the user or 033: `Idempotency-Key` on `POST /timesheets/entries` is not
+honoured; an entry logged while its period is being approved is not refused and then counts as approved; an amend does
+not check the project's time-tracking switch.
+
 ## Open questions
 
 None.
@@ -673,6 +684,24 @@ integration filters (green), the coverage floor over the files B3 touched, `uv r
   gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
   wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
 - **Not in B3:** staffing's read of approved hours (B4); billing's (B5).
+- **As built (2026-12-19):**
+  - `src/Tcms.Time`: `TimesheetEndpoints` (6 routes), `TimeEntryEndpoints` (3) and `RollupEndpoints` (3) over
+    `TimesheetService`, `TimeEntryService`, `RollupService`, `TimesheetViews`, `IssueFacts` and an own `ProjectScope`;
+    `TimeOutcome<T>` mapped once by `TimeResults`; the rules as pure types (`Periods`, `TimeEntryEdit`, `DecisionMove`,
+    `TimesheetRules`, `RollupViews`); three `Persistence/*.Behaviour.cs`. `TimeEntryRepository`'s two JPQL sums are one
+    grouped LINQ read. Signals as §4 names them. No log, configuration key or migration. D17.
+  - `TimeWritesNoIssueFactTests` failed on the 7-file corpus before the module was written and passes now. Its ledger
+    row and the `time` rows are `ported`, `generated`, `scaffolded` or `dropped`.
+  - Q1's 36 time tests pass, unedited. Own tests: `Time/TimeEntryWriteTests` (20 cases) and
+    `Time/TimesheetHistoryTests` (7), both `BothBackends`; `Time/TimeStaleWriteTests` (6, `DotnetOnly`);
+    `Tcms.Time.UnitTests` with `PeriodsTests`, now 94, its host substituting `IProjectAccess` and `IPeopleDirectory`.
+    `Tcms.Time` shows its internals to `IntegrationTests`; `TimesheetClient` gained amend and list.
+  - Gate: build 0 warnings, 0 errors; `dotnet format --verify-no-changes` exit 0; `Time` 94 and `Crm` 29 unit;
+    `ArchitectureTests` 99 of 100 (D11); `~.Time.` 69 of 69; `~.Crm.` 30 of 31 (the B6 case);
+    `check.py --module crm,time --strict` ok; coverage over the files B3 touched 97.6% of lines, 89.1% of branches
+    (289/324), `ProjectScope` and `TimesheetRules` 100%.
+  - Beyond the gate: `Server` 66 unit (`stubbed 34 of 310`). On Java, `~.Time.&TestCategory=BothBackends`
+    **63 passed** (36 from Q1, 27 new); the stack was taken down without `-v`, `.env` removed.
 
 ### B4 — Profiles, skills, absences, capacity and allocations
 
@@ -884,75 +913,9 @@ What runs together: nothing. Every task shares one solution and one build tree, 
 | B6 | `be` | `be-dotnet` | B5 | — | ~140k |
 | G1 | `be` | `be-dotnet` | B6 | — | ~115k |
 
-Landed: B1, Q1, Q2, B2. Every prompt below is live.
+Landed: B1, Q1, Q2, B2, B3. Every prompt below is live.
 
 ---
-
-### B3 — Timesheets, time entries, approval and the rollups (be-dotnet, be)
-
-````
-Depends on: B2
-Agent: be-dotnet · Stack: be
-
-You are `be-dotnet`. Task B3 of docs/plans/032-dotnet-port-clients-staffing-time-billing.md: the time module, its
-read of the tracker's issue projection, and the time boundary rule.
-
-Read, in this order:
-1. CLAUDE.md ("Tenancy"), then docs/agent-context/be-dotnet.md.
-2. .claude/rules/be-dotnet/dotnet-persistence.md.
-3. The plan: §3 (operations, crossings), §4 (B3's signals), §5, D2, D5, D6, D7, D9, D10, D11, task B3, and
-   "Close-out — every task". B1's (TcmsDecimal) and B2's As built.
-4. Q1's tests in tests/Tcms.IntegrationTests/Time/.
-5. backend-dotnet/port/queries.tsv rows for module `time`.
-6. The Java, as you port each: backend/src/main/java/com/tcms/time/TimeEntryService, TimesheetService,
-   RollupService, IssueFacts, TimeAccess, Periods, PeriodBounds, TimeEntry, TimesheetPeriod, IssueTimeRollup,
-   TimesheetState, TimeSubjectType, TimesheetController, TimeEntryController, RollupController, the repositories and
-   records, package-info.java; the unit test backend/src/test/java/com/tcms/time/PeriodsTest; the architecture test
-   backend/src/test/java/com/tcms/architecture/TimeWritesNoIssueFactTest.
-
-Deliverable: Q1's TimesheetLifecycleTests, TimeRollupTests, TimeMoneyBoundaryTests and TrackTimeSettingTests pass on
-.NET (Q1 wrote no billing-path case in Time/). GET /timesheets/periods/current, GET /timesheets/periods, GET
-/timesheets/periods/{periodId}, POST /timesheets/entries, PATCH|DELETE /timesheets/entries/{entryId}, POST
-/timesheets/periods/{periodId}/submit, GET /timesheets/approvals, POST /timesheets/periods/{periodId}/decision, GET
-/time/rollup/issues/{key}, GET /time/rollup/issues, GET /time/rollup/epics/{key} are ported and off the stub table
-(TimesheetEndpoints, TimeEntryEndpoints, RollupEndpoints). issue_time_rollup is maintained in the writer's
-transaction. Tcms.Time.UnitTests ports PeriodsTest. Tcms.ArchitectureTests/TimeWritesNoIssueFactTests holds D6's time
-rule. Spans time.entry.log, time.timesheet.decide; metrics tcms.time.entries.logged (subject_type),
-tcms.time.timesheets.decided (decision = approved|rejected). Every time ledger row and TimeWritesNoIssueFactTest's
-are non-pending.
-
-Traps:
-- Write TimeWritesNoIssueFactTests first and see it fail on the empty corpus (D6): issue_fact named only in
-  IssueFacts.cs, never written, comments stripped, word-boundary match, corpus floor > 15 files.
-- Hours: TcmsDecimal.FromDouble, then HalfUp(…, 2), then the [0.25, 24] check with the Java's sentence
-  (TimeEntryService.java:46-47, 332-348). No minute rounding exists (D5).
-- FromDouble throws OverflowException past decimal's range: check the request's double against [0.25, 24] limits
-  so an absurd value answers the Java's field error, not 500. A (decimal) cast is refused by DecimalCastTests (D9).
-- Project routes gate through a module-owned ProjectScope over IProjectAccess (D10). Re-file the dropped
-  TimeWritesNoIssueFactTest ledger row as ported.
-- Periods are half-months over DateOnly; "today" is the TimeProvider's date as the Java computes it.
-- IssueFacts' four native queries: SQL text kept, Java file:line in a comment; Tcms.Time references no module
-  project (D7).
-- A Test Lead cannot approve a timesheet (016 D-f): time:approve, never a role name.
-- No acceptance test drives listTimesheetPeriods or amendTimeEntry: cover both with your own tests, from the Java.
-- Gate a route with no {projectId} in its service (IProjectAccess.CanDoInCompanyAsync and the Java's 403 sentence), not
-  RequirePermission (D15), as Tcms.Crm/ClientService does; a lost lock_version is ProblemResults.Stale, 409 (D16).
-- The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the
-  gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
-  wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
-
-Gate (own tests): from backend-dotnet/, `dotnet build Tcms.slnx`, `dotnet format Tcms.slnx --verify-no-changes`,
-`dotnet test tests/Tcms.Time.UnitTests`, `dotnet test tests/Tcms.Crm.UnitTests`, `dotnet test
-tests/Tcms.ArchitectureTests` (one red, D11), `dotnet test tests/Tcms.IntegrationTests --filter
-"FullyQualifiedName~.Time."` (all green), `dotnet test tests/Tcms.IntegrationTests
---filter "FullyQualifiedName~.Crm."` (green but the one B6 case), the coverage floor over the files B3 touched, from the repo root
-`uv run scripts/dotnet-port/check.py --module crm,time --strict`. Do not run the unfiltered suite.
-
-Not in B3: staffing's read of approved hours (B4); billing's (B5).
-
-Commit: `feat(dotnet): timesheets, time entries, approval and rollups (032 B3)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### B4 — Profiles, skills, absences, capacity and allocations (be-dotnet, be)
 
@@ -1003,6 +966,10 @@ Traps:
   successful deleteAllocation: cover each with your own tests, from the Java.
 - Gate a route with no {projectId} in its service (IProjectAccess.CanDoInCompanyAsync and the Java's 403 sentence), not
   RequirePermission (D15), as Tcms.Crm/ClientService does; a lost lock_version is ProblemResults.Stale, 409 (D16).
+- Tcms.Time is the latest module to copy (B3): own ProjectScope, one outcome union, pure rule types, the other module's
+  table in one facts file (IssueFacts.cs). A staffing unit host substitutes IProjectAccess and IPeopleDirectory.
+- A check then insert (the allocation overlap) lets two concurrent writers both pass. B3 serialised its rollup with
+  pg_advisory_xact_lock (D17); the Java does not guard the overlap, so decide and record it.
 - The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the
   gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
   wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
@@ -1073,6 +1040,8 @@ Traps:
   RequirePermission (D15), as Tcms.Crm/ClientService does; a lost lock_version is ProblemResults.Stale, 409 (D16).
 - IClientDirectory is real since B2 (ActiveClientsAsync, NamesOfAsync; Tcms.Crm answers it). A unit host that
   calls AddTcmsProject() substitutes it.
+- Tcms.Time/IssueFacts.cs (B3) is the shape for IssueSubjectFacts: SQL text kept, quoted column aliases, an array passed
+  as (object)array. The source rule matches the table name in any non-comment text, string literals included.
 - The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the
   gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
   wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.

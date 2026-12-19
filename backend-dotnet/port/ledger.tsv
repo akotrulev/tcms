@@ -1770,45 +1770,45 @@ com.tcms.tenancy.TenancyConfiguration	tenancy	ported	Tcms.Tenancy.TenancyService
 com.tcms.tenancy.TokenContext	tenancy	ported	Tcms.Tenancy.TokenContext	a scoped value beside CompanyContext, entered once (026 B3)
 com.tcms.tenancy.TokenContext.ApiTokenPrincipal	tenancy	ported	Tcms.Tenancy.ApiTokenPrincipal	026 B3
 com.tcms.tenancy.TokenContext.Scope	tenancy	dropped		a ThreadLocal restore guard; the DI scope is the guard (plan 025 §5) (B5)
-com.tcms.time.EpicTimeRollupView	time	pending		
-com.tcms.time.EpicTimeRollupView.ChildView	time	pending		
-com.tcms.time.IssueFacts	time	pending		
-com.tcms.time.IssueFacts.IssueSubject	time	pending		
-com.tcms.time.IssueFacts.EpicChildFact	time	pending		
+com.tcms.time.EpicTimeRollupView	time	generated	Tcms.Http.Contract.EpicTimeRollup	(032 B3) assembled by RollupViews
+com.tcms.time.EpicTimeRollupView.ChildView	time	generated	Tcms.Http.Contract.Children	(032 B3)
+com.tcms.time.IssueFacts	time	ported	Tcms.Time.IssueFacts	(032 B3)
+com.tcms.time.IssueFacts.IssueSubject	time	ported	Tcms.Time.IssueSubject	(032 B3)
+com.tcms.time.IssueFacts.EpicChildFact	time	ported	Tcms.Time.EpicChildFact	(032 B3)
 com.tcms.time.IssueTimeRollup	time	scaffolded	Tcms.Time.Persistence.IssueTimeRollup	
-com.tcms.time.IssueTimeRollupRepository	time	pending		
-com.tcms.time.PeriodBounds	time	pending		
-com.tcms.time.Periods	time	pending		
-com.tcms.time.RollupController	time	pending		
-com.tcms.time.RollupService	time	pending		
-com.tcms.time.TimeAccess	time	pending		
+com.tcms.time.IssueTimeRollupRepository	time	dropped		(032 B3) its queries are LINQ in RollupService
+com.tcms.time.PeriodBounds	time	ported	Tcms.Time.PeriodBounds	(032 B3)
+com.tcms.time.Periods	time	ported	Tcms.Time.Periods	(032 B3)
+com.tcms.time.RollupController	time	ported	Tcms.Time.RollupEndpoints	(032 B3)
+com.tcms.time.RollupService	time	ported	Tcms.Time.RollupService	(032 B3)
+com.tcms.time.TimeAccess	time	ported	Tcms.Time.ProjectScope	(032 B3) with the module project gate (032 D10)
 com.tcms.time.TimeEntry	time	scaffolded	Tcms.Time.Persistence.TimeEntry	
-com.tcms.time.TimeEntryController	time	pending		
+com.tcms.time.TimeEntryController	time	ported	Tcms.Time.TimeEntryEndpoints	(032 B3)
 com.tcms.time.TimeEntryInput	time	generated	Tcms.Http.Contract.TimeEntryInput	
-com.tcms.time.TimeEntryRepository	time	pending		
-com.tcms.time.TimeEntryService	time	pending		
-com.tcms.time.TimeEntryService.Outcome	time	pending		
-com.tcms.time.TimeEntryService.Outcome.Invalid	time	pending		
-com.tcms.time.TimeEntryService.Outcome.Locked	time	pending		
-com.tcms.time.TimeEntryService.Outcome.Written	time	pending		
-com.tcms.time.TimeEntryService.Outcome.Deleted	time	pending		
-com.tcms.time.TimeEntryView	time	pending		
-com.tcms.time.TimeEntryView.SubjectView	time	pending		
-com.tcms.time.TimeRollupView	time	pending		
-com.tcms.time.TimeSubjectType	time	pending		
-com.tcms.time.TimesheetController	time	pending		
+com.tcms.time.TimeEntryRepository	time	dropped		(032 B3) its queries are LINQ in TimeEntryService, TimesheetViews and RollupService
+com.tcms.time.TimeEntryService	time	ported	Tcms.Time.TimeEntryService	(032 B3)
+com.tcms.time.TimeEntryService.Outcome	time	ported	Tcms.Time.TimeOutcome<T>	(032 B3) one outcome set for the module
+com.tcms.time.TimeEntryService.Outcome.Invalid	time	ported	Tcms.Time.TimeOutcome<T>.Invalid	(032 B3)
+com.tcms.time.TimeEntryService.Outcome.Locked	time	ported	Tcms.Time.TimeOutcome<T>.Conflict	(032 B3)
+com.tcms.time.TimeEntryService.Outcome.Written	time	ported	Tcms.Time.TimeOutcome<T>.Written	(032 B3)
+com.tcms.time.TimeEntryService.Outcome.Deleted	time	ported	Tcms.Time.TimeOutcome<T>.Removed	(032 B3)
+com.tcms.time.TimeEntryView	time	generated	Tcms.Http.Contract.TimeEntry	(032 B3) assembled by TimesheetViews
+com.tcms.time.TimeEntryView.SubjectView	time	generated	Tcms.Http.Contract.Subject	(032 B3)
+com.tcms.time.TimeRollupView	time	generated	Tcms.Http.Contract.TimeRollup	(032 B3) assembled by RollupViews
+com.tcms.time.TimeSubjectType	time	generated	Tcms.Http.Contract.TimeSubjectType	(032 B3)
+com.tcms.time.TimesheetController	time	ported	Tcms.Time.TimesheetEndpoints	(032 B3)
 com.tcms.time.TimesheetDecisionInput	time	generated	Tcms.Http.Contract.TimesheetDecisionInput	
 com.tcms.time.TimesheetPeriod	time	scaffolded	Tcms.Time.Persistence.TimesheetPeriod	
-com.tcms.time.TimesheetPeriodRepository	time	pending		
-com.tcms.time.TimesheetPeriodView	time	pending		
-com.tcms.time.TimesheetQueueEntryView	time	pending		
-com.tcms.time.TimesheetQueueEntryView.ProjectTotalView	time	pending		
-com.tcms.time.TimesheetService	time	pending		
-com.tcms.time.TimesheetService.Outcome	time	pending		
-com.tcms.time.TimesheetService.Outcome.Invalid	time	pending		
-com.tcms.time.TimesheetService.Outcome.NotInThatState	time	pending		
-com.tcms.time.TimesheetService.Outcome.Decided	time	pending		
-com.tcms.time.TimesheetState	time	pending		
+com.tcms.time.TimesheetPeriodRepository	time	dropped		(032 B3) its queries are LINQ in TimesheetService and TimeEntryService
+com.tcms.time.TimesheetPeriodView	time	generated	Tcms.Http.Contract.TimesheetPeriod	(032 B3) assembled by TimesheetViews
+com.tcms.time.TimesheetQueueEntryView	time	generated	Tcms.Http.Contract.TimesheetQueueEntry	(032 B3)
+com.tcms.time.TimesheetQueueEntryView.ProjectTotalView	time	generated	Tcms.Http.Contract.ProjectTotals	(032 B3)
+com.tcms.time.TimesheetService	time	ported	Tcms.Time.TimesheetService	(032 B3)
+com.tcms.time.TimesheetService.Outcome	time	ported	Tcms.Time.TimeOutcome<T>	(032 B3) one outcome set for the module
+com.tcms.time.TimesheetService.Outcome.Invalid	time	ported	Tcms.Time.TimeOutcome<T>.Invalid	(032 B3)
+com.tcms.time.TimesheetService.Outcome.NotInThatState	time	ported	Tcms.Time.TimeOutcome<T>.Conflict	(032 B3)
+com.tcms.time.TimesheetService.Outcome.Decided	time	ported	Tcms.Time.TimeOutcome<T>.Written	(032 B3)
+com.tcms.time.TimesheetState	time	generated	Tcms.Http.Contract.TimesheetState	(032 B3)
 com.tcms.tracker.AcceptanceCriteria	tracker	ported	Tcms.Tracker.Issues.CriteriaColumn	(030 B2)
 com.tcms.tracker.AcceptanceCriterion	tracker	generated	Tcms.Http.Contract.AcceptanceCriteria	(030 B2)
 com.tcms.tracker.CommentController	tracker	ported	Tcms.Tracker.Comments.CommentEndpoints	(030 B3)
@@ -2124,7 +2124,7 @@ com.tcms.architecture.ModuleStructureTest	architecture	ported	Tcms.ArchitectureT
 com.tcms.architecture.NoVelocityAnywhereTest	architecture	ported	Tcms.ArchitectureTests.NoVelocityAnywhereTests	reads backend-dotnet/src and the contract instead of the Java tree (030 D6)
 com.tcms.architecture.ReportingReadsAndNeverWritesTest	architecture	ported	Tcms.ArchitectureTests.ReportingReadsAndNeverWritesTests	(031 B5)
 com.tcms.architecture.StaffingReadsNoTimeEntryTest	architecture	dropped		its subject is staffing: plan 032 ports it with that module and re-files this row (026 §3)
-com.tcms.architecture.TimeWritesNoIssueFactTest	architecture	dropped		its subject is time: plan 032 ports it with that module and re-files this row (026 §3)
+com.tcms.architecture.TimeWritesNoIssueFactTest	architecture	ported	Tcms.ArchitectureTests.TimeWritesNoIssueFactTests	(032 B3) re-filed from dropped (032 D10)
 com.tcms.auth.AccountSecurityEndpointTest	auth	ported	Tcms.IntegrationTests.Auth.AccountSecurityEndpointTests	BothBackends, proven on Java (026 Q1)
 com.tcms.auth.AccountSecurityEndpointTest.HasPassword	auth	ported	Tcms.IntegrationTests.Auth.AccountSecurityEndpointTests	nested group, same class (026 Q1)
 com.tcms.auth.AccountSecurityEndpointTest.ChangePassword	auth	ported	Tcms.IntegrationTests.Auth.AccountSecurityEndpointTests	nested group, same class (026 Q1)
@@ -2912,7 +2912,7 @@ com.tcms.tenancy.ProjectKeySequenceSchemaTest	tenancy	ported	Tcms.IntegrationTes
 com.tcms.tenancy.RepositoryTransactionTest	tenancy	ported	Tcms.IntegrationTests.Tenancy.RepositoryTransactionTests	.NET form: no transaction needed to read your own rows; no company throws; the host context carries the interceptor
 com.tcms.tenancy.RlsIsolationTest	tenancy	ported	Tcms.IntegrationTests.Tenancy.RlsIsolationTests	seeded on audit_event (project is plan 2); require() is RepositoryTransactionTests; nested scopes are DI scopes
 com.tcms.tenancy.SchemaConventionTest	tenancy	ported	Tcms.IntegrationTests.Schema.SchemaConventionTests	the exception list parsed from ERD §0.1, flyway_schema_history -> schema_versions (D5)
-com.tcms.time.PeriodsTest	time	pending		
+com.tcms.time.PeriodsTest	time	ported	Tcms.Time.UnitTests.PeriodsTests	(032 B3)
 com.tcms.time.TimeMoneyBoundaryTest	time	ported	Tcms.IntegrationTests.Time.TimeMoneyBoundaryTests	over HTTP (032 Q1)
 com.tcms.time.TimeRollupTest	time	ported	Tcms.IntegrationTests.Time.TimeRollupTests	over HTTP (032 Q1)
 com.tcms.time.TimeTestBase	time	ported	Tcms.IntegrationTests.Harness.Seed	Seed.Time.cs; a company per test replaces the wipe (032 Q1)

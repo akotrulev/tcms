@@ -27,6 +27,21 @@ public sealed class TimesheetClient(ApiClient api, string token)
     public async Task<TimeEntry> LogAsync(TimeEntryInput entry, CancellationToken cancellationToken) =>
         Read<TimeEntry>(await LogRawAsync(entry, cancellationToken), HttpStatusCode.Created);
 
+    public Task<RestResponse> AmendRawAsync(Guid entryId, TimeEntryInput entry, CancellationToken cancellationToken) =>
+        SendAsync(Json($"/api/v1/timesheets/entries/{entryId:D}", Method.Patch, entry), cancellationToken);
+
+    public async Task<TimeEntry> AmendAsync(Guid entryId, TimeEntryInput entry, CancellationToken cancellationToken) =>
+        Read<TimeEntry>(await AmendRawAsync(entryId, entry, cancellationToken), HttpStatusCode.OK);
+
+    public Task<RestResponse> ListRawAsync(int? limit, CancellationToken cancellationToken)
+    {
+        var request = new RestRequest("/api/v1/timesheets/periods");
+        return SendAsync(limit is { } wanted ? request.AddQueryParameter("limit", wanted) : request, cancellationToken);
+    }
+
+    public async Task<List<TimesheetPeriod>> ListAsync(int? limit, CancellationToken cancellationToken) =>
+        Read<List<TimesheetPeriod>>(await ListRawAsync(limit, cancellationToken), HttpStatusCode.OK);
+
     public Task<RestResponse> DeleteEntryRawAsync(Guid entryId, CancellationToken cancellationToken) =>
         SendAsync(new RestRequest($"/api/v1/timesheets/entries/{entryId:D}", Method.Delete), cancellationToken);
 
