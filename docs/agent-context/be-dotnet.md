@@ -2,7 +2,7 @@
 # be-dotnet — orientation cache
 
 **Last verified:** 2026-12-19
-**Baseline commit:** `0a7ecd80` + plan 029 B2 (queue-committed after it). Plans 025–028 are filed under `docs/plans/implemented/`; 029 is running.
+**Baseline commit:** `2e76ad0b` + plan 029 B3 (queue-committed after it). Plans 025–028 are filed under `docs/plans/implemented/`; 029 is running.
 **Fingerprints (sha256, first 12):** `backend-dotnet/global.json` d0f5d4db736c ·
 `backend-dotnet/Directory.Build.props` dcd495929003 · `backend-dotnet/Directory.Packages.props` cca94558cdf8
 
@@ -145,8 +145,8 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   (`MovedAsync`/`RefusesAsync`/`RefusesEachAsync`/`ReReviewOnEditAsync`, same scoped instance) — 027–029's ladders call it.
   Events `ReviewRequested/Approved/VerdictEvent` (aggregate `review`) go through `IOutbox` in the row's save;
   `ReviewSubjectType` members carry `[JsonStringEnumMemberName("CASE")]`, so payloads say `CASE` (plan 026 D45). Column
-  constants `Persistence/ReviewStates`, `ReviewParticipationKinds`, `ReviewVerdicts`. `ITrackerBindingDirectory` →
-  `PendingTrackerBindingDirectory` ("029"). Span `review.transition` + counter `tcms.review.transitions{to_state}` live in
+  constants `Persistence/ReviewStates`, `ReviewParticipationKinds`, `ReviewVerdicts`. `ITrackerBindingDirectory` is
+  answered by `Tcms.Integration` (029 B3). Span `review.transition` + counter `tcms.review.transitions{to_state}` live in
   `ProjectTelemetry` and fire only from `MovedAsync` (no caller until 027/028, D46). Unit-test rows: `ReviewTestRows`.
 - Teams, org chart, tokens, assistants (026 B6), `src/Tcms.Identity/`:
   - `TeamWriteService` (outcome `TeamWrite`, validation `TeamEdit`), `OrgChartService`, `ApiTokenService` (outcome
@@ -290,8 +290,8 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   `Tcms.Integration` is in `ModuleRules.Leaves`. 6 scaffolded tables each, all `ICompanyOwned`, no behaviour yet:
   `DocSpace`, `DocPage` (`Path` = `LTree`, `SearchVector` trigger-maintained), `DocBlock`, `DocPageVersion`, `DocLink`,
   `Artifact`; `NotificationChannel`/`Subscription`/`Delivery`, `TrackerBinding`/`Identity`/`IssueCreation`. `jsonb` →
-  `string`. B2 reads and writes the four `DocPage*`/`DocBlock`/`DocSpace` ones; no .NET code has touched an
-  `integration` row. Unit tests: `DocumentationServices.Build()`,
+  `string`. B2 reads and writes the four `DocPage*`/`DocBlock`/`DocSpace` ones, B3 the three tracker ones; no .NET
+  code has touched a `Notification*` row. Unit tests: `DocumentationServices.Build()`,
   `IntegrationServices.Build()`. Gate shape: 029 D10 (own `ProjectScope`, B2 and B3 create them).
 - Plan 029 B2: documentation pages. `Tcms.Documentation/Pages/` (`DocPageEndpoints` with the `Refusal` switch,
   `DocPageService` reads and search, `DocPageWriteService`, pure `PageContent`, `PageVersions`); module root holds
@@ -299,6 +299,18 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   Gotchas: a `jsonb` column mapped to `string` reads back re-spaced, so compare parsed values before assigning
   (`BlockContent.Over`); `LTree` needs no `CAST` through EF; save the token-carrying row before inserting its next
   version row; unit `DocumentationServices` substitutes `IProjectAccess` and `IPeopleDirectory`.
+- Plan 029 B3, `src/Tcms.Integration/`: `AddTcmsIntegration(IConfiguration? = null)` (the configuration picks
+  `Tcms:Integration:Tracker:Fake` at registration; a factory host's `UseSetting` does arrive in time here).
+  - Module root: `SecretCipher` (nonce‖ciphertext‖tag, `Tcms:Integration:SecretKey` required), `SecretRedaction`,
+    `SecretHint`, `OutboundUrlGuard` (`CheckAsync` → `Verdict`; mirrored block for 030), `OutboundHttp` (named clients
+    `tracker`, `webhook`; loggers removed because a URL can be a credential), `ProjectScope` (`CheckAsync(userId,
+    projectId, permission)` → `Gate`), `GatedRead<T>`, `IntegrationTelemetry`, `Instant`.
+  - `Tracker/`: `ITrackerPort` (Jira, Azure DevOps over `TrackerClient`; `FakeTrackerAdapter`), `TrackerCache`,
+    `TrackerBindings` (the `ITrackerBindingDirectory`), three services with one sealed `…Write` family each, three
+    `Map…Endpoints`. Request bodies are nullable records with strings for enums.
+  - `Tcms.Http.Contract.TrackerBinding`/`TrackerIdentity` collide with the entities: alias (`BindingRow`, `IdentityRow`).
+  - `IntegrationServices.Build(configure, configuration)` substitutes `IProjectAccess` and `IProjectMemberDirectory`;
+    override the `tracker` client's primary handler to test transport (`StubHandler`).
 - `tools/Tcms.ContractGen` (console); `tools/Tcms.Scaffold` + `tools/scaffold.sh` (B4, below); tests: `Tcms.ContractGen.Tests`, `Tcms.ArchitectureTests`,
   `Tcms.Http.UnitTests`, `Tcms.Server.UnitTests`, `Tcms.Tenancy.UnitTests`, `Tcms.Storage.UnitTests` (B6).
 - `backend-dotnet/port/` and `scripts/dotnet-port/` belong to T1 (`tooling-engineer`).

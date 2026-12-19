@@ -52,6 +52,20 @@ public static class ProblemResults
         Create(413, "Pasted text too large", "This endpoint reads one scenario, up to 256 KiB. Import the file instead.", type: "payload-too-large");
 
     /// <summary>
+    /// Filing needs the caller's own tracker account and they have not connected one. A type of its own, so a client can offer
+    /// the connect screen rather than the sign-in one a 401 would.
+    /// </summary>
+    public static ProblemResult TrackerNotConnected() =>
+        Create(409, "Connect your tracker account",
+            "Filing an issue uses your own tracker account, and you have not connected one for this tracker yet.",
+            type: "tracker-not-connected");
+
+    /// <summary>The tracker refused or did not answer a filing: nothing was created.</summary>
+    /// <param name="detail">What it said, already redacted.</param>
+    public static ProblemResult TrackerUnavailable(string detail) =>
+        Create(502, "The tracker did not accept it", detail, type: "tracker-unavailable");
+
+    /// <summary>
     /// A lost update: the <c>If-Match</c> sent is not the stored version (Java <c>Problem.stale</c>).
     /// </summary>
     /// <param name="noun">What to reload, in the user's words: "reload the case" on a suite rename

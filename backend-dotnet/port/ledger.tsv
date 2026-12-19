@@ -913,7 +913,7 @@ com.tcms.identity.UserView	identity	generated	Tcms.Http.Contract.User	(026 B5)
 com.tcms.integration.ChannelConfig	integration	pending		
 com.tcms.integration.ChannelTarget	integration	pending		
 com.tcms.integration.EmailNotificationAdapter	integration	pending		
-com.tcms.integration.IntegrationProperties	integration	pending		
+com.tcms.integration.IntegrationProperties	integration	ported	Tcms.Integration.IntegrationOptions	(029 B3)
 com.tcms.integration.ItemAssignedNotifier	integration	pending		
 com.tcms.integration.ItemAssignedPayload	integration	pending		
 com.tcms.integration.NotificationChannel	integration	scaffolded	Tcms.Integration.Persistence.NotificationChannel	
@@ -945,9 +945,9 @@ com.tcms.integration.NotificationSubscription	integration	scaffolded	Tcms.Integr
 com.tcms.integration.NotificationSubscriptionRepository	integration	pending		
 com.tcms.integration.NotificationSubscriptionView	integration	pending		
 com.tcms.integration.NotificationTexts	integration	pending		
-com.tcms.integration.OutboundProperties	integration	pending		
-com.tcms.integration.OutboundUrlGuard	integration	pending		
-com.tcms.integration.OutboundUrlGuard.Verdict	integration	pending		
+com.tcms.integration.OutboundProperties	integration	ported	Tcms.Integration.OutboundOptions	(029 B3)
+com.tcms.integration.OutboundUrlGuard	integration	ported	Tcms.Integration.OutboundUrlGuard	(029 B3)
+com.tcms.integration.OutboundUrlGuard.Verdict	integration	ported	Tcms.Integration.OutboundUrlGuard.Verdict	(029 B3)
 com.tcms.integration.RenderedNotification	integration	pending		
 com.tcms.integration.RenderedNotification.Fact	integration	pending		
 com.tcms.integration.ReviewApprovedNotifier	integration	pending		
@@ -962,79 +962,79 @@ com.tcms.integration.ReviewVerdictPayload	integration	pending
 com.tcms.integration.ReviewVerdicts	integration	pending		
 com.tcms.integration.RunCompletedNotifier	integration	pending		
 com.tcms.integration.RunCompletedPayload	integration	pending		
-com.tcms.integration.SecretCipher	integration	pending		
-com.tcms.integration.SecretHint	integration	pending		
-com.tcms.integration.SecretRedaction	integration	pending		
+com.tcms.integration.SecretCipher	integration	ported	Tcms.Integration.SecretCipher	(029 B3)
+com.tcms.integration.SecretHint	integration	ported	Tcms.Integration.SecretHint	(029 B3)
+com.tcms.integration.SecretRedaction	integration	ported	Tcms.Integration.SecretRedaction	(029 B3)
 com.tcms.integration.SlackWebhookAdapter	integration	pending		
 com.tcms.integration.TeamsWebhookAdapter	integration	pending		
 com.tcms.integration.WebhookPoster	integration	pending		
-com.tcms.integration.tracker.AzureDevOpsAdapter	integration	pending		
-com.tcms.integration.tracker.FakeTrackerAdapter	integration	pending		
-com.tcms.integration.tracker.JiraAdapter	integration	pending		
-com.tcms.integration.tracker.TrackerAdapters	integration	pending		
-com.tcms.integration.tracker.TrackerAuthHeader	integration	pending		
-com.tcms.integration.tracker.TrackerAuthMethod	integration	pending		
+com.tcms.integration.tracker.AzureDevOpsAdapter	integration	ported	Tcms.Integration.Tracker.AzureDevOpsAdapter	(029 B3)
+com.tcms.integration.tracker.FakeTrackerAdapter	integration	ported	Tcms.Integration.Tracker.FakeTrackerAdapter	(029 B3)
+com.tcms.integration.tracker.JiraAdapter	integration	ported	Tcms.Integration.Tracker.JiraAdapter	(029 B3)
+com.tcms.integration.tracker.TrackerAdapters	integration	ported	Tcms.Integration.Tracker.TrackerAdapters	(029 B3)
+com.tcms.integration.tracker.TrackerAuthHeader	integration	ported	Tcms.Integration.Tracker.TrackerAuthHeader	(029 B3)
+com.tcms.integration.tracker.TrackerAuthMethod	integration	generated	Tcms.Http.Contract.TrackerIdentityAuthMethod	(029 B3)
 com.tcms.integration.tracker.TrackerBinding	integration	scaffolded	Tcms.Integration.Persistence.TrackerBinding	
-com.tcms.integration.tracker.TrackerBindingController	integration	pending		
+com.tcms.integration.tracker.TrackerBindingController	integration	ported	Tcms.Integration.Tracker.TrackerBindingEndpoints	(029 B3)
 com.tcms.integration.tracker.TrackerBindingInput	integration	generated	Tcms.Http.Contract.TrackerBindingInput	
 com.tcms.integration.tracker.TrackerBindingPatch	integration	generated	Tcms.Http.Contract.TrackerBindingPatch	
-com.tcms.integration.tracker.TrackerBindingRepository	integration	pending		
-com.tcms.integration.tracker.TrackerBindingService	integration	pending		
-com.tcms.integration.tracker.TrackerBindingService.Outcome	integration	pending		
-com.tcms.integration.tracker.TrackerBindingService.Outcome.NotFound	integration	pending		
-com.tcms.integration.tracker.TrackerBindingService.Outcome.Forbidden	integration	pending		
-com.tcms.integration.tracker.TrackerBindingService.Outcome.Invalid	integration	pending		
-com.tcms.integration.tracker.TrackerBindingService.Outcome.Stale	integration	pending		
-com.tcms.integration.tracker.TrackerBindingService.Outcome.Duplicate	integration	pending		
-com.tcms.integration.tracker.TrackerBindingService.Outcome.Saved	integration	pending		
-com.tcms.integration.tracker.TrackerBindingService.Outcome.Deleted	integration	pending		
-com.tcms.integration.tracker.TrackerBindingTarget	integration	pending		
-com.tcms.integration.tracker.TrackerBindingView	integration	pending		
-com.tcms.integration.tracker.TrackerBindings	integration	pending		
-com.tcms.integration.tracker.TrackerCache	integration	pending		
-com.tcms.integration.tracker.TrackerCache.Key	integration	pending		
-com.tcms.integration.tracker.TrackerCache.Entry	integration	pending		
-com.tcms.integration.tracker.TrackerClient	integration	pending		
-com.tcms.integration.tracker.TrackerConnectedMemberView	integration	pending		
-com.tcms.integration.tracker.TrackerConnectedMemberView.HostState	integration	pending		
-com.tcms.integration.tracker.TrackerConnectionCheckView	integration	pending		
-com.tcms.integration.tracker.TrackerConnectionState	integration	pending		
-com.tcms.integration.tracker.TrackerCredential	integration	pending		
-com.tcms.integration.tracker.TrackerDraft	integration	pending		
+com.tcms.integration.tracker.TrackerBindingRepository	integration	dropped		queries on TcmsDbContext in TrackerBindingService and TrackerBindings (029 B3)
+com.tcms.integration.tracker.TrackerBindingService	integration	ported	Tcms.Integration.Tracker.TrackerBindingService	(029 B3)
+com.tcms.integration.tracker.TrackerBindingService.Outcome	integration	ported	Tcms.Integration.Tracker.TrackerBindingWrite	(029 B3)
+com.tcms.integration.tracker.TrackerBindingService.Outcome.NotFound	integration	ported	Tcms.Integration.Tracker.TrackerBindingWrite.NotFound	(029 B3)
+com.tcms.integration.tracker.TrackerBindingService.Outcome.Forbidden	integration	ported	Tcms.Integration.Tracker.TrackerBindingWrite.Forbidden	(029 B3)
+com.tcms.integration.tracker.TrackerBindingService.Outcome.Invalid	integration	ported	Tcms.Integration.Tracker.TrackerBindingWrite.Invalid	(029 B3)
+com.tcms.integration.tracker.TrackerBindingService.Outcome.Stale	integration	ported	Tcms.Integration.Tracker.TrackerBindingWrite.Stale	(029 B3)
+com.tcms.integration.tracker.TrackerBindingService.Outcome.Duplicate	integration	ported	Tcms.Integration.Tracker.TrackerBindingWrite.Duplicate	(029 B3)
+com.tcms.integration.tracker.TrackerBindingService.Outcome.Saved	integration	ported	Tcms.Integration.Tracker.TrackerBindingWrite.Saved	(029 B3)
+com.tcms.integration.tracker.TrackerBindingService.Outcome.Deleted	integration	ported	Tcms.Integration.Tracker.TrackerBindingWrite.Deleted	(029 B3)
+com.tcms.integration.tracker.TrackerBindingTarget	integration	ported	Tcms.Integration.Tracker.TrackerBindingTarget	(029 B3)
+com.tcms.integration.tracker.TrackerBindingView	integration	generated	Tcms.Http.Contract.TrackerBinding	(029 B3)
+com.tcms.integration.tracker.TrackerBindings	integration	ported	Tcms.Integration.Tracker.TrackerBindings	(029 B3)
+com.tcms.integration.tracker.TrackerCache	integration	ported	Tcms.Integration.Tracker.TrackerCache	(029 B3)
+com.tcms.integration.tracker.TrackerCache.Key	integration	dropped		a private record inside TrackerCache (029 B3)
+com.tcms.integration.tracker.TrackerCache.Entry	integration	dropped		a private record inside TrackerCache (029 B3)
+com.tcms.integration.tracker.TrackerClient	integration	ported	Tcms.Integration.Tracker.TrackerClient	(029 B3)
+com.tcms.integration.tracker.TrackerConnectedMemberView	integration	generated	Tcms.Http.Contract.TrackerConnectedMember	(029 B3)
+com.tcms.integration.tracker.TrackerConnectedMemberView.HostState	integration	generated	Tcms.Http.Contract.Hosts	(029 B3)
+com.tcms.integration.tracker.TrackerConnectionCheckView	integration	generated	Tcms.Http.Contract.TrackerConnectionCheck	(029 B3)
+com.tcms.integration.tracker.TrackerConnectionState	integration	generated	Tcms.Http.Contract.TrackerConnectionState	(029 B3)
+com.tcms.integration.tracker.TrackerCredential	integration	ported	Tcms.Integration.Tracker.TrackerCredential	(029 B3)
+com.tcms.integration.tracker.TrackerDraft	integration	ported	Tcms.Integration.Tracker.TrackerDraft	(029 B3)
 com.tcms.integration.tracker.TrackerIdentity	integration	scaffolded	Tcms.Integration.Persistence.TrackerIdentity	
-com.tcms.integration.tracker.TrackerIdentityController	integration	pending		
+com.tcms.integration.tracker.TrackerIdentityController	integration	ported	Tcms.Integration.Tracker.TrackerIdentityEndpoints	(029 B3)
 com.tcms.integration.tracker.TrackerIdentityInput	integration	generated	Tcms.Http.Contract.TrackerIdentityInput	
-com.tcms.integration.tracker.TrackerIdentityRepository	integration	pending		
-com.tcms.integration.tracker.TrackerIdentityService	integration	pending		
-com.tcms.integration.tracker.TrackerIdentityService.Outcome	integration	pending		
-com.tcms.integration.tracker.TrackerIdentityService.Outcome.NotFound	integration	pending		
-com.tcms.integration.tracker.TrackerIdentityService.Outcome.Invalid	integration	pending		
-com.tcms.integration.tracker.TrackerIdentityService.Outcome.Connected	integration	pending		
-com.tcms.integration.tracker.TrackerIdentityService.Outcome.Disconnected	integration	pending		
-com.tcms.integration.tracker.TrackerIdentityService.Outcome.Checked	integration	pending		
-com.tcms.integration.tracker.TrackerIdentityView	integration	pending		
+com.tcms.integration.tracker.TrackerIdentityRepository	integration	dropped		queries on TcmsDbContext in TrackerIdentityService (029 B3)
+com.tcms.integration.tracker.TrackerIdentityService	integration	ported	Tcms.Integration.Tracker.TrackerIdentityService	(029 B3)
+com.tcms.integration.tracker.TrackerIdentityService.Outcome	integration	ported	Tcms.Integration.Tracker.TrackerIdentityWrite	(029 B3)
+com.tcms.integration.tracker.TrackerIdentityService.Outcome.NotFound	integration	ported	Tcms.Integration.Tracker.TrackerIdentityWrite.NotFound	(029 B3)
+com.tcms.integration.tracker.TrackerIdentityService.Outcome.Invalid	integration	ported	Tcms.Integration.Tracker.TrackerIdentityWrite.Invalid	(029 B3)
+com.tcms.integration.tracker.TrackerIdentityService.Outcome.Connected	integration	ported	Tcms.Integration.Tracker.TrackerIdentityWrite.Connected	(029 B3)
+com.tcms.integration.tracker.TrackerIdentityService.Outcome.Disconnected	integration	ported	Tcms.Integration.Tracker.TrackerIdentityWrite.Disconnected	(029 B3)
+com.tcms.integration.tracker.TrackerIdentityService.Outcome.Checked	integration	ported	Tcms.Integration.Tracker.TrackerIdentityWrite.Checked	(029 B3)
+com.tcms.integration.tracker.TrackerIdentityView	integration	generated	Tcms.Http.Contract.TrackerIdentity	(029 B3)
 com.tcms.integration.tracker.TrackerIssue	integration	generated	Tcms.Http.Contract.TrackerIssue	
-com.tcms.integration.tracker.TrackerIssueAvailability	integration	pending		
-com.tcms.integration.tracker.TrackerIssueController	integration	pending		
+com.tcms.integration.tracker.TrackerIssueAvailability	integration	generated	Tcms.Http.Contract.TrackerIssueAvailability	(029 B3)
+com.tcms.integration.tracker.TrackerIssueController	integration	ported	Tcms.Integration.Tracker.TrackerIssueEndpoints	(029 B3)
 com.tcms.integration.tracker.TrackerIssueCreateInput	integration	generated	Tcms.Http.Contract.TrackerIssueCreateInput	
-com.tcms.integration.tracker.TrackerIssueCreatedEvent	integration	pending		
-com.tcms.integration.tracker.TrackerIssueCreatedView	integration	pending		
+com.tcms.integration.tracker.TrackerIssueCreatedEvent	integration	ported	Tcms.Integration.Tracker.TrackerIssueCreatedEvent	(029 B3)
+com.tcms.integration.tracker.TrackerIssueCreatedView	integration	ported	Tcms.Integration.Tracker.TrackerIssueCreatedView	(029 B3)
 com.tcms.integration.tracker.TrackerIssueCreation	integration	scaffolded	Tcms.Integration.Persistence.TrackerIssueCreation	
-com.tcms.integration.tracker.TrackerIssueCreationRepository	integration	pending		
-com.tcms.integration.tracker.TrackerIssueLookupView	integration	pending		
-com.tcms.integration.tracker.TrackerIssueSearchView	integration	pending		
-com.tcms.integration.tracker.TrackerIssueService	integration	pending		
-com.tcms.integration.tracker.TrackerIssueService.Outcome	integration	pending		
-com.tcms.integration.tracker.TrackerIssueService.Outcome.NotFound	integration	pending		
-com.tcms.integration.tracker.TrackerIssueService.Outcome.Forbidden	integration	pending		
-com.tcms.integration.tracker.TrackerIssueService.Outcome.Invalid	integration	pending		
-com.tcms.integration.tracker.TrackerIssueService.Outcome.NotConnected	integration	pending		
-com.tcms.integration.tracker.TrackerIssueService.Outcome.Unavailable	integration	pending		
-com.tcms.integration.tracker.TrackerIssueService.Outcome.Filed	integration	pending		
-com.tcms.integration.tracker.TrackerIssueStatusCategory	integration	pending		
-com.tcms.integration.tracker.TrackerPort	integration	pending		
-com.tcms.integration.tracker.TrackerProvider	integration	pending		
-com.tcms.integration.tracker.TrackerUnavailableException	integration	pending		
+com.tcms.integration.tracker.TrackerIssueCreationRepository	integration	dropped		one query on TcmsDbContext in TrackerIssueService (029 B3)
+com.tcms.integration.tracker.TrackerIssueLookupView	integration	generated	Tcms.Http.Contract.TrackerIssueLookup	(029 B3)
+com.tcms.integration.tracker.TrackerIssueSearchView	integration	generated	Tcms.Http.Contract.TrackerIssueSearch	(029 B3)
+com.tcms.integration.tracker.TrackerIssueService	integration	ported	Tcms.Integration.Tracker.TrackerIssueService	(029 B3)
+com.tcms.integration.tracker.TrackerIssueService.Outcome	integration	ported	Tcms.Integration.Tracker.TrackerIssueWrite	(029 B3)
+com.tcms.integration.tracker.TrackerIssueService.Outcome.NotFound	integration	ported	Tcms.Integration.Tracker.TrackerIssueWrite.NotFound	(029 B3)
+com.tcms.integration.tracker.TrackerIssueService.Outcome.Forbidden	integration	ported	Tcms.Integration.Tracker.TrackerIssueWrite.Forbidden	(029 B3)
+com.tcms.integration.tracker.TrackerIssueService.Outcome.Invalid	integration	ported	Tcms.Integration.Tracker.TrackerIssueWrite.Invalid	(029 B3)
+com.tcms.integration.tracker.TrackerIssueService.Outcome.NotConnected	integration	ported	Tcms.Integration.Tracker.TrackerIssueWrite.NotConnected	(029 B3)
+com.tcms.integration.tracker.TrackerIssueService.Outcome.Unavailable	integration	ported	Tcms.Integration.Tracker.TrackerIssueWrite.Unavailable	(029 B3)
+com.tcms.integration.tracker.TrackerIssueService.Outcome.Filed	integration	ported	Tcms.Integration.Tracker.TrackerIssueWrite.Filed	(029 B3)
+com.tcms.integration.tracker.TrackerIssueStatusCategory	integration	generated	Tcms.Http.Contract.TrackerIssueStatusCategory	(029 B3)
+com.tcms.integration.tracker.TrackerPort	integration	ported	Tcms.Integration.Tracker.ITrackerPort	(029 B3)
+com.tcms.integration.tracker.TrackerProvider	integration	generated	Tcms.Http.Contract.TrackerProvider	(029 B3)
+com.tcms.integration.tracker.TrackerUnavailableException	integration	ported	Tcms.Integration.Tracker.TrackerUnavailableException	(029 B3)
 com.tcms.project.AuthorshipGate	project	dropped		the Java functional interface carried an OWN answer into a lambda; 027/028 ask IProjectAccess.CanDoOnAuthoredAsync directly (026 B8)
 com.tcms.project.Cardinality	project	generated	Tcms.Http.Contract.ClassificationDimensionCardinality	the column is a string; parsed by ContractEnum (026 B7)
 com.tcms.project.CaseStatus	project	scaffolded	Tcms.Project.Persistence.CaseStatus	mapping scaffolded (026 B1); behaviour is a later behaviour partial (B2–B8)
@@ -2476,10 +2476,10 @@ com.tcms.identity.UserRemovalEndpointTest.Removing	identity	ported	Tcms.Integrat
 com.tcms.identity.UserRemovalEndpointTest.Revocation	identity	ported	Tcms.IntegrationTests.Identity.UserRemovalEndpointTests	nested group, same class, name prefix (026 Q3)
 com.tcms.identity.UserRemovalEndpointTest.Pending	identity	ported	Tcms.IntegrationTests.Identity.UserRemovalEndpointTests	nested group, same class, name prefix (026 Q3)
 com.tcms.identity.UserRemovalEndpointTest.SelfRemoval	identity	ported	Tcms.IntegrationTests.Identity.UserRemovalEndpointTests	nested group, same class, name prefix (026 Q3)
-com.tcms.integration.CredentialProtectionTest	integration	pending		
-com.tcms.integration.CredentialProtectionTest.Cipher	integration	pending		
-com.tcms.integration.CredentialProtectionTest.Hint	integration	pending		
-com.tcms.integration.CredentialProtectionTest.Redaction	integration	pending		
+com.tcms.integration.CredentialProtectionTest	integration	ported	Tcms.Integration.UnitTests.CredentialProtectionTests	(029 B3)
+com.tcms.integration.CredentialProtectionTest.Cipher	integration	ported	Tcms.Integration.UnitTests.CredentialProtectionTests	(029 B3)
+com.tcms.integration.CredentialProtectionTest.Hint	integration	ported	Tcms.Integration.UnitTests.CredentialProtectionTests	(029 B3)
+com.tcms.integration.CredentialProtectionTest.Redaction	integration	ported	Tcms.Integration.UnitTests.CredentialProtectionTests	(029 B3)
 com.tcms.integration.ItemAssignedPayloadTest	integration	pending		
 com.tcms.integration.NotificationChannelTest	integration	ported	Tcms.IntegrationTests.Integration.NotificationChannelTests	
 com.tcms.integration.NotificationChannelTest.Gate	integration	ported	Tcms.IntegrationTests.Integration.NotificationChannelTests.Gate	
@@ -2494,28 +2494,28 @@ com.tcms.integration.NotificationRenderingTest.Slack	integration	pending
 com.tcms.integration.NotificationRenderingTest.Teams	integration	pending		
 com.tcms.integration.NotificationRenderingTest.Email	integration	pending		
 com.tcms.integration.NotificationRenderingTest.Threshold	integration	pending		
-com.tcms.integration.OutboundUrlGuardTest	integration	pending		
-com.tcms.integration.OutboundUrlGuardTest.PrivateHostsAllowed	integration	pending		
+com.tcms.integration.OutboundUrlGuardTest	integration	ported	Tcms.Integration.UnitTests.OutboundUrlGuardTests	(029 B3)
+com.tcms.integration.OutboundUrlGuardTest.PrivateHostsAllowed	integration	ported	Tcms.Integration.UnitTests.OutboundUrlGuardTests	(029 B3)
 com.tcms.integration.ReviewNotificationTest	integration	ported	Tcms.IntegrationTests.Integration.ReviewNotificationTests	
 com.tcms.integration.ReviewNotifierTest	integration	pending		
 com.tcms.integration.ReviewPayloadTest	integration	pending		
 com.tcms.integration.ReviewRenderingTest	integration	pending		
 com.tcms.integration.RunCompletedPayloadTest	integration	pending		
-com.tcms.integration.tracker.TrackerCacheTest	integration	pending		
+com.tcms.integration.tracker.TrackerCacheTest	integration	ported	Tcms.Integration.UnitTests.Tracker.TrackerCacheTests	(029 B3)
 com.tcms.integration.tracker.TrackerConnectionTest	integration	ported	Tcms.IntegrationTests.Integration.TrackerConnectionTests	
 com.tcms.integration.tracker.TrackerConnectionTest.Bindings	integration	ported	Tcms.IntegrationTests.Integration.TrackerConnectionTests.Bindings	
 com.tcms.integration.tracker.TrackerConnectionTest.Identities	integration	ported	Tcms.IntegrationTests.Integration.TrackerConnectionTests.Identities	
 com.tcms.integration.tracker.TrackerConnectionTest.ConnectedMembers	integration	ported	Tcms.IntegrationTests.Integration.TrackerConnectionTests.ConnectedMembers	
 com.tcms.integration.tracker.TrackerConnectionTest.Isolation	integration	ported	Tcms.IntegrationTests.Integration.TrackerConnectionTests.Isolation	
-com.tcms.integration.tracker.TrackerIssueCreatedEventTest	integration	pending		
+com.tcms.integration.tracker.TrackerIssueCreatedEventTest	integration	ported	Tcms.Integration.UnitTests.Tracker.TrackerIssueCreatedEventTests	(029 B3)
 com.tcms.integration.tracker.TrackerIssueEndpointTest	integration	ported	Tcms.IntegrationTests.Integration.TrackerIssueEndpointTests	
 com.tcms.integration.tracker.TrackerIssueEndpointTest.Availability	integration	ported	Tcms.IntegrationTests.Integration.TrackerIssueEndpointTests.Availability	
 com.tcms.integration.tracker.TrackerIssueEndpointTest.TheLeak	integration	ported	Tcms.IntegrationTests.Integration.TrackerIssueEndpointTests.TheLeak	
 com.tcms.integration.tracker.TrackerIssueEndpointTest.Filing	integration	ported	Tcms.IntegrationTests.Integration.TrackerIssueEndpointTests.Filing	
-com.tcms.integration.tracker.TrackerTransportTest	integration	pending		
-com.tcms.integration.tracker.TrackerTransportTest.Jira	integration	pending		
-com.tcms.integration.tracker.TrackerTransportTest.AzureDevOps	integration	pending		
-com.tcms.integration.tracker.TrackerTransportTest.Client	integration	pending		
+com.tcms.integration.tracker.TrackerTransportTest	integration	ported	Tcms.Integration.UnitTests.Tracker.TrackerTransportTests	(029 B3)
+com.tcms.integration.tracker.TrackerTransportTest.Jira	integration	ported	Tcms.Integration.UnitTests.Tracker.TrackerTransportTests	(029 B3)
+com.tcms.integration.tracker.TrackerTransportTest.AzureDevOps	integration	ported	Tcms.Integration.UnitTests.Tracker.TrackerTransportTests	(029 B3)
+com.tcms.integration.tracker.TrackerTransportTest.Client	integration	ported	Tcms.Integration.UnitTests.Tracker.TrackerTransportTests	(029 B3)
 com.tcms.ops.ClockResolutionTest	ops	ported	Tcms.IntegrationTests.Ops.ClockTests	the host keeps its production clock; the deterministic half (a 100 ns base clock) is Tcms.Http.UnitTests.MicrosecondTimeProviderTests; the Java one-nanosecond Clock.tick case has no .NET counterpart
 com.tcms.ops.HealthReportTest	ops	ported	Tcms.IntegrationTests.Ops.HealthTests	BothBackends: the aggregate UP with 200; the two Spring mail-bean assertions have no .NET subject
 com.tcms.project.ClassificationValueWriteEndpointTest	project	ported	Tcms.IntegrationTests.Project.ClassificationValueWriteEndpointTests	BothBackends, proven on Java; dimension ids read from the seeded rows, not GET /classification (026 Q5)

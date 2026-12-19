@@ -14,8 +14,8 @@ public static class ProjectServiceCollectionExtensions
     /// <remarks>
     /// <see cref="IClientDirectory"/> is <see cref="PendingClientDirectory"/> (<see cref="NotImplementedException"/> "032")
     /// until plan 032 registers <c>crm</c>'s; it is asked only about a project that names a client.
-    /// <see cref="ITrackerBindingDirectory"/> is <see cref="PendingTrackerBindingDirectory"/> ("029") until plan 029 registers
-    /// <c>integration</c>'s. <see cref="IReviewSubjectDirectory"/> and <see cref="IReviewImpactSource"/> are resolved as
+    /// <see cref="ITrackerBindingDirectory"/> is <c>Tcms.Integration</c>'s and none is registered here.
+    /// <see cref="IReviewSubjectDirectory"/> and <see cref="IReviewImpactSource"/> are resolved as
     /// <c>IEnumerable&lt;T&gt;</c> and none is registered here: plans 027–029 add one per subject type. The
     /// <see cref="IProjectAccess"/>, <see cref="IPeopleDirectory"/> and <see cref="ITeamDirectory"/> it consumes are
     /// <c>Tcms.Identity</c>'s.
@@ -25,7 +25,6 @@ public static class ProjectServiceCollectionExtensions
         services.RegisterModule(typeof(ProjectServiceCollectionExtensions).Assembly);
         services.TryAddScoped<IProjectKeys, ProjectKeys>();
         services.TryAddScoped<IClientDirectory, PendingClientDirectory>();
-        services.TryAddScoped<ITrackerBindingDirectory, PendingTrackerBindingDirectory>();
         services.AddScoped<ProjectGate>();
         services.AddScoped<ProjectService>();
         services.AddScoped<ProjectWriteService>();

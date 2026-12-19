@@ -8,14 +8,14 @@ plan document, the artifact register with its files, and page attachments. A pro
 file issues through it. Notification channels (Slack, Teams, email) deliver review, run and assignment notices
 through the outbox. Every one of the 48 operations these modules own is ported, and none is left on the `501` stub.
 
-**Status:** B1, Q1, Q2, Q3 and B2 landed (2026-12-19). B2: the seven page operations are built and green on .NET
-(`DocPageEndpointTests` 93 of 93 in its filter, `Traceability` 4 of 4); of `ImageBlocks` 2 of 6 pass and of
-`PlanDocumentEndpointTests` 10 of 32, the rest on routes B5 and B4 port. Next: B3; every task runs one after another.
-028 was filed and green, so the precondition is met; where its facts contradicted a block here, D9–D14 record it. Built
-and unverified: no .NET code has read or written a row of the `integration` entities, no member of `IntegrationBinding`
-has been reached, and no .NET code has opened a secret the harness sealed; a page's attachments have not been read
-through .NET with a file on it (B5). The Java backend at `1564e33d` and its tests are the specification. No task here
-edits it.
+**Status:** B1, Q1, Q2, Q3, B2 and B3 landed (2026-12-19). B3: the tracker integration, the credential cipher and the
+outbound guard are built; Q3's 101 tracker tests and B3's three formerly `Awaits-029` tests pass on .NET, and
+`PendingTrackerBindingDirectory` is gone (144 operations stubbed, 166 ported). B2: the seven page operations are green;
+of `ImageBlocks` 2 of 6 pass and of `PlanDocumentEndpointTests` 10 of 32, the rest on routes B5 and B4 port. Next: B4;
+every task runs one after another. Built and unverified: no adapter has met a real Jira or Azure DevOps; the compose
+stack has not been booted with `Tcms__Integration__SecretKey`; no .NET code has posted to a webhook or a mail relay, or
+opened a secret the harness sealed (B6); a page's attachments have not been read through .NET with a file on it (B5).
+The Java backend at `1564e33d` and its tests are the specification. No task here edits it.
 
 **Mode:** EXISTING — the Java backend is the behaviour authority (025 §2).
 
@@ -398,6 +398,29 @@ hand-written insert exists to cast in. Proven by `DocPageEndpointTests` creating
 Reading 2, **chosen**: only `countLinksTargeting` has a caller among B2's operations. The other count is read by the
 attachment delete alone, so B5 ports it with that operation and its test.
 
+**D25 — A refused filing releases its `Idempotency-Key` (B3, 2026-12-19).** Reading 1: port the Java, whose `FAILED`
+row keeps the key. `tracker_issue_creation_idempotency_idx` has no status predicate and the replay reads `CREATED` rows
+only, so a retry under the same key passes the replay, violates the index and answers 500 (read from the code, not
+observed). Reading 2, **chosen**: `TrackerIssueCreation.Failed` clears the key. The row and its error stay; nothing was
+filed, so the retry may try.
+
+**D26 — The filing holds its transaction across the tracker call (B3, 2026-12-19).** Reading 1: the be-dotnet
+persistence rule, no transaction around an HTTP call: commit `PENDING`, call, commit the outcome. Reading 2,
+**chosen**: the Java's one transaction. It is what makes a second request with the same key wait on the index and then
+replay, instead of filing twice or meeting a `PENDING` row a crash left behind. It is bounded by the client's 10 s (a
+Jira create then reads the issue back: 20 s at worst) and holds one connection for that long. Once the attempt is
+written the request's cancellation is not honoured, so a caller who hangs up cannot leave an unrecorded issue.
+
+**D27 — B3's smaller departures from the Java (2026-12-19).** Each is read from the code, not observed on Java.
+Reading 1: port them as they are. Reading 2, **chosen**:
+- A binding's or identity's address is stored with `https://` in lower case; typed `HTTPS://` passes the guard and
+  would fail the column's `https://%` check.
+- Two concurrent writes of one identity answer 409; the Java maps neither the lock nor the unique violation.
+- A refused filing marks the identity with one `UPDATE`, so a token rotated during the call cannot turn the 502 into a
+  lost-update error.
+- `TrackerCache` fetches outside its lock, and does not keep an answer whose owner was forgotten during the fetch.
+- The guard accepts a host `java.net.URI` reports as none (an underscore), then checks its addresses like any other.
+
 ## Open questions
 
 None.
@@ -700,6 +723,30 @@ the coverage floor over the files B3 touched, `check.py`. Do not run the unfilte
   wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
 - **Not in B3:** notification channels (B6); issue links on cases (B4).
 
+**As built (2026-12-19):**
+- `Tcms.Integration`: the options and their validator, `SecretCipher`, `SecretRedaction`, `SecretHint`,
+  `OutboundUrlGuard`, `OutboundHttp`, `ProjectScope`, `IntegrationTelemetry`, the behaviour of the three tracker
+  entities, and `Tracker/` (adapters, client, fake, cache, `TrackerBindings`, three services, three endpoint files). Not
+  split: there is no B3b.
+- `AddTcmsIntegration(IConfiguration?)` reads `Tcms:Integration:Tracker:Fake` once, at registration (D4); `TcmsApp`
+  passes `builder.Configuration` and maps the three route groups. A test host's `UseSetting` arrives in time.
+- `ProblemResults.TrackerNotConnected()` (409) and `TrackerUnavailable(detail)` (502) are new. A refusal's message is
+  the Java's shape: status, request line, the tracker's body (first 500 characters), redacted.
+- `PendingTrackerBindingDirectory` is deleted, with its case in `ProjectPortRegistrationTests` (026 B8's unit test, not
+  a `Q` test). `compose.yaml` maps `Tcms__Integration__SecretKey` from `TCMS_INTEGRATION_SECRET_KEY` for
+  `backend-dotnet`. `Tcms.Integration` has `InternalsVisibleTo` `Tcms.IntegrationTests` for the harness.
+- A replay of a filing whose binding was since removed serves `bindingId: null`, as the Java does, though
+  `openapi.yaml` requires it.
+- `OutboundUrlGuard.cs` lines 41–121 are the mirrored block (plan 030's test).
+- Signals: the two §4 spans and three metrics, plus three log messages (issue filed, filing refused, guard refusal).
+- Ledger: 78 `integration` rows → `ported`, `generated` or `dropped`.
+- Gate: build 0 warnings, format clean, `Integration.UnitTests` 132, `Server.UnitTests` 59, `ArchitectureTests` 38,
+  `Project.UnitTests` 170, `Execution.UnitTests` 547, the tracker filter 101 and the three `Awaits-029` tests (104 in
+  one run), `DocPageEndpointTests` 93, `check.py` ok. Coverage over the touched files, unit and tracker runs merged:
+  branches 82.5% (420 of 509), lines 91.6%. Four unit tests were seen failing against a broken guard, cache key,
+  redaction and key release.
+- Unverified: both real adapters are proven against a stub handler only; no run booted the compose stack.
+
 ### B4 — Block links, external and issue links, the plan document, and accepted proposals
 
 **Stack:** `be` · **Agent:** `be-dotnet`
@@ -895,89 +942,9 @@ project with the one before it.
 | B6 | `be` | `be-dotnet` | B5 | — | ~145k |
 | G1 | `be` | `be-dotnet` | B6 | — | ~120k |
 
-Landed: B1 (2026-12-19), Q1 (2026-12-19), Q2 (2026-12-19), Q3 (2026-12-19), B2 (2026-12-19). Every prompt below is live.
+Landed: B1 (2026-12-19), Q1 (2026-12-19), Q2 (2026-12-19), Q3 (2026-12-19), B2 (2026-12-19), B3 (2026-12-19). Every prompt below is live.
 
 ---
-
-### B3 — Tracker bindings, identities and issues; credentials and the outbound guard (be-dotnet, be)
-
-````
-Depends on: B2
-Agent: be-dotnet · Stack: be
-
-You are `be-dotnet`. Task B3 of docs/plans/029-dotnet-port-documentation-and-integrations.md: the tracker
-integration, the credential cipher and the outbound guard.
-
-Read, in this order:
-1. CLAUDE.md ("Working agreement": the ${VAR} lesson), then docs/agent-context/be-dotnet.md.
-2. .claude/rules/be-dotnet/dotnet-config.md and dotnet-api.md.
-3. The plan: §3 (ports and events), §4 (B3's signals), §5 (settings, test doubles), D2, D3, D4, D5, D7, task B3,
-   D10, D11, B1's, Q1's and Q3's As built, and "Close-out — every task". Plan 026 D4 (secrets) and 026 B8's As built
-   (PendingTrackerBindingDirectory).
-4. Q3's tracker tests in tests/Tcms.IntegrationTests/Integration/ and Harness/IntegrationBinding,
-   ServiceAnswers.cs, TrackerIssueSeeder.cs.
-5. The Java, as you port each: backend/src/main/java/com/tcms/integration/tracker/ (all 39 files),
-   integration/SecretCipher, SecretRedaction, SecretHint, IntegrationProperties, OutboundProperties,
-   OutboundUrlGuard; the unit tests integration/CredentialProtectionTest, OutboundUrlGuardTest,
-   tracker/TrackerCacheTest, TrackerTransportTest, TrackerIssueCreatedEventTest.
-
-Deliverable: TrackerConnectionTests, TrackerIssueEndpointTests, TrackerBindingRouteTests, TrackerIdentityRouteTests
-and TrackerIssueRouteTests pass on .NET, and so do the formerly Awaits-029 tests Q1 assigned to B3. Thirteen
-operations are ported and off the stub table: /me/tracker-identities (4), /projects/{projectId}/tracker/bindings
-(5), /tracker/connected-members, /tracker/issues (3). TrackerBindings implements ITrackerBindingDirectory and
-PendingTrackerBindingDirectory is deleted. TrackerIssueService records TRACKER_ISSUE_CREATED. SecretCipher (D5,
-Tcms:Integration:SecretKey required, ValidateOnStart), OutboundUrlGuard (D3), the named clients `tracker` and
-`webhook` (D2), TrackerCache (D7) and Tcms:Integration:Tracker:Fake (D4) exist; IntegrationBinding's B3 members
-are bound. Tcms.Integration.UnitTests ports the five Java unit tests. Spans integration.tracker.call,
-integration.tracker.issue.create; metrics tcms.integration.tracker.calls, tcms.integration.tracker.cache,
-tcms.integration.outbound.refused (§4's attributes; never an id).
-
-Q3's seam (101 tracker tests: 41 red on B3, the rest on 501 or already green on an anonymous 401):
-- IntegrationBinding's B3 members each open a scope of the host, set the caller's company and call your service.
-  They answer Gated<T> or Written<T>; Written.Served is your view serialized with TcmsJson.Options, InvalidFields the
-  Invalid arm's keys, Created the 201/200 flag. The fake's members (ResetTracker, RegisterIssue, Entitle, BreakHost,
-  TrackerCalls) reach the FakeTrackerAdapter of the host passed in.
-- authMethod reaches your service as a string, as in the Java: ConnectWithAuthMethodAsync sends OAUTH, and the route
-  answers errors.authMethod for it. Do not bind the request body's authMethod to the contract enum.
-- TrackerIssueLookup serves `"issue": null`, the key present (TrackerIssueRouteTests reads it).
-- The route tests use https://192.0.2.10: the guard allows that literal with no name lookup, as the Java does.
-- The harness sets Tcms:Integration:SecretKey (TcmsAppFactory.IntegrationSecretKey) and seals seeded channel secrets
-  as nonce‖ciphertext‖tag (ProviderSecretSealer), which SecretCipher must open for B6.
-
-Traps:
-- OutboundUrlGuard keeps the `// ---- BEGIN MIRRORED SOURCE ----` / `// ---- END MIRRORED SOURCE ----` block
-  (Java lines 108–184): plan 030 ports a test that compares it. Resolve EVERY address; AllowPrivateHosts skips
-  resolution entirely.
-- No resilience pipeline and no retry (D2). Tracker client: connect 5 s, response 10 s, AllowAutoRedirect = false,
-  body capped at 1 MiB. Exception messages pass through SecretRedaction.
-- Per-person isolation is the service's: every identity read and write filters user_id = the caller.
-  /tracker/connected-members returns exactly TrackerConnectedMemberView's keys.
-- TrackerTransportTest's MockRestServiceServer becomes a stub HttpMessageHandler behind the `tracker` client:
-  assert the request sent and the parse, nothing about real Jira or ADO.
-- The TRACKER_ISSUE_CREATED payload keeps the Java member names: 028's TrackerDefectLinkBackstop reads it.
-- Idempotency-Key on the issue create: `const int MaxIdempotencyKey = 200;` in TrackerIssueService, spelled exactly
-  so (D11).
-- The project gate is an internal Tcms.Integration/ProjectScope.cs over IProjectAccess that you create, shaped like
-  Tcms.Execution/ProjectScope.cs, not RequirePermission (D10). The registration is AddTcmsIntegration() (D9), and
-  nothing but Tcms.Server may reference Tcms.Integration (ModuleRules.Leaves).
-- If this task runs over ~150k, split out the two real adapters with TrackerClient, TrackerAuthHeader and
-  TrackerTransportTest as B3b: write its block and prompt, and record it.
-- The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the
-  gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
-  wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
-
-Gate (own tests): from backend-dotnet/, `dotnet build Tcms.slnx`, `dotnet format Tcms.slnx --verify-no-changes`,
-`dotnet test tests/Tcms.Integration.UnitTests`, `dotnet test tests/Tcms.Server.UnitTests`, `dotnet test
-tests/Tcms.IntegrationTests --filter "FullyQualifiedName~IntegrationTests.Integration.&FullyQualifiedName~Tracker"`,
-the formerly Awaits-029 tests Q1 assigned to B3 (by name), B2's gate filter, `dotnet test
-tests/Tcms.ArchitectureTests`, the coverage floor over the files B3 touched, `uv run scripts/dotnet-port/check.py`.
-Do not run the unfiltered suite.
-
-Not in B3: notification channels (B6); issue links on cases (B4).
-
-Commit: `feat(dotnet): tracker bindings, identities and issues, credential cipher, outbound guard (029 B3)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### B4 — Block links, external and issue links, the plan document, and accepted proposals (be-dotnet, be)
 
@@ -1032,6 +999,8 @@ Traps:
   `BlockLinks`, `PageLinks`, `LinkSourceTypes` and `LinkRelationships` (only `Verifies` so far) are in the module root;
   `CatalogueFacts.find` is not ported. The link create, unlink and relabel routes join `Pages/DocPageEndpoints.cs`, which has
   the `Refusal` switch.
+- From B3: AddTcmsIntegration() registers ITrackerBindingDirectory (scoped; ResolveAsync by (projectId, bindingId),
+  ForHostAsync by (projectId, provider name, stored base URL)). A unit test substitutes it.
 - The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the
   gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
   wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
@@ -1161,6 +1130,13 @@ Q3's seam (67 notification tests):
   outbox.last_error names the channels and neither the URL nor its host.
 
 Traps:
+- From B3: SecretCipher, SecretRedaction, SecretHint, OutboundUrlGuard.CheckAsync (verdict
+  OutboundUrlGuard.Verdict), ProjectScope and the `webhook` client (OutboundHttp.Webhook: 10 s, follows redirects, no
+  request logging) are in Tcms.Integration; register notifiers in AddTcmsIntegration. In Harness/IntegrationBinding,
+  reuse InCompanyAsync, Reach, Read, Serve and AsSent, and delete the Unbound helpers once nothing calls them.
+- 026's AddHttpClientInstrumentation() puts url.full, path included, on every client span, and a webhook's path is its
+  credential. Keep it out of the span and prove that with a test: §4's "without any code here" does not hold for
+  webhooks.
 - A webhook URL is the credential: encrypted at rest (B3's SecretCipher), never in a view, a log line, a delivery
   row's error or an exception message (SecretRedaction). An update that omits it keeps the stored one.
 - A refused guard verdict on a webhook is a warning naming the verdict, and the post proceeds (D3); count
@@ -1223,6 +1199,9 @@ Gate (this is the last runnable task, so it runs the whole set once more across 
   docker compose down (with -v and the .env removed only if this run created them)
 
 Traps:
+- From B3: the OutboundUrlGuard mirrored block is Tcms.Integration/OutboundUrlGuard.cs lines 41–121 (re-check);
+  144 of 310 were stubbed after B3. tcms.integration.outbound.refused is counted only by a refused tracker call or
+  B6's webhook warning, so the smoke run needs a test that reaches one.
 - The fix loop: reproduce each failure with the narrowest filter, fix it, rerun only what failed, then the whole
   set once to close. A failure that moves between runs is an isolation defect fixed in the harness, never retried.
 - A Q test a B task believed wrong stays red as a dated D<n>; resolve it with the user, never by editing it.

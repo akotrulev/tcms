@@ -2,8 +2,7 @@ namespace Tcms.Project;
 
 /// <summary>
 /// What tracker a binding names — the Java <c>TrackerBindingDirectory</c>, asked by execution and documentation, which may not
-/// see <c>integration</c>, the module that answers (plan 029). <see cref="Pending.PendingTrackerBindingDirectory"/> until
-/// then. It resolves and does not authorize: the caller has gated the project.
+/// see <c>integration</c>, the module that answers. It resolves and does not authorize: the caller has gated the project.
 /// </summary>
 public interface ITrackerBindingDirectory
 {

@@ -12,5 +12,7 @@
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="Tcms.Integration.UnitTests" />
+    <!-- Harness/IntegrationBinding drives the services, as the Java tests autowire them (plan 029 Q3). -->
+    <InternalsVisibleTo Include="Tcms.IntegrationTests" />
   </ItemGroup>
 </Project>

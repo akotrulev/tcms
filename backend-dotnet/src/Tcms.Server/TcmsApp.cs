@@ -18,6 +18,7 @@ using Tcms.Http;
 using Tcms.Http.Telemetry;
 using Tcms.Identity;
 using Tcms.Integration;
+using Tcms.Integration.Tracker;
 using Tcms.Project;
 using Tcms.Provisioning;
 using Tcms.Repository;
@@ -61,7 +62,7 @@ public static class TcmsApp
         builder.Services.AddTcmsRepository(builder.Configuration);
         builder.Services.AddTcmsExecution();
         builder.Services.AddTcmsDocumentation();
-        builder.Services.AddTcmsIntegration();
+        builder.Services.AddTcmsIntegration(builder.Configuration);
         builder.Services.AddTcmsProvisioning();
         builder.Services.AddHealthChecks().AddCheck<DatabaseHealthCheck>(DatabaseHealthCheck.Name);
         builder.Services.Configure<RouteHandlerOptions>(options => options.ThrowOnBadRequest = true);
@@ -116,6 +117,9 @@ public static class TcmsApp
             .MapDefectLinkEndpoints()
             .MapConfigurationEndpoints()
             .MapDocPageEndpoints()
+            .MapTrackerBindingEndpoints()
+            .MapTrackerIdentityEndpoints()
+            .MapTrackerIssueEndpoints()
             .MapContractStubs(await ContractDocument.LoadEmbeddedAsync(cancellationToken));
         return app;
     }
