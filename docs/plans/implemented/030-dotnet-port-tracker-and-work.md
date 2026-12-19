@@ -8,29 +8,35 @@ readiness, roadmap and verification, Jira and Azure DevOps imports with their pr
 person's work board with its annotations. Every one of the **48 operations** the two modules own is ported, and
 none is left on the `501` stub.
 
-**Status:** Running (2026-12-19). **Built:** B1 (`Tcms.Tracker`, `Tcms.Work`, their 17 tables, unit test projects and
-the no-velocity rule), Q1 (126 issue, workflow, transition, comment, doc-link, issue-fact and agent tests; `Awaits-030`
-removed), Q2 (123 board, label, card, rank and release tests; eleven tracker service interfaces declared with `Pending`
-stubs), Q3 (29 import tests over a fake source and 64 work-board tests; `IImportSource` and `IImportReaper` declared
-with `Pending` stubs), B2 (issue create, read, list, update, delete and search on .NET), B3 (workflow, transitions,
-comments, watchers, doc links, the issue fact and the agent context, with their two outbox handlers; Q1's bound classes
-green, D17's board-card test since B5), B4 (board configuration, the status claim, coverage and labels; its branch
-coverage was 77.7%, under the floor, D26), B5 (board cards, card moves, the backlog and ranks; Q2's three bound classes
-green; 83.2% of branches over its files), B6 (releases, readiness, the roadmap and case verification; Q2's two release
-classes green; 82.6% of branches over its files), B7 (the Jira and Azure DevOps sources, the import client, the URL
-guard and the preview; Q3's two preview-side classes green; 82.7% of branches over its files), B8 (import runs, the
-one-transaction writer, the in-memory dispatch and the reaper; Q3's four run-side classes green; 80.3% of branches over
-its files; every `tracker` ledger row non-pending; 70 of 310 operations still on the stub), B9 (the person's work board and its
-annotations; Q3's two board classes and D17's personal-board test green; 87.9% of branches over its files; every `work`
-ledger row non-pending; all 48 operations ported, 68 of 310 still on the stub). **Next:** G1. **Built and unverified:** the `backend-dotnet` image has not been built with the two new
-projects; neither import source has met a real Jira or Azure DevOps; B8's run metrics and reap span were not read in a
-collector, and no test drives a run that crashes or is cut off by shutdown; no standing test drives a lost release or verification race, a roadmap with an epic or a
-readiness that names a run, or the preview's over-cap and already-imported answers through the API; B6's and B7's spans
-and counters were not read in a collector; B2's lost-race branches have no test; no standing test dispatches B3's two
-events, drives label list, rename or delete, or a card move or rank that loses a race; B5's spans and counter were not
-read in a collector; B9's spans and histogram were not read in a collector. A note written on a review, maintenance or
-quarantine card never shows again, in the Java too (D32). Plan 029 is filed; D9–D15 carry its facts into the prompt blocks. The Java backend at `1564e33d`
-and its tests are the specification. No task here edits it.
+**Status:** Delivered (2026-12-19). `Tcms.Tracker` and `Tcms.Work` are built, all 48 operations are ported (68 of 310
+stubbed, 242 ported), and G1 ran the plan's whole set with no red: architecture and unit projects 643 of 643, .NET
+integration 352 of 352, the ex-`Awaits-030` filter 6 of 6, `BothBackends` on Java 214 of 214, 83.7% branches over the
+plan's 206 hand-written files, every §4 signal in Tempo, Loki and Prometheus (D33), and the .NET image builds.
+**Built and unverified:** no import source has met a real Jira or Azure DevOps; the image was built, not booted; no
+standing test sends `tracker.issues_changed` or `documentation.links_changed` through the dispatcher or runs
+`ImportReaperJob` (D33); no test drives an import run that crashes or is cut off by shutdown, two requests racing one
+`Idempotency-Key`, two instances reaping together, a lost `lock_version` race on an issue, card, rank, release or
+verification, a roadmap with an epic, a readiness that names a run, or the preview's over-cap and already-imported
+answers through the API. **Test gap for `qa-api-dotnet`:** no standing test drives label list, rename or delete, and
+`LabelService` is at 9 of 22 branches. **For the user to decide:** the Jira and Azure DevOps client spans carry
+`url.full` (query redacted) and `server.address`, so the site and the project's and work item types' names reach the
+trace (D30(1), kept). A note written on a review, maintenance or quarantine card never shows again, in the Java too
+(D32).
+**Plan 031 starts from:**
+- 68 of 310 operations stubbed (242 ported).
+- `Awaits-031` **12** (one attribute, `Execution/RollupAgreementTests.cs`); `Awaits-029`, `Awaits-030` and
+  `Awaits-032` 0 (what `grep` still finds for 029 and 030 is in doc comments). This plan added none.
+- `issue_fact` is written by `Tcms.Tracker/Facts/IssueFactProjection` alone (D8, checked by
+  `IssueFactProjectionTests`), fed by `IssueFactOnIssuesChanged` on `tracker.issues_changed`. A status rename or
+  removal records no event (B3's follow-up (2)), so the fact is stale until the next issue change.
+- The tracker seed is `Harness/Seed.Issue.cs` (`TrackerCompanyAsync`, `TrackerProjectAsync`, `TrackerMemberAsync`),
+  with `Seed.Board.cs` beside it.
+- `check.py` rows (ported / generated / scaffolded / dropped, 0 pending): `api` 8/5/0/0, `auth` 125/6/2/23,
+  `documentation` 166/22/6/10, `execution` 368/40/12/24, `identity` 234/26/10/27, `integration` 125/24/6/10,
+  `project` 151/16/10/12, `provisioning` 49/0/0/5, `repository` 431/56/19/41, `storage` 18/0/1/0, `tenancy` 34/0/4/19,
+  `tracker` 195/88/16/23, `work` 20/5/1/3.
+
+The Java backend at `1564e33d` and its tests are the specification. No task here edits it.
 
 **Mode:** EXISTING — the Java backend is the behaviour authority (025 §2).
 
@@ -554,6 +560,14 @@ Kept for parity, each a possible follow-up: **a note written on a review, mainte
 again** — the SPA writes it under the card's `sourceType` (`CardNoteDialog.tsx`: `CASE`, `SUITE`, `PLAN`), and the board
 reads it under the card's kind (`REVIEW`, `CASE_MAINTENANCE`, `QUARANTINE`), in the Java too; only issue and execution
 cards agree. `sourceType` and `note` have no length bound, and a board has no paging.
+
+**D33 — Three §4 signals needed more than the gate's commands (G1, 2026-12-19).** Reading 1: task G1, the integration
+run under `OTEL_EXPORTER_OTLP_ENDPOINT` shows every §4 signal. Reading 2, **measured**: it shows every span and metric
+of §4's table, but no `Tracker` or `Work` test emits `outbox.dispatch` (the shared host's clock is frozen) or a Jira or
+Azure DevOps client span (the fake source), and `tracker.import.reap` comes from a direct call, not from the job. A
+temporary integration test, deleted after, advanced a host's clock so the real dispatcher and `ImportReaperJob` ran,
+and listed source projects at `https://127.0.0.1:1`. It showed `outbox.dispatch` holding both refresh spans,
+`tracker.import.reap` as a child of `job.company`, and a client span with `url.full` and `server.address` (D30(1)).
 
 ## Open questions
 
@@ -1182,6 +1196,17 @@ docker compose -f ../deploy/local/docker-compose.yml down -v
 - **Filing duty:** G1 is the last task (Documentation task: none — see the header). When its prompt block is
   deleted, it files the plan (close-out step 8).
 
+- **As built (2026-12-19):** no `src/` or test file changed: nothing was red. `inventory.py` and `check.py --strict`
+  over the 13 modules ok (2,496 rows, 0 pending); the `NoVelocityAnywhereTest` row is `ported`; build 0 warnings and
+  `format --verify-no-changes` exit 0; `ArchitectureTests` 52, `Server.UnitTests` 66, `Tracker.UnitTests` 499,
+  `Work.UnitTests` 26; `.Tracker.` and `.Work.` 352/352, run again under OTLP with the same result; D11's filter 6/6
+  (the four named tests and two more `TheCap_` ones); `BothBackends` on Java 214/214; `ContractRouteTableTests`
+  `stubbed 68 of 310; ported 242`. Coverage over the 206 files of D14's diff: 93.4% of lines, **83.7% of branches
+  (1,650 of 1,969)**, `LabelService` 9/22. `smoke.sh` exit 0: 17 spans, the 8 metrics, `outcome="abandoned"`, and a log
+  line on the chosen trace (D33). Beyond the gate: `docker build -f backend-dotnet/Dockerfile .` succeeds (image
+  removed after). `master` had nothing to merge. The Java stack is down and the `.env` this task made is deleted; its
+  volumes were there before and are kept. The commit is the queue's.
+
 ## Close-out — every task
 
 Before you stop, in this order, in this file. Another task may be running in this working tree:
@@ -1240,64 +1265,4 @@ What runs together: nothing. Every task shares one solution and one build tree, 
 | B9 | `be` | `be-dotnet` | B8 | — | ~110k |
 | G1 | `be` | `be-dotnet` | B9 | — | ~120k |
 
-Landed: B1 (2026-12-19), Q1 (2026-12-19), Q2 (2026-12-19), Q3 (2026-12-19), B2 (2026-12-19), B3 (2026-12-19), B4 (2026-12-19), B5 (2026-12-19), B6 (2026-12-19), B7 (2026-12-19), B8 (2026-12-19), B9 (2026-12-19). Every prompt below is live.
-
----
-
-### G1 — The whole plan, gated once (be-dotnet, be)
-
-````
-Depends on: B9
-Agent: be-dotnet · Stack: be
-
-You are `be-dotnet`. Task G1 of docs/plans/030-dotnet-port-tracker-and-work.md: run every test this plan wrote once,
-fix what fails, prove the telemetry, and file the plan.
-
-Read, in this order:
-1. CLAUDE.md, then docs/agent-context/be-dotnet.md.
-2. The plan: Status, §2, §3, §4, task G1, every task's As built, Decisions from D9 on (D11, D12 and D14 change this
-   gate), and "Close-out — every task".
-3. deploy/local/README.md (the stack and smoke.sh).
-
-Deliverable: every test this plan wrote passes in one run, Awaits-* excepted, and the BothBackends tests pass against
-Java as well; the four tests Q1 took out of Awaits-030 (D11) pass on .NET. Branch coverage ≥ 80% over the plan's hand-written
-src/ files. `check.py --module
-api,tenancy,storage,identity,project,auth,provisioning,repository,execution,documentation,integration,tracker,work
---strict` passes and the com.tcms.architecture.NoVelocityAnywhereTest ledger row is `ported`.
-ContractRouteTableTests reports 68 stubs (029's 116 minus 48, D12). The telemetry smoke finds every §4 signal. Status names
-what is built, what is unverified, and plan 031's starting facts (stub count, Awaits-* counts per plan, issue_fact's
-one writer and its feed, the tracker seed in Harness/Seed.Issue.cs, check.py's per-module counts).
-
-Gate (this is the last runnable task, so it runs the whole set once more across the plan, in run order):
-  uv run scripts/dotnet-port/inventory.py && uv run scripts/dotnet-port/check.py --module api,tenancy,storage,identity,project,auth,provisioning,repository,execution,documentation,integration,tracker,work --strict
-  awk -F'\t' '$1=="com.tcms.architecture.NoVelocityAnywhereTest"' backend-dotnet/port/ledger.tsv   (→ ported)
-  cd backend-dotnet && dotnet build Tcms.slnx && dotnet format Tcms.slnx --verify-no-changes
-  one `dotnet test tests/Tcms.<P>` per project: ArchitectureTests Server.UnitTests Tracker.UnitTests Work.UnitTests
-  dotnet test tests/Tcms.IntegrationTests --filter "(FullyQualifiedName~.Tracker.|FullyQualifiedName~.Work.)&TestCategory!~Awaits"
-    plus, by name, the four tests Q1 took out of Awaits-030:
-  dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~MeAssistantsTests.TheCap_|FullyQualifiedName~ProjectMemberEndpointTests.Agreement_"
-  (cd .. && cp -n .env.example .env && docker compose up -d --build) && TCMS_TEST_TARGET=java dotnet test tests/Tcms.IntegrationTests --filter "(FullyQualifiedName~.Tracker.|FullyQualifiedName~.Work.)&TestCategory=BothBackends"
-  git diff --name-only --diff-filter=d bedd3559 HEAD -- backend-dotnet/src      (D14)
-    → the coverage floor over exactly those files, minus *.g.cs and scaffolded Persistence/ mappings, ≥ 80% branches
-  docker compose -f ../deploy/local/docker-compose.yml up -d
-  OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4317 dotnet test tests/Tcms.IntegrationTests --filter "(FullyQualifiedName~.Tracker.|FullyQualifiedName~.Work.)&TestCategory!~Awaits"
-  ../deploy/local/smoke.sh <a trace id from that run> tcms.tracker.issues.created tcms.tracker.transitions tcms.tracker.board.moves tcms.tracker.releases.published tcms.tracker.import.source_calls tcms.tracker.import.runs tcms.tracker.import.issues_written tcms.work.board.cards
-  docker compose -f ../deploy/local/docker-compose.yml down -v
-  docker compose down (with -v and the .env removed only if this run created them)
-
-Traps:
-- The smoke also finds §4's spans by name in Tempo and one log line on the chosen trace in Loki. The abandoned
-  outcome comes from ImportReaperTests' direct call; never shorten the job's committed 2-minute delay to produce it.
-- B4 ended at 77.7% branch coverage (D26): LabelService is the gap, 65% of branches after B8. Check its list, rename
-  and delete in the whole-plan figure; no acceptance test drives them, so report that to the user as a qa-api-dotnet gap if it stays.
-- The fix loop: reproduce each failure with the narrowest filter, fix it, rerun only what failed, then the whole
-  set once to close. A failure that moves between runs is an isolation defect fixed in the harness, never retried.
-- A Q test you believe wrong stays red as a dated D<n>; resolve it with the user, never by editing it.
-- `dotnet test` takes one project per call (MSB1008). Run no other plan's tests beyond any this plan took out of
-  Awaits-030.
-
-Filing duty: G1 is the last task (Documentation task: none). When its prompt block is deleted, it files the plan.
-
-Commit: `chore(dotnet): 030 gated whole (030 G1)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
+Landed: B1 (2026-12-19), Q1 (2026-12-19), Q2 (2026-12-19), Q3 (2026-12-19), B2 (2026-12-19), B3 (2026-12-19), B4 (2026-12-19), B5 (2026-12-19), B6 (2026-12-19), B7 (2026-12-19), B8 (2026-12-19), B9 (2026-12-19), G1 (2026-12-19). No prompt is left.

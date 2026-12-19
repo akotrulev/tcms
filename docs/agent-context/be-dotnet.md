@@ -2,12 +2,12 @@
 # be-dotnet — orientation cache
 
 **Last verified:** 2026-12-19
-**Baseline commit:** `bedd3559` (merge of 029) + 030 B1, Q1–Q3, B2 (`37cc3e4a`), B3 (`fdc8c19a`), B4 (`1e0dcfc6`), B5 (`933b03a3`), B6 (`eeb8feec`), B7 (`f2330e0b`), B8 (`d7859b1c`) and B9 (queue-committed after it). Plans 025–029 are filed under `docs/plans/implemented/`; 030 is running.
+**Baseline commit:** `bedd3559` (merge of 029) + 030 B1, Q1–Q3, B2 (`37cc3e4a`), B3 (`fdc8c19a`), B4 (`1e0dcfc6`), B5 (`933b03a3`), B6 (`eeb8feec`), B7 (`f2330e0b`), B8 (`d7859b1c`) B9 (`85d4eca0`) and G1 (queue-committed after it; no code change). Plans 025–030 are filed under `docs/plans/implemented/`.
 **Fingerprints (sha256, first 12):** `backend-dotnet/global.json` d0f5d4db736c ·
 `backend-dotnet/Directory.Build.props` dcd495929003 · `backend-dotnet/Directory.Packages.props` cca94558cdf8
 
 Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-dotnet-backend-foundation.md`
-(§4, D5–D18) outrank it; so do `docs/plans/implemented/026-*.md` to `029-*.md` (their Decisions; 029's `Status:` holds 030's starting facts). `backend/` is the Java backend — not this agent's tree.
+(§4, D5–D18) outrank it; so do `docs/plans/implemented/026-*.md` to `030-*.md` (their Decisions; 030's `Status:` holds 031's starting facts). `backend/` is the Java backend — not this agent's tree.
 
 ## Version lane
 - .NET SDK 10.0.405 pinned, `rollForward: latestFeature` (`backend-dotnet/global.json`); TFM `net10.0`
@@ -568,7 +568,14 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
 - NSubstitute answers an unconfigured `Task<IReadOnlyList<T>?>` with an empty list, not null: a 404 test returns null
   explicitly.
 
+- 030 G1 gate facts: coverage base `bedd3559` (206 files; 4 unit + 2 integration cobertura, 83.7% branches). Java
+  `BothBackends` for `.Tracker.`/`.Work.` is 214 and needed no social env. `Awaits-*` at 030's filing: 031 = 12, every
+  other 0. No standing test emits `outbox.dispatch` for a tracker event, the Jira/ADO client span, or the reaper job's
+  `job.company`: a throwaway `DotnetOnly` test (own `TcmsAppFactory`, `host.Time.Advance` minute by minute,
+  `PeriodicTimer` waits because `Task.Delay` is banned) produces all three (030 D33).
+
 ## Session log
+- 2026-12-19 · GATE (030 G1) · whole set green first pass; 83.7% branches over 206 files; 68 stubbed; smoke found 17 spans + 8 metrics; no code changed; plan filed.
 - 2026-12-19 · BUILD (030 B9) · the work board and annotations (2 ops); 68 stubbed; 68 `.Work.` + 284 `.Tracker.` integration, 26 work unit; 87.9% branches.
 - 2026-12-19 · BUILD (030 B8) · import runs, writer, dispatch, reaper (3 ops); 70 stubbed; 283 `.Tracker.` integration, 499 tracker unit; 80.3% branches. The port ledger and `queries.tsv` are under `backend-dotnet/port/`, `check.py` runs from the repo root.
 - 2026-12-19 · BUILD (030 B7) · Jira/ADO sources, import client, URL guard, preview (2 ops); 73 stubbed; 15/15 bound, 449 tracker unit; 82.7% branches. `dotnet build`'s default logger wraps error text, so a line grep shows only the project: use `-tl:off`.
