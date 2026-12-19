@@ -139,6 +139,9 @@ public sealed class ServedJson(string body)
     /// </summary>
     public string Text(string member) => Read(root => root.GetProperty(member).GetString() ?? string.Empty);
 
+    /// <summary>The text of <paramref name="inner"/> on the object at <paramref name="member"/> of the root object.</summary>
+    public string TextAt(string member, string inner) => Read(root => root.GetProperty(member).GetProperty(inner).GetString() ?? string.Empty);
+
     private T Read<T>(Func<JsonElement, T> read)
     {
         using var document = JsonDocument.Parse(body);

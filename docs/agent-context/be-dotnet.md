@@ -2,12 +2,12 @@
 # be-dotnet — orientation cache
 
 **Last verified:** 2026-12-19
-**Baseline commit:** `bedd3559` (merge of 029) + 030 B1, Q1–Q3, B2 (`37cc3e4a`), B3 (`fdc8c19a`), B4 (`1e0dcfc6`), B5 (`933b03a3`), B6 (`eeb8feec`), B7 (`f2330e0b`), B8 (`d7859b1c`) B9 (`85d4eca0`) and G1 (queue-committed after it; no code change). Plans 025–030 are filed under `docs/plans/implemented/`.
+**Baseline commit:** `bedd3559` (merge of 029) + 030 B1, Q1–Q3, B2 (`37cc3e4a`), B3 (`fdc8c19a`), B4 (`1e0dcfc6`), B5 (`933b03a3`), B6 (`eeb8feec`), B7 (`f2330e0b`), B8 (`d7859b1c`) B9 (`85d4eca0`) and G1 (`f3a08ff4`; no code change), merged as `c6ae2ca9`, + 031 B1–Q3 (`bb04c626`), B2 (`6bc53613`), B3 (`e1efc752`), B4 (`7d4bf8fd`), B5 (`495945e1`), B6 (`246a0c5c`), B7 (`8dfbec6b`) and G1 (queue-committed after it; no `src/` change). Plans 025–031 are filed under `docs/plans/implemented/`.
 **Fingerprints (sha256, first 12):** `backend-dotnet/global.json` d0f5d4db736c ·
 `backend-dotnet/Directory.Build.props` dcd495929003 · `backend-dotnet/Directory.Packages.props` cca94558cdf8
 
 Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-dotnet-backend-foundation.md`
-(§4, D5–D18) outrank it; so do `docs/plans/implemented/026-*.md` to `030-*.md` (their Decisions; 030's `Status:` holds 031's starting facts). `backend/` is the Java backend — not this agent's tree.
+(§4, D5–D18) outrank it; so do `docs/plans/implemented/026-*.md` to `031-*.md` (their Decisions; 031's `Status:` holds 032's starting facts). `backend/` is the Java backend — not this agent's tree.
 
 ## Version lane
 - .NET SDK 10.0.405 pinned, `rollForward: latestFeature` (`backend-dotnet/global.json`); TFM `net10.0`
@@ -399,6 +399,45 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   `CardAnnotation` entity is read-only). Names resolve through `IPeopleDirectory`. An annotation is read by card *kind*
   but written under the card's `sourceType` by the SPA (030 D32). `WorkServices.Build()` substitutes `IProjectAccess`,
   `IPeopleDirectory`, `ITeamDirectory`.
+- Plan 031 B1: `src/Tcms.Reporting` (→ Http, Tenancy, Storage, Identity, Project; not a leaf), `AddTcmsReporting()` (031 D9)
+  in `TcmsApp` after `AddTcmsWork`; not in `ProvisioningVerb`. `ReportArtifact`, `ReportDefinition`, `ReportJob` (behaviour in
+  `Persistence/*.Behaviour.cs`); `jsonb`, `format` and `status` are `string`, `timestamptz` is `DateTime`, no concurrency token. Unit tests:
+  `ReportingServices.Build()` (tenancy + reporting). `execution_fact`, `suite_run_summary`, `plan_snapshot` stay unmapped
+  (031 D3). Gate shape: 031 D10 (own `ProjectScope`, B5 creates it).
+- Plan 031 B2: `AddTcmsReporting(IConfiguration? = null)` (`Tcms:Reporting:Enabled` read at registration; off = no
+  `ExecutionFactJob` or `ReportJobWorker`, no `execution.results_changed` handler). Internal `ExecutionSource` (partial: reads incl.
+  `FindRunAsync`, `.Facts.cs`, `.Rollups.cs`) and `DocumentationSource` (`BlocksAsync`, `VerifyingCasesByBlockAsync`) are
+  registered as themselves and as `IExecutionSource`/`IDocumentationSource`. `ExecutionFactRefreshService` /
+  `RollupRefreshService` open or join a transaction (`WriteTransaction`) and count after commit (`AfterCommit`).
+  `ReportingOptions` (`Tcms:Reporting`), `ReportingTelemetry`. Unit `ReportingServices.Build(params (key, value))` /
+  `.Services(…)`.
+- Plan 031 B3, the computation seam: a report = an internal `IReportComputation` (`Type`, `Description`, `Freshness`
+  default `Live`, `ComputeAsync`) registered as itself, under its own interface and by `TryAddEnumerable`, computing
+  inside `ComputeTrace.RunAsync` (span `reporting.compute`, `tcms.reporting.compute.duration`). `ReportComputations`
+  (registry), `ReportTypes.Refusal` (the one unknown-type sentence), `ReportParameters.Parse`/`Merge`, `ReportHeaders`,
+  `ReportFigures.Count`/`Share`. `AggregateExecutionReport.Queries.cs` is the raw-SQL pattern (`SqlQueryRaw`, fresh
+  `NpgsqlParameter`s per command, quoted aliases). Bad parameters are `ReportRefusal.Because(sentence)`: an
+  `ArgumentException` whose sentence a failed job may show; any other exception's text never leaves the server (031 D24).
+- Plan 031 B4: `RunSummaryReport` (partial; `SqlQuery<T>($"…")` statements), `CoverageMatrixReport` over the pure
+  `CoverageMatrix` (spine, ladder, sections; unit-tested without a database). Shared by reports and headers:
+  `ReportProjects.ProjectLabelAsync`, `CaseLabel.Display`, `ReportFigures.Count`/`Share`/`Plural`/`Duration`/`KindOrder`.
+  `sum(bigint)` comes back `numeric`: map it as `decimal`.
+- Plan 031 B5: module gate `ProjectScope.GateAsync(userId, projectId, key, ct)` → `Unreachable`/`Denied`/`Allowed`, keys in
+  `ReportPermissions`. `ReportDefinitionService` (outcome `DefinitionOutcome`), `ReportDefinitionEndpoints`;
+  `Analytics/` (namespace `Tcms.Reporting.Analytics`): `IDeliveryFacts`/`DeliveryFacts` (the only file naming
+  `issue_fact`/`release`; `ReportingReadsAndNeverWritesTests` enforces it), three services with a static `ComputeAsync`
+  the unit tests call, `AnalyticsEndpoints`, `AnalyticsTrace`. An optional numeric query parameter the Java binds is read
+  as a `string`: ASP.NET answers an empty `?days=` with `400` where Spring uses the default. Unit `ReportingServices`
+  also substitutes `IProjectAccess`.
+- Plan 031 B6: `ReportRenderers` (singleton) over `IReportRenderer` (HTML, Markdown, JSON): call `Render(format, document)`
+  (span `reporting.render`), `Require`/`Find` for content type and extension. `ReportDocument(header, model)`;
+  `ReportCapabilitiesView.Of` answers the contract record. Report lists are copied on construction.
+- Plan 031 B7: the job pipeline. `ReportJobService` (`ReportJobRules` = the refusal sentences), `ReportReadService`,
+  `ReportEndpoints`, and `ReportJobWorker` → `IReportJobPass` → `CompanyJobScope` → `IReportJobRunner` (1 min, then every
+  30 s). Job state moves only by conditional `ExecuteUpdate` (`ReportJobRows`). Unit `ReportingServices` also substitutes
+  `IReportStore`.
+- A Java-parity check for pure code: `javac` the Java sources plus a `main` into a temp dir (Spring/Jackson jars from
+  `~/.gradle/caches`), render the same input on both sides, `cmp` (031 B6).
 - `tools/Tcms.ContractGen` (console); `tools/Tcms.Scaffold` + `tools/scaffold.sh` (B4, below); tests: `Tcms.ContractGen.Tests`, `Tcms.ArchitectureTests`,
   `Tcms.Http.UnitTests`, `Tcms.Server.UnitTests`, `Tcms.Tenancy.UnitTests`, `Tcms.Storage.UnitTests` (B6).
 - `backend-dotnet/port/` and `scripts/dotnet-port/` belong to T1 (`tooling-engineer`).
@@ -542,6 +581,10 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
 - A whole integration run red in `OneTimeSetUp` with `ResourceReaperException: Initialization has been cancelled` (every test
   ~1 min) is Testcontainers' cleanup container failing to start, not the code: the same command passed on the next run (028 B5).
 
+- The integration host's clock never fires a timer: to watch a scheduled worker run, build
+  `new TcmsAppFactory(connection, b => b.UseSetting("Tcms:Reporting:Enabled", "true"), productionClock: true)` in a
+  temporary test (about 60 s for the first pass, 031 B7).
+
 - Nullable analysis reads `Assert.That(x.Equals((T?)null), …)` as a null test of `x`: a later `x.Member` in the lambda is CS8602.
 
 - A warm rollup has no committed test until 031: to check `RollupFacts`, temporarily bind `Harness/ReportingRollupBinding` to
@@ -550,6 +593,9 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
 - 028 G1 gate facts: the coverage set is `git diff --name-only --diff-filter=d b53dc0cd HEAD -- backend-dotnet/src` minus `*.g.cs` and scaffolded files (166), merged from the Execution and Server unit runs and the two filtered integration runs.
   The telemetry smoke needs no `RunScheduleJob` run: `RunScheduleFiringTests` emit both schedule signals. `deploy/local/smoke.sh span:execution.run.create <metrics…>` needs no trace id.
 
+- ReportGenerator merging two **Cobertura** files takes each line's larger branch count, not the union (031 B2 read 75%
+  for 81.2%): collect OpenCover (`-- DataCollectionRunSettings.DataCollectors.DataCollector.Configuration.Format=opencover`)
+  before merging unit and integration runs.
 - A unit test's `ActivityListener.ShouldListenTo` must match the source by name: reading `XxxTelemetry.Source` there
   runs inside that class's static initialiser and poisons the type for every later test.
 
@@ -574,7 +620,20 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   `job.company`: a throwaway `DotnetOnly` test (own `TcmsAppFactory`, `host.Time.Advance` minute by minute,
   `PeriodicTimer` waits because `Task.Delay` is banned) produces all three (030 D33).
 
+- 031 G1 gate facts: coverage base `c6ae2ca9` (98 files; 2 unit + 2 integration OpenCover, 91.2% branches). Java
+  `BothBackends` for `.Reporting.` is 78 in 7.5 min and needed no social env. To watch the dispatcher and a timed job:
+  a temporary `DotnetOnly` test with its own `TcmsAppFactory` (`UseSetting("Tcms:Reporting:Enabled","true")`), advancing
+  `host.Time` a minute at a time and waiting on a real `PeriodicTimer`; `OutboxFlow.CoalesceAsync` records the event.
+
 ## Session log
+- 2026-12-19 · GATE (031 G1) · whole set green first pass; 91.2% branches over 98 files; 56 stubbed; smoke found 9 spans + 5 metrics; no `src/` change; plan filed.
+- 2026-12-19 · BUILD (031 B7) · report jobs, worker, downloads and capabilities (6 ops); 56 stubbed; 87 + 280 integration, 314 reporting unit, 70 architecture, 66 server unit; 91.2% branches.
+- 2026-12-19 · BUILD (031 B6) · HTML, Markdown and JSON renderers, registry, capabilities; 270 reporting unit, 209 integration, 70 architecture, 66 server unit; 90.6% branches.
+- 2026-12-19 · BUILD (031 B5) · saved definitions and delivery analytics (6 ops), the tracker-table rule; 62 stubbed; 25 + 184 integration, 180 reporting unit, 70 architecture, 66 server unit; 89.6% branches.
+- 2026-12-19 · BUILD (031 B4) · run summary and coverage matrix reports; 184 integration, 133 reporting unit, 52 architecture, 66 server unit; 89.0% branches.
+- 2026-12-19 · BUILD (031 B3) · aggregate execution report and computation seam; 59 + 87 integration, 103 reporting unit, 52 architecture, 66 server unit; 86.2% branches.
+- 2026-12-19 · BUILD (031 B2) · fact log, rollups, refresh job and results handler; 87 integration, 35 reporting unit, 52 architecture, 100 schema, 66 server unit; 81.2% branches.
+- 2026-12-19 · BUILD (031 B1) · Tcms.Reporting and its unit project, 3 tables, no template change; 52 architecture, 5 reporting unit, 66 server unit, 100 schema; 031 D9–D13 carry 028–030's facts into the later blocks.
 - 2026-12-19 · GATE (030 G1) · whole set green first pass; 83.7% branches over 206 files; 68 stubbed; smoke found 17 spans + 8 metrics; no code changed; plan filed.
 - 2026-12-19 · BUILD (030 B9) · the work board and annotations (2 ops); 68 stubbed; 68 `.Work.` + 284 `.Tracker.` integration, 26 work unit; 87.9% branches.
 - 2026-12-19 · BUILD (030 B8) · import runs, writer, dispatch, reaper (3 ops); 70 stubbed; 283 `.Tracker.` integration, 499 tracker unit; 80.3% branches. The port ledger and `queries.tsv` are under `backend-dotnet/port/`, `check.py` runs from the repo root.
