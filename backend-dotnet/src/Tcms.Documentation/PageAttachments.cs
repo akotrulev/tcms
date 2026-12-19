@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Tcms.Http.Contract;
 using Tcms.Project;
 using Tcms.Storage;
 using Tcms.Storage.Persistence;
@@ -24,16 +25,17 @@ internal sealed class PageAttachments(TcmsDbContext db, IPeopleDirectory people)
 
         var uploaders = await people.ResolveAsync(
             companyId, [.. rows.Select(row => row.CreatedBy).OfType<Guid>().Distinct()], cancellationToken);
-        return
-        [
-            .. rows.Select(row => new AttachmentView(
-                contentType: row.ContentType,
-                filename: row.Filename,
-                id: row.Id,
-                sizeBytes: row.SizeBytes,
-                url: $"/api/v1/projects/{projectId:D}/doc-pages/{pageId:D}/attachments/{row.Id:D}/content",
-                uploadedAt: Instant.Of(row.CreatedAt),
-                uploadedBy: row.CreatedBy is { } uploader ? uploaders.GetValueOrDefault(uploader) : null)),
-        ];
+        return [.. rows.Select(row => ViewOf(projectId, pageId, row, uploaders))];
     }
+
+    internal static AttachmentView ViewOf(
+        Guid projectId, Guid pageId, AttachmentRow row, IReadOnlyDictionary<Guid, UserRef> uploaders) =>
+        new(
+            contentType: row.ContentType,
+            filename: row.Filename,
+            id: row.Id,
+            sizeBytes: row.SizeBytes,
+            url: $"/api/v1/projects/{projectId:D}/doc-pages/{pageId:D}/attachments/{row.Id:D}/content",
+            uploadedAt: Instant.Of(row.CreatedAt),
+            uploadedBy: row.CreatedBy is { } uploader ? uploaders.GetValueOrDefault(uploader) : null);
 }

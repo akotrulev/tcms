@@ -241,33 +241,33 @@ com.tcms.crm.CrmClientDirectory	crm	pending
 com.tcms.crm.ProjectClientController	crm	pending		
 com.tcms.crm.ProjectClientRequest	crm	pending		
 com.tcms.documentation.Artifact	documentation	scaffolded	Tcms.Documentation.Persistence.Artifact	
-com.tcms.documentation.ArtifactController	documentation	pending		
+com.tcms.documentation.ArtifactController	documentation	ported	Tcms.Documentation.Artifacts.ArtifactEndpoints	(029 B5)
 com.tcms.documentation.ArtifactEditInput	documentation	generated	Tcms.Http.Contract.ArtifactEditInput	
-com.tcms.documentation.ArtifactFileController	documentation	pending		
+com.tcms.documentation.ArtifactFileController	documentation	ported	Tcms.Documentation.Artifacts.ArtifactFileEndpoints	(029 B5)
 com.tcms.documentation.ArtifactFileInput	documentation	generated	Tcms.Http.Contract.ArtifactFileInput	
-com.tcms.documentation.ArtifactFiles	documentation	pending		
+com.tcms.documentation.ArtifactFiles	documentation	ported	Tcms.Documentation.Artifacts.ArtifactFiles	(029 B5)
 com.tcms.documentation.ArtifactInput	documentation	generated	Tcms.Http.Contract.ArtifactInput	
-com.tcms.documentation.ArtifactKind	documentation	pending		
-com.tcms.documentation.ArtifactPeople	documentation	pending		
-com.tcms.documentation.ArtifactRepository	documentation	pending		
-com.tcms.documentation.ArtifactScope	documentation	pending		
-com.tcms.documentation.ArtifactService	documentation	pending		
-com.tcms.documentation.ArtifactService.Download	documentation	pending		
-com.tcms.documentation.ArtifactStatus	documentation	pending		
+com.tcms.documentation.ArtifactKind	documentation	ported	Tcms.Documentation.Persistence.ArtifactKinds	(029 B5)
+com.tcms.documentation.ArtifactPeople	documentation	dropped		(029 B5) the same resolution as Tcms.Project.IPeopleDirectory, which ArtifactViews reads
+com.tcms.documentation.ArtifactRepository	documentation	dropped		(029 B5) its queries are LINQ in ArtifactService and ArtifactWriteService; isSupersedingSomething is SQL kept there
+com.tcms.documentation.ArtifactScope	documentation	ported	Tcms.Documentation.Persistence.ArtifactScopes	(029 B5)
+com.tcms.documentation.ArtifactService	documentation	ported	Tcms.Documentation.Artifacts.ArtifactService	(029 B5)
+com.tcms.documentation.ArtifactService.Download	documentation	ported	Tcms.Documentation.FileDownload	(029 B5)
+com.tcms.documentation.ArtifactStatus	documentation	ported	Tcms.Documentation.Persistence.ArtifactStatuses	(029 B5)
 com.tcms.documentation.ArtifactStatusInput	documentation	generated	Tcms.Http.Contract.ArtifactStatusInput	
-com.tcms.documentation.ArtifactView	documentation	pending		
-com.tcms.documentation.ArtifactWriteService	documentation	pending		
-com.tcms.documentation.ArtifactWriteService.Outcome	documentation	pending		
-com.tcms.documentation.ArtifactWriteService.Outcome.NotFound	documentation	pending		
-com.tcms.documentation.ArtifactWriteService.Outcome.Forbidden	documentation	pending		
-com.tcms.documentation.ArtifactWriteService.Outcome.ForbiddenAtScope	documentation	pending		
-com.tcms.documentation.ArtifactWriteService.Outcome.Invalid	documentation	pending		
-com.tcms.documentation.ArtifactWriteService.Outcome.Created	documentation	pending		
-com.tcms.documentation.ArtifactWriteService.Outcome.Replayed	documentation	pending		
-com.tcms.documentation.ArtifactWriteService.Outcome.Updated	documentation	pending		
-com.tcms.documentation.ArtifactWriteService.Outcome.Unchangeable	documentation	pending		
-com.tcms.documentation.ArtifactWriteService.Outcome.Undeletable	documentation	pending		
-com.tcms.documentation.ArtifactWriteService.Outcome.Deleted	documentation	pending		
+com.tcms.documentation.ArtifactView	documentation	generated	Tcms.Http.Contract.Artifact	(029 B5) the factory is ArtifactViews
+com.tcms.documentation.ArtifactWriteService	documentation	ported	Tcms.Documentation.Artifacts.ArtifactWriteService	(029 B5)
+com.tcms.documentation.ArtifactWriteService.Outcome	documentation	ported	Tcms.Documentation.Artifacts.ArtifactWrite	(029 B5)
+com.tcms.documentation.ArtifactWriteService.Outcome.NotFound	documentation	ported	Tcms.Documentation.Artifacts.ArtifactWrite.NotFound	(029 B5)
+com.tcms.documentation.ArtifactWriteService.Outcome.Forbidden	documentation	ported	Tcms.Documentation.Artifacts.ArtifactWrite.Forbidden	(029 B5)
+com.tcms.documentation.ArtifactWriteService.Outcome.ForbiddenAtScope	documentation	ported	Tcms.Documentation.Artifacts.ArtifactWrite.ForbiddenAtScope	(029 B5)
+com.tcms.documentation.ArtifactWriteService.Outcome.Invalid	documentation	ported	Tcms.Documentation.Artifacts.ArtifactWrite.Invalid	(029 B5)
+com.tcms.documentation.ArtifactWriteService.Outcome.Created	documentation	ported	Tcms.Documentation.Artifacts.ArtifactWrite.Created	(029 B5)
+com.tcms.documentation.ArtifactWriteService.Outcome.Replayed	documentation	ported	Tcms.Documentation.Artifacts.ArtifactWrite.Replayed	(029 B5)
+com.tcms.documentation.ArtifactWriteService.Outcome.Updated	documentation	ported	Tcms.Documentation.Artifacts.ArtifactWrite.Updated	(029 B5)
+com.tcms.documentation.ArtifactWriteService.Outcome.Unchangeable	documentation	ported	Tcms.Documentation.Artifacts.ArtifactWrite.Unchangeable	(029 B5)
+com.tcms.documentation.ArtifactWriteService.Outcome.Undeletable	documentation	ported	Tcms.Documentation.Artifacts.ArtifactWrite.Undeletable	(029 B5)
+com.tcms.documentation.ArtifactWriteService.Outcome.Deleted	documentation	ported	Tcms.Documentation.Artifacts.ArtifactWrite.Deleted	(029 B5)
 com.tcms.documentation.BlockContent	documentation	ported	Tcms.Documentation.Pages.BlockContent	(029 B2)
 com.tcms.documentation.BlockCoverageView	documentation	generated	Tcms.Http.Contract.Coverage	(029 B2)
 com.tcms.documentation.BlockLinkInput	documentation	generated	Tcms.Http.Contract.BlockLinkInput	
@@ -287,23 +287,23 @@ com.tcms.documentation.CatalogueFacts	documentation	ported	Tcms.Documentation.Ca
 com.tcms.documentation.CatalogueFacts.CatalogueRef	documentation	ported	Tcms.Documentation.CatalogueRef	(029 B2)
 com.tcms.documentation.DocBlock	documentation	scaffolded	Tcms.Documentation.Persistence.DocBlock	
 com.tcms.documentation.DocBlockInput	documentation	generated	Tcms.Http.Contract.DocBlockInput	
-com.tcms.documentation.DocBlockRepository	documentation	pending		029 B2 ported findForPage and countLinksTargeting; countBlocksReferencing is B5
+com.tcms.documentation.DocBlockRepository	documentation	dropped		(029 B2, B5) findForPage and countLinksTargeting are LINQ; countBlocksReferencing is SQL kept in DocPageAttachmentService
 com.tcms.documentation.DocBlockType	documentation	ported	Tcms.Documentation.Pages.BlockTypes	(029 B2)
 com.tcms.documentation.DocBlockTypeConverter	documentation	dropped		the column is the wire spelling; BlockTypes.Parse reads it
 com.tcms.documentation.DocBlockView	documentation	generated	Tcms.Http.Contract.DocBlock	(029 B2)
 com.tcms.documentation.DocLink	documentation	scaffolded	Tcms.Documentation.Persistence.DocLink	
 com.tcms.documentation.DocLinkRepository	documentation	dropped		(029 B2, B4) its queries are LINQ in BlockLinks and the link services
 com.tcms.documentation.DocPage	documentation	scaffolded	Tcms.Documentation.Persistence.DocPage	
-com.tcms.documentation.DocPageAttachmentController	documentation	pending		
-com.tcms.documentation.DocPageAttachmentService	documentation	pending		
-com.tcms.documentation.DocPageAttachmentService.Outcome	documentation	pending		
-com.tcms.documentation.DocPageAttachmentService.Outcome.NotFound	documentation	pending		
-com.tcms.documentation.DocPageAttachmentService.Outcome.Forbidden	documentation	pending		
-com.tcms.documentation.DocPageAttachmentService.Outcome.Invalid	documentation	pending		
-com.tcms.documentation.DocPageAttachmentService.Outcome.Attached	documentation	pending		
-com.tcms.documentation.DocPageAttachmentService.Outcome.Deleted	documentation	pending		
-com.tcms.documentation.DocPageAttachmentService.Outcome.InUse	documentation	pending		
-com.tcms.documentation.DocPageAttachmentService.Download	documentation	pending		
+com.tcms.documentation.DocPageAttachmentController	documentation	ported	Tcms.Documentation.Attachments.DocPageAttachmentEndpoints	(029 B5)
+com.tcms.documentation.DocPageAttachmentService	documentation	ported	Tcms.Documentation.Attachments.DocPageAttachmentService	(029 B5)
+com.tcms.documentation.DocPageAttachmentService.Outcome	documentation	ported	Tcms.Documentation.Attachments.PageFileWrite	(029 B5)
+com.tcms.documentation.DocPageAttachmentService.Outcome.NotFound	documentation	ported	Tcms.Documentation.Attachments.PageFileWrite.NotFound	(029 B5)
+com.tcms.documentation.DocPageAttachmentService.Outcome.Forbidden	documentation	ported	Tcms.Documentation.Attachments.PageFileWrite.Forbidden	(029 B5)
+com.tcms.documentation.DocPageAttachmentService.Outcome.Invalid	documentation	dropped		(029 B5) its one case, an empty file, is refused by DocPageAttachmentEndpoints before the service
+com.tcms.documentation.DocPageAttachmentService.Outcome.Attached	documentation	ported	Tcms.Documentation.Attachments.PageFileWrite.Attached	(029 B5)
+com.tcms.documentation.DocPageAttachmentService.Outcome.Deleted	documentation	ported	Tcms.Documentation.Attachments.PageFileWrite.Deleted	(029 B5)
+com.tcms.documentation.DocPageAttachmentService.Outcome.InUse	documentation	ported	Tcms.Documentation.Attachments.PageFileWrite.InUse	(029 B5)
+com.tcms.documentation.DocPageAttachmentService.Download	documentation	ported	Tcms.Documentation.FileDownload	(029 B5)
 com.tcms.documentation.DocPageAttachmentView	documentation	generated	Tcms.Http.Contract.Attachment	(029 B2)
 com.tcms.documentation.DocPageController	documentation	ported	Tcms.Documentation.Pages.DocPageEndpoints	(029 B2: the page operations; B4: link, relabel, unlink)
 com.tcms.documentation.DocPageInput	documentation	generated	Tcms.Http.Contract.DocPageInput	
@@ -386,7 +386,7 @@ com.tcms.documentation.PlanFacts	documentation	ported	Tcms.Documentation.Plans.P
 com.tcms.documentation.PlanFacts.PlanRef	documentation	ported	Tcms.Documentation.Plans.PlanRef	(029 B4)
 com.tcms.documentation.ProposalAcceptedPayload	documentation	ported	Tcms.Documentation.Links.ProposalAcceptedPayload	(029 B4)
 com.tcms.documentation.ProposalAcceptedPayload.Target	documentation	ported	Tcms.Documentation.Links.ProposalAcceptedTarget	(029 B4)
-com.tcms.documentation.ReportFacts	documentation	pending		
+com.tcms.documentation.ReportFacts	documentation	ported	Tcms.Documentation.Artifacts.ReportFacts	(029 B5)
 com.tcms.execution.AggregationPolicy	execution	generated	Tcms.Http.Contract.AggregationPolicy	(028 B7)
 com.tcms.execution.AllureReportParser	execution	ported	Tcms.Execution.Ingestion.AllureReportParser	(028 B8)
 com.tcms.execution.ApprovalGating	execution	ported	Tcms.Execution.Runs.ApprovalGating	(028 B4)
@@ -2201,9 +2201,9 @@ com.tcms.contract.OpenApiContract.Operation	contract	pending
 com.tcms.contract.OpenApiContract.NodeVisitor	contract	pending		
 com.tcms.crm.ClientEndpointTest	crm	pending		
 com.tcms.crm.CrmCreatesNoLoginTest	crm	pending		
-com.tcms.documentation.ArtifactCirculationTest	documentation	pending		
-com.tcms.documentation.ArtifactCirculationTest.Parsing	documentation	pending		
-com.tcms.documentation.ArtifactCirculationTest.Moving	documentation	pending		
+com.tcms.documentation.ArtifactCirculationTest	documentation	ported	Tcms.Documentation.UnitTests.Artifacts.ArtifactCirculationTests	(029 B5)
+com.tcms.documentation.ArtifactCirculationTest.Parsing	documentation	ported	Tcms.Documentation.UnitTests.Artifacts.ArtifactCirculationTests.Parsing	(029 B5)
+com.tcms.documentation.ArtifactCirculationTest.Moving	documentation	ported	Tcms.Documentation.UnitTests.Artifacts.ArtifactCirculationTests.Moving	(029 B5)
 com.tcms.documentation.ArtifactEndpointTest	documentation	ported	Tcms.IntegrationTests.Documentation.ArtifactEndpointTests	
 com.tcms.documentation.ArtifactEndpointTest.Qualifier	documentation	ported	Tcms.IntegrationTests.Documentation.ArtifactEndpointTests.Qualifier	
 com.tcms.documentation.ArtifactEndpointTest.Idempotency	documentation	ported	Tcms.IntegrationTests.Documentation.ArtifactEndpointTests.Idempotency	

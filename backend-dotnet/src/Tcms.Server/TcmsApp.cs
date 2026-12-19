@@ -4,6 +4,8 @@ using Tcms.Auth.Ldap;
 using Tcms.Auth.Social;
 using Tcms.Auth.Sso;
 using Tcms.Documentation;
+using Tcms.Documentation.Artifacts;
+using Tcms.Documentation.Attachments;
 using Tcms.Documentation.Links;
 using Tcms.Documentation.Pages;
 using Tcms.Documentation.Plans;
@@ -122,6 +124,9 @@ public static class TcmsApp
             .MapExternalLinkEndpoints()
             .MapIssueLinkEndpoints()
             .MapPlanDocumentEndpoints()
+            .MapArtifactEndpoints()
+            .MapArtifactFileEndpoints(app.Services.GetRequiredService<IOptions<StorageOptions>>().Value)
+            .MapDocPageAttachmentEndpoints(app.Services.GetRequiredService<IOptions<StorageOptions>>().Value)
             .MapTrackerBindingEndpoints()
             .MapTrackerIdentityEndpoints()
             .MapTrackerIssueEndpoints()

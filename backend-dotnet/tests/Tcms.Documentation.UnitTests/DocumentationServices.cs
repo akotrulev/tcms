@@ -6,6 +6,7 @@ using Microsoft.Extensions.Options;
 using NSubstitute;
 using Tcms.Http;
 using Tcms.Project;
+using Tcms.Storage;
 using Tcms.Tenancy;
 using Tcms.Tenancy.Persistence;
 
@@ -13,7 +14,7 @@ namespace Tcms.Documentation.UnitTests;
 
 /// <summary>
 /// <see cref="DocumentationServiceCollectionExtensions.AddTcmsDocumentation"/> as the host wires it: beside <c>AddTcmsTenancy()</c> and the
-/// <c>AddTcmsHttp()</c> seams, the two Identity ports and Integration's tracker directory it expects, over a connection string nothing opens.
+/// <c>AddTcmsHttp()</c> seams, the two Identity ports, Integration's tracker directory and Storage's attachment store it expects, over a connection string nothing opens.
 /// </summary>
 internal static class DocumentationServices
 {
@@ -30,6 +31,7 @@ internal static class DocumentationServices
         services.AddScoped(_ => Substitute.For<IProjectAccess>());
         services.AddScoped(_ => Substitute.For<IPeopleDirectory>());
         services.AddScoped(_ => Substitute.For<ITrackerBindingDirectory>());
+        services.AddSingleton(Substitute.For<IAttachmentStore>());
         services.AddTcmsDocumentation();
         return services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true });
     }

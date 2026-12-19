@@ -38,4 +38,9 @@ internal sealed class ProjectScope(TcmsDbContext db, IProjectAccess access)
 
         return await access.CanDoAsync(userId, projectId, permission, cancellationToken) ? Gate.Allowed : Gate.Denied;
     }
+
+    /// <summary>A <c>PLAN_SCOPE</c>-qualified key, decided by whether the row is plan-scoped: asked after <see cref="GateAsync"/>.</summary>
+    public Task<bool> HoldsOnScopeAsync(
+        Guid userId, Guid projectId, string permission, bool rowIsPlanScoped, CancellationToken cancellationToken) =>
+        access.CanDoOnScopeAsync(userId, projectId, permission, rowIsPlanScoped, cancellationToken);
 }

@@ -2,7 +2,7 @@
 # be-dotnet — orientation cache
 
 **Last verified:** 2026-12-19
-**Baseline commit:** `62d30177` + plan 029 B4 (queue-committed after it). Plans 025–028 are filed under `docs/plans/implemented/`; 029 is running.
+**Baseline commit:** `59d207ac` + plan 029 B5 (queue-committed after it). Plans 025–028 are filed under `docs/plans/implemented/`; 029 is running.
 **Fingerprints (sha256, first 12):** `backend-dotnet/global.json` d0f5d4db736c ·
 `backend-dotnet/Directory.Build.props` dcd495929003 · `backend-dotnet/Directory.Packages.props` cca94558cdf8
 
@@ -319,6 +319,14 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   `DocPageService.RenderAsync(row)` is the detail view; `DocPageWriteService.AdoptAsync`/`ReleaseAsync` the subject
   writes. Entity names `DocLink`/`DocBlock`/`DocPage` collide with `Http.Contract`: alias `…Row`. Unit
   `DocumentationServices` also substitutes `ITrackerBindingDirectory`.
+- Plan 029 B5, `src/Tcms.Documentation/`: `Artifacts/` (`ArtifactService` reads, `ArtifactWriteService` with the pure
+  `ArtifactRules`, `ArtifactViews`, `ReportFacts`; `MapArtifactEndpoints`/`MapArtifactFileEndpoints(StorageOptions)`)
+  and `Attachments/` (`DocPageAttachmentService`, `MapDocPageAttachmentEndpoints(StorageOptions)`). Module root:
+  `UploadForm` (null = over the limit), `Downloads` (header-safe `inline`/`attachment`), `WriteSpan`/`IWriteOutcome`,
+  `ProjectScope.HoldsOnScopeAsync` (PLAN_SCOPE keys). No EF relationship runs from `Artifact` to `Attachment`: save the
+  attachment first, delete it after the artifact. `DocumentationServices` also substitutes `IAttachmentStore`; its
+  `ICompanyContext` is the real `CompanyContext` (`EnterCompany`, not `.Returns`). `Tcms.Http.ProblemResults.Forbidden(title,
+  detail, errors)` is the 403 with field errors.
 - `tools/Tcms.ContractGen` (console); `tools/Tcms.Scaffold` + `tools/scaffold.sh` (B4, below); tests: `Tcms.ContractGen.Tests`, `Tcms.ArchitectureTests`,
   `Tcms.Http.UnitTests`, `Tcms.Server.UnitTests`, `Tcms.Tenancy.UnitTests`, `Tcms.Storage.UnitTests` (B6).
 - `backend-dotnet/port/` and `scripts/dotnet-port/` belong to T1 (`tooling-engineer`).
@@ -386,7 +394,7 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
 ## Known unknowns
 - **A client string in a response header must be ASCII on Kestrel**, else `500`; `TestServer` does not check, so no integration
   test sees it (028 D28 (2)). `EvidenceEndpoints.Disposition` is the safe form; `CaseAttachmentEndpoints.ContentAsync` (027) still
-  has the unsafe one.
+  has the unsafe one. Documentation's two downloads use `Downloads.Disposition` (029 B5).
 - A fresh worktree needs `dotnet restore tools/Tcms.Scaffold` before `tools/scaffold.sh` (NETSDK1004 otherwise). `scaffold.sh` builds
   `Tcms.Server`, so the module's `Add…` call and `using` must compile before the first scaffold run.
 - `TcmsModelTests` (Server.UnitTests) must list each module's tables twice: all tables, and the company-filtered ones.
@@ -472,6 +480,7 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   runs inside that class's static initialiser and poisons the type for every later test.
 
 ## Session log
+- 2026-12-19 · BUILD (029 B5) · artifact register, files, page attachments (10 ops); 122 stubbed; 332 filtered integration, 267 unit; 92.4% branches.
 - 2026-12-19 · BUILD (029 B4) · link writes, issue links, plan document, accepted-proposal links (12 ops + 1 handler); 132 stubbed; 323 filtered integration, 182 unit; 87.4% branches.
 - 2026-12-19 · BUILD (029 B2) · documentation page operations (7), search, versions, review subject and impact; 93/93 filtered, 103 unit; 89.2% branches.
 - 2026-12-19 · BUILD (029 B1) · Tcms.Documentation + Tcms.Integration and their unit projects, 12 tables scaffolded, no template change; 029 D9–D14 carry 028's facts into the later blocks.

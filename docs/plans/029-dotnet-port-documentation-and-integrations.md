@@ -8,14 +8,14 @@ plan document, the artifact register with its files, and page attachments. A pro
 file issues through it. Notification channels (Slack, Teams, email) deliver review, run and assignment notices
 through the outbox. Every one of the 48 operations these modules own is ported, and none is left on the `501` stub.
 
-**Status:** B1, Q1, Q2, Q3, B2, B3 and B4 landed (2026-12-19). B4: every link write, the plan document and the links of
-an accepted proposal are built; `ExternalLinkEndpointTests`, `PlanDocumentEndpointTests` and `Traceability` pass on
-.NET (132 operations stubbed, 178 ported). Next: B5. B3: the tracker integration, the credential cipher and the
-outbound guard are built; Q3's 101 tracker tests and B3's three formerly `Awaits-029` tests pass on .NET, and
-`PendingTrackerBindingDirectory` is gone (144 operations stubbed, 166 ported). B2: the seven page operations are green;
-of `ImageBlocks` 2 of 6 pass, the rest on B5's upload route. Every task runs one after another. Built and unverified: no adapter has met a real Jira or Azure DevOps; the compose
-stack has not been booted with `Tcms__Integration__SecretKey`; no .NET code has posted to a webhook or a mail relay, or
-opened a secret the harness sealed (B6); a page's attachments have not been read through .NET with a file on it (B5).
+**Status:** B1, Q1, Q2, Q3, B2, B3, B4 and B5 landed (2026-12-19). B5: the artifact register, its files and page
+attachments are built; all 332 `.Documentation.` tests pass on .NET, `ImageBlocks` among them (122 operations stubbed,
+188 ported), and every `documentation` ledger row is non-`pending`. Next: B6. B4: every link write, the plan document
+and the links of an accepted proposal are built. B3: the tracker integration, the credential cipher and the outbound
+guard are built, and `PendingTrackerBindingDirectory` is gone. Every task runs one after another. Built and unverified:
+no adapter has met a real Jira or Azure DevOps; the compose stack has not been booted with
+`Tcms__Integration__SecretKey`; no .NET code has posted to a webhook or a mail relay, or opened a secret the harness
+sealed (B6); B5's two uploads and two downloads have run on `TestServer` only, never on Kestrel.
 The Java backend at `1564e33d` and its tests are the specification. No task here edits it.
 
 **Mode:** EXISTING — the Java backend is the behaviour authority (025 §2).
@@ -435,6 +435,24 @@ caller in `backend/src/main` or `backend/src/test`, so porting it would add a me
 the key. Reading 2, **chosen**: the Java's `IssueLinkController`, which sends `permission` (`case:read` or `case:edit`)
 and `scope` = `PROJECT` beside the sentence; the other B4 refusals carry neither.
 
+**D31 — One reader of the registers' `Idempotency-Key` (B5, 2026-12-19).** Reading 1: D11, each endpoint file that
+reads the header has its own cap (`IdempotencyKeyCapTests` counts, per project, the `*Endpoints*.cs` files naming the
+header against the `MaxIdempotencyKey` declarations). Reading 2, **chosen**: the two registers share one cap in
+`ArtifactWriteService`, as the Java does, so the header is read in one place, `ArtifactEndpoints.KeyOf`, and
+`ArtifactFileEndpoints` calls it. The module has two caps for two files naming the header.
+
+**D32 — An artifact write's two races (B5, 2026-12-19).** Reading 1: port `ArtifactWriteService`, which handles
+neither a collision on `artifact_created_idempotency_key_idx` nor a lost update on `lock_version`, so both answer 500
+(read from the code, not observed). Reading 2, **chosen**: the loser of a same-key race answers 200 with the winner's
+artifact (the plan document of D28 and `DocPageWriteService` do the same), and a lost update answers the stale 409.
+
+**D33 — B5's smaller departures from the Java (B5, 2026-12-19).** Each is read from the code, not observed on Java.
+(a) A register read with a `scope` that is neither `PROJECT` nor `PLAN` answers 400 on `scope` in this module's words;
+the Java's enum binding answers Spring's type-mismatch 400. (b) An upload that is not a form, or whose `artifact` part
+is missing or unreadable, answers 400 on `artifact` (or `file`); the Java answers 415 or Spring's own 400. (c) A row
+with a null `updated_by` answers 500, where the Java serves `updatedBy: null` against a contract that requires it. Both
+backends set the column on every write and neither deletes accounts, so only a row written by hand has none.
+
 ## Open questions
 
 None.
@@ -844,6 +862,32 @@ tests/Tcms.Documentation.UnitTests`, `dotnet test tests/Tcms.IntegrationTests --
   wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
 - **Not in B5:** notifications (B6).
 
+**As built (2026-12-19):**
+
+- `Tcms.Documentation/Artifacts/`: `ArtifactEndpoints` (5 routes), `ArtifactFileEndpoints` (2), `ArtifactService`
+  (register and download), `ArtifactWriteService` (`MaxIdempotencyKey`), the pure `ArtifactRules` over
+  `ArtifactFacts`, `ArtifactViews`, `ArtifactFiles`, `ReportFacts`. `Attachments/`: `DocPageAttachmentEndpoints` (3),
+  `DocPageAttachmentService`. Entity behaviour in `Persistence/Artifact.Behaviour.cs`. SQL kept: `ReportFacts`,
+  `ArtifactWriteService` (`isSupersedingSomething`), `DocPageAttachmentService` (`countBlocksReferencing`).
+- In the module root, for later tasks: `UploadForm` (form read by hand; null means over the limit), `Downloads`
+  (`inline` or `attachment`, D14), `WriteSpan` with `IWriteOutcome`. `ProjectScope.HoldsOnScopeAsync` is the
+  row-scope gate. `PageAttachments.ViewOf` builds one file's view.
+- `Tcms.Http.ProblemResults.Forbidden(title, detail, errors)` is new: the register's "Not allowed at this scope" 403
+  names `scope` under `errors`.
+- `ArtifactPeople` was not ported: `IPeopleDirectory` is the same resolution (ledger `dropped`).
+- `file.uploaded` with `outcome=refused` counts every upload that stored nothing and was not a replay: 413, a missing
+  part, a 403, a 404, a 400. A disk failure marks the span failed and is not counted.
+- `LinkUrl` gained `IsHttpUri`, the artifact register's rule (what `java.net.URI` parses, no site required); B4's
+  `Refusal` is unchanged.
+- The same-key race (D32) was proven by a temporary integration test, not kept: 10 rounds of 8 concurrent creates gave
+  one 201 and seven 200s each, and coverage showed the catch hit 70 times. No kept test reaches it or the stale 409.
+- Gate: build 0 warnings, format clean, `Documentation.UnitTests` 267, `.Documentation.` integration 332, the tracker
+  filter 101, `ArchitectureTests` 38, `Server.UnitTests` 66 (`stubbed 122 of 310; ported 188`), `check.py --module
+  documentation --strict` ok (204 rows, 0 pending). Coverage over the touched files, unit and integration runs merged:
+  branches 92.4%, lines 97.9%.
+- Built and unverified: the uploads and downloads have run on `TestServer` only; the non-ASCII download header is
+  unit-tested, never served by Kestrel. D33's Java readings are from the code.
+
 ### B6 — Notification channels, deliveries and the six notifiers
 
 **Stack:** `be` · **Agent:** `be-dotnet`
@@ -975,81 +1019,9 @@ project with the one before it.
 | B6 | `be` | `be-dotnet` | B5 | — | ~145k |
 | G1 | `be` | `be-dotnet` | B6 | — | ~120k |
 
-Landed: B1 (2026-12-19), Q1 (2026-12-19), Q2 (2026-12-19), Q3 (2026-12-19), B2 (2026-12-19), B3 (2026-12-19), B4 (2026-12-19). Every prompt below is live.
+Landed: B1 (2026-12-19), Q1 (2026-12-19), Q2 (2026-12-19), Q3 (2026-12-19), B2 (2026-12-19), B3 (2026-12-19), B4 (2026-12-19), B5 (2026-12-19). Every prompt below is live.
 
 ---
-
-### B5 — The artifact register, artifact files and page attachments (be-dotnet, be)
-
-````
-Depends on: B4
-Agent: be-dotnet · Stack: be
-
-You are `be-dotnet`. Task B5 of docs/plans/029-dotnet-port-documentation-and-integrations.md: the artifact
-register, its files, and documentation-page attachments.
-
-Read, in this order:
-1. CLAUDE.md, then docs/agent-context/be-dotnet.md ("Layout": Tcms.Storage, WithUploadLimits).
-2. The plan: §4 (B5's signals), §5 (uploads), D10, D11, D14, task B5, and "Close-out — every task". Plan 025 D37
-   and the storage-root changes plan 027 recorded (its As built / Decisions). Then
-   backend-dotnet/src/Tcms.Execution/Attachments/EvidenceEndpoints.cs (form read by hand, `Disposition`).
-3. Q1's and Q2's tests: ArtifactEndpointTests, ArtifactFileEndpointTests, DocPageAttachmentEndpointTests,
-   DocPageEndpointTests+ImageBlocks.
-4. The Java, as you port each: backend/src/main/java/com/tcms/documentation/ArtifactWriteService,
-   ArtifactController, ArtifactFileController, ArtifactService, ArtifactFiles, ArtifactPeople, ReportFacts,
-   Artifact (behaviour), ArtifactRepository, the Artifact* views, inputs and enums, DocPageAttachmentService,
-   DocPageAttachmentController; the unit test documentation/ArtifactCirculationTest.
-
-Deliverable: ArtifactEndpointTests, ArtifactFileEndpointTests, DocPageAttachmentEndpointTests and
-DocPageEndpointTests+ImageBlocks pass on .NET; every `FullyQualifiedName~.Documentation.` test is green. Ten
-operations are ported and off the stub table: /projects/{projectId}/artifacts (5), POST /artifacts/files,
-GET /artifacts/{artifactId}/content, /doc-pages/{pageId}/attachments (3). Both multipart endpoints apply
-.WithUploadLimits(options). Tcms.Documentation.UnitTests ports ArtifactCirculationTest. Spans
-documentation.artifact.write, documentation.file.upload; metrics tcms.documentation.file.uploaded ({file}; owner =
-artifact|doc_page, outcome = stored|refused), tcms.documentation.file.size (By). Every `documentation` ledger row is
-non-pending.
-
-Traps:
-- Blobs go through IAttachmentStore with AttachmentOwner (AttachmentQueries), never a string owner. The storage
-  roots are as 027 left them; add no Storage:* key.
-- A pinned report's download is the reports route, not the register's /content (it costs report:export).
-  ReportFacts reads report_job by native SQL; plan 031's code is not needed.
-- ArtifactRepository#isSupersedingSomething is native: SQL kept.
-- Idempotency-Key on the artifact and file registers: `const int MaxIdempotencyKey = 200;`, spelled exactly so
-  (D11).
-- Both uploads call Request.ReadFormAsync in the handler, never bind IFormFile: InvalidDataException →
-  ProblemResults.PayloadTooLarge, and .WithUploadLimits(options) still applies (D14).
-- Both downloads must survive a non-ASCII filename on Kestrel, which TestServer does not check: copy the header
-  building of EvidenceEndpoints.Disposition (`filename*` beside an ASCII `filename`) and unit-test it (D14). The
-  artifact download is `attachment`, not that method's `inline`: ArtifactFileEndpointTests pins
-  `attachment; filename="quarter-plan.xlsx"`.
-- The `artifact` JSON part of POST /artifacts/files arrives with filename `blob` (the SPA's Blob, and Q2's client), so
-  ReadFormAsync puts it in `form.Files`, not in the form fields. A part with an empty filename, as the Java test sent,
-  is a form field: read both.
-- Gate through B2's Tcms.Documentation/ProjectScope, not RequirePermission (D10).
-- From B2: `Tcms.Documentation.PageAttachments.ForPageAsync` already serves a page's files and builds their content
-  url; reuse it, and read uploaders through `Tcms.Project.IPeopleDirectory` as it does (it is what `ArtifactPeople`
-  does; give that ledger row its disposition). Port `DocBlockRepository#countBlocksReferencing` with the attachment
-  delete, SQL kept (D24). `ProjectScope` and `FieldErrors` are in the module root.
-- From B4: `Tcms.Documentation.Plans.PlanFacts.ExistsInProjectAsync(projectId, planId)` is the Java's
-  `planExistsInProject` (deleted plans count) and has no caller yet. `ProjectScope.GateAsync` is the keyed gate. The
-  contract names `DocLink`, `DocBlock` and `DocPage` collide with the entities: alias `…Row`. A unit test that listens
-  for a module's spans matches the `ActivitySource` by name, not through `DocumentationTelemetry.Source`.
-- The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the
-  gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
-  wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
-
-Gate (own tests): from backend-dotnet/, `dotnet build Tcms.slnx`, `dotnet format Tcms.slnx --verify-no-changes`,
-`dotnet test tests/Tcms.Documentation.UnitTests`, `dotnet test tests/Tcms.IntegrationTests --filter
-"FullyQualifiedName~.Documentation."` (all green), B3's gate filter, the coverage floor over the files B5 touched,
-from the repo root `uv run scripts/dotnet-port/check.py --module documentation --strict`. Do not run the
-unfiltered suite.
-
-Not in B5: notifications (B6).
-
-Commit: `feat(dotnet): artifact register, artifact files and page attachments (029 B5)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### B6 — Notification channels, deliveries and the six notifiers (be-dotnet, be)
 

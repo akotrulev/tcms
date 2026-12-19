@@ -93,6 +93,13 @@ public static class ProblemResults
     /// </summary>
     public static ProblemResult Forbidden(string detail) => Create(403, "Not allowed", detail);
 
+    /// <summary>
+    /// A <see cref="Forbidden(string)"/> under its own title whose <paramref name="errors"/> name the input the caller can change (the
+    /// Java artifact register's refusal at a scope).
+    /// </summary>
+    public static ProblemResult Forbidden(string title, string detail, IReadOnlyDictionary<string, IReadOnlyList<string>> errors) =>
+        Create(403, title, detail, errors: errors);
+
     /// <summary>A 413 the endpoint itself answers: an upload over its file limit, which the framework reports as an exception no handler can word for the caller.</summary>
     public static ProblemResult PayloadTooLarge(string title, string detail) => Create(413, title, detail);
 

@@ -21,7 +21,17 @@ internal static class DocumentationTelemetry
     /// <summary>One write of a link: block, external, issue or plan document.</summary>
     public const string LinkWriteSpan = "documentation.link.write";
 
+    /// <summary>One artifact create, edit, status move or delete, from the gate to the commit; tagged with its outcome.</summary>
+    public const string ArtifactWriteSpan = "documentation.artifact.write";
+
+    /// <summary>One upload of a file, an artifact's or a page's; tagged with its owner and outcome.</summary>
+    public const string FileUploadSpan = "documentation.file.upload";
+
     public const string HitsTag = "hits";
+
+    public const string OwnerTag = "owner";
+    public const string ArtifactOwner = "artifact";
+    public const string DocPageOwner = "doc_page";
 
     public const string KindTag = "kind";
     public const string OperationTag = "op";
@@ -34,6 +44,8 @@ internal static class DocumentationTelemetry
     public const string Create = "create";
     public const string Delete = "delete";
     public const string Relabel = "relabel";
+    public const string Edit = "edit";
+    public const string SetStatus = "status";
 
     public static ActivitySource Source => Module.Source;
 
@@ -47,4 +59,21 @@ internal static class DocumentationTelemetry
     /// <summary>Counts <paramref name="count"/> committed links by <c>kind</c> and <c>op</c>.</summary>
     public static void CountLinks(int count, string kind, string operation) =>
         LinksWritten.Add(count, new KeyValuePair<string, object?>(KindTag, kind), new KeyValuePair<string, object?>(OperationTag, operation));
+
+    private static readonly Counter<long> FilesUploaded = Module.Meter.CreateCounter<long>(
+        "tcms.documentation.file.uploaded", "{file}", "Uploads stored or refused. A replayed upload stores nothing and is not counted.");
+
+    private static readonly Histogram<long> FileSize = Module.Meter.CreateHistogram<long>(
+        "tcms.documentation.file.size", "By", "The size of each stored upload.");
+
+    public static void CountStoredFile(string owner, long sizeBytes)
+    {
+        var ownerTag = new KeyValuePair<string, object?>(OwnerTag, owner);
+        FilesUploaded.Add(1, ownerTag, new KeyValuePair<string, object?>(TelemetryAttributes.Outcome, "stored"));
+        FileSize.Record(sizeBytes, ownerTag);
+    }
+
+    public static void CountRefusedFile(string owner) =>
+        FilesUploaded.Add(
+            1, new KeyValuePair<string, object?>(OwnerTag, owner), new KeyValuePair<string, object?>(TelemetryAttributes.Outcome, "refused"));
 }

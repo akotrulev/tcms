@@ -29,10 +29,7 @@ internal static partial class LinkUrl
             return Malformed;
         }
 
-        var scheme = Scheme().Match(value);
-        if (!scheme.Success
-            || !(scheme.Groups[1].Value.Equals("http", StringComparison.OrdinalIgnoreCase)
-                || scheme.Groups[1].Value.Equals("https", StringComparison.OrdinalIgnoreCase)))
+        if (!HttpScheme().IsMatch(value))
         {
             return "Links must start with http:// or https://.";
         }
@@ -45,12 +42,23 @@ internal static partial class LinkUrl
         return Uri.TryCreate(value, UriKind.Absolute, out var parsed) && parsed.Host.Length > 0 ? null : Malformed;
     }
 
+    /// <summary>
+    /// Whether <c>java.net.URI</c> parses <paramref name="value"/> with an <c>http</c> or <c>https</c> scheme. The artifact register
+    /// asks no more than this; <see cref="Refusal"/> also asks for a site.
+    /// </summary>
+    public static bool IsHttpUri(string value) =>
+        !Illegal().IsMatch(value) && HttpScheme().Match(value) is { Success: true } scheme && !Empty().IsMatch(value[scheme.Length..]);
+
     /// <summary>A space, a control, one of <c>" &lt; &gt; \ ^ ` { | }</c>, a <c>%</c> with no two hex digits, a second <c>#</c>.</summary>
     [GeneratedRegex("""[\s\p{Cc}"<>\\^`{|}]|%(?![0-9A-Fa-f]{2})|#[^#]*#""")]
     private static partial Regex Illegal();
 
-    [GeneratedRegex("^([A-Za-z][A-Za-z0-9+.-]*):")]
-    private static partial Regex Scheme();
+    [GeneratedRegex("^https?:", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex HttpScheme();
+
+    /// <summary>What may not follow the scheme: nothing, a fragment alone, or two slashes and nothing.</summary>
+    [GeneratedRegex("^(#.*|//)?$")]
+    private static partial Regex Empty();
 
     /// <summary>Two slashes and something before the path: <c>http:x</c> and <c>http:///x</c> name no site.</summary>
     [GeneratedRegex("^[A-Za-z]+://[^/?#]")]
