@@ -1,7 +1,7 @@
 namespace Tcms.Repository.Features;
 
-/// <summary>What <c>migrate-gherkin-source</c> did, case by case (the Java <c>GherkinBackfillReport</c>); the verb itself is plan 033's.</summary>
-internal sealed record GherkinBackfillReport(bool DryRun, IReadOnlyList<GherkinBackfillReport.Entry> Entries)
+/// <summary>What <c>migrate-gherkin-source</c> did, case by case (the Java <c>GherkinBackfillReport</c>).</summary>
+public sealed record GherkinBackfillReport(bool DryRun, IReadOnlyList<GherkinBackfillReport.Entry> Entries)
 {
     public enum Outcome
     {

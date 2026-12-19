@@ -7,7 +7,8 @@ scrub and every document onto it. When it lands, `docker compose up --build` run
 tests and ships it, and an operator cuts an instance over with a clean wipe (025 D2).
 
 **Status:** Q1 built (2026-12-19): the root verbs' and health groups' acceptance tests, 53 `BothBackends` cases green
-on a patched Java and 21 of 53 on the shipped one, red on .NET for their recorded reasons. Next: B1. R1 landed on
+on a patched Java and 21 of 53 on the shipped one, red on .NET for their recorded reasons. B1 built (2026-12-19):
+`migrate-gherkin-source` is ported, its 30 acceptance tests are green on .NET. Next: B2. R1 landed on
 2026-12-16, outside this plan's queue (D19). **Open for the user: the shipped Java `seed-demo-data` fails on an empty
 database, and `POST /issues` with `agentEligible: true` answers `500` (D20, open question 2); it affects W1 and P1.**
 Precondition met: plan 032 is filed, and all 310 contract operations are ported (026 70, 027 38, 028 38, 029 48,
@@ -408,6 +409,16 @@ green", is red on its five cases until B4, and on 026 D47's `ExportTablesTests`.
   `migrate-gherkin-source` only, as the `backend-dotnet` compose service does. 026 Q7's runner passed the owner
   connection alone, under which neither verb could use a module service.
 
+**D24 (2026-12-19) — What B1 widened, and how the verb connects (B1).**
+- D14 names B2 and B3 for making an `internal` service public; B1 needed it too. `IGherkinBackfill` and
+  `GherkinBackfillReport` are public in `Tcms.Repository`; `OperatorOptions` and `OperatorUsageException` are public in
+  `Tcms.Provisioning`, so the host's verbs read arguments as 026's do.
+- The verb runs on `ConnectionStrings:App` and needs no owner string. 026's verbs run on the owner's; this one writes
+  case content, which the Java wrote as `tcms_app`, and the compose service gives its verbs that string.
+- The Java registers the verb in `OperatorCommands`; .NET registers it in `Program.cs` alone, because
+  `OperatorCommands.All` is the list `Tcms.Provisioning`'s runner answers and that module may not reference
+  `repository`. The ported registration test goes through the entry point.
+
 ## Open questions
 
 | # | Question | Options | Blocks | Owner |
@@ -503,6 +514,21 @@ written 14k, runs 6k, churn ×1.2
   gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
   wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
 - **Not in B1:** `seed-demo-data` (B2, B3).
+- **As built (2026-12-19):** `src/Tcms.Server/Verbs/` holds `MigrateGherkinSourceVerb` (verb and
+  `IGherkinSourceMigration`), `MigrateGherkinSourceArguments` and `OperatorTelemetry` (`Tcms.Operator`; span
+  `operator.migrate_gherkin_source` with company id, user id and `process.exit.code`). The verb is registered at
+  `Program.cs:8` and, for the web host, in `TcmsApp`; `PendingGherkinSourceMigration` is deleted. It composes Tenancy,
+  Storage, Project, Identity, Repository and Crm on `ConnectionStrings:App` alone (D24); `VerbHost.AppConnectionAsync`
+  is new. Its own flags are kept from the configuration command line, which would otherwise read the argument after a
+  bare `--dry-run` as its value. Unit tests: `Tcms.Server.UnitTests/MigrateGherkinSourceVerbTests` (22 cases). Ledger:
+  eight rows `ported` (`root`: 21 pending, 14 ported, 1 dropped). Gate results:
+  - `dotnet build Tcms.slnx` 0 warnings; `format --verify-no-changes` clean; `Server.UnitTests` 88;
+    `ArchitectureTests` 134, `Repository.UnitTests` 696, `Provisioning.UnitTests` 98; `check.py` ok.
+  - `~MigrateGherkinSource` integration: 30 of 30, on five runs. One further run, straight after a rebuild, failed all
+    30; its output was not kept, so the cause is unknown. It did not recur in the three runs after it.
+  - Branch coverage over the touched files (`Server.UnitTests` + that filter): 86.1% (81 of 94).
+  - A real verb process posted `operator.migrate_gherkin_source` to a local OTLP listener before it exited.
+  - Not verified: the verb through `docker compose --profile dotnet run`.
 
 ### B2 — `seed-demo-data`: the command, the plan, the report and the workspace
 
@@ -1092,7 +1118,7 @@ plan 032 is filed.
 
 What runs together: by default nothing (CLAUDE.md "Running work in parallel — don't"; ask before a second session).
 Where the user agrees, these pairs have disjoint files and build different trees. ~~R1 can run beside any
-task~~ → R1 has landed (D19). Q1 landed on 2026-12-19. After I1, I3 can run beside S1, S2 and I2: I3 edits
+task~~ → R1 has landed (D19). Q1 and B1 landed on 2026-12-19. After I1, I3 can run beside S1, S2 and I2: I3 edits
 only `deploy/` and `.github/workflows/deploy.yml`, and builds the image from `backend/`, which those three do not
 touch. Every other task shares the .NET solution or a file with the task above it.
 
@@ -1119,55 +1145,9 @@ touch. Every other task shares the .NET solution or a file with the task above i
 | — (H1) | the production cutover (§8) | **Aleksandar** | G1 | DOC1 | the user's time |
 | DOC2 | `docs` | `documenter` | H1, DOC1 | — | ~120k |
 
-R1 has landed (2026-12-16, D19) and its prompt is deleted; every prompt below is live. H1 is the user's and has no prompt.
+R1 (2026-12-16, D19), Q1 and B1 (2026-12-19) have landed and their prompts are deleted; every prompt below is live. H1 is the user's and has no prompt.
 
 ---
-
-### B1 — `migrate-gherkin-source` (be-dotnet, be)
-
-````
-Depends on: Q1
-Agent: be-dotnet · Stack: be
-
-You are `be-dotnet`. Task B1 of docs/plans/033-dotnet-cutover.md: port the migrate-gherkin-source operator verb.
-
-Read, in this order:
-1. CLAUDE.md, then docs/agent-context/be-dotnet.md ("Operator verbs").
-2. Plan 033: §3, §6, D14, task B1, Q1's As built, and "Close-out — every task".
-3. backend-dotnet/src/Tcms.Server/Program.cs, OperatorVerbs.cs, MigrateVerb.cs, and one of 026 B9's verbs as
-   the pattern; Tcms.Repository's GherkinBackfill (027 B7).
-4. Q1's tests/Tcms.IntegrationTests/Operator/MigrateGherkinSource*Tests.cs and the Pending stub.
-5. The Java: backend/src/main/java/com/tcms/MigrateGherkinSourceCommand.java and
-   backend/src/test/java/com/tcms/MigrateGherkinSourceCommandTest.java.
-
-Deliverable: Q1's MigrateGherkinSourceTests and MigrateGherkinSourceVerbTests pass. `migrate-gherkin-source
---slug=<slug> --actor=<email> [--dry-run]` is in Program.cs's dictionary with the Java's usage, output and exit
-codes. src/Tcms.Server/Verbs/MigrateGherkinSourceVerb.cs implements IGherkinSourceMigration, replacing the Pending
-registration. Tcms.Server.UnitTests ports MigrateGherkinSourceCommandTest. Span `operator.migrate_gherkin_source`
-(TcmsTelemetry.For("Operator")), flushed before exit. The verb's ledger rows are `ported`.
-
-Traps:
-- Q1 declared the types: IGherkinSourceMigration.ResolveAsync → GherkinSourceResolution (Message, ExitCode). Delete
-  PendingGherkinSourceMigration.cs and keep a registration in TcmsApp: MigrateGherkinSourceTests resolves it from
-  the web host, on the tcms_app connection. The Java resolves the actor before the company. The verb tests assert
-  its sentences word for word. Q1's runner passes the verb ConnectionStrings:App as well as Owner (D23).
-- Output to stdout, never the logger (the Java prints the report with System.out on purpose).
-- `--dry-run` takes no value: `--dry-run=false` is a usage error, exit 2.
-- A short-lived verb exports nothing unless it flushes the tracer provider before returning.
-- The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the
-  gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
-  wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
-
-Gate (own tests): from backend-dotnet/, `dotnet build Tcms.slnx`, `dotnet format Tcms.slnx --verify-no-changes`,
-`dotnet test tests/Tcms.Server.UnitTests`, `dotnet test tests/Tcms.IntegrationTests --filter
-"FullyQualifiedName~MigrateGherkinSource"`, the coverage floor (plan 025 §4's reportgenerator command) over the
-files B1 touched, from the repo root `uv run scripts/dotnet-port/check.py`. Do not run the unfiltered suite.
-
-Not in B1: seed-demo-data (B2, B3).
-
-Commit: `feat(dotnet): migrate-gherkin-source verb (033 B1)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### B2 — `seed-demo-data`: the command, the plan, the report and the workspace (be-dotnet, be)
 
@@ -1201,6 +1181,12 @@ Traps:
 - The Java order per company is provision, admin, projects, people, teams, then content per project. A Pending
   content seeder that stops the run leaves vertex unseeded, and its company and people tests red.
 - Q1's runner already passes ConnectionStrings:App, Owner, the three secrets and the storage roots (D23).
+- B1's `Verbs/MigrateGherkinSourceVerb.cs` is the pattern for a host verb. Keep `--force` (and any flag of yours) out of
+  the arguments given to VerbHost.CreateBuilder: the command line reads the argument after a bare flag as its value, and
+  the runner's next argument is `--ConnectionStrings:Owner`. `OperatorOptions` and `OperatorUsageException` are public
+  (D24). `VerbHost.AppConnectionAsync` and `OwnerConnectionAsync` read the two strings.
+- Project's services need `AddTcmsCrm()` (IClientDirectory). Production builds without it; `--environment=Development`
+  validates the container, so give the composition a unit test that uses it.
 - Seed through each module's services in a company scope entered once per company; never INSERT a row a service
   could create (the Java header's whole point).
 - A needed service that is `internal`: give it a public interface in its own module and record a dated D<n> (D14);
@@ -1253,6 +1239,8 @@ Traps:
 - DemoContent is data: C# records with the Java's exact strings.
 - Results go through the execution service; reporting's rollups recompute from execution.results_changed (031).
 - Metrics carry no id (026 §4).
+- `Verbs/OperatorTelemetry.cs` (B1) holds the `Tcms.Operator` source and the exit-code tag; add the seed span and the
+  meter there. Building the host and resolving TracerProvider/MeterProvider, then disposing it, is the flush.
 - The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the
   gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
   wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.

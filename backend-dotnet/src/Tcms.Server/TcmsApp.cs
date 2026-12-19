@@ -38,6 +38,7 @@ using Tcms.Repository.Dashboard;
 using Tcms.Repository.Features;
 using Tcms.Repository.Proposals;
 using Tcms.Repository.Suites;
+using Tcms.Server.Verbs;
 using Tcms.Staffing;
 using Tcms.Storage;
 using Tcms.Tenancy;
@@ -92,7 +93,7 @@ public static class TcmsApp
         builder.Services.AddTcmsStaffing();
         builder.Services.AddTcmsBilling();
         builder.Services.AddTcmsProvisioning();
-        builder.Services.AddScoped<IGherkinSourceMigration, PendingGherkinSourceMigration>();
+        builder.Services.AddScoped<IGherkinSourceMigration, MigrateGherkinSourceVerb>();
         builder.Services.AddHealthChecks().AddCheck<DatabaseHealthCheck>(DatabaseHealthCheck.Name);
         builder.Services.Configure<RouteHandlerOptions>(options => options.ThrowOnBadRequest = true);
 

@@ -15,7 +15,7 @@ namespace Tcms.Repository.Features;
 /// <summary>
 /// The service behind <c>migrate-gherkin-source</c> (the Java <c>GherkinBackfill</c>): a case authored before §255 has its procedure only in the
 /// <c>gherkin_source</c> blob, and this reads it through the one parser and writes the step rows and the version the edit would have written. The
-/// verb that calls it, and its report on stdout, are plan 033's.
+/// verb that calls it, and its report on stdout, are the host's (<c>Tcms.Server/Verbs</c>).
 /// </summary>
 /// <remarks>
 /// One transaction per case, so a failure on the four-hundredth leaves the first three hundred and ninety-nine migrated and says which was refused.
@@ -33,7 +33,7 @@ internal sealed class GherkinBackfill(
     CaseRenderer renderer,
     CaseVersions versions,
     ICompanyContext companyContext,
-    TimeProvider time)
+    TimeProvider time) : IGherkinBackfill
 {
     private Guid CompanyId => companyContext.CompanyId ?? throw new CompanyContextMissingException();
 
@@ -42,8 +42,7 @@ internal sealed class GherkinBackfill(
 
     private sealed record Candidate(Guid CaseId, Guid ProjectId, string CaseKey);
 
-    /// <param name="actorUserId">The author of every version written: a backfill writes versions and needs one.</param>
-    /// <param name="dryRun">Reports what would be migrated and writes nothing.</param>
+    /// <inheritdoc />
     public async Task<GherkinBackfillReport> RunAsync(Guid actorUserId, bool dryRun, CancellationToken cancellationToken)
     {
         if (actorUserId == Guid.Empty)

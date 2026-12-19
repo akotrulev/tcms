@@ -74,6 +74,7 @@ public static class RepositoryServiceCollectionExtensions
         services.AddScoped<CrossProjectSearchService>();
         services.AddScoped<FeatureImportService>();
         services.AddScoped<GherkinBackfill>();
+        services.AddScoped<IGherkinBackfill>(provider => provider.GetRequiredService<GherkinBackfill>());
         services.AddScoped<ICaseHealthRecompute, CaseHealthRecomputeService>();
         services.AddScoped<IExecutionFacts, ExecutionFacts>();
         services.AddScoped<IApprovalFacts, ApprovalFacts>();

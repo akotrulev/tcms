@@ -5,7 +5,7 @@ namespace Tcms.Provisioning;
 /// exact, case-sensitive names, and a blank value counts as absent. Arguments nobody asks for (the host's own
 /// <c>--ConnectionStrings:Owner=…</c>) are ignored.
 /// </summary>
-internal sealed class OperatorOptions(IReadOnlyList<string> arguments)
+public sealed class OperatorOptions(IReadOnlyList<string> arguments)
 {
     /// <exception cref="OperatorUsageException">The option is absent, blank or given more than once.</exception>
     public string Required(string option) =>

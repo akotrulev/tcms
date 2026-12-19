@@ -17,13 +17,13 @@ com.tcms.DemoSeedReport	root	pending
 com.tcms.DemoWorkspaceSeeder	root	pending		
 com.tcms.DemoWorkspaceSeeder.Card	root	pending		
 com.tcms.DemoWorkspaceSeeder.ClientSlot	root	pending		
-com.tcms.MigrateGherkinSourceCommand	root	pending		
-com.tcms.MigrateGherkinSourceCommand.Resolution	root	pending		
-com.tcms.MigrateGherkinSourceCommand.Resolution.NoSuchActor	root	pending		
-com.tcms.MigrateGherkinSourceCommand.Resolution.NoSuchCompany	root	pending		
-com.tcms.MigrateGherkinSourceCommand.Resolution.NotAMember	root	pending		
-com.tcms.MigrateGherkinSourceCommand.Resolution.Ready	root	pending		
-com.tcms.MigrateGherkinSourceCommand.Arguments	root	pending		
+com.tcms.MigrateGherkinSourceCommand	root	ported	Tcms.Server.Verbs.MigrateGherkinSourceVerb	the migration stays Tcms.Repository's GherkinBackfill, behind IGherkinBackfill (033 B1)
+com.tcms.MigrateGherkinSourceCommand.Resolution	root	ported	Tcms.Server.GherkinSourceResolution	(033 B1)
+com.tcms.MigrateGherkinSourceCommand.Resolution.NoSuchActor	root	ported	Tcms.Server.GherkinSourceResolution.NoSuchActor	(033 B1)
+com.tcms.MigrateGherkinSourceCommand.Resolution.NoSuchCompany	root	ported	Tcms.Server.GherkinSourceResolution.NoSuchCompany	(033 B1)
+com.tcms.MigrateGherkinSourceCommand.Resolution.NotAMember	root	ported	Tcms.Server.GherkinSourceResolution.NotAMember	(033 B1)
+com.tcms.MigrateGherkinSourceCommand.Resolution.Ready	root	ported	Tcms.Server.GherkinSourceResolution.Ready	(033 B1)
+com.tcms.MigrateGherkinSourceCommand.Arguments	root	ported	Tcms.Server.Verbs.MigrateGherkinSourceArguments	(033 B1)
 com.tcms.SeedDemoDataCommand	root	pending		
 com.tcms.TcmsApplication	root	pending		
 com.tcms.api.AutomationKeys	api	ported	Tcms.Http.AutomationKeys	
@@ -2109,7 +2109,7 @@ com.tcms.work.CardAnnotationView	work	generated	Tcms.Http.Contract.CardAnnotatio
 com.tcms.work.CardStatus	work	generated	Tcms.Http.Contract.Status	
 com.tcms.DemoSeedReportTest	root	pending		
 com.tcms.IntegrationTestBase	root	dropped		the harness, 025 Q1
-com.tcms.MigrateGherkinSourceCommandTest	root	pending		
+com.tcms.MigrateGherkinSourceCommandTest	root	ported	Tcms.Server.UnitTests.MigrateGherkinSourceVerbTests	registration is asserted through the entry point (033 B1)
 com.tcms.MigrateGherkinSourceTest	root	ported	Tcms.IntegrationTests.Operator.MigrateGherkinSourceTests	(033 Q1)
 com.tcms.MigrateGherkinSourceTest.Migrating	root	ported	Tcms.IntegrationTests.Operator.MigrateGherkinSourceTests	nested group, same class (033 Q1)
 com.tcms.MigrateGherkinSourceTest.Refusing	root	ported	Tcms.IntegrationTests.Operator.MigrateGherkinSourceTests	nested group, same class (033 Q1)
