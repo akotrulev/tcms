@@ -8,7 +8,7 @@ namespace Tcms.Storage.Persistence;
 public static class AttachmentQueries
 {
     /// <summary>
-    /// Everything attached to any of <paramref name="ownerIds"/>, oldest first. Plural on purpose, with no singular
+    /// Everything attached to any of <paramref name="ownerIds"/>, oldest first; the version-7 id breaks a tie. Plural on purpose, with no singular
     /// sibling: a bulk render reads all its owners in one query, and a per-owner method is what a loop reaches for.
     /// </summary>
     public static IQueryable<Attachment> OwnedBy(
@@ -18,7 +18,8 @@ public static class AttachmentQueries
         var ownerType = owner.ColumnValue();
         return attachments
             .Where(attachment => attachment.OwnerType == ownerType && ownerIds.Contains(attachment.OwnerId))
-            .OrderBy(attachment => attachment.CreatedAt);
+            .OrderBy(attachment => attachment.CreatedAt)
+            .ThenBy(attachment => attachment.Id);
     }
 
     /// <summary>

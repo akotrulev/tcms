@@ -13,7 +13,7 @@ namespace Tcms.Integration.UnitTests;
 
 /// <summary>
 /// <see cref="IntegrationServiceCollectionExtensions.AddTcmsIntegration"/> as the host wires it: beside <c>AddTcmsTenancy()</c> and the
-/// <c>AddTcmsHttp()</c> seams it expects, over a connection string nothing opens, with the two
+/// <c>AddTcmsHttp()</c> seams it expects, over a connection string nothing opens, with the
 /// ports the composition root supplies from other modules substituted.
 /// </summary>
 internal static class IntegrationServices
@@ -32,6 +32,8 @@ internal static class IntegrationServices
         services.AddTcmsTenancy();
         services.AddScoped(_ => Substitute.For<IProjectAccess>());
         services.AddScoped(_ => Substitute.For<IProjectMemberDirectory>());
+        services.AddScoped(_ => Substitute.For<IPeopleDirectory>());
+        services.AddScoped(_ => Substitute.For<ITeamDirectory>());
         services.AddTcmsIntegration(configuration);
         configure?.Invoke(services);
         return services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true });

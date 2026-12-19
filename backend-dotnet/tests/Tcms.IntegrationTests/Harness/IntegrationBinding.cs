@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Tcms.Http;
 using Tcms.Http.Contract;
 using Tcms.Integration;
+using Tcms.Integration.Notifications;
 using Tcms.Integration.Tracker;
 using Tcms.Tenancy;
 
@@ -10,8 +11,7 @@ namespace Tcms.IntegrationTests.Harness;
 
 /// <summary>
 /// Where the ported integration tests meet <c>Tcms.Integration</c>'s own types (plan 029 Q3, plan 025 D32): the tests call these
-/// members and never the module's services, and the task named in each body binds it — B3 the tracker halves, B6 the
-/// notification ones — without editing a test.
+/// members and never the module's services. B3 bound the tracker halves and B6 the notification ones, without editing a test.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -23,8 +23,6 @@ namespace Tcms.IntegrationTests.Harness;
 /// </remarks>
 public static class IntegrationBinding
 {
-    private const string Notifications = "B6";
-
     // ── Tracker bindings (TrackerBindingService) ──
 
     public static Task<Gated<IReadOnlyList<TrackerBinding>>> ListBindingsAsync(
@@ -144,20 +142,24 @@ public static class IntegrationBinding
 
     public static Task<Gated<IReadOnlyList<NotificationChannel>>> ListChannelsAsync(
         TcmsAppFactory host, ServiceCaller caller, Guid projectId, CancellationToken cancellationToken) =>
-        Unbound<Gated<IReadOnlyList<NotificationChannel>>>(host, Notifications, cancellationToken);
+        InCompanyAsync(host, caller, async (NotificationChannelService channels) =>
+            Read(await channels.ListAsync(caller.UserId, projectId, cancellationToken)));
 
     /// <summary><c>Allowed</c> with a null value is the service's answer for a channel that is not this project's.</summary>
     public static Task<Gated<NotificationChannel>> FindChannelAsync(
         TcmsAppFactory host, ServiceCaller caller, Guid projectId, Guid channelId, CancellationToken cancellationToken) =>
-        Unbound<Gated<NotificationChannel>>(host, Notifications, cancellationToken);
+        InCompanyAsync(host, caller, async (NotificationChannelService channels) =>
+            Read(await channels.FindAsync(caller.UserId, projectId, channelId, cancellationToken)));
 
     public static Task<Gated<IReadOnlyList<NotificationDelivery>>> HistoryAsync(
         TcmsAppFactory host, ServiceCaller caller, Guid projectId, Guid channelId, CancellationToken cancellationToken) =>
-        Unbound<Gated<IReadOnlyList<NotificationDelivery>>>(host, Notifications, cancellationToken);
+        InCompanyAsync(host, caller, async (NotificationChannelService channels) =>
+            Read(await channels.HistoryAsync(caller.UserId, projectId, channelId, cancellationToken)));
 
     public static Task<Written<NotificationChannel>> CreateChannelAsync(
         TcmsAppFactory host, ServiceCaller caller, Guid projectId, NotificationChannelInput input, CancellationToken cancellationToken) =>
-        Unbound<Written<NotificationChannel>>(host, Notifications, cancellationToken);
+        InCompanyAsync(host, caller, async (NotificationChannelService channels) =>
+            Answer(await channels.CreateAsync(caller.UserId, projectId, AsSent<NotificationChannelBody>(input), cancellationToken)));
 
     /// <summary>
     /// <c>CreateChannelAsync</c> with one subscription of <paramref name="eventType"/> as written: the contract's input enum cannot
@@ -165,7 +167,12 @@ public static class IntegrationBinding
     /// </summary>
     public static Task<Written<NotificationChannel>> CreateChannelWithEventTypeAsync(
         TcmsAppFactory host, ServiceCaller caller, Guid projectId, NotificationChannelInput input, string eventType, CancellationToken cancellationToken) =>
-        Unbound<Written<NotificationChannel>>(host, Notifications, cancellationToken);
+        InCompanyAsync(host, caller, async (NotificationChannelService channels) =>
+            Answer(await channels.CreateAsync(
+                caller.UserId,
+                projectId,
+                AsSent<NotificationChannelBody>(input) with { Subscriptions = [new NotificationSubscriptionBody(eventType, 0)] },
+                cancellationToken)));
 
     public static Task<Written<NotificationChannel>> UpdateChannelAsync(
         TcmsAppFactory host,
@@ -175,37 +182,20 @@ public static class IntegrationBinding
         long? expectedVersion,
         NotificationChannelInput input,
         CancellationToken cancellationToken) =>
-        Unbound<Written<NotificationChannel>>(host, Notifications, cancellationToken);
+        InCompanyAsync(host, caller, async (NotificationChannelService channels) =>
+            Answer(await channels.UpdateAsync(
+                caller.UserId, projectId, channelId, expectedVersion, AsSent<NotificationChannelBody>(input), cancellationToken)));
 
     public static Task<Written<NotificationChannel>> DeleteChannelAsync(
         TcmsAppFactory host, ServiceCaller caller, Guid projectId, Guid channelId, CancellationToken cancellationToken) =>
-        Unbound<Written<NotificationChannel>>(host, Notifications, cancellationToken);
+        InCompanyAsync(host, caller, async (NotificationChannelService channels) =>
+            Answer(await channels.DeleteAsync(caller.UserId, projectId, channelId, cancellationToken)));
 
     /// <summary>
-    /// The notifier handlers of the event types the delivery tests raise, on one fixture's host. Until B6 each is a stand-in that
-    /// claims the type and throws, which the dispatcher records on the outbox row. Registered here and not in <c>src/</c>: a pending
-    /// handler there would change what 027's and 028's dispatcher tests see for <c>execution.run_completed</c>.
+    /// Empty since B6: the notifiers are registered by <c>AddTcmsIntegration</c>, and a stand-in here would be a second claimant of
+    /// each type, so both would run.
     /// </summary>
-    /// <remarks>
-    /// <b>B6</b> registers its handlers in <c>AddTcmsIntegration</c> and empties this body — two claimants of one type would run both.
-    /// </remarks>
-    public static void AddNotifiers(IServiceCollection services)
-    {
-        ArgumentNullException.ThrowIfNull(services);
-        string[] eventTypes =
-        [
-            OutboxEvents.RunCompleted,
-            OutboxEvents.ItemAssigned,
-            OutboxEvents.ReviewRequested,
-            OutboxEvents.ReviewEndorsed,
-            OutboxEvents.ReviewChangesRequested,
-            OutboxEvents.ReviewApproved,
-        ];
-        foreach (var eventType in eventTypes)
-        {
-            services.AddOutboxHandler<JsonElement>(eventType, typeof(PendingNotifier), _ => new PendingNotifier());
-        }
-    }
+    public static void AddNotifiers(IServiceCollection services) => ArgumentNullException.ThrowIfNull(services);
 
     private static async Task<TAnswer> InCompanyAsync<TService, TAnswer>(
         TcmsAppFactory host, ServiceCaller caller, Func<TService, Task<TAnswer>> call)
@@ -280,22 +270,14 @@ public static class IntegrationBinding
         _ => throw new InvalidOperationException($"An unmapped filing outcome: {outcome.GetType().Name}."),
     };
 
-    private static Task<T> Unbound<T>(TcmsAppFactory host, string task, CancellationToken cancellationToken)
+    private static Written<NotificationChannel> Answer(NotificationChannelWrite outcome) => outcome switch
     {
-        cancellationToken.ThrowIfCancellationRequested();
-        Unbound(host, task);
-        return Task.FromResult<T>(default!);
-    }
-
-    private static void Unbound(TcmsAppFactory host, string task)
-    {
-        ArgumentNullException.ThrowIfNull(host);
-        throw new NotImplementedException(task);
-    }
-
-    private sealed class PendingNotifier : IOutboxHandler<JsonElement>
-    {
-        public Task HandleAsync(OutboxMessage message, JsonElement payload, CancellationToken cancellationToken) =>
-            throw new NotImplementedException(Notifications);
-    }
+        NotificationChannelWrite.Saved saved => new(Answered.Saved, Serve(saved.View), saved.Created),
+        NotificationChannelWrite.Deleted => new(Answered.Deleted),
+        NotificationChannelWrite.NotFound => new(Answered.NotFound),
+        NotificationChannelWrite.Forbidden => new(Answered.Forbidden),
+        NotificationChannelWrite.Invalid invalid => new(Answered.Invalid, InvalidFields: [.. invalid.Errors.Keys]),
+        NotificationChannelWrite.Conflict => new(Answered.Conflict),
+        _ => throw new InvalidOperationException($"An unmapped channel outcome: {outcome.GetType().Name}."),
+    };
 }

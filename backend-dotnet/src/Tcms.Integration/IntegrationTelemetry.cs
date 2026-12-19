@@ -18,6 +18,13 @@ internal static class IntegrationTelemetry
     /// <summary>One issue filing, from the gate to the commit.</summary>
     public const string IssueCreateSpan = "integration.tracker.issue.create";
 
+    /// <summary>One channel told of one occurrence.</summary>
+    public const string NotificationDeliverSpan = "integration.notification.deliver";
+
+    public const string ChannelKindTag = "channel_kind";
+
+    public const string EventTypeTag = "event_type";
+
     public const string ProviderTag = "provider";
 
     public const string OperationTag = "operation";
@@ -34,7 +41,11 @@ internal static class IntegrationTelemetry
     public static readonly Counter<long> TrackerCacheLookups = Module.Meter.CreateCounter<long>(
         "tcms.integration.tracker.cache", "{lookup}", "Tracker issue cache lookups.");
 
-    /// <summary>Outbound requests the destination guard refused, by <c>verdict</c>.</summary>
+    /// <summary>Outbound requests the destination guard refused, by <c>verdict</c>; a webhook's is posted anyway (D3).</summary>
     public static readonly Counter<long> OutboundRefused = Module.Meter.CreateCounter<long>(
         "tcms.integration.outbound.refused", "{request}", "Outbound requests the destination guard refused.");
+
+    /// <summary>Delivery attempts by <c>channel_kind</c>, <c>event_type</c> and <c>outcome</c> (<c>sent</c>, <c>failed</c>).</summary>
+    public static readonly Counter<long> NotificationDeliveries = Module.Meter.CreateCounter<long>(
+        "tcms.integration.notification.deliveries", "{delivery}", "Notification delivery attempts.");
 }

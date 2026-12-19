@@ -11,7 +11,13 @@
     <ProjectReference Include="../Tcms.Project/Tcms.Project.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <!-- An email channel over the invitations' relay, Tcms:Mail (plan 029 B6). -->
+    <PackageReference Include="MailKit" />
+  </ItemGroup>
+  <ItemGroup>
     <InternalsVisibleTo Include="Tcms.Integration.UnitTests" />
+    <!-- NSubstitute over the internal ledger, project and channel ports. -->
+    <InternalsVisibleTo Include="DynamicProxyGenAssembly2" />
     <!-- Harness/IntegrationBinding drives the services, as the Java tests autowire them (plan 029 Q3). -->
     <InternalsVisibleTo Include="Tcms.IntegrationTests" />
   </ItemGroup>

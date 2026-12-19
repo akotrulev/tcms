@@ -910,64 +910,64 @@ com.tcms.identity.UserSocialIdentity	identity	scaffolded	Tcms.Identity.Persisten
 com.tcms.identity.UserSocialIdentityRepository	identity	dropped		the DbSet inside SocialIdentityService (026 B4)
 com.tcms.identity.UserStatus	identity	ported	Tcms.Identity.Persistence.UserStatus	string constants over the scaffolded column (026 B2)
 com.tcms.identity.UserView	identity	generated	Tcms.Http.Contract.User	(026 B5)
-com.tcms.integration.ChannelConfig	integration	pending		
-com.tcms.integration.ChannelTarget	integration	pending		
-com.tcms.integration.EmailNotificationAdapter	integration	pending		
+com.tcms.integration.ChannelConfig	integration	ported	Tcms.Integration.Notifications.ChannelConfig	(029 B6)
+com.tcms.integration.ChannelTarget	integration	dropped		the ledger returns ChannelConfig; the channel name comes from SubscribedChannel (029 B6)
+com.tcms.integration.EmailNotificationAdapter	integration	ported	Tcms.Integration.Notifications.EmailNotificationAdapter	(029 B6)
 com.tcms.integration.IntegrationProperties	integration	ported	Tcms.Integration.IntegrationOptions	(029 B3)
-com.tcms.integration.ItemAssignedNotifier	integration	pending		
-com.tcms.integration.ItemAssignedPayload	integration	pending		
+com.tcms.integration.ItemAssignedNotifier	integration	ported	Tcms.Integration.Notifications.ItemAssignedNotifier	(029 B6)
+com.tcms.integration.ItemAssignedPayload	integration	ported	Tcms.Integration.Notifications.ItemAssignedPayload	(029 B6)
 com.tcms.integration.NotificationChannel	integration	scaffolded	Tcms.Integration.Persistence.NotificationChannel	
-com.tcms.integration.NotificationChannelController	integration	pending		
+com.tcms.integration.NotificationChannelController	integration	ported	Tcms.Integration.Notifications.NotificationChannelEndpoints	(029 B6)
 com.tcms.integration.NotificationChannelInput	integration	generated	Tcms.Http.Contract.NotificationChannelInput	
-com.tcms.integration.NotificationChannelInput.SubscriptionInput	integration	pending		
-com.tcms.integration.NotificationChannelKind	integration	pending		
-com.tcms.integration.NotificationChannelPort	integration	pending		
-com.tcms.integration.NotificationChannelRepository	integration	pending		
-com.tcms.integration.NotificationChannelService	integration	pending		
-com.tcms.integration.NotificationChannelService.Outcome	integration	pending		
-com.tcms.integration.NotificationChannelService.Outcome.NotFound	integration	pending		
-com.tcms.integration.NotificationChannelService.Outcome.Forbidden	integration	pending		
-com.tcms.integration.NotificationChannelService.Outcome.Invalid	integration	pending		
-com.tcms.integration.NotificationChannelService.Outcome.Conflict	integration	pending		
-com.tcms.integration.NotificationChannelService.Outcome.Saved	integration	pending		
-com.tcms.integration.NotificationChannelService.Outcome.Deleted	integration	pending		
-com.tcms.integration.NotificationChannelView	integration	pending		
+com.tcms.integration.NotificationChannelInput.SubscriptionInput	integration	generated	Tcms.Http.Contract.NotificationSubscriptionInput	
+com.tcms.integration.NotificationChannelKind	integration	generated	Tcms.Http.Contract.NotificationChannelKind	
+com.tcms.integration.NotificationChannelPort	integration	ported	Tcms.Integration.Notifications.INotificationChannelPort	(029 B6)
+com.tcms.integration.NotificationChannelRepository	integration	dropped		queries are LINQ over TcmsDbContext in NotificationChannelService and NotificationLedger (029 B6)
+com.tcms.integration.NotificationChannelService	integration	ported	Tcms.Integration.Notifications.NotificationChannelService	(029 B6)
+com.tcms.integration.NotificationChannelService.Outcome	integration	ported	Tcms.Integration.Notifications.NotificationChannelWrite	(029 B6)
+com.tcms.integration.NotificationChannelService.Outcome.NotFound	integration	ported	Tcms.Integration.Notifications.NotificationChannelWrite.NotFound	(029 B6)
+com.tcms.integration.NotificationChannelService.Outcome.Forbidden	integration	ported	Tcms.Integration.Notifications.NotificationChannelWrite.Forbidden	(029 B6)
+com.tcms.integration.NotificationChannelService.Outcome.Invalid	integration	ported	Tcms.Integration.Notifications.NotificationChannelWrite.Invalid	(029 B6)
+com.tcms.integration.NotificationChannelService.Outcome.Conflict	integration	ported	Tcms.Integration.Notifications.NotificationChannelWrite.Conflict	(029 B6)
+com.tcms.integration.NotificationChannelService.Outcome.Saved	integration	ported	Tcms.Integration.Notifications.NotificationChannelWrite.Saved	(029 B6)
+com.tcms.integration.NotificationChannelService.Outcome.Deleted	integration	ported	Tcms.Integration.Notifications.NotificationChannelWrite.Deleted	(029 B6)
+com.tcms.integration.NotificationChannelView	integration	generated	Tcms.Http.Contract.NotificationChannel	
 com.tcms.integration.NotificationDelivery	integration	scaffolded	Tcms.Integration.Persistence.NotificationDelivery	
-com.tcms.integration.NotificationDelivery.Status	integration	pending		
-com.tcms.integration.NotificationDeliveryRepository	integration	pending		
-com.tcms.integration.NotificationDeliveryView	integration	pending		
-com.tcms.integration.NotificationDispatchService	integration	pending		
-com.tcms.integration.NotificationDispatchService.NotificationDeliveryFailure	integration	pending		
-com.tcms.integration.NotificationLedger	integration	pending		
-com.tcms.integration.NotificationMailProperties	integration	pending		
-com.tcms.integration.NotificationProjects	integration	pending		
+com.tcms.integration.NotificationDelivery.Status	integration	generated	Tcms.Http.Contract.NotificationDeliveryStatus	
+com.tcms.integration.NotificationDeliveryRepository	integration	dropped		queries are LINQ over TcmsDbContext in NotificationChannelService and NotificationLedger (029 B6)
+com.tcms.integration.NotificationDeliveryView	integration	generated	Tcms.Http.Contract.NotificationDelivery	
+com.tcms.integration.NotificationDispatchService	integration	ported	Tcms.Integration.Notifications.NotificationDispatcher	(029 B6)
+com.tcms.integration.NotificationDispatchService.NotificationDeliveryFailure	integration	ported	Tcms.Integration.Notifications.NotificationDeliveryFailedException	(029 B6)
+com.tcms.integration.NotificationLedger	integration	ported	Tcms.Integration.Notifications.NotificationLedger	(029 B6)
+com.tcms.integration.NotificationMailProperties	integration	ported	Tcms.Integration.Notifications.NotificationMailOptions	(029 B6)
+com.tcms.integration.NotificationProjects	integration	ported	Tcms.Integration.Notifications.NotificationProjects	(029 B6)
 com.tcms.integration.NotificationSubscription	integration	scaffolded	Tcms.Integration.Persistence.NotificationSubscription	
-com.tcms.integration.NotificationSubscriptionRepository	integration	pending		
-com.tcms.integration.NotificationSubscriptionView	integration	pending		
-com.tcms.integration.NotificationTexts	integration	pending		
+com.tcms.integration.NotificationSubscriptionRepository	integration	dropped		queries are LINQ over TcmsDbContext in NotificationChannelService and NotificationLedger (029 B6)
+com.tcms.integration.NotificationSubscriptionView	integration	generated	Tcms.Http.Contract.NotificationSubscription	
+com.tcms.integration.NotificationTexts	integration	ported	Tcms.Integration.Notifications.NotificationTexts	(029 B6)
 com.tcms.integration.OutboundProperties	integration	ported	Tcms.Integration.OutboundOptions	(029 B3)
 com.tcms.integration.OutboundUrlGuard	integration	ported	Tcms.Integration.OutboundUrlGuard	(029 B3)
 com.tcms.integration.OutboundUrlGuard.Verdict	integration	ported	Tcms.Integration.OutboundUrlGuard.Verdict	(029 B3)
-com.tcms.integration.RenderedNotification	integration	pending		
-com.tcms.integration.RenderedNotification.Fact	integration	pending		
-com.tcms.integration.ReviewApprovedNotifier	integration	pending		
-com.tcms.integration.ReviewApprovedPayload	integration	pending		
-com.tcms.integration.ReviewChangesRequestedNotifier	integration	pending		
-com.tcms.integration.ReviewEndorsedNotifier	integration	pending		
-com.tcms.integration.ReviewNotices	integration	pending		
-com.tcms.integration.ReviewRequestedNotifier	integration	pending		
-com.tcms.integration.ReviewRequestedPayload	integration	pending		
-com.tcms.integration.ReviewSubjects	integration	pending		
-com.tcms.integration.ReviewVerdictPayload	integration	pending		
-com.tcms.integration.ReviewVerdicts	integration	pending		
-com.tcms.integration.RunCompletedNotifier	integration	pending		
-com.tcms.integration.RunCompletedPayload	integration	pending		
+com.tcms.integration.RenderedNotification	integration	ported	Tcms.Integration.Notifications.RenderedNotification	(029 B6)
+com.tcms.integration.RenderedNotification.Fact	integration	ported	Tcms.Integration.Notifications.NotificationFact	(029 B6)
+com.tcms.integration.ReviewApprovedNotifier	integration	ported	Tcms.Integration.Notifications.ReviewApprovedNotifier	(029 B6)
+com.tcms.integration.ReviewApprovedPayload	integration	ported	Tcms.Integration.Notifications.ReviewApprovedPayload	(029 B6)
+com.tcms.integration.ReviewChangesRequestedNotifier	integration	ported	Tcms.Integration.Notifications.ReviewChangesRequestedNotifier	(029 B6)
+com.tcms.integration.ReviewEndorsedNotifier	integration	ported	Tcms.Integration.Notifications.ReviewEndorsedNotifier	(029 B6)
+com.tcms.integration.ReviewNotices	integration	ported	Tcms.Integration.Notifications.ReviewNotices	(029 B6)
+com.tcms.integration.ReviewRequestedNotifier	integration	ported	Tcms.Integration.Notifications.ReviewRequestedNotifier	(029 B6)
+com.tcms.integration.ReviewRequestedPayload	integration	ported	Tcms.Integration.Notifications.ReviewRequestedPayload	(029 B6)
+com.tcms.integration.ReviewSubjects	integration	ported	Tcms.Integration.Notifications.ReviewSubjects	(029 B6)
+com.tcms.integration.ReviewVerdictPayload	integration	ported	Tcms.Integration.Notifications.ReviewVerdictPayload	(029 B6)
+com.tcms.integration.ReviewVerdicts	integration	dropped		the dispatcher reads the payload into the handler's type (025 D36) (029 B6)
+com.tcms.integration.RunCompletedNotifier	integration	ported	Tcms.Integration.Notifications.RunCompletedNotifier	(029 B6)
+com.tcms.integration.RunCompletedPayload	integration	ported	Tcms.Integration.Notifications.RunCompletedPayload	(029 B6)
 com.tcms.integration.SecretCipher	integration	ported	Tcms.Integration.SecretCipher	(029 B3)
 com.tcms.integration.SecretHint	integration	ported	Tcms.Integration.SecretHint	(029 B3)
 com.tcms.integration.SecretRedaction	integration	ported	Tcms.Integration.SecretRedaction	(029 B3)
-com.tcms.integration.SlackWebhookAdapter	integration	pending		
-com.tcms.integration.TeamsWebhookAdapter	integration	pending		
-com.tcms.integration.WebhookPoster	integration	pending		
+com.tcms.integration.SlackWebhookAdapter	integration	ported	Tcms.Integration.Notifications.SlackWebhookAdapter	(029 B6)
+com.tcms.integration.TeamsWebhookAdapter	integration	ported	Tcms.Integration.Notifications.TeamsWebhookAdapter	(029 B6)
+com.tcms.integration.WebhookPoster	integration	ported	Tcms.Integration.Notifications.WebhookPoster	(029 B6)
 com.tcms.integration.tracker.AzureDevOpsAdapter	integration	ported	Tcms.Integration.Tracker.AzureDevOpsAdapter	(029 B3)
 com.tcms.integration.tracker.FakeTrackerAdapter	integration	ported	Tcms.Integration.Tracker.FakeTrackerAdapter	(029 B3)
 com.tcms.integration.tracker.JiraAdapter	integration	ported	Tcms.Integration.Tracker.JiraAdapter	(029 B3)
@@ -2480,27 +2480,27 @@ com.tcms.integration.CredentialProtectionTest	integration	ported	Tcms.Integratio
 com.tcms.integration.CredentialProtectionTest.Cipher	integration	ported	Tcms.Integration.UnitTests.CredentialProtectionTests	(029 B3)
 com.tcms.integration.CredentialProtectionTest.Hint	integration	ported	Tcms.Integration.UnitTests.CredentialProtectionTests	(029 B3)
 com.tcms.integration.CredentialProtectionTest.Redaction	integration	ported	Tcms.Integration.UnitTests.CredentialProtectionTests	(029 B3)
-com.tcms.integration.ItemAssignedPayloadTest	integration	pending		
+com.tcms.integration.ItemAssignedPayloadTest	integration	ported	Tcms.Integration.UnitTests.Notifications.PayloadShapeTests	(029 B6)
 com.tcms.integration.NotificationChannelTest	integration	ported	Tcms.IntegrationTests.Integration.NotificationChannelTests	
 com.tcms.integration.NotificationChannelTest.Gate	integration	ported	Tcms.IntegrationTests.Integration.NotificationChannelTests.Gate	
 com.tcms.integration.NotificationChannelTest.Credential	integration	ported	Tcms.IntegrationTests.Integration.NotificationChannelTests.Credential	
 com.tcms.integration.NotificationChannelTest.Subscriptions	integration	ported	Tcms.IntegrationTests.Integration.NotificationChannelTests.Subscriptions	
 com.tcms.integration.NotificationChannelTest.Isolation	integration	ported	Tcms.IntegrationTests.Integration.NotificationChannelTests.Isolation	
 com.tcms.integration.NotificationDeliveryTest	integration	ported	Tcms.IntegrationTests.Integration.NotificationDeliveryTests	
-com.tcms.integration.NotificationEventTypeTest	integration	pending		
-com.tcms.integration.NotificationRenderingTest	integration	pending		
-com.tcms.integration.NotificationRenderingTest.Model	integration	pending		
-com.tcms.integration.NotificationRenderingTest.Slack	integration	pending		
-com.tcms.integration.NotificationRenderingTest.Teams	integration	pending		
-com.tcms.integration.NotificationRenderingTest.Email	integration	pending		
-com.tcms.integration.NotificationRenderingTest.Threshold	integration	pending		
+com.tcms.integration.NotificationEventTypeTest	integration	ported	Tcms.Integration.UnitTests.Notifications.NotificationEventTypeTests	(029 B6)
+com.tcms.integration.NotificationRenderingTest	integration	ported	Tcms.Integration.UnitTests.Notifications.NotificationRenderingTests	(029 B6)
+com.tcms.integration.NotificationRenderingTest.Model	integration	ported	Tcms.Integration.UnitTests.Notifications.NotificationRenderingTests	(029 B6)
+com.tcms.integration.NotificationRenderingTest.Slack	integration	ported	Tcms.Integration.UnitTests.Notifications.NotificationRenderingTests	(029 B6)
+com.tcms.integration.NotificationRenderingTest.Teams	integration	ported	Tcms.Integration.UnitTests.Notifications.NotificationRenderingTests	(029 B6)
+com.tcms.integration.NotificationRenderingTest.Email	integration	ported	Tcms.Integration.UnitTests.Notifications.NotificationRenderingTests	(029 B6)
+com.tcms.integration.NotificationRenderingTest.Threshold	integration	ported	Tcms.Integration.UnitTests.Notifications.NotificationRenderingTests	(029 B6)
 com.tcms.integration.OutboundUrlGuardTest	integration	ported	Tcms.Integration.UnitTests.OutboundUrlGuardTests	(029 B3)
 com.tcms.integration.OutboundUrlGuardTest.PrivateHostsAllowed	integration	ported	Tcms.Integration.UnitTests.OutboundUrlGuardTests	(029 B3)
 com.tcms.integration.ReviewNotificationTest	integration	ported	Tcms.IntegrationTests.Integration.ReviewNotificationTests	
-com.tcms.integration.ReviewNotifierTest	integration	pending		
-com.tcms.integration.ReviewPayloadTest	integration	pending		
-com.tcms.integration.ReviewRenderingTest	integration	pending		
-com.tcms.integration.RunCompletedPayloadTest	integration	pending		
+com.tcms.integration.ReviewNotifierTest	integration	ported	Tcms.Integration.UnitTests.Notifications.ReviewNotifierTests	(029 B6)
+com.tcms.integration.ReviewPayloadTest	integration	ported	Tcms.Integration.UnitTests.Notifications.PayloadShapeTests	(029 B6)
+com.tcms.integration.ReviewRenderingTest	integration	ported	Tcms.Integration.UnitTests.Notifications.ReviewRenderingTests	(029 B6)
+com.tcms.integration.RunCompletedPayloadTest	integration	ported	Tcms.Integration.UnitTests.Notifications.PayloadShapeTests	(029 B6)
 com.tcms.integration.tracker.TrackerCacheTest	integration	ported	Tcms.Integration.UnitTests.Tracker.TrackerCacheTests	(029 B3)
 com.tcms.integration.tracker.TrackerConnectionTest	integration	ported	Tcms.IntegrationTests.Integration.TrackerConnectionTests	
 com.tcms.integration.tracker.TrackerConnectionTest.Bindings	integration	ported	Tcms.IntegrationTests.Integration.TrackerConnectionTests.Bindings	

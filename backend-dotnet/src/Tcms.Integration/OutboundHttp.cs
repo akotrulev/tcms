@@ -12,7 +12,7 @@ internal static class OutboundHttp
 
     public const string Webhook = "webhook";
 
-    public const int MaxTrackerResponseBytes = 1024 * 1024;
+    public const int MaxResponseBytes = 1024 * 1024;
 
     public static readonly TimeSpan ConnectTimeout = TimeSpan.FromSeconds(5);
 
@@ -25,4 +25,15 @@ internal static class OutboundHttp
         AllowAutoRedirect = followRedirects,
         AutomaticDecompression = DecompressionMethods.All,
     };
+
+    /// <summary>
+    /// The webhook's handler: redirects followed, as the Java's client did, and no trace context. A null propagator leaves the
+    /// runtime's <c>DiagnosticsHandler</c> out, so no client span exists to carry the URL, whose path is the credential.
+    /// </summary>
+    public static SocketsHttpHandler WebhookHandler()
+    {
+        var handler = Handler(followRedirects: true);
+        handler.ActivityHeadersPropagator = null;
+        return handler;
+    }
 }

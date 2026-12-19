@@ -39,6 +39,20 @@ public sealed class AttachmentQueriesTests : TempRoot
     }
 
     [Test]
+    public void Should_BreakATieByTheId_When_TwoWereAttachedAtOneInstant()
+    {
+        var rows = new[]
+        {
+            Attachment.ForCase(Id(6), Acme, CaseA, "k6", Upload(), null, Now),
+            Attachment.ForCase(Id(5), Acme, CaseA, "k5", Upload(), null, Now),
+        }.AsQueryable();
+
+        var found = rows.OwnedBy(AttachmentOwner.Case, [CaseA]).Select(row => row.Id);
+
+        Assert.That(found, Is.EqualTo(new[] { Id(5), Id(6) }), "a version-7 id is creation order within one instant");
+    }
+
+    [Test]
     public void Should_ReturnNothing_When_NoOwnerIsAskedFor()
     {
         Assert.That(Rows().OwnedBy(AttachmentOwner.Case, []), Is.Empty);
@@ -74,7 +88,7 @@ public sealed class AttachmentQueriesTests : TempRoot
         {
             Assert.That(sql, Does.Contain("a.company_id = @"), "the company filter applies to attachment");
             Assert.That(sql, Does.Contain("a.owner_type = @"));
-            Assert.That(sql, Does.Contain("ORDER BY a.created_at"));
+            Assert.That(sql, Does.Contain("ORDER BY a.created_at, a.id"));
         });
     }
 }

@@ -2,7 +2,7 @@
 # be-dotnet — orientation cache
 
 **Last verified:** 2026-12-19
-**Baseline commit:** `59d207ac` + plan 029 B5 (queue-committed after it). Plans 025–028 are filed under `docs/plans/implemented/`; 029 is running.
+**Baseline commit:** `608f8a48` + plan 029 B6 (queue-committed after it). Plans 025–028 are filed under `docs/plans/implemented/`; 029 is running.
 **Fingerprints (sha256, first 12):** `backend-dotnet/global.json` d0f5d4db736c ·
 `backend-dotnet/Directory.Build.props` dcd495929003 · `backend-dotnet/Directory.Packages.props` cca94558cdf8
 
@@ -290,8 +290,8 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   `Tcms.Integration` is in `ModuleRules.Leaves`. 6 scaffolded tables each, all `ICompanyOwned`, no behaviour yet:
   `DocSpace`, `DocPage` (`Path` = `LTree`, `SearchVector` trigger-maintained), `DocBlock`, `DocPageVersion`, `DocLink`,
   `Artifact`; `NotificationChannel`/`Subscription`/`Delivery`, `TrackerBinding`/`Identity`/`IssueCreation`. `jsonb` →
-  `string`. B2 reads and writes the four `DocPage*`/`DocBlock`/`DocSpace` ones, B3 the three tracker ones; no .NET
-  code has touched a `Notification*` row. Unit tests: `DocumentationServices.Build()`,
+  `string`. B2 reads and writes the four `DocPage*`/`DocBlock`/`DocSpace` ones, B3 the three tracker ones, B6 the three
+  `Notification*` ones. Unit tests: `DocumentationServices.Build()`,
   `IntegrationServices.Build()`. Gate shape: 029 D10 (own `ProjectScope`, B2 and B3 create them).
 - Plan 029 B2: documentation pages. `Tcms.Documentation/Pages/` (`DocPageEndpoints` with the `Refusal` switch,
   `DocPageService` reads and search, `DocPageWriteService`, pure `PageContent`, `PageVersions`); module root holds
@@ -327,6 +327,15 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   attachment first, delete it after the artifact. `DocumentationServices` also substitutes `IAttachmentStore`; its
   `ICompanyContext` is the real `CompanyContext` (`EnterCompany`, not `.Returns`). `Tcms.Http.ProblemResults.Forbidden(title,
   detail, errors)` is the 403 with field errors.
+- Plan 029 B6, `src/Tcms.Integration/Notifications/` (`AddNotifications()` inside `AddTcmsIntegration`;
+  `MapNotificationChannelEndpoints()`): `NotificationChannelService` (one `NotificationChannelWrite` family), six
+  `IOutboxHandler`s → `NotificationDispatcher` over `INotificationLedger` and `INotificationChannelPort` (Slack, Teams,
+  email over `Tcms:Mail` with MailKit, `Tcms:Integration:Mail:FromAddress`). A new notice = payload record, text in
+  `NotificationTexts`, notifier, `NotificationEvents.Deliverable` and the contract enum.
+  `IntegrationServices` also substitutes `IPeopleDirectory` and `ITeamDirectory`.
+  **A URL that is a credential must not reach a span:** `OutboundHttp.WebhookHandler()` sets
+  `ActivityHeadersPropagator = null` (029 D34); `RemoveAllLoggers()` does not cover tracing.
+  MailKit's `SendAsync(message, ct)` needs `using MailKit;`, and its `Timeout` does not bound async reads.
 - `tools/Tcms.ContractGen` (console); `tools/Tcms.Scaffold` + `tools/scaffold.sh` (B4, below); tests: `Tcms.ContractGen.Tests`, `Tcms.ArchitectureTests`,
   `Tcms.Http.UnitTests`, `Tcms.Server.UnitTests`, `Tcms.Tenancy.UnitTests`, `Tcms.Storage.UnitTests` (B6).
 - `backend-dotnet/port/` and `scripts/dotnet-port/` belong to T1 (`tooling-engineer`).
@@ -392,6 +401,8 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   scaffolding a table means editing it. `scaffold.sh` under zsh: pass tables as separate words (`${=var}`), not one string.
 
 ## Known unknowns
+- The shared integration host's clock is frozen: rows written in one test share `created_at`, so every ordering needs an
+  id tie-break or the test is flaky (029 D36). Every `OrderBy…(CreatedAt)` under `src/` had one at B6.
 - **A client string in a response header must be ASCII on Kestrel**, else `500`; `TestServer` does not check, so no integration
   test sees it (028 D28 (2)). `EvidenceEndpoints.Disposition` is the safe form; `CaseAttachmentEndpoints.ContentAsync` (027) still
   has the unsafe one. Documentation's two downloads use `Downloads.Disposition` (029 B5).
@@ -480,6 +491,7 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   runs inside that class's static initialiser and poisons the type for every later test.
 
 ## Session log
+- 2026-12-19 · BUILD (029 B6) · notification channels (6 ops), ledger, 3 adapters, 6 notifiers; 116 stubbed; 168 + 332 integration, 208 unit; 90.2% branches.
 - 2026-12-19 · BUILD (029 B5) · artifact register, files, page attachments (10 ops); 122 stubbed; 332 filtered integration, 267 unit; 92.4% branches.
 - 2026-12-19 · BUILD (029 B4) · link writes, issue links, plan document, accepted-proposal links (12 ops + 1 handler); 132 stubbed; 323 filtered integration, 182 unit; 87.4% branches.
 - 2026-12-19 · BUILD (029 B2) · documentation page operations (7), search, versions, review subject and impact; 93/93 filtered, 103 unit; 89.2% branches.

@@ -8,14 +8,14 @@ plan document, the artifact register with its files, and page attachments. A pro
 file issues through it. Notification channels (Slack, Teams, email) deliver review, run and assignment notices
 through the outbox. Every one of the 48 operations these modules own is ported, and none is left on the `501` stub.
 
-**Status:** B1, Q1, Q2, Q3, B2, B3, B4 and B5 landed (2026-12-19). B5: the artifact register, its files and page
-attachments are built; all 332 `.Documentation.` tests pass on .NET, `ImageBlocks` among them (122 operations stubbed,
-188 ported), and every `documentation` ledger row is non-`pending`. Next: B6. B4: every link write, the plan document
-and the links of an accepted proposal are built. B3: the tracker integration, the credential cipher and the outbound
-guard are built, and `PendingTrackerBindingDirectory` is gone. Every task runs one after another. Built and unverified:
-no adapter has met a real Jira or Azure DevOps; the compose stack has not been booted with
-`Tcms__Integration__SecretKey`; no .NET code has posted to a webhook or a mail relay, or opened a secret the harness
-sealed (B6); B5's two uploads and two downloads have run on `TestServer` only, never on Kestrel.
+**Status:** B1, Q1, Q2, Q3, B2, B3, B4, B5 and B6 landed (2026-12-19). B6: notification channels (6 operations), their
+delivery ledger, the Slack, Teams and email adapters and the six notifiers are built; all 168
+`IntegrationTests.Integration.` and 332 `.Documentation.` tests pass on .NET (116 operations stubbed, 194 ported), and no
+`integration` ledger row is `pending`. Next: G1. All 48 operations are ported. Built and unverified: no adapter has met a
+real Jira or Azure DevOps; no .NET code has posted to a real Slack or Teams webhook or a real mail relay; no `sent`
+delivery has been recorded against a database (the delivery tests use an unreachable webhook); the compose stack has not
+been booted with `Tcms__Integration__SecretKey`; B5's two uploads and two downloads have run on `TestServer` only, never
+on Kestrel.
 The Java backend at `1564e33d` and its tests are the specification. No task here edits it.
 
 **Mode:** EXISTING — the Java backend is the behaviour authority (025 §2).
@@ -452,6 +452,28 @@ the Java's enum binding answers Spring's type-mismatch 400. (b) An upload that i
 is missing or unreadable, answers 400 on `artifact` (or `file`); the Java answers 415 or Spring's own 400. (c) A row
 with a null `updated_by` answers 500, where the Java serves `updatedBy: null` against a contract that requires it. Both
 backends set the column on every write and neither deletes accounts, so only a row written by hand has none.
+
+**D34 — A webhook post makes no `HttpClient` span (B6, 2026-12-19).** Reading 1: §4, outbound calls to webhooks get
+client spans from 026 O2's instrumentation without code. Reading 2, **chosen**: that span's `url.full` carries the path,
+and a webhook's path is its credential. The `webhook` client's handler has no `ActivityHeadersPropagator`, so the runtime
+adds no `DiagnosticsHandler`: no span and no `traceparent` sent to the chat vendor. Rewriting the tag in an enrich
+callback depends on who sets it last. `integration.notification.deliver` times the post.
+`WebhookPosterTests.Should_PutTheWebhookPathOnNoSpan_When_Posting` holds it. Whether `http.client.*` metrics still record
+for this client was not checked; they carry no path.
+
+**D35 — B6's departures from the Java (2026-12-19).** Each is read from the code, not observed on Java.
+(a) A rename or a racing create onto a taken name answers 400 on `name`, and a repeated or null subscription 400 on
+`subscriptions`; the Java maps neither unique violation. (b) A payload that does not read, or names no `eventId` or
+`projectId`, parks the outbox row `DEAD` (025 D36's dispatcher); the Java retries it. (c) The delivery warning names the
+channel's id and the exception's type, not its name and message: a relay's refusal can quote a recipient (§4). The
+message is on the `notification_delivery` row, redacted. (d) The whole SMTP exchange has a 10 s deadline, the production
+Java's per-step figure.
+
+**D36 — Attachments at one instant are ordered by id (B6, 2026-12-19).** Reading 1: B6 touches `integration` only, and
+the Java orders by `created_at` alone. Reading 2, **chosen**: B6's gate run failed
+`DocPageAttachmentEndpointTests…Should_ListFilesOldestFirst_When_TwoAreAttached` once; the shared .NET host's clock is
+frozen, so both uploads have one `created_at` and the order was the database's. `AttachmentQueries.OwnedBy` now ends in
+`ThenBy(Id)`, a version-7 id (026 D35). Its two unit tests failed without it.
 
 ## Open questions
 
@@ -923,6 +945,28 @@ floor over the files B6 touched, `check.py --module integration --strict`. Do no
   wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
 - **Not in B6:** the end-to-end producer of `ITEM_ASSIGNED` (030).
 
+**As built (2026-12-19):**
+- `Tcms.Integration/Notifications/` (channel endpoints, service, edit rules, ledger, dispatcher, texts, three adapters,
+  `WebhookPoster`, six notifiers, payload records; `NotificationRegistration.AddNotifications()` is called by
+  `AddTcmsIntegration`) and the three `Persistence/Notification*.Behaviour.cs`. `TcmsApp` maps
+  `MapNotificationChannelEndpoints()`. `Tcms.Integration` now references `MailKit`; new key
+  `Tcms:Integration:Mail:FromAddress` (default `tcms@localhost`, checked at start).
+- Two ports exist for the unit tests' sake, `INotificationLedger` and `INotificationProjects`; `INotificationChannelPort`
+  has the three adapters.
+- Signals: span `integration.notification.deliver` (`channel_kind`, `event_type`, company and project), counter
+  `tcms.integration.notification.deliveries`; `tcms.integration.outbound.refused` also counts a webhook the guard would
+  refuse; two warnings (that one, and a failed delivery by channel id and exception type).
+- The webhook client makes no client span (D34). Seen red with the default handler: `url.full` held the webhook's path.
+- `Harness/IntegrationBinding`: the B6 members are bound, `AddNotifiers` is empty, the `Unbound` helpers and the stand-in
+  handler are gone. No `Q` test was edited.
+- Outside B6: `Tcms.Storage`'s `AttachmentQueries.OwnedBy` breaks a tie by id (D36).
+- Ledger: the 59 remaining `integration` rows moved; `integration` is 125 `ported`, 24 `generated`, 6 `scaffolded`, 10
+  `dropped`, 0 `pending`.
+- Gate: build 0 warnings, format clean, `Integration.UnitTests` 208, `IntegrationTests.Integration.` 168,
+  `.Documentation.` 332, `Storage.UnitTests` 100, `Server.UnitTests` 66 (`stubbed 116 of 310; ported 194`),
+  `ArchitectureTests` 38, `check.py --module integration --strict` ok. Coverage over B6's `src/` files, unit and
+  integration runs merged: branches 90.2% (231 of 256), lines 97.1%.
+
 ### G1 — The whole plan, gated once
 
 **Stack:** `be` · **Agent:** `be-dotnet`
@@ -1019,87 +1063,9 @@ project with the one before it.
 | B6 | `be` | `be-dotnet` | B5 | — | ~145k |
 | G1 | `be` | `be-dotnet` | B6 | — | ~120k |
 
-Landed: B1 (2026-12-19), Q1 (2026-12-19), Q2 (2026-12-19), Q3 (2026-12-19), B2 (2026-12-19), B3 (2026-12-19), B4 (2026-12-19), B5 (2026-12-19). Every prompt below is live.
+Landed: B1 (2026-12-19), Q1 (2026-12-19), Q2 (2026-12-19), Q3 (2026-12-19), B2 (2026-12-19), B3 (2026-12-19), B4 (2026-12-19), B5 (2026-12-19), B6 (2026-12-19). Every prompt below is live.
 
 ---
-
-### B6 — Notification channels, deliveries and the six notifiers (be-dotnet, be)
-
-````
-Depends on: B5
-Agent: be-dotnet · Stack: be
-
-You are `be-dotnet`. Task B6 of docs/plans/029-dotnet-port-documentation-and-integrations.md: notification
-channels, their delivery ledger, the six outbox notifiers and the Slack, Teams and email adapters.
-
-Read, in this order:
-1. CLAUDE.md, then docs/agent-context/be-dotnet.md ("Tenancy B5": the outbox, AddOutboxHandler).
-2. The plan: §3 (the events table), §4 (B6's signals), §5 (mail, settings), D2, D3 (the webhook asymmetry), task
-   B6, Q3's As built, and "Close-out — every task". Plan 026 §5 (Mail) and 026 B5's As built (where the MailKit
-   transport lives).
-3. Q3's notification tests in tests/Tcms.IntegrationTests/Integration/ and Harness/IntegrationBinding,
-   ServiceAnswers.cs, NotificationDeliverySeeder.cs.
-4. The Java, as you port each: backend/src/main/java/com/tcms/integration/ (every file outside tracker/ that B3
-   did not port: NotificationChannelService, NotificationDispatchService, NotificationLedger, NotificationTexts,
-   ReviewNotices, ReviewSubjects, ReviewVerdicts, NotificationProjects, the six *Notifier classes, the payload
-   records, SlackWebhookAdapter, TeamsWebhookAdapter, EmailNotificationAdapter, WebhookPoster,
-   NotificationMailProperties, the three entities, controller, views and inputs); the unit tests
-   NotificationEventTypeTest, NotificationRenderingTest, ReviewNotifierTest, ReviewPayloadTest, ReviewRenderingTest,
-   RunCompletedPayloadTest, ItemAssignedPayloadTest.
-
-Deliverable: NotificationChannelTests, NotificationDeliveryTests, ReviewNotificationTests and
-NotificationChannelRouteTests pass on .NET; every `FullyQualifiedName~IntegrationTests.Integration.` test is green.
-Six operations are ported and off the stub table: /projects/{projectId}/notification-channels (5) and
-/notification-channels/{channelId}/deliveries. The six notifiers handle REVIEW_REQUESTED, REVIEW_APPROVED,
-REVIEW_CHANGES_REQUESTED, REVIEW_ENDORSED, RUN_COMPLETED, ITEM_ASSIGNED (AddOutboxHandler). IntegrationBinding's
-B6 members are bound. Tcms.Integration.UnitTests ports the seven Java unit tests. Span
-integration.notification.deliver; metric tcms.integration.notification.deliveries ({delivery}; channel_kind =
-slack|teams|email, event_type, outcome = sent|failed). Every `integration` ledger row is non-pending.
-
-Q3's seam (67 notification tests):
-- IntegrationBinding's B6 members answer Gated<T> or Written<T> (Served = your view serialized with
-  TcmsJson.Options). CreateChannelWithEventTypeAsync passes an event type as a string: your service takes it as one, as
-  the Java does, and both it and the route answer errors.subscriptions for work.defect_created.
-- IntegrationBinding.AddNotifiers registers a throwing stand-in for the six event types on the delivery fixtures'
-  host. Register your notifiers in AddTcmsIntegration() and EMPTY that method, or both run.
-- The delivery fixtures write channels by SQL (D20), the secret sealed as SecretCipher's layout under the host's key.
-- NotificationDeliveryTests wants `[redacted]` in notification_delivery.error. .NET's connection failure does not
-  quote the URL as Java's client does, so compose the message with the address and pass it through SecretRedaction.
-  outbox.last_error names the channels and neither the URL nor its host.
-
-Traps:
-- From B3: SecretCipher, SecretRedaction, SecretHint, OutboundUrlGuard.CheckAsync (verdict
-  OutboundUrlGuard.Verdict), ProjectScope and the `webhook` client (OutboundHttp.Webhook: 10 s, follows redirects, no
-  request logging) are in Tcms.Integration; register notifiers in AddTcmsIntegration. In Harness/IntegrationBinding,
-  reuse InCompanyAsync, Reach, Read, Serve and AsSent, and delete the Unbound helpers once nothing calls them.
-- 026's AddHttpClientInstrumentation() puts url.full, path included, on every client span, and a webhook's path is its
-  credential. Keep it out of the span and prove that with a test: §4's "without any code here" does not hold for
-  webhooks.
-- A webhook URL is the credential: encrypted at rest (B3's SecretCipher), never in a view, a log line, a delivery
-  row's error or an exception message (SecretRedaction). An update that omits it keeps the stored one.
-- A refused guard verdict on a webhook is a warning naming the verdict, and the post proceeds (D3); count
-  tcms.integration.outbound.refused.
-- No HTTP retry (D2): the outbox retries, and a retry updates the delivery attempt, never duplicates it.
-- Payload records keep the producers' JSON member names: 026's review events, 028's RunCompletedPayload, 030's
-  ItemAssignedPayload.
-- Email goes through MailKit over Tcms:Mail:* (026 §5); Tcms:Integration:Mail:FromAddress defaults to
-  tcms@localhost. A missing relay fails at delivery, not at start.
-- Gate the channel operations through B3's Tcms.Integration/ProjectScope, not RequirePermission (D10).
-- The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the
-  gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
-  wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
-
-Gate (own tests): from backend-dotnet/, `dotnet build Tcms.slnx`, `dotnet format Tcms.slnx --verify-no-changes`,
-`dotnet test tests/Tcms.Integration.UnitTests`, `dotnet test tests/Tcms.IntegrationTests --filter
-"FullyQualifiedName~IntegrationTests.Integration."` (all green), `dotnet test tests/Tcms.IntegrationTests --filter
-"FullyQualifiedName~.Documentation."`, the coverage floor over the files B6 touched, from the repo root `uv run
-scripts/dotnet-port/check.py --module integration --strict`. Do not run the unfiltered suite.
-
-Not in B6: the end-to-end producer of ITEM_ASSIGNED (plan 030).
-
-Commit: `feat(dotnet): notification channels, deliveries and notifiers (029 B6)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### G1 — The whole plan, gated once (be-dotnet, be)
 
@@ -1138,8 +1104,11 @@ Gate (this is the last runnable task, so it runs the whole set once more across 
 
 Traps:
 - From B3: the OutboundUrlGuard mirrored block is Tcms.Integration/OutboundUrlGuard.cs lines 41–121 (re-check);
-  144 of 310 were stubbed after B3. tcms.integration.outbound.refused is counted only by a refused tracker call or
-  B6's webhook warning, so the smoke run needs a test that reaches one.
+  116 of 310 are stubbed after B6. tcms.integration.outbound.refused is counted by a refused tracker call or a webhook
+  the guard would refuse; NotificationDeliveryTests' http://127.0.0.1:1 webhooks reach the second.
+- From B6: every webhook in the integration tests is unreachable, so tcms.integration.notification.deliveries carries
+  outcome=failed only there. A webhook post has no HttpClient span by design (D34): do not "fix" its absence in the
+  smoke, and check that no span or log line in Tempo/Loki holds a webhook path.
 - The fix loop: reproduce each failure with the narrowest filter, fix it, rerun only what failed, then the whole
   set once to close. A failure that moves between runs is an isolation defect fixed in the harness, never retried.
 - A Q test a B task believed wrong stays red as a dated D<n>; resolve it with the user, never by editing it.

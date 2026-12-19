@@ -22,6 +22,7 @@ using Tcms.Http;
 using Tcms.Http.Telemetry;
 using Tcms.Identity;
 using Tcms.Integration;
+using Tcms.Integration.Notifications;
 using Tcms.Integration.Tracker;
 using Tcms.Project;
 using Tcms.Provisioning;
@@ -130,6 +131,7 @@ public static class TcmsApp
             .MapTrackerBindingEndpoints()
             .MapTrackerIdentityEndpoints()
             .MapTrackerIssueEndpoints()
+            .MapNotificationChannelEndpoints()
             .MapContractStubs(await ContractDocument.LoadEmbeddedAsync(cancellationToken));
         return app;
     }

@@ -104,7 +104,7 @@ internal sealed partial class TrackerClient(IHttpClientFactory clients, Outbound
     };
 
     /// <summary>A verdict as the metric spells it; upper-cased, it is the Java's word in the message.</summary>
-    private static string Name(OutboundUrlGuard.Verdict verdict) => verdict switch
+    internal static string Name(OutboundUrlGuard.Verdict verdict) => verdict switch
     {
         OutboundUrlGuard.Verdict.Malformed => "malformed",
         OutboundUrlGuard.Verdict.NotHttps => "not_https",
