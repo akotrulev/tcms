@@ -25,6 +25,7 @@
     <Project Path="tests/Tcms.Auth.UnitTests/Tcms.Auth.UnitTests.csproj" />
     <Project Path="tests/Tcms.Billing.UnitTests/Tcms.Billing.UnitTests.csproj" />
     <Project Path="tests/Tcms.ContractGen.Tests/Tcms.ContractGen.Tests.csproj" />
+    <Project Path="tests/Tcms.ContractTests/Tcms.ContractTests.csproj" />
     <Project Path="tests/Tcms.Crm.UnitTests/Tcms.Crm.UnitTests.csproj" />
     <Project Path="tests/Tcms.Documentation.UnitTests/Tcms.Documentation.UnitTests.csproj" />
     <Project Path="tests/Tcms.Execution.UnitTests/Tcms.Execution.UnitTests.csproj" />

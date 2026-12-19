@@ -14,7 +14,7 @@
     <ProjectReference Include="../../src/Tcms.Server/Tcms.Server.csproj" />
   </ItemGroup>
   <ItemGroup>
-    <!-- The contract on disk, which ContractRouteTableTests compares the endpoint table against. -->
+    <!-- The contract on disk, which IdempotencyKeyCapTests reads the key caps from. -->
     <None Include="../../../docs/specs/openapi.yaml" Link="openapi.yaml" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup>

@@ -2191,14 +2191,14 @@ com.tcms.config.ConfigConventionTest	config	ported	Tcms.Server.UnitTests.ConfigC
 com.tcms.config.ConfigConventionTest.StorageRoot	config	pending		
 com.tcms.config.GitObjectNameRuleTest	config	ported	Tcms.Server.UnitTests.GitObjectNameRuleTests	(029 B4)
 com.tcms.config.IdempotencyKeyCapTest	config	ported	Tcms.Server.UnitTests.IdempotencyKeyCapTests	the pinned count is a per-project check (028 D5, D11)
-com.tcms.contract.ContractConventionTest	contract	pending		
+com.tcms.contract.ContractConventionTest	contract	ported	Tcms.ContractTests.ContractConventionTests	the pairing rules read handler bodies from compiled code (033 C1, D32-D36)
 com.tcms.contract.ContractEnumTest	contract	pending		
 com.tcms.contract.ContractParameterBindingTest	contract	pending		
 com.tcms.contract.ErrorBodyPolicyTest	contract	pending		
 com.tcms.contract.ErrorBodyPolicyTest.Refusals	contract	pending		
-com.tcms.contract.OpenApiContract	contract	pending		
-com.tcms.contract.OpenApiContract.Operation	contract	pending		
-com.tcms.contract.OpenApiContract.NodeVisitor	contract	pending		
+com.tcms.contract.OpenApiContract	contract	ported	Tcms.ContractTests.OpenApiContract	C2 adds the accessors its three classes need (033 C1)
+com.tcms.contract.OpenApiContract.Operation	contract	ported	Tcms.ContractTests.OpenApiContract.Operation	(033 C1)
+com.tcms.contract.OpenApiContract.NodeVisitor	contract	ported	Tcms.ContractTests.OpenApiContract	Walk() yields the nodes, so there is no visitor interface (033 C1)
 com.tcms.crm.ClientEndpointTest	crm	ported	Tcms.IntegrationTests.Crm.ClientEndpointTests	over HTTP (032 Q1)
 com.tcms.crm.CrmCreatesNoLoginTest	crm	ported	Tcms.IntegrationTests.Crm.CrmCreatesNoLoginTests	over HTTP (032 Q1)
 com.tcms.documentation.ArtifactCirculationTest	documentation	ported	Tcms.Documentation.UnitTests.Artifacts.ArtifactCirculationTests	(029 B5)

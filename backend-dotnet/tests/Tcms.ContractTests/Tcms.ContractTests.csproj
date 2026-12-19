@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Tcms.ContractTests</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="NUnit" />
+    <PackageReference Include="NUnit3TestAdapter" />
+    <PackageReference Include="YamlDotNet" />
+    <PackageReference Include="coverlet.collector" PrivateAssets="all" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/Tcms.Server/Tcms.Server.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The contract as written on disk: every rule here reads this text, never an OpenAPI object model. -->
+    <None Include="../../../docs/specs/openapi.yaml" Link="openapi.yaml" CopyToOutputDirectory="PreserveNewest" />
+    <!-- One reading of an app's endpoint table, shared with the Server unit tests that keep using it. -->
+    <Compile Include="../Tcms.Server.UnitTests/RouteTable.cs" Link="RouteTable.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="NUnit.Framework" />
+    <Using Include="Microsoft.AspNetCore.Builder" />
+    <Using Include="Microsoft.AspNetCore.Http" />
+    <Using Include="Microsoft.AspNetCore.Routing" />
+  </ItemGroup>
+</Project>

@@ -1,4 +1,7 @@
-namespace Tcms.Server.UnitTests;
+using Tcms.Server;
+using Tcms.Server.UnitTests;
+
+namespace Tcms.ContractTests;
 
 /// <summary>
 /// Plan 025 D9: the app's endpoint table against <c>docs/specs/openapi.yaml</c>. Every contract operation

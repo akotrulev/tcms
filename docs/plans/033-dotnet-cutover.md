@@ -14,8 +14,10 @@ are ported and all 37 of Q1's seed cases are green; the image seeds a fresh comp
 (2026-12-19): the liveness and readiness groups and the `health` verb; Q1's `HealthGroupTests` are green on .NET.
 O1 built
 (2026-12-19): an empty endpoint is off, the host says so at start-up, and the seed's span and metric reached the local
-Grafana stack (D31).
-Next: C1. Not verified: export from a deployed backend (I3), the screens over the seeded data (W1), and the `health`
+Grafana stack (D31). C1 built (2026-12-19): the contract's convention and pairing rules are in
+`tests/Tcms.ContractTests`; nothing in `src/` needed a fix (D32–D37). They run per push only once I2 adds the project
+to `ci.yml`.
+Next: C2. Not verified: export from a deployed backend (I3), the screens over the seeded data (W1), and the `health`
 verb inside the image (I1 adds the `HEALTHCHECK`).
 **For the user: no demo project has review turned on, in Java or .NET (D28, open question 3).** R1 landed on
 2026-12-16, outside this plan's queue (D19). **Open for the user: the shipped Java `seed-demo-data` fails on an empty
@@ -494,6 +496,42 @@ echoing it could print a credential. The host writes, at `Warning`, `telemetry e
 start, would change what is exported or whether an instance starts. Where the SDK sends for such a value was not
 checked.
 
+**D32 (2026-12-19) — The pairing rules read compiled code, not endpoint metadata (C1).** D2 and C1 say the rules are
+computed from the endpoint metadata (`IProducesResponseTypeMetadata`, `TypedResults`). No handler declares a response:
+all answer `Task<IResult>` through `Results.*`. Reading 1, add `.Produces<T>()` to 310 operations: rejected, a
+declaration nothing checks against what the handler returns. Reading 2, **chosen**: the endpoint table gives each
+operation its handler, and the handler's IL gives the `T` of every generic `Results` call and of every body read
+(`PatchBody.As<T>`, `JsonSerializer.Deserialize<T>`); a bound request body still comes from the metadata
+(`IAcceptsMetadata`). The walk follows the handler's own class and every method answering an `IResult`, and a test
+fails if a call writing or reading a body, anywhere in `src/`, was not reached. A helper shared by several operations
+credits each with all its types, so responses are asked both ways: each type written matches a body of an operation
+writing it, and each 2xx body with members is matched by a type its operation writes. Requests are exact.
+
+**D33 (2026-12-19) — `everyNameMatchedRecordIsPairedOrExplained` in .NET (C1).** Nothing is matched by name: the
+population is what handlers actually write. Every type with members that a handler writes is a generated model or one
+of the listed hand-written types, and every listed one is still written. A hand-written request body needs no row: it
+is paired with its operation's body.
+
+**D34 (2026-12-19) — `everyObjectSchemaIsPairedOrExempt` in .NET (C1).** Every component object schema has a type of
+the same name in `Tcms.Http.Contract`. No exemption.
+
+**D35 (2026-12-19) — `pairedSchemasAndRecordsNameTheSameMembers` in .NET (C1).** Each model against its schema, and
+each body a handler reads or writes against the operation's, member for member both ways, by the names
+`TcmsJson.Options` puts on the wire, all the way down. Stricter than the Java: a shape the contract declares and a
+type carries as `JsonNode`, `object` or a map is a divergence.
+
+**D36 (2026-12-19) — `inlineShapesAndTheirRecordsNameTheSameMembers` and `everyInlineShapeIsPairedOrExempt` in .NET
+(C1).** Every inline object shape in the contract is one the D35 walk compared members at, or one of the four multipart
+forms.
+
+**D37 (2026-12-19) — Fourteen member divergences are recorded, none fixed (C1).** Each is what the Java does:
+`AiProposal.testCase` and `CaseDraft.content` are served as stored; `PUT …/workflow` declares `ProjectWorkflow` as its
+body, and both backends take the project from the path and a status's position from the list order; the plan document's
+two 409s add `pageId` or `planId` to `Problem` (029 D16), and, as records of their own, lack its four optional members,
+which `Problem` leaves off the wire when null. Seen and outside these rules: `TrackerIssueCreated.bindingId` is
+required and not nullable in the contract, and a replay whose binding is gone sends null on both backends. No change to
+`openapi.yaml` (025 D4).
+
 ## Open questions
 
 | # | Question | Options | Blocks | Owner |
@@ -812,6 +850,28 @@ the coverage floor over any `src/` file C1 changed, `check.py`. Do not run the u
   wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
 - **Not in C1:** enums, parameter binding, error bodies (C2). Any change to `openapi.yaml` (025 D4: none before the
   cutover; this plan makes none).
+- **As built (2026-12-19):** `tests/Tcms.ContractTests`, 17 tests, green: `ContractConventionTests` (the six rules of
+  the source text in `ContractConventionTests.cs`, six pairing tests in `ContractConventionTests.Pairing.cs`), the
+  five `ContractRouteTableTests` (`git mv`), and the helpers `OpenApiContract`, `HandlerBodies`, `CompiledCalls`,
+  `ShapeComparison`. `RouteTable.cs` is compiled into both projects (a link); `Tcms.Server.UnitTests` keeps its
+  `openapi.yaml` link for `IdempotencyKeyCapTests`. D32–D37.
+  - **Nothing in `src/` changed:** no rule found a defect to fix there, so there is no coverage figure.
+  - Kept, each still exempting something: the six operations with no 4xx, the three schemas with no `required`, the
+    four multipart forms with no type. Deleted, exempting nothing on .NET: `BRANCH_ONLY_SCHEMAS` (`PageMeta`,
+    `TestPlanSummary`: both have models), `PAIRED_ELSEWHERE` (`Problem`: compared like any model), `HOMONYMS` (all five
+    entries: nothing is matched by name). `RESPONSE_RECORDS`, `INLINE_RECORDS` and the two package-private maps have no
+    successor: the pairing is computed (D32).
+  - New: ten hand-written response types, each with its reason, and fourteen member divergences (D37). The Java's
+    `MEMBER_DIVERGENCE_BY_DECISION` was empty.
+  - `OpenApiContract` holds only what these rules use. C2 adds the query-parameter, form-part, enum and `required`
+    accessors. Ledger: the four `OpenApiContract*` and `ContractConventionTest` rows are `ported`.
+  - Proof: `dotnet build Tcms.slnx` 0 warnings; `format --verify-no-changes` clean; `ContractTests` 17,
+    `Server.UnitTests` 258, `ArchitectureTests` 134; `check.py` ok (contract 4 ported, 4 pending). Against a broken
+    copy of `openapi.yaml` in the test output, each text rule, both exemption rules and the member, inline-shape,
+    model and closed-divergence rules failed.
+  - **Not run per push until I2:** `ci.yml`'s loop names `*.UnitTests`, `ContractGen.Tests` and `ArchitectureTests`,
+    so these, the moved route-table tests included, run only in the nightly `tests.yml` (not edited: outside the
+    backend tree).
 
 ### C2 — The contract against the server: enums, parameter binding and error bodies
 
@@ -1287,58 +1347,9 @@ touch. Every other task shares the .NET solution or a file with the task above i
 | — (H1) | the production cutover (§8) | **Aleksandar** | G1 | DOC1 | the user's time |
 | DOC2 | `docs` | `documenter` | H1, DOC1 | — | ~120k |
 
-R1 (2026-12-16, D19), Q1, B1, B2, B3, B4 and O1 (2026-12-19) have landed and their prompts are deleted; every prompt below is live. H1 is the user's and has no prompt.
+R1 (2026-12-16, D19), Q1, B1, B2, B3, B4, O1 and C1 (2026-12-19) have landed and their prompts are deleted; every prompt below is live. H1 is the user's and has no prompt.
 
 ---
-
-### C1 — The contract checked against itself: conventions (be-dotnet, be)
-
-````
-Depends on: O1
-Agent: be-dotnet · Stack: be
-
-You are `be-dotnet`. Task C1 of docs/plans/033-dotnet-cutover.md: create tests/Tcms.ContractTests and port the
-contract's convention checks into it.
-
-Read, in this order:
-1. CLAUDE.md ("Working agreement": a catalogue-wide invariant needs a computed check), then
-   docs/agent-context/be-dotnet.md.
-2. Plan 033: D2, D15, task C1, and "Close-out — every task". Plan 025 D9, D15, D20, D23.
-3. backend-dotnet/src/Tcms.Server/ContractDocument.cs, ContractOperation.cs, RouteKey.cs;
-   tests/Tcms.Server.UnitTests/ContractRouteTableTests.cs and its .csproj (the openapi.yaml link). Its helper
-   RouteTable.cs is also used by ContractStubEndpointsTests and HealthEndpointTests (B4), which stay: do not move
-   it away from them.
-4. The Java, rule by rule: backend/src/test/java/com/tcms/contract/OpenApiContract.java,
-   ContractConventionTest.java.
-
-Deliverable: tests/Tcms.ContractTests (NUnit, Docker-free, references Tcms.Server, openapi.yaml linked into its
-output, added to Tcms.slnx) holds OpenApiContract (YAML parsed as written) and ContractConventionTests porting every
-rule of ContractConventionTest: a client error on every operation, `required` on every object schema, every
-exemption still exempts something, nullable references wrapped, path items declare only path parameters, and the
-pairing rules in their .NET reading (D2: computed from the endpoint metadata). ContractRouteTableTests moved here by
-`git mv`. Every test passes; what they find is fixed in src/. Ledger rows OpenApiContract* and ContractConventionTest
-→ ported.
-
-Traps:
-- YamlDotNet, as ContractDocument does; Microsoft.OpenApi's reader refuses the file (025 D23).
-- Port each exemption with its reason; one that exempts nothing on .NET is deleted and named in As built.
-- Each pairing rule's .NET reading is a dated D<n> in plan 033.
-- No change to openapi.yaml.
-- The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the
-  gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
-  wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
-
-Gate (own tests): from backend-dotnet/, `dotnet build Tcms.slnx`, `dotnet format Tcms.slnx --verify-no-changes`,
-`dotnet test tests/Tcms.ContractTests`, `dotnet test tests/Tcms.Server.UnitTests`, `dotnet test
-tests/Tcms.ArchitectureTests`, the coverage floor over any src/ file C1 changed, `uv run
-scripts/dotnet-port/check.py` from the repo root. Do not run the unfiltered suite. If over budget, the four pairing
-rules become C1b; write its prompt below this one.
-
-Not in C1: enums, parameter binding, error bodies (C2).
-
-Commit: `test(dotnet): contract convention checks in Tcms.ContractTests (033 C1)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### C2 — The contract against the server: enums, parameter binding and error bodies (be-dotnet, be)
 
@@ -1352,7 +1363,9 @@ error-body checks against the .NET server.
 Read, in this order:
 1. CLAUDE.md, then docs/agent-context/be-dotnet.md ("Errors", "JSON", "Endpoints").
 2. Plan 033: D2, task C2, C1's As built, and "Close-out — every task". Plan 025 D20, D22.
-3. tests/Tcms.ContractTests as C1 left it; src/Tcms.Http/ProblemResults, ContainerProblems;
+3. tests/Tcms.ContractTests as C1 left it (plan D32: `HandlerBodies` and `CompiledCalls` read handler IL because
+   no handler declares a response; `OpenApiContract` has only what C1 used, so add the query-parameter, form-part,
+   enum and `required` accessors); src/Tcms.Http/ProblemResults, ContainerProblems;
    src/Tcms.Server/TcmsExceptionHandler.cs, ContainerProblemPages.cs.
 4. The Java, rule by rule: backend/src/test/java/com/tcms/contract/ContractEnumTest.java,
    ContractParameterBindingTest.java, ErrorBodyPolicyTest.java.
@@ -1364,6 +1377,10 @@ passes; what they find is fixed in src/. Every `contract` ledger row → ported.
 Traps:
 - Parameter binding: use whichever of IParameterBindingMetadata or the handler MethodInfo's [FromQuery]/[FromForm]
   parameters the pinned framework exposes, and say which in As built.
+- Metadata does not see everything bound. The multipart handlers read the form by hand (`ReadFormAsync`,
+  `Files.GetFile`; CaseAttachmentEndpoints, EvidenceEndpoints, UploadForm, ArtifactFileEndpoints), and
+  RollupEndpoints reads `Request.Query["key"]`. `ContractConventionTests` exempts the four forms from pairing on the
+  strength of C2 comparing their parts.
 - .NET has one refusal writer, not Spring's two: port "both envelopes" as "every refusal path writes the same keys"
   and record it as a dated D<n>.
 - No change to openapi.yaml.
