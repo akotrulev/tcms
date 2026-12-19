@@ -161,6 +161,8 @@ public static class TcmsApp
             .MapReadinessEndpoints()
             .MapVerificationEndpoints()
             .MapImportEndpoints()
+            .MapBoardEndpoints()
+            .MapAnnotationEndpoints()
             .MapContractStubs(await ContractDocument.LoadEmbeddedAsync(cancellationToken));
         return app;
     }

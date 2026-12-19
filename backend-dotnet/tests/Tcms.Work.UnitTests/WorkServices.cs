@@ -3,7 +3,9 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
+using NSubstitute;
 using Tcms.Http;
+using Tcms.Project;
 using Tcms.Tenancy;
 using Tcms.Tenancy.Persistence;
 
@@ -11,7 +13,8 @@ namespace Tcms.Work.UnitTests;
 
 /// <summary>
 /// <see cref="WorkServiceCollectionExtensions.AddTcmsWork"/> as the host wires it: beside <c>AddTcmsTenancy()</c> and the
-/// <c>AddTcmsHttp()</c> seams it expects, over a connection string nothing opens.
+/// <c>AddTcmsHttp()</c> seams it expects, over a connection string nothing opens. The three ports <c>Tcms.Project</c> and
+/// <c>Tcms.Identity</c> answer in the host are substitutes.
 /// </summary>
 internal static class WorkServices
 {
@@ -26,6 +29,9 @@ internal static class WorkServices
         services.AddSingleton<IIdGenerator>(new UuidV7IdGenerator(TimeProvider.System));
         services.AddTcmsTenancy();
         services.AddTcmsWork();
+        services.AddSingleton(Substitute.For<IProjectAccess>());
+        services.AddSingleton(Substitute.For<IPeopleDirectory>());
+        services.AddSingleton(Substitute.For<ITeamDirectory>());
         return services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true });
     }
 }

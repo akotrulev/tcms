@@ -20,13 +20,16 @@ green; 83.2% of branches over its files), B6 (releases, readiness, the roadmap a
 classes green; 82.6% of branches over its files), B7 (the Jira and Azure DevOps sources, the import client, the URL
 guard and the preview; Q3's two preview-side classes green; 82.7% of branches over its files), B8 (import runs, the
 one-transaction writer, the in-memory dispatch and the reaper; Q3's four run-side classes green; 80.3% of branches over
-its files; every `tracker` ledger row non-pending; 70 of 310 operations still on the stub). **Next:** B9. **Built and unverified:** the `backend-dotnet` image has not been built with the two new
+its files; every `tracker` ledger row non-pending; 70 of 310 operations still on the stub), B9 (the person's work board and its
+annotations; Q3's two board classes and D17's personal-board test green; 87.9% of branches over its files; every `work`
+ledger row non-pending; all 48 operations ported, 68 of 310 still on the stub). **Next:** G1. **Built and unverified:** the `backend-dotnet` image has not been built with the two new
 projects; neither import source has met a real Jira or Azure DevOps; B8's run metrics and reap span were not read in a
 collector, and no test drives a run that crashes or is cut off by shutdown; no standing test drives a lost release or verification race, a roadmap with an epic or a
 readiness that names a run, or the preview's over-cap and already-imported answers through the API; B6's and B7's spans
 and counters were not read in a collector; B2's lost-race branches have no test; no standing test dispatches B3's two
 events, drives label list, rename or delete, or a card move or rank that loses a race; B5's spans and counter were not
-read in a collector. Plan 029 is filed; D9–D15 carry its facts into the prompt blocks. The Java backend at `1564e33d`
+read in a collector; B9's spans and histogram were not read in a collector. A note written on a review, maintenance or
+quarantine card never shows again, in the Java too (D32). Plan 029 is filed; D9–D15 carry its facts into the prompt blocks. The Java backend at `1564e33d`
 and its tests are the specification. No task here edits it.
 
 **Mode:** EXISTING — the Java backend is the behaviour authority (025 §2).
@@ -537,6 +540,20 @@ Kept for parity, each a possible follow-up: `releasesCreated` counts reused rele
 the project; two source statuses on one target each report the target's total; two source fields with one display name
 violate `uq_import_dropped_field` and always fail the run; an imported `DONE` issue has no `done_at`; concurrent runs
 are not limited.
+
+**D32 — Where B9 differs from the Java or from this plan (B9, 2026-12-19).** Java behaviour here is read from the code,
+not observed. (1) An annotation is written by one `INSERT … ON CONFLICT DO UPDATE`. The Java finds, then saves, so of
+two first writes of one card the loser gets a `500`; here both answer `200`. (2) `BoardPeople` is not ported:
+`IPeopleDirectory` resolves the same names, and `isAssignableTo` had no caller. (3) The annotation body is read
+strictly: a `flagged` sent as a string is a `400` on `body`, where Jackson would coerce `"true"`. (4) Reading 1,
+`be-dotnet`'s default: unit tests only. Reading 2, **chosen** as in D31(11): the upsert's merge has no unit seam and the
+ported tests cover only note and flag, so `Work/CardAnnotationTests` is an integration class (due day, explicit `null`,
+eight first writes at once).
+
+Kept for parity, each a possible follow-up: **a note written on a review, maintenance or quarantine card is never shown
+again** — the SPA writes it under the card's `sourceType` (`CardNoteDialog.tsx`: `CASE`, `SUITE`, `PLAN`), and the board
+reads it under the card's kind (`REVIEW`, `CASE_MAINTENANCE`, `QUARANTINE`), in the Java too; only issue and execution
+cards agree. `sourceType` and `note` have no length bound, and a board has no paging.
 
 ## Open questions
 
@@ -1105,6 +1122,18 @@ the files B9 touched, `uv run scripts/dotnet-port/check.py --module work --stric
   gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
   wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
 - **Not in B9:** anything outside `work`.
+- **As built (2026-12-19):** `GET /board` and `PUT /board/annotations/{sourceType}/{sourceId}` are
+  `src/Tcms.Work/BoardEndpoints.cs` and `AnnotationEndpoints.cs`, mapped in `TcmsApp` before the stubs. `BoardService`
+  gates (`ProjectScope`) and reads; `BoardFacts` holds the seven queries (`IN (:projectIds)` spelled `= ANY`, columns
+  aliased to their rows); `BoardCards` is the pure assembly, filter and sort; `AnnotationService` the notes. Spans
+  `work.board.read` (tag `tcms.work.board` = `project`|`personal`|`team`) and `work.annotation.put`, histogram
+  `tcms.work.board.cards`. `Tcms.Work` references no module project. Outside `Tcms.Work`: `TcmsApp.cs` (two lines) and
+  `port/ledger.tsv`. Gate: build 0 warnings; format clean; `Work.UnitTests` 26; `ArchitectureTests` 52; `.Work.` 68/68
+  (Q3's 64 and this task's 4 `CardAnnotationTests`); `.Tracker.` 284/284, D17's `DropDoneFromThePersonalBoardCard`
+  among them; 98.4% of lines and 87.9% of branches (80 of 91) over the 15 touched `src/` files; `check.py --module work
+  --strict` ok, 29 rows, 0 pending. Beyond the gate: `Server.UnitTests` 66, route table `stubbed 68 of 310; ported 242`.
+  **Unverified:** the two spans and the histogram were not read in a collector; the image was not built; the Java stack
+  was not run (G1's `BothBackends` run does). Differences: D32.
 
 ### G1 — The whole plan, gated once
 
@@ -1211,57 +1240,9 @@ What runs together: nothing. Every task shares one solution and one build tree, 
 | B9 | `be` | `be-dotnet` | B8 | — | ~110k |
 | G1 | `be` | `be-dotnet` | B9 | — | ~120k |
 
-Landed: B1 (2026-12-19), Q1 (2026-12-19), Q2 (2026-12-19), Q3 (2026-12-19), B2 (2026-12-19), B3 (2026-12-19), B4 (2026-12-19), B5 (2026-12-19), B6 (2026-12-19), B7 (2026-12-19), B8 (2026-12-19). Every prompt below is live.
+Landed: B1 (2026-12-19), Q1 (2026-12-19), Q2 (2026-12-19), Q3 (2026-12-19), B2 (2026-12-19), B3 (2026-12-19), B4 (2026-12-19), B5 (2026-12-19), B6 (2026-12-19), B7 (2026-12-19), B8 (2026-12-19), B9 (2026-12-19). Every prompt below is live.
 
 ---
-
-### B9 — The work board and its annotations (be-dotnet, be)
-
-````
-Depends on: B8
-Agent: be-dotnet · Stack: be
-
-You are `be-dotnet`. Task B9 of docs/plans/030-dotnet-port-tracker-and-work.md: the person's work board and its
-annotations, in Tcms.Work.
-
-Read, in this order:
-1. CLAUDE.md, then docs/agent-context/be-dotnet.md.
-2. The plan: §3 (operations B9, the tables read by SQL), §4 (B9's signals), §5, D8, task B9, and "Close-out — every
-   task". B8's As built.
-3. Q3's tests/Tcms.IntegrationTests/Work/BoardEndpointTests.cs and BoardCompositionTests.cs.
-4. The Java, as you port each: backend/src/main/java/com/tcms/work/ (all: BoardService, BoardFacts, BoardPeople,
-   CardAnnotation, CardAnnotationRepository, BoardController, AnnotationController, BoardCardView, CardStatus,
-   BoardStatusRef, CardAnnotationView, CardAnnotationInput).
-
-Deliverable: Q3's BoardEndpointTests (all 8 nested fixtures) and BoardCompositionTests pass on .NET. getBoard and
-putCardAnnotation are ported in Tcms.Work and off the stub table. Tcms.Work references no module project
-(Tcms.ArchitectureTests green). Spans work.board.read, work.annotation.put; metric tcms.work.board.cards (histogram).
-Every work ledger row is non-pending.
-
-Traps:
-- Gate with src/Tcms.Work/ProjectScope.cs over IProjectAccess, never RequirePermission, and never Tracker's (D10).
-  Register in AddTcmsWork() (D9). The entity CardAnnotation collides with Tcms.Http.Contract: alias one.
-- BoardFacts' seven native queries (assignedIssues :168, legalMoves :261, assignedExecutions :330, pendingReviews
-  :435, teamMembers :521, casesNeedingAttention :590, quarantinedCases :687) keep their SQL verbatim (D8). Issues are
-  read by SQL; nothing references Tcms.Tracker.
-- An annotation is keyed per person by (sourceType, sourceId), an upsert.
-- The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the
-  gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
-  wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
-
-Gate (own tests): from backend-dotnet/, `dotnet build Tcms.slnx`, `dotnet format Tcms.slnx --verify-no-changes`,
-`dotnet test tests/Tcms.Work.UnitTests`, `dotnet test tests/Tcms.ArchitectureTests`, `dotnet test
-tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Work.&TestCategory!~Awaits"`, `dotnet test
-tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Tracker.&TestCategory!~Awaits"` (green), the coverage floor
-over the files B9 touched, `uv run scripts/dotnet-port/check.py --module work --strict`. Do not run the unfiltered
-suite.
-Q1's `--filter "Name~DropDoneFromThePersonalBoardCard"` turns green here (D17).
-
-Not in B9: anything outside work.
-
-Commit: `feat(dotnet): the work board and annotations (030 B9)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### G1 — The whole plan, gated once (be-dotnet, be)
 

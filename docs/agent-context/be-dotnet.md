@@ -2,7 +2,7 @@
 # be-dotnet — orientation cache
 
 **Last verified:** 2026-12-19
-**Baseline commit:** `bedd3559` (merge of 029) + 030 B1, Q1–Q3, B2 (`37cc3e4a`), B3 (`fdc8c19a`), B4 (`1e0dcfc6`), B5 (`933b03a3`), B6 (`eeb8feec`), B7 (`f2330e0b`) and B8 (queue-committed after it). Plans 025–029 are filed under `docs/plans/implemented/`; 030 is running.
+**Baseline commit:** `bedd3559` (merge of 029) + 030 B1, Q1–Q3, B2 (`37cc3e4a`), B3 (`fdc8c19a`), B4 (`1e0dcfc6`), B5 (`933b03a3`), B6 (`eeb8feec`), B7 (`f2330e0b`), B8 (`d7859b1c`) and B9 (queue-committed after it). Plans 025–029 are filed under `docs/plans/implemented/`; 030 is running.
 **Fingerprints (sha256, first 12):** `backend-dotnet/global.json` d0f5d4db736c ·
 `backend-dotnet/Directory.Build.props` dcd495929003 · `backend-dotnet/Directory.Packages.props` cca94558cdf8
 
@@ -393,6 +393,12 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   `ICompanyMembershipRepository.FindByEmailsAsync` finds members by address. Own integration tests:
   `Tracker/ImportRunHistoryTests`. A background task's span takes its parent from the context carried on its message
   (`StartActivity(name, ActivityKind.Internal, context)`).
+- Plan 030 B9, `src/Tcms.Work/`: `BoardEndpoints`, `AnnotationEndpoints`; `BoardService` (gate = own `ProjectScope`),
+  `BoardFacts` (the module's only reads of other modules' tables; rows in `BoardFactsRows.cs`), pure `BoardCards`
+  (assembly, assignee filter, sort) over `BoardRows`, `AnnotationService` (one `ON CONFLICT` upsert; the scaffolded
+  `CardAnnotation` entity is read-only). Names resolve through `IPeopleDirectory`. An annotation is read by card *kind*
+  but written under the card's `sourceType` by the SPA (030 D32). `WorkServices.Build()` substitutes `IProjectAccess`,
+  `IPeopleDirectory`, `ITeamDirectory`.
 - `tools/Tcms.ContractGen` (console); `tools/Tcms.Scaffold` + `tools/scaffold.sh` (B4, below); tests: `Tcms.ContractGen.Tests`, `Tcms.ArchitectureTests`,
   `Tcms.Http.UnitTests`, `Tcms.Server.UnitTests`, `Tcms.Tenancy.UnitTests`, `Tcms.Storage.UnitTests` (B6).
 - `backend-dotnet/port/` and `scripts/dotnet-port/` belong to T1 (`tooling-engineer`).
@@ -563,6 +569,7 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   explicitly.
 
 ## Session log
+- 2026-12-19 · BUILD (030 B9) · the work board and annotations (2 ops); 68 stubbed; 68 `.Work.` + 284 `.Tracker.` integration, 26 work unit; 87.9% branches.
 - 2026-12-19 · BUILD (030 B8) · import runs, writer, dispatch, reaper (3 ops); 70 stubbed; 283 `.Tracker.` integration, 499 tracker unit; 80.3% branches. The port ledger and `queries.tsv` are under `backend-dotnet/port/`, `check.py` runs from the repo root.
 - 2026-12-19 · BUILD (030 B7) · Jira/ADO sources, import client, URL guard, preview (2 ops); 73 stubbed; 15/15 bound, 449 tracker unit; 82.7% branches. `dotnet build`'s default logger wraps error text, so a line grep shows only the project: use `-tl:off`.
 - 2026-12-19 · BUILD (030 B6) · releases, readiness, roadmap, verification (11 ops); 75 stubbed; 234 integration, 361 tracker unit; 82.6% branches.

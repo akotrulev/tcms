@@ -2088,25 +2088,25 @@ com.tcms.tracker.release.VerificationService	tracker	ported	Tcms.Tracker.Release
 com.tcms.tracker.release.VerificationService.Outcome	tracker	ported	Tcms.Tracker.Releases.VerificationOutcome	(030 B6)
 com.tcms.tracker.release.VerificationService.Outcome.Invalid	tracker	ported	Tcms.Tracker.Releases.VerificationOutcome.Invalid	(030 B6)
 com.tcms.tracker.release.VerificationService.Outcome.Replaced	tracker	ported	Tcms.Tracker.Releases.VerificationOutcome.Replaced	(030 B6)
-com.tcms.work.AnnotationController	work	pending		
-com.tcms.work.BoardCardView	work	pending		
-com.tcms.work.BoardController	work	pending		
-com.tcms.work.BoardFacts	work	pending		
-com.tcms.work.BoardFacts.AssignedIssue	work	pending		
-com.tcms.work.BoardFacts.LegalMove	work	pending		
-com.tcms.work.BoardFacts.AssignedExecution	work	pending		
-com.tcms.work.BoardFacts.PendingReview	work	pending		
-com.tcms.work.BoardFacts.FlaggedCase	work	pending		
-com.tcms.work.BoardFacts.QuarantinedCase	work	pending		
-com.tcms.work.BoardPeople	work	pending		
-com.tcms.work.BoardService	work	pending		
-com.tcms.work.BoardStatusRef	work	pending		
+com.tcms.work.AnnotationController	work	ported	Tcms.Work.AnnotationEndpoints	
+com.tcms.work.BoardCardView	work	generated	Tcms.Http.Contract.BoardCard	
+com.tcms.work.BoardController	work	ported	Tcms.Work.BoardEndpoints	
+com.tcms.work.BoardFacts	work	ported	Tcms.Work.BoardFacts	
+com.tcms.work.BoardFacts.AssignedIssue	work	ported	Tcms.Work.AssignedIssue	
+com.tcms.work.BoardFacts.LegalMove	work	ported	Tcms.Work.LegalMove	
+com.tcms.work.BoardFacts.AssignedExecution	work	ported	Tcms.Work.AssignedExecution	
+com.tcms.work.BoardFacts.PendingReview	work	ported	Tcms.Work.PendingReview	
+com.tcms.work.BoardFacts.FlaggedCase	work	ported	Tcms.Work.FlaggedCase	
+com.tcms.work.BoardFacts.QuarantinedCase	work	ported	Tcms.Work.QuarantinedCase	
+com.tcms.work.BoardPeople	work	dropped		(030 B9) IPeopleDirectory resolves the same names; isAssignableTo had no caller
+com.tcms.work.BoardService	work	ported	Tcms.Work.BoardService	(030 B9) the pure assembly is Tcms.Work.BoardCards; annotate is Tcms.Work.AnnotationService
+com.tcms.work.BoardStatusRef	work	generated	Tcms.Http.Contract.IssueStatusRef	
 com.tcms.work.CardAnnotation	work	scaffolded	Tcms.Work.Persistence.CardAnnotation	
 com.tcms.work.CardAnnotationId	work	dropped		EF composite key
 com.tcms.work.CardAnnotationInput	work	generated	Tcms.Http.Contract.CardAnnotationInput	
-com.tcms.work.CardAnnotationRepository	work	pending		
-com.tcms.work.CardAnnotationView	work	pending		
-com.tcms.work.CardStatus	work	pending		
+com.tcms.work.CardAnnotationRepository	work	dropped		(030 B9) the DbSet, read by AnnotationService
+com.tcms.work.CardAnnotationView	work	generated	Tcms.Http.Contract.CardAnnotation	
+com.tcms.work.CardStatus	work	generated	Tcms.Http.Contract.Status	
 com.tcms.DemoSeedReportTest	root	pending		
 com.tcms.IntegrationTestBase	root	pending		
 com.tcms.MigrateGherkinSourceCommandTest	root	pending		
