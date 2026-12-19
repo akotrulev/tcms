@@ -35,6 +35,7 @@ Apply to every plan you write, edit, run a task from, or review. Severity: **blo
 - Order is plan-format §4's: contract and stubs answering `501 not-implemented`, then `TD`, then `Q`, then implementation; human prerequisites first. *major*
 - The plan's last task is `DOC1`, stack `docs`, agent `documenter` or `feature-documenter`, depending on the gate task (plan-format §5); the gate task writes no product documentation. Left out only with `Documentation task: none — <why>`. *major*
 - A plan that delivers a feature plans its testing: `TD` tasks (the test plan, then the test cases) keyed to the feature spec's `## Acceptance criteria`, each case citing `<spec> AC<k>`, before the `Q` tasks (plan-format §4). A plan built from a story backlog qualifies the same way, citing `US<n> AC<k>`. One with acceptance criteria and no `TD` tasks says in its header who opted out and why. *major*
+- A test task asserts each computed figure as the literal of its case's worked example on staged inputs. Its prompt never asks for a calculator, formula copy or rate table that derives expected values, nor a coverage floor over one (plan-format §4). *major*
 - `**Not in <id>:**` names what belongs elsewhere. A stack-cut task that cannot be demonstrated says so; never a fake success or an empty list. *major*
 - Acceptance tests a `Q` task wrote are read-only to every later task but the gate. A test you believe wrong stays red, recorded as a dated `D<n>` with both readings. *blocker*
 

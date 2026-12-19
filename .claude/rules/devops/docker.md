@@ -10,7 +10,7 @@ paths:
 
 # Container image standards
 
-Severity tags as in the core devops rules. Where a stack plugin's container rules govern one image (be-python's sandboxed worker), they add to these and their stricter choice wins for that image.
+Severity tags as in the core devops rules. Where a stack plugin's container rules govern one image (on a project that still uses the frozen `be-python`, its sandboxed worker), they add to these and their stricter choice wins for that image.
 
 - Multi-stage: the build stage compiles; the runtime stage is a runtime image carrying only the artifact, never `*-sdk` or `*-jdk`. *major*
 - The runtime stage runs as a non-root user (chiseled and `nginx-unprivileged` images already do). *major*
