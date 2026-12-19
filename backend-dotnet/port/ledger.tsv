@@ -1673,56 +1673,56 @@ com.tcms.repository.TestStepView	repository	generated	Tcms.Http.Contract.TestSte
 com.tcms.repository.VerdictSource	repository	generated	Tcms.Http.Contract.VerdictSource	(027 B5)
 com.tcms.staffing.Absence	staffing	scaffolded	Tcms.Staffing.Persistence.Absence	
 com.tcms.staffing.AbsenceInput	staffing	generated	Tcms.Http.Contract.AbsenceInput	
-com.tcms.staffing.AbsenceKind	staffing	pending		
-com.tcms.staffing.AbsenceRepository	staffing	pending		
-com.tcms.staffing.AbsenceView	staffing	pending		
+com.tcms.staffing.AbsenceKind	staffing	generated	Tcms.Http.Contract.AbsenceKind	(032 B4)
+com.tcms.staffing.AbsenceRepository	staffing	dropped		no repository: TcmsDbContext.Set<Absence>() in its callers (032 B4)
+com.tcms.staffing.AbsenceView	staffing	generated	Tcms.Http.Contract.Absence	(032 B4)
 com.tcms.staffing.Allocation	staffing	scaffolded	Tcms.Staffing.Persistence.Allocation	
-com.tcms.staffing.AllocationController	staffing	pending		
+com.tcms.staffing.AllocationController	staffing	ported	Tcms.Staffing.AllocationEndpoints	(032 B4)
 com.tcms.staffing.AllocationInput	staffing	generated	Tcms.Http.Contract.AllocationInput	
 com.tcms.staffing.AllocationPatch	staffing	generated	Tcms.Http.Contract.AllocationPatch	
-com.tcms.staffing.AllocationRepository	staffing	pending		
-com.tcms.staffing.AllocationService	staffing	pending		
-com.tcms.staffing.AllocationService.Outcome	staffing	pending		
-com.tcms.staffing.AllocationService.Outcome.Invalid	staffing	pending		
-com.tcms.staffing.AllocationService.Outcome.Overlaps	staffing	pending		
-com.tcms.staffing.AllocationService.Outcome.NoSuchAllocation	staffing	pending		
-com.tcms.staffing.AllocationService.Outcome.Written	staffing	pending		
-com.tcms.staffing.AllocationService.Outcome.Removed	staffing	pending		
-com.tcms.staffing.AllocationSpanView	staffing	pending		
-com.tcms.staffing.AllocationView	staffing	pending		
-com.tcms.staffing.Capacity	staffing	pending		
-com.tcms.staffing.Capacity.AllocatedSpan	staffing	pending		
-com.tcms.staffing.Capacity.AbsentSpan	staffing	pending		
-com.tcms.staffing.Capacity.Window	staffing	pending		
-com.tcms.staffing.CapacityReader	staffing	pending		
-com.tcms.staffing.CapacityReader.PersonWindow	staffing	pending		
-com.tcms.staffing.PersonCapacityView	staffing	pending		
+com.tcms.staffing.AllocationRepository	staffing	dropped		no repository: TcmsDbContext.Set<Allocation>(); #overlapping is LINQ in AllocationService (032 B4)
+com.tcms.staffing.AllocationService	staffing	ported	Tcms.Staffing.AllocationService	(032 B4)
+com.tcms.staffing.AllocationService.Outcome	staffing	ported	Tcms.Staffing.StaffingOutcome<T>	(032 B4) one outcome set for the module
+com.tcms.staffing.AllocationService.Outcome.Invalid	staffing	ported	Tcms.Staffing.StaffingOutcome<T>.Invalid	(032 B4)
+com.tcms.staffing.AllocationService.Outcome.Overlaps	staffing	ported	Tcms.Staffing.StaffingOutcome<T>.Conflict	(032 B4)
+com.tcms.staffing.AllocationService.Outcome.NoSuchAllocation	staffing	ported	Tcms.Staffing.StaffingOutcome<T>.Missing	(032 B4)
+com.tcms.staffing.AllocationService.Outcome.Written	staffing	ported	Tcms.Staffing.StaffingOutcome<T>.Written	(032 B4)
+com.tcms.staffing.AllocationService.Outcome.Removed	staffing	ported	Tcms.Staffing.StaffingOutcome<T>.Removed	(032 B4)
+com.tcms.staffing.AllocationSpanView	staffing	generated	Tcms.Http.Contract.AllocationSpan	(032 B4)
+com.tcms.staffing.AllocationView	staffing	generated	Tcms.Http.Contract.Allocation	(032 B4)
+com.tcms.staffing.Capacity	staffing	ported	Tcms.Staffing.Capacity	(032 B4)
+com.tcms.staffing.Capacity.AllocatedSpan	staffing	ported	Tcms.Staffing.AllocatedSpan	(032 B4)
+com.tcms.staffing.Capacity.AbsentSpan	staffing	ported	Tcms.Staffing.AbsentSpan	(032 B4)
+com.tcms.staffing.Capacity.Window	staffing	ported	Tcms.Staffing.CapacityWindow	(032 B4)
+com.tcms.staffing.CapacityReader	staffing	ported	Tcms.Staffing.CapacityReader	(032 B4)
+com.tcms.staffing.CapacityReader.PersonWindow	staffing	ported	Tcms.Staffing.PersonWindow	(032 B4)
+com.tcms.staffing.PersonCapacityView	staffing	generated	Tcms.Http.Contract.PersonCapacity	(032 B4)
 com.tcms.staffing.PersonProfile	staffing	scaffolded	Tcms.Staffing.Persistence.PersonProfile	
 com.tcms.staffing.PersonProfileInput	staffing	generated	Tcms.Http.Contract.PersonProfileInput	
-com.tcms.staffing.PersonProfileRepository	staffing	pending		
-com.tcms.staffing.PersonProfileView	staffing	pending		
+com.tcms.staffing.PersonProfileRepository	staffing	dropped		no repository: TcmsDbContext.Set<PersonProfile>() in its callers (032 B4)
+com.tcms.staffing.PersonProfileView	staffing	generated	Tcms.Http.Contract.PersonProfile	(032 B4)
 com.tcms.staffing.PersonSkill	staffing	scaffolded	Tcms.Staffing.Persistence.PersonSkill	
 com.tcms.staffing.PersonSkillId	staffing	dropped		PersonSkill's composite key is EF's (company_id, user_id, skill_id), scaffolded in PersonSkillConfiguration (032 B1)
-com.tcms.staffing.PersonSkillRepository	staffing	pending		
+com.tcms.staffing.PersonSkillRepository	staffing	dropped		no repository: TcmsDbContext.Set<PersonSkill>(); its two queries are LINQ in StaffingService and ProfileService (032 B4)
 com.tcms.staffing.PersonSkillsInput	staffing	generated	Tcms.Http.Contract.PersonSkillsInput	
-com.tcms.staffing.ProfileService	staffing	pending		
-com.tcms.staffing.ProfileService.Outcome	staffing	pending		
-com.tcms.staffing.ProfileService.Outcome.Invalid	staffing	pending		
-com.tcms.staffing.ProfileService.Outcome.Conflict	staffing	pending		
-com.tcms.staffing.ProfileService.Outcome.Written	staffing	pending		
-com.tcms.staffing.ProfileService.Outcome.Removed	staffing	pending		
-com.tcms.staffing.ProjectStaffingPersonView	staffing	pending		
+com.tcms.staffing.ProfileService	staffing	ported	Tcms.Staffing.ProfileService	(032 B4) its absence operations are Tcms.Staffing.AbsenceService
+com.tcms.staffing.ProfileService.Outcome	staffing	ported	Tcms.Staffing.StaffingOutcome<T>	(032 B4) one outcome set for the module
+com.tcms.staffing.ProfileService.Outcome.Invalid	staffing	ported	Tcms.Staffing.StaffingOutcome<T>.Invalid	(032 B4)
+com.tcms.staffing.ProfileService.Outcome.Conflict	staffing	ported	Tcms.Staffing.StaffingOutcome<T>.Conflict	(032 B4)
+com.tcms.staffing.ProfileService.Outcome.Written	staffing	ported	Tcms.Staffing.StaffingOutcome<T>.Written	(032 B4)
+com.tcms.staffing.ProfileService.Outcome.Removed	staffing	ported	Tcms.Staffing.StaffingOutcome<T>.Removed	(032 B4)
+com.tcms.staffing.ProjectStaffingPersonView	staffing	generated	Tcms.Http.Contract.ProjectStaffingPerson	(032 B4)
 com.tcms.staffing.ProjectStaffingView	staffing	generated	Tcms.Http.Contract.ProjectStaffingView	
-com.tcms.staffing.SelfCapacityView	staffing	pending		
+com.tcms.staffing.SelfCapacityView	staffing	generated	Tcms.Http.Contract.SelfCapacity	(032 B4)
 com.tcms.staffing.Skill	staffing	scaffolded	Tcms.Staffing.Persistence.Skill	
 com.tcms.staffing.SkillInput	staffing	generated	Tcms.Http.Contract.SkillInput	
-com.tcms.staffing.SkillRepository	staffing	pending		
-com.tcms.staffing.SkillView	staffing	pending		
+com.tcms.staffing.SkillRepository	staffing	dropped		no repository: TcmsDbContext.Set<Skill>(); #findByName is FromSql in ProfileService (032 B4)
+com.tcms.staffing.SkillView	staffing	generated	Tcms.Http.Contract.Skill	(032 B4)
 com.tcms.staffing.StaffingCapacityView	staffing	generated	Tcms.Http.Contract.StaffingCapacityView	
-com.tcms.staffing.StaffingController	staffing	pending		
-com.tcms.staffing.StaffingService	staffing	pending		
-com.tcms.staffing.StaffingWindow	staffing	pending		
-com.tcms.staffing.TimeFacts	staffing	pending		
+com.tcms.staffing.StaffingController	staffing	ported	Tcms.Staffing.StaffingEndpoints	(032 B4)
+com.tcms.staffing.StaffingService	staffing	ported	Tcms.Staffing.StaffingService	(032 B4)
+com.tcms.staffing.StaffingWindow	staffing	ported	Tcms.Staffing.StaffingWindow	(032 B4)
+com.tcms.staffing.TimeFacts	staffing	ported	Tcms.Staffing.TimeFacts	(032 B4)
 com.tcms.storage.Attachment	storage	scaffolded	Tcms.Storage.Persistence.Attachment	mapping scaffolded (B4); the factories and owner vocabulary are B6's, in a partial beside it
 com.tcms.storage.AttachmentOwner	storage	ported	Tcms.Storage.AttachmentOwner	PascalCase members; the column spelling is AttachmentOwnerExtensions.ColumnValue, held equal to V1's CHECK by AttachmentOwnerTests
 com.tcms.storage.AttachmentRepository	storage	ported	Tcms.Storage.Persistence.AttachmentQueries	the typed reads (findOwnedBy, findOwnedById) as IQueryable<Attachment> extensions over db.Set<Attachment>(); findByIdIn is a Where in its caller
@@ -2123,7 +2123,7 @@ com.tcms.architecture.BillingReadsAndNeverWritesTest	architecture	dropped		its s
 com.tcms.architecture.ModuleStructureTest	architecture	ported	Tcms.ArchitectureTests.ModuleStructureTests	modules exactly as declared, references within the declaration, declarations within the foundation, no cycle, the composition root wires every module (026 B1)
 com.tcms.architecture.NoVelocityAnywhereTest	architecture	ported	Tcms.ArchitectureTests.NoVelocityAnywhereTests	reads backend-dotnet/src and the contract instead of the Java tree (030 D6)
 com.tcms.architecture.ReportingReadsAndNeverWritesTest	architecture	ported	Tcms.ArchitectureTests.ReportingReadsAndNeverWritesTests	(031 B5)
-com.tcms.architecture.StaffingReadsNoTimeEntryTest	architecture	dropped		its subject is staffing: plan 032 ports it with that module and re-files this row (026 §3)
+com.tcms.architecture.StaffingReadsNoTimeEntryTest	architecture	ported	Tcms.ArchitectureTests.StaffingReadsNoTimeEntryTests	(032 B4)
 com.tcms.architecture.TimeWritesNoIssueFactTest	architecture	ported	Tcms.ArchitectureTests.TimeWritesNoIssueFactTests	(032 B3) re-filed from dropped (032 D10)
 com.tcms.auth.AccountSecurityEndpointTest	auth	ported	Tcms.IntegrationTests.Auth.AccountSecurityEndpointTests	BothBackends, proven on Java (026 Q1)
 com.tcms.auth.AccountSecurityEndpointTest.HasPassword	auth	ported	Tcms.IntegrationTests.Auth.AccountSecurityEndpointTests	nested group, same class (026 Q1)
@@ -2879,7 +2879,7 @@ com.tcms.schema.SearchVectorTest	schema	ported	Tcms.IntegrationTests.Schema.Sear
 com.tcms.schema.SeedDataTest	schema	ported	Tcms.IntegrationTests.Schema.SeedDataTests	
 com.tcms.staffing.AbsenceZeroesCapacityTest	staffing	ported	Tcms.IntegrationTests.Staffing.AbsenceZeroesCapacityTests	over HTTP (032 Q1)
 com.tcms.staffing.AllocationOverlapTest	staffing	ported	Tcms.IntegrationTests.Staffing.AllocationOverlapTests	over HTTP (032 Q1)
-com.tcms.staffing.CapacityTest	staffing	pending		
+com.tcms.staffing.CapacityTest	staffing	ported	Tcms.Staffing.UnitTests.CapacityTests	(032 B4)
 com.tcms.staffing.DirectoryQueryTest	staffing	ported	Tcms.IntegrationTests.Staffing.DirectoryQueryTests	over HTTP (032 Q1)
 com.tcms.staffing.OverAllocationTest	staffing	ported	Tcms.IntegrationTests.Staffing.OverAllocationTests	over HTTP (032 Q1)
 com.tcms.staffing.StaffingTestBase	staffing	ported	Tcms.IntegrationTests.Harness.Seed	Seed.Staffing.cs; a company per test replaces the wipe (032 Q1)

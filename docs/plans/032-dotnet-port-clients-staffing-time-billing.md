@@ -9,12 +9,13 @@ burn, expenses, invoices from draft to issue, and the billing summaries. Every o
 modules own is ported, and with it **the last operation on the `501` stub table**: after this plan the stub count
 is zero.
 
-**Status:** B1, Q1, Q2, B2 and B3 landed (2026-12-19): the four module projects, their 17 scaffolded tables,
-`TcmsDecimal`, four unit test projects, 132 acceptance tests proven on Java, and the `crm` and `time` modules: their
-22 operations are served, `IClientDirectory` is real, and 34 operations are left on the stub table. Next: B4, then
-every task one after another. Unverified: the spans `crm.client.create`, `time.entry.log` and `time.timesheet.decide`
-and the two `tcms.time.*` metrics have not been seen in a telemetry stack (G1). **Red on
-purpose**, beyond the acceptance tests waiting for their `B` tasks:
+**Status:** B1, Q1, Q2, B2, B3 and B4 landed (2026-12-19): the four module projects, their 17 scaffolded tables,
+`TcmsDecimal`, four unit test projects, 132 acceptance tests proven on Java, and the `crm`, `time` and `staffing`
+modules: their 37 operations are served, `IClientDirectory` is real, and 19 operations are left on the stub table, all
+`billing`'s. Next: B5, then every task one after another. Unverified: the spans `crm.client.create`, `time.entry.log`,
+`time.timesheet.decide`, `staffing.allocation.write` and `staffing.capacity.read`, the two `tcms.time.*` metrics and
+`tcms.staffing.allocation.conflicts` have not been seen in a telemetry stack (G1). **Red on purpose**, beyond the
+acceptance tests waiting for their `B` tasks:
 `ModuleStructureTests.Should_ReportTheModule_When_ItHasNoDeclaration` names `Tcms.Billing` as a module nobody declared
 (D11), so `dotnet test tests/Tcms.ArchitectureTests`, which CI runs on each push, reports 1 failure until the user or
 G1 resolves it. The Java backend at `1564e33d` and its tests are the specification. No task here edits it.
@@ -426,6 +427,16 @@ Reading 2, **chosen**: the period is inserted `ON CONFLICT DO NOTHING` and re-re
 honoured; an entry logged while its period is being approved is not refused and then counts as approved; an amend does
 not check the project's time-tracking switch.
 
+**D18 — Where the staffing writes race, .NET does not answer as the Java does (B4, 2026-12-19).** (1) Reading 1: port
+the Java's check-then-insert of an allocation, which nothing in the database backs, so two concurrent writers both pass
+the overlap check and one person gets two bars on one project (017 D-n). Reading 2, **chosen**: create and `PATCH` take
+`pg_advisory_xact_lock` on (project, person) before they look for a clash, so the second answers the `409`. (2) Reading
+1: two first `PUT …/profile` calls for one person break `uq_person_profile`, two `PUT …/skills` calls can both insert
+one chip, and two `POST /staffing/skills` of one name break `uq_skill_name`, each a `500`. Reading 2, **chosen**: the
+two `PUT`s are locked per person, and the skill race answers the `409` the sequential repeat answers, by constraint
+name. A lost `lock_version` is a `409` (D16). (3) Left as the Java: overlapping absences are accepted (capacity caps a
+day at whole), and a removed member's absence can still be deleted.
+
 ## Open questions
 
 None.
@@ -734,6 +745,26 @@ scripts/dotnet-port/check.py --module crm,time,staffing --strict`. Do not run th
   gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
   wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
 - **Not in B4:** anything in `billing` (B5, B6).
+- **As built (2026-12-19):**
+  - `src/Tcms.Staffing`: `StaffingEndpoints` (11 routes) and `AllocationEndpoints` (4) over `StaffingService`,
+    `ProfileService`, `AbsenceService`, `AllocationService`, `CapacityReader`, `TimeFacts`, `StaffingViews` and an own
+    `ProjectScope`; `StaffingOutcome<T>` mapped once by `StaffingResults`; pure `Capacity`, `StaffingWindow`,
+    `ProfileEdit`, `AbsenceEdit`, `AllocationTerms`; five `Persistence/*.Behaviour.cs`. The Java `ProfileService` is
+    split: its absences are `AbsenceService`. Signals as §4 names them. No log, configuration key or migration. D18.
+  - `StaffingReadsNoTimeEntryTests` failed on the 11-file corpus before the module was written and passes now. Every
+    `staffing` ledger row is non-`pending`, and the boundary test's row is re-filed `ported`.
+  - Q1's 19 staffing tests pass, unedited. Own tests: `Staffing/ProfileAndAbsenceTests` (31) and
+    `CapacityAndAllocationTests` (31), both `BothBackends`; `StaffingRaceTests` (7) and `StaffingTelemetryTests` (2),
+    `DotnetOnly`; `Tcms.Staffing.UnitTests` with `CapacityTests`, now 81, its host substituting `IProjectAccess` and
+    `IPeopleDirectory`. `Tcms.Staffing` shows its internals to `IntegrationTests`; `StaffingClient` and
+    `AllocationClient` gained `SendRawAsync`.
+  - Gate: build 0 warnings, 0 errors; `dotnet format --verify-no-changes` exit 0; `Staffing` 81 and `Time` 94 unit;
+    `ArchitectureTests` 115 of 116 (D11); `~.Staffing.` 90 of 90; `~.Crm.|~.Time.` 99 of 100 (the B6 case);
+    `check.py --module crm,time,staffing --strict` ok; coverage over `Tcms.Staffing` 99.3% of lines, 92.9% of branches
+    (merged unit and integration, before the two telemetry tests).
+  - Beyond the gate: `Server` 66 unit (`stubbed 19 of 310`). On Java,
+    `~.Staffing.&TestCategory=BothBackends` **81 passed** (19 from Q1, 62 new), in a compose project of its own
+    (`COMPOSE_PROJECT_NAME=tcms-b4parity`), removed with its volumes; `tcms_pgdata` untouched; `.env` removed.
 
 ### B5 — Rate cards, pricing, budgets and burn, and expenses
 
@@ -913,79 +944,9 @@ What runs together: nothing. Every task shares one solution and one build tree, 
 | B6 | `be` | `be-dotnet` | B5 | — | ~140k |
 | G1 | `be` | `be-dotnet` | B6 | — | ~115k |
 
-Landed: B1, Q1, Q2, B2, B3. Every prompt below is live.
+Landed: B1, Q1, Q2, B2, B3, B4. Every prompt below is live.
 
 ---
-
-### B4 — Profiles, skills, absences, capacity and allocations (be-dotnet, be)
-
-````
-Depends on: B3
-Agent: be-dotnet · Stack: be
-
-You are `be-dotnet`. Task B4 of docs/plans/032-dotnet-port-clients-staffing-time-billing.md: the staffing module,
-its read of approved time, and the staffing boundary rule.
-
-Read, in this order:
-1. CLAUDE.md, then docs/agent-context/be-dotnet.md.
-2. .claude/rules/be-dotnet/dotnet-persistence.md.
-3. The plan: §3 (operations, crossings), §4 (B4's signals), §5, D2, D5, D6, D7, D9, D10, D11, task B4, and
-   "Close-out — every task". B1's and B3's As built.
-4. Q1's tests in tests/Tcms.IntegrationTests/Staffing/.
-5. backend-dotnet/port/queries.tsv rows for module `staffing`.
-6. The Java, as you port each: backend/src/main/java/com/tcms/staffing/ProfileService, StaffingService,
-   AllocationService, Capacity, CapacityReader, TimeFacts, PersonProfile, Allocation, Absence, Skill, PersonSkill,
-   AbsenceKind, StaffingWindow, StaffingController, AllocationController, the repositories and records; the unit test
-   backend/src/test/java/com/tcms/staffing/CapacityTest; backend/src/test/java/com/tcms/architecture/
-   StaffingReadsNoTimeEntryTest.
-
-Deliverable: Q1's AbsenceZeroesCapacityTests, AllocationOverlapTests, DirectoryQueryTests and OverAllocationTests
-pass on .NET. GET /staffing/people, GET /staffing/people/{userId}, PUT …/profile, PUT …/skills, GET|POST
-…/absences, DELETE …/absences/{absenceId}, GET|POST /staffing/skills, GET /staffing/capacity, GET
-/staffing/capacity/me, GET /projects/{projectId}/staffing, POST /projects/{projectId}/allocations, PATCH|DELETE
-/projects/{projectId}/allocations/{allocationId} are ported and off the stub table (StaffingEndpoints,
-AllocationEndpoints). TimeFacts reads approved hours by SQL. Tcms.Staffing.UnitTests ports CapacityTest.
-Tcms.ArchitectureTests/StaffingReadsNoTimeEntryTests holds D6's staffing rule. Spans staffing.allocation.write,
-staffing.capacity.read; metric tcms.staffing.allocation.conflicts. Every staffing ledger row and
-StaffingReadsNoTimeEntryTest's are non-pending.
-
-Traps:
-- Write StaffingReadsNoTimeEntryTests first (D6): time_entry and timesheet_period named only in TimeFacts.cs, never
-  written, corpus floor > 20 files.
-- Capacity is a pure function over DateOnly with D5's arithmetic through TcmsDecimal (daily = weekly ÷ 5 at four
-  places, Mon–Fri, totals at two, utilisation at zero places HALF_UP, null on zero allocated capacity). CapacityTest's
-  literals are the spec.
-- An overlapping allocation of the same person on the same project is a 409 naming the range; a PATCH does not
-  conflict with itself (AllocationRepository#overlapping as LINQ).
-- person_skill keys (company_id, user_id, skill_id): FindAsync takes all three.
-- Project routes gate through a staffing ProjectScope over IProjectAccess (D10). A (decimal) cast is refused by
-  DecimalCastTests (D9); TcmsDecimal.FromDouble throws past decimal's range, so check a request's limits first.
-  Re-file the dropped StaffingReadsNoTimeEntryTest ledger row as ported.
-- Your own absence needs no staffing key; somebody else's needs staffing:absence (017 D-h).
-- No acceptance test drives putPersonProfile (Q1 seeds profiles by SQL), listSkills, listAbsences, deleteAbsence or a
-  successful deleteAllocation: cover each with your own tests, from the Java.
-- Gate a route with no {projectId} in its service (IProjectAccess.CanDoInCompanyAsync and the Java's 403 sentence), not
-  RequirePermission (D15), as Tcms.Crm/ClientService does; a lost lock_version is ProblemResults.Stale, 409 (D16).
-- Tcms.Time is the latest module to copy (B3): own ProjectScope, one outcome union, pure rule types, the other module's
-  table in one facts file (IssueFacts.cs). A staffing unit host substitutes IProjectAccess and IPeopleDirectory.
-- A check then insert (the allocation overlap) lets two concurrent writers both pass. B3 serialised its rollup with
-  pg_advisory_xact_lock (D17); the Java does not guard the overlap, so decide and record it.
-- The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the
-  gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
-  wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
-
-Gate (own tests): from backend-dotnet/, `dotnet build Tcms.slnx`, `dotnet format Tcms.slnx --verify-no-changes`,
-`dotnet test tests/Tcms.Staffing.UnitTests`, `dotnet test tests/Tcms.Time.UnitTests`, `dotnet test
-tests/Tcms.ArchitectureTests` (one red, D11), `dotnet test tests/Tcms.IntegrationTests --filter
-"FullyQualifiedName~.Staffing."`, `dotnet test tests/Tcms.IntegrationTests --filter
-"FullyQualifiedName~.Crm.|FullyQualifiedName~.Time."` (red only for the one B6 case), the coverage floor over the files B4 touched, from the repo root
-`uv run scripts/dotnet-port/check.py --module crm,time,staffing --strict`. Do not run the unfiltered suite.
-
-Not in B4: anything in billing (B5, B6).
-
-Commit: `feat(dotnet): staffing profiles, skills, absences, capacity, allocations (032 B4)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### B5 — Rate cards, pricing, budgets and burn, and expenses (be-dotnet, be)
 
@@ -1040,6 +1001,10 @@ Traps:
   RequirePermission (D15), as Tcms.Crm/ClientService does; a lost lock_version is ProblemResults.Stale, 409 (D16).
 - IClientDirectory is real since B2 (ActiveClientsAsync, NamesOfAsync; Tcms.Crm answers it). A unit host that
   calls AddTcmsProject() substitutes it.
+- Tcms.Staffing (B4) is the newest module: StaffingOutcome/StaffingResults, ProjectScope, StaffingLocks (B4 locked
+  its check-then-write paths, D18: decide the same for the budget upsert), TimeFacts for a facts read over an array.
+- A test's ActivityListener matches the source by name ("Tcms.Billing"): reading BillingTelemetry.Source inside
+  ShouldListenTo runs during the class's own initialiser and every later request answers 500.
 - Tcms.Time/IssueFacts.cs (B3) is the shape for IssueSubjectFacts: SQL text kept, quoted column aliases, an array passed
   as (object)array. The source rule matches the table name in any non-comment text, string literals included.
 - The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the

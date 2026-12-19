@@ -64,6 +64,13 @@ public sealed class StaffingClient(ApiClient api, string token)
     public async Task<SelfCapacity> MyCapacityAsync(DateOnly from, DateOnly to, CancellationToken cancellationToken) =>
         Read<SelfCapacity>(await MyCapacityRawAsync(from, to, cancellationToken), HttpStatusCode.OK);
 
+    /// <summary>Any <c>/staffing</c> call with its body as typed, for what the generated types cannot send (plan 032 B4).</summary>
+    public Task<RestResponse> SendRawAsync(Method method, string path, string? json, CancellationToken cancellationToken)
+    {
+        var request = new RestRequest($"/api/v1/staffing{path}", method);
+        return SendAsync(json is null ? request : request.AddStringBody(json, ContentType.Json), cancellationToken);
+    }
+
     private static RestRequest Windowed(string path, DateOnly from, DateOnly to) =>
         new RestRequest(path).AddQueryParameter("from", CalendarDay.Iso(from)).AddQueryParameter("to", CalendarDay.Iso(to));
 

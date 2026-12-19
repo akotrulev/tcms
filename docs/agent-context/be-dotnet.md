@@ -2,7 +2,7 @@
 # be-dotnet — orientation cache
 
 **Last verified:** 2026-12-19
-**Baseline commit:** `bedd3559` (merge of 029) + 030 B1, Q1–Q3, B2 (`37cc3e4a`), B3 (`fdc8c19a`), B4 (`1e0dcfc6`), B5 (`933b03a3`), B6 (`eeb8feec`), B7 (`f2330e0b`), B8 (`d7859b1c`) B9 (`85d4eca0`) and G1 (`f3a08ff4`; no code change), merged as `c6ae2ca9`, + 031 B1–Q3 (`bb04c626`), B2 (`6bc53613`), B3 (`e1efc752`), B4 (`7d4bf8fd`), B5 (`495945e1`), B6 (`246a0c5c`), B7 (`8dfbec6b`) and G1 (queue-committed after it; no `src/` change), merged as `b026a6d0`, + 032 B1–Q2 (`21d0123f`), B2 (`baeccd45`) and B3 (queue-committed after it). Plans 025–031 are filed under `docs/plans/implemented/`.
+**Baseline commit:** `bedd3559` (merge of 029) + 030 B1, Q1–Q3, B2 (`37cc3e4a`), B3 (`fdc8c19a`), B4 (`1e0dcfc6`), B5 (`933b03a3`), B6 (`eeb8feec`), B7 (`f2330e0b`), B8 (`d7859b1c`) B9 (`85d4eca0`) and G1 (`f3a08ff4`; no code change), merged as `c6ae2ca9`, + 031 B1–Q3 (`bb04c626`), B2 (`6bc53613`), B3 (`e1efc752`), B4 (`7d4bf8fd`), B5 (`495945e1`), B6 (`246a0c5c`), B7 (`8dfbec6b`) and G1 (queue-committed after it; no `src/` change), merged as `b026a6d0`, + 032 B1–Q2 (`21d0123f`), B2 (`baeccd45`), B3 (`02bfcdd5`) and B4 (queue-committed after it). Plans 025–031 are filed under `docs/plans/implemented/`.
 **Fingerprints (sha256, first 12):** `backend-dotnet/global.json` d0f5d4db736c ·
 `backend-dotnet/Directory.Build.props` dcd495929003 · `backend-dotnet/Directory.Packages.props` cca94558cdf8
 
@@ -457,6 +457,15 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   `TimeOutcome<T>` mapped by `TimeResults`. A unit host calling `AddTcmsTime()` substitutes `IProjectAccess` and
   `IPeopleDirectory`. Spans `time.entry.log`, `time.timesheet.decide`; meters `tcms.time.entries.logged`,
   `tcms.time.timesheets.decided`. 34 operations left on the stub table.
+- Plan 032 B4, `src/Tcms.Staffing/`: `MapStaffingEndpoints()` / `MapAllocationEndpoints()` over `StaffingService`,
+  `ProfileService`, `AbsenceService`, `AllocationService`, `CapacityReader` (the one load behind every capacity figure),
+  `TimeFacts` (the one file naming `time_entry`/`timesheet_period`), own `ProjectScope`; pure `Capacity`. Outcome
+  `StaffingOutcome<T>` mapped by `StaffingResults`; `db.LockUntilCommitAsync(key, ct)` (`StaffingLocks`) before a
+  check-then-write (D18). A unit host substitutes `IProjectAccess` and `IPeopleDirectory`. Spans
+  `staffing.allocation.write`, `staffing.capacity.read`; meter `tcms.staffing.allocation.conflicts`. 19 operations left
+  on the stub table, all `billing`'s.
+- Java parity without touching the dev data: `COMPOSE_PROJECT_NAME=tcms-<task> docker compose up -d --build --wait`
+  (needs `.env`; ports 5432/8080/8081 free), then `down -v` under the same name (032 B4).
 - Coverage over unit + integration: pass `-- DataCollectionRunSettings.DataCollectors.DataCollector.Configuration.Format=opencover`
   to both `dotnet test --collect` runs, or the reportgenerator merge loses branches.
 - Money and hours (032 B1): `Tcms.Http.TcmsDecimal` (`HalfUp`, `DivideHalfUp`, `FromDouble`; `FromDouble` throws past
@@ -655,6 +664,7 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   `host.Time` a minute at a time and waiting on a real `PeriodicTimer`; `OutboxFlow.CoalesceAsync` records the event.
 
 ## Session log
+- 2026-12-19 · BUILD (032 B4) · staffing profiles, skills, absences, capacity, allocations (15 ops); 19 stubbed; 90 `.Staffing.` integration, 81 staffing unit, 81 BothBackends on Java; 92.9% branches.
 - 2026-12-19 · BUILD (032 B3) · timesheets, entries, approval, rollups (12 ops); 34 stubbed; 69 `.Time.` integration, 94 time unit, 63 BothBackends on Java; 89.1% branches.
 - 2026-12-19 · BUILD (032 B2) · clients, contacts, project client, IClientDirectory (10 ops); 46 stubbed; 30 of 31 `.Crm.` (B6's billing), 29 crm unit, 26 BothBackends on Java; 90% branches.
 - 2026-12-19 · BUILD (032 B1) · Tcms.Crm/Time/Staffing/Billing and their unit projects, 17 tables, TcmsDecimal, the cast rule; 84/85 architecture (plan D11), 138 http, 66 server, 22 new module unit, 100 schema.

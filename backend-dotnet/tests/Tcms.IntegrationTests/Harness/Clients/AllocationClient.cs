@@ -30,6 +30,14 @@ public sealed class AllocationClient(ApiClient api, string token)
     public Task<RestResponse> DeleteRawAsync(Guid projectId, Guid allocationId, CancellationToken cancellationToken) =>
         SendAsync(new RestRequest($"/api/v1/projects/{projectId:D}/allocations/{allocationId:D}", Method.Delete), cancellationToken);
 
+    /// <summary>Any call under one project with its body as typed, for what the generated types cannot send (plan 032 B4).</summary>
+    public Task<RestResponse> SendRawAsync(
+        Method method, Guid projectId, string path, string? json, CancellationToken cancellationToken)
+    {
+        var request = new RestRequest($"/api/v1/projects/{projectId:D}{path}", method);
+        return SendAsync(json is null ? request : request.AddStringBody(json, ContentType.Json), cancellationToken);
+    }
+
     private Task<RestResponse> SendAsync(RestRequest request, CancellationToken cancellationToken) =>
         api.ExecuteAsync(
             token.Length > 0 ? request.AddHeader("Authorization", $"Bearer {token}") : request, cancellationToken);
