@@ -187,6 +187,9 @@ public static class TcmsApp
             .MapRateCardEndpoints()
             .MapBudgetEndpoints()
             .MapExpenseEndpoints()
+            .MapInvoiceEndpoints()
+            .MapBillingSummaryEndpoints()
+            .MapClientBillingEndpoints()
             .MapContractStubs(await ContractDocument.LoadEmbeddedAsync(cancellationToken));
         return app;
     }

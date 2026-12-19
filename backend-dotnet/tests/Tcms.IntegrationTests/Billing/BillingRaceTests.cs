@@ -3,11 +3,15 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Tcms.Billing;
 using Tcms.Billing.Persistence;
+using Tcms.Http.Contract;
 using Tcms.IntegrationTests.Harness;
 using Tcms.Tenancy;
 using Tcms.Tenancy.Persistence;
+using Budget = Tcms.Billing.Persistence.Budget;
 using BudgetView = Tcms.Http.Contract.Budget;
 using CardView = Tcms.Http.Contract.RateCard;
+using Invoice = Tcms.Billing.Persistence.Invoice;
+using RateCard = Tcms.Billing.Persistence.RateCard;
 
 namespace Tcms.IntegrationTests.Billing;
 
@@ -80,6 +84,58 @@ public sealed class BillingRaceTests : DotnetOnlyTest
         var outcomes = await AtOnceAsync(SetBudgetAsync);
 
         Assert.That(outcomes.OfType<BillingOutcome<BudgetView>.Written>().Count(), Is.EqualTo(Writers));
+    }
+
+    [Test]
+    public async Task Should_IssueOnceAndAnswerEveryOtherAsAConflict_When_ManyIssueOneDraftAtOnce()
+    {
+        var draft = await DraftAsync();
+
+        var outcomes = await AtOnceAsync(() => InScopeAsync(provider =>
+            provider.GetRequiredService<InvoiceService>().IssueAsync(admin, draft, Cancellation)));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(outcomes.OfType<BillingOutcome<InvoiceDetail>.Written>().Count(), Is.EqualTo(1));
+            Assert.That(
+                outcomes.OfType<BillingOutcome<InvoiceDetail>.Conflict>().Count()
+                    + outcomes.OfType<BillingOutcome<InvoiceDetail>.Stale>().Count(),
+                Is.EqualTo(Writers - 1));
+        });
+    }
+
+    [Test]
+    public async Task Should_AnswerStale_When_ADraftIsDiscardedOverANewerVersion()
+    {
+        var draft = await DraftAsync();
+
+        var outcome = await OverAStaleRowAsync<Invoice, BillingOutcome<Guid>>(
+            "invoice",
+            row => row.Id == draft,
+            provider => provider.GetRequiredService<InvoiceService>().DiscardAsync(admin, draft, Cancellation));
+
+        Assert.That(outcome, Is.EqualTo(new BillingOutcome<Guid>.Stale("invoice")));
+    }
+
+    [Test]
+    public async Task Should_AnswerStaleAndWriteNoLine_When_ADraftIsIssuedOverANewerVersion()
+    {
+        var draft = await DraftAsync();
+
+        var outcome = await OverAStaleRowAsync<Invoice, BillingOutcome<InvoiceDetail>>(
+            "invoice",
+            row => row.Id == draft,
+            provider => provider.GetRequiredService<InvoiceService>().IssueAsync(admin, draft, Cancellation));
+
+        Assert.That(outcome, Is.EqualTo(new BillingOutcome<InvoiceDetail>.Stale("invoice")));
+    }
+
+    private async Task<Guid> DraftAsync()
+    {
+        await CreateCardAsync();
+        var drafted = await InScopeAsync(provider => provider.GetRequiredService<InvoiceService>()
+            .DraftAsync(admin, new InvoiceDraftBody(client, new DateOnly(2026, 8, 1), new DateOnly(2026, 8, 31), null), Cancellation));
+        return ((BillingOutcome<InvoiceDetail>.Written)drafted).Value.Invoice.Id;
     }
 
     private Task<BillingOutcome<CardView>> CreateCardAsync() =>

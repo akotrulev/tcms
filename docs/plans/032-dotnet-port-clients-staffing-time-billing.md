@@ -9,14 +9,13 @@ burn, expenses, invoices from draft to issue, and the billing summaries. Every o
 modules own is ported, and with it **the last operation on the `501` stub table**: after this plan the stub count
 is zero.
 
-**Status:** B1, Q1, Q2, B2, B3, B4 and B5 landed (2026-12-19): the four module projects, their 17 scaffolded tables,
-`TcmsDecimal`, four unit test projects, 132 acceptance tests proven on Java, the `crm`, `time` and `staffing` modules,
-and the first half of `billing` (rate cards, the pricing ladder, budgets and their burn, expenses): 49 operations are
-served, `IClientDirectory` is real, and 7 operations are left on the stub table, the invoices and the two summaries.
-Next: B6, then G1. Unverified: the spans `crm.client.create`, `time.entry.log`, `time.timesheet.decide`,
-`staffing.allocation.write`, `staffing.capacity.read` and `billing.budget.burn`, the two `tcms.time.*` metrics and
-`tcms.staffing.allocation.conflicts` have not been seen in a telemetry stack (G1). **Red on purpose**, beyond the
-acceptance tests waiting for B6:
+**Status:** B1, Q1, Q2 and B2 to B6 landed (2026-12-19): the four module projects, their 17 scaffolded tables,
+`TcmsDecimal`, four unit test projects, the acceptance tests proven on Java, and the `crm`, `time`, `staffing` and
+`billing` modules. All 56 operations of §3 are served and no operation is left on the stub table (310 of 310 ported).
+Next: G1, the last task. Unverified: the spans `crm.client.create`, `time.entry.log`, `time.timesheet.decide`,
+`staffing.allocation.write`, `staffing.capacity.read`, `billing.budget.burn`, `billing.invoice.draft` and
+`billing.invoice.issue`, the two `tcms.time.*` metrics, `tcms.staffing.allocation.conflicts` and
+`tcms.billing.invoices.issued` have not been seen in a telemetry stack (G1). **Red on purpose:**
 `ModuleStructureTests.Should_ReportTheModule_When_ItHasNoDeclaration` names `Tcms.Billing` as a module nobody declared
 (D11), so `dotnet test tests/Tcms.ArchitectureTests`, which CI runs on each push, reports 1 failure until the user or
 G1 resolves it. The Java backend at `1564e33d` and its tests are the specification. No task here edits it.
@@ -460,6 +459,32 @@ account's name, to a caller who already knows the id and holds `ratecard:manage`
 (`billing:budget`, then existence), because the Java does and Finance, who sets budgets, holds no grant on the
 project. `GET /budgets` is ordered by project name, then id, where the Java's order is unspecified.
 
+**D22 — What an issue does when it collides (B6, 2026-12-19).** Reading 1: D4 as written, one retry in a new DI
+scope on `uq_invoice_seq` or `uq_invoice_number` only. Reading 2, **chosen**: the retry also covers
+`uq_invoice_line_entry_time` (the Java retries on any integrity violation, so two drafts racing for one hour both
+issue, the second without it), and it runs in the same scope with the change tracker cleared, in a new transaction,
+which has the same effect. A second collision is not caught and answers `500`, as the Java does. A draft issued or
+discarded over a lost `lock_version` answers `409` (D16).
+
+**D23 — Where an issued invoice reads differently from the Java (B6, 2026-12-19).** (1) Lines: the Java reads them
+`ORDER BY created_at`, which every line of one issue shares, so its order is unspecified; .NET breaks the tie by the
+time-ordered id and keeps the draft's order (`InvoiceStoredOrderTests`). (2) A line's `projectName` is looked up by the
+line's own project, where the Java looks among the client's current projects and serves `null` once the project has
+moved. (3) An hour whose issue has no `issue_fact` row has `subjectKey` and `subjectTitle` `""`: the contract requires
+both strings, and the Java serves `null`.
+
+**D24 — A column with a constant default swallowed the CLR default (B6, 2026-12-19).** EF leaves such a property out of
+the insert when its value is `0`, so an invoice with `termsDays: 0` was stored as 30 and a first profile with
+`weeklyHours: 0` (B4) as 40. Reading 1: change the scaffold template and re-scaffold every module. Reading 2,
+**chosen**: a hand-written `InvoiceValuesConfiguration` and `PersonProfileValuesConfiguration` beside the scaffolded
+ones mark the two properties `ValueGeneratedNever`; a re-scaffold leaves them. `absence.day_fraction` cannot reach `0`
+(minimum 0.25). The same mapping shape in modules outside this plan (`HasDefaultValue(true)` and `(1)`) was not checked:
+a follow-up for the user or 033.
+
+**D25 — A draft keeps the currency it was raised in (B6, 2026-12-19).** Left as the Java, and a follow-up for the user
+or 033: a draft is priced from the client's card as it is now and labelled with the currency stored when the draft was
+raised, so changing the card's currency afterwards shows, and issues, the new rates under the old currency.
+
 ## Open questions
 
 None.
@@ -883,6 +908,21 @@ crm,time,staffing,billing --strict`. Do not run the unfiltered suite.
   wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
 - **Not in B6:** demo data for these modules (033's `seed-demo-data`).
 
+- **As built (2026-12-19):** `src/Tcms.Billing/` gained `InvoiceEndpoints`, `BillingSummaryEndpoints`,
+  `ClientBillingEndpoints`; `InvoiceService` (writes), `InvoiceReader` (the composed reads), `BillingSummaryService`,
+  `ClientBillingService`; the pure `InvoiceLines`, `InvoiceNumbers`, `InvoiceDraftEdit`, `ExclusionBuckets`,
+  `DraftableTotals`, `ClientBillingRows`, `BillingWindows` and their records; three `Persistence/*.Behaviour.cs` and
+  `InvoiceValuesConfiguration`. `BudgetService.ViewsForAsync` is the ungated by-id entry. `Tcms.Staffing` gained
+  `PersonProfileValuesConfiguration` (D24). Divergences: D22 to D25. 25 ledger rows. Tests:
+  `Tcms.Billing.UnitTests` 137 green; `InvoiceEndpointTests` (`BothBackends`), `InvoiceStoredOrderTests`, and additions
+  to `BillingRaceTests`, `BillingTelemetryTests` and `ProfileAndAbsenceTests`. Gate: build 0 warnings, format clean;
+  `ContractRouteTable` 5 green, "stubbed 0 of 310"; `.Billing.` 116 green; `Crm|Time|Staffing` 191 green;
+  `ArchitectureTests` 133 green, 1 red (D11); `check.py --module crm,time,staffing,billing --strict` ok; branch coverage
+  over the touched files 90.6% (214/236). Beyond the gate, `TCMS_TEST_TARGET=java` over the `BothBackends` billing and
+  `ProfileAndAbsenceTests` cases passed 133 of 133 (under `COMPOSE_PROJECT_NAME=tcms-b6parity`, so the shared `tcms_*`
+  volumes were not touched). Unverified: the two invoice spans and `tcms.billing.invoices.issued` in a telemetry stack
+  (G1).
+
 ### G1 — The whole plan, gated once
 
 **Stack:** `be` · **Agent:** `be-dotnet`
@@ -983,81 +1023,9 @@ What runs together: nothing. Every task shares one solution and one build tree, 
 | B6 | `be` | `be-dotnet` | B5 | — | ~140k |
 | G1 | `be` | `be-dotnet` | B6 | — | ~115k |
 
-Landed: B1, Q1, Q2, B2, B3, B4, B5. Every prompt below is live.
+Landed: B1, Q1, Q2, B2, B3, B4, B5, B6. Every prompt below is live.
 
 ---
-
-### B6 — Invoices, the client billing summary and the company billing summary (be-dotnet, be)
-
-````
-Depends on: B5
-Agent: be-dotnet · Stack: be
-
-You are `be-dotnet`. Task B6 of docs/plans/032-dotnet-port-clients-staffing-time-billing.md: invoices from draft to
-issue, and the two billing summaries — the last operations on the stub table.
-
-Read, in this order:
-1. CLAUDE.md, then docs/agent-context/be-dotnet.md.
-2. .claude/rules/be-dotnet/dotnet-persistence.md.
-3. The plan: §2 (the stub count), §3 (operations), §4 (B6's signals), D2, D3, D4, D5, D9, D10, D11, task B6, and
-   "Close-out — every task". B5's As built (Money, ApprovedTimeFacts, PricingService, IssueSubjectFacts as built).
-4. Q2's InvoiceLifecycleTests, ClientBillingSummaryTests, BillingMoneyBoundaryTests; Q1's As built for the cases left
-   red for B6.
-5. The Java, as you port each: backend/src/main/java/com/tcms/billing/InvoiceService, InvoiceNumbers,
-   InvoiceRepository, ClientBillingService, BillingSummaryService, Invoice, InvoiceLine, InvoiceLineEntry,
-   InvoiceStatus, ExcludedReason, InvoiceController, BillingSummaryController, ClientBillingController, the remaining
-   repositories and records.
-
-Deliverable: Q2's InvoiceLifecycleTests, ClientBillingSummaryTests and BillingMoneyBoundaryTests pass on .NET, and so
-do the cases Q1 left red for B6. GET|POST /invoices, GET|DELETE /invoices/{invoiceId}, POST
-/invoices/{invoiceId}/issue, GET /billing/summary and GET /clients/{clientId}/billing are ported and off the stub
-table (InvoiceEndpoints, BillingSummaryEndpoints, ClientBillingEndpoints); ContractRouteTableTests reports no crm,
-staffing, time or billing operation stubbed. Invoice numbers follow D4. Spans billing.invoice.draft,
-billing.invoice.issue; metric tcms.billing.invoices.issued. Every billing ledger row and
-BillingReadsAndNeverWritesTest's are non-pending.
-
-Traps:
-- A draft is computed on read and stored nowhere; lines and entries are written once, at issue, in one transaction
-  with the total (the ck_invoice_* constraints hold the shape).
-- D4: number INV-<UTC year of issuedAt>-<seq.ToString("000", InvariantCulture)>; seq = MAX(seq)+1 under RLS; flush
-  before commit inside the try; on DbUpdateException whose inner PostgresException is 23505 on uq_invoice_seq or
-  uq_invoice_number, one retry in a new scope and transaction; a second collision answers as
-  InvoiceService.java:260-350 does.
-- Lines group by project, scope, person, role and rate at two places; amount = rate × hours at two places HALF_UP;
-  order by project name, rate descending, scope name (InvoiceService.java:540-625). Per-currency totals keyed as D3
-  (SortedDictionary, the Java TreeMap's order). Unpriced and unapproved entries are the NOT_APPROVED/NO_RATE buckets.
-- The client billing summary answers an Account Manager with no amounts (019 D-i) and refuses a caller without
-  client:read.
-- No acceptance test pins D4's year or GET /invoices' clientId filter (D14): cover both with your own tests.
-  ClientBillingSummaryTests seed the month of the target's clock, so "today" comes from TimeProvider.
-- Gate a route with no {projectId} in its service (IProjectAccess.CanDoInCompanyAsync and the Java's 403 sentence), not
-  RequirePermission (D15), as Tcms.Crm/ClientService does; a lost lock_version is ProblemResults.Stale, 409 (D16).
-- IClientDirectory.ContactsOfAsync (B2) answers the contract's ClientContact, by name.
-- B5 left these in Tcms.Billing, ported and tested: ApprovedTimeFacts.DraftableOnAsync / UnapprovedOnAsync,
-  IssueSubjectFacts.ByIdsAsync, PricingService.RateFor(entries, held, person, project, day) → Priced?,
-  PersonRoles.HeldByAsync, EntryLabels.ForAsync(entries) → Labels.Of(scope, person, role),
-  RateCardService.CardsForAsync(clientIds) (the Java's cardFor, batched and ungated), Money, BillingOutcome<T> with
-  BillingResults.Answer, BillingQuery.TryDate/TryId, ColumnValues. Map no rule twice.
-- The issue response carries the touched budgets (InvoiceService.java:704, budgets.viewsFor): BudgetService builds them
-  in its private ViewsAsync(projects, budgetsByProject); give it an ungated by-id entry and reuse it.
-- A writer that reads before it writes takes a BillingLocks key or maps its unique violation (D20).
-- The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the
-  gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
-  wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
-
-Gate (own tests): from backend-dotnet/, `dotnet build Tcms.slnx`, `dotnet format Tcms.slnx --verify-no-changes`,
-`dotnet test tests/Tcms.Billing.UnitTests`, `dotnet test tests/Tcms.Server.UnitTests --filter
-"FullyQualifiedName~ContractRouteTable"`, `dotnet test tests/Tcms.ArchitectureTests` (one red, D11), `dotnet test
-tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Billing."`, `dotnet test tests/Tcms.IntegrationTests
---filter "FullyQualifiedName~.Crm.|FullyQualifiedName~.Time.|FullyQualifiedName~.Staffing."` (every Q1 case green
-now), the coverage floor over the files B6 touched, from the repo root
-`uv run scripts/dotnet-port/check.py --module crm,time,staffing,billing --strict`. Do not run the unfiltered suite.
-
-Not in B6: demo data for these modules (033's seed-demo-data).
-
-Commit: `feat(dotnet): invoices and billing summaries (032 B6)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### G1 — The whole plan, gated once (be-dotnet, be)
 

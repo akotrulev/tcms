@@ -162,6 +162,29 @@ internal sealed class BudgetService(
         return new BillingOutcome<Guid>.Removed();
     }
 
+    /// <summary>
+    /// The budgets among <paramref name="projectIds"/>, by project name: an invoice's budget effect. It gates nothing, because the
+    /// caller has already been asked for <c>billing:read</c> or a key that carries it.
+    /// </summary>
+    public async Task<IReadOnlyList<BudgetView>> ViewsForAsync(
+        IReadOnlyCollection<Guid> projectIds, CancellationToken cancellationToken)
+    {
+        if (projectIds.Count == 0)
+        {
+            return [];
+        }
+
+        var budgets = await db.Set<BudgetRow>().AsNoTracking()
+            .Where(budget => projectIds.Contains(budget.ProjectId))
+            .ToDictionaryAsync(budget => budget.ProjectId, cancellationToken);
+        Guid[] budgeted = [.. budgets.Keys];
+        var projects = await db.Set<ProjectEntity>().AsNoTracking()
+            .Where(project => budgeted.Contains(project.Id))
+            .OrderBy(project => project.Name).ThenBy(project => project.Id)
+            .ToListAsync(cancellationToken);
+        return await ViewsAsync(projects, budgets, cancellationToken);
+    }
+
     private static BillingOutcome<T> Refused<T>(ProjectScope.Gate gate) =>
         gate == ProjectScope.Gate.Denied ? new BillingOutcome<T>.Forbidden() : new BillingOutcome<T>.Missing();
 

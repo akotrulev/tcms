@@ -2,7 +2,7 @@
 # be-dotnet — orientation cache
 
 **Last verified:** 2026-12-19
-**Baseline commit:** `bedd3559` (merge of 029) + 030 B1, Q1–Q3, B2 (`37cc3e4a`), B3 (`fdc8c19a`), B4 (`1e0dcfc6`), B5 (`933b03a3`), B6 (`eeb8feec`), B7 (`f2330e0b`), B8 (`d7859b1c`) B9 (`85d4eca0`) and G1 (`f3a08ff4`; no code change), merged as `c6ae2ca9`, + 031 B1–Q3 (`bb04c626`), B2 (`6bc53613`), B3 (`e1efc752`), B4 (`7d4bf8fd`), B5 (`495945e1`), B6 (`246a0c5c`), B7 (`8dfbec6b`) and G1 (queue-committed after it; no `src/` change), merged as `b026a6d0`, + 032 B1–Q2 (`21d0123f`), B2 (`baeccd45`), B3 (`02bfcdd5`), B4 (`061ac20f`) and B5 (queue-committed after it). Plans 025–031 are filed under `docs/plans/implemented/`.
+**Baseline commit:** `bedd3559` (merge of 029) + 030 B1, Q1–Q3, B2 (`37cc3e4a`), B3 (`fdc8c19a`), B4 (`1e0dcfc6`), B5 (`933b03a3`), B6 (`eeb8feec`), B7 (`f2330e0b`), B8 (`d7859b1c`) B9 (`85d4eca0`) and G1 (`f3a08ff4`; no code change), merged as `c6ae2ca9`, + 031 B1–Q3 (`bb04c626`), B2 (`6bc53613`), B3 (`e1efc752`), B4 (`7d4bf8fd`), B5 (`495945e1`), B6 (`246a0c5c`), B7 (`8dfbec6b`) and G1 (queue-committed after it; no `src/` change), merged as `b026a6d0`, + 032 B1–Q2 (`21d0123f`), B2 (`baeccd45`), B3 (`02bfcdd5`), B4 (`061ac20f`), B5 (`9f018410`) and B6 (queue-committed after it). Plans 025–031 are filed under `docs/plans/implemented/`.
 **Fingerprints (sha256, first 12):** `backend-dotnet/global.json` d0f5d4db736c ·
 `backend-dotnet/Directory.Build.props` dcd495929003 · `backend-dotnet/Directory.Packages.props` cca94558cdf8
 
@@ -472,7 +472,16 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   `BillingResults`; `db.LockUntilCommitAsync` (`BillingLocks`, D20). A unit host substitutes `IProjectAccess`,
   `IPeopleDirectory`, `IClientDirectory` and `IRoleAssignmentRepository`. Every grant a person holds, for pricing:
   `IRoleAssignmentRepository.ProjectRolesHeldByAsync` → `HeldProjectRole` (`Tcms.Identity`). Span
-  `billing.budget.burn`. 7 operations left on the stub table: invoices and the two summaries (B6).
+  `billing.budget.burn`.
+- Plan 032 B6, same module: `MapInvoiceEndpoints()` / `MapBillingSummaryEndpoints()` / `MapClientBillingEndpoints()`;
+  `InvoiceService` (gates, draft, issue with one retry, discard), `InvoiceReader` (draft computed on read, issued read
+  from its rows), `BillingSummaryService`, `ClientBillingService`; pure `InvoiceLines`, `InvoiceNumbers`,
+  `DraftableTotals`, `ClientBillingRows`, `BillingWindows`; `BudgetService.ViewsForAsync` (ungated). Spans
+  `billing.invoice.draft` / `.issue`, counter `tcms.billing.invoices.issued`. No operation is left on the stub table.
+- A scaffolded `HasDefaultValue(x)` makes EF omit the CLR default from the insert (0 stored as x). Where 0 or `false`
+  is a legal value, add `ValueGeneratedNever()` in a hand-written `<Entity>ValuesConfiguration` (032 D24); the shape
+  in modules outside 032 is unchecked.
+- `invoice_line` rows of one issue share `created_at`; read them `created_at, id` (032 D23).
 - A number in a refusal sentence is written as a literal: interpolating a `decimal` follows the machine's culture.
 - A `TestCase` mutation run with a constant `false` condition needs `-p:TreatWarningsAsErrors=false` (CS0162).
 - Java parity without touching the dev data: `COMPOSE_PROJECT_NAME=tcms-<task> docker compose up -d --build --wait`
@@ -675,6 +684,7 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   `host.Time` a minute at a time and waiting on a real `PeriodicTimer`; `OutboxFlow.CoalesceAsync` records the event.
 
 ## Session log
+- 2026-12-19 · BUILD (032 B6) · invoices and the two billing summaries (7 ops); 0 stubbed; 137 billing unit, 116 `.Billing.` integration, 132 BothBackends on Java; 90.6% branches.
 - 2026-12-19 · BUILD (032 B5) · rate cards, pricing, budgets and burn, expenses (12 ops), the billing boundary rule; 7 stubbed; 96 billing unit, 85 BothBackends on Java; 91.5% branches.
 - 2026-12-19 · BUILD (032 B4) · staffing profiles, skills, absences, capacity, allocations (15 ops); 19 stubbed; 90 `.Staffing.` integration, 81 staffing unit, 81 BothBackends on Java; 92.9% branches.
 - 2026-12-19 · BUILD (032 B3) · timesheets, entries, approval, rollups (12 ops); 34 stubbed; 69 `.Time.` integration, 94 time unit, 63 BothBackends on Java; 89.1% branches.

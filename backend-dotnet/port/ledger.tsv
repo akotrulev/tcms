@@ -143,10 +143,10 @@ com.tcms.billing.ApprovedTimeFacts	billing	ported	Tcms.Billing.ApprovedTimeFacts
 com.tcms.billing.ApprovedTimeFacts.ApprovedEntry	billing	ported	Tcms.Billing.ApprovedEntry	(032 B5)
 com.tcms.billing.ApprovedTimeFacts.PersonHours	billing	ported	Tcms.Billing.PersonHours	(032 B5)
 com.tcms.billing.BillingResponses	billing	ported	Tcms.Billing.BillingResults	(032 B5)
-com.tcms.billing.BillingSummaryController	billing	pending		
-com.tcms.billing.BillingSummaryService	billing	pending		
-com.tcms.billing.BillingSummaryService.Draftable	billing	pending		
-com.tcms.billing.BillingSummaryView	billing	pending		
+com.tcms.billing.BillingSummaryController	billing	ported	Tcms.Billing.BillingSummaryEndpoints	(032 B6)
+com.tcms.billing.BillingSummaryService	billing	ported	Tcms.Billing.BillingSummaryService	(032 B6) the year and month windows are BillingWindows
+com.tcms.billing.BillingSummaryService.Draftable	billing	ported	Tcms.Billing.DraftableTotals	(032 B6)
+com.tcms.billing.BillingSummaryView	billing	generated	Tcms.Http.Contract.BillingSummary	
 com.tcms.billing.Budget	billing	scaffolded	Tcms.Billing.Persistence.Budget	
 com.tcms.billing.BudgetBasis	billing	generated	Tcms.Http.Contract.BudgetBasis	
 com.tcms.billing.BudgetBurnView	billing	generated	Tcms.Http.Contract.BudgetBurn	
@@ -156,15 +156,15 @@ com.tcms.billing.BudgetRepository	billing	dropped		(032 B5) its queries are LINQ
 com.tcms.billing.BudgetService	billing	ported	Tcms.Billing.BudgetService	(032 B5) Burn holds the percentage
 com.tcms.billing.BudgetView	billing	generated	Tcms.Http.Contract.Budget	
 com.tcms.billing.BudgetWriteRequest	billing	ported	Tcms.Billing.BudgetBody	(032 B5)
-com.tcms.billing.ClientBillingController	billing	pending		
-com.tcms.billing.ClientBillingRowView	billing	pending		
-com.tcms.billing.ClientBillingService	billing	pending		
-com.tcms.billing.ClientBillingService.Cell	billing	pending		
-com.tcms.billing.ClientBillingSummaryView	billing	pending		
+com.tcms.billing.ClientBillingController	billing	ported	Tcms.Billing.ClientBillingEndpoints	(032 B6)
+com.tcms.billing.ClientBillingRowView	billing	generated	Tcms.Http.Contract.ClientBillingRow	
+com.tcms.billing.ClientBillingService	billing	ported	Tcms.Billing.ClientBillingService	(032 B6) the rows are ClientBillingRows
+com.tcms.billing.ClientBillingService.Cell	billing	dropped		(032 B6) a GroupBy key in ClientBillingRows
+com.tcms.billing.ClientBillingSummaryView	billing	generated	Tcms.Http.Contract.ClientBillingSummary	
 com.tcms.billing.EntryLabels	billing	ported	Tcms.Billing.EntryLabels	(032 B5)
 com.tcms.billing.EntryLabels.Labels	billing	ported	Tcms.Billing.Labels	(032 B5)
-com.tcms.billing.ExcludedHoursView	billing	pending		
-com.tcms.billing.ExcludedReason	billing	pending		
+com.tcms.billing.ExcludedHoursView	billing	generated	Tcms.Http.Contract.ExcludedHours	
+com.tcms.billing.ExcludedReason	billing	generated	Tcms.Http.Contract.ExcludedHoursReason	
 com.tcms.billing.Expense	billing	scaffolded	Tcms.Billing.Persistence.Expense	
 com.tcms.billing.ExpenseController	billing	ported	Tcms.Billing.ExpenseEndpoints	(032 B5)
 com.tcms.billing.ExpenseRepository	billing	dropped		(032 B5) its queries are LINQ in ExpenseService
@@ -172,23 +172,23 @@ com.tcms.billing.ExpenseService	billing	ported	Tcms.Billing.ExpenseService	(032 
 com.tcms.billing.ExpenseView	billing	generated	Tcms.Http.Contract.Expense	
 com.tcms.billing.ExpenseWriteRequest	billing	ported	Tcms.Billing.ExpenseBody	(032 B5)
 com.tcms.billing.Invoice	billing	scaffolded	Tcms.Billing.Persistence.Invoice	
-com.tcms.billing.InvoiceController	billing	pending		
-com.tcms.billing.InvoiceDetailView	billing	pending		
+com.tcms.billing.InvoiceController	billing	ported	Tcms.Billing.InvoiceEndpoints	(032 B6)
+com.tcms.billing.InvoiceDetailView	billing	generated	Tcms.Http.Contract.InvoiceDetail	
 com.tcms.billing.InvoiceDraftInput	billing	generated	Tcms.Http.Contract.InvoiceDraftInput	
-com.tcms.billing.InvoiceEntryView	billing	pending		
+com.tcms.billing.InvoiceEntryView	billing	generated	Tcms.Http.Contract.InvoiceEntry	
 com.tcms.billing.InvoiceLine	billing	scaffolded	Tcms.Billing.Persistence.InvoiceLine	
 com.tcms.billing.InvoiceLineEntry	billing	scaffolded	Tcms.Billing.Persistence.InvoiceLineEntry	
-com.tcms.billing.InvoiceLineEntryRepository	billing	pending		
-com.tcms.billing.InvoiceLineRepository	billing	pending		
-com.tcms.billing.InvoiceLineView	billing	pending		
-com.tcms.billing.InvoiceNumbers	billing	pending		
-com.tcms.billing.InvoiceRepository	billing	pending		
-com.tcms.billing.InvoiceService	billing	pending		
-com.tcms.billing.InvoiceService.LineKey	billing	pending		
-com.tcms.billing.InvoiceService.ComposedLine	billing	pending		
-com.tcms.billing.InvoiceService.Composition	billing	pending		
-com.tcms.billing.InvoiceStatus	billing	pending		
-com.tcms.billing.InvoiceView	billing	pending		
+com.tcms.billing.InvoiceLineEntryRepository	billing	dropped		(032 B6) its queries are LINQ in InvoiceReader
+com.tcms.billing.InvoiceLineRepository	billing	dropped		(032 B6) its queries are LINQ in InvoiceReader and ClientBillingService
+com.tcms.billing.InvoiceLineView	billing	generated	Tcms.Http.Contract.InvoiceLine	
+com.tcms.billing.InvoiceNumbers	billing	ported	Tcms.Billing.InvoiceNumbers	(032 B6) the sequence is read in InvoiceService
+com.tcms.billing.InvoiceRepository	billing	dropped		(032 B6) its queries are LINQ in InvoiceService, ClientBillingService and BillingSummaryService
+com.tcms.billing.InvoiceService	billing	ported	Tcms.Billing.InvoiceService	(032 B6) the composed reads are InvoiceReader
+com.tcms.billing.InvoiceService.LineKey	billing	ported	Tcms.Billing.LineKey	(032 B6)
+com.tcms.billing.InvoiceService.ComposedLine	billing	ported	Tcms.Billing.ComposedLine	(032 B6)
+com.tcms.billing.InvoiceService.Composition	billing	ported	Tcms.Billing.DraftPricing	(032 B6)
+com.tcms.billing.InvoiceStatus	billing	generated	Tcms.Http.Contract.InvoiceStatus	
+com.tcms.billing.InvoiceView	billing	generated	Tcms.Http.Contract.Invoice	
 com.tcms.billing.IssueSubjectFacts	billing	ported	Tcms.Billing.IssueSubjectFacts	(032 B5)
 com.tcms.billing.IssueSubjectFacts.Subject	billing	ported	Tcms.Billing.IssueSubject	(032 B5)
 com.tcms.billing.Money	billing	generated	Tcms.Http.Contract.Money	

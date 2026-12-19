@@ -71,6 +71,19 @@ public sealed class ProfileAndAbsenceTests : BothBackendsTest
         });
     }
 
+    [Test]
+    public async Task Should_StoreZeroHours_When_AFirstProfileContractsNone()
+    {
+        var response = await PutProfileAsync(developerId, """{"weeklyHours":0}""");
+
+        var person = await manager.PersonAsync(developerId, Mon, Fri, Cancellation);
+        Assert.Multiple(() =>
+        {
+            Assert.That(ApiClient.Deserialize<PersonProfile>(response).WeeklyHours, Is.Zero, response.Content);
+            Assert.That(person.CapacityHours, Is.Zero);
+        });
+    }
+
     [TestCase("""{"weeklyHours":-1}""", "Contracted hours run from 0 to 80 a week.")]
     [TestCase("""{"weeklyHours":80.5}""", "Contracted hours run from 0 to 80 a week.")]
     [TestCase(

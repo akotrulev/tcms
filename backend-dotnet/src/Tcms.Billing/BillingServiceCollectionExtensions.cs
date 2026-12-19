@@ -22,6 +22,10 @@ public static class BillingServiceCollectionExtensions
         services.AddScoped<RateCardService>();
         services.AddScoped<BudgetService>();
         services.AddScoped<ExpenseService>();
+        services.AddScoped<InvoiceReader>();
+        services.AddScoped<InvoiceService>();
+        services.AddScoped<BillingSummaryService>();
+        services.AddScoped<ClientBillingService>();
         return services;
     }
 }
