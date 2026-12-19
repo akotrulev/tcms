@@ -8,11 +8,12 @@ through a queued report job. It saves report definitions and serves the three de
 time, cumulative flow). Every one of the 12 operations the module owns is ported, and none is left on the `501`
 stub.
 
-**Status:** B1 and Q1 landed (2026-12-19): `src/Tcms.Reporting` with its 3 scaffolded tables and the refresh and
-read interfaces as stubs, `tests/Tcms.Reporting.UnitTests`, and the six fact-log, rollup and sibling-read classes, red
-on `"B2"` except four fixture controls (D15). No `Awaits-031` category is left (D14). Next: Q2, then every task one
-after another. No behaviour is built. Built and unverified: the .NET image was not rebuilt with the new project, and
-Q1's assertions have not run past the stubs. 030's facts are applied (D9–D13). The Java backend at `1564e33d` and its
+**Status:** B1, Q1 and Q2 landed (2026-12-19): `src/Tcms.Reporting` with its 3 scaffolded tables, the refresh, read
+and computation interfaces as stubs, the `ReportModel` records, `tests/Tcms.Reporting.UnitTests`, the six fact-log,
+rollup and sibling-read classes (red on `"B2"` except four fixture controls, D15) and the six report-computation classes
+(97 tests, red on `"B2"` and, for one, `"B3"`). No `Awaits-031` category is left (D14). Next: Q3, then every task one
+after another. No behaviour is built. Built and unverified: the .NET image was not rebuilt with the new project, and no
+`Q1` or `Q2` assertion has run past the stubs. 030's facts are applied (D9–D13). The Java backend at `1564e33d` and its
 tests are the specification. No task here edits it.
 
 **Mode:** EXISTING — the Java backend is the behaviour authority (025 §2).
@@ -357,6 +358,14 @@ so they are ported as they are and pass now; making them call a stub would tie a
 Two tests are added: `Should_Refuse_When_TheScopeIsTheInstance` in the fact and suite-summary classes, for §5's
 explicit refusal of an instance scope.
 
+**D16 — Two points of the computation seam that B3 and B4 must meet (Q2, 2026-12-19).** (a) A bad parameter. Reading 1:
+the Java throws `IllegalArgumentException`, and D2 names only the members. Reading 2, **chosen**: `ReportParameters` and
+the three computations throw `ArgumentException` (or a subclass) carrying the Java's sentence; the tests use
+`Assert.CatchAsync<ArgumentException>`, and B7 maps it where the Java maps its own. (b) The severity ladder. Reading 1:
+D2 declares `IReportComputation`'s two members. Reading 2, **chosen**: `IAggregateExecutionReport` also has
+`IReadOnlyList<StatusKind> WorstFirst`, the Java's package-visible `WORST_FIRST`, because `theLadderNamesEveryKind` reads
+it.
+
 ## Open questions
 
 None.
@@ -477,6 +486,21 @@ runs 6k, churn ×1.2
   throw `NotImplementedException("B3")`.
 - Ledger: each Java test class → `ported`.
 - **Not in Q2:** making any test green (B3, B4).
+- **As built (2026-12-19):** `tests/Tcms.IntegrationTests/Reporting/` holds `AggregateSelectionTests` (18),
+  `AggregateVariabilityTests` (20), `AggregateVersionDivergenceTests` (13), `AggregateExecutionCrossCheckTests` (8: the
+  agreement test runs once per policy), `CoverageMatrixReportTests` (18) and `RunSummaryReportTests` (20), every Java
+  method mapped, nested fixtures with the Java names. `src/Tcms.Reporting` declares `IReportComputation`,
+  `IAggregateExecutionReport` (plus `WorstFirst`, D16), `IRunSummaryReport`, `ICoverageMatrixReport`, `ReportModel`,
+  `ReportParameters` and three `Pending/Pending*Report` classes, `TryAddScoped` in `AddTcmsReporting()`. Refusals are
+  asserted as `ArgumentException` with the Java's message fragment (D16). Harness: `ReportComputationFlow`,
+  `ReportModelReader`, `PlanStandingFlow`, one `*Seeder`/`*World` per class, `BlockRow`, five methods in
+  `Seed.Reporting.cs`, `ResultRow.ExecutedBy`. Gate: build with 0 warnings, format clean; the six classes 97 = 96 red on
+  `NotImplementedException: B2`, 1 on `B3` (the severity ladder), none green; Q1's filters 75 = 71 red, 4 green;
+  `RollupAgreement` 10 red, 2 green; 025 filter 188/188; also architecture 52/52, reporting unit 5/5, `check.py` ok
+  (29 rows `ported`). No coverage figure: the gate names none and every new path ends in a stub. **Unverified:** no
+  assertion past the refresh has run. The six seeders were compared with the Java fixtures by reading; the writes the
+  tests make after their refresh, and `IPlanStatistics` over the cross-check seed (`LATEST` 3 passed, 1 failed,
+  1 blocked; `ALL` 4, 2, 2), were run once by a temporary test, then deleted.
 
 ### Q3 — Report jobs, saved definitions and analytics, proven against Java
 
@@ -814,58 +838,9 @@ What runs together: nothing. Every task shares one solution and one build tree, 
 | B7 | `be` | `be-dotnet` | B6 | — | ~140k |
 | G1 | `be` | `be-dotnet` | B7 | — | ~115k |
 
-B1 and Q1 have landed (2026-12-19); every prompt below is live.
+B1, Q1 and Q2 have landed (2026-12-19); every prompt below is live.
 
 ---
-
-### Q2 — The three report computations (qa-api-dotnet, qa)
-
-````
-Depends on: Q1
-Agent: qa-api-dotnet · Stack: qa
-
-You are `qa-api-dotnet`. Task Q2 of docs/plans/031-dotnet-port-reporting.md: port the aggregate, run-summary and
-coverage-matrix tests as DotnetOnly tests over the computation seam you declare.
-
-Read, in this order:
-1. CLAUDE.md, then docs/agent-context/qa-api-dotnet.md.
-2. The plan: §3 (the classified tests, the ports table), §5, D2, D7, task Q2, and "Close-out — every task". Q1's As
-   built (the seeds and interfaces it added).
-3. The Java shapes you declare: backend/src/main/java/com/tcms/reporting/ReportModel, ReportParameters,
-   ReportComputation (member names and signatures only).
-4. The Java classes, one at a time as you port each: backend/src/test/java/com/tcms/reporting/AggregateSelectionTest,
-   AggregateVariabilityTest, AggregateVersionDivergenceTest, AggregateExecutionCrossCheckTest,
-   CoverageMatrixReportTest, RunSummaryReportTest.
-
-Deliverable: the six classes' intent in tests/Tcms.IntegrationTests/Reporting/, DotnetOnly, each citing its Java
-class. Declared in src/Tcms.Reporting: IReportComputation (Type, ComputeAsync(projectId, parameters, ct) →
-ReportModel); IAggregateExecutionReport (PendingAggregateExecutionReport → NotImplementedException("B3")),
-IRunSummaryReport and ICoverageMatrixReport (Pending* → NotImplementedException("B4")); the ReportModel record family
-(Section, Table, Entry, Series, Point) with the Java member names, data only; ReportParameters with Parse and None
-whose bodies throw NotImplementedException("B3"). Every test is red on NotImplementedException and nothing else (the
-Arrange step's fact refresh, "B2", is the right reason too). Ledger: each → `ported`.
-
-Traps:
-- Counts, percentages and orderings are the Java test's literals for its staged results; never a formula.
-- AggregateExecutionCrossCheckTests compares the report with 028's IPlanStatistics: the test project may reference
-  Tcms.Execution; src/Tcms.Reporting may not (D7).
-- ReportModel carries no logic; the refusals ReportRenderingTest pins ("the model refuses what a renderer cannot
-  draw") are B6's, not yours.
-- Reuse Q1's harness: ReportingSeeder (ReportingProject), Seed.Reporting.cs (ResultAsync(ResultRow)),
-  ReportingRefreshFlow(App).FactsAsync(companyId, ct) for the Arrange refresh (one company scope, no transaction),
-  ReportingReadFlow for a read inside a company transaction. Q1's filters count 75: 71 red, 4 green (D15).
-
-Gate (own tests): in backend-dotnet/: `dotnet build Tcms.slnx`; `dotnet test tests/Tcms.IntegrationTests --filter
-"FullyQualifiedName~AggregateSelection|FullyQualifiedName~AggregateVariability|FullyQualifiedName~AggregateVersionDivergence|FullyQualifiedName~AggregateExecutionCrossCheck|FullyQualifiedName~CoverageMatrixReport|FullyQualifiedName~RunSummaryReport"`
-(red for the right reason — classify from the TRX); Q1's filters (unchanged counts); `dotnet test
-tests/Tcms.IntegrationTests --filter "FullyQualifiedName~Tenancy|FullyQualifiedName~Schema|FullyQualifiedName~Ops"`
-(green). Do not run the unfiltered suite.
-
-Not in Q2: making any test green (B3, B4).
-
-Commit: `test(dotnet): report computation tests (031 Q2)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### Q3 — Report jobs, saved definitions and analytics, proven against Java (qa-api-dotnet, qa)
 
@@ -1029,7 +1004,12 @@ Traps:
 - AggregationPolicy is reporting's own; never reference Tcms.Execution (D7).
 - ReportingServices.Build() (unit tests) validates on build: a new service that takes a foundation port
   (IPeopleDirectory, IProjectAccess, IReportStore) needs a substitute there.
-- ReportParameters' refusal sentences are shared by every bad request ("one wording"): keep the Java's text.
+- ReportParameters' refusal sentences are shared by every bad request ("one wording"): keep the Java's text, and
+  throw ArgumentException or a subclass (D16).
+- Q2's IAggregateExecutionReport also has WorstFirst (the Java WORST_FIRST, D16). ReportModel and ReportParameters are
+  declared: fill the ReportParameters bodies, keep the member names.
+- The tests resolve the report by its own interface (Harness/ReportComputationFlow), one company transaction per call:
+  register the class under IAggregateExecutionReport as well as IReportComputation, the same scoped instance.
 - The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the
   gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
   wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
@@ -1075,6 +1055,9 @@ Traps:
   verbatim with their file:line. Tester names come through 026's IPeopleDirectory, as the Java's PeopleDirectory.
 - CoverageMatrixReport reads the documentation side through B2's DocumentationSource, never a Tcms.Documentation
   reference (D7).
+- An unknown, deleted or foreign run or page, and a missing runId or docPageId, throw ArgumentException with the Java's
+  sentence (D16). The tests resolve each report by its own interface (Harness/ReportComputationFlow): register each
+  class under it as well as under IReportComputation, the same scoped instance.
 - ReportingServices.Build() (unit tests) validates on build: a new service that takes a foundation port
   (IPeopleDirectory, IProjectAccess, IReportStore) needs a substitute there.
 - The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the

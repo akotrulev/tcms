@@ -1,15 +1,15 @@
 <!-- orientation-cache v1 -->
 # qa-api-dotnet — orientation cache
 
-**Last verified:** 2026-12-19 (031 Q1)
-**Baseline commit:** `d154ddd6` (031 B1; 031 Q1's work sits uncommitted on top; the queue commits it)
+**Last verified:** 2026-12-19 (031 Q2)
+**Baseline commit:** `82b060ac` (031 Q1; 031 Q2's work sits uncommitted on top; the queue commits it)
 **Fingerprints (sha256, first 12):** `backend-dotnet/global.json` d0f5d4db736c ·
 `backend-dotnet/Directory.Build.props` dcd495929003 · `backend-dotnet/Directory.Packages.props` cca94558cdf8 (src packages only since 026; the test lane above is unchanged) ·
 `backend-dotnet/tests/Tcms.IntegrationTests/Tcms.IntegrationTests.csproj` 96a729c2ca42 (030 Q1 links `src/**/*.cs` under `repo/`)
 
 Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-dotnet-backend-foundation.md`
 (§5, D10, D17, D30–D35, Q1's and Q2's As built) and `docs/plans/implemented/026-dotnet-port-identity-and-access.md` (D12–D17,
-Q1–Q3's As built) and `docs/plans/implemented/027-dotnet-port-test-repository.md` (Q1–Q7's As built, D13–D22) and `docs/plans/implemented/028-dotnet-port-execution.md` (B1's, Q1's–Q5's As built) and `docs/plans/029-dotnet-port-documentation-and-integrations.md` (D9–D21, B1's and Q1–Q3's As built) and `docs/plans/030-dotnet-port-tracker-and-work.md` (D9–D20, B1's, Q1's–Q3's As built) and `docs/plans/031-dotnet-port-reporting.md` (D9–D15, B1's and Q1's As built) outrank it. `backend/` is the Java backend — read it, never edit it.
+Q1–Q3's As built) and `docs/plans/implemented/027-dotnet-port-test-repository.md` (Q1–Q7's As built, D13–D22) and `docs/plans/implemented/028-dotnet-port-execution.md` (B1's, Q1's–Q5's As built) and `docs/plans/029-dotnet-port-documentation-and-integrations.md` (D9–D21, B1's and Q1–Q3's As built) and `docs/plans/030-dotnet-port-tracker-and-work.md` (D9–D20, B1's, Q1's–Q3's As built) and `docs/plans/031-dotnet-port-reporting.md` (D9–D16, B1's, Q1's and Q2's As built) outrank it. `backend/` is the Java backend — read it, never edit it.
 
 ## Version lane
 - `net10.0`, SDK 10.0.405 (`backend-dotnet/global.json`); central package management, warnings are errors,
@@ -118,6 +118,9 @@ Q1–Q3's As built) and `docs/plans/implemented/027-dotnet-port-test-repository.
 - 031 Q1's reporting: `… --filter "FullyQualifiedName~ExecutionFactRefresh|FullyQualifiedName~FailingRepeatedly|FullyQualifiedName~FlakeScore|FullyQualifiedName~PlanSnapshotRefresh|FullyQualifiedName~SuiteRunSummaryRefresh|FullyQualifiedName~SiblingProjectReads"`
   — 75, DotnetOnly, ~1 s: 71 red (`NotImplementedException: B2`) until B2, 4 fixture controls green. `~RollupAgreement`: 12 =
   10 red (`"031"`), 2 green. Green after B2.
+- 031 Q2's computations: `… --filter "FullyQualifiedName~AggregateSelection|FullyQualifiedName~AggregateVariability|FullyQualifiedName~AggregateVersionDivergence|FullyQualifiedName~AggregateExecutionCrossCheck|FullyQualifiedName~CoverageMatrixReport|FullyQualifiedName~RunSummaryReport"`
+  — 97, DotnetOnly, ~1 s: 96 red (`NotImplementedException: B2`, the Arrange refresh), 1 red (`B3`, the severity ladder).
+  Aggregate (59) green after B3, run summary and coverage (38) after B4.
 
 ## Seams (tests/Tcms.IntegrationTests)
 - `SuiteSetup` (`[SetUpFixture]`, assembly `Parallelizable(Fixtures)`) → `IntegrationSuite`: `Target`,
@@ -428,3 +431,11 @@ Q1–Q3's As built) and `docs/plans/implemented/027-dotnet-port-test-repository.
   `ReportingProbe` (owner, company set: fact, flake, suite summary, plan snapshot rows), `ReportingRefreshFlow(App)`
   (one company scope, no transaction; unset and instance variants), `ReportingReadFlow` (reads inside a transaction).
   `TcmsAppFactory` sets `Tcms:Reporting:Enabled=false`.
+- 031 Q2 computation seams: src `IReportComputation` (+ `IAggregateExecutionReport.WorstFirst`, `IRunSummaryReport`,
+  `ICoverageMatrixReport`), `ReportModel`, `ReportParameters`, `Pending/*Report` (`"B3"`/`"B4"`). `ReportComputationFlow(App,
+  reportingProject, ct)` (one company transaction per call), `ReportModelReader` (extensions: `Value`, `RowsOf`,
+  `NarrativeOf`, `TableOf`, `CountsByLabel`; a missing section fails), `PlanStandingFlow` (`IPlanStatistics` as a user),
+  `Seed.Reporting.cs` + `RunSourceAsync`, `PageStandingAsync`, `DocBlockAsync(BlockRow)`, `ClassificationValueRetiredAsync`,
+  `FactExecutorReplacedAsync`; `ResultRow.ExecutedBy`.
+- `Seed.UserAsync` is an invited account and holds no permission anywhere: a service-level caller that must pass a project
+  gate is `LabelledAccountAsync` + `MembershipAsync(…, MembershipState.Active)` + `ProjectGrantAsync`.

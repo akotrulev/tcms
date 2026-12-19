@@ -2586,29 +2586,29 @@ com.tcms.provisioning.OperatorCommandsTest	provisioning	ported	Tcms.Server.UnitT
 com.tcms.provisioning.OperatorCommandsTest.Recognises	provisioning	ported	Tcms.Server.UnitTests.OperatorVerbsTests	nested group, same class (026 B9)
 com.tcms.provisioning.OperatorCommandsTest.LeavesServerStarts	provisioning	ported	Tcms.Server.UnitTests.OperatorVerbsTests	nested group, same class (026 B9)
 com.tcms.provisioning.ProvisionCompanyCommandTest	provisioning	ported	Tcms.Provisioning.UnitTests.ProvisionCompanyCommandTests	(026 B9)
-com.tcms.reporting.AggregateExecutionCrossCheckTest	reporting	pending		
-com.tcms.reporting.AggregateExecutionCrossCheckTest.Asymmetries	reporting	pending		
-com.tcms.reporting.AggregateSelectionTest	reporting	pending		
-com.tcms.reporting.AggregateSelectionTest.EmptyFacets	reporting	pending		
-com.tcms.reporting.AggregateSelectionTest.Facets	reporting	pending		
-com.tcms.reporting.AggregateSelectionTest.Configurations	reporting	pending		
-com.tcms.reporting.AggregateSelectionTest.Dates	reporting	pending		
-com.tcms.reporting.AggregateSelectionTest.Features	reporting	pending		
-com.tcms.reporting.AggregateSelectionTest.Verdicts	reporting	pending		
-com.tcms.reporting.AggregateVariabilityTest	reporting	pending		
-com.tcms.reporting.AggregateVariabilityTest.Quarantine	reporting	pending		
-com.tcms.reporting.AggregateVariabilityTest.Inconsistency	reporting	pending		
-com.tcms.reporting.AggregateVariabilityTest.Split	reporting	pending		
-com.tcms.reporting.AggregateVariabilityTest.Retries	reporting	pending		
-com.tcms.reporting.AggregateVersionDivergenceTest	reporting	pending		
-com.tcms.reporting.AggregateVersionDivergenceTest.Divergence	reporting	pending		
-com.tcms.reporting.AggregateVersionDivergenceTest.Counted	reporting	pending		
-com.tcms.reporting.CoverageMatrixReportTest	reporting	pending		
-com.tcms.reporting.CoverageMatrixReportTest.Statements	reporting	pending		
-com.tcms.reporting.CoverageMatrixReportTest.Coverage	reporting	pending		
-com.tcms.reporting.CoverageMatrixReportTest.Results	reporting	pending		
-com.tcms.reporting.CoverageMatrixReportTest.Spine	reporting	pending		
-com.tcms.reporting.CoverageMatrixReportTest.Absences	reporting	pending		
+com.tcms.reporting.AggregateExecutionCrossCheckTest	reporting	ported	Tcms.IntegrationTests.Reporting.AggregateExecutionCrossCheckTests	(031 Q2)
+com.tcms.reporting.AggregateExecutionCrossCheckTest.Asymmetries	reporting	ported	Tcms.IntegrationTests.Reporting.AggregateExecutionCrossCheckTests.Asymmetries	(031 Q2)
+com.tcms.reporting.AggregateSelectionTest	reporting	ported	Tcms.IntegrationTests.Reporting.AggregateSelectionTests	(031 Q2)
+com.tcms.reporting.AggregateSelectionTest.EmptyFacets	reporting	ported	Tcms.IntegrationTests.Reporting.AggregateSelectionTests.EmptyFacets	(031 Q2)
+com.tcms.reporting.AggregateSelectionTest.Facets	reporting	ported	Tcms.IntegrationTests.Reporting.AggregateSelectionTests.Facets	(031 Q2)
+com.tcms.reporting.AggregateSelectionTest.Configurations	reporting	ported	Tcms.IntegrationTests.Reporting.AggregateSelectionTests.Configurations	(031 Q2)
+com.tcms.reporting.AggregateSelectionTest.Dates	reporting	ported	Tcms.IntegrationTests.Reporting.AggregateSelectionTests.Dates	(031 Q2)
+com.tcms.reporting.AggregateSelectionTest.Features	reporting	ported	Tcms.IntegrationTests.Reporting.AggregateSelectionTests.Features	(031 Q2)
+com.tcms.reporting.AggregateSelectionTest.Verdicts	reporting	ported	Tcms.IntegrationTests.Reporting.AggregateSelectionTests.Verdicts	(031 Q2)
+com.tcms.reporting.AggregateVariabilityTest	reporting	ported	Tcms.IntegrationTests.Reporting.AggregateVariabilityTests	(031 Q2)
+com.tcms.reporting.AggregateVariabilityTest.Quarantine	reporting	ported	Tcms.IntegrationTests.Reporting.AggregateVariabilityTests.Quarantine	(031 Q2)
+com.tcms.reporting.AggregateVariabilityTest.Inconsistency	reporting	ported	Tcms.IntegrationTests.Reporting.AggregateVariabilityTests.Inconsistency	(031 Q2)
+com.tcms.reporting.AggregateVariabilityTest.Split	reporting	ported	Tcms.IntegrationTests.Reporting.AggregateVariabilityTests.Split	(031 Q2)
+com.tcms.reporting.AggregateVariabilityTest.Retries	reporting	ported	Tcms.IntegrationTests.Reporting.AggregateVariabilityTests.Retries	(031 Q2)
+com.tcms.reporting.AggregateVersionDivergenceTest	reporting	ported	Tcms.IntegrationTests.Reporting.AggregateVersionDivergenceTests	(031 Q2)
+com.tcms.reporting.AggregateVersionDivergenceTest.Divergence	reporting	ported	Tcms.IntegrationTests.Reporting.AggregateVersionDivergenceTests.Divergence	(031 Q2)
+com.tcms.reporting.AggregateVersionDivergenceTest.Counted	reporting	ported	Tcms.IntegrationTests.Reporting.AggregateVersionDivergenceTests.Counted	(031 Q2)
+com.tcms.reporting.CoverageMatrixReportTest	reporting	ported	Tcms.IntegrationTests.Reporting.CoverageMatrixReportTests	(031 Q2)
+com.tcms.reporting.CoverageMatrixReportTest.Statements	reporting	ported	Tcms.IntegrationTests.Reporting.CoverageMatrixReportTests.Statements	(031 Q2)
+com.tcms.reporting.CoverageMatrixReportTest.Coverage	reporting	ported	Tcms.IntegrationTests.Reporting.CoverageMatrixReportTests.Coverage	(031 Q2)
+com.tcms.reporting.CoverageMatrixReportTest.Results	reporting	ported	Tcms.IntegrationTests.Reporting.CoverageMatrixReportTests.Results	(031 Q2)
+com.tcms.reporting.CoverageMatrixReportTest.Spine	reporting	ported	Tcms.IntegrationTests.Reporting.CoverageMatrixReportTests.Spine	(031 Q2)
+com.tcms.reporting.CoverageMatrixReportTest.Absences	reporting	ported	Tcms.IntegrationTests.Reporting.CoverageMatrixReportTests.Absences	(031 Q2)
 com.tcms.reporting.ExecutionFactRefreshTest	reporting	ported	Tcms.IntegrationTests.Reporting.ExecutionFactRefreshTests	(031 Q1)
 com.tcms.reporting.ExecutionFactRefreshTest.WhatIsProjected	reporting	ported	Tcms.IntegrationTests.Reporting.ExecutionFactRefreshTests.WhatIsProjected	(031 Q1)
 com.tcms.reporting.ExecutionFactRefreshTest.Columns	reporting	ported	Tcms.IntegrationTests.Reporting.ExecutionFactRefreshTests.Columns	(031 Q1)
@@ -2652,12 +2652,12 @@ com.tcms.reporting.ReportRenderingTest.Html	reporting	pending
 com.tcms.reporting.ReportRenderingTest.Header	reporting	pending		
 com.tcms.reporting.ReportRenderingTest.Registries	reporting	pending		
 com.tcms.reporting.ReportRenderingTest.Parameters	reporting	pending		
-com.tcms.reporting.RunSummaryReportTest	reporting	pending		
-com.tcms.reporting.RunSummaryReportTest.Meaning	reporting	pending		
-com.tcms.reporting.RunSummaryReportTest.Quarantine	reporting	pending		
-com.tcms.reporting.RunSummaryReportTest.Testers	reporting	pending		
-com.tcms.reporting.RunSummaryReportTest.Suites	reporting	pending		
-com.tcms.reporting.RunSummaryReportTest.Absences	reporting	pending		
+com.tcms.reporting.RunSummaryReportTest	reporting	ported	Tcms.IntegrationTests.Reporting.RunSummaryReportTests	(031 Q2)
+com.tcms.reporting.RunSummaryReportTest.Meaning	reporting	ported	Tcms.IntegrationTests.Reporting.RunSummaryReportTests.Meaning	(031 Q2)
+com.tcms.reporting.RunSummaryReportTest.Quarantine	reporting	ported	Tcms.IntegrationTests.Reporting.RunSummaryReportTests.Quarantine	(031 Q2)
+com.tcms.reporting.RunSummaryReportTest.Testers	reporting	ported	Tcms.IntegrationTests.Reporting.RunSummaryReportTests.Testers	(031 Q2)
+com.tcms.reporting.RunSummaryReportTest.Suites	reporting	ported	Tcms.IntegrationTests.Reporting.RunSummaryReportTests.Suites	(031 Q2)
+com.tcms.reporting.RunSummaryReportTest.Absences	reporting	ported	Tcms.IntegrationTests.Reporting.RunSummaryReportTests.Absences	(031 Q2)
 com.tcms.reporting.SiblingProjectReadsTest	reporting	ported	Tcms.IntegrationTests.Reporting.SiblingProjectReadsTests	(031 Q1)
 com.tcms.reporting.SiblingProjectReadsTest.Reachability	reporting	ported	Tcms.IntegrationTests.Reporting.SiblingProjectReadsTests.Reachability	(031 Q1)
 com.tcms.reporting.SiblingProjectReadsTest.Labels	reporting	ported	Tcms.IntegrationTests.Reporting.SiblingProjectReadsTests.Labels	(031 Q1)

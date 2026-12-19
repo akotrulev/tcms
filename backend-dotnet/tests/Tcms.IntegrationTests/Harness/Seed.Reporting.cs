@@ -15,11 +15,11 @@ public sealed partial class Seed
             companyId,
             """
             INSERT INTO test_execution
-                (id, company_id, project_id, run_id, case_id, case_version_id, status_id, executed_at, duration_ms)
+                (id, company_id, project_id, run_id, case_id, case_version_id, status_id, executed_at, duration_ms, executed_by)
             VALUES (@id, @company, @project, @run, @case,
                     (SELECT v.id FROM test_case_version v WHERE v.case_id = @case AND v.version_no = @version),
                     (SELECT s.id FROM case_status s WHERE s.project_id = @project AND s.name = CAST(@status AS text)),
-                    CAST(@at AS timestamptz), CAST(@duration AS bigint))
+                    CAST(@at AS timestamptz), CAST(@duration AS bigint), CAST(@by AS uuid))
             """,
             cancellationToken,
             ("id", id),
@@ -30,7 +30,8 @@ public sealed partial class Seed
             ("version", row.VersionNo),
             ("status", (object?)row.Status ?? DBNull.Value),
             ("at", (object?)row.ExecutedAt?.ToUniversalTime() ?? DBNull.Value),
-            ("duration", (object?)row.DurationMs ?? DBNull.Value));
+            ("duration", (object?)row.DurationMs ?? DBNull.Value),
+            ("by", (object?)row.ExecutedBy ?? DBNull.Value));
         return id;
     }
 
@@ -160,4 +161,63 @@ public sealed partial class Seed
             ("title", row.Title));
         return id;
     }
+
+    /// <summary>Where the run's results came from (<c>MANUAL</c>, <c>INGESTED</c>).</summary>
+    public Task RunSourceAsync(Guid companyId, Guid runId, string source, CancellationToken cancellationToken) =>
+        InCompanyAsync(
+            companyId,
+            "UPDATE test_run SET source = @source WHERE id = @run",
+            cancellationToken,
+            ("source", source),
+            ("run", runId));
+
+    /// <summary>The page's lifecycle status and current version number.</summary>
+    public Task PageStandingAsync(Guid companyId, Guid pageId, string status, int versionNo, CancellationToken cancellationToken) =>
+        InCompanyAsync(
+            companyId,
+            "UPDATE doc_page SET status = @status, current_version_no = @version WHERE id = @page",
+            cancellationToken,
+            ("status", status),
+            ("version", versionNo),
+            ("page", pageId));
+
+    /// <summary>One block of a page, its content the <c>{"text", "level"}</c> shape.</summary>
+    public async Task<Guid> DocBlockAsync(Guid companyId, Guid pageId, BlockRow row, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(row);
+        var id = ids.NewId();
+        await InCompanyAsync(
+            companyId,
+            """
+            INSERT INTO doc_block (id, company_id, page_id, position, block_type, content)
+            VALUES (@id, @company, @page, @position, @type,
+                    jsonb_strip_nulls(jsonb_build_object('text', CAST(@text AS text), 'level', CAST(@level AS int))))
+            """,
+            cancellationToken,
+            ("id", id),
+            ("company", companyId),
+            ("page", pageId),
+            ("position", row.Position),
+            ("type", row.Type),
+            ("text", row.Text),
+            ("level", (object?)row.Level ?? DBNull.Value));
+        return id;
+    }
+
+    /// <summary>Retires a classification value, its links to cases untouched.</summary>
+    public Task ClassificationValueRetiredAsync(Guid companyId, Guid valueId, CancellationToken cancellationToken) =>
+        InCompanyAsync(
+            companyId,
+            "UPDATE classification_value SET deleted_at = now() WHERE id = @value",
+            cancellationToken,
+            ("value", valueId));
+
+    /// <summary>Rewrites who the fact log says executed the case: the log carries no foreign key, so any id is storable.</summary>
+    public Task FactExecutorReplacedAsync(Guid companyId, Guid caseId, Guid executedBy, CancellationToken cancellationToken) =>
+        InCompanyAsync(
+            companyId,
+            "UPDATE execution_fact SET executed_by = @by WHERE case_id = @case",
+            cancellationToken,
+            ("by", executedBy),
+            ("case", caseId));
 }

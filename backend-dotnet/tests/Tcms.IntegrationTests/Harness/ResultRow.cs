@@ -8,5 +8,8 @@ public sealed record ResultRow(Guid RunId, Guid CaseId, string? Status, DateTime
 {
     public long? DurationMs { get; init; }
 
+    /// <summary>Who recorded it; null for a result nobody typed.</summary>
+    public Guid? ExecutedBy { get; init; }
+
     public int VersionNo { get; init; } = 1;
 }
