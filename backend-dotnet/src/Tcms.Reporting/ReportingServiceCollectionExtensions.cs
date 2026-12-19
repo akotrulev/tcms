@@ -2,6 +2,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
+using Tcms.Reporting.Analytics;
 using Tcms.Reporting.Pending;
 using Tcms.Tenancy;
 
@@ -11,8 +12,8 @@ public static class ReportingServiceCollectionExtensions
 {
     /// <summary>
     /// Adds the Java <c>reporting</c> module: its three mappings on <c>TcmsDbContext</c>'s model, the fact-log and rollup
-    /// services with their scheduled job and results handler, the three report computations, their registry and header, and
-    /// the report job services, <c>Pending*</c> until plan 031 B7.
+    /// services with their scheduled job and results handler, the three report computations, their registry and header, the
+    /// saved definitions, the delivery analytics, and the report job services, <c>Pending*</c> until plan 031 B7.
     /// </summary>
     /// <param name="services">The host's services.</param>
     /// <param name="configuration">Read here for <c>Tcms:Reporting:Enabled</c> alone: off, neither the job nor the handler exists.</param>
@@ -42,6 +43,12 @@ public static class ReportingServiceCollectionExtensions
         services.TryAddScoped<ReportComputations>();
         services.TryAddScoped<ReportTypes>();
         services.TryAddScoped<ReportHeaders>();
+        services.TryAddScoped<ProjectScope>();
+        services.TryAddScoped<ReportDefinitionService>();
+        services.TryAddScoped<IDeliveryFacts, DeliveryFacts>();
+        services.TryAddScoped<BurnUpService>();
+        services.TryAddScoped<CycleTimeService>();
+        services.TryAddScoped<FlowService>();
         services.TryAddScoped<IReportJobService, PendingReportJobService>();
         services.TryAddScoped<IReportJobRunner, PendingReportJobRunner>();
         services.TryAddScoped<IReportReadService, PendingReportReadService>();

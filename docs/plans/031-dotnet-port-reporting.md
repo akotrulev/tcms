@@ -8,15 +8,15 @@ through a queued report job. It saves report definitions and serves the three de
 time, cumulative flow). Every one of the 12 operations the module owns is ported, and none is left on the `501`
 stub.
 
-**Status:** B1, Q1–Q3 and B2–B4 landed (2026-12-19). `src/Tcms.Reporting` keeps the fact log and the two rollups (B2) and
-computes all three report types behind the computation seam (B3, B4): `ReportComputations`, `ReportTypes`,
-`ReportParameters`, `ReportHeaders`. Q1's six classes, `RollupAgreementTests` (87/87) and Q2's six classes (97/97) pass
-on .NET. Next: B5, then every task one after another. Still stubbed: the report job services, with all 12 operations on
-`501` (`"B7"`). Built and unverified: the job
-has not run on its own timer, the dispatcher has not delivered to the handler, no committed test reaches
-`ReportHeaders.OfAsync` (B7's job is its first caller), no signal has been seen in the telemetry stack, and the .NET
-image was not rebuilt. 030's facts are applied (D9–D13). The Java backend at `1564e33d` and its tests are the
-specification. No task here edits it.
+**Status:** B1, Q1–Q3 and B2–B5 landed (2026-12-19). `src/Tcms.Reporting` keeps the fact log and the two rollups (B2),
+computes all three report types behind the computation seam (B3, B4), and serves saved definitions and the three
+delivery analytics (B5): 6 of the 12 operations are ported, 62 of 310 still stubbed. Q1's six classes,
+`RollupAgreementTests`, Q2's six classes, `AnalyticsIsolationTests` and the `ReportEndpointTests` `Definitions` fixture
+pass on .NET; `ReportingReadsAndNeverWritesTests` holds. Next: B6, then every task one after another. Still stubbed: the
+report job services, with their 6 operations on `501` (`"B7"`). Built and unverified: the job has not run on its own
+timer, the dispatcher has not delivered to the handler, no committed test reaches `ReportHeaders.OfAsync` (B7's job is
+its first caller), no signal has been seen in the telemetry stack, and the .NET image was not rebuilt. 030's facts are
+applied (D9–D13). The Java backend at `1564e33d` and its tests are the specification. No task here edits it.
 
 **Mode:** EXISTING — the Java backend is the behaviour authority (025 §2).
 
@@ -407,6 +407,15 @@ only a code change can make. (4) Reading 1: the Java's parsers. As built, `Repor
 or Java accepts and no client of this product sends: text after the closing brace, a UUID not written 8-4-4-4-12, and an
 instant with more than seven fraction digits. Each is a refusal with the Java's sentence, never a different number.
 
+**D22 — Where B5 is built differently from its block (B5, 2026-12-19).** (1) Reading 1: the Java's `compute` is an
+instance method its tests call on a service built with a null gate. Reading 2, **chosen**: `ComputeAsync` is static and
+takes the facts and the clock, so no .NET test builds a service around a `null!`. (2) Reading 1: task B5, the windows
+are integers. Reading 2, **chosen**: `days` and `weeks` bind as strings, because Spring reads an empty `?days=` as absent
+and an ASP.NET `int?` answers it `400`. A value that is not a number is a `400` naming the field, where Java's is the
+container's. (3) Reading 1: the B5 prompt, "Commit". Reading 2, **chosen**: the queue commits, so B5 ran no `git commit`.
+(4) Reading 1: D6, the Java's verb-then-table check. Reading 2, **chosen**: the .NET scan also matches across line
+breaks, `TRUNCATE TABLE`, `ONLY` and `public.`, which is stricter over the same two tables.
+
 ## Open questions
 
 None.
@@ -768,6 +777,20 @@ scripts/dotnet-port/check.py`. Do not run the unfiltered suite.
   wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
 - **Not in B5:** regenerating from a definition (`ReportEndpointTests` `Regenerating`, B7), which needs
   `generateReport`.
+- **As built (2026-12-19):** `src/Tcms.Reporting` gained `ProjectScope` (`GateAsync` → `Gate.Unreachable`/`Denied`/
+  `Allowed`), `ReportPermissions` (`View`, `MayNotView`), `ReportDefinitionService` over the sealed `DefinitionOutcome`
+  with `ReportDefinitionRules` (pure) and `ReportDefinitionBody`, `ReportDefinitionEndpoints`,
+  `Persistence/ReportDefinition.Behaviour.cs` (`Create`), and `Analytics/`: `IDeliveryFacts`, `DeliveryFacts` (four
+  statements, `DeliveryFacts.java:99`, `:118`, `:155`, `:185`), the four row records, `BurnUpService`,
+  `CycleTimeService`, `FlowService`, `AnalyticsEndpoints`, `AnalyticsRead<T>`, `AnalyticsTrace`. `TcmsApp` maps
+  `MapReportDefinitionEndpoints().MapAnalyticsEndpoints()`; `ContractRouteTableTests` prints `stubbed 62 of 310; ported
+  248`. `Tcms.ArchitectureTests/ReportingReadsAndNeverWritesTests` passes, and failed on a planted `UPDATE release`.
+  28 ledger rows moved; `check.py` is `ok`; 42 `reporting` rows are still `pending` (B6, B7). Differences: D22.
+  Gate: build and format clean; `Reporting.UnitTests` 180/180 (nine guarded behaviours broken on purpose turned 12
+  red); `ArchitectureTests` 70/70; `AnalyticsIsolation` + `Definitions` 25/25; B2–B4's filter 184/184;
+  `Server.UnitTests` 66/66; 89.6% branches (418/466) over the files B2–B5 touched, 100% on B5's classes.
+  Unverified: the three analytics spans are asserted by unit tests and have not been seen in the telemetry stack; the
+  .NET image was not rebuilt; no test runs the flow or burn-up SQL against a soft-deleted or non-story issue.
 
 ### B6 — The renderers: HTML, Markdown and JSON
 
@@ -940,74 +963,9 @@ What runs together: nothing. Every task shares one solution and one build tree, 
 | B7 | `be` | `be-dotnet` | B6 | — | ~140k |
 | G1 | `be` | `be-dotnet` | B7 | — | ~115k |
 
-B1, Q1, Q2, Q3, B2, B3 and B4 have landed (2026-12-19); every prompt below is live.
+B1, Q1, Q2, Q3, B2, B3, B4 and B5 have landed (2026-12-19); every prompt below is live.
 
 ---
-
-### B5 — Saved report definitions, the delivery analytics and the tracker-table rule (be-dotnet, be)
-
-````
-Depends on: B4
-Agent: be-dotnet · Stack: be
-
-You are `be-dotnet`. Task B5 of docs/plans/031-dotnet-port-reporting.md: saved report definitions, burn-up, cycle
-time and cumulative flow, and the architecture rule that reporting writes no tracker table.
-
-Read, in this order:
-1. CLAUDE.md, then docs/agent-context/be-dotnet.md ("Seams and conventions": endpoints).
-2. .claude/rules/be-dotnet/dotnet-api.md.
-3. The plan: §3 (operations, the ports table), §4 (B5's spans), §5, D6, D7, task B5, and "Close-out — every task".
-4. Q3's AnalyticsIsolationTests and the ReportEndpointTests Definitions fixture.
-5. backend-dotnet/port/queries.tsv rows for DeliveryFacts; backend-dotnet/src/Tcms.Documentation/ProjectScope.cs.
-6. The Java, as you port each: backend/src/main/java/com/tcms/reporting/ReportDefinitionService, ReportDefinition,
-   ReportDefinitionController, ReportDefinitionView; reporting/analytics/DeliveryFacts, BurnUpService,
-   CycleTimeService, FlowService, AnalyticsController, AnalyticsViews; the unit tests
-   reporting/analytics/BurnUpServiceTest, CycleTimeServiceTest, FlowServiceTest, AnalyticsFacts; and
-   backend/src/test/java/com/tcms/architecture/ReportingReadsAndNeverWritesTest.
-
-Deliverable: Q3's AnalyticsIsolationTests and the ReportEndpointTests Definitions fixture pass on .NET.
-listReportDefinitions, createReportDefinition, deleteReportDefinition (ReportDefinitionEndpoints), getBurnUp,
-getCycleTime, getCumulativeFlow (AnalyticsEndpoints) are ported and off the stub table. Tcms.Reporting.UnitTests ports
-the three analytics unit tests with AnalyticsFacts : IDeliveryFacts. Tcms.ArchitectureTests holds
-ReportingReadsAndNeverWritesTests (D6); its ledger row is `ported`. Spans reporting.analytics.burn_up,
-reporting.analytics.cycle_time, reporting.analytics.flow.
-
-Build:
-- IDeliveryFacts, with DeliveryFacts' four reads (#release, #releaseScope, #completedSince, #flowPopulation) as SQL
-  verbatim with their file:line. The answers are the generated contract models (Tcms.Http.Contract.BurnUpReport,
-  CycleTimeReport, CumulativeFlowReport and their records).
-- ReportingReadsAndNeverWritesTests: over backend-dotnet/src/Tcms.Reporting/**/*.cs, C# comments stripped: the corpus
-  is more than 20 files with DeliveryFacts.cs among them; no INSERT INTO / UPDATE / DELETE FROM / MERGE INTO /
-  TRUNCATE of issue_fact or release; only DeliveryFacts.cs names those tables. Find src/ the way ProjectGraph does.
-
-Traps:
-- The gate is reporting's own internal ProjectScope over IProjectAccess (D10), which you create shaped like
-  Tcms.Documentation's: GateAsync → Unreachable (bodiless 404), Denied (403), Allowed. Not RequirePermission, and
-  Tcms.Project's ProjectGate is internal. The Java's readGranted and writeGranted are the same two checks. A bare
-  `Project` collides with the namespace (`using ProjectEntity = Tcms.Project.Persistence.Project;`). Unit host:
-  ReportingServices.Build() needs an IProjectAccess substitute. A saved definition is its owner's: the list is the caller's, someone else's is 404, report:view is enough to save.
-- deleteReportDefinition leaves the jobs and artifacts it produced (ON DELETE SET NULL).
-- An unknown or missing report type is refused with B3's ReportTypes.Refusal(type) (null = usable), never a second copy
-  of the sentence.
-- The rule's scope is the two tracker tables only: reporting writes case_health and case_flake by design (D3, D6).
-- The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the
-  gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
-  wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
-
-Gate (own tests): from backend-dotnet/, `dotnet build Tcms.slnx`, `dotnet format Tcms.slnx --verify-no-changes`,
-`dotnet test tests/Tcms.Reporting.UnitTests`, `dotnet test tests/Tcms.ArchitectureTests`, `dotnet test
-tests/Tcms.IntegrationTests --filter
-"(FullyQualifiedName~AnalyticsIsolation|(FullyQualifiedName~ReportEndpoint&FullyQualifiedName~Definitions.))&TestCategory!~Awaits"`
-(green), `dotnet test tests/Tcms.IntegrationTests --filter
-"(FullyQualifiedName~RunSummaryReport|FullyQualifiedName~CoverageMatrixReport|FullyQualifiedName~Aggregate|FullyQualifiedName~ExecutionFactRefresh|FullyQualifiedName~FailingRepeatedly|FullyQualifiedName~FlakeScore|FullyQualifiedName~PlanSnapshotRefresh|FullyQualifiedName~SuiteRunSummaryRefresh|FullyQualifiedName~SiblingProjectReads|FullyQualifiedName~RollupAgreement)&TestCategory!~Awaits"`
-(green), the coverage floor over the files B2–B5 touched, from the repo root `uv run scripts/dotnet-port/check.py`.
-Do not run the unfiltered suite.
-
-Not in B5: regenerating from a definition (Regenerating fixture, B7).
-
-Commit: `feat(dotnet): report definitions and delivery analytics (031 B5)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### B6 — The renderers: HTML, Markdown and JSON (be-dotnet, be)
 
@@ -1114,8 +1072,11 @@ Traps:
   parameters, generatedAt, watermark, ct), called in the company's scope. No committed test reaches OfAsync yet.
 - A parameter refusal (ReportParameters' sentences) is the job's error; anything else is the Java's unexplained-failure
   message, never the exception text.
-- Gate through B5's ProjectScope (D10): report:export to request and to download, report:view for the other reads.
-  ReportingServices.Build() (unit tests) needs a substitute for IReportStore and every other foundation port.
+- Gate through B5's ProjectScope (D10): GateAsync(userId, projectId, permission, ct). report:export to request and to
+  download, report:view for the other reads; add the export key beside ReportPermissions.View. A saved definition is
+  read for regeneration by id, project and owner (ReportDefinitionService has no find-one method yet).
+  ReportingServices.Build() (unit tests) already substitutes IProjectAccess and IPeopleDirectory and needs one for
+  IReportStore and every other foundation port.
 - PDF, CSV and XLSX are a 400 at request time naming the renderer as not installed; capabilities lists what
   ReportRenderers holds, not the enum (D4).
 - IdempotencyKeyCapTests (028 D5) requires a MaxIdempotencyKey declaration in every src file that reads the header.

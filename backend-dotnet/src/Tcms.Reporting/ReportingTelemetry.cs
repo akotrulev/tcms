@@ -18,6 +18,15 @@ internal static class ReportingTelemetry
     /// <summary>One report's computation.</summary>
     public const string ComputeSpan = "reporting.compute";
 
+    /// <summary>One release's burn-up.</summary>
+    public const string BurnUpSpan = "reporting.analytics.burn_up";
+
+    /// <summary>One project's cycle-time bands.</summary>
+    public const string CycleTimeSpan = "reporting.analytics.cycle_time";
+
+    /// <summary>One project's cumulative flow.</summary>
+    public const string FlowSpan = "reporting.analytics.flow";
+
     public const string TableTag = "table";
 
     public const string ReportTypeTag = "report_type";

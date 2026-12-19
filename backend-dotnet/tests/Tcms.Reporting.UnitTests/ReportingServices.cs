@@ -13,8 +13,8 @@ namespace Tcms.Reporting.UnitTests;
 
 /// <summary>
 /// <see cref="ReportingServiceCollectionExtensions.AddTcmsReporting"/> as the host wires it: beside <c>AddTcmsTenancy()</c>
-/// and the <c>AddTcmsHttp()</c> seams it expects, over a connection string nothing opens. The people directory is
-/// <c>Tcms.Identity</c>'s in the host.
+/// and the <c>AddTcmsHttp()</c> seams it expects, over a connection string nothing opens. The people directory and the
+/// project access are <c>Tcms.Identity</c>'s in the host.
 /// </summary>
 internal static class ReportingServices
 {
@@ -34,6 +34,7 @@ internal static class ReportingServices
         services.AddSingleton(TimeProvider.System);
         services.AddSingleton<IIdGenerator>(new UuidV7IdGenerator(TimeProvider.System));
         services.AddSingleton(Substitute.For<IPeopleDirectory>());
+        services.AddSingleton(Substitute.For<IProjectAccess>());
         services.AddTcmsTenancy();
         services.AddTcmsReporting(configuration);
         return services;

@@ -27,6 +27,7 @@ using Tcms.Integration.Tracker;
 using Tcms.Project;
 using Tcms.Provisioning;
 using Tcms.Reporting;
+using Tcms.Reporting.Analytics;
 using Tcms.Repository;
 using Tcms.Repository.Attachments;
 using Tcms.Repository.Cases;
@@ -165,6 +166,8 @@ public static class TcmsApp
             .MapImportEndpoints()
             .MapBoardEndpoints()
             .MapAnnotationEndpoints()
+            .MapReportDefinitionEndpoints()
+            .MapAnalyticsEndpoints()
             .MapContractStubs(await ContractDocument.LoadEmbeddedAsync(cancellationToken));
         return app;
     }

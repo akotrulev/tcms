@@ -1247,17 +1247,17 @@ com.tcms.reporting.ReportComputations	reporting	ported	Tcms.Reporting.ReportComp
 com.tcms.reporting.ReportController	reporting	pending		
 com.tcms.reporting.ReportController.GenerateRequest	reporting	pending		
 com.tcms.reporting.ReportDefinition	reporting	scaffolded	Tcms.Reporting.Persistence.ReportDefinition	
-com.tcms.reporting.ReportDefinitionController	reporting	pending		
-com.tcms.reporting.ReportDefinitionController.SaveRequest	reporting	pending		
-com.tcms.reporting.ReportDefinitionRepository	reporting	pending		
-com.tcms.reporting.ReportDefinitionService	reporting	pending		
-com.tcms.reporting.ReportDefinitionService.Outcome	reporting	pending		
-com.tcms.reporting.ReportDefinitionService.Outcome.NotFound	reporting	pending		
-com.tcms.reporting.ReportDefinitionService.Outcome.Forbidden	reporting	pending		
-com.tcms.reporting.ReportDefinitionService.Outcome.Invalid	reporting	pending		
-com.tcms.reporting.ReportDefinitionService.Outcome.Done	reporting	pending		
-com.tcms.reporting.ReportDefinitionService.Input	reporting	pending		
-com.tcms.reporting.ReportDefinitionView	reporting	pending		
+com.tcms.reporting.ReportDefinitionController	reporting	ported	Tcms.Reporting.ReportDefinitionEndpoints	(031 B5)
+com.tcms.reporting.ReportDefinitionController.SaveRequest	reporting	ported	Tcms.Reporting.ReportDefinitionBody	(031 B5)
+com.tcms.reporting.ReportDefinitionRepository	reporting	dropped		(031 B5) its two finds are LINQ in ReportDefinitionService, each naming the owner
+com.tcms.reporting.ReportDefinitionService	reporting	ported	Tcms.Reporting.ReportDefinitionService	(031 B5)
+com.tcms.reporting.ReportDefinitionService.Outcome	reporting	ported	Tcms.Reporting.DefinitionOutcome	(031 B5)
+com.tcms.reporting.ReportDefinitionService.Outcome.NotFound	reporting	ported	Tcms.Reporting.DefinitionOutcome.NotFound	(031 B5)
+com.tcms.reporting.ReportDefinitionService.Outcome.Forbidden	reporting	ported	Tcms.Reporting.DefinitionOutcome.Forbidden	(031 B5)
+com.tcms.reporting.ReportDefinitionService.Outcome.Invalid	reporting	ported	Tcms.Reporting.DefinitionOutcome.Invalid	(031 B5)
+com.tcms.reporting.ReportDefinitionService.Outcome.Done	reporting	dropped		(031 B5) split into DefinitionOutcome.Listed, Saved and Deleted
+com.tcms.reporting.ReportDefinitionService.Input	reporting	dropped		(031 B5) the service takes ReportDefinitionBody
+com.tcms.reporting.ReportDefinitionView	reporting	generated	Tcms.Http.Contract.ReportDefinition	
 com.tcms.reporting.ReportDocument	reporting	pending		
 com.tcms.reporting.ReportFormat	reporting	pending		
 com.tcms.reporting.ReportHeader	reporting	ported	Tcms.Reporting.ReportHeader	
@@ -1302,24 +1302,24 @@ com.tcms.reporting.RunSummaryReport.Totals	reporting	ported	Tcms.Reporting.RunSu
 com.tcms.reporting.RunSummaryReport.StatusRow	reporting	ported	Tcms.Reporting.RunSummaryReport.StatusRow	
 com.tcms.reporting.RunSummaryReport.TesterRow	reporting	ported	Tcms.Reporting.RunSummaryReport.TesterRow	
 com.tcms.reporting.RunSummaryReport.SuiteRow	reporting	ported	Tcms.Reporting.RunSummaryReport.SuiteRow	
-com.tcms.reporting.analytics.AnalyticsController	reporting	pending		
-com.tcms.reporting.analytics.AnalyticsViews	reporting	pending		
-com.tcms.reporting.analytics.AnalyticsViews.Sufficiency	reporting	pending		
+com.tcms.reporting.analytics.AnalyticsController	reporting	ported	Tcms.Reporting.Analytics.AnalyticsEndpoints	(031 B5)
+com.tcms.reporting.analytics.AnalyticsViews	reporting	dropped		(031 B5) a holder: its records are the generated contract models
+com.tcms.reporting.analytics.AnalyticsViews.Sufficiency	reporting	generated	Tcms.Http.Contract.ReportSufficiency	
 com.tcms.reporting.analytics.AnalyticsViews.BurnUpPoint	reporting	generated	Tcms.Http.Contract.BurnUpPoint	
 com.tcms.reporting.analytics.AnalyticsViews.BurnUpReport	reporting	generated	Tcms.Http.Contract.BurnUpReport	
-com.tcms.reporting.analytics.AnalyticsViews.MeasuredFrom	reporting	pending		
+com.tcms.reporting.analytics.AnalyticsViews.MeasuredFrom	reporting	generated	Tcms.Http.Contract.CycleTimeMeasuredFrom	
 com.tcms.reporting.analytics.AnalyticsViews.CycleTimeBand	reporting	generated	Tcms.Http.Contract.CycleTimeBand	
 com.tcms.reporting.analytics.AnalyticsViews.CycleTimeReport	reporting	generated	Tcms.Http.Contract.CycleTimeReport	
 com.tcms.reporting.analytics.AnalyticsViews.CumulativeFlowPoint	reporting	generated	Tcms.Http.Contract.CumulativeFlowPoint	
 com.tcms.reporting.analytics.AnalyticsViews.CumulativeFlowReport	reporting	generated	Tcms.Http.Contract.CumulativeFlowReport	
-com.tcms.reporting.analytics.BurnUpService	reporting	pending		
-com.tcms.reporting.analytics.CycleTimeService	reporting	pending		
-com.tcms.reporting.analytics.DeliveryFacts	reporting	pending		
-com.tcms.reporting.analytics.DeliveryFacts.ReleaseBaseline	reporting	pending		
-com.tcms.reporting.analytics.DeliveryFacts.ReleaseIssue	reporting	pending		
-com.tcms.reporting.analytics.DeliveryFacts.CompletedIssue	reporting	pending		
-com.tcms.reporting.analytics.DeliveryFacts.FlowIssue	reporting	pending		
-com.tcms.reporting.analytics.FlowService	reporting	pending		
+com.tcms.reporting.analytics.BurnUpService	reporting	ported	Tcms.Reporting.Analytics.BurnUpService	(031 B5)
+com.tcms.reporting.analytics.CycleTimeService	reporting	ported	Tcms.Reporting.Analytics.CycleTimeService	(031 B5)
+com.tcms.reporting.analytics.DeliveryFacts	reporting	ported	Tcms.Reporting.Analytics.DeliveryFacts	(031 B5)
+com.tcms.reporting.analytics.DeliveryFacts.ReleaseBaseline	reporting	ported	Tcms.Reporting.Analytics.ReleaseBaseline	(031 B5)
+com.tcms.reporting.analytics.DeliveryFacts.ReleaseIssue	reporting	ported	Tcms.Reporting.Analytics.ReleaseIssue	(031 B5)
+com.tcms.reporting.analytics.DeliveryFacts.CompletedIssue	reporting	ported	Tcms.Reporting.Analytics.CompletedIssue	(031 B5)
+com.tcms.reporting.analytics.DeliveryFacts.FlowIssue	reporting	ported	Tcms.Reporting.Analytics.FlowIssue	(031 B5)
+com.tcms.reporting.analytics.FlowService	reporting	ported	Tcms.Reporting.Analytics.FlowService	(031 B5)
 com.tcms.repository.AiProposal	repository	scaffolded	Tcms.Repository.Persistence.AiProposal	mapping scaffolded (027 B1); behaviour is B2-B8's, in a partial beside it
 com.tcms.repository.AiProposalController	repository	ported	Tcms.Repository.Proposals.AiProposalEndpoints	(027 B5)
 com.tcms.repository.AiProposalDecisionService	repository	ported	Tcms.Repository.Proposals.AiProposalDecisionService	(027 B5)
@@ -2122,7 +2122,7 @@ com.tcms.architecture.ArchitectureRulesTest	architecture	ported	Tcms.Architectur
 com.tcms.architecture.BillingReadsAndNeverWritesTest	architecture	dropped		its subject is billing: plan 032 ports it with that module and re-files this row (026 §3)
 com.tcms.architecture.ModuleStructureTest	architecture	ported	Tcms.ArchitectureTests.ModuleStructureTests	modules exactly as declared, references within the declaration, declarations within the foundation, no cycle, the composition root wires every module (026 B1)
 com.tcms.architecture.NoVelocityAnywhereTest	architecture	ported	Tcms.ArchitectureTests.NoVelocityAnywhereTests	reads backend-dotnet/src and the contract instead of the Java tree (030 D6)
-com.tcms.architecture.ReportingReadsAndNeverWritesTest	architecture	dropped		its subject is reporting: plan 031 ports it with that module and re-files this row (026 §3)
+com.tcms.architecture.ReportingReadsAndNeverWritesTest	architecture	ported	Tcms.ArchitectureTests.ReportingReadsAndNeverWritesTests	(031 B5)
 com.tcms.architecture.StaffingReadsNoTimeEntryTest	architecture	dropped		its subject is staffing: plan 032 ports it with that module and re-files this row (026 §3)
 com.tcms.architecture.TimeWritesNoIssueFactTest	architecture	dropped		its subject is time: plan 032 ports it with that module and re-files this row (026 §3)
 com.tcms.auth.AccountSecurityEndpointTest	auth	ported	Tcms.IntegrationTests.Auth.AccountSecurityEndpointTests	BothBackends, proven on Java (026 Q1)
@@ -2668,11 +2668,11 @@ com.tcms.reporting.SuiteRunSummaryRefreshTest.WhatIsSummarised	reporting	ported	
 com.tcms.reporting.SuiteRunSummaryRefreshTest.Freeze	reporting	ported	Tcms.IntegrationTests.Reporting.SuiteRunSummaryRefreshTests.Freeze	(031 Q1)
 com.tcms.reporting.SuiteRunSummaryRefreshTest.Agreement	reporting	ported	Tcms.IntegrationTests.Reporting.SuiteRunSummaryRefreshTests.Agreement	(031 Q1)
 com.tcms.reporting.SuiteRunSummaryRefreshTest.Isolation	reporting	ported	Tcms.IntegrationTests.Reporting.SuiteRunSummaryRefreshTests.Isolation	(031 Q1)
-com.tcms.reporting.analytics.AnalyticsFacts	reporting	pending		
+com.tcms.reporting.analytics.AnalyticsFacts	reporting	ported	Tcms.Reporting.UnitTests.Analytics.AnalyticsFacts	(031 B5)
 com.tcms.reporting.analytics.AnalyticsIsolationTest	reporting	ported	Tcms.IntegrationTests.Reporting.Analytics.AnalyticsIsolationTests	(031 Q3)
-com.tcms.reporting.analytics.BurnUpServiceTest	reporting	pending		
-com.tcms.reporting.analytics.CycleTimeServiceTest	reporting	pending		
-com.tcms.reporting.analytics.FlowServiceTest	reporting	pending		
+com.tcms.reporting.analytics.BurnUpServiceTest	reporting	ported	Tcms.Reporting.UnitTests.Analytics.BurnUpServiceTests	(031 B5)
+com.tcms.reporting.analytics.CycleTimeServiceTest	reporting	ported	Tcms.Reporting.UnitTests.Analytics.CycleTimeServiceTests	(031 B5)
+com.tcms.reporting.analytics.FlowServiceTest	reporting	ported	Tcms.Reporting.UnitTests.Analytics.FlowServiceTests	(031 B5)
 com.tcms.repository.AiProposalEndpointTest	repository	ported	Tcms.IntegrationTests.Repository.AiProposalEndpointTests	BothBackends, proven on Java; groups -> name prefixes Gates->Gate_, Verdicts->Verdict_, Idempotency->Replay_, Queue->Queue_, Decisions->Decision_, Verifies->Verifies_ (8 tests Awaits-029); Gate_ added for the five 401s (027 Q6)
 com.tcms.repository.AiProposalEndpointTest.Gates	repository	ported	Tcms.IntegrationTests.Repository.AiProposalEndpointTests	nested group, same class, name prefix (027 Q6)
 com.tcms.repository.AiProposalEndpointTest.Verdicts	repository	ported	Tcms.IntegrationTests.Repository.AiProposalEndpointTests	nested group, same class, name prefix (027 Q6)
