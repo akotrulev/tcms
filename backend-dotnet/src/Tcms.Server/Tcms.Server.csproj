@@ -11,6 +11,7 @@
     <ProjectReference Include="../Tcms.Integration/Tcms.Integration.csproj" />
     <ProjectReference Include="../Tcms.Project/Tcms.Project.csproj" />
     <ProjectReference Include="../Tcms.Provisioning/Tcms.Provisioning.csproj" />
+    <ProjectReference Include="../Tcms.Reporting/Tcms.Reporting.csproj" />
     <ProjectReference Include="../Tcms.Repository/Tcms.Repository.csproj" />
     <ProjectReference Include="../Tcms.Storage/Tcms.Storage.csproj" />
     <ProjectReference Include="../Tcms.Tenancy/Tcms.Tenancy.csproj" />

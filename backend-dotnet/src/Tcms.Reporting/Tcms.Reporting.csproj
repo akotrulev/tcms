@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The Java `reporting` module (plan 031 B1): the execution fact log, the rollups, the reports and the delivery analytics. It references no module it reports on: it reads their tables by SQL (plan 031 D7). -->
+  <PropertyGroup>
+    <RootNamespace>Tcms.Reporting</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Tcms.Http/Tcms.Http.csproj" />
+    <ProjectReference Include="../Tcms.Tenancy/Tcms.Tenancy.csproj" />
+    <ProjectReference Include="../Tcms.Storage/Tcms.Storage.csproj" />
+    <ProjectReference Include="../Tcms.Identity/Tcms.Identity.csproj" />
+    <ProjectReference Include="../Tcms.Project/Tcms.Project.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Tcms.Reporting.UnitTests" />
+  </ItemGroup>
+</Project>

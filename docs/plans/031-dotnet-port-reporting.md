@@ -8,10 +8,10 @@ through a queued report job. It saves report definitions and serves the three de
 time, cumulative flow). Every one of the 12 operations the module owns is ported, and none is left on the `501`
 stub.
 
-**Status:** Written (2026-12-16); no task has run. Next: B1, then every task one after another. Precondition: plan
-030 (`tracker`, `work`) is filed in `docs/plans/implemented/` and its G1 was green. B1 reads 030's `Status:` starting
-facts and its `Decisions` before anything else (D1). The Java backend at `1564e33d` and its tests are the
-specification. No task here edits it.
+**Status:** B1 landed (2026-12-19): `src/Tcms.Reporting` with its 3 scaffolded tables, and
+`tests/Tcms.Reporting.UnitTests`; its gate was green. Next: Q1, then every task one after another. No behaviour is
+built. Built and unverified: the .NET image was not rebuilt with the new project. 030's facts are applied (D9–D13). The
+Java backend at `1564e33d` and its tests are the specification. No task here edits it.
 
 **Mode:** EXISTING — the Java backend is the behaviour authority (025 §2).
 
@@ -126,7 +126,7 @@ a `Pending<T>` that throws `NotImplementedException("<plan>")` until the porting
 | Interface | Declared in | Implementer | Plan | What 031 does |
 |---|---|---|---|---|
 | `IReportStore` | `Tcms.Storage` (025 B6, D37) | `Tcms.Storage` | 025 | B7 stores and opens artifacts through it; the `Storage:Reports:Root` harness root is 027 D8's |
-| `IPeopleDirectory`, the project gate behind `project.ProjectService` (`GateResult`), the `Project`, `ClassificationValue` and `StatusKind` types | `Tcms.Project` / `Tcms.Identity` (026) | 026 | 026 | Used as 026 left them; 026's `As built` names the .NET gate. 404 before 403, as the Java answers |
+| `IPeopleDirectory`, the project gate behind `project.ProjectService` (`GateResult`), the `Project`, `ClassificationValue` and `StatusKind` types | `Tcms.Project` / `Tcms.Identity` (026) | 026 | 026 | ~~Used as 026 left them; 026's `As built` names the .NET gate~~ → superseded 2026-12-19 (D10): 026's gate is internal, so reporting has its own `ProjectScope` over `IProjectAccess`. 404 before 403, as the Java answers |
 | `IReportComputation` | `Tcms.Reporting` (Q2, B3) | `AggregateExecutionReport`, `RunSummaryReport`, `CoverageMatrixReport` | **031** | `IEnumerable<IReportComputation>` behind `ReportComputations` (B3, B4) |
 | `IReportRenderer` | `Tcms.Reporting` (B6) | `HtmlReportRenderer`, `MarkdownReportRenderer`, `JsonReportRenderer` | **031** | `IEnumerable<IReportRenderer>` behind `ReportRenderers` (B6) |
 | `IDeliveryFacts` | `Tcms.Reporting` (B5) | `DeliveryFacts` (SQL over `issue_fact`, `release`); the unit tests' `AnalyticsFacts` | **031** | B5 |
@@ -183,7 +183,8 @@ their ledger rows.
   before `MapContractStubs`. The Java checks `report:view` and `report:export` inside its services, through
   `project.ProjectService`'s gate (`ReportJobService.java:70`, `ReportReadService.java:58-61`,
   `ReportDefinitionService.java:56`, `AnalyticsController`'s `GateResult` switch). The port checks them in the same
-  place through 026's port of that gate, so the unreachable-project `404` comes before the `403`, as the Java answers.
+  place ~~through 026's port of that gate~~ → superseded 2026-12-19 (D10): through reporting's own `ProjectScope` over
+  `IProjectAccess`, so the unreachable-project `404` comes before the `403`, as the Java answers.
   Code checks permissions, never role names.
 - **One endpoint class per Java controller** (025 D9): `ReportDefinitionEndpoints`, `AnalyticsEndpoints` (B5),
   `ReportEndpoints` (B7).
@@ -317,6 +318,31 @@ status is terminal.
 | Shorten the Java worker's interval for the test run | rejected | The interval is a literal in `ReportJobScheduler.java` (`PT1M`, `PT30S`) with no property; changing it edits `backend/` |
 | Poll on Java, bounded at 120 s (the first tick is 60 s after start, then every 30 s), and drive the runner on .NET | **chosen** | Both targets run the real pipeline; the bound fails loudly rather than waiting for ever. The Java run is slower, and Q3 records its time |
 
+**D9 — The registration method is `AddTcmsReporting()` (B1, 2026-12-19; 028 D9, 029 D9, 030 D9).** Reading 1: task B1,
+`AddReporting()`. Reading 2, **chosen**: every module's is `AddTcms<Module>()`.
+
+**D10 — Reporting gates through its own internal `ProjectScope` over `IProjectAccess` (B1, 2026-12-19; 028 D10, 029 D10,
+030 D10).** Reading 1: §3 and §5, 026's port of `ProjectService`'s gate. `Tcms.Project`'s `ProjectGate`/`GateResult` are
+internal, and `RequirePermission`'s `403` names the key and answers an unreachable project with a `403`. Reading 2,
+**chosen**: B5 creates `Tcms.Reporting/ProjectScope.cs`, shaped like `Tcms.Documentation/ProjectScope.cs`, and B7 reuses
+it. The Java's `readGranted` and `writeGranted` make the same two checks, reach then key. `StatusKind` is
+`Tcms.Http.Contract.StatusKind` (the column is a string).
+
+**D11 — `Awaits-031` is one attribute, and its check is over attributes (B1, 2026-12-19; 030 D11, D18).** Reading 1: §2
+and task Q1, `grep -rln 'Awaits-031' backend-dotnet/tests` prints nothing. It cannot: `Harness/ReportingRollupBinding.cs`
+and `Execution/RollupAgreementTests.cs` name the category in doc comments that no task may edit. Reading 2, **chosen**:
+`grep -rn 'Category("Awaits-031")' backend-dotnet/tests --include='*.cs'` prints nothing. Today it finds one attribute,
+`RollupAgreementTests.RollupFixture` (12 tests, `DotnetOnly`), so Q1 takes no other class out and runs no Java for it.
+
+**D12 — G1 expects 56 stubs, and its coverage base is the merge of 030, `c6ae2ca9` (B1, 2026-12-19; 027 D30, 030 D14).**
+Reading 1: task G1, the base is the commit that added this plan file, `454d405c`, which predates 027–030 and so lists
+their files too. Reading 2, **chosen**: `git diff --name-only --diff-filter=d c6ae2ca9 HEAD -- backend-dotnet/src`. 030
+left 68 of 310 operations stubbed; this plan ports 12.
+
+**D13 — B1 edits `TcmsModelTests` (B1, 2026-12-19).** Reading 1: task B1, whose gate names no `Server.UnitTests` run.
+`TcmsModelTests` pins the host's exact table and company-filtered sets, so three new tables turn it red. Reading 2,
+**chosen**: add the three to both sets and run `Tcms.Server.UnitTests` with the gate.
+
 ## Open questions
 
 None.
@@ -350,6 +376,19 @@ scripts/dotnet-port/check.py`. Do not run the unfiltered suite.
 - Do not scaffold `execution_fact`, `suite_run_summary` or `plan_snapshot` (D3).
 - Ledger: `ReportDefinition`, `ReportArtifact`, `ReportJob` → `scaffolded` with their `dotnet_type`.
 - **Not in B1:** any behaviour on the entities, any endpoint (B2–B7).
+- **As built (2026-12-19):** `src/Tcms.Reporting/ReportingServiceCollectionExtensions.cs` has `AddTcmsReporting()` (D9),
+  called in `src/Tcms.Server/TcmsApp.cs` after `AddTcmsWork()`. The project references Http, Tenancy, Storage, Identity
+  and Project, has the same row in `ModuleRules.Declarations` (not a leaf), and has
+  `InternalsVisibleTo Tcms.Reporting.UnitTests`. `tools/scaffold.sh Reporting report_artifact report_definition
+  report_job` wrote the three entities and configurations in `Persistence/` with no template or pluralizer change. All
+  three are `ICompanyOwned`; `report_job` has two navigation-free relationships to `ReportArtifact`. `parameters` and
+  `filter_snapshot` are `string` with `HasColumnType("jsonb")` (Postgres re-spaces `jsonb`, so compare parsed values).
+  `format` and `status` are `string`, the `timestamptz` columns `DateTime`; no table has `lock_version`.
+  `tests/Tcms.Reporting.UnitTests` holds `ReportingServices.Build()` and 5 tests, all seen red with `RegisterModule`
+  removed. Ledger: the three → `scaffolded`. Gate: build with 0 warnings, format clean, architecture 52/52, reporting
+  unit 5/5, Schema 100/100, `check.py` ok (reporting: 188 pending, 6 generated, 3 scaffolded); also `Server.UnitTests`
+  66/66 (D13). No hand-written branch exists, so there is no coverage figure. **Unverified:** the Docker image was not
+  rebuilt (its `Dockerfile` globs `src/`).
 
 ### Q1 — The fact log, the rollups and the sibling reads; the `Awaits-031` categories removed
 
@@ -359,10 +398,10 @@ scripts/dotnet-port/check.py`. Do not run the unfiltered suite.
 `SiblingProjectReadsTest` is ported, one DotnetOnly .NET class per Java class, each citing it. They drive
 `IExecutionFactRefresh`, `IRollupRefresh`, `IExecutionSource` and `IDocumentationSource`, declared in
 `src/Tcms.Reporting` with `Pending*` implementations (`NotImplementedException("B2")`, D2). Every new test is red on
-`NotImplementedException` and nothing else. Every `[Category("Awaits-031")]` under `backend-dotnet/tests/` is removed
-(`grep -rln 'Awaits-031' backend-dotnet/tests` prints nothing). `RollupAgreementTests` is then red on
-`NotImplementedException("031")` from `ReportingRollupBinding`, and any other such test is red for the reason recorded
-in `As built`. `TcmsAppFactory` sets `Tcms:Reporting:Enabled = false`.
+`NotImplementedException` and nothing else. The one `[Category("Awaits-031")]` attribute, on
+`RollupAgreementTests`, is removed (`grep -rn 'Category("Awaits-031")' backend-dotnet/tests --include='*.cs'` prints
+nothing; D11), and that class is then red on `NotImplementedException("031")` from `ReportingRollupBinding`.
+`TcmsAppFactory` sets `Tcms:Reporting:Enabled = false`.
 **Depends on:** B1 (the project the interfaces live in; same solution).
 **Budget:** ~140k — floor 25k, `qa-dotnet` skills 16k, plan §2 §3 §5 D2 D3 4k, the 6 Java classes (2,830 lines) 32k,
 the harness (`Seed.cs`, `DotnetOnlyTest.cs`, `TcmsAppFactory.cs`, `ReportingRollupBinding.cs`, 028's plan/run/execution
@@ -370,13 +409,9 @@ seeds) 6k, the `Awaits-031` tests read for their category 2k, ~11 files written 
 **Gate: own tests** — in `backend-dotnet/`: `dotnet build Tcms.slnx`; `dotnet test tests/Tcms.IntegrationTests
 --filter "FullyQualifiedName~ExecutionFactRefresh|FullyQualifiedName~FailingRepeatedly|FullyQualifiedName~FlakeScore|FullyQualifiedName~PlanSnapshotRefresh|FullyQualifiedName~SuiteRunSummaryRefresh|FullyQualifiedName~SiblingProjectReads"`
 (red only on `NotImplementedException`, counted from the TRX); `dotnet test tests/Tcms.IntegrationTests --filter
-"FullyQualifiedName~RollupAgreement"` plus every other class Q1 took out of `Awaits-031` (red for the recorded
-reason); `dotnet test tests/Tcms.IntegrationTests --filter
-"FullyQualifiedName~Tenancy|FullyQualifiedName~Schema|FullyQualifiedName~Ops"` (green). If a class taken out of
-`Awaits-031` is `BothBackends`: from the repo root `cp -n .env.example .env && docker compose up -d --build`, wait for
-`curl -fsS localhost:8080/actuator/health`, `TCMS_TEST_TARGET=java dotnet test tests/Tcms.IntegrationTests --filter
-"<those classes>&TestCategory=BothBackends"` (all pass), `docker compose down` (`-v` only if this session created
-`.env`). Do not run the unfiltered suite.
+"FullyQualifiedName~RollupAgreement"` (12 red on `"031"`); `dotnet test tests/Tcms.IntegrationTests --filter
+"FullyQualifiedName~Tenancy|FullyQualifiedName~Schema|FullyQualifiedName~Ops"` (green). No Java run: every class here is
+`DotnetOnly`. Do not run the unfiltered suite.
 
 - Results are seeded with 028's plan, run and execution seeds in `Harness/Seed.cs`; add fact-free seeds only where
   they are missing (as `tcms_owner`, the company set on each insert). Q2 and Q3 reuse them.
@@ -384,8 +419,6 @@ reason); `dotnet test tests/Tcms.IntegrationTests --filter
   the test project may reference `Tcms.Repository`, `src/Tcms.Reporting` may not (D7).
 - `ExecutionFactRefreshTest`'s `ON CONFLICT` set-list nested class asserts which columns move. Keep its column lists
   as the Java test's literals.
-- For each test taken out of `Awaits-031` other than `RollupAgreementTests`, name in `As built` the `B` task whose
-  subject turns it green, and add it to that task's gate filter in its prompt block (close-out step 3).
 - Ledger: each Java test class → `ported` to its .NET class.
 - **Not in Q1:** making any test green (B2).
 
@@ -656,7 +689,7 @@ against Java as well. The tests that left `Awaits-031` pass on .NET. Branch cove
 hand-written `src/` files. `check.py --module
 api,tenancy,storage,identity,project,auth,provisioning,repository,execution,documentation,integration,tracker,work,reporting
 --strict` passes, and the `com.tcms.architecture.ReportingReadsAndNeverWritesTest` ledger row is `ported`.
-`ContractRouteTableTests` reports **030's G1 stub count minus 12**. The telemetry smoke finds every §4 signal.
+`ContractRouteTableTests` reports **56 of 310 stubbed** (030's 68 minus 12; D12). The telemetry smoke finds every §4 signal.
 `Status:` names what is built, what is unverified, and plan 032's starting facts.
 **Depends on:** B7 (and through it every task above).
 **Budget:** ~115k — floor 25k, `be-dotnet` skills 8k, plan §4 4k, the whole set's read-back 14k + 2k × 10 tasks,
@@ -670,9 +703,9 @@ cd backend-dotnet
 dotnet build Tcms.slnx && dotnet format Tcms.slnx --verify-no-changes
 for p in ArchitectureTests Server.UnitTests Reporting.UnitTests; do dotnet test tests/Tcms.$p || break; done
 dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Reporting.&TestCategory!~Awaits"
-dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~RollupAgreement&TestCategory!~Awaits"   # + every class Q1 took out of Awaits-031
+dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~RollupAgreement&TestCategory!~Awaits"   # the one class Q1 took out of Awaits-031
 (cd .. && cp -n .env.example .env && docker compose up -d --build) && TCMS_TEST_TARGET=java dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Reporting.&TestCategory=BothBackends"
-git diff --name-only "$(git log --diff-filter=A --format=%h -1 -- docs/plans/031-dotnet-port-reporting.md)" HEAD -- backend-dotnet/src
+git diff --name-only --diff-filter=d c6ae2ca9 HEAD -- backend-dotnet/src   # D12
 #   → the coverage floor over exactly those files, minus *.g.cs and scaffolded Persistence/ mappings, ≥ 80% branches
 docker compose -f ../deploy/local/docker-compose.yml up -d
 OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4317 dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Reporting.&TestCategory!~Awaits"
@@ -752,62 +785,9 @@ What runs together: nothing. Every task shares one solution and one build tree, 
 | B7 | `be` | `be-dotnet` | B6 | — | ~140k |
 | G1 | `be` | `be-dotnet` | B7 | — | ~115k |
 
-No task has landed; every prompt below is live.
+B1 has landed (2026-12-19); every prompt below is live.
 
 ---
-
-### B1 — Tcms.Reporting, its tables and its unit test project (be-dotnet, be)
-
-````
-Depends on: none
-Agent: be-dotnet · Stack: be
-
-You are `be-dotnet`. Task B1 of docs/plans/031-dotnet-port-reporting.md: create Tcms.Reporting, scaffold its 3
-tables, and add its unit test project. You are the first task of this plan, so you read plan 030's facts first.
-
-Read, in this order:
-1. CLAUDE.md, then docs/agent-context/be-dotnet.md ("Layout", "Entities").
-2. docs/plans/implemented/030-*.md: its Status (the starting facts) and its Decisions. Then the As built notes of
-   027–030 for the names this plan's §2 and §3 rely on (the case-health recompute, IPlanStatistics,
-   ReportingRollupBinding, the tracker seed). Where they contradict anything below, they win (plan D1): record each
-   difference as a dated D<n> in this plan and rewrite the affected prompt blocks below in place.
-3. The plan: §1, §3, §5, D1, D3, D7, task B1, and "Close-out — every task". Plan 025 D8, D16, D27–D29
-   (docs/plans/implemented/025-dotnet-backend-foundation.md).
-4. backend-dotnet/tools/scaffold.sh, tools/Tcms.Scaffold/TcmsPluralizer.cs, tests/Tcms.ArchitectureTests/ModuleRules.cs,
-   and the Add<Module>() of a module 028 created (the pattern).
-5. The Java entities, for names and relationships only: backend/src/main/java/com/tcms/reporting/ReportDefinition,
-   ReportArtifact, ReportJob.
-
-Deliverable: src/Tcms.Reporting exists with AddReporting() called by TcmsApp, registering its assembly as a model
-module; its .csproj references foundation projects only. Tables scaffolded by:
-  tools/scaffold.sh Reporting report_artifact report_definition report_job
-tests/Tcms.Reporting.UnitTests exists in Tcms.slnx with a registration test. SchemaModelTests and
-Tcms.ArchitectureTests stay green. Ledger: ReportDefinition, ReportArtifact, ReportJob → `scaffolded` with their
-dotnet_type.
-
-Build:
-- Each table's singular is its Java name: no TcmsPluralizer.JavaNames row.
-- report_job's two FKs to report_artifact (artifact_id, model_artifact_id) scaffold as two relationships without
-  navigations (025 D27).
-- parameters and filter_snapshot are jsonb: keep the template's mapping and say which type in As built.
-
-Traps:
-- Never hand-edit a scaffolded <Entity>.cs or <Entity>Configuration.cs; a template change re-runs every module's
-  scaffold.sh line (the earlier plans' B1 blocks name them) and `git status` must show only the intended changes.
-- Do not scaffold execution_fact, suite_run_summary or plan_snapshot: they stay statement-written SQL (D3).
-- The .csproj must not reference Tcms.Repository, Tcms.Execution, Tcms.Documentation, Tcms.Integration,
-  Tcms.Tracker or Tcms.Work, though reporting reads their tables (D7).
-
-Gate (own tests): from backend-dotnet/, `dotnet build Tcms.slnx`, `dotnet format Tcms.slnx --verify-no-changes`,
-`dotnet test tests/Tcms.ArchitectureTests`, `dotnet test tests/Tcms.Reporting.UnitTests`, `dotnet test
-tests/Tcms.IntegrationTests --filter "FullyQualifiedName~Schema"`, from the repo root `uv run
-scripts/dotnet-port/check.py`. Do not run the unfiltered suite.
-
-Not in B1: behaviour on any entity, any endpoint (B2–B7).
-
-Commit: `feat(dotnet): reporting project and tables (031 B1)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### Q1 — The fact log, the rollups and the sibling reads; the Awaits-031 categories removed (qa-api-dotnet, qa)
 
@@ -824,33 +804,31 @@ Read, in this order:
 2. The plan: §2 (the Awaits rule), §3 (the classified tests, the ports table, the tables reporting reads and
    writes), §5, D2, D3, D7, task Q1, and "Close-out — every task". B1's As built and any D<n> B1 added. Plan 026 §2
    and D3; plan 028 D7 (docs/plans/implemented/028-dotnet-port-execution.md).
-3. backend-dotnet/tests/Tcms.IntegrationTests/Harness/: DotnetOnlyTest.cs, Seed.cs (028's plan/run/execution seeds),
-   TcmsAppFactory.cs, ReportingRollupBinding.cs.
-4. `grep -rln 'Awaits-031' backend-dotnet/tests` — the tests whose category you remove (read each for its category
-   and subject only).
+3. backend-dotnet/tests/Tcms.IntegrationTests/Harness/: DotnetOnlyTest.cs, Seed.cs and its partials Seed.Plan.cs,
+   Seed.Run.cs, Seed.Execution.cs (028's seeds), TcmsAppFactory.cs, ReportingRollupBinding.cs, CaseHealthBinding.cs.
+4. Execution/RollupAgreementTests.cs, for its category and subject only: it holds the one Awaits-031 attribute (D11).
 5. The Java classes, one at a time as you port each: backend/src/test/java/com/tcms/reporting/
    ExecutionFactRefreshTest, FailingRepeatedlyTest, FlakeScoreTest, PlanSnapshotRefreshTest,
    SuiteRunSummaryRefreshTest, SiblingProjectReadsTest.
 
 Deliverable: in tests/Tcms.IntegrationTests/Reporting/, one DotnetOnly .NET class per Java class above, each citing
 it, driving IExecutionFactRefresh, IRollupRefresh, IExecutionSource and IDocumentationSource, which you declare in
-src/Tcms.Reporting with Pending* implementations throwing NotImplementedException("B2"), registered by
-AddReporting(). Every new test is red on NotImplementedException and nothing else. Every Awaits-031 category is
-removed (the grep prints nothing); RollupAgreementTests is then red on NotImplementedException("031") from
-ReportingRollupBinding, and every other such test is red for the reason you record in As built. TcmsAppFactory sets
-Tcms:Reporting:Enabled = false. Ledger: each Java class → `ported`.
+src/Tcms.Reporting (public: the integration project uses them) with Pending* implementations throwing
+NotImplementedException("B2"), registered by AddTcmsReporting(). Every new test is red on NotImplementedException and
+nothing else. The one Awaits-031 attribute, on RollupAgreementTests.RollupFixture, is removed
+(`grep -rn 'Category("Awaits-031")' backend-dotnet/tests --include='*.cs'` prints nothing; doc comments still name the
+category and stay); those 12 tests are then red on NotImplementedException("031") from ReportingRollupBinding.
+TcmsAppFactory sets Tcms:Reporting:Enabled = false. Ledger: each Java class → `ported`.
 
 Build:
 - Each interface carries only the members its tests call, named after the Java methods (caseLabels →
   CaseLabelsAsync), returning the Java's shapes as records.
 - Seed results with 028's seeds; add missing seeds as tcms_owner with the company set on each insert. Q2 and Q3
   reuse them.
-- For each test taken out of Awaits-031 other than RollupAgreementTests, name in As built the B task whose subject
-  turns it green, and add it to that task's gate filter in its prompt block below.
 
 Traps:
-- FailingRepeatedlyTests drives 027's port of repository.CaseHealthRecomputeService (027's As built names it). The
-  test project may reference Tcms.Repository; src/Tcms.Reporting may not (D7).
+- FailingRepeatedlyTests drives 027's Tcms.Repository.Health.ICaseHealthRecompute (RecomputeAsync(HealthTrigger, ct);
+  a one-argument extension exists). The test project may reference Tcms.Repository; src/Tcms.Reporting may not (D7).
 - The ON CONFLICT nested class's column lists, and every count, are the Java test's literals; never derived.
 - Removing a category is the only edit you make to another plan's test; never touch its body. ReportingRollupBinding
   stays as 028 left it: B2 binds it.
@@ -858,12 +836,9 @@ Traps:
 Gate (own tests): in backend-dotnet/: `dotnet build Tcms.slnx`; `dotnet test tests/Tcms.IntegrationTests --filter
 "FullyQualifiedName~ExecutionFactRefresh|FullyQualifiedName~FailingRepeatedly|FullyQualifiedName~FlakeScore|FullyQualifiedName~PlanSnapshotRefresh|FullyQualifiedName~SuiteRunSummaryRefresh|FullyQualifiedName~SiblingProjectReads"`
 (red only on NotImplementedException — classify from the TRX); `dotnet test tests/Tcms.IntegrationTests --filter
-"FullyQualifiedName~RollupAgreement"` and every other class you took out of Awaits-031 (red for the recorded reason);
-`dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~Tenancy|FullyQualifiedName~Schema|FullyQualifiedName~Ops"`
-(green). If a class you took out of Awaits-031 is BothBackends: from the repo root `cp -n .env.example .env && docker
-compose up -d --build`, wait for `curl -fsS localhost:8080/actuator/health`, `TCMS_TEST_TARGET=java dotnet test
-tests/Tcms.IntegrationTests --filter "<those classes>&TestCategory=BothBackends"` (all pass), `docker compose down`
-(`-v` only if you created .env, and then delete it). Do not run the unfiltered suite.
+"FullyQualifiedName~RollupAgreement"` (12 red on "031"); `dotnet test tests/Tcms.IntegrationTests --filter
+"FullyQualifiedName~Tenancy|FullyQualifiedName~Schema|FullyQualifiedName~Ops"` (green). No Java run: every class here
+is DotnetOnly. Do not run the unfiltered suite.
 
 Not in Q1: making any test green (B2).
 
@@ -932,7 +907,8 @@ Read, in this order:
 2. The plan: §3 (the classified tests, the 12 operations), §5, D2, D8, task Q3, and "Close-out — every task". Q1's and
    Q2's As built.
 3. backend-dotnet/tests/Tcms.IntegrationTests/Harness/: Target.cs, ApiClient.cs, BothBackendsTest.cs,
-   SessionTokenProvider.cs, Seed.cs (026's role-assignment seeds, 030's tracker seed — 030's As built names it).
+   SessionTokenProvider.cs, Seed.cs and its partials (026's role-assignment seeds; 030's tracker seed is Seed.Issue.cs
+   and Seed.Board.cs; Seed.Tracker.cs is 029's tracker bindings), Clients/ReleaseClient.cs, TrackerEventDelivery.cs.
 4. docs/specs/openapi.yaml: the /projects/{projectId}/reports and /analytics paths only.
 5. The Java classes, one at a time as you port each: backend/src/test/java/com/tcms/reporting/ReportEndpointTest,
    ReportJobPipelineTest, analytics/AnalyticsIsolationTest.
@@ -950,7 +926,8 @@ Traps:
 - Permission names, the PDF refusal sentence, the capability list, the Content-Disposition and the media types are
   the Java test's literals; never derived.
 - B tasks filter on the nested names (`FullyQualifiedName~Definitions.`): keep them exactly.
-- If 030 left no reusable issue_fact/release seed, seed those rows by SQL in Seed and record a D<n>.
+- No Seed partial inserts issue_fact or release: 030 fills issue_fact from the outbox, on a frozen clock. If neither
+  the API nor that delivery gives the rows the Java test stages, seed them by SQL in Seed and record a D<n>.
 - Record the Java run's duration in As built: the Java worker's first tick is 60 s after start.
 
 Gate (own tests): from the repo root `cp -n .env.example .env && docker compose up -d --build`, wait for
@@ -1013,6 +990,13 @@ Traps:
 - Time from TimeProvider, never a direct clock (025 D11). .NET 10's BackgroundService runs ExecuteAsync off-thread:
   tests await ExecuteTask.WaitAsync(timeout).
 - ReportingRollupBinding is harness: replace its two bodies and nothing else in tests/.
+- Enabled is read at registration: AddTcmsReporting(IConfiguration? = null), TcmsApp passing builder.Configuration, as
+  AddTcmsRepository does (plan 027 D29(2)). A WebApplicationFactory UseSetting can arrive late for such a read (029 B3
+  found it in time): check that the test host really runs neither the job nor the handler.
+- The job's PeriodicTimer is created in StartAsync (027 D29(4)).
+- tests/Tcms.Reporting.UnitTests: the host is ReportingServices.Build() (tenancy + reporting, ValidateOnBuild), so give
+  it the configuration and a substitute for each foundation port a new service takes; FakeTimeProvider needs a
+  Microsoft.Extensions.TimeProvider.Testing PackageReference.
 - The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the
   gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
   wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
@@ -1063,6 +1047,8 @@ Build:
 
 Traps:
 - AggregationPolicy is reporting's own; never reference Tcms.Execution (D7).
+- ReportingServices.Build() (unit tests) validates on build: a new service that takes a foundation port
+  (IPeopleDirectory, IProjectAccess, IReportStore) needs a substitute there.
 - ReportParameters' refusal sentences are shared by every bad request ("one wording"): keep the Java's text.
 - The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the
   gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
@@ -1109,6 +1095,8 @@ Traps:
   verbatim with their file:line. Tester names come through 026's IPeopleDirectory, as the Java's PeopleDirectory.
 - CoverageMatrixReport reads the documentation side through B2's DocumentationSource, never a Tcms.Documentation
   reference (D7).
+- ReportingServices.Build() (unit tests) validates on build: a new service that takes a foundation port
+  (IPeopleDirectory, IProjectAccess, IReportStore) needs a substitute there.
 - The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the
   gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
   wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
@@ -1139,7 +1127,7 @@ Read, in this order:
 2. .claude/rules/be-dotnet/dotnet-api.md.
 3. The plan: §3 (operations, the ports table), §4 (B5's spans), §5, D6, D7, task B5, and "Close-out — every task".
 4. Q3's AnalyticsIsolationTests and the ReportEndpointTests Definitions fixture.
-5. backend-dotnet/port/queries.tsv rows for DeliveryFacts.
+5. backend-dotnet/port/queries.tsv rows for DeliveryFacts; backend-dotnet/src/Tcms.Documentation/ProjectScope.cs.
 6. The Java, as you port each: backend/src/main/java/com/tcms/reporting/ReportDefinitionService, ReportDefinition,
    ReportDefinitionController, ReportDefinitionView; reporting/analytics/DeliveryFacts, BurnUpService,
    CycleTimeService, FlowService, AnalyticsController, AnalyticsViews; the unit tests
@@ -1162,8 +1150,11 @@ Build:
   TRUNCATE of issue_fact or release; only DeliveryFacts.cs names those tables. Find src/ the way ProjectGraph does.
 
 Traps:
-- The gate is 026's port of ProjectService's gate: unreachable project 404 before 403. A saved definition is its
-  owner's: the list is the caller's, someone else's is 404, report:view is enough to save.
+- The gate is reporting's own internal ProjectScope over IProjectAccess (D10), which you create shaped like
+  Tcms.Documentation's: GateAsync → Unreachable (bodiless 404), Denied (403), Allowed. Not RequirePermission, and
+  Tcms.Project's ProjectGate is internal. The Java's readGranted and writeGranted are the same two checks. A bare
+  `Project` collides with the namespace (`using ProjectEntity = Tcms.Project.Persistence.Project;`). Unit host:
+  ReportingServices.Build() needs an IProjectAccess substitute. A saved definition is its owner's: the list is the caller's, someone else's is 404, report:view is enough to save.
 - deleteReportDefinition leaves the jobs and artifacts it produced (ON DELETE SET NULL).
 - The rule's scope is the two tracker tables only: reporting writes case_health and case_flake by design (D3, D6).
 - The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the
@@ -1278,6 +1269,8 @@ Build:
 Traps:
 - A parameter refusal (ReportParameters' sentences) is the job's error; anything else is the Java's unexplained-failure
   message, never the exception text.
+- Gate through B5's ProjectScope (D10): report:export to request and to download, report:view for the other reads.
+  ReportingServices.Build() (unit tests) needs a substitute for IReportStore and every other foundation port.
 - PDF, CSV and XLSX are a 400 at request time naming the renderer as not installed; capabilities lists what
   ReportRenderers holds, not the enum (D4).
 - IdempotencyKeyCapTests (028 D5) requires a MaxIdempotencyKey declaration in every src file that reads the header.
@@ -1318,7 +1311,7 @@ Java as well; the tests that left Awaits-031 pass on .NET. Branch coverage ≥ 8
 files. `check.py --module
 api,tenancy,storage,identity,project,auth,provisioning,repository,execution,documentation,integration,tracker,work,reporting
 --strict` passes and the com.tcms.architecture.ReportingReadsAndNeverWritesTest ledger row is `ported`.
-ContractRouteTableTests reports 030's G1 stub count minus 12. The telemetry smoke finds every §4 signal. Status names
+ContractRouteTableTests reports 56 of 310 stubbed (030's 68 minus 12; D12). The telemetry smoke finds every §4 signal. Status names
 what is built, what is unverified, and plan 032's starting facts (stub count, Awaits-* counts per plan,
 Tcms:Reporting:Enabled in TcmsAppFactory, ReportJobCompletion, check.py's per-module counts).
 
@@ -1328,9 +1321,9 @@ Gate (this is the last runnable task, so it runs the whole set once more across 
   cd backend-dotnet && dotnet build Tcms.slnx && dotnet format Tcms.slnx --verify-no-changes
   one `dotnet test tests/Tcms.<P>` per project: ArchitectureTests Server.UnitTests Reporting.UnitTests
   dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Reporting.&TestCategory!~Awaits"
-  dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~RollupAgreement&TestCategory!~Awaits"   (+ every class Q1 took out of Awaits-031)
+  dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~RollupAgreement&TestCategory!~Awaits"   (the one class Q1 took out of Awaits-031)
   (cd .. && cp -n .env.example .env && docker compose up -d --build) && TCMS_TEST_TARGET=java dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Reporting.&TestCategory=BothBackends"
-  git diff --name-only "$(git log --diff-filter=A --format=%h -1 -- docs/plans/031-dotnet-port-reporting.md)" HEAD -- backend-dotnet/src
+  git diff --name-only --diff-filter=d c6ae2ca9 HEAD -- backend-dotnet/src   (D12)
     → the coverage floor over exactly those files, minus *.g.cs and scaffolded Persistence/ mappings, ≥ 80% branches
   docker compose -f ../deploy/local/docker-compose.yml up -d
   OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4317 dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Reporting.&TestCategory!~Awaits"

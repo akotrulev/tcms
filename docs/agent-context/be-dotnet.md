@@ -2,7 +2,7 @@
 # be-dotnet — orientation cache
 
 **Last verified:** 2026-12-19
-**Baseline commit:** `bedd3559` (merge of 029) + 030 B1, Q1–Q3, B2 (`37cc3e4a`), B3 (`fdc8c19a`), B4 (`1e0dcfc6`), B5 (`933b03a3`), B6 (`eeb8feec`), B7 (`f2330e0b`), B8 (`d7859b1c`) B9 (`85d4eca0`) and G1 (queue-committed after it; no code change). Plans 025–030 are filed under `docs/plans/implemented/`.
+**Baseline commit:** `bedd3559` (merge of 029) + 030 B1, Q1–Q3, B2 (`37cc3e4a`), B3 (`fdc8c19a`), B4 (`1e0dcfc6`), B5 (`933b03a3`), B6 (`eeb8feec`), B7 (`f2330e0b`), B8 (`d7859b1c`) B9 (`85d4eca0`) and G1 (`f3a08ff4`; no code change), merged as `c6ae2ca9`, + 031 B1 (queue-committed after it). Plans 025–030 are filed under `docs/plans/implemented/`.
 **Fingerprints (sha256, first 12):** `backend-dotnet/global.json` d0f5d4db736c ·
 `backend-dotnet/Directory.Build.props` dcd495929003 · `backend-dotnet/Directory.Packages.props` cca94558cdf8
 
@@ -399,6 +399,11 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   `CardAnnotation` entity is read-only). Names resolve through `IPeopleDirectory`. An annotation is read by card *kind*
   but written under the card's `sourceType` by the SPA (030 D32). `WorkServices.Build()` substitutes `IProjectAccess`,
   `IPeopleDirectory`, `ITeamDirectory`.
+- Plan 031 B1: `src/Tcms.Reporting` (→ Http, Tenancy, Storage, Identity, Project; not a leaf), `AddTcmsReporting()` (031 D9)
+  in `TcmsApp` after `AddTcmsWork`; not in `ProvisioningVerb`. `ReportArtifact`, `ReportDefinition`, `ReportJob`, no behaviour
+  yet; `jsonb`, `format` and `status` are `string`, `timestamptz` is `DateTime`, no concurrency token. Unit tests:
+  `ReportingServices.Build()` (tenancy + reporting). `execution_fact`, `suite_run_summary`, `plan_snapshot` stay unmapped
+  (031 D3). Gate shape: 031 D10 (own `ProjectScope`, B5 creates it).
 - `tools/Tcms.ContractGen` (console); `tools/Tcms.Scaffold` + `tools/scaffold.sh` (B4, below); tests: `Tcms.ContractGen.Tests`, `Tcms.ArchitectureTests`,
   `Tcms.Http.UnitTests`, `Tcms.Server.UnitTests`, `Tcms.Tenancy.UnitTests`, `Tcms.Storage.UnitTests` (B6).
 - `backend-dotnet/port/` and `scripts/dotnet-port/` belong to T1 (`tooling-engineer`).
@@ -575,6 +580,7 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   `PeriodicTimer` waits because `Task.Delay` is banned) produces all three (030 D33).
 
 ## Session log
+- 2026-12-19 · BUILD (031 B1) · Tcms.Reporting and its unit project, 3 tables, no template change; 52 architecture, 5 reporting unit, 66 server unit, 100 schema; 031 D9–D13 carry 028–030's facts into the later blocks.
 - 2026-12-19 · GATE (030 G1) · whole set green first pass; 83.7% branches over 206 files; 68 stubbed; smoke found 17 spans + 8 metrics; no code changed; plan filed.
 - 2026-12-19 · BUILD (030 B9) · the work board and annotations (2 ops); 68 stubbed; 68 `.Work.` + 284 `.Tracker.` integration, 26 work unit; 87.9% branches.
 - 2026-12-19 · BUILD (030 B8) · import runs, writer, dispatch, reaper (3 ops); 70 stubbed; 283 `.Tracker.` integration, 499 tracker unit; 80.3% branches. The port ledger and `queries.tsv` are under `backend-dotnet/port/`, `check.py` runs from the repo root.
