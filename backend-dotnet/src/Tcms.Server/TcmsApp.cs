@@ -71,7 +71,7 @@ public static class TcmsApp
         var builder = WebApplication.CreateBuilder(args);
         builder.Services.AddTcmsHttp();
         builder.Services.AddTcmsTelemetry(builder.Configuration);
-        builder.Services.AddExceptionHandler<TcmsExceptionHandler>();
+        builder.Services.AddTcmsRefusals();
         builder.Services.AddOptions<TcmsConnectionStrings>()
             .BindConfiguration(TcmsConnectionStrings.SectionName)
             .ValidateOnStart();
@@ -96,15 +96,9 @@ public static class TcmsApp
         builder.Services.AddScoped<IGherkinSourceMigration, MigrateGherkinSourceVerb>();
         builder.Services.AddHealthChecks()
             .AddCheck<DatabaseHealthCheck>(DatabaseHealthCheck.Name, tags: [HealthEndpoint.ReadinessTag]);
-        builder.Services.Configure<RouteHandlerOptions>(options => options.ThrowOnBadRequest = true);
 
         var app = builder.Build();
-        app.UseExceptionHandler(new ExceptionHandlerOptions
-        {
-            ExceptionHandler = httpContext => ContainerProblems.For(StatusCodes.Status500InternalServerError)
-                .ExecuteAsync(httpContext),
-        });
-        app.UseStatusCodePages(ContainerProblemPages.WriteAsync);
+        app.UseTcmsRefusals();
         app.UseTcmsAuth();
         app.MapTcmsHealth();
         app.MapGroup(ApiPrefix)

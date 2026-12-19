@@ -53,6 +53,7 @@
     <PackageVersion Include="OpenTelemetry.Exporter.InMemory" Version="1.22.0" />
     <!-- tests/Tcms.IntegrationTests: the dual-target harness (plan 025 Q1, D17). Mvc.Testing on the net10 line. -->
     <PackageVersion Include="Microsoft.AspNetCore.Mvc.Testing" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.AspNetCore.TestHost" Version="10.0.16" />
     <PackageVersion Include="RestSharp" Version="114.1.0" />
     <PackageVersion Include="Testcontainers.PostgreSql" Version="4.17.0" />
     <!-- src/Tcms.Identity's PasswordHasher (plan 026 B3); tests/Tcms.IntegrationTests: the Java target signs a seeded user in, and it reads bcrypt only (plan 025 Q2) -->

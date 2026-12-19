@@ -16,8 +16,9 @@ O1 built
 (2026-12-19): an empty endpoint is off, the host says so at start-up, and the seed's span and metric reached the local
 Grafana stack (D31). C1 built (2026-12-19): the contract's convention and pairing rules are in
 `tests/Tcms.ContractTests`; nothing in `src/` needed a fix (D32–D37). They run per push only once I2 adds the project
-to `ci.yml`.
-Next: C2. Not verified: export from a deployed backend (I3), the screens over the seeded data (W1), and the `health`
+to `ci.yml`. C2 built (2026-12-19): the enum, parameter-binding and error-body rules are beside them, the server half over
+a `TestServer` host; no rule found a defect in `src/`, and every `contract` ledger row is `ported` (D38–D41).
+Next: W1. Not verified: export from a deployed backend (I3), the screens over the seeded data (W1), and the `health`
 verb inside the image (I1 adds the `HEALTHCHECK`).
 **For the user: no demo project has review turned on, in Java or .NET (D28, open question 3).** R1 landed on
 2026-12-16, outside this plan's queue (D19). **Open for the user: the shipped Java `seed-demo-data` fails on an empty
@@ -532,6 +533,31 @@ which `Problem` leaves off the wire when null. Seen and outside these rules: `Tr
 required and not nullable in the contract, and a replay whose binding is gone sends null on both backends. No change to
 `openapi.yaml` (025 D4).
 
+**D38 (2026-12-19) — "Both envelopes" in .NET is one rule over every refusal path (C2).**
+`bothEnvelopesWriteProblemJson` and `bothEnvelopesSerializeTheSameKeys` compared Spring's record and `ProblemDetail`
+writers. .NET has one writer, so the port drives every public `ProblemResults` factory, the container's body, an unknown
+path, a wrong method, a wrong content type, an unreadable body and an unhandled exception over a `TestServer`: each
+answers `application/problem+json` with `type`, `title`, `status`, `detail` and only the optional members that refusal
+is about. So a test can compose the same pipeline, the exception handler and status pages moved out of `TcmsApp` into
+`TcmsRefusals`, which `TcmsApp` calls.
+
+**D39 (2026-12-19) — Binding is read from metadata and from code; requiredness is asked (C2).** C2 offered
+`IParameterBindingMetadata` or the `MethodInfo` parameters. Neither sees the four forms or `Request.Query["key"]`,
+which handlers read by hand. **Chosen:** the pinned framework's `IParameterBindingMetadata` for bound parameters, plus
+the literal keys each handler's IL hands to the query, form and files. A form part's `required` has no declaration to
+read, so the handler is invoked with a form and no service: without a required part it refuses, naming it; otherwise
+it reaches the service. The Java skipped multipart operations in the undeclared-query rule; here they are included.
+
+**D40 (2026-12-19) — Enum owners in .NET (C2).** Every named enum is served by its generated model, so the Java's
+`NO_SERVER_ENUM` list has no successor and its owner map is the 17 places the server spells a set again.
+`IngestionStatuses` holds only the two states this server writes (the Java enum declares all four), so it is compared
+one way: a value the contract lacks fails, a contract value it lacks does not.
+
+**D41 (2026-12-19) — The source rules read .NET spellings (C2).** Bodied statuses can only be written through
+`ProblemResults` and `ContainerProblems`: the other framework spellings are banned, and the five files that name an
+error status by hand are listed with why. The Java's three bodiless-403 files and four blocker-keyed `errors` files are
+two and three here, because the artifact file upload answers through `ArtifactEndpoints`' mapping.
+
 ## Open questions
 
 | # | Question | Options | Blocks | Owner |
@@ -902,6 +928,26 @@ changed, `check.py --module contract,root --strict`. Do not run the unfiltered s
   gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
   wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
 - **Not in C2:** any contract change.
+- **As built (2026-12-19):** `ContractEnumTests`, `ContractParameterBindingTests` and `ErrorBodyPolicyTests`
+  (`ErrorBodyPolicyTests{,.Server,.Source}.cs`) in `tests/Tcms.ContractTests`, with `ServerCode` and `RequestReads`;
+  the server half fitted, so there is no C2b. D38–D41.
+  - Binding: the pinned .NET 10 exposes `IParameterBindingMetadata`. Its `Name` is the member name, so a
+    `[FromQuery(Name = …)]` alias is read from `ParameterInfo`.
+  - `src/`: `Tcms.Server/TcmsRefusals.cs` is new and `TcmsApp.cs` calls it (D38), so a test can compose it. **No rule
+    found a defect.** New test package: `Microsoft.AspNetCore.TestHost` 10.0.16.
+  - Exemptions: `DeliberatelyUnbound` is empty; one hand read with no handler (`PublicRoute.Of`, `state`); one enum
+    homonym (`Tcms.Reporting.ReportFormat`); one enum divergence (`PermissionQualifier.NONE`).
+  - Added beyond the Java: every literal `errors` value written in `src/` has words; the three blocker-keyed mappings
+    are also invoked and their values read.
+  - Ledger: the four pending `contract` rows are `ported`.
+  - Proof: `dotnet build Tcms.slnx` 0 warnings; `format --verify-no-changes` clean; `ContractTests` 47,
+    `Server.UnitTests` 258, `ArchitectureTests` 134; `check.py --module contract,root --strict` ok. Coverage over
+    `TcmsApp.cs` and `TcmsRefusals.cs`: 98.5% of lines, no branches; the two lines not run are the fallback exception
+    handler, which `TcmsExceptionHandler` leaves nothing to.
+  - Every new rule was seen failing on a temporary break of `openapi.yaml` (the copy in `bin/`) or of `src/`, except
+    the exemption rule over the empty `DeliberatelyUnbound`.
+  - Coverlet adds a tracker class to each instrumented assembly; a rule that reads every server type must filter by
+    name before it reads members.
 
 ### W1 — The app walked against both backends, side by side
 
@@ -1347,58 +1393,9 @@ touch. Every other task shares the .NET solution or a file with the task above i
 | — (H1) | the production cutover (§8) | **Aleksandar** | G1 | DOC1 | the user's time |
 | DOC2 | `docs` | `documenter` | H1, DOC1 | — | ~120k |
 
-R1 (2026-12-16, D19), Q1, B1, B2, B3, B4, O1 and C1 (2026-12-19) have landed and their prompts are deleted; every prompt below is live. H1 is the user's and has no prompt.
+R1 (2026-12-16, D19), Q1, B1, B2, B3, B4, O1, C1 and C2 (2026-12-19) have landed and their prompts are deleted; every prompt below is live. H1 is the user's and has no prompt.
 
 ---
-
-### C2 — The contract against the server: enums, parameter binding and error bodies (be-dotnet, be)
-
-````
-Depends on: C1
-Agent: be-dotnet · Stack: be
-
-You are `be-dotnet`. Task C2 of docs/plans/033-dotnet-cutover.md: port the contract's enum, parameter-binding and
-error-body checks against the .NET server.
-
-Read, in this order:
-1. CLAUDE.md, then docs/agent-context/be-dotnet.md ("Errors", "JSON", "Endpoints").
-2. Plan 033: D2, task C2, C1's As built, and "Close-out — every task". Plan 025 D20, D22.
-3. tests/Tcms.ContractTests as C1 left it (plan D32: `HandlerBodies` and `CompiledCalls` read handler IL because
-   no handler declares a response; `OpenApiContract` has only what C1 used, so add the query-parameter, form-part,
-   enum and `required` accessors); src/Tcms.Http/ProblemResults, ContainerProblems;
-   src/Tcms.Server/TcmsExceptionHandler.cs, ContainerProblemPages.cs.
-4. The Java, rule by rule: backend/src/test/java/com/tcms/contract/ContractEnumTest.java,
-   ContractParameterBindingTest.java, ErrorBodyPolicyTest.java.
-
-Deliverable: ContractEnumTests, ContractParameterBindingTests and ErrorBodyPolicyTests in tests/Tcms.ContractTests
-port every rule of the three Java classes; the server half runs over a TestServer host with no database. Every test
-passes; what they find is fixed in src/. Every `contract` ledger row → ported.
-
-Traps:
-- Parameter binding: use whichever of IParameterBindingMetadata or the handler MethodInfo's [FromQuery]/[FromForm]
-  parameters the pinned framework exposes, and say which in As built.
-- Metadata does not see everything bound. The multipart handlers read the form by hand (`ReadFormAsync`,
-  `Files.GetFile`; CaseAttachmentEndpoints, EvidenceEndpoints, UploadForm, ArtifactFileEndpoints), and
-  RollupEndpoints reads `Request.Query["key"]`. `ContractConventionTests` exempts the four forms from pairing on the
-  strength of C2 comparing their parts.
-- .NET has one refusal writer, not Spring's two: port "both envelopes" as "every refusal path writes the same keys"
-  and record it as a dated D<n>.
-- No change to openapi.yaml.
-- The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the
-  gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
-  wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
-
-Gate (own tests): from backend-dotnet/, `dotnet build Tcms.slnx`, `dotnet format Tcms.slnx --verify-no-changes`,
-`dotnet test tests/Tcms.ContractTests`, `dotnet test tests/Tcms.Server.UnitTests`, the coverage floor over any src/
-file C2 changed, `uv run scripts/dotnet-port/check.py --module contract,root --strict` from the repo root. Do not
-run the unfiltered suite. If over budget, ErrorBodyPolicyTests' server half becomes C2b; write its prompt below
-this one.
-
-Not in C2: any contract change.
-
-Commit: `test(dotnet): contract enums, parameter binding and error bodies (033 C2)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### W1 — The app walked against both backends, side by side (qa-explorer, qa)
 

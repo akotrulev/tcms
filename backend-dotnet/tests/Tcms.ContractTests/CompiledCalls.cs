@@ -17,7 +17,10 @@ internal static class CompiledCalls
         .ToDictionary(code => code.Value);
 
     /// <summary>Every method and constructor <paramref name="method"/> names, lambdas included (they are <c>ldftn</c> operands).</summary>
-    public static IEnumerable<MethodBase> Of(MethodBase method)
+    public static IEnumerable<MethodBase> Of(MethodBase method) => OperandsOf(method).OfType<MethodBase>();
+
+    /// <summary>The methods and string literals <paramref name="method"/> names, in the order its code names them.</summary>
+    public static IEnumerable<object> OperandsOf(MethodBase method)
     {
         ArgumentNullException.ThrowIfNull(method);
         var body = BodyOf(method);
@@ -42,6 +45,10 @@ internal static class CompiledCalls
             if (code.OperandType == OperandType.InlineMethod)
             {
                 yield return body.Module.ResolveMethod(BitConverter.ToInt32(il, position), typeArguments, methodArguments)!;
+            }
+            else if (code.OperandType == OperandType.InlineString)
+            {
+                yield return body.Module.ResolveString(BitConverter.ToInt32(il, position));
             }
 
             position += OperandLength(code.OperandType, il, position);

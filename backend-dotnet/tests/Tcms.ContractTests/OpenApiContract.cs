@@ -53,6 +53,53 @@ internal sealed class OpenApiContract
             .Where(path => path.Names.Count > 0)
             .ToList();
 
+    /// <summary>The query parameters an operation accepts: its path item's and its own, through <c>$ref</c>.</summary>
+    public IReadOnlyList<string> QueryParametersOf(Operation operation) =>
+        Items(Child(Map(Map(_root, "paths"), operation.Path), "parameters"))
+            .Concat(Items(Child(operation.Body, "parameters")))
+            .Select(parameter => Resolve(AsMap(parameter)))
+            .Where(parameter => Text(parameter, "in") == "query")
+            .Select(parameter => Text(parameter, "name")!)
+            .Distinct(StringComparer.Ordinal)
+            .ToList();
+
+    /// <summary>The parts of an operation's <c>multipart/form-data</c> body, in declaration order; none when it has no form.</summary>
+    public IReadOnlyList<FormPart> FormPartsOf(Operation operation)
+    {
+        var content = Map(Resolve(Map(operation.Body, "requestBody")), "content");
+        if (Child(Map(content, "multipart/form-data"), "schema") is not YamlMappingNode form)
+        {
+            return [];
+        }
+
+        var schema = Resolve(form);
+        var required = Items(Child(schema, "required")).Select(name => ((YamlScalarNode)name).Value).ToHashSet(StringComparer.Ordinal);
+        return PropertiesOf(schema)
+            .Select(part => new FormPart(part.Key, required.Contains(part.Key), Resolve(part.Value)))
+            .ToList();
+    }
+
+    /// <summary>Every declared response of an operation, resolved, by its status code.</summary>
+    public IReadOnlyList<(string Status, YamlMappingNode Response)> ResponsesOf(Operation operation) =>
+        Entries(Map(operation.Body, "responses")).Select(entry => (entry.Key, Resolve(AsMap(entry.Value)))).ToList();
+
+    /// <summary>An entry under <c>components.responses</c>; a renamed one throws rather than being checked as empty.</summary>
+    public YamlMappingNode ComponentResponse(string name) =>
+        Resolve(new YamlMappingNode { { "$ref", "#/components/responses/" + name } });
+
+    /// <summary>The media types a resolved response declares a body under; empty when it declares none.</summary>
+    public static IReadOnlyList<string> MediaTypesOf(YamlMappingNode response) =>
+        Entries(Map(response, "content")).Select(media => media.Key).ToList();
+
+    /// <summary>The <c>components.schemas</c> that are closed sets, with their members.</summary>
+    public IReadOnlyDictionary<string, IReadOnlyList<string>> EnumSchemas() =>
+        Schemas()
+            .Where(schema => Child(schema.Schema, "enum") is YamlSequenceNode)
+            .ToDictionary(
+                schema => schema.Name,
+                schema => (IReadOnlyList<string>)Items(Child(schema.Schema, "enum")).Select(member => ((YamlScalarNode)member).Value!).ToList(),
+                StringComparer.Ordinal);
+
     /// <summary>Follows a local <c>$ref</c> to what it names; any other node is returned unchanged.</summary>
     public YamlMappingNode Resolve(YamlMappingNode node)
     {
@@ -250,6 +297,9 @@ internal sealed class OpenApiContract
     private static YamlMappingNode AsMap(YamlNode node) => node as YamlMappingNode ?? new YamlMappingNode();
 
     private static IEnumerable<YamlNode> Items(YamlNode? node) => (node as YamlSequenceNode)?.Children ?? [];
+
+    /// <summary>One part of a form, with its schema resolved.</summary>
+    internal sealed record FormPart(string Name, bool Required, YamlMappingNode Schema);
 
     /// <summary>One HTTP operation; <see cref="ToString"/> is how it reads in a failure message.</summary>
     internal sealed record Operation(string Path, string Method, YamlMappingNode Body)

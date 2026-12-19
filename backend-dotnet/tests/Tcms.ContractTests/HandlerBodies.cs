@@ -16,8 +16,6 @@ namespace Tcms.ContractTests;
 /// </summary>
 internal sealed class HandlerBodies
 {
-    private const string TcmsAssemblies = "Tcms.";
-
     private HandlerBodies(IReadOnlyDictionary<string, Bodies> operations, IReadOnlyList<string> unreached)
     {
         Operations = operations;
@@ -49,16 +47,10 @@ internal sealed class HandlerBodies
             }
         }
 
-        var unreached = typeof(TcmsApp).Assembly.GetReferencedAssemblies()
-            .Where(name => name.Name!.StartsWith(TcmsAssemblies, StringComparison.Ordinal))
-            .Select(Assembly.Load)
-            .Append(typeof(TcmsApp).Assembly)
-            .SelectMany(assembly => assembly.GetTypes())
-            .SelectMany(type => type.GetMethods(
-                BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly))
-            .Where(method => method.GetMethodBody() is not null && CompiledCalls.Of(method).Any(IsTypedBody))
-            .Where(method => !reached.Contains(Identity(CompiledCalls.BodyOf(method))))
-            .Select(method => $"{method.DeclaringType!.FullName}.{method.Name}")
+        var unreached = ServerCode.Methods()
+            .Where(method => CompiledCalls.Of(method).Any(IsTypedBody))
+            .Where(method => !reached.Contains(ServerCode.Identity(method)))
+            .Select(ServerCode.NameOf)
             .ToList();
         return new HandlerBodies(operations, unreached);
     }
@@ -72,12 +64,12 @@ internal sealed class HandlerBodies
             read.Add(bound);
         }
 
-        var owner = Outermost(handler.DeclaringType!);
+        var owner = ServerCode.Outermost(handler.DeclaringType!);
         var seen = new HashSet<MethodBase> { handler };
         var pending = new Queue<MethodBase>([handler]);
         while (pending.TryDequeue(out var method))
         {
-            reached.Add(Identity(CompiledCalls.BodyOf(method)));
+            reached.Add(ServerCode.Identity(method));
             foreach (var callee in CompiledCalls.Of(method))
             {
                 if (IsTypedBody(callee) || IsDeserialize(callee))
@@ -86,8 +78,8 @@ internal sealed class HandlerBodies
                 }
 
                 var type = callee.DeclaringType!;
-                if (type.Assembly.GetName().Name!.StartsWith(TcmsAssemblies, StringComparison.Ordinal)
-                    && (Outermost(type) == owner || AnswersAResult(callee))
+                if (ServerCode.Owns(type)
+                    && (ServerCode.Outermost(type) == owner || AnswersAResult(callee))
                     && seen.Add(callee))
                 {
                     pending.Enqueue(callee);
@@ -113,10 +105,6 @@ internal sealed class HandlerBodies
         callee is MethodInfo { ReturnType: var answer }
         && (typeof(IResult).IsAssignableFrom(answer)
             || (answer.IsGenericType && typeof(IResult).IsAssignableFrom(answer.GetGenericArguments()[0])));
-
-    private static Type Outermost(Type type) => type.DeclaringType is { } outer ? Outermost(outer) : type;
-
-    private static (Module, int) Identity(MethodBase method) => (method.Module, method.MetadataToken);
 
     /// <summary>One operation's JSON bodies; <c>ReadsUntyped</c> is a raw element no typed read was found for.</summary>
     internal sealed record Bodies(IReadOnlySet<Type> Read, IReadOnlySet<Type> Written, bool ReadsUntyped);

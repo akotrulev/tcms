@@ -2,7 +2,7 @@
 # be-dotnet — orientation cache
 
 **Last verified:** 2026-12-19
-**Baseline commit:** `bedd3559` (merge of 029) + 030 B1, Q1–Q3, B2 (`37cc3e4a`), B3 (`fdc8c19a`), B4 (`1e0dcfc6`), B5 (`933b03a3`), B6 (`eeb8feec`), B7 (`f2330e0b`), B8 (`d7859b1c`) B9 (`85d4eca0`) and G1 (`f3a08ff4`; no code change), merged as `c6ae2ca9`, + 031 B1–Q3 (`bb04c626`), B2 (`6bc53613`), B3 (`e1efc752`), B4 (`7d4bf8fd`), B5 (`495945e1`), B6 (`246a0c5c`), B7 (`8dfbec6b`) and G1 (queue-committed after it; no `src/` change), merged as `b026a6d0`, + 032 B1–Q2 (`21d0123f`), B2 (`baeccd45`), B3 (`02bfcdd5`), B4 (`061ac20f`), B5 (`9f018410`), B6 (`1e27fb76`) and G1 (queue-committed after it; no `src/` or `tests/` change), + 033 Q1 (`c02569c3`) and B1 (`8f25c5a6`) and B2 (`50aa21a6`) and B3 and B4 (both queue-committed), + 033 O1 (`e92d449a`) and C1 (queue-committed). Plans 025–032 are filed under `docs/plans/implemented/`.
+**Baseline commit:** `bedd3559` (merge of 029) + 030 B1, Q1–Q3, B2 (`37cc3e4a`), B3 (`fdc8c19a`), B4 (`1e0dcfc6`), B5 (`933b03a3`), B6 (`eeb8feec`), B7 (`f2330e0b`), B8 (`d7859b1c`) B9 (`85d4eca0`) and G1 (`f3a08ff4`; no code change), merged as `c6ae2ca9`, + 031 B1–Q3 (`bb04c626`), B2 (`6bc53613`), B3 (`e1efc752`), B4 (`7d4bf8fd`), B5 (`495945e1`), B6 (`246a0c5c`), B7 (`8dfbec6b`) and G1 (queue-committed after it; no `src/` change), merged as `b026a6d0`, + 032 B1–Q2 (`21d0123f`), B2 (`baeccd45`), B3 (`02bfcdd5`), B4 (`061ac20f`), B5 (`9f018410`), B6 (`1e27fb76`) and G1 (queue-committed after it; no `src/` or `tests/` change), + 033 Q1 (`c02569c3`) and B1 (`8f25c5a6`) and B2 (`50aa21a6`) and B3 and B4 (both queue-committed), + 033 O1 (`e92d449a`), C1 (`5863c6e0`) and C2 (queue-committed). Plans 025–032 are filed under `docs/plans/implemented/`.
 **Fingerprints (sha256, first 12):** `backend-dotnet/global.json` d0f5d4db736c ·
 `backend-dotnet/Directory.Build.props` dcd495929003 · `backend-dotnet/Directory.Packages.props` cca94558cdf8
 
@@ -507,6 +507,13 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   (`ContractConventionTests.Pairing.cs`, 033 D32–D37). Answer a body with a generic `Results.*<T>` from the endpoint
   class or a method returning `IResult`, or `Should_SeeEveryBody…` fails. To see a text rule fail, edit the
   `openapi.yaml` copy in `bin/`, run `--no-build`, then copy the real one back (`PreserveNewest` will not).
+- Plan 033 C2, same project: `ContractEnumTests` (**a new server spelling of a contract enum needs a `Restatements`
+  row**), `ContractParameterBindingTests` (`RequestReads` = hand-read query and form keys, from IL; **read them with a
+  literal key**; a new method reading the request outside a handler's reach needs a `ReadersThatAreNoHandler` row) and
+  `ErrorBodyPolicyTests` (scans `src/` text: a new `StatusCodes.Status4xx` outside `ContainerProblems.For(` needs a
+  `WritesAStatusByHand` row, and `errors` passed to `Conflict`/`Forbidden`/`Unprocessable` a `BlockerKeyedSites` one).
+  The host composes its refusals through `TcmsRefusals` (`AddTcmsRefusals`, `UseTcmsRefusals`), which the tests
+  compose over a `TestServer` (033 D38–D41).
 
 ## Seams and conventions
 - Analyzers: `.editorconfig` `[*.cs]` rows = both lint tables; `BannedSymbols.txt` (all projects) +
@@ -722,6 +729,7 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   `host.Time` a minute at a time and waiting on a real `PeriodicTimer`; `OutboxFlow.CoalesceAsync` records the event.
 
 ## Session log
+- 2026-12-19 · BUILD (033 C2) · contract enum, parameter-binding and error-body rules; `TcmsRefusals` split out of `TcmsApp`; 47 contract, 258 server unit, 134 architecture; D38–D41.
 - 2026-12-19 · BUILD (033 C1) · `Tcms.ContractTests` (convention and pairing rules, route table moved in); no `src/` change; 17 contract, 258 server unit, 134 architecture; D32–D37.
 - 2026-12-19 · BUILD (033 B4) · health probe groups and the `health` verb; 260 server unit, 78 `.Ops.` + seed + Gherkin integration; 100% branches over the 5 touched files.
 - 2026-12-19 · BUILD (033 B3) · project, content and execution seeders; 223 server unit, 67/67 seed + Gherkin integration; 95.8% branches over `Seeding/` + `Verbs/`; image seeds a fresh compose database, exit 0; D28–D30.
