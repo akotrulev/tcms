@@ -2,12 +2,12 @@
 # be-dotnet — orientation cache
 
 **Last verified:** 2026-12-19
-**Baseline commit:** `608f8a48` + plan 029 B6 (queue-committed after it). Plans 025–028 are filed under `docs/plans/implemented/`; 029 is running.
+**Baseline commit:** `67d497e9` + plan 029 G1 (queue-committed after it). Plans 025–029 are filed under `docs/plans/implemented/`; 030 is next.
 **Fingerprints (sha256, first 12):** `backend-dotnet/global.json` d0f5d4db736c ·
 `backend-dotnet/Directory.Build.props` dcd495929003 · `backend-dotnet/Directory.Packages.props` cca94558cdf8
 
 Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-dotnet-backend-foundation.md`
-(§4, D5–D18) outrank it; so do `docs/plans/implemented/026-*.md`, `027-*.md` and `028-*.md` (their Decisions; 028's `Status:` holds 029's starting facts). `backend/` is the Java backend — not this agent's tree.
+(§4, D5–D18) outrank it; so do `docs/plans/implemented/026-*.md` to `029-*.md` (their Decisions; 029's `Status:` holds 030's starting facts). `backend/` is the Java backend — not this agent's tree.
 
 ## Version lane
 - .NET SDK 10.0.405 pinned, `rollForward: latestFeature` (`backend-dotnet/global.json`); TFM `net10.0`
@@ -490,7 +490,18 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
 - A unit test's `ActivityListener.ShouldListenTo` must match the source by name: reading `XxxTelemetry.Source` there
   runs inside that class's static initialiser and poisons the type for every later test.
 
+- 029 G1 gate facts: coverage base `dc8cdae7` (175 files; 14 unit + 1 integration cobertura). A whole `.NET` integration
+  run is 3,109 tests in ~2.6 min, the Java `BothBackends` run 2,495 in 5–7 min. **The Java containers need
+  `TCMS_SOCIAL_GITHUB_CLIENT_ID=gh-client TCMS_SOCIAL_GITHUB_CLIENT_SECRET=gh-secret`** (026 D14). The one standing red
+  is 026 D47's `ExportTablesTests` (029 D38).
+- A custom `role` row makes every role list and grant answer 500 (the name is parsed into the closed `RoleName`); a
+  fixture adding one is `[NonParallelizable]` (029 D37). Instance grants `Seed` writes are stamped `epoch` and left out
+  of `AccessProbe.InstanceGrantCountAsync`.
+- Loki through Grafana refuses a page over 4 MiB (`ResourceExhausted`, not JSON): page `query_range` with `limit=800`,
+  and check the line count before believing that a search found nothing.
+
 ## Session log
+- 2026-12-19 · GATE (029 G1) · whole set; three reds (two isolation defects fixed in the tests, one known); 88.3% branches over 175 files; 116 stubbed; smoke found 9 spans + 8 metrics; no `src/` change; plan filed.
 - 2026-12-19 · BUILD (029 B6) · notification channels (6 ops), ledger, 3 adapters, 6 notifiers; 116 stubbed; 168 + 332 integration, 208 unit; 90.2% branches.
 - 2026-12-19 · BUILD (029 B5) · artifact register, files, page attachments (10 ops); 122 stubbed; 332 filtered integration, 267 unit; 92.4% branches.
 - 2026-12-19 · BUILD (029 B4) · link writes, issue links, plan document, accepted-proposal links (12 ops + 1 handler); 132 stubbed; 323 filtered integration, 182 unit; 87.4% branches.

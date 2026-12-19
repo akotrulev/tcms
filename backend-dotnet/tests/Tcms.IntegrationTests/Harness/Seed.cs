@@ -87,7 +87,7 @@ public sealed partial class Seed(string ownerConnectionString, IIdGenerator ids)
         await using var insert = new NpgsqlCommand(
             """
             INSERT INTO app_user (id, email, canonical_name, status) VALUES (@user, @email, 'Seeded Operator', 'ACTIVE');
-            INSERT INTO instance_role_assignment (id, role_id, user_id) VALUES (@grant, @role, @user);
+            INSERT INTO instance_role_assignment (id, role_id, user_id, granted_at) VALUES (@grant, @role, @user, 'epoch');
             """,
             connection);
         insert.Parameters.AddWithValue("user", userId);

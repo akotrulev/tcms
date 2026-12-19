@@ -8,14 +8,33 @@ plan document, the artifact register with its files, and page attachments. A pro
 file issues through it. Notification channels (Slack, Teams, email) deliver review, run and assignment notices
 through the outbox. Every one of the 48 operations these modules own is ported, and none is left on the `501` stub.
 
-**Status:** B1, Q1, Q2, Q3, B2, B3, B4, B5 and B6 landed (2026-12-19). B6: notification channels (6 operations), their
-delivery ledger, the Slack, Teams and email adapters and the six notifiers are built; all 168
-`IntegrationTests.Integration.` and 332 `.Documentation.` tests pass on .NET (116 operations stubbed, 194 ported), and no
-`integration` ledger row is `pending`. Next: G1. All 48 operations are ported. Built and unverified: no adapter has met a
-real Jira or Azure DevOps; no .NET code has posted to a real Slack or Teams webhook or a real mail relay; no `sent`
-delivery has been recorded against a database (the delivery tests use an unreachable webhook); the compose stack has not
-been booted with `Tcms__Integration__SecretKey`; B5's two uploads and two downloads have run on `TestServer` only, never
-on Kestrel.
+**Status:** Delivered (2026-12-19). `Tcms.Documentation` and `Tcms.Integration` are built, all 48 operations are
+ported (116 stubbed, 194 ported), and G1 ran the whole set: 14 unit and architecture projects 3,039 of 3,039, .NET
+integration 3,108 of 3,109, `BothBackends` on Java 2,495 of 2,495, 88.3% branches over the plan's 175 hand-written
+files, every §4 signal in Tempo, Loki and Prometheus. **One red, not this plan's:** 026 D47's `ExportTablesTests`
+assertion, still waiting for the user (D38); the nightly `tests.yml` stays red on it.
+**Built and unverified:** no adapter has met a real Jira or Azure DevOps; no .NET code has posted to a real Slack or
+Teams webhook or a real mail relay; no `sent` delivery has been recorded against a database; `compose --profile dotnet`
+has not been booted with `Tcms__Integration__SecretKey`; the two uploads and two downloads have run on `TestServer`
+only, never on Kestrel; the races of D28 and D32 have no kept test.
+**Plan 030 starts from:**
+- 116 of 310 operations stubbed (194 ported).
+- `Awaits-030` **4** (026's: `Identity/MeAssistantsTests`, `ProjectMemberEndpointTests`), so 030 §1's expected empty list
+  is not empty; `Awaits-031` 12; `Awaits-029` and `Awaits-032` 0.
+- `ITrackerBindingDirectory` is `TrackerBindings`, registered scoped in
+  `Tcms.Integration/IntegrationServiceCollectionExtensions.cs:79`; the `Pending` one is gone.
+- The `OutboundUrlGuard` mirrored block is `backend-dotnet/src/Tcms.Integration/OutboundUrlGuard.cs` lines 41–121,
+  between `// ---- BEGIN MIRRORED SOURCE ----` and `// ---- END MIRRORED SOURCE ----`
+  (`ImportUrlGuardMirrorsTheOutboundGuardTest`).
+- `OutboxEvents.DocLinksChanged` (coalesced) is produced by `DocPageWriteService`, `BlockLinkService`,
+  `ExternalLinkService` and `IssueLinkService`; `HealthRecomputeOnLinksChanged` is its one consumer today.
+- `ITEM_ASSIGNED` is `OutboxEvents.ItemAssigned` = `work.item_assigned`; `ItemAssignedPayload` reads `eventId`,
+  `itemId`, `title`, `projectId`, `assigneeId` (`eventId` and `projectId` required). Java's producer is
+  `tracker/IssueService.java:609`.
+- `check.py` rows (ported / generated / scaffolded / dropped, 0 pending): `api` 8/5/0/0, `auth` 125/6/2/23,
+  `documentation` 166/22/6/10, `execution` 368/40/12/24, `identity` 234/26/10/27, `integration` 125/24/6/10,
+  `project` 151/16/10/12, `provisioning` 49/0/0/5, `repository` 431/56/19/41, `storage` 18/0/1/0, `tenancy` 34/0/4/19.
+
 The Java backend at `1564e33d` and its tests are the specification. No task here edits it.
 
 **Mode:** EXISTING — the Java backend is the behaviour authority (025 §2).
@@ -474,6 +493,27 @@ the Java orders by `created_at` alone. Reading 2, **chosen**: B6's gate run fail
 `DocPageAttachmentEndpointTests…Should_ListFilesOldestFirst_When_TwoAreAttached` once; the shared .NET host's clock is
 frozen, so both uploads have one `created_at` and the order was the database's. `AttachmentQueries.OwnedBy` now ends in
 `ThenBy(Id)`, a version-7 id (026 D35). Its two unit tests failed without it.
+
+**D37 — Two isolation defects the whole run found, both in 026's and 027's tests (G1, 2026-12-19).** The first .NET run
+had three reds (the third is D38). Each of these two passed alone.
+- *Instance grants.* `RoleGrantEndpointTests.Validation_Should_WriteNoGrantAnywhere_…` compares the instance-wide count
+  of `instance_role_assignment` before and after a refusal, and a fixture seeding an operator beside it moved the count
+  (89 → 90). Fixed in the harness: `Seed` stamps the grants it writes `granted_at = 'epoch'`, and
+  `AccessProbe.InstanceGrantCountAsync` leaves them out. Every row the product writes is still counted.
+- *The fixture role.* `FeatureImportTests` adds a role to the global `role` table and drops it in `TearDown`. While it
+  exists, `AdminDirectory.RoleCatalogueAsync` cannot parse its name into the contract's closed `RoleName`, so every
+  role list and grant answers 500, on both backends (23 of `RoleGrantEndpointTests` red when the two run together), and
+  `SeedDataTests` counts an extra role. All ten `RoleName` values are seeded, so no harness-only name avoids it.
+  Reading 1, the product rule for a flaky failure inside a `Q` fixture: leave the fixture and record this decision.
+  Reading 2, **chosen**, this task's own rule ("an isolation defect fixed in the harness, never retried"): add
+  `[NonParallelizable]` to `FeatureImportTests`. It changes scheduling only; no assertion, data or timeout moved.
+  Reading 1 is restored by deleting that one line.
+
+**D38 — 026 D47's assertion is still red, and is the only red of the whole set (G1, 2026-12-19).**
+`ExportTablesTests.Should_WalkOrExcludeEveryTableAndNeverBoth_When_ACompanyIsExported` asserts `Is.SubsetOf`, which
+NUnit reads as a multiset. 026 D54 put it to the user, got no answer and left it. Reading 1, add `.Distinct()` to the
+reasons now: not taken, the question is the user's. Reading 2, **chosen**: unchanged and red. The nightly `tests.yml`
+runs the whole solution, so it fails on this every night until it is answered.
 
 ## Open questions
 
@@ -1006,6 +1046,24 @@ docker compose -f ../deploy/local/docker-compose.yml down -v
   produces `ITEM_ASSIGNED`), and `check.py`'s per-module counts.
 - **Filing duty:** G1 is the last task (Documentation task: none — see the header). When its prompt block is
   deleted, it files the plan (close-out step 8).
+- **As built (2026-12-19):**
+  - `inventory.py` + `check.py … --strict`: `ok (strict)`, 2,145 rows, 0 pending. Build 0 warnings; `format` clean.
+  - 14 unit and architecture projects: 3,039 passed.
+  - `~IntegrationTests` with `TestCategory!~Awaits`: first run 3,106 of 3,109 (D37, D38); closing run 3,108 of 3,109
+    (D38).
+  - Java: `BothBackends&TestCategory!~Awaits` 2,495 of 2,495. The containers need
+    `TCMS_SOCIAL_GITHUB_CLIENT_ID=gh-client TCMS_SOCIAL_GITHUB_CLIENT_SECRET=gh-secret` (026 D14), which this gate
+    block omits: without them three `SocialControllerTests` cases fail.
+  - `ContractRouteTableTests`: `stubbed 116 of 310; ported 194`.
+  - Coverage, base `dc8cdae7` (D12), 175 files, unit and integration runs merged: branches 88.3% (1,495 of 1,692),
+    lines 95.9%.
+  - Smoke: `.Documentation.` + `.Integration.` 500 passed under the OTLP exporter; nine spans (the eight of §4 and
+    `outbox.dispatch`) and eight metrics found, a trace with five log lines. Metric labels are bounded values only;
+    `notification.deliveries` carries `outcome=failed` only. The three test webhook secrets are in none of the 37,019
+    log lines read and none of the traces holding a delivery, dispatch or outbound-HTTP span.
+  - Changed: five files under `tests/Tcms.IntegrationTests/` (D37). No `src/` file changed.
+  - Both compose stacks, their volumes and `.env` were created by this run and removed.
+  - Commit and merge are the queue's. `master` had no commit this branch lacks, so there was nothing to merge.
 
 ## Close-out — every task
 
@@ -1063,63 +1121,4 @@ project with the one before it.
 | B6 | `be` | `be-dotnet` | B5 | — | ~145k |
 | G1 | `be` | `be-dotnet` | B6 | — | ~120k |
 
-Landed: B1 (2026-12-19), Q1 (2026-12-19), Q2 (2026-12-19), Q3 (2026-12-19), B2 (2026-12-19), B3 (2026-12-19), B4 (2026-12-19), B5 (2026-12-19), B6 (2026-12-19). Every prompt below is live.
-
----
-
-### G1 — The whole plan, gated once (be-dotnet, be)
-
-````
-Depends on: B6
-Agent: be-dotnet · Stack: be
-
-You are `be-dotnet`. Task G1 of docs/plans/029-dotnet-port-documentation-and-integrations.md: run every test this
-plan wrote once, fix what fails, prove the telemetry, and file the plan.
-
-Read, in this order:
-1. CLAUDE.md, then docs/agent-context/be-dotnet.md.
-2. The plan: Status, §2, §3, §4, task G1, every task's As built, Decisions from D9 on (D12 is your coverage base),
-   and "Close-out — every task".
-3. deploy/local/README.md (the stack and smoke.sh).
-
-Deliverable: every test this plan wrote passes in one run, Awaits-* excepted, as do the formerly Awaits-029 tests;
-the BothBackends tests pass against Java as well. Branch coverage ≥ 80% over the plan's hand-written src/ files.
-`check.py --module api,tenancy,storage,identity,project,auth,provisioning,repository,execution,documentation,integration
---strict` passes. ContractRouteTableTests reports `stubbed 116 of 310` (028's 164 minus 48). The telemetry smoke finds every §4
-signal. Status names what is built, what is unverified, and plan 030's starting facts.
-
-Gate (this is the last runnable task, so it runs the whole set once more across the plan, in run order):
-  uv run scripts/dotnet-port/inventory.py && uv run scripts/dotnet-port/check.py --module api,tenancy,storage,identity,project,auth,provisioning,repository,execution,documentation,integration --strict
-  cd backend-dotnet && dotnet build Tcms.slnx && dotnet format Tcms.slnx --verify-no-changes
-  one `dotnet test <project>` per unit test project listed in Tcms.slnx (every tests/Tcms.*UnitTests,
-    Tcms.ArchitectureTests, Tcms.ContractGen.Tests), one per call
-  dotnet test tests/Tcms.IntegrationTests --filter "TestCategory!~Awaits"
-  (cd .. && cp -n .env.example .env && docker compose up -d --build) && TCMS_TEST_TARGET=java dotnet test tests/Tcms.IntegrationTests --filter "TestCategory=BothBackends&TestCategory!~Awaits"
-  git diff --name-only --diff-filter=d dc8cdae7 HEAD -- backend-dotnet/src
-    → the coverage floor over exactly those files, minus *.g.cs and scaffolded Persistence/ mappings, ≥ 80% branches
-  docker compose -f ../deploy/local/docker-compose.yml up -d
-  OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4317 dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Documentation.|FullyQualifiedName~IntegrationTests.Integration."
-  ../deploy/local/smoke.sh <a trace id from that run> + every §4 metric; docker compose -f ../deploy/local/docker-compose.yml down -v
-  docker compose down (with -v and the .env removed only if this run created them)
-
-Traps:
-- From B3: the OutboundUrlGuard mirrored block is Tcms.Integration/OutboundUrlGuard.cs lines 41–121 (re-check);
-  116 of 310 are stubbed after B6. tcms.integration.outbound.refused is counted by a refused tracker call or a webhook
-  the guard would refuse; NotificationDeliveryTests' http://127.0.0.1:1 webhooks reach the second.
-- From B6: every webhook in the integration tests is unreachable, so tcms.integration.notification.deliveries carries
-  outcome=failed only there. A webhook post has no HttpClient span by design (D34): do not "fix" its absence in the
-  smoke, and check that no span or log line in Tempo/Loki holds a webhook path.
-- The fix loop: reproduce each failure with the narrowest filter, fix it, rerun only what failed, then the whole
-  set once to close. A failure that moves between runs is an isolation defect fixed in the harness, never retried.
-- A Q test a B task believed wrong stays red as a dated D<n>; resolve it with the user, never by editing it.
-- `dotnet test` takes one project per call (MSB1008).
-- Status for plan 030 includes: the stub count; Awaits-* counts per plan; ITrackerBindingDirectory's registration;
-  the OutboundUrlGuard mirrored block's file and line range (030 ports ImportUrlGuardMirrorsTheOutboundGuardTest);
-  DOC_LINKS_CHANGED's producers; ItemAssignedPayload's member names (030 produces ITEM_ASSIGNED); check.py's
-  per-module counts.
-
-Filing duty: G1 is the last task (Documentation task: none). When its prompt block is deleted, it files the plan.
-
-Commit: `chore(dotnet): 029 gated whole (029 G1)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
+Landed: B1 (2026-12-19), Q1 (2026-12-19), Q2 (2026-12-19), Q3 (2026-12-19), B2 (2026-12-19), B3 (2026-12-19), B4 (2026-12-19), B5 (2026-12-19), B6 (2026-12-19), G1 (2026-12-19). No prompt is left.

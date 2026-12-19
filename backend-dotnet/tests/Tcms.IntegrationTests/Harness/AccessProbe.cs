@@ -77,9 +77,13 @@ public sealed class AccessProbe(string ownerConnectionString)
     public Task<long> GrantCountAsync(Guid companyId, CancellationToken cancellationToken) =>
         ScalarAsync<long>(companyId, "SELECT count(*) FROM role_assignment", cancellationToken);
 
-    /// <summary>Every <c>instance_role_assignment</c> row: the one table every class shares, so compare deltas only.</summary>
+    /// <summary>
+    /// Every <c>instance_role_assignment</c> row the product wrote: compare deltas only. The table is the one every class
+    /// shares, so the rows <see cref="Seed"/> writes are stamped <c>epoch</c> and left out, or a fixture seeding an operator
+    /// beside this one would move the delta.
+    /// </summary>
     public Task<long> InstanceGrantCountAsync(CancellationToken cancellationToken) =>
-        ScalarAsync<long>(null, "SELECT count(*) FROM instance_role_assignment", cancellationToken);
+        ScalarAsync<long>(null, "SELECT count(*) FROM instance_role_assignment WHERE granted_at <> 'epoch'", cancellationToken);
 
     public Task<bool> GrantExistsAsync(Guid companyId, Guid assignmentId, CancellationToken cancellationToken) =>
         ScalarAsync<bool>(
