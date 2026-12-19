@@ -1,15 +1,15 @@
 <!-- orientation-cache v1 -->
 # qa-api-dotnet — orientation cache
 
-**Last verified:** 2026-12-19 (029 Q1)
-**Baseline commit:** `5a172515` (029 B1; 029 Q1's work sits uncommitted on top; the queue commits it)
+**Last verified:** 2026-12-19 (029 Q2)
+**Baseline commit:** `4df39e66` (029 Q1; 029 Q2's work sits uncommitted on top; the queue commits it)
 **Fingerprints (sha256, first 12):** `backend-dotnet/global.json` d0f5d4db736c ·
 `backend-dotnet/Directory.Build.props` dcd495929003 · `backend-dotnet/Directory.Packages.props` 89a8e06756e6 (026 B3–B5 and 027 added src packages only; the test lane above is unchanged) ·
 `backend-dotnet/tests/Tcms.IntegrationTests/Tcms.IntegrationTests.csproj` eecdfb6f4d89 (Q5 added the `.feature` copy item)
 
 Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-dotnet-backend-foundation.md`
 (§5, D10, D17, D30–D35, Q1's and Q2's As built) and `docs/plans/implemented/026-dotnet-port-identity-and-access.md` (D12–D17,
-Q1–Q3's As built) and `docs/plans/implemented/027-dotnet-port-test-repository.md` (Q1–Q7's As built, D13–D22) and `docs/plans/implemented/028-dotnet-port-execution.md` (B1's, Q1's–Q5's As built) and `docs/plans/029-dotnet-port-documentation-and-integrations.md` (D9–D16, B1's and Q1's As built) outrank it. `backend/` is the Java backend — read it, never edit it.
+Q1–Q3's As built) and `docs/plans/implemented/027-dotnet-port-test-repository.md` (Q1–Q7's As built, D13–D22) and `docs/plans/implemented/028-dotnet-port-execution.md` (B1's, Q1's–Q5's As built) and `docs/plans/029-dotnet-port-documentation-and-integrations.md` (D9–D18, B1's, Q1's and Q2's As built) outrank it. `backend/` is the Java backend — read it, never edit it.
 
 ## Version lane
 - `net10.0`, SDK 10.0.405 (`backend-dotnet/global.json`); central package management, warnings are errors,
@@ -90,6 +90,9 @@ Q1–Q3's As built) and `docs/plans/implemented/027-dotnet-port-test-repository.
 - 029 Q1's documentation: `TCMS_TEST_TARGET=java … --filter "FullyQualifiedName~.Documentation.&TestCategory=BothBackends"` — 161, all pass on compose in ~5 s (no
   GitHub env needed). On .NET `… --filter "FullyQualifiedName~.Documentation."`: 164 = 148 red on `501`, 16 green (anonymous 401). The 14 ex-`Awaits-029`:
   7 are B2's, 3 DefectLinks B3's (`500`, `PendingTrackerBindingDirectory` NIE "029"), 4 proposal delivery ones B4's; their Java run takes ~5 min (outbox).
+- 029 Q2's artifacts and case links: Java `.Documentation.&BothBackends` — 325 (Q1's 161 + 164), all pass on compose in
+  ~3 min (the three issue-link delivery tests wait for the outbox). On .NET `.Documentation.`: 332 = 302 red on `501`,
+  30 green (29 anonymous 401 + the `/me/permissions` qualifier test, 029 D18). ~8 s.
 - `~Review` is case-insensitive and matches `Preview`: a test name holding it joins that filter (Q2 renamed `Preview_…` → `DryRun_…`).
 - Classify reds from a TRX (`--logger "trx;LogFileName=/tmp/x.trx"`), not the console tail.
 
@@ -262,7 +265,15 @@ Q1–Q3's As built) and `docs/plans/implemented/027-dotnet-port-test-repository.
   `PlanClient.Document*`; `PlanDocumentFlow`; `Seed.Documentation.cs` (`DocLinkAsync`); `DocumentationProbe` (`BothBackendsTest.DocRows`);
   `DocumentationBinding.DraftDocPagesAsync` (`"B2"`); `ServedJson.Text(member)`.
 
+- 029 Q2 seams: `ArtifactSeeder`/`ArtifactWorld` (`DocPageWorld` + three plans), `CaseLinkSeeder`/`CaseLinkWorld`,
+  `ArtifactBodies`, `CaseLinkBodies`, `Seed.Artifact.cs` (artifact, report job), `Seed.Tracker.cs` (binding),
+  `DocumentationProbe` + artifact/attachment counts, `DocLinksAsync`, `MirroredIssuesAsync`; `Api.Artifacts(token)`
+  (multipart upload as the SPA sends it), `Api.ExternalLinks(token)`, `Api.IssueLinks(token)`.
+
 ## Facts the next run needs
+- The shared .NET host's clock is fake and nothing advances it: its outbox dispatcher never ticks, and a row due at the
+  database's `now()` is in its future. `OutboxDelivery` runs a pass itself on .NET (029 D17); seed a due row at the
+  epoch.
 - Java's two plan-document `409`s carry `pageId` / `planId`, which `openapi.yaml`'s `Problem` does not declare: `Deserialize<Problem>` refuses them, read
   `ServedJson.Text("detail")`.
 - Compose's run-schedule poller is on: first pass 3 minutes after the backend starts, then every minute; a schedule left due (or `0 * * * * *`) keeps firing in the persistent DB. Q5 proved the firing literals once by

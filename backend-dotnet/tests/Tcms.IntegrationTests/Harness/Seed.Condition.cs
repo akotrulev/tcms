@@ -72,12 +72,12 @@ public sealed partial class Seed
             ("page", pageId));
 
     /// <summary>
-    /// Puts every <paramref name="eventType"/> outbox row of the company back to <c>PENDING</c> and due an hour ago: the redelivery a crashed settle produces.
+    /// Puts every <paramref name="eventType"/> outbox row of the company back to <c>PENDING</c> and due since the epoch, so it is due on a fake clock too: the redelivery a crashed settle produces.
     /// </summary>
     public Task OutboxRequeuedAsync(Guid companyId, string eventType, CancellationToken cancellationToken) =>
         InCompanyAsync(
             companyId,
-            "UPDATE outbox SET status = 'PENDING', next_attempt_at = now() - interval '1 hour' WHERE event_type = @type",
+            "UPDATE outbox SET status = 'PENDING', next_attempt_at = to_timestamp(0) WHERE event_type = @type",
             cancellationToken,
             ("type", eventType));
 }

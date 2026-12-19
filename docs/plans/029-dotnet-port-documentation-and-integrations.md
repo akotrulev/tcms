@@ -8,13 +8,14 @@ plan document, the artifact register with its files, and page attachments. A pro
 file issues through it. Notification channels (Slack, Teams, email) deliver review, run and assignment notices
 through the outbox. Every one of the 48 operations these modules own is ported, and none is left on the `501` stub.
 
-**Status:** B1 and Q1 landed (2026-12-19). Q1 wrote 164 documentation-page, page-attachment and plan-document
-tests (161 green on Java; on .NET 148 red on `501` and 16 anonymous `401` green) and released the 14 `Awaits-029`
-tests. Next: Q2; every task runs one after another. 028 was filed and green, so the precondition is met; where its
-facts contradicted a block here, D9–D14 record it. Built and unverified: no test has yet got a .NET read or write of
-the 12 new entities past the `501`, so B1's `LTree`, `NpgsqlTsVector` and `jsonb` mappings are proven by column type
-only, and Q1's `DocumentationBinding` and two `IAttachmentStore` halves have never been reached. The Java backend at
-`1564e33d` and its tests are the specification. No task here edits it.
+**Status:** B1, Q1 and Q2 landed (2026-12-19). Q1 wrote 164 documentation-page, page-attachment and plan-document
+tests and released the 14 `Awaits-029` tests; Q2 wrote 168 artifact, artifact-file, external-link and issue-link
+tests. 325 `.Documentation.` tests are green on Java; on .NET the 332 are 302 red on `501` and 30 green. Next: Q3;
+every task runs one after another. 028 was filed and green, so the precondition is met; where its facts contradicted
+a block here, D9–D14 record it. Built and unverified: no test has yet got a .NET read or write of the 12 new entities
+past the `501`, so B1's `LTree`, `NpgsqlTsVector` and `jsonb` mappings are proven by column type only, and Q1's
+`DocumentationBinding` and the `IAttachmentStore` halves have never been reached. The Java backend at `1564e33d` and
+its tests are the specification. No task here edits it.
 
 **Mode:** EXISTING — the Java backend is the behaviour authority (025 §2).
 
@@ -353,6 +354,19 @@ no client reads them, and the Java test asserts only `$.detail`. Q1 asserts only
 because the typed `Problem` read refuses an unknown member. For B4: Reading 1, leave them out, as the contract does.
 Reading 2, **chosen**: send them as the Java does (025 §2). No test holds either reading.
 
+**D17 — Delivery-waiting tests dispatch for themselves on .NET (Q2, 2026-12-19).** Reading 1: `OutboxDelivery` (027 Q6)
+waits for the target's own dispatcher on both targets, and it and `Seed.OutboxRequeuedAsync` stay as 027 wrote them.
+Reading 2, **chosen**: under Reading 1 no B task could turn these tests green. The shared .NET host's clock is a fake
+that nothing advances, so its dispatcher never ticks, and `now() - interval '1 hour'` is later than that clock. On
+.NET each poll now runs one dispatcher pass in the company's scope, as 028's `TrackerEventDelivery` does, and the
+re-queued row is due at the epoch. Java's path is unchanged and no test or assertion changed. It covers 027's four
+`AiProposalEndpointTests` `Verifies_*` delivery tests (B4's) and Q2's three in `ExternalLinkEndpointTests+IssueLinks`.
+
+**D18 — One Q2 test is already green on .NET (Q2, 2026-12-19).** Reading 1: the Q2 block, every new test is red on
+`501` or `NotImplementedException` on .NET. Reading 2, **chosen**:
+`ArtifactEndpointTests+Qualifier.Should_ServeAQualifierPerKey_When_PermissionsAreRead` calls only
+`GET /me/permissions`, which 026 ported, as the Java test does, so it is green and stays so.
+
 ## Open questions
 
 None.
@@ -498,6 +512,25 @@ unfiltered suite.
   `SessionTokenProvider`.
 - `ArtifactFileEndpointTest`'s store assertions split as Q1's attachment ones do.
 - **Not in Q2:** making any test green (B4, B5).
+- **As built (2026-12-19):** `tests/Tcms.IntegrationTests/Documentation/` holds `ArtifactEndpointTests` (five files),
+  `ArtifactFileEndpointTests` and `ExternalLinkEndpointTests` (three files), a nested fixture per Java `@Nested` class.
+  Java's 84 / 19 / 48 `@Test` are all there. Added: `ArtifactFileEndpointTests+RegistrationInProcess` (1) and
+  `+RemovalInProcess` (3), the store halves of four tests, and an `Anonymous` fixture per class (13 cases). Ledger: 30
+  rows → `ported` (`ExternalLinkEndpointTest.Row` → `Harness.StoredDocLink`).
+  - Harness: `ArtifactSeeder` + `ArtifactWorld`, `CaseLinkSeeder` + `CaseLinkWorld`, `ArtifactBodies`,
+    `CaseLinkBodies`, `Seed.Artifact.cs`, `Seed.Tracker.cs` (`TrackerBindingAsync`, `DeleteTrackerBindingAsync`),
+    `DocumentationProbe` extended, clients `Api.Artifacts/ExternalLinks/IssueLinks(token)`.
+  - `OutboxDelivery` and `Seed.OutboxRequeuedAsync` changed (D17). The .NET arm was run once by a temporary test, since
+    deleted: a `documentation.links_changed` row with a `{}` payload reached `SENT`, was re-queued and reached `SENT`
+    again.
+  - The multipart `artifact` part goes out as the SPA sends it: filename `blob`, `application/json`.
+  - Evidence: `dotnet build Tcms.slnx` 0 warnings; `dotnet format --verify-no-changes` exit 0. Java:
+    `~.Documentation.&TestCategory=BothBackends` 325/325; with `~AiProposalEndpointTests.Verifies` 336/336 after D17.
+    .NET: `~.Documentation.` 332 = 302 red on `501`, 30 green (Q1's 16 and Q2's 13 anonymous `401`, and D18's one);
+    Q1's 164 are unchanged; the 025 filter 173/173; `check.py` `ok`. No `src/` file changed, so no coverage floor
+    applies.
+  - Unverified: on .NET every new test but the 14 green stops at its first `501`. The three issue-link delivery tests
+    have never delivered a link event a real write recorded, outside Java.
 
 ### Q3 — Tracker connections and issues, notification channels and deliveries
 
@@ -800,57 +833,9 @@ project with the one before it.
 | B6 | `be` | `be-dotnet` | B5 | — | ~145k |
 | G1 | `be` | `be-dotnet` | B6 | — | ~120k |
 
-Landed: B1 (2026-12-19), Q1 (2026-12-19). Every prompt below is live.
+Landed: B1 (2026-12-19), Q1 (2026-12-19), Q2 (2026-12-19). Every prompt below is live.
 
 ---
-
-### Q2 — Artifacts, artifact files, external and issue links, proven against Java (qa-api-dotnet, qa)
-
-````
-Depends on: Q1
-Agent: qa-api-dotnet · Stack: qa
-
-You are `qa-api-dotnet`. Task Q2 of docs/plans/029-dotnet-port-documentation-and-integrations.md: port the
-artifact, artifact-file and case-link tests.
-
-Read, in this order:
-1. CLAUDE.md, then docs/agent-context/qa-api-dotnet.md.
-2. The plan: §3, §5, task Q2, Q1's As built, and "Close-out — every task".
-3. docs/specs/openapi.yaml: the operations under /projects/{projectId}/artifacts and
-   /projects/{projectId}/cases/{caseId}/external-links and /issue-links only.
-4. The Java, one class at a time: backend/src/test/java/com/tcms/documentation/ArtifactEndpointTest,
-   ArtifactFileEndpointTest, ExternalLinkEndpointTest.
-
-Deliverable: the three classes' intent in tests/Tcms.IntegrationTests/Documentation/, one .NET class per Java
-class with its @Nested groups as nested fixtures of the same names. BothBackends tests pass against Java; red on
-501/NotImplementedException on .NET.
-
-Build:
-- Seed helpers for what the Java inserts by SQL: artifact, report_artifact, report_job, test_plan, suite,
-  test_case, tracker_binding. A pinned report needs only those rows, not plan 031's code. `Seed` is partial, one
-  Harness/Seed.<Area>.cs per area; an anonymous 401 is green on the .NET stub, so count it apart (plan D13).
-- Reuse Q1's harness: DocPageSeeder/DocPageWorld (two companies; Banking and Locked; Lead, Engineer, Viewer, NoGrant,
-  Outsider), SessionTokenProvider.SignInAsync(SeededAccount, api), Api.DocPages / Api.DocPageAttachments,
-  DocPageBodies, Seed.DocLinkAsync, DocumentationProbe (BothBackendsTest.DocRows).
-- Ledger: each Java test class → `ported`.
-
-Traps:
-- ExternalLinkEndpointTest mints tokens with Java's SessionTokens: the port signs in through SessionTokenProvider.
-- ArtifactFileEndpointTest's AttachmentStore assertions split as Q1's did (HTTP half BothBackends, store half
-  DotnetOnly).
-- The issue-link tests resolve a binding through ITrackerBindingDirectory, which is
-  PendingTrackerBindingDirectory until B3: their .NET red is 501 first (the route), which is the right reason.
-
-Gate (own tests): the Q1 gate's commands (compose up, java and dotnet runs, compose down) with the filters
-`FullyQualifiedName~.Documentation.&TestCategory=BothBackends` on java (all pass) and
-`FullyQualifiedName~.Documentation.` on dotnet (red for the right reason; Q1's counts unchanged: 161 BothBackends on
-java; on dotnet 164 = 148 red on 501, 16 anonymous 401 green). Do not run the unfiltered suite.
-
-Not in Q2: making any test green (B4, B5).
-
-Commit: `test(dotnet): artifact, file and case link tests proven on Java (029 Q2)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### Q3 — Tracker connections and issues, notification channels and deliveries (qa-api-dotnet, qa)
 
@@ -900,11 +885,13 @@ Traps:
   is reachable from it; a row whose credential must decrypt is not seeded on Java.
 - A webhook URL is a credential: never print one in an assertion message.
 - Seeds go in Harness/Seed.<Area>.cs (partial `Seed`); an anonymous 401 is green on the .NET stub, so count it apart
-  (plan D13).
+  (plan D13). Harness/Seed.Tracker.cs already holds TrackerBindingAsync and DeleteTrackerBindingAsync (Q2): extend it.
+- The shared .NET host's clock is a fake that nothing advances, so its outbox dispatcher never ticks: a test that
+  needs delivery runs a pass itself (OutboxFlow.DispatchAsync, or OutboxDelivery, D17) or starts its own host.
 
 Gate (own tests): the Q1 gate's commands with `FullyQualifiedName~IntegrationTests.Integration.&TestCategory=BothBackends`
 on java (all pass) and `FullyQualifiedName~IntegrationTests.Integration.` on dotnet (red for the right reason), plus
-Q1's and Q2's dotnet filters (unchanged counts). Do not run the unfiltered suite.
+`FullyQualifiedName~.Documentation.` on dotnet (Q1's and Q2's, unchanged: 332 = 302 red on 501, 30 green). Do not run the unfiltered suite.
 
 Not in Q3: making any test green (B3, B6).
 
@@ -1059,7 +1046,7 @@ the plan document, links made by an accepted proposal, and the commit-id rule ch
 Read, in this order:
 1. CLAUDE.md, then docs/agent-context/be-dotnet.md.
 2. The plan: §3 (events: DOC_LINKS_CHANGED, PROPOSAL_ACCEPTED), §4 (B4's signals), §5, D8, D10, task B4, Q1's As
-   built (which formerly Awaits-029 tests are B4's), and "Close-out — every task".
+   built (which formerly Awaits-029 tests are B4's), Q2's As built, D17, and "Close-out — every task".
 3. Q1's and Q2's tests: DocPageEndpointTests (nested Traceability), PlanDocumentEndpointTests,
    ExternalLinkEndpointTests.
 4. Plan 028's port of execution/RunEdit (its commit-sha rule declaration) and 027's AiProposalDecisionService
@@ -1082,6 +1069,10 @@ Traps:
   it).
 - IssueLinkService resolves bindings through ITrackerBindingDirectory (B3's TrackerBindings); Tcms.Documentation
   never references Tcms.Integration.
+- Three tests in ExternalLinkEndpointTests+IssueLinks wait for DOC_LINKS_CHANGED: an issue link write must record it,
+  and 027's HealthRecomputeOnLinksChanged then writes case_doc_link. They and the four Verifies_* proposal tests
+  dispatch for themselves on .NET (OutboxDelivery, D17); a three-minute failure there names the row's status, so read
+  its last_error rather than the harness.
 - GitObjectNameRuleTests reads backend-dotnet/src as text: one pattern `[0-9a-fA-F]{7,40}`, exactly two
   declarations (ExternalLinkService.cs, RunEdit.cs), and the rule's own accept/refuse cases. Declare
   ExternalLinkService's rule in the form 028 used for RunEdit; if 028 left no matchable single form, record the form
@@ -1147,7 +1138,12 @@ Traps:
 - Both uploads call Request.ReadFormAsync in the handler, never bind IFormFile: InvalidDataException →
   ProblemResults.PayloadTooLarge, and .WithUploadLimits(options) still applies (D14).
 - Both downloads must survive a non-ASCII filename on Kestrel, which TestServer does not check: copy the header
-  building of EvidenceEndpoints.Disposition (`filename*` beside an ASCII `filename`) and unit-test it (D14).
+  building of EvidenceEndpoints.Disposition (`filename*` beside an ASCII `filename`) and unit-test it (D14). The
+  artifact download is `attachment`, not that method's `inline`: ArtifactFileEndpointTests pins
+  `attachment; filename="quarter-plan.xlsx"`.
+- The `artifact` JSON part of POST /artifacts/files arrives with filename `blob` (the SPA's Blob, and Q2's client), so
+  ReadFormAsync puts it in `form.Files`, not in the form fields. A part with an empty filename, as the Java test sent,
+  is a form field: read both.
 - Gate through B2's Tcms.Documentation/ProjectScope, not RequirePermission (D10).
 - The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the
   gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is

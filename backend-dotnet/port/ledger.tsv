@@ -2204,27 +2204,27 @@ com.tcms.crm.CrmCreatesNoLoginTest	crm	pending
 com.tcms.documentation.ArtifactCirculationTest	documentation	pending		
 com.tcms.documentation.ArtifactCirculationTest.Parsing	documentation	pending		
 com.tcms.documentation.ArtifactCirculationTest.Moving	documentation	pending		
-com.tcms.documentation.ArtifactEndpointTest	documentation	pending		
-com.tcms.documentation.ArtifactEndpointTest.Qualifier	documentation	pending		
-com.tcms.documentation.ArtifactEndpointTest.Idempotency	documentation	pending		
-com.tcms.documentation.ArtifactEndpointTest.Inheritance	documentation	pending		
-com.tcms.documentation.ArtifactEndpointTest.ScopeAgreement	documentation	pending		
-com.tcms.documentation.ArtifactEndpointTest.Kinds	documentation	pending		
-com.tcms.documentation.ArtifactEndpointTest.PinnedReports	documentation	pending		
-com.tcms.documentation.ArtifactEndpointTest.SignOffRecords	documentation	pending		
-com.tcms.documentation.ArtifactEndpointTest.Reachability	documentation	pending		
-com.tcms.documentation.ArtifactEndpointTest.Response	documentation	pending		
-com.tcms.documentation.ArtifactEndpointTest.Supersession	documentation	pending		
-com.tcms.documentation.ArtifactEndpointTest.Circulation	documentation	pending		
-com.tcms.documentation.ArtifactEndpointTest.Deletion	documentation	pending		
-com.tcms.documentation.ArtifactEndpointTest.Correcting	documentation	pending		
-com.tcms.documentation.ArtifactFileEndpointTest	documentation	pending		
-com.tcms.documentation.ArtifactFileEndpointTest.Idempotency	documentation	pending		
-com.tcms.documentation.ArtifactFileEndpointTest.Gates	documentation	pending		
-com.tcms.documentation.ArtifactFileEndpointTest.Registration	documentation	pending		
-com.tcms.documentation.ArtifactFileEndpointTest.Register	documentation	pending		
-com.tcms.documentation.ArtifactFileEndpointTest.Removal	documentation	pending		
-com.tcms.documentation.ArtifactFileEndpointTest.Scoping	documentation	pending		
+com.tcms.documentation.ArtifactEndpointTest	documentation	ported	Tcms.IntegrationTests.Documentation.ArtifactEndpointTests	
+com.tcms.documentation.ArtifactEndpointTest.Qualifier	documentation	ported	Tcms.IntegrationTests.Documentation.ArtifactEndpointTests.Qualifier	
+com.tcms.documentation.ArtifactEndpointTest.Idempotency	documentation	ported	Tcms.IntegrationTests.Documentation.ArtifactEndpointTests.Idempotency	
+com.tcms.documentation.ArtifactEndpointTest.Inheritance	documentation	ported	Tcms.IntegrationTests.Documentation.ArtifactEndpointTests.Inheritance	
+com.tcms.documentation.ArtifactEndpointTest.ScopeAgreement	documentation	ported	Tcms.IntegrationTests.Documentation.ArtifactEndpointTests.ScopeAgreement	
+com.tcms.documentation.ArtifactEndpointTest.Kinds	documentation	ported	Tcms.IntegrationTests.Documentation.ArtifactEndpointTests.Kinds	
+com.tcms.documentation.ArtifactEndpointTest.PinnedReports	documentation	ported	Tcms.IntegrationTests.Documentation.ArtifactEndpointTests.PinnedReports	
+com.tcms.documentation.ArtifactEndpointTest.SignOffRecords	documentation	ported	Tcms.IntegrationTests.Documentation.ArtifactEndpointTests.SignOffRecords	
+com.tcms.documentation.ArtifactEndpointTest.Reachability	documentation	ported	Tcms.IntegrationTests.Documentation.ArtifactEndpointTests.Reachability	
+com.tcms.documentation.ArtifactEndpointTest.Response	documentation	ported	Tcms.IntegrationTests.Documentation.ArtifactEndpointTests.Response	
+com.tcms.documentation.ArtifactEndpointTest.Supersession	documentation	ported	Tcms.IntegrationTests.Documentation.ArtifactEndpointTests.Supersession	
+com.tcms.documentation.ArtifactEndpointTest.Circulation	documentation	ported	Tcms.IntegrationTests.Documentation.ArtifactEndpointTests.Circulation	
+com.tcms.documentation.ArtifactEndpointTest.Deletion	documentation	ported	Tcms.IntegrationTests.Documentation.ArtifactEndpointTests.Deletion	
+com.tcms.documentation.ArtifactEndpointTest.Correcting	documentation	ported	Tcms.IntegrationTests.Documentation.ArtifactEndpointTests.Correcting	
+com.tcms.documentation.ArtifactFileEndpointTest	documentation	ported	Tcms.IntegrationTests.Documentation.ArtifactFileEndpointTests	
+com.tcms.documentation.ArtifactFileEndpointTest.Idempotency	documentation	ported	Tcms.IntegrationTests.Documentation.ArtifactFileEndpointTests.Idempotency	
+com.tcms.documentation.ArtifactFileEndpointTest.Gates	documentation	ported	Tcms.IntegrationTests.Documentation.ArtifactFileEndpointTests.Gates	
+com.tcms.documentation.ArtifactFileEndpointTest.Registration	documentation	ported	Tcms.IntegrationTests.Documentation.ArtifactFileEndpointTests.Registration	the AttachmentStore half is RegistrationInProcess (DotnetOnly)
+com.tcms.documentation.ArtifactFileEndpointTest.Register	documentation	ported	Tcms.IntegrationTests.Documentation.ArtifactFileEndpointTests.Register	
+com.tcms.documentation.ArtifactFileEndpointTest.Removal	documentation	ported	Tcms.IntegrationTests.Documentation.ArtifactFileEndpointTests.Removal	the AttachmentStore halves are RemovalInProcess (DotnetOnly)
+com.tcms.documentation.ArtifactFileEndpointTest.Scoping	documentation	ported	Tcms.IntegrationTests.Documentation.ArtifactFileEndpointTests.Scoping	
 com.tcms.documentation.DocPageAttachmentEndpointTest	documentation	ported	Tcms.IntegrationTests.Documentation.DocPageAttachmentEndpointTests	
 com.tcms.documentation.DocPageAttachmentEndpointTest.Gates	documentation	ported	Tcms.IntegrationTests.Documentation.DocPageAttachmentEndpointTests.Gates	
 com.tcms.documentation.DocPageAttachmentEndpointTest.Scoping	documentation	ported	Tcms.IntegrationTests.Documentation.DocPageAttachmentEndpointTests.Scoping	
@@ -2244,15 +2244,15 @@ com.tcms.documentation.DocPageEndpointTest.TableBlocks	documentation	ported	Tcms
 com.tcms.documentation.DocPageEndpointTest.ImageBlocks	documentation	ported	Tcms.IntegrationTests.Documentation.DocPageEndpointTests.ImageBlocks	
 com.tcms.documentation.DocPageEndpointTest.Idempotency	documentation	ported	Tcms.IntegrationTests.Documentation.DocPageEndpointTests.Idempotency	
 com.tcms.documentation.DocPageEndpointTest.Isolation	documentation	ported	Tcms.IntegrationTests.Documentation.DocPageEndpointTests.Isolation	
-com.tcms.documentation.ExternalLinkEndpointTest	documentation	pending		
-com.tcms.documentation.ExternalLinkEndpointTest.Gates	documentation	pending		
-com.tcms.documentation.ExternalLinkEndpointTest.TheWrite	documentation	pending		
-com.tcms.documentation.ExternalLinkEndpointTest.Idempotency	documentation	pending		
-com.tcms.documentation.ExternalLinkEndpointTest.Validation	documentation	pending		
-com.tcms.documentation.ExternalLinkEndpointTest.Removal	documentation	pending		
-com.tcms.documentation.ExternalLinkEndpointTest.Relabelling	documentation	pending		
-com.tcms.documentation.ExternalLinkEndpointTest.IssueLinks	documentation	pending		
-com.tcms.documentation.ExternalLinkEndpointTest.Row	documentation	pending		
+com.tcms.documentation.ExternalLinkEndpointTest	documentation	ported	Tcms.IntegrationTests.Documentation.ExternalLinkEndpointTests	
+com.tcms.documentation.ExternalLinkEndpointTest.Gates	documentation	ported	Tcms.IntegrationTests.Documentation.ExternalLinkEndpointTests.Gates	
+com.tcms.documentation.ExternalLinkEndpointTest.TheWrite	documentation	ported	Tcms.IntegrationTests.Documentation.ExternalLinkEndpointTests.TheWrite	
+com.tcms.documentation.ExternalLinkEndpointTest.Idempotency	documentation	ported	Tcms.IntegrationTests.Documentation.ExternalLinkEndpointTests.Idempotency	
+com.tcms.documentation.ExternalLinkEndpointTest.Validation	documentation	ported	Tcms.IntegrationTests.Documentation.ExternalLinkEndpointTests.Validation	
+com.tcms.documentation.ExternalLinkEndpointTest.Removal	documentation	ported	Tcms.IntegrationTests.Documentation.ExternalLinkEndpointTests.Removal	
+com.tcms.documentation.ExternalLinkEndpointTest.Relabelling	documentation	ported	Tcms.IntegrationTests.Documentation.ExternalLinkEndpointTests.Relabelling	
+com.tcms.documentation.ExternalLinkEndpointTest.IssueLinks	documentation	ported	Tcms.IntegrationTests.Documentation.ExternalLinkEndpointTests.IssueLinks	
+com.tcms.documentation.ExternalLinkEndpointTest.Row	documentation	ported	Tcms.IntegrationTests.Harness.StoredDocLink	
 com.tcms.documentation.PlanDocumentEndpointTest	documentation	ported	Tcms.IntegrationTests.Documentation.PlanDocumentEndpointTests	
 com.tcms.documentation.PlanDocumentEndpointTest.Adoption	documentation	ported	Tcms.IntegrationTests.Documentation.PlanDocumentEndpointTests.Adoption	
 com.tcms.documentation.PlanDocumentEndpointTest.Links	documentation	ported	Tcms.IntegrationTests.Documentation.PlanDocumentEndpointTests.Links	
