@@ -10,13 +10,12 @@ namespace Tcms.IntegrationTests.Identity;
 /// <see cref="OrgChartEndpointTests"/>' <c>CrossCompany_</c> tests.
 /// </summary>
 /// <remarks>
-/// DotnetOnly: both arms connect as <c>tcms_app</c>, and the suite has only the owner's connection to compose's Java
+/// In process: both arms connect as <c>tcms_app</c>, and the suite has only the owner's connection to compose's Java
 /// database. The rows exist (checked as the superuser first), so zero is the policy's answer, not an empty table. The
 /// class name keeps clear of the 025 <c>~Tenancy</c> filter.
 /// </remarks>
 [TestFixture]
-[Category("DotnetOnly")]
-public sealed class OrgChartRowSecurityTests : DotnetOnlyTest
+public sealed class OrgChartRowSecurityTests : InProcessTest
 {
     private Guid north;
 

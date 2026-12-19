@@ -327,8 +327,7 @@ public static partial class IngestionEndpointTests
     }
 
     /// <summary>No token, no answer: nothing is seeded, so nothing but the refusal is reached.</summary>
-    [Category("BothBackends")]
-    public sealed class Anonymous : BothBackendsTest
+    public sealed class Anonymous : ApiTest
     {
         [Test]
         public async Task Should_Answer401_When_AReportIsPostedAnonymously()

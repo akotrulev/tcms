@@ -16,7 +16,6 @@ namespace Tcms.IntegrationTests.Provisioning;
 /// and the three request-constructor refusals, which become the verb's usage refusals below (plan 026 D21).
 /// </remarks>
 [TestFixture]
-[Category("DotnetOnly")]
 public sealed class ProvisionCompanyVerbTests : OperatorVerbTest
 {
     private static IEnumerable<TestCaseData> MalformedArguments()

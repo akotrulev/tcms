@@ -4,12 +4,12 @@ namespace Tcms.IntegrationTests.Provisioning;
 
 /// <summary>
 /// The base of plan 026 Q7's fixtures: one <see cref="OperatorVerbRunner"/> per fixture over the run's Postgres, and
-/// the flows and probes over it. DotnetOnly: the verbs run in this process, and compose's Java runs them only inside
-/// its own container. Non-parallelizable: the verbs write to the process console and build hosts in this process, so
+/// the flows and probes over it. In process: the verbs run in this one.
+/// Non-parallelizable: the verbs write to the process console and build hosts in this process, so
 /// a verb run never overlaps another fixture's host start.
 /// </summary>
 [NonParallelizable]
-public abstract class OperatorVerbTest : DotnetOnlyTest
+public abstract class OperatorVerbTest : InProcessTest
 {
     private OperatorVerbRunner? runner;
 

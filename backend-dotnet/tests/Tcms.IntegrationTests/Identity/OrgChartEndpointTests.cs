@@ -22,11 +22,10 @@ namespace Tcms.IntegrationTests.Identity;
 /// <c>GET /me/permissions?projectId=</c> with each person's own session for <c>project:read</c> — the same evaluator,
 /// observed over the wire (<see cref="OrgChartAgreement"/>). The Tenancy group's two RLS arms read tables as
 /// <c>tcms_app</c> with no company, which compose's Java gives the suite no connection for: they are
-/// <see cref="OrgChartRowSecurityTests"/>, DotnetOnly. One anonymous-<c>401</c> case is added.</para>
+/// <see cref="OrgChartRowSecurityTests"/>, in process. One anonymous-<c>401</c> case is added.</para>
 /// </remarks>
 [TestFixture]
-[Category("BothBackends")]
-public sealed class OrgChartEndpointTests : BothBackendsTest
+public sealed class OrgChartEndpointTests : ApiTest
 {
     private const string BorealName = "Boreal Ledger";
     private const string BorealKey = "BOR";

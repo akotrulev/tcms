@@ -10,7 +10,7 @@ namespace Tcms.IntegrationTests.Repository;
 /// </summary>
 /// <remarks>
 /// <para>
-/// <c>DotnetOnly</c>: the subject is a service, not an HTTP surface, so the fixture drives <c>ICaseHealthRecompute</c> and the six fact sources of
+/// In process: the subject is a service, not an HTTP surface, so the fixture drives <c>ICaseHealthRecompute</c> and the six fact sources of
 /// <c>Tcms.Repository.Health</c> through <see cref="CaseHealthFlow"/>, one DI scope per call with the company entered. They are <c>Pending*</c> until B8, so every test is
 /// red on <c>NotImplementedException("B8")</c> and nothing else; the thresholds are reached through <see cref="CaseHealthBinding"/> for the same reason (plan 025 D32).
 /// </para>
@@ -27,8 +27,7 @@ namespace Tcms.IntegrationTests.Repository;
 /// </para>
 /// </remarks>
 [TestFixture]
-[Category("DotnetOnly")]
-public sealed partial class CaseHealthRecomputeTests : DotnetOnlyTest
+public sealed partial class CaseHealthRecomputeTests : InProcessTest
 {
     private CaseHealthWorld world = null!;
     private CaseHealthFlow flow = null!;

@@ -12,8 +12,7 @@ namespace Tcms.IntegrationTests.Billing;
 /// refusals, the budget effect, what a deleted card or contact leaves, and two issues that collide over a number or an hour.
 /// </summary>
 [TestFixture]
-[Category("BothBackends")]
-public sealed class InvoiceEndpointTests : BothBackendsTest
+public sealed class InvoiceEndpointTests : ApiTest
 {
     private static readonly DateOnly AugustStart = new(2026, 8, 1);
     private static readonly DateOnly AugustEnd = new(2026, 8, 31);

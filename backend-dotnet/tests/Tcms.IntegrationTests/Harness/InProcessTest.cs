@@ -4,11 +4,10 @@ using Tcms.Http;
 namespace Tcms.IntegrationTests.Harness;
 
 /// <summary>
-/// The base of every <c>[Category("DotnetOnly")]</c> fixture: tests that reach into the .NET host —
-/// <c>TcmsDbContext</c>, the company interceptor, its DI scopes — over the run's Postgres (plan 025 D17).
-/// Under <c>TCMS_TEST_TARGET=java</c> they have nothing to reach, and are ignored with that reason.
+/// The base of the fixtures that reach into the host: <c>TcmsDbContext</c>, the company interceptor, its DI scopes,
+/// over the run's Postgres.
 /// </summary>
-public abstract class DotnetOnlyTest
+public abstract class InProcessTest
 {
     private PostgresFixture? postgres;
     private TcmsAppFactory? app;
@@ -33,16 +32,9 @@ public abstract class DotnetOnlyTest
     protected TenancyScopes Scopes => ScopesOf(App);
 
     [OneTimeSetUp]
-    public void BindToTheDotnetTarget()
+    public void BindToTheHost()
     {
         var suite = SuiteSetup.Current;
-        if (!suite.Target.IsDotnet)
-        {
-            Assert.Ignore(
-                "DotnetOnly: reaches .NET internals (TcmsDbContext, the interceptor); under TCMS_TEST_TARGET=java "
-                + "only the BothBackends tests run (plan 025 D17).");
-        }
-
         postgres = suite.Postgres;
         app = suite.App;
     }
@@ -54,5 +46,5 @@ public abstract class DotnetOnlyTest
     }
 
     private static InvalidOperationException NotBound() =>
-        new("The fixture is not bound to the .NET target; BindToTheDotnetTarget has not run.");
+        new("The fixture is not bound to the host; BindToTheHost has not run.");
 }

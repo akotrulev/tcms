@@ -8,8 +8,7 @@ namespace Tcms.IntegrationTests.Schema;
 /// .NET host does not (plan 025 D6). Read from the host's runtime model, so every registered module is in it.
 /// </summary>
 [TestFixture]
-[Category("DotnetOnly")]
-public sealed class SchemaModelTests : DotnetOnlyTest
+public sealed class SchemaModelTests : InProcessTest
 {
     private IReadOnlyList<TableColumn> mapped = [];
     private IReadOnlyDictionary<(string Table, string Column), TableColumn> declared =

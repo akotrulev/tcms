@@ -8,8 +8,7 @@ namespace Tcms.IntegrationTests.Execution;
 /// What the gate, validation, lifecycle and cross-company fixtures of <see cref="RunScheduleEndpointTests"/> stand on:
 /// <see cref="ScheduleSeeder"/>'s two fresh companies and a session per persona.
 /// </summary>
-[Category("BothBackends")]
-public abstract class RunScheduleFixture : BothBackendsTest
+public abstract class RunScheduleFixture : ApiTest
 {
     protected ScheduleWorld World { get; private set; } = null!;
 
@@ -401,8 +400,7 @@ public static class RunScheduleEndpointTests
     }
 
     /// <summary>No token, no answer: nothing is seeded, so nothing but the refusal is reached.</summary>
-    [Category("BothBackends")]
-    public sealed class Anonymous : BothBackendsTest
+    public sealed class Anonymous : ApiTest
     {
         [Test]
         public async Task Should_Answer401_When_TheSchedulesAreListedAnonymously()

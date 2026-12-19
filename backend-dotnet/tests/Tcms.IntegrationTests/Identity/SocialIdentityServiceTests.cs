@@ -15,8 +15,7 @@ namespace Tcms.IntegrationTests.Identity;
 /// who never accepted (INVITED).
 /// </remarks>
 [TestFixture]
-[Category("DotnetOnly")]
-public sealed class SocialIdentityServiceTests : DotnetOnlyTest
+public sealed class SocialIdentityServiceTests : InProcessTest
 {
     private const string Password = "correct-horse-battery";
 

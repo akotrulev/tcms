@@ -8,7 +8,6 @@ namespace Tcms.IntegrationTests.Tracker;
 /// <c>tracker.imports.ImportPreviewWritesNothingTest</c> (plan 030 Q3).
 /// </summary>
 [TestFixture]
-[Category("DotnetOnly")]
 public sealed class ImportPreviewWritesNothingTests : ImportFixture
 {
     /// <summary>Enough issues that a write of one would move a hash; small enough to stay fast.</summary>

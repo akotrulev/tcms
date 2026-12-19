@@ -6,8 +6,7 @@ namespace Tcms.IntegrationTests.Execution;
 /// What every nested fixture of <see cref="SuiteHistoryEndpointTests"/> stands on: <see cref="PlanSeeder"/>'s two fresh companies, a
 /// session per persona, and the suites, cases and claim written through the real endpoints (<see cref="SuiteHistoryFlow"/>).
 /// </summary>
-[Category("BothBackends")]
-public abstract class SuiteHistoryFixture : BothBackendsTest
+public abstract class SuiteHistoryFixture : ApiTest
 {
     protected PlanWorld People { get; private set; } = null!;
 

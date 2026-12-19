@@ -15,8 +15,7 @@ namespace Tcms.IntegrationTests.Execution;
 /// made between tests, and every source run is created through <c>POST /runs</c>. Added: the anonymous <c>401</c>.
 /// </remarks>
 [TestFixture]
-[Category("BothBackends")]
-public sealed class RunCloneEndpointTests : BothBackendsTest
+public sealed class RunCloneEndpointTests : ApiTest
 {
     private RunWorld world = null!;
     private PlanWorld people = null!;

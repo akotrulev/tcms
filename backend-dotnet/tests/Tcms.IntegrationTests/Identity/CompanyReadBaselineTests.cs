@@ -14,8 +14,7 @@ namespace Tcms.IntegrationTests.Identity;
 /// implements. Until then every test is red on their <see cref="NotImplementedException"/>.
 /// </remarks>
 [TestFixture]
-[Category("DotnetOnly")]
-public sealed class CompanyReadBaselineTests : DotnetOnlyTest
+public sealed class CompanyReadBaselineTests : InProcessTest
 {
     private const string ReadCompany = "company:read";
 

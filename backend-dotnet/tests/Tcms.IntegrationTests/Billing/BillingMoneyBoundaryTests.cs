@@ -12,8 +12,7 @@ namespace Tcms.IntegrationTests.Billing;
 /// Java evaluated are read from <c>GET /me/permissions</c>.
 /// </summary>
 [TestFixture]
-[Category("BothBackends")]
-public sealed class BillingMoneyBoundaryTests : BothBackendsTest
+public sealed class BillingMoneyBoundaryTests : ApiTest
 {
     private const string BudgetBurnOperation = "GET /projects/{projectId}/budget-burn";
 

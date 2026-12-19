@@ -17,8 +17,7 @@ namespace Tcms.IntegrationTests.Execution;
 /// the Java reset the counter. Added to the Java class: the anonymous <c>401</c> of the create, the list and the detail.
 /// </remarks>
 [TestFixture]
-[Category("BothBackends")]
-public sealed class PlanCreateEndpointTests : BothBackendsTest
+public sealed class PlanCreateEndpointTests : ApiTest
 {
     private PlanWorld world = null!;
     private PlanSuites suites = null!;

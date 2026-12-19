@@ -13,8 +13,7 @@ public static class ReportJobPipelineTests
 {
     private const string RunSummary = "run_summary";
 
-    [Category("DotnetOnly")]
-    public abstract class PipelineFixture : DotnetOnlyTest
+    public abstract class PipelineFixture : InProcessTest
     {
         protected ReportJobPipelineWorld World { get; private set; } = null!;
 

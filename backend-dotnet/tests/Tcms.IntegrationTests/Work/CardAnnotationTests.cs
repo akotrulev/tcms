@@ -10,8 +10,7 @@ namespace Tcms.IntegrationTests.Work;
 /// card arriving together (plan 030 B9). The merge is one SQL statement, so only the database can show it.
 /// </summary>
 [TestFixture]
-[Category("DotnetOnly")]
-public sealed class CardAnnotationTests : DotnetOnlyTest
+public sealed class CardAnnotationTests : InProcessTest
 {
     private const int TogetherCount = 8;
 

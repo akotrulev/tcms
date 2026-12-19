@@ -14,7 +14,6 @@ namespace Tcms.IntegrationTests.Provisioning;
 /// nothing walks it. The tables come from <c>pg_tables</c>, never a list, so the next table added fails here first.
 /// </remarks>
 [TestFixture]
-[Category("DotnetOnly")]
 public sealed class ExportTablesTests : OperatorVerbTest
 {
     private static readonly string[] ExclusionReasons = ["INSTANCE_REFERENCE", "CREDENTIAL_ONLY", "INSTANCE_INFRASTRUCTURE", "CROSS_COMPANY"];

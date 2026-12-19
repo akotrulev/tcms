@@ -9,7 +9,7 @@ namespace Tcms.IntegrationTests.Ops;
 /// Ported from <c>backend/src/test/java/com/tcms/ops/ClockResolutionTest.java</c>.
 /// </summary>
 /// <remarks>
-/// DotnetOnly: the subject is the host's own <see cref="TimeProvider"/> registration, so this fixture starts a host
+/// In process: the subject is the host's own <see cref="TimeProvider"/> registration, so this fixture starts a host
 /// that keeps it rather than the harness's fake clock. The Java's load-bearing assertion — that the bean is the
 /// truncated clock, red on any platform — is here "not the untruncated system clock", and with a 100 ns base clock
 /// in <c>Tcms.Http.UnitTests</c>' <c>MicrosecondTimeProviderTests</c>, because macOS's clock already lands on whole
@@ -17,8 +17,7 @@ namespace Tcms.IntegrationTests.Ops;
 /// Java API trap with no .NET counterpart.
 /// </remarks>
 [TestFixture]
-[Category("DotnetOnly")]
-public sealed class ClockTests : DotnetOnlyTest
+public sealed class ClockTests : InProcessTest
 {
     private const long TicksPerMicrosecond = 10;
 

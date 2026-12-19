@@ -19,8 +19,7 @@ namespace Tcms.IntegrationTests.Identity;
 /// <c>GET /projects</c> and stay red until B7 (026 D17).
 /// </remarks>
 [TestFixture]
-[Category("BothBackends")]
-public sealed class TeamEndpointTests : BothBackendsTest
+public sealed class TeamEndpointTests : ApiTest
 {
     private Guid north;
     private Guid south;

@@ -8,8 +8,7 @@ namespace Tcms.IntegrationTests.Execution;
 /// an execution reads is the one <c>repository</c> writes and not a fixture's idea of it. Runs and executions are seeded
 /// by the test that needs them (<see cref="ExecutionSeeder"/>), so an anonymous test makes none.
 /// </summary>
-[Category("BothBackends")]
-public abstract class ExecutionEndpointFixture : BothBackendsTest
+public abstract class ExecutionEndpointFixture : ApiTest
 {
     protected RunWorld World { get; private set; } = null!;
 

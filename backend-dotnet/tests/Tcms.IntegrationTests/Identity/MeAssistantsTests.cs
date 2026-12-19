@@ -23,8 +23,7 @@ namespace Tcms.IntegrationTests.Identity;
 /// requests and carry <c>Awaits-030</c> (D3). One anonymous-<c>401</c> case is added.</para>
 /// </remarks>
 [TestFixture]
-[Category("BothBackends")]
-public sealed class MeAssistantsTests : BothBackendsTest
+public sealed class MeAssistantsTests : ApiTest
 {
     private const string AssistantName = "claude-code";
 

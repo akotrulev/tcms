@@ -17,8 +17,7 @@ namespace Tcms.IntegrationTests.Tenancy;
 /// first is guaranteed the first scope's backend — checked by <c>pg_backend_pid()</c>, not assumed.
 /// </remarks>
 [TestFixture]
-[Category("DotnetOnly")]
-public sealed class PooledAsyncContextTests : DotnetOnlyTest
+public sealed class PooledAsyncContextTests : InProcessTest
 {
     private TcmsAppFactory? onePooledConnection;
     private Guid acme;

@@ -10,8 +10,7 @@ namespace Tcms.IntegrationTests.Staffing;
 /// <c>com.tcms.staffing.AbsenceZeroesCapacityTest</c>.
 /// </summary>
 [TestFixture]
-[Category("BothBackends")]
-public sealed class AbsenceZeroesCapacityTests : BothBackendsTest
+public sealed class AbsenceZeroesCapacityTests : ApiTest
 {
     private static readonly DateOnly Mon = new(2026, 9, 7);
     private static readonly DateOnly Fri = new(2026, 9, 11);

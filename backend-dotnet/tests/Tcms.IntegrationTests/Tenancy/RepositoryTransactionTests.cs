@@ -18,8 +18,7 @@ namespace Tcms.IntegrationTests.Tenancy;
 /// carries the interceptor, so no module's query can open a connection without it.
 /// </remarks>
 [TestFixture]
-[Category("DotnetOnly")]
-public sealed class RepositoryTransactionTests : DotnetOnlyTest
+public sealed class RepositoryTransactionTests : InProcessTest
 {
     private Guid acme;
     private Guid[] events = [];

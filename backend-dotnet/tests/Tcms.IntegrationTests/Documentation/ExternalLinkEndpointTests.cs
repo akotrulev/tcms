@@ -18,8 +18,7 @@ namespace Tcms.IntegrationTests.Documentation;
 public static partial class ExternalLinkEndpointTests
 {
     /// <summary><see cref="CaseLinkSeeder"/>'s world with Engineer, Viewer, NoGrant and Outsider signed in.</summary>
-    [Category("BothBackends")]
-    public abstract class CaseLinkFixture : BothBackendsTest
+    public abstract class CaseLinkFixture : ApiTest
     {
         protected CaseLinkWorld World { get; private set; } = null!;
 

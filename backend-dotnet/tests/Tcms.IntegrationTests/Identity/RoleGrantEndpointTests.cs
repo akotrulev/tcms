@@ -22,8 +22,7 @@ namespace Tcms.IntegrationTests.Identity;
 /// <c>GET /projects</c> with B7 (plan 026 D16).</para>
 /// </remarks>
 [TestFixture]
-[Category("BothBackends")]
-public sealed class RoleGrantEndpointTests : BothBackendsTest
+public sealed class RoleGrantEndpointTests : ApiTest
 {
     private const string Granted = "role_assignment.granted";
     private const string Revoked = "role_assignment.revoked";

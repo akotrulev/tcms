@@ -9,8 +9,7 @@ namespace Tcms.IntegrationTests.Auth;
 /// case, the container's <c>404</c> <c>Problem</c>, is <c>Ops/UnknownPathTests</c>'.
 /// </summary>
 [TestFixture]
-[Category("BothBackends")]
-public sealed class AnonymousRequestTests : BothBackendsTest
+public sealed class AnonymousRequestTests : ApiTest
 {
     [TestCase("/api/v1/q1-no-such-operation")]
     [TestCase("/api/v1/q1-no-such-operation/with/depth")]

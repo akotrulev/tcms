@@ -27,8 +27,7 @@ public static class DocPageAttachmentEndpointTests
     /// Lead also holds Umbra's project, so the cross-company <c>404</c> is tenancy refusing and not an absent grant. Four pages, made
     /// through the API.
     /// </summary>
-    [Category("BothBackends")]
-    public abstract class AttachmentFixture : BothBackendsTest
+    public abstract class AttachmentFixture : ApiTest
     {
         protected DocPageWorld World { get; private set; } = null!;
 
@@ -395,8 +394,7 @@ public static class DocPageAttachmentEndpointTests
     }
 
     /// <summary>The store halves of the Java's two <c>AttachmentStore</c> tests.</summary>
-    [Category("DotnetOnly")]
-    public sealed class WritesInProcess : DotnetOnlyTest
+    public sealed class WritesInProcess : InProcessTest
     {
         private ApiClient? api;
         private DocPageWorld world = null!;
@@ -457,8 +455,7 @@ public static class DocPageAttachmentEndpointTests
         }
     }
 
-    [Category("BothBackends")]
-    public sealed class Anonymous : BothBackendsTest
+    public sealed class Anonymous : ApiTest
     {
         private const string Any = "11111111-1111-4111-8111-111111111111";
 

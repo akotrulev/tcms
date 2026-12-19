@@ -11,8 +11,7 @@ namespace Tcms.IntegrationTests.Staffing;
 /// <c>ProfileService</c> (plan 032 B4).
 /// </summary>
 [TestFixture]
-[Category("BothBackends")]
-public sealed class ProfileAndAbsenceTests : BothBackendsTest
+public sealed class ProfileAndAbsenceTests : ApiTest
 {
     private static readonly DateOnly Mon = new(2026, 9, 7);
     private static readonly DateOnly Fri = new(2026, 9, 11);

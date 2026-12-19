@@ -14,8 +14,7 @@ public static class CoverageMatrixReportTests
     private const string Disputes = "· Disputes";
     private const string Preamble = "(before the first heading)";
 
-    [Category("DotnetOnly")]
-    public abstract class MatrixFixture : DotnetOnlyTest
+    public abstract class MatrixFixture : InProcessTest
     {
         protected CoverageMatrixWorld World { get; private set; } = null!;
 

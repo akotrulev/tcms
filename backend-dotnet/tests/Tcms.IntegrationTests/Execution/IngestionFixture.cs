@@ -10,8 +10,7 @@ namespace Tcms.IntegrationTests.Execution;
 /// What every nested fixture of <see cref="IngestionEndpointTests"/> stands on: <see cref="IngestionSeeder"/>'s fresh company and the
 /// sessions of its people. Reports are posted with the CI account's API token, which is who calls this endpoint.
 /// </summary>
-[Category("BothBackends")]
-public abstract class IngestionFixture : BothBackendsTest
+public abstract class IngestionFixture : ApiTest
 {
     protected IngestionWorld World { get; private set; } = null!;
 

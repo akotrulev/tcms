@@ -19,8 +19,7 @@ public static class AggregateVersionDivergenceTests
     private const string DivergenceSection = "Version divergence";
     private const string Flag = "Cases executed at more than one version";
 
-    [Category("DotnetOnly")]
-    public abstract class DivergenceFixture : DotnetOnlyTest
+    public abstract class DivergenceFixture : InProcessTest
     {
         protected ReportingProject Acme { get; private set; } = null!;
 

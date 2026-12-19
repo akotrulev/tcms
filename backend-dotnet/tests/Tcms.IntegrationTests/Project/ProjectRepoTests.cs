@@ -17,8 +17,7 @@ namespace Tcms.IntegrationTests.Project;
 /// One anonymous-<c>401</c> case is added beyond the Java's.
 /// </remarks>
 [TestFixture]
-[Category("BothBackends")]
-public sealed class ProjectRepoTests : BothBackendsTest
+public sealed class ProjectRepoTests : ApiTest
 {
     private Guid atlas;
     private string lead = string.Empty;

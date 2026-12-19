@@ -10,8 +10,7 @@ namespace Tcms.IntegrationTests.Time;
 /// <c>com.tcms.time.TimesheetLifecycleTest</c>.
 /// </summary>
 [TestFixture]
-[Category("BothBackends")]
-public sealed class TimesheetLifecycleTests : BothBackendsTest
+public sealed class TimesheetLifecycleTests : ApiTest
 {
     private static readonly DateOnly Day = new(2026, 9, 7);
     private static readonly TimesheetDecisionInput Approve = new(TimesheetDecisionInputDecision.APPROVE, null);

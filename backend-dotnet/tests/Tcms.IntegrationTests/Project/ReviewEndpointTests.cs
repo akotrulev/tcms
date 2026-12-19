@@ -34,8 +34,7 @@ namespace Tcms.IntegrationTests.Project;
 /// </para>
 /// </remarks>
 [TestFixture]
-[Category("BothBackends")]
-public sealed partial class ReviewEndpointTests : BothBackendsTest
+public sealed partial class ReviewEndpointTests : ApiTest
 {
     private Guid acme;
     private Guid umbra;

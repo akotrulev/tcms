@@ -10,8 +10,7 @@ namespace Tcms.IntegrationTests.Tracker;
 /// <c>execution_fact</c> rows directly.
 /// </summary>
 [TestFixture]
-[Category("DotnetOnly")]
-public sealed class ReleaseReadinessTests : DotnetOnlyTest
+public sealed class ReleaseReadinessTests : InProcessTest
 {
     private Guid company;
     private ReleaseFlow releases = null!;

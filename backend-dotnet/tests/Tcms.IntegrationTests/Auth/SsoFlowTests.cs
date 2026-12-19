@@ -11,7 +11,7 @@ namespace Tcms.IntegrationTests.Auth;
 /// Ported from <c>backend/src/test/java/com/tcms/auth/SsoFlowIntegrationTest.java</c>.
 /// </summary>
 /// <remarks>
-/// <para>DotnetOnly (plan 026 D14): the Java backend refuses any issuer that is not <c>https</c> at runtime, and the
+/// <para>In process (plan 026 D14): the Java backend refuses any issuer that is not <c>https</c> at runtime, and the
 /// compose stack's JVM cannot be handed this run's certificate root, so no issuer a test stands up is reachable from
 /// it. The Java test needed a bean override (<c>LoopbackDiscovery</c>) to run at all. Here the issuer is HTTPS
 /// (<see cref="StubOidcIssuer"/>) and the host trusts the run's root, so no gate is stepped around.</para>
@@ -20,8 +20,7 @@ namespace Tcms.IntegrationTests.Auth;
 /// <c>/me</c>.</para>
 /// </remarks>
 [TestFixture]
-[Category("DotnetOnly")]
-public sealed class SsoFlowTests : DotnetOnlyTest
+public sealed class SsoFlowTests : InProcessTest
 {
     private const string ClientId = "tcms-client";
     private const string Subject = "sub-1";

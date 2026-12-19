@@ -7,8 +7,7 @@ namespace Tcms.IntegrationTests.Tracker;
 /// the Java <c>tracker.board.BoardCoverageTest</c> (plan 030 Q2).
 /// </summary>
 [TestFixture]
-[Category("DotnetOnly")]
-public sealed class BoardCoverageTests : DotnetOnlyTest
+public sealed class BoardCoverageTests : InProcessTest
 {
     private BoardFlow boards = null!;
 

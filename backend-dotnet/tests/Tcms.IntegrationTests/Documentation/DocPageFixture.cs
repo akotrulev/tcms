@@ -7,8 +7,7 @@ namespace Tcms.IntegrationTests.Documentation;
 /// session for each persona from <c>POST /auth/login</c>. Fresh companies replace the Java's per-test table and counter resets, so
 /// <c>DOC-1</c> is each test's first page. Pages are created by the test that needs them.
 /// </summary>
-[Category("BothBackends")]
-public abstract class DocPageFixture : BothBackendsTest
+public abstract class DocPageFixture : ApiTest
 {
     protected DocPageWorld World { get; private set; } = null!;
 

@@ -17,8 +17,7 @@ namespace Tcms.IntegrationTests.Repository;
 /// read as a case that was not quarantined.
 /// </remarks>
 [TestFixture]
-[Category("BothBackends")]
-public sealed class CaseQuarantineEndpointTests : BothBackendsTest
+public sealed class CaseQuarantineEndpointTests : ApiTest
 {
     private const string QuarantineWithReason = "{\"quarantined\": true, \"reason\": \"nope\"}";
 

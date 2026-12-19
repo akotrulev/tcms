@@ -17,7 +17,6 @@ namespace Tcms.IntegrationTests.Provisioning;
 /// (plan 026 D21). The manifest is read as JSON, not matched as Jackson's pretty-printed text.
 /// </remarks>
 [TestFixture]
-[Category("DotnetOnly")]
 public sealed class ExportCompanyVerbTests : OperatorVerbTest
 {
     private const string PasswordDigest = "$2a$10$7cexportfixturedigestnotarealbcrypthashvalue0";

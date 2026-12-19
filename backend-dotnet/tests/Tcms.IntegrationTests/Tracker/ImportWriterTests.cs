@@ -8,7 +8,6 @@ namespace Tcms.IntegrationTests.Tracker;
 /// unmatched author kept as text. Ports the Java <c>tracker.imports.ImportWriterTest</c> (plan 030 Q3).
 /// </summary>
 [TestFixture]
-[Category("DotnetOnly")]
 public sealed class ImportWriterTests : ImportFixture
 {
     /// <summary>Four, so "one event" is told apart from "one per issue" and the ranks are a sequence.</summary>

@@ -14,8 +14,7 @@ namespace Tcms.IntegrationTests.Schema;
 /// the scripts up to V14, seeded, then migrated to the latest; the three tests read that state.
 /// </remarks>
 [TestFixture]
-[Category("DotnetOnly")]
-public sealed class ProjectColorMigrationTests : DotnetOnlyTest
+public sealed class ProjectColorMigrationTests : InProcessTest
 {
     private ScratchDatabase? database;
 

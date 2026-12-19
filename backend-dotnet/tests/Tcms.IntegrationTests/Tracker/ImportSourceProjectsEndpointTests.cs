@@ -19,7 +19,6 @@ public static class ImportSourceProjectsEndpointTests
     private const string Name = "Import Projects";
 
     [TestFixture]
-    [Category("DotnetOnly")]
     public sealed class OverTheSource : ImportFixture
     {
         private ImportWorld manager = null!;
@@ -54,8 +53,7 @@ public static class ImportSourceProjectsEndpointTests
     }
 
     [TestFixture]
-    [Category("BothBackends")]
-    public sealed class Refusals : BothBackendsTest
+    public sealed class Refusals : ApiTest
     {
         private string manager = string.Empty;
         private string engineer = string.Empty;

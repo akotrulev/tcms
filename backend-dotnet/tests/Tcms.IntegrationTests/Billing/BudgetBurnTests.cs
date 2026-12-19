@@ -10,8 +10,7 @@ namespace Tcms.IntegrationTests.Billing;
 /// <c>com.tcms.billing.BudgetBurnTest</c>. It also drives the rate ladder over real grant rows.
 /// </summary>
 [TestFixture]
-[Category("BothBackends")]
-public sealed class BudgetBurnTests : BothBackendsTest
+public sealed class BudgetBurnTests : ApiTest
 {
     private static readonly DateOnly WorkedDay = new(2026, 6, 15);
 

@@ -8,8 +8,7 @@ namespace Tcms.IntegrationTests.Reporting.Analytics;
 /// The three delivery analytics against real rows, real row-level security and a real gate: another company's issues are not
 /// in the answer. Ported from <c>backend/src/test/java/com/tcms/reporting/analytics/AnalyticsIsolationTest.java</c>.
 /// </summary>
-[Category("BothBackends")]
-public sealed class AnalyticsIsolationTests : BothBackendsTest
+public sealed class AnalyticsIsolationTests : ApiTest
 {
     private AnalyticsIsolationWorld World { get; set; } = null!;
 

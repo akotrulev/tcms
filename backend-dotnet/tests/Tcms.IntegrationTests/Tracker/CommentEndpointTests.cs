@@ -11,8 +11,7 @@ namespace Tcms.IntegrationTests.Tracker;
 /// <remarks>Watchers are read from <c>GET /issues/{key}</c>, not from the write's answer: the two must agree. One case is added: the
 /// anonymous <c>401</c>s.</remarks>
 [TestFixture]
-[Category("BothBackends")]
-public sealed class CommentEndpointTests : BothBackendsTest
+public sealed class CommentEndpointTests : ApiTest
 {
     private Guid leadId;
     private Guid viewerId;

@@ -8,10 +8,9 @@ using Tcms.IntegrationTests.Harness.Clients;
 namespace Tcms.IntegrationTests.Harness;
 
 /// <summary>
-/// The suite's base HTTP client: RestSharp over the in-process host's <see cref="HttpClient"/> for the .NET
-/// target, or over <see cref="Target.BaseUrl"/> for Java (plan 025 D17). Typed resource clients sit on top of
-/// it. One instance per test: every request it sends carries the same W3C <c>traceparent</c> trace id, so a
-/// failing test's requests can be found together in either backend's logs.
+/// The suite's base HTTP client: RestSharp over the in-process host's <see cref="HttpClient"/> (plan 025 D17). Typed
+/// resource clients sit on top of it. One instance per test: every request it sends carries the same W3C
+/// <c>traceparent</c> trace id, so a failing test's requests can be found together in the host's logs.
 /// </summary>
 public sealed class ApiClient : IDisposable
 {
@@ -149,8 +148,8 @@ public sealed class ApiClient : IDisposable
     public string TraceId => traceId;
 
     /// <summary>
-    /// Over <paramref name="host"/>'s in-memory handler, redirects not followed: a <c>302</c> is an answer to assert,
-    /// as it is over the network to Java (plan 026 Q2).
+    /// Over <paramref name="host"/>'s in-memory handler, redirects not followed: a <c>302</c> is an answer to assert
+    /// (plan 026 Q2).
     /// </summary>
     public static ApiClient ForHost(Microsoft.AspNetCore.Mvc.Testing.WebApplicationFactory<Program> host)
     {
@@ -165,9 +164,6 @@ public sealed class ApiClient : IDisposable
     /// </summary>
     public static ApiClient ForDotnet(HttpClient httpClient) =>
         new(new RestClient(httpClient, new RestClientOptions(httpClient.BaseAddress!) { ThrowOnAnyError = false, FollowRedirects = false }));
-
-    public static ApiClient ForJava(Uri baseUrl) =>
-        new(new RestClient(new RestClientOptions(baseUrl) { ThrowOnAnyError = false, FollowRedirects = false }));
 
     /// <summary>Sends <paramref name="request"/> and returns the response whatever its status.</summary>
     public Task<RestResponse> ExecuteAsync(RestRequest request, CancellationToken cancellationToken)

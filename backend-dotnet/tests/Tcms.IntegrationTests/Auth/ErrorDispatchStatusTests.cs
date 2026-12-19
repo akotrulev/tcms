@@ -19,8 +19,7 @@ namespace Tcms.IntegrationTests.Auth;
 /// /me/permissions</c>, and the controller's own bodiless 404 is an unknown project.</para>
 /// </remarks>
 [TestFixture]
-[Category("BothBackends")]
-public sealed class ErrorDispatchStatusTests : BothBackendsTest
+public sealed class ErrorDispatchStatusTests : ApiTest
 {
     private const string Password = "correct-horse-battery";
 

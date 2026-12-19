@@ -10,8 +10,7 @@ namespace Tcms.IntegrationTests.Billing;
 /// <c>com.tcms.billing.RateCardEndpointTest</c>.
 /// </summary>
 [TestFixture]
-[Category("BothBackends")]
-public sealed class RateCardEndpointTests : BothBackendsTest
+public sealed class RateCardEndpointTests : ApiTest
 {
     private BillingClient billing = null!;
     private Guid company;

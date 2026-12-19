@@ -16,7 +16,6 @@ namespace Tcms.IntegrationTests.Tracker;
 /// database, and a writer meeting a matched assignee, a taken key or a status nobody was asked about.
 /// </summary>
 [TestFixture]
-[Category("DotnetOnly")]
 public sealed class ImportRunHistoryTests : ImportFixture
 {
     private const int Issues = 2;

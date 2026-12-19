@@ -20,8 +20,7 @@ namespace Tcms.IntegrationTests.Tenancy;
 /// "a producer that never commits leaves no event".</para>
 /// </remarks>
 [TestFixture]
-[Category("DotnetOnly")]
-public sealed class OutboxDispatchTests : DotnetOnlyTest
+public sealed class OutboxDispatchTests : InProcessTest
 {
     private const string Handled = "test.handled";
     private const string Unclaimed = "test.unclaimed";

@@ -10,8 +10,7 @@ namespace Tcms.IntegrationTests.Billing;
 /// ported, so they are asked directly: what a draft may offer, and what is waiting on approval.
 /// </summary>
 [TestFixture]
-[Category("DotnetOnly")]
-public sealed class BillingFactsTests : DotnetOnlyTest
+public sealed class BillingFactsTests : InProcessTest
 {
     private static readonly DateOnly From = new(2026, 6, 1);
     private static readonly DateOnly To = new(2026, 6, 15);

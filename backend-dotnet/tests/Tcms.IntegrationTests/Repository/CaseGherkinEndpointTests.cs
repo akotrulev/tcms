@@ -19,8 +19,7 @@ namespace Tcms.IntegrationTests.Repository;
 /// than project visibility. The text goes out as <c>text/plain</c> and comes back as <c>text/plain</c>: never inside a JSON string.
 /// </remarks>
 [TestFixture]
-[Category("BothBackends")]
-public sealed class CaseGherkinEndpointTests : BothBackendsTest
+public sealed class CaseGherkinEndpointTests : ApiTest
 {
     private const string FullPaste = """
         @smoke

@@ -9,12 +9,11 @@ namespace Tcms.IntegrationTests.Auth;
 /// <see cref="ISsoLoginAttemptPurge"/> (B4) once, as the job would, rather than waiting for its schedule.
 /// </summary>
 /// <remarks>
-/// DotnetOnly: it calls the job. Times are the host's fake clock (<see cref="TcmsAppFactory.Time"/>); the grace is the
+/// In process: it calls the job. Times are the host's fake clock (<see cref="TcmsAppFactory.Time"/>); the grace is the
 /// Java <c>SsoLoginAttemptPurge.GRACE</c>, one hour. Assertions are by id, so another fixture's rows cannot fail this one.
 /// </remarks>
 [TestFixture]
-[Category("DotnetOnly")]
-public sealed class SsoLoginAttemptPurgeTests : DotnetOnlyTest
+public sealed class SsoLoginAttemptPurgeTests : InProcessTest
 {
     private static readonly TimeSpan Grace = TimeSpan.FromHours(1);
 

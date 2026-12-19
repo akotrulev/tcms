@@ -8,8 +8,7 @@ namespace Tcms.IntegrationTests.Tracker;
 /// a new last column everywhere. Ports the Java <c>tracker.board.StatusClaimTest</c> (plan 030 Q2).
 /// </summary>
 [TestFixture]
-[Category("DotnetOnly")]
-public sealed class StatusClaimTests : DotnetOnlyTest
+public sealed class StatusClaimTests : InProcessTest
 {
     private BoardFlow boards = null!;
 

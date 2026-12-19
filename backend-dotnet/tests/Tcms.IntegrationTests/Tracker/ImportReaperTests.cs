@@ -8,7 +8,6 @@ namespace Tcms.IntegrationTests.Tracker;
 /// company's scope, with no transaction around it.
 /// </summary>
 [TestFixture]
-[Category("DotnetOnly")]
 public sealed class ImportReaperTests : ImportFixture
 {
     private const string Abandoned =

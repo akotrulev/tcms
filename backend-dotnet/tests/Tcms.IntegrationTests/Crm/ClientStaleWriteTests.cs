@@ -12,8 +12,7 @@ namespace Tcms.IntegrationTests.Crm;
 /// connection bumps it, and the service then writes over what it read.
 /// </summary>
 [TestFixture]
-[Category("DotnetOnly")]
-public sealed class ClientStaleWriteTests : DotnetOnlyTest
+public sealed class ClientStaleWriteTests : InProcessTest
 {
     private Guid company;
     private Guid client;

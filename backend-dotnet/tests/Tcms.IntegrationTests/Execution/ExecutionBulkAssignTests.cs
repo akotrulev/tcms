@@ -16,8 +16,7 @@ namespace Tcms.IntegrationTests.Execution;
 /// <c>401</c>.
 /// </remarks>
 [TestFixture]
-[Category("BothBackends")]
-public sealed class ExecutionBulkAssignTests : BothBackendsTest
+public sealed class ExecutionBulkAssignTests : ApiTest
 {
     private BulkAssignWorld world = null!;
     private RunFlow flow = null!;

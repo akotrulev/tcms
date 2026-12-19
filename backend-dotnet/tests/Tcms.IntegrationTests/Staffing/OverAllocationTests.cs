@@ -8,8 +8,7 @@ namespace Tcms.IntegrationTests.Staffing;
 /// <c>com.tcms.staffing.OverAllocationTest</c>.
 /// </summary>
 [TestFixture]
-[Category("BothBackends")]
-public sealed class OverAllocationTests : BothBackendsTest
+public sealed class OverAllocationTests : ApiTest
 {
     private static readonly DateOnly Mon = new(2026, 9, 7);
     private static readonly DateOnly Fri = new(2026, 9, 11);

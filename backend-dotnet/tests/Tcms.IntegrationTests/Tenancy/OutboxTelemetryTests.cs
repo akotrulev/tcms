@@ -21,8 +21,7 @@ namespace Tcms.IntegrationTests.Tenancy;
 /// company and counts by this fixture's own event types, as the difference across the test.
 /// </remarks>
 [TestFixture]
-[Category("DotnetOnly")]
-public sealed class OutboxTelemetryTests : DotnetOnlyTest
+public sealed class OutboxTelemetryTests : InProcessTest
 {
     private const string Handled = "test.telemetry";
     private const string Unclaimed = "test.telemetry.unclaimed";

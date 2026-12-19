@@ -13,8 +13,7 @@ namespace Tcms.IntegrationTests.Tracker;
 /// .NET they stay red longer than the rest of the class.
 /// </remarks>
 [TestFixture]
-[Category("BothBackends")]
-public sealed class AgentCloseRefusalTests : BothBackendsTest
+public sealed class AgentCloseRefusalTests : ApiTest
 {
     private Guid company;
     private Guid project;

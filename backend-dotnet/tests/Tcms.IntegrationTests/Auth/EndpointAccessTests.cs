@@ -16,8 +16,7 @@ namespace Tcms.IntegrationTests.Auth;
 /// never remembered — a new operation is covered without an edit here.
 /// </remarks>
 [TestFixture]
-[Category("BothBackends")]
-public sealed class EndpointAccessTests : BothBackendsTest
+public sealed class EndpointAccessTests : ApiTest
 {
     /// <summary>
     /// The open operations, each for the Java's reason: you cannot present a session to obtain one (login, the SSO,

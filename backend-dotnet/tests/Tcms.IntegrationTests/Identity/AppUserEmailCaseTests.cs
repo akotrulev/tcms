@@ -12,8 +12,7 @@ namespace Tcms.IntegrationTests.Identity;
 /// <remarks>Drives <see cref="Tcms.Identity.IAppUserRepository"/>, which B2 implements; until then every test is red
 /// on its <see cref="NotImplementedException"/>.</remarks>
 [TestFixture]
-[Category("DotnetOnly")]
-public sealed class AppUserEmailCaseTests : DotnetOnlyTest
+public sealed class AppUserEmailCaseTests : InProcessTest
 {
     private string email = string.Empty;
     private Guid userId;

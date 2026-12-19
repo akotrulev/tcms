@@ -16,8 +16,7 @@ namespace Tcms.IntegrationTests.Auth;
 /// administrator whose password is then cleared, so its session comes from a real sign-in.
 /// </remarks>
 [TestFixture]
-[Category("BothBackends")]
-public sealed class SocialControllerTests : BothBackendsTest
+public sealed class SocialControllerTests : ApiTest
 {
     private const string Password = "correct-horse-battery";
     private const string GithubAuthorize = "https://github.com/login/oauth/authorize?";

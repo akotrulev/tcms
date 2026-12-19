@@ -8,8 +8,7 @@ namespace Tcms.IntegrationTests.Reporting;
 /// </summary>
 public static class PlanSnapshotRefreshTests
 {
-    [Category("DotnetOnly")]
-    public abstract class SnapshotFixture : DotnetOnlyTest
+    public abstract class SnapshotFixture : InProcessTest
     {
         protected PlanSnapshotWorld World { get; private set; } = null!;
 

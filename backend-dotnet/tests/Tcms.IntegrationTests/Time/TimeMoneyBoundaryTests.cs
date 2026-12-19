@@ -10,8 +10,7 @@ namespace Tcms.IntegrationTests.Time;
 /// <c>com.tcms.time.TimeMoneyBoundaryTest</c>. The permissions the Java evaluated are read from <c>GET /me/permissions</c>.
 /// </summary>
 [TestFixture]
-[Category("BothBackends")]
-public sealed class TimeMoneyBoundaryTests : BothBackendsTest
+public sealed class TimeMoneyBoundaryTests : ApiTest
 {
     private static readonly DateOnly Day = new(2026, 9, 7);
     private static readonly TimesheetDecisionInput Approve = new(TimesheetDecisionInputDecision.APPROVE, null);

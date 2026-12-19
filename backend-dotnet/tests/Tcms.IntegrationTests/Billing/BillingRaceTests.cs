@@ -21,8 +21,7 @@ namespace Tcms.IntegrationTests.Billing;
 /// connection bumps it, and the service then writes over what it read.
 /// </summary>
 [TestFixture]
-[Category("DotnetOnly")]
-public sealed class BillingRaceTests : DotnetOnlyTest
+public sealed class BillingRaceTests : InProcessTest
 {
     private const int Writers = 8;
 

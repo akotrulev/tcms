@@ -13,8 +13,7 @@ namespace Tcms.IntegrationTests.Reporting;
 /// </remarks>
 public static class ExecutionFactRefreshTests
 {
-    [Category("DotnetOnly")]
-    public abstract class FactFixture : DotnetOnlyTest
+    public abstract class FactFixture : InProcessTest
     {
         protected FactRefreshWorld World { get; private set; } = null!;
 

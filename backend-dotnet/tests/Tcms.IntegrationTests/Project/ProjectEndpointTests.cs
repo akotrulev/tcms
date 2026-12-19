@@ -24,8 +24,7 @@ namespace Tcms.IntegrationTests.Project;
 /// <c>myRole: null</c>, asserted by <c>Projection_Should_ServeANullRole…</c>.</para>
 /// </remarks>
 [TestFixture]
-[Category("BothBackends")]
-public sealed class ProjectEndpointTests : BothBackendsTest
+public sealed class ProjectEndpointTests : ApiTest
 {
     private static readonly string[] NorthByName = ["Mobile App", "Online Banking", "Retired Platform"];
 

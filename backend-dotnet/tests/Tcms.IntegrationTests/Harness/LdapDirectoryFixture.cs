@@ -13,11 +13,8 @@ namespace Tcms.IntegrationTests.Harness;
 /// <c>ou=people</c>, and a read-only service account <c>cn=service,dc=acme,dc=test</c> the provider searches as.
 /// </summary>
 /// <remarks>
-/// <para>Its certificate is issued per run by <see cref="TestCertificateAuthority"/> for <c>127.0.0.1</c>, so the .NET host
+/// <para>Its certificate is issued per run by <see cref="TestCertificateAuthority"/> for <c>127.0.0.1</c>, so the host
 /// binds over <c>ldaps://</c> and trusts it through <c>Tcms:Auth:Ldap:TrustedCaFile</c> — no trust-all socket factory.</para>
-/// <para>The Java stack in compose trusts only its JVM's default store and cannot be handed a per-run root, so for it
-/// <see cref="UrlFor"/> is the plain <c>ldap://</c> listener via <c>host.docker.internal</c> (plan 026 D14): the search,
-/// the bind, the subject key and every refusal are proven on Java; TLS only on .NET.</para>
 /// <para>Each test adds its own people (<see cref="AddPersonAsync"/>) under a fresh <c>uid</c>, so tests share the
 /// container and never an entry.</para>
 /// </remarks>
@@ -69,7 +66,6 @@ public sealed class LdapDirectoryFixture : IAsyncDisposable
             .WithResourceMapping(
                 Encoding.ASCII.GetBytes(TestCertificateAuthority.ForThisRun.Root.ExportCertificatePem()),
                 FilePath.Of($"{CertificateDirectory}/ca.crt"))
-            .WithPortBinding(LdapPort, true)
             .WithPortBinding(LdapsPort, true)
             .WithWaitStrategy(Wait.ForUnixContainer().UntilCommandIsCompleted("sh", "-c", ready))
             .Build();
@@ -85,16 +81,11 @@ public sealed class LdapDirectoryFixture : IAsyncDisposable
         return directory;
     }
 
-    /// <summary>
-    /// The URL <paramref name="target"/>'s backend binds to: <c>ldaps://127.0.0.1:…</c> for the in-process .NET host,
-    /// <c>ldap://host.docker.internal:…</c> for the Java stack (see the remarks).
-    /// </summary>
+    /// <summary>The <c>ldaps://</c> URL <paramref name="target"/>'s backend binds to.</summary>
     public string UrlFor(Target target)
     {
         ArgumentNullException.ThrowIfNull(target);
-        return target.IsDotnet
-            ? $"ldaps://127.0.0.1:{container.GetMappedPublicPort(LdapsPort)}"
-            : $"ldap://{target.HostSeenByTheBackend}:{container.GetMappedPublicPort(LdapPort)}";
+        return $"ldaps://{target.HostSeenByTheBackend}:{container.GetMappedPublicPort(LdapsPort)}";
     }
 
     /// <summary>A person under <see cref="PeopleBase"/> as <c>uid=<paramref name="uid"/></c>, an <c>inetOrgPerson</c>.</summary>

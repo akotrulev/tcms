@@ -10,8 +10,7 @@ namespace Tcms.IntegrationTests.Time;
 /// <c>TimeEntryService</c>, held against both backends.
 /// </summary>
 [TestFixture]
-[Category("BothBackends")]
-public sealed class TimeEntryWriteTests : BothBackendsTest
+public sealed class TimeEntryWriteTests : ApiTest
 {
     private static readonly DateOnly Day = new(2026, 9, 7);
 

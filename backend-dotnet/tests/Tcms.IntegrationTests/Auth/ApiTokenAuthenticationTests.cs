@@ -16,8 +16,7 @@ namespace Tcms.IntegrationTests.Auth;
 /// other test's rows; the Java's re-activation and <c>DELETE FROM api_token</c> resets have nothing to undo.</para>
 /// </remarks>
 [TestFixture]
-[Category("BothBackends")]
-public sealed class ApiTokenAuthenticationTests : BothBackendsTest
+public sealed class ApiTokenAuthenticationTests : ApiTest
 {
     private const string Password = "correct-horse-battery";
 

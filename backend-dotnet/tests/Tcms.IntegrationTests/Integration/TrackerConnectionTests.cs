@@ -12,8 +12,7 @@ public static class TrackerConnectionTests
 {
     private const string Token = "atl-token-EnDsWiThThIs";
 
-    [Category("DotnetOnly")]
-    public abstract class TrackerConnectionFixture : DotnetOnlyTest
+    public abstract class TrackerConnectionFixture : InProcessTest
     {
         protected IntegrationWorld World { get; private set; } = null!;
 

@@ -11,8 +11,7 @@ namespace Tcms.IntegrationTests.Tracker;
 /// </summary>
 /// <remarks>One case is added: the anonymous <c>401</c>.</remarks>
 [TestFixture]
-[Category("BothBackends")]
-public sealed class AgentContextScopeTests : BothBackendsTest
+public sealed class AgentContextScopeTests : ApiTest
 {
     private Guid company;
     private Guid atlas;

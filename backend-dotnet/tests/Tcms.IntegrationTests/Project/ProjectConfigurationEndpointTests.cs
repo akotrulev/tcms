@@ -20,8 +20,7 @@ namespace Tcms.IntegrationTests.Project;
 /// position 7). Personas: a Test Lead on Banking, a member with no grant, Acme's Company Admin, Umbra's Test Engineer.
 /// </remarks>
 [TestFixture]
-[Category("BothBackends")]
-public sealed class ProjectConfigurationEndpointTests : BothBackendsTest
+public sealed class ProjectConfigurationEndpointTests : ApiTest
 {
     private static readonly string[] AllFourDimensions = ["test_type", "test_level", "execution_phase", "feature"];
 

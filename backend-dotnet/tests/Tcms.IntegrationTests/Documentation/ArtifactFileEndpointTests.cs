@@ -23,8 +23,7 @@ namespace Tcms.IntegrationTests.Documentation;
 public static class ArtifactFileEndpointTests
 {
     /// <summary><see cref="ArtifactSeeder"/>'s world with Lead, Engineer, Viewer and Outsider signed in.</summary>
-    [Category("BothBackends")]
-    public abstract class UploadFixture : BothBackendsTest
+    public abstract class UploadFixture : ApiTest
     {
         protected ArtifactWorld World { get; private set; } = null!;
 
@@ -403,8 +402,7 @@ public static class ArtifactFileEndpointTests
     }
 
     /// <summary>The store halves of the Java's four <c>AttachmentStore</c> tests.</summary>
-    [Category("DotnetOnly")]
-    public abstract class UploadInProcessFixture : DotnetOnlyTest
+    public abstract class UploadInProcessFixture : InProcessTest
     {
         private ApiClient? api;
 
@@ -499,8 +497,7 @@ public static class ArtifactFileEndpointTests
         }
     }
 
-    [Category("BothBackends")]
-    public sealed class Anonymous : BothBackendsTest
+    public sealed class Anonymous : ApiTest
     {
         private const string Any = "11111111-1111-4111-8111-111111111111";
 

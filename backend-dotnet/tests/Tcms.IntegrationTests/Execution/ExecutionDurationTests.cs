@@ -14,8 +14,7 @@ namespace Tcms.IntegrationTests.Execution;
 /// run is created through <c>POST /runs</c> by the test that needs it.
 /// </remarks>
 [TestFixture]
-[Category("BothBackends")]
-public sealed class ExecutionDurationTests : BothBackendsTest
+public sealed class ExecutionDurationTests : ApiTest
 {
     private RunWorld world = null!;
     private Guid caseId;

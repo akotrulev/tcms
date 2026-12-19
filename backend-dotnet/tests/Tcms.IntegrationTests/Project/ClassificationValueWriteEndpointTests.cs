@@ -21,8 +21,7 @@ namespace Tcms.IntegrationTests.Project;
 /// the Java read them from <c>GET /classification</c>, so a test's first request is its subject.
 /// </remarks>
 [TestFixture]
-[Category("BothBackends")]
-public sealed class ClassificationValueWriteEndpointTests : BothBackendsTest
+public sealed class ClassificationValueWriteEndpointTests : ApiTest
 {
     private Guid acme;
     private Guid banking;

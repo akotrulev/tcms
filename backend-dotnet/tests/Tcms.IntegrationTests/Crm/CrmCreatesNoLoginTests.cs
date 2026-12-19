@@ -10,9 +10,8 @@ namespace Tcms.IntegrationTests.Crm;
 /// <c>com.tcms.crm.CrmCreatesNoLoginTest</c>. Not parallel: one test counts the identity tables over the whole instance.
 /// </summary>
 [TestFixture]
-[Category("BothBackends")]
 [NonParallelizable]
-public sealed class CrmCreatesNoLoginTests : BothBackendsTest
+public sealed class CrmCreatesNoLoginTests : ApiTest
 {
     private static readonly string[] ClientKeys = ["client:create", "client:delete", "client:edit", "client:read"];
 

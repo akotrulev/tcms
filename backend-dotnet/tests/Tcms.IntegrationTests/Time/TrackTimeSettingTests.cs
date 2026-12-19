@@ -10,8 +10,7 @@ namespace Tcms.IntegrationTests.Time;
 /// reads what <c>time</c> does with the switch.
 /// </summary>
 [TestFixture]
-[Category("BothBackends")]
-public sealed class TrackTimeSettingTests : BothBackendsTest
+public sealed class TrackTimeSettingTests : ApiTest
 {
     private static readonly DateOnly Day = new(2026, 9, 7);
 

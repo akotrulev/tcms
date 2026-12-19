@@ -8,11 +8,6 @@ namespace Tcms.IntegrationTests.Harness;
 /// A session token for a test, issued the one way a real client gets one: an account seeded by
 /// <see cref="Seed.SignInUserAsync"/> with a password random per call, signed in through <c>POST /auth/login</c>.
 /// </summary>
-/// <remarks>
-/// The same on both targets since plan 026 Q1, which deleted the .NET branch that answered <c>string.Empty</c>
-/// (plan 025 D33): until B3 ports the sign-in, the .NET target answers it <c>501</c>, and a test that signs in is
-/// red there for that reason.
-/// </remarks>
 public static class SessionTokenProvider
 {
     public static async Task<string> SignInAsync(Target target, Seed seed, ApiClient api, CancellationToken cancellationToken)

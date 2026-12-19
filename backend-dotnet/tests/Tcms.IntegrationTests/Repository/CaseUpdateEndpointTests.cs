@@ -29,8 +29,7 @@ namespace Tcms.IntegrationTests.Repository;
 /// </para>
 /// </remarks>
 [TestFixture]
-[Category("BothBackends")]
-public sealed partial class CaseUpdateEndpointTests : BothBackendsTest
+public sealed partial class CaseUpdateEndpointTests : ApiTest
 {
     private CaseUpdateWorld world = null!;
     private string lead = string.Empty;

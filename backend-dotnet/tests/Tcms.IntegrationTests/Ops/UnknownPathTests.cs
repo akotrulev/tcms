@@ -11,8 +11,7 @@ namespace Tcms.IntegrationTests.Ops;
 /// with a bodiless <c>401</c> before routing, so only a session reaches the 404 (plan 025 D33).
 /// </summary>
 [TestFixture]
-[Category("BothBackends")]
-public sealed class UnknownPathTests : BothBackendsTest
+public sealed class UnknownPathTests : ApiTest
 {
     private string token = string.Empty;
 

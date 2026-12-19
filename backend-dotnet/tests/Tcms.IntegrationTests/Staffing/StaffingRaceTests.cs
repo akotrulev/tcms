@@ -21,8 +21,7 @@ namespace Tcms.IntegrationTests.Staffing;
 /// connection bumps it, and the service then writes over what it read.
 /// </summary>
 [TestFixture]
-[Category("DotnetOnly")]
-public sealed class StaffingRaceTests : DotnetOnlyTest
+public sealed class StaffingRaceTests : InProcessTest
 {
     private static readonly DateOnly Mon = new(2026, 9, 7);
     private static readonly DateOnly Fri = new(2026, 9, 11);

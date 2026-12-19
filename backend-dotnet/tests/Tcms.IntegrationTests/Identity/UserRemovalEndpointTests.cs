@@ -17,8 +17,7 @@ namespace Tcms.IntegrationTests.Identity;
 /// baseline. Sessions are signed at the account's current <c>pv</c>, as the Java's <c>tokenFor</c> did.
 /// </remarks>
 [TestFixture]
-[Category("BothBackends")]
-public sealed class UserRemovalEndpointTests : BothBackendsTest
+public sealed class UserRemovalEndpointTests : ApiTest
 {
     private const string RemovedAction = "company_membership.removed";
     private const string JoinerName = "J. Joiner (Acme)";

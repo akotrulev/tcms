@@ -20,8 +20,7 @@ public static partial class ArtifactEndpointTests
     /// <see cref="ArtifactSeeder"/>'s world, every persona signed in: Lead (Test Lead), Engineer (Test Engineer) and Viewer on Banking,
     /// NoGrant a member with nothing, Outsider a Test Lead in Umbra, and nobody on the sibling project Locked.
     /// </summary>
-    [Category("BothBackends")]
-    public abstract class ArtifactFixture : BothBackendsTest
+    public abstract class ArtifactFixture : ApiTest
     {
         protected ArtifactWorld World { get; private set; } = null!;
 

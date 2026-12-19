@@ -5,8 +5,8 @@ using Tcms.Http;
 namespace Tcms.IntegrationTests.Harness;
 
 /// <summary>
-/// Writes fixtures by SQL as <c>tcms_owner</c> — the same statements against either target's database,
-/// since the schema is the same (plan 025 D17). Every id is a fresh UUIDv7, so no test ever meets another
+/// Writes fixtures by SQL as <c>tcms_owner</c> — against the run's database (plan 025 D17).
+/// Every id is a fresh UUIDv7, so no test ever meets another
 /// test's rows and the suite runs in any order and in parallel.
 /// </summary>
 /// <remarks>

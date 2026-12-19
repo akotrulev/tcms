@@ -16,7 +16,6 @@ namespace Tcms.IntegrationTests.Provisioning;
 /// 026 D21).
 /// </remarks>
 [TestFixture]
-[Category("DotnetOnly")]
 public sealed class ExportRedactionSweepTests : OperatorVerbTest
 {
     private ExportArchive? archive;

@@ -11,8 +11,7 @@ namespace Tcms.IntegrationTests.Tracker;
 /// </summary>
 /// <remarks>Each test has its own project, so nothing restores a workflow afterwards. One case is added: the anonymous <c>401</c>s.</remarks>
 [TestFixture]
-[Category("BothBackends")]
-public sealed class WorkflowEndpointTests : BothBackendsTest
+public sealed class WorkflowEndpointTests : ApiTest
 {
     private static readonly string[] SeededStatuses =
     [

@@ -12,8 +12,7 @@ namespace Tcms.IntegrationTests.Execution;
 /// disagree about soft-deleted cases on purpose — history keeps them — and both directions are pinned.
 /// </remarks>
 [TestFixture]
-[Category("DotnetOnly")]
-public sealed class SuiteScopeAgreementTests : DotnetOnlyTest
+public sealed class SuiteScopeAgreementTests : InProcessTest
 {
     private Guid company;
     private Guid project;

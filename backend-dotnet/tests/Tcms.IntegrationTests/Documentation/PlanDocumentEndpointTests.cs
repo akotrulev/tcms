@@ -21,8 +21,7 @@ public static class PlanDocumentEndpointTests
     /// <see cref="DocPageSeeder"/>'s world with three plans, two suites and two cases; Engineer is granted on the sibling project too,
     /// so a refusal there is about the row and never about reachability.
     /// </summary>
-    [Category("BothBackends")]
-    public abstract class PlanDocumentFixture : BothBackendsTest
+    public abstract class PlanDocumentFixture : ApiTest
     {
         protected DocPageWorld World { get; private set; } = null!;
 
@@ -455,8 +454,7 @@ public static class PlanDocumentEndpointTests
         }
     }
 
-    [Category("BothBackends")]
-    public sealed class Anonymous : BothBackendsTest
+    public sealed class Anonymous : ApiTest
     {
         private const string Any = "11111111-1111-4111-8111-111111111111";
 

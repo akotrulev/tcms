@@ -9,8 +9,7 @@ namespace Tcms.IntegrationTests.Schema;
 /// Ported from <c>backend/src/test/java/com/tcms/schema/CompanyVocabularySeedTest.java</c>.
 /// </summary>
 [TestFixture]
-[Category("DotnetOnly")]
-public sealed class CompanyVocabularySeedTests : DotnetOnlyTest
+public sealed class CompanyVocabularySeedTests : InProcessTest
 {
     private Guid acme;
     private Guid globex;

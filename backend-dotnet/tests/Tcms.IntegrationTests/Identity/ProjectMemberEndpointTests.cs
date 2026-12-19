@@ -14,12 +14,10 @@ namespace Tcms.IntegrationTests.Identity;
 /// Viewer), through a team, company-wide (a Company Admin with no project grant), and not at all — plus an invitee who
 /// holds a grant and never accepted, a sibling project, and Umbra with its own Test Lead. As in the Java fixture,
 /// nobody holds the membership baseline.</para>
-/// <para>The Agreement group reads the project workflow and writes <c>POST /issues</c>, the tracker that plan 030 ports
-/// (D3): <c>[Category("Awaits-030")]</c>. They pass on Java now. One case is added: the anonymous <c>401</c>.</para>
+/// <para>One case is added: the anonymous <c>401</c>.</para>
 /// </remarks>
 [TestFixture]
-[Category("BothBackends")]
-public sealed class ProjectMemberEndpointTests : BothBackendsTest
+public sealed class ProjectMemberEndpointTests : ApiTest
 {
     private Guid project;
     private Guid otherProject;

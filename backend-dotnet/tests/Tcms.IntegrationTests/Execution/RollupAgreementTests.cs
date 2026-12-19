@@ -16,8 +16,7 @@ namespace Tcms.IntegrationTests.Execution;
 /// </remarks>
 public static class RollupAgreementTests
 {
-    [Category("DotnetOnly")]
-    public abstract class RollupFixture : DotnetOnlyTest
+    public abstract class RollupFixture : InProcessTest
     {
         protected RollupWorld World { get; private set; } = null!;
 

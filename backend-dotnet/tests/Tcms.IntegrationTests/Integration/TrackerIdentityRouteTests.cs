@@ -11,8 +11,7 @@ namespace Tcms.IntegrationTests.Integration;
 /// identity it must not find.
 /// </summary>
 [TestFixture]
-[Category("BothBackends")]
-public sealed class TrackerIdentityRouteTests : BothBackendsTest
+public sealed class TrackerIdentityRouteTests : ApiTest
 {
     private const string Hint = "…ZzZz";
 

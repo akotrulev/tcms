@@ -10,7 +10,7 @@ namespace Tcms.IntegrationTests.Auth;
 /// <c>Retry-After</c> the body repeats. Ported from <c>backend/src/test/java/com/tcms/auth/RateLimitTest.java</c>.
 /// </summary>
 /// <remarks>
-/// <para>DotnetOnly (plan 026 D12): the Java test ran with its own tiny limits (burst 3, six a minute); the compose
+/// <para>In process (plan 026 D12): the Java test ran with its own tiny limits (burst 3, six a minute); the compose
 /// stack runs production's (burst 120, 600 a minute), whose <c>Retry-After</c> would be one second, not the Java's
 /// 5–10. So this fixture has its own host with the Java's settings
 /// (<see cref="AuthLimitsBinding.TokenRateLimitSettings"/>), and the band is the Java's literal (D5). The arithmetic is
@@ -19,8 +19,7 @@ namespace Tcms.IntegrationTests.Auth;
 /// Java used <c>/projects/{projectId}/cases</c> (plan 027's): the subject is the limiter, not the cases.</para>
 /// </remarks>
 [TestFixture]
-[Category("DotnetOnly")]
-public sealed class RateLimitTests : DotnetOnlyTest
+public sealed class RateLimitTests : InProcessTest
 {
     private const string Password = "correct-horse-battery";
 

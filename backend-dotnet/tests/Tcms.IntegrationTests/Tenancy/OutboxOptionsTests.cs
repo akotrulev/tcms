@@ -13,8 +13,7 @@ namespace Tcms.IntegrationTests.Tenancy;
 /// spelling (<c>Interval</c>, <c>BatchSize</c>, <c>MaxAttempts</c>) where the Java named the property key.
 /// </remarks>
 [TestFixture]
-[Category("DotnetOnly")]
-public sealed class OutboxOptionsTests : DotnetOnlyTest
+public sealed class OutboxOptionsTests : InProcessTest
 {
     private static readonly IReadOnlyList<TimeSpan> OneMinute = [TimeSpan.FromMinutes(1)];
 

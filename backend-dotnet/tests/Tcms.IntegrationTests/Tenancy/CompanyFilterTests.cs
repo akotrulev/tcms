@@ -17,8 +17,7 @@ namespace Tcms.IntegrationTests.Tenancy;
 /// filter, not the database, was what scoped the read.
 /// </remarks>
 [TestFixture]
-[Category("DotnetOnly")]
-public sealed class CompanyFilterTests : DotnetOnlyTest
+public sealed class CompanyFilterTests : InProcessTest
 {
     private TcmsAppFactory? pastThePolicy;
     private Guid acme;

@@ -9,14 +9,13 @@ namespace Tcms.IntegrationTests.Project;
 /// <c>backend/src/test/java/com/tcms/project/ReviewSubjectDirectoryTest.java</c>.
 /// </summary>
 /// <remarks>
-/// DotnetOnly: it resolves the port from the host's container, as the Java autowired the bean list. The rows are computed
+/// In process: it resolves the port from the host's container, as the Java autowired the bean list. The rows are computed
 /// from the enum (<see cref="ReviewSubjectRows"/>), so a fifth member fails here the moment it is added; each row is the
 /// <c>Awaits-0NN</c> of the plan that ports its directory. Java's two assertions — every member has a directory, none has
 /// two — are one per row here: exactly one.
 /// </remarks>
 [TestFixture]
-[Category("DotnetOnly")]
-public sealed class ReviewSubjectDirectoryTests : DotnetOnlyTest
+public sealed class ReviewSubjectDirectoryTests : InProcessTest
 {
     private ReviewSubjectFlow Subjects => new(App);
 

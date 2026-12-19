@@ -16,8 +16,7 @@ namespace Tcms.IntegrationTests.Repository;
 /// literal; the literals of the corpus are the Java's. Each test seeds two fresh companies.
 /// </remarks>
 [TestFixture]
-[Category("BothBackends")]
-public sealed class StepSuggestionEndpointTests : BothBackendsTest
+public sealed class StepSuggestionEndpointTests : ApiTest
 {
     private StepSuggestionWorld world = null!;
     private string engineer = string.Empty;

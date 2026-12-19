@@ -14,9 +14,8 @@ namespace Tcms.IntegrationTests.Operator;
 /// <para>Non-parallelizable for the reason <c>OperatorVerbTest</c> gives: an in-process verb writes to the process console.</para>
 /// </remarks>
 [TestFixture]
-[Category("BothBackends")]
 [NonParallelizable]
-public sealed class SeedDemoDataTests : BothBackendsTest
+public sealed class SeedDemoDataTests : ApiTest
 {
     private const string Northwind = "northwind";
     private const string Vertex = "vertex";

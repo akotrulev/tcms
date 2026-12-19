@@ -18,8 +18,7 @@ namespace Tcms.IntegrationTests.Repository;
 /// them. Each test seeds two fresh companies, so a status one test moves is the test's own.
 /// </remarks>
 [TestFixture]
-[Category("BothBackends")]
-public sealed class CaseBulkEndpointTests : BothBackendsTest
+public sealed class CaseBulkEndpointTests : ApiTest
 {
     private const string ApprovedOnlyByALead = "Only a test lead can change a case that is already approved.";
 

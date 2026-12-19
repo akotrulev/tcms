@@ -13,8 +13,7 @@ namespace Tcms.IntegrationTests.Tracker;
 /// and Blocked remembers where it was entered from. One case is added: the anonymous <c>401</c>.
 /// </remarks>
 [TestFixture]
-[Category("BothBackends")]
-public sealed class TransitionEndpointTests : BothBackendsTest
+public sealed class TransitionEndpointTests : ApiTest
 {
     private Guid company;
     private Guid project;

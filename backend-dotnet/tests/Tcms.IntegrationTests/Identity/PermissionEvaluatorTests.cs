@@ -20,8 +20,7 @@ namespace Tcms.IntegrationTests.Identity;
 /// every test is red on their <see cref="NotImplementedException"/>.</para>
 /// </remarks>
 [TestFixture]
-[Category("DotnetOnly")]
-public sealed class PermissionEvaluatorTests : DotnetOnlyTest
+public sealed class PermissionEvaluatorTests : InProcessTest
 {
     private Guid acme;
     private Guid globex;

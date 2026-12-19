@@ -11,8 +11,8 @@ namespace Tcms.IntegrationTests.Harness;
 /// The .NET host in process, connected as <c>tcms_app</c> through <c>ConnectionStrings:App</c> — the one
 /// key the host validates on start and refuses to boot without (plan 025 D24). The host never migrates and
 /// is never handed the owner. Every host trusts the run's <see cref="TestCertificateAuthority"/> (outbound HTTP and the
-/// directory) and has GitHub sign-in configured, as the Java gate's compose stack does (plan 026 D14). No host has a mail
-/// relay unless its fixture adds <see cref="MailFixture.HostSettings"/>: compose's Java has none either (plan 026 D16). <see cref="TimeProvider"/> is the factory's <see cref="FakeTimeProvider"/>, unless
+/// directory) and has GitHub sign-in configured (plan 026 D14). No host has a mail
+/// relay unless its fixture adds <see cref="MailFixture.HostSettings"/> (plan 026 D16). <see cref="TimeProvider"/> is the factory's <see cref="FakeTimeProvider"/>, unless
 /// <paramref name="productionClock"/> keeps the host's own registration; <paramref name="customize"/> adds a
 /// fixture's settings and services after the factory's.
 /// </summary>
@@ -80,7 +80,7 @@ public sealed class TcmsAppFactory(
     /// <summary>
     /// A session for <paramref name="userId"/> in <paramref name="companyId"/> at <paramref name="permissionVersion"/>,
     /// signed as this host signs one and valid for an hour of its clock — for a fixture's own host, which
-    /// <see cref="BothBackendsTest.IssuedSessionAsync"/> does not sign for.
+    /// <see cref="ApiTest.IssuedSessionAsync"/> does not sign for.
     /// </summary>
     public string SessionFor(Guid userId, Guid companyId, int permissionVersion, Guid tokenId)
     {

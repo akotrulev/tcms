@@ -12,8 +12,7 @@ namespace Tcms.IntegrationTests.Integration;
 /// <c>:103</c>, delete <c>:115</c>. No route here calls a tracker.
 /// </summary>
 [TestFixture]
-[Category("BothBackends")]
-public sealed class TrackerBindingRouteTests : BothBackendsTest
+public sealed class TrackerBindingRouteTests : ApiTest
 {
     private const string SeeDetail = "You do not have permission to see this project's tracker settings.";
     private const string ChangeDetail = "You do not have permission to change this project's tracker settings.";

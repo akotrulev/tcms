@@ -16,8 +16,7 @@ namespace Tcms.IntegrationTests.Repository;
 /// the word the foundation filter matches on. Each test seeds two fresh companies, so another client's comments are another company's rows.
 /// </remarks>
 [TestFixture]
-[Category("BothBackends")]
-public sealed class CaseVersionEndpointTests : BothBackendsTest
+public sealed class CaseVersionEndpointTests : ApiTest
 {
     private CaseVersionWorld world = null!;
     private string lead = string.Empty;

@@ -13,13 +13,12 @@ namespace Tcms.IntegrationTests.Identity;
 /// </summary>
 /// <remarks>
 /// Each test has its own two companies: NORTH with a Company Admin and a plain member (the baseline only), SOUTH with
-/// its own Company Admin. Sessions are signed as the target signs them (<see cref="BothBackendsTest.IssuedSessionAsync"/>),
+/// its own Company Admin. Sessions are signed as the target signs them (<see cref="ApiTest.IssuedSessionAsync"/>),
 /// as the Java issued them through <c>SessionTokens</c>. The secret assertions read the raw body, because the failure
 /// they prevent is a field nobody expected.
 /// </remarks>
 [TestFixture]
-[Category("BothBackends")]
-public sealed class IdentityProviderEndpointTests : BothBackendsTest
+public sealed class IdentityProviderEndpointTests : ApiTest
 {
     private const string RegisteredAction = "identity_provider.registered";
 

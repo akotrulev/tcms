@@ -6,10 +6,11 @@ deleting `backend/`, renaming `backend-dotnet/` to `backend/`, and moving compos
 scrub and every document onto it. When it lands, `docker compose up --build` runs the .NET backend on 8080, CI
 tests and ships it, and an operator cuts an instance over with a clean wipe (025 D2).
 
-**Status:** Q1, B1–B4, O1, C1, C2, W1 and P1 are built (2026-12-19). **Parity is proven as far as P1 could run it**
+**Status:** Q1, B1–B4, O1, C1, C2, W1, P1 and Q2 are built (2026-12-19). **Parity is proven as far as P1 could run it**
 (its As built): on .NET 22 test projects pass and 4,123 of 4,124 integration tests; on Java 3,083 of 3,115 `BothBackends`
 tests, the 32 red all from D20's seed defect; `check.py --strict` passes and no contract operation is stubbed. W1's
-Critical (W1-01) and W1-03 are fixed. **One test stays red for the user to decide (D47, `ExportTablesTests`).** Next: Q2.
+Critical (W1-01) and W1-03 are fixed. **One test stays red for the user to decide (D47, `ExportTablesTests`).** Q2 left the
+integration suite with one target and the same 4,123 passes. Next: I1.
 Not verified: export from a deployed backend (I3), the `health` verb inside the image (I1 adds the `HEALTHCHECK`),
 forwarded headers behind a proxy (I3, D44), and what W1 left unwalked. C1's contract rules run per push only once I2
 adds the project to `ci.yml`.
@@ -612,6 +613,16 @@ in their class docs. No attribute carries one. Reading 1, edit them: not taken, 
 `.Distinct()` now: not taken, a Q test is read-only and the question is the user's. Reading 2, **chosen**: unchanged
 and red; G1 asks. The nightly `tests.yml` fails on it until it is answered.
 
+**D48 (2026-12-19) — One code hunk in a `Q` test, and a `Target` type that stays (Q2).** The task allows an
+attribute, a base name or a using in a test file, beside D46's header comments.
+
+- `Execution/RunScheduleFiringTests.cs`, the `Firing` setup, lost `if (!Suite.Target.IsDotnet) Assert.Ignore("DotnetOnly:
+  …")`. Reading 1, keep it: the grep fails on its message, and `IsDotnet` outlives the second target. Reading 2,
+  **chosen**: removed. It never fired on .NET, and no assertion, data or timeout moved.
+- `Harness/Target.cs`. Reading 1, delete the type: five `Q` test files pass `Suite.Target` to a double, a session
+  provider or a setting name, one inside an assertion (`ImportSourceProjectsEndpointTests.cs:105`). Reading 2,
+  **chosen**: kept, holding only the loopback address of the in-process host.
+
 ## Open questions
 
 | # | Question | Options | Blocks | Owner |
@@ -1155,6 +1166,25 @@ grep above. The whole integration project is this task's own subject. Do not run
   gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
   wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
 - **Not in Q2:** CI's `TCMS_TEST_TARGET` line (I2); the rename of the tree (I1).
+- **As built (2026-12-19):**
+  - **One target.** `Harness/TargetBackend.cs` and `Harness/ComposeEnvironment.cs` are deleted; the bases are
+    `Harness/ApiTest.cs` and `Harness/InProcessTest.cs`. A script removed 228 category attribute lines (125
+    `BothBackends`, 103 `DotnetOnly`) and renamed the bases across 223 files. `IntegrationSuite.Postgres` and `App`
+    are no longer nullable, and `OperatorVerbRunner` takes a `PostgresFixture`.
+  - **Java branches D5 did not name, also removed:** the Java polling in `OutboxDelivery`, `TrackerEventDelivery` and
+    `ReportJobCompletion`; `LdapDirectoryFixture`'s plain `ldap://` URL and port; the test certificate's
+    `host.docker.internal` name. `ReportRequestFlow.AwaitWorkerQuietAsync` is now a no-op, kept because
+    `ReportEndpointTests.cs:241` calls it.
+  - **Test files:** attribute lines, base names and header comments, plus the one code hunk of D48.
+  - **Gate:** `dotnet build` 0 warnings, 0 errors; `format --verify-no-changes` exit 0; the grep prints nothing; the
+    integration project ran 4,124 tests, **4,123 passed, 1 failed** (`ExportTablesTests`, D47) in 5 m 12 s.
+  - **Against P1:** `tests/Tcms.IntegrationTests/TestResults/q2.trx` (git-ignored, this worktree only) against
+    `TestResults/p1/p1-net.trx`: 378 classes each, no per-class outcome count differs, no test name is on one side only.
+  - `uv run scripts/dotnet-port/check.py` prints `ok` after the renames.
+  - **Stale outside this task:** `CLAUDE.md:104` still gives the `TCMS_TEST_TARGET=java` command with
+    `--filter "TestCategory=BothBackends"`, which now selects nothing (DOC1); `tests.yml:173` still sets the variable,
+    which nothing reads (I2). Some test-file comments still say "both backends" or "compose's Java", and
+    `SeedDemoDataTests.cs:35`'s failure message still says to reset "the Java stack": left, they are `Q` files.
 
 ### I1 — The tree: Java deleted, .NET renamed, compose and the image
 
@@ -1510,51 +1540,9 @@ touch. Every other task shares the .NET solution or a file with the task above i
 | — (H1) | the production cutover (§8) | **Aleksandar** | G1 | DOC1 | the user's time |
 | DOC2 | `docs` | `documenter` | H1, DOC1 | — | ~120k |
 
-R1 (2026-12-16, D19), Q1, B1, B2, B3, B4, O1, C1, C2, W1 and P1 (2026-12-19) have landed and their prompts are deleted; every prompt below is live. H1 is the user's and has no prompt.
+R1 (2026-12-16, D19), Q1, B1, B2, B3, B4, O1, C1, C2, W1, P1 and Q2 (2026-12-19) have landed and their prompts are deleted; every prompt below is live. H1 is the user's and has no prompt.
 
 ---
-
-### Q2 — One target: `BothBackends` and `DotnetOnly` retired (qa-api-dotnet, qa)
-
-````
-Depends on: P1
-Agent: qa-api-dotnet · Stack: qa
-
-You are `qa-api-dotnet`. Task Q2 of docs/plans/033-dotnet-cutover.md: retire the Java target so the integration
-suite has one target and plain tests.
-
-Read, in this order:
-1. CLAUDE.md, then docs/agent-context/qa-api-dotnet.md.
-2. Plan 033: D5, task Q2, P1's As built (its TRX location), and "Close-out — every task".
-3. backend-dotnet/tests/Tcms.IntegrationTests/Harness/: Target, TargetBackend, ComposeEnvironment, ApiClient,
-   SessionTokenProvider, OperatorVerbRunner, BothBackendsTest, DotnetOnlyTest, IntegrationSuite; SuiteSetup.cs.
-
-Deliverable: one target. `grep -rnE 'BothBackends|DotnetOnly|TCMS_TEST_TARGET|ForJava|TargetBackend'
-backend-dotnet/tests` prints nothing. Bases renamed `ApiTest` and `InProcessTest` (git mv). `dotnet test
-tests/Tcms.IntegrationTests` passes with the same per-class pass counts as P1's run, compared from the two TRX files.
-
-Traps:
-- Script the edit (sed over *.cs, git mv the two bases) and read the diff back: any hunk touching more than a
-  category attribute, a base-class name or a using is a defect.
-- SessionTokenProvider keeps the real POST /auth/login; only the target switch goes.
-- P1's TRX is backend-dotnet/TestResults/p1/p1-net.trx: 4,123 passed, 1 failed. The red one is
-  Provisioning/ExportTablesTests (D47): it stays red and unedited, and "passes" means those same counts.
-- Repository/AiProposalEndpointTests.cs and Identity/ProjectMemberEndpointTests.cs still describe an Awaits-
-  category in their class docs (D46). Drop those sentences with the rest of the header edit.
-- The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the
-  gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
-  wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user. (D5: removing
-  the category and renaming the base is harness, not assertion.)
-
-Gate (own tests): from backend-dotnet/, `dotnet build Tcms.slnx`, `dotnet format Tcms.slnx --verify-no-changes`,
-`dotnet test tests/Tcms.IntegrationTests --logger "trx;LogFileName=q2.trx"`, the per-class comparison with P1's
-TRX, the grep above. Do not run the unit projects.
-
-Not in Q2: CI's TCMS_TEST_TARGET line (I2); the tree rename (I1).
-
-Commit: `test(dotnet): one target, plain integration tests (033 Q2)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### I1 — The tree: Java deleted, .NET renamed, compose and the image (devops-engineer, infra)
 

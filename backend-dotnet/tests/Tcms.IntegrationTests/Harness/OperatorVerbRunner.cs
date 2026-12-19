@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Reflection;
 using System.Runtime.ExceptionServices;
 using System.Security.Cryptography;
@@ -7,22 +6,19 @@ using System.Text;
 namespace Tcms.IntegrationTests.Harness;
 
 /// <summary>
-/// Runs an operator verb against the run's target and returns its exit code, stdout and stderr as a <see cref="VerbRun"/>.
-/// For .NET it runs in process, the way the image runs <c>Tcms.Server &lt;verb&gt; …</c> (plan 026 Q7): the server assembly's
-/// own entry point is invoked with the verb and its arguments. For Java it runs the image's own verb,
-/// <c>docker compose run --rm backend &lt;verb&gt; …</c> (plan 033 Q1). An unknown verb answers exit 2 with
-/// <c>Unknown verb</c> on stderr on .NET, so a verb test asserts the message beside an exit code of 2.
+/// Runs an operator verb and returns its exit code, stdout and stderr as a <see cref="VerbRun"/>. It runs in process,
+/// the way the image runs <c>Tcms.Server &lt;verb&gt; …</c> (plan 026 Q7): the server assembly's own entry point is
+/// invoked with the verb and its arguments. An unknown verb answers exit 2 with <c>Unknown verb</c> on stderr, so a verb
+/// test asserts the message beside an exit code of 2.
 /// </summary>
 /// <remarks>
-/// <para>.NET: configuration travels as <c>--Key=Value</c> arguments after the verb's own, which is how <c>MigrateVerb</c>
+/// <para>Configuration travels as <c>--Key=Value</c> arguments after the verb's own, which is how <c>MigrateVerb</c>
 /// reads it (<c>Host.CreateApplicationBuilder</c>'s command-line source; verbs run before any host is built). The
 /// runner passes the owner connection — the verbs connect as <c>tcms_owner</c> (plan 026 §5) — the invitation base
 /// URL the run's host uses, and three blob roots in a directory of its own. Plan 026's verbs get no
 /// <c>ConnectionStrings:App</c> and no session signing key: one that needed the web host's settings would be one that
 /// starts the web host. The two root verbs write through module services as <c>tcms_app</c> (plan 033 D14), so they
-/// also get what the <c>backend-dotnet</c> compose service gives its verbs: the app connection and the three secrets.</para>
-/// <para>Java: the compose project is the one the environment names (<c>COMPOSE_PROJECT_NAME</c>, else
-/// <c>compose.yaml</c>'s own) with the repo root's <c>.env</c>, so the verb writes to the database the run reads.</para>
+/// also get what the compose service gives its verbs: the app connection and the three secrets.</para>
 /// <para>A run that has not returned within <see cref="Deadline"/> fails with <see cref="TimeoutException"/>: the
 /// Java's own failure here was a CLI that did its work and then served forever.</para>
 /// </remarks>
@@ -30,11 +26,11 @@ public sealed class OperatorVerbRunner : IDisposable
 {
     public static readonly TimeSpan Deadline = TimeSpan.FromMinutes(2);
 
-    private readonly PostgresFixture? postgres;
+    private readonly PostgresFixture postgres;
     private readonly DirectoryInfo workspace;
 
-    /// <param name="postgres">The .NET target's database; null for the Java stack, which has its own (<see cref="IntegrationSuite.Postgres"/>).</param>
-    public OperatorVerbRunner(PostgresFixture? postgres)
+    /// <param name="postgres">The run's database (<see cref="IntegrationSuite.Postgres"/>).</param>
+    public OperatorVerbRunner(PostgresFixture postgres)
     {
         this.postgres = postgres;
         workspace = Directory.CreateTempSubdirectory("tcms-verbs-");
@@ -44,7 +40,7 @@ public sealed class OperatorVerbRunner : IDisposable
         OutputDirectory = workspace.CreateSubdirectory("out").FullName;
     }
 
-    /// <summary><c>Storage:Evidence:Root</c> as the .NET verbs see it; a test writes a blob's bytes under it.</summary>
+    /// <summary><c>Storage:Evidence:Root</c> as the verbs see it; a test writes a blob's bytes under it.</summary>
     public string EvidenceRoot { get; }
 
     public string ReportsRoot { get; }
@@ -57,51 +53,14 @@ public sealed class OperatorVerbRunner : IDisposable
     public async Task<VerbRun> RunAsync(string verb, IReadOnlyList<string> arguments, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(arguments);
-        return postgres is null
-            ? await RunInContainerAsync(verb, arguments, cancellationToken)
-            : await RunInProcessAsync(postgres, verb, arguments, cancellationToken);
-    }
-
-    public void Dispose() => workspace.Delete(recursive: true);
-
-    private async Task<VerbRun> RunInProcessAsync(
-        PostgresFixture database, string verb, IReadOnlyList<string> arguments, CancellationToken cancellationToken)
-    {
-        string[] args = [verb, .. arguments, .. Settings(database), .. ModuleSettings(database, verb)];
+        string[] args = [verb, .. arguments, .. Settings(postgres), .. ModuleSettings(postgres, verb)];
         using var stdout = new StringWriter();
         using var stderr = new StringWriter();
         var exitCode = await RunCapturedAsync(args, stdout, stderr).WaitAsync(Deadline, cancellationToken);
         return new VerbRun(verb, exitCode, stdout.ToString(), stderr.ToString());
     }
 
-    private static async Task<VerbRun> RunInContainerAsync(
-        string verb, IReadOnlyList<string> arguments, CancellationToken cancellationToken)
-    {
-        var start = new ProcessStartInfo("docker", ["compose", "run", "--rm", "-T", "backend", verb, .. arguments])
-        {
-            WorkingDirectory = ComposeEnvironment.RepositoryRoot(),
-            RedirectStandardInput = true,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            StandardOutputEncoding = Encoding.UTF8,
-            StandardErrorEncoding = Encoding.UTF8,
-        };
-        using var process = Process.Start(start) ?? throw new InvalidOperationException("docker did not start.");
-        process.StandardInput.Close();
-        var stdout = process.StandardOutput.ReadToEndAsync(cancellationToken);
-        var stderr = process.StandardError.ReadToEndAsync(cancellationToken);
-        try
-        {
-            await process.WaitForExitAsync(cancellationToken).WaitAsync(Deadline, cancellationToken);
-        }
-        catch (TimeoutException)
-        {
-            process.Kill(entireProcessTree: true);
-            throw;
-        }
-
-        return new VerbRun(verb, process.ExitCode, await stdout, await stderr);
-    }
+    public void Dispose() => workspace.Delete(recursive: true);
 
     private IEnumerable<string> Settings(PostgresFixture database) =>
     [

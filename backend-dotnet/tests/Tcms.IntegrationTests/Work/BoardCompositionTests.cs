@@ -8,8 +8,7 @@ namespace Tcms.IntegrationTests.Work;
 /// filed and walked through the endpoints, the execution and the review are rows.
 /// </summary>
 [TestFixture]
-[Category("BothBackends")]
-public sealed class BoardCompositionTests : BothBackendsTest
+public sealed class BoardCompositionTests : ApiTest
 {
     private CompositionBoardWorld world = null!;
     private string dana = string.Empty;

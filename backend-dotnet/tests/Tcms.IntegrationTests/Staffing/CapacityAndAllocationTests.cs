@@ -11,8 +11,7 @@ namespace Tcms.IntegrationTests.Staffing;
 /// refusals and a successful delete, from the Java <c>StaffingService</c> and <c>AllocationService</c> (plan 032 B4).
 /// </summary>
 [TestFixture]
-[Category("BothBackends")]
-public sealed class CapacityAndAllocationTests : BothBackendsTest
+public sealed class CapacityAndAllocationTests : ApiTest
 {
     private static readonly DateOnly Mon = new(2026, 9, 7);
     private static readonly DateOnly Fri = new(2026, 9, 11);

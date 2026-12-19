@@ -11,8 +11,7 @@ namespace Tcms.IntegrationTests.Billing;
 /// D23); the Java's is unspecified.
 /// </summary>
 [TestFixture]
-[Category("DotnetOnly")]
-public sealed class InvoiceStoredOrderTests : DotnetOnlyTest
+public sealed class InvoiceStoredOrderTests : InProcessTest
 {
     private static readonly DateOnly Worked = new(2026, 8, 12);
 

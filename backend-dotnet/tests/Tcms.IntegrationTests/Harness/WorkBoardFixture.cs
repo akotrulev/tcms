@@ -6,8 +6,7 @@ namespace Tcms.IntegrationTests.Harness;
 /// The base of <c>work.BoardEndpointTests</c>' nested fixtures (plan 030 Q3): each test seeds a world of its own and reads the
 /// board as one of its people. Nested fixtures inherit the category.
 /// </summary>
-[Category("BothBackends")]
-public abstract class WorkBoardFixture : BothBackendsTest
+public abstract class WorkBoardFixture : ApiTest
 {
     private WorkBoardWorld? world;
 

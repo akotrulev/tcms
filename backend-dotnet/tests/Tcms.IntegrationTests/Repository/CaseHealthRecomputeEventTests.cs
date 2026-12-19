@@ -10,14 +10,13 @@ namespace Tcms.IntegrationTests.Repository;
 /// </summary>
 /// <remarks>
 /// <para>
-/// <c>DotnetOnly</c> with a host of its own: <see cref="OutboxBinding.HostSettings"/> (no background loop), so the test is the only dispatcher and the delivery it
+/// In process, with a host of its own: <see cref="OutboxBinding.HostSettings"/> (no background loop), so the test is the only dispatcher and the delivery it
 /// asserts is its own pass, not a race with a timer. The module's stand-in handler claims both types and fails with <c>NotImplementedException("B8")</c>, which the
 /// dispatcher records on the row, so every failure message here carries the row's <c>last_error</c>: red on B8 and nothing else.
 /// </para>
 /// </remarks>
 [TestFixture]
-[Category("DotnetOnly")]
-public sealed class CaseHealthRecomputeEventTests : DotnetOnlyTest
+public sealed class CaseHealthRecomputeEventTests : InProcessTest
 {
     private TcmsAppFactory? host;
     private CaseHealthWorld world = null!;

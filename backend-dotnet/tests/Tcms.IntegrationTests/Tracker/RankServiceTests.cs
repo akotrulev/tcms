@@ -7,8 +7,7 @@ namespace Tcms.IntegrationTests.Tracker;
 /// is refused. Ports the Java <c>tracker.board.RankServiceTest</c> (plan 030 Q2).
 /// </summary>
 [TestFixture]
-[Category("DotnetOnly")]
-public sealed class RankServiceTests : DotnetOnlyTest
+public sealed class RankServiceTests : InProcessTest
 {
     /// <summary>More placements against one neighbour than it takes to reach the respace.</summary>
     private const int Squeezes = 40;

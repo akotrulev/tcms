@@ -5,7 +5,7 @@ using Tcms.IntegrationTests.Harness;
 namespace Tcms.IntegrationTests;
 
 /// <summary>
-/// Starts the run's target once, before any fixture, and stops it after the last. Fixtures run in parallel:
+/// Starts the run's database and host once, before any fixture, and stops it after the last. Fixtures run in parallel:
 /// every test seeds its own companies under fresh UUIDv7 ids and reads only those ids, so no two tests share
 /// a row (plan 025 Q1).
 /// </summary>

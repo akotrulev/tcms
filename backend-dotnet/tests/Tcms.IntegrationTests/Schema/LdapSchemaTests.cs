@@ -11,8 +11,7 @@ namespace Tcms.IntegrationTests.Schema;
 /// </summary>
 /// <remarks>The Java wrote these rows as the superuser; so does this port — the subject is the check, not RLS.</remarks>
 [TestFixture]
-[Category("DotnetOnly")]
-public sealed class LdapSchemaTests : DotnetOnlyTest
+public sealed class LdapSchemaTests : InProcessTest
 {
     private Guid company;
     private SqlSession? superuser;

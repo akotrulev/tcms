@@ -9,8 +9,7 @@ namespace Tcms.IntegrationTests.Tracker;
 /// A board may claim a subset. Ports the Java <c>tracker.board.BoardConfigServiceTest</c> (plan 030 Q2).
 /// </summary>
 [TestFixture]
-[Category("DotnetOnly")]
-public sealed class BoardConfigServiceTests : DotnetOnlyTest
+public sealed class BoardConfigServiceTests : InProcessTest
 {
     private Guid company;
     private Guid project;

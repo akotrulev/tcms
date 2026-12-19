@@ -17,8 +17,7 @@ namespace Tcms.IntegrationTests.Execution;
 /// anonymous <c>401</c>.
 /// </remarks>
 [TestFixture]
-[Category("BothBackends")]
-public sealed class PlanCloneEndpointTests : BothBackendsTest
+public sealed class PlanCloneEndpointTests : ApiTest
 {
     private PlanWorld world = null!;
     private PlanSuites suites = null!;

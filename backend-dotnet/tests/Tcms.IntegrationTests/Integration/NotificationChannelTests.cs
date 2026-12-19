@@ -11,8 +11,7 @@ namespace Tcms.IntegrationTests.Integration;
 /// </summary>
 public static class NotificationChannelTests
 {
-    [Category("DotnetOnly")]
-    public abstract class NotificationChannelFixture : DotnetOnlyTest
+    public abstract class NotificationChannelFixture : InProcessTest
     {
         protected IntegrationWorld World { get; private set; } = null!;
 

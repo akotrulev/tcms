@@ -12,7 +12,7 @@ namespace Tcms.IntegrationTests.Auth;
 /// answered <c>429</c> with <c>Retry-After</c>. Ported from <c>backend/src/test/java/com/tcms/auth/SignInLockoutTest.java</c>.
 /// </summary>
 /// <remarks>
-/// <para>DotnetOnly (plan 026 D12): the Java test ran under its own <c>@TestPropertySource</c> (3 address attempts, a
+/// <para>In process (plan 026 D12): the Java test ran under its own <c>@TestPropertySource</c> (3 address attempts, a
 /// global ceiling of 1000) and set each request's remote address; the compose stack runs the defaults (10, 20) and
 /// sees every caller as the Docker gateway. So this fixture has its own host with those settings
 /// (<see cref="AuthLimitsBinding.SignInLockoutSettings"/>) and the <see cref="ClientAddressSeam"/>.</para>
@@ -20,8 +20,7 @@ namespace Tcms.IntegrationTests.Auth;
 /// B3's unit tests' (<c>AttemptBackoffTest</c>, <c>SignInGuardTest</c>); this asserts the wiring and the answer.</para>
 /// </remarks>
 [TestFixture]
-[Category("DotnetOnly")]
-public sealed class SignInLockoutTests : DotnetOnlyTest
+public sealed class SignInLockoutTests : InProcessTest
 {
     private const string Password = "correct-horse-battery";
     private const string WrongPassword = "wrong-password-entirely";

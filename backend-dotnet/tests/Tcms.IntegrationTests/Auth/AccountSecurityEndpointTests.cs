@@ -11,8 +11,7 @@ namespace Tcms.IntegrationTests.Auth;
 /// <c>backend/src/test/java/com/tcms/auth/AccountSecurityEndpointTest.java</c>.
 /// </summary>
 [TestFixture]
-[Category("BothBackends")]
-public sealed class AccountSecurityEndpointTests : BothBackendsTest
+public sealed class AccountSecurityEndpointTests : ApiTest
 {
     private const string Password = "correct-horse-battery";
     private const string NewPassword = "battery-horse-correct-2";

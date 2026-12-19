@@ -10,7 +10,7 @@ namespace Tcms.IntegrationTests.Auth;
 /// <c>backend/src/test/java/com/tcms/auth/SocialLoginServiceTest.java</c>; drives <see cref="ISocialLoginService"/> (B4).
 /// </summary>
 /// <remarks>
-/// <para>DotnetOnly with its own host: GitHub and Google configured, GitLab deliberately not
+/// <para>In process, with its own host: GitHub and Google configured, GitLab deliberately not
 /// (<see cref="SocialSettings.GithubAndGoogle"/>). The Java replaced <c>OidcDiscovery</c>, <c>OidcClient</c>,
 /// <c>OidcIdTokenVerifier</c> and <c>GithubUserClient</c> with Mockito beans; here GitHub is <see cref="StubGithub"/> and
 /// Google's issuer is <see cref="StubOidcIssuer"/>, both over HTTPS, so the four seams are under test too (plan 026 D14).
@@ -19,8 +19,7 @@ namespace Tcms.IntegrationTests.Auth;
 /// provisioned administrator (<see cref="Seed.ProvisionedAdminAsync"/>).</para>
 /// </remarks>
 [TestFixture]
-[Category("DotnetOnly")]
-public sealed class SocialLoginServiceTests : DotnetOnlyTest
+public sealed class SocialLoginServiceTests : InProcessTest
 {
     private const string Password = "correct-horse-battery";
     private const string Code = "code";

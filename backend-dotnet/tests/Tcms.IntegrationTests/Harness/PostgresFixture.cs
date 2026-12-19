@@ -18,7 +18,7 @@ namespace Tcms.IntegrationTests.Harness;
 /// The order is the point (the Java <c>IntegrationTestBase</c>'s "why three roles"): a superuser bypasses
 /// RLS unconditionally, so a suite that migrated, or connected the app, as one would pass every isolation
 /// test for the wrong reason. The superuser answers ground-truth questions only. Passwords are random per
-/// run and never printed. Not started for the Java target, which brings its own database.
+/// run and never printed.
 /// </remarks>
 public sealed class PostgresFixture : IAsyncDisposable
 {

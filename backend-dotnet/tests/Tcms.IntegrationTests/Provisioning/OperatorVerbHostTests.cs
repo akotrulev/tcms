@@ -11,7 +11,6 @@ namespace Tcms.IntegrationTests.Provisioning;
 /// signing key, and fails a run that has not returned within <see cref="OperatorVerbRunner.Deadline"/>.
 /// </summary>
 [TestFixture]
-[Category("DotnetOnly")]
 public sealed class OperatorVerbHostTests : OperatorVerbTest
 {
     [Test]

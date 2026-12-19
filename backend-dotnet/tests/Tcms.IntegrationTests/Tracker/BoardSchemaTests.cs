@@ -9,8 +9,7 @@ namespace Tcms.IntegrationTests.Tracker;
 /// from a role under row-level security would mean the policy works, not that nothing was seeded.
 /// </summary>
 [TestFixture]
-[Category("DotnetOnly")]
-public sealed class BoardSchemaTests : DotnetOnlyTest
+public sealed class BoardSchemaTests : InProcessTest
 {
     private Guid company;
     private Guid project;

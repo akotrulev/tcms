@@ -18,8 +18,7 @@ namespace Tcms.IntegrationTests.Auth;
 /// listener on Java, whose JVM cannot be handed that root. Every assertion is the same on both.</para>
 /// </remarks>
 [TestFixture]
-[Category("BothBackends")]
-public sealed class LdapLoginEndpointTests : BothBackendsTest
+public sealed class LdapLoginEndpointTests : ApiTest
 {
     private const string DirectoryPassword = "directory-password";
 

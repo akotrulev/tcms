@@ -30,8 +30,7 @@ namespace Tcms.IntegrationTests.Repository;
 /// </para>
 /// </remarks>
 [TestFixture]
-[Category("BothBackends")]
-public sealed partial class SuiteWriteEndpointTests : BothBackendsTest
+public sealed partial class SuiteWriteEndpointTests : ApiTest
 {
     private const string RefusedCondition = "That condition is not one this project offers.";
 

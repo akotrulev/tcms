@@ -175,8 +175,7 @@ public static partial class ExternalLinkEndpointTests
         }
     }
 
-    [Category("BothBackends")]
-    public sealed class Anonymous : BothBackendsTest
+    public sealed class Anonymous : ApiTest
     {
         private const string Any = "11111111-1111-4111-8111-111111111111";
 

@@ -10,8 +10,7 @@ namespace Tcms.IntegrationTests.Reporting;
 /// <remarks>The instance-scope refusal is added to the Java's (plan 031 §5).</remarks>
 public static class SuiteRunSummaryRefreshTests
 {
-    [Category("DotnetOnly")]
-    public abstract class SummaryFixture : DotnetOnlyTest
+    public abstract class SummaryFixture : InProcessTest
     {
         protected SuiteSummaryWorld World { get; private set; } = null!;
 

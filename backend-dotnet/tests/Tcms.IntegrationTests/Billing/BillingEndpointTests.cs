@@ -11,8 +11,7 @@ namespace Tcms.IntegrationTests.Billing;
 /// budget, the list's client filter, the 404s and the refusals the server makes of a request's shape.
 /// </summary>
 [TestFixture]
-[Category("BothBackends")]
-public sealed class BillingEndpointTests : BothBackendsTest
+public sealed class BillingEndpointTests : ApiTest
 {
     private static readonly DateOnly WorkedDay = new(2026, 6, 15);
 

@@ -20,8 +20,7 @@ public static class IssueDocLinkTests
 
     /// <summary>The linking write and its refusal.</summary>
     [TestFixture]
-    [Category("BothBackends")]
-    public sealed class Endpoints : BothBackendsTest
+    public sealed class Endpoints : ApiTest
     {
         private Guid company;
         private Guid project;
@@ -73,8 +72,7 @@ public static class IssueDocLinkTests
 
     /// <summary>A fixture of its own, so the case does not wait on the other fixtures' seeding.</summary>
     [TestFixture]
-    [Category("BothBackends")]
-    public sealed class Anonymous : BothBackendsTest
+    public sealed class Anonymous : ApiTest
     {
         [Test]
         public async Task Should_Answer401_When_TheCallerIsAnonymous()
@@ -90,8 +88,7 @@ public static class IssueDocLinkTests
     /// for itself (plan 029 D17).
     /// </summary>
     [TestFixture]
-    [Category("DotnetOnly")]
-    public sealed class Projection : DotnetOnlyTest
+    public sealed class Projection : InProcessTest
     {
         private Guid company;
         private Guid project;

@@ -10,8 +10,7 @@ public static class AggregateSelectionTests
 {
     private const string Whole = """{"policy":"ALL"}""";
 
-    [Category("DotnetOnly")]
-    public abstract class SelectionFixture : DotnetOnlyTest
+    public abstract class SelectionFixture : InProcessTest
     {
         protected AggregateSelectionWorld World { get; private set; } = null!;
 

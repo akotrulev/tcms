@@ -19,8 +19,7 @@ namespace Tcms.IntegrationTests.Execution;
 /// component with hand-built settings. Added: the anonymous <c>401</c> of the four run operations.
 /// </remarks>
 [TestFixture]
-[Category("BothBackends")]
-public sealed class RunCreateEndpointTests : BothBackendsTest
+public sealed class RunCreateEndpointTests : ApiTest
 {
     private RunWorld world = null!;
     private PlanWorld people = null!;

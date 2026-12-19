@@ -46,16 +46,10 @@ public sealed class ReportRequestFlow(ReportEndpointWorld world, ReportClient le
     }
 
     /// <summary>
-    /// Returns with the Java worker's next tick at least 30 s away, by waiting for one tick to finish a job: a job requested
-    /// now stays <c>PENDING</c> while the test looks at it. The .NET test host runs no worker.
+    /// The test host runs no report worker, so a job requested now stays <c>PENDING</c> while the test looks at it:
+    /// there is nothing to wait for.
     /// </summary>
-    public async Task AwaitWorkerQuietAsync()
-    {
-        if (SuiteSetup.Current.App is null)
-        {
-            await CompletedJobAsync(world.Project, "MD");
-        }
-    }
+    public Task AwaitWorkerQuietAsync() => Task.CompletedTask;
 
     /// <summary><paramref name="owner"/>'s saved run summary called <paramref name="name"/>; answers its id.</summary>
     public async Task<Guid> SavedAsync(ReportClient owner, Guid projectId, string name)

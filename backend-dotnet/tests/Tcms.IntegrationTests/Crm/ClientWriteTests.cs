@@ -11,8 +11,7 @@ namespace Tcms.IntegrationTests.Crm;
 /// a full client replacement and the client page's projects. Read from the Java <c>ClientService</c> and <c>ClientController</c>.
 /// </summary>
 [TestFixture]
-[Category("BothBackends")]
-public sealed class ClientWriteTests : BothBackendsTest
+public sealed class ClientWriteTests : ApiTest
 {
     private CrmClient admin = null!;
     private string adminToken = null!;

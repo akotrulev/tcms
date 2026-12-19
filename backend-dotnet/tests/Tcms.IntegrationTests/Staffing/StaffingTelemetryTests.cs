@@ -14,9 +14,8 @@ namespace Tcms.IntegrationTests.Staffing;
 /// run, because the counter carries no tag that would tell one fixture's refusal from another's.
 /// </summary>
 [TestFixture]
-[Category("DotnetOnly")]
 [NonParallelizable]
-public sealed class StaffingTelemetryTests : DotnetOnlyTest
+public sealed class StaffingTelemetryTests : InProcessTest
 {
     private static readonly DateOnly Mon = new(2026, 9, 7);
     private static readonly DateOnly Fri = new(2026, 9, 11);

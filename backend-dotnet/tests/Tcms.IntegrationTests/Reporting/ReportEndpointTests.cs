@@ -14,9 +14,8 @@ public static class ReportEndpointTests
 {
     private const string Title = "Run summary";
 
-    [Category("BothBackends")]
     [NonParallelizable]
-    public abstract class ReportEndpointFixture : BothBackendsTest
+    public abstract class ReportEndpointFixture : ApiTest
     {
         protected ReportEndpointWorld World { get; private set; } = null!;
 

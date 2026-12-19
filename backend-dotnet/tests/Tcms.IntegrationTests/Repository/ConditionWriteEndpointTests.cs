@@ -17,8 +17,7 @@ namespace Tcms.IntegrationTests.Repository;
 /// edits or an entry it retires is its own. Not in the Java class: the two anonymous-401 tests (one per verb), and every refusal asserts its status before it asserts that nothing changed.
 /// </remarks>
 [TestFixture]
-[Category("BothBackends")]
-public sealed partial class ConditionWriteEndpointTests : BothBackendsTest
+public sealed partial class ConditionWriteEndpointTests : ApiTest
 {
     private ConditionWriteWorld world = null!;
     private string lead = string.Empty;

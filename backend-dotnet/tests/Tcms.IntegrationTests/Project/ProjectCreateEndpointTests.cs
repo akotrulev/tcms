@@ -23,8 +23,7 @@ namespace Tcms.IntegrationTests.Project;
 /// is the Java's computed catalogue check, unchanged; it reads reference data and passes on either backend already.</para>
 /// </remarks>
 [TestFixture]
-[Category("BothBackends")]
-public sealed class ProjectCreateEndpointTests : BothBackendsTest
+public sealed class ProjectCreateEndpointTests : ApiTest
 {
     private const int MaxName = 200;
 

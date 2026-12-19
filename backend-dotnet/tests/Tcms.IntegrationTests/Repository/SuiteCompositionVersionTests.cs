@@ -22,8 +22,7 @@ namespace Tcms.IntegrationTests.Repository;
 /// </para>
 /// </remarks>
 [TestFixture]
-[Category("BothBackends")]
-public sealed class SuiteCompositionVersionTests : BothBackendsTest
+public sealed class SuiteCompositionVersionTests : ApiTest
 {
     private Guid acme;
     private Guid banking;

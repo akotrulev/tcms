@@ -4,7 +4,7 @@ using Tcms.IntegrationTests.Harness.Dtos;
 
 namespace Tcms.IntegrationTests.Harness.Clients;
 
-/// <summary><c>/actuator/health</c>, the container's probe: anonymous on both backends.</summary>
+/// <summary><c>/actuator/health</c>, the container's probe: anonymous.</summary>
 public sealed class HealthClient(ApiClient api)
 {
     public Task<RestResponse> GetRawAsync(CancellationToken cancellationToken) =>

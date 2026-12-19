@@ -14,9 +14,8 @@ namespace Tcms.IntegrationTests.Billing;
 /// <c>tcms.billing.invoices.issued</c>, which carry ids and an outcome and no figure.
 /// </summary>
 [TestFixture]
-[Category("DotnetOnly")]
 [NonParallelizable]
-public sealed class BillingTelemetryTests : DotnetOnlyTest
+public sealed class BillingTelemetryTests : InProcessTest
 {
     private readonly List<(string Span, object? Outcome, object? Project, string Tags)> spans = [];
     private ActivityListener activities = null!;

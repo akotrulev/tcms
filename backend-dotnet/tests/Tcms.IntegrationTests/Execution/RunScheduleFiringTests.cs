@@ -9,7 +9,7 @@ namespace Tcms.IntegrationTests.Execution;
 /// What the fixtures of <see cref="RunScheduleFiringTests"/> stand on: <see cref="ScheduleSeeder"/>'s firing world, the owner and
 /// auditor sessions, and a schedule made through the real endpoint.
 /// </summary>
-public abstract class RunScheduleFiringFixture : BothBackendsTest
+public abstract class RunScheduleFiringFixture : ApiTest
 {
     protected FiringWorld World { get; private set; } = null!;
 
@@ -52,7 +52,7 @@ public abstract class RunScheduleFiringFixture : BothBackendsTest
 /// <summary>
 /// What happens when a schedule fires. Ported from
 /// <c>backend/src/test/java/com/tcms/execution/RunScheduleFiringTest.java</c>. The firing is driven directly, as the Java drove its
-/// service, through <see cref="Tcms.Execution.IRunScheduleFiring"/>; the hand-made run is HTTP and runs on both backends.
+/// service, through <see cref="Tcms.Execution.IRunScheduleFiring"/>; the hand-made run is HTTP.
 /// </summary>
 /// <remarks>
 /// <para>What the Java class caught: a scheduled run attributed to a person; a fire into an archived project; two checklists for one
@@ -63,7 +63,6 @@ public abstract class RunScheduleFiringFixture : BothBackendsTest
 public static class RunScheduleFiringTests
 {
     /// <summary>The contrast that makes "a scheduled row names nobody" a claim about scheduled runs.</summary>
-    [Category("BothBackends")]
     public sealed class HandMadeRuns : RunScheduleFiringFixture
     {
         [Test]
@@ -84,7 +83,6 @@ public static class RunScheduleFiringTests
     }
 
     /// <summary>The fire itself: no actor, no catch-up, no second checklist, and every refusal recorded.</summary>
-    [Category("DotnetOnly")]
     public sealed class Firing : RunScheduleFiringFixture
     {
         private ScheduleFiringFlow firing = null!;
@@ -92,11 +90,6 @@ public static class RunScheduleFiringTests
         [OneTimeSetUp]
         public void BindToTheDotnetTarget()
         {
-            if (!Suite.Target.IsDotnet)
-            {
-                Assert.Ignore("DotnetOnly: drives IRunScheduleFiring in the .NET host (plan 028 D4).");
-            }
-
             firing = new ScheduleFiringFlow(Suite.App!);
         }
 

@@ -15,8 +15,7 @@ namespace Tcms.IntegrationTests.Tracker;
 /// operations of plan 030's task B2. Three cases are added: the two events a create records, and the anonymous <c>401</c>s.</para>
 /// </remarks>
 [TestFixture]
-[Category("BothBackends")]
-public sealed class IssueEndpointTests : BothBackendsTest
+public sealed class IssueEndpointTests : ApiTest
 {
     private Guid company;
     private Guid project;

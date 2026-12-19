@@ -9,8 +9,7 @@ namespace Tcms.IntegrationTests.Tracker;
 /// of every board. Ports the Java <c>tracker.board.BoardMoveServiceTest</c> (plan 030 Q2).
 /// </summary>
 [TestFixture]
-[Category("DotnetOnly")]
-public sealed class BoardMoveServiceTests : DotnetOnlyTest
+public sealed class BoardMoveServiceTests : InProcessTest
 {
     private Guid company;
     private BoardFlow boards = null!;

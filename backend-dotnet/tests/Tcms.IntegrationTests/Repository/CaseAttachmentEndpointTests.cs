@@ -21,8 +21,7 @@ namespace Tcms.IntegrationTests.Repository;
 /// oversize upload the plan names (the Java had none) and the anonymous-401 test for the three operations.
 /// </remarks>
 [TestFixture]
-[Category("BothBackends")]
-public sealed class CaseAttachmentEndpointTests : BothBackendsTest
+public sealed class CaseAttachmentEndpointTests : ApiTest
 {
     private const long TenMiB = 10 * 1024 * 1024;
 

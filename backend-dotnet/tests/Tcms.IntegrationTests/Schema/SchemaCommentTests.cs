@@ -8,8 +8,7 @@ namespace Tcms.IntegrationTests.Schema;
 /// Ported from <c>backend/src/test/java/com/tcms/schema/SchemaCommentTest.java</c>.
 /// </summary>
 [TestFixture]
-[Category("DotnetOnly")]
-public sealed class SchemaCommentTests : DotnetOnlyTest
+public sealed class SchemaCommentTests : InProcessTest
 {
     /// <summary>Tokens that look like identifiers and are not, each with what it is.</summary>
     private static readonly IReadOnlyDictionary<string, string> NotASchemaIdentifier = new Dictionary<string, string>

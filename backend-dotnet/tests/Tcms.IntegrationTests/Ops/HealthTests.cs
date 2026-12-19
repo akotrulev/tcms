@@ -13,8 +13,7 @@ namespace Tcms.IntegrationTests.Ops;
 /// the database as <c>tcms_app</c> (B3). What both backends must hold is the aggregate, run against each.
 /// </remarks>
 [TestFixture]
-[Category("BothBackends")]
-public sealed class HealthTests : BothBackendsTest
+public sealed class HealthTests : ApiTest
 {
     [Test]
     public async Task Should_ReportUp_When_TheDefaultInstallIsAsked()

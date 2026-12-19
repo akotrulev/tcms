@@ -8,8 +8,7 @@ namespace Tcms.IntegrationTests.Reporting;
 /// </summary>
 public static class FlakeScoreTests
 {
-    [Category("DotnetOnly")]
-    public abstract class FlakeFixture : DotnetOnlyTest
+    public abstract class FlakeFixture : InProcessTest
     {
         protected FlakeScoreWorld World { get; private set; } = null!;
 

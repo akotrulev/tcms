@@ -11,7 +11,7 @@ namespace Tcms.IntegrationTests.Identity;
 /// (B5). Its nested groups (Issuing, Accepting, SecondCompany, Preview) are the name prefixes' subjects here.
 /// </summary>
 /// <remarks>
-/// <para>DotnetOnly on the run's host, which has no mail relay (plan 026 D16): the service is the subject, and the Java
+/// <para>In process, on the run's host, which has no mail relay (plan 026 D16): the service is the subject, and the Java
 /// drove the bean.</para>
 /// <para>The Java issued through <c>CompanyProvisioningService.provision</c>, which calls
 /// <c>InvitationService.issueIfPending</c>. Provisioning is plan 026 Q7's subject (the operator verbs, B9), so the
@@ -22,8 +22,7 @@ namespace Tcms.IntegrationTests.Identity;
 /// clock.</para>
 /// </remarks>
 [TestFixture]
-[Category("DotnetOnly")]
-public sealed partial class InvitationServiceTests : DotnetOnlyTest
+public sealed partial class InvitationServiceTests : InProcessTest
 {
     private const string GoodPassword = "correct-horse-battery";
 

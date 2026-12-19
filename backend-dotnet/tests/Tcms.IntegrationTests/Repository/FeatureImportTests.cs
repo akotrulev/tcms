@@ -17,9 +17,8 @@ namespace Tcms.IntegrationTests.Repository;
 /// companies, so the counts are the fixture's: two cases (the orphan and the sibling's), five suites, no condition.
 /// </remarks>
 [TestFixture]
-[Category("BothBackends")]
 [NonParallelizable]
-public sealed class FeatureImportTests : BothBackendsTest
+public sealed class FeatureImportTests : ApiTest
 {
     private FeatureImportWorld world = null!;
     private string lead = string.Empty;

@@ -28,13 +28,10 @@ public static class ImportRequests
     /// <summary>The Java <c>ImportOptions.defaults()</c>: no label per sprint, the backlog order kept.</summary>
     public static ImportOptions Defaults() => new(false, true);
 
-    /// <summary>
-    /// The setting a private-host refusal names, spelled as the target's operator sets it: the Java's property, or the .NET
-    /// configuration key (plan 030 §5).
-    /// </summary>
+    /// <summary>The setting a private-host refusal names, spelled as <paramref name="target"/>'s operator sets it (plan 030 §5).</summary>
     public static string PrivateHostsSetting(Target target)
     {
         ArgumentNullException.ThrowIfNull(target);
-        return target.IsDotnet ? "Tcms:Tracker:Imports:AllowPrivateHosts" : "tcms.tracker.imports.allow-private-hosts";
+        return "Tcms:Tracker:Imports:AllowPrivateHosts";
     }
 }

@@ -13,8 +13,7 @@ namespace Tcms.IntegrationTests.Execution;
 /// drift apart.
 /// </remarks>
 [TestFixture]
-[Category("DotnetOnly")]
-public sealed class ReleaseSortKeyOrderingTests : DotnetOnlyTest
+public sealed class ReleaseSortKeyOrderingTests : InProcessTest
 {
     // The last three do not parse as a version and must stay on the far side of every padded numeric.
     private static readonly string[] Releases =

@@ -11,8 +11,7 @@ namespace Tcms.IntegrationTests.Ops;
 /// root body names them (plan 025 D34 measured it on Java).
 /// </summary>
 [TestFixture]
-[Category("BothBackends")]
-public sealed class HealthGroupTests : BothBackendsTest
+public sealed class HealthGroupTests : ApiTest
 {
     [TestCase("liveness")]
     [TestCase("readiness")]

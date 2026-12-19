@@ -16,8 +16,7 @@ namespace Tcms.IntegrationTests.Repository;
 /// engineer and the lead. Each test seeds two fresh companies, so a draft one test writes is the test's own.
 /// </remarks>
 [TestFixture]
-[Category("BothBackends")]
-public sealed class CaseDraftEndpointTests : BothBackendsTest
+public sealed class CaseDraftEndpointTests : ApiTest
 {
     private CaseDraftWorld world = null!;
     private string lead = string.Empty;

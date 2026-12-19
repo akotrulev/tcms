@@ -9,7 +9,6 @@ namespace Tcms.IntegrationTests.Tracker;
 /// <c>tracker.imports.ImportRunEndpointTest</c> (plan 030 Q3).
 /// </summary>
 [TestFixture]
-[Category("DotnetOnly")]
 public sealed class ImportRunEndpointTests : ImportFixture
 {
     /// <summary>Enough for a failure to land mid-read; small enough to stay fast.</summary>

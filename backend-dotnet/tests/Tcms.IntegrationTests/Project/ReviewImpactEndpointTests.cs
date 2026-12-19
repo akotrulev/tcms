@@ -28,8 +28,7 @@ namespace Tcms.IntegrationTests.Project;
 /// </para>
 /// </remarks>
 [TestFixture]
-[Category("BothBackends")]
-public sealed class ReviewImpactEndpointTests : BothBackendsTest
+public sealed class ReviewImpactEndpointTests : ApiTest
 {
     private Guid acme;
     private Guid impact;

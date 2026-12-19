@@ -14,8 +14,7 @@ namespace Tcms.IntegrationTests.Execution;
 /// application role, this one as <c>tcms_owner</c> with the company set, which the CHECK binds alike.
 /// </remarks>
 [TestFixture]
-[Category("DotnetOnly")]
-public sealed class PlanScopeConstraintTests : DotnetOnlyTest
+public sealed class PlanScopeConstraintTests : InProcessTest
 {
     private const string Constraint = "ck_plan_scope_target";
 

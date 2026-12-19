@@ -2,7 +2,7 @@ namespace Tcms.IntegrationTests.Harness;
 
 /// <summary>
 /// Notification channels, their subscriptions and deliveries written past the API (plan 029 Q3): the delivery tests need a
-/// subscribed channel before the module that writes one exists, and the route tests need rows to read and delete on either target.
+/// subscribed channel before the module that writes one exists, and the route tests need rows to read and delete.
 /// </summary>
 public sealed partial class Seed
 {

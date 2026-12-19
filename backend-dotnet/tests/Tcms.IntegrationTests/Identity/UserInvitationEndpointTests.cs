@@ -17,13 +17,12 @@ namespace Tcms.IntegrationTests.Identity;
 /// answers <c>emailed: false</c>), and the shared .NET host is given none either, so both run the same install
 /// (plan 026 D16). Everything the mock alone could show — <c>emailed: true</c>, nothing sent on a refusal or a rejected
 /// payload, and the link redeemed (Rejoining's redemption and the Accepting group) — is
-/// <see cref="UserInvitationDeliveryTests"/>, DotnetOnly against a real relay.</para>
+/// <see cref="UserInvitationDeliveryTests"/>, in process against a real relay.</para>
 /// <para>Each test has its own Acme (a Company Admin, a Test Lead on its project, an ordinary member, a settled member)
 /// and Umbra; every invitee is minted by the test. As in the Java fixture, nobody holds the membership baseline.</para>
 /// </remarks>
 [TestFixture]
-[Category("BothBackends")]
-public sealed class UserInvitationEndpointTests : BothBackendsTest
+public sealed class UserInvitationEndpointTests : ApiTest
 {
     private const string ForeignWording = "Preferred Wording Of Another Client";
 

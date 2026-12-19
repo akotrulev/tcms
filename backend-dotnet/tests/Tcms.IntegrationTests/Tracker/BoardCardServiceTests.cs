@@ -9,8 +9,7 @@ namespace Tcms.IntegrationTests.Tracker;
 /// carries. Ports the Java <c>tracker.board.BoardCardServiceTest</c> (plan 030 Q2).
 /// </summary>
 [TestFixture]
-[Category("DotnetOnly")]
-public sealed class BoardCardServiceTests : DotnetOnlyTest
+public sealed class BoardCardServiceTests : InProcessTest
 {
     private Guid company;
     private Guid developer;

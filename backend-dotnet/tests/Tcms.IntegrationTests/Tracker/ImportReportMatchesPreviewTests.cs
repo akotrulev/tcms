@@ -8,7 +8,6 @@ namespace Tcms.IntegrationTests.Tracker;
 /// <c>tracker.imports.ImportReportMatchesPreviewTest</c> (plan 030 Q3).
 /// </summary>
 [TestFixture]
-[Category("DotnetOnly")]
 public sealed class ImportReportMatchesPreviewTests : ImportFixture
 {
     private const int SourceIssues = 4;

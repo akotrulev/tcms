@@ -12,8 +12,7 @@ namespace Tcms.IntegrationTests.Tracker;
 /// <c>IIssueFactProjection</c> for itself. The Java's source check is <see cref="Should_WriteIssueFactOnlyFromTheTracker_When_TheSourceIsRead"/>.
 /// </remarks>
 [TestFixture]
-[Category("DotnetOnly")]
-public sealed class IssueFactProjectionTests : DotnetOnlyTest
+public sealed class IssueFactProjectionTests : InProcessTest
 {
     private Guid company;
     private Guid project;

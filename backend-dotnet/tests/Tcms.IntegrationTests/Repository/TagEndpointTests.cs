@@ -15,8 +15,7 @@ namespace Tcms.IntegrationTests.Repository;
 /// added here: the anonymous <c>401</c> every endpoint owes a test.
 /// </remarks>
 [TestFixture]
-[Category("BothBackends")]
-public sealed class TagEndpointTests : BothBackendsTest
+public sealed class TagEndpointTests : ApiTest
 {
     private TagWorld world = null!;
     private string engineer = string.Empty;

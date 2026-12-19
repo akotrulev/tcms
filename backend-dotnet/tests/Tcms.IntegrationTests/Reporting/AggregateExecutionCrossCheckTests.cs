@@ -10,8 +10,7 @@ namespace Tcms.IntegrationTests.Reporting;
 /// </summary>
 public static class AggregateExecutionCrossCheckTests
 {
-    [Category("DotnetOnly")]
-    public abstract class CrossCheckFixture : DotnetOnlyTest
+    public abstract class CrossCheckFixture : InProcessTest
     {
         protected AggregateCrossCheckWorld World { get; private set; } = null!;
 
@@ -77,7 +76,7 @@ public static class AggregateExecutionCrossCheckTests
         }
     }
 
-    public sealed class Ladder : DotnetOnlyTest
+    public sealed class Ladder : InProcessTest
     {
         [Test]
         public async Task Should_RankEveryStatusKind_When_OrderingBySeverity()

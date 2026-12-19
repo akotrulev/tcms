@@ -10,8 +10,7 @@ namespace Tcms.IntegrationTests.Time;
 /// the port of the Java <c>com.tcms.time.TimeRollupTest</c>.
 /// </summary>
 [TestFixture]
-[Category("BothBackends")]
-public sealed class TimeRollupTests : BothBackendsTest
+public sealed class TimeRollupTests : ApiTest
 {
     private static readonly DateOnly Day = new(2026, 9, 7);
     private static readonly TimesheetDecisionInput Approve = new(TimesheetDecisionInputDecision.APPROVE, null);

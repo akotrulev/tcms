@@ -19,15 +19,13 @@ namespace Tcms.IntegrationTests.Repository;
 /// denominated against everything; every creation counted as a modification.
 /// </para>
 /// <para>
-/// <c>BothBackends</c>: the Java answers it and is the proof the assertions are right; the .NET answers <c>501</c> until B8, so every test but the anonymous one
-/// is red on the typed read's status check. Each test seeds two new companies (<see cref="DashboardSeeder"/>) where the Java reused two and cleared
+/// The Java answered these first and was the proof the assertions are right. Each test seeds two new companies (<see cref="DashboardSeeder"/>) where the Java reused two and cleared
 /// <c>case_health</c> before each test, so the arms that are about an empty <c>case_health</c> cannot pass or fail on test order. The fixture's days are counted
 /// from the target's own clock. Expected counts are the Java test's literals.
 /// </para>
 /// </remarks>
 [TestFixture]
-[Category("BothBackends")]
-public sealed partial class DashboardEndpointTests : BothBackendsTest
+public sealed partial class DashboardEndpointTests : ApiTest
 {
     private DashboardWorld world = null!;
     private string lead = string.Empty;

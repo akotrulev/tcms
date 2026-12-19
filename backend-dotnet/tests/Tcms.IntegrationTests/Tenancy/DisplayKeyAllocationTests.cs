@@ -16,8 +16,7 @@ namespace Tcms.IntegrationTests.Tenancy;
 /// <see cref="CompanyContextMissingException"/> (plan 025 §5).
 /// </remarks>
 [TestFixture]
-[Category("DotnetOnly")]
-public sealed class DisplayKeyAllocationTests : DotnetOnlyTest
+public sealed class DisplayKeyAllocationTests : InProcessTest
 {
     private Guid seeded;
     private Guid alsoSeeded;

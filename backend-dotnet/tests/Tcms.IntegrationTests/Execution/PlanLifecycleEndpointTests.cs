@@ -17,8 +17,7 @@ namespace Tcms.IntegrationTests.Execution;
 /// companies, the reset the Java made between tests. Added to the Java class: the anonymous <c>401</c> of the three writes.
 /// </remarks>
 [TestFixture]
-[Category("BothBackends")]
-public sealed class PlanLifecycleEndpointTests : BothBackendsTest
+public sealed class PlanLifecycleEndpointTests : ApiTest
 {
     private PlanWorld world = null!;
     private PlanFlow flow = null!;

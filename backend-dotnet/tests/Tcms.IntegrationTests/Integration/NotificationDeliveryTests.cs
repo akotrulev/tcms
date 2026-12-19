@@ -11,8 +11,7 @@ namespace Tcms.IntegrationTests.Integration;
 /// is bound through <see cref="IntegrationBinding.AddNotifiers"/> (B6).
 /// </summary>
 [TestFixture]
-[Category("DotnetOnly")]
-public sealed class NotificationDeliveryTests : DotnetOnlyTest
+public sealed class NotificationDeliveryTests : InProcessTest
 {
     /// <summary>Refused at once by the kernel, so nothing here waits on a timeout.</summary>
     private const string Webhook = "http://127.0.0.1:1/services/T0/B0/AcMeSeCrEtTaIl";

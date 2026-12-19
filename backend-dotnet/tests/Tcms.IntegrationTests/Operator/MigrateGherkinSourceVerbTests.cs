@@ -8,9 +8,8 @@ namespace Tcms.IntegrationTests.Operator;
 /// </summary>
 /// <remarks>Non-parallelizable for the reason <c>OperatorVerbTest</c> gives: an in-process verb writes to the process console.</remarks>
 [TestFixture]
-[Category("BothBackends")]
 [NonParallelizable]
-public sealed class MigrateGherkinSourceVerbTests : BothBackendsTest
+public sealed class MigrateGherkinSourceVerbTests : ApiTest
 {
     private OperatorVerbRunner? runner;
 

@@ -18,8 +18,7 @@ public static class RunSummaryReportTests
     private const string Recorded = "Recorded executions";
     private const string Flaky = "Fails on Firefox roughly one run in four";
 
-    [Category("DotnetOnly")]
-    public abstract class SummaryFixture : DotnetOnlyTest
+    public abstract class SummaryFixture : InProcessTest
     {
         protected RunSummaryWorld World { get; private set; } = null!;
 

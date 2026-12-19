@@ -11,8 +11,7 @@ namespace Tcms.IntegrationTests.Billing;
 /// <c>draftableNow</c> is computed over the month of the day asked about.
 /// </summary>
 [TestFixture]
-[Category("BothBackends")]
-public sealed class ClientBillingSummaryTests : BothBackendsTest
+public sealed class ClientBillingSummaryTests : ApiTest
 {
     private static readonly DateTimeOffset Decided = new(2026, 1, 20, 9, 0, 0, TimeSpan.Zero);
 

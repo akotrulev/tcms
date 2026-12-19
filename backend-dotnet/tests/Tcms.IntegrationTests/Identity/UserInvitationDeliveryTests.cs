@@ -13,14 +13,13 @@ namespace Tcms.IntegrationTests.Identity;
 /// redemption, and the Accepting group; the rest is <see cref="UserInvitationEndpointTests"/>.
 /// </summary>
 /// <remarks>
-/// DotnetOnly with its own host pointed at <see cref="MailFixture"/> (plan 026 D16): the Java in compose mails whatever
+/// In process, with its own host pointed at <see cref="MailFixture"/> (plan 026 D16): the Java in compose mails whatever
 /// relay it was started with, which the suite cannot repoint. The relay is real, so where the Java captured the link off
 /// its mock, this reads it from the invitee's mailbox, and "sent nothing" is the invitee's mailbox staying empty. Each
 /// test has its own Acme and invitees; the mail goes out before the request answers, so a mailbox is read once.
 /// </remarks>
 [TestFixture]
-[Category("DotnetOnly")]
-public sealed class UserInvitationDeliveryTests : DotnetOnlyTest
+public sealed class UserInvitationDeliveryTests : InProcessTest
 {
     private const string Password = "a-long-enough-password";
 

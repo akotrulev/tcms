@@ -12,8 +12,7 @@ namespace Tcms.IntegrationTests.Integration;
 /// tracker: the answers are the ones given before the call would be made, and a replay from the ledger.
 /// </summary>
 [TestFixture]
-[Category("BothBackends")]
-public sealed class TrackerIssueRouteTests : BothBackendsTest
+public sealed class TrackerIssueRouteTests : ApiTest
 {
     private IntegrationWorld world = null!;
     private Guid binding;

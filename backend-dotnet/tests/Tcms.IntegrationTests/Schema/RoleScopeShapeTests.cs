@@ -9,8 +9,7 @@ namespace Tcms.IntegrationTests.Schema;
 /// Ported from <c>backend/src/test/java/com/tcms/schema/RoleScopeShapeTest.java</c>.
 /// </summary>
 [TestFixture]
-[Category("DotnetOnly")]
-public sealed class RoleScopeShapeTests : DotnetOnlyTest
+public sealed class RoleScopeShapeTests : InProcessTest
 {
     private static readonly Guid InstanceAdmin = Guid.Parse("10000000-0000-4000-8000-000000000001");
     private static readonly Guid CompanyAdmin = Guid.Parse("10000000-0000-4000-8000-000000000002");

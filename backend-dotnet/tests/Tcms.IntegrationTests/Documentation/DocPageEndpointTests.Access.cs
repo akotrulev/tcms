@@ -194,8 +194,7 @@ public static partial class DocPageEndpointTests
         }
     }
 
-    [Category("DotnetOnly")]
-    public sealed class GatesInProcess : DotnetOnlyTest
+    public sealed class GatesInProcess : InProcessTest
     {
         [Test]
         public async Task Should_CountOnlyTheDraftPages_When_TheImpactSourceIsAsked()
@@ -221,8 +220,7 @@ public static partial class DocPageEndpointTests
         }
     }
 
-    [Category("BothBackends")]
-    public sealed class Anonymous : BothBackendsTest
+    public sealed class Anonymous : ApiTest
     {
         private const string Any = "11111111-1111-4111-8111-111111111111";
 

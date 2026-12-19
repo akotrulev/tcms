@@ -10,8 +10,7 @@ namespace Tcms.IntegrationTests.Staffing;
 /// both skills and is booked solid, Bo holds both and is free, Cai holds one.
 /// </summary>
 [TestFixture]
-[Category("BothBackends")]
-public sealed class DirectoryQueryTests : BothBackendsTest
+public sealed class DirectoryQueryTests : ApiTest
 {
     private static readonly DateOnly First = new(2026, 10, 1);
     private static readonly DateOnly Last = new(2026, 10, 30);

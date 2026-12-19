@@ -14,8 +14,7 @@ namespace Tcms.IntegrationTests.Schema;
 /// in the test. Its <c>flyway_schema_history</c> is the .NET journal, <c>schema_versions</c> (plan 025 D5).
 /// </remarks>
 [TestFixture]
-[Category("DotnetOnly")]
-public sealed class SchemaConventionTests : DotnetOnlyTest
+public sealed class SchemaConventionTests : InProcessTest
 {
     private const string IsolationPredicate =
         "(company_id = (NULLIF(current_setting('app.current_company'::text, true), ''::text))::uuid)";

@@ -10,8 +10,7 @@ namespace Tcms.IntegrationTests.Crm;
 /// called <c>ClientService</c>.
 /// </summary>
 [TestFixture]
-[Category("BothBackends")]
-public sealed class ClientEndpointTests : BothBackendsTest
+public sealed class ClientEndpointTests : ApiTest
 {
     private CrmClient admin = null!;
     private CrmClient manager = null!;

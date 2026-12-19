@@ -10,8 +10,7 @@ namespace Tcms.IntegrationTests.Schema;
 /// Ported from <c>backend/src/test/java/com/tcms/schema/IntegrityTriggerTest.java</c>.
 /// </summary>
 [TestFixture]
-[Category("DotnetOnly")]
-public sealed class IntegrityTriggerTests : DotnetOnlyTest
+public sealed class IntegrityTriggerTests : InProcessTest
 {
     private const string Classify =
         """

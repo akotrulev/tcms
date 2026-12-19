@@ -14,7 +14,6 @@ namespace Tcms.IntegrationTests.Provisioning;
 /// B9's service-level unit test (plan 026 D21).
 /// </remarks>
 [TestFixture]
-[Category("DotnetOnly")]
 public sealed class GrantInstanceAdminVerbTests : OperatorVerbTest
 {
     private const string Password = "correct-horse-battery";

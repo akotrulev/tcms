@@ -9,8 +9,7 @@ namespace Tcms.IntegrationTests.Time;
 /// <c>TimesheetService#list</c> and <c>#find</c>, held against both backends.
 /// </summary>
 [TestFixture]
-[Category("BothBackends")]
-public sealed class TimesheetHistoryTests : BothBackendsTest
+public sealed class TimesheetHistoryTests : ApiTest
 {
     private TimesheetClient dana = null!;
     private TimesheetClient sam = null!;

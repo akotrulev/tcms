@@ -3,8 +3,8 @@ using Tcms.Http;
 namespace Tcms.IntegrationTests.Harness;
 
 /// <summary>
-/// A session for a person of a <see cref="DotnetOnlyTest"/>, signed with the shared host's key at its frozen clock — what
-/// <c>BothBackendsTest.IssuedSessionAsync</c> is for the other base class.
+/// A session for a person of a <see cref="InProcessTest"/>, signed with the shared host's key at its frozen clock — what
+/// <c>ApiTest.IssuedSessionAsync</c> is for the other base class.
 /// </summary>
 public static class HostSession
 {

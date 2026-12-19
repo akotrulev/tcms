@@ -6,8 +6,7 @@ namespace Tcms.IntegrationTests.Execution;
 /// What every nested fixture of <see cref="PlanStatisticsEndpointTests"/> stands on: <see cref="PlanSeeder"/>'s two fresh companies,
 /// their flat suites with <c>Payments</c> claiming by the tag <c>refunds</c>, and a session per persona.
 /// </summary>
-[Category("BothBackends")]
-public abstract class PlanStatisticsFixture : BothBackendsTest
+public abstract class PlanStatisticsFixture : ApiTest
 {
     protected PlanWorld People { get; private set; } = null!;
 

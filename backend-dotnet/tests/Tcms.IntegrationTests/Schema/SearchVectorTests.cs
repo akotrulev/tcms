@@ -8,8 +8,7 @@ namespace Tcms.IntegrationTests.Schema;
 /// Ported from <c>backend/src/test/java/com/tcms/schema/SearchVectorTest.java</c>.
 /// </summary>
 [TestFixture]
-[Category("DotnetOnly")]
-public sealed class SearchVectorTests : DotnetOnlyTest
+public sealed class SearchVectorTests : InProcessTest
 {
     private const string InsertCase =
         """

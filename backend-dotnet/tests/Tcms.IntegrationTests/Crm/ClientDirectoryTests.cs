@@ -10,8 +10,7 @@ namespace Tcms.IntegrationTests.Crm;
 /// billing is ported, so they are asked of the host's own service.
 /// </summary>
 [TestFixture]
-[Category("DotnetOnly")]
-public sealed class ClientDirectoryTests : DotnetOnlyTest
+public sealed class ClientDirectoryTests : InProcessTest
 {
     private Guid company;
     private Guid acme;

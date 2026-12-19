@@ -9,9 +9,9 @@ namespace Tcms.IntegrationTests.Harness;
 /// <summary>
 /// The import tests' fixture, the Java <c>ImportTestBase</c> (plan 030 Q3): a host of its own with every
 /// <see cref="IImportSource"/> removed and the one <see cref="FakeImportSource"/> registered, so no test can reach a real
-/// source (D4). <c>DotnetOnly</c>: the Java in compose has no fake.
+/// source (D4). In process: the fake is registered in the host.
 /// </summary>
-public abstract class ImportFixture : DotnetOnlyTest
+public abstract class ImportFixture : InProcessTest
 {
     private TcmsAppFactory? host;
     private ApiClient? api;

@@ -16,13 +16,12 @@ namespace Tcms.IntegrationTests.Project;
 /// where the Java called <c>ProjectCreateService</c> after activating a provisioned administrator.
 /// <c>theSeedFunctionStillSeedsEveryBlock</c> is here too, its project made through <c>POST /projects</c> where the Java
 /// provisioned one: the subject is the function, which both paths call. <c>noSeededProjectIsWithoutOneAndNoCounterIsOrphaned</c>
-/// reads every company as the superuser and is <see cref="ProjectKeyCounterSweepTests"/> (DotnetOnly).
+/// reads every company as the superuser and is <see cref="ProjectKeyCounterSweepTests"/> (in process).
 /// <c>provisioningSeedsTheCounter</c>'s subject is the <c>provision-company</c> verb, and it is Q7's (plan 026 D19).</para>
 /// <para>The class avoids the word the 025 gate filters on (<c>Schema</c>), so it does not join that filter.</para>
 /// </remarks>
 [TestFixture]
-[Category("BothBackends")]
-public sealed class ProjectKeyCounterTests : BothBackendsTest
+public sealed class ProjectKeyCounterTests : ApiTest
 {
     private Guid company;
     private string admin = string.Empty;

@@ -11,8 +11,7 @@ namespace Tcms.IntegrationTests.Billing;
 /// invoice is never offered to a second draft. The Java matched a number's shape, not its year: the year is the year of issue.
 /// </summary>
 [TestFixture]
-[Category("BothBackends")]
-public sealed class InvoiceLifecycleTests : BothBackendsTest
+public sealed class InvoiceLifecycleTests : ApiTest
 {
     private const string FirstNumber = @"^INV-\d{4}-001$";
 

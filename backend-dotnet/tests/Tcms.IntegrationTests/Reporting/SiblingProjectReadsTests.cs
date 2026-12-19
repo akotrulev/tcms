@@ -9,8 +9,7 @@ namespace Tcms.IntegrationTests.Reporting;
 /// </summary>
 public static class SiblingProjectReadsTests
 {
-    [Category("DotnetOnly")]
-    public abstract class SiblingFixture : DotnetOnlyTest
+    public abstract class SiblingFixture : InProcessTest
     {
         protected SiblingReadWorld World { get; private set; } = null!;
 

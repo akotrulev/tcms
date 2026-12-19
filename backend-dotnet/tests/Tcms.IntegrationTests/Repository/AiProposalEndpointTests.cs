@@ -12,14 +12,11 @@ namespace Tcms.IntegrationTests.Repository;
 /// <remarks>
 /// A proposal is stored unvalidated: <see cref="ProposalBodies.Minimal"/> is filed and refused at accept, <see cref="ProposalBodies.Full"/> is also a legal case, so the two
 /// differ in exactly the field under test, and a proposal reads back as <see cref="AiProposalDto"/>, whose case is the fragment as filed.
-/// The eight tests that build a page through <c>POST /doc-pages</c>, read its links back or wait for <c>repository.proposal_accepted</c> to reach its consumer carry
-/// <c>[Category("Awaits-029")]</c> (plan 027 §2): the documentation module is plan 029's, and its first <c>Q</c> task removes the category. Everything else in the class
-/// belongs to this plan. Each test seeds two fresh companies, so a case or proposal it counts is its own; the Java reset the tables between tests. Not in the Java class: the
+/// Each test seeds two fresh companies, so a case or proposal it counts is its own; the Java reset the tables between tests. Not in the Java class: the
 /// anonymous-401 test for the five operations.
 /// </remarks>
 [TestFixture]
-[Category("BothBackends")]
-public sealed partial class AiProposalEndpointTests : BothBackendsTest
+public sealed partial class AiProposalEndpointTests : ApiTest
 {
     private CaseLifecycleWorld crew = null!;
     private string engineer = string.Empty;

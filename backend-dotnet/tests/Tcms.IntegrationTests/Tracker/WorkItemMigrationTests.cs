@@ -10,8 +10,7 @@ namespace Tcms.IntegrationTests.Tracker;
 /// (two companies, three projects, the five work item statuses in each), then migrated to V3; the tests read that state.
 /// </remarks>
 [TestFixture]
-[Category("DotnetOnly")]
-public sealed class WorkItemMigrationTests : DotnetOnlyTest
+public sealed class WorkItemMigrationTests : InProcessTest
 {
     private const string CompanyA = "a0000000-0000-4000-8000-000000000001";
     private const string CompanyB = "a0000000-0000-4000-8000-000000000002";

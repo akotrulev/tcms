@@ -20,8 +20,7 @@ namespace Tcms.IntegrationTests.Identity;
 /// <para>One case is added: the anonymous <c>401</c> on both trails.</para>
 /// </remarks>
 [TestFixture]
-[Category("BothBackends")]
-public sealed class AuditLogReadTests : BothBackendsTest
+public sealed class AuditLogReadTests : ApiTest
 {
     private const string TokenName = "nightly-pipeline";
     private const string RivalAction = "rival.secret.act";

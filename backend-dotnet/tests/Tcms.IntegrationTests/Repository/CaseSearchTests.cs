@@ -25,8 +25,7 @@ namespace Tcms.IntegrationTests.Repository;
 /// </para>
 /// </remarks>
 [TestFixture]
-[Category("BothBackends")]
-public sealed class CaseSearchTests : BothBackendsTest
+public sealed class CaseSearchTests : ApiTest
 {
     private CaseSearchWorld world = null!;
     private string seeker = string.Empty;

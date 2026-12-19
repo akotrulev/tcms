@@ -13,8 +13,7 @@ namespace Tcms.IntegrationTests.Tracker;
 /// </summary>
 /// <remarks>One case is added: the anonymous <c>401</c> of each of the eleven release and verification operations.</remarks>
 [TestFixture]
-[Category("BothBackends")]
-public sealed class ReleaseEndpointTests : BothBackendsTest
+public sealed class ReleaseEndpointTests : ApiTest
 {
     private const string Unknown = "11111111-1111-4111-8111-111111111111";
 

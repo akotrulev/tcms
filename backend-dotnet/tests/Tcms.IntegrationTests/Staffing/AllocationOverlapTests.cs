@@ -10,8 +10,7 @@ namespace Tcms.IntegrationTests.Staffing;
 /// <c>com.tcms.staffing.AllocationOverlapTest</c>.
 /// </summary>
 [TestFixture]
-[Category("BothBackends")]
-public sealed class AllocationOverlapTests : BothBackendsTest
+public sealed class AllocationOverlapTests : ApiTest
 {
     private static readonly DateOnly Mon = new(2026, 9, 7);
     private static readonly DateOnly Tue = new(2026, 9, 8);

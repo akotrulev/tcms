@@ -12,7 +12,6 @@ namespace Tcms.IntegrationTests.Tracker;
 /// so the sweep here is over the projects this test seeds, in two companies.
 /// </remarks>
 [TestFixture]
-[Category("DotnetOnly")]
 public sealed class WorkflowSeedTests : OperatorVerbTest
 {
     private static readonly string[] SeededStatuses =

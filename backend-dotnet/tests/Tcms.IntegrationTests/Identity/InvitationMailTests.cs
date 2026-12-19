@@ -10,7 +10,7 @@ namespace Tcms.IntegrationTests.Identity;
 /// <see cref="IInvitationService"/> (B5) against a real relay, <see cref="MailFixture"/>.
 /// </summary>
 /// <remarks>
-/// <para>DotnetOnly: the Java in compose mails its own configured relay, which the suite cannot repoint (plan 026 D16).
+/// <para>In process: the Java in compose mails its own configured relay, which the suite cannot repoint (plan 026 D16).
 /// Two hosts of their own: one pointed at the relay, one at a relay that is down (<see cref="MailFixture.DeadRelaySettings"/>,
 /// where the Java stopped its in-process GreenMail).</para>
 /// <para>The Java provisioned a company to issue (<c>CompanyProvisioningService.provision</c>, Q7's subject); this seeds
@@ -19,8 +19,7 @@ namespace Tcms.IntegrationTests.Identity;
 /// rather than an emptied relay; the mail goes out before the call returns, so a mailbox is read once.</para>
 /// </remarks>
 [TestFixture]
-[Category("DotnetOnly")]
-public sealed class InvitationMailTests : DotnetOnlyTest
+public sealed class InvitationMailTests : InProcessTest
 {
     private MailFixture? mail;
     private TcmsAppFactory? relayed;

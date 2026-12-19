@@ -11,8 +11,7 @@ namespace Tcms.IntegrationTests.Tracker;
 /// </summary>
 /// <remarks>One case is added: the anonymous <c>401</c>s of the board, label, card, backlog and rank operations.</remarks>
 [TestFixture]
-[Category("BothBackends")]
-public sealed class BoardConfigEndpointTests : BothBackendsTest
+public sealed class BoardConfigEndpointTests : ApiTest
 {
     private const string Unknown = "11111111-1111-4111-8111-111111111111";
 

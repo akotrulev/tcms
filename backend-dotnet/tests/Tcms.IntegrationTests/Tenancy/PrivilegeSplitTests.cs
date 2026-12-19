@@ -15,8 +15,7 @@ namespace Tcms.IntegrationTests.Tenancy;
 /// that the journal table — which the migrator creates — belongs to the owner and holds every script.
 /// </remarks>
 [TestFixture]
-[Category("DotnetOnly")]
-public sealed class PrivilegeSplitTests : DotnetOnlyTest
+public sealed class PrivilegeSplitTests : InProcessTest
 {
     private Guid company;
     private Guid companyEvent;

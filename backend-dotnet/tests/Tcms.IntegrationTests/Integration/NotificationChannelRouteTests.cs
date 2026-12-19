@@ -13,8 +13,7 @@ namespace Tcms.IntegrationTests.Integration;
 /// update <c>:121</c>, delete <c>:133</c>. No route here sends anything to a channel.
 /// </summary>
 [TestFixture]
-[Category("BothBackends")]
-public sealed class NotificationChannelRouteTests : BothBackendsTest
+public sealed class NotificationChannelRouteTests : ApiTest
 {
     private const string SeeDetail = "You do not have permission to see this project's notification channels.";
     private const string ChangeDetail = "You do not have permission to change this project's notification channels.";

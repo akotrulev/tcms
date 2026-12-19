@@ -16,8 +16,7 @@ namespace Tcms.IntegrationTests.Tenancy;
 /// the job scope B5's.
 /// </remarks>
 [TestFixture]
-[Category("DotnetOnly")]
-public sealed class AsyncCompanyContextTests : DotnetOnlyTest
+public sealed class AsyncCompanyContextTests : InProcessTest
 {
     private Guid acme;
     private Guid globex;

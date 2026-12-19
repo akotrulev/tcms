@@ -9,7 +9,7 @@ namespace Tcms.IntegrationTests.Harness;
 
 /// <summary>
 /// A certificate authority made once per run, which issues the TLS certificate of every test double — the OIDC issuer,
-/// GitHub, the LDAP directory (plan 026 Q2) — for <c>localhost</c>, <c>127.0.0.1</c> and <c>host.docker.internal</c>.
+/// GitHub, the LDAP directory (plan 026 Q2) — for <c>localhost</c> and <c>127.0.0.1</c>.
 /// </summary>
 /// <remarks>
 /// <para>The Java tests trusted their doubles with a trust-all manager (<c>TlsTestDirectory.TrustAllSockets</c>) or
@@ -49,7 +49,6 @@ public sealed class TestCertificateAuthority
         var request = new CertificateRequest("CN=localhost", key, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
         var names = new SubjectAlternativeNameBuilder();
         names.AddDnsName("localhost");
-        names.AddDnsName("host.docker.internal");
         names.AddIpAddress(IPAddress.Loopback);
         request.CertificateExtensions.Add(names.Build());
         request.CertificateExtensions.Add(new X509BasicConstraintsExtension(false, false, 0, true));

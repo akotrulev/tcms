@@ -17,8 +17,7 @@ namespace Tcms.IntegrationTests.Repository;
 /// status first, so a refusal that never happened cannot read as a row that survived.
 /// </remarks>
 [TestFixture]
-[Category("BothBackends")]
-public sealed class CaseDeleteEndpointTests : BothBackendsTest
+public sealed class CaseDeleteEndpointTests : ApiTest
 {
     private CaseDeleteWorld world = null!;
     private string lead = string.Empty;

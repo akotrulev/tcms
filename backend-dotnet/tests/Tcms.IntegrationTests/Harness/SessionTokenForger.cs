@@ -11,7 +11,7 @@ namespace Tcms.IntegrationTests.Harness;
 /// </summary>
 public static class SessionTokenForger
 {
-    /// <summary>The <c>iss</c> both backends sign and require.</summary>
+    /// <summary>The <c>iss</c> the host signs and requires.</summary>
     public const string Issuer = "tcms";
 
     /// <summary>The <c>sub</c> and <c>co</c> claims of <paramref name="token"/>, read without checking its signature.</summary>

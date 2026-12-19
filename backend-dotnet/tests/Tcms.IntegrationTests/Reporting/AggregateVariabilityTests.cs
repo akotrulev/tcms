@@ -23,8 +23,7 @@ public static class AggregateVariabilityTests
     private const string QuarantinedCount = "Quarantined cases in this selection";
     private const string Reason = "Red in every run since the migration";
 
-    [Category("DotnetOnly")]
-    public abstract class VariabilityFixture : DotnetOnlyTest
+    public abstract class VariabilityFixture : InProcessTest
     {
         protected AggregateVariabilityWorld World { get; private set; } = null!;
 

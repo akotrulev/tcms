@@ -11,8 +11,7 @@ namespace Tcms.IntegrationTests.Integration;
 /// </summary>
 public static class TrackerIssueEndpointTests
 {
-    [Category("DotnetOnly")]
-    public abstract class TrackerIssueFixture : DotnetOnlyTest
+    public abstract class TrackerIssueFixture : InProcessTest
     {
         private TcmsAppFactory? host;
 

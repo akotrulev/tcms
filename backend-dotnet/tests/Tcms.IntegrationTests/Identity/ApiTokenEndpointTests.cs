@@ -17,8 +17,7 @@ namespace Tcms.IntegrationTests.Identity;
 /// <c>ApiTokenSecrets.PREFIX</c> and <c>ApiToken.PREFIX_LENGTH</c>. Two anonymous-<c>401</c> cases are added.
 /// </remarks>
 [TestFixture]
-[Category("BothBackends")]
-public sealed class ApiTokenEndpointTests : BothBackendsTest
+public sealed class ApiTokenEndpointTests : ApiTest
 {
     private const string IssuedAction = "api_token.issued";
     private const int PrefixLength = 12;

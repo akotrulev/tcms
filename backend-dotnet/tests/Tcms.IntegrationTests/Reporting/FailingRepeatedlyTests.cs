@@ -10,8 +10,7 @@ public static class FailingRepeatedlyTests
 {
     private const string ReportingOwned = "failing_repeatedly";
 
-    [Category("DotnetOnly")]
-    public abstract class SignalFixture : DotnetOnlyTest
+    public abstract class SignalFixture : InProcessTest
     {
         protected FailingRepeatedlyWorld World { get; private set; } = null!;
 

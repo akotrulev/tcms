@@ -16,8 +16,7 @@ namespace Tcms.IntegrationTests.Tenancy;
 /// its nested-scope case is the .NET scope's: an inner scope never changes the outer one.
 /// </remarks>
 [TestFixture]
-[Category("DotnetOnly")]
-public sealed class RlsIsolationTests : DotnetOnlyTest
+public sealed class RlsIsolationTests : InProcessTest
 {
     private Guid acme;
     private Guid globex;

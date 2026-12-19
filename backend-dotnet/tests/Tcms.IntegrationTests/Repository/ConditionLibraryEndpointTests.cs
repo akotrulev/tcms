@@ -17,8 +17,7 @@ namespace Tcms.IntegrationTests.Repository;
 /// same project bound through the endpoint, and a .NET repository's own seam is the unit test B6 writes. Not in the Java class: the 401 stays one (the Java had it too).
 /// </remarks>
 [TestFixture]
-[Category("BothBackends")]
-public sealed class ConditionLibraryEndpointTests : BothBackendsTest
+public sealed class ConditionLibraryEndpointTests : ApiTest
 {
     private ConditionLibraryWorld world = null!;
     private string lead = string.Empty;

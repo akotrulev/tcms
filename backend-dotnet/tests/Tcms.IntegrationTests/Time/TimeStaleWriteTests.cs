@@ -16,8 +16,7 @@ namespace Tcms.IntegrationTests.Time;
 /// no threads: a scope reads the row, another connection bumps it, and the service then writes over what it read.
 /// </summary>
 [TestFixture]
-[Category("DotnetOnly")]
-public sealed class TimeStaleWriteTests : DotnetOnlyTest
+public sealed class TimeStaleWriteTests : InProcessTest
 {
     private static readonly DateOnly Day = new(2026, 9, 7);
 

@@ -16,8 +16,7 @@ namespace Tcms.IntegrationTests.Identity;
 /// the anonymous <c>401</c>.
 /// </remarks>
 [TestFixture]
-[Category("BothBackends")]
-public sealed class GranteeEndpointTests : BothBackendsTest
+public sealed class GranteeEndpointTests : ApiTest
 {
     private const string AdminName = "Dana Whitfield";
     private const string OutsiderName = "Someone Else";

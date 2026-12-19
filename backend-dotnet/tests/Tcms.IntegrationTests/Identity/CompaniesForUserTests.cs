@@ -13,8 +13,7 @@ namespace Tcms.IntegrationTests.Identity;
 /// B2 implements; until then every test is red on its <see cref="NotImplementedException"/>.
 /// </remarks>
 [TestFixture]
-[Category("DotnetOnly")]
-public sealed class CompaniesForUserTests : DotnetOnlyTest
+public sealed class CompaniesForUserTests : InProcessTest
 {
     private const string Password = "correct-horse-battery";
 

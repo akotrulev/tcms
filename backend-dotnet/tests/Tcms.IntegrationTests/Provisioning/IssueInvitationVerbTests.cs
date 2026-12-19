@@ -14,7 +14,6 @@ namespace Tcms.IntegrationTests.Provisioning;
 /// "here is a fresh link" would mean two ways into the account, one in a mailbox the operator does not control.
 /// </remarks>
 [TestFixture]
-[Category("DotnetOnly")]
 public sealed class IssueInvitationVerbTests : OperatorVerbTest
 {
     private const string GoodPassword = "correct-horse-battery";

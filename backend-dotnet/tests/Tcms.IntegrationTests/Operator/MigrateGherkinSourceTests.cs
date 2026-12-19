@@ -6,7 +6,7 @@ namespace Tcms.IntegrationTests.Operator;
 
 /// <summary>
 /// The one-time backfill off <c>gherkin_source</c>: Java's <c>MigrateGherkinSourceTest</c>, its four nested groups in one
-/// class (plan 033 Q1). DotnetOnly: it drives the resolution and <c>GherkinBackfill</c>; the verb itself is
+/// class (plan 033 Q1). In process: it drives the resolution and <c>GherkinBackfill</c>; the verb itself is
 /// <see cref="MigrateGherkinSourceVerbTests"/>'.
 /// </summary>
 /// <remarks>
@@ -14,8 +14,7 @@ namespace Tcms.IntegrationTests.Operator;
 /// companies looks the same as a right one with only one.
 /// </remarks>
 [TestFixture]
-[Category("DotnetOnly")]
-public sealed class MigrateGherkinSourceTests : DotnetOnlyTest
+public sealed class MigrateGherkinSourceTests : InProcessTest
 {
     private GherkinMigrationWorld world = null!;
     private GherkinMigrationFlow migration = null!;

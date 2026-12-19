@@ -9,8 +9,7 @@ namespace Tcms.IntegrationTests.Schema;
 /// </summary>
 /// <remarks>Read-only: every test reads the instance-level reference rows through <c>tcms_app</c>, as the application does.</remarks>
 [TestFixture]
-[Category("DotnetOnly")]
-public sealed class SeedDataTests : DotnetOnlyTest
+public sealed class SeedDataTests : InProcessTest
 {
     private const string InstanceAdmin = "Instance Admin";
     private const string CompanyAdmin = "Company Admin";

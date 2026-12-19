@@ -10,13 +10,12 @@ namespace Tcms.IntegrationTests.Project;
 /// (<c>backend/src/test/java/com/tcms/tenancy/</c>); the rest of that class is <see cref="ProjectKeyCounterTests"/>.
 /// </summary>
 /// <remarks>
-/// DotnetOnly: only the superuser reads past <c>FORCE ROW LEVEL SECURITY</c> in one connection, and the harness has no
+/// In process: only the superuser reads past <c>FORCE ROW LEVEL SECURITY</c> in one connection, and the harness has no
 /// superuser connection to compose's Java database. Its own project is seeded through the function first, so the sweep
 /// never compares nothing; the population is whatever else the run's database holds, which is the point.
 /// </remarks>
 [TestFixture]
-[Category("DotnetOnly")]
-public sealed class ProjectKeyCounterSweepTests : DotnetOnlyTest
+public sealed class ProjectKeyCounterSweepTests : InProcessTest
 {
     [SetUp]
     public async Task SeedAProjectThroughTheFunction()

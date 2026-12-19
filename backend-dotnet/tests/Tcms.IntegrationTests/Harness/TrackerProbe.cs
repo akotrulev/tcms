@@ -4,7 +4,7 @@ using Tcms.Http.Contract;
 namespace Tcms.IntegrationTests.Harness;
 
 /// <summary>
-/// Tracker rows as <c>tcms_owner</c> with the company set, on either target's database (plan 030 Q1): what the tracker writes that no
+/// Tracker rows as <c>tcms_owner</c> with the company set, on the run's database (plan 030 Q1): what the tracker writes that no
 /// endpoint serves, and the outbox rows it records.
 /// </summary>
 public sealed class TrackerProbe(string ownerConnectionString)

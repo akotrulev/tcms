@@ -17,8 +17,7 @@ namespace Tcms.IntegrationTests.Execution;
 /// company's own. Added to the Java class: the anonymous <c>401</c>.
 /// </remarks>
 [TestFixture]
-[Category("BothBackends")]
-public sealed class PlanUpdateEndpointTests : BothBackendsTest
+public sealed class PlanUpdateEndpointTests : ApiTest
 {
     private PlanWorld world = null!;
     private PlanContent content = null!;

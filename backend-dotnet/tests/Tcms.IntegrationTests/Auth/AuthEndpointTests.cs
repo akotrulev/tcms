@@ -19,8 +19,7 @@ namespace Tcms.IntegrationTests.Auth;
 /// §5), and the tenancy tests own that.</para>
 /// </remarks>
 [TestFixture]
-[Category("BothBackends")]
-public sealed class AuthEndpointTests : BothBackendsTest
+public sealed class AuthEndpointTests : ApiTest
 {
     private const string Password = "correct-horse-battery";
 
