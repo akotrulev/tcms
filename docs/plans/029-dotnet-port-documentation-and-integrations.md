@@ -8,14 +8,15 @@ plan document, the artifact register with its files, and page attachments. A pro
 file issues through it. Notification channels (Slack, Teams, email) deliver review, run and assignment notices
 through the outbox. Every one of the 48 operations these modules own is ported, and none is left on the `501` stub.
 
-**Status:** B1, Q1 and Q2 landed (2026-12-19). Q1 wrote 164 documentation-page, page-attachment and plan-document
-tests and released the 14 `Awaits-029` tests; Q2 wrote 168 artifact, artifact-file, external-link and issue-link
-tests. 325 `.Documentation.` tests are green on Java; on .NET the 332 are 302 red on `501` and 30 green. Next: Q3;
-every task runs one after another. 028 was filed and green, so the precondition is met; where its facts contradicted
-a block here, D9–D14 record it. Built and unverified: no test has yet got a .NET read or write of the 12 new entities
-past the `501`, so B1's `LTree`, `NpgsqlTsVector` and `jsonb` mappings are proven by column type only, and Q1's
-`DocumentationBinding` and the `IAttachmentStore` halves have never been reached. The Java backend at `1564e33d` and
-its tests are the specification. No task here edits it.
+**Status:** B1, Q1, Q2 and Q3 landed (2026-12-19): every acceptance test of the plan exists. Q1 and Q2 wrote 332
+`.Documentation.` tests (302 red on `501`, 30 green on .NET) and released the 14 `Awaits-029` tests. Q3 wrote 168
+`.Integration.` tests; the 95 `BothBackends` ones pass on Java, and on .NET the 168 are 76 red on `501`, 41 on
+`NotImplementedException: B3`, 29 on `B6` and 22 green (D19). Next: B2; every task runs one after another. 028 was
+filed and green, so the precondition is met; where its facts contradicted a block here, D9–D14 record it. Built and
+unverified: no test has yet got a .NET read or write of the 12 new entities past the `501`, so B1's `LTree`,
+`NpgsqlTsVector` and `jsonb` mappings are proven by column type only; no member of `DocumentationBinding` or
+`IntegrationBinding` has been reached, and no .NET code has opened a secret the harness sealed. The Java backend at
+`1564e33d` and its tests are the specification. No task here edits it.
 
 **Mode:** EXISTING — the Java backend is the behaviour authority (025 §2).
 
@@ -367,6 +368,24 @@ re-queued row is due at the epoch. Java's path is unchanged and no test or asser
 `ArtifactEndpointTests+Qualifier.Should_ServeAQualifierPerKey_When_PermissionsAreRead` calls only
 `GET /me/permissions`, which 026 ported, as the Java test does, so it is green and stays so.
 
+**D19 — Three delivery tests and 19 anonymous ones are already green on .NET (Q3, 2026-12-19).** Reading 1: the Q3
+block, the new tests are red for the right reason. Reading 2, **chosen**: `NotificationDeliveryTests`'
+`Should_RecordOneOccurrenceWithItsPayload_*` and `Should_RecordNothing_*`, and `ReviewNotificationTests`'
+`Should_RecordAndDeliverNothing_When_ReviewIsSwitchedOff`, assert only what the producers record. 026 and 028 ported
+those, so they are green and stay so. The 19 route tests of an anonymous `401` are green as D13 says.
+
+**D20 — The delivery fixtures write their channel by SQL (Q3, 2026-12-19).** Reading 1: the Java tests create it
+through `NotificationChannelService`. Reading 2, **chosen**: through the binding every test would stop at `B6` in the
+arrange and the dispatcher would never run, so the recorded red (no delivery row, `LastError` naming `B6`) could not be
+seen. `Harness/NotificationDeliverySeeder` seals the webhook in D5's layout under the host's key. The service's own
+create is covered by `NotificationChannelTests`. The threshold and disabled-channel tests also assert the event is
+`SENT`, so an empty ledger cannot pass while nothing handles it.
+
+**D21 — The route tests include the writes that make no outbound call (Q3, 2026-12-19).** Reading 1: D1 and the Q3
+block, refusals, SQL-seeded reads and deletes. Reading 2, **chosen**: channel create and update, binding create and
+patch, identity connect and rotate, and an issue replay answered from a seeded ledger row also call nothing, and they
+are the only HTTP proof of `201`/`200`/`409`, `Location` and that a write echoes no credential. All pass on Java.
+
 ## Open questions
 
 None.
@@ -563,6 +582,18 @@ Q1's and Q2's .NET filters (unchanged counts). Do not run the unfiltered suite.
   stays in the `DotnetOnly` classes.
 - Ledger: each Java test class → `ported`.
 - **Not in Q3:** making any test green (B3, B6).
+- **As built (2026-12-19):** `tests/Tcms.IntegrationTests/Integration/` holds `TrackerConnectionTests` (26),
+  `TrackerIssueEndpointTests` (15), `NotificationChannelTests` (18), `NotificationDeliveryTests` (8) and
+  `ReviewNotificationTests` (6), one for each Java `@Test`, and the four route classes (95 cases):
+  `TrackerBindingRouteTests`, `TrackerIdentityRouteTests`, `TrackerIssueRouteTests`, `NotificationChannelRouteTests`.
+  `Harness/IntegrationBinding` answers `Gated<T>` and `Written<T>` (`Harness/ServiceAnswers.cs`) over the contract
+  types; `TcmsAppFactory.IntegrationSecretKey` is `Tcms:Integration:SecretKey`, random per factory. Added to the Java's
+  intent: a test-only string member each for `authMethod` and an event type the contract's enums cannot say, a seeded
+  `tracker_issue_creation` row and in-company counts so the RLS arms cannot pass on empty tables. 16 ledger rows are
+  `ported`. D19–D21. Evidence: `dotnet build Tcms.slnx` 0 warnings; `dotnet format --verify-no-changes` exit 0; Java
+  `Passed: 95, Total: 95`; .NET `Failed: 146, Passed: 22, Total: 168`, every failure `501`, `B3` or `B6`;
+  `.Documentation.` unchanged at 302 red and 30 green; 025's filter 173 passed; `check.py` ok. Unverified: every
+  binding member's body, and the 76 route cases past `501`.
 
 ### B2 — Documentation pages, blocks, versions, search, and documents under review
 
@@ -833,71 +864,9 @@ project with the one before it.
 | B6 | `be` | `be-dotnet` | B5 | — | ~145k |
 | G1 | `be` | `be-dotnet` | B6 | — | ~120k |
 
-Landed: B1 (2026-12-19), Q1 (2026-12-19), Q2 (2026-12-19). Every prompt below is live.
+Landed: B1 (2026-12-19), Q1 (2026-12-19), Q2 (2026-12-19), Q3 (2026-12-19). Every prompt below is live.
 
 ---
-
-### Q3 — Tracker connections and issues, notification channels and deliveries (qa-api-dotnet, qa)
-
-````
-Depends on: Q2
-Agent: qa-api-dotnet · Stack: qa
-
-You are `qa-api-dotnet`. Task Q3 of docs/plans/029-dotnet-port-documentation-and-integrations.md: port the
-integration module's service tests, and write the route tests D1 adds for its 19 operations.
-
-Read, in this order:
-1. CLAUDE.md, then docs/agent-context/qa-api-dotnet.md.
-2. The plan: §3 (the events table), §5 (test doubles, settings, bindings), D1, D3, D4, task Q3, Q1's and Q2's As
-   built, and "Close-out — every task". Plan 025 D32 (the binding pattern).
-3. backend-dotnet/tests/Tcms.IntegrationTests/Harness/: OutboxBinding.cs, OutboxFlow.cs, SqlSession.cs,
-   TenancyProbe.cs, TcmsAppFactory.cs.
-4. backend-dotnet/port/endpoint-map.tsv rows for NotificationChannelController, TrackerBindingController,
-   TrackerIdentityController, TrackerIssueController, and those four Java controllers.
-5. The Java, one class at a time: backend/src/test/java/com/tcms/integration/tracker/TrackerConnectionTest,
-   TrackerIssueEndpointTest; integration/NotificationChannelTest, NotificationDeliveryTest,
-   ReviewNotificationTest.
-
-Deliverable:
-- The five classes' intent in tests/Tcms.IntegrationTests/Integration/, DotnetOnly (the Java drives services),
-  reaching the unbuilt services and notifier handlers through Harness/IntegrationBinding, whose members throw
-  NotImplementedException("B3") (tracker) or ("B6") (notifications).
-- Four new BothBackends classes, NotificationChannelRouteTests, TrackerBindingRouteTests,
-  TrackerIdentityRouteTests and TrackerIssueRouteTests (D1), each citing the controller method's file:line. They
-  pass against Java and are red on 501 on .NET.
-- The harness host sets Tcms:Integration:SecretKey (a Base64 32-byte key generated per run).
-
-Build:
-- NotificationDeliveryTest and ReviewNotificationTest drive the real 026 ReviewService and 028 RunStatusService,
-  PlanCreateService and PlanStatusService, and run the real outbox dispatcher; their notifier handlers are bound
-  through IntegrationBinding (B6 binds). Record the expected red: no delivery row, and the outbox row's LastError
-  naming NotImplementedException: B6.
-- The RLS arms (never-set and '' — the V4 trap) port onto SqlSession/TenancyProbe.
-- TrackerIssueEndpointTest's fixture host sets Tcms:Integration:Tracker:Fake=true (D4).
-- Ledger: each Java test class → `ported`.
-
-Traps:
-- Do not register pending notifier handlers in src/: that changes what 027's and 028's dispatcher tests see for
-  RUN_COMPLETED. The binding keeps it inside this plan's fixtures.
-- D1's route tests never need an outbound call. Assert refusals (401 anonymous, 403 without the permission, 404
-  for another company's id, 400 validation), reads and deletes over SQL-seeded rows, and that no response body
-  carries a credential. The Java in compose refuses private destinations (allow-private-hosts false), so no stub
-  is reachable from it; a row whose credential must decrypt is not seeded on Java.
-- A webhook URL is a credential: never print one in an assertion message.
-- Seeds go in Harness/Seed.<Area>.cs (partial `Seed`); an anonymous 401 is green on the .NET stub, so count it apart
-  (plan D13). Harness/Seed.Tracker.cs already holds TrackerBindingAsync and DeleteTrackerBindingAsync (Q2): extend it.
-- The shared .NET host's clock is a fake that nothing advances, so its outbox dispatcher never ticks: a test that
-  needs delivery runs a pass itself (OutboxFlow.DispatchAsync, or OutboxDelivery, D17) or starts its own host.
-
-Gate (own tests): the Q1 gate's commands with `FullyQualifiedName~IntegrationTests.Integration.&TestCategory=BothBackends`
-on java (all pass) and `FullyQualifiedName~IntegrationTests.Integration.` on dotnet (red for the right reason), plus
-`FullyQualifiedName~.Documentation.` on dotnet (Q1's and Q2's, unchanged: 332 = 302 red on 501, 30 green). Do not run the unfiltered suite.
-
-Not in Q3: making any test green (B3, B6).
-
-Commit: `test(dotnet): tracker and notification tests, and integration route tests (029 Q3)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### B2 — Documentation pages, blocks, versions, search, and documents under review (be-dotnet, be)
 
@@ -982,7 +951,8 @@ Read, in this order:
 3. The plan: §3 (ports and events), §4 (B3's signals), §5 (settings, test doubles), D2, D3, D4, D5, D7, task B3,
    D10, D11, B1's, Q1's and Q3's As built, and "Close-out — every task". Plan 026 D4 (secrets) and 026 B8's As built
    (PendingTrackerBindingDirectory).
-4. Q3's tracker tests in tests/Tcms.IntegrationTests/Integration/ and Harness/IntegrationBinding.
+4. Q3's tracker tests in tests/Tcms.IntegrationTests/Integration/ and Harness/IntegrationBinding,
+   ServiceAnswers.cs, TrackerIssueSeeder.cs.
 5. The Java, as you port each: backend/src/main/java/com/tcms/integration/tracker/ (all 39 files),
    integration/SecretCipher, SecretRedaction, SecretHint, IntegrationProperties, OutboundProperties,
    OutboundUrlGuard; the unit tests integration/CredentialProtectionTest, OutboundUrlGuardTest,
@@ -998,6 +968,18 @@ Tcms:Integration:SecretKey required, ValidateOnStart), OutboundUrlGuard (D3), th
 are bound. Tcms.Integration.UnitTests ports the five Java unit tests. Spans integration.tracker.call,
 integration.tracker.issue.create; metrics tcms.integration.tracker.calls, tcms.integration.tracker.cache,
 tcms.integration.outbound.refused (§4's attributes; never an id).
+
+Q3's seam (101 tracker tests: 41 red on B3, the rest on 501 or already green on an anonymous 401):
+- IntegrationBinding's B3 members each open a scope of the host, set the caller's company and call your service.
+  They answer Gated<T> or Written<T>; Written.Served is your view serialized with TcmsJson.Options, InvalidFields the
+  Invalid arm's keys, Created the 201/200 flag. The fake's members (ResetTracker, RegisterIssue, Entitle, BreakHost,
+  TrackerCalls) reach the FakeTrackerAdapter of the host passed in.
+- authMethod reaches your service as a string, as in the Java: ConnectWithAuthMethodAsync sends OAUTH, and the route
+  answers errors.authMethod for it. Do not bind the request body's authMethod to the contract enum.
+- TrackerIssueLookup serves `"issue": null`, the key present (TrackerIssueRouteTests reads it).
+- The route tests use https://192.0.2.10: the guard allows that literal with no name lookup, as the Java does.
+- The harness sets Tcms:Integration:SecretKey (TcmsAppFactory.IntegrationSecretKey) and seals seeded channel secrets
+  as nonce‖ciphertext‖tag (ProviderSecretSealer), which SecretCipher must open for B6.
 
 Traps:
 - OutboundUrlGuard keeps the `// ---- BEGIN MIRRORED SOURCE ----` / `// ---- END MIRRORED SOURCE ----` block
@@ -1175,7 +1157,8 @@ Read, in this order:
 2. The plan: §3 (the events table), §4 (B6's signals), §5 (mail, settings), D2, D3 (the webhook asymmetry), task
    B6, Q3's As built, and "Close-out — every task". Plan 026 §5 (Mail) and 026 B5's As built (where the MailKit
    transport lives).
-3. Q3's notification tests in tests/Tcms.IntegrationTests/Integration/ and Harness/IntegrationBinding.
+3. Q3's notification tests in tests/Tcms.IntegrationTests/Integration/ and Harness/IntegrationBinding,
+   ServiceAnswers.cs, NotificationDeliverySeeder.cs.
 4. The Java, as you port each: backend/src/main/java/com/tcms/integration/ (every file outside tracker/ that B3
    did not port: NotificationChannelService, NotificationDispatchService, NotificationLedger, NotificationTexts,
    ReviewNotices, ReviewSubjects, ReviewVerdicts, NotificationProjects, the six *Notifier classes, the payload
@@ -1192,6 +1175,17 @@ REVIEW_CHANGES_REQUESTED, REVIEW_ENDORSED, RUN_COMPLETED, ITEM_ASSIGNED (AddOutb
 B6 members are bound. Tcms.Integration.UnitTests ports the seven Java unit tests. Span
 integration.notification.deliver; metric tcms.integration.notification.deliveries ({delivery}; channel_kind =
 slack|teams|email, event_type, outcome = sent|failed). Every `integration` ledger row is non-pending.
+
+Q3's seam (67 notification tests):
+- IntegrationBinding's B6 members answer Gated<T> or Written<T> (Served = your view serialized with
+  TcmsJson.Options). CreateChannelWithEventTypeAsync passes an event type as a string: your service takes it as one, as
+  the Java does, and both it and the route answer errors.subscriptions for work.defect_created.
+- IntegrationBinding.AddNotifiers registers a throwing stand-in for the six event types on the delivery fixtures'
+  host. Register your notifiers in AddTcmsIntegration() and EMPTY that method, or both run.
+- The delivery fixtures write channels by SQL (D20), the secret sealed as SecretCipher's layout under the host's key.
+- NotificationDeliveryTests wants `[redacted]` in notification_delivery.error. .NET's connection failure does not
+  quote the URL as Java's client does, so compose the message with the address and pass it through SecretRedaction.
+  outbox.last_error names the channels and neither the URL nor its host.
 
 Traps:
 - A webhook URL is the credential: encrypted at rest (B3's SecretCipher), never in a view, a log line, a delivery

@@ -107,6 +107,14 @@ public sealed class ApiClient : IDisposable
 
     public IssueClient Issues(string token) => new(this, token);
 
+    public NotificationChannelClient NotificationChannels(string token) => new(this, token);
+
+    public TrackerBindingClient TrackerBindings(string token) => new(this, token);
+
+    public TrackerIdentityClient TrackerIdentities(string token) => new(this, token);
+
+    public TrackerIssueClient TrackerIssues(string token) => new(this, token);
+
     /// <summary>Any method on any path, with <paramref name="token"/> (<c>string.Empty</c> for anonymous).</summary>
     public OperationClient Operations(string token) => new(this, token);
 

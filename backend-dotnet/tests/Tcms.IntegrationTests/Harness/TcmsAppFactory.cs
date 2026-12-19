@@ -36,6 +36,13 @@ public sealed class TcmsAppFactory(
     /// </summary>
     public string ProviderSecretKey { get; } = Convert.ToBase64String(System.Security.Cryptography.RandomNumberGenerator.GetBytes(32));
 
+    /// <summary>
+    /// The host's integration secret key, <c>Tcms:Integration:SecretKey</c> (plan 029 D5): base64 of 32 random bytes per
+    /// factory, known to the suite so a fixture can seal a seeded channel's credential in the layout the host reads
+    /// (<see cref="ProviderSecretSealer"/>'s, which is the Java <c>SecretCipher</c>'s).
+    /// </summary>
+    public string IntegrationSecretKey { get; } = Convert.ToBase64String(System.Security.Cryptography.RandomNumberGenerator.GetBytes(32));
+
     private readonly Lock storageGate = new();
     private DirectoryInfo? storage;
 
@@ -91,6 +98,7 @@ public sealed class TcmsAppFactory(
         builder.UseSetting("ConnectionStrings:App", appConnectionString);
         builder.UseSetting("Tcms:Auth:Jwt:Secret", SessionSigningKey);
         builder.UseSetting("Tcms:Auth:ProviderSecretKey", ProviderSecretKey);
+        builder.UseSetting("Tcms:Integration:SecretKey", IntegrationSecretKey);
         builder.UseSetting("Tcms:Auth:Ldap:TrustedCaFile", TestCertificateAuthority.ForThisRun.RootPemPath);
         builder.UseSetting("Tcms:Invitation:BaseUrl", InvitationBaseUrl);
         builder.UseSetting("Storage:Evidence:Root", Path.Combine(StorageDirectory, "evidence"));

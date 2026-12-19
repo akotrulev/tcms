@@ -2481,12 +2481,12 @@ com.tcms.integration.CredentialProtectionTest.Cipher	integration	pending
 com.tcms.integration.CredentialProtectionTest.Hint	integration	pending		
 com.tcms.integration.CredentialProtectionTest.Redaction	integration	pending		
 com.tcms.integration.ItemAssignedPayloadTest	integration	pending		
-com.tcms.integration.NotificationChannelTest	integration	pending		
-com.tcms.integration.NotificationChannelTest.Gate	integration	pending		
-com.tcms.integration.NotificationChannelTest.Credential	integration	pending		
-com.tcms.integration.NotificationChannelTest.Subscriptions	integration	pending		
-com.tcms.integration.NotificationChannelTest.Isolation	integration	pending		
-com.tcms.integration.NotificationDeliveryTest	integration	pending		
+com.tcms.integration.NotificationChannelTest	integration	ported	Tcms.IntegrationTests.Integration.NotificationChannelTests	
+com.tcms.integration.NotificationChannelTest.Gate	integration	ported	Tcms.IntegrationTests.Integration.NotificationChannelTests.Gate	
+com.tcms.integration.NotificationChannelTest.Credential	integration	ported	Tcms.IntegrationTests.Integration.NotificationChannelTests.Credential	
+com.tcms.integration.NotificationChannelTest.Subscriptions	integration	ported	Tcms.IntegrationTests.Integration.NotificationChannelTests.Subscriptions	
+com.tcms.integration.NotificationChannelTest.Isolation	integration	ported	Tcms.IntegrationTests.Integration.NotificationChannelTests.Isolation	
+com.tcms.integration.NotificationDeliveryTest	integration	ported	Tcms.IntegrationTests.Integration.NotificationDeliveryTests	
 com.tcms.integration.NotificationEventTypeTest	integration	pending		
 com.tcms.integration.NotificationRenderingTest	integration	pending		
 com.tcms.integration.NotificationRenderingTest.Model	integration	pending		
@@ -2496,22 +2496,22 @@ com.tcms.integration.NotificationRenderingTest.Email	integration	pending
 com.tcms.integration.NotificationRenderingTest.Threshold	integration	pending		
 com.tcms.integration.OutboundUrlGuardTest	integration	pending		
 com.tcms.integration.OutboundUrlGuardTest.PrivateHostsAllowed	integration	pending		
-com.tcms.integration.ReviewNotificationTest	integration	pending		
+com.tcms.integration.ReviewNotificationTest	integration	ported	Tcms.IntegrationTests.Integration.ReviewNotificationTests	
 com.tcms.integration.ReviewNotifierTest	integration	pending		
 com.tcms.integration.ReviewPayloadTest	integration	pending		
 com.tcms.integration.ReviewRenderingTest	integration	pending		
 com.tcms.integration.RunCompletedPayloadTest	integration	pending		
 com.tcms.integration.tracker.TrackerCacheTest	integration	pending		
-com.tcms.integration.tracker.TrackerConnectionTest	integration	pending		
-com.tcms.integration.tracker.TrackerConnectionTest.Bindings	integration	pending		
-com.tcms.integration.tracker.TrackerConnectionTest.Identities	integration	pending		
-com.tcms.integration.tracker.TrackerConnectionTest.ConnectedMembers	integration	pending		
-com.tcms.integration.tracker.TrackerConnectionTest.Isolation	integration	pending		
+com.tcms.integration.tracker.TrackerConnectionTest	integration	ported	Tcms.IntegrationTests.Integration.TrackerConnectionTests	
+com.tcms.integration.tracker.TrackerConnectionTest.Bindings	integration	ported	Tcms.IntegrationTests.Integration.TrackerConnectionTests.Bindings	
+com.tcms.integration.tracker.TrackerConnectionTest.Identities	integration	ported	Tcms.IntegrationTests.Integration.TrackerConnectionTests.Identities	
+com.tcms.integration.tracker.TrackerConnectionTest.ConnectedMembers	integration	ported	Tcms.IntegrationTests.Integration.TrackerConnectionTests.ConnectedMembers	
+com.tcms.integration.tracker.TrackerConnectionTest.Isolation	integration	ported	Tcms.IntegrationTests.Integration.TrackerConnectionTests.Isolation	
 com.tcms.integration.tracker.TrackerIssueCreatedEventTest	integration	pending		
-com.tcms.integration.tracker.TrackerIssueEndpointTest	integration	pending		
-com.tcms.integration.tracker.TrackerIssueEndpointTest.Availability	integration	pending		
-com.tcms.integration.tracker.TrackerIssueEndpointTest.TheLeak	integration	pending		
-com.tcms.integration.tracker.TrackerIssueEndpointTest.Filing	integration	pending		
+com.tcms.integration.tracker.TrackerIssueEndpointTest	integration	ported	Tcms.IntegrationTests.Integration.TrackerIssueEndpointTests	
+com.tcms.integration.tracker.TrackerIssueEndpointTest.Availability	integration	ported	Tcms.IntegrationTests.Integration.TrackerIssueEndpointTests.Availability	
+com.tcms.integration.tracker.TrackerIssueEndpointTest.TheLeak	integration	ported	Tcms.IntegrationTests.Integration.TrackerIssueEndpointTests.TheLeak	
+com.tcms.integration.tracker.TrackerIssueEndpointTest.Filing	integration	ported	Tcms.IntegrationTests.Integration.TrackerIssueEndpointTests.Filing	
 com.tcms.integration.tracker.TrackerTransportTest	integration	pending		
 com.tcms.integration.tracker.TrackerTransportTest.Jira	integration	pending		
 com.tcms.integration.tracker.TrackerTransportTest.AzureDevOps	integration	pending		

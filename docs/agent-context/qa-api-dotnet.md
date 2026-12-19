@@ -1,15 +1,15 @@
 <!-- orientation-cache v1 -->
 # qa-api-dotnet — orientation cache
 
-**Last verified:** 2026-12-19 (029 Q2)
-**Baseline commit:** `4df39e66` (029 Q1; 029 Q2's work sits uncommitted on top; the queue commits it)
+**Last verified:** 2026-12-19 (029 Q3)
+**Baseline commit:** `325c62ae` (029 Q2; 029 Q3's work sits uncommitted on top; the queue commits it)
 **Fingerprints (sha256, first 12):** `backend-dotnet/global.json` d0f5d4db736c ·
 `backend-dotnet/Directory.Build.props` dcd495929003 · `backend-dotnet/Directory.Packages.props` 89a8e06756e6 (026 B3–B5 and 027 added src packages only; the test lane above is unchanged) ·
 `backend-dotnet/tests/Tcms.IntegrationTests/Tcms.IntegrationTests.csproj` eecdfb6f4d89 (Q5 added the `.feature` copy item)
 
 Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-dotnet-backend-foundation.md`
 (§5, D10, D17, D30–D35, Q1's and Q2's As built) and `docs/plans/implemented/026-dotnet-port-identity-and-access.md` (D12–D17,
-Q1–Q3's As built) and `docs/plans/implemented/027-dotnet-port-test-repository.md` (Q1–Q7's As built, D13–D22) and `docs/plans/implemented/028-dotnet-port-execution.md` (B1's, Q1's–Q5's As built) and `docs/plans/029-dotnet-port-documentation-and-integrations.md` (D9–D18, B1's, Q1's and Q2's As built) outrank it. `backend/` is the Java backend — read it, never edit it.
+Q1–Q3's As built) and `docs/plans/implemented/027-dotnet-port-test-repository.md` (Q1–Q7's As built, D13–D22) and `docs/plans/implemented/028-dotnet-port-execution.md` (B1's, Q1's–Q5's As built) and `docs/plans/029-dotnet-port-documentation-and-integrations.md` (D9–D21, B1's and Q1–Q3's As built) outrank it. `backend/` is the Java backend — read it, never edit it.
 
 ## Version lane
 - `net10.0`, SDK 10.0.405 (`backend-dotnet/global.json`); central package management, warnings are errors,
@@ -93,6 +93,11 @@ Q1–Q3's As built) and `docs/plans/implemented/027-dotnet-port-test-repository.
 - 029 Q2's artifacts and case links: Java `.Documentation.&BothBackends` — 325 (Q1's 161 + 164), all pass on compose in
   ~3 min (the three issue-link delivery tests wait for the outbox). On .NET `.Documentation.`: 332 = 302 red on `501`,
   30 green (29 anonymous 401 + the `/me/permissions` qualifier test, 029 D18). ~8 s.
+- 029 Q3's integration: Java `.IntegrationTests.Integration.&BothBackends` — 95, all pass on compose in ~2 s (no GitHub env).
+  On .NET `.IntegrationTests.Integration.`: 168 = 76 red on `501`, 41 `NotImplementedException: B3`, 29 `B6`, 22 green
+  (19 anonymous 401 + 3 delivery tests that only read what 026/028 record, 029 D19). `&FullyQualifiedName~Tracker`: 101.
+  The delivery reds show `B6` through the outbox row's `last_error` in the assertion message. `ReviewNotificationTests`
+  (6) also joins every `~Review` filter of 026/028.
 - `~Review` is case-insensitive and matches `Preview`: a test name holding it joins that filter (Q2 renamed `Preview_…` → `DryRun_…`).
 - Classify reds from a TRX (`--logger "trx;LogFileName=/tmp/x.trx"`), not the console tail.
 
@@ -270,7 +275,18 @@ Q1–Q3's As built) and `docs/plans/implemented/027-dotnet-port-test-repository.
   `DocumentationProbe` + artifact/attachment counts, `DocLinksAsync`, `MirroredIssuesAsync`; `Api.Artifacts(token)`
   (multipart upload as the SPA sends it), `Api.ExternalLinks(token)`, `Api.IssueLinks(token)`.
 
+- 029 Q3 integration seams: `IntegrationBinding` (every unbuilt tracker/notification service call, `B3`/`B6`;
+  `AddNotifiers(services)` = throwing stand-ins B6 empties) answering `Gated<T>`/`Written<T>` (`ServiceAnswers.cs`);
+  `IntegrationSeeder` → `IntegrationWorld` (banking/payments/umbra, lead/engineer/viewer/outsider),
+  `TrackerIssueSeeder`, `NotificationDeliverySeeder` (own host, channels by SQL, secret sealed under
+  `TcmsAppFactory.IntegrationSecretKey` with `ProviderSecretSealer`'s layout), `NotificationProbe` (ledger rows,
+  redacted outbox state), `Seed.Notification.cs`, `Seed.Tracker.cs` (+ identity, issue-creation rows), `TrackerInputs`,
+  `NotificationInputs`, `IntegrationBodies` (route bodies; `https://192.0.2.10` passes the guard with no DNS);
+  `Api.NotificationChannels/TrackerBindings/TrackerIdentities/TrackerIssues(token)`.
+
 ## Facts the next run needs
+- Compose refuses private destinations, so no stub is reachable from Java: route tests stop before any outbound call,
+  and a row whose credential must decrypt is never seeded there.
 - The shared .NET host's clock is fake and nothing advances it: its outbox dispatcher never ticks, and a row due at the
   database's `now()` is in its future. `OutboxDelivery` runs a pass itself on .NET (029 D17); seed a due row at the
   epoch.
