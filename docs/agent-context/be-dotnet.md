@@ -2,12 +2,12 @@
 # be-dotnet — orientation cache
 
 **Last verified:** 2026-12-19
-**Baseline commit:** `bedd3559` (merge of 029) + 030 B1, Q1–Q3, B2 (`37cc3e4a`), B3 (`fdc8c19a`), B4 (`1e0dcfc6`), B5 (`933b03a3`), B6 (`eeb8feec`), B7 (`f2330e0b`), B8 (`d7859b1c`) B9 (`85d4eca0`) and G1 (`f3a08ff4`; no code change), merged as `c6ae2ca9`, + 031 B1–Q3 (`bb04c626`), B2 (`6bc53613`), B3 (`e1efc752`), B4 (`7d4bf8fd`), B5 (`495945e1`), B6 (`246a0c5c`), B7 (`8dfbec6b`) and G1 (queue-committed after it; no `src/` change), merged as `b026a6d0`, + 032 B1–Q2 (`21d0123f`), B2 (`baeccd45`), B3 (`02bfcdd5`), B4 (`061ac20f`), B5 (`9f018410`) and B6 (queue-committed after it). Plans 025–031 are filed under `docs/plans/implemented/`.
+**Baseline commit:** `bedd3559` (merge of 029) + 030 B1, Q1–Q3, B2 (`37cc3e4a`), B3 (`fdc8c19a`), B4 (`1e0dcfc6`), B5 (`933b03a3`), B6 (`eeb8feec`), B7 (`f2330e0b`), B8 (`d7859b1c`) B9 (`85d4eca0`) and G1 (`f3a08ff4`; no code change), merged as `c6ae2ca9`, + 031 B1–Q3 (`bb04c626`), B2 (`6bc53613`), B3 (`e1efc752`), B4 (`7d4bf8fd`), B5 (`495945e1`), B6 (`246a0c5c`), B7 (`8dfbec6b`) and G1 (queue-committed after it; no `src/` change), merged as `b026a6d0`, + 032 B1–Q2 (`21d0123f`), B2 (`baeccd45`), B3 (`02bfcdd5`), B4 (`061ac20f`), B5 (`9f018410`), B6 (`1e27fb76`) and G1 (queue-committed after it; no `src/` or `tests/` change). Plans 025–032 are filed under `docs/plans/implemented/`.
 **Fingerprints (sha256, first 12):** `backend-dotnet/global.json` d0f5d4db736c ·
 `backend-dotnet/Directory.Build.props` dcd495929003 · `backend-dotnet/Directory.Packages.props` cca94558cdf8
 
 Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-dotnet-backend-foundation.md`
-(§4, D5–D18) outrank it; so do `docs/plans/implemented/026-*.md` to `031-*.md` (their Decisions; 031's `Status:` holds 032's starting facts). `backend/` is the Java backend — not this agent's tree.
+(§4, D5–D18) outrank it; so do `docs/plans/implemented/026-*.md` to `032-*.md` (their Decisions; 032's `Status:` holds 033's starting facts). `backend/` is the Java backend — not this agent's tree.
 
 ## Version lane
 - .NET SDK 10.0.405 pinned, `rollForward: latestFeature` (`backend-dotnet/global.json`); TFM `net10.0`
@@ -559,8 +559,10 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   scaffolding a table means editing it. `scaffold.sh` under zsh: pass tables as separate words (`${=var}`), not one string.
 
 ## Known unknowns
-- `ModuleStructureTests.Should_ReportTheModule_When_ItHasNoDeclaration` is red since 032 B1: its example of an
-  undeclared module is `Tcms.Billing` (plan 032 D11; the user or 032 G1 resolves it).
+- `ModuleStructureTests`' undeclared-module example is `Tcms.Unlisted` (032 D27): a module of that name would redden it.
+- 032 G1 gate facts: coverage base `b026a6d0` (168 hand-written files; 6 unit + 1 integration OpenCover, 90.6%
+  branches). `.Crm.|.Time.|.Staffing.|.Billing.` is 307 on .NET (~8 s) and 272 `BothBackends` on Java. No Java social env
+  needed. Stub table empty (310 of 310); `check.py` 0 pending in every module.
 - The shared integration host's clock is frozen: rows written in one test share `created_at`, so every ordering needs an
   id tie-break or the test is flaky (029 D36). Every `OrderBy…(CreatedAt)` under `src/` had one at B6.
 - **A client string in a response header must be ASCII on Kestrel**, else `500`; `TestServer` does not check, so no integration
@@ -684,6 +686,7 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   `host.Time` a minute at a time and waiting on a real `PeriodicTimer`; `OutboxFlow.CoalesceAsync` records the event.
 
 ## Session log
+- 2026-12-19 · GATE (032 G1) · whole set green; 90.6% branches over 168 files; 0 stubbed; smoke found 8 spans + 4 metrics; no `src/` change; D11 resolved with the user (one test's example name); 134/134 architecture; plan filed.
 - 2026-12-19 · BUILD (032 B6) · invoices and the two billing summaries (7 ops); 0 stubbed; 137 billing unit, 116 `.Billing.` integration, 132 BothBackends on Java; 90.6% branches.
 - 2026-12-19 · BUILD (032 B5) · rate cards, pricing, budgets and burn, expenses (12 ops), the billing boundary rule; 7 stubbed; 96 billing unit, 85 BothBackends on Java; 91.5% branches.
 - 2026-12-19 · BUILD (032 B4) · staffing profiles, skills, absences, capacity, allocations (15 ops); 19 stubbed; 90 `.Staffing.` integration, 81 staffing unit, 81 BothBackends on Java; 92.9% branches.

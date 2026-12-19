@@ -9,16 +9,23 @@ burn, expenses, invoices from draft to issue, and the billing summaries. Every o
 modules own is ported, and with it **the last operation on the `501` stub table**: after this plan the stub count
 is zero.
 
-**Status:** B1, Q1, Q2 and B2 to B6 landed (2026-12-19): the four module projects, their 17 scaffolded tables,
-`TcmsDecimal`, four unit test projects, the acceptance tests proven on Java, and the `crm`, `time`, `staffing` and
-`billing` modules. All 56 operations of §3 are served and no operation is left on the stub table (310 of 310 ported).
-Next: G1, the last task. Unverified: the spans `crm.client.create`, `time.entry.log`, `time.timesheet.decide`,
-`staffing.allocation.write`, `staffing.capacity.read`, `billing.budget.burn`, `billing.invoice.draft` and
-`billing.invoice.issue`, the two `tcms.time.*` metrics, `tcms.staffing.allocation.conflicts` and
-`tcms.billing.invoices.issued` have not been seen in a telemetry stack (G1). **Red on purpose:**
-`ModuleStructureTests.Should_ReportTheModule_When_ItHasNoDeclaration` names `Tcms.Billing` as a module nobody declared
-(D11), so `dotnet test tests/Tcms.ArchitectureTests`, which CI runs on each push, reports 1 failure until the user or
-G1 resolves it. The Java backend at `1564e33d` and its tests are the specification. No task here edits it.
+**Status:** delivered and filed (2026-12-19). The .NET backend answers for the `crm`, `time`, `staffing` and `billing`
+modules (17 tables, `TcmsDecimal`, all 56 operations of §3), so no operation of the contract is left on the stub table.
+G1 ran the whole set green: .NET and Java acceptance runs, every unit and architecture project of this plan, 90.6%
+branches, `check.py --strict` over every module, and every §4 span and metric seen in the local telemetry stack.
+**Unverified:** a lost race on a client-contact write, a client delete or an attach (B2); the column-default mapping of
+D24 outside this plan's modules; CI on the merged branch.
+
+**Plan 033 starts from:** stub count 0 (310 of 310 ported). No `Awaits-*` category attribute is left; `grep` finds two
+doc comments that mention one. `check.py`: 2906 rows, 0 pending, 2220 ported, 354 generated, 107 scaffolded, 225
+dropped (`billing` 84 = 48 ported, 21 generated, 7 scaffolded, 8 dropped; `crm` 26 = 17, 5, 2, 2; `staffing` 58 = 30,
+17, 5, 6; `time` 45 = 27, 12, 3, 3). Seeds for `seed-demo-data` to copy the shapes of, in
+`tests/Tcms.IntegrationTests/Harness/`: `Seed.Crm.cs` (`ClientAsync`, `AttachClientAsync`), `Seed.Time.cs`
+(`TimeIssueFactAsync`), `Seed.Staffing.cs` (`PersonProfileAsync`, `RemovePersonProfileAsync`, `AllocationAsync`),
+`Seed.Billing.cs` (`TimesheetPeriodAsync`, `IssueEntryAsync`, `PeriodWithIssueHoursAsync`, `NonIssueEntryAsync`,
+`ClientContactAsync`). Rounding is `Tcms.Http.TcmsDecimal` (`HalfUp`, `DivideHalfUp`, `FromDouble`). Follow-ups left
+as the Java has them: D16 (2), D17 (2), D20 (4), D24, D25. G1 did not run 026 D47's `ExportTablesTests`, which B2 saw
+red. The Java backend at `1564e33d` and its tests are the specification. No task here edits it.
 
 **Mode:** EXISTING — the Java backend is the behaviour authority (025 §2).
 
@@ -484,6 +491,16 @@ a follow-up for the user or 033.
 **D25 — A draft keeps the currency it was raised in (B6, 2026-12-19).** Left as the Java, and a follow-up for the user
 or 033: a draft is priced from the client's card as it is now and labelled with the currency stored when the draft was
 raised, so changing the card's currency afterwards shows, and issues, the new rates under the old currency.
+
+**D26 — How G1 ran its gate (G1, 2026-12-19).** (1) Reading 1: task G1, `docker compose up` under the `tcms` project.
+Reading 2, **chosen**: `COMPOSE_PROJECT_NAME=tcms-g1`, because `tcms_pgdata` and `tcms_tcmsblobs` are shared with
+every checkout and predate the run; the new project was removed with its volumes, and `.env` with it. (2) Reading 1:
+the six unit projects and the architecture project. Reading 2, **chosen**: also the fixtures this plan edited in the
+`Project`, `Provisioning` and `Repository` unit projects, filtered to those, since they are tests this plan wrote.
+
+**D27 — D11 resolved (G1 with the user, 2026-12-19).** Reading 1: D11, the test stays red. Reading 2, **chosen** by
+the user: `ModuleStructureTests.Should_ReportTheModule_When_ItHasNoDeclaration` names `Tcms.Unlisted`, a module no plan
+creates, in place of `Tcms.Billing`. The assertion is unchanged.
 
 ## Open questions
 
@@ -968,6 +985,21 @@ docker compose -f ../deploy/local/docker-compose.yml down -v
   `TcmsDecimal`, and `check.py`'s per-module counts.
 - **Filing duty:** G1 is the last task (Documentation task: none — see the header). When its prompt block is
   deleted, it files the plan (close-out step 8).
+- **As built (2026-12-19):** the whole set ran once, green but for D11. No `src/` or `tests/` file changed.
+  - `check.py` over all 18 modules `--strict`: `ok (strict)`, 2906 rows, 0 `pending`, 310 of 310 operations mapped.
+    The three `architecture` rows are `ported`. `inventory.py` added no row.
+  - `grep -rn 'Category("Awaits-'` prints two doc comments and no attribute:
+    `Repository/AiProposalEndpointTests.cs:16`, `Identity/ProjectMemberEndpointTests.cs:18`.
+  - Build 0 warnings, 0 errors; `dotnet format --verify-no-changes` clean. `ArchitectureTests` 133 of 134 (D11);
+    `Http.UnitTests` 138, `Server.UnitTests` 66 (`stubbed 0 of 310; ported 310`), `Crm` 29, `Time` 94, `Staffing` 81,
+    `Billing` 137. The plan's edits in other unit projects: `Project` 19, `Provisioning` 1, `Repository` 13 (D26).
+  - `.Crm.|.Time.|.Staffing.|.Billing.` integration: .NET **307 of 307**; Java `BothBackends` **272 of 272** (D26).
+  - Branch coverage **90.6%** (1170 of 1290), lines 97.6%, over the 168 hand-written `.cs` files of
+    `git diff b026a6d0 HEAD -- backend-dotnet/src`, from the integration run and six unit runs merged as OpenCover.
+  - Telemetry smoke `OK`: the eight §4 spans, the four metrics, and 5 Loki lines on an invoice draft-and-issue trace.
+    Module spans carry `outcome` and company, user and project ids only; the metrics' own labels are `subject_type` and
+    `decision`; the four modules write no log line of their own.
+  - D11 resolved with the user (D27): `ArchitectureTests` **134 of 134**, format clean.
 
 ## Close-out — every task
 
@@ -1023,62 +1055,4 @@ What runs together: nothing. Every task shares one solution and one build tree, 
 | B6 | `be` | `be-dotnet` | B5 | — | ~140k |
 | G1 | `be` | `be-dotnet` | B6 | — | ~115k |
 
-Landed: B1, Q1, Q2, B2, B3, B4, B5, B6. Every prompt below is live.
-
----
-
-### G1 — The whole plan, gated once (be-dotnet, be)
-
-````
-Depends on: B6
-Agent: be-dotnet · Stack: be
-
-You are `be-dotnet`. Task G1 of docs/plans/032-dotnet-port-clients-staffing-time-billing.md: run every test this
-plan wrote once, fix what fails, prove the telemetry and the empty stub table, and file the plan.
-
-Read, in this order:
-1. CLAUDE.md, then docs/agent-context/be-dotnet.md.
-2. The plan: Status, §2 (the stub count table), §3, §4, task G1, every task's As built, Decisions from D8 on, and
-   "Close-out — every task".
-3. deploy/local/README.md (the stack and smoke.sh).
-
-Deliverable: every test this plan wrote passes in one run, Awaits-* excepted, and the BothBackends tests pass against
-Java as well; D11's red (ModuleStructureTests' Tcms.Billing fixture) is resolved with the user. Branch coverage ≥ 80% over the plan's hand-written src/
-files. `check.py --module
-api,tenancy,storage,identity,project,auth,provisioning,repository,execution,documentation,integration,tracker,work,reporting,crm,staffing,time,billing
---strict` passes, and the BillingReadsAndNeverWritesTest, StaffingReadsNoTimeEntryTest and TimeWritesNoIssueFactTest
-ledger rows are `ported`. ContractRouteTableTests reports 031's G1 stub count minus 56, which is 0. Whatever
-`grep -rn 'Category("Awaits-' backend-dotnet/tests` prints is named in Status. The telemetry smoke finds every §4
-signal. Status names what is built, what is unverified, and plan 033's starting facts (stub count, any Awaits-* left,
-the Seed.cs methods for clients, time, staffing and billing, TcmsDecimal, check.py's per-module counts).
-
-Gate (this is the last runnable task, so it runs the whole set once more across the plan, in run order):
-  uv run scripts/dotnet-port/inventory.py && uv run scripts/dotnet-port/check.py --module api,tenancy,storage,identity,project,auth,provisioning,repository,execution,documentation,integration,tracker,work,reporting,crm,staffing,time,billing --strict
-  awk -F'\t' '$1 ~ /BillingReadsAndNeverWritesTest|StaffingReadsNoTimeEntryTest|TimeWritesNoIssueFactTest/' backend-dotnet/port/ledger.tsv   (→ ported ×3)
-  grep -rn 'Category("Awaits-' backend-dotnet/tests   (→ expected empty; anything printed goes into Status)
-  cd backend-dotnet && dotnet build Tcms.slnx && dotnet format Tcms.slnx --verify-no-changes
-  one `dotnet test tests/Tcms.<P>` per project: ArchitectureTests Http.UnitTests Server.UnitTests Crm.UnitTests
-    Time.UnitTests Staffing.UnitTests Billing.UnitTests
-  dotnet test tests/Tcms.IntegrationTests --filter "(FullyQualifiedName~.Crm.|FullyQualifiedName~.Time.|FullyQualifiedName~.Staffing.|FullyQualifiedName~.Billing.)&TestCategory!~Awaits"
-  (cd .. && cp -n .env.example .env && docker compose up -d --build) && TCMS_TEST_TARGET=java dotnet test tests/Tcms.IntegrationTests --filter "(FullyQualifiedName~.Crm.|FullyQualifiedName~.Time.|FullyQualifiedName~.Staffing.|FullyQualifiedName~.Billing.)&TestCategory=BothBackends"
-  git diff --name-only --diff-filter=d b026a6d0 HEAD -- backend-dotnet/src
-    → the coverage floor over exactly those files, minus *.g.cs and scaffolded Persistence/ mappings, ≥ 80% branches
-  docker compose -f ../deploy/local/docker-compose.yml up -d
-  OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4317 dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Crm.|FullyQualifiedName~.Time.|FullyQualifiedName~.Staffing.|FullyQualifiedName~.Billing."
-  ../deploy/local/smoke.sh <a trace id from that run> tcms.time.entries.logged tcms.time.timesheets.decided tcms.staffing.allocation.conflicts tcms.billing.invoices.issued
-  docker compose -f ../deploy/local/docker-compose.yml down -v
-  docker compose down (with -v and the .env removed only if this run created them)
-
-Traps:
-- If ContractRouteTableTests is not at 0, name each remaining operation and the plan whose module owns it in Status
-  for 033; never port another plan's module here.
-- The fix loop: reproduce each failure with the narrowest filter, fix it, rerun only what failed, then the whole
-  set once to close. A failure that moves between runs is an isolation defect fixed in the harness, never retried.
-- A Q test you believe wrong stays red as a dated D<n>; resolve it with the user, never by editing it.
-- `dotnet test` takes one project per call (MSB1008). Run no other plan's tests.
-
-Filing duty: G1 is the last task (Documentation task: none). When its prompt block is deleted, it files the plan.
-
-Commit: `chore(dotnet): 032 gated whole (032 G1)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
+Landed: B1, Q1, Q2, B2, B3, B4, B5, B6, G1. No prompt is left.
