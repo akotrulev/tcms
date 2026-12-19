@@ -1,10 +1,11 @@
+using System.Diagnostics;
 using Tcms.Http.Telemetry;
 
 namespace Tcms.Reporting;
 
 /// <summary>
 /// The span and duration every report computation is run under (plan 031 §4). A computation that fails marks its span and
-/// records no duration.
+/// records no duration. A refusal is marked without its exception, whose sentence may quote a parameter value.
 /// </summary>
 internal static class ComputeTrace
 {
@@ -31,6 +32,11 @@ internal static class ComputeTrace
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
+            throw;
+        }
+        catch (ArgumentException refusal) when (ReportRefusal.IsRefusal(refusal))
+        {
+            span?.SetStatus(ActivityStatusCode.Error, "refused");
             throw;
         }
         catch (Exception failure)

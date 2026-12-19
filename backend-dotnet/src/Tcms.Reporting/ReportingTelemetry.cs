@@ -30,6 +30,12 @@ internal static class ReportingTelemetry
     /// <summary>One project's cumulative flow.</summary>
     public const string FlowSpan = "reporting.analytics.flow";
 
+    /// <summary>Accepting one report request.</summary>
+    public const string JobRequestSpan = "reporting.job.request";
+
+    /// <summary>One claimed job: computed, rendered, stored and recorded.</summary>
+    public const string JobRunSpan = "reporting.job.run";
+
     public const string TableTag = "table";
 
     public const string ReportTypeTag = "report_type";
@@ -49,4 +55,12 @@ internal static class ReportingTelemetry
     /// <summary>How long a report's model took to compute, by <c>report_type</c>; computed reports only.</summary>
     public static readonly Histogram<double> ComputeDuration = Module.Meter.CreateHistogram<double>(
         "tcms.reporting.compute.duration", "s", "Time to compute a report's model.");
+
+    /// <summary>Jobs by <c>outcome</c>: <c>accepted</c>, <c>replayed</c>, <c>completed</c>, <c>failed</c>, <c>abandoned</c>.</summary>
+    public static readonly Counter<long> Jobs = Module.Meter.CreateCounter<long>(
+        "tcms.reporting.jobs", "{job}", "Report jobs by what became of them.");
+
+    /// <summary>The size of each stored artifact, by <c>format</c> (<c>md</c>, <c>html</c>, <c>json</c>).</summary>
+    public static readonly Histogram<long> ArtifactSize = Module.Meter.CreateHistogram<long>(
+        "tcms.reporting.artifact.size", "By", "Size of a stored report artifact.");
 }

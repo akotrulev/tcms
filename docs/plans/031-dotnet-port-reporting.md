@@ -8,15 +8,13 @@ through a queued report job. It saves report definitions and serves the three de
 time, cumulative flow). Every one of the 12 operations the module owns is ported, and none is left on the `501`
 stub.
 
-**Status:** B1, Q1–Q3 and B2–B6 landed (2026-12-19). `src/Tcms.Reporting` keeps the fact log and the two rollups (B2),
+**Status:** B1, Q1–Q3 and B2–B7 landed (2026-12-19). `src/Tcms.Reporting` keeps the fact log and the two rollups (B2),
 computes all three report types behind the computation seam (B3, B4), serves saved definitions and the three delivery
-analytics (B5), and renders a report document as HTML, Markdown and JSON behind `ReportRenderers` (B6): 6 of the 12
-operations are ported, 62 of 310 still stubbed. Q1's six classes, `RollupAgreementTests`, Q2's six classes,
-`AnalyticsIsolationTests` and the `ReportEndpointTests` `Definitions` fixture pass on .NET;
-`ReportingReadsAndNeverWritesTests` holds. Next: B7, then G1. Still stubbed: the report job services, with their 6
-operations on `501` (`"B7"`). Built and unverified: the job has not run on its own timer, the dispatcher has not
-delivered to the handler, no committed test reaches `ReportHeaders.OfAsync` and nothing in the host calls the renderers
-(B7's job is the first caller of both), no signal has been seen in the telemetry stack, and the .NET image was not
+analytics (B5), renders HTML, Markdown and JSON behind `ReportRenderers` (B6) and runs report jobs end to end: request,
+per-company worker, poll, model, download and capabilities (B7). All 12 operations are ported, 56 of 310 still stubbed,
+no `reporting` ledger row is `pending`, and every `reporting` integration class outside `Awaits-*` passes on .NET.
+Next: G1. Built and unverified: the `BothBackends` tests have not been re-run against Java since Q1–Q3, the dispatcher
+has not delivered to the results handler, no signal has been seen in the telemetry stack, and the .NET image was not
 rebuilt. 030's facts are applied (D9–D13). The Java backend at `1564e33d` and its tests are the specification. No task
 here edits it.
 
@@ -429,6 +427,20 @@ were given. Reading 2, **chosen**: they copy them, as the Java's `List.copyOf` d
 (5) Reading 1: the Java's JSON bytes. Reading 2, **chosen**: the same values and member names, indented as
 `System.Text.Json` does it (`"a": 1`, where Jackson writes `"a" : 1`); D4 asks for nothing more. (6) Reading 1: the B6
 prompt, "Commit". Reading 2, **chosen**: the queue commits, so B6 ran no `git commit`.
+
+**D24 — Where B7 is built differently from its block or from Java (B7, 2026-12-19).** (1) Reading 1: the Java makes any
+`IllegalArgumentException`'s message the job's `error`. Reading 2, **chosen**: only a sentence written for the requester
+(`ReportRefusal.Because`, used by `ReportParameters` and the computations) is stored; any other `ArgumentException`, a
+library's included, is the unexplained-failure message. (2) Reading 1: B3's `ComputeTrace` puts every exception on
+`reporting.compute`, and the Java logs a refused job's sentence and stack. Reading 2, **chosen**: a refusal may quote a
+parameter value, which §4 keeps out of spans and logs, so the span is marked `refused` with no exception and the log
+names the job id only. (3) Reading 1: the Java claims, completes and fails a job by id, on its one-replica assumption.
+Reading 2, **chosen**: each is an update conditional on the state it moves from, so an overlapping worker cannot claim a
+job twice or overwrite a reaped one; a superseded completion records no artifact rows. There is no lease. (4) Reading 1:
+the Java keys on an empty `Idempotency-Key`. Reading 2, **chosen**: blank is absent, as in the other .NET services.
+(5) Reading 1: the Java lets the unique index refuse the second of two concurrent requests with one key. Reading 2,
+**chosen**: it answers as a replay of the first. (6) Reading 1: the B7 prompt, "Commit". Reading 2, **chosen**: the
+queue commits, so B7 ran no `git commit`.
 
 ## Open questions
 
@@ -888,6 +900,24 @@ tests/Tcms.IntegrationTests --filter "(FullyQualifiedName~.Reporting.|FullyQuali
   gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
   wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
 - **Not in B7:** anything outside `reporting`.
+- **As built (2026-12-19):** the six operations are mapped in `src/Tcms.Reporting/ReportEndpoints.cs:22-27`
+  (`MapReportEndpoints`, `src/Tcms.Server/TcmsApp.cs:171`). `ReportJobService` (`MaxIdempotencyKey = 200`, `:27`; its
+  sentences in `ReportJobRules`), `ReportJobRunner`, `ReportReadService`, and `ReportJobWorker` →
+  `IReportJobPass`/`ReportJobPass` → `CompanyJobScope`, registered under `Tcms:Reporting:Enabled`. Job state moves in
+  `ReportJobRows`. `Pending/` is deleted. `ReportPermissions` gained `Export`. 25 ledger rows left `pending`.
+  `ComputeTrace` (B3's) and `ReportingSwitchTests` (B2's, now expecting both jobs) changed. Differences: D24.
+  Gate: `dotnet build` 0 warnings, format clean; `Reporting.UnitTests` 314/314; `IdempotencyKeyCap` 3/3 (the whole of
+  `Server.UnitTests` 66/66); `ReportEndpoint|ReportJobPipeline` 87/87; `.Reporting.|RollupAgreement` 280/280;
+  `ArchitectureTests` 70/70; `ContractRouteTableTests` "stubbed 56 of 310; ported 254"; `check.py --module reporting
+  --strict` ok (197 rows, 0 pending); 91.2% branches (615/674, OpenCover merged) over the files B2–B7 touched.
+  Checked once by a temporary integration test, then deleted: a host on the real clock completed two companies' jobs on
+  the worker's own timer after 62 s; a 201-character key is `400`; eight concurrent requests with one key, five times
+  over, gave one `202` and seven replays each; an unexplained failure stores the Java's message; a download whose stored
+  format has no renderer is `application/octet-stream`, and one whose bytes are gone is `404`. So no committed test
+  reaches those paths. Built and unverified: a superseded completion (`ReportJobRunner.cs:181-184`) and a failure that
+  cannot be recorded (`:210-213`) have run nowhere; a `\u0000` inside `parameters` was not tried against `jsonb`; an
+  explicit `"parameters": null` is refused as not an object, not compared with Java; no B7 signal has been seen in the
+  telemetry stack; the .NET image was not rebuilt.
 
 ### G1 — The whole plan, gated once
 
@@ -993,94 +1023,9 @@ What runs together: nothing. Every task shares one solution and one build tree, 
 | B7 | `be` | `be-dotnet` | B6 | — | ~140k |
 | G1 | `be` | `be-dotnet` | B7 | — | ~115k |
 
-B1, Q1, Q2, Q3, B2, B3, B4, B5 and B6 have landed (2026-12-19); every prompt below is live.
+B1, Q1, Q2, Q3, B2, B3, B4, B5, B6 and B7 have landed (2026-12-19); every prompt below is live.
 
 ---
-
-### B7 — Report jobs: request, worker, poll, model, download and capabilities (be-dotnet, be)
-
-````
-Depends on: B6
-Agent: be-dotnet · Stack: be
-
-You are `be-dotnet`. Task B7 of docs/plans/031-dotnet-port-reporting.md: the report job end to end — request, the
-per-company worker, poll, model, download and capabilities.
-
-Read, in this order:
-1. CLAUDE.md, then docs/agent-context/be-dotnet.md ("Tenancy B5": CompanyJobScope; src/Tcms.Storage: IReportStore).
-2. .claude/rules/be-dotnet/dotnet-api.md and dotnet-jobs.md.
-3. The plan: §3 (operations, the ports table), §4 (B7's signals), §5, D5, D8, task B7, and "Close-out — every task".
-   Plan 028 D5 (the Idempotency-Key cap).
-4. Q3's ReportEndpointTests, ReportJobPipelineTests and the interfaces Q3 declared; Harness/ReportJobCompletion.cs.
-5. The Java, as you port each: backend/src/main/java/com/tcms/reporting/ReportJobRunner, ReportJobService,
-   ReportReadService, ReportController, ReportJobScheduler, ReportJob, ReportArtifact, ReportJobView, ReportJobStatus,
-   ReportJobRepository, ReportArtifactRepository, ReportDefinitionRepository.
-
-Deliverable: Q3's ReportEndpointTests (every nested fixture) and ReportJobPipelineTests pass on .NET. generateReport,
-getReportCapabilities, listReportJobs, readReportJob, readReportModel, downloadReportArtifact are ported in
-ReportEndpoints and off the stub table. ReportJobService, ReportJobRunner, ReportReadService and ReportJobWorker
-(BackgroundService over CompanyJobScope.ForEachCompanyAsync, first pass 1 min after start, then every 30 s, on
-Tcms:Reporting:Enabled; D5) are ported; the three pending classes are deleted. Artifacts go through IReportStore.
-ReportJobService declares MaxIdempotencyKey = 200. Spans reporting.job.request, reporting.job.run; metrics
-tcms.reporting.jobs ({job}, outcome = accepted|replayed|completed|failed|abandoned), tcms.reporting.artifact.size
-(By, format). Every reporting ledger row is non-pending.
-
-Build:
-- The runner's steps keep the Java's boundaries: reap jobs RUNNING longer than StuckJobTimeout to FAILED with the
-  Java's message; claim the oldest PENDING job in its own transaction; compute in a transaction that first runs the
-  fact refresh synchronously (exact watermark); render and store outside any transaction; complete in a last one,
-  setting artifact_id after the bytes are stored.
-- Every job also stores the JSON model; readReportModel is 404 when there is none, and ReportJob.modelUrl is null in
-  exactly those cases.
-- A replayed Idempotency-Key answers 200 with the first job; a new request answers 202 with a Location that resolves.
-
-Traps:
-- Q3's signatures (its As built): IReportJobService.RequestAsync, IReportJobRunner.RunPendingJobsAsync and
-  IReportReadService.PollAsync are called with the company set and no open transaction, so each opens its own.
-  `parameters` is the raw JSON text; a non-object is Invalid on "parameters". The tests want outcomes
-  (ReportJobRequest, ReportRead<T>), not exceptions, and a runner call with no company to throw
-  CompanyContextMissingException.
-- B2's IExecutionFactRefresh joins the transaction you have open (D20(2)), so the compute transaction just calls it; its
-  counter is recorded when you commit. It requires a company. Coverage that merges two runs needs OpenCover (D20(4)).
-- B3 ported what the job composes: ReportTypes.Refusal(type) at request time; ReportParameters.Parse and the internal
-  Merge(definition, request) for the stored text; ReportComputations.Require(job.Type); ReportHeaders.OfAsync(job,
-  parameters, generatedAt, watermark, ct), called in the company's scope. No committed test reaches OfAsync yet.
-- A parameter refusal (ReportParameters' sentences) is the job's error; anything else is the Java's unexplained-failure
-  message, never the exception text.
-- Gate through B5's ProjectScope (D10): GateAsync(userId, projectId, permission, ct). report:export to request and to
-  download, report:view for the other reads; add the export key beside ReportPermissions.View. A saved definition is
-  read for regeneration by id, project and owner (ReportDefinitionService has no find-one method yet).
-  ReportingServices.Build() (unit tests) already substitutes IProjectAccess and IPeopleDirectory and needs one for
-  IReportStore and every other foundation port.
-- PDF, CSV and XLSX are a 400 at request time naming the renderer as not installed; capabilities lists what
-  ReportRenderers holds, not the enum (D4). The sentences are ReportJobService.java's `refusalFor` and the two above
-  it; their list is ReportRenderers.Supported, which includes JSON, and Java accepts a JSON request (one artifact, both
-  job columns point at it). The requested format matches a ReportFormat name ignoring case (`parseFormat`); not
-  Enum.TryParse, which also accepts "1".
-- B6 ported the renderers (D23). Render through ReportRenderers.Render(format, document), which emits
-  reporting.render; do not call a renderer's Render directly. The document is new ReportDocument(header, model).
-  The stored key's extension is Require(format).FileExtension. A download takes ContentType and FileExtension from
-  Find(format), with the Java's fallbacks (ReportReadService.java:326-337) when it is null. ReportFormat.ToString()
-  is the stored text. Capabilities is ReportCapabilitiesView.Of(renderers.Supported, computations.Supported), already
-  the contract's ReportCapabilities.
-- IdempotencyKeyCapTests (028 D5) requires a MaxIdempotencyKey declaration in every src file that reads the header.
-- The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the
-  gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
-  wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
-
-Gate (own tests): from backend-dotnet/, `dotnet build Tcms.slnx`, `dotnet format Tcms.slnx --verify-no-changes`,
-`dotnet test tests/Tcms.Reporting.UnitTests`, `dotnet test tests/Tcms.Server.UnitTests --filter
-"FullyQualifiedName~IdempotencyKeyCap"`, `dotnet test tests/Tcms.IntegrationTests --filter
-"(FullyQualifiedName~ReportEndpoint|FullyQualifiedName~ReportJobPipeline)&TestCategory!~Awaits"` (green), `dotnet test
-tests/Tcms.IntegrationTests --filter "(FullyQualifiedName~.Reporting.|FullyQualifiedName~RollupAgreement)&TestCategory!~Awaits"`
-(every reporting class green), the coverage floor over the files B2–B7 touched, from the repo root `uv run
-scripts/dotnet-port/check.py --module reporting --strict`. Do not run the unfiltered suite.
-
-Not in B7: anything outside reporting.
-
-Commit: `feat(dotnet): report jobs, worker, downloads and capabilities (031 B7)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### G1 — The whole plan, gated once (be-dotnet, be)
 

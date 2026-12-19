@@ -44,7 +44,7 @@ internal sealed partial class RunSummaryReport(
         var companyId = company.CompanyId ?? throw new CompanyContextMissingException();
         var runId = parameters.RequireUuid("runId");
         var run = await source.FindRunAsync(projectId, runId, cancellationToken)
-            ?? throw new ArgumentException("This project has no run with that id");
+            ?? throw ReportRefusal.Because("This project has no run with that id");
 
         var quarantined = await source.QuarantinedCasesAsync(projectId, cancellationToken);
         var totals = await TotalsAsync(projectId, runId, [.. quarantined.Select(entry => entry.CaseId)], cancellationToken);

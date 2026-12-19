@@ -34,12 +34,12 @@ public sealed partial class ReportParameters
         }
         catch (JsonException failure)
         {
-            throw new ArgumentException("Report parameters are not valid JSON", failure);
+            throw ReportRefusal.Because("Report parameters are not valid JSON", failure);
         }
 
         if (root.ValueKind != JsonValueKind.Object)
         {
-            throw new ArgumentException($"Report parameters must be a JSON object, not {TypeName(root.ValueKind)}");
+            throw ReportRefusal.Because($"Report parameters must be a JSON object, not {TypeName(root.ValueKind)}");
         }
 
         var values = new OrderedDictionary<string, JsonElement>(StringComparer.Ordinal);
@@ -74,12 +74,12 @@ public sealed partial class ReportParameters
     {
         if (!values.TryGetValue(name, out var value) || value.ValueKind != JsonValueKind.String)
         {
-            throw new ArgumentException($"This report needs a '{name}' parameter");
+            throw ReportRefusal.Because($"This report needs a '{name}' parameter");
         }
 
         return Guid.TryParseExact(value.GetString(), "D", out var id)
             ? id
-            : throw new ArgumentException($"'{name}' is not a valid id");
+            : throw ReportRefusal.Because($"'{name}' is not a valid id");
     }
 
     /// <summary>Every parameter that was sent, unfiltered and unrenamed: the header's selection block.</summary>
@@ -101,7 +101,7 @@ public sealed partial class ReportParameters
     [
         .. TextList(name).Select(value => Guid.TryParseExact(value, "D", out var id)
             ? id
-            : throw new ArgumentException($"'{name}' contains something that is not a valid id: {value}")),
+            : throw ReportRefusal.Because($"'{name}' contains something that is not a valid id: {value}")),
     ];
 
     /// <summary>An optional list of strings, trimmed; blank and null elements are dropped.</summary>
@@ -120,7 +120,7 @@ public sealed partial class ReportParameters
 
         if (value.ValueKind != JsonValueKind.Array)
         {
-            throw new ArgumentException($"'{name}' must be a list");
+            throw ReportRefusal.Because($"'{name}' must be a list");
         }
 
         var texts = new List<string>();
@@ -128,7 +128,7 @@ public sealed partial class ReportParameters
         {
             if (element.ValueKind != JsonValueKind.String)
             {
-                throw new ArgumentException($"'{name}' must be a list of text values");
+                throw ReportRefusal.Because($"'{name}' must be a list of text values");
             }
 
             var text = element.GetString()!;
@@ -156,7 +156,7 @@ public sealed partial class ReportParameters
         return InstantShape().IsMatch(text)
             && DateTimeOffset.TryParse(text, CultureInfo.InvariantCulture, DateTimeStyles.None, out var instant)
                 ? instant.ToUniversalTime()
-                : throw new ArgumentException($"'{name}' must be an ISO-8601 instant such as 2026-08-01T00:00:00Z");
+                : throw ReportRefusal.Because($"'{name}' must be an ISO-8601 instant such as 2026-08-01T00:00:00Z");
     }
 
     private static string TextOf(JsonElement value) => value.ValueKind switch

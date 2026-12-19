@@ -37,6 +37,7 @@ public sealed class ReportComputeSpanTests
             Assert.That(span.OperationName, Is.EqualTo("reporting.compute"));
             Assert.That(span.Status, Is.EqualTo(ActivityStatusCode.Error));
             Assert.That(span.GetTagItem("report_type"), Is.EqualTo(type));
+            Assert.That(span.Events, Is.Empty, "a refusal's sentence may quote a parameter value");
         });
     }
 }

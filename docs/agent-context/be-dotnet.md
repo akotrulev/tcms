@@ -2,7 +2,7 @@
 # be-dotnet — orientation cache
 
 **Last verified:** 2026-12-19
-**Baseline commit:** `bedd3559` (merge of 029) + 030 B1, Q1–Q3, B2 (`37cc3e4a`), B3 (`fdc8c19a`), B4 (`1e0dcfc6`), B5 (`933b03a3`), B6 (`eeb8feec`), B7 (`f2330e0b`), B8 (`d7859b1c`) B9 (`85d4eca0`) and G1 (`f3a08ff4`; no code change), merged as `c6ae2ca9`, + 031 B1–Q3 (`bb04c626`), B2 (`6bc53613`), B3 (`e1efc752`), B4 (`7d4bf8fd`), B5 (`495945e1`) and B6 (queue-committed after it). Plans 025–030 are filed under `docs/plans/implemented/`.
+**Baseline commit:** `bedd3559` (merge of 029) + 030 B1, Q1–Q3, B2 (`37cc3e4a`), B3 (`fdc8c19a`), B4 (`1e0dcfc6`), B5 (`933b03a3`), B6 (`eeb8feec`), B7 (`f2330e0b`), B8 (`d7859b1c`) B9 (`85d4eca0`) and G1 (`f3a08ff4`; no code change), merged as `c6ae2ca9`, + 031 B1–Q3 (`bb04c626`), B2 (`6bc53613`), B3 (`e1efc752`), B4 (`7d4bf8fd`), B5 (`495945e1`), B6 (`246a0c5c`) and B7 (queue-committed after it). Plans 025–030 are filed under `docs/plans/implemented/`.
 **Fingerprints (sha256, first 12):** `backend-dotnet/global.json` d0f5d4db736c ·
 `backend-dotnet/Directory.Build.props` dcd495929003 · `backend-dotnet/Directory.Packages.props` cca94558cdf8
 
@@ -400,12 +400,12 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   but written under the card's `sourceType` by the SPA (030 D32). `WorkServices.Build()` substitutes `IProjectAccess`,
   `IPeopleDirectory`, `ITeamDirectory`.
 - Plan 031 B1: `src/Tcms.Reporting` (→ Http, Tenancy, Storage, Identity, Project; not a leaf), `AddTcmsReporting()` (031 D9)
-  in `TcmsApp` after `AddTcmsWork`; not in `ProvisioningVerb`. `ReportArtifact`, `ReportDefinition`, `ReportJob`, no behaviour
-  yet; `jsonb`, `format` and `status` are `string`, `timestamptz` is `DateTime`, no concurrency token. Unit tests:
+  in `TcmsApp` after `AddTcmsWork`; not in `ProvisioningVerb`. `ReportArtifact`, `ReportDefinition`, `ReportJob` (behaviour in
+  `Persistence/*.Behaviour.cs`); `jsonb`, `format` and `status` are `string`, `timestamptz` is `DateTime`, no concurrency token. Unit tests:
   `ReportingServices.Build()` (tenancy + reporting). `execution_fact`, `suite_run_summary`, `plan_snapshot` stay unmapped
   (031 D3). Gate shape: 031 D10 (own `ProjectScope`, B5 creates it).
 - Plan 031 B2: `AddTcmsReporting(IConfiguration? = null)` (`Tcms:Reporting:Enabled` read at registration; off = no
-  `ExecutionFactJob`, no `execution.results_changed` handler). Internal `ExecutionSource` (partial: reads incl.
+  `ExecutionFactJob` or `ReportJobWorker`, no `execution.results_changed` handler). Internal `ExecutionSource` (partial: reads incl.
   `FindRunAsync`, `.Facts.cs`, `.Rollups.cs`) and `DocumentationSource` (`BlocksAsync`, `VerifyingCasesByBlockAsync`) are
   registered as themselves and as `IExecutionSource`/`IDocumentationSource`. `ExecutionFactRefreshService` /
   `RollupRefreshService` open or join a transaction (`WriteTransaction`) and count after commit (`AfterCommit`).
@@ -416,7 +416,8 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   inside `ComputeTrace.RunAsync` (span `reporting.compute`, `tcms.reporting.compute.duration`). `ReportComputations`
   (registry), `ReportTypes.Refusal` (the one unknown-type sentence), `ReportParameters.Parse`/`Merge`, `ReportHeaders`,
   `ReportFigures.Count`/`Share`. `AggregateExecutionReport.Queries.cs` is the raw-SQL pattern (`SqlQueryRaw`, fresh
-  `NpgsqlParameter`s per command, quoted aliases). Bad parameters are `ArgumentException`.
+  `NpgsqlParameter`s per command, quoted aliases). Bad parameters are `ReportRefusal.Because(sentence)`: an
+  `ArgumentException` whose sentence a failed job may show; any other exception's text never leaves the server (031 D24).
 - Plan 031 B4: `RunSummaryReport` (partial; `SqlQuery<T>($"…")` statements), `CoverageMatrixReport` over the pure
   `CoverageMatrix` (spine, ladder, sections; unit-tested without a database). Shared by reports and headers:
   `ReportProjects.ProjectLabelAsync`, `CaseLabel.Display`, `ReportFigures.Count`/`Share`/`Plural`/`Duration`/`KindOrder`.
@@ -431,6 +432,10 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
 - Plan 031 B6: `ReportRenderers` (singleton) over `IReportRenderer` (HTML, Markdown, JSON): call `Render(format, document)`
   (span `reporting.render`), `Require`/`Find` for content type and extension. `ReportDocument(header, model)`;
   `ReportCapabilitiesView.Of` answers the contract record. Report lists are copied on construction.
+- Plan 031 B7: the job pipeline. `ReportJobService` (`ReportJobRules` = the refusal sentences), `ReportReadService`,
+  `ReportEndpoints`, and `ReportJobWorker` → `IReportJobPass` → `CompanyJobScope` → `IReportJobRunner` (1 min, then every
+  30 s). Job state moves only by conditional `ExecuteUpdate` (`ReportJobRows`). Unit `ReportingServices` also substitutes
+  `IReportStore`.
 - A Java-parity check for pure code: `javac` the Java sources plus a `main` into a temp dir (Spring/Jackson jars from
   `~/.gradle/caches`), render the same input on both sides, `cmp` (031 B6).
 - `tools/Tcms.ContractGen` (console); `tools/Tcms.Scaffold` + `tools/scaffold.sh` (B4, below); tests: `Tcms.ContractGen.Tests`, `Tcms.ArchitectureTests`,
@@ -576,6 +581,10 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
 - A whole integration run red in `OneTimeSetUp` with `ResourceReaperException: Initialization has been cancelled` (every test
   ~1 min) is Testcontainers' cleanup container failing to start, not the code: the same command passed on the next run (028 B5).
 
+- The integration host's clock never fires a timer: to watch a scheduled worker run, build
+  `new TcmsAppFactory(connection, b => b.UseSetting("Tcms:Reporting:Enabled", "true"), productionClock: true)` in a
+  temporary test (about 60 s for the first pass, 031 B7).
+
 - Nullable analysis reads `Assert.That(x.Equals((T?)null), …)` as a null test of `x`: a later `x.Member` in the lambda is CS8602.
 
 - A warm rollup has no committed test until 031: to check `RollupFacts`, temporarily bind `Harness/ReportingRollupBinding` to
@@ -612,6 +621,7 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   `PeriodicTimer` waits because `Task.Delay` is banned) produces all three (030 D33).
 
 ## Session log
+- 2026-12-19 · BUILD (031 B7) · report jobs, worker, downloads and capabilities (6 ops); 56 stubbed; 87 + 280 integration, 314 reporting unit, 70 architecture, 66 server unit; 91.2% branches.
 - 2026-12-19 · BUILD (031 B6) · HTML, Markdown and JSON renderers, registry, capabilities; 270 reporting unit, 209 integration, 70 architecture, 66 server unit; 90.6% branches.
 - 2026-12-19 · BUILD (031 B5) · saved definitions and delivery analytics (6 ops), the tracker-table rule; 62 stubbed; 25 + 184 integration, 180 reporting unit, 70 architecture, 66 server unit; 89.6% branches.
 - 2026-12-19 · BUILD (031 B4) · run summary and coverage matrix reports; 184 integration, 133 reporting unit, 52 architecture, 66 server unit; 89.0% branches.

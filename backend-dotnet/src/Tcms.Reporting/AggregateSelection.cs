@@ -36,7 +36,7 @@ internal sealed record AggregateSelection(
         var to = parameters.OptionalInstant("to");
         if (to < from)
         {
-            throw new ArgumentException("'to' is before 'from', so the range covers nothing");
+            throw ReportRefusal.Because("'to' is before 'from', so the range covers nothing");
         }
 
         return new AggregateSelection(
@@ -171,7 +171,7 @@ internal sealed record AggregateSelection(
             }
         }
 
-        throw new ArgumentException(
+        throw ReportRefusal.Because(
             $"'{requested}' is not an aggregation policy. Use one of: {string.Join(", ", Enum.GetNames<AggregationPolicy>())}");
     }
 

@@ -40,7 +40,7 @@ internal sealed class CoverageMatrixReport(
     {
         var pageId = parameters.RequireUuid("docPageId");
         var page = await documents.FindPageAsync(projectId, pageId, cancellationToken)
-            ?? throw new ArgumentException("This project has no documentation page with that id");
+            ?? throw ReportRefusal.Because("This project has no documentation page with that id");
 
         var blocks = await documents.BlocksAsync(pageId, cancellationToken);
         var verifying = await documents.VerifyingCasesByBlockAsync(pageId, cancellationToken);

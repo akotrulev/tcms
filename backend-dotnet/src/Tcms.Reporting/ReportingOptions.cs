@@ -10,10 +10,10 @@ public sealed class ReportingOptions
 {
     public const string SectionName = "Tcms:Reporting";
 
-    /// <summary>The key the scheduled job and the results handler are registered under: off, neither exists.</summary>
+    /// <summary>The key the two scheduled jobs and the results handler are registered under: off, none of them exists.</summary>
     public const string EnabledKey = SectionName + ":Enabled";
 
-    /// <summary>Whether the fact log refreshes on a schedule and on results. On by default, as the Java's <c>matchIfMissing</c>.</summary>
+    /// <summary>Whether the fact log refreshes and the report jobs run by themselves. On by default, as the Java's <c>matchIfMissing</c>.</summary>
     public bool Enabled { get; set; } = true;
 
     /// <summary>How many of a case's newest recorded results must all be failures before <c>FAILING_REPEATEDLY</c> is raised.</summary>

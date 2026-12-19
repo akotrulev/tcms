@@ -3,7 +3,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 using Tcms.Reporting.Analytics;
-using Tcms.Reporting.Pending;
 using Tcms.Tenancy;
 
 namespace Tcms.Reporting;
@@ -13,11 +12,11 @@ public static class ReportingServiceCollectionExtensions
     /// <summary>
     /// Adds the Java <c>reporting</c> module: its three mappings on <c>TcmsDbContext</c>'s model, the fact-log and rollup
     /// services with their scheduled job and results handler, the three report computations, their registry and header, the
-    /// three renderers and their registry, the saved definitions, the delivery analytics, and the report job services,
-    /// <c>Pending*</c> until plan 031 B7.
+    /// three renderers and their registry, the saved definitions, the delivery analytics, and the report jobs with their
+    /// request, worker and reads.
     /// </summary>
     /// <param name="services">The host's services.</param>
-    /// <param name="configuration">Read here for <c>Tcms:Reporting:Enabled</c> alone: off, neither the job nor the handler exists.</param>
+    /// <param name="configuration">Read here for <c>Tcms:Reporting:Enabled</c> alone: off, no job and no handler exists.</param>
     public static IServiceCollection AddTcmsReporting(this IServiceCollection services, IConfiguration? configuration = null)
     {
         services.RegisterModule(typeof(ReportingServiceCollectionExtensions).Assembly);
@@ -54,13 +53,16 @@ public static class ReportingServiceCollectionExtensions
         services.TryAddScoped<BurnUpService>();
         services.TryAddScoped<CycleTimeService>();
         services.TryAddScoped<FlowService>();
-        services.TryAddScoped<IReportJobService, PendingReportJobService>();
-        services.TryAddScoped<IReportJobRunner, PendingReportJobRunner>();
-        services.TryAddScoped<IReportReadService, PendingReportReadService>();
+        services.TryAddScoped<IReportJobService, ReportJobService>();
+        services.TryAddScoped<IReportJobRunner, ReportJobRunner>();
+        services.TryAddScoped<ReportReadService>();
+        services.TryAddScoped<IReportReadService>(provider => provider.GetRequiredService<ReportReadService>());
         if (configuration?.GetValue(ReportingOptions.EnabledKey, true) ?? true)
         {
             services.TryAddSingleton<IExecutionFactPass, ExecutionFactPass>();
             services.AddHostedService<ExecutionFactJob>();
+            services.TryAddSingleton<IReportJobPass, ReportJobPass>();
+            services.AddHostedService<ReportJobWorker>();
             services.AddOutboxHandler<ResultsChanged, FactRefreshOnResultsChanged>(OutboxEvents.ResultsChanged);
         }
 

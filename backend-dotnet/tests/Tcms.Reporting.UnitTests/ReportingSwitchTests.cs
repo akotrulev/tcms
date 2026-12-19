@@ -4,30 +4,30 @@ using Tcms.Tenancy;
 
 namespace Tcms.Reporting.UnitTests;
 
-/// <summary><c>Tcms:Reporting:Enabled</c> switches the scheduled job and the results handler together (plan 031 D5).</summary>
+/// <summary><c>Tcms:Reporting:Enabled</c> switches both scheduled jobs and the results handler together (plan 031 D5).</summary>
 [TestFixture]
 public sealed class ReportingSwitchTests
 {
     [Test]
-    public void Should_RegisterTheJobAndTheHandler_When_NothingSwitchesThemOff()
+    public void Should_RegisterTheJobsAndTheHandler_When_NothingSwitchesThemOff()
     {
         var services = ReportingServices.Services();
 
         Assert.Multiple(() =>
         {
-            Assert.That(Jobs(services), Is.EqualTo(new[] { typeof(ExecutionFactJob) }));
+            Assert.That(Jobs(services), Is.EqualTo(new[] { typeof(ExecutionFactJob), typeof(ReportJobWorker) }));
             Assert.That(Handlers(services), Is.EqualTo(new[] { (OutboxEvents.ResultsChanged, typeof(FactRefreshOnResultsChanged)) }));
         });
     }
 
     [Test]
-    public void Should_RegisterTheJob_When_NoConfigurationIsPassed()
+    public void Should_RegisterTheJobs_When_NoConfigurationIsPassed()
     {
         var services = new ServiceCollection();
 
         services.AddTcmsReporting();
 
-        Assert.That(Jobs(services), Is.EqualTo(new[] { typeof(ExecutionFactJob) }));
+        Assert.That(Jobs(services), Is.EqualTo(new[] { typeof(ExecutionFactJob), typeof(ReportJobWorker) }));
     }
 
     [Test]

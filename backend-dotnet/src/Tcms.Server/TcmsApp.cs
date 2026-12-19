@@ -168,6 +168,7 @@ public static class TcmsApp
             .MapAnnotationEndpoints()
             .MapReportDefinitionEndpoints()
             .MapAnalyticsEndpoints()
+            .MapReportEndpoints()
             .MapContractStubs(await ContractDocument.LoadEmbeddedAsync(cancellationToken));
         return app;
     }
