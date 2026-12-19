@@ -9,14 +9,14 @@ burn, expenses, invoices from draft to issue, and the billing summaries. Every o
 modules own is ported, and with it **the last operation on the `501` stub table**: after this plan the stub count
 is zero.
 
-**Status:** B1, Q1 and Q2 landed (2026-12-19): the four module projects, their 17 scaffolded tables, `TcmsDecimal`,
-four unit test projects, and 132 acceptance tests (71 `crm`/`time`/`staffing`, 61 `billing`) that pass on Java and are
-red on `501` on .NET. Every acceptance test of this plan now exists. Next: B2, then every task one after another.
-Nothing serves an operation yet. **One test is red on purpose** (beyond the acceptance tests waiting for their `B`
-tasks): `ModuleStructureTests.Should_ReportTheModule_When_ItHasNoDeclaration` names `Tcms.Billing` as a module
-nobody declared (D11), so `dotnet test tests/Tcms.ArchitectureTests`, which CI runs on each push, reports 1 failure
-until the user or G1 resolves it. The Java backend at `1564e33d` and its tests are the specification. No task here
-edits it.
+**Status:** B1, Q1, Q2 and B2 landed (2026-12-19): the four module projects, their 17 scaffolded tables,
+`TcmsDecimal`, four unit test projects, 132 acceptance tests proven on Java, and the `crm` module: its 10 operations
+are served, `IClientDirectory` is real, and 46 operations are left on the stub table. Next: B3, then every task one
+after another. Unverified: the `crm.client.create` span has not been seen in a telemetry stack (G1). **Red on
+purpose**, beyond the acceptance tests waiting for their `B` tasks:
+`ModuleStructureTests.Should_ReportTheModule_When_ItHasNoDeclaration` names `Tcms.Billing` as a module nobody declared
+(D11), so `dotnet test tests/Tcms.ArchitectureTests`, which CI runs on each push, reports 1 failure until the user or
+G1 resolves it. The Java backend at `1564e33d` and its tests are the specification. No task here edits it.
 
 **Mode:** EXISTING — the Java backend is the behaviour authority (025 §2).
 
@@ -401,6 +401,20 @@ block: never a hand list): the refused operations are read from the contract's `
 D4's year. `ClientBillingSummaryTest` works in `LocalDate.now()`'s month, ported as the target's clock. (5) The Test
 Engineer's permission case also calls `GET /billing/summary`, so it cannot pass on the stub (D13's rule).
 
+**D15 — A company-scope route is gated in its service with the Java's sentence, not by `RequirePermission` (B2,
+2026-12-19).** Reading 1: §5 and D10 (3), `RequirePermission("<key>")` on the routes with no `{projectId}`; its 403
+reads "This needs the client:read permission in this company, which you do not hold." and carries `permission` and
+`scope`. Reading 2, **chosen**: `ClientService` asks `IProjectAccess.CanDoInCompanyAsync` and answers the Java
+controller's own sentence with neither member, because the Java is the behaviour authority, and every module ported so
+far gates this way (nothing under `src/` calls `RequirePermission`). The same evaluator answers both.
+
+**D16 — A lost `lock_version` race is a 409; a duplicate client name stays the Java's 500 (B2, 2026-12-19).** (1)
+Reading 1: the Java `crm` controllers handle no optimistic-lock failure, so a lost race is a 500. Reading 2,
+**chosen**: §5, 409. `ClientQueries.TrySaveAsync` → `CrmOutcome.Stale` → `ProblemResults.Stale`. (2) Reading 1: a second
+client of the same name breaks `uq_client_name` and answers 500 on both backends, where the be-dotnet rules ask for a
+409 by constraint name. Reading 2, **chosen**: left as the Java answers it, since the contract declares no 409 on
+`POST` or `PUT /clients`. A follow-up for the user or 033, to be fixed with the contract.
+
 ## Open questions
 
 None.
@@ -601,6 +615,30 @@ tests/Tcms.ArchitectureTests` (the one D11 red), `dotnet test tests/Tcms.Integra
   gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
   wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
 - **Not in B2:** a client's billing (B6).
+- **As built (2026-12-19):**
+  - `src/Tcms.Crm`: `ClientEndpoints` (8 routes) and `ProjectClientEndpoints` (2), over `ClientService`,
+    `ProjectClientService` and an own `ProjectScope`; `CrmClientDirectory`; `CrmOutcome<T>` mapped once by
+    `CrmResults`; `Client`/`ClientContact.Behaviour.cs`. Span `crm.client.create` (company id, user id, outcome). No
+    log, metric, configuration key or migration.
+  - `src/Tcms.Project`: `IClientDirectory` gained `ActiveClientsAsync` (`ClientRef`) and `ContactsOfAsync` (the
+    contract's `ClientContact`, by name). New public port `IProjectViews.ViewOfChangedAsync`, answered by
+    `ProjectService`, renders the project after an attach. `Project.MoveToClient` takes a `lock_version` only on a
+    change. `PendingClientDirectory` and the empty `Pending/` folder are gone.
+  - `ProvisioningVerb` calls `AddTcmsCrm()`; the Project, Repository and Provisioning unit hosts substitute
+    `IClientDirectory`; `Should_NamePlan032_When_TheClientDirectoryIsAsked` went with the class.
+  - Own tests: `Crm/ClientWriteTests` (10, `BothBackends`: contact update and delete, list filters, replacement,
+    404s), `Crm/ClientDirectoryTests` (4) and `Crm/ClientStaleWriteTests` (1, both `DotnetOnly`), 29 in
+    `Tcms.Crm.UnitTests`, one in `ProjectBehaviourTests`. `Tcms.Crm` shows its internals to `IntegrationTests`.
+  - Gate: build 0 warnings, 0 errors; `dotnet format --verify-no-changes` exit 0; `Crm` 29 and `Project` 170 unit;
+    `ArchitectureTests` 84 of 85 (D11); `~.Crm.` 30 of 31, the red being
+    `Should_ServeBillingOnItsOwnPathAlone_…` on `501` (B6); `check.py --module crm --strict` ok, 0 `pending`;
+    coverage over the 25 files touched 98.3% of lines, 90% of branches (153/170).
+  - Beyond the gate: `Repository` 696, `Provisioning` 98, `Server` 66 unit (`stubbed 46 of 310`);
+    `~.Crm.|~.Project.|~.Provisioning.` 341 of 343, the other red being 026 D47's `ExportTablesTests`. On Java,
+    `~.Crm.&TestCategory=BothBackends` **26 passed** (16 from Q1, 10 new); the stack was taken down without `-v`
+    (the volumes are shared), `.env` removed.
+  - Not driven by a test: a lost race on a contact write, a delete or an attach (only the client update's).
+    `ActiveClientsAsync` and `ContactsOfAsync` have no HTTP caller until B5 and B6.
 
 ### B3 — Timesheets, time entries, approval and the rollups
 
@@ -846,67 +884,9 @@ What runs together: nothing. Every task shares one solution and one build tree, 
 | B6 | `be` | `be-dotnet` | B5 | — | ~140k |
 | G1 | `be` | `be-dotnet` | B6 | — | ~115k |
 
-Landed: B1, Q1, Q2. Every prompt below is live.
+Landed: B1, Q1, Q2, B2. Every prompt below is live.
 
 ---
-
-### B2 — Clients, contacts, a project's client, and IClientDirectory (be-dotnet, be)
-
-````
-Depends on: Q2
-Agent: be-dotnet · Stack: be
-
-You are `be-dotnet`. Task B2 of docs/plans/032-dotnet-port-clients-staffing-time-billing.md: the crm module and the
-real IClientDirectory.
-
-Read, in this order:
-1. CLAUDE.md, then docs/agent-context/be-dotnet.md.
-2. The plan: §3 (operations, the ports table), §4 (B2's span), §5, D8, D10, D11, task B2, and "Close-out — every
-   task". B1's and the Q tasks' As built.
-3. src/Tcms.Project: IClientDirectory, PendingClientDirectory and where it is registered.
-4. Q1's ClientEndpointTests and CrmCreatesNoLoginTests.
-5. The Java, as you port each: backend/src/main/java/com/tcms/crm/ClientService, ClientController,
-   ProjectClientController, CrmClientDirectory, Client, ClientContact, ClientRepository, ClientContactRepository,
-   ClientStatus and the records; backend/src/main/java/com/tcms/project/ClientDirectory.
-
-Deliverable: Q1's ClientEndpointTests and CrmCreatesNoLoginTests pass on .NET (its /clients/{clientId}/billing case
-excepted, red on 501 until B6). GET|POST /clients, GET|PUT|DELETE
-/clients/{clientId}, POST /clients/{clientId}/contacts, PUT|DELETE /clients/{clientId}/contacts/{contactId}, PUT
-/projects/{projectId}/client and GET /projects/{projectId}/settings/client-options are ported and off the stub table
-(ClientEndpoints, ProjectClientEndpoints). CrmClientDirectory : IClientDirectory is registered by AddTcmsCrm();
-PendingClientDirectory and its registration are deleted from Tcms.Project. Span crm.client.create. Every crm ledger
-row is non-pending.
-
-Traps:
-- With PendingClientDirectory gone, src/Tcms.Server/ProvisioningVerb needs AddTcmsCrm(), each unit host that calls
-  AddTcmsProject() (Project, Repository, Provisioning *Services.cs, all ValidateOnBuild) needs an IClientDirectory
-  substitute, and ProjectPortRegistrationTests.Should_NamePlan032_When_TheClientDirectoryIsAsked (026) goes with it.
-- The two /projects/{projectId} routes gate through a crm ProjectScope over IProjectAccess (D10), shaped like
-  Tcms.Documentation/ProjectScope.cs; Tcms.Project's GateResult is internal. Read ClientService for the key and the
-  refusal sentence.
-- namesOf(empty) returns an empty map without a query; contactsOf an unseen client is empty (CrmClientDirectory.java).
-- A client with projects is refused and the refusal names archiving (018 D-k); ClientRepository#countProjectsNaming
-  as LINQ.
-- Adding a contact creates no user, membership or invitation; no contact name, email or phone in any log or span.
-- Permissions exactly as the Java controllers check them: client:read|create|edit|delete.
-- The one B6 case is CrmCreatesNoLoginTests.Should_ServeBillingOnItsOwnPathAlone_When_TheContractsClientPathsAreListed.
-- No acceptance test drives updateClientContact or deleteClientContact past its 403: cover both in Tcms.Crm.UnitTests
-  or your own integration test.
-- The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the
-  gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
-  wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
-
-Gate (own tests): from backend-dotnet/, `dotnet build Tcms.slnx`, `dotnet format Tcms.slnx --verify-no-changes`,
-`dotnet test tests/Tcms.Crm.UnitTests`, `dotnet test tests/Tcms.Project.UnitTests`, `dotnet test
-tests/Tcms.ArchitectureTests` (one red, D11: leave it), `dotnet test tests/Tcms.IntegrationTests --filter
-"FullyQualifiedName~.Crm."` (green but the one B6 case), the coverage floor over the files B2 touched (plan 025 §4's reportgenerator command), from the repo
-root `uv run scripts/dotnet-port/check.py --module crm --strict`. Do not run the unfiltered suite.
-
-Not in B2: a client's billing (B6).
-
-Commit: `feat(dotnet): clients, contacts, project client and IClientDirectory (032 B2)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### B3 — Timesheets, time entries, approval and the rollups (be-dotnet, be)
 
@@ -955,6 +935,8 @@ Traps:
   project (D7).
 - A Test Lead cannot approve a timesheet (016 D-f): time:approve, never a role name.
 - No acceptance test drives listTimesheetPeriods or amendTimeEntry: cover both with your own tests, from the Java.
+- Gate a route with no {projectId} in its service (IProjectAccess.CanDoInCompanyAsync and the Java's 403 sentence), not
+  RequirePermission (D15), as Tcms.Crm/ClientService does; a lost lock_version is ProblemResults.Stale, 409 (D16).
 - The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the
   gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
   wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
@@ -963,7 +945,7 @@ Gate (own tests): from backend-dotnet/, `dotnet build Tcms.slnx`, `dotnet format
 `dotnet test tests/Tcms.Time.UnitTests`, `dotnet test tests/Tcms.Crm.UnitTests`, `dotnet test
 tests/Tcms.ArchitectureTests` (one red, D11), `dotnet test tests/Tcms.IntegrationTests --filter
 "FullyQualifiedName~.Time."` (all green), `dotnet test tests/Tcms.IntegrationTests
---filter "FullyQualifiedName~.Crm."` (green), the coverage floor over the files B3 touched, from the repo root
+--filter "FullyQualifiedName~.Crm."` (green but the one B6 case), the coverage floor over the files B3 touched, from the repo root
 `uv run scripts/dotnet-port/check.py --module crm,time --strict`. Do not run the unfiltered suite.
 
 Not in B3: staffing's read of approved hours (B4); billing's (B5).
@@ -1019,6 +1001,8 @@ Traps:
 - Your own absence needs no staffing key; somebody else's needs staffing:absence (017 D-h).
 - No acceptance test drives putPersonProfile (Q1 seeds profiles by SQL), listSkills, listAbsences, deleteAbsence or a
   successful deleteAllocation: cover each with your own tests, from the Java.
+- Gate a route with no {projectId} in its service (IProjectAccess.CanDoInCompanyAsync and the Java's 403 sentence), not
+  RequirePermission (D15), as Tcms.Crm/ClientService does; a lost lock_version is ProblemResults.Stale, 409 (D16).
 - The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the
   gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
   wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
@@ -1027,7 +1011,7 @@ Gate (own tests): from backend-dotnet/, `dotnet build Tcms.slnx`, `dotnet format
 `dotnet test tests/Tcms.Staffing.UnitTests`, `dotnet test tests/Tcms.Time.UnitTests`, `dotnet test
 tests/Tcms.ArchitectureTests` (one red, D11), `dotnet test tests/Tcms.IntegrationTests --filter
 "FullyQualifiedName~.Staffing."`, `dotnet test tests/Tcms.IntegrationTests --filter
-"FullyQualifiedName~.Crm.|FullyQualifiedName~.Time."`, the coverage floor over the files B4 touched, from the repo root
+"FullyQualifiedName~.Crm.|FullyQualifiedName~.Time."` (red only for the one B6 case), the coverage floor over the files B4 touched, from the repo root
 `uv run scripts/dotnet-port/check.py --module crm,time,staffing --strict`. Do not run the unfiltered suite.
 
 Not in B4: anything in billing (B5, B6).
@@ -1085,6 +1069,10 @@ Traps:
 - Over budget: split expenses (ExpenseService, ExpenseController, Expense) into B5b before B6, recorded in Decisions.
 - No acceptance test drives listExpenses, recordExpense, deleteExpense, clearProjectBudget or listBudgets' clientId
   filter successfully (only the 403): cover them with your own tests.
+- Gate a route with no {projectId} in its service (IProjectAccess.CanDoInCompanyAsync and the Java's 403 sentence), not
+  RequirePermission (D15), as Tcms.Crm/ClientService does; a lost lock_version is ProblemResults.Stale, 409 (D16).
+- IClientDirectory is real since B2 (ActiveClientsAsync, NamesOfAsync; Tcms.Crm answers it). A unit host that
+  calls AddTcmsProject() substitutes it.
 - The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the
   gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
   wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
@@ -1096,7 +1084,8 @@ tests/Tcms.IntegrationTests --filter
 (11 BillingMoneyBoundary cases stay red on 501 until B6: the six refusal cases on /billing/summary and /invoices,
 and Should_SendARequestForEveryBillingOperation_…, Should_HoldTimeLogAndNoMoneyKey_…,
 Should_RefuseEveryMoneyScreen_…, Should_HideEveryAmount_…, Should_RefuseTheClientsBilling_…), `dotnet test tests/Tcms.IntegrationTests --filter
-"FullyQualifiedName~.Crm.|FullyQualifiedName~.Time.|FullyQualifiedName~.Staffing."`, the coverage floor over the
+"FullyQualifiedName~.Crm.|FullyQualifiedName~.Time.|FullyQualifiedName~.Staffing."` (red only for the one B6 case),
+the coverage floor over the
 files B5 touched, from the repo root `uv run
 scripts/dotnet-port/check.py`. Do not run the unfiltered suite.
 
@@ -1149,6 +1138,9 @@ Traps:
   client:read.
 - No acceptance test pins D4's year or GET /invoices' clientId filter (D14): cover both with your own tests.
   ClientBillingSummaryTests seed the month of the target's clock, so "today" comes from TimeProvider.
+- Gate a route with no {projectId} in its service (IProjectAccess.CanDoInCompanyAsync and the Java's 403 sentence), not
+  RequirePermission (D15), as Tcms.Crm/ClientService does; a lost lock_version is ProblemResults.Stale, 409 (D16).
+- IClientDirectory.ContactsOfAsync (B2) answers the contract's ClientContact, by name.
 - The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the
   gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
   wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.

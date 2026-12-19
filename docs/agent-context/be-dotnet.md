@@ -2,7 +2,7 @@
 # be-dotnet — orientation cache
 
 **Last verified:** 2026-12-19
-**Baseline commit:** `bedd3559` (merge of 029) + 030 B1, Q1–Q3, B2 (`37cc3e4a`), B3 (`fdc8c19a`), B4 (`1e0dcfc6`), B5 (`933b03a3`), B6 (`eeb8feec`), B7 (`f2330e0b`), B8 (`d7859b1c`) B9 (`85d4eca0`) and G1 (`f3a08ff4`; no code change), merged as `c6ae2ca9`, + 031 B1–Q3 (`bb04c626`), B2 (`6bc53613`), B3 (`e1efc752`), B4 (`7d4bf8fd`), B5 (`495945e1`), B6 (`246a0c5c`), B7 (`8dfbec6b`) and G1 (queue-committed after it; no `src/` change), merged as `b026a6d0`, + 032 B1 (queue-committed after it). Plans 025–031 are filed under `docs/plans/implemented/`.
+**Baseline commit:** `bedd3559` (merge of 029) + 030 B1, Q1–Q3, B2 (`37cc3e4a`), B3 (`fdc8c19a`), B4 (`1e0dcfc6`), B5 (`933b03a3`), B6 (`eeb8feec`), B7 (`f2330e0b`), B8 (`d7859b1c`) B9 (`85d4eca0`) and G1 (`f3a08ff4`; no code change), merged as `c6ae2ca9`, + 031 B1–Q3 (`bb04c626`), B2 (`6bc53613`), B3 (`e1efc752`), B4 (`7d4bf8fd`), B5 (`495945e1`), B6 (`246a0c5c`), B7 (`8dfbec6b`) and G1 (queue-committed after it; no `src/` change), merged as `b026a6d0`, + 032 B1–Q2 (`21d0123f`) and B2 (queue-committed after it). Plans 025–031 are filed under `docs/plans/implemented/`.
 **Fingerprints (sha256, first 12):** `backend-dotnet/global.json` d0f5d4db736c ·
 `backend-dotnet/Directory.Build.props` dcd495929003 · `backend-dotnet/Directory.Packages.props` cca94558cdf8
 
@@ -135,7 +135,7 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   `Unreachable` = 404), `ReachableForWriteAsync` + `HoldsAsync(RequiredPermission)` for a key known late. `ProjectService`
   is the one `Project` view assembler; `ProjectSettingsService.EffectiveAsync` the policy in force; `ProjectKeys` the real
   `IProjectKeys`. Field errors: `FieldErrors` (ordered). Ports declared here, implemented later: `IClientDirectory`
-  (`PendingClientDirectory`, "032"), `IReviewImpactSource` (IEnumerable, none). `Tcms.Project.UnitTests`' `ProjectServices`
+  (`Tcms.Crm`, 032 B2), `IReviewImpactSource` (IEnumerable, none). `Tcms.Project.UnitTests`' `ProjectServices`
   substitutes `IProjectAccess`/`IPeopleDirectory` (Identity's in the host); `TestIds.Next()` since `Guid.NewGuid` is banned.
 - Reviews (026 B8), `src/Tcms.Project/`: `ReviewService` (internal, scoped) behind `MapReviewEndpoints` (6 ops); a write
   resolves the review through its project (`ReachableForWriteAsync` → review by id + project → `HoldsAsync`), then a
@@ -440,7 +440,16 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   `AddTcms{Crm,Time,Staffing,Billing}()` in `TcmsApp` after `AddTcmsReporting`; not in `ProvisioningVerb`. 17 scaffolded
   tables, all `ICompanyOwned`, no behaviour yet; ten carry a token; `PersonSkill` keys `(company_id, user_id, skill_id)`;
   `timestamptz` is `DateTime`, `date` is `DateOnly`. 14 entity names are also `Http.Contract` types: alias one. Unit
-  tests: `<Module>Services.Build()`. `IClientDirectory` is still `PendingClientDirectory` until 032 B2.
+  tests: `<Module>Services.Build()`.
+- Plan 032 B2, `src/Tcms.Crm/` (`AddTcmsCrm()`, also in `ProvisioningVerb`): `MapClientEndpoints()` /
+  `MapProjectClientEndpoints()`, `ClientService`, `ProjectClientService`, own `ProjectScope`, `CrmClientDirectory` =
+  `IClientDirectory` (`NamesOfAsync`, `ExistsInCompanyAsync`, `ActiveClientsAsync`, `ContactsOfAsync`). Outcome
+  `CrmOutcome<T>` mapped once by `CrmResults`; `db.TrySaveAsync` (`ClientQueries`) turns a lost `lock_version` into
+  `Stale`. A company-scope route is gated in its service (`IProjectAccess.CanDoInCompanyAsync` + the Java sentence),
+  not `RequirePermission` (032 D15). `Tcms.Project.IProjectViews.ViewOfChangedAsync` is the `Project` view for a module
+  that changed the row. A unit host calling `AddTcmsProject()` substitutes `IClientDirectory`.
+  Contract `Client`/`ClientContact` collide with the entities: alias (`ClientEntity`/`ClientView`). Span
+  `crm.client.create`. 46 operations left on the stub table.
 - Money and hours (032 B1): `Tcms.Http.TcmsDecimal` (`HalfUp`, `DivideHalfUp`, `FromDouble`; `FromDouble` throws past
   `decimal`'s range) is the one rounding. `Math.Round`/`decimal.Round` without a mode are banned everywhere. The
   analyzer cannot ban the `(decimal)double` cast (no operator method on a built-in conversion), so
@@ -637,6 +646,7 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   `host.Time` a minute at a time and waiting on a real `PeriodicTimer`; `OutboxFlow.CoalesceAsync` records the event.
 
 ## Session log
+- 2026-12-19 · BUILD (032 B2) · clients, contacts, project client, IClientDirectory (10 ops); 46 stubbed; 30 of 31 `.Crm.` (B6's billing), 29 crm unit, 26 BothBackends on Java; 90% branches.
 - 2026-12-19 · BUILD (032 B1) · Tcms.Crm/Time/Staffing/Billing and their unit projects, 17 tables, TcmsDecimal, the cast rule; 84/85 architecture (plan D11), 138 http, 66 server, 22 new module unit, 100 schema.
 - 2026-12-19 · GATE (031 G1) · whole set green first pass; 91.2% branches over 98 files; 56 stubbed; smoke found 9 spans + 5 metrics; no `src/` change; plan filed.
 - 2026-12-19 · BUILD (031 B7) · report jobs, worker, downloads and capabilities (6 ops); 56 stubbed; 87 + 280 integration, 314 reporting unit, 70 architecture, 66 server unit; 91.2% branches.

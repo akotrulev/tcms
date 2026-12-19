@@ -45,6 +45,21 @@ public sealed partial class Project
     /// <summary>The client this project is for, or null for internal work (D1).</summary>
     public void AttachClient(Guid? clientId) => ClientId = clientId;
 
+    /// <summary>
+    /// <see cref="AttachClient"/> on a stored row: a change takes the next <c>lock_version</c>, and the client the project already
+    /// has changes nothing, as the Java's dirty check did.
+    /// </summary>
+    public void MoveToClient(Guid? clientId)
+    {
+        if (ClientId == clientId)
+        {
+            return;
+        }
+
+        AttachClient(clientId);
+        LockVersion++;
+    }
+
     public void Recolor(string color)
     {
         Color = color;

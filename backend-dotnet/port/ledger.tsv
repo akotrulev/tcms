@@ -218,28 +218,28 @@ com.tcms.billing.RateCardWriteRequest	billing	pending
 com.tcms.billing.RoleNames	billing	pending		
 com.tcms.crm.Client	crm	scaffolded	Tcms.Crm.Persistence.Client	
 com.tcms.crm.ClientContact	crm	scaffolded	Tcms.Crm.Persistence.ClientContact	
-com.tcms.crm.ClientContactRepository	crm	pending		
-com.tcms.crm.ClientContactView	crm	pending		
-com.tcms.crm.ClientContactWriteRequest	crm	pending		
-com.tcms.crm.ClientController	crm	pending		
-com.tcms.crm.ClientDetailView	crm	pending		
-com.tcms.crm.ClientEdit	crm	pending		
-com.tcms.crm.ClientProjectView	crm	pending		
-com.tcms.crm.ClientRepository	crm	pending		
-com.tcms.crm.ClientService	crm	pending		
-com.tcms.crm.ClientService.Outcome	crm	pending		
-com.tcms.crm.ClientService.Outcome.Invalid	crm	pending		
-com.tcms.crm.ClientService.Outcome.Missing	crm	pending		
-com.tcms.crm.ClientService.Outcome.Conflict	crm	pending		
-com.tcms.crm.ClientService.Outcome.Written	crm	pending		
-com.tcms.crm.ClientService.Outcome.Removed	crm	pending		
-com.tcms.crm.ClientStatus	crm	pending		
-com.tcms.crm.ClientView	crm	pending		
-com.tcms.crm.ClientWriteRequest	crm	pending		
-com.tcms.crm.ContactEdit	crm	pending		
-com.tcms.crm.CrmClientDirectory	crm	pending		
-com.tcms.crm.ProjectClientController	crm	pending		
-com.tcms.crm.ProjectClientRequest	crm	pending		
+com.tcms.crm.ClientContactRepository	crm	dropped		(032 B2) its queries are LINQ in ClientService and CrmClientDirectory
+com.tcms.crm.ClientContactView	crm	generated	Tcms.Http.Contract.ClientContact	(032 B2) the factory is ClientViews
+com.tcms.crm.ClientContactWriteRequest	crm	ported	Tcms.Crm.ClientContactBody	(032 B2) every member optional, so a missing name is the field error
+com.tcms.crm.ClientController	crm	ported	Tcms.Crm.ClientEndpoints	(032 B2)
+com.tcms.crm.ClientDetailView	crm	generated	Tcms.Http.Contract.ClientDetail	(032 B2)
+com.tcms.crm.ClientEdit	crm	ported	Tcms.Crm.ClientEdit	(032 B2)
+com.tcms.crm.ClientProjectView	crm	generated	Tcms.Http.Contract.ClientProject	(032 B2)
+com.tcms.crm.ClientRepository	crm	dropped		(032 B2) its queries are LINQ in ClientService and ClientQueries; countProjectsNaming is in ClientService
+com.tcms.crm.ClientService	crm	ported	Tcms.Crm.ClientService	(032 B2) the picker and the attach are ProjectClientService
+com.tcms.crm.ClientService.Outcome	crm	ported	Tcms.Crm.CrmOutcome	(032 B2) with the GateResult arms
+com.tcms.crm.ClientService.Outcome.Invalid	crm	ported	Tcms.Crm.CrmOutcome.Invalid	(032 B2)
+com.tcms.crm.ClientService.Outcome.Missing	crm	ported	Tcms.Crm.CrmOutcome.Missing	(032 B2)
+com.tcms.crm.ClientService.Outcome.Conflict	crm	ported	Tcms.Crm.CrmOutcome.Conflict	(032 B2)
+com.tcms.crm.ClientService.Outcome.Written	crm	ported	Tcms.Crm.CrmOutcome.Written	(032 B2)
+com.tcms.crm.ClientService.Outcome.Removed	crm	ported	Tcms.Crm.CrmOutcome.Removed	(032 B2)
+com.tcms.crm.ClientStatus	crm	ported	Tcms.Crm.ClientStatuses	(032 B2) stored string constants
+com.tcms.crm.ClientView	crm	generated	Tcms.Http.Contract.Client	(032 B2) the factory is ClientViews
+com.tcms.crm.ClientWriteRequest	crm	ported	Tcms.Crm.ClientBody	(032 B2) every member optional, so a missing name is the field error
+com.tcms.crm.ContactEdit	crm	ported	Tcms.Crm.ContactEdit	(032 B2)
+com.tcms.crm.CrmClientDirectory	crm	ported	Tcms.Crm.CrmClientDirectory	(032 B2)
+com.tcms.crm.ProjectClientController	crm	ported	Tcms.Crm.ProjectClientEndpoints	(032 B2)
+com.tcms.crm.ProjectClientRequest	crm	generated	Tcms.Http.Contract.ProjectClientInput	(032 B2)
 com.tcms.documentation.Artifact	documentation	scaffolded	Tcms.Documentation.Persistence.Artifact	
 com.tcms.documentation.ArtifactController	documentation	ported	Tcms.Documentation.Artifacts.ArtifactEndpoints	(029 B5)
 com.tcms.documentation.ArtifactEditInput	documentation	generated	Tcms.Http.Contract.ArtifactEditInput	
@@ -1061,7 +1061,7 @@ com.tcms.project.ClassificationValueWriteService.Outcome.Created	project	ported	
 com.tcms.project.ClassificationValueWriteService.Outcome.Updated	project	ported	Tcms.Project.ClassificationWrite.Updated	(026 B7)
 com.tcms.project.ClassificationValueWriteService.Outcome.Retired	project	ported	Tcms.Project.ClassificationWrite.Retired	(026 B7)
 com.tcms.project.ClientContactRef	project	generated	Tcms.Http.Contract.ClientContact	the same five fields under the same schema; first served by IClientDirectory.contactsOf in plan 032 (026 G1, D52)
-com.tcms.project.ClientDirectory	project	ported	Tcms.Project.IClientDirectory	namesOf and existsInCompany only; activeClients/contactsOf join with their first consumer in plan 032; PendingClientDirectory until then (026 B7)
+com.tcms.project.ClientDirectory	project	ported	Tcms.Project.IClientDirectory	all four methods since 032 B2; implemented by Tcms.Crm.CrmClientDirectory (026 B7)
 com.tcms.project.EditAfterApproval	project	ported	Tcms.Project.EditAfterApprovalMode	string constants for the column; the wire enum is Tcms.Http.Contract.EditAfterApproval (026 B7)
 com.tcms.project.GateResult	project	ported	Tcms.Project.GateResult	(026 B7)
 com.tcms.project.GateResult.Unreachable	project	ported	Tcms.Project.GateResult.Unreachable	(026 B7)
