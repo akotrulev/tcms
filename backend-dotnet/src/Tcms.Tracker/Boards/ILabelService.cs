@@ -5,7 +5,14 @@ namespace Tcms.Tracker.Boards;
 /// <summary>The Java <c>LabelService</c>: a project's labels and the set each issue carries.</summary>
 public interface ILabelService
 {
+    /// <summary>The project's labels by name; null when the project is not reachable.</summary>
+    Task<IReadOnlyList<Label>?> ListAsync(Guid userId, Guid projectId, CancellationToken cancellationToken);
+
     Task<TrackerGate<LabelOutcome>> CreateAsync(Guid userId, Guid projectId, LabelInput input, CancellationToken cancellationToken);
+
+    Task<TrackerGate<LabelOutcome>> UpdateAsync(Guid userId, Guid labelId, LabelInput input, CancellationToken cancellationToken);
+
+    Task<TrackerGate<LabelOutcome>> DeleteAsync(Guid userId, Guid labelId, CancellationToken cancellationToken);
 
     /// <summary>Replaces the whole set the issue carries.</summary>
     Task<TrackerGate<LabelOutcome>> PutIssueLabelsAsync(

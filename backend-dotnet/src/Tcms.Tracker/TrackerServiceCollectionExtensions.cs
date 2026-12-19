@@ -18,7 +18,8 @@ public static class TrackerServiceCollectionExtensions
 {
     /// <summary>
     /// Adds the Java <c>tracker</c> module: its sixteen mappings on <c>TcmsDbContext</c>'s model, the services of issues, the
-    /// workflow and their two mirrors, the mirrors' outbox handlers, and stand-ins for the services not ported yet.
+    /// workflow and their two mirrors, of boards and labels, the mirrors' outbox handlers, and stand-ins for the services not
+    /// ported yet.
     /// </summary>
     public static IServiceCollection AddTcmsTracker(this IServiceCollection services)
     {
@@ -39,9 +40,10 @@ public static class TrackerServiceCollectionExtensions
         services.AddScoped<IDocLinkProjection, DocLinkProjection>();
         services.AddOutboxHandler<StateChanged, IssueFactOnIssuesChanged>(OutboxEvents.IssuesChanged);
         services.AddOutboxHandler<StateChanged, DocLinkRefreshOnLinksChanged>(OutboxEvents.DocLinksChanged);
-        services.TryAddScoped<IBoardConfigService, PendingBoardConfigService>();
-        services.TryAddScoped<IBoardCoverageService, PendingBoardCoverageService>();
-        services.TryAddScoped<ILabelService, PendingLabelService>();
+        services.AddScoped<BoardConfigService>();
+        services.AddScoped<IBoardConfigService>(provider => provider.GetRequiredService<BoardConfigService>());
+        services.AddScoped<IBoardCoverageService, BoardCoverageService>();
+        services.AddScoped<ILabelService, LabelService>();
         services.TryAddScoped<IBoardCardService, PendingBoardCardService>();
         services.TryAddScoped<IBoardMoveService, PendingBoardMoveService>();
         services.TryAddScoped<IRankService, PendingRankService>();

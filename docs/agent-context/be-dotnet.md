@@ -2,7 +2,7 @@
 # be-dotnet — orientation cache
 
 **Last verified:** 2026-12-19
-**Baseline commit:** `bedd3559` (merge of 029) + 030 B1, Q1–Q3, B2 (`37cc3e4a`) and B3 (queue-committed after it). Plans 025–029 are filed under `docs/plans/implemented/`; 030 is running.
+**Baseline commit:** `bedd3559` (merge of 029) + 030 B1, Q1–Q3, B2 (`37cc3e4a`), B3 (`fdc8c19a`) and B4 (queue-committed after it). Plans 025–029 are filed under `docs/plans/implemented/`; 030 is running.
 **Fingerprints (sha256, first 12):** `backend-dotnet/global.json` d0f5d4db736c ·
 `backend-dotnet/Directory.Build.props` dcd495929003 · `backend-dotnet/Directory.Packages.props` cca94558cdf8
 
@@ -359,6 +359,12 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   checked by text, comments included) and `DocLinkProjection`, both fed by outbox handlers over the empty `StateChanged`.
   Root: `WriteTransaction` (begins unless one is open), `TrackerAudit`, `ProjectScope.GatedAsync`. `Tcms.Project` exposes
   `IProjectRepositories` (ungated). No namespace under `Tcms.Tracker` may be named `Transitions` (a contract type).
+- Plan 030 B4, `src/Tcms.Tracker/Boards/`: `BoardConfigEndpoints` + `LabelEndpoints`; `BoardConfigService` (outcome
+  `BoardConfigOutcome`, `Stale` = 409; `ClaimNewStatusAsync` is what `WorkflowService` calls), `BoardCoverageService`,
+  `LabelService` (no importer seam yet: B8), pure `BoardRules`/`BoardViews`/`LabelRules`/`LabelSet`. Reuse `BoardReads`
+  (`db.BoardsOfAsync`, `ColumnsOfAsync`, `ClaimsOfAsync`, `WorkflowStatusesAsync`). A board write saves the board row
+  first (it is the lock), and columns are parked at negative positions before a reorder (`uq_board_column_position`).
+  Span `tracker.board.write`. No `Pending` board-config, coverage or label stub remains.
 - `tools/Tcms.ContractGen` (console); `tools/Tcms.Scaffold` + `tools/scaffold.sh` (B4, below); tests: `Tcms.ContractGen.Tests`, `Tcms.ArchitectureTests`,
   `Tcms.Http.UnitTests`, `Tcms.Server.UnitTests`, `Tcms.Tenancy.UnitTests`, `Tcms.Storage.UnitTests` (B6).
 - `backend-dotnet/port/` and `scripts/dotnet-port/` belong to T1 (`tooling-engineer`).
@@ -523,7 +529,13 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
 - Loki through Grafana refuses a page over 4 MiB (`ResourceExhausted`, not JSON): page `query_range` with `limit=800`,
   and check the line count before believing that a search found nothing.
 
+- A lost `lock_version` race is provable without threads: in one `HostUnitOfWork` scope load the row, bump
+  `lock_version` through `SqlSession.SuperuserAsync`, then call the writing service (030 B4).
+- NSubstitute answers an unconfigured `Task<IReadOnlyList<T>?>` with an empty list, not null: a 404 test returns null
+  explicitly.
+
 ## Session log
+- 2026-12-19 · BUILD (030 B4) · board configuration, status claim, coverage, labels (11 ops); 90 stubbed; 166 integration, 208 tracker unit; 77.7% branches (`LabelService` 0/20 until B5, plan D26).
 - 2026-12-19 · BUILD (030 B3) · workflow, transitions, comments, watchers, doc links, issue fact, agent context (9 ops, 2 handlers); 79/79 bound, 169 tracker unit; 84.9% branches.
 - 2026-12-19 · BUILD (030 B2) · issue CRUD and search (6 ops); 31/31 `IssueEndpointTests`, 121 tracker unit, 100 schema; 93.3% lines, 81.8% branches.
 - 2026-12-19 · BUILD (030 B1) · Tcms.Tracker + Tcms.Work and their unit projects, 17 tables, the no-velocity rule; 116 stubbed; 52 architecture, 23 + 3 unit, 85 schema.

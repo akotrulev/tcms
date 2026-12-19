@@ -32,4 +32,7 @@ public abstract record BoardConfigOutcome
     public sealed record Written(Board View) : BoardConfigOutcome;
 
     public sealed record Deleted : BoardConfigOutcome;
+
+    /// <summary>Another writer saved this board first: a 409.</summary>
+    public sealed record Stale : BoardConfigOutcome;
 }

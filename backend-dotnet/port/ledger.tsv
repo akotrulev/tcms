@@ -1891,7 +1891,7 @@ com.tcms.tracker.TransitionService.Outcome.Moved	tracker	ported	Tcms.Tracker.Tra
 com.tcms.tracker.WatcherController	tracker	ported	Tcms.Tracker.Comments.WatcherEndpoints	(030 B3)
 com.tcms.tracker.WatcherService	tracker	ported	Tcms.Tracker.Comments.WatcherService	(030 B3)
 com.tcms.tracker.WorkflowController	tracker	ported	Tcms.Tracker.Workflow.WorkflowEndpoints	(030 B3)
-com.tcms.tracker.WorkflowService	tracker	ported	Tcms.Tracker.Workflow.WorkflowService	claimNewStatus is B4 (030 B3)
+com.tcms.tracker.WorkflowService	tracker	ported	Tcms.Tracker.Workflow.WorkflowService	claimNewStatus calls BoardConfigService (030 B3, B4)
 com.tcms.tracker.WorkflowService.Outcome	tracker	ported	Tcms.Tracker.WorkflowOutcome	(030 B3)
 com.tcms.tracker.WorkflowService.Outcome.Invalid	tracker	ported	Tcms.Tracker.WorkflowOutcome.Invalid	(030 B3)
 com.tcms.tracker.WorkflowService.Outcome.StatusInUse	tracker	ported	Tcms.Tracker.WorkflowOutcome.StatusInUse	(030 B3)
@@ -1920,24 +1920,24 @@ com.tcms.tracker.board.BoardCardService.Group	tracker	pending
 com.tcms.tracker.board.BoardCardService.BoardReach	tracker	pending		
 com.tcms.tracker.board.BoardCardService.BoardScope	tracker	pending		
 com.tcms.tracker.board.BoardCardService.Facts	tracker	pending		
-com.tcms.tracker.board.BoardClaimView	tracker	pending		
+com.tcms.tracker.board.BoardClaimView	tracker	generated	Tcms.Http.Contract.BoardClaim	(030 B4)
 com.tcms.tracker.board.BoardColumn	tracker	scaffolded	Tcms.Tracker.Persistence.BoardColumn	
 com.tcms.tracker.board.BoardColumnInput	tracker	generated	Tcms.Http.Contract.BoardColumnInput	
-com.tcms.tracker.board.BoardColumnRepository	tracker	pending		
+com.tcms.tracker.board.BoardColumnRepository	tracker	dropped		the DbSet, read by BoardReads (030 B4)
 com.tcms.tracker.board.BoardColumnStatus	tracker	scaffolded	Tcms.Tracker.Persistence.BoardColumnStatus	
 com.tcms.tracker.board.BoardColumnStatusId	tracker	dropped		EF composite key
-com.tcms.tracker.board.BoardColumnStatusRepository	tracker	pending		
-com.tcms.tracker.board.BoardColumnView	tracker	pending		
-com.tcms.tracker.board.BoardConfigController	tracker	pending		
-com.tcms.tracker.board.BoardConfigService	tracker	pending		
-com.tcms.tracker.board.BoardConfigService.Outcome	tracker	pending		
-com.tcms.tracker.board.BoardConfigService.Outcome.Unprocessable	tracker	pending		
-com.tcms.tracker.board.BoardConfigService.Outcome.Written	tracker	pending		
-com.tcms.tracker.board.BoardConfigService.Outcome.Deleted	tracker	pending		
+com.tcms.tracker.board.BoardColumnStatusRepository	tracker	dropped		the DbSet, read by BoardReads (030 B4)
+com.tcms.tracker.board.BoardColumnView	tracker	generated	Tcms.Http.Contract.BoardColumn	(030 B4)
+com.tcms.tracker.board.BoardConfigController	tracker	ported	Tcms.Tracker.Boards.BoardConfigEndpoints	(030 B4)
+com.tcms.tracker.board.BoardConfigService	tracker	ported	Tcms.Tracker.Boards.BoardConfigService	(030 B4)
+com.tcms.tracker.board.BoardConfigService.Outcome	tracker	ported	Tcms.Tracker.Boards.BoardConfigOutcome	(030 B4)
+com.tcms.tracker.board.BoardConfigService.Outcome.Unprocessable	tracker	ported	Tcms.Tracker.Boards.BoardConfigOutcome.Unprocessable	(030 B4)
+com.tcms.tracker.board.BoardConfigService.Outcome.Written	tracker	ported	Tcms.Tracker.Boards.BoardConfigOutcome.Written	(030 B4)
+com.tcms.tracker.board.BoardConfigService.Outcome.Deleted	tracker	ported	Tcms.Tracker.Boards.BoardConfigOutcome.Deleted	(030 B4)
 com.tcms.tracker.board.BoardContentsView	tracker	pending		
-com.tcms.tracker.board.BoardCoverageRowView	tracker	pending		
-com.tcms.tracker.board.BoardCoverageService	tracker	pending		
-com.tcms.tracker.board.BoardCoverageView	tracker	pending		
+com.tcms.tracker.board.BoardCoverageRowView	tracker	generated	Tcms.Http.Contract.BoardCoverageRow	(030 B4)
+com.tcms.tracker.board.BoardCoverageService	tracker	ported	Tcms.Tracker.Boards.BoardCoverageService	(030 B4)
+com.tcms.tracker.board.BoardCoverageView	tracker	generated	Tcms.Http.Contract.BoardCoverage	(030 B4)
 com.tcms.tracker.board.BoardInput	tracker	generated	Tcms.Http.Contract.BoardInput	
 com.tcms.tracker.board.BoardIssueCardView	tracker	pending		
 com.tcms.tracker.board.BoardLaneView	tracker	pending		
@@ -1947,28 +1947,28 @@ com.tcms.tracker.board.BoardMoveService.Outcome.NotAllowed	tracker	pending
 com.tcms.tracker.board.BoardMoveService.Outcome.BlockingFromDone	tracker	pending		
 com.tcms.tracker.board.BoardMoveService.Outcome.CloseRefused	tracker	pending		
 com.tcms.tracker.board.BoardMoveService.Outcome.Moved	tracker	pending		
-com.tcms.tracker.board.BoardRepository	tracker	pending		
-com.tcms.tracker.board.BoardSummaryView	tracker	pending		
-com.tcms.tracker.board.BoardView	tracker	pending		
+com.tcms.tracker.board.BoardRepository	tracker	dropped		the DbSet; maxPositionOf is LINQ in BoardConfigService (030 B4)
+com.tcms.tracker.board.BoardSummaryView	tracker	generated	Tcms.Http.Contract.BoardSummary	(030 B4)
+com.tcms.tracker.board.BoardView	tracker	generated	Tcms.Http.Contract.Board	(030 B4)
 com.tcms.tracker.board.CardElsewhereView	tracker	pending		
 com.tcms.tracker.board.CardMoveInput	tracker	generated	Tcms.Http.Contract.CardMoveInput	
 com.tcms.tracker.board.CardMoveResultView	tracker	pending		
 com.tcms.tracker.board.IssueLabel	tracker	scaffolded	Tcms.Tracker.Persistence.IssueLabel	
 com.tcms.tracker.board.IssueLabelAssignment	tracker	scaffolded	Tcms.Tracker.Persistence.IssueLabelAssignment	
 com.tcms.tracker.board.IssueLabelAssignmentId	tracker	dropped		EF composite key
-com.tcms.tracker.board.IssueLabelAssignmentRepository	tracker	pending		
-com.tcms.tracker.board.IssueLabelRepository	tracker	pending		
+com.tcms.tracker.board.IssueLabelAssignmentRepository	tracker	dropped		the DbSet (030 B4)
+com.tcms.tracker.board.IssueLabelRepository	tracker	dropped		the DbSet (030 B4)
 com.tcms.tracker.board.IssueLabelsInput	tracker	generated	Tcms.Http.Contract.IssueLabelsInput	
-com.tcms.tracker.board.LabelController	tracker	pending		
+com.tcms.tracker.board.LabelController	tracker	ported	Tcms.Tracker.Boards.LabelEndpoints	(030 B4)
 com.tcms.tracker.board.LabelInput	tracker	generated	Tcms.Http.Contract.LabelInput	
-com.tcms.tracker.board.LabelService	tracker	pending		
-com.tcms.tracker.board.LabelService.Outcome	tracker	pending		
-com.tcms.tracker.board.LabelService.Outcome.Invalid	tracker	pending		
-com.tcms.tracker.board.LabelService.Outcome.Duplicate	tracker	pending		
-com.tcms.tracker.board.LabelService.Outcome.Written	tracker	pending		
-com.tcms.tracker.board.LabelService.Outcome.Deleted	tracker	pending		
-com.tcms.tracker.board.LabelService.Outcome.Replaced	tracker	pending		
-com.tcms.tracker.board.LabelView	tracker	pending		
+com.tcms.tracker.board.LabelService	tracker	ported	Tcms.Tracker.Boards.LabelService	importLabels and importAssignment are B8 (030 B4)
+com.tcms.tracker.board.LabelService.Outcome	tracker	ported	Tcms.Tracker.Boards.LabelOutcome	(030 B4)
+com.tcms.tracker.board.LabelService.Outcome.Invalid	tracker	ported	Tcms.Tracker.Boards.LabelOutcome.Invalid	(030 B4)
+com.tcms.tracker.board.LabelService.Outcome.Duplicate	tracker	ported	Tcms.Tracker.Boards.LabelOutcome.Duplicate	(030 B4)
+com.tcms.tracker.board.LabelService.Outcome.Written	tracker	ported	Tcms.Tracker.Boards.LabelOutcome.Written	(030 B4)
+com.tcms.tracker.board.LabelService.Outcome.Deleted	tracker	ported	Tcms.Tracker.Boards.LabelOutcome.Deleted	(030 B4)
+com.tcms.tracker.board.LabelService.Outcome.Replaced	tracker	ported	Tcms.Tracker.Boards.LabelOutcome.Replaced	(030 B4)
+com.tcms.tracker.board.LabelView	tracker	generated	Tcms.Http.Contract.Label	(030 B4)
 com.tcms.tracker.board.LinkedCasesSummaryView	tracker	pending		
 com.tcms.tracker.board.RankController	tracker	pending		
 com.tcms.tracker.board.RankInput	tracker	generated	Tcms.Http.Contract.RankInput	
@@ -1977,7 +1977,7 @@ com.tcms.tracker.board.RankService	tracker	pending
 com.tcms.tracker.board.RankService.Outcome	tracker	pending		
 com.tcms.tracker.board.RankService.Outcome.Invalid	tracker	pending		
 com.tcms.tracker.board.RankService.Outcome.Placed	tracker	pending		
-com.tcms.tracker.board.SwimlaneBy	tracker	pending		
+com.tcms.tracker.board.SwimlaneBy	tracker	generated	Tcms.Http.Contract.SwimlaneBy	(030 B4)
 com.tcms.tracker.board.WipBreachView	tracker	pending		
 com.tcms.tracker.imports.AppliedStatusMappingView	tracker	pending		
 com.tcms.tracker.imports.AzureDevOpsImportSource	tracker	pending		

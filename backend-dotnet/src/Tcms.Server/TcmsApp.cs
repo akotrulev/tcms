@@ -39,6 +39,7 @@ using Tcms.Tenancy;
 using Tcms.Tenancy.Persistence;
 using Tcms.Tracker;
 using Tcms.Tracker.Agent;
+using Tcms.Tracker.Boards;
 using Tcms.Tracker.Comments;
 using Tcms.Tracker.DocLinks;
 using Tcms.Tracker.Issues;
@@ -149,6 +150,8 @@ public static class TcmsApp
             .MapWatcherEndpoints()
             .MapDocLinkEndpoints()
             .MapAgentContextEndpoints()
+            .MapBoardConfigEndpoints()
+            .MapLabelEndpoints()
             .MapContractStubs(await ContractDocument.LoadEmbeddedAsync(cancellationToken));
         return app;
     }

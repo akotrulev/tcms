@@ -27,6 +27,11 @@ internal static class TrackerTelemetry
     /// <summary>One whole-company rebuild of the issue documentation link mirror.</summary>
     public const string DocLinksRefreshSpan = "tracker.doc_links.refresh";
 
+    /// <summary>One board create, update or delete, from the gate to the commit; tagged with its operation and outcome.</summary>
+    public const string BoardWriteSpan = "tracker.board.write";
+
+    public const string OperationTag = "operation";
+
     public const string LevelTag = "level";
 
     public const string RowsTag = "tcms.rows";

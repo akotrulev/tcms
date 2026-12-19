@@ -4,6 +4,7 @@ using Tcms.Http;
 using Tcms.Http.Contract;
 using Tcms.Tenancy;
 using Tcms.Tenancy.Persistence;
+using Tcms.Tracker.Boards;
 using Tcms.Tracker.Issues;
 using IssueStatusRow = Tcms.Tracker.Persistence.IssueStatus;
 using IssueTransitionRow = Tcms.Tracker.Persistence.IssueTransition;
@@ -18,7 +19,13 @@ namespace Tcms.Tracker.Workflow;
 /// alone: every screen with a status picker needs it.
 /// </summary>
 internal sealed class WorkflowService(
-    TcmsDbContext db, ProjectScope scope, TrackerAudit audit, ICompanyContext companyContext, TimeProvider time, IIdGenerator ids)
+    TcmsDbContext db,
+    ProjectScope scope,
+    TrackerAudit audit,
+    BoardConfigService boards,
+    ICompanyContext companyContext,
+    TimeProvider time,
+    IIdGenerator ids)
     : IWorkflowService
 {
     private const string EditWorkflow = "issue:workflow";
@@ -65,8 +72,14 @@ internal sealed class WorkflowService(
         }
 
         await db.SaveChangesAsync(cancellationToken);
-        var live = Upsert(project.Id, stored, submitted.Statuses);
+        var (live, arrived) = Upsert(project.Id, stored, submitted.Statuses);
         await db.SaveChangesAsync(cancellationToken);
+
+        // Before the removals: the neighbour is the one in the submitted order, and a status arriving has no database event.
+        foreach (var (created, insertedAfterId) in arrived)
+        {
+            await boards.ClaimNewStatusAsync(project.Id, created, insertedAfterId, cancellationToken);
+        }
 
         // Transitions before statuses: they point at them. All are deleted and the submitted set written, as the document is.
         await db.Set<IssueTransitionRow>().Where(move => move.ProjectId == project.Id).ExecuteDeleteAsync(cancellationToken);
@@ -101,11 +114,17 @@ internal sealed class WorkflowService(
             : null;
     }
 
-    /// <summary>Renames and renumbers the stored statuses the document keeps and adds its new ones; answers the live ids.</summary>
-    private HashSet<Guid> Upsert(Guid projectId, IReadOnlyList<IssueStatusRow> stored, IReadOnlyList<SubmittedStatus> submitted)
+    /// <summary>
+    /// Renames and renumbers the stored statuses the document keeps and adds its new ones; answers the live ids, and each new
+    /// status with the one it was placed after in the submitted order (null when it was placed first).
+    /// </summary>
+    private (HashSet<Guid> Live, IReadOnlyList<(IssueStatusRow Created, Guid? InsertedAfterId)> Arrived) Upsert(
+        Guid projectId, IReadOnlyList<IssueStatusRow> stored, IReadOnlyList<SubmittedStatus> submitted)
     {
         var byId = stored.ToDictionary(status => status.Id);
         var live = new HashSet<Guid>();
+        var arrived = new List<(IssueStatusRow, Guid?)>();
+        Guid? previous = null;
         for (var position = 0; position < submitted.Count; position++)
         {
             var status = submitted[position];
@@ -113,17 +132,19 @@ internal sealed class WorkflowService(
             if (status.Id is { } id && byId.TryGetValue(id, out var existing))
             {
                 existing.Redefine(name, status.Kind, position, status.Blocking);
-                live.Add(existing.Id);
             }
             else
             {
-                var created = IssueStatusRow.Create(ids.NewId(), CompanyId, projectId, name, status.Kind, position, status.Blocking);
-                db.Add(created);
-                live.Add(created.Id);
+                existing = IssueStatusRow.Create(ids.NewId(), CompanyId, projectId, name, status.Kind, position, status.Blocking);
+                db.Add(existing);
+                arrived.Add((existing, previous));
             }
+
+            live.Add(existing.Id);
+            previous = existing.Id;
         }
 
-        return live;
+        return (live, arrived);
     }
 
     /// <summary>Renames, reorders and adds types. None is removed: every issue points at one.</summary>
