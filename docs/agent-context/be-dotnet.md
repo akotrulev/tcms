@@ -2,7 +2,7 @@
 # be-dotnet — orientation cache
 
 **Last verified:** 2026-12-19
-**Baseline commit:** `bedd3559` (merge of 029) + 030 B1 (queue-committed after it). Plans 025–029 are filed under `docs/plans/implemented/`; 030 is running.
+**Baseline commit:** `bedd3559` (merge of 029) + 030 B1, Q1–Q3 (`db00cd16`) and B2 (queue-committed after it). Plans 025–029 are filed under `docs/plans/implemented/`; 030 is running.
 **Fingerprints (sha256, first 12):** `backend-dotnet/global.json` d0f5d4db736c ·
 `backend-dotnet/Directory.Build.props` dcd495929003 · `backend-dotnet/Directory.Packages.props` cca94558cdf8
 
@@ -338,13 +338,21 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   MailKit's `SendAsync(message, ct)` needs `using MailKit;`, and its `Timeout` does not bound async reads.
 - Plan 030 B1: `src/Tcms.Tracker` and `src/Tcms.Work` (→ Http, Tenancy, Storage, Identity, Project; neither a leaf),
   `AddTcmsTracker()` / `AddTcmsWork()` in `TcmsApp` after `AddTcmsIntegration`; not in `ProvisioningVerb`. 16 + 1 scaffolded
-  tables, all `ICompanyOwned`, no behaviour yet; `issue_link` → `VerificationLink`, `derived_item_annotation` →
+  tables, all `ICompanyOwned`; `issue_link` → `VerificationLink`, `derived_item_annotation` →
   `CardAnnotation`. Only `Issue`, `Board`, `Release` carry a concurrency token. **`board_column_status` and
   `issue_label_assignment` key on `company_id` first** (`FindAsync` takes all three; the Java id classes have two).
   Entity names that collide with `Tcms.Http.Contract`: `Board`, `BoardColumn`, `ImportRun`, `Issue`, `IssueComment`,
   `IssueDocLink`, `Release`, `CardAnnotation` (alias one). Unit tests: `TrackerServices.Build()`, `WorkServices.Build()`
-  (tenancy + the module only). Gate shape for both: 030 D10. `Tcms.ArchitectureTests/NoVelocityAnywhereTests` reads
+  (B2: `TrackerServices` substitutes `IProjectAccess`, `IPeopleDirectory`, `IProjectKeys`,
+  `ICompanyMembershipRepository`). Gate shape for both: 030 D10. `Tcms.ArchitectureTests/NoVelocityAnywhereTests` reads
   every `src/**/*.cs` and `openapi.yaml` (030 D6).
+- Plan 030 B2, `src/Tcms.Tracker/Issues/`: `IssueEndpoints` + `IssueSearchEndpoints`; `IssueService` (reads),
+  `IssueWriteService` (sealed `IssueWrite` outcomes), `IssueSearchService`; reuse `IssueViews` (`ViewOfAsync`,
+  `SummariesAsync`, `WatchersOfAsync`), `IssueQueries` (`LiveIssues`, `Filtered`, `reassign*`), `IssueCatalogue`,
+  `CloseGuard.Binds`, `CriteriaColumn`. Root: `ProjectScope` (`VisibleAsync`, `AllVisibleAsync`, `GateAsync`),
+  `TrackerTelemetry`, `FieldErrors`, `Instant`. Writers in `Persistence/Issue.Behaviour.cs` bump `LockVersion` by hand.
+  **Issue keys are `IProjectKeys`, not `IDisplayKeys`** (030 D23). `rank` is `ValueGeneratedOnAdd`
+  (`IssueRankConfiguration`) so V5's trigger assigns it: a column a trigger fills needs this beside the scaffold.
 - `tools/Tcms.ContractGen` (console); `tools/Tcms.Scaffold` + `tools/scaffold.sh` (B4, below); tests: `Tcms.ContractGen.Tests`, `Tcms.ArchitectureTests`,
   `Tcms.Http.UnitTests`, `Tcms.Server.UnitTests`, `Tcms.Tenancy.UnitTests`, `Tcms.Storage.UnitTests` (B6).
 - `backend-dotnet/port/` and `scripts/dotnet-port/` belong to T1 (`tooling-engineer`).
@@ -510,6 +518,7 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   and check the line count before believing that a search found nothing.
 
 ## Session log
+- 2026-12-19 · BUILD (030 B2) · issue CRUD and search (6 ops); 31/31 `IssueEndpointTests`, 121 tracker unit, 100 schema; 93.3% lines, 81.8% branches.
 - 2026-12-19 · BUILD (030 B1) · Tcms.Tracker + Tcms.Work and their unit projects, 17 tables, the no-velocity rule; 116 stubbed; 52 architecture, 23 + 3 unit, 85 schema.
 - 2026-12-19 · GATE (029 G1) · whole set; three reds (two isolation defects fixed in the tests, one known); 88.3% branches over 175 files; 116 stubbed; smoke found 9 spans + 8 metrics; no `src/` change; plan filed.
 - 2026-12-19 · BUILD (029 B6) · notification channels (6 ops), ledger, 3 adapters, 6 notifiers; 116 stubbed; 168 + 332 integration, 208 unit; 90.2% branches.

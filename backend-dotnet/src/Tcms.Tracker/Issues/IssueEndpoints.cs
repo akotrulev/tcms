@@ -1,0 +1,115 @@
+using System.Text.Json;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Routing;
+using Tcms.Http;
+using Tcms.Http.Contract;
+
+namespace Tcms.Tracker.Issues;
+
+/// <summary>
+/// <c>/issues</c> — the Java <c>IssueController</c>. An issue is addressed by its key; the gate is applied to the project the row
+/// names, and an issue in an unreachable project answers like a key that names nothing.
+/// </summary>
+public static class IssueEndpoints
+{
+    private const string Issues = "/issues";
+    private const string Issue = Issues + "/{key}";
+
+    public static RouteGroupBuilder MapIssueEndpoints(this RouteGroupBuilder api)
+    {
+        ArgumentNullException.ThrowIfNull(api);
+        api.MapGet(Issues, ListAsync);
+        api.MapPost(Issues, CreateAsync);
+        api.MapGet(Issue, GetAsync);
+        api.MapPatch(Issue, UpdateAsync);
+        api.MapDelete(Issue, DeleteAsync);
+        return api;
+    }
+
+    /// <summary>404 means the project is not reachable; a reachable project with nothing in it is <c>[]</c>.</summary>
+    internal static async Task<IResult> ListAsync(
+        [AsParameters] IssueListParameters query, HttpContext http, IssueService issues, CancellationToken cancellationToken)
+    {
+        IssueLevel? level = query.Level?.Trim().ToUpperInvariant() switch
+        {
+            "EPIC" => IssueLevel.EPIC,
+            "STORY" => IssueLevel.STORY,
+            "TASK" => IssueLevel.TASK,
+            _ => null,
+        };
+        if (level is null && query.Level is not null)
+        {
+            return ProblemResults.BadRequest(FieldErrors.One(
+                "level", $"'{query.Level}' is not a level. Valid values: EPIC, STORY, TASK."));
+        }
+
+        var filter = new IssueFilter(
+            level, query.EpicKey, query.ParentKey, query.StatusId ?? [], query.AssigneeId ?? [], query.Unparented ?? false,
+            query.AgentEligible, query.Sort);
+        return await issues.ListAsync(http.User.UserId(), query.ProjectId, filter, cancellationToken) is { } rows
+            ? Results.Ok(rows)
+            : Results.NotFound();
+    }
+
+    internal static async Task<IResult> GetAsync(
+        string key, HttpContext http, IssueService issues, CancellationToken cancellationToken) =>
+        await issues.FindAsync(http.User.UserId(), key, cancellationToken) is { } issue ? Results.Ok(issue) : Results.NotFound();
+
+    /// <summary>A replayed <c>Idempotency-Key</c> answers 200 with the issue it made, and no <c>Location</c>: nothing was created.</summary>
+    internal static async Task<IResult> CreateAsync(
+        IssueBody body, HttpContext http, IssueWriteService writes, CancellationToken cancellationToken)
+    {
+        var key = http.Request.Headers["Idempotency-Key"].ToString();
+        return await writes.CreateAsync(http.User.UserId(), body, key.Length == 0 ? null : key, cancellationToken) switch
+        {
+            IssueWrite.Created created => Results.Created($"/api/v1/issues/{created.View.Key}", created.View),
+            IssueWrite.Replayed replayed => Results.Ok(replayed.View),
+            var refused => Refusal(refused, "create issues in this project"),
+        };
+    }
+
+    /// <summary>The body is read twice: as the record, and as a node that says which members were sent.</summary>
+    internal static async Task<IResult> UpdateAsync(
+        string key, JsonElement body, HttpContext http, IssueWriteService writes, CancellationToken cancellationToken)
+    {
+        var patch = new PatchBody(body);
+        IssueUpdateBody request;
+        try
+        {
+            request = patch.As<IssueUpdateBody>();
+        }
+        catch (MalformedBodyException)
+        {
+            return ProblemResults.BadRequest(FieldErrors.One("body", "The request body could not be read as an issue."));
+        }
+
+        return await writes.UpdateAsync(http.User.UserId(), key, request, patch, cancellationToken) switch
+        {
+            IssueWrite.Updated updated => Results.Ok(updated.View),
+            var refused => Refusal(refused, "edit issues in this project"),
+        };
+    }
+
+    internal static async Task<IResult> DeleteAsync(
+        string key, HttpContext http, IssueWriteService writes, CancellationToken cancellationToken) =>
+        await writes.DeleteAsync(http.User.UserId(), key, cancellationToken) switch
+        {
+            IssueWrite.Deleted => Results.NoContent(),
+            var refused => Refusal(refused, "delete issues in this project"),
+        };
+
+    /// <summary>The failure half of every issue write. A success reaching it is a call site that routed wrongly.</summary>
+    internal static IResult Refusal(IssueWrite outcome, string action) => outcome switch
+    {
+        IssueWrite.NotFound => Results.NotFound(),
+        IssueWrite.Forbidden => ProblemResults.Forbidden($"You do not have permission to {action}."),
+        IssueWrite.Invalid invalid => ProblemResults.BadRequest(invalid.Errors),
+        IssueWrite.Stale => ProblemResults.Stale("issue"),
+        IssueWrite.HasChildren children => ProblemResults.Conflict(
+            "This issue has children",
+            $"It holds {children.Count} other {(children.Count == 1 ? "issue" : "issues")}. Move or delete them first — deleting "
+            + "this one would either take them with it or leave them without a parent, and neither is what anybody asked for."),
+        _ => throw new InvalidOperationException($"{outcome.GetType().Name} was mapped as a problem."),
+    };
+}

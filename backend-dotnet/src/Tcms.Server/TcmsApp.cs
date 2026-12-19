@@ -38,6 +38,7 @@ using Tcms.Storage;
 using Tcms.Tenancy;
 using Tcms.Tenancy.Persistence;
 using Tcms.Tracker;
+using Tcms.Tracker.Issues;
 using Tcms.Work;
 
 namespace Tcms.Server;
@@ -136,6 +137,8 @@ public static class TcmsApp
             .MapTrackerIdentityEndpoints()
             .MapTrackerIssueEndpoints()
             .MapNotificationChannelEndpoints()
+            .MapIssueEndpoints()
+            .MapIssueSearchEndpoints()
             .MapContractStubs(await ContractDocument.LoadEmbeddedAsync(cancellationToken));
         return app;
     }

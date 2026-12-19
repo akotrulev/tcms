@@ -1,0 +1,79 @@
+using Tcms.Tracker.Issues;
+
+namespace Tcms.Tracker.Persistence;
+
+/// <summary>
+/// The writers of the Java <c>Issue</c>. <see cref="LockVersion"/> is bumped by hand, once per write; the rank is V5's trigger's.
+/// </summary>
+public sealed partial class Issue
+{
+    /// <summary>A new issue, in the status the caller resolved as the project's first by position.</summary>
+    internal static Issue Create(
+        Guid id,
+        Guid companyId,
+        Guid projectId,
+        string key,
+        long keySeq,
+        Guid typeId,
+        Guid statusId,
+        Guid? parentId,
+        IssueEdit edit,
+        bool agentEligible,
+        Guid reporterId,
+        string? idempotencyKey,
+        DateTimeOffset now)
+    {
+        var created = new Issue
+        {
+            Id = id,
+            CompanyId = companyId,
+            ProjectId = projectId,
+            IssueKey = key,
+            KeySeq = keySeq,
+            TypeId = typeId,
+            StatusId = statusId,
+            ReporterId = reporterId,
+            StatusEnteredAt = now.UtcDateTime,
+            CreatedAt = now.UtcDateTime,
+            CreatedBy = reporterId,
+            CreatedIdempotencyKey = idempotencyKey,
+            AgentEligible = agentEligible,
+        };
+        created.Write(edit, parentId, reporterId, now);
+        return created;
+    }
+
+    /// <summary>The fields <c>PATCH /issues/{key}</c> writes. Status is not among them, by design.</summary>
+    internal void ApplyEdit(IssueEdit edit, Guid? parentId, string? prUrl, bool agentEligible, Guid actorId, DateTimeOffset now)
+    {
+        Write(edit, parentId, actorId, now);
+        PrUrl = prUrl;
+        AgentEligible = agentEligible;
+        LockVersion++;
+    }
+
+    internal void SoftDelete(Guid actorId, DateTimeOffset now)
+    {
+        DeletedAt = now.UtcDateTime;
+        UpdatedBy = actorId;
+        UpdatedAt = now.UtcDateTime;
+        LockVersion++;
+    }
+
+    private void Write(IssueEdit edit, Guid? parentId, Guid actorId, DateTimeOffset now)
+    {
+        Title = edit.Title;
+        Description = edit.Description;
+        AcceptanceCriteria = CriteriaColumn.ToJson(edit.AcceptanceCriteria);
+        Priority = edit.Priority.ToString();
+        EstimateHours = edit.EstimateHours is { } hours ? Math.Round((decimal)hours, 2, MidpointRounding.AwayFromZero) : null;
+        StartDate = edit.StartDate;
+        TargetDate = edit.TargetDate;
+        DueDate = edit.DueDate;
+        ReleaseId = edit.ReleaseId;
+        AssigneeId = edit.AssigneeId;
+        ParentId = parentId;
+        UpdatedBy = actorId;
+        UpdatedAt = now.UtcDateTime;
+    }
+}

@@ -12,10 +12,11 @@ none is left on the `501` stub.
 the no-velocity rule), Q1 (126 issue, workflow, transition, comment, doc-link, issue-fact and agent tests; `Awaits-030`
 removed), Q2 (123 board, label, card, rank and release tests; eleven tracker service interfaces declared with `Pending`
 stubs), Q3 (29 import tests over a fake source and 64 work-board tests; `IImportSource` and `IImportReaper` declared
-with `Pending` stubs). **Next:** B2. **Built and unverified:** nothing reads or writes the new tables yet; the
-`backend-dotnet` image has not been built with the two new projects; Q1's 13 `DotnetOnly` projection tests have never
-run past their setup, Q2's service-driven tests past their first service call, and Q3's import tests past their first
-`501` or the reaper stub.
+with `Pending` stubs), B2 (issue create, read, list, update, delete and search on .NET; Q1's 31 `IssueEndpointTests`
+green). **Next:** B3. **Built and unverified:** the `backend-dotnet` image has not been built with the two new
+projects; Q1's 13 `DotnetOnly` projection tests have never run past their setup, Q2's service-driven tests past their
+first service call, and Q3's import tests past their first `501` or the reaper stub; B2's `reassign*` and
+existing-keys queries have no caller yet, and its lost-race branches no test.
 Plan 029 is filed; D9–D15 carry its facts into the prompt blocks. The Java backend at `1564e33d` and its tests are the
 specification. No task here edits it.
 
@@ -445,6 +446,11 @@ detail names `tcms.tracker.imports.allow-private-hosts`. Reading 2, **chosen**: 
 for `Tcms:Tracker:Imports:AllowPrivateHosts`, the key its operator sets (029's refusal names
 `Tcms:Integration:Outbound:AllowPrivateHosts` the same way). B7 writes that key into the sentence.
 
+**D23 — Issue keys come from `IProjectKeys` (B2, 2026-12-19).** Reading 1, §3's table, task B2 and its prompt: keys come
+from `IDisplayKeys`, the Java `ProjectKeys` allocation. Reading 2, **chosen**: `IDisplayKeys` (`Tcms.Tenancy`) numbers only
+cases, suites, plans, runs and doc pages; the Java `IssueService` allocates from `project.ProjectKeys`, whose port is
+`Tcms.Project.IProjectKeys.AllocateAsync`. B8's `ImportWriter` uses the same.
+
 ## Open questions
 
 None.
@@ -684,6 +690,22 @@ the files B2 touched, `uv run scripts/dotnet-port/check.py`. Do not run the unfi
   gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
   wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
 - **Not in B2:** workflow, transitions, comments, watchers, doc links, the agent context (B3).
+- **As built (2026-12-19):** the six operations are served by `IssueEndpoints` and `IssueSearchEndpoints` in
+  `src/Tcms.Tracker/Issues/` (mapped in `TcmsApp.cs`), over `IssueService` (reads), `IssueWriteService` (create, update,
+  delete; `MaxIdempotencyKey = 200`) and `IssueSearchService`. `IssueViews` assembles `Issue`, `IssueSummary` and the
+  watcher list; `IssueQueries` holds the five JPQL ports (`ExistingKeysAsync`, `ReplayAsync`, `Filtered`,
+  `ReassignStatusAsync`, `ReassignBlockedOriginAsync`); also `IssueCatalogue`, `IssuePatch`, `IssueEdit`,
+  `CriteriaColumn` (the Java `AcceptanceCriteria`), `CloseGuard.Binds`, `Completion`, `EpicStatus`,
+  `IssueAssignedEvent`, and at the module root `ProjectScope`, `TrackerTelemetry`, `FieldErrors`, `Instant`.
+  **Differs from the plan:** keys come from `IProjectKeys` (D23); `Persistence/IssueRankConfiguration.cs` maps `rank`
+  `ValueGeneratedOnAdd`, else an insert sends `0` and V5's `issue_rank_default` leaves it (checked once against
+  Postgres: 1024, 2048, 3072). No issue failed on a later task's `501`.
+  **Gate:** build and format clean; `Tracker.UnitTests` 121, `Work.UnitTests` 3, `ArchitectureTests` 52, the two
+  filtered `Server.UnitTests` 8, `IssueEndpointTests` 31/31, `Schema` 100, `check.py` ok; coverage over the files B2
+  added, unit plus `IssueEndpointTests`: lines 93.3%, branches 81.8%. **Unverified:** `ReassignStatusAsync`,
+  `ReassignBlockedOriginAsync` and `ExistingKeysAsync` have no caller until B3 and B7; the `409` on a lost
+  `lock_version` race and the idempotency-index race branch have no test; no test asserts a span or the metric.
+  `parentKey`/`epicKey` filtering has no test (checked once by a temporary probe, removed).
 
 ### B3 — Workflow, transitions, comments, watchers, doc links, the issue fact and the agent context
 
@@ -1007,66 +1029,9 @@ What runs together: nothing. Every task shares one solution and one build tree, 
 | B9 | `be` | `be-dotnet` | B8 | — | ~110k |
 | G1 | `be` | `be-dotnet` | B9 | — | ~120k |
 
-Landed: B1 (2026-12-19), Q1 (2026-12-19), Q2 (2026-12-19), Q3 (2026-12-19). Every prompt below is live.
+Landed: B1 (2026-12-19), Q1 (2026-12-19), Q2 (2026-12-19), Q3 (2026-12-19), B2 (2026-12-19). Every prompt below is live.
 
 ---
-
-### B2 — Issues: create, read, list, update, delete and search (be-dotnet, be)
-
-````
-Depends on: Q3
-Agent: be-dotnet · Stack: be
-
-You are `be-dotnet`. Task B2 of docs/plans/030-dotnet-port-tracker-and-work.md: the issue operations, keys,
-idempotency and the two events an issue write records.
-
-Read, in this order:
-1. CLAUDE.md, then docs/agent-context/be-dotnet.md ("Persistence", "Seams and conventions").
-2. .claude/rules/be-dotnet/dotnet-persistence.md.
-3. The plan: §3 (operations B2, the events table), §4 (B2's signals), §5, D9, D10, task B2, and "Close-out — every task".
-   Q1's As built. Plan 028 D5 (docs/plans/implemented/028-*.md).
-4. Q1's tests/Tcms.IntegrationTests/Tracker/IssueEndpointTests.cs; tests/Tcms.Server.UnitTests' IdempotencyKeyCapTests.
-5. The Java, as you port each: backend/src/main/java/com/tcms/tracker/IssueService, Issue, IssueEdit,
-   IssueController, IssueSearchService, IssueSearchController, IssueRepository, IssueType, IssueStatus, Completion,
-   AcceptanceCriteria, EpicStatus, TrackerPeople, IssueAssignedEvent, the Issue* views and inputs, IssueLevel,
-   IssueStatusKind, Priority; unit tests CompletionTest, EpicStatusTest, IssueAssignedPayloadTest, IssueEditTest.
-
-Deliverable: all of Q1's IssueEndpointTests pass on .NET: they reach only this task's operations (type and status ids
-are read from the database). listIssues, createIssue, getIssue, updateIssue, deleteIssue, searchIssues are ported and off the stub table.
-Keys come from IDisplayKeys. Create honours Idempotency-Key (const int MaxIdempotencyKey = 200; over it → 400 field
-error "Send a key of at most 200 characters."; a replay → 200 with the first issue). Writes record the coalesced
-tracker.issues_changed; an assignee change records work.item_assigned with IssueAssignedEvent's member names
-(eventId, itemId, title, projectId, assigneeId; aggregate "issue"). Delete is soft. Issue answers 409 on a stale
-lockVersion. Tcms.Tracker.UnitTests ports the four unit tests. Spans tracker.issue.create, tracker.issue.update;
-metric tcms.tracker.issues.created (level).
-
-Traps:
-- Gate as D10: create src/Tcms.Tracker/ProjectScope.cs over IProjectAccess, shaped like
-  src/Tcms.Documentation/ProjectScope.cs; no RequirePermission. Register services in AddTcmsTracker() (D9).
-- Entity names collide with Tcms.Http.Contract (Issue, IssueComment, IssueDocLink, Board, BoardColumn, Release,
-  ImportRun): alias one. The shared host's clock is frozen: every order by time ends in an id (029 D36).
-- IssueRepository's JPQL (findExistingKeys, findReplay, findFiltered, reassignStatus, reassignBlockedOrigin;
-  IssueRepository.java:74-168) ports as LINQ; the reassign updates as ExecuteUpdateAsync, never read-then-write.
-- announceAssignment records only on a change to someone (IssueService.java:601-605), one event per issue, never
-  coalesced.
-- Refusal sentences are the Java's word for word (IssueController.java:129, :167, :185).
-- The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the
-  gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
-  wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
-
-Gate (own tests): from backend-dotnet/, `dotnet build Tcms.slnx`, `dotnet format Tcms.slnx --verify-no-changes`,
-`dotnet test tests/Tcms.Tracker.UnitTests`, `dotnet test tests/Tcms.Work.UnitTests`, `dotnet test
-tests/Tcms.Server.UnitTests --filter "FullyQualifiedName~IdempotencyKeyCap|FullyQualifiedName~ContractRouteTable"`,
-`dotnet test tests/Tcms.ArchitectureTests`, `dotnet test tests/Tcms.IntegrationTests --filter
-"FullyQualifiedName~.Tracker.IssueEndpointTests&TestCategory!~Awaits"`, `dotnet test tests/Tcms.IntegrationTests
---filter "FullyQualifiedName~Schema"`, the coverage floor (plan 025 §4's reportgenerator command) over the files B2
-touched, `uv run scripts/dotnet-port/check.py`. Do not run the unfiltered suite.
-
-Not in B2: workflow, transitions, comments, watchers, doc links, the agent context (B3).
-
-Commit: `feat(dotnet): tracker issues, keys and search (030 B2)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### B3 — Workflow, transitions, comments, watchers, doc links, the issue fact and the agent context (be-dotnet, be)
 
@@ -1112,6 +1077,10 @@ Traps:
   RunScheduleFiring.cs:101). Their assertions have never run on any backend (Q1's As built).
 - Q1's only-writer check reads every src/*.cs, comments included: one file in src/Tcms.Tracker writes issue_fact.
 - Gate through B2's ProjectScope, never RequirePermission (D10).
+- B2's seams, in src/Tcms.Tracker/Issues/: IssueViews (ViewOfAsync for the transition's answer, WatchersOfAsync),
+  IssueQueries (LiveIssues, ReassignStatusAsync, ReassignBlockedOriginAsync), IssueCatalogue, CloseGuard.Binds,
+  CriteriaColumn (the agent context's criteria). Persistence/Issue.Behaviour.cs has no status move yet; a move bumps
+  LockVersion by hand like its neighbours.
 - The four tests Q1 took out of Awaits-030 (Identity/MeAssistantsTests, Identity/ProjectMemberEndpointTests) turn
   green here: they need getProjectWorkflow (D11). Run them by name with your gate.
 - IssueFactProjection#refresh (:153) and IssueDocLinkFacts#refreshIssueDocLinks (:122, :124) are native SQL kept
@@ -1398,6 +1367,8 @@ tcms.tracker.import.issues_written. Every tracker ledger row is non-pending.
 
 Traps:
 - Gate through B2's ProjectScope, never RequirePermission (D10).
+- Issue keys are allocated through Tcms.Project.IProjectKeys, not IDisplayKeys (D23). B2's IssueQueries.ExistingKeysAsync
+  and CriteriaColumn are there to reuse; rank is ValueGeneratedOnAdd, so an explicit one is written only when set.
 - Dispatch only after the RUNNING row's transaction commits (ImportRunService.java:54-59).
 - One write transaction: issues, comments, people, dropped fields, tracker.issues_changed once inside it,
   ImportWriter#nextRank native SQL kept (:619). A mid-run failure writes nothing and ends FAILED with the Java's

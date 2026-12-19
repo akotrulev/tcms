@@ -1,0 +1,23 @@
+using Tcms.Http.Contract;
+
+namespace Tcms.Tracker.Issues;
+
+/// <summary>
+/// <c>POST /issues</c>' <c>IssueInput</c>, with every member nullable so an absent one is named in a field error and not
+/// defaulted. No status and no key: both are the server's.
+/// </summary>
+internal sealed record IssueBody(
+    Guid? ProjectId,
+    Guid? TypeId,
+    string? Title,
+    string? Description,
+    string? ParentKey,
+    Guid? AssigneeId,
+    Priority? Priority,
+    double? EstimateHours,
+    DateOnly? StartDate,
+    DateOnly? TargetDate,
+    DateOnly? DueDate,
+    Guid? ReleaseId,
+    bool? AgentEligible,
+    IReadOnlyList<string?>? AcceptanceCriteria);
