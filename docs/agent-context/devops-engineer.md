@@ -1,6 +1,6 @@
 # devops-engineer — orientation cache
 
-Written 2026-12-16 by plan 025 I1; rewritten 2026-12-19 by plan 033 I1, updated the same day by I3. Re-derive any lane whose key file changed
+Written 2026-12-16 by plan 025 I1; rewritten 2026-12-19 by plan 033 I1, updated the same day by I3 and I2. Re-derive any lane whose key file changed
 (`backend/Dockerfile`, `compose.yaml`, `.github/workflows/*.yml`, `deploy/`).
 
 ## Version lane (keyed to: backend/Dockerfile, backend/global.json, compose.yaml)
@@ -44,11 +44,12 @@ Written 2026-12-16 by plan 025 I1; rewritten 2026-12-19 by plan 033 I1, updated 
   scratch override (never committed): pinned subnet `!override` (172.28 is taken here), `extra_hosts` →
   `host-gateway` `!override`, blob mounts → scratch dirs; image tagged `ghcr.io/akotrulev/tcms-backend:<x>`.
 
-## Pipelines and deploy (`ci.yml`, `tests.yml` still Java-shaped until 033 I2)
+## Pipelines and deploy
 
-- `ci.yml` (push/PR to master): `backend` (Gradle), `frontend`, `packages`, `backend-dotnet` (names the old folder and
-  `check.py`), `lab` (calls deploy.yml), `public` (publish.sh). I2 replaces the two backend jobs.
-- `tests.yml` (nightly 01:17 UTC): backend suites and frontend. I2.
+- `ci.yml` (push/PR to master): `backend` (build, `dotnet format --verify-no-changes`, one `dotnet test` per
+  `*.UnitTests`, ArchitectureTests, ContractGen.Tests, ContractTests), `frontend`, `packages`, `lab` (calls
+  deploy.yml), `public` (publish.sh). `lab` and `public` need the first three.
+- `tests.yml` (nightly 01:17 UTC): `backend` = `dotnet test Tcms.slnx` with Testcontainers, and `frontend`.
 - `deploy.yml`: image from `context: .` / `backend/Dockerfile`; lab on every master push, production dispatch-only with
   semver. `deploy/deploy.sh` is the same sequence by hand: **change both**.
 - `deploy/compose.prod.yaml`: `migrate` (owner string) → `backend` (app string, pool 20,
@@ -62,9 +63,20 @@ Written 2026-12-16 by plan 025 I1; rewritten 2026-12-19 by plan 033 I1, updated 
 
 ## Public mirror
 
-`scripts/publish-public/strip-paths.txt` strips `.github/`, `deploy/` and host-specific docs;
-`forbidden.txt` greps for IPs, hostnames and private paths. `compose.yaml` and the Dockerfile ARE published.
+`scripts/publish-public/strip-paths.txt` strips `.github/`, `deploy/` and host-specific docs; `forbidden.txt` greps for
+IPs, hostnames and private paths. `compose.yaml` and the Dockerfile ARE published. `overlay/` is the public `ci.yml`
+(ubuntu-latest, whole solution). `public.patch`: `CLAUDE.md`, `citedFiles.test.ts` excuses for stripped files, and
+`[Ignore]` on each .NET test reading `deploy/` (find them:
+`grep -rlnE 'deploy/(compose\.prod|deploy\.sh|README|shanks)' backend/tests`).
+
+- Regenerate the patch: run publish.sh, let it fail at the apply, edit the copy it left, `git diff > public.patch`.
+- `publish.sh` clones local **`master`**, committed only. On another branch, run it from a scratch clone:
+  `git clone --no-local --branch <branch> . <scratch>/src && git -C <scratch>/src branch -f master HEAD`, then
+  `<scratch>/src/scripts/publish-public/publish.sh --out <fresh dir>`.
+- Its gitleaks line reads 16 (test fixtures and env templates) as of 2026-12-19.
 
 ## #volatile
 
 - Runner state on the lab box (installed SDKs, tool cache) — not read; read the run log.
+- 2026-12-19: both `tcms-lab` runners (`shanks`, `shanks-2`) offline; scheduled `tests` runs cancelled unclaimed. Probe:
+  `gh api repos/{owner}/{repo}/actions/runners`.

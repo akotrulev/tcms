@@ -6,15 +6,15 @@ deleting `backend/`, renaming `backend-dotnet/` to `backend/`, and moving compos
 scrub and every document onto it. When it lands, `docker compose up --build` runs the .NET backend on 8080, CI
 tests and ships it, and an operator cuts an instance over with a clean wipe (025 D2).
 
-**Status:** Q1, B1–B4, O1, C1, C2, W1, P1, Q2 and I1 are built (2026-12-19). **The .NET backend is `backend/`, the
-Java is deleted, and compose runs .NET on 8080** (I1's As built). **Parity is proven as far as P1 could run it** (its
-As built): on .NET 22 test projects pass and 4,123 of 4,124 integration tests; on Java 3,083 of 3,115 `BothBackends`
-tests, the 32 red all from D20's seed defect. **One test stays red for the user to decide (D47, `ExportTablesTests`).**
-Next: S1 (I3 may run beside it). Red by decision until their tasks: `packages`' `citedFiles.test.ts` and
-`tierClaims.test.ts` (D16, S1), and
-`ci.yml`, `tests.yml` and `deploy.yml` still name the Java (I2, I3).
-Not verified: export from a deployed backend (I3), forwarded headers behind a proxy (I3, D44), mail to a real relay,
-and what W1 left unwalked. C1's contract rules run per push only once I2 adds the project to `ci.yml`.
+**Status:** Q1, B1–B4, O1, C1, C2, W1, P1, Q2, I1, S1, S2, I2 and I3 are built (2026-12-19). **The .NET backend is
+`backend/`, the Java is deleted, compose runs .NET on 8080, and CI, the public mirror and the production deploy files
+name it** (the As builts of I1, I2, I3). **Parity is proven as far as P1 could run it** (its As built): on .NET 22 test
+projects pass and 4,123 of 4,124 integration tests; on Java 3,083 of 3,115 `BothBackends` tests, the 32 red all from
+D20's seed defect. **One test stays red for the user to decide (D47, `ExportTablesTests`)**; it reddens `tests.yml`
+and the public copy's CI. Next: G1.
+Built and unverified: no workflow or deploy path has run on a runner or a box; export from a deployed backend;
+forwarded headers behind the real proxy (D44); mail to a real relay; what W1 left unwalked.
+**For the user before H1: both `tcms-lab` runners are offline (I2's As built), so no push would build or deliver.**
 **For the user before H1: .NET cannot send through an authenticated SMTP relay, and production uses one (D52, open
 question 5). No task of this plan builds it.**
 **For the user: no demo project has review turned on, in Java or .NET (D28, open question 3).** The Java seed defects
@@ -689,6 +689,13 @@ does not exist. Reading 2, **chosen**: strike the clause through and name the po
 `attachments.ts` said only the artifact register refuses an empty file and that the case and page endpoints store
 it; all four .NET upload endpoints answer `400`. Reading 1, keep it and rename the Java class: rejected. Reading 2,
 **chosen**: struck through with the .NET behaviour. No behaviour changed in either.
+
+**D58 (2026-12-19) — `publish.sh` builds local `master`, which on a plan branch is not the committed tree (I2).**
+The task's gate says "over the committed tree", but the script clones `--branch master`, and `master` has no 033
+commit until the plan merges. Reading 1, run it in the worktree: rejected, it publishes the Java tree and the new
+`public.patch` cannot apply to it. Reading 2, **chosen**: clone the branch into scratch, commit the task's files
+there, point that clone's `master` at them and run its `publish.sh`. The repository's own refs and tree are untouched.
+`publish.sh` is unchanged: in CI it runs on `master`.
 
 ## Open questions
 
@@ -1439,6 +1446,34 @@ project holding an `[Ignore]` hunk (those tests reported skipped). Do not run th
 - Keep every existing comment's reasoning that still holds. Strike through the compile-only argument with
   "→ superseded" (D8).
 - **Not in I2:** `deploy.yml` (I3). No push, no `gh workflow run` (H1).
+- **As built (2026-12-19):**
+  - **`ci.yml`.** `backend` (`backend — build + format + tests (NO integration tests)`): build, `dotnet format
+    --verify-no-changes`, one `dotnet test` per Docker-free project, artifact `backend-unit-test-results`. `lab` and
+    `public` already name `backend` in `needs`. The Java job and `backend-dotnet` are gone, with `uv`, pytest and
+    `check.py`.
+  - **`tests.yml`.** One `backend` job: `dotnet test Tcms.slnx`, no `TCMS_TEST_TARGET`, artifact
+    `backend-test-results`, 60 min timeout.
+  - **Public copy.** The overlay's `backend` builds, format-checks and runs the whole solution on `ubuntu-latest`.
+    `public.patch` was regenerated: the `CLAUDE.md` hunk (the shanks row, the struck shanks paragraph, "What CI does
+    and does not run", "Push after each lane"), one `[Ignore]` on `StorageRootConventionTests.
+    Should_BeBindMountedInProduction_When_ItIsADefaultRoot` (the only test the grep leads to, three cases), and
+    `citedFiles.test.ts` without the `deploy/README.md` entry. No Java hunk.
+  - **Gate (how it ran: D58).** `actionlint` exit 0 on all workflows and the overlay. The `backend` job's three `run:`
+    scripts, read out of the YAML, in a `git archive HEAD` copy: exit 0, 22 test projects, no failure. `publish.sh
+    --out` exit 0 (1161 commits). In that copy: `dotnet build` 0 warnings, `format --verify-no-changes` exit 0, the 22
+    Docker-free projects pass with those 3 cases skipped; `packages` build, then `citedFiles` and `tierClaims` 10/10.
+  - **gitleaks** in `publish.sh` reports 16 findings, above the "8 known" its message names. The eight added are .NET
+    test files (`SocialOptionsTests`, `CredentialProtectionTests`, `IdentityProviderBodies`,
+    `TestCertificateAuthority`, `ConfigConventionTests`); one flagged line of each was read and is a fixture. The
+    message's number was not changed.
+  - **Found, not fixed: both `tcms-lab` runners (`shanks`, `shanks-2`) are offline** (`gh api
+    repos/{owner}/{repo}/actions/runners`, 2026-12-19), and `gh run list` shows the recent scheduled `tests` runs
+    cancelled after 31–37 h and one still queued. H1 step 2 needs a runner back.
+  - **Built and unverified:** no workflow has run on a runner, private or public. Testcontainers on
+    `ubuntu-latest` and on the runner, and `setup-dotnet` there, are unobserved. `Tcms.IntegrationTests` was not run
+    by this task; `ExportTablesTests` (D47) keeps `tests.yml` and the public `backend` job red until it is decided.
+  - No commit by this task: Plan Queue commits, with the prompt's message `ci: build, test and publish the .NET
+    backend (033 I2)`.
 
 ### I3 — Production deploys the .NET backend
 
@@ -1707,61 +1742,9 @@ touch. Every other task shares the .NET solution or a file with the task above i
 | — (H1) | the production cutover (§8) | **Aleksandar** | G1 | DOC1 | the user's time |
 | DOC2 | `docs` | `documenter` | H1, DOC1 | — | ~120k |
 
-R1 (2026-12-16, D19), Q1, B1, B2, B3, B4, O1, C1, C2, W1, P1, Q2, I1, S1, I3 and S2 (2026-12-19) have landed and their prompts are deleted; every prompt below is live. H1 is the user's and has no prompt.
+R1 (2026-12-16, D19), Q1, B1, B2, B3, B4, O1, C1, C2, W1, P1, Q2, I1, S1, I3, S2 and I2 (2026-12-19) have landed and their prompts are deleted; every prompt below is live. H1 is the user's and has no prompt.
 
 ---
-
-### I2 — CI and the public mirror run the .NET backend (devops-engineer, infra)
-
-````
-Depends on: S2
-Agent: devops-engineer · Stack: infra
-
-You are `devops-engineer`. Task I2 of docs/plans/033-dotnet-cutover.md: make ci.yml, tests.yml and the public
-mirror build and test the .NET backend, and nothing Java.
-
-Read, in this order:
-1. CLAUDE.md ("What CI does and does not run", "There are two repositories"), then
-   docs/agent-context/devops-engineer.md.
-2. Plan 033: §4, D8, task I2, and "Close-out — every task".
-3. .github/workflows/ci.yml (jobs backend, backend-dotnet, lab, public), tests.yml (backend, backend-dotnet).
-4. scripts/publish-public/: publish.sh (header), public.patch, overlay/.github/workflows/ci.yml, strip-paths.txt,
-   forbidden.txt.
-
-Deliverable: ci.yml `backend` = build, `dotnet format --verify-no-changes`, one `dotnet test` per *.UnitTests,
-Tcms.ArchitectureTests, Tcms.ContractGen.Tests, Tcms.ContractTests, gating lab and public; the Java job and the
-backend-dotnet job are gone; no uv/pytest/check.py step. tests.yml `backend` = the whole solution nightly, no
-TCMS_TEST_TARGET. The overlay ci.yml's backend builds and runs every test on ubuntu-latest. public.patch applies,
-with an [Ignore] hunk per .NET test that reads deploy/ (computed) and no Java hunk. actionlint passes;
-`scripts/publish-public/publish.sh --out <scratch>` exits 0 over the committed tree.
-
-Traps:
-- Compute the [Ignore] set: `grep -rlnE 'deploy/(compose\.prod|deploy\.sh|README|shanks)' backend/tests`; wording
-  `[Ignore("deploy/… is not part of the public copy of this repository")]`, as the Java hunk said. The private
-  tests are not edited.
-- That grep also matches Tcms.Server.UnitTests.csproj: the test behind it is
-  StorageRootConventionTests.Should_BeBindMountedInProduction_When_ItIsADefaultRoot, which needs the hunk (D45).
-- Until the user answers D47, ExportTablesTests is red in tests.yml and in the public copy's run of the whole set.
-- publish.sh clones committed master: commit first (close-out step 5), then run it and the public copy's
-  `dotnet build` + the ignored projects' tests; fix a failure in a follow-up commit before deleting your prompt.
-- Regenerate public.patch against a fresh copy; re-anchor its CLAUDE.md hunk on today's text (DOC1 will again).
-- Its citedFiles.test.ts hunk still applies after S1, but drop its `deploy/README.md` entry: nothing cites that name
-  since the Java went, and the public copy's "excuses nothing" test fails on it. Keep the other three. S1 simulated
-  the public copy that way: citedFiles and tierClaims 10/10.
-- Keep comments whose reasoning still holds; strike through the compile-only argument (→ superseded).
-- No push, no `gh workflow run` (H1).
-
-Gate (own tests): `actionlint .github/workflows/*.yml scripts/publish-public/overlay/.github/workflows/ci.yml`; the
-backend job's steps in a `git archive HEAD` copy; after the commit, `scripts/publish-public/publish.sh --out
-"$SCRATCH/tcms-public"` (exit 0), then in that copy `cd backend && dotnet build Tcms.slnx` and `dotnet test` on each
-project with an [Ignore] hunk (those tests skipped), and in its `packages/`: `npm ci && npm run build && (cd client &&
-npx vitest run src/test/citedFiles.test.ts src/test/tierClaims.test.ts)`. Do not run the unfiltered suite.
-
-Not in I2: deploy.yml (I3).
-
-Commit: `ci: build, test and publish the .NET backend (033 I2)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### G1 — The whole plan, gated once on the renamed tree (be-dotnet, be)
 
@@ -1792,7 +1775,9 @@ Gate (this is the last runnable task, so it runs the whole set once more across 
   COMPOSE_PROJECT_NAME=tcms-g1 docker compose run --rm backend seed-demo-data   (→ 0)
   (cd frontend && npm install && npm run build && npm run lint && npm run test:run)
   (cd packages && npm install && npm run build && npm run lint --workspaces && npm run test:run --workspaces && npm run pack:release -- --version 0.0.0 --out "$SCRATCH/rel")
-  actionlint .github/workflows/*.yml && scripts/publish-public/publish.sh --out "$SCRATCH/tcms-public"
+  actionlint .github/workflows/*.yml scripts/publish-public/overlay/.github/workflows/ci.yml
+  git clone -q --no-local --branch "$(git rev-parse --abbrev-ref HEAD)" . "$SCRATCH/src" && git -C "$SCRATCH/src" branch -f master HEAD
+  "$SCRATCH/src/scripts/publish-public/publish.sh" --out "$SCRATCH/tcms-public"   (D58)
   base='c02569c3^'   # the parent of Q1's commit: the plan file is older than 026–032's code
   git diff -l0 -M --name-status "$base" HEAD -- backend-dotnet/src backend/src | awk '$1=="A"||$1=="M"||($1 ~ /^R/ && $1!="R100"){print $NF}'
     → the coverage floor over exactly those files, minus *.g.cs and scaffolded Persistence/ mappings, ≥ 80% branches
@@ -1809,6 +1794,9 @@ Traps:
   between runs is an isolation defect, never retried until green.
 - A Q test believed wrong (any D<n> from P1 on) is resolved with the user here, never by editing it. One is known:
   Provisioning/ExportTablesTests (D47, first recorded as 026 D47).
+- From I2: `publish.sh` builds local `master`, so run it from the scratch clone above, after your fixes are committed
+  (D58). On a checkout that is on `master`, run it in place. Its gitleaks line reads 16 (test fixtures), not 8.
+- Both `tcms-lab` runners were offline on 2026-12-19 (I2's As built). Say so in H1's starting state if still true.
 - Write no documentation (DOC1, DOC2). No push (H1).
 
 Commit: `chore: 033 gated whole on the .NET backend (033 G1)`.
@@ -1855,9 +1843,14 @@ README.md agree. 024's pause line becomes "Resumed (033 G1, <date>)".
 
 Traps:
 - Every claim from the code at HEAD; "There is exactly one migration" is stale (count the files).
-- public.patch carries a CLAUDE.md hunk: after your commit run `scripts/publish-public/publish.sh --out
-  "$SCRATCH/tcms-public"`; if the patch no longer applies, re-anchor that hunk with the same public edits in a
-  follow-up commit.
+- public.patch carries a CLAUDE.md hunk, covering the `shanks-runner-details.md` row, the struck shanks paragraph
+  under "Run the gates locally", "What CI does and does not run" and "Push after each lane". `publish.sh` builds
+  local `master` (D58): after your commit, `git clone -q --no-local --branch "$(git rev-parse --abbrev-ref HEAD)" .
+  "$SCRATCH/src" && git -C "$SCRATCH/src" branch -f master HEAD`, then run that clone's
+  `scripts/publish-public/publish.sh --out "$SCRATCH/tcms-public"` (on `master`, run it in place). If the patch no
+  longer applies, re-anchor the hunk with the same public edits in a follow-up commit.
+- CI as built (I2): `ci.yml`'s `backend` is build, `dotnet format --verify-no-changes` and every Docker-free test
+  project, gating `lab` and `public`; `tests.yml`'s `backend` is the whole solution nightly.
 - README.md is compared with the roles spec by packages' matrixCopies test: keep the matrix untouched.
 - From I1: the four owner verbs run as `docker compose run --rm operator <verb>`, the rest on `backend` (D49). A
   `pgdata` volume Java created needs `docker compose down -v`. The other agent-context files still say
