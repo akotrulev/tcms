@@ -92,6 +92,7 @@ public static class TcmsApp
         builder.Services.AddTcmsStaffing();
         builder.Services.AddTcmsBilling();
         builder.Services.AddTcmsProvisioning();
+        builder.Services.AddScoped<IGherkinSourceMigration, PendingGherkinSourceMigration>();
         builder.Services.AddHealthChecks().AddCheck<DatabaseHealthCheck>(DatabaseHealthCheck.Name);
         builder.Services.Configure<RouteHandlerOptions>(options => options.ThrowOnBadRequest = true);
 

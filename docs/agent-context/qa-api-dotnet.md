@@ -1,15 +1,15 @@
 <!-- orientation-cache v1 -->
 # qa-api-dotnet — orientation cache
 
-**Last verified:** 2026-12-19 (032 Q2)
-**Baseline commit:** `762a4ba4` (032 Q1; 032 Q2's work sits uncommitted on top; the queue commits it)
+**Last verified:** 2026-12-19 (033 Q1)
+**Baseline commit:** `a06e64b7` (032 merged; 033 Q1's work sits uncommitted on top; the queue commits it)
 **Fingerprints (sha256, first 12):** `backend-dotnet/global.json` d0f5d4db736c ·
 `backend-dotnet/Directory.Build.props` dcd495929003 · `backend-dotnet/Directory.Packages.props` cca94558cdf8 (src packages only since 026; the test lane above is unchanged) ·
 `backend-dotnet/tests/Tcms.IntegrationTests/Tcms.IntegrationTests.csproj` 96a729c2ca42 (030 Q1 links `src/**/*.cs` under `repo/`)
 
 Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-dotnet-backend-foundation.md`
 (§5, D10, D17, D30–D35, Q1's and Q2's As built) and `docs/plans/implemented/026-dotnet-port-identity-and-access.md` (D12–D17,
-Q1–Q3's As built) and `docs/plans/implemented/027-dotnet-port-test-repository.md` (Q1–Q7's As built, D13–D22) and `docs/plans/implemented/028-dotnet-port-execution.md` (B1's, Q1's–Q5's As built) and `docs/plans/029-dotnet-port-documentation-and-integrations.md` (D9–D21, B1's and Q1–Q3's As built) and `docs/plans/030-dotnet-port-tracker-and-work.md` (D9–D20, B1's, Q1's–Q3's As built) and `docs/plans/031-dotnet-port-reporting.md` (D9–D19, B1's and Q1–Q3's As built) outrank it. `backend/` is the Java backend — read it, never edit it.
+Q1–Q3's As built) and `docs/plans/implemented/027-dotnet-port-test-repository.md` (Q1–Q7's As built, D13–D22) and `docs/plans/implemented/028-dotnet-port-execution.md` (B1's, Q1's–Q5's As built) and `docs/plans/029-dotnet-port-documentation-and-integrations.md` (D9–D21, B1's and Q1–Q3's As built) and `docs/plans/030-dotnet-port-tracker-and-work.md` (D9–D20, B1's, Q1's–Q3's As built) and `docs/plans/031-dotnet-port-reporting.md` (D9–D19, B1's and Q1–Q3's As built) and `docs/plans/033-dotnet-cutover.md` (D17–D23, Q1's As built) outrank it. `backend/` is the Java backend — read it, never edit it.
 
 ## Version lane
 - `net10.0`, SDK 10.0.405 (`backend-dotnet/global.json`); central package management, warnings are errors,
@@ -136,7 +136,18 @@ Q1–Q3's As built) and `docs/plans/implemented/027-dotnet-port-test-repository.
   23); with `&TestCategory=BothBackends` on java all 61 pass (plain compose, ~3 s). On .NET all 61 red on `501` until 032 B5
   (rate cards, budgets, expenses) and B6.
 
+- 033 Q1 root verbs: `… --filter "(FullyQualifiedName~.Operator.|FullyQualifiedName~HealthGroup)&TestCategory=BothBackends"` — 53
+  (verb 10, health 5, seed 37, plus `CaseListEndpointTests`' one match). Java from `down -v` with
+  `COMPOSE_PROJECT_NAME=tcms-q1` (a fresh project, so no shared volume): shipped image 21 green, 32 red on the seed
+  defect (033 D20); ~2½ min. On .NET without the category: 73 = 72 red. `~.Provisioning.` keeps 026 D47's one red.
+
 ## Seams (tests/Tcms.IntegrationTests)
+- 033 Q1: `OperatorVerbRunner(PostgresFixture?)` — null runs `docker compose run --rm -T backend <verb>` from the repo
+  root, inheriting `COMPOSE_PROJECT_NAME`/`COMPOSE_FILE`; in process, `seed-demo-data` and `migrate-gherkin-source`
+  also get `ConnectionStrings:App` and the three secrets. `OperatorVerbFlow.SeedDemoDataAsync/MigrateGherkinSourceAsync`;
+  `DemoSeedProbe` (superuser: census per company as text lines, row counts over every `company_id` table) →
+  `DemoCompanyCensus`; `GherkinMigrationSeeder`/`World`/`Probe` and `GherkinMigrationFlow` (internal, DotnetOnly);
+  `HealthClient.ProbeRawAsync(group, method)`.
 - `SuiteSetup` (`[SetUpFixture]`, assembly `Parallelizable(Fixtures)`) → `IntegrationSuite`: `Target`,
   `PostgresFixture?`, `TcmsAppFactory?` (shared host as `tcms_app`, pooled, fake clock), `OwnerConnectionString`.
 - `TcmsAppFactory(conn, customize?, productionClock?)` — a fixture's own host (settings, `ConfigureTestServices`).
@@ -328,6 +339,9 @@ Q1–Q3's As built) and `docs/plans/implemented/027-dotnet-port-test-repository.
   `IDocLinkProjection` with `Tcms.Tracker/Pending/` (`"B3"`).
 
 ## Facts the next run needs
+- The shipped Java's `seed-demo-data` fails on an empty database, and `POST /issues` with `agentEligible: true`
+  answers `500` (033 D20). No existing Java test creates an issue with the flag set.
+- `[Order]` is banned (RS0030): a test must pass in any order.
 - `compose.yaml` names the project `tcms` whatever the directory, so a worktree shares volumes with the main checkout:
   `docker volume ls` before `down -v`.
 - `tcms_seed_project_defaults` refuses (`42501`) without `app.current_company`, the superuser included: set it per company

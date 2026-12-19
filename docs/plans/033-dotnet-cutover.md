@@ -6,14 +6,15 @@ deleting `backend/`, renaming `backend-dotnet/` to `backend/`, and moving compos
 scrub and every document onto it. When it lands, `docker compose up --build` runs the .NET backend on 8080, CI
 tests and ships it, and an operator cuts an instance over with a clean wipe (025 D2).
 
-**Status:** Written (2026-12-16); no task has run. Precondition: plan 032 is filed in `docs/plans/implemented/`
-and its G1 was green. At that point all 310 contract operations are ported (026 70, 027 38, 028 38, 029 48, 030
-48, 031 12, 032 56), and `check.py --strict` passes for every module except `root` and `contract`, which this
-plan owns. Q1 reads 032's `Status:` starting facts and its `Decisions` first (026 D1). Next: Q1. R1 landed on
-2026-12-16, outside this plan's queue (D19). **No task pushes. Do not push any commit from I1 onwards until H1's first step (the lab wipe) is done**:
-`ci.yml` delivers every push of `master` to the lab, and the .NET `migrate` cannot run over a database Java's
-Flyway built. Plan 024 stays paused until DOC1 lifts the pause (D12). Nothing here is metered; H1, the production
-dispatch, is the user's.
+**Status:** Q1 built (2026-12-19): the root verbs' and health groups' acceptance tests, 53 `BothBackends` cases green
+on a patched Java and 21 of 53 on the shipped one, red on .NET for their recorded reasons. Next: B1. R1 landed on
+2026-12-16, outside this plan's queue (D19). **Open for the user: the shipped Java `seed-demo-data` fails on an empty
+database, and `POST /issues` with `agentEligible: true` answers `500` (D20, open question 2); it affects W1 and P1.**
+Precondition met: plan 032 is filed, and all 310 contract operations are ported (026 70, 027 38, 028 38, 029 48,
+030 48, 031 12, 032 56). **No task pushes. Do not push any commit from I1 onwards until H1's first step (the lab
+wipe) is done**: `ci.yml` delivers every push of `master` to the lab, and the .NET `migrate` cannot run over a
+database Java's Flyway built. Plan 024 stays paused until DOC1 lifts the pause (D12). Nothing here is metered; H1,
+the production dispatch, is the user's.
 
 **Mode:** EXISTING — the Java backend at `1564e33d` and its tests are the behaviour authority (025 §2) until
 P1 has run. P1 is the last task that runs the Java. I1 deletes it.
@@ -370,10 +371,48 @@ before any task of this plan ran. Three differences:
 
 DOC1 still lifts the pause (D12): 024's Status now reads "Building is paused until plan 033's G1 is green".
 
+**D20 (2026-12-19) — The shipped Java `seed-demo-data` exits 1 on a fresh database, so `SeedDemoDataTests` is red
+on it (Q1).** Two Java defects, neither covered by a Java test:
+- `tracker/IssueService.validateAndCreate` saves the issue, then calls `setAgentEligible`. The dirty entity flushes
+  an `UPDATE` with `rank = NULL` over the trigger's value. Over the API: `POST /api/v1/issues` answers `201` with
+  `agentEligible:false` and **`500`** with `true`. The seeder's first board card dies on it.
+- `DemoWorkspaceSeeder.ensureClients` creates all three clients for every project. `ClientService.create` throws on
+  `uq_client_name` (032 D16(2)), so the run dies at the second project.
+
+A repeat does not repair it: three runs exit `1`, the fourth exits `0` over an instance with no clients, rate cards,
+budgets, expenses, invoices, issues, profiles, allocations, absences, time entries, artifacts, report jobs, channels
+or API tokens. Reading 1 (the task): every `BothBackends` test passes against Java. Reading 2, **chosen**: the tests
+assert the seed the Java describes, `backend/` is not edited, and nothing is relaxed. The literals are proven on a
+throwaway copy of `backend/` with two changes, kept out of the repository: set `agentEligible` on the entity before
+`issues.save`, and skip a client whose name `clients.list` already returns. .NET's tracker sets the flag at
+construction and does not have the first defect.
+
+**D21 (2026-12-19) — What the Java does that the task did not say (Q1).**
+- `--force` exits **3**, not 0: results on a closed run, a replayed ingestion, document page and artifact, and
+  duplicate token names are refusals. The test asserts 3, `condition` 3→6 and `run_schedule` 1→2.
+- "A second run adds no row" leaves out `notification_delivery` (the server delivers on its own schedule) and
+  `instance_audit_event` (provisioning records every call).
+- The literals come from `DemoSeedPlan`, `DemoContent` **and** the seeder classes; D17 names only the first two.
+
+**D22 (2026-12-19) — `HealthGroupTests` has a second .NET red reason, and Q1's `.Ops.` filter is not green (Q1).**
+D18 says `404` "and nothing else is". `Should_NameBothGroups…` reads `/actuator/health`, which exists, and is red on
+an empty `groups`. The class lives in `Ops/`, so the gate's `.Ops.|.Provisioning.` run, written as "unchanged:
+green", is red on its five cases until B4, and on 026 D47's `ExportTablesTests`.
+
+**D23 (2026-12-19) — Test shape (Q1).**
+- "The five nested groups" are four groups and one private record (`Version`). They are one flat class.
+- `MigrateGherkinSourceVerbTests` also runs the verb for real (exit 3, steps written), beyond the dry run.
+- `SeedDemoDataTests`' setup stops only on `Unknown verb`; exit 0 is its own test. A run that fails part-way then
+  leaves B2's company and people tests able to pass.
+- `OperatorVerbRunner` now passes `ConnectionStrings:App` and the three secrets to `seed-demo-data` and
+  `migrate-gherkin-source` only, as the `backend-dotnet` compose service does. 026 Q7's runner passed the owner
+  connection alone, under which neither verb could use a module service.
+
 ## Open questions
 
 | # | Question | Options | Blocks | Owner |
 |---|---|---|---|---|
+| 2 | May the two Java seed defects (D20) be fixed in `backend/` before W1? | (a) yes: two small changes in a tree I1 deletes, and the lab's Java stops answering `500`; (b) no: W1 compares the workspace screens against an unseeded Java, and P1 records `SeedDemoDataTests` red on Java with Q1's patched-copy run as its proof | W1's comparison, P1's "every `BothBackends` test passes against Java" | Aleksandar |
 | 1 | Where does production telemetry go? | (a) nowhere for now: export off (D10's default); (b) the `grafana/otel-lgtm` image of 026 O1 on shanks, under a compose profile; (c) a hosted OTLP endpoint with a header credential | nothing in this plan. Only H1's optional `OTEL_*` lines in `/etc/tcms/tcms.env` | Aleksandar |
 
 ## 9. Tasks
@@ -418,6 +457,24 @@ docker compose down -v`. Do not run the unfiltered suite.
   "the harness, 025 Q1".
 - **Not in Q1:** making any test green (B1–B4). The unit halves (`MigrateGherkinSourceCommandTest`,
   `DemoSeedReportTest`) are unit tests, the `be-dotnet` lane (B1, B2).
+- **As built (2026-12-19):** the four classes are in place, with `IGherkinSourceMigration`, `GherkinSourceResolution`
+  (`NoSuchActor` 2, `NoSuchCompany` 1, `NotAMember` 2, `Ready(CompanyId, ActorUserId)`; `Message`, `ExitCode`) and
+  `PendingGherkinSourceMigration` in `src/Tcms.Server`. `OperatorVerbRunner` has the Java branch and takes the
+  suite's Postgres, null on Java. New harness files: `GherkinMigrationSeeder`/`World`/`Flow`/`Probe`,
+  `DemoSeedProbe`, `DemoCompanyCensus`, and `HealthClient.ProbeRawAsync`. Ledger: seven `root` rows moved
+  (`root`: 29 pending, 6 ported, 1 dropped; `check.py --module root` ok). Gate results:
+  - `dotnet build Tcms.slnx` 0 warnings; `format --verify-no-changes` clean; `Server.UnitTests` 66,
+    `ArchitectureTests` 134.
+  - Java, `BothBackends` filter, fresh `tcms-q1` project: **shipped image 21 green, 32 red**, all on the seed
+    defect of D20; with D20's two fixes in a throwaway copy, **53 of 53 green**.
+  - .NET, 73 run: 72 red, 1 green (`CaseListEndpointTests`, which `~.Operator.` also matches). 37 seed and 10 verb
+    tests on `exit 2 Unknown verb`, 20 on `NotImplementedException("B1")`, 4 health on `404`, 1 on an empty
+    `groups` (D22). With a throwaway faithful `resolve` the 20 `MigrateGherkinSourceTests` were all green; the
+    `Pending*` stub is restored.
+  - `.Ops.|.Provisioning.`: 63 green, 6 red (5 `HealthGroupTests`, D22; `ExportTablesTests`, 026 D47, not Q1's).
+  - Not verified: the .NET side of `SeedDemoDataTests` and the verb tests past the unknown verb.
+    The runner's in-process module settings (D23) were added after the Java runs; they do not touch the Java branch,
+    and the .NET run of `.Operator.|HealthGroup|.Provisioning.` was repeated afterwards: 73 red (72 + D47), 58 green.
 
 ### B1 — `migrate-gherkin-source`
 
@@ -1035,7 +1092,7 @@ plan 032 is filed.
 
 What runs together: by default nothing (CLAUDE.md "Running work in parallel — don't"; ask before a second session).
 Where the user agrees, these pairs have disjoint files and build different trees. ~~R1 can run beside any
-task~~ → R1 has landed (D19). After I1, I3 can run beside S1, S2 and I2: I3 edits
+task~~ → R1 has landed (D19). Q1 landed on 2026-12-19. After I1, I3 can run beside S1, S2 and I2: I3 edits
 only `deploy/` and `.github/workflows/deploy.yml`, and builds the image from `backend/`, which those three do not
 touch. Every other task shares the .NET solution or a file with the task above it.
 
@@ -1066,68 +1123,6 @@ R1 has landed (2026-12-16, D19) and its prompt is deleted; every prompt below is
 
 ---
 
-### Q1 — The root verbs and the health groups, proven against Java (qa-api-dotnet, qa)
-
-````
-Depends on: none
-Agent: qa-api-dotnet · Stack: qa
-
-You are `qa-api-dotnet`. Task Q1 of docs/plans/033-dotnet-cutover.md: port the root's integration test, write the
-seed-demo-data and health-group acceptance tests the Java never had, prove all of them on the Java backend, and see
-them red on .NET for the recorded reasons.
-
-Read, in this order:
-1. CLAUDE.md, then docs/agent-context/qa-api-dotnet.md.
-2. docs/plans/implemented/032-dotnet-port-clients-staffing-time-billing.md: Status (the starting facts) and
-   Decisions. Where they contradict this prompt, they win; record the difference as a dated D<n> in plan 033.
-3. Plan 033: §3, §5, D3, D14, D17, D18, task Q1, and "Close-out — every task".
-4. docs/plans/implemented/026-dotnet-port-identity-and-access.md, Q7's As built (OperatorVerbRunner's shape).
-5. backend-dotnet/tests/Tcms.IntegrationTests/Harness/: OperatorVerbRunner, ComposeEnvironment, Target, Seed,
-   BothBackendsTest, DotnetOnlyTest.
-6. The Java: backend/src/test/java/com/tcms/MigrateGherkinSourceTest.java; for literals only,
-   backend/src/main/java/com/tcms/SeedDemoDataCommand.java, DemoSeedPlan.java, DemoContent.java,
-   MigrateGherkinSourceCommand.java (usage text, exit codes).
-
-Deliverable: in tests/Tcms.IntegrationTests/Operator/: MigrateGherkinSourceTests (DotnetOnly, the five nested groups
-of the Java class), MigrateGherkinSourceVerbTests and SeedDemoDataTests (BothBackends); in Ops/: HealthGroupTests
-(BothBackends). OperatorVerbRunner gains a Java branch (`docker compose run --rm backend <verb> <args>`). Every
-BothBackends test passes against Java; on .NET every test is red only on exit 2 (unknown verb),
-NotImplementedException("B1"), or 404 for the health paths (D18).
-
-Build:
-- Declare IGherkinSourceMigration (the `resolve` half) in src/Tcms.Server with PendingGherkinSourceMigration
-  throwing NotImplementedException("B1"), registered in TcmsApp.
-- SeedDemoDataTests: exit 0 with no refusals; per company the counts DemoSeedPlan/DemoContent define, as literals
-  (D17), read as the superuser; a second run exits 0 and adds no row; --force adds content; an unknown flag exits 2
-  and writes nothing.
-- HealthGroupTests: GET and HEAD on /actuator/health/liveness and /readiness → 200, "status":"UP"; the root body's
-  groups are ["liveness","readiness"].
-- Ledger (backend-dotnet/port/ledger.tsv): MigrateGherkinSourceTest + nested → ported; IntegrationTestBase →
-  dropped ("the harness, 025 Q1").
-
-Traps:
-- Run the Java stack under COMPOSE_PROJECT_NAME=tcms-q1 from `down -v`, so seed-demo-data starts from an empty
-  database; the runner's Java branch must use the same project name and .env.
-- Never compute an expected count from the C# you might write later; the literals are the Java's.
-- A test that passes on .NET now asserts nothing; one red on a compile error or a wrong path is a wiring defect
-  you fix.
-
-Gate (own tests): from the repo root `cp -n .env.example .env && COMPOSE_PROJECT_NAME=tcms-q1 docker compose up -d
---build`, wait for `curl -fsS localhost:8080/actuator/health`; in backend-dotnet/: `dotnet build Tcms.slnx`;
-`TCMS_TEST_TARGET=java COMPOSE_PROJECT_NAME=tcms-q1 dotnet test tests/Tcms.IntegrationTests --filter
-"(FullyQualifiedName~.Operator.|FullyQualifiedName~HealthGroup)&TestCategory=BothBackends"` (all pass);
-`dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Operator.|FullyQualifiedName~HealthGroup"`
-(red only for the recorded reasons — classify from the TRX); `dotnet test tests/Tcms.IntegrationTests --filter
-"FullyQualifiedName~.Ops.|FullyQualifiedName~.Provisioning."` (green); `COMPOSE_PROJECT_NAME=tcms-q1 docker compose
-down -v` (and delete .env if you created it). Do not run the unfiltered suite.
-
-Not in Q1: making any test green (B1–B4); the unit-test halves MigrateGherkinSourceCommandTest and
-DemoSeedReportTest (B1, B2).
-
-Commit: `test(dotnet): root verbs and health groups proven on Java (033 Q1)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
-
 ### B1 — `migrate-gherkin-source` (be-dotnet, be)
 
 ````
@@ -1152,6 +1147,10 @@ registration. Tcms.Server.UnitTests ports MigrateGherkinSourceCommandTest. Span 
 (TcmsTelemetry.For("Operator")), flushed before exit. The verb's ledger rows are `ported`.
 
 Traps:
+- Q1 declared the types: IGherkinSourceMigration.ResolveAsync → GherkinSourceResolution (Message, ExitCode). Delete
+  PendingGherkinSourceMigration.cs and keep a registration in TcmsApp: MigrateGherkinSourceTests resolves it from
+  the web host, on the tcms_app connection. The Java resolves the actor before the company. The verb tests assert
+  its sentences word for word. Q1's runner passes the verb ConnectionStrings:App as well as Owner (D23).
 - Output to stdout, never the logger (the Java prints the report with System.out on purpose).
 - `--dry-run` takes no value: `--dry-run=false` is a usage error, exit 2.
 - A short-lived verb exports nothing unless it flushes the tracer provider before returning.
@@ -1191,11 +1190,17 @@ Read, in this order:
 
 Deliverable: `seed-demo-data [--force]` is a verb with the Java's usage, exit codes 0/1/2/3 and printed report.
 src/Tcms.Server/Seeding/ ports the six types above. Tcms.Server.UnitTests ports DemoSeedReportTest. Q1's
-SeedDemoDataTests for companies and people pass. The project-content assertions stay red on
-NotImplementedException("B3") from IDemoProjectSeeder's Pending registration. Ledger: the six types + nested →
+SeedDemoDataTests for companies and people pass. The project-content assertions stay red until B3, from
+IDemoProjectSeeder's Pending registration (NotImplementedException("B3")); each failure message carries the run. Ledger: the six types + nested →
 ported; TcmsApplication → dropped ("the host is Program.cs + TcmsApp").
 
 Traps:
+- The Java seeder is broken on a fresh database (D20): do not port the two defects. ensureClients must list the
+  clients and create only the missing names; a Conflict never comes back.
+- The verb catches a failure and exits 1. An exception that escapes it fails the fixture's setup, so every test.
+- The Java order per company is provision, admin, projects, people, teams, then content per project. A Pending
+  content seeder that stops the run leaves vertex unseeded, and its company and people tests red.
+- Q1's runner already passes ConnectionStrings:App, Owner, the three secrets and the storage roots (D23).
 - Seed through each module's services in a company scope entered once per company; never INSERT a row a service
   could create (the Java header's whole point).
 - A needed service that is `internal`: give it a public interface in its own module and record a dated D<n> (D14);
@@ -1243,6 +1248,8 @@ through the services, so the rollups move as in production. Span `operator.seed_
 non-pending.
 
 Traps:
+- --force exits 3, with refusals, and takes condition 3→6 and run_schedule 1→2 on northwind (D21).
+- The shipped Java cannot be run as a reference: its seed dies at the first board card (D20). Read it instead.
 - DemoContent is data: C# records with the Java's exact strings.
 - Results go through the execution service; reporting's rollups recompute from execution.results_changed (031).
 - Metrics carry no id (026 §4).
@@ -1464,6 +1471,9 @@ Run:
   must behave alike.
 
 Traps:
+- Unless plan 033's open question 2 was answered with a fix, the Java seed is broken (D20): run it until it exits 0
+  (the fourth run); clients, billing, staffing, time, board, artifacts, report jobs, channels and tokens stay
+  empty on Java. Say which screens were compared against an empty Java; do not record the gap as a difference.
 - After changing frontend/.env.local, kill vite and `rm -rf node_modules/.vite`, or the page renders blank.
 - The two seeds create different ids: compare shapes, counts and behaviour, not ids.
 - A difference where the .NET matches openapi.yaml and the Java does not is still a finding; say which side matches
@@ -1516,6 +1526,9 @@ Gate (D1 — the whole set, once, while the Java exists):
   COMPOSE_PROJECT_NAME=tcms-p1 docker compose --profile dotnet down -v   (and remove .env if this run created it)
 
 Traps:
+- SeedDemoDataTests is red on the shipped Java (D20; 32 of 53 in the Operator and HealthGroup filter) unless plan
+  033's open question 2 was answered with a fix. That is a Java defect, not a .NET failure: never edit the test.
+  The other BothBackends seed fixtures must still pass against Java.
 - The frontend and packages suites run against fetch doubles checked against openapi.yaml: they prove the contract,
   not the backend. Say so in As built; W1 and the CLI call are the end-to-end evidence.
 - The fix loop: reproduce each failure with the narrowest filter, fix it, rerun only what failed, then the whole set

@@ -2108,14 +2108,14 @@ com.tcms.work.CardAnnotationRepository	work	dropped		(030 B9) the DbSet, read by
 com.tcms.work.CardAnnotationView	work	generated	Tcms.Http.Contract.CardAnnotation	
 com.tcms.work.CardStatus	work	generated	Tcms.Http.Contract.Status	
 com.tcms.DemoSeedReportTest	root	pending		
-com.tcms.IntegrationTestBase	root	pending		
+com.tcms.IntegrationTestBase	root	dropped		the harness, 025 Q1
 com.tcms.MigrateGherkinSourceCommandTest	root	pending		
-com.tcms.MigrateGherkinSourceTest	root	pending		
-com.tcms.MigrateGherkinSourceTest.Migrating	root	pending		
-com.tcms.MigrateGherkinSourceTest.Refusing	root	pending		
-com.tcms.MigrateGherkinSourceTest.RehearsingAndRepeating	root	pending		
-com.tcms.MigrateGherkinSourceTest.Boundaries	root	pending		
-com.tcms.MigrateGherkinSourceTest.Version	root	pending		
+com.tcms.MigrateGherkinSourceTest	root	ported	Tcms.IntegrationTests.Operator.MigrateGherkinSourceTests	(033 Q1)
+com.tcms.MigrateGherkinSourceTest.Migrating	root	ported	Tcms.IntegrationTests.Operator.MigrateGherkinSourceTests	nested group, same class (033 Q1)
+com.tcms.MigrateGherkinSourceTest.Refusing	root	ported	Tcms.IntegrationTests.Operator.MigrateGherkinSourceTests	nested group, same class (033 Q1)
+com.tcms.MigrateGherkinSourceTest.RehearsingAndRepeating	root	ported	Tcms.IntegrationTests.Operator.MigrateGherkinSourceTests	nested group, same class (033 Q1)
+com.tcms.MigrateGherkinSourceTest.Boundaries	root	ported	Tcms.IntegrationTests.Operator.MigrateGherkinSourceTests	nested group, same class (033 Q1)
+com.tcms.MigrateGherkinSourceTest.Version	root	ported	Tcms.IntegrationTests.Operator.MigrateGherkinSourceTests	a private record, not a group: the harness's StoredVersion (033 Q1)
 com.tcms.api.ReleaseSortKeyTest	api	ported	Tcms.Http.UnitTests.ReleaseSortKeyTests	
 com.tcms.architecture.ArchitectureRules	architecture	ported	Tcms.ArchitectureTests.ModuleRules	FOUNDATION_MODULES -> FoundationModules; package-info allowedDependencies -> Declarations; moduleOf has no subject: the project is the module (026 B1)
 com.tcms.architecture.ArchitectureRulesTest	architecture	ported	Tcms.ArchitectureTests.ArchitectureRulesTests	tenancy/storage/api edges -> ReferenceExactlyItsDeclaration; cross-module -> ModuleReferenceTests; provisioning/auth leaves -> BeReferencedOnlyByTheCompositionRoot (integration leaf: 029); packages -> namespace-under-project rule; wall clock -> BannedSymbols.txt; event handler takes a company-scoped event -> IOutboxHandler<TEvent> signature (OutboxMessage carries the company); lock_version @Version -> each module's ScaffoldedMappingTests; importer-never-reaches-integration -> 030 (tracker); not ported, Java-specific: class-set precondition (ArchUnit import), Spring bean simple names, Clock.millis, api record-shape tally (wire shapes are generated into Tcms.Http.Contract), repository-method/bean-method/column reader/column writer/entity-writer tallies (Spring Data and JPA call-graph audits; no .NET counterpart is built here) (026 B1)
