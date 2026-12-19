@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The Java `billing` module (plan 032 B1): rate cards, budgets, expenses, invoices and the billing summaries. References foundation projects only. It reads time and the issue projection by SQL, and clients through Tcms.Project's IClientDirectory (plan 032 D7). -->
+  <PropertyGroup>
+    <RootNamespace>Tcms.Billing</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Tcms.Http/Tcms.Http.csproj" />
+    <ProjectReference Include="../Tcms.Tenancy/Tcms.Tenancy.csproj" />
+    <ProjectReference Include="../Tcms.Identity/Tcms.Identity.csproj" />
+    <ProjectReference Include="../Tcms.Project/Tcms.Project.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Tcms.Billing.UnitTests" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The Java `staffing` module (plan 032 B1): people's profiles, skills, absences, capacity and allocations. References foundation projects only. It reads approved time by SQL (plan 032 D7). -->
+  <PropertyGroup>
+    <RootNamespace>Tcms.Staffing</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Tcms.Http/Tcms.Http.csproj" />
+    <ProjectReference Include="../Tcms.Tenancy/Tcms.Tenancy.csproj" />
+    <ProjectReference Include="../Tcms.Identity/Tcms.Identity.csproj" />
+    <ProjectReference Include="../Tcms.Project/Tcms.Project.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Tcms.Staffing.UnitTests" />
+  </ItemGroup>
+</Project>

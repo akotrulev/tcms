@@ -147,7 +147,7 @@ com.tcms.billing.BillingSummaryController	billing	pending
 com.tcms.billing.BillingSummaryService	billing	pending		
 com.tcms.billing.BillingSummaryService.Draftable	billing	pending		
 com.tcms.billing.BillingSummaryView	billing	pending		
-com.tcms.billing.Budget	billing	pending		
+com.tcms.billing.Budget	billing	scaffolded	Tcms.Billing.Persistence.Budget	
 com.tcms.billing.BudgetBasis	billing	pending		
 com.tcms.billing.BudgetBurnView	billing	pending		
 com.tcms.billing.BudgetController	billing	pending		
@@ -165,19 +165,19 @@ com.tcms.billing.EntryLabels	billing	pending
 com.tcms.billing.EntryLabels.Labels	billing	pending		
 com.tcms.billing.ExcludedHoursView	billing	pending		
 com.tcms.billing.ExcludedReason	billing	pending		
-com.tcms.billing.Expense	billing	pending		
+com.tcms.billing.Expense	billing	scaffolded	Tcms.Billing.Persistence.Expense	
 com.tcms.billing.ExpenseController	billing	pending		
 com.tcms.billing.ExpenseRepository	billing	pending		
 com.tcms.billing.ExpenseService	billing	pending		
 com.tcms.billing.ExpenseView	billing	pending		
 com.tcms.billing.ExpenseWriteRequest	billing	pending		
-com.tcms.billing.Invoice	billing	pending		
+com.tcms.billing.Invoice	billing	scaffolded	Tcms.Billing.Persistence.Invoice	
 com.tcms.billing.InvoiceController	billing	pending		
 com.tcms.billing.InvoiceDetailView	billing	pending		
 com.tcms.billing.InvoiceDraftInput	billing	generated	Tcms.Http.Contract.InvoiceDraftInput	
 com.tcms.billing.InvoiceEntryView	billing	pending		
-com.tcms.billing.InvoiceLine	billing	pending		
-com.tcms.billing.InvoiceLineEntry	billing	pending		
+com.tcms.billing.InvoiceLine	billing	scaffolded	Tcms.Billing.Persistence.InvoiceLine	
+com.tcms.billing.InvoiceLineEntry	billing	scaffolded	Tcms.Billing.Persistence.InvoiceLineEntry	
 com.tcms.billing.InvoiceLineEntryRepository	billing	pending		
 com.tcms.billing.InvoiceLineRepository	billing	pending		
 com.tcms.billing.InvoiceLineView	billing	pending		
@@ -202,9 +202,9 @@ com.tcms.billing.PersonRoles	billing	pending
 com.tcms.billing.PersonRoles.Held	billing	pending		
 com.tcms.billing.PricingService	billing	pending		
 com.tcms.billing.PricingService.Priced	billing	pending		
-com.tcms.billing.RateCard	billing	pending		
+com.tcms.billing.RateCard	billing	scaffolded	Tcms.Billing.Persistence.RateCard	
 com.tcms.billing.RateCardController	billing	pending		
-com.tcms.billing.RateCardEntry	billing	pending		
+com.tcms.billing.RateCardEntry	billing	scaffolded	Tcms.Billing.Persistence.RateCardEntry	
 com.tcms.billing.RateCardEntryInput	billing	generated	Tcms.Http.Contract.RateCardEntryInput	
 com.tcms.billing.RateCardEntryRepository	billing	pending		
 com.tcms.billing.RateCardEntryView	billing	pending		
@@ -216,8 +216,8 @@ com.tcms.billing.RateCardSlotView	billing	pending
 com.tcms.billing.RateCardView	billing	pending		
 com.tcms.billing.RateCardWriteRequest	billing	pending		
 com.tcms.billing.RoleNames	billing	pending		
-com.tcms.crm.Client	crm	pending		
-com.tcms.crm.ClientContact	crm	pending		
+com.tcms.crm.Client	crm	scaffolded	Tcms.Crm.Persistence.Client	
+com.tcms.crm.ClientContact	crm	scaffolded	Tcms.Crm.Persistence.ClientContact	
 com.tcms.crm.ClientContactRepository	crm	pending		
 com.tcms.crm.ClientContactView	crm	pending		
 com.tcms.crm.ClientContactWriteRequest	crm	pending		
@@ -1671,12 +1671,12 @@ com.tcms.repository.TestStep	repository	scaffolded	Tcms.Repository.Persistence.T
 com.tcms.repository.TestStepRepository	repository	dropped		EF Core over TcmsDbContext in CaseSteps (027 B4)
 com.tcms.repository.TestStepView	repository	generated	Tcms.Http.Contract.TestStep	(027 B3)
 com.tcms.repository.VerdictSource	repository	generated	Tcms.Http.Contract.VerdictSource	(027 B5)
-com.tcms.staffing.Absence	staffing	pending		
+com.tcms.staffing.Absence	staffing	scaffolded	Tcms.Staffing.Persistence.Absence	
 com.tcms.staffing.AbsenceInput	staffing	generated	Tcms.Http.Contract.AbsenceInput	
 com.tcms.staffing.AbsenceKind	staffing	pending		
 com.tcms.staffing.AbsenceRepository	staffing	pending		
 com.tcms.staffing.AbsenceView	staffing	pending		
-com.tcms.staffing.Allocation	staffing	pending		
+com.tcms.staffing.Allocation	staffing	scaffolded	Tcms.Staffing.Persistence.Allocation	
 com.tcms.staffing.AllocationController	staffing	pending		
 com.tcms.staffing.AllocationInput	staffing	generated	Tcms.Http.Contract.AllocationInput	
 com.tcms.staffing.AllocationPatch	staffing	generated	Tcms.Http.Contract.AllocationPatch	
@@ -1697,12 +1697,12 @@ com.tcms.staffing.Capacity.Window	staffing	pending
 com.tcms.staffing.CapacityReader	staffing	pending		
 com.tcms.staffing.CapacityReader.PersonWindow	staffing	pending		
 com.tcms.staffing.PersonCapacityView	staffing	pending		
-com.tcms.staffing.PersonProfile	staffing	pending		
+com.tcms.staffing.PersonProfile	staffing	scaffolded	Tcms.Staffing.Persistence.PersonProfile	
 com.tcms.staffing.PersonProfileInput	staffing	generated	Tcms.Http.Contract.PersonProfileInput	
 com.tcms.staffing.PersonProfileRepository	staffing	pending		
 com.tcms.staffing.PersonProfileView	staffing	pending		
-com.tcms.staffing.PersonSkill	staffing	pending		
-com.tcms.staffing.PersonSkillId	staffing	pending		
+com.tcms.staffing.PersonSkill	staffing	scaffolded	Tcms.Staffing.Persistence.PersonSkill	
+com.tcms.staffing.PersonSkillId	staffing	dropped		PersonSkill's composite key is EF's (company_id, user_id, skill_id), scaffolded in PersonSkillConfiguration (032 B1)
 com.tcms.staffing.PersonSkillRepository	staffing	pending		
 com.tcms.staffing.PersonSkillsInput	staffing	generated	Tcms.Http.Contract.PersonSkillsInput	
 com.tcms.staffing.ProfileService	staffing	pending		
@@ -1714,7 +1714,7 @@ com.tcms.staffing.ProfileService.Outcome.Removed	staffing	pending
 com.tcms.staffing.ProjectStaffingPersonView	staffing	pending		
 com.tcms.staffing.ProjectStaffingView	staffing	generated	Tcms.Http.Contract.ProjectStaffingView	
 com.tcms.staffing.SelfCapacityView	staffing	pending		
-com.tcms.staffing.Skill	staffing	pending		
+com.tcms.staffing.Skill	staffing	scaffolded	Tcms.Staffing.Persistence.Skill	
 com.tcms.staffing.SkillInput	staffing	generated	Tcms.Http.Contract.SkillInput	
 com.tcms.staffing.SkillRepository	staffing	pending		
 com.tcms.staffing.SkillView	staffing	pending		
@@ -1775,14 +1775,14 @@ com.tcms.time.EpicTimeRollupView.ChildView	time	pending
 com.tcms.time.IssueFacts	time	pending		
 com.tcms.time.IssueFacts.IssueSubject	time	pending		
 com.tcms.time.IssueFacts.EpicChildFact	time	pending		
-com.tcms.time.IssueTimeRollup	time	pending		
+com.tcms.time.IssueTimeRollup	time	scaffolded	Tcms.Time.Persistence.IssueTimeRollup	
 com.tcms.time.IssueTimeRollupRepository	time	pending		
 com.tcms.time.PeriodBounds	time	pending		
 com.tcms.time.Periods	time	pending		
 com.tcms.time.RollupController	time	pending		
 com.tcms.time.RollupService	time	pending		
 com.tcms.time.TimeAccess	time	pending		
-com.tcms.time.TimeEntry	time	pending		
+com.tcms.time.TimeEntry	time	scaffolded	Tcms.Time.Persistence.TimeEntry	
 com.tcms.time.TimeEntryController	time	pending		
 com.tcms.time.TimeEntryInput	time	generated	Tcms.Http.Contract.TimeEntryInput	
 com.tcms.time.TimeEntryRepository	time	pending		
@@ -1798,7 +1798,7 @@ com.tcms.time.TimeRollupView	time	pending
 com.tcms.time.TimeSubjectType	time	pending		
 com.tcms.time.TimesheetController	time	pending		
 com.tcms.time.TimesheetDecisionInput	time	generated	Tcms.Http.Contract.TimesheetDecisionInput	
-com.tcms.time.TimesheetPeriod	time	pending		
+com.tcms.time.TimesheetPeriod	time	scaffolded	Tcms.Time.Persistence.TimesheetPeriod	
 com.tcms.time.TimesheetPeriodRepository	time	pending		
 com.tcms.time.TimesheetPeriodView	time	pending		
 com.tcms.time.TimesheetQueueEntryView	time	pending		

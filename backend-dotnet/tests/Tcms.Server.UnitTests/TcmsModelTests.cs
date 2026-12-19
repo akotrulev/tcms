@@ -45,6 +45,9 @@ public sealed class TcmsModelTests
             "issue_doc_link", "issue_label", "issue_label_assignment", "issue_link", "issue_status", "issue_transition",
             "issue_type", "issue_watcher", "release", "derived_item_annotation",
             "report_artifact", "report_definition", "report_job",
+            "client", "client_contact", "timesheet_period", "time_entry", "issue_time_rollup", "person_profile", "skill",
+            "person_skill", "allocation", "absence", "rate_card", "rate_card_entry", "budget", "expense", "invoice",
+            "invoice_line", "invoice_line_entry",
         }));
     }
 
@@ -78,6 +81,9 @@ public sealed class TcmsModelTests
             "issue_doc_link", "issue_label", "issue_label_assignment", "issue_link", "issue_status", "issue_transition",
             "issue_type", "issue_watcher", "release", "derived_item_annotation",
             "report_artifact", "report_definition", "report_job",
+            "client", "client_contact", "timesheet_period", "time_entry", "issue_time_rollup", "person_profile", "skill",
+            "person_skill", "allocation", "absence", "rate_card", "rate_card_entry", "budget", "expense", "invoice",
+            "invoice_line", "invoice_line_entry",
         }));
     }
 }

@@ -9,3 +9,7 @@ M:Microsoft.EntityFrameworkCore.RelationalDatabaseFacadeExtensions.Migrate(Micro
 M:Microsoft.EntityFrameworkCore.RelationalDatabaseFacadeExtensions.MigrateAsync(Microsoft.EntityFrameworkCore.Infrastructure.DatabaseFacade,System.Threading.CancellationToken);The pipeline applies migrations
 M:Microsoft.EntityFrameworkCore.Infrastructure.DatabaseFacade.EnsureCreated;The pipeline applies migrations
 M:Microsoft.EntityFrameworkCore.Infrastructure.DatabaseFacade.EnsureCreatedAsync(System.Threading.CancellationToken);The pipeline applies migrations
+M:System.Math.Round(System.Decimal);Round money and hours through TcmsDecimal (plan 032 D2)
+M:System.Math.Round(System.Decimal,System.Int32);Round money and hours through TcmsDecimal (plan 032 D2)
+M:System.Decimal.Round(System.Decimal);Round money and hours through TcmsDecimal (plan 032 D2)
+M:System.Decimal.Round(System.Decimal,System.Int32);Round money and hours through TcmsDecimal (plan 032 D2)

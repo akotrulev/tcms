@@ -2,7 +2,7 @@
 # be-dotnet — orientation cache
 
 **Last verified:** 2026-12-19
-**Baseline commit:** `bedd3559` (merge of 029) + 030 B1, Q1–Q3, B2 (`37cc3e4a`), B3 (`fdc8c19a`), B4 (`1e0dcfc6`), B5 (`933b03a3`), B6 (`eeb8feec`), B7 (`f2330e0b`), B8 (`d7859b1c`) B9 (`85d4eca0`) and G1 (`f3a08ff4`; no code change), merged as `c6ae2ca9`, + 031 B1–Q3 (`bb04c626`), B2 (`6bc53613`), B3 (`e1efc752`), B4 (`7d4bf8fd`), B5 (`495945e1`), B6 (`246a0c5c`), B7 (`8dfbec6b`) and G1 (queue-committed after it; no `src/` change). Plans 025–031 are filed under `docs/plans/implemented/`.
+**Baseline commit:** `bedd3559` (merge of 029) + 030 B1, Q1–Q3, B2 (`37cc3e4a`), B3 (`fdc8c19a`), B4 (`1e0dcfc6`), B5 (`933b03a3`), B6 (`eeb8feec`), B7 (`f2330e0b`), B8 (`d7859b1c`) B9 (`85d4eca0`) and G1 (`f3a08ff4`; no code change), merged as `c6ae2ca9`, + 031 B1–Q3 (`bb04c626`), B2 (`6bc53613`), B3 (`e1efc752`), B4 (`7d4bf8fd`), B5 (`495945e1`), B6 (`246a0c5c`), B7 (`8dfbec6b`) and G1 (queue-committed after it; no `src/` change), merged as `b026a6d0`, + 032 B1 (queue-committed after it). Plans 025–031 are filed under `docs/plans/implemented/`.
 **Fingerprints (sha256, first 12):** `backend-dotnet/global.json` d0f5d4db736c ·
 `backend-dotnet/Directory.Build.props` dcd495929003 · `backend-dotnet/Directory.Packages.props` cca94558cdf8
 
@@ -436,6 +436,15 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   `ReportEndpoints`, and `ReportJobWorker` → `IReportJobPass` → `CompanyJobScope` → `IReportJobRunner` (1 min, then every
   30 s). Job state moves only by conditional `ExecuteUpdate` (`ReportJobRows`). Unit `ReportingServices` also substitutes
   `IReportStore`.
+- Plan 032 B1: `src/Tcms.{Crm,Time,Staffing,Billing}` (→ Http, Tenancy, Identity, Project; no Storage, none a leaf),
+  `AddTcms{Crm,Time,Staffing,Billing}()` in `TcmsApp` after `AddTcmsReporting`; not in `ProvisioningVerb`. 17 scaffolded
+  tables, all `ICompanyOwned`, no behaviour yet; ten carry a token; `PersonSkill` keys `(company_id, user_id, skill_id)`;
+  `timestamptz` is `DateTime`, `date` is `DateOnly`. 14 entity names are also `Http.Contract` types: alias one. Unit
+  tests: `<Module>Services.Build()`. `IClientDirectory` is still `PendingClientDirectory` until 032 B2.
+- Money and hours (032 B1): `Tcms.Http.TcmsDecimal` (`HalfUp`, `DivideHalfUp`, `FromDouble`; `FromDouble` throws past
+  `decimal`'s range) is the one rounding. `Math.Round`/`decimal.Round` without a mode are banned everywhere. The
+  analyzer cannot ban the `(decimal)double` cast (no operator method on a built-in conversion), so
+  `Tcms.ArchitectureTests/DecimalCastTests` refuses it in the four modules' source.
 - A Java-parity check for pure code: `javac` the Java sources plus a `main` into a temp dir (Spring/Jackson jars from
   `~/.gradle/caches`), render the same input on both sides, `cmp` (031 B6).
 - `tools/Tcms.ContractGen` (console); `tools/Tcms.Scaffold` + `tools/scaffold.sh` (B4, below); tests: `Tcms.ContractGen.Tests`, `Tcms.ArchitectureTests`,
@@ -503,6 +512,8 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   scaffolding a table means editing it. `scaffold.sh` under zsh: pass tables as separate words (`${=var}`), not one string.
 
 ## Known unknowns
+- `ModuleStructureTests.Should_ReportTheModule_When_ItHasNoDeclaration` is red since 032 B1: its example of an
+  undeclared module is `Tcms.Billing` (plan 032 D11; the user or 032 G1 resolves it).
 - The shared integration host's clock is frozen: rows written in one test share `created_at`, so every ordering needs an
   id tie-break or the test is flaky (029 D36). Every `OrderBy…(CreatedAt)` under `src/` had one at B6.
 - **A client string in a response header must be ASCII on Kestrel**, else `500`; `TestServer` does not check, so no integration
@@ -626,6 +637,7 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   `host.Time` a minute at a time and waiting on a real `PeriodicTimer`; `OutboxFlow.CoalesceAsync` records the event.
 
 ## Session log
+- 2026-12-19 · BUILD (032 B1) · Tcms.Crm/Time/Staffing/Billing and their unit projects, 17 tables, TcmsDecimal, the cast rule; 84/85 architecture (plan D11), 138 http, 66 server, 22 new module unit, 100 schema.
 - 2026-12-19 · GATE (031 G1) · whole set green first pass; 91.2% branches over 98 files; 56 stubbed; smoke found 9 spans + 5 metrics; no `src/` change; plan filed.
 - 2026-12-19 · BUILD (031 B7) · report jobs, worker, downloads and capabilities (6 ops); 56 stubbed; 87 + 280 integration, 314 reporting unit, 70 architecture, 66 server unit; 91.2% branches.
 - 2026-12-19 · BUILD (031 B6) · HTML, Markdown and JSON renderers, registry, capabilities; 270 reporting unit, 209 integration, 70 architecture, 66 server unit; 90.6% branches.
