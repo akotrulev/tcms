@@ -1,6 +1,5 @@
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
-using Tcms.Http.Contract;
 
 namespace Tcms.Reporting;
 
@@ -96,10 +95,6 @@ internal sealed partial class AggregateExecutionReport
         return rows[0];
     }
 
-    /// <summary>
-    /// In the status kinds' own order, never by count, so two reports compare row by row. A kind this build does not know is
-    /// carried at the end: dropping it would stop the table adding up to the totals.
-    /// </summary>
     private async Task<IReadOnlyList<StatusRow>> StatusesAsync(
         Guid projectId, AggregateSelection selection, CancellationToken cancellationToken)
     {
@@ -114,7 +109,7 @@ internal sealed partial class AggregateExecutionReport
             selection,
             cancellationToken);
 
-        return [.. rows.OrderBy(row => Enum.TryParse<StatusKind>(row.Kind, out var kind) ? (int)kind : int.MaxValue)];
+        return [.. rows.OrderBy(row => ReportFigures.KindOrder(row.Kind))];
     }
 
     private Task<List<GroupRow>> SuiteGroupsAsync(

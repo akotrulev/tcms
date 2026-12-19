@@ -1,8 +1,6 @@
-using Microsoft.EntityFrameworkCore;
 using Tcms.Http.Contract;
 using Tcms.Tenancy;
 using Tcms.Tenancy.Persistence;
-using ProjectEntity = Tcms.Project.Persistence.Project;
 
 namespace Tcms.Reporting;
 
@@ -94,10 +92,7 @@ internal sealed partial class AggregateExecutionReport(
         IReadOnlyList<VersionRow> divergence,
         CancellationToken cancellationToken)
     {
-        var label = await db.Set<ProjectEntity>().AsNoTracking()
-            .Where(project => project.Id == projectId)
-            .Select(project => project.Key + " — " + project.Name)
-            .SingleOrDefaultAsync(cancellationToken);
+        var label = await db.ProjectLabelAsync(projectId, cancellationToken);
 
         return
         [
@@ -111,12 +106,10 @@ internal sealed partial class AggregateExecutionReport(
             new(
                 "Quarantined cases in this selection",
                 $"{ReportFigures.Count(totals.QuarantinedCases)} ({ReportFigures.Count(totals.QuarantinedExecutions)} "
-                + $"execution{Plural(totals.QuarantinedExecutions)}, not counted in the rate above)"),
+                + $"execution{ReportFigures.Plural(totals.QuarantinedExecutions)}, not counted in the rate above)"),
             new(
                 "Cases executed at more than one version",
                 ReportFigures.Count(divergence.Select(row => row.CaseId).Distinct().Count())),
         ];
     }
-
-    private static string Plural(long count) => count == 1 ? "" : "s";
 }

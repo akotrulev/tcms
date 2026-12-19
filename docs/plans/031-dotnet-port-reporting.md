@@ -8,11 +8,11 @@ through a queued report job. It saves report definitions and serves the three de
 time, cumulative flow). Every one of the 12 operations the module owns is ported, and none is left on the `501`
 stub.
 
-**Status:** B1, Q1–Q3, B2 and B3 landed (2026-12-19). `src/Tcms.Reporting` keeps the fact log and the two rollups (B2) and
-computes the aggregate execution report behind the computation seam (B3): `ReportComputations`, `ReportTypes`,
-`ReportParameters`, `ReportHeaders`. Q1's six classes, `RollupAgreementTests` (87/87) and Q2's four aggregate classes
-(59/59) pass on .NET. Next: B4, then every task one after another. Still stubbed: the run summary and coverage matrix
-(red on `"B4"`) and the report job services, with all 12 operations on `501` (`"B7"`). Built and unverified: the job
+**Status:** B1, Q1–Q3 and B2–B4 landed (2026-12-19). `src/Tcms.Reporting` keeps the fact log and the two rollups (B2) and
+computes all three report types behind the computation seam (B3, B4): `ReportComputations`, `ReportTypes`,
+`ReportParameters`, `ReportHeaders`. Q1's six classes, `RollupAgreementTests` (87/87) and Q2's six classes (97/97) pass
+on .NET. Next: B5, then every task one after another. Still stubbed: the report job services, with all 12 operations on
+`501` (`"B7"`). Built and unverified: the job
 has not run on its own timer, the dispatcher has not delivered to the handler, no committed test reaches
 `ReportHeaders.OfAsync` (B7's job is its first caller), no signal has been seen in the telemetry stack, and the .NET
 image was not rebuilt. 030's facts are applied (D9–D13). The Java backend at `1564e33d` and its tests are the
@@ -716,6 +716,18 @@ scripts/dotnet-port/check.py`. Do not run the unfiltered suite.
   gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
   wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
 - **Not in B4:** rendering (B6); the job (B7).
+- **As built (2026-12-19):** in `src/Tcms.Reporting/`: `RunSummaryReport` (`.cs`, `.Sections.cs`, `.Queries.cs` with
+  the four statements under their `file:line`), `CoverageMatrixReport` (the orchestration and `latestResults`),
+  `CoverageMatrix` (pure: the spine, the ladder and the sections) and `LatestResult`. Each report is one scoped instance
+  under its own interface and `IReportComputation`; both `Pending*` classes are deleted. Helpers the reports share moved
+  out of B3's classes: `ReportProjects.ProjectLabelAsync` (also used by `ReportHeaders`), `CaseLabel.Display`, and
+  `ReportFigures.Duration`/`Plural`/`KindOrder`. 10 ledger rows → `ported`. Gate: build 0 warnings, format clean,
+  reporting unit 133/133, the integration filter 184/184 (20 run summary, 18 coverage matrix), `check.py` ok
+  (reporting: 69 `pending`); also `ArchitectureTests` 52/52, `Server.UnitTests` 66/66. Coverage over the 45 `src/` files
+  B2–B4 touched: 97.4% lines, 89.0% branches (317 of 356), OpenCover. Nine rules were broken on purpose and 13 unit
+  tests failed. **Unverified:** `ReportHeaders.OfAsync`, which now reads the project through the shared helper, still has
+  no committed test (B7's job); `reporting.compute` and its histogram have not been seen in Tempo or Prometheus for any
+  report type, and no test asserts the histogram's `report_type`; the Docker image was not rebuilt.
 
 ### B5 — Saved report definitions, the delivery analytics and the tracker-table rule
 
@@ -928,67 +940,9 @@ What runs together: nothing. Every task shares one solution and one build tree, 
 | B7 | `be` | `be-dotnet` | B6 | — | ~140k |
 | G1 | `be` | `be-dotnet` | B7 | — | ~115k |
 
-B1, Q1, Q2, Q3, B2 and B3 have landed (2026-12-19); every prompt below is live.
+B1, Q1, Q2, Q3, B2, B3 and B4 have landed (2026-12-19); every prompt below is live.
 
 ---
-
-### B4 — The run summary and the coverage matrix (be-dotnet, be)
-
-````
-Depends on: B3
-Agent: be-dotnet · Stack: be
-
-You are `be-dotnet`. Task B4 of docs/plans/031-dotnet-port-reporting.md: the run summary and coverage matrix
-reports.
-
-Read, in this order:
-1. CLAUDE.md, then docs/agent-context/be-dotnet.md.
-2. The plan: §3, §4 (B3's span and histogram, which B4 reuses), task B4, and "Close-out — every task". B3's As
-   built (the seam's final shape).
-3. Q2's RunSummaryReportTests and CoverageMatrixReportTests.
-4. backend-dotnet/port/queries.tsv rows for RunSummaryReport and CoverageMatrixReport.
-5. The Java, as you port each: backend/src/main/java/com/tcms/reporting/RunSummaryReport, CoverageMatrixReport.
-
-Deliverable: Q2's RunSummaryReportTests and CoverageMatrixReportTests pass on .NET. RunSummaryReport (type
-run_summary) and CoverageMatrixReport (type coverage_matrix) are IReportComputations; their pending classes are
-deleted; ReportComputations lists all three types. reporting.compute and tcms.reporting.compute.duration carry both
-types.
-
-Traps:
-- RunSummaryReport#totals, #statuses, #testers, #suites and CoverageMatrixReport#latestResults keep their SQL
-  verbatim with their file:line. Tester names come through 026's IPeopleDirectory, as the Java's PeopleDirectory.
-- CoverageMatrixReport reads the documentation side through B2's DocumentationSource, never a Tcms.Documentation
-  reference (D7).
-- B3's seam: implement IReportComputation (Type, Description, ComputeAsync; Freshness defaults to Live, so declare
-  none), run ComputeAsync through ComputeTrace.RunAsync (the span and histogram are done there), write numbers with
-  ReportFigures.Count/Share, build sections with ReportModel.Section.Of/Text. "(not filed)" is
-  AggregateExecutionReport.NotFiled. ReportParameters.RequireUuid and OptionalText are ready. Delete both pending
-  classes with their registrations and add the two TryAddEnumerable lines beside the aggregate report's.
-  AggregateExecutionReport.Queries.cs is the pattern for raw SQL with quoted aliases.
-- Inject the internal classes ExecutionSource and DocumentationSource where you need FindRunAsync (RunSummaryReport),
-  BlocksAsync or VerifyingCasesByBlockAsync (CoverageMatrixReport): B2's interfaces do not carry them (D20(1)). No
-  committed test reaches those three yet; yours are the first. Coverage that merges two runs needs OpenCover output
-  (D20(4)).
-- An unknown, deleted or foreign run or page, and a missing runId or docPageId, throw ArgumentException with the Java's
-  sentence (D16). The tests resolve each report by its own interface (Harness/ReportComputationFlow): register each
-  class under it as well as under IReportComputation, the same scoped instance.
-- ReportingServices.Build() (unit tests) validates on build: a new service that takes a foundation port
-  (IPeopleDirectory, IProjectAccess, IReportStore) needs a substitute there.
-- The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the
-  gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
-  wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
-
-Gate (own tests): from backend-dotnet/, `dotnet build Tcms.slnx`, `dotnet format Tcms.slnx --verify-no-changes`,
-`dotnet test tests/Tcms.Reporting.UnitTests`, `dotnet test tests/Tcms.IntegrationTests --filter
-"(FullyQualifiedName~RunSummaryReport|FullyQualifiedName~CoverageMatrixReport|FullyQualifiedName~Aggregate|FullyQualifiedName~ExecutionFactRefresh|FullyQualifiedName~FailingRepeatedly|FullyQualifiedName~FlakeScore|FullyQualifiedName~PlanSnapshotRefresh|FullyQualifiedName~SuiteRunSummaryRefresh|FullyQualifiedName~SiblingProjectReads|FullyQualifiedName~RollupAgreement)&TestCategory!~Awaits"`
-(green), the coverage floor over the files B2–B4 touched, from the repo root `uv run scripts/dotnet-port/check.py`.
-Do not run the unfiltered suite.
-
-Not in B4: rendering (B6); the job (B7).
-
-Commit: `feat(dotnet): run summary and coverage matrix reports (031 B4)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### B5 — Saved report definitions, the delivery analytics and the tracker-table rule (be-dotnet, be)
 

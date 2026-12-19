@@ -1220,11 +1220,11 @@ com.tcms.reporting.AggregateExecutionReport.SplitRow	reporting	ported	Tcms.Repor
 com.tcms.reporting.AggregateExecutionReport.RetryOutcomes	reporting	ported	Tcms.Reporting.AggregateExecutionReport.RetryRow	
 com.tcms.reporting.AggregateSelection	reporting	ported	Tcms.Reporting.AggregateSelection	
 com.tcms.reporting.AggregationPolicy	reporting	ported	Tcms.Reporting.AggregationPolicy	
-com.tcms.reporting.CoverageMatrixReport	reporting	pending		
-com.tcms.reporting.CoverageMatrixReport.Chapter	reporting	pending		
-com.tcms.reporting.CoverageMatrixReport.LatestResult	reporting	pending		
-com.tcms.reporting.CoverageMatrixReport.State	reporting	pending		
-com.tcms.reporting.CoverageMatrixReport.Tally	reporting	pending		
+com.tcms.reporting.CoverageMatrixReport	reporting	ported	Tcms.Reporting.CoverageMatrixReport	
+com.tcms.reporting.CoverageMatrixReport.Chapter	reporting	ported	Tcms.Reporting.CoverageMatrix.Chapter	
+com.tcms.reporting.CoverageMatrixReport.LatestResult	reporting	ported	Tcms.Reporting.LatestResult	
+com.tcms.reporting.CoverageMatrixReport.State	reporting	ported	Tcms.Reporting.CoverageMatrix.State	
+com.tcms.reporting.CoverageMatrixReport.Tally	reporting	ported	Tcms.Reporting.CoverageMatrix.Reading	
 com.tcms.reporting.DataFreshness	reporting	ported	Tcms.Reporting.DataFreshness	
 com.tcms.reporting.DocumentationSource	reporting	ported	Tcms.Reporting.DocumentationSource	(031 B2)
 com.tcms.reporting.DocumentationSource.PageHeader	reporting	ported	Tcms.Reporting.PageHeader	(031 B2)
@@ -1297,11 +1297,11 @@ com.tcms.reporting.ReportRenderers	reporting	pending
 com.tcms.reporting.ReportTypes	reporting	ported	Tcms.Reporting.ReportTypes	
 com.tcms.reporting.ReportingProperties	reporting	ported	Tcms.Reporting.ReportingOptions	(031 B2)
 com.tcms.reporting.RollupRefreshService	reporting	ported	Tcms.Reporting.RollupRefreshService	(031 B2)
-com.tcms.reporting.RunSummaryReport	reporting	pending		
-com.tcms.reporting.RunSummaryReport.Totals	reporting	pending		
-com.tcms.reporting.RunSummaryReport.StatusRow	reporting	pending		
-com.tcms.reporting.RunSummaryReport.TesterRow	reporting	pending		
-com.tcms.reporting.RunSummaryReport.SuiteRow	reporting	pending		
+com.tcms.reporting.RunSummaryReport	reporting	ported	Tcms.Reporting.RunSummaryReport	
+com.tcms.reporting.RunSummaryReport.Totals	reporting	ported	Tcms.Reporting.RunSummaryReport.Totals	
+com.tcms.reporting.RunSummaryReport.StatusRow	reporting	ported	Tcms.Reporting.RunSummaryReport.StatusRow	
+com.tcms.reporting.RunSummaryReport.TesterRow	reporting	ported	Tcms.Reporting.RunSummaryReport.TesterRow	
+com.tcms.reporting.RunSummaryReport.SuiteRow	reporting	ported	Tcms.Reporting.RunSummaryReport.SuiteRow	
 com.tcms.reporting.analytics.AnalyticsController	reporting	pending		
 com.tcms.reporting.analytics.AnalyticsViews	reporting	pending		
 com.tcms.reporting.analytics.AnalyticsViews.Sufficiency	reporting	pending		

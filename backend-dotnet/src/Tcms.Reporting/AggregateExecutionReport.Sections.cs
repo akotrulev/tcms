@@ -23,7 +23,7 @@ internal sealed partial class AggregateExecutionReport
                     + "results outside the plans, suites, features or dates selected here.");
         }
 
-        var narrative = $"Shares are of the {ReportFigures.Count(totals.Executions)} execution{Plural(totals.Executions)}"
+        var narrative = $"Shares are of the {ReportFigures.Count(totals.Executions)} execution{ReportFigures.Plural(totals.Executions)}"
             + $" that contribute under {selection.Policy}. Cases with no recorded result do not appear here at all — "
             + "a selection's scope is not part of the execution facts this report is computed from.";
 
@@ -293,7 +293,7 @@ internal sealed partial class AggregateExecutionReport
             + $"This table lists every case quarantined in the project — all {ReportFigures.Count(quarantined.Count)}"
             + $" of them — while {ReportFigures.Count(totals.QuarantinedCases)}"
             + $" of those contributed {ReportFigures.Count(totals.QuarantinedExecutions)}"
-            + $" of this selection's {ReportFigures.Count(totals.Executions)} execution{Plural(totals.Executions)}"
+            + $" of this selection's {ReportFigures.Count(totals.Executions)} execution{ReportFigures.Plural(totals.Executions)}"
             + ". A case listed here with nothing in the selection is one nobody is running at all.";
 
         return ReportModel.Section.Of(
@@ -302,12 +302,10 @@ internal sealed partial class AggregateExecutionReport
             new ReportModel.Table(
                 ["Case", "Reason", "Quarantined at"],
                 [.. quarantined.Select(entry => (IReadOnlyList<string>)
-                    [Display(entry.Label), entry.Reason, UtcInstantJsonConverter.Format(entry.QuarantinedAt)])]));
+                    [entry.Label.Display, entry.Reason, UtcInstantJsonConverter.Format(entry.QuarantinedAt)])]));
     }
 
     /// <summary>A case that no longer resolves prints its id: dropping the row would take the finding with it.</summary>
     private static string LabelOf(IReadOnlyDictionary<Guid, CaseLabel> labels, Guid caseId) =>
-        labels.TryGetValue(caseId, out var label) ? Display(label) : caseId.ToString();
-
-    private static string Display(CaseLabel label) => $"{label.Key} — {label.Title}";
+        labels.TryGetValue(caseId, out var label) ? label.Display : caseId.ToString();
 }

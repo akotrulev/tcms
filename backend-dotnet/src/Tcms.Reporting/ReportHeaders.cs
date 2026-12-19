@@ -3,7 +3,6 @@ using Microsoft.EntityFrameworkCore;
 using Tcms.Project;
 using Tcms.Reporting.Persistence;
 using Tcms.Tenancy.Persistence;
-using ProjectEntity = Tcms.Project.Persistence.Project;
 
 namespace Tcms.Reporting;
 
@@ -32,10 +31,7 @@ internal sealed class ReportHeaders(TcmsDbContext db, IPeopleDirectory people, R
             .Where(company => company.Id == job.CompanyId)
             .Select(company => company.DisplayName)
             .SingleOrDefaultAsync(cancellationToken);
-        var project = await db.Set<ProjectEntity>().AsNoTracking()
-            .Where(candidate => candidate.Id == job.ProjectId)
-            .Select(candidate => candidate.Key + " — " + candidate.Name)
-            .SingleOrDefaultAsync(cancellationToken) ?? "A project that can no longer be read";
+        var project = await db.ProjectLabelAsync(job.ProjectId, cancellationToken) ?? "A project that can no longer be read";
         var selection = parameters.Entries();
 
         return new ReportHeader(
