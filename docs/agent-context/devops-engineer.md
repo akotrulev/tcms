@@ -1,6 +1,6 @@
 # devops-engineer — orientation cache
 
-Written 2026-12-16 by plan 025 I1; rewritten 2026-12-19 by plan 033 I1. Re-derive any lane whose key file changed
+Written 2026-12-16 by plan 025 I1; rewritten 2026-12-19 by plan 033 I1, updated the same day by I3. Re-derive any lane whose key file changed
 (`backend/Dockerfile`, `compose.yaml`, `.github/workflows/*.yml`, `deploy/`).
 
 ## Version lane (keyed to: backend/Dockerfile, backend/global.json, compose.yaml)
@@ -37,15 +37,28 @@ Written 2026-12-16 by plan 025 I1; rewritten 2026-12-19 by plan 033 I1. Re-deriv
   Verbs: `docker compose run --rm backend <verb>`; owner verbs (`provision-company`, `issue-invitation`,
   `grant-instance-admin`, `export-company`) `docker compose run --rm operator <verb>`. Reset: `docker compose down -v`.
 - Gate under a private project name to avoid touching another checkout's volumes: `COMPOSE_PROJECT_NAME=<x>`.
-- Pipelines: `actionlint .github/workflows/*.yml` (installed via Homebrew).
+- Pipelines: `actionlint .github/workflows/*.yml`; `shellcheck deploy/*.sh deploy/shanks/provision-host.sh` (both via
+  Homebrew). Neither looks inside a heredoc sent over `ssh`.
+- Prod compose check: `docker compose -f deploy/compose.prod.yaml --env-file <scratch env> config -q`.
+- Prod rehearsal on the Mac: compose.yaml's `postgres` under one project, then compose.prod.yaml under another with a
+  scratch override (never committed): pinned subnet `!override` (172.28 is taken here), `extra_hosts` →
+  `host-gateway` `!override`, blob mounts → scratch dirs; image tagged `ghcr.io/akotrulev/tcms-backend:<x>`.
 
-## Pipelines (still Java until 033 I2 / I3)
+## Pipelines and deploy (`ci.yml`, `tests.yml` still Java-shaped until 033 I2)
 
 - `ci.yml` (push/PR to master): `backend` (Gradle), `frontend`, `packages`, `backend-dotnet` (names the old folder and
   `check.py`), `lab` (calls deploy.yml), `public` (publish.sh). I2 replaces the two backend jobs.
 - `tests.yml` (nightly 01:17 UTC): backend suites and frontend. I2.
-- `deploy.yml` + `deploy/compose.prod.yaml`: lab on every master push, production dispatch-only with semver. I3.
+- `deploy.yml`: image from `context: .` / `backend/Dockerfile`; lab on every master push, production dispatch-only with
+  semver. `deploy/deploy.sh` is the same sequence by hand: **change both**.
+- `deploy/compose.prod.yaml`: `migrate` (owner string) → `backend` (app string, pool 20,
+  `ASPNETCORE_FORWARDEDHEADERS_ENABLED`); `operator` (profile, owner string). A failed `migrate` makes `up -d` exit 1
+  **after** the old backend container is replaced: an outage, and each deploy path prints `logs migrate backend`.
+- Box env file: D9's names (`SMTP_*`, `OTEL_*`, `TCMS_ENVIRONMENT`; no `SPRING_*`, no `TCMS_JAVA_OPTS`). Cutover
+  runbook: `deploy/README.md`.
 - Promotion: master → lab (automatic) → production (manual dispatch). **Nothing is pushed until H1 wipes the lab (D11).**
+- Known gaps: no SMTP AUTH/STARTTLS (D52); the image does not stamp `VERSION` into the assembly; actions are pinned by
+  major, not SHA; no SBOM or image scan.
 
 ## Public mirror
 

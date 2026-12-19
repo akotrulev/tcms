@@ -651,6 +651,45 @@ runs Java with AUTH and required STARTTLS on 587, so D9's `SMTP_USERNAME`/`SMTP_
 H1 production could send no invitation or email notification. Reading 1, build it in I1: rejected, product code and
 its tests are a `be` task. Reading 2, **chosen**: recorded, not built. Open question 5.
 
+**D53 (2026-12-19) — The citation rule needed more than §7's `.java` lookup, and it no longer measures S2 (S1).**
+§7 resolves `.java` names against the inventory and everything else against the tree. Three things did not fit.
+(1) The .NET comments name Java test classes without an extension (`<c>CaseSearchTest</c>`). Reading 1, retire the
+javadoc test-class pattern with the other two: rejected, a renamed `*Tests` class would then go unreported. Reading 2,
+**chosen**: `<c>XTest</c>` and `<c>XTests</c>` resolve to `X.cs`, or to `X.java` in the inventory. (2) Comments cite
+Java packages as directories. **Chosen**: the inventory's source directories resolve too. (3) `application.yml`,
+`build.gradle.kts` and `package-info.java` are history but not inventory rows. Reading 1, strike them in each
+comment: not taken, the sentences are still right. Reading 2, **chosen**: excused entries. The cost: `frontend/src`'s
+two old citations are excused with them, and `HealthTileOrderTest.java` resolves through the inventory, so S1's checks
+pass before S2 and do not measure it. S2's prompt now carries a `grep` for that.
+
+**D54 (2026-12-19) — `tierClaims.test.ts`'s sentence floor is 10 for `backend/tools` (S1).** Its guard wants more
+than 100 sentences from each corpus, and `backend/tools` holds 15. Reading 1, one corpus for the three .NET roots
+under one floor: rejected, S1's deliverable wants each root guarded. Reading 2, **chosen**: 10 for that root, 100
+unchanged for the others.
+
+**D55 (2026-12-19) — Two production settings beyond D9's mapping (I3).** (1) `Tcms:Auth:Oidc:ApiBaseUrl` is
+`${TCMS_API_BASE_URL:-${TCMS_BASE_URL}}`. D9 keeps the name, but the old production compose never passed it, so
+Java used its `http://localhost:8080` default and an OIDC or social callback pointed there. Reading 1, keep that:
+rejected, it is wrong on every deployed box. Reading 2, **chosen**: the SPA's origin, which is the API's behind
+Caddy. (2) The app connection string carries `Maximum Pool Size=20`, the Java's Hikari size. Reading 1, the Npgsql
+default of 100: rejected, it is every connection a default Postgres has. Reading 2, **chosen**: 20. The integration
+suite runs with the default, so no test has run the server at 20.
+
+**D56 (2026-12-19) — `migrate`'s logs are printed when `up -d` fails too, and a failed `migrate` is an outage (I3).**
+I3 asks for the logs when the health wait fails. A failed `migrate` never reaches that wait: `up -d` exits 1 and
+`set -e` ends the script. Reading 1, the health wait only: rejected, the case the logs are for would print nothing.
+Reading 2, **chosen**: both paths print `logs migrate backend`, in `deploy.yml`'s two jobs and in `deploy.sh`.
+Seen in the rehearsal: on a version change compose had already replaced the old `backend` container when `migrate`
+failed, and the new one stayed `created`, so nothing served. §8 and D11 hold: wipe the lab before the push.
+
+**D57 (2026-12-19) — Two of S2's sentences could not be repointed, because they are no longer true (S2).** S2 asks
+for the .NET file in place of the Java one. (1) `DashboardPage.tsx` said `HealthTileOrderTest.java` cites that file;
+the port, `HealthTileOrderTests.cs`, does not. Reading 1, swap the name: rejected, it would state a citation that
+does not exist. Reading 2, **chosen**: strike the clause through and name the port as not citing it. (2)
+`attachments.ts` said only the artifact register refuses an empty file and that the case and page endpoints store
+it; all four .NET upload endpoints answer `400`. Reading 1, keep it and rename the Java class: rejected. Reading 2,
+**chosen**: struck through with the .NET behaviour. No behaviour changed in either.
+
 ## Open questions
 
 | # | Question | Options | Blocks | Owner |
@@ -1314,6 +1353,27 @@ applies; As built says so. Do not run the unfiltered suite.
 - `CITED_BUT_ABSENT_BY_DECISION`'s "excuses nothing that has stopped needing it" may now fire on entries only the
   Java cited. Take those entries out.
 - **Not in S1:** `frontend/src` (S2); `scripts/publish-public/public.patch`'s hunk over this file (I2).
+- **As built (2026-12-19):**
+  - **Corpus.** `corpus.ts` reads `backend/{src,tests,tools}` for `.cs`, skips `*.g.cs`, and `proseOf` steps over C#
+    string literals before it looks for a comment (a test in `tierClaims.test.ts` pins it). `bin`, `obj` and
+    `TestResults` are now pruned: the integration tests copy the repository under `bin/`, so a deleted file would
+    have resolved on any machine that had built.
+  - **Citations.** Backticks, `<c>path</c>`, and `<c>XTest</c>` / `<c>XTests</c>` (D53). A `.java` name or Java package
+    directory resolves against `docs/dotnet-port/java-inventory.tsv`. The first run over C# had 123 of 725 names
+    unresolved; almost all were Java test classes in port comments.
+  - **Comments.** `identifiers.ts` now names `DisplayKeys.cs` (live authority). `corpus.ts`'s `build.gradle.kts`
+    sentence is past tense (history). No comment under `backend/**` changed: no unresolved name there was a live one.
+  - **Excuse list.** Out, cited by nothing but the list itself: `allure-results/`, `UnmatchedTest.java`,
+    `data-model.md`, `integrations.md`, `docs/handoff/`, `docs/handoff/35-…`, and the four dated plans and audits only
+    the Java cited. In: `application.yml`, `build.gradle.kts`, `package-info.java`, `manifest.json`,
+    `repo/docs/specs/openapi.yaml`.
+  - **Gate:** `npm run build` exit 0; `npm run lint --workspaces` exit 0; the two checks and `src/core` 6 files, 101
+    tests passed. A throwaway `.cs` file naming four absent files reported those four, and no real name beside them.
+    No product code changed, so no coverage floor applies.
+  - **Not verified:** history citations that now resolve were not read one by one for a comment that still treats a
+    Java file as today's authority.
+  - No commit by this task (I3 was running beside it): Plan Queue commits, with the prompt's intended message
+    `test(packages): cited files and tier claims read the C# backend (033 S1)`.
 
 ### S2 — The frontend's citations of the Java
 
@@ -1335,6 +1395,20 @@ applies. Do not run the unfiltered suite.
 - Look each .NET file up in `docs/dotnet-port/ledger.tsv` (`dotnet_type`) and confirm it exists on disk. Never
   guess a name.
 - **Not in S2:** any behaviour change in the SPA.
+- **As built (2026-12-19):**
+  - **Repointed, comments only, in the five files.** `attachments.ts`: the limits are `StorageOptions.MaxFileBytes`
+    and `MaxRequestBytes` (`backend/src/Tcms.Storage/StorageOptions.cs:44,51`), applied by `WithUploadLimits`
+    (`UploadLimits.cs`); the empty-file sentence is D57. `DashboardPage.tsx`: D57. `noVelocity.test.ts`:
+    `NoVelocityAnywhereTests.cs`, and the Gradle declared-inputs argument struck through. `reportDocument.ts`:
+    `ReportDocument.cs`, `ReportModel.cs`, and `JsonReportRenderer`'s own serializer options where it named
+    `ObjectMapper`. `ExecutionPage.test.tsx`: "the backend's sources and tests", since `backend/src` holds no tests.
+  - **Gate:** `npm run build` and `npm run lint` exit 0; vitest 4 files, 45 tests passed; `citedFiles.test.ts` and
+    `tierClaims.test.ts` 10 passed. The grep prints one line, struck through:
+    `features/dashboard/DashboardPage.tsx:34`.
+  - **Found, not fixed** (backend, not S2's): the four upload endpoints' `413` details say "10 MB" as text, and the
+    SPA's `MAX_UPLOAD_BYTES` is a constant, so neither follows a changed `Storage:MaxFileBytes`.
+  - `Status:` left as it is (I3 may still be running beside this task). No commit by this task: Plan Queue commits,
+    with the prompt's message `docs(frontend): cite the .NET backend (033 S2)`.
 
 ### I2 — CI and the public mirror run the .NET backend
 
@@ -1397,6 +1471,40 @@ postgres` (5432) from the repo root, `docker build -f backend/Dockerfile -t ghcr
 - The LDAPS/OIDC private-CA note ("mount the truststore and name it to the JVM", `deploy/README.md`) becomes the
   .NET form: mount the CA bundle and set `SSL_CERT_FILE` or `SSL_CERT_DIR`.
 - **Not in I3:** touching any deployed box, `ssh`, a push or a dispatch (D11, H1).
+
+- **As built (2026-12-19):**
+  - **Compose** (`deploy/compose.prod.yaml`). `migrate` (owner string only) → `backend` (app string only) and
+    `operator` (profile, owner string, invitation and mail settings, the blob mounts). All three keep the memory, CPU,
+    PID and log bounds. `ASPNETCORE_FORWARDEDHEADERS_ENABLED=true` (D44); D55's two settings. `OTEL_*` and
+    `Tcms__Environment` go to `backend` and `operator`. No `SPRING_*`, JVM or storage-root variable: the three roots
+    are the code's defaults.
+  - **Mail** (D52, open question 5). `Tcms__Mail__Host`/`Port` ← `SMTP_HOST`/`SMTP_PORT` (587 as before).
+    `SMTP_USERNAME`/`PASSWORD` are not passed: no key exists. The compose file and the runbook say so.
+  - **Deploy.** `deploy.yml`: `context: .`, `file: backend/Dockerfile`, D56's exit paths. `deploy.sh`: the same, and
+    its health-wait log read now passes `--env-file`, without which compose could not interpolate the file.
+  - **`provision-host.sh`** writes D9's names and `TCMS_ENVIRONMENT=lab`. It also lacked
+    `TCMS_IDENTITY_SECRET_KEY`, `TCMS_INTEGRATION_SECRET_KEY` (both required by compose) and the `raw-reports`
+    directory; all three added. The `TCMS_JAVA_OPTS` repair `sed` is gone.
+  - **Lint.** `shellcheck` 4 findings in `provision-host.sh` and `actionlint` 1 in `deploy.yml`'s `preflight` were
+    there before; fixed. The version check is now `[[ =~ ]]`, which also refuses a value with a newline.
+  - **Docs.** Caddyfile comment (`deploy/shanks/Caddyfile:237`). `deploy/README.md`: the cutover runbook in §8's
+    order, with a backup and a way back that §8 does not have; the CA note is `SSL_CERT_FILE`/`SSL_CERT_DIR`.
+  - **Gate:** `config -q` exit 0, also with the env file `provision-host.sh`'s template writes; `actionlint` and
+    `shellcheck` exit 0; `bash -n` exit 0; `StorageRootConventionTests` 10 passed. Rehearsal from empty volumes:
+    `migrate` exit 0, `backend` `healthy` 11 s after `up -d` started, 20 PIDs at rest; a failed sign-in with
+    `X-Forwarded-For: 203.0.113.9` logged `client_ip=203.0.113.9`; `telemetry export off`, and `on` with an
+    endpoint; both projects `down -v`. The scratch env used random passwords; the override moved the subnet (172.28
+    was taken here) and used `host-gateway`.
+  - **Also run** on the scratch stack: the runbook's drop and re-create, then `migrate`; its `sed` rename; its
+    `pg_dump` and `pg_restore`; `provision-company`, `grant-instance-admin` and `seed-demo-data`; the private-CA
+    variables against a local TLS server (both trust it, public roots stay).
+  - **Built and unverified:** no deploy path has run on a box or a runner. `deploy.yml`'s image build (amd64), the
+    `ssh`, `sudo` and `provision-host.sh` steps, the blob wipe and the tar archives have not run.
+  - **Found, not fixed** (`backend/Dockerfile` is not I3's): the image takes `VERSION` for its label only, so
+    telemetry's `service.version` does not follow the release.
+  - `Status:` left as it is (the close-out's rule for a task running beside another). No commit by this task: Plan
+    Queue commits, with the prompt's message `deploy: production runs the .NET backend, with a cutover runbook
+    (033 I3)`.
 
 ### R1 — Plan 024 re-based on the .NET tree
 
@@ -1599,85 +1707,9 @@ touch. Every other task shares the .NET solution or a file with the task above i
 | — (H1) | the production cutover (§8) | **Aleksandar** | G1 | DOC1 | the user's time |
 | DOC2 | `docs` | `documenter` | H1, DOC1 | — | ~120k |
 
-R1 (2026-12-16, D19), Q1, B1, B2, B3, B4, O1, C1, C2, W1, P1, Q2 and I1 (2026-12-19) have landed and their prompts are deleted; every prompt below is live. H1 is the user's and has no prompt.
+R1 (2026-12-16, D19), Q1, B1, B2, B3, B4, O1, C1, C2, W1, P1, Q2, I1, S1, I3 and S2 (2026-12-19) have landed and their prompts are deleted; every prompt below is live. H1 is the user's and has no prompt.
 
 ---
-
-### S1 — The citation check reads the .NET tree (tooling-engineer, ts)
-
-````
-Depends on: I1
-Agent: tooling-engineer · Stack: ts
-
-You are `tooling-engineer`. Task S1 of docs/plans/033-dotnet-cutover.md: point the cited-files and tier-claims
-checks at the C# backend, so a comment naming a file that does not exist fails again.
-
-Read, in this order:
-1. CLAUDE.md ("Test-harness rules the suites enforce": Cited files, Tier claims).
-2. Plan 033: §7 (the computed breakage and the rule to build), D6, D16, task S1, and "Close-out — every task".
-3. packages/client/src/test/corpus.ts, citedFiles.test.ts (EXTENSIONS, PATH, the three javadoc patterns,
-   CITED_BUT_ABSENT_BY_DECISION, the resolve rule), tierClaims.test.ts (how it uses CORPUS and proseOf).
-4. docs/dotnet-port/java-inventory.tsv (the `file` column) and ledger.tsv (`dotnet_type`).
-
-Deliverable: `npx vitest run src/test/citedFiles.test.ts src/test/tierClaims.test.ts` passes in packages/client.
-corpus.ts scans backend/src, backend/tests, backend/tools for .cs, skipping *.g.cs; each root contributes files and
-citations. citedFiles.test.ts finds C# citations (backticks, <c>…</c>) and resolves a .java name against
-java-inventory.tsv's `file` column. proseOf reads .cs comments. packages/client/src/core/identifiers.ts and
-corpus.ts cite files that exist: a live-authority citation names the .NET file, a history citation stays.
-
-Traps:
-- Add cs|csproj|slnx|props to EXTENSIONS; strike the javadoc patterns' prose through with "→ superseded", never
-  delete the history.
-- An unresolved C# citation is fixed at its comment in backend/** only when it is a live-authority citation; a
-  history citation resolves through the inventory rule.
-- "Excuses nothing that has stopped needing it" may fire on entries only the Java cited: take them out.
-- public.patch patches this file; I2 regenerates it. Do not touch scripts/publish-public/.
-
-Gate (own tests): in packages/: `npm run build`, `npm run lint --workspaces`, `cd client && npx vitest run
-src/test/citedFiles.test.ts src/test/tierClaims.test.ts src/core`. No product code changes, so no coverage floor
-applies; say so in As built. Do not run the unfiltered suite.
-
-Not in S1: frontend/src (S2).
-
-Commit: `test(packages): cited files and tier claims read the C# backend (033 S1)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
-
-### S2 — The frontend's citations of the Java (fe-react, fe)
-
-````
-Depends on: S1
-Agent: fe-react · Stack: fe
-
-You are `fe-react`. Task S2 of docs/plans/033-dotnet-cutover.md: repoint the frontend's comments that cite the
-deleted Java backend at the .NET files that hold the same rule today.
-
-Read, in this order:
-1. CLAUDE.md ("Test-harness rules": Cited files; "Write superseded decisions and their reversal into the docs").
-2. Plan 033: §7, task S2, S1's As built, and "Close-out — every task".
-3. The five files: frontend/src/lib/attachments.ts, features/dashboard/DashboardPage.tsx, app/noVelocity.test.ts,
-   lib/reportDocument.ts, features/runs/ExecutionPage.test.tsx.
-4. docs/dotnet-port/ledger.tsv to find each .NET file (`dotnet_type`); confirm it exists on disk.
-
-Deliverable: the five files cite the .NET counterparts: application.yml's limits → the storage options;
-HealthTileOrderTest.java → its .NET port; build.gradle.kts's declared inputs → Tcms.ArchitectureTests'
-NoVelocityAnywhereTests; ReportDocument.java → its .NET port. A Gradle-specific argument is rewritten or struck
-through with "→ superseded". S1's citedFiles.test.ts and tierClaims.test.ts pass.
-
-Traps:
-- Comments only; no behaviour change.
-- Never guess a .NET file name; the ledger and the disk decide.
-
-Gate (own tests): in frontend/: `npm run build`, `npm run lint`, `npx vitest run src/app/noVelocity.test.ts
-src/features/dashboard src/features/runs/ExecutionPage.test.tsx`; in packages/client: `npx vitest run
-src/test/citedFiles.test.ts src/test/tierClaims.test.ts` (run only). No coverage floor (comments only). Do not run
-the unfiltered suite.
-
-Not in S2: any SPA behaviour.
-
-Commit: `docs(frontend): cite the .NET backend (033 S2)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### I2 — CI and the public mirror run the .NET backend (devops-engineer, infra)
 
@@ -1713,76 +1745,21 @@ Traps:
 - publish.sh clones committed master: commit first (close-out step 5), then run it and the public copy's
   `dotnet build` + the ignored projects' tests; fix a failure in a follow-up commit before deleting your prompt.
 - Regenerate public.patch against a fresh copy; re-anchor its CLAUDE.md hunk on today's text (DOC1 will again).
+- Its citedFiles.test.ts hunk still applies after S1, but drop its `deploy/README.md` entry: nothing cites that name
+  since the Java went, and the public copy's "excuses nothing" test fails on it. Keep the other three. S1 simulated
+  the public copy that way: citedFiles and tierClaims 10/10.
 - Keep comments whose reasoning still holds; strike through the compile-only argument (→ superseded).
 - No push, no `gh workflow run` (H1).
 
 Gate (own tests): `actionlint .github/workflows/*.yml scripts/publish-public/overlay/.github/workflows/ci.yml`; the
 backend job's steps in a `git archive HEAD` copy; after the commit, `scripts/publish-public/publish.sh --out
 "$SCRATCH/tcms-public"` (exit 0), then in that copy `cd backend && dotnet build Tcms.slnx` and `dotnet test` on each
-project with an [Ignore] hunk (those tests skipped). Do not run the unfiltered suite.
+project with an [Ignore] hunk (those tests skipped), and in its `packages/`: `npm ci && npm run build && (cd client &&
+npx vitest run src/test/citedFiles.test.ts src/test/tierClaims.test.ts)`. Do not run the unfiltered suite.
 
 Not in I2: deploy.yml (I3).
 
 Commit: `ci: build, test and publish the .NET backend (033 I2)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
-
-### I3 — Production deploys the .NET backend (devops-engineer, infra)
-
-````
-Depends on: I1
-Agent: devops-engineer · Stack: infra
-
-You are `devops-engineer`. Task I3 of docs/plans/033-dotnet-cutover.md: make the production compose, the deploy
-workflow and script, and host provisioning run the .NET backend, and write the operator's cutover runbook.
-
-Read, in this order:
-1. CLAUDE.md, then docs/agent-context/devops-engineer.md.
-2. Plan 033: §4, §6, §8 (the order the runbook follows), D9, D10, D11, task I3, I1's As built (the computed
-   settings list), and "Close-out — every task".
-3. deploy/compose.prod.yaml (whole), deploy/deploy.sh, .github/workflows/deploy.yml (jobs image, deploy, lab: the
-   compose sync, pull/up, health wait, rollback text), deploy/shanks/provision-host.sh (the env template and the
-   database/role creation), deploy/postgres/initdb/10-tcms-roles.sql, deploy/shanks/Caddyfile (the /actuator/*
-   handle), deploy/README.md.
-
-Deliverable: compose.prod.yaml runs `migrate` (one shot, owner credentials from DB_MIGRATION_USER/PASSWORD) then
-`backend` (app credentials, D9's mapping computed from the code, §6's OTEL_* and TCMS_ENVIRONMENT pass-through,
-no SPRING_* or JVM variable), and `config -q` passes against a scratch env with D9's names. deploy.yml's image job
-uses `context: .` and `file: backend/Dockerfile`; deploy.yml and deploy.sh print `migrate`'s logs when the health
-wait fails. provision-host.sh writes D9's names. The Caddyfile keeps /actuator/* refused (comment names the two
-group paths). deploy/README.md has "Cutting an instance over to the .NET backend": the env-file diff, the wipe and
-re-create commands derived from provision-host.sh and 10-tcms-roles.sql, the blob directories (owned by 10001), and
-the re-provision commands, in §8's order. The private-CA note becomes SSL_CERT_FILE/SSL_CERT_DIR.
-
-Traps:
-- The rehearsal override (blob paths → scratch dirs, the pinned subnet moved if it collides) lives in the scratch
-  directory and is never committed.
-- Rewrite the mem_limit comments for .NET (they couple to JDK_JAVA_OPTIONS); keep the three bounds and why.
-- compose.prod.yaml's backend sets `ASPNETCORE_FORWARDEDHEADERS_ENABLED=true` (D44). Without it every caller behind
-  Caddy is one private hop: `client_ip=unknown` and no per-address limit. Check it in the rehearsal: a failed
-  sign-in sent with `X-Forwarded-For: 203.0.113.9` logs that address.
-- Keep the blob bind mounts as `- <root>:<root>`; after editing, `dotnet test backend/tests/Tcms.Server.UnitTests
-  --filter FullyQualifiedName~StorageRootConvention` (D45).
-- Never ssh, push or dispatch; the runbook is written, not run (D11).
-- From I1: compose.prod.yaml needs an `operator` service like compose.yaml's (profile `operator`, owner connection,
-  invitation and mail settings, the blob mounts), because the four owner verbs fail on `backend` (D49). Move the calls
-  at `compose.prod.yaml:81` and `provision-host.sh:514,616` onto it, and the runbook's re-provision commands.
-- From I1: an empty `Tcms__Auth__Social__Gitlab__BaseUrl` stops the host at start. Default it to
-  `https://gitlab.com`, as compose.yaml does.
-- From I1: .NET has no SMTP AUTH or STARTTLS (D52, open question 5). Unless a task has added them by now, invent no
-  key: say in the runbook and in compose.prod.yaml that authenticated mail does not work yet.
-
-Gate (own tests): `docker compose -f deploy/compose.prod.yaml --env-file "$SCRATCH/tcms.env" config -q`;
-`actionlint .github/workflows/deploy.yml`; `bash -n deploy/deploy.sh deploy/shanks/provision-host.sh`, shellcheck
-on both when installed (else say so); rehearsal: `COMPOSE_PROJECT_NAME=tcms-i3 docker compose up -d postgres`,
-`docker build -f backend/Dockerfile -t ghcr.io/akotrulev/tcms-backend:0.0.0-rehearsal .`, `TCMS_VERSION=0.0.0-rehearsal
-docker compose -p tcms-i3-prod -f deploy/compose.prod.yaml -f "$SCRATCH/rehearsal.override.yaml" --env-file
-"$SCRATCH/tcms.env" up -d`; migrate exits 0; backend `healthy` within 90 s; `down -v` for both projects. No test
-suite: this task writes no code under test.
-
-Not in I3: any deployed box (H1).
-
-Commit: `deploy: production runs the .NET backend, with a cutover runbook (033 I3)`.
 Close out per the plan's "Close-out — every task" before you stop.
 ````
 
