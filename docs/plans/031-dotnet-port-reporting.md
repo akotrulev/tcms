@@ -8,10 +8,12 @@ through a queued report job. It saves report definitions and serves the three de
 time, cumulative flow). Every one of the 12 operations the module owns is ported, and none is left on the `501`
 stub.
 
-**Status:** B1 landed (2026-12-19): `src/Tcms.Reporting` with its 3 scaffolded tables, and
-`tests/Tcms.Reporting.UnitTests`; its gate was green. Next: Q1, then every task one after another. No behaviour is
-built. Built and unverified: the .NET image was not rebuilt with the new project. 030's facts are applied (D9–D13). The
-Java backend at `1564e33d` and its tests are the specification. No task here edits it.
+**Status:** B1 and Q1 landed (2026-12-19): `src/Tcms.Reporting` with its 3 scaffolded tables and the refresh and
+read interfaces as stubs, `tests/Tcms.Reporting.UnitTests`, and the six fact-log, rollup and sibling-read classes, red
+on `"B2"` except four fixture controls (D15). No `Awaits-031` category is left (D14). Next: Q2, then every task one
+after another. No behaviour is built. Built and unverified: the .NET image was not rebuilt with the new project, and
+Q1's assertions have not run past the stubs. 030's facts are applied (D9–D13). The Java backend at `1564e33d` and its
+tests are the specification. No task here edits it.
 
 **Mode:** EXISTING — the Java backend is the behaviour authority (025 §2).
 
@@ -343,6 +345,18 @@ left 68 of 310 operations stubbed; this plan ports 12.
 `TcmsModelTests` pins the host's exact table and company-filtered sets, so three new tables turn it red. Reading 2,
 **chosen**: add the three to both sets and run `Tcms.Server.UnitTests` with the gate.
 
+**D14 — `RollupAgreementTests` is 10 red and 2 green without its category, not 12 red (Q1, 2026-12-19).** Reading 1:
+task Q1, 12 tests red on `NotImplementedException("031")`. Reading 2, **observed**:
+`Should_DiscriminateLatestFromWorstAndTheUnionFromTheFiledArm_When_TheFixtureIsSeeded` and
+`Should_FallBackToLive_When_TheRollupIsCold` never refresh, so they pass before and after. The class is left as it was.
+
+**D15 — Q1's tests are not one-to-one with the Java's, and four are green (Q1, 2026-12-19).** Reading 1: task Q1, every
+new test is red. Reading 2, **chosen**: the three Java fixture controls (`SiblingProjectReadsTest.Reachability`,
+`PlanSnapshotRefreshTest.Fixture` twice, `SuiteRunSummaryRefreshTest.Fixture`: four tests) assert only the seeded rows,
+so they are ported as they are and pass now; making them call a stub would tie a control to the code it controls for.
+Two tests are added: `Should_Refuse_When_TheScopeIsTheInstance` in the fact and suite-summary classes, for §5's
+explicit refusal of an instance scope.
+
 ## Open questions
 
 None.
@@ -421,6 +435,21 @@ seeds) 6k, the `Awaits-031` tests read for their category 2k, ~11 files written 
   as the Java test's literals.
 - Ledger: each Java test class → `ported` to its .NET class.
 - **Not in Q1:** making any test green (B2).
+- **As built (2026-12-19):** `tests/Tcms.IntegrationTests/Reporting/` holds `ExecutionFactRefreshTests` (13),
+  `FailingRepeatedlyTests` (16), `FlakeScoreTests` (15), `PlanSnapshotRefreshTests` (13),
+  `SuiteRunSummaryRefreshTests` (13) and `SiblingProjectReadsTests` (5), nested fixtures with the Java names.
+  `src/Tcms.Reporting` declares `IExecutionFactRefresh.RefreshAsync`, `IRollupRefresh.RefreshAsync` (both
+  `Task<int>`), `IExecutionSource` (`CaseLabelsAsync`, `CaseVersionNumbersAsync`, `QuarantinedCasesAsync`),
+  `IDocumentationSource.FindPageAsync`, the records `CaseLabel`, `QuarantinedCase`, `PageHeader`, and four
+  `Pending/*` classes (`"B2"`, `TryAddScoped` in `AddTcmsReporting()`). Harness: `ReportingSeeder` →
+  `ReportingProject`, `Seed.Reporting.cs`, one `*Seeder`/`*World` per class, `ReportingProbe`,
+  `ReportingRefreshFlow`, `ReportingReadFlow`; `TcmsAppFactory` sets `Tcms:Reporting:Enabled=false`. Gate: build with
+  0 warnings, format clean; the six classes 75 = 71 red, all on `NotImplementedException: B2` (4 of them as the
+  actual of a `CompanyContextMissingException` refusal), 4 green (D15); `RollupAgreement` 10 red on `"031"`, 2 green
+  (D14); 025 filter 188/188; the `Awaits-031` grep prints nothing; also architecture 52/52, reporting unit 5/5,
+  `check.py` ok (29 rows `ported`, `FlakeScoreTest.ColumnReader` `dropped`). No coverage figure: the gate names none
+  and every new path ends in a stub. **Unverified:** no assertion past a first refresh or read has run; the seeds and
+  probe queries behind them were run once by a temporary test, then deleted.
 
 ### Q2 — The three report computations
 
@@ -785,66 +814,9 @@ What runs together: nothing. Every task shares one solution and one build tree, 
 | B7 | `be` | `be-dotnet` | B6 | — | ~140k |
 | G1 | `be` | `be-dotnet` | B7 | — | ~115k |
 
-B1 has landed (2026-12-19); every prompt below is live.
+B1 and Q1 have landed (2026-12-19); every prompt below is live.
 
 ---
-
-### Q1 — The fact log, the rollups and the sibling reads; the Awaits-031 categories removed (qa-api-dotnet, qa)
-
-````
-Depends on: B1
-Agent: qa-api-dotnet · Stack: qa
-
-You are `qa-api-dotnet`. Task Q1 of docs/plans/031-dotnet-port-reporting.md: port the fact-log, rollup and
-sibling-read tests as DotnetOnly tests over interfaces you declare, see them red for the right reason, and take every
-Awaits-031 category off the earlier plans' tests.
-
-Read, in this order:
-1. CLAUDE.md, then docs/agent-context/qa-api-dotnet.md.
-2. The plan: §2 (the Awaits rule), §3 (the classified tests, the ports table, the tables reporting reads and
-   writes), §5, D2, D3, D7, task Q1, and "Close-out — every task". B1's As built and any D<n> B1 added. Plan 026 §2
-   and D3; plan 028 D7 (docs/plans/implemented/028-dotnet-port-execution.md).
-3. backend-dotnet/tests/Tcms.IntegrationTests/Harness/: DotnetOnlyTest.cs, Seed.cs and its partials Seed.Plan.cs,
-   Seed.Run.cs, Seed.Execution.cs (028's seeds), TcmsAppFactory.cs, ReportingRollupBinding.cs, CaseHealthBinding.cs.
-4. Execution/RollupAgreementTests.cs, for its category and subject only: it holds the one Awaits-031 attribute (D11).
-5. The Java classes, one at a time as you port each: backend/src/test/java/com/tcms/reporting/
-   ExecutionFactRefreshTest, FailingRepeatedlyTest, FlakeScoreTest, PlanSnapshotRefreshTest,
-   SuiteRunSummaryRefreshTest, SiblingProjectReadsTest.
-
-Deliverable: in tests/Tcms.IntegrationTests/Reporting/, one DotnetOnly .NET class per Java class above, each citing
-it, driving IExecutionFactRefresh, IRollupRefresh, IExecutionSource and IDocumentationSource, which you declare in
-src/Tcms.Reporting (public: the integration project uses them) with Pending* implementations throwing
-NotImplementedException("B2"), registered by AddTcmsReporting(). Every new test is red on NotImplementedException and
-nothing else. The one Awaits-031 attribute, on RollupAgreementTests.RollupFixture, is removed
-(`grep -rn 'Category("Awaits-031")' backend-dotnet/tests --include='*.cs'` prints nothing; doc comments still name the
-category and stay); those 12 tests are then red on NotImplementedException("031") from ReportingRollupBinding.
-TcmsAppFactory sets Tcms:Reporting:Enabled = false. Ledger: each Java class → `ported`.
-
-Build:
-- Each interface carries only the members its tests call, named after the Java methods (caseLabels →
-  CaseLabelsAsync), returning the Java's shapes as records.
-- Seed results with 028's seeds; add missing seeds as tcms_owner with the company set on each insert. Q2 and Q3
-  reuse them.
-
-Traps:
-- FailingRepeatedlyTests drives 027's Tcms.Repository.Health.ICaseHealthRecompute (RecomputeAsync(HealthTrigger, ct);
-  a one-argument extension exists). The test project may reference Tcms.Repository; src/Tcms.Reporting may not (D7).
-- The ON CONFLICT nested class's column lists, and every count, are the Java test's literals; never derived.
-- Removing a category is the only edit you make to another plan's test; never touch its body. ReportingRollupBinding
-  stays as 028 left it: B2 binds it.
-
-Gate (own tests): in backend-dotnet/: `dotnet build Tcms.slnx`; `dotnet test tests/Tcms.IntegrationTests --filter
-"FullyQualifiedName~ExecutionFactRefresh|FullyQualifiedName~FailingRepeatedly|FullyQualifiedName~FlakeScore|FullyQualifiedName~PlanSnapshotRefresh|FullyQualifiedName~SuiteRunSummaryRefresh|FullyQualifiedName~SiblingProjectReads"`
-(red only on NotImplementedException — classify from the TRX); `dotnet test tests/Tcms.IntegrationTests --filter
-"FullyQualifiedName~RollupAgreement"` (12 red on "031"); `dotnet test tests/Tcms.IntegrationTests --filter
-"FullyQualifiedName~Tenancy|FullyQualifiedName~Schema|FullyQualifiedName~Ops"` (green). No Java run: every class here
-is DotnetOnly. Do not run the unfiltered suite.
-
-Not in Q1: making any test green (B2).
-
-Commit: `test(dotnet): fact log and rollup tests; Awaits-031 removed (031 Q1)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### Q2 — The three report computations (qa-api-dotnet, qa)
 
@@ -879,6 +851,9 @@ Traps:
   Tcms.Execution; src/Tcms.Reporting may not (D7).
 - ReportModel carries no logic; the refusals ReportRenderingTest pins ("the model refuses what a renderer cannot
   draw") are B6's, not yours.
+- Reuse Q1's harness: ReportingSeeder (ReportingProject), Seed.Reporting.cs (ResultAsync(ResultRow)),
+  ReportingRefreshFlow(App).FactsAsync(companyId, ct) for the Arrange refresh (one company scope, no transaction),
+  ReportingReadFlow for a read inside a company transaction. Q1's filters count 75: 71 red, 4 green (D15).
 
 Gate (own tests): in backend-dotnet/: `dotnet build Tcms.slnx`; `dotnet test tests/Tcms.IntegrationTests --filter
 "FullyQualifiedName~AggregateSelection|FullyQualifiedName~AggregateVariability|FullyQualifiedName~AggregateVersionDivergence|FullyQualifiedName~AggregateExecutionCrossCheck|FullyQualifiedName~CoverageMatrixReport|FullyQualifiedName~RunSummaryReport"`
@@ -986,7 +961,12 @@ Build:
 
 Traps:
 - An instance scope (EnterInstance) sets the GUC to '' and every statement matches zero rows and
-  "succeeds": refuse it explicitly, the port of CompanyContext.require().
+  "succeeds": refuse it explicitly, the port of CompanyContext.require(). Both refresh services throw exactly
+  Tcms.Tenancy.CompanyContextMissingException, for an unset scope and for an instance scope (four tests).
+- The tests call RefreshAsync in a company scope with no transaction open: each service opens its own. The fact
+  refresh returns the upsert's row count (5 on the fixture), not a sum over its three statements. The reads are called
+  inside a transaction. case_health.computed_at and case_flake.computed_at equal the TimeProvider's now.
+- RollupAgreementTests is 10 red on "031" and 2 already green (D14).
 - Time from TimeProvider, never a direct clock (025 D11). .NET 10's BackgroundService runs ExecuteAsync off-thread:
   tests await ExecuteTask.WaitAsync(timeout).
 - ReportingRollupBinding is harness: replace its two bodies and nothing else in tests/.

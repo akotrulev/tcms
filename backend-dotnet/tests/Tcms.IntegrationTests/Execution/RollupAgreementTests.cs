@@ -17,7 +17,6 @@ namespace Tcms.IntegrationTests.Execution;
 public static class RollupAgreementTests
 {
     [Category("DotnetOnly")]
-    [Category("Awaits-031")]
     public abstract class RollupFixture : DotnetOnlyTest
     {
         protected RollupWorld World { get; private set; } = null!;

@@ -2609,26 +2609,26 @@ com.tcms.reporting.CoverageMatrixReportTest.Coverage	reporting	pending
 com.tcms.reporting.CoverageMatrixReportTest.Results	reporting	pending		
 com.tcms.reporting.CoverageMatrixReportTest.Spine	reporting	pending		
 com.tcms.reporting.CoverageMatrixReportTest.Absences	reporting	pending		
-com.tcms.reporting.ExecutionFactRefreshTest	reporting	pending		
-com.tcms.reporting.ExecutionFactRefreshTest.WhatIsProjected	reporting	pending		
-com.tcms.reporting.ExecutionFactRefreshTest.Columns	reporting	pending		
-com.tcms.reporting.ExecutionFactRefreshTest.FrozenDimensions	reporting	pending		
-com.tcms.reporting.ExecutionFactRefreshTest.Isolation	reporting	pending		
-com.tcms.reporting.FailingRepeatedlyTest	reporting	pending		
-com.tcms.reporting.FailingRepeatedlyTest.Meaning	reporting	pending		
-com.tcms.reporting.FailingRepeatedlyTest.Boundaries	reporting	pending		
-com.tcms.reporting.FailingRepeatedlyTest.LiveWriters	reporting	pending		
-com.tcms.reporting.FlakeScoreTest	reporting	pending		
-com.tcms.reporting.FlakeScoreTest.Score	reporting	pending		
-com.tcms.reporting.FlakeScoreTest.Cells	reporting	pending		
-com.tcms.reporting.FlakeScoreTest.Window	reporting	pending		
-com.tcms.reporting.FlakeScoreTest.Boundaries	reporting	pending		
-com.tcms.reporting.FlakeScoreTest.ColumnReader	reporting	pending		
-com.tcms.reporting.PlanSnapshotRefreshTest	reporting	pending		
-com.tcms.reporting.PlanSnapshotRefreshTest.Fixture	reporting	pending		
-com.tcms.reporting.PlanSnapshotRefreshTest.WhatIsSnapshotted	reporting	pending		
-com.tcms.reporting.PlanSnapshotRefreshTest.Prune	reporting	pending		
-com.tcms.reporting.PlanSnapshotRefreshTest.Isolation	reporting	pending		
+com.tcms.reporting.ExecutionFactRefreshTest	reporting	ported	Tcms.IntegrationTests.Reporting.ExecutionFactRefreshTests	(031 Q1)
+com.tcms.reporting.ExecutionFactRefreshTest.WhatIsProjected	reporting	ported	Tcms.IntegrationTests.Reporting.ExecutionFactRefreshTests.WhatIsProjected	(031 Q1)
+com.tcms.reporting.ExecutionFactRefreshTest.Columns	reporting	ported	Tcms.IntegrationTests.Reporting.ExecutionFactRefreshTests.Columns	(031 Q1)
+com.tcms.reporting.ExecutionFactRefreshTest.FrozenDimensions	reporting	ported	Tcms.IntegrationTests.Reporting.ExecutionFactRefreshTests.FrozenDimensions	(031 Q1)
+com.tcms.reporting.ExecutionFactRefreshTest.Isolation	reporting	ported	Tcms.IntegrationTests.Reporting.ExecutionFactRefreshTests.Isolation	(031 Q1)
+com.tcms.reporting.FailingRepeatedlyTest	reporting	ported	Tcms.IntegrationTests.Reporting.FailingRepeatedlyTests	(031 Q1)
+com.tcms.reporting.FailingRepeatedlyTest.Meaning	reporting	ported	Tcms.IntegrationTests.Reporting.FailingRepeatedlyTests.Meaning	(031 Q1)
+com.tcms.reporting.FailingRepeatedlyTest.Boundaries	reporting	ported	Tcms.IntegrationTests.Reporting.FailingRepeatedlyTests.Boundaries	(031 Q1)
+com.tcms.reporting.FailingRepeatedlyTest.LiveWriters	reporting	ported	Tcms.IntegrationTests.Reporting.FailingRepeatedlyTests.LiveWriters	(031 Q1)
+com.tcms.reporting.FlakeScoreTest	reporting	ported	Tcms.IntegrationTests.Reporting.FlakeScoreTests	(031 Q1)
+com.tcms.reporting.FlakeScoreTest.Score	reporting	ported	Tcms.IntegrationTests.Reporting.FlakeScoreTests.Score	(031 Q1)
+com.tcms.reporting.FlakeScoreTest.Cells	reporting	ported	Tcms.IntegrationTests.Reporting.FlakeScoreTests.Cells	(031 Q1)
+com.tcms.reporting.FlakeScoreTest.Window	reporting	ported	Tcms.IntegrationTests.Reporting.FlakeScoreTests.Window	(031 Q1)
+com.tcms.reporting.FlakeScoreTest.Boundaries	reporting	ported	Tcms.IntegrationTests.Reporting.FlakeScoreTests.Boundaries	(031 Q1)
+com.tcms.reporting.FlakeScoreTest.ColumnReader	reporting	dropped		a functional interface for one row read; ReportingProbe maps the row to FlakeStateRow (031 Q1)
+com.tcms.reporting.PlanSnapshotRefreshTest	reporting	ported	Tcms.IntegrationTests.Reporting.PlanSnapshotRefreshTests	(031 Q1)
+com.tcms.reporting.PlanSnapshotRefreshTest.Fixture	reporting	ported	Tcms.IntegrationTests.Reporting.PlanSnapshotRefreshTests.Fixture	(031 Q1)
+com.tcms.reporting.PlanSnapshotRefreshTest.WhatIsSnapshotted	reporting	ported	Tcms.IntegrationTests.Reporting.PlanSnapshotRefreshTests.WhatIsSnapshotted	(031 Q1)
+com.tcms.reporting.PlanSnapshotRefreshTest.Prune	reporting	ported	Tcms.IntegrationTests.Reporting.PlanSnapshotRefreshTests.Prune	(031 Q1)
+com.tcms.reporting.PlanSnapshotRefreshTest.Isolation	reporting	ported	Tcms.IntegrationTests.Reporting.PlanSnapshotRefreshTests.Isolation	(031 Q1)
 com.tcms.reporting.ReportCapabilitiesTest	reporting	pending		
 com.tcms.reporting.ReportEndpointTest	reporting	pending		
 com.tcms.reporting.ReportEndpointTest.Generating	reporting	pending		
@@ -2658,16 +2658,16 @@ com.tcms.reporting.RunSummaryReportTest.Quarantine	reporting	pending
 com.tcms.reporting.RunSummaryReportTest.Testers	reporting	pending		
 com.tcms.reporting.RunSummaryReportTest.Suites	reporting	pending		
 com.tcms.reporting.RunSummaryReportTest.Absences	reporting	pending		
-com.tcms.reporting.SiblingProjectReadsTest	reporting	pending		
-com.tcms.reporting.SiblingProjectReadsTest.Reachability	reporting	pending		
-com.tcms.reporting.SiblingProjectReadsTest.Labels	reporting	pending		
-com.tcms.reporting.SiblingProjectReadsTest.Pages	reporting	pending		
-com.tcms.reporting.SuiteRunSummaryRefreshTest	reporting	pending		
-com.tcms.reporting.SuiteRunSummaryRefreshTest.Fixture	reporting	pending		
-com.tcms.reporting.SuiteRunSummaryRefreshTest.WhatIsSummarised	reporting	pending		
-com.tcms.reporting.SuiteRunSummaryRefreshTest.Freeze	reporting	pending		
-com.tcms.reporting.SuiteRunSummaryRefreshTest.Agreement	reporting	pending		
-com.tcms.reporting.SuiteRunSummaryRefreshTest.Isolation	reporting	pending		
+com.tcms.reporting.SiblingProjectReadsTest	reporting	ported	Tcms.IntegrationTests.Reporting.SiblingProjectReadsTests	(031 Q1)
+com.tcms.reporting.SiblingProjectReadsTest.Reachability	reporting	ported	Tcms.IntegrationTests.Reporting.SiblingProjectReadsTests.Reachability	(031 Q1)
+com.tcms.reporting.SiblingProjectReadsTest.Labels	reporting	ported	Tcms.IntegrationTests.Reporting.SiblingProjectReadsTests.Labels	(031 Q1)
+com.tcms.reporting.SiblingProjectReadsTest.Pages	reporting	ported	Tcms.IntegrationTests.Reporting.SiblingProjectReadsTests.Pages	(031 Q1)
+com.tcms.reporting.SuiteRunSummaryRefreshTest	reporting	ported	Tcms.IntegrationTests.Reporting.SuiteRunSummaryRefreshTests	(031 Q1)
+com.tcms.reporting.SuiteRunSummaryRefreshTest.Fixture	reporting	ported	Tcms.IntegrationTests.Reporting.SuiteRunSummaryRefreshTests.Fixture	(031 Q1)
+com.tcms.reporting.SuiteRunSummaryRefreshTest.WhatIsSummarised	reporting	ported	Tcms.IntegrationTests.Reporting.SuiteRunSummaryRefreshTests.WhatIsSummarised	(031 Q1)
+com.tcms.reporting.SuiteRunSummaryRefreshTest.Freeze	reporting	ported	Tcms.IntegrationTests.Reporting.SuiteRunSummaryRefreshTests.Freeze	(031 Q1)
+com.tcms.reporting.SuiteRunSummaryRefreshTest.Agreement	reporting	ported	Tcms.IntegrationTests.Reporting.SuiteRunSummaryRefreshTests.Agreement	(031 Q1)
+com.tcms.reporting.SuiteRunSummaryRefreshTest.Isolation	reporting	ported	Tcms.IntegrationTests.Reporting.SuiteRunSummaryRefreshTests.Isolation	(031 Q1)
 com.tcms.reporting.analytics.AnalyticsFacts	reporting	pending		
 com.tcms.reporting.analytics.AnalyticsIsolationTest	reporting	pending		
 com.tcms.reporting.analytics.BurnUpServiceTest	reporting	pending		

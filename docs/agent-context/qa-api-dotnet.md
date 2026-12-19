@@ -1,15 +1,15 @@
 <!-- orientation-cache v1 -->
 # qa-api-dotnet — orientation cache
 
-**Last verified:** 2026-12-19 (030 Q3)
-**Baseline commit:** `7af84cb4` (030 Q2; 030 Q3's work sits uncommitted on top; the queue commits it)
+**Last verified:** 2026-12-19 (031 Q1)
+**Baseline commit:** `d154ddd6` (031 B1; 031 Q1's work sits uncommitted on top; the queue commits it)
 **Fingerprints (sha256, first 12):** `backend-dotnet/global.json` d0f5d4db736c ·
-`backend-dotnet/Directory.Build.props` dcd495929003 · `backend-dotnet/Directory.Packages.props` 89a8e06756e6 (026 B3–B5 and 027 added src packages only; the test lane above is unchanged) ·
+`backend-dotnet/Directory.Build.props` dcd495929003 · `backend-dotnet/Directory.Packages.props` cca94558cdf8 (src packages only since 026; the test lane above is unchanged) ·
 `backend-dotnet/tests/Tcms.IntegrationTests/Tcms.IntegrationTests.csproj` 96a729c2ca42 (030 Q1 links `src/**/*.cs` under `repo/`)
 
 Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-dotnet-backend-foundation.md`
 (§5, D10, D17, D30–D35, Q1's and Q2's As built) and `docs/plans/implemented/026-dotnet-port-identity-and-access.md` (D12–D17,
-Q1–Q3's As built) and `docs/plans/implemented/027-dotnet-port-test-repository.md` (Q1–Q7's As built, D13–D22) and `docs/plans/implemented/028-dotnet-port-execution.md` (B1's, Q1's–Q5's As built) and `docs/plans/029-dotnet-port-documentation-and-integrations.md` (D9–D21, B1's and Q1–Q3's As built) and `docs/plans/030-dotnet-port-tracker-and-work.md` (D9–D20, B1's, Q1's–Q3's As built) outrank it. `backend/` is the Java backend — read it, never edit it.
+Q1–Q3's As built) and `docs/plans/implemented/027-dotnet-port-test-repository.md` (Q1–Q7's As built, D13–D22) and `docs/plans/implemented/028-dotnet-port-execution.md` (B1's, Q1's–Q5's As built) and `docs/plans/029-dotnet-port-documentation-and-integrations.md` (D9–D21, B1's and Q1–Q3's As built) and `docs/plans/030-dotnet-port-tracker-and-work.md` (D9–D20, B1's, Q1's–Q3's As built) and `docs/plans/031-dotnet-port-reporting.md` (D9–D15, B1's and Q1's As built) outrank it. `backend/` is the Java backend — read it, never edit it.
 
 ## Version lane
 - `net10.0`, SDK 10.0.405 (`backend-dotnet/global.json`); central package management, warnings are errors,
@@ -115,6 +115,9 @@ Q1–Q3's As built) and `docs/plans/implemented/027-dotnet-port-test-repository.
   tell the user.
 - `~Review` is case-insensitive and matches `Preview`: a test name holding it joins that filter (Q2 renamed `Preview_…` → `DryRun_…`).
 - Classify reds from a TRX (`--logger "trx;LogFileName=/tmp/x.trx"`), not the console tail.
+- 031 Q1's reporting: `… --filter "FullyQualifiedName~ExecutionFactRefresh|FullyQualifiedName~FailingRepeatedly|FullyQualifiedName~FlakeScore|FullyQualifiedName~PlanSnapshotRefresh|FullyQualifiedName~SuiteRunSummaryRefresh|FullyQualifiedName~SiblingProjectReads"`
+  — 75, DotnetOnly, ~1 s: 71 red (`NotImplementedException: B2`) until B2, 4 fixture controls green. `~RollupAgreement`: 12 =
+  10 red (`"031"`), 2 green. Green after B2.
 
 ## Seams (tests/Tcms.IntegrationTests)
 - `SuiteSetup` (`[SetUpFixture]`, assembly `Parallelizable(Fixtures)`) → `IntegrationSuite`: `Target`,
@@ -417,3 +420,11 @@ Q1–Q3's As built) and `docs/plans/implemented/027-dotnet-port-test-repository.
   by status, assigned/recorded execution, health signal, review/ask rows, card annotation), `BoardQuery`,
   `BoardClient.Read*/AnnotateIssue*`, `BoardCards` (card lookups), `BoardIssueFlow`, `ServedJson.CommonItemNames/ItemTexts`.
 - NUnit's `Is.SubsetOf` counts duplicates: for "every item is one of these" use `Is.All.AnyOf(…)`.
+- 031 Q1 reporting seams: src `Tcms.Reporting/` (`IExecutionFactRefresh`, `IRollupRefresh`, `IExecutionSource`,
+  `IDocumentationSource`, records `CaseLabel`, `QuarantinedCase`, `PageHeader`) with `Pending/*` (`"B2"`), registered by
+  `AddTcmsReporting()`. `ReportingSeeder` → `ReportingProject` (company + project with defaults, suite, case with v1,
+  run, result), `Seed.Reporting.cs` (`ResultAsync(ResultRow)`, verdict/time/history changes, declassify, move,
+  quarantine, run configuration, scope line removal, `PublishedPageAsync(PageRow)`), per-class `*Seeder` → `*World`,
+  `ReportingProbe` (owner, company set: fact, flake, suite summary, plan snapshot rows), `ReportingRefreshFlow(App)`
+  (one company scope, no transaction; unset and instance variants), `ReportingReadFlow` (reads inside a transaction).
+  `TcmsAppFactory` sets `Tcms:Reporting:Enabled=false`.
