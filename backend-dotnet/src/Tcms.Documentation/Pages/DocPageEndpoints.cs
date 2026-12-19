@@ -1,12 +1,14 @@
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
+using Tcms.Documentation.Links;
 using Tcms.Http;
+using Tcms.Http.Contract;
 
 namespace Tcms.Documentation.Pages;
 
 /// <summary>
-/// A project's documentation pages — the Java <c>DocPageController</c>'s page operations. The gates are the services'
+/// A project's documentation pages and the links into their blocks — the Java <c>DocPageController</c>. The gates are the services'
 /// (<see cref="ProjectScope"/>): 404, never 403, for a project the caller cannot see, and a 403 that names the action and no
 /// permission key.
 /// </summary>
@@ -26,6 +28,9 @@ public static class DocPageEndpoints
         api.MapPatch(Page, EditAsync);
         api.MapDelete(Page, DeleteAsync);
         api.MapPut(Page + "/status", SetStatusAsync);
+        api.MapPost(Page + "/blocks/{blockId:guid}/links", LinkAsync);
+        api.MapPatch(Page + "/links/{linkId:guid}", RelabelAsync);
+        api.MapDelete(Page + "/links/{linkId:guid}", UnlinkAsync);
         return api;
     }
 
@@ -106,6 +111,45 @@ public static class DocPageEndpoints
         {
             DocPageWrite.Deleted => Results.NoContent(),
             var refused => Refusal(refused, "delete documentation pages in this project"),
+        };
+
+    /// <summary>201 for a new link, 200 when the source was already linked to the block.</summary>
+    internal static async Task<IResult> LinkAsync(
+        Guid projectId,
+        Guid pageId,
+        Guid blockId,
+        BlockLinkBody body,
+        HttpContext http,
+        BlockLinkService links,
+        CancellationToken cancellationToken) =>
+        await links.LinkAsync(http.User.UserId(), projectId, pageId, blockId, body, cancellationToken) switch
+        {
+            LinkWrite<BlockLink>.Created created => Results.Json(created.View, statusCode: StatusCodes.Status201Created),
+            LinkWrite<BlockLink>.Existing existing => Results.Ok(existing.View),
+            var refused => LinkResults.Refusal(refused, "link test cases to documentation in this project"),
+        };
+
+    /// <summary>Corrects what a link claims, in place.</summary>
+    internal static async Task<IResult> RelabelAsync(
+        Guid projectId,
+        Guid pageId,
+        Guid linkId,
+        LinkRelabelBody body,
+        HttpContext http,
+        BlockLinkService links,
+        CancellationToken cancellationToken) =>
+        await links.RelabelAsync(http.User.UserId(), projectId, pageId, linkId, body, cancellationToken) switch
+        {
+            LinkWrite<BlockLink>.Relabelled done => Results.Ok(done.View),
+            var refused => LinkResults.Refusal(refused, "change what a documentation link claims in this project"),
+        };
+
+    internal static async Task<IResult> UnlinkAsync(
+        Guid projectId, Guid pageId, Guid linkId, HttpContext http, BlockLinkService links, CancellationToken cancellationToken) =>
+        await links.UnlinkAsync(http.User.UserId(), projectId, pageId, linkId, cancellationToken) switch
+        {
+            LinkWrite<BlockLink>.Deleted => Results.NoContent(),
+            var refused => LinkResults.Refusal(refused, "unlink test cases from documentation in this project"),
         };
 
     /// <summary>The failure half of every page write. A success reaching it is a call site that routed wrongly.</summary>

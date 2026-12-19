@@ -132,6 +132,28 @@ internal sealed class DocPageWriteService(
         return await TrySaveAsync(cancellationToken) ? new DocPageWrite.Deleted() : new DocPageWrite.Stale();
     }
 
+    /// <summary>Makes a tracked page the document of a subject. Ungated: the caller has passed the gate on its project.</summary>
+    public async Task AdoptAsync(
+        DocPageRow page, string subjectType, Guid subjectId, Guid userId, CancellationToken cancellationToken)
+    {
+        var now = time.GetUtcNow();
+        page.LinkTo(subjectType, subjectId, userId, now);
+        AuditSubject(page, userId, "doc_page.subject_linked", subjectType, subjectId, now);
+
+        // No version row: nothing was authored.
+        await db.SaveChangesAsync(cancellationToken);
+    }
+
+    /// <summary>Releases a tracked page's subject and keeps the page. Ungated, as <see cref="AdoptAsync"/>.</summary>
+    public async Task ReleaseAsync(DocPageRow page, Guid userId, CancellationToken cancellationToken)
+    {
+        var (subjectType, subjectId) = (page.SubjectType, page.SubjectId);
+        var now = time.GetUtcNow();
+        page.UnlinkSubject(userId, now);
+        AuditSubject(page, userId, "doc_page.subject_unlinked", subjectType, subjectId, now);
+        await db.SaveChangesAsync(cancellationToken);
+    }
+
     private async Task<DocPageWrite> ApplyCreateAsync(
         Guid userId, Guid projectId, DocPageBody body, string? idempotencyKey, CancellationToken cancellationToken)
     {
@@ -320,7 +342,7 @@ internal sealed class DocPageWriteService(
 
     private async Task<DocPageWrite?> RefusalAsync(
         Guid userId, Guid projectId, string permission, CancellationToken cancellationToken) =>
-        await scope.WriteGateAsync(userId, projectId, permission, cancellationToken) switch
+        await scope.GateAsync(userId, projectId, permission, cancellationToken) switch
         {
             ProjectScope.Gate.Allowed => null,
             ProjectScope.Gate.Denied => new DocPageWrite.Forbidden(),
@@ -374,7 +396,22 @@ internal sealed class DocPageWriteService(
     }
 
     private void Audit(DocPageRow page, Guid userId, string action, DateTimeOffset now) =>
+        Record(page, userId, action, Changes(page), now);
+
+    private void AuditSubject(
+        DocPageRow page, Guid userId, string action, string? subjectType, Guid? subjectId, DateTimeOffset now)
+    {
+        var changes = Changes(page);
+        changes["subjectType"] = subjectType;
+        changes["subjectId"] = subjectId?.ToString();
+        Record(page, userId, action, changes, now);
+    }
+
+    private static JsonObject Changes(DocPageRow page) =>
+        new() { ["key"] = page.Key, ["title"] = page.Title, ["status"] = page.Status };
+
+    private void Record(DocPageRow page, Guid userId, string action, JsonObject changes, DateTimeOffset now) =>
         db.Add(AuditEventEntity.Record(
             ids.NewId(), page.CompanyId, page.ProjectId, userId, token.Token?.TokenId, action, "doc_page", [page.Id],
-            new JsonObject { ["key"] = page.Key, ["title"] = page.Title, ["status"] = page.Status }.ToJsonString(), now));
+            changes.ToJsonString(), now));
 }

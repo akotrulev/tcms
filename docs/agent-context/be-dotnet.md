@@ -2,7 +2,7 @@
 # be-dotnet — orientation cache
 
 **Last verified:** 2026-12-19
-**Baseline commit:** `2e76ad0b` + plan 029 B3 (queue-committed after it). Plans 025–028 are filed under `docs/plans/implemented/`; 029 is running.
+**Baseline commit:** `62d30177` + plan 029 B4 (queue-committed after it). Plans 025–028 are filed under `docs/plans/implemented/`; 029 is running.
 **Fingerprints (sha256, first 12):** `backend-dotnet/global.json` d0f5d4db736c ·
 `backend-dotnet/Directory.Build.props` dcd495929003 · `backend-dotnet/Directory.Packages.props` cca94558cdf8
 
@@ -311,6 +311,14 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   - `Tcms.Http.Contract.TrackerBinding`/`TrackerIdentity` collide with the entities: alias (`BindingRow`, `IdentityRow`).
   - `IntegrationServices.Build(configure, configuration)` substitutes `IProjectAccess` and `IProjectMemberDirectory`;
     override the `tracker` client's primary handler to test transport (`StubHandler`).
+- Plan 029 B4, `src/Tcms.Documentation/`: `Links/` (`BlockLinkService`, `ExternalLinkService`, `IssueLinkService`,
+  one `LinkWrite<TView>` family over `LinkOutcome`, `LinkResults`, `LinkTrace` = span + counter, `LinkAudit`, `LinkUrl`,
+  `LinkAcceptedProposal`; `MapExternalLinkEndpoints`/`MapIssueLinkEndpoints`; block link routes stay in
+  `DocPageEndpoints`) and `Plans/` (`PlanDocumentService`, `PlanFacts` = the three `test_plan` reads,
+  `MapPlanDocumentEndpoints`). `ProjectScope.GateAsync` (was `WriteGateAsync`) serves writes and keyed reads.
+  `DocPageService.RenderAsync(row)` is the detail view; `DocPageWriteService.AdoptAsync`/`ReleaseAsync` the subject
+  writes. Entity names `DocLink`/`DocBlock`/`DocPage` collide with `Http.Contract`: alias `…Row`. Unit
+  `DocumentationServices` also substitutes `ITrackerBindingDirectory`.
 - `tools/Tcms.ContractGen` (console); `tools/Tcms.Scaffold` + `tools/scaffold.sh` (B4, below); tests: `Tcms.ContractGen.Tests`, `Tcms.ArchitectureTests`,
   `Tcms.Http.UnitTests`, `Tcms.Server.UnitTests`, `Tcms.Tenancy.UnitTests`, `Tcms.Storage.UnitTests` (B6).
 - `backend-dotnet/port/` and `scripts/dotnet-port/` belong to T1 (`tooling-engineer`).
@@ -460,7 +468,11 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
 - 028 G1 gate facts: the coverage set is `git diff --name-only --diff-filter=d b53dc0cd HEAD -- backend-dotnet/src` minus `*.g.cs` and scaffolded files (166), merged from the Execution and Server unit runs and the two filtered integration runs.
   The telemetry smoke needs no `RunScheduleJob` run: `RunScheduleFiringTests` emit both schedule signals. `deploy/local/smoke.sh span:execution.run.create <metrics…>` needs no trace id.
 
+- A unit test's `ActivityListener.ShouldListenTo` must match the source by name: reading `XxxTelemetry.Source` there
+  runs inside that class's static initialiser and poisons the type for every later test.
+
 ## Session log
+- 2026-12-19 · BUILD (029 B4) · link writes, issue links, plan document, accepted-proposal links (12 ops + 1 handler); 132 stubbed; 323 filtered integration, 182 unit; 87.4% branches.
 - 2026-12-19 · BUILD (029 B2) · documentation page operations (7), search, versions, review subject and impact; 93/93 filtered, 103 unit; 89.2% branches.
 - 2026-12-19 · BUILD (029 B1) · Tcms.Documentation + Tcms.Integration and their unit projects, 12 tables scaffolded, no template change; 029 D9–D14 carry 028's facts into the later blocks.
 - 2026-12-18 · GATE (028 G1) · whole set green first pass (643 unit and architecture, 598 `.Execution.` + 114 review integration, 673 BothBackends on Java); 88.2% branches over 166 files; 164 stubbed; smoke found 10 spans + 8 metrics; no code changed; plan filed.

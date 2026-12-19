@@ -58,6 +58,32 @@ public sealed class DocPageBehaviourTests
     public void Should_ReadAStatus_When_ItIsOneOfTheThree(string? submitted, string? stored) =>
         Assert.That(DocPageStatuses.Parse(submitted), Is.EqualTo(stored));
 
+    [Test]
+    public void Should_BumpTheLock_When_APageIsMadeAPlansDocumentAndReleased()
+    {
+        var page = Create("Doc");
+
+        page.LinkTo("TEST_PLAN", Id(5), Id(2), Now);
+        var linked = (page.SubjectType, page.SubjectId, page.LockVersion);
+        page.UnlinkSubject(Id(3), Now.AddMinutes(1));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(linked, Is.EqualTo(("TEST_PLAN", (Guid?)Id(5), 1L)));
+            Assert.That((page.SubjectType, page.SubjectId, page.LockVersion), Is.EqualTo(((string?)null, (Guid?)null, 2L)));
+            Assert.That(page.UpdatedBy, Is.EqualTo(Id(3)));
+        });
+    }
+
+    [Test]
+    public void Should_Throw_When_APageWithASubjectIsGivenAnother()
+    {
+        var page = Create("Doc");
+        page.LinkTo("TEST_PLAN", Id(5), Id(2), Now);
+
+        Assert.That(() => page.LinkTo("TEST_PLAN", Id(6), Id(2), Now), Throws.InvalidOperationException);
+    }
+
     private static DocPageRow Create(string title, DocPageRow? parent = null) =>
         DocPageRow.Create(Id(1), Id(900), Id(700), Id(600), parent, "DOC-3", 3, title, Id(2), idempotencyKey: null, Now);
 }

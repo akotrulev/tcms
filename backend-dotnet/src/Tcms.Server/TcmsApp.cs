@@ -4,7 +4,9 @@ using Tcms.Auth.Ldap;
 using Tcms.Auth.Social;
 using Tcms.Auth.Sso;
 using Tcms.Documentation;
+using Tcms.Documentation.Links;
 using Tcms.Documentation.Pages;
+using Tcms.Documentation.Plans;
 using Tcms.Execution.Ingestion;
 using Tcms.Execution.Mappings;
 using Tcms.Execution;
@@ -117,6 +119,9 @@ public static class TcmsApp
             .MapDefectLinkEndpoints()
             .MapConfigurationEndpoints()
             .MapDocPageEndpoints()
+            .MapExternalLinkEndpoints()
+            .MapIssueLinkEndpoints()
+            .MapPlanDocumentEndpoints()
             .MapTrackerBindingEndpoints()
             .MapTrackerIdentityEndpoints()
             .MapTrackerIssueEndpoints()

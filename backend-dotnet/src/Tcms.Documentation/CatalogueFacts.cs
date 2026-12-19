@@ -62,6 +62,10 @@ internal sealed class CatalogueFacts(TcmsDbContext db)
         return rows.ToDictionary(row => row.Id);
     }
 
+    /// <summary>The one live row of <paramref name="projectId"/> with this id, or null: a sibling project's row is absent.</summary>
+    public async Task<CatalogueRef?> FindAsync(Guid projectId, string sourceType, Guid id, CancellationToken cancellationToken) =>
+        (await ResolveAsync(projectId, sourceType, [id], cancellationToken)).GetValueOrDefault(id);
+
     /// <summary>The kind of each case's last result; a case nobody has executed is absent.</summary>
     public async Task<IReadOnlyDictionary<Guid, string>> LastResultKindsAsync(
         Guid projectId, IReadOnlyCollection<Guid> caseIds, CancellationToken cancellationToken)

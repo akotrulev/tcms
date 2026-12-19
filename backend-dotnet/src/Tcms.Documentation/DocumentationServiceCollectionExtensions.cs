@@ -1,6 +1,8 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Tcms.Documentation.Links;
 using Tcms.Documentation.Pages;
+using Tcms.Documentation.Plans;
 using Tcms.Project;
 using Tcms.Tenancy;
 
@@ -9,8 +11,8 @@ namespace Tcms.Documentation;
 public static class DocumentationServiceCollectionExtensions
 {
     /// <summary>
-    /// Adds the Java <c>documentation</c> module: its six mappings on <c>TcmsDbContext</c>'s model, the documentation-page services,
-    /// and the document <see cref="IReviewSubjectDirectory"/> and <see cref="IReviewImpactSource"/> <c>Tcms.Project</c> resolves as
+    /// Adds the Java <c>documentation</c> module: its six mappings on <c>TcmsDbContext</c>'s model, the services of pages, links and
+    /// plan documents, the handler that links an accepted proposal, and the document <see cref="IReviewSubjectDirectory"/> and <see cref="IReviewImpactSource"/> <c>Tcms.Project</c> resolves as
     /// <c>IEnumerable&lt;T&gt;</c>.
     /// </summary>
     public static IServiceCollection AddTcmsDocumentation(this IServiceCollection services)
@@ -25,6 +27,14 @@ public static class DocumentationServiceCollectionExtensions
         services.AddScoped<PageVersions>();
         services.AddScoped<DocPageService>();
         services.AddScoped<DocPageWriteService>();
+        services.AddScoped<LinkAudit>();
+        services.AddScoped<LinkTrace>();
+        services.AddScoped<BlockLinkService>();
+        services.AddScoped<ExternalLinkService>();
+        services.AddScoped<IssueLinkService>();
+        services.AddScoped<PlanFacts>();
+        services.AddScoped<PlanDocumentService>();
+        services.AddOutboxHandler<ProposalAcceptedPayload, LinkAcceptedProposal>(OutboxEvents.ProposalAccepted);
         return services;
     }
 }

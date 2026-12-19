@@ -59,6 +59,27 @@ public sealed partial class DocPage
         Touch(actorId, now);
     }
 
+    /// <summary>Makes the page the document of one subject. Re-pointing is <see cref="UnlinkSubject"/> and then this.</summary>
+    public void LinkTo(string subjectType, Guid subjectId, Guid actorId, DateTimeOffset now)
+    {
+        if (SubjectType is not null)
+        {
+            throw new InvalidOperationException($"Page {Key} already documents {SubjectType} {SubjectId}.");
+        }
+
+        SubjectType = subjectType;
+        SubjectId = subjectId;
+        Touch(actorId, now);
+    }
+
+    /// <summary>Releases the subject and keeps the page.</summary>
+    public void UnlinkSubject(Guid actorId, DateTimeOffset now)
+    {
+        SubjectType = null;
+        SubjectId = null;
+        Touch(actorId, now);
+    }
+
     public void SoftDelete(Guid actorId, DateTimeOffset now)
     {
         DeletedAt = now.UtcDateTime;

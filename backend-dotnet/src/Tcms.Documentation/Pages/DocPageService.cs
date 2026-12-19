@@ -104,12 +104,18 @@ internal sealed class DocPageService(
             return null;
         }
 
-        var blocks = await db.Set<DocBlockRow>().AsNoTracking().Where(block => block.PageId == found.Id).ToListAsync(cancellationToken);
+        return await RenderAsync(found, cancellationToken);
+    }
+
+    /// <summary>A page as its detail read serves it: blocks, each block's links and coverage, and the files. Ungated.</summary>
+    public async Task<DocPageView> RenderAsync(DocPageRow page, CancellationToken cancellationToken)
+    {
+        var blocks = await db.Set<DocBlockRow>().AsNoTracking().Where(block => block.PageId == page.Id).ToListAsync(cancellationToken);
         return DocPageViews.Detail(
-            found,
+            page,
             blocks,
-            await blockLinks.ForPageAsync(projectId, found.Id, cancellationToken),
-            await attachments.ForPageAsync(CompanyId, projectId, found.Id, cancellationToken));
+            await blockLinks.ForPageAsync(page.ProjectId, page.Id, cancellationToken),
+            await attachments.ForPageAsync(CompanyId, page.ProjectId, page.Id, cancellationToken));
     }
 
     private IQueryable<DocPageRow> Live(Guid projectId) =>

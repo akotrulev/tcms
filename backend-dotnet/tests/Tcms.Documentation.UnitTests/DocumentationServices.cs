@@ -13,7 +13,7 @@ namespace Tcms.Documentation.UnitTests;
 
 /// <summary>
 /// <see cref="DocumentationServiceCollectionExtensions.AddTcmsDocumentation"/> as the host wires it: beside <c>AddTcmsTenancy()</c> and the
-/// <c>AddTcmsHttp()</c> seams and the two Identity ports it expects, over a connection string nothing opens.
+/// <c>AddTcmsHttp()</c> seams, the two Identity ports and Integration's tracker directory it expects, over a connection string nothing opens.
 /// </summary>
 internal static class DocumentationServices
 {
@@ -29,6 +29,7 @@ internal static class DocumentationServices
         services.AddTcmsTenancy();
         services.AddScoped(_ => Substitute.For<IProjectAccess>());
         services.AddScoped(_ => Substitute.For<IPeopleDirectory>());
+        services.AddScoped(_ => Substitute.For<ITrackerBindingDirectory>());
         services.AddTcmsDocumentation();
         return services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true });
     }

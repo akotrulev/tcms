@@ -271,15 +271,15 @@ com.tcms.documentation.ArtifactWriteService.Outcome.Deleted	documentation	pendin
 com.tcms.documentation.BlockContent	documentation	ported	Tcms.Documentation.Pages.BlockContent	(029 B2)
 com.tcms.documentation.BlockCoverageView	documentation	generated	Tcms.Http.Contract.Coverage	(029 B2)
 com.tcms.documentation.BlockLinkInput	documentation	generated	Tcms.Http.Contract.BlockLinkInput	
-com.tcms.documentation.BlockLinkService	documentation	pending		
-com.tcms.documentation.BlockLinkService.Outcome	documentation	pending		
-com.tcms.documentation.BlockLinkService.Outcome.NotFound	documentation	pending		
-com.tcms.documentation.BlockLinkService.Outcome.Forbidden	documentation	pending		
-com.tcms.documentation.BlockLinkService.Outcome.Invalid	documentation	pending		
-com.tcms.documentation.BlockLinkService.Outcome.Created	documentation	pending		
-com.tcms.documentation.BlockLinkService.Outcome.Existing	documentation	pending		
-com.tcms.documentation.BlockLinkService.Outcome.Deleted	documentation	pending		
-com.tcms.documentation.BlockLinkService.Outcome.Relabelled	documentation	pending		
+com.tcms.documentation.BlockLinkService	documentation	ported	Tcms.Documentation.Links.BlockLinkService	(029 B4)
+com.tcms.documentation.BlockLinkService.Outcome	documentation	ported	Tcms.Documentation.Links.LinkWrite	(029 B4)
+com.tcms.documentation.BlockLinkService.Outcome.NotFound	documentation	ported	Tcms.Documentation.Links.LinkWrite.NotFound	(029 B4)
+com.tcms.documentation.BlockLinkService.Outcome.Forbidden	documentation	ported	Tcms.Documentation.Links.LinkWrite.Forbidden	(029 B4)
+com.tcms.documentation.BlockLinkService.Outcome.Invalid	documentation	ported	Tcms.Documentation.Links.LinkWrite.Invalid	(029 B4)
+com.tcms.documentation.BlockLinkService.Outcome.Created	documentation	ported	Tcms.Documentation.Links.LinkWrite.Created	(029 B4)
+com.tcms.documentation.BlockLinkService.Outcome.Existing	documentation	ported	Tcms.Documentation.Links.LinkWrite.Existing	(029 B4)
+com.tcms.documentation.BlockLinkService.Outcome.Deleted	documentation	ported	Tcms.Documentation.Links.LinkWrite.Deleted	(029 B4)
+com.tcms.documentation.BlockLinkService.Outcome.Relabelled	documentation	ported	Tcms.Documentation.Links.LinkWrite.Relabelled	(029 B4)
 com.tcms.documentation.BlockLinkView	documentation	generated	Tcms.Http.Contract.BlockLink	(029 B2)
 com.tcms.documentation.BlockLinks	documentation	ported	Tcms.Documentation.BlockLinks	(029 B2)
 com.tcms.documentation.BlockLinks.PageLinks	documentation	ported	Tcms.Documentation.PageLinks	(029 B2)
@@ -292,7 +292,7 @@ com.tcms.documentation.DocBlockType	documentation	ported	Tcms.Documentation.Page
 com.tcms.documentation.DocBlockTypeConverter	documentation	dropped		the column is the wire spelling; BlockTypes.Parse reads it
 com.tcms.documentation.DocBlockView	documentation	generated	Tcms.Http.Contract.DocBlock	(029 B2)
 com.tcms.documentation.DocLink	documentation	scaffolded	Tcms.Documentation.Persistence.DocLink	
-com.tcms.documentation.DocLinkRepository	documentation	pending		029 B2 ported findForPage in BlockLinks; the other three queries are B4
+com.tcms.documentation.DocLinkRepository	documentation	dropped		(029 B2, B4) its queries are LINQ in BlockLinks and the link services
 com.tcms.documentation.DocPage	documentation	scaffolded	Tcms.Documentation.Persistence.DocPage	
 com.tcms.documentation.DocPageAttachmentController	documentation	pending		
 com.tcms.documentation.DocPageAttachmentService	documentation	pending		
@@ -305,9 +305,9 @@ com.tcms.documentation.DocPageAttachmentService.Outcome.Deleted	documentation	pe
 com.tcms.documentation.DocPageAttachmentService.Outcome.InUse	documentation	pending		
 com.tcms.documentation.DocPageAttachmentService.Download	documentation	pending		
 com.tcms.documentation.DocPageAttachmentView	documentation	generated	Tcms.Http.Contract.Attachment	(029 B2)
-com.tcms.documentation.DocPageController	documentation	pending		029 B2 ported the seven page operations to Pages.DocPageEndpoints; link, relabel and unlink are B4
+com.tcms.documentation.DocPageController	documentation	ported	Tcms.Documentation.Pages.DocPageEndpoints	(029 B2: the page operations; B4: link, relabel, unlink)
 com.tcms.documentation.DocPageInput	documentation	generated	Tcms.Http.Contract.DocPageInput	
-com.tcms.documentation.DocPageRepository	documentation	pending		029 B2 ported the page reads and search; findLiveForSubject is B4
+com.tcms.documentation.DocPageRepository	documentation	dropped		(029 B2, B4) its queries are LINQ in DocPageService, DocPageWriteService and PlanDocumentService
 com.tcms.documentation.DocPageSearchHitView	documentation	generated	Tcms.Http.Contract.DocPageSearchHit	(029 B2)
 com.tcms.documentation.DocPageService	documentation	ported	Tcms.Documentation.Pages.DocPageService	(029 B2)
 com.tcms.documentation.DocPageStatus	documentation	ported	Tcms.Documentation.Persistence.DocPageStatuses	(029 B2)
@@ -331,34 +331,34 @@ com.tcms.documentation.DocReviewImpact	documentation	ported	Tcms.Documentation.D
 com.tcms.documentation.DocReviewSubjects	documentation	ported	Tcms.Documentation.DocReviewSubjects	(029 B2)
 com.tcms.documentation.DocSpace	documentation	scaffolded	Tcms.Documentation.Persistence.DocSpace	
 com.tcms.documentation.DocSpaceRepository	documentation	dropped		Spring Data interface; requireForProject is DocPageWriteService.SpaceOfAsync
-com.tcms.documentation.DocSubject	documentation	pending		
-com.tcms.documentation.DocSubjectType	documentation	pending		
-com.tcms.documentation.ExternalLinkController	documentation	pending		
+com.tcms.documentation.DocSubject	documentation	dropped		(029 B4) the two subject columns of DocPage, set together by DocPage.LinkTo
+com.tcms.documentation.DocSubjectType	documentation	ported	Tcms.Documentation.Persistence.DocSubjectTypes	(029 B4)
+com.tcms.documentation.ExternalLinkController	documentation	ported	Tcms.Documentation.Links.ExternalLinkEndpoints	(029 B4)
 com.tcms.documentation.ExternalLinkInput	documentation	generated	Tcms.Http.Contract.ExternalLinkInput	
-com.tcms.documentation.ExternalLinkService	documentation	pending		
-com.tcms.documentation.ExternalLinkService.Outcome	documentation	pending		
-com.tcms.documentation.ExternalLinkService.Outcome.NotFound	documentation	pending		
-com.tcms.documentation.ExternalLinkService.Outcome.Forbidden	documentation	pending		
-com.tcms.documentation.ExternalLinkService.Outcome.Invalid	documentation	pending		
-com.tcms.documentation.ExternalLinkService.Outcome.Created	documentation	pending		
-com.tcms.documentation.ExternalLinkService.Outcome.Existing	documentation	pending		
-com.tcms.documentation.ExternalLinkService.Outcome.Deleted	documentation	pending		
-com.tcms.documentation.ExternalLinkService.Outcome.Relabelled	documentation	pending		
-com.tcms.documentation.ExternalLinkView	documentation	pending		
-com.tcms.documentation.IssueLinkController	documentation	pending		
+com.tcms.documentation.ExternalLinkService	documentation	ported	Tcms.Documentation.Links.ExternalLinkService	(029 B4)
+com.tcms.documentation.ExternalLinkService.Outcome	documentation	ported	Tcms.Documentation.Links.LinkWrite	(029 B4)
+com.tcms.documentation.ExternalLinkService.Outcome.NotFound	documentation	ported	Tcms.Documentation.Links.LinkWrite.NotFound	(029 B4)
+com.tcms.documentation.ExternalLinkService.Outcome.Forbidden	documentation	ported	Tcms.Documentation.Links.LinkWrite.Forbidden	(029 B4)
+com.tcms.documentation.ExternalLinkService.Outcome.Invalid	documentation	ported	Tcms.Documentation.Links.LinkWrite.Invalid	(029 B4)
+com.tcms.documentation.ExternalLinkService.Outcome.Created	documentation	ported	Tcms.Documentation.Links.LinkWrite.Created	(029 B4)
+com.tcms.documentation.ExternalLinkService.Outcome.Existing	documentation	ported	Tcms.Documentation.Links.LinkWrite.Existing	(029 B4)
+com.tcms.documentation.ExternalLinkService.Outcome.Deleted	documentation	ported	Tcms.Documentation.Links.LinkWrite.Deleted	(029 B4)
+com.tcms.documentation.ExternalLinkService.Outcome.Relabelled	documentation	ported	Tcms.Documentation.Links.LinkWrite.Relabelled	(029 B4)
+com.tcms.documentation.ExternalLinkView	documentation	generated	Tcms.Http.Contract.ExternalLink	(029 B4)
+com.tcms.documentation.IssueLinkController	documentation	ported	Tcms.Documentation.Links.IssueLinkEndpoints	(029 B4)
 com.tcms.documentation.IssueLinkInput	documentation	generated	Tcms.Http.Contract.IssueLinkInput	
-com.tcms.documentation.IssueLinkService	documentation	pending		
-com.tcms.documentation.IssueLinkService.Outcome	documentation	pending		
-com.tcms.documentation.IssueLinkService.Outcome.NotFound	documentation	pending		
-com.tcms.documentation.IssueLinkService.Outcome.Forbidden	documentation	pending		
-com.tcms.documentation.IssueLinkService.Outcome.Invalid	documentation	pending		
-com.tcms.documentation.IssueLinkService.Outcome.Duplicate	documentation	pending		
-com.tcms.documentation.IssueLinkService.Outcome.Linked	documentation	pending		
-com.tcms.documentation.IssueLinkService.Outcome.Unlinked	documentation	pending		
-com.tcms.documentation.IssueLinkView	documentation	pending		
-com.tcms.documentation.LinkAcceptedProposal	documentation	pending		
+com.tcms.documentation.IssueLinkService	documentation	ported	Tcms.Documentation.Links.IssueLinkService	(029 B4)
+com.tcms.documentation.IssueLinkService.Outcome	documentation	ported	Tcms.Documentation.Links.LinkWrite	(029 B4)
+com.tcms.documentation.IssueLinkService.Outcome.NotFound	documentation	ported	Tcms.Documentation.Links.LinkWrite.NotFound	(029 B4)
+com.tcms.documentation.IssueLinkService.Outcome.Forbidden	documentation	ported	Tcms.Documentation.Links.LinkWrite.Forbidden	(029 B4)
+com.tcms.documentation.IssueLinkService.Outcome.Invalid	documentation	ported	Tcms.Documentation.Links.LinkWrite.Invalid	(029 B4)
+com.tcms.documentation.IssueLinkService.Outcome.Duplicate	documentation	ported	Tcms.Documentation.Links.LinkWrite.Duplicate	(029 B4)
+com.tcms.documentation.IssueLinkService.Outcome.Linked	documentation	ported	Tcms.Documentation.Links.LinkWrite.Created	(029 B4)
+com.tcms.documentation.IssueLinkService.Outcome.Unlinked	documentation	ported	Tcms.Documentation.Links.LinkWrite.Deleted	(029 B4)
+com.tcms.documentation.IssueLinkView	documentation	generated	Tcms.Http.Contract.IssueLink	(029 B4)
+com.tcms.documentation.LinkAcceptedProposal	documentation	ported	Tcms.Documentation.Links.LinkAcceptedProposal	(029 B4)
 com.tcms.documentation.LinkRelabelInput	documentation	generated	Tcms.Http.Contract.LinkRelabelInput	
-com.tcms.documentation.LinkRelationship	documentation	pending		
+com.tcms.documentation.LinkRelationship	documentation	ported	Tcms.Documentation.LinkRelationships	(029 B4)
 com.tcms.documentation.LinkSourceType	documentation	ported	Tcms.Documentation.LinkSourceTypes	(029 B2)
 com.tcms.documentation.PageAttachments	documentation	ported	Tcms.Documentation.PageAttachments	(029 B2)
 com.tcms.documentation.PageContent	documentation	ported	Tcms.Documentation.Pages.PageContent	(029 B2)
@@ -371,21 +371,21 @@ com.tcms.documentation.PageContent.Reconciliation.Addition	documentation	ported	
 com.tcms.documentation.PageVersions	documentation	ported	Tcms.Documentation.Pages.PageVersions	(029 B2)
 com.tcms.documentation.PageVersions.Snapshot	documentation	ported	Tcms.Documentation.Pages.PageSnapshot	(029 B2)
 com.tcms.documentation.PageVersions.SnapshotBlock	documentation	ported	Tcms.Documentation.Pages.PageSnapshot	(029 B2)
-com.tcms.documentation.PlanDocumentController	documentation	pending		
+com.tcms.documentation.PlanDocumentController	documentation	ported	Tcms.Documentation.Plans.PlanDocumentEndpoints	(029 B4)
 com.tcms.documentation.PlanDocumentLinkInput	documentation	generated	Tcms.Http.Contract.PlanDocumentLinkInput	
-com.tcms.documentation.PlanDocumentService	documentation	pending		
-com.tcms.documentation.PlanDocumentService.Outcome	documentation	pending		
-com.tcms.documentation.PlanDocumentService.Outcome.NotFound	documentation	pending		
-com.tcms.documentation.PlanDocumentService.Outcome.Forbidden	documentation	pending		
-com.tcms.documentation.PlanDocumentService.Outcome.Invalid	documentation	pending		
-com.tcms.documentation.PlanDocumentService.Outcome.AlreadyExists	documentation	pending		
-com.tcms.documentation.PlanDocumentService.Outcome.TakenByAnotherPlan	documentation	pending		
-com.tcms.documentation.PlanDocumentService.Outcome.Linked	documentation	pending		
-com.tcms.documentation.PlanDocumentService.Outcome.Unlinked	documentation	pending		
-com.tcms.documentation.PlanFacts	documentation	pending		
-com.tcms.documentation.PlanFacts.PlanRef	documentation	pending		
-com.tcms.documentation.ProposalAcceptedPayload	documentation	pending		
-com.tcms.documentation.ProposalAcceptedPayload.Target	documentation	pending		
+com.tcms.documentation.PlanDocumentService	documentation	ported	Tcms.Documentation.Plans.PlanDocumentService	(029 B4)
+com.tcms.documentation.PlanDocumentService.Outcome	documentation	ported	Tcms.Documentation.Plans.PlanDocumentWrite	(029 B4)
+com.tcms.documentation.PlanDocumentService.Outcome.NotFound	documentation	ported	Tcms.Documentation.Plans.PlanDocumentWrite.NotFound	(029 B4)
+com.tcms.documentation.PlanDocumentService.Outcome.Forbidden	documentation	ported	Tcms.Documentation.Plans.PlanDocumentWrite.Forbidden	(029 B4)
+com.tcms.documentation.PlanDocumentService.Outcome.Invalid	documentation	ported	Tcms.Documentation.Plans.PlanDocumentWrite.Invalid	(029 B4)
+com.tcms.documentation.PlanDocumentService.Outcome.AlreadyExists	documentation	ported	Tcms.Documentation.Plans.PlanDocumentWrite.AlreadyExists	(029 B4)
+com.tcms.documentation.PlanDocumentService.Outcome.TakenByAnotherPlan	documentation	ported	Tcms.Documentation.Plans.PlanDocumentWrite.TakenByAnotherPlan	(029 B4)
+com.tcms.documentation.PlanDocumentService.Outcome.Linked	documentation	ported	Tcms.Documentation.Plans.PlanDocumentWrite.Linked	(029 B4)
+com.tcms.documentation.PlanDocumentService.Outcome.Unlinked	documentation	ported	Tcms.Documentation.Plans.PlanDocumentWrite.Unlinked	(029 B4)
+com.tcms.documentation.PlanFacts	documentation	ported	Tcms.Documentation.Plans.PlanFacts	(029 B4)
+com.tcms.documentation.PlanFacts.PlanRef	documentation	ported	Tcms.Documentation.Plans.PlanRef	(029 B4)
+com.tcms.documentation.ProposalAcceptedPayload	documentation	ported	Tcms.Documentation.Links.ProposalAcceptedPayload	(029 B4)
+com.tcms.documentation.ProposalAcceptedPayload.Target	documentation	ported	Tcms.Documentation.Links.ProposalAcceptedTarget	(029 B4)
 com.tcms.documentation.ReportFacts	documentation	pending		
 com.tcms.execution.AggregationPolicy	execution	generated	Tcms.Http.Contract.AggregationPolicy	(028 B7)
 com.tcms.execution.AllureReportParser	execution	ported	Tcms.Execution.Ingestion.AllureReportParser	(028 B8)
@@ -2189,7 +2189,7 @@ com.tcms.billing.PricingTest	billing	pending
 com.tcms.billing.RateCardEndpointTest	billing	pending		
 com.tcms.config.ConfigConventionTest	config	ported	Tcms.Server.UnitTests.ConfigConventionTests	D4: no secret value in a committed appsettings*.json; the host refuses a missing or residue JWT secret (026 B3)
 com.tcms.config.ConfigConventionTest.StorageRoot	config	pending		
-com.tcms.config.GitObjectNameRuleTest	config	pending		
+com.tcms.config.GitObjectNameRuleTest	config	ported	Tcms.Server.UnitTests.GitObjectNameRuleTests	(029 B4)
 com.tcms.config.IdempotencyKeyCapTest	config	ported	Tcms.Server.UnitTests.IdempotencyKeyCapTests	the pinned count is a per-project check (028 D5, D11)
 com.tcms.contract.ContractConventionTest	contract	pending		
 com.tcms.contract.ContractEnumTest	contract	pending		

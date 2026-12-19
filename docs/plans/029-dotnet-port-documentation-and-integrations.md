@@ -8,11 +8,12 @@ plan document, the artifact register with its files, and page attachments. A pro
 file issues through it. Notification channels (Slack, Teams, email) deliver review, run and assignment notices
 through the outbox. Every one of the 48 operations these modules own is ported, and none is left on the `501` stub.
 
-**Status:** B1, Q1, Q2, Q3, B2 and B3 landed (2026-12-19). B3: the tracker integration, the credential cipher and the
+**Status:** B1, Q1, Q2, Q3, B2, B3 and B4 landed (2026-12-19). B4: every link write, the plan document and the links of
+an accepted proposal are built; `ExternalLinkEndpointTests`, `PlanDocumentEndpointTests` and `Traceability` pass on
+.NET (132 operations stubbed, 178 ported). Next: B5. B3: the tracker integration, the credential cipher and the
 outbound guard are built; Q3's 101 tracker tests and B3's three formerly `Awaits-029` tests pass on .NET, and
 `PendingTrackerBindingDirectory` is gone (144 operations stubbed, 166 ported). B2: the seven page operations are green;
-of `ImageBlocks` 2 of 6 pass and of `PlanDocumentEndpointTests` 10 of 32, the rest on routes B5 and B4 port. Next: B4;
-every task runs one after another. Built and unverified: no adapter has met a real Jira or Azure DevOps; the compose
+of `ImageBlocks` 2 of 6 pass, the rest on B5's upload route. Every task runs one after another. Built and unverified: no adapter has met a real Jira or Azure DevOps; the compose
 stack has not been booted with `Tcms__Integration__SecretKey`; no .NET code has posted to a webhook or a mail relay, or
 opened a secret the harness sealed (B6); a page's attachments have not been read through .NET with a file on it (B5).
 The Java backend at `1564e33d` and its tests are the specification. No task here edits it.
@@ -421,6 +422,19 @@ Reading 1: port them as they are. Reading 2, **chosen**:
 - `TrackerCache` fetches outside its lock, and does not keep an answer whose owner was forgotten during the fetch.
 - The guard accepts a host `java.net.URI` reports as none (an underscore), then checks its addresses like any other.
 
+**D28 — A plan document's two races answer 409 (B4, 2026-12-19).** Reading 1: port `PlanDocumentService`, which maps
+neither a `uq_doc_page_subject` violation nor a lost update, so both answer 500 (read from the code, not observed).
+Reading 2, **chosen**: two adopts for one plan give the loser "This plan already has a document", and a page changed
+under an adopt or release gives the stale 409.
+
+**D29 — No create under a subject (B4, 2026-12-19).** Reading 1: the B4 block's "the plan document needs a create under
+a subject". Reading 2, **chosen**: adopt and release only. The Java's `DocPageWriteService.writeSubjectPage` has no
+caller in `backend/src/main` or `backend/src/test`, so porting it would add a member nothing uses.
+
+**D30 — The issue-link 403 names its key (B4, 2026-12-19).** Reading 1: D10, the refusal names the action and never
+the key. Reading 2, **chosen**: the Java's `IssueLinkController`, which sends `permission` (`case:read` or `case:edit`)
+and `scope` = `PROJECT` beside the sentence; the other B4 refusals carry neither.
+
 ## Open questions
 
 None.
@@ -779,6 +793,25 @@ B4 touched, `check.py`. Do not run the unfiltered suite.
   wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
 - **Not in B4:** artifacts and attachments (B5).
 
+- **As built (2026-12-19):**
+  - The twelve operations answer for real and `LinkAcceptedProposal` is registered; `ContractRouteTableTests` prints
+    `stubbed 132 of 310`. Code: `Tcms.Documentation/Links/` (the three link services, `LinkWrite<TView>`, `LinkTrace`,
+    `LinkAudit`, `LinkUrl`, the handler and its payload) and `Plans/` (`PlanDocumentService`, `PlanFacts`, endpoints).
+    The block link routes are in `Pages/DocPageEndpoints.cs`; adopt and release are
+    `DocPageWriteService.AdoptAsync`/`ReleaseAsync` over `DocPage.LinkTo`/`UnlinkSubject`.
+  - `ProjectScope.WriteGateAsync` is now `GateAsync`: the issue-link list is a read that costs a key.
+  - The URL rule is restated in `Links/LinkUrl.cs` from `execution`'s `DefectLinkRules` (the modules may not share).
+  - `GitObjectNameRuleTests` matches one form, `[GeneratedRegex(@"^…\z", …)] private static partial Regex
+    GitObjectName();`, which is 028's in `RunEdit.cs`. Seen failing with the pattern narrowed to `[0-9a-f]`.
+  - Ledger: B4's rows are `ported`, `generated` or `dropped` (`DocSubject`, `DocLinkRepository`, `DocPageRepository`);
+    38 `documentation` rows stay `pending` for B5.
+  - Gate: build 0 warnings; `format` clean; Documentation 182, Server 66, Integration 132, architecture 38 unit; 323
+    filtered integration in one run (B4's three classes, the four `Verifies_*` delivery tests, the rest of
+    `DocPageEndpointTests` but `ImageBlocks`, B2's review tests, the tracker and `DefectLinks` classes); branches
+    362/414 (87.4%) over the 29 files B4 touched; `check.py` ok. Commit: left to the queue.
+  - No test holds: the two plan-document races of D28; a concurrent second removal of an external or issue link, which
+    answers `500` as read from the Java.
+
 ### B5 — The artifact register, artifact files and page attachments
 
 **Stack:** `be` · **Agent:** `be-dotnet`
@@ -942,80 +975,9 @@ project with the one before it.
 | B6 | `be` | `be-dotnet` | B5 | — | ~145k |
 | G1 | `be` | `be-dotnet` | B6 | — | ~120k |
 
-Landed: B1 (2026-12-19), Q1 (2026-12-19), Q2 (2026-12-19), Q3 (2026-12-19), B2 (2026-12-19), B3 (2026-12-19). Every prompt below is live.
+Landed: B1 (2026-12-19), Q1 (2026-12-19), Q2 (2026-12-19), Q3 (2026-12-19), B2 (2026-12-19), B3 (2026-12-19), B4 (2026-12-19). Every prompt below is live.
 
 ---
-
-### B4 — Block links, external and issue links, the plan document, and accepted proposals (be-dotnet, be)
-
-````
-Depends on: B3
-Agent: be-dotnet · Stack: be
-
-You are `be-dotnet`. Task B4 of docs/plans/029-dotnet-port-documentation-and-integrations.md: every link write,
-the plan document, links made by an accepted proposal, and the commit-id rule check.
-
-Read, in this order:
-1. CLAUDE.md, then docs/agent-context/be-dotnet.md.
-2. The plan: §3 (events: DOC_LINKS_CHANGED, PROPOSAL_ACCEPTED), §4 (B4's signals), §5, D8, D10, task B4, Q1's As
-   built (which formerly Awaits-029 tests are B4's), Q2's As built, D17, and "Close-out — every task".
-3. Q1's and Q2's tests: DocPageEndpointTests (nested Traceability), PlanDocumentEndpointTests,
-   ExternalLinkEndpointTests.
-4. Plan 028's port of execution/RunEdit (its commit-sha rule declaration) and 027's AiProposalDecisionService
-   payload for PROPOSAL_ACCEPTED.
-5. The Java, as you port each: backend/src/main/java/com/tcms/documentation/BlockLinkService, ExternalLinkService,
-   ExternalLinkController, IssueLinkService, IssueLinkController, PlanDocumentService, PlanDocumentController,
-   PlanFacts, LinkAcceptedProposal, ProposalAcceptedPayload, DocPageController (link, unlink, relabel), the link
-   inputs and views; backend/src/test/java/com/tcms/config/GitObjectNameRuleTest.
-
-Deliverable: ExternalLinkEndpointTests, PlanDocumentEndpointTests and DocPageEndpointTests+Traceability pass on
-.NET, and so do the formerly Awaits-029 tests Q1 assigned to B4. Twelve operations are ported and off the stub
-table: doc-page block link create, unlink, relabel (3), /cases/{caseId}/external-links (3),
-/cases/{caseId}/issue-links (3), /plans/{planId}/document (3). LinkAcceptedProposal handles PROPOSAL_ACCEPTED
-(AddOutboxHandler). GitObjectNameRuleTests in tests/Tcms.Server.UnitTests ports config/GitObjectNameRuleTest (D8);
-its ledger row → `ported`. Span documentation.link.write; metric tcms.documentation.links.written ({link}; kind =
-block|external|issue|plan_document, op = create|delete|relabel).
-
-Traps:
-- Every link write records DOC_LINKS_CHANGED coalesced, as the Java's recordCoalesced sites do (027 and 030 consume
-  it).
-- IssueLinkService resolves bindings through ITrackerBindingDirectory (B3's TrackerBindings); Tcms.Documentation
-  never references Tcms.Integration.
-- Three tests in ExternalLinkEndpointTests+IssueLinks wait for DOC_LINKS_CHANGED: an issue link write must record it,
-  and 027's HealthRecomputeOnLinksChanged then writes case_doc_link. They and the four Verifies_* proposal tests
-  dispatch for themselves on .NET (OutboxDelivery, D17); a three-minute failure there names the row's status, so read
-  its last_error rather than the harness.
-- GitObjectNameRuleTests reads backend-dotnet/src as text: one pattern `[0-9a-fA-F]{7,40}`, exactly two
-  declarations (ExternalLinkService.cs, RunEdit.cs), and the rule's own accept/refuse cases. Declare
-  ExternalLinkService's rule in the form 028 used for RunEdit; if 028 left no matchable single form, record the form
-  you fix as a D<n>.
-- PlanFacts' three native reads of test_plan keep their SQL (FromSql/SqlQuery, Java file:line in a comment).
-- PUT /plans/{planId}/document's two 409s carry `pageId` / `planId` beside `detail`, as PlanDocumentController sends
-  them; openapi.yaml declares neither and no test holds them (D16).
-- Gate through B2's Tcms.Documentation/ProjectScope, not RequirePermission (D10).
-- From B2: the page code is in `src/Tcms.Documentation/Pages/` (`DocPageWriteService` holds the gate, the audit row
-  `doc_page` and the create). The plan document needs a create under a subject, adopt and release: add them there, with
-  `DocPage`'s subject behaviour in `Persistence/DocPage.Behaviour.cs`. `DocLink` has no behaviour yet. `CatalogueFacts`,
-  `BlockLinks`, `PageLinks`, `LinkSourceTypes` and `LinkRelationships` (only `Verifies` so far) are in the module root;
-  `CatalogueFacts.find` is not ported. The link create, unlink and relabel routes join `Pages/DocPageEndpoints.cs`, which has
-  the `Refusal` switch.
-- From B3: AddTcmsIntegration() registers ITrackerBindingDirectory (scoped; ResolveAsync by (projectId, bindingId),
-  ForHostAsync by (projectId, provider name, stored base URL)). A unit test substitutes it.
-- The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the
-  gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
-  wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
-
-Gate (own tests): from backend-dotnet/, `dotnet build Tcms.slnx`, `dotnet format Tcms.slnx --verify-no-changes`,
-`dotnet test tests/Tcms.Documentation.UnitTests`, `dotnet test tests/Tcms.Server.UnitTests`, `dotnet test
-tests/Tcms.IntegrationTests --filter "FullyQualifiedName~ExternalLinkEndpointTests|FullyQualifiedName~PlanDocumentEndpointTests|(FullyQualifiedName~DocPageEndpointTests&FullyQualifiedName~Traceability)"`,
-the formerly Awaits-029 tests Q1 assigned to B4 (by name), B2's and B3's gate filters, the coverage floor over the
-files B4 touched, `uv run scripts/dotnet-port/check.py`. Do not run the unfiltered suite.
-
-Not in B4: artifacts and attachments (B5).
-
-Commit: `feat(dotnet): doc links, case links, plan document and accepted proposals (029 B4)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### B5 — The artifact register, artifact files and page attachments (be-dotnet, be)
 
@@ -1069,6 +1031,10 @@ Traps:
   url; reuse it, and read uploaders through `Tcms.Project.IPeopleDirectory` as it does (it is what `ArtifactPeople`
   does; give that ledger row its disposition). Port `DocBlockRepository#countBlocksReferencing` with the attachment
   delete, SQL kept (D24). `ProjectScope` and `FieldErrors` are in the module root.
+- From B4: `Tcms.Documentation.Plans.PlanFacts.ExistsInProjectAsync(projectId, planId)` is the Java's
+  `planExistsInProject` (deleted plans count) and has no caller yet. `ProjectScope.GateAsync` is the keyed gate. The
+  contract names `DocLink`, `DocBlock` and `DocPage` collide with the entities: alias `…Row`. A unit test that listens
+  for a module's spans matches the `ActivitySource` by name, not through `DocumentationTelemetry.Source`.
 - The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the
   gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
   wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.

@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Tcms.Project;
+using Tcms.Tenancy;
 using Tcms.Tenancy.Persistence;
 
 namespace Tcms.Documentation.UnitTests;
@@ -39,5 +40,17 @@ public sealed class DocumentationRegistrationTests
             Assert.That(subjects, Is.EqualTo(new[] { ReviewSubjectType.Doc }));
             Assert.That(impacts.Count(), Is.EqualTo(1));
         });
+    }
+
+    [Test]
+    public async Task Should_HandleAnAcceptedProposal_When_TheModuleIsRegistered()
+    {
+        await using var provider = DocumentationServices.Build();
+
+        var handled = provider.GetServices<OutboxHandlerRegistration>()
+            .Where(registration => registration.HandlerType.Assembly == typeof(DocumentationServiceCollectionExtensions).Assembly)
+            .Select(registration => registration.EventType);
+
+        Assert.That(handled, Is.EqualTo(new[] { "repository.proposal_accepted" }));
     }
 }

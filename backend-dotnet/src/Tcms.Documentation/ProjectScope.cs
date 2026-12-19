@@ -6,7 +6,7 @@ using ProjectEntity = Tcms.Project.Persistence.Project;
 namespace Tcms.Documentation;
 
 /// <summary>
-/// This module's project gate (plan 029 D10) — the halves of the Java <c>ProjectService</c>'s <c>readVisible</c> and
+/// This module's project gate (plan 029 D10) — the halves of the Java <c>ProjectService</c>'s <c>readVisible</c>, <c>readGranted</c> and
 /// <c>writeGranted</c> that <c>Tcms.Project</c> keeps internal: the project must exist in the caller's company (the named filter and
 /// RLS), then the caller must hold <c>project:read</c> on it. Visibility is decided before any permission, so a caller who cannot see
 /// a project cannot tell an absent id from an ungranted one by a 403.
@@ -28,8 +28,8 @@ internal sealed class ProjectScope(TcmsDbContext db, IProjectAccess access)
         await db.Set<ProjectEntity>().AsNoTracking().AnyAsync(project => project.Id == projectId, cancellationToken)
         && await access.CanViewAsync(userId, projectId, cancellationToken);
 
-    /// <summary>The gate for a project-scoped write: reach first, then the key.</summary>
-    public async Task<Gate> WriteGateAsync(Guid userId, Guid projectId, string permission, CancellationToken cancellationToken)
+    /// <summary>The gate for a project-scoped write, or a read that costs a key: reach first, then the key.</summary>
+    public async Task<Gate> GateAsync(Guid userId, Guid projectId, string permission, CancellationToken cancellationToken)
     {
         if (!await IsVisibleAsync(userId, projectId, cancellationToken))
         {
