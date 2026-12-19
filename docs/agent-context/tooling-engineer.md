@@ -209,6 +209,11 @@ Trust this as a lead, not evidence; `CLAUDE.md`, `docs/specs/openapi.yaml` and
   `bin/`/`obj/` skipped); a nested type is `Ns.Outer.Inner` or `Outer+Inner`.
 
 ## Session log
+- 2026-12-20 · delta (roles spec, both matrix copies, `roleMatrix.ts`) · 034 S1: §A3's `PROJECT` table
+  is now `MEM · AS · AG · MGR · CA · IA`, 41 keys; the old matrix is §A8 (the parser reads every table
+  between `### A3.` and `### A4.`, struck or not). `tsc -p client` typechecks the test files, so a
+  column rename reaches `tierClaims.test.ts` and `mcp`'s tests. Left red for T1: `processes.test.ts`,
+  the `mcp` typecheck.
 - 2026-12-20 · delta (contract, both schema copies, both fixture factories) · 034 C1: project keys
   59 → 11 (`PermissionKey` 41 members), `Role.name` eight names, five new operations and six schemas.
   Gate green; `responseCredentials.test.ts` needs a `BY_DECISION` entry for any new response property

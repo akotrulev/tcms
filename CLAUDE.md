@@ -26,7 +26,7 @@ guess, and don't let code and spec drift: several of these are compared against 
 | Document | Authority over |
 |---|---|
 | `docs/specs/openapi.yaml` | The REST contract. Source of **three** generated copies: `frontend/src/api/schema.d.ts`, `packages/client/src/schema.ts` and `backend/src/Tcms.Http/Contract/ContractModels.g.cs` (~~under `backend-dotnet/`~~ → superseded 2026-12-19). |
-| `docs/specs/2026-07-30-tcms-roles-permissions-naming.md` | The permission catalogue, the six roles, grants, naming. §A3 is the matrix; the ERD defers to it. |
+| `docs/specs/2026-07-30-tcms-roles-permissions-naming.md` | The permission catalogue, the six roles (Manager, Member, Company Admin, Account Manager, Finance, Instance Admin) and two credential kinds, grants, naming. §A3 is the matrix; the ERD defers to it. |
 | `docs/specs/2026-07-30-tcms-erd.md` | Entity design. **§0.1 is the `company_id` rule and the RLS exception list.** |
 | `docs/specs/tenancy-invariants.md` | How isolation is actually enforced, in three layers, and the two silent RLS traps. |
 | `docs/specs/permission-matrix-summary.md` | Convenience copy of §A3 (so is `README.md`); both are compared to the spec by `packages/client/src/test/matrixCopies.test.ts`. |

@@ -11,6 +11,8 @@ answering**: §6w specified `list_criteria` and `get_doc_page` against a module 
 when it was written, and what that module turned out to be changes two of the ten read tools §6w
 named. §6 of the WIP plan moves from `[OPEN]` to `[SETTLED]` on this document.
 
+**2026-12-12 (plan 034): the roles and permission keys this document names are superseded.** ~~Viewer, Test Engineer, Test Lead, Project Manager~~ are retired; a project has a Manager and Members, `Agent` equals Member, and the 59 project keys are 11 ([roles spec](2026-07-30-tcms-roles-permissions-naming.md) §A2–§A3; its §A8 maps each old key to its new one). The design reasoning below is kept as written; struck role names mark the statements that no longer hold, and the gates are rewritten with the adapters (plan 034 T1).
+
 **No code changes here.** This is a design, and the implementation plan is a separate artifact.
 
 ---
@@ -112,7 +114,7 @@ can reach the tool holds all the arms' permissions together.** Three consequence
 
 - `tcms_write_doc_page` merges create, edit, link-block and unlink-block. All four are `doc:edit`.
   ~~One gate, one tool.~~ → **five arms and two gates since §212**: `publish` joined them, and the
-  merge is legal only because `V52` (§210) granted `doc:publish` to Test Engineer. Before it, that
+  merge is legal only because `V52` (§210) granted `doc:publish` to ~~Test Engineer~~ (retired 2026-12-12; roles spec §A8). Before it, that
   key was Lead-only while `doc:edit` was held by everyone who writes, so folding the two would have
   hidden the whole tool from every contributor — this rule's first consequence, exactly. **A tier
   widening is what makes an arm mergeable**, and it is the second time: `suite:delete` joined
@@ -124,7 +126,8 @@ can reach the tool holds all the arms' permissions together.** Three consequence
   document had them as one.** The merge looked safe from the catalogue — no role holds a `*:review`
   without `case:comment` — and it is wrong, because the catalogue is not what a token holds. **The
   effective set is an intersection** (`evaluate(ownerId, projectId) ∩ permissionsOf(token.roleId)`),
-  so a **Viewer**-owned agent token comes out holding `case:comment` and no `*:review` at all. A
+  so a ~~**Viewer**-owned agent token comes out holding `case:comment` and no `*:review` at all~~ → (2026-12-12: no role splits
+  the two any more; roles spec §A3). A
   merged tool would be hidden from a caller who can legitimately comment. `ReviewSubjectType` binds
   the three review keys per subject and `COMMENT_PERMISSION = "case:comment"` covers all three (§A3 —
   `suite:comment` and `plan:comment` deliberately do not exist), so commenting is one tool across
@@ -133,8 +136,8 @@ can reach the tool holds all the arms' permissions together.** Three consequence
   **The general form of the mistake is worth stating, because §2's rule is easy to apply to the wrong
   set:** the question is never *"does a role hold both"*, it is *"does every **reachable
   intersection** hold both"* — and the reachable intersections are `Agent ∩ each of the five
-  assignable roles`. Checking the other multi-gate tools against that set clears them: `Viewer`
-  contributes nothing to any of them, and Test Engineer and up hold each tool's arms entire. Two of
+  assignable roles`. Checking the other multi-gate tools against that set clears them: ~~`Viewer`
+  contributes nothing to any of them, and Test Engineer and up hold each tool's arms entire~~ (retired 2026-12-12; roles spec §A3). Two of
   those clearances rest on `Automation Service` being **non-assignable** (`V41`) and so never an
   owner — it is the one role holding `result:submit` without `run:execute`, and `case:read` without
   `report:view`. §134 is load-bearing for this surface in three separate places.
@@ -371,7 +374,7 @@ dump — instructions truncate at 2KB. The refusal-copy constraint in §4.5 gove
 
   **→ two of these are false as of 2026-08-15 and the bullet is kept because its ARGUMENT is still
   the rule.** A tool the credential can never reach is dead schema; what changed is the reach, not
-  the reasoning. `V52` (§210) made `Agent` equal to Test Engineer minus `company:read`, so
+  the reasoning. `V52` (§210) made `Agent` equal to ~~Test Engineer minus `company:read`~~ (→ Member, 2026-12-12; roles spec §A6a), so
   `run:close`, `result:amend`, `doc:publish` and every delete key are now **held**. Approve, project
   configuration and library write are unmoved and still correctly absent.
 
@@ -387,7 +390,7 @@ dump — instructions truncate at 2KB. The refusal-copy constraint in §4.5 gove
   **Folding a delete into an existing tool is only legal because of `V52`, and this is the part
   worth carrying forward.** §2 merges arms only when every reachable intersection holds all of
   them. Before `V52`, `suite:delete` was Lead-only while `suite:manage` was a contributor's, so the
-  fold would have hidden `tcms_write_suite` from every Test Engineer — the exact failure §2's rule
+  fold would have hidden `tcms_write_suite` from every ~~Test Engineer~~ contributor — the exact failure §2's rule
   exists to prevent. Widening the tier is what made three deletes into three arms rather than three
   tools nobody but a lead would ever be shown.
 
@@ -482,8 +485,8 @@ that lives in one place.
 #### `tcms_write_issue` — typed input
 
 Gate: **`any` of `issue:create`, `issue:edit`, `issue:comment`.** `any`, not `all`, for
-`tcms_review_verdict`'s reason one noun over: **Viewer holds `issue:comment` and neither of the other
-two** (roles spec §A3), so an `all` gate would take a reader's only way of contributing away from them
+`tcms_review_verdict`'s reason one noun over: ~~**Viewer holds `issue:comment` and neither of the other
+two**~~ (retired 2026-12-12: the three are one key, `issue:write`; roles spec §A3), so an `all` gate would take a reader's only way of contributing away from them
 entirely. The description is narrowed per session with the actions the credential can actually reach.
 
 | Field | Type | Arms | Notes |
@@ -634,14 +637,14 @@ rather than left as a silent no-op, which is the failure that check's own vacuit
 The board contract (012 T1) adds ten operations. §2's rule decides how they land here, and it does
 not put them where they look like they belong:
 
-| Operation | Gate | Roles holding it (§A3) |
+| Operation | Gate | ~~Roles holding it~~ (superseded 2026-12-12, roles spec §A3) |
 |---|---|---|
 | `listBoards` · `getBoardConfig` · `getBoardCards` · `getBacklog` · `listLabels` | `board:read` | **all seven** |
-| `moveBoardCard` · `putIssueLabels` | `issue:edit` | Test Engineer and up |
-| `rankIssue` | `board:rank` | **Project Manager and up** |
-| `createLabel` · `updateLabel` · `deleteLabel` | `board:configure` | **Project Manager and up** |
+| `moveBoardCard` · `putIssueLabels` | `issue:edit` | ~~Test Engineer and up~~ |
+| `rankIssue` | `board:rank` | ~~**Project Manager and up**~~ |
+| `createLabel` · `updateLabel` · `deleteLabel` | `board:configure` | ~~**Project Manager and up**~~ |
 
-So a single `tcms_write_board` is illegal: `Agent ∩ Test Engineer` is a reachable intersection that
+So a single `tcms_write_board` is illegal: `Agent ∩ ~~Test Engineer~~` is a reachable intersection that
 holds `issue:edit` and neither of the other two, and a merged tool would be listed to a caller who
 403s on two thirds of it — §2's failure, arriving through exactly the merge that rule exists to
 refuse. `board:rank` and `board:configure` are granted to the *same* three roles, so those two may
@@ -786,20 +789,20 @@ renaming one label at once lose a rename.
 The release contract (013 T1) adds eleven operations. §2's rule splits them three ways, and the split
 is the reason there is no single `tcms_write_release` covering all of them:
 
-| Operation | Gate | Roles holding it (§A3) |
+| Operation | Gate | ~~Roles holding it~~ (superseded 2026-12-12, roles spec §A3) |
 |---|---|---|
 | `listReleases` · `getRelease` · `getReleaseReadiness` · `getRoadmap` | `release:read` | **six of seven — not Automation Service** |
-| `listIssueTestCases` · `listCaseVerifications` | `issue:read` | Test Engineer and up, plus Viewer and Automation Service |
-| `createRelease` · `updateRelease` · `deleteRelease` | `release:manage` | **Project Manager and up** |
-| `publishRelease` | `release:publish` | **Project Manager and up** |
-| `putIssueTestCases` | `issue:edit` | Test Engineer and up |
+| `listIssueTestCases` · `listCaseVerifications` | `issue:read` | ~~Test Engineer and up, plus Viewer and Automation Service~~ |
+| `createRelease` · `updateRelease` · `deleteRelease` | `release:manage` | ~~**Project Manager and up**~~ |
+| `publishRelease` | `release:publish` | ~~**Project Manager and up**~~ |
+| `putIssueTestCases` | `issue:edit` | ~~Test Engineer and up~~ |
 
 `release:manage` and `release:publish` are granted to the **same three roles**, so they merge into
 one `tcms_write_release` without violating anything: §2's rule is that a tool must not be listed to a
 caller who 403s on part of it, and two keys with one audience cannot produce that caller. Two keys,
 one tool.
 
-**`putIssueTestCases` does not join them.** It costs `issue:edit`, and `Agent ∩ Test Engineer` is a
+**`putIssueTestCases` does not join them.** It costs `issue:edit`, and `Agent ∩ ~~Test Engineer~~` is a
 reachable credential holding `issue:edit` and neither release key — §2's failure exactly. So it
 becomes a **`cases` arm on the existing `tcms_write_issue`**, beside `label`, which is where every
 other `issue:edit` write already lives.
@@ -910,13 +913,14 @@ field.
 ### 3.7 The import verbs (014 T1) — and why MCP gets none of them
 
 **No tool, and this follows from §3.3 rather than from taste.** Every operation in plan 014 costs
-`issue:import`. `Agent` is Test Engineer minus `company:read` (`V52`, §210), and `issue:import` is
-one of the three keys on the **Test Engineer → Test Lead** line — `SeedDataTest`'s
+`issue:import`. ~~`Agent` is Test Engineer minus `company:read` (`V52`, §210), and `issue:import` is
+one of the three keys on the **Test Engineer → Test Lead** line~~ (superseded 2026-12-12: `issue:import` is inside
+`project:contribute`, which `Agent` holds, so only the choice below keeps it off this surface) — `SeedDataTest`'s
 `testEngineerToTestLeadBoundary` asserts that delta exactly, in both directions. So no MCP token
 that can exist holds it, and a tool would be a definition nobody's `tools/list` will ever include:
 §3.3's dead schema, arriving through a permission rather than through a decision.
 
-**The CLI gets two, both reads** — see §6. It runs on a person's token, so a Test Lead reaches
+**The CLI gets two, both reads** — see §6. It runs on a person's token, so a ~~Test Lead~~ Member reaches
 them, and the release verbs (§3.6) already established that this surface serves operations `Agent`
 cannot. The two writes are absent on purpose: `POST /imports` takes a Jira credential, which as a
 CLI argument or an environment variable is shell history and a CI log — and the mapping step is a
@@ -962,7 +966,7 @@ Four rather than two, and each split is §2's rule meeting a gate:
 
 - **`tcms_read_timesheet` is this surface's first `any`-gated READ.** A timesheet has two readers
   with two keys: its owner reads their own period with `time:log`, which every role that can log
-  hours holds, and an approver reads the queue with `time:approve`, which is Project Manager and
+  hours holds, and an approver reads the queue with `time:approve`, which is ~~Project Manager~~ → the Manager and
   Company Admin. Gating it `all` would hide a person's own timesheet from everybody who can only
   log one; splitting it in two would put one noun on two tools whose arguments differ by a boolean.
   So it is listed on either key and carries a `narrow(held)` sentence naming the scope this
@@ -973,10 +977,10 @@ Four rather than two, and each split is §2's rule meeting a gate:
 - **Logging and submitting are one tool because they are one key.** Submitting your own period is
   the same act as logging, one step later, and 016 D-e is explicit that it is not a fifth permission
   — `V2` seeded four and this module adds none.
-- **Deciding is its own tool because Test Lead cannot do it.** `time:approve` is Project Manager and
+- **Deciding is its own tool because ~~Test Lead~~ → a Member cannot do it.** `time:approve` is ~~Project Manager~~ → the Manager and
   Company Admin (§A3); 016 D-f records that as a decided consequence of D3 rather than an oversight
   this plan repairs. Merging the decision arms into `tcms_write_timesheet` would list them to every
-  Test Engineer who can log an hour and 403 on half the tool.
+  ~~Test Engineer~~ Member who can log an hour and 403 on half the tool.
 
 **A period is decided whole, and the description says so.** A period is per person per date range
 and **spans projects**, while `time:approve` is a PROJECT-scope grant — so approving one approves
@@ -1012,11 +1016,11 @@ reason the tool count is three rather than one:
 
 | Key | Scope | Held by | Answers |
 |---|---|---|---|
-| `staffing:read` · `staffing:allocate` | `PROJECT` | Instance Admin, Company Admin, **Project Manager** | who is on *this* project, and who goes on it |
+| `staffing:read` · `staffing:allocate` | `PROJECT` | Instance Admin, Company Admin, ~~**Project Manager**~~ → **Manager** | who is on *this* project, and who goes on it |
 | `staffing:directory` | `COMPANY` | Instance Admin, Company Admin, Account Manager, **Finance** | who in the company has a skill, and when they are free |
 | `staffing:profile` · `staffing:absence` | `COMPANY` | Instance Admin, Company Admin, Account Manager | maintaining people's records, and absence on their behalf |
 
-A Project Manager holds **neither** company key and an Account Manager holds **neither** project
+A ~~Project Manager~~ → Manager holds **neither** company key and an Account Manager holds **neither** project
 key, so any tool spanning the two would be listed to both and refuse half of itself for each — §2's
 failure, arriving through a scope boundary rather than through a merge. Roles spec §43 is the
 sharper version of the same rule from the server's side: a COMPANY-scope key granted to a
@@ -1109,7 +1113,7 @@ this surface.
   is protected by a constraint instead — `uq_client_name UNIQUE (company_id, name)` — and
   `contact-add` is protected by nothing, which is stated rather than implied.
 - **Attaching a PROJECT to a client is not on this tool.** It is the Client field on that project's
-  settings and costs `project:settings`, a PROJECT-scope key a Project Manager holds and
+  settings and costs `project:settings`, a PROJECT-scope key a ~~Project Manager~~ → Manager holds and
   `client:read` is not (plan 010 D-M0-9). The description says so, because it is the first thing an
   agent holding `client:edit` will look for here.
 - **Zero clients is a first-class answer and `tcms_read_client`'s description says so at length.**
@@ -1198,7 +1202,7 @@ surface.
 each recorded that no verb of theirs returns a rate; §3.10 recorded it for the sharpest client case.
 Here is the other side of it: **`tcms_read_billing` and `tcms_read_rate_card` are the only tools on
 this surface that return money, and a credential without the money keys is not shown them at all.**
-A Test Engineer's `tools/list` contains neither, which is the same statement `billing.html` makes to
+A ~~Test Engineer's~~ Member's `tools/list` contains neither, which is the same statement `billing.html` makes to
 a person — the Billing entry is absent from their sidebar rather than greyed out.
 
 ---
@@ -1221,7 +1225,8 @@ decisions; what follows is only what they do to this surface.
   reports except by changing the work — which is `tcms_write_issue`'s, one section back.
 - **This is the first tool since §3.7 to add NO permission key.** `report:view` already exists and is
   held by every project-scoped role that renders a rail at all — Instance Admin, Company Admin,
-  Project Admin, Test Lead, Test Engineer, Viewer and Automation Service — and by neither Account
+  ~~Project Admin, Test Lead, Test Engineer, Viewer and Automation Service~~ (2026-12-12: `project:contribute`, which the CI
+  credential does not hold; roles spec §A3) — and by neither Account
   Manager nor Finance, who hold no `project:read` either. So M9 leaves the three matrix copies
   untouched, which is an answer and not an omission.
 - **`measuredFrom` is on the wire, and the tool description leads with what it means.** Cycle time

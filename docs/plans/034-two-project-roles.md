@@ -6,13 +6,15 @@ invite people by email, keep at least one Manager on every project, and issue th
 credentials. An assistant does Member work only, and a CI credential may also create, edit and comment
 on issues. Spec: `docs/specs/2026-12-12-two-project-roles-design.md` (system plan 024, F1).
 
-**Status:** C1 is built (2026-12-20): the contract and both TypeScript copies carry the 11 keys, the
-eight role names and the five new operations. Next: S1, then B1. Built but unverified: no server
-serves the new operations or `firstManagerId`, and the C# contract models are stale until B1. Red
-until a later task: the frontend's `npm run build` (FE1), and the .NET tests that compare the server
-or the generated models with `openapi.yaml` (B1; not run). The `@tcms/cli` and `@tcms/mcp` suites
-were not run (T1). Every acceptance test is unwritten. Existing instances (the lab included) must be
-rebuilt or re-seeded once B1 lands (system plan 024 D5). Re-based on the .NET backend on 2026-12-16
+**Status:** C1 and S1 are built (2026-12-20): the contract, both TypeScript copies, the roles spec and
+its two matrix copies describe Manager, Member and the 11 keys. Next: B1. Built but unverified: no
+server serves the new operations or `firstManagerId`, the C# contract models are stale until B1, and
+the seeded matrix is still the old one (the roles spec says so; its §A8). Red until a later task: the
+.NET tests that compare the server, the models or the seed with `openapi.yaml` or roles spec §A3 (B1;
+not run); `processes.test.ts` in `@tcms/client` (run, 1 red) and the `@tcms/mcp` typecheck (T1); the
+frontend's `npm run build` (FE1). `tierClaims.test.ts` was not run (G1), nor the `@tcms/cli` and
+`@tcms/mcp` suites (T1). Every acceptance test is unwritten. Existing instances (the lab included) must
+be rebuilt or re-seeded once B1 lands (system plan 024 D5). Re-based on the .NET backend on 2026-12-16
 (D8; system plan 024 D25).
 
 **Test design:** TD1 (test plan) and TD2 (test cases) cover AC1–AC17. UI journeys J1–J5 are proven by
@@ -223,6 +225,17 @@ requires. `packages/mcp/src/writeConformance.test.ts` compares each tool arm's p
 `Requires` sentence of the operation it calls, so the prose has to change in the same task as the
 tool gates. Cost: until T1 the contract's prose and its `PermissionKey` enum disagree.
 
+**D12 (2026-12-20, S1) — S1 touched `tierClaims.test.ts`.** The plan leaves it to G1. Its role table
+is typed by `roleMatrix.ts`'s columns, and S1's gate typechecks it, so renaming the columns made S1
+change that table, the tier-phrase subject and three catalogue assertions. It was not run. Cost: G1
+checks the new `Manager` / `Member` / `Agent` spellings against real prose, which nothing has done.
+
+**D13 (2026-12-20, S1) — The old project matrix moved to roles spec §A8 instead of being struck
+through in §A3.** S1 says superseded text is struck through. Both parsers of §A3 (`roleMatrix.ts`, the
+backend's `PermissionDocuments`) read every table between `### A3.` and `### A4.`, struck or not, so
+the old tables moved verbatim, under struck headings, outside that span. Cost: a reader follows one
+pointer to see the old cells.
+
 ## Answered questions (2026-12-12)
 
 The interview's answers are in the spec's `## Decisions from the interview`. None arose while
@@ -333,6 +346,30 @@ Do not run the unfiltered suite.
   where they name a retired role as current: strike through and point to the roles spec.
 - **Not in S1:** `tierClaims.test.ts` (it reads code comments B2, B3, T1 and FE1 rewrite, so G1 runs
   it); `docs/features.md` (DOC1).
+- **As built (2026-12-20):**
+  - Roles spec (`docs/specs/2026-07-30-tcms-roles-permissions-naming.md`): §A1.1–§A7 rewritten for
+    Manager, Member, `Agent`, `Automation Service` and 11 keys; new §A8 holds the old matrix and the old
+    → new key map (D13); change-log row dated 2026-12-12; a header line says the spec is ahead of the
+    code.
+  - **§A3's `PROJECT` table is one table with columns `MEM · AS · AG · MGR · CA · IA · Covers`** (the
+    abbreviations are S1's). `COMPANY` and `SYSTEM` tables are unchanged. 41 keys in all.
+  - **Follows from the mapping, and is now written in §A6a:** `*:approve` is inside
+    `project:contribute`, so the assistant credential can approve. Only the no-self-approval setting
+    limits it.
+  - **Follows from the code, written in §A3:** documentation and artifact reads are gated by
+    `project:read`, so a CI credential can still read pages and the artifact register.
+  - Copies: `docs/specs/permission-matrix-summary.md` and `README.md`. `CLAUDE.md`'s row, the ERD and
+    the MCP surface spec have the retired roles struck through; the surface spec's gate keys are left
+    for T1 behind a dated note at its top.
+  - `packages/client/src/test/roleMatrix.ts`: columns as above, `CATALOGUE_SIZE` 41, `MANAGER_ONLY`
+    replaces the lead delta, `agentKeys()` reads the `AG` column and requires it to equal `MEM`.
+    `matrixCopies.test.ts`: the column map. `tierClaims.test.ts`: D12.
+  - Proof: the gate passed (`@tcms/client` build; `matrixCopies` + `citedFiles`, 2 files, 6 tests);
+    `npm run lint -w @tcms/client` clean.
+  - **Red from here, not fixed:** `processes.test.ts` ('doc:edit' is not in §A3 — T1); `tsc -p
+    packages/mcp/tsconfig.json` (`writes.test.ts:1205`, `:1549` name retired columns — T1);
+    `SeedDataTests` should be red on §A3 (B1; not run). A push to master would fail `ci.yml`'s packages
+    job until T1.
 
 ### B1 — V16, the seed, the stubs and a compiling test tree
 
@@ -765,57 +802,9 @@ G1's walk, which re-seeds the lab only.
 | G1 | `fe` | `fe-react` | FE2, T1, B4, TD2 | — | ~150k |
 | DOC1 | `docs` | `documenter` | G1 | — | ~120k |
 
-Landed: C1 (2026-12-20). Every other prompt is live.
+Landed: C1, S1 (2026-12-20). Every other prompt is live.
 
 ---
-
-### S1 — the roles spec, its copies and the specs that cite the old roles (tooling-engineer, ts)
-
-````
-Depends on: C1
-Agent: tooling-engineer · Stack: ts
-
-You are `tooling-engineer`. Task S1 of docs/plans/034-two-project-roles.md: rewrite the authoritative
-roles spec and its two matrix copies for Manager and Member.
-
-Deliverable: the roles spec's §A1.1–§A7 describe Manager, Member, the two credentials and the 11 keys,
-with superseded text struck through and its reversal dated 2026-12-12;
-docs/specs/permission-matrix-summary.md and README.md carry the new matrix, and
-packages/client/src/test/matrixCopies.test.ts passes against them.
-
-Read, in this order:
-1. CLAUDE.md ("Authoritative documents", "Working agreement" — superseded decisions are struck through,
-   not deleted).
-2. The plan: §2, §3, §4, task S1, and "Close-out — every task".
-3. docs/specs/2026-12-12-two-project-roles-design.md: `## Components` (`### The catalogue`,
-   `### Roles`) and `## Decisions from the interview`.
-4. docs/specs/2026-07-30-tcms-roles-permissions-naming.md §A1–§A7 and the change log.
-5. packages/client/src/test/matrixCopies.test.ts and roleMatrix.ts — the parser shape the copies must
-   keep.
-
-Do:
-- §A2: six roles + two credential kinds. §A3: one PROJECT table, columns Member · Automation Service ·
-  Agent · Manager · Company Admin · Instance Admin, over the 11 keys; COMPANY/SYSTEM tables unchanged.
-  §A4: Member → Manager is five keys. §A6: the CI credential's four keys and why issue:write joined.
-  §A6a: Agent = Member. §A7: no project on joining; added to a project = Member. §A1.1: inheritance
-  for Member only. A dated change-log row.
-- Copies in docs/specs/permission-matrix-summary.md and README.md, in the parser's shape; adapt the
-  test/roleMatrix.ts only where the column set requires it.
-- CLAUDE.md's row naming nine roles; docs/specs/2026-07-30-tcms-erd.md and
-  docs/specs/2026-08-08-mcp-tool-and-command-surface.md where they name a retired role as current.
-
-Traps:
-- Strike through and date; never delete the reasoning (§A5, §A6a carry objections later readers need).
-- tierClaims.test.ts reads code comments other tasks have not rewritten yet — do not run it here.
-
-Not in S1: tierClaims (G1), docs/features.md (DOC1).
-
-Gate:
-  (cd packages && npm ci && npm run build -w @tcms/client && npx vitest run --root client src/test/matrixCopies.test.ts src/test/citedFiles.test.ts)
-
-Commit: `docs(specs): roles spec for two project roles, with its copies (034 S1)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### B1 — V16, the seed, the stubs and a compiling test tree (be-dotnet, be)
 
@@ -838,7 +827,9 @@ Read, in this order:
 2. The plan: §2, §3, §4, D2, D3, D8, task B1, and "Close-out — every task".
 3. docs/specs/2026-12-12-two-project-roles-design.md: `## Data model` (`### Tables`,
    `### Reference and seed data`).
-4. The roles spec §A3 as S1 left it.
+4. The roles spec §A3 as S1 left it: one `PROJECT` table headed `MEM` (Member) · `AS` (Automation
+   Service) · `AG` (Agent) · `MGR` (Manager) · `CA` · `IA`, then a `Covers` column the parser skips.
+   The old matrix is in §A8, outside what the test reads.
 5. backend/db/migrations/V1__initial_schema.sql lines 229–470 (role tables, api_token) and
    V2__pm_foundation.sql from line 397; backend/tests/Tcms.IntegrationTests/Schema/SeedDataTests.cs;
    Role.cs and PermissionCatalogue.cs in backend/src/Tcms.Identity; DemoSeedPlan and DemoCast
@@ -851,6 +842,9 @@ Do:
 - SeedDataTests rewritten per plan task B1 (keep the qualifier, company:read and project:read
   precondition tests and Should_MatchTheSpasPermissionAreas_When_TheCatalogueIsSeeded — the last, and
   the catalogue-against-SPA test in Tcms.Identity.UnitTests, stay red until FE1; record both).
+  In Harness/PermissionDocuments.cs, SpecColumns must map MEM, MGR, AG, AS, CA, IA (drop PM, TL, TE,
+  V). MatrixDivergenceByDecision names only retired roles: expect it to end up empty, since Manager's
+  and Member's rows carry no company:read.
 - `dotnet run --project tools/Tcms.ContractGen`: the C# contract models, stale since C1. New from C1:
   RoleAssignmentChange, ProjectInvitationInput, ProjectInvitation, CiCredentialInput, CiCredential,
   IssuedCiCredential (: CiCredential), and ProjectInput.firstManagerId (not a ProjectWriteRequest,
@@ -1204,6 +1198,15 @@ Do:
 - The refusal names the missing permission and, for a Member, says a Manager holds it.
 - Add packages/client/src/test/retiredKeys.test.ts: fails on any retired key or role string in
   packages/*/src outside comments.
+- Red since S1, yours to fix: client/src/core/processes.test.ts (processes.ts names old keys) and the
+  mcp typecheck (writes.test.ts:1205 and :1549 use the retired roleMatrix columns). The columns are now
+  MEM, AS, AG, MGR, CA, IA; agentKeys() is the AG column, equal to MEM.
+- The assistant credential now holds project:contribute, so it CAN approve (roles spec §A6a). mcp
+  writes.ts says it cannot (around :470, :572, :1500): rewrite those.
+- docs/specs/2026-08-08-mcp-tool-and-command-surface.md: S1 struck the retired role names and added a
+  dated note; move its gate keys to the new ones in the same change as the gates.
+- tierClaims.test.ts runs in your packages suite and reads frontend comments FE1 has not rewritten. A
+  finding in a tree you do not own stays for G1: record it under As built.
 - Rewrite comments naming a retired role as current (tierClaims.test.ts reads them).
 - docs/specs/openapi.yaml (plan D11): about 230 lines of operation and schema prose still name retired
   keys and roles. Apply plan §2's mapping to them, the `Requires …` sentences first:
@@ -1375,6 +1378,9 @@ Traps:
   for the user.
 - tierClaims.test.ts and citedFiles.test.ts run in the packages suite and fail on comments in any
   tree: fix them where they are.
+- S1 changed tierClaims.test.ts's role table only as far as the typecheck needed (D12): its Manager,
+  Member and Agent spellings have never been run against real prose. A false positive is a defect in
+  the spelling, a true one in the comment.
 - No `// 034: was Viewer` marker may remain: `grep -rn "034: was Viewer" backend/tests`.
 - Backend fixes: warnings are errors; a company-owned query in a scope with no company throws
   CompanyContextMissingException; `dotnet test` takes one project per call; `backend/` is the .NET tree
