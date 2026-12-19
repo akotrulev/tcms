@@ -209,6 +209,14 @@ Trust this as a lead, not evidence; `CLAUDE.md`, `docs/specs/openapi.yaml` and
   `bin/`/`obj/` skipped); a nested type is `Ns.Outer.Inner` or `Outer+Inner`.
 
 ## Session log
+- 2026-12-20 · delta (contract, both schema copies, both fixture factories) · 034 C1: project keys
+  59 → 11 (`PermissionKey` 41 members), `Role.name` eight names, five new operations and six schemas.
+  Gate green; `responseCredentials.test.ts` needs a `BY_DECISION` entry for any new response property
+  named like a credential. `openapi-typescript@7` (`#volatile`, 7.13.0 here) drops a `required` that
+  sits in another `allOf` branch than its property: write the schema flat when every field must be
+  required. Operation prose still names the retired keys and `writeConformance.test.ts` reads it
+  (034 D11, T1). The `cli`/`mcp` suites were not run. **Stale below until T1:** the role and key
+  names under "Conventions observed" and "Known unknowns".
 - 2026-12-19 · delta (the Java tree deleted by 033 I1; `packages/*/src` adapters not re-read) · 033 S1:
   the citation and tier-claim checks read the .NET tree. Arrived **red** (4 tests in the two checks);
   left green (101 tests with `src/core`). Full `packages` suite not run.

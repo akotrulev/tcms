@@ -39,6 +39,12 @@ const BY_DECISION: Record<string, string> = {
   'IssuedApiToken.secret':
     'The plaintext, shown once and recoverable never (§118). Its own type rather than a nullable ' +
     'field on ApiToken, so no read path is one forgotten null away from serving it.',
+  'IssuedCiCredential.secret':
+    "`IssuedApiToken.secret`'s rule for a project CI credential (plan 034): the plaintext, shown once " +
+    'and recoverable never, on its own type so that `CiCredential` can never serve it.',
+  'CiCredential.tokenPrefix':
+    "`ApiToken.tokenPrefix`'s rule: the first characters only, to tell two credentials apart. It " +
+    'authenticates nothing.',
   'IssuedAssistant.secret':
     "`IssuedApiToken.secret`'s rule for a connected assistant (an Agent-role api_token the caller " +
     'owns, D26): the plaintext bearer token, shown once and recoverable never. Its own type rather ' +

@@ -777,7 +777,7 @@ paths:
       description: |
         Requires `project:create`, which is a **COMPANY-scope** permission — the only write in
         this contract whose gate is not a grant on the target, because the target does not exist
-        yet. Held by Company Admin and Instance Admin only (roles spec §A3); a Test Lead running
+        yet. Held by Company Admin and Instance Admin only (roles spec §A3); a Manager running
         a project is not entitled to start another one.
 
         `key` is **supplied by the client**, not allocated. Display keys (`TC-n`, `TS-n`) are
@@ -798,11 +798,14 @@ paths:
         Feature dimension, the six execution statuses and the Default configuration — so a
         project created here and one created by the operator CLI are the same thing.
 
-        **No project grant is created for the caller.** Every route to `project:create` already
-        carries `project:read` over every project in the company (a Company Admin's COMPANY-scope
-        grant, an Instance Admin's SYSTEM one), so the new project is immediately in the caller's
-        `GET /projects`. Minting a PROJECT-scope grant for them would instead make `myRole` claim
-        a per-project role they do not hold.
+        **The create grants the project's first Manager** (plan 034), in the same transaction:
+        `firstManagerId`, or the caller when it is absent. It must be an `ACTIVE` or `INVITED`
+        member of this company, otherwise `400` keyed on `firstManagerId` and nothing is
+        created.
+
+        ~~**No project grant is created for the caller.** Every route to `project:create`
+        already carries `project:read` over every project in the company.~~ → superseded
+        2026-12-12 (plan 034): a project always starts with a Manager.
       requestBody:
         required: true
         content:
@@ -819,7 +822,114 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Project' }
         '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
+
+  /projects/{projectId}/invitations:
+    parameters: [{ $ref: '#/components/parameters/ProjectId' }]
+    post:
+      tags: [admin]
+      summary: Invite a person onto this project
+      description: |
+        Requires `project:members` on this project.
+
+        Finds or creates the account and this company's `INVITED` membership, exactly as
+        `POST /users` does, and grants the person **Member** on this project in the same
+        transaction. **The response cannot be used to discover whether an address already has
+        an account on this instance**: a new and an existing address get the same status and
+        the same body shape, with the name the inviter typed.
+
+        **Idempotent on the email address**, and carries no `Idempotency-Key`. A person who
+        already holds a direct grant on this project is answered with that grant unchanged —
+        a Manager is never demoted by an invitation.
+
+        - a new activation link was minted → `201`;
+        - nothing to mint (already an active member, or an unexpired invitation outstanding) →
+          `200`, and the outstanding link is left alone.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ProjectInvitationInput' }
+      responses:
+        '200':
+          description: Already pending or already a member. No new link.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ProjectInvitation' }
+        '201':
+          description: Invited with a new link
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ProjectInvitation' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /projects/{projectId}/ci-credentials:
+    parameters: [{ $ref: '#/components/parameters/ProjectId' }]
+    get:
+      tags: [admin]
+      summary: This project's CI credentials
+      description: |
+        Requires `project:members` on this project. Lists the `Automation Service` tokens bound
+        to this project, newest first, revoked ones included. The secret is not here and cannot
+        be recovered.
+      responses:
+        '200':
+          description: The project's CI credentials, by `createdAt` descending
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/CiCredential' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      tags: [admin]
+      summary: Create a CI credential for this project
+      description: |
+        Requires `project:members` on this project. Issues an `Automation Service` token bound
+        to this project and owned by the caller, so it stops working when the caller loses
+        access to the project. **The secret is in this response and nowhere else.**
+        `POST /api-tokens` (company `token:issue`) is unchanged.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CiCredentialInput' }
+      responses:
+        '201':
+          description: Created, with the secret
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/IssuedCiCredential' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /projects/{projectId}/ci-credentials/{tokenId}:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      - name: tokenId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    delete:
+      tags: [admin]
+      summary: Revoke a CI credential
+      description: |
+        Requires `project:members` on this project. A token bound to another project, or one
+        that is not `Automation Service`, is a `404`. Revoking an already-revoked credential is
+        a `204` and does not move `revokedAt`.
+      responses:
+        '204': { description: Revoked, or already revoked }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
 
   /projects/{projectId}:
     parameters: [{ $ref: '#/components/parameters/ProjectId' }]
@@ -8120,7 +8230,7 @@ paths:
         **The gate depends on the scope of the grant being made, not on one permission:**
 
         - `projectId` present → a PROJECT-scope grant, gated on **`project:members` on that
-          project**. A Test Lead staffs their own project without being able to staff another.
+          project**. A Manager staffs their own project without being able to staff another.
         - `projectId` null → a COMPANY-scope grant, gated on **`company:members`**, which only
           Company Admin and Instance Admin hold. This is the same shape as `project:create`
           (§6 of that endpoint's description): a grant that spans every project cannot be
@@ -8130,6 +8240,15 @@ paths:
         `userId`. A role whose own `scope` disagrees with the grant being made — a COMPANY-scope
         role pinned to one project, or the reverse — is a `400` keyed on `roleId` rather than a
         silent coercion, because the two mean materially different access.
+
+        **`Manager` is for people on one project only** (plan 034): naming it with `teamId`, or
+        with `projectId` null, is a `400` keyed on `roleId`.
+
+        **A person or team holds one direct grant per project.** A grant of a *different* role
+        to a grantee who already holds one on this project is a `409` whose `type` is
+        `already-on-project`; change the existing grant with
+        `PATCH /role-assignments/{assignmentId}`. A company-wide `Member` grant and a project
+        grant can coexist.
 
         **Re-granting an identical assignment returns the existing one with `200`**, not a
         duplicate and not a `409`. The caller's intent is "this person holds this role here",
@@ -8151,8 +8270,16 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/RoleAssignment' }
         '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: |
+            The grantee already holds a direct grant on this project. `type` is
+            `already-on-project`.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
 
   /role-assignments/{assignmentId}:
     parameters:
@@ -8160,6 +8287,39 @@ paths:
         in: path
         required: true
         schema: { type: string, format: uuid }
+    patch:
+      tags: [admin]
+      summary: Change a project grant's role
+      description: |
+        Promotes or demotes in place. Requires `project:members` on the grant's project.
+
+        `roleId` must be a `PROJECT`-scope assignable role (`Manager` or `Member`); anything
+        else, a team grant to be made `Manager`, or a company-wide grant, is a `400` keyed on
+        `roleId`. Sending the role the grant already carries is a `200` and changes nothing.
+
+        **A project keeps at least one Manager.** Demoting its last direct user `Manager` is a
+        `409` whose `type` is `last-manager`, for every caller, Company Admins included. Make
+        somebody else Manager first.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RoleAssignmentChange' }
+      responses:
+        '200':
+          description: The grant, with its new role
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RoleAssignment' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: This would leave the project with no Manager. `type` is `last-manager`.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
     delete:
       tags: [admin]
       summary: Revoke a grant
@@ -8174,11 +8334,21 @@ paths:
         removing your own last `company:members` grant is a `400` keyed on `assignmentId`,
         because the alternative is a company with no administrator and no way back in
         without the operator CLI.
+
+        **A project keeps at least one Manager.** Revoking its last direct user `Manager` grant
+        is a `409` whose `type` is `last-manager`, for every caller, Company Admins included.
+        Removing that person from the company (`DELETE /users/{userId}`) is still allowed.
       responses:
         '204': { description: Revoked }
         '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: This would leave the project with no Manager. `type` is `last-manager`.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
 
   /org-chart:
     get:
@@ -13084,9 +13254,8 @@ components:
           description: |
             The caller's role on this project, or null when they hold no project grant.
             Company membership conveys authentication and ZERO project visibility, so a
-            listed project always carries a grant — but Viewer is the default, never
-            Test Engineer (plan §6b).
-          example: Viewer
+            listed project always carries a grant.
+          example: Member
         client:
           allOf: [{ $ref: '#/components/schemas/ClientRef' }]
           nullable: true
@@ -13109,7 +13278,7 @@ components:
       type: object
       required: [key, name]
       description: |
-        The body of `POST /projects`. Deliberately three fields: `archived`, `caseCount` and
+        The body of `POST /projects`. `archived`, `caseCount` and
         `myRole` are server-owned or computed per caller, and a field on an input schema is a
         field somebody eventually binds — a create that could set `archived` would let a project
         be born retired.
@@ -13130,6 +13299,12 @@ components:
             A whole client product or engagement, not a feature area. "Payments" is a Feature
             value or a suite folder, never a project (plan §1).
         description: { type: string, nullable: true, maxLength: 2000 }
+        firstManagerId:
+          type: string
+          format: uuid
+          description: |
+            The project's first Manager. Optional: absent means the caller. It must be an
+            `ACTIVE` or `INVITED` member of this company, otherwise `400` on `firstManagerId`.
         color:
           allOf: [{ $ref: '#/components/schemas/ProjectColor' }]
           description: |
@@ -18295,6 +18470,76 @@ components:
             The plaintext, shown once. Store it in the CI system's secret store immediately; it
             cannot be recovered, and nothing here can show it again.
 
+    CiCredentialInput:
+      type: object
+      description: |
+        The body of `POST /projects/{projectId}/ci-credentials`. No role, project or owner: the
+        role is always `Automation Service`, the project is the path's and the owner is the
+        caller.
+      required: [name]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+          description: |
+            What this credential is for. A clash with another live token in the company is a
+            field error on `name`.
+        expiresAt:
+          type: string
+          format: date-time
+          nullable: true
+          description: Must be in the future. Absent or null means it does not expire.
+
+    CiCredential:
+      type: object
+      description: |
+        One project CI credential — `ApiToken`'s fields, without the secret. `projectId` is
+        always the project in the path and `roleName` is always `Automation Service`.
+      required:
+        [id, name, tokenPrefix, ownerId, roleId, roleName, projectId, expiresAt, lastUsedAt,
+         revokedAt, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        tokenPrefix:
+          type: string
+          description: The first 12 characters of the secret. Not a credential.
+        ownerId:
+          type: string
+          format: uuid
+          description: Who created it. Their own grants cap what it can do.
+        roleId: { type: string, format: uuid }
+        roleName: { type: string }
+        projectId: { type: string, format: uuid }
+        expiresAt:
+          type: string
+          format: date-time
+          nullable: true
+          description: Null for a credential that does not expire.
+        lastUsedAt:
+          type: string
+          format: date-time
+          nullable: true
+          description: Always null today, as on `ApiToken`.
+        revokedAt:
+          type: string
+          format: date-time
+          nullable: true
+          description: When it was revoked, or null while it is live.
+        createdAt: { type: string, format: date-time }
+
+    IssuedCiCredential:
+      description: The creation response, and the only CI-credential shape carrying the secret.
+      allOf:
+        - $ref: '#/components/schemas/CiCredential'
+        - type: object
+          required: [secret]
+          properties:
+            secret:
+              type: string
+              description: The plaintext, shown once. It cannot be recovered.
+
     SocialProvider:
       type: string
       enum: [GITHUB, GITLAB, GOOGLE]
@@ -18858,38 +19103,33 @@ components:
         A COMPANY-scope grant covers every project in that company, present and future.
         That is what makes Company Admin work, and why nothing else is granted there.
 
-        **Ten names, and only eight of them may be granted to a person.** Two are
-        capability ceilings a *credential* carries: `Agent` (roles spec §A6a), and
-        `Automation Service` (§A6), which has been documented as "attached to API
-        tokens, never people" since M0 and was made non-assignable by `V41`. Both are
-        listed here because the token-issue form is the only place either is ever
-        chosen, and both are refused by `POST /role-assignments`. Filter this list by
-        `assignable` when rendering a grant picker — see that field. The eleventh
-        seeded row, the `Company Member` membership baseline, is filtered out
-        server-side and never appears here at all.
+        **Eight names, and only six of them may be granted to a person** (plan 034,
+        2026-12-12). A project has a `Manager` and `Member`s and nothing else. `Manager` is
+        granted to a person on one project only; `Member` to a person or a team, on one project
+        or company-wide as "Member on every project". Two names are capability ceilings a
+        *credential* carries and no person holds: `Agent` (an assistant's token, equal to
+        `Member`) and `Automation Service` (a CI credential). Both are refused by
+        `POST /role-assignments`; filter this list by `assignable` when rendering a grant
+        picker — see that field. The seeded `Company Member` membership baseline is filtered
+        out server-side and never appears here at all.
 
-        ~~Seven names, and only five of them may be granted to a person.~~ →
-        **superseded 2026-08-30 (`V2`, plan 010): D3 of the project-management
-        expansion adds Project Manager at `PROJECT` scope and Account Manager and
-        Finance at `COMPANY` scope.** They are seeded, immutable and assignable like
-        the rest; nothing in the code checks a role name, so the three arrive
-        grantable through the screens that already exist.
+        ~~Ten names, and only eight of them may be granted to a person.~~ →
+        **superseded 2026-12-12 (plan 034):** Viewer, Test Engineer, Test Lead and Project
+        Manager are retired, and Manager and Member replace them.
       required: [id, name, scope, builtIn, assignable, description, permissions]
       properties:
         id: { type: string, format: uuid }
         name:
           type: string
           enum:
-            - Instance Admin
+            - Manager
+            - Member
             - Company Admin
-            - Project Manager
             - Account Manager
             - Finance
-            - Test Lead
-            - Test Engineer
-            - Automation Service
-            - Viewer
+            - Instance Admin
             - Agent
+            - Automation Service
         scope: { type: string, enum: [SYSTEM, COMPANY, PROJECT] }
         builtIn: { type: boolean }
         assignable:
@@ -18917,8 +19157,8 @@ components:
           description: |
             Permission keys, `resource:action`. The authoritative catalogue and the
             per-role grants live in docs/specs/2026-07-30-tcms-roles-permissions-naming.md.
-            `OWN`-qualified entries (case:delete, evidence:delete for Test Engineer) are
-            resolved server-side against createdBy — they are NOT separate keys.
+            An `OWN` or `PLAN_SCOPE` qualifier is resolved server-side and is NOT a separate
+            key. No seeded grant carries one.
           items: { $ref: '#/components/schemas/PermissionKey' }
 
     EffectivePermissions:
@@ -18992,79 +19232,39 @@ components:
     PermissionKey:
       type: string
       description: |
-        The full v1 catalogue. Grouped by area, in the order the spec lists them.
-        Six of these are newer than the first UI pass — suite:delete, project:audit,
-        case:comment, defect:create, workitem:manage, library:manage — and three split
-        a boundary that was previously wrong (suite:delete out of suite:manage,
-        project:audit out of audit:view, case:comment below the review tier).
+        The full catalogue: **41 keys** — 11 at `PROJECT` scope, the rest at `COMPANY` and
+        `SYSTEM` scope. The authoritative catalogue and the per-role grants live in
+        docs/specs/2026-07-30-tcms-roles-permissions-naming.md.
 
-        **89 since `V2` of the project-management expansion (2026-08-30, plan 010).**
-        `V3` seeded 55, `V71` added `doc:review`, and `V2` adds 33 across eight new
-        namespaces — `issue:*`, `board:*`, `release:*`, `time:*`, `staffing:*`,
-        `client:*`, `ratecard:*` and `billing:*`. They are seeded before the
-        features that read them, once, rather than a namespace per module: the
-        catalogue is transcribed into four documents that a test pins byte-for-byte,
-        and eight rounds of that is eight chances for one of them to drift.
-        `SeedDataTest.catalogueMatchesTheContract` compares this list to the seeded
-        rows in both directions; nothing else does.
+        The eleven project keys and what each one covers (plan 034 §2): `project:read` reads
+        everything in a project; `project:contribute` does the everyday work that changes it
+        (cases, suites, plans, runs, documents, artifacts, reports, releases, the backlog);
+        `case:create`, `result:submit` and `issue:write` are separate because a CI credential
+        holds them without `project:contribute`; `time:log` logs one's own time.
+        `project:settings`, `project:members`, `project:audit`, `release:cut` and `time:approve`
+        are the five a Manager holds and a Member does not.
 
-        ~~56 since `V71` (2026-08-28), and `doc:review` is the only one added since
-        `V3` seeded the other 55.~~ It is still the fourth `*:review` key, held by the
-        same tier as `plan:review`, and it exists because a documentation page became
-        a reviewable artifact (005 S9b). `V3` derived its role rows from the catalogue
-        *as it stood then*, so a later key needs its own `INSERT` — which is why 006's
-        batching corrected S9b's "no migration" and why that member was missed here for
-        one wave: the seed, the roles spec, `permission-matrix-summary.md`, `README.md`
-        and `lib/permissions.ts` all carried it while this enum did not.
+        ~~89 since `V2` of the project-management expansion (2026-08-30, plan 010).~~ →
+        **superseded 2026-12-12 (plan 034):** 59 project keys became 11. `SeedDataTests`
+        compares this list to the seeded rows in both directions; nothing else does.
       enum:
-        # repository
-        - 'suite:manage'
-        - 'suite:delete'
-        - 'case:read'
-        - 'case:create'
-        - 'case:edit'
-        - 'case:delete'
-        - 'library:manage'
-        # review — three tiers: comment < review < approve
-        - 'case:comment'
-        - 'case:review'
-        - 'suite:review'
-        - 'plan:review'
-        - 'doc:review'
-        - 'case:approve'
-        - 'suite:approve'
-        - 'plan:approve'
-        # execution
-        - 'plan:create'
-        - 'plan:edit'
-        - 'plan:delete'
-        - 'run:create'
-        - 'run:execute'
-        - 'run:close'
-        - 'result:submit'
-        - 'result:amend'
-        - 'evidence:attach'
-        - 'evidence:delete'
-        # defects & work
-        - 'defect:create'
-        - 'workitem:manage'
-        # reporting
-        - 'report:view'
-        - 'report:export'
-        # documentation
-        - 'doc:read'
-        - 'doc:edit'
-        - 'doc:publish'
-        # artifacts
-        - 'artifact:read'
-        - 'artifact:edit'
-        - 'artifact:delete'
-        # project
+        # project (PROJECT scope)
         - 'project:read'
-        - 'project:audit'
+        - 'project:contribute'
         - 'project:settings'
         - 'project:members'
-        - 'integration:manage'
+        - 'project:audit'
+        # repository (PROJECT scope)
+        - 'case:create'
+        # execution (PROJECT scope)
+        - 'result:submit'
+        # tracker (PROJECT scope)
+        - 'issue:write'
+        # releases (PROJECT scope)
+        - 'release:cut'
+        # time (PROJECT scope)
+        - 'time:log'
+        - 'time:approve'
         # company (COMPANY scope)
         - 'company:read'
         - 'company:settings'
@@ -19083,45 +19283,18 @@ components:
         - 'role:manage'
         - 'system:settings'
         - 'instance:audit'
-        # tracker (PROJECT scope) — V2, module M1
-        - 'issue:read'
-        - 'issue:create'
-        - 'issue:edit'
-        - 'issue:delete'
-        - 'issue:comment'
-        - 'issue:workflow'
-        - 'issue:import'
-        # board & backlog (PROJECT scope) — V2, module M2
-        - 'board:read'
-        - 'board:rank'
-        - 'board:configure'
-        # releases (PROJECT scope) — V2, module M3
-        - 'release:read'
-        - 'release:manage'
-        - 'release:publish'
-        # time (PROJECT scope) — V2, module M6
-        - 'time:log'
-        - 'time:read'
-        - 'time:edit'
-        - 'time:approve'
-        # staffing — V2, module M7. Split across two scopes on purpose: read and
-        # allocate answer "who is on THIS project" and are held by a PROJECT-scope
-        # role; the directory, the profiles and the absences are company-wide views
-        # held by COMPANY-scope roles. Roles spec §A3 prints them in two tables.
-        - 'staffing:read'
-        - 'staffing:allocate'
+        # staffing (COMPANY scope) — the company-wide views. The two project staffing keys
+        # folded into `time:approve` (plan 034).
         - 'staffing:directory'
         - 'staffing:profile'
         - 'staffing:absence'
-        # clients (COMPANY scope) — V2, module Mc
+        # clients (COMPANY scope)
         - 'client:read'
         - 'client:create'
         - 'client:edit'
         - 'client:delete'
-        # rates & billing (COMPANY scope) — V2, module M8. Held by Finance and the
-        # two administrator tiers and by nobody else, which is the sharpest boundary
-        # in the catalogue and is asserted as a negative by
-        # SeedDataTest.moneyIsFinanceAndAdminsOnly.
+        # rates & billing (COMPANY scope). Held by Finance and the two administrator tiers
+        # and by nobody else, which is the sharpest boundary in the catalogue.
         - 'ratecard:read'
         - 'ratecard:manage'
         - 'billing:read'
@@ -19183,6 +19356,66 @@ components:
           format: uuid
           nullable: true
           description: Null grants the role across every project in the company, present and future.
+
+    RoleAssignmentChange:
+      type: object
+      description: |
+        The body of `PATCH /role-assignments/{assignmentId}`: the role the grant is to carry.
+        The grantee and the project are the grant's own and cannot be changed.
+      required: [roleId]
+      properties:
+        roleId:
+          type: string
+          format: uuid
+          description: A `PROJECT`-scope assignable role — `Manager` or `Member`.
+
+    ProjectInvitationInput:
+      type: object
+      description: |
+        The body of `POST /projects/{projectId}/invitations`. No role: the invitee always joins
+        as Member, and a Manager promotes them afterwards.
+      required: [email, displayName]
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 320
+          description: Case-insensitive. An existing account is reused without saying so.
+        displayName:
+          type: string
+          minLength: 1
+          maxLength: 200
+          description: This company's name for the person, as on `UserInvitationInput`.
+
+    ProjectInvitation:
+      type: object
+      description: |
+        The invitee's grant on the project — the one this call created, or the one they already
+        held — and where their membership of this company stands. `RoleAssignment`'s fields
+        plus `status`, written out so that every one of them is required: this is always a
+        grant to a person on one project.
+      required: [id, role, user, team, projectId, projectName, grantedAt, grantedBy, status]
+      properties:
+        id: { type: string, format: uuid }
+        role: { $ref: '#/components/schemas/Role' }
+        user: { $ref: '#/components/schemas/UserRef' }
+        team:
+          description: Always null — an invitation is for a person.
+          allOf: [{ $ref: '#/components/schemas/TeamRef' }]
+          nullable: true
+        projectId: { type: string, format: uuid }
+        projectName: { type: string }
+        grantedAt: { type: string, format: date-time }
+        grantedBy:
+          description: Null when no person made the grant, as on `RoleAssignment`.
+          allOf: [{ $ref: '#/components/schemas/UserRef' }]
+          nullable: true
+        status:
+          type: string
+          enum: [INVITED, ACTIVE]
+          description: |
+            This company's membership of the person, never anything about their account or
+            another company.
 
     # ---------------------------------------------------------------- work ---
     BoardCard:

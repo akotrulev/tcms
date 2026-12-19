@@ -6,11 +6,14 @@ invite people by email, keep at least one Manager on every project, and issue th
 credentials. An assistant does Member work only, and a CI credential may also create, edit and comment
 on issues. Spec: `docs/specs/2026-12-12-two-project-roles-design.md` (system plan 024, F1).
 
-**Status:** Nothing built. Next: C1, after the .NET rewrite has cut over (plan 033). Every acceptance
-test is unwritten. Existing instances (the lab included) must be rebuilt or re-seeded once B1 lands
-(system plan 024 D5). Re-based on the .NET backend on 2026-12-16 (D8; system plan 024 D25): the plan
-was written on 2026-12-12 against the Java backend, and every backend and API-test task now targets
-the .NET tree. The contract, the roles spec, the web app and the packages tasks keep their content.
+**Status:** C1 is built (2026-12-20): the contract and both TypeScript copies carry the 11 keys, the
+eight role names and the five new operations. Next: S1, then B1. Built but unverified: no server
+serves the new operations or `firstManagerId`, and the C# contract models are stale until B1. Red
+until a later task: the frontend's `npm run build` (FE1), and the .NET tests that compare the server
+or the generated models with `openapi.yaml` (B1; not run). The `@tcms/cli` and `@tcms/mcp` suites
+were not run (T1). Every acceptance test is unwritten. Existing instances (the lab included) must be
+rebuilt or re-seeded once B1 lands (system plan 024 D5). Re-based on the .NET backend on 2026-12-16
+(D8; system plan 024 D25).
 
 **Test design:** TD1 (test plan) and TD2 (test cases) cover AC1–AC17. UI journeys J1–J5 are proven by
 Vitest + RTL tests in FE2, not by a browser e2e suite: the repository has none, and building one is
@@ -203,6 +206,23 @@ G1 also runs the telemetry smoke. What did not change: the spec, the catalogue a
 the contract, and the TypeScript tasks. Cost: the plan waits for plan 033, and names .NET files by the
 class names the port kept, which each backend task confirms against the tree before it edits.
 
+**D9 (2026-12-20, C1) — `firstManagerId` is on `ProjectInput`.** The spec and task C1 name
+`ProjectWriteRequest.firstManagerId`; the contract has no such schema, and the body of `POST
+/projects` is `ProjectInput`. Cost: none. B1 and B4 read `ProjectInput.FirstManagerId`.
+
+**D10 (2026-12-20, C1) — `ProjectInvitation` and `CiCredential` are written out, not composed.** The
+spec says "`RoleAssignment` plus `status`, `required` on every field" and "`ApiTokenView`'s fields".
+`allOf` over `RoleAssignment` left `team`, `projectId` and `projectName` optional in the generated
+TypeScript; a bare `allOf` over `ApiToken` would give the generators an alias rather than a type. Cost:
+a field added to `RoleAssignment` or `ApiToken` does not reach these two by itself.
+
+**D11 (2026-12-20, C1) — The operation descriptions still name the retired keys; T1 rewrites them.**
+C1's list covers the enums, the new schemas and operations, and the Test Lead wording of
+`/role-assignments`. About 230 other lines of `openapi.yaml` still say which old key an operation
+requires. `packages/mcp/src/writeConformance.test.ts` compares each tool arm's permission with the
+`Requires` sentence of the operation it calls, so the prose has to change in the same task as the
+tool gates. Cost: until T1 the contract's prose and its `PermissionKey` enum disagree.
+
 ## Answered questions (2026-12-12)
 
 The interview's answers are in the spec's `## Decisions from the interview`. None arose while
@@ -251,6 +271,36 @@ are stale, so `Tcms.ContractGen.Tests` is red and the solution may not compile w
   schemas. Edit the byte-identical region of `contractBodies.ts` in both copies, or neither.
 - **Not in C1:** any server code (B1 stubs, B4 builds), any frontend or package call site (FE1, FE2,
   T1), and the roles spec (S1). Until B1 lands, the server does not serve the new paths.
+- **As built (2026-12-20):**
+  - `docs/specs/openapi.yaml`: `PermissionKey` has 41 members, 11 of them project keys; `Role.name`
+    has the eight names; `RoleAssignmentChange` (`:19360`), `ProjectInvitationInput` (`:19372`),
+    `ProjectInvitation` (`:19390`), `CiCredentialInput` (`:18473`), `CiCredential` (`:18494`),
+    `IssuedCiCredential` (`:18532`, `allOf` `CiCredential` + `secret`), `ProjectInput.firstManagerId`
+    (`:13302`, D9); `POST …/invitations` (`:828`), `…/ci-credentials` (`:870`, `:914`), `PATCH
+    /role-assignments/{assignmentId}` (`:8284`).
+  - Rules the descriptions add beyond plan §3, for B4: re-granting an identical role is still `200`
+    and only a *different* role is `409 already-on-project`; an invitation to somebody who already
+    holds a direct grant returns it unchanged; `201` when a link was minted, otherwise `200`;
+    revoking a revoked CI credential is `204`; `CiCredentialInput.name` is 1–100 characters and
+    `expiresAt` may be null.
+  - `ProjectInvitation` and `CiCredential` are written flat, not composed (D10).
+  - Both copies regenerated and identical. Fixture factories for the six new schemas in both stacks
+    (`aProjectInvitation`, `aCiCredential`, `anIssuedCiCredential`, … / `projectInvitation`,
+    `ciCredential`, `issuedCiCredential`, …, plus `role` in `packages/`). `aRole` now defaults to
+    `Member`. Type aliases for the six are in `frontend/src/api/types.ts`. `contractBodies.ts` is
+    unchanged.
+  - `packages/client/src/test/responseCredentials.test.ts` records `IssuedCiCredential.secret` and
+    `CiCredential.tokenPrefix` as deliberate.
+  - Proof: the gate passed (2 files, 10 tests); with it `responseCredentials`, `matrixCopies`,
+    `citedFiles`, `tierClaims` and `schemaFreshness` (6 files and 25 tests in all with
+    `shapesContract` and `contractPairing`); `@tcms/client` build and lint. A temporary test put the
+    new client factories through the contract walker with no violation, then was removed.
+  - **Not run, and expected red:** `npm run build` in `frontend/` fails from here to FE1 (`tsc -b`:
+    572 errors, none in `fixtures.ts` or `types.ts`). No `dotnet` command ran. For B1:
+    `Tcms.ContractGen.Tests` (stale `ContractModels.g.cs`) and `Tcms.ContractTests` (the route table
+    lacks the five operations, and `PermissionKey` no longer matches `PermissionKeys.All`) should be
+    red. The solution should still compile until the models are regenerated.
+  - **Left naming retired keys:** the operation descriptions (D11).
 
 ### S1 — the roles spec, its copies and the specs that cite the old roles
 
@@ -715,65 +765,9 @@ G1's walk, which re-seeds the lab only.
 | G1 | `fe` | `fe-react` | FE2, T1, B4, TD2 | — | ~150k |
 | DOC1 | `docs` | `documenter` | G1 | — | ~120k |
 
-All prompts are live; none has landed.
+Landed: C1 (2026-12-20). Every other prompt is live.
 
 ---
-
-### C1 — the contract: 11 keys, eight roles, people and CI-credential endpoints (tooling-engineer, ts)
-
-````
-Depends on: none
-Agent: tooling-engineer · Stack: ts
-
-You are `tooling-engineer`. Task C1 of docs/plans/034-two-project-roles.md: put plan 034's contract
-into docs/specs/openapi.yaml and regenerate both copies.
-
-Deliverable: docs/specs/openapi.yaml carries the shrunk `PermissionKey`, the new `Role.name` enum,
-the schemas ProjectInvitationInput, ProjectInvitation, RoleAssignmentChange, CiCredentialInput,
-CiCredential, IssuedCiCredential, ProjectWriteRequest.firstManagerId, and the operations
-POST /projects/{projectId}/invitations, PATCH /role-assignments/{assignmentId},
-GET|POST /projects/{projectId}/ci-credentials, DELETE /projects/{projectId}/ci-credentials/{tokenId}
-with their 400/403/404/409 responses; both generated copies are regenerated; both fixture factories
-build the new shapes.
-
-Read, in this order:
-1. CLAUDE.md ("Working agreement", "Test-harness rules the suites enforce").
-2. The plan: §2 (the catalogue and the mapping), §3 (the rules), §4 (running the gates), task C1, and
-   "Close-out — every task".
-3. docs/specs/2026-12-12-two-project-roles-design.md: `## API surface` (`### Shared schemas`,
-   `### Validation & error contract`) only.
-4. docs/specs/openapi.yaml: `PermissionKey` (~line 18992), `Role` (~18850), `/role-assignments`
-   (~8094, ~8157), `/users` POST (~7494), `/api-tokens` (~7619), `/projects` POST.
-
-Do:
-- PermissionKey: remove the 51 retired PROJECT members, add issue:write, project:contribute,
-  release:cut; COMPANY/SYSTEM members unchanged.
-- Role.name: Manager, Member, Company Admin, Account Manager, Finance, Instance Admin, Agent,
-  Automation Service.
-- New schemas per the spec, each with its `required` array (inline objects too).
-- Operation descriptions state plan §3's rules: 409 last-manager, 409 already-on-project, Manager to
-  people only (400 on roleId), firstManagerId defaulting to the caller. Replace "Test Lead" wording in
-  /role-assignments with Manager.
-- `cd frontend && npm run gen:api`; `cd packages/client && npm run gen:api`.
-- Factories in frontend/src/test/fixtures.ts and packages/client/src/test/fixtures.ts.
-
-Traps:
-- `required` does not descend: every inline object needs its own.
-- contractBodies.ts has a byte-identical region across both copies (contractPairing.test.ts): edit
-  both or neither.
-- The C# contract models are the third generated copy and are B1's: do not run the generator here.
-  From C1 until B1 Tcms.ContractGen.Tests is red and the .NET solution may not compile: record it under
-  As built for B1; fix none.
-
-Not in C1: server code (B1, B4), frontend/package call sites (FE1, FE2, T1), the roles spec (S1).
-
-Gate:
-  (cd packages && npm ci && npm run build -w @tcms/client && npx vitest run --root client src/test/contractPairing.test.ts src/test/shapesContract.test.ts)
-Do not run the unfiltered suites.
-
-Commit: `feat(contract): two project roles — keys, roles, people and CI-credential endpoints (034 C1)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### S1 — the roles spec, its copies and the specs that cite the old roles (tooling-engineer, ts)
 
@@ -857,7 +851,11 @@ Do:
 - SeedDataTests rewritten per plan task B1 (keep the qualifier, company:read and project:read
   precondition tests and Should_MatchTheSpasPermissionAreas_When_TheCatalogueIsSeeded — the last, and
   the catalogue-against-SPA test in Tcms.Identity.UnitTests, stay red until FE1; record both).
-- `dotnet run --project tools/Tcms.ContractGen`: the C# contract models, stale since C1.
+- `dotnet run --project tools/Tcms.ContractGen`: the C# contract models, stale since C1. New from C1:
+  RoleAssignmentChange, ProjectInvitationInput, ProjectInvitation, CiCredentialInput, CiCredential,
+  IssuedCiCredential (: CiCredential), and ProjectInput.firstManagerId (not a ProjectWriteRequest,
+  D9). Until you regenerate, Tcms.ContractGen.Tests and Tcms.ContractTests are red (the enum and route
+  checks read openapi.yaml). Run Tcms.ContractTests once too: `dotnet test tests/Tcms.ContractTests`.
 - 501 stubs: write no handler. Confirm the stub table answers POST /projects/{projectId}/invitations,
   PATCH /role-assignments/{assignmentId} and the three /projects/{projectId}/ci-credentials operations,
   and move ContractRouteTableTests' stubbed count from 0 to 5. POST /projects accepts firstManagerId
@@ -1154,6 +1152,10 @@ Do:
   project or another role is 404.
 - Take each operation off the stub table as it lands; ContractRouteTableTests' stubbed count is 0
   again.
+- Follow the operation descriptions C1 wrote in openapi.yaml: an identical re-grant stays 200 and
+  only a different role is 409 already-on-project; an invitation to somebody who already holds a
+  direct grant returns it unchanged (201 only when a link was minted); CiCredential is its own schema,
+  not ApiToken, with name 1–100 (ApiToken allows 120) and a nullable expiresAt.
 - Span and metric names from plan 026's naming scheme.
 
 Traps:
@@ -1203,10 +1205,16 @@ Do:
 - Add packages/client/src/test/retiredKeys.test.ts: fails on any retired key or role string in
   packages/*/src outside comments.
 - Rewrite comments naming a retired role as current (tierClaims.test.ts reads them).
+- docs/specs/openapi.yaml (plan D11): about 230 lines of operation and schema prose still name retired
+  keys and roles. Apply plan §2's mapping to them, the `Requires …` sentences first:
+  writeConformance.test.ts compares each tool arm's permission with that sentence. Then
+  `npm run gen:api` in frontend/ and in packages/client/.
+- packages/client/src/test/fixtures.ts: project() still defaults myRole to 'Test Engineer'; role()
+  and the CI-credential and invitation factories already use the new names.
 
 Traps:
 - `npm run build` from packages/ (not --workspaces): the order client → cli → mcp matters.
-- The schema copy in packages/client was regenerated by C1; do not hand-edit it.
+- The two schema copies are generated (C1 regenerated both); do not hand-edit either.
 
 Not in T1: the web app (FE1, FE2).
 
@@ -1250,6 +1258,10 @@ Do:
 - Add frontend/src/test/retiredKeys.test.ts (T1's twin over frontend/src).
 - Rewrite comments naming a retired role as current.
 
+Since C1 `npm run build` fails on the retired keys (572 tsc errors): that is this task's starting
+state. In src/test/fixtures.ts aRole() already defaults to Member; aProject's myRole ('Viewer') and
+anOrgChartAssignment's roleName ('Test Engineer') are still yours.
+
 Traps:
 - THE gate is `npm run build` (tsc -b), not `tsc --noEmit`.
 - Never build your own QueryClient in a test; use createTestQueryClient.
@@ -1286,6 +1298,11 @@ Read, in this order:
 4. frontend/src/features/admin/ProjectAccessPage.tsx, roleAccess.ts, GrantRoleDialog.tsx,
    IssueTokenDialog.tsx, RoleReference.tsx; frontend/src/features/projects/ProjectCreateDialog.tsx;
    the admin file in src/api/queries/ and keys.ts.
+
+C1 already added the types (src/api/types.ts: ProjectInvitation, ProjectInvitationInput,
+RoleAssignmentChange, CiCredential, CiCredentialInput, IssuedCiCredential) and their factories
+(src/test/fixtures.ts: aProjectInvitation, aCiCredential, anIssuedCiCredential and the input ones).
+The project-create body is ProjectInput (firstManagerId).
 
 Do:
 - Hooks: useProjectPeople, useChangeGrant (PATCH), useInviteToProject, useProjectCiCredentials,
