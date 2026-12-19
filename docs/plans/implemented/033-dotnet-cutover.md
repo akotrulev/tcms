@@ -6,7 +6,10 @@ deleting `backend/`, renaming `backend-dotnet/` to `backend/`, and moving compos
 scrub and every document onto it. When it lands, `docker compose up --build` runs the .NET backend on 8080, CI
 tests and ships it, and an operator cuts an instance over with a clean wipe (025 D2).
 
-**Status:** Every task before H1 is built, and G1 gated the whole set on the renamed tree (2026-12-19). **The .NET
+**Status:** delivered and filed (2026-12-20): merged into `master` and moved to `docs/plans/implemented/` on the
+user's instruction, with H1 and DOC2 not yet run — H1 (the lab wipe and production dispatch) stays the user's, and
+**nothing from I1 onwards may be pushed until H1's lab wipe is done**. DOC2 runs after H1. ~~Every task before H1 is built,~~
+Every task before H1 is built, and G1 gated the whole set on the renamed tree (2026-12-19). **The .NET
 backend is `backend/`, the Java is deleted, compose runs .NET on 8080, and CI, the public mirror and the production
 deploy files name it.** G1 results (its As built): 4,668 Docker-free tests and 4,123 of 4,124 integration tests pass;
 frontend 3,222 and packages 650 tests pass; 86.3% of branches over the plan's code; the telemetry smoke passes. G1

@@ -9,7 +9,7 @@
 
 Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-dotnet-backend-foundation.md`
 (§5, D10, D17, D30–D35, Q1's and Q2's As built) and `docs/plans/implemented/026-dotnet-port-identity-and-access.md` (D12–D17,
-Q1–Q3's As built) and `docs/plans/implemented/027-dotnet-port-test-repository.md` (Q1–Q7's As built, D13–D22) and `docs/plans/implemented/028-dotnet-port-execution.md` (B1's, Q1's–Q5's As built) and `docs/plans/implemented/029-dotnet-port-documentation-and-integrations.md` (D9–D21, B1's and Q1–Q3's As built) and `docs/plans/implemented/030-dotnet-port-tracker-and-work.md` (D9–D20, B1's, Q1's–Q3's As built) and `docs/plans/implemented/031-dotnet-port-reporting.md` (D9–D19, B1's and Q1–Q3's As built) and `docs/plans/033-dotnet-cutover.md` (D5, D47, D48, Q1's and Q2's As built) outrank it. `backend/` is the .NET solution (033 I1). ~~`backend/` is the Java backend — read it, never edit it~~ →
+Q1–Q3's As built) and `docs/plans/implemented/027-dotnet-port-test-repository.md` (Q1–Q7's As built, D13–D22) and `docs/plans/implemented/028-dotnet-port-execution.md` (B1's, Q1's–Q5's As built) and `docs/plans/implemented/029-dotnet-port-documentation-and-integrations.md` (D9–D21, B1's and Q1–Q3's As built) and `docs/plans/implemented/030-dotnet-port-tracker-and-work.md` (D9–D20, B1's, Q1's–Q3's As built) and `docs/plans/implemented/031-dotnet-port-reporting.md` (D9–D19, B1's and Q1–Q3's As built) and `docs/plans/implemented/033-dotnet-cutover.md` (D5, D47, D48, Q1's and Q2's As built) outrank it. `backend/` is the .NET solution (033 I1). ~~`backend/` is the Java backend — read it, never edit it~~ →
 superseded 2026-12-19: the Java is deleted.
 
 ## Version lane
