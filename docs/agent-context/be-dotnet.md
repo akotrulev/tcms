@@ -2,12 +2,12 @@
 # be-dotnet — orientation cache
 
 **Last verified:** 2026-12-19
-**Baseline commit:** `bedd3559` (merge of 029) + 030 B1, Q1–Q3, B2 (`37cc3e4a`), B3 (`fdc8c19a`), B4 (`1e0dcfc6`), B5 (`933b03a3`), B6 (`eeb8feec`), B7 (`f2330e0b`), B8 (`d7859b1c`) B9 (`85d4eca0`) and G1 (`f3a08ff4`; no code change), merged as `c6ae2ca9`, + 031 B1–Q3 (`bb04c626`), B2 (`6bc53613`), B3 (`e1efc752`), B4 (`7d4bf8fd`), B5 (`495945e1`), B6 (`246a0c5c`) and B7 (queue-committed after it). Plans 025–030 are filed under `docs/plans/implemented/`.
+**Baseline commit:** `bedd3559` (merge of 029) + 030 B1, Q1–Q3, B2 (`37cc3e4a`), B3 (`fdc8c19a`), B4 (`1e0dcfc6`), B5 (`933b03a3`), B6 (`eeb8feec`), B7 (`f2330e0b`), B8 (`d7859b1c`) B9 (`85d4eca0`) and G1 (`f3a08ff4`; no code change), merged as `c6ae2ca9`, + 031 B1–Q3 (`bb04c626`), B2 (`6bc53613`), B3 (`e1efc752`), B4 (`7d4bf8fd`), B5 (`495945e1`), B6 (`246a0c5c`), B7 (`8dfbec6b`) and G1 (queue-committed after it; no `src/` change). Plans 025–031 are filed under `docs/plans/implemented/`.
 **Fingerprints (sha256, first 12):** `backend-dotnet/global.json` d0f5d4db736c ·
 `backend-dotnet/Directory.Build.props` dcd495929003 · `backend-dotnet/Directory.Packages.props` cca94558cdf8
 
 Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-dotnet-backend-foundation.md`
-(§4, D5–D18) outrank it; so do `docs/plans/implemented/026-*.md` to `030-*.md` (their Decisions; 030's `Status:` holds 031's starting facts). `backend/` is the Java backend — not this agent's tree.
+(§4, D5–D18) outrank it; so do `docs/plans/implemented/026-*.md` to `031-*.md` (their Decisions; 031's `Status:` holds 032's starting facts). `backend/` is the Java backend — not this agent's tree.
 
 ## Version lane
 - .NET SDK 10.0.405 pinned, `rollForward: latestFeature` (`backend-dotnet/global.json`); TFM `net10.0`
@@ -620,7 +620,13 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   `job.company`: a throwaway `DotnetOnly` test (own `TcmsAppFactory`, `host.Time.Advance` minute by minute,
   `PeriodicTimer` waits because `Task.Delay` is banned) produces all three (030 D33).
 
+- 031 G1 gate facts: coverage base `c6ae2ca9` (98 files; 2 unit + 2 integration OpenCover, 91.2% branches). Java
+  `BothBackends` for `.Reporting.` is 78 in 7.5 min and needed no social env. To watch the dispatcher and a timed job:
+  a temporary `DotnetOnly` test with its own `TcmsAppFactory` (`UseSetting("Tcms:Reporting:Enabled","true")`), advancing
+  `host.Time` a minute at a time and waiting on a real `PeriodicTimer`; `OutboxFlow.CoalesceAsync` records the event.
+
 ## Session log
+- 2026-12-19 · GATE (031 G1) · whole set green first pass; 91.2% branches over 98 files; 56 stubbed; smoke found 9 spans + 5 metrics; no `src/` change; plan filed.
 - 2026-12-19 · BUILD (031 B7) · report jobs, worker, downloads and capabilities (6 ops); 56 stubbed; 87 + 280 integration, 314 reporting unit, 70 architecture, 66 server unit; 91.2% branches.
 - 2026-12-19 · BUILD (031 B6) · HTML, Markdown and JSON renderers, registry, capabilities; 270 reporting unit, 209 integration, 70 architecture, 66 server unit; 90.6% branches.
 - 2026-12-19 · BUILD (031 B5) · saved definitions and delivery analytics (6 ops), the tracker-table rule; 62 stubbed; 25 + 184 integration, 180 reporting unit, 70 architecture, 66 server unit; 89.6% branches.

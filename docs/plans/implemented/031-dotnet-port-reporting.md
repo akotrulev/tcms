@@ -8,15 +8,39 @@ through a queued report job. It saves report definitions and serves the three de
 time, cumulative flow). Every one of the 12 operations the module owns is ported, and none is left on the `501`
 stub.
 
-**Status:** B1, Q1–Q3 and B2–B7 landed (2026-12-19). `src/Tcms.Reporting` keeps the fact log and the two rollups (B2),
-computes all three report types behind the computation seam (B3, B4), serves saved definitions and the three delivery
-analytics (B5), renders HTML, Markdown and JSON behind `ReportRenderers` (B6) and runs report jobs end to end: request,
-per-company worker, poll, model, download and capabilities (B7). All 12 operations are ported, 56 of 310 still stubbed,
-no `reporting` ledger row is `pending`, and every `reporting` integration class outside `Awaits-*` passes on .NET.
-Next: G1. Built and unverified: the `BothBackends` tests have not been re-run against Java since Q1–Q3, the dispatcher
-has not delivered to the results handler, no signal has been seen in the telemetry stack, and the .NET image was not
-rebuilt. 030's facts are applied (D9–D13). The Java backend at `1564e33d` and its tests are the specification. No task
-here edits it.
+**Status:** Delivered and gated whole (G1, 2026-12-19). `src/Tcms.Reporting` keeps the fact log and the two rollups
+current by a per-company job and on `execution.results_changed`, computes the three report types, renders them as HTML,
+Markdown and JSON through a queued report job, saves definitions and serves the three delivery analytics. All 12
+operations are ported; every test this plan wrote passes on .NET, the `BothBackends` ones against Java too, with 91.2%
+of branches covered and every §4 signal seen in the local telemetry stack. No Java file changed.
+
+**Still unverified:**
+- A superseded job completion (`ReportJobRunner.cs:181-184`) and a failure that cannot be recorded (`:210-213`) have
+  run nowhere.
+- A `\u0000` inside `parameters` was not tried against `jsonb`; an explicit `"parameters": null` is refused and was not
+  compared with Java.
+- No test runs the flow or burn-up SQL against a soft-deleted or non-story issue.
+- Checked only by temporary tests, so no committed test reaches them: the outbox dispatcher delivering to the results
+  handler, both jobs firing on their own timers, a 201-character `Idempotency-Key`, concurrent requests with one key,
+  an unexplained failure's message, and a download with no renderer or no bytes.
+- The .NET image builds; no container was started from it.
+
+**Plan 032's starting facts (read 2026-12-19):**
+- `ContractRouteTableTests`: **stubbed 56 of 310; ported 254**.
+- `Awaits-*`: **0 tests for every plan**, `Awaits-032` included (026 wrote none; 032 §2 expects some). The only matches
+  for `Category("Awaits-0` in `tests/` are two doc comments.
+- `PendingClientDirectory` (`NotImplementedException("032")`) still answers `IClientDirectory`.
+- `Tcms.Project`'s `ProjectGate`/`GateResult` are internal: each module has its own `ProjectScope` (D10).
+- `TcmsAppFactory` sets `Tcms:Reporting:Enabled=false` (`Harness/TcmsAppFactory.cs:110`); a fixture that wants the jobs
+  and the handler builds its own host with `UseSetting("Tcms:Reporting:Enabled", "true")`.
+- `Harness/ReportJobCompletion` finishes a report job on either target (D8).
+- `check.py`: ok, 2,972 rows, 245 `pending`: `billing` 81, `staffing` 50, `time` 43, `root` 36, `crm` 26, `contract` 8,
+  `config` 1. `reporting` 197 (174 `ported`, 11 `generated`, 3 `scaffolded`, 9 `dropped`). Every module of 026–031 has
+  0 `pending`.
+- The three boundary-rule rows 032 owns (`BillingReadsAndNeverWritesTest`, `StaffingReadsNoTimeEntryTest`,
+  `TimeWritesNoIssueFactTest`) are `dropped` with a re-file note, not `pending` as 032 §1 says.
+
+030's facts are applied (D9–D13). The Java backend at `1564e33d` and its tests were the specification.
 
 **Mode:** EXISTING — the Java backend is the behaviour authority (025 §2).
 
@@ -441,6 +465,12 @@ the Java keys on an empty `Idempotency-Key`. Reading 2, **chosen**: blank is abs
 (5) Reading 1: the Java lets the unique index refuse the second of two concurrent requests with one key. Reading 2,
 **chosen**: it answers as a replay of the first. (6) Reading 1: the B7 prompt, "Commit". Reading 2, **chosen**: the
 queue commits, so B7 ran no `git commit`.
+
+**D25 — G1's close-out under Plan Queue (G1, 2026-12-19).** (1) Reading 1: the G1 prompt, "Commit: `chore(dotnet): 031
+gated whole (031 G1)`", and close-out steps 5–7's two commits and merge. Reading 2, **chosen**: the queue commits, so G1
+ran no `git commit` and no merge; `master` held nothing the branch lacked. (2) Reading 1: a gate changes code only to fix
+a red. Reading 2, **chosen**: nothing was red, and G1 rewrote one doc comment in `Harness/ReportingRollupBinding.cs` that
+still said the refresh types did not exist (B2 left it).
 
 ## Open questions
 
@@ -966,6 +996,19 @@ docker compose -f ../deploy/local/docker-compose.yml down -v
   wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
 - **Filing duty:** G1 is the last task (Documentation task: none — see the header). When its prompt block is
   deleted, it files the plan (close-out step 8).
+- **As built (2026-12-19):** the gate ran once, green on the first pass; no `src/` or test logic changed (D25).
+  `check.py --strict` over the fourteen modules `ok (strict)`; the `ReportingReadsAndNeverWritesTest` row is `ported`.
+  Build 0 warnings, format clean. `ArchitectureTests` 70/70, `Server.UnitTests` 66/66, `Reporting.UnitTests` 314/314,
+  `.Reporting.` integration 268/268, `RollupAgreement` 12/12. `BothBackends` against Java in compose 78/78 in 7 m 34 s.
+  Coverage over the 98 hand-written files changed since `c6ae2ca9` (D12): 97.6% lines, 91.2% branches (615/674; four
+  OpenCover runs merged). `stubbed 56 of 310; ported 254`. Telemetry: `deploy/local/smoke.sh span:reporting.job.request`
+  with the nine §4 spans and five metrics printed `smoke: OK`; metric labels are `report_type`, `format`, `table` and
+  `outcome` only, spans carry ids, `report_type` and `format`, and the module's log lines carry ids. A temporary test,
+  then deleted, ran a host with `Tcms:Reporting:Enabled=true`: a coalesced `execution.results_changed` reached the
+  handler after 1 fake minute and a result with no event was projected by the job at 3; Tempo showed
+  `reporting.facts.refresh` and `reporting.rollups.refresh` under `job.company`, on the dispatcher's path under
+  `outbox.dispatch` too. `docker compose --profile dotnet build backend-dotnet` built the image; it was not started. The
+  `tcms_pgdata` and `tcms_tcmsblobs` volumes existed before the run and were kept; the `.env` this run made was removed.
 
 ## Close-out — every task
 
@@ -1023,63 +1066,5 @@ What runs together: nothing. Every task shares one solution and one build tree, 
 | B7 | `be` | `be-dotnet` | B6 | — | ~140k |
 | G1 | `be` | `be-dotnet` | B7 | — | ~115k |
 
-B1, Q1, Q2, Q3, B2, B3, B4, B5, B6 and B7 have landed (2026-12-19); every prompt below is live.
+B1, Q1, Q2, Q3, B2, B3, B4, B5, B6, B7 and G1 have landed (2026-12-19); no prompt is left.
 
----
-
-### G1 — The whole plan, gated once (be-dotnet, be)
-
-````
-Depends on: B7
-Agent: be-dotnet · Stack: be
-
-You are `be-dotnet`. Task G1 of docs/plans/031-dotnet-port-reporting.md: run every test this plan wrote once, fix
-what fails, prove the telemetry, and file the plan.
-
-Read, in this order:
-1. CLAUDE.md, then docs/agent-context/be-dotnet.md.
-2. The plan: Status, §2, §3, §4, task G1, every task's As built, Decisions from D9 on, and "Close-out — every task".
-3. deploy/local/README.md (the stack and smoke.sh).
-
-Deliverable: every test this plan wrote passes in one run, Awaits-* excepted, and the BothBackends tests pass against
-Java as well; the tests that left Awaits-031 pass on .NET. Branch coverage ≥ 80% over the plan's hand-written src/
-files. `check.py --module
-api,tenancy,storage,identity,project,auth,provisioning,repository,execution,documentation,integration,tracker,work,reporting
---strict` passes and the com.tcms.architecture.ReportingReadsAndNeverWritesTest ledger row is `ported`.
-ContractRouteTableTests reports 56 of 310 stubbed (030's 68 minus 12; D12). The telemetry smoke finds every §4 signal. Status names
-what is built, what is unverified, and plan 032's starting facts (stub count, Awaits-* counts per plan,
-Tcms:Reporting:Enabled in TcmsAppFactory, ReportJobCompletion, check.py's per-module counts).
-
-Gate (this is the last runnable task, so it runs the whole set once more across the plan, in run order):
-  uv run scripts/dotnet-port/inventory.py && uv run scripts/dotnet-port/check.py --module api,tenancy,storage,identity,project,auth,provisioning,repository,execution,documentation,integration,tracker,work,reporting --strict
-  awk -F'\t' '$1=="com.tcms.architecture.ReportingReadsAndNeverWritesTest"' backend-dotnet/port/ledger.tsv   (→ ported)
-  cd backend-dotnet && dotnet build Tcms.slnx && dotnet format Tcms.slnx --verify-no-changes
-  one `dotnet test tests/Tcms.<P>` per project: ArchitectureTests Server.UnitTests Reporting.UnitTests
-  dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Reporting.&TestCategory!~Awaits"
-  dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~RollupAgreement&TestCategory!~Awaits"   (the one class Q1 took out of Awaits-031)
-  (cd .. && cp -n .env.example .env && docker compose up -d --build) && TCMS_TEST_TARGET=java dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Reporting.&TestCategory=BothBackends"
-  git diff --name-only --diff-filter=d c6ae2ca9 HEAD -- backend-dotnet/src   (D12)
-    → the coverage floor over exactly those files, minus *.g.cs and scaffolded Persistence/ mappings, ≥ 80% branches
-  docker compose -f ../deploy/local/docker-compose.yml up -d
-  OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4317 dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Reporting.&TestCategory!~Awaits"
-  ../deploy/local/smoke.sh <a trace id from that run> tcms.reporting.facts.projected tcms.reporting.rollups.written tcms.reporting.compute.duration tcms.reporting.jobs tcms.reporting.artifact.size
-    and the spans reporting.facts.refresh, reporting.rollups.refresh, reporting.compute, reporting.analytics.burn_up,
-    reporting.analytics.cycle_time, reporting.analytics.flow, reporting.render, reporting.job.request, reporting.job.run
-  docker compose -f ../deploy/local/docker-compose.yml down -v
-  docker compose down (with -v and the .env removed only if this run created them)
-
-Traps:
-- The fix loop: reproduce each failure with the narrowest filter, fix it, rerun only what failed, then the whole
-  set once to close. A failure that moves between runs is an isolation defect fixed in the harness, never retried.
-- The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the
-  gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
-  wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
-- Coverage: collect OpenCover, not Cobertura, before reportgenerator merges the runs (D20(4)).
-- `dotnet test` takes one project per call (MSB1008). Run no other plan's tests beyond those this plan took out of
-  Awaits-031.
-
-Filing duty: G1 is the last task (Documentation task: none). When its prompt block is deleted, it files the plan.
-
-Commit: `chore(dotnet): 031 gated whole (031 G1)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
