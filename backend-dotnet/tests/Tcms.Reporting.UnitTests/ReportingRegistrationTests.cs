@@ -20,4 +20,14 @@ public sealed class ReportingRegistrationTests
 
         Assert.That(tables, Is.EquivalentTo(new[] { "report_artifact", "report_definition", "report_job" }));
     }
+
+    [Test]
+    public async Task Should_RenderEveryFormatThatHasARenderer_When_TheModuleIsRegistered()
+    {
+        await using var provider = ReportingServices.Build();
+
+        var renderers = provider.GetRequiredService<ReportRenderers>();
+
+        Assert.That(renderers.Supported, Is.EqualTo(new[] { ReportFormat.MD, ReportFormat.HTML, ReportFormat.JSON }));
+    }
 }

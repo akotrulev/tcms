@@ -16,6 +16,8 @@ public sealed record ReportHeader(
     string DataFreshness,
     IReadOnlyList<ReportModel.Entry> Selection)
 {
+    public IReadOnlyList<ReportModel.Entry> Selection { get; } = [.. Selection];
+
     /// <summary>The header in the order it reads, so every format prints the same lines. The selection is printed after them.</summary>
     public IReadOnlyList<ReportModel.Entry> Entries() =>
     [

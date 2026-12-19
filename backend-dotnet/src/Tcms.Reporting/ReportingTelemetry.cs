@@ -18,6 +18,9 @@ internal static class ReportingTelemetry
     /// <summary>One report's computation.</summary>
     public const string ComputeSpan = "reporting.compute";
 
+    /// <summary>One document rendered in one format.</summary>
+    public const string RenderSpan = "reporting.render";
+
     /// <summary>One release's burn-up.</summary>
     public const string BurnUpSpan = "reporting.analytics.burn_up";
 
@@ -30,6 +33,8 @@ internal static class ReportingTelemetry
     public const string TableTag = "table";
 
     public const string ReportTypeTag = "report_type";
+
+    public const string FormatTag = "format";
 
     public static ActivitySource Source => Module.Source;
 

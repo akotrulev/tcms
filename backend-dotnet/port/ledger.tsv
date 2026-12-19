@@ -1236,12 +1236,12 @@ com.tcms.reporting.ExecutionSource.RunHeader	reporting	ported	Tcms.Reporting.Run
 com.tcms.reporting.ExecutionSource.CaseLabel	reporting	ported	Tcms.Reporting.CaseLabel	(031 B2)
 com.tcms.reporting.ExecutionSource.QuarantinedCase	reporting	ported	Tcms.Reporting.QuarantinedCase	(031 B2)
 com.tcms.reporting.FactRefreshOnResultsChanged	reporting	ported	Tcms.Reporting.FactRefreshOnResultsChanged	(031 B2)
-com.tcms.reporting.HtmlReportRenderer	reporting	pending		
-com.tcms.reporting.JsonReportRenderer	reporting	pending		
-com.tcms.reporting.MarkdownReportRenderer	reporting	pending		
+com.tcms.reporting.HtmlReportRenderer	reporting	ported	Tcms.Reporting.HtmlReportRenderer	
+com.tcms.reporting.JsonReportRenderer	reporting	ported	Tcms.Reporting.JsonReportRenderer	
+com.tcms.reporting.MarkdownReportRenderer	reporting	ported	Tcms.Reporting.MarkdownReportRenderer	
 com.tcms.reporting.ReportArtifact	reporting	scaffolded	Tcms.Reporting.Persistence.ReportArtifact	
 com.tcms.reporting.ReportArtifactRepository	reporting	pending		
-com.tcms.reporting.ReportCapabilitiesView	reporting	pending		
+com.tcms.reporting.ReportCapabilitiesView	reporting	ported	Tcms.Reporting.ReportCapabilitiesView	
 com.tcms.reporting.ReportComputation	reporting	ported	Tcms.Reporting.IReportComputation	
 com.tcms.reporting.ReportComputations	reporting	ported	Tcms.Reporting.ReportComputations	
 com.tcms.reporting.ReportController	reporting	pending		
@@ -1258,8 +1258,8 @@ com.tcms.reporting.ReportDefinitionService.Outcome.Invalid	reporting	ported	Tcms
 com.tcms.reporting.ReportDefinitionService.Outcome.Done	reporting	dropped		(031 B5) split into DefinitionOutcome.Listed, Saved and Deleted
 com.tcms.reporting.ReportDefinitionService.Input	reporting	dropped		(031 B5) the service takes ReportDefinitionBody
 com.tcms.reporting.ReportDefinitionView	reporting	generated	Tcms.Http.Contract.ReportDefinition	
-com.tcms.reporting.ReportDocument	reporting	pending		
-com.tcms.reporting.ReportFormat	reporting	pending		
+com.tcms.reporting.ReportDocument	reporting	ported	Tcms.Reporting.ReportDocument	
+com.tcms.reporting.ReportFormat	reporting	ported	Tcms.Reporting.ReportFormat	
 com.tcms.reporting.ReportHeader	reporting	ported	Tcms.Reporting.ReportHeader	
 com.tcms.reporting.ReportHeaders	reporting	ported	Tcms.Reporting.ReportHeaders	
 com.tcms.reporting.ReportJob	reporting	scaffolded	Tcms.Reporting.Persistence.ReportJob	
@@ -1292,8 +1292,8 @@ com.tcms.reporting.ReportReadService.Outcome.Forbidden	reporting	pending
 com.tcms.reporting.ReportReadService.Outcome.Found	reporting	pending		
 com.tcms.reporting.ReportReadService.Download	reporting	pending		
 com.tcms.reporting.ReportReadService.Located	reporting	pending		
-com.tcms.reporting.ReportRenderer	reporting	pending		
-com.tcms.reporting.ReportRenderers	reporting	pending		
+com.tcms.reporting.ReportRenderer	reporting	ported	Tcms.Reporting.IReportRenderer	
+com.tcms.reporting.ReportRenderers	reporting	ported	Tcms.Reporting.ReportRenderers	
 com.tcms.reporting.ReportTypes	reporting	ported	Tcms.Reporting.ReportTypes	
 com.tcms.reporting.ReportingProperties	reporting	ported	Tcms.Reporting.ReportingOptions	(031 B2)
 com.tcms.reporting.RollupRefreshService	reporting	ported	Tcms.Reporting.RollupRefreshService	(031 B2)
@@ -2629,7 +2629,7 @@ com.tcms.reporting.PlanSnapshotRefreshTest.Fixture	reporting	ported	Tcms.Integra
 com.tcms.reporting.PlanSnapshotRefreshTest.WhatIsSnapshotted	reporting	ported	Tcms.IntegrationTests.Reporting.PlanSnapshotRefreshTests.WhatIsSnapshotted	(031 Q1)
 com.tcms.reporting.PlanSnapshotRefreshTest.Prune	reporting	ported	Tcms.IntegrationTests.Reporting.PlanSnapshotRefreshTests.Prune	(031 Q1)
 com.tcms.reporting.PlanSnapshotRefreshTest.Isolation	reporting	ported	Tcms.IntegrationTests.Reporting.PlanSnapshotRefreshTests.Isolation	(031 Q1)
-com.tcms.reporting.ReportCapabilitiesTest	reporting	pending		
+com.tcms.reporting.ReportCapabilitiesTest	reporting	ported	Tcms.Reporting.UnitTests.ReportCapabilitiesTests	(031 B6)
 com.tcms.reporting.ReportEndpointTest	reporting	ported	Tcms.IntegrationTests.Reporting.ReportEndpointTests	(031 Q3)
 com.tcms.reporting.ReportEndpointTest.Generating	reporting	ported	Tcms.IntegrationTests.Reporting.ReportEndpointTests.Generating	(031 Q3)
 com.tcms.reporting.ReportEndpointTest.Polling	reporting	ported	Tcms.IntegrationTests.Reporting.ReportEndpointTests.Polling	(031 Q3)
@@ -2644,14 +2644,14 @@ com.tcms.reporting.ReportJobPipelineTest.Requesting	reporting	ported	Tcms.Integr
 com.tcms.reporting.ReportJobPipelineTest.Pipeline	reporting	ported	Tcms.IntegrationTests.Reporting.ReportJobPipelineTests.Pipeline	(031 Q3)
 com.tcms.reporting.ReportJobPipelineTest.Reaping	reporting	ported	Tcms.IntegrationTests.Reporting.ReportJobPipelineTests.Reaping	(031 Q3)
 com.tcms.reporting.ReportJobPipelineTest.Isolation	reporting	ported	Tcms.IntegrationTests.Reporting.ReportJobPipelineTests.Isolation	(031 Q3)
-com.tcms.reporting.ReportRenderingTest	reporting	pending		
-com.tcms.reporting.ReportRenderingTest.Model	reporting	pending		
-com.tcms.reporting.ReportRenderingTest.Markdown	reporting	pending		
-com.tcms.reporting.ReportRenderingTest.Json	reporting	pending		
-com.tcms.reporting.ReportRenderingTest.Html	reporting	pending		
-com.tcms.reporting.ReportRenderingTest.Header	reporting	pending		
-com.tcms.reporting.ReportRenderingTest.Registries	reporting	pending		
-com.tcms.reporting.ReportRenderingTest.Parameters	reporting	pending		
+com.tcms.reporting.ReportRenderingTest	reporting	ported	Tcms.Reporting.UnitTests.ReportRenderingTests	(031 B6)
+com.tcms.reporting.ReportRenderingTest.Model	reporting	ported	Tcms.Reporting.UnitTests.ReportRenderingTests.Model	(031 B6)
+com.tcms.reporting.ReportRenderingTest.Markdown	reporting	ported	Tcms.Reporting.UnitTests.ReportRenderingTests.Markdown	(031 B6)
+com.tcms.reporting.ReportRenderingTest.Json	reporting	ported	Tcms.Reporting.UnitTests.ReportRenderingTests.Json	(031 B6)
+com.tcms.reporting.ReportRenderingTest.Html	reporting	ported	Tcms.Reporting.UnitTests.ReportRenderingTests.Html	(031 B6)
+com.tcms.reporting.ReportRenderingTest.Header	reporting	ported	Tcms.Reporting.UnitTests.ReportRenderingTests.Header	(031 B6)
+com.tcms.reporting.ReportRenderingTest.Registries	reporting	ported	Tcms.Reporting.UnitTests.ReportRenderingTests.Registries	(031 B6)
+com.tcms.reporting.ReportRenderingTest.Parameters	reporting	ported	Tcms.Reporting.UnitTests.ReportRenderingTests.Parameters	(031 B6)
 com.tcms.reporting.RunSummaryReportTest	reporting	ported	Tcms.IntegrationTests.Reporting.RunSummaryReportTests	(031 Q2)
 com.tcms.reporting.RunSummaryReportTest.Meaning	reporting	ported	Tcms.IntegrationTests.Reporting.RunSummaryReportTests.Meaning	(031 Q2)
 com.tcms.reporting.RunSummaryReportTest.Quarantine	reporting	ported	Tcms.IntegrationTests.Reporting.RunSummaryReportTests.Quarantine	(031 Q2)

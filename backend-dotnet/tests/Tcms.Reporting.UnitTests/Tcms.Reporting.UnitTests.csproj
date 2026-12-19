@@ -8,10 +8,15 @@
     <PackageReference Include="NSubstitute" />
     <PackageReference Include="NUnit" />
     <PackageReference Include="NUnit3TestAdapter" />
+    <PackageReference Include="YamlDotNet" />
     <PackageReference Include="coverlet.collector" PrivateAssets="all" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../../src/Tcms.Reporting/Tcms.Reporting.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The contract on disk: ReportCapabilitiesTests holds the server's askable formats to its `generate` enum. -->
+    <None Include="../../../docs/specs/openapi.yaml" Link="repo/docs/specs/openapi.yaml" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup>
     <Using Include="NUnit.Framework" />

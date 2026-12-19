@@ -13,7 +13,8 @@ public static class ReportingServiceCollectionExtensions
     /// <summary>
     /// Adds the Java <c>reporting</c> module: its three mappings on <c>TcmsDbContext</c>'s model, the fact-log and rollup
     /// services with their scheduled job and results handler, the three report computations, their registry and header, the
-    /// saved definitions, the delivery analytics, and the report job services, <c>Pending*</c> until plan 031 B7.
+    /// three renderers and their registry, the saved definitions, the delivery analytics, and the report job services,
+    /// <c>Pending*</c> until plan 031 B7.
     /// </summary>
     /// <param name="services">The host's services.</param>
     /// <param name="configuration">Read here for <c>Tcms:Reporting:Enabled</c> alone: off, neither the job nor the handler exists.</param>
@@ -43,6 +44,10 @@ public static class ReportingServiceCollectionExtensions
         services.TryAddScoped<ReportComputations>();
         services.TryAddScoped<ReportTypes>();
         services.TryAddScoped<ReportHeaders>();
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IReportRenderer, HtmlReportRenderer>());
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IReportRenderer, MarkdownReportRenderer>());
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IReportRenderer, JsonReportRenderer>());
+        services.TryAddSingleton<ReportRenderers>();
         services.TryAddScoped<ProjectScope>();
         services.TryAddScoped<ReportDefinitionService>();
         services.TryAddScoped<IDeliveryFacts, DeliveryFacts>();

@@ -8,15 +8,17 @@ through a queued report job. It saves report definitions and serves the three de
 time, cumulative flow). Every one of the 12 operations the module owns is ported, and none is left on the `501`
 stub.
 
-**Status:** B1, Q1–Q3 and B2–B5 landed (2026-12-19). `src/Tcms.Reporting` keeps the fact log and the two rollups (B2),
-computes all three report types behind the computation seam (B3, B4), and serves saved definitions and the three
-delivery analytics (B5): 6 of the 12 operations are ported, 62 of 310 still stubbed. Q1's six classes,
-`RollupAgreementTests`, Q2's six classes, `AnalyticsIsolationTests` and the `ReportEndpointTests` `Definitions` fixture
-pass on .NET; `ReportingReadsAndNeverWritesTests` holds. Next: B6, then every task one after another. Still stubbed: the
-report job services, with their 6 operations on `501` (`"B7"`). Built and unverified: the job has not run on its own
-timer, the dispatcher has not delivered to the handler, no committed test reaches `ReportHeaders.OfAsync` (B7's job is
-its first caller), no signal has been seen in the telemetry stack, and the .NET image was not rebuilt. 030's facts are
-applied (D9–D13). The Java backend at `1564e33d` and its tests are the specification. No task here edits it.
+**Status:** B1, Q1–Q3 and B2–B6 landed (2026-12-19). `src/Tcms.Reporting` keeps the fact log and the two rollups (B2),
+computes all three report types behind the computation seam (B3, B4), serves saved definitions and the three delivery
+analytics (B5), and renders a report document as HTML, Markdown and JSON behind `ReportRenderers` (B6): 6 of the 12
+operations are ported, 62 of 310 still stubbed. Q1's six classes, `RollupAgreementTests`, Q2's six classes,
+`AnalyticsIsolationTests` and the `ReportEndpointTests` `Definitions` fixture pass on .NET;
+`ReportingReadsAndNeverWritesTests` holds. Next: B7, then G1. Still stubbed: the report job services, with their 6
+operations on `501` (`"B7"`). Built and unverified: the job has not run on its own timer, the dispatcher has not
+delivered to the handler, no committed test reaches `ReportHeaders.OfAsync` and nothing in the host calls the renderers
+(B7's job is the first caller of both), no signal has been seen in the telemetry stack, and the .NET image was not
+rebuilt. 030's facts are applied (D9–D13). The Java backend at `1564e33d` and its tests are the specification. No task
+here edits it.
 
 **Mode:** EXISTING — the Java backend is the behaviour authority (025 §2).
 
@@ -415,6 +417,18 @@ and an ASP.NET `int?` answers it `400`. A value that is not a number is a `400` 
 container's. (3) Reading 1: the B5 prompt, "Commit". Reading 2, **chosen**: the queue commits, so B5 ran no `git commit`.
 (4) Reading 1: D6, the Java's verb-then-table check. Reading 2, **chosen**: the .NET scan also matches across line
 breaks, `TRUNCATE TABLE`, `ONLY` and `public.`, which is stricter over the same two tables.
+
+**D23 — Where B6 is built differently from its block (B6, 2026-12-19).** (1) Reading 1: §4, a `reporting.render` span;
+the Java's registry hands out a renderer and the runner calls it. Reading 2, **chosen**: the span is on
+`ReportRenderers.Render(format, document)`, the one door B7's runner calls, so it exists and is tested before the runner
+does. (2) Reading 1: task B6, the capabilities view is ported as its own record. Reading 2, **chosen**: the contract
+already generates `ReportCapabilities`, so `ReportCapabilitiesView` is only the static `Of` that fills it. (3) Reading 1:
+the Java refuses two renderers for one format at startup. Reading 2, **chosen**: `ReportRenderers` refuses them when it is
+first resolved, as D21(3) does for computations. (4) Reading 1: B3's `ReportModel` and `ReportHeader` kept the lists they
+were given. Reading 2, **chosen**: they copy them, as the Java's `List.copyOf` does and the ported `Model` test asks.
+(5) Reading 1: the Java's JSON bytes. Reading 2, **chosen**: the same values and member names, indented as
+`System.Text.Json` does it (`"a": 1`, where Jackson writes `"a" : 1`); D4 asks for nothing more. (6) Reading 1: the B6
+prompt, "Commit". Reading 2, **chosen**: the queue commits, so B6 ran no `git commit`.
 
 ## Open questions
 
@@ -821,6 +835,22 @@ B2–B6 touched, `uv run scripts/dotnet-port/check.py`. Do not run the unfiltere
   gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
   wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
 - **Not in B6:** storing, serving or queuing anything (B7).
+- **As built (2026-12-19):** in `src/Tcms.Reporting/`: `ReportFormat` (public; the Java's upper-case names, which are
+  the stored text), `ReportDocument` (public; `HeaderBlock()`), and internal `IReportRenderer` (`Format`, `ContentType`,
+  `FileExtension`, `Render`), `HtmlReportRenderer`, `MarkdownReportRenderer`, `JsonReportRenderer`, `ReportRenderers`
+  (`Supported`, `Supports`, `Find`, `Require`, and `Render(format, document)`, which opens span `reporting.render` with
+  `format` = `md`|`html`|`json`) and `ReportCapabilitiesView.Of(supported, types)`, which answers the contract's
+  `ReportCapabilities`. `AddTcmsReporting()` registers the three renderers and the registry as singletons.
+  `ReportModel` and `ReportHeader` now copy their lists. In `Tcms.Reporting.UnitTests`: `ReportRenderingTests` (the
+  seven nested classes), `ReportCapabilitiesTests` (reads `repo/docs/specs/openapi.yaml`, linked into the output, with
+  YamlDotNet) and `ReportRenderSpanTests`. 17 ledger rows → `ported`; 25 `reporting` rows are still `pending` (B7).
+  Differences: D23. Gate: `dotnet build` 0 warnings, format clean; `Reporting.UnitTests` 270/270; `ArchitectureTests`
+  70/70; the integration filter 209/209; `check.py` ok; also `Server.UnitTests` 66/66. Coverage over the `src/` files
+  B2–B6 touched: 98% lines, 90.6% branches (468 of 516), OpenCover; every B6 class is at 100% lines. Fourteen guarded
+  behaviours were broken one at a time and each turned at least one test red. A temporary test and a `javac` of the
+  Java renderers into a temporary directory, both deleted, rendered one hostile document on both sides: the Markdown
+  and HTML bytes are identical, and the JSON is equal in value with the same top-level order. **Unverified:**
+  `reporting.render` has not been seen in Tempo; no host code calls a renderer until B7; the .NET image was not rebuilt.
 
 ### B7 — Report jobs: request, worker, poll, model, download and capabilities
 
@@ -963,64 +993,9 @@ What runs together: nothing. Every task shares one solution and one build tree, 
 | B7 | `be` | `be-dotnet` | B6 | — | ~140k |
 | G1 | `be` | `be-dotnet` | B7 | — | ~115k |
 
-B1, Q1, Q2, Q3, B2, B3, B4 and B5 have landed (2026-12-19); every prompt below is live.
+B1, Q1, Q2, Q3, B2, B3, B4, B5 and B6 have landed (2026-12-19); every prompt below is live.
 
 ---
-
-### B6 — The renderers: HTML, Markdown and JSON (be-dotnet, be)
-
-````
-Depends on: B5
-Agent: be-dotnet · Stack: be
-
-You are `be-dotnet`. Task B6 of docs/plans/031-dotnet-port-reporting.md: the three report renderers and their
-registry, as pure code with their unit tests.
-
-Read, in this order:
-1. CLAUDE.md, then docs/agent-context/be-dotnet.md.
-2. The plan: §4 (B6's span), §5, D4, task B6, and "Close-out — every task".
-3. docs/specs/openapi.yaml: generateReport's format enum and the ReportCapabilities schema only.
-4. The Java, as you port each: backend/src/main/java/com/tcms/reporting/HtmlReportRenderer (read its header: why no
-   template engine, why CSS bars), MarkdownReportRenderer, JsonReportRenderer, ReportRenderers, ReportRenderer,
-   ReportFormat, ReportDocument, ReportCapabilitiesView; the unit tests ReportRenderingTest, ReportCapabilitiesTest.
-
-Deliverable: HtmlReportRenderer, MarkdownReportRenderer, JsonReportRenderer, IReportRenderer, ReportRenderers
-(refusing two renderers for one format), ReportFormat, ReportDocument and the capabilities view are ported.
-Tcms.Reporting.UnitTests ports ReportRenderingTest (its 7 nested classes) and ReportCapabilitiesTest, green. Span
-reporting.render (format).
-
-Build:
-- HTML: one Text function every string goes through, escaping exactly & < > " ' (HtmlReportRenderer.java:209-231);
-  a blank value renders —; the Java's inline CSS; charts as labelled div bars with the number beside each; media
-  type text/html; charset=utf-8.
-- Markdown: pipes escaped and newlines flattened in cells (MarkdownReportRenderer.java:127-133); a series becomes a
-  table.
-- JSON: System.Text.Json indented with \n line ends, the Java record member names.
-
-Traps:
-- B3 already ported ReportHeader (with Entries()) and DataFreshness, and gave ReportModel.Table its row-width refusal
-  and Section its Of/Text: use them, add none of them again. ReportDocument pairs a ReportHeader with a ReportModel.
-- Not HtmlEncoder.Default: it encodes non-ASCII and breaks "the value appears verbatim" (D4).
-- No <script>, <link>, <img> or absolute URL anywhere (HtmlIsSelfContained); \n line ends, invariant-culture numbers,
-  no clock: every time on the page comes from the document.
-- ReportCapabilitiesTests reads docs/specs/openapi.yaml linked into the unit test output (the RepositoryFiles way,
-  as 028 B8 linked report.json), never a copy.
-- The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the
-  gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
-  wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
-
-Gate (own tests): from backend-dotnet/, `dotnet build Tcms.slnx`, `dotnet format Tcms.slnx --verify-no-changes`,
-`dotnet test tests/Tcms.Reporting.UnitTests`, `dotnet test tests/Tcms.ArchitectureTests`, `dotnet test
-tests/Tcms.IntegrationTests --filter
-"(FullyQualifiedName~AnalyticsIsolation|(FullyQualifiedName~ReportEndpoint&FullyQualifiedName~Definitions.)|FullyQualifiedName~RunSummaryReport|FullyQualifiedName~CoverageMatrixReport|FullyQualifiedName~Aggregate|FullyQualifiedName~ExecutionFactRefresh|FullyQualifiedName~FailingRepeatedly|FullyQualifiedName~FlakeScore|FullyQualifiedName~PlanSnapshotRefresh|FullyQualifiedName~SuiteRunSummaryRefresh|FullyQualifiedName~SiblingProjectReads|FullyQualifiedName~RollupAgreement)&TestCategory!~Awaits"`
-(green), the coverage floor over the files B2–B6 touched, from the repo root `uv run scripts/dotnet-port/check.py`.
-Do not run the unfiltered suite.
-
-Not in B6: storing, serving or queuing anything (B7).
-
-Commit: `feat(dotnet): HTML, Markdown and JSON report renderers (031 B6)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### B7 — Report jobs: request, worker, poll, model, download and capabilities (be-dotnet, be)
 
@@ -1078,7 +1053,16 @@ Traps:
   ReportingServices.Build() (unit tests) already substitutes IProjectAccess and IPeopleDirectory and needs one for
   IReportStore and every other foundation port.
 - PDF, CSV and XLSX are a 400 at request time naming the renderer as not installed; capabilities lists what
-  ReportRenderers holds, not the enum (D4).
+  ReportRenderers holds, not the enum (D4). The sentences are ReportJobService.java's `refusalFor` and the two above
+  it; their list is ReportRenderers.Supported, which includes JSON, and Java accepts a JSON request (one artifact, both
+  job columns point at it). The requested format matches a ReportFormat name ignoring case (`parseFormat`); not
+  Enum.TryParse, which also accepts "1".
+- B6 ported the renderers (D23). Render through ReportRenderers.Render(format, document), which emits
+  reporting.render; do not call a renderer's Render directly. The document is new ReportDocument(header, model).
+  The stored key's extension is Require(format).FileExtension. A download takes ContentType and FileExtension from
+  Find(format), with the Java's fallbacks (ReportReadService.java:326-337) when it is null. ReportFormat.ToString()
+  is the stored text. Capabilities is ReportCapabilitiesView.Of(renderers.Supported, computations.Supported), already
+  the contract's ReportCapabilities.
 - IdempotencyKeyCapTests (028 D5) requires a MaxIdempotencyKey declaration in every src file that reads the header.
 - The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the
   gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
