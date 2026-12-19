@@ -16,8 +16,8 @@ Trust this as a lead, not evidence; `CLAUDE.md`, `docs/specs/openapi.yaml` and
   so `cli` typechecks against a stale `client` dist. The root script names client → cli → mcp.
 - `npm run lint --workspaces`, `npm run test:run --workspaces`,
   `npm run pack:release -- --version 0.0.0 --out /tmp/rel` (a CI gate).
-- Run all of it on `shanks` through `~/bin/tcms-remote` — standing directive. Targeted
-  `npx vitest run <file>` locally is for debugging only.
+- ~~Run all of it on `shanks` through `~/bin/tcms-remote` — standing directive. Targeted
+  `npx vitest run <file>` locally is for debugging only.~~ → superseded 2026-12-16: gates run locally.
 - Smoke by hand: `node cli/dist/main.js help`, `node cli/dist/main.js format <entity>`,
   `node mcp/dist/main.js --help`. `tcms format` is the one offline command.
 
@@ -153,7 +153,9 @@ Trust this as a lead, not evidence; `CLAUDE.md`, `docs/specs/openapi.yaml` and
   for exactly that reason.
 - Superseded prose is struck through and kept. A path named in a comment must exist —
   `client/src/test/citedFiles.test.ts` scans `packages/**`, `frontend/src/**`, `docs/specs/*.yaml`
-  and `backend/src/**`, so a stale citation in another stack reddens *this* job.
+  and `backend/{src,tests,tools}/**/*.cs` (033 S1; `.java` names resolve against
+  `docs/dotnet-port/java-inventory.tsv`), so a stale citation in another stack reddens *this* job.
+  The roots and `proseOf` are in `client/src/test/corpus.ts`, shared with `tierClaims.test.ts`.
 - `frontend/src/features/help/sections.tsx` is pinned by `guideCopies.test.ts` in **both** packages:
   its tool list, its command list and its `N tools` count. A registry change means editing it —
   measured in 012 T5, where it was one of three files outside `packages/*/src` that a registry
@@ -190,6 +192,7 @@ Trust this as a lead, not evidence; `CLAUDE.md`, `docs/specs/openapi.yaml` and
   double compared to the contract.
 
 ## Lane: the .NET port tools (`scripts/dotnet-port/`, plan 025 T1)
+~~Live.~~ → retired by 033 I1: the scripts are deleted and the TSVs are frozen in `docs/dotnet-port/`.
 - Python ≥ 3.12 via `uv run` (uv 0.13.16 here; system Python is 3.9). Pins live in each script's
   PEP 723 block: `tree-sitter==0.27.0`, `tree-sitter-java==0.23.5`, `pyyaml==6.0.5` (`#volatile`).
   `_java.py`'s block is the one `tests/conftest.py` reads; keep the five blocks identical.
@@ -197,7 +200,7 @@ Trust this as a lead, not evidence; `CLAUDE.md`, `docs/specs/openapi.yaml` and
   `uv run scripts/dotnet-port/check.py [--module a,b] [--strict]`. No Docker, no backend; ~3 s.
 - `uv run --with pytest` gives pytest only, so `conftest.py` `uv pip install --target`s the pins into
   `$TMPDIR/tcms-dotnet-port-deps-<hash>` and puts it on `sys.path`. Needs `uv` on PATH.
-- Outputs in `backend-dotnet/port/`: three generated TSVs (overwritten) and `ledger.tsv`
+- Outputs in `docs/dotnet-port/` (~~`backend-dotnet/port/`~~ → moved 2026-12-19, frozen): three generated TSVs (overwritten) and `ledger.tsv`
   (hand-kept; `inventory.py` only appends, byte-preserving). Columns and rules: `scripts/dotnet-port/README.md`.
 - Measured at T1 (`b3f89e4e` + T1): 2,972 types (main 2,108 · test 864); 310/310 operations map to
   exactly one Java method, 0 `java_only`; 292 queries; only **96** records match a schema by exact
@@ -206,6 +209,9 @@ Trust this as a lead, not evidence; `CLAUDE.md`, `docs/specs/openapi.yaml` and
   `bin/`/`obj/` skipped); a nested type is `Ns.Outer.Inner` or `Outer+Inner`.
 
 ## Session log
+- 2026-12-19 · delta (the Java tree deleted by 033 I1; `packages/*/src` adapters not re-read) · 033 S1:
+  the citation and tier-claim checks read the .NET tree. Arrived **red** (4 tests in the two checks);
+  left green (101 tests with `src/core`). Full `packages` suite not run.
 - 2026-12-16 · full (new lane) · 025 T1: `scripts/dotnet-port/` built — `_java.py`, `_contract.py`,
   `_tsv.py`, `inventory.py`, `check.py`, README, 28 tests (branch coverage 87–100% per file). Ran
   beside B1 in the same worktree; committed by the queue.

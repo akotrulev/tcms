@@ -11,7 +11,6 @@
     "product@skills-library": true,
     "engineering@skills-library": true,
     "design@skills-library": true,
-    "jdtls-lsp@claude-plugins-official": true,
     "csharp-lsp@claude-plugins-official": true
   },
   "extraKnownMarketplaces": {

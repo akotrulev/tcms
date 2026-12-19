@@ -5,8 +5,9 @@ where AI does most of the routine work and people see what was done, what is pen
 them. Small teams build on one light board, a release is tested and closed inside the product, and a
 project has a Manager and Members and nothing more.
 
-**Status:** **Building is paused until plan 033's G1 is green** (the .NET cutover; user, 2026-12-16): every
-feature here changes the backend, and building one in Java would mean porting it twice. **Every
+**Status:** **Resumed (033 G1, 2026-12-19).** ~~Building is paused until plan 033's G1 is green (the .NET
+cutover; user, 2026-12-16): every feature here changes the backend, and building one in Java would mean
+porting it twice.~~ → superseded 2026-12-19: the backend is .NET (033 D12). **Every
 feature is planned for the .NET backend** (D25): §3 and §5 were re-based on it on 2026-12-16, and so
 were the two plans already written. Specced and planned: F1 (plan 034), F2 (plan 035); neither built.
 None on hold. Next: F3. Revised 2026-12-16: Q1 and Q3 are answered (D20, D21), and the way the owner's
@@ -14,9 +15,9 @@ team tests a release today (a pack and a prompt per area, runbooks run by a test
 findings verified before they are logged) is written in as D22–D24, the widened F11 and the new F16 and
 F17. One question is left open, Q2, and it blocks no feature. Unverified: nothing in this plan is
 built; Anvil `0.1.0` was never installed from its registry with a read token and never run against a
-real model provider (D20); the .NET modules most features touch (`Tcms.Tracker`, `Tcms.Work`) are not
-ported yet (plan 030), so their folders in §3 are the Java packages' names, to be confirmed by the
-first feature session that reads them.
+real model provider (D20). ~~The .NET modules most features touch (`Tcms.Tracker`, `Tcms.Work`) are not ported
+yet (plan 030), so their folders in §3 are the Java packages' names~~ → superseded 2026-12-19: both are
+in `backend/src/`; the first feature session that reads them confirms §3's folders.
 
 **Mode:** EXISTING — code at `3fca2051` with plans 003–023 all filed in `docs/plans/implemented/`, and
 no system plan in `docs/plans/`.

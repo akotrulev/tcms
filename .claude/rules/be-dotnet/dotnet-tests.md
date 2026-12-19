@@ -2,8 +2,8 @@
 paths:
   - "**/*.UnitTests/**/*.cs"
   - "**/*.{Application,Domain,Infrastructure}.Tests/**/*.cs"
-  - "backend-dotnet/tests/Tcms.ArchitectureTests/**/*.cs"
-  - "backend-dotnet/tests/Tcms.ContractGen.Tests/**/*.cs"
+  - "backend/tests/Tcms.ArchitectureTests/**/*.cs"
+  - "backend/tests/Tcms.ContractGen.Tests/**/*.cs"
 ---
 
 <!-- be-dotnet rules v3 (2026-12-10): unit tests. Installed by /be-dotnet:rules; edit the paths above to this project's unit-test projects (integration and E2E suites belong to qa-dotnet). -->

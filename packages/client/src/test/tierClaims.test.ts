@@ -35,7 +35,7 @@
  *
  * Three forms, and the narrowness is the design. A rule over every sentence that mentions a role and
  * a key would need an ignore list bigger than the finding, which is the shape that gets a check
- * silenced rather than fixed ({@link JAVADOC_TEST_CLASS}'s argument one file over, verbatim).
+ * silenced rather than fixed (`XML_TEST_CLASS`'s argument one file over, verbatim).
  *
  * 1. **{@link TIER_PHRASE}** — `Lead-only`, `Lead and up`, `leads and above`. A tier line, and the
  *    thing it says about every key in the sentence is that the contributor below it does not hold
@@ -309,8 +309,25 @@ describe('a tier claim in this repository\'s prose', () => {
         (total, path) => total + liveSentences(readFileSync(join(REPO, path), 'utf8')).length,
         0,
       );
-      expect(sentences, `${entry.root} contributed no sentences`).toBeGreaterThan(100);
+      // `backend/tools` is two small programs, so the floor that fits every other root would fail a
+      // complete read of it.
+      expect(sentences, `${entry.root} contributed no sentences`)
+        .toBeGreaterThan(entry.root === 'backend/tools' ? 10 : 100);
     }
+  });
+
+  it('reads a C# comment as prose and a C# literal as code', () => {
+    // A comment opened inside a literal would read the code after it as a claim, and a clean corpus
+    // looks the same either way.
+    const source = [
+      'var glob = "/*";',
+      'var raw = """a // b""";',
+      String.raw`var verbatim = @"c:\ /* ""d"" ";`,
+      `var quote = '"'; // kept`,
+      'Assert(1); /* kept too */',
+    ].join('\n');
+
+    expect(proseOf('a.cs', source).replace(/\s+/g, ' ').trim()).toBe('// kept /* kept too */');
   });
 
   it('reads the catalogue from the document that decides it', () => {

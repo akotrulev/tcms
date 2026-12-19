@@ -3,40 +3,53 @@
 **Baseline commit:** `8f50f6a5` · **Created:** 2026-08-28 · Working tree dirty (docs only).
 Re-verify every cited file before quoting it in a plan; this file is a map, not evidence.
 
+**2026-12-19 (033 DOC1):** the backend is .NET and the Java is deleted. The version lane, the gate
+commands, the layout, the conventions and the migration numbering below are current; the seam table is
+history (see its heading).
+
 ## Version lane
 
 | | |
 |---|---|
-| Backend | Java 21 · Spring Boot 3.5.6 · Gradle · Spring Modulith · `-Werror` |
-| DB | Postgres 17 · Flyway owns all DDL · `hibernate.ddl-auto: validate` · `baseline-on-migrate: false` |
-| Frontend | Vite 8 · React 19 · TS strict · MUI v9 · React Router 7 · TanStack Query · **no Next.js/RSC** |
+| Backend | .NET 10 · ASP.NET Core minimal APIs · EF Core 10 · one class library per module · warnings are errors |
+| DB | Postgres 17 · DbUp owns all DDL (`Tcms.Server migrate`, as `tcms_owner`) · `SchemaModelTests` checks the EF model |
+| Frontend | Vite 8 · React 19 · TS strict · Tailwind v4 + shadcn/ui · React Router 7 · TanStack Query · **no Next.js/RSC** |
 | Packages | Node workspace: `@tcms/client` → `@tcms/cli` → `@tcms/mcp`, built in that order |
-| Auth | Keycloak / OIDC; `api_token` digests (`V36`); external identity `V53`/`V57`/`V58` |
-| Tests | Testcontainers, real Postgres. **No H2 lane** (RLS, ltree, citext). No WireMock/MockWebServer. |
+| Auth | Keycloak / OIDC; `api_token` digests; external identity |
+| Tests | NUnit; Testcontainers, real Postgres, no in-memory lane (RLS, ltree, citext) |
 
-## Build, run & test — gates run on `shanks`, never locally
+- ~~Java 21 · Spring Boot 3.5.6 · Gradle · Spring Modulith · Flyway · `ddl-auto: validate` · MUI v9~~ →
+  superseded 2026-12-19.
 
-`~/bin/tcms-remote sync` · `… backend ./gradlew build` · `… frontend npm run test:run` ·
-`… packages npm run build`. Read `docs/specs/shanks-runner-details.md` first (the fd-limit
-false-red). CI on push = backend **compile only**, frontend **smoke only**; the backend suite gates
-nothing before master (`gh workflow run tests.yml`).
+## Build, run & test — gates run locally
+
+From `backend/`: `dotnet build Tcms.slnx`, `dotnet test tests/<Project>` (one project per command; only
+`Tcms.IntegrationTests` needs Docker). Also `npm run test:run` in `frontend/` and `npm run build` in
+`packages/`. CI on push = backend build, format check and Docker-free tests, frontend **smoke only**;
+`Tcms.IntegrationTests` gates nothing before master (`gh workflow run tests.yml`).
+
+- ~~Gates run on `shanks` through `~/bin/tcms-remote`, never locally~~ → superseded 2026-12-16.
+- ~~`./gradlew build`; CI on push = backend compile only~~ → superseded 2026-12-19.
 
 ## Layout
 
-- Modules are Java packages under `com.tcms`: `api · tenancy · identity · project · storage`
-  (foundation) + `repository · execution · documentation · reporting · work · integration · auth ·
-  provisioning`.
-- `ArchitectureRules.FOUNDATION_MODULES` javadoc states the bar a **sixth** must clear. A proposal
-  that needs no sixth entry owes no paragraph.
-- Cross-module crossing is `tenancy.OutboxHandler` + a `CompanyScopedEvent`. Implemented today in
-  `reporting/FactRefreshOnResultsChanged`, `repository/HealthRecomputeOnResultsChanged`,
-  `repository/HealthRecomputeOnLinksChanged`.
-- Each module's `package-info.java` declares `@ApplicationModule(allowedDependencies = …)` **and
-  argues it**. `integration` = `{api, tenancy, project}` and says `execution`/`work` "never may be".
+- `backend/src/`, one project per module: `Tcms.Http · Tenancy · Identity · Project · Storage`
+  (foundation) + `Auth · Billing · Crm · Documentation · Execution · Integration · Provisioning ·
+  Reporting · Repository · Staffing · Time · Tracker · Work`; `Tcms.Server` is the composition root.
+- A module references only the five foundation projects. `ModuleRules` in `Tcms.ArchitectureTests`
+  declares each module's row; a sixth foundation entry needs a paragraph in a plan.
+- Cross-module crossing is the outbox (`IOutbox`, `services.AddOutboxHandler<…>`), or an interface in a
+  foundation module (`Tcms.Project`'s `I…Directory` ports).
 - Frontend: `src/features/<area>/`, `src/api/queries/` (one `keys.ts`), `lib/labels.ts`,
   `lib/describeError.ts`, `DataRegion`, `components/ErrorBoundaries.tsx`.
+- ~~Java packages under `com.tcms` with `package-info.java` `@ApplicationModule` declarations;
+  crossing by `tenancy.OutboxHandler` + `CompanyScopedEvent`~~ → superseded 2026-12-19.
 
 ## Seams to reuse
+
+~~The paths below are where to look~~ → superseded 2026-12-19: every `.java` path in this table is
+deleted. The design constraint in a row may still hold; find the .NET type in
+`docs/dotnet-port/ledger.tsv` (`dotnet_type`) and read it before quoting.
 
 | Seam | Where |
 |---|---|
@@ -60,19 +73,29 @@ nothing before master (`gh workflow run tests.yml`).
 
 ## Conventions observed (project narrows the library defaults)
 
-- Repository **interfaces** must carry `@Transactional(readOnly = true)` or RLS returns zero rows,
-  silently. `RepositoryTransactionTest` enforces.
-- `company_id NOT NULL` leads every index — ERD §0.1, `SchemaConventionTest`.
-- `openapi.yaml` is the contract; **two** generated copies (`frontend/src/api/schema.d.ts`,
-  `packages/client/src/schema.ts`), regenerated in the same commit. Add `required` on every schema
-  including inline nested objects.
-- Spring required property = `${VAR}` **with no colon**. `ConfigConventionTest` reads the text.
+- A `TcmsDbContext` query from a scope with no company throws `CompanyContextMissingException`.
+  ~~Repository interfaces must carry `@Transactional(readOnly = true)` or RLS returns zero rows~~ →
+  superseded 2026-12-19.
+- `company_id NOT NULL` leads every index — ERD §0.1, `SchemaConventionTests`.
+- `openapi.yaml` is the contract; **three** generated copies (`frontend/src/api/schema.d.ts`,
+  `packages/client/src/schema.ts`, `backend/src/Tcms.Http/Contract/ContractModels.g.cs`), regenerated
+  in the same commit. Add `required` on every schema including inline nested objects.
+- A required setting has no committed default; the host refuses to start without it
+  (`ConfigConventionTests`). ~~Spring required property = `${VAR}` with no colon~~ → superseded
+  2026-12-19.
 - Superseded decisions are struck through and kept, never deleted.
 - Applied migrations are immutable — argue in the new one.
 - Work is **sequential**; one subagent at a time. Work on the current branch, do not create one.
 - Plans live in `docs/plans/<NNN>-<initiative>.md` — **flat files**, house format set by `003`.
 
 ## Plan artifacts
+
+**2026-12-19:** `NNN` high-water mark `035`; finished plans are in `docs/plans/implemented/`.
+**Migrations: `V1`–`V15` on disk in `backend/db/migrations/`, next `V16`**; DbUp runs a late, lower
+number without complaint. `ls` before claiming one.
+
+~~The table, the Flyway numbering and the slice order below describe 2026-08-28~~ → superseded: kept as
+the record.
 
 | File | State |
 |---|---|

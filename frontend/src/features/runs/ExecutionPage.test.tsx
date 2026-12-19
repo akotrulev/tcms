@@ -36,9 +36,9 @@ const STATUSES: CaseStatus[] = [
 ]
 
 /*
-  Prefix `2c` — pre-assigned to this area and grepped across backend/src, frontend/src and
-  packages before minting. Three executions, so `j` and `k` both have somewhere to go and the
-  middle one is neither end of the queue.
+  Prefix `2c` — pre-assigned to this area and grepped across the backend's sources and tests,
+  frontend/src and packages before minting. Three executions, so `j` and `k` both have somewhere to
+  go and the middle one is neither end of the queue.
 */
 const EX_1 = '2c000000-0000-4000-8000-000000000001'
 const EX_2 = '2c000000-0000-4000-8000-000000000002'

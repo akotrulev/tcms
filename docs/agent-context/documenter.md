@@ -1,0 +1,27 @@
+<!-- orientation-cache v1 -->
+# documenter — orientation cache
+
+**Last verified:** 2026-12-19 (033 DOC1) · **Baseline commit:** `8ac458a4` (033 G1; DOC1's work committed on top by the queue)
+
+Trust this as a lead, not evidence; `CLAUDE.md` outranks it.
+
+## Stack
+- `backend/` .NET 10 (ASP.NET Core minimal APIs, EF Core 10, DbUp, one project per module), `frontend/` React 19,
+  `packages/` `@tcms/client` · `cli` · `mcp`. Postgres 17 with forced RLS. The Java is deleted (033 I1).
+- Routing and composition: `backend/src/Tcms.Server/TcmsApp.cs`; verbs: `Program.cs`; contract: `docs/specs/openapi.yaml`.
+
+## Knowledge base
+- `docs/business-model/INDEX.md`: 6 areas, reverse-engineered before the .NET port. Not re-checked by DOC1; 033 DOC2
+  re-traces where a 026–033 decision changed behaviour. Area map and coverage ledger: see the KB, none recorded here.
+
+## Documents that describe the backend (033 DOC1)
+- `CLAUDE.md`, `README.md`, `docs/specs/tenancy-invariants.md`, `parallel-work-rules.md`, `docs/agent-context/*.md`.
+- Left to DOC2: `docs/features.md`, `deploy/README.md`, `docs/business-model/`, the delivery note.
+- `doc-lint.py` lints guides and delivery notes only: over these documents it has nothing to check.
+
+## Public copy
+- `scripts/publish-public/public.patch` rewrites `CLAUDE.md`'s CI section and drops its `shanks` lines. An edit there
+  needs the patch re-anchored; check with `publish.sh --out` from a scratch clone whose `master` holds the change.
+
+## Session log
+- 2026-12-19 · 033 DOC1 · documents moved to the .NET backend; no guide written; no screenshots (no screen).

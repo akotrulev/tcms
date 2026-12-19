@@ -30,9 +30,10 @@ import { lifecycleVar, severityVar, statusVar } from '../../lib/statusColors';
  * overview.
  *
  * **The file keeps its name deliberately.** `citedFiles.test.ts` fails on a path named in a comment
- * that is not on disk, and `DashboardPage.tsx` is cited from `lib/statusColors.ts`, from
- * `HealthTileOrderTest.java` in the backend suite, and from the analytics render's own caption. A
- * rename would be a five-file change that says nothing new.
+ * that is not on disk, and `DashboardPage.tsx` is cited from `lib/statusColors.ts`,
+ * ~~from `HealthTileOrderTest.java` in the backend suite,~~ → **superseded**: its .NET port,
+ * `HealthTileOrderTests.cs`, does not name this file, and from the analytics render's own caption. A
+ * rename would be a change across several files that says nothing new.
  *
  * The design rule that makes these regions useful rather than decorative: **every tile is a link
  * that emits a filter predicate**, and predicates compose. A tile is not a number to look at, it is

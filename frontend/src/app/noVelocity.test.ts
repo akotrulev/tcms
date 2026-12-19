@@ -17,11 +17,14 @@ import { describe, expect, it } from 'vitest';
  *
  * "No velocity chart exists anywhere" is a property of the whole tree, and no screen can assert it
  * about itself. It is split across two files because each corpus has to be watched by the job that
- * can watch it cheaply (020 D-h): `NoVelocityAnywhereTest` covers `backend/src/main` and
- * `openapi.yaml`, both already declared inputs of the backend `:test` task, and `build.gradle.kts`'
- * own paragraph argues against declaring the SPA's source tree there — *"another stack's whole
- * source tree … would re-run every backend test on every unrelated component edit"*. This file
- * covers the two trees that argument leaves out, from the job that already owns them.
+ * can watch it cheaply (020 D-h): `NoVelocityAnywhereTests.cs` in `Tcms.ArchitectureTests` covers
+ * `backend/src` and `openapi.yaml`, and this file covers the SPA's and the shared packages' sources,
+ * from the suite that already owns them.
+ *
+ * ~~The backend half stops there because its two corpora are declared inputs of the backend `:test`
+ * task, and the Gradle build file argues against declaring the SPA's source tree there — it would
+ * re-run every backend test on every unrelated component edit.~~ → **superseded** by the .NET
+ * backend: `dotnet test` declares no inputs, so the split now rests on which stack owns which tree.
  *
  * ## Prose is not a violation — and in this tree, prose includes STRINGS
  *
@@ -61,7 +64,7 @@ import { describe, expect, it } from 'vitest';
  *
  * **The gap all this leaves, stated rather than discovered:** a `fetch('/analytics/velocity')` is a
  * string and would survive. It is covered from the other side — the contract half of
- * `NoVelocityAnywhereTest` fails on such a path in `openapi.yaml`, and an endpoint that is not in
+ * `NoVelocityAnywhereTests.cs` fails on such a path in `openapi.yaml`, and an endpoint that is not in
  * the contract is one no generated client can reach.
  */
 

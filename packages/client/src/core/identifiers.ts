@@ -15,11 +15,11 @@
  *
  * ## Why they are written down here at all
  *
- * `DisplayKeys.java` states the opposite rule for the server — *"the prefix comes from the row,
- * not from Java"* — because there the row is the definition and a constant beside it would be a
- * second one. Here the row is on the other side of the network and is not exposed by any
- * endpoint, so the choice is not "constant or definition" but "constant or nothing". The
- * constant's job is narrow and its failure is safe: deciding whether a string the user typed
+ * `DisplayKeys.cs` applies the opposite rule for the server — the prefix is read back from the
+ * `key_sequence` row it updates, never from code — because there the row is the definition and a
+ * constant beside it would be a second one. Here the row is on the other side of the network and is
+ * not exposed by any endpoint, so the choice is not "constant or definition" but "constant or
+ * nothing". The constant's job is narrow and its failure is safe: deciding whether a string the user typed
  * *looks* like a key, in order to know which lookup to make. A wrong guess costs a lookup that
  * finds nothing, never a wrong row — the server is what resolves the key, and `V5`'s comment
  * records that prefixes are not per-company configurable, which is what makes the guess sound.

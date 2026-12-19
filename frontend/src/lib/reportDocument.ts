@@ -9,7 +9,8 @@
  * five formats' bytes — Markdown, HTML, and this JSON among them. A schema on that response would
  * be a claim about four things it is not. So the contract carries the shape in **prose**, on
  * `ReportJob.modelUrl` (*"`{ header, report }`… `report` is `{ title, metadata, sections }`"*), and
- * the authority for the field names is `backend/…/reporting/ReportDocument.java` + `ReportModel`.
+ * the authority for the field names is `backend/src/Tcms.Reporting/ReportDocument.cs` +
+ * `ReportModel.cs`.
  *
  * ## So it is PARSED, not cast — and a parse failure is a FAILURE, never an emptiness
  *
@@ -19,10 +20,10 @@
  * a worse blast radius, because here the shape is not even under the compiler's eye.
  *
  * What makes this worth guarding rather than trusting is the artifact's lifetime.
- * `JsonReportRenderer` refuses to share the web layer's `ObjectMapper` for exactly this reason: the
- * artifact is *"a file that outlives the deployment that wrote it, that a screen will parse months
- * later"*. So this screen will one day be handed a document written by an older release. Two
- * behaviours follow, and they point in opposite directions on purpose:
+ * `JsonReportRenderer` keeps serializer options of its own, apart from the API's, for exactly this
+ * reason: *"a stored artifact outlives the deployment that wrote it, and a change to the wire must
+ * not change its shape"*. So this screen will one day be handed a document written by an older
+ * release. Two behaviours follow, and they point in opposite directions on purpose:
  *
  *   - **Unknown fields are dropped, not refused.** Zod strips them by default and that is kept: a
  *     *newer* deployment's artifact — a header field R6 adds, a section property R7 adds — must

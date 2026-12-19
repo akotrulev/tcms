@@ -1,8 +1,8 @@
 ---
 paths:
   - "**/*.{Api,WebApi,Application,Domain,Infrastructure,Persistence,Data,Worker}/**/*.cs"
-  - "backend-dotnet/src/**/*.cs"
-  - "backend-dotnet/tools/**/*.cs"
+  - "backend/src/**/*.cs"
+  - "backend/tools/**/*.cs"
 ---
 
 <!-- be-dotnet rules v2 (2026-12-10): core. Installed by /be-dotnet:rules; edit the paths above to where this project keeps its backend code, re-run to compare with the plugin's copy. -->
