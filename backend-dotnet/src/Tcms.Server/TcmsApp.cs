@@ -37,6 +37,16 @@ using Tcms.Repository.Suites;
 using Tcms.Storage;
 using Tcms.Tenancy;
 using Tcms.Tenancy.Persistence;
+using Tcms.Tracker;
+using Tcms.Tracker.Agent;
+using Tcms.Tracker.Boards;
+using Tcms.Tracker.Comments;
+using Tcms.Tracker.DocLinks;
+using Tcms.Tracker.Imports;
+using Tcms.Tracker.Issues;
+using Tcms.Tracker.Releases;
+using Tcms.Tracker.Workflow;
+using Tcms.Work;
 
 namespace Tcms.Server;
 
@@ -68,6 +78,8 @@ public static class TcmsApp
         builder.Services.AddTcmsExecution();
         builder.Services.AddTcmsDocumentation();
         builder.Services.AddTcmsIntegration(builder.Configuration);
+        builder.Services.AddTcmsTracker();
+        builder.Services.AddTcmsWork();
         builder.Services.AddTcmsProvisioning();
         builder.Services.AddHealthChecks().AddCheck<DatabaseHealthCheck>(DatabaseHealthCheck.Name);
         builder.Services.Configure<RouteHandlerOptions>(options => options.ThrowOnBadRequest = true);
@@ -132,6 +144,25 @@ public static class TcmsApp
             .MapTrackerIdentityEndpoints()
             .MapTrackerIssueEndpoints()
             .MapNotificationChannelEndpoints()
+            .MapIssueEndpoints()
+            .MapIssueSearchEndpoints()
+            .MapWorkflowEndpoints()
+            .MapTransitionEndpoints()
+            .MapCommentEndpoints()
+            .MapWatcherEndpoints()
+            .MapDocLinkEndpoints()
+            .MapAgentContextEndpoints()
+            .MapBoardConfigEndpoints()
+            .MapLabelEndpoints()
+            .MapBoardCardEndpoints()
+            .MapBacklogEndpoints()
+            .MapRankEndpoints()
+            .MapReleaseEndpoints()
+            .MapReadinessEndpoints()
+            .MapVerificationEndpoints()
+            .MapImportEndpoints()
+            .MapBoardEndpoints()
+            .MapAnnotationEndpoints()
             .MapContractStubs(await ContractDocument.LoadEmbeddedAsync(cancellationToken));
         return app;
     }

@@ -32,6 +32,17 @@ public sealed class ServedJson(string body)
             .Distinct()
             .ToList());
 
+    /// <summary>The property names every object of the root array carries.</summary>
+    public IReadOnlyList<string> CommonItemNames() =>
+        Read(root => root.EnumerateArray()
+            .Select(item => item.EnumerateObject().Select(property => property.Name))
+            .Aggregate((common, names) => common.Intersect(names))
+            .ToList());
+
+    /// <summary>The string at <paramref name="member"/>.<paramref name="inner"/> on each object of the root array, as served.</summary>
+    public IReadOnlyList<string> ItemTexts(string member, string inner) =>
+        Read(root => root.EnumerateArray().Select(item => item.GetProperty(member).GetProperty(inner).GetString()!).ToList());
+
     /// <summary>Every property name on any object inside the <paramref name="member"/> array of any object of the root array.</summary>
     public IReadOnlyList<string> NestedItemNames(string member) =>
         Read(root => root.EnumerateArray()

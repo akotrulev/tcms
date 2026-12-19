@@ -1,0 +1,245 @@
+using Microsoft.EntityFrameworkCore;
+using Tcms.Http.Contract;
+using Tcms.Project;
+using Tcms.Tenancy;
+using Tcms.Tenancy.Persistence;
+using IssueRow = Tcms.Tracker.Persistence.Issue;
+using IssueStatusRow = Tcms.Tracker.Persistence.IssueStatus;
+using IssueTransitionRow = Tcms.Tracker.Persistence.IssueTransition;
+using IssueView = Tcms.Http.Contract.Issue;
+using IssueWatcherRow = Tcms.Tracker.Persistence.IssueWatcher;
+using ProjectEntity = Tcms.Project.Persistence.Project;
+using ReleaseRow = Tcms.Tracker.Persistence.Release;
+
+namespace Tcms.Tracker.Issues;
+
+/// <summary>
+/// The one assembly of an issue on the wire — the Java <c>IssueService.viewOf</c> and <c>summaries</c>, and
+/// <c>WatcherService.watchersOf</c>. Ungated: the caller has passed the project gate.
+/// </summary>
+internal sealed class IssueViews(TcmsDbContext db, IPeopleDirectory people, ICompanyContext companyContext, TimeProvider time)
+{
+    private Guid CompanyId => companyContext.CompanyId ?? throw new CompanyContextMissingException();
+
+    private DateOnly Today => DateOnly.FromDateTime(time.GetUtcNow().UtcDateTime);
+
+    /// <summary>One issue with its children, watchers and the moves this caller may make.</summary>
+    public async Task<IssueView> ViewOfAsync(Guid userId, IssueRow issue, ProjectEntity project, CancellationToken cancellationToken)
+    {
+        var catalogue = await IssueCatalogue.LoadAsync(db, [project.Id], cancellationToken);
+        var type = catalogue.Types[issue.TypeId];
+        var status = catalogue.Statuses[issue.StatusId];
+        var children = await db.LiveIssues().AsNoTracking()
+            .Where(child => child.ParentId == issue.Id)
+            .OrderBy(child => child.KeySeq)
+            .ToListAsync(cancellationToken);
+        var ancestors = await AncestorsOfAsync([issue], catalogue, cancellationToken);
+        var parent = issue.ParentId is { } parentId ? ancestors.GetValueOrDefault(parentId) : null;
+        var epic = EpicOf(parent, ancestors, catalogue);
+
+        var everyone = await PeopleAsync(
+            children.Select(child => child.AssigneeId).Append(issue.AssigneeId).Append(issue.ReporterId), cancellationToken);
+        var releases = await ReleasesAsync(children.Append(issue), cancellationToken);
+        var today = Today;
+        var completion = IssueCatalogue.LevelOf(type) == IssueLevel.EPIC
+            ? Completion.Of(children
+                .Select(child => new CountedIssue(
+                    catalogue.Types[child.TypeId].CountsTowardCompletion,
+                    IssueCatalogue.KindOf(catalogue.Statuses[child.StatusId]),
+                    (double?)child.EstimateHours))
+                .ToList())
+            : null;
+
+        return new IssueView(
+            acceptanceCriteria: CriteriaColumn.Parse(issue.AcceptanceCriteria),
+            agentEligible: issue.AgentEligible,
+            allowedTransitions: await AllowedTransitionsAsync(userId, issue, catalogue, cancellationToken),
+            assignee: Person(everyone, issue.AssigneeId),
+            blockedFromStatus: BlockedOrigin(issue, catalogue) is { } origin ? IssueCatalogue.Ref(origin) : null,
+            children: children.Select(child => Summary(child, project, catalogue, everyone, releases, issue, epic, today)).ToList(),
+            completion: completion,
+            createdAt: Instant.Of(issue.CreatedAt),
+            description: issue.Description,
+            doneAt: Instant.Of(issue.DoneAt),
+            dueDate: Instant.Day(issue.DueDate),
+            epicKey: epic?.IssueKey,
+            epicTitle: epic?.Title,
+            estimateHours: (double?)issue.EstimateHours,
+            key: issue.IssueKey,
+            overdue: Overdue(issue, status, today),
+            parentKey: parent?.IssueKey,
+            parentTitle: parent?.Title,
+            priority: Enum.Parse<Priority>(issue.Priority),
+            projectId: project.Id,
+            projectKey: project.Key,
+            prUrl: issue.PrUrl,
+            release: Release(releases, issue.ReleaseId),
+            reporter: Person(everyone, issue.ReporterId),
+            seq: issue.KeySeq,
+            startDate: Instant.Day(issue.StartDate),
+            status: IssueCatalogue.Ref(status),
+            statusEnteredAt: Instant.Of(issue.StatusEnteredAt),
+            targetDate: Instant.Day(issue.TargetDate),
+            title: issue.Title,
+            type: IssueCatalogue.Ref(type),
+            updatedAt: Instant.Of(issue.UpdatedAt),
+            watchers: await WatchersOfAsync(issue.Id, cancellationToken));
+    }
+
+    /// <summary>Rows of one project as the work table renders them, in the order given.</summary>
+    public async Task<IReadOnlyList<IssueSummary>> SummariesAsync(
+        IReadOnlyList<IssueRow> issues, ProjectEntity project, IssueCatalogue catalogue, CancellationToken cancellationToken)
+    {
+        var ancestors = await AncestorsOfAsync(issues, catalogue, cancellationToken);
+        var everyone = await PeopleAsync(issues.Select(issue => issue.AssigneeId), cancellationToken);
+        var releases = await ReleasesAsync(issues, cancellationToken);
+        var today = Today;
+        return issues
+            .Select(issue =>
+            {
+                var parent = issue.ParentId is { } parentId ? ancestors.GetValueOrDefault(parentId) : null;
+                return Summary(
+                    issue, project, catalogue, everyone, releases, parent, EpicOf(parent, ancestors, catalogue), today);
+            })
+            .ToList();
+    }
+
+    /// <summary>The people following one issue, in the order they started.</summary>
+    public async Task<IReadOnlyList<UserRef>> WatchersOfAsync(Guid issueId, CancellationToken cancellationToken)
+    {
+        var following = await db.Set<IssueWatcherRow>()
+            .Where(watcher => watcher.IssueId == issueId)
+            .OrderBy(watcher => watcher.CreatedAt).ThenBy(watcher => watcher.UserId)
+            .Select(watcher => watcher.UserId)
+            .ToListAsync(cancellationToken);
+        var everyone = await PeopleAsync(following.Select(userId => (Guid?)userId), cancellationToken);
+        return following.Where(everyone.ContainsKey).Select(userId => everyone[userId]).ToList();
+    }
+
+    private async Task<IReadOnlyList<IssueStatusRef>> AllowedTransitionsAsync(
+        Guid userId, IssueRow issue, IssueCatalogue catalogue, CancellationToken cancellationToken)
+    {
+        var withholdDone = CloseGuard.Binds(await db.ReviewSettingsAsync(issue.ProjectId, cancellationToken), issue, userId);
+        var targets = await db.Set<IssueTransitionRow>()
+            .Where(move => move.FromStatusId == issue.StatusId)
+            .Select(move => move.ToStatusId)
+            .ToListAsync(cancellationToken);
+        return MovesOffered(issue, targets, catalogue, withholdDone);
+    }
+
+    /// <summary>
+    /// The workflow's moves from where the issue stands, plus a blocked issue's remembered origin (021 D-c), less the
+    /// <c>DONE</c> targets the close guard withholds. A card and the issue's own page offer this one answer.
+    /// </summary>
+    /// <param name="targets">The workflow's moves from the issue's status.</param>
+    internal static IReadOnlyList<IssueStatusRef> MovesOffered(
+        IssueRow issue, IEnumerable<Guid> targets, IssueCatalogue catalogue, bool withholdDone) =>
+        targets
+            .Select(target => catalogue.Statuses.GetValueOrDefault(target))
+            .Append(BlockedOrigin(issue, catalogue))
+            .OfType<IssueStatusRow>()
+            .Where(status => !withholdDone || IssueCatalogue.KindOf(status) != IssueStatusKind.DONE)
+            .DistinctBy(status => status.Id)
+            .OrderBy(status => status.Position).ThenBy(status => status.Id)
+            .Select(IssueCatalogue.Ref)
+            .ToList();
+
+    /// <summary>Where a blocked issue came from, read only while it is in the blocking status.</summary>
+    internal static IssueStatusRow? BlockedOrigin(IssueRow issue, IssueCatalogue catalogue) =>
+        catalogue.Statuses.GetValueOrDefault(issue.StatusId) is { Blocking: true } && issue.BlockedFromStatusId is { } origin
+            ? catalogue.Statuses.GetValueOrDefault(origin)
+            : null;
+
+    private static IssueSummary Summary(
+        IssueRow issue,
+        ProjectEntity project,
+        IssueCatalogue catalogue,
+        IReadOnlyDictionary<Guid, UserRef> everyone,
+        IReadOnlyDictionary<Guid, ReleaseRef> releases,
+        IssueRow? parent,
+        IssueRow? epic,
+        DateOnly today)
+    {
+        var status = catalogue.Statuses[issue.StatusId];
+        return new IssueSummary(
+            agentEligible: issue.AgentEligible,
+            assignee: Person(everyone, issue.AssigneeId),
+            dueDate: Instant.Day(issue.DueDate),
+            epicKey: epic?.IssueKey,
+            epicTitle: epic?.Title,
+            estimateHours: (double?)issue.EstimateHours,
+            key: issue.IssueKey,
+            overdue: Overdue(issue, status, today),
+            parentKey: parent?.IssueKey,
+            projectId: project.Id,
+            projectKey: project.Key,
+            release: Release(releases, issue.ReleaseId),
+            status: IssueCatalogue.Ref(status),
+            title: issue.Title,
+            type: IssueCatalogue.Ref(catalogue.Types[issue.TypeId]));
+    }
+
+    /// <summary>Server-side, on the server's day: a finished issue is never overdue.</summary>
+    internal static bool Overdue(IssueRow issue, IssueStatusRow status, DateOnly today) =>
+        issue.DueDate < today && IssueCatalogue.KindOf(status) != IssueStatusKind.DONE;
+
+    /// <summary>The issues' parents, and the parents of those that are not epics, in two reads. Deleted rows included.</summary>
+    private async Task<IReadOnlyDictionary<Guid, IssueRow>> AncestorsOfAsync(
+        IReadOnlyList<IssueRow> issues, IssueCatalogue catalogue, CancellationToken cancellationToken)
+    {
+        var parents = await ByIdAsync(issues.Select(issue => issue.ParentId), cancellationToken);
+        var grandparents = await ByIdAsync(
+            parents.Where(parent => !IsEpic(parent, catalogue)).Select(parent => parent.ParentId), cancellationToken);
+        return parents.Concat(grandparents).DistinctBy(issue => issue.Id).ToDictionary(issue => issue.Id);
+    }
+
+    private async Task<List<IssueRow>> ByIdAsync(IEnumerable<Guid?> ids, CancellationToken cancellationToken)
+    {
+        var wanted = ids.OfType<Guid>().Distinct().ToList();
+        return wanted.Count == 0
+            ? []
+            : await db.Set<IssueRow>().AsNoTracking().Where(issue => wanted.Contains(issue.Id)).ToListAsync(cancellationToken);
+    }
+
+    /// <summary>A story's epic is its parent; a task's is its parent's parent. The depth rule bounds the walk.</summary>
+    internal static IssueRow? EpicOf(IssueRow? parent, IReadOnlyDictionary<Guid, IssueRow> ancestors, IssueCatalogue catalogue)
+    {
+        if (parent is null || IsEpic(parent, catalogue))
+        {
+            return parent;
+        }
+
+        return parent.ParentId is { } above && ancestors.GetValueOrDefault(above) is { } grandparent && IsEpic(grandparent, catalogue)
+            ? grandparent
+            : null;
+    }
+
+    private static bool IsEpic(IssueRow issue, IssueCatalogue catalogue) =>
+        catalogue.Types.GetValueOrDefault(issue.TypeId) is { } type && IssueCatalogue.LevelOf(type) == IssueLevel.EPIC;
+
+    private Task<IReadOnlyDictionary<Guid, UserRef>> PeopleAsync(IEnumerable<Guid?> ids, CancellationToken cancellationToken) =>
+        people.ResolveAsync(CompanyId, ids.OfType<Guid>().ToHashSet(), cancellationToken);
+
+    private async Task<IReadOnlyDictionary<Guid, ReleaseRef>> ReleasesAsync(
+        IEnumerable<IssueRow> issues, CancellationToken cancellationToken)
+    {
+        var wanted = issues.Select(issue => issue.ReleaseId).OfType<Guid>().Distinct().ToList();
+        if (wanted.Count == 0)
+        {
+            return new Dictionary<Guid, ReleaseRef>();
+        }
+
+        var rows = await db.Set<ReleaseRow>().AsNoTracking()
+            .Where(release => wanted.Contains(release.Id))
+            .ToListAsync(cancellationToken);
+        return rows.ToDictionary(row => row.Id, RefOf);
+    }
+
+    internal static ReleaseRef RefOf(ReleaseRow release) => new(release.Id, Instant.Day(release.TargetDate), release.Version);
+
+    private static UserRef? Person(IReadOnlyDictionary<Guid, UserRef> everyone, Guid? userId) =>
+        userId is { } id ? everyone.GetValueOrDefault(id) : null;
+
+    private static ReleaseRef? Release(IReadOnlyDictionary<Guid, ReleaseRef> releases, Guid? releaseId) =>
+        releaseId is { } id ? releases.GetValueOrDefault(id) : null;
+}

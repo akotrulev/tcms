@@ -107,6 +107,14 @@ public sealed class ApiClient : IDisposable
 
     public IssueClient Issues(string token) => new(this, token);
 
+    public WorkflowClient Workflows(string token) => new(this, token);
+
+    public BoardClient Boards(string token) => new(this, token);
+
+    public ReleaseClient Releases(string token) => new(this, token);
+
+    public ImportClient Imports(string token) => new(this, token);
+
     public NotificationChannelClient NotificationChannels(string token) => new(this, token);
 
     public TrackerBindingClient TrackerBindings(string token) => new(this, token);

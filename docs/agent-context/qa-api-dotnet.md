@@ -1,15 +1,15 @@
 <!-- orientation-cache v1 -->
 # qa-api-dotnet — orientation cache
 
-**Last verified:** 2026-12-19 (029 Q3)
-**Baseline commit:** `325c62ae` (029 Q2; 029 Q3's work sits uncommitted on top; the queue commits it)
+**Last verified:** 2026-12-19 (030 Q3)
+**Baseline commit:** `7af84cb4` (030 Q2; 030 Q3's work sits uncommitted on top; the queue commits it)
 **Fingerprints (sha256, first 12):** `backend-dotnet/global.json` d0f5d4db736c ·
 `backend-dotnet/Directory.Build.props` dcd495929003 · `backend-dotnet/Directory.Packages.props` 89a8e06756e6 (026 B3–B5 and 027 added src packages only; the test lane above is unchanged) ·
-`backend-dotnet/tests/Tcms.IntegrationTests/Tcms.IntegrationTests.csproj` eecdfb6f4d89 (Q5 added the `.feature` copy item)
+`backend-dotnet/tests/Tcms.IntegrationTests/Tcms.IntegrationTests.csproj` 96a729c2ca42 (030 Q1 links `src/**/*.cs` under `repo/`)
 
 Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-dotnet-backend-foundation.md`
 (§5, D10, D17, D30–D35, Q1's and Q2's As built) and `docs/plans/implemented/026-dotnet-port-identity-and-access.md` (D12–D17,
-Q1–Q3's As built) and `docs/plans/implemented/027-dotnet-port-test-repository.md` (Q1–Q7's As built, D13–D22) and `docs/plans/implemented/028-dotnet-port-execution.md` (B1's, Q1's–Q5's As built) and `docs/plans/029-dotnet-port-documentation-and-integrations.md` (D9–D21, B1's and Q1–Q3's As built) outrank it. `backend/` is the Java backend — read it, never edit it.
+Q1–Q3's As built) and `docs/plans/implemented/027-dotnet-port-test-repository.md` (Q1–Q7's As built, D13–D22) and `docs/plans/implemented/028-dotnet-port-execution.md` (B1's, Q1's–Q5's As built) and `docs/plans/029-dotnet-port-documentation-and-integrations.md` (D9–D21, B1's and Q1–Q3's As built) and `docs/plans/030-dotnet-port-tracker-and-work.md` (D9–D20, B1's, Q1's–Q3's As built) outrank it. `backend/` is the Java backend — read it, never edit it.
 
 ## Version lane
 - `net10.0`, SDK 10.0.405 (`backend-dotnet/global.json`); central package management, warnings are errors,
@@ -28,7 +28,7 @@ Q1–Q3's As built) and `docs/plans/implemented/027-dotnet-port-test-repository.
 
 ## Run (from `backend-dotnet/`)
 - `dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~Tenancy|FullyQualifiedName~Schema|FullyQualifiedName~Ops"`
-  — Docker; 173 run (175 listed), all green (028 Q4).
+  — Docker; 188 run, all green (030 Q2: 173 + `BoardSchemaTests`' 15).
 - `… --filter "FullyQualifiedName~.Auth.|FullyQualifiedName~.Identity."` — 026's identity/access tests (504 after
   Q4: Q1's 124 + Q2's 81 + Q3's 174 + Q4's 125); red on 501 / `NotImplementedException: B2|B4|B5` until B2–B6, three
   on 404 until B3 (026 D13); Q4's 6 `OrgChartRowSecurityTests` green already. `.Identity.` alone: 397. From B5 on add
@@ -98,6 +98,21 @@ Q1–Q3's As built) and `docs/plans/implemented/027-dotnet-port-test-repository.
   (19 anonymous 401 + 3 delivery tests that only read what 026/028 record, 029 D19). `&FullyQualifiedName~Tracker`: 101.
   The delivery reds show `B6` through the outbox row's `last_error` in the assertion message. `ReviewNotificationTests`
   (6) also joins every `~Review` filter of 026/028.
+- 030 Q1's tracker: `TCMS_TEST_TARGET=java … --filter "FullyQualifiedName~.Tracker.&TestCategory=BothBackends"` — 98, all
+  pass on compose in ~5 s (no GitHub env). On .NET `… --filter "FullyQualifiedName~.Tracker."`: 126 = 95 red on `501`,
+  31 green (15 anonymous 401, 14 schema, 2 more: 030 D16). `~.Tracker.` does not match `.Integration.Tracker*`.
+  `Tcms.ArchitectureTests`: 52.
+- 030 Q2's boards and releases: Java `.Tracker.&TestCategory=BothBackends` — 142 (Q1's 98 + 44), all pass on compose. On .NET
+  `~BoardConfigEndpoint|~BoardConfigService|~StatusClaim|~BoardCoverage|~BoardSchema|~BoardCardService|~BoardMoveService|~RankService|~ReleaseEndpoint|~ReleaseReadiness`:
+  123 = 81 red (`501`, `NotImplementedException: B3|B4|B5|B6`), 42 green (030 D19). `.Tracker.` 249 = 176 red, 73 green.
+- 030 Q3's imports and work board: Java `(FullyQualifiedName~.Tracker.Import|FullyQualifiedName~.Work.)&TestCategory=BothBackends` —
+  72 (8 import refusals, 64 board), all pass on compose in ~5 s. On .NET without the category: 93 = 85 red (83 `501`, 2
+  `NotImplementedException: B8`), 8 green (7 anonymous 401 + the snapshot control, 030 D21). `.Tracker.` now holds Q3's import
+  classes too: Q1+Q2's 249 are `FullyQualifiedName~.Tracker.&FullyQualifiedName!~.Tracker.Import`.
+- `~Ops` also matches `…Stops…` (Q3 caught `…SourceStopsMidRead`); `~Review` also matches Q3's `ImportPreview*` and
+  `ImportReportMatchesPreview*` class names.
+- `docker compose down -v` was refused by auto mode in 030 Q3 although the gate names it: stop with `docker compose stop` and
+  tell the user.
 - `~Review` is case-insensitive and matches `Preview`: a test name holding it joins that filter (Q2 renamed `Preview_…` → `DryRun_…`).
 - Classify reds from a TRX (`--logger "trx;LogFileName=/tmp/x.trx"`), not the console tail.
 
@@ -284,7 +299,22 @@ Q1–Q3's As built) and `docs/plans/implemented/027-dotnet-port-test-repository.
   `NotificationInputs`, `IntegrationBodies` (route bodies; `https://192.0.2.10` passes the guard with no DNS);
   `Api.NotificationChannels/TrackerBindings/TrackerIdentities/TrackerIssues(token)`.
 
+- 030 Q1 tracker seams: `Seed.Issue.cs` (`TrackerCompanyAsync`, `TrackerProjectAsync`, `TrackerMemberAsync`, move/status/
+  backdate/doc-link writes, `StoryRowAsync`); `TrackerProbe` (`BothBackendsTest.TrackerRows`: type/status/issue ids,
+  `issue_fact` row, assignment and issues-changed outbox rows); `IssueFlow` (file, move, walk to Done, allowed moves,
+  watchers), `CloseGuardFlow`, `IssueBodies`, `WorkflowEdits`; clients `Api.Issues/Workflows/Boards(token)`;
+  `HostSession.ForAsync` (a forged session for a `DotnetOnlyTest` over `ApiClient.ForHost(App)`); `TrackerProjections`
+  (refresh over `HostUnitOfWork`); `RepositoryFiles.FilesUnder/WritersOfAsync`. src: `IIssueFactProjection`,
+  `IDocLinkProjection` with `Tcms.Tracker/Pending/` (`"B3"`).
+
 ## Facts the next run needs
+- `compose.yaml` names the project `tcms` whatever the directory, so a worktree shares volumes with the main checkout:
+  `docker volume ls` before `down -v`.
+- `tcms_seed_project_defaults` refuses (`42501`) without `app.current_company`, the superuser included: set it per company
+  on a scratch database too.
+- An anonymous-401 test behind a `[SetUp]` that writes over HTTP is red on the stub: give it its own fixture.
+- Instants written twice on the shared .NET host are equal (frozen clock): backdate the row by SQL before asserting that a
+  write moved or kept one.
 - Compose refuses private destinations, so no stub is reachable from Java: route tests stop before any outbound call,
   and a row whose credential must decrypt is never seeded there.
 - The shared .NET host's clock is fake and nothing advances it: its outbox dispatcher never ticks, and a row due at the
@@ -370,3 +400,20 @@ Q1–Q3's As built) and `docs/plans/implemented/027-dotnet-port-test-repository.
 - DbUp's journal (`schema_versions`) has no installer column; the owner of the table is the proof.
 - Npgsql's pool reset clears `app.current_company` to `''`.
 - EF interceptors fire only on EF's own opens; a transaction begun in an unset scope fails at the interceptor first.
+- 030 Q2 board/release seams: `Seed.Board.cs` (issue rows by type and parent, assignee, status with `done_at`, links,
+  release target, `execution_fact`), `IssueRows` (numbered issues and cases of one project), `TrackerServices` (one
+  tracker service call in `HostUnitOfWork`), `TrackerAnswers.Allowed/Arm` (opens a `TrackerGate<T>`), flows `BoardFlow`,
+  `RankFlow`, `ReleaseFlow`, `BoardInputs`, `BoardSchemaRows` (superuser), `TrackerProbe` (statuses, ranks, board ids),
+  clients `BoardClient` (config, coverage, backlog), `ReleaseClient` (`Api.Releases(token)`), `RoleIds.ProjectManager`.
+- 030 Q3 import seams: src `Tcms.Tracker/Imports/` (`IImportSource`, the `Source*` records, `ImportSourceUnavailableException`,
+  `IImportReaper`) with `Pending/PendingImportSource` (`"B7"`) and `PendingImportReaper` (`"B8"`); `ImportFixture :
+  DotnetOnlyTest` (own host, every `IImportSource` removed, one `FakeImportSource` as `Source`, `Host`, `Api`, `Rows`,
+  `SeedImportProjectAsync` → `ImportWorld`, `HoldTheStorefront(n)`); `SourceSnapshots.Of(prefix, n)`, `ImportRequests`,
+  `Api.Imports(token)`, `ImportRunPoller` (20 s), `ImportFlow`, `ImportReapFlow(host)` (`CompanyJobScope`, no outer
+  transaction), `ImportProbe`, `CompanySnapshot` (superuser, one company's rows of every `company_id` table),
+  `Seed.ImportRun.cs`. `using SourceProject = Tcms.Tracker.Imports.SourceProject;` (the contract has one too).
+- 030 Q3 board seams: `Work/` = `BoardEndpointTests` (nested fixtures on `WorkBoardFixture`) and `BoardCompositionTests`;
+  `WorkBoardSeeder` → `WorkBoardWorld`, `CompositionBoardSeeder`, `Seed.Work.cs` (member with two names, case + version, run
+  by status, assigned/recorded execution, health signal, review/ask rows, card annotation), `BoardQuery`,
+  `BoardClient.Read*/AnnotateIssue*`, `BoardCards` (card lookups), `BoardIssueFlow`, `ServedJson.CommonItemNames/ItemTexts`.
+- NUnit's `Is.SubsetOf` counts duplicates: for "every item is one of these" use `Is.All.AnyOf(…)`.

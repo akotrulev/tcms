@@ -2,12 +2,12 @@
 # be-dotnet — orientation cache
 
 **Last verified:** 2026-12-19
-**Baseline commit:** `67d497e9` + plan 029 G1 (queue-committed after it). Plans 025–029 are filed under `docs/plans/implemented/`; 030 is next.
+**Baseline commit:** `bedd3559` (merge of 029) + 030 B1, Q1–Q3, B2 (`37cc3e4a`), B3 (`fdc8c19a`), B4 (`1e0dcfc6`), B5 (`933b03a3`), B6 (`eeb8feec`), B7 (`f2330e0b`), B8 (`d7859b1c`) B9 (`85d4eca0`) and G1 (queue-committed after it; no code change). Plans 025–030 are filed under `docs/plans/implemented/`.
 **Fingerprints (sha256, first 12):** `backend-dotnet/global.json` d0f5d4db736c ·
 `backend-dotnet/Directory.Build.props` dcd495929003 · `backend-dotnet/Directory.Packages.props` cca94558cdf8
 
 Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-dotnet-backend-foundation.md`
-(§4, D5–D18) outrank it; so do `docs/plans/implemented/026-*.md` to `029-*.md` (their Decisions; 029's `Status:` holds 030's starting facts). `backend/` is the Java backend — not this agent's tree.
+(§4, D5–D18) outrank it; so do `docs/plans/implemented/026-*.md` to `030-*.md` (their Decisions; 030's `Status:` holds 031's starting facts). `backend/` is the Java backend — not this agent's tree.
 
 ## Version lane
 - .NET SDK 10.0.405 pinned, `rollForward: latestFeature` (`backend-dotnet/global.json`); TFM `net10.0`
@@ -336,6 +336,69 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   **A URL that is a credential must not reach a span:** `OutboundHttp.WebhookHandler()` sets
   `ActivityHeadersPropagator = null` (029 D34); `RemoveAllLoggers()` does not cover tracing.
   MailKit's `SendAsync(message, ct)` needs `using MailKit;`, and its `Timeout` does not bound async reads.
+- Plan 030 B1: `src/Tcms.Tracker` and `src/Tcms.Work` (→ Http, Tenancy, Storage, Identity, Project; neither a leaf),
+  `AddTcmsTracker()` / `AddTcmsWork()` in `TcmsApp` after `AddTcmsIntegration`; not in `ProvisioningVerb`. 16 + 1 scaffolded
+  tables, all `ICompanyOwned`; `issue_link` → `VerificationLink`, `derived_item_annotation` →
+  `CardAnnotation`. Only `Issue`, `Board`, `Release` carry a concurrency token. **`board_column_status` and
+  `issue_label_assignment` key on `company_id` first** (`FindAsync` takes all three; the Java id classes have two).
+  Entity names that collide with `Tcms.Http.Contract`: `Board`, `BoardColumn`, `ImportRun`, `Issue`, `IssueComment`,
+  `IssueDocLink`, `Release`, `CardAnnotation` (alias one). Unit tests: `TrackerServices.Build()`, `WorkServices.Build()`
+  (B2: `TrackerServices` substitutes `IProjectAccess`, `IPeopleDirectory`, `IProjectKeys`,
+  `ICompanyMembershipRepository`). Gate shape for both: 030 D10. `Tcms.ArchitectureTests/NoVelocityAnywhereTests` reads
+  every `src/**/*.cs` and `openapi.yaml` (030 D6).
+- Plan 030 B2, `src/Tcms.Tracker/Issues/`: `IssueEndpoints` + `IssueSearchEndpoints`; `IssueService` (reads),
+  `IssueWriteService` (sealed `IssueWrite` outcomes), `IssueSearchService`; reuse `IssueViews` (`ViewOfAsync`,
+  `SummariesAsync`, `WatchersOfAsync`), `IssueQueries` (`LiveIssues`, `Filtered`, `reassign*`), `IssueCatalogue`,
+  `CloseGuard.Binds`, `CriteriaColumn`. Root: `ProjectScope` (`VisibleAsync`, `AllVisibleAsync`, `GateAsync`),
+  `TrackerTelemetry`, `FieldErrors`, `Instant`. Writers in `Persistence/Issue.Behaviour.cs` bump `LockVersion` by hand.
+  **Issue keys are `IProjectKeys`, not `IDisplayKeys`** (030 D23). `rank` is `ValueGeneratedOnAdd`
+  (`IssueRankConfiguration`) so V5's trigger assigns it: a column a trigger fills needs this beside the scaffold.
+- Plan 030 B3, `src/Tcms.Tracker/{Workflow,Comments,DocLinks,Facts,Agent}/`: `WorkflowService : IWorkflowService` (B4 wires
+  `claimNewStatus` into `ApplyReplaceAsync`), `TransitionService : ITransitionService` (the only status move,
+  `Issue.MoveTo`; `TransitionOutcome.Stale` = 409), `IssueFactProjection` (the only `src` file that writes `issue_fact`,
+  checked by text, comments included) and `DocLinkProjection`, both fed by outbox handlers over the empty `StateChanged`.
+  Root: `WriteTransaction` (begins unless one is open), `TrackerAudit`, `ProjectScope.GatedAsync`. `Tcms.Project` exposes
+  `IProjectRepositories` (ungated). No namespace under `Tcms.Tracker` may be named `Transitions` (a contract type).
+- Plan 030 B4, `src/Tcms.Tracker/Boards/`: `BoardConfigEndpoints` + `LabelEndpoints`; `BoardConfigService` (outcome
+  `BoardConfigOutcome`, `Stale` = 409; `ClaimNewStatusAsync` is what `WorkflowService` calls), `BoardCoverageService`,
+  `LabelService` (no importer seam yet: B8), pure `BoardRules`/`BoardViews`/`LabelRules`/`LabelSet`. Reuse `BoardReads`
+  (`db.BoardsOfAsync`, `ColumnsOfAsync`, `ClaimsOfAsync`, `WorkflowStatusesAsync`). A board write saves the board row
+  first (it is the lock), and columns are parked at negative positions before a reorder (`uq_board_column_position`).
+  Span `tracker.board.write`. No `Pending` board-config, coverage or label stub remains.
+- Plan 030 B5, `src/Tcms.Tracker/Boards/`: `BoardCardService`, `BoardMoveService` (drops go through `ITransitionService`;
+  `Stale` = 409), `RankService` (two native queries; respace past scale 12). Card faces, filters, backlog and WIP
+  breaches are the pure `ProjectCards`, fed by `ProjectCardsReader` (ungated, per project); also pure `BoardLanes`,
+  `BoardScope`, `RankRules`, `BoardFilters`. Unit tests build a project's rows with `Boards/CardWorld`.
+  `Releases/ReleaseFacts` (B6 added the version queries) and `LinkedCaseFacts` exist.
+  Reuse `Workflow/TransitionRefusals`, `IssueViews.MovesOffered`/`RefOf`. No `Pending` card, move or rank stub remains.
+- Plan 030 B6, `src/Tcms.Tracker/Releases/`: `ReleaseEndpoints`, `ReadinessEndpoints`, `VerificationEndpoints`;
+  `ReleaseService` (`Stale` = 409; the importer's un-gated `ImportReleasesAsync`), `ReadinessService` (`SummaryOfAsync`, `PercentagesOfAsync`),
+  `RoadmapService`, `VerificationService`; pure `ReleaseRules`, `ReadinessRules`, `RoadmapLanes`, `VerificationViews`;
+  `ReleaseQueries` (`ReleasesOfAsync`, `ReleaseByIdAsync`); `Release.Behaviour.cs` bumps `LockVersion` by hand.
+  `Tcms.Http.Contract.LastResult` collides with `Releases.LastResult` in a test namespace: alias one.
+- Plan 030 B7, `src/Tcms.Tracker/Imports/`: `ImportEndpoints` (partial; the run half is `ImportEndpoints.Runs.cs`), `ImportPreviewService` +
+  pure `ImportPreviewRules` and `DroppedFields`, `ImportSources.CallAsync` (the one door to a source: site check, pick by
+  `Supports`, count), `ImportHttp` + client `tracker-import`, `ImportUrlGuard` (a mirrored copy of
+  `Integration/OutboundUrlGuard`'s marked block, held by a test), `Jira`/`AzureDevOpsImportSource`, `ImportSettings`
+  (`Tcms:Tracker:Imports`), `ImportQueries.AlreadyImportedAsync`, `ImportConnectionBody` (a class: the generated
+  `ImportConnection.ToString()` prints the token). `Tcms.Http.Contract.ImportRun` collides with the entity: alias it.
+  Source unit tests use `Imports/SourceUnderTest` (stub handler behind the named client) and public IP literals, so
+  the guard makes no lookup.
+- Plan 030 B8, same folder: `ImportRunService` + pure `ImportRunRules`; singleton `Channel<ImportDispatch>` →
+  `ImportRunner` (hosted; `CompanyJobScope.RunInCompanyAsync`; the dispatch carries the request's `ActivityContext`) →
+  `ImportWriter` + pure `ImportWriteRules`; `ImportReaperJob` → `IImportReapPass` → `IImportReaper`
+  (`ImportQueries.FailRunAsync` fails only a `RUNNING` row). Un-gated seams another module's writer takes are registered
+  concrete and forwarded (`LabelService`, `ReleaseService`). `ImportConnection`, `ConfirmedImport` and `ImportDispatch`
+  hold the source token: never records, never interpolated. `Tcms.Identity`'s
+  `ICompanyMembershipRepository.FindByEmailsAsync` finds members by address. Own integration tests:
+  `Tracker/ImportRunHistoryTests`. A background task's span takes its parent from the context carried on its message
+  (`StartActivity(name, ActivityKind.Internal, context)`).
+- Plan 030 B9, `src/Tcms.Work/`: `BoardEndpoints`, `AnnotationEndpoints`; `BoardService` (gate = own `ProjectScope`),
+  `BoardFacts` (the module's only reads of other modules' tables; rows in `BoardFactsRows.cs`), pure `BoardCards`
+  (assembly, assignee filter, sort) over `BoardRows`, `AnnotationService` (one `ON CONFLICT` upsert; the scaffolded
+  `CardAnnotation` entity is read-only). Names resolve through `IPeopleDirectory`. An annotation is read by card *kind*
+  but written under the card's `sourceType` by the SPA (030 D32). `WorkServices.Build()` substitutes `IProjectAccess`,
+  `IPeopleDirectory`, `ITeamDirectory`.
 - `tools/Tcms.ContractGen` (console); `tools/Tcms.Scaffold` + `tools/scaffold.sh` (B4, below); tests: `Tcms.ContractGen.Tests`, `Tcms.ArchitectureTests`,
   `Tcms.Http.UnitTests`, `Tcms.Server.UnitTests`, `Tcms.Tenancy.UnitTests`, `Tcms.Storage.UnitTests` (B6).
 - `backend-dotnet/port/` and `scripts/dotnet-port/` belong to T1 (`tooling-engineer`).
@@ -500,7 +563,28 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
 - Loki through Grafana refuses a page over 4 MiB (`ResourceExhausted`, not JSON): page `query_range` with `limit=800`,
   and check the line count before believing that a search found nothing.
 
+- A lost `lock_version` race is provable without threads: in one `HostUnitOfWork` scope load the row, bump
+  `lock_version` through `SqlSession.SuperuserAsync`, then call the writing service (030 B4).
+- NSubstitute answers an unconfigured `Task<IReadOnlyList<T>?>` with an empty list, not null: a 404 test returns null
+  explicitly.
+
+- 030 G1 gate facts: coverage base `bedd3559` (206 files; 4 unit + 2 integration cobertura, 83.7% branches). Java
+  `BothBackends` for `.Tracker.`/`.Work.` is 214 and needed no social env. `Awaits-*` at 030's filing: 031 = 12, every
+  other 0. No standing test emits `outbox.dispatch` for a tracker event, the Jira/ADO client span, or the reaper job's
+  `job.company`: a throwaway `DotnetOnly` test (own `TcmsAppFactory`, `host.Time.Advance` minute by minute,
+  `PeriodicTimer` waits because `Task.Delay` is banned) produces all three (030 D33).
+
 ## Session log
+- 2026-12-19 · GATE (030 G1) · whole set green first pass; 83.7% branches over 206 files; 68 stubbed; smoke found 17 spans + 8 metrics; no code changed; plan filed.
+- 2026-12-19 · BUILD (030 B9) · the work board and annotations (2 ops); 68 stubbed; 68 `.Work.` + 284 `.Tracker.` integration, 26 work unit; 87.9% branches.
+- 2026-12-19 · BUILD (030 B8) · import runs, writer, dispatch, reaper (3 ops); 70 stubbed; 283 `.Tracker.` integration, 499 tracker unit; 80.3% branches. The port ledger and `queries.tsv` are under `backend-dotnet/port/`, `check.py` runs from the repo root.
+- 2026-12-19 · BUILD (030 B7) · Jira/ADO sources, import client, URL guard, preview (2 ops); 73 stubbed; 15/15 bound, 449 tracker unit; 82.7% branches. `dotnet build`'s default logger wraps error text, so a line grep shows only the project: use `-tl:off`.
+- 2026-12-19 · BUILD (030 B6) · releases, readiness, roadmap, verification (11 ops); 75 stubbed; 234 integration, 361 tracker unit; 82.6% branches.
+- 2026-12-19 · BUILD (030 B5) · board cards, moves, backlog, ranks (4 ops); 86 stubbed; 202 + 1 integration, 298 tracker unit; 83.2% branches (`LabelService` 7/20).
+- 2026-12-19 · BUILD (030 B4) · board configuration, status claim, coverage, labels (11 ops); 90 stubbed; 166 integration, 208 tracker unit; 77.7% branches (`LabelService` 0/20 until B5, plan D26).
+- 2026-12-19 · BUILD (030 B3) · workflow, transitions, comments, watchers, doc links, issue fact, agent context (9 ops, 2 handlers); 79/79 bound, 169 tracker unit; 84.9% branches.
+- 2026-12-19 · BUILD (030 B2) · issue CRUD and search (6 ops); 31/31 `IssueEndpointTests`, 121 tracker unit, 100 schema; 93.3% lines, 81.8% branches.
+- 2026-12-19 · BUILD (030 B1) · Tcms.Tracker + Tcms.Work and their unit projects, 17 tables, the no-velocity rule; 116 stubbed; 52 architecture, 23 + 3 unit, 85 schema.
 - 2026-12-19 · GATE (029 G1) · whole set; three reds (two isolation defects fixed in the tests, one known); 88.3% branches over 175 files; 116 stubbed; smoke found 9 spans + 8 metrics; no `src/` change; plan filed.
 - 2026-12-19 · BUILD (029 B6) · notification channels (6 ops), ledger, 3 adapters, 6 notifiers; 116 stubbed; 168 + 332 integration, 208 unit; 90.2% branches.
 - 2026-12-19 · BUILD (029 B5) · artifact register, files, page attachments (10 ops); 122 stubbed; 332 filtered integration, 267 unit; 92.4% branches.

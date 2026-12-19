@@ -13,6 +13,8 @@ internal sealed class TcmsPluralizer : IPluralizer
     /// <summary>EF's candidate entity name (the PascalCase table name) → the Java entity's name.</summary>
     private static readonly IReadOnlyDictionary<string, string> JavaNames = new Dictionary<string, string>(StringComparer.Ordinal)
     {
+        ["DerivedItemAnnotation"] = "CardAnnotation",
+        ["IssueLink"] = "VerificationLink",
         ["Outbox"] = "OutboxEntry",
         ["ProjectRepository"] = "ProjectRepo",
         ["ProjectSettings"] = "ProjectSettings",

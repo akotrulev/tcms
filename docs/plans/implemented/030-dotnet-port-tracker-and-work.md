@@ -8,10 +8,35 @@ readiness, roadmap and verification, Jira and Azure DevOps imports with their pr
 person's work board with its annotations. Every one of the **48 operations** the two modules own is ported, and
 none is left on the `501` stub.
 
-**Status:** Written (2026-12-16); no task has run. Next: B1, then every task one after another. Precondition (not
-yet met): plan 029 is filed in `docs/plans/implemented/` and its G1 was green. B1 reads 029's `Status:` starting
-facts and its `Decisions` before anything else (D1). The Java backend at `1564e33d` and its tests are the
-specification. No task here edits it.
+**Status:** Delivered (2026-12-19). `Tcms.Tracker` and `Tcms.Work` are built, all 48 operations are ported (68 of 310
+stubbed, 242 ported), and G1 ran the plan's whole set with no red: architecture and unit projects 643 of 643, .NET
+integration 352 of 352, the ex-`Awaits-030` filter 6 of 6, `BothBackends` on Java 214 of 214, 83.7% branches over the
+plan's 206 hand-written files, every §4 signal in Tempo, Loki and Prometheus (D33), and the .NET image builds.
+**Built and unverified:** no import source has met a real Jira or Azure DevOps; the image was built, not booted; no
+standing test sends `tracker.issues_changed` or `documentation.links_changed` through the dispatcher or runs
+`ImportReaperJob` (D33); no test drives an import run that crashes or is cut off by shutdown, two requests racing one
+`Idempotency-Key`, two instances reaping together, a lost `lock_version` race on an issue, card, rank, release or
+verification, a roadmap with an epic, a readiness that names a run, or the preview's over-cap and already-imported
+answers through the API. **Test gap for `qa-api-dotnet`:** no standing test drives label list, rename or delete, and
+`LabelService` is at 9 of 22 branches. **For the user to decide:** the Jira and Azure DevOps client spans carry
+`url.full` (query redacted) and `server.address`, so the site and the project's and work item types' names reach the
+trace (D30(1), kept). A note written on a review, maintenance or quarantine card never shows again, in the Java too
+(D32).
+**Plan 031 starts from:**
+- 68 of 310 operations stubbed (242 ported).
+- `Awaits-031` **12** (one attribute, `Execution/RollupAgreementTests.cs`); `Awaits-029`, `Awaits-030` and
+  `Awaits-032` 0 (what `grep` still finds for 029 and 030 is in doc comments). This plan added none.
+- `issue_fact` is written by `Tcms.Tracker/Facts/IssueFactProjection` alone (D8, checked by
+  `IssueFactProjectionTests`), fed by `IssueFactOnIssuesChanged` on `tracker.issues_changed`. A status rename or
+  removal records no event (B3's follow-up (2)), so the fact is stale until the next issue change.
+- The tracker seed is `Harness/Seed.Issue.cs` (`TrackerCompanyAsync`, `TrackerProjectAsync`, `TrackerMemberAsync`),
+  with `Seed.Board.cs` beside it.
+- `check.py` rows (ported / generated / scaffolded / dropped, 0 pending): `api` 8/5/0/0, `auth` 125/6/2/23,
+  `documentation` 166/22/6/10, `execution` 368/40/12/24, `identity` 234/26/10/27, `integration` 125/24/6/10,
+  `project` 151/16/10/12, `provisioning` 49/0/0/5, `repository` 431/56/19/41, `storage` 18/0/1/0, `tenancy` 34/0/4/19,
+  `tracker` 195/88/16/23, `work` 20/5/1/3.
+
+The Java backend at `1564e33d` and its tests are the specification. No task here edits it.
 
 **Mode:** EXISTING — the Java backend is the behaviour authority (025 §2).
 
@@ -361,6 +386,189 @@ the files linked into the integration test output (the `RepositoryFiles` way), b
 database. Reads of `execution_fact`, cases, executions, reviews and doc links stay native SQL with the text kept, as
 027 D5 and 028 D8 decided for the same shape. `Tcms.Tracker` and `Tcms.Work` reference no module project.
 
+**D9 — The registration methods are `AddTcmsTracker()` and `AddTcmsWork()` (B1, 2026-12-19; 028 D9, 029 D9).**
+Reading 1: `AddTracker()` / `AddWork()`, as this plan wrote them. Reading 2, **chosen**: every module's is
+`AddTcms<Module>()`.
+
+**D10 — Each module gates through its own internal `ProjectScope` over `IProjectAccess`, not `RequirePermission` (B1,
+2026-12-19; 028 D10, 029 D10).** Reading 1: §5, 026's `RequirePermission` and project write gate. `RequirePermission`'s
+`403` names the permission key, and it turns a bodiless `404` on an unreachable project into a `403`; `Tcms.Project`'s
+`ProjectGate` is internal. Reading 2, **chosen**: neither Java module has a `@PreAuthorize`; their services ask
+`ProjectService` (`writeGranted` 18, `readVisible` 13, `readGranted` 9). B2 creates `Tcms.Tracker/ProjectScope.cs` and B9
+`Tcms.Work/ProjectScope.cs`, shaped like `Tcms.Documentation/ProjectScope.cs`. A `403` carries what the Java controller
+sends and nothing more.
+
+**D11 — `Awaits-030` is on 4 tests, not none (B1, 2026-12-19; 029 `Status:`).** Reading 1: §1 and §2, the expected list
+is empty. Reading 2, **chosen**: `Identity/MeAssistantsTests` (the two `TheCap_*` issue tests) and
+`Identity/ProjectMemberEndpointTests` (the two `Agreement_*` tests) carry it. Their `IssueClient` reads
+`GET /projects/{projectId}/workflow` (B3) before it files an issue (B2), so all four turn green in B3. The check
+"`grep -rln 'Awaits-030'` prints nothing" cannot pass, because both files' doc comments and the built DLLs name the
+category; it is `grep -rn 'Category("Awaits-030")' backend-dotnet/tests --include='*.cs'`. Q1 removes the four
+attributes and edits no comment.
+
+**D12 — G1 expects 68 stubs (B1, 2026-12-19).** 029 left 116 of 310 stubbed (194 ported), read again at B1. This plan
+ports 48.
+
+**D13 — The mirrored block is 029's, markers included (B1, 2026-12-19).** Reading 1: D5, markers of the form
+`BEGIN MIRRORED FROM …`. Reading 2, **chosen**: `src/Tcms.Integration/OutboundUrlGuard.cs` lines 41–121, between
+`// ---- BEGIN MIRRORED SOURCE ----` and `// ---- END MIRRORED SOURCE ----`; B7's copy uses the same two lines.
+
+**D14 — G1's coverage base is the merge of 029, `bedd3559` (B1, 2026-12-19; 027 D30, 028 D12, 029 D12).** Reading 1: the
+commit that added this plan file, which predates 027–029 and so lists their files too. Reading 2, **chosen**:
+`git diff --name-only --diff-filter=d bedd3559 HEAD -- backend-dotnet/src`.
+
+**D15 — Harness facts for the `Q` tasks (B1, 2026-12-19; 029 D13, D17, D36).** (1) A test of an anonymous caller's `401`
+passes on the .NET stub, because deny-by-default answers before the `501`: keep it and count it apart. (2) Seeds are
+`Harness/Seed` partials, one `Seed.<Area>.cs` per area, which pool. `Seed.Tracker.cs` is already 029's (integration's
+tracker bindings), so Q1's fixture is `Seed.Issue.cs`. (3) `Harness/Clients/IssueClient.cs` exists (026): extend it.
+(4) The shared .NET host's clock is frozen: a test waiting for a delivery dispatches for itself (029 D17), and an order
+by time needs an id tie-break in `src/`.
+
+**D16 — Q1's greens on .NET are 31, not the schema classes and the `401`s alone (Q1, 2026-12-19).** Reading 1: task Q1,
+every other test red. Reading 2, **chosen**: 15 anonymous `401`s (D15), 9 `WorkflowSeedTests`, 5
+`WorkItemMigrationTests`, and two that reach only what already works: the `reviewEnabledIssue` round-trip (026's
+settings operations) and D8's only-writer check (no writer exists yet; it also asserts at most one writer and more than
+200 sources read). Also: `WorkflowSeedTests` sweeps the projects it seeds, not every project of the shared database,
+where other fixtures rename and remove statuses. Added beyond the Java: the anonymous `401`s, and one test that an
+assigned create replayed records `work.item_assigned` once and `tracker.issues_changed`.
+
+**D17 — Two close-guard tests wait past B3 (Q1, 2026-12-19).** Reading 1: task B3, every `AgentCloseRefusalTests` passes.
+Reading 2, **chosen**: `Should_DropDoneFromTheBoardCardForTheAssigneeOnly_…` reads `listBoards` (B4) and `getBoardCards`
+(B5), and `Should_DropDoneFromThePersonalBoardCard_…` reads `getBoard` (B9), so each turns green in B5 and B9. The B3–B8
+prompt blocks exclude them by name until then.
+
+**D18 — D11's grep prints one doc-comment line (Q1, 2026-12-19).** Reading 1: task Q1, the grep prints nothing. Reading 2,
+**chosen**: `Identity/ProjectMemberEndpointTests.cs:18` names `[Category("Awaits-030")]` in its remarks, and D11 says to
+edit no comment. No attribute remains.
+
+**D19 — Q2's greens on .NET are 42, not `BoardSchemaTests` alone (Q2, 2026-12-19).** Reading 1: task Q2, every test red
+except `BoardSchemaTests`. Reading 2, **chosen**: also 26 anonymous `401`s (D15; 15 board, label, card, backlog and rank
+operations, 11 release and verification ones, none of them in the Java) and `RankServiceTests`'
+`Should_AlreadyBeRankedAtTheEnd_When_AnIssueIsNew`, which reaches only V5's trigger. `BoardSchemaTests` is 15.
+
+**D20 — Where Q2's port says something differently from the Java (Q2, 2026-12-19).** (1) `GateResult` is internal to
+`Tcms.Project`, so the services answer a public `TrackerGate<T>` of `Tcms.Tracker`'s own. (2) The Java
+`WorkflowService#replace` takes a `WorkflowView` whose new status has a null id; the generated `IssueStatusRef.Id` is not
+nullable, so `ReplaceAsync` takes `WorkflowSubmission`. (3) `publishIsIdempotent`. Reading 1: port it as written.
+Reading 2, **chosen**: the shared .NET clock is frozen (D15), so two stamps are equal even from a publish that restamps;
+the port moves `released_at` back a day between the two publishes and asserts the second answers the moved value.
+
+**D21 — Q3's greens on .NET are 8, and the preview snapshot is one company's (Q3, 2026-12-19).** Reading 1: task Q3, every
+test red. Reading 2, **chosen**: 7 anonymous `401`s (D15; none in the Java) and
+`Should_SeeAWrite_When_TheSnapshotIsTakenAroundOne`, the control that proves the "wrote nothing" snapshot can see a write.
+The snapshot hashes every `company_id` table for the test's own company, not whole tables as the Java did: the database is
+shared with fixtures running beside it.
+
+**D22 — A private-host refusal names the target's own setting (Q3, 2026-12-19).** Reading 1: port the Java's assertion, the
+detail names `tcms.tracker.imports.allow-private-hosts`. Reading 2, **chosen**: that is what Java is asked; .NET is asked
+for `Tcms:Tracker:Imports:AllowPrivateHosts`, the key its operator sets (029's refusal names
+`Tcms:Integration:Outbound:AllowPrivateHosts` the same way). B7 writes that key into the sentence.
+
+**D23 — Issue keys come from `IProjectKeys` (B2, 2026-12-19).** Reading 1, §3's table, task B2 and its prompt: keys come
+from `IDisplayKeys`, the Java `ProjectKeys` allocation. Reading 2, **chosen**: `IDisplayKeys` (`Tcms.Tenancy`) numbers only
+cases, suites, plans, runs and doc pages; the Java `IssueService` allocates from `project.ProjectKeys`, whose port is
+`Tcms.Project.IProjectKeys.AllocateAsync`. B8's `ImportWriter` uses the same.
+
+**D24 — The agent context reads repositories through a new `Tcms.Project` port (B3, 2026-12-19).** Reading 1: B3
+writes `Tcms.Tracker` only. Reading 2, **chosen**: the Java `AgentContextService` calls `ProjectRepoService#forProject`,
+and the .NET service had no public ungated read, so `Tcms.Project.IProjectRepositories.ForProjectAsync` was added.
+
+**D25 — Where B3 answers differently from the Java (B3, 2026-12-19).** (1) A workflow status with no readable `kind`,
+or a named type with no readable `level`, is a `400` naming `statuses` or `types`. Reading 1: port the Java, which
+dereferences the null (`500`, read from the code). Reading 2, **chosen**: the contract requires both. (2) A lost
+`lockVersion` race on a move is `TransitionOutcome.Stale`, a `409`; the Java's sealed outcome has no such arm.
+
+**D26 — B4's coverage floor is missed (B4, 2026-12-19).** Reading 1, task B4's gate: at least 80% of branches over the
+files B4 touched. Reading 2, **what was measured**: 77.7% (140 of 180), tracker unit plus the B2, B3 and B4 integration
+filters. All 20 of `LabelService`'s branches are uncovered and every one sits behind a query: the only acceptance tests
+that drive labels are `BoardCardServiceTests`, bound to B5, and `be-dotnet` writes unit tests only. Without that file
+the figure is 87.5% (140 of 160). B5's run covers label create and put; label list, rename and delete have no
+acceptance test in this plan, as in the Java. G1 measures them in the whole-plan floor.
+
+**D27 — Where B4 differs from the Java or from Q2's declarations (B4, 2026-12-19).** (1) `board.lock_version` moves on
+every `PATCH`, before the columns are rewritten, so two writers of one board collide on that row and the loser gets
+`409` through `BoardConfigOutcome.Stale`; the Java moves it only when the name or lane axis changes. (2) `ILabelService`
+also declares list, update and delete, which Q2 did not need, so the five label routes take one seam. (3) The importer's
+`importLabels` and `importAssignment` are not ported: their only caller is B8's writer.
+
+**D28 — Where B5 differs from the Java, from Q2's declarations or from this plan (B5, 2026-12-19).** (1)
+`BoardMoveOutcome` and `RankOutcome` have a `Stale` arm: a move or placement that loses a `lock_version` race answers
+`409`. The Java has no such arm and no handler on either route. (2) `tcms.tracker.board.moves` counts §4's four outcomes
+only: a drop onto the column that already claims the issue's status, and a lost race, add nothing. (3) A card's
+`linkedCases` needs the release package's `LinkedCaseFacts` and `ReleaseFacts.casesOf` and `lastResultsOf`, so B5
+ported them; this plan gave them to B6, which now adds the other two queries to `ReleaseFacts`. (4) A card's labels are
+listed by name; the Java lists them in whatever order its assignment query returns.
+
+**D29 — Where B6 differs from the Java or from Q2's declarations (B6, 2026-12-19).** (1) `ReleaseOutcome.Stale`: an
+update, delete or publish that loses a `lock_version` race answers `409`, as §5 asks. (2) Reading 1: port the Java,
+which checks a version is free and links a case without catching the index, so the loser of either race gets a `500`
+(read from the code). Reading 2, **chosen**: `uq_release_version` answers the duplicate-version `409`, and
+`issue_link_pkey` answers `VerificationOutcome.Stale`, a `409`. (3) `ReleaseService#importRelease` is not ported: its
+only caller is B8's writer. (4) The list and the roadmap work out readiness one release at a time, as the Java does; kept
+for parity, not batched. (5) Releases with one sort key are ordered by id, and case verifications by case id; the Java
+leaves both to the database.
+
+**D30 — Where B7 differs from the Java, from Q3's declarations or from §4 (B7, 2026-12-19).** Java behaviour here is
+read from the code, not observed. (1) §4 reading 1: the source site URL goes into no attribute. Reading 2, **kept**: §4's
+last sentence asks for `HttpClient` client spans for Jira and Azure DevOps calls, and such a span carries `server.address`
+and `url.full`, so the site and the project's and work item types' names reach the trace. Nothing this module writes
+carries them, the token travels only in the `Authorization` header, and the client logs no request. The other choice is
+029 D34's (no client span for this client); G1 or the user can take it. (2) Azure DevOps path segments are escaped with
+`%20`; the Java's `URLEncoder` writes `+`, which a path reads literally, so a project or type such as `User Story` would
+not be found there. (3) A `3xx`, or a `200` that is empty or not JSON, is the source not answering; the Java's client
+would read a redirect's empty body as an empty answer. (4) `SourceIssue.CreatedAt` and `SourceComment.CreatedAt`, declared
+non-null by Q3, are nullable: the Java's `Instant` is, and an unreadable date is not invented. (5) The preview opens no
+read-only transaction. (6) `ImportSites` is the first step of `ImportSources.CallAsync`, so a refused site is counted
+`refused`; both sources' `FieldMeta` are one `SourceFieldMeta`. (7) A missing `projectId`, provider or token, or a token
+holding a control character, answers `400` with field errors, where the Java fails further in. (8) Azure DevOps revision
+counts that cannot be read are logged once. (9) The mirror test also compares the `Illegal` declaration, which sits above
+the markers. Kept for parity: the preview looks for the source project among the first 100 the source lists, so one past
+that answers `502` "not found".
+
+**D31 — Where B8 differs from the Java, from this plan or from the agent's defaults (B8, 2026-12-19).** Java behaviour
+here is read from the code, not observed. (1) A missing `projectId` answers `400` naming it, the Java `404` (as D30(7)).
+(2) Reading 1, the Java: an `Idempotency-Key` is looked up company-wide, so a caller gated on one project is answered
+with another project's report. Reading 2, **chosen**: only a run of the same project replays; else `400` on
+`Idempotency-Key`. (3) Two requests racing one key: the loser replays; the Java answers `500`. (4) Failing and reaping
+update only a row still `RUNNING`; completion does not check, so a run reaped while still working ends `COMPLETED`, which
+is what it did. (5) A comment with no date gets the run's time. The Java passes null into `issue_comment.created_at`
+(`NOT NULL`) and the whole run fails. (6) A label over 32 characters is assigned under its stored name, where the Java
+creates it and assigns it to nothing; a version over 40 is matched under its stored name, where the Java fails the run on
+`uq_release_version` once that release exists. (7) Both option booleans are required; the Java reads a missing one as
+`false`. (8) A source's failure message, which the report carries, goes into no log or span, and a site refused by the
+URL guard at run time ends with the unexplained sentence. (9) The run span's parent is the accepting request, which §4
+does not say. (10) The person lookup is a new Identity port; the plan named no Identity change. (11) Reading 1,
+`be-dotnet`'s default: unit tests only, as D26. Reading 2, **chosen**: the prompt allowed own tests, and the run service
+and writer have no unit seam, so `ImportRunHistoryTests` is an integration class (list, replay, refusals, matched
+members, a taken key, an unoffered status, the run span).
+
+Kept for parity, each a possible follow-up: `releasesCreated` counts reused releases and `labelsCreated` every label of
+the project; two source statuses on one target each report the target's total; two source fields with one display name
+violate `uq_import_dropped_field` and always fail the run; an imported `DONE` issue has no `done_at`; concurrent runs
+are not limited.
+
+**D32 — Where B9 differs from the Java or from this plan (B9, 2026-12-19).** Java behaviour here is read from the code,
+not observed. (1) An annotation is written by one `INSERT … ON CONFLICT DO UPDATE`. The Java finds, then saves, so of
+two first writes of one card the loser gets a `500`; here both answer `200`. (2) `BoardPeople` is not ported:
+`IPeopleDirectory` resolves the same names, and `isAssignableTo` had no caller. (3) The annotation body is read
+strictly: a `flagged` sent as a string is a `400` on `body`, where Jackson would coerce `"true"`. (4) Reading 1,
+`be-dotnet`'s default: unit tests only. Reading 2, **chosen** as in D31(11): the upsert's merge has no unit seam and the
+ported tests cover only note and flag, so `Work/CardAnnotationTests` is an integration class (due day, explicit `null`,
+eight first writes at once).
+
+Kept for parity, each a possible follow-up: **a note written on a review, maintenance or quarantine card is never shown
+again** — the SPA writes it under the card's `sourceType` (`CardNoteDialog.tsx`: `CASE`, `SUITE`, `PLAN`), and the board
+reads it under the card's kind (`REVIEW`, `CASE_MAINTENANCE`, `QUARANTINE`), in the Java too; only issue and execution
+cards agree. `sourceType` and `note` have no length bound, and a board has no paging.
+
+**D33 — Three §4 signals needed more than the gate's commands (G1, 2026-12-19).** Reading 1: task G1, the integration
+run under `OTEL_EXPORTER_OTLP_ENDPOINT` shows every §4 signal. Reading 2, **measured**: it shows every span and metric
+of §4's table, but no `Tracker` or `Work` test emits `outbox.dispatch` (the shared host's clock is frozen) or a Jira or
+Azure DevOps client span (the fake source), and `tracker.import.reap` comes from a direct call, not from the job. A
+temporary integration test, deleted after, advanced a host's clock so the real dispatcher and `ImportReaperJob` ran,
+and listed source projects at `https://127.0.0.1:1`. It showed `outbox.dispatch` holding both refresh spans,
+`tracker.import.reap` as a child of `job.company`, and a client span with `url.full` and `server.address` (D30(1)).
+
 ## Open questions
 
 None.
@@ -399,6 +607,18 @@ repo root `uv run scripts/dotnet-port/check.py`. Do not run the unfiltered suite
 - Ledger: the 17 entity rows → `scaffolded` with their `dotnet_type`; the six composite-key id classes → `dropped`
   ("EF composite key"); `com.tcms.architecture.NoVelocityAnywhereTest` → `ported` to `NoVelocityAnywhereTests`.
 - **Not in B1:** any behaviour on the entities, any endpoint (B2–B9).
+- **As built (2026-12-19):** registration is `AddTcmsTracker()` / `AddTcmsWork()` (D9), in `TcmsApp.cs` after
+  `AddTcmsIntegration`. `tools/scaffold.sh` wrote 16 classes to `src/Tcms.Tracker/Persistence/` and `CardAnnotation` to
+  `src/Tcms.Work/Persistence/`, all `ICompanyOwned`; `TcmsPluralizer.cs` gained only the two planned rows, and every
+  other name is the Java's. Concurrency tokens: `Board`, `Issue`, `Release` only. The database keys
+  `board_column_status` and `issue_label_assignment` on `(company_id, …)`, so their EF keys have three parts where the
+  Java id classes have two. Also edited: `ModuleRules.Declarations` (two rows), `TcmsModelTests` (17 tables, twice),
+  `Tcms.slnx`. Ledger: 17 rows `scaffolded`, 6 `dropped`; the `NoVelocityAnywhereTest` row was `dropped` with "plan 030
+  ports it", not `pending` as §1 says, and is now `ported`. The corpus is over 1,000 `.cs` files, so D6's floor stands.
+  Gate: build 0 warnings, `format --verify-no-changes` exit 0, `ArchitectureTests` 52/52, `Tracker.UnitTests` 23/23,
+  `Work.UnitTests` 3/3, `Schema` 85/85, `check.py` ok; also `Server.UnitTests` 66/66 and `stubbed 116 of 310`. The new
+  velocity test named a planted `TeamVelocity` file, and the registration and mapping tests failed with
+  `RegisterModule` removed. Unverified: no query has run against the 17 mappings beyond `SchemaModelTests`.
 
 ### Q1 — Issues, workflow, transitions, comments, doc links and the agent, proven against Java; `Awaits-030` removed
 
@@ -441,6 +661,25 @@ only if this session created `.env`). Do not run the unfiltered suite.
   (`OutboxProbe`), never their delivery (§3).
 - Ledger: each Java test class → `ported` to its .NET class.
 - **Not in Q1:** making any test green (B2, B3).
+- **As built (2026-12-19):** 126 tests in `backend-dotnet/tests/Tcms.IntegrationTests/Tracker/`, ten classes
+  (`IssueDocLinkTests` is three nested fixtures: `Endpoints`, `Projection`, `Anonymous`). Java in compose:
+  `.Tracker.&TestCategory=BothBackends` 98/98. .NET: `.Tracker.` 95 red, every one on a `501`, and 31 green (D16). None
+  is red on `NotImplementedException` yet: each projection test stops at its first create's `501`. Also: build 0
+  warnings, `dotnet format` clean, `Tenancy|Schema|Ops` 173/173, `Tcms.ArchitectureTests` 52/52, `check.py` ok, 11
+  ledger rows `ported`.
+  Green from B3 (ex-`Awaits-030`, 4/4 on Java, red on `getProjectWorkflow`'s `501` on .NET):
+  `TheCap_Should_RefuseTheTokenAndAllowTheOwner_When_ATestLeadsAssistantDeletesAnIssue`,
+  `TheCap_Should_AttributeTheActToThePersonViaTheAssistant_When_TheTokenFilesAnIssue`,
+  `Agreement_Should_AcceptEveryListedMemberAsAnAssignee_When_AnIssueIsCreated`,
+  `Agreement_Should_RefuseAnAssignee_When_TheyAreAbsentFromTheList`.
+  Added in `src/Tcms.Tracker`: `IIssueFactProjection`, `IDocLinkProjection` (`Task<int> RefreshAsync`) and their
+  `Pending/` stubs (`"B3"`), registered by `AddTcmsTracker()`.
+  Harness: `Seed.Issue.cs`, `TrackerProbe`, `HostSession`, `IssueBodies`, `IssueFlow`, `CloseGuardFlow`,
+  `TrackerProjections`, `WorkflowEdits`, clients `IssueClient` (extended), `WorkflowClient`, `BoardClient`;
+  `RepositoryFiles.FilesUnder/WritersOfAsync` over `src/**/*.cs` linked under `repo/backend-dotnet/src/`.
+  **Unverified:** what follows each test's first `501` is proven on Java only, and the `DotnetOnly` projection tests
+  (`IssueFactProjectionTests`' eight, `IssueDocLinkTests.Projection`'s five) are ported by reading: no backend has run
+  their assertions.
 
 ### Q2 — Boards, columns, labels, cards, ranks and releases, proven against Java
 
@@ -471,6 +710,22 @@ the unfiltered suite.
 - Rank and move assertions are the Java test's literals (rank strings, the order returned, the refusal sentences);
   never derived.
 - **Not in Q2:** making any test green (B3–B6).
+- **As built (2026-12-19):** 123 tests in `backend-dotnet/tests/Tcms.IntegrationTests/Tracker/`, ten classes named as
+  the Java's with `Tests`; no Q2b. Java in compose: `.Tracker.&TestCategory=BothBackends` 142/142 (Q1's 98 and 44 new).
+  .NET, Q2's filter: 81 red, each on a `501` or `NotImplementedException("B3"|"B4"|"B5"|"B6")`, and 42 green (D19).
+  Q1's counts unchanged inside `.Tracker.` (95 red, 31 green; 176 and 73 with Q2's). Also: build 0 warnings,
+  `dotnet format` clean, `Tenancy|Schema|Ops` 188/188 (`BoardSchemaTests` joins it), `Tcms.ArchitectureTests` 52/52,
+  `check.py --module tracker` ok, 11 ledger rows `ported`.
+  Declared, registered by `AddTcmsTracker()` with one stub each in `src/Tcms.Tracker/Pending/`: `IWorkflowService`,
+  `ITransitionService`, `TrackerGate<T>` (root); `Boards/` `IBoardConfigService`, `IBoardCoverageService`,
+  `ILabelService`, `IBoardCardService` (`BoardCardFilter`), `IBoardMoveService`, `IRankService`; `Releases/`
+  `IReleaseService` (list, create, publish), `IReadinessService`, `IVerificationService`. Each takes the caller's
+  `userId`.
+  Harness: `Seed.Board.cs`, `IssueRows`, `TrackerServices`, `TrackerAnswers`, `BoardFlow`, `RankFlow`, `ReleaseFlow`,
+  `BoardInputs`, `BoardSchemaRows`, `TrackerProbe` (extended), clients `BoardClient` (extended) and `ReleaseClient`,
+  `RoleIds.ProjectManager`.
+  **Unverified:** what follows each service-driven test's first service call is ported by reading; no backend has run
+  those assertions. Their SQL seeds and probe reads ran once, in a throwaway test.
 
 ### Q3 — Imports and the work board, proven against Java
 
@@ -500,6 +755,25 @@ Q1's and Q2's dotnet filters (unchanged counts). Do not run the unfiltered suite
 - Work-board tests seed issues, executions, reviews and quarantined cases by SQL through `Seed`, on both targets
   alike; nested fixtures share no ids or slugs (`TrackerEndpointTestBase.java`'s header).
 - **Not in Q3:** making any test green (B7, B8, B9).
+
+**As built (2026-12-19):**
+- `src/Tcms.Tracker/Imports/`: `IImportSource` (the Java's four members, taking the contract's `ImportConnection` and
+  `ImportProvider`), the eight `Source*` records, `ImportSourceUnavailableException`, `IImportReaper`.
+  `Pending/PendingImportSource` (`"B7"`) and `PendingImportReaper` (`"B8"`), registered in `AddTcmsTracker()`.
+- Tests: the six import classes (24 Java cases and 5 added anonymous `401`s); `Work/BoardEndpointTests` (the Java's 54
+  in 8 nested fixtures and 2 added `401`s); `Work/BoardCompositionTests` (8).
+- `BothBackends` in the import classes, all in `ImportSourceProjectsEndpointTests+Refusals`: the engineer's `403`, the
+  plain-`http` `400`, the private-host `400` and the five `401`s. Everything else there is `DotnetOnly`.
+- Proven: Java 72/72. .NET 93 = 85 red (83 on `501`, 2 on `NotImplementedException: B8`), 8 green (D21). Q1's 249 =
+  176 red, 73 green (`.Tracker.` now needs `&FullyQualifiedName!~.Tracker.Import` to count them); Q2's 123 = 81 red,
+  42 green; `Tenancy|Schema|Ops` 188 green; `Tcms.ArchitectureTests` 52; build 0 warnings; format clean.
+- Ledger: 29 rows `ported` (the test classes, `ImportTestBase`, `FakeImportSource`, and the source types now in `src/`);
+  `check.py` green for `tracker` and `work`.
+- **Unverified:** what follows the first `501` in an import test (the poller, the report assertions) is ported by
+  reading. The probe SQL, the fake and the fixture's single-source wiring were checked once by a throwaway test, then
+  deleted.
+- **Not cleaned up:** auto mode refused `docker compose down`, so the stack was stopped (`docker compose stop`) and its
+  containers and volumes remain. The `.env` this task created is deleted.
 
 ### B2 — Issues: create, read, list, update, delete and search
 
@@ -534,6 +808,22 @@ the files B2 touched, `uv run scripts/dotnet-port/check.py`. Do not run the unfi
   gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
   wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
 - **Not in B2:** workflow, transitions, comments, watchers, doc links, the agent context (B3).
+- **As built (2026-12-19):** the six operations are served by `IssueEndpoints` and `IssueSearchEndpoints` in
+  `src/Tcms.Tracker/Issues/` (mapped in `TcmsApp.cs`), over `IssueService` (reads), `IssueWriteService` (create, update,
+  delete; `MaxIdempotencyKey = 200`) and `IssueSearchService`. `IssueViews` assembles `Issue`, `IssueSummary` and the
+  watcher list; `IssueQueries` holds the five JPQL ports (`ExistingKeysAsync`, `ReplayAsync`, `Filtered`,
+  `ReassignStatusAsync`, `ReassignBlockedOriginAsync`); also `IssueCatalogue`, `IssuePatch`, `IssueEdit`,
+  `CriteriaColumn` (the Java `AcceptanceCriteria`), `CloseGuard.Binds`, `Completion`, `EpicStatus`,
+  `IssueAssignedEvent`, and at the module root `ProjectScope`, `TrackerTelemetry`, `FieldErrors`, `Instant`.
+  **Differs from the plan:** keys come from `IProjectKeys` (D23); `Persistence/IssueRankConfiguration.cs` maps `rank`
+  `ValueGeneratedOnAdd`, else an insert sends `0` and V5's `issue_rank_default` leaves it (checked once against
+  Postgres: 1024, 2048, 3072). No issue failed on a later task's `501`.
+  **Gate:** build and format clean; `Tracker.UnitTests` 121, `Work.UnitTests` 3, `ArchitectureTests` 52, the two
+  filtered `Server.UnitTests` 8, `IssueEndpointTests` 31/31, `Schema` 100, `check.py` ok; coverage over the files B2
+  added, unit plus `IssueEndpointTests`: lines 93.3%, branches 81.8%. **Unverified:** `ReassignStatusAsync`,
+  `ReassignBlockedOriginAsync` and `ExistingKeysAsync` have no caller until B3 and B7; the `409` on a lost
+  `lock_version` race and the idempotency-index race branch have no test; no test asserts a span or the metric.
+  `parentKey`/`epicKey` filtering has no test (checked once by a temporary probe, removed).
 
 ### B3 — Workflow, transitions, comments, watchers, doc links, the issue fact and the agent context
 
@@ -570,6 +860,24 @@ Do not run the unfiltered suite.
   gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
   wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
 - **Not in B3:** boards and labels (B4).
+- **As built (2026-12-19):** the nine operations are mapped and off the stub table: `Workflow/` (workflow and
+  transitions), `Comments/` (comments and watchers), `DocLinks/`, `Facts/`, `Agent/` under `src/Tcms.Tracker/`; the
+  four `Pending/` stubs are deleted. Added seams: `ProjectScope.GatedAsync`, `WriteTransaction` (begins unless one is
+  open), `TrackerAudit`, `StateChanged` (the payload of both coalesced events), `Issue.MoveTo`,
+  `IssueQueries.LiveByKeyAsync`/`ReviewSettingsAsync`, `IWorkflowService.RemoveStatusAsync`, `TransitionOutcome.Stale`,
+  `Tcms.Project.IProjectRepositories` (D24, D25). 46 ledger rows are non-pending. `claimNewStatus` is not called yet: B4.
+  A move to the status the issue already has answers `200` and is not counted in `tcms.tracker.transitions`.
+  Proof: build 0 warnings, format clean, the seven classes 79/79 (the two board-reading ones excluded, D17),
+  `IssueEndpointTests` 31/31, the four ex-`Awaits-030` tests green, `Tcms.Tracker.UnitTests` 169, `Tcms.Project.UnitTests`
+  170, `Tcms.ArchitectureTests` 52, `Tcms.Server.UnitTests` 66, 84.9% of branches (345/406) over the 45 touched files,
+  `check.py` ok. A temporary probe, since removed, saw the dispatcher deliver both events (one fact, one mirrored link).
+  **Unverified:** no standing test drives the two handlers through the dispatcher; the spans and the metric were not
+  read in a collector; the image was not rebuilt.
+  **Kept at Java parity, follow-ups:** (1) removing a status that only a deleted issue holds answers `500`, on the
+  `issue.status_id` foreign key (seen on .NET by the probe). Reasoned from the code, not run: (2) a status removal or
+  rename records no `tracker.issues_changed`, so `issue_fact` is stale until the next issue change; (3) two concurrent
+  watches or first comments by one person can collide on the `issue_watcher` key; (4) a replacement adding a status
+  named like one it removes hits `uq_issue_status_name`.
 
 ### B4 — Board configuration, the status claim, coverage and labels
 
@@ -598,6 +906,24 @@ scripts/dotnet-port/check.py`. Do not run the unfiltered suite.
   gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
   wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
 - **Not in B4:** cards, moves, backlog, ranks (B5).
+- **As built (2026-12-19):** the eleven operations are mapped by `BoardConfigEndpoints` and `LabelEndpoints` and off the
+  stub table (90 of 310 stubbed, 220 ported). Under `src/Tcms.Tracker/Boards/`: `BoardConfigService` (also
+  `ClaimNewStatusAsync`, called by `WorkflowService.ApplyReplaceAsync` with each arriving status and the one before it),
+  `BoardCoverageService`, `LabelService`, the pure `BoardRules`, `BoardViews`, `LabelRules`, `LabelSet`, and
+  `BoardReads` (the shared board queries); five `Persistence/*.Behaviour.cs`. The three `Pending` stubs are deleted.
+  `BoardConfigOutcome.Stale` and `ILabelService.ListAsync`/`UpdateAsync`/`DeleteAsync` are new (D27). Span
+  `tracker.board.write` (`operation`, `outcome`) on board create, update and delete. Port ledger: 29 B4 rows.
+  Proof: build 0 warnings, format clean, the five bound classes 56/56, B2's 31 and B3's 79 green in the same run
+  (166/166), `Tcms.Tracker.UnitTests` 208, `ArchitectureTests` 52, `Server.UnitTests` 66, `check.py` ok. **Coverage
+  floor missed: 77.7% of branches (140/180) over the 21 touched files** (D26).
+  A temporary probe, since removed, ran on .NET: label create, list, rename, delete, duplicate `409`, blank `400`, Test
+  Lead `403`, the whole-set put with a foreign id and `{}`, two statuses arriving in one replacement, and `409` from a
+  board update and a delete that lost the version race.
+  **Unverified:** no standing test drives label list, rename or delete, or the lost race; the span was not read in a
+  collector; the image was not rebuilt.
+  **Kept at Java parity, follow-ups, reasoned from the code and not run:** each answers `500`: (1) a board name the
+  project already has (`uq_board_name`); (2) a `wipLimit` below 1; (3) a numeric `swimlaneBy` outside the enum; (4) two
+  concurrent creates of one label name. (5) Two concurrent deletes of a project's last two boards can leave it none.
 
 ### B5 — Cards, moves, the backlog and ranks
 
@@ -626,6 +952,21 @@ scripts/dotnet-port/check.py`. Do not run the unfiltered suite.
   gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
   wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
 - **Not in B5:** releases (B6).
+- **As built (2026-12-19):** the four operations are mapped by `BoardCardEndpoints`, `BacklogEndpoints` and
+  `RankEndpoints` and off the stub table (86 of 310 stubbed, 224 ported). Under `src/Tcms.Tracker/Boards/`:
+  `BoardCardService`, `BoardMoveService`, `RankService`, the pure `ProjectCards` (read by `ProjectCardsReader`),
+  `BoardLanes`, `BoardScope`, `RankRules` and `BoardFilters`. New elsewhere: `Releases/ReleaseFacts` (two of its four
+  queries) and `LinkedCaseFacts`, `Workflow/TransitionRefusals` (the three `409` sentences, shared with the transition
+  route), `IssueViews.MovesOffered` and `RefOf`, `IssueEndpoints.LevelNamed` and `UnknownLevel`, `Issue.RankAt`,
+  `VerificationLink.TestCase`. The three `Pending` stubs are deleted. Port ledger: 34 rows.
+  Proof: build 0 warnings, format clean, `Tcms.Tracker.UnitTests` 298, `ArchitectureTests` 52, `Server.UnitTests` 66,
+  B5's three bound classes with B2–B4's in one run 202/202 (`&Name!~DropDoneFromThePersonalBoardCard`, D17),
+  `Name~DropDoneFromTheBoardCard` 1/1, `check.py` ok. **Branch coverage 83.2% (353/424)** over the touched files;
+  `LabelService.cs` 7/20 (35%): create and put run, list, rename and delete do not.
+  A temporary probe, since removed, ran on .NET: the four routes' `400`, `403`, `404`, `409` and `401` answers, the
+  label, assignee, priority and release lanes, and a move and a rank that lost the version race.
+  **Unverified:** no standing test drives either lost race; the spans and the counter were not read in a collector;
+  Q2's classes were not re-run against Java; the image was not rebuilt.
 
 ### B6 — Releases, readiness, the roadmap and case verification
 
@@ -654,6 +995,24 @@ not run the unfiltered suite.
   gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
   wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
 - **Not in B6:** imports (B7, B8).
+- **As built (2026-12-19):** the eleven operations are mapped by `ReleaseEndpoints`, `ReadinessEndpoints` and
+  `VerificationEndpoints` and off the stub table (75 of 310 stubbed, 235 ported). Under
+  `src/Tcms.Tracker/Releases/`: `ReleaseService`, `ReadinessService`, `VerificationService`, `RoadmapService` (concrete,
+  no test drives it as a port), the pure `ReleaseRules`, `ReadinessRules`, `RoadmapLanes` and `VerificationViews`,
+  `ReleaseQueries`, the bodies `ReleaseBody` and `IssueTestCasesBody`, and `ReleaseFacts`' last two queries. New
+  elsewhere: `Persistence/Release.Behaviour.cs`, `VerificationLink.ToCase`. `IReleaseService` gained get, update and
+  delete, `IVerificationService` list, and each outcome family a `Stale` arm (D29). The three `Pending` stubs are
+  deleted. Port ledger: 40 rows; no `tracker.release` row is `pending`.
+  Proof: build 0 warnings, format clean, `Tcms.Tracker.UnitTests` 361, `ArchitectureTests` 52, `Server.UnitTests` 66,
+  B6's two classes 32/32, with B2–B5's in one run 234/234 (`&Name!~DropDoneFromThePersonalBoardCard`, D17), `check.py`
+  ok. **Branch coverage 82.6% (167/202)** over the touched files. Five rules were broken on purpose and each turned a
+  unit test red.
+  A temporary probe, since removed, ran on .NET: the verification routes with a case that has a result, readiness with a
+  real run, epics and scope added, a roadmap with a dated and a dateless epic, `PATCH`'s clear, duplicate and bad-body
+  answers, delete, and publish, update and delete each losing the version race.
+  **Unverified:** no standing test drives a lost race, the two unique-violation answers, `GET /issues/{key}/test-cases`
+  past its `401`, a roadmap holding an epic or a readiness naming a run; the two spans and the counter were not read in
+  a collector; Q2's classes were not re-run against Java; the image was not rebuilt.
 
 ### B7 — Import sources, the import client, the URL guard and the preview
 
@@ -691,6 +1050,18 @@ scripts/dotnet-port/check.py`. Do not run the unfiltered suite.
   gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
   wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
 - **Not in B7:** starting a run, the writer, the reaper (B8).
+- **As built (2026-12-19):** `src/Tcms.Tracker/Imports/` holds `ImportEndpoints` (the two operations),
+  `ImportPreviewService` with its pure half `ImportPreviewRules`, `ImportSources`, `ImportHttp` (client
+  `tracker-import`: no redirects, 4 MiB, 5 s to connect, no request logging), `ImportUrlGuard` (mirrored region 79
+  lines), `JiraImportSource`, `AzureDevOpsImportSource` (no B7b needed), `DroppedFields` and `ImportSettings` with its
+  validator. `ProblemResults` gained `import-url-refused` (`400`) and `import-source-unavailable` (`502`).
+  `PendingImportSource` is deleted; 29 ledger rows moved. Departures are D30. **Proof:** build 0 warnings, format clean;
+  `Tcms.Tracker.UnitTests` 449; `ConfigConvention` 11; Q3's two classes 15 of 15; B2–B6's filters 234; architecture
+  tests 52; the route table reports `stubbed 73 of 310`; 91.5% of lines and 82.7% of branches (283 of 342) over the
+  files B7 touched; `check.py` ok. **Unverified:** no real Jira or Azure DevOps has answered either source; no standing
+  integration test drives the preview's over-cap, already-imported, mid-read-failure, `403` or `404` answers (a
+  temporary probe saw each answer `200`, `200`, `502`, `403`, `404`, without reading the already-imported blocker); the
+  span and the counter were not read in a collector; the image was not rebuilt.
 
 ### B8 — Import runs, the writer, the in-memory dispatch and the reaper
 
@@ -726,6 +1097,20 @@ class green), the coverage floor over the files B8 touched, `uv run scripts/dotn
   gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
   wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
 - **Not in B8:** the work board (B9).
+- **As built (2026-12-19):** `GET /imports`, `POST /imports` and `GET /imports/{importRunId}` are in
+  `src/Tcms.Tracker/Imports/ImportEndpoints.Runs.cs` over `ImportRunService` (`ImportRunRules` is its pure half); the run
+  is `Channel<ImportDispatch>` → `ImportRunner` → `ImportWriter` (`ImportWriteRules`), and the stranded ones
+  `ImportReaperJob` → `ImportReapPass` → `ImportReaper`. `PendingImportReaper` is deleted. The importer's seams are
+  `LabelService.ImportLabelsAsync`/`ImportAssignment` and `ReleaseService.ImportReleasesAsync`; one file outside
+  `Tracker` changed besides the ledger, `Tcms.Identity` (`ICompanyMembershipRepository.FindByEmailsAsync`,
+  `MemberByEmail`). Gate: build 0 warnings; format clean; `Tracker.UnitTests` 499; `IdempotencyKeyCap` 3; Q3's four
+  classes 14/14; `.Tracker.` 283/283 (with `Name!~DropDoneFromThePersonalBoardCard`), 6 of them this task's own
+  `ImportRunHistoryTests`; 91.1% of lines and 80.3% of branches (299 of 372) over the 36 touched `src/` files; `check.py
+  --module tracker --strict` ok, 322 rows, 0 pending. Beyond the gate: `ArchitectureTests` 52, `Server.UnitTests` 66,
+  route table `stubbed 70 of 310`. **Unverified:** no run has read a real Jira or Azure DevOps; the runner's two
+  failure paths that need a fault (an unexpected exception, a shutdown mid-run), two requests racing one key and two
+  instances reaping together have no test; the two metrics and the reap span were not read in a collector; the image was
+  not built. Differences: D31.
 
 ### B9 — The work board and its annotations
 
@@ -751,6 +1136,18 @@ the files B9 touched, `uv run scripts/dotnet-port/check.py --module work --stric
   gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
   wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
 - **Not in B9:** anything outside `work`.
+- **As built (2026-12-19):** `GET /board` and `PUT /board/annotations/{sourceType}/{sourceId}` are
+  `src/Tcms.Work/BoardEndpoints.cs` and `AnnotationEndpoints.cs`, mapped in `TcmsApp` before the stubs. `BoardService`
+  gates (`ProjectScope`) and reads; `BoardFacts` holds the seven queries (`IN (:projectIds)` spelled `= ANY`, columns
+  aliased to their rows); `BoardCards` is the pure assembly, filter and sort; `AnnotationService` the notes. Spans
+  `work.board.read` (tag `tcms.work.board` = `project`|`personal`|`team`) and `work.annotation.put`, histogram
+  `tcms.work.board.cards`. `Tcms.Work` references no module project. Outside `Tcms.Work`: `TcmsApp.cs` (two lines) and
+  `port/ledger.tsv`. Gate: build 0 warnings; format clean; `Work.UnitTests` 26; `ArchitectureTests` 52; `.Work.` 68/68
+  (Q3's 64 and this task's 4 `CardAnnotationTests`); `.Tracker.` 284/284, D17's `DropDoneFromThePersonalBoardCard`
+  among them; 98.4% of lines and 87.9% of branches (80 of 91) over the 15 touched `src/` files; `check.py --module work
+  --strict` ok, 29 rows, 0 pending. Beyond the gate: `Server.UnitTests` 66, route table `stubbed 68 of 310; ported 242`.
+  **Unverified:** the two spans and the histogram were not read in a collector; the image was not built; the Java stack
+  was not run (G1's `BothBackends` run does). Differences: D32.
 
 ### G1 — The whole plan, gated once
 
@@ -798,6 +1195,17 @@ docker compose -f ../deploy/local/docker-compose.yml down -v
   counts.
 - **Filing duty:** G1 is the last task (Documentation task: none — see the header). When its prompt block is
   deleted, it files the plan (close-out step 8).
+
+- **As built (2026-12-19):** no `src/` or test file changed: nothing was red. `inventory.py` and `check.py --strict`
+  over the 13 modules ok (2,496 rows, 0 pending); the `NoVelocityAnywhereTest` row is `ported`; build 0 warnings and
+  `format --verify-no-changes` exit 0; `ArchitectureTests` 52, `Server.UnitTests` 66, `Tracker.UnitTests` 499,
+  `Work.UnitTests` 26; `.Tracker.` and `.Work.` 352/352, run again under OTLP with the same result; D11's filter 6/6
+  (the four named tests and two more `TheCap_` ones); `BothBackends` on Java 214/214; `ContractRouteTableTests`
+  `stubbed 68 of 310; ported 242`. Coverage over the 206 files of D14's diff: 93.4% of lines, **83.7% of branches
+  (1,650 of 1,969)**, `LabelService` 9/22. `smoke.sh` exit 0: 17 spans, the 8 metrics, `outcome="abandoned"`, and a log
+  line on the chosen trace (D33). Beyond the gate: `docker build -f backend-dotnet/Dockerfile .` succeeds (image
+  removed after). `master` had nothing to merge. The Java stack is down and the `.env` this task made is deleted; its
+  volumes were there before and are kept. The commit is the queue's.
 
 ## Close-out — every task
 
@@ -857,687 +1265,4 @@ What runs together: nothing. Every task shares one solution and one build tree, 
 | B9 | `be` | `be-dotnet` | B8 | — | ~110k |
 | G1 | `be` | `be-dotnet` | B9 | — | ~120k |
 
-No task has landed; every prompt below is live.
-
----
-
-### B1 — Tcms.Tracker, Tcms.Work, their tables, unit test projects and the no-velocity rule (be-dotnet, be)
-
-````
-Depends on: none
-Agent: be-dotnet · Stack: be
-
-You are `be-dotnet`. Task B1 of docs/plans/030-dotnet-port-tracker-and-work.md: create Tcms.Tracker and Tcms.Work,
-scaffold their 17 tables, add their unit test projects, and port the no-velocity rule. You are the first task of
-this plan, so you read plan 029's facts first.
-
-Read, in this order:
-1. CLAUDE.md, then docs/agent-context/be-dotnet.md ("Layout", "Entities").
-2. docs/plans/implemented/029-*.md: its Status (the starting facts) and its Decisions. Where they contradict
-   anything below, they win (plan D1): record each difference as a dated D<n> in this plan and rewrite the
-   affected prompt blocks below in place.
-3. The plan: §1, §3 (the project table), §5 (locks, composite keys, the pluralizer), D1, D6, task B1, and
-   "Close-out — every task". Plan 025 D8, D16, D27–D29 (docs/plans/implemented/025-dotnet-backend-foundation.md).
-4. backend-dotnet/tools/scaffold.sh, tools/Tcms.Scaffold/TcmsPluralizer.cs, tests/Tcms.ArchitectureTests/ModuleRules.cs
-   and ProjectGraph.cs, and the Add<Module>() of a module 026–029 created (the pattern).
-5. The Java entities, for names and lock boundaries only: backend/src/main/java/com/tcms/tracker/Issue (:205
-   @Version), IssueComment, IssueDocLink, IssueStatus, IssueTransition, IssueType, IssueWatcher; tracker/board/Board
-   (:55 @Version), BoardColumn, BoardColumnStatus, IssueLabel, IssueLabelAssignment; tracker/release/Release (:95
-   @Version), VerificationLink; tracker/imports/ImportRun, ImportDroppedField; work/CardAnnotation.
-6. backend/src/test/java/com/tcms/architecture/NoVelocityAnywhereTest.java.
-
-Deliverable: src/Tcms.Tracker and src/Tcms.Work exist with AddTracker() and AddWork() called by TcmsApp, each
-registering its assembly as a model module; each .csproj references foundation projects only. Tables scaffolded by:
-  tools/scaffold.sh Tracker board board_column board_column_status import_dropped_field import_run issue issue_comment issue_doc_link issue_label issue_label_assignment issue_link issue_status issue_transition issue_type issue_watcher release
-  tools/scaffold.sh Work derived_item_annotation
-issue_link → VerificationLink and derived_item_annotation → CardAnnotation through TcmsPluralizer.JavaNames.
-tests/Tcms.Tracker.UnitTests and tests/Tcms.Work.UnitTests exist in Tcms.slnx with a registration test each.
-Tcms.ArchitectureTests/NoVelocityAnywhereTests holds D6's rule and passes. SchemaModelTests and
-Tcms.ArchitectureTests stay green. Ledger: the 17 entity rows → `scaffolded` with their dotnet_type; the six
-composite-key id classes (IssueTransitionId, IssueWatcherId, IssueLabelAssignmentId, BoardColumnStatusId,
-VerificationLinkId, CardAnnotationId) → `dropped` ("EF composite key"); com.tcms.architecture.NoVelocityAnywhereTest
-→ `ported`.
-
-Build:
-- Read the scaffold output for every class name; any other EF singular that differs from the Java entity name is a
-  TcmsPluralizer.JavaNames row, never a hand edit.
-- NoVelocityAnywhereTests (D6): every *.cs under backend-dotnet/src/ outside bin/ and obj/ (root from
-  ProjectGraph.FindRoot), with //, /// and /* */ comments stripped; ../docs/specs/openapi.yaml with description:,
-  summary:, `- name:` blocks and # lines stripped, as the Java strips them; fail on /velocity/i. Keep the corpus
-  floor `> 200` files and the "contains openapi:" check.
-
-Traps:
-- Never hand-edit a scaffolded <Entity>.cs or <Entity>Configuration.cs; a name change is a pluralizer row and a
-  re-run.
-- Issue, Board and Release keep the template's concurrency token; no other table has lock_version, so 028 D6's
-  no-token list is not touched.
-- If the .NET source has fewer than 200 .cs files, record a dated D<n> with the count; never lower the literal
-  silently.
-
-Gate (own tests): from backend-dotnet/, `dotnet build Tcms.slnx`, `dotnet format Tcms.slnx --verify-no-changes`,
-`dotnet test tests/Tcms.ArchitectureTests`, `dotnet test tests/Tcms.Tracker.UnitTests`, `dotnet test
-tests/Tcms.Work.UnitTests`, `dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~Schema"`, from the
-repo root `uv run scripts/dotnet-port/check.py`. Do not run the unfiltered suite.
-
-Not in B1: behaviour on any entity, any endpoint (B2–B9).
-
-Commit: `feat(dotnet): tracker and work projects, tables, no-velocity rule (030 B1)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
-
-### Q1 — Issues, workflow, transitions, comments, doc links and the agent, proven against Java; Awaits-030 removed (qa-api-dotnet, qa)
-
-````
-Depends on: B1
-Agent: qa-api-dotnet · Stack: qa
-
-You are `qa-api-dotnet`. Task Q1 of docs/plans/030-dotnet-port-tracker-and-work.md: port the issue, workflow,
-transition, comment, doc-link, issue-fact and agent tests, prove them on the Java backend, see them red on .NET for
-the right reason, and take every Awaits-030 category off earlier plans' tests.
-
-Read, in this order:
-1. CLAUDE.md, then docs/agent-context/qa-api-dotnet.md.
-2. The plan: §2 (the Awaits rule), §3 (the classified tests, the events table), §5, D7, D8, task Q1, and
-   "Close-out — every task". B1's As built and any D<n> B1 added. Plan 026 §2 and D3.
-3. backend-dotnet/tests/Tcms.IntegrationTests/Harness/: Target.cs, ApiClient.cs, Seed.cs, SessionTokenProvider.cs,
-   BothBackendsTest.cs, DotnetOnlyTest.cs, PostgresFixture.cs, ScratchDatabase.cs, OutboxProbe.cs, RepositoryFiles.cs.
-4. `grep -rln 'Awaits-030' backend-dotnet/tests` — the tests whose category you remove (expected: none; read each
-   hit for its category and subject only).
-5. The Java, one class at a time as you port each: backend/src/test/java/com/tcms/tracker/TrackerEndpointTestBase
-   (the fixture), IssueEndpointTest, TransitionEndpointTest, WorkflowEndpointTest, CommentEndpointTest,
-   AgentCloseRefusalTest, AgentContextScopeTest, IssueDocLinkTest, IssueFactProjectionTest, WorkflowSeedTest,
-   WorkItemMigrationTest.
-
-Deliverable: in tests/Tcms.IntegrationTests/Tracker/, one .NET class per Java class above, each citing it.
-BothBackends tests pass against Java in compose; on .NET every new test is red on 501 or NotImplementedException and
-nothing else, except WorkflowSeedTests and WorkItemMigrationTests (schema, DotnetOnly, green). The grep prints
-nothing; any test it found has its category removed and is named in As built with the B task that turns it green.
-Ledger: each Java class → `ported`; TrackerEndpointTestBase → `ported` to Seed.
-
-Build:
-- Extend Harness/Seed.cs with TrackerEndpointTestBase's fixture where 026–029 have not: company, active user,
-  membership, project grant, project seeded through tcms_seed_project_defaults, as tcms_owner with the company set
-  on each insert. Q2 and Q3 reuse it.
-- Typed clients on ApiClient for the issue, workflow, transition, comment, watcher, doc-link and agent-context
-  operations, over Tcms.Http.Contract.* models.
-- IIssueFactProjection and IDocLinkProjection in src/Tcms.Tracker with Pending* throwing NotImplementedException("B3"),
-  registered by AddTracker(). IssueFactProjectionTests is DotnetOnly; IssueDocLinkTests' projection half is
-  DotnetOnly, its HTTP half BothBackends.
-- The "only writer of issue_fact" check (D8): every *.cs under backend-dotnet/src/, linked into the test output under
-  repo/ the RepositoryFiles way; fail on INSERT INTO / UPDATE / DELETE FROM issue_fact outside src/Tcms.Tracker/.
-- WorkItemMigrationTests (D7): CreateScratchDatabaseAsync → MigrateTo(2) → seed work_item as the superuser (all five
-  WorkItemStatus values, two companies, three projects) → MigrateTo(3) → count both sides as the superuser.
-
-Traps:
-- A test that passes on .NET's stub asserts nothing; one red on 404 or a compile error is a wiring defect you fix.
-- Assert the Java test's literal messages, status codes and Idempotency-Key behaviour; never derive them.
-  work.item_assigned and tracker.issues_changed are asserted as recorded outbox rows (OutboxProbe), never delivered.
-- FORCE RLS: a count of zero as tcms_owner is the policy, not a missing seed. Schema counts read as the superuser.
-- Removing a category is the only edit you make to another plan's test; never touch its body.
-
-Gate (own tests): from the repo root `cp -n .env.example .env && docker compose up -d --build`, wait for
-`curl -fsS localhost:8080/actuator/health`; in backend-dotnet/: `dotnet build Tcms.slnx`;
-`TCMS_TEST_TARGET=java dotnet test tests/Tcms.IntegrationTests --filter
-"FullyQualifiedName~.Tracker.&TestCategory=BothBackends"` (all pass); `dotnet test tests/Tcms.IntegrationTests
---filter "FullyQualifiedName~.Tracker."` (red only for the recorded reasons — classify from the TRX; the two schema
-classes green); `dotnet test tests/Tcms.IntegrationTests --filter
-"FullyQualifiedName~Tenancy|FullyQualifiedName~Schema|FullyQualifiedName~Ops"` (green); `docker compose down` (`-v`
-only if you created .env, and then delete it). Do not run the unfiltered suite.
-
-Not in Q1: making any test green (B2, B3).
-
-Commit: `test(dotnet): issue, workflow and transition tests proven on Java; Awaits-030 removed (030 Q1)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
-
-### Q2 — Boards, columns, labels, cards, ranks and releases, proven against Java (qa-api-dotnet, qa)
-
-````
-Depends on: Q1
-Agent: qa-api-dotnet · Stack: qa
-
-You are `qa-api-dotnet`. Task Q2 of docs/plans/030-dotnet-port-tracker-and-work.md: port the board, label, card,
-rank and release tests.
-
-Read, in this order:
-1. CLAUDE.md, then docs/agent-context/qa-api-dotnet.md.
-2. The plan: §3 (the classified tests, the ports table), §5, task Q2, and "Close-out — every task". Q1's As built
-   (the tracker seed and clients).
-3. The Java services, for the members each test calls and their Outcome records only:
-   backend/src/main/java/com/tcms/tracker/WorkflowService, TransitionService; tracker/board/BoardConfigService,
-   BoardCoverageService, LabelService, BoardCardService, BoardMoveService, RankService;
-   tracker/release/ReleaseService, ReadinessService, VerificationService.
-4. The Java tests, one at a time as you port each: backend/src/test/java/com/tcms/tracker/board/BoardConfigEndpointTest,
-   BoardConfigServiceTest, StatusClaimTest, BoardCoverageTest, BoardSchemaTest, BoardCardServiceTest,
-   BoardMoveServiceTest, RankServiceTest; tracker/release/ReleaseEndpointTest, ReleaseReadinessTest.
-
-Deliverable: the ten classes' intent in tests/Tcms.IntegrationTests/Tracker/, each citing its Java class. Declared in
-src/Tcms.Tracker with Pending* registrations: IWorkflowService and ITransitionService (NotImplementedException("B3")),
-IBoardConfigService, IBoardCoverageService, ILabelService ("B4"), IBoardCardService, IBoardMoveService, IRankService
-("B5"), IReleaseService, IReadinessService, IVerificationService ("B6"). BothBackends tests pass against Java; on .NET
-red on 501/NotImplementedException and nothing else, except BoardSchemaTests (green). Ledger: each → `ported`.
-
-Traps:
-- Each interface holds only what the Java test calls, with the Java's Outcome and view shapes; an outcome that maps
-  to a contract schema uses the generated model.
-- ReleaseReadinessTests writes execution_fact rows directly, as the Java does (ReleaseReadinessTest.java:447-480):
-  it awaits nothing from 031.
-- Rank strings, orders and refusal sentences are the Java test's literals; never derived.
-- If this session runs over budget, ReleaseEndpointTest and ReleaseReadinessTest move to a Q2b before Q3: write its
-  prompt block below yours and record the split in Decisions.
-
-Gate (own tests): the Q1 gate's commands (compose up, java and dotnet runs, compose down) with
-`FullyQualifiedName~.Tracker.&TestCategory=BothBackends` on java and
-`FullyQualifiedName~BoardConfigEndpoint|FullyQualifiedName~BoardConfigService|FullyQualifiedName~StatusClaim|FullyQualifiedName~BoardCoverage|FullyQualifiedName~BoardSchema|FullyQualifiedName~BoardCardService|FullyQualifiedName~BoardMoveService|FullyQualifiedName~RankService|FullyQualifiedName~ReleaseEndpoint|FullyQualifiedName~ReleaseReadiness`
-on dotnet (red for the right reason; BoardSchema green), plus Q1's dotnet filter (unchanged counts). Do not run the
-unfiltered suite.
-
-Not in Q2: making any test green (B3–B6).
-
-Commit: `test(dotnet): board, card, rank and release tests proven on Java (030 Q2)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
-
-### Q3 — Imports and the work board, proven against Java (qa-api-dotnet, qa)
-
-````
-Depends on: Q2
-Agent: qa-api-dotnet · Stack: qa
-
-You are `qa-api-dotnet`. Task Q3 of docs/plans/030-dotnet-port-tracker-and-work.md: port the import tests over a fake
-source, and the work-board tests.
-
-Read, in this order:
-1. CLAUDE.md, then docs/agent-context/qa-api-dotnet.md.
-2. The plan: §3 (the classified tests, the ports table), §5, D2, D3, D4, task Q3, and "Close-out — every task".
-   Q1's and Q2's As built.
-3. Harness/TcmsAppFactory.cs (a fixture's own host with ConfigureTestServices) and Q1's tracker seed.
-4. The Java: backend/src/main/java/com/tcms/tracker/imports/ImportSource and the Source* records it returns;
-   backend/src/test/java/com/tcms/tracker/imports/FakeImportSource, ImportTestBase, ImportSourceProjectsEndpointTest,
-   ImportPreviewWritesNothingTest, ImportRunEndpointTest, ImportWriterTest, ImportReportMatchesPreviewTest,
-   ImportReaperTest; work/BoardEndpointTest, BoardCompositionTest.
-
-Deliverable: the six import classes' intent in tests/Tcms.IntegrationTests/Tracker/ over Harness/FakeImportSource
-(implementing IImportSource, declared in src/Tcms.Tracker with the Java ImportSource's members and records) and
-Harness/ImportFixture (a host with every IImportSource removed and the one fake registered, D4). The two work classes'
-intent in tests/Tcms.IntegrationTests/Work/, BoardEndpointTests with nested fixtures Shape, Derived, Reviews,
-Quarantine, Gates, Mine, MyWork, TeamBoard. ImportReaperTests drives IImportReaper.ReapOpenCompanyAsync
-(PendingImportReaper, NotImplementedException("B8")). BothBackends tests pass against Java; on .NET red on
-501/NotImplementedException and nothing else. Ledger: each → `ported`; ImportTestBase → ImportFixture;
-FakeImportSource → Harness/FakeImportSource.
-
-Traps:
-- The import classes are DotnetOnly: the Java in compose has no fake source. A case that never reaches a source (the
-  permission gate, a validation 400, a private-host refusal) may be BothBackends in the same class; name each in As
-  built.
-- The fake keeps failAfter, rejecting(status), page size and extra statuses, and Reset() runs in every [SetUp] that
-  uses it. AwaitTerminalAsync polls GET /imports/{importRunId} with the Java's 20-second deadline.
-- Work-board seeds (issues, executions, reviews, quarantined cases) go through Seed by SQL on both targets alike;
-  nested fixtures share no ids or slugs.
-
-Gate (own tests): the Q1 gate's commands with
-`(FullyQualifiedName~.Tracker.Import|FullyQualifiedName~.Work.)&TestCategory=BothBackends` on java and
-`FullyQualifiedName~.Tracker.Import|FullyQualifiedName~.Work.` on dotnet (red for the right reason), plus Q1's and
-Q2's dotnet filters (unchanged counts). Do not run the unfiltered suite.
-
-Not in Q3: making any test green (B7, B8, B9).
-
-Commit: `test(dotnet): import and work-board tests proven on Java (030 Q3)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
-
-### B2 — Issues: create, read, list, update, delete and search (be-dotnet, be)
-
-````
-Depends on: Q3
-Agent: be-dotnet · Stack: be
-
-You are `be-dotnet`. Task B2 of docs/plans/030-dotnet-port-tracker-and-work.md: the issue operations, keys,
-idempotency and the two events an issue write records.
-
-Read, in this order:
-1. CLAUDE.md, then docs/agent-context/be-dotnet.md ("Persistence", "Seams and conventions").
-2. .claude/rules/be-dotnet/dotnet-persistence.md.
-3. The plan: §3 (operations B2, the events table), §4 (B2's signals), §5, task B2, and "Close-out — every task".
-   Q1's As built. Plan 028 D5 (docs/plans/implemented/028-*.md).
-4. Q1's tests/Tcms.IntegrationTests/Tracker/IssueEndpointTests.cs; tests/Tcms.Server.UnitTests' IdempotencyKeyCapTests.
-5. The Java, as you port each: backend/src/main/java/com/tcms/tracker/IssueService, Issue, IssueEdit,
-   IssueController, IssueSearchService, IssueSearchController, IssueRepository, IssueType, IssueStatus, Completion,
-   AcceptanceCriteria, EpicStatus, TrackerPeople, IssueAssignedEvent, the Issue* views and inputs, IssueLevel,
-   IssueStatusKind, Priority; unit tests CompletionTest, EpicStatusTest, IssueAssignedPayloadTest, IssueEditTest.
-
-Deliverable: Q1's IssueEndpointTests pass on .NET, except tests red on a B3–B9 operation's 501 (each named in As
-built). listIssues, createIssue, getIssue, updateIssue, deleteIssue, searchIssues are ported and off the stub table.
-Keys come from IDisplayKeys. Create honours Idempotency-Key (const int MaxIdempotencyKey = 200; over it → 400 field
-error "Send a key of at most 200 characters."; a replay → 200 with the first issue). Writes record the coalesced
-tracker.issues_changed; an assignee change records work.item_assigned with IssueAssignedEvent's member names
-(eventId, itemId, title, projectId, assigneeId; aggregate "issue"). Delete is soft. Issue answers 409 on a stale
-lockVersion. Tcms.Tracker.UnitTests ports the four unit tests. Spans tracker.issue.create, tracker.issue.update;
-metric tcms.tracker.issues.created (level).
-
-Traps:
-- IssueRepository's JPQL (findExistingKeys, findReplay, findFiltered, reassignStatus, reassignBlockedOrigin;
-  IssueRepository.java:74-168) ports as LINQ; the reassign updates as ExecuteUpdateAsync, never read-then-write.
-- announceAssignment records only on a change to someone (IssueService.java:601-605), one event per issue, never
-  coalesced.
-- Refusal sentences are the Java's word for word (IssueController.java:129, :167, :185).
-- The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the
-  gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
-  wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
-
-Gate (own tests): from backend-dotnet/, `dotnet build Tcms.slnx`, `dotnet format Tcms.slnx --verify-no-changes`,
-`dotnet test tests/Tcms.Tracker.UnitTests`, `dotnet test tests/Tcms.Work.UnitTests`, `dotnet test
-tests/Tcms.Server.UnitTests --filter "FullyQualifiedName~IdempotencyKeyCap|FullyQualifiedName~ContractRouteTable"`,
-`dotnet test tests/Tcms.ArchitectureTests`, `dotnet test tests/Tcms.IntegrationTests --filter
-"FullyQualifiedName~.Tracker.IssueEndpointTests&TestCategory!~Awaits"`, `dotnet test tests/Tcms.IntegrationTests
---filter "FullyQualifiedName~Schema"`, the coverage floor (plan 025 §4's reportgenerator command) over the files B2
-touched, `uv run scripts/dotnet-port/check.py`. Do not run the unfiltered suite.
-
-Not in B2: workflow, transitions, comments, watchers, doc links, the agent context (B3).
-
-Commit: `feat(dotnet): tracker issues, keys and search (030 B2)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
-
-### B3 — Workflow, transitions, comments, watchers, doc links, the issue fact and the agent context (be-dotnet, be)
-
-````
-Depends on: B2
-Agent: be-dotnet · Stack: be
-
-You are `be-dotnet`. Task B3 of docs/plans/030-dotnet-port-tracker-and-work.md: the rest of the issue surface, the
-issue_fact projection and the two outbox handlers.
-
-Read, in this order:
-1. CLAUDE.md, then docs/agent-context/be-dotnet.md.
-2. The plan: §3 (operations B3, the events table), §4 (B3's signals), §5, D8, task B3, and "Close-out — every task".
-   B2's As built.
-3. Q1's TransitionEndpointTests, WorkflowEndpointTests, CommentEndpointTests, AgentCloseRefusalTests,
-   AgentContextScopeTests, IssueDocLinkTests, IssueFactProjectionTests; Q2's use of IWorkflowService and
-   ITransitionService (their declared members).
-4. src/Tcms.Tenancy/Outbox/OutboxHandlerRegistration.cs and a handler 027 or 028 registered (the pattern).
-5. The Java, as you port each: backend/src/main/java/com/tcms/tracker/WorkflowService, WorkflowController,
-   TransitionService, TransitionController, IssueTransition, CommentService, IssueComment, CommentController,
-   WatcherService, IssueWatcher, WatcherController, IssueDocLink, IssueDocLinkFacts, DocLinkService,
-   DocLinkController, DocLinkProjection, DocLinkRefreshOnLinksChanged, IssueFactProjection, IssueFactOnIssuesChanged;
-   tracker/agent/ (all).
-
-Deliverable: Q1's seven bound classes pass on .NET, and so do B2's tests that were red on a B3 operation.
-getProjectWorkflow, putProjectWorkflow, deleteWorkflowStatus, transitionIssue, listIssueComments,
-createIssueComment, putIssueWatch, listIssueDocLinks, getAgentTaskContext are ported and off the stub table.
-IWorkflowService, ITransitionService, IIssueFactProjection, IDocLinkProjection are real (Pending* deleted).
-IssueFactOnIssuesChanged handles OutboxEvents.IssuesChanged; DocLinkRefreshOnLinksChanged handles
-OutboxEvents.DocLinksChanged. Spans tracker.issue.transition, tracker.issue_fact.refresh, tracker.doc_links.refresh;
-metric tcms.tracker.transitions (outcome).
-
-Traps:
-- IssueFactProjection#refresh (:153) and IssueDocLinkFacts#refreshIssueDocLinks (:122, :124) are native SQL kept
-  verbatim with their file:line (D8). Whole-company upsert; done_at survives a reopen; a deleted issue is mirrored.
-- Review-to-close: off by default, refused for the assignee, allowed for a second person; the setting is 026's.
-- Workflow refusals (status in use, two blocking statuses, the last done status) keep the Java's sentences
-  (WorkflowService.java:85-113).
-- Both handlers read no payload and are idempotent under at-least-once delivery.
-- The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the
-  gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
-  wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
-
-Gate (own tests): from backend-dotnet/, `dotnet build Tcms.slnx`, `dotnet format Tcms.slnx --verify-no-changes`,
-`dotnet test tests/Tcms.Tracker.UnitTests`, `dotnet test tests/Tcms.IntegrationTests --filter
-"(FullyQualifiedName~TransitionEndpoint|FullyQualifiedName~WorkflowEndpoint|FullyQualifiedName~CommentEndpoint|FullyQualifiedName~AgentCloseRefusal|FullyQualifiedName~AgentContextScope|FullyQualifiedName~IssueDocLink|FullyQualifiedName~IssueFactProjection)&TestCategory!~Awaits"`,
-`dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Tracker.IssueEndpointTests&TestCategory!~Awaits"`
-(green), the coverage floor over the files B3 touched, `uv run scripts/dotnet-port/check.py`. Do not run the
-unfiltered suite.
-
-Not in B3: boards and labels (B4).
-
-Commit: `feat(dotnet): workflow, transitions, comments, doc links and issue facts (030 B3)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
-
-### B4 — Board configuration, the status claim, coverage and labels (be-dotnet, be)
-
-````
-Depends on: B3
-Agent: be-dotnet · Stack: be
-
-You are `be-dotnet`. Task B4 of docs/plans/030-dotnet-port-tracker-and-work.md: board configuration, the status
-claim, board coverage and labels.
-
-Read, in this order:
-1. CLAUDE.md, then docs/agent-context/be-dotnet.md.
-2. The plan: §3 (operations B4), §4, §5, task B4, and "Close-out — every task". B3's As built.
-3. Q2's BoardConfigEndpointTests, BoardConfigServiceTests, StatusClaimTests, BoardCoverageTests, BoardSchemaTests, and
-   the IBoardConfigService, IBoardCoverageService, ILabelService declarations.
-4. The Java, as you port each: backend/src/main/java/com/tcms/tracker/board/BoardConfigService,
-   BoardConfigController, BoardCoverageService, LabelService, LabelController, Board, BoardColumn, BoardColumnStatus,
-   IssueLabel, IssueLabelAssignment, BoardRepository (maxPositionOf), the other repositories, the board and label
-   views, SwimlaneBy.
-
-Deliverable: Q2's five bound classes pass on .NET. listBoards, createBoard, getBoardConfig, updateBoard, deleteBoard,
-getBoardCoverage, listLabels, createLabel, updateLabel, deleteLabel, putIssueLabels are ported and off the stub
-table. IBoardConfigService, IBoardCoverageService, ILabelService are real. Board answers 409 on a stale lockVersion.
-Span tracker.board.write.
-
-Traps:
-- The database enforces one column per status per board (BoardSchemaTests); answer the Java's Unprocessable outcome,
-  never a raw constraint violation.
-- putIssueLabels replaces the whole set (LabelService.Outcome.Replaced); a duplicate label name is the Java's
-  Duplicate outcome.
-- The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the
-  gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
-  wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
-
-Gate (own tests): from backend-dotnet/, `dotnet build Tcms.slnx`, `dotnet format Tcms.slnx --verify-no-changes`,
-`dotnet test tests/Tcms.Tracker.UnitTests`, `dotnet test tests/Tcms.IntegrationTests --filter
-"(FullyQualifiedName~BoardConfigEndpoint|FullyQualifiedName~BoardConfigService|FullyQualifiedName~StatusClaim|FullyQualifiedName~BoardCoverage|FullyQualifiedName~BoardSchema)&TestCategory!~Awaits"`,
-B2's and B3's integration filters (green), the coverage floor over the files B4 touched, `uv run
-scripts/dotnet-port/check.py`. Do not run the unfiltered suite.
-
-Not in B4: cards, moves, backlog, ranks (B5).
-
-Commit: `feat(dotnet): board configuration, coverage and labels (030 B4)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
-
-### B5 — Cards, moves, the backlog and ranks (be-dotnet, be)
-
-````
-Depends on: B4
-Agent: be-dotnet · Stack: be
-
-You are `be-dotnet`. Task B5 of docs/plans/030-dotnet-port-tracker-and-work.md: board cards, card moves, the backlog
-and ranks.
-
-Read, in this order:
-1. CLAUDE.md, then docs/agent-context/be-dotnet.md.
-2. The plan: §3 (operations B5), §4 (B5's signals), §5, task B5, and "Close-out — every task". B4's As built.
-3. Q2's BoardCardServiceTests, BoardMoveServiceTests, RankServiceTests and the IBoardCardService, IBoardMoveService,
-   IRankService declarations.
-4. backend/src/main/resources/db/migration/V5__tracker_board.sql: the rank column and its midpoint function only.
-5. The Java, as you port each: backend/src/main/java/com/tcms/tracker/board/BoardCardService, BoardCardController,
-   BoardMoveService, RankService, RankController, BacklogController, BoardIssueCardView, BacklogRowView, the move,
-   rank and lane views.
-
-Deliverable: Q2's three bound classes pass on .NET. getBoardCards, moveBoardCard, getBacklog, rankIssue are ported and
-off the stub table. IBoardCardService, IBoardMoveService, IRankService are real. A move applies B3's transition rules
-through ITransitionService. Spans tracker.board.move, tracker.issue.rank; metric tcms.tracker.board.moves (outcome).
-
-Traps:
-- RankService#adjacentRank (:218) and #rebalance (:242) are native SQL kept verbatim; a midpoint insert never
-  rewrites its neighbours.
-- A move refuses what a transition refuses (NotAllowed, BlockingFromDone, CloseRefused) with the same sentences, by
-  calling the rule, never by copying it.
-- A WIP breach is reported (WipBreachView), not refused.
-- The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the
-  gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
-  wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
-
-Gate (own tests): from backend-dotnet/, `dotnet build Tcms.slnx`, `dotnet format Tcms.slnx --verify-no-changes`,
-`dotnet test tests/Tcms.Tracker.UnitTests`, `dotnet test tests/Tcms.IntegrationTests --filter
-"(FullyQualifiedName~BoardCardService|FullyQualifiedName~BoardMoveService|FullyQualifiedName~RankService)&TestCategory!~Awaits"`,
-B2–B4's integration filters (green), the coverage floor over the files B5 touched, `uv run
-scripts/dotnet-port/check.py`. Do not run the unfiltered suite.
-
-Not in B5: releases (B6).
-
-Commit: `feat(dotnet): board cards, moves, backlog and ranks (030 B5)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
-
-### B6 — Releases, readiness, the roadmap and case verification (be-dotnet, be)
-
-````
-Depends on: B5
-Agent: be-dotnet · Stack: be
-
-You are `be-dotnet`. Task B6 of docs/plans/030-dotnet-port-tracker-and-work.md: releases, their readiness and
-publication, the roadmap, and the issue-to-case verification links.
-
-Read, in this order:
-1. CLAUDE.md, then docs/agent-context/be-dotnet.md.
-2. The plan: §3 (operations B6, the tables read by SQL), §4 (B6's signals), §5, D8, task B6, and "Close-out — every
-   task". B5's As built.
-3. Q2's ReleaseEndpointTests and ReleaseReadinessTests, and the IReleaseService, IReadinessService,
-   IVerificationService declarations.
-4. The Java, as you port each: backend/src/main/java/com/tcms/tracker/release/ (all: ReadinessService, ReleaseService,
-   ReleaseFacts, VerificationService, Release, ReleaseController, RoadmapService, VerificationController,
-   LinkedCaseFacts, VerificationLink, ReadinessController, the views); the unit test ReleaseSortOrderTest.
-
-Deliverable: Q2's two release classes pass on .NET. listReleases, createRelease, getRelease, updateRelease,
-deleteRelease, publishRelease, getReleaseReadiness, getRoadmap, listIssueTestCases, putIssueTestCases,
-listCaseVerifications are ported and off the stub table. IReleaseService, IReadinessService, IVerificationService are
-real. Release answers 409 on a stale lockVersion. Tcms.Tracker.UnitTests ports ReleaseSortOrderTest against
-Tcms.Http.ReleaseSortKey. Spans tracker.release.readiness, tracker.release.publish; metric
-tcms.tracker.releases.published.
-
-Traps:
-- ReadinessService (:377, :398, :422), ReleaseFacts (:170, :187, :205, :222), RoadmapService#epicsOf (:126),
-  VerificationService#issueRefsOf (:205) are native SQL kept verbatim with file:line (D8). ReleaseFacts reads
-  execution_fact, which exists whether or not 031 has landed.
-- Scope added after creation reads issue_fact.release_assigned_at (B3's projection), never issue.updated_at.
-- The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the
-  gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
-  wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
-
-Gate (own tests): from backend-dotnet/, `dotnet build Tcms.slnx`, `dotnet format Tcms.slnx --verify-no-changes`,
-`dotnet test tests/Tcms.Tracker.UnitTests`, `dotnet test tests/Tcms.IntegrationTests --filter
-"(FullyQualifiedName~ReleaseEndpoint|FullyQualifiedName~ReleaseReadiness)&TestCategory!~Awaits"`, B2–B5's
-integration filters (green), the coverage floor over the files B6 touched, `uv run scripts/dotnet-port/check.py`. Do
-not run the unfiltered suite.
-
-Not in B6: imports (B7, B8).
-
-Commit: `feat(dotnet): releases, readiness, roadmap and verification (030 B6)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
-
-### B7 — Import sources, the import client, the URL guard and the preview (be-dotnet, be)
-
-````
-Depends on: B6
-Agent: be-dotnet · Stack: be
-
-You are `be-dotnet`. Task B7 of docs/plans/030-dotnet-port-tracker-and-work.md: the Jira and Azure DevOps import
-sources, the import client and URL guard, and the two preview-side operations.
-
-Read, in this order:
-1. CLAUDE.md, then docs/agent-context/be-dotnet.md.
-2. .claude/rules/be-dotnet/dotnet-api.md and dotnet-config.md.
-3. The plan: §3 (operations B7, the ports table), §4 (B7's signals), §5 (imports), D4, D5, task B7, and
-   "Close-out — every task". B6's As built. Plan 029 D2, D3 and B3's As built (docs/plans/implemented/029-*.md): the
-   named-client pattern, OutboundUrlGuard's file and its mirrored block, the stub HttpMessageHandler pattern.
-4. Q3's ImportSourceProjectsEndpointTests, ImportPreviewWritesNothingTests, Harness/FakeImportSource.cs,
-   Harness/ImportFixture.cs and the IImportSource declaration.
-5. The Java, as you port each: backend/src/main/java/com/tcms/tracker/imports/JiraImportSource,
-   AzureDevOpsImportSource, ImportHttp, ImportUrlGuard, ImportPreviewService, DroppedFields, ImportSources,
-   ImportSites, ImportUrlRefusedException, ImportSourceUnavailableException, ImportProperties, the Source* and
-   preview records, ImportController (sourceProjects, preview); the unit tests JiraImportSourceTest,
-   AzureDevOpsImportSourceTest, ImportUrlGuardTest, ImportUrlGuardMirrorsTheOutboundGuardTest, DroppedFieldsTest.
-
-Deliverable: Q3's two preview-side classes pass on .NET. listSourceProjects and previewImport are ported and off the
-stub table, in the first file of ImportEndpoints (a static partial class). JiraImportSource and AzureDevOpsImportSource
-implement IImportSource over the named import client behind ImportUrlGuard. Settings Tcms:Tracker:Imports:MaxIssues
-(5000), ReadTimeout (00:00:30), RunTimeout (00:30:00), AllowPrivateHosts (false). Tcms.Tracker.UnitTests ports the
-five unit tests; the mirror test compares the two C# marked regions byte for byte and pins the C# region's own line
-count (D5). Span tracker.import.preview; metric tcms.tracker.import.source_calls (provider, outcome).
-
-Traps:
-- MockRestServiceServer fixtures become a stub HttpMessageHandler behind the named client, as 029 B3 did; assert the
-  request sent and the parse. "Built and unverified against a real Jira or Azure DevOps" stays true.
-- No redirects, a response cap, the read timeout; the guard resolves every address and refuses private, loopback,
-  link-local and unique-local unless this module's own AllowPrivateHosts.
-- The preview refuses above MaxIssues naming the number, and writes nothing.
-- No credential in any log line, attribute or exception message.
-- The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the
-  gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
-  wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
-- If this session runs over budget, AzureDevOpsImportSource and its test move to a B7b before B8: write its prompt
-  block below yours and record the split in Decisions.
-
-Gate (own tests): from backend-dotnet/, `dotnet build Tcms.slnx`, `dotnet format Tcms.slnx --verify-no-changes`,
-`dotnet test tests/Tcms.Tracker.UnitTests`, `dotnet test tests/Tcms.Server.UnitTests --filter
-"FullyQualifiedName~ConfigConvention"`, `dotnet test tests/Tcms.IntegrationTests --filter
-"(FullyQualifiedName~ImportSourceProjectsEndpoint|FullyQualifiedName~ImportPreviewWritesNothing)&TestCategory!~Awaits"`,
-B2–B6's integration filters (green), the coverage floor over the files B7 touched, `uv run
-scripts/dotnet-port/check.py`. Do not run the unfiltered suite.
-
-Not in B7: starting a run, the writer, the reaper (B8).
-
-Commit: `feat(dotnet): import sources, URL guard and preview (030 B7)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
-
-### B8 — Import runs, the writer, the in-memory dispatch and the reaper (be-dotnet, be)
-
-````
-Depends on: B7
-Agent: be-dotnet · Stack: be
-
-You are `be-dotnet`. Task B8 of docs/plans/030-dotnet-port-tracker-and-work.md: starting and reading import runs, the
-one-transaction writer, the in-memory dispatch and the reaper.
-
-Read, in this order:
-1. CLAUDE.md, then docs/agent-context/be-dotnet.md ("Seams and conventions").
-2. .claude/rules/be-dotnet/dotnet-jobs.md.
-3. The plan: §3 (operations B8, the events table), §4 (B8's signals), §5, D2, D3, task B8, and "Close-out — every
-   task". B7's As built. Plan 025 D36 (CompanyJobScope). The per-company job 027 or 028 built (027 D6, 028 D4), as
-   the pattern.
-4. Q3's ImportRunEndpointTests, ImportWriterTests, ImportReportMatchesPreviewTests, ImportReaperTests and the
-   IImportReaper declaration.
-5. The Java, as you port each: backend/src/main/java/com/tcms/tracker/imports/ImportRunService, ImportWriter,
-   ImportRun, ImportDroppedField, ImportReaper, ImportDispatch, ImportRunRepository, ImportController (list, start,
-   report), ImportRunView, ImportRunSummaryView, ImportInput, ImportOptions, StatusMappingEntry, ImportCounts,
-   ImportRunStatus.
-
-Deliverable: Q3's four run-side classes pass on .NET. listImportRuns, startImport, getImportRun are ported and off the
-stub table, in the second file of ImportEndpoints. An accepted import answers 202 and runs through D2: a singleton
-Channel<ImportDispatch> written after the commit, read by ImportRunner (a BackgroundService) that starts each run in
-CompanyJobScope.RunInCompanyAsync(dispatch.CompanyId, …). ImportReaperJob (a BackgroundService on TimeProvider: first
-pass 2 min, then every 5 min) runs ForEachCompanyAsync over IImportReaper.ReapOpenCompanyAsync, which is real. A
-replay of a completed Idempotency-Key (MaxIdempotencyKey = 200) answers with the first run. Spans tracker.import.run,
-tracker.import.reap; metrics tcms.tracker.import.runs (provider, outcome = completed|failed|abandoned),
-tcms.tracker.import.issues_written. Every tracker ledger row is non-pending.
-
-Traps:
-- Dispatch only after the RUNNING row's transaction commits (ImportRunService.java:54-59).
-- One write transaction: issues, comments, people, dropped fields, tracker.issues_changed once inside it,
-  ImportWriter#nextRank native SQL kept (:619). A mid-run failure writes nothing and ends FAILED with the Java's
-  sentence.
-- The credential is never logged, stored, or kept after the run (D2). ABANDONED's sentence is the Java's verbatim.
-- Await ExecuteTask.WaitAsync(timeout) in job tests; never assume ExecuteAsync ran synchronously.
-- The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the
-  gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
-  wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
-
-Gate (own tests): from backend-dotnet/, `dotnet build Tcms.slnx`, `dotnet format Tcms.slnx --verify-no-changes`,
-`dotnet test tests/Tcms.Tracker.UnitTests`, `dotnet test tests/Tcms.Server.UnitTests --filter
-"FullyQualifiedName~IdempotencyKeyCap"`, `dotnet test tests/Tcms.IntegrationTests --filter
-"(FullyQualifiedName~ImportRunEndpoint|FullyQualifiedName~ImportWriter|FullyQualifiedName~ImportReportMatchesPreview|FullyQualifiedName~ImportReaper)&TestCategory!~Awaits"`,
-`dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Tracker.&TestCategory!~Awaits"` (every tracker
-class green), the coverage floor over the files B8 touched, `uv run scripts/dotnet-port/check.py --module tracker
---strict`. Do not run the unfiltered suite.
-
-Not in B8: the work board (B9).
-
-Commit: `feat(dotnet): import runs, writer, dispatch and reaper (030 B8)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
-
-### B9 — The work board and its annotations (be-dotnet, be)
-
-````
-Depends on: B8
-Agent: be-dotnet · Stack: be
-
-You are `be-dotnet`. Task B9 of docs/plans/030-dotnet-port-tracker-and-work.md: the person's work board and its
-annotations, in Tcms.Work.
-
-Read, in this order:
-1. CLAUDE.md, then docs/agent-context/be-dotnet.md.
-2. The plan: §3 (operations B9, the tables read by SQL), §4 (B9's signals), §5, D8, task B9, and "Close-out — every
-   task". B8's As built.
-3. Q3's tests/Tcms.IntegrationTests/Work/BoardEndpointTests.cs and BoardCompositionTests.cs.
-4. The Java, as you port each: backend/src/main/java/com/tcms/work/ (all: BoardService, BoardFacts, BoardPeople,
-   CardAnnotation, CardAnnotationRepository, BoardController, AnnotationController, BoardCardView, CardStatus,
-   BoardStatusRef, CardAnnotationView, CardAnnotationInput).
-
-Deliverable: Q3's BoardEndpointTests (all 8 nested fixtures) and BoardCompositionTests pass on .NET. getBoard and
-putCardAnnotation are ported in Tcms.Work and off the stub table. Tcms.Work references no module project
-(Tcms.ArchitectureTests green). Spans work.board.read, work.annotation.put; metric tcms.work.board.cards (histogram).
-Every work ledger row is non-pending.
-
-Traps:
-- BoardFacts' seven native queries (assignedIssues :168, legalMoves :261, assignedExecutions :330, pendingReviews
-  :435, teamMembers :521, casesNeedingAttention :590, quarantinedCases :687) keep their SQL verbatim (D8). Issues are
-  read by SQL; nothing references Tcms.Tracker.
-- An annotation is keyed per person by (sourceType, sourceId), an upsert.
-- The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the
-  gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
-  wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
-
-Gate (own tests): from backend-dotnet/, `dotnet build Tcms.slnx`, `dotnet format Tcms.slnx --verify-no-changes`,
-`dotnet test tests/Tcms.Work.UnitTests`, `dotnet test tests/Tcms.ArchitectureTests`, `dotnet test
-tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Work.&TestCategory!~Awaits"`, `dotnet test
-tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Tracker.&TestCategory!~Awaits"` (green), the coverage floor
-over the files B9 touched, `uv run scripts/dotnet-port/check.py --module work --strict`. Do not run the unfiltered
-suite.
-
-Not in B9: anything outside work.
-
-Commit: `feat(dotnet): the work board and annotations (030 B9)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
-
-### G1 — The whole plan, gated once (be-dotnet, be)
-
-````
-Depends on: B9
-Agent: be-dotnet · Stack: be
-
-You are `be-dotnet`. Task G1 of docs/plans/030-dotnet-port-tracker-and-work.md: run every test this plan wrote once,
-fix what fails, prove the telemetry, and file the plan.
-
-Read, in this order:
-1. CLAUDE.md, then docs/agent-context/be-dotnet.md.
-2. The plan: Status, §2, §3, §4, task G1, every task's As built, Decisions from D9 on, and "Close-out — every task".
-3. deploy/local/README.md (the stack and smoke.sh).
-
-Deliverable: every test this plan wrote passes in one run, Awaits-* excepted, and the BothBackends tests pass against
-Java as well; any test Q1 took out of Awaits-030 passes on .NET. Branch coverage ≥ 80% over the plan's hand-written
-src/ files. `check.py --module
-api,tenancy,storage,identity,project,auth,provisioning,repository,execution,documentation,integration,tracker,work
---strict` passes and the com.tcms.architecture.NoVelocityAnywhereTest ledger row is `ported`.
-ContractRouteTableTests reports 029's G1 stub count minus 48. The telemetry smoke finds every §4 signal. Status names
-what is built, what is unverified, and plan 031's starting facts (stub count, Awaits-* counts per plan, issue_fact's
-one writer and its feed, the tracker seed in Harness/Seed.cs, check.py's per-module counts).
-
-Gate (this is the last runnable task, so it runs the whole set once more across the plan, in run order):
-  uv run scripts/dotnet-port/inventory.py && uv run scripts/dotnet-port/check.py --module api,tenancy,storage,identity,project,auth,provisioning,repository,execution,documentation,integration,tracker,work --strict
-  awk -F'\t' '$1=="com.tcms.architecture.NoVelocityAnywhereTest"' backend-dotnet/port/ledger.tsv   (→ ported)
-  cd backend-dotnet && dotnet build Tcms.slnx && dotnet format Tcms.slnx --verify-no-changes
-  one `dotnet test tests/Tcms.<P>` per project: ArchitectureTests Server.UnitTests Tracker.UnitTests Work.UnitTests
-  dotnet test tests/Tcms.IntegrationTests --filter "(FullyQualifiedName~.Tracker.|FullyQualifiedName~.Work.)&TestCategory!~Awaits"
-    plus, by name, any test Q1 took out of Awaits-030 (Q1's As built; none if the grep found none)
-  (cd .. && cp -n .env.example .env && docker compose up -d --build) && TCMS_TEST_TARGET=java dotnet test tests/Tcms.IntegrationTests --filter "(FullyQualifiedName~.Tracker.|FullyQualifiedName~.Work.)&TestCategory=BothBackends"
-  git diff --name-only "$(git log --diff-filter=A --format=%h -1 -- docs/plans/030-dotnet-port-tracker-and-work.md)" HEAD -- backend-dotnet/src
-    → the coverage floor over exactly those files, minus *.g.cs and scaffolded Persistence/ mappings, ≥ 80% branches
-  docker compose -f ../deploy/local/docker-compose.yml up -d
-  OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4317 dotnet test tests/Tcms.IntegrationTests --filter "(FullyQualifiedName~.Tracker.|FullyQualifiedName~.Work.)&TestCategory!~Awaits"
-  ../deploy/local/smoke.sh <a trace id from that run> tcms.tracker.issues.created tcms.tracker.transitions tcms.tracker.board.moves tcms.tracker.releases.published tcms.tracker.import.source_calls tcms.tracker.import.runs tcms.tracker.import.issues_written tcms.work.board.cards
-  docker compose -f ../deploy/local/docker-compose.yml down -v
-  docker compose down (with -v and the .env removed only if this run created them)
-
-Traps:
-- The smoke also finds §4's spans by name in Tempo and one log line on the chosen trace in Loki. The abandoned
-  outcome comes from ImportReaperTests' direct call; never shorten the job's committed 2-minute delay to produce it.
-- The fix loop: reproduce each failure with the narrowest filter, fix it, rerun only what failed, then the whole
-  set once to close. A failure that moves between runs is an isolation defect fixed in the harness, never retried.
-- A Q test you believe wrong stays red as a dated D<n>; resolve it with the user, never by editing it.
-- `dotnet test` takes one project per call (MSB1008). Run no other plan's tests beyond any this plan took out of
-  Awaits-030.
-
-Filing duty: G1 is the last task (Documentation task: none). When its prompt block is deleted, it files the plan.
-
-Commit: `chore(dotnet): 030 gated whole (030 G1)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
+Landed: B1 (2026-12-19), Q1 (2026-12-19), Q2 (2026-12-19), Q3 (2026-12-19), B2 (2026-12-19), B3 (2026-12-19), B4 (2026-12-19), B5 (2026-12-19), B6 (2026-12-19), B7 (2026-12-19), B8 (2026-12-19), B9 (2026-12-19), G1 (2026-12-19). No prompt is left.

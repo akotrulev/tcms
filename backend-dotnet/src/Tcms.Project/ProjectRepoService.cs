@@ -14,6 +14,7 @@ namespace Tcms.Project;
 /// </summary>
 internal sealed class ProjectRepoService(
     TcmsDbContext db, ProjectGate gate, ICompanyContext companyContext, TimeProvider time, IIdGenerator ids)
+    : IProjectRepositories
 {
     public const int MaxName = 200;
     public const int MaxUrl = 500;
@@ -22,6 +23,9 @@ internal sealed class ProjectRepoService(
     public const int MaxBuildCommand = 1000;
     private const string ProjectRead = "project:read";
     private const string ProjectSettings = "project:settings";
+
+    public Task<IReadOnlyList<RepositoryView>> ForProjectAsync(Guid projectId, CancellationToken cancellationToken) =>
+        ViewsAsync(projectId, cancellationToken);
 
     /// <summary>The repositories in position order: null when the project is unreachable, empty when it spans none.</summary>
     public async Task<ListRead> ListAsync(Guid userId, Guid projectId, CancellationToken cancellationToken) =>

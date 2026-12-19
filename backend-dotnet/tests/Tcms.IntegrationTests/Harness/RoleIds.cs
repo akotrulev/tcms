@@ -15,4 +15,7 @@ public static class RoleIds
 
     /// <summary>The token-only ceiling (V40): listed by <c>GET /roles</c>, never held by a person.</summary>
     public static readonly Guid Agent = Guid.Parse("10000000-0000-4000-8000-000000000008");
+
+    /// <summary>The Project Manager role (V2): the tier holding <c>board:configure</c>, <c>board:rank</c> and <c>release:manage</c>.</summary>
+    public static readonly Guid ProjectManager = Guid.Parse("10000000-0000-4000-8000-000000000009");
 }

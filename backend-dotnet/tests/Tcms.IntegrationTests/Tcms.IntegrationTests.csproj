@@ -31,6 +31,8 @@
     <None Include="../../../docs/specs/openapi.yaml" Link="repo/docs/specs/openapi.yaml" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../../docs/specs/2026-07-30-tcms-roles-permissions-naming.md" Link="repo/docs/specs/2026-07-30-tcms-roles-permissions-naming.md" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../../frontend/src/lib/permissions.ts" Link="repo/frontend/src/lib/permissions.ts" CopyToOutputDirectory="PreserveNewest" />
+    <!-- The sources the "only writer of issue_fact" check reads (plan 030 D8). -->
+    <None Include="../../src/**/*.cs" Exclude="../../src/**/bin/**;../../src/**/obj/**" Link="repo/backend-dotnet/src/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup>
     <!-- The .feature files the import tests send, copied from the Java suite's gherkin/import resources (plan 027 Q5):

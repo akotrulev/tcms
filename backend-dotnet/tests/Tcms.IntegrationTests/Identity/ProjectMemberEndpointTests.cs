@@ -203,7 +203,6 @@ public sealed class ProjectMemberEndpointTests : BothBackendsTest
     }
 
     [Test]
-    [Category("Awaits-030")]
     public async Task Agreement_Should_AcceptEveryListedMemberAsAnAssignee_When_AnIssueIsCreated()
     {
         var members = await Api.Projects(lead).MembersAsync(project, Cancellation);
@@ -216,7 +215,6 @@ public sealed class ProjectMemberEndpointTests : BothBackendsTest
     }
 
     [Test]
-    [Category("Awaits-030")]
     public async Task Agreement_Should_RefuseAnAssignee_When_TheyAreAbsentFromTheList()
     {
         var story = await Api.Issues(lead).TypeIdAsync(project, "Story", Cancellation);
