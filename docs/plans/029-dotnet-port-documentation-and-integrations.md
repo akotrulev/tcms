@@ -8,11 +8,13 @@ plan document, the artifact register with its files, and page attachments. A pro
 file issues through it. Notification channels (Slack, Teams, email) deliver review, run and assignment notices
 through the outbox. Every one of the 48 operations these modules own is ported, and none is left on the `501` stub.
 
-**Status:** B1 landed (2026-12-19): `src/Tcms.Documentation` and `src/Tcms.Integration` exist with their 12 tables
-mapped and a unit test project each. Next: Q1; every task runs one after another. 028 was filed and green, so the
-precondition is met; where its facts contradicted a block here, D9–D14 record it. Built and unverified: no test reads
-or writes a row of the 12 new entities, so the `LTree`, `NpgsqlTsVector` and `jsonb` mappings are proven by column
-type only. The Java backend at `1564e33d` and its tests are the specification. No task here edits it.
+**Status:** B1 and Q1 landed (2026-12-19). Q1 wrote 164 documentation-page, page-attachment and plan-document
+tests (161 green on Java; on .NET 148 red on `501` and 16 anonymous `401` green) and released the 14 `Awaits-029`
+tests. Next: Q2; every task runs one after another. 028 was filed and green, so the precondition is met; where its
+facts contradicted a block here, D9–D14 record it. Built and unverified: no test has yet got a .NET read or write of
+the 12 new entities past the `501`, so B1's `LTree`, `NpgsqlTsVector` and `jsonb` mappings are proven by column type
+only, and Q1's `DocumentationBinding` and two `IAttachmentStore` halves have never been reached. The Java backend at
+`1564e33d` and its tests are the specification. No task here edits it.
 
 **Mode:** EXISTING — the Java backend is the behaviour authority (025 §2).
 
@@ -339,6 +341,18 @@ still applies `.WithUploadLimits(options)`. Kestrel answers `500` for a non-ASCI
 check, so a name outside ASCII travels as RFC 6266 `filename*` beside an ASCII `filename`, as
 `Tcms.Execution/Attachments/EvidenceEndpoints.Disposition` does.
 
+**D15 — Two of Q1's groups need only B2's operations (Q1, 2026-12-19).** Reading 1: the plan and B2's block, the
+nested `DocPageEndpointTests+Traceability` stays red on `501` until B4, and `PlanDocumentEndpointTests` turns green in
+B4. Reading 2, **chosen**: the Java seeds `Traceability`'s links by SQL, so its 4 tests only create, edit, delete and
+read pages; `PlanDocumentEndpointTests+Depth` (4) only creates and reads them. Expect all 8 green in B2. The same
+holds for the two `ImageBlocks` tests that upload nothing. No gate filter changes: B4's and B5's still run them.
+
+**D16 — The plan document's two `409`s carry members the contract does not declare (Q1, 2026-12-19).**
+`PlanDocumentController` sets `pageId` on one and `planId` on the other; `openapi.yaml`'s `Problem` declares neither,
+no client reads them, and the Java test asserts only `$.detail`. Q1 asserts only `detail`, through `ServedJson.Text`,
+because the typed `Problem` read refuses an unknown member. For B4: Reading 1, leave them out, as the contract does.
+Reading 2, **chosen**: send them as the Java does (025 §2). No test holds either reading.
+
 ## Open questions
 
 None.
@@ -425,6 +439,45 @@ counted from the TRX), the 025 filter `FullyQualifiedName~Tenancy|FullyQualified
   `Harness/DocumentationBinding` (throws `NotImplementedException("B2")`).
 - Ledger: each Java test class → `ported` to its .NET class.
 - **Not in Q1:** making any test green (B2, B4, B5).
+- **As built (2026-12-19):** `tests/Tcms.IntegrationTests/Documentation/` holds `DocPageEndpointTests` (five files),
+  `DocPageAttachmentEndpointTests` and `PlanDocumentEndpointTests`, a nested fixture per Java `@Nested` class. Java's
+  91 / 24 / 26 `@Test` are all there. Added: `DocPageEndpointTests+GatesInProcess` (the one `DocReviewImpact` test),
+  `DocPageAttachmentEndpointTests+WritesInProcess` (the store halves of two tests; their HTTP halves are in `Writes`),
+  and an `Anonymous` fixture per class (16 cases). Ledger: 24 rows → `ported`.
+  - Harness: `DocPageSeeder` + `DocPageWorld` (also `CoverageCases`, `PlanDocumentCatalogue`), `DocPageBodies`,
+    `Seed.Documentation.cs` (`DocLinkAsync`), `DocumentationProbe` (`BothBackendsTest.DocRows`), `PlanDocumentFlow`,
+    `DocumentationBinding.DraftDocPagesAsync(host, companyId, projectId, ct)` (throws `"B2"`), `DocPageClient` extended,
+    `DocPageAttachmentClient`, `PlanClient.*Document*`, `SessionTokenProvider.SignInAsync(SeededAccount, api, ct)`,
+    `ServedJson.Text(member)`.
+  - `Awaits-029` removed: 12 attributes, and the `Doc` row's category in `Harness/ReviewSubjectRows`. 14 tests: 026
+    Q6 3, 027 Q6 8, 028 Q3 3, which is what 027's As built and 028's Status recorded. Three doc comments still name
+    `Awaits-029` (`AiProposalEndpointTests.cs`, its `.Verifies.cs`, `ReviewImpactEndpointTests.cs`), so the `grep -rln`
+    still lists those files: the removal was the only edit allowed (026 D3). Under `Tcms.IntegrationTests.`:
+
+    | Test | Created by | Green in | Red on .NET today |
+    |---|---|---|---|
+    | `Project.ReviewSubjectDirectoryTests.Should_HaveExactlyOneDirectory_When_TheSubjectTypeIs(Doc)` | 026 Q6 | B2 | 0 directories claim `Doc` |
+    | `Project.ReviewSubjectDirectoryTests.Should_AnswerNothing_When_TheSubjectDoesNotResolve(Doc)` | 026 Q6 | B2 | `Sequence contains no matching element` |
+    | `Project.ReviewImpactEndpointTests.Sources_Should_FoldTheDraftPagesIn_When_TheProjectHasADraftDocumentationPage` | 026 Q6 | B2 | `DraftDocPages` 0, expected 1 |
+    | `Repository.AiProposalEndpointTests.Verifies_Should_CarryTheClaimsBackExactlyAsFiled_When_AProposalClaimsOneBlock` | 027 Q6 | B2 | `501` |
+    | `Repository.AiProposalEndpointTests.Verifies_Should_BeFiledAndRefusedAtAccept_When_TheClaimNamesABlockThatIsGone` | 027 Q6 | B2 | `501` |
+    | `Repository.AiProposalEndpointTests.Verifies_Should_Answer400_When_TheBlockIsOnAnotherPageOfTheProject` | 027 Q6 | B2 | `501` |
+    | `Repository.AiProposalEndpointTests.Verifies_Should_Answer400AtFileTime_When_TheRelationshipIsOutsideTheThree` | 027 Q6 | B2 | `501` |
+    | `Repository.AiProposalEndpointTests.Verifies_Should_LinkTheCaseToTheClaimedBlockOnly_When_APersonAccepts` | 027 Q6 | B4 | `501` |
+    | `Repository.AiProposalEndpointTests.Verifies_Should_WriteTheRelationshipSent_When_TwoClaimsBecomeTwoLinks` | 027 Q6 | B4 | `501` |
+    | `Repository.AiProposalEndpointTests.Verifies_Should_WriteOneLink_When_TheEventIsDeliveredTwice` | 027 Q6 | B4 | `501` |
+    | `Repository.AiProposalEndpointTests.Verifies_Should_LoseTheLinkAndKeepTheCase_When_ThePageIsDeletedBetweenAcceptAndDelivery` | 027 Q6 | B4 | `501` |
+    | `Execution.ExecutionEndpointTests+DefectLinks.Should_FallBackToExternal_When_TheProjectHasNoSuchBinding` | 028 Q3 | B3 | `500` |
+    | `Execution.ExecutionEndpointTests+DefectLinks.Should_HoldOneRow_When_TheBackstopFollowsALinkThatNamedTheBinding` | 028 Q3 | B3 | `500` |
+    | `Execution.ExecutionEndpointTests+DefectLinks.Should_NameTheResolvedTracker_When_ABindingIsSent` | 028 Q3 | B3 | `500` |
+
+    The `500` is `PendingTrackerBindingDirectory`'s `NotImplementedException("029")`, read from the code: the host log
+    is not in the test output.
+  - Evidence: `dotnet build Tcms.slnx` 0 warnings; `dotnet format --verify-no-changes` exit 0. Java:
+    `~.Documentation.&TestCategory=BothBackends` 161/161, the released `BothBackends` tests by name 15/15 (the 12, plus
+    3 `Verifies_*` the filter also matches). .NET: `~.Documentation.` 164 = 148 red on `501`, 16 green (anonymous
+    `401`); the 025 filter 173/173; `check.py` `ok`. No `src/` file changed, so no coverage floor applies.
+  - Unverified: on .NET every new non-anonymous test stops at its first `501`, so nothing past it has run there.
 
 ### Q2 — Artifacts, artifact files, external and issue links, proven against Java
 
@@ -747,76 +800,9 @@ project with the one before it.
 | B6 | `be` | `be-dotnet` | B5 | — | ~145k |
 | G1 | `be` | `be-dotnet` | B6 | — | ~120k |
 
-Landed: B1 (2026-12-19). Every prompt below is live.
+Landed: B1 (2026-12-19), Q1 (2026-12-19). Every prompt below is live.
 
 ---
-
-### Q1 — Documentation pages, page attachments and the plan document, proven against Java (qa-api-dotnet, qa)
-
-````
-Depends on: B1
-Agent: qa-api-dotnet · Stack: qa
-
-You are `qa-api-dotnet`. Task Q1 of docs/plans/029-dotnet-port-documentation-and-integrations.md: release the
-tests that waited for this plan, then port the documentation-page, page-attachment and plan-document tests, prove
-them on Java, and see them red on .NET for the right reason.
-
-Read, in this order:
-1. CLAUDE.md, then docs/agent-context/qa-api-dotnet.md.
-2. The plan: §2 (the Awaits rule and the table of who created Awaits-029 and which task turns it green), §3 (the
-   test table), §5, task Q1, B1's As built, and "Close-out — every task". Plan 026 D3; plan 025 D17, D32. Plan
-   027 §2 ("Category edits") and plan 028 §3 (the ITrackerBindingDirectory row) for what they marked, and their
-   Q6 / Q3 As built for the counts.
-3. backend-dotnet/tests/Tcms.IntegrationTests/Harness/: Seed.cs, SessionTokenProvider.cs, BothBackendsTest.cs,
-   DotnetOnlyTest.cs, OutboxBinding.cs (the binding pattern).
-4. The Java, one class at a time as you port it: backend/src/test/java/com/tcms/documentation/DocPageEndpointTest,
-   DocPageAttachmentEndpointTest, PlanDocumentEndpointTest.
-
-Deliverable:
-- First: `grep -rln 'Awaits-029' backend-dotnet/tests` — never a fixed list. Remove `[Category("Awaits-029")]` from
-  every test it finds; that removal is the only edit made to them (026 D3). Expect at least: 026 Q6's
-  document-subject review tests (Project/), 027 Q6's AiProposalEndpointTests cases that build a page through
-  /doc-pages, read its links back, or deliver repository.proposal_accepted to LinkAcceptedProposal, and 028 Q3's
-  ExecutionEndpointTests+DefectLinks tests whose link names a bindingId. In As built, list each by fully qualified
-  name with the plan that created its category and the task that turns it green (plan §2's table: B2 document
-  subject, impact, page create/read; B3 ITrackerBindingDirectory; B4 link writes and proposal_accepted), and the
-  count per creating plan compared with what 027's and 028's As built recorded (028's Status counts 14: 3 defect-link,
-  8 `Verifies_*`, 3 document-subject review tests). Run them: BothBackends ones pass on Java; on .NET record each one's
-  red reason.
-- In tests/Tcms.IntegrationTests/Documentation/, one .NET class per Java class above, each citing it; each Java
-  @Nested group becomes a nested fixture of the same name (the B gates filter on `Traceability` and
-  `ImageBlocks`). BothBackends tests pass against Java in compose; on .NET every new test is red on 501 or
-  NotImplementedException and nothing else.
-
-Build:
-- Seed helpers for what the Java inserts by SQL (test_case, suite, test_plan, case_health, doc_link), as tcms_owner
-  with the company GUC in each transaction: `Seed` is partial, one Harness/Seed.<Area>.cs per area, reuse what is
-  there (plan D13). Harness/Clients/DocPageClient.cs already exists.
-- DocPageEndpointTest's DocReviewImpact assertions are DotnetOnly, through Harness/DocumentationBinding whose
-  members throw NotImplementedException("B2") (025 D32's pattern); B2 binds it.
-- Ledger: each Java test class → `ported` to its .NET class.
-
-Traps:
-- DocPageAttachmentEndpointTest reads AttachmentStore; on the Java target the blob is inside the container's volume.
-  Split each such test: its HTTP-observable half BothBackends, its store half DotnetOnly via IAttachmentStore.
-- Sign in through SessionTokenProvider on both targets; never mint a token.
-- A test that passes on .NET's stub asserts nothing; one red on 404 or a compile error is a wiring defect you fix.
-  The one exception: an anonymous caller's 401 is green on the stub (deny-by-default). Keep it, count it apart (D13).
-
-Gate (own tests): from the repo root `cp -n .env.example .env && docker compose up -d --build`, wait for
-`curl -fsS localhost:8080/actuator/health`; in backend-dotnet/: `dotnet build Tcms.slnx`;
-`TCMS_TEST_TARGET=java dotnet test tests/Tcms.IntegrationTests --filter
-"FullyQualifiedName~.Documentation.&TestCategory=BothBackends"` (all pass); the same on Java over the formerly
-Awaits-029 BothBackends tests by name (all pass); `dotnet test tests/Tcms.IntegrationTests --filter
-"FullyQualifiedName~.Documentation."` (red only on 501/NotImplementedException — classify from the TRX);
-`dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~Tenancy|FullyQualifiedName~Schema|FullyQualifiedName~Ops"`
-(green); `docker compose down` (`-v` only if you created .env, and then delete it). Do not run the unfiltered suite.
-
-Not in Q1: making any test green (B2, B4, B5).
-
-Commit: `test(dotnet): doc page, attachment and plan document tests proven on Java (029 Q1)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### Q2 — Artifacts, artifact files, external and issue links, proven against Java (qa-api-dotnet, qa)
 
@@ -843,6 +829,9 @@ Build:
 - Seed helpers for what the Java inserts by SQL: artifact, report_artifact, report_job, test_plan, suite,
   test_case, tracker_binding. A pinned report needs only those rows, not plan 031's code. `Seed` is partial, one
   Harness/Seed.<Area>.cs per area; an anonymous 401 is green on the .NET stub, so count it apart (plan D13).
+- Reuse Q1's harness: DocPageSeeder/DocPageWorld (two companies; Banking and Locked; Lead, Engineer, Viewer, NoGrant,
+  Outsider), SessionTokenProvider.SignInAsync(SeededAccount, api), Api.DocPages / Api.DocPageAttachments,
+  DocPageBodies, Seed.DocLinkAsync, DocumentationProbe (BothBackendsTest.DocRows).
 - Ledger: each Java test class → `ported`.
 
 Traps:
@@ -854,8 +843,8 @@ Traps:
 
 Gate (own tests): the Q1 gate's commands (compose up, java and dotnet runs, compose down) with the filters
 `FullyQualifiedName~.Documentation.&TestCategory=BothBackends` on java (all pass) and
-`FullyQualifiedName~.Documentation.` on dotnet (red for the right reason; Q1's counts unchanged). Do not run the
-unfiltered suite.
+`FullyQualifiedName~.Documentation.` on dotnet (red for the right reason; Q1's counts unchanged: 161 BothBackends on
+java; on dotnet 164 = 148 red on 501, 16 anonymous 401 green). Do not run the unfiltered suite.
 
 Not in Q2: making any test green (B4, B5).
 
@@ -938,7 +927,8 @@ Read, in this order:
 3. The plan: §3 (the ports and events tables), §4 (B2's signals), §5, D6, D10, D11, task B1's As built, task B2,
    Q1's As built (which formerly Awaits-029 tests are B2's), and "Close-out — every task". Then
    backend-dotnet/src/Tcms.Execution/ProjectScope.cs.
-4. Q1's tests in tests/Tcms.IntegrationTests/Documentation/DocPageEndpointTests and Harness/DocumentationBinding.
+4. Q1's tests in tests/Tcms.IntegrationTests/Documentation/DocPageEndpointTests*.cs and Harness/DocumentationBinding
+   (bind `DraftDocPagesAsync(host, companyId, projectId, ct)`).
 5. The Java, as you port each: backend/src/main/java/com/tcms/documentation/DocPageController (tree, create,
    search, page, edit, delete, status — not link/unlink/relabel), DocPageService, DocPageWriteService,
    PageContent, PageVersions, BlockLinks, CatalogueFacts, PageAttachments, DocPage, DocBlock, DocPageVersion,
@@ -946,8 +936,9 @@ Read, in this order:
    DocSpaceRepository, DocLinkRepository, DocReviewSubjects, DocReviewImpact, the Doc* views, inputs and enums,
    BlockContent, DocBlockTypeConverter.
 
-Deliverable: DocPageEndpointTests pass on .NET except the nested Traceability (B4) and ImageBlocks (B5) groups,
-which stay red on 501. The formerly Awaits-029 tests Q1 assigned to B2 pass. Seven operations are ported and off
+Deliverable: DocPageEndpointTests pass on .NET; the nested Traceability (B4) and ImageBlocks (B5) groups are outside
+your filter. Traceability and PlanDocumentEndpointTests+Depth need only your operations, so expect both green (D15);
+the rest of PlanDocumentEndpointTests stays red on 501. The formerly Awaits-029 tests Q1 assigned to B2 pass. Seven operations are ported and off
 the stub table: GET|POST /projects/{projectId}/doc-pages, GET /doc-pages/search, GET|PATCH|DELETE
 /doc-pages/{pageId}, PUT /doc-pages/{pageId}/status. The page read carries its blocks' links and coverage and its
 attachments. DocReviewSubjects and DocReviewImpact join the Tcms.Project directories; Harness/DocumentationBinding
@@ -1096,6 +1087,8 @@ Traps:
   ExternalLinkService's rule in the form 028 used for RunEdit; if 028 left no matchable single form, record the form
   you fix as a D<n>.
 - PlanFacts' three native reads of test_plan keep their SQL (FromSql/SqlQuery, Java file:line in a comment).
+- PUT /plans/{planId}/document's two 409s carry `pageId` / `planId` beside `detail`, as PlanDocumentController sends
+  them; openapi.yaml declares neither and no test holds them (D16).
 - Gate through B2's Tcms.Documentation/ProjectScope, not RequirePermission (D10).
 - The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the
   gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is

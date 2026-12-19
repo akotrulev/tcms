@@ -2225,25 +2225,25 @@ com.tcms.documentation.ArtifactFileEndpointTest.Registration	documentation	pendi
 com.tcms.documentation.ArtifactFileEndpointTest.Register	documentation	pending		
 com.tcms.documentation.ArtifactFileEndpointTest.Removal	documentation	pending		
 com.tcms.documentation.ArtifactFileEndpointTest.Scoping	documentation	pending		
-com.tcms.documentation.DocPageAttachmentEndpointTest	documentation	pending		
-com.tcms.documentation.DocPageAttachmentEndpointTest.Gates	documentation	pending		
-com.tcms.documentation.DocPageAttachmentEndpointTest.Scoping	documentation	pending		
-com.tcms.documentation.DocPageAttachmentEndpointTest.Detail	documentation	pending		
-com.tcms.documentation.DocPageAttachmentEndpointTest.Writes	documentation	pending		
-com.tcms.documentation.DocPageEndpointTest	documentation	pending		
-com.tcms.documentation.DocPageEndpointTest.Space	documentation	pending		
-com.tcms.documentation.DocPageEndpointTest.Gates	documentation	pending		
-com.tcms.documentation.DocPageEndpointTest.BlockIdentity	documentation	pending		
-com.tcms.documentation.DocPageEndpointTest.Traceability	documentation	pending		
-com.tcms.documentation.DocPageEndpointTest.Coverage	documentation	pending		
-com.tcms.documentation.DocPageEndpointTest.Identity	documentation	pending		
-com.tcms.documentation.DocPageEndpointTest.Payload	documentation	pending		
-com.tcms.documentation.DocPageEndpointTest.Reads	documentation	pending		
-com.tcms.documentation.DocPageEndpointTest.Searching	documentation	pending		
-com.tcms.documentation.DocPageEndpointTest.TableBlocks	documentation	pending		
-com.tcms.documentation.DocPageEndpointTest.ImageBlocks	documentation	pending		
-com.tcms.documentation.DocPageEndpointTest.Idempotency	documentation	pending		
-com.tcms.documentation.DocPageEndpointTest.Isolation	documentation	pending		
+com.tcms.documentation.DocPageAttachmentEndpointTest	documentation	ported	Tcms.IntegrationTests.Documentation.DocPageAttachmentEndpointTests	
+com.tcms.documentation.DocPageAttachmentEndpointTest.Gates	documentation	ported	Tcms.IntegrationTests.Documentation.DocPageAttachmentEndpointTests.Gates	
+com.tcms.documentation.DocPageAttachmentEndpointTest.Scoping	documentation	ported	Tcms.IntegrationTests.Documentation.DocPageAttachmentEndpointTests.Scoping	
+com.tcms.documentation.DocPageAttachmentEndpointTest.Detail	documentation	ported	Tcms.IntegrationTests.Documentation.DocPageAttachmentEndpointTests.Detail	
+com.tcms.documentation.DocPageAttachmentEndpointTest.Writes	documentation	ported	Tcms.IntegrationTests.Documentation.DocPageAttachmentEndpointTests.Writes	the two AttachmentStore halves are WritesInProcess (DotnetOnly)
+com.tcms.documentation.DocPageEndpointTest	documentation	ported	Tcms.IntegrationTests.Documentation.DocPageEndpointTests	
+com.tcms.documentation.DocPageEndpointTest.Space	documentation	ported	Tcms.IntegrationTests.Documentation.DocPageEndpointTests.Space	
+com.tcms.documentation.DocPageEndpointTest.Gates	documentation	ported	Tcms.IntegrationTests.Documentation.DocPageEndpointTests.Gates	the DocReviewImpact test is GatesInProcess (DotnetOnly), bound by B2
+com.tcms.documentation.DocPageEndpointTest.BlockIdentity	documentation	ported	Tcms.IntegrationTests.Documentation.DocPageEndpointTests.BlockIdentity	
+com.tcms.documentation.DocPageEndpointTest.Traceability	documentation	ported	Tcms.IntegrationTests.Documentation.DocPageEndpointTests.Traceability	
+com.tcms.documentation.DocPageEndpointTest.Coverage	documentation	ported	Tcms.IntegrationTests.Documentation.DocPageEndpointTests.Coverage	
+com.tcms.documentation.DocPageEndpointTest.Identity	documentation	ported	Tcms.IntegrationTests.Documentation.DocPageEndpointTests.Identity	
+com.tcms.documentation.DocPageEndpointTest.Payload	documentation	ported	Tcms.IntegrationTests.Documentation.DocPageEndpointTests.Payload	
+com.tcms.documentation.DocPageEndpointTest.Reads	documentation	ported	Tcms.IntegrationTests.Documentation.DocPageEndpointTests.Reads	
+com.tcms.documentation.DocPageEndpointTest.Searching	documentation	ported	Tcms.IntegrationTests.Documentation.DocPageEndpointTests.Searching	
+com.tcms.documentation.DocPageEndpointTest.TableBlocks	documentation	ported	Tcms.IntegrationTests.Documentation.DocPageEndpointTests.TableBlocks	
+com.tcms.documentation.DocPageEndpointTest.ImageBlocks	documentation	ported	Tcms.IntegrationTests.Documentation.DocPageEndpointTests.ImageBlocks	
+com.tcms.documentation.DocPageEndpointTest.Idempotency	documentation	ported	Tcms.IntegrationTests.Documentation.DocPageEndpointTests.Idempotency	
+com.tcms.documentation.DocPageEndpointTest.Isolation	documentation	ported	Tcms.IntegrationTests.Documentation.DocPageEndpointTests.Isolation	
 com.tcms.documentation.ExternalLinkEndpointTest	documentation	pending		
 com.tcms.documentation.ExternalLinkEndpointTest.Gates	documentation	pending		
 com.tcms.documentation.ExternalLinkEndpointTest.TheWrite	documentation	pending		
@@ -2253,11 +2253,11 @@ com.tcms.documentation.ExternalLinkEndpointTest.Removal	documentation	pending
 com.tcms.documentation.ExternalLinkEndpointTest.Relabelling	documentation	pending		
 com.tcms.documentation.ExternalLinkEndpointTest.IssueLinks	documentation	pending		
 com.tcms.documentation.ExternalLinkEndpointTest.Row	documentation	pending		
-com.tcms.documentation.PlanDocumentEndpointTest	documentation	pending		
-com.tcms.documentation.PlanDocumentEndpointTest.Adoption	documentation	pending		
-com.tcms.documentation.PlanDocumentEndpointTest.Links	documentation	pending		
-com.tcms.documentation.PlanDocumentEndpointTest.Traceability	documentation	pending		
-com.tcms.documentation.PlanDocumentEndpointTest.Depth	documentation	pending		
+com.tcms.documentation.PlanDocumentEndpointTest	documentation	ported	Tcms.IntegrationTests.Documentation.PlanDocumentEndpointTests	
+com.tcms.documentation.PlanDocumentEndpointTest.Adoption	documentation	ported	Tcms.IntegrationTests.Documentation.PlanDocumentEndpointTests.Adoption	
+com.tcms.documentation.PlanDocumentEndpointTest.Links	documentation	ported	Tcms.IntegrationTests.Documentation.PlanDocumentEndpointTests.Links	
+com.tcms.documentation.PlanDocumentEndpointTest.Traceability	documentation	ported	Tcms.IntegrationTests.Documentation.PlanDocumentEndpointTests.Traceability	
+com.tcms.documentation.PlanDocumentEndpointTest.Depth	documentation	ported	Tcms.IntegrationTests.Documentation.PlanDocumentEndpointTests.Depth	
 com.tcms.execution.ApprovalGatingTest	execution	ported	Tcms.Execution.UnitTests.Runs.ApprovalGatingTests	(028 B4)
 com.tcms.execution.AutomationKeysTest	execution	ported	Tcms.Execution.UnitTests.Ingestion.AutomationKeysTests	(028 B8)
 com.tcms.execution.CaseHistoryEndpointTest	execution	ported	Tcms.IntegrationTests.Execution.CaseHistoryEndpointTests	BothBackends, proven on Java; red on 501 on .NET until B7, the anonymous 401 green (028 Q4)

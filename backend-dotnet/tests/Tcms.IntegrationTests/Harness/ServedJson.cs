@@ -122,6 +122,12 @@ public sealed class ServedJson(string body)
             .Distinct()
             .ToList());
 
+    /// <summary>
+    /// The text of the root object's <paramref name="member"/>. For a body carrying members its contract type does not declare, such as
+    /// the extension members on the plan document's two <c>409</c>s (plan 029 Q1).
+    /// </summary>
+    public string Text(string member) => Read(root => root.GetProperty(member).GetString() ?? string.Empty);
+
     private T Read<T>(Func<JsonElement, T> read)
     {
         using var document = JsonDocument.Parse(body);

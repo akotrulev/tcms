@@ -26,4 +26,11 @@ public static class SessionTokenProvider
             new LoginRequestDto { Email = email, Password = password }, HttpStatusCode.OK, cancellationToken);
         return session.Token;
     }
+
+    /// <summary>A session for a seeded <paramref name="account"/>, issued by the same <c>POST /auth/login</c> with the account's own password.</summary>
+    public static Task<string> SignInAsync(SeededAccount account, ApiClient api, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(api);
+        return api.Auth.SessionForAsync(account, cancellationToken);
+    }
 }

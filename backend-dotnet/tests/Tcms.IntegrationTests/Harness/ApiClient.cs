@@ -81,6 +81,8 @@ public sealed class ApiClient : IDisposable
 
     public DocPageClient DocPages(string token) => new(this, token);
 
+    public DocPageAttachmentClient DocPageAttachments(string token) => new(this, token);
+
     public UserClient Users(string token) => new(this, token);
 
     public RoleClient Roles(string token) => new(this, token);

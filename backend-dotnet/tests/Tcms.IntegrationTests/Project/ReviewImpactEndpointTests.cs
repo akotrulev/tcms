@@ -143,7 +143,6 @@ public sealed class ReviewImpactEndpointTests : BothBackendsTest
     }
 
     [Test]
-    [Category("Awaits-029")]
     public async Task Sources_Should_FoldTheDraftPagesIn_When_TheProjectHasADraftDocumentationPage()
     {
         await Seed.DraftDocPageAsync(acme, impact, $"DOC-{Ids.NewId():N}", Cancellation);

@@ -194,6 +194,29 @@ public sealed class PlanClient(ApiClient api, string token)
         return ApiClient.Deserialize<PlanStatistics>(response);
     }
 
+    public Task<RestResponse> DocumentRawAsync(Guid projectId, Guid planId, CancellationToken cancellationToken) =>
+        api.ExecuteAsync(Authorized(new RestRequest(Document(projectId, planId))), cancellationToken);
+
+    /// <summary>The page that is the plan's document; the read must answer <c>200</c> (plan 029 Q1).</summary>
+    public async Task<DocPage> DocumentAsync(Guid projectId, Guid planId, CancellationToken cancellationToken)
+    {
+        var response = await DocumentRawAsync(projectId, planId, cancellationToken);
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK), $"GET /api/v1/projects/{projectId}/plans/{planId}/document: {response.Content}");
+        return ApiClient.Deserialize<DocPage>(response);
+    }
+
+    public Task<RestResponse> LinkDocumentRawAsync(Guid projectId, Guid planId, CaseBody body, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(body);
+        return api.ExecuteAsync(
+            Authorized(new RestRequest(Document(projectId, planId), Method.Put).AddStringBody(body.ToJson(), ContentType.Json)), cancellationToken);
+    }
+
+    public Task<RestResponse> UnlinkDocumentRawAsync(Guid projectId, Guid planId, CancellationToken cancellationToken) =>
+        api.ExecuteAsync(Authorized(new RestRequest(Document(projectId, planId), Method.Delete)), cancellationToken);
+
+    private static string Document(Guid projectId, Guid planId) => $"/api/v1/projects/{projectId:D}/plans/{planId:D}/document";
+
     private static string Json<T>(T body) => JsonSerializer.Serialize(body, TcmsJson.Options);
 
     private RestRequest Authorized(RestRequest request) =>
