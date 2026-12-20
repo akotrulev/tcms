@@ -42,6 +42,17 @@ public sealed class DemoCompanySeederTests
         Assert.That(report.Render(), Does.Contain("Aiko Tanaka — Member company-wide").And.Contain("Priya Raman — Manager on a project"));
     }
 
+    [Test]
+    public async Task Should_ActivateTheAdministrator_When_TheCompanyExistedWithTheInvitationUnredeemed()
+    {
+        world.Invitations.ReissueAsync(SeedingWorld.Provisioned(false, null).CompanyId, Admin, Admin, Arg.Any<CancellationToken>())
+            .Returns(new InvitationIssue("http://tcms.test/accept-invitation?token=admin-secret", null, true));
+
+        await SeedAsync(companyCreated: false);
+
+        await world.Invitations.Received(1).AcceptAsync("admin-secret", DemoSeedPlan.Password, Arg.Any<CancellationToken>());
+    }
+
     [TestCaseSource(nameof(DemoProjects))]
     public void Should_GrantOneManagerAndAMember_When_AProjectIsSeeded(string company, string project)
     {
@@ -268,12 +279,12 @@ public sealed class DemoCompanySeederTests
             Admin, Arg.Is<ProjectBody>(body => body.FirstManagerId == null), Arg.Any<CancellationToken>());
     }
 
-    private async Task SeedAsync(string? link = null)
+    private async Task SeedAsync(string? link = null, bool companyCreated = true)
     {
         await using var scope = world.Services.CreateAsyncScope();
         await scope.ServiceProvider.GetRequiredService<DemoCompanySeeder>().SeedAsync(
             DemoSeedPlan.Northwind,
-            SeedingWorld.Provisioned(true, link),
+            SeedingWorld.Provisioned(companyCreated, link),
             false,
             report,
             "label",

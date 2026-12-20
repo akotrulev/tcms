@@ -11,8 +11,9 @@ namespace Tcms.Server.Seeding;
 /// </summary>
 /// <remarks>
 /// <para>Every person is created by being invited and redeeming the invitation: a person assembled around that path is one the
-/// sign-in screen may or may not accept. An administrator with no new link already has an outstanding or redeemed one, and their
-/// password is theirs to keep.</para>
+/// sign-in screen may or may not accept. An administrator with no new link is reissued one, as every other person is: a redeemed
+/// administrator gets none and keeps their password, and one whose first seed died before redeeming (a relay that refused the
+/// invitation mail, the lab on 2026-12-20) is activated rather than left pending, which refused every later write.</para>
 /// <para>A project is created with no client, which the billing seed attaches, and archived only after its content, because an
 /// archived project refuses writes.</para>
 /// </remarks>
@@ -41,6 +42,10 @@ public sealed class DemoCompanySeeder(
         if (provisioned.InvitationLink is { } link && SecretIn(link) is { } secret)
         {
             await RedeemAsync(secret, spec.AdminEmail, report, cancellationToken);
+        }
+        else
+        {
+            await ActivateAsync(provisioned.CompanyId, adminId, adminId, spec.AdminEmail, report, cancellationToken);
         }
 
         report.Credential(spec.AdminEmail, "Company Admin", spec.DisplayName);
