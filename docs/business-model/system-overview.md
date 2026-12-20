@@ -49,6 +49,12 @@ session).
    client's company, or infer anything about a colleague's grants, from the shape of a
    refusal. `#observed`, confirmed in every controller across all six areas.
 
+## Project roles
+
+A project has two roles, Manager and Member (since 2026-12-20). A Member does the project's work; a
+Manager also runs its settings, people, CI credentials, releases, time approval and audit trail. An AI
+assistant never has more than a Member's reach. See [Identity & Access](areas/identity-access.md).
+
 ## Cross-area journeys
 
 - **Onboarding → staffed on a project** — FLOW-001, spans AREA-001 and AREA-002.

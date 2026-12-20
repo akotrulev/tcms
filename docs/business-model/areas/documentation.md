@@ -1,6 +1,6 @@
 # AREA-006 — Documentation
 
-**Created:** 2026-08-03 · **Owned by:** `be-shared-business-documentation`
+**Created:** 2026-08-03 · **Last updated:** 2026-12-20 (project roles only) · **Owned by:** `be-shared-business-documentation`
 **Derived from:** code by `be-documenter` @ `93444b2` on 2026-08-03
 
 Covers the `documentation` module: project documentation pages (specs, notes) and the artifact
@@ -16,13 +16,11 @@ register, not a document store for those references).
 
 ## Actors
 
-- **Test Engineer and above** — write and edit pages; the Automation Service and Viewer cannot.
-- **Test Lead and above** — publish, unpublish or archive a page (`doc:publish` is a distinct
-  permission from writing one).
+- ~~**Test Engineer and above** write; **Test Lead and above** publish~~ → **Members and Managers** —
+  write, edit, publish, unpublish and archive pages; a CI credential cannot write.
 - **Anyone who can see the project** — reads published documentation and the artifact register.
-- **Test Engineer, for artifacts** — may edit artifacts, but only within plan-scoped ones
-  (`artifact:edit` is plan-scope-qualified for that role — per the roles spec; not
-  independently re-verified against code this session).
+- ~~A Test Engineer edits artifacts only within plan-scoped ones~~ → **Members and Managers** edit and
+  delete artifacts; no role is limited to a plan.
 
 ## Capabilities
 
@@ -49,9 +47,9 @@ register, not a document store for those references).
 ## Business rules
 
 - **Editing a page and publishing it are two different permissions, so a contributor can write
-  freely without being able to make it visible/final** — a Test Engineer may save a page and
-  then be refused when they try to publish it, which is stated as the intended shape, not an
-  inconsistency to fix. `DocPageController.java:158-165` `#observed`.
+  freely without being able to make it visible/final** — ~~a Test Engineer may save a page and
+  then be refused when they try to publish it~~ → since 2026-12-20 both cost the same, so every Member
+  who can write can also publish.
 - **Deleting a page respects the document's own structure**: refused while it still has
   children, or while another page/case still links into it. `DocPageController.java:182`
   `#observed`. (Exact wording/conflict semantics of "links into it" not independently traced

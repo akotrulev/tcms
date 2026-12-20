@@ -7,7 +7,7 @@
 
 ```mermaid
 flowchart TD
-    A([Test Engineer creates a case]) --> B[DRAFT, no open review]
+    A([A Member creates a case]) --> B[DRAFT, no open review]
     B --> C{Author edits further}
     C --> B
     B --> D[Author submits for review — needs case:edit]
@@ -33,7 +33,7 @@ flow is this document's synthesis.
 
 ## Notes
 
-- A Test Engineer can walk the whole left-hand loop (create → edit → submit → sent back →
+- ~~A Test Engineer~~ → a Member (who since 2026-12-20 may also approve) can walk the whole left-hand loop (create → edit → submit → sent back →
   re-edit) using only `case:edit`. Every rightward move past IN_REVIEW into APPROVED, and every
   move back down out of APPROVED, costs `case:approve` (ENT-001 R1/R2).
 - Suites follow the identical diagram with `suite:*` permissions substituted, and plans follow

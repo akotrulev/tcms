@@ -7,7 +7,8 @@ results from your CI. It is not a test runner and not a defect tracker; it links
 Written for a reader deciding what the product does. Implementation detail is confined to
 [Platform and Architecture](#platform-and-architecture) at the end.
 
-*Implemented sections verified against the code on 2026-08-18.*
+*Implemented sections verified against the code on 2026-08-18; what they say about project roles, people,
+CI credentials and assistants was re-checked on 2026-12-20.*
 
 ---
 
@@ -31,19 +32,27 @@ Written for a reader deciding what the product does. Implementation detail is co
 
 ## Who Can Do What
 
-- Nine built-in roles: **Viewer**, **Automation Service**, **Test Engineer**, **Test Lead** and
-  **Project Manager** on a project; **Account Manager**, **Finance** and **Company Admin** across a
-  company; **Instance Admin** across the instance
-- Roles are fixed and cannot be edited or cloned — a client needing something between two tiers
-  gets the higher one
-- 89 distinct permissions, granted per project, per company, or instance-wide
-- Grant a role to a person on a project, or to a whole team at once — everyone in the team inherits it
-- Test Lead adds exactly ten things over Test Engineer: the three approvals, permission to manage
-  the project and its integrations, the project audit trail, and deleting issues, configuring the
-  issue workflow and importing from another tracker
-- Nobody can approve their own work, by default
-- Buttons you lack permission for are **visible but disabled**, so the product never hides that a
-  capability exists
+- **Two project roles.** A **Member** does the project's work: test cases, suites, plans, runs and
+  results, documents, issues, the backlog, editing releases, reports and logging their own time,
+  approvals and deletions included. A **Manager** does all of that and also changes the project's
+  settings, board columns and workflow, manages its people and CI credentials, marks releases
+  released, approves time and staffing, and reads the project audit trail. ~~Viewer, Test Engineer,
+  Test Lead and Project Manager~~ → superseded 2026-12-20
+- **Company roles** are Company Admin (everything a Manager can, on every project), Account Manager
+  and Finance (no project access from either). The instance has Instance Admin
+- **Member on every project**: a Company Admin makes a person or a team a Member of every project,
+  present and future. It cannot be removed from a single project, and Manager is never given this way
+  or to a team
+- A person or team holds one role per project. **A project always keeps at least one Manager**:
+  removing or demoting the only one is refused, for Company Admins too. Removing that person from the
+  company is still allowed, and the project's People screen then says it has no Manager
+- Roles are fixed and cannot be edited or cloned
+- ~~89 distinct permissions~~ → 41, granted per project, per company or instance-wide; eleven of them
+  are a project's
+- With review switched on for a kind of work, whoever submitted something cannot approve it, by
+  default. Review is off by default, and then nothing refuses approving your own work
+- Controls you lack permission for are mostly **greyed out with who to ask**; on the People screen
+  they are absent for a Member
 
 ## Projects
 
@@ -61,7 +70,16 @@ Written for a reader deciding what the product does. Implementation detail is co
 - Bind the project to an issue tracker — a Jira Cloud, Jira DC or Azure DevOps site and the
   project key or team project inside it. The binding holds no credential; the settings page
   also lists which team members have connected one of their own
-- Manage who is on the project and what role they hold
+- Choose a new project's **first Manager** on the create form, prefilled with you
+- **Settings → People**: everyone on the project sees who is on it, with each person's role and where
+  it comes from. A Manager adds a colleague or a team as Member, **invites somebody new by email**
+  straight onto the project (they see no other), makes a person Manager or Member again, and removes
+  them
+- **Settings → CI credentials**: a Manager creates, lists and revokes the credentials the project's
+  pipelines sign in with. The secret is shown once. A CI credential reads cases, issues, the board and
+  documents, starts runs, sends results and evidence, adds test cases, and creates, edits, moves and
+  comments on issues. It cannot delete an issue, edit or delete a case, read reports or do anything only
+  a Manager can
 - An **overview per project**, which is where opening a project lands: delivery and quality
   together — the epics with their completion and the basis each percentage was computed on, the
   story-level work sitting under no epic, and test health, with the repository figures underneath
@@ -621,7 +639,7 @@ Who is on what, at what percentage, and who is free. Landed 2026-09-04 (plan 017
   rather than against the filtered list. Same permission
 - **`/projects/:projectId/staffing` — this project's people.** Allocate somebody at a percentage
   over a range, change it, remove it. Behind `staffing:read` on that project, with the writes behind
-  `staffing:allocate` — which is what a Project Manager holds, and they hold neither company key
+  `staffing:allocate` — which a project's Manager holds, and a Manager holds neither company key
 - **`/directory/:userId` — one person**, carrying their Profile, Skills and Absence panels. Reached
   from the directory's `Profile` button, and open to that person about themselves whether or not
   they hold `staffing:directory`. **There is no member page under Teams** — `member.html` draws
@@ -645,7 +663,7 @@ Who is on what, at what percentage, and who is free. Landed 2026-09-04 (plan 017
   you allocating over 100%; the product's job here is to say so
 - **The project screen names no other project.** It shows each person's company-wide total and the
   flag — enough to know not to add to somebody already at 130% — and not what the other 80% is.
-  A Project Manager's grant is on their own projects, and listing the rest by name would disclose
+  A Manager's grant is on their own projects, and listing the rest by name would disclose
   projects they cannot open. The breakdown is on the company view, under the company permission
 - **An absence zeroes capacity everywhere it is shown** — the company view, the directory, the
   timesheet's capacity tile and My Work's meter, because all four read the same computation. It
@@ -690,7 +708,7 @@ What an approved hour is worth, what a project may spend, and the invoice that s
   goes for hours whose client has no rate card
 - **A budget is a ceiling on a project, in hours or in money**, set by Finance. Setting one is
   optional and a project without one is in an ordinary state, not a deficient one
-- **A Project Manager sees the burn and never the rate.** The project-scope read carries a
+- **A Manager sees the burn and never the rate.** The project-scope read carries a
   percentage, the approved hours and the ceiling in hours — and has **no amount and no currency
   field at all**, which is why it costs no money permission. A money-basis budget therefore reads as
   a percentage alone, and where the client has no rate card the burn is **unknown rather than
@@ -714,7 +732,7 @@ What an approved hour is worth, what a project may spend, and the invoice that s
   deliberate exception to this app's disable-don't-hide rule: what a colleague costs is not
   something to advertise the existence of to the colleague. The route stays reachable and refuses
   with a sentence naming who does hold the key
-- **A Test Engineer who logs the hours cannot see what they cost, and an Account Manager sees the
+- **A Member who logs the hours cannot see what they cost, and an Account Manager sees the
   client and the hours and never a rate.** Both are pinned by tests that ask the server, not the
   screen
 - **Also on the command line and over MCP** — rate cards, budgets, drafting, issuing and expenses
@@ -738,20 +756,23 @@ What an approved hour is worth, what a project may spend, and the invoice that s
 ## Teams and People
 
 - Create teams and manage their membership
-- Grant a role to a team on a project and every member inherits it
+- Make a team a Member of a project, on that project's People screen, and every member inherits it
 - An **org chart** showing everyone in the company, the roles they hold across projects, and their
   team memberships — the people axis is the whole company, while the project axis shows only the
   projects *you* can see
-- Invite people to the company with a role, list the directory, and deactivate people who leave
+- Invite people to the company, list the directory, and remove people who leave. Company-wide roles
+  are granted on Teams & roles; roles on one project on its People screen
 
 ## API Tokens
 
-- Issue a token for CI or for an AI agent, with a role and optionally scoped to a single project
+- A Company Admin issues a token with any company or project role, or an assistant or CI credential
+  role, for one project or all of them. A project's Manager issues CI credentials from the project's
+  settings instead
 - The credential is shown once, at creation
 - Revoke a token, set an expiry, and see when each was last used
 - **A token never grants more than its owner has.** Its reach is its owner's permissions
-  intersected with the token's role — so demoting a person immediately shrinks every token they
-  issued
+  intersected with the token's role, so reducing a person's access reduces every token they issued.
+  A CI credential's creator can be made Member without the credential losing anything
 
 ## Notifications
 
@@ -814,17 +835,16 @@ resources and `tcms process` on the CLI)
 **Defining a board is not on this surface**, and neither is creating or deleting one: composing a
 column array blind against a rule the server enforces in a 422 spends an agent's turns on the
 refusal. Moving a card and setting an issue's labels are arms of `tcms_write_issue` because they
-cost `issue:edit`; ranking and the three label writes are `tcms_write_backlog` because they cost
-keys only a Project Manager and up hold — one write tool over both would be listed to a caller who
-is refused two thirds of it.
+cost `issue:write`; ~~ranking and the label writes cost keys only a Project Manager holds~~ →
+`tcms_write_backlog` covers ranking, which a Member may do, and labels, which need a Manager, and the
+tool says which of its actions a credential can use (2026-12-20).
 
-**Neither board tool has been called against a running instance.** `tcms_write_backlog` in
-particular is invisible to the fixed `Agent` credential the server is usually pointed at, by
-design.
+**Neither board tool has been called against a running instance.** ~~`tcms_write_backlog` is invisible
+to the fixed `Agent` credential~~ → it is listed to it, for ranking only (2026-12-20).
 
 What makes it safe to point at real data:
 
-- The agent's credential is capped at a fixed **Agent** role, and the server tells the model up
+- The agent's credential is capped at a fixed **Agent** role, which holds exactly what a Member holds, and the server tells the model up
   front what that credential can actually reach — so it does not attempt work it will be refused
 - Destructive operations prompt for consent, and **refuse outright when the host cannot ask**
 - Tools are filtered by permission, so a narrowly-scoped token sees a narrower tool list
@@ -845,7 +865,8 @@ over a task and records what comes back as *that person, via that assistant*.
 **An assistant is a credential, not an account.** There is no agent principal, no orchestrator, no
 runner and no model key anywhere in this system: an assistant is an API token its owner issued for
 themselves, carrying the fixed `Agent` role, and its reach is that role intersected with the
-owner's own. Connecting one therefore needs **no permission at all** — it can never grant more than
+owner's own — never more than a Member, so a Manager's assistant cannot change settings, manage
+people, mark a release released or approve time. Connecting one therefore needs **no permission at all** — it can never grant more than
 the person already holds, and if their permissions are reduced tomorrow its reach shrinks with
 theirs the same moment. Every act it performs already carries both halves of who did it, so the
 history reads *"Dana Petrov, via claude-code"* with nothing built to make it.
@@ -1008,7 +1029,7 @@ SAML as pending work) were removed outright as wrong.*
 - Cross-company "all my work everywhere" view *(Phase 4)*
 - Storage-quota management — deferred until real contention *(Phase 4)*
 - SAML 2.0 — ruled out of scope by resolved question #40. `IdentityProviderKind` has **no** SAML member and `V53` says so explicitly; OIDC and LDAP cover the enterprise case
-- Custom roles / clone-and-edit — deliberately rejected; nine immutable roles only
+- Custom roles / clone-and-edit — deliberately rejected; ~~nine immutable roles~~ → fixed roles only
 - Elasticsearch — deferred until Postgres FTS proves insufficient *(§4)*
 
 ---

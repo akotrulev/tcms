@@ -2,6 +2,8 @@
 
 **Created:** 2026-08-03 · **Owned by:** `ba-process-flow-diagram`
 **Derived from:** code by `be-documenter` @ `93444b2` on 2026-08-03
+**Last updated:** 2026-12-20 by ba-process-flow-diagram (documenter, plan 034)
+**Derived from:** code by documenter @ `5639f258` on 2026-12-20 (the Manager branches)
 **Areas:** AREA-001 (Identity & Access), AREA-002 (Company & Project Administration)
 
 ## Happy path + the branches that actually exist in the code
@@ -21,9 +23,11 @@ flowchart TD
     J --> L[Membership ACTIVE; account ACTIVE; company:read baseline granted]
     K --> L
     L --> M([Invitee signs in])
-    M --> N{Company Admin grants a role}
-    N -->|PROJECT scope, named project| O[Staffed on that one project]
-    N -->|PROJECT scope, no project| P[Staffed on every project in the company, overridable per-project]
+    M --> N{Somebody grants a role}
+    N -->|Manager or Company Admin adds them| O[Member or Manager on that one project]
+    N -->|Company Admin, no project| P[Member on every project]
+    MGR([Manager invites by email]) --> S[Membership INVITED and Member on the project, in one step]
+    S --> E
     N -->|COMPANY scope| Q[Company-wide authority, e.g. a second Company Admin]
     O --> R([Can now see and act on the project per their role])
     P --> R
@@ -39,8 +43,11 @@ own synthesis.
 
 - A re-run of provisioning is safe and never overwrites or renames anything — see AREA-002.
 - An invitee cannot use this flow to overwrite an existing account's password — see AREA-001.
-- Being staffed (a grant) is a separate, later step from being a company member — the two
-  gates of AREA-001's access model.
+- Being staffed (a grant) is separate from being a company member — the two gates of AREA-001's
+  access model. ~~Always a later step~~ → a Manager's invitation does both at once
+  (`backend/src/Tcms.Identity/ProjectInviteService.cs`).
+- A new project's first Manager is the person picked on creation, otherwise the creator
+  (`backend/src/Tcms.Project/ProjectWriteService.cs`).
 
 ## Failure branches
 

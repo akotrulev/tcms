@@ -1,6 +1,6 @@
 # AREA-004 — Test Execution
 
-**Created:** 2026-08-03 · **Owned by:** `be-shared-business-documentation`
+**Created:** 2026-08-03 · **Last updated:** 2026-12-20 (project roles only) · **Owned by:** `be-shared-business-documentation`
 **Derived from:** code by `be-documenter` @ `93444b2` on 2026-08-03
 
 Covers the `execution` module: test plans, test runs and their executions (per-case results),
@@ -14,13 +14,11 @@ run once it's done.
 
 ## Actors
 
-- **Test Lead / Company Admin / Instance Admin** — full control, including closing/reopening
-  runs and amending recorded results.
-- **Test Engineer** — creates plans and runs, executes, records results, attaches evidence; may
-  not close a run or amend someone else's recorded result.
-- **Automation Service** — may create runs and submit results and evidence (CI ingestion), per
-  the roles spec; not independently re-verified this session beyond the permission table.
-- **Viewer** — read-only.
+- ~~**Test Lead** closes runs and amends results; **Test Engineer** does not~~ → **Members, Managers
+  and Company Admins** — create plans and runs, record and amend results, attach and remove evidence,
+  close and reopen runs.
+- **CI credential** — creates runs and sends results and evidence; it cannot close or reopen a run or
+  change a recorded result.
 
 ## Capabilities
 
@@ -40,7 +38,7 @@ run once it's done.
    matching nothing returns an empty list, never a 404. `RunController.java:98-113` `#observed`.
 6. **Move a run through its lifecycle**: not started → in progress → completed/aborted, and
    reopen a closed run. `PUT /runs/{id}/status` — `RunController.java:125-160` `#observed`.
-   Ending or reopening a run is lead-only. `RunController.java:158-165` `#observed`. See
+   ~~Ending or reopening a run is lead-only~~ → every Member can end or reopen a run. `RunController.java:158-165` `#observed`. See
    ENT-003.
 7. **Record or amend a result on one execution.** `PATCH
    /runs/{id}/executions/{id}` — concurrency-protected with `If-Match`/`lockVersion`, because a
@@ -61,8 +59,8 @@ run once it's done.
   everywhere so the rule reads identically regardless of which screen hit it.
   `RunController.java:172-183` `#observed`. Business intent, stated directly in the code: a
   closed run's record must not quietly keep changing after the team has moved on. `#inferred`.
-- **The run lifecycle enforces its own edge-shaped rule**: ending or reopening a run needs a
-  test lead; ordinary execution (recording results) does not.
+- **The run lifecycle enforces its own edge-shaped rule**: ~~ending or reopening a run needs a
+  test lead~~ → changing a run's status needs a Member; a CI credential records results and cannot.
   `RunController.java:158-165` `#observed`.
 - **A run's status change is absolute, not incremental** — the endpoint is `PUT .../status`
   naming the target state outright, mirroring the same shape used for a documentation page's
@@ -92,7 +90,7 @@ run once it's done.
 |---|---|---|
 | Recording a result on a closed run | 409, "this run cannot change that way" | `RunController.java:172-193` `#observed` |
 | Attaching/removing evidence on a closed run | Same 409 as above | `RunController.java:181-183` `#observed` (applies the rule to the evidence path per its own comment) |
-| Ending/reopening a run without lead permission | 403, "needs a test lead" | `RunController.java:158-165` `#observed` |
+| ~~Ending/reopening a run without lead permission~~ → without being a Member | 403 | `RunController.java:158-165` `#observed` |
 | Stale `If-Match` on a result | 409 | `RunController.java:241-243` `#observed` |
 | Unparseable `If-Match` header | 400, field error | `RunController.java:214-221` `#observed` |
 | Filter matching no runs | 200, empty list (not 404) | `RunController.java:98-104` `#observed` |

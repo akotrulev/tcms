@@ -1,6 +1,6 @@
 # AREA-003 — Test Repository
 
-**Created:** 2026-08-03 · **Owned by:** `be-shared-business-documentation`
+**Created:** 2026-08-03 · **Last updated:** 2026-12-20 (project roles only) · **Owned by:** `be-shared-business-documentation`
 **Derived from:** code by `be-documenter` @ `93444b2` on 2026-08-03
 
 Covers the `repository` module: the suite tree, test cases, bulk case actions, the shared
@@ -15,14 +15,11 @@ consistent instead of copy-pasted.
 
 ## Actors
 
-- **Test Engineer** — the primary author: creates/edits everything, cannot approve or delete
-  others' cases, cannot delete a suite subtree. `#observed`, matches
-  `docs/specs/2026-07-30-tcms-roles-permissions-naming.md` A2/A4.
-- **Test Lead / Company Admin / Instance Admin** — full control including approval and
-  destructive deletes.
-- **Automation Service** — may create cases only in a quarantine folder (per the roles spec;
-  not independently re-verified in this trace).
-- **Viewer** — read-only.
+- ~~**Test Engineer** (author, no approval, deletes own cases only), **Test Lead**, **Viewer**~~ →
+  **Members, Managers and Company Admins** — full control, approval and deleting anybody's case and
+  whole suite trees included.
+- **CI credential** — reads cases and adds new ones, anywhere in the project; it cannot edit or delete
+  one. ~~Only into a quarantine folder~~ → no such folder exists.
 
 ## Capabilities
 
@@ -51,9 +48,7 @@ consistent instead of copy-pasted.
    `CaseController.java:243-298` `#observed`.
 8. **Move a case through its lifecycle** (draft → in review → approved → deprecated), shared by
    suites and cases via one rule table — see ENT-001 below.
-9. **Delete a case (soft).** `DELETE /cases/{id}` — Test Engineer only for **their own** cases;
-   anyone with lead-level `case:delete` may delete any. Two different 403 messages depending on
-   which is missing. `CaseController.java:343-385` `#observed`.
+9. **Delete a case (soft).** ~~A Test Engineer deletes only their own~~ → any Member deletes any case.
 10. **Bulk-act on a selection of cases**, both preview and commit modes: move to suite, set
     lifecycle status, set automation status, set owner, tag, retag, condition, delete —
     `POST /cases/bulk`. `CaseController.java:300-341` `#observed`.
@@ -77,6 +72,8 @@ consistent instead of copy-pasted.
 - **Submitting for review costs only edit rights; granting approval, retiring an artifact, or
   taking either back down costs approval rights** — so a contributor with everyday edit
   permission can never rescind a lead's sign-off by bulk-moving approved items back to draft.
+  ~~Edit rights and approval rights are separate~~ → one Member permission covers both, so every Member
+  can approve and take approval back.
   `LifecycleLadder.java:170-203` `#observed`. This closed a real defect: before this rule existed,
   a Test Engineer with ordinary edit rights could bulk-demote two hundred approved cases.
   `LifecycleLadder.java:34-46` `#observed`.
@@ -84,14 +81,12 @@ consistent instead of copy-pasted.
   review or approval.** Business reason stated directly in the code: approval attaches to
   content a named person actually reviewed, and skipping straight back would launder an old
   sign-off onto unreviewed content. `LifecycleLadder.java:122-127` `#observed`.
-- **A folder (suite) cannot be deleted while non-empty**, and **deleting a subtree is a
-  lead-only action** (`suite:delete`), separate from the everyday ability to create/reorganize
+- **A folder (suite) cannot be deleted while non-empty**, and **deleting a subtree is ~~a
+  lead-only action~~ → open to every Member** (formerly `suite:delete`), separate from the everyday ability to create/reorganize
   suites (`suite:manage`), so contributors can keep organizing freely without being able to
   destroy structure. `#inferred` from the roles spec, consistent with `LifecycleLadder.java:112-119`'s
   reasoning about dead ends.
-- **Case deletion is `OWN`-qualified for Test Engineer**: full authorship-based control over
-  their own cases in any state, but no ability to delete someone else's.
-  `CaseController.java:349-359` `#observed`.
+- ~~**Case deletion is limited to a Test Engineer's own cases**~~ → no role is limited to its own cases.
 - **Creating and editing a case are two different permissions, and editing is *not*
   authorship-restricted** — any contributor can fix a wrong expected result in a colleague's
   case, since the whole point of the product is a *shared* repository. `#inferred`, matches
@@ -112,7 +107,7 @@ consistent instead of copy-pasted.
 | Case edit with a stale `If-Match` | 409 | `CaseController.java:257-263,294-295` `#observed` |
 | Two saves interleaving past the `If-Match` check | 409 (an untested, acknowledged-rare race) | `CaseController.java:388-409` `#observed` |
 | Case create retried with the same Idempotency-Key | 200 with the original case, no second create | `CaseController.java:192-199` `#observed` |
-| Delete someone else's case as a Test Engineer | 403, "ask a test lead" message | `CaseController.java:379-382` `#observed` |
+| ~~Delete someone else's case as a Test Engineer~~ → no longer refused | — | plan 034 |
 | Bulk action naming a status the caller can't reach (e.g., approve without the key) | 403 with a sentence naming the actual missing permission, not a generic "cannot edit" | `CaseController.java:300-322` `#observed` |
 | Submitting an approved case for review again | 409, "return it to draft first" | `LifecycleLadder.java:141-151` `#observed` |
 | Retiring a value/suite that still has children | 409 with a count | (Test Repository parallel of `ProjectController.java:312-329`; suite equivalent not independently re-read this session) `#inferred` |
@@ -126,9 +121,8 @@ consistent instead of copy-pasted.
 
 ## Open questions for the business
 
-1. Should a Test Engineer be able to retire (deprecate) their *own* draft case without lead
-   involvement, the way they can already delete it? The code names this as a deliberate future
-   step, not yet built. `#inferred`
+1. ~~Should a Test Engineer be able to retire their own draft case without lead involvement?~~ →
+   closed 2026-12-20: every Member can retire any case.
 2. Is the current one-size 404 for "case in another project" acceptable for the bulk endpoint
    too, or should a partially-visible selection surface differently to the caller? Not
    independently traced. `#inferred`

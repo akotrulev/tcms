@@ -1,7 +1,7 @@
 <!-- orientation-cache v1 -->
 # documenter — orientation cache
 
-**Last verified:** 2026-12-19 (033 DOC1) · **Baseline commit:** `8ac458a4` (033 G1; DOC1's work committed on top by the queue)
+**Last verified:** 2026-12-20 (034 DOC1) · **Baseline commit:** `5639f258` (034 G1; DOC1's work committed on top by the queue)
 
 Trust this as a lead, not evidence; `CLAUDE.md` outranks it.
 
@@ -11,8 +11,14 @@ Trust this as a lead, not evidence; `CLAUDE.md` outranks it.
 - Routing and composition: `backend/src/Tcms.Server/TcmsApp.cs`; verbs: `Program.cs`; contract: `docs/specs/openapi.yaml`.
 
 ## Knowledge base
-- `docs/business-model/INDEX.md`: 6 areas, reverse-engineered before the .NET port. Not re-checked by DOC1; 033 DOC2
-  re-traces where a 026–033 decision changed behaviour. Area map and coverage ledger: see the KB, none recorded here.
+- `docs/business-model/INDEX.md`: 6 areas, reverse-engineered before the .NET port. Area map: AREA-001 identity-access,
+  002 company-project-administration, 003 test-repository, 004 test-execution, 005 review-collaboration,
+  006 documentation. Id high water: AREA-006, FLOW-003, ENT-004, DEC-002; identity-access questions Q12.
+- Coverage: AREA-001 is in the current guide shape, re-traced for the 034 role changes only (SSO, LDAP, social
+  sign-in not described). 002–006 are in the old shape, role statements corrected, not re-traced; `doc-lint.py`
+  does not recognise them.
+- Screenshots: pending; the lab serves `master`, so it shows a plan's screens only after the merge.
+- `product` plugin skills sit under `<plugin cache>/product/skills/`; area guides hold at most 2500 words.
 
 ## Documents that describe the backend (033 DOC1)
 - `CLAUDE.md`, `README.md`, `docs/specs/tenancy-invariants.md`, `parallel-work-rules.md`, `docs/agent-context/*.md`.
@@ -25,3 +31,4 @@ Trust this as a lead, not evidence; `CLAUDE.md` outranks it.
 
 ## Session log
 - 2026-12-19 · 033 DOC1 · documents moved to the .NET backend; no guide written; no screenshots (no screen).
+- 2026-12-20 · 034 DOC1 · access guide, role statements, features.md, delivery note 034; screenshots pending; plan filed.

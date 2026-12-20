@@ -6,17 +6,21 @@ invite people by email, keep at least one Manager on every project, and issue th
 credentials. An assistant does Member work only, and a CI credential may also create, edit and comment
 on issues. Spec: `docs/specs/2026-12-12-two-project-roles-design.md` (system plan 024, F1).
 
-**Status:** C1, S1, B1, B2, B3, B4, T1, FE1, FE2 and G1 are built (2026-12-20), and the whole set has passed
-once: all three stacks, the ≥ 80% branch floor over the plan's code (D44) and the telemetry smoke. J1–J5 were
-walked in a browser on the local stack, not on the lab. Next: merge `master` into the plan's branch (G1's As built), then DOC1. **Not delivered:** AC12's clause that
-confines a CI credential's new cases to a quarantine folder, since no such folder or rule exists (D20); AC16 under
-default settings, where review is off and nothing refuses approving your own work (D21). Red, and expected:
-`QuarantineRuleTests` (D20) and `ExportTablesTests` (D27). Waiting for the owner: the test plan's §12, OQ1–OQ9,
-each accepted on its default (D17, D18); D20, D21 and D27; two readings B4 took (D29, D32); whether the assistant
-may approve over REST (D37). Built but unverified: neither the CLI nor the MCP server was run against a live
-backend, and the new screens were not looked at in the dark theme. Existing instances (the lab included) must be
-rebuilt or re-seeded (system plan 024 D5; D15). Re-based on the .NET backend on 2026-12-16 (D8; system plan 024
-D25).
+**Status:** Built and documented (2026-12-20): two project roles, the 11 keys, the people and CI-credential
+endpoints and screens, the client, CLI and MCP server, the access guide, `docs/features.md` and the delivery note
+(`docs/deliveries/034-two-project-roles.md`). The whole set passed once, in G1: all three stacks, the ≥ 80% branch
+floor over the plan's code (D44) and the telemetry smoke. **Not delivered:** AC12's clause that confines a CI
+credential's new cases to a quarantine folder, since no such folder or rule exists (D20); AC16 under default
+settings, where review is off and nothing refuses approving your own work (D21), and with review on the refusal is
+against the submitter, not the author; AC11 in part, the assistant's tools not offering approval (D37). Red, and
+expected: `QuarantineRuleTests` (D20) and `ExportTablesTests` (D27). Waiting for the owner: the test plan's §12,
+OQ1–OQ9, each accepted on its default (D17, D18); D20, D21 and D27; two readings B4 took (D29, D32); whether the
+assistant may approve over REST (D37); two on-screen sentences about credential reach (DOC1's As built).
+**Unverified:** neither the CLI nor the MCP server was run against a live backend; the new screens were not looked
+at in the dark theme; J1–J5 were walked on the local stack, not the lab; the guide's screenshots are pending.
+**Still to do outside this plan:** merge `master` into the plan's branch (G1's As built). Existing instances (the lab
+included) must be rebuilt or re-seeded (system plan 024 D5; D15). Re-based on the .NET backend on 2026-12-16 (D8;
+system plan 024 D25).
 
 **Test design:** TD1 (test plan) and TD2 (test cases) cover AC1–AC17. UI journeys J1–J5 are proven by
 Vitest + RTL tests in FE2, not by a browser e2e suite: the repository has none, and building one is
@@ -438,6 +442,12 @@ files the plan barely touched keep their low coverage.
 `datetime-local` with a date and no time answers `''`, both credential forms set `noValidate`, and `''` was
 sent as no expiry. Both now refuse it (`lib/dateInput.ts`). `IssueTokenDialog` is older than this plan; one
 reading lists it, the one taken fixes it with its twin. Cost: none.
+
+**D46 (2026-12-20, DOC1) — Only the access guide moved to the current guide shape.** The other five area guides
+named retired roles as current. One reading: move each into the current shape and re-trace it. The one taken: the
+task names the access guide, so their role statements are corrected in place with the old text struck through,
+and they stay in the old shape, which `doc-lint.py` does not recognise. Cost: five guides still read as a
+developer's notes and cite Java files; a later documenter run has to convert them.
 
 ## Answered questions (2026-12-12)
 
@@ -1181,6 +1191,23 @@ delivery note 3k. Read-back 6k. Churn ×1.2.
   so in `Status:`.
 - Glossary rows from 2026-12-12 gain their "Called in code" once the code exists.
 - This task deletes the last prompt block, so it files the plan (Close-out step 8).
+- **As built (2026-12-20):** read from `5639f258`.
+  - `docs/business-model/areas/identity-access.md` moved into the current guide shape and re-traced for the role
+    changes; `docs/features.md`'s roles, people, token and assistant passages; `docs/deliveries/034-two-project-roles.md`
+    (new); glossary, DEC-001, FLOW-001, two flow diagrams, system overview, index and active context. Role
+    statements corrected in the other five area guides (D46).
+  - Proof: `doc-lint.py --dir docs/business-model` 0 errors, 1 warning (screenshots pending);
+    `--dir docs/deliveries` 0 errors, 0 warnings. No product code changed or ran.
+  - **Not delivered**, as the delivery note states: AC12's quarantine clause (D20); AC16 twice over (D21, and the
+    refusal is against whoever *submitted* the work, not its author: `backend/src/Tcms.Project/ReviewPolicy.cs:61`);
+    AC11 in part (D37).
+  - **Screenshots pending:** the lab serves `master`, which does not hold this plan's code.
+  - **Found, for the owner:** `CreateCiCredentialDialog` says a credential "works while you can manage this project's
+    people", but a creator made Member keeps it working, Member holding all four of its keys
+    (`backend/src/Tcms.Identity/PermissionEvaluator.cs`, `CappedToTokenAsync`). The assistant screens say its reach is
+    "exactly what you can do"; a Manager's is a Member's (`frontend/src/features/account/ConnectAssistantPage.tsx`).
+  - Not committed here: the queue commits. The merge of `master` (`c3dc5d69`) G1 left is still to do; this file has
+    moved, and `master`'s D9, which G1 numbered D46, now takes D47.
 
 ## Close-out — every task
 
@@ -1240,53 +1267,4 @@ G1's walk, which re-seeds the lab only.
 | G1 | `fe` | `fe-react` | FE2, T1, B4, TD2 | — | ~150k |
 | DOC1 | `docs` | `documenter` | G1 | — | ~120k |
 
-Landed: C1, S1, B1, TD1, TD2, Q1, B2, B3, B4, T1, FE1, FE2, G1 (2026-12-20). Every other prompt is live.
-
----
-
-### DOC1 — the documentation and the delivery note (documenter, docs)
-
-````
-Depends on: G1
-Agent: documenter · Stack: docs
-
-You are `documenter`. Task DOC1 of docs/plans/034-two-project-roles.md: document what plan 034 landed,
-from the code, and file the plan.
-
-Deliverable: the access-and-roles guide in docs/business-model/ and docs/features.md describe what this
-plan landed — two project roles, Member on every project, the last-Manager rule, inviting onto a
-project, the assistant's and the CI credential's reach, People and CI credentials under Settings — and
-docs/deliveries/034-two-project-roles.md states what people can do now, what works differently and which
-acceptance criteria were not delivered.
-
-Read, in this order:
-1. CLAUDE.md.
-2. The plan: every task's As built note, task DOC1, and "Close-out — every task".
-3. docs/specs/2026-12-12-two-project-roles-design.md: `## Goal`, `## Acceptance criteria` (purpose,
-   not evidence).
-4. docs/business-model/INDEX.md, the access area guide it names, docs/business-model/glossary.md
-   (2026-12-12 section), docs/features.md's roles and admin sections.
-5. The code at HEAD: backend/src/Tcms.Identity/, frontend/src/features/settings/ and
-   features/admin/.
-
-Do:
-- Update the guides in place from the code; what the plan intended and did not build goes in the
-  delivery note's Not delivered table.
-- Fill the glossary's "Called in code" for the 2026-12-12 terms.
-- Screenshots from the lab (non-production; logins are in the owner's password manager, never in the
-  repo); without the lab, `**Screenshots:** pending` and say so in Status:.
-
-Traps:
-- Guides carry no tags, file:line or code names (rules/product/business-model.md).
-- You delete the last prompt block, so you file the plan (Close-out step 8).
-- The delivery note's Not delivered table starts from Status: AC12's quarantine clause (D20) and AC16 under
-  default settings (D21).
-- G1 also changed one thing outside the plan's criteria (D45): both credential forms, the company token one
-  included, now refuse an expiry with a date and no time.
-- The lab serves master; take screenshots from it only if it serves this plan's code.
-
-Gate: own tests — the documenter's doc lint over the documents you touched and over docs/deliveries/.
-
-Commit: `docs: two project roles — guides and delivery note (034 DOC1)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
+Landed: C1, S1, B1, TD1, TD2, Q1, B2, B3, B4, T1, FE1, FE2, G1, DOC1 (2026-12-20). No prompt is left.
