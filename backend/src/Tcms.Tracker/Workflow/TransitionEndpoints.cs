@@ -34,7 +34,7 @@ public static class TransitionEndpoints
         TransitionOutcome.Moved moved => Results.Ok(moved.View),
         TransitionOutcome.UnknownStatus =>
             ProblemResults.BadRequest(FieldErrors.One("statusId", "This project's workflow has no such status.")),
-        TransitionOutcome.NotAllowed refused => TransitionRefusals.NotAllowed(refused.From, refused.To),
+        TransitionOutcome.NotAllowed refused => TransitionRefusals.NotAllowed(refused.From, refused.To, refused.Legal),
         TransitionOutcome.CloseRefused refused => TransitionRefusals.CloseRefused(refused.Detail),
         TransitionOutcome.Stale => ProblemResults.Stale("issue"),
         _ => throw new InvalidOperationException($"{outcome.GetType().Name} has no answer."),

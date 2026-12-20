@@ -98,8 +98,92 @@ public sealed class CardListTests
         world.Add(Story, New);
         var column = BoardColumnRow.Create(Id(50), default, default, "In flight", 0, limit, Doing);
 
-        var breach = world.Cards().BreachOf(column, new Dictionary<Guid, Guid> { [Doing] = column.Id });
+        var breach = world.Cards().BreachOf(column, new Dictionary<Guid, Guid> { [Doing] = column.Id }, BoardKind.BUILDING);
 
         Assert.That(breach, Is.EqualTo(over is { } count ? new WipBreach(column.Id, count, limit.GetValueOrDefault()) : null));
+    }
+
+    private static readonly DateTimeOffset FourteenDaysAgo = new(2026, 6, 26, 8, 0, 0, TimeSpan.Zero);
+
+    private static List<IssueRow> Listed(CardWorld world, BoardKind kind) =>
+        world.Cards().Ordered.Where(issue => world.Cards().IsListedOn(issue, kind)).ToList();
+
+    [Test]
+    public void Should_ListNoEpic_When_TheBoardIsBuilding()
+    {
+        var world = new CardWorld();
+        world.Add(Epic, Doing);
+        var story = world.Add(Story, Doing);
+
+        Assert.That(Listed(world, BoardKind.BUILDING), Is.EqualTo(new[] { story }));
+    }
+
+    [Test]
+    public void Should_ListNothing_When_NoTypeNeedsRefinement()
+    {
+        var world = new CardWorld();
+        world.Add(Story, New);
+
+        Assert.That(Listed(world, BoardKind.REFINEMENT), Is.Empty);
+    }
+
+    [Test]
+    public void Should_ReadTheDoneWindowFromTheLastEntryIntoTheStatus()
+    {
+        var world = new CardWorld();
+        var recent = world.Add(Story, Done, enteredStatus: FourteenDaysAgo);
+        world.Add(Story, Done, enteredStatus: FourteenDaysAgo.AddDays(-1));
+        var open = world.Add(Story, Doing, enteredStatus: FourteenDaysAgo.AddDays(-30));
+
+        Assert.That(Listed(world, BoardKind.BUILDING), Is.EqualTo(new[] { recent, open }));
+    }
+
+    [TestCase(ReleaseStatus.OPEN, true)]
+    [TestCase(ReleaseStatus.CUT, false)]
+    [TestCase(ReleaseStatus.CLOSED, false)]
+    public void Should_ListFinishedWorkOfAReleaseOnlyWhileItIsOpen(ReleaseStatus status, bool listed)
+    {
+        var world = new CardWorld();
+        world.Release(Id(61), "1.1.0", status);
+        world.Add(Story, Done, release: Id(61), stack: Id(60), included: true, enteredStatus: FourteenDaysAgo.AddDays(-30));
+
+        Assert.That(Listed(world, BoardKind.BUILDING), Has.Count.EqualTo(listed ? 1 : 0));
+    }
+
+    [Test]
+    public void Should_NotCountAnEpicAgainstAColumnsLimit_When_TheBoardDoesNotListIt()
+    {
+        var world = new CardWorld();
+        world.Add(Epic, Doing);
+        world.Add(Story, Doing);
+        var column = BoardColumnRow.Create(Id(50), default, default, "In flight", 0, 1, Doing);
+
+        var breach = world.Cards().BreachOf(column, new Dictionary<Guid, Guid> { [Doing] = column.Id }, BoardKind.BUILDING);
+
+        Assert.That(breach, Is.Null);
+    }
+
+    [TestCase(true, 0)]
+    [TestCase(false, 2)]
+    [TestCase(null, 2)]
+    public void Should_KeepTheUnblockedCards_When_TheBlockedFilterIsFalse(bool? blocked, int kept)
+    {
+        var world = new CardWorld();
+        var first = world.Add(Story, Doing);
+        var second = world.Add(Story, Doing);
+        var cards = world.Cards();
+
+        var matched = new[] { first, second }.Count(issue => cards.Matches(issue, BoardCardFilter.None with { Blocked = blocked }));
+
+        Assert.That(matched, Is.EqualTo(kept));
+    }
+
+    [Test]
+    public void Should_OfferNoOpenRelease_When_NoColumnClaimsTheDoneRole()
+    {
+        var world = new CardWorld();
+        world.Offer(Id(60), "Backend", Id(61), "1.1.0");
+
+        Assert.That(world.Cards().OpenReleasesFor([New, Doing]), Is.Empty);
     }
 }

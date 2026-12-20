@@ -169,8 +169,11 @@ public sealed class BoardCardServiceTests : InProcessTest
         var epic = await issues.EpicAsync("Payments");
         await issues.DoneAsync(await issues.StoryAsync("the only story", epic));
         await issues.DoneAsync(epic);
+        var board = await boards.BoardIdAsync("Board");
 
-        var card = await boards.CardAsync(await boards.BoardIdAsync("Board"), epic);
+        // 037 B4: Board lists no epic, so its listing cannot show this card. A drop onto the column that already claims the
+        // epic's status writes nothing and answers the card as the board would draw it.
+        var card = (await boards.MovedAsync(board, epic, await boards.ColumnIdAsync(board, "In release"))).Card;
 
         Assert.That(card.AllStoriesDone, Is.False);
     }
@@ -227,13 +230,16 @@ public sealed class BoardCardServiceTests : InProcessTest
         var epic = await issues.EpicAsync("Payments");
         var story = await issues.StoryAsync("Guest checkout", epic);
         var task = await issues.TaskAsync("the form", story);
-        var board = await boards.IntakeBoardIdAsync();
+        await issues.MoveAsync(story, "To do");
+        await issues.MoveAsync(task, "To do");
+        var building = await boards.BoardIdAsync("Board");
 
+        // 037 B4: Board lists no epic and Refinement no task, so each card is read from the board that lists it.
         var parents = new[]
         {
-            (await boards.CardAsync(board, task)).ParentKey,
-            (await boards.CardAsync(board, story)).ParentKey,
-            (await boards.CardAsync(board, epic)).ParentKey,
+            (await boards.CardAsync(building, task)).ParentKey,
+            (await boards.CardAsync(building, story)).ParentKey,
+            (await boards.CardAsync(await boards.IntakeBoardIdAsync(), epic)).ParentKey,
         };
 
         Assert.That(parents, Is.EqualTo(new[] { story, epic, null }));
@@ -288,13 +294,19 @@ public sealed class BoardCardServiceTests : InProcessTest
         await issues.LinkAsync(second, shared.Id);
         await issues.LinkAsync(second, onlySecond.Id);
         await issues.LinkAsync(second, neverRun.Id);
-        var board = await boards.IntakeBoardIdAsync();
+        foreach (var key in new[] { first, second, subtask, storyLevelTask })
+        {
+            await issues.MoveAsync(key, "To do");
+        }
+
+        // 037 B4: Board lists no epic and Refinement no sub-task, so each card is read from the board that lists it.
+        var board = await boards.BoardIdAsync("Board");
 
         var firstSummary = (await boards.CardAsync(board, first)).LinkedCases;
         var secondSummary = (await boards.CardAsync(board, second)).LinkedCases;
         var subtaskSummary = (await boards.CardAsync(board, subtask)).LinkedCases;
         var taskSummary = (await boards.CardAsync(board, storyLevelTask)).LinkedCases;
-        var epicSummary = (await boards.CardAsync(board, epic)).LinkedCases;
+        var epicSummary = (await boards.CardAsync(await boards.IntakeBoardIdAsync(), epic)).LinkedCases;
 
         Assert.Multiple(() =>
         {

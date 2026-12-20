@@ -14,6 +14,11 @@ public sealed class BoardMoveMappingTests
         yield return Refused(
             new TransitionOutcome.CloseRefused("Ask."), new BoardMoveOutcome.CloseRefused("Ask."), "close_refused");
         yield return Refused(new TransitionOutcome.Stale(), new BoardMoveOutcome.Stale(), "stale");
+        yield return Refused(new TransitionOutcome.UnknownStack(), new BoardMoveOutcome.UnknownStack(), "unknown_stack");
+        yield return Refused(
+            new TransitionOutcome.PlacementRefused("stack-archived", "Archived."),
+            new BoardMoveOutcome.PlacementRefused("stack-archived", "Archived."),
+            "placement_refused");
 
         static TestCaseData Refused(TransitionOutcome from, BoardMoveOutcome to, string name) =>
             new TestCaseData(from, to, name).SetName($"Should_RefuseTheMoveAs_{name}");

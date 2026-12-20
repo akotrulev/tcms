@@ -51,13 +51,13 @@ internal sealed class ProjectCards
             allowedTransitions: IssueViews.MovesOffered(issue, movesFrom[issue.StatusId], rows.Catalogue, withholdDone),
             allStoriesDone: AllStoriesDone(type, status, children),
             assignee: AssigneeOf(issue),
-            blocked: null,
+            blocked: IssueViews.Blocked(rows.People, issue),
             columnId: columnId,
             countsTowardCompletion: type.CountsTowardCompletion,
             dueDate: Instant.Day(issue.DueDate),
             elsewhere: ElsewhereOf(children, scope),
             epicKey: EpicOf(issue)?.IssueKey,
-            epicTitle: null,
+            epicTitle: EpicOf(issue)?.Title,
             estimateHours: (double?)issue.EstimateHours,
             hasAcceptanceCriteria: CriteriaColumn.Parse(issue.AcceptanceCriteria).Count > 0,
             iconCode: type.IconCode,
@@ -68,9 +68,9 @@ internal sealed class ProjectCards
             parentKey: ParentOf(issue)?.IssueKey,
             priority: PriorityOf(issue),
             rank: RankText(issue),
-            releaseState: null,
-            releaseVersion: null,
-            stack: null,
+            releaseState: IssueViews.ReleaseStateOf(issue),
+            releaseVersion: ReleaseOf(issue)?.Version,
+            stack: issue.StackId is { } stackId ? rows.Stacks.GetValueOrDefault(stackId) : null,
             status: IssueCatalogue.Ref(status),
             subtaskDone: children.Count(IsDone),
             subtaskTotal: children.Count,
@@ -97,21 +97,44 @@ internal sealed class ProjectCards
         && (filter.LabelIds.Count == 0 || labelsByIssue[issue.Id].Any(label => filter.LabelIds.Contains(label.Id)))
         && (filter.ReleaseId is null || issue.ReleaseId == filter.ReleaseId)
         && (!filter.Unscheduled || issue.ReleaseId is null)
+        && (filter.Blocked is not { } blocked || (issue.BlockedAt is not null) == blocked)
         && UnderEpic(issue, filter);
 
+    /// <summary>Whether a board of <paramref name="kind"/> lists the issue at all: <see cref="BoardListing.Lists"/> over its rows.</summary>
+    public bool IsListedOn(IssueRow issue, BoardKind kind)
+    {
+        var type = TypeOf(issue);
+        return BoardListing.Lists(
+            kind,
+            IssueCatalogue.LevelOf(type),
+            type.NeedsRefinement,
+            IssueCatalogue.KindOf(StatusOf(issue)),
+            ReleaseOf(issue)?.Status,
+            DateOnly.FromDateTime(issue.StatusEnteredAt),
+            today);
+    }
+
+    /// <summary>The open releases a board offers, given the statuses its columns claim.</summary>
+    public IReadOnlyList<BoardOpenRelease> OpenReleasesFor(IEnumerable<Guid> claimedStatusIds) =>
+        BoardListing.OpenReleases(
+            claimedStatusIds.Any(id => IssueCatalogue.RoleOf(rows.Catalogue.Statuses[id]) == IssueStatusRole.DONE),
+            rows.OpenReleases);
+
     /// <summary>
-    /// The column's breach, or null. Counted over every live issue, never the filtered cards: narrowing the view does not take
-    /// work out of a column. A column at exactly its limit is not in breach.
+    /// The column's breach, or null. Counted over every issue the board lists, never the filtered cards: narrowing the view does
+    /// not take work out of a column, and work the board does not show does not count against it. A column at exactly its limit is
+    /// not in breach.
     /// </summary>
     /// <param name="columnOfStatus">The board's claims.</param>
-    public WipBreach? BreachOf(BoardColumnRow column, IReadOnlyDictionary<Guid, Guid> columnOfStatus)
+    public WipBreach? BreachOf(BoardColumnRow column, IReadOnlyDictionary<Guid, Guid> columnOfStatus, BoardKind kind)
     {
         if (column.WipLimit is not { } limit)
         {
             return null;
         }
 
-        var held = rows.Issues.Count(issue => columnOfStatus.TryGetValue(issue.StatusId, out var claimed) && claimed == column.Id);
+        var held = rows.Issues.Count(
+            issue => columnOfStatus.TryGetValue(issue.StatusId, out var claimed) && claimed == column.Id && IsListedOn(issue, kind));
         return held > limit ? new WipBreach(column.Id, held, limit) : null;
     }
 

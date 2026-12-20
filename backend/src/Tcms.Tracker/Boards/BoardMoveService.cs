@@ -26,14 +26,14 @@ internal sealed class BoardMoveService(
     private const string WriteIssue = "issue:write";
 
     public async Task<TrackerGate<BoardMoveOutcome>> MoveAsync(
-        Guid userId, Guid boardId, string key, Guid toColumnId, CancellationToken cancellationToken)
+        Guid userId, Guid boardId, string key, Guid toColumnId, Guid? stackId, CancellationToken cancellationToken)
     {
         using var activity = TrackerTelemetry.Source.StartActivity(TrackerTelemetry.BoardMoveSpan);
         activity?.SetTag(TelemetryAttributes.CompanyId, companyContext.CompanyId);
         activity?.SetTag(TelemetryAttributes.UserId, userId);
         try
         {
-            var gate = await DropAsync(userId, boardId, key, toColumnId, cancellationToken);
+            var gate = await DropAsync(userId, boardId, key, toColumnId, stackId, cancellationToken);
             activity?.SetTag(TelemetryAttributes.Outcome, NameOf(gate));
             return gate;
         }
@@ -46,7 +46,7 @@ internal sealed class BoardMoveService(
 
     /// <summary>The board, the column and the issue first: the project to gate against is a property of the stored rows.</summary>
     private async Task<TrackerGate<BoardMoveOutcome>> DropAsync(
-        Guid userId, Guid boardId, string key, Guid toColumnId, CancellationToken cancellationToken)
+        Guid userId, Guid boardId, string key, Guid toColumnId, Guid? stackId, CancellationToken cancellationToken)
     {
         var board = await db.Set<BoardRow>().AsNoTracking().SingleOrDefaultAsync(row => row.Id == boardId, cancellationToken);
         if (board is null)
@@ -70,7 +70,7 @@ internal sealed class BoardMoveService(
                 _ => AnsweredAsync(userId, board, column, key, cancellationToken), cancellationToken);
         }
 
-        return await transitions.MoveAsync(userId, key, column.DefaultStatusId, cancellationToken) switch
+        return await transitions.MoveAsync(userId, key, column.DefaultStatusId, stackId, cancellationToken) switch
         {
             TrackerGate<TransitionOutcome>.Allowed moved => new TrackerGate<BoardMoveOutcome>.Allowed(
                 await MappedAsync(userId, moved.Value, board, column, key, cancellationToken)),
@@ -116,8 +116,10 @@ internal sealed class BoardMoveService(
     /// <summary>A transition's refusal as the board's own, in the same words; null for an outcome that refuses nothing.</summary>
     internal static BoardMoveOutcome? RefusalOf(TransitionOutcome outcome) => outcome switch
     {
-        TransitionOutcome.NotAllowed refused => new BoardMoveOutcome.NotAllowed(refused.From, refused.To),
+        TransitionOutcome.NotAllowed refused => new BoardMoveOutcome.NotAllowed(refused.From, refused.To, refused.Legal),
         TransitionOutcome.CloseRefused refused => new BoardMoveOutcome.CloseRefused(refused.Detail),
+        TransitionOutcome.UnknownStack => new BoardMoveOutcome.UnknownStack(),
+        TransitionOutcome.PlacementRefused refused => new BoardMoveOutcome.PlacementRefused(refused.Type, refused.Detail),
         TransitionOutcome.Stale => new BoardMoveOutcome.Stale(),
         _ => null,
     };
@@ -132,9 +134,10 @@ internal sealed class BoardMoveService(
         var columnOfStatus = claims.Where(claim => claim.BoardId == board.Id)
             .ToDictionary(claim => claim.StatusId, claim => claim.ColumnId);
         var moved = facts.Ordered.Single(issue => issue.IssueKey == key);
+        var kind = BoardViews.KindOf(board);
         var card = facts.CardOf(
             moved, columnOfStatus.GetValueOrDefault(moved.StatusId, column.Id), BoardScope.Of(board.Id, boards, claims));
-        return new BoardMoveOutcome.Moved(new CardMoveResult(facts.BreachOf(column, columnOfStatus), card));
+        return new BoardMoveOutcome.Moved(new CardMoveResult(facts.BreachOf(column, columnOfStatus, kind), card));
     }
 
     private static void Count(BoardMoveOutcome outcome) =>
@@ -146,6 +149,8 @@ internal sealed class BoardMoveService(
         BoardMoveOutcome.Moved => "moved",
         BoardMoveOutcome.NotAllowed => "not_allowed",
         BoardMoveOutcome.CloseRefused => "close_refused",
+        BoardMoveOutcome.UnknownStack => "unknown_stack",
+        BoardMoveOutcome.PlacementRefused => "placement_refused",
         _ => "stale",
     };
 

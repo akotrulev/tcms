@@ -167,4 +167,61 @@ public sealed class CardFaceTests
 
         Assert.That(Card(world, child).LinkedCases?.Total, Is.EqualTo(total));
     }
+
+    [Test]
+    public void Should_NameTheStackTheReleaseStateAndTheVersion_When_TheIssueIsIncludedInARelease()
+    {
+        var world = new CardWorld();
+        world.Stack(Id(60), "Backend");
+        world.Release(Id(61), "1.1.0");
+        var issue = world.Add(Story, Done, release: Id(61), stack: Id(60), included: true);
+
+        var card = Card(world, issue);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(card.Stack, Is.EqualTo(new StackRef(Id(60), "Backend")));
+            Assert.That(card.ReleaseState, Is.EqualTo(IssueReleaseState.IN));
+            Assert.That(card.ReleaseVersion, Is.EqualTo("1.1.0"));
+        });
+    }
+
+    [Test]
+    public void Should_ReadTargeting_When_TheIssueIsInNoReleaseYet()
+    {
+        var world = new CardWorld();
+        world.Stack(Id(60), "Backend");
+        world.Release(Id(61), "1.1.0");
+        var issue = world.Add(Story, Doing, release: Id(61), stack: Id(60));
+
+        Assert.That(Card(world, issue).ReleaseState, Is.EqualTo(IssueReleaseState.TARGETING));
+    }
+
+    [Test]
+    public void Should_CarryNoStackNoReleaseAndNoMark_When_TheIssueHasNone()
+    {
+        var world = new CardWorld();
+        var issue = world.Add(Story, Doing);
+
+        var card = Card(world, issue);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(card.Stack, Is.Null);
+            Assert.That(card.ReleaseState, Is.Null);
+            Assert.That(card.ReleaseVersion, Is.Null);
+            Assert.That(card.Blocked, Is.Null);
+            Assert.That(card.EpicTitle, Is.Null);
+        });
+    }
+
+    [Test]
+    public void Should_CarryTheEpicsTitle_When_TheIssueSitsUnderOne()
+    {
+        var world = new CardWorld();
+        var epic = world.Add(Epic);
+        var story = world.Add(Story, parent: epic);
+
+        Assert.That(Card(world, story).EpicTitle, Is.EqualTo(epic.Title));
+    }
 }

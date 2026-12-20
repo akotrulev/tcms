@@ -6,14 +6,12 @@ eleven, two seeded boards replace three, Blocked becomes a mark on a card, and m
 of In release moves the issue into or out of its stack's open release. Spec:
 `docs/specs/2026-12-20-three-column-board-design.md` (system plan 024, F4).
 
-**Status:** C1, B1, TD1, TD2, Q1, B2 and B3 built (2026-12-21): the contract and both TypeScript copies carry the three-column board, and `backend/`
-runs it up to the mover. `V21`/`V22` seed six statuses and two boards and convert existing projects; every status change keeps the release in step
-(board move, transition, include, exclude: `Releases/ReleaseMembership`), `blockIssue` and `unblockIssue` work with history, `GET /issues` filters `blocked`,
-`POST /issues` takes `statusId` and starts by type, and a status holding a role is neither removed nor given another role. Q1's `NewIssueStatusTests`,
-`ReleaseMoveTests`, `CloseGuardBoardTests` and `BlockTests` are green, so are TP-146/TP-147. Still red by design: `BoardListingTests`, `BoardMoveTests` and
-`AssistantBoardTests` (B4), and Q1's `ColumnConfigTests` TP-150 case (D21, G1 fixes the test). `frontend/`, CLI and MCP do not compile against the contract until
-FE1/FE2 and T1. Next: B4. Built but unverified: nothing was run against a deployed server; the post-seed arms of Q1 that wait for B4 have not run (D17); the
-V22 conversion has run on a scratch database only (D19).
+**Status:** C1, B1, TD1, TD2, Q1, B2, B3 and B4 built (2026-12-21): the contract and both TypeScript copies carry the three-column board, and `backend/` runs
+all of it: `V21`/`V22`, the mover with the release effect, Blocked, the start status, role protection, and now the boards (kind, the 14-day Done window,
+`openReleases`, the card's stack, release, epic title and `blocked`, `stackId` on a card move, the `blocked` filter). Q1's `Acceptance/Board` is green except two
+tests that G1 fixes (D21: TP-150's staging; D25: TP-044's `dueDate` body). `frontend/`, CLI and MCP do not compile against the contract until FE1/FE2 and T1.
+Next: T1. Built but unverified: nothing was run against a deployed server; the V22 conversion has run on a scratch database only (D19); the stack path of
+the mover is reached only through the database.
 
 **Test design:** TD1 (test plan) and TD2 (test cases) cover AC1–AC15. UI journeys J1–J4 are proven by
 Vitest + RTL journey tests in FE1 and FE2 and walked by hand on the local stack in G1, not by a browser
@@ -242,6 +240,25 @@ from the new status.
 means done" (409) and "that status holds a role" (422). Reading A: keep the 409 (the old `WorkflowEndpointTests` expectation). Reading B (built, Q1 TP-146
 demands it): `WorkflowRules.Refusal(submitted, stored)` asks the role first, except for a document with no status at all (400, the plainer answer). The 409
 stays reachable by making the done status `NOT_STARTED`. Cost: two earlier assertions changed (As built).
+
+**D24 — A refused move names where the card can go (2026-12-21).** Q1's TP-055 (`BoardMoveTests`) expects the `409` for a move the workflow has
+removed to contain the legal targets' names ("To do", "Done" from Working); today's sentence names only the two statuses of the refused move, and the spec
+says "today's transition refusal". Reading A: keep the sentence and leave the test red (D17). Reading B (built): `TransitionOutcome.NotAllowed` and
+`BoardMoveOutcome.NotAllowed` carry an optional `Legal` (names in workflow order, from `TransitionRules.LegalNames`) and `TransitionRefusals.NotAllowed` appends
+" From {from} it can go to {a}, {b}." when there is any; the old sentence is the prefix, so nothing that matched it breaks. It reaches the issue page's
+transition and include/exclude's refusals too. Cost: a longer detail on every refused move.
+
+**D25 — Q1's TP-044 stays red, and the server is not the cause (2026-12-21).** `BoardListingTests.Should_CarryTheCardFields_When_AStagedStoryIsListed` stages its
+story with `"dueDate": "2026-12-01T00:00:00Z"`; the contract's `dueDate` is `format: date`, so `POST /issues` answers `400` ("a field holds a value of the wrong
+type") before the card is read. Reading A: accept a date-time there so the test passes. Reading B (built, by leaving it, D17): the contract is `date` and every
+other test sends one; G1 fixes the test's body. Proved once with a throwaway copy sending `"2026-12-01"`: every assertion holds, including `blocked`, `stack`,
+`epicTitle` and the sub-task counts, but `dueDate` compares `2026-12-01T00:00+00:00` with the test client's local-midnight parse of the wire's `2026-12-01`, so it also
+needs a UTC clock (`TZ=UTC`, as CI has) or an offset-free comparison. Cost: one red in the `BoardListing` run, which with D21 is the whole of B4's red.
+
+**D26 — `stackId` travels through the mover, in the move's own transaction (2026-12-21).** B3's prompt suggested handing the mover a `StackChoice`. Reading A: set
+the stack with a write of its own, then let the move run (a refused move would leave the stack set). Reading B (built): `ITransitionService.MoveAsync` takes an
+optional `stackId`, and `TransitionService` folds it into the placement before the release effect (`Boards/StackDrop`), so a refusal at any step writes nothing.
+The interface gained an overload, not a changed signature. Cost: `TransitionService` (B3's file) changed.
 
 ## Answered questions (2026-12-20)
 
@@ -619,6 +636,42 @@ then the floor over `ProjectCards.cs`, `BoardMoveService.cs`.
 - The Done window reads `status_entered_at`, not `done_at` (first time only, never cleared).
 - A `stackId` on an issue with no stack is set only when the column's default status is the `DONE` role.
 - **Not in B4:** any screen (FE1, FE2).
+- **As built (2026-12-21):** **Listing**: pure `Boards/BoardListing.cs` (`Lists(kind, level, needsRefinement, statusKind, release, enteredOn, today)`,
+  `OpenReleases(claimsDoneRole, active)`) under `ProjectCards.IsListedOn(issue, kind)` and `OpenReleasesFor(claimedStatusIds)`; `BoardCardService` filters
+  by the board's `BoardViews.KindOf` before the user's filters and serves `openReleases`. **OQ7 (the 14th day): the window is whole UTC calendar days,
+  `status_entered_at`'s date `>= today − 14`**, so 13 and 14 days listed and 15 not at any hour of the day (the test clock reads 09:00; the hour-based
+  reading would hide a 14-day-and-an-hour card read at 00:30). A DONE-kind card in a release is listed iff the release is open (plan §2's "not in any
+  release", not the spec's "no `release_included_at`": a card targeting a cut release is not listed either way in Q1's cases). **A column's WIP count
+  now counts only what the board lists** (`ProjectCards.BreachOf(column, claims, kind)`): an epic or an old Done card that `Board` hides no longer counts
+  against the limit; nothing in Q1 pins this. **Card fields**: `ProjectRows` gained `Stacks` (every stack of the project, archived too) and `OpenReleases`
+  (each active stack's open release by position, then id; built by `ProjectCardsReader`, which now also resolves `BlockedBy`); `CardOf` fills `stack`,
+  `releaseState` (`IssueViews.ReleaseStateOf`), `releaseVersion`, `epicTitle` (the epic's title) and `blocked` (`IssueViews.Blocked`, made `internal`).
+  `BoardCardFilter.Blocked` (`bool?`, last member, default null) is read by `ProjectCards.Matches`; the endpoint sets it from `blocked`, the backlog never
+  does. **`stackId`**: `IBoardMoveService.MoveAsync(…, toColumnId, stackId, ct)` → `ITransitionService.MoveAsync(userId, key, statusId, stackId, ct)` (a new
+  overload; the four-argument one is kept for the transitions endpoint and the demo seed) → `TransitionService.ReleaseEffectAsync`, which looks at it only
+  when the move enters the `DONE` role (OQ9: on any other column it is ignored, not refused, and so it is on a card dropped on the column that already holds
+  its status, where nothing is written). The pure `Boards/StackDrop.Decide(isEpic, placement, requestedFacts)` answers `Ignored` (an epic, or the issue's own
+  stack), `Unknown`, `Refused` (`release-wrong-stack` for another stack than the issue's, `stack-archived` for an archived one on an unstacked issue) or `Use`
+  (the placement with the stack set, handed to `ReleaseMembership.Effect`, so the stack, the release target and the include are one write with the status; a
+  refused move leaves the stack unset). OQ8: a `stackId` that is not the project's (unknown, another project's, another company's: RLS hides the latter's
+  rows) is `400` on `stackId` (`TransitionOutcome.UnknownStack`, `BoardMoveOutcome.UnknownStack`), the status unchanged; the new outcomes are
+  `PlacementRefused(Type, Detail)` → `ProblemResults.PlacementRefused` (422) on both. Counters `unknown_stack` and `placement_refused`. **501 guards removed**:
+  `stackId` in `BoardCardEndpoints.MoveAsync` and `blocked` in `CardsAsync`, with their two unit tests replaced by pass-through tests (TP-156 closes with them);
+  `501` is no longer answered anywhere by a hand-written guard. **The 409 names the legal targets (D24).** **Earlier tests changed, by file:**
+  `Tracker/BoardCardServiceTests` `Should_NotNudgeTheEpic_When_ItIsAlreadyDone` (reads the epic's card from the answer of a drop onto the column that already
+  claims its status, because `Board` lists no epic), `Should_CarryTheImmediateParentsKey_When_CardsNest` and `Should_BorrowTheStorysCasesAndUnionTheSubtree_When_CardsSummariseLinkedCases`
+  (the story, task and sub-task are moved to `To do` and read from `Board`, the epic from `Refinement`; each was reading a Task or Epic from the other board);
+  harness `BoardFlow.MoveAsync` passes `stackId: null`; unit `CardWorld` (`stack`, `included`, `enteredStatus`, `Stack`, `Offer`, a release's status),
+  `CardRouteTests`, `CardListTests`, `BoardMoveMappingTests`. New unit tests: `BoardListingTests`, `StackDropTests`, card-field, listing, WIP and blocked-filter
+  cases in `CardFaceTests`/`CardListTests`, the legal-targets cases in `TransitionRulesTests` (TP-047). **Gate (2026-12-21):** `dotnet build Tcms.slnx` 0
+  warnings, 0 errors; `dotnet format Tcms.slnx --verify-no-changes` clean; `Tcms.Tracker.UnitTests` 841, `Tcms.ContractTests` 47, `Tcms.ArchitectureTests` 153,
+  `Tcms.Server.UnitTests` 293, `Tcms.Work.UnitTests` 26 green; the integration gate filter: 260 run (258 with the scratch test below), **2 red, both Q1's tests
+  and neither the server's (D21, D25)**; the other 258, `BoardListingTests` (except TP-044), `BoardMoveTests` and `AssistantBoardTests` included, are green;
+  the wider `.Tracker.` integration run (outside `.Acceptance.`): 288 green. Branch coverage over `ProjectCards.cs`, `BoardMoveService.cs`, `BoardListing.cs`,
+  `StackDrop.cs`: 91.7% (156 of 170) from the Tracker unit project and the gate's integration classes (OpenCover, merged); `BoardListing.cs`, `StackDrop.cs`
+  and `ProjectCards.cs` are 100%, `BoardMoveService.cs` 94.1%. The card's `blocked` and TP-044's other assertions were proved once by a throwaway copy of
+  TP-044 with a date-only `dueDate` (deleted; green under `TZ=UTC`). Built but unverified: nothing ran against a deployed server; `TransitionService`'s stack path
+  is reached only through the database.
 
 ### T1 — the CLI and the MCP server
 
@@ -768,73 +821,16 @@ or deploy.
 | Q1 | `qa` | `qa-api-dotnet` | TD2 | — | ~150k (landed) |
 | B2 | `be` | `be-dotnet` | Q1 | — | ~150k (landed) |
 | B3 | `be` | `be-dotnet` | B2 | — | ~150k (landed) |
-| B4 | `be` | `be-dotnet` | B3 | — | ~130k |
+| B4 | `be` | `be-dotnet` | B3 | — | ~130k (landed) |
 | T1 | `ts` | `tooling-engineer` | B4 | — | ~140k |
 | FE1 | `fe` | `fe-react` | T1 | — | ~150k |
 | FE2 | `fe` | `fe-react` | FE1 | — | ~140k |
 | G1 | `fe` | `fe-react` | FE2 | — | ~150k |
 | DOC1 | `docs` | `documenter` | G1 | — | ~100k |
 
-All prompts are live except C1's, B1's, TD1's, TD2's, Q1's, B2's and B3's, which have landed (their prompts are deleted).
+All prompts are live except C1's, B1's, TD1's, TD2's, Q1's, B2's, B3's and B4's, which have landed (their prompts are deleted).
 
 ---
-
-### B4 — boards: kind, the Done window, open releases, card fields (be-dotnet, be)
-
-````
-Depends on: B3
-Agent: be-dotnet · Stack: be
-
-Plan docs/plans/037-three-column-board.md, task B4. Make the board's cards say what the board needs.
-
-Deliverable: plan §2's board listing holds (BUILDING: no epics; REFINEMENT: needs_refinement types; a
-DONE-kind card only when in an open release, or not in any release and entered that status within 14
-days; openReleases per active stack in order, empty unless a column claims the DONE role); cards carry
-stack, releaseState, releaseVersion, epicTitle, blocked; the card move takes stackId; the board cards
-filter by blocked. Every test in Acceptance/Board/ is green.
-
-Read, in order: plan §2; spec "## API surface", "## Experience" S1; backend/src/Tcms.Tracker/Boards/
-(BoardCardService.cs, ProjectCards.cs, ProjectCardsReader.cs, ProjectRows.cs, BoardFilters.cs,
-BoardMoveService.cs, CardMoveBody.cs, BoardViews.cs); Q1's BoardListingTests (it also holds TP-149, the
-`openReleases` arm after a rename: D16), BoardMoveTests, AssistantBoardTests, ColumnConfigTests.
-
-Files: the Boards/ files above, BoardCardEndpoints.cs, BoardCardParameters.cs;
-tests/Tcms.Tracker.UnitTests/Boards/.
-
-Gate (own tests): cd backend && dotnet build Tcms.slnx && dotnet format Tcms.slnx --verify-no-changes;
-dotnet test tests/Tcms.Tracker.UnitTests; dotnet test tests/Tcms.IntegrationTests --filter
-"FullyQualifiedName~.Acceptance.Board.|FullyQualifiedName~.Tracker.Board"; then the ≥ 80% floor over
-ProjectCards.cs, BoardMoveService.cs.
-
-Remove B1's 501 guards: `stackId` in BoardCardEndpoints.MoveAsync (CardMoveBody.StackId) and `blocked` in
-BoardCardEndpoints.CardsAsync (BoardCardParameters.Blocked, unread by BoardFilters until you wire it).
-B1 returns `openReleases: []` (BoardCardService) and `stack`/`releaseState`/`releaseVersion`/`epicTitle` as
-null (ProjectCards.CardOf), and `kind` through BoardViews.KindOf: replace the nulls.
-
-After B2 (D20): `BoardFlow.IntakeBoardIdAsync()` returns the `Refinement` board, because a fresh card is in New and `Board` claims no New
-status. `BoardCardServiceTests.Should_NotNudgeTheEpic_When_ItIsAlreadyDone` reads a Done epic's card from `Board` (BUILDING); your listing rule
-hides epics there and the test will fail: restage it on a per-status board of kind REFINEMENT or read the card through a path that is not
-the listing, and name the change in As built. The seed allows every move (`Seed.RemoveIssueMoveAsync` stages a refusal).
-
-After B3 (D21–D23): the mover applies the release effect (`Releases/ReleaseMembership`), so a card dropped on In release is already included when it has a stack
-or the project has exactly one active stack. For `stackId`, set the stack on an issue without one and then let the move run, e.g. by handing the mover a
-`StackChoice`/placement for that one move (`TransitionService.ApplyAsync` decides the placement; `IssueReleaseRules` has the 422 types). `IssueViews.Blocked` is
-private to the issue read: the card's `blocked` is yours to build from `Issue.BlockedAt/BlockedReason/BlockedBy`. `TransitionService.MoveAsync` retries a lost race
-twice (D22), so a board move no longer answers 409 for it. Q1's `ColumnConfigTests` TP-150 case is red for a reason that is not yours (D21): leave it.
-
-Traps: the Done window reads status_entered_at, not done_at. stackId sets the stack only on an issue
-without one, moved to the DONE role; a different one is 422 release-wrong-stack. Q1's tests are
-read-only.
-
-Test plan rows: the board's card selection as unit tests under Tcms.Tracker.UnitTests/Boards/ is TP-047;
-TP-156 closes with your 501-guard removal. OQ7–OQ9 carry B4's assumptions (the 14th day, an unknown or
-foreign stackId, a stackId on a column that is not In release).
-
-Not in B4: any screen.
-
-Read the plan's "## Close-out — every task" last.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### T1 — the CLI and the MCP server (tooling-engineer, ts)
 
@@ -857,6 +853,11 @@ packages/cli/src/writes.ts and reads.ts (issue and board commands), commands.ts.
 
 Gate (own tests): (cd packages && npm ci && npm run build && npm run lint --workspaces && npx vitest
 run --root cli src/writes.test.ts && npx vitest run --root mcp src/writes.test.ts src/reads.test.ts).
+
+After B4 (D24, D26): `POST /boards/{boardId}/cards/{key}/move` takes `stackId`; unknown or foreign stack is 400 on `stackId`, another stack than the issue's is
+422 `release-wrong-stack`, an archived one 422 `stack-archived`, and a `stackId` with a column that is not In release is ignored (OQ9). A drop of an unstacked
+card on In release with no `stackId` in a several-stack project succeeds and leaves it in no release (the card's `stack` and `releaseVersion` are null). A refused
+move's 409 now ends "From X it can go to A, B." (D24).
 
 Traps: register each new MCP action with its permission (issue:write), as move-card is. Test fixtures
 with a column named "Blocked" now describe a custom column. Use npm run build, never --workspaces.
@@ -899,6 +900,10 @@ PickStack.Dialog, PickStack.ConfirmButton.
 Gate (own tests): (cd frontend && npm ci && npm run build && npm run lint && npx vitest run
 src/features/board), then npx vitest run --coverage over the changed board files (≥ 80% branches).
 RTL journey tests cover J1 and J2.
+
+After B4: a card carries `stack`, `releaseState`, `releaseVersion`, `epicTitle` and `blocked`; `openReleases` is empty on the Refinement board and on any board no
+column of which claims the DONE-role status; the board lists no epic and no Done card older than 14 days that is in no release (the 14th day is listed). A move's
+`stackId` is sent only for an unstacked card (D26); a refused move's `409` names where the card can go (D24).
 
 Traps: `npm run build` (tsc -b), not tsc --noEmit. The build also needs AwaitingYou.tsx to read
 `blocked` and WorkflowSettingsPage.tsx to drop the blocking switch. Never build your own QueryClient in
@@ -988,6 +993,10 @@ Q1 test you believe wrong stays red as a dated D<n> with both readings.
 Walk: docker compose up --build; docker compose run --rm backend seed-demo-data; J1–J4. The test plan's
 walk rows are TP-005 (J1, J2 as a Member), TP-006 (J3, J4 as a Member) and TP-007 (a Manager's
 settings); the span row is TP-157 (read the block span's name from TrackerTelemetry.cs).
+
+Two Q1 tests are red on purpose and G1 fixes the tests, not the server (D17, D21, D25): `ColumnConfigTests` TP-150 (stage the new column with a status the board
+does not claim) and `BoardListingTests` TP-044 (send `dueDate` as `"2026-12-01"`, and compare it without assuming the client's clock is UTC). Rerun
+`.Acceptance.Board.` once both are fixed.
 
 Backend traps (you are a frontend specialist here): one dotnet test per project; RLS-empty reads mean
 a missing transaction scope, not missing data; entities are scaffolded, never hand-edited.

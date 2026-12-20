@@ -5,6 +5,7 @@ using Tcms.Http.Contract;
 using Tcms.Http.Telemetry;
 using Tcms.Tenancy;
 using Tcms.Tenancy.Persistence;
+using Tcms.Tracker.Boards;
 using Tcms.Tracker.Issues;
 using Tcms.Tracker.Releases;
 using IssueRow = Tcms.Tracker.Persistence.Issue;
@@ -41,8 +42,12 @@ internal sealed class TransitionService(
         "Closing an issue you are the assignee of takes a second person while \"Require review to close issues\" is on for this "
         + "project. Move it to In Review instead, and ask somebody to close it.";
 
+    public Task<TrackerGate<TransitionOutcome>> MoveAsync(
+        Guid userId, string key, Guid targetStatusId, CancellationToken cancellationToken) =>
+        MoveAsync(userId, key, targetStatusId, null, cancellationToken);
+
     public async Task<TrackerGate<TransitionOutcome>> MoveAsync(
-        Guid userId, string key, Guid targetStatusId, CancellationToken cancellationToken)
+        Guid userId, string key, Guid targetStatusId, Guid? stackId, CancellationToken cancellationToken)
     {
         using var activity = TrackerTelemetry.Source.StartActivity(TrackerTelemetry.IssueTransitionSpan);
         activity?.SetTag(TelemetryAttributes.CompanyId, companyContext.CompanyId);
@@ -55,7 +60,7 @@ internal sealed class TransitionService(
             }
 
             activity?.SetTag(TelemetryAttributes.ProjectId, issue.ProjectId);
-            var gate = await GatedMoveAsync(userId, issue, targetStatusId, cancellationToken);
+            var gate = await GatedMoveAsync(userId, issue, targetStatusId, stackId, cancellationToken);
             for (var retry = 0; retry < StaleRetries && IsStale(gate) && db.Database.CurrentTransaction is null; retry++)
             {
                 db.ChangeTracker.Clear();
@@ -64,7 +69,7 @@ internal sealed class TransitionService(
                     return new TrackerGate<TransitionOutcome>.Unreachable();
                 }
 
-                gate = await GatedMoveAsync(userId, current, targetStatusId, cancellationToken);
+                gate = await GatedMoveAsync(userId, current, targetStatusId, stackId, cancellationToken);
             }
 
             if (gate is TrackerGate<TransitionOutcome>.Allowed allowed)
@@ -82,10 +87,10 @@ internal sealed class TransitionService(
     }
 
     private Task<TrackerGate<TransitionOutcome>> GatedMoveAsync(
-        Guid userId, IssueRow issue, Guid targetStatusId, CancellationToken cancellationToken) =>
+        Guid userId, IssueRow issue, Guid targetStatusId, Guid? stackId, CancellationToken cancellationToken) =>
         scope.GatedAsync(
             userId, issue.ProjectId, WriteIssue,
-            project => ApplyAsync(userId, project, issue, targetStatusId, cancellationToken), cancellationToken);
+            project => ApplyAsync(userId, project, issue, targetStatusId, stackId, cancellationToken), cancellationToken);
 
     private static bool IsStale(TrackerGate<TransitionOutcome> gate) =>
         gate is TrackerGate<TransitionOutcome>.Allowed { Value: TransitionOutcome.Stale };
@@ -96,10 +101,10 @@ internal sealed class TransitionService(
     /// </summary>
     internal Task<TransitionOutcome> MoveGatedAsync(
         Guid userId, ProjectEntity project, IssueRow issue, Guid targetStatusId, CancellationToken cancellationToken) =>
-        ApplyAsync(userId, project, issue, targetStatusId, cancellationToken);
+        ApplyAsync(userId, project, issue, targetStatusId, null, cancellationToken);
 
     private async Task<TransitionOutcome> ApplyAsync(
-        Guid userId, ProjectEntity project, IssueRow issue, Guid targetStatusId, CancellationToken cancellationToken)
+        Guid userId, ProjectEntity project, IssueRow issue, Guid targetStatusId, Guid? stackId, CancellationToken cancellationToken)
     {
         await using var transaction = await WriteTransaction.BeginAsync(db, cancellationToken);
         var catalogue = await IssueCatalogue.LoadAsync(db, [project.Id], cancellationToken);
@@ -126,15 +131,21 @@ internal sealed class TransitionService(
             .Where(move => move.FromStatusId == current.Id)
             .Select(move => move.ToStatusId)
             .ToListAsync(cancellationToken);
-        if (TransitionRules.Refusal(current, target, allowed) is { } refusal)
+        if (TransitionRules.Refusal(current, target, allowed) is TransitionOutcome.NotAllowed refusal)
         {
             Count("not_allowed");
-            return refusal;
+            return refusal with { Legal = TransitionRules.LegalNames(catalogue, allowed) };
         }
 
         var now = time.GetUtcNow();
         var before = IssuePlacement.Of(issue);
-        var (placement, stack) = await ReleaseEffectAsync(project.Id, issue, catalogue, current, target, before, cancellationToken);
+        var (dropRefusal, placement, stack) = await ReleaseEffectAsync(
+            project.Id, issue, catalogue, current, target, before, stackId, cancellationToken);
+        if (dropRefusal is not null)
+        {
+            return dropRefusal;
+        }
+
         var wasBlocked = issue.BlockedAt is not null;
         await outbox.RecordCoalescedAsync(OutboxEvents.IssuesChanged, cancellationToken);
         issue.MoveTo(target.Id, done, placement, userId, now);
@@ -176,14 +187,18 @@ internal sealed class TransitionService(
         return new TransitionOutcome.Moved(view);
     }
 
-    /// <summary>Where the move leaves the issue's stack and release, and the stack's facts that decided it.</summary>
-    private async Task<(IssuePlacement Placement, StackFacts? Stack)> ReleaseEffectAsync(
+    /// <summary>
+    /// Where the move leaves the issue's stack and release, and the stack's facts that decided it; or the refusal of a
+    /// <paramref name="requestedStackId"/> (a board drop's), which only a move that enters the <c>DONE</c> role looks at.
+    /// </summary>
+    private async Task<(TransitionOutcome? Refusal, IssuePlacement Placement, StackFacts? Stack)> ReleaseEffectAsync(
         Guid projectId,
         IssueRow issue,
         IssueCatalogue catalogue,
         IssueStatusRow current,
         IssueStatusRow target,
         IssuePlacement before,
+        Guid? requestedStackId,
         CancellationToken cancellationToken)
     {
         var from = IssueCatalogue.RoleOf(current);
@@ -191,12 +206,28 @@ internal sealed class TransitionService(
         var release = await db.ReleaseSlotAsync(before.ReleaseId, cancellationToken);
         if (!ReleaseMembership.Enters(from, to))
         {
-            return (ReleaseMembership.Effect(from, to, before, release, null), null);
+            return (null, ReleaseMembership.Effect(from, to, before, release, null), null);
         }
 
         var isEpic = IssueCatalogue.LevelOf(catalogue.Types[issue.TypeId]) == IssueLevel.EPIC;
+        if (requestedStackId is { } requestedId)
+        {
+            var requested = await db.StackFactsAsync(projectId, requestedId, holding: true, cancellationToken);
+            switch (StackDrop.Decide(isEpic, before, requested))
+            {
+                case StackDrop.Unknown:
+                    Count("unknown_stack");
+                    return (new TransitionOutcome.UnknownStack(), before, null);
+                case StackDrop.Refused refused:
+                    Count("placement_refused");
+                    return (new TransitionOutcome.PlacementRefused(refused.Type, refused.Detail), before, null);
+                case StackDrop.Use use:
+                    return (null, ReleaseMembership.Effect(from, to, use.Placement, release, use.Stack), use.Stack);
+            }
+        }
+
         var stack = await db.StackForEntryAsync(projectId, isEpic, before, cancellationToken);
-        return (ReleaseMembership.Effect(from, to, before, release, stack), stack);
+        return (null, ReleaseMembership.Effect(from, to, before, release, stack), stack);
     }
 
     /// <summary>The refusal is written to the issue's history: a Manager reading it later sees the policy work.</summary>

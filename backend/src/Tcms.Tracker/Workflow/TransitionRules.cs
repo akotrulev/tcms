@@ -10,4 +10,17 @@ internal static class TransitionRules
     /// <returns>The refusal, or null when the move is legal.</returns>
     public static TransitionOutcome? Refusal(IssueStatusRow current, IssueStatusRow target, IReadOnlyCollection<Guid> allowedTargets) =>
         allowedTargets.Contains(target.Id) ? null : new TransitionOutcome.NotAllowed(current.Name, target.Name);
+
+    /// <summary>The names of the statuses in <paramref name="allowedTargets"/>, in workflow order, for a refusal to say where the issue can go.</summary>
+    public static IReadOnlyList<string> LegalNames(IssueCatalogue catalogue, IEnumerable<Guid> allowedTargets)
+    {
+        ArgumentNullException.ThrowIfNull(catalogue);
+        ArgumentNullException.ThrowIfNull(allowedTargets);
+        return allowedTargets
+            .Select(id => catalogue.Statuses.GetValueOrDefault(id))
+            .OfType<IssueStatusRow>()
+            .OrderBy(status => status.Position).ThenBy(status => status.Id)
+            .Select(status => status.Name)
+            .ToList();
+    }
 }

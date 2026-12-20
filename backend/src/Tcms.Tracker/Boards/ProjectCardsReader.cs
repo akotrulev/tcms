@@ -9,6 +9,7 @@ using IssueLabelAssignmentRow = Tcms.Tracker.Persistence.IssueLabelAssignment;
 using IssueLabelRow = Tcms.Tracker.Persistence.IssueLabel;
 using IssueTransitionRow = Tcms.Tracker.Persistence.IssueTransition;
 using ReleaseRow = Tcms.Tracker.Persistence.Release;
+using StackRow = Tcms.Tracker.Persistence.Stack;
 
 namespace Tcms.Tracker.Boards;
 
@@ -30,10 +31,14 @@ internal sealed class ProjectCardsReader(
             .Where(move => statusIds.Contains(move.FromStatusId))
             .ToListAsync(cancellationToken);
         var everyone = await people.ResolveAsync(
-            CompanyId, issues.Select(issue => issue.AssigneeId).OfType<Guid>().ToHashSet(), cancellationToken);
+            CompanyId, issues.SelectMany(issue => new[] { issue.AssigneeId, issue.BlockedBy }).OfType<Guid>().ToHashSet(), cancellationToken);
         var releases = await db.Set<ReleaseRow>().AsNoTracking()
             .Where(release => release.ProjectId == projectId)
             .ToDictionaryAsync(release => release.Id, cancellationToken);
+
+        var stacks = await db.Set<StackRow>().AsNoTracking()
+            .Where(stack => stack.ProjectId == projectId)
+            .ToListAsync(cancellationToken);
 
         var rows = new ProjectRows(
             issues,
@@ -43,8 +48,21 @@ internal sealed class ProjectCardsReader(
             everyone,
             releases.ToDictionary(release => release.Key, release => IssueViews.RefOf(release.Value)),
             await linkedCases.ForIssuesAsync(projectId, issueIds, cancellationToken),
-            await db.ReviewSettingsAsync(projectId, cancellationToken));
+            await db.ReviewSettingsAsync(projectId, cancellationToken),
+            stacks.ToDictionary(stack => stack.Id, stack => new StackRef(stack.Id, stack.Name)),
+            OpenReleasesOf(stacks, releases.Values));
         return new ProjectCards(rows, userId, DateOnly.FromDateTime(time.GetUtcNow().UtcDateTime));
+    }
+
+    /// <summary>Each active stack's open release, in stack order (position, then id); a stack with none is left out.</summary>
+    private static IReadOnlyList<BoardOpenRelease> OpenReleasesOf(IEnumerable<StackRow> stacks, IEnumerable<ReleaseRow> releases)
+    {
+        var open = releases.Where(release => release.Status == nameof(ReleaseStatus.OPEN)).ToLookup(release => release.StackId);
+        return stacks
+            .Where(stack => stack.ArchivedAt is null)
+            .OrderBy(stack => stack.Position).ThenBy(stack => stack.Id)
+            .SelectMany(stack => open[stack.Id].Take(1), (stack, release) => new BoardOpenRelease(release.Id, stack.Id, stack.Name, release.Version))
+            .ToList();
     }
 
     private async Task<IReadOnlyList<(Guid IssueId, Label Label)>> LabelsAsync(

@@ -144,7 +144,7 @@ public sealed class BoardFlow(TrackerServices services, Guid userId, Guid projec
 
     public Task<TrackerGate<BoardMoveOutcome>> MoveAsync(Guid boardId, string key, Guid columnId) =>
         services.CallAsync<IBoardMoveService, TrackerGate<BoardMoveOutcome>>(
-            moves => moves.MoveAsync(userId, boardId, key, columnId, cancellationToken), cancellationToken);
+            moves => moves.MoveAsync(userId, boardId, key, columnId, null, cancellationToken), cancellationToken);
 
     /// <summary>Drops the card into the column; the drop must be accepted.</summary>
     public async Task<CardMoveResult> MovedAsync(Guid boardId, string key, Guid columnId) =>

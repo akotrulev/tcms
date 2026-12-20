@@ -268,7 +268,7 @@ internal sealed class IssueViews(
         stackId is { } id ? stacks.GetValueOrDefault(id) : null;
 
     /// <summary>The Blocked mark as the contract has it, or null for an issue that is not blocked.</summary>
-    private static IssueBlock? Blocked(IReadOnlyDictionary<Guid, UserRef> everyone, IssueRow issue) =>
+    internal static IssueBlock? Blocked(IReadOnlyDictionary<Guid, UserRef> everyone, IssueRow issue) =>
         issue.BlockedAt is { } at && issue.BlockedReason is { } reason
             ? new IssueBlock(Person(everyone, issue.BlockedBy), reason, Instant.Of(at))
             : null;
