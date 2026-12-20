@@ -49,7 +49,7 @@ internal sealed class BurnUpService(ProjectScope scope, ICompanyContext company,
     {
         var done = issues.Count(issue => issue.IncludedAt is not null);
         var addedLate = issues.Count(issue => issue.AssignedAt > release.CreatedAt);
-        var sufficiency = SufficiencyOf(issues.Count, addedLate);
+        var sufficiency = SufficiencyOf(issues.Count, addedLate, release.Closed);
         return new BurnUpReport(
             issues.Count,
             done,
@@ -61,16 +61,17 @@ internal sealed class BurnUpService(ProjectScope scope, ICompanyContext company,
             sufficiency);
     }
 
-    // Both refusals answer 200. The second is every imported project: the importer creates the release and then the
-    // issues, so all of them read as added late and the chart would say something true and useless.
-    private static ReportSufficiency SufficiencyOf(int counted, int addedLate)
+    // Both refusals answer 200. The second is an imported project: the importer creates a closed release and then the
+    // issues, so all of them read as added late and the chart would say something true and useless. An open release
+    // exists before its issues by design (plan 036), so late scope there is the plan, not an import.
+    private static ReportSufficiency SufficiencyOf(int counted, int addedLate, bool closed)
     {
         if (counted == 0)
         {
             return new(0, "No story-level issue is targeting this release yet.", false);
         }
 
-        return addedLate == counted
+        return closed && addedLate == counted
             ? new(
                 counted,
                 "Every issue was assigned after this release was created — the original-scope baseline is the import, not a plan.",

@@ -42,7 +42,7 @@ internal sealed class DeliveryFacts(TcmsDbContext db) : IDeliveryFacts
     {
         // DeliveryFacts.java:99
         var rows = await db.Database.SqlQuery<ReleaseBaseline>($"""
-            SELECT r.id AS "ReleaseId", r.version AS "Version", r.created_at AS "CreatedAt"
+            SELECT r.id AS "ReleaseId", r.version AS "Version", r.created_at AS "CreatedAt", r.status = 'CLOSED' AS "Closed"
               FROM release r
              WHERE r.id = {releaseId}
                AND r.project_id = {projectId}

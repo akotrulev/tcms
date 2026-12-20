@@ -107,7 +107,7 @@ function IssueSection({
           {empty}
         </p>
       ) : (
-        <Table>
+        <Table className="min-w-0">
           <TableHead>
             <TableRow>
               <TableHeaderCell>Issue</TableHeaderCell>

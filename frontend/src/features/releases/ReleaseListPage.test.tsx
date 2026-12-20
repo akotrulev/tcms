@@ -191,6 +191,16 @@ describe('grouped by stack (AC17)', () => {
     expect(foot).toHaveTextContent('2.10 sorts after 2.5')
     expect(screen.getByTestId('Releases.Scope')).toHaveTextContent('unique within a stack')
   })
+
+  it('keeps the uniqueness note one sentence, not three flex columns beside the icon', async () => {
+    mockReads([release({})])
+    renderPage()
+
+    const scope = await screen.findByTestId('Releases.Scope')
+    const sentence = within(scope).getByText(/A version is unique/)
+    expect(sentence).not.toBe(scope)
+    expect(sentence).toContainElement(within(scope).getByText('within a stack'))
+  })
 })
 
 describe('the tests cell says `no run yet`, and does NOT draw a zero meter (D-d)', () => {

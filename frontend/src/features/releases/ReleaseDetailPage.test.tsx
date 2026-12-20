@@ -131,6 +131,15 @@ beforeEach(() => {
 })
 
 describe('readiness, with the blocking stories named', () => {
+  it('links the burn-up to this release on the analytics page, not to the test reports', async () => {
+    mockReads(readyish())
+    renderPage()
+
+    const link = await screen.findByTestId('Release.Reports')
+
+    expect(link).toHaveAttribute('href', `/projects/${PROJECT}/analytics?release=${RELEASE}`)
+  })
+
   it('draws the three tiles from the server’s numbers', async () => {
     mockReads(readyish())
     renderPage()

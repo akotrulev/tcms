@@ -90,7 +90,9 @@ function renderDashboard(dashboard: RepositoryDashboard = DASHBOARD) {
     // The release panel 013 T6 added below the delivery half. Empty, because this file is about
     // the tiles — but answered rather than left to fail, since a failed read renders an error
     // branch and an assertion pointed elsewhere would never see it.
-    if (/^\/projects\/[^/]+\/releases$/.test(path)) return []
+    // 036 FE2 made it "Open releases": the open releases and the active stacks they belong to.
+    if (/^\/projects\/[^/]+\/releases(\?status=OPEN)?$/.test(path)) return []
+    if (/^\/projects\/[^/]+\/stacks$/.test(path)) return []
     // The Budget burn panel 019 T6 added to the same column. A project with no budget, so the
     // panel does not render at all — answered rather than left to fail, for the reason above.
     if (/^\/projects\/[^/]+\/budget-burn$/.test(path)) return aBudgetBurn()

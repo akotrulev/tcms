@@ -232,9 +232,11 @@ export function ReleaseListPage() {
 
       <div className="mt-4">
         <Banner tone="steel" data-testid={`${TEST_ID}.Scope`}>
-          A version is unique <strong>within a stack</strong>: Backend and Frontend may both ship
-          &ldquo;2.4&rdquo; and they are two releases. Results posted with only a version count when
-          exactly one stack has it.
+          <span>
+            A version is unique <strong>within a stack</strong>: Backend and Frontend may both ship
+            &ldquo;2.4&rdquo; and they are two releases. Results posted with only a version count when
+            exactly one stack has it.
+          </span>
         </Banner>
       </div>
     </div>

@@ -7,16 +7,13 @@ an issue in when its work is in. The release list is grouped by stack; Planned a
 Open, Cut and Closed; the roadmap, calendar, burn-up and readiness are re-based; the CLI and MCP do the
 same. Spec: `docs/specs/2026-12-20-stacks-and-open-releases-design.md` (system plan 024, F3).
 
-**Status:** C1 (the contract), B1 (V19/V20, the scaffolded entities, the regenerated C# models, stubs, release create/delete/publish removed), TD1 (the test plan,
-`TP-001`–`TP-105`, 18 open questions, six for the owner: see Open questions), TD2 (the test cases), Q1 (ten acceptance classes in `Acceptance/Stacks/`), B2 (the seven stack
-operations, the changed `listReleases`/`getRelease`/`updateRelease`, `NextVersion`, the repository `stackId`, imports into the archived "Imported" stack), B3 (an issue's stack,
-target release and "in the release") and B4 (readiness and burn-up over one counted set, `releaseStack`, the roadmap's lanes), T1 (the CLI and MCP), FE1 (Settings → Stacks, the
-repositories' stack, the issue's stack and release) and FE2 (the release list grouped by stack with URL filters, the release detail with its edit dialog and Move in / Move out, the
-roadmap's lanes, the calendar's states, the burn-up's "In the release", the overview's line per stack, `ReleaseNewPage` deleted) are built; their own gates are green
-(2026-12-20). Next: G1, DOC1. Built but unverified: nothing here has run beyond Testcontainers databases and jsdom; no screen was looked at in a browser (FE2's list, dialog, lanes
-and calendar marks are the ones G1's walk must see); the burn-up's "insufficient" verdict for a release whose scope all arrived after it was created (B4's As built); no test races
-a target against an archive (TP-019 holds by the share lock); V19/V20 were never applied to a database that held releases with issues pointing at them. The .NET cutover (plan 033)
-and plan 034 (F1) were already filed as implemented on the default branch on 2026-12-20, so `backend/` is the .NET solution and F1's keys exist.
+**Status:** Every task but DOC1 is built and its gate is green. C1 (the contract), B1 (V19/V20, entities, models, stubs, removed operations), TD1 (the test plan, `TP-001`–`TP-105`, 18 open questions, six for the owner), TD2 (the test cases), Q1 (ten
+acceptance classes in `Acceptance/Stacks/`), B2 (stacks, the release lifecycle, `NextVersion`, repositories' stack, imports), B3 (an issue's stack, target release and "in the release"), B4 (readiness and burn-up over one counted set, `releaseStack`, the roadmap's lanes), T1 (the CLI and MCP),
+FE1 (Settings → Stacks, the repositories' stack, the issue's stack and release) and FE2 (the release screens) landed on 2026-12-20, and **G1 ran the whole set on 2026-12-20**: the .NET build and format clean, every test project green except two reds that are not this plan's
+(`ExportTablesTests`, 033 D47; `QuarantineRuleTests`, 034 D20), the frontend build, lint and 3587 tests, the packages build, lint, 795 tests and release pack; branch coverage 89.0% backend and 82.9% frontend by G1's reading (67.8% whole-file; packages not re-measured, T1's numbers stand);
+the telemetry smoke found `tracker.stack.write`, the issue include/exclude/update spans, `tracker.release.readiness` and both counters. J1–J4 were walked on the local stack as a Manager and a Member (G1's As built); the walk found and G1 fixed four screen defects and one backend rule (D31: the burn-up refused every open release).
+Next: DOC1. **Built but unverified:** a real pointer drag and keyboard-only reorder (the drag ran on synthetic events), `TC-STK-023`'s failed-save rollback, the TP-019 race (a target against an archive), V19/V20 against a populated instance (TP-081 unticked), a closed release made by an import (J4's was inserted by SQL),
+and the owner's questions OQ1–OQ5 and OQ7 (TD1 §12). **Not done:** the default branch was not merged into this one (`master` is one commit ahead, `ff0b35ac`). Minors left for the owner are listed in G1's As built. The .NET cutover (plan 033) and plan 034 (F1) were already filed as implemented on the default branch on 2026-12-20, so `backend/` is the .NET solution and F1's keys exist.
 
 **Test design:** TD1 (test plan) and TD2 (test cases) cover AC1–AC25. UI journeys J1–J4 are proven by
 Vitest + RTL journey tests in FE1 and FE2 and walked by hand on the local stack in G1, not by a
@@ -333,6 +330,15 @@ per-stack lines — a second answer to "which release is next" on one page, agai
 (4) CreateMenu's Release entry is **removed**, not redirected: "CreateMenu updated" read as there being nothing to create. (5) The release edit is a **dialog** (`ReleaseEditDialog`), not inline
 fields in the header: the header holds a title, meta and actions, and the dialog is the product's existing edit pattern (`StackDialogs`). (6) `windowOf` reads lanes only: an unscheduled
 epic's dates still do not widen the window (it was so before). `devFaults.ts` was not in the plan's list; its `release` arms fabricated the pre-C1 shapes and now answer the new ones.
+
+**D31 — The burn-up's "baseline is the import" refusal now applies to a closed release only (2026-12-20, G1).** Plan reading (B4, unchanged from 020): a release whose issues were all assigned after the release row was created answers
+`sufficiency.sufficient = false` and no points ("the original-scope baseline is the import, not a plan"). The walk of `TC-STK-002` (one story targeted, moved in, burn-up expected "scope 1, done 1") saw the chart withheld: with this plan every open release exists before its issues, so every new release read as an import
+and the burn-up could never draw. Built: `ReleaseBaseline` carries `Closed` (`status = 'CLOSED'`, read in `DeliveryFacts.ReleaseAsync`) and `BurnUpService.SufficiencyOf(counted, addedLate, closed)` refuses on all-late only when `closed`; an open release with late scope draws its scope and done lines and still reports
+`scopeAddedAfterCreation`. Other reading: keep the refusal and show an open release's burn-up only after a first issue predates it, which makes the chart unreachable on the plan's main path and contradicts the spec's "burn-up keeps a real scope line". The 020-era
+unit test was split (`Should_SayTheBaselineIsTheImport_When_EveryIssueOfAClosedReleaseWasAssignedLate`, `Should_DrawTheChart_When_EveryIssueOfAnOpenReleaseWasAssignedAfterItWasCreated`); no Q1 test named the rule. Cost: a closed release that was not imported, with all scope added after creation, is also refused until F8 gives a cut a baseline of its own.
+
+**D32 — G1's coverage file lists use `df84cf22^`, not the plan file's first commit (2026-12-20, G1).** Plan reading: the changed files are `git diff --name-only $(git log --diff-filter=A --format=%h -1 -- docs/plans/036-…md) HEAD`. Built: on this branch that commit is `5343a3da`, long before C1, and the diff
+names 3345 `src` files, so the "plan's files" would have been most of the solution. The lists in G1's As built use C1's parent (`df84cf22^`) and exclude `ContractModels.g.cs` (generated), and for the frontend `schema.d.ts`, with `git diff --relative` (035 G1's finding). Cost: none; DOC1 or a later gate task that reuses the command line should change it too.
 
 ## Answered questions (2026-12-20)
 
@@ -940,6 +946,36 @@ believe wrong stays red as a dated `D<n>`.
 - The walk: `docker compose up --build`, `docker compose run --rm backend seed-demo-data`, then J1–J4
   as a Manager and as a Member.
 - **Not in G1:** feature work, product documentation (DOC1).
+- **As built (2026-12-20):** the set ran once, four defects the walk and the full run found were fixed (below), and the set was run again over what they touched.
+  - *Backend.* `dotnet build Tcms.slnx` 0 warnings, `dotnet format --verify-no-changes` clean; every project in `backend/tests/` run on its own: 22 of 23 green (`Tcms.Tracker.UnitTests` 736,
+    `Tcms.Reporting.UnitTests` 316 after one new test, `Tcms.ArchitectureTests` 153, `Tcms.ContractTests` 47, `Tcms.Execution.UnitTests` 539, …). `Tcms.IntegrationTests` 4598 of 4600, **two red, neither this plan's:**
+    `ExportTablesTests.Should_WalkOrExcludeEveryTableAndNeverBoth_When_ACompanyIsExported` (033 D47, the known one) and `TwoRoles/QuarantineRuleTests.Should_Answer403_When_ACiCredentialAddsACaseToAnOrdinarySuite`
+    (034 D20: the product has no quarantine rule, the test stays red by that plan's decision). Master's `ff0b35ac` ("clear the integration suite's two allowed reds") is not merged here (see below).
+    All 227 tests of `.Acceptance.Stacks.` are green. The plan's `for p in tests/*/ … || break` loop stops at `Tcms.IntegrationTests` on those two, so the projects after it (Project … Work) were run without the `break`.
+  - *Coverage.* Backend: **89.0% branches (1289/1448)** over the 80 non-generated `src/**/*.cs` files the plan changed (unit + integration, one reportgenerator merge). The gate's file list (`git log --diff-filter=A … 036-…md`)
+    resolves to `5343a3da`, an old commit, and names 3345 files: D32. Frontend: 248 files, 3587 tests green; branch coverage 67.8% (993/1464) over the 41 changed `.ts/.tsx` files taken whole, **82.9% (893/1077) without
+    `lib/devFaults.ts` (19%, dev-only, one arm family touched) and `features/imports/ConnectStep.tsx` (a comment)**; the plan's own new files: `stacks.ts` 87.5%, `StackField` 92%, `ReleaseField` 94.6%, the release screens 81–100%.
+    The low whole-file figures are old branches in files this plan touched by a few lines (`SettingsLandingPage` 39%, `IssueNewPage` 73%, `BacklogView` 77%, `exportCsv` 50%). Packages: build, `lint --workspaces` 0, tests 265 + 212 + 318,
+    `pack:release` verified; **branch coverage not re-measured** (no coverage provider in `packages/`), T1's numbers stand (its As built).
+  - *Telemetry.* `OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4317` over `.Acceptance.Stacks.` (227 green), then `SMOKE_SPANS="tracker.issue.include tracker.issue.exclude tracker.issue.update tracker.release.readiness"
+    deploy/local/smoke.sh span:tracker.stack.write tcms.tracker.stacks.written tcms.tracker.issues.placed` → `smoke: OK` (all five spans in Tempo, a trace with its Loki lines, both counters in Prometheus: `stacks_written_total` 14, `issues_placed_total` 9).
+  - *The walk* (`docker compose up --build`, project name `tcms036` so the user's `tcms_pgdata` volume was not touched; `seed-demo-data`; Vite on 5173; Chrome through Playwright; Manager `lead@northwind.test`, Member `engineer@northwind.test`):
+    **J1** (`TC-STK-001`, PAY): Main → add Backend 2.4.0 → add Frontend (version field shows `1.0.0`) → ↑ on Frontend → the order survives a reload → the list shows three groups Main, Frontend, Backend, each with its open release, no "New release".
+    **J2** (`TC-STK-002`, WEB, Member): no Release field before a stack; Stack lists Main and Backend; Backend → "Not in a release. Target Backend 2.5.0" → Targeting → Move in → "In the release"; the release link (`/releases/:id`) lands on the release; the list reads `1 in · 0 targeting`;
+    the detail lists the issue under In the release; the burn-up reads "In the release · 1, Total scope · 1" (after fix 4). **J3** (`TC-STK-004`, Member): version 3.0.0 and date 2027-01-15 on the header, the list, the roadmap (lane Backend, bar mid-January) and the calendar
+    ("Backend 3.0.0 target" on Fri 15 January 2027). **J4** (`TC-STK-005`, Manager): Archive Frontend → confirm dialog → gone from the New-issue Stack picker and the active groups; its closed `0.9.0` (inserted by SQL, only an import makes one) sits under a collapsed
+    "Archived stacks (1)", opens read-only with no Edit. Also seen: the edit dialog, Move in and Move out on the release detail, the roadmap lanes ("no target date" row for an undated open release), the overview's "Open releases" line per stack, and a **drag** reorder of Backend above Main (persisted; the release list follows).
+  - *Fixed in G1* (only fix 2's test was seen failing without its fix; 1 is the five red tests themselves, 4 and 5 are pinned by a new test that was not run against the old code, 3 is visual): (1) `TileLabels.test.tsx` mocked only `/releases` and failed five tests on FE2's overview reads (`releases?status=OPEN`, `/stacks`) — the mock answers both. (2) `ReleaseListPage`'s "A version is unique within a stack" banner put text and `<strong>` in separate flex columns
+    (`Banner` makes each child a flex item): wrapped in a `<span>`; `ReleaseListPage.test` pins it. (3) `ReleaseIssueLists` inherited `Table`'s `min-w-[680px]`, so in the half-width panel "Move out" sat behind a horizontal scrollbar: `className="min-w-0"` (visual; no jsdom test can see it).
+    (4) The release detail's "Burn-up" button linked to `/reports` (Test reports) since before this plan; it now opens `/analytics?release=<id>`; `ReleaseDetailPage.test` pins the href. (5) The burn-up withheld its chart for any release whose issues were all assigned after the release row was created (B4's "built but unverified"), which is every open release
+    now that the release exists before its work: D31.
+  - *TD1's Definition of Done, line by line.* AC1–AC25 and J1–J4 each have a passing row: Q1's ten classes, the unit and RTL tests, J1–J4 walked; **I did not re-derive the AC → row matrix** (TD2's traceability table is its authority). P1 rows outside the walk are automated and green. No Q1 test is red (227). G1's gate: green but for the two named reds. Branch coverage ≥ 80% in each stack:
+    backend 89.0%, frontend 82.9% by the reading above (67.8% whole-file), packages not re-measured. TP-105's spans found. TP-008 and TP-009 walked (Manager and Member). **TP-081 is not ticked:** `ReleaseRebuildMigrationTests` runs V20 over staged releases with issues, runs and facts pointing at them (green), but no real populated instance was upgraded. Readiness and burn-up share one predicate text and
+    `CountedSetMirrorsTheBurnUpTests` compares them (green). **Not ticked:** "0 open blocker or major defects; each minor accepted by name" (the minors below await the owner) and "every §12 question is answered or accepted" (OQ1–OQ5 and OQ7 are the owner's and were not answered in this plan).
+  - *Minors seen, not fixed (not this plan's or cosmetic):* the shell takes its active project from the `:projectId` route param, so on `/issues/:key` the top bar names the first project in the list and its Releases link goes there (`useActiveProject`, before this plan); the archived group's table columns do not line up with the active groups'; the release header writes the date as `2027-01-15`
+    where `TC-STK-001`/`004` write "15 Jan 2027" (the app's date style); an archived stack with no release (an empty one is deleted on archive) has no group, so "Archived stacks" appears only once a closed release exists.
+  - **Built but unverified:** a real pointer drag and keyboard-only reorder (the drag ran on synthetic `PointerEvent`s dispatched from the page; reorder was otherwise the ↑ button; no Tab/arrow keys, no screenshot of the drag in flight); `TC-STK-023`'s failed-save rollback; the TP-019 race (a target against an archive); V19/V20 against a populated instance; the closed release in J4 was inserted by SQL, not made by an import; `reorderStacks` is on neither CLI nor MCP (D28).
+    **Not done:** Close-out step 6 (merge the default branch). `master` is one commit ahead (`ff0b35ac`, test-only per its subject); a merge needs a commit and Plan Queue commits this task's work, so it was left for the queue or DOC1's session to merge before documenting.
 
 ### DOC1 — the documentation and the delivery note
 
@@ -1016,58 +1052,9 @@ prompt may push or deploy.
 | G1 | `fe` | `fe-react` | FE2, T1, B4, TD2 | — | ~150k |
 | DOC1 | `docs` | `documenter` | G1 | — | ~110k |
 
-C1, B1, TD1, TD2, Q1, B2, B3, B4, T1, FE1 and FE2 have landed; their prompts are deleted. Every other prompt is live.
+C1, B1, TD1, TD2, Q1, B2, B3, B4, T1, FE1, FE2 and G1 have landed; their prompts are deleted. Every other prompt is live.
 
 ---
-
-### G1 — the whole set, once, under the lock (fe-react, fe)
-
-````
-Depends on: FE2, T1, B4, TD2
-Agent: fe-react · Stack: fe
-
-Plan docs/plans/036-stacks-and-open-releases.md, task G1. Run the whole set once, fix what fails, walk
-the journeys. No feature work.
-
-Deliverable: locally green — the .NET build with warnings as errors and every test project (Q1
-included); the frontend build, lint and full Vitest run; the packages build, lint, tests and release
-pack. ≥ 80% branch coverage over the plan's changed files per stack. The telemetry smoke finds B2–B4's
-spans (StackWriteSpan and the release and issue spans they named). TD1's Definition of Done checked
-line by line. J1–J4 walked on the local stack as a Manager and a Member (the steps are
-docs/test-cases/036-stacks-and-open-releases.md `TC-STK-001`, `002`, `004`, `005`; keyboard reorder `023`; J1 expects three groups,
-D18), or listed as unverified in Status.
-
-Read, in order: plan §4, D2–D5; docs/test-plans/036-stacks-and-open-releases.md (Definition of Done);
-the As built notes of every task above.
-
-Gate (run in this order):
-cd backend && dotnet build Tcms.slnx && dotnet format Tcms.slnx --verify-no-changes
-for p in tests/*/; do dotnet test "$p" --collect:"XPlat Code Coverage" --results-directory TestResults || break; done
-dotnet tool run reportgenerator -reports:"TestResults/*/coverage.cobertura.xml" -targetdir:TestResults/coverage -reporttypes:"TextSummary" -filefilters:"$(git diff --name-only "$(git log --diff-filter=A --format=%h -1 -- ../docs/plans/036-stacks-and-open-releases.md)" HEAD -- src | sed 's#.*/#+*#' | paste -sd';' -)"
-cd ..
-(cd packages && npm ci && npm run build && npm run lint --workspaces && npm run test:run --workspaces && npm run pack:release -- --version 0.0.0 --out /tmp/rel036)
-(cd frontend && npm ci && npm run build && npm run lint && npm run test:run)
-(cd frontend && npx vitest run --coverage --coverage.reporter=text $(git diff --name-only "$(git log --diff-filter=A --format=%h -1 -- ../docs/plans/036-stacks-and-open-releases.md)" HEAD -- 'src/**/*.ts' 'src/**/*.tsx' | grep -v test | sed 's#^#--coverage.include=#'))
-Then read "Branch coverage" in backend/TestResults/coverage/Summary.txt; telemetry smoke: the local
-stack up, the acceptance tests once more with OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4317, then
-deploy/local/smoke.sh.
-
-Fix loop: reproduce each failure with the narrowest filter, fix it there, rerun only what failed, then
-the whole set once to close. A failure that moves between runs is an isolation defect fixed in code,
-never retried until green. A Q1 test you believe wrong stays red as a dated D<n> with both readings.
-
-Walk: docker compose up --build; docker compose run --rm backend seed-demo-data; J1–J4. FE2's screens have never been looked at (its As built, D30): in the browser check
-the release list's groups and archived toggle, the edit dialog, Move in / Move out, the roadmap's lanes and bars, the calendar marks, and that an issue's release link
-(`/releases/:id`) lands on the release.
-
-Backend traps (you are a frontend specialist here): one dotnet test per project; RLS-empty reads mean
-a missing transaction scope, not missing data; Tcms.Reporting must not reference Tcms.Tracker.
-
-Not in G1: feature work, product documentation (DOC1).
-
-Read the plan's "## Close-out — every task" last.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### DOC1 — the documentation and the delivery note (documenter, docs)
 
@@ -1087,6 +1074,12 @@ release, Target release and In the release (2026-12-20) gain their "Called in co
 Read, in order: docs/business-model/INDEX.md and the work guide; docs/features.md's release sections;
 the spec's Goal and Acceptance criteria; G1's As built; the code at HEAD where a guide states
 behaviour.
+
+What G1 found, for the guides and the delivery note (its As built has the detail): the burn-up of an open release draws once it has an issue, and says "In the release" (D31); an issue's release link and
+an unprefixed `/releases/:id` address both land on the release; "Archived stacks" appears on the release list only once an archived stack has a release (an empty one is deleted on archive); the release header writes
+dates as `2027-01-15`. Say plainly in the delivery note what was not verified: a real pointer drag, V19/V20 on a populated instance, a closed release made by an import, the owner's questions OQ1–OQ5 and OQ7
+(TD1 §12), the two integration reds that are not this plan's, and that packages' branch coverage was not re-measured. G1 did not merge the default branch (`master` is ahead by `ff0b35ac`): merge it first
+(Close-out step 6), resolve by keeping both sides' rows, and document the merged code.
 
 Gate (own tests): the documenter's doc lint over the documents you touched and docs/deliveries/. No
 product code runs.

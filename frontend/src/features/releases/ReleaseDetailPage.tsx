@@ -81,7 +81,10 @@ export function ReleaseDetailPage() {
               </RouterLink>
             </Button>
             <Button size="sm" asChild>
-              <RouterLink to={`/projects/${projectId}/reports`} data-testid={`${TEST_ID}.Reports`}>
+              <RouterLink
+                to={`/projects/${projectId}/analytics?release=${encodeURIComponent(releaseId)}`}
+                data-testid={`${TEST_ID}.Reports`}
+              >
                 Burn-up
               </RouterLink>
             </Button>

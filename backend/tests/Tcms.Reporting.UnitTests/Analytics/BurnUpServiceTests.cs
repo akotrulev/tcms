@@ -110,9 +110,9 @@ public sealed class BurnUpServiceTests
     }
 
     [Test]
-    public async Task Should_SayTheBaselineIsTheImport_When_EveryIssueWasAssignedLate()
+    public async Task Should_SayTheBaselineIsTheImport_When_EveryIssueOfAClosedReleaseWasAssignedLate()
     {
-        var report = await ReportOverAsync(
+        var report = await ReportOverClosedAsync(
             new(Created.AddMinutes(1), null),
             new(Created.AddMinutes(1), null),
             new(Created.AddMinutes(2), null));
@@ -129,6 +129,25 @@ public sealed class BurnUpServiceTests
     }
 
     [Test]
+    public async Task Should_DrawTheChart_When_EveryIssueOfAnOpenReleaseWasAssignedAfterItWasCreated()
+    {
+        var report = await ReportOverAsync(
+            new(Created.AddDays(1), Created.AddDays(8)),
+            new(Created.AddDays(2), null));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(report.Sufficiency.Sufficient, Is.True);
+            Assert.That(report.Sufficiency.Reason, Is.Null);
+            Assert.That(report.CountedTotal, Is.EqualTo(2));
+            Assert.That(report.DoneTotal, Is.EqualTo(1));
+            Assert.That(report.Points, Is.Not.Empty);
+            Assert.That(report.Points[^1].Done, Is.EqualTo(1));
+            Assert.That(report.Points[^1].TotalScope, Is.EqualTo(2));
+        });
+    }
+
+    [Test]
     public async Task Should_AnswerNothing_When_TheReleaseIdNamesNothingInTheProject()
     {
         var report = await BurnUpService.ComputeAsync(
@@ -139,9 +158,15 @@ public sealed class BurnUpServiceTests
 
     private static Task<BurnUpReport> ReportOverAsync(params ReleaseIssue[] scope) => ReportAtAsync(Now, scope);
 
-    private static async Task<BurnUpReport> ReportAtAsync(DateTimeOffset now, params ReleaseIssue[] scope)
+    private static Task<BurnUpReport> ReportOverClosedAsync(params ReleaseIssue[] scope) =>
+        ReportWithAsync(Now, true, scope);
+
+    private static Task<BurnUpReport> ReportAtAsync(DateTimeOffset now, params ReleaseIssue[] scope) =>
+        ReportWithAsync(now, false, scope);
+
+    private static async Task<BurnUpReport> ReportWithAsync(DateTimeOffset now, bool closed, ReleaseIssue[] scope)
     {
-        var facts = new AnalyticsFacts { Release = new(Release, "2.4", Created), Scope = scope };
+        var facts = new AnalyticsFacts { Release = new(Release, "2.4", Created, closed), Scope = scope };
         var report = await BurnUpService.ComputeAsync(
             facts, new FakeTimeProvider(now), null, Project, Release, CancellationToken.None);
         return report ?? throw new AssertionException("The release exists, so there is a report.");
