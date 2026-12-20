@@ -67,7 +67,7 @@ internal sealed class CardWorld
 
     public void Person(Guid id, string name) => people[id] = new UserRef(null, name, "someone@example.test", id);
 
-    public void Release(Guid id, string version) => releases[id] = new ReleaseRef(id, null, version);
+    public void Release(Guid id, string version) => releases[id] = new ReleaseRef(id, ReleaseStatus.OPEN, null, version);
 
     public void Tag(IssueRow issue, Guid labelId, string name) => labels.Add((issue.Id, new Label("label-1", labelId, name)));
 

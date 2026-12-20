@@ -9,6 +9,6 @@ public static class ProjectRepositoryInputs
     public static ProjectRepositoryInput Northwind(string name, string buildCommand)
     {
         ArgumentNullException.ThrowIfNull(name);
-        return new ProjectRepositoryInput(buildCommand, "main", name, "/", $"git@github.com:northwind/{name.Trim()}.git");
+        return new ProjectRepositoryInput(buildCommand, "main", name, null, "/", $"git@github.com:northwind/{name.Trim()}.git");
     }
 }

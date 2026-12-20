@@ -95,7 +95,7 @@ public sealed class ProjectRenderingTests
     [Test]
     public void Should_MapEveryRepositoryWrite_When_RenderedForTheWire()
     {
-        var view = new ProjectRepository("make", "main", TestIds.Next(), "api", 0, true, "/", "git@x:api.git");
+        var view = new ProjectRepository("make", "main", TestIds.Next(), "api", 0, true, null, "/", "git@x:api.git");
         IResult[] rendered =
         [
             ProjectRepoEndpoints.Render(new RepoWrite.Created(view)),

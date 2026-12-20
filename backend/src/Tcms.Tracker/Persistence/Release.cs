@@ -32,9 +32,10 @@ public sealed partial class Release : ICompanyOwned
 
     public DateOnly? TargetDate { get; private set; }
 
+    /// <summary>
+    /// OPEN, CUT or CLOSED, one way. A stack has at most one OPEN release: it takes edits and issues being targeted or moved in. CUT freezes the release and awaits its tests; CLOSED is shipped. Replaces PLANNED and RELEASED (plan 036).
+    /// </summary>
     public string Status { get; private set; }
-
-    public DateTime? ReleasedAt { get; private set; }
 
     /// <summary>
     /// M9&apos;s burn-up baseline (009 review R12), not audit furniture. &quot;Scope added after the release was created&quot; is the count of issues whose issue_fact.release_assigned_at is later than this, and that comparison is the one line of the burn-up chart that cannot be reconstructed after the fact. Never edited.
@@ -48,4 +49,19 @@ public sealed partial class Release : ICompanyOwned
     public Guid? UpdatedBy { get; private set; }
 
     public long LockVersion { get; private set; }
+
+    /// <summary>
+    /// The stack this release belongs to. Nullable only between V19 and V20; V20 makes it NOT NULL once every old release is deleted (system plan 024 D5). Version uniqueness and the one-open-release rule are both per stack.
+    /// </summary>
+    public Guid StackId { get; private set; }
+
+    /// <summary>
+    /// When the release left OPEN. Set exactly when status is not OPEN, so a CUT or CLOSED row always says when it was frozen.
+    /// </summary>
+    public DateTime? CutAt { get; private set; }
+
+    /// <summary>
+    /// When the release was closed. Set exactly when status is CLOSED. Replaces the old released column, which was the same moment under a name that said nothing about the cut.
+    /// </summary>
+    public DateTime? ClosedAt { get; private set; }
 }

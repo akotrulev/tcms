@@ -104,16 +104,12 @@ public sealed class ManagerReachTests : TwoRolesTest
     }
 
     [Test, Category("AC3"), Category("TP-023"), Category("TC-ROLE-026")]
-    public async Task Should_PublishAReleaseAndReadTheAuditTrail_When_TheCallerIsAManager()
+    public async Task Should_ReadTheAuditTrail_When_TheCallerIsAManager()
     {
-        var release = await Content.ReleaseAsync();
-
-        var publish = await Api.Releases(World.Mara.Session).PublishRawAsync(release, Cancellation);
         var audit = await Api.AuditEvents(World.Mara.Session).ProjectTrailRawAsync(World.Alpha, AuditTrailQuery.None, Cancellation);
 
         Assert.Multiple(() =>
         {
-            Assert.That(publish.StatusCode, Is.EqualTo(HttpStatusCode.OK), publish.Content);
             Assert.That(audit.StatusCode, Is.EqualTo(HttpStatusCode.OK), audit.Content);
         });
     }

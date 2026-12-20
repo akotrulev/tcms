@@ -3,44 +3,54 @@ using ReleaseRow = Tcms.Tracker.Persistence.Release;
 
 namespace Tcms.Tracker.Releases;
 
-/// <summary>One epic of a project: a row of the Java <c>RoadmapService.EPICS</c>.</summary>
-internal sealed record EpicRow(
-    Guid Id, string Key, string Title, DateOnly? StartDate, DateOnly? TargetDate, Guid? ReleaseId, string Kind);
+/// <summary>One epic of a project: a row of the Java <c>RoadmapService.EPICS</c>. An epic carries no release (plan 036).</summary>
+internal sealed record EpicRow(Guid Id, string Key, string Title, DateOnly? StartDate, DateOnly? TargetDate, string Kind);
 
 /// <summary>
-/// Epics under their releases. One with no release, or with no date at all, is unscheduled and is not repeated under a release: it
-/// cannot be drawn as a bar there.
+/// A lane per stack, each release at the day the server draws it on. The epics are not yet placed under a release: that needs
+/// the descendants' release, which plan 036 B4 reads, so every epic is unscheduled until then.
 /// </summary>
 internal static class RoadmapLanes
 {
-    /// <param name="releases">In the order the lanes are drawn.</param>
-    /// <param name="epics">In the order each lane lists them.</param>
+    /// <param name="stacks">In the order the lanes are drawn.</param>
+    /// <param name="releases">In the order each lane lists them.</param>
     public static Roadmap Of(
+        IReadOnlyList<StackRef> stacks,
         IReadOnlyList<ReleaseRow> releases,
         IReadOnlyList<EpicRow> epics,
         IReadOnlyDictionary<Guid, int?> percentages,
         IReadOnlyDictionary<Guid, ReleaseVerdict> verdicts)
     {
-        var placed = epics.ToLookup(
-            epic => epic.StartDate is null && epic.TargetDate is null ? null : epic.ReleaseId,
-            epic => ViewOf(epic, percentages));
+        var byStack = releases.ToLookup(release => release.StackId);
         return new Roadmap(
-            releases: releases
-                .Select(release => new RoadmapRelease(
-                    epics: placed[release.Id].ToList(),
-                    id: release.Id,
-                    status: Enum.Parse<ReleaseStatus>(release.Status),
-                    targetDate: Instant.Day(release.TargetDate),
-                    verdict: verdicts[release.Id],
-                    version: release.Version))
+            lanes: stacks
+                .Select(stack => new RoadmapLane(
+                    releases: byStack[stack.Id].Select(release => ViewOf(release, verdicts[release.Id])).ToList(),
+                    stack: stack))
                 .ToList(),
-            unscheduled: placed[null].ToList());
+            unscheduled: epics.Select(epic => ViewOf(epic, percentages)).ToList());
     }
+
+    /// <summary>The release on its roadmap lane. Its date is the day it is drawn on: the target while open, then the cut, then the close.</summary>
+    private static RoadmapRelease ViewOf(ReleaseRow release, ReleaseVerdict verdict) => new(
+        date: Instant.Of(DateOf(release)),
+        epics: [],
+        id: release.Id,
+        status: Enum.Parse<ReleaseStatus>(release.Status),
+        targetDate: Instant.Day(release.TargetDate),
+        verdict: verdict,
+        version: release.Version);
+
+    private static DateTime? DateOf(ReleaseRow release) => release.Status switch
+    {
+        nameof(ReleaseStatus.CLOSED) => release.ClosedAt,
+        nameof(ReleaseStatus.CUT) => release.CutAt,
+        _ => release.TargetDate?.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc),
+    };
 
     public static RoadmapEpic ViewOf(EpicRow epic, IReadOnlyDictionary<Guid, int?> percentages) => new(
         completionPercent: percentages[epic.Id],
         key: epic.Key,
-        releaseId: epic.ReleaseId,
         startDate: Instant.Day(epic.StartDate),
         statusKind: Enum.Parse<IssueStatusKind>(epic.Kind),
         targetDate: Instant.Day(epic.TargetDate),

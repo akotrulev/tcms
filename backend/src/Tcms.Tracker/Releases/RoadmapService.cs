@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Tcms.Http.Contract;
 using Tcms.Tenancy.Persistence;
+using StackRow = Tcms.Tracker.Persistence.Stack;
 
 namespace Tcms.Tracker.Releases;
 
@@ -15,6 +16,11 @@ internal sealed class RoadmapService(TcmsDbContext db, ProjectScope scope, Readi
     private async Task<Roadmap> OfAsync(Guid projectId, CancellationToken cancellationToken)
     {
         var releases = await db.ReleasesOfAsync(projectId, cancellationToken);
+        var stacks = await db.Set<StackRow>().AsNoTracking()
+            .Where(stack => stack.ProjectId == projectId && stack.ArchivedAt == null)
+            .OrderBy(stack => stack.Position).ThenBy(stack => stack.Id)
+            .Select(stack => new StackRef(stack.Id, stack.Name))
+            .ToListAsync(cancellationToken);
         var epics = await EpicsOfAsync(projectId, cancellationToken);
         var percentages = await readiness.PercentagesOfAsync(epics.Select(epic => epic.Id).ToList(), cancellationToken);
         var verdicts = new Dictionary<Guid, ReleaseVerdict>();
@@ -23,7 +29,7 @@ internal sealed class RoadmapService(TcmsDbContext db, ProjectScope scope, Readi
             verdicts[release.Id] = (await readiness.SummaryOfAsync(release, cancellationToken)).Verdict;
         }
 
-        return RoadmapLanes.Of(releases, epics, percentages, verdicts);
+        return RoadmapLanes.Of(stacks, releases, epics, percentages, verdicts);
     }
 
     /// <summary>Every epic of the project, by start date with the dateless last, then by key number.</summary>
@@ -32,7 +38,7 @@ internal sealed class RoadmapService(TcmsDbContext db, ProjectScope scope, Readi
         await db.Database.SqlQuery<EpicRow>(
             $"""
             SELECT i.id AS "Id", i.issue_key AS "Key", i.title AS "Title", i.start_date AS "StartDate",
-                   i.target_date AS "TargetDate", i.release_id AS "ReleaseId", s.kind AS "Kind"
+                   i.target_date AS "TargetDate", s.kind AS "Kind"
               FROM issue        i
               JOIN issue_type   t ON t.id = i.type_id
               JOIN issue_status s ON s.id = i.status_id

@@ -111,6 +111,9 @@ internal sealed class TestRunConfiguration : IEntityTypeConfiguration<TestRun>
         builder.Property(e => e.ReleaseId)
             .HasColumnName("release_id");
 
+        builder.Property(e => e.ReleaseStack)
+            .HasColumnName("release_stack");
+
         builder.HasOne<Configuration>().WithMany()
             .HasForeignKey(d => d.ConfigurationId)
             .OnDelete(DeleteBehavior.ClientSetNull)

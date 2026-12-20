@@ -40,9 +40,6 @@ internal static class TrackerTelemetry
     /// <summary>One release's full readiness answer, from the lookup to the answer; tagged with its verdict.</summary>
     public const string ReleaseReadinessSpan = "tracker.release.readiness";
 
-    /// <summary>One publish asked for, from the lookup to the save; tagged with its outcome.</summary>
-    public const string ReleasePublishSpan = "tracker.release.publish";
-
     /// <summary>One dry run, from the gate's yes to the assembled preview; tagged with its provider and outcome.</summary>
     public const string ImportPreviewSpan = "tracker.import.preview";
 
@@ -119,10 +116,6 @@ internal static class TrackerTelemetry
     /// </summary>
     public static readonly Counter<long> BoardMoves = Module.Meter.CreateCounter<long>(
         "tcms.tracker.board.moves", "{move}", "Board card moves.");
-
-    /// <summary>Releases marked released. Publishing one already out writes nothing and is not counted.</summary>
-    public static readonly Counter<long> ReleasesPublished = Module.Meter.CreateCounter<long>(
-        "tcms.tracker.releases.published", "{release}", "Releases published.");
 
     /// <summary>
     /// Calls handed to an import source, by <c>provider</c> and <c>outcome</c> (<c>ok</c>, <c>refused</c>, <c>unavailable</c>);

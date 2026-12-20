@@ -175,33 +175,7 @@ public sealed class ReleaseReadinessTests : InProcessTest
 
         var listed = await releases.ListAsync();
 
-        Assert.That(listed.Select(release => release.Version), Is.EqualTo(new[] { "1.9", "1.10", "4.3.0-rc.1", "4.3.0" }));
-    }
-
-    [Test]
-    public async Task Should_NotRestampReleasedAt_When_PublishedTwice()
-    {
-        var release = await releases.ReleaseAsync("3.0");
-        var first = await releases.PublishAsync(release);
-        await Seed.BackdateReleasedAtAsync(company, release, Cancellation);
-
-        var second = await releases.PublishAsync(release);
-
-        Assert.Multiple(() =>
-        {
-            Assert.That(first.Status, Is.EqualTo(ReleaseStatus.RELEASED));
-            Assert.That(second.ReleasedAt, Is.EqualTo(first.ReleasedAt?.AddDays(-1)), "the stored stamp, not a new one");
-        });
-    }
-
-    [Test]
-    public async Task Should_AnswerDuplicate_When_TheVersionIsTaken()
-    {
-        await releases.ReleaseAsync("2.4");
-
-        var gate = await releases.CreateAsync("2.4");
-
-        TrackerAnswers.Arm<ReleaseOutcome.Duplicate, ReleaseOutcome>(gate);
+        Assert.That(listed.Select(release => release.Version), Is.EqualTo(new[] { "1.0.0", "1.9", "1.10", "4.3.0-rc.1", "4.3.0" }));
     }
 
     [Test]

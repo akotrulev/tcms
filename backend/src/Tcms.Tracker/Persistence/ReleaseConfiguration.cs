@@ -15,6 +15,10 @@ internal sealed class ReleaseConfiguration : IEntityTypeConfiguration<Release>
 
         builder.HasIndex(e => new { e.CompanyId, e.ProjectId, e.SortKey }, "ix_release_project");
 
+        builder.HasIndex(e => new { e.CompanyId, e.StackId }, "uq_release_open_per_stack")
+            .IsUnique()
+            .HasFilter("(status = 'OPEN'::text)");
+
         builder.Property(e => e.Id)
             .HasColumnName("id")
             .ValueGeneratedNever();
@@ -39,10 +43,7 @@ internal sealed class ReleaseConfiguration : IEntityTypeConfiguration<Release>
 
         builder.Property(e => e.Status)
             .HasColumnName("status")
-            .HasDefaultValueSql("'PLANNED'::text");
-
-        builder.Property(e => e.ReleasedAt)
-            .HasColumnName("released_at");
+            .HasDefaultValueSql("'OPEN'::text");
 
         builder.Property(e => e.CreatedAt)
             .HasColumnName("created_at")
@@ -61,5 +62,18 @@ internal sealed class ReleaseConfiguration : IEntityTypeConfiguration<Release>
         builder.Property(e => e.LockVersion)
             .HasColumnName("lock_version")
             .IsConcurrencyToken();
+
+        builder.Property(e => e.StackId)
+            .HasColumnName("stack_id");
+
+        builder.Property(e => e.CutAt)
+            .HasColumnName("cut_at");
+
+        builder.Property(e => e.ClosedAt)
+            .HasColumnName("closed_at");
+
+        builder.HasOne<Stack>().WithMany()
+            .HasForeignKey(d => d.StackId)
+            .HasConstraintName("release_stack_id_fkey");
     }
 }

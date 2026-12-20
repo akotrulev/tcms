@@ -25,7 +25,7 @@ public sealed class RunCompletedPayloadTests
             branch: null, buildNumber: null, commitSha: null, completedAt: null,
             configuration: new Configuration(new Dictionary<string, string>(), Guid.Empty, true, "Default"),
             counts: new ResultCounts(blocked: 1, failed: 3, notRun: 0, passed: 9, skipped: 2, total: 15),
-            createdBy: null, id: Run, key: "RUN-14", name: "Regression 4.3", planId: null, planKey: null, releaseVersion: "4.3",
+            createdBy: null, id: Run, key: "RUN-14", name: "Regression 4.3", planId: null, planKey: null, releaseStack: null, releaseVersion: "4.3",
             scopeRequest: null, source: TestRunSource.MANUAL, startedAt: null, status: TestRunStatus.COMPLETED);
 
     [Test]

@@ -20,25 +20,6 @@ public sealed class ReleaseClient(ApiClient api, string token)
         return ApiClient.Deserialize<List<ReleaseSummary>>(response);
     }
 
-    public Task<RestResponse> CreateRawAsync(Guid projectId, CaseBody body, CancellationToken cancellationToken)
-    {
-        ArgumentNullException.ThrowIfNull(body);
-        return api.ExecuteAsync(
-            Authorized(new RestRequest($"/api/v1/projects/{projectId:D}/releases", Method.Post).AddStringBody(body.ToJson(), ContentType.Json)),
-            cancellationToken);
-    }
-
-    public async Task<Release> CreateAsync(Guid projectId, CaseBody body, CancellationToken cancellationToken)
-    {
-        var response = await CreateRawAsync(projectId, body, cancellationToken);
-        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Created), $"POST /api/v1/projects/{projectId}/releases: {response.Content}");
-        return ApiClient.Deserialize<Release>(response);
-    }
-
-    /// <summary>Creates a release carrying only <paramref name="version"/>, which must be accepted; answers its id.</summary>
-    public async Task<Guid> CreateVersionAsync(Guid projectId, string version, CancellationToken cancellationToken) =>
-        (await CreateAsync(projectId, new CaseBody().With("version", version), cancellationToken)).Id;
-
     public Task<RestResponse> GetRawAsync(Guid releaseId, CancellationToken cancellationToken) =>
         api.ExecuteAsync(Authorized(new RestRequest($"/api/v1/releases/{releaseId:D}")), cancellationToken);
 
@@ -61,19 +42,6 @@ public sealed class ReleaseClient(ApiClient api, string token)
     {
         var response = await UpdateRawAsync(releaseId, body, cancellationToken);
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK), $"PATCH /api/v1/releases/{releaseId}: {response.Content}");
-        return ApiClient.Deserialize<Release>(response);
-    }
-
-    public Task<RestResponse> DeleteRawAsync(Guid releaseId, CancellationToken cancellationToken) =>
-        api.ExecuteAsync(Authorized(new RestRequest($"/api/v1/releases/{releaseId:D}", Method.Delete)), cancellationToken);
-
-    public Task<RestResponse> PublishRawAsync(Guid releaseId, CancellationToken cancellationToken) =>
-        api.ExecuteAsync(Authorized(new RestRequest($"/api/v1/releases/{releaseId:D}/publish", Method.Post)), cancellationToken);
-
-    public async Task<Release> PublishAsync(Guid releaseId, CancellationToken cancellationToken)
-    {
-        var response = await PublishRawAsync(releaseId, cancellationToken);
-        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK), $"POST /api/v1/releases/{releaseId}/publish: {response.Content}");
         return ApiClient.Deserialize<Release>(response);
     }
 

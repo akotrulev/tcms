@@ -7,22 +7,42 @@ namespace Tcms.IntegrationTests.Harness;
 /// </summary>
 public sealed partial class Seed
 {
-    /// <summary>A planned release created at <paramref name="createdAt"/>.</summary>
+    /// <summary>An open release, in a stack of its own, created at <paramref name="createdAt"/>.</summary>
     public async Task<Guid> DatedReleaseAsync(
-        Guid companyId, Guid projectId, string version, DateTimeOffset createdAt, CancellationToken cancellationToken)
+        Guid companyId, Guid projectId, string version, DateTimeOffset createdAt, CancellationToken cancellationToken) =>
+        await StackedReleaseAsync(companyId, projectId, version, null, createdAt, cancellationToken);
+
+    /// <summary>
+    /// An open release of <paramref name="version"/>, written past the API in a stack of its own named for it: no operation makes a
+    /// release without its stack's first one (plan 036), and a project already holds "Main" with <c>1.0.0</c>.
+    /// </summary>
+    public async Task<Guid> StackedReleaseAsync(
+        Guid companyId,
+        Guid projectId,
+        string version,
+        DateOnly? targetDate,
+        DateTimeOffset createdAt,
+        CancellationToken cancellationToken)
     {
+        var stackId = ids.NewId();
         var id = ids.NewId();
         await InCompanyAsync(
             companyId,
             """
-            INSERT INTO release (id, company_id, project_id, version, sort_key, status, created_at, updated_at)
-            VALUES (@id, @company, @project, @version, '00002.00004.00000.4', 'PLANNED', @at, @at)
+            INSERT INTO stack (id, company_id, project_id, name, "position", created_at, updated_at)
+            VALUES (@stack, @company, @project, @name, 1, @at, @at);
+            INSERT INTO release (id, company_id, project_id, stack_id, version, sort_key, status, target_date, created_at, updated_at)
+            VALUES (@id, @company, @project, @stack, @version, @sortKey, 'OPEN', CAST(@target AS date), @at, @at)
             """,
             cancellationToken,
             ("id", id),
+            ("stack", stackId),
             ("company", companyId),
             ("project", projectId),
+            ("name", $"Stack of {version}"),
             ("version", version),
+            ("sortKey", Tcms.Http.ReleaseSortKey.Of(version) ?? version),
+            ("target", (object?)targetDate ?? DBNull.Value),
             ("at", createdAt.ToUniversalTime()));
         return id;
     }

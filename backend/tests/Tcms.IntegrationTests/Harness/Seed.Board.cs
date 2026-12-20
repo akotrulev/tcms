@@ -127,12 +127,4 @@ public sealed partial class Seed
             ("kind", statusKind),
             ("pass", countsAsPass),
             ("at", executedAt.ToUniversalTime()));
-
-    /// <summary>Moves a published release's <c>released_at</c> a day back: the shared host's clock is frozen.</summary>
-    public Task BackdateReleasedAtAsync(Guid companyId, Guid releaseId, CancellationToken cancellationToken) =>
-        InCompanyAsync(
-            companyId,
-            "UPDATE release SET released_at = released_at - interval '1 day' WHERE id = @release",
-            cancellationToken,
-            ("release", releaseId));
 }

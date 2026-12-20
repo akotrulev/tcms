@@ -29,6 +29,8 @@ internal sealed class IssueConfiguration : IEntityTypeConfiguration<Issue>
 
         builder.HasIndex(e => new { e.CompanyId, e.ProjectId, e.ReleaseId }, "ix_issue_release");
 
+        builder.HasIndex(e => new { e.CompanyId, e.ProjectId, e.StackId }, "ix_issue_stack");
+
         builder.HasIndex(e => new { e.CompanyId, e.IssueKey }, "uq_issue_key").IsUnique();
 
         builder.Property(e => e.Id)
@@ -136,6 +138,12 @@ internal sealed class IssueConfiguration : IEntityTypeConfiguration<Issue>
         builder.Property(e => e.BlockedFromStatusId)
             .HasColumnName("blocked_from_status_id");
 
+        builder.Property(e => e.StackId)
+            .HasColumnName("stack_id");
+
+        builder.Property(e => e.ReleaseIncludedAt)
+            .HasColumnName("release_included_at");
+
         builder.HasOne<IssueStatus>().WithMany()
             .HasForeignKey(d => d.BlockedFromStatusId)
             .OnDelete(DeleteBehavior.SetNull)
@@ -150,6 +158,11 @@ internal sealed class IssueConfiguration : IEntityTypeConfiguration<Issue>
             .HasForeignKey(d => d.ReleaseId)
             .OnDelete(DeleteBehavior.SetNull)
             .HasConstraintName("issue_release_id_fkey");
+
+        builder.HasOne<Stack>().WithMany()
+            .HasForeignKey(d => d.StackId)
+            .OnDelete(DeleteBehavior.Restrict)
+            .HasConstraintName("issue_stack_id_fkey");
 
         builder.HasOne<IssueStatus>().WithMany()
             .HasForeignKey(d => d.StatusId)

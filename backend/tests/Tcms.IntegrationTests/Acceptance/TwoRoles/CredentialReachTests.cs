@@ -55,7 +55,6 @@ public sealed class CredentialReachTests : TwoRolesTest
     [Test, Category("AC11"), Category("TP-009"), Category("TC-ROLE-013")]
     public async Task Should_Answer403ForManagerWork_When_TheCallerIsAManagersAssistant()
     {
-        var release = await Content.ReleaseAsync();
         var issue = await Content.TimedIssueAsync(501);
         var sheets = Api.Timesheets(World.Milo.Session);
         var entry = await sheets.LogAsync(
@@ -72,7 +71,6 @@ public sealed class CredentialReachTests : TwoRolesTest
             World.Alpha, new BoardInput([column], "Bot board", SwimlaneBy.NONE), Cancellation);
         var add = await Api.RoleAssignments(bot).GrantRawAsync(
             new RoleAssignmentInput(projectId: World.Alpha, roleId: RoleIds.Member, teamId: null, userId: World.Nina.Id), Cancellation);
-        var publish = await Api.Releases(bot).PublishRawAsync(release, Cancellation);
         var audit = await Api.AuditEvents(bot).ProjectTrailRawAsync(World.Alpha, AuditTrailQuery.None, Cancellation);
         var approve = await Api.Timesheets(bot).DecideRawAsync(
             entry.PeriodId, new TimesheetDecisionInput(TimesheetDecisionInputDecision.APPROVE, null), Cancellation);
@@ -82,7 +80,6 @@ public sealed class CredentialReachTests : TwoRolesTest
             Assert.That(settings.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), settings.Content);
             Assert.That(board.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), board.Content);
             Assert.That(add.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), add.Content);
-            Assert.That(publish.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), publish.Content);
             Assert.That(audit.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), audit.Content);
             Assert.That(approve.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), approve.Content);
         });
@@ -220,7 +217,6 @@ public sealed class CredentialReachTests : TwoRolesTest
     [Test, Category("AC12"), Category("TP-033"), Category("TC-ROLE-049")]
     public async Task Should_Answer403ForEveryManagerAction_When_TheCallerIsACiCredential()
     {
-        var release = await Content.ReleaseAsync();
         var statuses = await TrackerRows.StatusesAsync(World.Company, World.Alpha, Cancellation);
         var column = BoardInputs.Column("Everything else", statuses, null, "New");
         var token = SecretMint.ApiToken();
@@ -234,7 +230,6 @@ public sealed class CredentialReachTests : TwoRolesTest
             World.Alpha, new BoardInput([column], "Pipeline board", SwimlaneBy.NONE), Cancellation);
         var add = await Api.RoleAssignments(ci).GrantRawAsync(
             new RoleAssignmentInput(projectId: World.Alpha, roleId: RoleIds.Member, teamId: null, userId: World.Nina.Id), Cancellation);
-        var publish = await Api.Releases(ci).PublishRawAsync(release, Cancellation);
         var audit = await Api.AuditEvents(ci).ProjectTrailRawAsync(World.Alpha, AuditTrailQuery.None, Cancellation);
 
         Assert.Multiple(() =>
@@ -242,7 +237,6 @@ public sealed class CredentialReachTests : TwoRolesTest
             Assert.That(settings.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), settings.Content);
             Assert.That(board.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), board.Content);
             Assert.That(add.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), add.Content);
-            Assert.That(publish.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), publish.Content);
             Assert.That(audit.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), audit.Content);
         });
     }

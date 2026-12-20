@@ -7,12 +7,14 @@ an issue in when its work is in. The release list is grouped by stack; Planned a
 Open, Cut and Closed; the roadmap, calendar, burn-up and readiness are re-based; the CLI and MCP do the
 same. Spec: `docs/specs/2026-12-20-stacks-and-open-releases-design.md` (system plan 024, F3).
 
-**Status:** C1 (the contract) is built and its gate is green (2026-12-20). Next: B1, once plan 035 (F2)
-has landed (D6). Built but unverified: nothing here has run against a server, and the C# models, the
-frontend and the `cli`/`mcp` packages do not compile against the new contract until B1, FE1/FE2 and
-T1. Every acceptance test is unwritten. The .NET cutover (plan 033) and plan 034 (F1) were already
-filed as implemented on the default branch on 2026-12-20, so `backend/` is the .NET solution and F1's
-keys exist.
+**Status:** C1 (the contract) and B1 (V19/V20, the scaffolded entities, the regenerated C# models, nine
+`501` stubs, release create/delete/publish removed) are built and their gates are green (2026-12-20).
+Next: TD1, then TD2, Q1, B2. Built but unverified: nothing here has run against a server; V19/V20 were
+applied only to Testcontainers databases; `Tcms.ContractTests` is red on purpose until B2–B4 (B1's As built
+says which four); the frontend and the `cli`/`mcp` packages do not compile against the new contract until
+FE1/FE2 and T1; every acceptance test is unwritten. The .NET cutover (plan 033) and plan 034 (F1) were
+already filed as implemented on the default branch on 2026-12-20, so `backend/` is the .NET solution and
+F1's keys exist.
 
 **Test design:** TD1 (test plan) and TD2 (test cases) cover AC1–AC25. UI journeys J1–J4 are proven by
 Vitest + RTL journey tests in FE1 and FE2 and walked by hand on the local stack in G1, not by a
@@ -196,6 +198,26 @@ is in `openapi.yaml`:
   operation was a full replacement of five required values).
 Cost: B3, B4, T1, FE1, FE2 read the names above; their blocks say so.
 
+**D14 — The new `release` CHECKs are `NOT VALID` in V19 and validated in V20 (2026-12-20).** Plan reading: V19 adds the CHECKs,
+V20 deletes and sets `NOT NULL`. Built: V19 as written would fail on any instance that still holds a `PLANNED` or `RELEASED` row
+(neither satisfies `status IN ('OPEN','CUT','CLOSED')` or the cut/closed pairings), so the three CHECKs are added `NOT VALID`
+(enforced on every new write from V19 on) and V20 runs `VALIDATE CONSTRAINT` after its delete. V20 also clears `issue_fact`'s
+`release_id` and `release_assigned_at`, which carry no FK and would otherwise point at deleted releases. Cost: V20 has two
+statements the plan did not list.
+
+**D15 — The stub count is in `Tcms.ContractTests/ContractRouteTableTests.cs`, not `ContractStubEndpointsTests` (2026-12-20).**
+Plan reading: "move the stub count in ContractStubEndpointsTests by the nine". That file tests the stub mechanism over a two-operation
+fixture and holds no count; the count of real stubs is `Should_AccountForEveryOperation_When_StubbedAndPortedAreCounted`, which B1
+moved from 0 to 9 (B2 → 2, B3 → 0). The plan's gate runs `Tcms.Server.UnitTests` only, so `Tcms.ContractTests` stays red for the
+other reasons listed in B1's As built until B4. Cost: none.
+
+**D16 — B1 edited readers and views other tasks own, and mapped `issue_fact` (2026-12-20).** Plan reading: B1 touches
+`ReleaseEndpoints.cs`, `ReleaseService.cs` and the scaffolded entities only. Built: the regenerated models changed the constructors of
+`Roadmap`, `ReadinessSummary`, `ReleaseTests`, `Issue`, `IssueSummary`, `ReleaseRef`, `RepositoryView` and `TestRun`, and the
+solution must build for the scaffold and the gate to run, so each reader got the smallest honest change (B1's As built lists them).
+`tools/scaffold.sh Tracker … issue_fact` makes `issue_fact` a mapped entity, which it was not. Cost: B2–B4 find stopgaps in the files
+their blocks name.
+
 ## Answered questions (2026-12-20)
 
 The interview's answers are in the spec's `## Decisions from the interview`; the calls the owner
@@ -301,6 +323,55 @@ in As built, and leave the rest for B2.
   compiles against the new row and is rewritten in B2 (until then it creates nothing: return an empty
   map and say so in As built).
 - **Not in B1:** stack behaviour (B2), issue rules (B3), readers (B4).
+
+**As built (2026-12-20):**
+- `backend/db/migrations/V19__stacks.sql` and `V20__release_rebuild.sql`. V19 also adds `ix_project_repository_stack` (every
+  FK indexed) and restates `tcms_seed_project_defaults` from V13 (V14–V18 do not touch it). The three new `release` CHECKs are
+  `NOT VALID` in V19 and validated in V20, and V20 clears `issue_fact.release_id`/`release_assigned_at` (a projection with no
+  FK does not follow `ON DELETE SET NULL`): D14. No GRANT: `ALTER DEFAULT PRIVILEGES` gives `tcms_app` its rights
+  (`deploy/postgres/initdb/10-tcms-roles.sql`).
+- Scaffolded (whole-module table lists, because a partial list drops the FKs to tables outside it; the Tracker, Project and
+  Execution lists are `grep ToTable` over each module's `*Configuration.cs`): new `Stack`, `IssueFact` (now a mapped entity,
+  still written only by raw SQL in `IssueFactProjection`) and their configurations; changed `Issue`, `Release`, `ProjectRepo`,
+  `TestRun`. `ReviewParticipation.cs` changed by one doc comment: the live column comment moved with V16.
+- `Release.Behaviour.cs`: `Create(id, companyId, projectId, stackId, version, …)` born `OPEN`, `Rename`, `Revise`; no `Publish`.
+  100% branches (2 of 2) over it.
+- `ContractModels.g.cs` regenerated. Nine operations answer `501` (`includeInRelease`, `excludeFromRelease` and the seven stack
+  ones). The stub count is asserted in `tests/Tcms.ContractTests/ContractRouteTableTests.cs` (now `Has.Count.EqualTo(9)`), not in
+  `ContractStubEndpointsTests`, which has no count: D15.
+- Removed: `CreateAsync`, `DeleteAsync`, `PublishAsync`, their endpoints, `ReleaseOutcome.Deleted`, `ReleasePublishSpan`, the
+  `ReleasesPublished` counter. `ImportReleasesAsync` compiles and returns an empty map: it creates nothing until B2.
+- Removed tests: `ReleaseEndpointTests` — `Should_Answer201AndListItNotTested_When_AReleaseIsCreated`,
+  `Should_Answer400Naming_TheVersion_And409_When_ItIsBlankOrTaken`, `Should_LetAMemberWriteAndNotCut_When_TheyAskForReleases`,
+  `Should_Answer200Then204_When_AReleaseIsPublishedAndDeleted` and the three anonymous-`401` rows for create, delete and publish;
+  `ReleaseReadinessTests` — `Should_NotRestampReleasedAt_When_PublishedTwice`, `Should_AnswerDuplicate_When_TheVersionIsTaken`
+  (they exercised the same removed operations; not named in the prompt); `ReleaseRowTests` — the two `Publish` tests;
+  `ReleaseRouteTests` — the create and delete route tests (publish's became update's); the manager/member/credential reach tests
+  lost their publish assertions (`Should_PublishAReleaseAndReadTheAuditTrail…` → `Should_ReadTheAuditTrail…`,
+  `Should_Answer403_When_AMemberPublishesAReleaseOrReadsTheAuditTrail` → `…AMemberReadsTheAuditTrail`). B2 owns their replacements.
+- To compile against the new contract, B1 made the minimum change in files other tasks own, each marked so that task rewrites it:
+  `ReleaseService` list/detail fill `stackName`, `targetingCount`, `includedCount` by a plain tally of the issues naming the
+  release (B4: the counted set); `RoadmapService`/`RoadmapLanes` draw a lane per active stack with each release at its date and
+  every epic unscheduled (B4); `ReadinessRules`/`ReadinessService` answer `resultsWithoutStack` 0 (B4); `IssueViews` fills
+  `stack`, `stackId`, `releaseState`, `ReleaseRef.status` (B3 keeps it); `ProjectRepoService` serves `stackId` (B2 writes it);
+  `RunService` serves `releaseStack` (B4 writes it).
+- Test harness: `Seed.StackedReleaseAsync` (a stack and an open release written past the API; every seeded project already holds
+  "Main" with `1.0.0`), `ReleaseFlow.ReleaseAsync` over it, `ReleaseClient` without create/delete/publish,
+  `Seed.BackdateReleasedAtAsync` deleted. `SchemaConventionTests`' policy count 110 → 111; the Tracker unit tests' mapped-table and
+  lock lists gained `stack` and `issue_fact`.
+- New tests: `Schema/StackReleaseSchemaTests.cs` (second `OPEN` refused with `uq_release_open_per_stack`, version unique per stack
+  in any case, cut/closed stamps, old statuses refused, name length and case, "Main" seeded once and not re-seeded after an
+  archive) and `Schema/ReleaseRebuildMigrationTests.cs` (V18 → latest over two companies: every old release gone, one Main stack and
+  open `1.0.0` per project, `stack_id` NOT NULL, no unvalidated CHECK).
+- **Gate green:** ContractGen run + `dotnet build Tcms.slnx` (0 warnings, 0 errors) + `dotnet format Tcms.slnx --verify-no-changes`
+  clean; `Tcms.ContractGen.Tests` 23; `Tcms.Server.UnitTests` ContractStub|ContractDocument 4; `Tcms.IntegrationTests`
+  `.Schema.|.Tenancy.` 180 passed. Also run, green: `Tcms.Tracker.UnitTests` 602, `Tcms.ArchitectureTests` 153,
+  `Tcms.Execution` 539, `Tcms.Project` 172, `Tcms.Work` 26, `Tcms.Reporting` 314, `Tcms.Provisioning` 98 unit tests.
+- **Red on purpose, owned by later tasks:** `Tcms.ContractTests` (4: the nine unmapped operations, `GET /issues` `releaseId`,
+  `listReleases` `stackId`/`status`, and `IngestionInput.releaseStack`, `IssueInput.release`/`releaseId` shape pairing) — B2–B4;
+  the integration tests outside the gate filter that read releases are built but unrun here, and several assert the old counted
+  set (B4). Built but unverified: V19/V20 applied only to Testcontainers databases, never to a database that held releases with
+  issues pointing at them.
 
 ### TD1 — the test plan
 
@@ -600,77 +671,9 @@ prompt may push or deploy.
 | G1 | `fe` | `fe-react` | FE2, T1, B4, TD2 | — | ~150k |
 | DOC1 | `docs` | `documenter` | G1 | — | ~110k |
 
-C1 has landed; its prompt is deleted. Every other prompt is live.
+C1 and B1 have landed; their prompts are deleted. Every other prompt is live.
 
 ---
-
-### B1 — V19, V20, scaffolded entities, contract models, 501 stubs, removed operations (be-dotnet, be)
-
-````
-Depends on: C1
-Agent: be-dotnet · Stack: be
-
-Plan docs/plans/036-stacks-and-open-releases.md, task B1. Lay the schema and the stubs for stacks and
-the three release states in the .NET backend.
-
-First: if backend/db/migrations/V18__attachment_project_backfill.sql does not exist, stop and end with
-`PLAN_QUEUE: BLOCKED plan 035 not landed` (D6).
-
-Deliverable: backend/db/migrations/V19__stacks.sql and V20__release_rebuild.sql apply on an empty
-database after V18, per the spec's "### Tables"; `stack` is RLS-forced and passes
-SchemaConventionTests; a new test in tests/Tcms.IntegrationTests/Schema/ proves
-uq_release_open_per_stack refuses a second OPEN release for one stack. Entities re-scaffolded;
-Release.Behaviour.cs has Status Open|Cut|Closed and no Publish. ContractModels.g.cs regenerated; the
-nine new operations answer 501 from the contract stub table; release create, delete and publish have
-no endpoint and no service method. The ERD (docs/specs/2026-07-30-tcms-erd.md) shows `stack` and the
-changed columns.
-
-Read, in order: plan §2, D6, D7, D9; spec "## Data model"; backend/db/migrations/V6__release.sql,
-V3__tracker_core.sql (issue_fact), V8__agent.sql (project_repository), V1__initial_schema.sql's RLS
-block and grants; backend/src/Tcms.Tracker/Persistence/Release*.cs; Releases/ReleaseService.cs,
-ReleaseEndpoints.cs; tests/Tcms.IntegrationTests/Schema/SchemaConventionTests.cs;
-tests/Tcms.Server.UnitTests/ContractStubEndpointsTests.cs.
-
-Steps:
-- V19: `stack` (spec table, uq_stack_name on lower(name), ix_stack_project, ENABLE + FORCE RLS, the
-  V1 policy text exactly, grants); release.stack_id (nullable, FK ON DELETE CASCADE), status CHECK
-  OPEN/CUT/CLOSED default OPEN, cut_at, closed_at and their two CHECKs, released_at and its CHECK
-  dropped, uq_release_version → uq_release_stack_version (company_id, stack_id, lower(version)),
-  uq_release_open_per_stack (company_id, stack_id) WHERE status = 'OPEN'; issue.stack_id (FK ON DELETE
-  RESTRICT) with ix_issue_stack, issue.release_included_at with its CHECK; issue_fact.stack_id,
-  issue_fact.release_included_at; project_repository.stack_id (ON DELETE SET NULL);
-  test_run.release_stack text. Comments carry the why. Restate tcms_seed_project_defaults (CREATE OR
-  REPLACE) from its latest definition in backend/db/migrations/ (V13 on 2026-12-20; check V16–V18),
-  adding a "Main" stack and its OPEN release 1.0.0.
-- V20: DELETE FROM release (comment cites system plan 024 D5), a "Main" stack and its open release
-  1.0.0 for every project, then SET NOT NULL on release.stack_id.
-- Scaffold, never hand-edit: tools/scaffold.sh Tracker stack release issue issue_fact;
-  tools/scaffold.sh Project project_repository; tools/scaffold.sh Execution test_run.
-- dotnet run --project tools/Tcms.ContractGen. Stubs: write no handler; move the stub count in
-  ContractStubEndpointsTests by the nine new operations, with a comment naming plan 036.
-- Remove CreateAsync, DeleteAsync, PublishAsync and their endpoints and the ReleasePublishSpan.
-  ImportReleasesAsync: compile against the new row, create nothing, return an empty map (B2 rewrites
-  it); say so in As built. In tests/Tcms.IntegrationTests/Tracker/ReleaseEndpointTests.cs delete the
-  methods for removed operations and name each in As built.
-- C1 (landed) also removed the `ReleaseInput` schema and added `Stack`, `StackRef`, `StackInput`,
-  `StackUpdate`, `StackOrder`, `RoadmapLane`, `IssueReleaseState`, `IssueReleaseIntent`; the contract
-  generator and `ContractStubEndpointsTests` take them as they are (D13).
-
-Gate (own tests): cd backend && dotnet run --project tools/Tcms.ContractGen && dotnet build Tcms.slnx
-&& dotnet format Tcms.slnx --verify-no-changes; dotnet test tests/Tcms.ContractGen.Tests;
-dotnet test tests/Tcms.Server.UnitTests --filter "FullyQualifiedName~ContractStub|FullyQualifiedName~ContractDocument";
-dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Schema.|FullyQualifiedName~.Tenancy.";
-then the ≥ 80% branch floor over Release.Behaviour.cs (plan §4). Do not run the unfiltered suite.
-
-Traps: one `dotnet test` per project (MSB1008). A repository interface without
-`[Transactional(readOnly)]`-equivalent scoping reads zero rows under RLS — follow the existing
-pattern of the module. Every index leads with company_id (SchemaConventionTests checks it).
-
-Not in B1: stack behaviour (B2), issue rules (B3), readers (B4).
-
-Read the plan's "## Close-out — every task" last.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### TD1 — the test plan (qa-test-planner, qa)
 
@@ -808,6 +811,16 @@ Traps: Q1's tests are read-only — a test you believe wrong stays red as a date
 AC5 test relies on the partial unique index; catch its violation and answer 409, never 500. Code
 checks permissions (project:settings, project:read, project:contribute), never role names.
 
+B1 (landed) left you: `ReleaseRow.Create(id, companyId, projectId, stackId, version, description, targetDate, userId,
+now)` (born OPEN; no Publish); `ReleaseService` with list, get and update only (its view and summary fill `stackName` and the
+two counts by a plain issue tally, and `TakenAsync` compares within the release's stack; `release_included_at` is read from
+`issue`); `ImportReleasesAsync` returning an empty map for you to rewrite; `Stack`/`StackConfiguration` scaffolded (lock_version
+is its concurrency token); `ProjectRepoService` already serves `stackId` (you add the write and the 422/404 checks);
+`Seed.StackedReleaseAsync` for tests that need a second stack. Nine operations answer 501 from the stub table, and
+`Tcms.ContractTests/ContractRouteTableTests` counts them (9 now; lower it to 2 when you land B2). B1 deleted the
+`ReleaseEndpointTests` and `ReleaseReadinessTests` methods that created, published or deleted a release (named in its As
+built); you write their replacements through the stack operations. A project already holds "Main" with `1.0.0` after seeding.
+
 Not in B2: issue rules (B3), readiness, burn-up, roadmap, results (B4).
 
 Read the plan's "## Close-out — every task" last.
@@ -854,6 +867,12 @@ dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Acceptance
 Q1's ReleaseReadersTests stay red until B4 — record which. Then the ≥ 80% floor over the files you
 changed.
 
+B1 (landed) already fills `stack`, `stackId`, `releaseState` and `ReleaseRef.status` in `IssueViews.cs` from the new
+`issue` columns (keep them; extend the `releaseId` filter and the write path), mapped `issue.stack_id` and
+`release_included_at`, and mapped `issue_fact` as an entity (`Persistence/IssueFact.cs`) while `IssueFactProjection` still
+writes it by raw SQL: add the two columns to that SQL. `Tcms.ContractTests/ContractRouteTableTests` counts the stubs (lower
+it from the number B2 left to 0 when include and exclude are mapped).
+
 Not in B3: readiness, burn-up, roadmap, results (B4).
 
 Read the plan's "## Close-out — every task" last.
@@ -898,6 +917,15 @@ and `targetingCount`.
 
 Traps: Tcms.Reporting may not reference Tcms.Tracker (tests/Tcms.ArchitectureTests): read issue_fact,
 never a tracker table. Results stay matched on text; compare the stack name case-insensitively.
+
+B1 (landed) left stopgaps for you to replace: `ReleaseService` counts `targetingCount`/`includedCount` by a plain tally of
+the issues naming the release (use the counted set); `RoadmapService`/`RoadmapLanes` draw a lane per active stack with each
+release at its date (`Release.cutAt`/`closedAt`/`targetDate` by status) and every epic unscheduled, so place epics under the
+releases their descendants target; `ReadinessRules.Tests` and `ReadinessService` answer `resultsWithoutStack` 0;
+`RunService` serves `releaseStack` and nothing writes it. `Tcms.ContractTests` is red until the ingestion and issue shapes
+are served: `IngestionInput.releaseStack` (you), `IssueInput.release` and `IssueInput.releaseId` (B3). `tests/Tcms.Tracker.UnitTests`
+`RoadmapLanesTests` was rewritten by B1 for the lane shape; the cut and closed dates of `RoadmapLanes.DateOf` have no test yet
+(no behaviour makes a cut release: add them when F8 or your fixture can).
 
 Not in B4: the screens.
 

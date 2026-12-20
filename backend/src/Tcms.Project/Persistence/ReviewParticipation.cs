@@ -21,7 +21,7 @@ public sealed partial class ReviewParticipation : ICompanyOwned
     public Guid UserId { get; private set; }
 
     /// <summary>
-    /// Separates a peer's advisory verdict from a binding approval. Only APPROVAL rows may transition review.state, and creating one requires the *:approve permission (plan §6b).
+    /// Separates a Test Engineer advisory review from a Test Lead binding approval. Only APPROVAL rows may transition review.state, and creating one requires the *:approve permission (plan §6b).
     /// </summary>
     public string Kind { get; private set; }
 

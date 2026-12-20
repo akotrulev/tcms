@@ -46,4 +46,9 @@ public sealed partial class ProjectRepo : ICompanyOwned
     public DateTime UpdatedAt { get; private set; }
 
     public Guid? UpdatedBy { get; private set; }
+
+    /// <summary>
+    /// The stack this repository builds, or NULL. Informational: it tells a developer or an assistant which stack&apos;s release a change in this repository belongs to.
+    /// </summary>
+    public Guid? StackId { get; private set; }
 }

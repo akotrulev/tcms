@@ -17,6 +17,7 @@ public sealed class ReleaseEndpointTests : ApiTest
 {
     private const string Unknown = "11111111-1111-4111-8111-111111111111";
 
+    private Guid company;
     private Guid project;
     private string manager = string.Empty;
     private string engineer = string.Empty;
@@ -25,7 +26,7 @@ public sealed class ReleaseEndpointTests : ApiTest
     [SetUp]
     public async Task SeedTheProject()
     {
-        var company = await Seed.TrackerCompanyAsync(Cancellation);
+        company = await Seed.TrackerCompanyAsync(Cancellation);
         project = await Seed.TrackerProjectAsync(company, "REL", "Release Endpoints Project", Cancellation);
         var managerId = await Seed.TrackerMemberAsync(company, "Paula Manager", RoleIds.Manager, [project], Cancellation);
         var engineerId = await Seed.TrackerMemberAsync(company, "Erin Engineer", RoleIds.Member, [project], Cancellation);
@@ -39,74 +40,13 @@ public sealed class ReleaseEndpointTests : ApiTest
 
     private static CaseBody Version(string version) => new CaseBody().With("version", version);
 
-    [Test]
-    public async Task Should_Answer201AndListItNotTested_When_AReleaseIsCreated()
-    {
-        var body = Version("2.4").With("description", "Checkout rebuild").With("targetDate", "2026-09-18");
-
-        var created = await Releases.CreateRawAsync(project, body, Cancellation);
-
-        Assert.That(created.StatusCode, Is.EqualTo(HttpStatusCode.Created), created.Content);
-        var release = ApiClient.Deserialize<Release>(created);
-        var listed = (await Releases.ListAsync(project, Cancellation))[0];
-        var read = await Releases.GetAsync(release.Id, Cancellation);
-        Assert.Multiple(() =>
-        {
-            Assert.That(ApiClient.Header(created, "Location"), Is.Not.Null);
-            Assert.That(release.Version, Is.EqualTo("2.4"));
-            Assert.That(release.Status, Is.EqualTo(ReleaseStatus.PLANNED));
-            Assert.That(release.ReleasedAt, Is.Null);
-            Assert.That(listed.Version, Is.EqualTo("2.4"));
-            Assert.That(listed.Readiness.Verdict, Is.EqualTo(ReleaseVerdict.NOT_TESTED));
-            Assert.That(listed.Readiness.HasRun, Is.False);
-            Assert.That(listed.Readiness.CasesFailed, Is.Null, "absent rather than zero");
-            Assert.That(read.Description, Is.EqualTo("Checkout rebuild"));
-        });
-    }
-
-    [Test]
-    public async Task Should_Answer400Naming_TheVersion_And409_When_ItIsBlankOrTaken()
-    {
-        var blank = await Releases.CreateRawAsync(project, Version("   "), Cancellation);
-        var first = await Releases.CreateRawAsync(project, Version("2.4"), Cancellation);
-
-        var again = await Releases.CreateRawAsync(project, Version("2.4"), Cancellation);
-
-        Assert.Multiple(() =>
-        {
-            Assert.That(blank.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest), blank.Content);
-            Assert.That(ApiClient.ErrorFields(blank), Does.Contain("version"));
-            Assert.That(first.StatusCode, Is.EqualTo(HttpStatusCode.Created), first.Content);
-            Assert.That(again.StatusCode, Is.EqualTo(HttpStatusCode.Conflict), again.Content);
-        });
-    }
-
-    [Test]
-    public async Task Should_LetAMemberWriteAndNotCut_When_TheyAskForReleases()
-    {
-        var release = await Releases.CreateVersionAsync(project, "2.4", Cancellation);
-        var theirs = Api.Releases(engineer);
-
-        var listed = await theirs.ListRawAsync(project, Cancellation);
-        var readiness = await theirs.ReadinessRawAsync(release, Cancellation);
-        var created = await theirs.CreateRawAsync(project, Version("9.9"), Cancellation);
-        var published = await theirs.PublishRawAsync(release, Cancellation);
-        var deleted = await theirs.DeleteRawAsync(release, Cancellation);
-
-        Assert.Multiple(() =>
-        {
-            Assert.That(listed.StatusCode, Is.EqualTo(HttpStatusCode.OK), listed.Content);
-            Assert.That(readiness.StatusCode, Is.EqualTo(HttpStatusCode.OK), readiness.Content);
-            Assert.That(created.StatusCode, Is.EqualTo(HttpStatusCode.Created), created.Content);
-            Assert.That(published.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), published.Content);
-            Assert.That(deleted.StatusCode, Is.EqualTo(HttpStatusCode.NoContent), deleted.Content);
-        });
-    }
+    private Task<Guid> ReleaseOfAsync(string version) =>
+        Seed.StackedReleaseAsync(company, project, version, null, DateTimeOffset.UnixEpoch.AddDays(20000), Cancellation);
 
     [Test]
     public async Task Should_Answer403NotFour04_When_AnAutomationCredentialReadsTheDeliveryPlan()
     {
-        var release = await Releases.CreateVersionAsync(project, "2.4", Cancellation);
+        var release = await ReleaseOfAsync("2.4");
         var theirs = Api.Releases(robot);
 
         var listed = await theirs.ListRawAsync(project, Cancellation);
@@ -124,8 +64,8 @@ public sealed class ReleaseEndpointTests : ApiTest
     [Test]
     public async Task Should_LeaveAbsentFieldsAloneAndReSort_When_AReleaseIsPatched()
     {
-        var release = await Releases.CreateVersionAsync(project, "1.9", Cancellation);
-        await Releases.CreateVersionAsync(project, "1.10", Cancellation);
+        var release = await ReleaseOfAsync("1.9");
+        await ReleaseOfAsync("1.10");
 
         var described = await Releases.UpdateAsync(release, new CaseBody().With("description", "Only this"), Cancellation);
         var renamed = await Releases.UpdateAsync(release, Version("1.11"), Cancellation);
@@ -136,36 +76,18 @@ public sealed class ReleaseEndpointTests : ApiTest
             Assert.That(described.Version, Is.EqualTo("1.9"));
             Assert.That(described.Description, Is.EqualTo("Only this"));
             Assert.That(renamed.Description, Is.EqualTo("Only this"), "absent means leave it");
-            Assert.That(listed.Select(summary => summary.Version), Is.EqualTo(new[] { "1.10", "1.11" }));
+            Assert.That(listed.Select(summary => summary.Version), Is.EqualTo(new[] { "1.0.0", "1.10", "1.11" }), "Main's seeded 1.0.0 and the two");
         });
     }
 
     [Test]
-    public async Task Should_Answer200Then204_When_AReleaseIsPublishedAndDeleted()
-    {
-        var release = await Releases.CreateVersionAsync(project, "2.4", Cancellation);
-
-        var published = await Releases.PublishAsync(release, Cancellation);
-        var deleted = await Releases.DeleteRawAsync(release, Cancellation);
-        var gone = await Releases.GetRawAsync(release, Cancellation);
-
-        Assert.Multiple(() =>
-        {
-            Assert.That(published.Status, Is.EqualTo(ReleaseStatus.RELEASED));
-            Assert.That(published.ReleasedAt, Is.Not.Null);
-            Assert.That(deleted.StatusCode, Is.EqualTo(HttpStatusCode.NoContent), deleted.Content);
-            Assert.That(gone.StatusCode, Is.EqualTo(HttpStatusCode.NotFound), gone.Content);
-        });
-    }
-
-    [Test]
-    public async Task Should_Answer200WithTwoEmptyArrays_When_TheRoadmapHasNothing()
+    public async Task Should_Answer200WithTheSeededLaneAndNoEpics_When_TheRoadmapHasNothing()
     {
         var roadmap = await Releases.RoadmapAsync(project, Cancellation);
 
         Assert.Multiple(() =>
         {
-            Assert.That(roadmap.Releases, Is.Empty);
+            Assert.That(roadmap.Lanes.Select(lane => lane.Stack.Name), Is.EqualTo(new[] { "Main" }));
             Assert.That(roadmap.Unscheduled, Is.Not.Null);
         });
     }
@@ -173,7 +95,7 @@ public sealed class ReleaseEndpointTests : ApiTest
     [Test]
     public async Task Should_BindReleaseIdAndRefuseItWithUnscheduled_When_TheBacklogIsFiltered()
     {
-        var release = (await Releases.CreateVersionAsync(project, "2.4", Cancellation)).ToString();
+        var release = (await ReleaseOfAsync("2.4")).ToString();
         var backlog = Api.Boards(manager);
 
         var filtered = await backlog.BacklogRawAsync(project, Cancellation, ("releaseId", release));
@@ -190,7 +112,7 @@ public sealed class ReleaseEndpointTests : ApiTest
     [Test]
     public async Task Should_AnswerAFieldError_When_AnIssueTargetsAReleaseThatIsNotTheProjects()
     {
-        var release = await Releases.CreateVersionAsync(project, "2.4", Cancellation);
+        var release = await ReleaseOfAsync("2.4");
         var type = (await Api.Workflows(manager).GetAsync(project, Cancellation)).Types[0].Id;
         var issues = Api.Issues(manager);
 
@@ -209,11 +131,8 @@ public sealed class ReleaseEndpointTests : ApiTest
     }
 
     [TestCase(Method.Get, "/api/v1/projects/" + Unknown + "/releases")]
-    [TestCase(Method.Post, "/api/v1/projects/" + Unknown + "/releases")]
     [TestCase(Method.Get, "/api/v1/releases/" + Unknown)]
     [TestCase(Method.Patch, "/api/v1/releases/" + Unknown)]
-    [TestCase(Method.Delete, "/api/v1/releases/" + Unknown)]
-    [TestCase(Method.Post, "/api/v1/releases/" + Unknown + "/publish")]
     [TestCase(Method.Get, "/api/v1/releases/" + Unknown + "/readiness")]
     [TestCase(Method.Get, "/api/v1/projects/" + Unknown + "/roadmap")]
     [TestCase(Method.Get, "/api/v1/issues/REL-1/test-cases")]

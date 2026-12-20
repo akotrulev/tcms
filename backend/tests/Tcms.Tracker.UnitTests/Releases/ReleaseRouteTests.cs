@@ -27,7 +27,7 @@ public sealed class ReleaseRouteTests
     };
 
     private static readonly ReleaseView Stored = new(
-        DateTimeOffset.UnixEpoch, null, First, Second, null, ReleaseStatus.PLANNED, null, DateTimeOffset.UnixEpoch, "2.4");
+        null, DateTimeOffset.UnixEpoch, null, null, First, 0, Second, Third, "Main", ReleaseStatus.OPEN, null, 0, DateTimeOffset.UnixEpoch, "2.4");
 
     private static TrackerGate<ReleaseOutcome> Allowed(ReleaseOutcome outcome) => new TrackerGate<ReleaseOutcome>.Allowed(outcome);
 
@@ -40,35 +40,21 @@ public sealed class ReleaseRouteTests
 
     private static JsonElement Json(string body) => JsonSerializer.Deserialize<JsonElement>(body);
 
-    private async Task<IResult> Published(TrackerGate<ReleaseOutcome> gate)
+    private async Task<IResult> Updated(TrackerGate<ReleaseOutcome> gate)
     {
-        releases.PublishAsync(Third, First, Arg.Any<CancellationToken>()).Returns(gate);
-        return await ReleaseEndpoints.PublishAsync(First, http, releases, CancellationToken.None);
-    }
-
-    [Test]
-    public async Task Should_Answer201WithTheReleasesLocation_When_OneIsCreated()
-    {
-        var input = new ReleaseInput(null, null, "2.4");
-        releases.CreateAsync(Third, Second, input, Arg.Any<CancellationToken>())
-            .Returns(Allowed(new ReleaseOutcome.Written(Stored)));
-
-        var answer = await ReleaseEndpoints.CreateAsync(
-            Second, new ReleaseBody(" 2.4 ", null, null), http, releases, CancellationToken.None);
-
-        Assert.That((answer as Created<ReleaseView>)?.Location, Is.EqualTo($"/api/v1/releases/{First}"));
+        releases.UpdateAsync(Third, First, Arg.Any<ReleaseUpdate>(), Arg.Any<PatchBody>(), Arg.Any<CancellationToken>()).Returns(gate);
+        return await ReleaseEndpoints.UpdateAsync(First, Json("{}"), http, releases, CancellationToken.None);
     }
 
     private static IEnumerable<TestCaseData> BodilessOutcomes()
     {
-        yield return new TestCaseData(new ReleaseOutcome.Deleted(), 204).SetArgDisplayNames("Deleted", "204");
         yield return new TestCaseData(new ReleaseOutcome.Stale(), 409).SetArgDisplayNames("Stale", "409");
     }
 
     [TestCaseSource(nameof(BodilessOutcomes))]
     public async Task Should_AnswerTheOutcomesStatus_When_TheWriteWasAllowed(object outcome, int status)
     {
-        var answer = await Published(Allowed((ReleaseOutcome)outcome));
+        var answer = await Updated(Allowed((ReleaseOutcome)outcome));
 
         Assert.That(StatusOf(answer), Is.EqualTo(status));
     }
@@ -76,7 +62,7 @@ public sealed class ReleaseRouteTests
     [Test]
     public async Task Should_NameTheTakenVersion_When_AnotherReleaseHasIt()
     {
-        var answer = await Published(Allowed(new ReleaseOutcome.Duplicate("2.4")));
+        var answer = await Updated(Allowed(new ReleaseOutcome.Duplicate("2.4")));
 
         Assert.That(DetailOf(answer), Does.Contain("already has a release called 2.4."));
     }
@@ -84,35 +70,25 @@ public sealed class ReleaseRouteTests
     [Test]
     public async Task Should_Answer400_When_TheVersionIsRefused()
     {
-        var answer = await Published(Allowed(new ReleaseOutcome.Invalid(FieldErrors.One("version", "no"))));
+        var answer = await Updated(Allowed(new ReleaseOutcome.Invalid(FieldErrors.One("version", "no"))));
 
         Assert.That(FieldsOf(answer), Is.EqualTo(new[] { "version" }));
     }
 
     [Test]
-    public async Task Should_NameThePublishSentence_When_PublishingIsDenied()
+    public async Task Should_NameTheManageSentence_When_UpdatingIsDenied()
     {
-        var answer = await Published(new TrackerGate<ReleaseOutcome>.Denied());
+        var answer = await Updated(new TrackerGate<ReleaseOutcome>.Denied());
 
-        Assert.That(DetailOf(answer), Is.EqualTo("You do not have permission to mark a release released."));
+        Assert.That(DetailOf(answer), Is.EqualTo(Manage));
     }
 
     [Test]
     public async Task Should_Answer404_When_TheReleaseIsUnreachable()
     {
-        var answer = await Published(new TrackerGate<ReleaseOutcome>.Unreachable());
+        var answer = await Updated(new TrackerGate<ReleaseOutcome>.Unreachable());
 
         Assert.That(StatusOf(answer), Is.EqualTo(404));
-    }
-
-    [Test]
-    public async Task Should_NameTheManageSentence_When_DeletingIsDenied()
-    {
-        releases.DeleteAsync(Third, First, Arg.Any<CancellationToken>()).Returns(new TrackerGate<ReleaseOutcome>.Denied());
-
-        var answer = await ReleaseEndpoints.DeleteAsync(First, http, releases, CancellationToken.None);
-
-        Assert.That(DetailOf(answer), Is.EqualTo(Manage));
     }
 
     [Test]

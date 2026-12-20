@@ -2,7 +2,7 @@
 # be-dotnet — orientation cache
 
 **Last verified:** 2026-12-20
-**Baseline commit:** `bedd3559` (merge of 029) + 030 B1, Q1–Q3, B2 (`37cc3e4a`), B3 (`fdc8c19a`), B4 (`1e0dcfc6`), B5 (`933b03a3`), B6 (`eeb8feec`), B7 (`f2330e0b`), B8 (`d7859b1c`) B9 (`85d4eca0`) and G1 (`f3a08ff4`; no code change), merged as `c6ae2ca9`, + 031 B1–Q3 (`bb04c626`), B2 (`6bc53613`), B3 (`e1efc752`), B4 (`7d4bf8fd`), B5 (`495945e1`), B6 (`246a0c5c`), B7 (`8dfbec6b`) and G1 (queue-committed after it; no `src/` change), merged as `b026a6d0`, + 032 B1–Q2 (`21d0123f`), B2 (`baeccd45`), B3 (`02bfcdd5`), B4 (`061ac20f`), B5 (`9f018410`), B6 (`1e27fb76`) and G1 (queue-committed after it; no `src/` or `tests/` change), + 033 Q1 (`c02569c3`) and B1 (`8f25c5a6`) and B2 (`50aa21a6`) and B3 and B4 (both queue-committed), + 033 O1 (`e92d449a`), C1 (`5863c6e0`) and C2 (queue-committed), + 033 P1, Q2, I1, S1, S2, I2, I3 (`4a9b5703`) and G1 (queue-committed after it), + 034 C1 (`0910397e`), S1 (`595164a4`) and B1 (queue-committed after it), + 034 TD1, TD2, Q1 (`0fbb0622`) and B2 (`06058464`) and B3 (`711117cc`) and B4 (queue-committed after it), + 035 C1 (`41c579f9`), I1 (`10fe48bd`) and B1 (queue-committed after it) and B2 (queue-committed after it) and B3 (queue-committed after it) and B4 (queue-committed after it). Plans 025–032 are filed under `docs/plans/implemented/`.
+**Baseline commit:** `bedd3559` (merge of 029) + 030 B1, Q1–Q3, B2 (`37cc3e4a`), B3 (`fdc8c19a`), B4 (`1e0dcfc6`), B5 (`933b03a3`), B6 (`eeb8feec`), B7 (`f2330e0b`), B8 (`d7859b1c`) B9 (`85d4eca0`) and G1 (`f3a08ff4`; no code change), merged as `c6ae2ca9`, + 031 B1–Q3 (`bb04c626`), B2 (`6bc53613`), B3 (`e1efc752`), B4 (`7d4bf8fd`), B5 (`495945e1`), B6 (`246a0c5c`), B7 (`8dfbec6b`) and G1 (queue-committed after it; no `src/` change), merged as `b026a6d0`, + 032 B1–Q2 (`21d0123f`), B2 (`baeccd45`), B3 (`02bfcdd5`), B4 (`061ac20f`), B5 (`9f018410`), B6 (`1e27fb76`) and G1 (queue-committed after it; no `src/` or `tests/` change), + 033 Q1 (`c02569c3`) and B1 (`8f25c5a6`) and B2 (`50aa21a6`) and B3 and B4 (both queue-committed), + 033 O1 (`e92d449a`), C1 (`5863c6e0`) and C2 (queue-committed), + 033 P1, Q2, I1, S1, S2, I2, I3 (`4a9b5703`) and G1 (queue-committed after it), + 034 C1 (`0910397e`), S1 (`595164a4`) and B1 (queue-committed after it), + 034 TD1, TD2, Q1 (`0fbb0622`) and B2 (`06058464`) and B3 (`711117cc`) and B4 (queue-committed after it), + 035 C1 (`41c579f9`), I1 (`10fe48bd`) and B1 (queue-committed after it) and B2 (queue-committed after it) and B3 (queue-committed after it) and B4 (queue-committed after it), + 036 C1 (`df84cf22`) and B1 (queue-committed after it). Plans 025–032 are filed under `docs/plans/implemented/`.
 **Fingerprints (sha256, first 12):** `backend/global.json` d0f5d4db736c ·
 `backend/Directory.Build.props` dcd495929003 · `backend/Directory.Packages.props` 70bbcec95f01
 
@@ -682,6 +682,29 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   `packages` typecheck at `writes.test.ts` (T1). Repository, Execution and Documentation tests still assert `Does.Not.Contain` on
   retired keys, which can no longer fail.
 
+## Stacks and three release states (036; after B1)
+- **Schema**: `V19__stacks.sql` (table `stack`, `release.stack_id`/`cut_at`/`closed_at`, `OPEN|CUT|CLOSED`, `issue.stack_id`/
+  `release_included_at`, `issue_fact` twins, `project_repository.stack_id`, `test_run.release_stack`, `tcms_seed_project_defaults`
+  restated from V13 with "Main" + open `1.0.0`) and `V20__release_rebuild.sql` (delete releases per company, a Main stack and
+  release per project, VALIDATE the three CHECKs V19 left NOT VALID, `stack_id` NOT NULL). 20 migrations now. A project with a
+  stack row of any kind is never re-seeded.
+- **Scaffolding needs the WHOLE module's tables in one run** (`tools/scaffold.sh` drops FKs to tables outside the selection, and
+  it builds the whole solution first, so a column removed from a scaffolded entity must be unreferenced before it can run). Tracker,
+  Project and Execution table lists are in the 036 B1 As built.
+- **Entities**: `Tracker/Persistence/Stack.cs` (lock_version token), `IssueFact.cs` (now mapped, `ICompanyOwned`, written only by
+  raw SQL in `Facts/IssueFactProjection.cs`), `Release.Behaviour.cs` = `Create(id, company, project, stackId, version, …)`,
+  `Rename`, `Revise`; no `Publish`. `ReleaseStatus` is `OPEN|CUT|CLOSED`.
+- **Removed**: create, delete and publish of a release (service, endpoints, `ReleasePublishSpan`, `ReleasesPublished`).
+  `ReleaseService.ImportReleasesAsync` returns an empty map until B2. `ReleaseService` list/detail tally targeting/in per
+  release by a plain issue count (B4 replaces it with the counted set); the roadmap is lanes by active stack with every epic
+  unscheduled (B4); `resultsWithoutStack` is 0 (B4); `IssueViews` fills `stack`, `stackId`, `releaseState` and `ReleaseRef.Status`.
+- **Stubs**: nine (`listStacks`, `createStack`, `reorderStacks`, `updateStack`, `deleteStack`, `archiveStack`, `unarchiveStack`,
+  `includeInRelease`, `excludeFromRelease`); the count lives in `Tcms.ContractTests/ContractRouteTableTests` (not
+  `ContractStubEndpointsTests`, which has no count). `Tcms.ContractTests` is red on purpose until B2–B4 (unmapped stacks,
+  `IssueInput.release`/`stackId`, `IngestionInput.releaseStack`, `listIssues releaseId`, `listReleases stackId|status`).
+- **Test seams**: `Seed.StackedReleaseAsync(company, project, version, targetDate?, createdAt)` writes a stack + open release past
+  the API (every seeded project already holds Main/1.0.0); `ReleaseFlow.ReleaseAsync` uses it; there is no HTTP create.
+
 ## Known unknowns
 - Counts "on Java", `BothBackends` and `DotnetOnly` below record gates run before 033 I1 and Q2; there is one target now.
 - `ModuleStructureTests`' undeclared-module example is `Tcms.Unlisted` (032 D27): a module of that name would redden it.
@@ -817,6 +840,7 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   `host.Time` a minute at a time and waiting on a real `PeriodicTimer`; `OutboxFlow.CoalesceAsync` records the event.
 
 ## Session log
+- 2026-12-20 · BUILD (036 B1) · V19/V20, stack + issue_fact entities scaffolded, create/delete/publish of releases removed, 9 stubs; 180 Schema+Tenancy integration, 602 tracker unit; 100% branches over Release.Behaviour.cs.
 - 2026-12-20 · BUILD (035 B4) · comment edit and delete, one-time upload links, the one anonymous write; 604 tracker, 292 auth unit, 47 contract, 623 gate integration; 87.2% branches; D34–D38.
 - 2026-12-20 · BUILD (035 B3) · drafts, claim, issue files, safe serving, removal, issue delete, draft sweeper; 565 tracker unit, 374 gate integration; 86.2% branches; D32–D33.
 - 2026-12-20 · BUILD (035 B2) · staged streaming uploads, disk floor 507, two storage reads; 1132 gate integration; 93.2% branches.

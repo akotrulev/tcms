@@ -197,6 +197,7 @@ internal sealed class ProjectRepoService(
             name: row.Name,
             position: row.Position,
             primary: row.Position == lowestPosition,
+            stackId: row.StackId,
             subdirectory: row.Subdirectory,
             url: row.Url);
 

@@ -10,18 +10,21 @@ public sealed class ReleaseRowTests
     private static readonly DateTimeOffset Filed = new(2026, 7, 1, 9, 0, 0, TimeSpan.Zero);
     private static readonly DateTimeOffset Later = new(2026, 7, 2, 9, 0, 0, TimeSpan.Zero);
 
-    private static ReleaseRow Planned(string version = "1.9") =>
-        ReleaseRow.Create(First, Second, Third, version, null, null, First, Filed);
+    private static readonly Guid Backend = new("a2000000-0000-4000-8000-000000000001");
+
+    private static ReleaseRow Opened(string version = "1.9") =>
+        ReleaseRow.Create(First, Second, Third, Backend, version, null, null, First, Filed);
 
     [Test]
     public void Should_DeriveItsSortKeyFromTheVersion_When_Created()
     {
-        var release = Planned();
+        var release = Opened();
 
         Assert.Multiple(() =>
         {
             Assert.That(release.SortKey, Is.EqualTo(ReleaseSortKey.Of("1.9")));
-            Assert.That(release.Status, Is.EqualTo("PLANNED"));
+            Assert.That(release.Status, Is.EqualTo("OPEN"));
+            Assert.That(release.StackId, Is.EqualTo(Backend));
             Assert.That(release.LockVersion, Is.Zero);
         });
     }
@@ -29,7 +32,7 @@ public sealed class ReleaseRowTests
     [Test]
     public void Should_ReDeriveTheSortKey_When_Renamed()
     {
-        var release = Planned();
+        var release = Opened();
 
         release.Rename("1.10");
 
@@ -43,7 +46,7 @@ public sealed class ReleaseRowTests
     [Test]
     public void Should_RefuseABlankName_When_Renamed()
     {
-        var release = Planned();
+        var release = Opened();
 
         Assert.Throws<ArgumentException>(() => release.Rename("  "));
     }
@@ -51,7 +54,7 @@ public sealed class ReleaseRowTests
     [Test]
     public void Should_MoveTheVersionOnceAndStampTheEditor_When_Revised()
     {
-        var release = Planned();
+        var release = Opened();
 
         release.Revise("Checkout", new DateOnly(2026, 9, 18), Second, Later);
 
@@ -61,39 +64,6 @@ public sealed class ReleaseRowTests
             Assert.That(release.UpdatedBy, Is.EqualTo(Second));
             Assert.That(release.UpdatedAt, Is.EqualTo(Later.UtcDateTime));
             Assert.That(release.CreatedAt, Is.EqualTo(Filed.UtcDateTime));
-        });
-    }
-
-    [Test]
-    public void Should_StampTheShipment_When_APlannedReleaseIsPublished()
-    {
-        var release = Planned();
-
-        var published = release.Publish(Second, Later);
-
-        Assert.Multiple(() =>
-        {
-            Assert.That(published, Is.True);
-            Assert.That(release.Status, Is.EqualTo("RELEASED"));
-            Assert.That(release.ReleasedAt, Is.EqualTo(Later.UtcDateTime));
-            Assert.That(release.LockVersion, Is.EqualTo(1));
-        });
-    }
-
-    [Test]
-    public void Should_WriteNothing_When_AReleasedOneIsPublishedAgain()
-    {
-        var release = Planned();
-        release.Publish(First, Filed);
-
-        var again = release.Publish(Second, Later);
-
-        Assert.Multiple(() =>
-        {
-            Assert.That(again, Is.False);
-            Assert.That(release.ReleasedAt, Is.EqualTo(Filed.UtcDateTime));
-            Assert.That(release.UpdatedBy, Is.EqualTo(First));
-            Assert.That(release.LockVersion, Is.EqualTo(1));
         });
     }
 }

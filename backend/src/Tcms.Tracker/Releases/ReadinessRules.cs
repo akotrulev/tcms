@@ -68,7 +68,7 @@ internal static class ReadinessRules
         {
             return new ReleaseTests(
                 blocked: null, executedBy: null, failed: null, hasRun: false, latestExecutedAt: null, latestRunId: null,
-                latestRunName: null, linkedCases: linkedCases, passed: null, untested: null, withResult: null);
+                latestRunName: null, linkedCases: linkedCases, passed: null, resultsWithoutStack: 0, untested: null, withResult: null);
         }
 
         var tally = TallyOf(results);
@@ -82,6 +82,7 @@ internal static class ReadinessRules
             latestRunName: run?.Name,
             linkedCases: linkedCases,
             passed: tally.Passed,
+            resultsWithoutStack: 0,
             untested: linkedCases - results.Count,
             withResult: results.Count);
     }

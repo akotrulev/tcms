@@ -1,12 +1,11 @@
-using System.Diagnostics;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using Tcms.Http;
 using Tcms.Http.Contract;
-using Tcms.Http.Telemetry;
-using Tcms.Tenancy;
 using Tcms.Tenancy.Persistence;
 using Tcms.Tracker.Imports;
+using IssueRow = Tcms.Tracker.Persistence.Issue;
+using StackRow = Tcms.Tracker.Persistence.Stack;
 using ReleaseRow = Tcms.Tracker.Persistence.Release;
 using ReleaseView = Tcms.Http.Contract.Release;
 
@@ -14,21 +13,17 @@ namespace Tcms.Tracker.Releases;
 
 /// <summary>
 /// The Java <c>ReleaseService</c>. Reads and edits cost <c>project:contribute</c>, and reads not visibility alone: an automation
-/// credential sees the project and must not see its delivery plan. Cutting (publishing) a release is <c>release:cut</c>.
+/// credential sees the project and must not see its delivery plan. A release is made with its stack and left by cutting it, so
+/// this service neither creates, deletes nor publishes one (plan 036 D9).
 /// </summary>
 internal sealed class ReleaseService(
     TcmsDbContext db,
     ProjectScope scope,
     ReadinessService readiness,
-    ICompanyContext companyContext,
-    IIdGenerator ids,
     TimeProvider time) : IReleaseService
 {
     private const string Contribute = "project:contribute";
-    private const string Cut = "release:cut";
-    private const string VersionIndex = "uq_release_version";
-
-    private Guid CompanyId => companyContext.CompanyId ?? throw new CompanyContextMissingException();
+    private const string VersionIndex = "uq_release_stack_version";
 
     public Task<TrackerGate<IReadOnlyList<ReleaseSummary>>> ListAsync(
         Guid userId, Guid projectId, CancellationToken cancellationToken) =>
@@ -38,143 +33,55 @@ internal sealed class ReleaseService(
     public async Task<TrackerGate<ReleaseView>> GetAsync(Guid userId, Guid releaseId, CancellationToken cancellationToken) =>
         await db.ReleaseByIdAsync(releaseId, cancellationToken) is { } release
             ? await scope.GatedAsync(
-                userId, release.ProjectId, Contribute, _ => Task.FromResult(ViewOf(release)), cancellationToken)
+                userId, release.ProjectId, Contribute, _ => ViewOfAsync(release, cancellationToken), cancellationToken)
             : new TrackerGate<ReleaseView>.Unreachable();
 
-    public Task<TrackerGate<ReleaseOutcome>> CreateAsync(
-        Guid userId, Guid projectId, ReleaseInput input, CancellationToken cancellationToken) =>
-        scope.GatedAsync(
-            userId, projectId, Contribute, project => ApplyCreateAsync(userId, project.Id, input, cancellationToken), cancellationToken);
-
-    public Task<TrackerGate<ReleaseOutcome>> UpdateAsync(
+    public async Task<TrackerGate<ReleaseOutcome>> UpdateAsync(
         Guid userId, Guid releaseId, ReleaseUpdate request, PatchBody patch, CancellationToken cancellationToken) =>
-        OnReleaseAsync(
-            userId, releaseId, Contribute, release => ApplyUpdateAsync(userId, release, request, patch, cancellationToken),
-            cancellationToken);
-
-    /// <summary>The issues pointing at it lose their target (<c>ON DELETE SET NULL</c>): a release is a plan and owns no work.</summary>
-    public Task<TrackerGate<ReleaseOutcome>> DeleteAsync(Guid userId, Guid releaseId, CancellationToken cancellationToken) =>
-        OnReleaseAsync(
-            userId, releaseId, Contribute, release => ApplyDeleteAsync(release, cancellationToken), cancellationToken);
-
-    public async Task<TrackerGate<ReleaseOutcome>> PublishAsync(
-        Guid userId, Guid releaseId, CancellationToken cancellationToken)
-    {
-        using var activity = TrackerTelemetry.Source.StartActivity(TrackerTelemetry.ReleasePublishSpan);
-        activity?.SetTag(TelemetryAttributes.CompanyId, CompanyId);
-        activity?.SetTag(TelemetryAttributes.UserId, userId);
-        try
-        {
-            var gate = await OnReleaseAsync(
-                userId, releaseId, Cut, release => ApplyPublishAsync(userId, release, activity, cancellationToken),
-                cancellationToken);
-            if (gate is TrackerGate<ReleaseOutcome>.Allowed allowed)
-            {
-                activity?.SetTag(TelemetryAttributes.Outcome, allowed.Value.GetType().Name.ToLowerInvariant());
-            }
-
-            return gate;
-        }
-        catch (Exception failure)
-        {
-            activity.Failed(failure);
-            throw;
-        }
-    }
-
-    /// <summary>
-    /// The importer's write, un-gated: a role may import without managing releases, so the import's own gate is the one that
-    /// counts. A version the project already has is reused, without regard to case, and is never renamed or republished. A
-    /// new one is added to the caller's unit of work, which saves it, and published when the source says it shipped.
-    /// </summary>
-    /// <returns>The release of each source version, by the source's own name for it without regard to case.</returns>
-    public async Task<IReadOnlyDictionary<string, Guid>> ImportReleasesAsync(
-        Guid projectId, IReadOnlyList<SourceVersion> versions, Guid actorId, CancellationToken cancellationToken)
-    {
-        var held = (await db.ReleasesOfAsync(projectId, cancellationToken))
-            .ToDictionary(release => release.Version, release => release.Id, StringComparer.OrdinalIgnoreCase);
-        var bySourceName = new Dictionary<string, Guid>(StringComparer.OrdinalIgnoreCase);
-        foreach (var version in versions)
-        {
-            var stored = ReleaseRules.ImportedVersion(version.Name);
-            if (!held.TryGetValue(stored, out var releaseId))
-            {
-                releaseId = AddImported(projectId, stored, version.Released, actorId);
-                held.Add(stored, releaseId);
-            }
-
-            bySourceName[ReleaseRules.VersionOf(version.Name)] = releaseId;
-        }
-
-        return bySourceName;
-    }
-
-    private Guid AddImported(Guid projectId, string version, bool released, Guid actorId)
-    {
-        var now = time.GetUtcNow();
-        var release = ReleaseRow.Create(ids.NewId(), CompanyId, projectId, version, null, null, actorId, now);
-        if (released)
-        {
-            release.Publish(actorId, now);
-        }
-
-        db.Add(release);
-        return release.Id;
-    }
-
-    /// <summary>
-    /// The release first, then the gate on the project that owns it: an id that names no release cannot be told 403 without
-    /// inventing which project it failed on.
-    /// </summary>
-    private async Task<TrackerGate<ReleaseOutcome>> OnReleaseAsync(
-        Guid userId,
-        Guid releaseId,
-        string permission,
-        Func<ReleaseRow, Task<ReleaseOutcome>> write,
-        CancellationToken cancellationToken) =>
         await db.ReleaseByIdAsync(releaseId, cancellationToken) is { } release
-            ? await scope.GatedAsync(userId, release.ProjectId, permission, _ => write(release), cancellationToken)
+            ? await scope.GatedAsync(
+                userId,
+                release.ProjectId,
+                Contribute,
+                _ => ApplyUpdateAsync(userId, release, request, patch, cancellationToken),
+                cancellationToken)
             : new TrackerGate<ReleaseOutcome>.Unreachable();
+
+    /// <summary>
+    /// The importer's write, un-gated. Creates nothing until plan 036 B2 rewrites it: a release is a stack's now, and an imported
+    /// version becomes a closed release of the archived "Imported" stack, which needs the stack service.
+    /// </summary>
+    /// <returns>The release of each source version, by the source's own name for it: none yet.</returns>
+    public Task<IReadOnlyDictionary<string, Guid>> ImportReleasesAsync(
+        Guid projectId, IReadOnlyList<SourceVersion> versions, Guid actorId, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyDictionary<string, Guid>>(new Dictionary<string, Guid>());
 
     /// <summary>Each row carries its readiness, so the list draws without a second request per release.</summary>
     private async Task<IReadOnlyList<ReleaseSummary>> SummariesAsync(Guid projectId, CancellationToken cancellationToken)
     {
+        var releases = await db.ReleasesOfAsync(projectId, cancellationToken);
+        var figures = await FiguresAsync(releases, cancellationToken);
         var summaries = new List<ReleaseSummary>();
-        foreach (var release in await db.ReleasesOfAsync(projectId, cancellationToken))
+        foreach (var release in releases)
         {
+            var (stackName, targeting, included) = figures(release);
             summaries.Add(new ReleaseSummary(
+                closedAt: Instant.Of(release.ClosedAt),
                 createdAt: Instant.Of(release.CreatedAt),
+                cutAt: Instant.Of(release.CutAt),
                 description: release.Description,
                 id: release.Id,
+                includedCount: included,
                 readiness: await readiness.SummaryOfAsync(release, cancellationToken),
-                releasedAt: Instant.Of(release.ReleasedAt),
+                stackId: release.StackId,
+                stackName: stackName,
                 status: Enum.Parse<ReleaseStatus>(release.Status),
                 targetDate: Instant.Day(release.TargetDate),
+                targetingCount: targeting,
                 version: release.Version));
         }
 
         return summaries;
-    }
-
-    private async Task<ReleaseOutcome> ApplyCreateAsync(
-        Guid userId, Guid projectId, ReleaseInput input, CancellationToken cancellationToken)
-    {
-        var version = ReleaseRules.VersionOf(input.Version);
-        if (ReleaseRules.Refusal(version) is { } refused)
-        {
-            return refused;
-        }
-
-        if (await TakenAsync(projectId, version, null, cancellationToken))
-        {
-            return new ReleaseOutcome.Duplicate(version);
-        }
-
-        var release = ReleaseRow.Create(
-            ids.NewId(), CompanyId, projectId, version, ReleaseRules.BlankToNull(input.Description),
-            ReleaseRules.DayOf(input.TargetDate), userId, time.GetUtcNow());
-        db.Add(release);
-        return await SavedAsync(release, cancellationToken);
     }
 
     /// <summary>A field not sent stays; one sent as <c>null</c> clears, except the version, which cannot be.</summary>
@@ -189,7 +96,7 @@ internal sealed class ReleaseService(
                 return refused;
             }
 
-            if (await TakenAsync(release.ProjectId, version, release.Id, cancellationToken))
+            if (await TakenAsync(release, version, cancellationToken))
             {
                 return new ReleaseOutcome.Duplicate(version);
             }
@@ -203,39 +110,6 @@ internal sealed class ReleaseService(
             userId,
             time.GetUtcNow());
         return await SavedAsync(release, cancellationToken);
-    }
-
-    private async Task<ReleaseOutcome> ApplyDeleteAsync(ReleaseRow release, CancellationToken cancellationToken)
-    {
-        db.Remove(release);
-        try
-        {
-            await db.SaveChangesAsync(cancellationToken);
-        }
-        catch (DbUpdateConcurrencyException)
-        {
-            return new ReleaseOutcome.Stale();
-        }
-
-        return new ReleaseOutcome.Deleted();
-    }
-
-    private async Task<ReleaseOutcome> ApplyPublishAsync(
-        Guid userId, ReleaseRow release, Activity? activity, CancellationToken cancellationToken)
-    {
-        activity?.SetTag(TelemetryAttributes.ProjectId, release.ProjectId);
-        if (!release.Publish(userId, time.GetUtcNow()))
-        {
-            return new ReleaseOutcome.Written(ViewOf(release));
-        }
-
-        var saved = await SavedAsync(release, cancellationToken);
-        if (saved is ReleaseOutcome.Written)
-        {
-            TrackerTelemetry.ReleasesPublished.Add(1);
-        }
-
-        return saved;
     }
 
     /// <summary>A lost <c>lock_version</c> race is <c>Stale</c>; a version another writer took first is <c>Duplicate</c>.</summary>
@@ -254,23 +128,58 @@ internal sealed class ReleaseService(
             return new ReleaseOutcome.Duplicate(release.Version);
         }
 
-        return new ReleaseOutcome.Written(ViewOf(release));
+        return new ReleaseOutcome.Written(await ViewOfAsync(release, cancellationToken));
     }
 
-    private async Task<bool> TakenAsync(Guid projectId, string version, Guid? excluding, CancellationToken cancellationToken) =>
+    private async Task<bool> TakenAsync(ReleaseRow release, string version, CancellationToken cancellationToken) =>
         ReleaseRules.Taken(
-            (await db.ReleasesOfAsync(projectId, cancellationToken)).Select(release => (release.Id, release.Version)),
+            (await db.ReleasesOfAsync(release.ProjectId, cancellationToken))
+                .Where(other => other.StackId == release.StackId)
+                .Select(other => (other.Id, other.Version)),
             version,
-            excluding);
+            release.Id);
 
-    private static ReleaseView ViewOf(ReleaseRow release) => new(
-        createdAt: Instant.Of(release.CreatedAt),
-        description: release.Description,
-        id: release.Id,
-        projectId: release.ProjectId,
-        releasedAt: Instant.Of(release.ReleasedAt),
-        status: Enum.Parse<ReleaseStatus>(release.Status),
-        targetDate: Instant.Day(release.TargetDate),
-        updatedAt: Instant.Of(release.UpdatedAt),
-        version: release.Version);
+    private async Task<ReleaseView> ViewOfAsync(ReleaseRow release, CancellationToken cancellationToken)
+    {
+        var (stackName, targeting, included) = (await FiguresAsync([release], cancellationToken))(release);
+        return new ReleaseView(
+            closedAt: Instant.Of(release.ClosedAt),
+            createdAt: Instant.Of(release.CreatedAt),
+            cutAt: Instant.Of(release.CutAt),
+            description: release.Description,
+            id: release.Id,
+            includedCount: included,
+            projectId: release.ProjectId,
+            stackId: release.StackId,
+            stackName: stackName,
+            status: Enum.Parse<ReleaseStatus>(release.Status),
+            targetDate: Instant.Day(release.TargetDate),
+            targetingCount: targeting,
+            updatedAt: Instant.Of(release.UpdatedAt),
+            version: release.Version);
+    }
+
+    /// <summary>
+    /// What a release's row does not hold: its stack's name, and how many live issues target it and are in it. A plain tally of the
+    /// issues naming the release; the counted set of readiness and burn-up (no epics, no child beside its parent) is B4's.
+    /// </summary>
+    private async Task<Func<ReleaseRow, (string StackName, int Targeting, int Included)>> FiguresAsync(
+        IReadOnlyCollection<ReleaseRow> releases, CancellationToken cancellationToken)
+    {
+        Guid[] stackIds = [.. releases.Select(release => release.StackId).Distinct()];
+        Guid?[] releaseIds = [.. releases.Select(release => (Guid?)release.Id)];
+        var names = await db.Set<StackRow>().AsNoTracking()
+            .Where(stack => stackIds.Contains(stack.Id))
+            .ToDictionaryAsync(stack => stack.Id, stack => stack.Name, cancellationToken);
+        var tallies = (await db.Set<IssueRow>().AsNoTracking()
+                .Where(issue => issue.DeletedAt == null && releaseIds.Contains(issue.ReleaseId))
+                .GroupBy(issue => new { ReleaseId = issue.ReleaseId.GetValueOrDefault(), Included = issue.ReleaseIncludedAt != null })
+                .Select(group => new { group.Key.ReleaseId, group.Key.Included, Count = group.Count() })
+                .ToListAsync(cancellationToken))
+            .ToDictionary(tally => (tally.ReleaseId, tally.Included), tally => tally.Count);
+        return release => (
+            names.GetValueOrDefault(release.StackId, string.Empty),
+            tallies.GetValueOrDefault((release.Id, false)),
+            tallies.GetValueOrDefault((release.Id, true)));
+    }
 }

@@ -61,6 +61,7 @@ internal sealed class ReadinessService(
             casesPassed: core.Tests.Passed,
             hasRun: core.Tests.HasRun,
             linkedCases: core.Tests.LinkedCases,
+            resultsWithoutStack: core.Tests.ResultsWithoutStack,
             storiesDone: core.Stories.Done,
             storiesTotal: core.Stories.Total,
             verdict: core.Verdict);
@@ -96,7 +97,7 @@ internal sealed class ReadinessService(
         var core = await CoreOfAsync(release, cancellationToken);
         return new ReleaseReadiness(
             blockers: ReadinessRules.Blockers(core.Rows, core.CasesByIssue, core.Cases, core.Results, core.Tests.HasRun),
-            epics: await EpicsOfAsync(release.Id, core.Rows, cancellationToken),
+            epics: await EpicsOfAsync(core.Rows, cancellationToken),
             releaseId: release.Id,
             scopeAddedAfterCreation: await ScopeAddedAsync(release, cancellationToken),
             status: Enum.Parse<ReleaseStatus>(release.Status),
@@ -133,11 +134,11 @@ internal sealed class ReadinessService(
             : null;
 
     private async Task<IReadOnlyList<RoadmapEpic>> EpicsOfAsync(
-        Guid releaseId, IReadOnlyList<ScopeRow> rows, CancellationToken cancellationToken)
+        IReadOnlyList<ScopeRow> rows, CancellationToken cancellationToken)
     {
         var epics = rows
             .Where(row => row.IsEpic())
-            .Select(row => new EpicRow(row.Id, row.Key, row.Title, row.StartDate, row.TargetDate, releaseId, row.Kind))
+            .Select(row => new EpicRow(row.Id, row.Key, row.Title, row.StartDate, row.TargetDate, row.Kind))
             .ToList();
         var percentages = await PercentagesOfAsync(epics.Select(epic => epic.Id).ToList(), cancellationToken);
         return epics.Select(epic => RoadmapLanes.ViewOf(epic, percentages)).ToList();
