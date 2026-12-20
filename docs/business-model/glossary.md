@@ -219,3 +219,20 @@ question was asked. Not built yet; spec `docs/specs/2026-12-20-issues-that-ship-
 - **Joint cut** — one confirmation that cuts several stacks' open releases, all of them or none. Avoid:
   bulk cut, combined release.
 
+
+## Settled 2026-12-20 — plan 024 F10 (test and close a cut release)
+
+Settled in the `/product:plan-feature` session for F10 on 2026-12-20, run in the queue: no direction
+question was asked. Not built yet; spec `docs/specs/2026-12-20-test-and-close-a-release-design.md`.
+
+- **Verdict** (sharpened) — a tester's **passed**, **failed** or **not tested** on one issue of a cut
+  release, with a note, evidence and whether a screen or only the API was checked. Recording again keeps
+  the earlier ones. Avoid: sign-off, approval, result (a test case's).
+- **Ready to re-test** — a failed issue that is done again. Avoid: reopened, fixed.
+- **Must-test** — a mark on an issue: the release does not close until it passes. Avoid: mandatory,
+  critical (a priority).
+- **In production** — a cut release somebody has marked as deployed there; still Cut, not yet Closed.
+  Avoid: released, shipped, live.
+- **Smoke test** — the one check of a release in production, passed or failed, needed to close it.
+- **Carried over** — an issue closing moved, still not passed, to the stack's next release. Avoid:
+  rolled over, deferred.
