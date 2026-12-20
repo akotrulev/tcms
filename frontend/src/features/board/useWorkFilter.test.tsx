@@ -84,6 +84,32 @@ describe('reading one URL into two parameter sets', () => {
   })
 })
 
+describe('the Blocked filter (037, TP-051)', () => {
+  it('gives the table and the board `blocked=true`, and the backlog nothing', () => {
+    const { result } = harness(`${WORK}?blocked=true`)
+
+    expect(result.current.filters.issue.blocked).toBe(true)
+    expect(result.current.filters.board.blocked).toBe(true)
+    // The backlog's endpoint declares no `blocked`, so it must not be sent one.
+    expect(result.current.filters.backlog).not.toHaveProperty('blocked')
+  })
+
+  it.each([['false'], ['yes'], ['']])('reads blocked=%s as no filter', (value) => {
+    const { result } = harness(`${WORK}?blocked=${value}`)
+
+    expect(result.current.filters.board.blocked).toBeUndefined()
+    expect(result.current.filters.issue.blocked).toBeUndefined()
+  })
+
+  it('is cleared with the other filters', () => {
+    const { result } = harness(`${WORK}?blocked=true&board=b1`)
+
+    act(() => result.current.clearFilters())
+
+    expect(result.current.location.search).toBe('?board=b1')
+  })
+})
+
 describe('what is not a filter', () => {
   it('leaves view, sort, cols and board out of both subsets', () => {
     /*

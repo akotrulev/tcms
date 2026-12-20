@@ -21,19 +21,21 @@ import {
   useLabels,
   useMoveCard,
   useProjectMembers,
-  useProjectWorkflow,
   useStacks,
+  useUnblockIssue,
 } from '../../api/queries';
 import type { BoardIssueCard, Priority } from '../../api/types';
 import { DataRegion } from '../../components/DataRegion';
 import { PermissionGate } from '../../components/PermissionGate';
-import { Banner, FilterStrip } from '../../components/kit';
+import { Banner, Chip, FilterStrip } from '../../components/kit';
 import { NativeSelect } from '../../components/ui/native-select';
 import { cn } from '../../lib/cn';
 import { priorityLabels } from '../../lib/labels';
 import { plural } from '../../lib/format';
 import { toast } from '../../notifications/toast';
+import { BlockDialog } from './BlockDialog';
 import { BoardCardFace } from './BoardCardFace';
+import { BlockActionsContext, type BlockActions } from './blockActions';
 import { ColumnHeader } from './ColumnHeader';
 import { GroupMenu } from './GroupMenu';
 import { PickStackDialog } from './PickStackDialog';
@@ -196,6 +198,7 @@ export function ProjectBoardView({ projectId }: { projectId: string }) {
   const labels = useLabels(projectId);
   const members = useProjectMembers(projectId, true);
   const move = useMoveCard(boardId, projectId);
+  const unblock = useUnblockIssue();
 
   const stacks = useStacks(projectId);
   const stackChips = (stacks.data?.length ?? 0) > 1;
@@ -206,6 +209,8 @@ export function ProjectBoardView({ projectId }: { projectId: string }) {
   const [dragging, setDragging] = useState<BoardIssueCard | null>(null);
   const [rejected, setRejected] = useState<string | null>(null);
   /** The unstacked card whose drop on In release is waiting for a stack (S3). */
+  /** The card whose **Block…** dialog is open (S4). */
+  const [blocking, setBlocking] = useState<string | null>(null);
   const [asking, setAsking] = useState<{ card: BoardIssueCard; toColumnId: string } | null>(null);
 
   /*
@@ -218,19 +223,6 @@ export function ProjectBoardView({ projectId }: { projectId: string }) {
     sensor mid-drag, which drops the lift.
   */
   const columns = useMemo(() => serverColumnsOf(config.data?.columns ?? []), [config.data]);
-
-  /*
-    The door `+` (023 D10): a create enters the project's first status by position, so only the
-    column claiming that status may offer one. The read is optional — a failed workflow costs the
-    `+` and nothing else, and a board with no such column has no `+` at all.
-  */
-  const workflow = useProjectWorkflow(projectId);
-  const doorColumnId = useMemo(() => {
-    const first = [...(workflow.data?.statuses ?? [])].sort((a, b) => a.position - b.position)[0];
-    return first === undefined
-      ? undefined
-      : columns.find((column) => column.statusIds.includes(first.id))?.id;
-  }, [workflow.data, columns]);
 
   const lanes = useMemo(() => {
     const contents = cards.data;
@@ -310,6 +302,28 @@ export function ProjectBoardView({ projectId }: { projectId: string }) {
   );
 
   const openReleases = cards.data?.openReleases ?? [];
+
+  const unblockCard = unblock.mutateAsync;
+  const blockActions = useMemo<BlockActions>(
+    () => ({
+      block: setBlocking,
+      unblock: (issueKey) => {
+        setRejected(null);
+        unblockCard(issueKey).then(
+          () => announce(`${issueKey} unblocked`),
+          (error: unknown) => {
+            const reason =
+              error instanceof ApiError
+                ? error.detail
+                : "Couldn't unblock that card. Check your connection and try again.";
+            setRejected(reason);
+            announce(`${issueKey} was not unblocked. ${reason}`);
+          },
+        );
+      },
+    }),
+    [unblockCard, announce],
+  );
 
   /**
    * Send a planned move, and say what happened. **Not optimistic**, which is §12.4 verbatim: the
@@ -395,7 +409,9 @@ export function ProjectBoardView({ projectId }: { projectId: string }) {
   const applied = useBoardFilterChips(projectId, filters.board, { setParam, dropOne });
 
   return (
+    <BlockActionsContext value={blockActions}>
     <div data-testid={`${TEST_ID}.View`}>
+      {blocking !== null && <BlockDialog issueKey={blocking} onClose={() => setBlocking(null)} />}
       <WorkStripActions>
         <GroupMenu projectId={projectId} boardId={boardId} />
       <FilterStrip
@@ -461,6 +477,20 @@ export function ProjectBoardView({ projectId }: { projectId: string }) {
                 </option>
               ))}
             </NativeSelect>
+
+            <Chip
+              selected={filters.board.blocked === true}
+              aria-pressed={filters.board.blocked === true}
+              onClick={() =>
+                setParam((next) => {
+                  if (filters.board.blocked) next.delete('blocked');
+                  else next.set('blocked', 'true');
+                })
+              }
+              data-testid={`${TEST_ID}.Filter.Blocked`}
+            >
+              Blocked
+            </Chip>
           </>
         }
       />
@@ -600,7 +630,7 @@ export function ProjectBoardView({ projectId }: { projectId: string }) {
                                 healthCardsIn(column.id, open).map((card) => card.linkedCases),
                               )}
                               joined={contents.swimlaneBy === 'NONE'}
-                              door={column.id === doorColumnId ? { projectId } : undefined}
+                              create={column.release || column.intoRelease ? undefined : { projectId }}
                               place={runs.length > 0 ? { gridRow: 2 } : undefined}
                               testId={`${TEST_ID}.Column.${column.name}`}
                             />
@@ -693,6 +723,7 @@ export function ProjectBoardView({ projectId }: { projectId: string }) {
         )}
       </DataRegion>
     </div>
+    </BlockActionsContext>
   );
 }
 

@@ -16,6 +16,7 @@ import { priorityLabels } from '../../lib/labels';
 import { labelFill } from '../../lib/statusColors';
 import { AiEligibleMarker } from '../tracker/AiEligibleMarker';
 import { TypeIcon } from '../tracker/TypeIcon';
+import { useBlockActions } from './blockActions';
 import { MoveToMenu } from './MoveToMenu';
 import { ReadinessSignals } from './ReadinessSignals';
 import type { DropTarget, ServerColumn } from './cardMove';
@@ -117,12 +118,15 @@ export function BoardCardFace({
     event.stopPropagation();
   };
 
+  const blockActions = useBlockActions();
   const moveMenu = (
     <MoveToMenu
       card={card}
       columns={columns}
       openReleases={openReleases}
       onMove={onMove}
+      onBlock={overlay || !blockActions ? undefined : () => blockActions.block(card.key)}
+      onUnblock={overlay || !blockActions ? undefined : () => blockActions.unblock(card.key)}
       disabled={!canMove}
       disabledReason={moveRefusal}
       testId={`${testId}.Move`}

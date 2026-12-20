@@ -320,6 +320,98 @@ describe('The transition menu', () => {
   })
 })
 
+describe('Blocked (037, S5, TP-122)', () => {
+  const MARK = {
+    reason: 'Waiting on the provider',
+    since: '2026-12-20T09:00:00Z',
+    by: aUserRef({ id: 'u9', displayName: 'Milo Park' }),
+  }
+
+  it('shows the reason, who and when, with Unblock, on a blocked issue', async () => {
+    mockReads({
+      issue: anIssue({ key: 'ACME-124', type: TASK_TYPE, status: PROGRESS, allowedTransitions: [DONE], blocked: MARK }),
+    })
+    renderPage('ACME-124')
+
+    const banner = await screen.findByTestId('Issue.Blocked')
+    expect(banner).toHaveTextContent('Blocked')
+    expect(within(banner).getByTestId('Issue.Blocked.Reason')).toHaveTextContent('Waiting on the provider')
+    expect(within(banner).getByTestId('Issue.Blocked.Meta')).toHaveTextContent('Milo Park')
+    await waitFor(() => expect(within(banner).getByTestId('Issue.Blocked.Unblock')).toBeEnabled())
+  })
+
+  it('draws no banner on an issue that is not blocked', async () => {
+    mockReads({ issue: anIssue({ key: 'ACME-124', type: TASK_TYPE, status: PROGRESS }) })
+    renderPage('ACME-124')
+
+    await screen.findByTestId('Issue.Transitions')
+    expect(screen.queryByTestId('Issue.Blocked')).toBeNull()
+  })
+
+  it('Unblock posts to the unblock endpoint and moves nothing', async () => {
+    mockReads({
+      issue: anIssue({ key: 'ACME-124', type: TASK_TYPE, status: PROGRESS, blocked: MARK }),
+    })
+    const post = vi.spyOn(api, 'post').mockResolvedValue(anIssue({ key: 'ACME-124' }) as never)
+    renderPage('ACME-124')
+
+    await screen.findByTestId('Issue.Blocked.Unblock')
+    await waitFor(() => expect(screen.getByTestId('Issue.Blocked.Unblock')).toBeEnabled())
+    await userEvent.click(screen.getByTestId('Issue.Blocked.Unblock'))
+
+    await waitFor(() =>
+      expect(post).toHaveBeenCalledWith('/issues/ACME-124/unblock', undefined, expect.anything()),
+    )
+    expect(post).toHaveBeenCalledTimes(1)
+  })
+
+  it('says why an Unblock was refused, beside the button', async () => {
+    mockReads({ issue: anIssue({ key: 'ACME-124', type: TASK_TYPE, status: PROGRESS, blocked: MARK }) })
+    drivingAFailedWrite()
+    vi.spyOn(api, 'post').mockRejectedValue(
+      new ApiError(403, 'You may not change this issue.', null, null, null, 'Forbidden'),
+    )
+    renderPage('ACME-124')
+
+    await screen.findByTestId('Issue.Blocked.Unblock')
+    await waitFor(() => expect(screen.getByTestId('Issue.Blocked.Unblock')).toBeEnabled())
+    await userEvent.click(screen.getByTestId('Issue.Blocked.Unblock'))
+
+    expect(await screen.findByTestId('Issue.Blocked.Refused')).toHaveTextContent('You may not change this issue.')
+  })
+
+  it('offers Block… in the status menu, on a blocked issue too, and posts the reason', async () => {
+    mockReads({
+      issue: anIssue({ key: 'ACME-124', type: TASK_TYPE, status: PROGRESS, blocked: MARK }),
+    })
+    const post = vi.spyOn(api, 'post').mockResolvedValue(anIssue({ key: 'ACME-124' }) as never)
+    const user = userEvent.setup()
+    renderPage('ACME-124')
+
+    await screen.findByTestId('Issue.Transitions.Block')
+    await waitFor(() => expect(screen.getByTestId('Issue.Transitions.Block')).toBeEnabled())
+    await user.click(screen.getByTestId('Issue.Transitions.Block'))
+    const reason = await screen.findByTestId('BlockDialog.ReasonInput')
+    // A blocked issue's dialog replaces the reason, so it starts from the one there.
+    expect(reason).toHaveValue('Waiting on the provider')
+    await user.clear(reason)
+    await user.type(reason, 'Waiting on legal')
+    await user.click(screen.getByTestId('BlockDialog.ConfirmButton'))
+
+    await waitFor(() =>
+      expect(post).toHaveBeenCalledWith('/issues/ACME-124/block', { reason: 'Waiting on legal' }, expect.anything()),
+    )
+  })
+
+  it('offers no Block… on an issue in a done status', async () => {
+    mockReads({ issue: anIssue({ key: 'ACME-124', type: TASK_TYPE, status: DONE }) })
+    renderPage('ACME-124')
+
+    await screen.findByTestId('Issue.Transitions')
+    expect(screen.queryByTestId('Issue.Transitions.Block')).toBeNull()
+  })
+})
+
 describe('The story’s closing rule (H4)', () => {
   it('says the story did not close itself even when every sub-task is done', async () => {
     // Story H4's third criterion. Sub-tasks finishing is **evidence, not a trigger**, and this is

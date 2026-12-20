@@ -14,6 +14,7 @@ import { Badge } from '../../components/kit';
 import { Button } from '../../components/ui';
 import { formatDate, formatDateTime, formatHours } from '../../lib/format';
 import { priorityLabels } from '../../lib/labels';
+import { BlockedBanner } from './BlockedBanner';
 import { CommentFeed } from './CommentFeed';
 import { EpicPanels } from './EpicPanels';
 import { StatusBadge } from './StatusBadge';
@@ -153,6 +154,7 @@ function IssueBody({ issue }: { issue: ReturnType<typeof useIssue>['data'] & {} 
         }
       />
 
+      <BlockedBanner issue={issue} testId={`${TEST_ID}.Blocked`} />
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_300px]">
         <div className="flex flex-col gap-4">

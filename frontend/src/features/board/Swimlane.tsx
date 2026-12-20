@@ -17,6 +17,7 @@ import { completionBases, issueStatusKindTones } from '../../lib/labels';
 import { plural } from '../../lib/format';
 import { TypeIcon } from '../tracker/TypeIcon';
 import { BoardCardFace } from './BoardCardFace';
+import { useBlockActions } from './blockActions';
 import { MoveToMenu } from './MoveToMenu';
 import type { DropTarget, ServerColumn } from './cardMove';
 import type { LaneRow, LaneShape, ReleaseGroup } from './laneRows';
@@ -361,6 +362,7 @@ function StoryRow({
 }) {
   const { story } = row;
   const rowLaneId = `${laneId}#${row.key}`;
+  const blockActions = useBlockActions();
 
   return (
     <>
@@ -434,6 +436,8 @@ function StoryRow({
             columns={columns}
             openReleases={openReleases}
             onMove={(drop) => onMove(story, drop)}
+            onBlock={blockActions ? () => blockActions.block(story.key) : undefined}
+            onUnblock={blockActions ? () => blockActions.unblock(story.key) : undefined}
             disabled={!canMove}
             disabledReason={moveRefusal}
             testId={`${testId}.Move`}

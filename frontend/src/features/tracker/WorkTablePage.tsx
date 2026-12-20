@@ -17,6 +17,7 @@ import { PageHeader } from '../../components/PageHeader';
 import { PermissionGate } from '../../components/PermissionGate';
 import { ScrollX } from '../../components/ScrollX';
 import {
+  Chip,
   FilterStrip,
   segmentItemClass,
   segmentTrackClass,
@@ -350,6 +351,20 @@ function WorkTableBody() {
                     </option>
                   ))}
                 </NativeSelect>
+
+                <Chip
+                  selected={filters.blocked === true}
+                  aria-pressed={filters.blocked === true}
+                  onClick={() =>
+                    setParam((next) => {
+                      if (filters.blocked) next.delete('blocked');
+                      else next.set('blocked', 'true');
+                    })
+                  }
+                  data-testid={`${TEST_ID}.Filter.Blocked`}
+                >
+                  Blocked
+                </Chip>
 
                 {/*
                   **The `⚙ Columns` picker offers only what this build HAS** (D-f). No Release and

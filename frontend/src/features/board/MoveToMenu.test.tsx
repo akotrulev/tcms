@@ -286,3 +286,81 @@ describe('the release column’s entries (037)', () => {
     expect(screen.getByTestId('Card.Move.To.In release.Frontend')).toHaveTextContent('already here')
   })
 })
+
+describe('Block… and Unblock (037, AC12)', () => {
+  const MARK = { reason: 'Waiting on the provider', since: '2026-12-20T09:00:00Z', by: null }
+
+  function renderBlockMenu(
+    card: ReturnType<typeof aBoardIssueCard>,
+    handlers: { onBlock?: () => void; onUnblock?: () => void },
+  ) {
+    render(
+      <TestProviders client={createTestQueryClient()}>
+        <MoveToMenu card={card} columns={COLUMNS} onMove={vi.fn()} {...handlers} testId="Card.Move" />
+      </TestProviders>,
+    )
+  }
+
+  const movable = (overrides = {}) =>
+    aBoardIssueCard({
+      key: 'PRJ-201',
+      columnId: 'col-prog',
+      status: PROGRESS,
+      allowedTransitions: [READY],
+      ...overrides,
+    })
+
+  it('offers Block… on a card with no mark, and calls onBlock', async () => {
+    const user = userEvent.setup()
+    const onBlock = vi.fn()
+    const onUnblock = vi.fn()
+    renderBlockMenu(movable(), { onBlock, onUnblock })
+
+    await user.click(screen.getByRole('button', { name: 'Move PRJ-201' }))
+    expect(screen.queryByRole('menuitem', { name: 'Unblock' })).toBeNull()
+    await user.click(screen.getByRole('menuitem', { name: 'Block…' }))
+
+    expect(onBlock).toHaveBeenCalledTimes(1)
+    expect(onUnblock).not.toHaveBeenCalled()
+  })
+
+  it('offers Unblock, not Block…, on a card with the mark, and calls onUnblock', async () => {
+    const user = userEvent.setup()
+    const onBlock = vi.fn()
+    const onUnblock = vi.fn()
+    renderBlockMenu(movable({ blocked: MARK }), { onBlock, onUnblock })
+
+    await user.click(screen.getByRole('button', { name: 'Move PRJ-201' }))
+    expect(screen.queryByRole('menuitem', { name: 'Block…' })).toBeNull()
+    await user.click(screen.getByRole('menuitem', { name: 'Unblock' }))
+
+    expect(onUnblock).toHaveBeenCalledTimes(1)
+    expect(onBlock).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['unmarked', {}],
+    ['marked', { blocked: MARK }],
+  ])('offers neither on a %s card in a done status', async (_name, extra) => {
+    const user = userEvent.setup()
+    renderBlockMenu(
+      movable({ columnId: 'col-done', status: DONE, allowedTransitions: [PROGRESS], ...extra }),
+      { onBlock: vi.fn(), onUnblock: vi.fn() },
+    )
+
+    await user.click(screen.getByRole('button', { name: 'Move PRJ-201' }))
+
+    expect(screen.queryByRole('menuitem', { name: 'Block…' })).toBeNull()
+    expect(screen.queryByRole('menuitem', { name: 'Unblock' })).toBeNull()
+  })
+
+  it('offers neither without handlers, as on the drag overlay’s copy', async () => {
+    const user = userEvent.setup()
+    renderBlockMenu(movable(), {})
+
+    await user.click(screen.getByRole('button', { name: 'Move PRJ-201' }))
+
+    expect(screen.queryByRole('menuitem', { name: 'Block…' })).toBeNull()
+    expect(screen.queryByRole('menuitem', { name: 'Unblock' })).toBeNull()
+  })
+})

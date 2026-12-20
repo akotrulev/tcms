@@ -231,6 +231,51 @@ describe('Reordering, which must not need a pointer drag', () => {
   })
 })
 
+describe('The role badges (037, S6, TP-153)', () => {
+  beforeEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  const ROLES = [
+    ['TO_DO', 'New work'],
+    ['WORKING', 'Working'],
+    ['IN_REVIEW', 'Review'],
+    ['DONE', 'In release'],
+  ] as const
+
+  it.each(ROLES)('shows %s as “%s” and disables its Remove with the reason', async (role, label) => {
+    const statuses: IssueStatusRef[] = [
+      status('r1', 'Anything', 'NOT_STARTED', 0),
+      { ...status('r2', 'Renamed freely', role === 'DONE' ? 'DONE' : 'IN_PROGRESS', 1), role },
+      status('r3', 'Won’t do', 'DONE', 2),
+    ]
+    mockReads({ workflow: { ...WORKFLOW, statuses, transitions: [] } })
+    renderPage()
+
+    await waitFor(() => expect(screen.getAllByTestId('WorkflowSettings.Row')).toHaveLength(3))
+    const [plain, held] = screen.getAllByTestId('WorkflowSettings.Row')
+
+    expect(within(held).getByTestId('WorkflowSettings.Row.Role')).toHaveTextContent(label)
+    const remove = within(held).getByTestId('WorkflowSettings.Row.Remove')
+    expect(remove).toBeDisabled()
+    expect(remove).toHaveAttribute('title', expect.stringContaining('cannot be removed'))
+    expect(remove).toHaveAttribute('title', expect.stringContaining(label))
+
+    // A status with no role shows no badge and can be removed.
+    expect(within(plain).queryByTestId('WorkflowSettings.Row.Role')).toBeNull()
+    expect(within(plain).getByTestId('WorkflowSettings.Row.Remove')).toBeEnabled()
+  })
+
+  it('draws no blocking switch on any row', async () => {
+    mockReads()
+    renderPage()
+
+    await waitFor(() => expect(screen.getAllByTestId('WorkflowSettings.Row')).toHaveLength(6))
+    expect(screen.queryByTestId('WorkflowSettings.Row.Blocking')).toBeNull()
+    expect(screen.queryByText(/blocking/i)).toBeNull()
+  })
+})
+
 describe('Removing a status', () => {
   beforeEach(() => {
     vi.restoreAllMocks()

@@ -23,7 +23,7 @@ import { Badge, Banner } from '../../components/kit';
 import { Button, Input } from '../../components/ui';
 import { NativeSelect } from '../../components/ui/native-select';
 import { plural } from '../../lib/format';
-import { issueStatusKinds, issueStatusKindTones } from '../../lib/labels';
+import { issueStatusKinds, issueStatusKindTones, issueStatusRoleLabels } from '../../lib/labels';
 import { StatusBadge } from '../tracker/StatusBadge';
 
 const TEST_ID = 'WorkflowSettings';
@@ -410,6 +410,12 @@ function StatusRow({
         {status.name.trim() === '' ? 'unnamed' : status.name}
       </Badge>
 
+      {status.role !== null && (
+        <Badge tone="plain" data-testid={`${TEST_ID}.Row.Role`}>
+          {issueStatusRoleLabels[status.role]}
+        </Badge>
+      )}
+
       <span className="flex-1" />
 
       <label className="sr-only" htmlFor={`${TEST_ID}-kind-${status.rowId}`}>
@@ -464,9 +470,12 @@ function StatusRow({
       <Button
         size="sm"
         variant="ghost"
-        disabled={!canEdit || lastDone || total === 1}
+        disabled={!canEdit || status.role !== null || lastDone || total === 1}
         title={
-          lastDone
+          status.role !== null
+            ? `${issueStatusRoleLabels[status.role]} is a role the board and automation rely on: `
+              + 'rename this status, but it cannot be removed.'
+            : lastDone
             ? 'This is the only status that means done, and every completion figure counts those issues.'
             : total === 1
               ? 'A project needs at least one status.'

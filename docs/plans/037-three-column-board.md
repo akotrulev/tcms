@@ -6,12 +6,13 @@ eleven, two seeded boards replace three, Blocked becomes a mark on a card, and m
 of In release moves the issue into or out of its stack's open release. Spec:
 `docs/specs/2026-12-20-three-column-board-design.md` (system plan 024, F4).
 
-**Status:** C1, B1, TD1, TD2, Q1, B2, B3, B4, T1 and FE1 built (2026-12-21): the contract and both TypeScript copies carry the three-column board, `backend/` runs all of it, the CLI and the MCP server
-block, unblock and name a stack on a move (D27, D28), and the board screen now draws the **In progress** heading, one group per open release and **No release**, the new card face, drag, keyboard and **Move to**
-onto a group and the **Pick a release stack** dialog (D29–D33). `frontend/` builds, lints and its whole suite is green (3628 tests); Q1's `Acceptance/Board` is green except two tests that G1 fixes (D21: TP-150's
-staging; D25: TP-044's `dueDate` body). Next: FE2 (it adds Block and Unblock back to the card menu, D30). Built but unverified: nothing was run against a deployed server or looked at in a browser; the V22
-conversion has run on a scratch database only (D19); the stack path of the mover is reached only through the database; a drag onto a release group is proved by calling the board's `onDragEnd` with the
-registered droppable ids (D4), not by a pointer in a browser.
+**Status:** C1, B1, TD1, TD2, Q1, B2, B3, B4, T1, FE1 and FE2 built (2026-12-21): the contract and both TypeScript copies carry the three-column board, `backend/` runs all of it, the CLI and the MCP server
+block, unblock and name a stack on a move (D27, D28), the board screen draws the **In progress** heading, one group per open release and **No release**, the new card face, drag, keyboard and **Move to** onto a
+group and the **Pick a release stack** dialog (D29–D33), and FE2 added **Block…** / **Unblock** (the reason dialog, the card menu, the issue page's banner and button), the **Blocked** filter (`?blocked=true`, board
+and table), the **+** on every column that can hold new work (`?statusId=` on the new-issue form), and Settings → Workflow's role badges with the disabled Remove (D34–D36). `frontend/` builds, lints and its whole suite is
+green (3674 tests in 249 files); Q1's `Acceptance/Board` is green except two tests that G1 fixes (D21: TP-150's staging; D25: TP-044's `dueDate` body). Next: G1 (the whole set once, the walk). Built but unverified:
+nothing was run against a deployed server or looked at in a browser; the V22 conversion has run on a scratch database only (D19); the stack path of the mover is reached only through the database; a drag onto a release
+group is proved by calling the board's `onDragEnd` with the registered droppable ids (D4), not by a pointer in a browser; FE2's screens (the dialog, the banner, the `+`, the role badges) are proved by RTL only.
 
 **Test design:** TD1 (test plan) and TD2 (test cases) cover AC1–AC15. UI journeys J1–J4 are proven by
 Vitest + RTL journey tests in FE1 and FE2 and walked by hand on the local stack in G1, not by a browser
@@ -292,6 +293,21 @@ gets the first column's name appended). Cost: none.
 **D33 — Left alone because the spec is silent (2026-12-21).** The column header's linked-case health row (`ColumnHeader`, from the cards' `linkedCases`) stays: AC14 removes test results from the *card*;
 the header is not named. The stack count behind the chip is a second read, `useStacks(projectId)` (active stacks only), rather than `openReleases.length`, because the Refinement board serves no
 `openReleases` and its cards carry stacks too (OQ16). A failed stacks read costs the chip and nothing else. Cost: an extra read per board, and every test that mounts the board answers `/stacks`.
+
+**D34 — The card's Block entries reach the menu through a context, not props (2026-12-21).** FE2's prompt says `MoveToMenu` takes `onBlock` / `onUnblock` and `ProjectBoardView` wires them. Reading A:
+thread a pair of props through `Swimlane` → three row components → `BoardCardFace`, seven places that never read them. Reading B (built): `MoveToMenu` has the props as asked; `BoardCardFace` and `Swimlane`'s story row
+fill them from `useBlockActions()`, and `ProjectBoardView` provides `BlockActionsContext` (the dialog, the `blocking` state and the unblock write stay in the view). Without a provider — the drag overlay's copy, the
+composite board — the menu has neither entry. Cost: one small context file; the wiring is no longer visible in `Swimlane`'s props.
+
+**D35 — The `+` is on every column that can hold new work, not on the first-status column (2026-12-21).** AC3 and the prompt: "+ on a column creating in that column". Reading A: keep 023 D10's one `+` and add the
+status to its link. Reading B (built): every column except the one that claims `DONE` and one whose default status is `DONE` gets a `+` (OQ15), carrying `?statusId=<the column's default status>`. The old
+`doorColumnId` (a `useProjectWorkflow` read on the board) is gone. `IssueNewPage` trusts the id only when it is a status of the project that is not `DONE`-kind, so a hand-edited link starts the issue where the server
+would have put it. Cost: a board has several `+`; 023's three door tests were replaced (named in As built).
+
+**D36 — Block… stays on the issue page of a blocked issue; the filter is `true` or nothing (2026-12-21).** The spec's S5 says "the status menu offers **Block…**" and TC-BRD-062 opens that menu on a blocked issue. Reading A:
+hide it while blocked, as the board's menu does (it offers Unblock instead). Reading B (built): the issue page's button is always there for a non-epic, non-`DONE` issue, and the dialog starts from the current reason
+and replaces it (the endpoint's documented behaviour); the banner carries Unblock. The board's menu keeps one entry, whichever applies. `blocked=false` is a valid answer of the endpoints and has no control, so
+`?blocked=false` reads as no filter. Cost: two surfaces say it differently.
 
 ## Answered questions (2026-12-20)
 
@@ -809,6 +825,29 @@ then `--coverage` over the changed files.
 - The blocked filter lives in the URL (`useSearchParams`), like the other filters.
 - RTL journey tests for J3 and J4.
 - **Not in FE2:** the release pages (036), the cut button (F8).
+- **As built (2026-12-21):** **S4 block.** `BlockDialog` (`features/board/BlockDialog.tsx`) is rewritten: props `issueKey`, `currentReason?`, `onClose`; `BlockDialog.ReasonInput` (a textarea), `.ConfirmButton`,
+  `.CancelButton`, `.Hint`, `.Refused`; empty or over `BLOCK_REASON_LIMIT` (500) disables **Block**, says why in `.Hint` and sends nothing; **Block** is `useBlockIssue` → `POST /issues/{key}/block {reason}`, no
+  comment, no transition; a refusal is `describeError`'s, in the dialog. `useBlockIssue` / `useUnblockIssue` are in `api/queries/issues.ts` (`settleBlock` sets the issue and sweeps `issueRoot`, `issuesRoot`, `workItemRoot`,
+  `boardCardsRoot`, `backlogRoot`). **Board:** `MoveToMenu` gained `onBlock` / `onUnblock` and one entry under a separator — **Unblock** when `card.blocked`, else **Block…**, none in a `DONE`-kind status or without a
+  handler (`Card.Move.Block`, `.Unblock`); the board reaches them through `BlockActionsContext` (`features/board/blockActions.ts`, D34), provided by `ProjectBoardView`, which owns the one dialog (`blocking` state)
+  and the unblock write (a failure lands in `ProjectBoard.RejectedMove`). **S5:** `tracker/BlockedBanner` (`Issue.Blocked`, `.Reason`, `.Meta`, `.Unblock`, `.Refused`) above the grid of `IssueDetailPage`; `TransitionMenu`
+  has a **Block…** button (`Issue.Transitions.Block`), also on a blocked issue (the dialog then starts from the reason and replaces it), absent on an epic and on a `DONE`-kind issue. **Filter:** `blocked` is on
+  `BoardFilters` and `IssueFilters` (not the backlog: `BacklogFilters extends Omit<BoardFilters, 'blocked'>`, because `contractParameters.test.ts` reads the type); `useWorkFilter` reads `?blocked=true` (only `true`);
+  both chip hooks draw a **Blocked** chip that removes it; the board's and the table's strips have a **Blocked** `Chip` (`ProjectBoard.Filter.Blocked`, `WorkTable.Filter.Blocked`, `aria-pressed`). **My work's Blocked
+  tile** already counted `card.blocked !== null` (FE1): unchanged, TP-123 is the existing `MyWorkPage.test.tsx` case. **+ on a column (AC3, TP-031):** `ColumnHeader`'s `door` prop is now `create`, set on every column
+  that is not `release` or `intoRelease` (OQ15: In release offers none), linking `/projects/:p/work/new?statusId=<defaultStatusId>`; `IssueNewPage` reads `?statusId=`, accepts it only when it is one of the project's
+  statuses and not `DONE`-kind, shows `IssueNew.StartStatus` ("Starts in New") and sends `statusId` on the quick add and the full form. **S6:** `lib/labels.ts::issueStatusRoleLabels`
+  (`TO_DO` New work, `WORKING` Working, `IN_REVIEW` Review, `DONE` In release); `WorkflowSettings.Row.Role` badge, and **Remove** disabled for any status with a role, its `title` naming the role and saying it cannot be
+  removed. **TP-095:** `useIncludeInRelease` / `useExcludeFromRelease` already swept `keys.boardCardsRoot` (`settleMembership`); FE2 adds the test that pins it. **Stale tests (OQ17), each named:**
+  `ProjectBoardView.test.tsx` — the three cases of `describe('the door + (023 D10)')` (a `+` on the first-status column only, on the first-status column when drawn second, absent when no column claims it) are replaced by
+  `describe('the + on a column (037, …)')`: the `href` carries `?statusId=`, In release has none, a caller without `issue:write` gets a disabled one. No other test of a file I changed was stale. **New tests:**
+  `BlockDialog.test.tsx` (TP-121, 6), `MoveToMenu.test.tsx` (+5), `ProjectBoardView.test.tsx` (+9: J3, the Blocked filter TP-051, the `+`), `IssueDetailPage.test.tsx` (+5: TP-122), `IssueNewPage.test.tsx` (+6: J4's
+  form half, TP-004), `WorkflowSettingsPage.test.tsx` (+5: TP-153), `useWorkFilter.test.tsx` (+5: TP-051), `WorkTablePage.test.tsx` (+1), `IssueStackRelease.test.tsx` (+2: TP-095). **J4's drag half** (New → Refining →
+  Ready) is FE1's `planMove` and drop tests; FE2 proves the `+` → form → `POST /issues` half, and no single test chains the two (G1 walks it). **Proof:** `cd frontend && npm run build && npm run lint` clean;
+  `npx vitest run src/features/board src/features/tracker src/features/settings` → 37 files, 613 tests green; the whole frontend suite → 249 files, 3674 tests green; branch coverage over the changed files 81.7%
+  (`ProjectBoardView.tsx` 86%, `MoveToMenu.tsx` 95%, `BlockDialog.tsx` 85%, `BlockedBanner.tsx` 82%, `TransitionMenu.tsx` 83%, `useWorkFilter.ts` 88%, `IssueNewPage.tsx` 75%, `WorkflowSettingsPage.tsx` 69%
+  — the last two are mostly code FE2 did not write). **Built but unverified:** nothing was looked at in a browser or run against a server — the **Blocked** chip's layout in the filter popover, the `+` on every column, the banner
+  and the Block… button in the issue's side panel, and the disabled Remove's `title` (a disabled button gets no hover, so the reason is on the attribute and in the badge beside it, not a visible caption) are G1's walk.
 
 ### G1 — the whole set, once, under the lock
 
@@ -910,55 +949,13 @@ or deploy.
 | B4 | `be` | `be-dotnet` | B3 | — | ~130k (landed) |
 | T1 | `ts` | `tooling-engineer` | B4 | — | ~140k |
 | FE1 | `fe` | `fe-react` | T1 | — | ~150k (landed) |
-| FE2 | `fe` | `fe-react` | FE1 | — | ~140k |
+| FE2 | `fe` | `fe-react` | FE1 | — | ~140k (landed) |
 | G1 | `fe` | `fe-react` | FE2 | — | ~150k |
 | DOC1 | `docs` | `documenter` | G1 | — | ~100k |
 
-All prompts are live except C1's, B1's, TD1's, TD2's, Q1's, B2's, B3's, B4's, T1's and FE1's, which have landed (their prompts are deleted).
+All prompts are live except C1's, B1's, TD1's, TD2's, Q1's, B2's, B3's, B4's, T1's, FE1's and FE2's, which have landed (their prompts are deleted).
 
 ---
-
-### FE2 — Blocked, the issue page, new issue, workflow settings (fe-react, fe)
-
-````
-Depends on: FE1
-Agent: fe-react · Stack: fe
-
-Plan docs/plans/037-three-column-board.md, task FE2. Build the Blocked screens and the remaining deltas.
-
-Deliverable: spec S4–S6 and journeys J3, J4: Block (required reason, no comment, no status change) and
-Unblock from the card menu and the issue page, the issue page's Blocked banner, the Blocked filter,
-My work's Blocked tile, "+" on a column creating in that column (statusId), Settings → Workflow role
-badges with remove disabled and its reason.
-
-Read, in order: spec "## Experience" (S4–S6, J3, J4), AC3, AC12, AC15;
-frontend/src/features/board/BlockDialog.tsx, AwaitingYou.tsx, useWorkFilter.ts;
-features/tracker/IssueDetailPage.tsx, TransitionMenu.tsx, IssueNewPage.tsx;
-features/settings/WorkflowSettingsPage.tsx; src/api/queries/issues.ts, tracker.ts, keys.ts.
-
-Gate (own tests): (cd frontend && npm ci && npm run build && npm run lint && npx vitest run
-src/features/board src/features/tracker src/features/settings), then --coverage over the changed files.
-RTL journey tests cover J3 and J4.
-
-Traps: the filter lives in the URL. One keys factory. A new endpoint body is checked against
-openapi.yaml by the fetch double — use src/test/fixtures.ts.
-
-After FE1 (D29–D33): the board's card menu has **no** Block or Unblock entry and `BlockDialog.tsx` is unused and still the old comment-then-transition code — you rewrite the dialog
-(`BlockDialog.ReasonInput`, `BlockDialog.ConfirmButton`, `POST /issues/{key}/block`) and add `Block…` / `Unblock` back to `MoveToMenu` (props `onBlock`, `onUnblock`, driven by `card.blocked`; a card in a
-DONE-kind status offers neither) and wire them in `ProjectBoardView` (it holds no `blocking` state now). `ServerColumn` has `release`, `intoRelease`, `inProgress` (no `done`); the board's move is
-`planMove` and `onMove` takes a `DropTarget`. `AwaitingYou.tsx` already counts `card.blocked !== null`, and `WorkflowSettingsPage.tsx` already has no blocking radio and carries each status's `role` in the
-PUT: you add the role badges and the disabled remove. FE1 already replaced `WorkflowSettingsPage.test.tsx`'s blocking-radio test and `MyWorkPage.test.tsx`'s `blockedFromStatus` fixtures. Every test that
-mounts the board answers `/projects/<id>/stacks`.
-
-Test plan rows: TP-003, TP-004 (the journeys), TP-031, TP-051, TP-095 (include and exclude refresh the
-board's cards), TP-121–TP-123, TP-153. You own the stale tests in the files you change and name each in
-As built (OQ17). OQ15 carries your assumption: the In release column offers no +.
-
-Not in FE2: release pages, the cut button (F8).
-
-Read the plan's "## Close-out — every task" last.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### G1 — the whole set, once, under the lock (fe-react, fe)
 
@@ -1001,6 +998,11 @@ settings); the span row is TP-157 (read the block span's name from TrackerTeleme
 Two Q1 tests are red on purpose and G1 fixes the tests, not the server (D17, D21, D25): `ColumnConfigTests` TP-150 (stage the new column with a status the board
 does not claim) and `BoardListingTests` TP-044 (send `dueDate` as `"2026-12-01"`, and compare it without assuming the client's clock is UTC). Rerun
 `.Acceptance.Board.` once both are fixed.
+
+After FE2 (D34–D36): J3 and J4 are built, so walk them. J3: card menu **Block…** (a reason, **Block**), the mark with the reason on the card, **Unblock** in the same menu; the issue page's banner and its
+**Block…** button; `?blocked=true` on the board and the table (the **Blocked** chip, its removal); My work's Blocked tile. J4: the **+** on **New** opens `/projects/:p/work/new?statusId=…` ("Starts in New"),
+create, then drag New → Refining → Ready. Settings → Workflow: role badges and the disabled Remove. Look for: the `+` on every column but In release, the filter popover's **Blocked** chip, and whether the
+disabled Remove's reason (a `title` on a disabled button) is readable at all — if not, say so in Status rather than change it (FE2's As built). Frontend whole suite is 3674 tests in 249 files.
 
 Backend traps (you are a frontend specialist here): one dotnet test per project; RLS-empty reads mean
 a missing transaction scope, not missing data; entities are scaffolded, never hand-edited.

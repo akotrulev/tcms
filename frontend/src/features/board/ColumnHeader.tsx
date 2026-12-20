@@ -44,8 +44,13 @@ const HEALTH_INK = {
  * served a summary or the sum is empty: `describeLinkedCases` keeps the three zeroes apart and this
  * draws only the one that has something to say.
  *
- * **The door `+` is drawn only when `door` is set (D10).** A create enters the project's first
- * status, so a `+` on any other column would make a card that appears somewhere else.
+ * **The `+` is drawn only when `create` is set (037, AC3).** It opens the new-issue form with this
+ * column's default status (`?statusId=`), so a card created there starts there. The column that
+ * releases work offers none — no issue is created as done (OQ15) — and the board leaves `create`
+ * unset for it.
+ *
+ * ~~The door `+` (023 D10): one `+`, on the column claiming the project's first status.~~ →
+ * superseded (037): every column that can hold new work has its own.
  */
 export function ColumnHeader({
   column,
@@ -53,7 +58,7 @@ export function ColumnHeader({
   breach,
   health,
   joined,
-  door,
+  create,
   place,
   testId,
 }: {
@@ -66,8 +71,8 @@ export function ColumnHeader({
   health: LinkedCasesSummary | null;
   /** True when one lane's cell sits directly under this header and the two read as one panel. */
   joined: boolean;
-  /** Set on the one column that claims the workflow's first status. */
-  door: { projectId: string } | undefined;
+  /** Set on every column a new issue may start in. */
+  create: { projectId: string } | undefined;
   /** Grid placement, when a heading row above moves the headers down a row. */
   place?: CSSProperties;
   testId: string;
@@ -126,13 +131,13 @@ export function ColumnHeader({
 
         <span className="flex-1" />
 
-        {door && (
-          <PermissionGate projectId={door.projectId} permission="issue:write">
+        {create && (
+          <PermissionGate projectId={create.projectId} permission="issue:write">
             {({ allowed, reason }) =>
               allowed ? (
                 <Button variant="quiet" size="icon" className="size-6" asChild>
                   <RouterLink
-                    to={`/projects/${door.projectId}/work/new`}
+                    to={`/projects/${create.projectId}/work/new?statusId=${encodeURIComponent(column.defaultStatusId)}`}
                     aria-label={`Create an issue in ${column.name}`}
                     data-testid={`${testId}.Create`}
                   >

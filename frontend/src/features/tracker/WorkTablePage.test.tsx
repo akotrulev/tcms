@@ -594,3 +594,24 @@ describe('The Logged column (016 M6)', () => {
     expect(screen.queryByTestId('WorkTable.Row.Logged')).toBeNull()
   })
 })
+
+describe('the Blocked filter on the issue list (037, AC12)', () => {
+  it('writes ?blocked=true, sends it to GET /issues and shows a chip that takes it off', async () => {
+    mockReads()
+    renderPage()
+    const user = userEvent.setup()
+
+    await screen.findByTestId('WorkTable.Filters.Open')
+    await openFilters(user, 'WorkTable.Filters')
+    await user.click(await screen.findByTestId('WorkTable.Filter.Blocked'))
+
+    await waitFor(() =>
+      expect(vi.mocked(api.get).mock.calls.some(([path]) => /^\/issues\?.*blocked=true/.test(String(path)))).toBe(true),
+    )
+    expect(screen.getByTestId('Address')).toHaveTextContent('blocked=true')
+    expect(screen.getByTestId('WorkTable.Filter.Blocked')).toHaveAttribute('aria-pressed', 'true')
+
+    await user.click(await screen.findByRole('button', { name: 'Remove Blocked' }))
+    await waitFor(() => expect(screen.getByTestId('Address')).not.toHaveTextContent('blocked'))
+  })
+})

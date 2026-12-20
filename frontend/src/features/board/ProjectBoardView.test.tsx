@@ -22,6 +22,7 @@ import {
   aLinkedCasesSummary,
   aProjectWorkflow,
   aStack,
+  anIssue,
   anIssueLabel,
   boardContents,
 } from '../../test/fixtures'
@@ -1248,35 +1249,32 @@ describe('the column header’s health row (023 D8)', () => {
   })
 })
 
-describe('the door + (023 D10)', () => {
-  it('sits on the column that claims the workflow’s first status, and on no other', async () => {
-    renderView(boardContents({ lanes: [aBoardLane({ cards: [] })] }))
+describe('the + on a column (037, AC3, TP-031)', () => {
+  const WORKING_DONE: IssueStatusRef = { ...DONE, role: 'DONE' }
+  const WITH_RELEASE = [
+    column('col-backlog', 'Backlog', 0, [BACKLOG]),
+    column('col-prog', 'In Progress', 1, [PROGRESS]),
+    column('col-done', 'Done', 2, [WORKING_DONE]),
+  ]
 
-    const door = await screen.findByTestId('ProjectBoard.Column.Backlog.Create')
-    expect(door).toHaveAttribute('href', '/projects/p1/work/new')
-    expect(door).toHaveAccessibleName('Create an issue in Backlog')
-    expect(screen.getAllByTestId(/\.Create$/)).toHaveLength(1)
+  it('opens the new-issue form with the column’s default status', async () => {
+    renderView(boardContents({ lanes: [aBoardLane({ cards: [] })] }), WITH_RELEASE)
+
+    const plus = await screen.findByTestId('ProjectBoard.Column.In Progress.Create')
+    expect(plus).toHaveAttribute('href', '/projects/p1/work/new?statusId=st-prog')
+    expect(plus).toHaveAccessibleName('Create an issue in In Progress')
+    expect(screen.getByTestId('ProjectBoard.Column.Backlog.Create')).toHaveAttribute(
+      'href',
+      '/projects/p1/work/new?statusId=st-backlog',
+    )
   })
 
-  it('is on the first-status column even when that column is not the first one drawn', async () => {
-    renderView(boardContents({ lanes: [aBoardLane({ cards: [] })] }), [
-      column('col-ready', 'Ready', 0, [READY]),
-      column('col-backlog', 'Backlog', 1, [BACKLOG]),
-    ])
+  it('is absent on the In release column: no issue is created as done (OQ15)', async () => {
+    renderView(boardContents({ lanes: [aBoardLane({ cards: [] })] }), WITH_RELEASE)
 
-    await screen.findByTestId('ProjectBoard.Column.Backlog')
-    expect(screen.getByTestId('ProjectBoard.Column.Backlog.Create')).toBeInTheDocument()
-    expect(screen.queryByTestId('ProjectBoard.Column.Ready.Create')).toBeNull()
-  })
-
-  it('is absent when no column claims the first status', async () => {
-    renderView(boardContents({ lanes: [aBoardLane({ cards: [] })] }), [
-      column('col-ready', 'Ready', 0, [READY]),
-      column('col-prog', 'In Progress', 1, [PROGRESS]),
-    ])
-
-    await screen.findByTestId('ProjectBoard.Column.Ready')
-    expect(screen.queryAllByTestId(/\.Create$/)).toHaveLength(0)
+    await screen.findByTestId('ProjectBoard.Column.Done')
+    expect(screen.queryByTestId('ProjectBoard.Column.Done.Create')).toBeNull()
+    expect(screen.getAllByTestId(/\.Create$/)).toHaveLength(2)
   })
 
   it('is disabled with its reason for a caller without issue:write, rather than hidden', async () => {
@@ -1287,9 +1285,9 @@ describe('the door + (023 D10)', () => {
       ['project:read'],
     )
 
-    const door = await screen.findByTestId('ProjectBoard.Column.Backlog.Create')
-    expect(door).toBeDisabled()
-    expect(door).not.toHaveAttribute('href')
+    const plus = await screen.findByTestId('ProjectBoard.Column.Backlog.Create')
+    expect(plus).toBeDisabled()
+    expect(plus).not.toHaveAttribute('href')
   })
 })
 
@@ -1319,6 +1317,156 @@ describe('Blocked is a mark on the card (037, AC12)', () => {
     expect(mark).toHaveTextContent('Blocked')
     expect(mark).toHaveTextContent('Waiting on the provider')
     expect(within(cellIn('In Progress')).getByTestId('ProjectBoard.Card.PRJ-152.Blocked')).toBe(mark)
+  })
+
+  const unblockedCard = () =>
+    boardContents({
+      lanes: [
+        aBoardLane({
+          cards: [
+            aBoardIssueCard({
+              key: 'PRJ-152',
+              title: 'Payment intent for guests',
+              columnId: 'col-prog',
+              status: PROGRESS,
+              allowedTransitions: [READY],
+            }),
+          ],
+        }),
+      ],
+    })
+
+  it('J3: Block… asks for a reason, posts it to the block endpoint and nothing else, and Unblock clears it', async () => {
+    const post = vi.spyOn(api, 'post').mockResolvedValue(anIssue({ key: 'PRJ-152' }) as never)
+    const user = userEvent.setup()
+    renderView(unblockedCard())
+
+    await user.click(await screen.findByRole('button', { name: 'Move PRJ-152' }))
+    await user.click(await screen.findByRole('menuitem', { name: 'Block…' }))
+
+    const confirm = await screen.findByTestId('BlockDialog.ConfirmButton')
+    expect(confirm).toBeDisabled()
+    await user.type(screen.getByTestId('BlockDialog.ReasonInput'), 'Waiting on the provider')
+    await user.click(confirm)
+
+    await waitFor(() =>
+      expect(post).toHaveBeenCalledWith(
+        '/issues/PRJ-152/block',
+        { reason: 'Waiting on the provider' },
+        expect.anything(),
+      ),
+    )
+    // No comment, no transition: one write, to one endpoint.
+    expect(post).toHaveBeenCalledTimes(1)
+    await waitFor(() => expect(screen.queryByTestId('BlockDialog.Dialog')).toBeNull())
+  })
+
+  it('J3: a blocked card’s menu offers Unblock, not Block…, and posts to the unblock endpoint', async () => {
+    const post = vi.spyOn(api, 'post').mockResolvedValue(anIssue({ key: 'PRJ-152' }) as never)
+    const user = userEvent.setup()
+    renderView(blockedCard())
+
+    await user.click(await screen.findByRole('button', { name: 'Move PRJ-152' }))
+    expect(screen.queryByRole('menuitem', { name: 'Block…' })).toBeNull()
+    await user.click(await screen.findByRole('menuitem', { name: 'Unblock' }))
+
+    await waitFor(() =>
+      expect(post).toHaveBeenCalledWith('/issues/PRJ-152/unblock', undefined, expect.anything()),
+    )
+  })
+
+  it('refreshes the board after a block, so the mark appears without a reload', async () => {
+    vi.spyOn(api, 'post').mockResolvedValue(anIssue({ key: 'PRJ-152' }) as never)
+    const user = userEvent.setup()
+    renderView(unblockedCard())
+    const get = vi.mocked(api.get)
+
+    await user.click(await screen.findByRole('button', { name: 'Move PRJ-152' }))
+    await user.click(await screen.findByRole('menuitem', { name: 'Block…' }))
+    await user.type(await screen.findByTestId('BlockDialog.ReasonInput'), 'Waiting')
+    const before = get.mock.calls.filter(([path]) => /\/cards/.test(String(path))).length
+    await user.click(screen.getByTestId('BlockDialog.ConfirmButton'))
+
+    await waitFor(() =>
+      expect(get.mock.calls.filter(([path]) => /\/cards/.test(String(path))).length).toBeGreaterThan(before),
+    )
+  })
+
+  it('offers neither entry on a card in a done status', async () => {
+    const user = userEvent.setup()
+    renderView(
+      boardContents({
+        lanes: [
+          aBoardLane({
+            cards: [
+              aBoardIssueCard({
+                key: 'PRJ-9',
+                columnId: 'col-done',
+                status: DONE,
+                allowedTransitions: [PROGRESS],
+              }),
+            ],
+          }),
+        ],
+      }),
+    )
+
+    await user.click(await screen.findByRole('button', { name: 'Move PRJ-9' }))
+    await screen.findAllByRole('menuitem')
+    expect(screen.queryByRole('menuitem', { name: 'Block…' })).toBeNull()
+    expect(screen.queryByRole('menuitem', { name: 'Unblock' })).toBeNull()
+  })
+
+  it('shows a failed unblock in the board’s rejected-move banner', async () => {
+    // The refused write is the subject.
+    drivingAFailedWrite()
+    vi.spyOn(api, 'post').mockRejectedValue(
+      new ApiError(403, 'You may not change this issue.', null, null, null, 'Forbidden'),
+    )
+    const user = userEvent.setup()
+    renderView(blockedCard())
+
+    await user.click(await screen.findByRole('button', { name: 'Move PRJ-152' }))
+    await user.click(await screen.findByRole('menuitem', { name: 'Unblock' }))
+
+    expect(await screen.findByTestId('ProjectBoard.RejectedMove')).toHaveTextContent(
+      'You may not change this issue.',
+    )
+  })
+})
+
+describe('the Blocked filter (037, TP-051)', () => {
+  it('is a chip in the strip, writes ?blocked=true, and sends it to the cards endpoint', async () => {
+    const user = userEvent.setup()
+    renderView(boardContents({ lanes: [aBoardLane({ cards: [] })] }))
+    const get = vi.mocked(api.get)
+
+    await openFilters(user, 'ProjectBoard.Filters')
+    await user.click(await screen.findByTestId('ProjectBoard.Filter.Blocked'))
+
+    await waitFor(() =>
+      expect(get.mock.calls.some(([path]) => /\/cards\?.*blocked=true/.test(String(path)))).toBe(true),
+    )
+    expect(screen.getByTestId('ProjectBoard.Filter.Blocked')).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('arrives from the URL and offers its own removal', async () => {
+    const user = userEvent.setup()
+    renderView(
+      boardContents({ lanes: [aBoardLane({ cards: [] })] }),
+      COLUMNS,
+      '/projects/p1/work?view=board&blocked=true',
+    )
+
+    const filters = await screen.findByTestId('ProjectBoard.Filters')
+    expect(within(filters).getByText('Blocked')).toBeInTheDocument()
+    const get = vi.mocked(api.get)
+    await waitFor(() =>
+      expect(get.mock.calls.some(([path]) => /\/cards\?.*blocked=true/.test(String(path)))).toBe(true),
+    )
+
+    await user.click(within(filters).getByRole('button', { name: 'Remove Blocked' }))
+    await waitFor(() => expect(within(screen.getByTestId('ProjectBoard.Filters')).queryByText('Blocked')).toBeNull())
   })
 })
 

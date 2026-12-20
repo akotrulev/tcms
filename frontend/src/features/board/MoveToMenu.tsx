@@ -5,6 +5,7 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '../../components/ui';
 import {
@@ -48,7 +49,10 @@ entry asks. A board whose release column has no group yet (no stack) keeps the o
 the card can still be finished.
 
 ~~`Block…` and `Unblock`, read off `allowedTransitions` and `blockedFromStatus`~~ → gone with the
-`blocking` status (037 D8): Blocked is a mark, and its menu entries return with the new dialog (FE2).
+`blocking` status (037 D8). They return (FE2) as the two entries under the columns, read off the
+card's own `blocked` mark: **Unblock** when it carries one, **Block…** when it does not. A card in a
+`DONE`-kind status offers neither — finished work is not blocked, and the server answers `issue-done`
+to it — and a caller who passes no handler gets no entry (the drag overlay's copy, a read-only use).
 
 The sentence comes from `columnRefusalFor` rather than being written here, because a second copy
  * of it is a second copy to drift: its epic branch answers before reading the target at all — the
@@ -60,6 +64,8 @@ export function MoveToMenu({
   columns,
   openReleases = [],
   onMove,
+  onBlock,
+  onUnblock,
   disabled = false,
   disabledReason,
   testId,
@@ -69,6 +75,10 @@ export function MoveToMenu({
   /** Each active stack's open release — what the release column's entries are made of. */
   openReleases?: readonly BoardOpenRelease[];
   onMove: (drop: DropTarget) => void;
+  /** Opens the block dialog; absent, the menu has no **Block…**. */
+  onBlock?: () => void;
+  /** Clears the mark; absent, the menu has no **Unblock**. */
+  onUnblock?: () => void;
   /** The caller's own refusal — a missing `issue:write`, not a workflow rule. */
   disabled?: boolean;
   disabledReason?: string;
@@ -81,6 +91,8 @@ export function MoveToMenu({
       </p>
     );
   }
+
+  const blockEntry = blockEntryOf(card, onBlock, onUnblock);
 
   return (
     <DropdownMenu>
@@ -131,9 +143,31 @@ export function MoveToMenu({
             </DropdownMenuItem>
           );
         })}
+        {blockEntry && <DropdownMenuSeparator />}
+        {blockEntry && (
+          <DropdownMenuItem
+            onSelect={blockEntry.run}
+            data-testid={`${testId}.${blockEntry.testId}`}
+          >
+            {blockEntry.label}
+          </DropdownMenuItem>
+        )}
       </DropdownMenuContent>
     </DropdownMenu>
   );
+}
+
+/** The one Block entry a card gets, or none: see the header for who is offered which. */
+function blockEntryOf(
+  card: BoardIssueCard,
+  onBlock: (() => void) | undefined,
+  onUnblock: (() => void) | undefined,
+): { label: string; testId: string; run: () => void } | null {
+  if (card.status.kind === 'DONE') return null;
+  if (card.blocked !== null) {
+    return onUnblock ? { label: 'Unblock', testId: 'Unblock', run: onUnblock } : null;
+  }
+  return onBlock ? { label: 'Block…', testId: 'Block', run: onBlock } : null;
 }
 
 interface MenuEntry {

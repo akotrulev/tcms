@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMemo, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
-import { Link as RouterLink, useNavigate, useParams } from 'react-router-dom';
+import { Link as RouterLink, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { z } from 'zod';
 import { ApiError } from '../../api/client';
 import {
@@ -12,7 +12,7 @@ import {
   useProjectWorkflow,
   useStacks,
 } from '../../api/queries';
-import type { IssueTypeRef } from '../../api/types';
+import type { IssueStatusRef, IssueTypeRef } from '../../api/types';
 import { DataRegion } from '../../components/DataRegion';
 import { MarkdownEditor } from '../../components/MarkdownEditor';
 import { PageHeader, Panel } from '../../components/PageHeader';
@@ -79,6 +79,7 @@ type IssueFormInput = z.infer<typeof IssueSchema>;
 export function IssueNewPage() {
   const { projectId = '' } = useParams();
   const navigate = useNavigate();
+  const [params] = useSearchParams();
 
   const project = useProject(projectId);
   const workflow = useProjectWorkflow(projectId);
@@ -122,6 +123,14 @@ export function IssueNewPage() {
           <IssueForm
             projectId={projectId}
             types={data.types}
+            /*
+              The board's **+** on a column passes that column's default status (037, AC3). Read
+              against the workflow rather than trusted: an id that is not one of the project's, or
+              is a done status, would only be a create the server refuses, so it reads as absent.
+            */
+            startStatus={data.statuses.find(
+              (status) => status.id === params.get('statusId') && status.kind !== 'DONE',
+            )}
             members={members.data ?? []}
             epics={(epics.data ?? []).map((epic) => ({ key: epic.key, title: epic.title }))}
             onCreated={(key) => {
@@ -138,12 +147,15 @@ export function IssueNewPage() {
 function IssueForm({
   projectId,
   types,
+  startStatus,
   members,
   epics,
   onCreated,
 }: {
   projectId: string;
   types: IssueTypeRef[];
+  /** The status the issue is created in, when the person came from a column's **+**. */
+  startStatus: IssueStatusRef | undefined;
   members: { id: string; displayName: string }[];
   epics: { key: string; title: string }[];
   onCreated: (key: string) => void;
@@ -195,6 +207,7 @@ function IssueForm({
         // AI-eligible from the task page once somebody has decided it is small enough to hand over,
         // which is a judgement nobody makes while typing a title.
         agentEligible: false,
+        ...(startStatus ? { statusId: startStatus.id } : {}),
       });
       onCreated(issue.key);
     } catch (error) {
@@ -217,6 +230,7 @@ function IssueForm({
         typeId: values.typeId,
         title: values.title,
         agentEligible: false,
+        ...(startStatus ? { statusId: startStatus.id } : {}),
         description: values.description || null,
         parentKey: values.parentKey || null,
         assigneeId: values.assigneeId || null,
@@ -256,6 +270,15 @@ function IssueForm({
   return (
     <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_280px]">
       <div className="flex flex-col gap-4">
+        {startStatus && (
+          <Banner tone="steel" data-testid={`${TEST_ID}.StartStatus`}>
+            <span>
+              {'Starts in '}
+              <strong>{startStatus.name}</strong>
+              {', the column you pressed + on.'}
+            </span>
+          </Banner>
+        )}
         <Panel
           title="Quick add"
           testId={`${TEST_ID}.Quick`}
