@@ -24,8 +24,9 @@ public sealed class UploadLimitsTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(endpoint.Metadata.OfType<IFormOptionsMetadata>().Single().MultipartBodyLengthLimit, Is.EqualTo(10 * 1024 * 1024));
-            Assert.That(endpoint.Metadata.OfType<IRequestSizeLimitMetadata>().Single().MaxRequestBodySize, Is.EqualTo(12 * 1024 * 1024));
+            Assert.That(endpoint.Metadata.OfType<IFormOptionsMetadata>().Single().MultipartBodyLengthLimit, Is.EqualTo(104_857_600));
+            Assert.That(endpoint.Metadata.OfType<IFormOptionsMetadata>().Single().MemoryBufferThreshold, Is.EqualTo(1_048_576));
+            Assert.That(endpoint.Metadata.OfType<IRequestSizeLimitMetadata>().Single().MaxRequestBodySize, Is.EqualTo(110_100_480));
         });
     }
 

@@ -2,7 +2,7 @@
 # be-dotnet — orientation cache
 
 **Last verified:** 2026-12-20
-**Baseline commit:** `bedd3559` (merge of 029) + 030 B1, Q1–Q3, B2 (`37cc3e4a`), B3 (`fdc8c19a`), B4 (`1e0dcfc6`), B5 (`933b03a3`), B6 (`eeb8feec`), B7 (`f2330e0b`), B8 (`d7859b1c`) B9 (`85d4eca0`) and G1 (`f3a08ff4`; no code change), merged as `c6ae2ca9`, + 031 B1–Q3 (`bb04c626`), B2 (`6bc53613`), B3 (`e1efc752`), B4 (`7d4bf8fd`), B5 (`495945e1`), B6 (`246a0c5c`), B7 (`8dfbec6b`) and G1 (queue-committed after it; no `src/` change), merged as `b026a6d0`, + 032 B1–Q2 (`21d0123f`), B2 (`baeccd45`), B3 (`02bfcdd5`), B4 (`061ac20f`), B5 (`9f018410`), B6 (`1e27fb76`) and G1 (queue-committed after it; no `src/` or `tests/` change), + 033 Q1 (`c02569c3`) and B1 (`8f25c5a6`) and B2 (`50aa21a6`) and B3 and B4 (both queue-committed), + 033 O1 (`e92d449a`), C1 (`5863c6e0`) and C2 (queue-committed), + 033 P1, Q2, I1, S1, S2, I2, I3 (`4a9b5703`) and G1 (queue-committed after it), + 034 C1 (`0910397e`), S1 (`595164a4`) and B1 (queue-committed after it), + 034 TD1, TD2, Q1 (`0fbb0622`) and B2 (`06058464`) and B3 (`711117cc`) and B4 (queue-committed after it). Plans 025–032 are filed under `docs/plans/implemented/`.
+**Baseline commit:** `bedd3559` (merge of 029) + 030 B1, Q1–Q3, B2 (`37cc3e4a`), B3 (`fdc8c19a`), B4 (`1e0dcfc6`), B5 (`933b03a3`), B6 (`eeb8feec`), B7 (`f2330e0b`), B8 (`d7859b1c`) B9 (`85d4eca0`) and G1 (`f3a08ff4`; no code change), merged as `c6ae2ca9`, + 031 B1–Q3 (`bb04c626`), B2 (`6bc53613`), B3 (`e1efc752`), B4 (`7d4bf8fd`), B5 (`495945e1`), B6 (`246a0c5c`), B7 (`8dfbec6b`) and G1 (queue-committed after it; no `src/` change), merged as `b026a6d0`, + 032 B1–Q2 (`21d0123f`), B2 (`baeccd45`), B3 (`02bfcdd5`), B4 (`061ac20f`), B5 (`9f018410`), B6 (`1e27fb76`) and G1 (queue-committed after it; no `src/` or `tests/` change), + 033 Q1 (`c02569c3`) and B1 (`8f25c5a6`) and B2 (`50aa21a6`) and B3 and B4 (both queue-committed), + 033 O1 (`e92d449a`), C1 (`5863c6e0`) and C2 (queue-committed), + 033 P1, Q2, I1, S1, S2, I2, I3 (`4a9b5703`) and G1 (queue-committed after it), + 034 C1 (`0910397e`), S1 (`595164a4`) and B1 (queue-committed after it), + 034 TD1, TD2, Q1 (`0fbb0622`) and B2 (`06058464`) and B3 (`711117cc`) and B4 (queue-committed after it), + 035 C1 (`41c579f9`), I1 (`10fe48bd`) and B1 (queue-committed after it). Plans 025–032 are filed under `docs/plans/implemented/`.
 **Fingerprints (sha256, first 12):** `backend/global.json` d0f5d4db736c ·
 `backend/Directory.Build.props` dcd495929003 · `backend/Directory.Packages.props` 70bbcec95f01
 
@@ -47,7 +47,7 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   `EnterInstance` once), `CompanyContextMissingException`, `IOutbox`/`IDisplayKeys` (B5 implemented, see below),
   `AddTcmsTenancy()`, `services.RegisterModule(Assembly)`; `Persistence/`: `TcmsDbContext`, `TcmsMigrator`,
   `MigrationScriptOrder`, `CompanyConnectionInterceptor`, `TcmsConnectionStrings` + `ConnectionStringValidator`,
-  `TcmsModelCacheKeyFactory`. `backend/db/migrations/V1…V15` = the Java Flyway files verbatim; V16 (034 B1) is the first written here.
+  `TcmsModelCacheKeyFactory`. `backend/db/migrations/V1…V15` = the Java Flyway files verbatim; V16 (034 B1) is the first written here; V17 and V18 are 035's.
 - Tenancy B5 (plan D36): references `Tcms.Http` + the ASP.NET shared framework (Http must never reference back).
   `Outbox/` types are in namespace `Tcms.Tenancy` (`Outbox`, `OutboxLedger`, `OutboxDispatcher`,
   `OutboxDispatcherService` hosted, `OutboxOptions` ← `Tcms:Outbox` + `OutboxOptionsValidator` ValidateOnStart,
@@ -57,8 +57,8 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   `Persistence/OutboxStatus` / `CompanyStatus` string constants. `OutboxOptions.Backoff` empty = default ladder
   (the binder appends to a filled list).
 - `src/Tcms.Storage` (B4, B6): `AddTcmsStorage()` registers its assembly as a model module, binds `StorageOptions`
-  (`Storage:{Evidence,Reports,RawReports}:Root`, defaults `/var/lib/tcms/*`; `MaxFileBytes` 10 MiB, `MaxRequestBytes`
-  12 MiB; `StorageOptionsValidator` on start) and the singletons `IAttachmentStore`, `IReportStore`, `IRawReportStore`,
+  (`Storage:{Evidence,Reports,RawReports}:Root`, defaults `/var/lib/tcms/*`; `MaxFileBytes` 100 MiB, `MaxRequestBytes`
+  105 MiB, `MinFreePercent` 5, `WarnFreePercent` 10 (035 B1); `StorageOptionsValidator` on start) and the singletons `IAttachmentStore`, `IReportStore`, `IRawReportStore`,
   `IBlobInventory`. `BlobRoot` (internal) = the Java `FilesystemBlobStore`: resolves then refuses an escaping key, probes
   its root (create + write) in its constructor. `StorageRootProbe` (internal `IHostedService`, 027 B5, reverses 025 D37) resolves the three stores in
   `StartAsync`, so an unwritable root fails host start; every unit-test host that calls `AddTcmsRepository` needs `IAttachmentStore` (a substitute in `RepositoryServices`).
@@ -602,6 +602,20 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   columns scaffold as `string`. `TcmsModelTests` (Server.UnitTests) pins the host's exact table and filtered-table sets:
   scaffolding a table means editing it. `scaffold.sh` under zsh: pass tables as separate words (`${=var}`), not one string.
 
+## Files on issues and comments (035; after B1)
+- `attachment.project_id` is NOT NULL (V17/V18): every factory takes `projectId` third, and a harness SQL insert names it.
+  Owners add `Issue`, `IssueComment`, `Draft`; `ForDraft`, `ClaimForIssue`, `ClaimForComment` (no concurrency guard yet: B3).
+- `UploadFormFeature` reads every upload form: a file part over `UploadLimits.MemoryThresholdBytes` (1 MiB) goes to a temp
+  file, a field over it is refused (D23). Setting `FormOptions` alone changes nothing on these endpoints.
+- `upload_link` (RLS) and `upload_link_lookup` (instance-level, ERD §0.1, export-excluded) are scaffolded in Tracker.
+- `ContractRouteTableTests` is in `Tcms.ContractTests` and pins 10 stubs; that project is red on 3 of 47 until B4 (D25).
+- A new `src/` table moves: `TcmsModelTests` (both lists), the module's registration test, `ExportTables` if not
+  company-owned, and `SchemaConventionTests`' policy and instance-level counts. A new migration moves `MigrateVerbTests`
+  and `TcmsMigratorTests`.
+- A migration is proved on data with a throwaway `postgres:17` + `deploy/postgres/initdb/10-tcms-roles.sql`, applying the
+  scripts with `psql -1` as `tcms_owner` and seeding as superuser under `session_replication_role = replica` (seed the FK
+  targets the backfill's own update checks).
+
 ## Two project roles (034; after B4)
 - **Check sites name the 11 keys (B2).** `Tcms.ArchitectureTests/RetiredPermissionKeysTests` fails on a retired key or
   role name under `src/` (struck-through spans skipped; in `*.g.cs` and scaffolded files only code is read). A retired
@@ -635,7 +649,7 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   V1 itself seeds one `company` row.
 - Two unit tests pin the script list, both move with each migration: `Tcms.Server.UnitTests` `MigrateVerbTests`
   (count) and `Tcms.Tenancy.UnitTests` `TcmsMigratorTests` (V1…Vn).
-- The contract stub table is empty again (B4); `ContractRouteTableTests` asserts it.
+- ~~The contract stub table is empty again (B4)~~ → 10 stubs since 035 C1/B1.
 - A `~DemoSeed` filter matches only Server.UnitTests' seeding tests; the integration class is `SeedDemoDataTests`.
 - Red after B4: the two SPA-catalogue tests (FE1), `QuarantineRuleTests` (plan D20), `ExportTablesTests` (plan D27);
   `packages` typecheck at `writes.test.ts` (T1). Repository, Execution and Documentation tests still assert `Does.Not.Contain` on
@@ -776,6 +790,7 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   `host.Time` a minute at a time and waiting on a real `PeriodicTimer`; `OutboxFlow.CoalesceAsync` records the event.
 
 ## Session log
+- 2026-12-20 · BUILD (035 B1) · V17/V18, three owner types, 100 MiB limits, upload-link entities, 10 stubs; 154 storage unit, 114 gate integration; 92.4% branches; D22–D26.
 - 2026-12-20 · BUILD (034 B4) · grant rules, last Manager, project invitations, first Manager, CI credentials, D17 reads; 781 of 783 in the gate filter (D20, SPA-areas); 88.9% branches over 27 files; D28–D32.
 - 2026-12-20 · BUILD (034 B3) · the other modules' tests on Manager/Member; 1725 of 1740 integration (13 AC13, SPA-areas, ExportTables); product code unchanged bar six entity comments.
 - 2026-12-20 · BUILD (034 B2) · check sites on the 11 keys, four modules' tests green; SPA-areas test red until FE1.

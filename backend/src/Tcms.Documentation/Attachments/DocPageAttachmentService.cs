@@ -119,7 +119,7 @@ internal sealed class DocPageAttachmentService(
         }
 
         var key = BlobUpload.Key(CompanyId, page.Id, ids);
-        var row = AttachmentRow.ForDocPage(ids.NewId(), CompanyId, page.Id, key, upload, userId, time.GetUtcNow());
+        var row = AttachmentRow.ForDocPage(ids.NewId(), CompanyId, projectId, page.Id, key, upload, userId, time.GetUtcNow());
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         db.Add(row);
         Audit(page, userId, "doc_page.attachment.add", row.Filename, row.SizeBytes);

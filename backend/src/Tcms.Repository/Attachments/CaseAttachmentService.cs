@@ -115,7 +115,7 @@ internal sealed class CaseAttachmentService(
 
         var now = time.GetUtcNow();
         var key = BlobUpload.Key(CompanyId, testCase.Id, ids);
-        var row = AttachmentEntity.ForCase(ids.NewId(), CompanyId, testCase.Id, key, upload, userId, now);
+        var row = AttachmentEntity.ForCase(ids.NewId(), CompanyId, projectId, testCase.Id, key, upload, userId, now);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         db.Add(row);
         db.Add(AuditEventEntity.Record(

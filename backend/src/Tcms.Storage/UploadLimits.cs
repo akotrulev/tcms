@@ -6,6 +6,9 @@ namespace Tcms.Storage;
 
 public static class UploadLimits
 {
+    /// <summary>The most one part of a form may hold in memory: a larger file goes to disk, a larger field is refused.</summary>
+    internal const int MemoryThresholdBytes = 1024 * 1024;
+
     /// <summary>
     /// Caps an upload endpoint at <see cref="StorageOptions.MaxFileBytes"/> per multipart section and
     /// <see cref="StorageOptions.MaxRequestBytes"/> per request — the Java <c>spring.servlet.multipart</c> pair, per
@@ -18,7 +21,7 @@ public static class UploadLimits
         ArgumentNullException.ThrowIfNull(builder);
         ArgumentNullException.ThrowIfNull(limits);
         return builder
-            .WithFormOptions(multipartBodyLengthLimit: limits.MaxFileBytes)
+            .WithFormOptions(multipartBodyLengthLimit: limits.MaxFileBytes, memoryBufferThreshold: MemoryThresholdBytes)
             .WithMetadata(new RequestSizeLimit(limits.MaxRequestBytes))
             .AddEndpointFilter((invocation, next) =>
             {

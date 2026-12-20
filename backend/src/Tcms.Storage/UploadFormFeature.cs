@@ -9,7 +9,8 @@ namespace Tcms.Storage;
 /// <summary>
 /// An upload's multipart form, read part by part for one reason: a quote inside a filename. The framework's reader refuses an unescaped one,
 /// which an upload endpoint answered as "File too large", and keeps the backslash of an escaped one, which then reads as a path. The Java kept
-/// the quote both ways (plan 033 W1-07). Parts are held in memory, bounded by the request's size limit.
+/// the quote both ways (plan 033 W1-07). A file part over <see cref="UploadLimits.MemoryThresholdBytes"/> is buffered in a temporary file that
+/// goes when the response does; a field over it is refused, because a field is read into one string.
 /// </summary>
 internal sealed class UploadFormFeature(HttpRequest request, long partLimit) : IFormFeature
 {
@@ -51,16 +52,43 @@ internal sealed class UploadFormFeature(HttpRequest request, long partLimit) : I
 
             if (filename is null)
             {
-                fields.Append(name, await section.ReadAsStringAsync(cancellationToken));
+                fields.Append(name, await ReadFieldAsync(section, cancellationToken));
                 continue;
             }
 
-            var content = new MemoryStream();
-            await section.Body.CopyToAsync(content, cancellationToken);
+            var content = await BufferFileAsync(section, cancellationToken);
             files.Add(new FormFile(content, 0, content.Length, name, filename) { Headers = new HeaderDictionary(section.Headers) });
         }
 
         return new FormCollection(fields.GetResults(), files);
+    }
+
+    private async Task<Stream> BufferFileAsync(MultipartSection section, CancellationToken cancellationToken)
+    {
+        var content = new FileBufferingReadStream(section.Body, UploadLimits.MemoryThresholdBytes);
+        request.HttpContext.Response.RegisterForDispose(content);
+        await content.DrainAsync(cancellationToken);
+        return content;
+    }
+
+    private static async Task<string> ReadFieldAsync(MultipartSection section, CancellationToken cancellationToken)
+    {
+        var value = new MemoryStream();
+        var chunk = new byte[4096];
+        int read;
+        while ((read = await section.Body.ReadAsync(chunk, cancellationToken)) > 0)
+        {
+            if (value.Length + read > UploadLimits.MemoryThresholdBytes)
+            {
+                throw new InvalidDataException($"A form field holds at most {UploadLimits.MemoryThresholdBytes} bytes.");
+            }
+
+            await value.WriteAsync(chunk.AsMemory(0, read), cancellationToken);
+        }
+
+        value.Position = 0;
+        section.Body = value;
+        return await section.ReadAsStringAsync(cancellationToken);
     }
 
     private string Boundary()

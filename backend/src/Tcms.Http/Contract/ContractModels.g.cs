@@ -4588,7 +4588,8 @@ namespace Tcms.Http.Contract
     /// <summary>
     /// One file attached to something that is **authored content** — a test case's
     /// <br/>definition (`attachment.owner_type = 'CASE'`), a documentation page (`DOC_PAGE`), or
-    /// <br/>an artifact's bytes (`ARTIFACT`).
+    /// <br/>an artifact's bytes (`ARTIFACT`) — and, since plan 035, to an issue (`ISSUE`), a comment
+    /// <br/>(`ISSUE_COMMENT`), or nothing yet (`DRAFT`, an upload no save has claimed).
     /// <br/>
     /// <br/>**One schema for all three, and that is a decision.** The shapes are identical field
     /// <br/>for field *and* meaning for meaning — only the value of `url` differs, and the server
@@ -4610,7 +4611,7 @@ namespace Tcms.Http.Contract
     public partial record Attachment
     {
         [System.Text.Json.Serialization.JsonConstructor]
-        public Attachment(string @contentType, string @filename, System.Guid @id, long @sizeBytes, System.DateTimeOffset @uploadedAt, UserRef? @uploadedBy, string @url)
+        public Attachment(System.Guid? @commentId, string @contentType, string @filename, System.Guid @id, long @sizeBytes, System.DateTimeOffset @uploadedAt, UserRef? @uploadedBy, string @url)
         {
             this.Id = @id;
             this.Filename = @filename;
@@ -4619,6 +4620,7 @@ namespace Tcms.Http.Contract
             this.Url = @url;
             this.UploadedAt = @uploadedAt;
             this.UploadedBy = @uploadedBy;
+            this.CommentId = @commentId;
         }
 
         [System.Text.Json.Serialization.JsonPropertyName("id")]
@@ -4660,7 +4662,11 @@ namespace Tcms.Http.Contract
         /// <br/>a 404 that reads as a missing file rather than as a missing endpoint.
         /// <br/>
         /// <br/>Served `inline` with the stored content type, so a reference screenshot renders
-        /// <br/>beside the steps instead of landing in the downloads folder.
+        /// <br/>beside the steps instead of landing in the downloads folder. An issue's or a comment's
+        /// <br/>file follows `downloadIssueFile`'s rule, which makes HTML, SVG and XML download.
+        /// <br/>
+        /// <br/>**Empty on a draft**, which nothing serves: the issue or comment that claims it carries
+        /// <br/>the URL.
         /// <br/>
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("url")]
@@ -4678,6 +4684,14 @@ namespace Tcms.Http.Contract
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("uploadedBy")]
         public UserRef? UploadedBy { get; init; }
+
+        /// <summary>
+        /// The comment that holds the file. Null for every file no comment holds, so on an issue's
+        /// <br/>list it tells the issue's own files from its comments'.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("commentId")]
+        public System.Guid? CommentId { get; init; }
 
     }
 
@@ -11646,12 +11660,13 @@ namespace Tcms.Http.Contract
     public partial record Issue
     {
         [System.Text.Json.Serialization.JsonConstructor]
-        public Issue(System.Collections.Generic.IReadOnlyList<AcceptanceCriteria>? @acceptanceCriteria, bool @agentEligible, System.Collections.Generic.IReadOnlyList<IssueStatusRef> @allowedTransitions, UserRef? @assignee, IssueStatusRef? @blockedFromStatus, System.Collections.Generic.IReadOnlyList<IssueSummary> @children, IssueCompletion? @completion, System.DateTimeOffset @createdAt, string? @description, System.DateTimeOffset? @doneAt, System.DateTimeOffset? @dueDate, string? @epicKey, string? @epicTitle, double? @estimateHours, string @key, bool? @overdue, string? @parentKey, string? @parentTitle, Priority? @priority, System.Guid @projectId, string @projectKey, string? @prUrl, ReleaseRef? @release, UserRef? @reporter, long @seq, System.DateTimeOffset? @startDate, IssueStatusRef @status, System.DateTimeOffset? @statusEnteredAt, System.DateTimeOffset? @targetDate, string @title, IssueTypeRef @type, System.DateTimeOffset? @updatedAt, System.Collections.Generic.IReadOnlyList<UserRef> @watchers)
+        public Issue(System.Collections.Generic.IReadOnlyList<AcceptanceCriteria>? @acceptanceCriteria, bool @agentEligible, System.Collections.Generic.IReadOnlyList<IssueStatusRef> @allowedTransitions, UserRef? @assignee, System.Collections.Generic.IReadOnlyList<Attachment> @attachments, IssueStatusRef? @blockedFromStatus, System.Collections.Generic.IReadOnlyList<IssueSummary> @children, IssueCompletion? @completion, System.DateTimeOffset @createdAt, string? @description, System.DateTimeOffset? @doneAt, System.DateTimeOffset? @dueDate, string? @epicKey, string? @epicTitle, double? @estimateHours, string @key, bool? @overdue, string? @parentKey, string? @parentTitle, Priority? @priority, System.Guid @projectId, string @projectKey, string? @prUrl, ReleaseRef? @release, UserRef? @reporter, long @seq, System.DateTimeOffset? @startDate, IssueStatusRef @status, System.DateTimeOffset? @statusEnteredAt, System.DateTimeOffset? @targetDate, string @title, IssueTypeRef @type, System.DateTimeOffset? @updatedAt, System.Collections.Generic.IReadOnlyList<UserRef> @watchers)
         {
             this.Key = @key;
             this.Seq = @seq;
             this.Title = @title;
             this.Description = @description;
+            this.Attachments = @attachments;
             this.AcceptanceCriteria = @acceptanceCriteria;
             this.Type = @type;
             this.Status = @status;
@@ -11697,8 +11712,21 @@ namespace Tcms.Http.Contract
         [System.Text.Json.Serialization.JsonPropertyName("title")]
         public string Title { get; init; }
 
+        /// <summary>
+        /// Markdown; raw HTML is shown as text. A file of this issue is placed with
+        /// <br/>`![name](attachment:&lt;id&gt;)`.
+        /// <br/>
+        /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("description")]
         public string? Description { get; init; }
+
+        /// <summary>
+        /// The files of the issue and of its comments, oldest upload first. Empty when there are
+        /// <br/>none.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("attachments")]
+        public System.Collections.Generic.IReadOnlyList<Attachment> Attachments { get; init; }
 
         /// <summary>
         /// Story H1/H4. Ordered, and each carries its own done flag — the story page renders
@@ -12092,10 +12120,11 @@ namespace Tcms.Http.Contract
     public partial record IssueComment
     {
         [System.Text.Json.Serialization.JsonConstructor]
-        public IssueComment(UserRef? @author, string @body, System.DateTimeOffset @createdAt, System.DateTimeOffset? @editedAt, string? @externalAuthor, System.Guid @id)
+        public IssueComment(System.Collections.Generic.IReadOnlyList<Attachment> @attachments, UserRef? @author, string @body, System.DateTimeOffset @createdAt, System.DateTimeOffset? @editedAt, string? @externalAuthor, System.Guid @id)
         {
             this.Id = @id;
             this.Body = @body;
+            this.Attachments = @attachments;
             this.Author = @author;
             this.ExternalAuthor = @externalAuthor;
             this.CreatedAt = @createdAt;
@@ -12105,8 +12134,19 @@ namespace Tcms.Http.Contract
         [System.Text.Json.Serialization.JsonPropertyName("id")]
         public System.Guid Id { get; init; }
 
+        /// <summary>
+        /// Markdown; raw HTML is shown as text. A file of this comment is placed with
+        /// <br/>`![name](attachment:&lt;id&gt;)`.
+        /// <br/>
+        /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("body")]
         public string Body { get; init; }
+
+        /// <summary>
+        /// This comment's files, oldest upload first. Empty when there are none.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("attachments")]
+        public System.Collections.Generic.IReadOnlyList<Attachment> Attachments { get; init; }
 
         /// <summary>
         /// Null when nobody here is named for the comment, which is two states rather than one
@@ -12154,6 +12194,121 @@ namespace Tcms.Http.Contract
 
         [System.Text.Json.Serialization.JsonPropertyName("body")]
         public string Body { get; init; }
+
+    }
+
+    /// <summary>
+    /// The whole new text of the comment, under `IssueCommentInput`'s rule.
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public partial record CommentEditInput
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public CommentEditInput(string @body)
+        {
+            this.Body = @body;
+        }
+
+        [System.Text.Json.Serialization.JsonPropertyName("body")]
+        public string Body { get; init; }
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public partial record AttachDraftsInput
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public AttachDraftsInput(System.Collections.Generic.IReadOnlyList<System.Guid> @draftIds)
+        {
+            this.DraftIds = @draftIds;
+        }
+
+        /// <summary>
+        /// Ids returned by `uploadDraft` or `redeemUploadLink`.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("draftIds")]
+        public System.Collections.Generic.IReadOnlyList<System.Guid> DraftIds { get; init; }
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public partial record UploadLink
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public UploadLink(System.DateTimeOffset @expiresAt, string @url)
+        {
+            this.Url = @url;
+            this.ExpiresAt = @expiresAt;
+        }
+
+        /// <summary>
+        /// Absolute, on the instance's public address. `PUT` the file to it. It holds the secret.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("url")]
+        public string Url { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("expiresAt")]
+        public System.DateTimeOffset ExpiresAt { get; init; }
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public partial record CompanyStorage
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public CompanyStorage(System.Collections.Generic.IReadOnlyList<Projects2> @projects, long @totalBytes)
+        {
+            this.TotalBytes = @totalBytes;
+            this.Projects = @projects;
+        }
+
+        /// <summary>
+        /// The bytes of every file of this company.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("totalBytes")]
+        public long TotalBytes { get; init; }
+
+        /// <summary>
+        /// The largest first.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("projects")]
+        public System.Collections.Generic.IReadOnlyList<Projects2> Projects { get; init; }
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public partial record SystemStorage
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public SystemStorage(System.Collections.Generic.IReadOnlyList<Companies> @companies, long @diskFreeBytes, long @diskTotalBytes, bool @lowSpace)
+        {
+            this.DiskTotalBytes = @diskTotalBytes;
+            this.DiskFreeBytes = @diskFreeBytes;
+            this.LowSpace = @lowSpace;
+            this.Companies = @companies;
+        }
+
+        [System.Text.Json.Serialization.JsonPropertyName("diskTotalBytes")]
+        public long DiskTotalBytes { get; init; }
+
+        /// <summary>
+        /// Used space is the total less this.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("diskFreeBytes")]
+        public long DiskFreeBytes { get; init; }
+
+        /// <summary>
+        /// Less than 10% of the disk is free.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("lowSpace")]
+        public bool LowSpace { get; init; }
+
+        /// <summary>
+        /// The largest first.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("companies")]
+        public System.Collections.Generic.IReadOnlyList<Companies> Companies { get; init; }
 
     }
 
@@ -20441,6 +20596,50 @@ namespace Tcms.Http.Contract
 
         [System.Text.Json.Serialization.JsonPropertyName("done")]
         public bool Done { get; init; }
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public partial record Projects2
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public Projects2(long @bytes, string @name, System.Guid @projectId)
+        {
+            this.ProjectId = @projectId;
+            this.Name = @name;
+            this.Bytes = @bytes;
+        }
+
+        [System.Text.Json.Serialization.JsonPropertyName("projectId")]
+        public System.Guid ProjectId { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("name")]
+        public string Name { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("bytes")]
+        public long Bytes { get; init; }
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public partial record Companies
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public Companies(long @bytes, System.Guid @companyId, string @name)
+        {
+            this.CompanyId = @companyId;
+            this.Name = @name;
+            this.Bytes = @bytes;
+        }
+
+        [System.Text.Json.Serialization.JsonPropertyName("companyId")]
+        public System.Guid CompanyId { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("name")]
+        public string Name { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("bytes")]
+        public long Bytes { get; init; }
 
     }
 

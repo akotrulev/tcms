@@ -105,8 +105,8 @@ public sealed class SchemaConventionTests : InProcessTest
         {
             Assert.That(divergent, Is.Empty,
                 "policies that are not company_isolation with the exact predicate and no explicit WITH CHECK");
-            Assert.That(policies, Has.Count.EqualTo(109),
-                "the policy count the Java pins (V12, plan 019): a new company-owned table moves it deliberately");
+            Assert.That(policies, Has.Count.EqualTo(110),
+                "109 of the port's schema and V17's upload_link: a new company-owned table moves it deliberately");
         });
     }
 
@@ -129,7 +129,7 @@ public sealed class SchemaConventionTests : InProcessTest
 
         Assert.Multiple(() =>
         {
-            Assert.That(instanceLevel, Has.Count.EqualTo(14), "ERD §0.1 lists fourteen instance-level tables");
+            Assert.That(instanceLevel, Has.Count.EqualTo(15), "ERD §0.1 lists fifteen instance-level tables");
             Assert.That(stale, Is.Empty, "ERD §0.1 exceptions that name no table: a silent hole once a table is renamed");
         });
     }

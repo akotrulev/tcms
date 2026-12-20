@@ -13,7 +13,7 @@ public sealed class AttachmentViewsTests
         var project = Guid.Parse("0193f000-0000-7000-8000-00000000f601");
         var caseId = Guid.Parse("0193f000-0000-7000-8000-00000000f602");
         var file = AttachmentEntity.ForCase(
-            Guid.Parse("0193f000-0000-7000-8000-00000000f603"), Guid.Parse("0193f000-0000-7000-8000-00000000f604"), caseId, "key",
+            Guid.Parse("0193f000-0000-7000-8000-00000000f603"), Guid.Parse("0193f000-0000-7000-8000-00000000f604"), project, caseId, "key",
             new BlobUpload("shot.png", "image/png", 3, new byte[] { 1, 2, 3 }), Guid.Parse("0193f000-0000-7000-8000-00000000f605"), DateTimeOffset.UnixEpoch);
 
         var view = AttachmentViews.Of(file, project, caseId, null);

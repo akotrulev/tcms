@@ -33,7 +33,17 @@ public sealed class StorageOptionsValidator : IValidateOptions<StorageOptions>
                 $"{Key}:MaxRequestBytes ({options.MaxRequestBytes}) must be larger than {Key}:MaxFileBytes ({options.MaxFileBytes}): the multipart envelope carries the other parts too, so an equal limit refuses a full-size file for a reason that names the file."));
         }
 
+        AddIfNotAPercentage(failures, $"{Key}:MinFreePercent", options.MinFreePercent);
+        AddIfNotAPercentage(failures, $"{Key}:WarnFreePercent", options.WarnFreePercent);
         return failures;
+    }
+
+    private static void AddIfNotAPercentage(List<string> failures, string key, int percent)
+    {
+        if (percent is < 0 or > 100)
+        {
+            failures.Add(Text($"{key} must be a percentage from 0 to 100, was {percent}."));
+        }
     }
 
     private static void AddIfBlank(List<string> failures, string key, string? root)

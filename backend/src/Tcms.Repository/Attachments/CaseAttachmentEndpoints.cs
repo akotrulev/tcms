@@ -45,7 +45,7 @@ public static class CaseAttachmentEndpoints
         }
         catch (InvalidDataException)
         {
-            return ProblemResults.PayloadTooLarge("File too large", "Attachments are limited to 10 MB. Attach a smaller file.");
+            return ProblemResults.PayloadTooLarge("File too large", "Attachments are limited to 100 MB. Attach a smaller file.");
         }
 
         if (form.Files.GetFile(FileField) is not { Length: > 0 } file)

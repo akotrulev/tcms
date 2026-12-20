@@ -23,7 +23,7 @@ namespace Tcms.IntegrationTests.Repository;
 [TestFixture]
 public sealed class CaseAttachmentEndpointTests : ApiTest
 {
-    private const long TenMiB = 10 * 1024 * 1024;
+    private const long HundredMiB = 100 * 1024 * 1024;
 
     private CaseAttachmentWorld world = null!;
     private string lead = string.Empty;
@@ -296,7 +296,7 @@ public sealed class CaseAttachmentEndpointTests : ApiTest
     public async Task Writes_Should_RefuseTheFile_When_ItIsOverTheLimit()
     {
         var response = await Api.Cases(lead).AttachBytesRawAsync(
-            Crew.Banking, world.CaseA, "too-big.bin", "application/octet-stream", new byte[TenMiB + 1], Cancellation);
+            Crew.Banking, world.CaseA, "too-big.bin", "application/octet-stream", new byte[HundredMiB + 1], Cancellation);
 
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.RequestEntityTooLarge), response.Content);
         Assert.That(await CaseWrites.AttachmentsOfAsync(Crew.Acme, world.CaseA, Cancellation), Is.Empty);

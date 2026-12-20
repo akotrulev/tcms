@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.RegularExpressions;
 
 namespace Tcms.Storage.UnitTests;
@@ -10,6 +11,9 @@ public sealed partial class AttachmentOwnerTests
     [TestCase(AttachmentOwner.StepResult, "STEP_RESULT")]
     [TestCase(AttachmentOwner.DocPage, "DOC_PAGE")]
     [TestCase(AttachmentOwner.Artifact, "ARTIFACT")]
+    [TestCase(AttachmentOwner.Issue, "ISSUE")]
+    [TestCase(AttachmentOwner.IssueComment, "ISSUE_COMMENT")]
+    [TestCase(AttachmentOwner.Draft, "DRAFT")]
     public void Should_SpellTheColumnValue_When_AnOwnerIsStored(AttachmentOwner owner, string column)
     {
         Assert.That(owner.ColumnValue(), Is.EqualTo(column));
@@ -23,19 +27,25 @@ public sealed partial class AttachmentOwnerTests
 
     /// <summary>
     /// A computed check, not a careful reading: a member without the migration, or a migration value without a
-    /// member, fails here — the Java asserted the same against the live constraint.
+    /// member, fails here. The last migration to spell the constraint is the one the database ends up with.
     /// </summary>
     [Test]
     public async Task Should_EqualTheSchemasCheck_When_EveryOwnerIsListed()
     {
-        var schema = await File.ReadAllTextAsync(Path.Combine(TestContext.CurrentContext.TestDirectory, "db", "migrations", "V1__initial_schema.sql"));
-        var check = OwnerTypeCheck().Match(schema);
+        var scripts = Directory.GetFiles(Path.Combine(TestContext.CurrentContext.TestDirectory, "db", "migrations"), "V*.sql")
+            .OrderBy(script => int.Parse(MigrationVersion().Match(Path.GetFileName(script)).Groups["version"].Value, CultureInfo.InvariantCulture));
+        var schema = string.Concat(await Task.WhenAll(scripts.Select(script => File.ReadAllTextAsync(script))));
+
+        var check = OwnerTypeCheck().Matches(schema).Last();
 
         Assert.That(
             Enum.GetValues<AttachmentOwner>().Select(owner => owner.ColumnValue()),
             Is.EquivalentTo(check.Groups["values"].Value.Split(',').Select(value => value.Trim().Trim('\''))));
     }
 
-    [GeneratedRegex(@"owner_type\s+TEXT\s+NOT NULL\s+CHECK \(owner_type IN \((?<values>[^)]*)\)\)")]
+    [GeneratedRegex(@"CHECK \(owner_type IN \((?<values>[^)]*)\)\)")]
     private static partial Regex OwnerTypeCheck();
+
+    [GeneratedRegex(@"^V(?<version>\d+)__")]
+    private static partial Regex MigrationVersion();
 }

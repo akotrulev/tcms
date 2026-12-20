@@ -154,8 +154,8 @@ internal sealed class EvidenceService(
         var key = BlobUpload.Key(CompanyId, execution.Id, ids);
         // The attachment's owner is the step result when there is one, so owner_type says what the file documents.
         var file = stepResultId is { } step
-            ? AttachmentRow.ForStepResult(ids.NewId(), CompanyId, step, key, upload.File, userId, now)
-            : AttachmentRow.ForExecution(ids.NewId(), CompanyId, execution.Id, key, upload.File, userId, now);
+            ? AttachmentRow.ForStepResult(ids.NewId(), CompanyId, execution.ProjectId, step, key, upload.File, userId, now)
+            : AttachmentRow.ForExecution(ids.NewId(), CompanyId, execution.ProjectId, execution.Id, key, upload.File, userId, now);
         var evidence = EvidenceRow.Attach(
             ids.NewId(), CompanyId, execution.Id, stepResultId, file.Id, upload.Caption, userId, now);
 

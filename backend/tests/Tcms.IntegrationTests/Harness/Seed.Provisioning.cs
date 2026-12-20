@@ -32,8 +32,8 @@ public sealed partial class Seed
         InCompanyAsync(
             companyId,
             """
-            INSERT INTO attachment (id, company_id, owner_type, owner_id, storage_key, filename, content_type, size_bytes)
-            VALUES (@id, @company, 'EXECUTION', @owner, @key, 'screenshot.png', 'image/png', @size)
+            INSERT INTO attachment (id, company_id, project_id, owner_type, owner_id, storage_key, filename, content_type, size_bytes)
+            VALUES (@id, @company, (SELECT id FROM project ORDER BY created_at, id LIMIT 1), 'EXECUTION', @owner, @key, 'screenshot.png', 'image/png', @size)
             """,
             cancellationToken,
             ("id", attachmentId),

@@ -33,4 +33,14 @@ public sealed class ConversationAnswerTests
 
         Assert.That(view.Author, Is.Null);
     }
+
+    [Test]
+    public void Should_ListNoFiles_When_ACommentIsRendered()
+    {
+        var comment = IssueCommentRow.Write(default, default, default, "Hello", default, DateTimeOffset.UnixEpoch);
+
+        var view = CommentService.View(comment, new Dictionary<Guid, UserRef>());
+
+        Assert.That(view.Attachments, Is.Empty);
+    }
 }

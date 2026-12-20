@@ -55,6 +55,7 @@ internal sealed class IssueViews(TcmsDbContext db, IPeopleDirectory people, ICom
             agentEligible: issue.AgentEligible,
             allowedTransitions: await AllowedTransitionsAsync(userId, issue, catalogue, cancellationToken),
             assignee: Person(everyone, issue.AssigneeId),
+            attachments: [],
             blockedFromStatus: BlockedOrigin(issue, catalogue) is { } origin ? IssueCatalogue.Ref(origin) : null,
             children: children.Select(child => Summary(child, project, catalogue, everyone, releases, issue, epic, today)).ToList(),
             completion: completion,

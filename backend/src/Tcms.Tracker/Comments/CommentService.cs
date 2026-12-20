@@ -93,6 +93,7 @@ internal sealed class CommentService(
     /// </summary>
     internal static IssueCommentView View(IssueCommentRow comment, IReadOnlyDictionary<Guid, UserRef> authors) =>
         new(
+            attachments: [],
             author: comment.CreatedBy is { } author ? authors.GetValueOrDefault(author) : null,
             body: comment.Body,
             createdAt: Instant.Of(comment.CreatedAt),

@@ -6,7 +6,7 @@ namespace Tcms.Storage.UnitTests;
 public sealed class StorageOptionsTests
 {
     [Test]
-    public void Should_MatchTheJavaDefaults_When_NothingIsConfigured()
+    public void Should_CarryTheDocumentedDefaults_When_NothingIsConfigured()
     {
         var options = new StorageOptions();
 
@@ -15,8 +15,10 @@ public sealed class StorageOptionsTests
             Assert.That(options.Evidence.Root, Is.EqualTo("/var/lib/tcms/evidence"));
             Assert.That(options.Reports.Root, Is.EqualTo("/var/lib/tcms/reports"));
             Assert.That(options.RawReports.Root, Is.EqualTo("/var/lib/tcms/raw-reports"));
-            Assert.That(options.MaxFileBytes, Is.EqualTo(10 * 1024 * 1024));
-            Assert.That(options.MaxRequestBytes, Is.EqualTo(12 * 1024 * 1024));
+            Assert.That(options.MaxFileBytes, Is.EqualTo(104_857_600));
+            Assert.That(options.MaxRequestBytes, Is.EqualTo(110_100_480));
+            Assert.That(options.MinFreePercent, Is.EqualTo(5));
+            Assert.That(options.WarnFreePercent, Is.EqualTo(10));
         });
     }
 
@@ -44,6 +46,24 @@ public sealed class StorageOptionsTests
             "Storage:RawReports:Root",
             "Storage:MaxFileBytes",
         }));
+    }
+
+    [TestCase(-1, "Storage:MinFreePercent", "Storage:WarnFreePercent")]
+    [TestCase(101, "Storage:MinFreePercent", "Storage:WarnFreePercent")]
+    public void Should_RefuseBothPercentages_When_TheyAreOutOfRange(int percent, string minimum, string warning)
+    {
+        var options = new StorageOptions { MinFreePercent = percent, WarnFreePercent = percent };
+
+        Assert.That(StorageOptionsValidator.Failures(options).Select(failure => failure.Split(' ')[0]), Is.EqualTo(new[] { minimum, warning }));
+    }
+
+    [TestCase(0)]
+    [TestCase(100)]
+    public void Should_AcceptThePercentages_When_TheyAreAtAnEnd(int percent)
+    {
+        var options = new StorageOptions { MinFreePercent = percent, WarnFreePercent = percent };
+
+        Assert.That(StorageOptionsValidator.Failures(options), Is.Empty);
     }
 
     [TestCase(10, 10)]

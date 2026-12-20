@@ -7,14 +7,15 @@ a Manager; the Instance Admin and Company Admins see disk use, and uploads stop 
 The CLI and the MCP server attach and read files, the hosted MCP through one-time upload links. Spec:
 `docs/specs/2026-12-12-media-on-issues-and-comments-design.md` (system plan 024, F2).
 
-**Status:** C1 and I1 built (2026-12-20): the contract, both TypeScript copies and the fixtures; the
-lab proxy's upload caps and upload timeout (D20). Next: B1. Built but unverified: nothing serves the new
-operations; the C# contract models are stale until B1, so `Tcms.ContractGen.Tests` is expected red; the
-lab has not loaded the new Caddyfile. Every acceptance test is unwritten. Requires plan 034 (F1,
-two project roles) first: its keys `issue:write`, `project:contribute` and `project:settings` and its
-migration `V16` are what this plan builds on (D8). Re-based on the .NET backend on 2026-12-16 (D13;
-system plan 024 D25): the plan was written on 2026-12-12 against the Java backend, and every backend and
-API-test task now targets the .NET tree. The contract, the proxy, the web app and the packages tasks
+**Status:** C1, I1 and B1 built (2026-12-20): the contract and its three generated copies, the lab
+proxy's upload caps and timeout (D20), `V17` and `V18`, the three owner types, the 100 MB limits and the ten
+new operations answering `501`. Next: TD1. Built but unverified: nothing serves the new operations; no test
+sends an accepted file near 100 MB; the four old upload services still read a file into a byte array until
+B2; the web app still refuses over 10 MB until FE1; the lab has not loaded the new Caddyfile or the two
+migrations. `Tcms.ContractTests` is red on 3 of 47 until B4 (D25). Every acceptance test is unwritten.
+Requires plan 034 (F1, two project roles), which has landed (D8). Re-based on the .NET backend on 2026-12-16
+(D13; system plan 024 D25): the plan was written on 2026-12-12 against the Java backend, and every backend
+and API-test task now targets the .NET tree. The contract, the proxy, the web app and the packages tasks
 keep their content.
 
 **Test design:** TD1 (test plan) and TD2 (test cases) cover AC1–AC18. UI journeys J1–J5 are proven by
@@ -293,6 +294,32 @@ as written fails on the unchanged file too: validation loads the `tls` files, wh
 shanks. Run with a self-signed pair from a scratch directory, the file untouched:
 `-v <scratch>:/etc/caddy/tls:ro`, files `clearstep.TAILNET.ts.net.crt` and `.key`. Cost: none.
 
+**D22 (2026-12-20, B1) — The owner-type equality is held by `AttachmentOwnerTests`, over the migration
+scripts.** B1's deliverable names `CaseAttachmentEndpointTests` and "the live `CHECK`"; that class has no
+such test (its header says the port left it out). The unit test now reads every migration and compares the
+enum with the last spelling of the `CHECK`. Cost: the running constraint is not read back.
+
+**D23 (2026-12-20, B1) — The 1 MiB threshold is enforced in `UploadFormFeature`, and a form field over it
+is refused.** §2 says to apply it through `WithUploadLimits`. The framework option is set there, but the
+upload endpoints read their forms with `UploadFormFeature`, which held every part in memory, so the option
+alone changed nothing. A file part over 1 MiB now goes to a temporary file. A field (a caption, the artifact
+JSON) is read into one string and was bounded by the file limit, now 100 MiB, so it is refused over 1 MiB
+as too large. Cost: a caption over 1 MiB, accepted before, is a 413.
+
+**D24 (2026-12-20, B1) — `ContractRouteTableTests` is run in `Tcms.ContractTests`.** B1's and B4's gates
+filter `Tcms.Server.UnitTests` for it; the class moved in 033 C1, so that line passes with no test. Cost:
+none.
+
+**D25 (2026-12-20, B1) — `Tcms.ContractTests` stays red on three tests while the operations are stubs.**
+`Should_ServeTheOperation` (the ten), `Should_NameTheSameMembers` (their bodies have no handler type) and
+`Should_CompareEveryInlineShape` (the draft upload's multipart form). Not taught to skip stubs: they are the
+checks that B2–B4 served what the contract declares, as in 034 B1. Cost: `ci.yml`'s `backend` job would be
+red if this branch were pushed to `master` before B4.
+
+**D26 (2026-12-20, B1) — `V18` fails on an attachment whose owner is gone; it deletes nothing.** The spec
+says the table is empty in practice. No operation of the application leaves such a row, so one is for an
+operator. Cost: an instance holding one cannot migrate until it is removed by hand.
+
 ## Answered questions (2026-12-12)
 
 The interview's answers are in the spec's `## Decisions from the interview`. None arose while writing
@@ -441,6 +468,35 @@ not run the unfiltered suite.
   and asserts 100 MB / 105 MB agree.
 - **Not in B1:** streaming and the disk floor (B2); claiming, serving, sweeping (B3); comment edit and
   links (B4).
+- **As built (2026-12-20):**
+  - `backend/db/migrations/V17__issue_media.sql` (DDL) and `V18__attachment_project_backfill.sql`. V18 loops
+    the companies under `app.current_company` and stops, naming company and count, on a row whose owner is
+    gone (D26). No `GRANT`: the default privileges cover a new table. `backend/` was already the .NET tree.
+  - Proved once on a throwaway `postgres:17`, not kept as a test: `V1`–`V16` applied as `tcms_owner`, two
+    companies seeded with one attachment per owner shape (a `PLAN`-scoped artifact included), then `V17`.
+    With an orphan row V18 refused and no `project_id` was set; without it, 12 of 12 rows took their owner's
+    project in both companies and the column is `NOT NULL`.
+  - `AttachmentOwner.Issue`, `.IssueComment`, `.Draft`. `Attachment.Behaviour.cs`: `projectId` is the third
+    argument of the five owner factories, `CopyForCase` takes the source's, `ForDraft` (`:37`),
+    `ClaimForIssue` (`:68`) and `ClaimForComment` (`:72`) throw unless the row is a `DRAFT`. No concurrency
+    guard on a claim: B3's.
+  - Scaffold: `attachment` re-run; `UploadLink` and `UploadLinkLookup` new in `Tcms.Tracker/Persistence/`,
+    from a run naming all 18 tracker tables (the script's own rule), which rewrote no other file.
+  - `StorageOptions.cs:32`–`:45` (100 MiB, 105 MiB, 5, 10; both percentages 0–100 in the validator).
+    `UploadLimits.MemoryThresholdBytes` = 1 MiB (D23). The percentages have no reader until B2.
+  - `ContractModels.g.cs` regenerated. The ten operations are on the stub table (`ContractRouteTableTests`
+    pins 10). `attachments: []` in `IssueViews` and `CommentService.View`; `commentId: null` in the case and
+    doc-page file views. `ExportTables` excludes `upload_link_lookup` (`:22`). ERD §0.1 has its row.
+  - The four upload refusals say "100 MB", not "10 MB". Two harness inserts carry `project_id`
+    (`Seed.Provisioning.cs`, `Seed.Lifecycle.cs`); `SchemaConventionTests` pins 110 policies and 15
+    instance-level tables; the case-file over-limit test sends 100 MiB + 1.
+  - Gate, exit 0: build 0 warnings, format clean, `ContractGen.Tests` 23, `Storage.UnitTests` 154, the
+    integration filter 114. `ContractRouteTable` 5 in `Tcms.ContractTests`; the gate's `Server.UnitTests`
+    filter matches nothing (D24). Branch coverage 92.4% (73 of 79) over the changed `Tcms.Storage` files.
+    `UploadLimitAgreementTests` is ignored where `deploy/shanks/` is absent (the public copy).
+  - Also run: the other unit and architecture projects, green. `Tcms.ContractTests` 44 of 47 (D25).
+    `.Schema.`, the attachment, evidence, artifact, clone, export, issue and comment integration tests, 398
+    of 399: `ExportTablesTests`' reason-list assertion, red since 033 D47.
 
 ### TD1 — the test plan
 
@@ -769,89 +825,9 @@ push, deploy, or reload a proxy, except G1's walk, which re-seeds the lab and re
 | G1 | `fe` | `fe-react` | FE2, T1, B4, TD2, I1 | — | ~150k |
 | DOC1 | `docs` | `documenter` | G1 | — | ~110k |
 
-C1 and I1 have landed (2026-12-20); every block below is live.
+C1, I1 and B1 have landed (2026-12-20); every block below is live.
 
 ---
-
-### B1 — V17, V18, three owner types, 100 MB limits and 501 stubs (be-dotnet, be)
-
-````
-Depends on: C1, I1
-Agent: be-dotnet · Stack: be
-
-You are `be-dotnet`. Task B1 of docs/plans/035-media-on-issues-and-comments.md: the two migrations,
-three owner types, the 100 MB limits and the 501 stubs.
-
-Deliverable: backend/db/migrations/V17__issue_media.sql and V18__attachment_project_backfill.sql apply
-on an empty database after V16; AttachmentOwner holds Issue, IssueComment and Draft and equals the live
-CHECK; upload_link is RLS-forced and upload_link_lookup is on the ERD §0.1 exception list;
-StorageOptions defaults to 100 MiB / 105 MiB with a 1 MiB memory threshold and the two free-space
-percentages, and UploadLimitAgreementTests proves the Caddyfile agrees; ContractModels.g.cs is
-regenerated; the ten new operations answer 501 from the contract stub table; the three changed ones
-return `attachments: []`.
-
-Read, in this order:
-1. CLAUDE.md ("Tenancy", "Backend", "Commands", "Run the gates locally").
-2. The plan: §2, §3, §4, D8, D9, D13, task B1, and "Close-out — every task".
-3. docs/specs/2026-12-12-media-on-issues-and-comments-design.md: `## Data model`.
-4. docs/specs/2026-07-30-tcms-erd.md §0.1 (the RLS exception list).
-5. backend/db/migrations/V1__initial_schema.sql: the `attachment` and `api_token_lookup` blocks.
-6. backend/src/Tcms.Storage: AttachmentOwner.cs, Persistence/Attachment*.cs, StorageOptions.cs,
-   StorageOptionsValidator.cs, UploadLimits.cs; backend/tools/scaffold.sh.
-
-Do: the bullets of plan task B1, in their order. Stop first with
-`PLAN_QUEUE: BLOCKED plan 034 not landed` if backend/db/migrations/V16__two_project_roles.sql is
-missing (D8).
-
-Traps:
-- `backend/` is the .NET tree after plan 033's rename; if it is still backend-dotnet/, use it and say
-  so under As built (plan §4).
-- ls backend/db/migrations first: the next migrations must be V17 and V18.
-- Schema and data in separate files: V17 is DDL, V18 the backfill and SET NOT NULL.
-- Entities come from tools/scaffold.sh; hand-written behaviour goes in the `.Behaviour.cs` partial,
-  which the scaffold never overwrites.
-- A table without RLS must be on ERD §0.1, or SchemaConventionTests fails; a count of 0 as tcms_owner
-  is fail-closed RLS, not missing rows.
-- Warnings are errors; `dotnet test` takes one project per call.
-
-From I1 (landed), for UploadLimitAgreementTests:
-- deploy/shanks/Caddyfile holds four `max_size` values: `request_body @multipart` 105MB, `@uploadLink`
-  105MB and `@notMultipart` 2MB under `handle /api/*`, and 1MB in the `(mcp_upstream)` snippet. Find
-  them by matcher name, not by count or order.
-- Caddy's MB is decimal: 105MB is 105,000,000 bytes, not MaxRequestBytes' 110,100,480. Assert each
-  upload cap is above MaxFileBytes (104,857,600) and at or below MaxRequestBytes, never equal to it
-  (D20). Do not change the Caddyfile to make them equal.
-
-From C1 (landed):
-- `Attachment` now requires `uploadedBy` and `commentId`: every existing server path that builds one
-  passes both (`commentId` null outside a comment), and writes the nulls.
-- `Issue` and `IssueComment` require `attachments`.
-- `Tcms.ContractGen.Tests` is red until you regenerate; `Tcms.ContractTests` was not run and may be too.
-  The ten operationIds: uploadDraft, attachIssueDrafts, deleteIssueFile, downloadIssueFile,
-  updateIssueComment, deleteIssueComment, createUploadLink, redeemUploadLink, getStorageUsage,
-  getInstanceStorageUsage.
-
-Not in B1: streaming and the disk floor (B2); claiming, serving, sweeping (B3); comment edit and links
-(B4).
-
-Inner loop, while you iterate (plan §4, D14) — build, then run only the class you are changing:
-  dotnet build Tcms.slnx > /tmp/035-B1-build.log 2>&1; tail -40 /tmp/035-B1-build.log
-  dotnet test --no-build tests/<Project> --filter "FullyQualifiedName~<Class>" > /tmp/035-B1-test.log 2>&1; tail -60 /tmp/035-B1-test.log
-`dotnet format` and the gate below run once, at close; a scoped run never stands in for the gate.
-Every dotnet command's output, the gate's included, goes to a log file read by its tail — never
-`| tail`: MSBuild's worker nodes inherit the pipe and the command never returns.
-
-Gate:
-  cd backend && dotnet run --project tools/Tcms.ContractGen && dotnet build Tcms.slnx && dotnet format Tcms.slnx --verify-no-changes
-  dotnet test --no-build tests/Tcms.ContractGen.Tests
-  dotnet test --no-build tests/Tcms.Storage.UnitTests
-  dotnet test --no-build tests/Tcms.Server.UnitTests --filter "FullyQualifiedName~ContractRouteTable"
-  dotnet test --no-build tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Schema.SchemaConventionTests|FullyQualifiedName~.Schema.SchemaModelTests|FullyQualifiedName~.Tenancy.|FullyQualifiedName~.Repository.CaseAttachmentEndpointTests"
-Then the branch floor over the hand-written C# you changed (plan §4). Do not run the unfiltered suite.
-
-Commit: `feat(storage): issue and comment owners, V17–V18, 100 MB limits (035 B1)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### TD1 — the test plan (qa-test-planner, qa)
 
@@ -907,6 +883,9 @@ Do: cover every boundary task TD2 lists (100 MB ± 1 byte, 5% free, 24 h, 15 min
 another person's draft, the uploader without project:contribute, Manager-uploader, x.svg declared
 image/png).
 
+From B1 (landed): 100 MB is 104,857,600 bytes (`Storage:MaxFileBytes`), the request cap 110,100,480.
+A multipart form field over 1,048,576 bytes is a 413 (D23): give it a boundary case too.
+
 Not in TD2: automation.
 
 Gate: none — the suite's own review.
@@ -949,6 +928,13 @@ Traps:
 - A 100 MB body in a test is generated as a stream, never as a byte array or a checked-in file.
 - A test red on 404 from a wrong path, a compile error or a wrong URL is a wiring defect: fix it here.
 - `backend/` is the .NET tree after plan 033's rename (plan §4).
+
+From B1 (landed):
+- The ten operations answer 501 from the stub table. `attachment.project_id` is NOT NULL: a row the
+  harness inserts by SQL names it.
+- The file limit is 104,857,600 bytes per part; the four old upload paths already hold it and their 413
+  says "100 MB". `CaseAttachmentEndpointTests` sends the over-limit file; none yet sends an accepted one
+  near the limit, so AC4's green half is yours.
 
 Not in Q1: UI tests (FE1, FE2), package tests (T1), fixing what the tests find. From here, these tests
 are read-only to every later task except G1.
@@ -1007,6 +993,18 @@ Traps:
 
 From C1: `507` is declared on the four existing upload operations too (D17); its `type` is the bare
 slug `disk-nearly-full` (D19). `Attachment.url` is empty on a draft (D16).
+
+From B1 (landed):
+- `StorageOptions.MinFreePercent` and `WarnFreePercent` exist and are validated 0–100; nothing reads
+  them yet. The limits and their four "100 MB" refusals are done.
+- `UploadFormFeature` already keeps a file part out of memory: over 1 MiB it is a
+  `FileBufferingReadStream` (D23), in the process's temp directory, not the attachment root, so the floor
+  does not see it. `IFormFile.OpenReadStream()` is the stream to hand `PutStreamAsync`. `BlobUpload`
+  still takes a `byte[]`: that is what is left to remove.
+- The attachment factories take `projectId` third (after `companyId`).
+- `ContractRouteTableTests` (`tests/Tcms.ContractTests`) pins 10 stubs: lower it to 8 with your two
+  operations. After the gate also run `dotnet test --no-build tests/Tcms.ContractTests`: its three red
+  tests (D25) may name only B3's and B4's operations when you finish.
 
 Not in B2: anything issue-shaped (B3, B4).
 
@@ -1080,6 +1078,19 @@ From C1 (the contract, which is the spec of the wire):
 - `commentId` is the holding comment's id, on the issue's list and on the comment's own.
 - 416 carries no body, only `Content-Range`.
 
+From B1 (landed):
+- `Attachment.ForDraft(id, companyId, projectId, storageKey, upload, userId, now)`, `ClaimForIssue`,
+  `ClaimForComment` (throw unless `DRAFT`); `AttachmentOwner.Issue`, `.IssueComment`, `.Draft`; the index
+  `idx_attachment_owner_created` is the sweeper's.
+- A claim has no concurrency guard: two saves can both load one draft and the last one wins. §2 says
+  exactly one save claims it, so make the claim conditional on `owner_type = 'DRAFT'` in the write.
+- `IssueViews` and `CommentService.View` pass `attachments: []`, and `ConversationAnswerTests` pins the
+  comment's: replace that test with yours.
+- `ContractRouteTableTests` (`tests/Tcms.ContractTests`): lower the stubbed count by your four.
+  `ContractConventionTests` needs a `FormsWithNoType` row for `POST /projects/{projectId}/uploads
+  (request)`. Run `dotnet test --no-build tests/Tcms.ContractTests` after the gate: what stays red may
+  name only B4's operations.
+
 Not in B3: comment edit and delete, upload links (B4).
 
 Inner loop, while you iterate (plan §4, D14) — build, then run only the class you are changing:
@@ -1147,6 +1158,16 @@ From C1:
   missing one is a 400 (D15).
 - 410's `type` is `link-expired` (D19). The 201's `url` is `""` (D16). A refusal does not spend the link.
 
+From B1 (landed):
+- `UploadLink` and `UploadLinkLookup` have no factories: write their `.Behaviour.cs`. EF knows lookup →
+  link → issue, so one save orders the inserts. Neither has a concurrency token: set `used_at` with a
+  write conditional on it being null.
+- `upload_link_lookup` is already excluded from the company export.
+- `Tcms.Storage.RequestSizeLimit` is internal: expose a helper beside `UploadLimits` rather than a second
+  metadata type.
+- `Tcms.ContractTests` has been red since B1 (D25) and is yours to finish: all 47 green, the route table's
+  stubbed count 0 (it replaces the old `Server.UnitTests` line in the gate, D24).
+
 Not in B4: CLI and MCP (T1).
 
 Inner loop, while you iterate (plan §4, D14) — build, then run only the class you are changing:
@@ -1159,7 +1180,7 @@ Every dotnet command's output, the gate's included, goes to a log file read by i
 Gate:
   cd backend && dotnet build Tcms.slnx && dotnet format Tcms.slnx --verify-no-changes
   for p in Tracker Auth Tenancy; do dotnet test --no-build tests/Tcms.$p.UnitTests || break; done
-  dotnet test --no-build tests/Tcms.Server.UnitTests --filter "FullyQualifiedName~ContractRouteTable"
+  dotnet test --no-build tests/Tcms.ContractTests
   dotnet test --no-build tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Tracker.|FullyQualifiedName~.Auth.|FullyQualifiedName~.Tenancy.|FullyQualifiedName~.Acceptance.Media."
 Then the branch floor over UploadLink* and the comment changes (plan §4). Do not run the unfiltered
 suite.
@@ -1204,6 +1225,10 @@ From C1 (landed):
   409 `not-your-draft` — say so in the refusal rather than retrying (D18).
 - A draft's `url` is `""` (D16). Problem types are bare slugs (D19).
 - Fixtures: `attachment`, `uploadLink` in packages/client/src/test/fixtures.ts.
+
+From B1: an artifact operation's description in docs/specs/openapi.yaml still says "one 10 MB ceiling";
+it is 100 MB. Correct it and regenerate all three copies (`npm run gen:api` in client and frontend,
+`dotnet run --project backend/tools/Tcms.ContractGen`).
 
 Not in T1: the web app.
 
@@ -1252,6 +1277,10 @@ Traps:
 From C1 (landed):
 - A draft's `url` is `""` (D16): never render it. The editor inserts the reference by `id`.
 - `anAttachment` is in frontend/src/test/fixtures.ts; `Attachment` requires `uploadedBy` and `commentId`.
+
+From B1 (landed): the server takes 100 MiB, but `MAX_UPLOAD_BYTES` in frontend/src/lib/attachments.ts
+still refuses over 10 MiB in the browser. Raise it to 100 MiB with its "10 MB" copy and comments, and add
+src/lib/attachments.test.ts to your run.
 
 Not in FE1: comments and the Storage page (FE2).
 
@@ -1414,6 +1443,9 @@ Traps:
 - The production operator step is size and time (D6, D20): 105 MB for multipart POST and for
   PUT /api/v1/upload-links/*, and, if that proxy bounds how long a request body may take, about 5
   minutes for those two. The lab's deploy/shanks/Caddyfile shows both.
+- From B1: an upload over 1 MiB is buffered in the backend container's temp directory, so that
+  directory needs room for concurrent uploads of 105 MB (operator note). A form field over 1 MiB is now
+  refused (D23). CLAUDE.md still says 15 migrations, `V1`–`V15`: there are 18.
 - You delete the last prompt block, so you file the plan (Close-out step 8).
 
 Gate: the documenter's doc lint over the documents you touched and over docs/deliveries/.

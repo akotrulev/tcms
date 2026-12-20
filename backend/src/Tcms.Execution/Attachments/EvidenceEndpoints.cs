@@ -52,7 +52,7 @@ public static class EvidenceEndpoints
         }
         catch (InvalidDataException)
         {
-            return ProblemResults.PayloadTooLarge("File too large", "Evidence files are limited to 10 MB. Attach a smaller file.");
+            return ProblemResults.PayloadTooLarge("File too large", "Evidence files are limited to 100 MB. Attach a smaller file.");
         }
 
         if (form.Files.GetFile(FileField) is not { Length: > 0 } file)

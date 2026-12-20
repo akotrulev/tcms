@@ -14,6 +14,7 @@ namespace Tcms.Storage.UnitTests;
 public sealed class AttachmentQueriesTests : TempRoot
 {
     private static readonly Guid Acme = Guid.Parse("0193f000-0000-7000-8000-00000000c001");
+    private static readonly Guid Product = Guid.Parse("0193f000-0000-7000-8000-00000000d001");
     private static readonly Guid CaseA = Guid.Parse("0193f000-0000-7000-8000-0000000000e1");
     private static readonly Guid CaseB = Guid.Parse("0193f000-0000-7000-8000-0000000000e2");
     private static readonly DateTimeOffset Now = new(2026, 12, 16, 9, 0, 0, TimeSpan.Zero);
@@ -24,10 +25,10 @@ public sealed class AttachmentQueriesTests : TempRoot
 
     private static IQueryable<Attachment> Rows() => new[]
     {
-        Attachment.ForCase(Id(1), Acme, CaseA, "k1", Upload(), null, Now.AddMinutes(2)),
-        Attachment.ForCase(Id(2), Acme, CaseA, "k2", Upload(), null, Now),
-        Attachment.ForCase(Id(3), Acme, CaseB, "k3", Upload(), null, Now.AddMinutes(1)),
-        Attachment.ForExecution(Id(4), Acme, CaseA, "k4", Upload(), null, Now),
+        Attachment.ForCase(Id(1), Acme, Product, CaseA, "k1", Upload(), null, Now.AddMinutes(2)),
+        Attachment.ForCase(Id(2), Acme, Product, CaseA, "k2", Upload(), null, Now),
+        Attachment.ForCase(Id(3), Acme, Product, CaseB, "k3", Upload(), null, Now.AddMinutes(1)),
+        Attachment.ForExecution(Id(4), Acme, Product, CaseA, "k4", Upload(), null, Now),
     }.AsQueryable();
 
     [Test]
@@ -43,8 +44,8 @@ public sealed class AttachmentQueriesTests : TempRoot
     {
         var rows = new[]
         {
-            Attachment.ForCase(Id(6), Acme, CaseA, "k6", Upload(), null, Now),
-            Attachment.ForCase(Id(5), Acme, CaseA, "k5", Upload(), null, Now),
+            Attachment.ForCase(Id(6), Acme, Product, CaseA, "k6", Upload(), null, Now),
+            Attachment.ForCase(Id(5), Acme, Product, CaseA, "k5", Upload(), null, Now),
         }.AsQueryable();
 
         var found = rows.OwnedBy(AttachmentOwner.Case, [CaseA]).Select(row => row.Id);

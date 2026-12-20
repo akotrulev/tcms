@@ -260,7 +260,7 @@ internal sealed class ArtifactWriteService(
         if (upload is not null)
         {
             file = AttachmentRow.ForArtifact(
-                ids.NewId(), companyId, artifactId, BlobUpload.Key(companyId, artifactId, ids), upload, userId, now);
+                ids.NewId(), companyId, projectId, artifactId, BlobUpload.Key(companyId, artifactId, ids), upload, userId, now);
             db.Add(file);
             await db.SaveChangesAsync(cancellationToken);
         }

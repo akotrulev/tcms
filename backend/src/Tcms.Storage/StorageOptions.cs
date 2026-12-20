@@ -27,15 +27,20 @@ public sealed class StorageOptions
     public StorageRootOptions RawReports { get; set; } = new() { Root = "/var/lib/tcms/raw-reports" };
 
     /// <summary>
-    /// The largest file one upload may carry: a screenshot or a log excerpt, not a screen recording — the line the
-    /// product holds until per-project quota exists.
+    /// The largest file one upload may carry: a screen recording fits, anything larger is a link (plan 035).
     /// </summary>
-    public long MaxFileBytes { get; set; } = 10 * MiB;
+    public long MaxFileBytes { get; set; } = 100 * MiB;
 
     /// <summary>
     /// The largest multipart request. Deliberately larger than <see cref="MaxFileBytes"/>, never equal: the envelope
-    /// also carries the caption and step-id parts and their headers, so an exactly-10 MB file with a caption would
+    /// also carries the caption and step-id parts and their headers, so an exactly-100 MB file with a caption would
     /// otherwise be refused for a reason that names the file.
     /// </summary>
-    public long MaxRequestBytes { get; set; } = 12 * MiB;
+    public long MaxRequestBytes { get; set; } = 105 * MiB;
+
+    /// <summary>The disk floor: the percentage of a volume that uploads are to leave free.</summary>
+    public int MinFreePercent { get; set; } = 5;
+
+    /// <summary>The percentage free at which a volume is reported as filling up.</summary>
+    public int WarnFreePercent { get; set; } = 10;
 }

@@ -13,6 +13,7 @@ internal static class AttachmentViews
     /// </summary>
     public static Attachment Of(AttachmentEntity file, Guid projectId, Guid caseId, UserRef? uploader) =>
         new(
+            commentId: null,
             contentType: file.ContentType,
             filename: file.Filename,
             id: file.Id,
