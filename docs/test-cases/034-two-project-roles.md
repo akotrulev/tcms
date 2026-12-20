@@ -7,7 +7,7 @@
 **Balance**: journeys 15 · rules and calculations 35 · states and permissions 10 · connections 10 · field 4 — 74 cases (field 5 %)
 **Generated**: 2026-12-20
 
-⚠️ **Read before running:** `TC-ROLE-046`, `047` (Q-1: there is no quarantine folder), `TC-ROLE-030` (Q-2: review off by default) and `TC-ROLE-069` (Q-3) wait on the product owner.
+⚠️ **Read before running:** ~~`TC-ROLE-046`, `047` (Q-1: there is no quarantine folder)~~ → withdrawn 2026-12-20 (034 D20: the owner dropped the quarantine clause); `TC-ROLE-030` (Q-2: review off by default) and `TC-ROLE-069` (Q-3) wait on the product owner.
 
 ### Setup (shared preconditions — run once before the suite)
 
@@ -91,8 +91,8 @@
 | TC-ROLE-043 | A CI credential reads the project's cases, issues and board | P1 | positive | role × action (`project:read`) | `docs/specs/2026-12-12-two-project-roles-design.md AC12` · TP-032 | *alpha-ci* | 1. Read `ALPHA-C1`, issue *I-1* and the board | All three served with Alpha's content. Beta's answer `404` | — |
 | TC-ROLE-044 | A CI credential starts a run and posts results and evidence | P1 | positive | role × action (`result:submit`) | `docs/specs/2026-12-12-two-project-roles-design.md AC12` · TP-032 | *alpha-ci* | 1. Start a run<br>2. Post a report<br>3. Attach evidence to a result | Milo sees the run, the results and the evidence | — |
 | TC-ROLE-045 | A CI credential creates, edits, moves and comments on issues | P1 | positive | role × action (`issue:write`) | `docs/specs/2026-12-12-two-project-roles-design.md AC12` · TP-032 | *alpha-ci* | 1. Create an issue<br>2. Edit its title<br>3. Move it to another column<br>4. Comment | Milo sees the issue with the new title, column and comment | `Checkout total is wrong` |
-| TC-ROLE-046 | A CI credential adds a case to the quarantine folder | P1 | positive | role × action (`case:create`) | `docs/specs/2026-12-12-two-project-roles-design.md AC12` · TP-032 · Q-1 | *alpha-ci* | 1. Create a case in the quarantine folder | Per AC12 the case is added. **Blocked: Q-1** — the product has no quarantine folder to name | — |
-| TC-ROLE-047 | A CI credential cannot add a case outside the quarantine folder | P1 | negative | role × action (refused) | `docs/specs/2026-12-12-two-project-roles-design.md AC12` · TP-033 · Q-1 `#observed CaseCreateService.cs:21-23` | *alpha-ci* | 1. Create a case in suite *Checkout*, then one in no suite<br>2. Clone `ALPHA-C1`; import a feature file with one new scenario<br>3. List cases as Milo | Per AC12: refused, no case added. ⚠️ **Expected to fail**: nothing enforces the rule today (Q-1) | `CI stray case` |
+| TC-ROLE-046 | ~~A CI credential adds a case to the quarantine folder~~ → withdrawn 2026-12-20 (034 D20) | P1 | positive | role × action (`case:create`) | `docs/specs/2026-12-12-two-project-roles-design.md AC12` · TP-032 · Q-1 | *alpha-ci* | 1. Create a case in the quarantine folder | Per AC12 the case is added. **Blocked: Q-1** — the product has no quarantine folder to name | — |
+| TC-ROLE-047 | ~~A CI credential cannot add a case outside the quarantine folder~~ → withdrawn 2026-12-20 (034 D20) | P1 | negative | role × action (refused) | `docs/specs/2026-12-12-two-project-roles-design.md AC12` · TP-033 · Q-1 `#observed CaseCreateService.cs:21-23` | *alpha-ci* | 1. Create a case in suite *Checkout*, then one in no suite<br>2. Clone `ALPHA-C1`; import a feature file with one new scenario<br>3. List cases as Milo | Per AC12: refused, no case added. ⚠️ **Expected to fail**: nothing enforces the rule today (Q-1) | `CI stray case` |
 | TC-ROLE-048 | A CI credential is refused what its four keys do not cover | P1 | negative | role × action (refused) | `docs/specs/2026-12-12-two-project-roles-design.md AC12` · TP-033 | *alpha-ci* | 1. Send each row<br>2. Check the object as Milo | `403` each; nothing changed | delete *I-1* · edit `ALPHA-C1` · delete `ALPHA-C1` · read a report · close the run · log time |
 | TC-ROLE-049 | A CI credential is refused every Manager-only action | P1 | negative | role × action (refused) | `docs/specs/2026-12-12-two-project-roles-design.md AC12` · TP-033 | *alpha-ci*, created by Mara who is Manager | 1. Send each row | `403` each; nothing changed, no new credential | settings · board columns · add a person · invite · create a credential · publish release · read audit · approve timesheet |
 | TC-ROLE-050 | An assistant can do exactly what a Member can, whoever owns it | P1 | positive | role × action | `docs/specs/2026-12-12-two-project-roles-design.md AC11` · TP-009 | *mara-bot*; `ALPHA-C2` submitted by Milo | 1. Via *mara-bot*: edit a case, delete an issue, approve `ALPHA-C2`, log time<br>2. Via *mara-bot*: each row of `TC-ROLE-049` | Step 1 succeeds, recorded as Mara through the assistant. Step 2 `403` each, nothing changed | see Worked numbers |
@@ -172,7 +172,7 @@
 | AC9 | 011, 015, 028, 031, 057, 065 | ✅ |
 | AC10 | 032, 039 | ✅ |
 | AC11 | 013, 050, 063 | ✅ |
-| AC12 | 008, 043–049 | ⚠️ quarantine clause blocked (046) or expected to fail (047), Q-1 |
+| AC12 | 008, 043–045, 048–049 | ~~quarantine clause blocked (046) or expected to fail (047), Q-1~~ → clause dropped 2026-12-20 (034 D20); 046, 047 withdrawn |
 | AC13 | 007, 008, 027, 056, 059, 060, 062, 066, 067, 072 | ✅ |
 | AC14 | 004, 036 | ✅ |
 | AC15 | 037, 038, 039, 042 | ✅ (source scans are TP-061–TP-063, automated) |

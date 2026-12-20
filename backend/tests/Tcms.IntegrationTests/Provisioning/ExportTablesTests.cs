@@ -40,7 +40,8 @@ public sealed class ExportTablesTests : OperatorVerbTest
                 "tables the export would silently omit: a company-owned table needs a company_isolation policy, an "
                 + "instance-level one an exclusion with a reason");
             Assert.That(ExportCoverage.WalkedAndExcluded(Manifest), Is.Empty, "the partition must be a partition");
-            Assert.That(Manifest.ExcludedTables.Select(table => table.Reason), Is.SubsetOf(ExclusionReasons));
+            Assert.That(Manifest.ExcludedTables.Select(table => table.Reason).Distinct(), Is.SubsetOf(ExclusionReasons),
+                "every reason is a known one; SubsetOf compares as a multiset, so the repeats go first (026 D47)");
         });
     }
 
