@@ -7,9 +7,10 @@ a Manager; the Instance Admin and Company Admins see disk use, and uploads stop 
 The CLI and the MCP server attach and read files, the hosted MCP through one-time upload links. Spec:
 `docs/specs/2026-12-12-media-on-issues-and-comments-design.md` (system plan 024, F2).
 
-**Status:** C1 built (2026-12-20): the contract, both TypeScript copies and the fixtures. Next: I1.
-Built but unverified: nothing serves the new operations; the C# contract models are stale until B1, so
-`Tcms.ContractGen.Tests` is expected red. Every acceptance test is unwritten. Requires plan 034 (F1,
+**Status:** C1 and I1 built (2026-12-20): the contract, both TypeScript copies and the fixtures; the
+lab proxy's upload caps and upload timeout (D20). Next: B1. Built but unverified: nothing serves the new
+operations; the C# contract models are stale until B1, so `Tcms.ContractGen.Tests` is expected red; the
+lab has not loaded the new Caddyfile. Every acceptance test is unwritten. Requires plan 034 (F1,
 two project roles) first: its keys `issue:write`, `project:contribute` and `project:settings` and its
 migration `V16` are what this plan builds on (D8). Re-based on the .NET backend on 2026-12-16 (D13;
 system plan 024 D25): the plan was written on 2026-12-12 against the Java backend, and every backend and
@@ -275,6 +276,23 @@ ids or none.** The spec gives the status and no body; one id that is not the cal
 `link-expired`.** §2 writes `…/disk-nearly-full`; every `type` this API sends is a bare slug
 (`backend/src/Tcms.Http/ProblemResults.cs`). Cost: none.
 
+**D20 (2026-12-20, I1) — The two lab upload matchers also get `read_timeout 5m`.** §2, D7 and I1 name
+sizes only. The file's server-wide `read_body 30s` bounds the whole body, so 105 MB needed 28 Mbit/s of
+uplink and a slower upload was cut under the size cap (measured: 504 or 502 at 30 s). `request_body
+{ read_timeout }` replaces that bound for the two upload matchers only; 5 minutes needs 2.8 Mbit/s,
+close to the 3.3 the old 12 MB cap needed. Not chosen: raising `read_body`, which would loosen every
+request on an internet-facing host. Also: Caddy's `105MB` is 105,000,000 bytes, not
+`Storage:MaxRequestBytes`' 105 MiB (110,100,480). It still passes a 100 MiB file with about 142 kB for
+the form, so the two limits are not equal numbers: each proxy cap is above `MaxFileBytes` and at or
+below `MaxRequestBytes`. Cost: Caddy marks `read_timeout` experimental; an unsigned caller who sends a
+multipart or upload-link request can hold a connection for 5 minutes, not 30 s; a body between
+105,000,000 bytes and 105 MiB gets the proxy's bare 413 instead of the app's problem body.
+
+**D21 (2026-12-20, I1) — `caddy validate` needs a certificate pair to run off the lab host.** I1's gate
+as written fails on the unchanged file too: validation loads the `tls` files, which exist only on
+shanks. Run with a self-signed pair from a scratch directory, the file untouched:
+`-v <scratch>:/etc/caddy/tls:ro`, files `clearstep.TAILNET.ts.net.crt` and `.key`. Cost: none.
+
 ## Answered questions (2026-12-12)
 
 The interview's answers are in the spec's `## Decisions from the interview`. None arose while writing
@@ -356,6 +374,22 @@ B1's `UploadLimitAgreementTest` reads this file.
   { max_size 105MB }`; `@multipart` `max_size 105MB`; `@notMultipart` excludes `@uploadLink`.
 - Update the block's comment: why 105 MB (100 MB file plus envelope) and why a third matcher (D7).
 - **Not in I1:** reloading Caddy on shanks or production (an operator step; DOC1 names it).
+- **As built (2026-12-20):**
+  - `deploy/shanks/Caddyfile`: `@multipart` (`:156`) and the new `@uploadLink` (`:160`) take 105MB with
+    `read_timeout 5m` (`:175`–`:182`); `@notMultipart` (`:165`) is two `not` blocks and keeps 2MB. The
+    server's `read_body 30s` is unchanged for every other body (D20). Both comments rewritten.
+  - Gate, exit 0, `Valid configuration` on `caddy:2.8.4` and on `caddy:2.11.4` (the lab's), with a
+    throwaway certificate pair mounted at `/etc/caddy/tls` (D21).
+  - `caddy adapt`: `max_size` is `105000000` bytes on both uploads and `2000000` elsewhere; the three
+    matchers are exclusive.
+  - Also driven, once, not kept as a test: the unmodified file in a container with a stub on `:8080`.
+    Multipart and upload-link bodies of 100 MiB pass; 105,000,001 bytes, a 2,000,001-byte JSON body,
+    and 3 MB under the wrong method or type answer 413. A 39 s upload of 4 MB passes on HTTP/1.1 and
+    HTTP/2 while a slow JSON body is still cut at 30 s; the old file cut the multipart one at 30 s.
+  - **Unverified:** the file is not loaded on the lab; the Funnel path is not exercised; nothing drove
+    an upload past the 5-minute bound.
+  - **For B1:** the file holds four `max_size` values, not three: 105MB, 105MB and 2MB under
+    `handle /api/*`, and 1MB in `(mcp_upstream)`. Caddy's MB is decimal (D20's second half).
 
 ### B1 — V17, V18, three owner types, 100 MB limits and 501 stubs
 
@@ -735,47 +769,9 @@ push, deploy, or reload a proxy, except G1's walk, which re-seeds the lab and re
 | G1 | `fe` | `fe-react` | FE2, T1, B4, TD2, I1 | — | ~150k |
 | DOC1 | `docs` | `documenter` | G1 | — | ~110k |
 
-C1 has landed (2026-12-20); every block below is live.
+C1 and I1 have landed (2026-12-20); every block below is live.
 
 ---
-
-### I1 — the lab proxy takes 100 MB uploads and upload links (devops-engineer, infra)
-
-````
-Depends on: C1
-Agent: devops-engineer · Stack: infra
-
-You are `devops-engineer`. Task I1 of docs/plans/035-media-on-issues-and-comments.md: let the lab's
-Caddy pass 100 MB files and the upload-link PUT.
-
-Deliverable: deploy/shanks/Caddyfile allows request bodies of 105 MB for multipart POST and for
-PUT /api/v1/upload-links/*, keeps 2 MB for every other body, and its three matchers are mutually
-exclusive. `caddy validate` passes on it.
-
-Read, in this order:
-1. The plan: §2 ("Limits", "Upload links"), D6, D7, task I1, "Close-out — every task".
-2. deploy/shanks/Caddyfile around the `request_body` block (~line 130–160) and its comment.
-3. CLAUDE.md ("Run the gates locally"): the validation runs on this machine, not on the lab host.
-
-Do:
-- Add `@uploadLink` (method PUT, path /api/v1/upload-links/*) with `request_body @uploadLink
-  { max_size 105MB }`; raise `@multipart` to 105MB; make `@notMultipart` exclude `@uploadLink`.
-- Rewrite the block's comment: why 105 MB, why three matchers and why they must not overlap.
-
-Traps:
-- Two `request_body` directives both apply when both match (the file's own comment says so); the
-  matchers must stay mutually exclusive.
-- Do not reload Caddy on shanks or anywhere: that is an operator step (G1's walk, DOC1's note).
-
-Not in I1: the server limit (B1), production's proxy (D6).
-
-Gate:
-  caddy validate --config deploy/shanks/Caddyfile --adapter caddyfile      # from the repo root
-  (if caddy is not on the PATH: docker run --rm -v "$PWD/deploy/shanks:/c" caddy:2.8.4 caddy validate --config /c/Caddyfile --adapter caddyfile)
-
-Commit: `chore(deploy): lab proxy takes 100 MB uploads and upload links (035 I1)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### B1 — V17, V18, three owner types, 100 MB limits and 501 stubs (be-dotnet, be)
 
@@ -817,6 +813,14 @@ Traps:
 - A table without RLS must be on ERD §0.1, or SchemaConventionTests fails; a count of 0 as tcms_owner
   is fail-closed RLS, not missing rows.
 - Warnings are errors; `dotnet test` takes one project per call.
+
+From I1 (landed), for UploadLimitAgreementTests:
+- deploy/shanks/Caddyfile holds four `max_size` values: `request_body @multipart` 105MB, `@uploadLink`
+  105MB and `@notMultipart` 2MB under `handle /api/*`, and 1MB in the `(mcp_upstream)` snippet. Find
+  them by matcher name, not by count or order.
+- Caddy's MB is decimal: 105MB is 105,000,000 bytes, not MaxRequestBytes' 110,100,480. Assert each
+  upload cap is above MaxFileBytes (104,857,600) and at or below MaxRequestBytes, never equal to it
+  (D20). Do not change the Caddyfile to make them equal.
 
 From C1 (landed):
 - `Attachment` now requires `uploadedBy` and `commentId`: every existing server path that builds one
@@ -1370,6 +1374,9 @@ Traps:
 - The walk: reload the lab's Caddy with I1's file (an operator step on the lab host), re-seed the lab
   (`seed-demo-data`), then J1–J5 with a real clipboard paste and a real desktop drop; or list each as
   unverified. Push and deploy nothing.
+- From I1: the lab proxy gives an upload 5 minutes and every other body 30 s (D20). In the walk, make
+  one upload that takes longer than 30 s (a throttled browser), or list that as unverified: a fast
+  network never reaches the old bound.
 
 Not in G1: feature work, product documentation (DOC1).
 
@@ -1404,6 +1411,9 @@ rows File, Upload link and Edited their "Called in code".
 Traps:
 - Describe what landed, not what the spec hoped: read the As built notes and G1's unverified list.
 - Screenshots from the lab only; test logins are in the owner's password manager, never in the repo.
+- The production operator step is size and time (D6, D20): 105 MB for multipart POST and for
+  PUT /api/v1/upload-links/*, and, if that proxy bounds how long a request body may take, about 5
+  minutes for those two. The lab's deploy/shanks/Caddyfile shows both.
 - You delete the last prompt block, so you file the plan (Close-out step 8).
 
 Gate: the documenter's doc lint over the documents you touched and over docs/deliveries/.
