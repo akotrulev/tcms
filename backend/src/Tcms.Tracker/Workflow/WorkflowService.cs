@@ -28,7 +28,7 @@ internal sealed class WorkflowService(
     IIdGenerator ids)
     : IWorkflowService
 {
-    private const string EditWorkflow = "issue:workflow";
+    private const string EditWorkflow = "project:settings";
 
     private Guid CompanyId => companyContext.CompanyId ?? throw new CompanyContextMissingException();
 

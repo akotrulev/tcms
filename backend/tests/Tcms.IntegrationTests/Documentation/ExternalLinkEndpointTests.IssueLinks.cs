@@ -135,9 +135,9 @@ public static partial class ExternalLinkEndpointTests
         }
 
         [Test]
-        public async Task Should_Answer403_When_AViewerLinks()
+        public async Task Should_Answer403_When_AReaderLinks()
         {
-            var response = await Api.IssueLinks(Viewer).LinkRawAsync(
+            var response = await Api.IssueLinks(Reader).LinkRawAsync(
                 Banking, World.Case, CaseLinkBodies.Issue(binding, IssueId, StaleUrl), Cancellation);
 
             Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), response.Content);

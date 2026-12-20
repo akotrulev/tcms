@@ -23,7 +23,7 @@ public sealed class PlanLifecycleEndpointTests : ApiTest
     private PlanFlow flow = null!;
     private string lead = string.Empty;
     private string engineer = string.Empty;
-    private string viewer = string.Empty;
+    private string reader = string.Empty;
     private string noGrant = string.Empty;
     private string outsider = string.Empty;
 
@@ -34,7 +34,7 @@ public sealed class PlanLifecycleEndpointTests : ApiTest
         flow = new PlanFlow(Api, Cancellation);
         lead = await IssuedSessionAsync(world.Lead, world.Acme);
         engineer = await IssuedSessionAsync(world.Engineer, world.Acme);
-        viewer = await IssuedSessionAsync(world.Viewer, world.Acme);
+        reader = await IssuedSessionAsync(world.Reader, world.Acme);
         noGrant = await IssuedSessionAsync(world.NoGrant, world.Acme);
         outsider = await IssuedSessionAsync(world.Outsider, world.Umbra);
     }
@@ -54,32 +54,26 @@ public sealed class PlanLifecycleEndpointTests : ApiTest
     }
 
     [Test]
-    public async Task Gate_Should_Answer403AndWriteNothing_When_ATestEngineerApproves()
+    public async Task Gate_Should_Approve_When_AMemberApprovesAPlanInReview()
     {
         var plan = await flow.PlanAsync(lead, world.Banking, "Release 4.3");
         await flow.MoveAsync(lead, world.Banking, plan, PlanStatusInputStatus.IN_REVIEW);
-        var mark = await PlanRows.AuditMarkAsync(world.Acme, Cancellation);
 
-        var refused = await flow.AttemptMoveAsync(engineer, world.Banking, plan, "APPROVED");
+        var moved = await flow.AttemptMoveAsync(engineer, world.Banking, plan, "APPROVED");
 
-        Assert.That(refused.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), refused.Content);
-        await Assert.MultipleAsync(async () =>
-        {
-            Assert.That(ApiClient.Body(refused), Does.Not.Contain("plan:approve"));
-            Assert.That(await PlanRows.ColumnAsync(world.Acme, plan, "status", Cancellation), Is.EqualTo("IN_REVIEW"));
-            Assert.That(await PlanRows.AuditSinceAsync(world.Acme, mark, Cancellation), Is.Empty);
-        });
+        Assert.That(moved.StatusCode, Is.EqualTo(HttpStatusCode.OK), moved.Content);
+        Assert.That(await PlanRows.ColumnAsync(world.Acme, plan, "status", Cancellation), Is.EqualTo("APPROVED"));
     }
 
     [Test]
-    public async Task Gate_Should_Answer403_When_ATestEngineerRescindsAnApproval()
+    public async Task Gate_Should_ReturnItToDraft_When_AMemberRescindsAnApproval()
     {
         var plan = await flow.ApprovedPlanAsync(lead, world.Banking, "Release 4.3");
 
-        var refused = await flow.AttemptMoveAsync(engineer, world.Banking, plan, "DRAFT");
+        var moved = await flow.AttemptMoveAsync(engineer, world.Banking, plan, "DRAFT");
 
-        Assert.That(refused.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), "leaving an approval is an approval act: " + refused.Content);
-        Assert.That(await PlanRows.ColumnAsync(world.Acme, plan, "status", Cancellation), Is.EqualTo("APPROVED"));
+        Assert.That(moved.StatusCode, Is.EqualTo(HttpStatusCode.OK), moved.Content);
+        Assert.That(await PlanRows.ColumnAsync(world.Acme, plan, "status", Cancellation), Is.EqualTo("DRAFT"));
     }
 
     [Test]
@@ -93,13 +87,13 @@ public sealed class PlanLifecycleEndpointTests : ApiTest
     }
 
     [Test]
-    public async Task Gate_Should_Answer403AndWriteNothing_When_AViewerWhoReadsThePlanMovesIt()
+    public async Task Gate_Should_Answer403AndWriteNothing_When_AReaderWhoReadsThePlanMovesIt()
     {
         var plan = await flow.PlanAsync(lead, world.Banking, "Release 4.3");
         var mark = await PlanRows.AuditMarkAsync(world.Acme, Cancellation);
-        var read = await Api.Plans(viewer).GetRawAsync(world.Banking, plan, Cancellation);
+        var read = await Api.Plans(reader).GetRawAsync(world.Banking, plan, Cancellation);
 
-        var refused = await flow.AttemptMoveAsync(viewer, world.Banking, plan, "IN_REVIEW");
+        var refused = await flow.AttemptMoveAsync(reader, world.Banking, plan, "IN_REVIEW");
 
         Assert.That(read.StatusCode, Is.EqualTo(HttpStatusCode.OK), "without the read a 403 passes as well against a route that does not exist");
         Assert.That(refused.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), refused.Content);
@@ -111,11 +105,11 @@ public sealed class PlanLifecycleEndpointTests : ApiTest
     }
 
     [Test]
-    public async Task Gate_Should_Answer403_When_AViewerSendsAStatusOutsideTheVocabulary()
+    public async Task Gate_Should_Answer403_When_AReaderSendsAStatusOutsideTheVocabulary()
     {
         var plan = await flow.PlanAsync(lead, world.Banking, "Release 4.3");
 
-        var refused = await flow.AttemptMoveAsync(viewer, world.Banking, plan, "SHIPPED");
+        var refused = await flow.AttemptMoveAsync(reader, world.Banking, plan, "SHIPPED");
 
         Assert.That(refused.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), "gated before it is parsed: " + refused.Content);
     }
@@ -422,12 +416,12 @@ public sealed class PlanLifecycleEndpointTests : ApiTest
     }
 
     [Test]
-    public async Task Archiving_Should_Answer403NamingNoKey_When_AViewerArchives()
+    public async Task Archiving_Should_Answer403NamingNoKey_When_AReaderArchives()
     {
         var plan = await flow.PlanAsync(lead, world.Banking, "Release 4.3");
         var mark = await PlanRows.AuditMarkAsync(world.Acme, Cancellation);
 
-        var refused = await Api.Plans(viewer).SetArchivedRawAsync(world.Banking, plan, PlanBodies.Archived(true), Cancellation);
+        var refused = await Api.Plans(reader).SetArchivedRawAsync(world.Banking, plan, PlanBodies.Archived(true), Cancellation);
 
         Assert.That(refused.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), refused.Content);
         await Assert.MultipleAsync(async () =>

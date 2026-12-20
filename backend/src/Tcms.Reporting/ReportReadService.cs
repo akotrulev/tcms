@@ -10,7 +10,7 @@ namespace Tcms.Reporting;
 
 /// <summary>
 /// What a project has asked for, where one job got to, what this server renders and the bytes a job wrote — the Java
-/// <c>ReportReadService</c>. Reading costs <c>report:view</c>; taking the file away costs <c>report:export</c>.
+/// <c>ReportReadService</c>. Reading a report and taking its file away both cost <c>project:contribute</c>.
 /// </summary>
 /// <remarks>
 /// No job or artifact is resolved by id alone: the gate is over the project in the path, so every lookup is scoped by it too.

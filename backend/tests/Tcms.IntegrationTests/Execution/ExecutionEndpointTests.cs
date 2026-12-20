@@ -46,12 +46,12 @@ public static partial class ExecutionEndpointTests
         }
 
         [Test]
-        public async Task Should_Answer200_When_AViewerReadsARunAndAnExecution()
+        public async Task Should_Answer200_When_AReaderReadsARunAndAnExecution()
         {
             var sheet = await Sheets.SheetAsync(World, Cases, Cancellation);
 
-            var run = await Api.Runs(Viewer).GetRawAsync(People.Banking, sheet.Run, Cancellation);
-            var execution = await Api.Runs(Viewer).ExecutionRawAsync(People.Banking, sheet.Run, sheet.ExecA, Cancellation);
+            var run = await Api.Runs(Reader).GetRawAsync(People.Banking, sheet.Run, Cancellation);
+            var execution = await Api.Runs(Reader).ExecutionRawAsync(People.Banking, sheet.Run, sheet.ExecA, Cancellation);
 
             Assert.Multiple(() =>
             {

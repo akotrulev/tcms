@@ -12,7 +12,7 @@ using TestPlanRow = Tcms.Execution.Persistence.TestPlan;
 namespace Tcms.Execution.Plans;
 
 /// <summary>
-/// Editing a plan's content — the Java <c>PlanUpdateService</c>, gate <c>plan:edit</c>. The row, its scope lines, a new version
+/// Editing a plan's content — the Java <c>PlanUpdateService</c>, gate <c>project:contribute</c>. The row, its scope lines, a new version
 /// when the versioned content moved, and the audit rows commit together. An edit of an approved plan returns it to draft where
 /// the project reviews plans and re-reviews on edit.
 /// </summary>
@@ -26,7 +26,7 @@ internal sealed class PlanUpdateService(
     TimeProvider time,
     IIdGenerator ids)
 {
-    private const string EditPlan = "plan:edit";
+    private const string Contribute = "project:contribute";
 
     public Task<PlanWrite> UpdateAsync(
         Guid userId,
@@ -36,7 +36,7 @@ internal sealed class PlanUpdateService(
         long? expectedLockVersion,
         CancellationToken cancellationToken) =>
         PlanWrite.OrStaleAsync(async () =>
-            PlanWrite.RefusedBy(await scope.WriteGateAsync(userId, projectId, EditPlan, cancellationToken))
+            PlanWrite.RefusedBy(await scope.WriteGateAsync(userId, projectId, Contribute, cancellationToken))
             ?? await ApplyAsync(userId, projectId, planId, request, expectedLockVersion, cancellationToken));
 
     /// <summary>A stale <c>If-Match</c> is told to reload before its fields are validated.</summary>

@@ -17,13 +17,11 @@ namespace Tcms.IntegrationTests.Repository;
 /// companies, so the counts are the fixture's: two cases (the orphan and the sibling's), five suites, no condition.
 /// </remarks>
 [TestFixture]
-[NonParallelizable]
 public sealed class FeatureImportTests : ApiTest
 {
     private FeatureImportWorld world = null!;
     private string lead = string.Empty;
-    private string viewer = string.Empty;
-    private string libraryless = string.Empty;
+    private string reader = string.Empty;
     private string noGrant = string.Empty;
 
     private CaseLifecycleWorld Crew => world.Crew;
@@ -33,13 +31,9 @@ public sealed class FeatureImportTests : ApiTest
     {
         world = await new FeatureImportSeeder(Seed).SeedAsync(Cancellation);
         lead = await IssuedSessionAsync(Crew.Lead, Crew.Acme);
-        viewer = await IssuedSessionAsync(Crew.Viewer, Crew.Acme);
-        libraryless = await IssuedSessionAsync(world.Libraryless, Crew.Acme);
+        reader = await IssuedSessionAsync(Crew.Reader, Crew.Acme);
         noGrant = await IssuedSessionAsync(Crew.NoGrant, Crew.Acme);
     }
-
-    [TearDown]
-    public Task DropTheFixtureRole() => Seed.DropCustomRoleAsync(Crew.Acme, world.LibrarylessRole, Cancellation);
 
     [Test]
     public async Task Preview_Should_PlanFourCasesThreeSuitesAndFourConditions_When_ThreeFeaturesArePreviewed()
@@ -198,28 +192,30 @@ public sealed class FeatureImportTests : ApiTest
     }
 
     [Test]
-    public async Task Gate_Should_AnswerAPlanWithEveryRowRefused_When_TheCallerCanOnlyRead()
+    public async Task Gate_Should_AnswerAPlanWithEveryRowRefused_When_TheCallerCannotContribute()
     {
-        var response = await Api.FeatureImports(viewer).ImportRawAsync(Crew.Banking, ImportBodies.Preview("catalogue"), Cancellation);
+        var response = await Api.FeatureImports(reader).ImportRawAsync(Crew.Banking, ImportBodies.Preview("catalogue"), Cancellation);
 
-        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK), "a 403 tells a test engineer nothing about which files they could import: " + response.Content);
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK), "a 403 tells the caller nothing about which files they could import: " + response.Content);
         var plan = ApiClient.Deserialize<FeatureImportPlan>(response);
         Assert.Multiple(() =>
         {
-            Assert.That(ImportPlanRows.For(plan, "Catalogue#Browse the catalogue").Reason, Is.EqualTo("needs case:create"));
+            Assert.That(ImportPlanRows.For(plan, "Catalogue#Browse the catalogue").Reason, Is.EqualTo("needs project:contribute for suite 'Catalogue'"));
             Assert.That(plan.Totals.Refuse, Is.EqualTo(1));
         });
     }
 
     [Test]
-    public async Task Gate_Should_RefuseEachScenarioWithABackground_When_TheCallerLacksLibraryManage()
+    public async Task Gate_Should_RefuseEachScenarioWithABackground_When_TheCallerCannotContribute()
     {
-        var plan = await Api.FeatureImports(libraryless).ImportAsync(Crew.Banking, ImportBodies.Preview("orders", "catalogue"), HttpStatusCode.OK, Cancellation);
+        var body = ImportBodies.Request("PREVIEW", "SKIP", world.TargetSuite, [ImportBodies.Feature("orders"), ImportBodies.Feature("catalogue")]);
+
+        var plan = await Api.FeatureImports(reader).ImportAsync(Crew.Banking, body, HttpStatusCode.OK, Cancellation);
 
         Assert.Multiple(() =>
         {
-            Assert.That(ImportPlanRows.For(plan, "Orders#Cancel an order").Reason, Is.EqualTo("needs library:manage for the Background"), "the whole scenario is refused rather than attached without its setup");
-            Assert.That(ImportPlanRows.For(plan, "Orders#Refund an order").Reason, Is.EqualTo("needs library:manage for the Background"));
+            Assert.That(ImportPlanRows.For(plan, "Orders#Cancel an order").Reason, Is.EqualTo("needs project:contribute for the Background"), "the whole scenario is refused rather than attached without its setup");
+            Assert.That(ImportPlanRows.For(plan, "Orders#Refund an order").Reason, Is.EqualTo("needs project:contribute for the Background"));
             Assert.That(ImportPlanRows.For(plan, "Catalogue#Browse the catalogue").Action, Is.EqualTo(ImportRowAction.CREATE), "a feature with no Background is untouched by the missing key");
         });
     }

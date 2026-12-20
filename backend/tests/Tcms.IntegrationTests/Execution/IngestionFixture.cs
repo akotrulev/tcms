@@ -16,7 +16,9 @@ public abstract class IngestionFixture : ApiTest
 
     protected string Lead { get; private set; } = string.Empty;
 
-    protected string Viewer { get; private set; } = string.Empty;
+    protected string Member { get; private set; } = string.Empty;
+
+    protected string NoGrant { get; private set; } = string.Empty;
 
     protected string RobotSession { get; private set; } = string.Empty;
 
@@ -28,7 +30,8 @@ public abstract class IngestionFixture : ApiTest
     {
         World = await new IngestionSeeder(Seed, Ids).SeedAsync(Api, IssuedSessionAsync, Cancellation);
         Lead = await IssuedSessionAsync(World.Lead, World.Company);
-        Viewer = await IssuedSessionAsync(World.Viewer, World.Company);
+        Member = await IssuedSessionAsync(World.Member, World.Company);
+        NoGrant = await IssuedSessionAsync(World.NoGrant, World.Company);
         RobotSession = await IssuedSessionAsync(World.Robot, World.Company);
     }
 

@@ -225,20 +225,19 @@ public static class RunScheduleFiringTests
             });
         }
 
-        /// <summary>Demoted rather than removed: a Viewer still sees the project, so the refusal is about the grant.</summary>
         [Test]
-        public async Task Should_RecordTheLostGrant_When_TheOwnerBecameAViewer()
+        public async Task Should_RecordTheLostProject_When_TheOwnerLeftTheProject()
         {
             var schedule = await ScheduleAsync("Nightly smoke", "smoke");
             await DueSinceAsync(schedule, TimeSpan.FromMinutes(1));
-            await Seed.ProjectRoleChangedAsync(World.Company, World.Owner, World.Banking, RoleIds.Member, Cancellation); // 034: was Viewer — B2/B3 decide
+            await Seed.ProjectGrantRemovedAsync(World.Company, World.Owner, World.Banking, Cancellation); // 034: was Viewer. Off the project now: every project role submits results, so only leaving loses it.
 
             await firing.FireAsync(World.Company, schedule, TargetNow, Cancellation);
 
             await Assert.MultipleAsync(async () =>
             {
                 Assert.That(await ScheduleRows.LiveRunsAsync(World.Company, Cancellation), Is.Empty, "runs");
-                Assert.That((await StoredAsync(schedule)).LastFireError, Does.Contain("permission to create runs"), "lastFireError");
+                Assert.That((await StoredAsync(schedule)).LastFireError, Does.Contain("no longer visible"), "lastFireError");
             });
         }
 

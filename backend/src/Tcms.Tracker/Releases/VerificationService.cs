@@ -11,13 +11,13 @@ namespace Tcms.Tracker.Releases;
 
 /// <summary>
 /// The Java <c>VerificationService</c> (story H7): an issue and the cases that prove it, read from either end. Linking a case edits
-/// the issue, so writing is <c>issue:edit</c> and reading <c>issue:read</c>; there is no <c>link:*</c> key.
+/// the issue, so writing is <c>issue:write</c> and reading <c>project:read</c>; there is no <c>link:*</c> key.
 /// </summary>
 internal sealed class VerificationService(
     TcmsDbContext db, ProjectScope scope, ReleaseFacts facts, ICompanyContext companyContext) : IVerificationService
 {
-    private const string ReadIssue = "issue:read";
-    private const string EditIssue = "issue:edit";
+    private const string Read = "project:read";
+    private const string WriteIssue = "issue:write";
     private const string LinkKey = "issue_link_pkey";
 
     private Guid CompanyId => companyContext.CompanyId ?? throw new CompanyContextMissingException();
@@ -26,7 +26,7 @@ internal sealed class VerificationService(
         Guid userId, string key, CancellationToken cancellationToken) =>
         await db.LiveByKeyAsync(key, cancellationToken) is { } issue
             ? await scope.GatedAsync(
-                userId, issue.ProjectId, ReadIssue,
+                userId, issue.ProjectId, Read,
                 project => LinkedCasesOfAsync(project.Id, issue.Id, cancellationToken), cancellationToken)
             : new TrackerGate<IReadOnlyList<IssueTestCase>>.Unreachable();
 
@@ -34,14 +34,14 @@ internal sealed class VerificationService(
         Guid userId, string key, IssueTestCasesInput input, CancellationToken cancellationToken) =>
         await db.LiveByKeyAsync(key, cancellationToken) is { } issue
             ? await scope.GatedAsync(
-                userId, issue.ProjectId, EditIssue,
+                userId, issue.ProjectId, WriteIssue,
                 project => ApplyReplaceAsync(project.Id, issue.Id, input, cancellationToken), cancellationToken)
             : new TrackerGate<VerificationOutcome>.Unreachable();
 
     public Task<TrackerGate<IReadOnlyList<CaseVerification>>> VerificationsInAsync(
         Guid userId, Guid projectId, CancellationToken cancellationToken) =>
         scope.GatedAsync(
-            userId, projectId, ReadIssue, project => VerificationsOfAsync(project.Id, cancellationToken), cancellationToken);
+            userId, projectId, Read, project => VerificationsOfAsync(project.Id, cancellationToken), cancellationToken);
 
     /// <summary>
     /// The whole set, replaced. A case of another project, or a deleted one, is a field error and not a 404: the issue is there.

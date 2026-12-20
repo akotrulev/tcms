@@ -18,8 +18,8 @@ namespace Tcms.Repository.Cases;
 /// </summary>
 /// <remarks>
 /// <para>
-/// The permission is <c>case:create</c>, which Viewer does not hold: a create gated like a read would be one the client's own read-only
-/// stakeholder may perform. Automation Service holds it "quarantine folder only"; that qualifier is not enforced (there is no quarantine
+/// The permission is <c>case:create</c>, not the read key: a create gated like a read would be open to every credential that may only
+/// look. Automation Service holds it "quarantine folder only"; that qualifier is not enforced (there is no quarantine
 /// folder in the schema, and the role is unreachable through a client), as the Java recorded.
 /// </para>
 /// <para>

@@ -1,5 +1,4 @@
 using Tcms.Http.Contract;
-using Tcms.Repository.Cases;
 using Tcms.Repository.Persistence;
 
 namespace Tcms.Repository.Bulk;
@@ -11,22 +10,11 @@ namespace Tcms.Repository.Bulk;
 /// </summary>
 internal static class BulkOperations
 {
-    /// <summary>The permission every bulk action needs, except the one that needs more. Not <c>project:read</c>: every role holds that, so a write gated on it is one a Viewer may perform.</summary>
-    public const string EditCase = "case:edit";
+    /// <summary>The permission every bulk action needs. Not <c>project:read</c>: a CI credential holds that, and it changes no case.</summary>
+    public const string Contribute = "project:contribute";
 
-    /// <summary>
-    /// The single gate on the review state machine (plan §6g), and the reason this endpoint cannot be gated on one constant. The roles spec grants it
-    /// to Instance Admin, Company Admin and Test Lead and explicitly not to Test Engineer, who holds <c>case:edit</c>: a bulk endpoint gated on
-    /// <c>case:edit</c> alone would let a Test Engineer approve two hundred cases at once, silently.
-    /// </summary>
-    public const string ApproveCase = "case:approve";
-
-    /// <summary>
-    /// The two keys a case's ladder is gated on, for <see cref="LifecycleLadder.PermissionFor"/>. The request-level gate cannot use it: the edge a
-    /// row travels is not known until the row is read, so the service applies it per row — which is the half that was missing until §75, when a Test
-    /// Engineer could select two hundred approved cases, ask for <c>DRAFT</c> and rescind a lead's sign-off.
-    /// </summary>
-    public static LifecycleLadder.Keys CaseKeys => CaseStatusService.Keys;
+    /// <summary>The sentence a caller without <see cref="Contribute"/> is refused with.</summary>
+    public const string Refusal = "You do not have permission to change cases in this project.";
 
     /// <summary>Matches <c>BulkOperation.caseIds.maxItems</c>.</summary>
     public const int MaxSelection = 500;
@@ -42,20 +30,6 @@ internal static class BulkOperations
 
         /// <summary>Field name to messages, so the SPA lands each one on its control.</summary>
         public sealed record Invalid(IReadOnlyDictionary<string, IReadOnlyList<string>> Errors) : Outcome;
-    }
-
-    /// <summary>
-    /// The sentence to show a caller this operation refused. It depends on what the caller <em>can</em> do, not only on what they asked for: a Test
-    /// Engineer refused an approval holds <c>case:edit</c>, so "you cannot change cases here" is false and would send them to ask for a permission
-    /// they hold, while a Viewer told to submit for review is sent to a second thing they will also be refused.
-    /// </summary>
-    /// <param name="mayEditCases">Whether the caller holds <c>case:edit</c> on this project: the fact that tells the two refusals apart.</param>
-    public static string Refusal(BulkCommand command, bool mayEditCases)
-    {
-        ArgumentNullException.ThrowIfNull(command);
-        return mayEditCases && command is BulkCommand.SetStatus { Target: LifecycleStatus.APPROVED }
-            ? "Only a test lead can approve cases. Submit them for review instead."
-            : "You do not have permission to change cases in this project.";
     }
 
     /// <summary>

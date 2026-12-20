@@ -244,16 +244,16 @@ public static partial class IngestionEndpointTests
         }
     }
 
-    /// <summary><c>result:submit</c> to post, <c>case:edit</c> to confirm a mapping.</summary>
+    /// <summary><c>result:submit</c> to post, <c>project:contribute</c> to confirm a mapping.</summary>
     public sealed class Gates : IngestionFixture
     {
         [Test]
-        public async Task Should_Answer403AndWriteNothing_When_AViewerPosts()
+        public async Task Should_Answer404AndWriteNothing_When_SomebodyOffTheProjectPosts()
         {
-            var refused = await Api.Ingestions(Viewer)
+            var refused = await Api.Ingestions(NoGrant)
                 .IngestRawAsync(World.Banking, IngestionBodies.Junit(KeyedPass()), "ik-11", Cancellation);
 
-            Assert.That(refused.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), refused.Content);
+            Assert.That(refused.StatusCode, Is.EqualTo(HttpStatusCode.NotFound), refused.Content);
             await Assert.MultipleAsync(async () =>
             {
                 Assert.That(await IngestionRows.JobsAsync(World.Company, Cancellation), Is.Empty, "jobs");
@@ -305,7 +305,7 @@ public static partial class IngestionEndpointTests
         [Test]
         public async Task Should_RecordNothing_When_TheCallerMayNotSubmitTheMalformedReport()
         {
-            var refused = await Api.Ingestions(Viewer)
+            var refused = await Api.Ingestions(NoGrant)
                 .IngestRawAsync(World.Banking, IngestionBodies.Junit(NotXml), "ik-13b", Cancellation);
 
             Assert.That(refused.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest), refused.Content);

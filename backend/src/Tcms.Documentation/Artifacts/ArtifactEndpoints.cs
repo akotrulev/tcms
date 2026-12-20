@@ -15,7 +15,7 @@ public static class ArtifactEndpoints
     private const string Register = "/projects/{projectId:guid}/artifacts";
     private const string Entry = Register + "/{artifactId:guid}";
 
-    private const string Inherited = "Project artifacts are inherited by every plan, so a Test Lead owns them.";
+    private const string Inherited = "Project artifacts are inherited by every plan, so a Manager owns them.";
 
     public static RouteGroupBuilder MapArtifactEndpoints(this RouteGroupBuilder api)
     {

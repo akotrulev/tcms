@@ -7,18 +7,6 @@ namespace Tcms.Execution.UnitTests.Plans;
 [TestFixture]
 public sealed class PlanLifecycleTests
 {
-    [TestCase("DRAFT", "DRAFT", "plan:edit")]
-    [TestCase("DRAFT", "IN_REVIEW", "plan:edit")]
-    [TestCase("DRAFT", "APPROVED", "plan:approve")]
-    [TestCase("IN_REVIEW", "DRAFT", "plan:edit")]
-    [TestCase("IN_REVIEW", "IN_REVIEW", "plan:edit")]
-    [TestCase("IN_REVIEW", "APPROVED", "plan:approve")]
-    [TestCase("APPROVED", "DRAFT", "plan:approve")]
-    [TestCase("APPROVED", "IN_REVIEW", "plan:approve")]
-    [TestCase("APPROVED", "APPROVED", "plan:approve")]
-    public void Should_PriceTheEdge_When_BothEndsAreKnown(string current, string requested, string permission) =>
-        Assert.That(PlanLifecycle.PermissionFor(current, requested), Is.EqualTo(permission));
-
     [TestCase("DRAFT", "IN_REVIEW")]
     [TestCase("IN_REVIEW", "APPROVED")]
     [TestCase("IN_REVIEW", "DRAFT")]

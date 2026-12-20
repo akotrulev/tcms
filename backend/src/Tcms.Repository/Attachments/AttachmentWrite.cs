@@ -13,7 +13,7 @@ internal abstract record AttachmentWrite
     /// <summary>Unreachable project, a case that is not in it, or no such attachment on it: one bodiless 404.</summary>
     public sealed record NotFound : AttachmentWrite;
 
-    /// <summary>Reachable, and <c>case:edit</c> is not held.</summary>
+    /// <summary>Reachable, and <c>project:contribute</c> is not held.</summary>
     public sealed record Forbidden : AttachmentWrite;
 
     /// <summary>Field name to message, for the form to land on its input.</summary>

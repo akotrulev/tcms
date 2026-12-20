@@ -20,8 +20,7 @@ namespace Tcms.Repository.Suites;
 /// </summary>
 /// <remarks>
 /// <para>
-/// Two permissions, since the roles spec §6b: <c>suite:manage</c> creates and renames, <c>suite:delete</c> removes. V52 gave
-/// both to Test Engineer and above, but the <em>split</em> stays: two keys mean two audit trails and a company can arrange them.
+/// Every write costs <c>project:contribute</c> (~~a manage key and a delete key, Test Engineer and above~~ → one key, plan 034).
 /// </para>
 /// <para>
 /// A delete is refused while FILED cases remain and says how many; cascading would unmake a pile of work with no preview.
@@ -48,8 +47,7 @@ internal sealed class SuiteWriteService(
     TimeProvider time,
     IIdGenerator ids) : ISuiteWriteService
 {
-    private const string ManageSuite = "suite:manage";
-    private const string DeleteSuite = "suite:delete";
+    private const string Contribute = "project:contribute";
     private const string AuditTarget = "suite";
     private const string IdempotencyIndex = "suite_created_idempotency_key_idx";
 
@@ -61,7 +59,7 @@ internal sealed class SuiteWriteService(
     public Task<SuiteWrite> CreateAsync(
         Guid userId, Guid projectId, SuiteBody request, string? idempotencyKey, CancellationToken cancellationToken) =>
         Traced("create", userId, projectId, async () =>
-            await scope.WriteGateAsync(userId, projectId, ManageSuite, cancellationToken) switch
+            await scope.WriteGateAsync(userId, projectId, Contribute, cancellationToken) switch
             {
                 ProjectScope.Gate.Allowed => await ApplyCreateAsync(userId, projectId, request, idempotencyKey, cancellationToken),
                 ProjectScope.Gate.Denied => new SuiteWrite.Forbidden(),
@@ -72,7 +70,7 @@ internal sealed class SuiteWriteService(
     public Task<SuiteWrite> RenameAsync(
         Guid userId, Guid projectId, Guid suiteId, SuiteBody request, long? expectedVersion, CancellationToken cancellationToken) =>
         Traced("rename", userId, projectId, async () =>
-            await scope.WriteGateAsync(userId, projectId, ManageSuite, cancellationToken) switch
+            await scope.WriteGateAsync(userId, projectId, Contribute, cancellationToken) switch
             {
                 ProjectScope.Gate.Allowed => await ApplyRenameAsync(userId, projectId, suiteId, request, expectedVersion, cancellationToken),
                 ProjectScope.Gate.Denied => new SuiteWrite.Forbidden(),
@@ -81,7 +79,7 @@ internal sealed class SuiteWriteService(
 
     public Task<SuiteWrite> DeleteAsync(Guid userId, Guid projectId, Guid suiteId, CancellationToken cancellationToken) =>
         Traced("delete", userId, projectId, async () =>
-            await scope.WriteGateAsync(userId, projectId, DeleteSuite, cancellationToken) switch
+            await scope.WriteGateAsync(userId, projectId, Contribute, cancellationToken) switch
             {
                 ProjectScope.Gate.Allowed => await ApplyDeleteAsync(userId, projectId, suiteId, cancellationToken),
                 ProjectScope.Gate.Denied => new SuiteWrite.Forbidden(),

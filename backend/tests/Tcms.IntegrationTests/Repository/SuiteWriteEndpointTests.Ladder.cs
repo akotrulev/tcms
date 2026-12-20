@@ -36,13 +36,13 @@ public sealed partial class SuiteWriteEndpointTests
     }
 
     [Test]
-    public async Task Ladder_Should_RefuseAnEngineersApproval_When_SuiteApproveIsTheLeads()
+    public async Task Ladder_Should_Approve_When_AMemberApprovesASuiteInReview()
     {
-        var refused = await engineerSuites.SetStatusRawAsync(
+        var moved = await engineerSuites.SetStatusRawAsync(
             banking, reviewing, new SuiteStatusInput(LifecycleStatus.APPROVED), Cancellation);
 
-        Assert.That(refused.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), refused.Content);
-        Assert.That(await SuiteRows.StatusAsync(acme, reviewing, Cancellation), Is.EqualTo("IN_REVIEW"));
+        Assert.That(moved.StatusCode, Is.EqualTo(HttpStatusCode.OK), moved.Content);
+        Assert.That(await SuiteRows.StatusAsync(acme, reviewing, Cancellation), Is.EqualTo("APPROVED"));
     }
 
     [Test]
@@ -58,13 +58,13 @@ public sealed partial class SuiteWriteEndpointTests
     }
 
     [Test]
-    public async Task Ladder_Should_RefuseAnEngineerTakingAnApprovalBack_When_TheyAskForDraft()
+    public async Task Ladder_Should_ReturnItToDraft_When_AMemberTakesAnApprovalBack()
     {
-        var refused = await engineerSuites.SetStatusRawAsync(
+        var moved = await engineerSuites.SetStatusRawAsync(
             banking, signedOff, new SuiteStatusInput(LifecycleStatus.DRAFT), Cancellation);
 
-        Assert.That(refused.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), "DRAFT is not approval-shaped, yet the move unmakes a lead's sign-off");
-        Assert.That(await SuiteRows.StatusAsync(acme, signedOff, Cancellation), Is.EqualTo("APPROVED"));
+        Assert.That(moved.StatusCode, Is.EqualTo(HttpStatusCode.OK), moved.Content);
+        Assert.That(await SuiteRows.StatusAsync(acme, signedOff, Cancellation), Is.EqualTo("DRAFT"));
     }
 
     [Test]
@@ -88,13 +88,13 @@ public sealed partial class SuiteWriteEndpointTests
     }
 
     [Test]
-    public async Task Ladder_Should_RefuseAnEngineerDeprecatingAnApprovedSuite_When_ItEndsASignOff()
+    public async Task Ladder_Should_Deprecate_When_AMemberRetiresAnApprovedSuite()
     {
-        var refused = await engineerSuites.SetStatusRawAsync(
+        var moved = await engineerSuites.SetStatusRawAsync(
             banking, signedOff, new SuiteStatusInput(LifecycleStatus.DEPRECATED), Cancellation);
 
-        Assert.That(refused.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), refused.Content);
-        Assert.That(await SuiteRows.StatusAsync(acme, signedOff, Cancellation), Is.EqualTo("APPROVED"));
+        Assert.That(moved.StatusCode, Is.EqualTo(HttpStatusCode.OK), moved.Content);
+        Assert.That(await SuiteRows.StatusAsync(acme, signedOff, Cancellation), Is.EqualTo("DEPRECATED"));
     }
 
     [Test]
@@ -176,9 +176,9 @@ public sealed partial class SuiteWriteEndpointTests
     }
 
     [Test]
-    public async Task Ladder_Should_RefuseAViewerBeforeNamingTheVocabulary_When_TheStatusIsUnknown()
+    public async Task Ladder_Should_RefuseAReaderBeforeNamingTheVocabulary_When_TheStatusIsUnknown()
     {
-        var refused = await viewerSuites.SetStatusRawAsync(banking, drafted, "SIGNED", Cancellation);
+        var refused = await readerSuites.SetStatusRawAsync(banking, drafted, "SIGNED", Cancellation);
 
         Assert.That(refused.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), "the gate runs first, so the caller learns nothing of what the ladder accepts");
     }

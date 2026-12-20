@@ -10,7 +10,7 @@ internal abstract record DraftWrite
     /// <summary>Unreachable project, a case that is not in it, or a soft-deleted case: one bodiless 404.</summary>
     public sealed record NotFound : DraftWrite;
 
-    /// <summary>Reachable, and <c>case:edit</c> is not held.</summary>
+    /// <summary>Reachable, and <c>project:contribute</c> is not held.</summary>
     public sealed record Forbidden : DraftWrite;
 
     /// <summary>A malformed autosave: a missing <c>lockVersion</c>, or content over the ceiling.</summary>

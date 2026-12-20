@@ -23,7 +23,6 @@ public sealed class RunCloneEndpointTests : ApiTest
     private RunCases cases = null!;
     private RunFlow flow = null!;
     private string lead = string.Empty;
-    private string viewer = string.Empty;
     private string noGrant = string.Empty;
     private string robot = string.Empty;
 
@@ -34,7 +33,6 @@ public sealed class RunCloneEndpointTests : ApiTest
         people = world.People;
         suites = world.Suites;
         lead = await IssuedSessionAsync(people.Lead, people.Acme);
-        viewer = await IssuedSessionAsync(people.Viewer, people.Acme);
         noGrant = await IssuedSessionAsync(people.NoGrant, people.Acme);
         robot = await IssuedSessionAsync(world.Robot, people.Acme);
         var outsider = await IssuedSessionAsync(people.Outsider, people.Umbra);
@@ -119,16 +117,6 @@ public sealed class RunCloneEndpointTests : ApiTest
             people.Banking, source.Id, RunBodies.Named("Copy"), null, HttpStatusCode.Created, Cancellation);
 
         Assert.That(await RunRows.ExecutionCountOfAsync(people.Acme, clone.Id, Cancellation), Is.EqualTo(1));
-    }
-
-    [Test]
-    public async Task Gate_Should_Answer403_When_AViewerClones()
-    {
-        var source = await flow.RunAsync(lead, people.Banking, RunBodies.OnCases("Regression", cases.CaseA, cases.CaseB));
-
-        var refused = await Api.Runs(viewer).CloneRawAsync(people.Banking, source.Id, RunBodies.Named("Copy"), null, Cancellation);
-
-        Assert.That(refused.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), refused.Content);
     }
 
     [Test]

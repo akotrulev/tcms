@@ -3,20 +3,19 @@ using Contract = Tcms.Http.Contract;
 
 namespace Tcms.Project.UnitTests;
 
-/// <summary>What each review subject type stands for: its column, its key, its noun and whether a project reviews it.</summary>
+/// <summary>What each review subject type stands for: its column, its noun, the key its writes cost and whether a project reviews it.</summary>
 [TestFixture]
 public sealed class ReviewSubjectTypesTests
 {
-    [TestCase(ReviewSubjectType.Case, "CASE", "case:review", "case")]
-    [TestCase(ReviewSubjectType.Suite, "SUITE", "suite:review", "suite")]
-    [TestCase(ReviewSubjectType.Plan, "PLAN", "plan:review", "plan")]
-    [TestCase(ReviewSubjectType.Doc, "DOC", "doc:review", "doc")]
+    [TestCase(ReviewSubjectType.Case, "CASE", "case")]
+    [TestCase(ReviewSubjectType.Suite, "SUITE", "suite")]
+    [TestCase(ReviewSubjectType.Plan, "PLAN", "plan")]
+    [TestCase(ReviewSubjectType.Doc, "DOC", "doc")]
     public void Should_SpellTheJavaEnum_When_ASubjectTypeIsStoredGatedOrNamed(
-        ReviewSubjectType subjectType, string column, string permission, string noun) =>
+        ReviewSubjectType subjectType, string column, string noun) =>
         Assert.Multiple(() =>
         {
             Assert.That(ReviewSubjectTypes.ColumnOf(subjectType), Is.EqualTo(column));
-            Assert.That(ReviewSubjectTypes.ReviewPermissionOf(subjectType), Is.EqualTo(permission));
             Assert.That(ReviewSubjectTypes.NounOf(subjectType), Is.EqualTo(noun));
             Assert.That(ReviewSubjectTypes.FromColumn(column), Is.EqualTo(subjectType));
             Assert.That(ReviewSubjectTypes.ToContract(subjectType).ToString(), Is.EqualTo(column));
@@ -43,8 +42,8 @@ public sealed class ReviewSubjectTypesTests
         Assert.Throws<InvalidOperationException>(() => ReviewSubjectTypes.FromColumn("case"));
 
     [Test]
-    public void Should_ChargeCaseCommentForEveryComment_When_AnySubjectIsCommentedOn() =>
-        Assert.That(ReviewSubjectTypes.CommentPermission, Is.EqualTo("case:comment"));
+    public void Should_ChargeContributeForEveryWrite_When_AnySubjectIsReviewed() =>
+        Assert.That(ReviewSubjectTypes.WritePermission, Is.EqualTo("project:contribute"));
 
     [Test]
     public void Should_EqualTheContractsName_When_EveryMemberIsConverted() =>
@@ -76,7 +75,6 @@ public sealed class ReviewSubjectTypesTests
         Assert.Multiple(() =>
         {
             Assert.Throws<ArgumentOutOfRangeException>(() => ReviewSubjectTypes.ColumnOf((ReviewSubjectType)99));
-            Assert.Throws<ArgumentOutOfRangeException>(() => ReviewSubjectTypes.ReviewPermissionOf((ReviewSubjectType)99));
             Assert.Throws<ArgumentOutOfRangeException>(() => ProjectSettings.Defaults.ReviewEnabledFor((ReviewSubjectType)99));
         });
 }

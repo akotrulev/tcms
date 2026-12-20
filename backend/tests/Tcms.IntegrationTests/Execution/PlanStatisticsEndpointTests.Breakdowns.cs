@@ -241,9 +241,9 @@ public static partial class PlanStatisticsEndpointTests
     public sealed class Gates : StagedStatisticsFixture
     {
         [Test]
-        public async Task Should_Answer200_When_AViewerReads()
+        public async Task Should_Answer200_When_AReaderReads()
         {
-            var response = await Api.Plans(Viewer).StatisticsRawAsync(People.Banking, Sheet.Plan, null, Cancellation);
+            var response = await Api.Plans(Reader).StatisticsRawAsync(People.Banking, Sheet.Plan, null, Cancellation);
 
             Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK), response.Content);
         }

@@ -190,11 +190,11 @@ public static partial class ExternalLinkEndpointTests
         }
 
         [Test]
-        public async Task Should_Answer403AndKeepTheLink_When_AViewerRemoves()
+        public async Task Should_Answer403AndKeepTheLink_When_AReaderRemoves()
         {
             var link = await Api.ExternalLinks(Engineer).LinkAsync(Banking, World.Case, CaseLinkBodies.RefundLines(), Cancellation);
 
-            var response = await Api.ExternalLinks(Viewer).UnlinkRawAsync(Banking, World.Case, link.Id, Cancellation);
+            var response = await Api.ExternalLinks(Reader).UnlinkRawAsync(Banking, World.Case, link.Id, Cancellation);
 
             Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), response.Content);
             Assert.That(await DocRows.DocLinksAsync(Acme, Cancellation), Has.Count.EqualTo(1));
@@ -289,16 +289,16 @@ public static partial class ExternalLinkEndpointTests
         }
 
         [Test]
-        public async Task Should_RefuseAViewerAndAnotherCase_When_ARelationshipIsCorrected()
+        public async Task Should_RefuseAReaderAndAnotherCase_When_ARelationshipIsCorrected()
         {
             var link = await Api.ExternalLinks(Engineer).LinkAsync(Banking, World.Case, CaseLinkBodies.RefundLines(), Cancellation);
 
-            var viewer = await Api.ExternalLinks(Viewer).RelabelRawAsync(
+            var reader = await Api.ExternalLinks(Reader).RelabelRawAsync(
                 Banking, World.Case, link.Id, DocPageBodies.Relationship("REFERENCES"), Cancellation);
             var otherCase = await Api.ExternalLinks(Engineer).RelabelRawAsync(
                 Banking, World.OtherCase, link.Id, DocPageBodies.Relationship("REFERENCES"), Cancellation);
 
-            Assert.That(viewer.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), viewer.Content);
+            Assert.That(reader.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), reader.Content);
             Assert.That(otherCase.StatusCode, Is.EqualTo(HttpStatusCode.NotFound), otherCase.Content);
             var stored = await DocRows.DocLinksAsync(Acme, Cancellation);
             Assert.That(stored.Select(row => row.Relationship), Is.EqualTo(new[] { "VERIFIES" }));

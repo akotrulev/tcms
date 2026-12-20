@@ -8,7 +8,7 @@ namespace Tcms.Tracker.Boards;
 
 /// <summary>
 /// <c>/projects/{projectId}/boards</c> and <c>/boards/{boardId}</c> — the Java <c>BoardConfigController</c>. The reads are gated
-/// on visibility alone; the three writes are <c>board:configure</c>.
+/// on visibility alone; the three writes are <c>project:settings</c>.
 /// </summary>
 public static class BoardConfigEndpoints
 {

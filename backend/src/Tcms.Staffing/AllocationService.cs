@@ -24,8 +24,7 @@ internal sealed class AllocationService(
     TimeProvider time,
     IIdGenerator ids) : IAllocationService
 {
-    private const string Read = "staffing:read";
-    private const string Allocate = "staffing:allocate";
+    private const string Approve = "time:approve";
 
     private Guid CompanyId => companyContext.CompanyId ?? throw new CompanyContextMissingException();
 
@@ -34,7 +33,7 @@ internal sealed class AllocationService(
     {
         using var activity = StaffingTelemetry.Start(StaffingTelemetry.CapacityReadSpan, CompanyId, userId);
         activity?.SetTag(TelemetryAttributes.ProjectId, projectId);
-        if (await RefusalAsync<ProjectStaffingView>(userId, projectId, Read, cancellationToken) is { } refusal)
+        if (await RefusalAsync<ProjectStaffingView>(userId, projectId, Approve, cancellationToken) is { } refusal)
         {
             return activity.Tag(refusal, "answered");
         }
@@ -106,7 +105,7 @@ internal sealed class AllocationService(
     private async Task<StaffingOutcome<AllocationView>> CreateGatedAsync(
         Guid userId, Guid projectId, AllocationBody body, CancellationToken cancellationToken)
     {
-        if (await RefusalAsync<AllocationView>(userId, projectId, Allocate, cancellationToken) is { } refusal)
+        if (await RefusalAsync<AllocationView>(userId, projectId, Approve, cancellationToken) is { } refusal)
         {
             return refusal;
         }
@@ -149,7 +148,7 @@ internal sealed class AllocationService(
         PatchBody sent,
         CancellationToken cancellationToken)
     {
-        if (await RefusalAsync<AllocationView>(userId, projectId, Allocate, cancellationToken) is { } refusal)
+        if (await RefusalAsync<AllocationView>(userId, projectId, Approve, cancellationToken) is { } refusal)
         {
             return refusal;
         }
@@ -190,7 +189,7 @@ internal sealed class AllocationService(
     private async Task<StaffingOutcome<Guid>> DeleteGatedAsync(
         Guid userId, Guid projectId, Guid allocationId, CancellationToken cancellationToken)
     {
-        if (await RefusalAsync<Guid>(userId, projectId, Allocate, cancellationToken) is { } refusal)
+        if (await RefusalAsync<Guid>(userId, projectId, Approve, cancellationToken) is { } refusal)
         {
             return refusal;
         }

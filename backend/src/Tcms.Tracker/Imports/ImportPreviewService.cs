@@ -27,11 +27,11 @@ internal sealed partial class ImportPreviewService(
     ICompanyContext companyContext,
     ILogger<ImportPreviewService> logger)
 {
-    private const string Import = "issue:import";
+    private const string Contribute = "project:contribute";
 
     /// <summary>
     /// The projects one credential can see. The request names no project of ours, so the gate is holding
-    /// <c>issue:import</c> on any visible one; there is nothing whose existence a 404 would hide.
+    /// <c>project:contribute</c> on any visible one; there is nothing whose existence a 404 would hide.
     /// </summary>
     public async Task<TrackerGate<ImportRead<SourceProjectList>>> SourceProjectsAsync(
         Guid userId, ImportConnectionBody body, CancellationToken cancellationToken)
@@ -67,7 +67,7 @@ internal sealed partial class ImportPreviewService(
         return await scope.GatedAsync<ImportRead<ImportPreview>>(
             userId,
             projectId,
-            Import,
+            Contribute,
             async project =>
             {
                 if (body.Connection?.Read() is not { } connection)
@@ -185,7 +185,7 @@ internal sealed partial class ImportPreviewService(
     {
         foreach (var project in await scope.AllVisibleAsync(userId, cancellationToken))
         {
-            if (await access.CanDoAsync(userId, project.Id, Import, cancellationToken))
+            if (await access.CanDoAsync(userId, project.Id, Contribute, cancellationToken))
             {
                 return true;
             }

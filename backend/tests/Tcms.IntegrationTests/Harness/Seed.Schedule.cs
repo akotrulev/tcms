@@ -32,13 +32,12 @@ public sealed partial class Seed
             ("archived", archived),
             ("project", projectId));
 
-    /// <summary>The user's grant on the project becomes <paramref name="roleId"/>.</summary>
-    public Task ProjectRoleChangedAsync(Guid companyId, Guid userId, Guid projectId, Guid roleId, CancellationToken cancellationToken) =>
+    /// <summary>The user's grant on the project goes.</summary>
+    public Task ProjectGrantRemovedAsync(Guid companyId, Guid userId, Guid projectId, CancellationToken cancellationToken) =>
         InCompanyAsync(
             companyId,
-            "UPDATE role_assignment SET role_id = @role WHERE user_id = @user AND project_id = @project",
+            "DELETE FROM role_assignment WHERE user_id = @user AND project_id = @project",
             cancellationToken,
-            ("role", roleId),
             ("user", userId),
             ("project", projectId));
 }

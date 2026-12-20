@@ -29,7 +29,7 @@ public static class PlanDocumentEndpointTests
 
         protected string Engineer { get; private set; } = string.Empty;
 
-        protected string Viewer { get; private set; } = string.Empty;
+        protected string Reader { get; private set; } = string.Empty;
 
         protected PlanDocumentFlow Documents { get; private set; } = null!;
 
@@ -40,7 +40,7 @@ public static class PlanDocumentEndpointTests
             World = await seeder.SeedAsync(Cancellation);
             Catalogue = await seeder.PlanDocumentAsync(World, Cancellation);
             Engineer = await SessionTokenProvider.SignInAsync(World.Engineer, Api, Cancellation);
-            Viewer = await SessionTokenProvider.SignInAsync(World.Viewer, Api, Cancellation);
+            Reader = await SessionTokenProvider.SignInAsync(World.Reader, Api, Cancellation);
             Documents = new PlanDocumentFlow(Api, Engineer, Cancellation);
         }
     }
@@ -210,15 +210,15 @@ public static class PlanDocumentEndpointTests
         }
 
         [Test]
-        public async Task Should_LetAViewerReadAndNotWrite_When_TheyAskForTheDocument()
+        public async Task Should_LetAReaderReadAndNotWrite_When_TheyAskForTheDocument()
         {
             var page = await Api.DocPages(Engineer).CreateAsync(World.Banking, DocPageBodies.Specification(), Cancellation);
-            var link = await Api.Plans(Viewer)
+            var link = await Api.Plans(Reader)
                 .LinkDocumentRawAsync(World.Banking, Catalogue.Plan, DocPageBodies.PlanDocument(page.Id), Cancellation);
             await Documents.StartAsync(World.Banking, Catalogue.Plan);
 
-            var read = await Api.Plans(Viewer).DocumentRawAsync(World.Banking, Catalogue.Plan, Cancellation);
-            var unlink = await Api.Plans(Viewer).UnlinkDocumentRawAsync(World.Banking, Catalogue.Plan, Cancellation);
+            var read = await Api.Plans(Reader).DocumentRawAsync(World.Banking, Catalogue.Plan, Cancellation);
+            var unlink = await Api.Plans(Reader).UnlinkDocumentRawAsync(World.Banking, Catalogue.Plan, Cancellation);
 
             Assert.Multiple(() =>
             {
@@ -323,11 +323,11 @@ public static class PlanDocumentEndpointTests
         }
 
         [Test]
-        public async Task Should_Answer403_When_AViewerLinks()
+        public async Task Should_Answer403_When_AReaderLinks()
         {
             var page = await Documents.StartAsync(World.Banking, Catalogue.Plan);
 
-            var response = await Api.DocPages(Viewer)
+            var response = await Api.DocPages(Reader)
                 .LinkRawAsync(World.Banking, page.Id, page.Blocks[1].Id, DocPageBodies.CaseLink(Catalogue.Case), Cancellation);
 
             Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), response.Content);
@@ -356,18 +356,18 @@ public static class PlanDocumentEndpointTests
         }
 
         [Test]
-        public async Task Should_RefuseAViewerAndAnUnknownWord_When_ALinkIsRelabelled()
+        public async Task Should_RefuseAReaderAndAnUnknownWord_When_ALinkIsRelabelled()
         {
             var page = await Documents.StartAsync(World.Banking, Catalogue.Plan);
             var link = await Api.DocPages(Engineer).LinkAsync(World.Banking, page.Id, page.Blocks[1].Id, Catalogue.Case, Cancellation);
 
-            var viewer = await Api.DocPages(Viewer).RelabelRawAsync(World.Banking, page.Id, link.Id, "REFERENCES", Cancellation);
+            var reader = await Api.DocPages(Reader).RelabelRawAsync(World.Banking, page.Id, link.Id, "REFERENCES", Cancellation);
             var unknown = await Api.DocPages(Engineer).RelabelRawAsync(World.Banking, page.Id, link.Id, "SORT_OF", Cancellation);
 
             var reread = await Api.Plans(Engineer).DocumentAsync(World.Banking, Catalogue.Plan, Cancellation);
             Assert.Multiple(() =>
             {
-                Assert.That(viewer.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), viewer.Content);
+                Assert.That(reader.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), reader.Content);
                 Assert.That(unknown.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest), unknown.Content);
                 Assert.That(reread.Blocks[1].Links.Select(served => served.Relationship), Is.EqualTo(new[] { BlockLinkRelationship.VERIFIES }));
             });

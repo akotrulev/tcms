@@ -16,7 +16,7 @@ public abstract class RunScheduleFixture : ApiTest
 
     protected string Engineer { get; private set; } = string.Empty;
 
-    protected string Viewer { get; private set; } = string.Empty;
+    protected string NoGrant { get; private set; } = string.Empty;
 
     protected string Outsider { get; private set; } = string.Empty;
 
@@ -26,7 +26,7 @@ public abstract class RunScheduleFixture : ApiTest
         World = await new ScheduleSeeder(Seed).SeedAsync(Api, IssuedSessionAsync, Cancellation);
         Lead = await IssuedSessionAsync(World.Lead, World.Acme);
         Engineer = await IssuedSessionAsync(World.Engineer, World.Acme);
-        Viewer = await IssuedSessionAsync(World.Viewer, World.Acme);
+        NoGrant = await IssuedSessionAsync(World.NoGrant, World.Acme);
         Outsider = await IssuedSessionAsync(World.Outsider, World.Umbra);
     }
 
@@ -48,7 +48,7 @@ public abstract class RunScheduleFixture : ApiTest
 /// </remarks>
 public static class RunScheduleEndpointTests
 {
-    /// <summary><c>run:create</c>, held by every role except Viewer.</summary>
+    /// <summary><c>result:submit</c>, which every project role holds: the refused caller is off the project.</summary>
     public sealed class Gate : RunScheduleFixture
     {
         [Test]
@@ -84,25 +84,21 @@ public static class RunScheduleEndpointTests
         }
 
         [Test]
-        public async Task Should_Answer403NamingNoKeyAndStoreNothing_When_AViewerCreates()
+        public async Task Should_Answer404AndStoreNothing_When_SomebodyOffTheProjectCreates()
         {
-            var refused = await Api.RunSchedules(Viewer)
-                .CreateRawAsync(World.Banking, ScheduleBodies.Weekdays("Viewer's", World.SmokeSuite), Cancellation);
+            var refused = await Api.RunSchedules(NoGrant)
+                .CreateRawAsync(World.Banking, ScheduleBodies.Weekdays("Nobody's", World.SmokeSuite), Cancellation);
 
-            Assert.That(refused.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), refused.Content);
-            await Assert.MultipleAsync(async () =>
-            {
-                Assert.That(ApiClient.Body(refused), Does.Not.Contain("run:create"), "the refusal names no permission key");
-                Assert.That(await ScheduleRows.ScheduleCountAsync(World.Acme, World.Banking, Cancellation), Is.Zero, "schedules");
-            });
+            Assert.That(refused.StatusCode, Is.EqualTo(HttpStatusCode.NotFound), refused.Content);
+            Assert.That(await ScheduleRows.ScheduleCountAsync(World.Acme, World.Banking, Cancellation), Is.Zero, "schedules");
         }
 
         [Test]
-        public async Task Should_ServeTheList_When_AViewerReadsIt()
+        public async Task Should_ServeTheList_When_AMemberReadsIt()
         {
             await CreatedAsync(ScheduleBodies.Weekdays("Nightly smoke", World.SmokeSuite));
 
-            var listed = await Api.RunSchedules(Viewer).ListAsync(World.Banking, Cancellation);
+            var listed = await Api.RunSchedules(Engineer).ListAsync(World.Banking, Cancellation);
 
             Assert.That(listed, Has.Count.EqualTo(1));
         }

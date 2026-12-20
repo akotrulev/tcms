@@ -12,7 +12,7 @@ using TestPlanRow = Tcms.Execution.Persistence.TestPlan;
 namespace Tcms.Execution.Plans;
 
 /// <summary>
-/// Creating a plan — the Java <c>PlanCreateService</c>. The gate is <c>plan:create</c>; the key, the row, its scope, its v1
+/// Creating a plan — the Java <c>PlanCreateService</c>. The gate is <c>project:contribute</c>; the key, the row, its scope, its v1
 /// snapshot and the audit row commit together, and the number is allocated after validation so a refused create burns none.
 /// </summary>
 internal sealed class PlanCreateService(
@@ -26,7 +26,7 @@ internal sealed class PlanCreateService(
     TimeProvider time,
     IIdGenerator ids) : IPlanCreateService
 {
-    private const string CreatePlan = "plan:create";
+    private const string Contribute = "project:contribute";
     private const string IdempotencyIndex = "test_plan_created_idempotency_key_idx";
 
     /// <summary>The longest <c>Idempotency-Key</c> stored, the contract's <c>maxLength</c>.</summary>
@@ -43,7 +43,7 @@ internal sealed class PlanCreateService(
         activity?.SetTag(TelemetryAttributes.UserId, userId);
         try
         {
-            var outcome = await scope.WriteGateAsync(userId, projectId, CreatePlan, cancellationToken) switch
+            var outcome = await scope.WriteGateAsync(userId, projectId, Contribute, cancellationToken) switch
             {
                 ProjectScope.Gate.Allowed => await ApplyAsync(userId, projectId, request, idempotencyKey, cancellationToken),
                 ProjectScope.Gate.Denied => new PlanWrite.Forbidden(),
@@ -112,7 +112,7 @@ internal sealed class PlanCreateService(
     }
 
     /// <summary>
-    /// Writes a validated plan in its own transaction. Ungated: the caller has passed <c>plan:create</c>. A clone names its
+    /// Writes a validated plan in its own transaction. Ungated: the caller has passed <c>project:contribute</c>. A clone names its
     /// source in <paramref name="clonedFrom"/>, and that provenance row commits with the plan.
     /// </summary>
     public async Task<PlanWrite> WriteAsync(

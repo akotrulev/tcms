@@ -13,8 +13,8 @@ using ReleaseView = Tcms.Http.Contract.Release;
 namespace Tcms.Tracker.Releases;
 
 /// <summary>
-/// The Java <c>ReleaseService</c>. Reads are <c>release:read</c> and not visibility alone: an automation credential sees the project
-/// and must not see its delivery plan. Publishing is its own key.
+/// The Java <c>ReleaseService</c>. Reads and edits cost <c>project:contribute</c>, and reads not visibility alone: an automation
+/// credential sees the project and must not see its delivery plan. Cutting (publishing) a release is <c>release:cut</c>.
 /// </summary>
 internal sealed class ReleaseService(
     TcmsDbContext db,
@@ -24,9 +24,8 @@ internal sealed class ReleaseService(
     IIdGenerator ids,
     TimeProvider time) : IReleaseService
 {
-    private const string Read = "release:read";
-    private const string Manage = "release:manage";
-    private const string Publish = "release:publish";
+    private const string Contribute = "project:contribute";
+    private const string Cut = "release:cut";
     private const string VersionIndex = "uq_release_version";
 
     private Guid CompanyId => companyContext.CompanyId ?? throw new CompanyContextMissingException();
@@ -34,29 +33,29 @@ internal sealed class ReleaseService(
     public Task<TrackerGate<IReadOnlyList<ReleaseSummary>>> ListAsync(
         Guid userId, Guid projectId, CancellationToken cancellationToken) =>
         scope.GatedAsync(
-            userId, projectId, Read, project => SummariesAsync(project.Id, cancellationToken), cancellationToken);
+            userId, projectId, Contribute, project => SummariesAsync(project.Id, cancellationToken), cancellationToken);
 
     public async Task<TrackerGate<ReleaseView>> GetAsync(Guid userId, Guid releaseId, CancellationToken cancellationToken) =>
         await db.ReleaseByIdAsync(releaseId, cancellationToken) is { } release
             ? await scope.GatedAsync(
-                userId, release.ProjectId, Read, _ => Task.FromResult(ViewOf(release)), cancellationToken)
+                userId, release.ProjectId, Contribute, _ => Task.FromResult(ViewOf(release)), cancellationToken)
             : new TrackerGate<ReleaseView>.Unreachable();
 
     public Task<TrackerGate<ReleaseOutcome>> CreateAsync(
         Guid userId, Guid projectId, ReleaseInput input, CancellationToken cancellationToken) =>
         scope.GatedAsync(
-            userId, projectId, Manage, project => ApplyCreateAsync(userId, project.Id, input, cancellationToken), cancellationToken);
+            userId, projectId, Contribute, project => ApplyCreateAsync(userId, project.Id, input, cancellationToken), cancellationToken);
 
     public Task<TrackerGate<ReleaseOutcome>> UpdateAsync(
         Guid userId, Guid releaseId, ReleaseUpdate request, PatchBody patch, CancellationToken cancellationToken) =>
         OnReleaseAsync(
-            userId, releaseId, Manage, release => ApplyUpdateAsync(userId, release, request, patch, cancellationToken),
+            userId, releaseId, Contribute, release => ApplyUpdateAsync(userId, release, request, patch, cancellationToken),
             cancellationToken);
 
     /// <summary>The issues pointing at it lose their target (<c>ON DELETE SET NULL</c>): a release is a plan and owns no work.</summary>
     public Task<TrackerGate<ReleaseOutcome>> DeleteAsync(Guid userId, Guid releaseId, CancellationToken cancellationToken) =>
         OnReleaseAsync(
-            userId, releaseId, Manage, release => ApplyDeleteAsync(release, cancellationToken), cancellationToken);
+            userId, releaseId, Contribute, release => ApplyDeleteAsync(release, cancellationToken), cancellationToken);
 
     public async Task<TrackerGate<ReleaseOutcome>> PublishAsync(
         Guid userId, Guid releaseId, CancellationToken cancellationToken)
@@ -67,7 +66,7 @@ internal sealed class ReleaseService(
         try
         {
             var gate = await OnReleaseAsync(
-                userId, releaseId, Publish, release => ApplyPublishAsync(userId, release, activity, cancellationToken),
+                userId, releaseId, Cut, release => ApplyPublishAsync(userId, release, activity, cancellationToken),
                 cancellationToken);
             if (gate is TrackerGate<ReleaseOutcome>.Allowed allowed)
             {

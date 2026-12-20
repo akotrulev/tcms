@@ -19,7 +19,7 @@ namespace Tcms.Tracker.Imports;
 
 /// <summary>
 /// The Java <c>ImportRunService</c>: accept a confirmed import, record it, dispatch it, and serve its report afterwards.
-/// Every operation costs <c>issue:import</c>, reads included: a report names the source site and the account connected to it.
+/// Every operation costs <c>project:contribute</c>, reads included: a report names the source site and the account connected to it.
 /// </summary>
 internal sealed partial class ImportRunService(
     TcmsDbContext db,
@@ -36,7 +36,7 @@ internal sealed partial class ImportRunService(
     /// <summary>The longest <c>Idempotency-Key</c> stored, the contract's <c>maxLength</c>.</summary>
     public const int MaxIdempotencyKey = 200;
 
-    private const string Import = "issue:import";
+    private const string Contribute = "project:contribute";
     private const string IdempotencyIndex = "uq_import_run_idempotency";
 
     private Guid CompanyId => companyContext.CompanyId ?? throw new CompanyContextMissingException();
@@ -51,7 +51,7 @@ internal sealed partial class ImportRunService(
         }
 
         return await scope.GatedAsync(
-            userId, projectId, Import,
+            userId, projectId, Contribute,
             project => AcceptAsync(userId, project, body, idempotencyKey, cancellationToken), cancellationToken);
     }
 
@@ -59,7 +59,7 @@ internal sealed partial class ImportRunService(
     public async Task<TrackerGate<ImportRunView>> ReportAsync(Guid userId, Guid runId, CancellationToken cancellationToken) =>
         await db.Set<ImportRunRow>().AsNoTracking().SingleOrDefaultAsync(run => run.Id == runId, cancellationToken) is { } found
             ? await scope.GatedAsync(
-                userId, found.ProjectId, Import,
+                userId, found.ProjectId, Contribute,
                 async _ => await ViewOfAsync(found, await DroppedAsync(found.Id, cancellationToken), cancellationToken),
                 cancellationToken)
             : new TrackerGate<ImportRunView>.Unreachable();
@@ -68,7 +68,7 @@ internal sealed partial class ImportRunService(
     public Task<TrackerGate<IReadOnlyList<ImportRunSummary>>> ListAsync(
         Guid userId, Guid projectId, CancellationToken cancellationToken) =>
         scope.GatedAsync(
-            userId, projectId, Import, project => SummariesAsync(project.Id, cancellationToken), cancellationToken);
+            userId, projectId, Contribute, project => SummariesAsync(project.Id, cancellationToken), cancellationToken);
 
     /// <summary>
     /// Either refuses, or leaves a committed <c>RUNNING</c> row and dispatches it: a run dispatched before the commit would

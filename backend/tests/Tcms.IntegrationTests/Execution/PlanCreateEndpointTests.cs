@@ -26,7 +26,7 @@ public sealed class PlanCreateEndpointTests : ApiTest
     private Guid mobileCase;
     private string lead = string.Empty;
     private string engineer = string.Empty;
-    private string viewer = string.Empty;
+    private string reader = string.Empty;
     private string noGrant = string.Empty;
     private string outsider = string.Empty;
 
@@ -38,7 +38,7 @@ public sealed class PlanCreateEndpointTests : ApiTest
         suites = await seeder.SuitesAsync(world, Cancellation);
         lead = await IssuedSessionAsync(world.Lead, world.Acme);
         engineer = await IssuedSessionAsync(world.Engineer, world.Acme);
-        viewer = await IssuedSessionAsync(world.Viewer, world.Acme);
+        reader = await IssuedSessionAsync(world.Reader, world.Acme);
         noGrant = await IssuedSessionAsync(world.NoGrant, world.Acme);
         outsider = await IssuedSessionAsync(world.Outsider, world.Umbra);
         var flow = new PlanFlow(Api, Cancellation);
@@ -64,12 +64,12 @@ public sealed class PlanCreateEndpointTests : ApiTest
     }
 
     [Test]
-    public async Task Gate_Should_Answer403AndWriteNothing_When_AViewerWhoReadsTheListCreates()
+    public async Task Gate_Should_Answer403AndWriteNothing_When_AReaderWhoReadsTheListCreates()
     {
         var mark = await PlanRows.AuditMarkAsync(world.Acme, Cancellation);
-        var read = await Api.Plans(viewer).ListRawAsync(world.Banking, false, Cancellation);
+        var read = await Api.Plans(reader).ListRawAsync(world.Banking, false, Cancellation);
 
-        var refused = await Api.Plans(viewer).CreateJsonRawAsync(world.Banking, PlanBodies.New("Not mine to make"), null, Cancellation);
+        var refused = await Api.Plans(reader).CreateJsonRawAsync(world.Banking, PlanBodies.New("Not mine to make"), null, Cancellation);
 
         Assert.That(read.StatusCode, Is.EqualTo(HttpStatusCode.OK), "without the read a 403 passes as well against a route that does not exist");
         Assert.That(refused.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), refused.Content);
@@ -104,9 +104,9 @@ public sealed class PlanCreateEndpointTests : ApiTest
     }
 
     [Test]
-    public async Task Gate_Should_Answer403_When_AViewerSendsABodyThatWouldBeRefused()
+    public async Task Gate_Should_Answer403_When_AReaderSendsABodyThatWouldBeRefused()
     {
-        var refused = await Api.Plans(viewer).CreateJsonRawAsync(world.Banking, PlanBodies.New(string.Empty), null, Cancellation);
+        var refused = await Api.Plans(reader).CreateJsonRawAsync(world.Banking, PlanBodies.New(string.Empty), null, Cancellation);
 
         Assert.That(refused.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), "the permission is checked before the payload: " + refused.Content);
     }

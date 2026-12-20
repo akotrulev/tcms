@@ -24,7 +24,7 @@ public sealed class ArtifactTransportTests
         Assert.Multiple(() =>
         {
             Assert.That((answer.Problem.Status, answer.Problem.Title), Is.EqualTo((403, "Not allowed at this scope")));
-            Assert.That(answer.Problem.Errors!["scope"].Single(), Does.Contain("Test Lead"));
+            Assert.That(answer.Problem.Errors!["scope"].Single(), Does.Contain("Manager"));
         });
     }
 

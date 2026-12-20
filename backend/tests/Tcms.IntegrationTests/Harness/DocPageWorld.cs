@@ -1,9 +1,9 @@
 namespace Tcms.IntegrationTests.Harness;
 
 /// <summary>
-/// The two companies the documentation tests stand on (plan 029 Q1). Acme has Banking, where Lead (Test Lead), Engineer (Test
-/// Engineer) and Viewer are granted and NoGrant is not, and Locked, its sibling project; Umbra has its own Banking and Outsider, a
-/// Test Lead there. Every account signs in with its own password.
+/// The two companies the documentation tests stand on (plan 029 Q1). Acme has Banking, where Lead (Manager), Engineer (Member)
+/// and Reader (Automation Service) are granted and NoGrant is not, and Locked, its sibling project; Umbra has its own Banking and Outsider, a
+/// Manager there. Every account signs in with its own password.
 /// </summary>
 public sealed record DocPageWorld(
     Guid Acme,
@@ -13,7 +13,7 @@ public sealed record DocPageWorld(
     Guid UmbraBanking,
     SeededAccount Lead,
     SeededAccount Engineer,
-    SeededAccount Viewer,
+    SeededAccount Reader,
     SeededAccount NoGrant,
     SeededAccount Outsider);
 

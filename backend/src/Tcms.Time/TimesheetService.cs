@@ -11,7 +11,7 @@ namespace Tcms.Time;
 
 /// <summary>
 /// A person's fortnight and the queue it is approved from — the Java <c>TimesheetService</c>. A period spans projects, so an
-/// approver of any project it names approves the whole of it (016 D-i). A Test Lead holds no <c>time:approve</c> (016 D-f).
+/// approver of any project it names approves the whole of it (016 D-i). ~~A Test Lead holds no <c>time:approve</c> (016 D-f)~~ → a Manager holds it (plan 034).
 /// </summary>
 internal sealed class TimesheetService(
     TcmsDbContext db,
@@ -23,7 +23,6 @@ internal sealed class TimesheetService(
     TimeProvider time) : ITimesheetService
 {
     private const string Log = "time:log";
-    private const string Read = "time:read";
     private const string Approve = "time:approve";
     private const int DefaultPeriods = 6;
     private const int MaxPeriods = 24;
@@ -61,7 +60,7 @@ internal sealed class TimesheetService(
         return new TimeOutcome<IReadOnlyList<PeriodView>>.Written([.. found.Select(period => period.View)]);
     }
 
-    /// <summary><c>time:log</c> for the caller's own period, <c>time:read</c> for anybody else's.</summary>
+    /// <summary><c>time:log</c> for the caller's own period, <c>time:approve</c> for anybody else's.</summary>
     public async Task<TimeOutcome<PeriodView>> ReadAsync(Guid userId, Guid periodId, CancellationToken cancellationToken)
     {
         if (await db.Set<PeriodRow>().AsNoTracking()
@@ -70,7 +69,7 @@ internal sealed class TimesheetService(
             return new TimeOutcome<PeriodView>.Missing();
         }
 
-        return await scope.HoldsAnywhereAsync(userId, period.PersonId == userId ? Log : Read, cancellationToken)
+        return await scope.HoldsAnywhereAsync(userId, period.PersonId == userId ? Log : Approve, cancellationToken)
             ? new TimeOutcome<PeriodView>.Written(await views.OfAsync(period, cancellationToken))
             : new TimeOutcome<PeriodView>.Forbidden();
     }

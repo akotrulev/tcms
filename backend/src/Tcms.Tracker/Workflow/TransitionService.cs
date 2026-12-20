@@ -15,7 +15,7 @@ namespace Tcms.Tracker.Workflow;
 
 /// <summary>
 /// The Java <c>TransitionService</c>: the only path <c>issue.status_id</c> is moved on, so the workflow's legal moves are one rule
-/// in one place. A move costs <c>issue:edit</c>; there is no separate board key.
+/// in one place. A move costs <c>issue:write</c>; there is no separate board key.
 /// </summary>
 internal sealed class TransitionService(
     TcmsDbContext db,
@@ -27,7 +27,7 @@ internal sealed class TransitionService(
     ICompanyContext companyContext,
     TimeProvider time) : ITransitionService
 {
-    private const string EditIssue = "issue:edit";
+    private const string WriteIssue = "issue:write";
 
     private const string CloseRefusedDetail =
         "Closing an issue you are the assignee of takes a second person while \"Require review to close issues\" is on for this "
@@ -48,7 +48,7 @@ internal sealed class TransitionService(
 
             activity?.SetTag(TelemetryAttributes.ProjectId, issue.ProjectId);
             var gate = await scope.GatedAsync(
-                userId, issue.ProjectId, EditIssue,
+                userId, issue.ProjectId, WriteIssue,
                 project => ApplyAsync(userId, project, issue, targetStatusId, cancellationToken), cancellationToken);
             if (gate is TrackerGate<TransitionOutcome>.Allowed allowed)
             {
@@ -126,7 +126,7 @@ internal sealed class TransitionService(
         return new TransitionOutcome.Moved(view);
     }
 
-    /// <summary>The refusal is written to the issue's history: a lead reading it later sees the policy work.</summary>
+    /// <summary>The refusal is written to the issue's history: a Manager reading it later sees the policy work.</summary>
     private async Task<TransitionOutcome> RefuseCloseAsync(
         Guid userId,
         ProjectEntity project,

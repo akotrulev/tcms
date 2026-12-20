@@ -468,11 +468,11 @@ public static partial class DocPageEndpointTests
         }
 
         [Test]
-        public async Task Should_FindThePage_When_TheSearcherIsAViewer()
+        public async Task Should_FindThePage_When_TheSearcherIsAReader()
         {
             var visible = await Api.DocPages(Lead).CreateAsync(World.Banking, DocPageBodies.Page("Refund policy"), Cancellation);
 
-            var hits = await Api.DocPages(Viewer).SearchAsync(World.Banking, "refund", Cancellation);
+            var hits = await Api.DocPages(Reader).SearchAsync(World.Banking, "refund", Cancellation);
 
             Assert.That(hits.Select(hit => hit.Id), Is.EqualTo(new[] { visible.Id }), "the gate is the project read gate, not doc:read");
         }

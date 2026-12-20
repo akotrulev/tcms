@@ -20,7 +20,7 @@ public sealed class CaseVersionEndpointTests : ApiTest
 {
     private CaseVersionWorld world = null!;
     private string lead = string.Empty;
-    private string viewer = string.Empty;
+    private string reader = string.Empty;
     private string noGrant = string.Empty;
     private string outsider = string.Empty;
 
@@ -31,7 +31,7 @@ public sealed class CaseVersionEndpointTests : ApiTest
     {
         world = await new CaseVersionSeeder(Seed).SeedAsync(Cancellation);
         lead = await IssuedSessionAsync(Crew.Lead, Crew.Acme);
-        viewer = await IssuedSessionAsync(Crew.Viewer, Crew.Acme);
+        reader = await IssuedSessionAsync(Crew.Reader, Crew.Acme);
         noGrant = await IssuedSessionAsync(Crew.NoGrant, Crew.Acme);
         outsider = await IssuedSessionAsync(Crew.Outsider, Crew.Umbra);
     }
@@ -160,9 +160,9 @@ public sealed class CaseVersionEndpointTests : ApiTest
     }
 
     [Test]
-    public async Task Gate_Should_LetAViewerReadTheHistory_When_ItIsARead()
+    public async Task Gate_Should_LetAReaderReadTheHistory_When_ItIsARead()
     {
-        var versions = await Api.Cases(viewer).VersionsAsync(Crew.Banking, world.Historic, HttpStatusCode.OK, Cancellation);
+        var versions = await Api.Cases(reader).VersionsAsync(Crew.Banking, world.Historic, HttpStatusCode.OK, Cancellation);
 
         Assert.That(versions.Select(version => version.VersionNo), Is.EqualTo(new[] { 4, 3, 2 }), "project:read, held by all six roles: gating it on case:edit would hide history from the client's own stakeholder");
     }

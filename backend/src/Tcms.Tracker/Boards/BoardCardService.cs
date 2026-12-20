@@ -6,7 +6,7 @@ using BoardRow = Tcms.Tracker.Persistence.Board;
 namespace Tcms.Tracker.Boards;
 
 /// <summary>
-/// The Java <c>BoardCardService</c>. Both reads are gated on visibility alone: <c>board:read</c> is every project role's. A WIP
+/// The Java <c>BoardCardService</c>. Both reads are gated on visibility alone: <c>project:read</c> is every project role's. A WIP
 /// breach is reported, never enforced.
 /// </summary>
 internal sealed class BoardCardService(TcmsDbContext db, ProjectScope scope, ProjectCardsReader reader) : IBoardCardService

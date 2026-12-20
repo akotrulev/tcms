@@ -59,9 +59,7 @@ internal sealed class FeatureImportService(
     TimeProvider time)
 {
     private const string CreateCase = "case:create";
-    private const string EditCase = "case:edit";
-    private const string ManageSuite = "suite:manage";
-    private const string ManageLibrary = "library:manage";
+    private const string Contribute = "project:contribute";
     private const string AutomationKeyIndex = "test_case_automation_key_idx";
     private const string ConditionKeyIndex = "condition_imported_key_idx";
 
@@ -72,8 +70,8 @@ internal sealed class FeatureImportService(
 
     private Guid CompanyId => companyContext.CompanyId ?? throw new CompanyContextMissingException();
 
-    /// <summary>The four write keys, answered once per request rather than once per row.</summary>
-    private sealed record Keys(bool Create, bool Edit, bool Suite, bool Library);
+    /// <summary>The two write keys, answered once per request rather than once per row.</summary>
+    private sealed record Keys(bool Create, bool Contribute);
 
     /// <summary>One file, parsed — or one file, refused. A refused file contributes exactly one REFUSE row and no scenarios.</summary>
     private sealed record ParsedFile(string Path, ParsedFeature? Feature, string? Refusal);
@@ -152,9 +150,7 @@ internal sealed class FeatureImportService(
 
         var keys = new Keys(
             await scope.HoldsAsync(userId, projectId, CreateCase, cancellationToken),
-            await scope.HoldsAsync(userId, projectId, EditCase, cancellationToken),
-            await scope.HoldsAsync(userId, projectId, ManageSuite, cancellationToken),
-            await scope.HoldsAsync(userId, projectId, ManageLibrary, cancellationToken));
+            await scope.HoldsAsync(userId, projectId, Contribute, cancellationToken));
 
         var parsed = ParseAll(request);
         var scenarios = parsed.Sum(file => file.Feature?.Scenarios.Count ?? 0);
@@ -242,10 +238,10 @@ internal sealed class FeatureImportService(
             var reason = entry.Truncated ? $"title truncated to {ConditionEdit.MaxTitle} characters" : null;
 
             ConditionActionAction verdict;
-            if (!keys.Library)
+            if (!keys.Contribute)
             {
                 verdict = ConditionActionAction.REFUSE;
-                reason = "needs library:manage for the Background";
+                reason = "needs project:contribute for the Background";
             }
             else if (already is null)
             {
@@ -332,9 +328,9 @@ internal sealed class FeatureImportService(
             {
                 actions[name] = new SuiteAction(SuiteActionAction.REUSE, name, null, matches[0].Id);
             }
-            else if (!keys.Suite)
+            else if (!keys.Contribute)
             {
-                actions[name] = new SuiteAction(SuiteActionAction.REFUSE, name, $"needs suite:manage for suite '{name}'", null);
+                actions[name] = new SuiteAction(SuiteActionAction.REFUSE, name, $"needs project:contribute for suite '{name}'", null);
             }
             else
             {
@@ -356,9 +352,9 @@ internal sealed class FeatureImportService(
             actions[name] = outcome is SuiteWrite.Created created
                 ? action with { SuiteId = created.View.Id }
 
-                // The plan asked whether the caller holds suite:manage before proposing CREATE, so the only remaining refusals are ones nothing here
+                // The plan asked whether the caller holds project:contribute before proposing CREATE, so the only remaining refusals are ones nothing here
                 // can repair. Reported as a refused suite rather than thrown, so the scenarios of the OTHER features still import.
-                : action with { Action = SuiteActionAction.REFUSE, Reason = $"needs suite:manage for suite '{name}'" };
+                : action with { Action = SuiteActionAction.REFUSE, Reason = $"needs project:contribute for suite '{name}'" };
         }
     }
 
@@ -456,7 +452,7 @@ internal sealed class FeatureImportService(
         }
 
         // Whether the caller may write the library is asked BELOW, after the action is chosen: a row that turns out to be SKIP needs no key at all,
-        // and refusing it for library:manage would tell a Viewer that an untouched case is a permission problem.
+        // and refusing it for project:contribute would tell a CI credential that an untouched case is a permission problem.
         var ownedKeys = scenario.Background.Select(ImportPlanning.KeyOf).ToList();
         return existing is null
             ? await PlanCreateAsync(userId, projectId, origin, request, keys, suiteAction, key, ownedKeys, backgrounds, conditionsByKey, cancellationToken)
@@ -492,11 +488,11 @@ internal sealed class FeatureImportService(
             return Refused(origin, key, suiteAction.Reason);
         }
 
-        if (ownedKeys.Count > 0 && !keys.Library)
+        if (ownedKeys.Count > 0 && !keys.Contribute)
         {
             // The WHOLE scenario, not a partial attach: a case imported without its setup steps is one a tester runs and fails for a reason the
             // file already stated.
-            return Refused(origin, key, "needs library:manage for the Background");
+            return Refused(origin, key, "needs project:contribute for the Background");
         }
 
         var suiteId = request.SuiteId ?? suiteAction?.SuiteId;
@@ -570,14 +566,9 @@ internal sealed class FeatureImportService(
             return RowOf(origin, key, ImportRowAction.SKIP, "unchanged since import", existing.Key, titles);
         }
 
-        if (!keys.Edit)
+        if (!keys.Contribute)
         {
-            return Refused(origin, key, "needs case:edit");
-        }
-
-        if (ownedKeys.Count > 0 && !keys.Library)
-        {
-            return Refused(origin, key, "needs library:manage for the Background");
+            return Refused(origin, key, "needs project:contribute");
         }
 
         if (!request.Apply)

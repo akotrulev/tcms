@@ -11,9 +11,9 @@ namespace Tcms.IntegrationTests.Repository;
 /// and <c>Writes_</c>.
 /// </summary>
 /// <remarks>
-/// What the Java class caught: an authorship arm creeping into the delete (<c>evidence:delete</c> carried one for a Test Engineer until V51, and copying it reads as safer and is
-/// incoherent, since <c>case:edit</c> already lets the same person rewrite the lead's whole case); a write that reaches across the three path segments; the bytes outliving the row;
-/// a download that invents a permission (there is no <c>attachment:read</c>, so a viewer who can see the case must open its files); and <c>uploadedBy</c> answering null on a
+/// What the Java class caught: an authorship arm creeping into the delete (~~evidence deletion carried one until V51~~, and copying it reads as safer and is
+/// incoherent, since <c>project:contribute</c> already lets the same person rewrite the lead's whole case); a write that reaches across the three path segments; the bytes outliving the row;
+/// a download that invents a permission (there is no <c>attachment:read</c>, so a reader who can see the case must open its files); and <c>uploadedBy</c> answering null on a
 /// successful upload because it was resolved outside the transaction. The upload is the rewrite's first, and a storage root is the harness's (plan 027 D8): <c>TcmsAppFactory</c>
 /// sets the three roots to per-run directories, and compose's blob volume is not reachable from here, so a test reads the bytes through the content endpoint where the Java
 /// asked its in-process store. Not ported: the two <c>OwnerTypes</c> tests, which read the <c>CHECK</c> out of the database (one compared it with the Java <c>AttachmentOwner</c> enum,
@@ -28,7 +28,7 @@ public sealed class CaseAttachmentEndpointTests : ApiTest
     private CaseAttachmentWorld world = null!;
     private string lead = string.Empty;
     private string engineer = string.Empty;
-    private string viewer = string.Empty;
+    private string reader = string.Empty;
     private string noGrant = string.Empty;
     private string robot = string.Empty;
 
@@ -40,7 +40,7 @@ public sealed class CaseAttachmentEndpointTests : ApiTest
         world = await new CaseAttachmentSeeder(Seed).SeedAsync(Cancellation);
         lead = await IssuedSessionAsync(Crew.Lead, Crew.Acme);
         engineer = await IssuedSessionAsync(Crew.Engineer, Crew.Acme);
-        viewer = await IssuedSessionAsync(Crew.Viewer, Crew.Acme);
+        reader = await IssuedSessionAsync(Crew.Reader, Crew.Acme);
         noGrant = await IssuedSessionAsync(Crew.NoGrant, Crew.Acme);
         robot = await IssuedSessionAsync(Crew.Robot, Crew.Acme);
     }
@@ -67,9 +67,9 @@ public sealed class CaseAttachmentEndpointTests : ApiTest
     }
 
     [Test]
-    public async Task Gate_Should_Answer403AndWriteNothing_When_AViewerAttaches()
+    public async Task Gate_Should_Answer403AndWriteNothing_When_AReaderAttaches()
     {
-        var response = await Api.Cases(viewer).AttachRawAsync(Crew.Banking, world.CaseA, "notes.txt", "x", Cancellation);
+        var response = await Api.Cases(reader).AttachRawAsync(Crew.Banking, world.CaseA, "notes.txt", "x", Cancellation);
 
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), response.Content);
         Assert.That(await CaseWrites.AttachmentsOfAsync(Crew.Acme, world.CaseA, Cancellation), Is.Empty, "a 403 that wrote the row anyway is worse than either answer alone");
@@ -103,22 +103,22 @@ public sealed class CaseAttachmentEndpointTests : ApiTest
     }
 
     [Test]
-    public async Task Gate_Should_Answer403AndKeepTheFile_When_AViewerRemoves()
+    public async Task Gate_Should_Answer403AndKeepTheFile_When_AReaderRemoves()
     {
         var file = await Api.Cases(lead).AttachAsync(Crew.Banking, world.CaseA, "spec.pdf", "hello", Cancellation);
 
-        var response = await Api.Cases(viewer).RemoveAttachmentRawAsync(Crew.Banking, world.CaseA, file, Cancellation);
+        var response = await Api.Cases(reader).RemoveAttachmentRawAsync(Crew.Banking, world.CaseA, file, Cancellation);
 
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), response.Content);
         Assert.That(await CaseWrites.AttachmentsOfAsync(Crew.Acme, world.CaseA, Cancellation), Has.Count.EqualTo(1));
     }
 
     [Test]
-    public async Task Gate_Should_ServeTheFileInline_When_AViewerDownloadsIt()
+    public async Task Gate_Should_ServeTheFileInline_When_AReaderDownloadsIt()
     {
         var file = await Api.Cases(lead).AttachAsync(Crew.Banking, world.CaseA, "spec.pdf", "hello", Cancellation);
 
-        var served = await Api.Cases(viewer).AttachmentContentRawAsync(Crew.Banking, world.CaseA, file, Cancellation);
+        var served = await Api.Cases(reader).AttachmentContentRawAsync(Crew.Banking, world.CaseA, file, Cancellation);
 
         Assert.That(served.StatusCode, Is.EqualTo(HttpStatusCode.OK), "there is no attachment:read and there must not be: anyone who may read the case may read what is attached to it");
         Assert.Multiple(() =>
@@ -216,7 +216,7 @@ public sealed class CaseAttachmentEndpointTests : ApiTest
         await Api.Cases(lead).AttachAsync(Crew.Banking, world.CaseA, "first.txt", "hello", Cancellation);
         await Api.Cases(engineer).AttachAsync(Crew.Banking, world.CaseA, "second.txt", "hello", Cancellation);
 
-        var detail = await Api.Cases(viewer).GetAsync(Crew.Banking, world.CaseA, HttpStatusCode.OK, Cancellation);
+        var detail = await Api.Cases(reader).GetAsync(Crew.Banking, world.CaseA, HttpStatusCode.OK, Cancellation);
 
         Assert.That(detail.Attachments.Select(file => file.Filename), Is.EqualTo(new[] { "first.txt", "second.txt" }), "created_at order: the panel reads as a history of what somebody added");
         Assert.That(detail.Attachments[1].UploadedBy!.DisplayName, Is.EqualTo("E. Engineer"));

@@ -9,12 +9,12 @@ namespace Tcms.Tracker.Comments;
 
 /// <summary>
 /// Following an issue — the Java <c>WatcherService</c>. The request says which state the person wants, so it is idempotent both
-/// ways. Watching is not editing: every role holds <c>issue:read</c>.
+/// ways. Watching is not editing: every role holds <c>project:read</c>.
 /// </summary>
 internal sealed class WatcherService(
     TcmsDbContext db, ProjectScope scope, IssueViews views, ICompanyContext companyContext, TimeProvider time)
 {
-    private const string ReadIssue = "issue:read";
+    private const string Read = "project:read";
 
     /// <summary>Answers with the watchers as they are afterwards.</summary>
     public async Task<TrackerGate<IReadOnlyList<UserRef>>> SetWatchingAsync(
@@ -26,7 +26,7 @@ internal sealed class WatcherService(
         }
 
         return await scope.GatedAsync(
-            userId, issue.ProjectId, ReadIssue,
+            userId, issue.ProjectId, Read,
             async _ =>
             {
                 var following = db.Set<IssueWatcherRow>()

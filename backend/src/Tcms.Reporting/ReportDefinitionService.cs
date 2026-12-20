@@ -12,7 +12,7 @@ namespace Tcms.Reporting;
 /// <summary>
 /// Saved reports: list mine, save one, delete one — the Java <c>ReportDefinitionService</c>. A definition is its owner's alone, so
 /// the caller's id is a predicate on every query; somebody else's row is the same 404 as no row. All three cost
-/// <c>report:view</c>, the writes included: nothing leaves the server and the row is visible to one person.
+/// <c>project:contribute</c>, the writes included: nothing leaves the server and the row is visible to one person.
 /// </summary>
 internal sealed class ReportDefinitionService(
     TcmsDbContext db,

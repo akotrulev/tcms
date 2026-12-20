@@ -9,12 +9,12 @@ using Tcms.Storage;
 namespace Tcms.IntegrationTests.Documentation;
 
 /// <summary>
-/// <c>/projects/{projectId}/doc-pages/{pageId}/attachments</c> — content, so <c>doc:edit</c> and not <c>doc:publish</c>. Ported from
+/// <c>/projects/{projectId}/doc-pages/{pageId}/attachments</c> — content, so <c>project:contribute</c>. Ported from
 /// <c>backend/src/test/java/com/tcms/documentation/DocPageAttachmentEndpointTest.java</c>, one nested fixture per Java <c>@Nested</c>
 /// class.
 /// </summary>
 /// <remarks>
-/// What the Java class caught: the gate drifting to <c>doc:publish</c>; an authorship arm creeping into the delete; a write reaching
+/// What the Java class caught: an authorship arm creeping into the delete; a write reaching
 /// across the three path segments; an edit swallowing the file list; bytes outliving the row; and <c>uploadedBy</c> answering null
 /// because it was resolved outside the transaction. The two tests that asked the <c>AttachmentStore</c> are split: what HTTP shows is
 /// <c>Writes</c>, on both targets, and the store's own answer is <c>WritesInProcess</c>, since compose's blob volume is not reachable
@@ -35,7 +35,7 @@ public static class DocPageAttachmentEndpointTests
 
         protected string Engineer { get; private set; } = string.Empty;
 
-        protected string Viewer { get; private set; } = string.Empty;
+        protected string Reader { get; private set; } = string.Empty;
 
         protected string NoGrant { get; private set; } = string.Empty;
 
@@ -57,7 +57,7 @@ public static class DocPageAttachmentEndpointTests
             Lead = await SessionTokenProvider.SignInAsync(World.Lead, Api, Cancellation);
             await seeder.JoinUmbraAsync(World, Cancellation);
             Engineer = await SessionTokenProvider.SignInAsync(World.Engineer, Api, Cancellation);
-            Viewer = await SessionTokenProvider.SignInAsync(World.Viewer, Api, Cancellation);
+            Reader = await SessionTokenProvider.SignInAsync(World.Reader, Api, Cancellation);
             NoGrant = await SessionTokenProvider.SignInAsync(World.NoGrant, Api, Cancellation);
             var others = await SessionTokenProvider.SignInAsync(otherLead, Api, Cancellation);
             var outsider = await SessionTokenProvider.SignInAsync(World.Outsider, Api, Cancellation);
@@ -97,13 +97,13 @@ public static class DocPageAttachmentEndpointTests
         {
             var response = await Api.DocPages(Engineer).SetStatusRawAsync(World.Banking, Page.Id, "PUBLISHED", Cancellation);
 
-            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK), $"Test Engineer holds doc:edit and doc:publish: {response.Content}");
+            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK), $"a Member holds project:contribute: {response.Content}");
         }
 
         [Test]
-        public async Task Should_Answer403AndWriteNothing_When_AViewerAttaches()
+        public async Task Should_Answer403AndWriteNothing_When_AReaderAttaches()
         {
-            var response = await Api.DocPageAttachments(Viewer).AttachRawAsync(
+            var response = await Api.DocPageAttachments(Reader).AttachRawAsync(
                 World.Banking, Page.Id, "notes.txt", "text/plain", "x"u8.ToArray(), Cancellation);
 
             Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), response.Content);
@@ -122,22 +122,22 @@ public static class DocPageAttachmentEndpointTests
         }
 
         [Test]
-        public async Task Should_Answer403AndKeepTheFile_When_AViewerRemoves()
+        public async Task Should_Answer403AndKeepTheFile_When_AReaderRemoves()
         {
             var file = await Api.DocPageAttachments(Lead).AttachAsync(World.Banking, Page.Id, "spec.pdf", Cancellation);
 
-            var response = await Api.DocPageAttachments(Viewer).RemoveRawAsync(World.Banking, Page.Id, file.Id, Cancellation);
+            var response = await Api.DocPageAttachments(Reader).RemoveRawAsync(World.Banking, Page.Id, file.Id, Cancellation);
 
             Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), response.Content);
             Assert.That(await DocRows.AttachmentCountAsync(World.Acme, Page.Id, Cancellation), Is.EqualTo(1));
         }
 
         [Test]
-        public async Task Should_ServeTheFileInline_When_AViewerDownloadsIt()
+        public async Task Should_ServeTheFileInline_When_AReaderDownloadsIt()
         {
             var file = await Api.DocPageAttachments(Lead).AttachAsync(World.Banking, Page.Id, "spec.pdf", Cancellation);
 
-            var served = await Api.DocPageAttachments(Viewer).ContentRawAsync(World.Banking, Page.Id, file.Id, Cancellation);
+            var served = await Api.DocPageAttachments(Reader).ContentRawAsync(World.Banking, Page.Id, file.Id, Cancellation);
 
             Assert.That(served.StatusCode, Is.EqualTo(HttpStatusCode.OK), $"there is no attachment:read: {served.Content}");
             Assert.Multiple(() =>
@@ -233,7 +233,7 @@ public static class DocPageAttachmentEndpointTests
             await Api.DocPageAttachments(Lead).AttachAsync(World.Banking, Page.Id, "first.txt", Cancellation);
             await Api.DocPageAttachments(Engineer).AttachAsync(World.Banking, Page.Id, "second.txt", Cancellation);
 
-            var page = await Api.DocPages(Viewer).GetAsync(World.Banking, Page.Id, Cancellation);
+            var page = await Api.DocPages(Reader).GetAsync(World.Banking, Page.Id, Cancellation);
 
             Assert.That(page.Attachments.Select(file => file.Filename), Is.EqualTo(new[] { "first.txt", "second.txt" }));
             Assert.That(page.Attachments[1].UploadedBy!.DisplayName, Is.EqualTo("E. Engineer"));

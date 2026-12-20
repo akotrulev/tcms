@@ -7,7 +7,7 @@ namespace Tcms.Integration.Notifications;
 /// <summary>
 /// The one post to a channel's webhook, over the <c>webhook</c> client — the Java <c>WebhookPoster</c>. A destination the tracker
 /// guard would refuse is warned about and posted to anyway (plan 029 D3): an operator's own chat server is often on a private
-/// network, and the URL was typed by somebody holding <c>integration:manage</c>.
+/// network, and the URL was typed by somebody holding <c>project:settings</c>.
 /// </summary>
 internal sealed partial class WebhookPoster(IHttpClientFactory clients, OutboundUrlGuard guard, ILogger<WebhookPoster> logger)
 {

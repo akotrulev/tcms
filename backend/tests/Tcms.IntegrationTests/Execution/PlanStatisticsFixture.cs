@@ -16,7 +16,7 @@ public abstract class PlanStatisticsFixture : ApiTest
 
     protected string Engineer { get; private set; } = string.Empty;
 
-    protected string Viewer { get; private set; } = string.Empty;
+    protected string Reader { get; private set; } = string.Empty;
 
     protected string NoGrant { get; private set; } = string.Empty;
 
@@ -31,7 +31,7 @@ public abstract class PlanStatisticsFixture : ApiTest
         await Seed.SuiteTagRuleAsync(People.Acme, Suites.Payments, "refunds", Cancellation);
         Lead = await IssuedSessionAsync(People.Lead, People.Acme);
         Engineer = await IssuedSessionAsync(People.Engineer, People.Acme);
-        Viewer = await IssuedSessionAsync(People.Viewer, People.Acme);
+        Reader = await IssuedSessionAsync(People.Reader, People.Acme);
         NoGrant = await IssuedSessionAsync(People.NoGrant, People.Acme);
         Outsider = await IssuedSessionAsync(People.Outsider, People.Umbra);
     }

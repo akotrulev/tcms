@@ -2,9 +2,9 @@ namespace Tcms.IntegrationTests.Harness;
 
 /// <summary>
 /// The people, projects and suites the case lifecycle classes share (plan 027 Q4): two fresh companies; Acme's
-/// <c>Banking</c> project, granted to the lead (Test Lead), the engineer and the colleague (Test Engineers), the viewer, the
-/// robot (Automation Service) and the admin (Company Admin, and Test Engineer on the project too), its <c>Locked</c> project,
-/// granted to nobody, and Umbra's one, where the outsider is a Test Lead; the no-grant member holds nothing. Banking has the suites
+/// <c>Banking</c> project, granted to the lead (Manager), the engineer and the colleague (Members), the reader (Automation Service), the
+/// robot (Automation Service) and the admin (Company Admin, and Member on the project too), its <c>Locked</c> project,
+/// granted to nobody, and Umbra's one, where the outsider is a Manager; the no-grant member holds nothing. Banking has the suites
 /// <c>Payments</c> and <c>Refunds</c>, Locked and Umbra one each (all four ids are empty when a class asks for none, as the
 /// feature import's does: its Java fixture counts suites). Each class adds the cases its Java fixture wrote.
 /// </summary>
@@ -17,7 +17,7 @@ public sealed record CaseLifecycleWorld(
     Guid Lead,
     Guid Engineer,
     Guid Colleague,
-    Guid Viewer,
+    Guid Reader,
     Guid NoGrant,
     Guid Robot,
     Guid Admin,
@@ -47,7 +47,7 @@ public sealed class CaseLifecycleSeeder(Seed seed)
         var lead = await seed.AccountAsync($"lead@{acme:N}.test", "L. Lead", null, cancellationToken);
         var engineer = await seed.AccountAsync($"eng@{acme:N}.test", "E. Engineer", null, cancellationToken);
         var colleague = await seed.AccountAsync($"colleague@{acme:N}.test", "C. Colleague", null, cancellationToken);
-        var viewer = await seed.AccountAsync($"viewer@{acme:N}.test", "V. Viewer", null, cancellationToken);
+        var reader = await seed.AccountAsync($"reader@{acme:N}.test", "R. Reader", null, cancellationToken);
         var noGrant = await seed.AccountAsync($"nogrant@{acme:N}.test", "N. Grant", null, cancellationToken);
         var robot = await seed.AccountAsync($"ci@{acme:N}.test", "CI Runner", null, cancellationToken);
         var admin = await seed.AccountAsync($"admin@{acme:N}.test", "A. Admin", null, cancellationToken);
@@ -55,7 +55,7 @@ public sealed class CaseLifecycleSeeder(Seed seed)
         await seed.MembershipAsync(acme, lead, "L. Lead", MembershipState.Active, cancellationToken);
         await seed.MembershipAsync(acme, engineer, "E. Engineer", MembershipState.Active, cancellationToken);
         await seed.MembershipAsync(acme, colleague, "C. Colleague", MembershipState.Active, cancellationToken);
-        await seed.MembershipAsync(acme, viewer, "V. Viewer", MembershipState.Active, cancellationToken);
+        await seed.MembershipAsync(acme, reader, "R. Reader", MembershipState.Active, cancellationToken);
         await seed.MembershipAsync(acme, noGrant, "N. Grant", MembershipState.Active, cancellationToken);
         await seed.MembershipAsync(acme, robot, "CI Runner", MembershipState.Active, cancellationToken);
         await seed.MembershipAsync(acme, admin, "A. Admin", MembershipState.Active, cancellationToken);
@@ -63,7 +63,7 @@ public sealed class CaseLifecycleSeeder(Seed seed)
         await seed.ProjectGrantAsync(acme, RoleIds.Manager, lead, banking, cancellationToken);
         await seed.ProjectGrantAsync(acme, RoleIds.Member, engineer, banking, cancellationToken);
         await seed.ProjectGrantAsync(acme, RoleIds.Member, colleague, banking, cancellationToken);
-        await seed.ProjectGrantAsync(acme, RoleIds.Member, viewer, banking, cancellationToken); // 034: was Viewer — B2/B3 decide
+        await seed.ProjectGrantAsync(acme, RoleIds.AutomationService, reader, banking, cancellationToken); // 034: was Viewer. Automation Service: the only project grant left that reads without contributing.
         await seed.ProjectGrantAsync(acme, RoleIds.AutomationService, robot, banking, cancellationToken);
         await seed.CompanyGrantAsync(acme, RoleIds.CompanyAdmin, admin, cancellationToken);
         await seed.ProjectGrantAsync(acme, RoleIds.Member, admin, banking, cancellationToken);
@@ -81,7 +81,7 @@ public sealed class CaseLifecycleSeeder(Seed seed)
         var umbraSuite = withSuites ? await seed.SuiteAsync(umbra, umbraBanking, new SuiteRow("TS-1", 1, "Payments", "APPROVED"), cancellationToken) : Guid.Empty;
 
         return new CaseLifecycleWorld(
-            acme, umbra, banking, locked, umbraBanking, lead, engineer, colleague, viewer, noGrant, robot, admin, outsider, payments, refunds,
+            acme, umbra, banking, locked, umbraBanking, lead, engineer, colleague, reader, noGrant, robot, admin, outsider, payments, refunds,
             lockedSuite, umbraSuite);
     }
 }

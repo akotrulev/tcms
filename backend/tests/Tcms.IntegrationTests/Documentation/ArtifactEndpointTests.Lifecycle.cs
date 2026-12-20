@@ -215,11 +215,11 @@ public static partial class ArtifactEndpointTests
         }
 
         [Test]
-        public async Task Should_Answer403WithNoBody_When_AViewerArchives()
+        public async Task Should_Answer403WithNoBody_When_AReaderArchives()
         {
             var guide = await Api.Artifacts(Lead).CreateAsync(Banking, ArtifactBodies.Url("Guide"), Cancellation);
 
-            var response = await Api.Artifacts(Viewer).SetStatusRawAsync(Banking, guide.Id, "ARCHIVED", Cancellation);
+            var response = await Api.Artifacts(Reader).SetStatusRawAsync(Banking, guide.Id, "ARCHIVED", Cancellation);
 
             Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), response.Content);
             Assert.That(response.Content, Is.Null.Or.Empty);
@@ -286,11 +286,11 @@ public static partial class ArtifactEndpointTests
         }
 
         [Test]
-        public async Task Should_Answer403WithNoBody_When_AViewerDeletes()
+        public async Task Should_Answer403WithNoBody_When_AReaderDeletes()
         {
             var row = await Api.Artifacts(Lead).CreateAsync(Banking, ArtifactBodies.Url("Anything"), Cancellation);
 
-            var response = await Api.Artifacts(Viewer).DeleteRawAsync(Banking, row.Id, Cancellation);
+            var response = await Api.Artifacts(Reader).DeleteRawAsync(Banking, row.Id, Cancellation);
 
             Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), response.Content);
             Assert.That(response.Content, Is.Null.Or.Empty);

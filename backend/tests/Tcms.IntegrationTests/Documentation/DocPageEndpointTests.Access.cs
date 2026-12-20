@@ -90,18 +90,18 @@ public static partial class DocPageEndpointTests
         }
 
         [Test]
-        public async Task Should_Answer403AndStayDraft_When_AViewerPublishes()
+        public async Task Should_Answer403AndStayDraft_When_AReaderPublishes()
         {
             var page = await Api.DocPages(Engineer).CreateAsync(World.Banking, DocPageBodies.Page("Draft"), Cancellation);
 
-            var response = await Api.DocPages(Viewer).SetStatusRawAsync(World.Banking, page.Id, "PUBLISHED", Cancellation);
+            var response = await Api.DocPages(Reader).SetStatusRawAsync(World.Banking, page.Id, "PUBLISHED", Cancellation);
 
             Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), response.Content);
             Assert.That(await DocRows.StatusOfAsync(World.Acme, page.Id, Cancellation), Is.EqualTo("DRAFT"));
         }
 
         [Test]
-        public async Task Should_Answer200_When_TheEngineerEditsTheDraftAViewerMayNotPublish()
+        public async Task Should_Answer200_When_TheEngineerEditsTheDraftAReaderMayNotPublish()
         {
             var page = await Api.DocPages(Engineer).CreateAsync(World.Banking, DocPageBodies.Page("Draft"), Cancellation);
 
@@ -122,17 +122,17 @@ public static partial class DocPageEndpointTests
         }
 
         [Test]
-        public async Task Should_ReadAndWriteNothing_When_TheCallerIsAViewer()
+        public async Task Should_ReadAndWriteNothing_When_TheCallerIsAReader()
         {
             var page = await Api.DocPages(Lead).CreateAsync(World.Banking, DocPageBodies.Page("Readable"), Cancellation);
-            var viewers = Api.DocPages(Viewer);
+            var readers = Api.DocPages(Reader);
 
-            var tree = await viewers.TreeRawAsync(World.Banking, Cancellation);
-            var read = await viewers.GetRawAsync(World.Banking, page.Id, Cancellation);
-            var create = await viewers.CreateRawAsync(World.Banking, DocPageBodies.Page("Nope"), null, Cancellation);
-            var edit = await viewers.EditRawAsync(World.Banking, page.Id, DocPageBodies.Page("Nope"), null, Cancellation);
-            var publish = await viewers.SetStatusRawAsync(World.Banking, page.Id, "PUBLISHED", Cancellation);
-            var delete = await viewers.DeleteRawAsync(World.Banking, page.Id, Cancellation);
+            var tree = await readers.TreeRawAsync(World.Banking, Cancellation);
+            var read = await readers.GetRawAsync(World.Banking, page.Id, Cancellation);
+            var create = await readers.CreateRawAsync(World.Banking, DocPageBodies.Page("Nope"), null, Cancellation);
+            var edit = await readers.EditRawAsync(World.Banking, page.Id, DocPageBodies.Page("Nope"), null, Cancellation);
+            var publish = await readers.SetStatusRawAsync(World.Banking, page.Id, "PUBLISHED", Cancellation);
+            var delete = await readers.DeleteRawAsync(World.Banking, page.Id, Cancellation);
 
             Assert.Multiple(() =>
             {
@@ -148,7 +148,7 @@ public static partial class DocPageEndpointTests
         [Test]
         public async Task Should_NameNoPermissionKey_When_AWriteIsRefused()
         {
-            var response = await Api.DocPages(Viewer).CreateRawAsync(World.Banking, DocPageBodies.Page("Nope"), null, Cancellation);
+            var response = await Api.DocPages(Reader).CreateRawAsync(World.Banking, DocPageBodies.Page("Nope"), null, Cancellation);
 
             Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), response.Content);
             var problem = ApiClient.Deserialize<Problem>(response);

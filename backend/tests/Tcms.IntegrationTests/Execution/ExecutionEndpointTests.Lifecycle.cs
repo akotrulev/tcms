@@ -45,11 +45,11 @@ public static partial class ExecutionEndpointTests
         }
 
         [Test]
-        public async Task Should_Answer403AndLeaveTheRun_When_AViewerCompletesIt()
+        public async Task Should_Answer403AndLeaveTheRun_When_AReaderCompletesIt()
         {
             var sheet = await Sheets.SheetAsync(World, Cases, Cancellation);
 
-            var refused = await Api.Runs(Viewer)
+            var refused = await Api.Runs(Reader)
                 .SetStatusRawAsync(People.Banking, sheet.Run, RunBodies.Status("COMPLETED"), Cancellation);
 
             Assert.That(refused.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), refused.Content);
@@ -418,13 +418,13 @@ public static partial class ExecutionEndpointTests
         }
 
         [Test]
-        public async Task Should_Answer403_When_AViewerRecordsInAClosedRun()
+        public async Task Should_Answer403_When_AReaderRecordsInAClosedRun()
         {
             var sheet = await Sheets.SheetAsync(World, Cases, Cancellation);
             await Api.Runs(Lead)
                 .SetStatusAsync(People.Banking, sheet.Run, RunBodies.Status("COMPLETED"), HttpStatusCode.OK, Cancellation);
 
-            var refused = await Api.Runs(Viewer).RecordRawAsync(
+            var refused = await Api.Runs(Reader).RecordRawAsync(
                 People.Banking, sheet.Run, sheet.ExecA, ResultBodies.Verdict(sheet.Passed), "0", Cancellation);
 
             Assert.That(refused.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), "the permission is asked first: " + refused.Content);
@@ -457,8 +457,8 @@ public static partial class ExecutionEndpointTests
             await Api.Runs(Lead)
                 .SetStatusAsync(People.Banking, sheet.Run, RunBodies.Status("COMPLETED"), HttpStatusCode.OK, Cancellation);
 
-            var execution = await Api.Runs(Viewer).ExecutionRawAsync(People.Banking, sheet.Run, sheet.ExecA, Cancellation);
-            var run = await Api.Runs(Viewer).GetAsync(People.Banking, sheet.Run, HttpStatusCode.OK, Cancellation);
+            var execution = await Api.Runs(Reader).ExecutionRawAsync(People.Banking, sheet.Run, sheet.ExecA, Cancellation);
+            var run = await Api.Runs(Reader).GetAsync(People.Banking, sheet.Run, HttpStatusCode.OK, Cancellation);
 
             Assert.Multiple(() =>
             {
@@ -479,7 +479,7 @@ public static partial class ExecutionEndpointTests
             var assigned = await Api.Runs(Engineer).AssignAsync(
                 People.Banking, sheet.Run, sheet.ExecA, RunBodies.Assignee(People.Lead), HttpStatusCode.OK, Cancellation);
 
-            var read = await Api.Runs(Viewer).ExecutionAsync(People.Banking, sheet.Run, sheet.ExecA, HttpStatusCode.OK, Cancellation);
+            var read = await Api.Runs(Reader).ExecutionAsync(People.Banking, sheet.Run, sheet.ExecA, HttpStatusCode.OK, Cancellation);
             Assert.Multiple(() =>
             {
                 Assert.That(assigned.Assignee?.Id, Is.EqualTo(People.Lead));
@@ -507,12 +507,12 @@ public static partial class ExecutionEndpointTests
             var sheet = await Sheets.SheetAsync(World, Cases, Cancellation);
             await Api.Runs(Engineer).RecordAsync(
                 People.Banking, sheet.Run, sheet.ExecA, ResultBodies.Verdict(sheet.Passed, "Worked"), "0", HttpStatusCode.OK, Cancellation);
-            var before = await Api.Runs(Viewer).ExecutionAsync(People.Banking, sheet.Run, sheet.ExecA, HttpStatusCode.OK, Cancellation);
+            var before = await Api.Runs(Reader).ExecutionAsync(People.Banking, sheet.Run, sheet.ExecA, HttpStatusCode.OK, Cancellation);
 
             await Api.Runs(Lead).AssignAsync(
                 People.Banking, sheet.Run, sheet.ExecA, RunBodies.Assignee(People.Lead), HttpStatusCode.OK, Cancellation);
 
-            var after = await Api.Runs(Viewer).ExecutionAsync(People.Banking, sheet.Run, sheet.ExecA, HttpStatusCode.OK, Cancellation);
+            var after = await Api.Runs(Reader).ExecutionAsync(People.Banking, sheet.Run, sheet.ExecA, HttpStatusCode.OK, Cancellation);
             Assert.Multiple(() =>
             {
                 Assert.That(after.Status?.Id, Is.EqualTo(sheet.Passed));
@@ -522,11 +522,11 @@ public static partial class ExecutionEndpointTests
         }
 
         [Test]
-        public async Task Should_Answer403_When_AViewerAssigns()
+        public async Task Should_Answer403_When_AReaderAssigns()
         {
             var sheet = await Sheets.SheetAsync(World, Cases, Cancellation);
 
-            var refused = await Api.Runs(Viewer)
+            var refused = await Api.Runs(Reader)
                 .AssignRawAsync(People.Banking, sheet.Run, sheet.ExecA, RunBodies.Assignee(People.Lead), Cancellation);
 
             Assert.That(refused.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), refused.Content);
@@ -553,7 +553,7 @@ public static partial class ExecutionEndpointTests
 
             Assert.That(refused.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest), refused.Content);
             Assert.That(ApiClient.ErrorFields(refused), Does.Contain("assigneeId"));
-            var read = await Api.Runs(Viewer).ExecutionAsync(People.Banking, sheet.Run, sheet.ExecA, HttpStatusCode.OK, Cancellation);
+            var read = await Api.Runs(Reader).ExecutionAsync(People.Banking, sheet.Run, sheet.ExecA, HttpStatusCode.OK, Cancellation);
             Assert.That(read.Assignee, Is.Null);
         }
 

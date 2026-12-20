@@ -7,7 +7,7 @@ using Tcms.Tenancy.Persistence;
 namespace Tcms.Execution.Executions;
 
 /// <summary>
-/// One row of the checklist, given and taken back — the Java <c>ExecutionAssignmentService</c>, gate <c>run:execute</c>. No
+/// One row of the checklist, given and taken back — the Java <c>ExecutionAssignmentService</c>, gate <c>project:contribute</c>. No
 /// <c>If-Match</c>: an assignment and a verdict touch different fields.
 /// </summary>
 internal sealed class ExecutionAssignmentService(
@@ -22,7 +22,7 @@ internal sealed class ExecutionAssignmentService(
     TimeProvider time,
     IIdGenerator ids)
 {
-    private const string ExecuteRun = "run:execute";
+    private const string Contribute = "project:contribute";
 
     private Guid CompanyId => companyContext.CompanyId ?? throw new CompanyContextMissingException();
 
@@ -39,7 +39,7 @@ internal sealed class ExecutionAssignmentService(
             return new ExecutionWrite.NotFound();
         }
 
-        var gate = await scope.WriteGateAsync(userId, projectId, ExecuteRun, cancellationToken);
+        var gate = await scope.WriteGateAsync(userId, projectId, Contribute, cancellationToken);
         if (gate != ProjectScope.Gate.Allowed)
         {
             return gate == ProjectScope.Gate.Denied ? new ExecutionWrite.Forbidden(false) : new ExecutionWrite.NotFound();

@@ -8,7 +8,7 @@ namespace Tcms.Tracker.Issues;
 
 /// <summary>
 /// The reads of the Java <c>IssueService</c>: one project's work table and one issue by key. Both are gated on visibility alone:
-/// every role holds <c>issue:read</c>, so there is no 403.
+/// every role holds <c>project:read</c>, so there is no 403.
 /// </summary>
 internal sealed class IssueService(TcmsDbContext db, ProjectScope scope, IssueViews views)
 {

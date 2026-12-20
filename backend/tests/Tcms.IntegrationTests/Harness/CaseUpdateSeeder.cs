@@ -2,7 +2,7 @@ namespace Tcms.IntegrationTests.Harness;
 
 /// <summary>
 /// The ids of the world <see cref="CaseUpdateSeeder"/> wrote: two companies, Acme's Banking project (granted to the lead, the
-/// engineer and the viewer) and Mobile project (granted to nobody) and Umbra's one, the five people, the suites, the Feature
+/// engineer and the reader, an Automation Service) and Mobile project (granted to nobody) and Umbra's one, the five people, the suites, the Feature
 /// values the classification tests name, the cases by their Java marker (<c>full</c>, <c>mobile</c>, <c>deleted</c>,
 /// <c>other</c>, <c>stub</c>, <c>umbra</c>) and the steps.
 /// </summary>
@@ -14,7 +14,7 @@ public sealed record CaseUpdateWorld(
     Guid UmbraBanking,
     Guid Lead,
     Guid Engineer,
-    Guid Viewer,
+    Guid Reader,
     Guid NoGrant,
     Guid Outsider,
     Guid Payments,
@@ -48,17 +48,17 @@ public sealed class CaseUpdateSeeder(Seed seed)
 
         var lead = await seed.AccountAsync($"lead@{acme:N}.test", "L. Lead", null, cancellationToken);
         var engineer = await seed.AccountAsync($"eng@{acme:N}.test", "E. Engineer", null, cancellationToken);
-        var viewer = await seed.AccountAsync($"viewer@{acme:N}.test", "V. Viewer", null, cancellationToken);
+        var reader = await seed.AccountAsync($"reader@{acme:N}.test", "R. Reader", null, cancellationToken);
         var noGrant = await seed.AccountAsync($"nogrant@{acme:N}.test", "N. Grant", null, cancellationToken);
         var outsider = await seed.AccountAsync($"out@{umbra:N}.test", "O. Outsider", null, cancellationToken);
         await seed.MembershipAsync(acme, lead, "L. Lead of Acme", MembershipState.Active, cancellationToken);
         await seed.MembershipAsync(acme, engineer, "E. Engineer", MembershipState.Active, cancellationToken);
-        await seed.MembershipAsync(acme, viewer, "V. Viewer", MembershipState.Active, cancellationToken);
+        await seed.MembershipAsync(acme, reader, "R. Reader", MembershipState.Active, cancellationToken);
         await seed.MembershipAsync(acme, noGrant, "N. Grant", MembershipState.Active, cancellationToken);
         await seed.MembershipAsync(umbra, outsider, "O. Outsider", MembershipState.Active, cancellationToken);
         await seed.ProjectGrantAsync(acme, RoleIds.Manager, lead, banking, cancellationToken);
         await seed.ProjectGrantAsync(acme, RoleIds.Member, engineer, banking, cancellationToken);
-        await seed.ProjectGrantAsync(acme, RoleIds.Member, viewer, banking, cancellationToken); // 034: was Viewer — B2/B3 decide
+        await seed.ProjectGrantAsync(acme, RoleIds.AutomationService, reader, banking, cancellationToken); // 034: was Viewer. Automation Service: the only project grant left that reads without contributing.
         await seed.ProjectGrantAsync(umbra, RoleIds.Member, outsider, umbraBanking, cancellationToken);
 
         await seed.CompanyDefaultsAsync(acme, cancellationToken);
@@ -112,7 +112,7 @@ public sealed class CaseUpdateSeeder(Seed seed)
         await seed.CaseAutomationTagAsync(acme, cases["full"], "@regression", cancellationToken);
 
         return new CaseUpdateWorld(
-            acme, umbra, banking, mobile, umbraBanking, lead, engineer, viewer, noGrant, outsider, payments, refunds, mobileSuite, umbraSuite,
+            acme, umbra, banking, mobile, umbraBanking, lead, engineer, reader, noGrant, outsider, payments, refunds, mobileSuite, umbraSuite,
             cards, cardsThreeDSecure, retiredFeature, mobileOnly, new UpdateStepIds(one, two, three), ofAnotherCase, cases);
     }
 

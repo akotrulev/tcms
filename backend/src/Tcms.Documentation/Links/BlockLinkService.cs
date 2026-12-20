@@ -13,7 +13,7 @@ namespace Tcms.Documentation.Links;
 
 /// <summary>
 /// The links from a case, a suite or an issue to a documentation block — the Java <c>BlockLinkService</c>. A link costs what editing
-/// the documentation costs, <c>doc:edit</c>; re-asserting a recorded one writes nothing; removing one is a hard delete, because a
+/// the documentation costs, <c>project:contribute</c>; re-asserting a recorded one writes nothing; removing one is a hard delete, because a
 /// withdrawn claim left in the table still reads as one to every count over it.
 /// </summary>
 internal sealed class BlockLinkService(
@@ -28,13 +28,13 @@ internal sealed class BlockLinkService(
     IIdGenerator ids)
 {
     private const string Kind = DocumentationTelemetry.BlockKind;
-    private const string EditDoc = "doc:edit";
+    private const string Contribute = "project:contribute";
 
     public Task<LinkWrite<BlockLink>> LinkAsync(
         Guid userId, Guid projectId, Guid pageId, Guid blockId, BlockLinkBody body, CancellationToken cancellationToken) =>
         trace.RunAsync(Kind, DocumentationTelemetry.Create, userId, projectId, async () =>
         {
-            if (await scope.RefusalAsync<BlockLink>(userId, projectId, EditDoc, cancellationToken) is { } refused)
+            if (await scope.RefusalAsync<BlockLink>(userId, projectId, Contribute, cancellationToken) is { } refused)
             {
                 return refused;
             }
@@ -86,7 +86,7 @@ internal sealed class BlockLinkService(
         Guid userId, Guid projectId, Guid pageId, Guid linkId, CancellationToken cancellationToken) =>
         trace.RunAsync(Kind, DocumentationTelemetry.Delete, userId, projectId, async () =>
         {
-            if (await scope.RefusalAsync<BlockLink>(userId, projectId, EditDoc, cancellationToken) is { } refused)
+            if (await scope.RefusalAsync<BlockLink>(userId, projectId, Contribute, cancellationToken) is { } refused)
             {
                 return refused;
             }
@@ -108,7 +108,7 @@ internal sealed class BlockLinkService(
         Guid userId, Guid projectId, Guid pageId, Guid linkId, LinkRelabelBody body, CancellationToken cancellationToken) =>
         trace.RunAsync(Kind, DocumentationTelemetry.Relabel, userId, projectId, async () =>
         {
-            if (await scope.RefusalAsync<BlockLink>(userId, projectId, EditDoc, cancellationToken) is { } refused)
+            if (await scope.RefusalAsync<BlockLink>(userId, projectId, Contribute, cancellationToken) is { } refused)
             {
                 return refused;
             }

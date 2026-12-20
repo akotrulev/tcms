@@ -26,7 +26,7 @@ internal sealed class TimeEntryService(
     IIdGenerator ids) : ITimeEntryService
 {
     private const string Log = "time:log";
-    private const string Edit = "time:edit";
+    private const string Approve = "time:approve";
 
     private Guid CompanyId => companyContext.CompanyId ?? throw new CompanyContextMissingException();
 
@@ -49,7 +49,7 @@ internal sealed class TimeEntryService(
     }
 
     /// <summary>
-    /// A whole-body replacement: <c>time:log</c> for the caller's own entry, <c>time:edit</c> for anybody else's. It may move the
+    /// A whole-body replacement: <c>time:log</c> for the caller's own entry, <c>time:approve</c> for anybody else's. It may move the
     /// entry between issues and days of its period, never out of the period.
     /// </summary>
     public Task<TimeOutcome<EntryView>> AmendAsync(
@@ -221,7 +221,7 @@ internal sealed class TimeEntryService(
             return new TimeOutcome<T>.Missing();
         }
 
-        var needed = entry.PersonId == userId ? Log : Edit;
+        var needed = entry.PersonId == userId ? Log : Approve;
         if (entry.ProjectId is { } projectId)
         {
             var gate = await scope.GateAsync(userId, projectId, needed, cancellationToken);

@@ -6,20 +6,20 @@ invite people by email, keep at least one Manager on every project, and issue th
 credentials. An assistant does Member work only, and a CI credential may also create, edit and comment
 on issues. Spec: `docs/specs/2026-12-12-two-project-roles-design.md` (system plan 024, F1).
 
-**Status:** C1, S1 and B1 are built (2026-12-20): the contract, its three generated copies, the roles
-spec and its matrix copies describe Manager, Member and the 11 keys, and V16 seeds them. The test plan
-(TD1) and the 74-case suite (TD2) are written. Q1's 108 acceptance tests are written: 92 red for their
-recorded reasons, 15 green on arrival and one that flips on a race (D22). Next: B2. Waiting for the owner: the
-test plan's §12 defaults (D17, D18), and two criteria the code does not meet as written — AC12's
-quarantine clause (D20) and AC16 under default settings (D21).
-Built but unverified: the five new operations answer `501` and `firstManagerId` is ignored (B4). The
-check sites still name retired keys (B2), so those endpoints answer `500` and `seed-demo-data` fails.
-Red until a later task: `SeedDemoDataTests` and most module suites (B2, B3); two `Tcms.ContractTests`
-(B4); the two SPA-catalogue tests and the frontend's `npm run build` (FE1); `processes.test.ts` in
-`@tcms/client` and the `@tcms/mcp` typecheck (T1). The `@tcms/cli` and `@tcms/mcp` suites were not run
-(T1). The assertions behind Q1's 43 `501` reds have never run. Existing instances (the lab included) must be rebuilt or
-re-seeded once B2 lands (system plan 024 D5; D15). Re-based on the .NET backend on 2026-12-16
-(D8; system plan 024 D25).
+**Status:** C1, S1, B1 and B2 are built (2026-12-20): the contract, its three generated copies, the roles
+spec and its matrix copies describe Manager, Member and the 11 keys, V16 seeds them, and every backend
+check site names them. The test plan (TD1) and the 74-case suite (TD2) are written, as are Q1's 108
+acceptance tests (at Q1: 92 red for their recorded reasons, 15 green on arrival, one that flips on a race,
+D22). Next: B3. Waiting for the owner: the test plan's §12 defaults (D17, D18), and two criteria the code
+does not meet as written — AC12's quarantine clause (D20) and AC16 under default settings (D21).
+Built but unverified: the five new operations answer `501` and `firstManagerId` is ignored (B4); the
+integration tests of the modules outside B2's four did not run after the check sites moved (B3).
+Red until a later task: the other module suites and three `PermissionEndpointFilterTests` (B3); two
+`Tcms.ContractTests` (B4); the two SPA-catalogue tests and the frontend's `npm run build` (FE1);
+`processes.test.ts` in `@tcms/client` and the `@tcms/mcp` typecheck (T1). The `@tcms/cli` and `@tcms/mcp`
+suites were not run (T1). Existing instances (the lab included) must be rebuilt or re-seeded now that B2
+has landed (system plan 024 D5; D15). Re-based on the .NET backend on 2026-12-16 (D8; system plan 024
+D25).
 
 **Test design:** TD1 (test plan) and TD2 (test cases) cover AC1–AC17. UI journeys J1–J5 are proven by
 Vitest + RTL tests in FE2, not by a browser e2e suite: the repository has none, and building one is
@@ -303,6 +303,31 @@ the code already does, or a race it loses only sometimes. Built: they stay as gu
 built, and no assertion was bent to redden one. Cost: their passing says nothing about B2–B4. The task
 block also expected `501` for `firstManagerId` and `403` for a retired key; the code ignores the first and
 answers `500` to the second (B1's note).
+
+**D23 (2026-12-20, B2) — A read-but-not-write refusal is signed in as Automation Service.** D3 and task B2
+give a Viewer test three ends: off the project (`404`), a Manager-only refusal, or the Member allowed. None
+of the three keeps what most of those tests guard: a write gated like a read answers `403`, not `200`. No
+project role reads without contributing except `Automation Service`, so the case, plan, document, suite and
+bulk-assign seeders grant the former Viewer that role (`Reader` in the harness) and the `403` tests stand.
+`case:create`, `result:submit` and `issue:write` are held by every project role, so a test refusing those now
+uses somebody off the project, or was removed where a test already covered that. Cost: no project principal
+is refused those three, and `needs case:create` in feature import, "You do not have permission to record
+results in this project." and the schedule's lost-grant sentence are reached by no shipped role.
+
+**D24 (2026-12-20, B2) — One key removed distinctions people could see.** The mapping merges edit with
+approve, view with export, and suite with library, so B2 removed the code that told them apart rather than
+checking `project:contribute` twice: the two "Only a test lead …" bulk sentences and `LifecycleLadder`'s
+price of an edge; `BulkCommand.Permission`; the per-subject review keys. A Member may now approve a case,
+suite or plan, take an approval back and override the run approval gate. Feature import answers
+`needs project:contribute for suite '<name>'` and `… for the Background`; "Ask a test lead …" reads "Ask a
+Manager …"; the demo company's two job titles are `QA Lead` and `QA Engineer`. Cost: `openapi.yaml`'s
+feature-import prose (T1) and a frontend fixture (FE1) still quote the old sentences.
+
+**D25 (2026-12-20, B2) — The retired-key rule does not read copied comments.** The task says no string in
+`backend/src` names a retired key or role. No string does. Comments in `*.g.cs` copy the contract's prose
+and comments in scaffolded entities copy the database's column comments; neither may be edited by hand, so
+`RetiredPermissionKeysTests` reads only their code. Cost: the contract's are cleared when T1 rewrites the
+prose and regenerates (D11); the column comments stay until a migration restates them, which no task does.
 
 ## Answered questions (2026-12-12)
 
@@ -671,6 +696,17 @@ then the floor over the files it changed. Do not run the unfiltered suite.
 - Rewrite comments in these four modules that name a retired role as current (plan §2, last
   paragraph).
 - **Not in B2:** the other modules' tests (B3); new behaviour (B4).
+- **As built (2026-12-20):** every check site under `backend/src` names one of the 11 keys, and
+  `Tcms.ArchitectureTests/RetiredPermissionKeysTests` holds it there (seen failing on a planted `case:edit`).
+  Divergences: D23, D24, D25. Gate: build 0 warnings, format clean; unit Repository 672, Execution 539,
+  Documentation 267, Reporting 314; ArchitectureTests green; the integration filter plus `~SeedDemoData`
+  2298 of 2299, `MemberReach` and `SeedDemoDataTests` green. The one red is
+  `SeedDataTests.Should_MatchTheSpasPermissionAreas_…`, which reads `frontend/src/lib/permissions.ts`: FE1.
+  Branch coverage over the changed files: 82.6% (2847 of 3445; 14 unit and 1
+  integration OpenCover). `Tcms.Identity.UnitTests` keeps the 4 reds B1 recorded (B3, FE1). `tierClaims` and `citedFiles` pass. Harness changes later
+  tasks meet: `ProjectRoleChangedAsync` is now `ProjectGrantRemovedAsync`; the report and feature-import
+  fixtures add no custom role; `PlanProbe.RolesCreatingPlans*` is gone. Built, not verified: the other
+  modules' integration tests did not run (B3).
 
 ### B3 — the remaining modules green; the CI credential reaches issues
 
@@ -951,71 +987,9 @@ G1's walk, which re-seeds the lab only.
 | G1 | `fe` | `fe-react` | FE2, T1, B4, TD2 | — | ~150k |
 | DOC1 | `docs` | `documenter` | G1 | — | ~120k |
 
-Landed: C1, S1, B1, TD1, TD2, Q1 (2026-12-20). Every other prompt is live.
+Landed: C1, S1, B1, TD1, TD2, Q1, B2 (2026-12-20). Every other prompt is live.
 
 ---
-
-### B2 — check sites rewritten; the test repository modules green (be-dotnet, be)
-
-````
-Depends on: Q1, B1
-Agent: be-dotnet · Stack: be
-
-You are `be-dotnet`. Task B2 of docs/plans/034-two-project-roles.md: every permission check site in
-the backend moves to the new keys, and the test repository modules go green.
-
-Deliverable: no string in backend/src names a retired key or role; the unit and integration tests of
-Repository, Execution, Documentation and Reporting pass; every `// 034: was Viewer` marker in them is
-resolved; MemberReachTests' case, run, document and report cases pass.
-
-Read, in this order:
-1. CLAUDE.md ("Tenancy", "Backend", "Run the gates locally").
-2. The plan: §2 (the mapping and the rewrite rule), §4, D3, D8, task B2, and "Close-out — every task".
-3. docs/specs/2026-12-12-two-project-roles-design.md: `## Components` (the catalogue), E15.
-4. backend/tests/Tcms.IntegrationTests/Acceptance/TwoRoles/MemberReachTests.cs and
-   MemberReachImportTests.cs.
-5. backend/tests/Tcms.ArchitectureTests/ModuleRules.cs, as the pattern for the new architecture test.
-
-Do:
-- One mapping script over all of backend/src (plan §2): RequirePermission("<key>") filters and
-  IPermissionEvaluator calls. Where one site checked two old keys that now map to one, the duplicate
-  goes.
-- backend/tests/Tcms.ArchitectureTests/RetiredPermissionKeysTests.cs: fails on any retired key string
-  or retired role name in backend/src.
-- In the four modules' tests, resolve each `// 034: was Viewer` marker: a person off the project gets
-  404, a Member is refused a Manager-only action, or the Member is now allowed. One comment line on
-  which, and why.
-- Rewrite comments in these modules that name a retired role as current, struck through
-  (`~~Test Lead~~ → Manager`): tierClaims.test.ts reads comments.
-
-Left by B1 (its As built note):
-- A check on a retired key throws and answers 500, not 403.
-- `// 034: was Viewer` markers also sit in IntegrationTests/Harness/, which every module shares.
-- A fixture that grants one grantee two project roles on one project now fails on V16's unique indexes.
-- SeedDemoDataTests is red only on the check sites; your mapping turns it green (plan D15). Run it:
-  `dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~SeedDemoData"`.
-
-Traps:
-- Q1's tests are read-only. A test you believe wrong stays red as a dated D<n> with both readings.
-- Q1 ran your mapping on a throwaway copy: all 16 MemberReach tests (the import one included, which your
-  filter matches) pass with it. A red one is in your mapping.
-- `backend/` is the .NET tree after plan 033's rename (plan §4).
-- Warnings are errors; `dotnet test` takes one project per call.
-- There is no quarantine rule on case:create, in ingestion or anywhere else (plan D20): build none and
-  invent no folder.
-
-Not in B2: the other modules' tests (B3); new behaviour (B4).
-
-Gate:
-  cd backend && dotnet build Tcms.slnx && dotnet format Tcms.slnx --verify-no-changes
-  for p in Repository Execution Documentation Reporting; do dotnet test tests/Tcms.$p.UnitTests || break; done
-  dotnet test tests/Tcms.ArchitectureTests
-  dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Repository.|FullyQualifiedName~.Execution.|FullyQualifiedName~.Documentation.|FullyQualifiedName~.Reporting.|FullyQualifiedName~.Schema.SeedDataTests|FullyQualifiedName~.Acceptance.TwoRoles.MemberReach"
-Then the branch floor over the files you changed (plan §4). Do not run the unfiltered suite.
-
-Commit: `refactor(permissions): check sites on the 11 project keys; test repository green (034 B2)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### B3 — the remaining modules green; the CI credential reaches issues (be-dotnet, be)
 
@@ -1041,7 +1015,12 @@ Read, in this order:
 
 Do:
 - Resolve each `// 034: was Viewer` marker as B2 did (off the project → 404, Member refused a
-  Manager-only action, or Member now allowed), with its one-line comment.
+  Manager-only action, or Member now allowed; where the test guards a write gated like a read, an
+  Automation Service grant, plan D23), with its one-line comment.
+- Left by B2: your modules' check sites already name the new keys. TrackerIssueRouteTests,
+  TrackerBindingRouteTests and ImportSourceProjectsEndpointTests still assert the old `permission` value;
+  TimesheetService now gates reads and writes on time:approve. Seed.ProjectRoleChangedAsync is now
+  ProjectGrantRemovedAsync. RetiredPermissionKeysTests fails on a retired key or role in backend/src.
 - Identity tests on the Test Engineer → Test Lead delta (EffectiveRoleNamesTests,
   PermissionEvaluatorTests, RoleGrantEndpointTests) restate it as Member → Manager.
   ProjectMemberEndpointTests and the GET /roles tests assert the eight role names.
@@ -1184,6 +1163,8 @@ Read, in this order:
    packages/client/src/core/processes.ts and shapes.ts.
 
 Do:
+- Left by B2 (plan D24): openapi.yaml's feature-import prose still quotes `needs library:manage …`,
+  `needs suite:manage …` and `needs case:edit`; the server now answers `needs project:contribute …`.
 - Apply plan §2's mapping; where a tool was filtered by two keys now mapped to one, keep one.
 - The refusal names the missing permission and, for a Member, says a Manager holds it.
 - Add packages/client/src/test/retiredKeys.test.ts: fails on any retired key or role string in
@@ -1241,6 +1222,8 @@ Read, in this order:
    src/app/nav.ts from line 400.
 
 Do:
+- Left by B2 (plan D24): the server no longer answers "Only a test lead …"; BulkActionDialog.test.tsx
+  still serves that sentence. Feature-import reasons read `needs project:contribute …`.
 - lib/permissions.ts: the 11 keys with area and description (its `satisfies` makes a miss a compile
   error).
 - Script the mapping over frontend/src (never src/api/schema.d.ts); fix the build; collapse duplicate

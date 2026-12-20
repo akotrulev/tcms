@@ -11,7 +11,7 @@ namespace Tcms.Time;
 /// <summary>
 /// Maintains <c>issue_time_rollup</c> and serves the two grains a screen asks for. The table is restated inside the transaction
 /// that moved the hours (016 D-h), never through the outbox: this module owns both sides, and the story panel has to be right the
-/// moment Approve answers. The reads cost <c>issue:read</c>: they are questions about an issue.
+/// moment Approve answers. The reads cost <c>project:read</c>: they are questions about an issue.
 /// </summary>
 internal sealed class RollupService(
     TcmsDbContext db,
@@ -20,7 +20,7 @@ internal sealed class RollupService(
     ICompanyContext companyContext,
     TimeProvider time)
 {
-    private const string ReadIssue = "issue:read";
+    private const string Read = "project:read";
 
     public async Task<TimeOutcome<TimeRollup>> ForIssueAsync(Guid userId, string issueKey, CancellationToken cancellationToken)
     {
@@ -46,7 +46,7 @@ internal sealed class RollupService(
         var readable = new HashSet<Guid>();
         foreach (var projectId in found.Select(issue => issue.ProjectId).Distinct())
         {
-            if (await scope.GateAsync(userId, projectId, ReadIssue, cancellationToken) == ProjectScope.Gate.Allowed)
+            if (await scope.GateAsync(userId, projectId, Read, cancellationToken) == ProjectScope.Gate.Allowed)
             {
                 readable.Add(projectId);
             }
@@ -163,7 +163,7 @@ internal sealed class RollupService(
     }
 
     private async Task<TimeOutcome<T>?> RefusalAsync<T>(Guid userId, Guid projectId, CancellationToken cancellationToken) =>
-        await scope.GateAsync(userId, projectId, ReadIssue, cancellationToken) switch
+        await scope.GateAsync(userId, projectId, Read, cancellationToken) switch
         {
             ProjectScope.Gate.Unreachable => new TimeOutcome<T>.Missing(),
             ProjectScope.Gate.Denied => new TimeOutcome<T>.Forbidden(),

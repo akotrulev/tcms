@@ -18,6 +18,6 @@ internal static class TransitionRefusals
             $"This issue is in {from}, which is a done status, and Blocked is where work waits. Move it back into the flow first "
             + "if it needs more work.");
 
-    /// <summary>409, not 403: the caller holds <c>issue:edit</c>, and the project's policy refuses the move.</summary>
+    /// <summary>409, not 403: the caller holds <c>issue:write</c>, and the project's policy refuses the move.</summary>
     public static ProblemResult CloseRefused(string detail) => ProblemResults.Conflict("This one needs a second person", detail);
 }

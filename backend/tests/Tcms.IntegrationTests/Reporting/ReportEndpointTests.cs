@@ -6,26 +6,24 @@ using Tcms.IntegrationTests.Harness.Clients;
 namespace Tcms.IntegrationTests.Reporting;
 
 /// <summary>
-/// The report operations over HTTP and the two permission keys that decide them: <c>report:view</c> and
-/// <c>report:export</c>. Ported from <c>backend/src/test/java/com/tcms/reporting/ReportEndpointTest.java</c>. The fixtures add
-/// instance-level custom roles, so they run alone and drop them.
+/// The report operations over HTTP and the key that decides them all: <c>project:contribute</c>. Ported from
+/// <c>backend/src/test/java/com/tcms/reporting/ReportEndpointTest.java</c>.
 /// </summary>
 public static class ReportEndpointTests
 {
     private const string Title = "Run summary";
 
-    [NonParallelizable]
     public abstract class ReportEndpointFixture : ApiTest
     {
         protected ReportEndpointWorld World { get; private set; } = null!;
 
         protected ReportClient Lead { get; private set; } = null!;
 
-        /// <summary>Holds <c>report:view</c> and not <c>report:export</c>.</summary>
-        protected ReportClient ScreenOnly { get; private set; } = null!;
+        /// <summary>A second person who holds every report action the lead does.</summary>
+        protected ReportClient Member { get; private set; } = null!;
 
-        /// <summary>Sees the project and holds neither report key.</summary>
-        protected ReportClient ReportBlind { get; private set; } = null!;
+        /// <summary>Sees the project and may not contribute, so holds no report action.</summary>
+        protected ReportClient Reader { get; private set; } = null!;
 
         protected ReportClient NoGrant { get; private set; } = null!;
 
@@ -40,16 +38,9 @@ public static class ReportEndpointTests
         {
             World = await new ReportEndpointSeeder(Seed).SeedAsync(Cancellation);
             Lead = Api.Reports(await IssuedSessionAsync(World.Lead, World.Acme));
-            ScreenOnly = Api.Reports(await IssuedSessionAsync(World.ScreenOnly, World.Acme));
-            ReportBlind = Api.Reports(await IssuedSessionAsync(World.ReportBlind, World.Acme));
+            Member = Api.Reports(await IssuedSessionAsync(World.Member, World.Acme));
+            Reader = Api.Reports(await IssuedSessionAsync(World.Reader, World.Acme));
             NoGrant = Api.Reports(await IssuedSessionAsync(World.NoGrant, World.Acme));
-        }
-
-        [TearDown]
-        public async Task DropTheCustomRoles()
-        {
-            await Seed.DropCustomRoleAsync(World.Acme, World.ScreenOnlyRole, Cancellation);
-            await Seed.DropCustomRoleAsync(World.Acme, World.ReportBlindRole, Cancellation);
         }
     }
 
@@ -114,24 +105,9 @@ public static class ReportEndpointTests
         }
 
         [Test]
-        public async Task Should_Answer403AndQueueNothing_When_TheCallerHoldsOnlyTheViewKey()
+        public async Task Should_Answer403AndQueueNothing_When_TheCallerMayNotContribute()
         {
-            var response = await ScreenOnly.GenerateRawAsync(
-                World.Project, ReportBodies.Generate(ReportBodies.RunSummary, "MD", World.Run), null, Cancellation);
-
-            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), response.Content);
-            var jobs = await Jobs.JobCountAsync(World.Acme, Cancellation);
-            Assert.Multiple(() =>
-            {
-                Assert.That(ApiClient.Deserialize<Problem>(response).Detail, Does.Contain("permission"));
-                Assert.That(jobs, Is.Zero);
-            });
-        }
-
-        [Test]
-        public async Task Should_Answer403AndQueueNothing_When_TheCallerHoldsNeitherKey()
-        {
-            var response = await ReportBlind.GenerateRawAsync(
+            var response = await Reader.GenerateRawAsync(
                 World.Project, ReportBodies.Generate(ReportBodies.RunSummary, "MD", World.Run), null, Cancellation);
 
             Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), response.Content);
@@ -195,21 +171,21 @@ public static class ReportEndpointTests
     public sealed class Polling : ReportEndpointFixture
     {
         [Test]
-        public async Task Should_ServeTheJob_When_TheCallerHoldsOnlyTheViewKey()
+        public async Task Should_ServeTheJob_When_AMemberAsks()
         {
             var jobId = await Reports.RequestedAsync(Lead, World.Project, "MD");
 
-            var job = await ScreenOnly.JobAsync(World.Project, jobId, Cancellation);
+            var job = await Member.JobAsync(World.Project, jobId, Cancellation);
 
             Assert.That(job.JobId, Is.EqualTo(jobId));
         }
 
         [Test]
-        public async Task Should_Answer403_When_ThePollerHoldsNeitherKey()
+        public async Task Should_Answer403_When_ThePollerMayNotContribute()
         {
             var jobId = await Reports.RequestedAsync(Lead, World.Project, "MD");
 
-            var response = await ReportBlind.JobRawAsync(World.Project, jobId, Cancellation);
+            var response = await Reader.JobRawAsync(World.Project, jobId, Cancellation);
 
             Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), response.Content);
         }
@@ -296,11 +272,11 @@ public static class ReportEndpointTests
     public sealed class Model : ReportEndpointFixture
     {
         [Test]
-        public async Task Should_ServeTheModelInline_When_TheCallerHoldsOnlyTheViewKey()
+        public async Task Should_ServeTheModelInline_When_AMemberAsks()
         {
             var jobId = await Reports.CompletedJobAsync(World.Project, "MD");
 
-            var response = await ScreenOnly.ModelRawAsync(World.Project, jobId, Cancellation);
+            var response = await Member.ModelRawAsync(World.Project, jobId, Cancellation);
 
             Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK), response.Content);
             var document = new ServedJson(ApiClient.Body(response));
@@ -314,21 +290,11 @@ public static class ReportEndpointTests
         }
 
         [Test]
-        public async Task Should_RefuseTheDownload_When_TheCallerHoldsOnlyTheViewKey()
-        {
-            var artifactId = await Reports.ArtifactAsync(World.Project, "MD");
-
-            var response = await ScreenOnly.ContentRawAsync(World.Project, artifactId, Cancellation);
-
-            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), response.Content);
-        }
-
-        [Test]
-        public async Task Should_Answer403WithNoBody_When_TheReaderHoldsNeitherKey()
+        public async Task Should_Answer403WithNoBody_When_TheReaderMayNotContribute()
         {
             var jobId = await Reports.CompletedJobAsync(World.Project, "MD");
 
-            var response = await ReportBlind.ModelRawAsync(World.Project, jobId, Cancellation);
+            var response = await Reader.ModelRawAsync(World.Project, jobId, Cancellation);
 
             Assert.Multiple(() =>
             {
@@ -387,7 +353,7 @@ public static class ReportEndpointTests
             var first = await Reports.RequestedAsync(Lead, World.Project, "MD");
             var second = await Reports.RequestedAsync(Lead, World.Project, "MD");
 
-            var jobs = await ScreenOnly.JobsAsync(World.Project, Cancellation);
+            var jobs = await Member.JobsAsync(World.Project, Cancellation);
 
             Assert.Multiple(() =>
             {
@@ -412,9 +378,9 @@ public static class ReportEndpointTests
         }
 
         [Test]
-        public async Task Should_Answer403_When_TheListerHoldsNeitherKey()
+        public async Task Should_Answer403_When_TheListerMayNotContribute()
         {
-            var response = await ReportBlind.JobsRawAsync(World.Project, Cancellation);
+            var response = await Reader.JobsRawAsync(World.Project, Cancellation);
 
             Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), response.Content);
         }
@@ -441,7 +407,7 @@ public static class ReportEndpointTests
         [Test]
         public async Task Should_ListHtmlAndMarkdownOnly_When_AskedWhatItRenders()
         {
-            var capabilities = await ScreenOnly.CapabilitiesAsync(World.Project, Cancellation);
+            var capabilities = await Member.CapabilitiesAsync(World.Project, Cancellation);
 
             Assert.That(capabilities.Formats.Select(format => format.ToString()), Is.EqualTo(new[] { "HTML", "MD" }));
         }
@@ -462,15 +428,15 @@ public static class ReportEndpointTests
         }
 
         [Test]
-        public async Task Should_CostTheViewKey_When_Asked()
+        public async Task Should_CostContribute_When_Asked()
         {
-            var viewer = await ScreenOnly.CapabilitiesRawAsync(World.Project, Cancellation);
-            var blind = await ReportBlind.CapabilitiesRawAsync(World.Project, Cancellation);
+            var allowed = await Member.CapabilitiesRawAsync(World.Project, Cancellation);
+            var refused = await Reader.CapabilitiesRawAsync(World.Project, Cancellation);
 
             Assert.Multiple(() =>
             {
-                Assert.That(viewer.StatusCode, Is.EqualTo(HttpStatusCode.OK), viewer.Content);
-                Assert.That(blind.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), blind.Content);
+                Assert.That(allowed.StatusCode, Is.EqualTo(HttpStatusCode.OK), allowed.Content);
+                Assert.That(refused.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), refused.Content);
             });
         }
 
@@ -485,7 +451,7 @@ public static class ReportEndpointTests
         [Test]
         public async Task Should_NameTheReportTypesInOrder_When_Asked()
         {
-            var capabilities = await ScreenOnly.CapabilitiesAsync(World.Project, Cancellation);
+            var capabilities = await Member.CapabilitiesAsync(World.Project, Cancellation);
 
             Assert.Multiple(() =>
             {
@@ -559,25 +525,11 @@ public static class ReportEndpointTests
         }
 
         [Test]
-        public async Task Should_Answer403WithNoBody_When_TheCallerHoldsOnlyTheViewKey()
+        public async Task Should_Answer403_When_TheDownloaderMayNotContribute()
         {
             var artifactId = await Reports.ArtifactAsync(World.Project, "MD");
 
-            var response = await ScreenOnly.ContentRawAsync(World.Project, artifactId, Cancellation);
-
-            Assert.Multiple(() =>
-            {
-                Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), response.Content);
-                Assert.That(ApiClient.Body(response), Is.Empty);
-            });
-        }
-
-        [Test]
-        public async Task Should_Answer403_When_TheDownloaderHoldsNeitherKey()
-        {
-            var artifactId = await Reports.ArtifactAsync(World.Project, "MD");
-
-            var response = await ReportBlind.ContentRawAsync(World.Project, artifactId, Cancellation);
+            var response = await Reader.ContentRawAsync(World.Project, artifactId, Cancellation);
 
             Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), response.Content);
         }
@@ -649,34 +601,34 @@ public static class ReportEndpointTests
         public async Task Should_ListOnlyTheCallersDefinitions_When_TwoMembersSaved()
         {
             await Reports.SavedAsync(Lead, World.Project, "Lead's cycle report");
-            await Reports.SavedAsync(ScreenOnly, World.Project, "Screen-only's cycle report");
+            await Reports.SavedAsync(Member, World.Project, "Member's cycle report");
 
             var leads = await Reports.DefinitionNamesAsync(Lead, World.Project);
-            var screens = await Reports.DefinitionNamesAsync(ScreenOnly, World.Project);
+            var members = await Reports.DefinitionNamesAsync(Member, World.Project);
 
             Assert.Multiple(() =>
             {
                 Assert.That(leads, Is.EqualTo(new[] { "Lead's cycle report" }));
-                Assert.That(screens, Is.EqualTo(new[] { "Screen-only's cycle report" }));
+                Assert.That(members, Is.EqualTo(new[] { "Member's cycle report" }));
             });
         }
 
         [Test]
-        public async Task Should_Save_When_TheCallerHoldsOnlyTheViewKey()
+        public async Task Should_Save_When_AMemberAsks()
         {
-            var response = await ScreenOnly.SaveRawAsync(World.Project, ReportBodies.Definition("Mine", World.Run), Cancellation);
+            var response = await Member.SaveRawAsync(World.Project, ReportBodies.Definition("Mine", World.Run), Cancellation);
 
             Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Created), response.Content);
         }
 
         [Test]
-        public async Task Should_Answer403ToAllThree_When_TheCallerHoldsNeitherKey()
+        public async Task Should_Answer403ToAllThree_When_TheCallerMayNotContribute()
         {
             var id = await Reports.SavedAsync(Lead, World.Project, "Lead's");
 
-            var list = await ReportBlind.DefinitionsRawAsync(World.Project, Cancellation);
-            var save = await ReportBlind.SaveRawAsync(World.Project, ReportBodies.Definition("Theirs", World.Run), Cancellation);
-            var delete = await ReportBlind.DeleteDefinitionRawAsync(World.Project, id, Cancellation);
+            var list = await Reader.DefinitionsRawAsync(World.Project, Cancellation);
+            var save = await Reader.SaveRawAsync(World.Project, ReportBodies.Definition("Theirs", World.Run), Cancellation);
+            var delete = await Reader.DeleteDefinitionRawAsync(World.Project, id, Cancellation);
 
             Assert.Multiple(() =>
             {
@@ -765,7 +717,7 @@ public static class ReportEndpointTests
         {
             var id = await Reports.SavedAsync(Lead, World.Project, "Lead's");
 
-            var response = await ScreenOnly.DeleteDefinitionRawAsync(World.Project, id, Cancellation);
+            var response = await Member.DeleteDefinitionRawAsync(World.Project, id, Cancellation);
 
             Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.NotFound), response.Content);
             Assert.That(await Reports.DefinitionNamesAsync(Lead, World.Project), Is.EqualTo(new[] { "Lead's" }));
@@ -879,7 +831,7 @@ public static class ReportEndpointTests
         [Test]
         public async Task Should_Answer400AndQueueNothing_When_TheDefinitionIsAnotherPersons()
         {
-            var definitionId = await Reports.SavedAsync(ScreenOnly, World.Project, "Not the lead's");
+            var definitionId = await Reports.SavedAsync(Member, World.Project, "Not the lead's");
 
             var response = await Lead.GenerateRawAsync(
                 World.Project, ReportBodies.Regenerate(definitionId), null, Cancellation);
@@ -903,17 +855,6 @@ public static class ReportEndpointTests
 
             Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest), response.Content);
             Assert.That(ApiClient.ErrorFields(response), Does.Contain("definitionId"));
-        }
-
-        [Test]
-        public async Task Should_Answer403_When_TheOwnerHoldsOnlyTheViewKey()
-        {
-            var definitionId = await Reports.SavedAsync(ScreenOnly, World.Project, "Mine to save, not to run");
-
-            var response = await ScreenOnly.GenerateRawAsync(
-                World.Project, ReportBodies.Regenerate(definitionId), null, Cancellation);
-
-            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), response.Content);
         }
 
         [Test]

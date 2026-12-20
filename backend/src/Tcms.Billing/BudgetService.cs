@@ -14,7 +14,7 @@ namespace Tcms.Billing;
 /// <summary>
 /// Budgets and the two readings of their burn — the Java <c>BudgetService</c>. The list is the money view, behind
 /// <c>billing:read</c>. The burn is the project view, behind <c>project:read</c>, and is safe there because its schema has no amount
-/// and no currency at all (019 D-h). The writes are company-wide, so a Project Manager reads a burn and sets no budget.
+/// and no currency at all (019 D-h). The writes are company-wide, so a Manager reads a burn and sets no budget.
 /// </summary>
 internal sealed class BudgetService(
     TcmsDbContext db,

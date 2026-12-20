@@ -17,15 +17,15 @@ public sealed class DocPageSeeder(Seed seed)
 
         var lead = await MemberAsync(acme, "doc-lead", "L. Lead", cancellationToken);
         var engineer = await MemberAsync(acme, "doc-eng", "E. Engineer", cancellationToken);
-        var viewer = await MemberAsync(acme, "doc-view", "V. Viewer", cancellationToken);
+        var reader = await MemberAsync(acme, "doc-read", "R. Reader", cancellationToken);
         var noGrant = await MemberAsync(acme, "doc-nogrant", "N. Grant", cancellationToken);
         var outsider = await MemberAsync(umbra, "doc-out", "O. Outsider", cancellationToken);
         await seed.ProjectGrantAsync(acme, RoleIds.Manager, lead.UserId, banking, cancellationToken);
         await seed.ProjectGrantAsync(acme, RoleIds.Member, engineer.UserId, banking, cancellationToken);
-        await seed.ProjectGrantAsync(acme, RoleIds.Member, viewer.UserId, banking, cancellationToken); // 034: was Viewer — B2/B3 decide
+        await seed.ProjectGrantAsync(acme, RoleIds.AutomationService, reader.UserId, banking, cancellationToken); // 034: was Viewer. Automation Service: the only project grant left that reads without contributing.
         await seed.ProjectGrantAsync(umbra, RoleIds.Manager, outsider.UserId, umbraBanking, cancellationToken);
 
-        return new DocPageWorld(acme, umbra, banking, locked, umbraBanking, lead, engineer, viewer, noGrant, outsider);
+        return new DocPageWorld(acme, umbra, banking, locked, umbraBanking, lead, engineer, reader, noGrant, outsider);
     }
 
     /// <summary>An ACTIVE account with a password of its own and an ACTIVE membership of <paramref name="companyId"/>.</summary>

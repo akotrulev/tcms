@@ -17,9 +17,8 @@ namespace Tcms.Repository.Cases;
 /// </summary>
 /// <remarks>
 /// <para>
-/// The permission is read from the row: <see cref="LifecycleLadder.PermissionFor"/> needs both ends of the move and one of them is
-/// stored, so a gate that saw only the target would let a Test Engineer rescind a lead's approval by asking for <c>DRAFT</c>. An unreadable
-/// status asks the lower key, so a Viewer is refused before learning the vocabulary while a caller who may gets the field error.
+/// Every move costs <c>project:contribute</c>, approving included (~~Test Lead~~ → Member, plan 034), and the gate runs before the
+/// status is judged, so a caller without it is refused before learning the vocabulary while a caller who has it gets the field error.
 /// </para>
 /// <para>
 /// No <c>If-Match</c>: the request names an absolute target state, so a repeated call is the same call. No version row and no bump of the
@@ -38,8 +37,7 @@ internal sealed class CaseStatusService(
 {
     private const string AuditTarget = "case";
 
-    /// <summary>The two keys a case's ladder asks (<c>BulkOperations.CASE_KEYS</c>): the bulk path prices the same edges with them.</summary>
-    internal static readonly LifecycleLadder.Keys Keys = new("case:edit", "case:approve");
+    private const string Contribute = "project:contribute";
 
     private Guid CompanyId => companyContext.CompanyId ?? throw new CompanyContextMissingException();
 
@@ -72,8 +70,7 @@ internal sealed class CaseStatusService(
         }
 
         var current = ContractEnum.Parse<LifecycleStatus>(row.LifecycleStatus);
-        var permission = requested is { } target ? LifecycleLadder.PermissionFor(current, target, Keys) : Keys.Edit;
-        if (!await scope.HoldsAsync(userId, projectId, permission, cancellationToken))
+        if (!await scope.HoldsAsync(userId, projectId, Contribute, cancellationToken))
         {
             return new CaseWrite.Forbidden();
         }

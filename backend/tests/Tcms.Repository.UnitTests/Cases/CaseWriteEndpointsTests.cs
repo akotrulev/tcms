@@ -25,7 +25,7 @@ public sealed class CaseWriteEndpointsTests
     public void Should_SayWhoMayDelete_When_TheCallerIsNotTheAuthor() =>
         Assert.That(
             ProblemOf(new CaseWrite.NotTheAuthor()).Problem.Detail,
-            Is.EqualTo("You can only delete test cases you created. Ask a test lead to delete this one."));
+            Is.EqualTo("You can only delete test cases you created. Ask a Manager to delete this one."));
 
     [Test]
     public void Should_Answer400WithTheFieldErrors_When_TheEditIsInvalid()

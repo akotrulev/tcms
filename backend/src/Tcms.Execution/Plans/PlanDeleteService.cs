@@ -9,16 +9,16 @@ using AuditEventEntity = Tcms.Tenancy.Persistence.AuditEvent;
 namespace Tcms.Execution.Plans;
 
 /// <summary>
-/// Removing a plan — the Java <c>PlanDeleteService</c>, gate <c>plan:delete</c>. Refused while a live run names it, with the
+/// Removing a plan — the Java <c>PlanDeleteService</c>, gate <c>project:contribute</c>. Refused while a live run names it, with the
 /// count, because those runs would point at a plan nobody can open. The delete is soft and nothing cascades.
 /// </summary>
 internal sealed class PlanDeleteService(TcmsDbContext db, ProjectScope scope, ITokenContext token, TimeProvider time, IIdGenerator ids)
 {
-    private const string DeletePlan = "plan:delete";
+    private const string Contribute = "project:contribute";
 
     public Task<PlanWrite> DeleteAsync(Guid userId, Guid projectId, Guid planId, CancellationToken cancellationToken) =>
         PlanWrite.OrStaleAsync(async () =>
-            PlanWrite.RefusedBy(await scope.WriteGateAsync(userId, projectId, DeletePlan, cancellationToken))
+            PlanWrite.RefusedBy(await scope.WriteGateAsync(userId, projectId, Contribute, cancellationToken))
             ?? await ApplyAsync(userId, projectId, planId, cancellationToken));
 
     /// <summary>The sentence naming what stands in the way of the delete.</summary>

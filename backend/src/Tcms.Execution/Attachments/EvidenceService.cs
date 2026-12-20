@@ -15,7 +15,7 @@ namespace Tcms.Execution.Attachments;
 
 /// <summary>
 /// Attaching, serving and removing the proof behind a result — the Java <c>EvidenceService</c>. Attach needs
-/// <c>evidence:attach</c>; delete needs <c>evidence:delete</c>, which is <c>OWN</c>-qualified for some roles; download
+/// <c>result:submit</c>; delete needs <c>project:contribute</c>, asked with the row's author for the <c>OWN</c> mechanism, which no grant uses; download
 /// needs only the project read gate. A closed run freezes both writes.
 /// </summary>
 /// <remarks>
@@ -33,8 +33,8 @@ internal sealed class EvidenceService(
     TimeProvider time,
     IIdGenerator ids) : IEvidenceService
 {
-    private const string AttachEvidence = "evidence:attach";
-    private const string DeleteEvidence = "evidence:delete";
+    private const string SubmitResult = "result:submit";
+    private const string Contribute = "project:contribute";
 
     private Guid CompanyId => companyContext.CompanyId ?? throw new CompanyContextMissingException();
 
@@ -71,7 +71,7 @@ internal sealed class EvidenceService(
             return new EvidenceWrite.NotFound();
         }
 
-        return await scope.WriteGateAsync(userId, projectId, DeleteEvidence, cancellationToken) switch
+        return await scope.WriteGateAsync(userId, projectId, Contribute, cancellationToken) switch
         {
             ProjectScope.Gate.Allowed => await RemoveAsync(userId, target, evidenceId, cancellationToken),
             ProjectScope.Gate.Denied => new EvidenceWrite.Forbidden(),
@@ -113,7 +113,7 @@ internal sealed class EvidenceService(
             return new EvidenceWrite.NotFound();
         }
 
-        return await scope.WriteGateAsync(userId, projectId, AttachEvidence, cancellationToken) switch
+        return await scope.WriteGateAsync(userId, projectId, SubmitResult, cancellationToken) switch
         {
             ProjectScope.Gate.Allowed => await WriteAsync(userId, target, upload, cancellationToken),
             ProjectScope.Gate.Denied => new EvidenceWrite.Forbidden(),
@@ -188,7 +188,7 @@ internal sealed class EvidenceService(
 
         // After the lookup, because the answer depends on the row. A row with no author is not the caller's own.
         if (!await scope.HoldsOnAuthoredAsync(
-                userId, target.Run.ProjectId, DeleteEvidence, evidence.CreatedBy, cancellationToken))
+                userId, target.Run.ProjectId, Contribute, evidence.CreatedBy, cancellationToken))
         {
             return new EvidenceWrite.NotTheAuthor();
         }

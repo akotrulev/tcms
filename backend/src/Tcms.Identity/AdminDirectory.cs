@@ -35,7 +35,7 @@ internal sealed class AdminDirectory(TcmsDbContext db, IPermissionEvaluator perm
     private const string ReadProject = "project:read";
 
     /// <remarks>
-    /// <c>company:read</c> is asked at COMPANY scope, never as "held on any project": a PROJECT-scope Viewer grant carries
+    /// <c>company:read</c> is asked at COMPANY scope, never as "held on any project": a PROJECT-scope Member grant carries
     /// it in the catalogue and must not answer it company-wide. One evaluation per project, as in the Java: a company
     /// holds a handful of whole products, and a second resolution path beside the evaluator is the bug class to avoid.
     /// </remarks>

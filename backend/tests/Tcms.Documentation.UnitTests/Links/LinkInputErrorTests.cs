@@ -36,7 +36,7 @@ public sealed class LinkInputErrorTests
 
         Assert.That(
             (answer.Problem.Status, answer.Problem.Permission, answer.Problem.Scope),
-            Is.EqualTo((403, "case:edit", (ProblemScope?)ProblemScope.PROJECT)));
+            Is.EqualTo((403, "project:contribute", (ProblemScope?)ProblemScope.PROJECT)));
     }
 
     [Test]

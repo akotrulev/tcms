@@ -14,8 +14,7 @@ namespace Tcms.IntegrationTests.Repository;
 /// </summary>
 /// <remarks>
 /// <para>
-/// The failures the Java class exists to catch: a create gated like a read (every role holds <c>project:read</c>, so a Viewer would
-/// create); a key allocated by anything other than the counter (<c>MAX(key_seq)+1</c> passes a single writer and issues duplicates
+/// The failures the Java class exists to catch: a key allocated by anything other than the counter (<c>MAX(key_seq)+1</c> passes a single writer and issues duplicates
 /// under an import); a created case with no version 1 (numbered 2, reproducing on a new case the gap that is honest only for cases
 /// that predate versioning); a retry creating a second case; a field accepted and discarded; and a step id adopted from another case,
 /// which would move that step's recorded results onto this one.
@@ -33,7 +32,6 @@ public sealed partial class CaseCreateEndpointTests : ApiTest
     private CaseCreateWorld world = null!;
     private string lead = string.Empty;
     private string engineer = string.Empty;
-    private string viewer = string.Empty;
     private string noGrant = string.Empty;
     private string outsider = string.Empty;
 
@@ -43,7 +41,6 @@ public sealed partial class CaseCreateEndpointTests : ApiTest
         world = await new CaseCreateSeeder(Seed).SeedAsync(Cancellation);
         lead = await IssuedSessionAsync(world.Lead, world.Acme);
         engineer = await IssuedSessionAsync(world.Engineer, world.Acme);
-        viewer = await IssuedSessionAsync(world.Viewer, world.Acme);
         noGrant = await IssuedSessionAsync(world.NoGrant, world.Acme);
         outsider = await IssuedSessionAsync(world.Outsider, world.Umbra);
     }
@@ -65,37 +62,13 @@ public sealed partial class CaseCreateEndpointTests : ApiTest
     }
 
     [Test]
-    public async Task Gate_Should_Answer403AndWriteNothing_When_AViewerWhoCanReadTheProjectCreates()
-    {
-        var list = await Api.Cases(viewer).ListRawAsync(world.Banking, CaseQuery.Empty, Cancellation);
-        Assert.That(list.StatusCode, Is.EqualTo(HttpStatusCode.OK), "a Viewer must be able to read the list and still not add to it");
-
-        var response = await Api.Cases(viewer).CreateJsonRawAsync(world.Banking, Payload("Viewer wrote this"), null, Cancellation);
-
-        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), response.Content);
-        Assert.That(await CaseWrites.CasesInAsync(world.Acme, world.Banking, Cancellation), Is.Empty);
-    }
-
-    [Test]
-    public async Task Gate_Should_NameTheActionAndNeverThePermissionKey_When_ACreateIsForbidden()
-    {
-        var response = await Api.Cases(viewer).CreateJsonRawAsync(world.Banking, Payload("nope"), null, Cancellation);
-
-        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), response.Content);
-        Assert.Multiple(() =>
-        {
-            Assert.That(ApiClient.Deserialize<Problem>(response).Detail, Does.Contain("permission to create test cases"));
-            Assert.That(ApiClient.Body(response), Does.Not.Contain("case:create"), "naming it publishes the catalogue to the one caller who cannot use it");
-        });
-    }
-
-    [Test]
     public async Task Gate_Should_Answer404WithNoBody_When_AMemberWithNoGrantCreates()
     {
         var response = await Api.Cases(noGrant).CreateJsonRawAsync(world.Banking, Payload("x"), null, Cancellation);
 
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.NotFound), "403 would confirm the project exists, the channel §6t closes");
         Assert.That(ApiClient.Body(response), Is.Empty);
+        Assert.That(await CaseWrites.CasesInAsync(world.Acme, world.Banking, Cancellation), Is.Empty);
     }
 
     [Test]

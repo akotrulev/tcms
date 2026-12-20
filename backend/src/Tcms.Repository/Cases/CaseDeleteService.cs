@@ -9,8 +9,8 @@ namespace Tcms.Repository.Cases;
 
 /// <summary>
 /// Deleting one case (the Java <c>CaseDeleteService</c>). Soft: <c>deleted_at</c> is stamped and everything else is kept, because a past
-/// run pinned the version it executed and results reference the steps. <c>case:delete</c> is <c>OWN</c>-qualified in the roles spec: held
-/// for the caller's own cases, or for everybody's — the gate, not this class, knows which, and asks about this row's author.
+/// run pinned the version it executed and results reference the steps. The gate also asks about this row's author, for the
+/// <c>OWN</c> qualifier mechanism (roles spec §A5), which stays though no grant uses it: which answer applies is the gate's to know.
 /// </summary>
 /// <remarks>
 /// The holders are read BEFORE the case goes: once it is deleted no arm holds it, and a suite that held it would stay pinned to a
@@ -25,7 +25,7 @@ internal sealed class CaseDeleteService(
     TimeProvider time,
     IIdGenerator ids)
 {
-    private const string DeleteCase = "case:delete";
+    private const string Contribute = "project:contribute";
     private const string AuditAction = "case.deleted";
     private const string AuditTarget = "case";
 
@@ -33,7 +33,7 @@ internal sealed class CaseDeleteService(
 
     public Task<CaseWrite> DeleteAsync(Guid userId, Guid projectId, Guid caseId, CancellationToken cancellationToken) =>
         CaseWriteTrace.RunAsync("delete", CompanyId, userId, projectId, async () =>
-            await scope.WriteGateAsync(userId, projectId, DeleteCase, cancellationToken) switch
+            await scope.WriteGateAsync(userId, projectId, Contribute, cancellationToken) switch
             {
                 ProjectScope.Gate.Allowed => await ApplyAsync(userId, projectId, caseId, cancellationToken),
                 ProjectScope.Gate.Denied => new CaseWrite.Forbidden(),
@@ -47,7 +47,7 @@ internal sealed class CaseDeleteService(
             return new CaseWrite.NotFound();
         }
 
-        if (!await scope.HoldsOnAuthoredAsync(userId, projectId, DeleteCase, row.CreatedBy, cancellationToken))
+        if (!await scope.HoldsOnAuthoredAsync(userId, projectId, Contribute, row.CreatedBy, cancellationToken))
         {
             return new CaseWrite.NotTheAuthor();
         }

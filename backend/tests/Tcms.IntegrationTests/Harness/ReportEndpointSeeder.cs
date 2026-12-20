@@ -1,9 +1,8 @@
 namespace Tcms.IntegrationTests.Harness;
 
 /// <summary>
-/// Stages the Java <c>ReportEndpointTest</c> fixture (plan 031 Q3) with fresh ids per test. The two custom roles are the point
-/// of it: no built-in role holds <c>report:view</c> without <c>report:export</c>, so no built-in persona can tell the two
-/// keys apart. They are instance-level rows, and the fixture that seeds them drops them and runs alone.
+/// Stages the Java <c>ReportEndpointTest</c> fixture (plan 031 Q3) with fresh ids per test. Reading, building and downloading
+/// a report all cost <c>project:contribute</c> (034), so a Member holds them all and Automation Service none.
 /// </summary>
 public sealed class ReportEndpointSeeder(Seed seed)
 {
@@ -21,22 +20,17 @@ public sealed class ReportEndpointSeeder(Seed seed)
         var siblingRun = await seed.RunAsync(acme, sibling, new RunRow("TR-2", 2) { Name = "Mobile smoke" }, cancellationToken);
 
         var lead = await MemberAsync(acme, "lead", "Leonora Lead", "L. Lead", cancellationToken);
-        var screenOnly = await MemberAsync(acme, "screen", "S. Only", "S. Only", cancellationToken);
-        var reportBlind = await MemberAsync(acme, "blind", "R. Blind", "R. Blind", cancellationToken);
+        var member = await MemberAsync(acme, "member", "M. Member", "M. Member", cancellationToken);
+        var reader = await MemberAsync(acme, "reader", "R. Reader", "R. Reader", cancellationToken);
         var noGrant = await MemberAsync(acme, "nogrant", "N. Grant", "N. Grant", cancellationToken);
-
-        var screenOnlyRole = await seed.CustomRoleAsync(
-            $"Report Reader (031 Q3 {acme:N})", ["project:read", "case:read", "report:view"], cancellationToken);
-        var reportBlindRole = await seed.CustomRoleAsync(
-            $"Report Blind (031 Q3 {acme:N})", ["project:read", "case:read"], cancellationToken);
 
         await seed.ProjectGrantAsync(acme, RoleIds.Manager, lead, project, cancellationToken);
         await seed.ProjectGrantAsync(acme, RoleIds.Manager, lead, sibling, cancellationToken);
-        await seed.ProjectGrantAsync(acme, screenOnlyRole, screenOnly, project, cancellationToken);
-        await seed.ProjectGrantAsync(acme, reportBlindRole, reportBlind, project, cancellationToken);
+        await seed.ProjectGrantAsync(acme, RoleIds.Member, member, project, cancellationToken);
+        await seed.ProjectGrantAsync(acme, RoleIds.AutomationService, reader, project, cancellationToken);
 
         return new ReportEndpointWorld(
-            acme, project, sibling, umbraProject, run, siblingRun, lead, screenOnly, reportBlind, noGrant, screenOnlyRole, reportBlindRole);
+            acme, project, sibling, umbraProject, run, siblingRun, lead, member, reader, noGrant);
     }
 
     private async Task<Guid> ProjectAsync(Guid companyId, string key, string name, CancellationToken cancellationToken)

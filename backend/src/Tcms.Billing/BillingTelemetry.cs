@@ -12,7 +12,7 @@ internal static class BillingTelemetry
 {
     private static readonly ModuleTelemetry Module = TcmsTelemetry.For("Billing");
 
-    /// <summary>One reading of a project's burn, the one billing path a Test Engineer may call.</summary>
+    /// <summary>One reading of a project's burn, the one billing path a Member may call.</summary>
     public const string BudgetBurnSpan = "billing.budget.burn";
 
     /// <summary>One draft asked for, from the key check to the composed answer; tagged with its outcome.</summary>

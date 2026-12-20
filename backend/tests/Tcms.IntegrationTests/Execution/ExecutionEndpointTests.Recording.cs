@@ -51,7 +51,8 @@ public static partial class ExecutionEndpointTests
     /// <summary>Recording a first result and amending one, the permissions of each, and what the audit keeps.</summary>
     public sealed class Recording : ExecutionEndpointFixture
     {
-        private const string NoRecording = "You do not have permission to record results in this project.";
+        private const string NotByHand = "Recording a result here is part of executing the run by hand, which this credential may not do. "
+            + "Post an automated suite's results to the ingestion endpoint instead.";
 
         [Test]
         public async Task Should_AnswerTheWholeExecutionAtItsNewVersion_When_AnEngineerRecordsAFirstResult()
@@ -99,13 +100,13 @@ public static partial class ExecutionEndpointTests
         }
 
         [Test]
-        public async Task Should_RefuseAnAmendAndAFirstRecordInDifferentSentences_When_AViewerWrites()
+        public async Task Should_RefuseAnAmendAndAFirstRecordInDifferentSentences_When_AReaderWrites()
         {
             var sheet = await Sheets.SheetAsync(World, Cases, Cancellation);
 
-            var amend = await Api.Runs(Viewer).RecordRawAsync(
+            var amend = await Api.Runs(Reader).RecordRawAsync(
                 People.Banking, sheet.Run, sheet.ExecB, ResultBodies.Verdict(sheet.Failed), "0", Cancellation);
-            var first = await Api.Runs(Viewer).RecordRawAsync(
+            var first = await Api.Runs(Reader).RecordRawAsync(
                 People.Banking, sheet.Run, sheet.ExecA, ResultBodies.Verdict(sheet.Passed), "0", Cancellation);
 
             Assert.That(amend.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), amend.Content);
@@ -114,7 +115,7 @@ public static partial class ExecutionEndpointTests
                 Assert.That(
                     ApiClient.Deserialize<Problem>(amend).Detail,
                     Is.EqualTo("A result has already been recorded here, and you do not have permission to change one."));
-                Assert.That(ApiClient.Deserialize<Problem>(first).Detail, Is.EqualTo(NoRecording));
+                Assert.That(ApiClient.Deserialize<Problem>(first).Detail, Is.EqualTo(NotByHand));
                 Assert.That(await RunRows.VerdictKindAsync(People.Acme, sheet.ExecB, Cancellation), Is.EqualTo("PASSED"));
             });
         }
@@ -168,31 +169,13 @@ public static partial class ExecutionEndpointTests
         }
 
         [Test]
-        public async Task Should_Answer403AndWriteNothing_When_AViewerRecords()
-        {
-            var sheet = await Sheets.SheetAsync(World, Cases, Cancellation);
-            var mark = await PlanRows.AuditMarkAsync(People.Acme, Cancellation);
-
-            var refused = await Api.Runs(Viewer).RecordRawAsync(
-                People.Banking, sheet.Run, sheet.ExecA, ResultBodies.Verdict(sheet.Passed), "0", Cancellation);
-
-            Assert.That(refused.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), refused.Content);
-            await Assert.MultipleAsync(async () =>
-            {
-                Assert.That(ApiClient.Deserialize<Problem>(refused).Detail, Is.EqualTo(NoRecording));
-                Assert.That(await RunRows.VerdictKindAsync(People.Acme, sheet.ExecA, Cancellation), Is.Null);
-                Assert.That(await PlanRows.AuditSinceAsync(People.Acme, mark, Cancellation), Is.Empty);
-            });
-        }
-
-        [Test]
         public async Task Should_NameNoPermissionKey_When_ARecordIsRefused()
         {
             var sheet = await Sheets.SheetAsync(World, Cases, Cancellation);
 
-            var first = await Api.Runs(Viewer).RecordRawAsync(
+            var first = await Api.Runs(Reader).RecordRawAsync(
                 People.Banking, sheet.Run, sheet.ExecA, ResultBodies.Verdict(sheet.Passed), "0", Cancellation);
-            var amend = await Api.Runs(Viewer).RecordRawAsync(
+            var amend = await Api.Runs(Reader).RecordRawAsync(
                 People.Banking, sheet.Run, sheet.ExecB, ResultBodies.Verdict(sheet.Failed), "0", Cancellation);
             var robot = await Api.Runs(Robot).RecordRawAsync(
                 People.Banking, sheet.Run, sheet.ExecA, ResultBodies.Verdict(sheet.Passed), "0", Cancellation);
@@ -224,29 +207,11 @@ public static partial class ExecutionEndpointTests
         }
 
         [Test]
-        public async Task Should_PointTheRobotAtIngestionAndNotTheViewer_When_BothAreRefused()
+        public async Task Should_Answer403_When_AReaderSendsAStatusThatDoesNotExist()
         {
             var sheet = await Sheets.SheetAsync(World, Cases, Cancellation);
 
-            var robot = await Api.Runs(Robot).RecordRawAsync(
-                People.Banking, sheet.Run, sheet.ExecA, ResultBodies.Verdict(sheet.Passed), "0", Cancellation);
-            var viewer = await Api.Runs(Viewer).RecordRawAsync(
-                People.Banking, sheet.Run, sheet.ExecA, ResultBodies.Verdict(sheet.Passed), "0", Cancellation);
-
-            Assert.That(robot.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), robot.Content);
-            Assert.Multiple(() =>
-            {
-                Assert.That(ApiClient.Deserialize<Problem>(robot).Detail, Does.Contain("ingestion"));
-                Assert.That(ApiClient.Deserialize<Problem>(viewer).Detail, Is.EqualTo(NoRecording));
-            });
-        }
-
-        [Test]
-        public async Task Should_Answer403_When_AViewerSendsAStatusThatDoesNotExist()
-        {
-            var sheet = await Sheets.SheetAsync(World, Cases, Cancellation);
-
-            var refused = await Api.Runs(Viewer).RecordRawAsync(
+            var refused = await Api.Runs(Reader).RecordRawAsync(
                 People.Banking, sheet.Run, sheet.ExecA, ResultBodies.Verdict(Ids.NewId()), "0", Cancellation);
 
             Assert.That(refused.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), "a 400 would probe the vocabulary: " + refused.Content);

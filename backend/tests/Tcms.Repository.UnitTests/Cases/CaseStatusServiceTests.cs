@@ -16,7 +16,4 @@ public sealed class CaseStatusServiceTests
     public void Should_GiveEachActItsOwnVerb_When_TheStatusMoves(LifecycleStatus previous, LifecycleStatus target, string verb) =>
         Assert.That(CaseStatusService.ActionFor(previous, target), Is.EqualTo(verb));
 
-    [Test]
-    public void Should_PriceTheEdgesWithTheCaseKeys_When_TheLadderAsksWhatAMoveNeeds() =>
-        Assert.That(CaseStatusService.Keys, Is.EqualTo(new LifecycleLadder.Keys("case:edit", "case:approve")));
 }

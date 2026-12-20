@@ -9,7 +9,7 @@ namespace Tcms.IntegrationTests.Documentation;
 /// <c>backend/src/test/java/com/tcms/documentation/ArtifactEndpointTest.java</c>, one nested fixture per Java <c>@Nested</c> class.
 /// </summary>
 /// <remarks>
-/// What the Java class catches: the contributor's widening undone, so a Test Engineer is refused the project document every cycle
+/// What the Java class catches: the contributor's widening undone, so a Member is refused the project document every cycle
 /// inherits; a plan register that omits the project's documents or returns them unflagged; a plan of another project accepted, which
 /// no register can then show; a <c>javascript:</c> URL stored; and a <c>FILE</c> row registered with no bytes. Not in the Java class:
 /// <c>Anonymous</c>.
@@ -17,8 +17,8 @@ namespace Tcms.IntegrationTests.Documentation;
 public static partial class ArtifactEndpointTests
 {
     /// <summary>
-    /// <see cref="ArtifactSeeder"/>'s world, every persona signed in: Lead (Test Lead), Engineer (Test Engineer) and Viewer on Banking,
-    /// NoGrant a member with nothing, Outsider a Test Lead in Umbra, and nobody on the sibling project Locked.
+    /// <see cref="ArtifactSeeder"/>'s world, every persona signed in: Lead (Manager), Engineer (Member) and Reader (Automation Service) on Banking,
+    /// NoGrant a member with nothing, Outsider a Manager in Umbra, and nobody on the sibling project Locked.
     /// </summary>
     public abstract class ArtifactFixture : ApiTest
     {
@@ -32,7 +32,7 @@ public static partial class ArtifactEndpointTests
 
         protected string Engineer { get; private set; } = string.Empty;
 
-        protected string Viewer { get; private set; } = string.Empty;
+        protected string Reader { get; private set; } = string.Empty;
 
         protected string NoGrant { get; private set; } = string.Empty;
 
@@ -44,7 +44,7 @@ public static partial class ArtifactEndpointTests
             World = await new ArtifactSeeder(Seed).SeedAsync(Cancellation);
             Lead = await SessionTokenProvider.SignInAsync(World.Tenants.Lead, Api, Cancellation);
             Engineer = await SessionTokenProvider.SignInAsync(World.Tenants.Engineer, Api, Cancellation);
-            Viewer = await SessionTokenProvider.SignInAsync(World.Tenants.Viewer, Api, Cancellation);
+            Reader = await SessionTokenProvider.SignInAsync(World.Tenants.Reader, Api, Cancellation);
             NoGrant = await SessionTokenProvider.SignInAsync(World.Tenants.NoGrant, Api, Cancellation);
             Outsider = await SessionTokenProvider.SignInAsync(World.Tenants.Outsider, Api, Cancellation);
         }
@@ -79,9 +79,9 @@ public static partial class ArtifactEndpointTests
         }
 
         [Test]
-        public async Task Should_Answer403AndRegisterNothing_When_AViewerRegisters()
+        public async Task Should_Answer403AndRegisterNothing_When_AReaderRegisters()
         {
-            var response = await Api.Artifacts(Viewer).CreateRawAsync(
+            var response = await Api.Artifacts(Reader).CreateRawAsync(
                 Banking,
                 ArtifactBodies.ProjectLink("Strategy", "Test strategy", "https://wiki.example.test/strategy"),
                 null,
@@ -96,22 +96,22 @@ public static partial class ArtifactEndpointTests
         {
             var engineer = await Api.Me(Engineer).PermissionsAsync(Banking, HttpStatusCode.OK, Cancellation);
             var lead = await Api.Me(Lead).PermissionsAsync(Banking, HttpStatusCode.OK, Cancellation);
-            var viewer = await Api.Me(Viewer).PermissionsAsync(Banking, HttpStatusCode.OK, Cancellation);
+            var reader = await Api.Me(Reader).PermissionsAsync(Banking, HttpStatusCode.OK, Cancellation);
 
             Assert.Multiple(() =>
             {
-                Assert.That(engineer.Permissions.Single(held => held.Key == "artifact:edit").Qualifier, Is.EqualTo("ALL"));
-                Assert.That(engineer.Permissions.Single(held => held.Key == "artifact:read").Qualifier, Is.EqualTo("ALL"));
-                Assert.That(lead.Permissions.Single(held => held.Key == "artifact:edit").Qualifier, Is.EqualTo("ALL"));
-                Assert.That(viewer.Permissions.Single(held => held.Key == "artifact:read").Qualifier, Is.EqualTo("ALL"));
-                Assert.That(viewer.Permissions.Select(held => held.Key), Does.Not.Contain("artifact:edit"), "nobody's permission is an absent entry");
+                Assert.That(engineer.Permissions.Single(held => held.Key == "project:contribute").Qualifier, Is.EqualTo("ALL"));
+                Assert.That(engineer.Permissions.Single(held => held.Key == "project:read").Qualifier, Is.EqualTo("ALL"));
+                Assert.That(lead.Permissions.Single(held => held.Key == "project:contribute").Qualifier, Is.EqualTo("ALL"));
+                Assert.That(reader.Permissions.Single(held => held.Key == "project:read").Qualifier, Is.EqualTo("ALL"));
+                Assert.That(reader.Permissions.Select(held => held.Key), Does.Not.Contain("project:contribute"), "nobody's permission is an absent entry");
             });
         }
 
         [Test]
-        public async Task Should_Answer403WithNoBody_When_AViewerIsRefused()
+        public async Task Should_Answer403WithNoBody_When_AReaderIsRefused()
         {
-            var response = await Api.Artifacts(Viewer).CreateRawAsync(
+            var response = await Api.Artifacts(Reader).CreateRawAsync(
                 Banking, ArtifactBodies.PlanLink(World.Plan, "SignOff", "Sign-off", "https://x.example.test/a"), null, Cancellation);
 
             Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), response.Content);
@@ -143,11 +143,11 @@ public static partial class ArtifactEndpointTests
         }
 
         [Test]
-        public async Task Should_Answer403AtBothScopes_When_AViewerRegisters()
+        public async Task Should_Answer403AtBothScopes_When_AReaderRegisters()
         {
-            var atPlan = await Api.Artifacts(Viewer).CreateRawAsync(
+            var atPlan = await Api.Artifacts(Reader).CreateRawAsync(
                 Banking, ArtifactBodies.PlanLink(World.Plan, "SignOff", "Sign-off", "https://x.example.test/a"), null, Cancellation);
-            var atProject = await Api.Artifacts(Viewer).CreateRawAsync(
+            var atProject = await Api.Artifacts(Reader).CreateRawAsync(
                 Banking, ArtifactBodies.ProjectLink("Strategy", "Strategy", "https://x.example.test/b"), null, Cancellation);
 
             Assert.Multiple(() =>

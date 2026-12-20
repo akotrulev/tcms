@@ -121,7 +121,7 @@ public static class ProblemResults
     public static ProblemResult PayloadTooLarge(string title, string detail) => Create(413, title, detail);
 
     /// <summary>The ordinary 403: the caller lacks <paramref name="permission"/> at <paramref name="scope"/>.</summary>
-    /// <param name="permission">The catalogue key as the roles spec spells it (<c>case:approve</c>),
+    /// <param name="permission">The catalogue key as the roles spec spells it (<c>project:contribute</c>),
     /// never a role name.</param>
     public static ProblemResult Forbidden(string detail, string permission, ProblemScope scope) =>
         Create(403, "Not allowed", detail, permission: permission, scope: scope);

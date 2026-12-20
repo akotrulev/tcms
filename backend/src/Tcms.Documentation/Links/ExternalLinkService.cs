@@ -12,8 +12,8 @@ namespace Tcms.Documentation.Links;
 
 /// <summary>
 /// A case's links to a range of lines in a repository or to a URL — the Java <c>ExternalLinkService</c>. The gate is
-/// <c>case:edit</c> and not <c>doc:edit</c>: such a link renders on the case and on no page, and whoever may edit the thing a link
-/// renders on may make it.
+/// <c>project:contribute</c>: such a link renders on the case and on no page, and whoever may edit the thing a link renders on may
+/// make it.
 /// </summary>
 internal sealed partial class ExternalLinkService(
     TcmsDbContext db,
@@ -27,13 +27,13 @@ internal sealed partial class ExternalLinkService(
     IIdGenerator ids)
 {
     private const string Kind = DocumentationTelemetry.ExternalKind;
-    private const string EditCase = "case:edit";
+    private const string Contribute = "project:contribute";
 
     public Task<LinkWrite<ExternalLink>> LinkAsync(
         Guid userId, Guid projectId, Guid caseId, ExternalLinkBody body, CancellationToken cancellationToken) =>
         trace.RunAsync(Kind, DocumentationTelemetry.Create, userId, projectId, async () =>
         {
-            if (await scope.RefusalAsync<ExternalLink>(userId, projectId, EditCase, cancellationToken) is { } refused)
+            if (await scope.RefusalAsync<ExternalLink>(userId, projectId, Contribute, cancellationToken) is { } refused)
             {
                 return refused;
             }
@@ -69,7 +69,7 @@ internal sealed partial class ExternalLinkService(
         Guid userId, Guid projectId, Guid caseId, Guid linkId, CancellationToken cancellationToken) =>
         trace.RunAsync(Kind, DocumentationTelemetry.Delete, userId, projectId, async () =>
         {
-            if (await scope.RefusalAsync<ExternalLink>(userId, projectId, EditCase, cancellationToken) is { } refused)
+            if (await scope.RefusalAsync<ExternalLink>(userId, projectId, Contribute, cancellationToken) is { } refused)
             {
                 return refused;
             }
@@ -92,7 +92,7 @@ internal sealed partial class ExternalLinkService(
         Guid userId, Guid projectId, Guid caseId, Guid linkId, LinkRelabelBody body, CancellationToken cancellationToken) =>
         trace.RunAsync(Kind, DocumentationTelemetry.Relabel, userId, projectId, async () =>
         {
-            if (await scope.RefusalAsync<ExternalLink>(userId, projectId, EditCase, cancellationToken) is { } refused)
+            if (await scope.RefusalAsync<ExternalLink>(userId, projectId, Contribute, cancellationToken) is { } refused)
             {
                 return refused;
             }

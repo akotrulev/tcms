@@ -82,7 +82,7 @@ public static class SuiteEndpoints
         };
     }
 
-    /// <summary>403 here is <c>suite:delete</c>, a different key from the other two writes'. 409 when the folder still holds filed cases.</summary>
+    /// <summary>409 when the folder still holds filed cases.</summary>
     internal static async Task<IResult> DeleteAsync(
         Guid projectId, Guid suiteId, HttpContext http, SuiteWriteService writes, CancellationToken cancellationToken) =>
         await writes.DeleteAsync(http.User.UserId(), projectId, suiteId, cancellationToken) switch

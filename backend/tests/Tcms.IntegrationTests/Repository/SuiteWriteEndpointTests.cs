@@ -13,8 +13,8 @@ namespace Tcms.IntegrationTests.Repository;
 /// </summary>
 /// <remarks>
 /// <para>
-/// What the Java class caught: a delete gated on the wrong permission (the keys are two — <c>suite:manage</c> writes,
-/// <c>suite:delete</c> removes — though since V52 no seeded role holds one without the other); a delete that cascades into
+/// What the Java class caught: a delete gated on the wrong permission (~~two keys, <c>suite:manage</c> writes and
+/// <c>suite:delete</c> removes~~ → one since 034, <c>project:contribute</c>); a delete that cascades into
 /// somebody's cases instead of refusing with the count; a key burned by a rejected payload (the counter only moves
 /// forward); a created suite with no version 1; a reorder of conditions that re-creates the attachment rows and so
 /// discards every case's opt-out.
@@ -22,7 +22,7 @@ namespace Tcms.IntegrationTests.Repository;
 /// <para>
 /// Each test has its own Acme (Online Banking, Mobile App, Internal Tools) and Umbra (Online Banking), so a key counter is
 /// the one the test reads: Acme's suite counter stands at 4 behind the seeded <c>TS-1</c>…<c>TS-3</c> and Umbra's at 2. Personas: a
-/// Test Lead on Banking and Mobile, a Test Engineer and a Viewer on Banking, a member with no grant and Umbra's Test Engineer.
+/// Manager on Banking and Mobile, a Member and an Automation Service on Banking, a company member with no grant and Umbra's Member.
 /// Banking holds Payments, Refunds (two live cases) and Spare, plus one suite in each lifecycle status for the ladder.
 /// </para>
 /// <para>
@@ -58,7 +58,7 @@ public sealed partial class SuiteWriteEndpointTests : ApiTest
     private Guid siblingCase;
     private string lead = string.Empty;
     private string engineer = string.Empty;
-    private string viewer = string.Empty;
+    private string reader = string.Empty;
     private string noGrant = string.Empty;
     private string outsider = string.Empty;
 
@@ -66,7 +66,7 @@ public sealed partial class SuiteWriteEndpointTests : ApiTest
 
     private SuiteClient engineerSuites => Api.Suites(engineer);
 
-    private SuiteClient viewerSuites => Api.Suites(viewer);
+    private SuiteClient readerSuites => Api.Suites(reader);
 
     [SetUp]
     public async Task SeedTheTwoCompanies()
@@ -86,13 +86,13 @@ public sealed partial class SuiteWriteEndpointTests : ApiTest
 
         var leadId = await Seed.ActiveMemberAsync(acme, "sw-lead", "L. Lead of Acme", Cancellation);
         var engineerId = await Seed.ActiveMemberAsync(acme, "sw-engineer", "E. Engineer", Cancellation);
-        var viewerId = await Seed.ActiveMemberAsync(acme, "sw-viewer", "V. Viewer", Cancellation);
+        var readerId = await Seed.ActiveMemberAsync(acme, "sw-reader", "R. Reader", Cancellation);
         var noGrantId = await Seed.ActiveMemberAsync(acme, "sw-nogrant", "N. Grant", Cancellation);
         var outsiderId = await Seed.ActiveMemberAsync(umbra, "sw-outsider", "O. Outsider", Cancellation);
         await Seed.ProjectGrantAsync(acme, RoleIds.Manager, leadId, banking, Cancellation);
         await Seed.ProjectGrantAsync(acme, RoleIds.Manager, leadId, mobile, Cancellation);
         await Seed.ProjectGrantAsync(acme, RoleIds.Member, engineerId, banking, Cancellation);
-        await Seed.ProjectGrantAsync(acme, RoleIds.Member, viewerId, banking, Cancellation); // 034: was Viewer — B2/B3 decide
+        await Seed.ProjectGrantAsync(acme, RoleIds.AutomationService, readerId, banking, Cancellation); // 034: was Viewer. Automation Service: the only project grant left that reads without contributing.
         await Seed.ProjectGrantAsync(umbra, RoleIds.Member, outsiderId, umbraBanking, Cancellation);
 
         payments = await Seed.SuiteAsync(acme, banking, new SuiteRow("TS-1", 1, "Payments", "DRAFT"), Cancellation);
@@ -122,7 +122,7 @@ public sealed partial class SuiteWriteEndpointTests : ApiTest
 
         lead = await IssuedSessionAsync(leadId, acme);
         engineer = await IssuedSessionAsync(engineerId, acme);
-        viewer = await IssuedSessionAsync(viewerId, acme);
+        reader = await IssuedSessionAsync(readerId, acme);
         noGrant = await IssuedSessionAsync(noGrantId, acme);
         outsider = await IssuedSessionAsync(outsiderId, umbra);
     }
@@ -154,9 +154,9 @@ public sealed partial class SuiteWriteEndpointTests : ApiTest
     }
 
     [Test]
-    public async Task Gates_Should_RefuseADelete_When_TheCallerIsAViewer()
+    public async Task Gates_Should_RefuseADelete_When_TheCallerIsAReader()
     {
-        var response = await viewerSuites.DeleteRawAsync(banking, spare, Cancellation);
+        var response = await readerSuites.DeleteRawAsync(banking, spare, Cancellation);
 
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), response.Content);
         Assert.That(await SuiteRows.LiveSuiteIdsAsync(acme, banking, Cancellation), Does.Contain(spare));
@@ -179,12 +179,12 @@ public sealed partial class SuiteWriteEndpointTests : ApiTest
     }
 
     [Test]
-    public async Task Gates_Should_LetAViewerReadAndRefuseEveryWrite_When_TheyHoldProjectReadOnly()
+    public async Task Gates_Should_LetAReaderReadAndRefuseEveryWrite_When_TheyHoldProjectReadOnly()
     {
-        var read = await viewerSuites.ListRawAsync(banking, Cancellation);
-        var post = await viewerSuites.CreateRawAsync(banking, SuiteInputs.Named("Nope"), null, Cancellation);
-        var patch = await viewerSuites.UpdateRawAsync(banking, spare, SuiteInputs.Named("Nope"), null, Cancellation);
-        var delete = await viewerSuites.DeleteRawAsync(banking, spare, Cancellation);
+        var read = await readerSuites.ListRawAsync(banking, Cancellation);
+        var post = await readerSuites.CreateRawAsync(banking, SuiteInputs.Named("Nope"), null, Cancellation);
+        var patch = await readerSuites.UpdateRawAsync(banking, spare, SuiteInputs.Named("Nope"), null, Cancellation);
+        var delete = await readerSuites.DeleteRawAsync(banking, spare, Cancellation);
 
         Assert.Multiple(() =>
         {
@@ -196,9 +196,9 @@ public sealed partial class SuiteWriteEndpointTests : ApiTest
     }
 
     [Test]
-    public async Task Gates_Should_NamePermissionButNoKey_When_AViewerIsRefused()
+    public async Task Gates_Should_NamePermissionButNoKey_When_AReaderIsRefused()
     {
-        var refused = await viewerSuites.CreateRawAsync(banking, SuiteInputs.Named("Nope"), null, Cancellation);
+        var refused = await readerSuites.CreateRawAsync(banking, SuiteInputs.Named("Nope"), null, Cancellation);
 
         Assert.That(refused.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), refused.Content);
         Assert.That(

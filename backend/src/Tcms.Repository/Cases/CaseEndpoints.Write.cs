@@ -91,7 +91,7 @@ public static partial class CaseEndpoints
     {
         CaseWrite.NotFound => Results.NotFound(),
         CaseWrite.Forbidden => ProblemResults.Forbidden($"You do not have permission to {action}."),
-        CaseWrite.NotTheAuthor => ProblemResults.Forbidden("You can only delete test cases you created. Ask a test lead to delete this one."),
+        CaseWrite.NotTheAuthor => ProblemResults.Forbidden("You can only delete test cases you created. Ask a Manager to delete this one."),
         CaseWrite.Invalid invalid => ProblemResults.BadRequest(invalid.Errors),
         CaseWrite.Stale => ProblemResults.Stale("case"),
         // 409 rather than 400: the payload is well-formed and the permission is held; the case's state or the review policy refuses.

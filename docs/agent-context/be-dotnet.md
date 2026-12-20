@@ -2,7 +2,7 @@
 # be-dotnet — orientation cache
 
 **Last verified:** 2026-12-20
-**Baseline commit:** `bedd3559` (merge of 029) + 030 B1, Q1–Q3, B2 (`37cc3e4a`), B3 (`fdc8c19a`), B4 (`1e0dcfc6`), B5 (`933b03a3`), B6 (`eeb8feec`), B7 (`f2330e0b`), B8 (`d7859b1c`) B9 (`85d4eca0`) and G1 (`f3a08ff4`; no code change), merged as `c6ae2ca9`, + 031 B1–Q3 (`bb04c626`), B2 (`6bc53613`), B3 (`e1efc752`), B4 (`7d4bf8fd`), B5 (`495945e1`), B6 (`246a0c5c`), B7 (`8dfbec6b`) and G1 (queue-committed after it; no `src/` change), merged as `b026a6d0`, + 032 B1–Q2 (`21d0123f`), B2 (`baeccd45`), B3 (`02bfcdd5`), B4 (`061ac20f`), B5 (`9f018410`), B6 (`1e27fb76`) and G1 (queue-committed after it; no `src/` or `tests/` change), + 033 Q1 (`c02569c3`) and B1 (`8f25c5a6`) and B2 (`50aa21a6`) and B3 and B4 (both queue-committed), + 033 O1 (`e92d449a`), C1 (`5863c6e0`) and C2 (queue-committed), + 033 P1, Q2, I1, S1, S2, I2, I3 (`4a9b5703`) and G1 (queue-committed after it), + 034 C1 (`0910397e`), S1 (`595164a4`) and B1 (queue-committed after it). Plans 025–032 are filed under `docs/plans/implemented/`.
+**Baseline commit:** `bedd3559` (merge of 029) + 030 B1, Q1–Q3, B2 (`37cc3e4a`), B3 (`fdc8c19a`), B4 (`1e0dcfc6`), B5 (`933b03a3`), B6 (`eeb8feec`), B7 (`f2330e0b`), B8 (`d7859b1c`) B9 (`85d4eca0`) and G1 (`f3a08ff4`; no code change), merged as `c6ae2ca9`, + 031 B1–Q3 (`bb04c626`), B2 (`6bc53613`), B3 (`e1efc752`), B4 (`7d4bf8fd`), B5 (`495945e1`), B6 (`246a0c5c`), B7 (`8dfbec6b`) and G1 (queue-committed after it; no `src/` change), merged as `b026a6d0`, + 032 B1–Q2 (`21d0123f`), B2 (`baeccd45`), B3 (`02bfcdd5`), B4 (`061ac20f`), B5 (`9f018410`), B6 (`1e27fb76`) and G1 (queue-committed after it; no `src/` or `tests/` change), + 033 Q1 (`c02569c3`) and B1 (`8f25c5a6`) and B2 (`50aa21a6`) and B3 and B4 (both queue-committed), + 033 O1 (`e92d449a`), C1 (`5863c6e0`) and C2 (queue-committed), + 033 P1, Q2, I1, S1, S2, I2, I3 (`4a9b5703`) and G1 (queue-committed after it), + 034 C1 (`0910397e`), S1 (`595164a4`) and B1 (queue-committed after it), + 034 TD1, TD2, Q1 (`0fbb0622`) and B2 (queue-committed after it). Plans 025–032 are filed under `docs/plans/implemented/`.
 **Fingerprints (sha256, first 12):** `backend/global.json` d0f5d4db736c ·
 `backend/Directory.Build.props` dcd495929003 · `backend/Directory.Packages.props` 70bbcec95f01
 
@@ -141,7 +141,7 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   resolves the review through its project (`ReachableForWriteAsync` → review by id + project → `HoldsAsync`), then a
   `ReviewWrite` outcome. Rules live in pure `ReviewPolicy` (`Decide` → `ReviewMove`, `Refusals`, `StandingLgtms`,
   `PeerVerdictOf`), rendering in `ReviewRendering` over `ReviewRows`; `ReviewSubjectTypes` maps the enum to its column
-  (`CASE`), `*:review` key and noun; `ReviewSettings.ReviewEnabledFor`. The ladder half is the **public** `IReviewLadder`
+  (`CASE`), noun and the one write key; `ReviewSettings.ReviewEnabledFor`. The ladder half is the **public** `IReviewLadder`
   (`MovedAsync`/`RefusesAsync`/`RefusesEachAsync`/`ReReviewOnEditAsync`, same scoped instance) — 027–029's ladders call it.
   Events `ReviewRequested/Approved/VerdictEvent` (aggregate `review`) go through `IOutbox` in the row's save;
   `ReviewSubjectType` members carry `[JsonStringEnumMemberName("CASE")]`, so payloads say `CASE` (plan 026 D45). Column
@@ -196,7 +196,7 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   - `CaseContentWriter.ReconcileAsync` order is load-bearing: steps → classifications (delete flushed first: the V2 `case_classification_integrity` trigger) → conditions → opt-outs → tags. `CaseSteps` keeps ids a request names and saves before it removes leftovers.
     EF has no auto-flush: `SaveChangesAsync` before `CaseRenderer` reads, and `ReconcileAfterCaseWriteAsync` saves itself. `CaseRenderer.RenderAsync(companyId, projectId, row, suites, vocabularies, ct)` skips re-reading the vocabulary.
   - Entity behaviour in `Persistence/*.Behaviour.cs`: `TestCase.Create/ApplyEdit/MoveToStatus/ReturnToDraftWithEdit/AdvanceVersion/SoftDelete` (`LockVersion` is bumped by hand; the demotion and version advance ride the edit's bump).
-    `CaseStatusService.Keys` (`case:edit`, `case:approve`) and `ActionFor(previous, target)` are for B6's bulk path. `ProjectScope.HoldsOnAuthoredAsync` answers the OWN-qualified `case:delete` (`NotTheAuthor` 403).
+    `CaseStatusService.ActionFor(previous, target)` is for B6's bulk path. `ProjectScope.HoldsOnAuthoredAsync` answers the OWN-qualified `case:delete` (`NotTheAuthor` 403).
   - Unit fixtures: `CaseEditFixtures.Request(format, steps…)` / `Context()` / `ErrorsOf` / `ValidOf` (a valid request changed with `with`). `Guid.NewGuid()` is banned in tests too (RS0030): use fixed ids.
 - Plan 027 B5, same module (scoped in `AddTcmsRepository()`; `MapAiProposalEndpoints()` and `MapCaseAttachmentEndpoints(StorageOptions)` in `TcmsApp`, the latter takes the bound options for `.WithUploadLimits`):
   - `Lifecycle/` (namespace `Tcms.Repository.Lifecycle`): `CaseQuarantineService` (`QuarantineWrite`; `case_flake` row made on demand with `CaseFlake.Unscored`), `CaseDraftService` (`DraftWrite`; one buffer per case+user, 256 KiB UTF-8 cap, `Stale` = lockVersion != case row, discard = `ExecuteDeleteAsync`),
@@ -209,7 +209,7 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
 - Plan 027 B6, same module (scoped in `AddTcmsRepository()`; `MapConditionEndpoints()` in `TcmsApp`, `MapBulk` from `MapCaseEndpoints`):
   - `Conditions/` (namespace `Tcms.Repository.Conditions`): `ConditionService` (`FindLibraryAsync` null = 404, `CreateAsync`, `UpdateAsync`; outcomes one sealed `ConditionWrite`, the Java `Conflict` is `Stale`), pure `ConditionEdit.Validate(ConditionBody)` (`type` is a string, unknown = `type` field error) and `ConditionQuery` (`Needle` = escaped lower-cased `LIKE` pattern, `Types`), `ConditionEndpoints.Rendered` (the one mapping for both writers).
     **`Suites/ConditionLibrary` is the one library read class** (`LiveIdsInProjectAsync`, `LiveByIdsAsync`, `FindLibraryAsync`, `FindLiveInProjectAsync` tracked, `UsageOfAsync`): B7's import reads (`findLiveImportedInProject`, `createImported`, `retitleImported`) go there and into `ConditionService`. `Condition.Behaviour.cs`: `Create`, `CreateImported`, `ApplyEdit` (bumps `LockVersion`).
-  - `Bulk/` (namespace `Tcms.Repository.Bulk`): `BulkCommand` (private ctor, seven sealed subtypes; `ChangesAuthoredContent`/`Permission`/`AuditAction`/`AuditDetail` are abstract members: C# cannot make a `switch` over it exhaustive, so `BulkCommandTests` reflects over the nested types, plan D27), `BulkVerdict` (`Name` = the metric's `verdict`), pure `BulkOperations.Parse`/`Refusal`,
+  - `Bulk/` (namespace `Tcms.Repository.Bulk`): `BulkCommand` (private ctor, seven sealed subtypes; `ChangesAuthoredContent`/`AuditAction`/`AuditDetail` are abstract members: C# cannot make a `switch` over it exhaustive, so `BulkCommandTests` reflects over the nested types, plan D27), `BulkVerdict` (`Name` = the metric's `verdict`), pure `BulkOperations.Parse`,
     `BulkVerdicts.Evaluate` over `BulkContext` (a preview and a commit share it), `CaseBulkService` (parse BEFORE the gate, a preview opens no transaction, `HoldersBeforeAsync` before the first mutation, one audit row whose id is the response's `auditEventId`, a move/automation change writes a version through `CaseEdit.Of` after the mutation), `BulkOutcome`.
     Row mutators `TestCase.ApplyAutomationStatus/AssignOwner/MoveToSuite` bump `LockVersion`. Owner membership = `IProjectMemberDirectory.MembersOfAsync` (Identity implements it; `RepositoryServices` substitutes it).
   - Signals: span `repository.bulk.apply` (`RepositoryTelemetry.BulkApplySpan`; tags `action`, `dry_run`, `outcome`), counter `tcms.repository.bulk.items{action,verdict}` for committed runs only (D27). `BulkOperationBody` binds through `PatchBody(...).As<T>()` (a malformed body = 400 `body`). Ledger: `ConditionKind`/`ConditionRepository`/`ConditionUsage` are `dropped`.
@@ -603,11 +603,16 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   scaffolding a table means editing it. `scaffold.sh` under zsh: pass tables as separate words (`${=var}`), not one string.
 
 ## Two project roles (034; between B1 and B4)
-- **The seed is new, the check sites are old.** V16 seeds Manager/Member and 41 keys (`PermissionKeys.All`);
-  84 literals in eight modules still name retired keys until B2/B3. Such a check **throws**
-  `ArgumentException` (`PermissionCatalogueChecks`) and answers **500**, not 403.
+- **Check sites name the 11 keys (B2).** `Tcms.ArchitectureTests/RetiredPermissionKeysTests` fails on a retired key or
+  role name under `src/` (struck-through spans skipped; in `*.g.cs` and scaffolded files only code is read). A retired
+  key passed to the evaluator still **throws** and answers **500**.
+- **Only Automation Service reads a project without `project:contribute`.** A 403-behind-read test signs in as it
+  (the `Reader` persona of the case, plan and doc seeders). Nobody on a project is refused `case:create`,
+  `result:submit` or `issue:write`: that refusal is a person off the project (404).
+- One key removed distinctions: `LifecycleLadder` has no `Keys`/`PermissionFor`, `BulkCommand` no `Permission`,
+  `ReviewSubjectTypes.WritePermission` replaces the per-subject keys, `report:view`/`export` are one.
 - `Role.ManagerId` / `Role.MemberId` (`…012` / `…013`); harness `RoleIds.Manager` / `.Member`. `// 034: was Viewer`
-  marks tests B2/B3 must decide.
+  marks what B3 still decides (none left in the four B2 modules' tests).
 - `role_assignment` has two more unique indexes, `uq_role_assignment_project_user` / `_team` (one direct grant per
   grantee per project). `RoleGrantService.DuplicateGrantIndexes` does not list them yet (B4), and the scaffolded
   `RoleAssignmentConfiguration` does not declare them (no column changed).
@@ -619,7 +624,7 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   (count) and `Tcms.Tenancy.UnitTests` `TcmsMigratorTests` (V1…Vn).
 - `ContractRouteTableTests.AwaitingPlan034` names the five stubbed operations; B4 empties it. Until then two
   `Tcms.ContractTests` tests are red (a handler per operation; `ProjectBody` lacks `firstManagerId`).
-- `SeedDemoDataTests` (integration) is red until B2; a `~DemoSeed` filter matches only Server.UnitTests' seeding tests.
+- A `~DemoSeed` filter matches only Server.UnitTests' seeding tests; the integration class is `SeedDemoDataTests`.
 - Red on literals until B3/FE1: `PermissionEndpointFilterTests` (3, `suite:manage`), the two SPA-catalogue tests (FE1).
 
 ## Known unknowns
@@ -757,6 +762,7 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   `host.Time` a minute at a time and waiting on a real `PeriodicTimer`; `OutboxFlow.CoalesceAsync` records the event.
 
 ## Session log
+- 2026-12-20 · BUILD (034 B2) · check sites on the 11 keys, four modules' tests green; SPA-areas test red until FE1.
 - 2026-12-20 · BUILD (034 B1) · V16 two project roles, seed test, 5 stubbed; halfway stop until B3.
 - 2026-12-19 · GATE (033 G1) · whole set on the renamed tree; one known red (D47); fixed request URLs (invitation tokens, OAuth codes) in logs and spans (D59); 86.3% branches over 234 files.
 - 2026-12-19 · BUILD (033 C2) · contract enum, parameter-binding and error-body rules; `TcmsRefusals` split out of `TcmsApp`; 47 contract, 258 server unit, 134 architecture; D38–D41.

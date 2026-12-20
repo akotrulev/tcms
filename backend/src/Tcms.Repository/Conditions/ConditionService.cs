@@ -21,7 +21,7 @@ namespace Tcms.Repository.Conditions;
 /// <para>
 /// An edit propagates to every case and suite attaching the entry, because an attachment is a reference and not a copy. There is no fork
 /// on edit and no confirmation round-trip here: the impact warning is the client's, computed from the honest counts served below. The order
-/// of the checks is permission, then existence, then <c>If-Match</c>, then validation, so a viewer is refused before learning whether an id
+/// of the checks is permission, then existence, then <c>If-Match</c>, then validation, so a caller without the key is refused before learning whether an id
 /// exists and a stale precondition is reported before a body is judged against a version somebody has moved on from.
 /// </para>
 /// <para>No <c>Idempotency-Key</c> and no uniqueness check on the title: a duplicate is visible in the picker next to its twin the moment the create returns.</para>
@@ -35,8 +35,8 @@ internal sealed class ConditionService(
     TimeProvider time,
     IIdGenerator ids) : IConditionService
 {
-    /// <summary>Roles spec, Repository table: Test Engineer and above; not Viewer, not Automation Service.</summary>
-    private const string ManageLibrary = "library:manage";
+    /// <summary>A Member and above; not Automation Service.</summary>
+    private const string Contribute = "project:contribute";
 
     private const string AuditTarget = "condition";
 
@@ -77,7 +77,7 @@ internal sealed class ConditionService(
 
     public async Task<ConditionWrite> CreateAsync(Guid userId, Guid projectId, ConditionBody request, CancellationToken cancellationToken)
     {
-        switch (await scope.WriteGateAsync(userId, projectId, ManageLibrary, cancellationToken))
+        switch (await scope.WriteGateAsync(userId, projectId, Contribute, cancellationToken))
         {
             case ProjectScope.Gate.Unreachable:
                 return new ConditionWrite.NotFound();
@@ -109,7 +109,7 @@ internal sealed class ConditionService(
     public async Task<ConditionWrite> UpdateAsync(
         Guid userId, Guid projectId, Guid conditionId, long? expectedVersion, ConditionBody request, CancellationToken cancellationToken)
     {
-        switch (await scope.WriteGateAsync(userId, projectId, ManageLibrary, cancellationToken))
+        switch (await scope.WriteGateAsync(userId, projectId, Contribute, cancellationToken))
         {
             case ProjectScope.Gate.Unreachable:
                 return new ConditionWrite.NotFound();
@@ -160,7 +160,7 @@ internal sealed class ConditionService(
 
     /// <summary>
     /// A library entry the <c>.feature</c> import owns — the Java package-private <c>createImported</c>: gateless, because the import has already
-    /// asked <c>library:manage</c> once for the request, and it joins the import's transaction (<see cref="WriteTransaction"/>). Saved at once so
+    /// asked <c>project:contribute</c> once for the request, and it joins the import's transaction (<see cref="WriteTransaction"/>). Saved at once so
     /// the rows that attach it by id can see it.
     /// </summary>
     /// <exception cref="InvalidOperationException">The title and body failed <see cref="ConditionEdit"/>: the import's truncation rule and the validator have drifted apart, a defect and not a row to report.</exception>

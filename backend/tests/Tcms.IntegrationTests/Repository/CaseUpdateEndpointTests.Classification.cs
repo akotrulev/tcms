@@ -266,9 +266,9 @@ public sealed partial class CaseUpdateEndpointTests
     }
 
     [Test]
-    public async Task Classification_Should_Answer403AndStoreNothing_When_AViewerClassifies()
+    public async Task Classification_Should_Answer403AndStoreNothing_When_AReaderClassifies()
     {
-        var response = await ClassifyAsync(viewer, world.Cards);
+        var response = await ClassifyAsync(reader, world.Cards);
 
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), "it is a write, gated by case:edit: " + response.Content);
         Assert.That(await CaseWrites.ClassificationOfAsync(world.Acme, Full, Cancellation), Is.Empty);

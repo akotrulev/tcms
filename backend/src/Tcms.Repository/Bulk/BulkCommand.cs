@@ -34,13 +34,6 @@ internal abstract record BulkCommand
     /// </summary>
     public abstract bool ChangesAuthoredContent { get; }
 
-    /// <summary>
-    /// The permission this command needs before a transaction opens — the floor, not the whole rule. Everything but a status change is editing,
-    /// and editing is producing. A status change is priced per row by <c>LifecycleLadder.PermissionFor</c>, because the edge a row travels needs the
-    /// stored status; this is the key every row needs at minimum: <c>case:approve</c> only when the target is <c>APPROVED</c>.
-    /// </summary>
-    public abstract string Permission { get; }
-
     /// <summary>The audit verb. Approving has its own so "who signed off" is one query.</summary>
     public abstract string AuditAction { get; }
 
@@ -60,8 +53,6 @@ internal abstract record BulkCommand
     {
         public override bool ChangesAuthoredContent => false;
 
-        public override string Permission => Target == LifecycleStatus.APPROVED ? BulkOperations.ApproveCase : BulkOperations.EditCase;
-
         public override string AuditAction => Target == LifecycleStatus.APPROVED ? "case.bulk.approved" : "case.bulk.status_changed";
 
         protected override void NameArgument(JsonObject detail) => detail["lifecycleStatus"] = Target.ToString();
@@ -71,8 +62,6 @@ internal abstract record BulkCommand
     public sealed record SetAutomationStatus(AutomationStatus Target, string? NotAutomatableReason) : BulkCommand
     {
         public override bool ChangesAuthoredContent => true;
-
-        public override string Permission => BulkOperations.EditCase;
 
         public override string AuditAction => "case.bulk.automation_status_changed";
 
@@ -84,8 +73,6 @@ internal abstract record BulkCommand
     {
         public override bool ChangesAuthoredContent => false;
 
-        public override string Permission => BulkOperations.EditCase;
-
         public override string AuditAction => "case.bulk.owner_changed";
 
         protected override void NameArgument(JsonObject detail) => detail["ownerId"] = OwnerId?.ToString("D");
@@ -94,8 +81,6 @@ internal abstract record BulkCommand
     public sealed record MoveToSuite(Guid SuiteId) : BulkCommand
     {
         public override bool ChangesAuthoredContent => true;
-
-        public override string Permission => BulkOperations.EditCase;
 
         public override string AuditAction => "case.bulk.moved";
 
@@ -107,8 +92,6 @@ internal abstract record BulkCommand
     {
         public override bool ChangesAuthoredContent => false;
 
-        public override string Permission => BulkOperations.EditCase;
-
         public override string AuditAction => "case.bulk.tagged";
 
         protected override void NameArgument(JsonObject detail) => detail["tagCount"] = Tags.Count;
@@ -118,8 +101,6 @@ internal abstract record BulkCommand
     public sealed record AttachCondition(Guid ConditionId, string Kind) : BulkCommand
     {
         public override bool ChangesAuthoredContent => false;
-
-        public override string Permission => BulkOperations.EditCase;
 
         public override string AuditAction => "case.bulk.condition_attached";
 
@@ -133,8 +114,6 @@ internal abstract record BulkCommand
     public sealed record DetachCondition(Guid ConditionId) : BulkCommand
     {
         public override bool ChangesAuthoredContent => false;
-
-        public override string Permission => BulkOperations.EditCase;
 
         public override string AuditAction => "case.bulk.condition_detached";
 

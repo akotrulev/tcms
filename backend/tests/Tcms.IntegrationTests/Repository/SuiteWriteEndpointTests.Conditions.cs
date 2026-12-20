@@ -152,9 +152,9 @@ public sealed partial class SuiteWriteEndpointTests
     }
 
     [Test]
-    public async Task Conditions_Should_RefuseAViewer_When_ConditionsAreAttached()
+    public async Task Conditions_Should_RefuseAReader_When_ConditionsAreAttached()
     {
-        var refused = await viewerSuites.CreateRawAsync(banking, SuiteInputs.Named("Nope", [login], []), null, Cancellation);
+        var refused = await readerSuites.CreateRawAsync(banking, SuiteInputs.Named("Nope", [login], []), null, Cancellation);
 
         Assert.That(refused.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), "the gate is suite:manage, not a new key");
     }

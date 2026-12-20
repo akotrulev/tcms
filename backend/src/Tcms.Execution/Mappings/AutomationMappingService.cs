@@ -11,8 +11,8 @@ using AuditEventEntity = Tcms.Tenancy.Persistence.AuditEvent;
 namespace Tcms.Execution.Mappings;
 
 /// <summary>
-/// The names a person has bound to cases — the Java <c>AutomationMappingService</c>. Listing needs <c>case:read</c>; a write
-/// needs <c>case:edit</c>, which a CI token does not hold: one that did could bind a failing test to a throwaway case.
+/// The names a person has bound to cases — the Java <c>AutomationMappingService</c>. Listing needs <c>project:read</c>; a write
+/// needs <c>project:contribute</c>, which a CI token does not hold: one that did could bind a failing test to a throwaway case.
 /// </summary>
 internal sealed class AutomationMappingService(
     TcmsDbContext db,
@@ -23,8 +23,8 @@ internal sealed class AutomationMappingService(
     TimeProvider time,
     IIdGenerator ids)
 {
-    private const string ReadCase = "case:read";
-    private const string EditCase = "case:edit";
+    private const string Read = "project:read";
+    private const string Contribute = "project:contribute";
     private const string AuditTarget = "automation_key_mapping";
     private const string NameConstraint = "uq_automation_mapping";
 
@@ -32,7 +32,7 @@ internal sealed class AutomationMappingService(
 
     public async Task<AutomationMappingWrite> ListAsync(Guid userId, Guid projectId, CancellationToken cancellationToken)
     {
-        if (await RefusalAsync(userId, projectId, ReadCase, cancellationToken) is { } refusal)
+        if (await RefusalAsync(userId, projectId, Read, cancellationToken) is { } refusal)
         {
             return refusal;
         }
@@ -47,7 +47,7 @@ internal sealed class AutomationMappingService(
     public async Task<AutomationMappingWrite> ConfirmAsync(
         Guid userId, Guid projectId, AutomationMappingBody body, CancellationToken cancellationToken)
     {
-        if (await RefusalAsync(userId, projectId, EditCase, cancellationToken) is { } refusal)
+        if (await RefusalAsync(userId, projectId, Contribute, cancellationToken) is { } refusal)
         {
             return refusal;
         }
@@ -76,7 +76,7 @@ internal sealed class AutomationMappingService(
     public async Task<AutomationMappingWrite> DeleteAsync(
         Guid userId, Guid projectId, Guid mappingId, CancellationToken cancellationToken)
     {
-        if (await RefusalAsync(userId, projectId, EditCase, cancellationToken) is { } refusal)
+        if (await RefusalAsync(userId, projectId, Contribute, cancellationToken) is { } refusal)
         {
             return refusal;
         }

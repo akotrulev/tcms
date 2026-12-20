@@ -17,9 +17,9 @@ namespace Tcms.Repository.Cases;
 /// </summary>
 /// <remarks>
 /// <para>
-/// The permission is <c>case:edit</c>, not <c>OWN</c>-qualified: editing is producing, and a Test Engineer who spots a wrong expected
+/// The permission is <c>project:contribute</c>, not <c>OWN</c>-qualified: editing is producing, and a Member who spots a wrong expected
 /// result in a colleague's case must be able to fix it. The gate is the write gate, not the read one, because every role holds
-/// <c>project:read</c> and a write gated like a read is a write a Viewer may perform.
+/// <c>project:read</c>, a CI credential's included, and a write gated like a read is a write that credential may perform.
 /// </para>
 /// <para>
 /// Two concurrency checks catch two races. <c>If-Match</c> against the stored <c>lockVersion</c> catches the stale editor, which the
@@ -50,7 +50,7 @@ internal sealed class CaseUpdateService(
     TimeProvider time,
     IIdGenerator ids)
 {
-    private const string EditCase = "case:edit";
+    private const string Contribute = "project:contribute";
     private const string AuditAction = "case.updated";
 
     /// <summary>§6g's RE_REVIEW demotion: a verb of its own, because an approval that ended is the fact somebody comes looking for.</summary>
@@ -72,7 +72,7 @@ internal sealed class CaseUpdateService(
         long? expectedLockVersion,
         CancellationToken cancellationToken) =>
         CaseWriteTrace.RunAsync("update", CompanyId, userId, projectId, async () =>
-            await scope.WriteGateAsync(userId, projectId, EditCase, cancellationToken) switch
+            await scope.WriteGateAsync(userId, projectId, Contribute, cancellationToken) switch
             {
                 ProjectScope.Gate.Allowed => await ApplyAsync(userId, projectId, caseId, sent, body, expectedLockVersion, cancellationToken),
                 ProjectScope.Gate.Denied => new CaseWrite.Forbidden(),

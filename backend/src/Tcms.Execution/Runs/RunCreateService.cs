@@ -16,7 +16,7 @@ using TestRunRow = Tcms.Execution.Persistence.TestRun;
 namespace Tcms.Execution.Runs;
 
 /// <summary>
-/// Creating a run and materializing its executions — the Java <c>RunCreateService</c>, gate <c>run:create</c>. Each case's
+/// Creating a run and materializing its executions — the Java <c>RunCreateService</c>, gate <c>result:submit</c>. Each case's
 /// current version is resolved once, here, and pinned on its execution. The key, the run, every execution and the audit rows
 /// commit together: a checklist quietly shorter than the one asked for cannot be told from a smaller scope.
 /// </summary>
@@ -35,9 +35,9 @@ internal sealed class RunCreateService(
     IIdGenerator ids) : IRunCreateService
 {
     /// <summary>The key every door asks for, the schedules' writes included.</summary>
-    internal const string CreateRun = "run:create";
+    internal const string CreateRun = "result:submit";
 
-    private const string ApproveCase = "case:approve";
+    private const string Contribute = "project:contribute";
     private const string IdempotencyIndex = "test_run_created_idempotency_key_idx";
     private const int RefusalKeysQuoted = 5;
 
@@ -220,7 +220,7 @@ internal sealed class RunCreateService(
     }
 
     /// <summary>
-    /// The project's approval gate over the resolved set, so that no scope arm bypasses it. <c>case:approve</c> overrides, and
+    /// The project's approval gate over the resolved set, so that no scope arm bypasses it. <c>project:contribute</c> overrides, and
     /// is asked only of a caller who is about to be refused.
     /// </summary>
     private async Task<ApprovalGating.Verdict> GateAsync(
@@ -240,7 +240,7 @@ internal sealed class RunCreateService(
         }
 
         return ApprovalGating.Verdict.Fired(
-            overrideRequested == true && await scope.HoldsAsync(userId, projectId, ApproveCase, cancellationToken),
+            overrideRequested == true && await scope.HoldsAsync(userId, projectId, Contribute, cancellationToken),
             GateRefusal(unapproved, caseIds.Count));
     }
 

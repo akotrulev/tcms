@@ -54,19 +54,6 @@ public static partial class ExecutionEndpointTests
         }
 
         [Test]
-        public async Task Should_Answer403AndStoreNothing_When_AViewerAttaches()
-        {
-            var sheet = await Sheets.SheetAsync(World, Cases, Cancellation);
-
-            var refused = await Api.Runs(Viewer).AttachEvidenceRawAsync(
-                People.Banking, sheet.Run, sheet.ExecB, EvidenceUpload.Image("shot.png"), Cancellation);
-
-            Assert.That(refused.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), refused.Content);
-            var execution = await Api.Runs(Lead).ExecutionAsync(People.Banking, sheet.Run, sheet.ExecB, HttpStatusCode.OK, Cancellation);
-            Assert.That(execution.Evidence, Is.Empty);
-        }
-
-        [Test]
         public async Task Should_Answer404_When_AMemberWithNoGrantAttaches()
         {
             var sheet = await Sheets.SheetAsync(World, Cases, Cancellation);
@@ -152,13 +139,13 @@ public static partial class ExecutionEndpointTests
         }
 
         [Test]
-        public async Task Should_AnswerThePlainRefusal_When_AViewerDeletes()
+        public async Task Should_AnswerThePlainRefusal_When_AReaderDeletes()
         {
             var sheet = await Sheets.SheetAsync(World, Cases, Cancellation);
             var attached = await Api.Runs(Engineer)
                 .AttachEvidenceAsync(People.Banking, sheet.Run, sheet.ExecA, EvidenceUpload.Image("mine.png"), Cancellation);
 
-            var refused = await Api.Runs(Viewer)
+            var refused = await Api.Runs(Reader)
                 .DeleteEvidenceRawAsync(People.Banking, sheet.Run, sheet.ExecA, attached.Id, Cancellation);
 
             Assert.That(refused.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), refused.Content);

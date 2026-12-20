@@ -7,7 +7,7 @@ namespace Tcms.Tracker.Releases;
 
 /// <summary>
 /// <c>/releases/{releaseId}/readiness</c> and <c>/projects/{projectId}/roadmap</c> — the Java <c>ReadinessController</c>. Both are
-/// <c>release:read</c>, and a refusal is a 403: the caller can see the project.
+/// <c>project:contribute</c>, and a refusal is a 403: the caller can see the project.
 /// </summary>
 public static class ReadinessEndpoints
 {
