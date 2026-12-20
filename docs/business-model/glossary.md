@@ -159,3 +159,20 @@ question was asked. Not built yet; spec `docs/specs/2026-12-20-cards-follow-pull
 - **Merged, waiting** — an issue whose delivering pull request merged while the product could not put it
   in a release; it carries the reason: needs a stack, needs a second person, or move not allowed. Avoid:
   stuck, blocked (**Blocked** is the mark a person sets).
+
+## Settled 2026-12-20 — plan 024 F6 interview (connect AI)
+
+Settled in the `/product:plan-feature` session for F6 on 2026-12-20, run in the queue: no direction
+question was asked. Not built yet; spec `docs/specs/2026-12-20-connect-ai-design.md`.
+
+- **In-app assistant** — the assistant in the product's own screens. It runs on the person's own key and
+  acts as them with at most a Member's reach. Avoid: chatbot, copilot, and plain "assistant" where the
+  outside app could be meant.
+- **AI job** — one piece of stored AI work, with who triggered it, who paid and how it ended. Avoid:
+  task (a work item), run (a test run).
+- **Waiting** — an AI job that no key can run right now, with its reason: needs a person, no server
+  agent, server agent off, key refused, or budget spent. Avoid: blocked.
+- **Unattended** — AI work nobody asked for at the keyboard, which the server agent may run. Work a
+  person triggered is not, and runs on their key.
+- **Gateway** — the service beside the API that connects the model and outside assistants to the
+  product's tools. Avoid: proxy, AI server.
