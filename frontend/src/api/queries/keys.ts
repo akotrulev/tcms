@@ -22,6 +22,8 @@ import type {
 export const keys = {
   me: ['me'] as const,
   permissions: (p: string) => ['me', 'permissions', p] as const,
+  /** Every answer about what the caller holds — a grant changed or revoked may be their own. */
+  permissionsRoot: ['me', 'permissions'] as const,
   /** Instance configuration, identical for every caller — cached forever per session. */
   socialProviders: ['auth', 'social-providers'] as const,
   mySocialIdentities: ['me', 'social-identities'] as const,
@@ -45,6 +47,11 @@ export const keys = {
    */
   projectRepositories: (p: string) => ['projects', p, 'repositories'] as const,
   projectMembers: (p: string) => ['projects', p, 'members'] as const,
+  /**
+   * The project's CI credentials (034). Not under {@link apiTokens}: the same rows on the wire,
+   * behind `project:members` on this project rather than company `token:issue`.
+   */
+  ciCredentials: (p: string) => ['projects', p, 'ci-credentials'] as const,
   /**
    * The project's environments — the vocabulary a run form picks from.
    *
@@ -401,9 +408,9 @@ export const keys = {
    *
    * `GET /role-assignments` still declares a `projectId` filter and the handler still binds it; the
    * SPA no longer asks. The filter returns only the grants *naming* that project, and there is no
-   * filter for the ones naming none — so it cannot assemble `ProjectAccessPage`, which needs both
-   * populations to compute §A1.1's override across them. Every consumer therefore reads the whole
-   * list and partitions it, which also means every consumer shares this cache entry.
+   * filter for the ones naming none — so it cannot assemble a project's People screen, which needs
+   * both populations to compute §A1.1's override across them. Every consumer therefore reads the
+   * whole list and partitions it, which also means every consumer shares this cache entry.
    */
   roleAssignments: ['role-assignments'] as const,
   /**

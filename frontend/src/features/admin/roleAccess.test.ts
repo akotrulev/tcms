@@ -1,6 +1,17 @@
 import { describe, expect, it } from 'vitest'
 import type { Role, RoleAssignment, Team } from '../../api/types'
-import { isInherited, isOverriddenHere, namesProject, overriddenUserIds } from './roleAccess'
+import {
+  hasNoManager,
+  isInherited,
+  isManagerRole,
+  isOverriddenHere,
+  managerRoleOf,
+  memberRoleOf,
+  namesProject,
+  overriddenUserIds,
+  projectPeople,
+  subjectName,
+} from './roleAccess'
 
 /**
  * The client's second implementation of roles spec §A1.1, and the reason it is tested at this
@@ -149,5 +160,63 @@ describe('roleAccess', () => {
     expect(
       isOverriddenHere(inherited, overriddenUserIds(withOther, [squad], PROJECT), withOther, PROJECT),
     ).toBe(false)
+  })
+})
+
+describe('a project’s people (034)', () => {
+  const RUNS: Role = { ...MANAGER, permissions: ['project:read', 'project:members'] }
+  const JOINS: Role = { ...MEMBER, permissions: ['project:read'] }
+  const ADMIN: Role = { ...COMPANY_ADMIN, permissions: ['project:read', 'project:members'] }
+  const FINANCE = role('COMPANY', 'Finance')
+
+  it('tells a Manager by what the role holds', () => {
+    expect(isManagerRole(RUNS)).toBe(true)
+    expect(isManagerRole(JOINS)).toBe(false)
+    expect(isManagerRole(ADMIN)).toBe(false)
+    expect(managerRoleOf([ADMIN, JOINS, RUNS])).toBe(RUNS)
+    expect(memberRoleOf([ADMIN, RUNS, JOINS])).toBe(JOINS)
+    expect(memberRoleOf([{ ...JOINS, assignable: false }])).toBeUndefined()
+  })
+
+  it('orders by origin, then by name, then by id, and drops grants that reach no project', () => {
+    const rows = projectPeople(
+      [
+        grant('g6', ADMIN, { user: 'amy' }, null),
+        grant('g5', JOINS, { user: 'bea' }, null),
+        grant('g4', JOINS, { team: { id: 't-1', name: 'Squad' } }, PROJECT),
+        grant('g3', JOINS, { user: 'zed' }, PROJECT),
+        grant('g2', JOINS, { user: 'kim' }, PROJECT),
+        grant('g1', RUNS, { user: 'kim' }, PROJECT),
+        grant('g7', FINANCE, { user: 'fin' }, null),
+        grant('g8', RUNS, { user: 'other' }, OTHER),
+      ],
+      [squad],
+      PROJECT,
+    )
+
+    expect(rows.map((row) => [row.grant.id, row.origin])).toEqual([
+      ['g1', 'direct'],
+      ['g2', 'direct'],
+      ['g3', 'direct'],
+      ['g4', 'team'],
+      ['g5', 'company'],
+      ['g6', 'companyAdmin'],
+    ])
+  })
+
+  it('counts only a person’s Manager grant on this project', () => {
+    const byTeam = grant('a', RUNS, { team: { id: 't-1', name: 'Squad' } }, PROJECT)
+    const elsewhere = grant('b', RUNS, { user: 'ann' }, OTHER)
+    const companyAdmin = grant('c', ADMIN, { user: 'amy' }, null)
+    const member = grant('d', JOINS, { user: 'bea' }, PROJECT)
+
+    expect(hasNoManager([byTeam, elsewhere, companyAdmin, member], PROJECT)).toBe(true)
+    expect(hasNoManager([grant('e', RUNS, { user: 'ann' }, PROJECT)], PROJECT)).toBe(false)
+  })
+
+  it('names a row by its person or its team', () => {
+    expect(subjectName(grant('a', JOINS, { user: 'ann' }, PROJECT))).toBe('ann')
+    expect(subjectName(grant('b', JOINS, { team: { id: 't-1', name: 'Squad' } }, PROJECT))).toBe('Squad')
+    expect(subjectName(grant('c', JOINS, {}, PROJECT))).toBe('')
   })
 })

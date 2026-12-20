@@ -242,6 +242,12 @@ export {
 } from './reporting';
 export {
   useApiTokens,
+  useChangeGrant,
+  useCreateCiCredential,
+  useInviteToProject,
+  useProjectCiCredentials,
+  useProjectPeople,
+  useRevokeCiCredential,
   useEmailDomains,
   useGrantRole,
   useCreateTeam,

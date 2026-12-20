@@ -68,6 +68,7 @@ import type {
   ImportRunStatus,
   TimeSubjectType,
   TimesheetState,
+  Role,
 } from '../api/types';
 
 /**
@@ -87,6 +88,23 @@ import type {
 export function labelForKey(catalogue: Record<string, string>, key: string): string {
   return catalogue[key] ?? key;
 }
+
+/**
+ * The eight role names as a person reads them. The two credential kinds are not spelled as the
+ * wire spells them: a token is an assistant's or a pipeline's, and no person is either.
+ *
+ * The order is the one the role reference lists them in.
+ */
+export const roleLabels = {
+  Manager: 'Manager',
+  Member: 'Member',
+  'Company Admin': 'Company Admin',
+  'Account Manager': 'Account Manager',
+  Finance: 'Finance',
+  'Instance Admin': 'Instance Admin',
+  Agent: 'Assistant',
+  'Automation Service': 'CI credential',
+} as const satisfies Record<Role['name'], string>;
 
 /**
  * The three social sign-in authorities, spelled the way each brand spells itself. Used by the

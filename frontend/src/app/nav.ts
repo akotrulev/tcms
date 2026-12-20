@@ -404,8 +404,8 @@ export const NAV: NavZone[] = [
  * rail applied to the same entries — *can the page be read?* — so a section a caller cannot open
  * is absent from both, and the nine recorded hide-don't-disable exceptions are unchanged.
  *
- * **No route moves.** `Imports`, `Access & roles` and `Project audit` are not under `/settings/`
- * and are not moved there: three of the eleven predate the prefix, links to them exist, and the
+ * **No route moves.** `Imports` and `Project audit` are not under `/settings/`
+ * and are not moved there: they predate the prefix, links to them exist, and the
  * grouping this list expresses is a navigation fact rather than a URL one.
  *
  * Every gate here is PROJECT scope — see {@link NavGate} for why that is stated rather than
@@ -468,12 +468,21 @@ export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
     },
   },
   /*
-    Ungated, and it is the counter-example the gated three are measured against: 005 Q2 relaxed
-    `GET /projects/{id}/members` to `project:read`, so the page renders read-only for a caller
-    without the write key. **The test is whether the page can be read, not whether it can be
-    written.** `/access`, not `/settings/access`.
+    Ungated, and it is the counter-example the gated ones are measured against: anybody on a
+    project reads its people (034), and the screen offers its controls to who may use them.
+    **The test is whether the page can be read, not whether it can be written.**
   */
-  { label: 'Access & roles', to: (p) => `/projects/${p}/access`, icon: Users },
+  { label: 'People', to: (p) => `/projects/${p}/settings/people`, icon: Users },
+  {
+    label: 'CI credentials',
+    to: (p) => `/projects/${p}/settings/ci-credentials`,
+    icon: Key,
+    gate: {
+      key: 'project:members',
+      scope: 'project',
+      why: 'the list is refused, so the page would be entirely refusal',
+    },
+  },
   /*
     ~~`Audit trail`~~ → **`Project audit`** (§8.1). Gated on `project:audit` and HIDDEN without it
     — the pair to `Company audit` in {@link NAV}, and the same deliberate exception to

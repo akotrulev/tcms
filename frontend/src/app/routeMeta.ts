@@ -302,8 +302,8 @@ export const ROUTE_META: Record<string, CrumbsOf> = {
   '/projects/:projectId/staffing': inProject('Team'),
 
   /*
-    Settings — the eleven rail rows that became one landing plus a subnav (§5). All eleven file
-    under `Settings` in the trail even though three of them are not under `/settings/` in the URL,
+    Settings — the eleven rail rows that became one landing plus a subnav (§5). All of them file
+    under `Settings` in the trail even though two of them are not under `/settings/` in the URL,
     which is the point of §5's "no route moves": the grouping is a navigation fact, and the trail
     is where a navigation fact belongs.
   */
@@ -319,7 +319,10 @@ export const ROUTE_META: Record<string, CrumbsOf> = {
   '/projects/:projectId/imports': settingsSection('Imports'),
   '/projects/:projectId/imports/new': settingsSection('Imports', { label: 'Start an import' }),
   '/projects/:projectId/imports/:importRunId': settingsSection('Imports', { label: 'Import' }),
-  '/projects/:projectId/access': settingsSection('Access & roles'),
+  '/projects/:projectId/settings/people': settingsSection('People'),
+  '/projects/:projectId/settings/ci-credentials': settingsSection('CI credentials'),
+  // Redirects to People; named for the instant before it does.
+  '/projects/:projectId/access': settingsSection('People'),
   '/projects/:projectId/audit': settingsSection('Project audit'),
 };
 

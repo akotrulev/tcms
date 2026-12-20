@@ -6,11 +6,12 @@ invite people by email, keep at least one Manager on every project, and issue th
 credentials. An assistant does Member work only, and a CI credential may also create, edit and comment
 on issues. Spec: `docs/specs/2026-12-12-two-project-roles-design.md` (system plan 024, F1).
 
-**Status:** C1, S1, B1, B2, B3, B4, T1 and FE1 are built (2026-12-20): the contract and its three generated
+**Status:** C1, S1, B1, B2, B3, B4, T1, FE1 and FE2 are built (2026-12-20): the contract and its three generated
 copies, the roles spec and its matrix copies, V16, every backend check site, the grant rules, the last Manager,
-project invitations, the first Manager, project CI credentials, the client, CLI and MCP server, and every gate
-in the web app. The test plan (TD1) and the 74-case suite (TD2) are written, and Q1's acceptance tests are
-green bar one (D20). Next: FE2. Waiting for the owner: the test plan's §12 defaults (D17, D18), two criteria
+project invitations, the first Manager, project CI credentials, the client, CLI and MCP server, every gate
+in the web app, and the screens: People, Add people, Invite by email, CI credentials, the first-Manager picker,
+the company-wide grant dialog and the role reference. The test plan (TD1) and the 74-case suite (TD2) are written, and Q1's acceptance tests are
+green bar one (D20). Next: G1. Waiting for the owner: the test plan's §12 defaults (D17, D18), two criteria
 the code does not meet as written — AC12's quarantine clause (D20) and AC16 under default settings (D21) —
 `ExportTablesTests` (D27), two readings B4 took (D29, D32) and whether the assistant may approve over REST (D37).
 Built but unverified: B4's spans and counters have not been seen on a collector (G1); neither the CLI, the MCP
@@ -410,6 +411,20 @@ file and FE1's stack is `fe`, so it is left for G1, which fixes it.
 "may write and not publish" and the like are one key now. One reading: keep them on permission sets no role
 has. The one taken: each became an allowed case and a refused-reader case, or was removed where its
 neighbour already said both, as D23 and D24 did in the backend.
+
+**D41 (2026-12-20, FE2) — A Member sees no People controls at all.** The app's habit is to disable a
+refused control and say why. One reading: Add people, Invite by email and the row menu stay, disabled. The one
+taken: they are absent, as the spec's "A Member no longer sees the Manager-only controls" and TP-047 say. The
+CI credentials page, reached only by address, states the missing permission and reads no list.
+
+**D42 (2026-12-20, FE2) — People reads the grants once, unfiltered.** B4's note has S1 make two reads,
+`?projectId=` and the list without it. One reading: both. The one taken: the second already holds every row of
+the first, so one read narrowed in the client (`useProjectPeople`) gives the override one snapshot.
+
+**D43 (2026-12-20, FE2) — The role reference is on Teams & roles only, and Add people rarely meets
+`already-on-project`.** The old Access & roles page showed the project roles; S1 lists no reference, so People
+has none. S2's picker leaves out who the project has already granted, so TP-001's exception reaches the dialog
+only when somebody else added them meanwhile; the server's sentence is shown then.
 
 ## Answered questions (2026-12-12)
 
@@ -1033,6 +1048,34 @@ then the Vitest floor over every file it created or changed.
 - Settings rail: People for everyone on the project; CI credentials gated on `project:members`.
 - **Not in FE2:** a browser e2e suite (D6).
 
+- **As built (2026-12-20):** The screens of two project roles (D41–D43).
+  - New in `features/settings/`: `PeopleSettingsPage` + `PeopleTable`, `AddPeopleDialog`, `InvitePersonDialog`,
+    `CiCredentialsSettingsPage` (with its revoke confirm), `CreateCiCredentialDialog`, `AccessRedirect`,
+    `useReturnFocus`. `features/admin/ProjectAccessPage.tsx` is deleted. The partition is
+    `roleAccess.ts::projectPeople` / `hasNoManager`; a Manager is told by `project:members`, never by name.
+  - Hooks in `api/queries/admin.ts`: the six named, keys `keys.ciCredentials(p)` and `keys.permissionsRoot`
+    (a grant write now re-reads the caller's own permissions). `ApiError.problemType` carries the problem's
+    `type`, which `describeError.ts` reads for the two refusals; role labels are `lib/labels.ts::roleLabels`
+    (`Agent` reads Assistant, `Automation Service` reads CI credential).
+  - The spec's test ids as named. Added: `People.Header`, `People.List.*`, `People.Table.Row` (`.Role`,
+    `.From`, `.Replaced`, `.Status`, `.Error`), `People.OnlyAdmins`, `People.RowMenu.MakeManager` /
+    `.MakeMember` / `.Remove`, `People.Remove` (`.Confirm`, `.Cancel`), `CiCredentials.List.*`,
+    `.Refused`, `.Table.Row` (`.Revoke`, `.Revoked`, `.Expired`), `CiCredentials.Revoke` (`.Confirm`,
+    `.Cancel`, `.Error`), `AddPeople` / `InvitePerson` / `CiCredential` `.Cancel` and `.Error`,
+    `CiCredential.Expires` and `.Submit`, `Settings.Fact.People` and `.CIcredentials`. Gone:
+    `Admin.Grant.Scope`, `Project.Access.*`.
+  - Gated per row: People rows, and the company screen's Revoke (already so; `RoleAssignmentTable` had no
+    test and now has one).
+  - TP-001–TP-005, TP-047–TP-052 and TP-057 are covered; the titles cite the ids.
+  - Gate: `npm run build` green, `npm run lint` no finding, `vitest run src/features/settings
+    src/features/admin src/features/projects src/app` 479/479, `src/test/retiredKeys` 10/10, the whole
+    suite 3271/3271 (235 files), `citedFiles` + `tierClaims` 10/10.
+  - Coverage: 92% of branches on changed lines; every changed file is at 80% or more, after a test was
+    added for `useReturnFocus`, its one short file.
+  - Unverified: no screen was run against a live backend, and no journey against a real server. Layout was
+    looked at in a browser (light theme, 1360 and 390 px) against a throwaway stub API, not committed.
+    Dark theme was not looked at. `ProjectInvitation` says nothing about mail, so S3 cannot either.
+
 ### G1 — the whole set, once, under the lock
 
 **Stack:** `fe` · **Agent:** `fe-react`
@@ -1151,82 +1194,9 @@ G1's walk, which re-seeds the lab only.
 | G1 | `fe` | `fe-react` | FE2, T1, B4, TD2 | — | ~150k |
 | DOC1 | `docs` | `documenter` | G1 | — | ~120k |
 
-Landed: C1, S1, B1, TD1, TD2, Q1, B2, B3, B4, T1, FE1 (2026-12-20). Every other prompt is live.
+Landed: C1, S1, B1, TD1, TD2, Q1, B2, B3, B4, T1, FE1, FE2 (2026-12-20). Every other prompt is live.
 
 ---
-
-### FE2 — People, CI credentials, first Manager, company grants, role reference (fe-react, fe)
-
-````
-Depends on: FE1
-Agent: fe-react · Stack: fe
-
-You are `fe-react`. Task FE2 of docs/plans/034-two-project-roles.md: the screens of two project roles.
-
-Deliverable: S1 People at /projects/:projectId/settings/people (with /projects/:projectId/access
-redirecting there), S2 Add people, S3 Invite by email, S4 CI credentials, S5 Create CI credential, the
-first-Manager picker on the create dialog, the trimmed company grant dialog and the six-role reference
-exist and pass RTL tests citing AC4–AC10, AC13 and AC17, including J1–J5 as journey tests.
-
-Read, in this order:
-1. CLAUDE.md ("Frontend", "Test-harness rules").
-2. The plan: §3, §4, D6, task FE2, and "Close-out — every task".
-3. docs/specs/2026-12-12-two-project-roles-design.md: `## Experience` (all subsections).
-4. frontend/src/features/admin/ProjectAccessPage.tsx, roleAccess.ts, GrantRoleDialog.tsx,
-   IssueTokenDialog.tsx, RoleReference.tsx; frontend/src/features/projects/ProjectCreateDialog.tsx;
-   the admin file in src/api/queries/ and keys.ts.
-
-C1 already added the types (src/api/types.ts: ProjectInvitation, ProjectInvitationInput,
-RoleAssignmentChange, CiCredential, CiCredentialInput, IssuedCiCredential) and their factories
-(src/test/fixtures.ts: aProjectInvitation, aCiCredential, anIssuedCiCredential and the input ones).
-The project-create body is ProjectInput (firstManagerId).
-
-Do:
-- Hooks: useProjectPeople, useChangeGrant (PATCH), useInviteToProject, useProjectCiCredentials,
-  useCreateCiCredential, useRevokeCiCredential — keys in keys.ts, timeout budget on each.
-- S1 on roleAccess.ts's partition: direct, team, from the company (Member on every project), Company
-  Admins; Make Manager / Make Member / Remove (none on company rows); no-Manager banner; 409
-  last-manager inline on the row via describeError.ts.
-- Copy for last-manager and already-on-project in lib/describeError.ts; role labels in lib/labels.ts.
-- S4/S5 reuse IssueTokenDialog's secret-shown-once pattern.
-- Create dialog: first-Manager picker prefilled with the caller.
-- Company grant dialog: Member (on every project) and company roles only; no Manager company-wide.
-- Role reference: six roles + Assistant + CI credential, derived from the catalogue.
-- Settings rail: People for everyone; CI credentials on project:members.
-- Test ids exactly as the spec's `### Screens` name them.
-- From FE1: sign tests in with `MEMBER_KEYS` / `MANAGER_KEYS` from src/test/permissions.ts. Role names are
-  `ROLE_NAMES` in src/lib/permissions.ts; `askableHoldersOf` leaves out Agent, Automation Service and Instance
-  Admin (D38). A pending control is disabled and has a reason too, so a refusal test needs a caller shown to
-  lack the key and an assertion that waits. src/test/retiredKeys.test.ts fails on a retired key or role in any
-  string, JSX text or identifier: run `npx vitest run src/test/retiredKeys` with your gate. The settings rail
-  already gates Imports, Notifications and Issue tracker.
-- From B4: `GET /role-assignments?projectId=` returns that project's grants only; the company-wide rows S1
-  shows come from the list without `projectId`. A removed member's grants are not listed. The server's own
-  sentences are `<Name> is this project's only Manager. Make someone else Manager first.` (type
-  `last-manager`), `Already on this project as <role>.` (type `already-on-project`) and `Choose a member of
-  this company.` on `firstManagerId`.
-- Your rows in docs/test-plans/034-two-project-roles.md: TP-001–TP-005 (J1–J5), TP-047–TP-052,
-  TP-057. Cite the id beside the AC.
-- S2's picker is GET /users plus GET /teams: the grantees lookup the spec names returns at most three
-  display names and no id (test plan §12 OQ9). It offers somebody who is on the project only through a
-  company-wide grant, or a Manager has no way to make them Manager (AC9).
-- GET /role-assignments now returns rows the caller may not revoke (plan D17): gate the actions per row,
-  on the company screen too.
-
-Traps:
-- Every fetch double is checked against openapi.yaml; anchor path-keyed mock arms
-  (/^\/projects\/[^/]+\/ci-credentials$/) so a sub-resource isn't caught by a prefix.
-- No sx, no CSS-in-JS, no second stylesheet; components from src/components/kit and ui.
-
-Not in FE2: a browser e2e suite (D6).
-
-Gate:
-  (cd frontend && npm run build && npm run lint && npx vitest run src/features/settings src/features/admin src/features/projects src/app)
-Then the Vitest branch floor over every file you created or changed.
-
-Commit: `feat(web): People, CI credentials and first Manager (034 FE2)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### G1 — the whole set, once, under the lock (fe-react, fe)
 
@@ -1267,6 +1237,10 @@ rerun the whole set once to close. Never a full run to check one fix. A failure 
 runs is an isolation or scheduling defect: fix it in the code, never retry until green.
 
 Traps:
+- The last gate command, as written, passes `frontend/src/…` paths to `--coverage.include` from inside
+  `frontend/`, which match nothing: add `--relative` to that `git diff` (FE2). It also lists the deleted
+  `ProjectAccessPage.tsx`; `--diff-filter=AM` drops it.
+- FE2's screens were looked at only against a stub API: the J1–J5 walk is their first real server.
 - Q1's tests are the spec: a Q1 test you believe wrong stays red as a dated D<n> with both readings,
   for the user.
 - tierClaims.test.ts and citedFiles.test.ts run in the packages suite and fail on comments in any

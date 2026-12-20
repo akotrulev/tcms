@@ -95,6 +95,11 @@ export class ApiError extends Error {
    * It changes who to ask, which is the actionable half. Null whenever `permission` is.
    */
   readonly scope: string | null;
+  /**
+   * RFC-7807 `type` — the problem's stable identifier, where the contract gives it one
+   * (`last-manager`, `already-on-project`). Null when the body carried none.
+   */
+  readonly problemType: string | null;
 
   constructor(
     status: number,
@@ -106,6 +111,7 @@ export class ApiError extends Error {
     line: number | null = null,
     permission: string | null = null,
     scope: string | null = null,
+    problemType: string | null = null,
   ) {
     super(detail);
     this.name = 'ApiError';
@@ -118,6 +124,7 @@ export class ApiError extends Error {
     this.line = line;
     this.permission = permission;
     this.scope = scope;
+    this.problemType = problemType;
   }
 
   /** True when the server rejected individual fields, so a form can land them per input. */
@@ -271,6 +278,7 @@ async function request<T>(path: string, init: RequestInit = {}, options: Request
     let line: number | null = null;
     let permission: string | null = null;
     let scope: string | null = null;
+    let problemType: string | null = null;
     try {
       const body = await res.json();
       detail = body.detail ?? body.title ?? detail;
@@ -283,6 +291,7 @@ async function request<T>(path: string, init: RequestInit = {}, options: Request
       // and not the string "undefined" inside a sentence.
       permission = typeof body.permission === 'string' ? body.permission : null;
       scope = typeof body.scope === 'string' ? body.scope : null;
+      problemType = typeof body.type === 'string' ? body.type : null;
       if (body.errors && typeof body.errors === 'object') {
         fieldErrors = body.errors as Record<string, string[]>;
       }
@@ -299,6 +308,7 @@ async function request<T>(path: string, init: RequestInit = {}, options: Request
       line,
       permission,
       scope,
+      problemType,
     );
   }
 

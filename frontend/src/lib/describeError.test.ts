@@ -131,6 +131,20 @@ describe('describeError — the copy and the two flags that drive behaviour', ()
       expect(described.body).not.toMatch(/reload/i)
     })
 
+    it.each([
+      ['last-manager', 'A project needs a Manager'],
+      ['already-on-project', 'Already on this project'],
+    ])('keeps the server sentence for %s, told by its type', (type, title) => {
+      const refusal = new ApiError(
+        409, 'The server’s sentence.', null, null, null, null, null, null, null, type,
+      )
+      expect(describeError(refusal)).toMatchObject({
+        title,
+        body: 'The server’s sentence.',
+        retryable: false,
+      })
+    })
+
     it('uses the lost-update copy when the server titles it as one', () => {
       const lostUpdate = apiError(409, 'version 4 is stale', 'Someone else saved first')
       expect(describeError(lostUpdate).body).toMatch(/Reload to see their version/i)

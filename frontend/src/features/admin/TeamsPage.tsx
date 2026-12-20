@@ -40,16 +40,10 @@ import { TeamMembersDialog } from './TeamMembersDialog';
  *
  * ## This page became a write surface, and the assignment list is what makes it one
  *
- * The list is not "every grant in the company" — the server returns exactly the grants the caller
- * could revoke, which is a Manager's own project and nothing else. So every row here carries a
- * Revoke the server will accept, and the gate on it is scope-dependent for the same reason the
- * grant's is: `project:members` for a row naming a project, `company:members` for one that does
- * not.
- *
- * This is the **company** view of that list, deliberately unfiltered. The per-project view of the
- * same data — with the roles a project inherits from the company, and which of them a project
- * grant has replaced — is `ProjectAccessPage`, reached from a project's own rail. Both render
- * through `RoleAssignmentTable` so the two cannot drift about what a Revoke means.
+ * The list is the grants the caller may **read**, which since 034 is wider than what they may
+ * revoke, so `RoleAssignmentTable` gates each row. This is the company view of it, deliberately
+ * unfiltered. One project's own view — who is on it, and what reaches it from the company — is its
+ * People screen.
  */
 export function TeamsPage() {
   const teams = useTeams();

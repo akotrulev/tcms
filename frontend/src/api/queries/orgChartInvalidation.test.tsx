@@ -5,14 +5,17 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { api } from '../client'
 import { createTestQueryClient } from '../../test/queryClient'
 import {
+  aProjectInvitation,
   aRoleAssignment,
   aTeam,
   aUserInvitation,
 } from '../../test/fixtures'
 import {
+  useChangeGrant,
   useCreateTeam,
   useDeleteTeam,
   useGrantRole,
+  useInviteToProject,
   useInviteUser,
   usePutTeamMember,
   useRemoveTeamMember,
@@ -32,13 +35,13 @@ const adminSource = Object.values(
 )[0] as string
 
 /**
- * **Nine arms, not one** — every staffing write invalidates `keys.orgChart`.
+ * **Eleven arms, not one** — every staffing write invalidates `keys.orgChart`.
  *
  * The chart is a derived view of `teams`, `users`, `role-assignments` and `projects` at once, so
  * any write touching those four can move a cell in it. One test asserting "the invalidation exists"
- * would pass on eight of nine and the ninth is the defect: a stale chart in exactly the moment
+ * would pass on ten of eleven and the eleventh is the defect: a stale chart in exactly the moment
  * somebody just restaffed a project, which is the moment they opened it. So each mutation gets its
- * own named arm — and because a tenth staffing write added later would have no arm here, the last
+ * own named arm — and because a twelfth staffing write added later would have no arm here, the last
  * test derives the population from the module's own source rather than trusting this list.
  *
  * Driven through the hooks rather than a source scan: what matters is that the invalidation runs on
@@ -147,8 +150,24 @@ describe('every staffing write invalidates the org chart', () => {
     expect(invalidatesTheChart(await drive(useRevokeRole, 'ra1'))).toBe(true)
   })
 
-  it('and a TENTH staffing write would have no arm above — so the list is derived, not trusted', () => {
-    // The nine arms are a list somebody has to remember to extend. This one asks the module
+  it('useChangeGrant', async () => {
+    vi.spyOn(api, 'patch').mockResolvedValue(aRoleAssignment({ id: 'ra1' }) as never)
+
+    expect(invalidatesTheChart(await drive(useChangeGrant, {
+      assignmentId: 'ra1', change: { roleId: 'r1' },
+    }))).toBe(true)
+  })
+
+  it('useInviteToProject', async () => {
+    vi.spyOn(api, 'post').mockResolvedValue(aProjectInvitation() as never)
+
+    expect(invalidatesTheChart(await drive(() => useInviteToProject('p1'), {
+      email: 'new@acme.test', displayName: 'N. Person',
+    }))).toBe(true)
+  })
+
+  it('and a TWELFTH staffing write would have no arm above — so the list is derived, not trusted', () => {
+    // The eleven arms are a list somebody has to remember to extend. This one asks the module
     // instead: any `onSuccess` invalidating teams, users, role-assignments or projects is a
     // staffing write by definition, and must invalidate the chart in the same block.
     const blocks = adminSource.split(/^export function /m).slice(1)

@@ -21,7 +21,7 @@ import { todayIso, windowOver } from './staffingWindow';
  * settles the claim from the other end: it walks `frontend/src` and would redden the moment
  * somebody created one. Verified again on 2026-09-04. The rest of that mockup — the company-role
  * toggles, the project-grants table, the "what a role can do" matrix, the assistants panel —
- * is `identity`'s surface and already lives on `TeamsPage` and `ProjectAccessPage`. Building a
+ * is `identity`'s surface and already lives on `TeamsPage` and a project's People screen. Building a
  * member page to hang three staffing panels off would have this module porting another module's
  * screen.
  *

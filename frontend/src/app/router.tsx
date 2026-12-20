@@ -1,6 +1,7 @@
 import { Skeleton } from '../components/ui';
 import { Fragment, Suspense, lazy, type ReactNode } from 'react';
 import { Navigate, Outlet, Route, Routes, useMatch, useParams } from 'react-router-dom';
+import { AccessRedirect } from '../features/settings/AccessRedirect';
 import { AppShell } from './AppShell';
 import { useProject } from '../api/queries/projects';
 import { describeError } from '../lib/describeError';
@@ -168,8 +169,13 @@ const ApiTokensPage = lazy(() =>
 const SsoProvidersPage = lazy(() =>
   import('../features/admin/SsoProvidersPage').then((m) => ({ default: m.SsoProvidersPage })),
 );
-const ProjectAccessPage = lazy(() =>
-  import('../features/admin/ProjectAccessPage').then((m) => ({ default: m.ProjectAccessPage })),
+const PeopleSettingsPage = lazy(() =>
+  import('../features/settings/PeopleSettingsPage').then((m) => ({ default: m.PeopleSettingsPage })),
+);
+const CiCredentialsSettingsPage = lazy(() =>
+  import('../features/settings/CiCredentialsSettingsPage').then((m) => ({
+    default: m.CiCredentialsSettingsPage,
+  })),
 );
 const AccountSecurityPage = lazy(() =>
   import('../features/account/AccountSecurityPage').then((m) => ({
@@ -953,16 +959,25 @@ function AppRoutes() {
             }
           />
           {/*
-            Project administration. `/admin/teams` is the COMPANY view of the same access model and
-            stays where it is; this is the per-project one, so it lives under the project segment
-            like every other screen whose subject is a project. The two render through the same
-            table and role reference, so the split is one of scope rather than of implementation.
+            Project administration (034). `/admin/teams` is the company's view of the same access
+            model; these are the project's own. `/access` was Access & roles and redirects, so a
+            saved link still lands. Both screens are routed for everybody: each says for itself what
+            the reader may not do.
           */}
+          <Route path="/projects/:projectId/access" element={<AccessRedirect />} />
           <Route
-            path="/projects/:projectId/access"
+            path="/projects/:projectId/settings/people"
             element={
               <Suspense fallback={<RouteFallback />}>
-                <ProjectAccessPage />
+                <PeopleSettingsPage />
+              </Suspense>
+            }
+          />
+          <Route
+            path="/projects/:projectId/settings/ci-credentials"
+            element={
+              <Suspense fallback={<RouteFallback />}>
+                <CiCredentialsSettingsPage />
               </Suspense>
             }
           />
@@ -974,8 +989,8 @@ function AppRoutes() {
 
             **No route below it moved**, and that is the constraint the whole section was built
             under: every pasted `/settings/*`, `/access`, `/imports` and `/audit` link still lands
-            where it always did. Three of the eleven sections are not under this prefix at all —
-            `Imports`, `Access & roles` and `Project audit` — and they stay where they are. The
+            where it always did (`/access` by redirect since 034). Two sections are not under this
+            prefix at all — `Imports` and `Project audit` — and they stay where they are. The
             grouping the landing page expresses is a navigation fact, not a URL one, and renaming
             addresses to match a menu is how bookmarks die.
 
@@ -993,7 +1008,7 @@ function AppRoutes() {
           />
 
           {/*
-            The project's own vocabulary. Under `/settings/` rather than beside `/access`, because
+            The project's own vocabulary. Under `/settings/` rather than at a flat path, because
             it is the first of several — statuses and configurations are the same kind of screen and
             have no writer yet — and a flat `/classification` would have to be renamed the day the
             second one lands, breaking every link anyone had saved to the first.

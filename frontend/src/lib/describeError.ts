@@ -51,6 +51,16 @@ export interface DescribedError {
 const NOT_REFUSED = { isRefused: false, permission: null, scope: null } as const;
 
 /**
+ * The two refusals of a project's people list, by their `type`. The server's `detail` is the
+ * sentence in both: it names the only Manager, or the role already held, and neither is something
+ * this client knows better.
+ */
+const PEOPLE_REFUSALS: Readonly<Record<string, string>> = {
+  'last-manager': 'A project needs a Manager',
+  'already-on-project': 'Already on this project',
+};
+
+/**
  * `ProblemErrorAttributes` on the server words these for an API *caller* — "Check the request
  * against the schema in the API contract" is advice for somebody holding the OpenAPI document, and
  * it reached an end user verbatim on `/projects/1/cases` because the generic 4xx arm forwards
@@ -157,6 +167,18 @@ export function describeError(error: unknown): DescribedError {
       };
     }
     if (error.status === 409) {
+      const peopleRefusal = PEOPLE_REFUSALS[error.problemType ?? ''];
+      if (peopleRefusal) {
+        return {
+          ...shared,
+          title: peopleRefusal,
+          body: error.detail,
+          retryable: false,
+          isAuth: false,
+          ...NOT_REFUSED,
+          isAddressWrong: false,
+        };
+      }
       /*
         Not every 409 is a lost update, and the two want opposite advice.
 

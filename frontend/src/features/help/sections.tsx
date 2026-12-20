@@ -181,8 +181,8 @@ export const helpSections: HelpSection[] = [
                 <>
                   Costs <Code>project:members</Code> on that project — held by its Managers, Company
                   Admin and Instance Admin. A Manager can staff their own project without being able
-                  to staff anybody else&apos;s. Do it from <strong>Settings → Access &amp; roles</strong>{' '}
-                  in that project.
+                  to staff anybody else&apos;s. Do it from <strong>Settings → People</strong> in that
+                  project, where they can also invite somebody by email straight onto it.
                 </>
               ),
             },
@@ -314,10 +314,11 @@ export const helpSections: HelpSection[] = [
           when it is built; today, read them and use them.
         </Note>
         <P>
-          <strong>Access &amp; roles</strong> is the per-project view of the access model: what this
-          project granted, and what it inherits from the company; it is a section of{' '}
-          <strong>Settings</strong>. <strong>Project audit</strong> is a section of Settings too, and
-          appears there only if you hold <Code>project:audit</Code>.
+          <strong>People</strong> is the per-project view of the access model: who is on the
+          project, who manages it, and who reaches it from the company; it is a section of{' '}
+          <strong>Settings</strong>. A project&apos;s Managers also find{' '}
+          <strong>CI credentials</strong> there, and <strong>Project audit</strong> appears only if
+          you hold <Code>project:audit</Code>.
         </P>
       </>
     ),

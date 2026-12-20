@@ -5,28 +5,21 @@ import { ApiError, api } from '../../api/client'
 import { TestProviders } from '../../test/TestProviders'
 import { createTestQueryClient } from '../../test/queryClient'
 import { GrantRoleDialog } from './GrantRoleDialog'
+import { aRoleAssignment, aTeam } from '../../test/fixtures'
 import { heldPermissions } from '../../test/permissions'
 import type { PermissionKey } from '../../api/types'
 import { drivingAFailedWrite } from '../../test/renderFailures'
 
 /**
- * The one dialog whose gate is chosen by its own form state.
+ * The company-wide grant dialog (034): company roles and Member on every project, and nothing else.
  *
- * Three things are locked here, and each is invisible to the build and the linter:
- *
- *   1. **The role list follows the scope.** The server refuses a mismatch with a 400 on `roleId`
- *      rather than coercing it, so offering a COMPANY-scope role while a project is selected is
- *      offering a choice we know is refused. SYSTEM-scope roles are never offered at all — those
- *      grants live in `instance_role_assignment` and only the operator CLI writes them.
- *   2. **Changing the scope clears the role.** Without it, a role picked under the old scope
- *      survives into a submission the server rejects, with the error landing on a select the user
- *      did not touch.
- *   3. **The gate follows the scope too.** `company:members` for a company-wide grant,
- *      `project:members` for a project one — the mistake being that the two are answered by
- *      different endpoints' answers, so a single gate would silently ask the wrong question.
+ *   1. **The exact set of role options.** Manager is for a person on one project, so it is offered
+ *      to nobody here, team or person; the two credential ceilings and the operator's role are
+ *      never offered. A dialog that offered one would offer a `400`.
+ *   2. **Every grant made here names no project.** A role on one project is granted on that
+ *      project's People screen.
+ *   3. **Grant is gated on `company:members`**, disabled with the gate's own sentence.
  */
-
-const PROJECT = '11111111-1111-1111-1111-111111111111'
 
 const roles = [
   {
@@ -48,21 +41,29 @@ const roles = [
     permissions: [],
   },
   {
-    id: 'role-viewer',
+    id: 'role-member',
     name: 'Member',
     scope: 'PROJECT',
     builtIn: true,
     assignable: true,
-    description: 'Read-only.',
-    permissions: [],
+    description: 'Tests and runs.',
+    permissions: ['project:read'],
+  },
+  {
+    id: 'role-manager',
+    name: 'Manager',
+    scope: 'PROJECT',
+    builtIn: true,
+    assignable: true,
+    description: 'Runs one project.',
+    permissions: ['project:read', 'project:members'],
   },
   {
     id: 'role-agent',
     name: 'Agent',
     scope: 'PROJECT',
     builtIn: true,
-    // PROJECT-scope, so every scope test in this file passes it through. The server refuses every
-    // grant of it regardless of subject — see the test below.
+    // PROJECT-scope, so only `assignable` keeps it out. The server refuses every grant of it.
     assignable: false,
     description: 'Carried by an agent.',
     permissions: [],
@@ -73,37 +74,24 @@ const users = [
   { id: 'user-1', displayName: 'Ana Petrova', email: 'ana@example.com', avatarUrl: null, status: 'ACTIVE', lastLoginAt: null, teams: [] },
 ]
 
-const projects = [
-  { id: PROJECT, key: 'OLB', name: 'Acme Online Banking', description: null, archived: false, caseCount: 0, myRole: 'Manager', color: 'project-1' },
-]
+const teams = [aTeam({ id: 'team-qa', name: 'QA Chapter' })]
 
-/**
- * One mock for every read the dialog and its gate make, routed by path.
- *
- * `company` and `project` are supplied separately on purpose: the whole point of the scope-
- * dependent gate is that the two answers differ, and a single permission list would let this
- * suite pass while the dialog asked the wrong endpoint.
- */
-function mockReads({ company, project }: { company: PermissionKey[]; project: PermissionKey[] }) {
+/** One mock for every read the dialog and its gate make, routed by path. */
+function mockReads({ company }: { company: PermissionKey[] }) {
   const read = async (path: string) => {
-    if (path.startsWith('/me/permissions')) {
-      return path.includes('projectId')
-        ? heldPermissions(project, {}, PROJECT)
-        : heldPermissions(company, {}, null)
-    }
+    if (path.startsWith('/me/permissions')) return heldPermissions(company, {}, null)
     if (path === '/roles') return roles
     if (path === '/users') return users
-    if (path === '/teams') return []
-    if (path === '/projects') return projects
+    if (path === '/teams') return teams
     throw new Error(`unmocked read: ${path}`)
   }
   vi.spyOn(api, 'get').mockImplementation(read as never)
 }
 
-function renderDialog() {
+function renderDialog(onGranted = () => {}) {
   return render(
     <TestProviders client={createTestQueryClient()}>
-      <GrantRoleDialog open onClose={() => {}} onGranted={() => {}} />
+      <GrantRoleDialog open onClose={() => {}} onGranted={onGranted} />
     </TestProviders>,
   )
 }
@@ -143,86 +131,54 @@ describe('GrantRoleDialog', () => {
     vi.restoreAllMocks()
   })
 
-  /*
-    Rewritten 2026-08-02, not deleted. It used to assert `['Company Admin']` — that a PROJECT-scope
-    role could not be granted company-wide — which was the product's rule until roles spec §A1.1
-    made such a grant mean "this role on every project unless that project says otherwise". The
-    backend rewrote its own two pinning tests the same way in the same change, and the assertion
-    that matters is still here: SYSTEM is never offered, because those grants live in
-    `instance_role_assignment` and only the operator CLI writes them.
-  */
-  it('offers company and project roles at company scope — but never the SYSTEM one', async () => {
-    mockReads({ company: ['company:members'], project: [] })
+  it('TP-050 (AC10, AC15): offers the company roles and Member on every project, nothing else', async () => {
+    mockReads({ company: ['company:members'] })
     renderDialog()
     await screen.findByTestId('Admin.Grant')
 
-    const names = await optionNames('Admin.Grant.Role')
-    expect(names).toEqual(['Company Admin', 'Member'])
-    expect(names).not.toContain('Instance Admin')
+    expect(await optionNames('Admin.Grant.Role')).toEqual([
+      'Company Admin',
+      'Member (on every project)',
+    ])
+    expect(screen.queryByTestId('Admin.Grant.Scope')).not.toBeInTheDocument()
   })
 
-  it('warns that a project role granted company-wide reaches every project', async () => {
-    mockReads({ company: ['company:members'], project: [] })
+  it.each([
+    ['a person', 'Ana Petrova', { userId: 'user-1', teamId: null }],
+    ['a team', 'QA Chapter (team)', { userId: null, teamId: 'team-qa' }],
+  ])('AC10: grants Member on every project to %s, naming no project', async (_who, subject, ids) => {
+    mockReads({ company: ['company:members'] })
+    const post = vi.spyOn(api, 'post').mockResolvedValue(aRoleAssignment())
+    const onGranted = vi.fn()
+    renderDialog(onGranted)
+    await screen.findByTestId('Admin.Grant')
+
+    await chooseFrom('Admin.Grant.Role', 'Member (on every project)')
+    await chooseFrom('Admin.Grant.Subject', subject)
+    await userEvent.click(screen.getByTestId('Admin.Grant.Submit'))
+
+    expect(post).toHaveBeenCalledWith('/role-assignments', {
+      roleId: 'role-member',
+      projectId: null,
+      ...ids,
+    })
+    await waitFor(() => expect(onGranted).toHaveBeenCalled())
+  })
+
+  it('says what a company-wide Member reaches', async () => {
+    mockReads({ company: ['company:members'] })
     renderDialog()
     await screen.findByTestId('Admin.Grant')
 
-    await chooseFrom('Admin.Grant.Role', 'Member')
+    await chooseFrom('Admin.Grant.Role', 'Member (on every project)')
 
-    // The consequence the two selects cannot show: the projects it reaches are not on this screen,
-    // and §A1.1 is replace-not-union, so the sentence has to say both.
-    const role = screen.getByTestId('Admin.Grant.Role').closest('div')!
-    expect(role.textContent).toMatch(/every project that has not granted them a role of its own/i)
-    expect(role.textContent).toMatch(/even when it confers less/i)
-  })
-
-  it('pins the scope and offers project roles only when opened from a project', async () => {
-    mockReads({ company: ['company:members'], project: ['project:members'] })
-    render(
-      <TestProviders client={createTestQueryClient()}>
-        <GrantRoleDialog open lockedProjectId={PROJECT} onClose={() => {}} onGranted={() => {}} />
-      </TestProviders>,
+    expect(screen.getByTestId('Admin.Grant.Role')).toHaveAccessibleDescription(
+      /every project, including ones created later/i,
     )
-    await screen.findByTestId('Admin.Grant')
-
-    // Disabled rather than absent: the scope is still what the grant is about, so the field states
-    // it. And with a project pinned, Company Admin must not be offered — the server refuses it.
-    expect(screen.getByTestId('Admin.Grant.Scope')).toBeDisabled()
-    expect(await optionNames('Admin.Grant.Role')).toEqual(['Member'])
   })
 
-  it('never offers a non-assignable role, at either scope — the axis scope does not cover', async () => {
-    mockReads({ company: ['company:members'], project: ['project:members'] })
-    renderDialog()
-    await screen.findByTestId('Admin.Grant')
-
-    /*
-      Agent (V40) is PROJECT-scope, so it survives both branches of the scope filter and is on
-      `GET /roles` because the token-issue form needs it there. Nobody is ever an Agent: the server
-      refuses the grant for every subject, so offering it here is a control whose only outcome is a
-      400 on a select the user was invited to use.
-    */
-    expect(await optionNames('Admin.Grant.Role')).not.toContain('Agent')
-
-    await chooseFrom('Admin.Grant.Scope', 'Acme Online Banking')
-    expect(await optionNames('Admin.Grant.Role')).not.toContain('Agent')
-  })
-
-  it('offers only PROJECT-scope roles once a project is chosen, and never the SYSTEM one', async () => {
-    mockReads({ company: ['company:members'], project: ['project:members'] })
-    renderDialog()
-    await screen.findByTestId('Admin.Grant')
-
-    await chooseFrom('Admin.Grant.Scope', 'Acme Online Banking')
-
-    const names = await optionNames('Admin.Grant.Role')
-    expect(names).toEqual(['Member'])
-    expect(names).not.toContain('Instance Admin')
-  })
-
-  it('disables Grant with a reason when the caller may not staff the chosen scope', async () => {
-    // A Manager: project:members on their own project, nothing company-wide. The company-wide
-    // scope is the dialog's default, so this is the branch the mock persona actually renders.
-    mockReads({ company: ['company:read'], project: ['project:members'] })
+  it('disables Grant with a reason for a caller without company:members', async () => {
+    mockReads({ company: ['company:read'] })
     renderDialog()
 
     const grant = await screen.findByTestId('Admin.Grant.Submit')
@@ -233,23 +189,10 @@ describe('GrantRoleDialog', () => {
     )
   })
 
-  it('clears the chosen role when the scope changes, so a stale role cannot be submitted', async () => {
-    mockReads({ company: ['company:members'], project: ['project:members'] })
-    renderDialog()
-    await screen.findByTestId('Admin.Grant')
-
-    await chooseFrom('Admin.Grant.Role', 'Company Admin')
-    expect(screen.getByTestId('Admin.Grant.Role')).toHaveValue('role-company')
-
-    await chooseFrom('Admin.Grant.Scope', 'Acme Online Banking')
-
-    expect(screen.getByTestId('Admin.Grant.Role')).toHaveValue('')
-  })
-
   it('lands a server field error on the control that caused it', async () => {
     // The refused write is the subject: this asserts where its field error lands.
     drivingAFailedWrite()
-    mockReads({ company: ['company:members'], project: ['project:members'] })
+    mockReads({ company: ['company:members'] })
     vi.spyOn(api, 'post').mockRejectedValue(
       new ApiError(400, 'Check the highlighted fields.', {
         userId: ['That person is not a member of this company.'],
@@ -265,5 +208,19 @@ describe('GrantRoleDialog', () => {
     expect(
       await screen.findByText('That person is not a member of this company.'),
     ).toBeInTheDocument()
+  })
+
+  it('shows a refusal no field owns above the form', async () => {
+    drivingAFailedWrite()
+    mockReads({ company: ['company:members'] })
+    vi.spyOn(api, 'post').mockRejectedValue(new ApiError(503, 'down'))
+    renderDialog()
+    await screen.findByTestId('Admin.Grant')
+
+    await chooseFrom('Admin.Grant.Role', 'Company Admin')
+    await chooseFrom('Admin.Grant.Subject', 'Ana Petrova')
+    await userEvent.click(screen.getByTestId('Admin.Grant.Submit'))
+
+    expect(await screen.findByTestId('Admin.Grant.Error')).toBeInTheDocument()
   })
 })

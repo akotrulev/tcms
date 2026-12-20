@@ -60,4 +60,15 @@ describe('SettingsSubnav', () => {
       expect(screen.queryByTestId(`Settings.Subnav.${section}`) !== null).toBe(offered)
     }
   })
+
+  it.each([
+    ['a Member', MEMBER_KEYS, false],
+    ['a Manager', MANAGER_KEYS, true],
+  ] as const)('TP-052 (AC17, AC13): offers %s People, and CI credentials only to a Manager', async (_who, keys, offered) => {
+    renderSubnav([...keys], '/projects/p1/settings/people')
+
+    await screen.findByTestId('Settings.Subnav.Imports')
+    expect(screen.getByTestId('Settings.Subnav.People')).toHaveAttribute('aria-current', 'page')
+    expect(screen.queryByTestId('Settings.Subnav.CIcredentials') !== null).toBe(offered)
+  })
 })
