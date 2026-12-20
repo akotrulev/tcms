@@ -31,7 +31,7 @@ public sealed class TimeEntryWriteTests : ApiTest
         var engineer = await Seed.TrackerMemberAsync(company, "Dana Engineer", RoleIds.Member, [storefront], Cancellation);
         var colleague = await Seed.TrackerMemberAsync(company, "Sam Engineer", RoleIds.Member, [storefront], Cancellation);
         var manager = await Seed.TrackerMemberAsync(company, "Paula Manager", RoleIds.Manager, [storefront], Cancellation);
-        var viewer = await Seed.TrackerMemberAsync(company, "Vera Viewer", RoleIds.Member, [storefront], Cancellation); // 034: was Viewer — B2/B3 decide
+        var reader = await Seed.TrackerMemberAsync(company, "Vera Reader", RoleIds.AutomationService, [storefront], Cancellation); // 034: was Viewer. Automation Service: the only project grant left that sees the project and logs no time.
         var outsider = await Seed.TrackerMemberAsync(company, "Otto Outsider", RoleIds.Member, [other], Cancellation);
         await Seed.TimeIssueFactAsync(
             company, storefront, new TimeIssueRow("AMD-9", "Checkout epic") { TypeLevel = "EPIC" }, Cancellation);
@@ -43,7 +43,7 @@ public sealed class TimeEntryWriteTests : ApiTest
         rollups = Api.TimeRollups(danaToken);
         sam = Api.Timesheets(await IssuedSessionAsync(colleague, company));
         paula = Api.Timesheets(await IssuedSessionAsync(manager, company));
-        vera = Api.Timesheets(await IssuedSessionAsync(viewer, company));
+        vera = Api.Timesheets(await IssuedSessionAsync(reader, company));
         var ottoToken = await IssuedSessionAsync(outsider, company);
         otto = Api.Timesheets(ottoToken);
         ottoRollups = Api.TimeRollups(ottoToken);

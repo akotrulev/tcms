@@ -24,8 +24,8 @@ public sealed class TimesheetHistoryTests : ApiTest
         var engineer = await Seed.TrackerMemberAsync(company, "Dana Engineer", RoleIds.Member, [project], Cancellation);
         var colleague = await Seed.TrackerMemberAsync(company, "Sam Engineer", RoleIds.Member, [project], Cancellation);
         var manager = await Seed.TrackerMemberAsync(company, "Paula Manager", RoleIds.Manager, [project], Cancellation);
-        var viewer = await Seed.TrackerMemberAsync(company, "Vera Viewer", RoleIds.Member, [project], Cancellation); // 034: was Viewer — B2/B3 decide
-        vera = Api.Timesheets(await IssuedSessionAsync(viewer, company));
+        var reader = await Seed.TrackerMemberAsync(company, "Vera Reader", RoleIds.AutomationService, [project], Cancellation); // 034: was Viewer. Automation Service: the only project grant left that sees the project and logs no time.
+        vera = Api.Timesheets(await IssuedSessionAsync(reader, company));
         dana = Api.Timesheets(await IssuedSessionAsync(engineer, company));
         sam = Api.Timesheets(await IssuedSessionAsync(colleague, company));
         paula = Api.Timesheets(await IssuedSessionAsync(manager, company));

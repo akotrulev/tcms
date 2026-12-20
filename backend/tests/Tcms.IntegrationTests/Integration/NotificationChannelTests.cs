@@ -19,7 +19,7 @@ public static class NotificationChannelTests
         public async Task SeedTheTwoCompanies() => World = await new IntegrationSeeder(Seed).SeedAsync(Cancellation);
     }
 
-    /// <summary><c>integration:manage</c>, held by Test Lead and up.</summary>
+    /// <summary><c>project:settings</c>, held by a Manager.</summary>
     [TestFixture]
     public sealed class Gate : NotificationChannelFixture
     {
@@ -31,13 +31,13 @@ public static class NotificationChannelTests
 
             Assert.Multiple(() =>
             {
-                Assert.That(lead.Outcome, Is.EqualTo(Answered.Saved), "Test Lead holds integration:manage");
-                Assert.That(engineer.Outcome, Is.EqualTo(Answered.Forbidden), "Test Engineer does not, or every gate test here passes without a gate");
+                Assert.That(lead.Outcome, Is.EqualTo(Answered.Saved), "Manager holds project:settings");
+                Assert.That(engineer.Outcome, Is.EqualTo(Answered.Forbidden), "a Member does not, or every gate test here passes without a gate");
             });
         }
 
         [Test]
-        public async Task Should_Save_When_ATestLeadCreates()
+        public async Task Should_Save_When_AManagerCreates()
         {
             var created = await IntegrationBinding.CreateChannelAsync(App, World.AsLead, World.Banking, NotificationInputs.Slack("Releases"), Cancellation);
 
@@ -45,7 +45,7 @@ public static class NotificationChannelTests
         }
 
         [Test]
-        public async Task Should_RefuseTheReadsAsWellAsTheWrite_When_ATestEngineerAsks()
+        public async Task Should_RefuseTheReadsAsWellAsTheWrite_When_AMemberAsks()
         {
             var channel = await IntegrationBinding.CreateChannelAsync(App, World.AsLead, World.Banking, NotificationInputs.Slack("Releases"), Cancellation);
 
@@ -64,7 +64,7 @@ public static class NotificationChannelTests
         }
 
         [Test]
-        public async Task Should_ReadTheChannelAndItsEmptyHistory_When_ATestLeadAsks()
+        public async Task Should_ReadTheChannelAndItsEmptyHistory_When_AManagerAsks()
         {
             var channel = await IntegrationBinding.CreateChannelAsync(App, World.AsLead, World.Banking, NotificationInputs.Slack("Releases"), Cancellation);
 

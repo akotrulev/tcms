@@ -6,7 +6,7 @@ namespace Tcms.IntegrationTests.Project;
 
 /// <summary>
 /// <c>POST /projects</c>: the one write gated at COMPANY scope (<c>project:create</c>, Company Admin and Instance Admin
-/// only — not a Test Lead, not a company-wide Viewer), checked before the payload; the creator sees the project on the
+/// only — not a Manager, not a company-wide Member), checked before the payload; the creator sees the project on the
 /// very next request though no grant is minted (<c>myRole</c> stays null); the project lands in the session's company
 /// whatever the body says; every field error lands on its field; and the project is seeded — statuses, the Feature
 /// dimension, an audit row — and given a colour when none is sent. Ported from
@@ -15,8 +15,8 @@ namespace Tcms.IntegrationTests.Project;
 /// </summary>
 /// <remarks>
 /// <para>Each test has its own Westwind and Eastwind, each with the company defaults and an existing project keyed
-/// <c>OLB</c>. Personas: West's Company Admin, a Test Lead on West's project, a member with no grant, a company-wide
-/// Viewer (the one persona that fails when the gate names the wrong COMPANY-scope key), East's Company Admin, and an
+/// <c>OLB</c>. Personas: West's Company Admin, a Manager on West's project, a member with no grant, a company-wide
+/// Member (the one persona that fails when the gate names the wrong COMPANY-scope key), East's Company Admin, and an
 /// Instance Admin with no membership anywhere. The Java's per-test reset of created rows is not needed: nothing is shared.</para>
 /// <para><c>Colour.defaultIsDeterministic</c> called <c>Project.defaultColorFor</c> directly; here the same key is
 /// created in both companies with no colour and the two answers compared. <c>Gate.everyRoleThatMayCreateMayAlsoRead</c>
@@ -34,7 +34,7 @@ public sealed class ProjectCreateEndpointTests : ApiTest
     private string admin = string.Empty;
     private string lead = string.Empty;
     private string noGrant = string.Empty;
-    private string companyViewer = string.Empty;
+    private string companyMember = string.Empty;
     private string eastAdmin = string.Empty;
     private string operatorSession = string.Empty;
 
@@ -51,20 +51,20 @@ public sealed class ProjectCreateEndpointTests : ApiTest
         adminId = await Seed.ActiveMemberAsync(west, "create-admin", "A. Admin", Cancellation);
         var leadId = await Seed.ActiveMemberAsync(west, "create-lead", "L. Lead", Cancellation);
         var noGrantId = await Seed.ActiveMemberAsync(west, "create-nogrant", "N. Grant", Cancellation);
-        var viewerId = await Seed.ActiveMemberAsync(west, "create-stakeholder", "S. Stakeholder", Cancellation);
+        var stakeholderId = await Seed.ActiveMemberAsync(west, "create-stakeholder", "S. Stakeholder", Cancellation);
         var eastAdminId = await Seed.ActiveMemberAsync(east, "create-east", "E. Admin", Cancellation);
         var operatorId = await Seed.LabelledAccountAsync("create-operator", Cancellation);
 
         await Seed.CompanyGrantAsync(west, RoleIds.CompanyAdmin, adminId, Cancellation);
         await Seed.ProjectGrantAsync(west, RoleIds.Manager, leadId, westExisting, Cancellation);
-        await Seed.CompanyGrantAsync(west, RoleIds.Member, viewerId, Cancellation); // 034: was Viewer — B2/B3 decide
+        await Seed.CompanyGrantAsync(west, RoleIds.Member, stakeholderId, Cancellation); // 034: was Viewer. A Member on every project: no company key, so still refused.
         await Seed.CompanyGrantAsync(east, RoleIds.CompanyAdmin, eastAdminId, Cancellation);
         await Seed.InstanceAdminAsync(operatorId, Cancellation);
 
         admin = await IssuedSessionAsync(adminId, west);
         lead = await IssuedSessionAsync(leadId, west);
         noGrant = await IssuedSessionAsync(noGrantId, west);
-        companyViewer = await IssuedSessionAsync(viewerId, west);
+        companyMember = await IssuedSessionAsync(stakeholderId, west);
         eastAdmin = await IssuedSessionAsync(eastAdminId, east);
         operatorSession = await IssuedSessionAsync(operatorId, west);
     }
@@ -90,7 +90,7 @@ public sealed class ProjectCreateEndpointTests : ApiTest
     }
 
     [Test]
-    public async Task Gate_Should_Refuse_When_ATestLeadRunningAProjectStartsAnother()
+    public async Task Gate_Should_Refuse_When_AManagerRunningAProjectStartsAnother()
     {
         var response = await Api.Projects(lead).CreateRawAsync(new ProjectInput(null, null, null, null, "NEW", "Lead's Project"), Cancellation);
 
@@ -127,9 +127,9 @@ public sealed class ProjectCreateEndpointTests : ApiTest
     }
 
     [Test]
-    public async Task Gate_Should_Refuse_When_ACompanyWideViewerCreates()
+    public async Task Gate_Should_Refuse_When_ACompanyWideMemberCreates()
     {
-        var response = await Api.Projects(companyViewer).CreateRawAsync(
+        var response = await Api.Projects(companyMember).CreateRawAsync(
             new ProjectInput(null, null, null, null, "NEW", "Stakeholder's Project"), Cancellation);
 
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), $"company:read and project:read are not project:create: {response.Content}");
@@ -194,7 +194,7 @@ public sealed class ProjectCreateEndpointTests : ApiTest
     }
 
     [Test]
-    public async Task Visibility_Should_HideTheNewProject_When_ATestLeadOfAnotherProjectLooks()
+    public async Task Visibility_Should_HideTheNewProject_When_AManagerOfAnotherProjectLooks()
     {
         var created = await Api.Projects(admin).CreateAsync(new ProjectInput(null, null, null, null, "PAY", "Payments Platform"), HttpStatusCode.Created, Cancellation);
 

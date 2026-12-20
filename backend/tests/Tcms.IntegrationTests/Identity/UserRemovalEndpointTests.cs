@@ -11,7 +11,7 @@ namespace Tcms.IntegrationTests.Identity;
 /// Revocation, Pending, SelfRemoval) are the name prefixes' subjects here.
 /// </summary>
 /// <remarks>
-/// Each test has its own Acme (two Company Admins, a Test Lead on its project, an ordinary member) and Umbra; whoever is
+/// Each test has its own Acme (two Company Admins, a Manager on its project, an ordinary member) and Umbra; whoever is
 /// removed is minted by the test: a joiner seeded ACTIVE as <c>J. Joiner (Acme)</c>, or an invitee invited through
 /// <c>POST /users</c> so the invitation row is the product's own. As in the Java fixture, nobody holds the membership
 /// baseline. Sessions are signed at the account's current <c>pv</c>, as the Java's <c>tokenFor</c> did.
@@ -61,7 +61,7 @@ public sealed class UserRemovalEndpointTests : ApiTest
     }
 
     [Test]
-    public async Task Gate_Should_Refuse_When_ATestLeadAsks()
+    public async Task Gate_Should_Refuse_When_AManagerAsks()
     {
         var joiner = await Seed.ActiveMemberAsync(acme, "rm-joiner", JoinerName, Cancellation);
 
@@ -141,7 +141,7 @@ public sealed class UserRemovalEndpointTests : ApiTest
     public async Task Removing_Should_KeepTheGrantsButMakeThemInert_When_AMemberIsRemoved()
     {
         var joiner = await Seed.ActiveMemberAsync(acme, "rm-joiner", JoinerName, Cancellation);
-        await Seed.ProjectGrantAsync(acme, RoleIds.Member, joiner, project, Cancellation); // 034: was Viewer — B2/B3 decide
+        await Seed.ProjectGrantAsync(acme, RoleIds.Member, joiner, project, Cancellation); // 034: was Viewer. A Member: the role is incidental, the grant is what removal keeps or drops.
         var heldBefore = await Api.Me(await IssuedSessionAsync(joiner, acme)).PermissionKeysAsync(project, Cancellation);
 
         await Api.Users(admin).RemoveRawAsync(joiner, Cancellation);

@@ -18,7 +18,7 @@ public sealed class TransitionEndpointTests : ApiTest
     private Guid company;
     private Guid project;
     private string lead = string.Empty;
-    private string viewer = string.Empty;
+    private string member = string.Empty;
     private Guid storyType;
     private Guid epicType;
 
@@ -28,9 +28,9 @@ public sealed class TransitionEndpointTests : ApiTest
         company = await Seed.TrackerCompanyAsync(Cancellation);
         project = await Seed.TrackerProjectAsync(company, "MOVA", "Move Project", Cancellation);
         var leadId = await Seed.TrackerMemberAsync(company, "Leonora Lead", RoleIds.Manager, [project], Cancellation);
-        var viewerId = await Seed.TrackerMemberAsync(company, "V. Viewer", RoleIds.Member, [project], Cancellation); // 034: was Viewer — B2/B3 decide
+        var memberId = await Seed.TrackerMemberAsync(company, "M. Member", RoleIds.Member, [project], Cancellation); // 034: was Viewer. A Member, who now moves cards: no project role lacks issue:write.
         lead = await IssuedSessionAsync(leadId, company);
-        viewer = await IssuedSessionAsync(viewerId, company);
+        member = await IssuedSessionAsync(memberId, company);
         storyType = await TrackerRows.TypeIdAsync(company, project, "Story", Cancellation);
         epicType = await TrackerRows.TypeIdAsync(company, project, "Epic", Cancellation);
     }
@@ -170,13 +170,13 @@ public sealed class TransitionEndpointTests : ApiTest
     }
 
     [Test]
-    public async Task Should_Answer403_When_AViewerMovesACard()
+    public async Task Should_AcceptTheMove_When_AMemberMovesACard()
     {
         var created = await Api.Issues(lead).CreateAsync(IssueBodies.New(project, storyType, "Passkeys"), Cancellation);
 
-        var response = await Api.Issues(viewer).TransitionRawAsync(created.Key, await Flow.StatusIdAsync("Refining"), Cancellation);
+        var response = await Api.Issues(member).TransitionRawAsync(created.Key, await Flow.StatusIdAsync("Refining"), Cancellation);
 
-        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), response.Content);
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK), response.Content);
     }
 
     [Test]

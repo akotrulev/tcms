@@ -6,20 +6,18 @@ invite people by email, keep at least one Manager on every project, and issue th
 credentials. An assistant does Member work only, and a CI credential may also create, edit and comment
 on issues. Spec: `docs/specs/2026-12-12-two-project-roles-design.md` (system plan 024, F1).
 
-**Status:** C1, S1, B1 and B2 are built (2026-12-20): the contract, its three generated copies, the roles
-spec and its matrix copies describe Manager, Member and the 11 keys, V16 seeds them, and every backend
-check site names them. The test plan (TD1) and the 74-case suite (TD2) are written, as are Q1's 108
-acceptance tests (at Q1: 92 red for their recorded reasons, 15 green on arrival, one that flips on a race,
-D22). Next: B3. Waiting for the owner: the test plan's §12 defaults (D17, D18), and two criteria the code
-does not meet as written — AC12's quarantine clause (D20) and AC16 under default settings (D21).
-Built but unverified: the five new operations answer `501` and `firstManagerId` is ignored (B4); the
-integration tests of the modules outside B2's four did not run after the check sites moved (B3).
-Red until a later task: the other module suites and three `PermissionEndpointFilterTests` (B3); two
-`Tcms.ContractTests` (B4); the two SPA-catalogue tests and the frontend's `npm run build` (FE1);
-`processes.test.ts` in `@tcms/client` and the `@tcms/mcp` typecheck (T1). The `@tcms/cli` and `@tcms/mcp`
-suites were not run (T1). Existing instances (the lab included) must be rebuilt or re-seeded now that B2
-has landed (system plan 024 D5; D15). Re-based on the .NET backend on 2026-12-16 (D8; system plan 024
-D25).
+**Status:** C1, S1, B1, B2 and B3 are built (2026-12-20): the contract, its three generated copies, the roles
+spec and its matrix copies describe Manager, Member and the 11 keys, V16 seeds them, every backend check site
+names them, and the backend's module suites run on them. The test plan (TD1) and the 74-case suite (TD2) are
+written, as are Q1's 108 acceptance tests. Next: B4. Waiting for the owner: the test plan's §12 defaults (D17,
+D18), two criteria the code does not meet as written — AC12's quarantine clause (D20) and AC16 under default
+settings (D21) — and `ExportTablesTests` (D27).
+Built but unverified: the five new operations answer `501` and `firstManagerId` is ignored (B4).
+Red until a later task: `CredentialReachTests`' 13 AC13 cases and two `Tcms.ContractTests` (B4); the two
+SPA-catalogue tests and the frontend's `npm run build` (FE1); `processes.test.ts` in `@tcms/client` and the
+`@tcms/mcp` typecheck (T1). The `@tcms/cli` and `@tcms/mcp` suites were not run (T1). Existing instances (the
+lab included) must be rebuilt or re-seeded now that B2 has landed (system plan 024 D5; D15). Re-based on the
+.NET backend on 2026-12-16 (D8; system plan 024 D25).
 
 **Test design:** TD1 (test plan) and TD2 (test cases) cover AC1–AC17. UI journeys J1–J5 are proven by
 Vitest + RTL tests in FE2, not by a browser e2e suite: the repository has none, and building one is
@@ -328,6 +326,17 @@ feature-import prose (T1) and a frontend fixture (FE1) still quote the old sente
 and comments in scaffolded entities copy the database's column comments; neither may be edited by hand, so
 `RetiredPermissionKeysTests` reads only their code. Cost: the contract's are cleared when T1 rewrites the
 prose and regenerates (D11); the column comments stay until a migration restates them, which no task does.
+
+**D26 (2026-12-20, B3) — Some tests stage grants that B4's API will refuse.** §3 allows Manager for people on
+one project only. `PermissionEvaluatorTests`, `OrgChartEndpointTests` and `ProjectEndpointTests` still write a
+company-wide or team Manager row, through `Seed`. One reading: a test stages only what the product can create.
+The other, taken: the evaluator and the org chart read whatever rows exist, and with only two project roles
+these rows are how the override of one grant by another is observed. Cost: those cases prove behaviour on data
+no API call produces after B4.
+
+**D27 (2026-12-20, B3) — One Provisioning test stays red.** B3's deliverable says the Provisioning tests pass.
+`ExportTablesTests.Should_WalkOrExcludeEveryTableAndNeverBoth_…` was red before this plan and waits for the
+owner's decision (CLAUDE.md "Commands"; plan 033 D47, D60), so B3 left it.
 
 ## Answered questions (2026-12-12)
 
@@ -733,6 +742,21 @@ then the floor. `CredentialReachTests`' AC13 cases stay red on `501` until B4: e
   `ProjectMemberEndpointTests` and the `GET /roles` tests assert the eight role names.
 - Rewrite comments in these modules that name a retired role as current.
 - **Not in B3:** grant rules, invitations, first Manager, CI-credential endpoints (B4).
+- **As built (2026-12-20):** tests only, plus six comments in scaffolded entities under `backend/src` that
+  named a retired role; no product code changed, so the branch floor has no changed branch to measure.
+  Every `// 034: was Viewer` marker carries its decision, except `Identity/RoleGrantEndpointTests`, where one
+  line in the class remarks replaces the 44 identical per-line markers. A refused reader is an Automation
+  Service grant (D23) in the review, import-preview, time-log and timesheet tests. Where no project role
+  lacks the key any more (`issue:write`), a test now asserts the Member allowed, or `404` off the project
+  (`TrackerIssueRouteTests`), so no test reaches a `403` for that key. Three duplicates went: one in
+  `ReviewImpactEndpointTests`, two qualifier cases in `PermissionEvaluatorTests`. Staged states: D26. Gate:
+  build 0 warnings, format clean; unit Identity 316 of 317, Auth 280, Project 170, Tracker 499, Work 26,
+  Integration 208, Time 94, Staffing 81, Crm 29, Billing 137, Provisioning 98, Server 288 (no module was
+  skipped); ArchitectureTests 153; the integration filter 1725 of 1740. `MemberReachTests` is green and so are
+  `CredentialReachTests`' AC11 and AC12 cases. The 16 reds: 13 AC13 cases on `501` (B4), the two
+  SPA-catalogue tests (FE1), and `ExportTablesTests` (D27). `tierClaims` and `citedFiles` pass. Not done:
+  `Does.Not.Contain` assertions on retired keys in the Repository, Execution and Documentation tests (B2's
+  modules) can no longer fail.
 
 ### B4 — grants, the last Manager, invitations, first Manager, project CI credentials
 
@@ -987,74 +1011,9 @@ G1's walk, which re-seeds the lab only.
 | G1 | `fe` | `fe-react` | FE2, T1, B4, TD2 | — | ~150k |
 | DOC1 | `docs` | `documenter` | G1 | — | ~120k |
 
-Landed: C1, S1, B1, TD1, TD2, Q1, B2 (2026-12-20). Every other prompt is live.
+Landed: C1, S1, B1, TD1, TD2, Q1, B2, B3 (2026-12-20). Every other prompt is live.
 
 ---
-
-### B3 — the remaining modules green; the CI credential reaches issues (be-dotnet, be)
-
-````
-Depends on: B2
-Agent: be-dotnet · Stack: be
-
-You are `be-dotnet`. Task B3 of docs/plans/034-two-project-roles.md: the remaining backend modules go
-green on the new keys, and the CI credential reaches issues.
-
-Deliverable: the unit and integration tests of Identity, Auth, Project, Tracker, Work, Integration,
-Time, Staffing, Crm, Billing, Provisioning and the demo-seed tests pass, every `// 034: was Viewer`
-marker resolved; MemberReachTests' tracker, board, release and time cases pass; CredentialReachTests'
-AC11 and AC12 cases pass.
-
-Read, in this order:
-1. CLAUDE.md ("Tenancy", "Backend", "Run the gates locally").
-2. The plan: §2, §3, §4, D3, D8, task B3, and "Close-out — every task".
-3. docs/specs/2026-12-12-two-project-roles-design.md: `## Components`, AC11–AC13.
-4. backend/tests/Tcms.IntegrationTests/Acceptance/TwoRoles/MemberReachTests.cs and
-   CredentialReachTests.cs.
-5. The failing tests, module by module, as the gate reports them.
-
-Do:
-- Resolve each `// 034: was Viewer` marker as B2 did (off the project → 404, Member refused a
-  Manager-only action, or Member now allowed; where the test guards a write gated like a read, an
-  Automation Service grant, plan D23), with its one-line comment.
-- Left by B2: your modules' check sites already name the new keys. TrackerIssueRouteTests,
-  TrackerBindingRouteTests and ImportSourceProjectsEndpointTests still assert the old `permission` value;
-  TimesheetService now gates reads and writes on time:approve. Seed.ProjectRoleChangedAsync is now
-  ProjectGrantRemovedAsync. RetiredPermissionKeysTests fails on a retired key or role in backend/src.
-- Identity tests on the Test Engineer → Test Lead delta (EffectiveRoleNamesTests,
-  PermissionEvaluatorTests, RoleGrantEndpointTests) restate it as Member → Manager.
-  ProjectMemberEndpointTests and the GET /roles tests assert the eight role names.
-- ~~The quarantine rule in Repository's ingestion path: its key becomes the new one (plan §2).~~ → no
-  such rule exists (plan D20, 2026-12-20): build none. QuarantineRuleTests stays red.
-- Rewrite comments in these modules that name a retired role as current.
-
-Traps:
-- Q1's tests are read-only. A test you believe wrong stays red as a dated D<n> with both readings.
-- CredentialReachTests' AC13 cases stay red on 501 until B4: expected, do not stub around it (13 tests).
-  Its other 8 pass under plan §2's mapping (Q1's check).
-- `backend/` is the .NET tree after plan 033's rename (plan §4).
-- A module with no unit-test project is skipped by the gate's loop: name it under As built.
-- Warnings are errors; `dotnet test` takes one project per call.
-- The demo-seed integration class is SeedDemoDataTests; `~DemoSeed` matches nothing there (plan D15).
-- MeAssistantsTests' "ATestLeadsAssistantDeletesAnIssue" asserts the old rule: a Member may now delete
-  an issue, so their assistant may too (AC1, AC11). Rewrite it on a Manager-only action.
-- Two tests stay red until FE1: PermissionCatalogueTests' SPA-keys test (Identity.UnitTests) and
-  SeedDataTests' SPA-areas test. So the unit loop does not stop at the first red project.
-- PermissionEndpointFilterTests (Identity.UnitTests) has 3 tests red on the literal `suite:manage`:
-  yours.
-
-Not in B3: grant rules, invitations, first Manager, CI-credential endpoints (B4).
-
-Gate:
-  cd backend && dotnet build Tcms.slnx && dotnet format Tcms.slnx --verify-no-changes
-  for p in Identity Auth Project Tracker Work Integration Time Staffing Crm Billing Provisioning Server; do [ -d tests/Tcms.$p.UnitTests ] && dotnet test tests/Tcms.$p.UnitTests; done
-  dotnet test tests/Tcms.ArchitectureTests
-  dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Identity.|FullyQualifiedName~.Auth.|FullyQualifiedName~.Project.|FullyQualifiedName~.Tracker.|FullyQualifiedName~.Work.|FullyQualifiedName~.Integration.|FullyQualifiedName~.Time.|FullyQualifiedName~.Staffing.|FullyQualifiedName~.Crm.|FullyQualifiedName~.Billing.|FullyQualifiedName~.Provisioning.|FullyQualifiedName~SeedDemoData|FullyQualifiedName~.Schema.SeedDataTests|FullyQualifiedName~.Acceptance.TwoRoles.MemberReach|FullyQualifiedName~.Acceptance.TwoRoles.CredentialReach"
-Then the branch floor over the files you changed (plan §4). Do not run the unfiltered suite.
-
-Commit: `refactor(permissions): remaining modules on two project roles (034 B3)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### B4 — grants, the last Manager, invitations, first Manager, project CI credentials (be-dotnet, be)
 
@@ -1111,9 +1070,13 @@ Do:
   description in openapi.yaml and regenerate all three copies.
 - The sole Manager acting on themselves gets 409 last-manager, before the self-lockout 400; with
   another Manager, DELETE of one's own grant stays 400 and PATCH to Member is 200 (D18).
-- Existing tests that assert the old behaviour, yours to change: ProjectCreateEndpointTests'
-  "ServeANullRole_When_NoProjectGrantWasMinted"; RoleGrantEndpointTests'
-  "ATestLeadRevokesTheirOwnLeadGrant" and "ShowATestLeadOnlyTheGrantsOnTheirProject" (test plan §7).
+- Existing tests that assert the old behaviour, yours to change (test plan §7; B3 renamed them):
+  ProjectCreateEndpointTests' "ServeANullRole_When_NoProjectGrantWasMinted"; RoleGrantEndpointTests'
+  "AManagerRevokesTheirOwnManagerGrant", "RollTheDeleteAndItsAuditBack_When_TheLockoutIsRefused" (both
+  revoke alpha's sole Manager, so D18 makes them 409 unless a second Manager is staged) and
+  "ShowAManagerOnlyTheGrantsOnTheirProject".
+- PermissionEvaluatorTests, OrgChartEndpointTests and ProjectEndpointTests write company-wide or team
+  Manager rows through Seed (D26): your grant rules must not be applied to the harness.
 
 Traps:
 - Q1's tests are read-only. A test you believe wrong stays red as a dated D<n> with both readings.

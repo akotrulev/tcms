@@ -17,7 +17,7 @@ namespace Tcms.IntegrationTests.Project;
 /// Each test has its own Acme (Online Banking, Mobile App) and Umbra (Online Banking), all seeded by the seed functions so
 /// every name matches across the boundary. Banking carries a two-level Feature tree (<c>Payments</c> → <c>Refunds</c>),
 /// a retired <c>Legacy Onboarding</c>, and the project-added status "Passed with comment" (kind <c>PASSED</c>, not a pass,
-/// position 7). Personas: a Test Lead on Banking, a member with no grant, Acme's Company Admin, Umbra's Test Engineer.
+/// position 7). Personas: a Manager on Banking, a member with no grant, Acme's Company Admin, Umbra's Member.
 /// </remarks>
 [TestFixture]
 public sealed class ProjectConfigurationEndpointTests : ApiTest

@@ -119,12 +119,9 @@ public sealed class ApiTokenAuthenticationTests : ApiTest
 
         Assert.Multiple(() =>
         {
-            Assert.That(held, Is.EquivalentTo(new[]
-            {
-                "project:read", "case:read", "run:create", "result:submit",
-                "evidence:attach", "case:create", "issue:read", "board:read",
-            }), "roles spec §A6, the exact grant, as a set");
-            Assert.That(adminHeld, Does.Contain("case:delete"), "the owner holds more");
+            Assert.That(held, Is.EquivalentTo(new[] { "project:read", "case:create", "result:submit", "issue:write" }),
+                "roles spec §A6, the exact grant, as a set");
+            Assert.That(adminHeld, Does.Contain("project:contribute"), "the owner holds more");
         });
     }
 
@@ -141,7 +138,7 @@ public sealed class ApiTokenAuthenticationTests : ApiTest
             Assert.That(held, Does.Not.Contain("company:members"), "Company Admin's, which the owner does not hold");
             Assert.That(held, Does.Not.Contain("token:issue"), "Company Admin's, which the owner does not hold");
             Assert.That(held, Does.Not.Contain("project:create"), "Company Admin's, which the owner does not hold");
-            Assert.That(held, Does.Contain("case:read"), "the cap narrowed rather than emptied");
+            Assert.That(held, Does.Contain("project:read"), "the cap narrowed rather than emptied");
             Assert.That(held, Does.Contain("case:create"), "the cap narrowed rather than emptied");
         });
     }

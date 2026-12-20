@@ -11,7 +11,7 @@ namespace Tcms.IntegrationTests.Identity;
 /// its nested groups (Gate, Secret, Validation, Revoking, Isolation) are the name prefixes' subjects here.
 /// </summary>
 /// <remarks>
-/// Each test has its own Northwind (a Company Admin, a Test Lead on Atlas, an ACTIVE member holding nothing) and
+/// Each test has its own Northwind (a Company Admin, a Manager on Atlas, an ACTIVE member holding nothing) and
 /// Southwind (its own Company Admin), both with the membership baseline, as the Java seeded them. The secret's shape
 /// (the <c>tcms_</c> marker, 43 base64url characters, a 12-character prefix) is the Java's
 /// <c>ApiTokenSecrets.PREFIX</c> and <c>ApiToken.PREFIX_LENGTH</c>. Two anonymous-<c>401</c> cases are added.
@@ -72,7 +72,7 @@ public sealed class ApiTokenEndpointTests : ApiTest
     }
 
     [Test]
-    public async Task Gate_Should_Refuse_When_ATestLeadIssues()
+    public async Task Gate_Should_Refuse_When_AManagerIssues()
     {
         var response = await Api.ApiTokens(lead).IssueRawAsync(new ApiTokenInput(null, "CI", null, RoleIds.AutomationService), Cancellation);
 
@@ -350,7 +350,7 @@ public sealed class ApiTokenEndpointTests : ApiTest
     }
 
     [Test]
-    public async Task Revoking_Should_Refuse_When_ATestLeadRevokes()
+    public async Task Revoking_Should_Refuse_When_AManagerRevokes()
     {
         var issued = await Api.ApiTokens(admin).IssueAsync(new ApiTokenInput(null, "CI", null, RoleIds.AutomationService), HttpStatusCode.Created, Cancellation);
 

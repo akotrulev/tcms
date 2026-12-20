@@ -35,7 +35,7 @@ public sealed class CapacityAndAllocationTests : ApiTest
         accountsId = await Seed.TrackerMemberAsync(company, "M. Accounts", Cancellation);
         await Seed.CompanyGrantAsync(company, RoleIds.AccountManager, accountsId, Cancellation);
         var managerId = await Seed.TrackerMemberAsync(company, "P. Manager", RoleIds.Manager, [project], Cancellation);
-        var viewerId = await Seed.TrackerMemberAsync(company, "V. Viewer", RoleIds.Member, [project], Cancellation); // 034: was Viewer — B2/B3 decide
+        var viewerId = await Seed.TrackerMemberAsync(company, "V. Viewer", RoleIds.Member, [project], Cancellation); // 034: was Viewer. A Member: sees the project, and every staffing operation on it is a Manager's.
         developerId = await Seed.TrackerMemberAsync(company, "D. Developer", Cancellation);
         accounts = Api.Staffing(await IssuedSessionAsync(accountsId, company));
         developer = Api.Staffing(await IssuedSessionAsync(developerId, company));

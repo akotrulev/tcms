@@ -9,7 +9,7 @@ namespace Tcms.IntegrationTests.Harness;
 /// arrangement never reads as the refusal under test.
 /// </summary>
 /// <param name="world">The fixture's rows.</param>
-/// <param name="lead">The Test Lead's client, which asks for completed reports and polls them.</param>
+/// <param name="lead">The Manager's client, which asks for completed reports and polls them.</param>
 public sealed class ReportRequestFlow(ReportEndpointWorld world, ReportClient lead, CancellationToken cancellationToken)
 {
     /// <summary>An accepted run summary of the project's run, asked by <paramref name="requester"/>; answers the job id.</summary>

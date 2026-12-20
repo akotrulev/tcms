@@ -10,7 +10,7 @@ namespace Tcms.IntegrationTests.Project;
 /// <c>GET /projects/{id}/reviews</c> and the four writes on a review — a peer verdict, a comment and its resolution, a
 /// reviewer asked and withdrawn — over HTTP, with the review rows the three status ladders write behind them, against
 /// real Postgres with RLS in force. What it exists to catch: a withdrawal recorded as a rejection; <c>APPROVED</c>
-/// accepted as a peer verdict (a second door to the sign-off); a gate everybody passes (the Viewer holds
+/// accepted as a peer verdict (a second door to the sign-off); a gate everybody passes (~~the Viewer~~ a CI reader holds
 /// <c>case:comment</c> and not <c>plan:review</c>); a review record for two of the three artifacts; a version pinned
 /// late; two open reviews for one subject. Then the project's own §6g policy: the opt-in, author-cannot-approve, the
 /// peer minimum pinned at submission and the edit-after-approval mode. Ported from
@@ -21,9 +21,9 @@ namespace Tcms.IntegrationTests.Project;
 /// <para>
 /// Each test has its own Acme (Online Banking, Mobile App) and Umbra (Online Banking), the seed functions' defaults, and
 /// review turned on for every subject type of all three projects with no peer minimum and the author allowed to approve:
-/// the record is what most tests assert, and most have one persona submit and approve. Personas: a Test Lead on both
-/// Acme projects (membership name "L. Lead of Acme"), a Test Engineer and a Viewer on Banking, a member with no grant,
-/// and Umbra's Test Lead. Banking holds the suite <c>TS-1</c> Payments with the DRAFT cases <c>TC-1</c> and
+/// the record is what most tests assert, and most have one persona submit and approve. Personas: a Manager on both
+/// Acme projects (membership name "L. Lead of Acme"), two Members (the engineer and a colleague) and a reader holding Automation Service on Banking, a member with no grant,
+/// and Umbra's Manager. Banking holds the suite <c>TS-1</c> Payments with the DRAFT cases <c>TC-1</c> and
 /// <c>TC-2</c>; Acme and Umbra each hold a team called QA.
 /// </para>
 /// <para>
@@ -42,7 +42,8 @@ public sealed partial class ReviewEndpointTests : ApiTest
     private Guid acmeMobile;
     private Guid leadId;
     private Guid engineerId;
-    private Guid viewerId;
+    private Guid colleagueId;
+    private Guid readerId;
     private Guid noGrantId;
     private Guid outsiderId;
     private Guid acmeQaTeam;
@@ -52,7 +53,8 @@ public sealed partial class ReviewEndpointTests : ApiTest
     private Guid caseTwo;
     private string lead = string.Empty;
     private string engineer = string.Empty;
-    private string viewer = string.Empty;
+    private string colleague = string.Empty;
+    private string reader = string.Empty;
     private string noGrant = string.Empty;
     private string outsider = string.Empty;
 
@@ -74,13 +76,15 @@ public sealed partial class ReviewEndpointTests : ApiTest
 
         leadId = await Seed.ActiveMemberAsync(acme, "rv-lead", "L. Lead of Acme", Cancellation);
         engineerId = await Seed.ActiveMemberAsync(acme, "rv-engineer", "E. Engineer", Cancellation);
-        viewerId = await Seed.ActiveMemberAsync(acme, "rv-viewer", "V. Viewer", Cancellation);
+        colleagueId = await Seed.ActiveMemberAsync(acme, "rv-colleague", "C. Colleague", Cancellation);
+        readerId = await Seed.ActiveMemberAsync(acme, "rv-reader", "R. Reader", Cancellation);
         noGrantId = await Seed.ActiveMemberAsync(acme, "rv-nogrant", "N. Grant", Cancellation);
         outsiderId = await Seed.ActiveMemberAsync(umbra, "rv-outsider", "O. Outsider", Cancellation);
         await Seed.ProjectGrantAsync(acme, RoleIds.Manager, leadId, acmeBanking, Cancellation);
         await Seed.ProjectGrantAsync(acme, RoleIds.Manager, leadId, acmeMobile, Cancellation);
         await Seed.ProjectGrantAsync(acme, RoleIds.Member, engineerId, acmeBanking, Cancellation);
-        await Seed.ProjectGrantAsync(acme, RoleIds.Member, viewerId, acmeBanking, Cancellation); // 034: was Viewer — B2/B3 decide
+        await Seed.ProjectGrantAsync(acme, RoleIds.Member, colleagueId, acmeBanking, Cancellation); // 034: was Viewer. A Member comments and is asked like anyone on the project.
+        await Seed.ProjectGrantAsync(acme, RoleIds.AutomationService, readerId, acmeBanking, Cancellation); // 034: was Viewer. Automation Service: the only project grant left that reads without contributing.
         await Seed.ProjectGrantAsync(umbra, RoleIds.Manager, outsiderId, umbraBanking, Cancellation);
         acmeQaTeam = await Seed.TeamAsync(acme, "QA", Cancellation);
         umbraTeam = await Seed.TeamAsync(umbra, "QA", Cancellation);
@@ -95,7 +99,8 @@ public sealed partial class ReviewEndpointTests : ApiTest
 
         lead = await IssuedSessionAsync(leadId, acme);
         engineer = await IssuedSessionAsync(engineerId, acme);
-        viewer = await IssuedSessionAsync(viewerId, acme);
+        colleague = await IssuedSessionAsync(colleagueId, acme);
+        reader = await IssuedSessionAsync(readerId, acme);
         noGrant = await IssuedSessionAsync(noGrantId, acme);
         outsider = await IssuedSessionAsync(outsiderId, umbra);
     }

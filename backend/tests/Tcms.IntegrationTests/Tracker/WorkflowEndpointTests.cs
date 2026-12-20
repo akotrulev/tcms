@@ -22,7 +22,7 @@ public sealed class WorkflowEndpointTests : ApiTest
     private Guid company;
     private Guid project;
     private string lead = string.Empty;
-    private string viewer = string.Empty;
+    private string member = string.Empty;
     private Guid storyType;
 
     [SetUp]
@@ -31,9 +31,9 @@ public sealed class WorkflowEndpointTests : ApiTest
         company = await Seed.TrackerCompanyAsync(Cancellation);
         project = await Seed.TrackerProjectAsync(company, "FLWA", "Flow Project", Cancellation);
         var leadId = await Seed.TrackerMemberAsync(company, "Leonora Lead", RoleIds.Manager, [project], Cancellation);
-        var viewerId = await Seed.TrackerMemberAsync(company, "V. Viewer", RoleIds.Member, [project], Cancellation); // 034: was Viewer — B2/B3 decide
+        var memberId = await Seed.TrackerMemberAsync(company, "M. Member", RoleIds.Member, [project], Cancellation); // 034: was Viewer. A Member: reads the workflow, holds no project:settings to replace it.
         lead = await IssuedSessionAsync(leadId, company);
-        viewer = await IssuedSessionAsync(viewerId, company);
+        member = await IssuedSessionAsync(memberId, company);
         storyType = await TrackerRows.TypeIdAsync(company, project, "Story", Cancellation);
     }
 
@@ -66,11 +66,11 @@ public sealed class WorkflowEndpointTests : ApiTest
     }
 
     [Test]
-    public async Task Should_LetAViewerReadAndRefuseTheReplacement_When_TheyLackIssueWorkflow()
+    public async Task Should_LetAMemberReadAndRefuseTheReplacement_When_TheyLackProjectSettings()
     {
-        var served = await Api.Workflows(viewer).GetAsync(project, Cancellation);
+        var served = await Api.Workflows(member).GetAsync(project, Cancellation);
 
-        var response = await Api.Workflows(viewer).PutRawAsync(project, served, Cancellation);
+        var response = await Api.Workflows(member).PutRawAsync(project, served, Cancellation);
 
         Assert.Multiple(() =>
         {

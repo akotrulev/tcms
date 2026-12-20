@@ -27,7 +27,7 @@ public sealed partial class CompanyMembership : ICompanyOwned
     public string? AvatarUrl { get; private set; }
 
     /// <summary>
-    /// Accepting an invitation grants Viewer with no project access — the same default as SSO JIT provisioning, so SSO cannot be a side door to more capability than the invite flow grants.
+    /// Accepting an invitation grants the Company Member baseline with no project access — the same default as SSO JIT provisioning, so SSO cannot be a side door to more capability than the invite flow grants.
     /// </summary>
     public string Status { get; private set; }
 

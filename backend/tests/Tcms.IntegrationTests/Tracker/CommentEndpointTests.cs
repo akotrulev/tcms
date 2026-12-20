@@ -14,9 +14,9 @@ namespace Tcms.IntegrationTests.Tracker;
 public sealed class CommentEndpointTests : ApiTest
 {
     private Guid leadId;
-    private Guid viewerId;
+    private Guid memberId;
     private string lead = string.Empty;
-    private string viewer = string.Empty;
+    private string member = string.Empty;
     private string noGrant = string.Empty;
     private Guid company;
     private Guid project;
@@ -27,10 +27,10 @@ public sealed class CommentEndpointTests : ApiTest
         company = await Seed.TrackerCompanyAsync(Cancellation);
         project = await Seed.TrackerProjectAsync(company, "CMNT", "Comment Project", Cancellation);
         leadId = await Seed.TrackerMemberAsync(company, "Leonora Lead", RoleIds.Manager, [project], Cancellation);
-        viewerId = await Seed.TrackerMemberAsync(company, "V. Viewer", RoleIds.Member, [project], Cancellation); // 034: was Viewer — B2/B3 decide
+        memberId = await Seed.TrackerMemberAsync(company, "M. Member", RoleIds.Member, [project], Cancellation); // 034: was Viewer. A Member, who now comments and edits alike: both are issue:write.
         var noGrantId = await Seed.TrackerMemberAsync(company, "N. Grant", Cancellation);
         lead = await IssuedSessionAsync(leadId, company);
-        viewer = await IssuedSessionAsync(viewerId, company);
+        member = await IssuedSessionAsync(memberId, company);
         noGrant = await IssuedSessionAsync(noGrantId, company);
     }
 
@@ -41,23 +41,23 @@ public sealed class CommentEndpointTests : ApiTest
     {
         var key = await Flow.FiledAsync("Story", "Expired cards are declined without a message");
 
-        await Api.Issues(viewer).CommentAsync(key, "Filing the expired-card failure under the epic.", Cancellation);
+        await Api.Issues(member).CommentAsync(key, "Filing the expired-card failure under the epic.", Cancellation);
 
-        Assert.That(await Flow.WatcherIdsAsync(key), Does.Contain(viewerId));
+        Assert.That(await Flow.WatcherIdsAsync(key), Does.Contain(memberId));
     }
 
     [Test]
-    public async Task Should_LetAViewerCommentAndRefuseTheEdit_When_TheyHoldNoIssueEdit()
+    public async Task Should_LetAMemberCommentAndEdit_When_TheyHoldIssueWrite()
     {
         var key = await Flow.FiledAsync("Story", "Expired cards are declined without a message");
 
-        var commented = await Api.Issues(viewer).CommentRawAsync(key, "Is this the same as CMNT-1?", Cancellation);
-        var edited = await Api.Issues(viewer).UpdateRawAsync(key, new CaseBody().With("title", "Renamed"), Cancellation);
+        var commented = await Api.Issues(member).CommentRawAsync(key, "Is this the same as CMNT-1?", Cancellation);
+        var edited = await Api.Issues(member).UpdateRawAsync(key, new CaseBody().With("title", "Renamed"), Cancellation);
 
         Assert.Multiple(() =>
         {
             Assert.That(commented.StatusCode, Is.EqualTo(HttpStatusCode.Created), commented.Content);
-            Assert.That(edited.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), edited.Content);
+            Assert.That(edited.StatusCode, Is.EqualTo(HttpStatusCode.OK), edited.Content);
         });
     }
 
@@ -89,14 +89,14 @@ public sealed class CommentEndpointTests : ApiTest
     {
         var key = await Flow.FiledAsync("Story", "Expired cards are declined without a message");
 
-        await Api.Issues(viewer).CommentAsync(key, "First thought.", Cancellation);
-        await Api.Issues(viewer).CommentAsync(key, "Second thought.", Cancellation);
+        await Api.Issues(member).CommentAsync(key, "First thought.", Cancellation);
+        await Api.Issues(member).CommentAsync(key, "Second thought.", Cancellation);
 
         var watchers = await Flow.WatcherIdsAsync(key);
-        var thread = await Api.Issues(viewer).CommentsAsync(key, Cancellation);
+        var thread = await Api.Issues(member).CommentsAsync(key, Cancellation);
         Assert.Multiple(() =>
         {
-            Assert.That(watchers.Count(id => id == viewerId), Is.EqualTo(1));
+            Assert.That(watchers.Count(id => id == memberId), Is.EqualTo(1));
             Assert.That(thread.Select(comment => comment.Body), Is.EqualTo(new[] { "First thought.", "Second thought." }));
         });
     }
@@ -105,15 +105,15 @@ public sealed class CommentEndpointTests : ApiTest
     public async Task Should_AllowUnfollowingAndKeepTheComment_When_TheAuthorUnfollows()
     {
         var key = await Flow.FiledAsync("Story", "Expired cards are declined without a message");
-        await Api.Issues(viewer).CommentAsync(key, "One remark.", Cancellation);
+        await Api.Issues(member).CommentAsync(key, "One remark.", Cancellation);
 
-        await Api.Issues(viewer).WatchAsync(key, false, Cancellation);
+        await Api.Issues(member).WatchAsync(key, false, Cancellation);
 
         var watchers = await Flow.WatcherIdsAsync(key);
-        var thread = await Api.Issues(viewer).CommentsAsync(key, Cancellation);
+        var thread = await Api.Issues(member).CommentsAsync(key, Cancellation);
         Assert.Multiple(() =>
         {
-            Assert.That(watchers, Does.Not.Contain(viewerId));
+            Assert.That(watchers, Does.Not.Contain(memberId));
             Assert.That(thread, Has.Count.EqualTo(1));
         });
     }
@@ -123,7 +123,7 @@ public sealed class CommentEndpointTests : ApiTest
     {
         var key = await Flow.FiledAsync("Story", "Expired cards are declined without a message");
 
-        var response = await Api.Issues(viewer).CommentRawAsync(key, "   ", Cancellation);
+        var response = await Api.Issues(member).CommentRawAsync(key, "   ", Cancellation);
 
         Assert.Multiple(() =>
         {
@@ -168,11 +168,11 @@ public sealed class CommentEndpointTests : ApiTest
     {
         var key = await Flow.FiledAsync("Story", "Expired cards are declined without a message");
 
-        var written = await Api.Issues(viewer).CommentAsync(key, "Named, not just attributed to an id.", Cancellation);
+        var written = await Api.Issues(member).CommentAsync(key, "Named, not just attributed to an id.", Cancellation);
 
         Assert.Multiple(() =>
         {
-            Assert.That(written.Author?.DisplayName, Is.EqualTo("V. Viewer"));
+            Assert.That(written.Author?.DisplayName, Is.EqualTo("M. Member"));
             Assert.That(written.EditedAt, Is.Null);
         });
     }

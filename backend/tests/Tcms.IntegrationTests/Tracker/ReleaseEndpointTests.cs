@@ -7,7 +7,7 @@ using Tcms.IntegrationTests.Harness.Clients;
 namespace Tcms.IntegrationTests.Tracker;
 
 /// <summary>
-/// The release operations over HTTP: routing, query binding, status codes and the permission split. <c>release:read</c> is the gate a
+/// The release operations over HTTP: routing, query binding, status codes and the permission split. <c>project:contribute</c> is the gate a
 /// project member can fail here — an Automation Service credential does not hold it. Ports the Java
 /// <c>tracker.release.ReleaseEndpointTest</c> (plan 030 Q2); <c>ReleaseReadinessTests</c> proves the arithmetic.
 /// </summary>
@@ -82,7 +82,7 @@ public sealed class ReleaseEndpointTests : ApiTest
     }
 
     [Test]
-    public async Task Should_LetATestEngineerReadAndNotWrite_When_TheyAskForReleases()
+    public async Task Should_LetAMemberWriteAndNotCut_When_TheyAskForReleases()
     {
         var release = await Releases.CreateVersionAsync(project, "2.4", Cancellation);
         var theirs = Api.Releases(engineer);
@@ -97,9 +97,9 @@ public sealed class ReleaseEndpointTests : ApiTest
         {
             Assert.That(listed.StatusCode, Is.EqualTo(HttpStatusCode.OK), listed.Content);
             Assert.That(readiness.StatusCode, Is.EqualTo(HttpStatusCode.OK), readiness.Content);
-            Assert.That(created.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), created.Content);
+            Assert.That(created.StatusCode, Is.EqualTo(HttpStatusCode.Created), created.Content);
             Assert.That(published.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), published.Content);
-            Assert.That(deleted.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), deleted.Content);
+            Assert.That(deleted.StatusCode, Is.EqualTo(HttpStatusCode.NoContent), deleted.Content);
         });
     }
 

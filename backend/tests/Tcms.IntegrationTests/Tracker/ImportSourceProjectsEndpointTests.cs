@@ -7,7 +7,7 @@ using SourceProject = Tcms.Tracker.Imports.SourceProject;
 namespace Tcms.IntegrationTests.Tracker;
 
 /// <summary>
-/// <c>POST /imports/source-projects</c>: <c>issue:import</c>, the URL guard, and one <c>502</c>. Ports the Java
+/// <c>POST /imports/source-projects</c>: <c>project:contribute</c>, the URL guard, and one <c>502</c>. Ports the Java
 /// <c>tracker.imports.ImportSourceProjectsEndpointTest</c> (plan 030 Q3): <see cref="OverTheSource"/> holds what a source answers, over
 /// the fake; <see cref="Refusals"/> holds what is refused before any source is reached, and runs on both backends.
 /// </summary>
@@ -31,7 +31,7 @@ public static class ImportSourceProjectsEndpointTests
         }
 
         [Test]
-        public async Task Should_ListWhatTheCredentialSees_When_AProjectManagerAsks()
+        public async Task Should_ListWhatTheCredentialSees_When_AManagerAsks()
         {
             var listed = await Api.Imports(manager.Session).SourceProjectsAsync(ImportRequests.Connection(), Cancellation);
 
@@ -56,7 +56,7 @@ public static class ImportSourceProjectsEndpointTests
     public sealed class Refusals : ApiTest
     {
         private string manager = string.Empty;
-        private string engineer = string.Empty;
+        private string reader = string.Empty;
 
         [SetUp]
         public async Task SeedThePeople()
@@ -64,21 +64,21 @@ public static class ImportSourceProjectsEndpointTests
             var company = await Seed.TrackerCompanyAsync(Cancellation);
             var project = await Seed.TrackerProjectAsync(company, Key, Name, Cancellation);
             var managerId = await Seed.TrackerMemberAsync(company, "Paula Manager", RoleIds.Manager, [project], Cancellation);
-            var engineerId = await Seed.TrackerMemberAsync(company, "Terry Engineer", RoleIds.Member, [project], Cancellation);
+            var readerId = await Seed.TrackerMemberAsync(company, "Rita Reader", RoleIds.AutomationService, [project], Cancellation);
             manager = await IssuedSessionAsync(managerId, company);
-            engineer = await IssuedSessionAsync(engineerId, company);
+            reader = await IssuedSessionAsync(readerId, company);
         }
 
         [Test]
-        public async Task Should_Answer403NamingIssueImport_When_ATestEngineerAsks()
+        public async Task Should_Answer403NamingContribute_When_AReaderAsks()
         {
-            var response = await Api.Imports(engineer).SourceProjectsRawAsync(ImportRequests.Connection(), Cancellation);
+            var response = await Api.Imports(reader).SourceProjectsRawAsync(ImportRequests.Connection(), Cancellation);
 
             Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), response.Content);
             var problem = ApiClient.Deserialize<Problem>(response);
             Assert.Multiple(() =>
             {
-                Assert.That(problem.Permission, Is.EqualTo("issue:import"));
+                Assert.That(problem.Permission, Is.EqualTo("project:contribute"));
                 Assert.That(problem.Scope, Is.EqualTo(ProblemScope.PROJECT));
             });
         }

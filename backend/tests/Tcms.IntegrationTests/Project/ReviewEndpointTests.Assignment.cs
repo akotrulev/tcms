@@ -42,27 +42,27 @@ public sealed partial class ReviewEndpointTests
     }
 
     [Test]
-    public async Task Assignment_Should_LetAnEngineerAskAViewer_When_TheEngineerHoldsReviewNotApprove()
+    public async Task Assignment_Should_LetAnEngineerAskAReader_When_TheAskedHoldsProjectReadOnly()
     {
         var review = await Banking.OpenPlanReviewAsync(lead);
 
-        var asked = await Api.Reviews(engineer).AssignAsync(acmeBanking, review, new ReviewAssignmentInput(null, viewerId), HttpStatusCode.Created, Cancellation);
+        var asked = await Api.Reviews(engineer).AssignAsync(acmeBanking, review, new ReviewAssignmentInput(null, readerId), HttpStatusCode.Created, Cancellation);
 
-        Assert.That(asked.Assignees[0].User?.Id, Is.EqualTo(viewerId), "a Viewer holds project:read, which is the bar");
+        Assert.That(asked.Assignees[0].User?.Id, Is.EqualTo(readerId), "project:read is the bar");
     }
 
     [Test]
-    public async Task Assignment_Should_Refuse403AndWriteNothing_When_AViewerAsks()
+    public async Task Assignment_Should_Refuse403AndWriteNothing_When_AReaderAsks()
     {
         var review = await Banking.OpenPlanReviewAsync(lead);
 
-        var response = await Api.Reviews(viewer).AssignRawAsync(acmeBanking, review, new ReviewAssignmentInput(null, engineerId), Cancellation);
+        var response = await Api.Reviews(reader).AssignRawAsync(acmeBanking, review, new ReviewAssignmentInput(null, engineerId), Cancellation);
 
-        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), $"the bottom tier does not fill other people's queues: {response.Content}");
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), $"a reader does not fill other people's queues: {response.Content}");
         var stored = await ReviewRows.AssignmentCountAsync(acme, review, Cancellation);
         Assert.Multiple(() =>
         {
-            Assert.That(ApiClient.Deserialize<Problem>(response).Detail, Does.Not.Contain("plan:review"));
+            Assert.That(ApiClient.Deserialize<Problem>(response).Detail, Does.Not.Contain("project:contribute"));
             Assert.That(stored, Is.Zero);
         });
     }

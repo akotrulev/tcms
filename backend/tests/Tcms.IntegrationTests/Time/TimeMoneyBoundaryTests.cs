@@ -6,7 +6,7 @@ using Tcms.IntegrationTests.Harness.Clients;
 namespace Tcms.IntegrationTests.Time;
 
 /// <summary>
-/// A Test Engineer logs hours and cannot see what they cost (plan 032 Q1): the port of the Java
+/// A Member logs hours and cannot see what they cost (plan 032 Q1): the port of the Java
 /// <c>com.tcms.time.TimeMoneyBoundaryTest</c>. The permissions the Java evaluated are read from <c>GET /me/permissions</c>.
 /// </summary>
 [TestFixture]
@@ -21,10 +21,10 @@ public sealed class TimeMoneyBoundaryTests : ApiTest
     ];
 
     private TimesheetClient dana = null!;
-    private TimesheetClient leo = null!;
+    private TimesheetClient colleague = null!;
     private CrmClient anna = null!;
     private string danaToken = null!;
-    private string leoToken = null!;
+    private string colleagueToken = null!;
     private string annaToken = null!;
     private Guid project;
 
@@ -34,15 +34,15 @@ public sealed class TimeMoneyBoundaryTests : ApiTest
         var company = await Seed.CompanyAsync(Cancellation);
         project = await Seed.TrackerProjectAsync(company, "MNY", "Storefront", Cancellation);
         var engineer = await Seed.TrackerMemberAsync(company, "Dana Engineer", RoleIds.Member, [project], Cancellation);
-        var lead = await Seed.TrackerMemberAsync(company, "Leo Lead", RoleIds.Manager, [project], Cancellation);
+        var peer = await Seed.TrackerMemberAsync(company, "Leo Member", RoleIds.Member, [project], Cancellation);
         var accountManager = await Seed.TrackerMemberAsync(company, "Anna Konto", Cancellation);
         await Seed.CompanyGrantAsync(company, RoleIds.AccountManager, accountManager, Cancellation);
         await Seed.TimeIssueFactAsync(company, project, new TimeIssueRow("MNY-1", "Guest checkout") { EstimateHours = 16.00m }, Cancellation);
         danaToken = await IssuedSessionAsync(engineer, company);
-        leoToken = await IssuedSessionAsync(lead, company);
+        colleagueToken = await IssuedSessionAsync(peer, company);
         annaToken = await IssuedSessionAsync(accountManager, company);
         dana = Api.Timesheets(danaToken);
-        leo = Api.Timesheets(leoToken);
+        colleague = Api.Timesheets(colleagueToken);
         anna = Api.Crm(annaToken);
     }
 
@@ -56,7 +56,7 @@ public sealed class TimeMoneyBoundaryTests : ApiTest
     }
 
     [Test]
-    public async Task Should_HoldTimeLogAndNoMoneyKey_When_TheCallerIsATestEngineer()
+    public async Task Should_HoldTimeLogAndNoMoneyKey_When_TheCallerIsAMember()
     {
         var held = await Api.Me(danaToken).PermissionKeysAsync(project, Cancellation);
 
@@ -90,14 +90,14 @@ public sealed class TimeMoneyBoundaryTests : ApiTest
     }
 
     [Test]
-    public async Task Should_RefuseTheApprovalAndTheQueue_When_TheCallerIsATestLead()
+    public async Task Should_RefuseTheApprovalAndTheQueue_When_TheCallerIsAMember()
     {
         var logged = await dana.LogAsync(TimeEntryBodies.Meeting(Day, 1.0), Cancellation);
         await dana.SubmitAsync(logged.PeriodId, Cancellation);
 
-        var held = await Api.Me(leoToken).PermissionKeysAsync(project, Cancellation);
-        var decision = await leo.DecideRawAsync(logged.PeriodId, Approve, Cancellation);
-        var queue = await leo.QueueRawAsync(Day, Cancellation);
+        var held = await Api.Me(colleagueToken).PermissionKeysAsync(project, Cancellation);
+        var decision = await colleague.DecideRawAsync(logged.PeriodId, Approve, Cancellation);
+        var queue = await colleague.QueueRawAsync(Day, Cancellation);
 
         Assert.Multiple(() =>
         {

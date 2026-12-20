@@ -3,7 +3,7 @@ using Tcms.Http.Contract;
 namespace Tcms.IntegrationTests.Harness;
 
 /// <summary>
-/// One company with a bound project: a Test Lead who has connected nothing, Alice and Bob connected — Alice entitled to the issue,
+/// One company with a bound project: a Manager who has connected nothing, Alice and Bob connected — Alice entitled to the issue,
 /// Bob not — and Carla who never connected. The Java <c>TrackerIssueEndpointTest</c> fixture.
 /// </summary>
 public sealed record TrackerIssueWorld(

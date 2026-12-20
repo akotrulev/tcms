@@ -2,7 +2,7 @@ using Microsoft.AspNetCore.TestHost;
 
 namespace Tcms.IntegrationTests.Harness;
 
-/// <summary>A company, its project and two Test Leads signed in on the notifier host — the Java delivery tests' fixture.</summary>
+/// <summary>A company, its project and two Managers signed in on the notifier host — the Java delivery tests' fixture.</summary>
 public sealed record NotificationWorld(Guid Company, Guid Project, Guid Lead, string LeadToken, Guid Peer, string PeerToken);
 
 /// <summary>

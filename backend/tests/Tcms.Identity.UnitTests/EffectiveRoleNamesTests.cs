@@ -22,17 +22,17 @@ public sealed class EffectiveRoleNamesTests
     [Test]
     public void TheOverride_Should_NameTheProjectsGrant_When_AStrongerRoleIsInherited()
     {
-        var names = EffectiveRoleNames.Of([Named(Alice, North, "Viewer", 2, "DIRECT", null)], [Inherited(Alice, "Test Lead", 31)]);
+        var names = EffectiveRoleNames.Of([Named(Alice, North, "Member", 6, "DIRECT", null)], [Inherited(Alice, "Manager", 11)]);
 
-        Assert.That(names.On(Alice, North), Is.EqualTo("Viewer"), "§A1.1 replaces, it does not union");
+        Assert.That(names.On(Alice, North), Is.EqualTo("Member"), "§A1.1 replaces, it does not union");
     }
 
     [Test]
     public void TheOverride_Should_NameTheInheritedRole_When_NoGrantNamesTheProject()
     {
-        var names = EffectiveRoleNames.Of([Named(Alice, North, "Viewer", 2, "DIRECT", null)], [Inherited(Alice, "Test Lead", 31)]);
+        var names = EffectiveRoleNames.Of([Named(Alice, North, "Member", 6, "DIRECT", null)], [Inherited(Alice, "Manager", 11)]);
 
-        Assert.That(names.On(Alice, South), Is.EqualTo("Test Lead"));
+        Assert.That(names.On(Alice, South), Is.EqualTo("Manager"));
     }
 
     [Test]
@@ -46,12 +46,12 @@ public sealed class EffectiveRoleNamesTests
     [Test]
     public void TheOverride_Should_ResolvePeopleIndependently_When_OnlyOneHasAnOverride()
     {
-        var names = EffectiveRoleNames.Of([Named(Alice, North, "Viewer", 2, "DIRECT", null)], [Inherited(Bob, "Test Lead", 31)]);
+        var names = EffectiveRoleNames.Of([Named(Alice, North, "Member", 6, "DIRECT", null)], [Inherited(Bob, "Manager", 11)]);
 
         Assert.Multiple(() =>
         {
             Assert.That(names.On(Alice, South), Is.Null);
-            Assert.That(names.On(Bob, North), Is.EqualTo("Test Lead"));
+            Assert.That(names.On(Bob, North), Is.EqualTo("Manager"));
         });
     }
 
@@ -59,14 +59,14 @@ public sealed class EffectiveRoleNamesTests
     public void TheRanking_Should_NameTheStrongerRole_When_TwoGrantsNameOneProjectInEitherOrder()
     {
         var weakFirst = EffectiveRoleNames.Of(
-            [Named(Alice, North, "Viewer", 2, "DIRECT", null), Named(Alice, North, "Test Lead", 31, "TEAM", QaTeam)], []);
+            [Named(Alice, North, "Member", 6, "DIRECT", null), Named(Alice, North, "Manager", 11, "TEAM", QaTeam)], []);
         var strongFirst = EffectiveRoleNames.Of(
-            [Named(Alice, North, "Test Lead", 31, "TEAM", QaTeam), Named(Alice, North, "Viewer", 2, "DIRECT", null)], []);
+            [Named(Alice, North, "Manager", 11, "TEAM", QaTeam), Named(Alice, North, "Member", 6, "DIRECT", null)], []);
 
         Assert.Multiple(() =>
         {
-            Assert.That(weakFirst.On(Alice, North), Is.EqualTo("Test Lead"));
-            Assert.That(strongFirst.On(Alice, North), Is.EqualTo("Test Lead"));
+            Assert.That(weakFirst.On(Alice, North), Is.EqualTo("Manager"));
+            Assert.That(strongFirst.On(Alice, North), Is.EqualTo("Manager"));
         });
     }
 
@@ -74,7 +74,7 @@ public sealed class EffectiveRoleNamesTests
     public void TheRanking_Should_ReadViaFromTheWinningGrant_When_TwoGrantsNameOneProject()
     {
         var names = EffectiveRoleNames.Of(
-            [Named(Alice, North, "Viewer", 2, "DIRECT", null), Named(Alice, North, "Test Lead", 31, "TEAM", QaTeam)], []);
+            [Named(Alice, North, "Member", 6, "DIRECT", null), Named(Alice, North, "Manager", 11, "TEAM", QaTeam)], []);
 
         var winner = names.NamedGrantOn(Alice, North);
 
@@ -103,32 +103,32 @@ public sealed class EffectiveRoleNamesTests
     [Test]
     public void TheRanking_Should_RankInheritedGrantsTheSameWay_When_TwoAreHeld()
     {
-        var names = EffectiveRoleNames.Of([], [Inherited(Alice, "Viewer", 2), Inherited(Alice, "Test Lead", 31)]);
+        var names = EffectiveRoleNames.Of([], [Inherited(Alice, "Member", 6), Inherited(Alice, "Manager", 11)]);
 
-        Assert.That(names.On(Alice, North), Is.EqualTo("Test Lead"));
+        Assert.That(names.On(Alice, North), Is.EqualTo("Manager"));
     }
 
     [Test]
     public void TheRanking_Should_KeepTheStrongerInherited_When_TheWeakerComesSecond()
     {
-        var names = EffectiveRoleNames.Of([], [Inherited(Alice, "Test Lead", 31), Inherited(Alice, "Viewer", 2)]);
+        var names = EffectiveRoleNames.Of([], [Inherited(Alice, "Manager", 11), Inherited(Alice, "Member", 6)]);
 
-        Assert.That(names.On(Alice, North), Is.EqualTo("Test Lead"));
+        Assert.That(names.On(Alice, North), Is.EqualTo("Manager"));
     }
 
     [Test]
     public void ForPerson_Should_OmitTheProject_When_ItHasNoName()
     {
-        var names = EffectiveRoleNames.Of([Named(Alice, North, "Viewer", 2, "DIRECT", null)], []);
+        var names = EffectiveRoleNames.Of([Named(Alice, North, "Member", 6, "DIRECT", null)], []);
 
         Assert.That(names.ForPerson(Alice, [North, South]),
-            Is.EquivalentTo(new Dictionary<Guid, string> { [North] = "Viewer" }), "absent rather than null");
+            Is.EquivalentTo(new Dictionary<Guid, string> { [North] = "Member" }), "absent rather than null");
     }
 
     [Test]
     public void ForPerson_Should_AnswerOnlyTheProjectsAsked_When_ARoleIsInherited()
     {
-        var names = EffectiveRoleNames.Of([], [Inherited(Alice, "Test Lead", 31)]);
+        var names = EffectiveRoleNames.Of([], [Inherited(Alice, "Manager", 11)]);
 
         Assert.Multiple(() =>
         {

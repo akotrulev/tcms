@@ -39,7 +39,7 @@ public sealed class DocPageSeeder(Seed seed)
     }
 
     /// <summary>
-    /// Lead becomes a Test Lead in Umbra too. Called after Lead has signed in, so the session stays Acme's: sign-in picks the company
+    /// Lead becomes a Manager in Umbra too. Called after Lead has signed in, so the session stays Acme's: sign-in picks the company
     /// itself and a second membership would leave which one to chance.
     /// </summary>
     public async Task JoinUmbraAsync(DocPageWorld world, CancellationToken cancellationToken)

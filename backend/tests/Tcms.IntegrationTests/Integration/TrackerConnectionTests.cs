@@ -20,7 +20,7 @@ public static class TrackerConnectionTests
         public async Task SeedTheTwoCompanies() => World = await new IntegrationSeeder(Seed).SeedAsync(Cancellation);
     }
 
-    /// <summary><c>integration:manage</c>, and exactly one default.</summary>
+    /// <summary><c>project:settings</c>, and exactly one default.</summary>
     [TestFixture]
     public sealed class Bindings : TrackerConnectionFixture
     {
@@ -32,8 +32,8 @@ public static class TrackerConnectionTests
 
             Assert.Multiple(() =>
             {
-                Assert.That(lead.Outcome, Is.EqualTo(Answered.Saved), "Test Lead holds integration:manage");
-                Assert.That(engineer.Outcome, Is.EqualTo(Answered.Forbidden), "Test Engineer does not, or every gate test here passes without a gate");
+                Assert.That(lead.Outcome, Is.EqualTo(Answered.Saved), "Manager holds project:settings");
+                Assert.That(engineer.Outcome, Is.EqualTo(Answered.Forbidden), "a Member does not, or every gate test here passes without a gate");
             });
         }
 
