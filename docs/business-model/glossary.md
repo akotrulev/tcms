@@ -276,3 +276,24 @@ question (which results a run records itself). Not built yet; spec
 - **Waiting for your check** — an outcome the run may not record: a failure, a must-test issue with a
   screen, or one that differs from a person's verdict. Avoid: pending, unconfirmed.
 
+## Settled 2026-12-20 — plan 024 F17 (findings verified before they are logged)
+
+- **Finding** — something a test run of a cut release saw go wrong, kept as a full report until a person
+  has checked it. It is not an issue: it has its own number in the release, an owner and notes, and is *To
+  verify*, *Logged* or *Closed*. Avoid: bug (before it is logged), defect report, ticket.
+- **Question** (of a run) — a finding where nothing written decides what was expected. A person rules it a
+  bug, writing what now decides it, or closes it as not a bug. Avoid: open question (a sheet's, asked
+  before anything is tested), ambiguity.
+- **Complete report** — a finding holding its steps, what happened, environment, build, account, evidence
+  or why there is none, and for a bug the expected result and what decides it. Only a complete one can be
+  verified.
+- **Verify and log** — a person's one confirmation that they checked a finding themselves and what it
+  becomes: a new bug, a failed verdict (*Returned*) or a link to an issue already open (*Already known*).
+  Avoid: triage, approve, sign-off.
+- **Returned** — a finding whose found-in issue is itself a bug that still fails: that issue gets a Failed
+  verdict and no second bug is made. Avoid: reopened.
+- **Already known** — a finding linked to an open issue that already describes the defect, which gets a
+  comment. Avoid: duplicate (a finding closed because another finding says the same).
+- **Found in** — the issue of the release whose test found a finding. Avoid: source, parent, blocks (that
+  is *Needs*).
+

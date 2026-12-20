@@ -2,6 +2,12 @@
 
 ## Session log (newest first)
 
+- **2026-12-20 · `product:plan-feature` · plan 024 F17 (findings verified before they are logged).**
+  Glossary rows *Finding*, *Question*, *Complete report*, *Verify and log*, *Returned*, *Already known* and
+  *Found in* added. Verifying is logging, only a signed-in person decides, and open findings never stop a
+  close. Spec `docs/specs/2026-12-20-findings-design.md`, plan `docs/plans/046-findings.md`. No direction
+  question asked. Nothing built.
+
 - **2026-12-20 · `product:plan-feature` · plan 024 F16 (runbooks run by an assistant).** Glossary rows
   *Runbook* (sharpened), *Runbook test*, *Check*, *Runbook run*, *Outcome* and *Waiting for your check*
   added. A run records passed and not tested; every failure and every must-test issue with a screen waits
