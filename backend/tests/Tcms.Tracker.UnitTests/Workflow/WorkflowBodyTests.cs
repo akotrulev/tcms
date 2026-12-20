@@ -20,8 +20,8 @@ public sealed class WorkflowBodyTests
         Assert.That(
             statuses, Is.EqualTo(new[]
             {
-                new SubmittedStatus(First, "Done", IssueStatusKind.DONE, 0),
-                new SubmittedStatus(null, "Later", IssueStatusKind.NOT_STARTED, 1),
+                new SubmittedStatus(First, "Done", IssueStatusKind.DONE, 0, null),
+                new SubmittedStatus(null, "Later", IssueStatusKind.NOT_STARTED, 1, null),
             }));
     }
 
@@ -65,6 +65,29 @@ public sealed class WorkflowBodyTests
                 Is.EqualTo(new[] { (Guid.Empty, "Bug", IssueLevel.STORY) }));
             Assert.That(document.Transitions.Select(move => (move.FromStatusId, move.ToStatusId)),
                 Is.EqualTo(new[] { (First, Second) }));
+        });
+    }
+
+    [Test]
+    public void Should_ReadTheRole_When_AStatusNamesOne()
+    {
+        var body = new WorkflowBody([new WorkflowStatusBody(First, "To do", "NOT_STARTED", "TO_DO")], null, null);
+
+        Assert.That(body.Read().Document!.Statuses.Single().Role, Is.EqualTo(IssueStatusRole.TO_DO));
+    }
+
+    [TestCase("to_do")]
+    [TestCase("BLOCKED")]
+    public void Should_NameTheStatuses_When_ARoleIsUnreadable(string role)
+    {
+        var body = new WorkflowBody([new WorkflowStatusBody(First, "To do", "NOT_STARTED", role)], null, null);
+
+        var (document, errors) = body.Read();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(document, Is.Null);
+            Assert.That(errors.Keys, Is.EqualTo(new[] { "statuses" }));
         });
     }
 }

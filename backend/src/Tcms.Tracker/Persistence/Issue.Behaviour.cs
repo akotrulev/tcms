@@ -125,18 +125,24 @@ public sealed partial class Issue
     }
 
     /// <summary>
-    /// The one move of <see cref="StatusId"/>. <see cref="DoneAt"/> is set the first time a <c>DONE</c> status is reached and
-    /// never cleared by a reopen.
+    /// The one move of <see cref="StatusId"/>, with the release effect the mover decided (<paramref name="placement"/>, the issue's
+    /// own when there is none). <see cref="DoneAt"/> is set the first time a <c>DONE</c> status is reached and never cleared by a
+    /// reopen; entering one clears the Blocked mark, because finished work is not blocked.
     /// </summary>
-    internal void MoveTo(Guid targetStatusId, bool targetIsDone, Guid actorId, DateTimeOffset now)
+    internal void MoveTo(Guid targetStatusId, bool targetIsDone, IssuePlacement placement, Guid actorId, DateTimeOffset now)
     {
+        ArgumentNullException.ThrowIfNull(placement);
         StatusId = targetStatusId;
         StatusEnteredAt = now.UtcDateTime;
         if (targetIsDone)
         {
             DoneAt ??= now.UtcDateTime;
+            BlockedAt = null;
+            BlockedReason = null;
+            BlockedBy = null;
         }
 
+        Apply(placement, now);
         UpdatedBy = actorId;
         UpdatedAt = now.UtcDateTime;
         LockVersion++;

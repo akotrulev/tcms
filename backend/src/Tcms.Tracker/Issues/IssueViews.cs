@@ -41,7 +41,9 @@ internal sealed class IssueViews(
         var epic = EpicOf(parent, ancestors, catalogue);
 
         var everyone = await PeopleAsync(
-            children.Select(child => child.AssigneeId).Append(issue.AssigneeId).Append(issue.ReporterId), cancellationToken);
+            children.SelectMany(child => new[] { child.AssigneeId, child.BlockedBy })
+                .Append(issue.AssigneeId).Append(issue.ReporterId).Append(issue.BlockedBy),
+            cancellationToken);
         var releases = await ReleasesAsync(children.Append(issue), cancellationToken);
         var stacks = await StacksAsync(children.Append(issue), cancellationToken);
         var today = Today;
@@ -60,7 +62,7 @@ internal sealed class IssueViews(
             allowedTransitions: await AllowedTransitionsAsync(userId, issue, catalogue, cancellationToken),
             assignee: Person(everyone, issue.AssigneeId),
             attachments: await files.OfIssueAsync(issue.Id, issue.IssueKey, cancellationToken),
-            blocked: null,
+            blocked: Blocked(everyone, issue),
             children: children.Select(child => Summary(child, project, catalogue, everyone, releases, stacks, issue, epic, today)).ToList(),
             completion: completion,
             createdAt: Instant.Of(issue.CreatedAt),
@@ -99,7 +101,8 @@ internal sealed class IssueViews(
         IReadOnlyList<IssueRow> issues, ProjectEntity project, IssueCatalogue catalogue, CancellationToken cancellationToken)
     {
         var ancestors = await AncestorsOfAsync(issues, catalogue, cancellationToken);
-        var everyone = await PeopleAsync(issues.Select(issue => issue.AssigneeId), cancellationToken);
+        var everyone = await PeopleAsync(
+            issues.SelectMany(issue => new[] { issue.AssigneeId, issue.BlockedBy }), cancellationToken);
         var releases = await ReleasesAsync(issues, cancellationToken);
         var stacks = await StacksAsync(issues, cancellationToken);
         var today = Today;
@@ -166,7 +169,7 @@ internal sealed class IssueViews(
         return new IssueSummary(
             agentEligible: issue.AgentEligible,
             assignee: Person(everyone, issue.AssigneeId),
-            blocked: null,
+            blocked: Blocked(everyone, issue),
             dueDate: Instant.Day(issue.DueDate),
             epicKey: epic?.IssueKey,
             epicTitle: epic?.Title,
@@ -263,6 +266,12 @@ internal sealed class IssueViews(
 
     private static StackRef? Stack(IReadOnlyDictionary<Guid, StackRef> stacks, Guid? stackId) =>
         stackId is { } id ? stacks.GetValueOrDefault(id) : null;
+
+    /// <summary>The Blocked mark as the contract has it, or null for an issue that is not blocked.</summary>
+    private static IssueBlock? Blocked(IReadOnlyDictionary<Guid, UserRef> everyone, IssueRow issue) =>
+        issue.BlockedAt is { } at && issue.BlockedReason is { } reason
+            ? new IssueBlock(Person(everyone, issue.BlockedBy), reason, Instant.Of(at))
+            : null;
 
     private static UserRef? Person(IReadOnlyDictionary<Guid, UserRef> everyone, Guid? userId) =>
         userId is { } id ? everyone.GetValueOrDefault(id) : null;

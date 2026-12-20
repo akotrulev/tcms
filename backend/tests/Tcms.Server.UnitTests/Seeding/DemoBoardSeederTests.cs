@@ -12,7 +12,7 @@ public sealed class DemoBoardSeederTests
     private IWorkflowService workflows = null!;
     private IIssueWriteService issues = null!;
     private ITransitionService transitions = null!;
-    private IDemoStore store = null!;
+    private IIssueBlockService blocks = null!;
     private DemoSeedReport report = null!;
     private DemoBoardSeeder seeder = null!;
 
@@ -22,9 +22,9 @@ public sealed class DemoBoardSeederTests
         workflows = Substitute.For<IWorkflowService>();
         issues = Substitute.For<IIssueWriteService>();
         transitions = Substitute.For<ITransitionService>();
-        store = Substitute.For<IDemoStore>();
+        blocks = Substitute.For<IIssueBlockService>();
         report = new DemoSeedReport();
-        seeder = new DemoBoardSeeder(workflows, issues, transitions, store, Fixed.MidDecember);
+        seeder = new DemoBoardSeeder(workflows, issues, transitions, blocks, Fixed.MidDecember);
         Workflow("Task");
         issues.CreateAsync(default, default!, default, default).ReturnsForAnyArgs(call =>
             new IssueWrite.Created(Views.Of<Issue>(new { key = call.Arg<IssueBody>()?.Title })));
@@ -80,9 +80,9 @@ public sealed class DemoBoardSeederTests
 
         await transitions.Received(1).MoveAsync(
             Ids.Of("lead"), "Automate the gift-card checkout case", Ids.Of("Working"), Arg.Any<CancellationToken>());
-        await store.Received(1).MarkBlockedAsync(
-            "Automate the gift-card checkout case", "The sandbox does not support partial captures yet.", Ids.Of("lead"),
-            Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>());
+        await blocks.Received(1).BlockAsync(
+            Ids.Of("lead"), "Automate the gift-card checkout case", "The sandbox does not support partial captures yet.",
+            Arg.Any<CancellationToken>());
     }
 
     [Test]
@@ -90,7 +90,7 @@ public sealed class DemoBoardSeederTests
     {
         await SeedAsync(full: true);
 
-        await store.ReceivedWithAnyArgs(1).MarkBlockedAsync(default!, default!, default, default, default);
+        await blocks.ReceivedWithAnyArgs(1).BlockAsync(default, default!, default, default);
     }
 
     [Test]

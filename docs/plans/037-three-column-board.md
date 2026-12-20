@@ -6,16 +6,14 @@ eleven, two seeded boards replace three, Blocked becomes a mark on a card, and m
 of In release moves the issue into or out of its stack's open release. Spec:
 `docs/specs/2026-12-20-three-column-board-design.md` (system plan 024, F4).
 
-**Status:** C1, B1, TD1, TD2 and Q1 built (2026-12-20): the contract and both TypeScript copies carry the
-three-column board, and `backend/` builds against it with `V21__board_marks.sql` (the new columns, nothing
-dropped); `role` and `kind` come from their columns, `blocked` is null and `openReleases` empty, and block,
-unblock, `stackId` on a move, `statusId` on create and the `blocked` filter answer `501`. `frontend/`, CLI and
-MCP do not compile against it until FE1/FE2 and T1. The test plan `docs/test-plans/037-three-column-board.md`
-has 157 rows and 22 open questions; the suite `docs/test-cases/037-three-column-board.md` has 92 cases and
-12 questions for the author. Q1's 171 API acceptance tests in `Acceptance/Board/` run: 166 are red (156 on the old
-seed, 8 on its content, 2 on `501`) and 5 are green guards. Next: B2. Built but unverified: nothing was run against
-a deployed server; the post-seed arms of Q1 have not run (D17); three workflow tests are skipped until B2 (D14); a
-workflow save before B2 clears the blocking flag (D15).
+**Status:** C1, B1, TD1, TD2, Q1, B2 and B3 built (2026-12-21): the contract and both TypeScript copies carry the three-column board, and `backend/`
+runs it up to the mover. `V21`/`V22` seed six statuses and two boards and convert existing projects; every status change keeps the release in step
+(board move, transition, include, exclude: `Releases/ReleaseMembership`), `blockIssue` and `unblockIssue` work with history, `GET /issues` filters `blocked`,
+`POST /issues` takes `statusId` and starts by type, and a status holding a role is neither removed nor given another role. Q1's `NewIssueStatusTests`,
+`ReleaseMoveTests`, `CloseGuardBoardTests` and `BlockTests` are green, so are TP-146/TP-147. Still red by design: `BoardListingTests`, `BoardMoveTests` and
+`AssistantBoardTests` (B4), and Q1's `ColumnConfigTests` TP-150 case (D21, G1 fixes the test). `frontend/`, CLI and MCP do not compile against the contract until
+FE1/FE2 and T1. Next: B4. Built but unverified: nothing was run against a deployed server; the post-seed arms of Q1 that wait for B4 have not run (D17); the
+V22 conversion has run on a scratch database only (D19).
 
 **Test design:** TD1 (test plan) and TD2 (test cases) cover AC1–AC15. UI journeys J1–J4 are proven by
 Vitest + RTL journey tests in FE1 and FE2 and walked by hand on the local stack in G1, not by a browser
@@ -224,6 +222,26 @@ now ends at "In review" (`WalkToInReviewAsync`, `InReviewAsync`), because the cl
 The seed allows every move, so a test that needs a refusal removes the move (`Seed.RemoveIssueMoveAsync`) instead of relying on the
 seeded workflow's gaps. `BoardFlow.IntakeBoardIdAsync` is the `Refinement` board. Cost: B4's listing rules hide epics on `Board` and
 may change which board a harness helper should read (B4's prompt names the one test).
+
+**D21 — Q1's `ColumnConfigTests.Should_SaveAndReadBackAnAddedColumn_When_AManagerAddsOne` (TP-150) stays red, and B3 did not cause it (2026-12-21).**
+`Stage.AddWontDoAsync` saves a `Won't do` status through the workflow PUT, which makes `BoardConfigService.ClaimNewStatusAsync` put it on the column of
+its neighbour (`In release`); the test then adds a column `Dropped` that claims the same status and the board refuses it, `422 One status, one column`.
+Reading A (the test): a status added to a workflow is claimed by no column until a Manager does it, so the second claim is fine. Reading B (built, by
+leaving it): `StatusClaimTests` and `BoardCoverageTests` (030) pin the claim, and B2 kept them, so the test's staging is what is wrong. The rule that
+Q1's tests are read-only stands (D17): the test is left red for G1, which should stage the new column with a status the board does not claim (or take
+`Won't do` off `In release` first). Cost: one red in the `ColumnConfig` run.
+
+**D22 — A move that loses a race is retried, not answered 409 (2026-12-21).** Q1's TP-115 expects two people moving one card into In release at once to
+both get `200` ("last write wins"); the spec says "today's concurrency behaviour", which was `409` for the loser. Reading A: keep `409` and let Q1 stay
+red (D17). Reading B (built): `TransitionService.MoveAsync` reads the issue again and moves it from where it now is, at most twice, when its own
+transaction lost on `lock_version`; a move to the status the card has just reached answers as the retry it is. A move inside a caller's transaction (include,
+exclude) is not retried: `TransitionOutcome.Stale` still answers `409` there. Cost: a loser's move can be applied over a stranger's, under the workflow's rules
+from the new status.
+
+**D23 — A status that holds a role is asked about before the document's other refusals (2026-12-21).** Omitting `Done` from a PUT is both "no status
+means done" (409) and "that status holds a role" (422). Reading A: keep the 409 (the old `WorkflowEndpointTests` expectation). Reading B (built, Q1 TP-146
+demands it): `WorkflowRules.Refusal(submitted, stored)` asks the role first, except for a document with no status at all (400, the plainer answer). The 409
+stays reachable by making the done status `NOT_STARTED`. Cost: two earlier assertions changed (As built).
 
 ## Answered questions (2026-12-20)
 
@@ -545,6 +563,44 @@ then the floor over `ReleaseMembership.cs`, `TransitionService.cs`, `TransitionR
 - A 036 acceptance test that asserts include leaves the status alone is changed here and named in As
   built (D10).
 - **Not in B3:** board listing, `stackId` on a move (B4).
+- **As built (2026-12-21):** **The release effect** is `Releases/ReleaseMembership.cs`, pure (`Enters`, `Leaves`, `StackToRead`, `Effect` over
+  `IssuePlacement`, `ReleaseSlot`, `StackFacts`), with its reads in `Releases/ReleaseMembershipQueries.cs` (`ActiveStackIdsAsync`,
+  `StackForEntryAsync`: the stack share-locked first, 036 TP-019). `TransitionService.ApplyAsync` asks it for the new placement and hands it to
+  `Issue.MoveTo(targetStatusId, targetIsDone, placement, actorId, now)`, which also clears the Blocked mark on any DONE-kind target; history is
+  `issue.moved`, the placement rows (`Issues/PlacementHistory.cs`, now shared with `IssueWriteService`) and `issue.unblocked` with `cause: done`
+  (OQ12: yes). A DONE-kind status without the role ships nothing and a cut or closed release is never touched. **Include and exclude** call
+  `TransitionService.MoveGatedAsync` inside their own transaction (`IssueWriteService.MoveWorkAsync`): the placement refusal first (422, nothing
+  written), then the status move under the transition rules and close guard (a refusal answers 409 as a transition does, `IssueWrite.NotMoved`; the
+  close guard's history row is committed), then the placement decided again over what the mover left. Exclude on an issue in a cut release is 422
+  `release-frozen` and changes nothing (OQ13). **Block and unblock**: `Issues/IssueBlockService.cs` (+ public `IIssueBlockService`, which
+  `DemoBoardSeeder` now calls; `IDemoStore.MarkBlockedAsync`, its `DemoStore` body and its two `DemoBoardSeederTests` are replaced by the same
+  assertions on the service). One transaction; the mark is one conditional `ExecuteUpdate` held to the status it judged, not `lock_version`, so
+  two people blocking at once both answer 200 and history keeps both; `by` is the caller's user id, a CI credential included (OQ11); a reason is
+  trimmed, 1–500 (400 `reason`); 422 `issue-done` on any DONE-kind status; history `issue.blocked` / `issue.unblocked`, one coalesced
+  `IssuesChanged`, span `tracker.issue.block` (`IssueBlockSpan`), counter `tcms.tracker.issues.blocked{change}`; an unblock of an unblocked issue
+  writes nothing. `Issue` and `IssueSummary` now carry `blocked` (`IssueViews.Blocked`); the board card's is B4's. **List and create**: `GET /issues`
+  filters `blocked` (`IssueFilter.Blocked`); `POST /issues` takes `statusId` (400 `statusId` for a status not of the project, 422 `status-not-allowed`
+  for a DONE-kind one, before the key is allocated) and otherwise starts a type that needs refinement in the first status by position and any other in
+  the `TO_DO`-role status (`IssueCatalogue.Start`, `StatusIn`, `RoleOf`). **Roles**: `SubmittedStatus` carries `Role`; `WorkflowRules.Refusal(submitted,
+  stored)` asks the role first: a changed, dropped or claimed role is 400 on `statuses`, a status with a role left out of the PUT or deleted is 422
+  `status-has-role` (`WorkflowOutcome.StatusHasRole`, `StatusRoleFact`). B1's pending stubs are gone: `ContractRouteTableTests` expects an empty
+  stub table, `StubbedUntilPlan037B3` and the three `DivergenceByDecision` rows are deleted, and the `blocked`/`statusId` 501 guards on `GET
+  /issues` and `POST /issues` with their unit tests (TP-156). Not removed, B4's: the same two guards on the board's cards and move. Tests:
+  `Workflow/ReleaseEffectTests` (33 cases, TP-094), `Issues/PlacementHistoryTests`, `Issues/IssueBlockReasonTests`, `WorkflowRulesTests` (role rules),
+  `WorkflowBodyTests` (role parsing), `IssueMoveTests` (placement on a move). **Gate (2026-12-21):** `dotnet build Tcms.slnx` 0 warnings, 0 errors; `dotnet
+  format Tcms.slnx --verify-no-changes` clean; `Tcms.Tracker.UnitTests` 790 green; `Tcms.ContractTests` 47, `Tcms.ArchitectureTests` 153,
+  `Tcms.Server.UnitTests` 293, `Tcms.Work.UnitTests` 26 green; the integration gate filter plus `.Acceptance.Board.ColumnConfig`: 239 run, 1 red
+  (D21); Q1's `NewIssueStatusTests`, `ReleaseMoveTests`, `CloseGuardBoardTests`, `BlockTests` and `BoardSeedTests` are all green, so are TP-146 and
+  TP-147; `.Operator.` 67 green. Branch coverage over `ReleaseMembership.cs`, `TransitionService.cs`, `TransitionRules.cs`: 91.2% (73 of 80) from the
+  Tracker unit project and the gate's integration classes (OpenCover, merged); `ReleaseMembership.cs` and `TransitionRules.cs` are 100% from the
+  unit project alone, `TransitionService.cs` is reachable only through the database. The wider run (`.Acceptance.|.Tracker.|.Work.|.Operator.|.Provisioning.|.Schema.|.Reporting.|.Project.`, 1,757 tests) left 31 red: 2 in `SeedDemoDataTests` (fixed below), the `ColumnConfig` case (D21) and 28 in `BoardListingTests`, `BoardMoveTests` and `AssistantBoardTests` (B4's listing, card fields and `stackId`). **Earlier tests changed (D10), by file:** `WorkflowEndpointTests`
+  `Should_Refuse_When_TheLastDoneStatusIsRemoved` (now 422: the last done status holds the DONE role, TP-146) and
+  `Should_Refuse_When_ThePutWouldLeaveNoDoneStatus` (now makes Done `NOT_STARTED` instead of omitting it, so the 409 is still proved; omitting it is TP-146's
+  422); `Operator/SeedDemoDataTests` (the demo tasks start in `To do`, not `New`); `IssueRefusalTests` (the two 501 tests removed, three refusal
+  mappings added); `IssueMoveTests` (the `placement` argument); `DemoBoardSeederTests`, `ContentWorld` and `DemoWorkspaceSeederTests` (the block
+  service); `Tcms.ContractTests` (above); harness `BoardFlow` (the status's role travels with a submitted workflow), `WorkflowEdits.WithStatusKind`. No
+  036 acceptance test asserted that include leaves the status alone. Built but unverified: nothing ran against a deployed server; the concurrent
+  moves are proved on one in-process host (TP-115, TP-120).
 
 ### B4 — boards: kind, the Done window, open releases, card fields
 
@@ -711,7 +767,7 @@ or deploy.
 | TD2 | `qa` | `qa-test-case-designer` | TD1 | — | ~80k (landed) |
 | Q1 | `qa` | `qa-api-dotnet` | TD2 | — | ~150k (landed) |
 | B2 | `be` | `be-dotnet` | Q1 | — | ~150k (landed) |
-| B3 | `be` | `be-dotnet` | B2 | — | ~150k |
+| B3 | `be` | `be-dotnet` | B2 | — | ~150k (landed) |
 | B4 | `be` | `be-dotnet` | B3 | — | ~130k |
 | T1 | `ts` | `tooling-engineer` | B4 | — | ~140k |
 | FE1 | `fe` | `fe-react` | T1 | — | ~150k |
@@ -719,71 +775,9 @@ or deploy.
 | G1 | `fe` | `fe-react` | FE2 | — | ~150k |
 | DOC1 | `docs` | `documenter` | G1 | — | ~100k |
 
-All prompts are live except C1's, B1's, TD1's, TD2's, Q1's and B2's, which have landed (their prompts are deleted).
+All prompts are live except C1's, B1's, TD1's, TD2's, Q1's, B2's and B3's, which have landed (their prompts are deleted).
 
 ---
-
-### B3 — the mover: release effect, Blocked, start status, role protection (be-dotnet, be)
-
-````
-Depends on: B2
-Agent: be-dotnet · Stack: be
-
-Plan docs/plans/037-three-column-board.md, task B3. Make every status change keep the release in step,
-and build block, unblock, the start status and role protection.
-
-Deliverable: plan §2's release effect table, refusals and new-issue rule hold on every path (board
-move, transition, include, exclude); blockIssue and unblockIssue work with history; GET /issues
-filters by blocked; putProjectWorkflow and deleteWorkflowStatus refuse removing a status with a role
-(422 status-has-role), and putProjectWorkflow refuses a changed role (400). Q1's
-NewIssueStatusTests, ReleaseMoveTests, CloseGuardBoardTests and BlockTests are green.
-
-Read, in order: plan §2, D9, D11; spec "## API surface" (Endpoints), "## Error handling";
-backend/src/Tcms.Tracker/Workflow/TransitionService.cs, TransitionRules.cs, WorkflowService.cs;
-Issues/IssueWriteService.cs, IssueCatalogue.cs, IssueQueries.cs; 036's include and exclude (grep -rn
-"release/include" backend/src); the four Q1 classes.
-
-After B2 (D18–D20): blocking is gone from the code. `TransitionRules.Refusal(current, target, allowedTargets)` returns `NotAllowed`
-or null (no blocking arguments), `Issue.MoveTo(targetStatusId, targetIsDone, actorId, now)`, `IssueStatusRow.Create(…, position)`,
-`SubmittedStatus(Id, Name, Kind, Position)`; `BlockingFromDone` and `BoardFlow.BlockingStatusName` do not exist. The only writer of the Blocked
-mark is `IDemoStore.MarkBlockedAsync` (Tcms.Server/Seeding): make `DemoBoardSeeder` call your block service if `Tcms.Server` can reach it, and
-delete the store method with its `IDemoStore` line and its two `DemoBoardSeederTests` (D18). The seed allows every move, so a refusal test
-removes one first (`Seed.RemoveIssueMoveAsync`). `Tracker/BoardUpgradeTests` is already green: keep it so.
-
-Files: new Releases/ReleaseMembership.cs and
-tests/Tcms.Tracker.UnitTests/Workflow/ReleaseEffectTests.cs; changed TransitionService.cs,
-TransitionRules.cs, WorkflowService.cs, WorkflowRules.cs, the issue services and endpoints, 036's
-include and exclude; remove block and unblock from the stub table, and remove B1's pending-stub rows in
-tests/Tcms.ContractTests (ContractRouteTableTests count 2 → 0, ContractParameterBindingTests
-StubbedUntilPlan037B3, three DivergenceByDecision rows for block/unblock) and B1's 501 guards on
-`blocked` (IssueEndpoints.ListAsync, IssueListParameters.Blocked) and `statusId` (IssueEndpoints.CreateAsync,
-IssueBody.StatusId). `WorkflowStatusBody.Role` exists unread: the 400 on a changed role reads it.
-
-Rules: include = move to the DONE-role status if not there (same transition rules and close guard),
-then stamp. exclude = when in the DONE role, move to the WORKING role. Only the DONE role ships, not
-any DONE-kind status. Block: one transaction, history issue.blocked / issue.unblocked, the
-IssuesChanged outbox event, span IssueBlockSpan; unblock of an unblocked issue records nothing.
-
-Gate (own tests): cd backend && dotnet build Tcms.slnx && dotnet format Tcms.slnx --verify-no-changes;
-dotnet test tests/Tcms.Tracker.UnitTests; dotnet test tests/Tcms.IntegrationTests --filter
-"FullyQualifiedName~.Acceptance.Board.BoardSeed|FullyQualifiedName~.Acceptance.Board.NewIssueStatus|FullyQualifiedName~.Acceptance.Board.ReleaseMove|FullyQualifiedName~.Acceptance.Board.CloseGuardBoard|FullyQualifiedName~.Acceptance.Board.Block|FullyQualifiedName~.Tracker.Transition|FullyQualifiedName~.Tracker.Workflow|FullyQualifiedName~.Tracker.IssueEndpoint|FullyQualifiedName~.Tracker.BoardUpgrade|FullyQualifiedName~.Acceptance.Stacks.TargetAndInclude|FullyQualifiedName~.Acceptance.Stacks.IssueStack";
-then the ≥ 80% floor over ReleaseMembership.cs, TransitionService.cs, TransitionRules.cs.
-
-Traps: repository reads need a transaction scope or RLS returns nothing. An issue in a cut release is
-frozen for stack and release fields, not for status. Q1's tests are read-only; a 036 test asserting
-that include leaves the status alone is changed and named in As built.
-
-Test plan rows: ReleaseEffectTests is TP-094 (one case per row of plan §2's table × 0, 1, 2 active stacks ×
-open or cut × epic or not, and a DONE-kind status without the role); the pending-stub removal is TP-156.
-TP-146 and TP-147 (role refusals) are yours but ColumnConfigTests is outside this gate's filter (OQ22): also
-run `--filter "FullyQualifiedName~.Acceptance.Board.ColumnConfig"` once. OQ11–OQ14 carry B3's assumptions
-(who `by` names, history on clear by Done, exclude in a cut release, an archived stack).
-
-Not in B3: board listing and stackId on a move (B4).
-
-Read the plan's "## Close-out — every task" last.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### B4 — boards: kind, the Done window, open releases, card fields (be-dotnet, be)
 
@@ -821,6 +815,12 @@ After B2 (D20): `BoardFlow.IntakeBoardIdAsync()` returns the `Refinement` board,
 status. `BoardCardServiceTests.Should_NotNudgeTheEpic_When_ItIsAlreadyDone` reads a Done epic's card from `Board` (BUILDING); your listing rule
 hides epics there and the test will fail: restage it on a per-status board of kind REFINEMENT or read the card through a path that is not
 the listing, and name the change in As built. The seed allows every move (`Seed.RemoveIssueMoveAsync` stages a refusal).
+
+After B3 (D21–D23): the mover applies the release effect (`Releases/ReleaseMembership`), so a card dropped on In release is already included when it has a stack
+or the project has exactly one active stack. For `stackId`, set the stack on an issue without one and then let the move run, e.g. by handing the mover a
+`StackChoice`/placement for that one move (`TransitionService.ApplyAsync` decides the placement; `IssueReleaseRules` has the 422 types). `IssueViews.Blocked` is
+private to the issue read: the card's `blocked` is yours to build from `Issue.BlockedAt/BlockedReason/BlockedBy`. `TransitionService.MoveAsync` retries a lost race
+twice (D22), so a board move no longer answers 409 for it. Q1's `ColumnConfigTests` TP-150 case is red for a reason that is not yours (D21): leave it.
 
 Traps: the Done window reads status_entered_at, not done_at. stackId sets the stack only on an issue
 without one, moved to the DONE role; a different one is 422 release-wrong-stack. Q1's tests are

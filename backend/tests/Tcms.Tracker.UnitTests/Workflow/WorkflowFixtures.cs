@@ -11,7 +11,7 @@ internal static class WorkflowFixtures
     public static readonly Guid Third = new("00000000-0000-7000-8000-000000000003");
 
     public static SubmittedStatus Submitted(string name, IssueStatusKind kind = IssueStatusKind.NOT_STARTED) =>
-        new(null, name, kind, 0);
+        new(null, name, kind, 0, null);
 
     public static WorkflowSubmission Document(params SubmittedStatus[] statuses) => new(statuses, [], []);
 

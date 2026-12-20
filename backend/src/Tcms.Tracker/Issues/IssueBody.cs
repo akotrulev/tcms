@@ -4,7 +4,7 @@ namespace Tcms.Tracker.Issues;
 
 /// <summary>
 /// <c>POST /issues</c>' <c>IssueInput</c>, with every member nullable so an absent one is named in a field error and not
-/// defaulted. No key: it is the server's. <c>StatusId</c> is answered <c>501</c> until plan 037 B3 implements it.
+/// defaulted. No key: it is the server's.
 /// </summary>
 public sealed record IssueBody(
     Guid? ProjectId,

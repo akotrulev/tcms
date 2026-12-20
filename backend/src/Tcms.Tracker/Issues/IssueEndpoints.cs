@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Tcms.Http;
 using Tcms.Http.Contract;
+using Tcms.Tracker.Workflow;
 
 namespace Tcms.Tracker.Issues;
 
@@ -27,6 +28,8 @@ public static class IssueEndpoints
         api.MapDelete(Issue, DeleteAsync);
         api.MapPost(Release + "/include", IncludeAsync);
         api.MapPost(Release + "/exclude", ExcludeAsync);
+        api.MapPost(Issue + "/block", BlockAsync);
+        api.MapPost(Issue + "/unblock", UnblockAsync);
         return api;
     }
 
@@ -34,11 +37,6 @@ public static class IssueEndpoints
     internal static async Task<IResult> ListAsync(
         [AsParameters] IssueListParameters query, HttpContext http, IssueService issues, CancellationToken cancellationToken)
     {
-        if (query.Blocked is not null)
-        {
-            return ProblemResults.NotImplemented("GET /issues with blocked");
-        }
-
         var level = LevelNamed(query.Level);
         if (level is null && query.Level is not null)
         {
@@ -47,7 +45,7 @@ public static class IssueEndpoints
 
         var filter = new IssueFilter(
             level, query.EpicKey, query.ParentKey, query.StatusId ?? [], query.AssigneeId ?? [], query.Unparented ?? false,
-            query.AgentEligible, query.Sort, query.ReleaseId);
+            query.AgentEligible, query.Sort, query.ReleaseId, query.Blocked);
         return await issues.ListAsync(http.User.UserId(), query.ProjectId, filter, cancellationToken) is { } rows
             ? Results.Ok(rows)
             : Results.NotFound();
@@ -73,11 +71,6 @@ public static class IssueEndpoints
     internal static async Task<IResult> CreateAsync(
         IssueBody body, HttpContext http, IssueWriteService writes, CancellationToken cancellationToken)
     {
-        if (body.StatusId is not null)
-        {
-            return ProblemResults.NotImplemented("POST /issues with statusId");
-        }
-
         var key = http.Request.Headers["Idempotency-Key"].ToString();
         return await writes.CreateAsync(http.User.UserId(), body, key.Length == 0 ? null : key, cancellationToken) switch
         {
@@ -125,6 +118,23 @@ public static class IssueEndpoints
             var refused => Refusal(refused, "move issues out of a release in this project"),
         };
 
+    /// <summary>The body is the contract's own record: a reason left out arrives null and is named in a field error.</summary>
+    internal static async Task<IResult> BlockAsync(
+        string key, BlockInput? body, HttpContext http, IssueBlockService blocks, CancellationToken cancellationToken) =>
+        await blocks.BlockAsync(http.User.UserId(), key, body?.Reason, cancellationToken) switch
+        {
+            IssueWrite.Updated updated => Results.Ok(updated.View),
+            var refused => Refusal(refused, "block issues in this project"),
+        };
+
+    internal static async Task<IResult> UnblockAsync(
+        string key, HttpContext http, IssueBlockService blocks, CancellationToken cancellationToken) =>
+        await blocks.UnblockAsync(http.User.UserId(), key, cancellationToken) switch
+        {
+            IssueWrite.Updated updated => Results.Ok(updated.View),
+            var refused => Refusal(refused, "unblock issues in this project"),
+        };
+
     internal static async Task<IResult> DeleteAsync(
         string key, HttpContext http, IssueWriteService writes, CancellationToken cancellationToken) =>
         await writes.DeleteAsync(http.User.UserId(), key, cancellationToken) switch
@@ -141,7 +151,10 @@ public static class IssueEndpoints
         IssueWrite.Invalid invalid => ProblemResults.BadRequest(invalid.Errors),
         IssueWrite.Stale => ProblemResults.Stale("issue"),
         IssueWrite.Refused { Type: IssueReleaseRules.ReleaseFrozen } frozen => ProblemResults.ReleaseFrozen(frozen.Detail),
+        IssueWrite.Refused { Type: IssueBlockService.IssueDoneType } done => ProblemResults.IssueDone(done.Detail),
+        IssueWrite.Refused { Type: IssueWriteService.StatusNotAllowedType } refused => ProblemResults.StatusNotAllowed(refused.Detail),
         IssueWrite.Refused refused => ProblemResults.PlacementRefused(refused.Type, refused.Detail),
+        IssueWrite.NotMoved moved => TransitionEndpoints.Answer(moved.Refusal),
         IssueWrite.HasChildren children => ProblemResults.Conflict(
             "This issue has children",
             $"It holds {children.Count} other {(children.Count == 1 ? "issue" : "issues")}. Move or delete them first — deleting "

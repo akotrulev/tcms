@@ -30,15 +30,5 @@ internal sealed class DemoStore(TcmsDbContext db) : IDemoStore
             .ToDictionary(status => status.Name, status => status.Id, StringComparer.Ordinal);
     }
 
-    public Task MarkBlockedAsync(string issueKey, string reason, Guid userId, DateTimeOffset now, CancellationToken cancellationToken) =>
-        db.Set<IssueEntity>()
-            .Where(issue => issue.IssueKey == issueKey)
-            .ExecuteUpdateAsync(
-                set => set
-                    .SetProperty(issue => issue.BlockedAt, now.UtcDateTime)
-                    .SetProperty(issue => issue.BlockedReason, reason)
-                    .SetProperty(issue => issue.BlockedBy, userId),
-                cancellationToken);
-
     public void Forget() => db.ChangeTracker.Clear();
 }

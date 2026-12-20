@@ -60,6 +60,9 @@ public static class WorkflowEndpoints
             "That status still holds work",
             $"{held.Count} {(held.Count == 1 ? "issue is" : "issues are")} in {held.Name}. Remove the status on its own and say "
             + "which status those issues move to."),
+        WorkflowOutcome.StatusHasRole held => ProblemResults.StatusHasRole(
+            $"{held.Name} holds the {held.Role} role, which automation finds it by. Rename it or move its place in the order; a "
+            + "status with a role is not removed."),
         WorkflowOutcome.LastDoneStatus => ProblemResults.Conflict(
             "Keep one status that means done",
             "Every completion figure in the product counts the issues in a done status, so a project needs at least one."),

@@ -32,6 +32,9 @@ public abstract record IssueWrite
     /// <summary>A plan 036 rule refused the stack or release change: <paramref name="Type"/> is the <c>422</c>'s stable code.</summary>
     public sealed record Refused(string Type, string Detail) : IssueWrite;
 
+    /// <summary>The status move that include or exclude needs was refused by the workflow or the close guard.</summary>
+    public sealed record NotMoved(TransitionOutcome Refusal) : IssueWrite;
+
     /// <summary>Another write landed between the read and the save.</summary>
     public sealed record Stale : IssueWrite;
 }

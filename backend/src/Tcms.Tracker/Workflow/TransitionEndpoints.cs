@@ -29,7 +29,7 @@ public static class TransitionEndpoints
         _ => Results.NotFound(),
     };
 
-    private static IResult Answer(TransitionOutcome outcome) => outcome switch
+    internal static IResult Answer(TransitionOutcome outcome) => outcome switch
     {
         TransitionOutcome.Moved moved => Results.Ok(moved.View),
         TransitionOutcome.UnknownStatus =>

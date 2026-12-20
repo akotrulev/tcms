@@ -74,7 +74,7 @@ public sealed class ContractRouteTableTests
         Assert.Multiple(() =>
         {
             Assert.That(api, Has.Count.EqualTo(contract.Count));
-            Assert.That(stubbed, Has.Count.EqualTo(2), "plan 037's blockIssue and unblockIssue, until its B3 maps them");
+            Assert.That(stubbed, Is.Empty, "every operation of the contract is ported");
         });
     }
 

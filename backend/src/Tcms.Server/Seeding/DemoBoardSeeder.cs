@@ -6,7 +6,11 @@ namespace Tcms.Server.Seeding;
 
 /// <summary>Issues across the project's workflow, some assigned to each person, so the board is not a single stack.</summary>
 public sealed class DemoBoardSeeder(
-    IWorkflowService workflows, IIssueWriteService issues, ITransitionService transitions, IDemoStore store, TimeProvider time)
+    IWorkflowService workflows,
+    IIssueWriteService issues,
+    ITransitionService transitions,
+    IIssueBlockService blocks,
+    TimeProvider time)
 {
     private const string TaskType = "Task";
 
@@ -66,7 +70,7 @@ public sealed class DemoBoardSeeder(
 
             if (card.BlockedReason is { } reason)
             {
-                await store.MarkBlockedAsync(created.View.Key, reason, cast.Lead, time.GetUtcNow(), cancellationToken);
+                await blocks.BlockAsync(cast.Lead, created.View.Key, reason, cancellationToken);
             }
         }
 

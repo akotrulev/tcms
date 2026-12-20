@@ -79,6 +79,11 @@ internal static class IssueQueries
             query = query.Where(issue => issue.AgentEligible == eligible);
         }
 
+        if (filter.Blocked is { } blocked)
+        {
+            query = query.Where(issue => (issue.BlockedAt != null) == blocked);
+        }
+
         if (filter.ReleaseId is { } releaseId)
         {
             query = query.Where(issue => issue.ReleaseId == releaseId);

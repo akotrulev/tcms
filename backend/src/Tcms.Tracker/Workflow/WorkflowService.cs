@@ -52,13 +52,14 @@ internal sealed class WorkflowService(
     private async Task<WorkflowOutcome> ApplyReplaceAsync(
         Guid userId, ProjectEntity project, WorkflowSubmission submitted, CancellationToken cancellationToken)
     {
-        if (WorkflowRules.Refusal(submitted) is { } refused)
+        await using var transaction = await WriteTransaction.BeginAsync(db, cancellationToken);
+        var stored = await StatusesAsync(project.Id, cancellationToken);
+        var facts = stored.Select(status => new StatusRoleFact(status.Id, status.Name, IssueCatalogue.RoleOf(status))).ToList();
+        if (WorkflowRules.Refusal(submitted, facts) is { } refused)
         {
             return refused;
         }
 
-        await using var transaction = await WriteTransaction.BeginAsync(db, cancellationToken);
-        var stored = await StatusesAsync(project.Id, cancellationToken);
         var kept = submitted.Statuses.Select(status => status.Id).OfType<Guid>().ToHashSet();
         var removed = stored.Where(status => !kept.Contains(status.Id)).ToList();
         if (await FirstHeldAsync(removed, cancellationToken) is { } held)
@@ -172,6 +173,11 @@ internal sealed class WorkflowService(
         if (live.FirstOrDefault(status => status.Id == statusId) is not { } removed)
         {
             return new WorkflowOutcome.Invalid(FieldErrors.One("statusId", "This project has no such status."));
+        }
+
+        if (IssueCatalogue.RoleOf(removed) is { } role)
+        {
+            return new WorkflowOutcome.StatusHasRole(removed.Name, role);
         }
 
         if (live.FirstOrDefault(status => status.Id == reassignToStatusId && status.Id != statusId) is not { } destination)

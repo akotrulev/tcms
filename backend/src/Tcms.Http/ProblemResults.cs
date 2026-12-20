@@ -124,6 +124,18 @@ public static class ProblemResults
     public static ProblemResult PlacementRefused(string type, string detail) =>
         Create(422, "That stack or release cannot be set", detail, type: type);
 
+    /// <summary>Blocking is a mark on work in progress: an issue in a status of kind <c>DONE</c> takes none (plan 037).</summary>
+    public static ProblemResult IssueDone(string detail) =>
+        Create(422, "That issue is done", detail, type: "issue-done");
+
+    /// <summary>A new issue is never created already finished (plan 037).</summary>
+    public static ProblemResult StatusNotAllowed(string detail) =>
+        Create(422, "That status cannot be used here", detail, type: "status-not-allowed");
+
+    /// <summary>A status that holds a role is renamed, never removed: automation finds it by that role (plan 037).</summary>
+    public static ProblemResult StatusHasRole(string detail) =>
+        Create(422, "That status holds a role", detail, type: "status-has-role");
+
     /// <summary>A cut or closed release's version and date, or an issue's place in one, no longer change (plan 036).</summary>
     public static ProblemResult ReleaseFrozen(string detail) =>
         Create(422, "That release is frozen", detail, type: "release-frozen");

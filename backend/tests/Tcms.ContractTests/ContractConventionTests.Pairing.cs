@@ -39,9 +39,6 @@ public sealed partial class ContractConventionTests
     {
         ["AiProposal.testCase (JsonNode)"] = "the case an agent filed is stored and served unvalidated",
         ["CaseDraft.content (JsonNode)"] = "a draft is served as stored, and need not be a whole case yet",
-        ["POST /issues/{key}/block (200)"] = "stubbed until plan 037 B3 maps it",
-        ["POST /issues/{key}/block (request)"] = "stubbed until plan 037 B3 maps it",
-        ["POST /issues/{key}/unblock (200)"] = "stubbed until plan 037 B3 maps it",
         ["IssueStatusRef.position (WorkflowStatusBody)"] = "a submitted list's order is the position; the Java binds and ignores it",
         ["ProjectWorkflow.projectId (WorkflowBody)"] = "the path names the project; the Java binds and ignores it",
         ["Problem.pageId (PlanHasDocumentProblem)"] = "an RFC 7807 extension member, as the Java's (029 D16)",

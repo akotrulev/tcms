@@ -138,7 +138,8 @@ public sealed class WorkflowEndpointTests : ApiTest
     {
         var served = await Api.Workflows(lead).GetAsync(project, Cancellation);
 
-        var response = await Api.Workflows(lead).PutRawAsync(project, served.WithoutStatus("Done"), Cancellation);
+        var response = await Api.Workflows(lead).PutRawAsync(
+            project, served.WithStatusKind("Done", IssueStatusKind.NOT_STARTED), Cancellation);
 
         Assert.Multiple(() =>
         {
@@ -172,7 +173,8 @@ public sealed class WorkflowEndpointTests : ApiTest
         var response = await Api.Workflows(lead).RemoveStatusRawAsync(
             project, await Flow.StatusIdAsync("Done"), await Flow.StatusIdAsync("To do"), Cancellation);
 
-        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Conflict), response.Content);
+        // 037 B3: the last done status holds the DONE role, so the role refusal answers before the last-done one (409).
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.UnprocessableEntity), response.Content);
     }
 
     [Test]

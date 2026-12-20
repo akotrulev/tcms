@@ -29,10 +29,10 @@ public sealed class BoardFlow(TrackerServices services, Guid userId, Guid projec
     {
         var current = await WorkflowAsync();
         var statuses = current.Statuses
-            .Select(status => new SubmittedStatus(status.Id, status.Name, status.Kind, status.Position))
+            .Select(status => new SubmittedStatus(status.Id, status.Name, status.Kind, status.Position, status.Role))
             .ToList();
         var index = neighbour is null ? 0 : statuses.FindIndex(status => status.Name == neighbour) + 1;
-        statuses.Insert(index, new SubmittedStatus(null, name, kind, index));
+        statuses.Insert(index, new SubmittedStatus(null, name, kind, index, null));
         var submitted = new WorkflowSubmission(statuses, current.Types, current.Transitions);
 
         var gate = await services.CallAsync<IWorkflowService, TrackerGate<WorkflowOutcome>>(

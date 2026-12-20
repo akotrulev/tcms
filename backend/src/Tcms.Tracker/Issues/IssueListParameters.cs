@@ -3,8 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace Tcms.Tracker.Issues;
 
 /// <summary>
-/// <c>GET /issues</c>' query string. <c>level</c> is text so that an unknown one is answered by name. <c>Blocked</c> is answered
-/// <c>501</c> until plan 037 B3 implements it.
+/// <c>GET /issues</c>' query string. <c>level</c> is text so that an unknown one is answered by name.
 /// </summary>
 internal sealed record IssueListParameters(
     [FromQuery(Name = "projectId")] Guid ProjectId,
