@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { aBoardIssueCard, aBoardLane } from '../../test/fixtures'
-import { epicCardsByLane, laneRowsOf } from './laneRows'
+import { epicCardsByLane, laneRowsOf, releaseGroupsOf } from './laneRows'
 
 /**
  * 021 §2.5's grouping rule, asked directly.
@@ -105,5 +105,47 @@ describe('epicCardsByLane', () => {
     const lanes = [aBoardLane({ key: null, label: 'No epic', cards: [epic('ACME-199')] })]
 
     expect(epicCardsByLane(lanes).size).toBe(0)
+  })
+})
+
+describe('releaseGroupsOf — the release column’s groups (037)', () => {
+  const BACKEND = { stackId: 'st-be', stackName: 'Backend', releaseId: 'r-be', version: '1.1.0' }
+  const FRONTEND = { stackId: 'st-fe', stackName: 'Frontend', releaseId: 'r-fe', version: '2.0.0' }
+  const inRelease = (key: string, stack: { id: string; name: string } | null, state: 'IN' | 'TARGETING' | null) =>
+    aBoardIssueCard({
+      key,
+      stack,
+      releaseState: state,
+      releaseVersion: state === null ? null : '1.1.0',
+    })
+
+  it('serves one group per open release in the order served, an empty one included, and no No release group without cards', () => {
+    const groups = releaseGroupsOf([inRelease('A-1', { id: 'st-be', name: 'Backend' }, 'IN')], [BACKEND, FRONTEND])
+
+    expect(groups.map((group) => [group.key, group.cards.map((card) => card.key)])).toEqual([
+      ['st-be', ['A-1']],
+      ['st-fe', []],
+    ])
+  })
+
+  it('files a card with no stack, one only targeting a release, and one whose stack has no open release under No release', () => {
+    const groups = releaseGroupsOf(
+      [
+        inRelease('A-1', null, null),
+        inRelease('A-2', { id: 'st-be', name: 'Backend' }, 'TARGETING'),
+        inRelease('A-3', { id: 'st-old', name: 'Legacy' }, 'IN'),
+      ],
+      [BACKEND],
+    )
+
+    expect(groups.map((group) => group.key)).toEqual(['st-be', 'none'])
+    expect(groups[1].cards.map((card) => card.key)).toEqual(['A-1', 'A-2', 'A-3'])
+    expect(groups[1].release).toBeNull()
+  })
+
+  it('has only No release on a project with no stack', () => {
+    const groups = releaseGroupsOf([inRelease('A-1', null, null)], [])
+
+    expect(groups.map((group) => group.key)).toEqual(['none'])
   })
 })

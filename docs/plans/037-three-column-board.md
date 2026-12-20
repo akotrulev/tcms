@@ -6,12 +6,12 @@ eleven, two seeded boards replace three, Blocked becomes a mark on a card, and m
 of In release moves the issue into or out of its stack's open release. Spec:
 `docs/specs/2026-12-20-three-column-board-design.md` (system plan 024, F4).
 
-**Status:** C1, B1, TD1, TD2, Q1, B2, B3, B4 and T1 built (2026-12-21): the contract and both TypeScript copies carry the three-column board, `backend/` runs all of it, and now the
-CLI and the MCP server block and unblock, name a stack on a move into In release, say when a card is done and in no release, and show blocked, stack and release on the board and issue
-reads (D27, D28). Q1's `Acceptance/Board` is green except two tests that G1 fixes (D21: TP-150's staging; D25: TP-044's `dueDate` body). `frontend/` does not compile against the contract
-until FE1/FE2 (the packages already did). Next: FE1. Built but unverified: nothing was run against a deployed server; the V22 conversion has run on a scratch database only (D19); the
-stack path of the mover is reached only through the database; the CLI and MCP were run against a `fetch` double checked against `openapi.yaml`, and the `frontend/` suite was not run after
-T1's guide lines.
+**Status:** C1, B1, TD1, TD2, Q1, B2, B3, B4, T1 and FE1 built (2026-12-21): the contract and both TypeScript copies carry the three-column board, `backend/` runs all of it, the CLI and the MCP server
+block, unblock and name a stack on a move (D27, D28), and the board screen now draws the **In progress** heading, one group per open release and **No release**, the new card face, drag, keyboard and **Move to**
+onto a group and the **Pick a release stack** dialog (D29–D33). `frontend/` builds, lints and its whole suite is green (3628 tests); Q1's `Acceptance/Board` is green except two tests that G1 fixes (D21: TP-150's
+staging; D25: TP-044's `dueDate` body). Next: FE2 (it adds Block and Unblock back to the card menu, D30). Built but unverified: nothing was run against a deployed server or looked at in a browser; the V22
+conversion has run on a scratch database only (D19); the stack path of the mover is reached only through the database; a drag onto a release group is proved by calling the board's `onDragEnd` with the
+registered droppable ids (D4), not by a pointer in a browser.
 
 **Test design:** TD1 (test plan) and TD2 (test cases) cover AC1–AC15. UI journeys J1–J4 are proven by
 Vitest + RTL journey tests in FE1 and FE2 and walked by hand on the local stack in G1, not by a browser
@@ -268,6 +268,30 @@ run (no `node_modules` for it in this worktree), the CLI's `guideCopies.test.ts`
 **D28 — `issue unblock` reads before it writes (2026-12-21).** Reading A: POST only. The server's answer for an issue that is not blocked is the same `200` issue, so the command could not say
 "nothing changed" (TP-140). Reading B (built): `GET /issues/{key}` first, then the POST regardless, so the word (*Unblocked* or *Unchanged*) is the command's and the rule stays the
 server's. Cost: one extra read per unblock. The MCP `unblock` does not read first: its answer's `blocked: null` is what a model reads.
+
+**D29 — The `Done` strip and its Show/Hide toggle are removed (2026-12-21).** The prompt did not mention them. Reading A: keep a `DONE`-kind column collapsed to `n done` and draw the groups inside
+it when it is open. Reading B (built): delete `DoneStrip`, `doneOpen`, `ColumnHeader`'s toggle and `ServerColumn.done`. AC7 says In release *shows* one group per active stack's open release, empty ones
+included, and J1 is one drag onto the group: a collapsed column hides every drop target, and the 14-day window (AC9) is what now ages finished cards out. A `DONE`-kind column that does not claim the
+`DONE` role (a Manager's "Won't do") is now an ordinary column. Cost: two tests replaced; a board with a very full release column no longer has a way to shut it.
+
+**D30 — The board has no Block or Unblock entry until FE2 (2026-12-21).** The prompt says the block dialog's new behaviour is FE2's. Reading A: leave `MoveToMenu`'s `Block…` / `Unblock → <status>` and
+`BlockDialog` as they were. They read `blocking` and `blockedFromStatus`, which the contract no longer has, so they cannot compile or mean anything. Reading B (built): the entries, `blockingTargetOf`,
+`unblockTargetOf`, the board's `blocking` state, `useTransitionIssue` and `unblock` are removed from `MoveToMenu`, `cardMove` and `ProjectBoardView`; `BlockDialog.tsx` is **untouched and unused** (it
+still compiles: it takes a status). Cost: between FE1 and FE2 the board shows the Blocked mark and offers no way to set or clear one from the card; FE2's prompt says it adds both entries back.
+
+**D31 — A drop that changes nothing, and what "No release" can promise (2026-12-21).** A card already in the release column dropped on another group is `NONE` (`resolveColumnMove`: its status is claimed by
+the target), so an untagged Done card in **No release** cannot be dragged onto a stack to tag it: the server ignores a `stackId` on a move to the status the card already holds (B4, OQ9) and the client
+sends nothing. A drop on **No release**, or **In release — No release** in the menu, is a drop on the column: with one stack the server still tags the card, with several the dialog asks. Reading A:
+send a retag through another operation (the issue's stack field, which exists on the issue page). Not built: it is not in the spec's journeys. Cost: a person who wants to tag finished work uses the issue page.
+
+**D32 — Test ids where the spec's literal id would collide (2026-12-21).** `ProjectBoard.Group.<stackId>` is the id on a board with no swimlane; with swimlanes it is `ProjectBoard.Lane.<lane>.Group.<stackId>`,
+because every lane draws every group. `ProjectBoard.Card.<key>.Blocked` is the spec's literal on the mark in every cell (a key is on a board once), while the card itself keeps its cell-scoped id
+(`ProjectBoard.Lane.none.Cell.<column>.Card.<key>`); the drag overlay's copy uses its own prefix so the id stays unique mid-drag. The In progress heading is `ProjectBoard.InProgress` (a second run, rare,
+gets the first column's name appended). Cost: none.
+
+**D33 — Left alone because the spec is silent (2026-12-21).** The column header's linked-case health row (`ColumnHeader`, from the cards' `linkedCases`) stays: AC14 removes test results from the *card*;
+the header is not named. The stack count behind the chip is a second read, `useStacks(projectId)` (active stacks only), rather than `openReleases.length`, because the Refinement board serves no
+`openReleases` and its cards carry stacks too (OQ16). A failed stacks read costs the chip and nothing else. Cost: an extra read per board, and every test that mounts the board answers `/stacks`.
 
 ## Answered questions (2026-12-20)
 
@@ -736,6 +760,39 @@ then `--coverage` over the changed board files.
   `WorkflowSettingsPage.tsx` drops the blocking switch.
 - RTL journey tests for J1 and J2.
 - **Not in FE1:** the block dialog's new behaviour, issue page, settings badges (FE2).
+- **As built (2026-12-21):** **Contract-driven shape.** `ServerColumn` (`features/board/cardMove.ts`) lost `done` and gained `release` (the column claims a `DONE`-role status:
+  draws the groups), `intoRelease` (its default status is the `DONE` role: the drop that takes a `stackId`) and `inProgress` (default status kind `IN_PROGRESS`); `inProgressRuns(columns)`
+  finds the adjacent runs of two or more, which the **In progress** heading (`ProjectBoard.InProgress`, a row above the column headers in the one grid) spans. New pure
+  `planMove(card, drop, columns, openReleases)` → `NONE | REFUSED | ASK | MOVE{stackId?, notice?}` wraps `resolveColumnMove`: a card **with a stack sends no `stackId`** (OQ1) and a drop on
+  another group carries the toast sentence `<key> belongs to <stack>, so it went to <stack> <version>.`; an unstacked card dropped on a stack's group sends that stack; dropped on the
+  column or on No release it is `ASK` when `openReleases.length > 1` (several active stacks), else a plain move (the server takes the one stack, or finishes it with none). `releaseGroupsOf`
+  (`laneRows.ts`) divides the release column: one group per `openReleases` entry in served order (empty ones kept), then **No release** only when it holds a card; a card is in its stack's
+  group only when `releaseState === 'IN'`. **Screens.** `Swimlane.tsx` (not in the prompt's file list, but it owns the cells): the release column is one `ReleaseCell` per lane spanning every
+  row, with one droppable `GroupBox` per group (`ProjectBoard.Group.<stackId>` / `.none`; `ProjectBoard.Lane.<lane>.Group.<id>` when the board has swimlanes, so two lanes never share an
+  id); `DoneStrip`, `doneOpen` and the header's Show/Hide toggle are gone (D29). Group droppable ids are `<cell id>@<stackId|none>` (`@`, because the catch-all lane's cell id already holds a
+  second `|`); `dropOf` parses them and `groupFirst` ranks a group ahead of the cell around it. `BoardCardFace` drops estimate, "not in %", the linked-cases row, result bar, Run linked cases,
+  "also on", "Blocked from" and gains the epic title, the stack chip (`stackChip`, from `useStacks(projectId)` having two or more active stacks and the card not in its own group, OQ16), `→ <version>`
+  while `releaseState === 'TARGETING'`, and the Blocked mark (`ProjectBoard.Card.<key>.Blocked`: the word, the reason cut to one line by CSS, whole in `title` and in the text). `MoveToMenu` lists one
+  `In release — <stack> <version>` entry per open release (`.To.<column>.<stack>`), a `.None` entry for an unstacked card with several stacks, and the plain column entry when there is no stack.
+  `PickStackDialog.tsx` (new: `PickStack.Dialog`, `PickStack.ConfirmButton`, `.CancelButton`, `.Option.<stack>`, `.Option.Without`): native radios, nothing preselected, **Put in release** disabled
+  until a choice; *Done without a release* sends the move with no `stackId`. `useMoveCard` takes an optional `stackId` and also invalidates `keys.releaseRoot`. `types.ts` exports `BoardOpenRelease`,
+  `IssueStatusRole`. **Mechanical fixes outside the board:** `AwaitingYou.tsx` reads `blocked`; `WorkflowSettingsPage.tsx` loses the blocking radio and carries each status's `role` back in the
+  PUT (a new row has none). **Stale tests, each named (OQ17):** `ProjectBoardView.test.tsx` — "marks a card that is out of the percentage" (now asserts "not in %" is gone), "carries B3's whole face"
+  (the estimate is now asserted absent; "draws none of the four things" stayed and passes), the whole "a claimed Done column (021 D-l, 023 D12)" describe (2 tests, replaced by "the release column", 17
+  tests), the "Blocked (021 §2.7)" describe (3 tests: "from <status>", Unblock, comment-then-transition; replaced by one test for the mark), "chips a board that also claims this card's status" (deleted with
+  the chip), the `BLOCKED` fixture and every status literal (`blocking` → `role`), and `renderView` answers `/stacks`; `BoardCardFace.test.tsx` — "The linked-cases line" (4 tests) and "The three
+  linked-case zeroes and the edge bar" (4 tests) replaced by "What the face shows" and "The Blocked mark"; `MoveToMenu.test.tsx` (the `onMove` argument is a drop, + 5 release-entry tests);
+  `cardMove.test.ts` (`done` → the three flags, `blockedFromStatus`, + `serverColumnsOf` flags, `inProgressRuns`, `planMove`); `laneRows.test.ts` (+ `releaseGroupsOf`); `WorkTablePage.test.tsx` — the
+  board picker's two tests (PM/Dev names → **Board** then **Refinement**, in the order served; its mock answers `/stacks` instead of the coverage read the board no longer makes); `BoardPage.test.tsx`,
+  `ProjectOverviewPage.test.tsx` (status literals); `MyWorkPage.test.tsx:694,701` (`blockedFromStatus` → `blocked`, so the blocked tile still counts); `WorkflowSettingsPage.test.tsx:207` ("marks one
+  status blocking…" → "sends every status its stored role back, and no blocking switch is drawn"). TP rows covered: TP-001, TP-002 (J1, J2 as RTL journeys over the board's own `onDragEnd` and menu),
+  TP-014 (heading), TP-015 (picker order), TP-048/TP-049/TP-050 (groups, readiness on grooming boards only, failed read keeps the controls — existing test), TP-066–TP-071, TP-141–TP-144, TP-154.
+  **Gate (2026-12-21):** `npm ci`, `npm run build` (`tsc -b` + vite) clean, `npm run lint` 0 warnings, `npx vitest run src/features/board` 259 passed in 12 files, the whole `npm run test:run` 3628 passed in
+  248 files; `packages/client` `citedFiles` and `tierClaims` pass; branch coverage over the changed board files and `projectBoards.ts` 89.1% (`ProjectBoardView` 87.4, `Swimlane` 84.3, `BoardCardFace` 91.7,
+  `MoveToMenu` 96.2, `cardMove` 96.3, `laneRows` 89.3, `PickStackDialog` 75 before the Escape test, which closed its last branch). **Built but unverified:** nothing was looked at in a browser and nothing ran
+  against a server. A pointer drag onto a group was proved only by calling the board's own `onDragEnd` with the droppable ids the screen registered (D4), and the collision ranking by calling `groupFirst`
+  with two overlapping rects; whether `pointerWithin` over a group inside a cell, the keyboard drag into the release column, the header grid with the heading row, and a lane with two stacks' groups draw
+  and behave as meant is G1's walk.
 
 ### FE2 — Blocked, the issue page, new issue, workflow settings
 
@@ -852,61 +909,14 @@ or deploy.
 | B3 | `be` | `be-dotnet` | B2 | — | ~150k (landed) |
 | B4 | `be` | `be-dotnet` | B3 | — | ~130k (landed) |
 | T1 | `ts` | `tooling-engineer` | B4 | — | ~140k |
-| FE1 | `fe` | `fe-react` | T1 | — | ~150k |
+| FE1 | `fe` | `fe-react` | T1 | — | ~150k (landed) |
 | FE2 | `fe` | `fe-react` | FE1 | — | ~140k |
 | G1 | `fe` | `fe-react` | FE2 | — | ~150k |
 | DOC1 | `docs` | `documenter` | G1 | — | ~100k |
 
-All prompts are live except C1's, B1's, TD1's, TD2's, Q1's, B2's, B3's, B4's and T1's, which have landed (their prompts are deleted).
+All prompts are live except C1's, B1's, TD1's, TD2's, Q1's, B2's, B3's, B4's, T1's and FE1's, which have landed (their prompts are deleted).
 
 ---
-
-### FE1 — the board: headings, release groups, card face, moves (fe-react, fe)
-
-````
-Depends on: T1
-Agent: fe-react · Stack: fe
-
-Plan docs/plans/037-three-column-board.md, task FE1. Rebuild the board screen for the three columns.
-
-Deliverable: spec S1–S3 and journeys J1, J2: an "In progress" heading over adjacent in-progress
-columns; in the column claiming the DONE role, one group per openReleases entry headed "<stack>
-<version>" (empty ones shown) plus "No release"; the new card face; drag, keyboard and Move to onto a
-group; the Pick a release stack dialog for an unstacked card when there are several stacks; a toast
-when a tagged card goes to its own group. The frontend builds and lints.
-
-Read, in order: spec docs/specs/2026-12-20-three-column-board-design.md "## Experience" (S1–S3, J1,
-J2), AC5–AC9, AC14; frontend/src/features/board/ProjectBoardView.tsx, ColumnHeader.tsx,
-BoardCardFace.tsx, MoveToMenu.tsx, cardMove.ts, laneRows.ts, boardKeyboard.ts;
-src/api/queries/board.ts, projectBoards.ts.
-
-Files: those above, new features/board/PickStackDialog.tsx, src/lib/labels.ts, their tests.
-
-Test ids: ProjectBoard.Group.<stackId>, ProjectBoard.Group.none, ProjectBoard.Card.<key>.Blocked,
-PickStack.Dialog, PickStack.ConfirmButton.
-
-Gate (own tests): (cd frontend && npm ci && npm run build && npm run lint && npx vitest run
-src/features/board), then npx vitest run --coverage over the changed board files (≥ 80% branches).
-RTL journey tests cover J1 and J2.
-
-After B4: a card carries `stack`, `releaseState`, `releaseVersion`, `epicTitle` and `blocked`; `openReleases` is empty on the Refinement board and on any board no
-column of which claims the DONE-role status; the board lists no epic and no Done card older than 14 days that is in no release (the 14th day is listed). A move's
-`stackId` is sent only for an unstacked card (D26); a refused move's `409` names where the card can go (D24).
-
-Traps: `npm run build` (tsc -b), not tsc --noEmit. The build also needs AwaitingYou.tsx to read
-`blocked` and WorkflowSettingsPage.tsx to drop the blocking switch. Never build your own QueryClient in
-a test. Groups must work inside swimlane cells. The Blocked mark carries text, not colour alone.
-
-Test plan rows: TP-001, TP-002 (the journeys), TP-014, TP-015, TP-048–TP-050, TP-066–TP-071, TP-141–TP-144,
-TP-154. You also own the stale old-seed tests in the files you change (ProjectBoardView.test.tsx:374 and
-:414, BoardCardFace.test.tsx:60–158, the board picker's) and name each in As built (OQ17). OQ1, OQ16 carry
-your assumptions: a card with a stack is sent no stackId; the stack chip counts active stacks.
-
-Not in FE1: the block dialog's new behaviour, the issue page, settings badges (FE2).
-
-Read the plan's "## Close-out — every task" last.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### FE2 — Blocked, the issue page, new issue, workflow settings (fe-react, fe)
 
@@ -933,10 +943,16 @@ RTL journey tests cover J3 and J4.
 Traps: the filter lives in the URL. One keys factory. A new endpoint body is checked against
 openapi.yaml by the fetch double — use src/test/fixtures.ts.
 
+After FE1 (D29–D33): the board's card menu has **no** Block or Unblock entry and `BlockDialog.tsx` is unused and still the old comment-then-transition code — you rewrite the dialog
+(`BlockDialog.ReasonInput`, `BlockDialog.ConfirmButton`, `POST /issues/{key}/block`) and add `Block…` / `Unblock` back to `MoveToMenu` (props `onBlock`, `onUnblock`, driven by `card.blocked`; a card in a
+DONE-kind status offers neither) and wire them in `ProjectBoardView` (it holds no `blocking` state now). `ServerColumn` has `release`, `intoRelease`, `inProgress` (no `done`); the board's move is
+`planMove` and `onMove` takes a `DropTarget`. `AwaitingYou.tsx` already counts `card.blocked !== null`, and `WorkflowSettingsPage.tsx` already has no blocking radio and carries each status's `role` in the
+PUT: you add the role badges and the disabled remove. FE1 already replaced `WorkflowSettingsPage.test.tsx`'s blocking-radio test and `MyWorkPage.test.tsx`'s `blockedFromStatus` fixtures. Every test that
+mounts the board answers `/projects/<id>/stacks`.
+
 Test plan rows: TP-003, TP-004 (the journeys), TP-031, TP-051, TP-095 (include and exclude refresh the
-board's cards), TP-121–TP-123, TP-153. You own the stale tests in the files you change
-(WorkflowSettingsPage.test.tsx:207, MyWorkPage.test.tsx:681) and name each in As built (OQ17). OQ15 carries
-your assumption: the In release column offers no +.
+board's cards), TP-121–TP-123, TP-153. You own the stale tests in the files you change and name each in
+As built (OQ17). OQ15 carries your assumption: the In release column offers no +.
 
 Not in FE2: release pages, the cut button (F8).
 

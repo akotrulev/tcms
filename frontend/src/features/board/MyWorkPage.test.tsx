@@ -691,14 +691,14 @@ describe('The Awaiting you strip', () => {
               aBoardIssueCard({
                 key: 'OLB-126',
                 columnId: 'col-2',
-                blockedFromStatus: aStatusRef({ name: 'In test' }),
+                blocked: { reason: 'Waiting on the provider', since: '2026-12-01T09:00:00Z', by: null },
                 assignee: { id: 'user-1', displayName: 'Dana', email: 'dana@acme.test' },
               }),
               // Somebody else's blocked card. Not yours, not on your strip.
               aBoardIssueCard({
                 key: 'OLB-127',
                 columnId: 'col-2',
-                blockedFromStatus: aStatusRef({ name: 'In test' }),
+                blocked: { reason: 'Waiting on the provider', since: '2026-12-01T09:00:00Z', by: null },
                 assignee: { id: 'user-2', displayName: 'Sam', email: 'sam@acme.test' },
               }),
             ],

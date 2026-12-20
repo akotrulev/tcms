@@ -699,6 +699,8 @@ export type IssueLevel = S['IssueLevel'];
  * is not partial credit (D8).
  */
 export type IssueStatusKind = S['IssueStatusKind'];
+/** The role a status holds (037): what automation binds to, whatever a Manager renames it. */
+export type IssueStatusRole = S['IssueStatusRole'];
 export type IssueTypeRef = S['IssueTypeRef'];
 export type IssueStatusRef = S['IssueStatusRef'];
 /**
@@ -773,6 +775,8 @@ export type BoardInput = S['BoardInput'];
 export type BoardColumnInput = S['BoardColumnInput'];
 /** The cards on one board, in lanes, with the project's WIP breaches beside them. */
 export type BoardContents = S['BoardContents'];
+/** One group of the In release column: an active stack and the open release a card dropped there joins. */
+export type BoardOpenRelease = S['BoardOpenRelease'];
 export type BoardLane = S['BoardLane'];
 /**
  * A card on a project board — every one of them an issue with a real key.

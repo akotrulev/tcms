@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import type { BoardCard, BoardIssueCard, IssueStatusRef } from '../../api/types'
+import type { BoardCard, BoardIssueCard, BoardOpenRelease, IssueStatusRef } from '../../api/types'
 import {
   columnRefusalFor,
   columnsFor,
   immobileReason,
+  inProgressRuns,
+  NO_RELEASE,
+  planMove,
   refusalFor,
   resolveCardMove,
   resolveColumnMove,
@@ -26,9 +29,9 @@ import {
  * screen, with nothing failing.
  */
 
-const READY: IssueStatusRef = { id: 's-ready', name: 'Ready', kind: 'NOT_STARTED', position: 0, blocking: false }
-const PROGRESS: IssueStatusRef = { id: 's-prog', name: 'In Progress', kind: 'IN_PROGRESS', position: 1, blocking: false }
-const DONE: IssueStatusRef = { id: 's-done', name: 'Done', kind: 'DONE', position: 2, blocking: false }
+const READY: IssueStatusRef = { id: 's-ready', name: 'Ready', kind: 'NOT_STARTED', position: 0, role: null }
+const PROGRESS: IssueStatusRef = { id: 's-prog', name: 'In Progress', kind: 'IN_PROGRESS', position: 1, role: null }
+const DONE: IssueStatusRef = { id: 's-done', name: 'Done', kind: 'DONE', position: 2, role: null }
 
 function card(partial: Partial<BoardCard> = {}): BoardCard {
   return {
@@ -217,8 +220,8 @@ describe('immobileReason — a card that can go nowhere says which kind of nowhe
  * ids; a project board's columns are rows with real ids and may claim **several** statuses each.
  */
 
-const IN_REVIEW: IssueStatusRef = { id: 's-review', name: 'In Review', kind: 'IN_PROGRESS', position: 2, blocking: false }
-const BLOCKED: IssueStatusRef = { id: 's-blocked', name: 'Blocked', kind: 'IN_PROGRESS', position: 3, blocking: false }
+const IN_REVIEW: IssueStatusRef = { id: 's-review', name: 'In Review', kind: 'IN_PROGRESS', position: 2, role: null }
+const BLOCKED: IssueStatusRef = { id: 's-blocked', name: 'Blocked', kind: 'IN_PROGRESS', position: 3, role: null }
 
 /** The stakeholder board's coarse column: three statuses, defaulting to the first. */
 const IN_FLIGHT: ServerColumn = {
@@ -228,7 +231,9 @@ const IN_FLIGHT: ServerColumn = {
   wipLimit: 3,
   statusIds: [PROGRESS.id, IN_REVIEW.id, BLOCKED.id],
   defaultStatusId: PROGRESS.id,
-  done: false,
+  release: false,
+  intoRelease: false,
+  inProgress: true,
   notStarted: false,
 }
 
@@ -239,7 +244,9 @@ const DONE_COLUMN: ServerColumn = {
   wipLimit: null,
   statusIds: [DONE.id],
   defaultStatusId: DONE.id,
-  done: true,
+  release: true,
+  intoRelease: true,
+  inProgress: false,
   notStarted: false,
 }
 
@@ -250,7 +257,9 @@ const READY_COLUMN: ServerColumn = {
   wipLimit: null,
   statusIds: [READY.id],
   defaultStatusId: READY.id,
-  done: false,
+  release: false,
+  intoRelease: false,
+  inProgress: false,
   notStarted: true,
 }
 
@@ -273,7 +282,11 @@ function issueCard(partial: Partial<BoardIssueCard> = {}): BoardIssueCard {
     subtaskTotal: 0,
     subtaskDone: 0,
     parentKey: null,
-    blockedFromStatus: null,
+    blocked: null,
+    stack: null,
+    releaseState: null,
+    releaseVersion: null,
+    epicTitle: null,
     elsewhere: [],
     // Null, not a zeroed summary: 021 T4 serves this and until then the key says "not served",
     // which is a different fact from "no cases linked" and must not read as one.
@@ -439,5 +452,134 @@ describe('serverColumnsOf — the mapping the compiler cannot check', () => {
       outcome: 'MOVE',
       toColumnId: 'in-flight',
     })
+  })
+})
+
+describe('serverColumnsOf — what a column does in the three-column board (037)', () => {
+  const doneRole: IssueStatusRef = { ...DONE, role: 'DONE' }
+  const working: IssueStatusRef = { ...PROGRESS, role: 'WORKING' }
+
+  it('marks the column claiming the DONE role as the release column, whatever it is called', () => {
+    const [shipped] = serverColumnsOf([
+      { id: 'out', name: 'Out', position: 3, statuses: [doneRole], defaultStatusId: doneRole.id },
+    ])
+
+    expect(shipped).toMatchObject({ release: true, intoRelease: true, inProgress: false })
+  })
+
+  it('draws groups for a column that claims the role, and drops into it only by the default status', () => {
+    const [mixed] = serverColumnsOf([
+      {
+        id: 'late',
+        name: 'Late',
+        position: 3,
+        statuses: [IN_REVIEW, doneRole],
+        defaultStatusId: IN_REVIEW.id,
+      },
+    ])
+
+    expect(mixed).toMatchObject({ release: true, intoRelease: false, inProgress: true })
+  })
+
+  it('reads in progress off the default status and not off the name', () => {
+    const [column] = serverColumnsOf([
+      { id: 'w', name: 'Doing', position: 1, statuses: [working], defaultStatusId: working.id },
+    ])
+
+    expect(column).toMatchObject({ inProgress: true, release: false, intoRelease: false })
+  })
+})
+
+describe('inProgressRuns — the columns the In progress heading spans', () => {
+  const column = (id: string, inProgress: boolean): ServerColumn => ({ ...READY_COLUMN, id, inProgress })
+
+  it.each([
+    ['two adjacent in-progress columns', [false, true, true, false], [{ start: 1, length: 2 }]],
+    ['a run that reaches the last column', [false, true, true], [{ start: 1, length: 2 }]],
+    ['a single in-progress column', [false, true, false], []],
+    ['a single in-progress column at the end', [false, false, true], []],
+    ['no in-progress column', [false, false], []],
+    ['two separate runs', [true, true, false, true, true], [{ start: 0, length: 2 }, { start: 3, length: 2 }]],
+  ])('finds %s', (_name, flags, expected) => {
+    expect(inProgressRuns(flags.map((flag, index) => column(`c${index}`, flag)))).toEqual(expected)
+  })
+})
+
+describe('planMove — what a drop on the release column does (037)', () => {
+  const BACKEND: BoardOpenRelease = { stackId: 'st-be', stackName: 'Backend', releaseId: 'r-be', version: '1.1.0' }
+  const FRONTEND: BoardOpenRelease = { stackId: 'st-fe', stackName: 'Frontend', releaseId: 'r-fe', version: '2.0.0' }
+  const TWO = [BACKEND, FRONTEND]
+  const IN_FLIGHT_CARD = issueCard({ columnId: IN_FLIGHT.id, status: PROGRESS, allowedTransitions: [READY, DONE] })
+
+  it('sends no stackId for a card that has a stack, and says nothing on its own group', () => {
+    const card = { ...IN_FLIGHT_CARD, stack: { id: BACKEND.stackId, name: 'Backend' } }
+
+    expect(planMove(card, { columnId: DONE_COLUMN.id, group: BACKEND.stackId }, BOARD, TWO)).toEqual({
+      outcome: 'MOVE',
+      toColumnId: DONE_COLUMN.id,
+    })
+  })
+
+  it('names the card’s own group when it is dropped on another stack’s, and sends no stackId (OQ1)', () => {
+    const card = { ...IN_FLIGHT_CARD, key: 'OLB-9', stack: { id: BACKEND.stackId, name: 'Backend' } }
+
+    expect(planMove(card, { columnId: DONE_COLUMN.id, group: FRONTEND.stackId }, BOARD, TWO)).toEqual({
+      outcome: 'MOVE',
+      toColumnId: DONE_COLUMN.id,
+      notice: 'OLB-9 belongs to Backend, so it went to Backend 1.1.0.',
+    })
+  })
+
+  it('names the stack alone when its release is not among the open ones', () => {
+    const card = { ...IN_FLIGHT_CARD, key: 'OLB-9', stack: { id: 'st-old', name: 'Legacy' } }
+
+    const plan = planMove(card, { columnId: DONE_COLUMN.id, group: NO_RELEASE }, BOARD, TWO)
+
+    expect(plan).toMatchObject({ outcome: 'MOVE', notice: 'OLB-9 belongs to Legacy, so it went to Legacy.' })
+  })
+
+  it('gives an unstacked card the stack of the group it is dropped on', () => {
+    expect(planMove(IN_FLIGHT_CARD, { columnId: DONE_COLUMN.id, group: FRONTEND.stackId }, BOARD, TWO)).toEqual({
+      outcome: 'MOVE',
+      toColumnId: DONE_COLUMN.id,
+      stackId: FRONTEND.stackId,
+    })
+  })
+
+  it.each([
+    ['the column itself', undefined],
+    ['No release', NO_RELEASE],
+  ])('asks for a stack when an unstacked card is dropped on %s and there are several', (_name, group) => {
+    expect(planMove(IN_FLIGHT_CARD, { columnId: DONE_COLUMN.id, group }, BOARD, TWO)).toEqual({
+      outcome: 'ASK',
+      toColumnId: DONE_COLUMN.id,
+    })
+  })
+
+  it.each([
+    ['one stack', [BACKEND]],
+    ['no stack', []],
+  ])('never asks with %s: the server takes the stack, or finishes without one', (_name, releases) => {
+    expect(planMove(IN_FLIGHT_CARD, { columnId: DONE_COLUMN.id }, BOARD, releases)).toEqual({
+      outcome: 'MOVE',
+      toColumnId: DONE_COLUMN.id,
+    })
+  })
+
+  it('does not ask, or send a stack, for a column that is not the release column', () => {
+    const card = issueCard({ allowedTransitions: [PROGRESS] })
+
+    expect(planMove(card, { columnId: IN_FLIGHT.id, group: FRONTEND.stackId }, BOARD, TWO)).toEqual({
+      outcome: 'MOVE',
+      toColumnId: IN_FLIGHT.id,
+    })
+  })
+
+  it('passes a refusal and a non-move through unchanged', () => {
+    const stuck = { ...IN_FLIGHT_CARD, allowedTransitions: [READY] }
+
+    expect(planMove(stuck, { columnId: DONE_COLUMN.id }, BOARD, TWO)).toMatchObject({ outcome: 'REFUSED' })
+    expect(planMove(IN_FLIGHT_CARD, { columnId: IN_FLIGHT.id }, BOARD, TWO)).toEqual({ outcome: 'NONE' })
+    expect(planMove(null, { columnId: DONE_COLUMN.id }, BOARD, TWO)).toEqual({ outcome: 'NONE' })
   })
 })

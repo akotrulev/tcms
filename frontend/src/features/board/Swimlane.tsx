@@ -2,7 +2,13 @@ import { useDroppable } from '@dnd-kit/core';
 import { ChevronDown, ChevronRight } from 'lucide-react';
 import { type CSSProperties } from 'react';
 import { Link as RouterLink } from 'react-router-dom';
-import type { BoardIssueCard, BoardLane, CardElsewhere, SwimlaneBy } from '../../api/types';
+import type {
+  BoardIssueCard,
+  BoardLane,
+  BoardOpenRelease,
+  CardElsewhere,
+  SwimlaneBy,
+} from '../../api/types';
 import { Identifier } from '../../components/Identifier';
 import { Badge } from '../../components/kit';
 import { Popover, PopoverContent, PopoverTrigger } from '../../components/ui/popover';
@@ -12,9 +18,9 @@ import { plural } from '../../lib/format';
 import { TypeIcon } from '../tracker/TypeIcon';
 import { BoardCardFace } from './BoardCardFace';
 import { MoveToMenu } from './MoveToMenu';
-import type { ServerColumn } from './cardMove';
-import type { LaneRow, LaneShape } from './laneRows';
-import { sorted } from './laneRows';
+import type { DropTarget, ServerColumn } from './cardMove';
+import type { LaneRow, LaneShape, ReleaseGroup } from './laneRows';
+import { releaseGroupsOf, sorted } from './laneRows';
 
 /**
  * One lane — story B3's second and third criteria, re-shaped by 021 §2.5.
@@ -50,6 +56,13 @@ import { sorted } from './laneRows';
  * counts lines of the **explicit** grid, so on a grid whose rows are all implicit it spans exactly
  * one row and the strip silently stops spanning.
  *
+ * <h2>The release column is one cell with a droppable group per open release (037)</h2>
+ *
+ * ~~A `Done` column collapsed to one `n done` strip.~~ → gone: the groups are where a card is
+ * dropped, so they cannot be shut. The column is still **one cell for the whole lane, spanning every
+ * row**, so a lane draws its groups once rather than once per story row, and a lane's groups hold
+ * only that lane's cards.
+ *
  * <h2>A collapsed band registers no drop target</h2>
  *
  * The existing rule, now with a second thing it applies to. A collapsed lane renders no cell, and so
@@ -63,20 +76,20 @@ export function Swimlane({
   swimlaneBy,
   shape,
   columns,
+  openReleases,
   cellId,
+  groupCellId,
   collapsed,
   onToggle,
   collapsedRows,
   onToggleRow,
-  doneOpen,
   projectId,
   onMove,
-  onBlock,
-  onUnblock,
-  alsoOn,
   readiness,
+  stackChips,
   canMove,
   moveRefusal,
+  groupTestId,
   testId,
 }: {
   lane: BoardLane;
@@ -86,23 +99,24 @@ export function Swimlane({
   /** The band and the earned rows, decided once in `ProjectBoardView` (see the header). */
   shape: LaneShape;
   columns: readonly ServerColumn[];
+  /** Each active stack's open release — the release column's groups. */
+  openReleases: readonly BoardOpenRelease[];
   cellId: (laneId: string, columnId: string) => string;
+  groupCellId: (laneId: string, columnId: string, group: string) => string;
   collapsed: boolean;
   onToggle: () => void;
   /** Story keys whose sub-bar is collapsed, within this lane. */
   collapsedRows: ReadonlySet<string>;
   onToggleRow: (storyKey: string) => void;
-  /** Whether `Done` is open — one answer for the whole board, owned by the column's header (D12). */
-  doneOpen: boolean;
   projectId: string;
-  onMove: (card: BoardIssueCard, toColumnId: string) => void;
-  onBlock: (card: BoardIssueCard) => void;
-  onUnblock: (card: BoardIssueCard, statusId: string) => void;
-  /** The other boards claiming a card's status — see `BoardCardFace`'s `alsoOn`. */
-  alsoOn: (card: BoardIssueCard) => readonly Pick<CardElsewhere, 'boardId' | 'boardName'>[];
+  onMove: (card: BoardIssueCard, drop: DropTarget) => void;
   readiness: boolean;
+  /** Whether a card draws its stack's name (two or more active stacks). */
+  stackChips: boolean;
   canMove: boolean;
   moveRefusal: string | undefined;
+  /** The prefix of a group's test id: `ProjectBoard.Group` on a one-lane board, the lane's own otherwise. */
+  groupTestId: string;
   testId: string;
 }) {
   const cards = lane.cards.length;
@@ -111,11 +125,10 @@ export function Swimlane({
 
   const cellProps = {
     columns,
+    openReleases,
     onMove,
-    onBlock,
-    onUnblock,
-    alsoOn,
     readiness,
+    stackChips,
     canMove,
     moveRefusal,
   };
@@ -247,32 +260,27 @@ export function Swimlane({
           className="grid items-start gap-3 [grid-template-columns:repeat(var(--board-columns),272px)]"
           style={{ gridTemplateRows: `repeat(${1 + 2 * openRows.length}, auto)` }}
         >
-          {/* The band: row 1, one cell per column, and the `Done` strip spanning every row. */}
+          {/* The band: row 1, one cell per column, and the release column spanning every row. */}
           {columns.map((column, index) =>
-            column.done && !doneOpen ? (
-              <DoneStrip
+            column.release ? (
+              <ReleaseCell
                 key={column.id}
                 id={cellId(laneId, column.id)}
-                count={lane.cards.filter((card) => card.columnId === column.id).length}
-                index={index}
+                groupId={(group) => groupCellId(laneId, column.id, group)}
+                cards={lane.cards.filter((card) => card.columnId === column.id)}
                 joined={!banded}
-                testId={`${testId}.Done.${column.name}`}
+                place={{ gridColumn: index + 1, gridRow: '1 / -1', alignSelf: 'stretch' }}
+                groupTestId={groupTestId}
+                testId={`${testId}.Cell.${column.name}`}
+                {...cellProps}
               />
             ) : (
               <LaneCell
                 key={column.id}
                 id={cellId(laneId, column.id)}
-                cards={
-                  column.done
-                    ? lane.cards.filter((card) => card.columnId === column.id)
-                    : shape.band.filter((card) => card.columnId === column.id)
-                }
+                cards={shape.band.filter((card) => card.columnId === column.id)}
                 joined={!banded}
-                place={
-                  column.done
-                    ? { gridColumn: index + 1, gridRow: '1 / -1', alignSelf: 'stretch' }
-                    : { gridColumn: index + 1, gridRow: 1 }
-                }
+                place={{ gridColumn: index + 1, gridRow: 1 }}
                 testId={`${testId}.Cell.${column.name}`}
                 {...cellProps}
               />
@@ -324,14 +332,13 @@ function StoryRow({
   gridRow,
   laneId,
   columns,
+  openReleases,
   cellId,
   onToggle,
   projectId,
   onMove,
-  onBlock,
-  onUnblock,
-  alsoOn,
   readiness,
+  stackChips,
   canMove,
   moveRefusal,
   testId,
@@ -341,14 +348,13 @@ function StoryRow({
   gridRow: number | undefined;
   laneId: string;
   columns: readonly ServerColumn[];
+  openReleases: readonly BoardOpenRelease[];
   cellId: (laneId: string, columnId: string) => string;
   onToggle: () => void;
   projectId: string;
-  onMove: (card: BoardIssueCard, toColumnId: string) => void;
-  onBlock: (card: BoardIssueCard) => void;
-  onUnblock: (card: BoardIssueCard, statusId: string) => void;
-  alsoOn: (card: BoardIssueCard) => readonly Pick<CardElsewhere, 'boardId' | 'boardName'>[];
+  onMove: (card: BoardIssueCard, drop: DropTarget) => void;
   readiness: boolean;
+  stackChips: boolean;
   canMove: boolean;
   moveRefusal: string | undefined;
   testId: string;
@@ -426,9 +432,8 @@ function StoryRow({
           <MoveToMenu
             card={story}
             columns={columns}
-            onMove={(toColumnId) => onMove(story, toColumnId)}
-            onBlock={() => onBlock(story)}
-            onUnblock={(statusId) => onUnblock(story, statusId)}
+            openReleases={openReleases}
+            onMove={(drop) => onMove(story, drop)}
             disabled={!canMove}
             disabledReason={moveRefusal}
             testId={`${testId}.Move`}
@@ -439,11 +444,10 @@ function StoryRow({
       {open
         && columns.map((column, index) =>
           /*
-            The `Done` column has one cell for the whole lane, in the band, spanning every row — so
-            a story row draws nothing under it. Render note 28: a per-row zero under a collapsed
-            column is noise.
+            The release column has one cell for the whole lane, in the band, spanning every row — so
+            a story row draws nothing under it.
           */
-          column.done ? null : (
+          column.release ? null : (
             <LaneCell
               key={column.id}
               id={cellId(rowLaneId, column.id)}
@@ -453,12 +457,11 @@ function StoryRow({
                 ...(gridRow === undefined ? {} : { gridRow: gridRow + 1 }),
               }}
               columns={columns}
+              openReleases={openReleases}
               joined={false}
               onMove={onMove}
-              onBlock={onBlock}
-              onUnblock={onUnblock}
-              alsoOn={alsoOn}
               readiness={readiness}
+              stackChips={stackChips}
               canMove={canMove}
               moveRefusal={moveRefusal}
               testId={`${testId}.Cell.${column.name}`}
@@ -538,55 +541,6 @@ function Elsewhere({
 }
 
 /**
- * A `Done` column, collapsed to one cell spanning the lane (021 D-l, render note 28; 023 D12).
- *
- * *Tested is not shipped* (021 **R12** — ~~`Done` is a Dev/QA column~~ → it is the PM board's,
- * collapsed to a count) — `Done` is the PM board's and nothing else's, and the PO's drag into it
- * is the deploy confirmation. `Ready to deploy` is the tester's last word; the deploy confirmation
- * is the PO's, and it is the figure release readiness reads. So it is **still a drop target while collapsed**: the count is what is
- * hidden, not the gesture, and a column you cannot drop into would remove the one move this whole
- * arrangement exists to make deliberate.
- *
- * It says `n done` and nothing else: opening Done is a question about the whole board, so the only
- * toggle is the column's own header (D12).
- *
- * One cell for the lane rather than one per row, `align-self: stretch` because the lane grid is
- * `align-items: start`.
- */
-function DoneStrip({
-  id,
-  count,
-  index,
-  joined,
-  testId,
-}: {
-  id: string;
-  count: number;
-  index: number;
-  joined: boolean;
-  testId: string;
-}) {
-  const { setNodeRef, isOver } = useDroppable({ id });
-
-  return (
-    <div
-      ref={setNodeRef}
-      data-testid={testId}
-      data-over={isOver ? 'true' : undefined}
-      style={{ gridColumn: index + 1, gridRow: '1 / -1', alignSelf: 'stretch' }}
-      className={cn(
-        cellSurface(joined, isOver),
-        'flex flex-col items-center gap-2 transition-colors duration-150 motion-reduce:transition-none',
-      )}
-    >
-      <span data-testid={`${testId}.Count`} className="font-mono text-[12px] text-ink-3">
-        {`${count} done`}
-      </span>
-    </div>
-  );
-}
-
-/**
  * A cell's panel classes (023 §6.3).
  *
  * Under a header with no lane band the cell is the lower half of the column's one panel — square
@@ -616,12 +570,11 @@ function LaneCell({
   cards,
   place,
   columns,
+  openReleases,
   joined,
   onMove,
-  onBlock,
-  onUnblock,
-  alsoOn,
   readiness,
+  stackChips,
   canMove,
   moveRefusal,
   testId,
@@ -630,12 +583,11 @@ function LaneCell({
   cards: readonly BoardIssueCard[];
   place: CSSProperties;
   columns: readonly ServerColumn[];
+  openReleases: readonly BoardOpenRelease[];
   joined: boolean;
-  onMove: (card: BoardIssueCard, toColumnId: string) => void;
-  onBlock: (card: BoardIssueCard) => void;
-  onUnblock: (card: BoardIssueCard, statusId: string) => void;
-  alsoOn: (card: BoardIssueCard) => readonly Pick<CardElsewhere, 'boardId' | 'boardName'>[];
+  onMove: (card: BoardIssueCard, drop: DropTarget) => void;
   readiness: boolean;
+  stackChips: boolean;
   canMove: boolean;
   moveRefusal: string | undefined;
   testId: string;
@@ -658,14 +610,156 @@ function LaneCell({
           key={card.key}
           card={card}
           columns={columns}
-          onMove={(toColumnId) => onMove(card, toColumnId)}
-          onBlock={() => onBlock(card)}
-          onUnblock={(statusId) => onUnblock(card, statusId)}
-          alsoOn={alsoOn(card)}
+          openReleases={openReleases}
+          onMove={(drop) => onMove(card, drop)}
           readiness={readiness}
+          stackChip={stackChips}
           canMove={canMove}
           moveRefusal={moveRefusal}
           testId={`${testId}.Card.${card.key}`}
+        />
+      ))}
+    </div>
+  );
+}
+
+/**
+ * The release column's cell: one droppable group per open release, then **No release** (037, S1).
+ *
+ * The cell is a drop target too — a drop on its gutter, or by the keyboard, is a drop on the column
+ * (a card with a stack goes to its own group; an unstacked one with several stacks is asked). A
+ * group inside it is the more specific target, which is why `ProjectBoardView`'s collision detection
+ * puts a group before the cell it sits in.
+ */
+function ReleaseCell({
+  id,
+  groupId,
+  cards,
+  place,
+  columns,
+  openReleases,
+  joined,
+  onMove,
+  readiness,
+  stackChips,
+  canMove,
+  moveRefusal,
+  groupTestId,
+  testId,
+}: {
+  id: string;
+  groupId: (group: string) => string;
+  cards: readonly BoardIssueCard[];
+  place: CSSProperties;
+  columns: readonly ServerColumn[];
+  openReleases: readonly BoardOpenRelease[];
+  joined: boolean;
+  onMove: (card: BoardIssueCard, drop: DropTarget) => void;
+  readiness: boolean;
+  stackChips: boolean;
+  canMove: boolean;
+  moveRefusal: string | undefined;
+  groupTestId: string;
+  testId: string;
+}) {
+  const { setNodeRef, isOver } = useDroppable({ id });
+
+  return (
+    <div
+      ref={setNodeRef}
+      data-testid={testId}
+      data-over={isOver ? 'true' : undefined}
+      style={place}
+      className={cn(
+        cellSurface(joined, isOver),
+        'flex flex-col gap-3 transition-colors duration-150 motion-reduce:transition-none',
+      )}
+    >
+      {releaseGroupsOf(cards, openReleases).map((group) => (
+        <GroupBox
+          key={group.key}
+          group={group}
+          id={groupId(group.key)}
+          columns={columns}
+          openReleases={openReleases}
+          onMove={onMove}
+          readiness={readiness}
+          stackChips={stackChips}
+          canMove={canMove}
+          moveRefusal={moveRefusal}
+          testId={`${groupTestId}.${group.key}`}
+          cardTestId={`${testId}.Card`}
+        />
+      ))}
+    </div>
+  );
+}
+
+/** One group of the release column, a drop target of its own. */
+function GroupBox({
+  group,
+  id,
+  columns,
+  openReleases,
+  onMove,
+  readiness,
+  stackChips,
+  canMove,
+  moveRefusal,
+  testId,
+  cardTestId,
+}: {
+  group: ReleaseGroup;
+  id: string;
+  columns: readonly ServerColumn[];
+  openReleases: readonly BoardOpenRelease[];
+  onMove: (card: BoardIssueCard, drop: DropTarget) => void;
+  readiness: boolean;
+  stackChips: boolean;
+  canMove: boolean;
+  moveRefusal: string | undefined;
+  testId: string;
+  cardTestId: string;
+}) {
+  const { setNodeRef, isOver } = useDroppable({ id });
+  const title = group.release ? `${group.release.stackName} ${group.release.version}` : 'No release';
+
+  return (
+    <div
+      ref={setNodeRef}
+      role="group"
+      aria-label={title}
+      data-testid={testId}
+      data-over={isOver ? 'true' : undefined}
+      className={cn(
+        'flex flex-col gap-2 rounded-lg border border-dashed p-2',
+        'transition-colors duration-150 motion-reduce:transition-none',
+        isOver ? 'border-[color:var(--color-steel)] bg-wash-2' : 'border-line bg-wash-1',
+      )}
+    >
+      <div className="flex items-center gap-2">
+        <span className="text-[12px] font-semibold text-ink">{title}</span>
+        <span data-testid={`${testId}.Count`} className="font-mono text-[11px] text-ink-3">
+          {group.cards.length}
+        </span>
+      </div>
+      {group.cards.length === 0 && (
+        <p data-testid={`${testId}.Empty`} className="m-0 text-[11.5px] text-ink-4">
+          Nothing yet
+        </p>
+      )}
+      {sorted(group.cards).map((card) => (
+        <BoardCardFace
+          key={card.key}
+          card={card}
+          columns={columns}
+          openReleases={openReleases}
+          onMove={(drop) => onMove(card, drop)}
+          readiness={readiness}
+          stackChip={group.release === null && stackChips}
+          canMove={canMove}
+          moveRefusal={moveRefusal}
+          testId={`${cardTestId}.${card.key}`}
         />
       ))}
     </div>

@@ -1,4 +1,5 @@
 import { Plus, TriangleAlert } from 'lucide-react';
+import type { CSSProperties } from 'react';
 import { Link as RouterLink } from 'react-router-dom';
 import type { LinkedCasesSummary, WipBreach } from '../../api/types';
 import { PermissionGate } from '../../components/PermissionGate';
@@ -53,8 +54,7 @@ export function ColumnHeader({
   health,
   joined,
   door,
-  doneOpen,
-  onToggleDone,
+  place,
   testId,
 }: {
   column: ServerColumn;
@@ -68,8 +68,8 @@ export function ColumnHeader({
   joined: boolean;
   /** Set on the one column that claims the workflow's first status. */
   door: { projectId: string } | undefined;
-  doneOpen: boolean;
-  onToggleDone: () => void;
+  /** Grid placement, when a heading row above moves the headers down a row. */
+  place?: CSSProperties;
   testId: string;
 }) {
   const line = health === null ? null : describeLinkedCases(health);
@@ -78,6 +78,7 @@ export function ColumnHeader({
   return (
     <div
       data-testid={testId}
+      style={place}
       className={cn(
         'flex flex-col gap-1.5 border border-line bg-panel px-3 py-2.5 text-ink',
         joined ? 'rounded-t-xl border-b-0' : 'rounded-xl',
@@ -124,21 +125,6 @@ export function ColumnHeader({
         )}
 
         <span className="flex-1" />
-
-        {column.done && (
-          <button
-            type="button"
-            onClick={onToggleDone}
-            aria-expanded={doneOpen}
-            data-testid={`${testId}.DoneToggle`}
-            className={cn(
-              'cursor-pointer rounded-sm border-0 bg-transparent p-0 text-[11.5px] text-ink-3',
-              'hover:text-ink focus-visible:outline-2 focus-visible:outline-[color:var(--color-given)]',
-            )}
-          >
-            {doneOpen ? 'Hide' : 'Show'}
-          </button>
-        )}
 
         {door && (
           <PermissionGate projectId={door.projectId} permission="issue:write">

@@ -1,17 +1,18 @@
-import { render, screen, waitFor, within } from '@testing-library/react'
+import type { DndContextProps } from '@dnd-kit/core'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Route, Routes } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { api } from '../../api/client'
-import type { BoardColumnConfig, BoardContents, IssueStatusRef } from '../../api/types'
+import { api, ApiError } from '../../api/client'
+import type { BoardColumnConfig, BoardContents, IssueStatusRef, Stack } from '../../api/types'
+import { toast } from '../../notifications/toast'
 import { createTestQueryClient } from '../../test/queryClient'
+import { drivingAFailedWrite } from '../../test/renderFailures'
 import { heldPermissions } from '../../test/permissions'
 import { openFilters } from '../../test/filters'
 import { TestProviders } from '../../test/TestProviders'
 import {
-  aBoardClaim,
   aBoardConfig,
-  aBoardCoverage,
   aBoardIssueCard,
   aBoardLane,
   aBoardSummary,
@@ -20,12 +21,31 @@ import {
   aCompletion,
   aLinkedCasesSummary,
   aProjectWorkflow,
-  anIssue,
-  anIssueComment,
+  aStack,
   anIssueLabel,
   boardContents,
 } from '../../test/fixtures'
 import { ProjectBoardView } from './ProjectBoardView'
+
+vi.mock('../../notifications/toast', () => ({ toast: vi.fn() }))
+
+/**
+ * `@dnd-kit` is real, wrapped only to keep the props the board gave it. jsdom has no layout, so a
+ * pointer drag would exercise the library's geometry and find no droppable under it; what this file
+ * needs is the board's own handler — what a drop on a given droppable id does — and calling
+ * `onDragEnd` with the ids the screen registered is the part of a drag that is the board's.
+ */
+const dnd = vi.hoisted(() => ({ props: null as DndContextProps | null }))
+vi.mock('@dnd-kit/core', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@dnd-kit/core')>()
+  return {
+    ...actual,
+    DndContext: (props: DndContextProps) => {
+      dnd.props = props
+      return <actual.DndContext {...props} />
+    },
+  }
+})
 
 /**
  * `work-board.html` — and the five things a static render cannot show.
@@ -46,10 +66,10 @@ import { ProjectBoardView } from './ProjectBoardView'
  *    screen does not also appear as a card in it (D-r, answered by this task).
  */
 
-const BACKLOG: IssueStatusRef = { id: 'st-backlog', name: 'Backlog', kind: 'NOT_STARTED', position: 0, blocking: false }
-const READY: IssueStatusRef = { id: 'st-ready', name: 'Ready', kind: 'NOT_STARTED', position: 1, blocking: false }
-const PROGRESS: IssueStatusRef = { id: 'st-prog', name: 'In Progress', kind: 'IN_PROGRESS', position: 2, blocking: false }
-const DONE: IssueStatusRef = { id: 'st-done', name: 'Done', kind: 'DONE', position: 3, blocking: false }
+const BACKLOG: IssueStatusRef = { id: 'st-backlog', name: 'Backlog', kind: 'NOT_STARTED', position: 0, role: null }
+const READY: IssueStatusRef = { id: 'st-ready', name: 'Ready', kind: 'NOT_STARTED', position: 1, role: null }
+const PROGRESS: IssueStatusRef = { id: 'st-prog', name: 'In Progress', kind: 'IN_PROGRESS', position: 2, role: null }
+const DONE: IssueStatusRef = { id: 'st-done', name: 'Done', kind: 'DONE', position: 3, role: null }
 
 /**
  * A configured column — `board_column`'s shape, which is **not** `cardMove.ts`'s `BoardColumn`.
@@ -88,6 +108,7 @@ function renderView(
   columns = COLUMNS,
   route = '/projects/p1/work?view=board',
   held: Parameters<typeof heldPermissions>[0] = ['project:read', 'issue:write', 'project:settings'],
+  stacks: Stack[] = [],
 ) {
   vi.spyOn(api, 'get').mockImplementation((async (path: string) => {
     if (path.startsWith('/me/permissions')) {
@@ -98,7 +119,7 @@ function renderView(
     if (/^\/boards\/[^/]+$/.test(path)) return aBoardConfig({ id: 'b1', columns })
     if (/^\/boards\/[^/]+\/cards/.test(path)) return contents
     if (/^\/projects\/[^/]+\/workflow$/.test(path)) return aProjectWorkflow({ statuses: [BACKLOG, READY, PROGRESS, DONE] })
-    if (/^\/projects\/[^/]+\/boards\/coverage$/.test(path)) return aBoardCoverage()
+    if (/^\/projects\/[^/]+\/stacks$/.test(path)) return stacks
     if (/^\/projects\/[^/]+\/boards$/.test(path)) {
       return [aBoardSummary({ id: 'b1', name: 'Team board', swimlaneBy: contents.swimlaneBy })]
     }
@@ -123,6 +144,7 @@ const headerOf = (column: string) => screen.getByTestId(`ProjectBoard.Column.${c
 
 beforeEach(() => {
   vi.restoreAllMocks()
+  dnd.props = null
 })
 
 describe('the WIP limit', () => {
@@ -345,9 +367,7 @@ describe('swimlanes', () => {
 })
 
 describe('the card face', () => {
-  it('marks a card that is out of the percentage, so the lane’s meter stays explainable', async () => {
-    // A Spike is on the board and out of the completion. A card that silently did not count makes
-    // the roll-up above it unexplainable — the reader counts the cards and the meter counts fewer.
+  it('no longer says "not in %" on a spike: the card face dropped it (AC14)', async () => {
     renderView(
       boardContents({
         lanes: [
@@ -368,10 +388,10 @@ describe('the card face', () => {
     )
 
     const card = await screen.findByTestId('ProjectBoard.Lane.none.Cell.Backlog.Card.PRJ-209')
-    expect(within(card).getByText('not in %')).toBeInTheDocument()
+    expect(within(card).queryByText('not in %')).toBeNull()
   })
 
-  it('carries B3’s whole face — labels, sub-task progress, the estimate and the assignee', async () => {
+  it('carries the face AC14 lists — labels, sub-task progress, due date and assignee — and no estimate', async () => {
     renderView(
       boardContents({
         lanes: [
@@ -404,7 +424,7 @@ describe('the card face', () => {
     const card = await screen.findByTestId('ProjectBoard.Lane.none.Cell.In Progress.Card.PRJ-121')
     expect(within(card).getByText('checkout')).toBeInTheDocument()
     expect(within(card).getByTestId(/Subtasks$/)).toHaveTextContent('3/5 sub-tasks')
-    expect(within(card).getByText('12h')).toBeInTheDocument()
+    expect(within(card).queryByText('12h')).toBeNull()
     // The overdue date is a word plus a date, never a colour alone — and the name is on the avatar
     // for a screen reader rather than only in its initials.
     expect(within(card).getByTestId(/Due$/)).toHaveTextContent('overdue 2026-08-28')
@@ -666,7 +686,7 @@ describe('the three reads fail separately', () => {
       if (/^\/boards\/[^/]+$/.test(path)) return aBoardConfig({ id: 'b1', columns: COLUMNS })
       if (/^\/boards\/[^/]+\/cards/.test(path)) throw new Error('cards are down')
       if (/^\/projects\/[^/]+\/workflow$/.test(path)) return aProjectWorkflow({ statuses: [BACKLOG, READY, PROGRESS, DONE] })
-      if (/^\/projects\/[^/]+\/boards\/coverage$/.test(path)) return aBoardCoverage()
+      if (/^\/projects\/[^/]+\/stacks$/.test(path)) return []
       if (/^\/projects\/[^/]+\/boards$/.test(path)) return [aBoardSummary({ id: 'b1' })]
       if (/^\/projects\/[^/]+\/labels$/.test(path)) return []
       if (/^\/projects\/[^/]+\/members$/.test(path)) return []
@@ -706,7 +726,7 @@ const BLOCKED: IssueStatusRef = {
   name: 'Blocked',
   kind: 'IN_PROGRESS',
   position: 4,
-  blocking: true,
+  role: null,
 }
 
 /** §2.4's shape in miniature: a grooming board (two not-started columns) with a claimed `Done`. */
@@ -844,62 +864,335 @@ describe('an epic lane (021 §2.5)', () => {
   })
 })
 
-describe('a claimed Done column (021 D-l, 023 D12)', () => {
-  const doneBoard = () =>
-    boardContents({
-      swimlaneBy: 'EPIC',
-      lanes: [
-        aBoardLane({
-          key: 'PRJ-100',
-          label: 'Checkout redesign',
-          cards: [
-            aBoardIssueCard({ key: 'PRJ-9', columnId: 'col-done', status: DONE }),
-            aBoardIssueCard({ key: 'PRJ-8', columnId: 'col-done', status: DONE }),
-          ],
-        }),
-        aBoardLane({
-          key: 'PRJ-200',
-          label: 'Search',
-          cards: [aBoardIssueCard({ key: 'PRJ-7', columnId: 'col-done', status: DONE })],
-        }),
-      ],
+describe('the release column (037, S1, AC7, AC9)', () => {
+  const TODO: IssueStatusRef = { id: 'st-todo', name: 'To do', kind: 'NOT_STARTED', position: 0, role: 'TO_DO' }
+  const WORKING: IssueStatusRef = { id: 'st-work', name: 'Working', kind: 'IN_PROGRESS', position: 1, role: 'WORKING' }
+  const REVIEW: IssueStatusRef = { id: 'st-rev', name: 'In review', kind: 'IN_PROGRESS', position: 2, role: 'IN_REVIEW' }
+  const SHIPPED: IssueStatusRef = { id: 'st-rel', name: 'Done', kind: 'DONE', position: 3, role: 'DONE' }
+  const BUILDING = [
+    column('col-todo', 'To do', 0, [TODO]),
+    column('col-work', 'Working', 1, [WORKING]),
+    column('col-review', 'In review', 2, [REVIEW]),
+    column('col-rel', 'In release', 3, [SHIPPED]),
+  ]
+  const BACKEND = { stackId: 'st-be', stackName: 'Backend', releaseId: 'rel-be', version: '1.1.0' }
+  const FRONTEND = { stackId: 'st-fe', stackName: 'Frontend', releaseId: 'rel-fe', version: '2.0.0' }
+  const TWO_STACKS = [aStack({ id: 'st-be', name: 'Backend' }), aStack({ id: 'st-fe', name: 'Frontend' })]
+
+  const todoCard = (overrides: Partial<ReturnType<typeof aBoardIssueCard>> = {}) =>
+    aBoardIssueCard({
+      key: 'PRJ-1',
+      title: 'Fix login',
+      columnId: 'col-todo',
+      status: TODO,
+      allowedTransitions: [WORKING, SHIPPED],
+      ...overrides,
     })
+  const shipped = (key: string, stack: { id: string; name: string } | null) =>
+    aBoardIssueCard({
+      key,
+      title: `Shipped ${key}`,
+      columnId: 'col-rel',
+      status: SHIPPED,
+      stack,
+      releaseState: stack ? 'IN' : null,
+      releaseVersion: stack ? '1.1.0' : null,
+      allowedTransitions: [WORKING],
+    })
+  const board = (cards: ReturnType<typeof aBoardIssueCard>[], extra: Parameters<typeof boardContents>[0] = {}) =>
+    boardContents({ lanes: [aBoardLane({ cards })], openReleases: [BACKEND, FRONTEND], ...extra })
+  const showBoard = (contents: ReturnType<typeof boardContents>, stacks: Stack[] = TWO_STACKS) =>
+    renderView(contents, BUILDING, '/projects/p1/work?view=board', undefined, stacks)
 
-  it('collapses every lane to an `n done` cell that is still a drop target, and opens them all from its header', async () => {
-    const user = userEvent.setup()
-    renderView(doneBoard(), PM_COLUMNS)
+  const drop = async (key: string, over: string) => {
+    await waitFor(() => expect(dnd.props).not.toBeNull())
+    await act(async () => {
+      dnd.props?.onDragEnd?.({ active: { id: key }, over: { id: over } } as never)
+    })
+  }
 
-    const strip = await screen.findByTestId('ProjectBoard.Lane.PRJ-100.Done.Done')
-    expect(within(strip).getByTestId('ProjectBoard.Lane.PRJ-100.Done.Done.Count')).toHaveTextContent(
-      '2 done',
-    )
-    expect(screen.getByTestId('ProjectBoard.Lane.PRJ-200.Done.Done.Count')).toHaveTextContent('1 done')
-    // Collapsed means the cards are hidden, not the gesture: the PO's drag into Done is the deploy
-    // confirmation, and a column nobody can drop into would remove it.
-    expect(screen.queryByTestId('ProjectBoard.Lane.PRJ-100.Cell.Done.Card.PRJ-9')).toBeNull()
-    expect(screen.queryByRole('button', { name: /Expand the Done column/ })).toBeNull()
-
-    const toggle = within(headerOf('Done')).getByTestId('ProjectBoard.Column.Done.DoneToggle')
-    expect(toggle).toHaveAttribute('aria-expanded', 'false')
-    expect(toggle).toHaveTextContent('Show')
-    await user.click(toggle)
-
-    expect(toggle).toHaveAttribute('aria-expanded', 'true')
-    expect(toggle).toHaveTextContent('Hide')
-    expect(screen.getByTestId('ProjectBoard.Lane.PRJ-100.Cell.Done.Card.PRJ-9')).toBeInTheDocument()
-    expect(screen.getByTestId('ProjectBoard.Lane.PRJ-200.Cell.Done.Card.PRJ-7')).toBeInTheDocument()
-    expect(screen.queryByTestId('ProjectBoard.Lane.PRJ-100.Done.Done')).toBeNull()
-
-    await user.click(toggle)
-    expect(screen.getByTestId('ProjectBoard.Lane.PRJ-200.Done.Done')).toBeInTheDocument()
+  beforeEach(() => {
+    vi.mocked(toast).mockClear()
   })
 
-  it('offers the toggle on the Done column only', async () => {
-    renderView(doneBoard(), PM_COLUMNS)
+  it('draws one group per open release headed “<stack> <version>”, an empty one included, and no No release without cards', async () => {
+    showBoard(board([shipped('PRJ-9', { id: 'st-be', name: 'Backend' })]))
 
-    await screen.findByTestId('ProjectBoard.Column.Done')
-    expect(screen.getAllByTestId(/\.DoneToggle$/)).toHaveLength(1)
-    expect(within(headerOf('Ready')).queryByTestId('ProjectBoard.Column.Ready.DoneToggle')).toBeNull()
+    const backend = await screen.findByTestId('ProjectBoard.Group.st-be')
+    expect(backend).toHaveAccessibleName('Backend 1.1.0')
+    expect(within(backend).getByTestId('ProjectBoard.Group.st-be.Count')).toHaveTextContent('1')
+    expect(within(backend).getByText('Shipped PRJ-9')).toBeInTheDocument()
+    const frontend = screen.getByTestId('ProjectBoard.Group.st-fe')
+    expect(frontend).toHaveAccessibleName('Frontend 2.0.0')
+    expect(within(frontend).getByTestId('ProjectBoard.Group.st-fe.Empty')).toHaveTextContent('Nothing yet')
+    expect(screen.queryByTestId('ProjectBoard.Group.none')).toBeNull()
+  })
+
+  it('draws No release for done work in no release, beside the groups', async () => {
+    showBoard(board([shipped('PRJ-8', null)]))
+
+    const none = await screen.findByTestId('ProjectBoard.Group.none')
+    expect(none).toHaveAccessibleName('No release')
+    expect(within(none).getByText('Shipped PRJ-8')).toBeInTheDocument()
+  })
+
+  it('has only No release when the project has no stack', async () => {
+    showBoard(board([shipped('PRJ-8', null)], { openReleases: [] }), [])
+
+    await screen.findByTestId('ProjectBoard.Group.none')
+    expect(screen.getAllByRole('group', { name: /release|No release/i })).toHaveLength(1)
+  })
+
+  it('draws the groups inside each swimlane’s cell, holding only that lane’s cards', async () => {
+    showBoard(
+      boardContents({
+        swimlaneBy: 'EPIC',
+        openReleases: [BACKEND, FRONTEND],
+        lanes: [
+          aBoardLane({ key: 'PRJ-100', label: 'Checkout', cards: [shipped('PRJ-9', { id: 'st-be', name: 'Backend' })] }),
+          aBoardLane({ key: 'PRJ-200', label: 'Search', cards: [shipped('PRJ-7', { id: 'st-fe', name: 'Frontend' })] }),
+        ],
+      }),
+    )
+
+    const first = await screen.findByTestId('ProjectBoard.Lane.PRJ-100.Group.st-be')
+    expect(within(first).getByText('Shipped PRJ-9')).toBeInTheDocument()
+    expect(within(screen.getByTestId('ProjectBoard.Lane.PRJ-100.Group.st-fe')).queryByText(/Shipped/)).toBeNull()
+    expect(
+      within(screen.getByTestId('ProjectBoard.Lane.PRJ-200.Group.st-fe')).getByText('Shipped PRJ-7'),
+    ).toBeInTheDocument()
+  })
+
+  it('draws no group on a board with no column claiming the DONE role', async () => {
+    renderView(boardContents({ lanes: [aBoardLane({ cards: [] })] }))
+
+    await screen.findByTestId('ProjectBoard.Column.Backlog')
+    expect(screen.queryAllByTestId(/\.Group\./)).toHaveLength(0)
+  })
+
+  it('puts one In progress heading over Working and In review, and none over a lone in-progress column', async () => {
+    showBoard(board([]))
+    expect(await screen.findByTestId('ProjectBoard.InProgress')).toHaveTextContent('In progress')
+  })
+
+  it('draws no In progress heading when only one column is in progress', async () => {
+    renderView(boardContents({ lanes: [aBoardLane({ cards: [] })] }), [
+      column('col-todo', 'To do', 0, [TODO]),
+      column('col-work', 'Working', 1, [WORKING]),
+      column('col-rel', 'In release', 2, [SHIPPED]),
+    ])
+
+    await screen.findByTestId('ProjectBoard.Column.Working')
+    expect(screen.queryByTestId('ProjectBoard.InProgress')).toBeNull()
+  })
+
+  it('J1: Move to → In release — Backend 1.1.0 sends the move with the stack of an untagged card', async () => {
+    const post = vi.spyOn(api, 'post').mockResolvedValue(aCardMoveResult() as never)
+    const user = userEvent.setup()
+    showBoard(board([todoCard()]))
+
+    await user.click(await screen.findByRole('button', { name: 'Move PRJ-1' }))
+    await user.click(await screen.findByRole('menuitem', { name: /In release — Backend 1\.1\.0/ }))
+
+    await waitFor(() =>
+      expect(post).toHaveBeenCalledWith(
+        '/boards/b1/cards/PRJ-1/move',
+        { toColumnId: 'col-rel', stackId: 'st-be' },
+        expect.anything(),
+      ),
+    )
+  })
+
+  it('J1: a drag onto the stack’s group moves a tagged card with no stackId and no notice', async () => {
+    const post = vi.spyOn(api, 'post').mockResolvedValue(aCardMoveResult() as never)
+    showBoard(board([todoCard({ stack: { id: 'st-be', name: 'Backend' } })]))
+    await screen.findByTestId('ProjectBoard.Group.st-be')
+
+    await drop('PRJ-1', 'col-rel||none@st-be')
+
+    await waitFor(() =>
+      expect(post).toHaveBeenCalledWith('/boards/b1/cards/PRJ-1/move', { toColumnId: 'col-rel' }, expect.anything()),
+    )
+    expect(toast).not.toHaveBeenCalled()
+  })
+
+  it('tells the person where a tagged card went when it is dropped on another stack’s group (OQ1)', async () => {
+    const post = vi.spyOn(api, 'post').mockResolvedValue(aCardMoveResult() as never)
+    showBoard(board([todoCard({ stack: { id: 'st-be', name: 'Backend' } })]))
+    await screen.findByTestId('ProjectBoard.Group.st-fe')
+
+    await drop('PRJ-1', 'col-rel||none@st-fe')
+
+    await waitFor(() =>
+      expect(toast).toHaveBeenCalledWith('PRJ-1 belongs to Backend, so it went to Backend 1.1.0.', { variant: 'info' }),
+    )
+    expect(post).toHaveBeenCalledWith('/boards/b1/cards/PRJ-1/move', { toColumnId: 'col-rel' }, expect.anything())
+  })
+
+  it('drops an untagged card on a group and sends that stack', async () => {
+    const post = vi.spyOn(api, 'post').mockResolvedValue(aCardMoveResult() as never)
+    showBoard(board([todoCard()]))
+    await screen.findByTestId('ProjectBoard.Group.st-fe')
+
+    await drop('PRJ-1', 'col-rel||none@st-fe')
+
+    await waitFor(() =>
+      expect(post).toHaveBeenCalledWith(
+        '/boards/b1/cards/PRJ-1/move',
+        { toColumnId: 'col-rel', stackId: 'st-fe' },
+        expect.anything(),
+      ),
+    )
+  })
+
+  it('J2: a drop on the column asks which stack, and Put in release sends the chosen one', async () => {
+    const post = vi.spyOn(api, 'post').mockResolvedValue(aCardMoveResult() as never)
+    const user = userEvent.setup()
+    showBoard(board([todoCard()]))
+    await screen.findByTestId('ProjectBoard.Group.st-fe')
+
+    await drop('PRJ-1', 'col-rel||none')
+
+    const dialog = await screen.findByTestId('PickStack.Dialog')
+    expect(within(dialog).getByLabelText('Backend 1.1.0')).toBeInTheDocument()
+    expect(within(dialog).getByLabelText('Done without a release')).toBeInTheDocument()
+    expect(screen.getByTestId('PickStack.ConfirmButton')).toBeDisabled()
+    expect(post).not.toHaveBeenCalled()
+
+    await user.click(within(dialog).getByLabelText('Frontend 2.0.0'))
+    await user.click(screen.getByTestId('PickStack.ConfirmButton'))
+
+    await waitFor(() =>
+      expect(post).toHaveBeenCalledWith(
+        '/boards/b1/cards/PRJ-1/move',
+        { toColumnId: 'col-rel', stackId: 'st-fe' },
+        expect.anything(),
+      ),
+    )
+    await waitFor(() => expect(screen.queryByTestId('PickStack.Dialog')).toBeNull())
+  })
+
+  it('J2: Done without a release sends the move with no stackId', async () => {
+    const post = vi.spyOn(api, 'post').mockResolvedValue(aCardMoveResult() as never)
+    const user = userEvent.setup()
+    showBoard(board([todoCard()]))
+    await screen.findByTestId('ProjectBoard.Group.st-fe')
+
+    await drop('PRJ-1', 'col-rel||none@none')
+    await user.click(await screen.findByLabelText('Done without a release'))
+    await user.click(screen.getByTestId('PickStack.ConfirmButton'))
+
+    await waitFor(() =>
+      expect(post).toHaveBeenCalledWith('/boards/b1/cards/PRJ-1/move', { toColumnId: 'col-rel' }, expect.anything()),
+    )
+  })
+
+  it('J2: Cancel sends nothing and the card stays where it was', async () => {
+    const post = vi.spyOn(api, 'post').mockResolvedValue(aCardMoveResult() as never)
+    const user = userEvent.setup()
+    showBoard(board([todoCard()]))
+    await screen.findByTestId('ProjectBoard.Group.st-fe')
+
+    await drop('PRJ-1', 'col-rel||none')
+    await user.click(await screen.findByTestId('PickStack.CancelButton'))
+
+    await waitFor(() => expect(screen.queryByTestId('PickStack.Dialog')).toBeNull())
+    expect(post).not.toHaveBeenCalled()
+    expect(within(cellIn('To do')).getByText('Fix login')).toBeInTheDocument()
+  })
+
+  it('J2: Escape closes the dialog like Cancel and sends nothing', async () => {
+    const post = vi.spyOn(api, 'post').mockResolvedValue(aCardMoveResult() as never)
+    const user = userEvent.setup()
+    showBoard(board([todoCard()]))
+    await screen.findByTestId('ProjectBoard.Group.st-fe')
+
+    await drop('PRJ-1', 'col-rel||none')
+    await screen.findByTestId('PickStack.Dialog')
+    await user.keyboard('{Escape}')
+
+    await waitFor(() => expect(screen.queryByTestId('PickStack.Dialog')).toBeNull())
+    expect(post).not.toHaveBeenCalled()
+  })
+
+  it('does not ask with one stack: the move goes straight through', async () => {
+    const post = vi.spyOn(api, 'post').mockResolvedValue(aCardMoveResult() as never)
+    showBoard(board([todoCard()], { openReleases: [BACKEND] }), [TWO_STACKS[0]])
+    await screen.findByTestId('ProjectBoard.Group.st-be')
+
+    await drop('PRJ-1', 'col-rel||none')
+
+    await waitFor(() =>
+      expect(post).toHaveBeenCalledWith('/boards/b1/cards/PRJ-1/move', { toColumnId: 'col-rel' }, expect.anything()),
+    )
+    expect(screen.queryByTestId('PickStack.Dialog')).toBeNull()
+  })
+
+  it('refuses a drop the workflow forbids before any request, with the reason in the banner', async () => {
+    const post = vi.spyOn(api, 'post').mockResolvedValue(aCardMoveResult() as never)
+    showBoard(board([todoCard({ allowedTransitions: [WORKING] })]))
+    await screen.findByTestId('ProjectBoard.Group.st-fe')
+
+    await drop('PRJ-1', 'col-rel||none@st-be')
+
+    expect(await screen.findByTestId('ProjectBoard.RejectedMove')).toHaveTextContent(/can't move to In release/)
+    expect(post).not.toHaveBeenCalled()
+  })
+
+  it('puts a refused move’s reason in the banner and leaves the card in its column (D24)', async () => {
+    // The server's refusal is the subject of this test: the 409 names where the card can go.
+    drivingAFailedWrite()
+    vi.spyOn(api, 'post').mockRejectedValue(
+      new ApiError(409, 'Done is not reachable from To do. From To do it can go to Working.'),
+    )
+    showBoard(board([todoCard()]))
+    await screen.findByTestId('ProjectBoard.Group.st-fe')
+
+    await drop('PRJ-1', 'col-rel||none@st-be')
+
+    expect(await screen.findByTestId('ProjectBoard.RejectedMove')).toHaveTextContent('it can go to Working')
+    expect(within(cellIn('To do')).getByText('Fix login')).toBeInTheDocument()
+  })
+
+  it('draws the stack chip with two stacks, and not inside the card’s own group', async () => {
+    showBoard(
+      board([
+        todoCard({ stack: { id: 'st-be', name: 'Backend' } }),
+        shipped('PRJ-9', { id: 'st-be', name: 'Backend' }),
+        shipped('PRJ-8', null),
+      ]),
+    )
+
+    const waiting = await screen.findByTestId('ProjectBoard.Lane.none.Cell.To do.Card.PRJ-1')
+    expect(within(waiting).getByTestId(/Stack$/)).toHaveTextContent('Backend')
+    expect(within(screen.getByTestId('ProjectBoard.Group.st-be')).queryByTestId(/\.Stack$/)).toBeNull()
+  })
+
+  it('draws no stack chip when the project has one active stack (OQ16)', async () => {
+    showBoard(board([todoCard({ stack: { id: 'st-be', name: 'Backend' } })]), [TWO_STACKS[0]])
+
+    const waiting = await screen.findByTestId('ProjectBoard.Lane.none.Cell.To do.Card.PRJ-1')
+    expect(within(waiting).queryByTestId(/Stack$/)).toBeNull()
+  })
+
+  it('ranks a release group ahead of the column cell it sits in when the pointer is inside both', async () => {
+    showBoard(board([]))
+    await screen.findByTestId('ProjectBoard.Group.st-be')
+    await waitFor(() => expect(dnd.props?.collisionDetection).toBeDefined())
+
+    const rect = { left: 0, top: 0, right: 100, bottom: 100, width: 100, height: 100 }
+    const hits = dnd.props?.collisionDetection?.({
+      active: null,
+      collisionRect: rect,
+      droppableRects: new Map([
+        ['col-rel||none', rect],
+        ['col-rel||none@st-be', rect],
+      ]),
+      droppableContainers: [{ id: 'col-rel||none' }, { id: 'col-rel||none@st-be' }] as never,
+      pointerCoordinates: { x: 50, y: 50 },
+    } as never)
+
+    expect(hits?.map((hit) => hit.id)).toEqual(['col-rel||none@st-be', 'col-rel||none'])
   })
 })
 
@@ -1000,7 +1293,7 @@ describe('the door + (023 D10)', () => {
   })
 })
 
-describe('Blocked (021 §2.7)', () => {
+describe('Blocked is a mark on the card (037, AC12)', () => {
   const blockedCard = () =>
     boardContents({
       lanes: [
@@ -1009,9 +1302,9 @@ describe('Blocked (021 §2.7)', () => {
             aBoardIssueCard({
               key: 'PRJ-152',
               title: 'Payment intent for guests',
-              columnId: 'col-blocked',
-              status: BLOCKED,
-              blockedFromStatus: READY,
+              columnId: 'col-prog',
+              status: PROGRESS,
+              blocked: { reason: 'Waiting on the provider', since: '2026-12-20T09:00:00Z', by: null },
               allowedTransitions: [READY],
             }),
           ],
@@ -1019,135 +1312,17 @@ describe('Blocked (021 §2.7)', () => {
       ],
     })
 
-  it('reads “from <status>” beside the blocked mark, so nobody claims a card that is not theirs', async () => {
-    renderView(blockedCard(), PM_COLUMNS)
+  it('keeps a blocked card in its own column, with the word and the reason', async () => {
+    renderView(blockedCard())
 
-    expect(
-      await screen.findByTestId('ProjectBoard.Lane.none.Cell.Blocked.Card.PRJ-152.BlockedFrom'),
-    ).toHaveTextContent('from Ready')
-  })
-
-  it('offers Unblock and moves the card to blockedFromStatus', async () => {
-    const user = userEvent.setup()
-    // A real `Issue`: the harness compares every body a double serves against the contract, and a
-    // `{ projectId }` stub is twelve required properties short.
-    const post = vi.spyOn(api, 'post').mockResolvedValue(anIssue({ key: 'PRJ-152' }) as never)
-    renderView(blockedCard(), PM_COLUMNS)
-
-    await user.click(await screen.findByRole('button', { name: 'Move PRJ-152' }))
-    await user.click(await screen.findByRole('menuitem', { name: 'Unblock → Ready' }))
-
-    await waitFor(() =>
-      expect(post).toHaveBeenCalledWith(
-        '/issues/PRJ-152/transitions',
-        { statusId: READY.id },
-        expect.anything(),
-      ),
-    )
-  })
-
-  it('blocks by posting the reason as a comment FIRST, then transitioning', async () => {
-    /*
-      The order is the rule, not an implementation detail: a card that lands in `Blocked` with no
-      reason attached is the state the dialog exists to prevent, and there is no blocked-reason
-      column on the contract for it to land in instead.
-    */
-    const user = userEvent.setup()
-    const post = vi
-      .spyOn(api, 'post')
-      .mockImplementation((async (path: string) =>
-        path.endsWith('/comments')
-          ? anIssueComment({ body: 'Waiting on the provider' })
-          : anIssue({ key: 'PRJ-150' })) as never)
-    renderView(
-      boardContents({
-        lanes: [
-          aBoardLane({
-            cards: [
-              aBoardIssueCard({
-                key: 'PRJ-150',
-                title: 'Guest order lookup',
-                columnId: 'col-ready',
-                status: READY,
-                allowedTransitions: [BLOCKED],
-              }),
-            ],
-          }),
-        ],
-      }),
-      PM_COLUMNS,
-    )
-
-    await user.click(await screen.findByRole('button', { name: 'Move PRJ-150' }))
-    await user.click(await screen.findByRole('menuitem', { name: 'Block…' }))
-    await user.type(screen.getByTestId('Board.Block.Reason'), 'Waiting on the provider')
-    await user.click(screen.getByTestId('Board.Block.Confirm'))
-
-    await waitFor(() => expect(post).toHaveBeenCalledTimes(2))
-    expect(post.mock.calls[0][0]).toBe('/issues/PRJ-150/comments')
-    expect(post.mock.calls[0][1]).toEqual({ body: 'Waiting on the provider' })
-    expect(post.mock.calls[1][0]).toBe('/issues/PRJ-150/transitions')
-    expect(post.mock.calls[1][1]).toEqual({ statusId: BLOCKED.id })
+    const mark = await screen.findByTestId('ProjectBoard.Card.PRJ-152.Blocked')
+    expect(mark).toHaveTextContent('Blocked')
+    expect(mark).toHaveTextContent('Waiting on the provider')
+    expect(within(cellIn('In Progress')).getByTestId('ProjectBoard.Card.PRJ-152.Blocked')).toBe(mark)
   })
 })
 
-describe('what a card says about the other boards (021 §2.5–§2.6)', () => {
-  it('chips a board that also claims this card’s status, from the coverage matrix', async () => {
-    /*
-      `also on <board>` is NOT `elsewhere` — that is the descendants a row header's board does not
-      show. This is *this card is also drawn there*, which has no field of its own and is derived
-      from `GET …/boards/coverage`. The card's own board is filtered out, which is the half a test
-      that only counted chips would miss.
-    */
-    vi.spyOn(api, 'get').mockImplementation((async (path: string) => {
-      if (path.startsWith('/me/permissions')) return heldPermissions(['project:read', 'issue:write'])
-      if (/^\/boards\/[^/]+$/.test(path)) return aBoardConfig({ id: 'b1', columns: PM_COLUMNS })
-      if (/^\/boards\/[^/]+\/cards/.test(path)) {
-        return boardContents({
-          lanes: [
-            aBoardLane({
-              cards: [aBoardIssueCard({ key: 'PRJ-1', columnId: 'col-ready', status: READY })],
-            }),
-          ],
-        })
-      }
-      if (/^\/projects\/[^/]+\/workflow$/.test(path)) return aProjectWorkflow({ statuses: [BACKLOG, READY, PROGRESS, DONE] })
-      if (/^\/projects\/[^/]+\/boards\/coverage$/.test(path)) {
-        return aBoardCoverage({
-          rows: [
-            {
-              status: READY,
-              claims: [
-                aBoardClaim({ boardId: 'b1', boardName: 'Dev board', columnName: 'Ready' }),
-                aBoardClaim({ boardId: 'b2', boardName: 'QA board', columnName: 'Ready for test' }),
-              ],
-            },
-          ],
-        })
-      }
-      if (/^\/projects\/[^/]+\/boards$/.test(path)) return [aBoardSummary({ id: 'b1' })]
-      if (/^\/projects\/[^/]+\/labels$/.test(path)) return []
-      if (/^\/projects\/[^/]+\/members$/.test(path)) return []
-      throw new Error(`unmocked read: ${path}`)
-    }) as never)
-
-    render(
-      <TestProviders client={createTestQueryClient()} route="/projects/p1/work?view=board">
-        <Routes>
-          <Route path="/projects/:projectId/work" element={<ProjectBoardView projectId="p1" />} />
-        </Routes>
-      </TestProviders>,
-    )
-
-    const card = await screen.findByTestId('ProjectBoard.Lane.none.Cell.Ready.Card.PRJ-1')
-    expect(
-      within(card).getByTestId('ProjectBoard.Lane.none.Cell.Ready.Card.PRJ-1.AlsoOn.QA board'),
-    ).toHaveTextContent('also on QA board')
-    expect(
-      within(card).queryByTestId('ProjectBoard.Lane.none.Cell.Ready.Card.PRJ-1.AlsoOn.Dev board'),
-    ).toBeNull()
-  })
-
+describe('what a story says about the other boards (021 §2.5–§2.6)', () => {
   it('names each board in a popover when a story’s not-shown set spans more than one', async () => {
     const user = userEvent.setup()
     renderView(

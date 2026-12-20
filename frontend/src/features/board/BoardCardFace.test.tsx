@@ -10,16 +10,21 @@ import { aBoardIssueCard, aLinkedCasesSummary, aStatusRef } from '../../test/fix
 import { BoardCardFace } from './BoardCardFace'
 
 /**
- * The card face's **linked-cases line** (021 §2.7, T8) — the QA half of the retired composite
- * board, landed on the card.
+ * The card face (037, S1, AC14): what it shows, what it no longer shows, and the Blocked mark.
  *
- * The rest of the face is covered through the boards that render it (`ProjectBoardView.test.tsx`,
- * `Swimlane`'s cases); this file is about the one statement whose absence is meaningful. The
- * arithmetic and the wording are pinned in `linkedCases.test.ts`, which needs no renderer; what is
- * asserted here is the half that only exists in the DOM — that a `null` summary draws **no
- * element**, and that the action beside it goes where the cases actually are.
+ * The rest of the face is covered through the boards that render it (`ProjectBoardView.test.tsx`);
+ * this file is about the statements whose absence is meaningful — the parts AC14 removed — and the
+ * conditional ones: priority, stack chip, target version.
  */
-function Harness({ card, canMove }: { card: BoardIssueCard; canMove: boolean }) {
+function Harness({
+  card,
+  canMove,
+  stackChip,
+}: {
+  card: BoardIssueCard
+  canMove: boolean
+  stackChip: boolean
+}) {
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
     useSensor(KeyboardSensor),
@@ -35,6 +40,7 @@ function Harness({ card, canMove }: { card: BoardIssueCard; canMove: boolean }) 
               columns={[]}
               onMove={() => {}}
               canMove={canMove}
+              stackChip={stackChip}
               moveRefusal={undefined}
               testId="Card"
             />
@@ -46,10 +52,10 @@ function Harness({ card, canMove }: { card: BoardIssueCard; canMove: boolean }) 
   )
 }
 
-function renderFace(card: BoardIssueCard, canMove = true) {
+function renderFace(card: BoardIssueCard, canMove = true, stackChip = false) {
   return render(
     <TestProviders client={createTestQueryClient()}>
-      <Harness card={card} canMove={canMove} />
+      <Harness card={card} canMove={canMove} stackChip={stackChip} />
     </TestProviders>,
   )
 }
@@ -57,101 +63,94 @@ function renderFace(card: BoardIssueCard, canMove = true) {
 const movableCard = (overrides: Partial<BoardIssueCard> = {}) =>
   aBoardIssueCard({ allowedTransitions: [aStatusRef({ id: 's2', name: 'Ready' })], ...overrides })
 
-describe('The linked-cases line', () => {
-  it('draws nothing at all when the summary has not been served', () => {
-    /*
-      **The whole point of the null.** `linkedCases` is `null` both for a card with no linked cases
-      and for any instance whose backend predates 021 T4, and the key is present either way — so
-      the face cannot tell them apart and must not pretend to. An empty row, a `0/0`, or the words
-      "no cases linked" would each be a claim about coverage that this payload does not support.
-    */
-    renderFace(aBoardIssueCard({ linkedCases: null }))
+describe('What the face shows (AC14)', () => {
+  const full = () =>
+    aBoardIssueCard({
+      key: 'PRJ-69',
+      title: 'Settle the nightly file',
+      priority: 'HIGH',
+      assignee: { id: 'u1', displayName: 'Nora Vance', email: 'nora@acme.test' },
+      epicTitle: 'Checkout',
+      stack: { id: 'st-be', name: 'Backend' },
+      releaseState: 'TARGETING',
+      releaseVersion: '1.1.0',
+      labels: [{ id: 'l1', name: 'billing', color: 'label-1' }],
+      subtaskTotal: 3,
+      subtaskDone: 1,
+      dueDate: '2026-12-18',
+      overdue: true,
+      agentEligible: true,
+      estimateHours: 5,
+      countsTowardCompletion: false,
+      linkedCases: aLinkedCasesSummary(),
+      elsewhere: [],
+    })
 
-    expect(screen.queryByTestId('Card.LinkedCases')).toBeNull()
-    // And in particular the ACTION is gone with the line: `Run linked cases` on a card whose cases
-    // are unknown is an offer the screen cannot keep.
-    expect(screen.queryByTestId('Card.LinkedCases.Run')).toBeNull()
+  it('shows the epic, the stack chip, the target version, the label, the sub-tasks, the due date and AI eligibility', () => {
+    renderFace(full(), true, true)
+
+    expect(screen.getByTestId('Card.Priority')).toHaveTextContent('High')
+    expect(screen.getByTestId('Card.Assignee')).toHaveAttribute('title', 'Nora Vance')
+    expect(screen.getByTestId('Card.Epic')).toHaveTextContent('Checkout')
+    expect(screen.getByTestId('Card.Stack')).toHaveTextContent('Backend')
+    expect(screen.getByTestId('Card.Target')).toHaveTextContent('→ 1.1.0')
+    expect(screen.getByTestId('Card.Label.billing')).toBeInTheDocument()
+    expect(screen.getByTestId('Card.Subtasks')).toHaveTextContent('1/3')
+    expect(screen.getByTestId('Card.Due')).toHaveTextContent('overdue 2026-12-18')
+    expect(screen.getByTestId('Card.AiEligible')).toBeInTheDocument()
   })
 
-  it('shows the ratio, the blocked count and the action once the summary arrives', () => {
-    renderFace(aBoardIssueCard({ linkedCases: aLinkedCasesSummary() }))
+  it('shows no estimate, "not in %", linked-cases row, result bar, Run linked cases or "also on"', () => {
+    renderFace(full(), true, true)
 
-    expect(screen.getByTestId('Card.LinkedCases.Headline')).toHaveTextContent('4/6 passing')
-    expect(screen.getByTestId('Card.LinkedCases.Blocked')).toHaveTextContent('1 blocked')
+    for (const part of ['Estimate', 'NotCounted', 'LinkedCases', 'LinkedCases.Run', 'ResultEdge', 'BlockedFrom']) {
+      expect(screen.queryByTestId(`Card.${part}`)).toBeNull()
+    }
+    expect(screen.queryByText(/not in %|Run linked cases|also on/)).toBeNull()
   })
 
-  it('omits the blocked chip rather than drawing a zero', () => {
-    // A `0 blocked` beside every card is three characters that say nothing and train the eye past
-    // the place a real number appears — the same rule the door badges follow.
-    renderFace(
-      aBoardIssueCard({
-        linkedCases: aLinkedCasesSummary({ total: 4, passing: 4, failing: 0, blocked: 0, notRun: 0 }),
-      }),
-    )
+  it('draws the stack chip only when the parent asks for it', () => {
+    renderFace(full(), true, false)
 
-    expect(screen.getByTestId('Card.LinkedCases.Headline')).toHaveTextContent('4/4 passing')
-    expect(screen.queryByTestId('Card.LinkedCases.Blocked')).toBeNull()
+    expect(screen.queryByTestId('Card.Stack')).toBeNull()
   })
 
-  it('sends “Run linked cases” to the issue, where the cases and their keys actually are', () => {
-    /*
-      **Not `…/runs?issue=<key>`.** The plan named that address as an existing run-list filter and
-      it is not one: `RunListPage` reads no search parameter and `GET /runs` takes a plan, so the
-      parameter would be dropped and the reader would land on every run in the project. The issue's
-      own *Linked test cases* panel is where the cases, their latest results and the keys this
-      five-number summary cannot carry live.
-    */
-    renderFace(aBoardIssueCard({ key: 'ACME-141', linkedCases: aLinkedCasesSummary() }))
+  it('draws `→ version` only while the card is targeting a release, not once it is in one', () => {
+    renderFace(aBoardIssueCard({ releaseState: 'IN', releaseVersion: '1.1.0' }))
 
-    expect(screen.getByTestId('Card.LinkedCases.Run')).toHaveAttribute('href', '/issues/ACME-141')
+    expect(screen.queryByTestId('Card.Target')).toBeNull()
+  })
+
+  it('draws no epic, stack or target on a card with none', () => {
+    renderFace(aBoardIssueCard(), true, true)
+
+    expect(screen.queryByTestId('Card.Epic')).toBeNull()
+    expect(screen.queryByTestId('Card.Stack')).toBeNull()
+    expect(screen.queryByTestId('Card.Target')).toBeNull()
   })
 })
 
-describe('The three linked-case zeroes and the edge bar', () => {
-  it('draws neither a row nor an edge bar when the summary has not been served', () => {
-    renderFace(aBoardIssueCard({ linkedCases: null }))
+describe('The Blocked mark (AC12, AC14)', () => {
+  const reason = 'Waiting on the payment provider’s sandbox credentials, promised for Tuesday'
 
-    expect(screen.queryByTestId('Card.LinkedCases')).toBeNull()
-    expect(screen.queryByTestId('Card.ResultEdge')).toBeNull()
-  })
-
-  it('says “no cases linked” and draws no edge bar when nothing is linked', () => {
+  it('is text — the word and the reason — with the full reason on hover and in the accessible text', () => {
     renderFace(
       aBoardIssueCard({
-        linkedCases: aLinkedCasesSummary({ total: 0, passing: 0, failing: 0, blocked: 0, notRun: 0 }),
+        key: 'PRJ-5',
+        blocked: { reason, since: '2026-12-20T09:00:00Z', by: null },
       }),
     )
 
-    expect(screen.getByTestId('Card.LinkedCases.Headline')).toHaveTextContent('no cases linked')
-    expect(screen.queryByTestId('Card.ResultEdge')).toBeNull()
+    const mark = screen.getByTestId('ProjectBoard.Card.PRJ-5.Blocked')
+    expect(mark).toHaveTextContent('Blocked')
+    expect(mark).toHaveTextContent(reason)
+    expect(mark).toHaveAttribute('title', reason)
   })
 
-  it('reads “0/n run”, never failing, when nothing has been executed — and the bar is all track', () => {
-    renderFace(
-      aBoardIssueCard({
-        linkedCases: aLinkedCasesSummary({ total: 6, passing: 0, failing: 0, blocked: 0, notRun: 6 }),
-      }),
-    )
+  it('draws no mark on a card that is not blocked', () => {
+    renderFace(aBoardIssueCard({ key: 'PRJ-5', blocked: null }))
 
-    const headline = screen.getByTestId('Card.LinkedCases.Headline')
-    expect(headline).toHaveTextContent('0/6 run')
-    expect(headline).not.toHaveTextContent(/pass|fail/)
-    const edge = screen.getByTestId('Card.ResultEdge')
-    expect(edge.querySelectorAll('[data-fill]')).toHaveLength(0)
-  })
-
-  it('draws the edge bar with a fill for each verdict present and none for not-run', () => {
-    renderFace(
-      aBoardIssueCard({
-        linkedCases: aLinkedCasesSummary({ total: 8, passing: 4, failing: 1, blocked: 1, notRun: 2 }),
-      }),
-    )
-
-    const fills = Array.from(
-      screen.getByTestId('Card.ResultEdge').querySelectorAll('[data-fill]'),
-      (fill) => fill.getAttribute('data-fill'),
-    )
-    expect(fills).toEqual(['passed', 'failed', 'blocked'])
+    expect(screen.queryByTestId('ProjectBoard.Card.PRJ-5.Blocked')).toBeNull()
   })
 })
 

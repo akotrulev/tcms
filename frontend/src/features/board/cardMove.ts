@@ -2,6 +2,7 @@ import type {
   BoardCard,
   BoardColumnConfig,
   BoardIssueCard,
+  BoardOpenRelease,
   IssueStatusKind,
   IssueStatusRef,
 } from '../../api/types';
@@ -259,16 +260,25 @@ export interface ServerColumn {
   statusIds: readonly string[];
   defaultStatusId: string;
   /**
-   * True when **every** status this column claims is `DONE`-kind — the column 021 D-l collapses to a
-   * per-lane count strip.
-   *
-   * A property of the column rather than a name match: a project names its own statuses (011 D-c),
-   * so `column.name === 'Done'` is a guess about somebody else's vocabulary. `every` and not `some`
-   * is the load-bearing half — a coarse column claiming `Ready to deploy` *and* `Done` is a working
-   * column with finished work in it, and collapsing that would hide the cards a PO is about to
-   * move. A column claiming nothing is not done either, which is why the length is checked.
+   * True when this column claims the `DONE`-role status — the one column that draws the release
+   * groups (037). A property of the role and never of the name: a Manager renames `Done` to
+   * `Shipped` and the column to `Out`, and the groups still draw (AC15). ~~`done`: every status
+   * `DONE`-kind, the column 021 D-l collapsed to a count strip~~ → gone with the strip: a column
+   * whose groups are drop targets cannot be shut.
    */
-  done: boolean;
+  release: boolean;
+  /**
+   * True when the column's **default** status is the `DONE` role — the drop that puts a card in its
+   * stack's open release, and the only one a `stackId` is sent for. `release` says what the column
+   * draws, this says what a drop on it does; they differ only on a board a Manager has configured
+   * oddly, and the server decides by the default status (D26).
+   */
+  intoRelease: boolean;
+  /**
+   * True when the column's default status is `IN_PROGRESS`-kind. Two or more of these side by side
+   * sit under one **In progress** heading, which is derived and never stored.
+   */
+  inProgress: boolean;
   /** True when every status this column claims is `NOT_STARTED`-kind — see {@link groomsWork}. */
   notStarted: boolean;
 }
@@ -283,18 +293,48 @@ export interface ServerColumn {
  * error and no empty screen, just a board where nothing can be dragged.
  */
 export function serverColumnsOf(columns: readonly BoardColumnConfig[]): ServerColumn[] {
-  return columns.map((column) => ({
-    id: column.id,
-    name: column.name,
-    position: column.position,
-    wipLimit: column.wipLimit ?? null,
-    statusIds: column.statuses.map((status) => status.id),
-    defaultStatusId: column.defaultStatusId,
-    done: column.statuses.length > 0 && column.statuses.every((status) => status.kind === 'DONE'),
-    notStarted:
-      column.statuses.length > 0
-      && column.statuses.every((status) => status.kind === 'NOT_STARTED'),
-  }));
+  return columns.map((column) => {
+    const defaultStatus = column.statuses.find((status) => status.id === column.defaultStatusId);
+    return {
+      id: column.id,
+      name: column.name,
+      position: column.position,
+      wipLimit: column.wipLimit ?? null,
+      statusIds: column.statuses.map((status) => status.id),
+      defaultStatusId: column.defaultStatusId,
+      release: column.statuses.some((status) => status.role === 'DONE'),
+      intoRelease: defaultStatus?.role === 'DONE',
+      inProgress: defaultStatus?.kind === 'IN_PROGRESS',
+      notStarted:
+        column.statuses.length > 0
+        && column.statuses.every((status) => status.kind === 'NOT_STARTED'),
+    };
+  });
+}
+
+/**
+ * The runs of **two or more adjacent** columns whose default status is in progress — what the
+ * `In progress` heading spans. `start` is the first column's index and `length` the run's width; a
+ * single in-progress column gets no heading, because a heading over one column says nothing its own
+ * header does not.
+ */
+export function inProgressRuns(
+  columns: readonly ServerColumn[],
+): { start: number; length: number }[] {
+  const runs: { start: number; length: number }[] = [];
+  let start = -1;
+  columns.forEach((column, index) => {
+    if (column.inProgress) {
+      if (start === -1) start = index;
+      return;
+    }
+    if (start !== -1 && index - start > 1) runs.push({ start, length: index - start });
+    start = -1;
+  });
+  if (start !== -1 && columns.length - start > 1) {
+    runs.push({ start, length: columns.length - start });
+  }
+  return runs;
 }
 
 /**
@@ -394,31 +434,64 @@ export function columnRefusalFor(card: BoardIssueCard, target: ServerColumn): st
 }
 
 /**
- * The project's `blocking` status as **this card** may reach it — 021 §2.7's `Block…` entry.
- *
- * Read off `allowedTransitions` and never off a status name: `blocking` is a flag on one status per
- * project (D-b) and the project named that status itself, so `name === 'Blocked'` is a guess about
- * somebody else's vocabulary — the mistake {@link columnsFor} has a paragraph about. Null means the
- * move is not legal from here, which is also what makes the menu entry absent rather than disabled
- * with an invented reason.
+ * The group a drop landed on inside the release column: a stack's id, or {@link NO_RELEASE}. Absent
+ * is a drop on the column itself — on its gutter, or by the keyboard.
  */
-export function blockingTargetOf(card: BoardIssueCard): IssueStatusRef | null {
-  return card.allowedTransitions.find((status) => status.blocking) ?? null;
+export const NO_RELEASE = 'none';
+
+export interface DropTarget {
+  columnId: string;
+  group?: string;
 }
 
+export type MovePlan =
+  | { outcome: 'NONE' }
+  | { outcome: 'REFUSED'; reason: string }
+  | { outcome: 'ASK'; toColumnId: string }
+  | { outcome: 'MOVE'; toColumnId: string; stackId?: string; notice?: string };
+
 /**
- * Where `Unblock` puts a card back — the status it was in when it was blocked (D-c).
+ * What a drop on a column, or on one of its release groups, does — {@link resolveColumnMove}'s
+ * decision plus the three things only the release column adds (037).
  *
- * `issue.blocked_from_status_id` is written on entry to a `blocking` status and cleared on exit, and
- * `TransitionService` treats a target equal to it as legal **even though no `issue_transition` pair
- * lists it** — ten reverse pairs would make "back to where it was" indistinguishable from "to
- * anywhere". The server puts it into `allowedTransitions` for exactly that reason, so this still
- * reads the legal set rather than trusting `blockedFromStatus` on its own: a card whose origin is
- * not offered is one the caller may not move there, and offering it anyway is the render-then-reject
- * failure.
+ * - **A card with a stack never sends a `stackId`** (OQ1). The server refuses a stack other than the
+ *   issue's with `422 release-wrong-stack`, and a drop never retags, so a card dropped on another
+ *   stack's group goes to its own and the plan carries the `notice` that says so.
+ * - **A card with no stack, dropped on a stack's group, sends that stack.** Dropped on the column or
+ *   on **No release**, it sends none — and with several active stacks the plan is `ASK`: the
+ *   person is asked for a stack or *Done without a release* rather than the server guessing.
+ * - **One stack, or none, is never asked.** The server takes the project's one stack itself, and
+ *   with none the card is done without a release.
+ *
+ * Several active stacks is `openReleases.length > 1`: the board serves each active stack's open
+ * release, so the list is the stacks, and the client does not read a second endpoint for the count.
  */
-export function unblockTargetOf(card: BoardIssueCard): IssueStatusRef | null {
-  const origin = card.blockedFromStatus;
-  if (origin === null) return null;
-  return card.allowedTransitions.find((status) => status.id === origin.id) ?? null;
+export function planMove(
+  card: BoardIssueCard | null | undefined,
+  drop: DropTarget,
+  columns: readonly ServerColumn[],
+  openReleases: readonly BoardOpenRelease[],
+): MovePlan {
+  const move = resolveColumnMove(card, drop.columnId, columns);
+  if (move.outcome !== 'MOVE' || !card) return move;
+
+  const target = columns.find((column) => column.id === move.toColumnId);
+  if (!target?.intoRelease) return move;
+
+  if (card.stack !== null) {
+    const own = card.stack.id;
+    return drop.group !== undefined && drop.group !== own
+      ? { ...move, notice: ownGroupNotice(card, openReleases) }
+      : move;
+  }
+  if (drop.group !== undefined && drop.group !== NO_RELEASE) return { ...move, stackId: drop.group };
+  return openReleases.length > 1 ? { outcome: 'ASK', toColumnId: move.toColumnId } : move;
+}
+
+/** The sentence a toast says when a tagged card is dropped on another stack's group. */
+function ownGroupNotice(card: BoardIssueCard, openReleases: readonly BoardOpenRelease[]): string {
+  const stack = card.stack as NonNullable<BoardIssueCard['stack']>;
+  const release = openReleases.find((entry) => entry.stackId === stack.id);
+  const group = release ? `${release.stackName} ${release.version}` : stack.name;
+  return `${card.key} belongs to ${stack.name}, so it went to ${group}.`;
 }

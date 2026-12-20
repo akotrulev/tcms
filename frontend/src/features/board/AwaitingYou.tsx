@@ -60,7 +60,7 @@ const TEST_ID = 'MyWork.Awaiting';
  * <h2>Blocked cards come from the same snapshot as the door counts</h2>
  *
  * `BoardCard` — the composite card this page's table is built from — carries **no**
- * `blockedFromStatus`; `BoardIssueCard` does. So the blocked tile is read out of the board
+ * `blocked` mark (037; ~~`blockedFromStatus`~~ before it); `BoardIssueCard` does. So the blocked tile is read out of the board
  * contents the door counts already fetched, filtered to cards assigned to the reader. Two reads of
  * the same cards is how two numbers on one strip come to disagree, so there is only one.
  */
@@ -103,7 +103,7 @@ export function AwaitingYou({ rows }: { rows: readonly BoardCard[] }) {
 
   const blocked = Object.entries(doors.contents)
     .flatMap(([, contents]) => contents.lanes.flatMap((lane) => lane.cards))
-    .filter((card) => card.blockedFromStatus != null && card.assignee?.id === me);
+    .filter((card) => card.blocked !== null && card.assignee?.id === me);
   /*
     A card claimed by two boards is fetched twice and is one card. Deduped on the key, which is the
     issue's identity — the alternative is a strip telling somebody they have two blocked cards

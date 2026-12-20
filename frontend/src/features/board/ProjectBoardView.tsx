@@ -6,29 +6,25 @@ import {
   pointerWithin,
   useSensor,
   useSensors,
+  type CollisionDetection,
   type DragEndEvent,
 } from '@dnd-kit/core';
 import { X } from 'lucide-react';
-import { useCallback, useMemo, useState, type CSSProperties } from 'react';
+import { useMemo, useState, type CSSProperties } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useAnnounce } from '../../a11y/useAnnounce';
 import { ApiError } from '../../api/client';
 import {
   useBoardCards,
   useBoardConfig,
-  useBoardCoverage,
   useBoards,
   useLabels,
   useMoveCard,
   useProjectMembers,
   useProjectWorkflow,
-  useTransitionIssue,
+  useStacks,
 } from '../../api/queries';
-import type {
-  BoardIssueCard,
-  CardElsewhere,
-  Priority,
-} from '../../api/types';
+import type { BoardIssueCard, Priority } from '../../api/types';
 import { DataRegion } from '../../components/DataRegion';
 import { PermissionGate } from '../../components/PermissionGate';
 import { Banner, FilterStrip } from '../../components/kit';
@@ -36,14 +32,15 @@ import { NativeSelect } from '../../components/ui/native-select';
 import { cn } from '../../lib/cn';
 import { priorityLabels } from '../../lib/labels';
 import { plural } from '../../lib/format';
-import { BlockDialog } from './BlockDialog';
+import { toast } from '../../notifications/toast';
 import { BoardCardFace } from './BoardCardFace';
 import { ColumnHeader } from './ColumnHeader';
 import { GroupMenu } from './GroupMenu';
+import { PickStackDialog } from './PickStackDialog';
 import { Swimlane } from './Swimlane';
 import { sumLinkedCases } from './linkedCases';
 import { boardKeyboardCoordinates } from './boardKeyboard';
-import { blockingTargetOf, groomsWork, resolveColumnMove, serverColumnsOf } from './cardMove';
+import { groomsWork, inProgressRuns, planMove, serverColumnsOf, type DropTarget } from './cardMove';
 import { epicCardsByLane, laneRowsOf, type LaneShape } from './laneRows';
 import { useBoardFilterChips, useWorkFilter } from './useWorkFilter';
 import { WorkStripActions } from '../tracker/workStrip';
@@ -147,11 +144,36 @@ function cellId(laneId: string, columnId: string): string {
   return `${columnId}|${laneId}`;
 }
 
+/**
+ * A release group's droppable id: its cell's id, then `@`, then the stack's id (or `none`).
+ *
+ * `@` and not `|` because the catch-all lane is `|none`, so a cell id can already hold a second
+ * pipe, and a group read off a third `|`-segment would take that lane's name for a group. No lane
+ * key, row key or column id holds an `@`.
+ */
+function groupCellId(laneId: string, columnId: string, group: string): string {
+  return `${cellId(laneId, columnId)}@${group}`;
+}
+
 function columnIdOf(over: string | number | null | undefined): string | null {
   if (over === null || over === undefined) return null;
   const [columnId] = String(over).split('|');
   return columnId ?? null;
 }
+
+/** What a drop landed on: the column, and the release group inside it when there was one. */
+function dropOf(over: string | number | null | undefined): DropTarget | null {
+  const columnId = columnIdOf(over);
+  if (columnId === null) return null;
+  const at = String(over).indexOf('@');
+  return at === -1 ? { columnId } : { columnId, group: String(over).slice(at + 1) };
+}
+
+/** `pointerWithin`, with a release group ahead of the column cell that holds it. */
+const groupFirst: CollisionDetection = (args) =>
+  pointerWithin(args).sort(
+    (a, b) => Number(String(b.id).includes('@')) - Number(String(a.id).includes('@')),
+  );
 
 export function ProjectBoardView({ projectId }: { projectId: string }) {
   const [params] = useSearchParams();
@@ -175,17 +197,16 @@ export function ProjectBoardView({ projectId }: { projectId: string }) {
   const members = useProjectMembers(projectId, true);
   const move = useMoveCard(boardId, projectId);
 
-  const coverage = useBoardCoverage(projectId);
-  const transition = useTransitionIssue();
+  const stacks = useStacks(projectId);
+  const stackChips = (stacks.data?.length ?? 0) > 1;
 
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
   /** Sub-bars that are shut, keyed `<laneId>#<storyKey>` — a story key is unique per lane, not board-wide. */
   const [collapsedRows, setCollapsedRows] = useState<ReadonlySet<string>>(new Set());
-  /** Whether `Done` is open, for every lane at once. Collapsed is the default (D-l, 023 D12). */
-  const [doneOpen, setDoneOpen] = useState(false);
   const [dragging, setDragging] = useState<BoardIssueCard | null>(null);
   const [rejected, setRejected] = useState<string | null>(null);
-  const [blocking, setBlocking] = useState<BoardIssueCard | null>(null);
+  /** The unstacked card whose drop on In release is waiting for a stack (S3). */
+  const [asking, setAsking] = useState<{ card: BoardIssueCard; toColumnId: string } | null>(null);
 
   /*
     `ServerColumn[]` via `serverColumnsOf` and never a hand-written map — D-x, and the one mapping in
@@ -235,24 +256,7 @@ export function ProjectBoardView({ projectId }: { projectId: string }) {
   const open = useMemo(() => lanes.filter((entry) => !collapsed.has(entry.id)), [lanes, collapsed]);
 
   const readiness = useMemo(() => groomsWork(columns), [columns]);
-
-  /*
-    The boards other than this one whose columns claim a given status — one lookup built once per
-    coverage answer rather than a scan per card. A status is claimed at most once per board (the
-    surviving half of B2, and a unique index), so a board appears at most once in a row's claims and
-    nothing here has to de-duplicate.
-  */
-  const claimsByStatus = useMemo(
-    () => new Map((coverage.data?.rows ?? []).map((row) => [row.status.id, row.claims])),
-    [coverage.data],
-  );
-  const alsoOn = useCallback(
-    (card: BoardIssueCard): Pick<CardElsewhere, 'boardId' | 'boardName'>[] =>
-      (claimsByStatus.get(card.status.id) ?? [])
-        .filter((claim) => claim.boardId !== boardId)
-        .map((claim) => ({ boardId: claim.boardId, boardName: claim.boardName })),
-    [claimsByStatus, boardId],
-  );
+  const runs = useMemo(() => inProgressRuns(columns), [columns]);
 
   /*
     The two axes the keyboard drag steps along, and both come out of the ONE flat set of cell
@@ -277,11 +281,11 @@ export function ProjectBoardView({ projectId }: { projectId: string }) {
     is the whole of what that costs the keyboard: the walk is over the **bands**, not the lanes. A
     collapsed sub-bar registers no cell, so — exactly like a collapsed lane — it is not a stop.
 
-    The step column is the first one that is not `Done`: a collapsed `Done` strip is one cell for the
-    whole lane rather than one per band, so measuring the y of each band inside it would give every
-    band the same rect and the walk would stand still.
+    The step column is the first one that is not the release column: that one is a single cell for
+    the whole lane rather than one per band, so measuring the y of each band inside it would give
+    every band the same rect and the walk would stand still.
   */
-  const stepColumn = useMemo(() => columns.find((column) => !column.done) ?? columns[0], [columns]);
+  const stepColumn = useMemo(() => columns.find((column) => !column.release) ?? columns[0], [columns]);
   const laneOrder = useMemo(() => {
     if (stepColumn === undefined) return [];
     const bands: string[] = [];
@@ -305,31 +309,28 @@ export function ProjectBoardView({ projectId }: { projectId: string }) {
     }),
   );
 
-  /**
-   * A finished drag and a chosen `⋮ Move to…` entry end in the same place.
-   *
-   * The decision is `resolveColumnMove`'s so it can be asked directly — driving a real pointer drag
-   * through jsdom exercises `@dnd-kit`, not this. **Not optimistic**, which is §12.4 verbatim: the
-   * legal set is on the card, so an illegal drop is refused here before a request, and there is
-   * nothing an optimistic patch buys except the accept-then-revert that sentence rules out.
-   */
-  const commit = async (card: BoardIssueCard | null, over: string | number | null | undefined) => {
-    const outcome = resolveColumnMove(card, columnIdOf(over), columns);
-    if (outcome.outcome === 'NONE') return;
-    if (outcome.outcome === 'REFUSED') {
-      setRejected(outcome.reason);
-      // The banner is inside `role="alert"`, but a refusal at the end of a *keyboard* drag arrives
-      // while focus is still on the card — announcing it puts the sentence where the user is.
-      announce(outcome.reason);
-      return;
-    }
+  const openReleases = cards.data?.openReleases ?? [];
 
+  /**
+   * Send a planned move, and say what happened. **Not optimistic**, which is §12.4 verbatim: the
+   * legal set is on the card, so an illegal drop is refused before a request, and there is nothing
+   * an optimistic patch buys except the accept-then-revert that sentence rules out.
+   */
+  const send = async (
+    moving: BoardIssueCard,
+    toColumnId: string,
+    stackId: string | undefined,
+    notice: string | undefined,
+  ) => {
     setRejected(null);
-    const target = columns.find((column) => column.id === outcome.toColumnId);
-    const moving = card as BoardIssueCard;
+    const target = columns.find((column) => column.id === toColumnId);
     try {
-      await move.mutateAsync({ key: moving.key, toColumnId: outcome.toColumnId });
+      await move.mutateAsync({ key: moving.key, toColumnId, stackId });
       announce(`Moved ${moving.key} to ${target?.name ?? 'the target column'}`);
+      if (notice) {
+        toast(notice, { variant: 'info' });
+        announce(notice);
+      }
     } catch (error) {
       /*
         The card never left — the move is not optimistic — so this says what happened, and says it
@@ -352,29 +353,32 @@ export function ProjectBoardView({ projectId }: { projectId: string }) {
   };
 
   /**
-   * `Unblock` — a transition back to `blockedFromStatus`, with no dialog.
-   *
-   * The reason was written when the card was blocked and is already a comment on the issue, so
-   * asking for a second sentence on the way out would be asking a question nobody has an answer to.
-   * The target is read off `allowedTransitions` by `unblockTargetOf`, which is why this takes an id
-   * rather than looking one up: the menu that offers the entry is the thing that knows it is legal.
-   *
-   * Failures land in the same banner a refused move does — the card did not move, and a toast about
-   * it would be gone before the eye returns to the card.
+   * A finished drag and a chosen `⋮ Move to…` entry end in the same place — {@link planMove}, so it
+   * can be asked directly: driving a real pointer drag through jsdom exercises `@dnd-kit`, not this.
    */
-  const unblock = async (card: BoardIssueCard, statusId: string) => {
-    setRejected(null);
-    try {
-      await transition.mutateAsync({ key: card.key, statusId });
-      announce(`${card.key} is no longer blocked`);
-    } catch (error) {
-      const reason =
-        error instanceof ApiError
-          ? error.detail
-          : "Couldn't unblock that card. Check your connection and try again.";
-      setRejected(reason);
-      announce(`${card.key} was not unblocked. ${reason}`);
+  const commit = async (card: BoardIssueCard | null, drop: DropTarget | null) => {
+    if (drop === null) return;
+    const plan = planMove(card, drop, columns, openReleases);
+    if (plan.outcome === 'NONE') return;
+    if (plan.outcome === 'REFUSED') {
+      setRejected(plan.reason);
+      // The banner is inside `role="alert"`, but a refusal at the end of a *keyboard* drag arrives
+      // while focus is still on the card — announcing it puts the sentence where the user is.
+      announce(plan.reason);
+      return;
     }
+    if (plan.outcome === 'ASK') {
+      setAsking({ card: card as BoardIssueCard, toColumnId: plan.toColumnId });
+      return;
+    }
+    await send(card as BoardIssueCard, plan.toColumnId, plan.stackId, plan.notice);
+  };
+
+  const chooseStack = async (stackId: string | null) => {
+    const pending = asking;
+    if (pending === null) return;
+    setAsking(null);
+    await send(pending.card, pending.toColumnId, stackId ?? undefined, undefined);
   };
 
   /*
@@ -532,9 +536,10 @@ export function ProjectBoardView({ projectId }: { projectId: string }) {
                       `pointerWithin` rather than `closestCenter`: a cell is a big rectangle and a
                       card is small, so closest-centre can land a release near a cell's edge in its
                       neighbour. "The pointer is inside it" is the rule the user believes they are
-                      following.
+                      following. A release group sits inside its column's cell and is the more
+                      specific target, so it is ranked first.
                     */
-                    collisionDetection={pointerWithin}
+                    collisionDetection={groupFirst}
                     onDragStart={(event) => setDragging(cardOf(open, event.active.id))}
                     onDragCancel={() => setDragging(null)}
                     onDragEnd={({ active, over }: DragEndEvent) => {
@@ -543,7 +548,7 @@ export function ProjectBoardView({ projectId }: { projectId: string }) {
                       // set for the length of the request paints the board as mid-drag while the
                       // write is in flight.
                       setDragging(null);
-                      void commit(card, over?.id);
+                      void commit(card, dropOf(over?.id));
                     }}
                   >
                     {/*
@@ -566,6 +571,21 @@ export function ProjectBoardView({ projectId }: { projectId: string }) {
                             contents.swimlaneBy !== 'NONE' && 'mb-2',
                           )}
                         >
+                          {runs.map((run, index) => (
+                            <div
+                              key={columns[run.start].id}
+                              data-testid={
+                                index === 0
+                                  ? `${TEST_ID}.InProgress`
+                                  : `${TEST_ID}.InProgress.${columns[run.start].name}`
+                              }
+                              style={{ gridColumn: `${run.start + 1} / span ${run.length}`, gridRow: 1 }}
+                              className="flex items-center gap-2 px-1 text-[11.5px] font-semibold text-ink-3"
+                            >
+                              <span>In progress</span>
+                              <span aria-hidden className="h-px flex-1 bg-line-strong" />
+                            </div>
+                          ))}
                           {columns.map((column) => (
                             <ColumnHeader
                               key={column.id}
@@ -581,8 +601,7 @@ export function ProjectBoardView({ projectId }: { projectId: string }) {
                               )}
                               joined={contents.swimlaneBy === 'NONE'}
                               door={column.id === doorColumnId ? { projectId } : undefined}
-                              doneOpen={doneOpen}
-                              onToggleDone={() => setDoneOpen((held) => !held)}
+                              place={runs.length > 0 ? { gridRow: 2 } : undefined}
                               testId={`${TEST_ID}.Column.${column.name}`}
                             />
                           ))}
@@ -598,24 +617,26 @@ export function ProjectBoardView({ projectId }: { projectId: string }) {
                                 swimlaneBy={contents.swimlaneBy}
                                 shape={entry.shape}
                                 columns={columns}
+                                openReleases={contents.openReleases}
                                 cellId={cellId}
+                                groupCellId={groupCellId}
                                 collapsed={collapsed.has(entry.id)}
                                 onToggle={() => setCollapsed(toggled(entry.id))}
                                 collapsedRows={rowsShutIn(collapsedRows, entry.id)}
                                 onToggleRow={(storyKey) =>
                                   setCollapsedRows(toggled(`${entry.id}#${storyKey}`))
                                 }
-                                doneOpen={doneOpen}
                                 projectId={projectId}
-                                onMove={(card, toColumnId) =>
-                                  void commit(card, cellId(entry.id, toColumnId))
-                                }
-                                onBlock={setBlocking}
-                                onUnblock={(card, statusId) => void unblock(card, statusId)}
-                                alsoOn={alsoOn}
+                                onMove={(card, drop) => void commit(card, drop)}
                                 readiness={readiness}
+                                stackChips={stackChips}
                                 canMove={allowed}
                                 moveRefusal={reason}
+                                groupTestId={
+                                  contents.swimlaneBy === 'NONE'
+                                    ? `${TEST_ID}.Group`
+                                    : `${TEST_ID}.Lane.${entry.id === NO_LANE ? 'none' : entry.id}.Group`
+                                }
                                 testId={`${TEST_ID}.Lane.${entry.id === NO_LANE ? 'none' : entry.id}`}
                               />
                             ))
@@ -646,7 +667,6 @@ export function ProjectBoardView({ projectId }: { projectId: string }) {
                           card={dragging}
                           columns={columns}
                           onMove={() => {}}
-                          alsoOn={alsoOn(dragging)}
                           readiness={readiness}
                           canMove={false}
                           moveRefusal={undefined}
@@ -656,17 +676,13 @@ export function ProjectBoardView({ projectId }: { projectId: string }) {
                       )}
                     </DragOverlay>
 
-                    {/*
-                      The blocking status is taken from the card's own `allowedTransitions`, so a
-                      card whose menu offered `Block…` always has one. The `&&` is the compiler's
-                      narrowing rather than a state this can reach: `MoveToMenu` renders no entry
-                      when the target is null, and there is no other way to open this.
-                    */}
-                    {blocking && blockingTargetOf(blocking) && (
-                      <BlockDialog
-                        card={blocking}
-                        target={blockingTargetOf(blocking) as NonNullable<ReturnType<typeof blockingTargetOf>>}
-                        onClose={() => setBlocking(null)}
+                    {asking && (
+                      <PickStackDialog
+                        card={asking.card}
+                        openReleases={contents.openReleases}
+                        pending={move.isPending}
+                        onChoose={(stackId) => void chooseStack(stackId)}
+                        onCancel={() => setAsking(null)}
                       />
                     )}
                   </DndContext>

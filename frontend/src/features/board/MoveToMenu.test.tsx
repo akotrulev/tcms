@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
-import type { IssueStatusRef } from '../../api/types'
+import type { BoardOpenRelease, IssueStatusRef } from '../../api/types'
 import { createTestQueryClient } from '../../test/queryClient'
 import { TestProviders } from '../../test/TestProviders'
 import { aBoardIssueCard } from '../../test/fixtures'
@@ -31,10 +31,10 @@ import { serverColumnsOf } from './cardMove'
  * the same call for the same reason.
  */
 
-const BACKLOG: IssueStatusRef = { id: 'st-backlog', name: 'Backlog', kind: 'NOT_STARTED', position: 0, blocking: false }
-const READY: IssueStatusRef = { id: 'st-ready', name: 'Ready', kind: 'NOT_STARTED', position: 1, blocking: false }
-const PROGRESS: IssueStatusRef = { id: 'st-prog', name: 'In Progress', kind: 'IN_PROGRESS', position: 2, blocking: false }
-const DONE: IssueStatusRef = { id: 'st-done', name: 'Done', kind: 'DONE', position: 3, blocking: false }
+const BACKLOG: IssueStatusRef = { id: 'st-backlog', name: 'Backlog', kind: 'NOT_STARTED', position: 0, role: null }
+const READY: IssueStatusRef = { id: 'st-ready', name: 'Ready', kind: 'NOT_STARTED', position: 1, role: null }
+const PROGRESS: IssueStatusRef = { id: 'st-prog', name: 'In Progress', kind: 'IN_PROGRESS', position: 2, role: null }
+const DONE: IssueStatusRef = { id: 'st-done', name: 'Done', kind: 'DONE', position: 3, role: null }
 
 /**
  * The columns through `serverColumnsOf`, and never a hand-written map (D-x).
@@ -126,7 +126,7 @@ describe('the menu a keyboard and a touch user get', () => {
     await user.click(screen.getByRole('button', { name: 'Move PRJ-201' }))
     await user.click(screen.getByTestId('Card.Move.To.Ready'))
 
-    expect(onMove).toHaveBeenCalledWith('col-ready')
+    expect(onMove).toHaveBeenCalledWith({ columnId: 'col-ready' })
   })
 
   it('does nothing when a disabled entry is somehow selected', async () => {
@@ -204,5 +204,85 @@ describe('a caller without issue:write', () => {
     const trigger = screen.getByRole('button', { name: 'Move PRJ-777' })
     expect(trigger).toBeDisabled()
     expect(trigger).toHaveAttribute('title', 'You need Edit issues in this project.')
+  })
+})
+
+describe('the release column’s entries (037)', () => {
+  const WORKING: IssueStatusRef = { id: 'st-work', name: 'Working', kind: 'IN_PROGRESS', position: 1, role: 'WORKING' }
+  const FINISHED: IssueStatusRef = { id: 'st-fin', name: 'Done', kind: 'DONE', position: 2, role: 'DONE' }
+  const BACKEND: BoardOpenRelease = { stackId: 'st-be', stackName: 'Backend', releaseId: 'r-be', version: '1.1.0' }
+  const FRONTEND: BoardOpenRelease = { stackId: 'st-fe', stackName: 'Frontend', releaseId: 'r-fe', version: '2.0.0' }
+  const BOARD = serverColumnsOf([
+    { id: 'col-work', name: 'Working', position: 0, wipLimit: null, statuses: [WORKING], defaultStatusId: WORKING.id },
+    { id: 'col-rel', name: 'In release', position: 1, wipLimit: null, statuses: [FINISHED], defaultStatusId: FINISHED.id },
+  ])
+  const working = (overrides = {}) =>
+    aBoardIssueCard({ key: 'PRJ-5', columnId: 'col-work', status: WORKING, allowedTransitions: [FINISHED], ...overrides })
+
+  function renderRelease(card: ReturnType<typeof working>, openReleases: BoardOpenRelease[]) {
+    const onMove = vi.fn()
+    render(
+      <TestProviders client={createTestQueryClient()}>
+        <MoveToMenu card={card} columns={BOARD} openReleases={openReleases} onMove={onMove} testId="Card.Move" />
+      </TestProviders>,
+    )
+    return onMove
+  }
+
+  it('lists one In release entry per open release, and moves onto that group', async () => {
+    const user = userEvent.setup()
+    const onMove = renderRelease(working({ stack: { id: 'st-be', name: 'Backend' } }), [BACKEND, FRONTEND])
+
+    await user.click(screen.getByRole('button', { name: 'Move PRJ-5' }))
+
+    expect(screen.getByTestId('Card.Move.To.In release.Backend')).toHaveTextContent('In release — Backend 1.1.0')
+    expect(screen.getByTestId('Card.Move.To.In release.Frontend')).toHaveTextContent('In release — Frontend 2.0.0')
+    expect(screen.queryByTestId('Card.Move.To.In release.none')).toBeNull()
+
+    await user.click(screen.getByTestId('Card.Move.To.In release.Backend'))
+    expect(onMove).toHaveBeenCalledWith({ columnId: 'col-rel', group: 'st-be' })
+  })
+
+  it('adds No release for an unstacked card when there are several stacks, and it is the entry that asks', async () => {
+    const user = userEvent.setup()
+    const onMove = renderRelease(working(), [BACKEND, FRONTEND])
+
+    await user.click(screen.getByRole('button', { name: 'Move PRJ-5' }))
+    await user.click(screen.getByTestId('Card.Move.To.In release.none'))
+
+    expect(onMove).toHaveBeenCalledWith({ columnId: 'col-rel', group: 'none' })
+  })
+
+  it('offers no No release entry with one stack: the server would tag the card', async () => {
+    const user = userEvent.setup()
+    renderRelease(working(), [BACKEND])
+
+    await user.click(screen.getByRole('button', { name: 'Move PRJ-5' }))
+
+    expect(screen.getByTestId('Card.Move.To.In release.Backend')).toBeInTheDocument()
+    expect(screen.queryByTestId('Card.Move.To.In release.none')).toBeNull()
+  })
+
+  it('keeps the one plain In release entry when the project has no stack', async () => {
+    const user = userEvent.setup()
+    const onMove = renderRelease(working(), [])
+
+    await user.click(screen.getByRole('button', { name: 'Move PRJ-5' }))
+    await user.click(screen.getByTestId('Card.Move.To.In release'))
+
+    expect(onMove).toHaveBeenCalledWith({ columnId: 'col-rel' })
+  })
+
+  it('says already here on every In release entry for a card that is in the column', async () => {
+    const user = userEvent.setup()
+    renderRelease(
+      working({ columnId: 'col-rel', status: FINISHED, allowedTransitions: [WORKING], stack: { id: 'st-be', name: 'Backend' } }),
+      [BACKEND, FRONTEND],
+    )
+
+    await user.click(screen.getByRole('button', { name: 'Move PRJ-5' }))
+
+    expect(screen.getByTestId('Card.Move.To.In release.Backend')).toHaveAttribute('aria-disabled', 'true')
+    expect(screen.getByTestId('Card.Move.To.In release.Frontend')).toHaveTextContent('already here')
   })
 })
