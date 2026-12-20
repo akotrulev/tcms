@@ -1032,8 +1032,8 @@ Skill: /product:plan-feature F3 of docs/plans/024-ai-first-workspace-system.md â
 
 Run the `product:plan-feature` skill for F3 of this system plan: load it with the Skill tool and follow
 it in SYSTEM mode. Structure the brief; do not reinvent what common practice settles. Decide those calls
-yourself, flexibly, list them in the spec for review. Ask only difficult calls you cannot reasonably make
-(never "a default, or configurable?": seed a default that can be changed).
+yourself, flexibly, list them in the spec for review. Ask only difficult calls you cannot
+reasonably make yourself.
 
 A Manager says which separately released parts the project's product has (Backend,
 Frontend, Mobile, as the project needs); every buildable issue carries one stack, and every stack
@@ -1058,8 +1058,8 @@ Skill: /product:plan-feature F4 of docs/plans/024-ai-first-workspace-system.md â
 
 Run the `product:plan-feature` skill for F4 of this system plan: load it with the Skill tool and follow
 it in SYSTEM mode. Structure the brief; do not reinvent what common practice settles. Decide those calls
-yourself, flexibly, list them in the spec for review. Ask only difficult calls you cannot reasonably make
-(never "a default, or configurable?": seed a default that can be changed).
+yourself, flexibly, list them in the spec for review. Ask only difficult calls you cannot
+reasonably make yourself.
 
 A team follows all building work on one board: To do, In progress split into Working and In
 review, and In release, where each stack's open release lists its issues. Rough stories and epics are
@@ -1083,8 +1083,8 @@ Skill: /product:plan-feature F5 of docs/plans/024-ai-first-workspace-system.md â
 
 Run the `product:plan-feature` skill for F5 of this system plan: load it with the Skill tool and follow
 it in SYSTEM mode. Structure the brief; do not reinvent what common practice settles. Decide those calls
-yourself, flexibly, list them in the spec for review. Ask only difficult calls you cannot reasonably make
-(never "a default, or configurable?": seed a default that can be changed).
+yourself, flexibly, list them in the spec for review. Ask only difficult calls you cannot
+reasonably make yourself.
 
 A pull request that names an issue moves its card to In review when it opens and into the
 issue's stack's open release when it merges, even when the assistant that did the work forgets to
@@ -1106,8 +1106,8 @@ Skill: /product:plan-feature F6 of docs/plans/024-ai-first-workspace-system.md â
 
 Run the `product:plan-feature` skill for F6 of this system plan: load it with the Skill tool and follow
 it in SYSTEM mode. Structure the brief; do not reinvent what common practice settles. Decide those calls
-yourself, flexibly, list them in the spec for review. Ask only difficult calls you cannot reasonably make
-(never "a default, or configurable?": seed a default that can be changed).
+yourself, flexibly, list them in the spec for review. Ask only difficult calls you cannot
+reasonably make yourself.
 
 A person adds their own model key and from then on asks an assistant on any screen, which
 answers using the product's own tools as that person; a Manager sets up the project's server agent
@@ -1134,8 +1134,8 @@ Skill: /product:plan-feature F7 of docs/plans/024-ai-first-workspace-system.md â
 
 Run the `product:plan-feature` skill for F7 of this system plan: load it with the Skill tool and follow
 it in SYSTEM mode. Structure the brief; do not reinvent what common practice settles. Decide those calls
-yourself, flexibly, list them in the spec for review. Ask only difficult calls you cannot reasonably make
-(never "a default, or configurable?": seed a default that can be changed).
+yourself, flexibly, list them in the spec for review. Ask only difficult calls you cannot
+reasonably make yourself.
 
 When an issue is created or changes it gets an area, an audience, a stack and one plain
 line saying what changed, without anyone typing them; a person or an assistant can set or correct
@@ -1158,8 +1158,8 @@ Skill: /product:plan-feature F8 of docs/plans/024-ai-first-workspace-system.md â
 
 Run the `product:plan-feature` skill for F8 of this system plan: load it with the Skill tool and follow
 it in SYSTEM mode. Structure the brief; do not reinvent what common practice settles. Decide those calls
-yourself, flexibly, list them in the spec for review. Ask only difficult calls you cannot reasonably make
-(never "a default, or configurable?": seed a default that can be changed).
+yourself, flexibly, list them in the spec for review. Ask only difficult calls you cannot
+reasonably make yourself.
 
 A Manager cuts a stack's open release: its list of issues is fixed as it stands, it is
 handed to testers as a view grouped by audience and then by area, each issue with its plain summary,
@@ -1185,8 +1185,8 @@ Skill: /product:plan-feature F9 of docs/plans/024-ai-first-workspace-system.md â
 
 Run the `product:plan-feature` skill for F9 of this system plan: load it with the Skill tool and follow
 it in SYSTEM mode. Structure the brief; do not reinvent what common practice settles. Decide those calls
-yourself, flexibly, list them in the spec for review. Ask only difficult calls you cannot reasonably make
-(never "a default, or configurable?": seed a default that can be changed).
+yourself, flexibly, list them in the spec for review. Ask only difficult calls you cannot
+reasonably make yourself.
 
 A Member says that an issue needs an issue of another stack, such as a frontend task that
 cannot work until its backend task is on the environment; the board and the issue show the link, a
@@ -1209,8 +1209,8 @@ Skill: /product:plan-feature F10 of docs/plans/024-ai-first-workspace-system.md 
 
 Run the `product:plan-feature` skill for F10 of this system plan: load it with the Skill tool and follow
 it in SYSTEM mode. Structure the brief; do not reinvent what common practice settles. Decide those calls
-yourself, flexibly, list them in the spec for review. Ask only difficult calls you cannot reasonably make
-(never "a default, or configurable?": seed a default that can be changed).
+yourself, flexibly, list them in the spec for review. Ask only difficult calls you cannot
+reasonably make yourself.
 
 A tester works through a cut release on stage and records pass or fail on each issue with a
 note and evidence; an area is To do, In test or Tested and has an owner; a failed issue goes back to
@@ -1239,8 +1239,8 @@ Skill: /product:plan-feature F11 of docs/plans/024-ai-first-workspace-system.md 
 
 Run the `product:plan-feature` skill for F11 of this system plan: load it with the Skill tool and follow
 it in SYSTEM mode. Structure the brief; do not reinvent what common practice settles. Decide those calls
-yourself, flexibly, list them in the spec for review. Ask only difficult calls you cannot reasonably make
-(never "a default, or configurable?": seed a default that can be changed).
+yourself, flexibly, list them in the spec for review. Ask only difficult calls you cannot
+reasonably make yourself.
 
 When a release is cut, each of its areas gets a pack: a written sheet of what to check and
 how, drawn from its issues' descriptions, acceptance criteria, comments and linked specifications
@@ -1269,8 +1269,8 @@ Skill: /product:plan-feature F16 of docs/plans/024-ai-first-workspace-system.md 
 
 Run the `product:plan-feature` skill for F16 of this system plan: load it with the Skill tool and follow
 it in SYSTEM mode. Structure the brief; do not reinvent what common practice settles. Decide those calls
-yourself, flexibly, list them in the spec for review. Ask only difficult calls you cannot reasonably make
-(never "a default, or configurable?": seed a default that can be changed).
+yourself, flexibly, list them in the spec for review. Ask only difficult calls you cannot
+reasonably make yourself.
 
 A tester takes an area of a cut release, pastes its prompt into their own assistant and
 says go; the assistant writes the area's runbook, or extends the one kept from earlier releases, runs
@@ -1299,8 +1299,8 @@ Skill: /product:plan-feature F17 of docs/plans/024-ai-first-workspace-system.md 
 
 Run the `product:plan-feature` skill for F17 of this system plan: load it with the Skill tool and follow
 it in SYSTEM mode. Structure the brief; do not reinvent what common practice settles. Decide those calls
-yourself, flexibly, list them in the spec for review. Ask only difficult calls you cannot reasonably make
-(never "a default, or configurable?": seed a default that can be changed).
+yourself, flexibly, list them in the spec for review. Ask only difficult calls you cannot
+reasonably make yourself.
 
 What a run found (a failed test, a known problem that showed, something that works
 wrong) is listed in the cut release as a full report: steps, what was expected and what decides it,
@@ -1328,8 +1328,8 @@ Skill: /product:plan-feature F12 of docs/plans/024-ai-first-workspace-system.md 
 
 Run the `product:plan-feature` skill for F12 of this system plan: load it with the Skill tool and follow
 it in SYSTEM mode. Structure the brief; do not reinvent what common practice settles. Decide those calls
-yourself, flexibly, list them in the spec for review. Ask only difficult calls you cannot reasonably make
-(never "a default, or configurable?": seed a default that can be changed).
+yourself, flexibly, list them in the spec for review. Ask only difficult calls you cannot
+reasonably make yourself.
 
 For an issue, the existing test cases of its area are suggested and a new case is proposed
 where none fits; a person accepts, edits or rejects each, and an accepted case is linked to the issue.
@@ -1353,8 +1353,8 @@ Skill: /product:plan-feature F13 of docs/plans/024-ai-first-workspace-system.md 
 
 Run the `product:plan-feature` skill for F13 of this system plan: load it with the Skill tool and follow
 it in SYSTEM mode. Structure the brief; do not reinvent what common practice settles. Decide those calls
-yourself, flexibly, list them in the spec for review. Ask only difficult calls you cannot reasonably make
-(never "a default, or configurable?": seed a default that can be changed).
+yourself, flexibly, list them in the spec for review. Ask only difficult calls you cannot
+reasonably make yourself.
 
 On the refinement board a Member asks for a proposal on a rough story or epic and gets
 acceptance criteria and a breakdown into tasks, one stack each, to accept, edit or reject; an
@@ -1376,8 +1376,8 @@ Skill: /product:plan-feature F14 of docs/plans/024-ai-first-workspace-system.md 
 
 Run the `product:plan-feature` skill for F14 of this system plan: load it with the Skill tool and follow
 it in SYSTEM mode. Structure the brief; do not reinvent what common practice settles. Decide those calls
-yourself, flexibly, list them in the spec for review. Ask only difficult calls you cannot reasonably make
-(never "a default, or configurable?": seed a default that can be changed).
+yourself, flexibly, list them in the spec for review. Ask only difficult calls you cannot
+reasonably make yourself.
 
 Opening the product shows, in plain language, what agents and people finished, what is in
 progress, and what waits on the reader: failed verdicts, proposals to review, findings to verify, a
@@ -1402,8 +1402,8 @@ Skill: /product:plan-feature F15 of docs/plans/024-ai-first-workspace-system.md 
 
 Run the `product:plan-feature` skill for F15 of this system plan: load it with the Skill tool and follow
 it in SYSTEM mode. Structure the brief; do not reinvent what common practice settles. Decide those calls
-yourself, flexibly, list them in the spec for review. Ask only difficult calls you cannot reasonably make
-(never "a default, or configurable?": seed a default that can be changed).
+yourself, flexibly, list them in the spec for review. Ask only difficult calls you cannot
+reasonably make yourself.
 
 A Company Admin switches Time, Staffing, Clients and Billing on or off for the company; with
 one off, nobody in that company sees an entry, a panel or a field for it, nothing is deleted, and
