@@ -163,6 +163,15 @@ public static class ProblemResults
             type: "disk-nearly-full");
 
     /// <summary>
+    /// The 409 of claiming by id (plan 035 D18): an id is not a draft of the caller's in the issue's project — somebody else's,
+    /// another project's, already attached, swept or unknown, alike. Nothing was attached.
+    /// </summary>
+    public static ProblemResult NotYourDraft() =>
+        Create(409, "Not your draft",
+            "A file in the list is not a draft you uploaded into this project. Upload it again and send the new id.",
+            type: "not-your-draft");
+
+    /// <summary>
     /// The contract stub's answer (plan 025 §6). The type is the stable code, as the gherkin
     /// refusals' types are; the contract's <c>Problem</c> has no <c>code</c> member (plan 025 D22).
     /// </summary>

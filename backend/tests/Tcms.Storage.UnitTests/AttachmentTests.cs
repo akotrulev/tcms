@@ -51,59 +51,6 @@ public sealed class AttachmentTests
         });
     }
 
-    [Test]
-    public void Should_MoveToTheIssue_When_ADraftIsClaimedForOne()
-    {
-        var draft = Draft();
-
-        draft.ClaimForIssue(Owner);
-
-        Assert.Multiple(() =>
-        {
-            Assert.That(draft.OwnerType, Is.EqualTo("ISSUE"));
-            Assert.That(draft.OwnerId, Is.EqualTo(Owner));
-        });
-    }
-
-    [Test]
-    public void Should_MoveToTheComment_When_ADraftIsClaimedForOne()
-    {
-        var draft = Draft();
-
-        draft.ClaimForComment(Owner);
-
-        Assert.Multiple(() =>
-        {
-            Assert.That(draft.OwnerType, Is.EqualTo("ISSUE_COMMENT"));
-            Assert.That(draft.OwnerId, Is.EqualTo(Owner));
-        });
-    }
-
-    [Test]
-    public void Should_RefuseASecondClaimAndKeepTheOwner_When_TheFileIsAlreadyClaimed()
-    {
-        var claimed = Draft();
-        claimed.ClaimForIssue(Owner);
-
-        Assert.Multiple(() =>
-        {
-            Assert.That(() => claimed.ClaimForComment(Row), Throws.InvalidOperationException);
-            Assert.That((claimed.OwnerType, claimed.OwnerId), Is.EqualTo(("ISSUE", Owner)));
-        });
-    }
-
-    [TestCase(0)]
-    [TestCase(1)]
-    [TestCase(2)]
-    [TestCase(3)]
-    [TestCase(4)]
-    public void Should_RefuseTheClaim_When_TheFileWasNeverADraft(int factory)
-    {
-        var attachment = Factories[factory](Upload());
-
-        Assert.That(() => attachment.ClaimForIssue(Row), Throws.InvalidOperationException);
-    }
-
     private static Attachment Draft() => Attachment.ForDraft(Row, Acme, Product, "key", Upload(), Written, User, Now);
 
     [Test]

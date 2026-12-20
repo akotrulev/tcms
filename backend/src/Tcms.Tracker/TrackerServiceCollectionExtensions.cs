@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 using Tcms.Tenancy;
 using Tcms.Tracker.Agent;
+using Tcms.Tracker.Attachments;
 using Tcms.Tracker.Boards;
 using Tcms.Tracker.Comments;
 using Tcms.Tracker.DocLinks;
@@ -19,7 +20,7 @@ public static class TrackerServiceCollectionExtensions
 {
     /// <summary>
     /// Adds the Java <c>tracker</c> module: its sixteen mappings on <c>TcmsDbContext</c>'s model, the services of issues, the
-    /// workflow and their two mirrors, of boards, cards, ranks, labels, releases and verification, the mirrors' outbox handlers,
+    /// workflow and their two mirrors, of the files on issues and comments with the sweeper of unclaimed ones, of boards, cards, ranks, labels, releases and verification, the mirrors' outbox handlers,
     /// and the imports: their sources, preview, runs, the runner that writes them and the job that fails stranded ones.
     /// </summary>
     public static IServiceCollection AddTcmsTracker(this IServiceCollection services)
@@ -35,6 +36,7 @@ public static class TrackerServiceCollectionExtensions
         services.AddScoped<IWorkflowService, WorkflowService>();
         services.AddScoped<ITransitionService, TransitionService>();
         services.AddScoped<CommentService>();
+        services.AddFiles();
         services.AddScoped<WatcherService>();
         services.AddScoped<DocLinkService>();
         services.AddScoped<AgentContextService>();
@@ -62,6 +64,14 @@ public static class TrackerServiceCollectionExtensions
         services.AddImports();
         services.AddImportRuns();
         return services;
+    }
+
+    private static void AddFiles(this IServiceCollection services)
+    {
+        services.AddScoped<IssueFiles>();
+        services.AddScoped<IssueAttachmentService>();
+        services.AddSingleton<IDraftSweepPass, DraftSweepPass>();
+        services.AddHostedService<DraftSweeper>();
     }
 
     /// <summary>The dispatch is an in-memory channel and nothing durable: it carries the source's credential.</summary>

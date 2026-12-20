@@ -7,16 +7,19 @@ a Manager; the Instance Admin and Company Admins see disk use, and uploads stop 
 The CLI and the MCP server attach and read files, the hosted MCP through one-time upload links. Spec:
 `docs/specs/2026-12-12-media-on-issues-and-comments-design.md` (system plan 024, F2).
 
-**Status:** C1, I1, B1, TD1, TD2, Q1 and B2 built (2026-12-20): the contract and its three generated
+**Status:** C1, I1, B1, TD1, TD2, Q1, B2 and B3 built (2026-12-20): the contract and its three generated
 copies, the lab proxy's upload caps and timeout (D20), `V17` and `V18`, the three owner types, the 100 MB
 limits, the test plan (`docs/test-plans/035-media-on-issues-and-comments.md`), 92 test cases
-(`docs/test-cases/035-media-on-issues-and-comments.md`), 138 API acceptance tests, and with B2 streaming
-uploads on every existing path, the disk floor (`507 disk-nearly-full`) and the two storage reads, which
-turn `LimitAndDiskTests` and `StorageUsageTests` green (19 of 19). Eight operations still answer `501`.
-Next: B3. Built but unverified: nothing serves those eight, so no acceptance assertion past a test's first
-`501` there has run; no test case has been run; no upload has crossed a real network or proxy since the
-disk floor went in; the web app still refuses over 10 MB until FE1; the lab has not loaded the new
-Caddyfile or the two migrations. `Tcms.ContractTests` is red on 3 of 47 until B4 (D25).
+(`docs/test-cases/035-media-on-issues-and-comments.md`), 138 API acceptance tests; with B2 streaming
+uploads on every existing path, the disk floor (`507 disk-nearly-full`) and the two storage reads; with B3
+draft uploads, claiming, files on issues and comments, safe serving, removal, issue deletion and the draft
+sweeper. `LimitAndDiskTests`, `StorageUsageTests`, `IssueFilesTests`, `SafeServingTests`, `FileRemovalTests`
+and `FileIsolationTests` are green. Four operations still answer `501`: comment edit, comment delete and the
+two upload-link ones. Next: B4. Built but unverified: no assertion in `CommentLifecycleTests` or
+`UploadLinkAcceptanceTests` past a test's first `501` has run; no test case has been run; no upload or ranged
+download has crossed a real network or proxy since the disk floor went in; the sweeper has not fired in a
+running host; the web app still refuses over 10 MB and shows no file on an issue until FE1; the lab has not
+loaded the new Caddyfile or the two migrations. `Tcms.ContractTests` is red on 2 of 47 until B4 (D25).
 Requires plan 034 (F1, two project roles), which has landed (D8). Re-based on the .NET backend on 2026-12-16
 (D13; system plan 024 D25): the plan was written on 2026-12-12 against the Java backend, and every backend
 and API-test task now targets the .NET tree. The contract, the proxy, the web app and the packages tasks
@@ -356,6 +359,19 @@ where that shares the attachment volume, the file is on it twice at that moment,
 twice its size above the floor. Not chosen: discounting the buffer, which cannot tell whether the two share a
 volume and would let a write through on one where they do not. Cost: within 200 MB of the floor an upload that
 would have fitted is refused; no upload that breaches it is accepted.
+
+**D32 (2026-12-20, B3) — The claim is one conditional `UPDATE` in `IssueFiles`; `ClaimForIssue` and `ClaimForComment`
+are removed.** The spec's components and B1 put the claim on the `Attachment` entity. A loaded row cannot tell that
+another save claimed it first, so two saves would both write and the last would win, where §2 says exactly one.
+`ExecuteUpdate … WHERE owner_type = 'DRAFT' AND owner_id AND project_id` answers how many it took. The two methods had
+no caller left, and they and their four unit tests are deleted. Cost: the only-from-draft rule is held by the query and
+the acceptance tests, not by the entity.
+
+**D33 (2026-12-20, B3) — A removal's audit rows commit with the file rows, before the bytes go.** §2 and B3's prompt
+read "row, then bytes, then an `AuditEvent`", and the case-file pattern deletes the bytes before its commit. The spec
+also says a failure between the two leaves bytes, never a reference to nothing, and the audit row is the only record
+left of the file. So: rows and audit in one save, then the bytes; a delete that fails is logged with its key and
+counted. Cost: none.
 
 ## Answered questions (2026-12-12)
 
@@ -743,6 +759,39 @@ then the floor over the five new classes.
 - The issue and comment views gain `attachments`; the issue's list includes comment files with
   `commentId`. Each operation leaves the stub table as its endpoint lands.
 - **Not in B3:** comment edit and delete, upload links (B4).
+- **As built (2026-12-20):**
+  - The new types are in `backend/src/Tcms.Tracker/Attachments/`, not the module root §3 names (the module keeps one
+    folder per feature): `UploadEndpoints`, `IssueAttachmentEndpoints`, `IssueAttachmentService` (the gated upload,
+    claim by id, remove and open), `IssueFiles` (the rows: `RowsOf`, `OfIssueAsync`, `ClaimAsync`/`ClaimNamedAsync`,
+    `Remove`, `RemoveAllAsync`, `SweepDraftsAsync`, `DeleteBytes`), `MarkdownReferences`, `DraftSweeper` →
+    `IDraftSweepPass` → `DraftSweepPass`. `IssueFiles` is apart from the service because `IssueViews` lists files and
+    the service returns an issue view. Mapped in `TcmsApp` after `MapCommentEndpoints()`.
+  - Claims on save are in `IssueWriteService` (create; update only when `description` is sent) and `CommentService`
+    (post); `IssueService` is the reads. Create, update and post each commit the save and the claim in one transaction.
+  - The claim is one conditional `UPDATE` (D32). Removal and issue delete commit the rows and the audit rows, then
+    delete the bytes (D33); each file gets one `issue.file_removed` audit row on the issue, naming it.
+  - `ProblemResults.NotYourDraft()`; `Tcms.Tracker` now lets `Tcms.IntegrationTests` see its internals.
+  - Contract tests: route table pins 4 stubs, `FormOperations` is 5, `FormsWithNoType` has the draft upload.
+    45 of 47 green; the two reds name only B4's four operations.
+  - Signals: spans `tracker.attachment.upload`, `tracker.attachment.claim`, `tracker.attachment.remove`,
+    `tracker.draft.sweep`; `tcms.tracker.attachment.size`, `.claimed`, `.removed{reason}`, `.orphaned`; an information
+    log per sweep that removed something, a warning naming the storage key when bytes could not be deleted.
+  - Tests: unit under `tests/Tcms.Tracker.UnitTests/Attachments/`; `tests/Tcms.IntegrationTests/Tracker/DraftSweepTests`
+    drives the real pass over two companies (rows and bytes), which TP-061's unit level cannot, and a claim landing
+    mid-pass (the file and its bytes stay). `Tracker/ConcurrentRemovalTests`: the second of two removals is a 404 with no
+    audit row. Both races are made with a held row lock, and each test was seen failing with its guard taken out.
+  - Gate, exit 0: build 0 warnings, format clean; `Tracker.UnitTests` 565, `ArchitectureTests` 153, integration filter
+    374 of 374. Also green: Storage 174, Server 290, `SeedDemoData` 37. One earlier integration run failed to start
+    Testcontainers' cleanup container (`ResourceReaperException`, no test ran); the same command passed next.
+  - Branches over `Attachments/`: 86.2% (100 of 116), unit and integration runs merged; over the plan's 80% floor. The
+    repository's 90% for authorization and deletion code is not reached by count in `IssueAttachmentService` (85.4%) and
+    `IssueFiles` (87.5%): what is left is span tagging, the no-company guard, async state machines and a file with no
+    uploader.
+  - **Unverified:** the sweeper has not been seen firing in a running host (its timing is a fake clock, its pass is
+    driven directly); `Range`, the headers and a non-ASCII filename have only crossed `TestServer`, not Kestrel or
+    Caddy; no telemetry has been smoked.
+  - **Not handled:** a claim or a post that lands while its issue is being deleted can leave a row owned by the deleted
+    issue or its comment: not served, not swept, counted in storage. Read from the code, not reproduced.
 
 ### B4 — comment edit and delete, upload links
 
@@ -947,116 +996,9 @@ push, deploy, or reload a proxy, except G1's walk, which re-seeds the lab and re
 | G1 | `fe` | `fe-react` | FE2, T1, B4, TD2, I1 | — | ~150k |
 | DOC1 | `docs` | `documenter` | G1 | — | ~110k |
 
-C1, I1, B1, TD1, TD2, Q1 and B2 have landed (2026-12-20); every block below is live.
+C1, I1, B1, TD1, TD2, Q1, B2 and B3 have landed (2026-12-20); every block below is live.
 
 ---
-
-### B3 — drafts, claiming, issue files, safe serving, issue deletion, the sweeper (be-dotnet, be)
-
-````
-Depends on: B2
-Agent: be-dotnet · Stack: be
-
-You are `be-dotnet`. Task B3 of docs/plans/035-media-on-issues-and-comments.md: drafts, claiming, issue
-files, safe serving, issue deletion and the sweeper.
-
-Deliverable: plan §2's drafts, claim, remove, serve and issue-delete rules behave as written;
-DraftSweeper deletes 24-hour-old drafts; Q1's IssueFilesTests, SafeServingTests, FileRemovalTests and
-FileIsolationTests are green.
-
-Read, in this order:
-1. CLAUDE.md ("Tenancy", "Backend", "Run the gates locally").
-2. The plan: §2 (Drafts, Reference form, Sweep, Remove a file, Delete an issue, Serve), §3, §4, D13,
-   task B3, and "Close-out — every task".
-3. docs/specs/2026-12-12-media-on-issues-and-comments-design.md: `## Components` (tracker),
-   `## Error handling`, `## Data flow`.
-4. backend/tests/Tcms.IntegrationTests/Acceptance/Media/: IssueFilesTests, SafeServingTests,
-   FileRemovalTests, FileIsolationTests.
-5. In backend/src/Tcms.Tracker: IssueService, CommentService and their endpoints; in
-   backend/src/Tcms.Repository: the case attachment endpoints and CaseAttachmentService, as the pattern.
-6. backend/src/Tcms.Tenancy/Jobs/CompanyJobScope.cs and Outbox/OutboxDispatcherService.cs (how a
-   hosted loop enters a company).
-
-Do:
-- UploadEndpoints, IssueAttachmentEndpoints, IssueAttachmentService, MarkdownReferences, DraftSweeper;
-  IssueService and CommentService claim drafts on save (plan §2).
-- Serving: Results.File with enableRangeProcessing, the disposition rule and the two headers of §2.
-- Removal and issue deletion: rows first, then bytes, then the audit event naming the filename.
-- Unit tests: MarkdownReferencesTests, DraftSweeperTests (fake TimeProvider), IssueAttachmentServiceTests,
-  ContentDispositionTests.
-- Take each operation off the stub table as it lands.
-
-Traps:
-- Q1's tests are read-only. A test you believe wrong stays red as a dated D<n> with both readings.
-- A claim takes only a DRAFT owned by the caller in the issue's project; other ids in the text are
-  ignored, except on POST /issues/{key}/attachments, which answers 409 not-your-draft.
-- The sweeper opens one CompanyJobScope per company; a query outside one throws
-  CompanyContextMissingException.
-- Tcms.Tracker references Tcms.Storage only: no other module, in either direction.
-- Time comes from TimeProvider; never DateTime.UtcNow (banned symbol).
-- Warnings are errors; `dotnet test` takes one project per call; `backend/` is the .NET tree (plan §4).
-
-From C1 (the contract, which is the spec of the wire):
-- `POST /issues/{key}/attachments` answers 200 with the Issue; all ids or none (D18). The 409's `type`
-  is `not-your-draft` (D19).
-- A draft's `url` is `""` (D16).
-- `commentId` is the holding comment's id, on the issue's list and on the comment's own.
-- 416 carries no body, only `Content-Range`.
-
-From B2 (landed):
-- Storing a file: `using var staged = await store.PutStreamAsync(key, upload.Content, ct)`, then the
-  transaction, the row (`staged.Written` is its size and checksum), `staged.Publish()`, commit (D30).
-  `BlobUpload(filename, contentType, file.Length, file.OpenReadStream())`; no byte array anywhere.
-- Your draft upload takes `.WithUploadLimits(options)`, which also refuses on the disk floor; the store
-  checks again after the write. Both throw `DiskNearlyFullException`, already answered 507: handle nothing.
-  `InvalidDataException` from `ReadFormAsync` is still your 413.
-- `ContractRouteTableTests` pins 8 stubs: your four leave 4.
-
-From B1 (landed):
-- `Attachment.ForDraft(id, companyId, projectId, storageKey, upload, written, userId, now)`, `ClaimForIssue`,
-  `ClaimForComment` (throw unless `DRAFT`); `AttachmentOwner.Issue`, `.IssueComment`, `.Draft`; the index
-  `idx_attachment_owner_created` is the sweeper's.
-- A claim has no concurrency guard: two saves can both load one draft and the last one wins. §2 says
-  exactly one save claims it, so make the claim conditional on `owner_type = 'DRAFT'` in the write.
-- `IssueViews` and `CommentService.View` pass `attachments: []`, and `ConversationAnswerTests` pins the
-  comment's: replace that test with yours.
-- `ContractRouteTableTests` (`tests/Tcms.ContractTests`): lower the stubbed count by your four.
-  `ContractConventionTests` needs a `FormsWithNoType` row for `POST /projects/{projectId}/uploads
-  (request)`. Run `dotnet test --no-build tests/Tcms.ContractTests` after the gate: what stays red may
-  name only B4's operations.
-
-From TD1: `DraftSweeperTests` is TP-061 (gone past 24 h, kept at 23 h 59, claimed files kept, every
-company). `IssueFilesTests` also holds the draft upload's 413 and 507 (D27).
-
-From Q1 (landed), what its tests hold you to beyond the spec's words:
-- An `Attachment.url` is `/api/v1/issues/{key}/attachments/{id}/content`, relative.
-- `Content-Security-Policy` is exactly `sandbox`; `Content-Disposition` starts `inline` or `attachment`
-  (`DownloadHeaders.Disposition` gives the house shape).
-- Two comment posts naming one draft at once both answer 201 and exactly one lists it: the loser's claim
-  writes no row and raises nothing. The test holds the `attachment` row's lock, so the claim must write it.
-- A removal writes **exactly one** new audit row whose `changes` contain the filename, with the remover as
-  actor and the issue's project.
-- A file removed under another issue's key is 404 and stays.
-
-Not in B3: comment edit and delete, upload links (B4).
-
-Inner loop, while you iterate (plan §4, D14) — build, then run only the class you are changing:
-  dotnet build Tcms.slnx > /tmp/035-B3-build.log 2>&1; tail -40 /tmp/035-B3-build.log
-  dotnet test --no-build tests/<Project> --filter "FullyQualifiedName~<Class>" > /tmp/035-B3-test.log 2>&1; tail -60 /tmp/035-B3-test.log
-`dotnet format` and the gate below run once, at close; a scoped run never stands in for the gate.
-Every dotnet command's output, the gate's included, goes to a log file read by its tail — never
-`| tail`: MSBuild's worker nodes inherit the pipe and the command never returns.
-
-Gate:
-  cd backend && dotnet build Tcms.slnx && dotnet format Tcms.slnx --verify-no-changes
-  dotnet test --no-build tests/Tcms.Tracker.UnitTests
-  dotnet test --no-build tests/Tcms.ArchitectureTests
-  dotnet test --no-build tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Tracker.|FullyQualifiedName~.Acceptance.Media.IssueFiles|FullyQualifiedName~.Acceptance.Media.SafeServing|FullyQualifiedName~.Acceptance.Media.FileRemoval|FullyQualifiedName~.Acceptance.Media.FileIsolation|FullyQualifiedName~.Acceptance.Media.LimitAndDisk"
-Then the branch floor over the five new classes (plan §4). Do not run the unfiltered suite.
-
-Commit: `feat(tracker): files on issues and comments (035 B3)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### B4 — comment edit and delete, upload links (be-dotnet, be)
 
@@ -1135,6 +1077,19 @@ From Q1 (landed), what its tests hold you to beyond the spec's words:
   `changes`), with the remover as actor and the issue's project.
 - An edit adds no `outbox` or `notification_delivery` row. Edit or delete under another issue's key is 404;
   an empty or blank edit is 400 on `body`.
+
+From B3 (landed), in `backend/src/Tcms.Tracker/Attachments/`:
+- A comment edit claims with `IssueFiles.ClaimNamedAsync(userId, projectId, body, AttachmentOwner.IssueComment,
+  commentId, ct)`, inside the transaction that saves the comment (D32; `Attachment` has no claim method).
+- A comment's files are `files.RowsOf(issueId)` filtered to `OwnerId == commentId`. `files.Remove(userId, issue, row)`
+  removes a row and writes its `issue.file_removed` audit line, which names the file and not the comment, so your one
+  comment row stays the only one naming the comment's id. Save and commit, then `files.DeleteBytes(keys)` (D33), and
+  count `TrackerTelemetry.FilesRemovedBy(reason, n)` with a reason of your own.
+- An upload link's draft: `IssueAttachmentService.StoreDraftAsync` is the order to follow (stage, row, publish,
+  commit); `files.DraftViewAsync(row, ct)` is its 201 body, with the empty `url`.
+- `CommentService.View(comment, authors, attachments)`; `OfIssueAsync(issueId, key, ct)` lists them by `CommentId`.
+- `ContractTests` is 45 of 47; both reds name your four operations. The route table pins 4 stubs. A new form-less
+  operation needs no `FormOperations` change.
 
 Not in B4: CLI and MCP (T1).
 
@@ -1410,6 +1365,10 @@ Traps:
 From TD2 (docs/test-cases/035-media-on-issues-and-comments.md): for the walk use TC-MEDIA-001, 002, 004,
 006 and 053 (paste and drop), 033 (players) and 088 (the lab proxy). The other cases are not part of this
 gate; the disk ones (044–047, 051) need a storage filesystem of a set size (Setup, E-SMALL).
+
+From B3: the spans to smoke are `tracker.attachment.upload`, `.claim`, `.remove` and `tracker.draft.sweep`; the
+metrics `tcms.tracker.attachment.size`, `.claimed`, `.removed`. Only `Tcms.IntegrationTests`'
+`Tracker.DraftSweepTests` emits the sweep span, so add it to the OTLP run beside the acceptance tests.
 
 Not in G1: feature work, product documentation (DOC1).
 

@@ -2,7 +2,7 @@
 # be-dotnet — orientation cache
 
 **Last verified:** 2026-12-20
-**Baseline commit:** `bedd3559` (merge of 029) + 030 B1, Q1–Q3, B2 (`37cc3e4a`), B3 (`fdc8c19a`), B4 (`1e0dcfc6`), B5 (`933b03a3`), B6 (`eeb8feec`), B7 (`f2330e0b`), B8 (`d7859b1c`) B9 (`85d4eca0`) and G1 (`f3a08ff4`; no code change), merged as `c6ae2ca9`, + 031 B1–Q3 (`bb04c626`), B2 (`6bc53613`), B3 (`e1efc752`), B4 (`7d4bf8fd`), B5 (`495945e1`), B6 (`246a0c5c`), B7 (`8dfbec6b`) and G1 (queue-committed after it; no `src/` change), merged as `b026a6d0`, + 032 B1–Q2 (`21d0123f`), B2 (`baeccd45`), B3 (`02bfcdd5`), B4 (`061ac20f`), B5 (`9f018410`), B6 (`1e27fb76`) and G1 (queue-committed after it; no `src/` or `tests/` change), + 033 Q1 (`c02569c3`) and B1 (`8f25c5a6`) and B2 (`50aa21a6`) and B3 and B4 (both queue-committed), + 033 O1 (`e92d449a`), C1 (`5863c6e0`) and C2 (queue-committed), + 033 P1, Q2, I1, S1, S2, I2, I3 (`4a9b5703`) and G1 (queue-committed after it), + 034 C1 (`0910397e`), S1 (`595164a4`) and B1 (queue-committed after it), + 034 TD1, TD2, Q1 (`0fbb0622`) and B2 (`06058464`) and B3 (`711117cc`) and B4 (queue-committed after it), + 035 C1 (`41c579f9`), I1 (`10fe48bd`) and B1 (queue-committed after it) and B2 (queue-committed after it). Plans 025–032 are filed under `docs/plans/implemented/`.
+**Baseline commit:** `bedd3559` (merge of 029) + 030 B1, Q1–Q3, B2 (`37cc3e4a`), B3 (`fdc8c19a`), B4 (`1e0dcfc6`), B5 (`933b03a3`), B6 (`eeb8feec`), B7 (`f2330e0b`), B8 (`d7859b1c`) B9 (`85d4eca0`) and G1 (`f3a08ff4`; no code change), merged as `c6ae2ca9`, + 031 B1–Q3 (`bb04c626`), B2 (`6bc53613`), B3 (`e1efc752`), B4 (`7d4bf8fd`), B5 (`495945e1`), B6 (`246a0c5c`), B7 (`8dfbec6b`) and G1 (queue-committed after it; no `src/` change), merged as `b026a6d0`, + 032 B1–Q2 (`21d0123f`), B2 (`baeccd45`), B3 (`02bfcdd5`), B4 (`061ac20f`), B5 (`9f018410`), B6 (`1e27fb76`) and G1 (queue-committed after it; no `src/` or `tests/` change), + 033 Q1 (`c02569c3`) and B1 (`8f25c5a6`) and B2 (`50aa21a6`) and B3 and B4 (both queue-committed), + 033 O1 (`e92d449a`), C1 (`5863c6e0`) and C2 (queue-committed), + 033 P1, Q2, I1, S1, S2, I2, I3 (`4a9b5703`) and G1 (queue-committed after it), + 034 C1 (`0910397e`), S1 (`595164a4`) and B1 (queue-committed after it), + 034 TD1, TD2, Q1 (`0fbb0622`) and B2 (`06058464`) and B3 (`711117cc`) and B4 (queue-committed after it), + 035 C1 (`41c579f9`), I1 (`10fe48bd`) and B1 (queue-committed after it) and B2 (queue-committed after it) and B3 (queue-committed after it). Plans 025–032 are filed under `docs/plans/implemented/`.
 **Fingerprints (sha256, first 12):** `backend/global.json` d0f5d4db736c ·
 `backend/Directory.Build.props` dcd495929003 · `backend/Directory.Packages.props` 70bbcec95f01
 
@@ -602,9 +602,9 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   columns scaffold as `string`. `TcmsModelTests` (Server.UnitTests) pins the host's exact table and filtered-table sets:
   scaffolding a table means editing it. `scaffold.sh` under zsh: pass tables as separate words (`${=var}`), not one string.
 
-## Files on issues and comments (035; after B2)
+## Files on issues and comments (035; after B3)
 - `attachment.project_id` is NOT NULL (V17/V18): every factory takes `projectId` third, and a harness SQL insert names it.
-  Owners add `Issue`, `IssueComment`, `Draft`; `ForDraft`, `ClaimForIssue`, `ClaimForComment` (no concurrency guard yet: B3).
+  Owners add `Issue`, `IssueComment`, `Draft`; `ForDraft`; ~~`ClaimForIssue`, `ClaimForComment`~~ → removed by B3: claiming is `IssueFiles.ClaimAsync`, one conditional update.
 - `IAttachmentStore.PutStreamAsync(key, stream, ct)` returns a `StagedBlob` (`Written` = `BlobFacts(size, sha256)`; temp
   `.tcms-upload-*` in the root): insert the row, `Publish()`, commit; disposing removes what was not published.
   `PutAsync` is gone from this port (tests use `Staging.PutAsync`). `BlobUpload` carries a `Stream`, and every
@@ -618,10 +618,19 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
 - `UploadFormFeature` reads every upload form: a file part over `UploadLimits.MemoryThresholdBytes` (1 MiB) goes to a temp
   file, a field over it is refused (D23). Setting `FormOptions` alone changes nothing on these endpoints.
 - `upload_link` (RLS) and `upload_link_lookup` (instance-level, ERD §0.1, export-excluded) are scaffolded in Tracker.
-- `ContractRouteTableTests` is in `Tcms.ContractTests` and pins 8 stubs; that project is red on 3 of 47 until B4 (D25).
+- `ContractRouteTableTests` is in `Tcms.ContractTests` and pins 4 stubs; that project is red on 2 of 47 until B4 (D25).
 - A new `src/` table moves: `TcmsModelTests` (both lists), the module's registration test, `ExportTables` if not
   company-owned, and `SchemaConventionTests`' policy and instance-level counts. A new migration moves `MigrateVerbTests`
   and `TcmsMigratorTests`.
+- `Tcms.Tracker/Attachments/`: `IssueFiles` (ungated rows: `RowsOf(issueId)` covers the issue's and its comments' files;
+  claim, remove, sweep, `DeleteBytes`), `IssueAttachmentService` (gated), the two endpoint classes, `MarkdownReferences`
+  (`attachment:<id>`), `DraftSweeper` (minute :07) → `IDraftSweepPass`. Rows and audit commit first, bytes after (D33).
+  `IssueViews` and `CommentService` take `IssueFiles`; a test composing Tracker registers an `IAttachmentStore`.
+- A test drives a job's whole pass with `Suite.App.Services.GetRequiredService<IDraftSweepPass>()`
+  (`Tracker/DraftSweepTests`); the clock is `Suite.App.Time`, rows are aged with `Seed.AttachmentCreatedAtAsync`.
+  A race on a row is made with `RunRowLock.HoldAsync(…, rowId, sql)` (any table; `@run` is the id).
+- An integration run can die before any test with Testcontainers' `ResourceReaperException` (all red in one minute);
+  run it again.
 - A migration is proved on data with a throwaway `postgres:17` + `deploy/postgres/initdb/10-tcms-roles.sql`, applying the
   scripts with `psql -1` as `tcms_owner` and seeding as superuser under `session_replication_role = replica` (seed the FK
   targets the backfill's own update checks).
@@ -800,6 +809,7 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   `host.Time` a minute at a time and waiting on a real `PeriodicTimer`; `OutboxFlow.CoalesceAsync` records the event.
 
 ## Session log
+- 2026-12-20 · BUILD (035 B3) · drafts, claim, issue files, safe serving, removal, issue delete, draft sweeper; 565 tracker unit, 374 gate integration; 86.2% branches; D32–D33.
 - 2026-12-20 · BUILD (035 B2) · staged streaming uploads, disk floor 507, two storage reads; 1132 gate integration; 93.2% branches.
 - 2026-12-20 · BUILD (035 B1) · V17/V18, three owner types, 100 MiB limits, upload-link entities, 10 stubs; 154 storage unit, 114 gate integration; 92.4% branches; D22–D26.
 - 2026-12-20 · BUILD (034 B4) · grant rules, last Manager, project invitations, first Manager, CI credentials, D17 reads; 781 of 783 in the gate filter (D20, SPA-areas); 88.9% branches over 27 files; D28–D32.

@@ -7,8 +7,10 @@ using Tcms.Http.Contract;
 using Tcms.Http.Telemetry;
 using Tcms.Identity;
 using Tcms.Project;
+using Tcms.Storage;
 using Tcms.Tenancy;
 using Tcms.Tenancy.Persistence;
+using Tcms.Tracker.Attachments;
 using AuditEventEntity = Tcms.Tenancy.Persistence.AuditEvent;
 using IssueRow = Tcms.Tracker.Persistence.Issue;
 using ProjectEntity = Tcms.Project.Persistence.Project;
@@ -24,6 +26,7 @@ internal sealed class IssueWriteService(
     TcmsDbContext db,
     ProjectScope scope,
     IssueViews views,
+    IssueFiles files,
     IProjectKeys keys,
     IProjectAccess access,
     ICompanyMembershipRepository memberships,
@@ -81,10 +84,18 @@ internal sealed class IssueWriteService(
                 return new IssueWrite.HasChildren(children);
             }
 
+            var bytes = await files.RemoveAllAsync(userId, issue, cancellationToken);
             var now = time.GetUtcNow();
             issue.SoftDelete(userId, now);
             await AuditAsync(project, userId, issue, "issue.deleted", now, cancellationToken);
-            return await SavedAsync(cancellationToken) ? new IssueWrite.Deleted() : new IssueWrite.Stale();
+            if (!await SavedAsync(cancellationToken))
+            {
+                return new IssueWrite.Stale();
+            }
+
+            TrackerTelemetry.FilesRemovedBy(TrackerTelemetry.IssueDeletedReason, bytes.Count);
+            files.DeleteBytes(bytes);
+            return new IssueWrite.Deleted();
         }, cancellationToken);
 
     /// <summary>The key names no project, so the issue is read first and its own project is what the permission is asked of.</summary>
@@ -167,6 +178,8 @@ internal sealed class IssueWriteService(
                 ?? throw new InvalidOperationException("The idempotency key collided and its issue is not readable.");
         }
 
+        await files.ClaimNamedAsync(
+            userId, project.Id, created.Description, AttachmentOwner.Issue, created.Id, cancellationToken);
         var view = await views.ViewOfAsync(userId, created, project, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         TrackerTelemetry.IssuesCreated.Add(
@@ -239,9 +252,21 @@ internal sealed class IssueWriteService(
         }
 
         AnnounceAssignment(issue, wasAssignedTo);
-        return await SavedAsync(cancellationToken)
-            ? new IssueWrite.Updated(await views.ViewOfAsync(userId, issue, project, cancellationToken))
-            : new IssueWrite.Stale();
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        if (!await SavedAsync(cancellationToken))
+        {
+            return new IssueWrite.Stale();
+        }
+
+        if (patch.Has("description"))
+        {
+            await files.ClaimNamedAsync(
+                userId, project.Id, issue.Description, AttachmentOwner.Issue, issue.Id, cancellationToken);
+        }
+
+        var view = await views.ViewOfAsync(userId, issue, project, cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return new IssueWrite.Updated(view);
     }
 
     private async Task<string?> KeyOfParentAsync(IssueRow issue, CancellationToken cancellationToken) =>

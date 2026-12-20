@@ -22,7 +22,7 @@ namespace Tcms.ContractTests;
 [TestFixture]
 public sealed class ContractParameterBindingTests
 {
-    private const int FormOperations = 4;
+    private const int FormOperations = 5;
 
     /// <summary>
     /// Declared query parameters no handler binds, by <c>OPERATION name</c>, each with why the server answers the same with and

@@ -3,8 +3,9 @@ namespace Tcms.Storage.Persistence;
 /// <summary>
 /// The Java <c>Attachment</c>'s factories: one per owner, so no call site ever spells an <c>owner_type</c>. Every
 /// column is set here, and the only change afterwards is a draft being claimed: <see cref="OwnerType"/> and
-/// <see cref="OwnerId"/> move once, from the uploader to an issue or a comment. An attachment is otherwise written
-/// once and deleted, never edited.
+/// <see cref="OwnerId"/> move once, from the uploader to an issue or a comment. The claim is <c>Tcms.Tracker</c>'s
+/// one conditional <c>UPDATE</c>, not a method here: a loaded row cannot tell that another save claimed it first.
+/// An attachment is otherwise written once and deleted, never edited.
 /// </summary>
 public sealed partial class Attachment
 {
@@ -67,25 +68,6 @@ public sealed partial class Attachment
             CreatedAt = now.UtcDateTime,
             CreatedBy = userId,
         };
-    }
-
-    /// <summary>The draft becomes a file of the issue. Whose draft it is, and in which project, is the caller's check.</summary>
-    /// <exception cref="InvalidOperationException">It is not a draft.</exception>
-    public void ClaimForIssue(Guid issueId) => Claim(AttachmentOwner.Issue, issueId);
-
-    /// <summary>The draft becomes a file of the comment, under the same terms as <see cref="ClaimForIssue"/>.</summary>
-    /// <exception cref="InvalidOperationException">It is not a draft.</exception>
-    public void ClaimForComment(Guid commentId) => Claim(AttachmentOwner.IssueComment, commentId);
-
-    private void Claim(AttachmentOwner owner, Guid ownerId)
-    {
-        if (OwnerType != AttachmentOwner.Draft.ColumnValue())
-        {
-            throw new InvalidOperationException($"Only a draft can be claimed: attachment {Id:D} belongs to {OwnerType}.");
-        }
-
-        OwnerType = owner.ColumnValue();
-        OwnerId = ownerId;
     }
 
     private static Attachment Create(

@@ -7,6 +7,7 @@ using NSubstitute;
 using Tcms.Http;
 using Tcms.Identity;
 using Tcms.Project;
+using Tcms.Storage;
 using Tcms.Tenancy;
 using Tcms.Tenancy.Persistence;
 
@@ -34,6 +35,7 @@ internal static class TrackerServices
         services.AddScoped(_ => Substitute.For<IProjectKeys>());
         services.AddScoped(_ => Substitute.For<IProjectRepositories>());
         services.AddScoped(_ => Substitute.For<ICompanyMembershipRepository>());
+        services.AddSingleton(Substitute.For<IAttachmentStore>());
         services.AddTcmsTracker();
         configure?.Invoke(services);
         return services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true });

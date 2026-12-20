@@ -46,6 +46,7 @@ using Tcms.Tenancy.Persistence;
 using Tcms.Time;
 using Tcms.Tracker;
 using Tcms.Tracker.Agent;
+using Tcms.Tracker.Attachments;
 using Tcms.Tracker.Boards;
 using Tcms.Tracker.Comments;
 using Tcms.Tracker.DocLinks;
@@ -167,6 +168,8 @@ public static class TcmsApp
             .MapWorkflowEndpoints()
             .MapTransitionEndpoints()
             .MapCommentEndpoints()
+            .MapUploadEndpoints(app.Services.GetRequiredService<IOptions<StorageOptions>>().Value)
+            .MapIssueAttachmentEndpoints()
             .MapWatcherEndpoints()
             .MapDocLinkEndpoints()
             .MapAgentContextEndpoints()

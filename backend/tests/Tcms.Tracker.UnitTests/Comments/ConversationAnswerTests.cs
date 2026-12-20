@@ -29,18 +29,19 @@ public sealed class ConversationAnswerTests
         var offboarded = new Guid("00000000-0000-7000-8000-000000000009");
         var comment = IssueCommentRow.Write(default, default, default, "Hello", offboarded, DateTimeOffset.UnixEpoch);
 
-        var view = CommentService.View(comment, new Dictionary<Guid, UserRef>());
+        var view = CommentService.View(comment, new Dictionary<Guid, UserRef>(), []);
 
         Assert.That(view.Author, Is.Null);
     }
 
     [Test]
-    public void Should_ListNoFiles_When_ACommentIsRendered()
+    public void Should_ListTheFilesGiven_When_ACommentIsRendered()
     {
         var comment = IssueCommentRow.Write(default, default, default, "Hello", default, DateTimeOffset.UnixEpoch);
+        var file = new Attachment(comment.Id, "text/plain", "log.txt", default, 3, DateTimeOffset.UnixEpoch, null, "/content");
 
-        var view = CommentService.View(comment, new Dictionary<Guid, UserRef>());
+        var view = CommentService.View(comment, new Dictionary<Guid, UserRef>(), [file]);
 
-        Assert.That(view.Attachments, Is.Empty);
+        Assert.That(view.Attachments, Is.EqualTo(new[] { file }));
     }
 }

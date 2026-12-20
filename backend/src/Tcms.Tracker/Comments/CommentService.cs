@@ -3,9 +3,12 @@ using Microsoft.EntityFrameworkCore;
 using Tcms.Http;
 using Tcms.Http.Contract;
 using Tcms.Project;
+using Tcms.Storage;
 using Tcms.Tenancy;
 using Tcms.Tenancy.Persistence;
+using Tcms.Tracker.Attachments;
 using Tcms.Tracker.Issues;
+using AttachmentView = Tcms.Http.Contract.Attachment;
 using IssueCommentRow = Tcms.Tracker.Persistence.IssueComment;
 using IssueCommentView = Tcms.Http.Contract.IssueComment;
 using IssueRow = Tcms.Tracker.Persistence.Issue;
@@ -23,6 +26,7 @@ internal sealed class CommentService(
     TcmsDbContext db,
     ProjectScope scope,
     IPeopleDirectory people,
+    IssueFiles files,
     TrackerAudit audit,
     ICompanyContext companyContext,
     TimeProvider time,
@@ -46,7 +50,8 @@ internal sealed class CommentService(
             .OrderBy(comment => comment.CreatedAt).ThenBy(comment => comment.Id)
             .ToListAsync(cancellationToken);
         var authors = await AuthorsAsync(written, cancellationToken);
-        return written.Select(comment => View(comment, authors)).ToList();
+        var held = (await files.OfIssueAsync(issue.Id, issue.IssueKey, cancellationToken)).ToLookup(file => file.CommentId);
+        return written.Select(comment => View(comment, authors, held[comment.Id])).ToList();
     }
 
     public async Task<TrackerGate<CommentWrite>> AddAsync(
@@ -78,8 +83,14 @@ internal sealed class CommentService(
         audit.Record(
             project.Id, userId, "issue.commented", "issue", issue.Id,
             new JsonObject { ["key"] = issue.IssueKey, ["commentId"] = written.Id.ToString() }, now);
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         await db.SaveChangesAsync(cancellationToken);
-        return new CommentWrite.Created(View(written, await AuthorsAsync([written], cancellationToken)));
+        var claimed = await files.ClaimNamedAsync(
+            userId, project.Id, written.Body, AttachmentOwner.IssueComment, written.Id, cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        var held = claimed == 0 ? [] : await files.OfIssueAsync(issue.Id, issue.IssueKey, cancellationToken);
+        return new CommentWrite.Created(View(
+            written, await AuthorsAsync([written], cancellationToken), held.Where(file => file.CommentId == written.Id)));
     }
 
     private Task<IReadOnlyDictionary<Guid, UserRef>> AuthorsAsync(
@@ -91,9 +102,10 @@ internal sealed class CommentService(
     /// A comment nobody here is named for has a null author: an account offboarded since, or an imported one whose source author
     /// matched nobody and is kept as <c>externalAuthor</c>.
     /// </summary>
-    internal static IssueCommentView View(IssueCommentRow comment, IReadOnlyDictionary<Guid, UserRef> authors) =>
+    internal static IssueCommentView View(
+        IssueCommentRow comment, IReadOnlyDictionary<Guid, UserRef> authors, IEnumerable<AttachmentView> attachments) =>
         new(
-            attachments: [],
+            attachments: attachments.ToList(),
             author: comment.CreatedBy is { } author ? authors.GetValueOrDefault(author) : null,
             body: comment.Body,
             createdAt: Instant.Of(comment.CreatedAt),
