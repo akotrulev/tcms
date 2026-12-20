@@ -1,6 +1,7 @@
 # tooling-engineer — orientation cache
 
-Baseline: `db2f4a42` + 034 T1, 2026-12-20 (keys, gates, refusal). Other sections date from `e784e811`, 2026-09-07.
+Baseline: `6136b976` + 035 C1, 2026-12-20 (contract, schema copies, fixtures). Keys, gates and refusal date from
+034 T1; other sections from `e784e811`, 2026-09-07.
 Trust this as a lead, not evidence; `CLAUDE.md`, `docs/specs/openapi.yaml` and
 `docs/specs/2026-08-08-mcp-tool-and-command-surface.md` outrank it.
 
@@ -211,7 +212,21 @@ Trust this as a lead, not evidence; `CLAUDE.md`, `docs/specs/openapi.yaml` and
 - `check.py` finds C# types by regex (`class|record|struct|interface|enum`, comments stripped,
   `bin/`/`obj/` skipped); a nested type is `Ns.Outer.Inner` or `Outer+Inner`.
 
+## Contract seams (035)
+- Edit `openapi.yaml`, then `npm run gen:api` in `frontend/` **and** `packages/client/`. A required
+  field added to a schema breaks typed literals in **frontend tests** as well as the factories, and
+  literals served through a double fail only at run time: `cd frontend && npx tsc -b`, then the tests
+  that serve the shape.
+- Problem `type`s are bare slugs (`disk-nearly-full`, `not-your-draft`, `link-expired`).
+- Shared upload refusals: `components/responses/UploadTooLarge` and `DiskNearlyFull`.
+- A raw-body operation is `'*/*'` + `format: binary`; `contractBodies.ts` reads it as unchecked, like
+  multipart.
+- Files: `Attachment.url` is `""` on a draft; `X-Filename` is percent-encoded UTF-8 (plan 035 D15, D16).
+
 ## Session log
+- 2026-12-20 · delta (contract, both schema copies, both fixture factories) · 035 C1: ten operations,
+  five schemas, `attachments` on `Issue` / `IssueComment`. Gate green. `cli`/`mcp` adapters not
+  touched; no `.NET` command run (C# models are 035 B1's).
 - 2026-12-20 · delta (roles spec, contract, schema copies, fixtures had moved) · 034 T1: client, CLI
   and MCP on the 11 keys. Arrived **red** (`processes.test.ts`, the `mcp` typecheck); left green
   (client 186 · cli 203 · mcp 272). Found by the tests: an `all` gate half held listed the held key

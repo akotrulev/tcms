@@ -372,6 +372,9 @@ export type Evidence = S['Evidence'];
  * definition that `project:contribute` already owns wholesale.
  */
 export type Attachment = S['Attachment'];
+export type UploadLink = S['UploadLink'];
+export type CompanyStorage = S['CompanyStorage'];
+export type SystemStorage = S['SystemStorage'];
 export type Configuration = S['Configuration'];
 export type Criterion = S['Criterion'];
 /**

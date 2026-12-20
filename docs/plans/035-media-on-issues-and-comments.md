@@ -7,12 +7,14 @@ a Manager; the Instance Admin and Company Admins see disk use, and uploads stop 
 The CLI and the MCP server attach and read files, the hosted MCP through one-time upload links. Spec:
 `docs/specs/2026-12-12-media-on-issues-and-comments-design.md` (system plan 024, F2).
 
-**Status:** Nothing built. Next: C1, after the .NET rewrite has cut over (plan 033) and plan 034 has
-landed. Every acceptance test is unwritten. Requires plan 034 (F1, two project roles) first: its keys
-`issue:write`, `project:contribute` and `project:settings` and its migration `V16` are what this plan
-builds on (D8). Re-based on the .NET backend on 2026-12-16 (D13; system plan 024 D25): the plan was
-written on 2026-12-12 against the Java backend, and every backend and API-test task now targets the
-.NET tree. The contract, the proxy, the web app and the packages tasks keep their content.
+**Status:** C1 built (2026-12-20): the contract, both TypeScript copies and the fixtures. Next: I1.
+Built but unverified: nothing serves the new operations; the C# contract models are stale until B1, so
+`Tcms.ContractGen.Tests` is expected red. Every acceptance test is unwritten. Requires plan 034 (F1,
+two project roles) first: its keys `issue:write`, `project:contribute` and `project:settings` and its
+migration `V16` are what this plan builds on (D8). Re-based on the .NET backend on 2026-12-16 (D13;
+system plan 024 D25): the plan was written on 2026-12-12 against the Java backend, and every backend and
+API-test task now targets the .NET tree. The contract, the proxy, the web app and the packages tasks
+keep their content.
 
 **Test design:** TD1 (test plan) and TD2 (test cases) cover AC1–AC18. UI journeys J1–J5 are proven by
 Vitest + RTL journey tests in FE1 and FE2 and walked by hand on the lab in G1, not by a browser e2e
@@ -253,6 +255,26 @@ Kept: what each gate runs and filters, including whole-solution `dotnet format -
 once per task — a task's gate is its close. Not adopted: the reference's `[Category("<area>")]`
 filters; integration filters stay by namespace (§4). Cost: none to what the gates cover.
 
+**D15 (2026-12-20, C1) — `X-Filename` is percent-encoded UTF-8, always decoded.** The spec and §2 name
+the header and no encoding; an HTTP header carries ASCII only, so `snímek.png` could not be sent. A
+plain ASCII name with no `%` is unchanged. Cost: B4 decodes, T1 encodes (in the `curl` line too).
+
+**D16 (2026-12-20, C1) — A draft's `url` is the empty string.** `Attachment.url` is required, and the
+endpoint map serves a file only through an issue. Not made nullable: every existing reader types it as a
+string. Cost: no preview of a draft from the server; a reader must not render an empty `url`.
+
+**D17 (2026-12-20, C1) — `507` is also declared on the four upload operations that already exist**
+(case files, evidence, doc-page files, artifact files). C1's text lists the media operations; the spec's
+error table says "every upload", and no later task edits the contract. Cost: none.
+
+**D18 (2026-12-20, C1) — `POST /issues/{key}/attachments` answers `200` with the `Issue`, and claims all
+ids or none.** The spec gives the status and no body; one id that is not the caller's draft answers
+`409` with nothing attached, so a repeat of a successful call is a `409`. Cost: none.
+
+**D19 (2026-12-20, C1) — The problem `type`s are bare slugs: `disk-nearly-full`, `not-your-draft`,
+`link-expired`.** §2 writes `…/disk-nearly-full`; every `type` this API sends is a bare slug
+(`backend/src/Tcms.Http/ProblemResults.cs`). Cost: none.
+
 ## Answered questions (2026-12-12)
 
 The interview's answers are in the spec's `## Decisions from the interview`. None arose while writing
@@ -293,6 +315,28 @@ C1 until B1 `Tcms.ContractGen.Tests` is red. Record that under As built for B1.
 - Descriptions state the permission rule of each (plan §2), as the case-file operations do.
 - `cd frontend && npm run gen:api`; `cd packages/client && npm run gen:api`.
 - **Not in C1:** server code (B1–B4), call sites (T1, FE1, FE2).
+- **As built (2026-12-20):**
+  - `docs/specs/openapi.yaml`: the ten new operations at `:9017`–`:9332` (`uploadDraft`,
+    `attachIssueDrafts`, `deleteIssueFile`, `downloadIssueFile`, `updateIssueComment`,
+    `deleteIssueComment`, `createUploadLink`, `redeemUploadLink`, `getStorageUsage`,
+    `getInstanceStorageUsage`); shared responses `UploadTooLarge` and `DiskNearlyFull` (`:12443`);
+    `Attachment` (`:15524`) requires `uploadedBy` and `commentId` (`uploadedBy` was already declared,
+    optional); `Issue` and `IssueComment` require `attachments`; `CommentEditInput`,
+    `AttachDraftsInput`, `UploadLink`, `CompanyStorage`, `SystemStorage` (`:20215`–`:20262`). Choices the
+    spec left open or this task changed: D15–D19.
+  - Both copies regenerated with `npm run gen:api` (openapi-typescript 7.13.0). Factories: the issue and
+    comment ones carry `attachments: []`; new `anAttachment`, `anUploadLink`, `aCompanyStorage`,
+    `aSystemStorage` (`frontend/src/test/fixtures.ts`) and `attachment`, `uploadLink`, `companyStorage`,
+    `systemStorage` (`packages/client/src/test/fixtures.ts`). `contractBodies.ts` is unchanged.
+  - Outside §3's file list, so the web app still builds: `frontend/src/api/types.ts` aliases
+    `UploadLink`, `CompanyStorage`, `SystemStorage`, and five test literals gained `commentId: null`.
+    No application code needed a change.
+  - Gate, exit 0: 3 files, 13 tests. Also green: packages build and lint; `tierClaims`,
+    `responseCredentials`, `contractExchange` (29 tests); the `cli`, `mcp` and `markdown` tests that
+    serve these shapes (396); frontend build, lint and the 41 test files that do (610).
+  - **For B1:** `Tcms.ContractGen.Tests` is red from here until B1 regenerates `ContractModels.g.cs`.
+    `Tcms.ContractTests` (stub count, model pairing) is likely red too. No .NET command was run, so
+    neither is observed.
 
 ### I1 — the lab proxy takes 100 MB uploads and upload links
 
@@ -691,63 +735,9 @@ push, deploy, or reload a proxy, except G1's walk, which re-seeds the lab and re
 | G1 | `fe` | `fe-react` | FE2, T1, B4, TD2, I1 | — | ~150k |
 | DOC1 | `docs` | `documenter` | G1 | — | ~110k |
 
-All prompts are live; none has landed.
+C1 has landed (2026-12-20); every block below is live.
 
 ---
-
-### C1 — the contract: uploads, issue files, comment edit and delete, upload links, storage usage (tooling-engineer, ts)
-
-````
-Depends on: none
-Agent: tooling-engineer · Stack: ts
-
-You are `tooling-engineer`. Task C1 of docs/plans/035-media-on-issues-and-comments.md: put plan 035's
-contract into docs/specs/openapi.yaml and regenerate both copies.
-
-Deliverable: docs/specs/openapi.yaml carries the fourteen operations of the spec's `### Endpoint map`
-with their responses (413, 507, 409 not-your-draft, 410 link-expired, 416, 206), the changed
-Attachment, Issue and IssueComment schemas and the new AttachDraftsInput, CommentEditInput,
-UploadLink, CompanyStorage and SystemStorage, each with its `required` array. Both generated copies
-are regenerated and both fixture factories build the new shapes.
-
-Read, in this order:
-1. CLAUDE.md ("Working agreement", "Test-harness rules the suites enforce").
-2. The plan: §2 (the rules), §4 (running the gates), task C1, "Close-out — every task".
-3. docs/specs/2026-12-12-media-on-issues-and-comments-design.md: `## API surface` and `## Data flow`.
-4. docs/specs/openapi.yaml: /issues (~8620), /issues/{key} (~8697), /issues/{key}/comments (~8834),
-   /projects/{projectId}/cases/{caseId}/attachments* (~2510–2650) as the pattern, the Attachment
-   schema (~15054), Issue (~19411), IssueComment (~19623), IssueCommentInput (~19655).
-
-Do:
-- The ten new operations and the three changed ones, per plan §2 and the spec's endpoint map.
-  PUT /upload-links/{token} has `security: []`, a raw body of any type and an `X-Filename` header.
-- Attachment gains uploadedBy (UserRef, nullable) and commentId (uuid, nullable); Issue and
-  IssueComment gain attachments (required).
-- Each operation's description states its permission rule as plan §2 gives it.
-- `cd frontend && npm run gen:api`; `cd packages/client && npm run gen:api`.
-- Factories in frontend/src/test/fixtures.ts and packages/client/src/test/fixtures.ts.
-
-Traps:
-- `required` does not descend: every inline object needs its own.
-- contractBodies.ts has a byte-identical region across both copies (contractPairing.test.ts): edit both
-  or neither.
-- A path you name in a YAML description must exist on disk (citedFiles.test.ts reads docs/specs/*.yaml).
-- The C# contract models are B1's: do not run the generator here. From C1 until B1
-  Tcms.ContractGen.Tests is red; record it under As built for B1 and fix nothing.
-
-Not in C1: server code (B1–B4), call sites (T1, FE1, FE2).
-
-Inner loop, while you iterate (plan §4, D14): run only the tests that cover what you changed —
-`npx vitest related --root <client|cli|mcp> --run <changed source files>` from packages/. The build,
-lint and the gate below run once, at close; a scoped run never stands in for the gate.
-
-Gate:
-  (cd packages && npm ci && npm run build -w @tcms/client && npx vitest run --root client src/test/contractPairing.test.ts src/test/shapesContract.test.ts src/test/citedFiles.test.ts)
-Do not run the unfiltered suites.
-
-Commit: `feat(contract): media on issues and comments (035 C1)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### I1 — the lab proxy takes 100 MB uploads and upload links (devops-engineer, infra)
 
@@ -827,6 +817,15 @@ Traps:
 - A table without RLS must be on ERD §0.1, or SchemaConventionTests fails; a count of 0 as tcms_owner
   is fail-closed RLS, not missing rows.
 - Warnings are errors; `dotnet test` takes one project per call.
+
+From C1 (landed):
+- `Attachment` now requires `uploadedBy` and `commentId`: every existing server path that builds one
+  passes both (`commentId` null outside a comment), and writes the nulls.
+- `Issue` and `IssueComment` require `attachments`.
+- `Tcms.ContractGen.Tests` is red until you regenerate; `Tcms.ContractTests` was not run and may be too.
+  The ten operationIds: uploadDraft, attachIssueDrafts, deleteIssueFile, downloadIssueFile,
+  updateIssueComment, deleteIssueComment, createUploadLink, redeemUploadLink, getStorageUsage,
+  getInstanceStorageUsage.
 
 Not in B1: streaming and the disk floor (B2); claiming, serving, sweeping (B3); comment edit and links
 (B4).
@@ -1002,6 +1001,9 @@ Traps:
 - Tcms.Identity may reference Tcms.Storage (both foundation); add no other cross-module reference.
 - Warnings are errors; `dotnet test` takes one project per call; `backend/` is the .NET tree (plan §4).
 
+From C1: `507` is declared on the four existing upload operations too (D17); its `type` is the bare
+slug `disk-nearly-full` (D19). `Attachment.url` is empty on a draft (D16).
+
 Not in B2: anything issue-shaped (B3, B4).
 
 Inner loop, while you iterate (plan §4, D14) — build, then run only the class you are changing:
@@ -1067,6 +1069,13 @@ Traps:
 - Time comes from TimeProvider; never DateTime.UtcNow (banned symbol).
 - Warnings are errors; `dotnet test` takes one project per call; `backend/` is the .NET tree (plan §4).
 
+From C1 (the contract, which is the spec of the wire):
+- `POST /issues/{key}/attachments` answers 200 with the Issue; all ids or none (D18). The 409's `type`
+  is `not-your-draft` (D19).
+- A draft's `url` is `""` (D16).
+- `commentId` is the holding comment's id, on the issue's list and on the comment's own.
+- 416 carries no body, only `Content-Range`.
+
 Not in B3: comment edit and delete, upload links (B4).
 
 Inner loop, while you iterate (plan §4, D14) — build, then run only the class you are changing:
@@ -1129,6 +1138,11 @@ Traps:
 - Outside the PUT, nothing sets a company from anything but the signed-in session.
 - Warnings are errors; `dotnet test` takes one project per call; `backend/` is the .NET tree (plan §4).
 
+From C1:
+- `X-Filename` is required and percent-encoded UTF-8: decode it, then keep the last path segment; a
+  missing one is a 400 (D15).
+- 410's `type` is `link-expired` (D19). The 201's `url` is `""` (D16). A refusal does not spend the link.
+
 Not in B4: CLI and MCP (T1).
 
 Inner loop, while you iterate (plan §4, D14) — build, then run only the class you are changing:
@@ -1180,6 +1194,13 @@ Traps:
 - Contract conformance compares every exchange to openapi.yaml: use the fixtures, anchor path regexes.
 - Delete tools keep the consent prompt.
 
+From C1 (landed):
+- Encode `X-Filename` with `encodeURIComponent`, in the `curl` line too (D15).
+- `POST /issues/{key}/attachments` returns the Issue; all ids or none, so a repeat after success is a
+  409 `not-your-draft` — say so in the refusal rather than retrying (D18).
+- A draft's `url` is `""` (D16). Problem types are bare slugs (D19).
+- Fixtures: `attachment`, `uploadLink` in packages/client/src/test/fixtures.ts.
+
 Not in T1: the web app.
 
 Inner loop, while you iterate (plan §4, D14): run only the tests that cover what you changed —
@@ -1224,6 +1245,10 @@ Traps:
 - Save/Create disabled while an upload runs.
 - An image reserves its box (no layout shift).
 
+From C1 (landed):
+- A draft's `url` is `""` (D16): never render it. The editor inserts the reference by `id`.
+- `anAttachment` is in frontend/src/test/fixtures.ts; `Attachment` requires `uploadedBy` and `commentId`.
+
 Not in FE1: comments and the Storage page (FE2).
 
 Inner loop, while you iterate (plan §4, D14): run only the tests that cover what you changed —
@@ -1267,6 +1292,11 @@ Traps:
   permissions, never role names.
 - Optimistic delete rolls back on refusal (drivingAFailedWrite() in its test).
 - Regions through DataRegion; each region loads and fails on its own.
+
+From C1 (landed): `UploadLink`, `CompanyStorage`, `SystemStorage` are aliased in
+frontend/src/api/types.ts; `CommentEditInput` is not yet. Factories `aCompanyStorage` and
+`aSystemStorage` are in frontend/src/test/fixtures.ts. `diskTotalBytes - diskFreeBytes` is the used
+figure; `lowSpace` is the warning.
 
 Not in FE2: changes to FE1's components beyond using them.
 

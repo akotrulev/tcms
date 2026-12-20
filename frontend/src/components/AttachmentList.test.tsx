@@ -51,6 +51,7 @@ function attachment(overrides: Partial<Attachment> = {}): Attachment {
     url: `/api/v1/projects/${PROJECT}/cases/c1/attachments/a1/content`,
     uploadedAt: '2026-08-01T09:00:00Z',
     uploadedBy: person(CALLER),
+    commentId: null,
     ...overrides,
   }
 }

@@ -28,6 +28,10 @@ import type {
   AgentTaskContext,
   Artifact,
   Assistant,
+  Attachment,
+  CompanyStorage,
+  SystemStorage,
+  UploadLink,
   BillingSummary,
   Budget,
   BudgetBurn,
@@ -966,12 +970,41 @@ export function anIssue(overrides: Partial<Issue> = {}): Issue {
     agentEligible: false,
     // Null unless the issue is sitting in the project's `blocking` status (021 D-c).
     blockedFromStatus: null,
+    attachments: [],
     ...overrides,
   }
 }
 
 export function anIssueComment(overrides: Partial<IssueComment> = {}): IssueComment {
-  return { id: 'c1', body: 'A comment', author: aUserRef(), createdAt: AT, ...overrides }
+  return { id: 'c1', body: 'A comment', author: aUserRef(), createdAt: AT, attachments: [], ...overrides }
+}
+
+/** A file an issue holds. A draft is this with `url: ''`, a comment's file with its `commentId`. */
+export function anAttachment(overrides: Partial<Attachment> = {}): Attachment {
+  return {
+    id: 'at1',
+    filename: 'screenshot.png',
+    contentType: 'image/png',
+    sizeBytes: 1024,
+    url: '/api/v1/issues/PRJ-1/attachments/at1/content',
+    uploadedAt: AT,
+    uploadedBy: null,
+    commentId: null,
+    ...overrides,
+  }
+}
+
+export function anUploadLink(overrides: Partial<UploadLink> = {}): UploadLink {
+  return { url: 'https://tcms.acme.test/api/v1/upload-links/secret', expiresAt: AT, ...overrides }
+}
+
+export function aCompanyStorage(overrides: Partial<CompanyStorage> = {}): CompanyStorage {
+  return { totalBytes: 0, projects: [], ...overrides }
+}
+
+/** An empty disk with no files on it: enough room, so no warning. */
+export function aSystemStorage(overrides: Partial<SystemStorage> = {}): SystemStorage {
+  return { diskTotalBytes: 1_000_000, diskFreeBytes: 1_000_000, lowSpace: false, companies: [], ...overrides }
 }
 
 /** A spec link as `tracker` projects it — `stale` false, which is the state a fresh link is in. */

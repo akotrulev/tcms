@@ -10571,6 +10571,11 @@ export interface paths {
          *
          *     The key is allocated server-side from the project's own counter — `ACME-1`, `ACME-2` —
          *     and is never a field on the request.
+         *
+         *     **A file named in `description` is claimed by this save** (plan 035). Every
+         *     `attachment:<uuid>` in the text that is a draft the caller uploaded into this project becomes
+         *     a file of the new issue and comes back in `attachments`. Any other id — somebody else's draft,
+         *     a file already attached, an unknown one — is left as text and claimed by nobody: no error.
          */
         post: operations["createIssue"];
         delete?: never;
@@ -10594,13 +10599,20 @@ export interface paths {
             };
             cookie?: never;
         };
-        /** One issue, with its children, watchers and legal moves */
+        /**
+         * One issue, with its children, watchers and legal moves
+         * @description `project:read`. `attachments` lists the issue's files and the files of its comments, oldest
+         *     upload first; `commentId` says which comment holds one.
+         */
         get: operations["getIssue"];
         put?: never;
         post?: never;
         /**
          * Delete an issue
          * @description `project:contribute` — Member and above; a CI credential cannot delete an issue (§A3).
+         *
+         *     **The files go for good** (plan 035): every file of the issue and of its comments is deleted,
+         *     rows first and bytes second, although the issue row itself is only soft-deleted.
          *
          *     Soft delete: `issue` inherits ~~`work_item`~~'s `deleted_at`. That is the mitigation
          *     scope §3 names for the price of the module rule — a downstream `time_entry` holds an id
@@ -10619,6 +10631,11 @@ export interface paths {
          *     workflow's legal-move set is checked on.
          *
          *     **An Epic refuses `parentKey`.** Epics are top level; there is no level above one.
+         *
+         *     **A file named in a `description` sent here is claimed by this save** (plan 035): every
+         *     `attachment:<uuid>` that is a draft the caller uploaded into this project becomes a file of
+         *     the issue. Any other id is left as text, with no error. Cutting a reference out of the text
+         *     removes nothing — the file stays on the issue until `DELETE /issues/{key}/attachments/{attachmentId}`.
          */
         patch: operations["updateIssue"];
         trace?: never;
@@ -10687,7 +10704,10 @@ export interface paths {
             };
             cookie?: never;
         };
-        /** An issue's comments */
+        /**
+         * An issue's comments
+         * @description `project:read`. Each comment carries its own files in `attachments`.
+         */
         get: operations["listIssueComments"];
         put?: never;
         /**
@@ -10698,8 +10718,285 @@ export interface paths {
          *
          *     Commenting adds the author as a watcher. Story H8: watchers are notified of status and
          *     assignee changes, so a person who has said something is following it by default.
+         *
+         *     **A file named in `body` is claimed by this post** (plan 035): every `attachment:<uuid>` that
+         *     is a draft the caller uploaded into the issue's project becomes a file of the comment and
+         *     comes back in `attachments`. Any other id is left as text, with no error.
          */
         post: operations["createIssueComment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/projects/{projectId}/uploads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Upload a draft file
+         * @description Requires `issue:write` on the project.
+         *
+         *     Stores the file as a **draft** the caller owns in this project. It belongs to no issue until a
+         *     save claims it: `POST /issues`, `PATCH /issues/{key}`, `POST /issues/{key}/comments` and
+         *     `PATCH /issues/{key}/comments/{commentId}` claim the drafts their text names, and
+         *     `POST /issues/{key}/attachments` claims by id. A draft nothing has claimed after 24 hours is
+         *     deleted.
+         *
+         *     The response's `url` is empty: nothing serves a draft. Put `id` into the text as
+         *     `![name](attachment:<id>)`, or pass it in `draftIds`.
+         *
+         *     A file may be 100 MB and the request 105 MB.
+         */
+        post: operations["uploadDraft"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/issues/{key}/attachments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Attach drafts to an issue
+         * @description Requires `issue:write`.
+         *
+         *     Claims drafts by id, for a file that is not named in any text. **All or nothing:** every id
+         *     must be a draft the caller uploaded into this issue's project, and one that is not answers
+         *     `409` with nothing attached. So a repeat of a call that succeeded is a `409` too — read the
+         *     issue to see what it holds before sending again.
+         */
+        post: operations["attachIssueDrafts"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/issues/{key}/attachments/{attachmentId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+                /**
+                 * @description An `attachment` row's id. Scoped by its owner as well as by its id everywhere it is
+                 *     used — the two-segment gate — so a caller cannot reach another owner's file by
+                 *     guessing this one.
+                 */
+                attachmentId: components["parameters"]["AttachmentId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove a file from an issue or its comments
+         * @description Requires `project:contribute` for a file the caller uploaded. Anybody else's file takes
+         *     `project:settings`, which also removes the caller's own.
+         *
+         *     A hard delete, row first and bytes second, with an audit row naming the file. A text that
+         *     still names it shows the file as removed.
+         *
+         *     `404` when `attachmentId` is not a file of this issue or of one of its comments.
+         */
+        delete: operations["deleteIssueFile"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/issues/{key}/attachments/{attachmentId}/content": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+                /**
+                 * @description An `attachment` row's id. Scoped by its owner as well as by its id everywhere it is
+                 *     used — the two-segment gate — so a caller cannot reach another owner's file by
+                 *     guessing this one.
+                 */
+                attachmentId: components["parameters"]["AttachmentId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Download or stream a file of an issue
+         * @description `project:read`. What the `url` of an issue's or a comment's `Attachment` points at.
+         *
+         *     Served with the stored content type. `Content-Disposition` is `attachment` when the declared
+         *     type is `text/html`, `image/svg+xml`, `application/xml`, `text/xml` or
+         *     `application/xhtml+xml`, or the filename ends in `.html`, `.htm`, `.svg`, `.xml` or `.xhtml`;
+         *     otherwise `inline`. Every response carries `X-Content-Type-Options: nosniff` and
+         *     `Content-Security-Policy: sandbox`.
+         *
+         *     A `Range` header is honoured, so a video can seek.
+         *
+         *     `404` when `attachmentId` is not a file of this issue or of one of its comments, and when the
+         *     row exists and its bytes do not.
+         */
+        get: operations["downloadIssueFile"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/issues/{key}/comments/{commentId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+                commentId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete a comment and its files
+         * @description Requires `project:contribute` for a comment the caller wrote. Anybody else's takes
+         *     `project:settings`, which also deletes the caller's own.
+         *
+         *     The comment goes entirely, with its files, and cannot be brought back. The audit trail
+         *     records it.
+         */
+        delete: operations["deleteIssueComment"];
+        options?: never;
+        head?: never;
+        /**
+         * Edit a comment
+         * @description Requires `issue:write`, and only the comment's author may edit it — nobody else, whatever
+         *     they hold.
+         *
+         *     Sets `editedAt`; no earlier version is kept and nobody is notified. Drafts named in the new
+         *     `body` are claimed, as on the post. A file whose reference was cut stays on the comment.
+         */
+        patch: operations["updateIssueComment"];
+        trace?: never;
+    };
+    "/issues/{key}/upload-links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Issue a one-time upload link
+         * @description Requires `issue:write`.
+         *
+         *     For a client that cannot send a file through its own connection, such as an assistant on the
+         *     hosted MCP server. The link takes **one** file, for **15 minutes**, with no other credential:
+         *     treat it as a secret. It is tied to the caller and to this issue, and only its hash is stored,
+         *     so it cannot be read again.
+         *
+         *     Send the file with `PUT` to `url`, then claim the returned draft with
+         *     `POST /issues/{key}/attachments` or by naming it in a text.
+         */
+        post: operations["createUploadLink"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/upload-links/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The secret part of an upload link, 43 base64url characters. */
+                token: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Send the file of an upload link
+         * @description **The link is the credential**: no session and no token. The request body is the file itself,
+         *     not multipart, and `Content-Type` is the file's type.
+         *
+         *     Stores a draft owned by whoever issued the link, who must still hold `issue:write` on the
+         *     project, and spends the link. The draft is attached to nothing yet: claim it with
+         *     `POST /issues/{key}/attachments`. A refusal does not spend the link.
+         *
+         *     A file may be 100 MB.
+         */
+        put: operations["redeemUploadLink"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/storage-usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Disk used by this company's files
+         * @description Requires `company:settings`.
+         *
+         *     The company's total and each project's, the largest first.
+         */
+        get: operations["getStorageUsage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/storage-usage/instance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The instance's disk and each company's share
+         * @description Requires `system:settings`.
+         *
+         *     The disk the files are on, a warning flag below 10% free, and each company's total, the
+         *     largest first. Uploads are refused below 5% free.
+         */
+        get: operations["getInstanceStorageUsage"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -15174,7 +15471,8 @@ export interface components {
         /**
          * @description One file attached to something that is **authored content** — a test case's
          *     definition (`attachment.owner_type = 'CASE'`), a documentation page (`DOC_PAGE`), or
-         *     an artifact's bytes (`ARTIFACT`).
+         *     an artifact's bytes (`ARTIFACT`) — and, since plan 035, to an issue (`ISSUE`), a comment
+         *     (`ISSUE_COMMENT`), or nothing yet (`DRAFT`, an upload no save has claimed).
          *
          *     **One schema for all three, and that is a decision.** The shapes are identical field
          *     for field *and* meaning for meaning — only the value of `url` differs, and the server
@@ -15222,7 +15520,11 @@ export interface components {
              *     a 404 that reads as a missing file rather than as a missing endpoint.
              *
              *     Served `inline` with the stored content type, so a reference screenshot renders
-             *     beside the steps instead of landing in the downloads folder.
+             *     beside the steps instead of landing in the downloads folder. An issue's or a comment's
+             *     file follows `downloadIssueFile`'s rule, which makes HTML, SVG and XML download.
+             *
+             *     **Empty on a draft**, which nothing serves: the issue or comment that claims it carries
+             *     the URL.
              */
             url: string;
             /** Format: date-time */
@@ -15233,7 +15535,13 @@ export interface components {
              *     javadoc asserting it did not. Null only when `attachment.created_by` is null, which
              *     `V1` permits and a future system actor would use.
              */
-            uploadedBy?: components["schemas"]["UserRef"] | null;
+            uploadedBy: components["schemas"]["UserRef"] | null;
+            /**
+             * Format: uuid
+             * @description The comment that holds the file. Null for every file no comment holds, so on an issue's
+             *     list it tells the issue's own files from its comments'.
+             */
+            commentId: string | null;
         };
         /**
          * @description A case's flake evidence (derived, plan §6l) and its quarantine decision (authored,
@@ -18707,7 +19015,16 @@ export interface components {
              */
             seq: number;
             title: string;
+            /**
+             * @description Markdown; raw HTML is shown as text. A file of this issue is placed with
+             *     `![name](attachment:<id>)`.
+             */
             description?: string | null;
+            /**
+             * @description The files of the issue and of its comments, oldest upload first. Empty when there are
+             *     none.
+             */
+            attachments: components["schemas"]["Attachment"][];
             /**
              * @description Story H1/H4. Ordered, and each carries its own done flag — the story page renders
              *     "3 of 4" from this and nothing else.
@@ -18910,7 +19227,13 @@ export interface components {
         IssueComment: {
             /** Format: uuid */
             id: string;
+            /**
+             * @description Markdown; raw HTML is shown as text. A file of this comment is placed with
+             *     `![name](attachment:<id>)`.
+             */
             body: string;
+            /** @description This comment's files, oldest upload first. Empty when there are none. */
+            attachments: components["schemas"]["Attachment"][];
             /**
              * @description Null when nobody here is named for the comment, which is two states rather than one
              *     and both are real. `issue_comment.created_by` has no foreign key and no cascade, so an
@@ -18939,6 +19262,54 @@ export interface components {
         };
         IssueCommentInput: {
             body: string;
+        };
+        /** @description The whole new text of the comment, under `IssueCommentInput`'s rule. */
+        CommentEditInput: {
+            body: string;
+        };
+        AttachDraftsInput: {
+            /** @description Ids returned by `uploadDraft` or `redeemUploadLink`. */
+            draftIds: string[];
+        };
+        UploadLink: {
+            /** @description Absolute, on the instance's public address. `PUT` the file to it. It holds the secret. */
+            url: string;
+            /** Format: date-time */
+            expiresAt: string;
+        };
+        CompanyStorage: {
+            /**
+             * Format: int64
+             * @description The bytes of every file of this company.
+             */
+            totalBytes: number;
+            /** @description The largest first. */
+            projects: {
+                /** Format: uuid */
+                projectId: string;
+                name: string;
+                /** Format: int64 */
+                bytes: number;
+            }[];
+        };
+        SystemStorage: {
+            /** Format: int64 */
+            diskTotalBytes: number;
+            /**
+             * Format: int64
+             * @description Used space is the total less this.
+             */
+            diskFreeBytes: number;
+            /** @description Less than 10% of the disk is free. */
+            lowSpace: boolean;
+            /** @description The largest first. */
+            companies: {
+                /** Format: uuid */
+                companyId: string;
+                name: string;
+                /** Format: int64 */
+                bytes: number;
+            }[];
         };
         /**
          * @description `tracker`'s projection of a `doc_link` row, mirroring `case_doc_link` field for field.
@@ -21591,6 +21962,31 @@ export interface components {
                 "application/problem+json": components["schemas"]["Problem"];
             };
         };
+        /**
+         * @description The file is over 100 MB, or the request over 105 MB. Refused before the file is stored.
+         *     Send a smaller file.
+         */
+        UploadTooLarge: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["Problem"];
+            };
+        };
+        /**
+         * @description `type` is `disk-nearly-full`: storing the file would leave the server's disk below its
+         *     free-space floor (5% by default). Nothing was stored. A retry does not help until somebody
+         *     has freed space: tell the administrator.
+         */
+        DiskNearlyFull: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["Problem"];
+            };
+        };
         /** @description Concurrent modification — reload and retry */
         Conflict: {
             headers: {
@@ -22635,6 +23031,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
+            507: components["responses"]["DiskNearlyFull"];
         };
     };
     deleteCaseFile: {
@@ -23152,6 +23549,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
+            507: components["responses"]["DiskNearlyFull"];
         };
     };
     deleteEvidence: {
@@ -23455,6 +23853,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
+            507: components["responses"]["DiskNearlyFull"];
         };
     };
     deleteDocPageFile: {
@@ -23603,6 +24002,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
+            507: components["responses"]["DiskNearlyFull"];
         };
     };
     downloadArtifactFile: {
@@ -25484,6 +25884,345 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+        };
+    };
+    uploadDraft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /**
+                     * Format: binary
+                     * @description The bytes. Filename and content type travel in the part's own headers, and
+                     *     the filename is stored in a column — it never becomes part of a storage key.
+                     */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Stored as a draft */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Attachment"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            413: components["responses"]["UploadTooLarge"];
+            507: components["responses"]["DiskNearlyFull"];
+        };
+    };
+    attachIssueDrafts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AttachDraftsInput"];
+            };
+        };
+        responses: {
+            /** @description The issue, its `attachments` including the claimed files */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Issue"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /**
+             * @description `type` is `not-your-draft`: an id is not a draft the caller owns in this issue's project —
+             *     somebody else's, another project's, already attached, swept or unknown. Upload the file
+             *     again with `POST /projects/{projectId}/uploads` and send the new id.
+             */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    deleteIssueFile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+                /**
+                 * @description An `attachment` row's id. Scoped by its owner as well as by its id everywhere it is
+                 *     used — the two-segment gate — so a caller cannot reach another owner's file by
+                 *     guessing this one.
+                 */
+                attachmentId: components["parameters"]["AttachmentId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Removed */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    downloadIssueFile: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description One byte range, such as `bytes=0-1023`. */
+                Range?: string;
+            };
+            path: {
+                key: string;
+                /**
+                 * @description An `attachment` row's id. Scoped by its owner as well as by its id everywhere it is
+                 *     used — the two-segment gate — so a caller cannot reach another owner's file by
+                 *     guessing this one.
+                 */
+                attachmentId: components["parameters"]["AttachmentId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The whole file */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": string;
+                };
+            };
+            /** @description The range asked for */
+            206: {
+                headers: {
+                    /** @description Such as `bytes 0-1023/4096`. */
+                    "Content-Range"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": string;
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            /** @description The range starts past the end of the file. No body. */
+            416: {
+                headers: {
+                    /** @description The size of the file, as `bytes *\/4096`. */
+                    "Content-Range"?: string;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    deleteIssueComment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+                commentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    updateIssueComment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+                commentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CommentEditInput"];
+            };
+        };
+        responses: {
+            /** @description The edited comment */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IssueComment"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    createUploadLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The link */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UploadLink"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    redeemUploadLink: {
+        parameters: {
+            query?: never;
+            header: {
+                /**
+                 * @description The file's name, percent-encoded UTF-8 (RFC 3986), which the server decodes: a header
+                 *     carries ASCII only. A plain ASCII name with no `%` is sent as it is. Reduced to its last
+                 *     path segment, as on every upload.
+                 */
+                "X-Filename": string;
+            };
+            path: {
+                /** @description The secret part of an upload link, 43 base64url characters. */
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "*/*": string;
+            };
+        };
+        responses: {
+            /** @description Stored as a draft. `url` is empty until the draft is claimed. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Attachment"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /**
+             * @description `type` is `link-expired`: the link is older than 15 minutes or has already taken its file.
+             *     Issue another with `POST /issues/{key}/upload-links`.
+             */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            413: components["responses"]["UploadTooLarge"];
+            507: components["responses"]["DiskNearlyFull"];
+        };
+    };
+    getStorageUsage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Usage */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompanyStorage"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    getInstanceStorageUsage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Usage */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SystemStorage"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
         };
     };
     putIssueWatch: {

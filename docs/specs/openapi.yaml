@@ -2657,6 +2657,7 @@ paths:
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
+        '507': { $ref: '#/components/responses/DiskNearlyFull' }
 
   /projects/{projectId}/cases/{caseId}/attachments/{attachmentId}:
     parameters:
@@ -4798,6 +4799,7 @@ paths:
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
+        '507': { $ref: '#/components/responses/DiskNearlyFull' }
 
   /projects/{projectId}/runs/{runId}/executions/{executionId}/evidence/{evidenceId}:
     parameters:
@@ -5684,6 +5686,7 @@ paths:
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
+        '507': { $ref: '#/components/responses/DiskNearlyFull' }
 
   /projects/{projectId}/doc-pages/{pageId}/attachments/{attachmentId}:
     parameters:
@@ -5968,6 +5971,7 @@ paths:
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
+        '507': { $ref: '#/components/responses/DiskNearlyFull' }
 
   /projects/{projectId}/artifacts/{artifactId}/content:
     parameters:
@@ -8771,6 +8775,11 @@ paths:
 
         The key is allocated server-side from the project's own counter — `ACME-1`, `ACME-2` —
         and is never a field on the request.
+
+        **A file named in `description` is claimed by this save** (plan 035). Every
+        `attachment:<uuid>` in the text that is a draft the caller uploaded into this project becomes
+        a file of the new issue and comes back in `attachments`. Any other id — somebody else's draft,
+        a file already attached, an unknown one — is left as text and claimed by nobody: no error.
       parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
       requestBody:
         required: true
@@ -8817,6 +8826,9 @@ paths:
       tags: [tracker]
       summary: One issue, with its children, watchers and legal moves
       operationId: getIssue
+      description: |
+        `project:read`. `attachments` lists the issue's files and the files of its comments, oldest
+        upload first; `commentId` says which comment holds one.
       responses:
         '200':
           description: The issue
@@ -8834,6 +8846,11 @@ paths:
         workflow's legal-move set is checked on.
 
         **An Epic refuses `parentKey`.** Epics are top level; there is no level above one.
+
+        **A file named in a `description` sent here is claimed by this save** (plan 035): every
+        `attachment:<uuid>` that is a draft the caller uploaded into this project becomes a file of
+        the issue. Any other id is left as text, with no error. Cutting a reference out of the text
+        removes nothing — the file stays on the issue until `DELETE /issues/{key}/attachments/{attachmentId}`.
       requestBody:
         required: true
         content:
@@ -8855,6 +8872,9 @@ paths:
       operationId: deleteIssue
       description: |
         `project:contribute` — Member and above; a CI credential cannot delete an issue (§A3).
+
+        **The files go for good** (plan 035): every file of the issue and of its comments is deleted,
+        rows first and bytes second, although the issue row itself is only soft-deleted.
 
         Soft delete: `issue` inherits ~~`work_item`~~'s `deleted_at`. That is the mitigation
         scope §3 names for the price of the module rule — a downstream `time_entry` holds an id
@@ -8946,6 +8966,8 @@ paths:
       tags: [tracker]
       summary: An issue's comments
       operationId: listIssueComments
+      description: |
+        `project:read`. Each comment carries its own files in `attachments`.
       responses:
         '200':
           description: Comments, oldest first.
@@ -8967,6 +8989,10 @@ paths:
 
         Commenting adds the author as a watcher. Story H8: watchers are notified of status and
         assignee changes, so a person who has said something is following it by default.
+
+        **A file named in `body` is claimed by this post** (plan 035): every `attachment:<uuid>` that
+        is a draft the caller uploaded into the issue's project becomes a file of the comment and
+        comes back in `attachments`. Any other id is left as text, with no error.
       requestBody:
         required: true
         content:
@@ -8982,6 +9008,327 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+
+  # ------------------------------------------------ files and comments (035) ----
+  # A file pasted into a text that is not saved yet is a DRAFT: stored at once, owned by the
+  # uploader and by no issue, claimed by the save whose text names it, and deleted after 24 hours
+  # if none does. The reference form in Markdown is `![name](attachment:<id>)`.
+
+  /projects/{projectId}/uploads:
+    parameters:
+      - { $ref: '#/components/parameters/ProjectId' }
+    post:
+      tags: [tracker]
+      summary: Upload a draft file
+      operationId: uploadDraft
+      description: |
+        Requires `issue:write` on the project.
+
+        Stores the file as a **draft** the caller owns in this project. It belongs to no issue until a
+        save claims it: `POST /issues`, `PATCH /issues/{key}`, `POST /issues/{key}/comments` and
+        `PATCH /issues/{key}/comments/{commentId}` claim the drafts their text names, and
+        `POST /issues/{key}/attachments` claims by id. A draft nothing has claimed after 24 hours is
+        deleted.
+
+        The response's `url` is empty: nothing serves a draft. Put `id` into the text as
+        `![name](attachment:<id>)`, or pass it in `draftIds`.
+
+        A file may be 100 MB and the request 105 MB.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  format: binary
+                  description: |
+                    The bytes. Filename and content type travel in the part's own headers, and
+                    the filename is stored in a column — it never becomes part of a storage key.
+      responses:
+        '201':
+          description: Stored as a draft
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Attachment' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '413': { $ref: '#/components/responses/UploadTooLarge' }
+        '507': { $ref: '#/components/responses/DiskNearlyFull' }
+
+  /issues/{key}/attachments:
+    parameters:
+      - { name: key, in: path, required: true, schema: { type: string } }
+    post:
+      tags: [tracker]
+      summary: Attach drafts to an issue
+      operationId: attachIssueDrafts
+      description: |
+        Requires `issue:write`.
+
+        Claims drafts by id, for a file that is not named in any text. **All or nothing:** every id
+        must be a draft the caller uploaded into this issue's project, and one that is not answers
+        `409` with nothing attached. So a repeat of a call that succeeded is a `409` too — read the
+        issue to see what it holds before sending again.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AttachDraftsInput' }
+      responses:
+        '200':
+          description: The issue, its `attachments` including the claimed files
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Issue' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: |
+            `type` is `not-your-draft`: an id is not a draft the caller owns in this issue's project —
+            somebody else's, another project's, already attached, swept or unknown. Upload the file
+            again with `POST /projects/{projectId}/uploads` and send the new id.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+
+  /issues/{key}/attachments/{attachmentId}:
+    parameters:
+      - { name: key, in: path, required: true, schema: { type: string } }
+      - { $ref: '#/components/parameters/AttachmentId' }
+    delete:
+      tags: [tracker]
+      summary: Remove a file from an issue or its comments
+      operationId: deleteIssueFile
+      description: |
+        Requires `project:contribute` for a file the caller uploaded. Anybody else's file takes
+        `project:settings`, which also removes the caller's own.
+
+        A hard delete, row first and bytes second, with an audit row naming the file. A text that
+        still names it shows the file as removed.
+
+        `404` when `attachmentId` is not a file of this issue or of one of its comments.
+      responses:
+        '204': { description: Removed }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /issues/{key}/attachments/{attachmentId}/content:
+    parameters:
+      - { name: key, in: path, required: true, schema: { type: string } }
+      - { $ref: '#/components/parameters/AttachmentId' }
+    get:
+      tags: [tracker]
+      summary: Download or stream a file of an issue
+      operationId: downloadIssueFile
+      description: |
+        `project:read`. What the `url` of an issue's or a comment's `Attachment` points at.
+
+        Served with the stored content type. `Content-Disposition` is `attachment` when the declared
+        type is `text/html`, `image/svg+xml`, `application/xml`, `text/xml` or
+        `application/xhtml+xml`, or the filename ends in `.html`, `.htm`, `.svg`, `.xml` or `.xhtml`;
+        otherwise `inline`. Every response carries `X-Content-Type-Options: nosniff` and
+        `Content-Security-Policy: sandbox`.
+
+        A `Range` header is honoured, so a video can seek.
+
+        `404` when `attachmentId` is not a file of this issue or of one of its comments, and when the
+        row exists and its bytes do not.
+      parameters:
+        - name: Range
+          in: header
+          description: One byte range, such as `bytes=0-1023`.
+          schema: { type: string }
+      responses:
+        '200':
+          description: The whole file
+          content:
+            application/octet-stream:
+              schema: { type: string, format: binary }
+        '206':
+          description: The range asked for
+          headers:
+            Content-Range: { schema: { type: string }, description: 'Such as `bytes 0-1023/4096`.' }
+          content:
+            application/octet-stream:
+              schema: { type: string, format: binary }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '416':
+          description: The range starts past the end of the file. No body.
+          headers:
+            Content-Range: { schema: { type: string }, description: 'The size of the file, as `bytes */4096`.' }
+
+  /issues/{key}/comments/{commentId}:
+    parameters:
+      - { name: key, in: path, required: true, schema: { type: string } }
+      - { name: commentId, in: path, required: true, schema: { type: string, format: uuid } }
+    patch:
+      tags: [tracker]
+      summary: Edit a comment
+      operationId: updateIssueComment
+      description: |
+        Requires `issue:write`, and only the comment's author may edit it — nobody else, whatever
+        they hold.
+
+        Sets `editedAt`; no earlier version is kept and nobody is notified. Drafts named in the new
+        `body` are claimed, as on the post. A file whose reference was cut stays on the comment.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CommentEditInput' }
+      responses:
+        '200':
+          description: The edited comment
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/IssueComment' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      tags: [tracker]
+      summary: Delete a comment and its files
+      operationId: deleteIssueComment
+      description: |
+        Requires `project:contribute` for a comment the caller wrote. Anybody else's takes
+        `project:settings`, which also deletes the caller's own.
+
+        The comment goes entirely, with its files, and cannot be brought back. The audit trail
+        records it.
+      responses:
+        '204': { description: Deleted }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /issues/{key}/upload-links:
+    parameters:
+      - { name: key, in: path, required: true, schema: { type: string } }
+    post:
+      tags: [tracker]
+      summary: Issue a one-time upload link
+      operationId: createUploadLink
+      description: |
+        Requires `issue:write`.
+
+        For a client that cannot send a file through its own connection, such as an assistant on the
+        hosted MCP server. The link takes **one** file, for **15 minutes**, with no other credential:
+        treat it as a secret. It is tied to the caller and to this issue, and only its hash is stored,
+        so it cannot be read again.
+
+        Send the file with `PUT` to `url`, then claim the returned draft with
+        `POST /issues/{key}/attachments` or by naming it in a text.
+      responses:
+        '201':
+          description: The link
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/UploadLink' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /upload-links/{token}:
+    parameters:
+      - name: token
+        in: path
+        required: true
+        description: The secret part of an upload link, 43 base64url characters.
+        schema: { type: string }
+    put:
+      tags: [tracker]
+      summary: Send the file of an upload link
+      operationId: redeemUploadLink
+      security: []
+      description: |
+        **The link is the credential**: no session and no token. The request body is the file itself,
+        not multipart, and `Content-Type` is the file's type.
+
+        Stores a draft owned by whoever issued the link, who must still hold `issue:write` on the
+        project, and spends the link. The draft is attached to nothing yet: claim it with
+        `POST /issues/{key}/attachments`. A refusal does not spend the link.
+
+        A file may be 100 MB.
+      parameters:
+        - name: X-Filename
+          in: header
+          required: true
+          description: |
+            The file's name, percent-encoded UTF-8 (RFC 3986), which the server decodes: a header
+            carries ASCII only. A plain ASCII name with no `%` is sent as it is. Reduced to its last
+            path segment, as on every upload.
+          schema: { type: string, minLength: 1 }
+      requestBody:
+        required: true
+        content:
+          '*/*':
+            schema: { type: string, format: binary }
+      responses:
+        '201':
+          description: Stored as a draft. `url` is empty until the draft is claimed.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Attachment' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '410':
+          description: |
+            `type` is `link-expired`: the link is older than 15 minutes or has already taken its file.
+            Issue another with `POST /issues/{key}/upload-links`.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '413': { $ref: '#/components/responses/UploadTooLarge' }
+        '507': { $ref: '#/components/responses/DiskNearlyFull' }
+
+  /storage-usage:
+    get:
+      tags: [admin]
+      summary: Disk used by this company's files
+      operationId: getStorageUsage
+      description: |
+        Requires `company:settings`.
+
+        The company's total and each project's, the largest first.
+      responses:
+        '200':
+          description: Usage
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CompanyStorage' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /storage-usage/instance:
+    get:
+      tags: [admin]
+      summary: The instance's disk and each company's share
+      operationId: getInstanceStorageUsage
+      description: |
+        Requires `system:settings`.
+
+        The disk the files are on, a warning flag below 10% free, and each company's total, the
+        largest first. Uploads are refused below 5% free.
+      responses:
+        '200':
+          description: Usage
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SystemStorage' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
 
   /issues/{key}/watchers:
     parameters:
@@ -12093,6 +12440,21 @@ components:
       content:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problem' }
+    UploadTooLarge:
+      description: |
+        The file is over 100 MB, or the request over 105 MB. Refused before the file is stored.
+        Send a smaller file.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    DiskNearlyFull:
+      description: |
+        `type` is `disk-nearly-full`: storing the file would leave the server's disk below its
+        free-space floor (5% by default). Nothing was stored. A retry does not help until somebody
+        has freed space: tell the administrator.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
     Conflict:
       description: Concurrent modification — reload and retry
       content:
@@ -15164,7 +15526,8 @@ components:
       description: |
         One file attached to something that is **authored content** — a test case's
         definition (`attachment.owner_type = 'CASE'`), a documentation page (`DOC_PAGE`), or
-        an artifact's bytes (`ARTIFACT`).
+        an artifact's bytes (`ARTIFACT`) — and, since plan 035, to an issue (`ISSUE`), a comment
+        (`ISSUE_COMMENT`), or nothing yet (`DRAFT`, an upload no save has claimed).
 
         **One schema for all three, and that is a decision.** The shapes are identical field
         for field *and* meaning for meaning — only the value of `url` differs, and the server
@@ -15180,7 +15543,7 @@ components:
         difference is what decides the delete gate everywhere: an authorship arm on evidence,
         none here. A caption on this schema would be a second free-text name for a file that
         already has one, which two people will fill in differently.
-      required: [id, filename, contentType, sizeBytes, url, uploadedAt]
+      required: [id, filename, contentType, sizeBytes, url, uploadedAt, uploadedBy, commentId]
       properties:
         id: { type: string, format: uuid }
         filename:
@@ -15213,7 +15576,11 @@ components:
             a 404 that reads as a missing file rather than as a missing endpoint.
 
             Served `inline` with the stored content type, so a reference screenshot renders
-            beside the steps instead of landing in the downloads folder.
+            beside the steps instead of landing in the downloads folder. An issue's or a comment's
+            file follows `downloadIssueFile`'s rule, which makes HTML, SVG and XML download.
+
+            **Empty on a draft**, which nothing serves: the issue or comment that claims it carries
+            the URL.
         uploadedAt: { type: string, format: date-time }
         uploadedBy:
           allOf: [{ $ref: '#/components/schemas/UserRef' }]
@@ -15223,6 +15590,13 @@ components:
             finding that `quarantinedBy` was the only field on this API breaking it, under a
             javadoc asserting it did not. Null only when `attachment.created_by` is null, which
             `V1` permits and a future system actor would use.
+        commentId:
+          type: string
+          format: uuid
+          nullable: true
+          description: |
+            The comment that holds the file. Null for every file no comment holds, so on an issue's
+            list it tells the issue's own files from its comments'.
 
     CaseFlake:
       type: object
@@ -19573,7 +19947,7 @@ components:
       type: object
       required:
         [key, title, type, status, projectId, projectKey, watchers, children,
-         allowedTransitions, createdAt, seq, agentEligible, blockedFromStatus]
+         allowedTransitions, createdAt, seq, agentEligible, blockedFromStatus, attachments]
       properties:
         key: { type: string, example: ACME-118 }
         seq:
@@ -19583,7 +19957,18 @@ components:
             The number behind the key, and **the only column that may order issue keys**.
             Sorting on the key string puts `ACME-100` before `ACME-2`.
         title: { type: string }
-        description: { type: string, nullable: true }
+        description:
+          type: string
+          nullable: true
+          description: |
+            Markdown; raw HTML is shown as text. A file of this issue is placed with
+            `![name](attachment:<id>)`.
+        attachments:
+          type: array
+          description: |
+            The files of the issue and of its comments, oldest upload first. Empty when there are
+            none.
+          items: { $ref: '#/components/schemas/Attachment' }
         acceptanceCriteria:
           type: array
           description: |
@@ -19783,10 +20168,18 @@ components:
 
     IssueComment:
       type: object
-      required: [id, body, author, createdAt]
+      required: [id, body, author, createdAt, attachments]
       properties:
         id: { type: string, format: uuid }
-        body: { type: string }
+        body:
+          type: string
+          description: |
+            Markdown; raw HTML is shown as text. A file of this comment is placed with
+            `![name](attachment:<id>)`.
+        attachments:
+          type: array
+          description: This comment's files, oldest upload first. Empty when there are none.
+          items: { $ref: '#/components/schemas/Attachment' }
         author:
           allOf: [{ $ref: '#/components/schemas/UserRef' }]
           nullable: true
@@ -19818,6 +20211,76 @@ components:
       required: [body]
       properties:
         body: { type: string, minLength: 1 }
+
+    CommentEditInput:
+      type: object
+      required: [body]
+      description: The whole new text of the comment, under `IssueCommentInput`'s rule.
+      properties:
+        body: { type: string, minLength: 1 }
+
+    AttachDraftsInput:
+      type: object
+      required: [draftIds]
+      properties:
+        draftIds:
+          type: array
+          description: Ids returned by `uploadDraft` or `redeemUploadLink`.
+          minItems: 1
+          maxItems: 20
+          items: { type: string, format: uuid }
+
+    UploadLink:
+      type: object
+      required: [url, expiresAt]
+      properties:
+        url:
+          type: string
+          description: |
+            Absolute, on the instance's public address. `PUT` the file to it. It holds the secret.
+        expiresAt: { type: string, format: date-time }
+
+    CompanyStorage:
+      type: object
+      required: [totalBytes, projects]
+      properties:
+        totalBytes:
+          type: integer
+          format: int64
+          description: The bytes of every file of this company.
+        projects:
+          type: array
+          description: The largest first.
+          items:
+            type: object
+            required: [projectId, name, bytes]
+            properties:
+              projectId: { type: string, format: uuid }
+              name: { type: string }
+              bytes: { type: integer, format: int64 }
+
+    SystemStorage:
+      type: object
+      required: [diskTotalBytes, diskFreeBytes, lowSpace, companies]
+      properties:
+        diskTotalBytes: { type: integer, format: int64 }
+        diskFreeBytes:
+          type: integer
+          format: int64
+          description: Used space is the total less this.
+        lowSpace:
+          type: boolean
+          description: Less than 10% of the disk is free.
+        companies:
+          type: array
+          description: The largest first.
+          items:
+            type: object
+            required: [companyId, name, bytes]
+            properties:
+              companyId: { type: string, format: uuid }
+              name: { type: string }
+              bytes: { type: integer, format: int64 }
 
     IssueDocLink:
       type: object

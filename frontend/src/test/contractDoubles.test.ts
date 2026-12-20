@@ -271,6 +271,7 @@ describe('the payload the caller sends', () => {
       url: '/api/v1/attachments/a1',
       uploadedAt: '2026-01-01T00:00:00Z',
       uploadedBy: null,
+      commentId: null,
     }
     vi.spyOn(api, 'upload').mockResolvedValue(attachment)
 
