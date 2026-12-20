@@ -7,20 +7,16 @@ an issue in when its work is in. The release list is grouped by stack; Planned a
 Open, Cut and Closed; the roadmap, calendar, burn-up and readiness are re-based; the CLI and MCP do the
 same. Spec: `docs/specs/2026-12-20-stacks-and-open-releases-design.md` (system plan 024, F3).
 
-**Status:** C1 (the contract), B1 (V19/V20, the scaffolded entities, the regenerated C# models, stubs, release
-create/delete/publish removed), TD1 (the test plan, `TP-001`–`TP-105`, 18 open questions, six for the owner: see Open
-questions), TD2 (the test cases), Q1 (ten acceptance classes in `Acceptance/Stacks/`), B2 (the seven stack operations, the
-changed `listReleases`/`getRelease`/`updateRelease`, `NextVersion`, the repository `stackId`, imports into the archived "Imported"
-stack) and B3 (an issue's stack, target release and "in the release": `createIssue`/`updateIssue` `stackId` and `release`,
-`includeInRelease`/`excludeFromRelease`, `listIssues?releaseId`, history rows, `issue_fact.stack_id`/`release_included_at`) and B4
-(readiness and burn-up over one counted set, `releaseStack` on ingestion and runs, results matched per stack with `resultsWithoutStack`,
-the roadmap's lanes with their epics) are built; their gates are green (2026-12-20), `Tcms.ContractTests` and every Q1 test included.
-Next: T1, FE1, FE2, G1, DOC1. Built but unverified: nothing here has run beyond
-Testcontainers databases; the burn-up's "insufficient" verdict for a release whose scope all arrived after it was created (B4's As built);
-no test races a target against an archive (TP-019 holds by the share lock); the frontend and the `cli`/`mcp` packages do not compile
-against the new contract until FE1/FE2 and T1; V19/V20 were never applied to a database that held releases with issues pointing at
-them. The .NET cutover (plan 033) and plan 034 (F1) were already filed as implemented on the default branch on 2026-12-20, so
-`backend/` is the .NET solution and F1's keys exist.
+**Status:** C1 (the contract), B1 (V19/V20, the scaffolded entities, the regenerated C# models, stubs, release create/delete/publish removed), TD1 (the test plan,
+`TP-001`–`TP-105`, 18 open questions, six for the owner: see Open questions), TD2 (the test cases), Q1 (ten acceptance classes in `Acceptance/Stacks/`), B2 (the seven stack
+operations, the changed `listReleases`/`getRelease`/`updateRelease`, `NextVersion`, the repository `stackId`, imports into the archived "Imported" stack), B3 (an issue's stack,
+target release and "in the release") and B4 (readiness and burn-up over one counted set, `releaseStack`, the roadmap's lanes), T1 (the CLI and MCP), FE1 (Settings → Stacks, the
+repositories' stack, the issue's stack and release) and FE2 (the release list grouped by stack with URL filters, the release detail with its edit dialog and Move in / Move out, the
+roadmap's lanes, the calendar's states, the burn-up's "In the release", the overview's line per stack, `ReleaseNewPage` deleted) are built; their own gates are green
+(2026-12-20). Next: G1, DOC1. Built but unverified: nothing here has run beyond Testcontainers databases and jsdom; no screen was looked at in a browser (FE2's list, dialog, lanes
+and calendar marks are the ones G1's walk must see); the burn-up's "insufficient" verdict for a release whose scope all arrived after it was created (B4's As built); no test races
+a target against an archive (TP-019 holds by the share lock); V19/V20 were never applied to a database that held releases with issues pointing at them. The .NET cutover (plan 033)
+and plan 034 (F1) were already filed as implemented on the default branch on 2026-12-20, so `backend/` is the .NET solution and F1's keys exist.
 
 **Test design:** TD1 (test plan) and TD2 (test cases) cover AC1–AC25. UI journeys J1–J4 are proven by
 Vitest + RTL journey tests in FE1 and FE2 and walked by hand on the local stack in G1, not by a
@@ -326,6 +322,17 @@ offers Delete and the dialog shows `stack-has-history`. Other reading: ask the s
 drag handle and ↑ / ↓ buttons, no `KeyboardSensor` — not `ColumnEditor.tsx`'s, which has no drag and moves a status through a menu. (5) The Repositories page is a list of cards,
 so the "Stack column" is a Stack row on each card. Cost of (2): the bulk move can change an issue's stack as a side effect, and an issue already in the release is sent `TARGET`
 again (the contract keeps it in).
+
+**D30 — FE2 built six things differently from, or beyond, the plan's wording (2026-12-20).** (1) **An unprefixed `/releases/:releaseId` route was added** (`ReleaseRedirect`: reads the
+release, redirects to `/projects/<its project>/releases/<id>`). FE1's issue screens (`ReleaseField`, `TaskPanels`) link to `/releases/:id`, which no route answered — a 404. Other reading:
+change FE1's three links to the project-scoped path, which needs the project id each already has only through the issue; the redirect also serves a pasted address. (2) The list filters
+**client-side** over the one `useReleases` read instead of passing `stackId`/`status` to the server, so the list, roadmap and calendar share one cache entry as the spec's Rendering plan says.
+Other reading: one query per filter combination. (3) The overview's "Next release" panel was **replaced**, not extended, by "Open releases": the panel's meters, no-run text, red
+done-but-failing note and the readiness fallback are gone (the release screen carries them), and the line shows the row-level badge. Other reading: keep the single-release body beside the
+per-stack lines — a second answer to "which release is next" on one page, against the two-contradictory-numbers rule the file already cites. The tiles stay, over the nearest open release.
+(4) CreateMenu's Release entry is **removed**, not redirected: "CreateMenu updated" read as there being nothing to create. (5) The release edit is a **dialog** (`ReleaseEditDialog`), not inline
+fields in the header: the header holds a title, meta and actions, and the dialog is the product's existing edit pattern (`StackDialogs`). (6) `windowOf` reads lanes only: an unscheduled
+epic's dates still do not widen the window (it was so before). `devFaults.ts` was not in the plan's list; its `release` arms fabricated the pre-C1 shapes and now answer the new ones.
 
 ## Answered questions (2026-12-20)
 
@@ -872,6 +879,33 @@ then the floor over the files it changed.
 - `noVelocity.test.ts` and `routeMeta.test.ts` read routes: update them only where a route really
   changed (`/releases/new`).
 - **Not in FE2:** cutting (F8), the board (F4).
+- **As built (2026-12-20):** every item of the deliverable is built; differences are D30.
+  - *List* (`features/releases/ReleaseListPage.tsx`): groups by stack from the one `useReleases` read plus `useStacks(p, {includeArchived: true})`; open → cut → closed inside a
+    group by a stable client sort; archived groups behind an `aria-expanded` toggle ("Archived stacks (n)") at the end; `?stack=<id>&state=OPEN|CUT|CLOSED` in the URL (two
+    `NativeSelect`s + "Clear filters", `Releases.Filter.*`); columns Version, State, Target date, Description, In the release (`n in · m targeting` + meter), Tests (`no run yet`, and
+    "n results posted without a stack"), Readiness (a dash once closed). No stack → `AddStackHint` (`features/releases/AddStackHint.tsx`, link only with `project:settings`).
+    No "New release", no "Mark released".
+  - *Detail*: `ReleaseEditDialog.tsx` (version, date, description; Edit is `project:contribute`, absent once cut/closed; the server's `detail` shown in the dialog), `ReleaseIssueLists.tsx`
+    (`useReleaseIssues` → `GET /issues?projectId&releaseId&sort=key`, split on `releaseState`; Move in/out `issue:write`, absent once frozen, refusal banner), the state badge and the
+    stack name in the header, `resultsWithoutStack` on the evidence panel. `usePublishRelease` and its dialog are gone.
+  - *Routes*: `ReleaseNewPage.tsx` and its test deleted; `/projects/:projectId/releases/new` → `ReleaseNewRedirect` (list); CreateMenu lost its Release entry; `AppShell.test` and
+    `routeMeta.test` follow (`/releases/new` keeps a trail named "Releases").
+  - *Roadmap*: one lane per `roadmap.lanes[]`, each release on `RoadmapRelease.date` (`timelineScale.spanOf/windowOf` now read `date` and lanes), an undated open release is a row with
+    "no target date"; test ids carry the stack (`Roadmap.Bar.Release.Backend.2.4`, `Roadmap.Bar.Epic.Backend.2.4.ACME-101`). *Calendar*: `releaseDay.ts` (open → target date, cut → cut day,
+    closed → closed day), mark `Calendar.Release.<stack>.<version>` reading "Backend 2.4 target|cut|closed". *Burn-up*: the filled line, legend, subtitle, aria text and the CSV column
+    (`in_the_release`) say "In the release". *Overview*: `OpenReleasesPanel` — a line per active stack (`Stack.openRelease` for version/date/link, `useOpenReleases` =
+    `listReleases?status=OPEN` for the counts and badge; an em dash, never 0, while the counts are absent); the two tiles read `nextRelease` over the open releases.
+  - *Other files touched*: `api/queries/{releases,keys,index}.ts` (`useOpenReleases`, `useReleaseIssues`, `keys.openReleases`, `keys.releaseIssues`; `useUpdateRelease` also sweeps the stacks and
+    issue lists), `lib/devFaults.ts` (the `release` fault arms answer the C1 shapes), `features/releases/{releaseBadge,nextRelease}.ts` (CLOSED reads "Closed"; "next" is the earliest OPEN),
+    `ReadinessPanels.tsx`, `app/noVelocity.test.ts` and `features/imports/ConnectStep.tsx` (a comment each: `citedFiles.test.ts` fails on a path to a deleted file).
+  - *Proof*: gate `npm run build` → built; `npm run lint` → 0; `npx vitest run src/features/releases src/features/analytics src/features/projects src/app src/features/tracker/WorkTablePage.test.tsx`
+    → 25 files, 359+ tests green (the two `WorkTablePage` cases FE1 left red pass); `src/lib src/api src/features/tracker src/features/board src/features/settings` → 73 files, 1666 green;
+    `packages/client` `citedFiles.test.ts` + `tierClaims.test.ts` green. Branch coverage over the changed files (the gate's include list): 89.3% together; lowest on its own:
+    `ReleaseEditDialog` 68.8% before two more cases were added, `BurnUpFigure` 75% (two `describe` branches), `nextRelease` 75%. AC4 → `ReleaseListPage.test` "no active stack" (+ roadmap,
+    overview), AC17 → "grouped by stack" and "the filters live in the URL", AC20 → `RoadmapView.test` "one lane per active stack" and `CalendarView.test` "releases by state", AC21 →
+    `ProjectOverviewPage.test` "One line per active stack", J3 → `ReleaseDetailPage.test` "the header, editable while open", J4's list half → "collapses archived stacks".
+  - **Built but unverified:** nothing ran against a server or in a browser; no screenshot was taken (no stack up). The pointer-free states were proven in jsdom only; the lane/bar layout, the
+    archived-group toggle and the edit dialog have never been looked at. `Roadmap.Release.<stack>.<version>` ids assume stack names without surprising characters.
 
 ### G1 — the whole set, once, under the lock
 
@@ -982,67 +1016,9 @@ prompt may push or deploy.
 | G1 | `fe` | `fe-react` | FE2, T1, B4, TD2 | — | ~150k |
 | DOC1 | `docs` | `documenter` | G1 | — | ~110k |
 
-C1, B1, TD1, TD2, Q1, B2, B3, B4, T1 and FE1 have landed; their prompts are deleted. Every other prompt is live.
+C1, B1, TD1, TD2, Q1, B2, B3, B4, T1, FE1 and FE2 have landed; their prompts are deleted. Every other prompt is live.
 
 ---
-
-### FE2 — the release list and detail, roadmap, calendar, burn-up, overview (fe-react, fe)
-
-````
-Depends on: FE1
-Agent: fe-react · Stack: fe
-
-Plan docs/plans/036-stacks-and-open-releases.md, task FE2. Re-base the release screens on stacks.
-
-Deliverable: the release list grouped by stack in stack order (open release first with version,
-target date, description, in/targeting counts and readiness meter; then Cut; then Closed newest
-first; archived stacks collapsed last), filters stack and state in the URL, the empty state of AC4,
-no "New release" and no "Mark released"; the release detail with an editable header while OPEN and the
-In the release / Targeting lists with Move in / Move out; ReleaseNewPage.tsx deleted and
-/projects/:projectId/releases/new redirecting to the list (CreateMenu updated); the roadmap with one
-lane per active stack; the calendar placing open releases on target dates, cut on cut days, closed on
-closed days, each with its stack's name; BurnUpFigure labelling the done line "In the release" (and
-exportCsv's column); the project overview's line per active stack. RTL tests prove AC4, AC17, AC20,
-AC21, J3 and J4.
-
-Read, in order: spec "## Components" (Readers re-based, Web app), "## Experience"; frontend/src/features/
-releases/* (ReleaseListPage, ReleaseDetailPage, ReleaseNewPage, RoadmapView, CalendarView,
-nextRelease.ts, releaseBadge.ts), features/analytics/BurnUpFigure.tsx, exportCsv.ts,
-features/projects/ProjectOverviewPage.tsx, src/app/router.tsx (the releases block), CreateMenu.tsx.
-
-Gate (own tests): (cd frontend && npm run build && npm run lint && npx vitest run src/features/releases
-src/features/analytics src/features/projects src/app); then the ≥ 80% floor over the files you changed.
-
-C1 (landed, D13): `Roadmap` is `{lanes: [{stack: {id, name}, releases: [RoadmapRelease]}],
-unscheduled}` and `RoadmapRelease.date` is the day to draw it on (null: an open release with no date,
-list it beside its lane); `RoadmapEpic.releaseId` is gone. `ReleaseSummary` carries `stackId`,
-`stackName`, `includedCount`, `targetingCount`, `cutAt`, `closedAt` — no `releasedAt`. The release
-detail's two lists read `GET /issues?projectId=…&releaseId=…` and split on `IssueSummary.releaseState`.
-`Stack.openRelease` has no counts: the overview reads `listReleases?status=OPEN` for them. The
-status enum is `OPEN|CUT|CLOSED`; `ReleaseDetailPage.tsx`, `RoadmapView.tsx`, `nextRelease.ts`,
-`releaseBadge.ts` and `lib/labels.ts` are the red call sites.
-
-B4 (landed): `ReleaseStories.excludedSpikes` is always 0 (no type is left out of the counted set), `done` means *in the release*, `total` is targeting + in, and a targeting issue is a blocker whatever its status;
-`ReleaseReadiness.epics` and `RoadmapRelease.epics` list the epics with a descendant in the release, `Roadmap.unscheduled` the epics with none; `ReadinessSummary.resultsWithoutStack` and `ReleaseTests.resultsWithoutStack`
-are the stackless results of a version several stacks hold (show it as "results posted without a stack"). The burn-up's insufficiency sentence still says "story-level".
-
-FE1 (landed, D29): `useCreateRelease`, `useDeleteRelease` and `usePublishRelease` are gone from `api/queries` (the operations are removed), so `ReleaseNewPage.tsx`'s and
-`ReleaseDetailPage.tsx`'s imports are red — delete the first, drop "Mark released" from the second. Use: `useStacks(projectId, { includeArchived?, enabled? })`,
-`useIncludeInRelease()` / `useExcludeFromRelease()` (mutate with the issue key, answer the `Issue`, sweep the release readers, the issue lists and the boards),
-`keys.stacks(p, includeArchived)` / `keys.stacksRoot(p)`, `invalidateStackReaders`, `lib/refusalText.ts::refusalText` (the server's `detail` for a 409/422),
-`lib/labels.ts` `releaseStatusLabels` (`OPEN|CUT|CLOSED` → Open, Cut, Closed) and `issueReleaseStateLabels` (Targeting, In the release),
-`features/tracker/issueFrozen.ts::isFrozen`. Issue detail links to `/releases/:id`. `features/tracker/WorkTablePage.test.tsx` has two tests red on the roadmap's old shape
-(`keeps the filter across a view switch`, `renders the roadmap and the calendar themselves now…`): they are yours, add `src/features/tracker/WorkTablePage.test.tsx` to
-your gate run. `lib/labels.ts` is already green; `BacklogView`'s release filter already labels each release `stackName version`.
-
-Traps: noVelocity.test.ts and routeMeta.test.ts read routes — change them only where a route really
-changed. Measure the bundle before and after if you add a dependency (none is planned).
-
-Not in FE2: cutting (F8), the board (F4).
-
-Read the plan's "## Close-out — every task" last.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### G1 — the whole set, once, under the lock (fe-react, fe)
 
@@ -1080,7 +1056,9 @@ Fix loop: reproduce each failure with the narrowest filter, fix it there, rerun 
 the whole set once to close. A failure that moves between runs is an isolation defect fixed in code,
 never retried until green. A Q1 test you believe wrong stays red as a dated D<n> with both readings.
 
-Walk: docker compose up --build; docker compose run --rm backend seed-demo-data; J1–J4.
+Walk: docker compose up --build; docker compose run --rm backend seed-demo-data; J1–J4. FE2's screens have never been looked at (its As built, D30): in the browser check
+the release list's groups and archived toggle, the edit dialog, Move in / Move out, the roadmap's lanes and bars, the calendar marks, and that an issue's release link
+(`/releases/:id`) lands on the release.
 
 Backend traps (you are a frontend specialist here): one dotnet test per project; RLS-empty reads mean
 a missing transaction scope, not missing data; Tcms.Reporting must not reference Tcms.Tracker.

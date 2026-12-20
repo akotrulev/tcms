@@ -76,7 +76,7 @@ describe('every route has a breadcrumb trail', () => {
     expect(trail.at(-1)?.label).toBe('New case')
 
     expect(crumbsFor('/projects/p1/cases/c9', { projectKey: 'ACME' }).at(-1)?.label).toBe('Case')
-    expect(crumbsFor('/projects/p1/releases/new', {}).at(-1)?.label).toBe('New release')
+    expect(crumbsFor('/projects/p1/releases/new', {}).at(-1)?.label).toBe('Releases')
     expect(crumbsFor('/projects/p1/imports/new', {}).at(-1)?.label).toBe('Start an import')
   })
 

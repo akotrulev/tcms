@@ -7,15 +7,16 @@ import {
   useIssues,
   useProject,
   useProjectBudgetBurn,
+  useOpenReleases,
   useReadiness,
-  useReleases,
+  useStacks,
 } from '../../api/queries';
 import type {
   IssueCompletion,
   IssueSummary,
-  ReleaseReadiness,
   ReleaseSummary,
   RepositoryDashboard,
+  Stack,
 } from '../../api/types';
 import { DataRegion } from '../../components/DataRegion';
 import { Identifier } from '../../components/Identifier';
@@ -45,7 +46,8 @@ import {
 import { labelForKey, lastRunLabels } from '../../lib/labels';
 import { statusVar } from '../../lib/statusColors';
 import { BurnMeter } from '../billing/BudgetPanel';
-import { doneButFailing, releaseBadge } from '../releases/releaseBadge';
+import { AddStackHint } from '../releases/AddStackHint';
+import { releaseBadge } from '../releases/releaseBadge';
 import { nextRelease } from '../releases/nextRelease';
 import { CompletionMeter } from '../tracker/CompletionMeter';
 import { StatusBadge } from '../tracker/StatusBadge';
@@ -81,10 +83,10 @@ const TEST_ID = 'ProjectOverview';
  *
  * ## A section M1 has no data for explains itself; it does not render empty
  *
- * {@link NextReleasePanel} is the case, and the difference between it and the two panels that are
+ * {@link OpenReleasesPanel} is the case, and the difference between it and the two panels that are
  * not here at all is the whole rule:
  *
- * - **Next release** renders `solo-overview.html`'s empty state, because a release is a thing this
+ * - **Open releases** renders `solo-overview.html`'s empty state, because a release is a thing this
  *   project *will* have and has none **yet**.
  * - ~~**Budget burn** (M6) and **Team** (M7) are **not rendered at all**. A budget is a module that
  *   is not installed, and an empty-state card for one is an advertisement rather than an
@@ -101,7 +103,7 @@ const TEST_ID = 'ProjectOverview';
  * ~~The two KPI tiles the mockup carries and this page does not are the same call: `2.4 complete`
  * and `To target date` are both a release's numbers (M3).~~ → **superseded 2026-09-01 (plan 013,
  * T6).** M3 landed, so both tiles are here — see {@link ReleaseCompleteTile} and
- * {@link TargetDateTile} — and {@link NextReleasePanel} reads real data. What did not change is the
+ * {@link TargetDateTile} — and {@link OpenReleasesPanel} reads real data. What did not change is the
  * panel's empty state: it is still `solo-overview.html`'s, word for word, because a project with no
  * releases is a permanent and ordinary state rather than an unbuilt one, and only the button is now
  * live.
@@ -200,7 +202,7 @@ export function ProjectOverviewPage() {
         </div>
 
         <div className="flex flex-col gap-3.5">
-          <NextReleasePanel projectId={projectId} />
+          <OpenReleasesPanel projectId={projectId} />
           <TestHealthPanel projectId={projectId} dashboard={dashboard} />
           <BudgetBurnPanel projectId={projectId} />
         </div>
@@ -254,17 +256,18 @@ function Tile({
 }
 
 /**
- * The next release and its readiness, for the three places on this page that need the same pair.
+ * The next release and its readiness, for the two tiles that need the same pair: the nearest open
+ * release across the stacks (`nextRelease`).
  *
- * One hook rather than three copies of `useReleases` + `nextRelease` + `useReadiness`, so the two
- * tiles and the panel cannot name different versions — which is the two-contradictory-numbers
+ * One hook rather than two copies of `useOpenReleases` + `nextRelease` + `useReadiness`, so the two
+ * tiles cannot name different versions — which is the two-contradictory-numbers
  * failure this page has already had to answer for once, three tiles along.
  *
  * `useReadiness` is gated on the release actually existing (`''` disables it), so a project with no
  * releases makes one request and not two.
  */
 function useNextRelease(projectId: string) {
-  const releases = useReleases(projectId);
+  const releases = useOpenReleases(projectId);
   const release = nextRelease(releases.data ?? []);
   const readiness = useReadiness(release?.id ?? '');
   return { releases, release, readiness };
@@ -276,7 +279,7 @@ function useNextRelease(projectId: string) {
  * **The mockup's basis is not the one on the wire, and the caption is the whole of the honesty
  * here.** It reads *"by estimate · 214 of 306 h"*; readiness carries `ReleaseStories.done` /
  * `.total` and no estimate roll-up at all — `scopeAddedAfterCreation` is the only other number on
- * that payload and it counts issues, not hours. So the tile is by **story count** and says so, which
+ * that payload and it counts issues, not hours. So the tile is by **issue count** and says so, which
  * is `IssueCompletion`'s own mitigation applied one screen over: a percentage never changes meaning
  * silently, and the caption is what keeps it from doing so. An estimate-based figure needs an
  * estimate roll-up on the readiness contract; it is not silently dropped.
@@ -297,13 +300,13 @@ function ReleaseCompleteTile({ projectId }: { projectId: string }) {
         label="Release complete"
         detail={
           release
-            ? `${release.version} has no stories pointed at it yet`
-            : 'no release planned on this project'
+            ? `${release.stackName} ${release.version} has no issues pointed at it yet`
+            : 'no open release on this project'
         }
         title={
           release
-            ? `${release.version} counts no stories, so there is no completion to state — not a completion of zero.`
-            : 'A release is a version you ship from this project. Create one and this tile measures it.'
+            ? `${release.stackName} ${release.version} counts no issues, so there is nothing in it to state — not a share of zero.`
+            : 'Each stack has one open release. Add a stack in Settings → Stacks and this tile measures its release.'
         }
         testId={`${TEST_ID}.ReleaseComplete.None`}
       />
@@ -313,8 +316,8 @@ function ReleaseCompleteTile({ projectId }: { projectId: string }) {
   return (
     <Tile
       value={formatPercent(percent, 0)}
-      label={`${release.version} complete`}
-      detail={`by story count · ${formatCount(stories.done)} of ${formatCount(stories.total)}`}
+      label={`${release.stackName} ${release.version} in the release`}
+      detail={`by issue count · ${formatCount(stories.done)} of ${formatCount(stories.total)}`}
       testId={`${TEST_ID}.ReleaseComplete.Tile`}
     />
   );
@@ -339,11 +342,13 @@ function TargetDateTile({ projectId }: { projectId: string }) {
       <Tile
         value={EM_DASH}
         label="To target date"
-        detail={release ? `${release.version} has no target date` : 'no release planned'}
+        detail={
+          release ? `${release.stackName} ${release.version} has no target date` : 'no open release'
+        }
         title={
           release
             ? 'A release does not need a target date. Set one on the release and this tile counts down to it.'
-            : 'A release is a version you ship from this project. Create one with a target date and this tile counts down to it.'
+            : 'Each stack has one open release. Give one a target date and this tile counts down to the nearest.'
         }
         testId={`${TEST_ID}.TargetDate.None`}
       />
@@ -354,7 +359,7 @@ function TargetDateTile({ projectId }: { projectId: string }) {
     <Tile
       value={formatDueIn(release.targetDate)}
       label="To target date"
-      detail={`${release.version} · ${formatDate(release.targetDate)}`}
+      detail={`${release.stackName} ${release.version} · ${formatDate(release.targetDate)}`}
       testId={`${TEST_ID}.TargetDate.Tile`}
     />
   );
@@ -702,37 +707,29 @@ function BacklogRow({ issue }: { issue: IssueSummary }) {
 }
 
 /**
- * The next release — `project-overview.html`'s panel, and `solo-overview.html`'s empty state.
+ * The open releases — `project-overview.html`'s *Next release* panel, as **one line per active
+ * stack** (plan 036): the stack, its open release's version, target date and how many issues are
+ * in it and how many are only targeting it.
  *
- * **A missing section explains itself; it does not render empty.** `solo-overview.html` is the
- * template and it is not a different screen: it is this screen for a company with no clients, and
- * its release panel is the empty state this one uses whenever there are no releases — a glyph, "No
- * releases yet", a sentence saying what a release IS and what it buys, and the action that creates
- * one.
+ * Version, date and link come off the stack (`Stack.openRelease`, always present on an active
+ * stack); the counts and the badge come off `listReleases?status=OPEN`, a second read the lines say
+ * nothing false without — until it lands, or if it fails, the counts are an em dash and never a
+ * zero, which would claim an empty release.
  *
- * ~~In M1 that state is the **only** state, because releases arrive in M3.~~ → **superseded
- * 2026-09-01 (plan 013, T6).** M3 landed, so the panel now reads `useReleases` and `useReadiness`
- * and draws the mockup's version, badge, target date, two meters, red note and *Open release
- * readiness*. What was written against this endpoint from the start is **kept**, not replaced: the
- * component boundary was here so M3 could turn it on by fetching, and that is what happened.
- *
- * **The empty state's copy is unchanged, word for word.** A project with no releases is not an
- * unbuilt feature any more, it is an ordinary and permanent state — the state every freshly
- * provisioned project is in, because nothing is backfilled into `release` when M3 ships (D14) — so
- * the sentence saying what a release is remains the right sentence. Only the button changed: it is
- * now **enabled and linked**, gated on `project:contribute`, and disabled with its reason for a caller
- * who lacks the key rather than for an instance that lacks the module.
+ * With no active stack the panel says so and points at Settings → Stacks. It never offers a
+ * "New release": releases are opened by their stack.
  *
  * The footer is the sentence that keeps the page honest, kept verbatim: *"the epics section above
  * keeps working regardless — the sections do not depend on each other."*
  */
-function NextReleasePanel({ projectId }: { projectId: string }) {
-  const { releases, release, readiness } = useNextRelease(projectId);
+function OpenReleasesPanel({ projectId }: { projectId: string }) {
+  const stacks = useStacks(projectId);
+  const open = useOpenReleases(projectId);
 
   return (
     <Panel
       flush
-      title="Next release"
+      title="Open releases"
       testId={`${TEST_ID}.Release`}
       actions={
         <Button asChild size="sm" data-testid={`${TEST_ID}.Release.All`}>
@@ -740,61 +737,31 @@ function NextReleasePanel({ projectId }: { projectId: string }) {
         </Button>
       }
     >
-
-      {/*
-        The region wraps the list read, not the readiness one. Readiness is a **second, dependent**
-        request whose absence leaves the version, the date and the link renderable — so a failed
-        readiness read degrades the panel's two meters in place rather than blanking a panel whose
-        heading a reader is looking at (`data-fetching`'s critical-vs-optional split: the list is
-        critical here and the readiness is not).
-      */}
       <DataRegion
         testId={`${TEST_ID}.Release.Region`}
-        state={{ ...releases, refetch: () => void releases.refetch() }}
-        isEmpty={() => release === null}
+        state={{ ...stacks, refetch: () => void stacks.refetch() }}
+        isEmpty={(rows) => rows.length === 0}
         empty={{
-          /*
-            The locator M1 shipped, kept deliberately: `DataRegion` would name this
-            `…Release.Region.Empty`, and `EmptyState`'s own `testId` wins over the derived one
-            because `empty` is spread last. A renamed locator on an unchanged empty state is a
-            broken page object for no gain.
-          */
           testId: `${TEST_ID}.Release.Empty`,
           kind: 'by-design',
           icon: Hexagon,
-          title: 'No releases yet',
-          body: `A release is a version you ship from this project — 0.9, 1.0 — with an optional target date. Epics and stories can point at one, and readiness is measured against it.`,
-          action: (
-            <PermissionGate projectId={projectId} permission="project:contribute">
-              {({ allowed, reason }) =>
-                allowed ? (
-                  <Button asChild data-testid={`${TEST_ID}.Release.Create`}>
-                    <RouterLink to={`/projects/${projectId}/releases/new`}>
-                      New release
-                    </RouterLink>
-                  </Button>
-                ) : (
-                  // Disabled rather than hidden (§31), and the reason is now the caller's key
-                  // rather than the module's absence.
-                  <Button disabled title={reason} data-testid={`${TEST_ID}.Release.Create`}>
-                    New release
-                  </Button>
-                )
-              }
-            </PermissionGate>
-          ),
+          title: 'No stack, so no release',
+          body: 'Each stack — Backend, Frontend — has one open release at a time. This project has no active stack.',
+          action: <AddStackHint projectId={projectId} testId={`${TEST_ID}.Release.AddStack`} />,
         }}
       >
-        {() =>
-          release && (
-            <NextReleaseBody
-              projectId={projectId}
-              release={release}
-              readiness={readiness.data}
-              failedReadiness={readiness.isError}
-            />
-          )
-        }
+        {(rows) => (
+          <ul className="m-0 flex list-none flex-col p-0" data-testid={`${TEST_ID}.Release.Lines`}>
+            {rows.map((stack) => (
+              <StackReleaseLine
+                key={stack.id}
+                projectId={projectId}
+                stack={stack}
+                summary={open.data?.find((release) => release.stackId === stack.id)}
+              />
+            ))}
+          </ul>
+        )}
       </DataRegion>
 
       <div className="border-t border-line px-3.5 py-2.5">
@@ -810,179 +777,52 @@ function NextReleasePanel({ projectId }: { projectId: string }) {
   );
 }
 
-/**
- * The panel with a release in it — the mockup's version, badge, date, two meters and red note.
- *
- * <h2>`readiness` is optional and the panel says which half is missing</h2>
- *
- * It is a second request, so it can be in flight or failed while the release itself is on screen.
- * The version, the badge's fallback and the target date come off the `ReleaseSummary` the list
- * already carried; the meters and the note need readiness and are replaced by one line when it is
- * not there. Nothing here draws a meter from an absent number.
- *
- * <h2>Both meters are gated the way `release.html`'s are (D-d)</h2>
- *
- * `readiness.tests.hasRun` false means `passed`, `failed` and the rest are **null and not zero**, so
- * the cases meter is replaced by the words `no run yet` rather than drawn as an empty bar. A bar at
- * zero says "nothing passed"; the absence of a run says "nobody has looked". Those are not the same
- * claim and this module exists because they were being read as one.
- *
- * <h2>The red note is `doneButFailing`, not a second implementation of it</h2>
- *
- * The function is in `features/releases/releaseBadge.ts` — one file, four callers, and the sentence
- * it supports is the one this whole module exists to be able to write. The overview's copy is the
- * short form of `release.html`'s banner: one story, one case, and a link to the readiness screen for
- * the rest.
- */
-function NextReleaseBody({
+function StackReleaseLine({
   projectId,
-  release,
-  readiness,
-  failedReadiness,
+  stack,
+  summary,
 }: {
   projectId: string;
-  release: ReleaseSummary;
-  readiness: ReleaseReadiness | undefined;
-  failedReadiness: boolean;
+  stack: Stack;
+  summary: ReleaseSummary | undefined;
 }) {
-  /*
-    The row-sized readiness is **inline on every `ReleaseSummary`**, so the badge and the story
-    meter have an answer before the second read lands and never flicker through a wrong one. The
-    detail payload is what the *cases* meter and the note need, because only it carries the blockers.
-  */
-  const summary = release.readiness;
-  const badge = releaseBadge(release.status, summary.verdict);
-  const failing = readiness ? doneButFailing(readiness.blockers) : null;
+  const release = stack.openRelease;
+  const badge = summary ? releaseBadge(summary.status, summary.readiness.verdict) : null;
 
   return (
-    <div className="flex flex-col gap-3 p-3.5" data-testid={`${TEST_ID}.Release.Body`}>
-      <div className="flex flex-wrap items-center gap-2">
+    <li
+      className="flex flex-wrap items-center gap-x-2.5 gap-y-1 border-b border-line px-3.5 py-2.5 last:border-b-0"
+      data-testid={`${TEST_ID}.Release.Line`}
+    >
+      <span className="text-[12px] font-semibold text-ink-2" data-testid={`${TEST_ID}.Release.Line.Stack`}>
+        {stack.name}
+      </span>
+      {release && (
         <RouterLink
           to={`/projects/${projectId}/releases/${release.id}`}
-          data-testid={`${TEST_ID}.Release.Version`}
-          className="text-[17px] font-semibold text-ink no-underline hover:text-steel hover:underline"
+          data-testid={`${TEST_ID}.Release.Line.Version`}
+          className="text-[15px] font-semibold text-ink no-underline hover:text-steel hover:underline"
         >
           {release.version}
         </RouterLink>
-        <Badge tone={badge.tone} data-testid={`${TEST_ID}.Release.Badge`}>
+      )}
+      {badge && (
+        <Badge tone={badge.tone} data-testid={`${TEST_ID}.Release.Line.Badge`}>
           {badge.label}
         </Badge>
-        <span className="flex-1" />
-        {/*
-          Not omitted when there is no target date: a release without one is a state the release
-          form offers deliberately, and an absent date reads as one that failed to load.
-        */}
-        <span className="text-[12px] text-ink-4" data-testid={`${TEST_ID}.Release.Target`}>
-          {release.targetDate
-            ? `${formatDate(release.targetDate)} · ${formatDueIn(release.targetDate)}`
-            : 'no target date'}
-        </span>
-      </div>
-
-      <ReleaseMeter
-        label="Stories done"
-        value={`${formatCount(summary.storiesDone)} / ${formatCount(summary.storiesTotal)}`}
-        segments={[{ key: 'done', count: summary.storiesDone, color: 'var(--color-passed)' }]}
-        total={summary.storiesTotal}
-        testId={`${TEST_ID}.Release.Stories`}
-      />
-
-      {summary.hasRun ? (
-        <ReleaseMeter
-          label="Linked cases passing"
-          value={`${formatCount(summary.casesPassed ?? 0)} / ${formatCount(summary.linkedCases)}`}
-          segments={[
-            { key: 'passed', count: summary.casesPassed ?? 0, color: 'var(--color-passed)' },
-            { key: 'failed', count: summary.casesFailed ?? 0, color: 'var(--color-failed)' },
-          ]}
-          total={summary.linkedCases}
-          testId={`${TEST_ID}.Release.Cases`}
-        />
-      ) : (
-        <div data-testid={`${TEST_ID}.Release.NoRun`}>
-          <div className="mb-1 flex justify-between text-[11.5px] text-ink-4">
-            <span>Linked cases passing</span>
-            <Identifier variant="muted">no run yet</Identifier>
-          </div>
-          <span className="block text-[11.5px] leading-[1.5] text-ink-4">
-            {`${plural(summary.linkedCases, 'case')} linked to this version, and nothing has been executed against it. That is not a pass rate of zero.`}
-          </span>
-        </div>
       )}
-
-      {failing && (
-        <p
-          className="m-0 text-[11.5px] leading-[1.55] text-[color:var(--color-failed)]"
-          data-testid={`${TEST_ID}.Release.Failing`}
-        >
-          {`Not ready: `}
-          <RouterLink
-            to={`/issues/${encodeURIComponent(failing.key)}`}
-            className="text-inherit hover:underline"
-          >
-            <strong>{failing.key}</strong>
-          </RouterLink>
-          {' is done but its '}
-          {failing.failedCaseKeys.length === 1 ? 'case ' : 'cases '}
-          <span className="identifier">{failing.failedCaseKeys.join(', ')}</span>
-          {' failed in the latest run.'}
-        </p>
-      )}
-
-      {/*
-        The one thing this panel says about its own second read. Not a region of its own: the meters
-        above are already correct without it, and a failed-state block here would replace a panel
-        that is still telling the reader which version is next and when it is due.
-      */}
-      {failedReadiness && (
-        <p className="m-0 text-[11.5px] text-ink-4" data-testid={`${TEST_ID}.Release.ReadinessFailed`}>
-          The blockers behind this verdict could not be loaded. The counts above came with the
-          release itself and are current.
-        </p>
-      )}
-
-      <Button asChild data-testid={`${TEST_ID}.Release.Open`}>
-        <RouterLink to={`/projects/${projectId}/releases/${release.id}`}>Open release readiness</RouterLink>
-      </Button>
-    </div>
-  );
-}
-
-/**
- * One labelled meter — the mockup's `Stories done` and `Linked cases passing` rows.
- *
- * A zero total renders the empty track rather than dividing by it, which is the state a release with
- * nothing pointed at it is genuinely in.
- */
-function ReleaseMeter({
-  label,
-  value,
-  segments,
-  total,
-  testId,
-}: {
-  label: string;
-  value: string;
-  segments: { key: string; count: number; color: string }[];
-  total: number;
-  testId: string;
-}) {
-  return (
-    <div data-testid={testId}>
-      <div className="mb-1 flex justify-between text-[11.5px] text-ink-4">
-        <span>{label}</span>
-        <Identifier variant="muted">{value}</Identifier>
-      </div>
-      <div className="flex h-1.5 overflow-hidden rounded-full bg-line" aria-hidden>
-        {total > 0
-          && segments.map((segment) => (
-            <span
-              key={segment.key}
-              style={{ width: `${(segment.count / total) * 100}%`, background: segment.color }}
-            />
-          ))}
-      </div>
-    </div>
+      <span className="flex-1" />
+      <span className="text-[12px] text-ink-4" data-testid={`${TEST_ID}.Release.Line.Target`}>
+        {release?.targetDate
+          ? `${formatDate(release.targetDate)} · ${formatDueIn(release.targetDate)}`
+          : 'no target date'}
+      </span>
+      <span className="basis-full text-[11.5px] text-ink-3" data-testid={`${TEST_ID}.Release.Line.Counts`}>
+        {summary
+          ? `${formatCount(summary.includedCount)} in · ${formatCount(summary.targetingCount)} targeting`
+          : `${EM_DASH} in · ${EM_DASH} targeting`}
+      </span>
+    </li>
   );
 }
 

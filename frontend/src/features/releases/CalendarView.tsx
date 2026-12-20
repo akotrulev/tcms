@@ -8,7 +8,9 @@ import { FilterStrip } from '../../components/kit';
 import { WorkStripActions } from '../tracker/workStrip';
 import { Button } from '../../components/ui';
 import { cn } from '../../lib/cn';
+import { releaseStatusLabels } from '../../lib/labels';
 import { useIssueFilterChips, useWorkFilter } from '../board/useWorkFilter';
+import { releaseDay } from './releaseDay';
 
 /**
  * `work-calendar.html` — one month, due dates and release targets.
@@ -19,7 +21,9 @@ import { useIssueFilterChips, useWorkFilter } from '../board/useWorkFilter';
  * This module can serve the first three:
  *
  *   - **issue due dates**, from `GET /issues` with the shared work filter;
- *   - **release target dates**, from `GET /projects/{id}/releases`.
+ *   - **releases**, from `GET /projects/{id}/releases`: an open release on its target date, a cut one
+ *     on the day it was cut and a closed one on the day it was closed, each with its stack's name
+ *     ({@link releaseDay}).
  *
  * A **test run** is deliberately not drawn: a run has three candidate dates — scheduled, started,
  * finished — and picking one blind is a decision this module has no reason to take. Absences are
@@ -137,7 +141,7 @@ export function CalendarView({ projectId }: { projectId: string }) {
               </div>
 
               <p className="m-0 border-t border-line bg-field/60 px-[22px] py-2.5 text-[12px] text-ink-4">
-                Due dates and release targets are drawn. <strong>Test runs are not</strong> — a run
+                Due dates and releases are drawn. <strong>Test runs are not</strong> — a run
                 has three candidate dates and this module does not choose between them. Absences
                 arrive with the absence module (M7) and timesheet period ends with time tracking
                 (M6).
@@ -172,7 +176,7 @@ function Day({
   releases: readonly ReleaseSummary[];
 }) {
   const due = issues.filter((issue) => issue.dueDate === date);
-  const targets = releases.filter((release) => release.targetDate === date);
+  const dated = releases.filter((release) => releaseDay(release) === date);
 
   return (
     <div
@@ -207,15 +211,18 @@ function Day({
           </RouterLink>
         ))}
 
-        {targets.map((release) => (
+        {dated.map((release) => (
           <RouterLink
             key={release.id}
             to={`/projects/${projectId}/releases/${release.id}`}
-            data-testid={`${TEST_ID}.Target.${release.version}`}
+            data-testid={`${TEST_ID}.Release.${release.stackName}.${release.version}`}
+            title={`${release.stackName} ${release.version}`}
             style={{ borderLeftColor: 'var(--color-given)' }}
             className="block truncate rounded-sm border-l-2 bg-wash-2 px-1.5 py-[3px] text-[11px] font-medium text-ink-2 no-underline hover:text-ink"
           >
-            {`${release.version} target`}
+            {`${release.stackName} ${release.version} ${
+              release.status === 'OPEN' ? 'target' : releaseStatusLabels[release.status].toLowerCase()
+            }`}
           </RouterLink>
         ))}
       </div>

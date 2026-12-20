@@ -24,10 +24,10 @@ import type { BurnUpReport, CumulativeFlowReport, CycleTimeReport } from '../../
 export function burnUpCsv(report: BurnUpReport): string {
   return [
     `# Release burn-up · ${report.releaseVersion} · created ${report.releaseCreatedAt}`,
-    `# ${report.doneTotal} of ${report.countedTotal} counted issues done · `
+    `# ${report.doneTotal} of ${report.countedTotal} counted issues in the release · `
       + `${report.scopeAddedAfterCreation} assigned after the release was created`,
     ...note(report.sufficiency.reason),
-    'date,done,total_scope',
+    'date,in_the_release,total_scope',
     ...report.points.map((point) => `${point.date},${point.done},${point.totalScope}`),
   ].join('\n');
 }

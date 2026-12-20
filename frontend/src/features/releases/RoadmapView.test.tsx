@@ -5,25 +5,26 @@ import { api } from '../../api/client'
 import type { PermissionKey, Roadmap } from '../../api/types'
 import { TestProviders } from '../../test/TestProviders'
 import { createTestQueryClient } from '../../test/queryClient'
-import { heldPermissions } from '../../test/permissions'
-import { aRoadmap, aRoadmapEpic, aRoadmapRelease } from '../../test/fixtures'
+import { MANAGER_KEYS, MEMBER_KEYS, heldPermissions } from '../../test/permissions'
+import { aRoadmap, aRoadmapEpic, aRoadmapLane, aRoadmapRelease, aStackRef } from '../../test/fixtures'
 import { RoadmapView } from './RoadmapView'
 
 /**
- * `work-timeline.html`, and its two requirements.
+ * `work-timeline.html`, one lane per active stack (plan 036), and its requirements.
  *
- * 1. **The empty roadmap is an acceptance criterion.** D14 migrates nothing into `release`, so on
- *    the day M3 merges this screen is empty for every user in every instance — and an empty timeline
- *    that explains nothing reads as a broken screen, with no way for a reader to tell the
- *    difference. It must name the reason and carry `create a release`.
- * 2. **Every bar is a real `<a>`.** The mockup's closing note is *"clicking any bar opens that
+ * 1. **AC20** — one lane per active stack, each release drawn on the day the server sends, the
+ *    epics whose issues target or are in it under it; an open release with no target date is
+ *    listed in its lane without a mark.
+ * 2. **No lane at all is a project with no active stack**, and the screen says so and points at
+ *    Settings → Stacks — it is not the screen failing, and it offers no "New release".
+ * 3. **Every bar is a real `<a>`.** The mockup's closing note is *"clicking any bar opens that
  *    epic"*, and a positioned `<div>` with an `onClick` is unreachable from the keyboard.
  */
 
 const PROJECT = 'p1'
 const TODAY = '2026-09-01'
 
-function mockReads(roadmap: Roadmap, permissions: PermissionKey[] = ['project:contribute']) {
+function mockReads(roadmap: Roadmap, permissions: PermissionKey[] = MEMBER_KEYS) {
   vi.spyOn(api, 'get').mockImplementation((async (path: string) => {
     if (path.startsWith('/me/permissions')) return heldPermissions(permissions, {}, PROJECT)
     if (/^\/projects\/[^/]+\/roadmap$/.test(path)) return roadmap
@@ -48,58 +49,150 @@ beforeEach(() => {
   vi.restoreAllMocks()
 })
 
-describe('the empty roadmap explains itself', () => {
-  it('names the reason it is empty and offers the create', async () => {
-    mockReads(aRoadmap())
+const BACKEND = aStackRef({ id: 'st-be', name: 'Backend' })
+const FRONTEND = aStackRef({ id: 'st-fe', name: 'Frontend' })
+
+describe('no active stack', () => {
+  it('says so and links a Manager to Settings → Stacks, with no New release', async () => {
+    mockReads(aRoadmap(), MANAGER_KEYS)
     renderView()
 
     const empty = await screen.findByTestId('Roadmap.Content.Empty')
-    expect(empty).toHaveTextContent('No releases to lay out yet')
-    expect(empty).toHaveTextContent('Nothing was migrated into releases when this module shipped')
-    // The last clause is the point: without it a reader reasonably concludes the screen is broken.
-    expect(empty).toHaveTextContent('it is not a fault in this screen')
-
-    /*
-      Inside the `waitFor` because `PermissionGate` **remounts** the control it gates: until the
-      verdict lands the action is a `<button>` inside a tooltip anchor, and only afterwards is it the
-      `<a>` this asserts on. A node captured before the answer is a detached element.
-    */
+    expect(empty).toHaveTextContent('No stack, so nothing to lay out')
     await waitFor(() => {
-      const action = within(screen.getByTestId('Roadmap.Content.Empty')).getByTestId(
-        'Roadmap.Empty.New',
+      expect(within(empty).getByTestId('Roadmap.Empty.AddStack.Link')).toHaveAttribute(
+        'href',
+        `/projects/${PROJECT}/settings/stacks`,
       )
-      expect(action).toHaveTextContent('New release')
-      expect(action.closest('a')).toHaveAttribute('href', `/projects/${PROJECT}/releases/new`)
     })
+    expect(screen.queryByText(/new release/i)).not.toBeInTheDocument()
   })
 
-  it('disables the create for a caller without `project:contribute` rather than hiding it', async () => {
-    // The query sits inside the `waitFor` because `PermissionGate` remounts what it gates.
-    mockReads(aRoadmap(), ['project:read'])
+  it('says the same sentence to a Member, unlinked', async () => {
+    mockReads(aRoadmap(), MEMBER_KEYS)
     renderView()
 
-    await screen.findByTestId('Roadmap.Content.Empty')
-    await waitFor(() => expect(screen.getByTestId('Roadmap.Empty.New')).toBeDisabled())
+    const empty = await screen.findByTestId('Roadmap.Content.Empty')
+    expect(empty).toHaveTextContent('Add your first stack in Settings → Stacks')
+    await waitFor(() => expect(screen.getByTestId('Roadmap.Empty.AddStack')).toBeInTheDocument())
+    expect(screen.queryByTestId('Roadmap.Empty.AddStack.Link')).not.toBeInTheDocument()
+  })
+
+  it('still draws the unscheduled epics, with the note under the timeline', async () => {
+    mockReads(aRoadmap({ unscheduled: [aRoadmapEpic({ key: 'ACME-190', title: 'Loyalty tie-in' })] }))
+    renderView()
+
+    await screen.findByTestId('Roadmap.Unscheduled')
+    expect(screen.getByText(/no active stack, so there is no lane/)).toBeInTheDocument()
   })
 })
 
-describe('the bars', () => {
-  it('draws a release row with its epics under it, every bar a link', async () => {
+describe('one lane per active stack (AC20)', () => {
+  it('draws each stack as a lane with its open release on its target date', async () => {
     mockReads(
       aRoadmap({
-        releases: [
-          aRoadmapRelease({
-            id: 'r-24',
-            version: '2.4',
-            targetDate: '2026-09-18',
-            verdict: 'NOT_READY',
-            epics: [
-              aRoadmapEpic({
-                key: 'ACME-101',
-                title: 'Checkout rebuild',
-                startDate: '2026-07-10',
-                targetDate: '2026-09-10',
-                completionPercent: 70,
+        lanes: [
+          aRoadmapLane({
+            stack: BACKEND,
+            releases: [aRoadmapRelease({ id: 'r-be', version: '2.4', date: '2026-09-18', targetDate: '2026-09-18' })],
+          }),
+          aRoadmapLane({
+            stack: FRONTEND,
+            releases: [aRoadmapRelease({ id: 'r-fe', version: '2.4', date: '2026-10-02', targetDate: '2026-10-02' })],
+          }),
+        ],
+      }),
+    )
+    renderView()
+
+    await screen.findByTestId('Roadmap.Timeline')
+
+    expect(screen.getByTestId('Roadmap.Lane.Backend.Name')).toHaveTextContent('Backend')
+    expect(screen.getByTestId('Roadmap.Lane.Frontend.Name')).toHaveTextContent('Frontend')
+    // Both stacks have a 2.4: the lanes keep them apart, and each links to its own release.
+    const backendBar = within(screen.getByTestId('Roadmap.Lane.Backend')).getByTestId('Roadmap.Bar.Release.Backend.2.4')
+    const frontendBar = within(screen.getByTestId('Roadmap.Lane.Frontend')).getByTestId('Roadmap.Bar.Release.Frontend.2.4')
+    expect(backendBar).toHaveAttribute('href', `/projects/${PROJECT}/releases/r-be`)
+    expect(frontendBar).toHaveAttribute('href', `/projects/${PROJECT}/releases/r-fe`)
+    expect(backendBar).toHaveAttribute('aria-label', 'Backend 2.4 · target 2026-09-18')
+  })
+
+  it('draws a cut release on its cut day and a closed one on its closed day, and says which', async () => {
+    mockReads(
+      aRoadmap({
+        lanes: [
+          aRoadmapLane({
+            stack: BACKEND,
+            releases: [
+              aRoadmapRelease({ id: 'r-23', version: '2.3', status: 'CLOSED', date: '2026-08-07' }),
+              aRoadmapRelease({ id: 'r-231', version: '2.3.1', status: 'CUT', date: '2026-08-20' }),
+              aRoadmapRelease({ id: 'r-24', version: '2.4', status: 'OPEN', date: '2026-09-18', targetDate: '2026-09-18' }),
+            ],
+          }),
+        ],
+      }),
+    )
+    renderView()
+
+    await screen.findByTestId('Roadmap.Timeline')
+    expect(screen.getByTestId('Roadmap.Bar.Release.Backend.2.3')).toHaveAttribute('aria-label', expect.stringContaining('closed 2026-08-07'))
+    expect(screen.getByTestId('Roadmap.Bar.Release.Backend.2.3.1')).toHaveAttribute('aria-label', expect.stringContaining('cut 2026-08-20'))
+    expect(screen.getByTestId('Roadmap.Release.Backend.2.3')).toHaveTextContent('closed')
+    expect(screen.getByTestId('Roadmap.Release.Backend.2.4')).not.toHaveTextContent(/closed|cut/)
+  })
+
+  it('lists an open release with no target date in its lane, with no mark', async () => {
+    mockReads(
+      aRoadmap({
+        lanes: [
+          aRoadmapLane({
+            stack: BACKEND,
+            releases: [aRoadmapRelease({ id: 'r-24', version: '2.4', date: null, targetDate: null })],
+          }),
+        ],
+      }),
+    )
+    renderView()
+
+    await screen.findByTestId('Roadmap.Timeline')
+    expect(screen.getByTestId('Roadmap.Release.Backend.2.4')).toBeInTheDocument()
+    expect(screen.getByTestId('Roadmap.Release.Backend.2.4.NoDate')).toHaveTextContent('no target date')
+    expect(screen.queryByTestId('Roadmap.Bar.Release.Backend.2.4')).not.toBeInTheDocument()
+  })
+
+  it('draws the epics under their release, each bar a link', async () => {
+    mockReads(
+      aRoadmap({
+        lanes: [
+          aRoadmapLane({
+            stack: BACKEND,
+            releases: [
+              aRoadmapRelease({
+                id: 'r-24',
+                version: '2.4',
+                date: '2026-09-18',
+                verdict: 'NOT_READY',
+                epics: [
+                  aRoadmapEpic({
+                    key: 'ACME-101',
+                    title: 'Checkout rebuild',
+                    startDate: '2026-07-10',
+                    targetDate: '2026-09-10',
+                    completionPercent: 70,
+                  }),
+                  aRoadmapEpic({ key: 'ACME-102', title: 'Undated epic' }),
+                ],
+              }),
+            ],
+          }),
+          aRoadmapLane({
+            stack: FRONTEND,
+            releases: [
+              aRoadmapRelease({
+                id: 'r-fe',
+                version: '5.0',
+                date: '2026-10-01',
+                epics: [aRoadmapEpic({ key: 'ACME-101', title: 'Checkout rebuild', startDate: '2026-08-10', targetDate: '2026-09-30' })],
               }),
             ],
           }),
@@ -110,39 +203,17 @@ describe('the bars', () => {
 
     await screen.findByTestId('Roadmap.Timeline')
 
-    const releaseBar = screen.getByTestId('Roadmap.Bar.Release.2.4')
-    expect(releaseBar.tagName).toBe('A')
-    expect(releaseBar).toHaveAttribute('href', `/projects/${PROJECT}/releases/r-24`)
-
-    const epicBar = screen.getByTestId('Roadmap.Bar.Epic.ACME-101')
+    const epicBar = screen.getByTestId('Roadmap.Bar.Epic.Backend.2.4.ACME-101')
     expect(epicBar.tagName).toBe('A')
     expect(epicBar).toHaveAttribute('href', '/issues/ACME-101')
     expect(epicBar).toHaveTextContent('ACME-101 · 70%')
-  })
-
-  it('gives a release with no target date a row and no bar', async () => {
-    /*
-      `2.10`'s row in the mockup. The release has not disappeared from the plan — it appears in
-      version order with its epics — it just has nothing to draw.
-    */
-    mockReads(
-      aRoadmap({
-        releases: [
-          aRoadmapRelease({ id: 'r-24', version: '2.4', targetDate: '2026-09-18' }),
-          aRoadmapRelease({ id: 'r-210', version: '2.10', targetDate: null }),
-        ],
-      }),
-    )
-    renderView()
-
-    await screen.findByTestId('Roadmap.Timeline')
-    expect(screen.getByTestId('Roadmap.Release.2.10')).toBeInTheDocument()
-    expect(screen.queryByTestId('Roadmap.Bar.Release.2.10')).not.toBeInTheDocument()
-    expect(screen.getByTestId('Roadmap.Bar.Release.2.4')).toBeInTheDocument()
+    // One epic under two stacks' releases is two rows, and both are reachable.
+    expect(screen.getByTestId('Roadmap.Bar.Epic.Frontend.5.0.ACME-101')).toBeInTheDocument()
+    expect(screen.getByTestId('Roadmap.Bar.Epic.Backend.2.4.ACME-102.NoDates')).toHaveTextContent('no dates')
   })
 
   it('marks today, and says the date in the foot', async () => {
-    mockReads(aRoadmap({ releases: [aRoadmapRelease({ targetDate: '2026-09-18' })] }))
+    mockReads(aRoadmap({ lanes: [aRoadmapLane({ releases: [aRoadmapRelease({ date: '2026-09-18' })] })] }))
     renderView()
 
     expect(await screen.findByTestId('Roadmap.Today')).toHaveTextContent('today')
@@ -160,7 +231,7 @@ describe('the unscheduled lane', () => {
     */
     mockReads(
       aRoadmap({
-        releases: [aRoadmapRelease({ targetDate: '2026-09-18' })],
+        lanes: [aRoadmapLane({ releases: [aRoadmapRelease({ date: '2026-09-18' })] })],
         unscheduled: [
           aRoadmapEpic({
             key: 'ACME-180',

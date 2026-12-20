@@ -11,8 +11,9 @@ import { compareReleaseVersions } from '../../lib/format';
  *
  * <h2>The rule</h2>
  *
- * The earliest `PLANNED` release by target date; among those with **no** target date, the lowest
- * version. A `RELEASED` release is never "next" — it shipped, and the question is what ships now.
+ * The earliest `OPEN` release by target date, across stacks; among those with **no** target date,
+ * the lowest version. A cut or closed release is never "next" — it is frozen, and the question is
+ * what ships now. Each active stack has exactly one open release, so this picks one stack's.
  *
  * <h2>A dated release always outranks an undated one</h2>
  *
@@ -26,7 +27,7 @@ import { compareReleaseVersions } from '../../lib/format';
  * with the same precedence rule is the same order without the contract change.
  */
 export function nextRelease(releases: readonly ReleaseSummary[]): ReleaseSummary | null {
-  const planned = releases.filter((release) => release.status === 'PLANNED');
+  const planned = releases.filter((release) => release.status === 'OPEN');
   if (planned.length === 0) return null;
 
   const dated = planned

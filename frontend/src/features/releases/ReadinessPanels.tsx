@@ -372,6 +372,7 @@ export function TestEvidencePanel({
           testId={`${testId}.NoRun`}
           linkedCases={tests.linkedCases}
         />
+        <ResultsWithoutStack count={tests.resultsWithoutStack} testId={`${testId}.NoStack`} />
       </Panel>
     );
   }
@@ -429,10 +430,26 @@ export function TestEvidencePanel({
         </div>
       )}
 
+      <ResultsWithoutStack count={tests.resultsWithoutStack} testId={`${testId}.NoStack`} />
+
       <p className="mt-3 mb-0 border-t border-line pt-2.5 text-[11.5px] text-ink-4">
         Readiness reads the <em>latest</em> result per case, not the best one.
       </p>
     </Panel>
+  );
+}
+
+/**
+ * Results posted with this version and no stack, when more than one stack of the project has the
+ * version: they count for none of them, and the team fixes that by adding `--stack` to its CI.
+ */
+function ResultsWithoutStack({ count, testId }: { count: number; testId: string }) {
+  if (count === 0) return null;
+  return (
+    <p className="mt-3 mb-0 text-[12px] text-ink-3" data-testid={testId}>
+      {`${plural(count, 'result')} posted without a stack. Another stack has this version too, so `
+        + 'they count for none of them — add the stack name to the CI step.'}
+    </p>
   );
 }
 

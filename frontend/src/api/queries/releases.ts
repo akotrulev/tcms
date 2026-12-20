@@ -25,10 +25,11 @@
  * conditions `projectBoards.ts`' header uses to earn the one optimistic mutation in the product.
  */
 import { useMutation, useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query';
-import { TIMEOUTS, api } from '../client';
+import { TIMEOUTS, api, qs } from '../client';
 import type {
   CaseVerification,
   Issue,
+  IssueSummary,
   IssueTestCase,
   IssueTestCasesInput,
   Release,
@@ -54,6 +55,42 @@ export function useReleases(projectId: string): UseQueryResult<ReleaseSummary[]>
         timeoutMs: TIMEOUTS.interactive,
       }),
     enabled: projectId !== '',
+  });
+}
+
+/**
+ * The project's `OPEN` releases — one per active stack — each with its counts. `Stack.openRelease`
+ * carries no counts, so the overview's line per stack reads them here.
+ */
+export function useOpenReleases(projectId: string): UseQueryResult<ReleaseSummary[]> {
+  return useQuery({
+    queryKey: keys.openReleases(projectId),
+    queryFn: ({ signal }) =>
+      api.get<ReleaseSummary[]>(`/projects/${projectId}/releases${qs({ status: 'OPEN' })}`, {
+        signal,
+        timeoutMs: TIMEOUTS.interactive,
+      }),
+    enabled: projectId !== '',
+  });
+}
+
+/**
+ * The issues targeting or in one release; `IssueSummary.releaseState` splits them into the
+ * release screen's two lists. Under the release's own key prefix, so an include, an exclude or a
+ * stack change that sweeps `['releases']` refreshes it.
+ */
+export function useReleaseIssues(
+  projectId: string,
+  releaseId: string,
+): UseQueryResult<IssueSummary[]> {
+  return useQuery({
+    queryKey: keys.releaseIssues(releaseId),
+    queryFn: ({ signal }) =>
+      api.get<IssueSummary[]>(`/issues${qs({ projectId, releaseId, sort: 'key' })}`, {
+        signal,
+        timeoutMs: TIMEOUTS.interactive,
+      }),
+    enabled: projectId !== '' && releaseId !== '',
   });
 }
 
@@ -101,9 +138,13 @@ export function useRoadmap(projectId: string): UseQueryResult<Roadmap> {
 
 /**
  * Edit a version, a date or a description — `project:contribute`, and **never the status** (D-m).
+ * The version and the date only while the release is open.
  *
  * Renaming the version recomputes the server's ordering key, so an edit from `1.9` to `1.10` moves
- * the row: both list readers are invalidated rather than patched in place.
+ * the row: both list readers are invalidated rather than patched in place. The stacks are swept too
+ * (`Stack.openRelease` names the version) and so are the issue lists, whose rows say "Backend 2.4".
+ *
+ * `meta.handled`: a version already taken in the stack is the server's own sentence on the field.
  */
 export function useUpdateRelease(projectId: string) {
   const client = useQueryClient();
@@ -114,6 +155,8 @@ export function useUpdateRelease(projectId: string) {
     onSuccess: (release) => {
       invalidateReleaseReaders(client, projectId);
       void client.invalidateQueries({ queryKey: keys.release(release.id) });
+      void client.invalidateQueries({ queryKey: keys.stacksRoot(projectId) });
+      void client.invalidateQueries({ queryKey: keys.issuesRoot(projectId) });
     },
   });
 }

@@ -1,4 +1,4 @@
-import type { RoadmapEpic, RoadmapRelease } from '../../api/types';
+import type { Roadmap, RoadmapEpic, RoadmapRelease } from '../../api/types';
 
 /**
  * The roadmap's horizontal scale — the one piece of arithmetic on `work-timeline.html` a reader
@@ -6,15 +6,16 @@ import type { RoadmapEpic, RoadmapRelease } from '../../api/types';
  *
  * ## Three span shapes, and the third one draws nothing
  *
- * A release has a **target date and no start**, which is why this file exists at all:
+ * A release has a **drawn day and no start**, which is why this file exists at all. The day is
+ * `RoadmapRelease.date`, decided by the server (an open release's target date, a cut one's cut day,
+ * a closed one's closed day) so no client repeats the rule:
  *
- *  1. Epics under it carry start dates → the bar spans `min(epic.startDate) … targetDate`.
- *  2. No epic under it has a start → a **point marker** at the target, not a zero-width bar. A bar
+ *  1. Epics under it carry start dates → the bar spans `min(epic.startDate) … date`.
+ *  2. No epic under it has a start → a **point marker** at the day, not a zero-width bar. A bar
  *     of no width is invisible and reads as a missing release rather than as a release with nothing
  *     scheduled inside it.
- *  3. **No target date at all** → `null`, and the row appears in version order with its epics and no
- *     bar of its own. That is what the mockup draws for `2.10`, and the release-new form promises it
- *     in as many words: *"Without one the release still exists, and shows on the timeline."*
+ *  3. **No day at all** (an open release with no target date) → `null`, and the release is listed
+ *     in its lane with its epics and no mark of its own: it exists, it just has nowhere to be drawn.
  *
  * An epic's own bar is the same three shapes over `startDate … targetDate`, which is why
  * {@link spanOfEpic} is beside this rather than in the component: an epic with one date and not the
@@ -41,16 +42,16 @@ export interface Span {
 }
 
 export function spanOf(release: RoadmapRelease, window: DateWindow): Span | null {
-  if (!release.targetDate) return null;
+  if (!release.date) return null;
 
   const starts = release.epics
     .map((epic) => epic.startDate)
     .filter((date): date is string => date !== null && date !== undefined);
 
-  if (starts.length === 0) return pointAt(release.targetDate, window);
+  if (starts.length === 0) return pointAt(release.date, window);
 
   const earliest = starts.reduce((min, date) => (date < min ? date : min), starts[0]);
-  return between(earliest, release.targetDate, window);
+  return between(earliest, release.date, window);
 }
 
 /**
@@ -79,13 +80,15 @@ export function spanOfEpic(epic: RoadmapEpic, window: DateWindow): Span | null {
  * and one month of padding is added on each side: a bar flush against the edge cannot be told from
  * one that continues past it.
  */
-export function windowOf(roadmap: { releases: readonly RoadmapRelease[] }, today: string): DateWindow {
+export function windowOf(roadmap: Pick<Roadmap, 'lanes'>, today: string): DateWindow {
   const dates = [
     today,
-    ...roadmap.releases.flatMap((release) => [
-      release.targetDate,
-      ...release.epics.flatMap((epic) => [epic.startDate, epic.targetDate]),
-    ]),
+    ...roadmap.lanes.flatMap((lane) =>
+      lane.releases.flatMap((release) => [
+        release.date,
+        ...release.epics.flatMap((epic) => [epic.startDate, epic.targetDate]),
+      ]),
+    ),
   ].filter((date): date is string => date !== null && date !== undefined);
 
   const earliest = dates.reduce((min, date) => (date < min ? date : min), today);
@@ -130,7 +133,7 @@ export function todayAt(window: DateWindow, today: string): number {
 const MONTH = new Intl.DateTimeFormat('en-US', { month: 'short', timeZone: 'UTC' });
 
 function between(from: string, to: string, window: DateWindow): Span {
-  // A release whose earliest epic starts AFTER its target date is a real state — somebody moved the
+  // A release whose earliest epic starts AFTER its drawn day is a real state — somebody moved the
   // target in — and drawing it as a negative width would flip the bar. It becomes a point marker at
   // the target, which is the date the release is actually about.
   if (from >= to) return pointAt(to, window);

@@ -264,16 +264,15 @@ export const ROUTE_META: Record<string, CrumbsOf> = {
   ],
 
   '/projects/:projectId/releases': inProject('Releases'),
-  '/projects/:projectId/releases/new': (q, ctx) => [
-    ...project(q.projectId, ctx),
-    { label: 'Releases', to: `/projects/${q.projectId}/releases` },
-    { label: 'New release' },
-  ],
+  // Redirects to the list; named for the instant before it does.
+  '/projects/:projectId/releases/new': inProject('Releases'),
   '/projects/:projectId/releases/:releaseId': (q, ctx) => [
     ...project(q.projectId, ctx),
     { label: 'Releases', to: `/projects/${q.projectId}/releases` },
     { label: 'Release' },
   ],
+  // The project-less address an issue links to; redirects under its project.
+  '/releases/:releaseId': () => [{ label: 'Release' }],
 
   /* ~~`Documentation`~~ → **`Documents`** (§8.1), and its two tabs. */
   '/projects/:projectId/docs': inProject('Documents'),
