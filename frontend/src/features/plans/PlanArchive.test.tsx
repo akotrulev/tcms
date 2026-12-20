@@ -25,9 +25,7 @@ import { PlanListPage } from './PlanListPage'
  *      working list locally would show an empty archive for ever, since the server never sent one.
  *   3. **An archived row is marked**, beside the name and *not* in the status column: putting it
  *      there would read as a fourth status, the conflation the column exists to avoid.
- *   4. **The control is gated on `plan:edit`, disabled rather than hidden**, and it is not
- *      `plan:delete` — charging the delete key would put a reversible tidying act behind the
- *      product's most destructive plan permission.
+ *   4. **The control is gated on `project:contribute`, disabled rather than hidden.**
  */
 
 const PROJECT = 'p1'
@@ -42,7 +40,7 @@ const ARCHIVED = aPlan({
   archived: true,
 })
 
-function mockReads(permissions: PermissionKey[] = ['project:read', 'plan:edit', 'plan:create']) {
+function mockReads(permissions: PermissionKey[] = ['project:read', 'project:contribute']) {
   vi.spyOn(api, 'get').mockImplementation((async (path: string) => {
     if (path.startsWith('/me/permissions')) return heldPermissions(permissions, {}, PROJECT)
     // The server's own split, mirrored: the default list is the working one, and `archived=true`
@@ -142,10 +140,8 @@ describe('archiving a plan (D2)', () => {
     )
   })
 
-  it('DISABLES the control without plan:edit rather than hiding it (§31)', async () => {
-    // And it is `plan:edit`, not `plan:delete`: this caller holds the delete key and still may not
-    // archive, which is the assertion a copy-pasted gate fails.
-    mockReads(['project:read', 'plan:delete'])
+  it('DISABLES the control without project:contribute rather than hiding it (§31)', async () => {
+    mockReads(['project:read'])
     renderList()
 
     await screen.findByText('Release 4.4')

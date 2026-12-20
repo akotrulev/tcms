@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { api } from '../../api/client'
 import type { PermissionKey, ProjectStaffingView } from '../../api/types'
 import { aProject, aProjectStaffingView, aUserRef, anAllocation } from '../../test/fixtures'
-import { heldPermissions } from '../../test/permissions'
+import { heldPermissions, MEMBER_KEYS } from '../../test/permissions'
 import { TestProviders } from '../../test/TestProviders'
 import { createTestQueryClient } from '../../test/queryClient'
 import { ProjectStaffingPage } from './ProjectStaffingPage'
@@ -46,7 +46,7 @@ const OVER_ALLOCATED = aProjectStaffingView({
   ],
 })
 
-function mockReads(view: ProjectStaffingView, permissions: PermissionKey[] = ['staffing:read']) {
+function mockReads(view: ProjectStaffingView, permissions: PermissionKey[] = ['time:approve']) {
   vi.spyOn(api, 'get').mockImplementation((async (path: string) => {
     if (path.startsWith('/me/permissions')) return heldPermissions(permissions)
     if (/^\/projects\/[^/]+$/.test(path)) return aProject({ id: 'p1', key: 'ACME', name: 'Acme Storefront' })
@@ -149,10 +149,10 @@ describe("A project's staffing", () => {
   })
 
   it('disables both writes with a reason for a reader who may only look', async () => {
-    mockReads(OVER_ALLOCATED, ['staffing:read'])
+    mockReads(OVER_ALLOCATED, MEMBER_KEYS)
     renderPage()
 
-    // §31 — disabled, never hidden. A Test Lead who cannot allocate still learns that allocating is
+    // §31 — disabled, never hidden. A Manager who cannot allocate still learns that allocating is
     // a thing this product does and is worth asking for.
     expect(await screen.findByTestId('ProjectStaffing.Allocate')).toBeDisabled()
     // Awaited, because the header renders on the first frame and the rows arrive with the read.
@@ -161,7 +161,7 @@ describe("A project's staffing", () => {
   })
 
   it('opens the dialog from the header for a caller who may allocate', async () => {
-    mockReads(OVER_ALLOCATED, ['staffing:read', 'staffing:allocate'])
+    mockReads(OVER_ALLOCATED, ['time:approve'])
     renderPage()
 
     await waitFor(() => expect(screen.getByTestId('ProjectStaffing.Allocate')).toBeEnabled())

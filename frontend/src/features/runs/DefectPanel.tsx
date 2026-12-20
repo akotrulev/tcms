@@ -67,7 +67,7 @@ export interface DefectFilingContext {
 /**
  * The defects linked to one execution.
  *
- * Read-only for anyone without `defect:create`, who still sees every link: which defect a failure
+ * Read-only for anyone without `issue:write`, who still sees every link: which defect a failure
  * belongs to is part of the record, and hiding it would make the screen less useful without
  * protecting anything — the server serves it to anyone who may read the execution.
  *
@@ -123,7 +123,7 @@ export function DefectPanel({
       title="Defects"
       testId="Execution.Defects"
       actions={
-        <PermissionGate projectId={projectId} permission="defect:create">
+        <PermissionGate projectId={projectId} permission="issue:write">
           {({ allowed, reason }) => (
             <div className="flex gap-1 items-center">
               {filing && (
@@ -269,7 +269,7 @@ function DefectRow({
           {defect.statusCache}
         </span>
       )}
-      <PermissionGate projectId={projectId} permission="defect:create">
+      <PermissionGate projectId={projectId} permission="issue:write">
         {({ allowed, reason }) => (
           <Tooltip>
 <TooltipTrigger asChild>
@@ -297,7 +297,7 @@ function DefectRow({
 /**
  * The file-a-defect control, and the three reasons it can be unavailable.
  *
- * `defect:create` · the run has ended · **the caller has connected no tracker at all**. The third
+ * `issue:write` · the run has ended · **the caller has connected no tracker at all**. The third
  * is the one 004 adds and the one a permission model cannot express: filing happens with the
  * caller's own credential, so somebody holding every key in the catalogue still cannot file until
  * they connect. The tooltip therefore carries a way out rather than a refusal, and the reason is
@@ -305,7 +305,7 @@ function DefectRow({
  *
  * **Zero connections is the only thing this can know for certain**, and it is honest about that:
  * whether the caller has connected *the host this project is bound to* needs the binding list,
- * which costs `integration:manage` — a key a Test Engineer filing a defect has no reason to hold.
+ * which costs `project:settings` — a key a Member filing a defect does not hold.
  * So a caller with some connection and not the right one still gets the dialog, and the server's
  * `tracker-not-connected` refusal inside it. That refusal is rare; a disabled button for everybody
  * who cannot read the bindings would not be.

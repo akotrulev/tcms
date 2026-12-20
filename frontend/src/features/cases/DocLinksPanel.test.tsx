@@ -137,7 +137,7 @@ function caseBody(links: DocLink[]): TestCase {
   }
 }
 
-function mockReads(links: DocLink[], permissions: PermissionKey[] = ['case:read', 'case:edit']) {
+function mockReads(links: DocLink[], permissions: PermissionKey[] = ['project:read', 'project:contribute']) {
   vi.spyOn(api, 'get').mockImplementation((async (path: string) => {
     if (path.startsWith('/me/permissions')) return heldPermissions(permissions)
     if (/\/cases\/[^/]+$/.test(path)) return caseBody(links)
@@ -229,18 +229,18 @@ describe('The Traceability panel renders all three target kinds', () => {
 
     await panel()
     // One Remove for two links: the block link is withdrawn on the documentation page under
-    // doc:edit, and no endpoint removes one from the case end.
+    // project:contribute, and no endpoint removes one from the case end.
     await waitFor(() =>
       expect(screen.getAllByTestId('CaseDetail.DocLinks.Remove')).toHaveLength(1),
     )
   })
 
   it('offers the link action to a case editor and disables it for everyone else', async () => {
-    mockReads([], ['case:read'])
+    mockReads([], ['project:read'])
     renderPage()
 
     const add = await screen.findByTestId('CaseDetail.DocLinks.AddButton')
-    // Disabled rather than hidden (§31) — a Viewer should be able to see the product can do this.
+    // Disabled rather than hidden (§31) — a caller without the key should be able to see the product can do this.
     await waitFor(() => expect(add).toBeDisabled())
   })
 
@@ -369,8 +369,8 @@ describe('The Traceability panel renders all three target kinds', () => {
   })
 
   it('leaves a block link\u2019s claim to the documentation page', async () => {
-    // The surviving asymmetry, and it is the same one that gives a block link no Remove here: the
-    // block end is gated on doc:edit and this panel holds case:edit, so the control is disabled
+    // The surviving asymmetry, and it is the same one that gives a block link no Remove here: a
+    // block link's claim is corrected on the documentation page, so the control here is disabled
     // rather than absent (§31) and the reader is told the claim is editable somewhere.
     mockReads([blockLink])
     renderPage()
@@ -435,7 +435,7 @@ describe('The Traceability panel renders all three target kinds', () => {
  * A `DOC_BLOCK` link is creatable from the documentation side alone, which is argued and correct
  * and left this panel naming a target kind it could not produce. What is tested here is the two
  * halves of the jump that make it usable rather than merely present: the **key it asks for** is the
- * destination's (`doc:edit`), not this panel's own, and the **case travels in the URL**.
+ * destination's (`project:contribute`), not this panel's own, and the **case travels in the URL**.
  */
 describe('the Traceability panel opens the documentation side of a link', () => {
   beforeEach(() => {
@@ -458,7 +458,7 @@ describe('the Traceability panel opens the documentation side of a link', () => 
   }
 
   it('carries the case into the documentation space', async () => {
-    mockReads([], ['case:read', 'doc:edit'])
+    mockReads([], ['project:read', 'project:contribute'])
     renderWithDocs()
 
     const user = userEvent.setup()
@@ -472,19 +472,6 @@ describe('the Traceability panel opens the documentation side of a link', () => 
     // The whole of the hand-off: without the id the reader lands on a documentation space that
     // knows nothing about why they came, which is the state this closes.
     expect(await screen.findByTestId('landing')).toHaveTextContent('?linkCase=c1')
-  })
-
-  it('asks for doc:edit, which is the key the block link actually costs', async () => {
-    // A case editor with no documentation rights: this panel's own control is enabled in the same
-    // render, so a jump gated on `case:edit` by copying its neighbour would pass every other test
-    // in this file and send the reader to a page whose every Link button is disabled.
-    mockReads([], ['case:read', 'case:edit'])
-    renderWithDocs()
-
-    await waitFor(() =>
-      expect(screen.getByTestId('CaseDetail.DocLinks.AddButton')).toBeEnabled(),
-    )
-    expect(screen.getByTestId('CaseDetail.DocLinks.LinkSpecButton')).toBeDisabled()
   })
 })
 

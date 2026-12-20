@@ -38,7 +38,7 @@ import {
  * the page was asked for. It is not gated in the UI for that reason: there is nothing to refuse.
  *
  * **This is not a second `RoleReference`**, which `features/admin/RoleReference.tsx` already is and
- * which the two admin screens share. That component answers *"if I grant this person Test Lead,
+ * which the two admin screens share. That component answers *"if I grant this person Manager,
  * what have I just given them"* — one card per role, permissions expanded, and non-assignable
  * roles dropped because it sits beside a Grant button that would refuse them. This one answers
  * *"who can do this, and who cannot"*, which is a comparison across roles rather than a reading of
@@ -60,7 +60,7 @@ export function RoleMatrix() {
       isEmpty={(data) => data.length === 0}
       empty={{
         title: 'No roles to show',
-        body: 'This instance returned no roles. That is unexpected — the nine built-in roles are seeded.',
+        body: 'This instance returned no roles. That is unexpected — the eight built-in roles are seeded.',
       }}
     >
       {(data) => <Matrix roles={data} />}

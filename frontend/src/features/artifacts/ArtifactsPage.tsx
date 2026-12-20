@@ -64,7 +64,7 @@ export function ArtifactsPage() {
               renders the scope-shaped 403 — see its header for why a form that can no longer
               produce a refusal must still handle one.
             */}
-            <PermissionGate projectId={projectId} permission="artifact:edit">
+            <PermissionGate projectId={projectId} permission="project:contribute">
               {({ allowed }) => (
                 <Button
                   variant="primary"

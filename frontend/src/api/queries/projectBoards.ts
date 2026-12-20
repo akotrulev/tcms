@@ -488,7 +488,7 @@ export function useLabels(projectId: string): UseQueryResult<IssueLabel[]> {
 }
 
 /**
- * Creating, renaming and deleting a project's labels — `board:configure`, and no `label:*` key
+ * Creating, renaming and deleting a project's labels — `project:settings`, and no `label:*` key
  * exists (D-e).
  *
  * All three invalidate the label list **and** every board's cards: a card wears its labels, so a
@@ -529,7 +529,7 @@ export function useDeleteLabel(projectId: string) {
 }
 
 /**
- * Replacing an issue's labels — `issue:edit`, because it edits the issue (D-e).
+ * Replacing an issue's labels — `issue:write`, because it edits the issue (D-e).
  *
  * A `PUT` of the whole set rather than an add and a remove: the screen's control is a set of chips
  * and the server's rule is about the set, so two verbs would let a client hold a half-applied
@@ -558,7 +558,7 @@ function invalidateLabelReaders(client: ReturnType<typeof useQueryClient>, proje
 }
 
 /**
- * Defining a board — its name, its swimlane axis and its columns. `board:configure`.
+ * Defining a board — its name, its swimlane axis and its columns. `project:settings`.
  *
  * `columns` on the update is a **replacement, not a patch**: a column with an `id` is kept and
  * updated, one without is created, and one whose id is absent from the array is deleted. Position is

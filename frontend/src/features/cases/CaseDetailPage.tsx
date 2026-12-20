@@ -98,47 +98,36 @@ const KEYWORD = {
  */
 
 /**
- * §6g's ladder, from each status, with the key each edge costs.
+ * §6g's ladder: the moves each status offers.
  *
- * **The permission column mirrors the server's `LifecycleLadder.permissionFor` and is a disabling
- * hint, never the gate** — `suiteMoves` in `SuiteList.tsx` and `planMoves` have exactly the same
- * relationship to the same class. Getting it wrong here shows a control that 403s, which is §31's
- * failure and not a security one; the server decides, from a status only it holds.
- *
- * **The rule in one sentence: `case:approve` buys a sign-off, and it buys moving a case that has
- * one.** So every approve-keyed row below is an `APPROVED` row or an `APPROVED` target — the
- * reading a target-decides rule gets wrong is that *leaving* an approval is an approval act
- * whatever the target is called, which is exactly the defect §75 found on the bulk path.
- *
- * A local table rather than a shared one, matching `suiteMoves`: the two ladders are the same
- * transitions under **different keys**, so a shared table would have to be parameterised by the
- * key pair and would then be one edit from giving a case a suite's permissions.
+ * **Every edge costs `project:contribute`**, the server's `LifecycleLadder` rule since plan 034, so
+ * the table carries targets and labels and the gate is on the menu item. ~~A key per edge, with the
+ * sign-off edges costing the approve key~~ → superseded 2026-12-12 (plan 034): a Member approves.
  *
  * `satisfies Record<LifecycleStatus, …>` so a fifth status is a compile error here rather than a
  * case with no moves at all.
  */
 const caseMoves = {
   DRAFT: [
-    { target: 'IN_REVIEW', label: 'Submit for review', permission: 'case:edit' },
-    { target: 'DEPRECATED', label: 'Deprecate', permission: 'case:edit' },
+    { target: 'IN_REVIEW', label: 'Submit for review' },
+    { target: 'DEPRECATED', label: 'Deprecate' },
   ],
   IN_REVIEW: [
-    { target: 'APPROVED', label: 'Approve', permission: 'case:approve' },
-    { target: 'DRAFT', label: 'Return to draft', permission: 'case:edit' },
-    { target: 'DEPRECATED', label: 'Deprecate', permission: 'case:edit' },
+    { target: 'APPROVED', label: 'Approve' },
+    { target: 'DRAFT', label: 'Return to draft' },
+    { target: 'DEPRECATED', label: 'Deprecate' },
   ],
   APPROVED: [
-    { target: 'DRAFT', label: 'Return to draft', permission: 'case:approve' },
-    { target: 'DEPRECATED', label: 'Deprecate', permission: 'case:approve' },
+    { target: 'DRAFT', label: 'Return to draft' },
+    { target: 'DEPRECATED', label: 'Deprecate' },
   ],
   // One way back, and it lands on DRAFT: approval attaches to reviewed content by a named person,
   // so a retired case returning straight to APPROVED would be a sign-off nobody gave (§6g's clone
-  // rule). `case:edit`, symmetric with the retire above it — nothing is unmade coming back, because
-  // the sign-off, if there was one, ended at the retirement.
-  DEPRECATED: [{ target: 'DRAFT', label: 'Restore to draft', permission: 'case:edit' }],
+  // rule).
+  DEPRECATED: [{ target: 'DRAFT', label: 'Restore to draft' }],
 } as const satisfies Record<
   LifecycleStatus,
-  readonly { target: LifecycleStatus; label: string; permission: string }[]
+  readonly { target: LifecycleStatus; label: string }[]
 >;
 
 export function CaseDetailPage() {
@@ -193,7 +182,7 @@ export function CaseDetailPage() {
                 The width came back from the three secondary actions, which are now icon-only with
                 an `aria-label` and a native `title`. Deliberately not an overflow menu: this group
                 is three `PermissionGate` children, and that component's whole argument is that a
-                Viewer seeing a greyed Delete learns the capability exists — folding it behind a
+                reader seeing a greyed Delete learns the capability exists — folding it behind a
                 menu is the hiding it exists to refuse. Only `Edit case`, the one primary action,
                 keeps its label, which is what the render draws.
               */}
@@ -208,10 +197,10 @@ export function CaseDetailPage() {
                 away under `⋯`, with its words back.
 
                 ~~Deliberately not an overflow menu: this group is three `PermissionGate` children,
-                and that component's whole argument is that a Viewer seeing a greyed Delete learns
+                and that component's whole argument is that a reader seeing a greyed Delete learns
                 the capability exists — folding it behind a menu is the hiding it exists to
                 refuse.~~ → **superseded, and the argument is honoured rather than dropped.** The
-                overflow items are `PermissionGate` children too: a Viewer who opens `⋯` finds
+                overflow items are `PermissionGate` children too: a reader who opens `⋯` finds
                 Delete present, disabled, and saying who could do it. `HeaderActions`' own docblock
                 anticipated this — a `MenuItem` takes `disabled` the way a `Button` does. What §31
                 forbids is *removing* the affordance, not putting it one click away; the entries the
@@ -232,11 +221,11 @@ export function CaseDetailPage() {
                     </DropdownMenuItem>
 
                     {/*
-                      §129. `case:create` and not `case:edit`: a clone creates a case and changes
+                      §129. `case:create` and not `project:contribute`: a clone creates a case and changes
                       nothing about this one, which is the key the endpoint charges. Disabled rather
                       than hidden (§31) — an Automation Service token holds `case:create` only in
-                      quarantine and a Viewer holds neither, and both should be able to see that the
-                      action exists.
+                      quarantine, and somebody without the key should be able to see that the action
+                      exists.
                     */}
                     <PermissionGate projectId={projectId} permission="case:create">
                       {({ allowed }) => (
@@ -255,8 +244,8 @@ export function CaseDetailPage() {
 
                     {/*
                       Asks about the ROW as well as the caller — and since V51 (§207) the row half
-                      no longer changes the answer: `case:delete` is unqualified for every role that
-                      holds it, so any non-Viewer contributor deletes any case.
+                      no longer changes the answer: `project:contribute` is unqualified for every role that
+                      holds it, so any Member deletes any case.
 
                       `authorId` is still passed, deliberately. The qualifier is data on the server
                       (see IdentityProjectAccess.canDoOnAuthored), so a future OWN grant must find
@@ -268,7 +257,7 @@ export function CaseDetailPage() {
                     */}
                     <PermissionGate
                       projectId={projectId}
-                      permission="case:delete"
+                      permission="project:contribute"
                       authorId={data.createdBy?.id ?? null}
                     >
                       {({ allowed }) => (
@@ -300,7 +289,7 @@ export function CaseDetailPage() {
                   all, because it looks like the gate worked. So the two branches render two
                   different elements, exactly as before.
                 */}
-                <PermissionGate projectId={projectId} permission="case:edit">
+                <PermissionGate projectId={projectId} permission="project:contribute">
                   {({ allowed }) =>
                     allowed ? (
                       <Button asChild size="sm" variant="primary" data-testid="CaseDetail.EditButton">
@@ -665,24 +654,12 @@ export function CaseDetailPage() {
  *
  * ## Disabled with a reason, never hidden (§31)
  *
- * Each item is gated on the key its own edge costs, so a Test Engineer looking at a case in review
- * sees **Approve** greyed beside a live **Return to draft** — which is the shape of the rule, made
- * visible. Hiding the approve item would leave a contributor with no way to learn why they cannot
- * sign anything off.
+ * Every item costs `project:contribute`, so a reader without it sees each move greyed with the
+ * reason. Hiding them would leave no way to learn why they cannot sign anything off.
  *
- * The **button** itself is never gated: a Viewer may read this case, and a control that vanishes
- * for them teaches nothing, while one that opens onto three greyed items says exactly what the
+ * The **button** itself is never gated: anybody on the project may read this case, and a control
+ * that vanishes teaches nothing, while one that opens onto greyed items says exactly what the
  * situation is.
- *
- * ## The refusals it does not try to predict
- *
- * Two things can still refuse after the click, and neither is worth a second copy of the server's
- * rules here: the ladder itself (a 409 the menu already avoids by offering only legal edges) and
- * **§6g's review policy** — author-cannot-approve-own-work and the minimum peer LGTM — which
- * depends on the review record, the project's settings and who is asking. Predicting that here
- * would be a third implementation of `ReviewService.refuses`, and it would be wrong on exactly the
- * cases where it mattered. The refusal is raised by the global handler and read beside
- * `ReviewPanel`, which is the panel that explains it.
  */
 function LifecycleMenu({
   projectId,
@@ -734,7 +711,7 @@ function LifecycleMenu({
               <PermissionGate
                 key={option.target}
                 projectId={projectId}
-                permission={option.permission}
+                permission="project:contribute"
                 wrapper="block"
               >
                 {({ allowed }) => (
@@ -800,11 +777,9 @@ function CaseAttachments({
       // bare. A card around four of six blocks in one column is renders audit 2.4.
       plain
       projectId={projectId}
-      // `case:edit`, with NO author arm — the slice's decision, argued in the plan, in the
-      // endpoint's description and in `AttachmentList`'s header. Not `case:delete`, which is the
-      // OWN-qualified key beside it and would refuse a lead's own screenshot to the engineer who
-      // may rewrite every step of that case.
-      permission="case:edit"
+      // `project:contribute`, with NO author arm — the slice's decision, argued in the plan, in the
+      // endpoint's description and in `AttachmentList`'s header.
+      permission="project:contribute"
       attachments={attachments}
       onAttach={(file) => attach.mutate(file)}
       attaching={attach.isPending}
@@ -1204,7 +1179,7 @@ function StructuredSteps({ steps }: { steps: TestStep[] }) {
  *
  * ## Only external links carry a Remove
  *
- * A block link is withdrawn on the documentation page under `doc:edit`, and no endpoint removes one
+ * A block link is withdrawn on the documentation page under `project:contribute`, and no endpoint removes one
  * from the case end — offering a control here that would fail is worse than not offering it. The
  * asymmetry is the permission split §169 argues at the service: a link to a paragraph belongs to
  * the documentation, a link to a file belongs to the case.
@@ -1216,9 +1191,8 @@ function StructuredSteps({ steps }: { steps: TestStep[] }) {
  * said so, which made the panel's own empty state ("Nothing traces this case back to a requirement")
  * a dead end for the one target kind it names. The second button is a **jump**, not a second
  * writer: it carries the case in the URL and the block link is still created over there, under
- * `doc:edit`, which is why that is the key this control asks for rather than this panel's own
- * `case:edit`. Asking the wrong one would send a Test Engineer's Viewer colleague to a page whose
- * every Link button is disabled.
+ * `project:contribute`, which is why that is the key this control asks for. Asking any other would
+ * send a reader to a page whose every Link button is disabled.
  */
 function DocLinksPanel({
   links,
@@ -1247,11 +1221,11 @@ function DocLinksPanel({
           </Badge>
         )}
         {/*
-          Disabled rather than hidden (§31): a Viewer should be able to see that the product can
-          do this. `case:edit` and not `doc:edit` — the endpoint's gate, because this link renders
+          Disabled rather than hidden (§31): a reader should be able to see that the product can
+          do this. `project:contribute` is the endpoint's gate, and this link renders
           here and on no documentation page.
         */}
-        <PermissionGate projectId={projectId} permission="doc:edit">
+        <PermissionGate projectId={projectId} permission="project:contribute">
           {({ allowed }) => (
             allowed ? (
               <Button asChild size="sm" variant="quiet" data-testid="CaseDetail.DocLinks.LinkSpecButton">
@@ -1268,7 +1242,7 @@ function DocLinksPanel({
             )
           )}
         </PermissionGate>
-        <PermissionGate projectId={projectId} permission="case:edit">
+        <PermissionGate projectId={projectId} permission="project:contribute">
           {({ allowed }) => (
             <Button
               size="sm"
@@ -1293,9 +1267,9 @@ function DocLinksPanel({
           {links.map((link) => (
             <div key={link.id} className="py-2.5 first:pt-0" data-testid="CaseDetail.DocLinks.Item">
               <div className="mb-1 flex flex-wrap items-center gap-2">
-                {/* The claim, correctable in place since §174 — `case:edit`, this panel's own
+                {/* The claim, correctable in place since §174 — `project:contribute`, this panel's own
                     key and the one the endpoint charges. */}
-                <PermissionGate projectId={projectId} permission="case:edit">
+                <PermissionGate projectId={projectId} permission="project:contribute">
                   {({ allowed }) => (
                     <LinkRelationshipControl
                       value={link.relationship}
@@ -1311,7 +1285,7 @@ function DocLinksPanel({
                 <DocLinkTarget link={link} projectId={projectId} />
                 {link.pageKey && <Identifier variant="muted">{link.pageKey}</Identifier>}
                 {link.targetKind !== 'DOC_BLOCK' && (
-                  <PermissionGate projectId={projectId} permission="case:edit">
+                  <PermissionGate projectId={projectId} permission="project:contribute">
                     {({ allowed }) =>
                       allowed ? (
                         <Button

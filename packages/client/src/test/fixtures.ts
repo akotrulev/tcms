@@ -165,7 +165,7 @@ export function project(overrides: Partial<Schemas['Project']> = {}): Schemas['P
     name: 'Online Banking',
     archived: false,
     caseCount: 3,
-    myRole: 'Test Engineer',
+    myRole: 'Member',
     color: 'project-1',
     ...overrides,
   };

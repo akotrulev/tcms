@@ -65,15 +65,12 @@ import { ReportJobRow } from './ReportJobRow';
  *
  * ## What is gated and what is not
  *
- * **Generate** asks `report:export` and is disabled-with-a-reason (§31), never hidden. Row-level
- * **Generate** asks the same key for the same reason — regenerating a saved report is generating
- * one. **Delete** asks `report:view`, which reads as too weak and is the contract's decision: a
- * definition is the caller's own row, invisible to everyone else, so the key that lets somebody
- * save one is the key that lets them throw it away. The job list is gated on `report:view`, which
+ * **Generate**, the row-level regenerate and **Delete** all ask `project:contribute` and are
+ * disabled-with-a-reason (§31), never hidden. The job list is gated on `project:contribute`, which
  * every seeded role but Automation Service holds, and that role is API-token only — so the panel
  * is not wrapped in a gate that would refuse nobody who can reach this page. **The rail item is
  * likewise ungated**, which is a deliberate departure from the plan's line ("rail item gated on
- * `report:view`"): no rail item in this app is gated, the `Review` item's own comment records why,
+ * `project:contribute`"): no rail item in this app is gated, the `Review` item's own comment records why,
  * and a gate that refuses nobody is decorative until the day it silently is not.
  */
 export function ReportsPage() {
@@ -109,7 +106,7 @@ export function ReportsPage() {
         documentTitle={project.data ? `Test reports · ${project.data.name}` : 'Test reports'}
         subtitle="Generated in the background and downloaded as a file. Every report carries a header saying what it covers, who asked for it and when."
         actions={
-          <PermissionGate projectId={projectId} permission="report:export">
+          <PermissionGate projectId={projectId} permission="project:contribute">
             {({ allowed }) => (
               <Button
                 variant="primary"
@@ -340,13 +337,12 @@ function DefinitionTable({
             <TableCell className="text-[12px] text-ink-4">{humanize(definition.type)}</TableCell>
             <TableCell align="right">
               {/*
-                Disabled-with-a-reason rather than hidden (§31), and the two controls ask different
-                keys — see the page header. ~~A tooltip on a disabled MUI button needs a wrapping
-                span, or the tooltip never fires and the reason is unreachable.~~ → superseded: the
+                Disabled-with-a-reason rather than hidden (§31). ~~A tooltip on a disabled MUI button
+                needs a wrapping span, or the tooltip never fires and the reason is unreachable.~~ → superseded: the
                 reason is the native `title`, which a disabled control still shows and which needs
                 no wrapper.
               */}
-              <PermissionGate projectId={projectId} permission="report:export">
+              <PermissionGate projectId={projectId} permission="project:contribute">
                 {({ allowed }) => (
                   <Button
                     variant="quiet"
@@ -357,7 +353,7 @@ function DefinitionTable({
                     title={
                       allowed
                         ? 'Generate this report again'
-                        : 'Generating a report needs report:export on this project.'
+                        : 'Generating a report needs project:contribute on this project.'
                     }
                     data-testid="Reports.Definitions.Generate"
                   >
@@ -365,7 +361,7 @@ function DefinitionTable({
                   </Button>
                 )}
               </PermissionGate>
-              <PermissionGate projectId={projectId} permission="report:view">
+              <PermissionGate projectId={projectId} permission="project:contribute">
                 {({ allowed }) => (
                   <Button
                     variant="quiet"
@@ -376,7 +372,7 @@ function DefinitionTable({
                     title={
                       allowed
                         ? 'Delete this saved report'
-                        : 'Deleting a saved report needs report:view on this project.'
+                        : 'Deleting a saved report needs project:contribute on this project.'
                     }
                     data-testid="Reports.Definitions.Delete"
                   >

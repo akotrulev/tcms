@@ -325,11 +325,11 @@ describe('DataRegion', () => {
  */
 describe('the Refused state', () => {
   const refusal = () =>
-    new ApiError(403, 'refused', null, null, null, null, null, 'case:approve', 'PROJECT')
+    new ApiError(403, 'refused', null, null, null, null, null, 'project:contribute', 'PROJECT')
 
   it('names the permission the reader is missing', () => {
     renderRegion(state({ isError: true, error: refusal() }))
-    expect(screen.getByTestId('Cases.Error')).toHaveTextContent('approve test cases')
+    expect(screen.getByTestId('Cases.Error')).toHaveTextContent('edit, review and approve work')
   })
 
   it('offers the org chart as the way to find somebody who can grant it', () => {

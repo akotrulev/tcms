@@ -838,12 +838,12 @@ function ExecutionForm({
 
   /*
     The permission a verdict needs depends on the row, exactly as the four buttons decide it: a
-    first result is `result:submit`, amending one that is already there is `result:amend`. Asking
+    first result is `result:submit`, amending one that is already there is `project:contribute`. Asking
     the same question here rather than a simpler one is what stops the keyboard being a way past a
     gate the buttons enforce — a shortcut that 403s is worse than a disabled button, because
     nothing on screen ever said no.
   */
-  const verdictPermission = execution.status ? 'result:amend' : 'result:submit';
+  const verdictPermission = execution.status ? 'project:contribute' : 'result:submit';
 
   /* Where this case sits in the run, in the rail's order — `queueOrder.ts` owns that order and
      this reads it rather than deriving a second one, so the keyboard and the rail cannot disagree
@@ -1161,8 +1161,8 @@ function ExecutionForm({
           {frozen && (
             <Banner tone="warn" data-testid="Execution.RunClosed" className="mb-2.5">
               <span>
-                This run has ended, so its results can no longer change. A test lead can reopen it
-                from the run page.
+                This run has ended, so its results can no longer change. It can be reopened from the
+                run page.
               </span>
             </Banner>
           )}
@@ -1195,8 +1195,8 @@ function ExecutionForm({
               return (
                 // All four verdicts ride ONE permission, but WHICH one depends on the row: a
                 // first result needs `result:submit`, and changing one that is already there
-                // needs `result:amend` — a separate key, held by Test Engineer since V52 and
-                // still separately grantable. The server decides the same way, so the disabled
+                // needs `project:contribute` — a separate key, which the CI credential does not
+                // hold. The server decides the same way, so the disabled
                 // state and the refusal cannot disagree; gating both on `result:submit` would
                 // show a caller holding only that key four enabled buttons, every one of which
                 // 403s.
@@ -1206,7 +1206,7 @@ function ExecutionForm({
                 <PermissionGate
                   key={kind}
                   projectId={projectId}
-                  permission={execution.status ? 'result:amend' : 'result:submit'}
+                  permission={execution.status ? 'project:contribute' : 'result:submit'}
                 >
                   {({ allowed }) => (
                     <button
@@ -1459,7 +1459,7 @@ function ExecutionForm({
 
         {/*
           A4. A section of its own below the verdicts rather than a row inside them: it is not part
-          of recording a result — a different key gates it (`run:execute`, not `result:*`), it
+          of recording a result — a different key gates it (`project:contribute`, not `result:*`), it
           writes a different column, and a control mixed into that stack would read as a fifth
           thing to do before saving.
         */}

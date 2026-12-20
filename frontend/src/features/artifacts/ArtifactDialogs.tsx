@@ -306,8 +306,8 @@ export function RegisterArtifactDialog({
    * is what narrows the form again the day a migration qualifies the key. Asked
    * of the gate rather than decided here — what the qualifier means belongs on one side of the wire.
    */
-  const canProjectScope = gate.canOnScope('artifact:edit', false);
-  const projectScopeReason = gate.reasonOnScope('artifact:edit', false);
+  const canProjectScope = gate.canOnScope('project:contribute', false);
+  const projectScopeReason = gate.reasonOnScope('project:contribute', false);
 
   const {
     register,
@@ -382,10 +382,10 @@ export function RegisterArtifactDialog({
     Move off a scope this caller cannot use.
 
     The default is computed at mount, when the permission query may still be in flight — and the
-    gate is fail-closed while pending, so a Test Lead would otherwise be pinned to PLAN by a
+    gate is fail-closed while pending, so a writer would otherwise be pinned to PLAN by a
     verdict that had not arrived yet. Guarded on the current value, so it corrects the disabled
     selection once and never fights a choice the user made: PLAN is always available to anybody
-    holding artifact:edit at all, so there is no mirror case to handle.
+    holding project:contribute at all, so there is no mirror case to handle.
   */
   useEffect(() => {
     if (open && scope === 'PROJECT' && !gate.pending && !canProjectScope) {

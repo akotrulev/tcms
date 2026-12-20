@@ -239,7 +239,7 @@ export function ProposalPage() {
 
                   {/*
                     Disable-don't-hide (§31), and the permission is `case:create` because accepting
-                    IS creating. A Viewer sees both buttons greyed with the reason, which is how
+                    IS creating. A reader without it sees both buttons greyed with the reason, which is how
                     they learn the capability exists and is worth asking for.
 
                     There is no gate here for the OTHER refusal this endpoint can give — an API

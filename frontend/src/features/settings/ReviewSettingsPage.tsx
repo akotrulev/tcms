@@ -44,7 +44,7 @@ import { fullSettingsUpdate } from './settingsUpdate';
  *
  * The `GET` is gated on project visibility alone and the `PUT` on `project:settings`, which is not
  * an inconsistency: §6g requires that a project with review off shows "no extra UI at all", and
- * that is a decision every reader's screen makes — a Viewer's included. So this page renders its
+ * that is a decision every reader's screen makes — a Member's included. So this page renders its
  * current state for anybody who can reach it and disables the controls for anybody who cannot
  * change them, which is §31's disable-don't-hide rather than a 403 on arrival.
  *
@@ -345,7 +345,7 @@ function ReviewSettingsForm({
               <span data-testid="ReviewSettings.ReReviewWarning">
                 Anybody who can edit an approved artifact can end its approval by saving it. That is
                 what this setting does — approval attaches to the content that was reviewed — but it
-                means a test engineer's ordinary edit will return a lead's sign-off to draft.
+                means somebody's ordinary edit will return another person's sign-off to draft.
               </span>
             ) : (
               'The approval stands and the artifact is marked as changed since it was reviewed, which is what the stale marker on the review panel reads.'
@@ -381,8 +381,8 @@ function ReviewSettingsForm({
       <SettingGroup title="Approval required before work starts" data-testid="ReviewSettings.Gating">
         <p className="mb-1 max-w-[74ch] text-[12.5px] leading-[1.55] text-ink-3">
           This applies whether or not review is switched on above — it reads the Draft / In review /
-          Approved status, not the review process. A test lead can override it when a release cannot
-          wait.
+          Approved status, not the review process. Anyone who can edit the work can override it when a
+          release cannot wait.
         </p>
 
         <SettingRow

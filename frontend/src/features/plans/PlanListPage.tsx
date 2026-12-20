@@ -80,12 +80,12 @@ export function PlanListPage() {
               Show archived
             </label>
             {/*
-              Disabled with a reason rather than hidden (§31): a Viewer seeing a greyed "New plan"
-              learns the capability exists and is worth asking for. `plan:create` is PROJECT scope —
+              Disabled with a reason rather than hidden (§31): a reader seeing a greyed "New plan"
+              learns the capability exists and is worth asking for. `project:contribute` is PROJECT scope —
               unlike "New project", which is the app's one company-scope affordance — so this asks
               the project question and the gate matches the server's.
             */}
-            <PermissionGate projectId={projectId} permission="plan:create">
+            <PermissionGate projectId={projectId} permission="project:contribute">
               {({ allowed }) => (
                 <Button
                   variant="primary"
@@ -179,7 +179,7 @@ function ArchiveToggle({ projectId, plan }: { projectId: string; plan: TestPlan 
   const archived = plan.archived;
 
   return (
-    <PermissionGate projectId={projectId} permission="plan:edit">
+    <PermissionGate projectId={projectId} permission="project:contribute">
       {({ allowed }) => (
         <Button
           variant="quiet"

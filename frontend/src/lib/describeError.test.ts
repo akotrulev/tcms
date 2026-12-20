@@ -265,8 +265,8 @@ describe('describeError — the Refused state', () => {
     new ApiError(403, 'refused', null, null, null, null, null, permission, scope);
 
   it('names the permission from the catalogue, not the raw key', () => {
-    const described = describeError(refusal('case:approve', 'PROJECT'));
-    expect(described.body).toContain('approve test cases');
+    const described = describeError(refusal('project:contribute', 'PROJECT'));
+    expect(described.body).toContain('edit, review and approve work');
     expect(described.body).toContain('on this project');
   });
 
@@ -293,8 +293,8 @@ describe('describeError — the Refused state', () => {
   });
 
   it('drops only the "where" clause when the scope is missing', () => {
-    const described = describeError(refusal('case:approve', null));
-    expect(described.body).toContain('approve test cases');
+    const described = describeError(refusal('project:contribute', null));
+    expect(described.body).toContain('edit, review and approve work');
     expect(described.body).not.toContain('on this project');
   });
 

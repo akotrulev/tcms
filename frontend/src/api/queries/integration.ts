@@ -5,14 +5,14 @@
  * ## Every read here is gated, which is unusual in this directory and is the slice's decision
  *
  * Almost every other read module fetches unconditionally and lets a screen decide what to *do* with
- * the answer. These six operations all cost `integration:manage`, **reads included**, so a caller
+ * the answer. These six operations all cost `project:settings`, **reads included**, so a caller
  * without the key gets a 403 rather than a narrowed answer. That makes an ungated fetch the wrong
  * client behaviour twice over: it would raise a global "Something didn't load" over a screen that is
- * working exactly as designed, and it would do so on every visit by a Test Engineer.
+ * working exactly as designed, and it would do so on every visit by a Member.
  *
  * So both read hooks take an `enabled` the caller drives from the gate's verdict — `useApiTokens`'
  * shape, for `useApiTokens`' reason. **The verdict must be resolved, not merely fail-closed**: pass
- * `gate.pending ? false : gate.can('integration:manage')` and render nothing while it is pending,
+ * `gate.pending ? false : gate.can('project:settings')` and render nothing while it is pending,
  * or the list flashes a denial at an administrator on every navigation.
  *
  * ## Why the read is gated at all, since it is the part that looks like an oversight

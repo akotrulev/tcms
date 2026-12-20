@@ -18,8 +18,8 @@ const CHOICES = Object.keys(linkRelationshipLabels) as LinkRelationship[];
  * What a traceability link claims, and — since §174 — the control that corrects it.
  *
  * Shared by both link surfaces for {@link UnlinkDialog}'s reason, one slice later: a link's
- * relationship is corrected on the documentation page under `doc:edit` and on the case under
- * `case:edit`, and §173 is the section that paid for letting one act acquire two spellings. This
+ * relationship is corrected on the documentation page and on the case, both under
+ * `project:contribute`, and §173 is the section that paid for letting one act acquire two spellings. This
  * one is worth sharing twice over, because the *reading* has to match too — the three values are
  * not synonyms, and a screen that spells them its own way is how a coverage number stops meaning
  * one thing.

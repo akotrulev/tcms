@@ -5,7 +5,7 @@
  *
  * Everything under `/clients` costs `client:read`, a COMPANY-scope key held by Instance Admin,
  * Company Admin, Account Manager and Finance. The picker under `/projects/{id}/settings` costs
- * **`project:settings`** instead (scope D1, plan 010 D-M0-9): Project Manager is PROJECT-scope, so
+ * **`project:settings`** instead (scope D1, plan 010 D-M0-9): Manager is PROJECT-scope, so
  * a company-wide `client:read` would be an inert row for them, and granting it to the
  * `Company Member` baseline would break the one sentence that role is defined by.
  *

@@ -7,11 +7,11 @@ import { allPermissions, groupByArea, holdsEveryPermission } from '../../lib/per
  * "What each role can do", with the permissions expanded — shared by the company screen and the
  * project one.
  *
- * An admin deciding whether to grant somebody Test Engineer needs to see that it excludes final
- * approval; a name alone doesn't say that, and the resulting guess is how people end up
+ * An admin deciding whether to grant somebody Member needs to see that it excludes the
+ * project's settings and people; a name alone doesn't say that, and the resulting guess is how people end up
  * over-privileged. That reasoning is identical on both screens, which is why there is one
  * component: the project screen showing a subtly different rendering of the same catalogue is how
- * two answers to "what does Test Lead mean" get into one product.
+ * two answers to "what does Manager mean" get into one product.
  *
  * The render draws this as a four-column tick grid — Read / Write / Run / Approve — under the
  * caption *"this is a summary and the spec is authoritative"*. It is **not** ported that way, and

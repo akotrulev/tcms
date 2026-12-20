@@ -78,9 +78,9 @@ export interface SessionOptions {
  *
  * `GET /me/permissions` has answered `{key, qualifier}` pairs since §65, and it was an array of
  * bare keys before that. The omission had a cost the SPA could not work around and the contract
- * still records it: a Test Engineer ~~holds~~ **held** `artifact:edit` at `PLAN_SCOPE`, so a
- * keys-only answer said *held*, the project-scope control enabled, and the server refused the
- * submit. That grant was de-qualified by `V52` (§210) and **no seeded row carries a qualifier now**
+ * still records it: one role held a write key at `PLAN_SCOPE`, so a keys-only answer said *held*,
+ * the project-scope control enabled, and the server refused the submit. That grant was
+ * de-qualified in §210 and **no seeded row carries a qualifier now**
  * — which changes the example and not the reasoning, because the qualifier is data and the next
  * grant to need one must find this code already reading it.
  *

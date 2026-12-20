@@ -21,10 +21,9 @@ import { drivingAFailedWrite } from '../../test/renderFailures'
  *      run is exactly the "invite a 403" §31 exists to stop, one status code over.
  *   2. **Complete is disabled on a run nobody has recorded anything in**, with the reason on the
  *      tooltip rather than left for the server's 409. The rule is knowable from the status alone.
- *   3. **`run:close` gates all of it**, and this is the only test in the product that can prove it
+ *   3. **`project:contribute` gates all of it**, and this is the only test in the product that can prove it
  *      independently: a frontend test can mock a permission set the seeded catalogue does not
- *      produce. The backend's own gate test is stronger than §71's — Test Engineer really does hold
- *      `run:execute` and not `run:close` — but this one still isolates the single key.
+ *      produce. This one isolates the single key.
  *   4. **Reopen always asks for `IN_PROGRESS`.** The server normalizes a run that never started
  *      back to `NOT_STARTED`; a client that tried to derive that itself would hold a second copy of
  *      the rule and get it wrong against a stale cache.
@@ -73,7 +72,7 @@ function runBody(
 function mockReads(
   status: TestRunDetail['status'],
   startedAt: string | null,
-  permissions: PermissionKey[] = ['project:read', 'run:close', 'result:submit'],
+  permissions: PermissionKey[] = ['project:read', 'project:contribute', 'result:submit'],
   git: { commitSha: string | null; branch: string | null } = { commitSha: null, branch: null },
   counts?: TestRunDetail['counts'],
 ) {
@@ -99,7 +98,7 @@ function renderPage() {
  * Wait until the permission answer has landed — **without this every "disabled" assertion below
  * passes for the wrong reason**, because `useCan` is fail-closed while pending and a control that
  * has not been told anything yet is indistinguishable from one that was refused. §66's finding,
- * and the reason Abort is the barrier: it is enabled for a caller holding `run:close` on a running
+ * and the reason Abort is the barrier: it is enabled for a caller holding `project:contribute` on a running
  * run and for no other state this file renders.
  */
 async function permissionsResolved() {
@@ -168,9 +167,9 @@ describe('RunDetailPage — the run lifecycle controls', () => {
     })
   })
 
-  it('disables every control for a caller without run:close', async () => {
+  it('disables every control for a caller without project:contribute', async () => {
     // The gate, isolated. Everything else this caller might need is granted, so a failure here is
-    // about `run:close` and nothing else — the discrimination the seeded catalogue can also make
+    // about `project:contribute` and nothing else — the discrimination the seeded catalogue can also make
     // on the server, and which §71's `company:teams` could not.
     mockReads('IN_PROGRESS', '2026-08-02T09:00:00Z', ['project:read', 'result:submit'])
     renderPage()
@@ -214,7 +213,7 @@ describe('RunDetailPage — the code a run tested (§177)', () => {
   })
 
   it('names the branch and pins it to the commit in the header', async () => {
-    mockReads('IN_PROGRESS', '2026-08-02T09:00:00Z', ['project:read', 'run:close'], {
+    mockReads('IN_PROGRESS', '2026-08-02T09:00:00Z', ['project:read', 'project:contribute'], {
       branch: 'release/4.3',
       commitSha: '4f9c2b1',
     })

@@ -26,7 +26,7 @@ const TOMAS = aUserRef({ id: 'u-tomas', displayName: 'Tomas Ek' })
 
 function mockReads() {
   vi.spyOn(api, 'get').mockImplementation((async (path: string) => {
-    if (path.startsWith('/me/permissions')) return heldPermissions(['staffing:allocate'])
+    if (path.startsWith('/me/permissions')) return heldPermissions(['time:approve'])
     if (/^\/projects\/[^/]+\/members$/.test(path)) return [MIRA, TOMAS]
     throw new Error(`unmocked read: ${path}`)
   }) as never)

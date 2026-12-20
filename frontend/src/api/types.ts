@@ -367,9 +367,9 @@ export type Evidence = S['Evidence'];
  * lets `components/AttachmentList.tsx` be one component instead of three.
  *
  * **Deliberately not `Evidence`, and the two must not be merged.** Evidence carries a `caption` and
- * is a record of something that happened; the delete gate reads authorship for it (`evidence:delete`
- * has an `OWN` arm) and deliberately does **not** here — a case attachment is part of the case
- * definition that `case:edit` already owns wholesale.
+ * is a record of something that happened; the delete gate reads authorship for it (an `OWN` grant
+ * would narrow it) and deliberately does **not** here — a case attachment is part of the case
+ * definition that `project:contribute` already owns wholesale.
  */
 export type Attachment = S['Attachment'];
 export type Configuration = S['Configuration'];
@@ -852,7 +852,7 @@ export type RoadmapEpic = S['RoadmapEpic'];
 export type ReleaseInput = S['ReleaseInput'];
 /**
  * Every field optional, and **`status` is not among them**: publishing is
- * `POST /releases/{id}/publish` and costs `release:publish`, which `release:manage` does not imply
+ * `POST /releases/{id}/publish` and costs `release:cut`, which `project:contribute` does not imply
  * (D-m). A status property here would be that state moved behind the other key.
  */
 export type ReleaseUpdate = S['ReleaseUpdate'];
@@ -1075,7 +1075,7 @@ export type ClientStatus = NonNullable<S['Client']['status']>;
  * client has no single total, and a naked amount is the field that eventually gets summed across
  * two of them.
  *
- * **{@link BudgetBurn} is the one shape here a Test Engineer may read**, and it carries no amount
+ * **{@link BudgetBurn} is the one shape here a Member may read**, and it carries no amount
  * and no currency member at all (019 D-h) — `project-overview.html`'s panel is *"hours, no rates"*.
  * Everything else costs one of the seven money keys, which Instance Admin, Company Admin and
  * Finance hold and nobody else does.
@@ -1107,7 +1107,7 @@ export type ClientBillingRow = S['ClientBillingRow'];
 export type BillingSummary = S['BillingSummary'];
 
 /**
- * Delivery analytics (020, M9) — three reports over `issue_fact`, all reads, all `report:view`.
+ * Delivery analytics (020, M9) — three reports over `issue_fact`, all reads, all `project:contribute`.
  *
  * **Two of them carry a field naming what they could not know**, and both are decisions rather than
  * omissions. {@link CycleTimeMeasuredFrom} is `CREATED` and not `STARTED`, because this product has

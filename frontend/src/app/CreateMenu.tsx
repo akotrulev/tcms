@@ -19,13 +19,13 @@ interface CreateEntry {
 
 /**
  * Only routes that exist (023 D13). Each key is the one the entry's list page gates its own New
- * button on — `issue:create` (Work's + Add), `case:create` (Test cases' New case) and
- * `release:manage` (Releases' New release) — so the menu can never offer what the page refuses.
+ * button on — `issue:write` (Work's + Add), `case:create` (Test cases' New case) and
+ * `project:contribute` (Releases' New release) — so the menu can never offer what the page refuses.
  */
 const ENTRIES: readonly CreateEntry[] = [
-  { label: 'Issue', to: (p) => `/projects/${p}/work/new`, icon: Bug, permission: 'issue:create' },
+  { label: 'Issue', to: (p) => `/projects/${p}/work/new`, icon: Bug, permission: 'issue:write' },
   { label: 'Test case', to: (p) => `/projects/${p}/cases/new`, icon: FileText, permission: 'case:create' },
-  { label: 'Release', to: (p) => `/projects/${p}/releases/new`, icon: Rocket, permission: 'release:manage' },
+  { label: 'Release', to: (p) => `/projects/${p}/releases/new`, icon: Rocket, permission: 'project:contribute' },
 ];
 
 /**

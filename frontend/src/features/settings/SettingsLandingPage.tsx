@@ -54,7 +54,7 @@ import { useSettingsSections } from './useSettingsSections';
  * ## The gate is the rail's, not a new one
  *
  * Sections are filtered by `useSettingsSections`, which is the same predicate `SettingsSubnav`
- * reads: **can the page be read?** A Test Engineer sees seven cards, not eleven — `Imports`,
+ * reads: **can the page be read?** A Member sees seven cards, not eleven — `Imports`,
  * `Notifications`, `Issue tracker` and `Project audit` are absent, exactly as they were absent
  * from the rail before this page existed. The nine recorded hide-don't-disable exceptions are
  * unchanged; this page did not add a tenth.
@@ -329,7 +329,7 @@ function ImportsFact({ projectId }: { projectId: string }) {
 
 function NotificationsFact({ projectId }: { projectId: string }) {
   /*
-    Gated on `integration:manage`, and the hook takes the verdict rather than fetching regardless:
+    Gated on `project:settings`, and the hook takes the verdict rather than fetching regardless:
     this card only renders for a caller who holds the key, so `true` here is not an assumption —
     `useSettingsSections` has already answered it.
   */

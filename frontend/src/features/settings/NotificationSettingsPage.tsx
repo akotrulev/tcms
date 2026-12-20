@@ -50,8 +50,8 @@ import { NotificationChannelDialog } from './NotificationChannelDialog';
  *
  * That page renders its current state for anybody who can reach the project and disables the
  * controls for anybody who cannot change them — §31's disable-don't-hide, made possible by a `GET`
- * gated on visibility alone. **Every operation behind this screen costs `integration:manage`,
- * reads included**, so a Test Engineer opening it does not get a read-only view: they get a 403 and
+ * gated on visibility alone. **Every operation behind this screen costs `project:settings`,
+ * reads included**, so a Member opening it does not get a read-only view: they get a 403 and
  * no data at all.
  *
  * §31 has to be answered differently when the answer is an empty response rather than a disabled
@@ -68,7 +68,7 @@ import { NotificationChannelDialog } from './NotificationChannelDialog';
  *     fetch would raise a global "Something didn't load" over a screen working exactly as designed.
  *   - **Deferred while the verdict is pending, never rendered as a denial.** `Gate.can` is
  *     fail-closed while loading, which is right for disabling a button and would flash "you do not
- *     have permission" at a Test Lead on every visit. `Gate.pending` exists for this.
+ *     have permission" at a Manager on every visit. `Gate.pending` exists for this.
  *
  * The reason the reads are gated at all is worth carrying, because it generalises: *read the gate
  * off what the response carries, not off the screen the endpoint belongs to.* A channel row carries
@@ -103,7 +103,7 @@ export function NotificationSettingsPage() {
     twice: `allowed` drives the reads and never fires one on a maybe, while `gate.pending` below
     keeps the refusal off the screen until the answer is real.
   */
-  const allowed = !gate.pending && gate.can('integration:manage');
+  const allowed = !gate.pending && gate.can('project:settings');
 
   const channels = useNotificationChannels(projectId, allowed);
 
@@ -135,7 +135,7 @@ export function NotificationSettingsPage() {
             a disabled control receives no pointer events, so a hover card on one is a reason
             nobody can read.
           */
-          <PermissionGate projectId={projectId} permission="integration:manage">
+          <PermissionGate projectId={projectId} permission="project:settings">
             {({ allowed: mayManage, reason }) => (
               <Button
                 variant="primary"
@@ -194,9 +194,9 @@ export function NotificationSettingsPage() {
                 here" — so the role is the clause a reader can repeat to somebody.
               */}
               <span>
-                Configuring notifications needs <Identifier variant="muted">integration:manage</Identifier>
+                Configuring notifications needs <Identifier variant="muted">project:settings</Identifier>
                 , which you do not hold, so this project’s notification channels are not shown. A
-                test lead or a project administrator can configure them.
+                Manager or a Company Admin can configure them.
               </span>
             </Banner>
           ) : (
@@ -355,7 +355,7 @@ function ChannelRow({
             what the server checks, and a row's affordance that infers its permission from the fact
             the page rendered is a second copy of the rule.
           */}
-          <PermissionGate projectId={projectId} permission="integration:manage">
+          <PermissionGate projectId={projectId} permission="project:settings">
             {({ allowed, reason }) => (
               <Button
                 size="sm"
@@ -368,7 +368,7 @@ function ChannelRow({
               </Button>
             )}
           </PermissionGate>
-          <PermissionGate projectId={projectId} permission="integration:manage">
+          <PermissionGate projectId={projectId} permission="project:settings">
             {({ allowed, reason }) => (
               <Button
                 size="sm"

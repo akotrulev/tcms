@@ -222,7 +222,7 @@ describe('AuditLogPage', () => {
     // findByText, not findByTestId: the element exists immediately carrying "Checking your
     // permissions…", so asserting on the testid resolves against the PENDING copy and reads as a
     // wrong-message failure rather than as a race.
-    expect(await screen.findByText(/ask a test lead/i)).toBeInTheDocument()
+    expect(await screen.findByText(/ask a Manager/i)).toBeInTheDocument()
     // An empty grid would read as "nothing happened here", which about an audit trail is a lie
     // the reader has no way to detect. And the request is never made: the server would answer 403
     // and the screen already knows the answer.
@@ -235,7 +235,7 @@ describe('AuditLogPage', () => {
     renderCompanyTrail()
 
     // The two keys are genuinely different, and a screen that asked the wrong one would let a
-    // Test Lead read every project's acts through the company trail.
+    // Manager read every project's acts through the company trail.
     expect(await screen.findByText(/company administrators/i)).toBeInTheDocument()
   })
 

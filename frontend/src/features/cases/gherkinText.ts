@@ -139,7 +139,7 @@ function spansOf(line: string): Span[] {
 /**
  * The 1-based line a section keyword opens on, or null when the text has no such section.
  *
- * Used to anchor two refusals the server cannot place for us: the `library:manage` refusal on a
+ * Used to anchor two refusals the server cannot place for us: the `project:contribute` refusal on a
  * `Background:` edit, which is a client-side rule about a permission (003 D6), and the reminder
  * that the rendered `.feature` omits inherited setup. Everything the *server* refuses is anchored
  * on `Problem.line` instead and never on this.

@@ -119,8 +119,8 @@ export function BacklogView({ projectId }: { projectId: string }) {
     per control anyway.
   */
   const gate = useCan(projectId);
-  const canRank = gate.can('board:rank');
-  const rankRefusal = gate.reason('board:rank');
+  const canRank = gate.can('project:contribute');
+  const rankRefusal = gate.reason('project:contribute');
 
   /*
     `filters.backlog`, not `filters.board` — the backlog declares `releaseId` and `unscheduled` and
@@ -818,12 +818,12 @@ function BulkBar({
         </h2>
         <span className="flex-1" />
 
-        <PermissionGate projectId={projectId} permission="issue:edit">
+        <PermissionGate projectId={projectId} permission="issue:write">
           {({ allowed, reason }) => (
             <>
               {/*
-                The mockup's `Move to release ▾`, and `issue:edit` is its gate rather than
-                `release:manage`: what this writes is `issue.releaseId`, a field on the issue, so the
+                The mockup's `Move to release ▾`, and `issue:write` is its gate rather than
+                `project:contribute`: what this writes is `issue.releaseId`, a field on the issue, so the
                 key is the one that lets somebody edit an issue. A caller who may plan releases and
                 not edit issues cannot re-target somebody else's story from a list.
 

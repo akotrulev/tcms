@@ -12,7 +12,7 @@ import { Code, List, Note } from './prose';
  *
  * **The link is rendered for everybody, including readers who cannot follow it.** `/admin/tokens`
  * is gated on `token:issue` and its nav entry is hidden without it, which is right; a guide that
- * hid the step to match would leave a Test Engineer with no way to learn that the thing they need
+ * hid the step to match would leave a Member with no way to learn that the thing they need
  * exists or who to ask for it. So the step is shown and the permission is named — the help page's
  * own rule that this is the last screen that should hide a capability from the person missing it.
  */

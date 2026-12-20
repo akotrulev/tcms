@@ -270,7 +270,7 @@ export function MappingStep({
             {`${formatCount(unmapped.length)} unmapped`}
           </span>
         )}
-        <PermissionGate projectId={projectId} permission="issue:import">
+        <PermissionGate projectId={projectId} permission="project:contribute">
           {({ allowed, reason: refusal }) => (
             <Button
               size="sm"

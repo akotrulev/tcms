@@ -37,7 +37,7 @@ describe('tcms format', () => {
     // `submit` and `delete` are MCP-only. A person who cannot find `tcms case delete` should be
     // able to see that it is not there rather than conclude they typed it wrong.
     expect(text).toMatch(/propose\s+case:create\s+cli\+mcp/);
-    expect(text).toMatch(/delete\s+case:delete\s+mcp$/m);
+    expect(text).toMatch(/delete\s+project:contribute\s+mcp$/m);
   });
 
   it('spells propose as body keys and edit as flags, and never the other way round', async () => {

@@ -283,7 +283,7 @@ export const NAV: NavZone[] = [
         — where `Team` above is *who is on this project*. The route is still `/staffing`.
 
         Ungated, and the argument has a second half worth keeping: both company screens cost
-        `staffing:directory`, which a Project Manager does not hold (017 D-g), so a gate would hide
+        `staffing:directory`, which a Manager does not hold (017 D-g), so a gate would hide
         them from one of the roles most likely to look. The refusal they get instead names the
         screen that answers *their* question — their own project's `Team` — and that refusal is
         only reachable if the entry is shown.
@@ -293,7 +293,7 @@ export const NAV: NavZone[] = [
       /*
         GATED (018 Mc). `ApiTokenService`'s argument: the read is **refused rather than narrowed**,
         because an empty array would be a claim about the company told to somebody who may not ask
-        — and an entry into that refusal is the same claim one click earlier. A Test Engineer has
+        — and an entry into that refusal is the same claim one click earlier. A Member has
         no business learning from a sidebar how many customers their employer has.
       */
       {
@@ -336,7 +336,7 @@ export const NAV: NavZone[] = [
         icon: Shield,
         items: [
           /*
-            ~~Shown to everyone — hiding it would teach a Test Lead that this product has no CI
+            ~~Shown to everyone — hiding it would teach a lead that this product has no CI
             credentials.~~ → **superseded 2026-08-28 (005 C2): gated on `token:issue`.** The read
             is refused rather than narrowed, so the page has no read-only view to fall back on.
           */
@@ -432,7 +432,7 @@ export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
   /* ~~`Review`~~ → **`Review policy`** (§8.1) — the page title already said it. */
   { label: 'Review policy', to: (p) => `/projects/${p}/settings/review`, icon: ClipboardList },
   /*
-    GATED on `issue:import` (014 D-e). Every operation in the family costs it — the report names
+    GATED on `project:contribute` (014 D-e). Every operation in the family costs it — the report names
     the source site, the account that connected to it and the person who ran the migration — so
     there is no read-only view and the card would lead to a screen whose whole content is a
     refusal. `/imports`, not `/settings/imports`.
@@ -442,7 +442,7 @@ export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
     to: (p) => `/projects/${p}/imports`,
     icon: FileText,
     gate: {
-      key: 'issue:import',
+      key: 'project:contribute',
       scope: 'project',
       why: 'the report names the source site, the connecting account and the operator',
     },
@@ -452,7 +452,7 @@ export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
     to: (p) => `/projects/${p}/settings/notifications`,
     icon: ChartColumn,
     gate: {
-      key: 'integration:manage',
+      key: 'project:settings',
       scope: 'project',
       why: 'the reads are refused, so the page would be entirely refusal',
     },
@@ -462,7 +462,7 @@ export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
     to: (p) => `/projects/${p}/settings/trackers`,
     icon: Network,
     gate: {
-      key: 'integration:manage',
+      key: 'project:settings',
       scope: 'project',
       why: 'the same module, the same key and the same argument as Notifications',
     },

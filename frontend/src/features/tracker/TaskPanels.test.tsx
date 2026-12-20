@@ -35,7 +35,7 @@ const TASK = anIssue({
 
 function mockReads(context: unknown) {
   vi.spyOn(api, 'get').mockImplementation((async (path: string) => {
-    if (path.startsWith('/me/permissions')) return heldPermissions(['issue:read', 'issue:edit'])
+    if (path.startsWith('/me/permissions')) return heldPermissions(['project:read', 'issue:write'])
     if (/^\/issues\/[^/]+\/agent-context$/.test(path)) return context
     if (/^\/issues\/[^/]+\/doc-links$/.test(path)) return []
     throw new Error(`unmocked read: ${path}`)
@@ -57,7 +57,7 @@ describe('What the assistant received', () => {
 
   it('is not fetched or drawn for a task nobody flagged', async () => {
     const get = vi.spyOn(api, 'get').mockImplementation((async (path: string) => {
-      if (path.startsWith('/me/permissions')) return heldPermissions(['issue:read'])
+      if (path.startsWith('/me/permissions')) return heldPermissions(['project:read'])
       if (/^\/issues\/[^/]+\/doc-links$/.test(path)) return []
       throw new Error(`unmocked read: ${path}`)
     }) as never)
@@ -122,7 +122,7 @@ describe('The AI-eligible switch', () => {
 
   it('PATCHes the issue rather than going through a write path of its own', async () => {
     vi.spyOn(api, 'get').mockImplementation((async (path: string) => {
-      if (path.startsWith('/me/permissions')) return heldPermissions(['issue:read', 'issue:edit'])
+      if (path.startsWith('/me/permissions')) return heldPermissions(['project:read', 'issue:write'])
       throw new Error(`unmocked read: ${path}`)
     }) as never)
     // The whole `Issue`, not `{}` — a PATCH answers with it, and a double returning an empty

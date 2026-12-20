@@ -35,7 +35,7 @@ import { BoardSettingsPage } from './BoardSettingsPage'
  *
  * And two §31 controls whose whole behaviour is a disabled attribute plus a sentence: the last
  * board's Delete, which matches the server's 422 rather than discovering it, and the read-only
- * rendering for a caller without `board:configure`.
+ * rendering for a caller without `project:settings`.
  */
 
 const PROJECT = 'p1'
@@ -101,7 +101,7 @@ function stakeholderBoard(): BoardConfig {
 function mockReads(
   boards: BoardConfig[],
   statuses: readonly IssueStatusRef[] = STATUSES,
-  permissions: PermissionKey[] = ['board:read', 'board:configure'],
+  permissions: PermissionKey[] = ['project:read', 'project:settings'],
 ) {
   vi.spyOn(api, 'get').mockImplementation((async (path: string) => {
     if (path.startsWith('/me/permissions')) return heldPermissions(permissions, {}, PROJECT)
@@ -478,14 +478,14 @@ describe('labels', () => {
   })
 })
 
-describe('a caller without board:configure', () => {
+describe('a caller without project:settings', () => {
   it('reads the boards and can change nothing', async () => {
     /*
-      §31, disable-don't-hide. The reads cost `board:read`, which every role holds, so the route is
+      §31, disable-don't-hide. The reads cost `project:read`, which every role holds, so the route is
       registered for everybody — and this is also the screen that explains what a board IS, which is
       the sentence a reader who cannot change one needs most.
     */
-    mockReads([teamBoard(), stakeholderBoard()], STATUSES, ['board:read'])
+    mockReads([teamBoard(), stakeholderBoard()], STATUSES, ['project:read'])
     renderPage()
 
     await screen.findByTestId('BoardSettings.Board.Team board')

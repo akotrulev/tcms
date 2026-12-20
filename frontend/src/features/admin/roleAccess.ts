@@ -4,8 +4,8 @@
  * `GET /role-assignments` answers one flat list of the grants the caller may administer. Two
  * populations live in it and they read very differently on a project screen:
  *
- *   - a grant **naming** a project — "Ana is a Test Lead on Online Banking";
- *   - a grant naming **no** project whose role is PROJECT-scope — "Ana is a Test Lead on every
+ *   - a grant **naming** a project — "Ana is a Manager on Online Banking";
+ *   - a grant naming **no** project whose role is PROJECT-scope — "Ana is a Member on every
  *     project in this company", the inheritance the roles spec added as §A1.1 on 2026-08-02.
  *
  * Both arrive with `projectId: null` in the second case, so `projectId === null` is **not**
@@ -20,7 +20,7 @@
  * §A1.1's rule is **replace, not union**: a grant naming the project wins outright over the
  * inherited one, *including when it confers less*. So an inherited row on a project screen is
  * either live or dead, and rendering all of them as live would tell an administrator that the
- * colleague they just demoted to Viewer here is still a Test Lead here.
+ * colleague they just made Manager here is still only a Member here.
  *
  * The switch is *whether a grant naming the project exists* — never what it confers. A check
  * written as "do they have project permissions" unions the two and silently undoes every

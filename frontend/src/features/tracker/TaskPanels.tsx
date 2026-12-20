@@ -91,7 +91,7 @@ export function AssistantRailPanel({ issue }: { issue: Issue }) {
               changes.
             </p>
           </div>
-          <PermissionGate projectId={issue.projectId} permission="issue:edit">
+          <PermissionGate projectId={issue.projectId} permission="issue:write">
             {({ allowed }) => (
               <Switch
                 checked={issue.agentEligible}

@@ -19,7 +19,7 @@ import { describeError } from '../../lib/describeError';
  *
  * So the narrowing is deliberately as small as it can be: **502 only, on this module's screens
  * only**, falling through to `describeError` for everything else — a 400 on a malformed site URL, a
- * 403 the caller lacks `issue:import` for, a 409 on a second import of the same project. Widening
+ * 403 the caller lacks `project:contribute` for, a 409 on a second import of the same project. Widening
  * `describeError` itself was the alternative and was refused: it would change the wording of every
  * 502 in the product from one place, including ones whose `detail` nobody has read.
  */

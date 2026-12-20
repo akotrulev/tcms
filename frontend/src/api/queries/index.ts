@@ -373,7 +373,7 @@ export {
 /*
   Staffing (017 M7). Fifteen operations, and the split of scopes is the thing to read first: the
   `/staffing` reads are COMPANY scope behind `staffing:directory` and the `/projects/{id}` ones are
-  PROJECT scope behind `staffing:read`. `useMyCapacity` is the exception at both ends — no staffing
+  PROJECT scope behind `time:approve`. `useMyCapacity` is the exception at both ends — no staffing
   permission at all, because it is the caller's own figure (017 D-m).
 */
 export {
@@ -398,7 +398,7 @@ export {
   Clients (018 Mc). Eight operations, and the gate splits by SCOPE rather than by read-vs-write:
   everything under `/clients` costs the COMPANY-scope `client:read` / `client:create` /
   `client:edit` / `client:delete`, while the project picker and the attach both cost
-  `project:settings`, which is PROJECT scope — story C2's key, because a Project Manager holds no
+  `project:settings`, which is PROJECT scope — story C2's key, because a Manager holds no
   company client key at all.
 
   Both reads are `enabled`-gated on the permission rather than allowed to 403: a refusal here would

@@ -47,7 +47,7 @@ describe('IssueLinksPanel', () => {
   })
 
   it('renders the links even when the binding is gone (D18)', async () => {
-    mockApi(['case:read'], [anIssueLink({ bindingId: null })])
+    mockApi(['project:read'], [anIssueLink({ bindingId: null })])
     renderPanel()
 
     expect(await screen.findByTestId('CaseDetail.IssueLinks.Row')).toBeInTheDocument()
@@ -58,13 +58,13 @@ describe('IssueLinksPanel', () => {
   })
 
   it('says nothing is linked, rather than nothing loaded, when there are no rows', async () => {
-    mockApi(['case:read'], [])
+    mockApi(['project:read'], [])
     renderPanel()
     expect(await screen.findByTestId('CaseDetail.IssueLinks.Region.Empty')).toBeInTheDocument()
   })
 
-  it('disables linking for a caller without case:edit rather than hiding it', async () => {
-    mockApi(['case:read'], [])
+  it('disables linking for a caller without project:contribute rather than hiding it', async () => {
+    mockApi(['project:read'], [])
     renderPanel()
     expect(await screen.findByTestId('CaseDetail.IssueLinks.AddButton')).toBeDisabled()
   })
@@ -73,7 +73,7 @@ describe('IssueLinksPanel', () => {
     // The typeahead is the only way in — what gets stored is an id and a binding, neither of which
     // a person can type. A viewer who has not connected therefore cannot link, and the dialog says
     // so with the remedy rather than presenting a box that returns nothing for ever.
-    mockApi(['case:read', 'case:edit'], [], { state: 'NOT_CONNECTED', issues: [] })
+    mockApi(['project:read', 'project:contribute'], [], { state: 'NOT_CONNECTED', issues: [] })
     renderPanel()
 
     // Enabled, not merely present: PermissionGate fails closed while `/me/permissions` is in

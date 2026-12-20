@@ -410,7 +410,7 @@ function WorkTableBody() {
                       'An issue is a thing to do — an epic, a story, a bug, or a task under '
                       + 'one of those. Adding one takes a single field.',
                     action: (
-                      <PermissionGate projectId={projectId} permission="issue:create">
+                      <PermissionGate projectId={projectId} permission="issue:write">
                         {({ allowed }) =>
                           allowed ? (
                             <Button variant="primary" size="sm" asChild>

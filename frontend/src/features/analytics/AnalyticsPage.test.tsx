@@ -44,7 +44,7 @@ function mockReads(
     cycleTime?: ReturnType<typeof aCycleTimeReport>
     flow?: ReturnType<typeof aCumulativeFlowReport>
   } = {},
-  permissions: PermissionKey[] = ['report:view', 'issue:read'],
+  permissions: PermissionKey[] = ['project:contribute', 'project:read'],
 ) {
   vi.spyOn(api, 'get').mockImplementation((async (path: string) => {
     if (path.startsWith('/me/permissions')) return heldPermissions(permissions, {}, null)

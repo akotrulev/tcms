@@ -32,7 +32,7 @@ function defect(overrides: Partial<DefectLink> = {}): DefectLink {
   }
 }
 
-function mockPermissions(keys: PermissionKey[] = ['defect:create']) {
+function mockPermissions(keys: PermissionKey[] = ['issue:write']) {
   vi.spyOn(api, 'get').mockImplementation((async (path: string) => {
     if (path.startsWith('/me/permissions')) {
       return heldPermissions(keys)
@@ -138,7 +138,7 @@ describe('DefectPanel', () => {
     expect(screen.getByTestId('Execution.Defects.Save')).toBeDisabled()
   })
 
-  it('refuses both writes without defect:create, and STILL shows the link', async () => {
+  it('refuses both writes without issue:write, and STILL shows the link', async () => {
     mockPermissions([])
     renderPanel([defect()])
 
@@ -194,7 +194,7 @@ describe('DefectPanel — filing (004 Phase 3)', () => {
 
   function renderFiling(identities: unknown[], frozen = false) {
     vi.spyOn(api, 'get').mockImplementation((async (path: string) => {
-      if (path.startsWith('/me/permissions')) return heldPermissions(['defect:create'])
+      if (path.startsWith('/me/permissions')) return heldPermissions(['issue:write'])
       if (path === '/me/tracker-identities') return identities
       throw new Error(`unmocked read: ${path}`)
     }) as never)

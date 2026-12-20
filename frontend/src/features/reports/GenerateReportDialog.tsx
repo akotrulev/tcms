@@ -103,8 +103,7 @@ import {
  *
  * The save runs **before** the generate and a failure stops both. The other order queues a report
  * and then loses the definition, which is the outcome nobody can tell from a save that worked.
- * Saving costs `report:view` where generating costs `report:export` — two keys on one form, which
- * is the contract's decision and is stated in `useSaveReportDefinition`.
+ * Saving and generating both cost `project:contribute`, so the form asks one question.
  *
  * ## Why the aggregate form validates what the server would also refuse
  *

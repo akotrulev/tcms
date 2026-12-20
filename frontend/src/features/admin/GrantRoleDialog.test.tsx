@@ -49,7 +49,7 @@ const roles = [
   },
   {
     id: 'role-viewer',
-    name: 'Viewer',
+    name: 'Member',
     scope: 'PROJECT',
     builtIn: true,
     assignable: true,
@@ -74,7 +74,7 @@ const users = [
 ]
 
 const projects = [
-  { id: PROJECT, key: 'OLB', name: 'Acme Online Banking', description: null, archived: false, caseCount: 0, myRole: 'Test Lead', color: 'project-1' },
+  { id: PROJECT, key: 'OLB', name: 'Acme Online Banking', description: null, archived: false, caseCount: 0, myRole: 'Manager', color: 'project-1' },
 ]
 
 /**
@@ -157,7 +157,7 @@ describe('GrantRoleDialog', () => {
     await screen.findByTestId('Admin.Grant')
 
     const names = await optionNames('Admin.Grant.Role')
-    expect(names).toEqual(['Company Admin', 'Viewer'])
+    expect(names).toEqual(['Company Admin', 'Member'])
     expect(names).not.toContain('Instance Admin')
   })
 
@@ -166,7 +166,7 @@ describe('GrantRoleDialog', () => {
     renderDialog()
     await screen.findByTestId('Admin.Grant')
 
-    await chooseFrom('Admin.Grant.Role', 'Viewer')
+    await chooseFrom('Admin.Grant.Role', 'Member')
 
     // The consequence the two selects cannot show: the projects it reaches are not on this screen,
     // and §A1.1 is replace-not-union, so the sentence has to say both.
@@ -187,7 +187,7 @@ describe('GrantRoleDialog', () => {
     // Disabled rather than absent: the scope is still what the grant is about, so the field states
     // it. And with a project pinned, Company Admin must not be offered — the server refuses it.
     expect(screen.getByTestId('Admin.Grant.Scope')).toBeDisabled()
-    expect(await optionNames('Admin.Grant.Role')).toEqual(['Viewer'])
+    expect(await optionNames('Admin.Grant.Role')).toEqual(['Member'])
   })
 
   it('never offers a non-assignable role, at either scope — the axis scope does not cover', async () => {
@@ -215,12 +215,12 @@ describe('GrantRoleDialog', () => {
     await chooseFrom('Admin.Grant.Scope', 'Acme Online Banking')
 
     const names = await optionNames('Admin.Grant.Role')
-    expect(names).toEqual(['Viewer'])
+    expect(names).toEqual(['Member'])
     expect(names).not.toContain('Instance Admin')
   })
 
   it('disables Grant with a reason when the caller may not staff the chosen scope', async () => {
-    // A Test Lead: project:members on their own project, nothing company-wide. The company-wide
+    // A Manager: project:members on their own project, nothing company-wide. The company-wide
     // scope is the dialog's default, so this is the branch the mock persona actually renders.
     mockReads({ company: ['company:read'], project: ['project:members'] })
     renderDialog()

@@ -53,7 +53,7 @@ const SECTION_HEADING =
  *
  * ## `REFUSE` is a row, never a page
  *
- * A caller who holds only `case:read` gets **200** with every row refused and the key they need
+ * A caller who holds only `project:read` gets **200** with every row refused and the key they need
  * named on each one. So this screen never renders a 403 for the request itself, and Apply's
  * enablement is derived from the plan — `create + update > 0` — rather than from a permission
  * check. That one expression is what makes both halves true at once: a read-only caller sees the
@@ -672,7 +672,7 @@ function ScenarioCard({ row }: { row: ImportRow }) {
           VERBATIM. These sentences are the server's, fixed, listed on `ImportRow.reason` in
           `docs/specs/openapi.yaml`, and clients may match on them — they are the stability a `type`
           slug carries on an error, applied to an outcome that is not one. Re-wording "needs
-          library:manage for the Background" through `describeError` would take the permission key
+          project:contribute for the Background" through `describeError` would take the permission key
           out of the one place a caller can read it, and `describeError` is for failures: an import
           that refuses a row succeeded.
         */}

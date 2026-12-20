@@ -41,7 +41,7 @@ import { RevokeTokenDialog } from './RevokeTokenDialog';
  * `GET /api-tokens` 403s for a caller without `token:issue` rather than answering `[]`, because an
  * empty array would tell somebody who may simply not ask that this company has no credentials.
  * That is the right server behaviour and it makes an ungated read the wrong client behaviour: a
- * Test Lead opening this page would fire a request that fails and raise a global "Something didn't
+ * Manager opening this page would fire a request that fails and raise a global "Something didn't
  * load" over a screen that is working exactly as designed. So the gate's verdict drives `enabled`,
  * and the refusal is rendered as a sentence naming what is missing.
  *

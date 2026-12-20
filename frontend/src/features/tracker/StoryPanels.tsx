@@ -78,7 +78,7 @@ export function StoryPanels({ issue }: { issue: Issue }) {
             <span className="text-[11.5px] text-ink-4">
               {subTasks.length > 0 ? `${subTasks.length} · one owner each` : '0'}
             </span>
-            <PermissionGate projectId={issue.projectId} permission="issue:create">
+            <PermissionGate projectId={issue.projectId} permission="issue:write">
               {({ allowed }) =>
                 allowed ? (
                   <Button size="sm" asChild className="min-h-6 px-2 py-0.5 text-[11px]">

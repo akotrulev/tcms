@@ -14,10 +14,10 @@ import { MAX_UPLOAD_BYTES } from '../lib/attachments'
  * The shared attachment panel — and specifically the **three** things about it that no type, lint
  * rule or build can see.
  *
- * 1. **The delete gate is NOT author-qualified.** `EvidencePanel` beside it is (`evidence:delete`
+ * 1. **The delete gate is NOT author-qualified.** `EvidencePanel` beside it is (`project:contribute`
  *    has an `OWN` arm), it is the closest existing pattern, and copying it here is the change a
  *    reviewer would make in the name of consistency. It would be wrong: a case attachment is part
- *    of the case definition, which `case:edit` already owns wholesale, so an authorship arm would
+ *    of the case definition, which `project:contribute` already owns wholesale, so an authorship arm would
  *    make removing the screenshot stricter than removing the step that references it. Nothing
  *    on screen distinguishes the two implementations — the check is that a colleague's row and an
  *    unattributed row are **enabled**.
@@ -73,7 +73,7 @@ function renderPanel(rows: Attachment[], props: { attaching?: boolean; attachErr
     <TestProviders client={createTestQueryClient()} route={`/projects/${PROJECT}/cases/c1`} userId={CALLER}>
       <AttachmentsPanel
         projectId={PROJECT}
-        permission="case:edit"
+        permission="project:contribute"
         attachments={rows}
         onAttach={onAttach}
         attaching={props.attaching ?? false}
@@ -116,12 +116,12 @@ beforeEach(() => {
   vi.restoreAllMocks()
   onAttach = vi.fn()
   onDelete = vi.fn()
-  mockPermissions(['case:edit'])
+  mockPermissions(['project:contribute'])
 })
 
 describe('AttachmentsPanel — the delete gate reads the caller, never the row', () => {
   it('offers Delete on a colleagues attachment', async () => {
-    // THE test of this file. `evidence:delete`'s OWN arm one component over would refuse this, and
+    // THE test of this file. `project:contribute`'s OWN arm one component over would refuse this, and
     // the tidy change that introduces it passes every other assertion here.
     renderPanel([attachment({ uploadedBy: person(COLLEAGUE) })])
     await permissionsResolved()
@@ -139,7 +139,7 @@ describe('AttachmentsPanel — the delete gate reads the caller, never the row',
     await waitFor(() => expect(deleteButtons()[0]).toBeEnabled())
   })
 
-  it('disables both controls for a caller without case:edit, and still shows the files', async () => {
+  it('disables both controls for a caller without project:contribute, and still shows the files', async () => {
     // Disable-don't-hide (§31). A reader who may not edit the case still needs the sample data
     // the steps depend on.
     mockPermissions([])

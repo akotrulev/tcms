@@ -73,7 +73,7 @@ export function BoardCardFace({
   alsoOn?: readonly Pick<CardElsewhere, 'boardId' | 'boardName'>[];
   /** Whether this board grooms work. */
   readiness?: boolean;
-  /** The caller's `issue:edit` verdict. */
+  /** The caller's `issue:write` verdict. */
   canMove: boolean;
   moveRefusal: string | undefined;
   /** The copy inside `DragOverlay`: no draggable registration, no fading of the original. */

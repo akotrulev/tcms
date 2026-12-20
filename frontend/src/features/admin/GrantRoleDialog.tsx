@@ -26,12 +26,12 @@ import { describeError } from '../../lib/describeError';
  *
  * ## The submit button is the gated affordance, not the button that opens this dialog
  *
- * Everywhere else in the app the gate is known before the control is rendered — `case:edit` on
+ * Everywhere else in the app the gate is known before the control is rendered — `project:contribute` on
  * *this* project. Here the permission the server will check is chosen by a field **inside this
  * form**: `project:members` on the project the user picks, or `company:members` if they pick
  * "the whole company". So the gate moves onto Grant, where it can follow the choice, and it
  * re-renders as the scope select changes. Gating the opener instead would need the answer before
- * the question had been asked, and a Test Lead — who may staff exactly one project — would find
+ * the question had been asked, and a Manager — who may staff exactly one project — would find
  * the whole feature disabled.
  *
  * That is a deliberate reading of §31's disable-don't-hide rule rather than an exception to it:

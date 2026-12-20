@@ -78,7 +78,7 @@ export interface DocumentRefusal {
    * The 1-based line it is about, or null when it names none.
    *
    * Read from `Problem.line` (005 S1) for a server refusal and from `gherkinText.sectionLine` for
-   * the `library:manage` one, which is the client's own rule about a permission. **Never regexed
+   * the `project:contribute` one, which is the client's own rule about a permission. **Never regexed
    * out of `detail`** — the contract adds this member precisely so that it is not.
    */
   line: number | null;

@@ -16,7 +16,7 @@ import { PinReportButton } from './PinReportButton'
  *
  *   1. **The key is the register's, not the report's.** A caller who may read reports and may not
  *      write the register sees the control disabled with a reason, rather than filling the form in
- *      and meeting a 403. `report:view` compiles just as well here and would be wrong for exactly
+ *      and meeting a 403. `project:contribute` compiles just as well here and would be wrong for exactly
  *      the population the button exists for.
  *   2. **The control keys on `downloadUrl`, never on `status`.** That field is null for the whole
  *      of PENDING and RUNNING and null for ever on a FAILED job, and the server refuses a pin whose
@@ -72,7 +72,7 @@ function renderButton(job: ReportJob = completed) {
 describe('PinReportButton', () => {
   beforeEach(() => {
     vi.restoreAllMocks()
-    mockReads(['artifact:edit', 'report:view'])
+    mockReads(['project:contribute'])
   })
 
   it('registers the report as a GENERATED_REPORT artifact naming the job', async () => {
@@ -112,9 +112,9 @@ describe('PinReportButton', () => {
   })
 
   it('disables itself for a reader who may not write the register', async () => {
-    // THE test of this file. `report:view` would compile and would enable the button for exactly
-    // the persona §6e defines as read-only, who would then fill in the form and be refused.
-    mockReads(['report:view', 'report:export'])
+    // THE test of this file. A gate on `project:read` would compile and would enable the button for
+    // a read-only caller, who would then fill in the form and be refused.
+    mockReads(['project:read'])
     renderButton()
 
     await waitFor(() => expect(screen.getByTestId('ReportView.Pin')).toBeDisabled())

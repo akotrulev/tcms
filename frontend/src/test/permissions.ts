@@ -25,8 +25,8 @@ import type { EffectivePermissions, PermissionKey } from '../api/types'
  *
  * Keys are `ALL` unless named in `qualified` — the same list-only-the-exceptions rule the seeded
  * catalogue follows, so a test that does not care about qualifiers reads as though they did not
- * exist. Pass one to drive a restricted grant: `heldPermissions(['artifact:edit'], {
- * 'artifact:edit': 'PLAN_SCOPE' })` is a Test Engineer.
+ * exist. Pass one to drive a restricted grant: `heldPermissions(['project:contribute'], {
+ * 'project:contribute': 'PLAN_SCOPE' })`, a restriction no shipped role carries.
  */
 export function heldPermissions(
   keys: PermissionKey[],
@@ -41,3 +41,33 @@ export function heldPermissions(
     })),
   }
 }
+
+/**
+ * The project keys each seeded role and credential holds — roles spec §A3 (plan 034 §2).
+ *
+ * The fixtures for "signed in as": a test about what a Member sees serves `MEMBER_KEYS` rather than
+ * naming the keys it expects to matter, so a control gated on the wrong key shows up.
+ */
+export const MEMBER_KEYS: PermissionKey[] = [
+  'project:read',
+  'case:create',
+  'result:submit',
+  'issue:write',
+  'project:contribute',
+  'time:log',
+]
+
+export const MANAGER_KEYS: PermissionKey[] = [
+  ...MEMBER_KEYS,
+  'project:settings',
+  'project:members',
+  'project:audit',
+  'release:cut',
+  'time:approve',
+]
+
+/** The assistant credential: a Member's keys exactly. */
+export const AGENT_KEYS: PermissionKey[] = [...MEMBER_KEYS]
+
+/** The CI credential, and the one seeded principal that reads a project without contributing to it. */
+export const AUTOMATION_KEYS: PermissionKey[] = ['project:read', 'case:create', 'result:submit', 'issue:write']

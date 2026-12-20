@@ -166,7 +166,7 @@ export function ReleaseNewPage() {
                 </RouterLink>
               </Button>
               <span className="flex-1" />
-              <PermissionGate projectId={projectId} permission="release:manage">
+              <PermissionGate projectId={projectId} permission="project:contribute">
                 {({ allowed }) => (
                   <Button
                     type="submit"

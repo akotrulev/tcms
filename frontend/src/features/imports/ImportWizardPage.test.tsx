@@ -67,7 +67,7 @@ function previewWithAnUnmappedStatus() {
 function mockReads() {
   vi.spyOn(api, 'get').mockImplementation((async (path: string) => {
     if (path.startsWith('/me/permissions')) {
-      return heldPermissions(['issue:read', 'issue:import'], {}, PROJECT)
+      return heldPermissions(['project:read', 'project:contribute'], {}, PROJECT)
     }
     if (/^\/projects\/[^/]+$/.test(path)) return aProject({ id: PROJECT, name: 'Acme Storefront' })
     if (/^\/projects\/[^/]+\/workflow$/.test(path)) {

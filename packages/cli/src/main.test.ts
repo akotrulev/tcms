@@ -143,7 +143,7 @@ describe('failures', () => {
     expect(await mainWith(['project', 'list'], out, stub.fetch)).toBe(EXIT.notFound);
     // The copy is the core's now, so this asserts §4.5's boundary on the CLI as well as the MCP:
     // a 404 must not distinguish "exists but you cannot see it" from "does not exist".
-    expect(out.stderr).not.toMatch(/permission|role|Viewer|Test Lead/i);
+    expect(out.stderr).not.toMatch(/permission|role|Manager/i);
   });
 });
 
@@ -161,16 +161,16 @@ describe('whoami', () => {
       '/projects': { status: 200, body: [PROJECT] },
       '/me/permissions': {
         status: 200,
-        body: permissions(['case:read', 'case:delete'], { 'case:delete': 'OWN' }, null),
+        body: permissions(['project:read', 'project:contribute'], { 'project:contribute': 'OWN' }, null),
       },
     });
 
     expect(await mainWith(['whoami'], out, stub.fetch)).toBe(EXIT.ok);
     expect(out.stdout).not.toContain('[object Object]');
-    expect(out.stdout).toContain('case:read');
+    expect(out.stdout).toContain('project:read');
     // The qualifier is the difference between "may I change this" and "may I change this one",
     // which is the question the command exists to answer.
-    expect(out.stdout).toContain('case:delete (OWN)');
+    expect(out.stdout).toContain('project:contribute (OWN)');
   });
 });
 

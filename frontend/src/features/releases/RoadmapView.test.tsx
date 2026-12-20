@@ -23,7 +23,7 @@ import { RoadmapView } from './RoadmapView'
 const PROJECT = 'p1'
 const TODAY = '2026-09-01'
 
-function mockReads(roadmap: Roadmap, permissions: PermissionKey[] = ['release:read', 'release:manage']) {
+function mockReads(roadmap: Roadmap, permissions: PermissionKey[] = ['project:contribute']) {
   vi.spyOn(api, 'get').mockImplementation((async (path: string) => {
     if (path.startsWith('/me/permissions')) return heldPermissions(permissions, {}, PROJECT)
     if (/^\/projects\/[^/]+\/roadmap$/.test(path)) return roadmap
@@ -73,9 +73,9 @@ describe('the empty roadmap explains itself', () => {
     })
   })
 
-  it('disables the create for a caller without `release:manage` rather than hiding it', async () => {
+  it('disables the create for a caller without `project:contribute` rather than hiding it', async () => {
     // The query sits inside the `waitFor` because `PermissionGate` remounts what it gates.
-    mockReads(aRoadmap(), ['release:read'])
+    mockReads(aRoadmap(), ['project:read'])
     renderView()
 
     await screen.findByTestId('Roadmap.Content.Empty')
@@ -193,7 +193,7 @@ describe('a failed read', () => {
     drivingAFailedRead()
 
     vi.spyOn(api, 'get').mockImplementation((async (path: string) => {
-      if (path.startsWith('/me/permissions')) return heldPermissions(['release:read'], {}, PROJECT)
+      if (path.startsWith('/me/permissions')) return heldPermissions(['project:contribute'], {}, PROJECT)
       if (/^\/projects\/[^/]+\/roadmap$/.test(path)) throw new Error('the roadmap is down')
       throw new Error(`unmocked read: ${path}`)
     }) as never)

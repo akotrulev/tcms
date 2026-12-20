@@ -56,7 +56,7 @@ const BY_HAND: AiProposalSummary = {
 
 function mockApi(rows: AiProposalSummary[] = [UNCHECKED, CLAIMED, BY_HAND]) {
   return vi.spyOn(api, 'get').mockImplementation((async (path: string) => {
-    if (path.startsWith('/me/permissions')) return heldPermissions(['case:read', 'case:create'])
+    if (path.startsWith('/me/permissions')) return heldPermissions(['project:read', 'case:create'])
     if (path.includes('/ai-proposals')) {
       const status = new URL(path, 'http://x').searchParams.get('status')
       return {

@@ -171,7 +171,7 @@ function NewReleaseButton({
   label?: string;
 }) {
   return (
-    <PermissionGate projectId={projectId} permission="release:manage">
+    <PermissionGate projectId={projectId} permission="project:contribute">
       {({ allowed }) => (
         <Button variant="primary" size="sm" disabled={!allowed} asChild={allowed} data-testid={testId}>
           {allowed ? (

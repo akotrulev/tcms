@@ -60,12 +60,8 @@ export function useReportDefinitions(projectId: string): UseQueryResult<ReportDe
 /**
  * Saves the settings behind a report so the same one can be produced again.
  *
- * Costs `report:view`, not `report:export`, which looks inverted and is the contract's own
- * decision: the row is the caller's own workspace and is visible to nobody else, so requiring the
- * export key would stop the *may read, may not carry off* persona saving the report it is allowed
- * to read. The Save control is therefore gated on `report:view` and the Generate beside it on
- * `report:export` — two different keys on one dialog, which is correct and reads as odd, hence
- * this paragraph.
+ * Costs `project:contribute`, the same key as generating (~~a key of its own~~ → one, plan 034). The
+ * row is the caller's own workspace and is visible to nobody else.
  *
  * `meta: { handled: true }` for `useGenerateReport`'s reason: the 400 names a `type` this server
  * cannot compute, and that belongs on the dialog that sent it.
@@ -265,7 +261,7 @@ export function useReportJob(projectId: string, jobId: string): UseQueryResult<R
  * this hook takes the URL as data and `fetchArtifactJson` carries the credential to it — see that
  * function's same-origin guard, which exists because this URL *is* server data.
  *
- * ## It costs `report:view` — and until §227 that was a finding rather than a design
+ * ## It costs `project:contribute` — and until §227 that was a finding rather than a design
  *
  * ~~The artifact route is gated on `report:export`, because it is the download. Reading a report on
  * screen therefore costs the same key as carrying it away, which contradicts the split §6e names
@@ -273,8 +269,7 @@ export function useReportJob(projectId: string, jobId: string): UseQueryResult<R
  * `report:view` alone can watch a job succeed and then be refused the report it is watching.~~ →
  * **closed by the second of the two fixes that paragraph offered.** `modelUrl` now points at
  * `GET …/reports/jobs/{jobId}/model`, which is the on-screen view's own route and costs
- * `report:view`; the artifact route still costs `report:export` and is still what `downloadUrl`
- * names. Both keys were seeded in M0 and the product could not tell them apart until then.
+ * `project:contribute`, as the artifact route does, which is still what `downloadUrl` names.
  *
  * `staleTime: Infinity` because the artifact is **immutable**: a completed job's bytes never
  * change, so a refetch can only re-download a file this client already parsed. `enabled` on the

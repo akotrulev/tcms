@@ -28,9 +28,8 @@ import type { PermissionKey, ReportDefinition, ReportJob } from '../../api/types
  *
  * **The saved-definitions panel has a writer at last.** ~~There is deliberately no Save control, so
  * its absence is asserted too.~~ → §227: saving happens on the generate dialog, and each row
- * regenerates or deletes. What is asserted here is the two row controls and their two different
- * permission keys — `report:export` to regenerate, `report:view` to delete — which look wrong
- * together and are the contract's decision.
+ * regenerates or deletes. What is asserted here is the two row controls, both gated on
+ * `project:contribute`.
  */
 
 const PROJECT = '11111111-1111-1111-1111-111111111111'
@@ -106,8 +105,8 @@ describe('ReportsPage', () => {
     vi.useRealTimers()
   })
 
-  it('enables Generate for a holder of report:export and disables it for everyone else', async () => {
-    mockReads(['report:export', 'report:view'])
+  it('enables Generate for a holder of project:contribute and disables it for everyone else', async () => {
+    mockReads(['project:contribute'])
     const holder = renderPage()
     // The barrier. Until this passes the gate is still pending, and a pending gate disables the
     // control for a reason that has nothing to do with permissions.
@@ -115,7 +114,7 @@ describe('ReportsPage', () => {
     holder.unmount()
 
     vi.restoreAllMocks()
-    mockReads(['report:view'])
+    mockReads(['project:read'])
     renderPage()
     await waitFor(() => expect(screen.getByTestId('Reports.GenerateButton')).toBeDisabled())
     // Disabled, never hidden (§31): the person who has to go and ask can see the control exists.
@@ -123,7 +122,7 @@ describe('ReportsPage', () => {
   })
 
   it('renders every report the project has generated, not only this tab’s', async () => {
-    mockReads(['report:export', 'report:view'], {
+    mockReads(['project:contribute'], {
       jobs: [aJob(), aJob({ jobId: 'job-2', type: 'coverage_matrix', status: 'FAILED', error: 'No.' })],
     })
     renderPage()
@@ -134,7 +133,7 @@ describe('ReportsPage', () => {
   })
 
   it('says so when the project has generated nothing, rather than hiding the panel', async () => {
-    mockReads(['report:export', 'report:view'])
+    mockReads(['project:contribute'])
     renderPage()
 
     // An empty *server* list is a state of the data and gets an empty region — unlike the old
@@ -153,7 +152,7 @@ describe('ReportsPage', () => {
     const oneAndAHalfIntervals = POLL_INTERVAL_MS * 1.5
     const settle = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
-    const running = mockReads(['report:view'], { jobs: [aJob({ status: 'RUNNING' })] })
+    const running = mockReads(['project:contribute'], { jobs: [aJob({ status: 'RUNNING' })] })
     const first = renderPage()
     await screen.findByTestId('Reports.Job.Spinner')
     const afterFirstAnswer = running.mock.calls.length
@@ -163,7 +162,7 @@ describe('ReportsPage', () => {
 
     vi.restoreAllMocks()
 
-    const finished = mockReads(['report:view'], { jobs: [aJob({ status: 'COMPLETED' })] })
+    const finished = mockReads(['project:contribute'], { jobs: [aJob({ status: 'COMPLETED' })] })
     renderPage()
     await screen.findByTestId('Reports.Job.Download')
     const afterFinishedAnswer = finished.mock.calls.length
@@ -171,22 +170,25 @@ describe('ReportsPage', () => {
     expect(finished.mock.calls.length).toBe(afterFinishedAnswer)
   })
 
-  it('offers regenerate and delete on a saved report, under their two different keys', async () => {
-    mockReads(['report:view'], { definitions: [aDefinition()] })
+  it.each([
+    ['offers', 'to a caller with project:contribute', ['project:contribute'], false],
+    ['disables', 'for a reader without it', ['project:read'], true],
+  ] as const)('%s regenerate and delete on a saved report %s', async (_verb, _who, keys, disabled) => {
+    mockReads([...keys], { definitions: [aDefinition()] })
     renderPage()
 
     const row = await screen.findByTestId('Reports.Definitions.Row')
-    // Delete costs `report:view`, which this caller holds — so it is enabled, and the enabled half
-    // is the barrier that gives the disabled half below its meaning.
-    await waitFor(() =>
-      expect(within(row).getByTestId('Reports.Definitions.Delete')).toBeEnabled(),
-    )
-    // Regenerating is generating, so it costs `report:export`, which this caller does not hold.
-    expect(within(row).getByTestId('Reports.Definitions.Generate')).toBeDisabled()
+    // The title is the barrier: the denied wording appears only once the permission answer is in.
+    await waitFor(() => {
+      const generate = within(row).getByTestId('Reports.Definitions.Generate')
+      expect(generate.getAttribute('title')?.includes('needs project:contribute')).toBe(disabled)
+      expect((generate as HTMLButtonElement).disabled).toBe(disabled)
+      expect((within(row).getByTestId('Reports.Definitions.Delete') as HTMLButtonElement).disabled).toBe(disabled)
+    })
   })
 
   it('confirms a delete by naming the report, and says the reports it produced survive', async () => {
-    mockReads(['report:view'], { definitions: [aDefinition()] })
+    mockReads(['project:contribute'], { definitions: [aDefinition()] })
     renderPage()
 
     const row = await screen.findByTestId('Reports.Definitions.Row')

@@ -24,7 +24,7 @@ const FROZEN_REASON = 'This run has ended. Reopen it to change its evidence.';
 /**
  * The evidence attached to one execution.
  *
- * <p>Read-only for a Viewer, who still sees every attachment: evidence is part of the record of
+ * <p>Read-only without `project:contribute`, and every attachment is still shown: evidence is part of the record of
  * what happened, and hiding it would make the screen less useful without protecting anything —
  * the server serves it to anyone who may read the execution.
  */
@@ -72,7 +72,7 @@ export function EvidencePanel({
       title="Evidence"
       testId="Execution.Evidence"
       actions={
-        <PermissionGate projectId={projectId} permission="evidence:attach">
+        <PermissionGate projectId={projectId} permission="result:submit">
           {({ allowed, reason }) => (
             <Tooltip>
 <TooltipTrigger asChild>
@@ -192,7 +192,7 @@ function EvidenceRow({
       {/*
         ~~`authorId` is what makes this an OWN-qualified gate: `evidence:delete` is held outright by
         leads and above, and by a Test Engineer only over evidence they attached (roles spec §A5).~~
-        → V51 (§207) removed that qualifier along with `case:delete`'s, so this resolves to the
+        → V51 (§207) removed that qualifier along with `project:contribute`'s, so this resolves to the
         plain grant today. The argument passes anyway, for the reason CaseDetailPage's Delete gate
         gives: the qualifier is server-side data, not a client constant.
 
@@ -203,7 +203,7 @@ function EvidenceRow({
       */}
       <PermissionGate
         projectId={projectId}
-        permission="evidence:delete"
+        permission="project:contribute"
         authorId={item.createdBy?.id ?? null}
       >
         {({ allowed, reason }) => (

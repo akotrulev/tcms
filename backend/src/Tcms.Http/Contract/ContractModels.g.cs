@@ -475,7 +475,7 @@ namespace Tcms.Http.Contract
         /// <br/>`requiredPeerReviews` — the server already skips it, on the ground that a review by
         /// <br/>the person who asked for it is not a second opinion — so the request could never be
         /// <br/>discharged. This is who *submitted* it, not who wrote the artifact: on a case written
-        /// <br/>by an engineer and put forward by their lead, the engineer is a fine reviewer.
+        /// <br/>by an engineer and put forward by their Manager, the engineer is a fine reviewer.
         /// <br/>
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("userId")]
@@ -806,7 +806,7 @@ namespace Tcms.Http.Contract
         /// <summary>
         /// The opt-in for documentation pages (005 S9b, `V71`). Off by default, like the other
         /// <br/>three, and gated on the same apparatus: when true a `DOC` review can be opened and
-        /// <br/>`doc:review` verdicts recorded; when false the page renders no panel. Turning it off
+        /// <br/>`DOC` review verdicts recorded; when false the page renders no panel. Turning it off
         /// <br/>does not close open `DOC` reviews — the `PUT`'s rule for the other three, unchanged.
         /// <br/>
         /// </summary>
@@ -860,7 +860,7 @@ namespace Tcms.Http.Contract
         /// <br/>on exactly the projects that enabled it.
         /// <br/>
         /// <br/>Overridable per request (`TestRunInput.overrideApprovalGate`) by a holder of
-        /// <br/>`case:approve`, who could reach the same state by approving the cases first.
+        /// <br/>`project:contribute`, who could reach the same state by approving the cases first.
         /// <br/>
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("requireApprovedCaseForRun")]
@@ -3028,7 +3028,7 @@ namespace Tcms.Http.Contract
         /// <br/>
         /// <br/>**Nothing is created.** The SPA offers each entry as *Create precondition and
         /// <br/>attach* through `POST /projects/{projectId}/conditions`, which needs
-        /// <br/>`library:manage` — disabled with the reason when it is not held, never hidden.
+        /// <br/>`project:contribute` — disabled with the reason when it is not held, never hidden.
         /// <br/>
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("background")]
@@ -3318,8 +3318,8 @@ namespace Tcms.Http.Contract
         /// <br/>- `"approved — not touched by UPDATE"` / `"deprecated — not touched by UPDATE"`
         /// <br/>- `"automationKey already used by TC-412 in project PAY"`
         /// <br/>- `"two suites are named 'Orders' (TS-3, TS-9) — pass suiteId"`
-        /// <br/>- `"needs case:create"` / `"needs case:edit"` /
-        /// <br/>  `"needs suite:manage for suite 'Orders'"` / `"needs library:manage for the Background"`
+        /// <br/>- `"needs case:create"` / `"needs project:contribute"` /
+        /// <br/>  `"needs project:contribute for suite 'Orders'"` / `"needs project:contribute for the Background"`
         /// <br/>
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("reason")]
@@ -3381,7 +3381,7 @@ namespace Tcms.Http.Contract
 
         /// <summary>
         /// `"two suites are named 'Orders' (TS-3, TS-9) — pass suiteId"` when the name is
-        /// <br/>ambiguous, or `"needs suite:manage for suite 'Orders'"`.
+        /// <br/>ambiguous, or `"needs project:contribute for suite 'Orders'"`.
         /// <br/>
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("reason")]
@@ -3442,7 +3442,7 @@ namespace Tcms.Http.Contract
 
         /// <summary>
         /// `"title truncated to 150 characters"` — the scenario row proceeds regardless — or
-        /// <br/>`"needs library:manage for the Background"`, which refuses every scenario row of
+        /// <br/>`"needs project:contribute for the Background"`, which refuses every scenario row of
         /// <br/>that feature.
         /// <br/>
         /// </summary>
@@ -4172,22 +4172,19 @@ namespace Tcms.Http.Contract
     /// <br/>it depends on the *row* as well, which is why a refused row is **skipped with a reason**
     /// <br/>rather than failing the operation.
     /// <br/>
-    /// <br/>`SET_STATUS` needs `case:approve` — Lead and up, and explicitly *not* Test Engineer (roles
-    /// <br/>spec, Review table; plan §6g: *"the state machine has exactly one gate, held by
-    /// <br/>`*:approve`"*) — in exactly two situations:
+    /// <br/>`SET_STATUS` needs `project:contribute` (roles spec §A3; plan §6g: *"the state machine has
+    /// <br/>exactly one gate"*). It was a higher key than editing until plan 034, and two situations are
+    /// <br/>still treated as the sign-off moves:
     /// <br/>
     /// <br/>- the target is `APPROVED`, or
     /// <br/>- the case is **currently** `APPROVED`, whatever the target is. Moving it back to `DRAFT`
-    /// <br/>  or `IN_REVIEW`, or out to `DEPRECATED`, all end a lead's sign-off; a rule reading the
-    /// <br/>  target alone answers `case:edit` and lets a filtered selection of two hundred approved
-    /// <br/>  cases be rescinded in one click.
+    /// <br/>  or `IN_REVIEW`, or out to `DEPRECATED`, all end a sign-off.
     /// <br/>
-    /// <br/>Every other action and every other edge needs `case:edit`, **including deprecating a case
-    /// <br/>nobody signed off** — a Test Engineer has full CRUD over content since `V51`, so retiring a
-    /// <br/>colleague's draft cannot cost more than deleting it outright.
+    /// <br/>Every other action and every other edge costs the same key, **including deprecating a case
+    /// <br/>nobody signed off**.
     /// <br/>
     /// <br/>The two situations answer differently, and deliberately. Targeting `APPROVED` is knowable
-    /// <br/>before a single row is read, so a caller without `case:approve` gets a **403** on one value
+    /// <br/>before a single row is read, so a caller without `project:contribute` gets a **403** on one value
     /// <br/>of one field — which is why the SPA gates the APPROVED option separately rather than gating
     /// <br/>the dialog. The other situation is a property of each row, so the operation answers **200**
     /// <br/>and the approved rows come back in `skipped` with a reason naming the state they are in: a
@@ -6112,7 +6109,7 @@ namespace Tcms.Http.Contract
         public string? LastRunKey { get; init; }
 
         /// <summary>
-        /// Why the last attempt produced no run — the owner no longer holds `run:create`, the
+        /// Why the last attempt produced no run — the owner no longer holds `result:submit`, the
         /// <br/>project was archived, the resolved scope was empty, the approval gate refused.
         /// <br/>`null` after an attempt that made a run.
         /// <br/>
@@ -6128,7 +6125,7 @@ namespace Tcms.Http.Contract
         public System.DateTimeOffset CreatedAt { get; init; }
 
         /// <summary>
-        /// The **authority**, not the actor. Every fire re-evaluates this person's `run:create`
+        /// The **authority**, not the actor. Every fire re-evaluates this person's `result:submit`
         /// <br/>grant, so a schedule outlives neither the grant nor the account — and the run it
         /// <br/>creates carries a **null `createdBy`** and an audit row with no actor, because
         /// <br/>nobody performed the act.
@@ -6471,7 +6468,7 @@ namespace Tcms.Http.Contract
         /// <br/>on the run stores it and the audit row does.
         /// <br/>
         /// <br/>Consulted only where `requireApprovedCaseForRun` would otherwise refuse the create,
-        /// <br/>and only for a caller already holding `case:approve` — who could reach this exact
+        /// <br/>and only for a caller already holding `project:contribute` — who could reach this exact
         /// <br/>run today by approving the cases first, which is why no new permission key was
         /// <br/>invented for it. It can never widen reach and never turns an acceptable request
         /// <br/>into a refused one; a caller who sets it without the key gets the same 409.
@@ -6756,7 +6753,7 @@ namespace Tcms.Http.Contract
         /// **Nullable, and that is load-bearing.** `evidence.created_by` has no `NOT NULL` and no
         /// <br/>foreign key, so a row written before authorship was recorded has no author.
         /// <br/>
-        /// <br/>~~and `evidence:delete`'s `OWN` qualifier answers such a row **false**: a grant
+        /// <br/>~~and the evidence delete's `OWN` qualifier answers such a row **false**: a grant
         /// <br/>covering "your own work" must not stretch to work nobody can attribute … which is the
         /// <br/>arm the whole qualifier turns on.~~ → **superseded: `V51` emptied `OWN`**, and
         /// <br/>`DELETE …/evidence/{evidenceId}` already says so. The field is not load-bearing for a
@@ -7949,8 +7946,8 @@ namespace Tcms.Http.Contract
         /// <br/>model via JSON, so what you see is what exports").
         /// <br/>
         /// <br/>**It points at `GET …/reports/jobs/{jobId}/model`, not at the artifact route**, and the
-        /// <br/>two are gated differently on purpose: reading a report costs `report:view` and carrying
-        /// <br/>one off costs `report:export`. ~~When `format` is itself JSON both fields point at the
+        /// <br/>two are gated differently on purpose: reading a report costs `project:contribute` and carrying
+        /// <br/>one off costs the same key. ~~When `format` is itself JSON both fields point at the
         /// <br/>same artifact.~~ → they no longer point at the same *route* in any case, which is what
         /// <br/>keeps a JSON export from being reachable under the cheaper key.
         /// <br/>
@@ -8057,12 +8054,9 @@ namespace Tcms.Http.Contract
         /// <br/>same page, so unlike the `flake` on a case there is no third state to express
         /// <br/>and a nullable list would be two spellings of nothing.
         /// <br/>
-        /// <br/>Written and removed through the endpoints below, both costing **`doc:edit`** —
+        /// <br/>Written and removed through the endpoints below, both costing **`project:contribute`** —
         /// <br/>an attachment is *content*, so whoever may rewrite the paragraphs may attach
-        /// <br/>the diagram they describe. Not `doc:publish` ~~, which would leave a Test
-        /// <br/>Engineer able to author a specification they could not illustrate~~ → both keys
-        /// <br/>are a contributor's since `V52` (§210), so the choice no longer excludes anybody;
-        /// <br/>it says which of the two acts this is, and attaching is writing.
+        /// <br/>the diagram they describe, and attaching is writing.
         /// <br/>
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("attachments")]
@@ -8844,7 +8838,7 @@ namespace Tcms.Http.Contract
         /// <br/>and one downloads a report — and nothing about the string says which.
         /// <br/>
         /// <br/>**A `GENERATED_REPORT`'s link is gated as a report, not as an artifact**: that route
-        /// <br/>costs `report:export`, so a reader holding `artifact:read` and not that key sees the
+        /// <br/>costs `project:contribute`, so a caller without it sees the
         /// <br/>entry, the title and the provenance and is refused the bytes. Pinning a report into
         /// <br/>the register records *that it was produced*; it does not re-license carrying it off.
         /// <br/>
@@ -8933,9 +8927,7 @@ namespace Tcms.Http.Contract
         }
 
         /// <summary>
-        /// As `ArtifactInput.scope`, including the qualifier: a Test Engineer may upload a cycle's
-        /// <br/>sign-off (`PLAN`) and may not upload the project's test strategy (`PROJECT`). Bytes
-        /// <br/>change nothing about who may write a row.
+        /// As `ArtifactInput.scope`. Bytes change nothing about who may write a row.
         /// <br/>
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("scope")]
@@ -9008,7 +9000,7 @@ namespace Tcms.Http.Contract
         /// <br/>is inherited by *every* plan (plan §6n), so a plan id on one would name a relationship
         /// <br/>that does not exist.
         /// <br/>
-        /// <br/>This is also the field the permission qualifier reads. ~~`artifact:edit` is held
+        /// <br/>This is also the field the permission qualifier reads. ~~the edit key was held
         /// <br/>outright by a Test Lead and **plan-scope-only** by a Test Engineer, so a `PROJECT` here
         /// <br/>can be a `403` where a `PLAN` from the same caller is a `201`.~~ → **`V52` (§210)
         /// <br/>de-qualified that grant, so no seeded role is refused by scope today** — the check is
@@ -9120,7 +9112,7 @@ namespace Tcms.Http.Contract
         /// <br/>It must sit at the **same scope** and, at `PLAN` scope, in the **same plan**. That is
         /// <br/>what makes the create's own scope-qualified gate cover both rows: the check that
         /// <br/>passed for the new one passed for a row in exactly the same place. Without the rule, a
-        /// <br/>Test Engineer registers a plan-scope note that retires the project's test strategy —
+        /// <br/>caller registers a plan-scope note that retires the project's test strategy —
         /// <br/>a document they hold read-only.
         /// <br/>
         /// <br/>Only an `ACTIVE` artifact may be replaced. A second replacement would overwrite
@@ -10364,7 +10356,7 @@ namespace Tcms.Http.Contract
 
         /// <summary>
         /// The subset of `teams` where `team_membership.is_lead`. **A Team Lead is not the
-        /// <br/>Test Lead role** — that column's own comment says so — and the flag confers no
+        /// <br/>Manager role** — that column's own comment says so — and the flag confers no
         /// <br/>permission; it names the default reviewer.
         /// <br/>
         /// </summary>
@@ -10643,8 +10635,8 @@ namespace Tcms.Http.Contract
         /// <br/>member with no grant on this project), not a missing one.
         /// <br/>
         /// <br/>Entries carry a `qualifier` as well as a key. Until §65 this was an array of bare
-        /// <br/>keys, and the omission had a cost the SPA could not work around: a Test Engineer
-        /// <br/>held `artifact:edit` at `PLAN_SCOPE`, so a keys-only answer said "held", the
+        /// <br/>keys, and the omission had a cost the SPA could not work around: one role
+        /// <br/>held a write key at `PLAN_SCOPE`, so a keys-only answer said "held", the
         /// <br/>project-scope control enabled, and the server refused the submit. Disable-don't-hide
         /// <br/>(handoff §31) is not expressible against an answer that cannot say "held, but not
         /// <br/>here".
@@ -13174,9 +13166,9 @@ namespace Tcms.Http.Contract
 
     /// <summary>
     /// `PLANNED` until somebody presses **Mark released**, which is
-    /// <br/>`POST /releases/{releaseId}/publish` and costs `release:publish` — a separate key from
-    /// <br/>`release:manage` for the reason `doc:publish` is separate from `doc:edit`: publishing moves
-    /// <br/>a state, and it is its own gate and its own audit row.
+    /// <br/>`POST /releases/{releaseId}/publish` and costs `release:cut` — a separate key from
+    /// <br/>`project:contribute`, because marking a version released is the Manager's act: its own gate
+    /// <br/>and its own audit row.
     /// <br/>
     /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
@@ -13831,7 +13823,7 @@ namespace Tcms.Http.Contract
     /// Every field optional; an absent key is "leave it".
     /// <br/>
     /// <br/>**`status` is not here.** Publishing is `POST /releases/{releaseId}/publish` and costs
-    /// <br/>`release:publish`, which `release:manage` does not imply — a status property here would be
+    /// <br/>`release:cut`, which `project:contribute` does not imply — a status property here would be
     /// <br/>that state moved behind the other key.
     /// <br/>
     /// </summary>
@@ -15787,8 +15779,8 @@ namespace Tcms.Http.Contract
     /// <br/>- `review.requested` — somebody was asked to look at an artifact. Only a request that was
     /// <br/>  actually written: re-asking the same person is idempotent and sends nothing.
     /// <br/>- `review.endorsed` — a peer said it looks good (`LGTM`). **Advisory, and deliberately not
-    /// <br/>  called an approval**: recording a peer verdict costs `*:review`, signing off costs
-    /// <br/>  `*:approve`, and one name for both would put a cheaper door to a sign-off on the wire.
+    /// <br/>  called an approval**: a peer verdict says something about the review's progress, signing off
+    /// <br/>  moves the item, and one name for both would put a cheaper door to a sign-off on the wire.
     /// <br/>- `review.changes_requested` — a peer asked for changes. Its own member rather than a
     /// <br/>  field on one "a peer spoke" event, because the two are opposite requests to act and a
     /// <br/>  single name would make every subscriber re-derive which one it wanted.
@@ -17411,8 +17403,8 @@ namespace Tcms.Http.Contract
     /// <br/>entry naming the person who logged the hour, then a `ROLE` entry naming a role that person
     /// <br/>actually holds **on that project**, then `ALL_ROLES`. Where two `ROLE` entries both match,
     /// <br/>the **higher rate wins** — deterministic by construction, and a decision rather than a coin
-    /// <br/>toss: a person granted both Test Lead and Test Engineer on one project is billed as a Test
-    /// <br/>Lead, which is the number the client agreed.
+    /// <br/>toss: a person holding Manager by their own grant and Member through a team is billed at
+    /// <br/>the higher of the two rates, which is the number the client agreed.
     /// <br/>
     /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
@@ -17478,7 +17470,7 @@ namespace Tcms.Http.Contract
         public System.DateTimeOffset EffectiveFrom { get; init; }
 
         /// <summary>
-        /// What this entry applies to, resolved server-side — `Mira Sund`, `Test Lead`, `All roles`. The client renders it and never joins a person or a role to build it.
+        /// What this entry applies to, resolved server-side — `Mira Sund`, `Manager`, `All roles`. The client renders it and never joins a person or a role to build it.
         /// <br/>
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("appliesTo")]
@@ -17615,7 +17607,7 @@ namespace Tcms.Http.Contract
     }
 
     /// <summary>
-    /// A ceiling in hours or in money. `settings-general.html` draws `600h`; `billing.html` draws both, one project apart. Either way what a Project Manager reads is the burn and never the rate.
+    /// A ceiling in hours or in money. `settings-general.html` draws `600h`; `billing.html` draws both, one project apart. Either way what a project's Manager reads is the burn and never the rate.
     /// <br/>
     /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
@@ -17636,7 +17628,7 @@ namespace Tcms.Http.Contract
 
     /// <summary>
     /// `billing.html`'s *Project budgets* table — **the money view**, gated on `billing:read`. The
-    /// <br/>percentage-only view a Project Manager reads is `BudgetBurn`, and the two are separate
+    /// <br/>percentage-only view a project member reads is `BudgetBurn`, and the two are separate
     /// <br/>schemas rather than one with fields withheld, because a schema whose meaning depends on who
     /// <br/>asked is one no reader can check (019 D-h).
     /// <br/>
@@ -17745,7 +17737,7 @@ namespace Tcms.Http.Contract
     /// <br/>it to withhold.
     /// <br/>
     /// <br/>`project-overview.html` draws it under the hint *"hours, no rates"* with the copy *"A
-    /// <br/>Project Manager sees the ceiling and the burn. What an hour costs is Finance's, and is not
+    /// <br/>Manager sees the ceiling and the burn. What an hour costs is Finance's, and is not
     /// <br/>on this page."*
     /// <br/>
     /// </summary>
@@ -17838,7 +17830,7 @@ namespace Tcms.Http.Contract
         public string ProjectName { get; init; }
 
         /// <summary>
-        /// The resolved label the rate was matched on — `Mira Sund`, `Test Lead`.
+        /// The resolved label the rate was matched on — `Mira Sund`, `Manager`.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("appliesTo")]
         public string AppliesTo { get; init; }

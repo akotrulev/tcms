@@ -316,7 +316,7 @@ export function RunCreateDialog({
       onClose();
     } catch (error) {
       applyServerError(error, (field, message) => setError(field, { type: 'server', message }));
-      // Not re-offered after an override that was itself refused: the caller lacks `case:approve`,
+      // Not re-offered after an override that was itself refused: the caller lacks `project:contribute`,
       // and a button that produces the same refusal twice is an affordance the product does not
       // have. The disabled control below is what tells them so the first time.
       setGateRefused(!overrideApprovalGate && error instanceof ApiError && error.status === 409);
@@ -348,13 +348,13 @@ export function RunCreateDialog({
                 {errors.root.message}
                 {/*
                   §6g's lead override, offered only where the gate actually refused. Disabled rather
-                  than hidden for a caller without `case:approve` (§31), so the way out is
+                  than hidden for a caller without `project:contribute` (§31), so the way out is
                   discoverable by the person who has to go and ask for it — and the gate's tooltip
                   is what names who to ask. Inside the alert because it is the answer to this
                   sentence, not a second action on the dialog.
                 */}
                 {gateRefused && (
-                  <PermissionGate projectId={projectId} permission="case:approve">
+                  <PermissionGate projectId={projectId} permission="project:contribute">
                     {({ allowed }) => (
                       <Button
                         size="sm"

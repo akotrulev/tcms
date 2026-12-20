@@ -180,7 +180,7 @@ export function aProject(overrides: Partial<Project> = {}): Project {
     name: 'Project',
     archived: false,
     caseCount: 0,
-    myRole: 'Viewer',
+    myRole: 'Member',
     color: 'project-1',
     ...overrides,
   }
@@ -1131,7 +1131,7 @@ export function anOrgChartProject(overrides: Partial<OrgChartProject> = {}): Org
 export function anOrgChartAssignment(
   overrides: Partial<OrgChartAssignment> = {},
 ): OrgChartAssignment {
-  return { projectId: 'p1', roleName: 'Test Engineer', via: 'DIRECT', viaTeam: null, ...overrides }
+  return { projectId: 'p1', roleName: 'Member', via: 'DIRECT', viaTeam: null, ...overrides }
 }
 
 /**

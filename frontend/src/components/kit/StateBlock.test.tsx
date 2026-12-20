@@ -45,9 +45,9 @@ describe('StateBlock', () => {
    * product is broken when it is working exactly as configured.
    */
   it('names the permission and someone who can grant it, and offers no retry', () => {
-    render(<StateBlock kind="refused" permission="case:edit" grantee="M. Kalcheva" />);
+    render(<StateBlock kind="refused" permission="project:contribute" grantee="M. Kalcheva" />);
 
-    expect(screen.getByText(/case:edit/)).toBeInTheDocument();
+    expect(screen.getByText(/project:contribute/)).toBeInTheDocument();
     expect(screen.getByText(/M\. Kalcheva/)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /retry/i })).toBeNull();
   });
@@ -59,16 +59,16 @@ describe('StateBlock', () => {
    * ask degrades to the role rather than to nothing.
    */
   it('still names the permission when no individual can be named', () => {
-    render(<StateBlock kind="refused" permission="case:edit" />);
+    render(<StateBlock kind="refused" permission="project:contribute" />);
 
-    expect(screen.getByText(/case:edit/)).toBeInTheDocument();
+    expect(screen.getByText(/project:contribute/)).toBeInTheDocument();
     expect(screen.getByText(/Company Admin/)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /retry/i })).toBeNull();
   });
 
   it('does not dress a refusal as a failure', () => {
     const { container } = render(
-      <StateBlock kind="refused" permission="case:edit" grantee="M. Kalcheva" />,
+      <StateBlock kind="refused" permission="project:contribute" grantee="M. Kalcheva" />,
     );
     expect(container.innerHTML).not.toMatch(/--color-failed/);
   });

@@ -165,7 +165,7 @@ export function repoRelative(absolute: string): string {
  *
  * **A rule about what this repository claims must read what it claims, and code claims nothing.**
  * Measured before the split was written: a first cut of §212's rule over whole `.java` files
- * reported a Test Engineer as lacking `case:delete` on the strength of an `assertThat` chain, and
+ * reported ~~a Test Engineer~~ → a Member as lacking ~~`case:delete`~~ a delete key on the strength of an `assertThat` chain, and
  * a `@DisplayName` string — *"an engineer cannot take a lead's approval back"* — as a statement
  * about the catalogue. Both are the test asserting the very rule the sentence would have been wrong
  * about. A wordlist over identifiers finds the words it is made of.

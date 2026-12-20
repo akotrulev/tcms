@@ -11,7 +11,7 @@ answering**: §6w specified `list_criteria` and `get_doc_page` against a module 
 when it was written, and what that module turned out to be changes two of the ten read tools §6w
 named. §6 of the WIP plan moves from `[OPEN]` to `[SETTLED]` on this document.
 
-**2026-12-12 (plan 034): the roles and permission keys this document names are superseded.** ~~Viewer, Test Engineer, Test Lead, Project Manager~~ are retired; a project has a Manager and Members, `Agent` equals Member, and the 59 project keys are 11 ([roles spec](2026-07-30-tcms-roles-permissions-naming.md) §A2–§A3; its §A8 maps each old key to its new one). The design reasoning below is kept as written; struck role names mark the statements that no longer hold, and the gates are rewritten with the adapters (plan 034 T1).
+**2026-12-12 (plan 034): the roles and permission keys this document names are superseded.** ~~Viewer, Test Engineer, Test Lead, Project Manager~~ are retired; a project has a Manager and Members, `Agent` equals Member, and the 59 project keys are 11 ([roles spec](2026-07-30-tcms-roles-permissions-naming.md) §A2–§A3; its §A8 maps each old key to its new one). The design reasoning below is kept as written; struck role names mark the statements that no longer hold, and on 2026-12-20 the gate tables and `Gate:` lines were rewritten with the adapters (plan 034 T1); the prose around them names the keys as they were.
 
 **No code changes here.** This is a design, and the implementation plan is a separate artifact.
 
@@ -167,40 +167,40 @@ Namespaced `tcms_*`. `projectId` and `companyId` **do not appear in any schema**
 |---|---|---|---|---|
 | 1 | `tcms_whoami` | none | `GET /me`, `GET /me/permissions` | **Buildable** |
 | 2 | `tcms_orient` | `project:read` | project detail + classification + statuses + suites + tags + case counts | **Buildable** |
-| 3 | `tcms_search_cases` | `case:read` | `GET …/cases` (full filter block + facets) | **Buildable** |
-| 4 | `tcms_open_case` | `case:read` | `GET …/cases/{caseId}` (+ `…/history`, `…/versions` on request) | **Buildable** |
-| 5 | `tcms_list_suites` | `case:read` | `GET …/suites`, `GET …/suites/{suiteId}` | **Buildable** |
-| 6 | `tcms_list_library` | `case:read` | `GET …/conditions`, `GET …/shared-steps` | **Buildable** (read-only by design — §0.5) |
-| 7 | `tcms_doc_tree` | `doc:read` | `GET …/doc-pages` | **Buildable** |
-| 8 | `tcms_open_doc_page` | `doc:read` | `GET …/doc-pages/{pageId}` | **Buildable** |
-| 9 | `tcms_write_doc_page` | `doc:edit` ~~alone~~ + `doc:publish` (§212) | `POST`/`PATCH …/doc-pages`, block link `POST`/`DELETE`, `PUT …/doc-pages/{pageId}/status`, **`PUT`/`DELETE …/plans/{planId}/document`** (022 T3b — §3.0b) | **Buildable after §4.2** |
-| 10 | `tcms_write_case` | `case:create` + `case:edit` | `POST`/`PATCH …/cases`, submit-for-review | **edit arm buildable; create arm blocked — §5** |
-| 11 | `tcms_write_suite` | `suite:manage` | `POST`/`PATCH …/suites`, membership, `PUT …/status` (submit / withdraw only) | **Buildable after §4.2** |
-| 12 | `tcms_review_comment` | `case:comment` | `GET …/reviews`, `POST …/comments` | **Buildable** |
-| 13 | `tcms_review_verdict` | `case:review` / `suite:review` / `plan:review` | participations, assignees, comment resolution | **Buildable** |
-| 14 | `tcms_list_plans` | `case:read` | `GET …/plans`, `…/{planId}`, `…/statistics` | **Buildable** |
-| 15 | `tcms_write_plan` | `plan:create` + `plan:edit` | `POST`/`PATCH …/plans`, `PUT …/status` (submit / withdraw only) | **Buildable** |
-| 16 | `tcms_open_run` | `case:read` | `GET …/runs`, `…/{runId}`, `…/executions/{executionId}` | **Buildable** |
-| 17 | `tcms_write_run` | `run:create` ~~alone~~ + `run:close` (§212) | `POST …/runs`, `POST …/runs/{runId}/clone`, `PUT …/runs/{runId}/status` | **Buildable** |
-| 18 | `tcms_record_result` | `run:execute` + `result:submit` + `evidence:attach` | `PATCH …/executions/{executionId}`, `POST …/evidence` | **Buildable** |
-| 19 | `tcms_triage` | `case:read` + `report:view` | dashboard, quarantine state, `GET …/ingestions`, `…/automation-mappings` | **Buildable** |
-| 20 | `tcms_write_issue` ~~`tcms_write_work_item`~~ | **any of** `issue:create` / `issue:edit` / `issue:comment` | `POST /issues`, `PATCH /issues/{key}`, `POST …/transitions`, `POST …/comments`, **`POST /boards/{id}/cards/{key}/move`, `PUT /issues/{key}/labels`** (012 T5 — §3.5) | 011 T5 — see §3.4 |
-| 21 | `tcms_report` | `report:view` + `report:export` | `POST …/reports/generate`, poll, download | **Buildable** |
-| 22 | `tcms_list_artifacts` | `case:read` | `GET …/artifacts` | Audit C10 |
-| 23 | `tcms_write_artifact` | `artifact:edit` + `artifact:delete` | `POST`/`PATCH`/`DELETE …/artifacts` | Audit C10 |
+| 3 | `tcms_search_cases` | `project:read` | `GET …/cases` (full filter block + facets) | **Buildable** |
+| 4 | `tcms_open_case` | `project:read` | `GET …/cases/{caseId}` (+ `…/history`, `…/versions` on request) | **Buildable** |
+| 5 | `tcms_list_suites` | `project:read` | `GET …/suites`, `GET …/suites/{suiteId}` | **Buildable** |
+| 6 | `tcms_list_library` | `project:read` | `GET …/conditions`, `GET …/shared-steps` | **Buildable** (read-only by design — §0.5) |
+| 7 | `tcms_doc_tree` | `project:contribute` | `GET …/doc-pages` | **Buildable** |
+| 8 | `tcms_open_doc_page` | `project:contribute` | `GET …/doc-pages/{pageId}` | **Buildable** |
+| 9 | `tcms_write_doc_page` | `project:contribute` | `POST`/`PATCH …/doc-pages`, block link `POST`/`DELETE`, `PUT …/doc-pages/{pageId}/status`, **`PUT`/`DELETE …/plans/{planId}/document`** (022 T3b — §3.0b) | **Buildable after §4.2** |
+| 10 | `tcms_write_case` | `case:create` + `project:contribute` | `POST`/`PATCH …/cases`, submit-for-review | **edit arm buildable; create arm blocked — §5** |
+| 11 | `tcms_write_suite` | `project:contribute` | `POST`/`PATCH …/suites`, membership, `PUT …/status` (submit / withdraw only) | **Buildable after §4.2** |
+| 12 | `tcms_review_comment` | `project:contribute` | `GET …/reviews`, `POST …/comments` | **Buildable** |
+| 13 | `tcms_review_verdict` | `project:contribute` | participations, assignees, comment resolution | **Buildable** |
+| 14 | `tcms_list_plans` | `project:read` | `GET …/plans`, `…/{planId}`, `…/statistics` | **Buildable** |
+| 15 | `tcms_write_plan` | `project:contribute` | `POST`/`PATCH …/plans`, `PUT …/status` (submit / withdraw only) | **Buildable** |
+| 16 | `tcms_open_run` | `project:read` | `GET …/runs`, `…/{runId}`, `…/executions/{executionId}` | **Buildable** |
+| 17 | `tcms_write_run` | `result:submit` ~~alone~~ + `project:contribute` (§212) | `POST …/runs`, `POST …/runs/{runId}/clone`, `PUT …/runs/{runId}/status` | **Buildable** |
+| 18 | `tcms_record_result` | `project:contribute` + `result:submit` | `PATCH …/executions/{executionId}`, `POST …/evidence` | **Buildable** |
+| 19 | `tcms_triage` | `project:read` + `project:contribute` | dashboard, quarantine state, `GET …/ingestions`, `…/automation-mappings` | **Buildable** |
+| 20 | `tcms_write_issue` ~~`tcms_write_work_item`~~ | `issue:write` | `POST /issues`, `PATCH /issues/{key}`, `POST …/transitions`, `POST …/comments`, **`POST /boards/{id}/cards/{key}/move`, `PUT /issues/{key}/labels`** (012 T5 — §3.5) | 011 T5 — see §3.4 |
+| 21 | `tcms_report` | `project:contribute` | `POST …/reports/generate`, poll, download | **Buildable** |
+| 22 | `tcms_list_artifacts` | `project:read` | `GET …/artifacts` | Audit C10 |
+| 23 | `tcms_write_artifact` | `project:contribute` | `POST`/`PATCH`/`DELETE …/artifacts` | Audit C10 |
 | 24 | `tcms_shape` | **none** | **nothing — it reads no endpoint** | §253 |
-| 25 | `tcms_list_proposals` | `case:read` | `GET …/ai-proposals`, `…/{proposalId}` | Shipped; this row was missing |
-| 26 | `tcms_read_issue` | `issue:read` | `GET /issues`, `GET /issues/{key}`, `…/comments`, `…/doc-links` | 011 T5 — see §3.4 |
-| 27 | `tcms_read_board` | `board:read` | `GET /projects/{id}/boards`, `GET /boards/{id}`, `…/cards`, `GET /projects/{id}/backlog`, `…/labels` | 012 T5 — see §3.5 |
-| 28 | `tcms_write_backlog` | `board:rank` + `board:configure` | `PUT /issues/{key}/rank`, `POST /projects/{id}/labels`, `PATCH`/`DELETE /labels/{id}` | 012 T5 — see §3.5 |
-| 29 | `tcms_read_release` | `release:read` | `GET /projects/{id}/releases`, `GET /releases/{id}`, `…/readiness`, `GET /projects/{id}/roadmap` | 013 T4 — see §3.6 |
-| 30 | `tcms_write_release` | `release:manage` + `release:publish` | `POST`/`PATCH`/`DELETE /releases`, `POST …/publish` | 013 T4 — see §3.6 |
+| 25 | `tcms_list_proposals` | `project:read` | `GET …/ai-proposals`, `…/{proposalId}` | Shipped; this row was missing |
+| 26 | `tcms_read_issue` | `project:read` | `GET /issues`, `GET /issues/{key}`, `…/comments`, `…/doc-links` | 011 T5 — see §3.4 |
+| 27 | `tcms_read_board` | `project:read` | `GET /projects/{id}/boards`, `GET /boards/{id}`, `…/cards`, `GET /projects/{id}/backlog`, `…/labels` | 012 T5 — see §3.5 |
+| 28 | `tcms_write_backlog` | **any of** `project:contribute` / `project:settings` | `PUT /issues/{key}/rank`, `POST /projects/{id}/labels`, `PATCH`/`DELETE /labels/{id}` | 012 T5 — see §3.5 |
+| 29 | `tcms_read_release` | `project:contribute` | `GET /projects/{id}/releases`, `GET /releases/{id}`, `…/readiness`, `GET /projects/{id}/roadmap` | 013 T4 — see §3.6 |
+| 30 | `tcms_write_release` | **any of** `project:contribute` / `release:cut` | `POST`/`PATCH`/`DELETE /releases`, `POST …/publish` | 013 T4 — see §3.6 |
 | 31 | `tcms_read_timesheet` | **any of** `time:log` / `time:approve` | `GET /timesheets/periods/current`, `GET /timesheets/periods`, `GET /timesheets/approvals` | 016 T1 — see §3.8 |
-| 32 | `tcms_read_time_rollup` | `issue:read` | `GET /time/rollup/issues/{key}`, `GET /time/rollup/epics/{key}` | 016 T1 — see §3.8 |
+| 32 | `tcms_read_time_rollup` | `project:read` | `GET /time/rollup/issues/{key}`, `GET /time/rollup/epics/{key}` | 016 T1 — see §3.8 |
 | 33 | `tcms_write_timesheet` | `time:log` | `POST /timesheets/entries`, `POST /timesheets/periods/{id}/submit` | 016 T1 — see §3.8 |
 | 34 | `tcms_approve_timesheet` | `time:approve` | `POST /timesheets/periods/{id}/decision` | 016 T1 — see §3.8 |
-| 35 | `tcms_read_staffing` | **any of** `staffing:directory` / `staffing:read` | `GET /staffing/people`, `…/{userId}`, `GET /staffing/skills`, `GET /projects/{id}/staffing` | 017 T1 — see §3.9 |
-| 36 | `tcms_write_allocation` | `staffing:allocate` | `POST`/`PATCH`/`DELETE /projects/{id}/allocations` | 017 T1 — see §3.9 |
+| 35 | `tcms_read_staffing` | **any of** `staffing:directory` / `time:approve` | `GET /staffing/people`, `…/{userId}`, `GET /staffing/skills`, `GET /projects/{id}/staffing` | 017 T1 — see §3.9 |
+| 36 | `tcms_write_allocation` | `time:approve` | `POST`/`PATCH`/`DELETE /projects/{id}/allocations` | 017 T1 — see §3.9 |
 | 37 | `tcms_write_absence` | `staffing:absence` | `POST`/`DELETE /staffing/people/{userId}/absences` | 017 T1 — see §3.9 |
 | 38 | `tcms_read_client` | `client:read` | `GET /clients`, `GET /clients/{clientId}` | 018 T1 — see §3.10 |
 | 39 | `tcms_write_client` | **any of** `client:create` / `client:edit` | `POST`/`PUT`/`DELETE /clients…`, `…/contacts…` | 018 T1 — see §3.10 |
@@ -208,7 +208,7 @@ Namespaced `tcms_*`. `projectId` and `companyId` **do not appear in any schema**
 | 41 | `tcms_write_billing` | **any of** `billing:budget` / `billing:expense` / `billing:invoice` / `billing:issue` | `PUT`/`DELETE /projects/{id}/budget`, `POST`/`DELETE /expenses…`, `POST`/`DELETE /invoices…`, `POST …/issue` | 019 T1 — see §3.11 |
 | 42 | `tcms_read_rate_card` | `ratecard:read` | `GET /rate-cards`, `…/{rateCardId}` | 019 T1 — see §3.11 |
 | 43 | `tcms_write_rate_card` | `ratecard:manage` | `POST`/`PUT`/`DELETE /rate-cards…` | 019 T1 — see §3.11 |
-| 44 | `tcms_read_analytics` | `report:view` | `GET …/analytics/burn-up`, `…/cycle-time`, `…/flow` | 020 T1 — see §3.12 |
+| 44 | `tcms_read_analytics` | `project:contribute` | `GET …/analytics/burn-up`, `…/cycle-time`, `…/flow` | 020 T1 — see §3.12 |
 | 45 | `tcms_process` | **none** | **nothing — it reads no endpoint** | 022 T3b — see §3.0b |
 
 Eighteen are buildable against today's contract; two need §4.2's contract addition first; one has a
@@ -222,7 +222,7 @@ blocked arm (§5).
 >
 > | Tool | Arm dropped | Why it cannot exist here |
 > |---|---|---|
-> | 18 `tcms_record_result` | `evidence:attach` — `POST …/evidence` | The endpoint accepts **`multipart/form-data` only**; it takes a file. MCP tool arguments are JSON and a model has no bytes to send. The tool therefore declares `run:execute` + `result:submit` and **not** `evidence:attach`: declaring a permission it never exercises would hide it from a caller who can record results and cannot attach, which is §2's failure arriving through the declaration rather than through the merge. |
+> | 18 `tcms_record_result` | attaching evidence — `POST …/evidence` | The endpoint accepts **`multipart/form-data` only**; it takes a file. MCP tool arguments are JSON and a model has no bytes to send. The tool therefore declares the verdict's own keys, `project:contribute` + `result:submit`. ~~It did not declare `evidence:attach`.~~ → folded into `result:submit` (plan 034). |
 > | 13 `tcms_review_verdict` | assignees — `POST …/reviews/{id}/assignees` | It needs a `userId` or a `teamId`, and **nothing on this surface can obtain either**: §3.3 excludes everything under `/users` and `/teams` as `COMPANY`-scope, and `V40` §6 withholds `company:read` from `Agent` deliberately — *a token is not a member*. A tool taking a UUID only a human can paste in is the CLI's job. The tool records verdicts and resolves threads. |
 >
 > This is the **second** time `V40` §6 has removed something this document asked for — §4.5's
@@ -320,7 +320,7 @@ this registry does not have — which is the cross-check the catalogue's own pac
 |---|---|---|
 | `tcms_write_doc_page` | `markdown` **instead of** `blocks` on `create` and `edit`; both is a refusal. The answer carries `anchors` — each `{#label}` → the block id it was given | The medium a model writes in is text and the medium the API takes is an id-carrying array. `@tcms/client`'s `core/markdown.ts` closes that gap client-side; there is deliberately no endpoint (design §2.1). A label is **never stored**, so the write's own answer is the only place its id exists — and it is what a proposal's `verifies` is written against. |
 | `tcms_write_doc_page` | `dropLinked` on `edit` | An edit that drops a block cases claim deletes those claims. Refused, **naming the block and the cases**, unless the caller consents — the consent gate placed where the loss is computable rather than behind a generic prompt about a whole-page write. |
-| `tcms_write_doc_page` | New arm **`adopt`** (`doc:edit`, `kind: 'state'`): `{page, plan}` → `PUT …/plans/{planId}/document`, `{page, plan: null}` → the `DELETE` | It lives on the **doc** tool because the contract says the gate is *"`doc:edit`, the same key as editing the page, because it is the same act seen from the other end"*. A `doc:edit` arm on a `plan:*`-gated tool is exactly the two-gate span §2 refuses. The unlink resolves the plan **off the page** rather than taking a second identifier that could disagree with it. |
+| `tcms_write_doc_page` | New arm **`adopt`** (`project:contribute`, `kind: 'state'`): `{page, plan}` → `PUT …/plans/{planId}/document`, `{page, plan: null}` → the `DELETE` | It lives on the **doc** tool because the contract says the gate is *"`project:contribute`, the same key as editing the page, because it is the same act seen from the other end"*. A `project:contribute` arm on a `plan:*`-gated tool is exactly the two-gate span §2 refuses. The unlink resolves the plan **off the page** rather than taking a second identifier that could disagree with it. |
 | `tcms_open_doc_page` | `as: 'blocks' \| 'markdown'`, default `blocks` | Every block renders with `{#<its id>}`, which is what an edit starts from — keep the anchor and the block keeps its links however much the words change. **Not both in one answer**: a page is bounded at 200K (§4.6) and the two are the same content in two media. |
 | `tcms_write_case propose` | `verifies: [{page, block, relationship?}]` | The claim travels with the proposal and becomes a link at acceptance (design §5). The page is a **display key** resolved here; the block id is not checked here, because it is checked at accept and pre-checking would suggest a guarantee filing cannot give. `relationship` **is** checked here — a closed three-word vocabulary is exactly the part of a claim that can be judged with no knowledge of the project's state, which is why the server validates it at file time and the client can too. |
 | `tcms_write_plan` | `scopeText`, `outOfScopeText`, `entryCriteria`, `exitCriteria`, `sections`, `tags` on `create` and `edit` | The plan's *written for a specification* half, unreachable from either adapter until now — `core/rewrite.ts` records what that cost: with no argument to carry them, **every plan edit this surface ever made emptied `scopeText` and `outOfScopeText`**, silently. A section's `cases` and `suites` are display keys resolved **per section**, the way the plan's own are. |
@@ -484,10 +484,9 @@ that lives in one place.
 
 #### `tcms_write_issue` — typed input
 
-Gate: **`any` of `issue:create`, `issue:edit`, `issue:comment`.** `any`, not `all`, for
-`tcms_review_verdict`'s reason one noun over: ~~**Viewer holds `issue:comment` and neither of the other
-two**~~ (retired 2026-12-12: the three are one key, `issue:write`; roles spec §A3), so an `all` gate would take a reader's only way of contributing away from them
-entirely. The description is narrowed per session with the actions the credential can actually reach.
+Gate: **`issue:write`**, one key for every arm. ~~`any` of three keys, narrowed per session, so
+that a read-only caller kept the comment arm.~~ → superseded 2026-12-12 (plan 034): the three keys
+are one and there is no read-only project role.
 
 | Field | Type | Arms | Notes |
 |---|---|---|---|
@@ -511,11 +510,11 @@ Arms, and the header each one's `kind` implies (§4.2/§4.3):
 
 | Arm | Kind | Permission | Writes to |
 |---|---|---|---|
-| `create` | `create` | `issue:create` | `POST /issues` — carries `Idempotency-Key` |
-| `update` | `edit` | `issue:edit` | `PATCH /issues/{key}` — carries **no** `If-Match`; see below |
-| `move` | `state` | `issue:edit` | `POST /issues/{key}/transitions` |
-| `attach-pr` | `edit` | `issue:edit` | `PATCH /issues/{key}` — carries **no** `If-Match`, the same wall as `update` |
-| `comment` | `state` | `issue:comment` | `POST /issues/{key}/comments` |
+| `create` | `create` | `issue:write` | `POST /issues` — carries `Idempotency-Key` |
+| `update` | `edit` | `issue:write` | `PATCH /issues/{key}` — carries **no** `If-Match`; see below |
+| `move` | `state` | `issue:write` | `POST /issues/{key}/transitions` |
+| `attach-pr` | `edit` | `issue:write` | `PATCH /issues/{key}` — carries **no** `If-Match`, the same wall as `update` |
+| `comment` | `state` | `issue:write` | `POST /issues/{key}/comments` |
 
 **`comment` is a `state` arm, not a `create`.** `POST …/comments` declares no `Idempotency-Key`, and
 `review comment` is declared the same way for the same reason: a `create` kind would send a header the
@@ -537,7 +536,7 @@ discovered as a missing field.
 
 #### `tcms_read_issue` — typed input
 
-Gate: `issue:read`. **Two branches, not a third composite.** With no `issue` it is a list; with one it
+Gate: `project:read`. **Two branches, not a third composite.** With no `issue` it is a list; with one it
 is the detail, and the two optional sub-reads are `tcms_open_case`'s shape exactly — opt-in and off by
 default, so the tool never fans out unasked and §3.1's ceiling is untouched.
 
@@ -639,10 +638,10 @@ not put them where they look like they belong:
 
 | Operation | Gate | ~~Roles holding it~~ (superseded 2026-12-12, roles spec §A3) |
 |---|---|---|
-| `listBoards` · `getBoardConfig` · `getBoardCards` · `getBacklog` · `listLabels` | `board:read` | **all seven** |
-| `moveBoardCard` · `putIssueLabels` | `issue:edit` | ~~Test Engineer and up~~ |
-| `rankIssue` | `board:rank` | ~~**Project Manager and up**~~ |
-| `createLabel` · `updateLabel` · `deleteLabel` | `board:configure` | ~~**Project Manager and up**~~ |
+| `listBoards` · `getBoardConfig` · `getBoardCards` · `getBacklog` · `listLabels` | `project:read` | **all seven** |
+| `moveBoardCard` · `putIssueLabels` | `issue:write` | ~~Test Engineer and up~~ |
+| `rankIssue` | `project:contribute` | ~~**Project Manager and up**~~ |
+| `createLabel` · `updateLabel` · `deleteLabel` | `project:settings` | ~~**Project Manager and up**~~ |
 
 So a single `tcms_write_board` is illegal: `Agent ∩ ~~Test Engineer~~` is a reachable intersection that
 holds `issue:edit` and neither of the other two, and a merged tool would be listed to a caller who
@@ -686,7 +685,7 @@ HTTP at all.
 
 #### `tcms_read_board` — typed input
 
-Gate: `board:read`. **Three branches, not three tools**, all read-only, all the same gate.
+Gate: `project:read`. **Three branches, not three tools**, all read-only, all the same gate.
 
 | Field | Type | Notes |
 |---|---|---|
@@ -725,8 +724,10 @@ over the unfiltered lane.
 
 #### `tcms_write_backlog` — typed input
 
-Gate: **`board:rank` + `board:configure`.** `all`, not `any`, and legal only because §A3 grants both
-to the same three roles; the day one of them widens, this merge is re-checked rather than assumed.
+Gate: **`any` of `project:contribute`, `project:settings`**, narrowed per session: a Member ranks,
+and only a Manager keeps labels. ~~`all`, legal because one audience held both.~~ → superseded
+2026-12-12 (plan 034): the two keys have two audiences, so an `all` gate would take ranking away
+from every Member.
 
 | Field | Type | Arms | Notes |
 |---|---|---|---|
@@ -746,8 +747,8 @@ Both are `issue:edit`, which that tool already gates on, so they are arms rather
 
 | Arm | Kind | Permission | Writes to |
 |---|---|---|---|
-| `move-card` | `state` | `issue:edit` | `POST /boards/{boardId}/cards/{key}/move` |
-| `label` | `state` | `issue:edit` | `PUT /issues/{key}/labels` |
+| `move-card` | `state` | `issue:write` | `POST /boards/{boardId}/cards/{key}/move` |
+| `label` | `state` | `issue:write` | `PUT /issues/{key}/labels` |
 
 **`move-card` is not a duplicate of `move`.** `move` names a status and reaches
 `POST …/transitions`; `move-card` names a **column** and lets the server resolve which of the
@@ -791,11 +792,11 @@ is the reason there is no single `tcms_write_release` covering all of them:
 
 | Operation | Gate | ~~Roles holding it~~ (superseded 2026-12-12, roles spec §A3) |
 |---|---|---|
-| `listReleases` · `getRelease` · `getReleaseReadiness` · `getRoadmap` | `release:read` | **six of seven — not Automation Service** |
-| `listIssueTestCases` · `listCaseVerifications` | `issue:read` | ~~Test Engineer and up, plus Viewer and Automation Service~~ |
-| `createRelease` · `updateRelease` · `deleteRelease` | `release:manage` | ~~**Project Manager and up**~~ |
-| `publishRelease` | `release:publish` | ~~**Project Manager and up**~~ |
-| `putIssueTestCases` | `issue:edit` | ~~Test Engineer and up~~ |
+| `listReleases` · `getRelease` · `getReleaseReadiness` · `getRoadmap` | `project:contribute` | **six of seven — not Automation Service** |
+| `listIssueTestCases` · `listCaseVerifications` | `project:read` | ~~Test Engineer and up, plus Viewer and Automation Service~~ |
+| `createRelease` · `updateRelease` · `deleteRelease` | `project:contribute` | ~~**Project Manager and up**~~ |
+| `publishRelease` | `release:cut` | ~~**Project Manager and up**~~ |
+| `putIssueTestCases` | `issue:write` | ~~Test Engineer and up~~ |
 
 `release:manage` and `release:publish` are granted to the **same three roles**, so they merge into
 one `tcms_write_release` without violating anything: §2's rule is that a tool must not be listed to a
@@ -816,7 +817,7 @@ than a tool count — a narrowing that nothing tests is a narrowing that comes b
 
 #### `tcms_read_release` — typed input
 
-Gate: `release:read`. **Three branches, not three tools**, all read-only, all the same gate.
+Gate: `project:contribute`. **Three branches, not three tools**, all read-only, all the same gate.
 
 | Field | Type | Notes |
 |---|---|---|
@@ -845,10 +846,9 @@ resolve keys through the project's case list before the request and refuse an un
 
 #### `tcms_write_release` — typed input
 
-Gate: **`release:manage` + `release:publish`.** `all`, not `any`, and legal only because §A3 grants
-both to the same three roles; the day one of them widens, this merge is re-checked rather than
-assumed. `writes.test.ts` asks the question mechanically — it walks §A3 and asserts that no role
-holds one key without the other — so the re-check is a red test rather than somebody remembering.
+Gate: **`any` of `project:contribute`, `release:cut`**, narrowed per session: a Member creates,
+updates and deletes a release, and only a Manager publishes one. ~~`all`, legal because one audience
+held both; `writes.test.ts` walked §A3 to prove it.~~ → superseded 2026-12-12 (plan 034).
 
 | Field | Type | Arms | Notes |
 |---|---|---|---|
@@ -862,10 +862,10 @@ Arms, and the header each one's `kind` implies (§4.2/§4.3):
 
 | Arm | Kind | Permission | Writes to |
 |---|---|---|---|
-| `create` | `create` | `release:manage` | `POST /projects/{projectId}/releases` — carries `Idempotency-Key` |
-| `update` | `edit` | `release:manage` | `PATCH /releases/{releaseId}` — carries **no** `If-Match`; see below |
-| `delete` | `delete` | `release:manage` | `DELETE /releases/{releaseId}` |
-| `publish` | `state` | `release:publish` | `POST /releases/{releaseId}/publish` |
+| `create` | `create` | `project:contribute` | `POST /projects/{projectId}/releases` — carries `Idempotency-Key` |
+| `update` | `edit` | `project:contribute` | `PATCH /releases/{releaseId}` — carries **no** `If-Match`; see below |
+| `delete` | `delete` | `project:contribute` | `DELETE /releases/{releaseId}` |
+| `publish` | `state` | `release:cut` | `POST /releases/{releaseId}/publish` |
 
 **`delete` is a `delete` kind and not a `state`, and that distinction is the whole of the consent
 gate.** Both kinds imply no header, so every assertion in `writeConformance.test.ts` passes either
@@ -893,8 +893,8 @@ Both are `issue:edit`, which that tool already gates on.
 
 | Arm | Kind | Permission | Writes to |
 |---|---|---|---|
-| `cases` | `state` | `issue:edit` | `PUT /issues/{key}/test-cases` |
-| `release` | `edit` | `issue:edit` | `PATCH /issues/{key}` — carries no `If-Match`, same wall as `update` |
+| `cases` | `state` | `issue:write` | `PUT /issues/{key}/test-cases` |
+| `release` | `edit` | `issue:write` | `PATCH /issues/{key}` — carries no `If-Match`, same wall as `update` |
 
 `cases` is §3.6's own conclusion. **`release` is decided by the implementation (013 T4)** and is not
 in the eleven operations above, because it is an *amendment*: `IssueUpdate` gained `releaseId`, and
@@ -934,11 +934,11 @@ proxy log and the browser history — which is a second reason none of them is a
 
 | Operation | `operationId` | Gate | MCP | CLI |
 |---|---|---|---|---|
-| `POST /imports/source-projects` | `listSourceProjects` | `issue:import` | — | — |
-| `POST /imports/preview` | `previewImport` | `issue:import` | — | — |
-| `POST /imports` | `startImport` | `issue:import` | — | — |
-| `GET /imports` | `listImportRuns` | `issue:import` | — | `tcms import list` (014 T6) |
-| `GET /imports/{importRunId}` | `getImportRun` | `issue:import` | — | `tcms import show` (014 T6) |
+| `POST /imports/source-projects` | `listSourceProjects` | `project:contribute` | — | — |
+| `POST /imports/preview` | `previewImport` | `project:contribute` | — | — |
+| `POST /imports` | `startImport` | `project:contribute` | — | — |
+| `GET /imports` | `listImportRuns` | `project:contribute` | — | `tcms import list` (014 T6) |
+| `GET /imports/{importRunId}` | `getImportRun` | `project:contribute` | — | `tcms import show` (014 T6) |
 
 The two CLI rows were **declared here and spelled in §6 by 014 T6**, which has landed: `import` is
 in `COMMANDS` as two reads and this table is what says why the other three never will be.
@@ -958,7 +958,7 @@ numbers that never met is written about.
 | Tool | Gate | Wraps |
 |---|---|---|
 | `tcms_read_timesheet` | **any of** `time:log` / `time:approve` | current period · period history · the approvals queue |
-| `tcms_read_time_rollup` | `issue:read` | the issue grain and the epic grain |
+| `tcms_read_time_rollup` | `project:read` | the issue grain and the epic grain |
 | `tcms_write_timesheet` | `time:log` | `log` · `submit` |
 | `tcms_approve_timesheet` | `time:approve` | `approve` · `reject` · `withdraw-rejection` |
 
@@ -1016,7 +1016,7 @@ reason the tool count is three rather than one:
 
 | Key | Scope | Held by | Answers |
 |---|---|---|---|
-| `staffing:read` · `staffing:allocate` | `PROJECT` | Instance Admin, Company Admin, ~~**Project Manager**~~ → **Manager** | who is on *this* project, and who goes on it |
+| `time:approve` | `PROJECT` | Instance Admin, Company Admin, ~~**Project Manager**~~ → **Manager** | who is on *this* project, and who goes on it |
 | `staffing:directory` | `COMPANY` | Instance Admin, Company Admin, Account Manager, **Finance** | who in the company has a skill, and when they are free |
 | `staffing:profile` · `staffing:absence` | `COMPANY` | Instance Admin, Company Admin, Account Manager | maintaining people's records, and absence on their behalf |
 
@@ -1028,8 +1028,8 @@ PROJECT-scope role is a row the evaluator can never reach.
 
 | Tool | Gate | Wraps |
 |---|---|---|
-| `tcms_read_staffing` | **any of** `staffing:directory` / `staffing:read` | the company directory · one person in full · the skill vocabulary · this project's allocations |
-| `tcms_write_allocation` | `staffing:allocate` | `allocate` · `change` · `remove` |
+| `tcms_read_staffing` | **any of** `staffing:directory` / `time:approve` | the company directory · one person in full · the skill vocabulary · this project's allocations |
+| `tcms_write_allocation` | `time:approve` | `allocate` · `change` · `remove` |
 | `tcms_write_absence` | `staffing:absence` | `record` · `remove` |
 
 - **`tcms_read_staffing` is the surface's SECOND `any`-gated read**, and it carries a `narrow(held)`
@@ -1215,7 +1215,7 @@ decisions; what follows is only what they do to this surface.
 
 | Tool | Gate | Arms / reads |
 |---|---|---|
-| `tcms_read_analytics` | `report:view` | `burn-up` (one release) · `cycle-time` · `flow` |
+| `tcms_read_analytics` | `project:contribute` | `burn-up` (one release) · `cycle-time` · `flow` |
 
 - **One tool and not three.** §2's rule is workflow-shaped tools, and *"how is this release going"*
   is one workflow — a model that has fetched the burn-up will want the cycle time in the same
@@ -1399,8 +1399,8 @@ arms and the reasons):
 | Command | Kind | Permission | Reaches |
 |---|---|---|---|
 | `tcms process [NAME]` | read, **offline** | none | nothing — it reads no instance, like `tcms format` |
-| `tcms doc adopt DOC-1 --plan TP-3 \| --none` | `state` | `doc:edit` | `PUT`/`DELETE …/plans/{planId}/document` |
-| `tcms spec import BUNDLE.json` | `create` | `doc:edit` (+ `case:create`, `plan:create` as it runs) | `POST …/doc-pages`, `POST …/ai-proposals`, `POST …/plans`, `PUT …/plans/{planId}/document` |
+| `tcms doc adopt DOC-1 --plan TP-3 \| --none` | `state` | `project:contribute` | `PUT`/`DELETE …/plans/{planId}/document` |
+| `tcms spec import BUNDLE.json` | `create` | `project:contribute` (+ `case:create`, `project:contribute` as it runs) | `POST …/doc-pages`, `POST …/ai-proposals`, `POST …/plans`, `PUT …/plans/{planId}/document` |
 
 And on commands that already existed: `doc create --from SPEC.md`, `doc edit --from SPEC.md
 [--drop-linked]`, `doc show --markdown`, `case propose --verifies DOC-7:BLOCK` (repeatable), and
@@ -1436,11 +1436,11 @@ Six things there are decisions rather than spellings:
 
 | Command | Kind | Permission | Reaches |
 |---|---|---|---|
-| `tcms issue list [--level L] [--epic K] [--parent K] [--unparented] [--sort F]` | read | `issue:read` | `GET /issues` |
-| `tcms issue show ACME-124` | read | `issue:read` | `GET /issues/{key}` + comments + doc-links |
-| `tcms issue create --type Story --title T [...]` | `create` | `issue:create` | `POST /issues` |
-| `tcms issue move ACME-124 --status "In Review"` | `state` | `issue:edit` | `POST …/transitions` |
-| `tcms issue comment ACME-124 --body TEXT` | `state` | `issue:comment` | `POST …/comments` |
+| `tcms issue list [--level L] [--epic K] [--parent K] [--unparented] [--sort F]` | read | `project:read` | `GET /issues` |
+| `tcms issue show ACME-124` | read | `project:read` | `GET /issues/{key}` + comments + doc-links |
+| `tcms issue create --type Story --title T [...]` | `create` | `issue:write` | `POST /issues` |
+| `tcms issue move ACME-124 --status "In Review"` | `state` | `issue:write` | `POST …/transitions` |
+| `tcms issue comment ACME-124 --body TEXT` | `state` | `issue:write` | `POST …/comments` |
 
 `--type` and `--status` take **names**, not UUIDs, for §3.4's reason — and at a terminal the reason is
 sharper still, because nobody has a `issue_status` UUID to paste. `issue create`'s option list is
@@ -1453,9 +1453,9 @@ side, where it is composed from a read the model has already made.
 
 | Command | Kind | Permission | Reaches |
 |---|---|---|---|
-| `tcms issue queue [--page N] [--size N]` | read | `issue:read` | `GET /issues` with **both** queue terms |
-| `tcms issue context ACME-124` | read | `issue:read` | `GET /issues/{key}/agent-context` |
-| `tcms issue attach-pr ACME-124 --pr-url URL` | `edit` | `issue:edit` | `PATCH /issues/{key}` |
+| `tcms issue queue [--page N] [--size N]` | read | `project:read` | `GET /issues` with **both** queue terms |
+| `tcms issue context ACME-124` | read | `project:read` | `GET /issues/{key}/agent-context` |
+| `tcms issue attach-pr ACME-124 --pr-url URL` | `edit` | `issue:write` | `PATCH /issues/{key}` |
 
 Three things there are decisions rather than spellings:
 
@@ -1475,7 +1475,7 @@ that is not scoped to one project:
 
 | Command | Kind | Permission | Reaches |
 |---|---|---|---|
-| `tcms issue search "guest checkout" [--limit N]` | read | `issue:read` | `GET /issues/search` |
+| `tcms issue search "guest checkout" [--limit N]` | read | `project:read` | `GET /issues/search` |
 
 - **`tcms issue search`, not `tcms issues search`.** The plan spelled it plural; every noun on this
   surface is singular (`issue list`, `case`, `release`) and `findCommand` matches the noun literally,
@@ -1491,14 +1491,14 @@ third noun the CLI gains, and unlike `work-item` it arrives delivered rather tha
 
 | Command | Kind | Permission | Reaches |
 |---|---|---|---|
-| `tcms board list` | read | `board:read` | `GET /projects/{projectId}/boards` |
-| `tcms board show "Team board"` | read | `board:read` | `GET /boards/{boardId}` + `…/cards` |
-| `tcms board move ACME-124 --column "In test" [--board "QA board"]` | `state` | `issue:edit` | `POST /boards/{boardId}/cards/{key}/move` |
-| `tcms backlog [--label L] [--assignee A] [--epic K] [--level L] [--unparented]` | read | `board:read` | `GET /projects/{projectId}/backlog` |
-| `tcms rank ACME-124 --after ACME-99` · `--before ACME-98` | `state` | `board:rank` | `PUT /issues/{key}/rank` |
-| `tcms label list` | read | `board:read` | `GET /projects/{projectId}/labels` |
-| `tcms label add --name Flaky --color label-3` | `create` | `board:configure` | `POST /projects/{projectId}/labels` |
-| `tcms label set ACME-124 --labels Flaky,Regression` | `state` | `issue:edit` | `PUT /issues/{key}/labels` |
+| `tcms board list` | read | `project:read` | `GET /projects/{projectId}/boards` |
+| `tcms board show "Team board"` | read | `project:read` | `GET /boards/{boardId}` + `…/cards` |
+| `tcms board move ACME-124 --column "In test" [--board "QA board"]` | `state` | `issue:write` | `POST /boards/{boardId}/cards/{key}/move` |
+| `tcms backlog [--label L] [--assignee A] [--epic K] [--level L] [--unparented]` | read | `project:read` | `GET /projects/{projectId}/backlog` |
+| `tcms rank ACME-124 --after ACME-99` · `--before ACME-98` | `state` | `project:contribute` | `PUT /issues/{key}/rank` |
+| `tcms label list` | read | `project:read` | `GET /projects/{projectId}/labels` |
+| `tcms label add --name Flaky --color label-3` | `create` | `project:settings` | `POST /projects/{projectId}/labels` |
+| `tcms label set ACME-124 --labels Flaky,Regression` | `state` | `issue:write` | `PUT /issues/{key}/labels` |
 
 Three things about that table are decisions rather than spellings:
 
@@ -1537,16 +1537,16 @@ view of the project rather than one of several things a noun has:
 
 | Command | Kind | Permission | Reaches |
 |---|---|---|---|
-| `tcms release list` | read | `release:read` | `GET /projects/{projectId}/releases` |
-| `tcms release show 2.4` | read | `release:read` | `GET /releases/{releaseId}/readiness` |
-| `tcms roadmap` | read | `release:read` | `GET /projects/{projectId}/roadmap` |
-| `tcms issue cases ACME-118` | read | `issue:read` | `GET /issues/{key}/test-cases` |
-| `tcms release create --version 2.6 [--date D] [--description T]` | `create` | `release:manage` | `POST /projects/{projectId}/releases` |
-| `tcms release edit 2.6 [--version] [--date] [--description]` | `edit` | `release:manage` | `PATCH /releases/{releaseId}` |
-| `tcms release publish 2.4` | `state` | `release:publish` | `POST /releases/{releaseId}/publish` |
-| `tcms release delete 2.6` | `delete` | `release:manage` | `DELETE /releases/{releaseId}` |
-| `tcms issue release ACME-118 --release 2.4 \| --none` | `edit` | `issue:edit` | `PATCH /issues/{key}` |
-| `tcms issue cases set ACME-118 --case TC-311` | `state` | `issue:edit` | `PUT /issues/{key}/test-cases` |
+| `tcms release list` | read | `project:contribute` | `GET /projects/{projectId}/releases` |
+| `tcms release show 2.4` | read | `project:contribute` | `GET /releases/{releaseId}/readiness` |
+| `tcms roadmap` | read | `project:contribute` | `GET /projects/{projectId}/roadmap` |
+| `tcms issue cases ACME-118` | read | `project:read` | `GET /issues/{key}/test-cases` |
+| `tcms release create --version 2.6 [--date D] [--description T]` | `create` | `project:contribute` | `POST /projects/{projectId}/releases` |
+| `tcms release edit 2.6 [--version] [--date] [--description]` | `edit` | `project:contribute` | `PATCH /releases/{releaseId}` |
+| `tcms release publish 2.4` | `state` | `release:cut` | `POST /releases/{releaseId}/publish` |
+| `tcms release delete 2.6` | `delete` | `project:contribute` | `DELETE /releases/{releaseId}` |
+| `tcms issue release ACME-118 --release 2.4 \| --none` | `edit` | `issue:write` | `PATCH /issues/{key}` |
+| `tcms issue cases set ACME-118 --case TC-311` | `state` | `issue:write` | `PUT /issues/{key}/test-cases` |
 
 **Ten, and plan 013 T4's own deliverable line said eight.** The pipe-list there names the six
 `release` verbs, `roadmap` and `issue cases`; its Step 2 then spells `issue release` and
@@ -1584,8 +1584,8 @@ by design** rather than because its writes have not been reached yet:
 
 | Command | Kind | Permission | Reaches |
 |---|---|---|---|
-| `tcms import list` | read | `issue:import` | `GET /imports?projectId=…` |
-| `tcms import show <importRunId>` | read | `issue:import` | `GET /imports/{importRunId}` |
+| `tcms import list` | read | `project:contribute` | `GET /imports?projectId=…` |
+| `tcms import show <importRunId>` | read | `project:contribute` | `GET /imports/{importRunId}` |
 
 **There is no `tcms import run` and no `tcms import preview`, and the absence is a decision that is
 recorded here so it is not read as an unfinished slice** (plan 014 D-l). Two reasons, and neither is
@@ -1625,7 +1625,7 @@ what is read:
 |---|---|---|---|
 | `tcms time list [--on D] [--history]` | read | `time:log` | `GET /timesheets/periods/current`, `GET /timesheets/periods` |
 | `tcms time queue [--on D]` | read | `time:approve` | `GET /timesheets/approvals` |
-| `tcms time rollup ACME-118 [--epic]` | read | `issue:read` | `GET /time/rollup/issues\|epics/{key}` |
+| `tcms time rollup ACME-118 [--epic]` | read | `project:read` | `GET /time/rollup/issues\|epics/{key}` |
 | `tcms time log --hours 2 [--issue K \| --against C] [--on D] [--note T]` | `create` | `time:log` | `POST /timesheets/entries` |
 | `tcms time submit <periodId>` | `state` | `time:log` | `POST /timesheets/periods/{id}/submit` |
 | `tcms time approve <periodId> [--reject --note T \| --withdraw]` | `state` | `time:approve` | `POST /timesheets/periods/{id}/decision` |
@@ -1672,8 +1672,8 @@ than by what is read or by who is reading:
 | Command | Kind | Permission | Reaches |
 |---|---|---|---|
 | `tcms staffing directory [--skill NAME]... [--free-from D] [--from D] [--to D] [--person ID]` | read | `staffing:directory` (COMPANY) | `GET /staffing/people`, `GET /staffing/people/{userId}`, `GET /staffing/skills` |
-| `tcms staffing project [--from D] [--to D]` | read | `staffing:read` (PROJECT) | `GET /projects/{projectId}/staffing` |
-| `tcms staffing allocate --person NAME --percent N --from D --to D [--note T]` | `create` | `staffing:allocate` (PROJECT) | `POST /projects/{projectId}/allocations` |
+| `tcms staffing project [--from D] [--to D]` | read | `time:approve` (PROJECT) | `GET /projects/{projectId}/staffing` |
+| `tcms staffing allocate --person NAME --percent N --from D --to D [--note T]` | `create` | `time:approve` (PROJECT) | `POST /projects/{projectId}/allocations` |
 | `tcms staffing absence --from D --to D [--person NAME] [--kind K] [--half-day] [--note T]` | `create` | `staffing:absence` (COMPANY) | `POST /staffing/people/{userId}/absences` |
 
 **Four, and plan 017 T1's own prompt said three.** The fourth is `staffing project`, and the

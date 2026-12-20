@@ -1,6 +1,9 @@
 # fe-react — orientation cache
 
-**Baseline commit:** `91ed85e1` · **Last verified:** 2026-09-07 · **Verdict this run (022 T4):** DELTA
+**Baseline commit:** `db2f4a42` · **Last verified:** 2026-12-20 · **Verdict this run (034 FE1):** DELTA
+(034 moved `openapi.yaml`, `schema.d.ts`, the permission catalogue and every gate; no version-lane change.)
+
+~~**Baseline commit:** `91ed85e1` · **Last verified:** 2026-09-07 · **Verdict (022 T4):** DELTA~~
 (019–022 moved `openapi.yaml`, `schema.d.ts`, `api/types.ts`, the shell files, the board, the search
 and `help/sections.tsx`; `frontend/tsconfig.app.json` gained one exclusion entry and nothing else in
 the fingerprint set moved, so **the version lane held** — React 19.2, Vite 8, TS ~6.0, React Router 7,
@@ -14,6 +17,7 @@ fabricates a **population rather than a failure**, and the first to gate a Compa
 non-credential key.)
 
 **Session log**
+- 2026-12-20 — 034 FE1: the PROJECT catalogue is 11 keys, the project roles are Manager and Member (`lib/permissions.ts`). Role key sets for tests: `MEMBER_KEYS` / `MANAGER_KEYS` / `AGENT_KEYS` / `AUTOMATION_KEYS` in `test/permissions.ts`, held to the matrix by `lib/permissions.test.ts`. `test/retiredKeys.test.ts` fails on a retired key or role name outside comments. `askableHoldersOf` never names Agent or Automation Service. A refused control and a pending one are both disabled (pending has its own reason), so a refusal test needs a barrier or a caller who is shown to lack the key. Gates are local: full suite 3188 tests.
 - 2026-12-19 — 033 S2: comments only; baseline not re-stamped. The backend is .NET at `backend/` (the Java is gone): upload limits are `backend/src/Tcms.Storage/StorageOptions.cs`, the report model `backend/src/Tcms.Reporting/`, the backend half of the no-velocity rule `backend/tests/Tcms.ArchitectureTests/NoVelocityAnywhereTests.cs`. Older rows naming Java classes are history. Build, lint and the S2 test files green locally.
 - 2026-10-04 — 023 C1: gate green on shanks. New seams `components/kit/segmentClasses.ts` (segment class helpers, out of `Segmented.tsx`), `app/shellFrameContext.ts` (context + `useShellFrame`, out of `shellFrame.tsx`), `app/projectPaletteMap.test.ts` split from the node-lane `projectPalette.test.ts` (node lane may import nothing from the app). `ProjectTabs` labels More with a folded tab only below `lg`. `FilterStrip` with pickers shows `summary` only in the popover. `CaseGrid.test.tsx` selection tests use `fireEvent` (red before 023; `userEvent` dispatches nothing on the grid checkboxes). The walk was not done (no stack up).
 - 2026-10-04 — 023 P2: every `TabStrip` is a `PageHeader views` prop; `Segmented` now carries FeatureImport, SuiteHistory (denominator state lives in the page), RunDetail, Analytics windows and Proposals status; Plan statistics is a Radix `Tabs` root with the list in `views`; case search is a `FilterStrip` (`CaseSearch.Filters`). Nothing run (plan gates in C1).
@@ -94,8 +98,8 @@ npm run test:run   # Vitest + RTL, full suite; test:smoke is what CI runs per pu
 npm run gen:api    # regenerate src/api/schema.d.ts after ANY openapi.yaml change
 ```
 
-**Gates run on `shanks` via `~/bin/tcms-remote`, not locally** — standing user directive in
-CLAUDE.md. Targeted tests may run locally for debugging.
+~~**Gates run on `shanks` via `~/bin/tcms-remote`, not locally**~~ → **gates run locally** (CLAUDE.md,
+2026-12-16).
 
 ## Layout
 

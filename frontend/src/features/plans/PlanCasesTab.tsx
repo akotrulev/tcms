@@ -673,7 +673,7 @@ function CasePicker({
  *     harmless and what retires §93's create-on-click bar.
  *
  * `case:create` disables the rows **with a reason** rather than hiding them (§31): a caller with
- * `plan:edit` and not `case:create` can still add existing cases, reorder sections and save.
+ * `project:contribute` and not `case:create` can still add existing cases, reorder sections and save.
  */
 function NewCaseRows({
   projectId,

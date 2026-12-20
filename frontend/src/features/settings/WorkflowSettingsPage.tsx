@@ -71,12 +71,12 @@ const KINDS: readonly IssueStatusKind[] = ['NOT_STARTED', 'IN_PROGRESS', 'DONE']
  * with a 409 naming the count, because that request carries no destination. The removal that
  * answers the question is the panel, and it is a different operation.
  *
- * ## Read by everyone, written by `issue:workflow`
+ * ## Read by everyone, written by `project:settings`
  *
  * The `GET` is gated on project visibility alone — every screen that renders a status picker needs
  * this document — so this page renders its current state for anybody who can reach the project and
  * disables the controls for anybody who cannot change them. §31's disable-don't-hide, and the
- * reason a Test Engineer learns the capability exists rather than that the product lacks it.
+ * reason a Member learns the capability exists rather than that the product lacks it.
  */
 export function WorkflowSettingsPage() {
   const { projectId = '' } = useParams();
@@ -107,7 +107,7 @@ export function WorkflowSettingsPage() {
         state={{ ...workflow, refetch: () => void workflow.refetch() }}
       >
         {(current) => (
-          <PermissionGate projectId={projectId} permission="issue:workflow">
+          <PermissionGate projectId={projectId} permission="project:settings">
             {({ allowed }) => (
               <WorkflowEditor projectId={projectId} current={current} canEdit={allowed} />
             )}

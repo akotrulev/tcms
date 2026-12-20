@@ -79,7 +79,7 @@ export class ApiError extends Error {
    * `Problem.permission` — the catalogue key the refusal is about (005 C1a).
    *
    * The Refused state's whole subject: a 403 that says "ask a project lead" and nothing else
-   * leaves the reader with no request to make, while "you need `case:approve`" — labelled from the
+   * leaves the reader with no request to make, while "you need `project:contribute`" — labelled from the
    * same catalogue `GET /me/permissions` is labelled from — is a sentence they can take to an
    * administrator. Read as an unconstrained string rather than a `PermissionKey`: the server's
    * catalogue is the authority and a key this client cannot label must still render as its own

@@ -35,13 +35,13 @@ import { TeamMembersDialog } from './TeamMembersDialog';
  * role reference is worth reading even if the assignment list is down.
  *
  * Roles are shown with their **permissions expanded**. An admin deciding whether to grant
- * someone Test Engineer needs to see that it excludes final approval; a name alone doesn't
+ * someone Member needs to see that it excludes the project's settings and people; a name alone doesn't
  * say that, and the resulting guess is how people end up over-privileged.
  *
  * ## This page became a write surface, and the assignment list is what makes it one
  *
  * The list is not "every grant in the company" — the server returns exactly the grants the caller
- * could revoke, which is a Test Lead's own project and nothing else. So every row here carries a
+ * could revoke, which is a Manager's own project and nothing else. So every row here carries a
  * Revoke the server will accept, and the gate on it is scope-dependent for the same reason the
  * grant's is: `project:members` for a row naming a project, `company:members` for one that does
  * not.
@@ -89,7 +89,7 @@ export function TeamsPage() {
             picked, or `company:members` for a company-wide grant — so the gate lives on the
             dialog's Grant button, where it can follow that choice. Gating this one would need the
             answer before the question had been asked, and would disable the whole feature for a
-            Test Lead who may staff exactly one project. Opening a form refuses nothing; §31's rule
+            Manager who may staff exactly one project. Opening a form refuses nothing; §31's rule
             is about the action, and the action is Grant.
           */
           <Button
@@ -204,7 +204,7 @@ export function TeamsPage() {
               the app's one deliberately ungated opener because the permission its form will ask
               for is chosen by a field inside the form. This one is known before anything renders:
               `company:members`, company scope, always. So §31's disable-don't-hide rule applies in
-              its ordinary form, and a Test Lead sees the capability exists and is worth asking
+              its ordinary form, and a Manager sees the capability exists and is worth asking
               for rather than a product that appears unable to add people.
             */
             <PermissionGate projectId="company" permission="company:members">

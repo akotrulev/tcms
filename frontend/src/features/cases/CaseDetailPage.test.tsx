@@ -13,8 +13,8 @@ import { CaseDetailPage } from './CaseDetailPage'
 /**
  * The case detail — and specifically **the one gate in the app that asks about the row**.
  *
- * **These drive a qualifier no seeded role carries any more.** `case:delete` was `OWN` for Test
- * Engineer until `V51` (§207); CRUD on plans, cases and steps now belongs to every non-Viewer
+ * **These drive a qualifier no seeded role carries any more.** `project:contribute` was `OWN` for Test
+ * Engineer until `V51` (§207); CRUD on plans, cases and steps now belongs to every non-Member
  * contributor whoever wrote the row. The tests are unchanged and still pass because they **mock**
  * the qualifier rather than reading the catalogue — and they are kept for what they actually
  * assert: that this page passes `authorId` through. That wiring is retained on purpose (the
@@ -107,7 +107,7 @@ function caseBody(createdBy: string | null): TestCase {
 }
 
 /**
- * @param qualifier `'OWN'` for a Test Engineer's grant; **undefined for the unqualified one** —
+ * @param qualifier `'OWN'` for a Member's grant; **undefined for the unqualified one** —
  *   `heldPermissions` takes only the exceptions, so `'ALL'` is not a value it accepts. That is the
  *   seeded catalogue's own rule and it is enforced by the type rather than by a convention.
  */
@@ -119,8 +119,8 @@ function mockReads(
   vi.spyOn(api, 'get').mockImplementation((async (path: string) => {
     if (path.startsWith('/me/permissions')) {
       return heldPermissions(
-        ['case:read', 'case:edit', 'case:delete'],
-        qualifier ? { 'case:delete': qualifier } : {},
+        ['project:read', 'project:contribute'],
+        qualifier ? { 'project:contribute': qualifier } : {},
       )
     }
     if (/\/cases\/[^/]+$/.test(path)) return { ...caseBody(createdBy), ...overrides }
@@ -175,7 +175,7 @@ const REFUSED = 'true'
  * draft of this file passed all four assertions against a page that had `authorId` deleted
  * outright.
  *
- * Edit is the barrier because `case:edit` is granted unqualified in these fixtures, so it is
+ * Edit is the barrier because `project:contribute` is granted unqualified in these fixtures, so it is
  * disabled while pending and enabled once — and only once — the answer has resolved.
  */
 async function permissionsResolved() {
@@ -195,7 +195,7 @@ describe('CaseDetailPage — the Delete gate reads the row, not just the caller'
     expect(await deleteItem()).not.toHaveAttribute('aria-disabled', REFUSED)
   })
 
-  it('refuses it on a colleagues case, even though the caller holds case:delete', async () => {
+  it('refuses it on a colleagues case, even though the caller holds project:contribute', async () => {
     // The defect this slice closes: before `createdBy` was on the wire this button enabled here,
     // and the caller learned whose case it was from a 403.
     mockReads(COLLEAGUE, 'OWN')
@@ -219,7 +219,7 @@ describe('CaseDetailPage — the Delete gate reads the row, not just the caller'
   it('offers Delete on every row to an unqualified holder', async () => {
     // The guard. Without it, all three tests above pass equally well against a page that disables
     // Delete for everybody — which is what dropping `authorId` in the *other* direction produces,
-    // and it would lock out every Test Lead in the product.
+    // and it would lock out every Manager in the product.
     mockReads(COLLEAGUE)
     renderPage()
 
@@ -232,23 +232,20 @@ describe('CaseDetailPage — the Delete gate reads the row, not just the caller'
  * The attachment panel's **wiring**, which is a different defect from the panel itself.
  *
  * `AttachmentList.test.tsx` proves the panel gates on whatever key it is handed and refuses no row
- * on authorship. Nothing there proves this page hands it `case:edit` — and the two plausible wrong
- * answers are both silent. `case:delete` would compile, render, and refuse a caller whose served
- * grant carries an `OWN` qualifier — which this fixture's does, deliberately: no seeded grant has
- * carried `OWN` since `V51` (§207), and the fabricated shape is what keeps the retained client arm
- * distinguishable from the key beside it. `evidence:attach` would compile too and refuse everybody
- * outside a run.
+ * on authorship. Nothing there proves this page asks without authorship: the fixture's grant carries
+ * an `OWN` qualifier — no seeded grant has carried one since `V51` (§207), and the fabricated shape
+ * is what keeps the retained client arm distinguishable. `result:submit` would compile too and
+ * refuse everybody outside a run.
  *
- * So the check is a caller who holds `case:edit` and whose served `case:delete` carries `OWN`, over
- * a **colleague's** case: Delete on the case is disabled, and Attach on its files is not. One
- * fixture, two opposite verdicts, and only the right key produces both.
+ * So the check is a caller whose `project:contribute` carries `OWN`, over a **colleague's** case:
+ * Delete on the case is disabled, and Attach on its files is not. One fixture, two opposite verdicts.
  */
-describe('CaseDetailPage — the attachment panel is gated on case:edit', () => {
+describe('CaseDetailPage — the attachment panel is gated on project:contribute', () => {
   beforeEach(() => {
     vi.restoreAllMocks()
   })
 
-  it('offers Attach to a Test Engineer who may not delete this case', async () => {
+  it('offers Attach to a Member who may not delete this case', async () => {
     mockReads(COLLEAGUE, 'OWN')
     renderPage()
     await permissionsResolved()
@@ -261,10 +258,10 @@ describe('CaseDetailPage — the attachment panel is gated on case:edit', () => 
     expect(await deleteItem()).toHaveAttribute('aria-disabled', REFUSED)
   })
 
-  it('refuses Attach to a caller with no case:edit', async () => {
+  it('refuses Attach to a caller with no project:contribute', async () => {
     // The guard: without it the test above passes against a panel gated on nothing at all.
     vi.spyOn(api, 'get').mockImplementation((async (path: string) => {
-      if (path.startsWith('/me/permissions')) return heldPermissions(['case:read'])
+      if (path.startsWith('/me/permissions')) return heldPermissions(['project:read'])
       if (/\/cases\/[^/]+$/.test(path)) return caseBody(CALLER)
       if (path.includes('/settings')) return projectSettings({ projectId: PROJECT })
       if (/^\/projects\/[^/]+$/.test(path)) return aProject({ id: PROJECT, name: 'Banking' })
@@ -354,10 +351,9 @@ describe('CaseDetailPage — a rule this case turned off', () => {
  *    refuses with a 409 is §31's failure inverted — a live control that fails. The pair below is a
  *    DRAFT (no Approve) and an IN_REVIEW (Approve), so a table that offered everything from
  *    everywhere fails the first and a table that offered nothing fails the second.
- * 2. **Each item is gated on the key its own edge costs**, so a Test Engineer sees Approve greyed
- *    beside a live Return to draft. The enabled half is the barrier: `useCan` is fail-closed while
- *    pending, so a disabled-only assertion passes against a page with no gate at all (§66) — and it
- *    passed against every draft of this file that forgot `permissionsResolved`.
+ * 2. **Every item costs `project:contribute`**, so a reader without it sees the moves greyed. The
+ *    positive half is the barrier: `useCan` is fail-closed while pending, so a disabled-only
+ *    assertion passes against a page with no gate at all (§66).
  * 3. **The click sends the target the item names**, to `PUT …/cases/{id}/status` and not through
  *    the bulk endpoint. Delegating this control to `POST /cases/bulk` would turn its 403 into a
  *    200-with-a-skip, which is a refusal a person looking at one case cannot act on.
@@ -385,7 +381,7 @@ describe('CaseDetailPage — the lifecycle menu', () => {
   }
 
   it('offers a draft Submit and Deprecate, and no Approve at all', async () => {
-    withStatus('DRAFT', ['case:read', 'case:edit'])
+    withStatus('DRAFT', ['project:read', 'project:contribute'])
     renderPage()
     await openMenu()
 
@@ -397,27 +393,19 @@ describe('CaseDetailPage — the lifecycle menu', () => {
     expect(screen.queryByTestId('CaseDetail.StatusMenu.APPROVED')).not.toBeInTheDocument()
   })
 
-  it('greys Approve for a contributor and leaves Return to draft live', async () => {
-    withStatus('IN_REVIEW', ['case:read', 'case:edit'])
+  it('greys every move for a reader without project:contribute', async () => {
+    withStatus('IN_REVIEW', ['project:read'])
     renderPage()
     await openMenu()
 
-    // The barrier. Until this passes the gate is still pending and every disabled assertion below
-    // is satisfied by the loading state.
     await waitFor(() =>
-      expect(screen.getByTestId('CaseDetail.StatusMenu.DRAFT')).not.toHaveAttribute(
-        'aria-disabled',
-        'true',
-      ),
+      expect(screen.getByTestId('CaseDetail.StatusMenu.APPROVED')).toHaveAttribute('aria-disabled', 'true'),
     )
-    expect(screen.getByTestId('CaseDetail.StatusMenu.APPROVED')).toHaveAttribute(
-      'aria-disabled',
-      'true',
-    )
+    expect(screen.getByTestId('CaseDetail.StatusMenu.DRAFT')).toHaveAttribute('aria-disabled', 'true')
   })
 
-  it('lets a lead approve, and sends the target to the single-case status endpoint', async () => {
-    withStatus('IN_REVIEW', ['case:read', 'case:edit', 'case:approve'])
+  it('lets a Member approve, and sends the target to the single-case status endpoint', async () => {
+    withStatus('IN_REVIEW', ['project:read', 'project:contribute'])
     const put = vi.spyOn(api, 'put').mockResolvedValue({
       ...caseBody(CALLER),
       lifecycleStatus: 'APPROVED',
@@ -440,7 +428,7 @@ describe('CaseDetailPage — the lifecycle menu', () => {
   })
 
   it('offers a deprecated case exactly one way back, and it lands on DRAFT', async () => {
-    withStatus('DEPRECATED', ['case:read', 'case:edit'])
+    withStatus('DEPRECATED', ['project:read', 'project:contribute'])
     renderPage()
     await openMenu()
 

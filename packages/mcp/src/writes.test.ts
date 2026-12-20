@@ -497,7 +497,7 @@ describe('tcms_write_doc_page — TCMS spec markdown, anchors and adoption (022)
     expect(answer.warnings?.join(' ')).toMatch(/TC-42/);
   });
 
-  it('adopts the page as a plan\'s document, which is a doc:edit act on the plan\'s endpoint', async () => {
+  it('adopts the page as a plan\'s document, which is an authoring act on the plan\'s endpoint', async () => {
     const stub = api(agentRoutes({
       '/doc-pages': { status: 200, body: [PAGE_ROW] },
       '/plans': { status: 200, body: [PLAN_ROW] },
@@ -794,10 +794,10 @@ describe('tcms_record_result', () => {
       .toEqual({ statusId: 'st-1', durationMs: 0 });
   });
 
-  it('does not declare evidence:attach, because it cannot attach evidence', () => {
-    // The endpoint is multipart/form-data only and a tool call carries JSON. Declaring the
-    // permission would hide the tool from a caller who can record results and cannot attach.
-    expect(tool('tcms_record_result').gate.permissions).toEqual(['run:execute', 'result:submit']);
+  it('gates on the two keys a verdict costs, and nothing for attaching evidence', () => {
+    // The endpoint is multipart/form-data only and a tool call carries JSON, so the gate is the
+    // verdict's own: `result:submit`, and `project:contribute` for the execution PATCH.
+    expect(tool('tcms_record_result').gate.permissions).toEqual(['project:contribute', 'result:submit']);
   });
 });
 
@@ -824,11 +824,13 @@ describe('tcms_review_verdict', () => {
     expect(stub.write('/participations').path).toContain('/reviews/rv-1/');
   });
 
-  it('says which subjects this credential may act on, rather than being hidden', () => {
+  it('is gated on the one key every subject costs, so there is nothing to narrow', () => {
+    // ~~One review key per subject, and a narrow naming the ones held.~~ → plan 034: one key.
     const verdict = tool('tcms_review_verdict');
-    expect(verdict.gate.mode).toBe('any');
-    expect(verdict.narrow?.(new Set(['case:review']))).toContain('case');
-    expect(verdict.narrow?.(new Set(['case:review']))).not.toContain('plan');
+    expect(verdict.gate).toEqual({ mode: 'all', permissions: ['project:contribute'] });
+    expect(verdict.narrow).toBeUndefined();
+    expect(isListed(verdict, new Set(['project:read']))).toBe(false);
+    expect(isListed(verdict, new Set(['project:contribute']))).toBe(true);
   });
 
   it('explains that a closed review cannot be joined', async () => {
@@ -1056,18 +1058,13 @@ describe('tcms_write_issue', () => {
     expect(stub.sent.some((request) => request.method === 'PATCH')).toBe(false);
   });
 
-  it('is listed for a Viewer, and says which actions they may use', () => {
-    /*
-      The `any` gate, and the reason for it: Viewer holds `issue:comment` and neither of the other
-      two keys (roles spec §A3). An `all` gate would hide this tool from them entirely, taking a
-      reader's only way of contributing away — `tcms_review_verdict`'s argument, one noun over.
-    */
+  it('costs one key for every arm, so a caller holds all of it or none', () => {
+    // ~~An `any` gate, because the read-only role held the comment key alone.~~ → plan 034 D5.
     const writeIssue = tool('tcms_write_issue');
-    expect(writeIssue.gate.mode).toBe('any');
-
-    const viewer = writeIssue.narrow?.(new Set(['issue:comment']));
-    expect(viewer).toContain('comment');
-    expect(viewer).not.toContain('create');
+    expect(writeIssue.gate).toEqual({ mode: 'all', permissions: ['issue:write'] });
+    expect(writeIssue.narrow).toBeUndefined();
+    expect(isListed(writeIssue, new Set(['project:read']))).toBe(false);
+    expect(isListed(writeIssue, new Set(AGENT_KEYS))).toBe(true);
   });
 });
 
@@ -1124,12 +1121,15 @@ describe('tcms_write_backlog', () => {
       .toEqual({ name: 'Flaky again', color: 'label-3' });
   });
 
-  it('is hidden from a Test Engineer, who holds neither of its keys', () => {
-    // §2's rule doing its job in the direction that is easy to get wrong. Ordering the backlog is
-    // Project Manager and up (roles spec §A3), so an Agent credential — Test Engineer entire — is
-    // not shown a tool every arm of which it would be refused on.
-    expect(isListed(tool('tcms_write_backlog'), new Set(AGENT_KEYS))).toBe(false);
-    expect(isListed(tool('tcms_write_issue'), new Set(AGENT_KEYS))).toBe(true);
+  it('is listed for a Member, naming the one arm they reach', () => {
+    // Ordering is `project:contribute`; the label vocabulary is `project:settings`, a Manager's.
+    const backlog = tool('tcms_write_backlog');
+    expect(isListed(backlog, new Set(AGENT_KEYS))).toBe(true);
+    expect(backlog.narrow?.(new Set(AGENT_KEYS)))
+      .toBe('This credential may rank. The other actions will be refused.');
+    expect(backlog.narrow?.(new Set(['project:settings'])))
+      .toBe('This credential may create, update and delete labels. The other actions will be refused.');
+    expect(isListed(backlog, new Set(['project:read']))).toBe(false);
   });
 });
 
@@ -1193,25 +1193,25 @@ describe('tcms_write_release', () => {
     expect(deletes(tool('tcms_write_release'))).toBe(true);
   });
 
-  it('merges two keys on one tool, and is legal only because one audience holds both', () => {
+  it('is listed for a Member, who may write a release and may not publish one', () => {
     /*
-      §2's rule in the direction it permits a merge. `release:manage` and `release:publish` are
-      granted to the same three roles (§A3), so there is no reachable credential holding one and
-      not the other — which is the caller a merge is forbidden from producing. `matrixCopies` and
-      `SeedDataTest` are what would notice the day that stops being true.
+      ~~An `all` gate, legal because one audience held both keys.~~ → plan 034: publishing is
+      `release:cut`, the Manager's, and the other three arms are `project:contribute` — so the gate
+      is `any` and the narrow says which half the caller reaches.
     */
-    const matrix = roleMatrix();
-    for (const role of ['IA', 'CA', 'PM', 'TL', 'TE', 'AS', 'V'] as const) {
-      expect(matrix[role].has('release:manage'), role).toBe(matrix[role].has('release:publish'));
-    }
-
-    // And the tool is not shown to an Agent credential, which holds neither.
-    expect(isListed(tool('tcms_write_release'), new Set(AGENT_KEYS))).toBe(false);
+    const release = tool('tcms_write_release');
+    expect(release.gate.mode).toBe('any');
+    expect(isListed(release, new Set(AGENT_KEYS))).toBe(true);
+    expect(release.narrow?.(new Set(AGENT_KEYS))).toBe(
+      'This credential may create, update and delete releases. The other actions will be refused.');
+    expect(release.narrow?.(new Set(roleMatrix().MGR))).toBe(
+      'This credential may create, update and delete releases, and publish one. '
+      + 'The other actions will be refused.');
   });
 
   it('leaves linking a story to a release or a case to tcms_write_issue', () => {
-    // Both cost `issue:edit`, and `Agent ∩ Test Engineer` holds that and neither release key — so
-    // folding them in here is exactly §2's failure rather than a tidier tool.
+    // Both cost `issue:write`, which a CI credential holds and neither release key — so folding
+    // them in here is exactly §2's failure rather than a tidier tool.
     const actions = (tool('tcms_write_release').arms ?? []).map((arm) => arm.action);
     expect(actions).toEqual(['create', 'update', 'delete', 'publish']);
 
@@ -1285,7 +1285,7 @@ describe('registry declarations', () => {
   it('routes an action to its own arm, so a refusal names the permission that was refused', () => {
     const writeCase = tool('tcms_write_case');
     expect(armFor(writeCase, { action: 'propose' })?.permission).toBe('case:create');
-    expect(armFor(writeCase, { action: 'edit' })?.permission).toBe('case:edit');
+    expect(armFor(writeCase, { action: 'edit' })?.permission).toBe('project:contribute');
     // An unrecognised action selects no arm, and the dispatcher falls back to the tool's gate
     // rather than guessing — the server is about to refuse it anyway.
     expect(armFor(writeCase, { action: 'invented' })).toBeUndefined();
@@ -1304,37 +1304,36 @@ describe('the surface as a whole — surface spec §2 and §4.1', () => {
     // ~~24~~ → 25 with `tcms_list_proposals`: `tcms_write_case propose` is the flagship write and
     // its queue was on neither surface, so an agent filed into a list it could never read.
     // ~~25~~ → 26 with `tcms_read_issue` (011 T5). It is a SPLIT, not a merge: the tracker's
-    // reads cost `issue:read` and its writes cost three other keys, so folding them into
-    // `tcms_write_issue` would gate a read on a write permission and hide the project's issues
-    // from every Viewer.
+    // reads cost `project:read` and its writes cost `issue:write`, so folding them into
+    // `tcms_write_issue` would gate a read on a write permission.
     // ~~26~~ → 28 with 012 T5's board verbs, and they are TWO tools rather than one for §2's
-    // reason: `tcms_read_board` is `board:read`, which every role holds, and `tcms_write_backlog`
-    // is `board:rank` + `board:configure`, which is Project Manager and up. Moving a card and
-    // labelling an issue are neither — they cost `issue:edit` and are arms of `tcms_write_issue`,
-    // so a Test Engineer reaches them without being shown a tool two thirds of which 403s.
+    // reason: `tcms_read_board` is `project:read`, which every role holds, and `tcms_write_backlog`
+    // is `project:contribute` + `project:settings` (an `any` gate since plan 034, because a Member
+    // ranks and only a Manager keeps labels). Moving a card and labelling an issue are neither —
+    // they cost `issue:write` and are arms of `tcms_write_issue`.
     // ~~28~~ → 30 with 013 T4's release verbs, and again TWO rather than one: `tcms_read_release`
-    // is `release:read`, which six of the seven roles hold — Automation Service is the first
-    // credential on this surface a READ tool is withheld from — and `tcms_write_release` is
-    // `release:manage` + `release:publish`, which is Project Manager and up. Linking a story to a
-    // release or to the cases that prove it is neither: both cost `issue:edit` and are arms of
-    // `tcms_write_issue`, for the same reason `move-card` and `label` are.
+    // is `project:contribute` — Automation Service is the first credential on this surface a READ
+    // tool is withheld from — and `tcms_write_release` is `project:contribute` + `release:cut`,
+    // publishing being the Manager's. Linking a story to a release or to the cases that prove it
+    // is neither: both cost `issue:write` and are arms of `tcms_write_issue`, for the same reason
+    // `move-card` and `label` are.
     // ~~30~~ → 34 with 016 T1's time verbs, and the gates split two ways twice.
     // `tcms_read_timesheet` is the surface's first `any`-gated READ: `time:log` reads your own
     // period and `time:approve` reads the queue, and gating it `all` would hide a timesheet from
-    // everybody who can only log one. `tcms_read_time_rollup` is `issue:read`, because
+    // everybody who can only log one. `tcms_read_time_rollup` is `project:read`, because
     // estimate-against-actual is a property of the issue and the panels that show it are the
     // story's and the epic's. On the write half, logging and submitting are both `time:log`
     // (016 D-e — submitting is logging one step later, not a fifth key) and deciding is
-    // `time:approve`, which Test Lead does not hold (D-f), so one tool over both would be listed
-    // to every Test Engineer and 403 on half of itself.
+    // `time:approve`, the Manager's (D-f), so one tool over both would be listed to every Member
+    // and 403 on half of itself.
     // ~~34~~ → 37 with 017 T1's staffing verbs, and the gates split two ways again.
     // `tcms_read_staffing` is the surface's SECOND `any`-gated read: "who is on this project" costs
-    // the PROJECT-scope `staffing:read` and "who in the company has this skill" costs the
+    // the PROJECT-scope `time:approve` and "who in the company has this skill" costs the
     // COMPANY-scope `staffing:directory`, and neither of the two roles that ask those questions
     // holds the other's key — so gating it `all` would hide the whole noun from both of them.
-    // On the write half, allocating is `staffing:allocate` (PROJECT) and recording somebody else's
+    // On the write half, allocating is `time:approve` (PROJECT) and recording somebody else's
     // absence is `staffing:absence` (COMPANY), which is a scope boundary and not merely a second
-    // key: one tool over both would be listed to a Project Manager and 403 on half of itself.
+    // key: one tool over both would be listed to a project's Manager and 403 on half of itself.
     // Maintaining profiles and the skill vocabulary (`staffing:profile`) has NO tool — the writes
     // are a person's HR-shaped record, nothing on this surface can obtain the ids they take, and a
     // tool nobody could reach is the shape §3.3 excludes rather than a gap.
@@ -1366,7 +1365,7 @@ describe('the surface as a whole — surface spec §2 and §4.1', () => {
     // and "how is this release going" is one workflow; the arm table satisfies §2 as it did for
     // billing. There is no write side at all: analytics is computed from `issue_fact`, and the only
     // way to change what it reports is to change the work, which is `tcms_write_issue`'s. It is
-    // also the first tool since the release verbs to add NO permission key — `report:view` already
+    // also the first tool since the release verbs to add NO permission key — `project:contribute` already
     // exists and is held by every project-scoped role that renders a rail at all, which is why M9
     // leaves the three permission-matrix copies untouched.
     //
@@ -1405,7 +1404,7 @@ describe('the surface as a whole — surface spec §2 and §4.1', () => {
       §210's own closing lesson, made mechanical: *"copy that names a role is a claim about the
       catalogue, and nothing checks it."* It found three such sentences in `backend/` and
       `frontend/` and swept neither `packages/`, where two were live — `tcms_write_run` saying
-      run:close was out of reach and `tcms_record_result` saying the same of result:amend, both
+      closing a run was out of reach and `tcms_record_result` saying the same of amending, both
       granted by `V52` in the very slice that wrote the lesson.
 
       **This is worse than a stale comment.** A tool description is read by the model as the
@@ -1416,8 +1415,8 @@ describe('the surface as a whole — surface spec §2 and §4.1', () => {
       a test constant and not the seed, so it is only as current as the last slice that moved a
       grant remembered to update it.~~ → **§213: it is read out of the roles spec's §A3**, by the
       same parse `tierClaims.test.ts` uses, so this rule and that one now answer from one source
-      instead of two. `SeedDataTest.agentIsTestEngineerMinusNothingItCouldUse` is still what pins
-      the real thing; this pins the prose against the spec.
+      instead of two. The backend's `SeedDataTests` is still what pins the
+      real thing; this pins the prose against the spec.
     */
     const held = new Set<string>(AGENT_KEYS);
     for (const candidate of TOOLS) {
@@ -1542,11 +1541,11 @@ describe('the shape catalogue against the tools that declare it', () => {
  *
  * Every merge is legal today, which is what makes this worth writing rather than skipping: nothing
  * fails now, and a migration that narrows one key would otherwise take a whole tool away from every
- * contributor with the build staying green.
+ * Member with the build staying green.
  */
 describe('the merge rule against the role catalogue — surface spec §8.2', () => {
   /** `AS` is non-assignable (`V41`); `IA` is the instance tier and holds everything below it. */
-  const ASSIGNABLE: readonly Role[] = ['CA', 'TL', 'TE', 'V'];
+  const ASSIGNABLE: readonly Role[] = ['CA', 'MGR', 'MEM'];
 
   it('gives no assignable role a strict subset of any tool\'s arms', () => {
     const matrix = roleMatrix();
@@ -1574,10 +1573,10 @@ describe('the merge rule against the role catalogue — surface spec §8.2', () 
   });
 
   it('finds a multi-key gate to ask about', () => {
-    // Vacuity: eight tools gate `all` over two or three keys. A registry this could not see would
-    // pass by having nothing to assert on.
+    // Vacuity: a registry this could not see would pass by having nothing to assert on.
+    // ~~Eight tools gate `all` over two or three keys.~~ → four since plan 034 folded the keys.
     const merged = TOOLS.filter((candidate) =>
       candidate.gate.mode === 'all' && candidate.gate.permissions.length >= 2);
-    expect(merged.length).toBeGreaterThanOrEqual(6);
+    expect(merged.length).toBeGreaterThanOrEqual(4);
   });
 });

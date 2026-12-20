@@ -23,9 +23,9 @@ import { FeatureImportPage } from './FeatureImportPage'
  *      file the caller picked is the file the request carries, path included.
  *   2. **Every action renders, with its `reason` verbatim.** The ten sentences are contract —
  *      listed on `ImportRow.reason` — and clients may match on them. An arm that asserted "a
- *      refusal is shown" would pass while the screen re-worded `"needs library:manage for the
+ *      refusal is shown" would pass while the screen re-worded `"needs project:contribute for the
  *      Background"` into something with no permission key in it.
- *   3. **`REFUSE` never blocks the rest, and never becomes a 403 page.** A `case:read`-only caller
+ *   3. **`REFUSE` never blocks the rest, and never becomes a 403 page.** A `project:read`-only caller
  *      gets 200 with every row refused; a caller with one importable scenario beside three
  *      refusals applies the one. Both fall out of Apply's enablement being read off `totals`, and
  *      an arm each is what stops that becoming a permission check on the button.
@@ -371,7 +371,7 @@ describe('FeatureImportPage — REFUSE is a row, not a status', () => {
         scenarios: [
           anImportRow({ action: 'CREATE' }),
           anImportRow({ action: 'REFUSE', reason: 'Scenario Outline is not supported yet' }),
-          anImportRow({ action: 'REFUSE', reason: 'needs library:manage for the Background' }),
+          anImportRow({ action: 'REFUSE', reason: 'needs project:contribute for the Background' }),
         ],
         totals: { create: 1, update: 0, skip: 0, refuse: 2 },
       }) as never,
@@ -401,7 +401,7 @@ describe('FeatureImportPage — REFUSE is a row, not a status', () => {
 
     await waitFor(() => expect(screen.getAllByTestId('FeatureImport.Row')).toHaveLength(2))
     // 200 with every row refused — never a 403 page, and the row names the key the caller needs
-    // FIRST: the row's own `case:create`, not the Background's `library:manage`.
+    // FIRST: the row's own `case:create`, not the Background's `project:contribute`.
     expect(screen.queryByTestId('FeatureImport.Plan.Error')).not.toBeInTheDocument()
     expect(screen.getAllByTestId('FeatureImport.Row.Reason')[0]).toHaveTextContent('needs case:create')
     expect(screen.getByTestId('FeatureImport.Apply')).toBeDisabled()

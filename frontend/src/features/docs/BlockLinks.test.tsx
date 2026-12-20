@@ -133,13 +133,13 @@ describe('a block carries the links that claim to verify it', () => {
     )
   })
 
-  it('offers no way to link or unlink without doc:edit', async () => {
+  it('offers no way to link or unlink without project:contribute', async () => {
     mockReads(['project:read'])
     served = [link]
     renderPage()
 
     await screen.findByTestId('Docs.Block.Links.Item')
-    // Disabled rather than absent (§31) — a Viewer sees that the product does this.
+    // Disabled rather than absent (§31) — a caller without the key sees that the product does this.
     await waitFor(() => expect(screen.getByTestId('Docs.Block.Links.AddButton')).toBeDisabled())
     // Remove is absent rather than disabled, matching the case end's half of the same act.
     expect(screen.queryByTestId('Docs.Block.Links.Remove')).not.toBeInTheDocument()
@@ -147,7 +147,7 @@ describe('a block carries the links that claim to verify it', () => {
 
   it('posts the chosen case to the block it was opened from, and shows it', async () => {
     const user = userEvent.setup()
-    mockReads(['project:read', 'doc:edit'])
+    mockReads(['project:read', 'project:contribute'])
     const post = vi.spyOn(api, 'post').mockImplementation((async () => {
       served = [link]
       return link
@@ -178,7 +178,7 @@ describe('a block carries the links that claim to verify it', () => {
     // — a real row of the wrong table, so the server's project check passes and the link points at
     // something nobody chose.
     const user = userEvent.setup()
-    mockReads(['project:read', 'doc:edit'])
+    mockReads(['project:read', 'project:contribute'])
     const post = vi.spyOn(api, 'post').mockResolvedValue(link as never)
     renderPage()
     await linkButtonEnabled()
@@ -202,7 +202,7 @@ describe('a block carries the links that claim to verify it', () => {
 
   it('withdraws a link by its own id, on the page rather than the block', async () => {
     const user = userEvent.setup()
-    mockReads(['project:read', 'doc:edit'])
+    mockReads(['project:read', 'project:contribute'])
     served = [link]
     const del = vi.spyOn(api, 'del').mockResolvedValue(undefined as never)
     renderPage()
@@ -224,7 +224,7 @@ describe('a block carries the links that claim to verify it', () => {
    */
   it('names the case in the confirmation and sends nothing until it is confirmed', async () => {
     const user = userEvent.setup()
-    mockReads(['project:read', 'doc:edit'])
+    mockReads(['project:read', 'project:contribute'])
     served = [link]
     const del = vi.spyOn(api, 'del').mockResolvedValue(undefined as never)
     renderPage()
@@ -247,7 +247,7 @@ describe('a block carries the links that claim to verify it', () => {
    */
   it('corrects the claim in place, on the link rather than the block', async () => {
     const user = userEvent.setup()
-    mockReads(['project:read', 'doc:edit'])
+    mockReads(['project:read', 'project:contribute'])
     served = [link]
     const patch = vi.spyOn(api, 'patch').mockImplementation((async () => {
       served = [{ ...link, relationship: 'VERIFIES' }]
@@ -276,7 +276,7 @@ describe('a block carries the links that claim to verify it', () => {
 
   it('does not spend a request on choosing the value it already has', async () => {
     const user = userEvent.setup()
-    mockReads(['project:read', 'doc:edit'])
+    mockReads(['project:read', 'project:contribute'])
     served = [link]
     const patch = vi.spyOn(api, 'patch').mockResolvedValue(link as never)
     renderPage()
@@ -298,7 +298,7 @@ describe('a block carries the links that claim to verify it', () => {
 
   it('sends nothing when the confirmation is cancelled', async () => {
     const user = userEvent.setup()
-    mockReads(['project:read', 'doc:edit'])
+    mockReads(['project:read', 'project:contribute'])
     served = [link]
     const del = vi.spyOn(api, 'del').mockResolvedValue(undefined as never)
     renderPage()
@@ -371,7 +371,7 @@ describe('a case carried in from its own screen is already chosen', () => {
   }
 
   it('says whose coverage is being claimed, and names the case on every Link', async () => {
-    mockIntentReads(['project:read', 'doc:edit'])
+    mockIntentReads(['project:read', 'project:contribute'])
     renderCarrying('?linkCase=case-9')
 
     // The banner renders on the id alone — it is the first thing on screen and the case read is
@@ -393,7 +393,7 @@ describe('a case carried in from its own screen is already chosen', () => {
 
   it('posts the carried case without it being picked again', async () => {
     const user = userEvent.setup()
-    mockIntentReads(['project:read', 'doc:edit'])
+    mockIntentReads(['project:read', 'project:contribute'])
     const post = vi.spyOn(api, 'post').mockImplementation((async () => {
       served = [link]
       return link
@@ -417,7 +417,7 @@ describe('a case carried in from its own screen is already chosen', () => {
 
   it('stops carrying it when asked, and the dialog goes back to empty', async () => {
     const user = userEvent.setup()
-    mockIntentReads(['project:read', 'doc:edit'])
+    mockIntentReads(['project:read', 'project:contribute'])
     renderCarrying('?linkCase=case-9')
 
     await screen.findByTestId('Docs.LinkIntent')
@@ -435,7 +435,7 @@ describe('a case carried in from its own screen is already chosen', () => {
 
   it('keeps the case while the reader walks the tree to another page', async () => {
     const user = userEvent.setup()
-    mockIntentReads(['project:read', 'doc:edit'])
+    mockIntentReads(['project:read', 'project:contribute'])
     renderCarrying('?linkCase=case-9')
 
     await waitFor(() =>

@@ -5,7 +5,7 @@
  * ## Two owners, two gates, and that is the whole shape of this module
  *
  * A **binding** is the project's: which Jira site, which project key, which adapter settings. It is
- * non-secret and costs `integration:manage` to read or write, so its hooks take an `enabled` the
+ * non-secret and costs `project:settings` to read or write, so its hooks take an `enabled` the
  * caller drives from the gate — `integration.ts`'s shape, for its reason.
  *
  * An **identity** is a person's: their own PAT for a host, encrypted at rest and returned by
@@ -63,10 +63,10 @@ const tracker = (projectId: string) => `${base(projectId)}/tracker`;
 // ------------------------------------------------------------------ bindings ----
 
 /**
- * The project's bindings. Gated, like everything under `integration:manage`.
+ * The project's bindings. Gated, like everything under `project:settings`.
  *
  * **The verdict must be resolved, not merely fail-closed**: pass
- * `gate.pending ? false : gate.can('integration:manage')`, or the list flashes a refusal at an
+ * `gate.pending ? false : gate.can('project:settings')`, or the list flashes a refusal at an
  * administrator on every navigation.
  */
 export function useTrackerBindings(
@@ -393,7 +393,7 @@ export function useIssueLinks(
   });
 }
 
-/** Links an issue to a case (`case:edit`). The id is stored; the key never is (004 D17). */
+/** Links an issue to a case (`project:contribute`). The id is stored; the key never is (004 D17). */
 export function useCreateIssueLink(
   projectId: string,
   caseId: string,

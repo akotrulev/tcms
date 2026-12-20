@@ -77,7 +77,7 @@ function planBody(overrides: Partial<TestPlan> = {}): TestPlan {
   }
 }
 
-function mockReads(plan: TestPlan, permissions: PermissionKey[] = ['project:read', 'plan:edit']) {
+function mockReads(plan: TestPlan, permissions: PermissionKey[] = ['project:read', 'project:contribute']) {
   vi.spyOn(api, 'get').mockImplementation((async (path: string) => {
     if (path.startsWith('/me/permissions')) return heldPermissions(permissions)
     if (path.includes('/statistics')) {
@@ -313,7 +313,7 @@ describe('the Plan tab', () => {
     is the server's edit-after-approval rule, which demotes rather than refuses — a different
     behaviour, tested on the backend where it is decided.
 
-    'disables Edit for a caller without plan:edit' went with the Edit button in phase 5. The gate it
+    'disables Edit for a caller without project:contribute' went with the Edit button in phase 5. The gate it
     asserted is now the Save button's, and `PlanForm.test.tsx` drives it in both directions.
   */
 })

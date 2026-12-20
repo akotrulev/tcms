@@ -34,11 +34,11 @@ import { isOverriddenHere, namesProject, overriddenUserIds } from './roleAccess'
  *   2. **Inherited from the company** — read-only here, because revoking one removes the role from
  *      every project and that blast radius belongs on the screen that is about the company. Rows
  *      §A1.1's replace rule has superseded are marked, because *replace, not union*: a
- *      company-wide Test Lead granted Viewer here **is** a Viewer here, and rendering the
- *      inherited row as live would tell an administrator the demotion did not take.
+ *      company-wide Member granted Manager here **is** a Manager here, and rendering the
+ *      inherited row as live would tell an administrator the change did not take.
  *   3. **Company Admins** are shown with the inherited rows and never marked replaced —
  *      §A1.1 exemption 2, and it exists to stop anyone holding `project:members` neutralising the
- *      company's administrator by granting them Viewer.
+ *      company's administrator by granting them Member.
  *
  * ## Why the unfiltered list, when `?projectId=` exists
  *
@@ -50,7 +50,7 @@ import { isOverriddenHere, namesProject, overriddenUserIds } from './roleAccess'
  * already fills, so arriving from there costs no request.
  *
  * **What this page cannot show, stated rather than left to be found.** The server filters the list
- * by `AdminReach.mayStaff`, so a Test Lead — `project:members` here, no `company:members` — is
+ * by `AdminReach.mayStaff`, so a Manager — `project:members` here, no `company:members` — is
  * shown *no* company-wide rows at all. Their inherited region is empty and says so with its own
  * copy, rather than rendering an empty state that reads as "nobody inherits anything", which is a
  * §47/§49-shaped lie: a region accurate about its query and false about the thing it labels.
@@ -164,7 +164,7 @@ export function ProjectAccessPage() {
 
           It is first, above the two staffing tables, and it is the reason this screen is worth
           opening for a reader who cannot staff anybody. Both tables below are filtered by
-          `AdminReach.mayStaff`, so for a Test Engineer they are empty — and the page used to be
+          `AdminReach.mayStaff`, so for a Member they are empty — and the page used to be
           nothing but two empty tables and a roles reference, to a person who is demonstrably ON
           this project. This panel is the fact they came for.
 
@@ -273,7 +273,7 @@ export function ProjectAccessPage() {
               /*
                 This copy is the honest version of an empty state that would otherwise read as
                 "nobody inherits anything". The server answers only the grants THIS caller may
-                administer, so a Test Lead holding `project:members` here and nothing at company
+                administer, so a Manager holding `project:members` here and nothing at company
                 scope is shown none of them — which is a fact about the reader, not about the
                 company. Saying so is the §47/§49 lesson applied before the defect: a region
                 accurate about its query and silent about its scope is a region that lies.

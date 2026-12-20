@@ -15,7 +15,7 @@ import { swimlaneByLabels } from '../../lib/labels';
 const TEST_ID = 'ProjectBoard.GroupBy';
 
 /**
- * Grouping is the board's `swimlaneBy`, not a view preference, so it costs `board:configure` and is
+ * Grouping is the board's `swimlaneBy`, not a view preference, so it costs `project:settings` and is
  * disabled with its reason for a caller who lacks it rather than hidden.
  *
  * The update carries the board's columns back verbatim: `BoardInput.columns` is a replacement, and
@@ -27,7 +27,7 @@ export function GroupMenu({ projectId, boardId }: { projectId: string; boardId: 
   const board = config.data;
 
   return (
-    <PermissionGate projectId={projectId} permission="board:configure">
+    <PermissionGate projectId={projectId} permission="project:settings">
       {({ allowed, reason }) => (
         <DropdownMenu>
           <DropdownMenuTrigger asChild>

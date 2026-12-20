@@ -31,8 +31,8 @@ const role = (scope: Role['scope'], name: string): Role => ({
   permissions: [],
 })
 
-const TEST_LEAD = role('PROJECT', 'Test Lead')
-const VIEWER = role('PROJECT', 'Viewer')
+const MANAGER = role('PROJECT', 'Manager')
+const MEMBER = role('PROJECT', 'Member')
 const COMPANY_ADMIN = role('COMPANY', 'Company Admin')
 
 const person = (id: string) => ({ id, displayName: id, email: `${id}@x.test`, avatarUrl: null })
@@ -67,40 +67,40 @@ const squad: Team = {
 
 describe('roleAccess', () => {
   it('separates a grant naming the project from one naming none', () => {
-    expect(namesProject(grant('g1', VIEWER, { user: 'ana' }, PROJECT), PROJECT)).toBe(true)
-    expect(namesProject(grant('g2', VIEWER, { user: 'ana' }, OTHER), PROJECT)).toBe(false)
-    expect(namesProject(grant('g3', VIEWER, { user: 'ana' }, null), PROJECT)).toBe(false)
+    expect(namesProject(grant('g1', MEMBER, { user: 'ana' }, PROJECT), PROJECT)).toBe(true)
+    expect(namesProject(grant('g2', MEMBER, { user: 'ana' }, OTHER), PROJECT)).toBe(false)
+    expect(namesProject(grant('g3', MEMBER, { user: 'ana' }, null), PROJECT)).toBe(false)
   })
 
   it('treats only a PROJECT-scope grant with no project as inherited', () => {
     // The distinction `projectId === null` alone cannot make, and the reason the backend split its
     // own queries on `role.scope`: both populations live under a null project id with opposite
     // override semantics.
-    expect(isInherited(grant('g1', TEST_LEAD, { user: 'ana' }, null))).toBe(true)
+    expect(isInherited(grant('g1', MANAGER, { user: 'ana' }, null))).toBe(true)
     expect(isInherited(grant('g2', COMPANY_ADMIN, { user: 'ana' }, null))).toBe(false)
-    expect(isInherited(grant('g3', TEST_LEAD, { user: 'ana' }, PROJECT))).toBe(false)
+    expect(isInherited(grant('g3', MANAGER, { user: 'ana' }, PROJECT))).toBe(false)
   })
 
   it('overrides a person staffed through a team, not just one granted directly', () => {
     // §54's defect made an assertion: a set built from user grants alone omits Ana and Marco and
     // still looks like an answer.
-    const grants = [grant('g1', TEST_LEAD, { team: { id: 't-1', name: 'Payments Squad' } }, PROJECT)]
+    const grants = [grant('g1', MANAGER, { team: { id: 't-1', name: 'Payments Squad' } }, PROJECT)]
 
     expect([...overriddenUserIds(grants, [squad], PROJECT)].sort()).toEqual(['ana', 'marco'])
   })
 
   it('ignores a team grant that names a different project', () => {
-    const grants = [grant('g1', TEST_LEAD, { team: { id: 't-1', name: 'Payments Squad' } }, OTHER)]
+    const grants = [grant('g1', MANAGER, { team: { id: 't-1', name: 'Payments Squad' } }, OTHER)]
 
     expect(overriddenUserIds(grants, [squad], PROJECT).size).toBe(0)
   })
 
   it('overrides on the existence of a project grant, never on what it confers', () => {
-    // Viewer confers strictly less than the inherited Test Lead, and it still wins. A check that
+    // Member confers strictly less than the inherited Manager, and it still wins. A check that
     // compared permissions — or that asked "do they have project permissions" — would union the
-    // two here and silently keep the Test Lead alive.
-    const inherited = grant('g1', TEST_LEAD, { user: 'marco' }, null)
-    const here = grant('g2', VIEWER, { user: 'marco' }, PROJECT)
+    // two here and silently keep the Manager alive.
+    const inherited = grant('g1', MANAGER, { user: 'marco' }, null)
+    const here = grant('g2', MEMBER, { user: 'marco' }, PROJECT)
     const all = [inherited, here]
     const overridden = overriddenUserIds(all, [], PROJECT)
 
@@ -108,8 +108,8 @@ describe('roleAccess', () => {
   })
 
   it('leaves an inherited grant live on a project that granted that person nothing', () => {
-    const inherited = grant('g1', TEST_LEAD, { user: 'marco' }, null)
-    const elsewhere = grant('g2', VIEWER, { user: 'marco' }, OTHER)
+    const inherited = grant('g1', MANAGER, { user: 'marco' }, null)
+    const elsewhere = grant('g2', MEMBER, { user: 'marco' }, OTHER)
     const all = [inherited, elsewhere]
 
     expect(isOverriddenHere(inherited, overriddenUserIds(all, [], PROJECT), all, PROJECT)).toBe(
@@ -120,12 +120,12 @@ describe('roleAccess', () => {
   it('never marks a COMPANY-scope grant as replaced, even for an overridden person', () => {
     /*
       §A1.1 exemption 2, and the privilege inversion it exists to stop: without it, anyone holding
-      `project:members` could grant the company's administrator Viewer on a project and have the
+      `project:members` could grant the company's administrator Member on a project and have the
       screen agree that their Company Admin had been replaced. Tom is genuinely in the overridden
       set here — the assertion is that membership of that set is not enough.
     */
     const admin = grant('g1', COMPANY_ADMIN, { user: 'tom' }, null)
-    const demotion = grant('g2', VIEWER, { user: 'tom' }, PROJECT)
+    const demotion = grant('g2', MEMBER, { user: 'tom' }, PROJECT)
     const all = [admin, demotion]
     const overridden = overriddenUserIds(all, [], PROJECT)
 
@@ -134,9 +134,9 @@ describe('roleAccess', () => {
   })
 
   it('marks an inherited team grant only when that team is granted on the project', () => {
-    const inherited = grant('g1', TEST_LEAD, { team: { id: 't-1', name: 'Payments Squad' } }, null)
-    const hereSameTeam = grant('g2', VIEWER, { team: { id: 't-1', name: 'Payments Squad' } }, PROJECT)
-    const hereOtherTeam = grant('g3', VIEWER, { team: { id: 't-9', name: 'Other' } }, PROJECT)
+    const inherited = grant('g1', MANAGER, { team: { id: 't-1', name: 'Payments Squad' } }, null)
+    const hereSameTeam = grant('g2', MEMBER, { team: { id: 't-1', name: 'Payments Squad' } }, PROJECT)
+    const hereOtherTeam = grant('g3', MEMBER, { team: { id: 't-9', name: 'Other' } }, PROJECT)
 
     const withSame = [inherited, hereSameTeam]
     expect(

@@ -235,7 +235,7 @@ describe('a session transition in another tab', () => {
       await waitFor(() => expect(screen.getByTestId('Probe.User')).toHaveTextContent('alice@acme.test'))
       // Not only lists: `useCan` gates eleven write affordances on a cached permission answer.
       client.setQueryData(['projects'], [{ id: 'p1', name: 'Alice’s project' }])
-      client.setQueryData(['me', 'permissions', 'p1'], { permissions: ['case:delete'] })
+      client.setQueryData(['me', 'permissions', 'p1'], { permissions: ['project:contribute'] })
 
       storeSession(bob)
       await fromAnotherTab({ type: 'signed-in', email: bob.email, token: `token-for-${bob.email}` })

@@ -49,16 +49,11 @@ import { CreateSuiteDialog, DeleteSuiteDialog, RenameSuiteDialog } from './Suite
  * The list still OWNS the suite writes — new, rename, delete — because a suite has no page of its
  * own to put them on: this is where they are visible, so this is where they are edited.
  *
- * **The actions are gated on the caller's permissions**, through `PermissionGate` — create and
- * rename on `suite:manage`, delete on `suite:delete`, which is the split the roles spec fixed and
- * this list must not re-collapse. They used to render for everyone and be refused by the server,
+ * **The actions are gated on the caller's permissions**, through `PermissionGate` — create,
+ * rename and delete all on `project:contribute` (~~a manage key and a delete key~~ → one, plan 034). They used to render for everyone and be refused by the server,
  * because `CurrentUser` carries no permissions; `GET /me/permissions` answers that question and
- * `useCan` reads it. The menu items are gated individually rather than the kebab as a whole:
- * ~~a Test Engineer holds `suite:manage` and not `suite:delete`, so the menu they get is live items
- * beside one greyed one~~ → **`V52`, 2026-08-15: a Test Engineer holds both.** The per-item gating
- * stays, and the reason it stays is the general one rather than that example — a Viewer still sees
- * live items beside greyed ones, and a disabled kebab would claim they may not touch suites at all.
- * The keys remain split so a company that wants them separated has them.
+ * `useCan` reads it. The menu items are gated individually rather than the kebab as a whole,
+ * so a reader without `project:contribute` opens it and sees what exists, greyed with its reason.
  */
 
 /**
@@ -75,52 +70,35 @@ function ordered(suites: Suite[]): Suite[] {
 }
 
 /**
- * §6g's ladder, from each status, with the key each edge costs.
+ * A folder's ladder: the moves each status offers.
  *
- * **The permission column mirrors the server's `LifecycleLadder.permissionFor` and is a disabling
- * hint, never the gate** — the same relationship `planMoves` has to `PlanLifecycle`. Getting it
- * wrong here shows a control that 403s, which is §31's failure and not a security one; the server
- * decides, from a status only it holds.
- *
- * **The rule in one sentence, since §208: `suite:approve` buys a sign-off, and it buys moving a
- * folder that has one.** Every approve-keyed row below is therefore an `APPROVED` row or an
- * `APPROVED` target — the reading a target-decides rule gets wrong is that leaving an approval is
- * an approval act whatever the target is called.
- *
- * ~~Deprecating costs `suite:approve` from every state, because retiring is the soft form of a
- * delete that Test Engineer is withheld from outright.~~ → **superseded in §208.** `suite:delete`
- * *removes* the folder; deprecating keeps it, keeps its members and can be undone, and it is the
- * only way out of a folder that cannot be deleted while it holds cases. Retiring a draft folder is
- * the same kind of act as renaming one.
+ * **Every edge costs `project:contribute`**, the server's `LifecycleLadder` rule since plan 034, so
+ * the table carries targets and labels and the gate is on the menu item. ~~A key per edge, with the
+ * sign-off edges costing the approve key~~ → superseded 2026-12-12 (plan 034): a Member approves.
  *
  * `satisfies Record<LifecycleStatus, …>` so a fifth status is a compile error here rather than a
  * folder with no moves at all.
  */
 const suiteMoves = {
   DRAFT: [
-    { target: 'IN_REVIEW', label: 'Submit for review', permission: 'suite:manage' },
-    { target: 'DEPRECATED', label: 'Deprecate…', permission: 'suite:manage' },
+    { target: 'IN_REVIEW', label: 'Submit for review' },
+    { target: 'DEPRECATED', label: 'Deprecate…' },
   ],
   IN_REVIEW: [
-    { target: 'APPROVED', label: 'Approve', permission: 'suite:approve' },
-    { target: 'DRAFT', label: 'Return to draft', permission: 'suite:manage' },
-    { target: 'DEPRECATED', label: 'Deprecate…', permission: 'suite:manage' },
+    { target: 'APPROVED', label: 'Approve' },
+    { target: 'DRAFT', label: 'Return to draft' },
+    { target: 'DEPRECATED', label: 'Deprecate…' },
   ],
   APPROVED: [
-    { target: 'DRAFT', label: 'Return to draft', permission: 'suite:approve' },
-    { target: 'DEPRECATED', label: 'Deprecate…', permission: 'suite:approve' },
+    { target: 'DRAFT', label: 'Return to draft' },
+    { target: 'DEPRECATED', label: 'Deprecate…' },
   ],
   // Only one way back, and it lands on DRAFT: approval attaches to reviewed content by a named
   // person, so a retired folder returning straight to APPROVED would be a sign-off nobody gave.
-  //
-  // `suite:manage`, symmetric with the retire above it (§208): nothing is unmade coming back — the
-  // sign-off, if there was one, ended at the retirement and was ended by somebody holding
-  // `suite:approve`. Reviving at the approve key would make retiring a one-way door for exactly the
-  // caller who may now walk through it.
-  DEPRECATED: [{ target: 'DRAFT', label: 'Restore to draft', permission: 'suite:manage' }],
+  DEPRECATED: [{ target: 'DRAFT', label: 'Restore to draft' }],
 } as const satisfies Record<
   LifecycleStatus,
-  readonly { target: LifecycleStatus; label: string; permission: string }[]
+  readonly { target: LifecycleStatus; label: string }[]
 >;
 
 /** Which dialog is open, and on which suite. One value, so two cannot be open at once. */
@@ -151,9 +129,9 @@ export function SuiteList({
   /**
    * Moves one folder along the ladder.
    *
-   * The refusal renders **in the rail**, not as a toast: both sentences the server can answer are
-   * about the folder the menu was just open on — "only a test lead can approve" and "return this
-   * suite to draft first" — and a notification detached from the tree names neither. Hence
+   * The refusal renders **in the rail**, not as a toast: the server's refusal is
+   * about the folder the menu was just open on — "return this suite to draft first" — and a
+   * notification detached from the tree does not name it. Hence
    * `handled` on the hook.
    */
   const move = (suite: Suite, target: LifecycleStatus) => {
@@ -275,7 +253,7 @@ export function SuiteList({
           reader to hunt for the permission that unlocks it. The `New` button above creates the
           only kind of suite there is.
         */}
-        <PermissionGate projectId={projectId} permission="suite:manage" wrapper="block">
+        <PermissionGate projectId={projectId} permission="project:contribute" wrapper="block">
           {({ allowed }) => (
             <DropdownMenuItem
               disabled={!allowed}
@@ -292,14 +270,13 @@ export function SuiteList({
         {/*
           The ladder. The moves SWAP rather than accumulate, as on the plan: a folder offers only
           the edges it actually has, because offering one the server refuses with a 409 is what
-          §31 exists to stop. Each is gated on its own key, so a Test Engineer sees "Submit for
-          review" live beside a greyed "Deprecate…" — which is the shape of the rule, visible.
+          §31 exists to stop. All cost `project:contribute`.
         */}
         {suiteMoves[suite.lifecycleStatus].map((option) => (
             <PermissionGate
               key={option.target}
               projectId={projectId}
-              permission={option.permission}
+              permission="project:contribute"
               wrapper="block"
             >
               {({ allowed }) => (
@@ -316,7 +293,7 @@ export function SuiteList({
             </PermissionGate>
           ))}
         <DropdownMenuSeparator />
-        <PermissionGate projectId={projectId} permission="suite:delete" wrapper="block">
+        <PermissionGate projectId={projectId} permission="project:contribute" wrapper="block">
           {({ allowed }) => (
             <DropdownMenuItem
               disabled={!allowed}
@@ -380,7 +357,7 @@ export function SuiteList({
           ends up three levels from where its author meant it. §98 removes the parent, so the
           hazard and the label that guarded against it both go.
         */}
-        <PermissionGate projectId={projectId} permission="suite:manage">
+        <PermissionGate projectId={projectId} permission="project:contribute">
           {({ allowed }) => (
             <Button
               size="sm"
@@ -419,11 +396,11 @@ export function SuiteList({
             an empty state that names the wrong next step is worse than one that names none.
           */}
           <p className="m-0 text-[13px] text-ink-2">
-            {gate.can('suite:manage')
+            {gate.can('project:contribute')
               ? 'No suites yet. A case needs a suite to live in, so this is the first thing to make.'
-              : 'No suites yet. A case needs a suite to live in — ask a project lead to create the first one.'}
+              : 'No suites yet. A case needs a suite to live in — ask a Member of this project to create the first one.'}
           </p>
-          <PermissionGate projectId={projectId} permission="suite:manage">
+          <PermissionGate projectId={projectId} permission="project:contribute">
             {({ allowed }) => (
               <Button
                 size="sm"

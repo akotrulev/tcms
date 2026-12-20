@@ -5,7 +5,7 @@ import { api } from '../../api/client'
 import type { PermissionKey, ReleaseSummary } from '../../api/types'
 import { TestProviders } from '../../test/TestProviders'
 import { createTestQueryClient } from '../../test/queryClient'
-import { heldPermissions } from '../../test/permissions'
+import { AUTOMATION_KEYS, heldPermissions } from '../../test/permissions'
 import { aProject, aReadinessSummary, aReleaseSummary } from '../../test/fixtures'
 import { ReleaseListPage } from './ReleaseListPage'
 
@@ -26,7 +26,7 @@ const PROJECT = 'p1'
 
 function mockReads(
   releases: ReleaseSummary[],
-  permissions: PermissionKey[] = ['release:read', 'release:manage'],
+  permissions: PermissionKey[] = ['project:contribute'],
 ) {
   vi.spyOn(api, 'get').mockImplementation((async (path: string) => {
     if (path.startsWith('/me/permissions')) return heldPermissions(permissions, {}, PROJECT)
@@ -145,13 +145,13 @@ describe('the empty state is an acceptance criterion, not a caveat', () => {
     expect(within(empty).getByTestId('Releases.Empty.New')).toHaveTextContent('New release')
   })
 
-  it('disables the create for a caller without `release:manage`, rather than hiding it', async () => {
+  it('disables the create for a caller without `project:contribute`, rather than hiding it', async () => {
     /*
       §31, and `PermissionGate` **remounts** the control it gates — its denied branch renders inside
       a tooltip anchor and drops it when the verdict lands, so a node captured before the answer is
       a detached element that stays disabled forever. The query is therefore inside the `waitFor`.
     */
-    mockReads([], ['release:read'])
+    mockReads([], AUTOMATION_KEYS)
     renderPage()
 
     await screen.findByTestId('Releases.Content.Empty')
@@ -171,7 +171,7 @@ describe('a failed read', () => {
     drivingAFailedRead()
 
     vi.spyOn(api, 'get').mockImplementation((async (path: string) => {
-      if (path.startsWith('/me/permissions')) return heldPermissions(['release:read'], {}, PROJECT)
+      if (path.startsWith('/me/permissions')) return heldPermissions(['project:contribute'], {}, PROJECT)
       if (/^\/projects\/[^/]+\/releases$/.test(path)) throw new Error('releases are down')
       if (/^\/projects\/[^/]+$/.test(path)) return aProject({ id: PROJECT })
       throw new Error(`unmocked read: ${path}`)

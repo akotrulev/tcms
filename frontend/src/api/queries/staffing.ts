@@ -6,8 +6,8 @@
  *
  * Everything under `/staffing` except `capacity/me` is a **COMPANY**-scope question behind
  * `staffing:directory` / `staffing:profile` / `staffing:absence`; everything under
- * `/projects/{projectId}` is a **PROJECT**-scope one behind `staffing:read` / `staffing:allocate`.
- * A Project Manager holds the project pair and neither company key, so `useStaffingCapacity` and
+ * `/projects/{projectId}` is a **PROJECT**-scope one behind `time:approve`.
+ * A Manager holds the project key and neither company key, so `useStaffingCapacity` and
  * `useStaffingPeople` 403 for them by design and `useProjectStaffing` is the read they get.
  *
  * <h2>`useMyCapacity` is the one read here with no staffing permission on it (017 D-m)</h2>
@@ -163,7 +163,7 @@ export function useAbsences(userId: string, from: string, to: string): UseQueryR
 }
 
 /**
- * Who is on **this** project and at what percentage — `staffing:read`, PROJECT scope.
+ * Who is on **this** project and at what percentage — `time:approve`, PROJECT scope.
  *
  * Each person carries their company-wide total and the over-allocation flag and **names no other
  * project** (017 D-f). That is the endpoint's decision, not this hook's, and it is why the project

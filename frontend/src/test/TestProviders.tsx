@@ -33,7 +33,7 @@ export function TestProviders({
   /** Initial URL. Only matters for components that read the router — `useCaseFilters`, links. */
   route?: string
   /**
-   * The signed-in user's id, for the one gate that compares it: `case:delete`'s `OWN` qualifier
+   * The signed-in user's id, for the one gate that compares it: `project:contribute`'s `OWN` qualifier
    * asks whether the caller wrote the row.
    *
    * **Omitted is the default and answers "no session"**, which is why the other 470 tests needed no

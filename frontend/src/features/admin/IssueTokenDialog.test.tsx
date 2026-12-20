@@ -77,7 +77,7 @@ const PROJECTS = [
     description: null,
     archived: false,
     caseCount: 0,
-    myRole: 'Test Lead',
+    myRole: 'Manager',
     color: 'project-1',
   },
 ]

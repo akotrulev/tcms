@@ -26,7 +26,7 @@ const PROJECT = 'p1'
 function mockReads() {
   vi.spyOn(api, 'get').mockImplementation((async (path: string) => {
     if (path.startsWith('/me/permissions')) {
-      return heldPermissions(['release:read', 'release:manage'], {}, PROJECT)
+      return heldPermissions(['project:contribute'], {}, PROJECT)
     }
     if (/^\/projects\/[^/]+$/.test(path)) return aProject({ id: PROJECT, name: 'Acme Storefront' })
     throw new Error(`unmocked read: ${path}`)
@@ -78,7 +78,7 @@ describe('the form', () => {
     const user = userEvent.setup()
     renderPage()
 
-    // The submit is `release:manage`-gated and starts disabled, so clicking before the verdict
+    // The submit is `project:contribute`-gated and starts disabled, so clicking before the verdict
     // lands is a click on a `pointer-events: none` button — which looks exactly like a form that
     // refused nothing.
     await waitFor(() => expect(screen.getByTestId('ReleaseNew.Submit')).toBeEnabled())

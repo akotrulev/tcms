@@ -45,7 +45,7 @@ const CASES = {
 
 function mockApi() {
   vi.spyOn(api, 'get').mockImplementation((async (path: string) => {
-    if (path.startsWith('/me/permissions')) return heldPermissions(['case:read', 'case:edit'])
+    if (path.startsWith('/me/permissions')) return heldPermissions(['project:read', 'project:contribute'])
     if (path.includes('/cases')) return CASES
     throw new Error(`unmocked read: ${path}`)
   }) as never)

@@ -35,8 +35,8 @@ import { todayIso, windowOver } from './staffingWindow';
  *
  * <h2>The gate is `staffing:directory`, and the refusal names the project screen</h2>
  *
- * Same gate and same sentence as `/staffing`, for 017 D-g's reason: a Project Manager holds the
- * PROJECT-scope pair and no company key, and the screen that answers *their* question is a
+ * Same gate and same sentence as `/staffing`, for 017 D-g's reason: a Manager holds the
+ * PROJECT-scope key and no company key, and the screen that answers *their* question is a
  * project's own Staffing. The rail entry is shown to them anyway, per the Company group's standing
  * rule.
  */

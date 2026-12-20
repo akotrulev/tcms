@@ -6,20 +6,16 @@ import { TestProviders } from '../../test/TestProviders'
 import { createTestQueryClient } from '../../test/queryClient'
 import { BulkActionDialog } from './BulkActionDialog'
 import { lifecycleLabels } from '../../lib/labels'
-import { heldPermissions } from '../../test/permissions'
-import type { PermissionKey } from '../../api/types'
 import { drivingAFailedWrite } from '../../test/renderFailures'
 
 /**
- * Bulk edits — preview-then-commit, and the one option in the dialog that is a permission gate.
+ * Bulk edits — preview-then-commit.
  *
  * Five things are locked here, and every one of them is invisible to the build and the linter:
  *
- *   1. **"Approved" is disabled for a caller without `case:approve`, and enabled with it.** This is
- *      what the whole slice turns on. `case:edit` reaches Test Engineer while `case:approve` stops
- *      at Test Lead, so the server's permission depends on the *value* of a select rather than on
- *      the action — and §31's disable-don't-hide therefore applies to one option, not to the
- *      dialog. Ungated, an engineer gets a form that submits and comes back 403.
+ *   1. **"Approved" is an ordinary option.** ~~Disabled for a caller without an approval key~~ →
+ *      approving costs what every other status costs (plan 034), and the page's own button gates the
+ *      dialog, so nothing inside it reads a permission.
  *   2. **Commit is unreachable without a preview.** The point of preview-then-commit is lost if the
  *      Apply button works from a fresh dialog, and "it's disabled" is a claim only a test makes.
  *   3. **The preview call sends `dryRun: true` and the commit sends `false`.** Asserted on the
@@ -44,12 +40,10 @@ const previewResult = {
 
 const committedResult = { ...previewResult, dryRun: false, auditEventId: 'audit-1' }
 
-/** The dialog reads `case:approve`; the lists it fetches are mocked empty. */
-function mockReads(permissions: PermissionKey[]) {
+/** The lists the dialog fetches are mocked empty: they are pickers this file does not drive. */
+function mockReads() {
   vi.spyOn(api, 'get').mockImplementation((async (path: string) => {
-    if (path.startsWith('/me/permissions')) return heldPermissions(permissions)
     if (path.includes('/tags')) return [{ tag: 'smoke', caseCount: 9 }, { tag: 'regression', caseCount: 4 }]
-    // Conditions, suites and members — all pickers this test does not drive.
     return []
   }) as never)
 }
@@ -91,46 +85,15 @@ describe('BulkActionDialog', () => {
     vi.restoreAllMocks()
     onClose = vi.fn()
     onCommitted = vi.fn()
-    mockReads(['case:edit'])
+    mockReads()
   })
 
-  describe('the approve gate', () => {
-    it('disables "Approved" for a caller holding case:edit but not case:approve', async () => {
-      // THE test of this file. A Test Engineer holds case:edit and every other status is theirs to
-      // set; approval is the one the server refuses, so it is the one option that greys out.
-      //
-      // Asserted through `role="option"` inside the select, NOT through the testid, and that is
-      // the whole lesson of this file's first live pass: an option the control never processed is
-      // findable by testid and carries no disabled state either, so both directions passed on an
-      // option nobody could select. The native control cannot produce that shape — the option
-      // element IS the thing that carries `disabled` — and the query stays scoped to it because
-      // three selects on this dialog now put their options in the same document.
-      renderDialog()
-      await waitFor(() => expect(api.get).toHaveBeenCalled())
-
-      const status = await openSelect('Cases.BulkDialog.Field.LifecycleStatus')
-
-      const approved = await status.findByRole('option', { name: /^Approved/ })
-      expect(approved).toBeDisabled()
-    })
-
-    it('offers "Approved" as a SELECTABLE option to a caller holding case:approve', async () => {
-      // The other direction, and it is not ceremony twice over: a gate that disables the option for
-      // everybody passes the test above, and an option that is present but unselectable looks the
-      // same from outside. So this asserts the value actually lands in the payload.
-      mockReads(['case:edit', 'case:approve'])
+  describe('the status select', () => {
+    it('sends APPROVED like any other status', async () => {
       const post = vi.spyOn(api, 'post').mockResolvedValue(previewResult as never)
       renderDialog()
-      await waitFor(() => expect(api.get).toHaveBeenCalled())
 
-      const status = await openSelect('Cases.BulkDialog.Field.LifecycleStatus')
-      const approved = await status.findByRole('option', { name: /^Approved/ })
-      expect(approved).toBeEnabled()
-
-      await userEvent.selectOptions(
-        screen.getByTestId('Cases.BulkDialog.Field.LifecycleStatus'),
-        approved,
-      )
+      await chooseIn('Cases.BulkDialog.Field.LifecycleStatus', /^Approved/)
       await userEvent.click(screen.getByTestId('Cases.BulkDialog.Preview'))
 
       await waitFor(() => expect(post).toHaveBeenCalled())
@@ -142,28 +105,13 @@ describe('BulkActionDialog', () => {
     it('renders all four statuses as options — none is lost to a wrapper', async () => {
       // The structural check, derived from the label catalogue rather than a hand-written list, so
       // a fifth lifecycle status is covered without anyone remembering this test exists.
-      mockReads(['case:edit', 'case:approve'])
       renderDialog()
-      await waitFor(() => expect(api.get).toHaveBeenCalled())
 
       const status = await openSelect('Cases.BulkDialog.Field.LifecycleStatus')
+      const options = status.getAllByRole('option')
 
-      await waitFor(() =>
-        expect(status.getAllByRole('option')).toHaveLength(Object.keys(lifecycleLabels).length),
-      )
-    })
-
-    it('leaves the other three statuses enabled for an engineer', async () => {
-      // Gating the whole select would be the over-correction, and it would stop an engineer doing
-      // the thing §6g explicitly gives them: submitting for review.
-      renderDialog()
-      await waitFor(() => expect(api.get).toHaveBeenCalled())
-
-      const status = await openSelect('Cases.BulkDialog.Field.LifecycleStatus')
-
-      for (const name of [/^Draft$/, /^In review$/, /^Deprecated$/]) {
-        expect(await status.findByRole('option', { name })).toBeEnabled()
-      }
+      expect(options).toHaveLength(Object.keys(lifecycleLabels).length)
+      for (const option of options) expect(option).toBeEnabled()
     })
   })
 
@@ -360,7 +308,7 @@ describe('BulkActionDialog', () => {
       // A refusal naming no field must not vanish — a rejected operation showing nothing at all is
       // worse than a vague message.
       vi.spyOn(api, 'post').mockRejectedValue(
-        new ApiError(403, 'Only a test lead can approve cases. Submit them for review instead.'),
+        new ApiError(403, 'You do not have permission to change the status of these cases.'),
       )
       renderDialog()
       await waitFor(() => expect(api.get).toHaveBeenCalled())

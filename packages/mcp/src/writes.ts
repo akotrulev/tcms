@@ -35,12 +35,11 @@
  *
  * ## Two arms the surface spec lists as buildable are not, and neither is a shortfall here
  *
- * **Evidence.** `tcms_record_result` was specified as `run:execute` + `result:submit` +
- * `evidence:attach`. `POST …/evidence` accepts **`multipart/form-data` only** — it takes a file —
+ * **Evidence.** `tcms_record_result` was specified with an attach arm beside recording.
+ * `POST …/evidence` accepts **`multipart/form-data` only** — it takes a file —
  * and MCP tool arguments are JSON. A model has no bytes to send. So the tool ships the two arms
- * it can and declares the two permissions it uses; declaring the third would hide the tool from a
- * caller who can record results and cannot attach evidence, which is the failure §2's rule exists
- * to prevent, arriving through a permission the tool never exercises.
+ * it can and declares only the permissions it uses, which is the whole of §2's rule about not
+ * hiding a tool behind a permission it never exercises.
  *
  * **Assigning a reviewer.** `POST …/reviews/{id}/assignees` needs a `userId` or a `teamId`, and
  * this surface has no way to obtain either: §3.3 excludes everything under `/users` and `/teams`
@@ -54,11 +53,10 @@
  *
  * ## ~~The two delete keys this surface still cannot reach~~ → one, since C10 — §211
  *
- * `V52` gave the credential five (§210), and ~~three~~ **four** of them are arms here:
- * `case:delete`, `suite:delete`, `plan:delete` and now `artifact:delete`. ~~The other two are~~
- * The other one is absent by decision.
+ * The deletes all cost `project:contribute` (plan 034), and four of them are arms here: a case,
+ * a suite, a plan and an artifact. ~~The other two are~~ Removing evidence is absent by decision.
  *
- * ~~**`artifact:delete`** has no tool because *artifacts* have none — no read, no write, nothing.
+ * ~~**Deleting an artifact** has no tool because *artifacts* have none — no read, no write, nothing.
  * Adding a delete alone would be a tool whose id can only come from somewhere else, which is the
  * reviewer-assignment shape above. It waits for a slice that gives the register a surface.~~
  * → **that slice is audit C10**, and the condition it named is what it satisfied rather than
@@ -73,7 +71,7 @@
  * go with the row. That is not the evidence argument repeated, because here the surface can also
  * *create* the row it removes, and archiving is offered beside it as the reversible act.
  *
- * **`evidence:delete`** is reachable — `tcms_open_run` serves an execution's `evidence[].id`, so
+ * **Deleting evidence** is reachable — `tcms_open_run` serves an execution's `evidence[].id`, so
  * unlike a `userId` the argument exists — and is excluded anyway. Two facts decide it together.
  * The delete is **hard**: the bytes leave the disk, which the contract argues for deliberately
  * (a screenshot removed for privacy reasons must actually go). And this surface **cannot attach
@@ -136,6 +134,18 @@ import type { Session } from './session.js';
 import type { ToolDefinition } from './tool.js';
 
 /* ----------------------------------------------------------------- helpers ---- */
+
+/**
+ * The sentence an `any`-gated tool appends for a credential that reaches only some of its arms —
+ * a listed tool that does not say which is one the model learns by being refused.
+ */
+function reachableArms(
+  held: ReadonlySet<string>,
+  arms: readonly { permission: string; can: string }[],
+): string {
+  const reachable = arms.filter((arm) => held.has(arm.permission)).map((arm) => arm.can);
+  return `This credential may ${reachable.join(', and ')}. The other actions will be refused.`;
+}
 
 /**
  * The version an edit sends.
@@ -335,23 +345,15 @@ const writeCase: ToolDefinition = {
     + 'is whether a display key would have to be allocated. `delete` removes one: it is SOFT, so '
     + 'past runs keep resolving what they covered and the key stays reserved for ever, and the '
     + 'host will ask a person before it happens.',
-  // Three keys merged, and §134 is what makes the first two safe: `case:create` without
-  // `case:edit` exists in exactly one role, `Automation Service`, which is non-assignable since
-  // V41 and never carries this surface. Had the two token roles been collapsed, this merge would
-  // list a create-only caller a tool whose edit arm 403s.
-  //
-  // `case:delete` joins them on the same test and it is `V52` that passes it (§210, §211): the
-  // key was Test Engineer's already but `OWN`-qualified until `V51`, and no seeded role now holds
-  // `case:edit` without it. Before `V52` this merge would have been wrong for a different key —
-  // `suite:delete` was Lead-only while `suite:manage` was a contributor's, so folding the two
-  // would have hidden `tcms_write_suite` from every Test Engineer. Widening the tier is what made
-  // the deletes mergeable at all, rather than three tools nobody but a lead would ever see.
-  gate: { mode: 'all', permissions: ['case:create', 'case:edit', 'case:delete'] },
+  // Two keys, and every role an assistant can act for holds both (roles spec §A3). The one role
+  // holding `case:create` without `project:contribute` is `Automation Service`, the CI
+  // credential's, which does not carry this surface — so the tool is hidden from it whole.
+  gate: { mode: 'all', permissions: ['case:create', 'project:contribute'] },
   arms: [
     { action: 'propose', kind: 'create', permission: 'case:create' },
-    { action: 'edit', kind: 'edit', permission: 'case:edit' },
-    { action: 'submit', kind: 'state', permission: 'case:edit' },
-    { action: 'delete', kind: 'delete', permission: 'case:delete', targets: ['case'] },
+    { action: 'edit', kind: 'edit', permission: 'project:contribute' },
+    { action: 'submit', kind: 'state', permission: 'project:contribute' },
+    { action: 'delete', kind: 'delete', permission: 'project:contribute', targets: ['case'] },
   ],
   inputSchema: {
     type: 'object',
@@ -465,9 +467,9 @@ const writeCase: ToolDefinition = {
         could set is an approval its author granted themselves).
 
         §3.3 excludes *wrapping bulk* as a tool because its gate is decided by its payload. This
-        is not that: the action is fixed at `SUBMIT_FOR_REVIEW`, whose gate is `case:edit`
-        unconditionally, so nothing about the permission depends on what the caller sent. The
-        approve moves stay unreachable, which is right — `Agent` holds no `*:approve`.
+        is not that: the action is fixed at `SUBMIT_FOR_REVIEW`, whose gate is
+        `project:contribute` unconditionally, so nothing about the permission depends on what the
+        caller sent. This arm moves a case into review and no further.
       */
       const result = await session.client.POST('/projects/{projectId}/cases/bulk', {
         params: { path: { projectId } },
@@ -569,15 +571,15 @@ const writeSuite: ToolDefinition = {
     + 'imposes pre/postconditions on the cases filed in it. EVERY list here is a COMPLETE SET — '
     + 'sending `cases` replaces the membership rather than adding to it, and the same holds for '
     + '`tagRules`, `preconditions` and `postconditions`. `status` moves it to DRAFT or IN_REVIEW; '
-    + 'APPROVED and DEPRECATED need suite:approve, which this credential does not hold. `delete` '
+    + 'This tool does not approve or deprecate: that stays on the suite\'s own page. `delete` '
     + 'removes the collection and is refused while any case is FILED in it — the refusal names '
     + 'how many. A person is asked first.',
-  gate: { mode: 'all', permissions: ['suite:manage', 'suite:delete'] },
+  gate: { mode: 'all', permissions: ['project:contribute'] },
   arms: [
-    { action: 'create', kind: 'create', permission: 'suite:manage' },
-    { action: 'edit', kind: 'edit', permission: 'suite:manage' },
-    { action: 'status', kind: 'state', permission: 'suite:manage' },
-    { action: 'delete', kind: 'delete', permission: 'suite:delete', targets: ['suite'] },
+    { action: 'create', kind: 'create', permission: 'project:contribute' },
+    { action: 'edit', kind: 'edit', permission: 'project:contribute' },
+    { action: 'status', kind: 'state', permission: 'project:contribute' },
+    { action: 'delete', kind: 'delete', permission: 'project:contribute', targets: ['suite'] },
   ],
   inputSchema: {
     type: 'object',
@@ -707,38 +709,31 @@ const writeDocPage: ToolDefinition = {
     + 'requirement. Publishing is a separate act from writing and costs a separate key; it is not '
     + 'an approval and does not stand in for a review. Call tcms_process ingest-spec first.',
   /*
-    Two keys merged, and it is `V52` (§210) that makes it legal — `doc:publish` was Lead-only as
-    "the human's signal that a document is ready" while `doc:edit` is held by everyone who writes,
-    so this merge would have hidden the whole tool from every contributor. Checked against §2's
-    set rather than the catalogue: no role among `Agent ∩ the five assignable` now holds one of
-    these without the other — Viewer holds neither and Test Engineer up hold both — so the arms
-    merge, exactly as `suite:delete` did in §211 and for the same reason.
-
-    The keys stay two. Publishing writes no content and editing moves no state, and a company that
-    wants them held by different people has the catalogue to arrange it.
+    One key for every arm (plan 034): writing, linking, adopting and publishing are all
+    `project:contribute`, ~~a write key and a separate publish key~~. Publishing stays its own
+    arm and its own audit row, because it moves state and writes no content.
   */
-  gate: { mode: 'all', permissions: ['doc:edit', 'doc:publish'] },
+  gate: { mode: 'all', permissions: ['project:contribute'] },
   arms: [
-    { action: 'create', kind: 'create', permission: 'doc:edit' },
-    { action: 'edit', kind: 'edit', permission: 'doc:edit' },
+    { action: 'create', kind: 'create', permission: 'project:contribute' },
+    { action: 'edit', kind: 'edit', permission: 'project:contribute' },
     // A link is a create by shape, and the contract offers no `Idempotency-Key` here and needs
     // none: linking the same source to the same block twice writes nothing and answers 200 with
     // the existing link, which is the property a key would have bought.
-    { action: 'link', kind: 'state', permission: 'doc:edit' },
-    { action: 'unlink', kind: 'delete', permission: 'doc:edit', targets: ['page', 'link'] },
+    { action: 'link', kind: 'state', permission: 'project:contribute' },
+    { action: 'unlink', kind: 'delete', permission: 'project:contribute', targets: ['page', 'link'] },
     /*
       Adopting lives on the DOC tool and not on `tcms_write_plan`, and the contract is what decides
-      it: `PUT …/plans/{planId}/document` requires *"`doc:edit`, the same key as editing the page,
-      because it is the same act seen from the other end"* — it writes the page's
-      `subjectType`/`subjectId` and nothing on the plan. Putting a `doc:edit` arm on a tool gated
-      `plan:*` is precisely the two-gate span §2 refuses.
+      it: `PUT …/plans/{planId}/document` is *"the same key as editing the page, because it is the
+      same act seen from the other end"* — it writes the page's `subjectType`/`subjectId` and
+      nothing on the plan.
 
       `state`, not `create`: it links two rows that both already exist, and the contract offers no
       `Idempotency-Key`. Relinking is deliberately `{plan: null}` then `{plan}` rather than a
       silent reassignment, so this arm cannot lose a plan's document by being called twice.
     */
-    { action: 'adopt', kind: 'state', permission: 'doc:edit' },
-    { action: 'publish', kind: 'state', permission: 'doc:publish' },
+    { action: 'adopt', kind: 'state', permission: 'project:contribute' },
+    { action: 'publish', kind: 'state', permission: 'project:contribute' },
   ],
   inputSchema: {
     type: 'object',
@@ -1052,16 +1047,16 @@ const writePlan: ToolDefinition = {
   title: 'Create a test plan, change one, or move it through review',
   description:
     'A plan is a named selection of suites and cases against a milestone. `suites` and `cases` '
-    + 'are COMPLETE SETS. `status` moves it to DRAFT or IN_REVIEW; APPROVED needs plan:approve, '
-    + 'which this credential does not hold. `delete` removes one and is refused while any live '
+    + 'are COMPLETE SETS. `status` moves it to DRAFT or IN_REVIEW; approving stays on the plan\'s '
+    + 'own page. `delete` removes one and is refused while any live '
     + 'run was created from it, naming how many — a plan a run names cannot be deleted and has no '
     + 'terminal state either, so leave it. A person is asked first.',
-  gate: { mode: 'all', permissions: ['plan:create', 'plan:edit', 'plan:delete'] },
+  gate: { mode: 'all', permissions: ['project:contribute'] },
   arms: [
-    { action: 'create', kind: 'create', permission: 'plan:create' },
-    { action: 'edit', kind: 'edit', permission: 'plan:edit' },
-    { action: 'status', kind: 'state', permission: 'plan:edit' },
-    { action: 'delete', kind: 'delete', permission: 'plan:delete', targets: ['plan'] },
+    { action: 'create', kind: 'create', permission: 'project:contribute' },
+    { action: 'edit', kind: 'edit', permission: 'project:contribute' },
+    { action: 'status', kind: 'state', permission: 'project:contribute' },
+    { action: 'delete', kind: 'delete', permission: 'project:contribute', targets: ['plan'] },
   ],
   inputSchema: {
     type: 'object',
@@ -1179,22 +1174,15 @@ const writeRun: ToolDefinition = {
     + 'when the first result lands and never ends by itself, so finishing the last case is not '
     + 'finishing the run.',
   /*
-    Two keys merged, and it is `V52` that makes it legal — §211 named this gap and called it "one
-    `state` arm", which it is only because the tier moved. Before `V52` `run:close` was Lead-only
-    while `run:create` is a contributor's *and a CI credential's*, so the merge would have hidden
-    the create tool from everybody below a lead.
-
-    The intersection to check is §2's, not the catalogue's: `Agent ∩ each of the five ASSIGNABLE
-    roles`. `Automation Service` holds `run:create` without `run:close` and is the one role this
-    merge would break — and it is not in that set, because `V41` made it non-assignable and an MCP
-    token carries `Agent`. §134 is load-bearing here for the fourth separate time on this surface;
-    collapse the two token roles and this merge takes `tcms_write_run` away from CI.
+    Two keys (plan 034): opening a run costs `result:submit`, ending or reopening one
+    `project:contribute`. Every role an assistant can act for holds both. `Automation Service`
+    holds the first alone and does not carry this surface, so the `all` gate costs nobody an arm.
   */
-  gate: { mode: 'all', permissions: ['run:create', 'run:close'] },
+  gate: { mode: 'all', permissions: ['result:submit', 'project:contribute'] },
   arms: [
-    { action: 'create', kind: 'create', permission: 'run:create' },
-    { action: 'clone', kind: 'create', permission: 'run:create' },
-    { action: 'status', kind: 'state', permission: 'run:close' },
+    { action: 'create', kind: 'create', permission: 'result:submit' },
+    { action: 'clone', kind: 'create', permission: 'result:submit' },
+    { action: 'status', kind: 'state', permission: 'project:contribute' },
   ],
   inputSchema: {
     type: 'object',
@@ -1300,21 +1288,14 @@ const recordResult: ToolDefinition = {
     'Name the run and the case — an execution has no display key and never will. The status is a '
     + "per-project name from tcms_orient's executionStatuses, not a UUID. **Attaching evidence is "
     + 'not available here**: evidence is a file upload and there is no way to send bytes through '
-    + 'a tool call. Recording over a result that is already there is an AMEND and costs '
-    + 'result:amend, which this credential holds — the run must still be open either way.',
-  // Two keys, not the three §3 lists — the `evidence:attach` arm cannot exist on this transport.
-  // See the module header: declaring a permission the tool never exercises would hide it from a
-  // caller who can record results and cannot attach evidence.
-  //
-  // **`result:amend` is deliberately not a third key here, and the arm still declares
-  // `result:submit`.** The server decides which of the two this call costs by whether a result is
-  // already recorded, and a `ToolArm` cannot say "one permission or the other depending on state".
-  // Declaring the stricter one would hide the tool from a caller who can record and not amend —
-  // the failure §2's rule exists to prevent — so the tool is listed on what a first record needs
-  // and an amend refusal is left to the server. The cost is that such a refusal names
-  // `result:submit`; the description above is what carries the true answer.
-  gate: { mode: 'all', permissions: ['run:execute', 'result:submit'] },
-  arms: [{ action: 'record', kind: 'edit', permission: 'result:submit' }],
+    + 'a tool call. Recording over a result that is already there is an AMEND — the run must '
+    + 'still be open either way.',
+  // Two keys: every call on an execution costs `project:contribute`, and a first record costs
+  // `result:submit` beside it. The arm names the contribute key, because it is the one a caller
+  // refused here lacks: the only role without it, `Automation Service`, holds `result:submit`.
+  // Attaching evidence is not on this transport — see the module header.
+  gate: { mode: 'all', permissions: ['project:contribute', 'result:submit'] },
+  arms: [{ action: 'record', kind: 'edit', permission: 'project:contribute' }],
   inputSchema: {
     type: 'object',
     additionalProperties: false,
@@ -1397,27 +1378,13 @@ const recordResult: ToolDefinition = {
 
 /** Display-key entity to the wire's `ReviewSubjectType`, for the three that have reviews. */
 const SUBJECTS = {
-  'TC': { entity: 'CASE', wire: 'CASE', permission: 'case:review' },
-  'TS': { entity: 'SUITE', wire: 'SUITE', permission: 'suite:review' },
-  'TP': { entity: 'PLAN', wire: 'PLAN', permission: 'plan:review' },
+  'TC': { entity: 'CASE', wire: 'CASE' },
+  'TS': { entity: 'SUITE', wire: 'SUITE' },
+  'TP': { entity: 'PLAN', wire: 'PLAN' },
 } as const satisfies Record<string, {
   entity: 'CASE' | 'SUITE' | 'PLAN';
   wire: components['schemas']['ReviewSubjectType'];
-  permission: string;
 }>;
-
-/**
- * Which review permission a display key costs — `TS-7` is `suite:review`, not `case:review`.
- *
- * Declared apart from {@link openReview} because the refusal needs the answer *without* a round
- * trip: the dispatcher composes "ask an administrator for X" in a catch block, and the subject's
- * kind is legible from two characters. See {@link ToolArm.permissionFor}.
- */
-function reviewPermissionFor(input: Record<string, unknown>): string | undefined {
-  const key = input['subject'];
-  if (typeof key !== 'string') return undefined;
-  return SUBJECTS[key.slice(0, 2).toUpperCase() as keyof typeof SUBJECTS]?.permission;
-}
 
 /**
  * The open review of a subject named by its display key.
@@ -1461,12 +1428,11 @@ const reviewComment: ToolDefinition = {
   name: 'tcms_review_comment',
   title: 'Comment on the open review of a case, suite or plan',
   description:
-    'Writes a remark on the review thread of whatever the display key names. One permission '
-    + 'covers all three subjects. **Resolving a thread is not commenting** — that is a statement '
-    + "about the review's progress and costs the subject's review permission, so it lives in "
-    + 'tcms_review_verdict.',
-  gate: { mode: 'all', permissions: ['case:comment'] },
-  arms: [{ action: 'comment', kind: 'state', permission: 'case:comment' }],
+    'Writes a remark on the review thread of whatever the display key names — a case, a suite '
+    + 'or a plan. **Resolving a thread is not commenting** — that is a statement about the '
+    + "review's progress, so it lives in tcms_review_verdict.",
+  gate: { mode: 'all', permissions: ['project:contribute'] },
+  arms: [{ action: 'comment', kind: 'state', permission: 'project:contribute' }],
   inputSchema: {
     type: 'object',
     additionalProperties: false,
@@ -1495,26 +1461,18 @@ const reviewVerdict: ToolDefinition = {
   title: 'Record a peer verdict, or resolve a thread',
   description:
     'A verdict is LGTM or changes-requested on an open review; resolving marks a comment thread '
-    + 'dealt with. Both cost the review permission for the subject, which is why they are here '
-    + 'and commenting is not. This does NOT approve anything — approval is a separate permission '
-    + 'this credential does not hold, and author-cannot-approve-own-work is on by default.',
+    + 'dealt with. Both say something about the review\'s progress, which is why they are here '
+    + 'and commenting is not. This tool does NOT approve anything: approving is a separate act '
+    + 'on the subject\'s own page, and author-cannot-approve-own-work is on by default.',
   /*
-    The one tool listed on an `any` gate, and §2 explains why it is not merged with commenting:
-    the effective set is an intersection, so a **Viewer**-owned agent token comes out holding
-    `case:comment` and no `*:review` at all. A merged tool would be hidden from a caller who can
-    legitimately comment.
+    Kept apart from commenting because a verdict moves a review and a comment does not. ~~It was
+    also the one tool gated per subject.~~ → one key for all three subjects since plan 034.
   */
-  gate: { mode: 'any', permissions: ['case:review', 'suite:review', 'plan:review'] },
+  gate: { mode: 'all', permissions: ['project:contribute'] },
   arms: [
-    { action: 'verdict', kind: 'state', permission: 'case:review', permissionFor: reviewPermissionFor },
-    { action: 'resolve', kind: 'state', permission: 'case:review', permissionFor: reviewPermissionFor },
+    { action: 'verdict', kind: 'state', permission: 'project:contribute' },
+    { action: 'resolve', kind: 'state', permission: 'project:contribute' },
   ],
-  narrow: (held) => {
-    const subjects = Object.values(SUBJECTS)
-      .filter((subject) => held.has(subject.permission))
-      .map((subject) => subject.entity.toLowerCase());
-    return `This credential may do this for: ${subjects.join(', ')}. Other subjects will be refused.`;
-  },
   inputSchema: {
     type: 'object',
     additionalProperties: false,
@@ -1575,23 +1533,6 @@ const reviewVerdict: ToolDefinition = {
 /* -------------------------------------------------------------------- issues ---- */
 
 /**
- * What this credential may do to an issue, in the words the model should read.
- *
- * The one `any`-gated write tool besides `tcms_review_verdict`, and the same argument: **Viewer
- * holds `issue:comment` and neither of the other two** (roles spec §A3), so an `all` gate would
- * hide a reader's only way of contributing. A listed tool whose arms are not all reachable has to
- * say which are, or the model spends its refusals finding out.
- */
-const ISSUE_ARMS: readonly { permission: string; can: string }[] = [
-  { permission: 'issue:create', can: 'create' },
-  {
-    permission: 'issue:edit',
-    can: 'update, move, move cards, label, link test cases, set a release and attach a pull request',
-  },
-  { permission: 'issue:comment', can: 'comment' },
-];
-
-/**
  * A `typeName` or `statusName` resolved against the project's own workflow.
  *
  * **Both are UUIDs on the wire and neither is guessable**, which is `RESULT_SHAPE.status`'s problem
@@ -1636,57 +1577,44 @@ const writeIssue: ToolDefinition = {
     + 'version by NAME — both cost the same key as an edit. `attach-pr` reports the pull request '
     + 'you opened for a task: this product never opens one, so the URL is the only way the work '
     + 'you did off-site reaches the issue\'s history.',
-  gate: { mode: 'any', permissions: ['issue:create', 'issue:edit', 'issue:comment'] },
+  gate: { mode: 'all', permissions: ['issue:write'] },
   arms: [
-    { action: 'create', kind: 'create', permission: 'issue:create' },
+    { action: 'create', kind: 'create', permission: 'issue:write' },
     // `edit`, and it sends no `If-Match`: the endpoint declares none and `Issue` carries no
     // `lockVersion` on the wire, so there is nothing to precondition on. Recorded in
     // `writeConformance.test.ts`'s CREATE_WITHOUT_A_KEY with what it costs.
-    { action: 'update', kind: 'edit', permission: 'issue:edit' },
-    { action: 'move', kind: 'state', permission: 'issue:edit' },
+    { action: 'update', kind: 'edit', permission: 'issue:write' },
+    { action: 'move', kind: 'state', permission: 'issue:write' },
     /*
       012 T5, and neither is a duplicate of `move`. `move` names a STATUS and reaches
       `POST …/transitions`; `move-card` names a COLUMN and lets the server resolve which of the
       statuses that column claims the card takes — on a coarse column claiming three, only
       `move-card` can be spelled at all, because the caller does not know which status it means.
-      `label` replaces the whole set, matching the endpoint.
-
-      Arms rather than a third tool because both cost `issue:edit`, which this tool already gates
-      on: a `tcms_write_board` merging them with `board:rank` would be listed to a Test Engineer
-      who holds neither board key.
+      `label` replaces the whole set, matching the endpoint. Both edit the issue, so they are arms
+      here rather than of the backlog tool.
     */
-    { action: 'move-card', kind: 'state', permission: 'issue:edit' },
-    { action: 'label', kind: 'state', permission: 'issue:edit' },
+    { action: 'move-card', kind: 'state', permission: 'issue:write' },
+    { action: 'label', kind: 'state', permission: 'issue:write' },
     /*
-      013 T4, and the reason it is an arm here rather than an arm of `tcms_write_release` is §2's
-      rule read against the reachable intersections: `putIssueTestCases` costs `issue:edit`, and
-      `Agent ∩ Test Engineer` is a credential holding that and **neither release key**. Merging it
-      into the release tool would list that caller a tool two thirds of which 403s.
-
-      `release` is the same argument reached from the other side: targeting a story at a version is
-      a `PATCH /issues/{key}` and costs `issue:edit` too, so it sits beside `cases` rather than
-      giving the release tool an arm nobody who holds `release:manage` needs.
+      013 T4. `cases` and `release` edit the story — its proof and the version it targets — so
+      they cost the issue's key and are arms here rather than of `tcms_write_release`, whose key
+      an assistant and a CI credential do not hold alike.
     */
-    { action: 'cases', kind: 'state', permission: 'issue:edit' },
-    { action: 'release', kind: 'edit', permission: 'issue:edit' },
+    { action: 'cases', kind: 'state', permission: 'issue:write' },
+    { action: 'release', kind: 'edit', permission: 'issue:write' },
     /*
-      015 T4. `PATCH /issues/{key}` a third time, and an arm rather than a tool for §2's reason
-      read once more: it costs `issue:edit`, which this tool already gates on, so a separate
-      `tcms_report_pr` would be a tool with one field listed to exactly the callers who already
-      have this one.
+      015 T4. `PATCH /issues/{key}` a third time, and an arm rather than a tool for §2's reason:
+      it costs the key this tool already gates on, so a separate `tcms_report_pr` would be a tool
+      with one field listed to exactly the callers who already have this one.
 
       Not a catalogue action — `core/shapes.ts`'s ISSUE_SHAPE header carries why, and it is the
       same reason `release` is not one.
     */
-    { action: 'attach-pr', kind: 'edit', permission: 'issue:edit' },
+    { action: 'attach-pr', kind: 'edit', permission: 'issue:write' },
     // A `state`, not a `create`: `POST …/comments` declares no `Idempotency-Key`, and a create
     // kind would send a header the endpoint never reads. `review comment` is declared the same way.
-    { action: 'comment', kind: 'state', permission: 'issue:comment' },
+    { action: 'comment', kind: 'state', permission: 'issue:write' },
   ],
-  narrow: (held) => {
-    const reachable = ISSUE_ARMS.filter((arm) => held.has(arm.permission)).map((arm) => arm.can);
-    return `This credential may ${reachable.join(', ')}. The other actions will be refused.`;
-  },
   inputSchema: {
     type: 'object',
     additionalProperties: false,
@@ -1927,12 +1855,12 @@ const writeArtifact: ToolDefinition = {
     + 'replaced, not repointed, by registering a new one with `supersedes`. `status` archives or '
     + 'restores. `delete` removes the row and its file; a person is asked first. A row with '
     + '`writeOnce` refuses edit and delete: correct it by superseding it.',
-  gate: { mode: 'all', permissions: ['artifact:edit', 'artifact:delete'] },
+  gate: { mode: 'all', permissions: ['project:contribute'] },
   arms: [
-    { action: 'register', kind: 'create', permission: 'artifact:edit' },
-    { action: 'edit', kind: 'edit', permission: 'artifact:edit' },
-    { action: 'status', kind: 'state', permission: 'artifact:edit' },
-    { action: 'delete', kind: 'delete', permission: 'artifact:delete', targets: ['artifact'] },
+    { action: 'register', kind: 'create', permission: 'project:contribute' },
+    { action: 'edit', kind: 'edit', permission: 'project:contribute' },
+    { action: 'status', kind: 'state', permission: 'project:contribute' },
+    { action: 'delete', kind: 'delete', permission: 'project:contribute', targets: ['artifact'] },
   ],
   inputSchema: {
     type: 'object',
@@ -2115,7 +2043,7 @@ const report: ToolDefinition = {
     + 'worker, so a bad one surfaces as a FAILED job carrying the sentence rather than as an error '
     + 'on the request. The finished artifact is a file with a download URL — this returns the URL; '
     + 'fetching it needs the same credential and is not something a tool call can hand you.',
-  gate: { mode: 'all', permissions: ['report:view', 'report:export'] },
+  gate: { mode: 'all', permissions: ['project:contribute'] },
   arms: [
     /*
       A generation allocates a job row, so it is a create and carries a key: an agent that retries
@@ -2133,7 +2061,7 @@ const report: ToolDefinition = {
       company a second time, computed, rendered and wrote two more artifacts, with no job list on
       screen for anybody to notice.
     */
-    { action: 'generate', kind: 'create', permission: 'report:export' },
+    { action: 'generate', kind: 'create', permission: 'project:contribute' },
   ],
   inputSchema: {
     type: 'object',
@@ -2197,7 +2125,7 @@ const report: ToolDefinition = {
       reason the old comment gave about the formats half — *"adding one to answer a two-element
       list is a tool for a sentence"*. What changed is that the sentence was not answerable at all:
       `type` is an open string whose catalogue lived only inside a refusal, and `definitionId` took
-      an id nothing on this surface could produce. A `report:export`-gated capability an agent can
+      an id nothing on this surface could produce. A gated capability an agent can
       neither address correctly nor read the result of is a dead end, however honestly described.
     */
     if (action === 'capabilities') {
@@ -2234,14 +2162,14 @@ const report: ToolDefinition = {
 /**
  * The backlog order and the project's labels — surface spec §3.5.
  *
- * **`board:rank` and `board:configure`, `all` rather than `any`, and the merge is legal only
- * because §A3 grants both to the same three roles.** The day one of them widens, this is
- * re-checked rather than assumed: a merged tool whose keys diverge is listed to a caller who 403s
- * on half of it, which is §2's failure arriving through a merge nobody revisited.
+ * **`any`, because the two halves have different audiences** (plan 034): ranking is
+ * `project:contribute`, which a Member holds, and label upkeep is `project:settings`, which is
+ * the Manager's. ~~One `all` gate over two keys the same roles held.~~ An `all` gate would hide
+ * ranking from every Member, so the tool is listed on either key and `narrow` says which arms
+ * this credential reaches.
  *
- * The two arms that look like they belong here are not here, and that is the same rule: moving a
- * card and labelling an issue cost `issue:edit`, held by Test Engineer and up, so they are arms of
- * `tcms_write_issue` — where a caller holding `issue:edit` and neither board key can reach them.
+ * The two arms that look like they belong here are not here: moving a card and labelling an issue
+ * edit the issue, so they are arms of `tcms_write_issue`.
  */
 /**
  * Exactly one neighbour, as the body the contract takes — refused here rather than sent.
@@ -2273,17 +2201,21 @@ const writeBacklog: ToolDefinition = {
     + 'so read it again before ranking anything else against it. The label arms take a `color` '
     + 'that is a design-token NAME (`label-1` … `label-10`), never a hex value: a stored colour is '
     + 'invisible in the other colour scheme. Deleting a label takes it off every issue holding it.',
-  gate: { mode: 'all', permissions: ['board:rank', 'board:configure'] },
+  gate: { mode: 'any', permissions: ['project:contribute', 'project:settings'] },
+  narrow: (held) => reachableArms(held, [
+    { permission: 'project:contribute', can: 'rank' },
+    { permission: 'project:settings', can: 'create, update and delete labels' },
+  ]),
   arms: [
     // `state`, not `edit`: PUT names an absolute placement — the same neighbours twice land the
     // issue in the same place — so there is no version to precondition on and the endpoint
     // declares no `If-Match`.
-    { action: 'rank', kind: 'state', permission: 'board:rank' },
+    { action: 'rank', kind: 'state', permission: 'project:contribute' },
     // `state`, not `create`: `POST …/labels` declares no `Idempotency-Key`, and a duplicate name
     // is a 409 rather than a second row, which is the property a key would have bought.
-    { action: 'label-create', kind: 'state', permission: 'board:configure' },
-    { action: 'label-update', kind: 'edit', permission: 'board:configure' },
-    { action: 'label-delete', kind: 'delete', permission: 'board:configure', targets: ['label'] },
+    { action: 'label-create', kind: 'state', permission: 'project:settings' },
+    { action: 'label-update', kind: 'edit', permission: 'project:settings' },
+    { action: 'label-delete', kind: 'delete', permission: 'project:settings', targets: ['label'] },
   ],
   inputSchema: {
     type: 'object',
@@ -2370,15 +2302,14 @@ const writeBacklog: ToolDefinition = {
 /**
  * Planning a version, retargeting it, and marking it released — surface spec §3.6.
  *
- * **`release:manage` and `release:publish`, `all` rather than `any`, and the merge is legal only
- * because §A3 grants both to the same three roles.** §2's rule is that a tool must not be listed to
- * a caller who 403s on part of it, and two keys with one audience cannot produce that caller. The
- * day one of them widens this is re-checked rather than assumed — which is the failure that arrives
- * through a merge nobody revisited.
+ * **`any`, because publishing is the Manager's alone** (plan 034): planning a release is
+ * `project:contribute` and marking it released is `release:cut`, which a Member does not hold.
+ * ~~One `all` gate over two keys the same roles held.~~ An `all` gate would hide planning from
+ * every Member, so the tool is listed on either key and `narrow` says which arms this credential
+ * reaches.
  *
- * The arm that looks like it belongs here is not here: linking test cases to a story costs
- * `issue:edit`, held by Test Engineer and up, and `Agent ∩ Test Engineer` is a reachable credential
- * holding it and neither release key. So it is a `cases` arm of `tcms_write_issue`.
+ * The arm that looks like it belongs here is not here: linking test cases to a story edits the
+ * story, so it is a `cases` arm of `tcms_write_issue`.
  */
 const writeRelease: ToolDefinition = {
   name: 'tcms_write_release',
@@ -2393,16 +2324,20 @@ const writeRelease: ToolDefinition = {
     + 'record that they did; read tcms_read_release first and say what it says rather than '
     + 'refusing. `delete` removes the plan and NOT the work — the issues pointing at it keep '
     + 'existing and become unscheduled. Nothing here links a story to a release or to a test case: '
-    + 'both are tcms_write_issue, because both cost issue:edit.',
-  gate: { mode: 'all', permissions: ['release:manage', 'release:publish'] },
+    + 'both are tcms_write_issue, because both edit the issue.',
+  gate: { mode: 'any', permissions: ['project:contribute', 'release:cut'] },
+  narrow: (held) => reachableArms(held, [
+    { permission: 'project:contribute', can: 'create, update and delete releases' },
+    { permission: 'release:cut', can: 'publish one' },
+  ]),
   arms: [
-    { action: 'create', kind: 'create', permission: 'release:manage' },
+    { action: 'create', kind: 'create', permission: 'project:contribute' },
     /*
       An `edit` that sends no `If-Match`: `PATCH /releases/{releaseId}` declares no such parameter
       and `Release` carries no `lockVersion` on the wire, so there is nothing to precondition on.
       Recorded in `writeConformance.test.ts`'s CREATE_WITHOUT_A_KEY with what it costs.
     */
-    { action: 'update', kind: 'edit', permission: 'release:manage' },
+    { action: 'update', kind: 'edit', permission: 'project:contribute' },
     /*
       A `delete`, and the kind is what makes the host prompt: `annotationsFor` reads it for
       `destructiveHint` and `server.ts`'s consent gate refuses outright when there is no channel to
@@ -2410,13 +2345,9 @@ const writeRelease: ToolDefinition = {
       implied set is empty either way — and silently taken the prompt off the one arm here that
       removes a row.
     */
-    { action: 'delete', kind: 'delete', permission: 'release:manage', targets: ['release'] },
-    /*
-      Its own permission and deliberately in the same tool: `release:manage` and `release:publish`
-      are granted to the SAME three roles (§A3), so the merge cannot list an action to a caller who
-      403s on it — which is the whole of §2's rule. Two keys, one audience.
-    */
-    { action: 'publish', kind: 'state', permission: 'release:publish' },
+    { action: 'delete', kind: 'delete', permission: 'project:contribute', targets: ['release'] },
+    // Its own permission, and in the same tool because it is the same release: see the header.
+    { action: 'publish', kind: 'state', permission: 'release:cut' },
   ],
   inputSchema: {
     type: 'object',
@@ -2500,7 +2431,7 @@ const writeRelease: ToolDefinition = {
  * Both arms cost `time:log` (016 D-e): submitting your own period is the same act as logging, one
  * step later, and a fifth permission key for it would be one nobody would grant separately.
  * Deciding on somebody else's period costs `time:approve` and is `tcms_approve_timesheet`, split
- * off for §2's rule — a tool spanning both gates would be listed to every Test Engineer and 403 on
+ * off for §2's rule — a tool spanning both gates would be listed to every Member and 403 on
  * half of itself.
  */
 const writeTimesheet: ToolDefinition = {
@@ -2590,10 +2521,9 @@ const writeTimesheet: ToolDefinition = {
 /**
  * The approver's half, and the whole reason it is a second tool.
  *
- * `time:approve` is Project Manager and Company Admin (§A3); **Test Lead does not hold it**, and
- * 016 D-f records that as a consequence of D3 that was decided rather than an oversight this plan
- * repairs. Merging these arms into `tcms_write_timesheet` would list the decision to every Test
- * Engineer who can log an hour, which is §2's failure exactly.
+ * `time:approve` is a Manager's key (§A3), outside what a Member holds. Merging these arms
+ * into `tcms_write_timesheet` would list the decision to every Member who can log an hour, which is
+ * §2's failure exactly.
  *
  * A period is decided WHOLE. It spans projects and the grant is project-scoped, so approving one
  * approves entries against projects the approver does not hold (016 D-i) — the description says so,
@@ -2664,7 +2594,7 @@ const DECISIONS: Record<string, components['schemas']['TimesheetDecisionInput'][
 /* ----------------------------------------------------------------- staffing ---- */
 
 /**
- * Allocating, and it is one tool because it is one key — `staffing:allocate`, PROJECT scope.
+ * Allocating, and it is one tool because it is one key — `time:approve`, PROJECT scope.
  *
  * The company-scope half of staffing (profiles, skills, absences) is not here: those cost
  * `staffing:profile` and `staffing:absence`, which are COMPANY-scope keys — and this tool's gate is a
@@ -2693,14 +2623,14 @@ const writeAllocation: ToolDefinition = {
     + 'month and 100% for the second is legitimate and is not a conflict. Removing an allocation '
     + 'leaves the person\'s profile, skills and every other project\'s claim on them untouched. '
     + '**Nothing here returns or accepts a rate, a cost or an invoice value.**',
-  gate: { mode: 'all', permissions: ['staffing:allocate'] },
+  gate: { mode: 'all', permissions: ['time:approve'] },
   arms: [
-    { action: 'allocate', kind: 'create', permission: 'staffing:allocate' },
-    { action: 'change', kind: 'edit', permission: 'staffing:allocate' },
+    { action: 'allocate', kind: 'create', permission: 'time:approve' },
+    { action: 'change', kind: 'edit', permission: 'time:approve' },
     // `targets` names the row the consent prompt has to show: an allocation has no display key, so
     // the id is what a person is being asked about, and a prompt naming only the operation is one
     // nobody can answer.
-    { action: 'remove', kind: 'delete', permission: 'staffing:allocate', targets: ['allocation'] },
+    { action: 'remove', kind: 'delete', permission: 'time:approve', targets: ['allocation'] },
   ],
   inputSchema: {
     type: 'object',

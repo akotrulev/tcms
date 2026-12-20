@@ -236,7 +236,7 @@ export function useAgentTaskContext(key: string, enabled: boolean): UseQueryResu
  * The project's statuses, types and legal moves.
  *
  * Read by every screen that renders a status or a type — including the read-only ones — which is
- * why the endpoint costs `issue:read` rather than `issue:workflow`, and why this is keyed on the
+ * why the endpoint costs `project:read` rather than `project:settings`, and why this is keyed on the
  * project rather than under an issue: it outlives every issue that names it, and an issue-scoped
  * key would be refetched by every issue write.
  */

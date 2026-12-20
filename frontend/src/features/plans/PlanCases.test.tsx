@@ -77,7 +77,7 @@ const CASES = [
 
 function mockReads(
   plan: TestPlan,
-  permissions: PermissionKey[] = ['project:read', 'plan:edit', 'case:create'],
+  permissions: PermissionKey[] = ['project:read', 'project:contribute', 'case:create'],
 ) {
   vi.spyOn(api, 'get').mockImplementation((async (path: string) => {
     if (path.startsWith('/me/permissions')) return heldPermissions(permissions)
@@ -406,7 +406,7 @@ describe('the Test cases tab', () => {
     const paths: string[] = []
     const plan = planBody({ suiteIds: ['suite-1'], tags: ['smoke'] } as Partial<TestPlan>)
     vi.spyOn(api, 'get').mockImplementation((async (path: string) => {
-      if (path.startsWith('/me/permissions')) return heldPermissions(['project:read', 'plan:edit'])
+      if (path.startsWith('/me/permissions')) return heldPermissions(['project:read', 'project:contribute'])
       if (path.includes(`/plans/${PLAN}/statistics`)) return planStatistics({ planId: PLAN })
       if (path.includes(`/plans/${PLAN}`)) return plan
       if (path.includes('/suites')) return SUITES
@@ -494,7 +494,7 @@ describe('the Test cases tab', () => {
   })
 
   it('disables the new-case rows, with the reason, for a caller without case:create', async () => {
-    mockReads(planBody(), ['project:read', 'plan:edit'])
+    mockReads(planBody(), ['project:read', 'project:contribute'])
     renderPage()
 
     await waitFor(() => expect(screen.getByTestId('PlanCases.NewCase.unsectioned.0')).toBeDisabled())

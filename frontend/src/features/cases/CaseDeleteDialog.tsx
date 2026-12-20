@@ -24,12 +24,12 @@ import { describeError } from '../../lib/describeError';
  *
  * ## The failure stays on the dialog
  *
- * ~~`case:delete` is `OWN`-qualified for a Test Engineer (roles spec §A5), so a caller who holds the
+ * ~~`case:delete` is `OWN`-qualified for a contributor (roles spec §A5), so a caller who holds the
  * permission can still be refused — for this case, because someone else wrote it. That 403 carries
  * the only sentence that explains it ("You can only delete test cases you created").~~
  *
  * **→ superseded 2026-08-14 (`V51`, §207): authorship no longer refuses anything.** CRUD on plans,
- * cases and steps belongs to every non-Viewer contributor whoever created the row, so the
+ * cases and steps belongs to every Member whoever created the row, so the
  * authorship 403 is unreachable from the shipped role catalogue and that sentence is one the server
  * keeps for a future `OWN` grant rather than one this dialog will show.
  *

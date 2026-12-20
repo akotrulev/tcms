@@ -376,7 +376,7 @@ export function useRevokeRole(): UseMutationResult<void, Error, string> {
  * caller without `token:issue` rather than narrowing it, deliberately: an empty array would tell
  * somebody who may simply not ask that this company has no credentials. That is the right server
  * behaviour and the wrong thing to fire blindly from a screen — an ungated read would 403 for
- * every Test Lead who opened the page and raise a global "Something didn't load" over a screen
+ * every Member who opened the page and raise a global "Something didn't load" over a screen
  * that is not broken. The caller passes the gate's verdict, so the request happens only when it
  * can succeed, and the page renders the refusal itself as a sentence instead.
  *

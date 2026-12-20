@@ -247,7 +247,7 @@ export const keys = {
    * Two keys rather than one with a `find` over the list, unlike most detail reads in this factory
    * — and here the reason is not a difference of shape. `GET …/notification-channels/{id}` and the
    * list serve the **same** schema, because this resource has no `*Summary`. What differs is
-   * reachability: the list is refused outright for a caller without `integration:manage`, so a
+   * reachability: the list is refused outright for a caller without `project:settings`, so a
    * detail read served out of a cache entry that never populated would be indistinguishable from a
    * channel that does not exist.
    */
@@ -269,7 +269,7 @@ export const keys = {
    *
    * Two keys, `notificationChannels`' pair and for its reason rather than a shape difference:
    * `GET …/bindings/{id}` serves exactly what the list serves, but the list is **refused** for a
-   * caller without `integration:manage`, so a detail read served out of an entry that never
+   * caller without `project:settings`, so a detail read served out of an entry that never
    * populated would be indistinguishable from a binding that does not exist.
    */
   /**
@@ -634,7 +634,7 @@ export const keys = {
    * the key is what the route carries.
    *
    * Under `['issues', key]`'s prefix, so a story edit refreshes it: linking a case *is* an
-   * `issue:edit`, and the story's own detail read is what the panel sits on.
+   * `issue:write`, and the story's own detail read is what the panel sits on.
    */
   issueTestCases: (key: string) => ['issues', key, 'test-cases'] as const,
   /**

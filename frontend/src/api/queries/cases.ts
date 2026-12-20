@@ -1005,7 +1005,7 @@ export function useAttachCaseFile(projectId: string, caseId: string) {
 /**
  * Removes a file from a case. **A hard delete — the bytes go with the row.**
  *
- * Costs `case:edit`, the same key the upload does, and deliberately **without** `evidence:delete`'s
+ * Costs `project:contribute`, the same key the upload does, and deliberately **without** an
  * `OWN` arm: whoever may edit the case may remove any of its files, including one somebody else
  * attached. See `components/AttachmentList.tsx` and the endpoint's own description — an authorship
  * arm here would make removing the screenshot stricter than removing the step that references it.

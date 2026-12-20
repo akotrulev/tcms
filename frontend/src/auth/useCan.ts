@@ -26,7 +26,7 @@ import type { UseQueryResult } from '@tanstack/react-query';
  *
  * **Failure falls open, deliberately, and it is the only rule here that looks wrong.** A wrong
  * *enable* costs one 403 rendered in the dialog the user is already looking at — the app's
- * behaviour for its entire life so far, and survivable. A wrong *disable* tells a Test Lead they
+ * behaviour for its entire life so far, and survivable. A wrong *disable* tells a Member they
  * may not do their job, offers no retry, and shows no error anywhere, because the failure is in
  * a query that renders nothing. The server is still the gate either way, so the cheap failure is
  * the enabled one.
@@ -59,7 +59,7 @@ export interface Gate {
    * The tooltip for an action denied on **every** key. `undefined` when at least one is held.
    *
    * Names all of them, joined with *or*: the caller needs one, and being told about only the first
-   * would send somebody to ask for `case:create` when `case:edit` was already on its way to them.
+   * would send somebody to ask for `case:create` when `project:contribute` was already on its way to them.
    */
   reasonAny: (permissions: PermissionKey[]) => string | undefined;
   /**
@@ -139,11 +139,11 @@ export function useCan(projectId: string | undefined): Gate {
  * identical — that part is shared, so a change to the policy cannot land in one and not the other.
  *
  * ~~The sentence differs, and it has to: "you don't have permission to create projects in this
- * project" would send a Test Lead to ask their project admin for something only a Company Admin
+ * project" would send a Manager to ask their project admin for something only a Company Admin
  * can grant.~~ → **superseded (021 §8.2, T7): the sentence is the same and the concern is better
  * served.** Every refusal is now `disabledReason`'s one shape, which names **who holds the key**
  * rather than where it would apply — so `project:create` reads *"Needs Create projects, held by
- * Company Admin."* and sends that Test Lead to the right person by naming them, which the
+ * Company Admin."* and sends that Manager to the right person by naming them, which the
  * where-clause only ever implied.
  */
 export function useCanInCompany(enabled = true): Gate {

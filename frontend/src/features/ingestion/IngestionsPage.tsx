@@ -38,12 +38,12 @@ import { UnbindMappingDialog } from './UnbindMappingDialog';
  * ## Two regions, two gates, and they must not be collapsed into one
  *
  * The **history** needs only project membership: anybody who may read this project's runs may read
- * how their verdicts got there. The **mappings** are `case:read` to list and `case:edit` to change,
+ * how their verdicts got there. The **mappings** are `project:read` to list and `project:contribute` to change,
  * because confirming that a test name means a case decides where that test's results land.
  *
  * They are on one screen because they are one job — *"my tests are not landing anywhere"* — and
- * they are two `DataRegion`s because they can fail independently: a Test Engineer with no
- * `case:read` (there is no such role today, but the gate is the server's to change) gets the
+ * they are two `DataRegion`s because they can fail independently: a caller with no
+ * `project:read` (there is no such role today, but the gate is the server's to change) gets the
  * history and a refusal in the second panel, not a broken screen.
  *
  * ## The empty state is the one that matters
@@ -224,8 +224,8 @@ export function IngestionsPage() {
                     </TableCell>
                     <TableCell align="right">
                       {/* Disable-don't-hide (§31): the row is readable by anyone who can read
-                          cases, and only `case:edit` may unbind. */}
-                      <PermissionGate projectId={projectId} permission="case:edit">
+                          cases, and only `project:contribute` may unbind. */}
+                      <PermissionGate projectId={projectId} permission="project:contribute">
                         {({ allowed, reason }) => (
                           <Button
                             variant="quiet"

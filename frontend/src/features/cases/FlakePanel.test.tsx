@@ -89,7 +89,7 @@ function caseBody(flake: CaseFlake | null): TestCase {
   }
 }
 
-function mockPermissions(held: PermissionKey[] = ['case:read', 'case:edit']) {
+function mockPermissions(held: PermissionKey[] = ['project:read', 'project:contribute']) {
   vi.spyOn(api, 'get').mockImplementation((async (path: string) => {
     if (path.startsWith('/me/permissions')) return heldPermissions(held)
     return []
@@ -209,12 +209,12 @@ describe('FlakePanel — the quarantine record', () => {
     expect(quarantineButton()).toHaveTextContent('Return to the gate')
   })
 
-  it('disables the action rather than hiding it when case:edit is not held', async () => {
-    // §31, disable-don't-hide. And `case:edit` specifically — the gate IS the slice: Automation
+  it('disables the action rather than hiding it when project:contribute is not held', async () => {
+    // §31, disable-don't-hide. And `project:contribute` specifically — the gate IS the slice: Automation
     // Service does not hold it, so a leaked CI token cannot quarantine the tests its own results
     // fail. A panel gated on `result:submit` would pass every other test in this file.
     vi.restoreAllMocks()
-    mockPermissions(['case:read'])
+    mockPermissions(['project:read'])
     renderPanel(flakeRow())
 
     // Nothing distinguishes "denied" from "still pending" on screen, so the wait is on the answer

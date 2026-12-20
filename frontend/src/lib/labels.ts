@@ -144,7 +144,7 @@ export const assignmentViaLabels = {
  * A page's publication state.
  *
  * Not a lifecycle: nothing computes from it, and it moves only because somebody holding
- * `doc:publish` said so. Labeled here anyway so the chip, the action button and the header agree.
+ * `project:contribute` said so. Labeled here anyway so the chip, the action button and the header agree.
  */
 export const docPageStatusLabel = {
   DRAFT: 'Draft',
@@ -977,7 +977,7 @@ export const notificationEventTypeHelp = {
   'review.requested':
     'Sent when somebody is asked to review a case, a suite or a plan. Asking the same person twice sends nothing. Needs the review workflow switched on for that artifact type in project settings — with it off, no review exists and nothing is sent.',
   'review.endorsed':
-    'Sent when a reviewer records LGTM. This is a peer’s opinion and not the sign-off — approving is a separate act with its own permission, and it sends “Review approved”.',
+    'Sent when a reviewer records LGTM. This is a peer’s opinion and not the sign-off — approving is a separate act, and it sends “Review approved”.',
   'review.changes_requested':
     'Sent when a reviewer asks for changes. Advisory: it does not move the artifact out of In review.',
   'review.approved':
@@ -1397,7 +1397,7 @@ export const invoiceStatusTones = {
  *
  * Both spellings are on `billing.html` one row apart — `600h` and `€40 000` — and the difference
  * matters to exactly one reader. To Finance it decides which column the number goes in; to a
- * Project Manager it decides nothing at all, because the project-scope view is a **percentage**
+ * Manager it decides nothing at all, because the project-scope view is a **percentage**
  * whichever basis it is (019 D-h), and a `MONEY` budget on a project whose client has no rate card
  * reads as *unknown* rather than as zero.
  */
@@ -1411,7 +1411,7 @@ export const budgetBasisLabels = {
  *
  * The order is the order the ladder walks: a `PERSON` entry naming whoever logged the hour beats a
  * `ROLE` entry naming a role they actually hold on that project, which beats `ALL_ROLES`. The
- * labels are the mockup's own parenthetical — *Mira Sund (person)*, *Test Lead (role)*,
+ * labels are the mockup's own parenthetical — *Mira Sund (person)*, *Manager (role)*,
  * *All roles* — so the screen says which rung matched rather than leaving the reader to infer it
  * from a rate they did not expect.
  *

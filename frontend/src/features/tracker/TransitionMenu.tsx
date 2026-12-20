@@ -123,7 +123,7 @@ export function TransitionMenu({
             {here ? (
               <span className="text-[11.5px] text-ink-4">where it is</span>
             ) : allowed ? (
-              <PermissionGate projectId={issue.projectId} permission="issue:edit">
+              <PermissionGate projectId={issue.projectId} permission="issue:write">
                 {({ allowed: mayMove }) => (
                   <Button
                     size="sm"

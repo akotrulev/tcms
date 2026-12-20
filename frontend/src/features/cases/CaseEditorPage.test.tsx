@@ -132,7 +132,7 @@ type Reads = {
 }
 
 function mockReads({
-  permissions = ['case:create', 'case:edit', 'library:manage'],
+  permissions = ['case:create', 'project:contribute'],
   dimensions = oneFullDimension,
   corpusRows = corpus,
   cases = [recentCase],

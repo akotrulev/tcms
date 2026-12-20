@@ -106,7 +106,7 @@ function mockReads(
     }
     if (path.includes('/runs')) return rows
     if (path.includes('/plans')) return plans
-    if (path.includes('/me/permissions')) return heldPermissions(['report:export', 'report:view'], {}, PROJECT)
+    if (path.includes('/me/permissions')) return heldPermissions(['project:contribute'], {}, PROJECT)
     return []
   }) as unknown as typeof api.get)
 }

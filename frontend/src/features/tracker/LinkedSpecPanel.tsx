@@ -180,7 +180,7 @@ function SpecLinkCard({
 
       {link.stale && (
         <div className="flex flex-col gap-1.5">
-          <PermissionGate projectId={issue.projectId} permission="issue:edit">
+          <PermissionGate projectId={issue.projectId} permission="issue:write">
             {({ allowed }) => (
               <Button
                 size="sm"

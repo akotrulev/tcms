@@ -81,7 +81,7 @@ export function LinkedCasesPanel({ issue }: { issue: Issue }) {
       actions={
         <span className="flex items-center gap-2">
           <span className="text-[11.5px] text-ink-4">latest result per case</span>
-          <PermissionGate projectId={issue.projectId} permission="issue:edit">
+          <PermissionGate projectId={issue.projectId} permission="issue:write">
             {({ allowed, reason }) => (
               <Button
                 size="sm"
