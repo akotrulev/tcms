@@ -8,6 +8,11 @@ import { describe, expect, it } from 'vitest';
 import {
   agentTaskContext,
   appliedStatusMapping,
+  board,
+  boardContents,
+  boardIssueCard,
+  boardLane,
+  boardSummary,
   caseDetail,
   casePage,
   caseSummary,
@@ -946,5 +951,122 @@ describe('the import reads', () => {
 
     expect(await mainWith(['import', 'show'], out, stub.fetch)).toBe(EXIT.usage);
     expect(out.stderr).toContain('Which import run?');
+  });
+});
+
+/*
+  Plan 037 T1 (TP-132, TP-135): the Blocked mark and the release on the reads.
+*/
+describe('Blocked and the release on the reads (037)', () => {
+  const BLOCKED = {
+    reason: 'Waiting on the sandbox keys',
+    since: '2026-12-21T09:30:00Z',
+    by: { id: 'u-1', displayName: 'Dana Ops', email: 'dana@acme.test' },
+  };
+
+  it('`issue list --blocked` asks for the blocked ones and shows the reason', async () => {
+    const out = recorder();
+    const stub = api({
+      '/projects': { status: 200, body: [PROJECT] },
+      'GET /issues': { status: 200, body: [issueSummary({ blocked: BLOCKED })] },
+    });
+
+    expect(await mainWith(['issue', 'list', '--blocked'], out, stub.fetch)).toBe(EXIT.ok);
+    expect(stub.urls.find((url) => url.startsWith('/api/v1/issues'))).toContain('blocked=true');
+    expect(out.stdout).toContain('Waiting on the sandbox keys');
+  });
+
+  it('`issue list` without the flag sends no blocked filter', async () => {
+    const out = recorder();
+    const stub = api({
+      '/projects': { status: 200, body: [PROJECT] },
+      'GET /issues': { status: 200, body: [issueSummary()] },
+    });
+
+    expect(await mainWith(['issue', 'list'], out, stub.fetch)).toBe(EXIT.ok);
+    expect(stub.urls.find((url) => url.startsWith('/api/v1/issues'))).not.toContain('blocked');
+  });
+
+  it('`issue show` prints the mark with who and since when', async () => {
+    const out = recorder();
+    const stub = api({
+      '/projects': { status: 200, body: [PROJECT] },
+      'GET /issues/ACME-124': { status: 200, body: issue({ blocked: BLOCKED }) },
+      'GET /issues/ACME-124/comments': { status: 200, body: [] },
+      'GET /issues/ACME-124/doc-links': { status: 200, body: [] },
+    });
+
+    expect(await mainWith(['issue', 'show', 'ACME-124'], out, stub.fetch)).toBe(EXIT.ok);
+    expect(out.stdout).toContain('Waiting on the sandbox keys (since 2026-12-21 by Dana Ops)');
+  });
+
+  it('`issue queue` shows blocked and the release', async () => {
+    const out = recorder();
+    const stub = api({
+      '/projects': { status: 200, body: [PROJECT] },
+      '/me': { status: 200, body: currentUser() },
+      'GET /issues': {
+        status: 200,
+        body: [issueSummary({
+          key: 'ACME-7',
+          agentEligible: true,
+          blocked: BLOCKED,
+          stack: stackRef(),
+          release: releaseRef({ version: '2.4' }),
+          releaseState: 'TARGETING',
+        })],
+      },
+    });
+
+    expect(await mainWith(['issue', 'queue'], out, stub.fetch)).toBe(EXIT.ok);
+    expect(out.stdout).toContain('BLOCKED');
+    expect(out.stdout).toContain('Waiting on the sandbox keys');
+    expect(out.stdout).toContain('2.4 (targeting)');
+  });
+
+  it('`board show` shows blocked, stack and release per card, and the open releases', async () => {
+    const out = recorder();
+    const stub = api({
+      '/projects': { status: 200, body: [PROJECT] },
+      'GET /boards': { status: 200, body: [boardSummary()] },
+      'GET /boards/bd-1': { status: 200, body: board() },
+      'GET /boards/bd-1/cards': {
+        status: 200,
+        body: boardContents({
+          lanes: [boardLane({
+            cards: [boardIssueCard({
+              blocked: BLOCKED,
+              stack: stackRef(),
+              releaseState: 'IN',
+              releaseVersion: '2.4',
+            })],
+          })],
+          openReleases: [
+            { stackId: 'st-1', stackName: 'Backend', releaseId: 'r-1', version: '2.4' },
+          ],
+        }),
+      },
+    });
+
+    expect(await mainWith(['board', 'show', 'Team board', '--blocked'], out, stub.fetch)).toBe(EXIT.ok);
+    expect(stub.urls.find((url) => url.includes('/cards'))).toContain('blocked=true');
+    expect(out.stdout).toContain('BUILDING');
+    expect(out.stdout).toContain('Open releases: Backend 2.4');
+    expect(out.stdout).toContain('Waiting on the sandbox keys');
+    expect(out.stdout).toContain('2.4 (in)');
+  });
+
+  it('`board show` prints no open-releases line on a board with none', async () => {
+    const out = recorder();
+    const stub = api({
+      '/projects': { status: 200, body: [PROJECT] },
+      'GET /boards': { status: 200, body: [boardSummary()] },
+      'GET /boards/bd-1': { status: 200, body: board() },
+      'GET /boards/bd-1/cards': { status: 200, body: boardContents() },
+    });
+
+    expect(await mainWith(['board', 'show', 'Team board'], out, stub.fetch)).toBe(EXIT.ok);
+    expect(out.stdout).not.toContain('Open releases');
+    expect(stub.urls.find((url) => url.includes('/cards'))).not.toContain('blocked');
   });
 });

@@ -41,6 +41,7 @@ import {
   issueType,
   readinessSummary,
   releaseReadiness,
+  releaseRef,
   releaseSummary,
   releaseTests,
   roadmap,
@@ -48,6 +49,7 @@ import {
   roadmapLane,
   roadmapRelease,
   stack,
+  stackRef,
   suite,
 } from '../../client/src/test/fixtures.js';
 import { roleMatrix } from '../../client/src/test/roleMatrix.js';
@@ -460,7 +462,7 @@ describe('tcms_read_board', () => {
     // SUBSET of the project's statuses, so "5 of 11" is the number that tells a model a card can
     // be absent from this board without being gone.
     expect(answer['items']).toEqual([
-      { id: 'bd-1', name: 'Team board', columnCount: 3, statusCount: 4, swimlaneBy: 'NONE' },
+      { id: 'bd-1', name: 'Team board', kind: 'BUILDING', columnCount: 3, statusCount: 4, swimlaneBy: 'NONE' },
     ]);
     expect(stub.sent.some((request) => request.path.endsWith('/cards'))).toBe(false);
   });
@@ -860,5 +862,127 @@ describe('the files of an issue — AC17', () => {
 
     expect(answer).toMatchObject({ total: 2, page: 1, size: 1, hasMore: false });
     expect(answer['items']).toEqual([expect.objectContaining({ id: 'at-2' })]);
+  });
+});
+
+/*
+  Plan 037 T1 (TP-137): the Blocked mark, the stack and the release on what an assistant reads.
+*/
+describe('Blocked, the stack and the release on the reads (037)', () => {
+  const BLOCKED = {
+    reason: 'Waiting on the sandbox keys',
+    since: '2026-12-21T09:30:00Z',
+    by: userRef({ displayName: 'Dana Ops' }),
+  };
+
+  it('tcms_read_issue lists the mark, the stack and the release on every row', async () => {
+    const stub = api(agentRoutes({
+      'GET /issues': {
+        status: 200,
+        body: [issueSummary({
+          key: 'ACME-7',
+          blocked: BLOCKED,
+          stack: stackRef(),
+          release: releaseRef({ version: '2.4' }),
+          releaseState: 'TARGETING',
+        })],
+      },
+    }));
+
+    const answer = await run(stub, 'tcms_read_issue', {});
+
+    expect((answer['items'] as Record<string, unknown>[])[0]).toMatchObject({
+      key: 'ACME-7',
+      blocked: { reason: 'Waiting on the sandbox keys', by: { displayName: 'Dana Ops' } },
+      stack: 'Backend',
+      release: '2.4',
+      releaseState: 'TARGETING',
+    });
+  });
+
+  it('tcms_read_issue says null for an issue that is not blocked, not an absent key', async () => {
+    const stub = api(agentRoutes({ 'GET /issues': { status: 200, body: [issueSummary()] } }));
+
+    const answer = await run(stub, 'tcms_read_issue', {});
+
+    expect((answer['items'] as Record<string, unknown>[])[0])
+      .toMatchObject({ blocked: null, stack: null, release: null, releaseState: null });
+  });
+
+  it('tcms_read_issue sends the blocked filter only when it was given', async () => {
+    const stub = api(agentRoutes({ 'GET /issues': { status: 200, body: [] } }));
+
+    await run(stub, 'tcms_read_issue', { blocked: true });
+    expect(queryOf(stub, '/issues').get('blocked')).toBe('true');
+
+    const other = api(agentRoutes({ 'GET /issues': { status: 200, body: [] } }));
+    await run(other, 'tcms_read_issue', {});
+    expect(queryOf(other, '/issues').has('blocked')).toBe(false);
+  });
+
+  it('tcms_read_issue opens one issue with its mark and its release', async () => {
+    const stub = api(agentRoutes({
+      'GET /issues/ACME-124': {
+        status: 200,
+        body: issue({
+          blocked: BLOCKED, stack: stackRef(), release: releaseRef(), releaseState: 'IN',
+        }),
+      },
+    }));
+
+    const answer = await run(stub, 'tcms_read_issue', { issue: 'ACME-124' });
+
+    expect(answer).toMatchObject({
+      blocked: { reason: 'Waiting on the sandbox keys' },
+      stack: { name: 'Backend' },
+      release: { version: '2.4' },
+      releaseState: 'IN',
+    });
+  });
+
+  it('tcms_read_board shows the kind, the open releases and each card\'s mark, stack and release', async () => {
+    const stub = api(agentRoutes({
+      'GET /boards': { status: 200, body: [boardSummary()] },
+      'GET /boards/bd-1': { status: 200, body: board() },
+      'GET /boards/bd-1/cards': {
+        status: 200,
+        body: boardContents({
+          lanes: [boardLane({
+            cards: [boardIssueCard({
+              blocked: BLOCKED,
+              stack: stackRef(),
+              releaseState: 'IN',
+              releaseVersion: '2.4',
+              epicTitle: 'Account security',
+            })],
+          })],
+          openReleases: [{ stackId: 'st-1', stackName: 'Backend', releaseId: 'r-1', version: '2.4' }],
+        }),
+      },
+    }));
+
+    const answer = await run(stub, 'tcms_read_board', { board: 'Team board', blocked: true });
+
+    expect(queryOf(stub, '/boards/bd-1/cards').get('blocked')).toBe('true');
+    expect(answer['kind']).toBe('BUILDING');
+    expect(answer['openReleases']).toEqual([{ stack: 'Backend', version: '2.4' }]);
+    expect(answer['lanes']).toMatchObject([{
+      cards: [{
+        key: 'ACME-124',
+        blocked: { reason: 'Waiting on the sandbox keys' },
+        stack: 'Backend',
+        release: '2.4',
+        releaseState: 'IN',
+        epicTitle: 'Account security',
+      }],
+    }]);
+  });
+
+  it('tcms_read_board refuses `blocked` on the backlog, which has no such filter', async () => {
+    const stub = api(agentRoutes({}));
+
+    await expect(run(stub, 'tcms_read_board', { backlog: true, blocked: true }))
+      .rejects.toThrow(/blocked/);
+    expect(stub.sent.some((request) => request.path.endsWith('/backlog'))).toBe(false);
   });
 });

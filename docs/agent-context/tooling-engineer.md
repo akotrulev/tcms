@@ -1,6 +1,6 @@
 # tooling-engineer — orientation cache
 
-Baseline: `af3bb6cc` + 037 C1, 2026-12-20 (CLI, MCP and the core are on stacks and open releases; the contract is on the three-column board, the adapters are not). Keys, gates and refusal date from
+Baseline: `036975c9` + 037 T1, 2026-12-21 (CLI, MCP and the core are on stacks, open releases, Blocked and the three-column board; `frontend/` is not). Keys, gates and refusal date from
 034 T1; other sections from `e784e811`, 2026-09-07.
 Trust this as a lead, not evidence; `CLAUDE.md`, `docs/specs/openapi.yaml` and
 `docs/specs/2026-08-08-mcp-tool-and-command-surface.md` outrank it.
@@ -42,7 +42,7 @@ Trust this as a lead, not evidence; `CLAUDE.md`, `docs/specs/openapi.yaml` and
   `cli/src/commands.ts` (`READS` + `WRITES`). Everything else derives from those two lists — **and
   that is load-bearing rather than tidy**: 012 T5 added 8 commands and 2 tools, and neither
   `commands.ts` nor `server.ts` needed a line, consent prompt for the new delete arm included.
-- ~~Sizes as of 022 T3b: **45 tools** and **94 CLI commands**~~ → 036 T1: **51 tools** and **103 CLI commands**
+- ~~Sizes as of 022 T3b: **45 tools** and **94 CLI commands**~~ → 036 T1: **51 tools** and ~~103~~ 037 T1: **105 CLI commands** (+`issue block`, `issue unblock`; the tool count is unchanged)
   (+`stack list`, five stack writes, `issue edit`; −`release create|publish|delete`, `issue release`). Earlier: 035 T1: **51 tools** (guide:
   Reading 23, Writing 24) and **100 CLI commands**. Three places carry a count and all three are pinned: `writes.test.ts`'s
   `is 51 tools`, `sections.tsx`'s `51 tools` prose (two places), and §6/§3 of the surface document. `sections.tsx` also carries
@@ -276,7 +276,25 @@ Trust this as a lead, not evidence; `CLAUDE.md`, `docs/specs/openapi.yaml` and
   consumer on either surface). Fixtures: `role: null`, `blocked: null`, card five nulls, `kind: 'BUILDING'`, `openReleases: []`.
 - Files: `Attachment.url` is `""` on a draft; `X-Filename` is percent-encoded UTF-8 (plan 035 D15, D16).
 
+## Blocked and the board move (037 T1)
+- **Core** `client/src/core/boardMove.ts`: `isReleaseColumn(column)` (the column whose **default** status has role `DONE`), `stackForMove`
+  (refuses a non-release column, `none`/null, unknown and archived — all before the request), `movedDoneWithoutRelease(result)` (reads the
+  answer: status role `DONE` and `stack`/`releaseVersion` null), `noReleaseSentence(key, how)`, `blockReasonOf` (trim, 1–500), `blockedSentence`.
+- **Surface names**: CLI `issue block KEY --reason`, `issue unblock KEY` (reads the issue first, only to say *Unchanged*), `issue list --blocked`,
+  `board show --blocked`, `board move KEY --column C [--stack NAME]`. MCP `tcms_write_issue` arms `block` / `unblock` (`state`, `issue:write`,
+  not catalogue actions: `reason` is `BlockInput`'s) and `move-card` + `stack`; `tcms_read_issue` / `tcms_read_board` take `blocked`.
+  The "in no release" sentence goes to **stderr** on the CLI (exit 0) and is `notice` on the MCP answer (OQ2). `stack`'s MCP description is the
+  catalogue's plus a move-card sentence (`withMoveCardStack`) — editing the catalogue text would reach `issue create --help` too.
+- **The guide is in `frontend/src/features/help/sections.tsx`**, and `cli/src/guideCopies.test.ts` reads it: a new CLI command needs a `tcms …`
+  line there or the cli package goes red. T1 added three; the `frontend/` suite was not run (no `node_modules` in that worktree).
+- Registries pinned by name: `cli/src/writeConformance.test.ts` and `mcp/src/writeConformance.test.ts` `INVOCATIONS` need a row per new write.
+- Surface doc `docs/specs/2026-08-08-mcp-tool-and-command-surface.md`: the `tcms_write_issue` arms table, the issue and board command tables and the
+  registry count (105) were updated; no separate `*-tool-contract.md` exists for this surface.
+
 ## Session log
+- 2026-12-21 · delta (B4's server; `packages/` carried C1's contract) · 037 T1: Blocked, `--stack`, the no-release notice and the reads. Arrived
+  **green on build** (the plan said red) and red on one test (`mcp reads` board list lacked `kind`). Left green: client 229 · cli 291 · mcp 345 incl.
+  new tests, build, lint 0, `pack:release` verified. Not run against a server. `npm ci` was run.
 - 2026-12-20 · delta (contract, both schema copies, both fixture factories, `shapesContract` `UNOFFERED`; adapters untouched) ·
   037 C1: two operations, five schemas, `role`/`blocked`/`kind`/`openReleases`/card fields, `stackId` on a move, `statusId` on
   create, `blocked` filters; `blocking` and `blockedFromStatus` removed. Gate green (3 files, 13 tests). **Left red for later

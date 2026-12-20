@@ -6,12 +6,12 @@ eleven, two seeded boards replace three, Blocked becomes a mark on a card, and m
 of In release moves the issue into or out of its stack's open release. Spec:
 `docs/specs/2026-12-20-three-column-board-design.md` (system plan 024, F4).
 
-**Status:** C1, B1, TD1, TD2, Q1, B2, B3 and B4 built (2026-12-21): the contract and both TypeScript copies carry the three-column board, and `backend/` runs
-all of it: `V21`/`V22`, the mover with the release effect, Blocked, the start status, role protection, and now the boards (kind, the 14-day Done window,
-`openReleases`, the card's stack, release, epic title and `blocked`, `stackId` on a card move, the `blocked` filter). Q1's `Acceptance/Board` is green except two
-tests that G1 fixes (D21: TP-150's staging; D25: TP-044's `dueDate` body). `frontend/`, CLI and MCP do not compile against the contract until FE1/FE2 and T1.
-Next: T1. Built but unverified: nothing was run against a deployed server; the V22 conversion has run on a scratch database only (D19); the stack path of
-the mover is reached only through the database.
+**Status:** C1, B1, TD1, TD2, Q1, B2, B3, B4 and T1 built (2026-12-21): the contract and both TypeScript copies carry the three-column board, `backend/` runs all of it, and now the
+CLI and the MCP server block and unblock, name a stack on a move into In release, say when a card is done and in no release, and show blocked, stack and release on the board and issue
+reads (D27, D28). Q1's `Acceptance/Board` is green except two tests that G1 fixes (D21: TP-150's staging; D25: TP-044's `dueDate` body). `frontend/` does not compile against the contract
+until FE1/FE2 (the packages already did). Next: FE1. Built but unverified: nothing was run against a deployed server; the V22 conversion has run on a scratch database only (D19); the
+stack path of the mover is reached only through the database; the CLI and MCP were run against a `fetch` double checked against `openapi.yaml`, and the `frontend/` suite was not run after
+T1's guide lines.
 
 **Test design:** TD1 (test plan) and TD2 (test cases) cover AC1–AC15. UI journeys J1–J4 are proven by
 Vitest + RTL journey tests in FE1 and FE2 and walked by hand on the local stack in G1, not by a browser
@@ -259,6 +259,15 @@ needs a UTC clock (`TZ=UTC`, as CI has) or an offset-free comparison. Cost: one 
 the stack with a write of its own, then let the move run (a refused move would leave the stack set). Reading B (built): `ITransitionService.MoveAsync` takes an
 optional `stackId`, and `TransitionService` folds it into the placement before the release effect (`Boards/StackDrop`), so a refusal at any step writes nothing.
 The interface gained an overload, not a changed signature. Cost: `TransitionService` (B3's file) changed.
+
+**D27 — two lines of the user guide, in `frontend/`, by T1 (2026-12-21).** T1 says "Not in T1: the SPA". Reading A: leave `frontend/src/features/help/sections.tsx` to FE2. Reading B
+(built): add `issue block | issue unblock` and a `board move … --stack` line to its terminal block, because `packages/cli/src/guideCopies.test.ts` fails — in T1's own gate's package and in
+CI's `packages` job — when a command is registered and the guide does not list it. Cost: T1 touched one SPA file, by three added lines in a template literal; the `frontend/` suite was not
+run (no `node_modules` for it in this worktree), the CLI's `guideCopies.test.ts` passes.
+
+**D28 — `issue unblock` reads before it writes (2026-12-21).** Reading A: POST only. The server's answer for an issue that is not blocked is the same `200` issue, so the command could not say
+"nothing changed" (TP-140). Reading B (built): `GET /issues/{key}` first, then the POST regardless, so the word (*Unblocked* or *Unchanged*) is the command's and the rule stays the
+server's. Cost: one extra read per unblock. The MCP `unblock` does not read first: its answer's `blocked: null` is what a model reads.
 
 ## Answered questions (2026-12-20)
 
@@ -689,6 +698,26 @@ project says it is in no release. The packages build.
 
 - Register the new MCP actions with their permission, as `move-card` is (`packages/mcp/src/writes.ts`).
 - **Not in T1:** the SPA.
+- **As built (2026-12-21):** **Core** `packages/client/src/core/boardMove.ts` (+ `boardMove.test.ts`, 17 tests), exported from `index.ts`: `isReleaseColumn` (the
+  column whose *default* status has role `DONE`), `stackForMove`, `movedDoneWithoutRelease` (done role, `stack` null, `releaseVersion` null — read off the answer, the
+  server's rule is not copied), `noReleaseSentence`, `blockReasonOf` (trimmed, 1–500), `blockedSentence`. **CLI**: `issue block <key> --reason` and `issue unblock <key>`
+  (`writes.ts`, now 105 commands — `COMMANDS.length` printed 105), `issue list --blocked`, `board move … --stack` (`writes.ts` `boardMove`); reads: `issue show` has a
+  `Blocked:` row, `issue list` a BLOCKED column, `issue queue` BLOCKED and RELEASE, `board list` KIND, `board show` the kind, an `Open releases:` line, `--blocked`, and
+  BLOCKED / STACK / RELEASE columns. **MCP**: `tcms_write_issue` arms `block` and `unblock` (`issue:write`, kind `state`) and `move-card` with `stack`; `reason` is declared
+  `minLength 1 / maxLength 500`; `stack`'s description gains a move-card sentence (`withMoveCardStack`), the catalogue's text kept for create and update. `tcms_read_issue`
+  rows carry `blocked`, `stack`, `release`, `releaseState` and take `blocked`; `tcms_read_board` carries `kind`, `openReleases`, and per card `blocked`, `stack`, `release`,
+  `releaseState`, `epicTitle`, and takes `blocked` (refused with `backlog`, which has no such filter). Tool count unchanged (51).
+  **OQ2 as built:** the CLI prints `ACME-124 is done but in no release: it has no stack, and the project has none or several active ones, so nothing was guessed. To put it in
+  a release, name a stack: tcms issue edit ACME-124 --stack NAME --release in` on **stderr**, exit 0 (stdout stays JSON); the MCP adds the same sentence as `notice` beside
+  `card` on a successful answer. **OQ20 as built:** `--stack` / `stack` on a column that is not the done one, an unknown or archived stack, `none` and null are refused before
+  any request. **TP rows:** TP-104, TP-131–TP-137, TP-139, TP-140 are new tests (`cli/src/writes.test.ts` describe "Blocked, and the stack on a column move (037)",
+  `cli/src/main.test.ts` "Blocked and the release on the reads (037)", `mcp/src/writes.test.ts` and `reads.test.ts` likewise); TP-138 needed no change — `shapesContract.test.ts` is
+  green with its `IssueInput.statusId` line and `BlockInput` is not in the catalogue. Conformance tables gained `issue block`, `issue unblock`, `tcms_write_issue.block|unblock`.
+  `mcp/src/reads.test.ts` "lists the project's boards" now expects `kind` (it was red on arrival: C1 added `kind` to the summary). **Gate** (own tests): `npm ci`, `npm run build`,
+  `npm run lint --workspaces` (0 warnings), `cli writes.test.ts` 153 passed, `mcp writes.test.ts reads.test.ts` 185 passed; whole `test:run --workspaces` cli 291, client 229, mcp 345 passed;
+  `pack:release -- --version 0.0.0 --out /tmp/rel-037-t1` verified. **Unverified:** nothing was run against a server — the stub `fetch` checks every exchange against `openapi.yaml`,
+  not a deployed API; the `frontend/` suite was not run (D27). The packages **did compile** against the new contract before T1 (the Status line said they would not); T1 changed no
+  line to make them compile.
 
 ### FE1 — the board: headings, release groups, card face, moves
 
@@ -828,50 +857,9 @@ or deploy.
 | G1 | `fe` | `fe-react` | FE2 | — | ~150k |
 | DOC1 | `docs` | `documenter` | G1 | — | ~100k |
 
-All prompts are live except C1's, B1's, TD1's, TD2's, Q1's, B2's, B3's and B4's, which have landed (their prompts are deleted).
+All prompts are live except C1's, B1's, TD1's, TD2's, Q1's, B2's, B3's, B4's and T1's, which have landed (their prompts are deleted).
 
 ---
-
-### T1 — the CLI and the MCP server (tooling-engineer, ts)
-
-````
-Depends on: B4
-Agent: tooling-engineer · Stack: ts
-
-Plan docs/plans/037-three-column-board.md, task T1. Give the CLI and the MCP server Blocked and the
-stack on a column move.
-
-Deliverable: tcms issue block <key> --reason, issue unblock <key>, issue list --blocked, board move
-<key> --column <name> [--stack <name>]; board show and issue queue show blocked and release; MCP
-tcms_write_issue actions block and unblock, move-card with stack; tcms_read_board and tcms_read_issue
-show blocked and release. A move to the done status of an unstacked issue in a several-stack project
-answers that it is in no release. The packages build, lint and pack.
-
-Read, in order: spec docs/specs/2026-12-20-three-column-board-design.md "## API surface";
-packages/mcp/src/writes.ts (tcms_write_issue) and reads.ts (tcms_read_board, tcms_read_issue);
-packages/cli/src/writes.ts and reads.ts (issue and board commands), commands.ts.
-
-Gate (own tests): (cd packages && npm ci && npm run build && npm run lint --workspaces && npx vitest
-run --root cli src/writes.test.ts && npx vitest run --root mcp src/writes.test.ts src/reads.test.ts).
-
-After B4 (D24, D26): `POST /boards/{boardId}/cards/{key}/move` takes `stackId`; unknown or foreign stack is 400 on `stackId`, another stack than the issue's is
-422 `release-wrong-stack`, an archived one 422 `stack-archived`, and a `stackId` with a column that is not In release is ignored (OQ9). A drop of an unstacked
-card on In release with no `stackId` in a several-stack project succeeds and leaves it in no release (the card's `stack` and `releaseVersion` are null). A refused
-move's 409 now ends "From X it can go to A, B." (D24).
-
-Traps: register each new MCP action with its permission (issue:write), as move-card is. Test fixtures
-with a column named "Blocked" now describe a custom column. Use npm run build, never --workspaces.
-
-Test plan rows (docs/test-plans/037-three-column-board.md §10): TP-104, TP-131–TP-140; OQ2 (the sentence for
-"in no release") and OQ20 (`--stack` on a column that is not In release) carry T1's assumptions.
-packages/client's shapesContract.test.ts keeps its standing UNOFFERED line for IssueInput.statusId (D13c,
-TP-138).
-
-Not in T1: the SPA.
-
-Read the plan's "## Close-out — every task" last.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### FE1 — the board: headings, release groups, card face, moves (fe-react, fe)
 

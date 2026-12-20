@@ -104,6 +104,8 @@ import {
   SHAPES,
   anchorsFor,
   attachFiles,
+  MAX_BLOCK_REASON,
+  blockReasonOf,
   blocksFromMarkdown,
   caseInputFrom,
   claimDrafts,
@@ -112,6 +114,8 @@ import {
   createIntent,
   deleteComment,
   editComment,
+  movedDoneWithoutRelease,
+  noReleaseSentence,
   removeFile,
   docPageInputFrom,
   fieldsFor,
@@ -123,6 +127,7 @@ import {
   requireExplicitVersion,
   requireProposableCase,
   resolveId,
+  stackForMove,
   stackToSet,
   suiteInputFrom,
   type EditVersion,
@@ -1607,6 +1612,24 @@ function releasePlanOf(input: Record<string, unknown>): ReleasePlan | undefined 
   return wanted === undefined ? undefined : releasePlanFor(releaseWordOf(wanted));
 }
 
+/**
+ * `stack` is rendered from the catalogue for `create` and `update`, and `move-card` reads the same
+ * word with a different meaning — which group of the done column the card is dropped on — so its
+ * description gains the second sentence here rather than in the catalogue, which the CLI's
+ * `issue create` usage prints too and where the sentence would be false.
+ */
+function withMoveCardStack(rendered: { description?: string }): Record<string, unknown> {
+  return {
+    ...rendered,
+    description:
+      `${rendered.description ?? ''} For move-card: the stack whose open release a card with NO `
+      + 'stack joins when it is dropped on the column that holds the done status (In release). '
+      + 'Ignored by the server for any other column, so it is refused here. A card that already '
+      + 'has a stack goes to its own stack\'s release; a different stack is refused. Null is '
+      + 'refused: a move cannot clear a stack.',
+  };
+}
+
 const writeIssue: ToolDefinition = {
   name: 'tcms_write_issue',
   title: 'Raise an issue, move it, edit it, or comment on it',
@@ -1623,7 +1646,12 @@ const writeIssue: ToolDefinition = {
     + 'is a stack NAME (tcms_read_release with no arguments lists them) or null, and `release` is '
     + 'where the issue stands against its stack\'s OPEN release: `target` plans it, `in` says the '
     + 'work is in it, null takes it off. A release is never named by version, and needs a stack; '
-    + 'epics take neither. `attach-pr` reports the pull request '
+    + 'epics take neither. `block` marks an issue Blocked with a `reason` (1 to 500 characters) — a '
+    + 'mark on the card, not a status, so the issue keeps its column — and `unblock` clears it; '
+    + 'entering the done status clears it on its own. `move-card` names a COLUMN, and with `stack` '
+    + 'names the stack whose release a card with no stack joins when dropped on the column that '
+    + 'holds the done status: with several stacks and none named, the card is done but in NO '
+    + 'release, and the answer says so in `notice`. `attach-pr` reports the pull request '
     + 'you opened for a task: this product never opens one, so the URL is the only way the work '
     + 'you did off-site reaches the issue\'s history.',
   gate: { mode: 'all', permissions: ['issue:write'] },
@@ -1643,6 +1671,17 @@ const writeIssue: ToolDefinition = {
       here rather than of the backlog tool.
     */
     { action: 'move-card', kind: 'state', permission: 'issue:write' },
+    /*
+      037 T1. Blocked is a mark on the card, set with a reason and cleared by `unblock` (or by the
+      issue entering a DONE-kind status), and both cost `issue:write` like every other arm here.
+      Neither is a catalogue action, for `attach-pr`'s reason: `reason` is a property of
+      `BlockInput` and of no `IssueInput`, so an `ISSUE_SHAPE` entry would be an action whose
+      fields belong to a second contract schema. `unblock` sends no body, and no `Idempotency-Key`
+      (`state`): both endpoints are idempotent by their own rule — a second block replaces the
+      reason, a second unblock changes nothing.
+    */
+    { action: 'block', kind: 'state', permission: 'issue:write' },
+    { action: 'unblock', kind: 'state', permission: 'issue:write' },
     { action: 'label', kind: 'state', permission: 'issue:write' },
     /*
       013 T4. `cases` edits the story — its proof — so it costs the issue's key and is an arm here
@@ -1671,10 +1710,10 @@ const writeIssue: ToolDefinition = {
     required: ['action'],
     properties: {
       action: ACTION(
-        ['create', 'update', 'move', 'move-card', 'label', 'comment', 'cases', 'attach-pr'],
+        ['create', 'update', 'move', 'move-card', 'block', 'unblock', 'label', 'comment', 'cases', 'attach-pr'],
         'What to do.',
       ),
-      issue: idProperty('issue to update, move or comment on — required for those, refused for create', 'ACME-124'),
+      issue: idProperty('issue to update, move, block, unblock or comment on — required for those, refused for create', 'ACME-124'),
       board: {
         type: 'string',
         description:
@@ -1687,6 +1726,15 @@ const writeIssue: ToolDefinition = {
           'For move-card: the column to drop the card into, by NAME. The SERVER picks which of '
           + 'the statuses that column claims the card takes, which is why this is a column and '
           + 'not a status.',
+      },
+      reason: {
+        type: 'string',
+        minLength: 1,
+        maxLength: MAX_BLOCK_REASON,
+        description:
+          'For block: why the issue cannot move forward, 1 to 500 characters. Required — a blocker '
+          + 'nobody can read cannot be cleared by anyone else. Blocking an issue already blocked '
+          + 'replaces the reason. e.g. Waiting on the payment provider\'s sandbox keys',
       },
       labels: {
         type: 'array',
@@ -1718,6 +1766,9 @@ const writeIssue: ToolDefinition = {
       ...(jsonSchemaFor(ISSUE_SHAPE, 'create', 'all')['properties'] as Record<string, unknown>),
       ...(jsonSchemaFor(ISSUE_SHAPE, 'move', 'all')['properties'] as Record<string, unknown>),
       ...(jsonSchemaFor(ISSUE_SHAPE, 'comment', 'all')['properties'] as Record<string, unknown>),
+      stack: withMoveCardStack(
+        (jsonSchemaFor(ISSUE_SHAPE, 'create', 'all')['properties'] as Record<string, { description?: string }>)['stack']!,
+      ),
     },
   },
   run: async (session, input) => {
@@ -1834,15 +1885,55 @@ const writeIssue: ToolDefinition = {
       }
 
       /*
+        The stack is resolved to the id the contract takes and refused BEFORE the move when it can
+        mean nothing: a column that is not the done one (the server ignores a `stackId` there, and
+        an argument ignored in silence reads as one that worked — OQ20), an unknown, archived or
+        null stack.
+      */
+      const wantedStack = nullableStr(input, 'stack');
+      const stack = wantedStack === undefined
+        ? undefined
+        : stackForMove(column, await stacksIn(session, true), wantedStack);
+
+      /*
         A `breach` on the answer is a 200 carrying a fact, never a failure: the card landed and the
         column is over its limit. Passed through rather than raised, for story B3's reason — a
         limit that refused the drop is a limit people route around by not using the board.
       */
-      return session.client.POST('/boards/{boardId}/cards/{key}/move', {
+      const moved = await session.client.POST('/boards/{boardId}/cards/{key}/move', {
         params: { path: { boardId: board.id, key } },
-        body: { toColumnId: column.id },
+        body: { toColumnId: column.id, ...(stack === undefined ? {} : { stackId: stack.id }) },
         tcms,
       });
+
+      /*
+        Done and in no release is a success the contract has no field for (OQ2): the card says it
+        (`stack` null) and this adds the sentence, so a model does not report "in the release".
+      */
+      return movedDoneWithoutRelease(moved)
+        ? {
+          ...moved,
+          notice: noReleaseSentence(
+            moved.card.key,
+            `call tcms_write_issue with action update, issue ${moved.card.key}, stack <a stack name> `
+              + 'and release in.',
+          ),
+        }
+        : moved;
+    }
+
+    if (action === 'block') {
+      return session.client.POST('/issues/{key}/block', {
+        params: { path: { key } },
+        body: { reason: blockReasonOf(str(input, 'reason')) },
+        tcms,
+      });
+    }
+
+    if (action === 'unblock') {
+      // No body. On an issue that is not blocked the server changes nothing and answers the issue,
+      // whose `blocked` is null — which is the answer this arm wants either way.
+      return session.client.POST('/issues/{key}/unblock', { params: { path: { key } }, tcms });
     }
 
     if (action === 'label') {

@@ -34,10 +34,14 @@ import {
   TcmsClientError,
   anchorsFor,
   attachFiles,
+  blockReasonOf,
+  blockedSentence,
   blocksFromMarkdown,
   bodyWithFiles,
   deleteComment,
   editComment,
+  movedDoneWithoutRelease,
+  noReleaseSentence,
   removeFile,
   caseInputFrom,
   classify,
@@ -52,6 +56,7 @@ import {
   releaseWordOf,
   requireProposableCase,
   resolveId,
+  stackForMove,
   stackToSet,
   usageFor,
   suiteInputFrom,
@@ -1813,6 +1818,71 @@ const issueMove: Command = {
   },
 };
 
+/**
+ * `tcms issue block ACME-124 --reason "…"` — mark an issue Blocked (plan 037).
+ *
+ * A mark on the card, not a status: the issue keeps its column. **The reason is required and is
+ * checked here, before a request** — the server's 400 would name `reason`, a field of a JSON body
+ * nobody at a terminal typed. Blocking a blocked issue replaces the reason.
+ */
+const issueBlock: Command = {
+  name: 'issue block',
+  summary: 'Mark an issue Blocked, with the reason',
+  usage: 'tcms issue block ACME-124 --reason "Waiting on the payment provider\'s sandbox keys"',
+  options: { reason: { type: 'string' } },
+  write: { kind: 'state', permission: 'issue:write' },
+  run: async (context) => {
+    const { client, out, json, request } = context;
+    const key = requireArg(context, 'issue');
+    const reason = blockReasonOf(requireOption(context, 'reason'));
+
+    const blocked = await client.POST('/issues/{key}/block', {
+      params: { path: { key } },
+      body: { reason },
+      tcms: request,
+    });
+
+    reportWrite(out, json, blocked, [
+      ['Blocked', `${show(blocked.key)} — ${show(blocked.title)}`],
+      ['Reason', show(blocked.blocked?.reason)],
+      ['Status', show(blocked.status.name)],
+    ]);
+  },
+};
+
+/**
+ * `tcms issue unblock ACME-124` — clear the mark.
+ *
+ * On an issue that is not blocked the server changes nothing and records nothing, and answers 200
+ * with the same issue — so the answer cannot say whether anything happened. The issue is read first
+ * for that one sentence; the POST is sent either way, because whether a mark exists is the server's
+ * to decide and a read a moment ago is not.
+ */
+const issueUnblock: Command = {
+  name: 'issue unblock',
+  summary: 'Clear an issue\'s Blocked mark',
+  usage: 'tcms issue unblock ACME-124',
+  write: { kind: 'state', permission: 'issue:write' },
+  run: async (context) => {
+    const { client, out, json, request } = context;
+    const key = requireArg(context, 'issue');
+
+    const before = await client.GET('/issues/{key}', { params: { path: { key } }, tcms: request });
+    const unblocked = await client.POST('/issues/{key}/unblock', {
+      params: { path: { key } }, tcms: request,
+    });
+
+    reportWrite(out, json, unblocked, [
+      [
+        before.blocked ? 'Unblocked' : 'Unchanged',
+        `${show(unblocked.key)} — ${show(unblocked.title)}`,
+      ],
+      ['Was', before.blocked ? blockedSentence(before.blocked) : 'not blocked — nothing changed'],
+      ['Status', show(unblocked.status.name)],
+    ]);
+  },
+};
+
 const issueComment: Command = {
   name: 'issue comment',
   summary: 'Say something about an issue, and start watching it',
@@ -1943,8 +2013,10 @@ const commentDelete: Command = {
 const boardMove: Command = {
   name: 'board move',
   summary: 'Move a card to a column, and report a WIP breach it caused',
-  usage: 'tcms board move ACME-124 --column "In test" [--board "QA board"]',
-  options: { column: { type: 'string' }, board: { type: 'string' } },
+  usage:
+    'tcms board move ACME-124 --column "In test" [--board "QA board"]\n'
+    + 'tcms board move ACME-124 --column "In release" --stack Backend',
+  options: { column: { type: 'string' }, board: { type: 'string' }, stack: { type: 'string' } },
   // `issue:write`, and there is no `board:move`: dragging a card changes the issue's status and a
   // second key for the same act would be one somebody could hold without being able to use it.
   write: { kind: 'state', permission: 'issue:write' },
@@ -1971,12 +2043,23 @@ const boardMove: Command = {
       );
     }
 
+    /*
+      `--stack` names the group of the release column the card is dropped on (plan 037 D24). It is
+      resolved to the stack's id here and refused BEFORE the move when it cannot mean anything: a
+      column that is not the one holding the done status (the server would ignore it, and a flag
+      ignored in silence reads as one that worked — OQ20), or a name the project does not have.
+    */
+    const wantedStack = first(options['stack']);
+    const stack = wantedStack === undefined
+      ? undefined
+      : stackForMove(column, await stacksOf(context, true), wantedStack);
+
     const moved = await client.POST('/boards/{boardId}/cards/{key}/move', {
       params: { path: { boardId: chosen.id, key } },
       // The column, never a status: which of the statuses a coarse column claims the card takes is
       // the server's to resolve (D2), and a client that picked one would need the mapping this
       // endpoint exists to keep server-side.
-      body: { toColumnId: column.id },
+      body: { toColumnId: column.id, ...(stack === undefined ? {} : { stackId: stack.id }) },
       tcms: request,
     });
 
@@ -1996,6 +2079,21 @@ const boardMove: Command = {
       out.error(
         `Over the limit: ${show(column.name)} now holds ${String(moved.breach.count)} of a limit of `
           + `${String(moved.breach.limit)}. The move was accepted.`,
+      );
+    }
+
+    /*
+      **Printed, and the command still exits 0** — the issue is done, which is what was asked, and
+      done work in no release stays visible for 14 days. The answer has no notice field (OQ2), so the
+      card is read: done, and with no stack. Through `error`, like the breach, so a `--json | jq`
+      pipeline stays clean.
+    */
+    if (movedDoneWithoutRelease(moved)) {
+      out.error(
+        noReleaseSentence(
+          show(moved.card.key),
+          `tcms issue edit ${show(moved.card.key)} --stack NAME --release in`,
+        ),
       );
     }
   },
@@ -3333,6 +3431,8 @@ export const WRITES: readonly Command[] = [
   reviewComment,
   issueCreate,
   issueMove,
+  issueBlock,
+  issueUnblock,
   issueComment,
   issueAttach,
   issueFileRemove,

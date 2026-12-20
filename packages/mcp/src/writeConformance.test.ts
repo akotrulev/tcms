@@ -828,6 +828,18 @@ const INVOCATIONS: Record<string, Invocation> = {
     path: '/cards/ACME-124/move',
     routes: { ...BOARDS, 'POST /cards/ACME-124/move': { status: 200, body: cardMoveResult() } },
   },
+  'tcms_write_issue.block': {
+    tool: 'tcms_write_issue',
+    input: { action: 'block', issue: 'ACME-124', reason: 'Waiting on the sandbox keys' },
+    path: '/issues/ACME-124/block',
+    routes: { 'POST /issues/ACME-124/block': { status: 200, body: ISSUE } },
+  },
+  'tcms_write_issue.unblock': {
+    tool: 'tcms_write_issue',
+    input: { action: 'unblock', issue: 'ACME-124' },
+    path: '/issues/ACME-124/unblock',
+    routes: { 'POST /issues/ACME-124/unblock': { status: 200, body: ISSUE } },
+  },
   'tcms_write_issue.label': {
     tool: 'tcms_write_issue',
     input: { action: 'label', issue: 'ACME-124', labels: ['Flaky'] },
