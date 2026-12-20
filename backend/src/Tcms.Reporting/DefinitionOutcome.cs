@@ -12,7 +12,7 @@ internal abstract record DefinitionOutcome
     /// <summary>An unreachable project, or an id that names no definition of this caller's in it.</summary>
     internal sealed record NotFound : DefinitionOutcome;
 
-    /// <summary>The caller sees the project and lacks <c>report:view</c>.</summary>
+    /// <summary>The caller sees the project and lacks <c>project:contribute</c>.</summary>
     internal sealed record Forbidden : DefinitionOutcome;
 
     internal sealed record Invalid(IReadOnlyDictionary<string, IReadOnlyList<string>> Errors) : DefinitionOutcome;

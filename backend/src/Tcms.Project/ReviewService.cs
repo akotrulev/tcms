@@ -21,10 +21,9 @@ namespace Tcms.Project;
 /// each is about, and nothing at all where no review exists.
 /// </summary>
 /// <remarks>
-/// Reading costs project visibility alone: whoever may see the artifact may see who reviewed it. A write's key is decided by
-/// the review it names, so the review is resolved through its project first and an unknown id is a 404 before any key is
-/// named: a verdict, a resolution and an assignment cost the subject's <c>*:review</c>, a comment <c>case:comment</c>.
-/// A closed review takes no writes.
+/// Reading costs project visibility alone: whoever may see the artifact may see who reviewed it. Every write costs
+/// <c>project:contribute</c> (~~the subject's review key, or the comment key~~ → one key, plan 034). The review is resolved through
+/// its project first, so an unknown id is a 404 before any key is asked. A closed review takes no writes.
 /// </remarks>
 internal sealed partial class ReviewService(
     TcmsDbContext db,
@@ -143,7 +142,6 @@ internal sealed partial class ReviewService(
             userId,
             projectId,
             reviewId,
-            review => ReviewSubjectTypes.ReviewPermissionOf(review.Subject),
             review => AddVerdictAsync(userId, review, verdict, ReviewPolicy.RemarkOf(body?.Comment), cancellationToken),
             cancellationToken);
     }
@@ -155,12 +153,11 @@ internal sealed partial class ReviewService(
             userId,
             projectId,
             reviewId,
-            _ => ReviewSubjectTypes.CommentPermission,
             review => AddCommentAsync(userId, review, body, cancellationToken),
             cancellationToken);
 
     /// <summary>
-    /// Marks a thread dealt with, or re-opens it — the reviewing tier's statement about progress, so it costs <c>*:review</c>.
+    /// Marks a thread dealt with, or re-opens it — a statement about progress.
     /// Only a root; asking for the state it is already in writes nothing, so the resolver stays whoever decided.
     /// </summary>
     public Task<ReviewWrite> ResolveCommentAsync(
@@ -174,7 +171,6 @@ internal sealed partial class ReviewService(
             userId,
             projectId,
             reviewId,
-            review => ReviewSubjectTypes.ReviewPermissionOf(review.Subject),
             review => ResolveAsync(userId, review, commentId, body, cancellationToken),
             cancellationToken);
 
@@ -188,7 +184,6 @@ internal sealed partial class ReviewService(
             userId,
             projectId,
             reviewId,
-            review => ReviewSubjectTypes.ReviewPermissionOf(review.Subject),
             review => AddAssigneeAsync(userId, review, body, cancellationToken),
             cancellationToken);
 
@@ -199,7 +194,6 @@ internal sealed partial class ReviewService(
             userId,
             projectId,
             reviewId,
-            review => ReviewSubjectTypes.ReviewPermissionOf(review.Subject),
             review => RemoveAssigneeAsync(review, assignmentId, cancellationToken),
             cancellationToken);
 
@@ -250,7 +244,6 @@ internal sealed partial class ReviewService(
         Guid userId,
         Guid projectId,
         Guid reviewId,
-        Func<ReviewEntity, string> permissionOf,
         Func<ReviewEntity, Task<ReviewWrite>> write,
         CancellationToken cancellationToken)
     {
@@ -262,7 +255,7 @@ internal sealed partial class ReviewService(
             return new ReviewWrite.NotFound();
         }
 
-        return await gate.HoldsAsync(userId, project.Id, RequiredPermission.OnProject(permissionOf(review)), cancellationToken)
+        return await gate.HoldsAsync(userId, project.Id, RequiredPermission.OnProject(ReviewSubjectTypes.WritePermission), cancellationToken)
             ? await write(review)
             : new ReviewWrite.Forbidden();
     }

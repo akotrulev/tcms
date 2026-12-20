@@ -6,8 +6,8 @@ using Tcms.IntegrationTests.Harness;
 namespace Tcms.IntegrationTests.Tracker;
 
 /// <summary>
-/// <c>/projects/{projectId}/boards</c> and <c>/boards/{boardId}</c>: read by every project role, written by <c>board:configure</c>,
-/// which a Test Lead does not hold. Ports the Java <c>tracker.board.BoardConfigEndpointTest</c> (plan 030 Q2).
+/// <c>/projects/{projectId}/boards</c> and <c>/boards/{boardId}</c>: read by every project role, written by <c>project:settings</c>,
+/// which a Member does not hold. Ports the Java <c>tracker.board.BoardConfigEndpointTest</c> (plan 030 Q2).
 /// </summary>
 /// <remarks>One case is added: the anonymous <c>401</c>s of the board, label, card, backlog and rank operations.</remarks>
 [TestFixture]
@@ -18,17 +18,17 @@ public sealed class BoardConfigEndpointTests : ApiTest
     private Guid company;
     private Guid project;
     private string manager = string.Empty;
-    private string lead = string.Empty;
+    private string member = string.Empty;
 
     [SetUp]
     public async Task SeedTheProject()
     {
         company = await Seed.TrackerCompanyAsync(Cancellation);
         project = await Seed.TrackerProjectAsync(company, "BEND", "Board Endpoint Project", Cancellation);
-        var managerId = await Seed.TrackerMemberAsync(company, "Paula Manager", RoleIds.ProjectManager, [project], Cancellation);
-        var leadId = await Seed.TrackerMemberAsync(company, "Leonora Lead", RoleIds.TestLead, [project], Cancellation);
+        var managerId = await Seed.TrackerMemberAsync(company, "Paula Manager", RoleIds.Manager, [project], Cancellation);
+        var memberId = await Seed.TrackerMemberAsync(company, "Mira Member", RoleIds.Member, [project], Cancellation);
         manager = await IssuedSessionAsync(managerId, company);
-        lead = await IssuedSessionAsync(leadId, company);
+        member = await IssuedSessionAsync(memberId, company);
     }
 
     private async Task<BoardInput> StakeholderBoardAsync() =>
@@ -73,12 +73,12 @@ public sealed class BoardConfigEndpointTests : ApiTest
     }
 
     [Test]
-    public async Task Should_LetATestLeadReadAndNotConfigure_When_TheyAskForBoards()
+    public async Task Should_LetAMemberReadAndNotConfigure_When_TheyAskForBoards()
     {
-        var listed = await Api.Boards(lead).ListRawAsync(project, Cancellation);
-        var read = await Api.Boards(lead).GetRawAsync(await BoardIdAsync("PM board"), Cancellation);
+        var listed = await Api.Boards(member).ListRawAsync(project, Cancellation);
+        var read = await Api.Boards(member).GetRawAsync(await BoardIdAsync("PM board"), Cancellation);
 
-        var created = await Api.Boards(lead).CreateRawAsync(project, await StakeholderBoardAsync(), Cancellation);
+        var created = await Api.Boards(member).CreateRawAsync(project, await StakeholderBoardAsync(), Cancellation);
 
         Assert.Multiple(() =>
         {
@@ -133,9 +133,9 @@ public sealed class BoardConfigEndpointTests : ApiTest
     }
 
     [Test]
-    public async Task Should_ServeCoverage_When_ATestLeadAsks()
+    public async Task Should_ServeCoverage_When_AMemberAsks()
     {
-        var response = await Api.Boards(lead).CoverageRawAsync(project, Cancellation);
+        var response = await Api.Boards(member).CoverageRawAsync(project, Cancellation);
 
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK), response.Content);
     }

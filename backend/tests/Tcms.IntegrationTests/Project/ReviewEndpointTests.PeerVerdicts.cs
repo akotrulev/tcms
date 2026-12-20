@@ -62,17 +62,17 @@ public sealed partial class ReviewEndpointTests
     }
 
     [Test]
-    public async Task PeerVerdicts_Should_Refuse403WithoutNamingTheKey_When_AViewerRecordsOne()
+    public async Task PeerVerdicts_Should_Refuse403WithoutNamingTheKey_When_AReaderRecordsOne()
     {
         var review = await Banking.OpenPlanReviewAsync(lead);
 
-        var response = await Api.Reviews(viewer).ParticipateRawAsync(acmeBanking, review, new ReviewVerdictDto { Verdict = "LGTM" }, Cancellation);
+        var response = await Api.Reviews(reader).ParticipateRawAsync(acmeBanking, review, new ReviewVerdictDto { Verdict = "LGTM" }, Cancellation);
 
-        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), $"the Viewer can see this project and this review: {response.Content}");
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), $"the reader can see this project and this review: {response.Content}");
         var written = await ReviewRows.ParticipationCountAsync(acme, review, Cancellation);
         Assert.Multiple(() =>
         {
-            Assert.That(ApiClient.Deserialize<Problem>(response).Detail, Does.Not.Contain("plan:review"), "detail never names the key");
+            Assert.That(ApiClient.Deserialize<Problem>(response).Detail, Does.Not.Contain("project:contribute"), "detail never names the key");
             Assert.That(written, Is.Zero);
         });
     }

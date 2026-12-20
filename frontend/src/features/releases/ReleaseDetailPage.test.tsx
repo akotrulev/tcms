@@ -28,7 +28,7 @@ import { ReleaseDetailPage } from './ReleaseDetailPage'
  * 2. **Done and failing gets the red banner**, derived here because both the story key and the case
  *    key are links and a server-assembled sentence cannot carry them.
  * 3. **A version with no run shows the *"If nothing had run"* panel, never a zero meter** (D-d).
- * 4. **`Mark released` is gated on `release:publish`** — a key `release:manage` does not imply — and
+ * 4. **`Mark released` is gated on `release:cut`** — a key `project:contribute` does not imply — and
  *    it is *not* gated on readiness: the confirmation names what is outstanding and lets the person
  *    go ahead, because a team recording a release with a known failure is a real thing.
  */
@@ -43,7 +43,7 @@ const BLOCKED = aStatusRef({ id: 's-blocked', name: 'Blocked', kind: 'IN_PROGRES
 function mockReads(
   readiness: ReleaseReadiness,
   release: Release = aRelease({ id: RELEASE, version: '2.4', targetDate: '2026-09-18' }),
-  permissions: PermissionKey[] = ['release:read', 'release:manage', 'release:publish'],
+  permissions: PermissionKey[] = ['project:contribute', 'release:cut'],
 ) {
   vi.spyOn(api, 'get').mockImplementation((async (path: string) => {
     if (path.startsWith('/me/permissions')) return heldPermissions(permissions, {}, PROJECT)
@@ -300,9 +300,9 @@ describe('Mark released', () => {
     await waitFor(() => expect(post).toHaveBeenCalledWith(`/releases/${RELEASE}/publish`, {}, expect.anything()))
   })
 
-  it('is disabled without `release:publish`, which `release:manage` does not imply', async () => {
+  it('is disabled without `release:cut`, which `project:contribute` does not imply', async () => {
     // `PermissionGate` remounts the control it gates, so the query is inside the `waitFor`.
-    mockReads(readyish(), undefined, ['release:read', 'release:manage'])
+    mockReads(readyish(), undefined, ['project:contribute'])
     renderPage()
 
     await screen.findByTestId('Release.Tile.Stories')
@@ -333,7 +333,7 @@ describe('a failed readiness read', () => {
     drivingAFailedRead()
 
     vi.spyOn(api, 'get').mockImplementation((async (path: string) => {
-      if (path.startsWith('/me/permissions')) return heldPermissions(['release:read'], {}, PROJECT)
+      if (path.startsWith('/me/permissions')) return heldPermissions(['project:contribute'], {}, PROJECT)
       if (/^\/releases\/[^/]+\/readiness$/.test(path)) throw new Error('readiness is down')
       if (/^\/releases\/[^/]+$/.test(path)) return aRelease({ id: RELEASE, version: '2.4' })
       if (/^\/projects\/[^/]+$/.test(path)) return aProject({ id: PROJECT })

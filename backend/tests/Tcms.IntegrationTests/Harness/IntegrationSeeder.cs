@@ -15,11 +15,11 @@ public sealed class IntegrationSeeder(Seed seed)
         var engineer = await seed.ActiveMemberAsync(acme, "integration-engineer", "E. Engineer", cancellationToken);
         var viewer = await seed.ActiveMemberAsync(acme, "integration-viewer", "V. Viewer", cancellationToken);
         var outsider = await seed.ActiveMemberAsync(umbra, "integration-outsider", "O. Outsider", cancellationToken);
-        await seed.ProjectGrantAsync(acme, RoleIds.TestLead, lead, banking, cancellationToken);
-        await seed.ProjectGrantAsync(acme, RoleIds.TestLead, lead, payments, cancellationToken);
-        await seed.ProjectGrantAsync(acme, RoleIds.TestEngineer, engineer, banking, cancellationToken);
-        await seed.ProjectGrantAsync(acme, RoleIds.Viewer, viewer, banking, cancellationToken);
-        await seed.ProjectGrantAsync(umbra, RoleIds.TestLead, outsider, umbraBanking, cancellationToken);
+        await seed.ProjectGrantAsync(acme, RoleIds.Manager, lead, banking, cancellationToken);
+        await seed.ProjectGrantAsync(acme, RoleIds.Manager, lead, payments, cancellationToken);
+        await seed.ProjectGrantAsync(acme, RoleIds.Member, engineer, banking, cancellationToken);
+        await seed.ProjectGrantAsync(acme, RoleIds.Member, viewer, banking, cancellationToken); // A Member too, who holds no project:settings.
+        await seed.ProjectGrantAsync(umbra, RoleIds.Manager, outsider, umbraBanking, cancellationToken);
 
         return new IntegrationWorld(acme, umbra, banking, payments, umbraBanking, lead, engineer, viewer, outsider);
     }

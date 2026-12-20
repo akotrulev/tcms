@@ -51,7 +51,7 @@ const SLOTS: RateCardSlot[] = [
       client: ACME,
       currency: 'EUR',
       entries: [
-        aRateCardEntry({ id: 'e1', scope: 'ROLE', roleId: 'r1', hourlyRate: 78, appliesTo: 'Test Engineer' }),
+        aRateCardEntry({ id: 'e1', scope: 'ROLE', roleId: 'r1', hourlyRate: 78, appliesTo: 'Member' }),
         aRateCardEntry({
           id: 'e2',
           scope: 'PERSON',

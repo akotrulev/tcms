@@ -60,9 +60,9 @@ public sealed class SuiteEndpointTests : ApiTest
         var noGrantId = await Seed.ActiveMemberAsync(acme, "sx-nogrant", "N. Grant", Cancellation);
         var adminId = await Seed.ActiveMemberAsync(acme, "sx-admin", "A. Admin", Cancellation);
         var outsiderId = await Seed.ActiveMemberAsync(umbra, "sx-outsider", "O. Engineer", Cancellation);
-        await Seed.ProjectGrantAsync(acme, RoleIds.TestLead, leadId, acmeBanking, Cancellation);
+        await Seed.ProjectGrantAsync(acme, RoleIds.Manager, leadId, acmeBanking, Cancellation);
         await Seed.CompanyGrantAsync(acme, RoleIds.CompanyAdmin, adminId, Cancellation);
-        await Seed.ProjectGrantAsync(umbra, RoleIds.TestEngineer, outsiderId, umbraBanking, Cancellation);
+        await Seed.ProjectGrantAsync(umbra, RoleIds.Member, outsiderId, umbraBanking, Cancellation);
 
         payments = await Seed.SuiteAsync(acme, acmeBanking, new SuiteRow("TS-1", 1, "Payments", "APPROVED", 5), Cancellation);
         refunds = await Seed.SuiteAsync(acme, acmeBanking, new SuiteRow("TS-2", 2, "Refunds", "APPROVED", 3), Cancellation);

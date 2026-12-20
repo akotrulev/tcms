@@ -11,8 +11,8 @@ namespace Tcms.IntegrationTests.Identity;
 /// TheCompanyTrail, Paging) are the name prefixes' subjects here.
 /// </summary>
 /// <remarks>
-/// <para>Each test has its own ACME (projects ATLAS and BOREAL; a Company Admin, a Test Lead, a Test Engineer and a
-/// departing Test Engineer on ATLAS; a CI token the lead owns) and RIVAL with its own admin, plus an account that is a
+/// <para>Each test has its own ACME (projects ATLAS and BOREAL; a Company Admin, a Manager, a Member and a
+/// departing Member on ATLAS; a CI token the lead owns) and RIVAL with its own admin, plus an account that is a
 /// member of nothing. A fresh company is an empty trail, which the Java's <c>clearTrail</c> reset produced.</para>
 /// <para>The Java wrote each act through <c>AuditEvent.record</c> (and a token act inside <c>TokenContext</c>); that
 /// writer is not reachable from a test of the Java stack, so <see cref="Seed.AuditActAsync"/> writes the row it leaves:
@@ -57,13 +57,13 @@ public sealed class AuditLogReadTests : ApiTest
         outsiderId = await Seed.ActiveMemberAsync(rival, "audit-outsider", "O. Outsider", Cancellation);
         unaffiliatedId = await Seed.AccountAsync(NewAddress("audit-unaffiliated"), "unaffiliated", null, Cancellation);
         await Seed.CompanyGrantAsync(acme, RoleIds.CompanyAdmin, adminId, Cancellation);
-        await Seed.ProjectGrantAsync(acme, RoleIds.TestLead, leadId, atlas, Cancellation);
-        await Seed.ProjectGrantAsync(acme, RoleIds.TestEngineer, engineerId, atlas, Cancellation);
-        await Seed.ProjectGrantAsync(acme, RoleIds.TestEngineer, departedId, atlas, Cancellation);
+        await Seed.ProjectGrantAsync(acme, RoleIds.Manager, leadId, atlas, Cancellation);
+        await Seed.ProjectGrantAsync(acme, RoleIds.Member, engineerId, atlas, Cancellation);
+        await Seed.ProjectGrantAsync(acme, RoleIds.Member, departedId, atlas, Cancellation);
         await Seed.CompanyReadBaselineAsync(acme, Cancellation);
         await Seed.CompanyGrantAsync(rival, RoleIds.CompanyAdmin, outsiderId, Cancellation);
         await Seed.CompanyReadBaselineAsync(rival, Cancellation);
-        ciToken = await Seed.NamedApiTokenAsync(acme, leadId, RoleIds.TestEngineer, atlas, TokenName, Cancellation);
+        ciToken = await Seed.NamedApiTokenAsync(acme, leadId, RoleIds.Member, atlas, TokenName, Cancellation);
         admin = await IssuedSessionAsync(adminId, acme);
         lead = await IssuedSessionAsync(leadId, acme);
         engineer = await IssuedSessionAsync(engineerId, acme);
@@ -219,7 +219,7 @@ public sealed class AuditLogReadTests : ApiTest
     }
 
     [Test]
-    public async Task CompanyTrail_Should_RefuseATestLead_When_TheyHoldProjectAuditAndNotAuditView()
+    public async Task CompanyTrail_Should_RefuseAManager_When_TheyHoldProjectAuditAndNotAuditView()
     {
         await Seed.AuditActAsync(new AuditAct(acme, atlas, leadId, "case.created", Base), Cancellation);
 

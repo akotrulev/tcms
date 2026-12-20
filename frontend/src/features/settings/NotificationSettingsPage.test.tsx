@@ -28,7 +28,7 @@ import { NotificationSettingsPage } from './NotificationSettingsPage'
  *      stops hours later at a time unconnected to the edit. Asserted on the **payload**, which is
  *      what §199 built the instrument for — an assertion on the outcome could not tell the two
  *      apart, because a blanked credential and a kept one both answer 200.
- *   2. **A caller without `integration:manage` gets a sentence and no request.** Every operation
+ *   2. **A caller without `project:settings` gets a sentence and no request.** Every operation
  *      behind this screen is gated, reads included, so `ReviewSettingsPage`'s render-it-read-only
  *      pattern is unavailable — the data does not arrive. An ungated fetch would 403 and raise a
  *      global "Something didn't load" over a screen working as designed.
@@ -53,7 +53,7 @@ function channels(...rows: NotificationChannel[]): NotificationChannel[] {
 */
 function mockReads(
   rows: NotificationChannel[],
-  permissions: PermissionKey[] = ['integration:manage'],
+  permissions: PermissionKey[] = ['project:settings'],
   deliveries: NotificationDelivery[] = [],
 ) {
   return vi.spyOn(api, 'get').mockImplementation((async (path: string) => {
@@ -143,7 +143,7 @@ describe('NotificationSettingsPage', () => {
    * both halves — what is shown, and that nothing was asked for — because a page that rendered the
    * sentence *and* fired the request would 403 and raise a global notification behind it.
    */
-  it('refuses the screen without integration:manage, and asks the server for nothing', async () => {
+  it('refuses the screen without project:settings, and asks the server for nothing', async () => {
     const get = mockReads(channels(A_SLACK_CHANNEL), ['project:read'])
     renderPage()
 
@@ -320,7 +320,7 @@ describe('NotificationSettingsPage', () => {
    * through a fallback rather than a `satisfies`-checked map.
    */
   it('fetches a channel’s delivery history only once it is selected, and renders a retired event name', async () => {
-    const get = mockReads(channels(A_SLACK_CHANNEL), ['integration:manage'], [
+    const get = mockReads(channels(A_SLACK_CHANNEL), ['project:settings'], [
       aNotificationDelivery({
         id: 'nd-1',
         channelId: 'nc-slack',

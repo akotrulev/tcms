@@ -8,7 +8,7 @@ namespace Tcms.Project;
 /// <summary>
 /// <c>/projects/{projectId}/reviews</c> — the Java <c>ReviewController</c>: a subject's reviews, a peer verdict, a comment and
 /// its resolution, a reviewer asked and withdrawn. A 403 says what the caller cannot do in their words and never names the
-/// key; commenting is a different tier, so it has its own sentence.
+/// key; commenting is a different act, so it has its own sentence.
 /// </summary>
 public static class ReviewEndpoints
 {

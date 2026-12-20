@@ -247,7 +247,7 @@ function sameSections(a: DraftSection[], b: DraftSection[]): boolean {
  *
  * **Three tabs can never appear here and each for its own reason.** *Progress* is a report and holds
  * no draft. *Business requirements* is a linked page — adopting and releasing it are their own
- * requests against `doc:edit` (§97 phase 3c), and its content is edited at `/doc-pages/{pageId}`, so
+ * requests against `project:contribute` (§97 phase 3c), and its content is edited at `/doc-pages/{pageId}`, so
  * nothing about it waits for this Save. *Test artefacts* is the same shape: the register writes
  * itself. A banner that named them would be telling the author to press a button that writes
  * nothing of theirs.

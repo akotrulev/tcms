@@ -22,7 +22,7 @@ import { describeError } from '../../lib/describeError';
  *
  * The server refuses the delete with a **409** while any live run was created from the plan, naming
  * how many and pointing at Close instead. That sentence is unpredictable from the client — nothing
- * on this screen knows the plan's run count — so unlike `case:delete`'s `OWN` refusal there is no
+ * on this screen knows the plan's run count — so unlike `project:contribute`'s `OWN` refusal there is no
  * gate that could disable the control ahead of it. The one place the reader can be told is here,
  * after the click, which is why the dialog stays open on error and renders the body.
  */

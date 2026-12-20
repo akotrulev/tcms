@@ -55,7 +55,7 @@ export function CommentFeed({
         empty={{
           kind: 'by-design',
           title: 'No comments yet',
-          body: 'Anyone who can see this issue can say something about it — including a Viewer.',
+          body: 'Anyone who can see this issue can say something about it.',
         }}
       >
         {(rows) => (
@@ -89,12 +89,12 @@ export function CommentFeed({
             onChange={(event) => setBody(event.target.value)}
           />
           {/*
-            `issue:comment`, which **Viewer holds** (roles spec §A3). A reader who can see the work
+            `issue:write`, which every project role holds (roles spec §A3). A reader who can see the work
             can say something about it without being able to change it, which is the whole point of
-            the separate key — so gating this on `issue:edit` would be a second, wrong copy of the
+            the separate key — so gating this on `issue:write` would be a second, wrong copy of the
             catalogue.
           */}
-          <PermissionGate projectId={projectId} permission="issue:comment">
+          <PermissionGate projectId={projectId} permission="issue:write">
             {({ allowed }) => (
               <Button
                 type="submit"

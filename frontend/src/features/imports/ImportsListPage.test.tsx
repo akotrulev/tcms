@@ -17,7 +17,7 @@ import { ImportsListPage } from './ImportsListPage'
  * 2. **The list is `GET /imports?projectId=…`** — not `/projects/{id}/imports`, which is what the
  *    plan's sketch said and T1 did not build. Asserted on the path, because the two are
  *    indistinguishable from the screen.
- * 3. **Without `issue:import` the start button is disabled with a reason** rather than absent
+ * 3. **Without `project:contribute` the start button is disabled with a reason** rather than absent
  *    (§31). The rail entry is the other half of D-e and goes the other way — it is *un-listed*,
  *    because there is no read-only view of an import at all; a reader who reached this URL anyway
  *    should still be told the capability exists.
@@ -53,7 +53,7 @@ beforeEach(() => {
 describe('the imports list', () => {
   it('reads the project’s runs from the query-string endpoint', async () => {
     const get = mockReads(
-      ['issue:read', 'issue:import'],
+      ['project:read', 'project:contribute'],
       [anImportRunSummary({ id: 'ir-1', sourceProjectKey: 'PROJ', issuesImported: 1482, statusesMapped: 6, labelsCreated: 214, droppedFieldCount: 7 })],
     )
     renderPage()
@@ -79,7 +79,7 @@ describe('the imports list', () => {
   })
 
   it('offers the start button instead of an empty table', async () => {
-    mockReads(['issue:read', 'issue:import'])
+    mockReads(['project:read', 'project:contribute'])
     renderPage()
 
     expect(await screen.findByTestId('Imports.Empty')).toHaveTextContent('No imports yet')
@@ -88,7 +88,7 @@ describe('the imports list', () => {
   })
 
   it('says nothing keeps syncing, which is the misunderstanding the screen exists next to', async () => {
-    mockReads(['issue:read', 'issue:import'])
+    mockReads(['project:read', 'project:contribute'])
     renderPage()
 
     expect(await screen.findByTestId('Imports.NotAnIntegration')).toHaveTextContent(
@@ -96,8 +96,8 @@ describe('the imports list', () => {
     )
   })
 
-  it('disables the start button for a caller without issue:import, and keeps it on screen', async () => {
-    mockReads(['issue:read'])
+  it('disables the start button for a caller without project:contribute, and keeps it on screen', async () => {
+    mockReads(['project:read'])
     renderPage()
 
     // §31: disable, don't hide. The rail entry is hidden for the same caller (D-e) and this is not
@@ -107,7 +107,7 @@ describe('the imports list', () => {
 
   it('does not render a failed run as a small import', async () => {
     mockReads(
-      ['issue:read', 'issue:import'],
+      ['project:read', 'project:contribute'],
       [anImportRunSummary({ id: 'ir-2', status: 'FAILED' })],
     )
     renderPage()

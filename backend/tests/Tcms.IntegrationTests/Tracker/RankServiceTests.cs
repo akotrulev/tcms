@@ -25,7 +25,7 @@ public sealed class RankServiceTests : InProcessTest
         company = await Seed.TrackerCompanyAsync(Cancellation);
         alpha = await Seed.TrackerProjectAsync(company, "RNK", "Rank Project", Cancellation);
         var beta = await Seed.TrackerProjectAsync(company, "RNKB", "Other Rank Project", Cancellation);
-        var manager = await Seed.TrackerMemberAsync(company, "Paula Manager", RoleIds.ProjectManager, [alpha, beta], Cancellation);
+        var manager = await Seed.TrackerMemberAsync(company, "Paula Manager", RoleIds.Manager, [alpha, beta], Cancellation);
         rows = new TrackerProbe(Postgres.OwnerConnectionString);
         issues = new IssueRows(Seed, company, alpha, "RNK", Cancellation);
         otherIssues = new IssueRows(Seed, company, beta, "RNKB", Cancellation);

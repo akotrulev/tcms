@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import matrixText from '../../../docs/specs/permission-matrix-summary.md?raw'
 import type { PermissionKey } from '../api/types'
+import { AGENT_KEYS, AUTOMATION_KEYS, MANAGER_KEYS, MEMBER_KEYS } from '../test/permissions'
 import {
   ROLE_NAMES,
   allPermissions,
@@ -61,7 +62,7 @@ describe('permissionLabels read as verb phrases in the sentence that uses them',
   const sentence = (label: string) => `You don't have permission to ${label} in this project.`
 
   it('never leaks a raw permission key into the tooltip', () => {
-    // "You don't have permission to library:manage" tells a person who already knows the
+    // "You don't have permission to project:contribute" tells a person who already knows the
     // catalogue what they knew, and everyone else nothing.
     for (const permission of allPermissions) {
       expect(permissionLabels[permission], permission).not.toContain(':')
@@ -94,7 +95,7 @@ describe('holdsEveryPermission — derived, never a sentinel', () => {
     that happens to be present".
   */
   it('goes false the moment a single permission is missing', () => {
-    for (const omitted of ['case:read', 'instance:audit', 'suite:delete'] as PermissionKey[]) {
+    for (const omitted of ['project:read', 'instance:audit', 'project:contribute'] as PermissionKey[]) {
       const almost = allPermissions.filter((p) => p !== omitted)
       expect(holdsEveryPermission(almost), `without ${omitted}`).toBe(false)
     }
@@ -110,17 +111,20 @@ describe('holdsEveryPermission — derived, never a sentinel', () => {
 
 describe('groupByArea', () => {
   it('skips areas the role holds nothing in, rather than rendering empty headings', () => {
-    const groups = groupByArea(['case:read', 'case:edit', 'report:view'])
-    expect(groups.map((g) => g.area)).toEqual(['repository', 'reporting'])
-    expect(groups[0]?.permissions).toEqual(['case:read', 'case:edit'])
+    const groups = groupByArea(['case:create', 'project:read', 'project:contribute'])
+    expect(groups.map((g) => g.area)).toEqual(['repository', 'project'])
+    expect(groups[1]?.permissions).toEqual(['project:read', 'project:contribute'])
   })
 
   it('lists permissions in catalogue order, not in the order the server sent them', () => {
     // The server sorts its answer; the screen must still read in a stable, curated order, so a
     // role page does not reshuffle between loads.
-    const shuffled: PermissionKey[] = ['case:edit', 'suite:manage', 'case:read']
-    const groups = groupByArea(shuffled)
-    expect(groups[0]?.permissions).toEqual(['suite:manage', 'case:read', 'case:edit'])
+    const shuffled: PermissionKey[] = ['project:contribute', 'case:create', 'project:read']
+    expect(groupByArea(shuffled).flatMap((g) => g.permissions)).toEqual([
+      'case:create',
+      'project:read',
+      'project:contribute',
+    ])
   })
 
   it('returns nothing for an empty grant', () => {
@@ -298,17 +302,23 @@ describe('permissionHolders is roles spec §A3', () => {
  */
 describe('disabledReason', () => {
   it('names the capability and who holds it, in one sentence', () => {
-    expect(disabledReason('case:approve')).toBe(
-      'Needs Approve test cases, held by Test Lead and Company Admin.',
+    expect(disabledReason('project:contribute')).toBe(
+      'Needs Edit, review and approve work, held by Member, Manager and Company Admin.',
     )
   })
 
   it('drops Instance Admin from a company-internal ask', () => {
-    // §A3 has four holders; the reader can act on three of them.
-    expect(disabledReason('issue:import')).toBe(
-      'Needs Import issues from another tracker, held by Project Manager, Test Lead and Company Admin.',
+    // §A3 has three holders; the reader can act on two of them.
+    expect(disabledReason('project:settings')).toBe(
+      'Needs Change project settings, held by Manager and Company Admin.',
     )
-    expect(askableHoldersOf('issue:import')).not.toContain('Instance Admin')
+    expect(askableHoldersOf('project:settings')).not.toContain('Instance Admin')
+  })
+
+  it('never names a token ceiling as somebody to ask', () => {
+    expect(holdersOf('result:submit')).toContain('Automation Service')
+    expect(holdersOf('result:submit')).toContain('Agent')
+    expect(askableHoldersOf('result:submit')).toEqual(['Member', 'Manager', 'Company Admin'])
   })
 
   it('keeps Instance Admin when it is the only holder, rather than saying nobody', () => {
@@ -332,13 +342,33 @@ describe('disabledReason', () => {
 describe('listOfRoles', () => {
   it.each([
     [[], 'nobody'],
-    [['Test Lead'], 'Test Lead'],
-    [['Test Lead', 'Company Admin'], 'Test Lead and Company Admin'],
-    [
-      ['Project Manager', 'Test Lead', 'Company Admin'],
-      'Project Manager, Test Lead and Company Admin',
-    ],
+    [['Manager'], 'Manager'],
+    [['Manager', 'Company Admin'], 'Manager and Company Admin'],
+    [['Member', 'Manager', 'Company Admin'], 'Member, Manager and Company Admin'],
   ] as const)('spells %j as %s', (roles, expected) => {
     expect(listOfRoles(roles as unknown as RoleName[])).toBe(expected)
+  })
+})
+
+/**
+ * The role fixtures other suites sign in with, held to the matrix this file already pins to §A3 — a
+ * fixture that drifted would make every "a Member is shown no Manager control" test prove nothing.
+ */
+describe('the role fixtures are the matrix’s columns', () => {
+  // The project keys are exactly the ones a Manager holds: no company or system key has that column.
+  const projectKeys = allPermissions.filter((key) => holdersOf(key).includes('Manager'))
+
+  it.each([
+    ['Member', MEMBER_KEYS],
+    ['Manager', MANAGER_KEYS],
+    ['Agent', AGENT_KEYS],
+    ['Automation Service', AUTOMATION_KEYS],
+  ] as const)('%s holds exactly its column', (role, keys) => {
+    expect([...keys].sort()).toEqual(projectKeys.filter((key) => holdersOf(key).includes(role)).sort())
+  })
+
+  it('has eleven project keys, six of them a Member’s', () => {
+    expect(projectKeys).toHaveLength(11)
+    expect(MEMBER_KEYS).toHaveLength(6)
   })
 })

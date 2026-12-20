@@ -12,7 +12,7 @@ using TestRunRow = Tcms.Execution.Persistence.TestRun;
 namespace Tcms.Execution.Runs;
 
 /// <summary>
-/// Completing, aborting and reopening a run — the Java <c>RunStatusService</c>, gate <c>run:close</c>. No <c>If-Match</c>: the
+/// Completing, aborting and reopening a run — the Java <c>RunStatusService</c>, gate <c>project:contribute</c>. No <c>If-Match</c>: the
 /// request names an absolute target. The row, its audit row and a completion's notice are one save.
 /// </summary>
 internal sealed class RunStatusService(
@@ -25,7 +25,7 @@ internal sealed class RunStatusService(
     TimeProvider time,
     IIdGenerator ids) : IRunStatusService
 {
-    private const string CloseRun = "run:close";
+    private const string Contribute = "project:contribute";
 
     public async Task<RunWrite> SetStatusAsync(
         Guid userId, Guid projectId, Guid runId, RunStatusBody request, CancellationToken cancellationToken)
@@ -36,7 +36,7 @@ internal sealed class RunStatusService(
         activity?.SetTag(TelemetryAttributes.UserId, userId);
         try
         {
-            var outcome = await scope.WriteGateAsync(userId, projectId, CloseRun, cancellationToken) switch
+            var outcome = await scope.WriteGateAsync(userId, projectId, Contribute, cancellationToken) switch
             {
                 ProjectScope.Gate.Allowed => await ApplyAsync(userId, projectId, runId, request, cancellationToken),
                 ProjectScope.Gate.Denied => new RunWrite.Forbidden(),

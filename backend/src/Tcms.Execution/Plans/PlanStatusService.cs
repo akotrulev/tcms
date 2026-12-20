@@ -10,9 +10,9 @@ using TestPlanRow = Tcms.Execution.Persistence.TestPlan;
 namespace Tcms.Execution.Plans;
 
 /// <summary>
-/// Moving a plan along its ladder — the Java <c>PlanStatusService</c>. The key is read from the row
-/// (<see cref="PlanLifecycle.PermissionFor"/> needs both ends), and an unreadable status asks the lower one, so a caller who
-/// may not touch plans is refused before learning the vocabulary. No <c>If-Match</c>: the request names an absolute target.
+/// Moving a plan along its ladder — the Java <c>PlanStatusService</c>. Every move costs <c>project:contribute</c>, approving
+/// included (~~Test Lead~~ → Member, plan 034), and the gate runs before the status is judged, so a caller who may not touch plans
+/// is refused before learning the vocabulary. No <c>If-Match</c>: the request names an absolute target.
 /// </summary>
 internal sealed class PlanStatusService(
     TcmsDbContext db,
@@ -23,6 +23,8 @@ internal sealed class PlanStatusService(
     TimeProvider time,
     IIdGenerator ids) : IPlanStatusService
 {
+    private const string Contribute = "project:contribute";
+
     public Task<PlanWrite> SetStatusAsync(
         Guid userId, Guid projectId, Guid planId, PlanStatusBody request, CancellationToken cancellationToken) =>
         PlanWrite.OrStaleAsync(() => GatedAsync(userId, projectId, planId, PlanLifecycle.Parse(request.Status), cancellationToken));
@@ -36,8 +38,7 @@ internal sealed class PlanStatusService(
             return new PlanWrite.NotFound();
         }
 
-        var permission = requested is null ? PlanLifecycle.EditPlan : PlanLifecycle.PermissionFor(plan.Status, requested);
-        if (!await scope.HoldsAsync(userId, projectId, permission, cancellationToken))
+        if (!await scope.HoldsAsync(userId, projectId, Contribute, cancellationToken))
         {
             return new PlanWrite.Forbidden();
         }

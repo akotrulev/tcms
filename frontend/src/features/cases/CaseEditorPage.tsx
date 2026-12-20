@@ -591,7 +591,7 @@ function CaseEditorForm({
   const migrationBlocked =
     mode === 'edit' && !!existing?.gherkinSource && (existing.steps ?? []).length === 0;
 
-  const canManageLibrary = gate.can('library:manage');
+  const canManageLibrary = gate.can('project:contribute');
 
   /** Where the raw text is buffered — one key per case, `new` included. See `caseTextBuffer`. */
   const textKey = caseTextKey(projectId, existing?.id ?? null);
@@ -754,7 +754,7 @@ function CaseEditorForm({
       THE `Background:` BLOCK IS THIS CASE'S OWN PRECONDITIONS (003 D6, decision (a)).
 
       A Background step is a row in the project's condition library, created through
-      `library:manage` — so under D6 an author who may write cases but not manage the library
+      `project:contribute` — so under D6 an author who may add cases but not contribute
       cannot type a `Background:` line, in a surface where typing is the only interaction. The
       refusal therefore lands AT THE LINE and names the permission, rather than at Save; and for a
       caller without the grant the block is read-only chrome rather than an invitation.
@@ -766,10 +766,10 @@ function CaseEditorForm({
         setRefusal({
           message:
             'A Background: step becomes a precondition in this project’s library, which needs the '
-            + 'library:manage permission. Ask a project admin for it, or put the line back as it '
+            + 'project:contribute permission. Ask a Manager for it, or put the line back as it '
             + 'was — nothing else in this case is blocked by it.',
           line: sectionLine(text, 'Background'),
-          permission: 'library:manage',
+          permission: 'project:contribute',
         });
         return false;
       }
@@ -1070,7 +1070,7 @@ function CaseEditorForm({
           >
             Cancel
           </Button>
-          <PermissionGate projectId={projectId} permission={mode === 'edit' ? 'case:edit' : 'case:create'}>
+          <PermissionGate projectId={projectId} permission={mode === 'edit' ? 'project:contribute' : 'case:create'}>
             {({ allowed }) => (
               <Button
                 type="submit"

@@ -42,6 +42,14 @@ public sealed partial class Seed
         return id;
     }
 
+    /// <summary>Lets the provider make an account for a person it vouches for who has none.</summary>
+    public Task JitProvisioningAsync(Guid companyId, Guid providerId, CancellationToken cancellationToken) =>
+        InCompanyAsync(
+            companyId,
+            "UPDATE identity_provider SET jit_provisioning = true WHERE id = @provider",
+            cancellationToken,
+            ("provider", providerId));
+
     /// <summary>A directory provider in <paramref name="companyId"/>, as <paramref name="row"/> describes it.</summary>
     public async Task<Guid> DirectoryProviderAsync(Guid companyId, DirectoryProviderRow row, CancellationToken cancellationToken)
     {

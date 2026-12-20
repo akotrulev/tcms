@@ -226,19 +226,6 @@ public static partial class ExecutionEndpointTests
         }
 
         [Test]
-        public async Task Should_Answer403AndWriteNothing_When_AViewerLinks()
-        {
-            var sheet = await Sheets.SheetAsync(World, Cases, Cancellation);
-
-            var refused = await Api.Runs(Viewer)
-                .LinkDefectRawAsync(People.Banking, sheet.Run, sheet.ExecB, DefectBodies.Link(Key, Url), Cancellation);
-
-            Assert.That(refused.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), refused.Content);
-            var execution = await Api.Runs(Lead).ExecutionAsync(People.Banking, sheet.Run, sheet.ExecB, HttpStatusCode.OK, Cancellation);
-            Assert.That(execution.Defects, Is.Empty);
-        }
-
-        [Test]
         public async Task Should_Answer404_When_AMemberWithNoGrantLinks()
         {
             var sheet = await Sheets.SheetAsync(World, Cases, Cancellation);
@@ -266,16 +253,16 @@ public static partial class ExecutionEndpointTests
         }
 
         [Test]
-        public async Task Should_Answer403AndKeepTheRow_When_AViewerUnlinks()
+        public async Task Should_Answer404AndKeepTheRow_When_SomebodyOffTheProjectUnlinks()
         {
             var sheet = await Sheets.SheetAsync(World, Cases, Cancellation);
             var link = await Api.Runs(Engineer).LinkDefectAsync(
                 People.Banking, sheet.Run, sheet.ExecA, DefectBodies.Link(Key, Url), HttpStatusCode.Created, Cancellation);
 
-            var refused = await Api.Runs(Viewer)
+            var refused = await Api.Runs(NoGrant)
                 .UnlinkDefectRawAsync(People.Banking, sheet.Run, sheet.ExecA, link.Id, Cancellation);
 
-            Assert.That(refused.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), refused.Content);
+            Assert.That(refused.StatusCode, Is.EqualTo(HttpStatusCode.NotFound), refused.Content);
             var execution = await Api.Runs(Lead).ExecutionAsync(People.Banking, sheet.Run, sheet.ExecA, HttpStatusCode.OK, Cancellation);
             Assert.That(execution.Defects, Has.Count.EqualTo(1));
         }

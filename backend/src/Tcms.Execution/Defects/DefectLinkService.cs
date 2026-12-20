@@ -12,7 +12,7 @@ namespace Tcms.Execution.Defects;
 
 /// <summary>
 /// Linking a result to a defect in somebody else's tracker, and unlinking it — the Java <c>DefectLinkService</c>. Both writes
-/// cost <c>defect:create</c> (there is no <c>defect:delete</c>), with no authorship gate, and a closed run freezes both.
+/// cost <c>issue:write</c> (there is no <c>defect:delete</c>), with no authorship gate, and a closed run freezes both.
 /// </summary>
 internal sealed class DefectLinkService(
     TcmsDbContext db,
@@ -23,7 +23,7 @@ internal sealed class DefectLinkService(
     TimeProvider time,
     IIdGenerator ids) : IDefectLinkService
 {
-    private const string CreateDefect = "defect:create";
+    private const string WriteIssue = "issue:write";
     private const string ExecutionKeyIndex = "defect_link_execution_key_idx";
 
     private Guid CompanyId => companyContext.CompanyId ?? throw new CompanyContextMissingException();
@@ -37,7 +37,7 @@ internal sealed class DefectLinkService(
         }
 
         // Validation sits behind the gate, so a caller who may not link cannot use it to learn what is linked.
-        return await scope.WriteGateAsync(userId, projectId, CreateDefect, cancellationToken) switch
+        return await scope.WriteGateAsync(userId, projectId, WriteIssue, cancellationToken) switch
         {
             ProjectScope.Gate.Allowed => await WriteAsync(userId, target, body, cancellationToken),
             ProjectScope.Gate.Denied => new DefectLinkWrite.Forbidden(),
@@ -53,7 +53,7 @@ internal sealed class DefectLinkService(
             return new DefectLinkWrite.NotFound();
         }
 
-        return await scope.WriteGateAsync(userId, projectId, CreateDefect, cancellationToken) switch
+        return await scope.WriteGateAsync(userId, projectId, WriteIssue, cancellationToken) switch
         {
             ProjectScope.Gate.Allowed => await RemoveAsync(target, linkId, cancellationToken),
             ProjectScope.Gate.Denied => new DefectLinkWrite.Forbidden(),

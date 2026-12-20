@@ -239,7 +239,7 @@ export function useSetPlanStatus(projectId: string, planId: string) {
 /**
  * Puts a plan away, or brings it back (`V65`, audit D2).
  *
- * `plan:edit`, not `plan:delete`: it destroys nothing and the same call reverses it. Not `handled`
+ * `project:contribute`; it destroys nothing and the same call reverses it. Not `handled`
  * — a failure here has no sentence of its own that the caller must read, so the global notifier is
  * the right reporter, unlike the delete below.
  */

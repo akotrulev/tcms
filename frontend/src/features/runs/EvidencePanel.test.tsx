@@ -10,12 +10,11 @@ import { EvidencePanel } from './EvidencePanel'
 /**
  * The evidence strip — and specifically the **second** gate in the app that asks about the row.
  *
- * **These drive a qualifier no seeded role carries any more** — `evidence:delete` lost its `OWN`
- * arm at `V51` (§207) alongside `case:delete`. They pass unchanged because they mock the qualifier
- * instead of reading the catalogue, and they are kept for the same reason `CaseDetailPage.test.tsx`
- * is: the wiring they cover is retained deliberately, so removing it must still fail something.
+ * **These drive a qualifier no seeded role carries** (~~`OWN` on the delete key~~ → gone at `V51`,
+ * §207). They pass because they mock the qualifier instead of reading the catalogue, and they are
+ * kept for the same reason `CaseDetailPage.test.tsx` is: the wiring they cover is retained
+ * deliberately, so removing it must still fail something.
  *
- * With that grant in play, `evidence:delete` behaves exactly like `case:delete` did.
  * `PermissionGate` has its own tests for the verdict; these exist for the
  * **wiring**, which is a different defect and the one with the worse history — a call site that
  * drops `authorId` falls back to the unqualified verdict *silently*, because an omitted prop
@@ -51,15 +50,15 @@ function evidence(createdBy: string | null, id = 'e1'): Evidence {
 }
 
 /**
- * @param qualifier `'OWN'` for a Test Engineer's grant; **undefined for the unqualified one** —
+ * @param qualifier `'OWN'` for a Member's grant; **undefined for the unqualified one** —
  *   `heldPermissions` takes only the exceptions, so `'ALL'` is not a value it accepts.
  */
 function mockPermissions(qualifier?: 'OWN') {
   vi.spyOn(api, 'get').mockImplementation((async (path: string) => {
     if (path.startsWith('/me/permissions')) {
       return heldPermissions(
-        ['evidence:attach', 'evidence:delete'],
-        qualifier ? { 'evidence:delete': qualifier } : {},
+        ['result:submit', 'project:contribute'],
+        qualifier ? { 'project:contribute': qualifier } : {},
       )
     }
     return []
@@ -86,7 +85,7 @@ const deleteButtons = () => screen.getAllByTestId('Execution.Evidence.Delete')
  *
  * `useCan` is fail-closed while pending, so Delete is disabled on the very first render even for a
  * caller who is about to be allowed, and `waitFor(() => expect(...).toBeDisabled())` is satisfied
- * immediately by that pending state. Attach is the barrier because `evidence:attach` is granted
+ * immediately by that pending state. Attach is the barrier because `result:submit` is granted
  * unqualified in these fixtures, so it flips only once — and not before — the answer resolves.
  */
 async function permissionsResolved() {
@@ -107,7 +106,7 @@ describe('EvidencePanel — the Delete gate reads the row, not just the caller',
     await waitFor(() => expect(deleteButtons()[0]).toBeEnabled())
   })
 
-  it('refuses it on a colleagues evidence, though the caller holds evidence:delete', async () => {
+  it('refuses it on a colleagues evidence, though the caller holds project:contribute', async () => {
     mockPermissions('OWN')
     renderPanel([evidence(COLLEAGUE)])
     await permissionsResolved()
@@ -130,7 +129,7 @@ describe('EvidencePanel — the Delete gate reads the row, not just the caller',
   it('offers Delete on every row to an unqualified holder', async () => {
     // The guard. Without it the three assertions above pass equally well against a panel that
     // disables Delete for EVERYBODY — which is what dropping `authorId` in the other direction
-    // produces, and which would lock every test lead out of their own runs.
+    // produces, and which would lock every Manager out of their own runs.
     mockPermissions()
     renderPanel([evidence(COLLEAGUE), evidence(null, 'e2')])
     await permissionsResolved()
@@ -142,7 +141,7 @@ describe('EvidencePanel — the Delete gate reads the row, not just the caller',
   })
 
   it('shows every attachment even when the caller may not remove any of them', async () => {
-    // Evidence is part of the record of what happened. Disable-don't-hide (§31): a Viewer sees the
+    // Evidence is part of the record of what happened. Disable-don't-hide (§31): a caller without the key sees the
     // screenshots and cannot remove them, rather than being shown an execution that looks bare.
     vi.spyOn(api, 'get').mockImplementation((async (path: string) => {
       if (path.startsWith('/me/permissions')) return heldPermissions([])

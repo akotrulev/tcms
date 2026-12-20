@@ -21,7 +21,7 @@ using TestRunRow = Tcms.Execution.Persistence.TestRun;
 namespace Tcms.Execution.Ingestion;
 
 /// <summary>
-/// A CI job posts a report — the Java <c>IngestionService</c>, gate <c>result:submit</c>, and <c>run:create</c> inside the run
+/// A CI job posts a report — the Java <c>IngestionService</c>, gate <c>result:submit</c>, asked again by the run
 /// it opens. The parse runs outside any transaction. A report that cannot be read is recorded as a failed job in a transaction
 /// of its own; everything else — run, verdicts, job, audit row, notice — commits together.
 /// </summary>

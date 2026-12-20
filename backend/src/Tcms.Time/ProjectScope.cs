@@ -6,7 +6,7 @@ using ProjectEntity = Tcms.Project.Persistence.Project;
 namespace Tcms.Time;
 
 /// <summary>
-/// This module's project gate (plan 032 D10), and the Java <c>TimeAccess</c>. <c>time:log</c>, <c>time:read</c> and
+/// This module's project gate (plan 032 D10), and the Java <c>TimeAccess</c>. <c>time:log</c> and
 /// <c>time:approve</c> are project grants while a period is per person and spans projects (016 D-i), so half the surface has no
 /// project to gate against: there a caller needs the key on at least one project they can see. Every answer comes from
 /// <see cref="IProjectAccess"/>.

@@ -12,7 +12,7 @@ namespace Tcms.Reporting;
 
 /// <summary>
 /// The request half of the pipeline — the Java <c>ReportJobService</c>: gate, refuse what can be refused now, write one
-/// <c>PENDING</c> row. The worker does the rest. Generating is exporting, so it costs <c>report:export</c>.
+/// <c>PENDING</c> row. The worker does the rest. Generating is exporting, so it costs <c>project:contribute</c>.
 /// </summary>
 internal sealed partial class ReportJobService(
     TcmsDbContext db,

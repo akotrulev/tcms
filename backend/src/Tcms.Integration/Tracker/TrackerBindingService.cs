@@ -13,7 +13,7 @@ using View = Tcms.Http.Contract.TrackerBinding;
 namespace Tcms.Integration.Tracker;
 
 /// <summary>
-/// A project's tracker bindings — the Java <c>TrackerBindingService</c>. Reads and writes both take <c>integration:manage</c>.
+/// A project's tracker bindings — the Java <c>TrackerBindingService</c>. Reads and writes both take <c>project:settings</c>.
 /// At most one binding is the default by the index; never none is this service's.
 /// </summary>
 internal sealed class TrackerBindingService(
@@ -25,7 +25,7 @@ internal sealed class TrackerBindingService(
     TimeProvider time,
     IIdGenerator ids)
 {
-    public const string Manage = "integration:manage";
+    public const string Manage = "project:settings";
 
     private const string TargetIndex = "tracker_binding_target_idx";
 
@@ -330,7 +330,7 @@ internal sealed class TrackerBindingService(
         }
     }
 
-    /// <summary>One transaction, with the two races a lead can lose answered as what they are.</summary>
+    /// <summary>One transaction, with the two races a Manager can lose answered as what they are.</summary>
     private async Task<TrackerBindingWrite> SaveAsync(
         Func<Task<TrackerBindingWrite>> write, CancellationToken cancellationToken)
     {

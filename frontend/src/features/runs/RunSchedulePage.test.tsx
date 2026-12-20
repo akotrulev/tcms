@@ -21,7 +21,7 @@ import { RunSchedulePage } from './RunSchedulePage'
  *      anything. A row that dropped it would look identical to a healthy one.
  *   2. **`nextFireAt === null` renders a sentence, never a blank cell.** Null is a real answer; an
  *      empty cell reads as "loading" or "soon", both false.
- *   3. **Disable-don't-hide (§31).** A Viewer sees the whole list with the controls disabled and
+ *   3. **Disable-don't-hide (§31).** A caller without the key sees the whole list with the controls disabled and
  *      explained, rather than being sent away.
  *   4. **The save states the WHOLE schedule.** The `PUT` is a total replacement and the server reads
  *      an omission as a clear, so a field this form has no control for — `assigneeId`,
@@ -36,7 +36,7 @@ const PROJECT = 'p1'
 
 function mockReads(
   schedules: RunSchedule[],
-  permissions: PermissionKey[] = ['run:create', 'project:read'],
+  permissions: PermissionKey[] = ['result:submit', 'project:read'],
 ) {
   vi.spyOn(api, 'get').mockImplementation((async (path: string) => {
     if (path.startsWith('/me/permissions')) return heldPermissions(permissions, {}, PROJECT)
@@ -161,7 +161,7 @@ describe('RunSchedulePage', () => {
   })
 
   /** §31 — the control is present and refused, not absent. */
-  it('disables the write controls for a caller without run:create', async () => {
+  it('disables the write controls for a caller without result:submit', async () => {
     mockReads([aRunSchedule()], ['project:read'])
     renderPage()
 

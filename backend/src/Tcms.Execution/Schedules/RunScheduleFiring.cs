@@ -178,7 +178,7 @@ internal sealed partial class RunScheduleFiring(
             SuiteIds: [.. requested.SuiteIds.Select(id => (Guid?)id)],
             Tags: [.. requested.Tags],
             AssigneeId: schedule.AssigneeId,
-            // A lead's documented decision in the moment; a schedule cannot make it for every night to come.
+            // A person's documented decision in the moment; a schedule cannot make it for every night to come.
             OverrideApprovalGate: null);
         var key = IdempotencyPrefix + schedule.Id.ToString("D") + ":" + slot.ToString("O", CultureInfo.InvariantCulture);
         return AttemptOf(await runs.CreateScheduledAsync(schedule.CreatedBy, schedule.ProjectId, body, key, cancellationToken));

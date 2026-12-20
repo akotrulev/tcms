@@ -16,7 +16,7 @@ namespace Tcms.Tracker.Boards;
 /// </summary>
 internal sealed class RankService(TcmsDbContext db, ProjectScope scope, ICompanyContext companyContext) : IRankService
 {
-    private const string Rank = "board:rank";
+    private const string Contribute = "project:contribute";
 
     private Guid CompanyId => companyContext.CompanyId ?? throw new CompanyContextMissingException();
 
@@ -35,7 +35,7 @@ internal sealed class RankService(TcmsDbContext db, ProjectScope scope, ICompany
 
             activity?.SetTag(TelemetryAttributes.ProjectId, issue.ProjectId);
             var gate = await scope.GatedAsync(
-                userId, issue.ProjectId, Rank, _ => ApplyAsync(issue, input, cancellationToken), cancellationToken);
+                userId, issue.ProjectId, Contribute, _ => ApplyAsync(issue, input, cancellationToken), cancellationToken);
             if (gate is TrackerGate<RankOutcome>.Allowed allowed)
             {
                 activity?.SetTag(TelemetryAttributes.Outcome, allowed.Value.GetType().Name.ToLowerInvariant());

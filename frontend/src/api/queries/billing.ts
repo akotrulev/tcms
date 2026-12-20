@@ -199,7 +199,7 @@ export function useBudgets(
  * Set or replace a project's budget — `billing:budget`, at **company** scope.
  *
  * Not a project grant: a budget is a money decision and the seven money keys are company-wide, so
- * a Project Manager sets no budget and reads the burn. The body is the target state rather than a
+ * a Manager sets no budget and reads the burn. The body is the target state rather than a
  * verb, so sending one for a project that already has a budget replaces it.
  *
  * Sweeps the project's own subtree as well as this module's, because the burn lives there — see

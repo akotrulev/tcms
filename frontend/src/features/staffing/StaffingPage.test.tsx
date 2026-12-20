@@ -195,12 +195,12 @@ describe('Company staffing', () => {
 
   it('refuses a caller without staffing:directory with copy naming the project screen', async () => {
     /*
-      `staffing.html` carries `data-role="Project Manager"` and the roles spec does not give a PM
+      `staffing.html` carries `data-role="Manager"` and the roles spec does not give a PM
       this key (017 D-g, plan correction 3). The rail entry is still shown to them — §31,
       disable-don't-hide — so this refusal is the screen they actually reach, and it is the one
       refusal in the product that can point at a page they can use.
     */
-    mockReads(aStaffingCapacityView(), ['staffing:read'])
+    mockReads(aStaffingCapacityView(), ['time:approve'])
     renderPage()
 
     /*

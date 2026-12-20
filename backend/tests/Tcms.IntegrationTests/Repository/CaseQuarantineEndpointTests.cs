@@ -24,7 +24,7 @@ public sealed class CaseQuarantineEndpointTests : ApiTest
     private CaseQuarantineWorld world = null!;
     private string lead = string.Empty;
     private string engineer = string.Empty;
-    private string viewer = string.Empty;
+    private string reader = string.Empty;
     private string noGrant = string.Empty;
     private string robot = string.Empty;
 
@@ -36,7 +36,7 @@ public sealed class CaseQuarantineEndpointTests : ApiTest
         world = await new CaseQuarantineSeeder(Seed).SeedAsync(Cancellation);
         lead = await IssuedSessionAsync(Crew.Lead, Crew.Acme);
         engineer = await IssuedSessionAsync(Crew.Engineer, Crew.Acme);
-        viewer = await IssuedSessionAsync(Crew.Viewer, Crew.Acme);
+        reader = await IssuedSessionAsync(Crew.Reader, Crew.Acme);
         noGrant = await IssuedSessionAsync(Crew.NoGrant, Crew.Acme);
         robot = await IssuedSessionAsync(Crew.Robot, Crew.Acme);
     }
@@ -85,9 +85,9 @@ public sealed class CaseQuarantineEndpointTests : ApiTest
     }
 
     [Test]
-    public async Task Gate_Should_Answer403AndLeaveTheCaseUntouched_When_AViewerQuarantines()
+    public async Task Gate_Should_Answer403AndLeaveTheCaseUntouched_When_AReaderQuarantines()
     {
-        var response = await Api.Cases(viewer).QuarantineRawAsync(Crew.Banking, world.Flaky, QuarantineWithReason, Cancellation);
+        var response = await Api.Cases(reader).QuarantineRawAsync(Crew.Banking, world.Flaky, QuarantineWithReason, Cancellation);
 
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), response.Content);
         Assert.That(await CaseWrites.QuarantinedAsync(Crew.Acme, world.Flaky, Cancellation), Is.Not.True);
@@ -96,7 +96,7 @@ public sealed class CaseQuarantineEndpointTests : ApiTest
     [Test]
     public async Task Gate_Should_NameThePermissionAndNeverThePermissionKey_When_AQuarantineIsForbidden()
     {
-        var response = await Api.Cases(viewer).QuarantineRawAsync(Crew.Banking, world.Flaky, QuarantineWithReason, Cancellation);
+        var response = await Api.Cases(reader).QuarantineRawAsync(Crew.Banking, world.Flaky, QuarantineWithReason, Cancellation);
 
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), response.Content);
         Assert.Multiple(() =>

@@ -36,6 +36,6 @@ public sealed class MigrateVerbTests
     [Test]
     public void Should_FindTheCopiedScripts_When_Built()
     {
-        Assert.That(Directory.GetFiles(MigrateVerb.ScriptsDirectory, "V*.sql"), Has.Length.EqualTo(15));
+        Assert.That(Directory.GetFiles(MigrateVerb.ScriptsDirectory, "V*.sql"), Has.Length.EqualTo(16));
     }
 }

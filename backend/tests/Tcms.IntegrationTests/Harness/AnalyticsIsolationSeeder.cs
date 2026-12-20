@@ -15,7 +15,7 @@ public sealed class AnalyticsIsolationSeeder(Seed seed)
         var rival = await seed.TrackerCompanyAsync(cancellationToken);
         var project = await seed.TrackerProjectAsync(acme, "ANAA", "Acme Storefront", cancellationToken);
         var rivalProject = await seed.TrackerProjectAsync(rival, "ANAR", "Rival Portal", cancellationToken);
-        var dana = await seed.TrackerMemberAsync(acme, "Dana Test", RoleIds.TestEngineer, [project], cancellationToken);
+        var dana = await seed.TrackerMemberAsync(acme, "Dana Test", RoleIds.Member, [project], cancellationToken);
         var release = await seed.DatedReleaseAsync(acme, project, "2.4", releaseCreated, cancellationToken);
 
         await seed.IssueFactAsync(

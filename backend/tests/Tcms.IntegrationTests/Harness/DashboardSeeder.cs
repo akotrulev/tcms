@@ -28,7 +28,7 @@ public sealed class DashboardSeeder(Seed seed)
         await seed.MembershipAsync(acme, noGrant, "N. Grant", MembershipState.Active, cancellationToken);
         await seed.MembershipAsync(acme, admin, "A. Admin", MembershipState.Active, cancellationToken);
         await seed.MembershipAsync(acme, ana, "Ana Author (Acme)", MembershipState.Active, cancellationToken);
-        await seed.ProjectGrantAsync(acme, RoleIds.TestLead, lead, banking, cancellationToken);
+        await seed.ProjectGrantAsync(acme, RoleIds.Manager, lead, banking, cancellationToken);
         await seed.CompanyGrantAsync(acme, RoleIds.CompanyAdmin, admin, cancellationToken);
 
         await seed.CompanyDefaultsAsync(acme, cancellationToken);

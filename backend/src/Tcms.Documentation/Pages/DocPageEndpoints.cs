@@ -91,7 +91,7 @@ public static class DocPageEndpoints
         };
     }
 
-    /// <summary>Publishes, unpublishes or archives: <c>doc:publish</c>, a different key from the other writes'.</summary>
+    /// <summary>Publishes, unpublishes or archives.</summary>
     internal static async Task<IResult> SetStatusAsync(
         Guid projectId,
         Guid pageId,

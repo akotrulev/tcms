@@ -83,11 +83,11 @@ public static partial class ArtifactEndpointTests
         }
 
         [Test]
-        public async Task Should_Answer403_When_AViewerPins()
+        public async Task Should_Answer403_When_AReaderPins()
         {
             var report = await Seed.CompletedReportAsync(Tenants.Acme, Banking, Cancellation);
 
-            var response = await Api.Artifacts(Viewer).CreateRawAsync(
+            var response = await Api.Artifacts(Reader).CreateRawAsync(
                 Banking, ArtifactBodies.PinnedReport("Numbers", report.JobId), null, Cancellation);
 
             Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), response.Content);

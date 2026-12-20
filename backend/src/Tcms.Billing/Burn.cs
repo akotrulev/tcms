@@ -26,7 +26,7 @@ internal static class Burn
             spent = priced.Amount;
         }
 
-        // The column refuses a zero ceiling; a division by zero here would be a 500 on the one path an engineer may call.
+        // The column refuses a zero ceiling; a division by zero here would be a 500 on the one path a Member may call.
         return ceiling == 0 ? null : TcmsDecimal.DivideHalfUp(spent * 100m, ceiling, 1);
     }
 }

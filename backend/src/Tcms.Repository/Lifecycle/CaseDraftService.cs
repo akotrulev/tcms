@@ -22,7 +22,7 @@ namespace Tcms.Repository.Lifecycle;
 /// clears the caller's draft once that save has validated.
 /// </para>
 /// <para>
-/// The gate is <c>case:edit</c> on all three verbs, the read included: a draft is somebody's unfinished sentence, shown nowhere else in the
+/// The gate is <c>project:contribute</c> on all three verbs, the read included: a draft is somebody's unfinished sentence, shown nowhere else in the
 /// product. Every verb goes through the live-case lookup, so a soft-deleted case answers 404 with its buffer still in the table.
 /// </para>
 /// </remarks>
@@ -32,7 +32,7 @@ internal sealed class CaseDraftService(
     ICompanyContext companyContext,
     TimeProvider time)
 {
-    private const string EditCase = "case:edit";
+    private const string Contribute = "project:contribute";
 
     /// <summary>
     /// The ceiling on one buffered draft, serialized, in bytes: nothing else bounds a payload that is deliberately unvalidated, sent on a timer
@@ -44,7 +44,7 @@ internal sealed class CaseDraftService(
     private Guid CompanyId => companyContext.CompanyId ?? throw new CompanyContextMissingException();
 
     public async Task<DraftWrite> SaveAsync(Guid userId, Guid projectId, Guid caseId, CaseDraftBody? body, CancellationToken cancellationToken) =>
-        await scope.WriteGateAsync(userId, projectId, EditCase, cancellationToken) switch
+        await scope.WriteGateAsync(userId, projectId, Contribute, cancellationToken) switch
         {
             ProjectScope.Gate.Allowed => await BufferAsync(userId, projectId, caseId, body, cancellationToken),
             ProjectScope.Gate.Denied => new DraftWrite.Forbidden(),
@@ -52,7 +52,7 @@ internal sealed class CaseDraftService(
         };
 
     public async Task<DraftWrite> FindAsync(Guid userId, Guid projectId, Guid caseId, CancellationToken cancellationToken) =>
-        await scope.WriteGateAsync(userId, projectId, EditCase, cancellationToken) switch
+        await scope.WriteGateAsync(userId, projectId, Contribute, cancellationToken) switch
         {
             ProjectScope.Gate.Allowed => await ReadAsync(userId, projectId, caseId, cancellationToken),
             ProjectScope.Gate.Denied => new DraftWrite.Forbidden(),
@@ -62,7 +62,7 @@ internal sealed class CaseDraftService(
     /// <summary>Discarding a draft that is not there succeeds: the caller asked for a state, and a second click or a retry must not read as an error.</summary>
     public async Task<DraftWrite> DiscardAsync(Guid userId, Guid projectId, Guid caseId, CancellationToken cancellationToken)
     {
-        switch (await scope.WriteGateAsync(userId, projectId, EditCase, cancellationToken))
+        switch (await scope.WriteGateAsync(userId, projectId, Contribute, cancellationToken))
         {
             case ProjectScope.Gate.Denied:
                 return new DraftWrite.Forbidden();

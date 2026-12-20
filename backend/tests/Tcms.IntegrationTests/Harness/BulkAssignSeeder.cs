@@ -2,7 +2,7 @@ namespace Tcms.IntegrationTests.Harness;
 
 /// <summary>
 /// The bulk-assignment class's people (plan 028 Q2): Acme's project <c>Atlas</c> with its suite <c>Payments</c>; the lead (Test
-/// Lead there), five active members in the order a coordinator would type them, a Viewer (<c>project:read</c> and no run key) and
+/// Lead there), five active members in the order a coordinator would type them, an onlooker on Automation Service (reads, cannot assign) and
 /// an invitee who never accepted; and a stranger who is an active member of Rival and of nothing in Acme.
 /// </summary>
 public sealed record BulkAssignWorld(
@@ -40,8 +40,8 @@ public sealed class BulkAssignSeeder(Seed seed)
         var invitee = await seed.LabelledAccountAsync("ba-invitee", cancellationToken);
         await seed.MembershipAsync(acme, invitee, "I. Invitee", MembershipState.Invited, cancellationToken);
         var stranger = await seed.ActiveMemberAsync(rival, "ba-stranger", "S. Stranger of Rival", cancellationToken);
-        await seed.ProjectGrantAsync(acme, RoleIds.TestLead, lead, atlas, cancellationToken);
-        await seed.ProjectGrantAsync(acme, RoleIds.Viewer, onlooker, atlas, cancellationToken);
+        await seed.ProjectGrantAsync(acme, RoleIds.Manager, lead, atlas, cancellationToken);
+        await seed.ProjectGrantAsync(acme, RoleIds.AutomationService, onlooker, atlas, cancellationToken); // Automation Service: the only project grant left that reads without contributing.
 
         return new BulkAssignWorld(acme, atlas, payments, lead, ana, ben, cho, dev, eve, stranger, invitee, onlooker);
     }

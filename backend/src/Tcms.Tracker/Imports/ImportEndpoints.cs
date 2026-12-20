@@ -16,7 +16,7 @@ public static partial class ImportEndpoints
 
     private const string MayNotImportHere = "You do not have permission to import into this project.";
 
-    private const string Permission = "issue:import";
+    private const string Contribute = "project:contribute";
 
     public static RouteGroupBuilder MapImportEndpoints(this RouteGroupBuilder api)
     {
@@ -61,7 +61,7 @@ public static partial class ImportEndpoints
     {
         TrackerGate<ImportRead<T>>.Allowed { Value: ImportRead<T>.Answered answered } => Results.Ok(answered.Value),
         TrackerGate<ImportRead<T>>.Allowed { Value: ImportRead<T>.Invalid invalid } => ProblemResults.BadRequest(invalid.Errors),
-        TrackerGate<ImportRead<T>>.Denied => ProblemResults.Forbidden(refusal, Permission, ProblemScope.PROJECT),
+        TrackerGate<ImportRead<T>>.Denied => ProblemResults.Forbidden(refusal, Contribute, ProblemScope.PROJECT),
         _ => Results.NotFound(),
     };
 }

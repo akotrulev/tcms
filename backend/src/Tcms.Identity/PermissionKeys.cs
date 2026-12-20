@@ -17,92 +17,32 @@ public static class PermissionKeys
     public static IReadOnlyList<string> All { get; } =
     [
         // repository
-        "suite:manage",
-        "suite:delete",
-        "case:read",
         "case:create",
-        "case:edit",
-        "case:delete",
-        "library:manage",
-
-        // review
-        "case:comment",
-        "case:review",
-        "suite:review",
-        "plan:review",
-        "doc:review",
-        "case:approve",
-        "suite:approve",
-        "plan:approve",
 
         // execution
-        "plan:create",
-        "plan:edit",
-        "plan:delete",
-        "run:create",
-        "run:execute",
-        "run:close",
         "result:submit",
-        "result:amend",
-        "evidence:attach",
-        "evidence:delete",
-
-        // work
-        "defect:create",
-        "workitem:manage",
 
         // tracker
-        "issue:read",
-        "issue:create",
-        "issue:edit",
-        "issue:delete",
-        "issue:comment",
-        "issue:workflow",
-        "issue:import",
-
-        // board
-        "board:read",
-        "board:rank",
-        "board:configure",
+        "issue:write",
 
         // releases
-        "release:read",
-        "release:manage",
-        "release:publish",
+        "release:cut",
 
         // time
         "time:log",
-        "time:read",
-        "time:edit",
         "time:approve",
 
         // staffing
-        "staffing:read",
-        "staffing:allocate",
         "staffing:directory",
         "staffing:profile",
         "staffing:absence",
 
-        // reporting
-        "report:view",
-        "report:export",
-
-        // documentation
-        "doc:read",
-        "doc:edit",
-        "doc:publish",
-
-        // artifacts
-        "artifact:read",
-        "artifact:edit",
-        "artifact:delete",
-
         // project
         "project:read",
-        "project:audit",
+        "project:contribute",
         "project:settings",
         "project:members",
-        "integration:manage",
+        "project:audit",
 
         // clients
         "client:read",

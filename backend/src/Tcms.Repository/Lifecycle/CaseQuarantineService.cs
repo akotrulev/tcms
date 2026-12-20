@@ -16,7 +16,7 @@ namespace Tcms.Repository.Lifecycle;
 /// </summary>
 /// <remarks>
 /// <para>
-/// The gate is <c>case:edit</c>, and no key was invented. Automation Service does not hold it, so a leaked CI token can post results and
+/// The gate is <c>project:contribute</c>, and no key was invented. Automation Service does not hold it, so a leaked CI token can post results and
 /// cannot quarantine a test to stop its own red results from gating.
 /// </para>
 /// <para>
@@ -34,14 +34,14 @@ internal sealed class CaseQuarantineService(
     TimeProvider time,
     IIdGenerator ids)
 {
-    private const string EditCase = "case:edit";
+    private const string Contribute = "project:contribute";
     private const string AuditTarget = "test_case";
 
     private Guid CompanyId => companyContext.CompanyId ?? throw new CompanyContextMissingException();
 
     public async Task<QuarantineWrite> SetAsync(
         Guid userId, Guid projectId, Guid caseId, bool quarantined, string? reason, CancellationToken cancellationToken) =>
-        await scope.WriteGateAsync(userId, projectId, EditCase, cancellationToken) switch
+        await scope.WriteGateAsync(userId, projectId, Contribute, cancellationToken) switch
         {
             ProjectScope.Gate.Allowed => await ApplyAsync(userId, projectId, caseId, quarantined, reason?.Trim(), cancellationToken),
             ProjectScope.Gate.Denied => new QuarantineWrite.Forbidden(),

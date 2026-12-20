@@ -23,6 +23,7 @@ internal sealed partial class ProjectWriteService(
     ProjectGate gate,
     ProjectService projects,
     IClientDirectory clients,
+    IProjectManagers managers,
     ICompanyContext companyContext,
     ITokenContext token,
     TimeProvider time,
@@ -37,7 +38,9 @@ internal sealed partial class ProjectWriteService(
     /// <summary>
     /// Creates a project in the session's company — never one a body names — with its defaults
     /// (<c>tcms_seed_project_defaults</c>: dimensions, statuses, configuration, doc space, the issue-key counter, the issue
-    /// workflow) and its settings row, in one transaction. The creator is granted nothing on it (§34).
+    /// workflow), its settings row and its first Manager's grant, in one transaction (plan 034). The first Manager is the one
+    /// the body names, else the creator; a creator who is no member of the company (an Instance Admin) and names nobody
+    /// leaves the project with none (plan 034 D28).
     /// </summary>
     public async Task<ProjectWrite> CreateAsync(Guid userId, ProjectBody body, CancellationToken cancellationToken)
     {
@@ -143,7 +146,8 @@ internal sealed partial class ProjectWriteService(
         var keyTaken = submittedKey is not null
             && await db.Set<ProjectEntity>().AnyAsync(project => project.Key == submittedKey, cancellationToken);
         var clientUnknown = body.ClientId is { } clientId && !await clients.ExistsInCompanyAsync(clientId, cancellationToken);
-        var validated = ProjectEdit.ValidateCreate(body, keyTaken, clientUnknown);
+        var managerUnknown = body.FirstManagerId is { } named && !await managers.MayBeFirstManagerAsync(named, cancellationToken);
+        var validated = ProjectEdit.ValidateCreate(body, keyTaken, clientUnknown, managerUnknown);
         if (validated is ProjectEdit.Outcome.Invalid invalid)
         {
             return new ProjectWrite.Invalid(invalid.Errors);
@@ -178,6 +182,15 @@ internal sealed partial class ProjectWriteService(
 
         db.Add(Audit(userId, project, "project.created", new JsonObject { ["key"] = edit.Key, ["name"] = edit.Name }, now));
         await db.SaveChangesAsync(cancellationToken);
+        if (body.FirstManagerId is { } chosen)
+        {
+            await managers.GrantFirstManagerAsync(project.Id, chosen, userId, cancellationToken);
+        }
+        else if (await managers.MayBeFirstManagerAsync(userId, cancellationToken))
+        {
+            await managers.GrantFirstManagerAsync(project.Id, userId, userId, cancellationToken);
+        }
+
         await transaction.CommitAsync(cancellationToken);
         return new ProjectWrite.Created(await projects.ViewOfCreatedAsync(project, userId, cancellationToken));
     }

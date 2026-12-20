@@ -18,7 +18,7 @@ internal sealed class ReadinessService(
     TcmsDbContext db, ProjectScope scope, ReleaseFacts facts, IPeopleDirectory people, ICompanyContext companyContext)
     : IReadinessService
 {
-    private const string Read = "release:read";
+    private const string Contribute = "project:contribute";
 
     private Guid CompanyId => companyContext.CompanyId ?? throw new CompanyContextMissingException();
 
@@ -37,7 +37,7 @@ internal sealed class ReadinessService(
 
             activity?.SetTag(TelemetryAttributes.ProjectId, release.ProjectId);
             var gate = await scope.GatedAsync(
-                userId, release.ProjectId, Read, _ => FullAsync(release, cancellationToken), cancellationToken);
+                userId, release.ProjectId, Contribute, _ => FullAsync(release, cancellationToken), cancellationToken);
             if (gate is TrackerGate<ReleaseReadiness>.Allowed allowed)
             {
                 activity?.SetTag(TelemetryAttributes.Outcome, allowed.Value.Verdict.ToString().ToLowerInvariant());
@@ -52,7 +52,7 @@ internal sealed class ReadinessService(
         }
     }
 
-    /// <summary>A release's row in the list. Ungated: the caller has passed the project's <c>release:read</c>.</summary>
+    /// <summary>A release's row in the list. Ungated: the caller has passed the project's <c>project:contribute</c>.</summary>
     public async Task<ReadinessSummary> SummaryOfAsync(ReleaseRow release, CancellationToken cancellationToken)
     {
         var core = await CoreOfAsync(release, cancellationToken);

@@ -6,10 +6,16 @@ import {
   type UseMutationResult,
   type UseQueryResult,
 } from '@tanstack/react-query';
-import { api } from '../client';
+import { TIMEOUTS, api } from '../client';
 import type {
   ApiToken,
   ApiTokenInput,
+  CiCredential,
+  CiCredentialInput,
+  IssuedCiCredential,
+  ProjectInvitation,
+  ProjectInvitationInput,
+  RoleAssignmentChange,
   EmailDomains,
   IdentityProvider,
   IdentityProviderInput,
@@ -26,7 +32,7 @@ import type {
   UserInvitation,
   UserInvitationInput,
 } from '../types';
-import { keys } from './keys';
+import { base, keys } from './keys';
 
 export function useUsers(): UseQueryResult<User[]> {
   return useQuery({
@@ -226,29 +232,141 @@ export function useRoles(): UseQueryResult<Role[]> {
 }
 
 /**
- * Every grant this caller may administer, unfiltered — and the *unfiltered* is a decision (§63).
+ * Every grant this caller may **read**, unfiltered — and the *unfiltered* is a decision (§63).
  *
- * This took an optional `projectId` until §63 and **no caller ever passed one.** That is not an
- * oversight to be corrected by finding it a consumer: the server's filter returns only the grants
- * *naming* the project, and there is **no filter for the ones naming none**. Since §A1.1 those are
- * two populations with opposite override semantics — a PROJECT-scope grant held company-wide is
- * inherited by every project, a COMPANY-scope one is never overridden — so the one screen that
- * would want the narrowed list, `ProjectAccessPage`, cannot be built from it. Pairing the two calls
- * is strictly worse: the unfiltered list is a superset, so it fetches everything anyway plus a
- * redundant round trip, and the override computed *across* two snapshots can render "replaced here"
- * against a grant a revoke has already removed.
+ * The endpoint takes `projectId` and returns only the grants *naming* the project; there is no
+ * filter for the ones naming none. A project's People screen needs both populations, and the
+ * override between them is computed across them, so two reads would be two snapshots that can
+ * disagree. One list, partitioned in `roleAccess.ts`, cannot.
  *
- * The parameter stays on the contract and bound by the handler, where it costs nothing and a future
- * consumer can reach it in one line. **The payload argument for narrowing is real but this is the
- * wrong lever**: measured at ~1.1 KB per row, dominated by the full `Role` — description and
- * permissions — repeated on every row for the same six roles. Sending `roleId` and letting the
- * client join against `/roles` (already fetched and cached by both consumers) cuts both screens
- * without raising the scoping question at all.
+ * **Readable is wider than revocable** (034 D17): anybody on a project reads its grants and the
+ * company-wide ones. A screen listing this gates its actions row by row.
  */
+const roleAssignmentsQuery = {
+  queryKey: keys.roleAssignments,
+  queryFn: ({ signal }: { signal: AbortSignal }) =>
+    api.get<RoleAssignment[]>('/role-assignments', { signal, timeoutMs: TIMEOUTS.interactive }),
+};
+
 export function useRoleAssignments(): UseQueryResult<RoleAssignment[]> {
+  return useQuery(roleAssignmentsQuery);
+}
+
+/**
+ * The grants that bear on one project: the ones made on it and the company-wide ones. The same
+ * cache entry as {@link useRoleAssignments}, narrowed.
+ */
+export function useProjectPeople(projectId: string): UseQueryResult<RoleAssignment[]> {
   return useQuery({
-    queryKey: keys.roleAssignments,
-    queryFn: ({ signal }) => api.get<RoleAssignment[]>('/role-assignments', { signal }),
+    ...roleAssignmentsQuery,
+    select: (grants) =>
+      grants.filter((grant) => grant.projectId === projectId || grant.projectId === null),
+  });
+}
+
+/** Makes a Member a Manager, or back. A `409 last-manager` is the row's to show. */
+export function useChangeGrant(): UseMutationResult<
+  RoleAssignment,
+  Error,
+  { assignmentId: string; change: RoleAssignmentChange }
+> {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ assignmentId, change }) =>
+      api.patch<RoleAssignment>(
+        `/role-assignments/${encodeURIComponent(assignmentId)}`,
+        change,
+        { timeoutMs: TIMEOUTS.interactive },
+      ),
+    meta: { handled: true },
+    onSuccess: () => {
+      void client.invalidateQueries({ queryKey: keys.roleAssignments });
+      void client.invalidateQueries({ queryKey: keys.projects });
+      void client.invalidateQueries({ queryKey: keys.orgChart });
+      // A grant changed may be the caller's own: their controls follow it at once.
+      void client.invalidateQueries({ queryKey: keys.permissionsRoot });
+    },
+  });
+}
+
+/**
+ * Invites somebody by email straight onto a project, as Member. No `Idempotency-Key`: the request
+ * is idempotent on the address, as `useInviteUser` is.
+ */
+export function useInviteToProject(
+  projectId: string,
+): UseMutationResult<ProjectInvitation, Error, ProjectInvitationInput> {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (input: ProjectInvitationInput) =>
+      api.post<ProjectInvitation>(`${base(projectId)}/invitations`, input, {
+        timeoutMs: TIMEOUTS.interactive,
+      }),
+    meta: { handled: true },
+    onSuccess: () => {
+      void client.invalidateQueries({ queryKey: keys.users });
+      void client.invalidateQueries({ queryKey: keys.roleAssignments });
+      void client.invalidateQueries({ queryKey: keys.projects });
+      void client.invalidateQueries({ queryKey: keys.orgChart });
+      // A grant changed may be the caller's own: their controls follow it at once.
+      void client.invalidateQueries({ queryKey: keys.permissionsRoot });
+    },
+  });
+}
+
+/** The project's CI credentials. **`enabled`** for `useApiTokens`' reason: the read is refused. */
+export function useProjectCiCredentials(
+  projectId: string,
+  enabled: boolean,
+): UseQueryResult<CiCredential[]> {
+  return useQuery({
+    queryKey: keys.ciCredentials(projectId),
+    queryFn: ({ signal }) =>
+      api.get<CiCredential[]>(`${base(projectId)}/ci-credentials`, {
+        signal,
+        timeoutMs: TIMEOUTS.interactive,
+      }),
+    enabled,
+    staleTime: 30_000,
+  });
+}
+
+/**
+ * Creates a CI credential. The response holds the secret, so nothing writes it to the query cache,
+ * and `gcTime: 0` drops the mutation's own copy as soon as the dialog that asked unmounts.
+ */
+export function useCreateCiCredential(
+  projectId: string,
+): UseMutationResult<IssuedCiCredential, Error, CiCredentialInput> {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (input: CiCredentialInput) =>
+      api.post<IssuedCiCredential>(`${base(projectId)}/ci-credentials`, input, {
+        timeoutMs: TIMEOUTS.interactive,
+      }),
+    meta: { handled: true },
+    gcTime: 0,
+    onSuccess: () => {
+      void client.invalidateQueries({ queryKey: keys.ciCredentials(projectId) });
+      // The same rows on the company's token screen.
+      void client.invalidateQueries({ queryKey: keys.apiTokens });
+    },
+  });
+}
+
+/** Revokes a CI credential. The row stays in the list, marked revoked. */
+export function useRevokeCiCredential(projectId: string): UseMutationResult<void, Error, string> {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (tokenId: string) =>
+      api.del<void>(`${base(projectId)}/ci-credentials/${encodeURIComponent(tokenId)}`, {
+        timeoutMs: TIMEOUTS.interactive,
+      }),
+    meta: { handled: true },
+    onSuccess: () => {
+      void client.invalidateQueries({ queryKey: keys.ciCredentials(projectId) });
+      void client.invalidateQueries({ queryKey: keys.apiTokens });
+    },
   });
 }
 
@@ -291,9 +409,9 @@ export function useInviteUser(): UseMutationResult<UserInvitation, Error, UserIn
  *     the name it is about.
  *   - **The role assignments and the project list are invalidated too, unlike `useInviteUser`.**
  *     An invitation conveys nothing, so nothing else can have changed; a removal makes every grant
- *     that person holds inert, which is exactly an authorization change. `GET /role-assignments`
- *     answers the grants the caller may administer and the removed person's rows are still among
- *     them — the server keeps them, deliberately, so re-inviting restores their access.
+ *     that person holds inert, which is exactly an authorization change. ~~`GET /role-assignments`
+ *     still lists the removed person's rows~~ → since 034 it does not; the server keeps them,
+ *     deliberately, so re-inviting restores their access.
  *   - **A 204 is the only success, and it means "they are not a member here" rather than "a row
  *     was written".** Removing somebody twice answers the same way; nothing here distinguishes it,
  *     because nothing the caller can act on differs.
@@ -343,6 +461,8 @@ export function useGrantRole(): UseMutationResult<RoleAssignment, Error, RoleAss
       void client.invalidateQueries({ queryKey: keys.roleAssignments });
       void client.invalidateQueries({ queryKey: keys.projects });
       void client.invalidateQueries({ queryKey: keys.orgChart });
+      // A grant changed may be the caller's own: their controls follow it at once.
+      void client.invalidateQueries({ queryKey: keys.permissionsRoot });
     },
   });
 }
@@ -350,8 +470,8 @@ export function useGrantRole(): UseMutationResult<RoleAssignment, Error, RoleAss
 /**
  * Revokes a grant. `204` whether the grant was there or not, so a double-click is not an error.
  *
- * The one refusal worth knowing about is a `400` on `assignmentId`: a caller may not revoke the
- * grant carrying their own ability to revoke. `PermissionGate` cannot predict that one — it is a
+ * Two refusals: a `409 last-manager` on a project's only Manager (034), and a `400` on
+ * `assignmentId` when a caller revokes the grant carrying their own ability to revoke. `PermissionGate` cannot predict that one — it is a
  * fact about the row rather than about the caller's permissions — so it is surfaced where it
  * happens, in the row's own error, rather than pretended away by disabling the button.
  */
@@ -365,6 +485,8 @@ export function useRevokeRole(): UseMutationResult<void, Error, string> {
       void client.invalidateQueries({ queryKey: keys.roleAssignments });
       void client.invalidateQueries({ queryKey: keys.projects });
       void client.invalidateQueries({ queryKey: keys.orgChart });
+      // A grant changed may be the caller's own: their controls follow it at once.
+      void client.invalidateQueries({ queryKey: keys.permissionsRoot });
     },
   });
 }
@@ -376,7 +498,7 @@ export function useRevokeRole(): UseMutationResult<void, Error, string> {
  * caller without `token:issue` rather than narrowing it, deliberately: an empty array would tell
  * somebody who may simply not ask that this company has no credentials. That is the right server
  * behaviour and the wrong thing to fire blindly from a screen — an ungated read would 403 for
- * every Test Lead who opened the page and raise a global "Something didn't load" over a screen
+ * every Member who opened the page and raise a global "Something didn't load" over a screen
  * that is not broken. The caller passes the gate's verdict, so the request happens only when it
  * can succeed, and the page renders the refusal itself as a sentence instead.
  *

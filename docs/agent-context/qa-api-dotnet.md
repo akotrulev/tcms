@@ -1,8 +1,8 @@
 <!-- orientation-cache v1 -->
 # qa-api-dotnet — orientation cache
 
-**Last verified:** 2026-12-19 (033 Q2)
-**Baseline commit:** `ff0d4f9e` (033 P1; Q2's work sits uncommitted on top; the queue commits it)
+**Last verified:** 2026-12-20 (034 Q1)
+**Baseline commit:** `ee5de7f8` (034 TD1; Q1's work sits uncommitted on top; the queue commits it)
 **Fingerprints (sha256, first 12):** `backend/global.json` d0f5d4db736c ·
 `backend/Directory.Build.props` dcd495929003 · `backend/Directory.Packages.props` 70bbcec95f01 (taken 2026-12-19, 033 DOC1) ·
 `backend/tests/Tcms.IntegrationTests/Tcms.IntegrationTests.csproj` 5e4716291258 (030 Q1 links `src/**/*.cs` under `repo/`)
@@ -237,7 +237,22 @@ superseded 2026-12-19: the Java is deleted.
   (refresh over `HostUnitOfWork`); `RepositoryFiles.FilesUnder/WritersOfAsync`. src: `IIssueFactProjection`,
   `IDocLinkProjection` with `Tcms.Tracker/Pending/` (`"B3"`).
 
+- 034 Q1 acceptance seams: `Acceptance/TwoRoles/` — base `TwoRolesTest : ApiTest` (`World`, `Content`, `People`),
+  `TwoRolesSeeder` → `TwoRolesWorld` (Ada Company Admin, Mara/Milo Alpha, Bruno Beta, Nina nowhere, grant ids),
+  `AlphaContent` (suite/case/plan/issue/release/review-on/submitted subjects; `SuiteAsync` once per test: fixed key),
+  `ReviewedSubject`, `SettingsBodies`. Clients `Api.ProjectInvitations/CiCredentials(token)`,
+  `RoleAssignments.ChangeAsync/ListRawAsync`, `Issues.RankBeforeRawAsync`; `Seed.JitProvisioningAsync`,
+  `Seed.ExpireApiTokenAsync` (cross an expiry without moving the shared clock). `RunRowLock.HoldAsync` also holds a
+  `project` row (`SELECT … FOR UPDATE` with `@run`).
+
 ## Facts the next run needs
+- `Seed.IssueRowAsync` does not fill `issue_fact`: logging time against a key needs `Seed.TimeIssueFactAsync` (else 404).
+- `PUT /projects/{id}/settings` takes the REVIEW settings (`requiredPeerReviews`, `editAfterApproval`), not a project
+  description; a description-only body is `400`.
+- A check on a retired permission key answers `500` (`PermissionSet.Has` throws), not `403` (034 B1).
+- Ingestion needs an `Idempotency-Key` (`400` without). A run with no result cannot be `COMPLETED` (`409`). An issue
+  moves only along its workflow: take `issue.AllowedTransitions`. Accept-invitation and team-member removal are `204`.
+- `Harness.CiCredential` shadows the contract's: write `Tcms.Http.Contract.CiCredential`.
 - The "Java's … answers, literally" notes below are the behaviour .NET was ported to; the Java itself is no longer a
   target (033 Q2). Seam notes above that name compose describe history.
 - `ReportRequestFlow.AwaitWorkerQuietAsync` is a no-op and `Target` is near-empty: both exist only so `Q` files did not

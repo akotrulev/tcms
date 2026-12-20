@@ -427,7 +427,7 @@ public static partial class DocPageEndpointTests
         [Test]
         public async Task Should_LeaveOutASiblingProjectsPage_When_Searching()
         {
-            await Seed.ProjectGrantAsync(World.Acme, RoleIds.TestLead, World.Lead.UserId, World.Locked, Cancellation);
+            await Seed.ProjectGrantAsync(World.Acme, RoleIds.Manager, World.Lead.UserId, World.Locked, Cancellation);
             var mine = await Api.DocPages(Lead).CreateAsync(World.Banking, DocPageBodies.Page("Refund policy"), Cancellation);
             await Api.DocPages(Lead).CreateAsync(World.Locked, DocPageBodies.Page("Refund policy"), Cancellation);
 
@@ -468,11 +468,11 @@ public static partial class DocPageEndpointTests
         }
 
         [Test]
-        public async Task Should_FindThePage_When_TheSearcherIsAViewer()
+        public async Task Should_FindThePage_When_TheSearcherIsAReader()
         {
             var visible = await Api.DocPages(Lead).CreateAsync(World.Banking, DocPageBodies.Page("Refund policy"), Cancellation);
 
-            var hits = await Api.DocPages(Viewer).SearchAsync(World.Banking, "refund", Cancellation);
+            var hits = await Api.DocPages(Reader).SearchAsync(World.Banking, "refund", Cancellation);
 
             Assert.That(hits.Select(hit => hit.Id), Is.EqualTo(new[] { visible.Id }), "the gate is the project read gate, not doc:read");
         }

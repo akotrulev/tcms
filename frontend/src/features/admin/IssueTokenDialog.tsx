@@ -19,6 +19,7 @@ import {
   TabsTrigger,
 } from '../../components/ui';
 import { NativeSelect } from '../../components/ui/native-select';
+import { HALF_FILLED_DATETIME, isHalfFilled } from '../../lib/dateInput';
 import { describeError } from '../../lib/describeError';
 import { mcpInstallCommand, mcpServerConfig } from '../../lib/clientSetup';
 import { CopyBlock } from '../../components/CopyBlock';
@@ -166,10 +167,14 @@ export function IssueTokenDialog({ open, onClose }: { open: boolean; onClose: ()
     if (open && !issued) setFieldErrors({});
   }, [open, issued]);
 
-  const submit = async (event: React.FormEvent) => {
+  const submit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setFieldErrors({});
     setFormError(undefined);
+    if (isHalfFilled(event.currentTarget, 'token-expires')) {
+      setFieldErrors({ expiresAt: HALF_FILLED_DATETIME });
+      return;
+    }
     try {
       setIssued(
         await issue.mutateAsync({

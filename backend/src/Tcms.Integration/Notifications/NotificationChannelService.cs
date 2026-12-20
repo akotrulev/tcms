@@ -15,7 +15,7 @@ namespace Tcms.Integration.Notifications;
 
 /// <summary>
 /// A project's notification channels — the Java <c>NotificationChannelService</c>. Reads and writes both take
-/// <c>integration:manage</c>. The webhook is sealed on the way in and never comes back out: a view carries its last four
+/// <c>project:settings</c>. The webhook is sealed on the way in and never comes back out: a view carries its last four
 /// characters.
 /// </summary>
 internal sealed class NotificationChannelService(
@@ -26,7 +26,7 @@ internal sealed class NotificationChannelService(
     TimeProvider time,
     IIdGenerator ids) : INotificationChannelService
 {
-    public const string Manage = "integration:manage";
+    public const string Manage = "project:settings";
 
     private const int HistoryLimit = 50;
 

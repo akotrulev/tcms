@@ -18,7 +18,7 @@ import type { PermissionKey } from '../../api/types'
  *   1. **The write actually sends `null` to unassign.** `''` is what the select's own "Nobody"
  *      option carries, and sending it would be a 400 on a uuid's format — the same shape as the
  *      `planId: ''` correction `RunCreateDialog` records.
- *   2. **The gate is `run:execute`, disabled rather than hidden.** §31: a tester learns the
+ *   2. **The gate is `project:contribute`, disabled rather than hidden.** §31: a tester learns the
  *      affordance exists and is somebody else's to take. A control that vanished would teach
  *      nothing, and one gated on `result:submit` would enable for the `Automation Service`
  *      credential the server refuses.
@@ -44,7 +44,7 @@ const person = (id: string, displayName: string) => ({
 
 const members = [person(ANA, 'Ana Petrova'), person(MARCO, 'Marco Silva')]
 
-function mockReads(held: PermissionKey[] = ['run:execute'], roster = members) {
+function mockReads(held: PermissionKey[] = ['project:contribute'], roster = members) {
   vi.spyOn(api, 'get').mockImplementation((async (path: string) => {
     if (path.includes('/me/permissions')) return heldPermissions(held, {}, PROJECT)
     if (path.includes('/members')) return roster
@@ -115,8 +115,8 @@ describe('ExecutionAssignee', () => {
     expect(body).toEqual({ assigneeId: null })
   })
 
-  it('disables the control for a caller without run:execute, rather than hiding it', async () => {
-    // The Viewer, and the Automation Service credential: neither holds this key, and both would
+  it('disables the control for a caller without project:contribute, rather than hiding it', async () => {
+    // The Member, and the Automation Service credential: neither holds this key, and both would
     // see four live options if the gate were `result:submit`.
     mockReads([])
 
@@ -142,7 +142,7 @@ describe('ExecutionAssignee', () => {
   it('keeps showing an assignee the member list does not carry', async () => {
     // Assigned, then their project grant was revoked — a real row, and the list is the narrower
     // question. Dropping them would render the case as unassigned.
-    mockReads(['run:execute'], [person(MARCO, 'Marco Silva')])
+    mockReads(['project:contribute'], [person(MARCO, 'Marco Silva')])
 
     renderControl(anExecution({ assignee: person(ANA, 'Ana Petrova') }))
 

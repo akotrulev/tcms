@@ -90,27 +90,6 @@ public sealed class PlanProbe(string ownerConnectionString)
             .Reverse()
             .ToList();
 
-    /// <summary>Roles of the seeded catalogue that hold <c>plan:create</c> without <c>plan:edit</c>.</summary>
-    public Task<long> RolesCreatingPlansWithoutEditingAsync(Guid companyId, CancellationToken cancellationToken) =>
-        SingleAsync(
-            companyId,
-            """
-            SELECT count(*) FROM role_permission rp
-             WHERE rp.permission_key = 'plan:create'
-               AND NOT EXISTS (SELECT 1 FROM role_permission rp2
-                                WHERE rp2.role_id = rp.role_id AND rp2.permission_key = 'plan:edit')
-            """,
-            reader => reader.GetInt64(0),
-            cancellationToken);
-
-    /// <summary>How many roles of the seeded catalogue hold <c>plan:create</c> — the guard that the check above reads rows.</summary>
-    public Task<long> RolesCreatingPlansAsync(Guid companyId, CancellationToken cancellationToken) =>
-        SingleAsync(
-            companyId,
-            "SELECT count(*) FROM role_permission WHERE permission_key = 'plan:create'",
-            reader => reader.GetInt64(0),
-            cancellationToken);
-
     private async Task<IReadOnlyList<T>> QueryAsync<T>(
         Guid companyId, string sql, Func<NpgsqlDataReader, T> read, CancellationToken cancellationToken, params (string Name, object? Value)[] parameters)
     {

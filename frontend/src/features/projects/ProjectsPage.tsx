@@ -174,7 +174,7 @@ export function ProjectsPage() {
             The app's only COMPANY-scope affordance, and therefore the only `PermissionGate` that
             asks the company question: `project:create` is held by Company Admin and above, and
             there is no project for it to be held on. Disabled with a reason rather than hidden —
-            a Test Lead seeing a greyed "New project" learns the capability exists and who to ask;
+            a Manager seeing a greyed "New project" learns the capability exists and who to ask;
             seeing nothing at all learns the product cannot do it, which is a lie.
           */}
           <PermissionGate projectId="company" permission="project:create">

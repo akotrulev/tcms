@@ -11,7 +11,7 @@ export function useAuth(): AuthValue {
 /**
  * The signed-in user's id, or `undefined` — **the one reader that does not require a provider**.
  *
- * `useCan` needs it for `case:delete`'s `OWN` arm, and `useCan` is called by `PermissionGate`,
+ * `useCan` needs it for `project:contribute`'s `OWN` arm, and `useCan` is called by `PermissionGate`,
  * which is called by a couple of dozen components. Reaching for {@link useAuth} there would make
  * every one of those — and every test that renders one — depend on `<AuthProvider>` in order to
  * answer a question that, for all but one permission, has nothing to do with who the caller is.

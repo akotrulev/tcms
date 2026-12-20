@@ -41,7 +41,7 @@ export interface CommandContext {
 export interface WriteDeclaration {
   kind: WriteKind;
   /**
-   * The permission the surface declares for this arm — `case:edit`, `suite:manage`.
+   * The permission the surface declares for this arm — `project:contribute`, `case:create`.
    *
    * It comes from the command rather than from the response: the API's 403 body is a fixed
    * sentence that names no key, deliberately, so this is the only thing that can tell a refused

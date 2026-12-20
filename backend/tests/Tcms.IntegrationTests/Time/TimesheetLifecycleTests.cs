@@ -26,8 +26,8 @@ public sealed class TimesheetLifecycleTests : ApiTest
         var storefront = await Seed.TrackerProjectAsync(company, "LSF", "Storefront", Cancellation);
         var loyalty = await Seed.TrackerProjectAsync(company, "LLY", "Loyalty", Cancellation);
         var engineer = await Seed.TrackerMemberAsync(
-            company, "Dana Engineer", RoleIds.TestEngineer, [storefront, loyalty], Cancellation);
-        var manager = await Seed.TrackerMemberAsync(company, "Paula Manager", RoleIds.ProjectManager, [storefront], Cancellation);
+            company, "Dana Engineer", RoleIds.Member, [storefront, loyalty], Cancellation);
+        var manager = await Seed.TrackerMemberAsync(company, "Paula Manager", RoleIds.Manager, [storefront], Cancellation);
         await Seed.TimeIssueFactAsync(company, storefront, new TimeIssueRow("LSF-1", "Guest checkout") { EstimateHours = 16.00m }, Cancellation);
         await Seed.TimeIssueFactAsync(company, loyalty, new TimeIssueRow("LLY-1", "Points ledger"), Cancellation);
         dana = Api.Timesheets(await IssuedSessionAsync(engineer, company));

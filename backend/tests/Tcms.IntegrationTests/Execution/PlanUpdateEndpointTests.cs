@@ -24,7 +24,7 @@ public sealed class PlanUpdateEndpointTests : ApiTest
     private PlanFlow flow = null!;
     private string lead = string.Empty;
     private string engineer = string.Empty;
-    private string viewer = string.Empty;
+    private string reader = string.Empty;
     private string noGrant = string.Empty;
     private string outsider = string.Empty;
 
@@ -37,7 +37,7 @@ public sealed class PlanUpdateEndpointTests : ApiTest
         flow = new PlanFlow(Api, Cancellation);
         lead = await IssuedSessionAsync(world.Lead, world.Acme);
         engineer = await IssuedSessionAsync(world.Engineer, world.Acme);
-        viewer = await IssuedSessionAsync(world.Viewer, world.Acme);
+        reader = await IssuedSessionAsync(world.Reader, world.Acme);
         noGrant = await IssuedSessionAsync(world.NoGrant, world.Acme);
         outsider = await IssuedSessionAsync(world.Outsider, world.Umbra);
     }
@@ -57,13 +57,13 @@ public sealed class PlanUpdateEndpointTests : ApiTest
     }
 
     [Test]
-    public async Task Gate_Should_Answer403AndWriteNothing_When_AViewerWhoReadsThePlanEdits()
+    public async Task Gate_Should_Answer403AndWriteNothing_When_AReaderWhoReadsThePlanEdits()
     {
         var plan = await flow.PlanAsync(lead, world.Banking, "Release 4.3");
         var mark = await PlanRows.AuditMarkAsync(world.Acme, Cancellation);
-        var read = await Api.Plans(viewer).GetRawAsync(world.Banking, plan, Cancellation);
+        var read = await Api.Plans(reader).GetRawAsync(world.Banking, plan, Cancellation);
 
-        var refused = await Api.Plans(viewer).UpdateJsonRawAsync(world.Banking, plan, PlanBodies.Named("Renamed"), null, Cancellation);
+        var refused = await Api.Plans(reader).UpdateJsonRawAsync(world.Banking, plan, PlanBodies.Named("Renamed"), null, Cancellation);
 
         Assert.That(read.StatusCode, Is.EqualTo(HttpStatusCode.OK), "without the read a 403 passes as well against a route that does not exist");
         Assert.That(refused.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), refused.Content);

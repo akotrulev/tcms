@@ -143,11 +143,11 @@ public static partial class ArtifactEndpointTests
         }
 
         [Test]
-        public async Task Should_Answer403WithNoBody_When_AViewerEdits()
+        public async Task Should_Answer403WithNoBody_When_AReaderEdits()
         {
             var guide = await Api.Artifacts(Lead).CreateAsync(Banking, ArtifactBodies.Url("Environment guide"), Cancellation);
 
-            var response = await Api.Artifacts(Viewer).EditRawAsync(
+            var response = await Api.Artifacts(Reader).EditRawAsync(
                 Banking, guide.Id, ArtifactBodies.Edit("Renamed", "Tooling", null), Cancellation);
 
             Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), response.Content);
@@ -159,7 +159,7 @@ public static partial class ArtifactEndpointTests
         {
             var projectRow = await Api.Artifacts(Lead).CreateAsync(Banking, ArtifactBodies.Url("Test strategy"), Cancellation);
             var planRow = await Api.Artifacts(Lead).CreateAsync(Banking, ArtifactBodies.Cycle(World.Plan, "Cycle snapshot"), Cancellation);
-            await qualifiers.SetAsync(RoleIds.TestEngineer, "artifact:edit", "PLAN_SCOPE", Cancellation);
+            await qualifiers.SetAsync(RoleIds.Member, "project:contribute", "PLAN_SCOPE", Cancellation);
 
             var own = await Api.Artifacts(Engineer).EditRawAsync(
                 Banking, planRow.Id, ArtifactBodies.Edit("Cycle snapshot v2", "Cycle", null), Cancellation);

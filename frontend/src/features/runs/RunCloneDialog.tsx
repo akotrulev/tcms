@@ -60,7 +60,7 @@ import { plural } from '../../lib/format';
  * A run started last month under a documented override clones into a **409** unless the cases are
  * approved now or the override is taken again, by this caller, on the record. That is the same
  * refusal `RunCreateDialog` handles and the same affordance answers it — disabled rather than
- * hidden for a caller without `case:approve`, so the way forward is discoverable by the person who
+ * hidden for a caller without `project:contribute`, so the way forward is discoverable by the person who
  * has to go and ask for it.
  */
 
@@ -241,7 +241,7 @@ export function RunCloneDialog({
       onClose();
     } catch (error) {
       applyServerError(error, (field, message) => setError(field, { type: 'server', message }));
-      // Not re-offered after an override that was itself refused: the caller lacks `case:approve`
+      // Not re-offered after an override that was itself refused: the caller lacks `project:contribute`
       // and a button producing the same refusal twice is an affordance the product does not have.
       setGateRefused(!overrideApprovalGate && error instanceof ApiError && error.status === 409);
     }
@@ -269,7 +269,7 @@ export function RunCloneDialog({
             <Banner tone="bad"><span role="alert">
                 {errors.root.message}
                 {gateRefused && (
-                  <PermissionGate projectId={projectId} permission="case:approve">
+                  <PermissionGate projectId={projectId} permission="project:contribute">
                     {({ allowed }) => (
                       <Button
                         size="sm"

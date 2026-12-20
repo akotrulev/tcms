@@ -23,7 +23,7 @@ public sealed class TrackTimeSettingTests : ApiTest
     {
         var company = await Seed.CompanyAsync(Cancellation);
         project = await Seed.TrackerProjectAsync(company, "TTM", "Track Time Project", Cancellation);
-        var paula = await Seed.TrackerMemberAsync(company, "Paula Manager", RoleIds.ProjectManager, [project], Cancellation);
+        var paula = await Seed.TrackerMemberAsync(company, "Paula Manager", RoleIds.Manager, [project], Cancellation);
         await Seed.TimeIssueFactAsync(company, project, new TimeIssueRow("TTM-1", "Guest checkout"), Cancellation);
         var token = await IssuedSessionAsync(paula, company);
         projects = Api.Projects(token);

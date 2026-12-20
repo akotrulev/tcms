@@ -66,7 +66,7 @@ function planBody(overrides: Partial<TestPlan> = {}): TestPlan {
   }
 }
 
-function mockReads(plan: TestPlan, permissions: PermissionKey[] = ['project:read', 'plan:edit']) {
+function mockReads(plan: TestPlan, permissions: PermissionKey[] = ['project:read', 'project:contribute']) {
   vi.spyOn(api, 'get').mockImplementation((async (path: string) => {
     if (path.startsWith('/me/permissions')) return heldPermissions(permissions)
     if (path.includes(`/plans/${PLAN}/statistics`)) return planStatistics({ planId: PLAN })
@@ -199,7 +199,7 @@ describe('the plan detail form spine', () => {
     expect(await scopeBox()).toHaveValue('Payments')
   })
 
-  it('enables Save for a holder of plan:edit', async () => {
+  it('enables Save for a holder of project:contribute', async () => {
     mockReads(planBody())
     renderPage()
     await userEvent.type(await scopeBox(), 'Payments')
@@ -207,7 +207,7 @@ describe('the plan detail form spine', () => {
     await waitFor(() => expect(screen.getByTestId('PlanStats.Save')).toBeEnabled())
   })
 
-  it('disables Save for a caller without plan:edit', async () => {
+  it('disables Save for a caller without project:contribute', async () => {
     mockReads(planBody(), ['project:read'])
     renderPage()
     await userEvent.type(await scopeBox(), 'Payments')
@@ -224,7 +224,7 @@ describe('the plan detail form spine', () => {
    * something already written.
    */
   it('offers Register on the artefacts tab without making the plan dirty', async () => {
-    mockReads(planBody(), ['project:read', 'plan:edit', 'artifact:edit'])
+    mockReads(planBody(), ['project:read', 'project:contribute'])
     renderPage('artefacts')
 
     /*
@@ -243,8 +243,8 @@ describe('the plan detail form spine', () => {
     expect(screen.queryByTestId('PlanStats.Dirty')).not.toBeInTheDocument()
   })
 
-  it('disables Register for a caller without artifact:edit', async () => {
-    mockReads(planBody(), ['project:read', 'plan:edit'])
+  it('disables Register for a caller without project:contribute', async () => {
+    mockReads(planBody(), ['project:read'])
     renderPage('artefacts')
 
     // The pair with the test above: `useCan` is fail-closed while pending, so this alone passes
@@ -257,7 +257,7 @@ describe('the plan detail form spine', () => {
     renderPage('progress')
 
     // The page is a report first. A reader who came for the numbers must not be met by a disabled
-    // editor — or by nothing at all, which is what gating the whole body on `plan:edit` would do.
+    // editor — or by nothing at all, which is what gating the whole body on `project:contribute` would do.
     expect(await screen.findByTestId('PlanStats.AggregationNotice')).toBeInTheDocument()
     expect(screen.queryByTestId('PlanStats.ScopeText')).not.toBeInTheDocument()
   })

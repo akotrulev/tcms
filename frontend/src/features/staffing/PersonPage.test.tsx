@@ -39,7 +39,7 @@ const WITH_EVERYTHING = aPersonCapacity({
   profile: aPersonProfile({
     personId: 'u-mira',
     weeklyHours: 40,
-    jobTitle: 'Test Lead',
+    jobTitle: 'Manager',
     location: 'Stockholm',
     experienceSince: '2020-09-01',
     // Derived server-side and served beside the date. Nothing on the client subtracts anything.
@@ -97,7 +97,7 @@ describe('One person', () => {
     // 017 D-b. An integer stored as "6" is correct on the day it is typed and wrong every day
     // after, silently — so the display is derived and the form takes the date it is derived from.
     expect(await screen.findByTestId('Person.Profile.Meta')).toHaveTextContent(
-      'Test Lead · Stockholm · 6 years',
+      'Manager · Stockholm · 6 years',
     )
     expect(screen.getByTestId('Person.Profile.Since')).toHaveTextContent('Working since 2020-09-01')
   })

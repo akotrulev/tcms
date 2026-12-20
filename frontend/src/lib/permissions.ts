@@ -17,17 +17,11 @@ import type { PermissionKey } from '../api/types';
 
 type Area =
   | 'repository'
-  | 'review'
   | 'execution'
-  | 'work'
   | 'tracker'
-  | 'board'
   | 'releases'
   | 'time'
   | 'staffing'
-  | 'reporting'
-  | 'documentation'
-  | 'artifacts'
   | 'project'
   | 'clients'
   | 'money'
@@ -44,80 +38,26 @@ type Area =
  * area here fails the backend build until the seed moves with it, in a corrective migration.
  */
 export const permissionAreas = {
-  'suite:manage': 'repository',
-  'suite:delete': 'repository',
-  'case:read': 'repository',
   'case:create': 'repository',
-  'case:edit': 'repository',
-  'case:delete': 'repository',
-  'library:manage': 'repository',
 
-  'case:comment': 'review',
-  'case:review': 'review',
-  'suite:review': 'review',
-  'plan:review': 'review',
-  'doc:review': 'review',
-  'case:approve': 'review',
-  'suite:approve': 'review',
-  'plan:approve': 'review',
-
-  'plan:create': 'execution',
-  'plan:edit': 'execution',
-  'plan:delete': 'execution',
-  'run:create': 'execution',
-  'run:execute': 'execution',
-  'run:close': 'execution',
   'result:submit': 'execution',
-  'result:amend': 'execution',
-  'evidence:attach': 'execution',
-  'evidence:delete': 'execution',
 
-  'defect:create': 'work',
-  'workitem:manage': 'work',
+  'issue:write': 'tracker',
 
-  'issue:read': 'tracker',
-  'issue:create': 'tracker',
-  'issue:edit': 'tracker',
-  'issue:delete': 'tracker',
-  'issue:comment': 'tracker',
-  'issue:workflow': 'tracker',
-  'issue:import': 'tracker',
-
-  'board:read': 'board',
-  'board:rank': 'board',
-  'board:configure': 'board',
-
-  'release:read': 'releases',
-  'release:manage': 'releases',
-  'release:publish': 'releases',
+  'release:cut': 'releases',
 
   'time:log': 'time',
-  'time:read': 'time',
-  'time:edit': 'time',
   'time:approve': 'time',
 
-  'staffing:read': 'staffing',
-  'staffing:allocate': 'staffing',
   'staffing:directory': 'staffing',
   'staffing:profile': 'staffing',
   'staffing:absence': 'staffing',
 
-  'report:view': 'reporting',
-  'report:export': 'reporting',
-
-  'doc:read': 'documentation',
-  'doc:edit': 'documentation',
-  'doc:publish': 'documentation',
-
-  'artifact:read': 'artifacts',
-  'artifact:edit': 'artifacts',
-  'artifact:delete': 'artifacts',
-
   'project:read': 'project',
-  'project:audit': 'project',
+  'project:contribute': 'project',
   'project:settings': 'project',
   'project:members': 'project',
-  'integration:manage': 'project',
+  'project:audit': 'project',
 
   'client:read': 'clients',
   'client:create': 'clients',
@@ -158,8 +98,8 @@ export const allPermissions = Object.keys(permissionAreas) as PermissionKey[];
  * this project." — the sentence `useCan` puts on a disabled control.
  *
  * Phrased from the user's side of the screen, never from the model's: the key is
- * `library:manage`, and the thing a person recognizes is "reusable steps and preconditions".
- * A tooltip reading "You don't have permission to library:manage" tells someone who already
+ * `project:contribute`, and the thing a person recognizes is "edit, review and approve work".
+ * A tooltip reading "You don't have permission to project:contribute" tells someone who already
  * knows the catalogue what they already knew, and everyone else nothing.
  *
  * `satisfies Record<PermissionKey, string>` for the same reason `permissionAreas` has it: a
@@ -167,80 +107,26 @@ export const allPermissions = Object.keys(permissionAreas) as PermissionKey[];
  * out loud. A gap would otherwise surface as `undefined` inside a sentence.
  */
 export const permissionLabels = {
-  'suite:manage': 'create or rename suites',
-  'suite:delete': 'delete suites',
-  'case:read': 'view test cases',
   'case:create': 'create test cases',
-  'case:edit': 'edit test cases',
-  'case:delete': 'delete test cases',
-  'library:manage': 'manage reusable steps and preconditions',
 
-  'case:comment': 'comment on test cases',
-  'case:review': 'review test cases',
-  'suite:review': 'review suites',
-  'plan:review': 'review test plans',
-  'doc:review': 'review documentation pages',
-  'case:approve': 'approve test cases',
-  'suite:approve': 'approve suites',
-  'plan:approve': 'approve test plans',
-
-  'plan:create': 'create test plans',
-  'plan:edit': 'edit test plans',
-  'plan:delete': 'delete test plans',
-  'run:create': 'create test runs',
-  'run:execute': 'execute test runs',
-  'run:close': 'close test runs',
   'result:submit': 'record results',
-  'result:amend': 'amend recorded results',
-  'evidence:attach': 'attach evidence',
-  'evidence:delete': 'delete evidence',
 
-  'defect:create': 'raise defects',
-  'workitem:manage': 'manage board items',
+  'issue:write': 'create and edit issues',
 
-  'issue:read': 'view issues',
-  'issue:create': 'create issues',
-  'issue:edit': 'edit issues',
-  'issue:delete': 'delete issues',
-  'issue:comment': 'comment on issues',
-  'issue:workflow': 'change the issue workflow',
-  'issue:import': 'import issues from another tracker',
-
-  'board:read': 'view the board and backlog',
-  'board:rank': 'order the backlog',
-  'board:configure': 'configure boards',
-
-  'release:read': 'view releases and the roadmap',
-  'release:manage': 'create and edit releases',
-  'release:publish': 'mark a release released',
+  'release:cut': 'mark a release released',
 
   'time:log': 'log your hours',
-  'time:read': "view other people's time",
-  'time:edit': "amend somebody else's time entry",
-  'time:approve': 'approve timesheets',
+  'time:approve': 'approve time and allocate staffing',
 
-  'staffing:read': "view this project's staffing",
-  'staffing:allocate': 'allocate people to this project',
   'staffing:directory': 'view the company staffing directory',
   'staffing:profile': 'maintain staffing profiles and skills',
   'staffing:absence': "record somebody else's absence",
 
-  'report:view': 'view reports',
-  'report:export': 'export reports',
-
-  'doc:read': 'read documentation',
-  'doc:edit': 'edit documentation',
-  'doc:publish': 'publish documentation',
-
-  'artifact:read': 'view artifacts',
-  'artifact:edit': 'upload or edit artifacts',
-  'artifact:delete': 'delete artifacts',
-
   'project:read': 'open this project',
-  'project:audit': 'view the project audit log',
+  'project:contribute': 'edit, review and approve work',
   'project:settings': 'change project settings',
   'project:members': 'manage project members',
-  'integration:manage': 'manage integrations',
+  'project:audit': 'view the project audit log',
 
   'client:read': 'view clients',
   'client:create': 'create clients',
@@ -276,17 +162,11 @@ export const permissionLabels = {
 
 export const areaLabels = {
   repository: 'Repository',
-  review: 'Review',
   execution: 'Execution',
-  work: 'Defects & work',
   tracker: 'Issues',
-  board: 'Board & backlog',
   releases: 'Releases',
   time: 'Time',
   staffing: 'Staffing',
-  reporting: 'Reporting',
-  documentation: 'Documentation',
-  artifacts: 'Artifacts',
   project: 'Project',
   clients: 'Clients',
   money: 'Rates & billing',
@@ -331,7 +211,7 @@ export function groupByArea(
  *   - **`permission` is null** — most refusals still omit it, so the sentence falls back to the
  *     shape it had before the member existed and says nothing it cannot support.
  *   - **the key is not in this catalogue** — a server ahead of this build. It renders as its own
- *     text (`case:approve`), which is worse copy than a label and far better than a dropped
+ *     text (`future:key`), which is worse copy than a label and far better than a dropped
  *     sentence or the word `undefined`.
  *   - **`scope` is null or unrecognized** — the "where" clause is simply omitted.
  */
@@ -352,24 +232,24 @@ export function refusalSentence(permission: string | null, scope: string | null)
 }
 
 /**
- * The nine seeded roles, in §A3's column order — least-permissioned first.
+ * The seeded roles, in §A3's column order — least-permissioned first.
  *
  * A **display** vocabulary and nothing more. Nothing in this app may branch on a role name (plan
  * §6b, and `OrgChartAssignment.roleName` says it again on the wire); these strings exist so a
  * refusal can name somebody to ask, which is the one thing a permission key cannot do.
  *
- * `Every member` is not a role a person is granted — it is how §A3's COMPANY table spells the
- * non-assignable `Company Member` baseline that joining a company confers (`V15`). It is in the
- * list because the table has a column for it, and a holders row that dropped it would claim a key
- * every member holds is held by nobody.
+ * `Automation Service` and `Agent` are the two credential kinds: columns of the matrix, carried by
+ * API tokens and held by no person. `Every member` is not a role a person is granted — it is how
+ * §A3's COMPANY table spells the non-assignable `Company Member` baseline that joining a company
+ * confers (`V15`). It is in the list because the table has a column for it, and a holders row that
+ * dropped it would claim a key every member holds is held by nobody.
  */
 export const ROLE_NAMES = [
   'Every member',
-  'Viewer',
   'Automation Service',
-  'Test Engineer',
-  'Project Manager',
-  'Test Lead',
+  'Agent',
+  'Member',
+  'Manager',
   'Account Manager',
   'Finance',
   'Company Admin',
@@ -404,215 +284,50 @@ export type RoleName = (typeof ROLE_NAMES)[number];
  * permission added to the contract is a compile error here until somebody says who holds it.
  */
 export const permissionHolders = {
-  'suite:manage': ['Test Engineer', 'Test Lead', 'Company Admin', 'Instance Admin'],
-  'suite:delete': ['Test Engineer', 'Test Lead', 'Company Admin', 'Instance Admin'],
-  'case:read': [
-    'Viewer',
+  'project:read': [
     'Automation Service',
-    'Test Engineer',
-    'Project Manager',
-    'Test Lead',
+    'Agent',
+    'Member',
+    'Manager',
     'Company Admin',
     'Instance Admin',
   ],
   'case:create': [
     'Automation Service',
-    'Test Engineer',
-    'Test Lead',
+    'Agent',
+    'Member',
+    'Manager',
     'Company Admin',
     'Instance Admin',
   ],
-  'case:edit': ['Test Engineer', 'Test Lead', 'Company Admin', 'Instance Admin'],
-  'case:delete': ['Test Engineer', 'Test Lead', 'Company Admin', 'Instance Admin'],
-  'library:manage': ['Test Engineer', 'Test Lead', 'Company Admin', 'Instance Admin'],
-
-  'case:comment': [
-    'Viewer',
-    'Test Engineer',
-    'Project Manager',
-    'Test Lead',
-    'Company Admin',
-    'Instance Admin',
-  ],
-  'case:review': ['Test Engineer', 'Test Lead', 'Company Admin', 'Instance Admin'],
-  'suite:review': ['Test Engineer', 'Test Lead', 'Company Admin', 'Instance Admin'],
-  'plan:review': ['Test Engineer', 'Test Lead', 'Company Admin', 'Instance Admin'],
-  'doc:review': ['Test Engineer', 'Test Lead', 'Company Admin', 'Instance Admin'],
-  'case:approve': ['Test Lead', 'Company Admin', 'Instance Admin'],
-  'suite:approve': ['Test Lead', 'Company Admin', 'Instance Admin'],
-  'plan:approve': ['Test Lead', 'Company Admin', 'Instance Admin'],
-
-  'plan:create': ['Test Engineer', 'Test Lead', 'Company Admin', 'Instance Admin'],
-  'plan:edit': ['Test Engineer', 'Test Lead', 'Company Admin', 'Instance Admin'],
-  'plan:delete': ['Test Engineer', 'Test Lead', 'Company Admin', 'Instance Admin'],
-  'run:create': [
-    'Automation Service',
-    'Test Engineer',
-    'Test Lead',
-    'Company Admin',
-    'Instance Admin',
-  ],
-  'run:execute': ['Test Engineer', 'Test Lead', 'Company Admin', 'Instance Admin'],
-  'run:close': ['Test Engineer', 'Test Lead', 'Company Admin', 'Instance Admin'],
   'result:submit': [
     'Automation Service',
-    'Test Engineer',
-    'Test Lead',
+    'Agent',
+    'Member',
+    'Manager',
     'Company Admin',
     'Instance Admin',
   ],
-  'result:amend': ['Test Engineer', 'Test Lead', 'Company Admin', 'Instance Admin'],
-  'evidence:attach': [
+  'issue:write': [
     'Automation Service',
-    'Test Engineer',
-    'Test Lead',
+    'Agent',
+    'Member',
+    'Manager',
     'Company Admin',
     'Instance Admin',
   ],
-  'evidence:delete': ['Test Engineer', 'Test Lead', 'Company Admin', 'Instance Admin'],
+  'project:contribute': ['Agent', 'Member', 'Manager', 'Company Admin', 'Instance Admin'],
+  'time:log': ['Agent', 'Member', 'Manager', 'Company Admin', 'Instance Admin'],
 
-  'defect:create': [
-    'Test Engineer',
-    'Project Manager',
-    'Test Lead',
-    'Company Admin',
-    'Instance Admin',
-  ],
-  'workitem:manage': [
-    'Test Engineer',
-    'Project Manager',
-    'Test Lead',
-    'Company Admin',
-    'Instance Admin',
-  ],
+  'project:settings': ['Manager', 'Company Admin', 'Instance Admin'],
+  'project:members': ['Manager', 'Company Admin', 'Instance Admin'],
+  'project:audit': ['Manager', 'Company Admin', 'Instance Admin'],
+  'release:cut': ['Manager', 'Company Admin', 'Instance Admin'],
+  'time:approve': ['Manager', 'Company Admin', 'Instance Admin'],
 
-  'issue:read': [
-    'Viewer',
-    'Automation Service',
-    'Test Engineer',
-    'Project Manager',
-    'Test Lead',
-    'Company Admin',
-    'Instance Admin',
-  ],
-  'issue:create': [
-    'Test Engineer',
-    'Project Manager',
-    'Test Lead',
-    'Company Admin',
-    'Instance Admin',
-  ],
-  'issue:edit': [
-    'Test Engineer',
-    'Project Manager',
-    'Test Lead',
-    'Company Admin',
-    'Instance Admin',
-  ],
-  'issue:delete': ['Project Manager', 'Test Lead', 'Company Admin', 'Instance Admin'],
-  'issue:comment': [
-    'Viewer',
-    'Test Engineer',
-    'Project Manager',
-    'Test Lead',
-    'Company Admin',
-    'Instance Admin',
-  ],
-  'issue:workflow': ['Project Manager', 'Test Lead', 'Company Admin', 'Instance Admin'],
-  'issue:import': ['Project Manager', 'Test Lead', 'Company Admin', 'Instance Admin'],
-
-  'board:read': [
-    'Viewer',
-    'Automation Service',
-    'Test Engineer',
-    'Project Manager',
-    'Test Lead',
-    'Company Admin',
-    'Instance Admin',
-  ],
-  'board:rank': ['Project Manager', 'Company Admin', 'Instance Admin'],
-  'board:configure': ['Project Manager', 'Company Admin', 'Instance Admin'],
-
-  'release:read': [
-    'Viewer',
-    'Test Engineer',
-    'Project Manager',
-    'Test Lead',
-    'Company Admin',
-    'Instance Admin',
-  ],
-  'release:manage': ['Project Manager', 'Company Admin', 'Instance Admin'],
-  'release:publish': ['Project Manager', 'Company Admin', 'Instance Admin'],
-
-  'time:log': ['Test Engineer', 'Project Manager', 'Test Lead', 'Company Admin', 'Instance Admin'],
-  'time:read': ['Project Manager', 'Company Admin', 'Instance Admin'],
-  'time:edit': ['Project Manager', 'Company Admin', 'Instance Admin'],
-  'time:approve': ['Project Manager', 'Company Admin', 'Instance Admin'],
-
-  'staffing:read': ['Project Manager', 'Company Admin', 'Instance Admin'],
-  'staffing:allocate': ['Project Manager', 'Company Admin', 'Instance Admin'],
   'staffing:directory': ['Account Manager', 'Finance', 'Company Admin', 'Instance Admin'],
   'staffing:profile': ['Account Manager', 'Company Admin', 'Instance Admin'],
   'staffing:absence': ['Account Manager', 'Company Admin', 'Instance Admin'],
-
-  'report:view': [
-    'Viewer',
-    'Test Engineer',
-    'Project Manager',
-    'Test Lead',
-    'Company Admin',
-    'Instance Admin',
-  ],
-  'report:export': [
-    'Viewer',
-    'Test Engineer',
-    'Project Manager',
-    'Test Lead',
-    'Company Admin',
-    'Instance Admin',
-  ],
-
-  'doc:read': [
-    'Viewer',
-    'Test Engineer',
-    'Project Manager',
-    'Test Lead',
-    'Company Admin',
-    'Instance Admin',
-  ],
-  'doc:edit': ['Test Engineer', 'Project Manager', 'Test Lead', 'Company Admin', 'Instance Admin'],
-  'doc:publish': [
-    'Test Engineer',
-    'Project Manager',
-    'Test Lead',
-    'Company Admin',
-    'Instance Admin',
-  ],
-
-  'artifact:read': [
-    'Viewer',
-    'Test Engineer',
-    'Project Manager',
-    'Test Lead',
-    'Company Admin',
-    'Instance Admin',
-  ],
-  'artifact:edit': ['Test Engineer', 'Test Lead', 'Company Admin', 'Instance Admin'],
-  'artifact:delete': ['Test Engineer', 'Test Lead', 'Company Admin', 'Instance Admin'],
-
-  'project:read': [
-    'Viewer',
-    'Automation Service',
-    'Test Engineer',
-    'Project Manager',
-    'Test Lead',
-    'Company Admin',
-    'Instance Admin',
-  ],
-  'project:audit': ['Project Manager', 'Test Lead', 'Company Admin', 'Instance Admin'],
-  'project:settings': ['Project Manager', 'Test Lead', 'Company Admin', 'Instance Admin'],
-  'project:members': ['Project Manager', 'Test Lead', 'Company Admin', 'Instance Admin'],
-  'integration:manage': ['Project Manager', 'Test Lead', 'Company Admin', 'Instance Admin'],
 
   'client:read': ['Account Manager', 'Finance', 'Company Admin', 'Instance Admin'],
   'client:create': ['Account Manager', 'Company Admin', 'Instance Admin'],
@@ -675,29 +390,30 @@ export function listOfRoles(items: readonly string[]): string {
 /**
  * The roles worth *naming to the reader* as somebody to ask.
  *
- * `Instance Admin` is dropped, and this is the one place the two lists differ. An Instance Admin
+ * Three holders are dropped, and this is the one place the two lists differ. An Instance Admin
  * operates the whole instance and is very often not a person inside the reader's company at all —
  * naming them in "held by" turns an actionable sentence into an escalation the reader cannot make.
- * Both mockups drop it for that reason: 09's tooltip reads *held by Test Lead and Company Admin*
- * where §A3's row has three names, and 08's badges do the same.
+ * `Agent` and `Automation Service` are token ceilings: nobody can be asked who *is* one.
  *
- * It survives when it is the ONLY holder: the seven SYSTEM-scope keys are held by nobody else, and
- * a sentence reading "held by nobody" would be false as well as useless.
+ * Instance Admin survives when it is the ONLY holder: the seven SYSTEM-scope keys are held by nobody
+ * else, and a sentence reading "held by nobody" would be false as well as useless.
  *
  * `Every member` survives too, for the opposite reason — a refusal naming it is telling the reader
  * they already hold the key, which is a bug report worth being able to make.
  */
 export function askableHoldersOf(permission: PermissionKey): readonly RoleName[] {
   const holders = holdersOf(permission);
-  const askable = holders.filter((role) => role !== 'Instance Admin');
+  const askable = holders.filter((role) => !NOT_ASKABLE.includes(role));
   return askable.length > 0 ? askable : holders;
 }
+
+const NOT_ASKABLE: readonly RoleName[] = ['Automation Service', 'Agent', 'Instance Admin'];
 
 /**
  * **The one disabled-reason sentence in the app** (021 §8.2, T7).
  *
- * One shape, one place: *"Needs Approve timesheets, held by Project Manager, Test Lead and Company
- * Admin."* Every disabled control that names a reason calls this and none of them composes its
+ * One shape, one place: *"Needs Approve time and allocate staffing, held by Manager and
+ * Company Admin."* Every disabled control that names a reason calls this and none of them composes its
  * own — which is the point, because a convention stated in a spec and spelled four ways in the
  * code is not a convention.
  *

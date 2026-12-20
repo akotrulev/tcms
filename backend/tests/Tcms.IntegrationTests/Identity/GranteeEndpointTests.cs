@@ -9,7 +9,7 @@ namespace Tcms.IntegrationTests.Identity;
 /// <c>backend/src/test/java/com/tcms/identity/GranteeEndpointTest.java</c>.
 /// </summary>
 /// <remarks>
-/// Each test has its own two companies: NORTH with a Company Admin (who holds <c>token:issue</c>) and a Viewer on one
+/// Each test has its own two companies: NORTH with a Company Admin (who holds <c>token:issue</c>) and a Member on one
 /// project, SOUTH with its own Company Admin, who holds the same key and must never be named. As in the Java fixture,
 /// nobody holds the membership baseline. The isolation and shape assertions read the raw body, because a field the
 /// server sends and a client declines to render is invisible to an assertion that reads by name. One case is added:
@@ -39,7 +39,7 @@ public sealed class GranteeEndpointTests : ApiTest
         await Seed.MembershipAsync(north, adminId, AdminName, MembershipState.Active, Cancellation);
         await Seed.MembershipAsync(north, viewerId, "V. Viewer", MembershipState.Active, Cancellation);
         await Seed.CompanyGrantAsync(north, RoleIds.CompanyAdmin, adminId, Cancellation);
-        await Seed.ProjectGrantAsync(north, RoleIds.Viewer, viewerId, atlas, Cancellation);
+        await Seed.ProjectGrantAsync(north, RoleIds.Member, viewerId, atlas, Cancellation); // A Member: refused the company-scope read all the same, holding no token:issue.
         await Seed.MembershipAsync(south, outsiderId, OutsiderName, MembershipState.Active, Cancellation);
         await Seed.CompanyGrantAsync(south, RoleIds.CompanyAdmin, outsiderId, Cancellation);
         viewer = await IssuedSessionAsync(viewerId, north);

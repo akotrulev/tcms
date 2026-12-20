@@ -31,7 +31,7 @@ import { docPageStatusLabel } from '../../lib/labels';
  *
  * **The prose is edited where prose is edited.** The document is an ordinary `DocPage` living in
  * the project's documentation space, versioned as documentation, found by everybody who searches
- * documentation — so it is written at `/projects/{id}/docs/{pageId}/edit` under `doc:edit`, and a
+ * documentation — so it is written at `/projects/{id}/docs/{pageId}/edit` under `project:contribute`, and a
  * second editor here would be a second place to write one page, with its own lock version and its
  * own idea of what a block list is. What this tab offers instead is the way *to* that editor.
  *
@@ -155,7 +155,7 @@ function LinkPagePanel({ projectId, planId }: { projectId: string; planId: strin
               )}
           </NativeSelect>
           </Field>
-          <PermissionGate projectId={projectId} permission="doc:edit">
+          <PermissionGate projectId={projectId} permission="project:contribute">
             {({ allowed }) => (
               <div>
                 <Button
@@ -226,7 +226,7 @@ function DocumentBody({
               one of them is reversible. Unlink clears the link; the page keeps its blocks, its
               history and its links, and deleting it is a different control on a different screen.
             */}
-            <PermissionGate projectId={projectId} permission="doc:edit">
+            <PermissionGate projectId={projectId} permission="project:contribute">
               {({ allowed }) => (
                 <div>
                   <Button

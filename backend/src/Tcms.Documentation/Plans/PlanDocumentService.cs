@@ -11,7 +11,7 @@ namespace Tcms.Documentation.Plans;
 
 /// <summary>
 /// A test plan's document — the Java <c>PlanDocumentService</c>. A plan adopts a page that already exists and releases it again;
-/// it is an ordinary page, edited as one. So both writes cost <c>doc:edit</c>, and the read is every documentation read's.
+/// it is an ordinary page, edited as one. So both writes cost <c>project:contribute</c>, and the read is every documentation read's.
 /// </summary>
 internal sealed class PlanDocumentService(
     TcmsDbContext db,
@@ -22,7 +22,7 @@ internal sealed class PlanDocumentService(
     LinkTrace trace)
 {
     private const string Kind = DocumentationTelemetry.PlanDocumentKind;
-    private const string EditDoc = "doc:edit";
+    private const string Contribute = "project:contribute";
     private const string SubjectIndex = "uq_doc_page_subject";
 
     /// <summary>Null for an unreachable project and for a plan with no document, which are one bodiless 404.</summary>
@@ -114,7 +114,7 @@ internal sealed class PlanDocumentService(
         });
 
     private async Task<PlanDocumentWrite?> RefusalAsync(Guid userId, Guid projectId, CancellationToken cancellationToken) =>
-        await scope.GateAsync(userId, projectId, EditDoc, cancellationToken) switch
+        await scope.GateAsync(userId, projectId, Contribute, cancellationToken) switch
         {
             ProjectScope.Gate.Allowed => null,
             ProjectScope.Gate.Denied => new PlanDocumentWrite.Forbidden(),

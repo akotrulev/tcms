@@ -30,15 +30,15 @@ import { orderedQueue } from './queueOrder';
  * is deliberate.
  *
  * **2. The row asks the permission its own state implies.** A first result needs `result:submit`;
- * changing one that is already recorded needs `result:amend` — a separate key (~~lead-only~~ → held
- * by Test Engineer since `V52`, and still its own key, so a caller may hold one without the other).
+ * changing one that is already recorded needs `project:contribute` — a separate key, so a caller may
+ * hold one without the other (the CI credential records and does not amend).
  * That differs *per row* — half a run may be recorded and half not — so the gate is per row rather
  * than around the table. Gating the table on `result:submit` would give a caller holding only that
  * key a screen of enabled buttons, of which every one over an already-recorded row 403s.
  *
- * The server also demands `run:execute` on this endpoint since 2026-08-07 (plan §8 #53), and this
+ * The server also demands `project:contribute` on this endpoint since 2026-08-07 (plan §8 #53), and this
  * gate deliberately **does not** ask for it. That is not an oversight and it is not §31's
- * disable-don't-hide rule being broken: `run:execute` is withheld from exactly one principal,
+ * disable-don't-hide rule being broken: `project:contribute` is withheld from exactly one principal,
  * Automation Service, which is a token attached to a CI job and never renders a screen. Every human
  * role holding `result:submit` holds it too, so adding it here could not change what any person
  * sees — it would only add a key to a check whose answer is already fixed. If roles ever become
@@ -236,7 +236,7 @@ function GridRow({
       </TableCell>
       <TableCell>
         {/* Rule 2: the permission the ROW's state implies, resolved per row. */}
-        <PermissionGate projectId={projectId} permission={recorded ? 'result:amend' : 'result:submit'}>
+        <PermissionGate projectId={projectId} permission={recorded ? 'project:contribute' : 'result:submit'}>
           {({ allowed }) => (
             <div className="flex gap-1">
               {VERDICTS.map((kind) => {

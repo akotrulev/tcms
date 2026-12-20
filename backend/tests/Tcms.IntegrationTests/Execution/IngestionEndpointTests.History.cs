@@ -88,11 +88,11 @@ public static partial class IngestionEndpointTests
         }
 
         [Test]
-        public async Task Should_ServeTheHistory_When_AViewerReadsIt()
+        public async Task Should_ServeTheHistory_When_AMemberReadsIt()
         {
             await PostedAsync(KeyedPass(), "ik-h6");
 
-            var listed = await Api.Ingestions(Viewer).ListAsync(World.Banking, Cancellation);
+            var listed = await Api.Ingestions(Member).ListAsync(World.Banking, Cancellation);
 
             Assert.That(listed, Has.Count.EqualTo(1));
         }
@@ -197,11 +197,11 @@ public static partial class IngestionEndpointTests
         }
 
         [Test]
-        public async Task Should_ServeTheUpload_When_AViewerDownloadsIt()
+        public async Task Should_ServeTheUpload_When_AMemberDownloadsIt()
         {
             var job = await PostedAsync(KeyedPass(), "ik-r3");
 
-            var fetched = await DownloadAsync(Viewer, job.Id);
+            var fetched = await DownloadAsync(Member, job.Id);
 
             Assert.That(fetched.StatusCode, Is.EqualTo(HttpStatusCode.OK), fetched.Content);
         }

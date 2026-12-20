@@ -18,7 +18,7 @@ namespace Tcms.IntegrationTests.Project;
 /// The review rows are written past the API (<see cref="Seed.OpenReviewAsync"/>): the question is what the counts say
 /// about rows in a given state, not how the rows got there. A review's subject id has no foreign key, so no case, suite,
 /// plan or page stands behind them, and these counts reach no module a later plan ports. Each test has its own Acme with
-/// Impact and its sibling; a Test Lead, Test Engineer and Viewer on Impact and a member with no grant.
+/// Impact and its sibling; a Manager and two Members on Impact and a member with no grant.
 /// </para>
 /// <para>
 /// The Java <c>TheSpi.defaultsAnswerNone</c> instantiated the interface with its default methods; its observable — a
@@ -35,10 +35,9 @@ public sealed class ReviewImpactEndpointTests : ApiTest
     private Guid sibling;
     private Guid leadId;
     private Guid engineerId;
-    private Guid viewerId;
+    private Guid colleagueId;
     private string lead = string.Empty;
     private string engineer = string.Empty;
-    private string viewer = string.Empty;
     private string noGrant = string.Empty;
 
     [SetUp]
@@ -53,15 +52,14 @@ public sealed class ReviewImpactEndpointTests : ApiTest
 
         leadId = await Seed.ActiveMemberAsync(acme, "ri-lead", "L. Lead", Cancellation);
         engineerId = await Seed.ActiveMemberAsync(acme, "ri-engineer", "E. Engineer", Cancellation);
-        viewerId = await Seed.ActiveMemberAsync(acme, "ri-viewer", "V. Viewer", Cancellation);
+        colleagueId = await Seed.ActiveMemberAsync(acme, "ri-colleague", "C. Colleague", Cancellation);
         var noGrantId = await Seed.ActiveMemberAsync(acme, "ri-nogrant", "N. Grant", Cancellation);
-        await Seed.ProjectGrantAsync(acme, RoleIds.TestLead, leadId, impact, Cancellation);
-        await Seed.ProjectGrantAsync(acme, RoleIds.TestEngineer, engineerId, impact, Cancellation);
-        await Seed.ProjectGrantAsync(acme, RoleIds.Viewer, viewerId, impact, Cancellation);
+        await Seed.ProjectGrantAsync(acme, RoleIds.Manager, leadId, impact, Cancellation);
+        await Seed.ProjectGrantAsync(acme, RoleIds.Member, engineerId, impact, Cancellation);
+        await Seed.ProjectGrantAsync(acme, RoleIds.Member, colleagueId, impact, Cancellation); // A second Member: the peer whose LGTM is counted.
 
         lead = await IssuedSessionAsync(leadId, acme);
         engineer = await IssuedSessionAsync(engineerId, acme);
-        viewer = await IssuedSessionAsync(viewerId, acme);
         noGrant = await IssuedSessionAsync(noGrantId, acme);
     }
 
@@ -115,7 +113,7 @@ public sealed class ReviewImpactEndpointTests : ApiTest
         var changesRequested = await Seed.OpenReviewAsync(acme, impact, ReviewSubjectType.CASE, engineerId, Cancellation);
         await Seed.OpenReviewAsync(acme, impact, ReviewSubjectType.CASE, engineerId, Cancellation);
         await Seed.PeerVerdictAsync(acme, peerApproved, leadId, ReviewVerdict.LGTM, Cancellation);
-        await Seed.PeerVerdictAsync(acme, peerApproved, viewerId, ReviewVerdict.LGTM, Cancellation);
+        await Seed.PeerVerdictAsync(acme, peerApproved, colleagueId, ReviewVerdict.LGTM, Cancellation);
         await Seed.PeerVerdictAsync(acme, selfApproved, engineerId, ReviewVerdict.LGTM, Cancellation);
         await Seed.PeerVerdictAsync(acme, changesRequested, leadId, ReviewVerdict.CHANGES_REQUESTED, Cancellation);
 
@@ -152,25 +150,17 @@ public sealed class ReviewImpactEndpointTests : ApiTest
     }
 
     [Test]
-    public async Task Gate_Should_Refuse403NamingTheKey_When_AViewerAsks()
+    public async Task Gate_Should_Refuse403NamingTheKey_When_AMemberAsks()
     {
-        var response = await Api.Projects(viewer).ReviewImpactRawAsync(impact, Cancellation);
+        var response = await Api.Projects(engineer).ReviewImpactRawAsync(impact, Cancellation);
 
-        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), $"the counts describe the team's backlog: {response.Content}");
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), $"gated on the settings WRITE key, not project:read: {response.Content}");
         var problem = ApiClient.Deserialize<Problem>(response);
         Assert.Multiple(() =>
         {
             Assert.That(problem.Permission, Is.EqualTo("project:settings"));
             Assert.That(problem.Scope, Is.EqualTo(ProblemScope.PROJECT));
         });
-    }
-
-    [Test]
-    public async Task Gate_Should_Refuse403_When_ATestEngineerAsks()
-    {
-        var response = await Api.Projects(engineer).ReviewImpactRawAsync(impact, Cancellation);
-
-        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), $"gated on the settings WRITE key, not project:read: {response.Content}");
     }
 
     [Test]

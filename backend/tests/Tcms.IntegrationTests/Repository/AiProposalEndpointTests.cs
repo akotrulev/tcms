@@ -20,7 +20,7 @@ public sealed partial class AiProposalEndpointTests : ApiTest
 {
     private CaseLifecycleWorld crew = null!;
     private string engineer = string.Empty;
-    private string viewer = string.Empty;
+    private string reader = string.Empty;
     private string noGrant = string.Empty;
 
     [SetUp]
@@ -28,7 +28,7 @@ public sealed partial class AiProposalEndpointTests : ApiTest
     {
         crew = await new AiProposalSeeder(Seed).SeedAsync(Cancellation);
         engineer = await IssuedSessionAsync(crew.Engineer, crew.Acme);
-        viewer = await IssuedSessionAsync(crew.Viewer, crew.Acme);
+        reader = await IssuedSessionAsync(crew.Reader, crew.Acme);
         noGrant = await IssuedSessionAsync(crew.NoGrant, crew.Acme);
     }
 
@@ -48,35 +48,13 @@ public sealed partial class AiProposalEndpointTests : ApiTest
     }
 
     [Test]
-    public async Task Gate_Should_Answer403AndFileNothing_When_AViewerFiles()
-    {
-        var response = await Api.AiProposals(viewer).FileRawAsync(crew.Banking, ProposalBodies.Minimal("Refund a payment"), null, Cancellation);
-
-        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), "proposing is creating, not reading: a gate like its neighbours' lets the read-only stakeholder fill the reviewer's queue");
-        Assert.That(await CaseWrites.RowCountAsync(crew.Acme, "ai_proposal", Cancellation), Is.Zero);
-    }
-
-    [Test]
-    public async Task Gate_Should_NamePermissionAndNoPermissionKey_When_AFilingIsForbidden()
-    {
-        var response = await Api.AiProposals(viewer).FileRawAsync(crew.Banking, ProposalBodies.Minimal("Refund"), null, Cancellation);
-
-        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), response.Content);
-        Assert.Multiple(() =>
-        {
-            Assert.That(ApiClient.Body(response), Does.Not.Contain("case:create"), "a key is not actionable by someone who cannot grant it to themselves");
-            Assert.That(ApiClient.Body(response), Does.Contain("permission"));
-        });
-    }
-
-    [Test]
-    public async Task Gate_Should_AnswerTheQueue200_When_AViewerReads()
+    public async Task Gate_Should_AnswerTheQueue200_When_AReaderReads()
     {
         await Api.AiProposals(engineer).FileAsync(crew.Banking, ProposalBodies.Minimal("Refund a payment"), null, HttpStatusCode.Created, Cancellation);
 
-        var response = await Api.AiProposals(viewer).ListRawAsync(crew.Banking, null, Cancellation);
+        var response = await Api.AiProposals(reader).ListRawAsync(crew.Banking, null, Cancellation);
 
-        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK), "a proposal is a proposed case, and a viewer may read cases");
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK), "a proposal is a proposed case, and a reader may read cases");
     }
 
     [Test]
@@ -90,6 +68,7 @@ public sealed partial class AiProposalEndpointTests : ApiTest
             Assert.That(filed.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
             Assert.That(listed.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
         });
+        Assert.That(await CaseWrites.RowCountAsync(crew.Acme, "ai_proposal", Cancellation), Is.Zero);
     }
 
     [Test]

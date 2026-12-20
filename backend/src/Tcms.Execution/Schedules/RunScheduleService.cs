@@ -13,7 +13,7 @@ namespace Tcms.Execution.Schedules;
 
 /// <summary>
 /// The standing requests for a run — the Java <c>RunScheduleService</c>. A schedule is delegated run creation, so the writes ask
-/// for <c>run:create</c> and reading asks only that the project be visible.
+/// for <c>result:submit</c> and reading asks only that the project be visible.
 /// </summary>
 internal sealed class RunScheduleService(
     TcmsDbContext db,

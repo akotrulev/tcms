@@ -11,13 +11,13 @@ namespace Tcms.IntegrationTests.Documentation;
 /// </summary>
 /// <remarks>
 /// What the Java class catches: a commit that is not one; a <c>javascript:</c> URL rendered as an <c>href</c>; the gate drifting from
-/// <c>case:edit</c> to <c>doc:edit</c>; a second row on a double click, since two of the identifying columns are null on a whole-file
+/// the case to the documentation (one key, <c>project:contribute</c>, since 034); a second row on a double click, since two of the identifying columns are null on a whole-file
 /// link; and a line range folded out of the identity. The Java minted its tokens; the port signs in. Not in the Java class:
 /// <c>Anonymous</c>.
 /// </remarks>
 public static partial class ExternalLinkEndpointTests
 {
-    /// <summary><see cref="CaseLinkSeeder"/>'s world with Engineer, Viewer, NoGrant and Outsider signed in.</summary>
+    /// <summary><see cref="CaseLinkSeeder"/>'s world with Engineer, Reader, NoGrant and Outsider signed in.</summary>
     public abstract class CaseLinkFixture : ApiTest
     {
         protected CaseLinkWorld World { get; private set; } = null!;
@@ -28,7 +28,7 @@ public static partial class ExternalLinkEndpointTests
 
         protected string Engineer { get; private set; } = string.Empty;
 
-        protected string Viewer { get; private set; } = string.Empty;
+        protected string Reader { get; private set; } = string.Empty;
 
         protected string NoGrant { get; private set; } = string.Empty;
 
@@ -42,7 +42,7 @@ public static partial class ExternalLinkEndpointTests
         {
             World = await new CaseLinkSeeder(Seed).SeedAsync(Cancellation);
             Engineer = await SessionTokenProvider.SignInAsync(World.Tenants.Engineer, Api, Cancellation);
-            Viewer = await SessionTokenProvider.SignInAsync(World.Tenants.Viewer, Api, Cancellation);
+            Reader = await SessionTokenProvider.SignInAsync(World.Tenants.Reader, Api, Cancellation);
             NoGrant = await SessionTokenProvider.SignInAsync(World.Tenants.NoGrant, Api, Cancellation);
             Outsider = await SessionTokenProvider.SignInAsync(World.Tenants.Outsider, Api, Cancellation);
             AuditMark = await PlanRows.AuditMarkAsync(World.Tenants.Acme, Cancellation);
@@ -61,9 +61,9 @@ public static partial class ExternalLinkEndpointTests
         }
 
         [Test]
-        public async Task Should_NameEditingCasesAndNoKey_When_AViewerLinks()
+        public async Task Should_NameEditingCasesAndNoKey_When_AReaderLinks()
         {
-            var response = await Api.ExternalLinks(Viewer).LinkRawAsync(Banking, World.Case, CaseLinkBodies.RefundLines(), Cancellation);
+            var response = await Api.ExternalLinks(Reader).LinkRawAsync(Banking, World.Case, CaseLinkBodies.RefundLines(), Cancellation);
 
             Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), response.Content);
             Assert.Multiple(() =>

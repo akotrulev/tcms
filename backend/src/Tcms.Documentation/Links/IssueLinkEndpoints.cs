@@ -32,7 +32,7 @@ public static class IssueLinkEndpoints
         {
             null => Results.Ok(rows),
             LinkWrite<IssueLink>.Forbidden => ProblemResults.Forbidden(
-                "You do not have permission to read this project's test cases.", "case:read", ProblemScope.PROJECT),
+                "You do not have permission to read this project's test cases.", "project:read", ProblemScope.PROJECT),
             _ => Results.NotFound(),
         };
     }
@@ -58,7 +58,7 @@ public static class IssueLinkEndpoints
     {
         LinkWrite<IssueLink>.NotFound => Results.NotFound(),
         LinkWrite<IssueLink>.Forbidden => ProblemResults.Forbidden(
-            "You do not have permission to edit test cases in this project.", "case:edit", ProblemScope.PROJECT),
+            "You do not have permission to edit test cases in this project.", "project:contribute", ProblemScope.PROJECT),
         LinkWrite<IssueLink>.Invalid invalid => ProblemResults.BadRequest(invalid.Errors),
         LinkWrite<IssueLink>.Duplicate => ProblemResults.Conflict("Already linked", "This issue is already linked to this case."),
         _ => throw new InvalidOperationException($"A {outcome.Name} link write was mapped as a problem."),

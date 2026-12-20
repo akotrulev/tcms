@@ -19,7 +19,6 @@ import type {
   LifecycleStatus,
 } from '../../api/types';
 import { ApiError } from '../../api/client';
-import { useCan } from '../../auth/useCan';
 import { Identifier } from '../../components/Identifier';
 import { automationLabels, lifecycleLabels } from '../../lib/labels';
 import {
@@ -44,40 +43,13 @@ import { formatCount, plural } from '../../lib/format';
  * approved, 2 skipped" with the skipped ones named. A blanket success over a partial
  * failure is the worse half of that defect, because the user believes all 44 went through.
  *
- * ## Approving is gated separately from editing, inside one select
+ * ## Nothing in the dialog is gated
  *
- * `case:approve` is Lead-and-up while `case:edit` reaches Test Engineer (roles spec's Review
- * table; plan §6g's single gate), so the server's permission depends on the *value* of the status
- * field rather than on the action. §31's disable-don't-hide therefore applies to **one option**,
- * not to the dialog: a Test Engineer gets a working dialog with "Approved" greyed out and a reason
- * on hover, instead of a form that submits and comes back 403.
- *
- * That is possible here and was not in §61's artifact register, and the difference is worth
- * knowing: `case:approve` is a real permission key, so `GET /me/permissions` carries it. ~~§61's
- * refusal turned on a *qualifier*, which is not on the wire at all — there the button had to enable
- * and the server had to answer with a field error.~~ → superseded in §65: qualifiers are on the
- * wire, so that gap is closed and `Gate.canOnScope` / `canOnAuthored` ask those questions directly.
- *
- * **No action offered here is qualified**, which is why this dialog reads none of them. ~~There is
- * no bulk delete, and `case:delete` is the only `OWN`-qualified key in the catalogue.~~ →
- * **superseded by `V51` (§207): NO key in the catalogue carries `OWN` any more**, so the claim is
- * true for a stronger reason than the one written here. The conditional below it stands unchanged
- * and is the reason to keep the paragraph: an action added later that *is* qualified needs the
- * row's author per selected case — which this dialog does not hold, since it works from a list of
- * ids — so it would be a design question, not a prop.
- *
- * ## Which status options are gated, and which are not
- *
- * Only `APPROVED` is disabled here, and since §208 that is the whole of what this dialog can know:
- * the other approve-keyed edge is *moving a case that is currently approved*, which depends on each
- * selected row rather than on the form. Those rows come back in `skipped` with a reason, which is
- * this dialog's standing shape for a partial failure.
- *
- * `DEPRECATED` is **not** gated, and it never was — which until §208 was a §31 gap in the direction
- * that is hardest to notice: the server refused it for every contributor while this select offered
- * it enabled, so a Test Engineer's Deprecate submitted and came back with every row skipped. §208
- * closed it from the server's side rather than by disabling a second option, because the option was
- * the half that was right: retiring a case nobody signed off costs `case:edit`.
+ * Its one opener is gated on `project:contribute`, and every action and status offered here costs
+ * that key. ~~"Approved" was disabled inside the status select for a caller who could edit and not
+ * approve~~ → superseded 2026-12-12 (plan 034): a Member approves. A row the server will not move
+ * comes back in `skipped` with its reason, which is this dialog's standing shape for a partial
+ * failure.
  */
 
 /** The contract's `BulkOperation.action` values, in the order the picker offers them. */
@@ -159,28 +131,6 @@ export function BulkActionDialog({
   const members = useProjectMembers(projectId, action === 'SET_OWNER');
   const projectTags = useProjectTags(projectId);
   const bulk = useBulkCases(projectId);
-
-  /**
-   * The approve verdict, read here rather than through `PermissionGate`.
-   *
-   * **`PermissionGate` cannot be used inside a `Select`, and the way it fails is silent.** MUI's
-   * `Select` clones its *direct* children to inject `role="option"`, `data-value`, `aria-selected`
-   * and the handler that actually selects the value. A `MenuItem` wrapped in anything — the gate's
-   * render prop, its denied-branch tooltip span — is invisible to that pass, so it renders as an
-   * inert `role="menuitem"` with no `data-value`: present, clickable-looking, and **impossible to
-   * choose**. A live pass found exactly that, with the option unselectable for a Company Admin who
-   * holds the permission, while the component test went green because it looked the item up by
-   * `data-testid` and asked whether it was disabled — and an element MUI never processed carries no
-   * `aria-disabled` either, so "not disabled" and "not an option at all" read identically.
-   *
-   * So the verdict is computed in the body and passed as a plain `disabled` prop, and the reason is
-   * rendered *inside* the item rather than in a tooltip wrapper around it. `PermissionGate` remains
-   * right everywhere it wraps a button or a bare `Menu` item; a `Select`'s children are the one
-   * place a wrapper changes what the child *is*.
-   */
-  const gate = useCan(projectId);
-  const mayApprove = gate.can('case:approve');
-  const approveReason = gate.reason('case:approve');
 
   // Changing the action or its argument invalidates any preview taken against the previous
   // one — committing a preview that describes a different operation is the bug this prevents.
@@ -343,18 +293,8 @@ export function BulkActionDialog({
               >
                 {(Object.entries(lifecycleLabels) as [LifecycleStatus, string][]).map(
                   ([key, label]) => (
-                    <option
-                      key={key}
-                      value={key}
-                      // Only APPROVED is gated: the server refuses that one value and accepts the
-                      // other three from anyone holding `case:edit`.
-                      disabled={key === 'APPROVED' && !mayApprove}
-                      data-testid={`${TestIdPrefix}.Status.${key}`}
-                    >
+                    <option key={key} value={key} data-testid={`${TestIdPrefix}.Status.${key}`}>
                       {label}
-                      {key === 'APPROVED' && !mayApprove
-                        ? ` — ${approveReason ?? 'not yours to grant'}`
-                        : ''}
                     </option>
                   ),
                 )}
@@ -498,7 +438,7 @@ export function BulkActionDialog({
             <div data-testid={`${TestIdPrefix}.SubmitNote`}>
             <Banner tone="steel">
               Moves the selected cases to <strong>In review</strong>. Approving them is a separate
-              step, and a test lead's.
+              step.
             </Banner>
           </div>
           )}

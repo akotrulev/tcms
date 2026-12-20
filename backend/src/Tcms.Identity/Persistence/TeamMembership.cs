@@ -17,7 +17,7 @@ public sealed partial class TeamMembership : ICompanyOwned
     public Guid UserId { get; private set; }
 
     /// <summary>
-    /// Team Lead (manages membership, default reviewer) — distinct from the Test Lead ROLE (plan §6b).
+    /// Team Lead (manages membership, default reviewer) — distinct from the Manager ROLE (plan §6b).
     /// </summary>
     public bool IsLead { get; private set; }
 

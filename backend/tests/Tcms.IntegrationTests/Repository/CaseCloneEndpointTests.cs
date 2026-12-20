@@ -15,7 +15,7 @@ namespace Tcms.IntegrationTests.Repository;
 /// What the Java class caught: a clone that carries the automation key (unique per company, so a violation or two cases matching one
 /// CI result) while the status must come down with it; a clone keeping the source's step ids (it would move the source's recorded
 /// results onto a case never run); a clone of an approved case that is itself approved; attachments shared by reference (either delete
-/// would destroy the other's bytes); a retry that clones twice; and a Viewer cloning.
+/// would destroy the other's bytes); a retry that clones twice; and somebody off the project cloning.
 /// </para>
 /// <para>
 /// Differences from the Java, none in what is asserted but the Arrange: the source case is written as rows (the Java built it through
@@ -30,7 +30,6 @@ public sealed class CaseCloneEndpointTests : ApiTest
 {
     private CaseCloneWorld world = null!;
     private string lead = string.Empty;
-    private string viewer = string.Empty;
     private string noGrant = string.Empty;
 
     private CaseLifecycleWorld Crew => world.Crew;
@@ -40,38 +39,7 @@ public sealed class CaseCloneEndpointTests : ApiTest
     {
         world = await new CaseCloneSeeder(Seed).SeedAsync(Cancellation);
         lead = await IssuedSessionAsync(Crew.Lead, Crew.Acme);
-        viewer = await IssuedSessionAsync(Crew.Viewer, Crew.Acme);
         noGrant = await IssuedSessionAsync(Crew.NoGrant, Crew.Acme);
-    }
-
-    [Test]
-    public async Task Gate_Should_Answer403AndCloneNothing_When_AViewerClones()
-    {
-        var response = await Api.Cases(viewer).CloneRawAsync(Crew.Banking, world.Source, CloneBodies.Titled("Viewer's copy"), null, Cancellation);
-
-        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), response.Content);
-        Assert.That(await CaseWrites.CasesInAsync(Crew.Acme, Crew.Banking, Cancellation), Has.Count.EqualTo(1));
-    }
-
-    [Test]
-    public async Task Gate_Should_LetAViewerReadTheCase_When_TheCloneIsRefused()
-    {
-        var response = await Api.Cases(viewer).GetRawAsync(Crew.Banking, world.Source, Cancellation);
-
-        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK), "a Viewer holds case:read, so they see the case they may not copy");
-    }
-
-    [Test]
-    public async Task Gate_Should_NameThePermissionAndNeverThePermissionKey_When_ACloneIsForbidden()
-    {
-        var response = await Api.Cases(viewer).CloneRawAsync(Crew.Banking, world.Source, CloneBodies.Titled("nope"), null, Cancellation);
-
-        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), response.Content);
-        Assert.Multiple(() =>
-        {
-            Assert.That(ApiClient.Body(response), Does.Not.Contain("case:create"));
-            Assert.That(ApiClient.Body(response), Does.Contain("permission"));
-        });
     }
 
     [Test]
@@ -80,6 +48,7 @@ public sealed class CaseCloneEndpointTests : ApiTest
         var response = await Api.Cases(noGrant).CloneRawAsync(Crew.Banking, world.Source, CloneBodies.Titled("nope"), null, Cancellation);
 
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.NotFound), "membership conveys nothing");
+        Assert.That(await CaseWrites.CasesInAsync(Crew.Acme, Crew.Banking, Cancellation), Has.Count.EqualTo(1));
     }
 
     [Test]

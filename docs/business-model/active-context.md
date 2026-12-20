@@ -2,6 +2,14 @@
 
 ## Session log (newest first)
 
+- **2026-12-20 · `documenter` · plan 034 DOC1 (two project roles) @ `5639f258`.** Identity & Access
+  guide moved into the current guide shape and re-traced for the role changes; role statements corrected
+  in the other five guides, DEC-001, FLOW-001 and two flow diagrams. Those five guides are still in the
+  old shape and were not otherwise re-traced. Screenshots pending. Found, for `code-auditor`: the CI
+  credential box says it works while you can manage people, and it outlives a demotion
+  (`PermissionEvaluator.cs`, `CreateCiCredentialDialog.tsx`); the assistant screens say its reach is
+  "exactly what you can do", a Manager's is a Member's.
+
 - **2026-12-12 · `product:plan-feature` · plan 024 F2 interview.** Glossary rows *File*, *Upload
   link* and *Edited* (comment) added. Issue descriptions and comments become Markdown with files
   shown inline; comments become editable and deletable (author; a Manager may delete). Spec
@@ -23,12 +31,11 @@
 ## Open questions for the business (consolidated)
 
 ### Identity & Access
-1. Is "logout" meant to stay client-side-only forever, or does the product need real
-   server-side session revocation? `areas/identity-access.md`
-2. Is there an intended self-service "forgot my password" flow? None was found in this trace.
-   `areas/identity-access.md`
-3. Is there a supported way to change your own password once already active (outside the
-   invitation flow)? None was found. `areas/identity-access.md`
+2. Is there an intended self-service "forgot my password" flow? `areas/identity-access.md`
+
+Q4–Q12 of `areas/identity-access.md` (CI credential reach and lifetime, self-approval, returning
+people, a project with no Manager, assistant reach and wording) are held in the guide. Former 1 and 3
+were answered by the product: **Security** has "Sign out everywhere else" and "Change your password".
 
 ### Company & Project Administration
 4. Is there ever a supported way to deprovision/merge companies, or is "suspend, never delete"

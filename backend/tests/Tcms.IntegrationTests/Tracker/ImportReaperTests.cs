@@ -18,7 +18,7 @@ public sealed class ImportReaperTests : ImportFixture
 
     [SetUp]
     public async Task SeedTheProject() =>
-        lead = await SeedImportProjectAsync("IMRE", "Import Reaper", "Leonora Lead", RoleIds.TestLead);
+        lead = await SeedImportProjectAsync("IMRE", "Import Reaper", "Leonora Lead", RoleIds.Manager);
 
     private Task<Guid> StrandedAsync(TimeSpan ago) =>
         Seed.RunningImportAsync(lead.CompanyId, lead.ProjectId, lead.UserId, Host.Time.GetUtcNow() - ago, Cancellation);

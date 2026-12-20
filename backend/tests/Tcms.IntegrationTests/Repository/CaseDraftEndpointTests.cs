@@ -10,7 +10,7 @@ namespace Tcms.IntegrationTests.Repository;
 /// </summary>
 /// <remarks>
 /// What the Java class caught: a save that does not clear the buffer (invisible to every other test: it breaks the next mount); a
-/// draft that outlives its case's version without saying so; absence of a draft read as absence of the case; a Viewer reading somebody's
+/// draft that outlives its case's version without saying so; absence of a draft read as absence of the case; a Reader reading somebody's
 /// unfinished sentences; a buffer that was validated (autosave refusing a blank title mid-sentence); and a shared buffer that named
 /// nobody. A draft belongs to one person and one case, so the isolation the Java asserted is observed by signing two people in: the
 /// engineer and the lead. Each test seeds two fresh companies, so a draft one test writes is the test's own.
@@ -21,7 +21,7 @@ public sealed class CaseDraftEndpointTests : ApiTest
     private CaseDraftWorld world = null!;
     private string lead = string.Empty;
     private string engineer = string.Empty;
-    private string viewer = string.Empty;
+    private string reader = string.Empty;
     private string noGrant = string.Empty;
 
     private CaseLifecycleWorld Crew => world.Crew;
@@ -32,43 +32,43 @@ public sealed class CaseDraftEndpointTests : ApiTest
         world = await new CaseDraftSeeder(Seed).SeedAsync(Cancellation);
         lead = await IssuedSessionAsync(Crew.Lead, Crew.Acme);
         engineer = await IssuedSessionAsync(Crew.Engineer, Crew.Acme);
-        viewer = await IssuedSessionAsync(Crew.Viewer, Crew.Acme);
+        reader = await IssuedSessionAsync(Crew.Reader, Crew.Acme);
         noGrant = await IssuedSessionAsync(Crew.NoGrant, Crew.Acme);
     }
 
     [Test]
-    public async Task Gate_Should_Answer403_When_AViewerReadsTheDraft()
+    public async Task Gate_Should_Answer403_When_AReaderReadsTheDraft()
     {
         await Api.Cases(lead).BufferDraftAsync(Crew.Banking, world.Checkout, DraftBodies.Titled(1, "Half a ti"), HttpStatusCode.OK, Cancellation);
 
-        var response = await Api.Cases(viewer).DraftRawAsync(Crew.Banking, world.Checkout, Cancellation);
+        var response = await Api.Cases(reader).DraftRawAsync(Crew.Banking, world.Checkout, Cancellation);
 
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), "case:edit, not the project:read every role holds: a draft is somebody's unfinished sentence");
     }
 
     [Test]
-    public async Task Gate_Should_LetAViewerReadTheCase_When_TheDraftIsRefused()
+    public async Task Gate_Should_LetAReaderReadTheCase_When_TheDraftIsRefused()
     {
-        var response = await Api.Cases(viewer).GetRawAsync(Crew.Banking, world.Checkout, Cancellation);
+        var response = await Api.Cases(reader).GetRawAsync(Crew.Banking, world.Checkout, Cancellation);
 
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK), "the refusal is the permission, not a broken route");
     }
 
     [Test]
-    public async Task Gate_Should_Answer403AndBufferNothing_When_AViewerWritesADraft()
+    public async Task Gate_Should_Answer403AndBufferNothing_When_AReaderWritesADraft()
     {
-        var response = await Api.Cases(viewer).BufferDraftRawAsync(Crew.Banking, world.Checkout, DraftBodies.Titled(1, "nope"), Cancellation);
+        var response = await Api.Cases(reader).BufferDraftRawAsync(Crew.Banking, world.Checkout, DraftBodies.Titled(1, "nope"), Cancellation);
 
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), response.Content);
         Assert.That(await CaseWrites.DraftUsersAsync(Crew.Acme, world.Checkout, Cancellation), Is.Empty);
     }
 
     [Test]
-    public async Task Gate_Should_Answer403AndKeepTheBuffer_When_AViewerDiscardsADraft()
+    public async Task Gate_Should_Answer403AndKeepTheBuffer_When_AReaderDiscardsADraft()
     {
         await Api.Cases(lead).BufferDraftAsync(Crew.Banking, world.Checkout, DraftBodies.Titled(1, "mine"), HttpStatusCode.OK, Cancellation);
 
-        var response = await Api.Cases(viewer).DiscardDraftRawAsync(Crew.Banking, world.Checkout, Cancellation);
+        var response = await Api.Cases(reader).DiscardDraftRawAsync(Crew.Banking, world.Checkout, Cancellation);
 
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), response.Content);
         Assert.That(await CaseWrites.DraftUsersAsync(Crew.Acme, world.Checkout, Cancellation), Is.Not.Empty, "a 403 that discarded anyway is worse than either answer alone");
@@ -77,7 +77,7 @@ public sealed class CaseDraftEndpointTests : ApiTest
     [Test]
     public async Task Gate_Should_NameThePermissionAndNeverThePermissionKey_When_ADraftWriteIsForbidden()
     {
-        var response = await Api.Cases(viewer).BufferDraftRawAsync(Crew.Banking, world.Checkout, DraftBodies.Titled(1, "nope"), Cancellation);
+        var response = await Api.Cases(reader).BufferDraftRawAsync(Crew.Banking, world.Checkout, DraftBodies.Titled(1, "nope"), Cancellation);
 
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), response.Content);
         Assert.Multiple(() =>

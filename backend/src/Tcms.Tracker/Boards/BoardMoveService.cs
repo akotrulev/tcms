@@ -13,7 +13,7 @@ namespace Tcms.Tracker.Boards;
 /// <summary>
 /// The Java <c>BoardMoveService</c>: a card dropped into a column takes the column's default status, through
 /// <see cref="ITransitionService"/>, so the board and the issue's page refuse the same moves. There is no <c>board:move</c>: the
-/// drop is <c>issue:edit</c>. Onto a column that already claims the issue's status nothing is written.
+/// drop is <c>issue:write</c>. Onto a column that already claims the issue's status nothing is written.
 /// </summary>
 internal sealed class BoardMoveService(
     TcmsDbContext db,
@@ -23,7 +23,7 @@ internal sealed class BoardMoveService(
     AfterCommit afterCommit,
     ICompanyContext companyContext) : IBoardMoveService
 {
-    private const string EditIssue = "issue:edit";
+    private const string WriteIssue = "issue:write";
 
     public async Task<TrackerGate<BoardMoveOutcome>> MoveAsync(
         Guid userId, Guid boardId, string key, Guid toColumnId, CancellationToken cancellationToken)
@@ -66,7 +66,7 @@ internal sealed class BoardMoveService(
         if (claims.Any(claim => claim.ColumnId == column.Id && claim.StatusId == issue.StatusId))
         {
             return await scope.GatedAsync(
-                userId, board.ProjectId, EditIssue,
+                userId, board.ProjectId, WriteIssue,
                 _ => AnsweredAsync(userId, board, column, key, cancellationToken), cancellationToken);
         }
 

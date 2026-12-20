@@ -4,7 +4,7 @@ using Tcms.Tenancy.Persistence;
 namespace Tcms.Tracker.Boards;
 
 /// <summary>
-/// The Java <c>BoardCoverageService</c>. Gated on visibility alone: <c>board:read</c> is held by every project role, so a 403
+/// The Java <c>BoardCoverageService</c>. Gated on visibility alone: <c>project:read</c> is held by every project role, so a 403
 /// arm would be unreachable.
 /// </summary>
 internal sealed class BoardCoverageService(TcmsDbContext db, ProjectScope scope) : IBoardCoverageService

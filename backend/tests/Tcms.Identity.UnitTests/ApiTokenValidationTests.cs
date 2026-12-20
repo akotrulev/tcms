@@ -98,6 +98,7 @@ public sealed class ApiTokenValidationTests
     private static Task<IReadOnlyDictionary<string, IReadOnlyList<string>>?> ValidateAsync(ApiTokenRequest request, string liveName = "") =>
         ApiTokenService.ValidateAsync(
             request,
+            120,
             Now,
             name => Task.FromResult(name == liveName),
             roleId => Task.FromResult(ScopeOf(roleId)));

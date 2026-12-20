@@ -46,7 +46,7 @@ function mockReads(run = anImportRun({ id: RUN, projectId: PROJECT })) {
   const get = vi.spyOn(api, 'get').mockImplementation((async (path: string) => {
     seen.push(path)
     if (path.startsWith('/me/permissions')) {
-      return heldPermissions(['issue:read', 'issue:import'], {}, PROJECT)
+      return heldPermissions(['project:read', 'project:contribute'], {}, PROJECT)
     }
     if (/^\/projects\/[^/]+$/.test(path)) return aProject({ id: PROJECT, name: 'Acme Storefront' })
     if (path === `/imports/${RUN}`) return run
@@ -242,7 +242,7 @@ describe('the dropped-field table', () => {
     // is handed, so any difference in the output is the two components and nothing else.
     vi.spyOn(api, 'get').mockImplementation((async (path: string) => {
       if (path.startsWith('/me/permissions')) {
-        return heldPermissions(['issue:read', 'issue:import'], {}, PROJECT)
+        return heldPermissions(['project:read', 'project:contribute'], {}, PROJECT)
       }
       if (/^\/projects\/[^/]+$/.test(path)) return aProject({ id: PROJECT, name: 'Acme' })
       if (path === `/imports/${RUN}`) return anImportRun({ ...aFullReport(), droppedFields: fields })

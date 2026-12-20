@@ -1,6 +1,8 @@
 # TCMS — Roles, Permissions & Naming Conventions
 
 **Status:** Decided 2026-07-30 · authoritative for the M0/M0.5 seed migration
+**Revised:** 2026-12-12 (plan 034, `docs/plans/034-two-project-roles.md`) — Part A describes two project roles, two credential kinds and 11 project keys. Design: `docs/specs/2026-12-12-two-project-roles-design.md`. **Specified ahead of the code:** until migration `V16` and the check-site rewrite land, the server still seeds and enforces the matrix in §A8.
+
 **Source:** `docs/plans/2026-07-30-tcms-high-level-plan.md` §6b (roles), §6s (tenancy), §6t (display keys), §6u (branding & names), §6d (vocabularies)
 
 All decisions in this document were taken on 2026-07-30. Where a decision reverses or corrects the plan, the plan sections listed above need the corresponding edit — tracked in *Plan edits required* at the end.
@@ -33,7 +35,7 @@ Three scopes. A `RoleAssignment` grants one role to a **user or a team** on one 
 |---|---|---|---|
 | `SYSTEM` | The instance | — (bootstrapped) | Instance operator only. |
 | `COMPANY` | One company | Instance Admin | Applies to **every project in that company, present and future**. |
-| `PROJECT` | One project **or the whole company** | Company Admin, or Test Lead of that project | The finest boundary. No per-suite or per-case ACLs. Granted with **no project** it is *inherited* — see §A1.1. |
+| `PROJECT` | One project **or the whole company** | Company Admin, or ~~Test Lead~~ → (2026-12-12) the Manager of that project | The finest boundary. No per-suite or per-case ACLs. Granted with **no project** it is *inherited* — Member only since 2026-12-12, see §A1.1. |
 
 Two gates, both required before any row is visible:
 
@@ -49,10 +51,14 @@ with exactly one exception, §A1.1.
 
 ### A1.1. Inheritance — a PROJECT-scope role held company-wide
 
-**Added 2026-08-02.** A PROJECT-scope role may be granted with **no project**, and then means *this
-role, on every project in the company, unless that project says otherwise*. One grant staffs a person
-who works across the whole portfolio, instead of one grant per project and another for every project
-created afterwards.
+**Added 2026-08-02.** ~~A PROJECT-scope role may be granted with **no project**, and then means *this
+role, on every project in the company, unless that project says otherwise*.~~
+→ **superseded 2026-12-12 (plan 034): Member, and only Member, may be granted with no project.** It
+then means *Member on every project in the company, present and future*. One grant staffs a person or
+a team that works across the whole portfolio, instead of one grant per project and another for every
+project created afterwards. **Manager is never granted company-wide** (`400` keyed on `roleId`), and
+only a Company Admin removes a company-wide grant: a project's People screen shows it as coming from
+the company and offers no Remove.
 
 ~~The four PROJECT-scope roles cannot be granted at COMPANY scope (`RoleGrantService.scopeError`
 refuses the mismatch, and it should: Viewer granted company-wide would confer `project:read` and
@@ -61,13 +67,20 @@ refuses the mismatch, and it should: Viewer granted company-wide would confer `p
 accident. What makes it governable is the override below; the old reasoning assumed a company-wide
 grant would be irrevocable across the portfolio, and it is not.
 
-**The rule, and it is the one place in this model where adding a grant REMOVES a permission:**
+**The rule** — ~~and it is the one place in this model where adding a grant REMOVES a permission~~ →
+2026-12-12: the evaluator is unchanged, and a project grant can no longer take anything away, because
+the only inheritable role is the smaller of the two a person can hold:
 
 | The caller has | On a project with its own grant | On a project without one |
 |---|---|---|
-| Company-wide Test Lead only | — | **Test Lead** (inherited) |
-| Company-wide Test Lead **+ project Viewer** | **Viewer** — the project grant *replaces* it, downward | **Test Lead** |
-| Company Admin **+ project Viewer** | **Company Admin**, unchanged | Company Admin |
+| Member on every project only | — | **Member** (inherited) |
+| Member on every project **+ project Manager** | **Manager** — the project grant *replaces* it | **Member** |
+| Company Admin **+ project Member** | **Company Admin**, unchanged | Company Admin |
+| ~~Company-wide Test Lead only~~ | ~~—~~ | ~~**Test Lead** (inherited)~~ |
+| ~~Company-wide Test Lead **+ project Viewer**~~ | ~~**Viewer** — the project grant *replaces* it, downward~~ | ~~**Test Lead**~~ |
+| ~~Company Admin **+ project Viewer**~~ | ~~**Company Admin**, unchanged~~ | ~~Company Admin~~ |
+
+The struck rows are the examples before plan 034 (superseded 2026-12-12).
 
 Three properties this depends on, each with a test:
 
@@ -76,11 +89,12 @@ Three properties this depends on, each with a test:
    accumulate as before. Only the boundary between the levels is an override.
 2. **COMPANY-scope roles and SYSTEM are never overridden.** Company Admin is authority over the
    company, not a default for its projects. Without this, anyone holding `project:members` could
-   neutralise the company's administrator by granting them Viewer on a project — a privilege
-   inversion of the §A3 shape.
+   neutralise the company's administrator by granting them ~~Viewer~~ → Member on a project — a
+   privilege inversion of the §A3 shape.
 3. **Inheriting every project is not company-level authority.** `evaluateCompanyWide` reads the
-   SYSTEM and COMPANY terms only, so a company-wide Test Lead holds `project:settings` on every
-   project and still cannot create one or change company settings. This extends the rule that method
+   SYSTEM and COMPANY terms only, so ~~a company-wide Test Lead holds `project:settings`~~ → a
+   Member on every project holds `project:contribute` on every project and still cannot create one or
+   change company settings. This extends the rule that method
    already stated, rather than adding an exception to it.
 
 The switch is *whether a grant naming the project exists*, never *what it confers* — a check written
@@ -93,261 +107,155 @@ administrator does deliberately; joining a company confers only the `Company Mem
 
 ### A2. Roles
 
-**Naming decided: `Company Admin` (COMPANY) + `Test Lead` (PROJECT).** "Admin" and "Lead" signal different kinds of authority, and Test Lead is the standard TCMS term. No audit line ever needs a scope qualifier.
+**2026-12-12 (plan 034): six roles and two credential kinds.** A project has a **Manager** and
+**Members** and nothing more. The roles are told apart by the one thing the product needs told apart
+inside a project — who runs it (its settings, its people, its releases, its time approvals, its audit
+trail) — and everybody else does everything else.
 
-| Role | Scope | Built-in | Intent |
+| Role | Scope | Built-in | Assignable to | Holds | Intent |
+|---|---|---|---|---|---|
+| **Manager** | PROJECT | yes | a **person** only, on one project | all 11 project keys | Runs the project: changes its settings, adds, invites and removes its people, cuts its releases, edits its board columns and workflow, approves its time and staffing, reads its audit trail, issues its CI credentials. Does everything a Member does. |
+| **Member** | PROJECT | yes | a person or a team, on one project, or company-wide as **Member on every project** | 6 keys (§A3) | Does the work: cases, suites, plans, runs, results, documents, artifacts, issues, approvals, the backlog, releases short of cutting one, reports, and their own time. **What being added to a project gives.** |
+| **Company Admin** | COMPANY | yes | a person or a team | every company key, and all 11 project keys on every project of the company | Everything in the companies they're assigned to; nothing outside. Creates projects, manages teams/members/vocabularies/IdP/tokens. ~~Appoints Test Leads.~~ → Appoints Managers (2026-12-12). |
+| **Account Manager** | COMPANY | yes | a person | no project key | Owns the client relationship: clients, their contacts, and who is free to staff them. **Sees no money at all** — Billing is absent from their sidebar rather than refused inside it. |
+| **Finance** | COMPANY | yes | a person | no project key | Owns the money: rate cards, budgets, expenses, invoices, margin. Reads clients so an invoice can name one; writes nothing about them. **Holds no project grant**, so a COMPANY-scope role does not become a way to read every project's test content. |
+| **Instance Admin** | SYSTEM | yes | a person, by the operator | everything, every company | The operator. Provisions companies, appoints their admins. Reach into client content is audited in *the client's* trail. |
+
+**The two credential kinds** are role rows that nobody is ever *given*. A token carries one, `GET /roles`
+lists both, and `assignable = false` on both.
+
+| Credential | Role row | Carried by | Holds |
 |---|---|---|---|
-| **Instance Admin** | SYSTEM | yes | The operator. Everything, every company. Provisions companies, appoints their admins. Reach into client content is audited in *the client's* trail. |
-| **Company Admin** | COMPANY | yes | Everything in the companies they're assigned to; nothing outside. Creates projects, manages teams/members/vocabularies/IdP/tokens. Appoints Test Leads. |
-| **Project Manager** | PROJECT | yes | Runs the delivery of one project — epics, stories and tasks, the board and the backlog, releases and the roadmap, staffing it and approving its timesheets. Reads and comments on the test repository; **authors and approves nothing in it**. Added 2026-08-30 by `V2` (expansion D3). |
-| **Account Manager** | COMPANY | yes | Owns the client relationship: clients, their contacts, and who is free to staff them. **Sees no money at all** — Billing is absent from their sidebar rather than refused inside it. Added 2026-08-30 by `V2`. |
-| **Finance** | COMPANY | yes | Owns the money: rate cards, budgets, expenses, invoices, margin. Reads clients so an invoice can name one; writes nothing about them. **Holds no project grant**, so a COMPANY-scope role does not become a way to read every project's test content. Added 2026-08-30 by `V2`. |
-| **Test Lead** | PROJECT | yes | Full control of their project(s). Company Admin scoped to one project. **Test Engineer plus exactly two things since `V52` (2026-08-15): giving approvals, and adding and managing permission on the project.** |
-| **Test Engineer** | PROJECT | yes | The working contributor role, **granted explicitly — never a default**. **Full CRUD over everything in the project** — cases, their steps, suites, plans, runs, results, evidence, documents and artifacts — **whoever authored it and whatever kind of thing it is** (`V52`, 2026-08-15; ~~cannot delete a suite or a project-scope artifact, amend others' results, close runs~~ ~~cannot delete others' work~~). Executes, reviews, files defects, maintains the shared library, closes runs, amends results, publishes documents. **Cannot approve, and cannot change project settings, members, integrations or read the audit trail.** |
-| **Automation Service** | PROJECT | yes | Non-human. Attached to API tokens, **never people — and `assignable = false` since `V41` (2026-08-08), which is where that sentence stopped being a description and became a rule.** |
-| **Viewer** | PROJECT | yes | Read-only, plus commenting and report export. **The default everywhere.** |
+| **Assistant** | **Agent** | a person's CLI or MCP token | exactly Member's six keys (§A6a) |
+| **CI credential** | **Automation Service** | a pipeline's token | `project:read` · `case:create` (quarantine folder only) · `result:submit` · `issue:write` (§A6) |
+
+**Retired 2026-12-12 (plan 034).** Their grants and tokens are not carried over: instances are rebuilt.
+
+| Retired role | Scope | What it was for |
+|---|---|---|
+| ~~**Test Lead**~~ | ~~PROJECT~~ | ~~Full control of their project(s): Test Engineer plus giving approvals and adding and managing permission on the project.~~ |
+| ~~**Test Engineer**~~ | ~~PROJECT~~ | ~~The working contributor role, granted explicitly and never a default: full CRUD over everything in the project.~~ |
+| ~~**Project Manager**~~ | ~~PROJECT~~ | ~~Ran the delivery of a project — issues, board, releases, staffing, timesheets — and authored and approved nothing in the test repository.~~ |
+| ~~**Viewer**~~ | ~~PROJECT~~ | ~~Read-only, plus commenting and report export. The default everywhere.~~ |
+
+**Grant rules** (2026-12-12; `RoleGrantService` enforces them):
+
+- **One direct grant per person or team per project.** Member or Manager, never both. Promoting and
+  demoting edit that grant (`PATCH /role-assignments/{id}`); granting a different role beside it is
+  `409 already-on-project`, and re-granting the identical one changes nothing (`200`). Two partial
+  unique indexes on `role_assignment` hold it. A company-wide Member grant coexists with a project
+  grant (§A1.1).
+- **Manager is a named person on one project.** A team grant or a company-wide grant naming Manager
+  is `400` keyed on `roleId`.
+- **A project keeps at least one Manager.** Demoting or removing the last direct Manager grant is
+  `409 last-manager`, for every caller, Company Admins included. **The one exception:** removing the
+  person from the *company* is allowed, the project then has no Manager, and its People screen says so.
+- **A new project has a first Manager:** `POST /projects` takes `firstManagerId`, the caller by
+  default, who must be an active or invited member of the company (`400` keyed on `firstManagerId`).
+- **A Manager adds and invites people.** Existing company people and teams join as Member; an invitation
+  by email joins the person to the company and the project as Member in one step, and answers the same
+  body whether the address had an account or not.
+- **Members see who is on the project and who manages it**, read-only.
+
+### The history of the role set
+
+~~**Naming decided: `Company Admin` (COMPANY) + `Test Lead` (PROJECT).** "Admin" and "Lead" signal different kinds of authority, and Test Lead is the standard TCMS term. No audit line ever needs a scope qualifier.~~
+→ superseded 2026-12-12 (plan 034): **`Company Admin` (COMPANY) + `Manager` (PROJECT).** "Admin" and "Manager" still signal
+different kinds of authority, so no audit line needs a scope qualifier.
 
 ~~**These six are the complete set of *assignable* roles in v1.**~~ → **superseded 2026-08-08 by `V41`: these six are the complete *role* set, and five of them are assignable.** Automation Service is one of the six and is not one of them — it is a capability set a *credential* carries, which this table has said since M0 and nothing enforced. The two lists were the same list until today, and the sentence `V15` and `V40` were both careful to keep literally true is retired rather than reworded, because the care was spent on the wrong invariant: what mattered was never "the six are assignable" but "no role outside the catalogue is". Seeded, immutable, **not cloneable — no custom roles at all**, not even clone-and-edit. A client needing something between two tiers gets the higher one, or the built-in boundary is drawn wrong and should be fixed. Enforcement is permission-based (nothing checks a role name), so adding a role designer later is additive — phase 3, on evidence of demand.
 
 **→ superseded again 2026-08-30 by `V2` (expansion D3): there are nine roles and eight of them are assignable.** Project Manager (`PROJECT`), Account Manager and Finance (`COMPANY`) are seeded, immutable and grantable like the rest; `Automation Service` remains the one of the nine that is not. Still **no custom roles at all**, not even clone-and-edit, and D3's own note records the role that was considered and refused: there is no Developer role, because the difference between a developer and a Test Engineer is which screens they open and not what they may do. The count in this sentence has now moved three times (`V15`, `V40`, `V2`) and the invariant under it has not: **no role outside the catalogue exists.**
 
-**Two further rows exist in `role` and neither is one of the six.** Both are `assignable = false` — nobody is ever granted them — and there the resemblance ends. **Since `V41` `assignable = false` is no longer the same statement as "not one of the six"**: three rows carry it, and Automation Service is one of the six.
+**→ superseded again 2026-12-12 (plan 034): six roles and two credential kinds, six of the eight
+assignable.** Still no custom roles, and the Developer refusal above stands for the same reason, one
+step further: a developer is a Member. The invariant has not moved: **no role outside the catalogue
+exists.** A project needing something between Member and Manager gets one of the two.
+
+### Company Member, and the rows nobody chooses
+
+**One further row exists in `role`** beside the eight above, and it is neither a role nor a credential
+kind.
 
 | Role | Scope | Built-in | Assignable | Listed by `GET /roles` | Carried by a token | Intent |
 |---|---|---|---|:--:|:--:|---|
 | **Company Member** | COMPANY | yes | **no** | no | no | Exactly `company:read`, granted automatically to every member on joining. Never offered, never revocable. Added 2026-08-01 by `V15` — the mechanism §A3's "`company:read` for every member" needed rather than a tier. |
-| **Agent** | PROJECT | yes | **no** | **yes** | **yes** | ~~The ceiling for an AI agent~~ → **not a ceiling since `V52`** (§210): the role an AI agent carries when acting on behalf of the person who issued the token, and it is Test Engineer ~~minus three~~ **entire, minus `company:read` alone**, enumerated in **§A6a**. Added 2026-08-08 by `V40`. |
+
+~~| **Agent** | PROJECT | yes | no | yes | yes | Test Engineer entire, minus `company:read` alone (`V40`, `V52`). |~~
+→ superseded 2026-12-12 (plan 034): Agent is one of the two credential kinds above, and equals Member.
 
 **`Company Member` is not in the table above because nobody ever *chooses* it**: it is granted by the act of joining, it is filtered out of `GET /roles`, `POST /role-assignments` refuses it, and `GET /role-assignments` does not list its grants — so nothing renders a Revoke whose effect would be to take away a colleague's sight of the company with no repair short of the operator CLI.
 
-**`Agent` is not in the table above because nobody is ever *an Agent*** — it is a property of a credential, not of a person. But it *is* listed and *is* issuable, and that asymmetry is load-bearing: the token-issue form is the only place it is ever chosen, so hiding it there would make the role inert. ~~**Three questions — may a person hold it, may a token carry it, is it listed — and `role.assignable` answers only the first.**~~ → **four, since `V41`.** The fourth is **may an existing grant be revoked**, and it is the one `V40` got wrong by fusing it with the first. Refusing a grant says *this is not a role a person holds*; refusing a revoke says *removing this does damage the endpoint cannot repair*, and only `Company Member` qualifies. For the two token ceilings the answer is the opposite: a grant made before the rule existed is exactly what an administrator must be able to clean up, and both stay on `GET /role-assignments` so the Revoke is reachable. All four coincided while `Company Member` was the only non-assignable row; `V40` §2 and `V41` §1 record which enforcement sites may read the flag — **one, the grant path** — and which must stay baseline-specific.
+**Why `Agent` and `Automation Service` are listed and not assignable.** Nobody is ever *an* Agent —
+it is a property of a credential, not of a person — yet the token-issue form is the only place it is
+ever chosen, so hiding it there would make the role inert. There are **four** questions — may a person
+hold it, may a token carry it, is it listed, may an existing grant be revoked — and `role.assignable`
+answers only the first. Refusing a revoke says *removing this does damage the endpoint cannot repair*,
+and only `Company Member` qualifies: a grant of a credential role made before the rule existed stays on
+`GET /role-assignments` so an administrator can revoke it. Only the grant path reads the flag.
 
-**The six are still the whole of what an administrator can do**, in the sense that no seventh tier exists; five of them are what an administrator can *give somebody*. `openapi.yaml`'s `Role.name` enum gains `Agent` (it is on the wire) and keeps excluding `Company Member` (it is not); a `Role` now also carries `assignable`, so the grant pickers can tell "cannot be granted to anyone" from "wrong scope for this grant".
+~~**The six are still the whole of what an administrator can do**, in the sense that no seventh tier exists; five of them are what an administrator can *give somebody*. `openapi.yaml`'s `Role.name` enum gains `Agent` (it is on the wire) and keeps excluding `Company Member` (it is not).~~
+→ superseded 2026-12-12 (plan 034): `openapi.yaml`'s `Role.name` carries the eight names above and still excludes `Company
+Member`; a `Role` carries `assignable`, so a grant picker can tell "cannot be granted to anyone" from
+"wrong scope for this grant".
 
-**Why it had to be a new role rather than a reuse.** ~~The four PROJECT-scope roles cannot be granted at COMPANY scope (`RoleGrantService.scopeError` refuses the mismatch, and it should: Viewer granted company-wide would confer `project:read` and `case:read` over **every project present and future**, which is exactly the boundary §A1 draws)~~ → **superseded 2026-08-02 by §A1.1**: they can be, and that is now the inheritance feature. The conclusion here still holds for a different reason — a company-wide Viewer *does* read every project, and `Company Member` must convey nothing about any project, so the two remain different roles rather than one. Company Admin confers everything. **It is not the "company-wide read-only stakeholder"** handoff §39 anticipated as a possible seventh role — that one reads every project; this one grants nothing about any project, which is what makes it safe to hold universally. Both could exist; they are different roles.
+~~**Why it had to be a new role rather than a reuse.**~~ **Why `Company Member` is its own role.** A
+company-wide ~~Viewer~~ → (2026-12-12) Member reads every project, and `Company Member` must convey
+nothing about any project, so the two cannot be one role. Company Admin confers everything.
+`Company Member` is **not** a "company-wide read-only stakeholder": that one would read every project;
+this one grants nothing about any project, which is what makes it safe to hold universally.
 
-**Viewer is the default at every entry point:** accepting a company invitation, SSO JIT provisioning, and project assignment. One rule at both levels — the cost of an unintended Viewer is nothing; the cost of an unintended contributor is edits to a client's test assets.
+~~**Viewer is the default at every entry point:** accepting a company invitation, SSO JIT provisioning, and project assignment. One rule at both levels — the cost of an unintended Viewer is nothing; the cost of an unintended contributor is edits to a client's test assets.~~
+→ superseded 2026-12-12 (plan 034): **there is no default project role.** Joining a company (invitation or SSO) confers no
+project; being added to a project makes a person a Member (§A7). The reasoning that chose Viewer —
+the cost of an unintended contributor is edits to a client's test assets — is answered by the first
+half: nobody lands on a project that somebody did not put them on.
 
 ### A3. Permission matrix
 
-`✓` granted · `—` not granted · ~~`OWN` only for content the caller authored~~ → **no grant in the
-catalogue is `OWN`-qualified as of 2026-08-14 (`V51`, §207)**; the notation and the mechanism survive
-for a future key that needs it ~~and the qualifier still in play is `PLAN_SCOPE` (Artifacts, `V19`)~~
-→ **`V52` (2026-08-15, §210) emptied that one too**, so **both** qualifiers are carried by zero rows
-and every cell below is `✓` or `—` — the one exception being Automation Service's `case:create`,
-which is narrowed by a *rule* and not by the qualifier column (§A5)
+`✓` granted · `—` not granted · anything else is a qualifier that narrows the grant. **Every row of
+`role_permission.qualifier` is `'ALL'`** (§A5); the one narrowed cell is the CI credential's
+`case:create`, which is narrowed by a *rule* and not by the qualifier column.
 
-**IA** Instance Admin · **CA** Company Admin · **PM** Project Manager · **TL** Test Lead ·
-**TE** Test Engineer · **AS** Automation Service · **V** Viewer — and, in the `COMPANY` tables,
-**AM** Account Manager · **FIN** Finance
-
-#### Repository
-
-| Permission | IA | CA | PM | TL | TE | AS | V |
-|---|:--:|:--:|:--:|:--:|:--:|:--:|:--:|
-| `suite:manage` *(create, rename, move, reorder)* | ✓ | ✓ | — | ✓ | ✓ | — | — |
-| `suite:delete` *(the collection, not its cases)* | ✓ | ✓ | — | ✓ | ✓ | — | — |
-| `case:read` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| `case:create` | ✓ | ✓ | — | ✓ | ✓ | quarantine only | — |
-| `case:edit` | ✓ | ✓ | — | ✓ | ✓ | — | — |
-| `case:delete` | ✓ | ✓ | — | ✓ | ✓ | — | — |
-| `library:manage` *(shared conditions & steps)* | ✓ | ✓ | — | ✓ | ✓ | — | — |
-
-~~**`suite:delete` split out** — a suite is a flat named *collection* (§98), so deleting one destroys the grouping rather than the cases in it. That makes it a decision about shared structure, which is where the lead line now sits.~~ ~~deleting a subtree is the most destructive repository action, so it sits with leads while contributors keep organising the tree freely~~ → the subtree it named stopped existing at §98; the grant did not move, but the reason had to.
-
-**→ superseded 2026-08-15 (`V52`, §210): `suite:delete` is a plain ✓ for Test Engineer.** The key stays split from `suite:manage` — deleting a collection and renaming one are still different acts and a company that wants them separated has the keys to do it — but the *tier* line between them is gone. See §A4, where the whole "shared structure" principle is retired rather than narrowed a third time.
-
-~~**`case:delete` is `OWN` for Test Engineer, in any state** — authorship confers full control of that case. Soft delete everywhere keeps this recoverable.~~
-
-**→ superseded 2026-08-14 (`V51`, handoff §207): `case:delete` is a plain ✓ for Test Engineer.**
-**CRUD on test plans, cases and steps may be done by any user who is not a Viewer, no matter who first created the row.** The `OWN` qualifier is removed from this key and from `evidence:delete`, and `plan:delete` is granted to Test Engineer — after which nothing in the catalogue carries `OWN`.
-
-The old reasoning is not being called wrong, it is being overruled for this surface, on exactly the ground §A5 already used to de-qualify `case:edit` on 2026-07-31: **this product's subject is a *shared* test repository, and a repository whose rows answer to their author is a set of private notebooks in one table.** That reversal stopped at editing because editing is producing and deleting is unmaking. The distinction does not survive contact with the workflow — the duplicate a colleague left behind last quarter is precisely the row somebody else has to remove, and routing every such cleanup through a lead is the friction §A3.5 exists to avoid. Soft delete, which every one of these tables has, is what keeps it recoverable; the qualifier was the wrong instrument for that job.
-
-**Steps have no key of their own** and never did: a step is part of its case, written through `CaseUpdateService` and gated by `case:edit`, which Test Engineer has held unqualified since `V3`. Nothing was granted for them because there is nothing to grant.
-
-**`library:manage` is Test Engineer+, gated by an impact modal, not by permission.** Editing a shared condition or step propagates to every case referencing it, so the control is *informed consent*: the editor sees a confirmation listing the affected cases before the change commits. A permission gate here would just route routine maintenance through a lead.
-
-#### Review
-
-| Permission | IA | CA | PM | TL | TE | AS | V |
-|---|:--:|:--:|:--:|:--:|:--:|:--:|:--:|
-| `case:comment` | ✓ | ✓ | ✓ | ✓ | ✓ | — | ✓ |
-| `case:review` · `suite:review` · `plan:review` · `doc:review` | ✓ | ✓ | — | ✓ | ✓ | — | — |
-| `case:approve` · `suite:approve` · `plan:approve` | ✓ | ✓ | — | ✓ | — | — | — |
-
-**`doc:review` is the 56th key (2026-08-28, `V71`, plan 005 S9b):** a documentation page joins the
-three reviewable artifacts (`ReviewSubjectType.DOC`, gated by `ProjectSettings.reviewEnabledDoc`), and
-it costs what reviewing a plan costs — the same row, deliberately. There is no `doc:approve`: a page
-is *published* (`doc:publish`), which is the state move a page has, and review on a page is advisory
-the way `*:review` is everywhere. `SeedDataTest.docReviewIsHeldWherePlanReviewIs` pins the row.
-
-Three tiers now, not two:
-
-1. **`case:comment`** — a Viewer may leave comments. Built for the case where the *client* reviews test coverage themselves without gaining any write access. **It is ONE key covering all three reviewable artifacts** — a case, a suite *and* a plan — decided 2026-08-02 when `review_comment` got its first writer (handoff §79). The row above is a tier, not a per-artifact judgement: it is spelled *"read **an item** in full and leave threaded comments"* while `*:review` and `*:approve` are spelled per type, and adding `suite:comment`/`plan:comment` would seed two keys granted to **nobody**, making a comment on a folder a 403 no administrator can grant their way out of. What must hold for this to be sound is that the tiers are a **ladder** — every role holding any `*:review` also holds `case:comment` — which `SeedDataTest.everyReviewerIsAlsoACommenter` derives from the catalogue rather than assuming. **Resolving a thread is not commenting**: it costs the subject's `*:review`, because declaring a point dealt with is a statement about the review's progress.
-2. **`*:review`** — Test Engineer and up: LGTM, request changes, formal review participation. Advisory and recorded.
-3. **`*:approve`** — Lead and up: the single gate that moves an item to APPROVED.
-
-Author-cannot-approve-own-work defaults on.
-
-#### Execution
-
-| Permission | IA | CA | PM | TL | TE | AS | V |
-|---|:--:|:--:|:--:|:--:|:--:|:--:|:--:|
-| `plan:create` | ✓ | ✓ | — | ✓ | ✓ | — | — |
-| `plan:edit` | ✓ | ✓ | — | ✓ | ✓ | — | — |
-| `plan:delete` | ✓ | ✓ | — | ✓ | ✓ | — | — |
-| `run:create` | ✓ | ✓ | — | ✓ | ✓ | ✓ | — |
-| `run:execute` | ✓ | ✓ | — | ✓ | ✓ | — | — |
-| `run:close` | ✓ | ✓ | — | ✓ | ✓ | — | — |
-| `result:submit` | ✓ | ✓ | — | ✓ | ✓ | ✓ | — |
-| `result:amend` | ✓ | ✓ | — | ✓ | ✓ | — | — |
-| `evidence:attach` | ✓ | ✓ | — | ✓ | ✓ | ✓ | — |
-| `evidence:delete` | ✓ | ✓ | — | ✓ | ✓ | — | — |
-
-**`plan:delete` and `evidence:delete` moved on 2026-08-14** (`V51`, §207) — see §A3's `case:delete` note for the argument. `plan:delete` was the *tier* half of it: Test Engineer never held the key at all, so there was no qualifier to remove, and a contributor who may create and edit a plan may now retire one. `evidence:delete` moves for consistency rather than because the requirement names evidence — leaving one `OWN` row behind would have kept the qualifier populated by an exception nobody decided.
-
-~~**`run:close` and `result:amend` stay Lead-only**, and that is not an oversight of the same pass: they are judgements about *the work* — whether a cycle is finished, whether a recorded outcome should be overwritten — not CRUD on an artifact somebody authored.~~
-
-**→ superseded 2026-08-15 (`V52`, §210): both are ✓ for Test Engineer.** The judgement/CRUD distinction was real and is not the line this product draws any more — the tier is approvals and project configuration, and closing a cycle you ran is neither. `result:amend` remains a *separate key* from `result:submit`, so overwriting a recorded outcome is still a distinct, separately auditable act; what changed is who may perform it.
-
-#### Defects & work items
-
-| Permission | IA | CA | PM | TL | TE | AS | V |
-|---|:--:|:--:|:--:|:--:|:--:|:--:|:--:|
-| `defect:create` | ✓ | ✓ | ✓ | ✓ | ✓ | — | — |
-| `workitem:manage` | ✓ | ✓ | ✓ | ✓ | ✓ | — | — |
-
-Both new — the plan described the features (defect filing from a failed step; the kanban board, §6l) without permissions to govern them.
-
-~~`workitem:manage` governs the board's stored tasks.~~ **→ superseded 2026-08-30 by `issue:*` (009 module M1).** `work_item` is gone: every stored card is an `issue`, so creating one costs `issue:create` and moving one costs `issue:edit`. **There is no `board:move`** — dragging a card changes the issue's status, and a second key for the same act would be a permission somebody could hold without being able to use it.
-
-The key and its five grants are **kept in the catalogue rather than deleted**. Nothing reads it; removing seeded rows would be a migration whose only effect is to make three documents that pin this matrix disagree with the database. It is inert, and it is a record of what the board used to be.
-
-#### Tracker
-
-| Permission | IA | CA | PM | TL | TE | AS | V |
-|---|:--:|:--:|:--:|:--:|:--:|:--:|:--:|
-| `issue:read` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| `issue:create` | ✓ | ✓ | ✓ | ✓ | ✓ | — | — |
-| `issue:edit` | ✓ | ✓ | ✓ | ✓ | ✓ | — | — |
-| `issue:delete` | ✓ | ✓ | ✓ | ✓ | — | — | — |
-| `issue:comment` | ✓ | ✓ | ✓ | ✓ | ✓ | — | ✓ |
-| `issue:workflow` *(types, statuses, transitions)* | ✓ | ✓ | ✓ | ✓ | — | — | — |
-| `issue:import` *(from an external tracker)* | ✓ | ✓ | ✓ | ✓ | — | — | — |
-
-**Test Engineer holds `issue:create`, not only `issue:edit` — D28.** D3 gave it edit alone, and D3
-also says a developer *is* a Test Engineer while D10 says the assignee breaks a Story into Tasks. A
-developer who cannot create an issue cannot file a bug or do that breakdown.
-
-**`issue:comment` is the `case:comment` row, one table over**, and it is here for that row's reason:
-a Viewer — often the client — may say something about the work without gaining any write access to
-it. A comment key held by nobody who lacks `issue:edit` would buy nothing, which is the argument
-this section already used to refuse `suite:comment` and `plan:comment`.
-
-**Test Lead holds `issue:*` and no other new key** (D3, taken literally on 2026-08-30). See §A4: the
-Lead-minus-Engineer delta is ten keys now, not seven, and `issue:delete`, `issue:workflow` and
-`issue:import` are the three that joined.
-
-#### Board & backlog
-
-| Permission | IA | CA | PM | TL | TE | AS | V |
-|---|:--:|:--:|:--:|:--:|:--:|:--:|:--:|
-| `board:read` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| `board:rank` *(order the backlog)* | ✓ | ✓ | ✓ | — | — | — | — |
-| `board:configure` *(columns, swimlanes, WIP limits)* | ✓ | ✓ | ✓ | — | — | — | — |
-
-**There is no `board:move`.** Dragging a card between columns changes the issue's status and costs
-`issue:edit`, which is the key that already governs that field. A separate key would be granted to
-exactly the roles holding `issue:edit` and would make the board and the issue screen disagree about
-who may do the same thing. **Ordering the backlog is different** and does earn its own key:
-prioritisation is a decision about what the team does next, and story B4 asks for it as a Project
-Manager.
-
-#### Releases
-
-| Permission | IA | CA | PM | TL | TE | AS | V |
-|---|:--:|:--:|:--:|:--:|:--:|:--:|:--:|
-| `release:read` *(and the roadmap)* | ✓ | ✓ | ✓ | ✓ | ✓ | — | ✓ |
-| `release:manage` | ✓ | ✓ | ✓ | — | — | — | — |
-| `release:publish` | ✓ | ✓ | ✓ | — | — | — | — |
-
-`release:publish` is separate from `release:manage` for the reason `doc:publish` is separate from
-`doc:edit`: publishing moves a state, and it is its own gate and its own audit row.
-
-#### Time
-
-| Permission | IA | CA | PM | TL | TE | AS | V |
-|---|:--:|:--:|:--:|:--:|:--:|:--:|:--:|
-| `time:log` *(your own hours)* | ✓ | ✓ | ✓ | ✓ | ✓ | — | — |
-| `time:read` *(other people's)* | ✓ | ✓ | ✓ | — | — | — | — |
-| `time:edit` *(amend somebody else's entry)* | ✓ | ✓ | ✓ | — | — | — | — |
-| `time:approve` | ✓ | ✓ | ✓ | — | — | — | — |
-
-**Logging time and knowing what it costs are different questions and different keys.** A Test
-Engineer holds `time:log` and no `ratecard:read`, so they record their day and never see its price
-(story T1). That negative is asserted by a test rather than read off this table.
-
-#### Staffing
-
-| Permission | IA | CA | PM | TL | TE | AS | V |
-|---|:--:|:--:|:--:|:--:|:--:|:--:|:--:|
-| `staffing:read` *(this project's allocations)* | ✓ | ✓ | ✓ | — | — | — | — |
-| `staffing:allocate` | ✓ | ✓ | ✓ | — | — | — | — |
-
-The company-wide half of staffing — the directory, profiles and absences — is under
-**Staffing — `COMPANY` scope** below. The split is not cosmetic: a key that is only ever *asked*
-company-wide, granted to a `PROJECT`-scope role, is an unreachable row, which is the defect §43
-repaired for `company:read`.
-
-#### Reporting
-
-| Permission | IA | CA | PM | TL | TE | AS | V |
-|---|:--:|:--:|:--:|:--:|:--:|:--:|:--:|
-| `report:view` | ✓ | ✓ | ✓ | ✓ | ✓ | — | ✓ |
-| `report:export` | ✓ | ✓ | ✓ | ✓ | ✓ | — | ✓ |
-
-**Decided: if you can view it, you can export it.** The two permissions stay separate in the catalogue so a company can clone a role that drops export, but the built-ins grant them together. §6e's note about export leaving the access-control boundary stands as documentation, not as a default restriction.
-
-#### Documentation
-
-| Permission | IA | CA | PM | TL | TE | AS | V |
-|---|:--:|:--:|:--:|:--:|:--:|:--:|:--:|
-| `doc:read` | ✓ | ✓ | ✓ | ✓ | ✓ | — | ✓ |
-| `doc:edit` | ✓ | ✓ | ✓ | ✓ | ✓ | — | — |
-| `doc:publish` | ✓ | ✓ | ✓ | ✓ | ✓ | — | — |
-
-**`doc:publish` moved 2026-08-15** (`V52`, §210). It was Lead-only as *the human's signal that a document is ready*; it is a contributor's now, because publishing a page is not an approval and the tier draws no other line. The key stays separate from `doc:edit` — publishing still moves a state and is still its own gate and its own audit row.
-
-**`doc:read` is checked by the project read gate, not evaluated as its own key** (annotated 2026-08-16, flow audit C8 — a decision, not a defect; a matrix sweep finding "no evaluation site" for this key is finding this paragraph). `DocPageService` gates every documentation read on `ProjectAccess.canView` — `project:read` — with the reasoning in its header: when that was decided, every role that could reach a project held `doc:read`, so a second gate would never have answered differently. Since `V16` there is one exception: **Automation Service holds `project:read` (the §A6 visibility precondition) and no `doc:read`, so its `—` in the table above is not enforced** — an AS credential that can see the project can read its pages. Accepted: the key's own evaluation site arrives when a company can define roles, and until then a permission check no reachable caller can drive is one nobody can tell is inverted.
-
-#### Artifacts
-
-| Permission | IA | CA | PM | TL | TE | AS | V |
-|---|:--:|:--:|:--:|:--:|:--:|:--:|:--:|
-| `artifact:read` | ✓ | ✓ | ✓ | ✓ | ✓ | — | ✓ |
-| `artifact:edit` | ✓ | ✓ | — | ✓ | ✓ | — | — |
-| `artifact:delete` | ✓ | ✓ | — | ✓ | ✓ | — | — |
-
-~~Project-scope artifact edit is Lead-only; sign-off artifacts are write-once.~~
-
-**→ superseded 2026-08-15 (`V52`, §210): `artifact:edit` is unqualified for Test Engineer and `artifact:delete` is granted to it.** This is the one row of the change with a consequence beyond its own tier: `artifact:edit` was the **only key in the catalogue that ever carried `PLAN_SCOPE`**, so de-qualifying it leaves **both** restrictive qualifiers carried by zero rows — see §A5, which is where the argument for keeping the mechanism now stands on two reasons instead of three.
-
-**`artifact:read` is checked by the project read gate — the same annotation as `doc:read`** (2026-08-16, flow audit C8): `ArtifactService` gates the register's reads on project visibility, its header records why, and the Automation Service `—` above is likewise unenforced since `V16`. One decision covering two keys, recorded under each so neither sweep re-litigates it alone.
-
-**Sign-off artifacts are still write-once.** That is a property of the artifact kind enforced by `ArtifactWriteService`, not of the permission, and nothing here touches it. What a contributor gains is the *project-scope* artifact every plan inherits read-only (plan §6n) — a real widening, and the reason `SeedDataTest.artifactEditIsUnqualifiedEverywhere` was inverted rather than deleted: a gate written against the old data stops narrowing **silently**, with no 403 and no 500 anywhere.
+**MEM** Member · **AS** Automation Service (CI credential) · **AG** Agent (assistant) · **MGR** Manager ·
+**CA** Company Admin · **IA** Instance Admin — and, in the `COMPANY` tables, **AM** Account Manager ·
+**FIN** Finance
 
 #### Project
 
-| Permission | IA | CA | PM | TL | TE | AS | V |
-|---|:--:|:--:|:--:|:--:|:--:|:--:|:--:|
-| `project:read` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| `project:audit` | ✓ | ✓ | ✓ | ✓ | — | — | — |
-| `project:settings` | ✓ | ✓ | ✓ | ✓ | — | — | — |
-| `project:members` | ✓ | ✓ | ✓ | ✓ | — | — | — |
-| `integration:manage` | ✓ | ✓ | ✓ | ✓ | — | — | — |
+**2026-12-12 (plan 034): 11 keys, one per thing the roles and credentials differ on.** ~~59 keys, one
+per verb and resource~~ → superseded 2026-12-12 (plan 034); the old matrix, its argument and the key-by-key mapping are in §A8.
 
-**`project:audit` is new.** Without it a Test Lead could not read their own project's history — `audit:view` exists only at company scope, which was an oversight.
+| Permission | MEM | AS | AG | MGR | CA | IA | Covers |
+|---|:--:|:--:|:--:|:--:|:--:|:--:|---|
+| `project:read` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | See the project, its test cases, issues and board |
+| `case:create` | ✓ | quarantine only | ✓ | ✓ | ✓ | ✓ | Add a test case |
+| `result:submit` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | Start runs, post results, attach evidence |
+| `issue:write` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | Create, edit, move and comment on issues; file defects |
+| `project:contribute` | ✓ | — | ✓ | ✓ | ✓ | ✓ | Everything else a Member does: edit and delete cases, suites, plans and evidence; the shared library; comment, review and approve; run and close; documents, artifacts and reports; delete and import issues; order the backlog; edit releases |
+| `time:log` | ✓ | — | ✓ | ✓ | ✓ | ✓ | Log and see their own time on the project |
+| `project:settings` | — | — | — | ✓ | ✓ | ✓ | General, classification, review policy, integrations and trackers, repositories, notifications, board columns and workflow, archive |
+| `project:members` | — | — | — | ✓ | ✓ | ✓ | Add, invite, promote, demote and remove the project's people; create and revoke its CI credentials |
+| `project:audit` | — | — | — | ✓ | ✓ | ✓ | Read the project's audit trail |
+| `release:cut` | — | — | — | ✓ | ✓ | ✓ | Cut (today: publish) a release |
+| `time:approve` | — | — | — | ✓ | ✓ | ✓ | See and edit everyone's time, approve timesheets, see and allocate the project's staffing |
+
+**The rule that produced the list:** a key exists where a role or a credential differs on it. The CI
+credential's reach needs `project:read`, `case:create`, `result:submit` and `issue:write` apart from
+the rest of a Member's work; `time:log` stays apart because it belongs to an operations module that can
+be switched off. The Manager's powers are one key per subject rather than one `project:manage`, so a
+later feature extends exactly the one it needs.
+
+**Three things the table does not show:**
+
+- **The quarantine rule** is a rule in code. The CI credential's `case:create` adds cases to the
+  quarantine folder only.
+- **Approving is `project:contribute`**, so a Member approves. What stops self-approval is the
+  per-project *no approving your own work* setting, on by default.
+- **Documentation and artifact reads are checked by the project read gate** (`project:read`), as
+  `doc:read` and `artifact:read` were (§A8). The `—` under AS for `project:contribute` therefore does not
+  stop a CI credential reading a project's pages and artifact register. Writing them, and reading
+  reports, are refused.
 
 #### Company — `COMPANY` scope
 
@@ -367,7 +275,7 @@ repaired for `company:read`.
 
 **How "every member" is actually delivered — corrected 2026-08-01.** ~~It is seeded onto five of the six built-in roles, so holding any of them holds it.~~ → **superseded.** That is what `V3` did, and it did not work: four of those five roles are **PROJECT-scope**, while a company-level question is answered from the SYSTEM and COMPANY terms only (`PermissionEvaluator.evaluateCompanyWide`, deliberately — see below). So the permission this table says every member holds was **unreachable at company scope for everyone below Company Admin**, which is the defect handoff §39 found and §43 repaired. The per-role grants above are unchanged and still correct; what carries the permission company-wide is the **Company Member** baseline of §A2, granted on joining.
 
-**The repair that was rejected, so it is not re-proposed:** letting the evaluator answer "held anywhere in this company". It fixes `company:read` and breaks the scope model — `case:delete` held on one project would then read true for the whole company, and every company-scope gate in the product would be answering a question about one project. Scope is what makes a Test Lead the lead of *one* project.
+**The repair that was rejected, so it is not re-proposed:** letting the evaluator answer "held anywhere in this company". It fixes `company:read` and breaks the scope model — `case:delete` held on one project would then read true for the whole company, and every company-scope gate in the product would be answering a question about one project. Scope is what makes a ~~Test Lead the lead~~ → (2026-12-12) Manager the manager of *one* project. ~~`case:delete`~~ → `project:contribute` is today's name for the key in that example.
 
 #### Clients — `COMPANY` scope
 
@@ -381,8 +289,8 @@ repaired for `company:read`.
 **Finance reads clients and writes none of them.** An invoice has to name a client, so the read is
 structural; editing the record is the Account Manager's job under their own login.
 
-**A Project Manager is `PROJECT` scope and therefore holds no `client:*` key at all** — a
-company-wide grant would be an unreachable row for them (§43). The project form's client picker is
+**~~A Project Manager~~ → (2026-12-12) A Manager is `PROJECT` scope and therefore holds no
+`client:*` key at all** — a company-wide grant would be an unreachable row for them (§43). The project form's client picker is
 served from the project-settings endpoint under `project:settings`, which is plan 010's D-M0-9 and
 is module Mc's to build.
 
@@ -394,9 +302,9 @@ is module Mc's to build.
 | `staffing:profile` | ✓ | ✓ | ✓ | — | — | Maintain people's skills and staffing profiles |
 | `staffing:absence` | ✓ | ✓ | ✓ | — | — | Record absence on somebody else's behalf |
 
-The per-project half — `staffing:read` and `staffing:allocate` — is in the `PROJECT`-scope
-**Staffing** table above, and the split is the point: "who is on *this* project" is a project
-question a Project Manager answers, and "who in the company has this skill" is a company one.
+The per-project half — ~~`staffing:read` and `staffing:allocate`~~ → `time:approve` (2026-12-12) —
+is in the `PROJECT`-scope table above, and the split is the point: "who is on *this* project" is a
+project question ~~a Project Manager~~ → a Manager answers, and "who in the company has this skill" is a company one.
 Finance holds `staffing:directory` because utilisation is a money question as much as a staffing
 one.
 
@@ -414,12 +322,12 @@ one.
 
 **The sharpest boundary in the catalogue.** These seven keys are held by Finance, Company Admin and
 Instance Admin and by **nobody else** — not by an Account Manager, who owns the client relationship
-and never sees its price, and not by a Project Manager, whose budget view is a percentage on the
+and never sees its price, and not by ~~a Project Manager~~ → a Manager, whose budget view is a percentage on the
 project overview rather than a number in a currency. That needs a test asserting the negative, not a
 careful reading of this table, and `SeedDataTest.moneyIsFinanceAndAdminsOnly` is it.
 
-**Account Manager and Finance hold no `project:read` and no `report:view`, deliberately.** Both are
-`COMPANY` scope, so either key would open **every project in the company, present and future** —
+**Account Manager and Finance hold no `project:read` and no ~~`report:view`~~ → `project:contribute`
+(2026-12-12), deliberately.** Both are `COMPANY` scope, so either key would open **every project in the company, present and future** —
 the boundary §A1 draws and the reason `Company Member` exists. A Finance user pricing approved hours
 reads `time_entry` under `billing:invoice`; a client page listing its projects is served from the
 client aggregate under `client:read`.
@@ -439,6 +347,31 @@ client aggregate under `client:read`.
 **`user:manage` reads are audited as operator access**, same as content access — a cross-client directory listing is client-adjacent data even though it isn't test content.
 
 ### A4. What separates the tiers
+
+**Member → Manager: five keys** (2026-12-12, plan 034), a closed set:
+
+| What a Manager may do that a Member may not | Key |
+|---|---|
+| Change the project's settings, integrations, board columns and workflow | `project:settings` |
+| Add, invite, promote, demote and remove its people; manage its CI credentials | `project:members` |
+| Read its audit trail | `project:audit` |
+| Cut a release | `release:cut` |
+| See, edit and approve everyone's time; allocate its staffing | `time:approve` |
+
+Nothing else, asserted exactly in both directions against the seeded rows: a key leaving the list is a
+capability handed to every Member and a key joining it is one taken away, and either needs this table
+edited first. **Approvals are no longer on the line**: a Member approves, and the *no approving your own
+work* setting is what keeps a sign-off a second person's.
+
+**Manager → Company Admin** — same powers, wider target, plus company configuration and project
+creation.
+
+**Company Admin → Instance Admin** — company lifecycle, the global user directory, the role catalogue,
+instance settings. Crosses the client boundary; nothing below it does.
+
+#### ~~Test Engineer → Test Lead~~ → superseded 2026-12-12 (plan 034)
+
+Kept for its argument, chiefly why a principle restated twice gave way to a tier.
 
 **Test Engineer → Test Lead**, ~~three lines~~ → **two, since `V52` (2026-08-15, §210)**, and they are a **closed set of ~~seven~~ ten keys** rather than three descriptions:
 
@@ -478,6 +411,11 @@ Nothing else. `SeedDataTest.testEngineerToTestLeadBoundary` asserts that delta *
 
 ### A5. The ownership qualifier
 
+**2026-12-12 (plan 034): nothing here changes.** Every grant is unqualified and the mechanism stays,
+unpopulated. The keys named below (`case:delete`, `evidence:delete`, `artifact:edit`) are now part of
+`project:contribute` and the roles named below are retired; the history stays because it is the
+argument for keeping the mechanism.
+
 ~~`case:edit`,~~ `case:delete` and `evidence:delete` are `OWN`-qualified for Test Engineer: they apply to content the caller authored, in any state. Implemented as an `OWN` qualifier resolved against `createdBy` — **not** as separate `case:edit:own` permissions.
 
 **→ superseded 2026-07-31: `case:edit` is *not* `OWN`-qualified.** This line was the only place it was, and it contradicted both the permission table above (plain ✓ for Test Engineer) and §A3's own principle one screen up — *"a Test Engineer is never blocked from producing, only from unmaking **someone else's** work"* — which names `case:delete` and `evidence:delete` and deliberately not this. The failure the old reading produces is not theoretical: a Test Engineer who spots a wrong expected result in a colleague's case could not fix it, in a product whose entire subject is a **shared** test repository. Editing is producing; deleting is unmaking. The qualifier stays exactly where the principle puts it, and is still owed to `case:delete` (unimplemented as of backend M1 slice 7, which gates `case:edit` unqualified).
@@ -503,6 +441,40 @@ Nothing else. `SeedDataTest.testEngineerToTestLeadBoundary` asserts that delta *
 `SeedDataTest.everyQualifierIsAll` pins the column in both directions, the way `ownIsCarriedByNoGrant` pinned one value. **If a later slice proposes deleting the mechanism, this is the paragraph to read first**: the argument for keeping it was already down to two reasons, and neither of them is "it is in use".
 
 ### A6. Automation Service — the exact grant
+
+Deliberately the smallest role in the product, because a leaked CI token is the realistic breach.
+~~Eight keys~~ → **four keys since 2026-12-12 (plan 034)**:
+
+```
+project:read      ✓  see the project, its cases, issues and board
+case:create       ✓  restricted to the quarantine folder
+result:submit     ✓  start runs, post results, attach evidence
+issue:write       ✓  create, edit, move and comment on issues
+```
+
+Everything else denied. A leaked token can post results, add quarantine stubs and create or change
+issues; it cannot delete an issue, edit or delete a case, close a run, read reports, or do anything a
+Manager does.
+
+**`issue:write` joined on 2026-12-12** (the owner's call in plan 034's interview: the credential stays
+narrow and may also create issues — create, comment and edit, moving included, never delete). A
+pipeline that finds a new failure opens the issue for it and keeps it current. ~~`issue:create` was
+considered and refused — a pipeline that can open work items is a pipeline that can fill somebody's
+backlog from a loop.~~ → superseded 2026-12-12 (plan 034). **The objection is still true** and is now a cost carried: a looping or
+leaked pipeline can fill a backlog, and what answers it is that it cannot delete, that every write is
+audited, and Revoke.
+
+**Two ways to issue one.** A Manager creates, lists and revokes their own project's CI credentials
+(`/projects/{projectId}/ci-credentials`, `project:members`); the secret is shown once. A Company Admin
+also issues one through `POST /api-tokens` (`token:issue`). Either is bound to one project and owned by
+whoever created it, so it stops working when that person loses the project (the intersection in §A6a).
+Expiry is optional (§A7).
+
+**Nobody holds it**: `assignable = false`, so `POST /role-assignments` refuses it. `project:read` is in
+the grant because every project-scoped path asks for it first; without it the other three are
+unreachable, which is how this role was inert from `V3` to `V16` (history below).
+
+#### ~~The grant before plan 034~~ → superseded 2026-12-12 (plan 034)
 
 Deliberately the smallest role in the product, because a leaked CI token is the realistic breach. ~~Six keys~~ → **eight since `V2` (2026-08-30)**:
 
@@ -542,6 +514,40 @@ knowing the project exists.
 no PROJECT-scope role holds permissions without `project:read`.
 
 ### A6a. Agent — the exact grant
+
+**Token-only, PROJECT scope.** The role an AI assistant — a CLI or an MCP server — carries when acting
+through the REST API for the person who issued the token.
+
+**2026-12-12 (plan 034): Agent equals Member.** Exactly Member's six keys, **derived from Member's rows
+in the migration** (`INSERT … SELECT`) so the two cannot drift, and asserted in both directions.
+~~Test Engineer entire, minus `company:read`~~ → superseded 2026-12-12 (plan 034).
+
+```
+effective = evaluate(ownerId, projectId) ∩ permissionsOf(Agent) ∩ [the token's project]
+```
+
+- **An assistant does Member work only, whoever its owner is.** A Manager's assistant is refused every
+  Manager-only action (`project:settings`, `project:members`, `project:audit`, `release:cut`,
+  `time:approve`).
+- **It never exceeds its owner.** Removing a person from a project stops their assistants there at once.
+- **It gains approval, which it did not have.** `case:approve`, `suite:approve` and `plan:approve` are
+  inside `project:contribute`, so the credential can approve over REST what a Member can. ~~An agent that
+  generates cases must not approve them~~ → superseded 2026-12-12 (plan 034): what is left of that protection is the *no approving
+  your own work* setting, since the assistant's work is its owner's. Switched off, an assistant can
+  approve what it wrote.
+- **`expiresAt` is required** (90 days on the assistant surface), and the consent prompt on delete tools
+  in `packages/mcp` stays.
+- `company:read` is not among the six, so nothing has to be subtracted for it: a token has no membership
+  row and could not answer it anyway.
+- **`Agent` does not subsume `Automation Service` and CI must not carry it**: a leaked CI token still
+  cannot edit or delete a case.
+
+**The objection below about deletes still applies, unchanged in substance.** A consent prompt lives in
+the MCP server, and the credential does not have to be presented through it: a leaked assistant token
+can delete everything a Member can, with no consent step in the path. The mitigations are soft delete,
+the required expiry, the audit trail and Revoke.
+
+#### ~~The grant before plan 034~~ → superseded 2026-12-12 (plan 034)
 
 **Token-only, PROJECT scope, seeded by `V40`.** The role an AI agent — a CLI or an MCP server — carries when acting through the REST API on behalf of the person who issued the token.
 
@@ -624,9 +630,11 @@ so a Viewer's agent token resolves to Viewer's set with no branching anywhere, a
 
 | Situation | Result |
 |---|---|
-| Accepting a company invitation | **Viewer**, no project access |
-| SSO JIT provisioning (where enabled) | **Viewer**, no project access — SSO is not a side door to more than the invite flow grants |
-| Project assignment | **Viewer** on that project; Test Engineer and above are explicit grants |
+| Accepting a company invitation | **No project** — the `Company Member` baseline only. ~~Viewer~~ (superseded 2026-12-12) |
+| SSO JIT provisioning (where enabled) | **No project**, the same — SSO is not a side door to more than the invite flow grants. ~~Viewer~~ (superseded 2026-12-12) |
+| Added to a project, or invited onto it | **Member** on that project; Manager is a promotion. ~~**Viewer** on that project; Test Engineer and above are explicit grants~~ (superseded 2026-12-12) |
+| A new project | `firstManagerId`, the creator by default, is its **Manager** (2026-12-12) |
+| A project CI credential's expiry | **Optional**, like any `Automation Service` token (2026-12-12; the reason is in the last row) |
 | Company Admin's project visibility | **Every project in their company**, present and future, no per-project grant needed |
 | Instance Admin's visibility | Everything, every company; access into client content audited in the client's own trail |
 | An API token's expiry | **Optional for every role except `Agent`, where it is required** and the form pre-fills 90 days. Open-ended is the default because a CI credential that dies mid-release without anybody deciding to withdraw it is an outage, and the withdrawal that *is* a decision is Revoke. An agent token inverts that: it lives on somebody's machine rather than in a pipeline, so the realistic end is that nobody revokes it because nobody remembers it — and an optional field is a field nobody fills in. Enforced in `ApiTokenService`, not in the form: the bearer authenticates against `/api/*`, so a rule a client holds is a rule `curl` does not. |
@@ -641,6 +649,250 @@ Both were correct in the seed and correct here; both were defeated by the scope 
 gate that asks them, and neither was visible until a test asked as that role. See the change log.
 The lesson is recorded where it can act: the two rules are now **derived from the catalogue by
 `SeedDataTest`** rather than asserted in prose here.
+
+### A8. Superseded 2026-12-12 (plan 034) — the matrix before two project roles
+
+**Nothing in this section is current.** It is kept because the notes under the tables carry the
+arguments for decisions the two-role model inherits or reverses. Until migration `V16` and the
+check-site rewrite land, it is also what a running server enforces.
+
+#### Where each old key went
+
+| New key | Old keys folded into it |
+|---|---|
+| `project:read` | `project:read`, `case:read`, `issue:read`, `board:read` |
+| `case:create` | `case:create` |
+| `result:submit` | `run:create`, `result:submit`, `evidence:attach` |
+| `issue:write` | `issue:create`, `issue:edit`, `issue:comment`, `defect:create` |
+| `project:contribute` | `case:edit`, `case:delete`, `case:comment`, `case:review`, `case:approve`, `suite:manage`, `suite:delete`, `suite:review`, `suite:approve`, `library:manage`, `plan:create`, `plan:edit`, `plan:delete`, `plan:review`, `plan:approve`, `run:execute`, `run:close`, `result:amend`, `evidence:delete`, `report:view`, `report:export`, `doc:read`, `doc:edit`, `doc:review`, `doc:publish`, `artifact:read`, `artifact:edit`, `artifact:delete`, `issue:delete`, `issue:import`, `board:rank`, `release:read`, `release:manage` |
+| `time:log` | `time:log` |
+| `project:settings` | `project:settings`, `integration:manage`, `board:configure`, `issue:workflow` |
+| `project:members` | `project:members` |
+| `project:audit` | `project:audit` |
+| `release:cut` | `release:publish` |
+| `time:approve` | `time:read`, `time:edit`, `time:approve`, `staffing:read`, `staffing:allocate` |
+| — (deleted) | `workitem:manage`, read by nothing since 2026-08-30 |
+
+#### ~~Legend~~
+
+`✓` granted · `—` not granted · ~~`OWN` only for content the caller authored~~ → **no grant in the
+catalogue is `OWN`-qualified as of 2026-08-14 (`V51`, §207)**; the notation and the mechanism survive
+for a future key that needs it ~~and the qualifier still in play is `PLAN_SCOPE` (Artifacts, `V19`)~~
+→ **`V52` (2026-08-15, §210) emptied that one too**, so **both** qualifiers are carried by zero rows
+and every cell below is `✓` or `—` — the one exception being Automation Service's `case:create`,
+which is narrowed by a *rule* and not by the qualifier column (§A5)
+
+**IA** Instance Admin · **CA** Company Admin · **PM** Project Manager · **TL** Test Lead ·
+**TE** Test Engineer · **AS** Automation Service · **V** Viewer — and, in the `COMPANY` tables,
+**AM** Account Manager · **FIN** Finance
+
+#### ~~Repository~~
+
+| Permission | IA | CA | PM | TL | TE | AS | V |
+|---|:--:|:--:|:--:|:--:|:--:|:--:|:--:|
+| `suite:manage` *(create, rename, move, reorder)* | ✓ | ✓ | — | ✓ | ✓ | — | — |
+| `suite:delete` *(the collection, not its cases)* | ✓ | ✓ | — | ✓ | ✓ | — | — |
+| `case:read` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `case:create` | ✓ | ✓ | — | ✓ | ✓ | quarantine only | — |
+| `case:edit` | ✓ | ✓ | — | ✓ | ✓ | — | — |
+| `case:delete` | ✓ | ✓ | — | ✓ | ✓ | — | — |
+| `library:manage` *(shared conditions & steps)* | ✓ | ✓ | — | ✓ | ✓ | — | — |
+
+~~**`suite:delete` split out** — a suite is a flat named *collection* (§98), so deleting one destroys the grouping rather than the cases in it. That makes it a decision about shared structure, which is where the lead line now sits.~~ ~~deleting a subtree is the most destructive repository action, so it sits with leads while contributors keep organising the tree freely~~ → the subtree it named stopped existing at §98; the grant did not move, but the reason had to.
+
+**→ superseded 2026-08-15 (`V52`, §210): `suite:delete` is a plain ✓ for Test Engineer.** The key stays split from `suite:manage` — deleting a collection and renaming one are still different acts and a company that wants them separated has the keys to do it — but the *tier* line between them is gone. See §A4, where the whole "shared structure" principle is retired rather than narrowed a third time.
+
+~~**`case:delete` is `OWN` for Test Engineer, in any state** — authorship confers full control of that case. Soft delete everywhere keeps this recoverable.~~
+
+**→ superseded 2026-08-14 (`V51`, handoff §207): `case:delete` is a plain ✓ for Test Engineer.**
+**CRUD on test plans, cases and steps may be done by any user who is not a Viewer, no matter who first created the row.** The `OWN` qualifier is removed from this key and from `evidence:delete`, and `plan:delete` is granted to Test Engineer — after which nothing in the catalogue carries `OWN`.
+
+The old reasoning is not being called wrong, it is being overruled for this surface, on exactly the ground §A5 already used to de-qualify `case:edit` on 2026-07-31: **this product's subject is a *shared* test repository, and a repository whose rows answer to their author is a set of private notebooks in one table.** That reversal stopped at editing because editing is producing and deleting is unmaking. The distinction does not survive contact with the workflow — the duplicate a colleague left behind last quarter is precisely the row somebody else has to remove, and routing every such cleanup through a lead is the friction §A3.5 exists to avoid. Soft delete, which every one of these tables has, is what keeps it recoverable; the qualifier was the wrong instrument for that job.
+
+**Steps have no key of their own** and never did: a step is part of its case, written through `CaseUpdateService` and gated by `case:edit`, which Test Engineer has held unqualified since `V3`. Nothing was granted for them because there is nothing to grant.
+
+**`library:manage` is Test Engineer+, gated by an impact modal, not by permission.** Editing a shared condition or step propagates to every case referencing it, so the control is *informed consent*: the editor sees a confirmation listing the affected cases before the change commits. A permission gate here would just route routine maintenance through a lead.
+
+#### ~~Review~~
+
+| Permission | IA | CA | PM | TL | TE | AS | V |
+|---|:--:|:--:|:--:|:--:|:--:|:--:|:--:|
+| `case:comment` | ✓ | ✓ | ✓ | ✓ | ✓ | — | ✓ |
+| `case:review` · `suite:review` · `plan:review` · `doc:review` | ✓ | ✓ | — | ✓ | ✓ | — | — |
+| `case:approve` · `suite:approve` · `plan:approve` | ✓ | ✓ | — | ✓ | — | — | — |
+
+**`doc:review` is the 56th key (2026-08-28, `V71`, plan 005 S9b):** a documentation page joins the
+three reviewable artifacts (`ReviewSubjectType.DOC`, gated by `ProjectSettings.reviewEnabledDoc`), and
+it costs what reviewing a plan costs — the same row, deliberately. There is no `doc:approve`: a page
+is *published* (`doc:publish`), which is the state move a page has, and review on a page is advisory
+the way `*:review` is everywhere. `SeedDataTest.docReviewIsHeldWherePlanReviewIs` pins the row.
+
+Three tiers now, not two:
+
+1. **`case:comment`** — a Viewer may leave comments. Built for the case where the *client* reviews test coverage themselves without gaining any write access. **It is ONE key covering all three reviewable artifacts** — a case, a suite *and* a plan — decided 2026-08-02 when `review_comment` got its first writer (handoff §79). The row above is a tier, not a per-artifact judgement: it is spelled *"read **an item** in full and leave threaded comments"* while `*:review` and `*:approve` are spelled per type, and adding `suite:comment`/`plan:comment` would seed two keys granted to **nobody**, making a comment on a folder a 403 no administrator can grant their way out of. What must hold for this to be sound is that the tiers are a **ladder** — every role holding any `*:review` also holds `case:comment` — which `SeedDataTest.everyReviewerIsAlsoACommenter` derives from the catalogue rather than assuming. **Resolving a thread is not commenting**: it costs the subject's `*:review`, because declaring a point dealt with is a statement about the review's progress.
+2. **`*:review`** — Test Engineer and up: LGTM, request changes, formal review participation. Advisory and recorded.
+3. **`*:approve`** — Lead and up: the single gate that moves an item to APPROVED.
+
+Author-cannot-approve-own-work defaults on.
+
+#### ~~Execution~~
+
+| Permission | IA | CA | PM | TL | TE | AS | V |
+|---|:--:|:--:|:--:|:--:|:--:|:--:|:--:|
+| `plan:create` | ✓ | ✓ | — | ✓ | ✓ | — | — |
+| `plan:edit` | ✓ | ✓ | — | ✓ | ✓ | — | — |
+| `plan:delete` | ✓ | ✓ | — | ✓ | ✓ | — | — |
+| `run:create` | ✓ | ✓ | — | ✓ | ✓ | ✓ | — |
+| `run:execute` | ✓ | ✓ | — | ✓ | ✓ | — | — |
+| `run:close` | ✓ | ✓ | — | ✓ | ✓ | — | — |
+| `result:submit` | ✓ | ✓ | — | ✓ | ✓ | ✓ | — |
+| `result:amend` | ✓ | ✓ | — | ✓ | ✓ | — | — |
+| `evidence:attach` | ✓ | ✓ | — | ✓ | ✓ | ✓ | — |
+| `evidence:delete` | ✓ | ✓ | — | ✓ | ✓ | — | — |
+
+**`plan:delete` and `evidence:delete` moved on 2026-08-14** (`V51`, §207) — see §A3's `case:delete` note for the argument. `plan:delete` was the *tier* half of it: Test Engineer never held the key at all, so there was no qualifier to remove, and a contributor who may create and edit a plan may now retire one. `evidence:delete` moves for consistency rather than because the requirement names evidence — leaving one `OWN` row behind would have kept the qualifier populated by an exception nobody decided.
+
+~~**`run:close` and `result:amend` stay Lead-only**, and that is not an oversight of the same pass: they are judgements about *the work* — whether a cycle is finished, whether a recorded outcome should be overwritten — not CRUD on an artifact somebody authored.~~
+
+**→ superseded 2026-08-15 (`V52`, §210): both are ✓ for Test Engineer.** The judgement/CRUD distinction was real and is not the line this product draws any more — the tier is approvals and project configuration, and closing a cycle you ran is neither. `result:amend` remains a *separate key* from `result:submit`, so overwriting a recorded outcome is still a distinct, separately auditable act; what changed is who may perform it.
+
+#### ~~Defects & work items~~
+
+| Permission | IA | CA | PM | TL | TE | AS | V |
+|---|:--:|:--:|:--:|:--:|:--:|:--:|:--:|
+| `defect:create` | ✓ | ✓ | ✓ | ✓ | ✓ | — | — |
+| `workitem:manage` | ✓ | ✓ | ✓ | ✓ | ✓ | — | — |
+
+Both new — the plan described the features (defect filing from a failed step; the kanban board, §6l) without permissions to govern them.
+
+~~`workitem:manage` governs the board's stored tasks.~~ **→ superseded 2026-08-30 by `issue:*` (009 module M1).** `work_item` is gone: every stored card is an `issue`, so creating one costs `issue:create` and moving one costs `issue:edit`. **There is no `board:move`** — dragging a card changes the issue's status, and a second key for the same act would be a permission somebody could hold without being able to use it.
+
+The key and its five grants are **kept in the catalogue rather than deleted**. Nothing reads it; removing seeded rows would be a migration whose only effect is to make three documents that pin this matrix disagree with the database. It is inert, and it is a record of what the board used to be.
+
+#### ~~Tracker~~
+
+| Permission | IA | CA | PM | TL | TE | AS | V |
+|---|:--:|:--:|:--:|:--:|:--:|:--:|:--:|
+| `issue:read` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `issue:create` | ✓ | ✓ | ✓ | ✓ | ✓ | — | — |
+| `issue:edit` | ✓ | ✓ | ✓ | ✓ | ✓ | — | — |
+| `issue:delete` | ✓ | ✓ | ✓ | ✓ | — | — | — |
+| `issue:comment` | ✓ | ✓ | ✓ | ✓ | ✓ | — | ✓ |
+| `issue:workflow` *(types, statuses, transitions)* | ✓ | ✓ | ✓ | ✓ | — | — | — |
+| `issue:import` *(from an external tracker)* | ✓ | ✓ | ✓ | ✓ | — | — | — |
+
+**Test Engineer holds `issue:create`, not only `issue:edit` — D28.** D3 gave it edit alone, and D3
+also says a developer *is* a Test Engineer while D10 says the assignee breaks a Story into Tasks. A
+developer who cannot create an issue cannot file a bug or do that breakdown.
+
+**`issue:comment` is the `case:comment` row, one table over**, and it is here for that row's reason:
+a Viewer — often the client — may say something about the work without gaining any write access to
+it. A comment key held by nobody who lacks `issue:edit` would buy nothing, which is the argument
+this section already used to refuse `suite:comment` and `plan:comment`.
+
+**Test Lead holds `issue:*` and no other new key** (D3, taken literally on 2026-08-30). See §A4: the
+Lead-minus-Engineer delta is ten keys now, not seven, and `issue:delete`, `issue:workflow` and
+`issue:import` are the three that joined.
+
+#### ~~Board & backlog~~
+
+| Permission | IA | CA | PM | TL | TE | AS | V |
+|---|:--:|:--:|:--:|:--:|:--:|:--:|:--:|
+| `board:read` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `board:rank` *(order the backlog)* | ✓ | ✓ | ✓ | — | — | — | — |
+| `board:configure` *(columns, swimlanes, WIP limits)* | ✓ | ✓ | ✓ | — | — | — | — |
+
+**There is no `board:move`.** Dragging a card between columns changes the issue's status and costs
+`issue:edit`, which is the key that already governs that field. A separate key would be granted to
+exactly the roles holding `issue:edit` and would make the board and the issue screen disagree about
+who may do the same thing. **Ordering the backlog is different** and does earn its own key:
+prioritisation is a decision about what the team does next, and story B4 asks for it as a Project
+Manager.
+
+#### ~~Releases~~
+
+| Permission | IA | CA | PM | TL | TE | AS | V |
+|---|:--:|:--:|:--:|:--:|:--:|:--:|:--:|
+| `release:read` *(and the roadmap)* | ✓ | ✓ | ✓ | ✓ | ✓ | — | ✓ |
+| `release:manage` | ✓ | ✓ | ✓ | — | — | — | — |
+| `release:publish` | ✓ | ✓ | ✓ | — | — | — | — |
+
+`release:publish` is separate from `release:manage` for the reason `doc:publish` is separate from
+`doc:edit`: publishing moves a state, and it is its own gate and its own audit row.
+
+#### ~~Time~~
+
+| Permission | IA | CA | PM | TL | TE | AS | V |
+|---|:--:|:--:|:--:|:--:|:--:|:--:|:--:|
+| `time:log` *(your own hours)* | ✓ | ✓ | ✓ | ✓ | ✓ | — | — |
+| `time:read` *(other people's)* | ✓ | ✓ | ✓ | — | — | — | — |
+| `time:edit` *(amend somebody else's entry)* | ✓ | ✓ | ✓ | — | — | — | — |
+| `time:approve` | ✓ | ✓ | ✓ | — | — | — | — |
+
+**Logging time and knowing what it costs are different questions and different keys.** A Test
+Engineer holds `time:log` and no `ratecard:read`, so they record their day and never see its price
+(story T1). That negative is asserted by a test rather than read off this table.
+
+#### ~~Staffing~~
+
+| Permission | IA | CA | PM | TL | TE | AS | V |
+|---|:--:|:--:|:--:|:--:|:--:|:--:|:--:|
+| `staffing:read` *(this project's allocations)* | ✓ | ✓ | ✓ | — | — | — | — |
+| `staffing:allocate` | ✓ | ✓ | ✓ | — | — | — | — |
+
+The company-wide half of staffing — the directory, profiles and absences — is under
+**Staffing — `COMPANY` scope** below. The split is not cosmetic: a key that is only ever *asked*
+company-wide, granted to a `PROJECT`-scope role, is an unreachable row, which is the defect §43
+repaired for `company:read`.
+
+#### ~~Reporting~~
+
+| Permission | IA | CA | PM | TL | TE | AS | V |
+|---|:--:|:--:|:--:|:--:|:--:|:--:|:--:|
+| `report:view` | ✓ | ✓ | ✓ | ✓ | ✓ | — | ✓ |
+| `report:export` | ✓ | ✓ | ✓ | ✓ | ✓ | — | ✓ |
+
+**Decided: if you can view it, you can export it.** The two permissions stay separate in the catalogue so a company can clone a role that drops export, but the built-ins grant them together. §6e's note about export leaving the access-control boundary stands as documentation, not as a default restriction.
+
+#### ~~Documentation~~
+
+| Permission | IA | CA | PM | TL | TE | AS | V |
+|---|:--:|:--:|:--:|:--:|:--:|:--:|:--:|
+| `doc:read` | ✓ | ✓ | ✓ | ✓ | ✓ | — | ✓ |
+| `doc:edit` | ✓ | ✓ | ✓ | ✓ | ✓ | — | — |
+| `doc:publish` | ✓ | ✓ | ✓ | ✓ | ✓ | — | — |
+
+**`doc:publish` moved 2026-08-15** (`V52`, §210). It was Lead-only as *the human's signal that a document is ready*; it is a contributor's now, because publishing a page is not an approval and the tier draws no other line. The key stays separate from `doc:edit` — publishing still moves a state and is still its own gate and its own audit row.
+
+**`doc:read` is checked by the project read gate, not evaluated as its own key** (annotated 2026-08-16, flow audit C8 — a decision, not a defect; a matrix sweep finding "no evaluation site" for this key is finding this paragraph). `DocPageService` gates every documentation read on `ProjectAccess.canView` — `project:read` — with the reasoning in its header: when that was decided, every role that could reach a project held `doc:read`, so a second gate would never have answered differently. Since `V16` there is one exception: **Automation Service holds `project:read` (the §A6 visibility precondition) and no `doc:read`, so its `—` in the table above is not enforced** — an AS credential that can see the project can read its pages. Accepted: the key's own evaluation site arrives when a company can define roles, and until then a permission check no reachable caller can drive is one nobody can tell is inverted.
+
+#### ~~Artifacts~~
+
+| Permission | IA | CA | PM | TL | TE | AS | V |
+|---|:--:|:--:|:--:|:--:|:--:|:--:|:--:|
+| `artifact:read` | ✓ | ✓ | ✓ | ✓ | ✓ | — | ✓ |
+| `artifact:edit` | ✓ | ✓ | — | ✓ | ✓ | — | — |
+| `artifact:delete` | ✓ | ✓ | — | ✓ | ✓ | — | — |
+
+~~Project-scope artifact edit is Lead-only; sign-off artifacts are write-once.~~
+
+**→ superseded 2026-08-15 (`V52`, §210): `artifact:edit` is unqualified for Test Engineer and `artifact:delete` is granted to it.** This is the one row of the change with a consequence beyond its own tier: `artifact:edit` was the **only key in the catalogue that ever carried `PLAN_SCOPE`**, so de-qualifying it leaves **both** restrictive qualifiers carried by zero rows — see §A5, which is where the argument for keeping the mechanism now stands on two reasons instead of three.
+
+**`artifact:read` is checked by the project read gate — the same annotation as `doc:read`** (2026-08-16, flow audit C8): `ArtifactService` gates the register's reads on project visibility, its header records why, and the Automation Service `—` above is likewise unenforced since `V16`. One decision covering two keys, recorded under each so neither sweep re-litigates it alone.
+
+**Sign-off artifacts are still write-once.** That is a property of the artifact kind enforced by `ArtifactWriteService`, not of the permission, and nothing here touches it. What a contributor gains is the *project-scope* artifact every plan inherits read-only (plan §6n) — a real widening, and the reason `SeedDataTest.artifactEditIsUnqualifiedEverywhere` was inverted rather than deleted: a gate written against the old data stops narrowing **silently**, with no 403 and no 500 anywhere.
+
+#### ~~Project~~
+
+| Permission | IA | CA | PM | TL | TE | AS | V |
+|---|:--:|:--:|:--:|:--:|:--:|:--:|:--:|
+| `project:read` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `project:audit` | ✓ | ✓ | ✓ | ✓ | — | — | — |
+| `project:settings` | ✓ | ✓ | ✓ | ✓ | — | — | — |
+| `project:members` | ✓ | ✓ | ✓ | ✓ | — | — | — |
+| `integration:manage` | ✓ | ✓ | ✓ | ✓ | — | — | — |
+
+**`project:audit` is new.** Without it a Test Lead could not read their own project's history — `audit:view` exists only at company scope, which was an oversight.
 
 ---
 
@@ -742,7 +994,7 @@ All of these are now reflected in `docs/plans/2026-07-30-tcms-high-level-plan.md
 
 ~~**Still to do:** the permission catalogue as a seed migration~~ → **done 2026-07-30** as `V3__seed_permissions_and_roles.sql` (the seed split out of `V2`, which holds triggers and the per-company seed functions — schema and data are separate migrations). Part A is its source: 55 permissions, the six roles, and the grants exactly as tabulated above.
 
-**This document is now transcribed in three places, and that is the risk to manage.** The spec (here, authoritative) → `docs/specs/openapi.yaml` `PermissionKey` (what the frontend generates types from) → `V3` (what the running system actually enforces). Prose cannot keep three copies aligned, so `SeedDataTest` compares the seed to the contract mechanically in both directions and asserts the boundary properties Part A states as sentences — the Test Engineer → Test Lead lines, Company Admin holding no SYSTEM permission, Automation Service being exactly five, Viewer holding no write. The frontend holds the third corner with `satisfies Record<PermissionKey, Area>` in `lib/permissions.ts`, which is a compile error on drift.
+**This document is now transcribed in three places, and that is the risk to manage.** The spec (here, authoritative) → `docs/specs/openapi.yaml` `PermissionKey` (what the frontend generates types from) → `V3` (what the running system actually enforces). Prose cannot keep three copies aligned, so `SeedDataTest` compares the seed to the contract mechanically in both directions and asserts the boundary properties Part A states as sentences — ~~the Test Engineer → Test Lead lines, Company Admin holding no SYSTEM permission, Automation Service being exactly five, Viewer holding no write.~~ → (2026-12-12) Member → Manager being exactly five keys, Agent equalling Member, Automation Service being exactly four, Company Admin holding no SYSTEM permission. The frontend holds the third corner with `satisfies Record<PermissionKey, Area>` in `lib/permissions.ts`, which is a compile error on drift.
 
 **Instance Admin's grant is derived** (`SELECT role_id, key FROM permission`), never enumerated and certainly never a `'*'` row — a sentinel cannot distinguish complete coverage from a value that happens to be present, so a later permission it did not hold would still have read as full coverage.
 
@@ -767,3 +1019,4 @@ All of these are now reflected in `docs/plans/2026-07-30-tcms-high-level-plan.md
 | 2026-08-15 | **Retiring an artifact is decided on its own terms (§A4 principle 2).** The follow-up §207 named and deliberately left: `LifecycleLadder.permissionFor` charged `*:approve` for the move to `DEPRECATED` from *every* state, on the argument *"retiring is the soft form of a delete, and the delete is Lead-only"* — and `V51` had just made `case:delete` a plain contributor grant, leaving the stronger act (delete a colleague's case) cheaper than the weaker one (retire it). **No permission was added, removed or moved between roles** — this is a *gate placement* change, not a catalogue change, so `V3`/`V51`, `openapi.yaml`'s `Permission` enum and `lib/permissions.ts` are all unchanged and no migration was written. The new rule: `*:approve` buys **granting a sign-off, and moving an artifact that currently has one, wherever it is going**; the edit key (`case:edit` / `suite:manage`) buys every edge of an artifact nobody signed off, **including `DEPRECATED` and including back out of it**. The suite half was re-argued rather than inherited: `suite:delete` *removes* a folder while deprecating keeps it, keeps its members and can be undone, and it is the only way out of a folder that cannot be deleted while it holds cases — so the retire routes around nothing, and `suite:manage` is already the key for creating, renaming and filing. **Reviving is symmetric by decision**, at the user's direction: the ladder sees only the pair, `DEPRECATED` already stands `OUTSIDE_REVIEW`, and gating the way back at `*:approve` would make retiring a one-way door for exactly the caller who may now walk through it. Handoff §208. |
 | 2026-08-15 | **The Test Engineer / Test Lead line is redrawn to approvals and project configuration, and `Agent` stops being a ceiling (§A2, §A3, §A4, §A5, §A6a).** Stated as a product requirement: *Viewer sees everything; Test Engineer and up adds create, edit and delete; Test Lead adds giving approvals and adding and managing permission on the project; Company Admin anything in the company; Instance Admin anything in any company; Automation Service unchanged.* `V52` grants Test Engineer **five keys** — `suite:delete`, `artifact:delete`, `run:close`, `result:amend`, `doc:publish` — and de-qualifies its `artifact:edit` from `PLAN_SCOPE` to `ALL`. **No new permission**, so the catalogue is still 55 keys and `openapi.yaml` and `lib/permissions.ts` are unchanged. Three of the five requirement rows needed **no change at all** and that is recorded rather than assumed: Instance Admin has been derived from the whole catalogue since `V3`, Company Admin enumerates every project key plus company configuration, and Viewer already read every readable surface. **§A4 principle 1 is deleted, not narrowed** — *creative vs destructive* (`V3`/`V12`), then *content vs shared structure and judgement* (`V51`, eight days earlier); a principle restated twice in six weeks because an ordinary workflow case broke it each time is not the boundary, and the tier is. The lead's exclusive set is now a **closed seven keys** asserted exactly in both directions, replacing three `contains`/`doesNotContain` lines that pinned only the keys somebody thought to name. **`PLAN_SCOPE` joins `OWN` at zero rows** — `artifact:edit` was the only key that ever carried it — which **expires reason 2 of `V51`'s three** for keeping the qualifier mechanism, the only one that claimed it was in use; the mechanism is kept on the two remaining arguments-from-future-cost and `SeedDataTest.everyQualifierIsAll` pins the column. **`Agent` becomes Test Engineer entire**, derived from it in the data so the two cannot drift, with the deletes gated by **user consent in the MCP tool definitions** instead of by the catalogue — **decided over a recorded objection**: §A6a's own argument is that the `tcms_` bearer works with `curl`, so a consent prompt in the MCP server controls what an agent reaches *for*, not what the credential can *do*. A leaked agent token can now delete everything its owner can. `Automation Service` does not follow and keeps that property alone. One key is still withheld from `Agent` and it is **not** a ceiling: `company:read`, unreachable for a credential with no membership row — caught by `SeedDataTest.companyReadIsAlwaysExplicit` reddening on the migration's first run, a §43 rule catching a §210 migration. Handoff §210. |
 | 2026-08-28 | **`doc:review` — the 56th catalogue key, and documentation pages become reviewable (§A3 Review).** Plan 005 S9b (N8): `ReviewSubjectType` gains `DOC`, `project_settings.review_enabled_doc` is the fourth §6g opt-in, and the key is seeded by `V71` to exactly the holders of `plan:review` — Company Admin, Test Lead, Test Engineer, plus Instance Admin and Agent, both of which are *derived* roles whose derivation ran at `V3` / `V52` time and so needed an explicit row. 005 said "no migration"; 006's batching corrected it — `V3` seeded the 55 by `INSERT` and nothing adds a key without one. `openapi.yaml`'s `PermissionKey`, `lib/permissions.ts`, this table and both convenience copies all move to 56 in one commit; `roleMatrix.ts`'s `CATALOGUE_SIZE` with them. Handoff: build batch B2. |
+| 2026-12-12 | **Two project roles: Manager and Member (§A1.1–§A7, plan 034).** ~~Viewer, Test Engineer, Test Lead, Project Manager~~ are retired; six roles and two credential kinds remain. The project catalogue goes from **59 keys to 11**, one per thing the remaining roles and credentials differ on; `issue:write`, `project:contribute` and `release:cut` are new, `workitem:manage` is deleted, COMPANY and SYSTEM keys are untouched (41 keys in all). Member → Manager is five keys; **approvals move to Member**, guarded by the no-self-approval setting. `Agent` equals Member, so an assistant does Member work only and gains approval. The CI credential gets **four** keys and may now create, edit and comment on issues. Manager is for a named person on one project, every project keeps at least one (except when its only Manager leaves the company), and Member is the only role inherited company-wide. **No default project role**: joining confers none, being added confers Member. No grant is carried over. **The reason:** the finer tiers told apart things nobody needed told apart; the one line a project needs is who runs it. The old matrix is §A8. Spec ahead of code: `V16` (plan 034 B1) seeds it. |

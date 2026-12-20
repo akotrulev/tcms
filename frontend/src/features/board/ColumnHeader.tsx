@@ -141,7 +141,7 @@ export function ColumnHeader({
         )}
 
         {door && (
-          <PermissionGate projectId={door.projectId} permission="issue:create">
+          <PermissionGate projectId={door.projectId} permission="issue:write">
             {({ allowed, reason }) =>
               allowed ? (
                 <Button variant="quiet" size="icon" className="size-6" asChild>

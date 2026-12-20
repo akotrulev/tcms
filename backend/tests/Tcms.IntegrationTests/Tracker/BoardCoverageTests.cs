@@ -16,7 +16,7 @@ public sealed class BoardCoverageTests : InProcessTest
     {
         var company = await Seed.TrackerCompanyAsync(Cancellation);
         var project = await Seed.TrackerProjectAsync(company, "BCOV", "Board Coverage Project", Cancellation);
-        var manager = await Seed.TrackerMemberAsync(company, "Paula Manager", RoleIds.ProjectManager, [project], Cancellation);
+        var manager = await Seed.TrackerMemberAsync(company, "Paula Manager", RoleIds.Manager, [project], Cancellation);
         boards = new BoardFlow(new TrackerServices(App, company), manager, project, Cancellation);
     }
 

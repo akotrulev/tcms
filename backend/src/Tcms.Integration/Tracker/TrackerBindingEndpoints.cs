@@ -9,7 +9,7 @@ namespace Tcms.Integration.Tracker;
 
 /// <summary>
 /// A project's tracker settings — the Java <c>TrackerBindingController</c>. The gate is the service's (<see cref="ProjectScope"/>):
-/// 404 for a project the caller cannot see, 403 naming the action and <c>integration:manage</c>.
+/// 404 for a project the caller cannot see, 403 naming the action and <c>project:settings</c>.
 /// </summary>
 public static class TrackerBindingEndpoints
 {

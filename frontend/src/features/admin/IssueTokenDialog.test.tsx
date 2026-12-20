@@ -77,7 +77,7 @@ const PROJECTS = [
     description: null,
     archived: false,
     caseCount: 0,
-    myRole: 'Test Lead',
+    myRole: 'Manager',
     color: 'project-1',
   },
 ]
@@ -282,6 +282,25 @@ describe('IssueTokenDialog', () => {
         expiresAt: null,
       }),
     )
+  })
+
+  it('refuses a half-filled expiry rather than issue a token that never expires', async () => {
+    const post = vi.spyOn(api, 'post').mockResolvedValue(ISSUED)
+    renderDialog()
+
+    await userEvent.type(screen.getByTestId('Admin.TokenIssue.Name'), 'Nightly regression')
+    await chooseFrom('Admin.TokenIssue.Role', 'Automation Service')
+    // A date with no time: the browser keeps it on screen and answers `value === ''`. jsdom has no
+    // `badInput`, so the test states it.
+    Object.defineProperty(screen.getByTestId('Admin.TokenIssue.Expires'), 'validity', {
+      value: { badInput: true },
+    })
+    await userEvent.click(screen.getByTestId('Admin.TokenIssue.Submit'))
+
+    expect(
+      await screen.findByText('Enter both a date and a time, or clear the field.'),
+    ).toBeInTheDocument()
+    expect(post).not.toHaveBeenCalled()
   })
 
   it('sends a filled expiry as an instant, not as the local wall clock', async () => {

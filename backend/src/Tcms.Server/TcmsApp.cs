@@ -117,6 +117,8 @@ public static class TcmsApp
             .MapIdentityProviderEndpoints()
             .MapInvitationEndpoints()
             .MapAdminEndpoints()
+            .MapProjectInvitationEndpoints()
+            .MapProjectCiCredentialEndpoints()
             .MapGranteeEndpoints()
             .MapProjectEndpoints()
             .MapProjectSettingsEndpoints()

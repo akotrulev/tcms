@@ -2,7 +2,7 @@ namespace Tcms.IntegrationTests.Harness;
 
 /// <summary>
 /// The library, suites and cases of Java's <c>ConditionWriteEndpointTest</c> (plan 027 Q6), in the lifecycle crew's two companies (the lead holds
-/// <c>library:manage</c> through Test Lead on Banking; the viewer is granted there too and holds none; the outsider is in Umbra; Locked is the sibling project the
+/// <c>project:contribute</c> as Manager on Banking; the reader is granted there too and holds it not; the outsider is in Umbra; Locked is the sibling project the
 /// lead holds no grant on). Banking's library: <c>Attached</c> (attached to <c>Case</c>, a stored <c>usage_count</c> of 99 against one live attachment),
 /// <c>Retired</c>, <c>Second</c>; <c>Foreign</c> is Locked's. The suites are <c>Suite</c> (Payments, holding <c>Case</c>), <c>DeclineSuite</c> (Checkout, holding
 /// <c>DeclineCase</c>, which imposes <c>SuiteAttachment</c> and the retired entry's <c>RetiredAttachment</c>) and <c>NeutralSuite</c> (Archive, holding no case, imposing

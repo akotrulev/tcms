@@ -17,8 +17,8 @@ namespace Tcms.Execution.Executions;
 
 /// <summary>
 /// Reading one execution and recording its verdict — the Java <c>ExecutionService</c>. The gates in order: reach (404),
-/// <c>result:submit</c> or <c>result:amend</c> by whether a verdict stands, then <c>run:execute</c>, the closed run and the
-/// version. The verdict, the run's start, the audit rows and the notice that results moved are one transaction.
+/// by whether a verdict stands either <c>project:contribute</c> (changing one) or <c>result:submit</c> and then <c>project:contribute</c>
+/// (recording the first), the closed run and the version. The verdict, the run's start, the audit rows and the notice that results moved are one transaction.
 /// </summary>
 internal sealed class ExecutionService(
     TcmsDbContext db,
@@ -34,8 +34,7 @@ internal sealed class ExecutionService(
     IIdGenerator ids) : IExecutionService
 {
     private const string SubmitResult = "result:submit";
-    private const string AmendResult = "result:amend";
-    private const string ExecuteRun = "run:execute";
+    private const string Contribute = "project:contribute";
 
     private Guid CompanyId => companyContext.CompanyId ?? throw new CompanyContextMissingException();
 
@@ -94,13 +93,13 @@ internal sealed class ExecutionService(
         }
 
         var amending = target.Execution.StatusId is not null;
-        var gate = await scope.WriteGateAsync(userId, projectId, amending ? AmendResult : SubmitResult, cancellationToken);
+        var gate = await scope.WriteGateAsync(userId, projectId, amending ? Contribute : SubmitResult, cancellationToken);
         if (gate != ProjectScope.Gate.Allowed)
         {
             return gate == ProjectScope.Gate.Denied ? new ExecutionWrite.Forbidden(amending) : new ExecutionWrite.NotFound();
         }
 
-        if (!await scope.HoldsAsync(userId, projectId, ExecuteRun, cancellationToken))
+        if (!amending && !await scope.HoldsAsync(userId, projectId, Contribute, cancellationToken))
         {
             return new ExecutionWrite.NotExecuting();
         }

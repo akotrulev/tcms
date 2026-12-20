@@ -21,7 +21,7 @@ public sealed class BoardMoveServiceTests : InProcessTest
     {
         company = await Seed.TrackerCompanyAsync(Cancellation);
         var project = await Seed.TrackerProjectAsync(company, "MOVE", "Board Move Project", Cancellation);
-        var manager = await Seed.TrackerMemberAsync(company, "Paula Manager", RoleIds.ProjectManager, [project], Cancellation);
+        var manager = await Seed.TrackerMemberAsync(company, "Paula Manager", RoleIds.Manager, [project], Cancellation);
         boards = new BoardFlow(new TrackerServices(App, company), manager, project, Cancellation);
         issues = new IssueRows(Seed, company, project, "MOVE", Cancellation);
         rows = new TrackerProbe(Postgres.OwnerConnectionString);

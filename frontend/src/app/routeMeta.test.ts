@@ -115,12 +115,13 @@ describe('every route has a breadcrumb trail', () => {
     expect(crumbsFor('/nothing/here/at/all', {})).toEqual([])
   })
 
-  it('files every settings section under Settings, including the three outside /settings/', () => {
-    // §5's "no route moves": `Imports`, `Access & roles` and `Project audit` predate the prefix.
+  it('files every settings section under Settings, including the two outside /settings/', () => {
+    // §5's "no route moves": `Imports` and `Project audit` predate the prefix.
     for (const [path, label] of [
       ['/projects/p1/settings/general', 'General'],
       ['/projects/p1/imports', 'Imports'],
-      ['/projects/p1/access', 'Access & roles'],
+      ['/projects/p1/settings/people', 'People'],
+      ['/projects/p1/settings/ci-credentials', 'CI credentials'],
       ['/projects/p1/audit', 'Project audit'],
     ] as const) {
       const trail = crumbsFor(path, { projectKey: 'ACME' })

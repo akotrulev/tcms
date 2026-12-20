@@ -18,7 +18,7 @@ namespace Tcms.IntegrationTests.Identity;
 /// (plan 026 D16). Everything the mock alone could show — <c>emailed: true</c>, nothing sent on a refusal or a rejected
 /// payload, and the link redeemed (Rejoining's redemption and the Accepting group) — is
 /// <see cref="UserInvitationDeliveryTests"/>, in process against a real relay.</para>
-/// <para>Each test has its own Acme (a Company Admin, a Test Lead on its project, an ordinary member, a settled member)
+/// <para>Each test has its own Acme (a Company Admin, a Manager on its project, an ordinary member, a settled member)
 /// and Umbra; every invitee is minted by the test. As in the Java fixture, nobody holds the membership baseline.</para>
 /// </remarks>
 [TestFixture]
@@ -47,7 +47,7 @@ public sealed class UserInvitationEndpointTests : ApiTest
         settledId = await Seed.AccountAsync(settledEmail, "Sam Settled", null, Cancellation);
         await Seed.MembershipAsync(acme, settledId, "S. Settled (Acme)", MembershipState.Active, Cancellation);
         await Seed.CompanyGrantAsync(acme, RoleIds.CompanyAdmin, adminId, Cancellation);
-        await Seed.ProjectGrantAsync(acme, RoleIds.TestLead, leadId, project, Cancellation);
+        await Seed.ProjectGrantAsync(acme, RoleIds.Manager, leadId, project, Cancellation);
         admin = await IssuedSessionAsync(adminId, acme);
         lead = await IssuedSessionAsync(leadId, acme);
         member = await IssuedSessionAsync(memberId, acme);
@@ -62,7 +62,7 @@ public sealed class UserInvitationEndpointTests : ApiTest
     }
 
     [Test]
-    public async Task Gate_Should_Refuse_When_ATestLeadAsks()
+    public async Task Gate_Should_Refuse_When_AManagerAsks()
     {
         var response = await Api.Users(lead).InviteRawAsync(new UserInvitationInput("Nora Newcomer", NewAddress("iv-newcomer")), Cancellation);
 

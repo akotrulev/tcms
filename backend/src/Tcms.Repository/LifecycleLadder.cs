@@ -4,18 +4,11 @@ using Tcms.Project;
 namespace Tcms.Repository;
 
 /// <summary>
-/// §6g's status ladder, shared by the suite and the case: which moves exist, and which permission a move costs. The Java
-/// <c>LifecycleLadder</c>, a pure function of two statuses.
+/// §6g's status ladder, shared by the suite and the case: which moves exist. The Java <c>LifecycleLadder</c>, a pure function
+/// of two statuses. Every move costs the one key <c>project:contribute</c>, so the ladder names none.
 /// </summary>
-/// <remarks>
-/// The permission is read from <em>both</em> ends of the move. Reading the target alone would let a contributor rescind a
-/// lead's approval by asking for <c>DRAFT</c>.
-/// </remarks>
 internal static class LifecycleLadder
 {
-    /// <summary>The two keys a ladder is gated on: the edit key, and the one that buys a sign-off or touches one.</summary>
-    public sealed record Keys(string Edit, string Approve);
-
     public abstract record Decision
     {
         private Decision()
@@ -54,16 +47,6 @@ internal static class LifecycleLadder
             },
             _ => throw new ArgumentOutOfRangeException(nameof(requested), requested, "Not a lifecycle status."),
         };
-    }
-
-    /// <summary>
-    /// The key a move asks: the approve key for a sign-off and for touching one, the edit key for everything else — retiring
-    /// an unsigned artifact and reviving a retired one included.
-    /// </summary>
-    public static string PermissionFor(LifecycleStatus current, LifecycleStatus requested, Keys keys)
-    {
-        ArgumentNullException.ThrowIfNull(keys);
-        return requested == LifecycleStatus.APPROVED || current == LifecycleStatus.APPROVED ? keys.Approve : keys.Edit;
     }
 
     /// <summary>Where the review record should see the status: only in review and approved are standings.</summary>

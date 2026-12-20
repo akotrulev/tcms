@@ -1,6 +1,12 @@
 # fe-react — orientation cache
 
-**Baseline commit:** `91ed85e1` · **Last verified:** 2026-09-07 · **Verdict this run (022 T4):** DELTA
+**Baseline commit:** `3fead278` + 034 FE2's files · **Last verified:** 2026-12-20 · **Verdict this run (034 FE2):** DELTA
+(FE1 moved the gates; FE2 added the screens below; no version-lane change.)
+
+~~**Baseline commit:** `db2f4a42` · **Verdict (034 FE1):** DELTA~~
+(034 moved `openapi.yaml`, `schema.d.ts`, the permission catalogue and every gate; no version-lane change.)
+
+~~**Baseline commit:** `91ed85e1` · **Last verified:** 2026-09-07 · **Verdict (022 T4):** DELTA~~
 (019–022 moved `openapi.yaml`, `schema.d.ts`, `api/types.ts`, the shell files, the board, the search
 and `help/sections.tsx`; `frontend/tsconfig.app.json` gained one exclusion entry and nothing else in
 the fingerprint set moved, so **the version lane held** — React 19.2, Vite 8, TS ~6.0, React Router 7,
@@ -14,6 +20,11 @@ fabricates a **population rather than a failure**, and the first to gate a Compa
 non-credential key.)
 
 **Session log**
+- 2026-12-20 — 034 G1: whole set green (frontend 3273 tests). New seam `lib/dateInput.ts` (`isHalfFilled`): a `datetime-local` or `date` input holding half a value answers `''`, and jsdom has no `validity.badInput`, so a test states it with `Object.defineProperty(input, 'validity', …)`. The `date` inputs elsewhere still do not ask.
+- 2026-12-20 — 034 FE2: `/projects/:projectId/settings/people` (`features/settings/PeopleSettingsPage`, `PeopleTable`, `AddPeopleDialog`, `InvitePersonDialog`) and `/settings/ci-credentials` (`CiCredentialsSettingsPage`, `CreateCiCredentialDialog`); `/access` redirects (`AccessRedirect`), `ProjectAccessPage` is deleted. `GrantRoleDialog` is company-wide only. New: `useProjectPeople` / `useChangeGrant` / `useInviteToProject` / `useProjectCiCredentials` / `useCreateCiCredential` / `useRevokeCiCredential` in `api/queries/admin.ts`; `keys.ciCredentials(p)`, `keys.permissionsRoot`; `ApiError.problemType`; `lib/labels.ts::roleLabels`; `roleAccess.ts::projectPeople` / `hasNoManager` / `isManagerRole`. Full suite 3270+ green.
+- **A state-driven Radix dialog (no `DialogTrigger`) drops focus to `<body>` on close** — pass `onCloseAutoFocus={useReturnFocus()}` (`features/settings/useReturnFocus.ts`). Older dialogs still do not.
+- **`api/queries/orgChartInvalidation.test.tsx` scans `admin.ts` source**: an `onSuccess` naming `keys.teams|users|roleAssignments|projects` must name `keys.orgChart` itself; a shared helper hides the write from the scan.
+- 2026-12-20 — 034 FE1: the PROJECT catalogue is 11 keys, the project roles are Manager and Member (`lib/permissions.ts`). Role key sets for tests: `MEMBER_KEYS` / `MANAGER_KEYS` / `AGENT_KEYS` / `AUTOMATION_KEYS` in `test/permissions.ts`, held to the matrix by `lib/permissions.test.ts`. `test/retiredKeys.test.ts` fails on a retired key or role name outside comments. `askableHoldersOf` never names Agent or Automation Service. A refused control and a pending one are both disabled (pending has its own reason), so a refusal test needs a barrier or a caller who is shown to lack the key. Gates are local: full suite 3188 tests.
 - 2026-12-19 — 033 S2: comments only; baseline not re-stamped. The backend is .NET at `backend/` (the Java is gone): upload limits are `backend/src/Tcms.Storage/StorageOptions.cs`, the report model `backend/src/Tcms.Reporting/`, the backend half of the no-velocity rule `backend/tests/Tcms.ArchitectureTests/NoVelocityAnywhereTests.cs`. Older rows naming Java classes are history. Build, lint and the S2 test files green locally.
 - 2026-10-04 — 023 C1: gate green on shanks. New seams `components/kit/segmentClasses.ts` (segment class helpers, out of `Segmented.tsx`), `app/shellFrameContext.ts` (context + `useShellFrame`, out of `shellFrame.tsx`), `app/projectPaletteMap.test.ts` split from the node-lane `projectPalette.test.ts` (node lane may import nothing from the app). `ProjectTabs` labels More with a folded tab only below `lg`. `FilterStrip` with pickers shows `summary` only in the popover. `CaseGrid.test.tsx` selection tests use `fireEvent` (red before 023; `userEvent` dispatches nothing on the grid checkboxes). The walk was not done (no stack up).
 - 2026-10-04 — 023 P2: every `TabStrip` is a `PageHeader views` prop; `Segmented` now carries FeatureImport, SuiteHistory (denominator state lives in the page), RunDetail, Analytics windows and Proposals status; Plan statistics is a Radix `Tabs` root with the list in `views`; case search is a `FilterStrip` (`CaseSearch.Filters`). Nothing run (plan gates in C1).
@@ -94,8 +105,8 @@ npm run test:run   # Vitest + RTL, full suite; test:smoke is what CI runs per pu
 npm run gen:api    # regenerate src/api/schema.d.ts after ANY openapi.yaml change
 ```
 
-**Gates run on `shanks` via `~/bin/tcms-remote`, not locally** — standing user directive in
-CLAUDE.md. Targeted tests may run locally for debugging.
+~~**Gates run on `shanks` via `~/bin/tcms-remote`, not locally**~~ → **gates run locally** (CLAUDE.md,
+2026-12-16).
 
 ## Layout
 
@@ -122,7 +133,7 @@ CLAUDE.md. Targeted tests may run locally for debugging.
 | Component library | **shadcn/ui over Radix** in `components/ui/` (18 files) + the house kit in `components/kit/` (16). ~~MUI v9~~ → gone in T16; `@mui/*`, `@emotion/*`, `notistack` are in no import and no `package.json` |
 | Styling authority | **Tailwind v4, single authority.** Preflight on, one stylesheet (`src/index.css`), no `sx`, no CSS-in-JS, no CSS Modules. Tokens are custom properties bridged into utility names by `@theme inline` (*inline* is load-bearing — it emits `var(…)` so the `[data-color-scheme]` swap moves every utility). `app/tokenSystem.test.ts` checks the system against itself |
 | Lines & washes | `border-line` / `border-line-strong` / `bg-line` / `bg-wash-1..3` / `bg-rail` — added in the audit-fix pass to replace 277 `white/N` alpha literals the T16 port left. **A raw `-white/` alpha in `src/` now fails `tokenSystem.test.ts`**; use these |
-| Session token | **In memory only** — `auth/accessToken.ts`, never `localStorage`. A reload signs the user out (no refresh endpoint until backend M4). Cross-tab sign-in carries the token on `sessionChannel`'s `signed-in` message |
+| Session token | ~~**In memory only**, never `localStorage`~~ → disproved 2026-12-20: `auth/accessToken.ts` holds it in memory **and mirrors it into `localStorage`** (`tcms-access-token`, through `safeStorage`), so it survives a reload |
 | Provider order | `app/Providers.tsx` — **nesting order is load-bearing and documented in the file**: the query client is constructed *innermost* because its global error handlers consume the notification and session-recovery providers |
 | Errors | `lib/describeError.ts` is the one place an error becomes user-facing copy (owns `isTransient()`); `app/queryClient.ts` is the one place a failure raises a notification; `components/ErrorBoundaries.tsx` has the root/route/region tiers |
 | Data states | `components/DataRegion.tsx` — loading/loaded/failed/empty/stale |
@@ -154,7 +165,7 @@ CLAUDE.md. Targeted tests may run locally for debugging.
 | `Set epic` is refused over a TASK before the request | The contract's depth rule is 400 for *"a parent more than one level above the child"*, so a Task's parent is a Story. `typeLevel` is on every backlog row, so the picker is disabled with that sentence rather than rendered and rejected |
 | A `PermissionGate` cannot wrap a list | Its denied branch renders the child inside a tooltip-triggering `<span role="none">` — right around one control, and around an `<ol>` both invalid HTML and a tooltip over every row. `BacklogView` reads `useCan(projectId).can('board:rank')` directly and passes the verdict down as two props. **`ProjectBoardView` has the same shape** around `lanes.map(...)` and was deliberately left alone |
 | The three boards | `BoardPage` and `TeamBoardPage` mount `Board` (kanban). **`MyWorkPage` does not** — `my-work.html` is two tables over ONE `GET /board?mine=true`, split on `kind === 'ISSUE'`, plus a private notes panel (011 T7). `linkFor` lives in `features/board/cardLink.ts`, not in `BoardPage.tsx`: a file exporting a component and a function is oxlint's `react(only-export-components)`, and the gate is zero warnings |
-| Project settings | `/projects/:projectId/settings/{general,workflow,classification,review,notifications,trackers}` — six screens, all **routed for everybody** and read-only for a caller without the write key (§31). `general` holds the archive button (011 T7 moved it off the overview's header, with `ArchiveProject.test.tsx`) |
+| Project settings | `/projects/:projectId/settings/{general,workflow,boards,repositories,classification,review,notifications,trackers,people,ci-credentials}` (the rail is `SETTINGS_SECTIONS` in `app/nav.ts`; the landing's hidden count reads its length) — ~~six screens~~, all **routed for everybody** and read-only for a caller without the write key (§31). `general` holds the archive button (011 T7 moved it off the overview's header, with `ArchiveProject.test.tsx`) |
 | A DELETE with a body | **`api.delWithBody(path, body, options)`** — the one in the product, for the workflow status removal. Registered in `test/contractDoubles.ts`'s `METHODS` **and** `SENDS_A_BODY`; a body smuggled into `api.del`'s options is invisible to that seam, which reads the second argument positionally |
 | Empty states | `DataRegion`'s `EmptyState` takes `kind` / `title` / `body` / `action` and, since 011 T7, an optional lucide **`icon`**. `kit/StateBlock`'s `empty` is the other one and has a fixed description — it is not the one to reach for when the panel has to say what the missing thing IS |
 

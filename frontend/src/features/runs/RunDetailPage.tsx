@@ -198,13 +198,13 @@ function RunActions({ projectId, run }: { projectId: string; run: TestRunDetail 
     <div className="flex flex-col items-end gap-1">
       <div className="flex flex-wrap items-center gap-2">
         {/*
-          §129 — `run:create`, the key the endpoint charges, which Automation Service holds: a CI
+          §129 — `result:submit`, the key the endpoint charges, which Automation Service holds: a CI
           credential may already open a run and a clone of a run is a run. Offered on a CLOSED run
           too, and deliberately: re-running last cycle against the new build is the commonest reason
           anybody opens a completed run at all, and the lifecycle controls beside it swap while this
           one does not because the source's state says nothing about whether a copy is legal.
         */}
-        <PermissionGate projectId={projectId} permission="run:create">
+        <PermissionGate projectId={projectId} permission="result:submit">
           {({ allowed }) => (
             <Button
               size="sm"
@@ -216,7 +216,7 @@ function RunActions({ projectId, run }: { projectId: string; run: TestRunDetail 
             </Button>
           )}
         </PermissionGate>
-        <PermissionGate projectId={projectId} permission="run:close">
+        <PermissionGate projectId={projectId} permission="project:contribute">
           {({ allowed }) =>
             closed ? (
               <Button
@@ -486,7 +486,7 @@ function RunBody({ data, projectId, runId }: { data: TestRunDetail; projectId: s
             <span className="text-[13px] font-medium text-ink" data-testid="RunDetail.SelectionCount">
               {formatCount(selection.length)} selected
             </span>
-            <PermissionGate projectId={projectId} permission="run:execute">
+            <PermissionGate projectId={projectId} permission="project:contribute">
               {({ allowed, reason }) => (
                 <Button
                   size="sm"

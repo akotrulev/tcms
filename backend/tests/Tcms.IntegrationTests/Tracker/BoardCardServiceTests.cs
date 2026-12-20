@@ -22,8 +22,8 @@ public sealed class BoardCardServiceTests : InProcessTest
     {
         company = await Seed.TrackerCompanyAsync(Cancellation);
         var project = await Seed.TrackerProjectAsync(company, "CARD", "Board Card Project", Cancellation);
-        manager = await Seed.TrackerMemberAsync(company, "Paula Manager", RoleIds.ProjectManager, [project], Cancellation);
-        developer = await Seed.TrackerMemberAsync(company, "Dana Dev", RoleIds.ProjectManager, [project], Cancellation);
+        manager = await Seed.TrackerMemberAsync(company, "Paula Manager", RoleIds.Manager, [project], Cancellation);
+        developer = await Seed.TrackerMemberAsync(company, "Dana Dev", RoleIds.Manager, [project], Cancellation);
         boards = new BoardFlow(new TrackerServices(App, company), manager, project, Cancellation);
         issues = new IssueRows(Seed, company, project, "CARD", Cancellation);
     }

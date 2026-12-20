@@ -62,6 +62,7 @@ function mockReads({
 }) {
   vi.spyOn(api, 'get').mockImplementation((async (path: string) => {
     if (path.includes('/permissions')) return heldPermissions(permissions, {}, null)
+    if (path === '/users') return []
     if (/^\/clients(\?|$)/.test(path)) return clients
     if (/\/settings\/client-options$/.test(path)) return options ?? clients.map((c) => ({ id: c.id, name: c.name }))
     if (/\/projects\/[^/]+\/settings$/.test(path)) return projectSettings({ projectId: PROJECT_ID })

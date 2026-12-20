@@ -11,8 +11,8 @@ namespace Tcms.IntegrationTests.Repository;
 /// <c>Argument_</c>, <c>Request_</c>), plus the <c>Gate_</c> test each endpoint owes without a token.
 /// </summary>
 /// <remarks>
-/// What the Java class caught: a Test Engineer approving two hundred cases (gating on <c>case:edit</c> passes every other test in the file);
-/// approval reachable without review; a preview that writes; an id that vanishes from the accounting (<c>changed + unchanged + skipped</c> must
+/// ~~What the Java class caught: a Test Engineer approving two hundred cases (a gate on <c>case:edit</c>)~~ → since 034 one key
+/// covers editing and approving, so a Member approves. Still caught: approval reachable without review; a preview that writes; an id that vanishes from the accounting (<c>changed + unchanged + skipped</c> must
 /// equal <c>total</c>); a bulk change to authored content with no version row; and an argument from another project. A refused row comes back
 /// as one verdict among the selection's, so every test that selects a case it expects skipped asserts the verdict lists as the Java answered
 /// them. Each test seeds two fresh companies, so a status one test moves is the test's own.
@@ -20,12 +20,11 @@ namespace Tcms.IntegrationTests.Repository;
 [TestFixture]
 public sealed class CaseBulkEndpointTests : ApiTest
 {
-    private const string ApprovedOnlyByALead = "Only a test lead can change a case that is already approved.";
 
     private CaseBulkWorld world = null!;
     private string lead = string.Empty;
     private string engineer = string.Empty;
-    private string viewer = string.Empty;
+    private string reader = string.Empty;
     private string noGrant = string.Empty;
     private string outsider = string.Empty;
 
@@ -37,7 +36,7 @@ public sealed class CaseBulkEndpointTests : ApiTest
         world = await new CaseBulkSeeder(Seed).SeedAsync(Cancellation);
         lead = await IssuedSessionAsync(Crew.Lead, Crew.Acme);
         engineer = await IssuedSessionAsync(Crew.Engineer, Crew.Acme);
-        viewer = await IssuedSessionAsync(Crew.Viewer, Crew.Acme);
+        reader = await IssuedSessionAsync(Crew.Reader, Crew.Acme);
         noGrant = await IssuedSessionAsync(Crew.NoGrant, Crew.Acme);
         outsider = await IssuedSessionAsync(Crew.Outsider, Crew.Umbra);
     }
@@ -68,26 +67,21 @@ public sealed class CaseBulkEndpointTests : ApiTest
     }
 
     [Test]
-    public async Task Single_Should_Answer403AndWriteNothing_When_AnEngineerAsksToApprove()
+    public async Task Single_Should_Answer200_When_AMemberApprovesACaseInReview()
     {
         var response = await Api.Cases(engineer).SetStatusRawAsync(Crew.Banking, world.InReview, BulkBodies.Status("APPROVED"), Cancellation);
 
-        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), response.Content);
-        Assert.That(await CaseWrites.ColumnOfAsync(Crew.Acme, world.InReview, "lifecycle_status", Cancellation), Is.EqualTo("IN_REVIEW"));
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK), response.Content);
+        Assert.That(await CaseWrites.ColumnOfAsync(Crew.Acme, world.InReview, "lifecycle_status", Cancellation), Is.EqualTo("APPROVED"));
     }
 
     [Test]
-    public async Task Single_Should_Answer403WhereTheBulkPathSkips_When_AnEngineerPullsAnApprovedCaseBack()
+    public async Task Single_Should_ReturnItToDraft_When_AMemberPullsAnApprovedCaseBack()
     {
-        var single = await Api.Cases(engineer).SetStatusRawAsync(Crew.Banking, world.Approved, BulkBodies.Status("DRAFT"), Cancellation);
-        var batch = await Api.Cases(engineer).BulkJsonAsync(Crew.Banking, BulkBodies.SetStatus("DRAFT", world.Approved), HttpStatusCode.OK, Cancellation);
+        var response = await Api.Cases(engineer).SetStatusRawAsync(Crew.Banking, world.Approved, BulkBodies.Status("DRAFT"), Cancellation);
 
-        Assert.Multiple(() =>
-        {
-            Assert.That(single.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), "APPROVED → DRAFT is priced at case:approve because leaving an approval is an approval act: " + single.Content);
-            Assert.That(batch.Skipped, Has.Count.EqualTo(1), "the same edge, the same caller, two endpoints: a refusal a person looking at one case can act on, and a verdict in a batch");
-        });
-        Assert.That(await CaseWrites.ColumnOfAsync(Crew.Acme, world.Approved, "lifecycle_status", Cancellation), Is.EqualTo("APPROVED"));
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK), response.Content);
+        Assert.That(await CaseWrites.ColumnOfAsync(Crew.Acme, world.Approved, "lifecycle_status", Cancellation), Is.EqualTo("DRAFT"));
     }
 
     [Test]
@@ -157,9 +151,9 @@ public sealed class CaseBulkEndpointTests : ApiTest
     }
 
     [Test]
-    public async Task Single_Should_Answer403_When_AViewerSetsAStatus()
+    public async Task Single_Should_Answer403_When_AReaderSetsAStatus()
     {
-        var response = await Api.Cases(viewer).SetStatusRawAsync(Crew.Banking, world.Draft, BulkBodies.Status("IN_REVIEW"), Cancellation);
+        var response = await Api.Cases(reader).SetStatusRawAsync(Crew.Banking, world.Draft, BulkBodies.Status("IN_REVIEW"), Cancellation);
 
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), "it can read the project, so it is not 404: " + response.Content);
     }
@@ -219,15 +213,15 @@ public sealed class CaseBulkEndpointTests : ApiTest
     }
 
     [Test]
-    public async Task ApproveGate_Should_SkipTheApprovedRowNotMoveIt_When_AnEngineerPullsAnApprovedCaseBackToReview()
+    public async Task ApproveGate_Should_SkipTheApprovedRowWithTheLaddersSentence_When_AMemberSubmitsIt()
     {
         var result = await Api.Cases(engineer).BulkJsonAsync(Crew.Banking, BulkBodies.SetStatus("IN_REVIEW", world.Draft, world.Approved), HttpStatusCode.OK, Cancellation);
 
         Assert.Multiple(() =>
         {
-            Assert.That(result.Changed, Is.EqualTo(new[] { "TC-1" }), "200, not 403: the selection is a filter's output and mixes statuses, so the rows the caller MAY move still move");
+            Assert.That(result.Changed, Is.EqualTo(new[] { "TC-1" }), "200: the selection is a filter's output and mixes statuses, so the rows that may move still move");
             Assert.That(result.Skipped.Select(skipped => skipped.Key), Is.EqualTo(new[] { "TC-3" }));
-            Assert.That(result.Skipped[0].Reason, Is.EqualTo(ApprovedOnlyByALead));
+            Assert.That(result.Skipped[0].Reason, Is.EqualTo("Only a draft case can be submitted for review. Return this case to draft first."));
         });
         Assert.That(await CaseWrites.ColumnOfAsync(Crew.Acme, world.Approved, "lifecycle_status", Cancellation), Is.EqualTo("APPROVED"));
     }
@@ -246,43 +240,21 @@ public sealed class CaseBulkEndpointTests : ApiTest
     }
 
     [Test]
-    public async Task ApproveGate_Should_SkipTheApprovedRowNamingItsState_When_AnEngineerDeprecatesIt()
+    public async Task ApproveGate_Should_DeprecateTheApprovedRow_When_AMemberRetiresIt()
     {
         var result = await Api.Cases(engineer).BulkJsonAsync(Crew.Banking, BulkBodies.SetStatus("DEPRECATED", world.Approved), HttpStatusCode.OK, Cancellation);
 
-        Assert.Multiple(() =>
-        {
-            Assert.That(result.Skipped.Select(skipped => skipped.Key), Is.EqualTo(new[] { "TC-3" }));
-            Assert.That(result.Skipped[0].Reason, Is.EqualTo(ApprovedOnlyByALead), "the sentence names the state the row is IN, not the one it was asked to reach: the fact the caller cannot see from a selection of four hundred");
-        });
-        Assert.That(await CaseWrites.ColumnOfAsync(Crew.Acme, world.Approved, "lifecycle_status", Cancellation), Is.EqualTo("APPROVED"));
+        Assert.That(result.Changed, Is.EqualTo(new[] { "TC-3" }));
+        Assert.That(await CaseWrites.ColumnOfAsync(Crew.Acme, world.Approved, "lifecycle_status", Cancellation), Is.EqualTo("DEPRECATED"));
     }
 
     [Test]
-    public async Task ApproveGate_Should_Answer403AndWriteNothing_When_AnEngineerApproves()
+    public async Task ApproveGate_Should_Approve_When_AMemberApprovesACaseInReview()
     {
-        var response = await Api.Cases(engineer).BulkJsonRawAsync(Crew.Banking, BulkBodies.SetStatus("APPROVED", world.InReview), Cancellation);
+        var result = await Api.Cases(engineer).BulkJsonAsync(Crew.Banking, BulkBodies.SetStatus("APPROVED", world.InReview), HttpStatusCode.OK, Cancellation);
 
-        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), "a Test Engineer holds case:edit, so a gate naming that permission lets this through: " + response.Content);
-        Assert.That(await CaseWrites.ColumnOfAsync(Crew.Acme, world.InReview, "lifecycle_status", Cancellation), Is.EqualTo("IN_REVIEW"), "a refused approval must not have written anything");
-        Assert.That(await CaseWrites.AuditRowsAsync(Crew.Acme, Cancellation), Is.Empty);
-    }
-
-    [Test]
-    public async Task ApproveGate_Should_GiveOppositeAdvice_When_AnEngineerAndAViewerAreRefusedAnApproval()
-    {
-        var engineers = await Api.Cases(engineer).BulkJsonRawAsync(Crew.Banking, BulkBodies.SetStatus("APPROVED", world.InReview), Cancellation);
-        var viewers = await Api.Cases(viewer).BulkJsonRawAsync(Crew.Banking, BulkBodies.SetStatus("APPROVED", world.InReview), Cancellation);
-
-        Assert.That(engineers.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), engineers.Content);
-        Assert.That(viewers.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), viewers.Content);
-        Assert.Multiple(() =>
-        {
-            Assert.That(ApiClient.Deserialize<Problem>(engineers).Detail, Does.Contain("test lead").And.Contain("review"), "\"you cannot change cases here\" is false for an engineer who edits cases every day");
-            Assert.That(ApiClient.Deserialize<Problem>(viewers).Detail, Does.Not.Contain("review"), "a Viewer holds neither permission, so advice about submitting for review would send them to the wrong place");
-            Assert.That(ApiClient.Body(engineers), Does.Not.Contain("case:approve"), "a key is not actionable by someone who cannot grant it");
-            Assert.That(ApiClient.Body(viewers), Does.Not.Contain("case:edit").And.Not.Contain("case:approve"));
-        });
+        Assert.That(result.Changed, Is.EqualTo(new[] { "TC-2" }));
+        Assert.That(await CaseWrites.ColumnOfAsync(Crew.Acme, world.InReview, "lifecycle_status", Cancellation), Is.EqualTo("APPROVED"));
     }
 
     [Test]
@@ -295,9 +267,9 @@ public sealed class CaseBulkEndpointTests : ApiTest
     }
 
     [Test]
-    public async Task Gate_Should_Answer403AndWriteNothing_When_AViewerSendsAnyAction()
+    public async Task Gate_Should_Answer403AndWriteNothing_When_AReaderSendsAnyAction()
     {
-        var response = await Api.Cases(viewer).BulkJsonRawAsync(Crew.Banking, BulkBodies.SetStatus("IN_REVIEW", world.Draft), Cancellation);
+        var response = await Api.Cases(reader).BulkJsonRawAsync(Crew.Banking, BulkBodies.SetStatus("IN_REVIEW", world.Draft), Cancellation);
 
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), "it can read, so 403 rather than 404: " + response.Content);
         Assert.That(await CaseWrites.ColumnOfAsync(Crew.Acme, world.Draft, "lifecycle_status", Cancellation), Is.EqualTo("DRAFT"));

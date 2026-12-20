@@ -54,8 +54,7 @@ internal sealed class CaseBulkService(
     private Guid CompanyId => companyContext.CompanyId ?? throw new CompanyContextMissingException();
 
     /// <summary>
-    /// Parses first, so a 400 is raised before any row is read and before the gate; then gates on the command's floor; then applies. The wording of
-    /// the refusal depends on whether the caller can edit cases at all.
+    /// Parses first, so a 400 is raised before any row is read and before the gate; then gates; then applies.
     /// </summary>
     public async Task<BulkOutcome> RunAsync(Guid userId, Guid projectId, BulkOperationBody? request, CancellationToken cancellationToken)
     {
@@ -95,19 +94,14 @@ internal sealed class CaseBulkService(
 
         var valid = (BulkOperations.Outcome.Valid)parsed;
 
-        // Whether this caller may take a row ACROSS the approval edge: asked once, applied to every row by BulkVerdicts.EvaluateStatus.
-        var approver = valid.Command is BulkCommand.SetStatus
-            && await scope.HoldsAsync(userId, projectId, BulkOperations.ApproveCase, cancellationToken);
-
-        switch (await scope.WriteGateAsync(userId, projectId, valid.Command.Permission, cancellationToken))
+        switch (await scope.WriteGateAsync(userId, projectId, BulkOperations.Contribute, cancellationToken))
         {
             case ProjectScope.Gate.Unreachable:
                 return new BulkOutcome.NotFound();
             case ProjectScope.Gate.Denied:
-                return new BulkOutcome.Forbidden(BulkOperations.Refusal(
-                    valid.Command, await scope.HoldsAsync(userId, projectId, BulkOperations.EditCase, cancellationToken)));
+                return new BulkOutcome.Forbidden(BulkOperations.Refusal);
             default:
-                return await ApplyAsync(userId, projectId, valid.Command, valid.CaseIds, request!.IsPreview, approver, cancellationToken);
+                return await ApplyAsync(userId, projectId, valid.Command, valid.CaseIds, request!.IsPreview, cancellationToken);
         }
     }
 
@@ -117,7 +111,6 @@ internal sealed class CaseBulkService(
         BulkCommand command,
         IReadOnlyList<Guid> caseIds,
         bool dryRun,
-        bool approver,
         CancellationToken cancellationToken)
     {
         if (await CheckArgumentAsync(projectId, command, cancellationToken) is { } argumentErrors)
@@ -154,7 +147,7 @@ internal sealed class CaseBulkService(
                 continue;
             }
 
-            var verdict = BulkVerdicts.Evaluate(row, command, context, approver);
+            var verdict = BulkVerdicts.Evaluate(row, command, context);
             Count(tally, verdict);
             switch (verdict)
             {

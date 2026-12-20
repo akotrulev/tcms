@@ -18,7 +18,7 @@ namespace Tcms.Repository.Attachments;
 /// </summary>
 /// <remarks>
 /// <para>
-/// The gate is <c>case:edit</c> on both writes, with no authorship arm: a file is part of the case definition, which <c>case:edit</c> already owns
+/// The gate is <c>project:contribute</c> on both writes, with no authorship arm: a file is part of the case definition, which <c>project:contribute</c> already owns
 /// wholesale, so removing a screenshot must not be stricter than removing the step that references it. The download costs nothing beyond reading
 /// the case — there is no <c>attachment:read</c> and must not be.
 /// </para>
@@ -38,7 +38,7 @@ internal sealed class CaseAttachmentService(
     TimeProvider time,
     IIdGenerator ids)
 {
-    private const string EditCase = "case:edit";
+    private const string Contribute = "project:contribute";
     private const string AuditTarget = "test_case";
 
     private Guid CompanyId => companyContext.CompanyId ?? throw new CompanyContextMissingException();
@@ -53,7 +53,7 @@ internal sealed class CaseAttachmentService(
         activity?.SetTag(TelemetryAttributes.UserId, userId);
         try
         {
-            var outcome = await scope.WriteGateAsync(userId, projectId, EditCase, cancellationToken) switch
+            var outcome = await scope.WriteGateAsync(userId, projectId, Contribute, cancellationToken) switch
             {
                 ProjectScope.Gate.Allowed => await WriteAsync(userId, projectId, caseId, upload, cancellationToken),
                 ProjectScope.Gate.Denied => new AttachmentWrite.Forbidden(),
@@ -76,7 +76,7 @@ internal sealed class CaseAttachmentService(
 
     public async Task<AttachmentWrite> DeleteAsync(
         Guid userId, Guid projectId, Guid caseId, Guid attachmentId, CancellationToken cancellationToken) =>
-        await scope.WriteGateAsync(userId, projectId, EditCase, cancellationToken) switch
+        await scope.WriteGateAsync(userId, projectId, Contribute, cancellationToken) switch
         {
             ProjectScope.Gate.Allowed => await RemoveAsync(userId, projectId, caseId, attachmentId, cancellationToken),
             ProjectScope.Gate.Denied => new AttachmentWrite.Forbidden(),

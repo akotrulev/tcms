@@ -602,7 +602,7 @@ export interface paths {
          *     Three different questions, and the answers are deliberately not the same set
          *     (see MeController): with a projectId, the SYSTEM + COMPANY + PROJECT terms; with
          *     a company open but no project, SYSTEM + COMPANY only — NOT "whatever this caller
-         *     holds on some project", because a Test Lead on one project must not read as
+         *     holds on some project", because a Manager of one project must not read as
          *     holding project:settings company-wide; with no company at all, SYSTEM only.
          *
          *     An unreachable project and a non-existent one both answer with the empty set,
@@ -766,7 +766,7 @@ export interface paths {
          * The tracker accounts the caller has connected
          * @description **The caller, for the caller** (004 D2): a tracker credential is a personal thing a person
          *     gave TCMS for their own use, so no permission key reads or writes here, and no
-         *     administrator — not a Company Admin, not `integration:manage` — can list, read or test
+         *     administrator — not a Company Admin, not `project:settings` — can list, read or test
          *     somebody else's. RLS gives company isolation; the service layer adds `user_id = caller`.
          *
          *     One row per tracker **host** rather than per binding, so one connection serves every
@@ -890,7 +890,7 @@ export interface paths {
          * Create a project
          * @description Requires `project:create`, which is a **COMPANY-scope** permission — the only write in
          *     this contract whose gate is not a grant on the target, because the target does not exist
-         *     yet. Held by Company Admin and Instance Admin only (roles spec §A3); a Test Lead running
+         *     yet. Held by Company Admin and Instance Admin only (roles spec §A3); a Manager running
          *     a project is not entitled to start another one.
          *
          *     `key` is **supplied by the client**, not allocated. Display keys (`TC-n`, `TS-n`) are
@@ -911,11 +911,14 @@ export interface paths {
          *     Feature dimension, the six execution statuses and the Default configuration — so a
          *     project created here and one created by the operator CLI are the same thing.
          *
-         *     **No project grant is created for the caller.** Every route to `project:create` already
-         *     carries `project:read` over every project in the company (a Company Admin's COMPANY-scope
-         *     grant, an Instance Admin's SYSTEM one), so the new project is immediately in the caller's
-         *     `GET /projects`. Minting a PROJECT-scope grant for them would instead make `myRole` claim
-         *     a per-project role they do not hold.
+         *     **The create grants the project's first Manager** (plan 034), in the same transaction:
+         *     `firstManagerId`, or the caller when it is absent. It must be an `ACTIVE` or `INVITED`
+         *     member of this company, otherwise `400` keyed on `firstManagerId` and nothing is
+         *     created.
+         *
+         *     ~~**No project grant is created for the caller.** Every route to `project:create`
+         *     already carries `project:read` over every project in the company.~~ → superseded
+         *     2026-12-12 (plan 034): a project always starts with a Manager.
          */
         post: {
             parameters: {
@@ -942,10 +945,217 @@ export interface paths {
                     };
                 };
                 400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
                 403: components["responses"]["Forbidden"];
             };
         };
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/projects/{projectId}/invitations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Invite a person onto this project
+         * @description Requires `project:members` on this project.
+         *
+         *     Finds or creates the account and this company's `INVITED` membership, exactly as
+         *     `POST /users` does, and grants the person **Member** on this project in the same
+         *     transaction. **The response cannot be used to discover whether an address already has
+         *     an account on this instance**: a new and an existing address get the same status and
+         *     the same body shape, with the name the inviter typed.
+         *
+         *     **Idempotent on the email address**, and carries no `Idempotency-Key`. A person who
+         *     already holds a direct grant on this project is answered with that grant unchanged —
+         *     a Manager is never demoted by an invitation.
+         *
+         *     - a new activation link was minted → `201`;
+         *     - nothing to mint (already an active member, or an unexpired invitation outstanding) →
+         *       `200`, and the outstanding link is left alone.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    projectId: components["parameters"]["ProjectId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ProjectInvitationInput"];
+                };
+            };
+            responses: {
+                /** @description Already pending or already a member. No new link. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProjectInvitation"];
+                    };
+                };
+                /** @description Invited with a new link */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProjectInvitation"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/projects/{projectId}/ci-credentials": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * This project's CI credentials
+         * @description Requires `project:members` on this project. Lists the `Automation Service` tokens bound
+         *     to this project, newest first, revoked ones included. The secret is not here and cannot
+         *     be recovered.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    projectId: components["parameters"]["ProjectId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The project's CI credentials, by `createdAt` descending */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CiCredential"][];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        /**
+         * Create a CI credential for this project
+         * @description Requires `project:members` on this project. Issues an `Automation Service` token bound
+         *     to this project and owned by the caller, so it stops working when the caller loses
+         *     access to the project. **The secret is in this response and nowhere else.**
+         *     `POST /api-tokens` (company `token:issue`) is unchanged.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    projectId: components["parameters"]["ProjectId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CiCredentialInput"];
+                };
+            };
+            responses: {
+                /** @description Created, with the secret */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["IssuedCiCredential"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/projects/{projectId}/ci-credentials/{tokenId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+                tokenId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Revoke a CI credential
+         * @description Requires `project:members` on this project. A token bound to another project, or one
+         *     that is not `Automation Service`, is a `404`. Revoking an already-revoked credential is
+         *     a `204` and does not move `revokedAt`.
+         */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    projectId: components["parameters"]["ProjectId"];
+                    tokenId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Revoked */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
         options?: never;
         head?: never;
         patch?: never;
@@ -1005,13 +1215,13 @@ export interface paths {
         get?: never;
         /**
          * Retire a project, or bring it back
-         * @description Requires `project:settings` — a **PROJECT-scope** permission, held by Test Lead and up on
-         *     the project itself (roles spec §A3). It is deliberately not the COMPANY-scope
-         *     `project:create` that the create beside it needs: archiving is reversible, destroys
-         *     nothing, and is the lead of a finished engagement tidying up their own project. Company
-         *     Admin and Instance Admin hold `project:settings` on every project anyway, so nothing they
-         *     could do before is withheld. It also matters that both token-only roles are denied it
-         *     (roles spec §A6a): **no CI credential and no agent can retire a project.**
+         * @description Requires `project:settings` — a **PROJECT-scope** permission, held by the project's Manager
+         *     (roles spec §A3). It is deliberately not the COMPANY-scope `project:create` that the create
+         *     beside it needs: archiving is reversible, destroys nothing, and is the Manager of a finished
+         *     engagement tidying up their own project. Company Admin and Instance Admin hold
+         *     `project:settings` on every project anyway, so nothing they could do before is withheld. It
+         *     also matters that both token-only roles are denied it (roles spec §A6a): **no CI credential
+         *     and no agent can retire a project.**
          *
          *     **Archiving marks a project; it does not lock it.** An archived project is still listed by
          *     `GET /projects`, still readable, and every write in this contract still succeeds against
@@ -1103,7 +1313,7 @@ export interface paths {
          *     project-level dimension (`locked: false` — Feature) needs `project:settings` on this
          *     project; a company-level one (`locked: true` — Test Type, Test Level, Execution Phase)
          *     needs `company:vocabulary`, which is a COMPANY-scope permission held by Company Admin and
-         *     above. A Test Lead may therefore extend their own project's Feature tree and not the
+         *     above. A Manager may therefore extend their own project's Feature tree and not the
          *     company's shared axes, which is exactly what the two permissions were separated for.
          *
          *     A `dimensionId` this project does not have — including another project's Feature
@@ -1282,8 +1492,8 @@ export interface paths {
          * @description **Readable by anyone who can see the project**, deliberately, and not gated on
          *     `project:settings` like the `PUT` beside it. §6g's first requirement is that "a project
          *     that never turns review on should see no extra UI at all", which is a decision every
-         *     client has to make on every artifact screen for every reader — a Test Engineer, a
-         *     Viewer — and none of them is an admin. Gating the read on the write key would leave the
+         *     client has to make on every artifact screen for every reader — a Member, a
+         *     CI credential — and none of them is an admin. Gating the read on the write key would leave the
          *     SPA unable to find out whether to render the review panel at all.
          *
          *     Nothing here is sensitive in the way the key suggests: these are facts about how the
@@ -1430,7 +1640,7 @@ export interface paths {
          *     project is not a secret from the company — `GET /org-chart` already serves every
          *     person's effective role on every project the caller can open — so a read gated on
          *     `project:members` would refuse a fact a shipped endpoint discloses. `project:members`
-         *     stays the gate on every *write* to project access (`POST` / `DELETE /role-assignments`).
+         *     stays the gate on every *write* to project access (`POST` / `PATCH` / `DELETE /role-assignments`).
          *     The Project access screen therefore renders read-only for a caller without it: the
          *     entry is listed *because* the page is readable.
          */
@@ -1477,7 +1687,7 @@ export interface paths {
         };
         /**
          * This project's audit trail, newest first
-         * @description **Costs `project:audit`** — Lead-only, per roles spec §A3, where the trail sits beside
+         * @description **Costs `project:audit`** — the Manager's key (roles spec §A3), where the trail sits beside
          *     `project:members` and `project:settings` as *administering* the project rather than
          *     working in it. Every act in the product has written a row here since M0; this is the
          *     first thing that reads one.
@@ -1605,16 +1815,15 @@ export interface paths {
          * Record a peer verdict — LGTM or changes requested
          * @description §6g's **advisory** tier. Peer review happens *inside* `IN_REVIEW` and accumulates on
          *     the item **without moving it**: the state machine has exactly one gate, held by
-         *     `*:approve`, and this endpoint is not it. Approving or rejecting an artifact is a move
+         *     the approval, and this endpoint is not it. Approving or rejecting an artifact is a move
          *     on its own ladder (`PUT /suites/{suiteId}/status`, `PUT /plans/{planId}/status`,
          *     `POST /cases/bulk`), so `APPROVED` and `REJECTED` are refused here as field errors —
          *     accepting them would be a second, cheaper door to the same sign-off, held by everyone
          *     with the advisory key.
          *
          *     **Which permission this costs is decided by the review's subject type**, not by
-         *     anything the request sends: `case:review`, `suite:review` or `plan:review`, at project
-         *     scope. All three are seeded by `V3`, granted since M0, and had no consumer in Java
-         *     until this endpoint.
+         *     anything the request sends: `project:contribute` for a case, a suite or a plan, at project
+         *     scope. ~~A review key per subject type.~~ → one key for every subject since plan 034.
          *
          *     Repeat verdicts are allowed and are not an error. Participations are **append-only**:
          *     somebody who requests changes and later relents leaves both rows, in order, which is
@@ -1650,15 +1859,14 @@ export interface paths {
          *     held who **spoke** (`participations`) and never who was **asked**, so the workflow
          *     had no inbox and §6l's board could not draw a card for a request nothing stored.
          *
-         *     **This costs `*:review`, the subject's own key.** No new key was invented — one
+         *     **This costs `project:contribute`, the review's own key.** No new key was invented — one
          *     seeded to nobody is a 403 no administrator can grant their way out of, the standing
          *     argument against `evidence:read` and `suite:comment` — so the question is which
          *     existing key this is. Asking somebody to look at an artifact is a statement
          *     about the review's progress — §79's argument for resolving a thread. Both cheaper
-         *     readings were refused: `case:comment` would let a Viewer, often the client
-         *     themselves, put work on a contributor's queue, which is the one thing the bottom
-         *     tier is defined not to do; `*:approve` would confine the request to the people whose
-         *     sign-off it exists to *prepare*.
+         *     readings were refused when keys were finer: the comment key would have let a read-only
+         *     caller put work on somebody's queue, and the approval key would have confined the request
+         *     to the people whose sign-off it exists to *prepare*. Both are `project:contribute` now.
          *
          *     **Re-asking somebody already asked writes nothing and answers 201.** Re-stamping
          *     would hand `assignedBy` to whoever clicked last, so the field kept to record who
@@ -1702,9 +1910,9 @@ export interface paths {
          *     answered the other way for the opposite reason: a remark is something somebody
          *     *said*, a request is something somebody was *asked*.
          *
-         *     Costs the same `*:review` the assignment did. There is deliberately **no author
-         *     arm** — `evidence:delete`'s "the owner, or the tier" shape — because the only caller
-         *     it would add is somebody withdrawing a request they made while lacking `*:review`,
+         *     Costs the same `project:contribute` the assignment did. There is deliberately **no author
+         *     arm** — ~~the evidence delete's "the owner, or the tier" shape~~ — because the only caller
+         *     it would add is somebody withdrawing a request they made while lacking `project:contribute`,
          *     and nobody can be in that state: making the request cost the key.
          *
          *     `404` when `assignmentId` names nothing in this review, bodiless and identical to
@@ -1733,15 +1941,10 @@ export interface paths {
          * @description §6g's threads — *"Review without inline comments degrades into Slack conversations
          *     that vanish."*
          *
-         *     **This costs `case:comment`, whatever the subject is.** The catalogue has one comment
-         *     key where it has three review keys and three approve keys, and that is deliberate: the
-         *     roles spec's Review table lists commenting as the bottom **tier** — *"read an item in
-         *     full and leave threaded comments"* — held by Viewer and up, built for the case where
-         *     the client reviews test coverage themselves without gaining any write access. Adding
-         *     `suite:comment` and `plan:comment` would seed two keys nobody holds, which on every
-         *     existing instance is a 403 no administrator can grant their way out of. `case:comment`
-         *     is seeded by `V3`, granted since M0, and had **no consumer in Java** until this
-         *     endpoint.
+         *     **This costs `project:contribute`, whatever the subject is.** One key covers commenting on a
+         *     case, a suite and a plan alike. ~~Commenting was the bottom tier's key, held by the read-only
+         *     role so a client could review coverage.~~ → superseded 2026-12-12 (plan 034): there is no
+         *     read-only project role, and every role that reaches this screen as a person holds the key.
          *
          *     **Threads are one level deep.** `parentId` names the root being replied to, validated
          *     against *this review's* comments — a comment from another project's review is a field
@@ -1780,12 +1983,8 @@ export interface paths {
          * Mark a thread dealt with, or re-open it
          * @description §6g's *"resolvable"*.
          *
-         *     **This costs `*:review`, not `case:comment`** — the asymmetry with the endpoint above
-         *     is the decision. Writing a remark is the bottom tier's act; declaring one dealt with is
-         *     a statement about the review's progress, which belongs to the tier running the review.
-         *     "The reviewing tier *or* the comment's own author" was considered and refused: the only
-         *     caller it adds is a Viewer resolving their own feedback, which takes it off the
-         *     reviewer's list without anybody having addressed it.
+         *     **This costs `project:contribute`, the key commenting costs.** ~~Resolving cost a review key
+         *     of its own, above commenting.~~ → superseded 2026-12-12 (plan 034): one key folds both.
          *
          *     **Only a thread root.** Resolution is a property of the thread, so resolving a reply is
          *     a field error rather than a silent no-op.
@@ -1845,7 +2044,7 @@ export interface paths {
         /**
          * Create a suite
          * @description `key` is server-allocated from the company's counter (`TS-n`, sequential per **company**,
-         *     §6t). Requires `suite:manage`.
+         *     §6t). Requires `project:contribute`.
          *
          *     ~~`path` is derived from the key — **not** from the name, so a rename never rewrites a
          *     path.~~ → **superseded (§98): suites are flat and `path` is gone.** It existed to place a
@@ -1965,21 +2164,15 @@ export interface paths {
         post?: never;
         /**
          * Delete an empty suite
-         * @description Soft-deletes a suite. Requires `suite:delete`, which **every non-Viewer contributor holds
-         *     since `V52`** (roles spec §A4). Two superseded readings, kept because each was the stated
-         *     reason at the time: ~~deleting is the one repository action a contributor is blocked from,
-         *     so they can organise the tree freely without being able to unmake someone else's work~~ →
-         *     `V51` made a contributor delete cases freely, whoever authored them, after which the line
-         *     was said to be not "deleting" but ~~**shared structure**: a suite is the collection many
-         *     people file into, and removing it changes something other people's work hangs off~~ →
-         *     `V52` deleted that principle rather than narrowing it a third time (§210). The Test Lead
-         *     line is now approvals and project configuration, and nothing else.
+         * @description Soft-deletes a suite. Requires `project:contribute`, which every Member and Manager holds
+         *     (roles spec §A3). ~~Deleting had a key of its own, moved up and down the tiers twice.~~ →
+         *     superseded 2026-12-12 (plan 034).
          *
          *     **The suite must be empty**: a suite holding live *filed* cases answers `409` naming how
          *     many. A cascade would soft-delete an unbounded set of *cases* through a collection action
          *     with no preview of what it is about to touch — which is the objection, and it is not about
          *     whose cases they are. (Until `V51` this read "routing around the `OWN` qualifier that
-         *     `case:delete` carries"; that qualifier is gone, and a per-case delete the caller names one
+         *     `project:contribute` carries"; that qualifier is gone, and a per-case delete the caller names one
          *     row at a time was never the problem.) Cascading deletion waits for a slice that can show
          *     its work.
          *
@@ -2034,7 +2227,7 @@ export interface paths {
         head?: never;
         /**
          * Rename a suite
-         * @description Renames a suite and edits its description. Requires `suite:manage`.
+         * @description Renames a suite and edits its description. Requires `project:contribute`.
          *
          *     ~~**Moving is not supported here yet.** `parentId` is accepted only when it matches the
          *     suite's current parent; a different value is a `400` rather than a silently ignored field,
@@ -2121,24 +2314,16 @@ export interface paths {
          *
          *     **Which permission a move needs is decided by the edge, not by the target:**
          *
-         *     - `suite:manage` (Test Engineer and up) moves a suite **nobody has signed off** — submitting
-         *       a draft for review, withdrawing that submission, deprecating a suite that was never
-         *       approved, and reviving a deprecated one back to `DRAFT`. §6g: submitting for review "needs
-         *       only edit rights".
-         *     - `suite:approve` (Lead and up) is needed to **grant** the sign-off and to move a suite that
-         *       **currently has one**, wherever it is going — back to `DRAFT`, back to `IN_REVIEW`, or out
-         *       to `DEPRECATED`. Every one of those ends a lead's approval, and the target it happens to
-         *       name says nothing about that: a target-only rule would let a Test Engineer rescind an
-         *       approval by asking for `DRAFT`.
+         *     - moving a suite **nobody has signed off** — submitting a draft for review, withdrawing that
+         *       submission, deprecating a suite that was never approved, and reviving a deprecated one back
+         *       to `DRAFT`. §6g: submitting for review "needs only edit rights".
+         *     - **granting** the sign-off, and moving a suite that **currently has one**, wherever it is
+         *       going — back to `DRAFT`, back to `IN_REVIEW`, or out to `DEPRECATED`. Every one of those
+         *       ends an approval, and the target it happens to name says nothing about that.
          *
-         *     Deprecating used to cost `suite:approve` from *every* state, on the argument that retiring is
-         *     the soft form of a delete and `suite:delete` was Lead-only. That argument does not survive
-         *     being stated precisely — and since `V52` (2026-08-15) it has no premise either, because
-         *     `suite:delete` is granted to Test Engineer: `suite:delete` **removes** the folder, while
-         *     deprecating keeps it,
-         *     keeps its members, and can be undone — and it is the only way out of a folder that cannot be
-         *     deleted while it holds cases. Retiring a draft folder is the same kind of act as renaming
-         *     one, which is already `suite:manage`.
+         *     Both cost `project:contribute`. ~~The two kinds of move cost different keys.~~ → superseded
+         *     2026-12-12 (plan 034): what still protects a sign-off is the project's *no approving your own
+         *     work* setting and the audit trail.
          *
          *     Two moves are refused with `409` because the ladder does not have them: `IN_REVIEW` is
          *     reachable only from `DRAFT` (an approved suite that needs another look must lose its
@@ -2616,13 +2801,13 @@ export interface paths {
          *     resolving what they covered, so the row survives, no read returns it, and the
          *     display and automation keys stay reserved.
          *
-         *     Requires `case:delete`, and **authorship does not narrow it**: any caller holding the
-         *     key deletes any case in the project, whoever wrote it. It was `OWN`-qualified for Test
-         *     Engineer until `V51` (roles spec §A5) — reversed because this product's subject is a
+         *     Requires `project:contribute`, and **authorship does not narrow it**: any caller holding the
+         *     key deletes any case in the project, whoever wrote it. It was `OWN`-qualified until `V51`
+         *     (roles spec §A5) — reversed because this product's subject is a
          *     *shared* test repository, and the duplicate a colleague left behind is exactly the row
          *     somebody else has to remove. Soft delete is what keeps that recoverable.
          *
-         *     One `403`, therefore: the caller does not hold `case:delete` here. A second, narrower
+         *     One `403`, therefore: the caller does not hold `project:contribute` here. A second, narrower
          *     refusal exists in the code for a future `OWN` grant and is unreachable from the
          *     shipped role catalogue.
          *
@@ -2786,11 +2971,10 @@ export interface paths {
          *     moves.
          *
          *     **Which permission a move needs is decided by the edge, not by the target**, exactly as on
-         *     a suite: `case:edit` carries a case through the states nobody has signed off — submitting a
-         *     draft, withdrawing that submission, retiring an unapproved case, reviving a retired one —
-         *     and `case:approve` is needed to **grant** the sign-off and to move a case that **currently
-         *     has one**, wherever it is going. A target-only rule would let a Test Engineer rescind a
-         *     lead's approval by asking for `DRAFT`.
+         *     a suite: submitting a draft, withdrawing that submission, retiring an unapproved case,
+         *     reviving a retired one, granting the sign-off and moving a case that **currently has one**
+         *     all cost `project:contribute`. ~~Granting or ending a sign-off cost a higher key.~~ →
+         *     superseded 2026-12-12 (plan 034).
          *
          *     **Why this exists, given `POST /cases/bulk` already moves cases.** It did, and it was the
          *     *only* way: moving one case meant leaving the case, finding its row in the list, selecting
@@ -2884,9 +3068,9 @@ export interface paths {
          *     `quarantined` is required too, and its absence is a `400` rather than a default of
          *     `false` — the one shape of this request that could destroy a decision by omission.
          *
-         *     **Requires `case:edit`, not a new `case:quarantine` key.** The roles spec is
+         *     **Requires `project:contribute`, not a new `case:quarantine` key.** The roles spec is
          *     authoritative and has no such key. The choice also carries §117's property:
-         *     **Automation Service does not hold `case:edit`**, so a leaked CI token can post
+         *     **Automation Service does not hold `project:contribute`**, so a leaked CI token can post
          *     results and cannot quarantine a test to stop its own red results from gating.
          *
          *     **Nothing downstream reads the flag yet.** Quarantine is recorded and surfaced; it
@@ -2969,7 +3153,7 @@ export interface paths {
          *     display key, a status that resets to `DRAFT`, its own version 1, no shared history,
          *     and an `Idempotency-Key` that behaves exactly as it does on a create.
          *
-         *     **Requires `case:create`**, the same key the create costs, and not `case:edit` —
+         *     **Requires `case:create`**, the same key the create costs, and not `project:contribute` —
          *     nothing about the source changes.
          *
          *     What is copied: description, objective, expected outcome, step format, Gherkin
@@ -3098,12 +3282,12 @@ export interface paths {
          * @description Decision round 3's #49 — `attachment.owner_type = 'CASE'`, declared by `V1` and
          *     writerless for the whole life of the product until this endpoint.
          *
-         *     **Requires `case:edit`, and the delete below requires the same key with no authorship
-         *     arm.** Settled by `V51`, which removed the last `OWN` grant in the catalogue — including
-         *     `evidence:delete`'s, the shape this endpoint declined to copy. The conclusion was simply
-         *     reached early, and the reasoning is the one that generalises: a case attachment is part
-         *     of the **case definition**, which `case:edit` already owns wholesale — a Test Engineer
-         *     holding it may rewrite every step, the title and the preconditions of a lead's case. An
+         *     **Requires `project:contribute`, and the delete below requires the same key with no
+         *     authorship arm.** Settled by `V51`, which removed the last `OWN` grant in the catalogue. The
+         *     conclusion was simply reached early, and the reasoning is the one that generalises: a case
+         *     attachment is part of the **case definition**, which `project:contribute` already owns
+         *     wholesale — whoever holds it may rewrite every step, the title and the preconditions of a
+         *     colleague's case. An
          *     authorship arm would make removing the screenshot *stricter than removing the step that
          *     references it*, which is incoherent in the direction that reads as security.
          *
@@ -3157,7 +3341,7 @@ export interface paths {
         post?: never;
         /**
          * Remove a file from a case
-         * @description Costs `case:edit` — the same key the upload does, with **no author arm**. See the
+         * @description Costs `project:contribute` — the same key the upload does, with **no author arm**. See the
          *     `POST` above for why, and note the consequence stated plainly: whoever may edit the
          *     case may remove any of its files, including one somebody else attached.
          *
@@ -3366,10 +3550,10 @@ export interface paths {
          *     not a missing resource. `404` keeps the meaning it has everywhere else on this
          *     controller: unreachable project, case not in it, deleted case.
          *
-         *     **Gated on `case:edit`, not `project:read`.** The content is the case's own content,
-         *     so a Viewer would learn nothing from it that reading the case does not already
+         *     **Gated on `project:contribute`, not `project:read`.** The content is the case's own
+         *     content, so a reader would learn nothing from it that reading the case does not already
          *     disclose — but a draft is somebody's unfinished sentence, shown nowhere else in the
-         *     product, and a Viewer is the client's stakeholder invited to read coverage rather
+         *     product, and a read-only credential is there to read coverage rather
          *     than to watch it being written.
          *
          *     **There is one buffer per person per case** (`test_case_draft (case_id, user_id)`,
@@ -3655,12 +3839,9 @@ export interface paths {
          *     somewhere else — the two `targetKind`s `V1` designed and nothing wrote until §169 (plan
          *     §6m; open question #26, resolved *build it* on 2026-08-02).
          *
-         *     **Requires `case:edit`, not `doc:edit`** — which is the opposite of the block link one path
-         *     over, and deliberately. That one gates on documentation rights because the link renders on
-         *     a documentation page. An external link renders in exactly one place, the case's
-         *     Traceability panel, so the act writes into a case and nothing else: charging documentation
-         *     rights for it would let a docs author annotate a case they may not edit, and would make
-         *     this impossible in a project that keeps no documentation at all.
+         *     **Requires `project:contribute`**, ~~a case key and not the documentation one~~ → one key
+         *     for both since plan 034. An external link renders in exactly one place, the case's
+         *     Traceability panel, so the act writes into a case and nothing else.
          *
          *     **The commit sha is mandatory for `EXTERNAL_GIT`.** Not optional metadata: an unpinned line
          *     range silently points at different code after the next push, which is a link that lies
@@ -3775,7 +3956,7 @@ export interface paths {
         post?: never;
         /**
          * Remove one of this case's external links
-         * @description Requires `case:edit`. **A hard delete** — a withdrawn claim left in the table still reads as
+         * @description Requires `project:contribute`. **A hard delete** — a withdrawn claim left in the table still reads as
          *     one to every count over it, which is the call `BlockLinkService` makes for the same table.
          *
          *     A link id belonging to another case is a `404` rather than a delete, and so is one that
@@ -3817,7 +3998,7 @@ export interface paths {
         head?: never;
         /**
          * Correct what one of this case's external links claims
-         * @description Requires `case:edit` — this endpoint's own gate, not the documentation one. The split is
+         * @description Requires `project:contribute`. Each end of a link is gated on its own endpoint, as
          *     `POST .../external-links`'s: a link to a file belongs to the case, a link to a paragraph
          *     belongs to the documentation, and each end is gated by whoever owns the thing the link is a
          *     property of.
@@ -3890,7 +4071,7 @@ export interface paths {
         };
         /**
          * The tracker issues linked to this case
-         * @description `case:read`. Rows only — provider, host, id, href — and **never a title, key or status**
+         * @description `project:read`. Rows only — provider, host, id, href — and **never a title, key or status**
          *     (004 D5/D15/D17): those are fetched live per viewer through `GET …/tracker/issues/{issueId}`,
          *     so a person who cannot see the issue in the tracker sees `Jira issue 10042 ↗` and
          *     nothing more, and a person who can sees today's key rather than last year's.
@@ -3904,7 +4085,7 @@ export interface paths {
         put?: never;
         /**
          * Link a tracker issue to this case
-         * @description `case:edit`. The caller names the binding and the tracker's **id** — from the search
+         * @description `project:contribute`. The caller names the binding and the tracker's **id** — from the search
          *     beside it, which is the only place a person sees one — and the server records the
          *     binding's provider and host with it, so the row survives the binding (004 D18). The
          *     `url` is whatever the caller pasted or the search returned; it is a pointer that is
@@ -3942,7 +4123,7 @@ export interface paths {
         post?: never;
         /**
          * Unlink
-         * @description `case:edit`. Removes the annotation and nothing in the tracker.
+         * @description `project:contribute`. Removes the annotation and nothing in the tracker.
          */
         delete: operations["deleteIssueLink"];
         options?: never;
@@ -4343,11 +4524,11 @@ export interface paths {
          *     — a case created by somebody else between the two calls turns a `CREATE` row into a
          *     `SKIP` rather than into a constraint violation.
          *
-         *     **`case:read` on a visible project is what it takes to call this.** Everything else is
-         *     decided **per row**: `CREATE` needs `case:create` (plus `suite:manage` when its suite is
-         *     `CREATE`, plus `library:manage` when its feature has a `Background:`), `UPDATE` needs
-         *     `case:edit`. A row the caller cannot perform is `REFUSE` with the key named — never a
-         *     `403`, because a request that 403s tells a test engineer nothing about which of their
+         *     **`project:read` on a visible project is what it takes to call this.** Everything else is
+         *     decided **per row**: `CREATE` needs `case:create` (plus `project:contribute` when its suite
+         *     is `CREATE` or its feature has a `Background:`), `UPDATE` needs `project:contribute`. A row
+         *     the caller cannot perform is `REFUSE` with the key named — never a
+         *     `403`, because a request that 403s tells a tester nothing about which of their
          *     forty files they could import if somebody granted them one key.
          *
          *     **No `Idempotency-Key`, by determinism.** A replay finds every scenario by
@@ -4416,7 +4597,7 @@ export interface paths {
         put?: never;
         /**
          * Add an entry to the reusable condition library
-         * @description **`library:manage`** — creating an entry propagates nowhere, so the permission is the
+         * @description **`project:contribute`** — creating an entry propagates nowhere, so the permission is the
          *     whole control on this path.
          *
          *     Until §95 this collection was a read of a table **nothing could write**. `/shared-steps`
@@ -4486,7 +4667,7 @@ export interface paths {
         get?: never;
         /**
          * Edit a library condition — the edit propagates
-         * @description **`library:manage`.** This is the operation the roles spec's note about library work being
+         * @description **`project:contribute`.** This is the operation the roles spec's note about library work being
          *     *"gated by an impact modal, not by permission"* was actually about: the edit lands on every
          *     case and suite attaching this entry, with **no prompt and no fork**. Attaching a condition
          *     is a reference, not a copy — that is the whole point of the object, and the deliberate
@@ -4880,8 +5061,8 @@ export interface paths {
         put?: never;
         /**
          * Create a test plan
-         * @description `plan:create` — Instance Admin, Company Admin, Test Lead and Test Engineer (roles
-         *     spec §A4). Viewer and Automation Service do not hold it: a plan is authoring, and
+         * @description `project:contribute` — Instance Admin, Company Admin, Manager and Member (roles spec §A3).
+         *     Automation Service does not hold it: a plan is authoring, and
          *     the read gate every role passes must not be the write gate.
          *
          *     `suiteIds` and `caseIds` become the plan's **scope items**. A suite item means the
@@ -4995,15 +5176,9 @@ export interface paths {
         post?: never;
         /**
          * Delete a test plan
-         * @description `plan:delete` — Instance Admin, Company Admin, Test Lead **and, since `V51`, Test
-         *     Engineer** (roles spec §A4). ~~A Test Engineer holds `plan:create` and `plan:edit` and
-         *     **not** this one: a contributor is never blocked from producing, only from unmaking.~~
-         *     Reversed: a contributor who may author a plan and edit it may retire one, whoever wrote
-         *     it. ~~The lead line now sits at shared *structure* (`suite:delete`, `artifact:delete`) and
-         *     at judgements about the work (`run:close`, `result:amend`), not at deletion as such.~~ →
-         *     **that line lasted one day.** `V52` (2026-08-15, §210) granted all four to Test Engineer
-         *     and retired the principle rather than narrowing it a third time: the tier is approvals and
-         *     project configuration, and **no delete key is on it**.
+         * @description `project:contribute` — Instance Admin, Company Admin, Manager and Member (roles spec §A3).
+         *     A Member who may author a plan and edit it may retire one, whoever wrote it. ~~Deleting a
+         *     plan moved between tiers as its own key.~~ → superseded 2026-12-12 (plan 034).
          *
          *     **Refused with `409` while any live run was created from the plan**, naming how many.
          *     `test_run.plan_id` references the plan and the run list keeps rendering its key, so
@@ -5024,8 +5199,8 @@ export interface paths {
         head?: never;
         /**
          * Edit a test plan's content
-         * @description `plan:edit` — Instance Admin, Company Admin, Test Lead and Test Engineer (roles spec
-         *     §A4), the same key that carries a plan forward through its ladder.
+         * @description `project:contribute` — Instance Admin, Company Admin, Manager and Member (roles spec
+         *     §A3), the same key that carries a plan forward through its ladder.
          *
          *     Edits what the plan *is*: name, description, milestone, **scope** and the two
          *     **criteria** lists. `entry_criteria` and `exit_criteria` had no writer at all before
@@ -5093,10 +5268,8 @@ export interface paths {
          *     the create's key allocation, starting status and version writer, and supplies the
          *     rest.
          *
-         *     **Requires `plan:create`.** The criteria and prose it writes normally cost
-         *     `plan:edit`, and every role holding `plan:create` also holds `plan:edit`, so no
-         *     caller gains anything they could not do in a second request. A test derived from the
-         *     seeded catalogue pins that, so a future role separating the two fails the build.
+         *     **Requires `project:contribute`**, the key creating and editing a plan cost alike, so no
+         *     caller gains anything they could not do in a second request.
          *
          *     `name` is **required**; the server invents no `Copy of …`. Criteria are copied as
          *     stored rather than re-validated: a metric retired since the plan was written would
@@ -5178,11 +5351,12 @@ export interface paths {
          * @description The plan's ladder is DRAFT → IN_REVIEW → APPROVED, and **which permission a move needs is
          *     decided by the edge, not by the target**:
          *
-         *     - `plan:edit` (Test Engineer and up) carries a plan *forward* through the states nobody has
-         *       signed off — submitting it for review, and returning it from review to draft.
-         *     - `plan:approve` (Lead and up) is needed to **grant** the sign-off and to **take it back** —
-         *       because rescinding a lead's approval is an approval act, and a target-only rule would let
-         *       a Test Engineer do it by asking for `DRAFT`.
+         *     - carrying a plan *forward* through the states nobody has signed off — submitting it for
+         *       review, and returning it from review to draft.
+         *     - **granting** the sign-off and **taking it back**. Both directions are an approval act.
+         *
+         *     Every move costs `project:contribute`. ~~Approving cost a higher key.~~ → superseded
+         *     2026-12-12 (plan 034): the *no approving your own work* setting is what remains.
          *
          *     **Two states were removed on 2026-08-05 (§97, M7):** ~~`ACTIVE` and `CLOSED`~~. They
          *     described a plan being *run*, which is `test_run`'s business — a plan is an outline of what
@@ -5226,7 +5400,7 @@ export interface paths {
         get?: never;
         /**
          * Put a plan away, or bring it back
-         * @description `plan:edit`. **A visibility act, and nothing else** (`V65`, audit D2).
+         * @description `project:contribute`. **A visibility act, and nothing else** (`V65`, audit D2).
          *
          *     The same shape as `PUT /projects/{projectId}/archive` one level up, deliberately: one
          *     endpoint for both directions, naming the target state rather than a verb.
@@ -5247,7 +5421,7 @@ export interface paths {
          *       such a plan, and that `409` still names the runs in the way.
          *
          *     A flag that also froze the plan would be `CLOSED` under another name. This is charged
-         *     `plan:edit` rather than `plan:delete` for the same reason: it destroys nothing and is
+         *     The same `project:contribute` as an edit: it destroys nothing and is
          *     reversible by the same act that set it.
          *
          *     Idempotent: asking for the state the plan is already in answers `200` with the plan
@@ -5438,8 +5612,8 @@ export interface paths {
         put?: never;
         /**
          * Create a run
-         * @description `run:create` — every role except Viewer, **including Automation Service** (roles spec
-         *     §A4), which is what lets a CI token open the run it is about to post results into.
+         * @description `result:submit` — every project role, **including Automation Service** (roles spec
+         *     §A3), which is what lets a CI token open the run it is about to post results into.
          *
          *     **Creating a run materialises its executions.** One `test_execution` per case in
          *     scope, each pinned to that case's *current* `case_version_id` at this moment — which
@@ -5476,7 +5650,7 @@ export interface paths {
          *     offending keys — the *resolved* set, so neither naming a plan nor naming a tag is a
          *     way round it, and the whole run rather than a trimmed one, because a checklist quietly
          *     shorter than the one that was asked for reports a pass rate over a denominator nobody
-         *     chose. A holder of `case:approve` may pass `overrideApprovalGate`.
+         *     chose. A holder of `project:contribute` may pass `overrideApprovalGate`.
          */
         post: {
             parameters: {
@@ -5639,9 +5813,9 @@ export interface paths {
          *     would be inventing a fact. Omitted means an unassigned checklist; supplied assigns
          *     the whole one, exactly as on a create.
          *
-         *     **Requires `run:create`**, which Automation Service holds — a CI credential may
-         *     already open a run, and a clone of a run is a run. Recording verdicts still costs
-         *     `run:execute` (§124); cloning records nothing.
+         *     **Requires `result:submit`**, which Automation Service holds — a CI credential may
+         *     already open a run, and a clone of a run is a run. Recording verdicts costs
+         *     `project:contribute` as well (§124); cloning records nothing.
          */
         post: {
             parameters: {
@@ -5728,21 +5902,15 @@ export interface paths {
         get?: never;
         /**
          * Complete, abort or reopen a run
-         * @description Requires `run:close`. ~~which is **Lead and up** — a Test Engineer holds `run:execute` and
-         *     `result:submit` and does *not* hold this one (roles spec §A4: a contributor is never blocked
-         *     from producing, only from unmaking)~~ → **superseded 2026-08-15 (`V52`, §210): a Test
-         *     Engineer holds it.** Closing a cycle you ran is neither an approval nor project
-         *     configuration, which is the whole of the tier now. The key stays **separate** from
-         *     `run:execute`, so ending a run is still its own gate and its own audit row; what changed is
-         *     who may do it.
+         * @description Requires `project:contribute`, which every Member and Manager holds and Automation Service
+         *     does not. ~~Ending a run had a key of its own.~~ → superseded 2026-12-12 (plan 034). Ending
+         *     a run is still its own audit row.
          *
          *     **A run starts by itself and ends deliberately.** `NOT_STARTED → IN_PROGRESS` happens when
          *     the first result is recorded, with no permission of its own. A run never completes itself
-         *     when the last result lands, because "we are done" is a judgement somebody makes — ~~and
-         *     auto-completion would let a Test Engineer close a run by finishing it, which is the boundary
-         *     this permission draws~~ → that boundary is gone and the behaviour is not. Auto-completion
-         *     would make the last person to record a result the person who ended the cycle, silently and
-         *     without deciding to, which is a reason of its own and the one that survives `V52`.
+         *     when the last result lands, because "we are done" is a judgement somebody makes.
+         *     Auto-completion would make the last person to record a result the person who ended the
+         *     cycle, silently and without deciding to.
          *
          *     **`COMPLETED` and `ABORTED` are both "closed".** There is no fifth status: `V1`'s
          *     *"immutable once the run closes"* names the act, and a run that has ended refuses further
@@ -5823,19 +5991,13 @@ export interface paths {
          * Record a result
          * @description Optimistic locking via If-Match — several testers may work one run at once.
          *
-         *     **Three permissions, not one.** Every call here needs `run:execute` — *"execute test
-         *     cases in a run"*, which V3 grants to Test Engineer and up and **withholds from Automation
-         *     Service alone**. On top of that, recording a verdict where none was recorded needs
-         *     `result:submit`, and changing a verdict that is already there needs `result:amend` — a
-         *     **separate key**, so overwriting a recorded outcome stays a distinct and separately
-         *     auditable act. ~~which is **Lead-only** (roles spec §A4 — `result:amend` is listed beside
-         *     `suite:delete` as destructive rather than creative)~~ → **superseded 2026-08-15 (`V52`):
-         *     Test Engineer holds it.** The tier line is approvals and project configuration, and
-         *     amending a result you recorded is neither. Who may amend changed; that it is its own key
-         *     did not.
-         *
-         *     **What `run:execute` buys, since it looks redundant beside `result:submit`:** every other
-         *     execution permission separates a lead from an engineer, and this one separates a *person*
+         *     **Two permissions.** Every call here needs `project:contribute`, which **Automation Service
+         *     does not hold**. On top of that, recording a verdict where none was recorded needs
+         *     `result:submit`; changing a verdict that is already there needs nothing further and is its
+         *     own audit row. ~~Executing, recording and amending were three keys.~~ → superseded
+         *     2026-12-12 (plan 034).
+         *     **What `project:contribute` buys here, since it looks redundant beside `result:submit`:** it
+         *     separates a *person*
          *     from a *credential*. Automation Service holds `result:submit` because ingesting a CI
          *     report is its entire purpose; without this gate the same credential could also PATCH
          *     executions here one at a time, with an `If-Match` and evidence, indistinguishable in the
@@ -5858,7 +6020,7 @@ export interface paths {
          *
          *     **`409` now has two causes.** A stale `If-Match` is one. The other is a run that has
          *     ended: `V1`'s "immutable once the run closes", which freezes the verdict and its evidence
-         *     together. Reopening the run is the way forward and needs `run:close`.
+         *     together. Reopening the run is the way forward and needs `project:contribute`.
          */
         patch: {
             parameters: {
@@ -5932,12 +6094,11 @@ export interface paths {
          *     "nobody" is a thing this operation can say, which is what makes it a toggle rather
          *     than a one-way door.
          *
-         *     **The permission is `run:execute`, not `run:create` and not `result:submit`.** Handing
-         *     a case to a tester is part of working a run by hand, and `run:execute` is the one key
-         *     in the catalogue that separates a *person* from a *credential* (see the result PATCH):
-         *     `Automation Service` holds `run:create` and `result:submit` and not this, so a leaked
-         *     CI token cannot reorganise a team's workload. It is deliberately **not** its own new
-         *     key — the catalogue has taken no new permission since `V3`, and a key seeded to nobody
+         *     **The permission is `project:contribute`, not `result:submit`.** Handing a case to a tester
+         *     is part of working a run by hand, and it is the key that separates a *person* from a
+         *     *credential* (see the result PATCH): `Automation Service` holds `result:submit` and not
+         *     this, so a leaked CI token cannot reorganise a team's workload. It is deliberately **not**
+         *     its own new key — a key seeded to nobody
          *     is a 403 no administrator can grant their way out of.
          *
          *     **`assigneeId` must be an ACTIVE member of this company**, which is the predicate
@@ -6036,7 +6197,7 @@ export interface paths {
          *     filter makes that a click, and a server-side "only if empty" rule would make the outcome
          *     depend on state the preview cannot show.
          *
-         *     **The permission is `run:execute`**, the same key the single-row endpoint takes and for the
+         *     **The permission is `project:contribute`**, the same key the single-row endpoint takes and for the
          *     same reason: it is the one key in the catalogue that separates a person from a credential,
          *     so a leaked CI token cannot reorganise a team's workload. No new permission is seeded — the
          *     catalogue has taken none since `V3`, and a key granted to nobody is a 403 no administrator
@@ -6081,7 +6242,7 @@ export interface paths {
         put?: never;
         /**
          * Attach a screenshot or log to a result
-         * @description Needs `evidence:attach` — held by every role but Viewer (roles spec §A5).
+         * @description Needs `result:submit` — held by every project role (roles spec §A3).
          *
          *     **The upload proxies through the API** rather than going browser-direct to a signed URL:
          *     the storage port's filesystem adapter cannot issue one (plan §8 open question #28,
@@ -6118,12 +6279,11 @@ export interface paths {
         post?: never;
         /**
          * Remove evidence
-         * @description Needs `evidence:delete`, and **authorship does not narrow it**: any caller holding the key
-         *     removes any evidence on the run, whoever attached it. It was `OWN`-qualified for Test
-         *     Engineer until `V51` (roles spec §A5), and moved with `case:delete` — see that endpoint
-         *     for the argument.
+         * @description Needs `project:contribute`, and **authorship does not narrow it**: any caller holding the
+         *     key removes any evidence on the run, whoever attached it. It was `OWN`-qualified until `V51`
+         *     (roles spec §A5) — see the case delete for the argument.
          *
-         *     One `403`, therefore: the caller does not hold `evidence:delete` here. Evidence with **no
+         *     One `403`, therefore: the caller does not hold `project:contribute` here. Evidence with **no
          *     recorded author** is deleted like any other; under the old grant those rows were the
          *     hardest case, because a grant over "your own work" must not stretch to work nobody can
          *     attribute.
@@ -6187,7 +6347,7 @@ export interface paths {
         put?: never;
         /**
          * Link this result to a defect
-         * @description Needs `defect:create` — seeded by `V3` in M0 and, until `V62`, consumed by nothing.
+         * @description Needs `issue:write` — the key filing one costs, seeded in M0 and, until `V62`, consumed by nothing.
          *
          *     **This product is not a defect tracker; it links out.** The body is therefore a key and a
          *     URL and nothing that has to be kept in step with whatever holds them. There is no
@@ -6231,7 +6391,7 @@ export interface paths {
         post?: never;
         /**
          * Remove a defect link
-         * @description **Charged `defect:create`, the key that made the link** — there is no `defect:delete`. The
+         * @description **Charged `issue:write`, the key that made the link** — removing one has no key of its own. The
          *     catalogue has seeded no new permission since `V3`, and one granted to nobody is a `403` no
          *     administrator can grant their way out of; the alternative was a create with no correction
          *     path, which leaves a mistyped key rendering as a broken link on three screens forever.
@@ -6264,7 +6424,7 @@ export interface paths {
          *     records — plus when to ask, and a poller re-asks it.
          *
          *     Ordered by name. Visible to **anybody who can see the project**, the same gate the run
-         *     list uses; the three writes below cost `run:create`, because a schedule is delegated run
+         *     list uses; the three writes below cost `result:submit`, because a schedule is delegated run
          *     creation and a caller who may create a run now may create one every Monday. **No new
          *     permission was added for this** and the catalogue was unchanged at 55 keys (89 since
          *     `V2`, which added none of them for this).
@@ -6278,7 +6438,7 @@ export interface paths {
         put?: never;
         /**
          * Create a run schedule
-         * @description `run:create` — see the list above for why no key was invented for this.
+         * @description `result:submit` — see the list above for why no key was invented for this.
          *
          *     **The cron expression and the zone are parsed here**, so an expression this server
          *     cannot read is a `400` on the field rather than a stored schedule that silently never
@@ -6322,7 +6482,7 @@ export interface paths {
         get: operations["getRunSchedule"];
         /**
          * Replace a run schedule
-         * @description `run:create`. A **total statement** of the schedule rather than a patch of it — an
+         * @description `result:submit`. A **total statement** of the schedule rather than a patch of it — an
          *     omitted `assigneeId` or `configurationId` **clears** it, on the same terms as the rest
          *     of this API's writes.
          *
@@ -6338,7 +6498,7 @@ export interface paths {
         post?: never;
         /**
          * Delete a run schedule
-         * @description `run:create`. Deletes the standing request **only**. The runs it created are ordinary
+         * @description `result:submit`. Deletes the standing request **only**. The runs it created are ordinary
          *     runs and are untouched — a schedule records no work, so there is nothing here to
          *     preserve and no soft delete to keep it in. The audit trail keeps the act.
          */
@@ -6387,7 +6547,7 @@ export interface paths {
          * Create a documentation page
          * @description `key` is server-allocated from the company's counter (`DOC-n`, sequential per **company**,
          *     §6t) and `path` is derived from it, never from the title — a retitled page must not move.
-         *     Requires `doc:edit`.
+         *     Requires `project:contribute`.
          *
          *     `status` is always `DRAFT` and is not an input, for the reason a created case's status is
          *     not: a state an ordinary create could set is an approval its author granted themselves
@@ -6512,7 +6672,7 @@ export interface paths {
          *
          *     Capped at 50 hits and there is no paging — a reader who needs page 3 of a documentation
          *     search needs different words. Costs the **project read gate**, the same one the page tree
-         *     costs, and not `doc:read`; `DocPageService`'s header carries that argument and its one
+         *     costs, and not `project:contribute`; `DocPageService`'s header carries that argument and its one
          *     `V16` exception.
          */
         get: {
@@ -6603,11 +6763,9 @@ export interface paths {
         post?: never;
         /**
          * Delete a page
-         * @description Soft-deletes a page and its blocks. Requires `doc:edit` — deleting is not split off into a
-         *     permission of its own the way `suite:delete` is, because deleting a page cannot reach other
-         *     people's *cases*; the destructive-collection-action reasoning that split those two does not
-         *     apply here. (Since §98 a suite has no subtree either — what `suite:delete` still guards is
-         *     the filed cases standing behind it.)
+         * @description Soft-deletes a page and its blocks. Requires `project:contribute`, the key writing one
+         *     costs: deleting a page cannot reach other people's *cases*. (Since §98 a suite has no
+         *     subtree either — what a suite delete still guards is the filed cases standing behind it.)
          *
          *     **The page must have no child pages**, which answer `409` naming the count. A cascade would
          *     remove pages the request never mentioned.
@@ -6655,7 +6813,7 @@ export interface paths {
         head?: never;
         /**
          * Retitle a page and replace its blocks
-         * @description Requires `doc:edit`. Send the page's `lockVersion` as `If-Match`; the SPA always does, so a
+         * @description Requires `project:contribute`. Send the page's `lockVersion` as `If-Match`; the SPA always does, so a
          *     concurrent edit is a `409` rather than a silent overwrite (§6j).
          *
          *     **`blocks` is the whole page, in order — and identity survives it.** A block sent with its
@@ -6741,7 +6899,7 @@ export interface paths {
         put?: never;
         /**
          * Link a case or suite to a block
-         * @description Records that a test case (or a whole suite) verifies this statement. Requires `doc:edit` —
+         * @description Records that a test case (or a whole suite) verifies this statement. Requires `project:contribute` —
          *     the link is a property of the documentation, and its holder is everyone who writes docs.
          *
          *     **This is the first writer `doc_link` has ever had.** Two read paths had been specified and
@@ -6838,7 +6996,7 @@ export interface paths {
         post?: never;
         /**
          * Remove a link from a block
-         * @description Requires `doc:edit`. **A hard delete**, unlike a page's: the link is an assertion somebody
+         * @description Requires `project:contribute`. **A hard delete**, unlike a page's: the link is an assertion somebody
          *     made and has now withdrawn, and a tombstoned assertion still reads as one to every count
          *     drawn off this table. `ReviewAssignment` made the same call for the same reason, against
          *     `ReviewComment`'s opposite one.
@@ -6876,7 +7034,7 @@ export interface paths {
         head?: never;
         /**
          * Correct what a link claims
-         * @description Requires `doc:edit` — the same key as the create and the delete. Correcting a claim is not a
+         * @description Requires `project:contribute` — the same key as the create and the delete. Correcting a claim is not a
          *     lesser act than making one; if anything it is the more consequential, because the link is
          *     already being counted.
          *
@@ -6967,8 +7125,8 @@ export interface paths {
          *
          *     **It is an ordinary `DocPage`**, living in the project's documentation space and reachable at
          *     `/doc-pages/{pageId}` like any other, with `subjectType: TEST_PLAN` naming the plan it is
-         *     about. That is why editing it is `PATCH /doc-pages/{pageId}` and costs `doc:edit`, not
-         *     `plan:edit`: it is documentation, it versions as documentation, and it is found by everyone
+         *     about. That is why editing it is `PATCH /doc-pages/{pageId}` and costs `project:contribute`:
+         *     it is documentation, it versions as documentation, and it is found by everyone
          *     who searches the documentation. This endpoint only *resolves* the plan to it.
          *
          *     `404` when the plan has no document yet — a plan is created long before anybody links one,
@@ -7024,7 +7182,7 @@ export interface paths {
          * Link an existing page as the plan's document
          * @description Adopts a page that already exists in the project's documentation space. Since the template
          *     `POST` was retired (§97) this is **the only way a plan gets a document**. Requires
-         *     `doc:edit`, the same key as editing the page, because it is the same act seen from the other
+         *     `project:contribute`, the same key as editing the page, because it is the same act seen from the other
          *     end: it writes the page's `subjectType`/`subjectId` and nothing on the plan.
          *
          *     **A plan's document is often written before the plan row exists** — a specification drafted
@@ -7101,7 +7259,7 @@ export interface paths {
          *     ordinary page. Deleting it is `DELETE /doc-pages/{pageId}`, a different act with a different
          *     blast radius.
          *
-         *     Requires `doc:edit`. Idempotent in the direction that matters: a plan with no document
+         *     Requires `project:contribute`. Idempotent in the direction that matters: a plan with no document
          *     answers `404`, the same answer `GET` gives, rather than a `204` that would tell a caller
          *     their unlink succeeded when there was nothing to unlink.
          */
@@ -7156,10 +7314,8 @@ export interface paths {
         get?: never;
         /**
          * Publish, unpublish or archive a page
-         * @description Requires `doc:publish`. ~~which Test Engineer does **not** hold while `doc:edit` is held by
-         *     everyone who writes (roles spec §A2)~~ → **superseded 2026-08-15 (`V52`, §210): a Test
-         *     Engineer holds both.** Publishing a page is not an approval, and the tier is approvals and
-         *     project configuration.
+         * @description Requires `project:contribute`. Publishing a page is not an approval. ~~It had a key of its
+         *     own, apart from writing.~~ → superseded 2026-12-12 (plan 034).
          *
          *     **A separate endpoint rather than a `status` field on the `PATCH`, because it is a separate
          *     permission.** One endpoint whose gate depends on which fields the body happened to carry is
@@ -7226,19 +7382,13 @@ export interface paths {
          *     data sheet the paragraphs describe, and until this the product could hold the
          *     paragraph and not the picture it was written about.
          *
-         *     **Requires `doc:edit`, not `doc:publish`.** This module's defining split is that
-         *     `doc:edit` writes content and `doc:publish` moves the publication state ~~, with Test
-         *     Engineer holding the first and not the second (roles spec §A2)~~ → **both are a
-         *     contributor's since `V52` (§210)**, so the split is no longer a tier and is still a split:
-         *     two keys, two audit rows, and a company that wants them held by different people has the
-         *     catalogue to do it. An attachment is **content** — somebody who may rewrite every paragraph
-         *     may attach the diagram those paragraphs describe — and it is the *content* key it costs,
-         *     which is now an argument about what the act is rather than about who may perform it.
+         *     **Requires `project:contribute`**, the content key. ~~Writing content and publishing it were
+         *     two keys.~~ → superseded 2026-12-12 (plan 034). An attachment is **content** — somebody who
+         *     may rewrite every paragraph may attach the diagram those paragraphs describe.
          *
-         *     The delete below costs the same key with **no author arm**, which is the same call
-         *     `case:edit` makes one module over and for the same reason: `doc:edit` already lets its
-         *     holder delete a lead's paragraph, so refusing them the image beside it would make the
-         *     attachment stricter than the text referencing it.
+         *     The delete below costs the same key with **no author arm**: `project:contribute` already
+         *     lets its holder delete a colleague's paragraph, so refusing them the image beside it would
+         *     make the attachment stricter than the text referencing it.
          *
          *     **No new permission was invented.** The catalogue has no `attachment:*` key and one
          *     seeded to nobody is a `403` no administrator can grant their way out of.
@@ -7291,7 +7441,7 @@ export interface paths {
         post?: never;
         /**
          * Remove a file from a documentation page
-         * @description Costs `doc:edit` — the same key the upload does, with **no author arm**. See the
+         * @description Costs `project:contribute` — the same key the upload does, with **no author arm**. See the
          *     `POST` above for why, and note the consequence stated plainly: whoever may edit the
          *     page may remove any of its files, including one somebody else attached.
          *
@@ -7559,13 +7709,11 @@ export interface paths {
          *     Confluence link superseded by a signed PDF is the register's own steering, one direction
          *     at a time.
          *
-         *     **Requires `artifact:edit`, scope-qualified exactly as the reference create is.** A Test
-         *     Engineer may upload a cycle's sign-off and may not upload the project's test strategy, for
-         *     the same reason they may not *link* one: a project-scope artifact is inherited read-only by
-         *     every plan. A `PROJECT` scope from that caller is a `403` with `errors.scope`; the same
-         *     caller with `PLAN` gets a `201`. No stricter key was invented for uploads — the roles spec
-         *     has no such rule, and one seeded to nobody is a `403` no administrator can grant their way
-         *     out of.
+         *     **Requires `project:contribute`.** ~~The upload was scope-qualified, so one role could upload
+         *     a cycle's sign-off and not the project's test strategy.~~ → no grant carries a qualifier
+         *     since `V52`. The check stays in the code (roles spec §A5): a refused scope is a `403` with
+         *     `errors.scope`. No stricter key was invented for uploads — one seeded to nobody is a `403`
+         *     no administrator can grant their way out of.
          *
          *     **A separate path rather than a multipart variant of `POST /artifacts`.** Adding a second
          *     media type to that operation means narrowing it to `application/json`, which turns every
@@ -7648,15 +7796,8 @@ export interface paths {
         post?: never;
         /**
          * Remove an artifact from the register
-         * @description Requires **`artifact:delete`**. ~~— Lead and up, and deliberately **not** held by a Test
-         *     Engineer, who may register a plan-scope artifact (`artifact:edit`, plan-scope-qualified)
-         *     and may not unregister one. That is the same creative-versus-destructive line the roles
-         *     spec draws for `result:submit` against `result:amend`.~~ → **superseded 2026-08-15 (`V52`,
-         *     §210): a Test Engineer holds it, and holds `artifact:edit` unqualified.** The
-         *     creative-versus-destructive line is not narrowed here, it is **retired** — it was stated
-         *     twice in six weeks and both statements are gone, along with `PLAN_SCOPE`, which this key
-         *     was the only one in the catalogue ever to carry. Wired 2026-08-07 (plan §8 #53); the
-         *     key had been in the catalogue since M0 with no consumer, so deletion did not exist at all.
+         * @description Requires **`project:contribute`**. ~~Removing a register entry had a key of its own, apart
+         *     from editing one.~~ → superseded 2026-12-12 (plan 034). Wired 2026-08-07 (plan §8 #53).
          *
          *     **This is for a mis-registration, not for an artifact that has served its purpose.** Plan
          *     §6n is explicit that the register's value is the audit trail: an artifact that is no longer
@@ -7671,8 +7812,8 @@ export interface paths {
          *     **For a `FILE`, the bytes go with it** — the attachment row and the blob, in that order,
          *     after the artifact row. This is the first kind whose unregistration destroys something
          *     rather than removing a pointer to a document that goes on existing elsewhere, and it is why
-         *     `artifact:delete` being a separate key from `artifact:edit` matters more than it did when
-         *     the key was wired: the two `409`s below now protect the last copy of a file, not only a
+         *     the two refusals below matter more than they did when
+         *     the delete was wired: both `409`s now protect the last copy of a file, not only a
          *     record of one.
          *
          *     Two refusals, both `409`, and both about the record rather than about the caller:
@@ -7723,7 +7864,7 @@ export interface paths {
         head?: never;
         /**
          * Correct an artifact's title, category or description
-         * @description **The register had no edit path at all until this operation**, despite `artifact:edit`
+         * @description **The register had no edit path at all until this operation**, despite `project:contribute`
          *     being a seeded key with two writers (register, and archive/restore). So a typo in a title
          *     could only be answered by superseding the row — which asserts on the record that a *newer
          *     document* replaced it — or by deleting and re-registering, which loses the author and the
@@ -7750,9 +7891,9 @@ export interface paths {
          *     flow review's B1 — unify the case `PATCH`'s absent-clears with something safer — is a
          *     separate decision over the contract as a whole and is **not** pre-empted here.
          *
-         *     **Requires `artifact:edit`, scope-qualified against the ROW's scope** — the status
-         *     operation's rule, word for word, and for its reason: reading a scope out of the body would
-         *     let a Test Engineer edit the project's test strategy by not mentioning where it lives. The
+         *     **Requires `project:contribute`, checked against the ROW's scope** — the status operation's
+         *     rule, word for word, and for its reason: reading a scope out of the body would let a caller
+         *     with a narrower grant edit the project's test strategy by not mentioning where it lives. The
          *     refusal is a `403` carrying `errors.scope`.
          *
          *     **A write-once artifact is refused with `409`.** `artifact.write_once` marks a sign-off
@@ -7794,15 +7935,15 @@ export interface paths {
          *     writer from `V1` until this operation existed, which made "no longer relevant, kept for
          *     the record" a state the schema described and the product could not reach.
          *
-         *     **Requires `artifact:edit`, scope-qualified against the ROW's scope** — not the request's,
+         *     **Requires `project:contribute`, checked against the ROW's scope** — not the request's,
          *     which is the one word that differs from the create and carries the whole rule. A Test
          *     Engineer archives their cycle's documents and may not archive the project's test strategy,
          *     a document plan §6n gives every plan read-only. Reading a scope out of the body instead
          *     would let that restriction be defeated by an omitted field. The refusal is a `403` with
          *     `errors.scope`, exactly as the create's is.
          *
-         *     **Not `artifact:delete`.** Archiving keeps the row, keeps it readable and can be undone;
-         *     removal is the Lead's key and this is the contributor's. Same line §208 drew between
+         *     **The same key as removing one.** Archiving keeps the row, keeps it readable and can be
+         *     undone, and removal cannot. Same line §208 drew between
          *     deprecating a suite and deleting one.
          *
          *     **`SUPERSEDED` is neither a value you may send nor a state you may leave**, and both halves
@@ -7891,8 +8032,8 @@ export interface paths {
          *     catalogue does not have, and a key `V3` seeds to nobody is a 403 no administrator can grant
          *     their way out of.
          *
-         *     Needs `report:view` — see `POST` below for why saving costs the *view* key and not
-         *     `report:export`.
+         *     Needs `project:contribute` — see `POST` below for why saving costs the *view* key and not
+         *     a second export key.
          */
         get: operations["listReportDefinitions"];
         put?: never;
@@ -7904,7 +8045,7 @@ export interface paths {
          *     column, because the format is chosen per download and a saved report is not the file it
          *     produced.
          *
-         *     **Needs `report:view`, not `report:export`, and that is a decision rather than an
+         *     **Needs `project:contribute`, the key running one costs, and that is a decision rather than an
          *     oversight.** The row belongs to its creator and is visible to nobody else, so saving one
          *     writes to the caller's own workspace and not to project content — while requiring the
          *     export key would mean the persona §6e's two-key split exists for, *may read reports on
@@ -7952,7 +8093,7 @@ export interface paths {
          *     telling them it exists would make this route an oracle over other people's saved reports —
          *     §6t's argument at row level.
          *
-         *     Needs `report:view`, for the reason `POST` above gives.
+         *     Needs `project:contribute`, for the reason `POST` above gives.
          */
         delete: operations["deleteReportDefinition"];
         options?: never;
@@ -7978,7 +8119,7 @@ export interface paths {
          *     is lost on a restart, leaving a client polling an id that resolves to nothing with no
          *     symptom anywhere but a spinner.
          *
-         *     Needs `report:export` — held by every role but Automation Service (roles spec §A5).
+         *     Needs `project:contribute` — held by every role but Automation Service (roles spec §A3).
          *     Generating *is* exporting: the artifact is a file somebody downloads. There is deliberately
          *     no `report:generate` key, because a key `V3` seeds to nobody is a 403 no administrator can
          *     grant their way out of.
@@ -8027,7 +8168,7 @@ export interface paths {
          *     something absent still gets the 400 naming what this server can produce, because a
          *     capability read is a courtesy and never the authority.
          *
-         *     **Project-scoped and gated on `report:view`, though the answer is the same for every
+         *     **Project-scoped and gated on `project:contribute`, though the answer is the same for every
          *     project on the instance.** The scoping is not about the data — it is that the only consumer
          *     is a picker on a screen already needing that key, and an ungated route would tell an
          *     unauthenticated stranger which optional renderers this deployment has installed.
@@ -8069,7 +8210,7 @@ export interface paths {
          *     current tab had asked for, and a reload lost every download link permanently while the
          *     artifacts sat in the store unreferenced by anything a client could name.
          *
-         *     Needs `report:view`, exactly as the single-job poll does: this answers the same rows, and
+         *     Needs `project:contribute`, exactly as the single-job poll does: this answers the same rows, and
          *     a list that cost more than the thing it lists would refuse a caller the ids they can
          *     already resolve one at a time.
          *
@@ -8103,12 +8244,10 @@ export interface paths {
          *     which is §6e's *"the on-screen report view consumes the same model via JSON, so what you
          *     see is what exports"*.
          *
-         *     **Needs `report:view`, and that is the whole reason this route exists.** The model used to
-         *     be reached through `GET …/artifacts/{artifactId}/content`, which is the download and is
-         *     gated on `report:export` — so the persona §6e's two-key split exists for, *may read a
-         *     report on screen but may not carry it off*, could watch a job succeed and then be refused
-         *     the report it had just watched being made. Reading a report is not exporting one; the
-         *     bytes-as-a-file route still costs the export key, and this one does not.
+         *     **Needs `project:contribute`, the key the download costs.** The route exists so a report can
+         *     be read on screen without the download: the model used to be reached only through
+         *     `GET …/artifacts/{artifactId}/content`. ~~Reading a report and carrying it off were two
+         *     keys.~~ → superseded 2026-12-12 (plan 034). The
          *
          *     The body is the model as an object, served `inline` rather than as an attachment: this is
          *     a document to render, not a file to keep. Its shape is deliberately **not** a declared
@@ -8145,7 +8284,7 @@ export interface paths {
          *     can resolve** — the client would have no way to learn that its report was ready, or that it
          *     had failed and why.
          *
-         *     Needs `report:view`, not `report:export`: reading whether your own request finished is not
+         *     Needs `project:contribute`: reading whether your own request finished is not
          *     exporting anything, and a role that may see reports but not take them away must still be
          *     able to watch one being made. It is that key's first consumer since `V3` seeded it in M0.
          *
@@ -8179,7 +8318,7 @@ export interface paths {
          *     taking the invention for the contract (§67, verbatim).
          *
          *     ~~And what `ReportJob.modelUrl` points at.~~ → **no longer.** The on-screen model has its
-         *     own route, `GET …/reports/jobs/{jobId}/model`, gated on `report:view`. Serving it through
+         *     own route, `GET …/reports/jobs/{jobId}/model`, gated on `project:contribute`. Serving it through
          *     here meant reading a report cost the same key as downloading one, which is precisely the
          *     split §6e describes and the reason the catalogue carries two keys rather than one.
          *
@@ -8187,7 +8326,7 @@ export interface paths {
          *     reason: the filesystem adapter cannot issue an expiring signed URL, and a guessable
          *     permanent one would be an unauthenticated read of a customer's results.
          *
-         *     Needs `report:export` — this is the download, which is what that key names.
+         *     Needs `project:contribute`.
          *
          *     **The project in the path is proved through the job, not through the artifact.**
          *     `report_artifact` carries no `project_id` (`V1` scoped it by company and definition), so
@@ -8220,7 +8359,7 @@ export interface paths {
          *     `ingestion:read` key would be one seeded to nobody.
          *
          *     Reading the history is **not** confirming a mapping: the binder reads here and writes
-         *     through `POST /automation-mappings`, which costs `case:edit`.
+         *     through `POST /automation-mappings`, which costs `project:contribute`.
          *
          *     **The rows are `IngestionJobSummary`, which has no `unmatched` array.** The names are not a
          *     column — they live inside the job's stored payload, which for a 5,000-test build is
@@ -8237,9 +8376,9 @@ export interface paths {
          *     the report its runner emitted; the server parses it, joins each test to a case through
          *     §6c's four-step ladder, opens a run and records the verdicts.
          *
-         *     **Two permissions, and neither is new**: `result:submit` for the results and
-         *     `run:create` for the run, both asked exactly where they are asked for a person. Both are
-         *     in Automation Service's five (roles spec §A6), which is what that role exists for. A
+         *     **One permission, and it is not new**: `result:submit`, for the run and for its results,
+         *     asked exactly where it is asked for a person. Automation Service holds it
+         *     (roles spec §A6), which is what that role exists for. A
          *     third `results:ingest` key was refused — a key seeded to nobody is a 403 nobody can
          *     grant their way out of.
          *
@@ -8376,13 +8515,13 @@ export interface paths {
         /**
          * Learned test-name mappings
          * @description §6c's third ladder step — *"once a human confirms 'this test name means this case', the
-         *     mapping survives renames of everything except the test itself"*. `case:read`.
+         *     mapping survives renames of everything except the test itself"*. `project:read`.
          */
         get: operations["listAutomationMappings"];
         put?: never;
         /**
          * Confirm that a test name means a case
-         * @description **`case:edit`, and Automation Service deliberately does not hold it.** Confirming a
+         * @description **`project:contribute`, and Automation Service deliberately does not hold it.** Confirming a
          *     mapping is the same statement as writing the case's `automationKey`: it decides where
          *     that test's results land. So a leaked CI token can post results and **cannot re-point
          *     where anybody's results land** — without the split it could bind every failing test to a
@@ -8420,7 +8559,7 @@ export interface paths {
         post?: never;
         /**
          * Remove a mapping
-         * @description `case:edit`. 204 whether the mapping was there or not — delete is idempotent.
+         * @description `project:contribute`. 204 whether the mapping was there or not — delete is idempotent.
          */
         delete: operations["deleteAutomationMapping"];
         options?: never;
@@ -8439,7 +8578,7 @@ export interface paths {
         };
         /**
          * Where this project sends its notices
-         * @description Needs `integration:manage` on this project — **the read is gated exactly like the
+         * @description Needs `project:settings` on this project — **the read is gated exactly like the
          *     write, and that is a decision rather than a default.**
          *
          *     `getProjectSettings` one path family over does the opposite deliberately: it is
@@ -8465,7 +8604,7 @@ export interface paths {
         put?: never;
         /**
          * Add a notification channel
-         * @description Needs `integration:manage` on this project.
+         * @description Needs `project:settings` on this project.
          *
          *     **`secret` is required here and is never returned by anything.** For `SLACK` and
          *     `TEAMS` the incoming-webhook URL *is* the authentication for the room it posts to, so
@@ -8506,7 +8645,7 @@ export interface paths {
         };
         /**
          * One notification channel
-         * @description Needs `integration:manage` — the list endpoint's gate, and its reasoning.
+         * @description Needs `project:settings` — the list endpoint's gate, and its reasoning.
          *
          *     A channel belonging to a sibling project answers **404**, the same answer an
          *     unreachable project gets (§6t): the refusal must not become an oracle for which
@@ -8515,7 +8654,7 @@ export interface paths {
         get: operations["getNotificationChannel"];
         /**
          * Replace a notification channel
-         * @description Needs `integration:manage` on this project.
+         * @description Needs `project:settings` on this project.
          *
          *     **A `PUT` rather than a `PATCH`, and the subscriptions travel in the body rather than
          *     as a sub-resource.** `updateProjectSettings` makes the argument and it is the same one:
@@ -8548,7 +8687,7 @@ export interface paths {
         post?: never;
         /**
          * Remove a notification channel
-         * @description Needs `integration:manage` on this project.
+         * @description Needs `project:settings` on this project.
          *
          *     **A hard delete, and the delivery history goes with it.** The alternative — keeping the
          *     log of a channel that no longer exists — is a history nothing can be replayed into and a
@@ -8576,7 +8715,7 @@ export interface paths {
         };
         /**
          * What this channel has been sent, and what came back
-         * @description Needs `integration:manage` — the same gate as the channel itself, and here the reason is
+         * @description Needs `project:settings` — the same gate as the channel itself, and here the reason is
          *     the plainest of the three: a failed attempt's `error` is whatever the remote endpoint
          *     said, and that is not a sentence to serve to every reader of a project.
          *
@@ -8617,7 +8756,7 @@ export interface paths {
         };
         /**
          * The tracker projects this project is bound to
-         * @description **Costs `integration:manage`** (IA · CA · TL) — the notification channels' key, because
+         * @description **Costs `project:settings`** (Instance Admin, Company Admin, Manager) — the notification channels' key, because
          *     it is the same act: configuring where this project talks to. Non-secret, so an ordinary
          *     list; an empty array is a project that has never been bound.
          */
@@ -8625,7 +8764,7 @@ export interface paths {
         put?: never;
         /**
          * Bind this project to a tracker project
-         * @description Costs `integration:manage`. Many bindings per project (004 D1) — a TCMS project spanning
+         * @description Costs `project:settings`. Many bindings per project (004 D1) — a TCMS project spanning
          *     a Jira project *and* an ADO board is the normal case — with **exactly one default**: the
          *     first binding is the default whether or not it says so, and a later `isDefault: true`
          *     moves the flag, so there is never zero and never two.
@@ -8655,14 +8794,14 @@ export interface paths {
         };
         /**
          * One binding
-         * @description Costs `integration:manage`, like the list.
+         * @description Costs `project:settings`, like the list.
          */
         get: operations["getTrackerBinding"];
         put?: never;
         post?: never;
         /**
          * Unbind
-         * @description Costs `integration:manage`. **Issue links made through this binding survive** (004 D18):
+         * @description Costs `project:settings`. **Issue links made through this binding survive** (004 D18):
          *     `doc_link` carries the host, never a `binding_id`, so nothing cascades — the chip on the
          *     case stops previewing, keeps its href and says so. Deleting the default promotes the
          *     oldest remaining binding, if any.
@@ -8672,7 +8811,7 @@ export interface paths {
         head?: never;
         /**
          * Change a binding's mapping, default flag or enabled state
-         * @description Costs `integration:manage`. `If-Match` carries the `lockVersion` read; a mismatch is
+         * @description Costs `project:settings`. `If-Match` carries the `lockVersion` read; a mismatch is
          *     `409`. Absent fields are unchanged — a `PATCH`, because `externalProject`, `config`,
          *     `isDefault` and `enabled` are independently editable and none of them is clearable.
          *     `provider` and `baseUrl` are not here at all: see the `POST`.
@@ -8694,13 +8833,13 @@ export interface paths {
         };
         /**
          * Who on this project has connected to the trackers it is bound to
-         * @description **Costs `integration:manage`** (004 D19, decided over a stated counter-argument): a lead
+         * @description **Costs `project:settings`** (004 D19, decided over a stated counter-argument): a Manager
          *     learns which team members hold a Jira or ADO account, which is personal information
          *     those people gave TCMS for their own use. Overridden knowingly, because *"why can nobody
          *     on this team file defects?"* is unanswerable without it, and bounded by two rules that
          *     are part of the decision rather than implementation detail:
          *
-         *     - **Scoped to the hosts this project's bindings name.** A lead learns nothing about a
+         *     - **Scoped to the hosts this project's bindings name.** A Manager learns nothing about a
          *       colleague's connection to a tracker this project is not bound to.
          *     - **A state per host and nothing else** — `CONNECTED` · `NEEDS_ATTENTION` ·
          *       `NOT_CONNECTED`. Not the hint, not the account id, not the scopes, not the expiry, not
@@ -8750,7 +8889,7 @@ export interface paths {
         put?: never;
         /**
          * File an issue in the tracker, as the caller
-         * @description **`defect:create` plus the caller's own identity** (004, *The creation seam*). Filed with
+         * @description **`issue:write` plus the caller's own identity** (004, *The creation seam*). Filed with
          *     the caller's credential, so the tracker's reporter is the person who saw the failure —
          *     not a bot. Writes the `tracker_issue_creation` ledger row before the call and completes
          *     it after, and records the event the outbox uses as the backstop: if the SPA's follow-up
@@ -9782,7 +9921,17 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Role grants to users and teams */
+        /**
+         * Role grants to users and teams
+         * @description **What a caller reads is wider than what they may change** (plan 034 D17). Anyone holding
+         *     `project:read` on a project reads that project's direct and team grants. Company-wide
+         *     grants are read by anyone on at least one project, and by whoever may grant them. A person
+         *     on no project receives `[]`, never a `403`. `projectId` narrows the list to the grants made
+         *     on that project: company-wide grants are not among them.
+         *
+         *     A grant of a person removed from the company is not listed, and does not count as a
+         *     project's Manager; its row stays. The writes keep their own gates (see `POST`).
+         */
         get: {
             parameters: {
                 query?: {
@@ -9817,7 +9966,7 @@ export interface paths {
          *     **The gate depends on the scope of the grant being made, not on one permission:**
          *
          *     - `projectId` present → a PROJECT-scope grant, gated on **`project:members` on that
-         *       project**. A Test Lead staffs their own project without being able to staff another.
+         *       project**. A Manager staffs their own project without being able to staff another.
          *     - `projectId` null → a COMPANY-scope grant, gated on **`company:members`**, which only
          *       Company Admin and Instance Admin hold. This is the same shape as `project:create`
          *       (§6 of that endpoint's description): a grant that spans every project cannot be
@@ -9827,6 +9976,15 @@ export interface paths {
          *     `userId`. A role whose own `scope` disagrees with the grant being made — a COMPANY-scope
          *     role pinned to one project, or the reverse — is a `400` keyed on `roleId` rather than a
          *     silent coercion, because the two mean materially different access.
+         *
+         *     **`Manager` is for people on one project only** (plan 034): naming it with `teamId`, or
+         *     with `projectId` null, is a `400` keyed on `roleId`.
+         *
+         *     **A person or team holds one direct grant per project.** A grant of a *different* role
+         *     to a grantee who already holds one on this project is a `409` whose `type` is
+         *     `already-on-project`; change the existing grant with
+         *     `PATCH /role-assignments/{assignmentId}`. A company-wide `Member` grant and a project
+         *     grant can coexist.
          *
          *     **Re-granting an identical assignment returns the existing one with `200`**, not a
          *     duplicate and not a `409`. The caller's intent is "this person holds this role here",
@@ -9864,8 +10022,21 @@ export interface paths {
                     };
                 };
                 400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
                 403: components["responses"]["Forbidden"];
                 404: components["responses"]["NotFound"];
+                /**
+                 * @description The grantee already holds a direct grant on this project. `type` is
+                 *     `already-on-project`.
+                 */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
             };
         };
         delete?: never;
@@ -9898,6 +10069,10 @@ export interface paths {
          *     removing your own last `company:members` grant is a `400` keyed on `assignmentId`,
          *     because the alternative is a company with no administrator and no way back in
          *     without the operator CLI.
+         *
+         *     **A project keeps at least one Manager.** Revoking its last direct user `Manager` grant
+         *     is a `409` whose `type` is `last-manager`, for every caller, Company Admins included.
+         *     Removing that person from the company (`DELETE /users/{userId}`) is still allowed.
          */
         delete: {
             parameters: {
@@ -9918,13 +10093,73 @@ export interface paths {
                     content?: never;
                 };
                 400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
                 403: components["responses"]["Forbidden"];
                 404: components["responses"]["NotFound"];
+                /** @description This would leave the project with no Manager. `type` is `last-manager`. */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
             };
         };
         options?: never;
         head?: never;
-        patch?: never;
+        /**
+         * Change a project grant's role
+         * @description Promotes or demotes in place. Requires `project:members` on the grant's project.
+         *
+         *     `roleId` must be a `PROJECT`-scope assignable role (`Manager` or `Member`); anything
+         *     else, a team grant to be made `Manager`, or a company-wide grant, is a `400` keyed on
+         *     `roleId`. Sending the role the grant already carries is a `200` and changes nothing.
+         *
+         *     **A project keeps at least one Manager.** Demoting its last direct user `Manager` is a
+         *     `409` whose `type` is `last-manager`, for every caller, Company Admins included. Make
+         *     somebody else Manager first.
+         */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    assignmentId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["RoleAssignmentChange"];
+                };
+            };
+            responses: {
+                /** @description The grant, with its new role */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RoleAssignment"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description This would leave the project with no Manager. `type` is `last-manager`. */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
         trace?: never;
     };
     "/org-chart": {
@@ -9939,8 +10174,8 @@ export interface paths {
          * @description One snapshot of three axes — teams, people, and the matrix cells joining them to
          *     projects. Assembled server-side because **the client cannot compute it, even in
          *     principle, for the readers this screen is for**: the only company-wide grant list on
-         *     the wire is `GET /role-assignments`, filtered to the grants the caller could *revoke*,
-         *     and a plain member holds `project:members` nowhere and so receives `[]`.
+         *     the wire is `GET /role-assignments`, filtered to the projects the caller can read, so a
+         *     person on no project receives `[]`.
          *
          *     **Gated on `company:read`**, which every member of a company holds through the
          *     non-assignable `Company Member` baseline role. Org structure is not sensitive *within*
@@ -10299,7 +10534,7 @@ export interface paths {
         };
         /**
          * One task with everything needed to work it
-         * @description `issue:read`. The composite an assistant fetches to work a task — the issue (with its
+         * @description `project:read`. The composite an assistant fetches to work a task — the issue (with its
          *     caller-scoped `allowedTransitions`), the parent story and its acceptance criteria, the epic
          *     goal, the linked spec excerpts, and the project's repositories and build commands. A token
          *     scoped to another project cannot reach it — the same scope that returns nothing from
@@ -10323,16 +10558,16 @@ export interface paths {
         };
         /**
          * A project's issues
-         * @description `issue:read`. **Test Engineer, Test Lead, Project Manager, Viewer and Automation Service
-         *     all hold it** (roles spec §A3). The work table (`work-table.html`) is this operation.
+         * @description `project:read`. **Manager, Member and Automation Service all hold it** (roles spec §A3).
+         *     The work table (`work-table.html`) is this operation.
          */
         get: operations["listIssues"];
         put?: never;
         /**
          * Create an issue
-         * @description `issue:create` — Instance Admin, Company Admin, Project Manager, Test Lead and Test
-         *     Engineer. **Test Engineer holds it (D28)**: a developer *is* a Test Engineer here, and
-         *     one who cannot create an issue cannot file a bug or break a story into tasks.
+         * @description `issue:write` — Instance Admin, Company Admin, Manager, Member and Automation Service
+         *     (roles spec §A3). A developer is a Member here, and one who cannot create an issue cannot
+         *     file a bug or break a story into tasks.
          *
          *     The key is allocated server-side from the project's own counter — `ACME-1`, `ACME-2` —
          *     and is never a field on the request.
@@ -10365,7 +10600,7 @@ export interface paths {
         post?: never;
         /**
          * Delete an issue
-         * @description `issue:delete` — **Test Engineer does not hold it**, Test Lead and above do (§A3).
+         * @description `project:contribute` — Member and above; a CI credential cannot delete an issue (§A3).
          *
          *     Soft delete: `issue` inherits ~~`work_item`~~'s `deleted_at`. That is the mitigation
          *     scope §3 names for the price of the module rule — a downstream `time_entry` holds an id
@@ -10380,7 +10615,7 @@ export interface paths {
         head?: never;
         /**
          * Edit an issue's fields
-         * @description `issue:edit`. **Not status** — that is `POST /issues/{key}/transitions`, the one path the
+         * @description `issue:write`. **Not status** — that is `POST /issues/{key}/transitions`, the one path the
          *     workflow's legal-move set is checked on.
          *
          *     **An Epic refuses `parentKey`.** Epics are top level; there is no level above one.
@@ -10397,7 +10632,7 @@ export interface paths {
         };
         /**
          * Issues by key prefix or title, across the caller's projects
-         * @description `issue:read`. 021 D-j — the palette's issue group. Key-prefix matches first (`ACME-1`
+         * @description `project:read`. 021 D-j — the palette's issue group. Key-prefix matches first (`ACME-1`
          *     finds ACME-1, ACME-10 …), then title, case-insensitive, over every project the caller may
          *     read. At most `limit` rows; the server caps at 20 when omitted (no `default:` here —
          *     openapi-typescript would make the parameter required).
@@ -10424,7 +10659,7 @@ export interface paths {
         put?: never;
         /**
          * Move an issue to another status
-         * @description `issue:edit`. **There is no `board:move` permission** — dragging a card changes the
+         * @description `issue:write`. **There is no `board:move` permission** — dragging a card changes the
          *     issue's status and costs exactly this.
          *
          *     Only the moves the project's workflow allows are accepted; a forbidden one is a **409**
@@ -10457,9 +10692,9 @@ export interface paths {
         put?: never;
         /**
          * Comment on an issue
-         * @description `issue:comment` — and **Viewer holds it** (§A3). A reader who can see the work can say
-         *     something about it without being able to change it, which is the whole point of the
-         *     separate key.
+         * @description `issue:write` (§A3) — the one key for creating, editing and commenting.
+         *     ~~Commenting had a key of its own, held by a read-only role.~~ → superseded 2026-12-12
+         *     (plan 034).
          *
          *     Commenting adds the author as a watcher. Story H8: watchers are notified of status and
          *     assignee changes, so a person who has said something is following it by default.
@@ -10483,7 +10718,7 @@ export interface paths {
         get?: never;
         /**
          * Watch or stop watching
-         * @description `issue:read` — watching is not editing. Idempotent in both directions, which is why it
+         * @description `project:read` — watching is not editing. Idempotent in both directions, which is why it
          *     is a PUT with a boolean rather than a POST and a DELETE: the star on the screen has two
          *     states and the request says which one the person wants, not which one they think it is in.
          */
@@ -10506,7 +10741,7 @@ export interface paths {
         };
         /**
          * The specification blocks this issue links to
-         * @description `issue:read`. **Read-only, and there is no write here** — creating the link is
+         * @description `project:read`. **Read-only, and there is no write here** — creating the link is
          *     `documentation`'s `POST /projects/{projectId}/documents/{pageId}/blocks/{blockId}/links`
          *     with `sourceType: ISSUE`, because that module owns `doc_link` and this one may not
          *     import it. What is served here is `tracker`'s own projection, `issue_doc_link`, which is
@@ -10579,7 +10814,7 @@ export interface paths {
         };
         /**
          * One period with its entries
-         * @description Requires `time:log` for the caller's own period, or `time:read` for anybody else's.
+         * @description Requires `time:log` for the caller's own period, or `time:approve` for anybody else's.
          *     A UUID rather than a display key: a period is not a keyed artifact and has no counter.
          */
         get: operations["getTimesheetPeriod"];
@@ -10630,7 +10865,7 @@ export interface paths {
         post?: never;
         /**
          * Remove one entry
-         * @description Requires `time:log` for the caller's own entry, or `time:edit` for anybody else's.
+         * @description Requires `time:log` for the caller's own entry, or `time:approve` for anybody else's.
          *     A hard delete: an hour logged by mistake is not a state worth keeping, and the rollup
          *     is recomputed from what remains.
          *
@@ -10641,7 +10876,7 @@ export interface paths {
         head?: never;
         /**
          * Amend one entry
-         * @description Requires `time:log` for the caller's own entry, or `time:edit` for anybody else's.
+         * @description Requires `time:log` for the caller's own entry, or `time:approve` for anybody else's.
          *     A whole-body replacement rather than a delta — `TimeEntryInput` is four fields and a
          *     note, and a partial amend of a row this small buys nothing.
          *
@@ -10719,9 +10954,8 @@ export interface paths {
         put?: never;
         /**
          * Approve a period, reject it with a note, or withdraw a rejection
-         * @description Requires `time:approve`. **Test Lead does not hold it** — Project Manager and Company
-         *     Admin do (roles spec §A3, and 016 D-f records that this plan deliberately does not
-         *     widen the grant).
+         * @description Requires `time:approve`. **A Member does not hold it** — the project's Manager and Company
+         *     Admin do (roles spec §A3).
          *
          *     `REJECT` requires a `note`: a rejection is never silent, and the note is shown at the
          *     top of the unlocked period and never cleared. `WITHDRAW_REJECTION` puts a period the
@@ -10748,7 +10982,7 @@ export interface paths {
         };
         /**
          * Estimate against approved and pending hours for one issue
-         * @description Requires `issue:read`. The `14h (approved)` figure on `story.html`.
+         * @description Requires `project:read`. The `14h (approved)` figure on `story.html`.
          *
          *     **Approved and pending are carried apart and never summed** (D-d). `epic.html` says
          *     *"approved hours only"* on its panel and `timesheets.html` reports `Logged this period
@@ -10773,7 +11007,7 @@ export interface paths {
         };
         /**
          * The same rollup for a page of issues at once
-         * @description Requires `issue:read` on each key's own project, and serves `work-table.html`'s `Logged`
+         * @description Requires `project:read` on each key's own project, and serves `work-table.html`'s `Logged`
          *     column and its footer total. One request for the rows on screen, rather than one per row.
          *
          *     **A key the caller cannot read, or that names nothing, is simply absent from the answer**
@@ -10807,7 +11041,7 @@ export interface paths {
         };
         /**
          * The epic time panel — totals, and a row per counted child
-         * @description Requires `issue:read`. The children are the ones whose type counts toward completion,
+         * @description Requires `project:read`. The children are the ones whose type counts toward completion,
          *     aggregated at read time by joining `issue_fact` — there is no epic-grain rollup table,
          *     because three grains that can disagree about the same hours is three answers (D-c).
          *
@@ -10840,8 +11074,8 @@ export interface paths {
          *     means. `freeFrom` keeps only people with a day at under 100% on or after it.
          *
          *     Requires `staffing:directory`, which is COMPANY scope — held by Instance Admin, Company
-         *     Admin, Account Manager and Finance, and **not** by Project Manager, whose staffing keys are
-         *     the PROJECT-scope pair. A Project Manager's question is *who is on this project*, and that
+         *     Admin, Account Manager and Finance, and **not** by a project's Manager, whose staffing key is
+         *     the PROJECT-scope `time:approve`. A Manager's question is *who is on this project*, and that
          *     is `GET /projects/{projectId}/staffing`.
          */
         get: operations["listStaffingPeople"];
@@ -11070,11 +11304,11 @@ export interface paths {
         };
         /**
          * Who is on this project and at what percentage
-         * @description Requires `staffing:read` on **this project**, which is PROJECT scope — story S1's *"I open
+         * @description Requires `time:approve` on **this project**, which is PROJECT scope — story S1's *"I open
          *     a project's staffing"*.
          *
          *     Each person carries their company-wide total percentage and the over-allocation flag and
-         *     **names no other project** (017 D-f). A Project Manager holds no company-wide key, so
+         *     **names no other project** (017 D-f). A project's Manager holds no company-wide key, so
          *     listing *"Acme Loyalty 50% + Bergstrom Portal 30%"* here would disclose, through a
          *     project-scope grant, the existence and staffing of projects they cannot see. The total is
          *     what makes the flag actionable — *this person is already at 130%, do not add to them* — and
@@ -11102,7 +11336,7 @@ export interface paths {
         put?: never;
         /**
          * Allocate a person to this project at a percentage for a range
-         * @description Requires `staffing:allocate` on this project (PROJECT scope).
+         * @description Requires `time:approve` on this project (PROJECT scope).
          *
          *     **Two allocations of the same person to the same project over overlapping days are refused
          *     with a `409` rather than merged** (017 D-n): `staffing.html` draws one bar per person per
@@ -11132,7 +11366,7 @@ export interface paths {
         post?: never;
         /**
          * Remove an allocation
-         * @description Requires `staffing:allocate` on this project (PROJECT scope). The person keeps their
+         * @description Requires `time:approve` on this project (PROJECT scope). The person keeps their
          *     profile, their skills and every other project's claim on them; what goes is this project's.
          */
         delete: operations["deleteAllocation"];
@@ -11140,7 +11374,7 @@ export interface paths {
         head?: never;
         /**
          * Change an allocation's percentage or range
-         * @description Requires `staffing:allocate` on this project (PROJECT scope). A **true delta** — an absent
+         * @description Requires `time:approve` on this project (PROJECT scope). A **true delta** — an absent
          *     field is left alone — and the same overlap rule applies to the result, so a range moved
          *     onto another allocation of the same person on this project is a `409`.
          *
@@ -11163,9 +11397,8 @@ export interface paths {
         put?: never;
         /**
          * Which projects this connection can see
-         * @description `issue:import` — **Project Manager, Test Lead, Company Admin and Instance Admin**
-         *     (roles spec §A3). Test Engineer does not hold it, which is why there is no MCP tool
-         *     for anything in this family: `Agent` is Test Engineer minus `company:read`.
+         * @description `project:contribute` — Member and above (roles spec §A3). There is no MCP tool for anything
+         *     in this family, by decision: the body carries another system's credential.
          *
          *     `POST` rather than `GET` because the body carries a credential, and a credential in a
          *     query string is in the access log, the proxy log and the browser history. **Nothing is
@@ -11189,7 +11422,7 @@ export interface paths {
         put?: never;
         /**
          * What an import would and would not bring across
-         * @description `issue:import`. D32's dry run, and story J1: counts by type, every field that will be
+         * @description `project:contribute`. D32's dry run, and story J1: counts by type, every field that will be
          *     dropped with how many values it holds, every source status with a suggested target, and
          *     the keys that would collide.
          *
@@ -11213,14 +11446,14 @@ export interface paths {
         };
         /**
          * A project's past imports
-         * @description `issue:import`. `settings-import.html`'s table. Reports are kept indefinitely and this
+         * @description `project:contribute`. `settings-import.html`'s table. Reports are kept indefinitely and this
          *     reaches them long after the source system is gone — no call leaves this server.
          */
         get: operations["listImportRuns"];
         put?: never;
         /**
          * Import the source project
-         * @description `issue:import`. Confirmation, after a preview and a status mapping (D32).
+         * @description `project:contribute`. Confirmation, after a preview and a status mapping (D32).
          *
          *     **`202`, not `201`.** The read pass against the source takes minutes for a real project,
          *     so the run is dispatched and this returns the row to poll at
@@ -11252,7 +11485,7 @@ export interface paths {
         };
         /**
          * One import report
-         * @description `issue:import`. `import-report.html`, and the poll target while `status` is `RUNNING`.
+         * @description `project:contribute`. `import-report.html`, and the poll target while `status` is `RUNNING`.
          *
          *     The report is self-contained: the dropped-field list, the status mapping as applied and
          *     the people it matched are all stored on the run, with the names captured at the time. It
@@ -11279,14 +11512,14 @@ export interface paths {
         };
         /**
          * The project's statuses, types and legal moves
-         * @description `issue:read` — every screen that renders a status picker needs this, including the
-         *     read-only ones, so it is not gated on `issue:workflow`.
+         * @description `project:read` — every screen that renders a status picker needs this, including the
+         *     read-only ones, so it is not gated on `project:settings`.
          */
         get: operations["getProjectWorkflow"];
         /**
          * Replace the project's workflow
-         * @description `issue:workflow` — **Test Engineer does not hold it**; Project Manager, Test Lead and
-         *     above do (§A3). Story B1: add, rename, reorder and mark each status not started / in
+         * @description `project:settings` — **a Member does not hold it**; the project's Manager and the
+         *     administrators do (§A3). Story B1: add, rename, reorder and mark each status not started / in
          *     progress / done.
          *
          *     **Whole-document PUT rather than per-status PATCH.** Reordering is a statement about the
@@ -11323,7 +11556,7 @@ export interface paths {
         post?: never;
         /**
          * Remove a status, moving its issues
-         * @description `issue:workflow`. Story B1's third criterion: *"I am asked which status those issues move
+         * @description `project:settings`. Story B1's third criterion: *"I am asked which status those issues move
          *     to"*. The body names it, so the move and the removal are one transaction and there is no
          *     window where an issue points at a status that is gone.
          *
@@ -11348,7 +11581,7 @@ export interface paths {
         };
         /**
          * The project's boards
-         * @description Every board over this project, in name order. `board:read`, which every role holds — a board
+         * @description Every board over this project, in name order. `project:read`, which every role holds — a board
          *     is a lens over work the caller can already see, so there is nothing here a project grant
          *     does not already imply.
          */
@@ -11356,7 +11589,7 @@ export interface paths {
         put?: never;
         /**
          * Create a board
-         * @description `board:configure`. ~~**Every status the project has must be claimed by exactly one column**
+         * @description `project:settings`. ~~**Every status the project has must be claimed by exactly one column**
          *     (story B2) — the request is refused with 422 when a status is claimed twice or left
          *     unclaimed, naming which.~~ → superseded (021 R7): a status is claimed **at most once** per
          *     board (422 when claimed twice, or when a column claims nothing); a status left unclaimed is
@@ -11394,7 +11627,7 @@ export interface paths {
         post?: never;
         /**
          * Delete a board
-         * @description `board:configure`. **No issue is lost** (story B2) — a board is a view and owned nothing.
+         * @description `project:settings`. **No issue is lost** (story B2) — a board is a view and owned nothing.
          *     Refused with 422 when it is the project's last board: a project with no board cannot render
          *     `?view=board` at all, and an empty board picker is a dead end rather than a state.
          */
@@ -11403,7 +11636,7 @@ export interface paths {
         head?: never;
         /**
          * Rename a board, or redefine its columns
-         * @description `board:configure`. The `columns` array is a **replacement**, not a patch: a column with an
+         * @description `project:settings`. The `columns` array is a **replacement**, not a patch: a column with an
          *     `id` is kept and updated, one without is created, and one whose id is absent from the array
          *     is deleted. Position is the array index. Same 422 as create — ~~every status claimed exactly
          *     once~~ → superseded (021 R7): every status claimed **at most once**, and no empty column.
@@ -11449,7 +11682,7 @@ export interface paths {
         };
         /**
          * Which boards show each status
-         * @description `board:read`. 021 R7 — ~~every status must be claimed by exactly one column of every
+         * @description `project:read`. 021 R7 — ~~every status must be claimed by exactly one column of every
          *     board~~ → superseded: a board claims a subset, and this read is what replaced the rule.
          *     One row per status in workflow order, each naming the boards (and the column on each)
          *     that claim it. `uncovered` lists statuses no board claims — a card there is on no board,
@@ -11479,7 +11712,7 @@ export interface paths {
         put?: never;
         /**
          * Move a card to a column
-         * @description Costs **`issue:edit`, not a `board:move`** — §A3 is explicit that dragging a card changes
+         * @description Costs **`issue:write`, not a `board:move`** — §A3 is explicit that dragging a card changes
          *     the issue's status and that a second key for the same act is a permission somebody could
          *     hold without being able to use it.
          *
@@ -11542,7 +11775,7 @@ export interface paths {
         get?: never;
         /**
          * Place an issue between two neighbours
-         * @description `board:rank`. **The order persists for everyone** (story B4) — this is not a per-viewer sort.
+         * @description `project:contribute`. **The order persists for everyone** (story B4) — this is not a per-viewer sort.
          *
          *     `PUT` rather than `PATCH` because it is idempotent in the sense that matters: sending the
          *     same neighbours twice lands the issue in the same place, whatever its rank was before.
@@ -11573,7 +11806,7 @@ export interface paths {
         put?: never;
         /**
          * Create a label
-         * @description **`board:configure`** — creating a label is project configuration, beside columns and WIP
+         * @description **`project:settings`** — creating a label is project configuration, beside columns and WIP
          *     limits, which is what that key's own description already says. There is no `label:*` in the
          *     catalogue and this module does not add one.
          */
@@ -11598,7 +11831,7 @@ export interface paths {
         post?: never;
         /**
          * Delete a label
-         * @description `board:configure`. Removes it from every issue holding it — an informal axis whose deletion
+         * @description `project:settings`. Removes it from every issue holding it — an informal axis whose deletion
          *     needed a migration plan would not be informal. No confirmation state on the wire; the SPA
          *     asks, and says how many issues carry it.
          */
@@ -11607,7 +11840,7 @@ export interface paths {
         head?: never;
         /**
          * Rename or recolour a label
-         * @description `board:configure` — label upkeep is project configuration, not a key of its own.
+         * @description `project:settings` — label upkeep is project configuration, not a key of its own.
          */
         patch: operations["updateLabel"];
         trace?: never;
@@ -11624,7 +11857,7 @@ export interface paths {
         get?: never;
         /**
          * Replace an issue's labels
-         * @description **`issue:edit`** — putting a label on an issue edits the issue. A replacement rather than
+         * @description **`issue:write`** — putting a label on an issue edits the issue. A replacement rather than
          *     add/remove pairs: the SPA's control is a multi-select whose state is the whole set, and two
          *     endpoints for it would let a stale client remove a label somebody else had just added.
          */
@@ -11647,8 +11880,8 @@ export interface paths {
         };
         /**
          * The project's releases, in version order
-         * @description `release:read` — Instance Admin, Company Admin, Project Manager, Test Lead, Test Engineer
-         *     and Viewer. **Automation Service does not hold it** (roles spec §A3): a CI token posts
+         * @description `project:contribute` — Instance Admin, Company Admin, Manager and Member.
+         *     **Automation Service does not hold it** (roles spec §A3): a CI token posts
          *     results and has no business reading a delivery plan.
          *
          *     Ordered by a computed key, never by the version text — `2.10` comes after `2.5`, not between
@@ -11662,7 +11895,7 @@ export interface paths {
         put?: never;
         /**
          * Create a release
-         * @description `release:manage` — Instance Admin, Company Admin and Project Manager.
+         * @description `project:contribute` — Instance Admin, Company Admin, Manager and Member.
          *
          *     A version, and optionally a date and a description. The version is unique within the
          *     **project**, case-insensitively (D13).
@@ -11685,14 +11918,14 @@ export interface paths {
         };
         /**
          * One release
-         * @description `release:read`. The release itself, without its readiness — that is `/readiness`.
+         * @description `project:contribute`. The release itself, without its readiness — that is `/readiness`.
          */
         get: operations["getRelease"];
         put?: never;
         post?: never;
         /**
          * Delete a release
-         * @description `release:manage`.
+         * @description `project:contribute`.
          *
          *     **The issues pointing at it keep existing and lose their target release** — the foreign key
          *     is `ON DELETE SET NULL`, and deliberately so: a release is a *plan*, and deleting a plan must
@@ -11707,8 +11940,8 @@ export interface paths {
         head?: never;
         /**
          * Edit a release's version, date or description
-         * @description `release:manage`. **Not the status** — publishing is `POST /releases/{releaseId}/publish`,
-         *     and it costs a key `release:manage` does not imply.
+         * @description `project:contribute`. **Not the status** — publishing is `POST /releases/{releaseId}/publish`,
+         *     and it costs `release:cut`, a key a Member does not hold.
          *
          *     Renaming the version recomputes the ordering key, so a release edited from `1.9` to `1.10`
          *     moves in the list rather than staying where its old text sorted it.
@@ -11729,9 +11962,9 @@ export interface paths {
         put?: never;
         /**
          * Mark a release released
-         * @description `release:publish` — Instance Admin, Company Admin and Project Manager. **A separate key from
-         *     `release:manage`**, for the reason `doc:publish` is separate from `doc:edit`: publishing
-         *     moves a state, and it is its own gate and its own audit row.
+         * @description `release:cut` — Instance Admin, Company Admin and Manager. **A separate key from
+         *     `project:contribute`**: marking a version released is the Manager's act, and it is its own
+         *     gate and its own audit row.
          *
          *     **Idempotent.** Publishing an already-released release answers 200 with it unchanged and does
          *     **not** restamp `releasedAt` — a second press of a button is not a second shipment.
@@ -11758,7 +11991,7 @@ export interface paths {
         };
         /**
          * Can we ship this version?
-         * @description `release:read`. **Automation Service does not hold it** (roles spec §A3).
+         * @description `project:contribute`. **Automation Service does not hold it** (roles spec §A3).
          *
          *     One answer over two halves: every counted story done, **and** every linked test case passing
          *     in the latest result recorded against this version. Story R4, and the question neither a
@@ -11792,7 +12025,7 @@ export interface paths {
         };
         /**
          * Releases on a timeline, with their epics inside
-         * @description `release:read`. Story R3, and `work-timeline.html`.
+         * @description `project:contribute`. Story R3, and `work-timeline.html`.
          *
          *     Releases in version order, each with the epics targeting it; then an `unscheduled` list of
          *     every epic that cannot be drawn under one — no dates at all, or no target release. An epic
@@ -11820,7 +12053,7 @@ export interface paths {
         };
         /**
          * The test cases that prove this story
-         * @description `issue:read`. Story H7 — *"done" and "proven" are the same screen*.
+         * @description `project:read`. Story H7 — *"done" and "proven" are the same screen*.
          *
          *     Each case carries the latest result it has **anywhere**, not the latest for any particular
          *     version. Ordered by case key.
@@ -11828,7 +12061,7 @@ export interface paths {
         get: operations["listIssueTestCases"];
         /**
          * Replace the test cases a story is proven by
-         * @description **`issue:edit`** — linking a case to a story edits the story, and there is no `link:*` key.
+         * @description **`issue:write`** — linking a case to a story edits the story, and there is no `link:*` key.
          *     A replacement rather than add/remove pairs, for `putIssueLabels`' reason.
          *
          *     Rows land in `issue_link` with a target type of `TEST_CASE` — the polymorphic edge `V3`
@@ -11856,7 +12089,7 @@ export interface paths {
         };
         /**
          * Which stories each test case verifies
-         * @description `issue:read`. `test-cases.html`'s **Verifies** column, and the reverse of
+         * @description `project:read`. `test-cases.html`'s **Verifies** column, and the reverse of
          *     `GET /issues/{key}/test-cases`.
          *
          *     **Served from `tracker` rather than widened onto `TestCaseSummary`**, which is what it looks
@@ -12049,7 +12282,7 @@ export interface paths {
         /**
          * Attach this project to a client, change it, or detach it
          * @description Requires `project:settings` on this project — story C2's key, and **not** `client:read`
-         *     (scope D1, plan 010 D-M0-9). Project Manager is PROJECT-scope, so a company-wide
+         *     (scope D1, plan 010 D-M0-9). Manager is PROJECT-scope, so a company-wide
          *     `client:read` would be an inert row for them.
          *
          *     **One field, and it is the target state rather than a verb** — the shape
@@ -12128,12 +12361,12 @@ export interface paths {
         /**
          * The clients this project may be attached to
          * @description Requires `project:settings` on this project — **not `client:read`** (scope D1, plan 010
-         *     D-M0-9). Project Manager is PROJECT-scope, so a company-wide `client:read` would be an
+         *     D-M0-9). Manager is PROJECT-scope, so a company-wide `client:read` would be an
          *     inert row for them; and granting `client:read` to the `Company Member` baseline would
          *     break the one sentence that role is defined by — "exactly `company:read` and nothing else".
          *
          *     **It is a separate path from `GET /projects/{projectId}/settings` on purpose.** That
-         *     document is readable by anyone who can see the project, deliberately, so that a Viewer can
+         *     document is readable by anyone who can see the project, deliberately, so that any Member can
          *     find out whether to render the review panel; the client list is not that kind of fact. An
          *     array of every client the company has is a claim about the company told to somebody who
          *     may not ask (plan 018 D-e).
@@ -12275,7 +12508,7 @@ export interface paths {
         /**
          * Every project with a budget, its approved hours and its burn
          * @description Requires `billing:read` — this is the money view of a budget, in a currency where the
-         *     project has one. The percentage-only view a Project Manager reads is
+         *     project has one. The percentage-only view a project member reads is
          *     `GET /projects/{projectId}/budget-burn`, gated on `project:read` (019 D-h).
          *
          *     **A project with no client has no rate card and therefore no `pricedToDate`**, and it is
@@ -12307,7 +12540,7 @@ export interface paths {
          * Set or replace this project's budget
          * @description Requires `billing:budget` at **company** scope — not a project grant. A budget is a money
          *     decision and the seven money keys are company-wide (roles spec §A3's Money table), so a
-         *     Project Manager sets no budget and reads the burn.
+         *     project's Manager sets no budget and reads the burn.
          *
          *     **A `MONEY` basis requires a currency and an `HOURS` basis forbids one**, enforced by
          *     `ck_budget_shape` in the database as well as here: a shape the database holds is one the
@@ -12346,10 +12579,10 @@ export interface paths {
          *     `BudgetBurn` has **no amount member and no currency member at all**: a `MONEY`-basis budget
          *     reaches this endpoint as `burnPercent` alone.
          *
-         *     This is what the roles spec means by *"a Project Manager… whose budget view is a percentage
+         *     This is what the roles spec means by *"a Manager… whose budget view is a percentage
          *     on the project overview rather than a number in a currency"*, and it is what
          *     `project-overview.html` draws — the panel's hint reads *"hours, no rates"* and its copy
-         *     reads *"A Project Manager sees the ceiling and the burn. What an hour costs is Finance's,
+         *     reads *"A Manager sees the ceiling and the burn. What an hour costs is Finance's,
          *     and is not on this page."*
          *
          *     Gating it on `billing:read` was rejected: it would hide a project's own ceiling from the
@@ -12466,7 +12699,7 @@ export interface paths {
         /**
          * Issue a draft, writing its lines and locking them
          * @description Requires `billing:issue` — its own key, separate from `billing:invoice`, for the reason
-         *     `release:publish` is separate from `release:manage`: issuing moves a state and it is its
+         *     `release:cut` is separate from `project:contribute`: issuing moves a state and it is its
          *     own gate and its own audit row.
          *
          *     **This is the one operation in this product that writes an `invoice_line`**, and nothing
@@ -12601,7 +12834,7 @@ export interface paths {
         };
         /**
          * Done against total scope over time, for one release
-         * @description Requires `report:view`. `reports.html`'s first panel, and the one figure in this product
+         * @description Requires `project:contribute`. `reports.html`'s first panel, and the one figure in this product
          *     that distinguishes **scope added after the release was created** — the difference between
          *     `issue_fact.release_assigned_at` and `release.created_at`, which is the one number in the
          *     chart that cannot be reconstructed after the fact (009 review R12).
@@ -12636,7 +12869,7 @@ export interface paths {
         };
         /**
          * How long issues take to finish, per issue type
-         * @description Requires `report:view`. `reports.html`'s second panel, one band per issue type — **per type
+         * @description Requires `project:contribute`. `reports.html`'s second panel, one band per issue type — **per type
          *     and never as one aggregate**, because a median over stories and tasks together is a number
          *     about neither.
          *
@@ -12668,7 +12901,7 @@ export interface paths {
         };
         /**
          * Issues per status band, weekly
-         * @description Requires `report:view`. `reports.html`'s third panel.
+         * @description Requires `project:contribute`. `reports.html`'s third panel.
          *
          *     **Four bands, not three** (plan 020 D-d). At a past date an issue's band is knowable only
          *     when one of two things holds: it had already reached done (`done_at` is *first* reached
@@ -12704,7 +12937,7 @@ export interface components {
              *     catalogue it labels `GET /me/permissions` from, and never branches on a role name —
              *     which is why this is the *key* and not "the roles that hold it": the Refused state
              *     says *what* is missing, and the org chart already says *who* could grant it (005 C1b).
-             * @example case:approve
+             * @example project:contribute
              */
             permission?: string | null;
             /**
@@ -12936,7 +13169,7 @@ export interface components {
              *     `requiredPeerReviews` — the server already skips it, on the ground that a review by
              *     the person who asked for it is not a second opinion — so the request could never be
              *     discharged. This is who *submitted* it, not who wrote the artifact: on a case written
-             *     by an engineer and put forward by their lead, the engineer is a fine reviewer.
+             *     by an engineer and put forward by their Manager, the engineer is a fine reviewer.
              */
             userId: string | null;
             /**
@@ -13045,7 +13278,7 @@ export interface components {
             /**
              * @description The opt-in for documentation pages (005 S9b, `V71`). Off by default, like the other
              *     three, and gated on the same apparatus: when true a `DOC` review can be opened and
-             *     `doc:review` verdicts recorded; when false the page renders no panel. Turning it off
+             *     `DOC` review verdicts recorded; when false the page renders no panel. Turning it off
              *     does not close open `DOC` reviews — the `PUT`'s rule for the other three, unchanged.
              */
             reviewEnabledDoc: boolean;
@@ -13087,7 +13320,7 @@ export interface components {
              *     on exactly the projects that enabled it.
              *
              *     Overridable per request (`TestRunInput.overrideApprovalGate`) by a holder of
-             *     `case:approve`, who could reach the same state by approving the cases first.
+             *     `project:contribute`, who could reach the same state by approving the cases first.
              */
             requireApprovedCaseForRun: boolean;
             /**
@@ -13427,9 +13660,8 @@ export interface components {
             /**
              * @description The caller's role on this project, or null when they hold no project grant.
              *     Company membership conveys authentication and ZERO project visibility, so a
-             *     listed project always carries a grant — but Viewer is the default, never
-             *     Test Engineer (plan §6b).
-             * @example Viewer
+             *     listed project always carries a grant.
+             * @example Member
              */
             myRole: string | null;
             /**
@@ -13450,7 +13682,7 @@ export interface components {
             client?: components["schemas"]["ClientRef"] | null;
         };
         /**
-         * @description The body of `POST /projects`. Deliberately three fields: `archived`, `caseCount` and
+         * @description The body of `POST /projects`. `archived`, `caseCount` and
          *     `myRole` are server-owned or computed per caller, and a field on an input schema is a
          *     field somebody eventually binds — a create that could set `archived` would let a project
          *     be born retired.
@@ -13470,6 +13702,12 @@ export interface components {
              */
             name: string;
             description?: string | null;
+            /**
+             * Format: uuid
+             * @description The project's first Manager. Optional: absent means the caller. It must be an
+             *     `ACTIVE` or `INVITED` member of this company, otherwise `400` on `firstManagerId`.
+             */
+            firstManagerId?: string;
             /**
              * @description Optional. Absent means the server assigns one, so a create that does not care still
              *     gets a coloured project (023 D17). Omit it rather than sending `null`.
@@ -14116,7 +14354,7 @@ export interface components {
              *
              *     **Nothing is created.** The SPA offers each entry as *Create precondition and
              *     attach* through `POST /projects/{projectId}/conditions`, which needs
-             *     `library:manage` — disabled with the reason when it is not held, never hidden.
+             *     `project:contribute` — disabled with the reason when it is not held, never hidden.
              */
             background: components["schemas"]["ParsedBackground"][];
             /**
@@ -14263,8 +14501,8 @@ export interface components {
              *     - `"approved — not touched by UPDATE"` / `"deprecated — not touched by UPDATE"`
              *     - `"automationKey already used by TC-412 in project PAY"`
              *     - `"two suites are named 'Orders' (TS-3, TS-9) — pass suiteId"`
-             *     - `"needs case:create"` / `"needs case:edit"` /
-             *       `"needs suite:manage for suite 'Orders'"` / `"needs library:manage for the Background"`
+             *     - `"needs case:create"` / `"needs project:contribute"` /
+             *       `"needs project:contribute for suite 'Orders'"` / `"needs project:contribute for the Background"`
              */
             reason: string | null;
             /**
@@ -14295,7 +14533,7 @@ export interface components {
             suiteId?: string | null;
             /**
              * @description `"two suites are named 'Orders' (TS-3, TS-9) — pass suiteId"` when the name is
-             *     ambiguous, or `"needs suite:manage for suite 'Orders'"`.
+             *     ambiguous, or `"needs project:contribute for suite 'Orders'"`.
              */
             reason?: string | null;
         };
@@ -14329,7 +14567,7 @@ export interface components {
             conditionId?: string | null;
             /**
              * @description `"title truncated to 150 characters"` — the scenario row proceeds regardless — or
-             *     `"needs library:manage for the Background"`, which refuses every scenario row of
+             *     `"needs project:contribute for the Background"`, which refuses every scenario row of
              *     that feature.
              */
             reason?: string | null;
@@ -14687,22 +14925,19 @@ export interface components {
          *     it depends on the *row* as well, which is why a refused row is **skipped with a reason**
          *     rather than failing the operation.
          *
-         *     `SET_STATUS` needs `case:approve` — Lead and up, and explicitly *not* Test Engineer (roles
-         *     spec, Review table; plan §6g: *"the state machine has exactly one gate, held by
-         *     `*:approve`"*) — in exactly two situations:
+         *     `SET_STATUS` needs `project:contribute` (roles spec §A3; plan §6g: *"the state machine has
+         *     exactly one gate"*). It was a higher key than editing until plan 034, and two situations are
+         *     still treated as the sign-off moves:
          *
          *     - the target is `APPROVED`, or
          *     - the case is **currently** `APPROVED`, whatever the target is. Moving it back to `DRAFT`
-         *       or `IN_REVIEW`, or out to `DEPRECATED`, all end a lead's sign-off; a rule reading the
-         *       target alone answers `case:edit` and lets a filtered selection of two hundred approved
-         *       cases be rescinded in one click.
+         *       or `IN_REVIEW`, or out to `DEPRECATED`, all end a sign-off.
          *
-         *     Every other action and every other edge needs `case:edit`, **including deprecating a case
-         *     nobody signed off** — a Test Engineer has full CRUD over content since `V51`, so retiring a
-         *     colleague's draft cannot cost more than deleting it outright.
+         *     Every other action and every other edge costs the same key, **including deprecating a case
+         *     nobody signed off**.
          *
          *     The two situations answer differently, and deliberately. Targeting `APPROVED` is knowable
-         *     before a single row is read, so a caller without `case:approve` gets a **403** on one value
+         *     before a single row is read, so a caller without `project:contribute` gets a **403** on one value
          *     of one field — which is why the SPA gates the APPROVED option separately rather than gating
          *     the dialog. The other situation is a property of each row, so the operation answers **200**
          *     and the approved rows come back in `skipped` with a reason naming the state they are in: a
@@ -15652,7 +15887,7 @@ export interface components {
             lastRunId: string | null;
             lastRunKey: string | null;
             /**
-             * @description Why the last attempt produced no run — the owner no longer holds `run:create`, the
+             * @description Why the last attempt produced no run — the owner no longer holds `result:submit`, the
              *     project was archived, the resolved scope was empty, the approval gate refused.
              *     `null` after an attempt that made a run.
              *
@@ -15665,7 +15900,7 @@ export interface components {
             createdAt: string;
             /**
              * Format: uuid
-             * @description The **authority**, not the actor. Every fire re-evaluates this person's `run:create`
+             * @description The **authority**, not the actor. Every fire re-evaluates this person's `result:submit`
              *     grant, so a schedule outlives neither the grant nor the account — and the run it
              *     creates carries a **null `createdBy`** and an audit row with no actor, because
              *     nobody performed the act.
@@ -15852,7 +16087,7 @@ export interface components {
              *     on the run stores it and the audit row does.
              *
              *     Consulted only where `requireApprovedCaseForRun` would otherwise refuse the create,
-             *     and only for a caller already holding `case:approve` — who could reach this exact
+             *     and only for a caller already holding `project:contribute` — who could reach this exact
              *     run today by approving the cases first, which is why no new permission key was
              *     invented for it. It can never widen reach and never turns an acceptable request
              *     into a refused one; a caller who sets it without the key gets the same 409.
@@ -15945,7 +16180,7 @@ export interface components {
              * @description **Nullable, and that is load-bearing.** `evidence.created_by` has no `NOT NULL` and no
              *     foreign key, so a row written before authorship was recorded has no author.
              *
-             *     ~~and `evidence:delete`'s `OWN` qualifier answers such a row **false**: a grant
+             *     ~~and the evidence delete's `OWN` qualifier answers such a row **false**: a grant
              *     covering "your own work" must not stretch to work nobody can attribute … which is the
              *     arm the whole qualifier turns on.~~ → **superseded: `V51` emptied `OWN`**, and
              *     `DELETE …/evidence/{evidenceId}` already says so. The field is not load-bearing for a
@@ -16645,8 +16880,8 @@ export interface components {
              *     model via JSON, so what you see is what exports").
              *
              *     **It points at `GET …/reports/jobs/{jobId}/model`, not at the artifact route**, and the
-             *     two are gated differently on purpose: reading a report costs `report:view` and carrying
-             *     one off costs `report:export`. ~~When `format` is itself JSON both fields point at the
+             *     two are gated differently on purpose: reading a report costs `project:contribute` and carrying
+             *     one off costs the same key. ~~When `format` is itself JSON both fields point at the
              *     same artifact.~~ → they no longer point at the same *route* in any case, which is what
              *     keeps a JSON export from being reachable under the cheaper key.
              *
@@ -16702,12 +16937,9 @@ export interface components {
              *     same page, so unlike the `flake` on a case there is no third state to express
              *     and a nullable list would be two spellings of nothing.
              *
-             *     Written and removed through the endpoints below, both costing **`doc:edit`** —
+             *     Written and removed through the endpoints below, both costing **`project:contribute`** —
              *     an attachment is *content*, so whoever may rewrite the paragraphs may attach
-             *     the diagram they describe. Not `doc:publish` ~~, which would leave a Test
-             *     Engineer able to author a specification they could not illustrate~~ → both keys
-             *     are a contributor's since `V52` (§210), so the choice no longer excludes anybody;
-             *     it says which of the two acts this is, and attaching is writing.
+             *     the diagram they describe, and attaching is writing.
              */
             attachments: components["schemas"]["Attachment"][];
             currentVersionNo: number;
@@ -17148,7 +17380,7 @@ export interface components {
              *     and one downloads a report — and nothing about the string says which.
              *
              *     **A `GENERATED_REPORT`'s link is gated as a report, not as an artifact**: that route
-             *     costs `report:export`, so a reader holding `artifact:read` and not that key sees the
+             *     costs `project:contribute`, so a caller without it sees the
              *     entry, the title and the provenance and is refused the bytes. Pinning a report into
              *     the register records *that it was produced*; it does not re-license carrying it off.
              */
@@ -17206,9 +17438,7 @@ export interface components {
          */
         ArtifactFileInput: {
             /**
-             * @description As `ArtifactInput.scope`, including the qualifier: a Test Engineer may upload a cycle's
-             *     sign-off (`PLAN`) and may not upload the project's test strategy (`PROJECT`). Bytes
-             *     change nothing about who may write a row.
+             * @description As `ArtifactInput.scope`. Bytes change nothing about who may write a row.
              * @enum {string}
              */
             scope: "PROJECT" | "PLAN";
@@ -17247,7 +17477,7 @@ export interface components {
              *     is inherited by *every* plan (plan §6n), so a plan id on one would name a relationship
              *     that does not exist.
              *
-             *     This is also the field the permission qualifier reads. ~~`artifact:edit` is held
+             *     This is also the field the permission qualifier reads. ~~the edit key was held
              *     outright by a Test Lead and **plan-scope-only** by a Test Engineer, so a `PROJECT` here
              *     can be a `403` where a `PLAN` from the same caller is a `201`.~~ → **`V52` (§210)
              *     de-qualified that grant, so no seeded role is refused by scope today** — the check is
@@ -17337,7 +17567,7 @@ export interface components {
              *     It must sit at the **same scope** and, at `PLAN` scope, in the **same plan**. That is
              *     what makes the create's own scope-qualified gate cover both rows: the check that
              *     passed for the new one passed for a row in exactly the same place. Without the rule, a
-             *     Test Engineer registers a plan-scope note that retires the project's test strategy —
+             *     caller registers a plan-scope note that retires the project's test strategy —
              *     a document they hold read-only.
              *
              *     Only an `ACTIVE` artifact may be replaced. A second replacement would overwrite
@@ -17547,6 +17777,66 @@ export interface components {
              * @description The plaintext, shown once. Store it in the CI system's secret store immediately; it
              *     cannot be recovered, and nothing here can show it again.
              */
+            secret: string;
+        };
+        /**
+         * @description The body of `POST /projects/{projectId}/ci-credentials`. No role, project or owner: the
+         *     role is always `Automation Service`, the project is the path's and the owner is the
+         *     caller.
+         */
+        CiCredentialInput: {
+            /**
+             * @description What this credential is for. A clash with another live token in the company is a
+             *     field error on `name`.
+             */
+            name: string;
+            /**
+             * Format: date-time
+             * @description Must be in the future. Absent or null means it does not expire.
+             */
+            expiresAt?: string | null;
+        };
+        /**
+         * @description One project CI credential — `ApiToken`'s fields, without the secret. `projectId` is
+         *     always the project in the path and `roleName` is always `Automation Service`.
+         */
+        CiCredential: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** @description The first 12 characters of the secret. Not a credential. */
+            tokenPrefix: string;
+            /**
+             * Format: uuid
+             * @description Who created it. Their own grants cap what it can do.
+             */
+            ownerId: string;
+            /** Format: uuid */
+            roleId: string;
+            roleName: string;
+            /** Format: uuid */
+            projectId: string;
+            /**
+             * Format: date-time
+             * @description Null for a credential that does not expire.
+             */
+            expiresAt: string | null;
+            /**
+             * Format: date-time
+             * @description Always null today, as on `ApiToken`.
+             */
+            lastUsedAt: string | null;
+            /**
+             * Format: date-time
+             * @description When it was revoked, or null while it is live.
+             */
+            revokedAt: string | null;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        /** @description The creation response, and the only CI-credential shape carrying the secret. */
+        IssuedCiCredential: components["schemas"]["CiCredential"] & {
+            /** @description The plaintext, shown once. It cannot be recovered. */
             secret: string;
         };
         /**
@@ -17844,7 +18134,7 @@ export interface components {
              *     it. The client labels it from the same table it labels `GET /me/permissions` and
              *     `Problem.permission` from. **Every key in the catalogue is a candidate**, so a key
              *     the client cannot label still renders as its own text rather than being dropped.
-             * @example case:approve
+             * @example project:contribute
              */
             permission: string;
         };
@@ -17866,7 +18156,7 @@ export interface components {
             teams: components["schemas"]["TeamRef"][];
             /**
              * @description The subset of `teams` where `team_membership.is_lead`. **A Team Lead is not the
-             *     Test Lead role** — that column's own comment says so — and the flag confers no
+             *     Manager role** — that column's own comment says so — and the flag confers no
              *     permission; it names the default reviewer.
              */
             leadsTeams: components["schemas"]["TeamRef"][];
@@ -17974,28 +18264,25 @@ export interface components {
          *     A COMPANY-scope grant covers every project in that company, present and future.
          *     That is what makes Company Admin work, and why nothing else is granted there.
          *
-         *     **Ten names, and only eight of them may be granted to a person.** Two are
-         *     capability ceilings a *credential* carries: `Agent` (roles spec §A6a), and
-         *     `Automation Service` (§A6), which has been documented as "attached to API
-         *     tokens, never people" since M0 and was made non-assignable by `V41`. Both are
-         *     listed here because the token-issue form is the only place either is ever
-         *     chosen, and both are refused by `POST /role-assignments`. Filter this list by
-         *     `assignable` when rendering a grant picker — see that field. The eleventh
-         *     seeded row, the `Company Member` membership baseline, is filtered out
-         *     server-side and never appears here at all.
+         *     **Eight names, and only six of them may be granted to a person** (plan 034,
+         *     2026-12-12). A project has a `Manager` and `Member`s and nothing else. `Manager` is
+         *     granted to a person on one project only; `Member` to a person or a team, on one project
+         *     or company-wide as "Member on every project". Two names are capability ceilings a
+         *     *credential* carries and no person holds: `Agent` (an assistant's token, equal to
+         *     `Member`) and `Automation Service` (a CI credential). Both are refused by
+         *     `POST /role-assignments`; filter this list by `assignable` when rendering a grant
+         *     picker — see that field. The seeded `Company Member` membership baseline is filtered
+         *     out server-side and never appears here at all.
          *
-         *     ~~Seven names, and only five of them may be granted to a person.~~ →
-         *     **superseded 2026-08-30 (`V2`, plan 010): D3 of the project-management
-         *     expansion adds Project Manager at `PROJECT` scope and Account Manager and
-         *     Finance at `COMPANY` scope.** They are seeded, immutable and assignable like
-         *     the rest; nothing in the code checks a role name, so the three arrive
-         *     grantable through the screens that already exist.
+         *     ~~Ten names, and only eight of them may be granted to a person.~~ →
+         *     **superseded 2026-12-12 (plan 034):** Viewer, Test Engineer, Test Lead and Project
+         *     Manager are retired, and Manager and Member replace them.
          */
         Role: {
             /** Format: uuid */
             id: string;
             /** @enum {string} */
-            name: "Instance Admin" | "Company Admin" | "Project Manager" | "Account Manager" | "Finance" | "Test Lead" | "Test Engineer" | "Automation Service" | "Viewer" | "Agent";
+            name: "Manager" | "Member" | "Company Admin" | "Account Manager" | "Finance" | "Instance Admin" | "Agent" | "Automation Service";
             /** @enum {string} */
             scope: "SYSTEM" | "COMPANY" | "PROJECT";
             builtIn: boolean;
@@ -18022,8 +18309,8 @@ export interface components {
             /**
              * @description Permission keys, `resource:action`. The authoritative catalogue and the
              *     per-role grants live in docs/specs/2026-07-30-tcms-roles-permissions-naming.md.
-             *     `OWN`-qualified entries (case:delete, evidence:delete for Test Engineer) are
-             *     resolved server-side against createdBy — they are NOT separate keys.
+             *     An `OWN` or `PLAN_SCOPE` qualifier is resolved server-side and is NOT a separate
+             *     key. No seeded grant carries one.
              */
             permissions: components["schemas"]["PermissionKey"][];
         };
@@ -18038,8 +18325,8 @@ export interface components {
              *     member with no grant on this project), not a missing one.
              *
              *     Entries carry a `qualifier` as well as a key. Until §65 this was an array of bare
-             *     keys, and the omission had a cost the SPA could not work around: a Test Engineer
-             *     held `artifact:edit` at `PLAN_SCOPE`, so a keys-only answer said "held", the
+             *     keys, and the omission had a cost the SPA could not work around: one role
+             *     held a write key at `PLAN_SCOPE`, so a keys-only answer said "held", the
              *     project-scope control enabled, and the server refused the submit. Disable-don't-hide
              *     (handoff §31) is not expressible against an answer that cannot say "held, but not
              *     here".
@@ -18072,33 +18359,24 @@ export interface components {
          */
         PermissionQualifier: "ALL" | "OWN" | "PLAN_SCOPE";
         /**
-         * @description The full v1 catalogue. Grouped by area, in the order the spec lists them.
-         *     Six of these are newer than the first UI pass — suite:delete, project:audit,
-         *     case:comment, defect:create, workitem:manage, library:manage — and three split
-         *     a boundary that was previously wrong (suite:delete out of suite:manage,
-         *     project:audit out of audit:view, case:comment below the review tier).
+         * @description The full catalogue: **41 keys** — 11 at `PROJECT` scope, the rest at `COMPANY` and
+         *     `SYSTEM` scope. The authoritative catalogue and the per-role grants live in
+         *     docs/specs/2026-07-30-tcms-roles-permissions-naming.md.
          *
-         *     **89 since `V2` of the project-management expansion (2026-08-30, plan 010).**
-         *     `V3` seeded 55, `V71` added `doc:review`, and `V2` adds 33 across eight new
-         *     namespaces — `issue:*`, `board:*`, `release:*`, `time:*`, `staffing:*`,
-         *     `client:*`, `ratecard:*` and `billing:*`. They are seeded before the
-         *     features that read them, once, rather than a namespace per module: the
-         *     catalogue is transcribed into four documents that a test pins byte-for-byte,
-         *     and eight rounds of that is eight chances for one of them to drift.
-         *     `SeedDataTest.catalogueMatchesTheContract` compares this list to the seeded
-         *     rows in both directions; nothing else does.
+         *     The eleven project keys and what each one covers (plan 034 §2): `project:read` reads
+         *     everything in a project; `project:contribute` does the everyday work that changes it
+         *     (cases, suites, plans, runs, documents, artifacts, reports, releases, the backlog);
+         *     `case:create`, `result:submit` and `issue:write` are separate because a CI credential
+         *     holds them without `project:contribute`; `time:log` logs one's own time.
+         *     `project:settings`, `project:members`, `project:audit`, `release:cut` and `time:approve`
+         *     are the five a Manager holds and a Member does not.
          *
-         *     ~~56 since `V71` (2026-08-28), and `doc:review` is the only one added since
-         *     `V3` seeded the other 55.~~ It is still the fourth `*:review` key, held by the
-         *     same tier as `plan:review`, and it exists because a documentation page became
-         *     a reviewable artifact (005 S9b). `V3` derived its role rows from the catalogue
-         *     *as it stood then*, so a later key needs its own `INSERT` — which is why 006's
-         *     batching corrected S9b's "no migration" and why that member was missed here for
-         *     one wave: the seed, the roles spec, `permission-matrix-summary.md`, `README.md`
-         *     and `lib/permissions.ts` all carried it while this enum did not.
+         *     ~~89 since `V2` of the project-management expansion (2026-08-30, plan 010).~~ →
+         *     **superseded 2026-12-12 (plan 034):** 59 project keys became 11. `SeedDataTests`
+         *     compares this list to the seeded rows in both directions; nothing else does.
          * @enum {string}
          */
-        PermissionKey: "suite:manage" | "suite:delete" | "case:read" | "case:create" | "case:edit" | "case:delete" | "library:manage" | "case:comment" | "case:review" | "suite:review" | "plan:review" | "doc:review" | "case:approve" | "suite:approve" | "plan:approve" | "plan:create" | "plan:edit" | "plan:delete" | "run:create" | "run:execute" | "run:close" | "result:submit" | "result:amend" | "evidence:attach" | "evidence:delete" | "defect:create" | "workitem:manage" | "report:view" | "report:export" | "doc:read" | "doc:edit" | "doc:publish" | "artifact:read" | "artifact:edit" | "artifact:delete" | "project:read" | "project:audit" | "project:settings" | "project:members" | "integration:manage" | "company:read" | "company:settings" | "company:members" | "company:teams" | "company:vocabulary" | "company:idp" | "project:create" | "token:issue" | "audit:view" | "company:create" | "company:delete" | "company:suspend" | "user:manage" | "role:manage" | "system:settings" | "instance:audit" | "issue:read" | "issue:create" | "issue:edit" | "issue:delete" | "issue:comment" | "issue:workflow" | "issue:import" | "board:read" | "board:rank" | "board:configure" | "release:read" | "release:manage" | "release:publish" | "time:log" | "time:read" | "time:edit" | "time:approve" | "staffing:read" | "staffing:allocate" | "staffing:directory" | "staffing:profile" | "staffing:absence" | "client:read" | "client:create" | "client:edit" | "client:delete" | "ratecard:read" | "ratecard:manage" | "billing:read" | "billing:budget" | "billing:expense" | "billing:invoice" | "billing:issue";
+        PermissionKey: "project:read" | "project:contribute" | "project:settings" | "project:members" | "project:audit" | "case:create" | "result:submit" | "issue:write" | "release:cut" | "time:log" | "time:approve" | "company:read" | "company:settings" | "company:members" | "company:teams" | "company:vocabulary" | "company:idp" | "project:create" | "token:issue" | "audit:view" | "company:create" | "company:delete" | "company:suspend" | "user:manage" | "role:manage" | "system:settings" | "instance:audit" | "staffing:directory" | "staffing:profile" | "staffing:absence" | "client:read" | "client:create" | "client:edit" | "client:delete" | "ratecard:read" | "ratecard:manage" | "billing:read" | "billing:budget" | "billing:expense" | "billing:invoice" | "billing:issue";
         RoleAssignment: {
             /** Format: uuid */
             id: string;
@@ -18150,6 +18428,57 @@ export interface components {
              * @description Null grants the role across every project in the company, present and future.
              */
             projectId: string | null;
+        };
+        /**
+         * @description The body of `PATCH /role-assignments/{assignmentId}`: the role the grant is to carry.
+         *     The grantee and the project are the grant's own and cannot be changed.
+         */
+        RoleAssignmentChange: {
+            /**
+             * Format: uuid
+             * @description A `PROJECT`-scope assignable role — `Manager` or `Member`.
+             */
+            roleId: string;
+        };
+        /**
+         * @description The body of `POST /projects/{projectId}/invitations`. No role: the invitee always joins
+         *     as Member, and a Manager promotes them afterwards.
+         */
+        ProjectInvitationInput: {
+            /**
+             * Format: email
+             * @description Case-insensitive. An existing account is reused without saying so.
+             */
+            email: string;
+            /** @description This company's name for the person, as on `UserInvitationInput`. */
+            displayName: string;
+        };
+        /**
+         * @description The invitee's grant on the project — the one this call created, or the one they already
+         *     held — and where their membership of this company stands. `RoleAssignment`'s fields
+         *     plus `status`, written out so that every one of them is required: this is always a
+         *     grant to a person on one project.
+         */
+        ProjectInvitation: {
+            /** Format: uuid */
+            id: string;
+            role: components["schemas"]["Role"];
+            user: components["schemas"]["UserRef"];
+            /** @description Always null — an invitation is for a person. */
+            team: components["schemas"]["TeamRef"] | null;
+            /** Format: uuid */
+            projectId: string;
+            projectName: string;
+            /** Format: date-time */
+            grantedAt: string;
+            /** @description Null when no person made the grant, as on `RoleAssignment`. */
+            grantedBy: components["schemas"]["UserRef"] | null;
+            /**
+             * @description This company's membership of the person, never anything about their account or
+             *     another company.
+             * @enum {string}
+             */
+            status: "INVITED" | "ACTIVE";
         };
         /**
          * @description Real issues AND derived items in one list. **Only one of them is a row.** A derived card
@@ -18991,9 +19320,9 @@ export interface components {
         };
         /**
          * @description `PLANNED` until somebody presses **Mark released**, which is
-         *     `POST /releases/{releaseId}/publish` and costs `release:publish` — a separate key from
-         *     `release:manage` for the reason `doc:publish` is separate from `doc:edit`: publishing moves
-         *     a state, and it is its own gate and its own audit row.
+         *     `POST /releases/{releaseId}/publish` and costs `release:cut` — a separate key from
+         *     `project:contribute`, because marking a version released is the Manager's act: its own gate
+         *     and its own audit row.
          * @enum {string}
          */
         ReleaseStatus: "PLANNED" | "RELEASED";
@@ -19254,7 +19583,7 @@ export interface components {
          * @description Every field optional; an absent key is "leave it".
          *
          *     **`status` is not here.** Publishing is `POST /releases/{releaseId}/publish` and costs
-         *     `release:publish`, which `release:manage` does not imply — a status property here would be
+         *     `release:cut`, which `project:contribute` does not imply — a status property here would be
          *     that state moved behind the other key.
          */
         ReleaseUpdate: {
@@ -20022,8 +20351,8 @@ export interface components {
          *     - `review.requested` — somebody was asked to look at an artifact. Only a request that was
          *       actually written: re-asking the same person is idempotent and sends nothing.
          *     - `review.endorsed` — a peer said it looks good (`LGTM`). **Advisory, and deliberately not
-         *       called an approval**: recording a peer verdict costs `*:review`, signing off costs
-         *       `*:approve`, and one name for both would put a cheaper door to a sign-off on the wire.
+         *       called an approval**: a peer verdict says something about the review's progress, signing off
+         *       moves the item, and one name for both would put a cheaper door to a sign-off on the wire.
          *     - `review.changes_requested` — a peer asked for changes. Its own member rather than a
          *       field on one "a peer spoke" event, because the two are opposite requests to act and a
          *       single name would make every subscriber re-derive which one it wanted.
@@ -20637,8 +20966,8 @@ export interface components {
          *     entry naming the person who logged the hour, then a `ROLE` entry naming a role that person
          *     actually holds **on that project**, then `ALL_ROLES`. Where two `ROLE` entries both match,
          *     the **higher rate wins** — deterministic by construction, and a decision rather than a coin
-         *     toss: a person granted both Test Lead and Test Engineer on one project is billed as a Test
-         *     Lead, which is the number the client agreed.
+         *     toss: a person holding Manager by their own grant and Member through a team is billed at
+         *     the higher of the two rates, which is the number the client agreed.
          * @enum {string}
          */
         RateCardScope: "PERSON" | "ROLE" | "ALL_ROLES";
@@ -20659,7 +20988,7 @@ export interface components {
             hourlyRate: number;
             /** Format: date */
             effectiveFrom: string;
-            /** @description What this entry applies to, resolved server-side — `Mira Sund`, `Test Lead`, `All roles`. The client renders it and never joins a person or a role to build it. */
+            /** @description What this entry applies to, resolved server-side — `Mira Sund`, `Manager`, `All roles`. The client renders it and never joins a person or a role to build it. */
             appliesTo: string;
         };
         /**
@@ -20717,13 +21046,13 @@ export interface components {
             card: components["schemas"]["RateCard"] | null;
         };
         /**
-         * @description A ceiling in hours or in money. `settings-general.html` draws `600h`; `billing.html` draws both, one project apart. Either way what a Project Manager reads is the burn and never the rate.
+         * @description A ceiling in hours or in money. `settings-general.html` draws `600h`; `billing.html` draws both, one project apart. Either way what a project's Manager reads is the burn and never the rate.
          * @enum {string}
          */
         BudgetBasis: "HOURS" | "MONEY";
         /**
          * @description `billing.html`'s *Project budgets* table — **the money view**, gated on `billing:read`. The
-         *     percentage-only view a Project Manager reads is `BudgetBurn`, and the two are separate
+         *     percentage-only view a project member reads is `BudgetBurn`, and the two are separate
          *     schemas rather than one with fields withheld, because a schema whose meaning depends on who
          *     asked is one no reader can check (019 D-h).
          */
@@ -20769,7 +21098,7 @@ export interface components {
          *     it to withhold.
          *
          *     `project-overview.html` draws it under the hint *"hours, no rates"* with the copy *"A
-         *     Project Manager sees the ceiling and the burn. What an hour costs is Finance's, and is not
+         *     Manager sees the ceiling and the burn. What an hour costs is Finance's, and is not
          *     on this page."*
          */
         BudgetBurn: {
@@ -20805,7 +21134,7 @@ export interface components {
             /** Format: uuid */
             projectId: string;
             projectName: string;
-            /** @description The resolved label the rate was matched on — `Mira Sund`, `Test Lead`. */
+            /** @description The resolved label the rate was matched on — `Mira Sund`, `Manager`. */
             appliesTo: string;
             scope: components["schemas"]["RateCardScope"];
             /** Format: double */

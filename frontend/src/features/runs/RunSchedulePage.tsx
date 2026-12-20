@@ -45,7 +45,7 @@ import { formatDateTime } from '../../lib/format';
  * ## The one thing this page exists for
  *
  * A schedule that silently stops is the failure mode of scheduling anything. The poller records
- * *why* an attempt made no run in `lastFireError` — the owner lost `run:create`, the project was
+ * *why* an attempt made no run in `lastFireError` — the owner lost `result:submit`, the project was
  * archived, the resolved scope was empty, the approval gate refused — and **this is the only place
  * that string is ever visible**. So it is rendered as a banner on the row rather than as a tooltip
  * or a muted caption: everything else here is configuration, and that is a report.
@@ -57,7 +57,7 @@ import { formatDateTime } from '../../lib/format';
  * ## Disable, don't hide (§31)
  *
  * Reading a schedule costs project visibility alone; creating, editing and deleting one costs
- * `run:create`, because a schedule is delegated run creation. A Viewer therefore sees the whole
+ * `result:submit`, because a schedule is delegated run creation. A caller without it therefore sees the whole
  * list with the controls **disabled and explained**, which is the rail's rule everywhere except
  * §242's audit entries — and those were an argued exception about a screen whose subject is who
  * did what. This one's subject is a cadence.
@@ -127,7 +127,7 @@ export function RunSchedulePage() {
         subtitle="A standing request for a run — what to ask for, and when. The runs a schedule creates are ordinary runs; nobody is recorded as having created them, because nobody did. Each schedule fires with the grants of the person it is listed against, checked at the moment it fires."
         views={<TabStrip tabs={TABS.runs} projectId={projectId} label="Test run views" testId="Runs.Tabs" />}
         actions={
-          <PermissionGate projectId={projectId} permission="run:create">
+          <PermissionGate projectId={projectId} permission="result:submit">
             {({ allowed, reason }) => (
               <Button
                 variant="primary"
@@ -267,7 +267,7 @@ function ScheduleRow({
       className={schedule.enabled ? undefined : 'opacity-60'}
     >
       <TableCell>
-        <PermissionGate projectId={projectId} permission="run:create">
+        <PermissionGate projectId={projectId} permission="result:submit">
           {({ allowed, reason }) => (
             <Switch
               checked={schedule.enabled}
@@ -364,7 +364,7 @@ function ScheduleRow({
       </TableCell>
       <TableCell align="right">
         <span className="flex justify-end gap-2">
-          <PermissionGate projectId={projectId} permission="run:create">
+          <PermissionGate projectId={projectId} permission="result:submit">
             {({ allowed, reason }) => (
               <Button
                 size="sm"

@@ -231,8 +231,7 @@ export function useUpdateDocPage(projectId: string, pageId: string) {
  * Publishes, unpublishes or archives a page.
  *
  * A separate hook rather than a `status` field on the edit, because it is a separate permission
- * (`doc:publish` — ~~which Test Engineer does not hold~~ → held by every contributor since `V52`,
- * §210, and still its own key and its own audit row) — and `ui-rules` is explicit that a state
+ * (`project:contribute`, held by every Member, and still its own audit row) — and `ui-rules` is explicit that a state
  * transition is an action, never an editable status control.
  */
 export function useSetDocPageStatus(projectId: string, pageId: string) {
@@ -276,10 +275,10 @@ export function useDeleteDocPage(projectId: string) {
 }
 
 /**
- * Attaches a file to a documentation page (#49), gated on **`doc:edit`**.
+ * Attaches a file to a documentation page (#49), gated on **`project:contribute`**.
  *
- * `doc:edit` and not `doc:publish`: an image on a page is part of what the page says, and the
- * publication state is a separate act with a separate key. It is also **not** author-qualified, for
+ * An image on a page is part of what the page says, so it costs what rewriting the page costs
+ * (~~a separate key from publishing~~ → one key, plan 034). It is also **not** author-qualified, for
  * `useAttachCaseFile`'s reason one entity over — the same key already rewrites every block on the
  * page, so an authorship arm on the picture would be stricter than the paragraph beside it.
  *
@@ -308,7 +307,7 @@ export function useAttachDocPageFile(projectId: string, pageId: string) {
   });
 }
 
-/** Removes a file from a page. Hard delete, `doc:edit`, no author arm — see the attach above. */
+/** Removes a file from a page. Hard delete, `project:contribute`, no author arm — see the attach above. */
 export function useDeleteDocPageFile(projectId: string, pageId: string) {
   const client = useQueryClient();
   return useMutation({
@@ -448,7 +447,7 @@ export function useRegisterArtifactFile(projectId: string) {
 /**
  * Corrects an artifact's title, category or description — **A6, and the register's first edit**.
  *
- * `artifact:edit` has had a UI writer since §126 and it could only ever *register* or *archive*;
+ * `project:contribute` has had a UI writer since §126 and it could only ever *register* or *archive*;
  * nothing could change what a row says. So `ArtifactTable`'s own comment was right that a typo
  * could only be answered by superseding or by delete-and-recreate, and both of those say something
  * untrue about the project in order to fix a spelling.
@@ -551,7 +550,7 @@ export function usePlanDocument(
 /**
  * Adopts an existing page as the plan's business-requirements document (§97 D4′).
  *
- * **`doc:edit`, not `plan:edit`** — the write lands on the page's `subjectType`/`subjectId` and
+ * **`project:contribute`** — the write lands on the page's `subjectType`/`subjectId` and
  * nothing on the plan, which is the same act as editing the page seen from the other end.
  *
  * Both keys are seeded, and the plan key by **prefix**: this page is reached as *the plan's

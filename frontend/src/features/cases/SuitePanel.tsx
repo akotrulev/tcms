@@ -13,7 +13,7 @@ import { ReviewPanel } from '../review/ReviewPanel';
  *
  * ## What was missing, and it was not the writes
  *
- * `suite:review`, `suite:approve` and `reviewEnabledSuite` have all existed since §74/§81, and
+ * The suite ladder's key and `reviewEnabledSuite` have all existed since §74/§81, and
  * `SuiteList`'s kebab has moved a folder along §6g's ladder since §74. What had no surface at all
  * was the **result**: a suite's review record — who was asked, who signed off, what they said —
  * was written by the server, gated by three permissions, switched on by a project setting, and

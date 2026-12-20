@@ -20,7 +20,7 @@ import { IngestionJobPage } from './IngestionJobPage'
  *   2. **A report that opened no run says so, positively.** It is a designed outcome — a run of
  *      zero cases would report itself complete — and it is the shape of the FIRST report most
  *      teams post, so it must not read as an error or as a missing link.
- *   3. **Bind is disabled without `case:edit`, not hidden.** It is the same key that writes a
+ *   3. **Bind is disabled without `project:contribute`, not hidden.** It is the same key that writes a
  *      case's automation key, which Automation Service deliberately does not hold.
  */
 
@@ -77,7 +77,7 @@ describe('IngestionJobPage', () => {
   })
 
   it('lists the unmatched tests with what the runner said about each', async () => {
-    mockApi(['case:read', 'case:edit'])
+    mockApi(['project:read', 'project:contribute'])
     renderPage()
 
     const rows = await screen.findAllByTestId('Ingestion.UnmatchedRow')
@@ -89,14 +89,14 @@ describe('IngestionJobPage', () => {
   })
 
   it('says the list was cut when the server served fewer names than it counted', async () => {
-    mockApi(['case:read', 'case:edit'], { ...JOB, unmatchedCount: 120 })
+    mockApi(['project:read', 'project:contribute'], { ...JOB, unmatchedCount: 120 })
     renderPage()
 
     expect(await screen.findByTestId('Ingestion.Capped')).toHaveTextContent(/first 2 of 120/i)
   })
 
   it('does not claim the list was cut when it was not', async () => {
-    mockApi(['case:read', 'case:edit'])
+    mockApi(['project:read', 'project:contribute'])
     renderPage()
 
     await screen.findAllByTestId('Ingestion.UnmatchedRow')
@@ -104,15 +104,15 @@ describe('IngestionJobPage', () => {
   })
 
   it('explains a report that opened no run, rather than showing a missing link', async () => {
-    mockApi(['case:read', 'case:edit'], { ...JOB, runId: null, runKey: null })
+    mockApi(['project:read', 'project:contribute'], { ...JOB, runId: null, runKey: null })
     renderPage()
 
     expect(await screen.findByTestId('Ingestion.NoRun')).toHaveTextContent(/no run was opened/i)
     expect(screen.queryByTestId('Ingestion.RunLink')).not.toBeInTheDocument()
   })
 
-  it('disables Bind without case:edit, rather than hiding it', async () => {
-    mockApi(['case:read'])
+  it('disables Bind without project:contribute, rather than hiding it', async () => {
+    mockApi(['project:read'])
     renderPage()
 
     const rows = await screen.findAllByTestId('Ingestion.UnmatchedRow')
@@ -120,14 +120,14 @@ describe('IngestionJobPage', () => {
   })
 
   it('says every test found a case when there is nothing to bind', async () => {
-    mockApi(['case:read', 'case:edit'], { ...JOB, unmatchedCount: 0, unmatched: [] })
+    mockApi(['project:read', 'project:contribute'], { ...JOB, unmatchedCount: 0, unmatched: [] })
     renderPage()
 
     expect(await screen.findByText('Every test found a case')).toBeInTheDocument()
   })
 
   it('offers the posted report when the server sent a URL for it', async () => {
-    mockApi(['case:read', 'case:edit'])
+    mockApi(['project:read', 'project:contribute'])
     renderPage()
 
     expect(await screen.findByTestId('Ingestion.DownloadReport')).toBeInTheDocument()
@@ -138,7 +138,7 @@ describe('IngestionJobPage', () => {
     // DataRegion that renders nothing when `unmatched` is empty, and a report where everything
     // matched is when somebody most wants to check what was actually posted — a test that never
     // ran is absent from `unmatched` and absent from the run, and looks like one never written.
-    mockApi(['case:read', 'case:edit'], { ...JOB, unmatchedCount: 0, unmatched: [] })
+    mockApi(['project:read', 'project:contribute'], { ...JOB, unmatchedCount: 0, unmatched: [] })
     renderPage()
 
     expect(await screen.findByTestId('Ingestion.DownloadReport')).toBeInTheDocument()
@@ -148,7 +148,7 @@ describe('IngestionJobPage', () => {
     // `reportUrl` is null for every historical row and no migration can change that. The control
     // keys on the URL rather than on the status or the format, so there is nothing to render — a
     // button here would 404 on every job in an upgraded instance.
-    mockApi(['case:read', 'case:edit'], { ...JOB, reportUrl: null })
+    mockApi(['project:read', 'project:contribute'], { ...JOB, reportUrl: null })
     renderPage()
 
     await screen.findAllByTestId('Ingestion.UnmatchedRow')

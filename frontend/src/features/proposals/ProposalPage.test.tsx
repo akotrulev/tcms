@@ -91,7 +91,7 @@ function claiming(blockId: string): AiProposal {
 
 function mockApi(
   proposal: AiProposal = PENDING,
-  permissions: PermissionKey[] = ['case:read', 'case:create'],
+  permissions: PermissionKey[] = ['project:read', 'case:create'],
   specPage: DocPage | null = SPEC_PAGE,
 ) {
   vi.spyOn(api, 'get').mockImplementation((async (path: string) => {
@@ -233,7 +233,7 @@ describe('ProposalPage', () => {
 
   it('disables both decisions without case:create, rather than hiding them', async () => {
     // §31, and the split that matters: the proposal is readable by anyone who may read cases.
-    mockApi(PENDING, ['case:read'])
+    mockApi(PENDING, ['project:read'])
     renderPage()
 
     expect(await screen.findByTestId('Proposal.Accept')).toBeDisabled()
@@ -303,7 +303,7 @@ describe('ProposalPage', () => {
     // The subject is a read that 404s: a page deleted after the proposal was filed is the same
     // dead claim as a deleted block, and rendering it as a broken panel would hide that.
     drivingAFailedRead()
-    mockApi(claiming('block-1'), ['case:read', 'case:create'], null)
+    mockApi(claiming('block-1'), ['project:read', 'case:create'], null)
     renderPage()
 
     expect(await screen.findByTestId('Proposal.Verifies.Item.Gone')).toHaveTextContent(

@@ -273,7 +273,7 @@ function IssueForm({
                 data-testid={`${TEST_ID}.Quick.Title`}
                 onChange={(event) => setQuickTitle(event.target.value)}
               />
-              <PermissionGate projectId={projectId} permission="issue:create">
+              <PermissionGate projectId={projectId} permission="issue:write">
                 {({ allowed }) => (
                   <Button
                     type="submit"
@@ -461,7 +461,7 @@ function IssueForm({
                 <RouterLink to={`/projects/${projectId}/work`}>Cancel</RouterLink>
               </Button>
               <span className="flex-1" />
-              <PermissionGate projectId={projectId} permission="issue:create">
+              <PermissionGate projectId={projectId} permission="issue:write">
                 {({ allowed }) => (
                   <Button
                     type="submit"

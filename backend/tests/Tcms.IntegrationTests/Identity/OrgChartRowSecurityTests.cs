@@ -27,7 +27,7 @@ public sealed class OrgChartRowSecurityTests : InProcessTest
         var memberId = await Seed.ActiveMemberAsync(north, "rls-member", "M. Member", Cancellation);
         var team = await Seed.TeamAsync(north, "QA", Cancellation);
         await Seed.TeamMemberAsync(north, team, memberId, Cancellation);
-        await Seed.ProjectGrantAsync(north, RoleIds.Viewer, memberId, atlas, Cancellation);
+        await Seed.ProjectGrantAsync(north, RoleIds.Member, memberId, atlas, Cancellation); // A Member: any grant puts a row behind RLS.
     }
 
     [TestCase("company_membership")]

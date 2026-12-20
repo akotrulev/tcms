@@ -171,7 +171,7 @@ export function AccessPage() {
                     {/*
                       `myRole` is nullable on the contract and the null is meaningful: a listed
                       project always carries a grant, so a null here is a server that could not name
-                      it rather than a caller with none. Rendering the word "Viewer" as a default
+                      it rather than a caller with none. Rendering the word "Member" as a default
                       would be the client inventing a grant.
                     */}
                     <Badge tone="steel">{project.myRole ?? 'Role unavailable'}</Badge>
@@ -262,7 +262,7 @@ function scopeOf(entry: GatedEntry, lacking: Project[]): string {
 }
 
 /**
- * *"You are a Test Engineer on ACME and BETA, and a Viewer on GAMMA."*
+ * *"You are a Member on ACME and BETA, and a Manager on GAMMA."*
  *
  * Grouped by role rather than listed per project, which is the sentence the mockup writes and the
  * shape somebody says out loud. Sorted by how many projects each role covers, so the reader's usual

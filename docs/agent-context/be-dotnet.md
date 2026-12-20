@@ -1,8 +1,8 @@
 <!-- orientation-cache v1 -->
 # be-dotnet — orientation cache
 
-**Last verified:** 2026-12-19
-**Baseline commit:** `bedd3559` (merge of 029) + 030 B1, Q1–Q3, B2 (`37cc3e4a`), B3 (`fdc8c19a`), B4 (`1e0dcfc6`), B5 (`933b03a3`), B6 (`eeb8feec`), B7 (`f2330e0b`), B8 (`d7859b1c`) B9 (`85d4eca0`) and G1 (`f3a08ff4`; no code change), merged as `c6ae2ca9`, + 031 B1–Q3 (`bb04c626`), B2 (`6bc53613`), B3 (`e1efc752`), B4 (`7d4bf8fd`), B5 (`495945e1`), B6 (`246a0c5c`), B7 (`8dfbec6b`) and G1 (queue-committed after it; no `src/` change), merged as `b026a6d0`, + 032 B1–Q2 (`21d0123f`), B2 (`baeccd45`), B3 (`02bfcdd5`), B4 (`061ac20f`), B5 (`9f018410`), B6 (`1e27fb76`) and G1 (queue-committed after it; no `src/` or `tests/` change), + 033 Q1 (`c02569c3`) and B1 (`8f25c5a6`) and B2 (`50aa21a6`) and B3 and B4 (both queue-committed), + 033 O1 (`e92d449a`), C1 (`5863c6e0`) and C2 (queue-committed), + 033 P1, Q2, I1, S1, S2, I2, I3 (`4a9b5703`) and G1 (queue-committed after it). Plans 025–032 are filed under `docs/plans/implemented/`.
+**Last verified:** 2026-12-20
+**Baseline commit:** `bedd3559` (merge of 029) + 030 B1, Q1–Q3, B2 (`37cc3e4a`), B3 (`fdc8c19a`), B4 (`1e0dcfc6`), B5 (`933b03a3`), B6 (`eeb8feec`), B7 (`f2330e0b`), B8 (`d7859b1c`) B9 (`85d4eca0`) and G1 (`f3a08ff4`; no code change), merged as `c6ae2ca9`, + 031 B1–Q3 (`bb04c626`), B2 (`6bc53613`), B3 (`e1efc752`), B4 (`7d4bf8fd`), B5 (`495945e1`), B6 (`246a0c5c`), B7 (`8dfbec6b`) and G1 (queue-committed after it; no `src/` change), merged as `b026a6d0`, + 032 B1–Q2 (`21d0123f`), B2 (`baeccd45`), B3 (`02bfcdd5`), B4 (`061ac20f`), B5 (`9f018410`), B6 (`1e27fb76`) and G1 (queue-committed after it; no `src/` or `tests/` change), + 033 Q1 (`c02569c3`) and B1 (`8f25c5a6`) and B2 (`50aa21a6`) and B3 and B4 (both queue-committed), + 033 O1 (`e92d449a`), C1 (`5863c6e0`) and C2 (queue-committed), + 033 P1, Q2, I1, S1, S2, I2, I3 (`4a9b5703`) and G1 (queue-committed after it), + 034 C1 (`0910397e`), S1 (`595164a4`) and B1 (queue-committed after it), + 034 TD1, TD2, Q1 (`0fbb0622`) and B2 (`06058464`) and B3 (`711117cc`) and B4 (queue-committed after it). Plans 025–032 are filed under `docs/plans/implemented/`.
 **Fingerprints (sha256, first 12):** `backend/global.json` d0f5d4db736c ·
 `backend/Directory.Build.props` dcd495929003 · `backend/Directory.Packages.props` 70bbcec95f01
 
@@ -47,7 +47,7 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   `EnterInstance` once), `CompanyContextMissingException`, `IOutbox`/`IDisplayKeys` (B5 implemented, see below),
   `AddTcmsTenancy()`, `services.RegisterModule(Assembly)`; `Persistence/`: `TcmsDbContext`, `TcmsMigrator`,
   `MigrationScriptOrder`, `CompanyConnectionInterceptor`, `TcmsConnectionStrings` + `ConnectionStringValidator`,
-  `TcmsModelCacheKeyFactory`. `backend/db/migrations/V1…V15` = the Java Flyway files verbatim.
+  `TcmsModelCacheKeyFactory`. `backend/db/migrations/V1…V15` = the Java Flyway files verbatim; V16 (034 B1) is the first written here.
 - Tenancy B5 (plan D36): references `Tcms.Http` + the ASP.NET shared framework (Http must never reference back).
   `Outbox/` types are in namespace `Tcms.Tenancy` (`Outbox`, `OutboxLedger`, `OutboxDispatcher`,
   `OutboxDispatcherService` hosted, `OutboxOptions` ← `Tcms:Outbox` + `OutboxOptionsValidator` ValidateOnStart,
@@ -111,7 +111,7 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   - `PeopleByIdAsync`: the one people map, including REMOVED members.
   - Grants render through `RoleAssignmentRendering`.
 - Write services: `MembershipInviteService`, `MembershipRemovalService`, `RoleGrantService` (outcomes `RoleGrant`,
-  `RoleRevocation`), `GranteeLookupService`, `AuditLogService` (`AuditLogQuery`, `AuditTrail`, `AuditEventPage`).
+  `RoleChange`, `RoleRevocation`), `ProjectInviteService`, `ProjectCiCredentialService`, `GranteeLookupService`, `AuditLogService` (`AuditLogQuery`, `AuditTrail`, `AuditEventPage`).
 - `ProjectMembershipService` is also `IProjectMemberDirectory`: one path to the answer.
 - Endpoints: `MapAdminEndpoints`, `MapGranteeEndpoints`, `MapProjectMemberEndpoints`, `MapAuditLogEndpoints`, and
   `Tcms.Auth.MapInvitationEndpoints`.
@@ -141,7 +141,7 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   resolves the review through its project (`ReachableForWriteAsync` → review by id + project → `HoldsAsync`), then a
   `ReviewWrite` outcome. Rules live in pure `ReviewPolicy` (`Decide` → `ReviewMove`, `Refusals`, `StandingLgtms`,
   `PeerVerdictOf`), rendering in `ReviewRendering` over `ReviewRows`; `ReviewSubjectTypes` maps the enum to its column
-  (`CASE`), `*:review` key and noun; `ReviewSettings.ReviewEnabledFor`. The ladder half is the **public** `IReviewLadder`
+  (`CASE`), noun and the one write key; `ReviewSettings.ReviewEnabledFor`. The ladder half is the **public** `IReviewLadder`
   (`MovedAsync`/`RefusesAsync`/`RefusesEachAsync`/`ReReviewOnEditAsync`, same scoped instance) — 027–029's ladders call it.
   Events `ReviewRequested/Approved/VerdictEvent` (aggregate `review`) go through `IOutbox` in the row's save;
   `ReviewSubjectType` members carry `[JsonStringEnumMemberName("CASE")]`, so payloads say `CASE` (plan 026 D45). Column
@@ -196,7 +196,7 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   - `CaseContentWriter.ReconcileAsync` order is load-bearing: steps → classifications (delete flushed first: the V2 `case_classification_integrity` trigger) → conditions → opt-outs → tags. `CaseSteps` keeps ids a request names and saves before it removes leftovers.
     EF has no auto-flush: `SaveChangesAsync` before `CaseRenderer` reads, and `ReconcileAfterCaseWriteAsync` saves itself. `CaseRenderer.RenderAsync(companyId, projectId, row, suites, vocabularies, ct)` skips re-reading the vocabulary.
   - Entity behaviour in `Persistence/*.Behaviour.cs`: `TestCase.Create/ApplyEdit/MoveToStatus/ReturnToDraftWithEdit/AdvanceVersion/SoftDelete` (`LockVersion` is bumped by hand; the demotion and version advance ride the edit's bump).
-    `CaseStatusService.Keys` (`case:edit`, `case:approve`) and `ActionFor(previous, target)` are for B6's bulk path. `ProjectScope.HoldsOnAuthoredAsync` answers the OWN-qualified `case:delete` (`NotTheAuthor` 403).
+    `CaseStatusService.ActionFor(previous, target)` is for B6's bulk path. `ProjectScope.HoldsOnAuthoredAsync` answers the OWN-qualified `case:delete` (`NotTheAuthor` 403).
   - Unit fixtures: `CaseEditFixtures.Request(format, steps…)` / `Context()` / `ErrorsOf` / `ValidOf` (a valid request changed with `with`). `Guid.NewGuid()` is banned in tests too (RS0030): use fixed ids.
 - Plan 027 B5, same module (scoped in `AddTcmsRepository()`; `MapAiProposalEndpoints()` and `MapCaseAttachmentEndpoints(StorageOptions)` in `TcmsApp`, the latter takes the bound options for `.WithUploadLimits`):
   - `Lifecycle/` (namespace `Tcms.Repository.Lifecycle`): `CaseQuarantineService` (`QuarantineWrite`; `case_flake` row made on demand with `CaseFlake.Unscored`), `CaseDraftService` (`DraftWrite`; one buffer per case+user, 256 KiB UTF-8 cap, `Stale` = lockVersion != case row, discard = `ExecuteDeleteAsync`),
@@ -209,7 +209,7 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
 - Plan 027 B6, same module (scoped in `AddTcmsRepository()`; `MapConditionEndpoints()` in `TcmsApp`, `MapBulk` from `MapCaseEndpoints`):
   - `Conditions/` (namespace `Tcms.Repository.Conditions`): `ConditionService` (`FindLibraryAsync` null = 404, `CreateAsync`, `UpdateAsync`; outcomes one sealed `ConditionWrite`, the Java `Conflict` is `Stale`), pure `ConditionEdit.Validate(ConditionBody)` (`type` is a string, unknown = `type` field error) and `ConditionQuery` (`Needle` = escaped lower-cased `LIKE` pattern, `Types`), `ConditionEndpoints.Rendered` (the one mapping for both writers).
     **`Suites/ConditionLibrary` is the one library read class** (`LiveIdsInProjectAsync`, `LiveByIdsAsync`, `FindLibraryAsync`, `FindLiveInProjectAsync` tracked, `UsageOfAsync`): B7's import reads (`findLiveImportedInProject`, `createImported`, `retitleImported`) go there and into `ConditionService`. `Condition.Behaviour.cs`: `Create`, `CreateImported`, `ApplyEdit` (bumps `LockVersion`).
-  - `Bulk/` (namespace `Tcms.Repository.Bulk`): `BulkCommand` (private ctor, seven sealed subtypes; `ChangesAuthoredContent`/`Permission`/`AuditAction`/`AuditDetail` are abstract members: C# cannot make a `switch` over it exhaustive, so `BulkCommandTests` reflects over the nested types, plan D27), `BulkVerdict` (`Name` = the metric's `verdict`), pure `BulkOperations.Parse`/`Refusal`,
+  - `Bulk/` (namespace `Tcms.Repository.Bulk`): `BulkCommand` (private ctor, seven sealed subtypes; `ChangesAuthoredContent`/`AuditAction`/`AuditDetail` are abstract members: C# cannot make a `switch` over it exhaustive, so `BulkCommandTests` reflects over the nested types, plan D27), `BulkVerdict` (`Name` = the metric's `verdict`), pure `BulkOperations.Parse`,
     `BulkVerdicts.Evaluate` over `BulkContext` (a preview and a commit share it), `CaseBulkService` (parse BEFORE the gate, a preview opens no transaction, `HoldersBeforeAsync` before the first mutation, one audit row whose id is the response's `auditEventId`, a move/automation change writes a version through `CaseEdit.Of` after the mutation), `BulkOutcome`.
     Row mutators `TestCase.ApplyAutomationStatus/AssignOwner/MoveToSuite` bump `LockVersion`. Owner membership = `IProjectMemberDirectory.MembersOfAsync` (Identity implements it; `RepositoryServices` substitutes it).
   - Signals: span `repository.bulk.apply` (`RepositoryTelemetry.BulkApplySpan`; tags `action`, `dry_run`, `outcome`), counter `tcms.repository.bulk.items{action,verdict}` for committed runs only (D27). `BulkOperationBody` binds through `PatchBody(...).As<T>()` (a malformed body = 400 `body`). Ledger: `ConditionKind`/`ConditionRepository`/`ConditionUsage` are `dropped`.
@@ -602,6 +602,45 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   columns scaffold as `string`. `TcmsModelTests` (Server.UnitTests) pins the host's exact table and filtered-table sets:
   scaffolding a table means editing it. `scaffold.sh` under zsh: pass tables as separate words (`${=var}`), not one string.
 
+## Two project roles (034; after B4)
+- **Check sites name the 11 keys (B2).** `Tcms.ArchitectureTests/RetiredPermissionKeysTests` fails on a retired key or
+  role name under `src/` (struck-through spans skipped; in `*.g.cs` and scaffolded files only code is read). A retired
+  key passed to the evaluator still **throws** and answers **500**.
+- **Only Automation Service reads a project without `project:contribute`.** A 403-behind-read test signs in as it
+  (the `Reader` persona of the case, plan and doc seeders). Nobody on a project is refused `case:create`,
+  `result:submit` or `issue:write`: that refusal is a person off the project (404).
+- One key removed distinctions: `LifecycleLadder` has no `Keys`/`PermissionFor`, `BulkCommand` no `Permission`,
+  `ReviewSubjectTypes.WritePermission` replaces the per-subject keys, `report:view`/`export` are one.
+- `Role.ManagerId` / `Role.MemberId` (`…012` / `…013`); harness `RoleIds.Manager` / `.Member`. `// 034: was Viewer`
+  now only marks a decided test (B3).
+- `role_assignment` has two more unique indexes, `uq_role_assignment_project_user` / `_team` (one direct grant per
+  grantee per project). `RoleGrantService.DuplicateGrantIndexes` lists them (B4); the scaffolded
+  `RoleAssignmentConfiguration` does not declare them (no column changed).
+- **Grant rules live in `RoleGrantService`** (`RoleGrantRules` for the pure refusals). A write that can leave a project
+  without a Manager, or that must be one-at-a-time per project, takes `db.LockProjectAsync(projectId)` (`ProjectLock`,
+  `SELECT … FOR UPDATE`) inside its transaction before reading. A removed member's grant rows stay: not listed, not
+  counted as a Manager, and back if they are invited again (D32).
+- **`Tcms.Project` cannot reference `Tcms.Identity`** (Identity references Project). It declares `IProjectManagers`;
+  `RoleGrantService` implements it (D28). A unit host that calls `AddTcmsProject()` without Identity substitutes it.
+- `EnsureProjectGrantAsync` is the grant for a caller that has passed its own gate and holds a transaction.
+- Project-gated endpoints outside `Tcms.Project` use `.RequirePermission("project:members")` (404 without `project:read`,
+  403 without the key), before the body is judged: `ProjectInvitationEndpoints`, `ProjectCiCredentialEndpoints`.
+- `GET /role-assignments` reads wider than it writes (D17): `AdminReach.MayReadGrant`, not `MayStaff`.
+- The demo seed invites people before it creates projects, so each names the plan's Manager (D30).
+- A test that grants one grantee two project roles on one project now fails on those indexes. A company-wide grantee
+  may still hold two (tests stage a company-wide or team Manager through `Seed`; the API refuses it, plan D26).
+- A test that revokes or demotes a project's only Manager gets `409 last-manager`: stage a second one.
+- A data migration over a forced-RLS table loops `company` and sets `app.current_company` (V13, V15, V16).
+  Prove it on a populated scratch database: `Schema/TwoProjectRolesMigrationTests` (`ScratchDatabase.MigrateTo(n)`).
+  V1 itself seeds one `company` row.
+- Two unit tests pin the script list, both move with each migration: `Tcms.Server.UnitTests` `MigrateVerbTests`
+  (count) and `Tcms.Tenancy.UnitTests` `TcmsMigratorTests` (V1…Vn).
+- The contract stub table is empty again (B4); `ContractRouteTableTests` asserts it.
+- A `~DemoSeed` filter matches only Server.UnitTests' seeding tests; the integration class is `SeedDemoDataTests`.
+- Red after B4: the two SPA-catalogue tests (FE1), `QuarantineRuleTests` (plan D20), `ExportTablesTests` (plan D27);
+  `packages` typecheck at `writes.test.ts` (T1). Repository, Execution and Documentation tests still assert `Does.Not.Contain` on
+  retired keys, which can no longer fail.
+
 ## Known unknowns
 - Counts "on Java", `BothBackends` and `DotnetOnly` below record gates run before 033 I1 and Q2; there is one target now.
 - `ModuleStructureTests`' undeclared-module example is `Tcms.Unlisted` (032 D27): a module of that name would redden it.
@@ -737,6 +776,10 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   `host.Time` a minute at a time and waiting on a real `PeriodicTimer`; `OutboxFlow.CoalesceAsync` records the event.
 
 ## Session log
+- 2026-12-20 · BUILD (034 B4) · grant rules, last Manager, project invitations, first Manager, CI credentials, D17 reads; 781 of 783 in the gate filter (D20, SPA-areas); 88.9% branches over 27 files; D28–D32.
+- 2026-12-20 · BUILD (034 B3) · the other modules' tests on Manager/Member; 1725 of 1740 integration (13 AC13, SPA-areas, ExportTables); product code unchanged bar six entity comments.
+- 2026-12-20 · BUILD (034 B2) · check sites on the 11 keys, four modules' tests green; SPA-areas test red until FE1.
+- 2026-12-20 · BUILD (034 B1) · V16 two project roles, seed test, 5 stubbed; halfway stop until B3.
 - 2026-12-19 · GATE (033 G1) · whole set on the renamed tree; one known red (D47); fixed request URLs (invitation tokens, OAuth codes) in logs and spans (D59); 86.3% branches over 234 files.
 - 2026-12-19 · BUILD (033 C2) · contract enum, parameter-binding and error-body rules; `TcmsRefusals` split out of `TcmsApp`; 47 contract, 258 server unit, 134 architecture; D38–D41.
 - 2026-12-19 · BUILD (033 C1) · `Tcms.ContractTests` (convention and pairing rules, route table moved in); no `src/` change; 17 contract, 258 server unit, 134 architecture; D32–D37.

@@ -15,9 +15,9 @@ namespace Tcms.IntegrationTests.Project;
 /// <remarks>
 /// <para>The fixture is the Java's hostile one, fresh per test: Northwind and Southwind each own a project keyed
 /// <c>OLB</c> and called "Online Banking", so only an id proves scoping; North also has "Mobile App" (reached through a
-/// team grant) and the archived "Retired Platform". Personas: a Test Lead on North's banking project, a member with no
-/// grant, North's Company Admin, a Test Engineer of South, a team member, and a member holding Viewer directly and Test
-/// Lead through a second team on one project. Cases: 3 live and 2 soft-deleted in North's banking, 1 soft-deleted in
+/// team grant) and the archived "Retired Platform". Personas: a Manager on North's banking project, a member with no
+/// grant, North's Company Admin, a Member of South, a team member, and a member holding Member directly and
+/// Manager through a second team on one project. Cases: 3 live and 2 soft-deleted in North's banking, 1 soft-deleted in
 /// Mobile, 7 live in South's banking. CompanyGate is <c>CrossCompany_</c> and NotFoundNotForbidden <c>Unreachable_</c>.</para>
 /// <para>Not ported: <c>Projection.companyScopeIsExcludedByTheQueryNotByAccident</c>, whose subject is a predicate of
 /// the Java <c>RoleAssignmentRepository.findProjectRoleNames</c> query; its observable is the Company Admin's
@@ -63,12 +63,12 @@ public sealed class ProjectEndpointTests : ApiTest
         await Seed.TeamMemberAsync(north, qaTeam, teamMemberId, Cancellation);
         await Seed.TeamMemberAsync(north, leadsTeam, dualId, Cancellation);
 
-        await Seed.ProjectGrantAsync(north, RoleIds.TestLead, leadId, northBanking, Cancellation);
+        await Seed.ProjectGrantAsync(north, RoleIds.Manager, leadId, northBanking, Cancellation);
         await Seed.CompanyGrantAsync(north, RoleIds.CompanyAdmin, adminId, Cancellation);
-        await Seed.TeamProjectGrantAsync(north, RoleIds.TestEngineer, qaTeam, northMobile, Cancellation);
-        await Seed.ProjectGrantAsync(north, RoleIds.Viewer, dualId, northBanking, Cancellation);
-        await Seed.TeamProjectGrantAsync(north, RoleIds.TestLead, leadsTeam, northBanking, Cancellation);
-        await Seed.ProjectGrantAsync(south, RoleIds.TestEngineer, southernerId, southBanking, Cancellation);
+        await Seed.TeamProjectGrantAsync(north, RoleIds.Member, qaTeam, northMobile, Cancellation);
+        await Seed.ProjectGrantAsync(north, RoleIds.Member, dualId, northBanking, Cancellation); // A Member, so the team's Manager is still the stronger of the two.
+        await Seed.TeamProjectGrantAsync(north, RoleIds.Manager, leadsTeam, northBanking, Cancellation);
+        await Seed.ProjectGrantAsync(south, RoleIds.Member, southernerId, southBanking, Cancellation);
 
         await Seed.CasesAsync(north, northBanking, "NB", 3, 2, Cancellation);
         await Seed.CasesAsync(north, northMobile, "NM", 0, 1, Cancellation);
@@ -239,8 +239,8 @@ public sealed class ProjectEndpointTests : ApiTest
 
         Assert.Multiple(() =>
         {
-            Assert.That(direct.MyRole, Is.EqualTo("Test Lead"));
-            Assert.That(throughATeam.MyRole, Is.EqualTo("Test Engineer"), "a team's role is still the caller's role on the project");
+            Assert.That(direct.MyRole, Is.EqualTo("Manager"));
+            Assert.That(throughATeam.MyRole, Is.EqualTo("Member"), "a team's role is still the caller's role on the project");
         });
     }
 
@@ -258,7 +258,7 @@ public sealed class ProjectEndpointTests : ApiTest
     {
         var project = await Api.Projects(dual).GetAsync(northBanking, Cancellation);
 
-        Assert.That(project.MyRole, Is.EqualTo("Test Lead"), "Viewer directly, Test Lead through a team: the stronger is shown");
+        Assert.That(project.MyRole, Is.EqualTo("Manager"), "Member directly, Manager through a team: the stronger is shown");
     }
 
     [Test]
@@ -333,7 +333,7 @@ public sealed class ProjectEndpointTests : ApiTest
         {
             Assert.That(written, Is.EqualTo(read), "one assembler for the write and the next GET");
             Assert.That(written.CaseCount, Is.EqualTo(3), "three live cases were seeded");
-            Assert.That(written.MyRole, Is.EqualTo("Test Lead"));
+            Assert.That(written.MyRole, Is.EqualTo("Manager"));
         });
     }
 
@@ -385,7 +385,7 @@ public sealed class ProjectEndpointTests : ApiTest
     }
 
     [Test]
-    public async Task Archiving_Should_RefuseNamingTheMissingPermission_When_ATestEngineerArchives()
+    public async Task Archiving_Should_RefuseNamingTheMissingPermission_When_AMemberArchives()
     {
         var response = await Api.Projects(teamMember).ArchiveRawAsync(northMobile, new ProjectArchiveInput(true), Cancellation);
 
@@ -487,7 +487,7 @@ public sealed class ProjectEndpointTests : ApiTest
     }
 
     [Test]
-    public async Task Colouring_Should_RefuseNamingTheMissingPermission_When_ATestEngineerSetsIt()
+    public async Task Colouring_Should_RefuseNamingTheMissingPermission_When_AMemberSetsIt()
     {
         var response = await Api.Projects(teamMember).SetColorRawAsync(northMobile, new ProjectColorUpdate(ProjectColor.Project5), Cancellation);
 

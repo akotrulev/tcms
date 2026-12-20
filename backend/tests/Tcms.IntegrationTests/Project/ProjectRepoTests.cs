@@ -5,15 +5,15 @@ using Tcms.IntegrationTests.Harness;
 namespace Tcms.IntegrationTests.Project;
 
 /// <summary>
-/// <c>/projects/{projectId}/repositories</c>, reference data with two gates: the list is <c>project:read</c> (a Test
-/// Engineer reads it), the writes are <c>project:settings</c>. <c>primary</c> is computed — the first by position — so
+/// <c>/projects/{projectId}/repositories</c>, reference data with two gates: the list is <c>project:read</c> (a
+/// Member reads it), the writes are <c>project:settings</c>. <c>primary</c> is computed — the first by position — so
 /// deleting it promotes the next; a PATCH replaces all five values; a duplicate name and a blank build command are field
 /// errors, not constraint violations; an unreachable project or a repository of another project is <c>404</c>. Ported
 /// from <c>backend/src/test/java/com/tcms/project/ProjectRepoTest.java</c>.
 /// </summary>
 /// <remarks>
 /// The Java class stood on <c>TrackerEndpointTestBase</c> over a real database; this is HTTP over seeded rows on either
-/// backend. Each test has its own Acme with Atlas (its project defaults run), a Test Lead and a Test Engineer on it.
+/// backend. Each test has its own Acme with Atlas (its project defaults run), a Manager and a Member on it.
 /// One anonymous-<c>401</c> case is added beyond the Java's.
 /// </remarks>
 [TestFixture]
@@ -32,8 +32,8 @@ public sealed class ProjectRepoTests : ApiTest
 
         var leadId = await Seed.ActiveMemberAsync(acme, "repos-lead", "L. Lead", Cancellation);
         var devId = await Seed.ActiveMemberAsync(acme, "repos-dev", "D. Developer", Cancellation);
-        await Seed.ProjectGrantAsync(acme, RoleIds.TestLead, leadId, atlas, Cancellation);
-        await Seed.ProjectGrantAsync(acme, RoleIds.TestEngineer, devId, atlas, Cancellation);
+        await Seed.ProjectGrantAsync(acme, RoleIds.Manager, leadId, atlas, Cancellation);
+        await Seed.ProjectGrantAsync(acme, RoleIds.Member, devId, atlas, Cancellation);
 
         lead = await IssuedSessionAsync(leadId, acme);
         dev = await IssuedSessionAsync(devId, acme);
@@ -115,7 +115,7 @@ public sealed class ProjectRepoTests : ApiTest
     }
 
     [Test]
-    public async Task Should_ServeTheListAndRefuseTheWrite_When_ATestEngineerAsks()
+    public async Task Should_ServeTheListAndRefuseTheWrite_When_AMemberAsks()
     {
         await Api.ProjectRepositories(lead).AddAsync(atlas, ProjectRepositoryInputs.Northwind("acme-storefront", "npm ci && npm test"), HttpStatusCode.Created, Cancellation);
 

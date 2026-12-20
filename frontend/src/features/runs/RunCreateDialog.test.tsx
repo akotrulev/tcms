@@ -479,7 +479,7 @@ describe('RunCreateDialog', () => {
    *      documented override for exactly this situation; an error naming an action the UI does not
    *      offer is a design bug (`ui-rules`), and nothing else in this file exercises a 409 at all.
    *   2. **An override the caller cannot use, hidden rather than disabled.** §31's rule and the
-   *      reason it matters here: a Test Engineer needs to learn that the way forward exists and is
+   *      reason it matters here: a Member needs to learn that the way forward exists and is
    *      somebody else's to take.
    *   3. **The retry sending the same body as the first attempt** — which would produce the same
    *      409 and read as a dead button.
@@ -495,7 +495,7 @@ describe('RunCreateDialog', () => {
     }
 
     it('does not send overrideApprovalGate on an ordinary create', async () => {
-      mockPlans(plans, ['case:approve'])
+      mockPlans(plans, ['project:contribute'])
       const post = vi.spyOn(api, 'post').mockResolvedValue(aRun({ id: 'run-1' }) as never)
 
       render(
@@ -510,10 +510,10 @@ describe('RunCreateDialog', () => {
       expect(body).not.toHaveProperty('overrideApprovalGate')
     })
 
-    it('shows the refusal and offers the override to a caller holding case:approve', async () => {
+    it('shows the refusal and offers the override to a caller holding project:contribute', async () => {
       // The gate's refusal is the subject: it is the thing that raises the override.
       drivingAFailedWrite()
-      mockPlans(plans, ['case:approve'])
+      mockPlans(plans, ['project:contribute'])
       vi.spyOn(api, 'post').mockRejectedValue(gateRefusal())
 
       render(
@@ -532,10 +532,10 @@ describe('RunCreateDialog', () => {
       )
     })
 
-    it('disables the override for a caller without case:approve, rather than hiding it', async () => {
+    it('disables the override for a caller without project:contribute, rather than hiding it', async () => {
       // The gate's refusal is the subject: it is what puts the disabled override on screen.
       drivingAFailedWrite()
-      mockPlans(plans, ['run:create'])
+      mockPlans(plans, ['result:submit'])
       vi.spyOn(api, 'post').mockRejectedValue(gateRefusal())
 
       render(
@@ -557,7 +557,7 @@ describe('RunCreateDialog', () => {
     it('retries with the flag and the CURRENT form values, and creates the run', async () => {
       // The gate's refusal is the subject: the retry under test only exists because of it.
       drivingAFailedWrite()
-      mockPlans(plans, ['case:approve'])
+      mockPlans(plans, ['project:contribute'])
       const post = vi
         .spyOn(api, 'post')
         .mockRejectedValueOnce(gateRefusal())

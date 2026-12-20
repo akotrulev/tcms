@@ -5,32 +5,11 @@ namespace Tcms.Repository.UnitTests.Suites;
 
 /// <summary>
 /// §6g's ladder as a pure function — <c>LifecycleLadderTest</c> in the Java, over all sixteen pairs. The endpoint tests assert the
-/// wiring (that each caller passes its own keys and the row's stored status); these assert the rule.
+/// wiring (that each caller judges the row's stored status); these assert the rule.
 /// </summary>
 [TestFixture]
 public sealed class LifecycleLadderTests
 {
-    private static readonly LifecycleLadder.Keys Keys = new("edit", "approve");
-
-    [TestCase(LifecycleStatus.DRAFT, LifecycleStatus.DRAFT, "edit")]
-    [TestCase(LifecycleStatus.DRAFT, LifecycleStatus.IN_REVIEW, "edit")]
-    [TestCase(LifecycleStatus.DRAFT, LifecycleStatus.APPROVED, "approve")]
-    [TestCase(LifecycleStatus.DRAFT, LifecycleStatus.DEPRECATED, "edit")]
-    [TestCase(LifecycleStatus.IN_REVIEW, LifecycleStatus.DRAFT, "edit")]
-    [TestCase(LifecycleStatus.IN_REVIEW, LifecycleStatus.IN_REVIEW, "edit")]
-    [TestCase(LifecycleStatus.IN_REVIEW, LifecycleStatus.APPROVED, "approve")]
-    [TestCase(LifecycleStatus.IN_REVIEW, LifecycleStatus.DEPRECATED, "edit")]
-    [TestCase(LifecycleStatus.APPROVED, LifecycleStatus.DRAFT, "approve")]
-    [TestCase(LifecycleStatus.APPROVED, LifecycleStatus.IN_REVIEW, "approve")]
-    [TestCase(LifecycleStatus.APPROVED, LifecycleStatus.APPROVED, "approve")]
-    [TestCase(LifecycleStatus.APPROVED, LifecycleStatus.DEPRECATED, "approve")]
-    [TestCase(LifecycleStatus.DEPRECATED, LifecycleStatus.DRAFT, "edit")]
-    [TestCase(LifecycleStatus.DEPRECATED, LifecycleStatus.IN_REVIEW, "edit")]
-    [TestCase(LifecycleStatus.DEPRECATED, LifecycleStatus.APPROVED, "approve")]
-    [TestCase(LifecycleStatus.DEPRECATED, LifecycleStatus.DEPRECATED, "edit")]
-    public void Should_AskTheKeyOfTheWholeEdge_When_AMoveIsGated(LifecycleStatus current, LifecycleStatus requested, string expected) =>
-        Assert.That(LifecycleLadder.PermissionFor(current, requested, Keys), Is.EqualTo(expected), $"{current} → {requested}");
-
     [TestCase(LifecycleStatus.DRAFT, LifecycleStatus.IN_REVIEW)]
     [TestCase(LifecycleStatus.DRAFT, LifecycleStatus.DEPRECATED)]
     [TestCase(LifecycleStatus.IN_REVIEW, LifecycleStatus.DRAFT)]
@@ -72,10 +51,6 @@ public sealed class LifecycleLadderTests
     [Test]
     public void Should_Throw_When_TheRequestedStatusIsNotOneTheLadderKnows() =>
         Assert.Throws<ArgumentOutOfRangeException>(() => LifecycleLadder.Decide(LifecycleStatus.DRAFT, (LifecycleStatus)99, "suite"));
-
-    [Test]
-    public void Should_Throw_When_TheKeysAreMissing() =>
-        Assert.Throws<ArgumentNullException>(() => LifecycleLadder.PermissionFor(LifecycleStatus.DRAFT, LifecycleStatus.DRAFT, null!));
 
     [TestCase(LifecycleStatus.DRAFT, ReviewStanding.OutsideReview)]
     [TestCase(LifecycleStatus.DEPRECATED, ReviewStanding.OutsideReview)]

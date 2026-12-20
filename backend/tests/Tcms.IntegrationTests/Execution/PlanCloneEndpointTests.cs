@@ -27,7 +27,7 @@ public sealed class PlanCloneEndpointTests : ApiTest
     private Guid source;
     private string lead = string.Empty;
     private string engineer = string.Empty;
-    private string viewer = string.Empty;
+    private string reader = string.Empty;
     private string noGrant = string.Empty;
 
     [SetUp]
@@ -38,7 +38,7 @@ public sealed class PlanCloneEndpointTests : ApiTest
         suites = await seeder.SuitesAsync(world, Cancellation);
         lead = await IssuedSessionAsync(world.Lead, world.Acme);
         engineer = await IssuedSessionAsync(world.Engineer, world.Acme);
-        viewer = await IssuedSessionAsync(world.Viewer, world.Acme);
+        reader = await IssuedSessionAsync(world.Reader, world.Acme);
         noGrant = await IssuedSessionAsync(world.NoGrant, world.Acme);
         flow = new PlanFlow(Api, Cancellation);
         caseA = await flow.CaseAsync(lead, world.Banking, suites.Refunds, "Refund the whole captured amount");
@@ -46,11 +46,11 @@ public sealed class PlanCloneEndpointTests : ApiTest
     }
 
     [Test]
-    public async Task Gate_Should_Answer403_When_AViewerClones()
+    public async Task Gate_Should_Answer403_When_AReaderClones()
     {
         source = await flow.FullPlanAsync(lead, world.Banking, suites.Refunds, caseA, caseB);
 
-        var refused = await Api.Plans(viewer).CloneRawAsync(world.Banking, source, PlanBodies.Named("Copy"), null, Cancellation);
+        var refused = await Api.Plans(reader).CloneRawAsync(world.Banking, source, PlanBodies.Named("Copy"), null, Cancellation);
 
         Assert.That(refused.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), refused.Content);
     }
@@ -82,12 +82,7 @@ public sealed class PlanCloneEndpointTests : ApiTest
 
         var copy = await Api.Plans(engineer).CloneAsync(world.Banking, source, PlanBodies.Named("Copy"), null, HttpStatusCode.Created, Cancellation);
 
-        Assert.That(copy.ExitCriteria, Has.Count.EqualTo(1), "the clone writes criteria under plan:create alone");
-        await Assert.MultipleAsync(async () =>
-        {
-            Assert.That(await PlanRows.RolesCreatingPlansAsync(world.Acme, Cancellation), Is.GreaterThan(0L));
-            Assert.That(await PlanRows.RolesCreatingPlansWithoutEditingAsync(world.Acme, Cancellation), Is.Zero);
-        });
+        Assert.That(copy.ExitCriteria, Has.Count.EqualTo(1), "the clone writes the criteria with the plan");
     }
 
     [Test]

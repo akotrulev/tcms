@@ -6,14 +6,13 @@ using TestPlanRow = Tcms.Execution.Persistence.TestPlan;
 namespace Tcms.Execution.Plans;
 
 /// <summary>
-/// Cloning one plan — the Java <c>PlanCloneService</c>, gate <c>plan:create</c> alone (every role holding it also holds
-/// <c>plan:edit</c>). A clone carries everything a plan's detail holds, so it is validated as an edit and written by the
+/// Cloning one plan — the Java <c>PlanCloneService</c>, gate <c>project:contribute</c>. A clone carries everything a plan's detail holds, so it is validated as an edit and written by the
 /// create: one key allocator, a version 1 of its own, a DRAFT. The criteria are copied as stored and not re-validated, so a
 /// retired metric does not make a plan uncloneable.
 /// </summary>
 internal sealed class PlanCloneService(TcmsDbContext db, ProjectScope scope, PlanCreateService creates, ICaseFacts cases)
 {
-    private const string CreatePlan = "plan:create";
+    private const string Contribute = "project:contribute";
 
     public async Task<PlanWrite> CloneAsync(
         Guid userId,
@@ -22,7 +21,7 @@ internal sealed class PlanCloneService(TcmsDbContext db, ProjectScope scope, Pla
         PlanCloneBody request,
         string? idempotencyKey,
         CancellationToken cancellationToken) =>
-        PlanWrite.RefusedBy(await scope.WriteGateAsync(userId, projectId, CreatePlan, cancellationToken))
+        PlanWrite.RefusedBy(await scope.WriteGateAsync(userId, projectId, Contribute, cancellationToken))
         ?? await creates.ReplayOfAsync(projectId, idempotencyKey, cancellationToken)
         ?? await CopyAsync(userId, projectId, planId, request, idempotencyKey, cancellationToken);
 

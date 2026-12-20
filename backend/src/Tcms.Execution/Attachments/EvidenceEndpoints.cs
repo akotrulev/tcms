@@ -126,7 +126,7 @@ public static class EvidenceEndpoints
             EvidenceWrite.Deleted => Results.NoContent(),
             EvidenceWrite.Forbidden => ProblemResults.Forbidden("You do not have permission to remove evidence in this project."),
             EvidenceWrite.NotTheAuthor => ProblemResults.Forbidden(
-                "You can only remove evidence you attached. Ask a test lead to remove this one."),
+                "You can only remove evidence you attached. Ask a Manager to remove this one."),
             var refused => Refusal(refused),
         };
 

@@ -33,7 +33,7 @@ internal sealed class ProjectService(
 
     /// <summary>
     /// A project created in this transaction: no count query, because it provably has no cases. <c>myRole</c> is still read —
-    /// a creator is granted nothing on the project, so a company-wide lead reaches it by inheritance (§34).
+    /// a creator is granted nothing on the project, so a company-wide Member reaches it by inheritance (§34).
     /// </summary>
     public async Task<ProjectView> ViewOfCreatedAsync(ProjectEntity project, Guid userId, CancellationToken cancellationToken) =>
         (await ViewsAsync([project], userId, false, cancellationToken))[0];

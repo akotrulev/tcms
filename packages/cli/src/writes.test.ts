@@ -756,9 +756,8 @@ describe('suite writes', () => {
       'PUT /suites/s-1/status': { status: 403, body: { detail: 'You do not have permission to do this.', status: 403 } },
     });
 
-    // APPROVED costs `suite:approve`, which an Agent token does not hold. The command sends it
-    // anyway: a client-side ladder would be a second copy of §6g's, and the person running this
-    // CLI may hold a Test Lead token.
+    // The server answers this one 403. The command sends it anyway: a client-side ladder would be a
+    // second copy of §6g's, and which token the person running this CLI holds is not its to guess.
     // `denied`, which is the whole point of the table: a CI step can now tell this from a 429 and
     // stop rather than retrying what will never succeed.
     expect(await mainWith(['suite', 'status', 'TS-7', '--status', 'APPROVED'], out, stub.fetch))

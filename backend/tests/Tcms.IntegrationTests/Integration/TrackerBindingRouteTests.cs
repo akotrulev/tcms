@@ -128,7 +128,7 @@ public sealed class TrackerBindingRouteTests : ApiTest
     }
 
     [TestCaseSource(nameof(Reads))]
-    public async Task Should_Answer403OnSeeing_When_ATestEngineerReads(BindingCall call, string operation)
+    public async Task Should_Answer403OnSeeing_When_AMemberReads(BindingCall call, string operation)
     {
         var response = await call(Api.TrackerBindings(engineer), world.Banking, binding, Cancellation);
 
@@ -137,13 +137,13 @@ public sealed class TrackerBindingRouteTests : ApiTest
         Assert.Multiple(() =>
         {
             Assert.That(problem.Detail, Is.EqualTo(SeeDetail));
-            Assert.That(problem.Permission, Is.EqualTo("integration:manage"));
+            Assert.That(problem.Permission, Is.EqualTo("project:settings"));
             Assert.That(problem.Scope, Is.EqualTo(ProblemScope.PROJECT));
         });
     }
 
     [TestCaseSource(nameof(Writes))]
-    public async Task Should_Answer403OnChanging_When_ATestEngineerWrites(BindingCall call, string operation)
+    public async Task Should_Answer403OnChanging_When_AMemberWrites(BindingCall call, string operation)
     {
         var response = await call(Api.TrackerBindings(engineer), world.Banking, binding, Cancellation);
 

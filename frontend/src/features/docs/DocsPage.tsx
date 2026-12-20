@@ -195,7 +195,7 @@ export function DocsPage() {
           <TabStrip tabs={TABS.docs} projectId={projectId} label="Document views" testId="Docs.Tabs" />
         }
         actions={
-          <PermissionGate projectId={projectId} permission="doc:edit">
+          <PermissionGate projectId={projectId} permission="project:contribute">
             {({ allowed }) => (
               <Button
                 variant="primary"
@@ -856,13 +856,9 @@ function FactRow({ label, value, tone }: { label: string; value: string; tone?: 
 /**
  * Edit, the publication transitions, and Delete.
  *
- * **Two permissions, so two gates with different sentences.** `doc:edit` opens the editor and the
- * delete; `doc:publish` moves the publication state. ~~Test Engineer holds the first and not the
- * second~~ → **`V52`, 2026-08-15: Test Engineer holds both.** The two gates stay, because the keys
- * are still separate and any caller may hold one without the other — a Viewer holds neither, and a
- * company that wants publishing separated from writing has the key to do it. So Edit enabled beside
- * Publish disabled is still a shape this page must render, and `PermissionGate` gives each its own
- * reason rather than one blanket "you cannot do that".
+ * Every control costs `project:contribute`, each behind its own `PermissionGate`. ~~Editing and
+ * publishing were separate keys~~ → superseded 2026-12-12 (plan 034): one key, so a reader without
+ * it sees all of them greyed.
  *
  * **Transitions are labeled actions, not a status dropdown.** `ui-rules` is explicit that a
  * `<select>` bypasses the transition's side effects and its gate; here it would also let one
@@ -900,7 +896,7 @@ function PageActions({
 
   return (
     <>
-      <PermissionGate projectId={projectId} permission="doc:edit">
+      <PermissionGate projectId={projectId} permission="project:contribute">
         {({ allowed }) => (
           allowed ? (
             <Button asChild size="sm" variant="primary" data-testid="Docs.Content.Edit">
@@ -915,7 +911,7 @@ function PageActions({
       </PermissionGate>
 
       {transitions.map((transition) => (
-        <PermissionGate key={transition.to} projectId={projectId} permission="doc:publish">
+        <PermissionGate key={transition.to} projectId={projectId} permission="project:contribute">
           {({ allowed }) => (
             <Button
               size="sm"
@@ -929,7 +925,7 @@ function PageActions({
         </PermissionGate>
       ))}
 
-      <PermissionGate projectId={projectId} permission="doc:edit">
+      <PermissionGate projectId={projectId} permission="project:contribute">
         {({ allowed }) => (
           <Button
             size="sm"
@@ -965,11 +961,8 @@ function PageAttachments({ page, projectId }: { page: DocPage; projectId: string
   return (
     <AttachmentsPanel
       projectId={projectId}
-      // `doc:edit` — the key that already rewrites every block on this page. Not `doc:publish`:
-      // an image is part of what the page says, and publication is a separate act. (~~which Test
-      // Engineer does not hold~~ → both are a contributor's since `V52`, so the choice is about
-      // which act this is, not about who may perform it — see the header above.)
-      permission="doc:edit"
+      // The key that already rewrites every block on this page: an image is part of what the page says.
+      permission="project:contribute"
       attachments={page.attachments}
       onAttach={(file) => attach.mutate(file)}
       attaching={attach.isPending}
@@ -1120,7 +1113,7 @@ function BlockLinks({
             an interactive control nested in an anchor is invalid markup whose click target depends
             on the browser — so the claim gets its own element the moment it stops being text.
           */}
-          <PermissionGate projectId={projectId} permission="doc:edit">
+          <PermissionGate projectId={projectId} permission="project:contribute">
             {({ allowed }) => (
               <LinkRelationshipControl
                 value={link.relationship}
@@ -1131,7 +1124,7 @@ function BlockLinks({
               />
             )}
           </PermissionGate>
-          <PermissionGate projectId={projectId} permission="doc:edit">
+          <PermissionGate projectId={projectId} permission="project:contribute">
             {({ allowed }) =>
               allowed ? (
                 <Button
@@ -1151,10 +1144,10 @@ function BlockLinks({
         </span>
       ))}
 
-      {/* Disabled rather than hidden (§31) — a Viewer should be able to see that this is a thing
-          the product does. `doc:edit`, which is the endpoint's own gate on both verbs: a link is a
+      {/* Disabled rather than hidden (§31) — a reader should be able to see that this is a thing
+          the product does. `project:contribute`, which is the endpoint's own gate on both verbs: a link is a
           property of the documentation, so its holder is everyone who writes docs. */}
-      <PermissionGate projectId={projectId} permission="doc:edit">
+      <PermissionGate projectId={projectId} permission="project:contribute">
         {({ allowed }) => (
           <Button
             size="sm"

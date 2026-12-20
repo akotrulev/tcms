@@ -3,16 +3,13 @@ using Contract = Tcms.Http.Contract;
 namespace Tcms.Project;
 
 /// <summary>
-/// What each <see cref="ReviewSubjectType"/> stands for — its column value, its review key and its noun. The Java enum carried
+/// What each <see cref="ReviewSubjectType"/> stands for — its column value and its noun. The Java enum carried
 /// these as members; a C# enum cannot.
 /// </summary>
 public static class ReviewSubjectTypes
 {
-    /// <summary>
-    /// The one key a review comment costs, whatever the subject: the catalogue has one comment key where it has three review
-    /// keys, because commenting is a tier, not a per-artifact judgement.
-    /// </summary>
-    public const string CommentPermission = "case:comment";
+    /// <summary>The one project-scope key every review write costs, whatever the subject: a verdict, a comment, a resolution, an assignment.</summary>
+    public const string WritePermission = "project:contribute";
 
     /// <summary>The value <c>review.subject_type</c> stores.</summary>
     public static string ColumnOf(ReviewSubjectType subjectType) => subjectType switch
@@ -21,16 +18,6 @@ public static class ReviewSubjectTypes
         ReviewSubjectType.Suite => "SUITE",
         ReviewSubjectType.Plan => "PLAN",
         ReviewSubjectType.Doc => "DOC",
-        _ => throw new ArgumentOutOfRangeException(nameof(subjectType), subjectType, "Not a review subject type."),
-    };
-
-    /// <summary>The project-scope key a peer verdict, a resolution or an assignment on this subject costs.</summary>
-    public static string ReviewPermissionOf(ReviewSubjectType subjectType) => subjectType switch
-    {
-        ReviewSubjectType.Case => "case:review",
-        ReviewSubjectType.Suite => "suite:review",
-        ReviewSubjectType.Plan => "plan:review",
-        ReviewSubjectType.Doc => "doc:review",
         _ => throw new ArgumentOutOfRangeException(nameof(subjectType), subjectType, "Not a review subject type."),
     };
 

@@ -25,8 +25,8 @@ public sealed class TimeRollupTests : ApiTest
         var company = await Seed.CompanyAsync(Cancellation);
         var project = await Seed.TrackerProjectAsync(company, "RUP", "Rollup Project", Cancellation);
         var other = await Seed.TrackerProjectAsync(company, "OTH", "Somebody Else's Project", Cancellation);
-        var engineer = await Seed.TrackerMemberAsync(company, "Dana Engineer", RoleIds.TestEngineer, [project], Cancellation);
-        var manager = await Seed.TrackerMemberAsync(company, "Paula Manager", RoleIds.ProjectManager, [project], Cancellation);
+        var engineer = await Seed.TrackerMemberAsync(company, "Dana Engineer", RoleIds.Member, [project], Cancellation);
+        var manager = await Seed.TrackerMemberAsync(company, "Paula Manager", RoleIds.Manager, [project], Cancellation);
         var epic = await Seed.TimeIssueFactAsync(company, project, new TimeIssueRow("RUP-100", "Checkout") { TypeLevel = "EPIC" }, Cancellation);
         await Seed.TimeIssueFactAsync(company, project, new TimeIssueRow("RUP-118", "Guest checkout") { EpicId = epic, EstimateHours = 16.00m }, Cancellation);
         await Seed.TimeIssueFactAsync(company, project, new TimeIssueRow("RUP-119", "Saved cards") { EpicId = epic, EstimateHours = 8.00m }, Cancellation);

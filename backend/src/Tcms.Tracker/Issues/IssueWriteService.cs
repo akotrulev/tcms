@@ -33,9 +33,8 @@ internal sealed class IssueWriteService(
     TimeProvider time,
     IIdGenerator ids) : IIssueWriteService
 {
-    private const string CreateIssue = "issue:create";
-    private const string EditIssue = "issue:edit";
-    private const string DeleteIssue = "issue:delete";
+    private const string WriteIssue = "issue:write";
+    private const string Contribute = "project:contribute";
     private const string IdempotencyIndex = "issue_created_idempotency_key_idx";
     private const int MaxPrUrl = 2000;
 
@@ -56,7 +55,7 @@ internal sealed class IssueWriteService(
         return await TracedAsync(TrackerTelemetry.IssueCreateSpan, userId, async activity =>
         {
             activity?.SetTag(TelemetryAttributes.ProjectId, projectId);
-            return await scope.GateAsync(userId, projectId, CreateIssue, cancellationToken) switch
+            return await scope.GateAsync(userId, projectId, WriteIssue, cancellationToken) switch
             {
                 TrackerGate<ProjectEntity>.Allowed allowed =>
                     await ValidateAndCreateAsync(userId, allowed.Value, body, idempotencyKey, cancellationToken),
@@ -69,12 +68,12 @@ internal sealed class IssueWriteService(
     public Task<IssueWrite> UpdateAsync(
         Guid userId, string key, IssueUpdateBody request, PatchBody patch, CancellationToken cancellationToken) =>
         TracedAsync(TrackerTelemetry.IssueUpdateSpan, userId, activity =>
-            OnIssueAsync(userId, key, EditIssue, activity, (project, issue) =>
+            OnIssueAsync(userId, key, WriteIssue, activity, (project, issue) =>
                 ApplyUpdateAsync(userId, project, issue, request, patch, cancellationToken), cancellationToken));
 
     /// <summary>Soft delete, refused while anything hangs off the issue: the choice between a cascade and orphans is not made here.</summary>
     public Task<IssueWrite> DeleteAsync(Guid userId, string key, CancellationToken cancellationToken) =>
-        OnIssueAsync(userId, key, DeleteIssue, null, async (project, issue) =>
+        OnIssueAsync(userId, key, Contribute, null, async (project, issue) =>
         {
             var children = await db.LiveIssues().CountAsync(child => child.ParentId == issue.Id, cancellationToken);
             if (children > 0)

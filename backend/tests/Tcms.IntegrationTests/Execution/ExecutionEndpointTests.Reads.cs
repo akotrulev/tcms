@@ -210,9 +210,9 @@ public static partial class ExecutionEndpointTests
     public sealed class Configurations : ExecutionEndpointFixture
     {
         [Test]
-        public async Task Should_ListTheSeededDefaultFirst_When_AViewerReads()
+        public async Task Should_ListTheSeededDefaultFirst_When_AReaderReads()
         {
-            var response = await Api.Runs(Viewer).ConfigurationsRawAsync(People.Banking, Cancellation);
+            var response = await Api.Runs(Reader).ConfigurationsRawAsync(People.Banking, Cancellation);
 
             Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK), response.Content);
             var configurations = ApiClient.Deserialize<List<Configuration>>(response);

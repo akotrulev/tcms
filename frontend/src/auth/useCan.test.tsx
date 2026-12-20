@@ -22,7 +22,7 @@ import { drivingAFailedRead } from '../test/renderFailures'
  *   - **A failure resolves to `isError` with `data === undefined`**, which is the fall-open path.
  *
  * The asymmetry under test — loading denies, failure allows — is the part that looks wrong and
- * is not. A wrong *disable* tells a Test Lead they may not do their job, with no error visible
+ * is not. A wrong *disable* tells a Manager they may not do their job, with no error visible
  * anywhere, because the failure is in a query that renders nothing.
  */
 
@@ -82,7 +82,7 @@ describe('useCan', () => {
       const { result } = renderHook(() => useCan(PROJECT), { wrapper: ({ children }) => wrapper(children) })
       expect(result.current.can('case:create')).toBe(false)
 
-      pending.resolve(answer(['case:read', 'case:create']))
+      pending.resolve(answer(['project:read', 'case:create']))
 
       await waitFor(() => expect(result.current.can('case:create')).toBe(true))
       expect(result.current.reason('case:create')).toBeUndefined()
@@ -91,23 +91,22 @@ describe('useCan', () => {
 
   describe('once the server has answered', () => {
     it('allows exactly what was granted and denies the rest', async () => {
-      vi.spyOn(api, 'get').mockResolvedValue(answer(['case:read', 'case:edit', 'suite:manage']))
+      vi.spyOn(api, 'get').mockResolvedValue(answer(['project:read', 'project:contribute']))
 
       const { result } = renderHook(() => useCan(PROJECT), { wrapper: ({ children }) => wrapper(children) })
-      await waitFor(() => expect(result.current.can('case:read')).toBe(true))
+      await waitFor(() => expect(result.current.can('project:read')).toBe(true))
 
-      expect(result.current.can('case:edit')).toBe(true)
-      expect(result.current.can('suite:manage')).toBe(true)
-      expect(result.current.can('case:delete')).toBe(false)
-      expect(result.current.can('suite:delete')).toBe(false)
+      expect(result.current.can('project:contribute')).toBe(true)
+      expect(result.current.can('project:settings')).toBe(false)
+      expect(result.current.can('project:members')).toBe(false)
       expect(result.current.can('result:submit')).toBe(false)
     })
 
     it('explains a denial in the words of the affordance, not the catalogue', async () => {
-      vi.spyOn(api, 'get').mockResolvedValue(answer(['case:read']))
+      vi.spyOn(api, 'get').mockResolvedValue(answer(['project:read']))
 
       const { result } = renderHook(() => useCan(PROJECT), { wrapper: ({ children }) => wrapper(children) })
-      await waitFor(() => expect(result.current.can('case:read')).toBe(true))
+      await waitFor(() => expect(result.current.can('project:read')).toBe(true))
 
       /*
         The tooltip §31 put on eleven controls. A key in this sentence would be a bug the compiler
@@ -118,11 +117,11 @@ describe('useCan', () => {
         it. The where-clause went with it, and what replaced it is strictly more useful — a reader
         who is told *who* can do this does not also need to be told where.
       */
-      expect(result.current.reason('case:delete')).toBe(
-        'Needs Delete test cases, held by Test Engineer, Test Lead and Company Admin.',
+      expect(result.current.reason('project:contribute')).toBe(
+        'Needs Edit, review and approve work, held by Member, Manager and Company Admin.',
       )
-      expect(result.current.reason('case:delete')).not.toContain('case:delete')
-      expect(result.current.reason('case:read')).toBeUndefined()
+      expect(result.current.reason('project:contribute')).not.toContain('project:contribute')
+      expect(result.current.reason('project:read')).toBeUndefined()
     })
 
     /*
@@ -137,13 +136,13 @@ describe('useCan', () => {
       // Waiting on "reason is defined" would pass instantly against the *pending* copy — the two
       // states are told apart only by which sentence it is.
       await waitFor(() =>
-        expect(result.current.reason('case:read')).not.toBe('Checking your permissions…'),
+        expect(result.current.reason('project:read')).not.toBe('Checking your permissions…'),
       )
 
-      expect(result.current.can('case:read')).toBe(false)
+      expect(result.current.can('project:read')).toBe(false)
       expect(result.current.can('case:create')).toBe(false)
       expect(result.current.reason('case:create')).toBe(
-        'Needs Create test cases, held by Automation Service, Test Engineer, Test Lead and Company Admin.',
+        'Needs Create test cases, held by Member, Manager and Company Admin.',
       )
     })
   })
@@ -160,10 +159,10 @@ describe('useCan', () => {
 
       const { result } = renderHook(() => useCan(PROJECT), { wrapper: ({ children }) => wrapper(children) })
 
-      await waitFor(() => expect(result.current.can('case:delete')).toBe(true))
+      await waitFor(() => expect(result.current.can('project:contribute')).toBe(true))
       // Enabled AND unexplained: there is nothing to say, and a tooltip on an enabled control
       // would be noise.
-      expect(result.current.reason('case:delete')).toBeUndefined()
+      expect(result.current.reason('project:contribute')).toBeUndefined()
       expect(result.current.can('company:settings')).toBe(true)
     })
 
@@ -197,12 +196,12 @@ describe('useCan', () => {
 
   describe('the answer is per project', () => {
     it('does not let one project’s grant decide another project’s buttons', async () => {
-      // The same person is a Test Lead on one project and a Viewer on the next. A single
+      // The same person is a Manager on one project and a caller without the key on the next. A single
       // ['permissions'] cache key would carry the first answer into the second screen.
       const other = '22222222-2222-2222-2222-222222222222'
       vi.spyOn(api, 'get').mockImplementation((path: string) =>
         Promise.resolve(
-          path.includes(PROJECT) ? answer(['case:create', 'case:read']) : answer(['case:read']),
+          path.includes(PROJECT) ? answer(['case:create', 'project:read']) : answer(['project:read']),
         ) as Promise<never>,
       )
 
@@ -215,17 +214,17 @@ describe('useCan', () => {
       await waitFor(() => expect(lead.result.current.can('case:create')).toBe(true))
 
       const viewer = renderHook(() => useCan(other), { wrapper: shared })
-      await waitFor(() => expect(viewer.result.current.can('case:read')).toBe(true))
+      await waitFor(() => expect(viewer.result.current.can('project:read')).toBe(true))
 
       expect(viewer.result.current.can('case:create')).toBe(false)
       expect(lead.result.current.can('case:create')).toBe(true)
     })
 
     it('sends the project id as a query parameter, never as a path segment', async () => {
-      const get = vi.spyOn(api, 'get').mockResolvedValue(answer(['case:read']))
+      const get = vi.spyOn(api, 'get').mockResolvedValue(answer(['project:read']))
 
       const { result } = renderHook(() => useCan(PROJECT), { wrapper: ({ children }) => wrapper(children) })
-      await waitFor(() => expect(result.current.can('case:read')).toBe(true))
+      await waitFor(() => expect(result.current.can('project:read')).toBe(true))
 
       expect(get).toHaveBeenCalledWith(`/me/permissions?projectId=${PROJECT}`, expect.anything())
     })
@@ -238,58 +237,58 @@ describe('useCan', () => {
   describe('canOnScope — held, but not here', () => {
     const engineer = () =>
       vi.spyOn(api, 'get').mockResolvedValue(
-        answer(['artifact:read', 'artifact:edit'], { 'artifact:edit': 'PLAN_SCOPE' }),
+        answer(['project:contribute'], { 'project:contribute': 'PLAN_SCOPE' }),
       )
 
     it('lets a PLAN_SCOPE grant act on a plan row and refuses the project row', async () => {
       engineer()
       const { result } = renderHook(() => useCan(PROJECT), { wrapper: ({ children }) => wrapper(children) })
-      await waitFor(() => expect(result.current.can('artifact:edit')).toBe(true))
+      await waitFor(() => expect(result.current.can('project:contribute')).toBe(true))
 
-      // THE assertion. `can` says true — they hold artifact:edit — while the project-scope write
+      // THE assertion. `can` says true — they hold project:contribute — while the project-scope write
       // is refused. A gate that only had `can` could not express this, which is why §61 shipped
       // the refusal in a response body instead of a disabled control.
-      expect(result.current.can('artifact:edit')).toBe(true)
-      expect(result.current.canOnScope('artifact:edit', true)).toBe(true)
-      expect(result.current.canOnScope('artifact:edit', false)).toBe(false)
+      expect(result.current.can('project:contribute')).toBe(true)
+      expect(result.current.canOnScope('project:contribute', true)).toBe(true)
+      expect(result.current.canOnScope('project:contribute', false)).toBe(false)
     })
 
     it('says WHY, and not the sentence for a permission they simply lack', async () => {
       engineer()
       const { result } = renderHook(() => useCan(PROJECT), { wrapper: ({ children }) => wrapper(children) })
-      await waitFor(() => expect(result.current.can('artifact:edit')).toBe(true))
+      await waitFor(() => expect(result.current.can('project:contribute')).toBe(true))
 
-      const reason = result.current.reasonOnScope('artifact:edit', false)
+      const reason = result.current.reasonOnScope('project:contribute', false)
       // "Needs Upload or edit artifacts" is FALSE for this caller — they manage
       // them every cycle — and it sends them to ask for a grant they already hold.
       expect(reason).not.toMatch(/^Needs /)
       expect(reason).toMatch(/single plan/)
-      expect(result.current.reasonOnScope('artifact:edit', true)).toBeUndefined()
+      expect(result.current.reasonOnScope('project:contribute', true)).toBeUndefined()
     })
 
     it('an unqualified grant of the same key is allowed at both scopes', async () => {
       // Without this, the test above passes equally well against a gate that refuses PROJECT
-      // scope for everybody — which would lock out the Test Lead the feature is for.
-      vi.spyOn(api, 'get').mockResolvedValue(answer(['artifact:edit']))
+      // scope for everybody — which would lock out the Manager the feature is for.
+      vi.spyOn(api, 'get').mockResolvedValue(answer(['project:contribute']))
       const { result } = renderHook(() => useCan(PROJECT), { wrapper: ({ children }) => wrapper(children) })
-      await waitFor(() => expect(result.current.can('artifact:edit')).toBe(true))
+      await waitFor(() => expect(result.current.can('project:contribute')).toBe(true))
 
-      expect(result.current.canOnScope('artifact:edit', false)).toBe(true)
-      expect(result.current.canOnScope('artifact:edit', true)).toBe(true)
-      expect(result.current.reasonOnScope('artifact:edit', false)).toBeUndefined()
+      expect(result.current.canOnScope('project:contribute', false)).toBe(true)
+      expect(result.current.canOnScope('project:contribute', true)).toBe(true)
+      expect(result.current.reasonOnScope('project:contribute', false)).toBeUndefined()
     })
 
     it('a key not held at all is refused at both scopes, with the ordinary sentence', async () => {
-      vi.spyOn(api, 'get').mockResolvedValue(answer(['artifact:read']))
+      vi.spyOn(api, 'get').mockResolvedValue(answer(['project:read']))
       const { result } = renderHook(() => useCan(PROJECT), { wrapper: ({ children }) => wrapper(children) })
-      await waitFor(() => expect(result.current.can('artifact:read')).toBe(true))
+      await waitFor(() => expect(result.current.can('project:read')).toBe(true))
 
-      expect(result.current.canOnScope('artifact:edit', true)).toBe(false)
-      // The scope is not the reason here, and saying it was would send a Viewer to change a
+      expect(result.current.canOnScope('project:contribute', true)).toBe(false)
+      // The scope is not the reason here, and saying it was would send a caller without the key to change a
       // control that cannot help them. Matched on the ORDINARY sentence's shape — 021 §8.2's
       // `Needs …, held by …` — rather than on its words, because the words are
       // `disabledReason`'s and this test is about which of the two sentences was chosen.
-      expect(result.current.reasonOnScope('artifact:edit', true)).toMatch(/^Needs .*, held by /)
+      expect(result.current.reasonOnScope('project:contribute', true)).toMatch(/^Needs .*, held by /)
     })
 
     it('follows the same three states as `can` — closed while pending, open on failure', async () => {
@@ -299,11 +298,11 @@ describe('useCan', () => {
       const get = vi.spyOn(api, 'get').mockReturnValue(pending.promise as Promise<never>)
 
       const { result } = renderHook(() => useCan(PROJECT), { wrapper: ({ children }) => wrapper(children) })
-      expect(result.current.canOnScope('artifact:edit', false)).toBe(false)
+      expect(result.current.canOnScope('project:contribute', false)).toBe(false)
 
-      pending.resolve(answer(['artifact:edit'], { 'artifact:edit': 'PLAN_SCOPE' }))
-      await waitFor(() => expect(result.current.can('artifact:edit')).toBe(true))
-      expect(result.current.canOnScope('artifact:edit', false)).toBe(false)
+      pending.resolve(answer(['project:contribute'], { 'project:contribute': 'PLAN_SCOPE' }))
+      await waitFor(() => expect(result.current.can('project:contribute')).toBe(true))
+      expect(result.current.canOnScope('project:contribute', false)).toBe(false)
 
       // And on failure it falls OPEN, like every other verdict here: a wrong enable costs one 403
       // in the dialog the user is looking at, a wrong disable tells someone they cannot do their
@@ -312,8 +311,8 @@ describe('useCan', () => {
       const failed = renderHook(() => useCan(PROJECT), {
         wrapper: ({ children }) => wrapper(children),
       })
-      await waitFor(() => expect(failed.result.current.can('artifact:edit')).toBe(true))
-      expect(failed.result.current.canOnScope('artifact:edit', false)).toBe(true)
+      await waitFor(() => expect(failed.result.current.can('project:contribute')).toBe(true))
+      expect(failed.result.current.canOnScope('project:contribute', false)).toBe(true)
     })
   })
 
@@ -332,7 +331,7 @@ describe('useCan', () => {
 
     const engineer = () =>
       vi.spyOn(api, 'get').mockResolvedValue(
-        answer(['case:read', 'case:delete'], { 'case:delete': 'OWN' }),
+        answer(['project:read', 'project:contribute'], { 'project:contribute': 'OWN' }),
       )
 
     const gate = () =>
@@ -341,61 +340,61 @@ describe('useCan', () => {
     it('lets an OWN grant delete the callers own row and refuses a colleagues', async () => {
       engineer()
       const { result } = gate()
-      await waitFor(() => expect(result.current.can('case:delete')).toBe(true))
+      await waitFor(() => expect(result.current.can('project:contribute')).toBe(true))
 
       // THE assertion, and the mirror of the canOnScope one above: `can` says true — they do
       // delete cases — while this particular case is somebody else's. Before `createdBy` was on
       // the wire the client could not tell these two rows apart, so Delete enabled on both.
-      expect(result.current.canOnAuthored('case:delete', CALLER)).toBe(true)
-      expect(result.current.canOnAuthored('case:delete', COLLEAGUE)).toBe(false)
+      expect(result.current.canOnAuthored('project:contribute', CALLER)).toBe(true)
+      expect(result.current.canOnAuthored('project:contribute', COLLEAGUE)).toBe(false)
     })
 
     it('refuses an UNAUTHORED row — an OWN grant does not reach work nobody wrote', async () => {
       engineer()
       const { result } = gate()
-      await waitFor(() => expect(result.current.can('case:delete')).toBe(true))
+      await waitFor(() => expect(result.current.can('project:contribute')).toBe(true))
 
       // `test_case.created_by` is nullable, and the server answers `userId.equals(null)` → false.
       // A client that treated the absence as a match would enable Delete on exactly the rows the
       // server refuses — and those are the OLDEST cases in an installation, so it would look like
       // a bug in the import rather than in the gate.
-      expect(result.current.canOnAuthored('case:delete', null)).toBe(false)
-      expect(result.current.canOnAuthored('case:delete', undefined)).toBe(false)
+      expect(result.current.canOnAuthored('project:contribute', null)).toBe(false)
+      expect(result.current.canOnAuthored('project:contribute', undefined)).toBe(false)
     })
 
     it('says WHY, without claiming they lack a permission they hold', async () => {
       engineer()
       const { result } = gate()
-      await waitFor(() => expect(result.current.can('case:delete')).toBe(true))
+      await waitFor(() => expect(result.current.can('project:contribute')).toBe(true))
 
-      const reason = result.current.reasonOnAuthored('case:delete', COLLEAGUE)
+      const reason = result.current.reasonOnAuthored('project:contribute', COLLEAGUE)
       expect(reason).not.toMatch(/^Needs /)
       expect(reason).toMatch(/you created/)
-      expect(result.current.reasonOnAuthored('case:delete', CALLER)).toBeUndefined()
+      expect(result.current.reasonOnAuthored('project:contribute', CALLER)).toBeUndefined()
     })
 
     it('an unqualified grant of the same key deletes anybodys row', async () => {
       // Without this, the test above passes equally well against a gate that refuses every row
-      // whose author is not the caller — which would stop a Test Lead deleting anything at all.
-      vi.spyOn(api, 'get').mockResolvedValue(answer(['case:delete']))
+      // whose author is not the caller — which would stop a Manager deleting anything at all.
+      vi.spyOn(api, 'get').mockResolvedValue(answer(['project:contribute']))
       const { result } = gate()
-      await waitFor(() => expect(result.current.can('case:delete')).toBe(true))
+      await waitFor(() => expect(result.current.can('project:contribute')).toBe(true))
 
-      expect(result.current.canOnAuthored('case:delete', COLLEAGUE)).toBe(true)
-      expect(result.current.canOnAuthored('case:delete', null)).toBe(true)
-      expect(result.current.reasonOnAuthored('case:delete', COLLEAGUE)).toBeUndefined()
+      expect(result.current.canOnAuthored('project:contribute', COLLEAGUE)).toBe(true)
+      expect(result.current.canOnAuthored('project:contribute', null)).toBe(true)
+      expect(result.current.reasonOnAuthored('project:contribute', COLLEAGUE)).toBeUndefined()
     })
 
     it('a key not held at all is refused on every row, with the ordinary sentence', async () => {
-      vi.spyOn(api, 'get').mockResolvedValue(answer(['case:read']))
+      vi.spyOn(api, 'get').mockResolvedValue(answer(['project:read']))
       const { result } = gate()
-      await waitFor(() => expect(result.current.can('case:read')).toBe(true))
+      await waitFor(() => expect(result.current.can('project:read')).toBe(true))
 
-      expect(result.current.canOnAuthored('case:delete', CALLER)).toBe(false)
-      // Not "you can only delete cases you created" — that would tell a Viewer to go and write
+      expect(result.current.canOnAuthored('project:contribute', CALLER)).toBe(false)
+      // Not "you can only delete cases you created" — that would tell a caller without the key to go and write
       // one, which would not help. The other sentence is §8.2's ordinary one, matched on its
       // shape for `reasonOnScope`'s reason one describe block up.
-      expect(result.current.reasonOnAuthored('case:delete', CALLER)).toMatch(/^Needs .*, held by /)
+      expect(result.current.reasonOnAuthored('project:contribute', CALLER)).toMatch(/^Needs .*, held by /)
     })
 
     it('with no session, an OWN grant matches nothing', async () => {
@@ -406,10 +405,10 @@ describe('useCan', () => {
       const { result } = renderHook(() => useCan(PROJECT), {
         wrapper: ({ children }) => wrapper(children),
       })
-      await waitFor(() => expect(result.current.can('case:delete')).toBe(true))
+      await waitFor(() => expect(result.current.can('project:contribute')).toBe(true))
 
-      expect(result.current.canOnAuthored('case:delete', null)).toBe(false)
-      expect(result.current.canOnAuthored('case:delete', CALLER)).toBe(false)
+      expect(result.current.canOnAuthored('project:contribute', null)).toBe(false)
+      expect(result.current.canOnAuthored('project:contribute', CALLER)).toBe(false)
     })
 
     it('follows the same three states — closed while pending, open on failure', async () => {
@@ -419,18 +418,18 @@ describe('useCan', () => {
       const get = vi.spyOn(api, 'get').mockReturnValue(pending.promise as Promise<never>)
 
       const { result } = gate()
-      expect(result.current.canOnAuthored('case:delete', CALLER)).toBe(false)
+      expect(result.current.canOnAuthored('project:contribute', CALLER)).toBe(false)
 
-      pending.resolve(answer(['case:delete'], { 'case:delete': 'OWN' }))
-      await waitFor(() => expect(result.current.can('case:delete')).toBe(true))
-      expect(result.current.canOnAuthored('case:delete', COLLEAGUE)).toBe(false)
+      pending.resolve(answer(['project:contribute'], { 'project:contribute': 'OWN' }))
+      await waitFor(() => expect(result.current.can('project:contribute')).toBe(true))
+      expect(result.current.canOnAuthored('project:contribute', COLLEAGUE)).toBe(false)
 
       get.mockRejectedValue(new Error('network'))
       const failed = renderHook(() => useCan(PROJECT), {
         wrapper: ({ children }) => asCaller(children),
       })
-      await waitFor(() => expect(failed.result.current.can('case:delete')).toBe(true))
-      expect(failed.result.current.canOnAuthored('case:delete', COLLEAGUE)).toBe(true)
+      await waitFor(() => expect(failed.result.current.can('project:contribute')).toBe(true))
+      expect(failed.result.current.canOnAuthored('project:contribute', COLLEAGUE)).toBe(true)
     })
   })
 })

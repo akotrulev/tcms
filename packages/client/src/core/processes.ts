@@ -112,7 +112,7 @@ export const PROCESSES: readonly ProcessSpec[] = [
         does: 'Write the page, with the Markdown as its whole body.',
         tool: 'tcms_write_doc_page {action: "create", title, parent?, markdown}',
         cli: 'tcms doc create --title T [--parent DOC-1] --from spec.md',
-        permission: 'doc:edit',
+        permission: 'project:contribute',
         check: 'The response\'s `anchors` — label → block id. That map is what the next process '
           + 'writes proposals against, and it exists nowhere else.',
         trap: 'An image cannot be written on a create: the page has no attachments until it '
@@ -125,7 +125,7 @@ export const PROCESSES: readonly ProcessSpec[] = [
         check: 'The open questions are the half of the answer a reviewer cannot get from the page. '
           + 'A specification that reads cleanly and contradicts itself in three places is the '
           + 'normal case.',
-        trap: 'Do not publish. Publishing is a separate act, a separate key, and a person\'s.',
+        trap: 'Do not publish. Publishing is a separate act from writing, and it is a person\'s.',
       },
     ],
   },
@@ -149,7 +149,7 @@ export const PROCESSES: readonly ProcessSpec[] = [
         does: 'Read the page, with every block\'s id, links and coverage.',
         tool: 'tcms_open_doc_page {page}',
         cli: 'tcms doc show DOC-7',
-        permission: 'doc:read',
+        permission: 'project:contribute',
         check: 'A block whose `links` already name a case has a claimant. Propose against it only '
           + 'when asked to extend the coverage, never to duplicate it.',
       },
@@ -197,7 +197,7 @@ export const PROCESSES: readonly ProcessSpec[] = [
         does: 'Read the page, and the plans this project already has.',
         tool: 'tcms_open_doc_page {page}',
         cli: 'tcms doc show DOC-7',
-        permission: 'doc:read',
+        permission: 'project:contribute',
         check: 'Whether a plan already adopts this page. Two plans for one specification is two '
           + 'sets of exit criteria nobody can reconcile.',
       },
@@ -216,7 +216,7 @@ export const PROCESSES: readonly ProcessSpec[] = [
         tool: 'tcms_write_plan {action: "create", name, scopeText, outOfScopeText, entryCriteria, '
           + 'exitCriteria, sections, tags}',
         cli: 'tcms plan create --name N --scope-text … --tag spec:liquidator',
-        permission: 'plan:create',
+        permission: 'project:contribute',
         check: 'The plan key, and that the criteria came back as you sent them — a metric or an '
           + 'operator outside the vocabulary is refused, not stored.',
         trap: 'Leave `cases` empty. Membership resolves through the tag as proposals are accepted; '
@@ -226,16 +226,16 @@ export const PROCESSES: readonly ProcessSpec[] = [
         does: 'Adopt the page as the plan\'s document.',
         tool: 'tcms_write_doc_page {action: "adopt", page, plan}',
         cli: 'tcms doc adopt DOC-7 --plan TP-3',
-        permission: 'doc:edit',
+        permission: 'project:contribute',
         check: 'The page\'s `subjectType` reads TEST_PLAN.',
-        trap: 'Adopting costs `doc:edit`, not a plan key: it is the same act as editing the page, '
-          + 'seen from the other end, which is why it lives on the doc tool.',
+        trap: 'Adopting is the same act as editing the page, seen from the other end, which is why it '
+          + 'lives on the doc tool and not on the plan one.',
       },
       {
         does: 'Stop at DRAFT unless you were told to submit it.',
         tool: 'tcms_write_plan {action: "status", plan, status: "IN_REVIEW"}',
         cli: 'tcms plan status TP-3 --status IN_REVIEW',
-        permission: 'plan:edit',
+        permission: 'project:contribute',
         check: 'APPROVED is not on this surface and is not meant to be.',
       },
     ],
@@ -255,7 +255,7 @@ export const PROCESSES: readonly ProcessSpec[] = [
         does: 'Read the page as Markdown.',
         tool: 'tcms_open_doc_page {page, as: "markdown"}',
         cli: 'tcms doc show DOC-7 --markdown',
-        permission: 'doc:read',
+        permission: 'project:contribute',
         check: 'Every block ends with `{#<uuid>}`. That anchor is the block\'s identity — keep it '
           + 'and the block keeps its links however much you rewrite the words.',
       },
@@ -270,7 +270,7 @@ export const PROCESSES: readonly ProcessSpec[] = [
         does: 'Write it back with the lock version the read returned.',
         tool: 'tcms_write_doc_page {action: "edit", page, markdown, lockVersion}',
         cli: 'tcms doc edit DOC-7 --from spec.md --lock-version N',
-        permission: 'doc:edit',
+        permission: 'project:contribute',
         check: 'The response\'s `anchors` for the labels you added.',
         trap: 'A refusal naming dropped linked blocks is the format doing its job. Put the block '
           + 'back, or repeat with `dropLinked` and say in your report why the claim no longer '
@@ -293,21 +293,21 @@ export const PROCESSES: readonly ProcessSpec[] = [
         does: 'Read the page and its coverage markers.',
         tool: 'tcms_open_doc_page {page}',
         cli: 'tcms doc show DOC-7',
-        permission: 'doc:read',
+        permission: 'project:contribute',
         check: 'A labelled block with no `VERIFIES` link is an uncovered requirement, and that is '
           + 'the answer — it reads the same column the report does and cannot disagree with it.',
       },
       {
         does: 'Ask what this deployment can generate.',
         tool: 'tcms_report {action: "capabilities"}',
-        permission: 'report:view',
+        permission: 'project:contribute',
         check: 'The types and formats offered. Asking for one that is not there is a refusal you '
           + 'could have read.',
       },
       {
         does: 'Generate the coverage matrix, poll it, and return the URL.',
         tool: 'tcms_report {action: "generate"} then {action: "poll"}',
-        permission: 'report:export',
+        permission: 'project:contribute',
         check: 'The job reaches a terminal state before you answer. A queued job is not a report.',
       },
     ],

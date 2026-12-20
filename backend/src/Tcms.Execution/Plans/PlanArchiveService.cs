@@ -7,18 +7,18 @@ using AuditEventEntity = Tcms.Tenancy.Persistence.AuditEvent;
 namespace Tcms.Execution.Plans;
 
 /// <summary>
-/// Putting a plan away, or bringing it back — the Java <c>PlanArchiveService</c>, gate <c>plan:edit</c>. It changes what the
+/// Putting a plan away, or bringing it back — the Java <c>PlanArchiveService</c>, gate <c>project:contribute</c>. It changes what the
 /// list shows and nothing else: the status, the scope and every gate stay. Asking for the state the plan is in writes nothing.
 /// </summary>
 internal sealed class PlanArchiveService(
     TcmsDbContext db, ProjectScope scope, PlanService views, ITokenContext token, TimeProvider time, IIdGenerator ids)
 {
-    private const string EditPlan = "plan:edit";
+    private const string Contribute = "project:contribute";
 
     public Task<PlanWrite> SetArchivedAsync(
         Guid userId, Guid projectId, Guid planId, PlanArchiveBody request, CancellationToken cancellationToken) =>
         PlanWrite.OrStaleAsync(async () =>
-            PlanWrite.RefusedBy(await scope.WriteGateAsync(userId, projectId, EditPlan, cancellationToken))
+            PlanWrite.RefusedBy(await scope.WriteGateAsync(userId, projectId, Contribute, cancellationToken))
             ?? await ApplyAsync(userId, projectId, planId, request.Archived, cancellationToken));
 
     /// <summary>A body with no flag is refused before the plan is looked up: it is malformed whichever plan it names.</summary>

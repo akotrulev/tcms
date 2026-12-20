@@ -28,11 +28,11 @@ public sealed class TimeEntryWriteTests : ApiTest
         var company = await Seed.CompanyAsync(Cancellation);
         var storefront = await Seed.TrackerProjectAsync(company, "AMD", "Amend Project", Cancellation);
         var other = await Seed.TrackerProjectAsync(company, "FAR", "Far Project", Cancellation);
-        var engineer = await Seed.TrackerMemberAsync(company, "Dana Engineer", RoleIds.TestEngineer, [storefront], Cancellation);
-        var colleague = await Seed.TrackerMemberAsync(company, "Sam Engineer", RoleIds.TestEngineer, [storefront], Cancellation);
-        var manager = await Seed.TrackerMemberAsync(company, "Paula Manager", RoleIds.ProjectManager, [storefront], Cancellation);
-        var viewer = await Seed.TrackerMemberAsync(company, "Vera Viewer", RoleIds.Viewer, [storefront], Cancellation);
-        var outsider = await Seed.TrackerMemberAsync(company, "Otto Outsider", RoleIds.TestEngineer, [other], Cancellation);
+        var engineer = await Seed.TrackerMemberAsync(company, "Dana Engineer", RoleIds.Member, [storefront], Cancellation);
+        var colleague = await Seed.TrackerMemberAsync(company, "Sam Engineer", RoleIds.Member, [storefront], Cancellation);
+        var manager = await Seed.TrackerMemberAsync(company, "Paula Manager", RoleIds.Manager, [storefront], Cancellation);
+        var reader = await Seed.TrackerMemberAsync(company, "Vera Reader", RoleIds.AutomationService, [storefront], Cancellation); // Automation Service: the only project grant left that sees the project and logs no time.
+        var outsider = await Seed.TrackerMemberAsync(company, "Otto Outsider", RoleIds.Member, [other], Cancellation);
         await Seed.TimeIssueFactAsync(
             company, storefront, new TimeIssueRow("AMD-9", "Checkout epic") { TypeLevel = "EPIC" }, Cancellation);
         await Seed.TimeIssueFactAsync(company, storefront, new TimeIssueRow("AMD-1", "Guest checkout"), Cancellation);
@@ -43,7 +43,7 @@ public sealed class TimeEntryWriteTests : ApiTest
         rollups = Api.TimeRollups(danaToken);
         sam = Api.Timesheets(await IssuedSessionAsync(colleague, company));
         paula = Api.Timesheets(await IssuedSessionAsync(manager, company));
-        vera = Api.Timesheets(await IssuedSessionAsync(viewer, company));
+        vera = Api.Timesheets(await IssuedSessionAsync(reader, company));
         var ottoToken = await IssuedSessionAsync(outsider, company);
         otto = Api.Timesheets(ottoToken);
         ottoRollups = Api.TimeRollups(ottoToken);

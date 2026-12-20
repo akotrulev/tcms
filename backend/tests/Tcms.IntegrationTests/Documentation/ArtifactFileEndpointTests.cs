@@ -22,7 +22,7 @@ namespace Tcms.IntegrationTests.Documentation;
 /// </remarks>
 public static class ArtifactFileEndpointTests
 {
-    /// <summary><see cref="ArtifactSeeder"/>'s world with Lead, Engineer, Viewer and Outsider signed in.</summary>
+    /// <summary><see cref="ArtifactSeeder"/>'s world with Lead, Engineer, Reader and Outsider signed in.</summary>
     public abstract class UploadFixture : ApiTest
     {
         protected ArtifactWorld World { get; private set; } = null!;
@@ -35,7 +35,7 @@ public static class ArtifactFileEndpointTests
 
         protected string Engineer { get; private set; } = string.Empty;
 
-        protected string Viewer { get; private set; } = string.Empty;
+        protected string Reader { get; private set; } = string.Empty;
 
         protected string Outsider { get; private set; } = string.Empty;
 
@@ -45,7 +45,7 @@ public static class ArtifactFileEndpointTests
             World = await new ArtifactSeeder(Seed).SeedAsync(Cancellation);
             Lead = await SessionTokenProvider.SignInAsync(World.Tenants.Lead, Api, Cancellation);
             Engineer = await SessionTokenProvider.SignInAsync(World.Tenants.Engineer, Api, Cancellation);
-            Viewer = await SessionTokenProvider.SignInAsync(World.Tenants.Viewer, Api, Cancellation);
+            Reader = await SessionTokenProvider.SignInAsync(World.Tenants.Reader, Api, Cancellation);
             Outsider = await SessionTokenProvider.SignInAsync(World.Tenants.Outsider, Api, Cancellation);
         }
     }
@@ -112,11 +112,11 @@ public static class ArtifactFileEndpointTests
         }
 
         [Test]
-        public async Task Should_Answer403AndWriteNeitherRow_When_AViewerUploadsAtPlanScope()
+        public async Task Should_Answer403AndWriteNeitherRow_When_AReaderUploadsAtPlanScope()
         {
             var body = new CaseBody().With("scope", "PLAN").With("category", "Strategy").With("title", "Anything");
 
-            var response = await Api.Artifacts(Viewer).UploadRawAsync(
+            var response = await Api.Artifacts(Reader).UploadRawAsync(
                 Banking, body, "notes.pdf", "application/pdf", "PDF"u8.ToArray(), null, Cancellation);
 
             Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), response.Content);
@@ -146,9 +146,9 @@ public static class ArtifactFileEndpointTests
         }
 
         [Test]
-        public async Task Should_Answer403AndWriteNothing_When_AViewerUploadsAtProjectScope()
+        public async Task Should_Answer403AndWriteNothing_When_AReaderUploadsAtProjectScope()
         {
-            var response = await Api.Artifacts(Viewer).UploadRawAsync(
+            var response = await Api.Artifacts(Reader).UploadRawAsync(
                 Banking, ArtifactBodies.ProjectUpload("TestData", "Seed data"), "seed.csv", "text/csv", "a,b"u8.ToArray(), null, Cancellation);
 
             Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), response.Content);
@@ -315,12 +315,12 @@ public static class ArtifactFileEndpointTests
         }
 
         [Test]
-        public async Task Should_Answer403AndKeepTheFile_When_AViewerUnregisters()
+        public async Task Should_Answer403AndKeepTheFile_When_AReaderUnregisters()
         {
             var signed = await Api.Artifacts(Lead).UploadAsync(
                 Banking, ArtifactBodies.ProjectUpload("Environment", "signoff.pdf"), "signoff.pdf", Cancellation);
 
-            var response = await Api.Artifacts(Viewer).DeleteRawAsync(Banking, signed.Id, Cancellation);
+            var response = await Api.Artifacts(Reader).DeleteRawAsync(Banking, signed.Id, Cancellation);
 
             Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), response.Content);
             var artifacts = await DocRows.ArtifactCountAsync(Tenants.Acme, Cancellation);
@@ -356,12 +356,12 @@ public static class ArtifactFileEndpointTests
     public sealed class Scoping : UploadFixture
     {
         [Test]
-        public async Task Should_Answer200_When_AViewerDownloads()
+        public async Task Should_Answer200_When_AReaderDownloads()
         {
             var guide = await Api.Artifacts(Lead).UploadAsync(
                 Banking, ArtifactBodies.ProjectUpload("Environment", "guide.pdf"), "guide.pdf", Cancellation);
 
-            var download = await Api.Artifacts(Viewer).ContentRawAsync(Banking, guide.Id, Cancellation);
+            var download = await Api.Artifacts(Reader).ContentRawAsync(Banking, guide.Id, Cancellation);
 
             Assert.That(download.StatusCode, Is.EqualTo(HttpStatusCode.OK), $"there is no download key: {download.Content}");
         }
@@ -410,7 +410,7 @@ public static class ArtifactFileEndpointTests
 
         protected string Lead { get; private set; } = string.Empty;
 
-        protected string Viewer { get; private set; } = string.Empty;
+        protected string Reader { get; private set; } = string.Empty;
 
         protected ApiClient Api => api ?? throw new InvalidOperationException("The client is not open; SeedTheRegister has not run.");
 
@@ -424,7 +424,7 @@ public static class ArtifactFileEndpointTests
             api = ApiClient.ForHost(App);
             World = await new ArtifactSeeder(Seed).SeedAsync(Cancellation);
             Lead = await SessionTokenProvider.SignInAsync(World.Tenants.Lead, Api, Cancellation);
-            Viewer = await SessionTokenProvider.SignInAsync(World.Tenants.Viewer, Api, Cancellation);
+            Reader = await SessionTokenProvider.SignInAsync(World.Tenants.Reader, Api, Cancellation);
         }
 
         [TearDown]
@@ -469,13 +469,13 @@ public static class ArtifactFileEndpointTests
         }
 
         [Test]
-        public async Task Should_KeepTheBytes_When_AViewerUnregisters()
+        public async Task Should_KeepTheBytes_When_AReaderUnregisters()
         {
             var signed = await Api.Artifacts(Lead).UploadAsync(
                 World.Tenants.Banking, ArtifactBodies.ProjectUpload("Environment", "signoff.pdf"), "signoff.pdf", Cancellation);
             var file = await Rows.ArtifactFileAsync(World.Tenants.Acme, signed.Id, Cancellation);
 
-            var response = await Api.Artifacts(Viewer).DeleteRawAsync(World.Tenants.Banking, signed.Id, Cancellation);
+            var response = await Api.Artifacts(Reader).DeleteRawAsync(World.Tenants.Banking, signed.Id, Cancellation);
 
             Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), response.Content);
             Assert.That(Store.Exists(file.StorageKey), Is.True);

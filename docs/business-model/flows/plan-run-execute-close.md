@@ -7,7 +7,7 @@
 
 ```mermaid
 flowchart TD
-    A([Test Engineer/Lead creates a plan]) --> B[DRAFT scope: cases + criteria]
+    A([A Member creates a plan]) --> B[DRAFT scope: cases + criteria]
     B --> C{Project uses review?}
     C -->|No, the default| D[Start directly — plan:edit]
     C -->|Yes| E[Submit for review — plan:edit]

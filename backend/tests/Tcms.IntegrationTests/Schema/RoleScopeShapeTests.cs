@@ -13,8 +13,8 @@ public sealed class RoleScopeShapeTests : InProcessTest
 {
     private static readonly Guid InstanceAdmin = Guid.Parse("10000000-0000-4000-8000-000000000001");
     private static readonly Guid CompanyAdmin = Guid.Parse("10000000-0000-4000-8000-000000000002");
-    private static readonly Guid TestLead = Guid.Parse("10000000-0000-4000-8000-000000000003");
-    private static readonly Guid TestEngineer = Guid.Parse("10000000-0000-4000-8000-000000000004");
+    private static readonly Guid Manager = Guid.Parse("10000000-0000-4000-8000-000000000012");
+    private static readonly Guid Member = Guid.Parse("10000000-0000-4000-8000-000000000013");
 
     private const string Grant =
         "INSERT INTO role_assignment (id, company_id, role_id, user_id, project_id) VALUES (@id, @company, @role, @user, @project)";
@@ -76,7 +76,7 @@ public sealed class RoleScopeShapeTests : InProcessTest
     {
         await using var owner = await SqlSession.OwnerAsync(Connections, Cancellation);
 
-        var refusal = Assert.CatchAsync<PostgresException>(() => owner.ExecuteAsync(GrantInstanceWide, Cancellation, ("id", Ids.NewId()), ("role", TestLead), ("user", user)));
+        var refusal = Assert.CatchAsync<PostgresException>(() => owner.ExecuteAsync(GrantInstanceWide, Cancellation, ("id", Ids.NewId()), ("role", Manager), ("user", user)));
 
         Assert.That(refusal.Message, Does.Contain("SYSTEM grants only"), "it would be an instance-wide grant of a project role's keys");
     }
@@ -88,9 +88,9 @@ public sealed class RoleScopeShapeTests : InProcessTest
         await using var owner = await SqlSession.OwnerAsync(Connections, Cancellation);
 
         await Session.ExecuteAsync(
-            Grant, Cancellation, ("id", Ids.NewId()), ("company", company), ("role", TestLead), ("user", user), ("project", project));
+            Grant, Cancellation, ("id", Ids.NewId()), ("company", company), ("role", Manager), ("user", user), ("project", project));
         await Session.ExecuteAsync(
-            Grant, Cancellation, ("id", Ids.NewId()), ("company", company), ("role", TestEngineer), ("user", user), ("project", DBNull.Value));
+            Grant, Cancellation, ("id", Ids.NewId()), ("company", company), ("role", Member), ("user", user), ("project", DBNull.Value));
         await Session.ExecuteAsync(
             Grant, Cancellation, ("id", Ids.NewId()), ("company", company), ("role", CompanyAdmin), ("user", user), ("project", DBNull.Value));
         await owner.ExecuteAsync(GrantInstanceWide, Cancellation, ("id", Ids.NewId()), ("role", InstanceAdmin), ("user", secondUser));

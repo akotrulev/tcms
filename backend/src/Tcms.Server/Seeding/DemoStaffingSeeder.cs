@@ -26,9 +26,9 @@ public sealed class DemoStaffingSeeder(
             return;
         }
 
-        await ProfileAsync(admin, cast.Lead, new PersonProfileBody(40, "Test Lead", "Stockholm", YearsAgo(6)), report, cancellationToken);
-        await ProfileAsync(admin, cast.Engineer, new PersonProfileBody(40, "Test Engineer", "Lisbon", YearsAgo(3)), report, cancellationToken);
-        await ProfileAsync(admin, cast.Tester, new PersonProfileBody(20, "Test Engineer", "Osaka", YearsAgo(1)), report, cancellationToken);
+        await ProfileAsync(admin, cast.Lead, new PersonProfileBody(40, "QA Lead", "Stockholm", YearsAgo(6)), report, cancellationToken);
+        await ProfileAsync(admin, cast.Engineer, new PersonProfileBody(40, "QA Engineer", "Lisbon", YearsAgo(3)), report, cancellationToken);
+        await ProfileAsync(admin, cast.Tester, new PersonProfileBody(20, "QA Engineer", "Osaka", YearsAgo(1)), report, cancellationToken);
 
         await AssignAsync(admin, cast.Lead, skills, ["Test strategy", "Playwright", "Java"], report, cancellationToken);
         await AssignAsync(admin, cast.Engineer, skills, ["Playwright", "TypeScript"], report, cancellationToken);

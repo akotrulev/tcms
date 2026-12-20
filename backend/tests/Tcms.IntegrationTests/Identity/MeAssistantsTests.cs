@@ -1,26 +1,27 @@
 using System.Net;
 using Tcms.Http.Contract;
 using Tcms.IntegrationTests.Harness;
+using Tcms.IntegrationTests.Harness.Clients;
 using Tcms.IntegrationTests.Harness.Dtos;
 
 namespace Tcms.IntegrationTests.Identity;
 
 /// <summary>
-/// <c>/me/assistants</c>: a credential a caller issues for themselves. Connecting one costs no permission (a Test
-/// Engineer's <c>201</c>, while <c>/api-tokens</c> still refuses them), the server always sets an expiry, the token
+/// <c>/me/assistants</c>: a credential a caller issues for themselves. Connecting one costs no permission (a
+/// Member's <c>201</c>, while <c>/api-tokens</c> still refuses them), the server always sets an expiry, the token
 /// carries Agent and never its owner's role, and the list and the revoke are the caller's own rows. Ported from
 /// <c>backend/src/test/java/com/tcms/identity/MeAssistantsTest.java</c>; its nested groups (Connecting, TheCap,
 /// OwnRowsOnly) are the name prefixes' subjects here.
 /// </summary>
 /// <remarks>
 /// <para>The Java class stood on <c>TrackerEndpointTestBase</c> over a real database; this is HTTP over seeded rows on
-/// either backend. Each test has its own Acme with Atlas and Beacon (each with its project defaults), a Test Lead on
-/// both, and a Test Engineer on Atlas.</para>
+/// either backend. Each test has its own Acme with Atlas and Beacon (each with its project defaults), a Manager on
+/// both, and a Member on Atlas.</para>
 /// <para>Where the Java proved a credential's reach with <c>GET /issues?projectId=</c> (plan 030), this asks
 /// <c>GET /projects/{projectId}</c> (B7): same answers — <c>200</c> in scope, <c>404</c> outside it, <c>401</c> once
-/// revoked — on an operation this plan ports (026 D18, after D12). The two tests whose subject is an issue — the
-/// owner's <c>issue:delete</c> the token must not carry, and the <c>issue.created</c> attribution — keep the Java's
-/// requests and carry <c>Awaits-030</c> (D3). One anonymous-<c>401</c> case is added.</para>
+/// revoked — on an operation this plan ports (026 D18, after D12). 034: the key the owner holds and the
+/// token must not is read off the project's audit trail (<c>project:audit</c>), ~~an issue delete~~, which a Member may
+/// now do. One anonymous-<c>401</c> case is added.</para>
 /// </remarks>
 [TestFixture]
 public sealed class MeAssistantsTests : ApiTest
@@ -45,16 +46,16 @@ public sealed class MeAssistantsTests : ApiTest
 
         var leadId = await Seed.ActiveMemberAsync(acme, "assistants-lead", "Leonora Lead", Cancellation);
         devId = await Seed.ActiveMemberAsync(acme, "assistants-dev", "D. Developer", Cancellation);
-        await Seed.ProjectGrantAsync(acme, RoleIds.TestLead, leadId, atlas, Cancellation);
-        await Seed.ProjectGrantAsync(acme, RoleIds.TestLead, leadId, beacon, Cancellation);
-        await Seed.ProjectGrantAsync(acme, RoleIds.TestEngineer, devId, atlas, Cancellation);
+        await Seed.ProjectGrantAsync(acme, RoleIds.Manager, leadId, atlas, Cancellation);
+        await Seed.ProjectGrantAsync(acme, RoleIds.Manager, leadId, beacon, Cancellation);
+        await Seed.ProjectGrantAsync(acme, RoleIds.Member, devId, atlas, Cancellation);
 
         lead = await IssuedSessionAsync(leadId, acme);
         dev = await IssuedSessionAsync(devId, acme);
     }
 
     [Test]
-    public async Task Connecting_Should_IssueTheSecretWithALocation_When_ATestEngineerConnects()
+    public async Task Connecting_Should_IssueTheSecretWithALocation_When_AMemberConnects()
     {
         var response = await Api.Assistants(dev).ConnectRawAsync(new AssistantInput(AssistantName, atlas), Cancellation);
 
@@ -152,19 +153,17 @@ public sealed class MeAssistantsTests : ApiTest
     }
 
     [Test]
-    public async Task TheCap_Should_RefuseTheTokenAndAllowTheOwner_When_ATestLeadsAssistantDeletesAnIssue()
+    public async Task TheCap_Should_RefuseTheTokenAndAllowTheOwner_When_AManagersAssistantReadsTheAudit()
     {
-        var task = await Api.Issues(lead).TypeIdAsync(atlas, "Task", Cancellation);
-        var key = await Api.Issues(lead).CreateAsync(new IssueDraftDto { ProjectId = atlas, TypeId = task, Title = "Something to delete" }, Cancellation);
         var issued = await Api.Assistants(lead).ConnectAsync(new AssistantInput(AssistantName, atlas), HttpStatusCode.Created, Cancellation);
 
-        var throughTheToken = await Api.Issues(issued.Secret).DeleteRawAsync(key, Cancellation);
-        var throughTheOwner = await Api.Issues(lead).DeleteRawAsync(key, Cancellation);
+        var throughTheToken = await Api.AuditEvents(issued.Secret).ProjectTrailRawAsync(atlas, new AuditTrailQuery(), Cancellation);
+        var throughTheOwner = await Api.AuditEvents(lead).ProjectTrailRawAsync(atlas, new AuditTrailQuery(), Cancellation);
 
         Assert.Multiple(() =>
         {
             Assert.That(throughTheToken.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), "the token carries Agent, not its owner's role");
-            Assert.That(throughTheOwner.StatusCode, Is.EqualTo(HttpStatusCode.NoContent), throughTheOwner.Content);
+            Assert.That(throughTheOwner.StatusCode, Is.EqualTo(HttpStatusCode.OK), throughTheOwner.Content);
         });
     }
 

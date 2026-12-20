@@ -50,7 +50,11 @@ export function useCreateProject(): UseMutationResult<Project, Error, ProjectInp
   return useMutation({
     mutationFn: (input: ProjectInput) => api.post<Project>('/projects', input),
     meta: { handled: true },
-    onSuccess: () => client.invalidateQueries({ queryKey: keys.projects }),
+    onSuccess: () => {
+      // The create grants its first Manager, which the new project's People screen reads.
+      void client.invalidateQueries({ queryKey: keys.roleAssignments });
+      return client.invalidateQueries({ queryKey: keys.projects });
+    },
   });
 }
 
@@ -143,7 +147,7 @@ export function useSetProjectColor(
  * project is not a secret from the company — the org chart already serves exactly that fact,
  * company-wide, on `OrgChartAssignment` — so the endpoint was refusing something a shipped endpoint
  * already told everybody. Every *write* on the path keeps `project:manage`. The second consumer is
- * the Access & roles page, which can now show its members to a reader who cannot staff them.
+ * ~~the Access & roles page~~ → gone in 034: its People screen reads the grants themselves.
  */
 export function useProjectMembers(
   projectId: string,

@@ -5,13 +5,13 @@ using Tcms.IntegrationTests.Harness;
 namespace Tcms.IntegrationTests.Repository;
 
 /// <summary>
-/// <c>DELETE /projects/{projectId}/cases/{caseId}</c> — soft, gated on <c>case:delete</c>, and not scoped to the author. Ported from
+/// <c>DELETE /projects/{projectId}/cases/{caseId}</c> — soft, gated on <c>project:contribute</c>, and not scoped to the author. Ported from
 /// <c>backend/src/test/java/com/tcms/repository/CaseDeleteEndpointTest.java</c>, one .NET group of tests per Java nested class
 /// (<c>Gate_</c>, <c>Authorship_</c>, <c>Effect_</c>).
 /// </summary>
 /// <remarks>
 /// What the Java class caught: authorship reintroduced (a contributor who cannot clean up a colleague's duplicate); the delete widened
-/// past the Viewer line; an unattributable row treated as special; a hard delete (past runs pin the version they executed); and a delete
+/// past the Member line; an unattributable row treated as special; a hard delete (past runs pin the version they executed); and a delete
 /// that reaches across the two path segments. Each test seeds two fresh companies, so a case a test deletes is the test's own: where
 /// the Java reset the tables between tests, a fresh company is the reset. Not in the Java class: nothing; the refusal tests assert their
 /// status first, so a refusal that never happened cannot read as a row that survived.
@@ -22,7 +22,7 @@ public sealed class CaseDeleteEndpointTests : ApiTest
     private CaseDeleteWorld world = null!;
     private string lead = string.Empty;
     private string engineer = string.Empty;
-    private string viewer = string.Empty;
+    private string reader = string.Empty;
     private string noGrant = string.Empty;
     private string admin = string.Empty;
 
@@ -34,7 +34,7 @@ public sealed class CaseDeleteEndpointTests : ApiTest
         world = await new CaseDeleteSeeder(Seed).SeedAsync(Cancellation);
         lead = await IssuedSessionAsync(Crew.Lead, Crew.Acme);
         engineer = await IssuedSessionAsync(Crew.Engineer, Crew.Acme);
-        viewer = await IssuedSessionAsync(Crew.Viewer, Crew.Acme);
+        reader = await IssuedSessionAsync(Crew.Reader, Crew.Acme);
         noGrant = await IssuedSessionAsync(Crew.NoGrant, Crew.Acme);
         admin = await IssuedSessionAsync(Crew.Admin, Crew.Acme);
     }
@@ -52,18 +52,18 @@ public sealed class CaseDeleteEndpointTests : ApiTest
     }
 
     [Test]
-    public async Task Gate_Should_Answer403AndKeepTheCase_When_AViewerDeletes()
+    public async Task Gate_Should_Answer403AndKeepTheCase_When_AReaderDeletes()
     {
-        var response = await Api.Cases(viewer).DeleteRawAsync(Crew.Banking, world.EngineerCase, Cancellation);
+        var response = await Api.Cases(reader).DeleteRawAsync(Crew.Banking, world.EngineerCase, Cancellation);
 
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), response.Content);
         Assert.That(await CaseWrites.ColumnOfAsync(Crew.Acme, world.EngineerCase, "deleted_at", Cancellation), Is.Null, "a 403 that deleted anyway is worse than either answer alone");
     }
 
     [Test]
-    public async Task Gate_Should_LetAViewerReadTheCase_When_TheViewersDeleteIsRefused()
+    public async Task Gate_Should_LetAReaderReadTheCase_When_TheReadersDeleteIsRefused()
     {
-        var response = await Api.Cases(viewer).GetRawAsync(Crew.Banking, world.EngineerCase, Cancellation);
+        var response = await Api.Cases(reader).GetRawAsync(Crew.Banking, world.EngineerCase, Cancellation);
 
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK), "without this the refusal passes as well against a route that does not exist");
     }
@@ -71,7 +71,7 @@ public sealed class CaseDeleteEndpointTests : ApiTest
     [Test]
     public async Task Gate_Should_NameThePermissionAndNeverThePermissionKey_When_ADeleteIsForbidden()
     {
-        var response = await Api.Cases(viewer).DeleteRawAsync(Crew.Banking, world.EngineerCase, Cancellation);
+        var response = await Api.Cases(reader).DeleteRawAsync(Crew.Banking, world.EngineerCase, Cancellation);
 
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), response.Content);
         Assert.Multiple(() =>
@@ -176,9 +176,9 @@ public sealed class CaseDeleteEndpointTests : ApiTest
     }
 
     [Test]
-    public async Task Authorship_Should_StillRefuseAndNameNoKey_When_AViewerDeletes()
+    public async Task Authorship_Should_StillRefuseAndNameNoKey_When_AReaderDeletes()
     {
-        var response = await Api.Cases(viewer).DeleteRawAsync(Crew.Banking, world.EngineerCase2, Cancellation);
+        var response = await Api.Cases(reader).DeleteRawAsync(Crew.Banking, world.EngineerCase2, Cancellation);
 
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), response.Content);
         await Assert.MultipleAsync(async () =>
@@ -292,7 +292,7 @@ public sealed class CaseDeleteEndpointTests : ApiTest
     [Test]
     public async Task Effect_Should_WriteNoAuditRow_When_TheDeleteIsRefused()
     {
-        var response = await Api.Cases(viewer).DeleteRawAsync(Crew.Banking, world.EngineerCase, Cancellation);
+        var response = await Api.Cases(reader).DeleteRawAsync(Crew.Banking, world.EngineerCase, Cancellation);
 
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), response.Content);
         Assert.That((await CaseWrites.AuditRowsAsync(Crew.Acme, Cancellation)).Select(row => row.Action), Does.Not.Contain("case.deleted"));

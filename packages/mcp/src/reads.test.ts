@@ -632,17 +632,29 @@ describe('tcms_read_release', () => {
 
   it('is the first read tool an Automation Service credential is not shown', () => {
     /*
-      `release:read` is held by six of the seven roles and not by Automation Service (§A3): a CI
+      The release read costs `project:contribute`, which Automation Service does not hold (§A3): a CI
       token posts results and has no business reading a delivery plan. Every read tool before this
       one is listed to every credential that can reach the project at all, so this is the first
       narrowing on the read half — and `server.test.ts` drives the same fact through a real
       `tools/list` rather than through `isListed` alone.
     */
     const automation = new Set(roleMatrix().AS);
-    expect(automation.has('release:read')).toBe(false);
+    expect(automation.has('project:contribute')).toBe(false);
 
     const hidden = READ_TOOLS.filter((candidate) => !isListed(candidate, automation));
     expect(hidden.map((candidate) => candidate.name)).toContain('tcms_read_release');
+  });
+});
+
+describe('who may read staffing', () => {
+  it('says which half of the noun a single key reaches', () => {
+    // `time:approve` is the project half and `staffing:directory` the company one; the gate is
+    // `any`, so the description has to say what the other half would answer.
+    const staffing = READ_TOOLS.find((candidate) => candidate.name === 'tcms_read_staffing')!;
+
+    expect(staffing.narrow?.(new Set(['time:approve']))).toMatch(/only `project` will answer/);
+    expect(staffing.narrow?.(new Set(['staffing:directory']))).toMatch(/not time:approve/);
+    expect(staffing.narrow?.(new Set(['staffing:directory', 'time:approve']))).toBeUndefined();
   });
 });
 

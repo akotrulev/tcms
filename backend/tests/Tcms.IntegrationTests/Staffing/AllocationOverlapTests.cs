@@ -29,7 +29,7 @@ public sealed class AllocationOverlapTests : ApiTest
         loyalty = await Seed.TrackerProjectAsync(company, "OVLOY", "Acme Loyalty", Cancellation);
         portal = await Seed.TrackerProjectAsync(company, "OVPOR", "Bergstrom Portal", Cancellation);
         var manager = await Seed.TrackerMemberAsync(
-            company, "P. Manager", RoleIds.ProjectManager, [loyalty, portal], Cancellation);
+            company, "P. Manager", RoleIds.Manager, [loyalty, portal], Cancellation);
         developer = await Seed.TrackerMemberAsync(company, "D. Developer", Cancellation);
         allocations = Api.Allocations(await IssuedSessionAsync(manager, company));
     }

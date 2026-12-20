@@ -24,7 +24,7 @@ public sealed class ClientEndpointTests : ApiTest
         storefront = await Seed.TrackerProjectAsync(company, "CRM", "Storefront", Cancellation);
         var ada = await Seed.TrackerMemberAsync(company, "Ada Admin", Cancellation);
         await Seed.CompanyGrantAsync(company, RoleIds.CompanyAdmin, ada, Cancellation);
-        var pat = await Seed.TrackerMemberAsync(company, "Pat Manager", RoleIds.ProjectManager, [storefront], Cancellation);
+        var pat = await Seed.TrackerMemberAsync(company, "Pat Manager", RoleIds.Manager, [storefront], Cancellation);
         admin = Api.Crm(await IssuedSessionAsync(ada, company));
         manager = Api.Crm(await IssuedSessionAsync(pat, company));
     }

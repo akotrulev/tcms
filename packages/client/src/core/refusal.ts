@@ -15,6 +15,12 @@
  * Getting the table backwards turns this surface into the enumeration oracle §6t exists to
  * prevent. It is computed in one place for that reason, and never composed at a call site.
  *
+ * ## The one role it names, since plan 034
+ *
+ * A project has two roles, and the keys only a Manager holds are five and named by the roles spec
+ * (§A4). A 403 on one of them says so ({@link MANAGER_ONLY_PERMISSIONS}); a test holds that list to
+ * the spec's matrix. Every other key is named alone, for the reason below.
+ *
  * ## The spec asks for one thing this cannot say, and that is a finding, not an omission
  *
  * §4.5 asks the 403 branch to name *"the missing permission and the **lowest built-in role that
@@ -40,9 +46,18 @@
  * So this says **less** than §4.5 permits, never more. That direction is safe: the check §8.4 of
  * the spec calls for — the 404 branch names no role and no permission — holds a fortiori, and the
  * 403 branch still tells the user the actionable half ("this token's role does not hold
- * `case:approve`"), which is what they take to an administrator.
+ * `project:contribute`"), which is what they take to an administrator.
  */
 import { TcmsApiError, retryAfterMs } from '../errors.js';
+
+/** Held by a project Manager and by no Member — roles spec §A4. */
+export const MANAGER_ONLY_PERMISSIONS: ReadonlySet<string> = new Set([
+  'project:settings',
+  'project:members',
+  'project:audit',
+  'release:cut',
+  'time:approve',
+]);
 
 export interface RefusalCopy {
   /** One sentence, safe to print or to hand a model. */
@@ -60,7 +75,7 @@ export interface RefusalCopy {
 export interface RefusedOperation {
   /** What the user asked for, in their words — "approve this case". */
   what: string;
-  /** The permission the surface declares for it — `case:approve`. */
+  /** The permission the surface declares for it — `project:contribute`. */
   permission: string;
 }
 
@@ -82,7 +97,10 @@ export function describeRefusal(error: unknown, operation: RefusedOperation): Re
       return {
         message:
           `Cannot ${operation.what}: this token's role does not hold \`${operation.permission}\`. `
-          + 'Ask a project administrator for a role that does, or use a token issued under one.',
+          + (MANAGER_ONLY_PERMISSIONS.has(operation.permission)
+            ? 'A Member does not hold it; a project Manager does, so ask a Manager to do this.'
+            : 'Ask a project Manager or a company administrator for a role that does, or use a token '
+              + 'issued under one.'),
         namesPermission: true,
       };
 
@@ -90,7 +108,7 @@ export function describeRefusal(error: unknown, operation: RefusedOperation): Re
       /*
         The load-bearing branch. It must not distinguish "exists but you cannot see it" from
         "does not exist", and must name neither a permission nor a role — a message that said
-        "you lack case:read on this" would confirm the row exists to a caller in another company.
+        "you lack project:read on this" would confirm the row exists to a caller in another company.
       */
       return {
         message: 'No such item, or it is not visible to this token.',

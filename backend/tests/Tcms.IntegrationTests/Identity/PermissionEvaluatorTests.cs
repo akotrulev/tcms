@@ -7,13 +7,13 @@ namespace Tcms.IntegrationTests.Identity;
 /// <summary>
 /// The permission evaluator: the union of the SYSTEM, COMPANY and PROJECT terms, the gates that zero it, the OWN
 /// qualifier, inheritance and its override, and the scope's memo — with personas 3 (an ACTIVE member holding no grant)
-/// and 4 (Company Admin in Acme, Test Engineer in Globex) of the isolation suite. Ported from
+/// and 4 (Company Admin in Acme, Member in Globex) of the isolation suite. Ported from
 /// <c>backend/src/test/java/com/tcms/identity/PermissionEvaluatorTest.java</c>.
 /// </summary>
 /// <remarks>
 /// <para>The fixture is hostile on purpose: every company's project has the same key, so no test passes by having
 /// read the convenient row. It is seeded once per fixture under fresh ids; the two tests that delete a grant seed their
-/// own Test Lead, so no test changes a row another reads.</para>
+/// own Manager, so no test changes a row another reads.</para>
 /// <para>The Java memoized per transaction; the .NET evaluator memoizes per DI scope, so "one transaction" reads "one
 /// scope" (<see cref="IdentityFlow"/>). A null project id is <see cref="Guid.Empty"/> here.</para>
 /// <para>Drives <see cref="IPermissionEvaluator"/> and <see cref="PermissionSet"/>, which B2 implements; until then
@@ -85,23 +85,23 @@ public sealed class PermissionEvaluatorTests : InProcessTest
         var qaTeam = await Seed.TeamAsync(acme, "QA", Cancellation);
         await Seed.TeamMemberAsync(acme, qaTeam, teamEngineer, Cancellation);
 
-        await Seed.ProjectGrantAsync(acme, RoleIds.TestLead, lead, acmeProject, Cancellation);
-        await Seed.ProjectGrantAsync(acme, RoleIds.TestLead, invitedOnly, acmeProject, Cancellation);
-        await Seed.ProjectGrantAsync(acme, RoleIds.TestLead, deactivatedOperator, acmeProject, Cancellation);
+        await Seed.ProjectGrantAsync(acme, RoleIds.Manager, lead, acmeProject, Cancellation);
+        await Seed.ProjectGrantAsync(acme, RoleIds.Manager, invitedOnly, acmeProject, Cancellation);
+        await Seed.ProjectGrantAsync(acme, RoleIds.Manager, deactivatedOperator, acmeProject, Cancellation);
         await Seed.CompanyGrantAsync(acme, RoleIds.CompanyAdmin, crossCompany, Cancellation);
-        await Seed.TeamProjectGrantAsync(acme, RoleIds.TestEngineer, qaTeam, acmeProject, Cancellation);
+        await Seed.TeamProjectGrantAsync(acme, RoleIds.Member, qaTeam, acmeProject, Cancellation);
         await Seed.CompanyGrantAsync(acme, RoleIds.CompanyAdmin, dualGrant, Cancellation);
-        await Seed.ProjectGrantAsync(acme, RoleIds.TestEngineer, dualGrant, acmeProject, Cancellation);
-        await Seed.CompanyGrantAsync(acme, RoleIds.TestLead, inheritor, Cancellation);
-        await Seed.ProjectGrantAsync(acme, RoleIds.Viewer, inheritor, acmeProject, Cancellation);
-        await Seed.CompanyGrantAsync(acme, RoleIds.TestEngineer, qualifiedInheritor, Cancellation);
-        await Seed.ProjectGrantAsync(acme, RoleIds.TestLead, qualifiedInheritor, acmeProject, Cancellation);
+        await Seed.ProjectGrantAsync(acme, RoleIds.Member, dualGrant, acmeProject, Cancellation);
+        await Seed.CompanyGrantAsync(acme, RoleIds.Manager, inheritor, Cancellation);
+        await Seed.ProjectGrantAsync(acme, RoleIds.Member, inheritor, acmeProject, Cancellation); // Member under a company-wide Manager (seeded past the API): the pair that still tells replace from union.
+        await Seed.CompanyGrantAsync(acme, RoleIds.Member, qualifiedInheritor, Cancellation);
+        await Seed.ProjectGrantAsync(acme, RoleIds.Manager, qualifiedInheritor, acmeProject, Cancellation);
 
         await Seed.MembershipAsync(globex, crossCompany, "Cross (Vendor)", MembershipState.Active, Cancellation);
-        await Seed.ProjectGrantAsync(globex, RoleIds.TestEngineer, crossCompany, globexProject, Cancellation);
+        await Seed.ProjectGrantAsync(globex, RoleIds.Member, crossCompany, globexProject, Cancellation);
 
         await Seed.MembershipAsync(zenith, zenithLead, "Zenith Lead", MembershipState.Active, Cancellation);
-        await Seed.ProjectGrantAsync(zenith, RoleIds.TestLead, zenithLead, zenithProject, Cancellation);
+        await Seed.ProjectGrantAsync(zenith, RoleIds.Manager, zenithLead, zenithProject, Cancellation);
     }
 
     [TearDown]
@@ -118,7 +118,7 @@ public sealed class PermissionEvaluatorTests : InProcessTest
         Assert.Multiple(() =>
         {
             Assert.That(permissions.IsEmpty, Is.True, "company membership conveys authentication and ZERO project visibility");
-            Assert.That(permissions.Has("case:read"), Is.False);
+            Assert.That(permissions.Has("project:contribute"), Is.False);
             Assert.That(permissions.Has("project:read"), Is.False);
         });
     }
@@ -136,7 +136,7 @@ public sealed class PermissionEvaluatorTests : InProcessTest
     {
         var permissions = await Flow.EvaluateAsync(acme, lead, acmeProject, Cancellation);
 
-        Assert.That(permissions.Has("case:read"), Is.True, "the fixture is real: 'sees nothing' is not an empty project");
+        Assert.That(permissions.Has("project:read"), Is.True, "the fixture is real: 'sees nothing' is not an empty project");
     }
 
     [Test]
@@ -148,23 +148,23 @@ public sealed class PermissionEvaluatorTests : InProcessTest
         Assert.Multiple(() =>
         {
             Assert.That(companyWide.HasAll("company:settings", "company:members", "project:create"), Is.True);
-            Assert.That(onProject.HasAll("suite:delete", "run:close", "case:approve"), Is.True,
+            Assert.That(onProject.HasAll("project:contribute", "release:cut", "time:approve"), Is.True,
                 "COMPANY scope covers every project, present and future, with no project grant");
         });
     }
 
     [Test]
-    public async Task Should_HoldOnlyTestEngineerCapability_When_TheCrossCompanyUserIsInGlobex()
+    public async Task Should_HoldOnlyMemberCapability_When_TheCrossCompanyUserIsInGlobex()
     {
         var globexSet = await Flow.EvaluateAsync(globex, crossCompany, globexProject, Cancellation);
 
         Assert.Multiple(() =>
         {
-            Assert.That(globexSet.HasAll("case:create", "case:edit", "run:execute"), Is.True);
+            Assert.That(globexSet.HasAll("case:create", "result:submit", "project:contribute"), Is.True);
             Assert.That(globexSet.Has("company:settings"), Is.False, "Company Admin in Acme confers nothing in Globex");
             Assert.That(globexSet.Has("project:create"), Is.False);
-            Assert.That(globexSet.Has("case:approve"), Is.False);
-            Assert.That(globexSet.Has("project:members"), Is.False, "Lead-and-up: a contributor must not have it");
+            Assert.That(globexSet.Has("release:cut"), Is.False);
+            Assert.That(globexSet.Has("project:members"), Is.False, "Manager only: a Member must not have it");
             Assert.That(globexSet.Has("project:settings"), Is.False);
         });
     }
@@ -194,7 +194,7 @@ public sealed class PermissionEvaluatorTests : InProcessTest
         {
             Assert.That(foreign.IsEmpty, Is.True,
                 "a COMPANY grant carries no project id: a foreign project must not pick up this company's grants");
-            Assert.That(own.HasAll("case:create", "case:approve"), Is.True, "the boundary working, not a powerless user");
+            Assert.That(own.HasAll("case:create", "project:contribute"), Is.True, "the boundary working, not a powerless user");
         });
     }
 
@@ -211,7 +211,7 @@ public sealed class PermissionEvaluatorTests : InProcessTest
     {
         var permissions = await Flow.EvaluateAsync(acme, invitedOnly, acmeProject, Cancellation);
 
-        Assert.That(permissions.IsEmpty, Is.True, "the Test Lead grant exists and is deliberately ignored");
+        Assert.That(permissions.IsEmpty, Is.True, "the Manager grant exists and is deliberately ignored");
     }
 
     [Test]
@@ -301,8 +301,8 @@ public sealed class PermissionEvaluatorTests : InProcessTest
 
         Assert.Multiple(() =>
         {
-            Assert.That(permissions.HasAll("case:create", "case:edit", "run:execute"), Is.True);
-            Assert.That(permissions.Has("case:approve"), Is.False, "Test Engineer, not Test Lead: the team must not widen the role");
+            Assert.That(permissions.HasAll("case:create", "result:submit", "project:contribute"), Is.True);
+            Assert.That(permissions.Has("release:cut"), Is.False, "Member, not Manager: the team must not widen the role");
         });
     }
 
@@ -315,24 +315,17 @@ public sealed class PermissionEvaluatorTests : InProcessTest
     }
 
     [Test]
-    public async Task Should_HoldTheTwoLinesBetweenTestEngineerAndTestLead_When_AskedThroughTheEvaluator()
+    public async Task Should_HoldTheLineBetweenMemberAndManager_When_AskedThroughTheEvaluator()
     {
-        var engineer = await Flow.EvaluateAsync(acme, teamEngineer, acmeProject, Cancellation);
-        var leadSet = await Flow.EvaluateAsync(acme, lead, acmeProject, Cancellation);
+        var member = await Flow.EvaluateAsync(acme, teamEngineer, acmeProject, Cancellation);
+        var manager = await Flow.EvaluateAsync(acme, lead, acmeProject, Cancellation);
 
         Assert.Multiple(() =>
         {
-            Assert.That(engineer.HasAll("case:create", "case:edit", "plan:create", "run:create"), Is.True);
-            Assert.That(engineer.HasAll("case:delete", "evidence:delete", "plan:delete"), Is.True);
-            Assert.That(engineer.HasAll("suite:delete", "artifact:delete", "run:close", "result:amend", "doc:publish"), Is.True,
-                "the five V52 moved down");
-            Assert.That(leadSet.HasAll("suite:delete", "plan:delete", "run:close", "result:amend"), Is.True);
-            Assert.That(engineer.HasAll("case:review", "suite:review", "plan:review"), Is.True, "contributors review");
-            Assert.That(engineer.HasAny("case:approve", "suite:approve", "plan:approve"), Is.False, "only Lead+ signs off");
-            Assert.That(leadSet.HasAll("case:approve", "suite:approve", "plan:approve"), Is.True);
-            Assert.That(engineer.HasAny("project:settings", "project:members", "project:audit", "integration:manage"), Is.False,
-                "content, not configuration");
-            Assert.That(leadSet.HasAll("project:settings", "project:members", "project:audit", "integration:manage"), Is.True);
+            Assert.That(member.HasAll("project:read", "case:create", "result:submit", "issue:write", "project:contribute", "time:log"), Is.True);
+            Assert.That(member.HasAny("project:settings", "project:members", "project:audit", "release:cut", "time:approve"), Is.False,
+                "the work, not the running of the project");
+            Assert.That(manager.HasAll("project:settings", "project:members", "project:audit", "release:cut", "time:approve"), Is.True);
         });
     }
 
@@ -367,7 +360,7 @@ public sealed class PermissionEvaluatorTests : InProcessTest
     {
         var permissions = await Flow.EvaluateAsync(acme, lead, acmeProject, Cancellation);
 
-        Assert.Throws<ArgumentException>(() => permissions.HasAny("case:read", "case:edt"),
+        Assert.Throws<ArgumentException>(() => permissions.HasAny("project:read", "case:edt"),
             "short-circuiting on the first match would let the typo through");
     }
 
@@ -385,41 +378,25 @@ public sealed class PermissionEvaluatorTests : InProcessTest
     }
 
     [Test]
-    public async Task Should_QualifyAll_When_ATestLeadDeletesCases()
+    public async Task Should_QualifyAll_When_AManagerContributes()
     {
-        var qualifier = await Flow.QualifierOfAsync(acme, lead, acmeProject, "case:delete", Cancellation);
+        var qualifier = await Flow.QualifierOfAsync(acme, lead, acmeProject, "project:contribute", Cancellation);
 
-        Assert.That(qualifier, Is.EqualTo(PermissionQualifier.All), "a Test Lead deletes anything");
+        Assert.That(qualifier, Is.EqualTo(PermissionQualifier.All), "a Manager changes anything");
     }
 
     [Test]
-    public async Task Should_QualifyAll_When_ATeamGrantedTestEngineerDeletesCases()
+    public async Task Should_QualifyAll_When_ATeamGrantedMemberContributes()
     {
-        var qualifier = await Flow.QualifierOfAsync(acme, teamEngineer, acmeProject, "case:delete", Cancellation);
+        var qualifier = await Flow.QualifierOfAsync(acme, teamEngineer, acmeProject, "project:contribute", Cancellation);
 
-        Assert.That(qualifier, Is.EqualTo(PermissionQualifier.All), "V51 reversed V12's OWN; through a team grant, so the value survives the hop");
+        Assert.That(qualifier, Is.EqualTo(PermissionQualifier.All), "no OWN narrowing, and the value survives the team hop");
     }
 
     [Test]
-    public async Task Should_QualifyAll_When_ATeamGrantedTestEngineerDeletesEvidence()
+    public async Task Should_KeepAll_When_ACompanyAdminIsAlsoTheProjectsMember()
     {
-        var qualifier = await Flow.QualifierOfAsync(acme, teamEngineer, acmeProject, "evidence:delete", Cancellation);
-
-        Assert.That(qualifier, Is.EqualTo(PermissionQualifier.All), "the other half of V51");
-    }
-
-    [Test]
-    public async Task Should_QualifyAll_When_ATeamGrantedTestEngineerEditsCases()
-    {
-        var qualifier = await Flow.QualifierOfAsync(acme, teamEngineer, acmeProject, "case:edit", Cancellation);
-
-        Assert.That(qualifier, Is.EqualTo(PermissionQualifier.All), "editing is producing, and stays unqualified");
-    }
-
-    [Test]
-    public async Task Should_KeepAll_When_ACompanyAdminIsAlsoTheProjectsTestEngineer()
-    {
-        var qualifier = await Flow.QualifierOfAsync(acme, dualGrant, acmeProject, "case:delete", Cancellation);
+        var qualifier = await Flow.QualifierOfAsync(acme, dualGrant, acmeProject, "project:contribute", Cancellation);
 
         Assert.That(qualifier, Is.EqualTo(PermissionQualifier.All), "strongest wins: an added role never subtracts");
     }
@@ -427,7 +404,7 @@ public sealed class PermissionEvaluatorTests : InProcessTest
     [Test]
     public async Task Should_QualifyNone_When_ThePermissionIsNotHeld()
     {
-        var qualifier = await Flow.QualifierOfAsync(acme, memberNoGrant, acmeProject, "case:delete", Cancellation);
+        var qualifier = await Flow.QualifierOfAsync(acme, memberNoGrant, acmeProject, "project:contribute", Cancellation);
 
         Assert.That(qualifier, Is.EqualTo(PermissionQualifier.None), "NONE is not OWN: nothing held, no rows covered");
     }
@@ -435,11 +412,11 @@ public sealed class PermissionEvaluatorTests : InProcessTest
     [Test]
     public async Task Should_QualifyNone_When_AnyGateZeroesTheUnion()
     {
-        var deactivated = await Flow.QualifierOfAsync(acme, deactivatedOperator, acmeProject, "case:delete", Cancellation);
-        var suspended = await Flow.QualifierOfAsync(zenith, zenithLead, zenithProject, "case:delete", Cancellation);
-        var invited = await Flow.QualifierOfAsync(acme, invitedOnly, acmeProject, "case:delete", Cancellation);
-        var foreign = await Flow.QualifierOfAsync(acme, crossCompany, globexProject, "case:delete", Cancellation);
-        var absent = await Flow.QualifierOfAsync(acme, lead, Ids.NewId(), "case:delete", Cancellation);
+        var deactivated = await Flow.QualifierOfAsync(acme, deactivatedOperator, acmeProject, "project:contribute", Cancellation);
+        var suspended = await Flow.QualifierOfAsync(zenith, zenithLead, zenithProject, "project:contribute", Cancellation);
+        var invited = await Flow.QualifierOfAsync(acme, invitedOnly, acmeProject, "project:contribute", Cancellation);
+        var foreign = await Flow.QualifierOfAsync(acme, crossCompany, globexProject, "project:contribute", Cancellation);
+        var absent = await Flow.QualifierOfAsync(acme, lead, Ids.NewId(), "project:contribute", Cancellation);
 
         Assert.Multiple(() =>
         {
@@ -455,15 +432,15 @@ public sealed class PermissionEvaluatorTests : InProcessTest
     public void Should_Throw_When_TheQualifiersKeyIsATypo()
     {
         var refused = Assert.ThrowsAsync<ArgumentException>(
-            () => Flow.QualifierOfAsync(acme, lead, acmeProject, "case:delet", Cancellation));
+            () => Flow.QualifierOfAsync(acme, lead, acmeProject, "project:contribut", Cancellation));
 
-        Assert.That(refused?.Message, Does.Contain("case:delet"), "NONE from a typo would read as a denial");
+        Assert.That(refused?.Message, Does.Contain("project:contribut"), "NONE from a typo would read as a denial");
     }
 
     [Test]
     public void Should_RefuseAnEmptyProjectId_When_AskingForAQualifier()
     {
-        Assert.ThrowsAsync<ArgumentException>(() => Flow.QualifierOfAsync(acme, lead, Guid.Empty, "case:delete", Cancellation));
+        Assert.ThrowsAsync<ArgumentException>(() => Flow.QualifierOfAsync(acme, lead, Guid.Empty, "project:contribute", Cancellation));
     }
 
     [Test]
@@ -480,7 +457,7 @@ public sealed class PermissionEvaluatorTests : InProcessTest
     public void Should_RefuseToBuildAHeldPermissionCoveringNoRows_When_ASetIsMade()
     {
         var refused = Assert.ThrowsAsync<ArgumentException>(
-            () => Flow.PermissionSetOfAsync(new Dictionary<string, PermissionQualifier> { ["case:delete"] = PermissionQualifier.None }));
+            () => Flow.PermissionSetOfAsync(new Dictionary<string, PermissionQualifier> { ["project:contribute"] = PermissionQualifier.None }));
 
         Assert.That(refused?.Message, Does.Contain("ABSENT"), "'held, covering nothing' is unrepresentable");
     }
@@ -492,7 +469,7 @@ public sealed class PermissionEvaluatorTests : InProcessTest
 
         Assert.Multiple(() =>
         {
-            Assert.That(permissions.Has("plan:create"), Is.True);
+            Assert.That(permissions.Has("release:cut"), Is.True);
             Assert.That(permissions.Has("project:read"), Is.True);
         });
     }
@@ -504,8 +481,8 @@ public sealed class PermissionEvaluatorTests : InProcessTest
 
         Assert.Multiple(() =>
         {
-            Assert.That(permissions.Has("plan:create"), Is.False,
-                "a company-wide Test Lead who is the project's Viewer: a union here is the bug");
+            Assert.That(permissions.Has("release:cut"), Is.False,
+                "a company-wide Manager who is the project's Member: a union here is the bug");
             Assert.That(permissions.Has("project:read"), Is.True, "the override replaces, it does not revoke");
         });
     }
@@ -518,8 +495,8 @@ public sealed class PermissionEvaluatorTests : InProcessTest
 
         Assert.Multiple(() =>
         {
-            Assert.That(elsewhere.Has("plan:create"), Is.True, "the inherited role still applies elsewhere");
-            Assert.That(overridden.Has("plan:create"), Is.False, "and is replaced where the project spoke");
+            Assert.That(elsewhere.Has("release:cut"), Is.True, "the inherited role still applies elsewhere");
+            Assert.That(overridden.Has("release:cut"), Is.False, "and is replaced where the project spoke");
         });
     }
 
@@ -552,15 +529,15 @@ public sealed class PermissionEvaluatorTests : InProcessTest
     [NonParallelizable]
     public async Task Should_OverrideTheQualifierToo_When_AProjectGrantReplacesTheInheritedRole()
     {
-        await Qualifiers.SetAsync(RoleIds.TestEngineer, "artifact:edit", "PLAN_SCOPE", Cancellation);
+        await Qualifiers.SetAsync(RoleIds.Member, "project:contribute", "PLAN_SCOPE", Cancellation);
 
-        var onTheProject = await Flow.QualifierOfAsync(acme, qualifiedInheritor, acmeProject, "artifact:edit", Cancellation);
-        var elsewhere = await Flow.QualifierOfAsync(acme, qualifiedInheritor, acmeSecondProject, "artifact:edit", Cancellation);
+        var onTheProject = await Flow.QualifierOfAsync(acme, qualifiedInheritor, acmeProject, "project:contribute", Cancellation);
+        var elsewhere = await Flow.QualifierOfAsync(acme, qualifiedInheritor, acmeSecondProject, "project:contribute", Cancellation);
 
         Assert.Multiple(() =>
         {
-            Assert.That(onTheProject, Is.EqualTo(PermissionQualifier.All), "the project's Test Lead grant replaces the inherited one");
-            Assert.That(elsewhere, Is.EqualTo(PermissionQualifier.PlanScope), "the inherited Test Engineer applies where the project said nothing");
+            Assert.That(onTheProject, Is.EqualTo(PermissionQualifier.All), "the project's Manager grant replaces the inherited one");
+            Assert.That(elsewhere, Is.EqualTo(PermissionQualifier.PlanScope), "the inherited Member applies where the project said nothing");
         });
     }
 
@@ -588,8 +565,8 @@ public sealed class PermissionEvaluatorTests : InProcessTest
     public async Task Should_SeeARevokeOnTheNextScope_When_TheMemoDiesWithItsScope()
     {
         var revocable = await Seed.LabelledAccountAsync("revocable", Cancellation);
-        await Seed.MembershipAsync(acme, revocable, "Revocable Lead", MembershipState.Active, Cancellation);
-        var grant = await Seed.ProjectGrantAsync(acme, RoleIds.TestLead, revocable, acmeProject, Cancellation);
+        await Seed.MembershipAsync(acme, revocable, "Revocable Manager", MembershipState.Active, Cancellation);
+        var grant = await Seed.ProjectGrantAsync(acme, RoleIds.Manager, revocable, acmeProject, Cancellation);
         var before = await Flow.EvaluateAsync(acme, revocable, acmeProject, Cancellation);
 
         await Flow.RevokeAsync(acme, grant, Cancellation);
@@ -597,7 +574,7 @@ public sealed class PermissionEvaluatorTests : InProcessTest
 
         Assert.Multiple(() =>
         {
-            Assert.That(before.Has("case:edit"), Is.True, "before");
+            Assert.That(before.Has("project:contribute"), Is.True, "before");
             Assert.That(after.IsEmpty, Is.True, "a revoke is effective on the very next scope");
         });
     }
@@ -606,14 +583,14 @@ public sealed class PermissionEvaluatorTests : InProcessTest
     public async Task Should_NeedTheForgetSeam_When_AGrantIsDeletedInsideTheScope()
     {
         var revocable = await Seed.LabelledAccountAsync("revocable-inside", Cancellation);
-        await Seed.MembershipAsync(acme, revocable, "Revocable Lead", MembershipState.Active, Cancellation);
-        var grant = await Seed.ProjectGrantAsync(acme, RoleIds.TestLead, revocable, acmeProject, Cancellation);
+        await Seed.MembershipAsync(acme, revocable, "Revocable Manager", MembershipState.Active, Cancellation);
+        var grant = await Seed.ProjectGrantAsync(acme, RoleIds.Manager, revocable, acmeProject, Cancellation);
 
         var (before, afterDelete, afterForget) = await Flow.RevokeInsideOneScopeAsync(acme, revocable, acmeProject, grant, Cancellation);
 
         Assert.Multiple(() =>
         {
-            Assert.That(before.Has("case:edit"), Is.True, "before");
+            Assert.That(before.Has("project:contribute"), Is.True, "before");
             Assert.That(afterDelete, Is.SameAs(before), "the scope reads its pre-write answer until the seam is called");
             Assert.That(afterForget.IsEmpty, Is.True, "after the seam, the scope sees its own write");
         });

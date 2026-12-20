@@ -49,7 +49,7 @@ public sealed class RunScheduleWriteTests
         Assert.Multiple(() =>
         {
             Assert.That(problem.Problem.Status, Is.EqualTo(403));
-            Assert.That(problem.Problem.Detail, Does.Not.Contain("run:create"));
+            Assert.That(problem.Problem.Detail, Does.Not.Contain("result:submit"));
         });
     }
 

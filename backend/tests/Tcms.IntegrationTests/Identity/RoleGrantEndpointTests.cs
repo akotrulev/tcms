@@ -12,11 +12,13 @@ namespace Tcms.IntegrationTests.Identity;
 /// Idempotence, Validation, Revoking, Reads) are the name prefixes' subjects here.
 /// </summary>
 /// <remarks>
-/// <para>Each test has its own WEST (projects ALPHA and BETA; a Company Admin, a Test Lead on each project, a newcomer
+/// <para>Each test has its own WEST (projects ALPHA and BETA; a Company Admin, a Manager on each project, a newcomer
 /// holding nothing, a team member of "QA Chapter", every member with the baseline and a recorded sign-in) and EAST
 /// (its admin and project), plus an Instance Admin with no membership anywhere. Fresh companies replace the Java's
 /// <c>resetMutableRows</c>; a count is still compared as a delta where another class shares the table
 /// (<c>instance_role_assignment</c>).</para>
+/// <para>034: where a test is about the gate, the row or the audit and not about what the role holds, the role granted is
+/// Member (~~Viewer~~).</para>
 /// <para>The Java's <c>aCompanyRoleCannotBeNarrowed</c> and <c>aCompanyRoleStillCannotBeNarrowed</c> are the same request
 /// and assertion; one test carries both. The two org-chart reads (<c>GET /teams</c>) go green with B6, and every read of
 /// <c>GET /projects</c> with B7 (plan 026 D16).</para>
@@ -86,8 +88,8 @@ public sealed class RoleGrantEndpointTests : ApiTest
         qaTeam = await Seed.TeamAsync(west, "QA Chapter", Cancellation);
         await Seed.TeamLeadAsync(west, qaTeam, teamMemberId, Cancellation);
         grantAdmin = await Seed.CompanyGrantAsync(west, RoleIds.CompanyAdmin, adminId, Cancellation);
-        grantLead = await Seed.ProjectGrantAsync(west, RoleIds.TestLead, leadId, alpha, Cancellation);
-        grantBetaLead = await Seed.ProjectGrantAsync(west, RoleIds.TestLead, betaLeadId, beta, Cancellation);
+        grantLead = await Seed.ProjectGrantAsync(west, RoleIds.Manager, leadId, alpha, Cancellation);
+        grantBetaLead = await Seed.ProjectGrantAsync(west, RoleIds.Manager, betaLeadId, beta, Cancellation);
         await Seed.CompanyReadBaselineAsync(west, Cancellation);
         await Seed.MembershipAsync(east, eastAdminId, "E. Admin", MembershipState.Active, Cancellation);
         grantEastAdmin = await Seed.CompanyGrantAsync(east, RoleIds.CompanyAdmin, eastAdminId, Cancellation);
@@ -102,9 +104,9 @@ public sealed class RoleGrantEndpointTests : ApiTest
     }
 
     [Test]
-    public async Task Gate_Should_CreateWithLocation_When_ATestLeadStaffsTheirOwnProject()
+    public async Task Gate_Should_CreateWithLocation_When_AManagerStaffsTheirOwnProject()
     {
-        var response = await Api.RoleAssignments(lead).GrantRawAsync(GrantInputs.ToUser(RoleIds.Viewer, newcomerId, alpha), Cancellation);
+        var response = await Api.RoleAssignments(lead).GrantRawAsync(GrantInputs.ToUser(RoleIds.Member, newcomerId, alpha), Cancellation);
 
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Created), response.Content);
         var created = ApiClient.Deserialize<RoleAssignment>(response);
@@ -113,19 +115,19 @@ public sealed class RoleGrantEndpointTests : ApiTest
     }
 
     [Test]
-    public async Task Gate_Should_Refuse_When_ATestLeadStaffsAnotherProject()
+    public async Task Gate_Should_Refuse_When_AManagerStaffsAnotherProject()
     {
-        var response = await Api.RoleAssignments(lead).GrantRawAsync(GrantInputs.ToUser(RoleIds.Viewer, newcomerId, beta), Cancellation);
+        var response = await Api.RoleAssignments(lead).GrantRawAsync(GrantInputs.ToUser(RoleIds.Member, newcomerId, beta), Cancellation);
 
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), "project:members on ALPHA is not project:members on BETA");
     }
 
     [Test]
-    public async Task Gate_Should_Refuse_When_ATestLeadGrantsCompanyWide()
+    public async Task Gate_Should_Refuse_When_AManagerGrantsCompanyWide()
     {
         var response = await Api.RoleAssignments(lead).GrantRawAsync(GrantInputs.ToUser(RoleIds.CompanyAdmin, newcomerId, null), Cancellation);
 
-        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), "leading one project is not company:members");
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), "managing one project is not company:members");
     }
 
     [Test]
@@ -139,7 +141,7 @@ public sealed class RoleGrantEndpointTests : ApiTest
     [Test]
     public async Task Gate_Should_Create_When_ACompanyAdminStaffsAProjectTheyHoldNoGrantOn()
     {
-        var response = await Api.RoleAssignments(admin).GrantRawAsync(GrantInputs.ToUser(RoleIds.TestEngineer, newcomerId, beta), Cancellation);
+        var response = await Api.RoleAssignments(admin).GrantRawAsync(GrantInputs.ToUser(RoleIds.Member, newcomerId, beta), Cancellation);
 
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Created), "the COMPANY term covers every project");
     }
@@ -147,7 +149,7 @@ public sealed class RoleGrantEndpointTests : ApiTest
     [Test]
     public async Task Gate_Should_Create_When_AnInstanceAdminWithNoMembershipGrants()
     {
-        var response = await Api.RoleAssignments(operatorSession).GrantRawAsync(GrantInputs.ToUser(RoleIds.Viewer, newcomerId, alpha), Cancellation);
+        var response = await Api.RoleAssignments(operatorSession).GrantRawAsync(GrantInputs.ToUser(RoleIds.Member, newcomerId, alpha), Cancellation);
 
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Created), "the SYSTEM term is not behind the company gate");
     }
@@ -155,7 +157,7 @@ public sealed class RoleGrantEndpointTests : ApiTest
     [Test]
     public async Task Gate_Should_Refuse_When_AMemberHoldingNothingGrants()
     {
-        var response = await Api.RoleAssignments(newcomer).GrantRawAsync(GrantInputs.ToUser(RoleIds.Viewer, newcomerId, alpha), Cancellation);
+        var response = await Api.RoleAssignments(newcomer).GrantRawAsync(GrantInputs.ToUser(RoleIds.Member, newcomerId, alpha), Cancellation);
 
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
     }
@@ -165,7 +167,7 @@ public sealed class RoleGrantEndpointTests : ApiTest
     {
         var before = await Access.GrantCountAsync(west, Cancellation);
 
-        var response = await Api.RoleAssignments(lead).GrantRawAsync(GrantInputs.ToUser(RoleIds.Viewer, newcomerId, beta), Cancellation);
+        var response = await Api.RoleAssignments(lead).GrantRawAsync(GrantInputs.ToUser(RoleIds.Member, newcomerId, beta), Cancellation);
 
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), response.Content);
         var detail = ApiClient.Deserialize<Problem>(response).Detail;
@@ -182,9 +184,9 @@ public sealed class RoleGrantEndpointTests : ApiTest
     }
 
     [Test]
-    public async Task Gate_Should_RefuseBeforeReadingThePayload_When_ATestLeadNamesAForeigner()
+    public async Task Gate_Should_RefuseBeforeReadingThePayload_When_AManagerNamesAForeigner()
     {
-        var response = await Api.RoleAssignments(lead).GrantRawAsync(GrantInputs.ToUser(RoleIds.Viewer, eastAdminId, beta), Cancellation);
+        var response = await Api.RoleAssignments(lead).GrantRawAsync(GrantInputs.ToUser(RoleIds.Member, eastAdminId, beta), Cancellation);
 
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), "a 400 would be a membership probe for the caller just refused");
     }
@@ -192,7 +194,7 @@ public sealed class RoleGrantEndpointTests : ApiTest
     [Test]
     public async Task Gate_Should_AnswerUnauthorized_When_TheGrantIsAnonymous()
     {
-        var response = await Api.RoleAssignments(string.Empty).GrantRawAsync(GrantInputs.ToUser(RoleIds.Viewer, newcomerId, alpha), Cancellation);
+        var response = await Api.RoleAssignments(string.Empty).GrantRawAsync(GrantInputs.ToUser(RoleIds.Member, newcomerId, alpha), Cancellation);
 
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Unauthorized));
     }
@@ -206,7 +208,7 @@ public sealed class RoleGrantEndpointTests : ApiTest
     [Test]
     public async Task Effect_Should_ShowExactlyTheGrantedProject_When_TheNextRequestArrives()
     {
-        await Api.RoleAssignments(lead).GrantAsync(GrantInputs.ToUser(RoleIds.Viewer, newcomerId, alpha), HttpStatusCode.Created, Cancellation);
+        await Api.RoleAssignments(lead).GrantAsync(GrantInputs.ToUser(RoleIds.Member, newcomerId, alpha), HttpStatusCode.Created, Cancellation);
 
         var projects = await Api.Projects(newcomer).ListAsync(Cancellation);
 
@@ -216,11 +218,11 @@ public sealed class RoleGrantEndpointTests : ApiTest
     [Test]
     public async Task Effect_Should_ReportTheGrantedRoleAsMyRole_When_TheSubjectListsProjects()
     {
-        await Api.RoleAssignments(lead).GrantAsync(GrantInputs.ToUser(RoleIds.TestEngineer, newcomerId, alpha), HttpStatusCode.Created, Cancellation);
+        await Api.RoleAssignments(lead).GrantAsync(GrantInputs.ToUser(RoleIds.Member, newcomerId, alpha), HttpStatusCode.Created, Cancellation);
 
         var projects = await Api.Projects(newcomer).ListAsync(Cancellation);
 
-        Assert.That(projects[0].MyRole, Is.EqualTo("Test Engineer"));
+        Assert.That(projects[0].MyRole, Is.EqualTo("Member"));
     }
 
     [Test]
@@ -228,7 +230,7 @@ public sealed class RoleGrantEndpointTests : ApiTest
     {
         var before = await Api.Projects(teamMember).ListAsync(Cancellation);
 
-        await Api.RoleAssignments(lead).GrantAsync(GrantInputs.ToTeam(RoleIds.Viewer, qaTeam, alpha), HttpStatusCode.Created, Cancellation);
+        await Api.RoleAssignments(lead).GrantAsync(GrantInputs.ToTeam(RoleIds.Member, qaTeam, alpha), HttpStatusCode.Created, Cancellation);
 
         var after = await Api.Projects(teamMember).ListAsync(Cancellation);
         Assert.Multiple(() =>
@@ -241,7 +243,7 @@ public sealed class RoleGrantEndpointTests : ApiTest
     [Test]
     public async Task Effect_Should_NameTheTeamAndNoUser_When_ARoleIsGrantedToATeam()
     {
-        var created = await Api.RoleAssignments(lead).GrantAsync(GrantInputs.ToTeam(RoleIds.Viewer, qaTeam, alpha), HttpStatusCode.Created, Cancellation);
+        var created = await Api.RoleAssignments(lead).GrantAsync(GrantInputs.ToTeam(RoleIds.Member, qaTeam, alpha), HttpStatusCode.Created, Cancellation);
 
         Assert.Multiple(() =>
         {
@@ -254,7 +256,7 @@ public sealed class RoleGrantEndpointTests : ApiTest
     [Test]
     public async Task Effect_Should_AuditTheActorSubjectAndScope_When_AProjectGrantIsMade()
     {
-        var created = await Api.RoleAssignments(lead).GrantAsync(GrantInputs.ToUser(RoleIds.Viewer, newcomerId, alpha), HttpStatusCode.Created, Cancellation);
+        var created = await Api.RoleAssignments(lead).GrantAsync(GrantInputs.ToUser(RoleIds.Member, newcomerId, alpha), HttpStatusCode.Created, Cancellation);
 
         var recorded = await Access.AuditRowsAsync(west, Granted, Cancellation);
 
@@ -287,9 +289,9 @@ public sealed class RoleGrantEndpointTests : ApiTest
     [Test]
     public async Task Idempotence_Should_AnswerOkWithTheSameId_When_TheGrantIsRepeated()
     {
-        var first = await Api.RoleAssignments(lead).GrantAsync(GrantInputs.ToUser(RoleIds.Viewer, newcomerId, alpha), HttpStatusCode.Created, Cancellation);
+        var first = await Api.RoleAssignments(lead).GrantAsync(GrantInputs.ToUser(RoleIds.Member, newcomerId, alpha), HttpStatusCode.Created, Cancellation);
 
-        var again = await Api.RoleAssignments(lead).GrantAsync(GrantInputs.ToUser(RoleIds.Viewer, newcomerId, alpha), HttpStatusCode.OK, Cancellation);
+        var again = await Api.RoleAssignments(lead).GrantAsync(GrantInputs.ToUser(RoleIds.Member, newcomerId, alpha), HttpStatusCode.OK, Cancellation);
 
         Assert.That(again.Id, Is.EqualTo(first.Id), "not 409: the caller's intent is already true");
     }
@@ -297,10 +299,10 @@ public sealed class RoleGrantEndpointTests : ApiTest
     [Test]
     public async Task Idempotence_Should_WriteNoSecondRow_When_TheGrantIsRepeated()
     {
-        await Api.RoleAssignments(lead).GrantAsync(GrantInputs.ToUser(RoleIds.Viewer, newcomerId, alpha), HttpStatusCode.Created, Cancellation);
+        await Api.RoleAssignments(lead).GrantAsync(GrantInputs.ToUser(RoleIds.Member, newcomerId, alpha), HttpStatusCode.Created, Cancellation);
         var after = await Access.GrantCountAsync(west, Cancellation);
 
-        await Api.RoleAssignments(lead).GrantRawAsync(GrantInputs.ToUser(RoleIds.Viewer, newcomerId, alpha), Cancellation);
+        await Api.RoleAssignments(lead).GrantRawAsync(GrantInputs.ToUser(RoleIds.Member, newcomerId, alpha), Cancellation);
 
         Assert.That(await Access.GrantCountAsync(west, Cancellation), Is.EqualTo(after), "two rows leave the person holding the role after a revoke");
     }
@@ -308,8 +310,8 @@ public sealed class RoleGrantEndpointTests : ApiTest
     [Test]
     public async Task Idempotence_Should_CreateASecondGrant_When_TheSameRoleIsGrantedAtAnotherScope()
     {
-        var onAlpha = await Api.RoleAssignments(admin).GrantRawAsync(GrantInputs.ToUser(RoleIds.Viewer, newcomerId, alpha), Cancellation);
-        var onBeta = await Api.RoleAssignments(admin).GrantRawAsync(GrantInputs.ToUser(RoleIds.Viewer, newcomerId, beta), Cancellation);
+        var onAlpha = await Api.RoleAssignments(admin).GrantRawAsync(GrantInputs.ToUser(RoleIds.Member, newcomerId, alpha), Cancellation);
+        var onBeta = await Api.RoleAssignments(admin).GrantRawAsync(GrantInputs.ToUser(RoleIds.Member, newcomerId, beta), Cancellation);
 
         Assert.Multiple(() =>
         {
@@ -322,7 +324,7 @@ public sealed class RoleGrantEndpointTests : ApiTest
     public async Task Validation_Should_RefuseOnUserId_When_BothAUserAndATeamAreNamed()
     {
         var response = await Api.RoleAssignments(lead).GrantRawAsync(
-            new RoleAssignmentInput(alpha, RoleIds.Viewer, qaTeam, newcomerId), Cancellation);
+            new RoleAssignmentInput(alpha, RoleIds.Member, qaTeam, newcomerId), Cancellation);
 
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest), response.Content);
         Assert.That(ApiClient.FieldErrors(response, "userId"), Is.EqualTo(new[] { "Grant the role to a person or to a team, not to both." }));
@@ -331,7 +333,7 @@ public sealed class RoleGrantEndpointTests : ApiTest
     [Test]
     public async Task Validation_Should_RefuseOnUserId_When_NeitherAUserNorATeamIsNamed()
     {
-        var response = await Api.RoleAssignments(lead).GrantRawAsync(new RoleAssignmentInput(alpha, RoleIds.Viewer, null, null), Cancellation);
+        var response = await Api.RoleAssignments(lead).GrantRawAsync(new RoleAssignmentInput(alpha, RoleIds.Member, null, null), Cancellation);
 
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest), response.Content);
         Assert.That(ApiClient.FieldErrors(response, "userId"), Is.EqualTo(new[] { "Choose a person or a team to grant the role to." }));
@@ -454,7 +456,7 @@ public sealed class RoleGrantEndpointTests : ApiTest
     [Test]
     public async Task Validation_Should_Accept_When_AProjectRoleIsGrantedCompanyWide()
     {
-        var response = await Api.RoleAssignments(admin).GrantRawAsync(GrantInputs.ToUser(RoleIds.Viewer, newcomerId, null), Cancellation);
+        var response = await Api.RoleAssignments(admin).GrantRawAsync(GrantInputs.ToUser(RoleIds.Member, newcomerId, null), Cancellation);
 
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Created), $"a PROJECT role held company-wide is inherited: {response.Content}");
     }
@@ -471,7 +473,7 @@ public sealed class RoleGrantEndpointTests : ApiTest
     [Test]
     public async Task Validation_Should_RefuseOnUserId_When_TheSubjectIsAnotherCompanysMember()
     {
-        var response = await Api.RoleAssignments(admin).GrantRawAsync(GrantInputs.ToUser(RoleIds.Viewer, eastAdminId, alpha), Cancellation);
+        var response = await Api.RoleAssignments(admin).GrantRawAsync(GrantInputs.ToUser(RoleIds.Member, eastAdminId, alpha), Cancellation);
 
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest), response.Content);
         Assert.That(ApiClient.FieldErrors(response, "userId"), Is.EqualTo(new[] { "That person is not a member of this company." }),
@@ -481,7 +483,7 @@ public sealed class RoleGrantEndpointTests : ApiTest
     [Test]
     public async Task Validation_Should_GiveTheIdenticalMessage_When_TheSubjectDoesNotExist()
     {
-        var response = await Api.RoleAssignments(admin).GrantRawAsync(GrantInputs.ToUser(RoleIds.Viewer, Ids.NewId(), alpha), Cancellation);
+        var response = await Api.RoleAssignments(admin).GrantRawAsync(GrantInputs.ToUser(RoleIds.Member, Ids.NewId(), alpha), Cancellation);
 
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest), response.Content);
         Assert.That(ApiClient.FieldErrors(response, "userId"), Is.EqualTo(new[] { "That person is not a member of this company." }));
@@ -490,7 +492,7 @@ public sealed class RoleGrantEndpointTests : ApiTest
     [Test]
     public async Task Validation_Should_RefuseOnTeamId_When_TheTeamIsAnotherCompanys()
     {
-        var response = await Api.RoleAssignments(eastAdmin).GrantRawAsync(GrantInputs.ToTeam(RoleIds.Viewer, qaTeam, eastProject), Cancellation);
+        var response = await Api.RoleAssignments(eastAdmin).GrantRawAsync(GrantInputs.ToTeam(RoleIds.Member, qaTeam, eastProject), Cancellation);
 
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest), response.Content);
         Assert.That(ApiClient.FieldErrors(response, "teamId"), Is.EqualTo(new[] { "That team does not exist in this company." }));
@@ -499,7 +501,7 @@ public sealed class RoleGrantEndpointTests : ApiTest
     [Test]
     public async Task Validation_Should_AnswerNotFound_When_TheProjectDoesNotExist()
     {
-        var response = await Api.RoleAssignments(admin).GrantRawAsync(GrantInputs.ToUser(RoleIds.Viewer, newcomerId, Ids.NewId()), Cancellation);
+        var response = await Api.RoleAssignments(admin).GrantRawAsync(GrantInputs.ToUser(RoleIds.Member, newcomerId, Ids.NewId()), Cancellation);
 
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.NotFound), response.Content);
     }
@@ -507,7 +509,7 @@ public sealed class RoleGrantEndpointTests : ApiTest
     [Test]
     public async Task Validation_Should_AnswerTheSameNotFound_When_TheProjectIsAnotherCompanys()
     {
-        var response = await Api.RoleAssignments(admin).GrantRawAsync(GrantInputs.ToUser(RoleIds.Viewer, newcomerId, eastProject), Cancellation);
+        var response = await Api.RoleAssignments(admin).GrantRawAsync(GrantInputs.ToUser(RoleIds.Member, newcomerId, eastProject), Cancellation);
 
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.NotFound), "a 403 would be an oracle for another client's tenancy");
     }
@@ -531,7 +533,7 @@ public sealed class RoleGrantEndpointTests : ApiTest
     [Test]
     public async Task Revoking_Should_TakeTheProjectAway_When_TheGrantIsRevoked()
     {
-        var created = await Api.RoleAssignments(lead).GrantAsync(GrantInputs.ToUser(RoleIds.Viewer, newcomerId, alpha), HttpStatusCode.Created, Cancellation);
+        var created = await Api.RoleAssignments(lead).GrantAsync(GrantInputs.ToUser(RoleIds.Member, newcomerId, alpha), HttpStatusCode.Created, Cancellation);
         var before = await Api.Projects(newcomer).ListAsync(Cancellation);
 
         var response = await Api.RoleAssignments(lead).RevokeRawAsync(created.Id, Cancellation);
@@ -556,7 +558,7 @@ public sealed class RoleGrantEndpointTests : ApiTest
     [Test]
     public async Task Revoking_Should_AnswerNoContentTwice_When_TheRevokeIsRepeated()
     {
-        var created = await Api.RoleAssignments(lead).GrantAsync(GrantInputs.ToUser(RoleIds.Viewer, newcomerId, alpha), HttpStatusCode.Created, Cancellation);
+        var created = await Api.RoleAssignments(lead).GrantAsync(GrantInputs.ToUser(RoleIds.Member, newcomerId, alpha), HttpStatusCode.Created, Cancellation);
 
         var first = await Api.RoleAssignments(lead).RevokeRawAsync(created.Id, Cancellation);
         var second = await Api.RoleAssignments(lead).RevokeRawAsync(created.Id, Cancellation);
@@ -581,7 +583,7 @@ public sealed class RoleGrantEndpointTests : ApiTest
     }
 
     [Test]
-    public async Task Revoking_Should_Refuse_When_ATestLeadRevokesOnAnotherProject()
+    public async Task Revoking_Should_Refuse_When_AManagerRevokesOnAnotherProject()
     {
         var response = await Api.RoleAssignments(lead).RevokeRawAsync(grantBetaLead, Cancellation);
 
@@ -593,7 +595,7 @@ public sealed class RoleGrantEndpointTests : ApiTest
     }
 
     [Test]
-    public async Task Revoking_Should_Refuse_When_ATestLeadRevokesACompanyWideGrant()
+    public async Task Revoking_Should_Refuse_When_AManagerRevokesACompanyWideGrant()
     {
         var response = await Api.RoleAssignments(lead).RevokeRawAsync(grantAdmin, Cancellation);
 
@@ -601,8 +603,10 @@ public sealed class RoleGrantEndpointTests : ApiTest
     }
 
     [Test]
-    public async Task Revoking_Should_RefuseOnAssignmentId_When_ATestLeadRevokesTheirOwnLeadGrant()
+    public async Task Revoking_Should_RefuseOnAssignmentId_When_AManagerRevokesTheirOwnManagerGrant()
     {
+        await Seed.ProjectGrantAsync(west, RoleIds.Manager, newcomerId, alpha, Cancellation);
+
         var response = await Api.RoleAssignments(lead).RevokeRawAsync(grantLead, Cancellation);
 
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest), response.Content);
@@ -612,6 +616,8 @@ public sealed class RoleGrantEndpointTests : ApiTest
     [Test]
     public async Task Revoking_Should_RollTheDeleteAndItsAuditBack_When_TheLockoutIsRefused()
     {
+        await Seed.ProjectGrantAsync(west, RoleIds.Manager, newcomerId, alpha, Cancellation);
+
         await Api.RoleAssignments(lead).RevokeRawAsync(grantLead, Cancellation);
 
         var granted = await Access.AuditRowsAsync(west, Granted, Cancellation);
@@ -640,7 +646,7 @@ public sealed class RoleGrantEndpointTests : ApiTest
     [Test]
     public async Task Revoking_Should_RemoveIt_When_ACompanyAdminRevokesARedundantGrantOfTheirOwn()
     {
-        var extra = await Api.RoleAssignments(admin).GrantAsync(GrantInputs.ToUser(RoleIds.TestEngineer, adminId, alpha), HttpStatusCode.Created, Cancellation);
+        var extra = await Api.RoleAssignments(admin).GrantAsync(GrantInputs.ToUser(RoleIds.Member, adminId, alpha), HttpStatusCode.Created, Cancellation);
 
         var response = await Api.RoleAssignments(admin).RevokeRawAsync(extra.Id, Cancellation);
 
@@ -650,6 +656,8 @@ public sealed class RoleGrantEndpointTests : ApiTest
     [Test]
     public async Task Revoking_Should_RevokeAnything_When_AnInstanceAdminAsks()
     {
+        await Seed.ProjectGrantAsync(west, RoleIds.Manager, newcomerId, alpha, Cancellation);
+
         var response = await Api.RoleAssignments(operatorSession).RevokeRawAsync(grantLead, Cancellation);
 
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.NoContent), "the SYSTEM term survives it");
@@ -658,6 +666,8 @@ public sealed class RoleGrantEndpointTests : ApiTest
     [Test]
     public async Task Revoking_Should_TakeTheProjectAway_When_ACompanyAdminRevokesSomebodyElsesGrant()
     {
+        await Seed.ProjectGrantAsync(west, RoleIds.Manager, newcomerId, alpha, Cancellation);
+
         var response = await Api.RoleAssignments(admin).RevokeRawAsync(grantLead, Cancellation);
 
         var projects = await Api.Projects(lead).ListAsync(Cancellation);
@@ -671,6 +681,8 @@ public sealed class RoleGrantEndpointTests : ApiTest
     [Test]
     public async Task Revoking_Should_AuditTheActorAndTheGrant_When_AGrantIsRevoked()
     {
+        await Seed.ProjectGrantAsync(west, RoleIds.Manager, newcomerId, alpha, Cancellation);
+
         var response = await Api.RoleAssignments(admin).RevokeRawAsync(grantLead, Cancellation);
 
         var recorded = await Access.AuditRowsAsync(west, Revoked, Cancellation);
@@ -718,19 +730,20 @@ public sealed class RoleGrantEndpointTests : ApiTest
     }
 
     [Test]
-    public async Task Reads_Should_ListTenRolesWithAgentAndWithoutTheBaseline_When_TheCatalogueIsRead()
+    public async Task Reads_Should_ListTheEightRolesWithAgentAndWithoutTheBaseline_When_TheCatalogueIsRead()
     {
         var roles = await Api.Roles(lead).ListAsync(Cancellation);
 
         var instanceAdmin = roles.Single(role => role.Name == "Instance Admin");
         Assert.Multiple(() =>
         {
-            Assert.That(roles, Has.Count.EqualTo(10), "eleven rows exist; Company Member is the one filtered");
-            Assert.That(roles.Select(role => role.Name), Does.Not.Contain("Company Member"), "granted by joining, never chosen");
-            Assert.That(roles.Select(role => role.Name), Does.Contain("Agent"), "the token-issue form chooses it");
+            Assert.That(roles.Select(role => role.Name), Is.EquivalentTo(new[]
+            {
+                "Manager", "Member", "Company Admin", "Account Manager", "Finance", "Instance Admin", "Agent", "Automation Service",
+            }), "nine rows exist; Company Member, granted by joining and never chosen, is the one filtered");
             Assert.That(instanceAdmin.Scope, Is.EqualTo("SYSTEM"));
             Assert.That(instanceAdmin.Permissions, Does.Not.Contain("*"), "no wildcard sentinel");
-            Assert.That(instanceAdmin.Permissions, Is.SupersetOf(new[] { "company:create", "case:read" }));
+            Assert.That(instanceAdmin.Permissions, Is.SupersetOf(new[] { "company:create", "project:read" }));
         });
     }
 
@@ -751,7 +764,7 @@ public sealed class RoleGrantEndpointTests : ApiTest
     [Test]
     public async Task Reads_Should_FilterTheTeamsProjectsToTheReadersSight_When_TheOrgChartIsRead()
     {
-        await Api.RoleAssignments(admin).GrantAsync(GrantInputs.ToTeam(RoleIds.Viewer, qaTeam, beta), HttpStatusCode.Created, Cancellation);
+        await Api.RoleAssignments(admin).GrantAsync(GrantInputs.ToTeam(RoleIds.Member, qaTeam, beta), HttpStatusCode.Created, Cancellation);
 
         var asBetaLead = (await Api.Teams(betaLead).ListAsync(Cancellation))[0];
         var asAlphaLead = (await Api.Teams(lead).ListAsync(Cancellation))[0];
@@ -772,11 +785,11 @@ public sealed class RoleGrantEndpointTests : ApiTest
     }
 
     [Test]
-    public async Task Reads_Should_ShowATestLeadOnlyTheGrantsOnTheirProject_When_GrantsAreListed()
+    public async Task Reads_Should_ShowAManagerTheirProjectsAndTheCompanyWideGrants_When_GrantsAreListed()
     {
         var ids = (await Api.RoleAssignments(lead).ListAsync(null, Cancellation)).Select(assignment => assignment.Id);
 
-        Assert.That(ids, Is.EqualTo(new[] { grantLead }), "exactly what the caller could revoke");
+        Assert.That(ids, Is.EquivalentTo(new[] { grantLead, grantAdmin }), "034 D17: read, which is wider than revoke");
     }
 
     [Test]
@@ -804,7 +817,7 @@ public sealed class RoleGrantEndpointTests : ApiTest
     [Test]
     public async Task Reads_Should_ShowEastNoneOfWestsPeopleOrGrants_When_EastReads()
     {
-        await Api.RoleAssignments(admin).GrantAsync(GrantInputs.ToUser(RoleIds.Viewer, newcomerId, alpha), HttpStatusCode.Created, Cancellation);
+        await Api.RoleAssignments(admin).GrantAsync(GrantInputs.ToUser(RoleIds.Member, newcomerId, alpha), HttpStatusCode.Created, Cancellation);
 
         var grants = await Api.RoleAssignments(eastAdmin).ListAsync(null, Cancellation);
         var people = await Api.Users(eastAdmin).ListAsync(Cancellation);

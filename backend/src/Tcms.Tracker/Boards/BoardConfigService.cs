@@ -22,7 +22,7 @@ internal sealed class BoardConfigService(
     TcmsDbContext db, ProjectScope scope, ICompanyContext companyContext, IIdGenerator ids) : IBoardConfigService
 {
     /// <summary>There is no <c>board:move</c> (roles spec §A3); labels are this key too.</summary>
-    private const string Configure = "board:configure";
+    private const string Configure = "project:settings";
 
     private Guid CompanyId => companyContext.CompanyId ?? throw new CompanyContextMissingException();
 

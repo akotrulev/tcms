@@ -41,9 +41,9 @@ public sealed class ClientBillingSummaryTests : ApiTest
         chfProject = await Seed.TrackerProjectAsync(company, "CSC", "Bergstrom Portal", Cancellation);
         admin = await Seed.TrackerMemberAsync(company, "Ada Admin", Cancellation);
         await Seed.CompanyGrantAsync(company, RoleIds.CompanyAdmin, admin, Cancellation);
-        var mira = await Seed.TrackerMemberAsync(company, "Mira Sund", RoleIds.TestEngineer, [eurProject], Cancellation);
+        var mira = await Seed.TrackerMemberAsync(company, "Mira Sund", RoleIds.Member, [eurProject], Cancellation);
         // A second person: uq_timesheet_period allows one fortnight per person, so Mira cannot hold the CHF hours too.
-        jun = await Seed.TrackerMemberAsync(company, "Jun Park", RoleIds.TestEngineer, [chfProject], Cancellation);
+        jun = await Seed.TrackerMemberAsync(company, "Jun Park", RoleIds.Member, [chfProject], Cancellation);
         eurClient = await Seed.ClientAsync(company, "Acme Retail", "ACTIVE", Cancellation);
         chfClient = await Seed.ClientAsync(company, "Bergstrom Health", "ACTIVE", Cancellation);
         await Seed.AttachClientAsync(company, eurProject, eurClient, Cancellation);

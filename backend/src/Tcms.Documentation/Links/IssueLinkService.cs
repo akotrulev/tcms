@@ -26,8 +26,8 @@ internal sealed class IssueLinkService(
     IIdGenerator ids)
 {
     private const string Kind = DocumentationTelemetry.IssueKind;
-    private const string ReadCase = "case:read";
-    private const string EditCase = "case:edit";
+    private const string Read = "project:read";
+    private const string Contribute = "project:contribute";
 
     private Guid CompanyId => companyContext.CompanyId ?? throw new CompanyContextMissingException();
 
@@ -35,7 +35,7 @@ internal sealed class IssueLinkService(
     public async Task<(LinkWrite<IssueLinkView>? Refused, IReadOnlyList<IssueLinkView> Links)> ListAsync(
         Guid userId, Guid projectId, Guid caseId, CancellationToken cancellationToken)
     {
-        if (await scope.RefusalAsync<IssueLinkView>(userId, projectId, ReadCase, cancellationToken) is { } refused)
+        if (await scope.RefusalAsync<IssueLinkView>(userId, projectId, Read, cancellationToken) is { } refused)
         {
             return (refused, []);
         }
@@ -54,7 +54,7 @@ internal sealed class IssueLinkService(
         Guid userId, Guid projectId, Guid caseId, IssueLinkBody body, CancellationToken cancellationToken) =>
         trace.RunAsync(Kind, DocumentationTelemetry.Create, userId, projectId, async () =>
         {
-            if (await scope.RefusalAsync<IssueLinkView>(userId, projectId, EditCase, cancellationToken) is { } refused)
+            if (await scope.RefusalAsync<IssueLinkView>(userId, projectId, Contribute, cancellationToken) is { } refused)
             {
                 return refused;
             }
@@ -104,7 +104,7 @@ internal sealed class IssueLinkService(
         Guid userId, Guid projectId, Guid caseId, Guid linkId, CancellationToken cancellationToken) =>
         trace.RunAsync<LinkWrite<IssueLinkView>>(Kind, DocumentationTelemetry.Delete, userId, projectId, async () =>
         {
-            if (await scope.RefusalAsync<IssueLinkView>(userId, projectId, EditCase, cancellationToken) is { } refused)
+            if (await scope.RefusalAsync<IssueLinkView>(userId, projectId, Contribute, cancellationToken) is { } refused)
             {
                 return refused;
             }

@@ -40,7 +40,7 @@ public sealed class ProjectKeyCounterTests : ApiTest
     public async Task Should_SeedTheCounterAtOne_When_AProjectIsCreatedThroughTheEndpoint()
     {
         var created = await Api.Projects(admin).CreateAsync(
-            new ProjectInput(null, null, null, "PKS2", "Pks Second Product"), HttpStatusCode.Created, Cancellation);
+            new ProjectInput(null, null, null, null, "PKS2", "Pks Second Product"), HttpStatusCode.Created, Cancellation);
 
         var next = await ProjectRows.KeyCounterNextValueAsync(company, created.Id, Cancellation);
 
@@ -51,7 +51,7 @@ public sealed class ProjectKeyCounterTests : ApiTest
     public async Task Should_SeedAllSevenBlocks_When_TheSeedFunctionRunsForANewProject()
     {
         var created = await Api.Projects(admin).CreateAsync(
-            new ProjectInput(null, null, null, "PKSB", "Pks Blocks Product"), HttpStatusCode.Created, Cancellation);
+            new ProjectInput(null, null, null, null, "PKSB", "Pks Blocks Product"), HttpStatusCode.Created, Cancellation);
 
         var dimensions = await ProjectRows.RowsInProjectAsync(company, "classification_dimension", created.Id, Cancellation);
         var statuses = await ProjectRows.RowsInProjectAsync(company, "case_status", created.Id, Cancellation);

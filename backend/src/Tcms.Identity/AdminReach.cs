@@ -7,7 +7,7 @@ namespace Tcms.Identity;
 /// <param name="VisibleProjects">Projects the caller holds <c>project:read</c> on, by name: only these projects' names may
 /// appear in a response.</param>
 /// <param name="StaffableProjects">Projects the caller holds <c>project:members</c> on — exactly the PROJECT-scope grants they
-/// may create and revoke. Deliberately not the same set: a Test Engineer sees and may not staff.</param>
+/// may create and revoke. Deliberately not the same set: a Member sees and may not staff.</param>
 /// <param name="CompanyWide"><c>company:members</c>: grant and revoke company-wide, invite and remove people.</param>
 /// <param name="ManageTeams"><c>company:teams</c>, its own term for the reason the Java states: folded into
 /// <paramref name="CompanyWide"/>, a future role holding <c>company:members</c> alone would edit the org chart.</param>
@@ -29,6 +29,13 @@ public sealed record AdminReach(
     /// asks <see cref="StaffableProjects"/> only, never "or company-wide".
     /// </summary>
     public bool MayStaff(Guid? projectId) => projectId is { } project ? StaffableProjects.Contains(project) : CompanyWide;
+
+    /// <summary>
+    /// May this caller see the grants of <paramref name="projectId"/> (plan 034): a project's by anyone who reads that
+    /// project, the company-wide ones by anyone on at least one project, and by whoever may grant them.
+    /// </summary>
+    public bool MayReadGrant(Guid? projectId) =>
+        projectId is { } project ? VisibleProjects.Contains(project) : CompanyWide || VisibleProjects.Count > 0;
 
     /// <summary>Whether a project's <em>name</em> may be put on the wire for this caller.</summary>
     public bool MaySee(Guid? projectId) => projectId is { } project && VisibleProjects.Contains(project);

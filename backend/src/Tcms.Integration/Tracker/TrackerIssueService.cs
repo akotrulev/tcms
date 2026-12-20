@@ -27,7 +27,7 @@ internal sealed partial class TrackerIssueService(
     IIdGenerator ids,
     ILogger<TrackerIssueService> logger)
 {
-    public const string CreateDefect = "defect:create";
+    public const string CreateDefect = "issue:write";
 
     /// <summary>The longest <c>Idempotency-Key</c> stored, the contract's <c>maxLength</c>.</summary>
     public const int MaxIdempotencyKey = 200;

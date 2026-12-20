@@ -5,7 +5,7 @@ using Tcms.Tenancy;
 namespace Tcms.Time.Persistence;
 
 /// <summary>
-/// Hours, never points (009 D8) — the same unit a budget and an invoice use, which is the whole reason an estimate is expressible here. NO RATE COLUMN AND NO COST COLUMN, in this table or any other this module owns: what an hour is worth is M8&apos;s, gated on billing:* and ratecard:read, and a Test Engineer with time:log must be unable to reach it.
+/// Hours, never points (009 D8) — the same unit a budget and an invoice use, which is the whole reason an estimate is expressible here. NO RATE COLUMN AND NO COST COLUMN, in this table or any other this module owns: what an hour is worth is M8&apos;s, gated on billing:* and ratecard:read, and a Member with time:log must be unable to reach it.
 /// </summary>
 public sealed partial class TimeEntry : ICompanyOwned
 {

@@ -31,7 +31,7 @@ import { drivingAFailedRead } from '../../test/renderFailures'
  *   4. **The 403 is worded, not generic.** ~~And it is the slice's finding: the artifact route is
  *      gated on `report:export`, so a persona holding `report:view` alone can watch this job
  *      succeed and then be refused the report it watched being made.~~ → closed in §227, which
- *      gave the model its own route under `report:view`. What is left is the ordinary refusal,
+ *      gave the model its own route under `project:contribute`. What is left is the ordinary refusal,
  *      still worded rather than generic.
  *   5. **A COMPLETED job with no stored model says so.** With no URL there is no request to
  *      succeed or fail, so anything less than an explicit statement is a spinner that never stops.
@@ -201,9 +201,9 @@ describe('ReportViewPage', () => {
     const refusal = await screen.findByTestId('ReportView.Forbidden')
     // Names the key, because "the permission this view needs" is true and useless. ~~And says the
     // on-screen view costs the same key as the download, which is the surprising part.~~ → §227
-    // gave the model its own route under `report:view`, so the surprising half is gone and the
+    // gave the model its own route under `project:contribute`, so the surprising half is gone and the
     // key named is the one that is actually missing.
-    expect(refusal).toHaveTextContent(/report:view/)
+    expect(refusal).toHaveTextContent(/project:contribute/)
     expect(screen.queryByTestId('ReportView.Model.Error')).not.toBeInTheDocument()
   })
 

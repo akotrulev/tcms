@@ -18,7 +18,6 @@ public sealed class TrackerIssueRouteTests : ApiTest
     private Guid binding;
     private string lead = string.Empty;
     private string engineer = string.Empty;
-    private string viewer = string.Empty;
     private string outsider = string.Empty;
 
     public delegate Task<RestResponse> IssueCall(TrackerIssueClient issues, Guid project, CancellationToken cancellationToken);
@@ -40,7 +39,6 @@ public sealed class TrackerIssueRouteTests : ApiTest
             world.Acme, world.Banking, new TrackerBindingRow("JIRA_CLOUD", IntegrationBodies.PublicHost, "PAY", true), Cancellation);
         lead = await IssuedSessionAsync(world.Lead, world.Acme);
         engineer = await IssuedSessionAsync(world.Engineer, world.Acme);
-        viewer = await IssuedSessionAsync(world.Viewer, world.Acme);
         outsider = await IssuedSessionAsync(world.Outsider, world.Umbra);
     }
 
@@ -102,18 +100,14 @@ public sealed class TrackerIssueRouteTests : ApiTest
     }
 
     [Test]
-    public async Task Should_Answer403NamingTheKey_When_AViewerFiles()
+    public async Task Should_Answer404_When_TheFilerIsNotOnTheProject()
     {
-        var response = await Api.TrackerIssues(viewer).FileRawAsync(world.Banking, IntegrationBodies.Issue("Rounding"), null, Cancellation);
+        var newcomer = await Seed.ActiveMemberAsync(world.Acme, "integration-newcomer", "N. Newcomer", Cancellation);
+        var session = await IssuedSessionAsync(newcomer, world.Acme);
 
-        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), response.Content);
-        var problem = ApiClient.Deserialize<Problem>(response);
-        Assert.Multiple(() =>
-        {
-            Assert.That(problem.Detail, Is.EqualTo("You do not have permission to file defects in this project."));
-            Assert.That(problem.Permission, Is.EqualTo("defect:create"));
-            Assert.That(problem.Scope, Is.EqualTo(ProblemScope.PROJECT));
-        });
+        var response = await Api.TrackerIssues(session).FileRawAsync(world.Banking, IntegrationBodies.Issue("Rounding"), null, Cancellation);
+
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.NotFound), response.Content);
     }
 
     [Test]

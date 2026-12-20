@@ -33,7 +33,7 @@ public sealed class BudgetBurnTests : ApiTest
         moneyProject = await Seed.TrackerProjectAsync(company, "BILM", "Acme Storefront", Cancellation);
         hoursProject = await Seed.TrackerProjectAsync(company, "BILH", "Acme Portal", Cancellation);
         internalProject = await Seed.TrackerProjectAsync(company, "BILI", "Internal Platform", Cancellation);
-        engineer = await Seed.TrackerMemberAsync(company, "Dana Test", RoleIds.TestEngineer, [moneyProject, hoursProject], Cancellation);
+        engineer = await Seed.TrackerMemberAsync(company, "Dana Test", RoleIds.Member, [moneyProject, hoursProject], Cancellation);
         var finance = await Seed.TrackerMemberAsync(company, "Fin Ance", Cancellation);
         await Seed.CompanyGrantAsync(company, RoleIds.Finance, finance, Cancellation);
         var administrator = await Seed.TrackerMemberAsync(company, "Ada Admin", Cancellation);
@@ -96,7 +96,7 @@ public sealed class BudgetBurnTests : ApiTest
     {
         await Seed.AttachClientAsync(company, moneyProject, client, Cancellation);
         await admin.CreateRateCardAsync(
-            BillingBodies.Card(client, "EUR", BillingBodies.Role(RoleIds.TestEngineer, 100.00)), Cancellation);
+            BillingBodies.Card(client, "EUR", BillingBodies.Role(RoleIds.Member, 100.00)), Cancellation);
         await admin.SetBudgetAsync(moneyProject, BillingBodies.MoneyBudget(4000.00, "EUR"), Cancellation);
         await Seed.PeriodWithIssueHoursAsync(company, approved, moneyProject, issue, WorkedDay, 10.00m, Cancellation);
 
@@ -110,7 +110,7 @@ public sealed class BudgetBurnTests : ApiTest
     {
         await Seed.AttachClientAsync(company, moneyProject, client, Cancellation);
         await admin.CreateRateCardAsync(
-            BillingBodies.Card(client, "EUR", BillingBodies.Role(RoleIds.TestEngineer, 100.00)), Cancellation);
+            BillingBodies.Card(client, "EUR", BillingBodies.Role(RoleIds.Member, 100.00)), Cancellation);
         await admin.SetBudgetAsync(moneyProject, BillingBodies.MoneyBudget(4000.00, "EUR"), Cancellation);
         await Seed.PeriodWithIssueHoursAsync(company, approved, moneyProject, issue, WorkedDay, 10.00m, Cancellation);
 

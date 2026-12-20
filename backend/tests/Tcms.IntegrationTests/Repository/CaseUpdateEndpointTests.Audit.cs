@@ -57,7 +57,7 @@ public sealed partial class CaseUpdateEndpointTests
     [Test]
     public async Task Audit_Should_WriteNoRow_When_ASaveIsRefused()
     {
-        var forbidden = await Api.Cases(viewer).UpdateJsonRawAsync(world.Banking, Full, Edit("nope"), null, Cancellation);
+        var forbidden = await Api.Cases(reader).UpdateJsonRawAsync(world.Banking, Full, Edit("nope"), null, Cancellation);
         var invalid = await Api.Cases(lead).UpdateJsonRawAsync(world.Banking, Full, Edit("  "), null, Cancellation);
 
         Assert.That(forbidden.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), forbidden.Content);

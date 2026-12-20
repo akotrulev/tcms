@@ -8,6 +8,7 @@ import { describe, expect, it } from 'vitest';
 import { createTcmsClient } from '../client.js';
 import { TcmsApiError, TcmsClientError } from '../errors.js';
 import { casePage, caseSummary, project, suite } from '../test/fixtures.js';
+import { roleMatrix } from '../test/roleMatrix.js';
 import { stubFetch } from '../test/stubFetch.js';
 import { ifMatchFor, isVersionConflict, versionOf } from './concurrency.js';
 import { KEY_PREFIXES, classify, isUuid, parseDisplayKey } from './identifiers.js';
@@ -17,7 +18,7 @@ import { REQUIRED_CASE_FIELDS, requireProposableCase } from './proposal.js';
 import { caseInputFrom, planInputFrom, suiteInputFrom } from './rewrite.js';
 import { DEFAULT_PAGE_SIZE, clampPageSize, eachItem, hasMore } from './paging.js';
 import { resolveProject } from './project.js';
-import { describeReach, describeRefusal } from './refusal.js';
+import { MANAGER_ONLY_PERMISSIONS, describeReach, describeRefusal } from './refusal.js';
 import { resolveId } from './resolve.js';
 
 const client = (fetch: typeof globalThis.fetch) =>
@@ -405,7 +406,7 @@ describe('proposable cases', () => {
 });
 
 describe('refusal copy', () => {
-  const operation = { what: 'approve this case', permission: 'case:approve' };
+  const operation = { what: 'approve this case', permission: 'project:contribute' };
 
   it('names the missing permission on a 403, which is past the read gate', () => {
     const copy = describeRefusal(
@@ -414,7 +415,33 @@ describe('refusal copy', () => {
     );
 
     expect(copy.namesPermission).toBe(true);
-    expect(copy.message).toContain('case:approve');
+    expect(copy.message).toContain('project:contribute');
+  });
+
+  it('says a Manager holds the key when no Member does', () => {
+    const copy = describeRefusal(
+      new TcmsApiError({ status: 403, detail: 'x', method: 'POST', path: '/' }),
+      { what: 'publish this release', permission: 'release:cut' },
+    );
+
+    expect(copy.message).toContain('`release:cut`');
+    expect(copy.message).toContain('A Member does not hold it; a project Manager does');
+  });
+
+  it('does not send a Member to a Manager for a key a Member holds', () => {
+    const copy = describeRefusal(
+      new TcmsApiError({ status: 403, detail: 'x', method: 'POST', path: '/' }),
+      operation,
+    );
+
+    expect(copy.message).not.toContain('A Member does not hold it');
+  });
+
+  it('keeps the Manager-only keys equal to what §A3 gives a Manager and not a Member', () => {
+    const { MGR, MEM } = roleMatrix();
+    const managerOnly = [...MGR].filter((key) => !MEM.has(key)).sort();
+
+    expect([...MANAGER_ONLY_PERMISSIONS].sort()).toEqual(managerOnly);
   });
 
   /*
@@ -429,13 +456,13 @@ describe('refusal copy', () => {
     );
 
     expect(copy.namesPermission).toBe(false);
-    expect(copy.message).not.toMatch(/case:approve|permission|Viewer|Test Lead|Test Engineer|Admin/);
+    expect(copy.message).not.toMatch(/project:contribute|permission|Member|Manager|Admin/);
   });
 
   it('says nothing about permissions when the transport failed', () => {
     const copy = describeRefusal(new Error('network down'), operation);
     expect(copy.namesPermission).toBe(false);
-    expect(copy.message).not.toContain('case:approve');
+    expect(copy.message).not.toContain('project:contribute');
   });
 
   /*
@@ -475,6 +502,23 @@ describe('refusal copy', () => {
     // that does not exist, so "you hold nothing here" would assert that "here" is somewhere.
     const summary = describeReach([], true);
     expect(summary).toMatch(/does not exist, or this token cannot see it/);
+  });
+
+  it('counts what the token holds, and says when no project was named', () => {
+    expect(describeReach(['project:read'], true)).toBe('This token holds 1 permission.');
+    expect(describeReach(['project:read', 'case:create'], true)).toBe('This token holds 2 permissions.');
+    expect(describeReach([], false)).toMatch(/No project is in scope/);
+  });
+
+  it('keeps the server\'s own words for a status it has no branch for, and names no key on a 401', () => {
+    const at = (status: number) => describeRefusal(
+      new TcmsApiError({ status, detail: 'The case is locked.', method: 'POST', path: '/' }),
+      operation,
+    );
+
+    expect(at(409).message).toBe('Could not approve this case: The case is locked.');
+    expect(at(401)).toMatchObject({ namesPermission: false });
+    expect(at(401).message).toMatch(/credential was not accepted/);
   });
 });
 

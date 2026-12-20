@@ -21,11 +21,11 @@ public sealed class TimesheetHistoryTests : ApiTest
     {
         var company = await Seed.CompanyAsync(Cancellation);
         var project = await Seed.TrackerProjectAsync(company, "HIS", "History Project", Cancellation);
-        var engineer = await Seed.TrackerMemberAsync(company, "Dana Engineer", RoleIds.TestEngineer, [project], Cancellation);
-        var colleague = await Seed.TrackerMemberAsync(company, "Sam Engineer", RoleIds.TestEngineer, [project], Cancellation);
-        var manager = await Seed.TrackerMemberAsync(company, "Paula Manager", RoleIds.ProjectManager, [project], Cancellation);
-        var viewer = await Seed.TrackerMemberAsync(company, "Vera Viewer", RoleIds.Viewer, [project], Cancellation);
-        vera = Api.Timesheets(await IssuedSessionAsync(viewer, company));
+        var engineer = await Seed.TrackerMemberAsync(company, "Dana Engineer", RoleIds.Member, [project], Cancellation);
+        var colleague = await Seed.TrackerMemberAsync(company, "Sam Engineer", RoleIds.Member, [project], Cancellation);
+        var manager = await Seed.TrackerMemberAsync(company, "Paula Manager", RoleIds.Manager, [project], Cancellation);
+        var reader = await Seed.TrackerMemberAsync(company, "Vera Reader", RoleIds.AutomationService, [project], Cancellation); // Automation Service: the only project grant left that sees the project and logs no time.
+        vera = Api.Timesheets(await IssuedSessionAsync(reader, company));
         dana = Api.Timesheets(await IssuedSessionAsync(engineer, company));
         sam = Api.Timesheets(await IssuedSessionAsync(colleague, company));
         paula = Api.Timesheets(await IssuedSessionAsync(manager, company));

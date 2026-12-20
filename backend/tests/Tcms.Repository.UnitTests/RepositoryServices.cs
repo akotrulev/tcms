@@ -35,6 +35,7 @@ internal static class RepositoryServices
         services.AddScoped(_ => Substitute.For<IPeopleDirectory>());
         services.AddScoped(_ => Substitute.For<ITeamDirectory>());
         services.AddScoped(_ => Substitute.For<IClientDirectory>());
+        services.AddScoped(_ => Substitute.For<IProjectManagers>());
         services.AddScoped(_ => Substitute.For<IProjectMemberDirectory>());
         services.AddTcmsProject();
         services.AddTcmsRepository(configuration);

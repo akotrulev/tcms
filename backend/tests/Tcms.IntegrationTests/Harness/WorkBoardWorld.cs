@@ -16,7 +16,7 @@ public sealed record WorkBoardWorld
 
     public required Guid UmbraProject { get; init; }
 
-    /// <summary>Test Lead on <c>Project</c> and <c>SecondProject</c>.</summary>
+    /// <summary>Manager on <c>Project</c> and <c>SecondProject</c>.</summary>
     public required Guid Lead { get; init; }
 
     public required Guid Viewer { get; init; }
@@ -27,7 +27,7 @@ public sealed record WorkBoardWorld
     /// <summary>On the delivery team with the lead, and granted on <c>OtherProject</c>, which the lead is not.</summary>
     public required Guid Teammate { get; init; }
 
-    /// <summary>A Viewer on <c>Project</c> and on no team.</summary>
+    /// <summary>A Member on <c>Project</c> and on no team.</summary>
     public required Guid Outsider { get; init; }
 
     public required Guid Suite { get; init; }

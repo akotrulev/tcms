@@ -27,9 +27,9 @@ public sealed class CaseDetailSeeder(Seed seed)
         await seed.MembershipAsync(acme, noGrant, "N. Grant", MembershipState.Active, cancellationToken);
         await seed.MembershipAsync(acme, admin, "A. Admin", MembershipState.Active, cancellationToken);
         await seed.MembershipAsync(umbra, outsider, "O. Engineer", MembershipState.Active, cancellationToken);
-        await seed.ProjectGrantAsync(acme, RoleIds.TestLead, lead, banking, cancellationToken);
+        await seed.ProjectGrantAsync(acme, RoleIds.Manager, lead, banking, cancellationToken);
         await seed.CompanyGrantAsync(acme, RoleIds.CompanyAdmin, admin, cancellationToken);
-        await seed.ProjectGrantAsync(umbra, RoleIds.TestEngineer, outsider, umbraBanking, cancellationToken);
+        await seed.ProjectGrantAsync(umbra, RoleIds.Member, outsider, umbraBanking, cancellationToken);
 
         await seed.CompanyDefaultsAsync(acme, cancellationToken);
         await seed.ProjectDefaultsAsync(acme, banking, cancellationToken);

@@ -34,13 +34,30 @@ public sealed class DemoCompanySeederTests
         await SeedAsync();
 
         await world.Grants.Received(1).GrantAsync(
-            Admin, new RoleAssignmentInput(null, Role.TestLeadId, null, Ids.Of("lead@northwind.test")), Arg.Any<CancellationToken>());
+            Admin, new RoleAssignmentInput(null, Role.MemberId, null, Ids.Of("tester@northwind.test")), Arg.Any<CancellationToken>());
         await world.Grants.Received(1).GrantAsync(
             Admin,
-            new RoleAssignmentInput(Ids.Of("MOB"), Role.TestEngineerId, null, Ids.Of("engineer@northwind.test")),
+            new RoleAssignmentInput(Ids.Of("MOB"), Role.ManagerId, null, Ids.Of("lead@northwind.test")),
             Arg.Any<CancellationToken>());
-        Assert.That(report.Render(), Does.Contain("Priya Raman — Test Lead company-wide").And.Contain("Tom Brennan — Viewer on a project"));
+        Assert.That(report.Render(), Does.Contain("Aiko Tanaka — Member company-wide").And.Contain("Priya Raman — Manager on a project"));
     }
+
+    [TestCaseSource(nameof(DemoProjects))]
+    public void Should_GrantOneManagerAndAMember_When_AProjectIsSeeded(string company, string project)
+    {
+        var spec = DemoSeedPlan.Companies.Single(candidate => candidate.Slug == company);
+
+        var holders = spec.People.Where(person => person.ProjectKeys.Count == 0 || person.ProjectKeys.Contains(project)).ToList();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(holders.Count(person => person.RoleName == DemoRoles.Manager && person.ProjectKeys.Count > 0), Is.EqualTo(1));
+            Assert.That(holders.Count(person => person.RoleName == DemoRoles.Member), Is.GreaterThanOrEqualTo(1));
+        });
+    }
+
+    private static IEnumerable<TestCaseData> DemoProjects() =>
+        DemoSeedPlan.Companies.SelectMany(company => company.Projects.Select(project => new TestCaseData(company.Slug, project.Key)));
 
     [Test]
     public async Task Should_GiveEachProjectOnlyItsAuthors_When_ContentIsSeeded()
@@ -54,8 +71,11 @@ public sealed class DemoCompanySeederTests
         Assert.Multiple(() =>
         {
             Assert.That(casts.Keys, Is.EqualTo(new[] { "WEB", "MOB", "PAY", "LEG" }));
-            Assert.That(casts["MOB"].PeopleByEmail.Keys, Is.EqualTo(new[] { "lead@northwind.test", "engineer@northwind.test" }));
-            Assert.That(casts["MOB"].Tester, Is.EqualTo(casts["MOB"].Engineer));
+            Assert.That(casts["MOB"].PeopleByEmail.Keys, Is.EqualTo(new[]
+            {
+                "lead@northwind.test", "engineer@northwind.test", "tester@northwind.test",
+            }));
+            Assert.That(casts["PAY"].PeopleByEmail.Keys, Is.EqualTo(new[] { "lead@northwind.test", "tester@northwind.test" }));
         });
         world.Store.Received(4).Forget();
     }
@@ -120,7 +140,7 @@ public sealed class DemoCompanySeederTests
         await SeedAsync(link: "http://tcms.test/accept-invitation?token=admin-secret");
 
         await world.Invitations.Received(1).AcceptAsync("admin-secret", DemoSeedPlan.Password, Arg.Any<CancellationToken>());
-        await world.Invitations.Received(4).AcceptAsync("secret", DemoSeedPlan.Password, Arg.Any<CancellationToken>());
+        await world.Invitations.Received(3).AcceptAsync("secret", DemoSeedPlan.Password, Arg.Any<CancellationToken>());
     }
 
     [Test]
@@ -166,8 +186,8 @@ public sealed class DemoCompanySeederTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(report.Render(), Does.Contain("could not grant Test Engineer to engineer@northwind.test: Forbidden"));
-            Assert.That(report.Render(), Does.Not.Contain("Priya Raman — Test Lead"));
+            Assert.That(report.Render(), Does.Contain("could not grant Manager to lead@northwind.test: Forbidden"));
+            Assert.That(report.Render(), Does.Not.Contain("Priya Raman — Manager"));
         });
     }
 
@@ -180,7 +200,7 @@ public sealed class DemoCompanySeederTests
         var squad = Ids.Of("Storefront Squad");
         await world.Teams.Received(1).PutMemberAsync(
             Admin, quality, Ids.Of("lead@northwind.test"), true, Arg.Any<CancellationToken>());
-        await world.Teams.Received(4).PutMemberAsync(
+        await world.Teams.Received(3).PutMemberAsync(
             Admin, quality, Arg.Any<Guid>(), Arg.Any<bool?>(), Arg.Any<CancellationToken>());
         await world.Teams.Received(2).PutMemberAsync(
             Admin, squad, Arg.Any<Guid>(), Arg.Any<bool?>(), Arg.Any<CancellationToken>());
@@ -205,7 +225,7 @@ public sealed class DemoCompanySeederTests
 
         await SeedAsync();
 
-        await world.Teams.ReceivedWithAnyArgs(4).PutMemberAsync(default, default, default, default, default);
+        await world.Teams.ReceivedWithAnyArgs(3).PutMemberAsync(default, default, default, default, default);
     }
 
     [Test]
@@ -226,6 +246,26 @@ public sealed class DemoCompanySeederTests
             _ = world.Projects.SetArchivedAsync(Admin, Ids.Of("LEG"), Arg.Any<ProjectArchiveBody>(), Arg.Any<CancellationToken>());
         });
         Assert.That(report.Render(), Does.Contain("project LEG archived"));
+    }
+
+    [Test]
+    public async Task Should_NameThePlansManager_When_AProjectIsCreated()
+    {
+        await SeedAsync();
+
+        await world.Projects.Received(4).CreateAsync(
+            Admin, Arg.Is<ProjectBody>(body => body.FirstManagerId == Ids.Of("lead@northwind.test")), Arg.Any<CancellationToken>());
+    }
+
+    [Test]
+    public async Task Should_NameNoFirstManager_When_TheManagerCouldNotBeInvited()
+    {
+        world.Invites.InviteAsync(default, default!, default).ReturnsForAnyArgs(new MembershipInvite.Forbidden());
+
+        await SeedAsync();
+
+        await world.Projects.Received(4).CreateAsync(
+            Admin, Arg.Is<ProjectBody>(body => body.FirstManagerId == null), Arg.Any<CancellationToken>());
     }
 
     private async Task SeedAsync(string? link = null)

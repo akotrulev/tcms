@@ -7,13 +7,13 @@
  *
  *   - The **history** (`/ingestions`) is gated on project membership alone, exactly as `useRuns`
  *     is. Anybody who may read this project's runs may read how their verdicts got there.
- *   - The **mappings** (`/automation-mappings`) cost `case:read` to list and **`case:edit` to
+ *   - The **mappings** (`/automation-mappings`) cost `project:read` to list and **`project:contribute` to
  *     write** — because confirming that a test name means a case is the same statement as writing
  *     that case's `automationKey`: it decides where that test's results land. Automation Service
  *     deliberately holds neither, so a leaked CI token can post results and cannot re-point them.
  *
  * A screen that treated the two as one surface would gate the read on the write's permission and
- * hide the history from the Test Engineer who most needs to see that their tests bound to nothing.
+ * hide the history from the Member who most needs to see that their tests bound to nothing.
  */
 import {
   useMutation,
@@ -60,7 +60,7 @@ export function useIngestion(
   });
 }
 
-/** The learned test-name bindings — §6c's third ladder step. `case:read`. */
+/** The learned test-name bindings — §6c's third ladder step. `project:read`. */
 export function useAutomationMappings(projectId: string): UseQueryResult<AutomationMapping[]> {
   return useQuery({
     queryKey: keys.automationMappings(projectId),

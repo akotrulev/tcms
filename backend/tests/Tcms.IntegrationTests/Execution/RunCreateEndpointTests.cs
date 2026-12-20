@@ -12,7 +12,7 @@ namespace Tcms.IntegrationTests.Execution;
 /// </summary>
 /// <remarks>
 /// What the Java class caught: a version pin resolved late, a run created with no checklist, a release sort key left null or
-/// disagreeing with the release, a retry materializing a second checklist, and <c>run:create</c> narrowed to humans. Each test
+/// disagreeing with the release, a retry materializing a second checklist, and <c>result:submit</c> narrowed to humans. Each test
 /// seeds two fresh companies, the reset the Java made between tests. Differs from the Java class: a plan is created by the test
 /// that needs one; its check that Payments files nothing is a guard inside the suite-arm test, not a test of its own, which would
 /// read the database alone; and the review-impact test asks <c>GET …/settings/review-impact</c>, where the Java called the gate's
@@ -28,7 +28,6 @@ public sealed class RunCreateEndpointTests : ApiTest
     private RunFlow flow = null!;
     private string lead = string.Empty;
     private string engineer = string.Empty;
-    private string viewer = string.Empty;
     private string noGrant = string.Empty;
     private string outsider = string.Empty;
     private string robot = string.Empty;
@@ -41,7 +40,6 @@ public sealed class RunCreateEndpointTests : ApiTest
         suites = world.Suites;
         lead = await IssuedSessionAsync(people.Lead, people.Acme);
         engineer = await IssuedSessionAsync(people.Engineer, people.Acme);
-        viewer = await IssuedSessionAsync(people.Viewer, people.Acme);
         noGrant = await IssuedSessionAsync(people.NoGrant, people.Acme);
         outsider = await IssuedSessionAsync(people.Outsider, people.Umbra);
         robot = await IssuedSessionAsync(world.Robot, people.Acme);
@@ -76,24 +74,6 @@ public sealed class RunCreateEndpointTests : ApiTest
     }
 
     [Test]
-    public async Task Gate_Should_LetAViewerReadRunsAndAnswer403WithNothingWritten_When_TheViewerCreates()
-    {
-        var plan = await flow.ReleasePlanAsync(lead, world, cases);
-        var read = await Api.Runs(viewer).ListRawAsync(people.Banking, Cancellation);
-
-        var refused = await Api.Runs(viewer).CreateRawAsync(people.Banking, RunBodies.FromPlan("Not mine", plan), null, Cancellation);
-
-        Assert.That(refused.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), refused.Content);
-        await Assert.MultipleAsync(async () =>
-        {
-            Assert.That(read.StatusCode, Is.EqualTo(HttpStatusCode.OK), read.Content);
-            Assert.That(ApiClient.Body(refused), Does.Not.Contain("run:create"));
-            Assert.That(await RunRows.RunCountAsync(people.Acme, Cancellation), Is.Zero);
-            Assert.That(await RunRows.ExecutionCountAsync(people.Acme, Cancellation), Is.Zero);
-        });
-    }
-
-    [Test]
     public async Task Gate_Should_Answer404_When_TheProjectIsUnreachableOrAbsent()
     {
         var plan = await flow.ReleasePlanAsync(lead, world, cases);
@@ -112,15 +92,15 @@ public sealed class RunCreateEndpointTests : ApiTest
     }
 
     [Test]
-    public async Task Gate_Should_Answer403BeforeReadingThePayload_When_AViewerSendsABadBody()
+    public async Task Gate_Should_Answer404BeforeReadingThePayload_When_SomebodyOffTheProjectSendsABadBody()
     {
         var body = RunBodies.FromPlan(string.Empty, Ids.NewId());
 
-        var refused = await Api.Runs(viewer).CreateRawAsync(people.Banking, body, null, Cancellation);
+        var refused = await Api.Runs(noGrant).CreateRawAsync(people.Banking, body, null, Cancellation);
 
         Assert.That(
             refused.StatusCode,
-            Is.EqualTo(HttpStatusCode.Forbidden),
+            Is.EqualTo(HttpStatusCode.NotFound),
             "a 400 would tell a refused caller whether a plan id names a live row: " + refused.Content);
     }
 
@@ -965,15 +945,26 @@ public sealed class RunCreateEndpointTests : ApiTest
     }
 
     [Test]
-    public async Task Gating_Should_Answer409_When_AnEngineerAsksToOverride()
+    public async Task Gating_Should_Answer409_When_AutomationServiceAsksToOverride()
     {
         await flow.GateAsync(lead, people.Banking, true);
         var body = RunBodies.OnCases("Hotfix", cases.CaseA).With("overrideApprovalGate", true);
 
-        var refused = await Api.Runs(engineer).CreateRawAsync(people.Banking, body, null, Cancellation);
+        var refused = await Api.Runs(robot).CreateRawAsync(people.Banking, body, null, Cancellation);
 
-        Assert.That(refused.StatusCode, Is.EqualTo(HttpStatusCode.Conflict), "the flag grants nothing: " + refused.Content);
+        Assert.That(refused.StatusCode, Is.EqualTo(HttpStatusCode.Conflict), "the flag grants nothing without project:contribute: " + refused.Content);
         Assert.That(await RunRows.RunCountAsync(people.Acme, Cancellation), Is.Zero);
+    }
+
+    [Test]
+    public async Task Gating_Should_Answer201_When_AMemberAsksToOverride()
+    {
+        await flow.GateAsync(lead, people.Banking, true);
+        var body = RunBodies.OnCases("Hotfix", cases.CaseA).With("overrideApprovalGate", true);
+
+        var created = await Api.Runs(engineer).CreateRawAsync(people.Banking, body, null, Cancellation);
+
+        Assert.That(created.StatusCode, Is.EqualTo(HttpStatusCode.Created), created.Content);
     }
 
     [Test]

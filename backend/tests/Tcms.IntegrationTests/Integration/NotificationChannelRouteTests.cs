@@ -138,7 +138,7 @@ public sealed class NotificationChannelRouteTests : ApiTest
     }
 
     [TestCaseSource(nameof(Reads))]
-    public async Task Should_Answer403OnSeeing_When_ATestEngineerReads(ChannelCall call, string operation)
+    public async Task Should_Answer403OnSeeing_When_AMemberReads(ChannelCall call, string operation)
     {
         var response = await call(Api.NotificationChannels(engineer), world.Banking, channel, Cancellation);
 
@@ -147,7 +147,7 @@ public sealed class NotificationChannelRouteTests : ApiTest
     }
 
     [TestCaseSource(nameof(Writes))]
-    public async Task Should_Answer403OnChanging_When_ATestEngineerWrites(ChannelCall call, string operation)
+    public async Task Should_Answer403OnChanging_When_AMemberWrites(ChannelCall call, string operation)
     {
         var response = await call(Api.NotificationChannels(engineer), world.Banking, channel, Cancellation);
 

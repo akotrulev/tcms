@@ -1,7 +1,6 @@
 import { Check, MessageSquare, User, Users, X } from 'lucide-react';
 import { useState } from 'react';
 import type {
-  PermissionKey,
   ProjectSettings,
   Review,
   ReviewState,
@@ -156,21 +155,6 @@ export function ReviewPanel({
   );
 }
 
-/**
- * The permission a peer verdict costs, by subject type — the client half of the server's map.
- *
- * `satisfies Record<ReviewSubjectType, PermissionKey>` is what made `DOC` a compile error the day
- * the enum gained it, which is the point of writing it this way: the fourth reviewable artifact
- * arrived with its own key (`doc:review`, seeded by `V71`) and a map with an `else` branch would
- * have shipped a panel that refused every verdict on a page and said nothing about why.
- */
-const REVIEW_PERMISSION = {
-  CASE: 'case:review',
-  SUITE: 'suite:review',
-  PLAN: 'plan:review',
-  DOC: 'doc:review',
-} as const satisfies Record<ReviewSubjectType, PermissionKey>;
-
 function CurrentReview({
   projectId,
   subjectType,
@@ -249,7 +233,7 @@ function CurrentReview({
       />
 
       {isOpen && (
-        <PermissionGate projectId={projectId} permission={REVIEW_PERMISSION[subjectType]}>
+        <PermissionGate projectId={projectId} permission="project:contribute">
           {({ allowed }) => (
             <VerdictForm
               projectId={projectId}
@@ -329,7 +313,7 @@ function Assignees({
             <PermissionGate
               key={assignee.id}
               projectId={projectId}
-              permission={REVIEW_PERMISSION[subjectType]}
+              permission="project:contribute"
             >
               {({ allowed }) => (
                 /*
@@ -373,7 +357,7 @@ function Assignees({
       )}
 
       {isOpen && (
-        <PermissionGate projectId={projectId} permission={REVIEW_PERMISSION[subjectType]}>
+        <PermissionGate projectId={projectId} permission="project:contribute">
           {({ allowed }) => (
             <AssignForm
               projectId={projectId}
@@ -602,15 +586,11 @@ function Trail({ participations }: { participations: ReviewParticipation[] }) {
  * §6g's threads — *"Review without inline comments degrades into Slack conversations that
  * vanish."*
  *
- * ### The two affordances cost two different permissions, and that is not an oversight
+ * ### Writing and resolving cost the same key
  *
- * Writing a remark costs `case:comment` for **every** subject type — the catalogue has one comment
- * key where it has three review keys, because commenting is the bottom tier rather than a
- * per-artifact judgement, and §6b built it for the client who reviews coverage without any write
- * access. Resolving costs the subject's `*:review`: declaring a point dealt with is a statement
- * about the review's progress. So a Viewer can write here and cannot resolve, and both controls are
- * *disabled rather than hidden* (§31) so the difference is legible instead of being learned from a
- * 403.
+ * Both ask `project:contribute` (~~a comment key for writing, the subject's review key for
+ * resolving~~ → one, plan 034), and both controls are *disabled rather than hidden* (§31) for a
+ * reader without it.
  *
  * ### Threads are one level deep, and the server enforces it
  *
@@ -667,7 +647,7 @@ function Threads({
       )}
 
       {isOpen && (
-        <PermissionGate projectId={projectId} permission="case:comment">
+        <PermissionGate projectId={projectId} permission="project:contribute">
           {({ allowed }) => (
             <CommentForm
               projectId={projectId}
@@ -742,7 +722,7 @@ function Thread({
 
       {isOpen && (
         <div className="mt-1.5 flex flex-wrap gap-2">
-          <PermissionGate projectId={projectId} permission="case:comment">
+          <PermissionGate projectId={projectId} permission="project:contribute">
             {({ allowed }) => (
               <Button
                 size="sm"
@@ -755,7 +735,7 @@ function Thread({
               </Button>
             )}
           </PermissionGate>
-          <PermissionGate projectId={projectId} permission={REVIEW_PERMISSION[subjectType]}>
+          <PermissionGate projectId={projectId} permission="project:contribute">
             {({ allowed }) => (
               <Button
                 size="sm"
@@ -774,7 +754,7 @@ function Thread({
       )}
 
       {replying && (
-        <PermissionGate projectId={projectId} permission="case:comment">
+        <PermissionGate projectId={projectId} permission="project:contribute">
           {({ allowed }) => (
             <CommentForm
               projectId={projectId}
@@ -890,8 +870,7 @@ function CommentForm({
 /**
  * The advisory tier's two buttons and the comment that goes with them.
  *
- * Disabled rather than hidden when the caller holds no `*:review` (§31): a Viewer holds
- * `case:comment` and not `case:review` — the three tiers §6g describes — and hiding the control
+ * Disabled rather than hidden when the caller holds no `project:contribute` (§31): hiding the control
  * would leave them unable to tell the difference between "you may not" and "nobody may".
  */
 function VerdictForm({

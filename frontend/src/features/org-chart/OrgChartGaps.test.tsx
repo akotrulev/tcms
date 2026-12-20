@@ -30,13 +30,13 @@ describe('OrgChartGaps', () => {
     renderGaps(
       anOrgChart({
         projects: [anOrgChartProject({ id: 'pr1', name: 'Payments' })],
-        gaps: [{ projectId: 'pr1', permission: 'case:approve' }],
+        gaps: [{ projectId: 'pr1', permission: 'project:contribute' }],
       }),
     )
 
     const gap = screen.getByTestId('OrgChart.Gaps.Uncovered')
     expect(gap).toHaveTextContent('Payments')
-    expect(gap).toHaveTextContent('approve test cases')
+    expect(gap).toHaveTextContent('edit, review and approve work')
   })
 
   it('renders a key this build cannot label as its own text rather than dropping it', () => {
@@ -59,8 +59,8 @@ describe('OrgChartGaps', () => {
           anOrgChartProject({ id: 'pr2', name: 'Search' }),
         ],
         gaps: [
-          { projectId: 'pr1', permission: 'case:approve' },
-          { projectId: 'pr2', permission: 'run:close' },
+          { projectId: 'pr1', permission: 'project:contribute' },
+          { projectId: 'pr2', permission: 'project:contribute' },
         ],
       }),
     )

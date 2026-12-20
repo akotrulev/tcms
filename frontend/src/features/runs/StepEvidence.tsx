@@ -81,7 +81,7 @@ export function StepEvidence({
   return (
     <div className="mt-2 pl-6" data-testid="Execution.Steps.Row.Evidence">
       <div className="flex items-center gap-2 flex-wrap">
-        <PermissionGate projectId={projectId} permission="evidence:attach">
+        <PermissionGate projectId={projectId} permission="result:submit">
           {({ allowed, reason }) => (
             <Tooltip>
 <TooltipTrigger asChild>
@@ -114,7 +114,7 @@ export function StepEvidence({
               {item.filename}
               <span className="sr-only"> (opens in a new tab)</span>
             </a>
-            <PermissionGate projectId={projectId} permission="evidence:delete">
+            <PermissionGate projectId={projectId} permission="project:contribute">
               {({ allowed, reason }) => (
                 <Tooltip>
 <TooltipTrigger asChild>

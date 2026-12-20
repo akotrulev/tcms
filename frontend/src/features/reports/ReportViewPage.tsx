@@ -49,7 +49,7 @@ import { ReportView } from './ReportView';
  * off"* — can watch this job succeed and then be refused the report it just watched being made.
  * The fix belongs to the server and is recorded in the handoff — this screen must not pretend the
  * split works.~~ → **the server fixed it.** `modelUrl` points at `GET …/reports/jobs/{jobId}/model`
- * and costs `report:view`, so this 403 is now the ordinary one: a caller who cannot read reports
+ * and costs `project:contribute`, so this 403 is now the ordinary one: a caller who cannot read reports
  * here at all. The sentence still names the key, because `describeError`'s generic copy would say
  * "the permission this view needs", which is true and useless.
  */
@@ -174,8 +174,8 @@ function JobBody({
             You cannot read reports in this project
           </strong>
           <span className="mt-1 block">
-            Opening a report needs <strong className="font-mono text-ink-2">report:view</strong>,
-            which you do not have here. Ask a project lead to grant it.
+            Opening a report needs <strong className="font-mono text-ink-2">project:contribute</strong>,
+            which you do not have here. Ask a Manager or a company administrator for a role on this project.
           </span>
         </span>
       </Banner>

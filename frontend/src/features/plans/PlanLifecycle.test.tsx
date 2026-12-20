@@ -20,14 +20,9 @@ import { drivingAFailedWrite } from '../../test/renderFailures'
  *   1. **The controls swap on the plan's state.** A closed plan offers Reopen and nothing else,
  *      because the server refuses every other move outright — offering one that cannot succeed is
  *      what §31 exists to stop.
- *   2. **The gate is read from the EDGE, not the target.** "Return to draft" asks `plan:edit` on a
- *      plan in review and `plan:approve` on an approved one, mirroring `PlanLifecycle.permissionFor`.
- *      This is the property a target-keyed table gets wrong, and it is invisible everywhere else:
- *      the button renders either way, and the server's 403 is what the user sees instead.
- *   3. **`plan:approve` isolated from `plan:edit`.** The backend's own gate test is stronger here
- *      than §71's was — a Test Engineer really holds one and not the other — but this test can
- *      still mock the pair independently of the seeded catalogue.
- *   4. **Reopen asks for ACTIVE**, never DRAFT: a closed release that needs more testing is still
+ *   2. **Every move costs `project:contribute`** (~~the key read from the edge, approving on its own
+ *      one~~ → one key, plan 034), so the ladder is disabled whole for a reader without it.
+ *   3. **Reopen asks for ACTIVE**, never DRAFT: a closed release that needs more testing is still
  *      the release it was, and the server refuses the other spelling.
  */
 
@@ -71,7 +66,7 @@ function planBody(status: PlanStatus): TestPlan {
 
 function mockReads(
   status: PlanStatus,
-  permissions: PermissionKey[] = ['project:read', 'plan:edit', 'plan:approve', 'plan:delete'],
+  permissions: PermissionKey[] = ['project:read', 'project:contribute'],
 ) {
   vi.spyOn(api, 'get').mockImplementation((async (path: string) => {
     if (path.startsWith('/me/permissions')) return heldPermissions(permissions)
@@ -153,50 +148,27 @@ describe('PlanStatisticsPage — the plan lifecycle controls', () => {
     })
   })
 
-  /**
-   * The two halves of the edge rule, in one test because the contrast is the assertion: the same
-   * button, the same target, the same caller — and the answer differs by where the plan is now.
-   */
-  it('gates "Return to draft" on plan:edit from review and on plan:approve from approved', async () => {
-    mockReads('IN_REVIEW', ['project:read', 'plan:edit'])
-    const inReview = renderPage()
-    await enabled('PlanStats.Move.DRAFT')
-    inReview.unmount()
-
-    vi.restoreAllMocks()
-    mockReads('APPROVED', ['project:read', 'plan:edit', 'plan:delete'])
+  it.each([
+    ['IN_REVIEW', ['PlanStats.Move.DRAFT', 'PlanStats.Move.APPROVED']],
+    ['APPROVED', ['PlanStats.Move.DRAFT']],
+  ] as const)('offers every move from %s to a caller with project:contribute', async (status, moves) => {
+    mockReads(status)
     renderPage()
 
-    // The barrier proving the permission answer has landed before the assertion below is trusted.
-    // It has to be a control OTHER than the one under test, or `useCan`'s fail-closed pending state
-    // passes this against a component with no gate at all (§66) — and since §97 phase 5 deleted the
-    // Edit button (its fields are the Plan tab's, saved by the page's own Save, which only appears
-    // once something is dirty), the caller is given `plan:delete` so that Delete can be it.
-    await enabled('PlanStats.Delete')
-    expect(screen.getByTestId('PlanStats.Move.DRAFT'))
-      .toBeDisabled()
+    for (const move of moves) await enabled(move)
   })
 
-  it('disables Approve for a caller who holds only plan:edit', async () => {
-    mockReads('IN_REVIEW', ['project:read', 'plan:edit'])
+  it('disables every write for a reader without project:contribute', async () => {
+    mockReads('IN_REVIEW', ['project:read'])
     renderPage()
 
-    // The barrier is the control this caller DOES hold.
-    await enabled('PlanStats.Move.DRAFT')
+    // The barrier: a disabled control says why only once the permission answer has landed.
+    const approve = await screen.findByTestId('PlanStats.Move.APPROVED')
+    await userEvent.hover(approve.parentElement as HTMLElement)
+    await waitFor(() => expect(screen.getByRole('tooltip')).toHaveTextContent('held by Member'))
     expect(screen.getByTestId('PlanStats.Move.APPROVED')).toBeDisabled()
-  })
-
-  it('disables Delete for a caller without plan:delete, and enables it with', async () => {
-    mockReads('DRAFT', ['project:read', 'plan:edit'])
-    const without = renderPage()
-    await enabled('PlanStats.Move.IN_REVIEW')
+    expect(screen.getByTestId('PlanStats.Move.DRAFT')).toBeDisabled()
     expect(screen.getByTestId('PlanStats.Delete')).toBeDisabled()
-    without.unmount()
-
-    vi.restoreAllMocks()
-    mockReads('DRAFT')
-    renderPage()
-    await enabled('PlanStats.Delete')
   })
 
   it('renders the ladder refusal beside the buttons rather than as a toast', async () => {

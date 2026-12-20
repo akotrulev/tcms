@@ -8,7 +8,7 @@ namespace Tcms.Http;
 /// </summary>
 public static class ProblemResults
 {
-    /// <summary>RFC 9457's "no further type information" — what every refusal here is but two families.</summary>
+    /// <summary>RFC 9457's "no further type information" — what every refusal here is but a few families.</summary>
     public const string BlankType = "about:blank";
 
     /// <summary>The 501 type: the operation is in the contract and this backend has not ported it yet.</summary>
@@ -82,6 +82,15 @@ public static class ProblemResults
     public static ProblemResult ImportSourceUnavailable(string detail) =>
         Create(502, "The source system did not answer", detail, type: "import-source-unavailable");
 
+    /// <summary>The person or team already holds another role directly on the project (plan 034).</summary>
+    public static ProblemResult AlreadyOnProject(string roleName) =>
+        Create(409, "Already on this project", $"Already on this project as {roleName}.", type: "already-on-project");
+
+    /// <summary>A project keeps at least one Manager (plan 034); <paramref name="name"/> is its only one.</summary>
+    public static ProblemResult LastManager(string name) =>
+        Create(409, "A project needs a Manager", $"{name} is this project's only Manager. Make someone else Manager first.",
+            type: "last-manager");
+
     /// <summary>
     /// A lost update: the <c>If-Match</c> sent is not the stored version (Java <c>Problem.stale</c>).
     /// </summary>
@@ -121,7 +130,7 @@ public static class ProblemResults
     public static ProblemResult PayloadTooLarge(string title, string detail) => Create(413, title, detail);
 
     /// <summary>The ordinary 403: the caller lacks <paramref name="permission"/> at <paramref name="scope"/>.</summary>
-    /// <param name="permission">The catalogue key as the roles spec spells it (<c>case:approve</c>),
+    /// <param name="permission">The catalogue key as the roles spec spells it (<c>project:contribute</c>),
     /// never a role name.</param>
     public static ProblemResult Forbidden(string detail, string permission, ProblemScope scope) =>
         Create(403, "Not allowed", detail, permission: permission, scope: scope);

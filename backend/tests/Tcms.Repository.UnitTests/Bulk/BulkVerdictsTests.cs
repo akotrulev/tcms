@@ -50,59 +50,34 @@ public sealed class BulkVerdictsTests
 
     private static BulkContext Reconstructable() => Context(ValidOf(Request()).Edit);
 
-    private static BulkVerdict Evaluate(TestCaseRow row, BulkCommand command, BulkContext context, bool approver = false) =>
-        BulkVerdicts.Evaluate(row, command, context, approver);
+    private static BulkVerdict Evaluate(TestCaseRow row, BulkCommand command, BulkContext context) =>
+        BulkVerdicts.Evaluate(row, command, context);
 
     [Test]
     public void Should_BeUnchanged_When_TheCaseAlreadyHasTheStatus() =>
         Assert.That(Evaluate(Row("APPROVED"), new BulkCommand.SetStatus(LifecycleStatus.APPROVED), Context()), Is.EqualTo(new BulkVerdict.Unchanged()));
 
     [Test]
-    public void Should_Move_When_TheLadderHasTheEdgeAndTheCallerMayTakeIt() =>
+    public void Should_Move_When_TheLadderHasTheEdge() =>
         Assert.That(Evaluate(Row(), new BulkCommand.SetStatus(LifecycleStatus.IN_REVIEW), Context()), Is.EqualTo(new BulkVerdict.Changed()));
 
     [Test]
     public void Should_SkipWithTheLaddersSentence_When_ADraftIsApprovedDirectly() =>
-        Assert.That(Evaluate(Row(), new BulkCommand.SetStatus(LifecycleStatus.APPROVED), Context(), approver: true),
+        Assert.That(Evaluate(Row(), new BulkCommand.SetStatus(LifecycleStatus.APPROVED), Context()),
             Is.EqualTo(new BulkVerdict.Skipped("A case is approved after it has been reviewed. Submit it for review first.")));
 
     [Test]
-    public void Should_SkipTheApprovalAndNameTheLead_When_ACallerWithoutApproveTakesACaseToApproved() =>
-        Assert.That(Evaluate(Row("IN_REVIEW"), new BulkCommand.SetStatus(LifecycleStatus.APPROVED), Context()),
-            Is.EqualTo(new BulkVerdict.Skipped("Only a test lead can approve cases. Submit them for review instead.")));
-
-    [TestCase(LifecycleStatus.DRAFT)]
-    [TestCase(LifecycleStatus.IN_REVIEW)]
-    [TestCase(LifecycleStatus.DEPRECATED)]
-    public void Should_SkipNamingTheStateTheRowIsIn_When_ACallerWithoutApproveLeavesAnApproval(LifecycleStatus target) =>
-        Assert.That(Evaluate(Row("APPROVED"), new BulkCommand.SetStatus(target), Context()),
-            Is.EqualTo(new BulkVerdict.Skipped("Only a test lead can change a case that is already approved.")));
-
-    [Test]
-    public void Should_MoveAnApprovedRowOut_When_TheCallerHoldsApprove() =>
-        Assert.That(Evaluate(Row("APPROVED"), new BulkCommand.SetStatus(LifecycleStatus.DRAFT), Context(), approver: true), Is.EqualTo(new BulkVerdict.Changed()));
+    public void Should_MoveAnApprovedRowOut_When_TheTargetIsDraft() =>
+        Assert.That(Evaluate(Row("APPROVED"), new BulkCommand.SetStatus(LifecycleStatus.DRAFT), Context()), Is.EqualTo(new BulkVerdict.Changed()));
 
     [Test]
     public void Should_SkipWithThePoliciesSentence_When_TheReviewPolicyRefusesTheApproval()
     {
         var context = Context() with { ReviewRefusals = new Dictionary<Guid, string> { [CaseId] = "Your own work needs a second reviewer." } };
 
-        Assert.That(Evaluate(Row("IN_REVIEW"), new BulkCommand.SetStatus(LifecycleStatus.APPROVED), context, approver: true),
+        Assert.That(Evaluate(Row("IN_REVIEW"), new BulkCommand.SetStatus(LifecycleStatus.APPROVED), context),
             Is.EqualTo(new BulkVerdict.Skipped("Your own work needs a second reviewer.")));
     }
-
-    [TestCase("APPROVED", "approved")]
-    [TestCase("DRAFT", "draft")]
-    [TestCase("IN_REVIEW", "in review")]
-    [TestCase("DEPRECATED", "deprecated")]
-    public void Should_SpellTheCurrentStatusLowerCase_When_TheLeadOnlySentenceNamesIt(string current, string spelled) =>
-        Assert.That(
-            BulkVerdicts.LeadOnly(Enum.Parse<LifecycleStatus>(current), LifecycleStatus.DRAFT),
-            Is.EqualTo($"Only a test lead can change a case that is already {spelled}."));
-
-    [Test]
-    public void Should_RefuseAStatusTheEnumDoesNotList_When_TheLeadOnlySentenceIsAsked() =>
-        Assert.That(() => BulkVerdicts.LeadOnly((LifecycleStatus)99, LifecycleStatus.DRAFT), Throws.InstanceOf<ArgumentOutOfRangeException>());
 
     [Test]
     public void Should_BeUnchanged_When_TheAutomationStatusAndReasonAreTheSame() =>

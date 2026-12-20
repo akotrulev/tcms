@@ -15,7 +15,7 @@ namespace Tcms.IntegrationTests.Repository;
 /// </summary>
 /// <remarks>
 /// <para>
-/// The failures the Java class exists to catch, and most of them are silent: a write gated like a read (a Viewer reads, so a Viewer
+/// The failures the Java class exists to catch, and most of them are silent: a write gated like a read (a Reader reads, so a Reader
 /// would write); steps replaced instead of updated (<c>step_result</c> references <c>test_step.id</c>, so a delete-and-reinsert orphans
 /// every recorded result, and the steps come out correct either way — the ids are what is asserted); a version written on every save,
 /// or on none; a stale editor overwriting a newer change (the entity is loaded fresh inside the transaction, so only the
@@ -34,7 +34,7 @@ public sealed partial class CaseUpdateEndpointTests : ApiTest
     private CaseUpdateWorld world = null!;
     private string lead = string.Empty;
     private string engineer = string.Empty;
-    private string viewer = string.Empty;
+    private string reader = string.Empty;
     private string noGrant = string.Empty;
     private string outsider = string.Empty;
 
@@ -46,7 +46,7 @@ public sealed partial class CaseUpdateEndpointTests : ApiTest
         world = await new CaseUpdateSeeder(Seed).SeedAsync(Cancellation);
         lead = await IssuedSessionAsync(world.Lead, world.Acme);
         engineer = await IssuedSessionAsync(world.Engineer, world.Acme);
-        viewer = await IssuedSessionAsync(world.Viewer, world.Acme);
+        reader = await IssuedSessionAsync(world.Reader, world.Acme);
         noGrant = await IssuedSessionAsync(world.NoGrant, world.Acme);
         outsider = await IssuedSessionAsync(world.Outsider, world.Umbra);
     }
@@ -62,8 +62,7 @@ public sealed partial class CaseUpdateEndpointTests : ApiTest
     [Test]
     public async Task Gate_Should_AllowACaseTheEngineerDidNotAuthor_When_CaseEditIsNotOwnQualified()
     {
-        // Roles spec §A5 listed case:edit among the OWN-qualified permissions, contradicting the permission table: a Test Engineer is
-        // never blocked from producing, only from unmaking someone else's work. The case is owned by the lead.
+        // No grant is OWN-qualified (roles spec §A5): a Member edits a case somebody else wrote. The case is owned by the lead.
         var updated = await Api.Cases(engineer).UpdateJsonAsync(
             world.Banking, Full, Edit("Engineer's fix"), null, HttpStatusCode.OK, Cancellation);
 
@@ -71,12 +70,12 @@ public sealed partial class CaseUpdateEndpointTests : ApiTest
     }
 
     [Test]
-    public async Task Gate_Should_Answer403AndLeaveTheCase_When_AViewerWhoCanReadItEditsIt()
+    public async Task Gate_Should_Answer403AndLeaveTheCase_When_AReaderWhoCanReadItEditsIt()
     {
-        var read = await Api.Cases(viewer).GetRawAsync(world.Banking, Full, Cancellation);
-        Assert.That(read.StatusCode, Is.EqualTo(HttpStatusCode.OK), "a Viewer must not be able to read the case first and then rewrite it");
+        var read = await Api.Cases(reader).GetRawAsync(world.Banking, Full, Cancellation);
+        Assert.That(read.StatusCode, Is.EqualTo(HttpStatusCode.OK), "a Reader must not be able to read the case first and then rewrite it");
 
-        var response = await Api.Cases(viewer).UpdateJsonRawAsync(world.Banking, Full, Edit("Viewer wrote this"), null, Cancellation);
+        var response = await Api.Cases(reader).UpdateJsonRawAsync(world.Banking, Full, Edit("Reader wrote this"), null, Cancellation);
 
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), response.Content);
         Assert.That(await CaseWrites.TitleOfAsync(world.Acme, Full, Cancellation), Is.EqualTo("Full refund to card"));
@@ -85,7 +84,7 @@ public sealed partial class CaseUpdateEndpointTests : ApiTest
     [Test]
     public async Task Gate_Should_NameTheActionAndNeverThePermissionKey_When_AnEditIsForbidden()
     {
-        var response = await Api.Cases(viewer).UpdateJsonRawAsync(world.Banking, Full, Edit("nope"), null, Cancellation);
+        var response = await Api.Cases(reader).UpdateJsonRawAsync(world.Banking, Full, Edit("nope"), null, Cancellation);
 
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), response.Content);
         var problem = ApiClient.Deserialize<Problem>(response);

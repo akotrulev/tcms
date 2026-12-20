@@ -129,7 +129,7 @@ export function useStepCorpus(projectId: string): UseQueryResult<StepSuggestion[
 }
 
 /**
- * Adds an entry to the condition library. `library:manage`.
+ * Adds an entry to the condition library. `project:contribute`.
  *
  * Prefix-invalidated rather than keyed on the list the picker is currently mounted on, because
  * the key carries the search term: an entry created while the box reads "refund" must also appear
@@ -146,7 +146,7 @@ export function useCreateCondition(projectId: string) {
 }
 
 /**
- * Edits a library condition — **and every case and suite attaching it**. `library:manage`.
+ * Edits a library condition — **and every case and suite attaching it**. `project:contribute`.
  *
  * ## This is the one mutation in the app whose blast radius is not the thing you are editing
  *

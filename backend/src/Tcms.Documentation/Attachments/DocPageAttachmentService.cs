@@ -14,7 +14,7 @@ using DocPageRow = Tcms.Documentation.Persistence.DocPage;
 namespace Tcms.Documentation.Attachments;
 
 /// <summary>
-/// Files on a documentation page — the Java <c>DocPageAttachmentService</c>. A file is content, so both writes cost <c>doc:edit</c>,
+/// Files on a documentation page — the Java <c>DocPageAttachmentService</c>. A file is content, so both writes cost <c>project:contribute</c>,
 /// with no authorship arm and no status arm, and a download costs what reading the page costs.
 /// </summary>
 internal sealed class DocPageAttachmentService(
@@ -28,7 +28,7 @@ internal sealed class DocPageAttachmentService(
     TimeProvider time,
     IIdGenerator ids)
 {
-    private const string EditDoc = "doc:edit";
+    private const string Contribute = "project:contribute";
 
     // backend/src/main/java/com/tcms/documentation/DocBlockRepository.java:77
     private const string BlocksReferencing = """
@@ -132,7 +132,7 @@ internal sealed class DocPageAttachmentService(
     }
 
     private async Task<PageFileWrite?> RefusalAsync(Guid userId, Guid projectId, CancellationToken cancellationToken) =>
-        await scope.GateAsync(userId, projectId, EditDoc, cancellationToken) switch
+        await scope.GateAsync(userId, projectId, Contribute, cancellationToken) switch
         {
             ProjectScope.Gate.Allowed => null,
             ProjectScope.Gate.Denied => new PageFileWrite.Forbidden(),

@@ -73,7 +73,7 @@ public sealed class UserInvitationDeliveryTests : InProcessTest
         var adminId = await Seed.ActiveMemberAsync(acme, "iv-admin", "A. Admin (Acme)", Cancellation);
         var leadId = await Seed.ActiveMemberAsync(acme, "iv-lead", "L. Lead (Acme)", Cancellation);
         await Seed.CompanyGrantAsync(acme, RoleIds.CompanyAdmin, adminId, Cancellation);
-        await Seed.ProjectGrantAsync(acme, RoleIds.TestLead, leadId, project, Cancellation);
+        await Seed.ProjectGrantAsync(acme, RoleIds.Manager, leadId, project, Cancellation);
         admin = Host.SessionFor(adminId, acme, await Identity.PermissionVersionAsync(adminId, Cancellation), Ids.NewId());
         lead = Host.SessionFor(leadId, acme, await Identity.PermissionVersionAsync(leadId, Cancellation), Ids.NewId());
     }

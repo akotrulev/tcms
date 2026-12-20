@@ -60,9 +60,9 @@ export function IssueLinksPanel({
       title="Issues"
       testId="CaseDetail.IssueLinks"
       actions={
-        // Disabled rather than hidden (§31): a Viewer should be able to see the product can do
-        // this. `case:edit` is the endpoint's gate, so it is the one asked about here.
-        <PermissionGate projectId={projectId} permission="case:edit">
+        // Disabled rather than hidden (§31): a reader should be able to see the product can do
+        // this. `project:contribute` is the endpoint's gate, so it is the one asked about here.
+        <PermissionGate projectId={projectId} permission="project:contribute">
           {({ allowed }) => (
             <Button
               size="sm"
@@ -92,7 +92,7 @@ export function IssueLinksPanel({
             {rows.map((link) => (
               <div className="flex items-center gap-2 justify-between" key={link.id} data-testid="CaseDetail.IssueLinks.Row">
                 <IssueChip projectId={projectId} link={link} />
-                <PermissionGate projectId={projectId} permission="case:edit">
+                <PermissionGate projectId={projectId} permission="project:contribute">
                   {({ allowed }) => (
                     <Button
                       disabled={!allowed}

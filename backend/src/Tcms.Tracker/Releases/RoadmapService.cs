@@ -7,10 +7,10 @@ namespace Tcms.Tracker.Releases;
 /// <summary>The Java <c>RoadmapService</c>: releases on a timeline with their epics inside.</summary>
 internal sealed class RoadmapService(TcmsDbContext db, ProjectScope scope, ReadinessService readiness)
 {
-    private const string Read = "release:read";
+    private const string Contribute = "project:contribute";
 
     public Task<TrackerGate<Roadmap>> RoadmapAsync(Guid userId, Guid projectId, CancellationToken cancellationToken) =>
-        scope.GatedAsync(userId, projectId, Read, project => OfAsync(project.Id, cancellationToken), cancellationToken);
+        scope.GatedAsync(userId, projectId, Contribute, project => OfAsync(project.Id, cancellationToken), cancellationToken);
 
     private async Task<Roadmap> OfAsync(Guid projectId, CancellationToken cancellationToken)
     {

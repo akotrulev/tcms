@@ -15,8 +15,8 @@ public sealed class ReportJobPipelineSeeder(Seed seed)
         var lead = await MemberAsync(acme, "lead", "Lead Canonical", "Lead Tester", cancellationToken);
         var noGrant = await MemberAsync(acme, "nobody", "Nobody Canonical", "No Grant", cancellationToken);
         var umbraLead = await MemberAsync(umbra, "umbra", "Umbra Canonical", "Umbra Tester", cancellationToken);
-        await seed.ProjectGrantAsync(acme.Company, RoleIds.TestLead, lead, acme.Project, cancellationToken);
-        await seed.ProjectGrantAsync(umbra.Company, RoleIds.TestLead, umbraLead, umbra.Project, cancellationToken);
+        await seed.ProjectGrantAsync(acme.Company, RoleIds.Manager, lead, acme.Project, cancellationToken);
+        await seed.ProjectGrantAsync(umbra.Company, RoleIds.Manager, umbraLead, umbra.Project, cancellationToken);
 
         var billing = await reporting.SuiteAsync(acme, 1, "Billing", cancellationToken);
         var passed = await reporting.CaseAsync(acme, 1, billing, cancellationToken);

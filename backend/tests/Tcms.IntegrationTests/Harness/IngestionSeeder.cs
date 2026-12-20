@@ -12,7 +12,7 @@ public sealed record CiCredential(Guid TokenId, string Name, string Secret);
 
 /// <summary>
 /// What the ingestion tests stand on (plan 028 Q5): one fresh company with <c>Banking</c> and a second project, <c>Savings</c>; a
-/// lead, a viewer and the CI account holding Automation Service on <c>Banking</c>, with its API token; and one case for each rung of
+/// lead, a member, somebody with no grant and the CI account holding Automation Service on <c>Banking</c>, with its API token; and one case for each rung of
 /// the ladder. Only <see cref="Keyed"/> carries an automation key, so the later rungs are unreachable if the first answers for all.
 /// </summary>
 public sealed record IngestionWorld(
@@ -21,7 +21,8 @@ public sealed record IngestionWorld(
     Guid Savings,
     Guid Lead,
     Guid Robot,
-    Guid Viewer,
+    Guid Member,
+    Guid NoGrant,
     CiCredential Ci,
     IngestionCase Keyed,
     IngestionCase Annotated,
@@ -46,10 +47,11 @@ public sealed class IngestionSeeder(Seed seed, IIdGenerator ids)
 
         var lead = await seed.ActiveMemberAsync(company, "in-lead", "L. Lead", cancellationToken);
         var robot = await seed.ActiveMemberAsync(company, "in-ci", "CI", cancellationToken);
-        var viewer = await seed.ActiveMemberAsync(company, "in-viewer", "V. Viewer", cancellationToken);
-        await seed.ProjectGrantAsync(company, RoleIds.TestLead, lead, banking, cancellationToken);
+        var member = await seed.ActiveMemberAsync(company, "in-member", "M. Member", cancellationToken);
+        var noGrant = await seed.ActiveMemberAsync(company, "in-none", "N. Grant", cancellationToken);
+        await seed.ProjectGrantAsync(company, RoleIds.Manager, lead, banking, cancellationToken);
         await seed.ProjectGrantAsync(company, RoleIds.AutomationService, robot, banking, cancellationToken);
-        await seed.ProjectGrantAsync(company, RoleIds.Viewer, viewer, banking, cancellationToken);
+        await seed.ProjectGrantAsync(company, RoleIds.Member, member, banking, cancellationToken); // A Member now, who posts and reads; a refused post is NoGrant's 404.
 
         var secret = SecretMint.ApiToken();
         var tokenName = $"ci {ids.NewId():N}";
@@ -71,7 +73,7 @@ public sealed class IngestionSeeder(Seed seed, IIdGenerator ids)
         var stranger = await CaseAsync(api, session, banking, CaseBody.NewCase("Nothing in any report names this", suite), cancellationToken);
 
         return new IngestionWorld(
-            company, banking, savings, lead, robot, viewer, new CiCredential(tokenId, tokenName, secret.Secret),
+            company, banking, savings, lead, robot, member, noGrant, new CiCredential(tokenId, tokenName, secret.Secret),
             keyed, annotated, mapped, stranger);
     }
 

@@ -40,8 +40,8 @@ public sealed class SuiteCompositionVersionTests : ApiTest
         await Seed.ProjectDefaultsAsync(acme, banking, Cancellation);
         var leadId = await Seed.ActiveMemberAsync(acme, "cv-lead", "L. Lead of Acme", Cancellation);
         var approverId = await Seed.ActiveMemberAsync(acme, "cv-approver", "A. Approver", Cancellation);
-        await Seed.ProjectGrantAsync(acme, RoleIds.TestLead, leadId, banking, Cancellation);
-        await Seed.ProjectGrantAsync(acme, RoleIds.TestLead, approverId, banking, Cancellation);
+        await Seed.ProjectGrantAsync(acme, RoleIds.Manager, leadId, banking, Cancellation);
+        await Seed.ProjectGrantAsync(acme, RoleIds.Manager, approverId, banking, Cancellation);
         await Seed.SuiteReviewOnAsync(acme, banking, Cancellation);
         lead = await IssuedSessionAsync(leadId, acme);
         approver = await IssuedSessionAsync(approverId, acme);

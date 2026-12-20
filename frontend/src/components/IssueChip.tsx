@@ -29,7 +29,7 @@ import {
  *
  * ## Two states, and the fallback is deliberately not human-recognisable
  *
- * | Viewer | Chip |
+ * | Reader | Chip |
  * |---|---|
  * | Connected, entitled | the **live** key, title and status category — `PAY-991 · Fix the rounding · In progress` |
  * | Not connected, or the tracker is down or refuses, or the binding was deleted (D18) | `Jira issue 10042 ↗` — the provider and the stable id, plus the href |

@@ -5,7 +5,7 @@ public sealed class AggregateCrossCheckWorld
 {
     public required ReportingProject Acme { get; init; }
 
-    /// <summary>A Test Lead of the project, who reads the plan's statistics.</summary>
+    /// <summary>A Manager of the project, who reads the plan's statistics.</summary>
     public required Guid Lead { get; init; }
 
     public required Guid Plan { get; init; }

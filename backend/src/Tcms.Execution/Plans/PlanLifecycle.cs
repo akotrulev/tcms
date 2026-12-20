@@ -4,14 +4,11 @@ using Tcms.Project;
 namespace Tcms.Execution.Plans;
 
 /// <summary>
-/// The plan ladder — the Java <c>PlanLifecycle</c>: which moves exist between DRAFT, IN_REVIEW and APPROVED, and which key each
-/// edge costs. The gate is decided by the edge, not by the target: taking an approval back is an approval act too.
+/// The plan ladder — the Java <c>PlanLifecycle</c>: which moves exist between DRAFT, IN_REVIEW and APPROVED. Every move costs the
+/// one key <c>project:contribute</c>, so the ladder names none.
 /// </summary>
 internal static class PlanLifecycle
 {
-    public const string EditPlan = "plan:edit";
-    public const string ApprovePlan = "plan:approve";
-
     internal abstract record Decision
     {
         private Decision()
@@ -35,10 +32,6 @@ internal static class PlanLifecycle
         PlanStatus.Approved => PlanStatus.Approved,
         _ => null,
     };
-
-    /// <summary>Total over all nine pairs: the gate runs before the move is judged, so a refused pair still has a price.</summary>
-    public static string PermissionFor(string current, string requested) =>
-        requested == PlanStatus.Approved || current == PlanStatus.Approved ? ApprovePlan : EditPlan;
 
     public static Decision Decide(string current, string requested)
     {

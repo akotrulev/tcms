@@ -12,7 +12,7 @@ public abstract record ConditionWrite
     /// <summary>Unreachable project, or — on the edit — an id that is not a live entry of it: one bodiless 404, so this is no existence oracle.</summary>
     public sealed record NotFound : ConditionWrite;
 
-    /// <summary>Readable, and <c>library:manage</c> is not held.</summary>
+    /// <summary>Readable, and <c>project:contribute</c> is not held.</summary>
     public sealed record Forbidden : ConditionWrite;
 
     public sealed record Invalid(IReadOnlyDictionary<string, IReadOnlyList<string>> Errors) : ConditionWrite;

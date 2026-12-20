@@ -20,11 +20,11 @@ public sealed class WorkBoardSeeder(Seed seed, CancellationToken cancellationTok
         var noGrant = await seed.WorkMemberAsync(company, "N. Grant", "N. Grant", cancellationToken);
         var teammate = await seed.WorkMemberAsync(company, "T. Mate", "T. Mate (Acme)", cancellationToken);
         var outsider = await seed.WorkMemberAsync(company, "O. Sider", "O. Sider (Acme)", cancellationToken);
-        await seed.ProjectGrantAsync(company, RoleIds.TestLead, lead, project, cancellationToken);
-        await seed.ProjectGrantAsync(company, RoleIds.Viewer, viewer, project, cancellationToken);
-        await seed.ProjectGrantAsync(company, RoleIds.TestLead, lead, second, cancellationToken);
-        await seed.ProjectGrantAsync(company, RoleIds.TestLead, teammate, other, cancellationToken);
-        await seed.ProjectGrantAsync(company, RoleIds.Viewer, outsider, project, cancellationToken);
+        await seed.ProjectGrantAsync(company, RoleIds.Manager, lead, project, cancellationToken);
+        await seed.ProjectGrantAsync(company, RoleIds.Member, viewer, project, cancellationToken); // A Member: any project role reads the board and can be asked to review.
+        await seed.ProjectGrantAsync(company, RoleIds.Manager, lead, second, cancellationToken);
+        await seed.ProjectGrantAsync(company, RoleIds.Manager, teammate, other, cancellationToken);
+        await seed.ProjectGrantAsync(company, RoleIds.Member, outsider, project, cancellationToken); // A Member on no team: the role is not what the team board turns on.
 
         var suite = await seed.SuiteAsync(company, project, new SuiteRow("TS-1", 1, "Root", "APPROVED"), cancellationToken);
         Task<Guid> CaseAsync(string key, long keySeq, Guid owner) =>

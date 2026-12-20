@@ -30,7 +30,7 @@ import { budgetBasisLabels } from '../../lib/labels';
  * greyed currency box beside an hours ceiling invites somebody to fill it in and find out at the
  * end that they could not.
  *
- * <h2>Nothing here decides what a Project Manager sees</h2>
+ * <h2>Nothing here decides what a Manager sees</h2>
  *
  * Whichever basis is chosen, the project's own screens read a **percentage** and never an amount
  * (019 D-h) — the project-scope endpoint has no `amount` and no `currency` member at all. So the

@@ -1,12 +1,13 @@
 # tooling-engineer — orientation cache
 
-Baseline: `e784e811` (022 T3b), refreshed 2026-09-07; the dotnet-port lane at `b3f89e4e` + 025 T1, 2026-12-16.
+Baseline: `db2f4a42` + 034 T1, 2026-12-20 (keys, gates, refusal). Other sections date from `e784e811`, 2026-09-07.
 Trust this as a lead, not evidence; `CLAUDE.md`, `docs/specs/openapi.yaml` and
 `docs/specs/2026-08-08-mcp-tool-and-command-surface.md` outrank it.
 
 ## Version lane
-- Node ≥ 22.12, TypeScript `~6.0.2`, `strict`. `@modelcontextprotocol/sdk` **^1.30.0** (`#volatile`
-  — a lockfile bump moves it with nothing else moving; re-read `packages/mcp/package.json`).
+- Node ≥ 22.12, TypeScript `~6.0.2`, `strict`. `@modelcontextprotocol/sdk` **^1.32.0**, installed 1.32.1
+  (`#volatile` — a lockfile bump moves it with nothing else moving; re-read `packages/mcp/package.json`).
+- `@vitest/coverage-v8` is **not** declared: `npm i --no-save @vitest/coverage-v8@<vitest version>`.
 - No CLI parser library: `node:util` `parseArgs` in **strict** mode, fed by a per-command
   `OptionSpec`. An undeclared flag is a usage error, not a silent `true`.
 - Lint is `oxlint` at 0 warnings; tests are Vitest. No Docker, no backend needed.
@@ -120,8 +121,15 @@ Trust this as a lead, not evidence; `CLAUDE.md`, `docs/specs/openapi.yaml` and
 ## Conventions observed
 - `projectId` / `companyId` appear in **no** tool schema (§4.1); they come from the session.
 - A tool's `gate` is a **listing** rule, never authorization — the server always decides.
-  `mode: 'any'` is for a gate whose keys a real role holds only some of (`tcms_review_verdict`,
-  `tcms_write_issue`), and such a tool carries a `narrow(held)` sentence.
+  `mode: 'any'` is for a gate whose keys a real role holds only some of (`tcms_write_backlog`,
+  `tcms_write_release` since 034), and such a tool carries a `narrow(held)` sentence.
+- 11 `PROJECT` keys (roles spec §A2–§A3). Manager-only: `MANAGER_ONLY_PERMISSIONS` in
+  `client/src/core/refusal.ts`, pinned to §A3 by `core.test.ts`; the 403 copy and the MCP
+  instructions read it. `ToolArm.permissionFor` is gone.
+- `client/src/test/retiredKeys.test.ts` fails on a retired key or role in any literal under
+  `packages/*/src`.
+- `writeConformance.test.ts` compares an arm's key with the operation's ``Requires `key` `` sentence
+  in `openapi.yaml`: change the two together.
 - Every tool description ≤ 2 KB; `additionalProperties: false` on every input schema.
 - A conformance table with no entry for a registry row **fails**, never skips —
   `INVOCATIONS` in both `writeConformance.test.ts` files, `TOOL_FOR` / `COMMAND_FOR`.
@@ -183,11 +191,6 @@ Trust this as a lead, not evidence; `CLAUDE.md`, `docs/specs/openapi.yaml` and
   two more of the same shape** — `tcms_write_release.update` and `tcms_write_issue.release`, both
   `PATCH`es with no version on the wire — so the map now has five members across the two packages
   and the pattern is the contract's rather than any one endpoint's.
-- `writes.test.ts`'s merge rule (`ASSIGNABLE`) still lists four roles and **omits `PM`**, which `V2`
-  made assignable. It is inert today because the check intersects each role with `AGENT_KEYS` and no
-  Agent credential holds a `board:*` or `release:*` write key, so the loop skips every multi-key
-  gate. Left alone in 013 T4 rather than widened blind; it is the thing to look at first the day an
-  Agent grant reaches one of those keys.
 - Nothing in `packages/` has been exercised against a live instance in this lane; every gate is a
   double compared to the contract.
 
@@ -209,6 +212,23 @@ Trust this as a lead, not evidence; `CLAUDE.md`, `docs/specs/openapi.yaml` and
   `bin/`/`obj/` skipped); a nested type is `Ns.Outer.Inner` or `Outer+Inner`.
 
 ## Session log
+- 2026-12-20 · delta (roles spec, contract, schema copies, fixtures had moved) · 034 T1: client, CLI
+  and MCP on the 11 keys. Arrived **red** (`processes.test.ts`, the `mcp` typecheck); left green
+  (client 186 · cli 203 · mcp 272). Found by the tests: an `all` gate half held listed the held key
+  as missing in the instructions (`missingFrom`). The assistant now holds `project:contribute`, so it
+  can approve over REST; no tool offers it (plan 034 D37). Not run against a live instance.
+- 2026-12-20 · delta (roles spec, both matrix copies, `roleMatrix.ts`) · 034 S1: §A3's `PROJECT` table
+  is now `MEM · AS · AG · MGR · CA · IA`, 41 keys; the old matrix is §A8 (the parser reads every table
+  between `### A3.` and `### A4.`, struck or not). `tsc -p client` typechecks the test files, so a
+  column rename reaches `tierClaims.test.ts` and `mcp`'s tests. Left red for T1: `processes.test.ts`,
+  the `mcp` typecheck.
+- 2026-12-20 · delta (contract, both schema copies, both fixture factories) · 034 C1: project keys
+  59 → 11 (`PermissionKey` 41 members), `Role.name` eight names, five new operations and six schemas.
+  Gate green; `responseCredentials.test.ts` needs a `BY_DECISION` entry for any new response property
+  named like a credential. `openapi-typescript@7` (`#volatile`, 7.13.0 here) drops a `required` that
+  sits in another `allOf` branch than its property: write the schema flat when every field must be
+  required. Operation prose still names the retired keys and `writeConformance.test.ts` reads it
+  (034 D11, T1). The `cli`/`mcp` suites were not run.
 - 2026-12-19 · delta (the Java tree deleted by 033 I1; `packages/*/src` adapters not re-read) · 033 S1:
   the citation and tier-claim checks read the .NET tree. Arrived **red** (4 tests in the two checks);
   left green (101 tests with `src/core`). Full `packages` suite not run.

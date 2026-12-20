@@ -65,7 +65,7 @@ public sealed class GherkinMigrationSeeder(Seed seed, IIdGenerator ids)
         var umbraWeb = await seed.ProjectAsync(umbra, "MGSU", cancellationToken);
         await seed.MembershipAsync(acme, actor, "O. Perator", MembershipState.Active, cancellationToken);
         await seed.MembershipAsync(acme, invitee, "I. Nvitee", MembershipState.Invited, cancellationToken);
-        await seed.ProjectGrantAsync(acme, RoleIds.TestEngineer, actor, ledger, cancellationToken);
+        await seed.ProjectGrantAsync(acme, RoleIds.Member, actor, ledger, cancellationToken);
 
         var refunds = await seed.SuiteAsync(acme, ledger, new SuiteRow("MGSL-S1", 1, "Refunds", "DRAFT"), cancellationToken);
         var payments = await seed.SuiteAsync(acme, mobile, new SuiteRow("MGSM-S1", 2, "Payments", "DRAFT"), cancellationToken);

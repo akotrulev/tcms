@@ -82,8 +82,8 @@ const whoami: Command = {
         against the same endpoint. `permissions` has carried `{key, qualifier}` pairs since §65,
         not bare keys, and the default `sort` compares their string forms — so the output was
         the same word repeated once per permission and the command still exited 0. The qualifier
-        is printed too, and that is the point rather than a repair: `case:edit` and
-        `case:edit (OWN)` are different answers to "may I change this", and this command exists
+        is printed too, and that is the point rather than a repair: `project:contribute` and
+        `project:contribute (OWN)` are different answers to "may I change this", and this command exists
         to answer exactly that.
       */
       out.line(
@@ -262,9 +262,8 @@ const libraryList: Command = {
     const type = first(options['type']);
 
     /*
-      Read-only: writing costs `library:manage`, which this surface deliberately does not carry
-      (§A3 gates it by an impact modal an API caller never sees), so `tcms library create` is a
-      command that could only ever 403. The same shape and the same name as `tcms_list_library`,
+      Read-only by decision: an edit to an entry propagates to every case attaching it, and what
+      guards that is an impact modal an API caller never sees, so there is no `tcms library create`. The same shape and the same name as `tcms_list_library`,
       which is the rule the two surfaces share — one command per operation here, one
       workflow-shaped tool there, and the same word for the same thing.
 
@@ -1183,7 +1182,7 @@ async function assigneeIds(
  *
  * {@link assigneeIds}' lookup for a single name, exported because `staffing allocate` needs it and a
  * second copy in `writes.ts` would be a second answer to *who may this project name*. `GET …/members`
- * rather than `/users` for that function's reason: it costs `project:read`, which a Project Manager
+ * rather than `/users` for that function's reason: it costs `project:read`, which every project role
  * holds, where the company directory costs a COMPANY-scope key they deliberately do not.
  *
  * **What that bounds is worth saying out loud**: this resolves people who already hold a grant on
@@ -2015,8 +2014,8 @@ const timeRollup: Command = {
  * `tcms staffing directory --skill Playwright --free-from 2026-10-01` — the company view.
  *
  * **It costs `staffing:directory`, which is a COMPANY-scope key**, held by Instance Admin, Company
- * Admin, Account Manager and Finance — and **not** by a Project Manager, whose staffing keys are the
- * PROJECT-scope `staffing:read` and `staffing:allocate`. A PM asking for this gets a 403, and the
+ * Admin, Account Manager and Finance — and **not** by a project's Manager, whose staffing key is the
+ * PROJECT-scope `time:approve`. A Manager asking for this gets a 403, and the
  * honest answer to their actual question is the next command down: theirs is *who is on my project*,
  * and that is `tcms staffing project`.
  *
@@ -2167,7 +2166,7 @@ async function skillIds(context: CommandContext, names: readonly string[]): Prom
  *
  * **The read the write half needs, and the reason it exists as its own verb.** `staffing allocate`
  * takes an allocation's percentage and range and nothing prints an allocation id anywhere else; a
- * Project Manager holds no `staffing:directory`, so without this the project's own staffing would be
+ * project's Manager holds no `staffing:directory`, so without this the project's own staffing would be
  * unreadable from the surface that writes it. `time queue` is the same argument one module over.
  *
  * Each person carries their **company-wide** total and the over-allocation flag and **no other
@@ -2351,7 +2350,7 @@ const clientShow: Command = {
 /* ------------------------------------------------------------------ billing ----
    M8 (plan 019). Every read below costs `billing:read` or `ratecard:read` — company-scope keys
    held by Instance Admin, Company Admin and Finance and by nobody else, which is the sharpest
-   boundary in the expansion (scope §7). A Test Engineer holding `time:log` runs `tcms time list`
+   boundary in the expansion (scope §7). A Member holding `time:log` runs `tcms time list`
    and is refused every one of these, which is the point rather than a limitation.
 
    MONEY IS PRINTED WITH ITS CURRENCY, ALWAYS, and a company total is one line per currency
@@ -2455,7 +2454,7 @@ const rateCardShow: Command = {
 /**
  * `tcms billing budgets` — the money view of every project's ceiling and burn.
  *
- * The percentage-only view a Project Manager reads is on the project overview and costs
+ * The percentage-only view a project member reads is on the project overview and costs
  * `project:read`; this one costs `billing:read` and carries the amounts (019 D-h).
  *
  * A project with no client prints `—` for its client and no priced figure, and is listed anyway.

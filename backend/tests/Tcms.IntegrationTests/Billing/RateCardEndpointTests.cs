@@ -94,13 +94,13 @@ public sealed class RateCardEndpointTests : ApiTest
                 acme,
                 "CHF",
                 BillingBodies.AllRoles(95.00),
-                BillingBodies.Role(RoleIds.TestLead, 120.00),
+                BillingBodies.Role(RoleIds.Manager, 120.00),
                 BillingBodies.Person(mira, 140.00)),
             Cancellation);
 
         Assert.Multiple(() =>
         {
-            Assert.That(card.Entries.Select(entry => entry.AppliesTo), Is.EquivalentTo(new[] { "All roles", "Test Lead", "Mira Sund" }));
+            Assert.That(card.Entries.Select(entry => entry.AppliesTo), Is.EquivalentTo(new[] { "All roles", "Manager", "Mira Sund" }));
             Assert.That(card.Currency, Is.EqualTo("CHF"));
             Assert.That(card.Client.Name, Is.EqualTo("Acme Retail"));
         });

@@ -11,15 +11,15 @@ namespace Tcms.Tracker.Boards;
 
 /// <summary>
 /// The Java <c>LabelService</c>: a project's labels and the set each issue carries. Configuring labels is
-/// <c>board:configure</c>; putting one on an issue edits the issue, so it is <c>issue:edit</c>. Deleting a label takes it off
+/// <c>project:settings</c>; putting one on an issue edits the issue, so it is <c>issue:write</c>. Deleting a label takes it off
 /// every issue (the database cascades). The importer's two writes are un-gated: a role may import without configuring boards,
 /// so the import's own gate is the one that counts.
 /// </summary>
 internal sealed class LabelService(
     TcmsDbContext db, ProjectScope scope, ICompanyContext companyContext, TimeProvider time, IIdGenerator ids) : ILabelService
 {
-    private const string Configure = "board:configure";
-    private const string EditIssue = "issue:edit";
+    private const string Configure = "project:settings";
+    private const string WriteIssue = "issue:write";
 
     /// <summary>A label's colour is a palette token, so a source's own colours cannot come across; these are cycled.</summary>
     private static readonly IReadOnlyList<string> ImportColors =
@@ -60,7 +60,7 @@ internal sealed class LabelService(
         Guid userId, string key, IssueLabelsInput input, CancellationToken cancellationToken) =>
         await db.LiveByKeyAsync(key, cancellationToken) is { } issue
             ? await scope.GatedAsync(
-                userId, issue.ProjectId, EditIssue,
+                userId, issue.ProjectId, WriteIssue,
                 project => ApplyIssueLabelsAsync(project.Id, issue.Id, input, cancellationToken), cancellationToken)
             : new TrackerGate<LabelOutcome>.Unreachable();
 

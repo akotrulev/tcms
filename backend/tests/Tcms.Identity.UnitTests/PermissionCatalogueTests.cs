@@ -14,7 +14,7 @@ public sealed class PermissionCatalogueTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(spa, Has.Count.GreaterThan(80), "the reader found the permissionAreas map");
+            Assert.That(spa, Has.Count.GreaterThan(30), "the reader found the permissionAreas map");
             Assert.That(PermissionKeys.All, Is.EquivalentTo(spa));
             Assert.That(PermissionKeys.All, Is.Unique);
         });

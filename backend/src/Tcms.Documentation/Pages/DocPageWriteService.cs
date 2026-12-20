@@ -29,8 +29,7 @@ internal sealed class DocPageWriteService(
     TimeProvider time,
     IIdGenerator ids) : IDocPageWriteService
 {
-    private const string EditDoc = "doc:edit";
-    private const string PublishDoc = "doc:publish";
+    private const string Contribute = "project:contribute";
     private const string IdempotencyIndex = "doc_page_created_idempotency_key_idx";
 
     /// <summary>The longest <c>Idempotency-Key</c> stored, the contract's <c>maxLength</c>.</summary>
@@ -62,7 +61,7 @@ internal sealed class DocPageWriteService(
     public async Task<DocPageWrite> SetStatusAsync(
         Guid userId, Guid projectId, Guid pageId, DocPageStatusBody body, CancellationToken cancellationToken)
     {
-        if (await RefusalAsync(userId, projectId, PublishDoc, cancellationToken) is { } refused)
+        if (await RefusalAsync(userId, projectId, Contribute, cancellationToken) is { } refused)
         {
             return refused;
         }
@@ -103,7 +102,7 @@ internal sealed class DocPageWriteService(
     /// <summary>Soft-deletes a page with no child page and no link into its blocks.</summary>
     public async Task<DocPageWrite> DeleteAsync(Guid userId, Guid projectId, Guid pageId, CancellationToken cancellationToken)
     {
-        if (await RefusalAsync(userId, projectId, EditDoc, cancellationToken) is { } refused)
+        if (await RefusalAsync(userId, projectId, Contribute, cancellationToken) is { } refused)
         {
             return refused;
         }
@@ -317,7 +316,7 @@ internal sealed class DocPageWriteService(
         activity?.SetTag(TelemetryAttributes.UserId, userId);
         try
         {
-            var outcome = await RefusalAsync(userId, projectId, EditDoc, cancellationToken) ?? await write();
+            var outcome = await RefusalAsync(userId, projectId, Contribute, cancellationToken) ?? await write();
             activity?.SetTag(TelemetryAttributes.Outcome, outcome.Name);
             var counted = outcome switch
             {

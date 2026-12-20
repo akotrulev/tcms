@@ -2,7 +2,7 @@ namespace Tcms.IntegrationTests.Harness;
 
 /// <summary>
 /// The ids of the world <see cref="CaseCreateSeeder"/> wrote: two companies, Acme's three projects (<c>Banking</c> granted to the
-/// lead, the engineer and the viewer, <c>Mobile</c> to the lead, <c>Locked</c> to nobody) and Umbra's one, the five people, and
+/// lead and the engineer, <c>Mobile</c> to the lead, <c>Locked</c> to nobody) and Umbra's one, the four people, and
 /// the suites each project's cases are filed in.
 /// </summary>
 public sealed record CaseCreateWorld(
@@ -14,7 +14,6 @@ public sealed record CaseCreateWorld(
     Guid UmbraBanking,
     Guid Lead,
     Guid Engineer,
-    Guid Viewer,
     Guid NoGrant,
     Guid Outsider,
     Guid Payments,
@@ -46,19 +45,17 @@ public sealed class CaseCreateSeeder(Seed seed)
 
         var lead = await seed.AccountAsync($"lead@{acme:N}.test", "L. Lead", null, cancellationToken);
         var engineer = await seed.AccountAsync($"eng@{acme:N}.test", "E. Engineer", null, cancellationToken);
-        var viewer = await seed.AccountAsync($"viewer@{acme:N}.test", "V. Viewer", null, cancellationToken);
         var noGrant = await seed.AccountAsync($"nogrant@{acme:N}.test", "N. Grant", null, cancellationToken);
         var outsider = await seed.AccountAsync($"out@{umbra:N}.test", "O. Outsider", null, cancellationToken);
         await seed.MembershipAsync(acme, lead, "L. Lead of Acme", MembershipState.Active, cancellationToken);
         await seed.MembershipAsync(acme, engineer, "E. Engineer", MembershipState.Active, cancellationToken);
-        await seed.MembershipAsync(acme, viewer, "V. Viewer", MembershipState.Active, cancellationToken);
         await seed.MembershipAsync(acme, noGrant, "N. Grant", MembershipState.Active, cancellationToken);
         await seed.MembershipAsync(umbra, outsider, "O. Outsider", MembershipState.Active, cancellationToken);
-        await seed.ProjectGrantAsync(acme, RoleIds.TestLead, lead, banking, cancellationToken);
-        await seed.ProjectGrantAsync(acme, RoleIds.TestLead, lead, mobile, cancellationToken);
-        await seed.ProjectGrantAsync(acme, RoleIds.TestEngineer, engineer, banking, cancellationToken);
-        await seed.ProjectGrantAsync(acme, RoleIds.Viewer, viewer, banking, cancellationToken);
-        await seed.ProjectGrantAsync(umbra, RoleIds.TestEngineer, outsider, umbraBanking, cancellationToken);
+        await seed.ProjectGrantAsync(acme, RoleIds.Manager, lead, banking, cancellationToken);
+        await seed.ProjectGrantAsync(acme, RoleIds.Manager, lead, mobile, cancellationToken);
+        await seed.ProjectGrantAsync(acme, RoleIds.Member, engineer, banking, cancellationToken);
+        // A Member, who may create (no project role lacks case:create), so the persona and its 403 tests are gone.
+        await seed.ProjectGrantAsync(umbra, RoleIds.Member, outsider, umbraBanking, cancellationToken);
 
         await seed.CompanyDefaultsAsync(acme, cancellationToken);
         await seed.CompanyDefaultsAsync(umbra, cancellationToken);
@@ -91,7 +88,7 @@ public sealed class CaseCreateSeeder(Seed seed)
         var existingStep = await seed.CaseStepAsync(acme, owner, new StepRow(0, null, "Someone else's step"), cancellationToken);
 
         return new CaseCreateWorld(
-            acme, umbra, banking, mobile, locked, umbraBanking, lead, engineer, viewer, noGrant, outsider, payments, refunds, mobileSuite,
+            acme, umbra, banking, mobile, locked, umbraBanking, lead, engineer, noGrant, outsider, payments, refunds, mobileSuite,
             lockedSuite, umbraSuite, existingStep);
     }
 }

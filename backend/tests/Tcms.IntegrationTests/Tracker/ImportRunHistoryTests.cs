@@ -28,7 +28,7 @@ public sealed class ImportRunHistoryTests : ImportFixture
     [SetUp]
     public async Task SeedTheProject()
     {
-        lead = await SeedImportProjectAsync("IMHS", "Import History", "Leonora Lead", RoleIds.TestLead);
+        lead = await SeedImportProjectAsync("IMHS", "Import History", "Leonora Lead", RoleIds.Manager);
         HoldTheStorefront(Issues);
         var target = await Rows.FirstStatusIdAsync(lead.CompanyId, lead.ProjectId, Cancellation);
         run = ImportRequests.Run(lead.ProjectId, target, ImportRequests.Defaults());
@@ -63,7 +63,7 @@ public sealed class ImportRunHistoryTests : ImportFixture
         await ImportRunPoller.AwaitTerminalAsync(Imports, first.Id, Cancellation);
         var other = await Seed.TrackerProjectAsync(lead.CompanyId, "IMHO", "Another", Cancellation);
         var admin = await Seed.TrackerMemberAsync(
-            lead.CompanyId, "Otto Other", RoleIds.TestLead, [other], Cancellation);
+            lead.CompanyId, "Otto Other", RoleIds.Manager, [other], Cancellation);
 
         var replayed = await StartAsync(run, "one-intent");
         var elsewhere = await StartAsync(

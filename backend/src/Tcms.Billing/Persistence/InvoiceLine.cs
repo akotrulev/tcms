@@ -37,7 +37,7 @@ public sealed partial class InvoiceLine : ICompanyOwned
     public decimal Hours { get; private set; }
 
     /// <summary>
-    /// THE RATE AS APPLIED, AS A NUMBER -- not a reference into rate_card_entry. A card edited next month must not reprice an invoice sent last month, and a reference resolved at read time would do exactly that. applies_to is the RESOLVED label (&quot;Mira Sund&quot;, &quot;Test Lead&quot;) for the same reason: the row must still read correctly after the person leaves and the role is renamed.
+    /// THE RATE AS APPLIED, AS A NUMBER -- not a reference into rate_card_entry. A card edited next month must not reprice an invoice sent last month, and a reference resolved at read time would do exactly that. applies_to is the RESOLVED label (&quot;Mira Sund&quot;, &quot;Manager&quot;) for the same reason: the row must still read correctly after the person leaves and the role is renamed.
     /// </summary>
     public decimal RateApplied { get; private set; }
 

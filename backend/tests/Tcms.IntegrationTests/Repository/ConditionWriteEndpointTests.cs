@@ -12,8 +12,8 @@ namespace Tcms.IntegrationTests.Repository;
 /// What the Java class caught: an <c>If-Match</c> that cannot fail (<c>lock_version</c> mapped without <c>@Version</c> reads 0 for ever, so a stale precondition is
 /// indistinguishable from a current one: the pair <c>Editing_Should_MoveTheVersion…</c> and <c>Editing_Should_Answer409…</c> is one check, the first making the second able to
 /// fail); an edit that does not propagate (read back through a <em>case</em>, not the library, since a library read proves only that the row was written); a writer resolving by id
-/// alone (a sibling project's row passes the company filter and RLS); and validation relaxed on the edit. The viewer is granted on the project and holds no
-/// <c>library:manage</c>, which is what makes the 403 tests non-vacuous: a member with no grant would 404 one gate earlier. Each test seeds two fresh companies, so a case it
+/// alone (a sibling project's row passes the company filter and RLS); and validation relaxed on the edit. The reader is granted on the project and holds no
+/// <c>project:contribute</c>, which is what makes the 403 tests non-vacuous: a member with no grant would 404 one gate earlier. Each test seeds two fresh companies, so a case it
 /// edits or an entry it retires is its own. Not in the Java class: the two anonymous-401 tests (one per verb), and every refusal asserts its status before it asserts that nothing changed.
 /// </remarks>
 [TestFixture]
@@ -21,7 +21,7 @@ public sealed partial class ConditionWriteEndpointTests : ApiTest
 {
     private ConditionWriteWorld world = null!;
     private string lead = string.Empty;
-    private string viewer = string.Empty;
+    private string reader = string.Empty;
     private string outsider = string.Empty;
 
     private CaseLifecycleWorld Crew => world.Crew;
@@ -31,7 +31,7 @@ public sealed partial class ConditionWriteEndpointTests : ApiTest
     {
         world = await new ConditionWriteSeeder(Seed).SeedAsync(Cancellation);
         lead = await IssuedSessionAsync(Crew.Lead, Crew.Acme);
-        viewer = await IssuedSessionAsync(Crew.Viewer, Crew.Acme);
+        reader = await IssuedSessionAsync(Crew.Reader, Crew.Acme);
         outsider = await IssuedSessionAsync(Crew.Outsider, Crew.Umbra);
     }
 
@@ -114,11 +114,11 @@ public sealed partial class ConditionWriteEndpointTests : ApiTest
     }
 
     [Test]
-    public async Task Creating_Should_Answer403AndWriteNothing_When_AViewerCreates()
+    public async Task Creating_Should_Answer403AndWriteNothing_When_AReaderCreates()
     {
-        var response = await Api.Conditions(viewer).CreateRawAsync(Crew.Banking, ConditionBodies.Of("Anything", "PRE", ["Do it"]), Cancellation);
+        var response = await Api.Conditions(reader).CreateRawAsync(Crew.Banking, ConditionBodies.Of("Anything", "PRE", ["Do it"]), Cancellation);
 
-        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), "the viewer reaches the project, so the refusal is the permission and not an earlier gate");
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), "the reader reaches the project, so the refusal is the permission and not an earlier gate");
         Assert.That(await CaseWrites.RowCountAsync(Crew.Acme, "condition", Cancellation), Is.EqualTo(4));
     }
 
@@ -273,9 +273,9 @@ public sealed partial class ConditionWriteEndpointTests : ApiTest
     }
 
     [Test]
-    public async Task Editing_Should_Answer403AndLeaveTheEntry_When_AViewerEdits()
+    public async Task Editing_Should_Answer403AndLeaveTheEntry_When_AReaderEdits()
     {
-        var response = await Api.Conditions(viewer).UpdateRawAsync(
+        var response = await Api.Conditions(reader).UpdateRawAsync(
             Crew.Banking, world.Attached, 0, ConditionBodies.Of("Anything", "PRE", ["Step"]), Cancellation);
 
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), response.Content);
@@ -284,12 +284,12 @@ public sealed partial class ConditionWriteEndpointTests : ApiTest
     }
 
     [Test]
-    public async Task Editing_Should_Answer403BeforeItLooksForTheEntry_When_AViewerNamesAnIdNothingHolds()
+    public async Task Editing_Should_Answer403BeforeItLooksForTheEntry_When_AReaderNamesAnIdNothingHolds()
     {
-        var response = await Api.Conditions(viewer).UpdateRawAsync(
+        var response = await Api.Conditions(reader).UpdateRawAsync(
             Crew.Banking, Ids.NewId(), 0, ConditionBodies.Of("Ghost", "PRE", ["Step"]), Cancellation);
 
-        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), "or the refusal is an existence oracle for a library the viewer may not manage");
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), "or the refusal is an existence oracle for a library the reader may not manage");
     }
 
     [Test]

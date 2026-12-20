@@ -33,7 +33,8 @@ Authoritative source for names/scopes: `docs/specs/2026-07-30-tcms-roles-permiss
   whether it's held.
 - **Company Member baseline** — the automatic, non-assignable, non-revocable `company:read`
   every member gets on joining a company.
-- **Automation Service** — the non-human role attached to a CI/API token, never a person.
+- **Automation Service** — the non-human role attached to a CI/API token, never a person. Shown as
+  **CI credential** on screens, except the **API tokens** screen, which shows the code name.
 - **Evidence** — a file (typically a screenshot) attached to a recorded execution result.
 - **Artifact** — a registered reference to an external document relevant to a project or one
   plan (not a document store in itself — see AREA-006's open question).
@@ -41,12 +42,14 @@ Authoritative source for names/scopes: `docs/specs/2026-07-30-tcms-roles-permiss
 ## Settled 2026-11-28 — system plan 024 interview
 
 Each term was stated or chosen by the product owner in the `/product:plan-system` interview of
-2026-11-28. Nothing below is built yet; "Called in code" is `—` until a feature of plan 024 lands.
+2026-11-28. Built so far: the two project roles (plan 034, 2026-12-20). The rest is not built yet.
 
 - **Manager** — the person on a project who changes its settings and adds or removes its people.
-  One of the two project roles. Avoid: Project Manager, Test Lead, project admin.
+  One of the two project roles. Called `Manager` in code (role; `Role.ManagerId`). Avoid: Project
+  Manager, Test Lead, project admin.
 - **Member** — anyone on a project. A Member may do everything in the project except what is a
-  Manager's. One of the two project roles. Avoid: Test Engineer, Viewer, contributor.
+  Manager's. One of the two project roles. Called `Member` in code (role; `Role.MemberId`). Avoid:
+  Test Engineer, Viewer, contributor.
 - **Area** — one of a project's functional areas (`Payments`, `Onboarding`). One list per project,
   used by issues, test cases and the sections of a cut release, so the three line up.
   ~~Feature (classification)~~ → Area: the existing case classification becomes this list.
@@ -73,23 +76,28 @@ Each term was stated or chosen by the product owner in the `/product:plan-system
 - **Server agent** — the AI a Manager configures for a project. It does the AI work nobody is at
   the keyboard for. Avoid: bot, system agent.
 - **Assistant** — a person's own AI app connected to the product, acting as that person and never
-  with more reach than they have. Avoid: agent account, bot user.
+  with more reach than they have; since 2026-12-20 never more than a Member's. Called `Agent` (token
+  role) in code. Avoid: agent account, bot user.
 
 ## Settled 2026-12-12 — plan 024 F1 interview (two project roles)
 
-Settled by the product owner in the `/product:plan-feature` interview for F1 on 2026-12-12. Not built
-yet; spec `docs/specs/2026-12-12-two-project-roles-design.md`.
+Settled by the product owner in the `/product:plan-feature` interview for F1 on 2026-12-12; ~~not built
+yet~~ → built by plan 034, read in code on 2026-12-20; spec
+`docs/specs/2026-12-12-two-project-roles-design.md`.
 
-- **Manager** (sharpened) — always a named person, never a team. Every project keeps at least one,
+- **Manager** (sharpened) — called `Manager` in code. Always a named person, never a team. Every project keeps at least one,
   except when the only Manager is removed from the company.
 - **Member on every project** — a Member grant a Company Admin gives a person or a team for every
   project of the company, present and future. Only a Company Admin gives or removes it; a project's
   Manager cannot take that person off their project. There is no "Manager on every project".
-  Avoid: company-wide role, inherited role.
+  Called a `Member` grant with no project (`projectId` null) in code; shown as **The company** on
+  People. Avoid: company-wide role, inherited role.
 - **CI credential** — the token a build pipeline uses on one project: it reads the project's cases,
-  issues and board, posts results and evidence, adds cases only to the quarantine folder, and
-  creates, edits, moves and comments on issues; it never deletes. A project's Manager or a Company
-  Admin creates it. Called `Automation Service` in code. Avoid: automation token, service account.
+  issues and board, posts results and evidence, adds cases ~~only to the quarantine folder~~ →
+  anywhere in the project (no quarantine folder exists, 2026-12-20), and creates, edits, moves and
+  comments on issues; it never deletes. A project's Manager or a Company Admin creates it. Called
+  `Automation Service` (token role) and `CiCredential` in code. Avoid: automation token, service
+  account.
 
 ## Settled 2026-12-12 — plan 024 F2 interview (media on issues and comments)
 

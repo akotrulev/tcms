@@ -56,7 +56,7 @@ import { useAuditFilters, type AuditFilterKey } from './useAuditFilters';
  *
  * It does not read the **instance** trail (`instance_audit_event`, `instance:audit`). That table
  * records what the *operator* did across companies, has no company on it, and belongs to the M6
- * operator console. There is no export either — `report:export` is a different permission and a
+ * operator console. There is no export either — `project:contribute` is a different permission and a
  * report type is a different slice.
  */
 export function AuditLogPage() {
@@ -122,7 +122,7 @@ export function AuditLogPage() {
             {pending
               ? 'Checking your permissions…'
               : scope === 'project'
-                ? 'Reading this project’s audit trail needs project:audit, which is part of administering the project. Ask a test lead or a company administrator.'
+                ? 'Reading this project’s audit trail needs project:audit, which is part of administering the project. Ask a Manager or a company administrator.'
                 : 'The company audit trail needs audit:view. It is available to company administrators — ask one of them.'}
           </p>
         </section>

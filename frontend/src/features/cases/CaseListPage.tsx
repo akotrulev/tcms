@@ -140,11 +140,11 @@ export function CaseListPage() {
             {/*
               The `.feature` import (§255). **Two keys, either of which is enough**: a folder of
               feature files plans `CREATE` rows and `UPDATE` rows, and a caller holding one of
-              `case:create`/`case:edit` has work the screen can do for them — the server answers
+              `case:create`/`project:contribute` has work the screen can do for them — the server answers
               200 with the rest of the rows refused. Gating on one of the two would grey the entry
               point out for somebody it would have served, which is disable-don't-hide inverted.
             */}
-            <PermissionGate projectId={projectId} permission={['case:create', 'case:edit']}>
+            <PermissionGate projectId={projectId} permission={['case:create', 'project:contribute']}>
               {({ allowed }) => (
                 allowed ? (
                   <Button asChild variant="ghost" data-testid="Cases.ImportFeaturesButton">
@@ -266,7 +266,7 @@ export function CaseListPage() {
               >
                 {formatCount(selection.length)} selected
               </b>
-              <PermissionGate projectId={projectId} permission="case:edit">
+              <PermissionGate projectId={projectId} permission="project:contribute">
                 {({ allowed }) => (
                   <Button
                     size="sm"
@@ -315,11 +315,11 @@ export function CaseListPage() {
                   : {
                       kind: 'no-records',
                       title: 'No cases yet',
-                      // The body follows the verdict, not the other way round: telling a Viewer to
+                      // The body follows the verdict, not the other way round: telling somebody without the key to
                       // "create the first test case" points at a button they cannot press.
                       body: gate.can('case:create')
                         ? 'Create the first test case for this project.'
-                        : 'Nothing here yet. Ask a test engineer or lead to add the first case.',
+                        : 'Nothing here yet. Ask a Member of this project to add the first case.',
                       action: (
                         <PermissionGate projectId={projectId} permission="case:create">
                           {({ allowed }) => (

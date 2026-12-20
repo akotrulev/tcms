@@ -6,7 +6,7 @@ first-pass documentation run covering 6 confirmed functional areas. `work` (kanb
 `/reports` are deliberately parked, not documented.
 
 ## Areas
-- [Identity & Access](areas/identity-access.md) — AREA-001; sign-in, sessions, invitations, roles/permissions, teams · derived from code
+- [Identity & Access](areas/identity-access.md) — AREA-001 · Invited people, Everyone signed in, Members, Managers, Company Admins, Operators · Sign in, join a company, staff projects, connect assistants and pipelines · @ `5639f258`
 - [Company & Project Administration](areas/company-project-administration.md) — AREA-002; provisioning, project creation, vocabularies, review policy settings · derived from code
 - [Test Repository](areas/test-repository.md) — AREA-003; suite tree, test cases, bulk actions, shared condition/step libraries · derived from code
 - [Test Execution](areas/test-execution.md) — AREA-004; plans, runs, results, evidence · derived from code

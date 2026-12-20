@@ -175,7 +175,7 @@ describe('an epic', () => {
   })
 })
 
-describe('a caller without issue:edit', () => {
+describe('a caller without issue:write', () => {
   it('gets the trigger disabled with the permission’s own reason, not a hidden control', async () => {
     /*
       Disable-don't-hide, and the difference from the epic case above is which fact is missing. A

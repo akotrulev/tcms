@@ -16,8 +16,8 @@ using DocPageRow = Tcms.Documentation.Persistence.DocPage;
 namespace Tcms.Documentation.Artifacts;
 
 /// <summary>
-/// The register's writes — the Java <c>ArtifactWriteService</c>. <c>artifact:edit</c> is scope-qualified: a create is decided on the
-/// scope asked for, every later write on the scope the row already has. <c>artifact:delete</c> is its own key and unqualified.
+/// The register's writes — the Java <c>ArtifactWriteService</c>. Every write costs <c>project:contribute</c>. A create and an edit are
+/// decided on the row's scope (the <c>PLAN_SCOPE</c> mechanism, which no grant uses), a delete on the key alone.
 /// </summary>
 internal sealed class ArtifactWriteService(
     TcmsDbContext db,
@@ -33,8 +33,7 @@ internal sealed class ArtifactWriteService(
     TimeProvider time,
     IIdGenerator ids) : IArtifactWriteService
 {
-    private const string EditArtifact = "artifact:edit";
-    private const string DeleteArtifact = "artifact:delete";
+    private const string Contribute = "project:contribute";
     private const string AuditTarget = "ARTIFACT";
     private const string IdempotencyIndex = "artifact_created_idempotency_key_idx";
 
@@ -85,7 +84,7 @@ internal sealed class ArtifactWriteService(
         Guid userId, Guid projectId, Guid artifactId, ArtifactEditBody body, CancellationToken cancellationToken) =>
         TracedAsync(userId, projectId, DocumentationTelemetry.Edit, async () =>
         {
-            if (await RefusalAsync(userId, projectId, EditArtifact, cancellationToken) is { } refused)
+            if (await RefusalAsync(userId, projectId, Contribute, cancellationToken) is { } refused)
             {
                 return refused;
             }
@@ -134,7 +133,7 @@ internal sealed class ArtifactWriteService(
         Guid userId, Guid projectId, Guid artifactId, ArtifactStatusBody body, CancellationToken cancellationToken) =>
         TracedAsync(userId, projectId, DocumentationTelemetry.SetStatus, async () =>
         {
-            if (await RefusalAsync(userId, projectId, EditArtifact, cancellationToken) is { } refused)
+            if (await RefusalAsync(userId, projectId, Contribute, cancellationToken) is { } refused)
             {
                 return refused;
             }
@@ -187,7 +186,7 @@ internal sealed class ArtifactWriteService(
     public Task<ArtifactWrite> DeleteAsync(Guid userId, Guid projectId, Guid artifactId, CancellationToken cancellationToken) =>
         TracedAsync(userId, projectId, DocumentationTelemetry.Delete, async () =>
         {
-            if (await RefusalAsync(userId, projectId, DeleteArtifact, cancellationToken) is { } refused)
+            if (await RefusalAsync(userId, projectId, Contribute, cancellationToken) is { } refused)
             {
                 return refused;
             }
@@ -218,7 +217,7 @@ internal sealed class ArtifactWriteService(
         Guid userId, Guid projectId, ArtifactBody body, BlobUpload? upload, string? idempotencyKey,
         CancellationToken cancellationToken)
     {
-        if (await RefusalAsync(userId, projectId, EditArtifact, cancellationToken) is { } refused)
+        if (await RefusalAsync(userId, projectId, Contribute, cancellationToken) is { } refused)
         {
             return refused;
         }
@@ -389,7 +388,7 @@ internal sealed class ArtifactWriteService(
         };
 
     private Task<bool> HoldsAtScopeAsync(Guid userId, Guid projectId, string rowScope, CancellationToken cancellationToken) =>
-        scope.HoldsOnScopeAsync(userId, projectId, EditArtifact, rowScope == ArtifactScopes.Plan, cancellationToken);
+        scope.HoldsOnScopeAsync(userId, projectId, Contribute, rowScope == ArtifactScopes.Plan, cancellationToken);
 
     private Task<ArtifactRow?> FindAsync(Guid projectId, Guid artifactId, CancellationToken cancellationToken) =>
         db.Set<ArtifactRow>().SingleOrDefaultAsync(row => row.ProjectId == projectId && row.Id == artifactId, cancellationToken);

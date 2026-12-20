@@ -15,18 +15,13 @@ namespace Tcms.Repository.Suites;
 
 /// <summary>
 /// Moving a suite along §6g's ladder — submit for review, approve, withdraw, deprecate, revive (the Java
-/// <c>SuiteStatusService</c>), the first consumer of <c>suite:approve</c>.
+/// <c>SuiteStatusService</c>).
 /// </summary>
 /// <remarks>
 /// <para>
-/// The permission is read from the row: <see cref="LifecycleLadder.PermissionFor"/> needs <em>both</em> ends of the move and one
-/// of them is stored, so a gate that saw only the requested target would let a Test Engineer rescind a lead's approval by asking
-/// for <c>DRAFT</c>. The request names one end of an edge whose gate the server computes.
-/// </para>
-/// <para>
-/// The status is parsed before the gate, because the permission cannot be computed without the target — and an unreadable one
-/// asks the lower key, <c>suite:manage</c>, so a Viewer is refused before learning the vocabulary while a caller who may gets the
-/// field error. No <c>If-Match</c>: the request names an absolute target state, so a repeated call is the same call.
+/// Every move costs <c>project:contribute</c>, approving included (~~Test Lead~~ → Member, plan 034), and the gate runs before the
+/// status is judged, so a caller without it is refused before learning the vocabulary while a caller who has it gets the field
+/// error. No <c>If-Match</c>: the request names an absolute target state, so a repeated call is the same call.
 /// </para>
 /// </remarks>
 internal sealed class SuiteStatusService(
@@ -41,7 +36,7 @@ internal sealed class SuiteStatusService(
 {
     private const string AuditTarget = "suite";
 
-    private static readonly LifecycleLadder.Keys Keys = new("suite:manage", "suite:approve");
+    private const string Contribute = "project:contribute";
 
     private Guid CompanyId => companyContext.CompanyId ?? throw new CompanyContextMissingException();
 
@@ -113,8 +108,7 @@ internal sealed class SuiteStatusService(
         }
 
         var current = ContractEnum.Parse<LifecycleStatus>(suite.LifecycleStatus);
-        var permission = requested is { } target ? LifecycleLadder.PermissionFor(current, target, Keys) : Keys.Edit;
-        if (!await scope.HoldsAsync(userId, projectId, permission, cancellationToken))
+        if (!await scope.HoldsAsync(userId, projectId, Contribute, cancellationToken))
         {
             return new SuiteWrite.Forbidden();
         }

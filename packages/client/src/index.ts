@@ -97,7 +97,7 @@ export type {
 
 export { isProcessEntryPoint } from './core/entrypoint.js';
 
-export { describeReach, describeRefusal } from './core/refusal.js';
+export { MANAGER_ONLY_PERMISSIONS, describeReach, describeRefusal } from './core/refusal.js';
 export type { RefusalCopy, RefusedOperation } from './core/refusal.js';
 
 export { describeFailure } from './core/outcome.js';

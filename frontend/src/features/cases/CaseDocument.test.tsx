@@ -16,7 +16,7 @@ import { TestProviders } from '../../test/TestProviders'
 import { createTestQueryClient } from '../../test/queryClient'
 import { drivingAFailedWrite } from '../../test/renderFailures'
 import { aCase, aStep } from '../../test/fixtures'
-import { heldPermissions } from '../../test/permissions'
+import { AUTOMATION_KEYS, heldPermissions } from '../../test/permissions'
 import { CaseEditorPage } from './CaseEditorPage'
 import { caseTextKey } from './caseTextBuffer'
 
@@ -119,7 +119,7 @@ function savedCase(over: Partial<TestCase> = {}): TestCase {
 }
 
 function mockReads(
-  permissions: PermissionKey[] = ['case:edit', 'case:create', 'library:manage'],
+  permissions: PermissionKey[] = ['project:contribute', 'case:create'],
   theCase: TestCase = savedCase(),
 ) {
   vi.spyOn(api, 'get').mockImplementation((async (path: string) => {
@@ -369,9 +369,9 @@ describe('CaseDocument — Background: is a library write (003 D6)', () => {
   const withBackground = () =>
     parsed({ background: [{ title: 'Given a signed-in user', body: ['Given a signed-in user'] }] })
 
-  it('refuses a Background edit without library:manage, at the line, naming the permission', async () => {
+  it('refuses a Background edit without project:contribute, at the line, naming the permission', async () => {
     const user = userEvent.setup()
-    mockReads(['case:edit'])
+    mockReads(AUTOMATION_KEYS)
     vi.spyOn(api, 'postForText').mockResolvedValue(RENDERED as never)
     vi.spyOn(api, 'postText').mockResolvedValue(withBackground() as never)
     const post = vi.spyOn(api, 'post').mockResolvedValue({} as never)
@@ -383,7 +383,7 @@ describe('CaseDocument — Background: is a library write (003 D6)', () => {
     await user.tab()
 
     const refusal = await screen.findByTestId('CaseEditor.Document.Refusal')
-    expect(refusal).toHaveTextContent('library:manage')
+    expect(refusal).toHaveTextContent('project:contribute')
     // Nothing was written to the library on the way to the refusal.
     expect(post).not.toHaveBeenCalled()
   })
@@ -462,7 +462,7 @@ describe('CaseDocument — the un-migrated population', () => {
     mockReads()
     const blob = 'Feature: Legacy\n  Scenario: Old\n    Given something'
     vi.spyOn(api, 'get').mockImplementation((async (path: string) => {
-      if (path.startsWith('/me/permissions')) return heldPermissions(['case:edit'], {}, PROJECT)
+      if (path.startsWith('/me/permissions')) return heldPermissions(['project:contribute'], {}, PROJECT)
       if (path.includes('/step-suggestions')) return corpus
       if (path.includes('/conditions')) return []
       if (path.includes('/suites')) return suites

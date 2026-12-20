@@ -10,9 +10,9 @@ namespace Tcms.IntegrationTests.Identity;
 /// Agreement) are the name prefixes' subjects here.
 /// </summary>
 /// <remarks>
-/// <para>Each test has its own Acme, whose project is staffed four ways on purpose — directly (a Test Lead and a
-/// Viewer), through a team, company-wide (a Company Admin with no project grant), and not at all — plus an invitee who
-/// holds a grant and never accepted, a sibling project, and Umbra with its own Test Lead. As in the Java fixture,
+/// <para>Each test has its own Acme, whose project is staffed four ways on purpose — directly (a Manager and a
+/// Member), through a team, company-wide (a Company Admin with no project grant), and not at all — plus an invitee who
+/// holds a grant and never accepted, a sibling project, and Umbra with its own Manager. As in the Java fixture,
 /// nobody holds the membership baseline.</para>
 /// <para>One case is added: the anonymous <c>401</c>.</para>
 /// </remarks>
@@ -56,14 +56,14 @@ public sealed class ProjectMemberEndpointTests : ApiTest
         await Seed.MembershipAsync(acme, inviteeId, "I. Invitee (Acme)", MembershipState.Invited, Cancellation);
         var team = await Seed.TeamAsync(acme, "Payments squad", Cancellation);
         await Seed.TeamMemberAsync(acme, team, viaTeamId, Cancellation);
-        await Seed.ProjectGrantAsync(acme, RoleIds.TestLead, leadId, project, Cancellation);
-        await Seed.ProjectGrantAsync(acme, RoleIds.Viewer, viewerId, project, Cancellation);
-        await Seed.TeamProjectGrantAsync(acme, RoleIds.TestEngineer, team, project, Cancellation);
+        await Seed.ProjectGrantAsync(acme, RoleIds.Manager, leadId, project, Cancellation);
+        await Seed.ProjectGrantAsync(acme, RoleIds.Member, viewerId, project, Cancellation); // A Member: any project role sees the list, and a Member holds no project:members.
+        await Seed.TeamProjectGrantAsync(acme, RoleIds.Member, team, project, Cancellation);
         await Seed.CompanyGrantAsync(acme, RoleIds.CompanyAdmin, companyAdminId, Cancellation);
-        await Seed.ProjectGrantAsync(acme, RoleIds.TestEngineer, inviteeId, project, Cancellation);
+        await Seed.ProjectGrantAsync(acme, RoleIds.Member, inviteeId, project, Cancellation);
         await Seed.ProjectDefaultsAsync(acme, project, Cancellation);
         await Seed.MembershipAsync(umbra, foreignerId, "F. Foreign (Umbra)", MembershipState.Active, Cancellation);
-        await Seed.ProjectGrantAsync(umbra, RoleIds.TestLead, foreignerId, umbraProject, Cancellation);
+        await Seed.ProjectGrantAsync(umbra, RoleIds.Manager, foreignerId, umbraProject, Cancellation);
         lead = await IssuedSessionAsync(leadId, acme);
         viewer = await IssuedSessionAsync(viewerId, acme);
         noGrant = await IssuedSessionAsync(noGrantId, acme);
@@ -78,12 +78,12 @@ public sealed class ProjectMemberEndpointTests : ApiTest
     }
 
     [Test]
-    public async Task Membership_Should_ListAViewer_When_AssignableIsNotWritable()
+    public async Task Membership_Should_ListAMember_When_TheyAreGrantedDirectly()
     {
         var members = await Api.Projects(lead).MembersAsync(project, Cancellation);
 
         Assert.That(members.Select(member => member.Id), Does.Contain(viewerId),
-            "a Viewer cannot create a task and can be given one; filtering by workitem:manage is a different product");
+            "a Member can be given work; the picker is everybody who sees the project");
     }
 
     [Test]
@@ -169,7 +169,7 @@ public sealed class ProjectMemberEndpointTests : ApiTest
     }
 
     [Test]
-    public async Task Gate_Should_LetAViewerRead_When_SeeingTheProjectIsTheWholeGate()
+    public async Task Gate_Should_LetAMemberRead_When_SeeingTheProjectIsTheWholeGate()
     {
         var response = await Api.Projects(viewer).MembersRawAsync(project, Cancellation);
 

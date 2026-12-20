@@ -3,7 +3,7 @@
 namespace Tcms.Identity.Persistence;
 
 /// <summary>
-/// Seeded with seven built-ins: Instance Admin (SYSTEM), Company Admin and Company Member (COMPANY), Test Lead / Test Engineer / Automation Service / Viewer (PROJECT). Company Member is the company:read baseline every member holds and is deliberately invisible on the wire — see V15 and handoff §43. See docs/specs/2026-07-30-tcms-roles-permissions-naming.md, authoritative for the grants.
+/// Seeded built-ins only: Instance Admin (SYSTEM); Company Admin, Company Member, Account Manager and Finance (COMPANY); Manager, Member, Agent and Automation Service (PROJECT). Company Member is the company:read baseline every member holds and is deliberately invisible on the wire — see V15 and handoff §43. See docs/specs/2026-07-30-tcms-roles-permissions-naming.md, authoritative for the grants.
 /// </summary>
 public sealed partial class Role
 {

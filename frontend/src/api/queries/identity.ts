@@ -75,8 +75,8 @@ export function useAcceptInvitation(token: string): UseMutationResult<void, Erro
  *
  * Four things here are decisions rather than defaults:
  *
- *   - **Keyed by project**, because the answer is. The same user is a Test Lead on one project
- *     and a Viewer on the next; a single `['permissions']` key would let the first project's
+ *   - **Keyed by project**, because the answer is. The same user is a Manager on one project
+ *     and a Member on the next; a single `['permissions']` key would let the first project's
  *     answer decide the second project's buttons.
  *   - **`meta: { handled: true }`.** A failure of this call is invisible by design — the gate
  *     falls open (see `useCan`) and every action stays clickable, which is exactly how the app
@@ -103,7 +103,7 @@ export function useMyPermissions(projectId: string | undefined): UseQueryResult<
  * {@link useMyPermissions} asked of **several projects at once** — `/account/access` (021 T7).
  *
  * That page's whole subject is why the shell looks different for two colleagues, and the answer is
- * per project: a caller is a Test Engineer on one and a Viewer on another, so a hidden settings
+ * per project: a caller is a Manager on one and a Member on another, so a hidden settings
  * card is hidden on three projects and shown on a fourth. One project's answer cannot state that.
  *
  * `useQueries` rather than a loop of `useMyPermissions`, because the project list is data and the
@@ -133,7 +133,7 @@ export function useMyPermissionsAcross(
  * What this caller may do **in the company**, with no project in the question.
  *
  * The same endpoint with `projectId` omitted, and a genuinely different answer: the SYSTEM and
- * COMPANY terms only, deliberately *not* the union of the caller's project grants. A Test Lead
+ * COMPANY terms only, deliberately *not* the union of the caller's project grants. A Manager
  * holds `project:settings` on the project they run and nothing company-wide, so this is the only
  * question that can gate a company-scope affordance — today, `project:create` on the picker.
  *

@@ -29,24 +29,25 @@ import { helpSections } from './sections';
  *      component unclosed or a hook where it does not belong, and nobody opens all eleven by hand.
  */
 
-const VIEWER: Role = {
-  id: 'role-viewer',
-  name: 'Viewer',
+const MEMBER: Role = {
+  id: 'role-member',
+  name: 'Member',
   scope: 'PROJECT',
   builtIn: true,
   assignable: true,
-  description: 'Read-only access to a project.',
-  permissions: ['case:read', 'project:read'],
+  // Deliberately less than the seed gives a Member: the table has to follow the response.
+  description: 'Does the work of a project.',
+  permissions: ['project:read'],
 };
 
-const LEAD: Role = {
-  id: 'role-lead',
-  name: 'Test Lead',
+const MANAGER: Role = {
+  id: 'role-manager',
+  name: 'Manager',
   scope: 'PROJECT',
   builtIn: true,
   assignable: true,
-  description: 'Everything a Test Engineer can do, plus approvals and project configuration.',
-  permissions: ['case:read', 'project:read', 'case:edit', 'case:approve', 'project:members'],
+  description: 'Runs the project, its settings and its people.',
+  permissions: ['project:read', 'project:contribute', 'project:members'],
 };
 
 const AGENT: Role = {
@@ -56,7 +57,7 @@ const AGENT: Role = {
   builtIn: true,
   assignable: false,
   description: 'Carried by an API token issued for an AI agent. Never granted to a person.',
-  permissions: ['case:read', 'project:read', 'case:edit'],
+  permissions: ['project:read', 'project:contribute'],
 };
 
 /**
@@ -71,7 +72,7 @@ const AGENT: Role = {
  * assert. Pass `[]` for the other one.
  */
 function mockApi(
-  roles: Role[] = [VIEWER, LEAD, AGENT],
+  roles: Role[] = [MEMBER, MANAGER, AGENT],
   held: PermissionKey[] = ['token:issue'],
   projects: unknown[] = [PROJECT],
 ) {
@@ -91,7 +92,7 @@ const PROJECT = {
   description: null,
   archived: false,
   caseCount: 0,
-  myRole: 'Test Lead',
+  myRole: 'Manager',
   color: 'project-1',
 };
 
@@ -192,44 +193,44 @@ describe('HelpPage — the role matrix', () => {
   });
 
   it('orders the roles least-permissioned first, whatever order the server sent', async () => {
-    mockApi([LEAD, AGENT, VIEWER]);
+    mockApi([MANAGER, AGENT, MEMBER]);
     renderAt('/help/roles');
 
     const table = await screen.findByTestId('Help.RoleMatrix.Table');
     const headers = within(table).getAllByRole('columnheader').map((cell) => cell.textContent);
-    expect(headers).toEqual(['What it lets you do', 'Viewer', 'Agent', 'Test Lead']);
+    expect(headers).toEqual(['What it lets you do', 'Member', 'Agent', 'Manager']);
   });
 
   it('reads the grants from the server rather than from a table written into this app', async () => {
-    // THE HEADLINE. `Viewer` does not hold `case:edit` anywhere in the spec — so if this cell
-    // renders as granted, the matrix is following the response and not a copy of the catalogue.
-    const inventedViewer: Role = { ...VIEWER, permissions: [...VIEWER.permissions, 'case:edit'] };
-    mockApi([inventedViewer, LEAD]);
+    // THE HEADLINE. This `Member` is served without `project:members`, and then with it — so if this
+    // cell renders as granted, the matrix is following the response and not a copy of the catalogue.
+    const inventedMember: Role = { ...MEMBER, permissions: [...MEMBER.permissions, 'project:members'] };
+    mockApi([inventedMember, MANAGER]);
     renderAt('/help/roles');
 
-    const row = await screen.findByTestId('Help.RoleMatrix.Row.case:edit');
-    expect(within(row).getByLabelText('Viewer can edit test cases')).toBeInTheDocument();
+    const row = await screen.findByTestId('Help.RoleMatrix.Row.project:members');
+    expect(within(row).getByLabelText('Member can manage project members')).toBeInTheDocument();
   });
 
   it('shows a permission no role holds as held by nobody, rather than dropping the row', async () => {
-    mockApi([VIEWER, LEAD]);
+    mockApi([MEMBER, MANAGER]);
     renderAt('/help/roles');
 
-    // `case:approve` is on `LEAD` and not on `VIEWER`: the row exists and the Viewer cell is a dash.
-    const row = await screen.findByTestId('Help.RoleMatrix.Row.case:approve');
-    expect(within(row).getByLabelText('Viewer cannot approve test cases')).toBeInTheDocument();
-    expect(within(row).getByLabelText('Test Lead can approve test cases')).toBeInTheDocument();
+    // `project:contribute` is on `MANAGER` and not on this `MEMBER`: the row exists and the cell is a dash.
+    const row = await screen.findByTestId('Help.RoleMatrix.Row.project:contribute');
+    expect(within(row).getByLabelText('Member cannot edit, review and approve work')).toBeInTheDocument();
+    expect(within(row).getByLabelText('Manager can edit, review and approve work')).toBeInTheDocument();
   });
 
   it('omits a permission no role on this instance holds at all', async () => {
     // The rows are the catalogue narrowed to what the response actually grants. A server whose
     // seed lacks a permission shows a shorter table, not fifty rows of dashes.
-    mockApi([VIEWER]);
+    mockApi([MEMBER]);
     renderAt('/help/roles');
 
     await screen.findByTestId('Help.RoleMatrix.Table');
-    expect(screen.queryByTestId('Help.RoleMatrix.Row.case:approve')).not.toBeInTheDocument();
-    expect(screen.getByTestId('Help.RoleMatrix.Row.case:read')).toBeInTheDocument();
+    expect(screen.queryByTestId('Help.RoleMatrix.Row.project:contribute')).not.toBeInTheDocument();
+    expect(screen.getByTestId('Help.RoleMatrix.Row.project:read')).toBeInTheDocument();
   });
 
   it('renders the whole catalogue when a role holds every permission', async () => {
@@ -242,7 +243,7 @@ describe('HelpPage — the role matrix', () => {
       description: 'Holds every permission on the instance.',
       permissions: [...allPermissions],
     };
-    mockApi([VIEWER, instanceAdmin]);
+    mockApi([MEMBER, instanceAdmin]);
     renderAt('/help/roles');
 
     const table = await screen.findByTestId('Help.RoleMatrix.Table');
@@ -252,7 +253,7 @@ describe('HelpPage — the role matrix', () => {
   });
 
   it('says which roles are carried by a credential and never granted to a person', async () => {
-    mockApi([VIEWER, AGENT]);
+    mockApi([MEMBER, AGENT]);
     renderAt('/help/roles');
 
     await screen.findByTestId('Help.RoleMatrix.Table');
@@ -504,7 +505,7 @@ describe('HelpPage — generating the agent token', () => {
   it('offers the steps, not a button, to a reader who cannot issue tokens', async () => {
     // Hidden is not protected and this is not a gate — the server refuses either way. What it
     // prevents is a control that 403s on a page whose job is to say what you are missing.
-    mockApi([VIEWER, LEAD, AGENT], []);
+    mockApi([MEMBER, MANAGER, AGENT], []);
     renderAt('/help/mcp');
 
     // Awaited, because the verdict is a query: `Gate.can` is fail-closed while it is in flight, so

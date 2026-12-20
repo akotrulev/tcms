@@ -6,7 +6,7 @@ namespace Tcms.IntegrationTests.Repository;
 
 /// <summary>
 /// Accepting and rejecting a proposal — "and the caller who holds the permission and may not decide" (Java nested class <c>Decisions</c>). An agent credential carries the
-/// <c>Agent</c> role, which holds <c>case:create</c>: the refusal under test is not a permission, no permission can express it (a token's set is its owner's set intersected with
+/// <c>Agent</c> role, which may create cases: the refusal under test is not a permission, no permission can express it (a token's set is its owner's set intersected with
 /// its role's), and the only separating fact is that a token is in play.
 /// </summary>
 public sealed partial class AiProposalEndpointTests
@@ -192,17 +192,17 @@ public sealed partial class AiProposalEndpointTests
     }
 
     [Test]
-    public async Task Decision_Should_Answer403ToBothAndCreateNothing_When_AViewerDecides()
+    public async Task Decision_Should_Answer404ToBothAndCreateNothing_When_SomebodyOffTheProjectDecides()
     {
         var filed = await Api.AiProposals(engineer).FileAsync(crew.Banking, ProposalBodies.Minimal("Refund"), null, HttpStatusCode.Created, Cancellation);
 
-        var accept = await Api.AiProposals(viewer).AcceptRawAsync(crew.Banking, filed.Id, Cancellation);
-        var reject = await Api.AiProposals(viewer).RejectRawAsync(crew.Banking, filed.Id, ProposalBodies.Rejection(null), Cancellation);
+        var accept = await Api.AiProposals(noGrant).AcceptRawAsync(crew.Banking, filed.Id, Cancellation);
+        var reject = await Api.AiProposals(noGrant).RejectRawAsync(crew.Banking, filed.Id, ProposalBodies.Rejection(null), Cancellation);
 
         Assert.Multiple(() =>
         {
-            Assert.That(accept.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
-            Assert.That(reject.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
+            Assert.That(accept.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
+            Assert.That(reject.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
         });
         Assert.That(await CaseWrites.RowCountAsync(crew.Acme, "test_case", Cancellation), Is.Zero);
     }

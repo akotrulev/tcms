@@ -66,7 +66,7 @@ function anExecutionSummary(id: string, caseKey: string): TestExecutionSummary {
 /** Everything this screen reads. `runStatus` and `permissions` are what the arms vary. */
 function mockReads({
   runStatus = 'IN_PROGRESS',
-  permissions = ['result:submit', 'result:amend', 'run:execute'],
+  permissions = ['result:submit', 'project:contribute'],
   execution = anExecution({ id: EX_2, caseKey: 'TC-2', caseTitle: 'The TC-2 case', lockVersion: 3 }),
 }: {
   runStatus?: RunStatus
@@ -231,7 +231,7 @@ describe('ExecutionPage keyboard', () => {
 
   it('records nothing for a caller who holds neither result key', async () => {
     const user = userEvent.setup()
-    mockReads({ permissions: ['run:execute'] })
+    mockReads({ permissions: ['project:contribute'] })
     const sent = mockSubmit()
     await renderScreen()
     await waitFor(() => expect(screen.getByTestId('Execution.Action.PASSED')).toBeDisabled())

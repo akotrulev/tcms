@@ -172,12 +172,12 @@ export function IngestionJobPage() {
                       </TableCell>
                       <TableCell align="right">
                         {/*
-                          `case:edit`, disabled with the reason rather than hidden (§31). It is
+                          `project:contribute`, disabled with the reason rather than hidden (§31). It is
                           the same key that writes a case's automationKey, and Automation Service
                           deliberately does not hold it — so a leaked CI token cannot re-point
                           where anybody's results land.
                         */}
-                        <PermissionGate projectId={projectId} permission="case:edit">
+                        <PermissionGate projectId={projectId} permission="project:contribute">
                           {({ allowed, reason }) => (
                             <Button
                               size="sm"

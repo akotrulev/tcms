@@ -57,7 +57,7 @@ function renderPage() {
 
 function mockReads() {
   vi.spyOn(api, 'get').mockImplementation((async (path: string) => {
-    if (path.startsWith('/me/permissions')) return heldPermissions(['issue:read', 'issue:create'])
+    if (path.startsWith('/me/permissions')) return heldPermissions(['project:read', 'issue:write'])
     // Anchored, so `/projects/p1/workflow` is not caught by the project arm's prefix.
     if (/^\/projects\/[^/]+\/workflow$/.test(path)) {
       return aProjectWorkflow({ types: [STORY, SUBTASK, EPIC] })

@@ -13,8 +13,8 @@
  * **It must never be read as "the caller may do this."** Two independent reasons, both live:
  *
  *   - `GET /me/permissions` answers the *keys* a caller holds, and §A3's qualifiers narrow
- *     several of them — ~~`case:delete` is `OWN` for a Test Engineer~~ → **no seeded grant carries
- *     a qualifier since `V52`** (§207 emptied `OWN`, §210 `PLAN_SCOPE`), so today every key on the
+ *     several of them — ~~a contributor's delete covered only their own rows~~ → **no seeded grant
+ *     carries a qualifier** (§207 emptied `OWN`, §210 `PLAN_SCOPE`), so today every key on the
  *     wire answers `ALL`. The reason survives the example: the qualifier is *data*, a future grant
  *     may carry one, and a listing rule that assumed otherwise would fail **open**. A tool listed
  *     on the key can still 403 on the row.
@@ -76,25 +76,9 @@ export interface ToolArm {
    * least one, and that each name is a property the tool actually declares.
    */
   targets?: readonly string[];
-  /**
-   * The permission this arm costs **for this particular input**, when one key does not cover it.
-   *
-   * `tcms_review_verdict` is the whole reason it exists: one arm serves cases, suites and plans,
-   * and the key charged is the *subject's* — so the declared `case:review` sent every caller
-   * refused on a `TS-` or `TP-` key to an administrator to ask for the wrong thing. That is
-   * {@link Attempt.permission}'s own failure reproduced one level down, on the surface's only
-   * `any`-gated tool, which is exactly the tool most often listed for a caller holding one of its
-   * three keys and refused on the other two.
-   *
-   * Synchronous and derived from the input alone — the subject's kind is readable off the display
-   * key's prefix, so nothing here needs a round trip. Returning `undefined` falls back to
-   * {@link ToolArm.permission}. Whatever it returns must be inside the tool's gate;
-   * `writes.test.ts` asserts that over every declared subject.
-   */
-  permissionFor?: (input: Record<string, unknown>) => string | undefined;
 }
 
-/** `all`: every permission is required to list. `any`: one is enough — see `tcms_review_verdict`. */
+/** `all`: every permission is required to list. `any`: one is enough — see `tcms_write_release`. */
 export type GateMode = 'all' | 'any';
 
 export interface ToolGate {
@@ -129,10 +113,10 @@ export interface ToolDefinition {
   /**
    * An extra sentence for a session that reaches only part of an `any` gate.
    *
-   * `tcms_review_verdict` is the one tool listed on a per-subject basis: a caller holding
-   * `case:review` and not `plan:review` sees it, and its description has to say which subjects
-   * it will accept *for them*. Composed per session rather than baked, because the answer is a
-   * property of the credential and not of the build.
+   * `tcms_write_release` is listed on either of two keys: a Member holds `project:contribute` and
+   * not `release:cut`, sees it, and its description has to say which arms it will accept *for
+   * them*. Composed per session rather than baked, because the answer is a property of the
+   * credential and not of the build.
    */
   narrow?: (held: ReadonlySet<string>) => string | undefined;
   run: (session: Session, input: Record<string, unknown>) => Promise<unknown>;
@@ -154,9 +138,8 @@ export function deletes(tool: ToolDefinition): boolean {
  *
  * ## This is the ceiling now, and it is a weaker instrument than the one it replaced
  *
- * Until `V52` (roles spec §A6a, handoff §210) an agent credential could not delete, because the
- * `Agent` role did not hold the keys. §210 made `Agent` equal to Test Engineer and moved the gate
- * here: `destructiveHint` is what makes a host prompt, and `withheldConsent` in `server.ts` is
+ * Until §210 (roles spec §A6a) an agent credential could not delete, because the `Agent` role did
+ * not hold the keys. §210 granted them and moved the gate here: `destructiveHint` is what makes a host prompt, and `withheldConsent` in `server.ts` is
  * what makes the prompt mandatory rather than advisory on clients that can be asked.
  *
  * **Know what an annotation is worth.** The spec's own words are that these are *hints*, and that

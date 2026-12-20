@@ -14,10 +14,10 @@ namespace Tcms.IntegrationTests.Identity;
 /// catch it.
 /// </summary>
 /// <remarks>
-/// <para>Each test has its own Northwind — a Company Admin; a Test Lead granted directly on Atlas and Boreal; an
-/// Engineer on Atlas through the QA team only (and lead of Platform, QA's child); a Rover holding Test Engineer
-/// company-wide (INHERITED); a Viewer on Atlas alone; an INVITED and a REMOVED member — and Southwind with one Test Lead,
-/// as the Java seeded them.</para>
+/// <para>Each test has its own Northwind — a Company Admin; a Manager granted directly on Atlas and Boreal; an
+/// Engineer on Atlas through the QA team only (and lead of Platform, QA's child); a Rover holding Member
+/// company-wide (INHERITED); a plain Member on Atlas alone; an INVITED and a REMOVED member — and Southwind with one
+/// Manager.</para>
 /// <para>The Agreement sweeps asked the Java <c>ProjectAccess.canView</c>; here they ask
 /// <c>GET /me/permissions?projectId=</c> with each person's own session for <c>project:read</c> — the same evaluator,
 /// observed over the wire (<see cref="OrgChartAgreement"/>). The Tenancy group's two RLS arms read tables as
@@ -81,13 +81,13 @@ public sealed class OrgChartEndpointTests : ApiTest
         await Seed.TeamLeadAsync(north, platformTeam, engineerId, Cancellation);
 
         grantAdmin = await Seed.CompanyGrantAsync(north, RoleIds.CompanyAdmin, adminId, Cancellation);
-        grantLeadAtlas = await Seed.ProjectGrantAsync(north, RoleIds.TestLead, leadId, atlas, Cancellation);
-        grantLeadBoreal = await Seed.ProjectGrantAsync(north, RoleIds.TestLead, leadId, boreal, Cancellation);
-        grantQaTeam = await Seed.TeamProjectGrantAsync(north, RoleIds.TestEngineer, qaTeam, atlas, Cancellation);
-        grantRover = await Seed.CompanyGrantAsync(north, RoleIds.TestEngineer, roverId, Cancellation);
-        await Seed.ProjectGrantAsync(north, RoleIds.Viewer, viewerId, atlas, Cancellation);
+        grantLeadAtlas = await Seed.ProjectGrantAsync(north, RoleIds.Manager, leadId, atlas, Cancellation);
+        grantLeadBoreal = await Seed.ProjectGrantAsync(north, RoleIds.Manager, leadId, boreal, Cancellation);
+        grantQaTeam = await Seed.TeamProjectGrantAsync(north, RoleIds.Member, qaTeam, atlas, Cancellation);
+        grantRover = await Seed.CompanyGrantAsync(north, RoleIds.Member, roverId, Cancellation);
+        await Seed.ProjectGrantAsync(north, RoleIds.Member, viewerId, atlas, Cancellation); // A Member: every project role reads the chart, clipped to its own projects.
         await Seed.CompanyReadBaselineAsync(north, Cancellation);
-        await Seed.ProjectGrantAsync(south, RoleIds.TestLead, outsiderId, southProject, Cancellation);
+        await Seed.ProjectGrantAsync(south, RoleIds.Manager, outsiderId, southProject, Cancellation);
         await Seed.CompanyReadBaselineAsync(south, Cancellation);
 
         sessions = new Dictionary<Guid, string>
@@ -161,28 +161,28 @@ public sealed class OrgChartEndpointTests : ApiTest
         {
             Assert.That(engineer.LeadsTeams.Select(team => team.Name), Is.EqualTo(new[] { "Platform" }));
             Assert.That(engineer.CompanyRoles, Is.Empty);
-            Assert.That(engineer.Projects[0].RoleName, Is.EqualTo("Test Engineer"), "from the QA team's grant, not from leading Platform");
+            Assert.That(engineer.Projects[0].RoleName, Is.EqualTo("Member"), "from the QA team's grant, not from leading Platform");
         });
     }
 
     [Test]
-    public async Task TheGaps_Should_NameOnlyTheSystemKeys_When_ALeadAndEngineersStaffTheColumn()
+    public async Task TheGaps_Should_NameOnlyTheSystemKeys_When_AManagerAndMembersStaffTheColumn()
     {
         var view = await Api.OrgChart(sessions[adminId]).GetAsync(Cancellation);
 
         var gaps = view.GapsOn(atlas);
         Assert.Multiple(() =>
         {
-            Assert.That(gaps, Does.Not.Contain("case:approve"));
+            Assert.That(gaps, Does.Not.Contain("release:cut"));
             Assert.That(gaps, Does.Not.Contain("project:settings"));
-            Assert.That(gaps, Does.Not.Contain("case:review"));
+            Assert.That(gaps, Does.Not.Contain("project:contribute"));
             Assert.That(gaps, Does.Contain("company:create"), "SYSTEM-scope keys are a gap on every column");
             Assert.That(gaps, Does.Contain("instance:audit"));
         });
     }
 
     [Test]
-    public async Task TheGaps_Should_NameTheApprovalKeys_When_NobodyCanApproveOnTheColumn()
+    public async Task TheGaps_Should_NameTheManagerKeys_When_NoManagerStaffsTheColumn()
     {
         await Seed.DeleteGrantAsync(north, grantLeadBoreal, Cancellation);
         await Seed.DeleteGrantAsync(north, grantAdmin, Cancellation);
@@ -192,9 +192,9 @@ public sealed class OrgChartEndpointTests : ApiTest
         var gaps = view.GapsOn(boreal);
         Assert.Multiple(() =>
         {
-            Assert.That(gaps, Is.SupersetOf(new[] { "case:approve", "suite:approve", "plan:approve", "project:settings", "project:members" }));
-            Assert.That(gaps, Does.Not.Contain("case:review"), "Rover's inherited Test Engineer still reviews there");
-            Assert.That(gaps, Does.Not.Contain("case:edit"));
+            Assert.That(gaps, Is.SupersetOf(new[] { "project:settings", "project:members", "project:audit", "release:cut", "time:approve" }));
+            Assert.That(gaps, Does.Not.Contain("project:contribute"), "Rover's inherited Member still works there");
+            Assert.That(gaps, Does.Not.Contain("case:create"));
         });
     }
 
@@ -203,11 +203,11 @@ public sealed class OrgChartEndpointTests : ApiTest
     {
         await Seed.DeleteGrantAsync(north, grantLeadBoreal, Cancellation);
         await Seed.DeleteGrantAsync(north, grantAdmin, Cancellation);
-        await Seed.ProjectGrantAsync(north, RoleIds.TestLead, inviteeId, boreal, Cancellation);
+        await Seed.ProjectGrantAsync(north, RoleIds.Manager, inviteeId, boreal, Cancellation);
 
         var view = await Api.OrgChart(sessions[roverId]).GetAsync(Cancellation);
 
-        Assert.That(view.GapsOn(boreal), Does.Contain("case:approve"), "an unredeemed invitation cannot approve anything");
+        Assert.That(view.GapsOn(boreal), Does.Contain("release:cut"), "an unredeemed invitation cannot cut anything");
     }
 
     [Test]
@@ -367,7 +367,7 @@ public sealed class OrgChartEndpointTests : ApiTest
         Assert.Multiple(() =>
         {
             Assert.That(cell.Via, Is.EqualTo(OrgChartAssignmentVia.DIRECT));
-            Assert.That(cell.RoleName, Is.EqualTo("Test Lead"));
+            Assert.That(cell.RoleName, Is.EqualTo("Manager"));
             Assert.That(cell.ViaTeam, Is.Null, "viaTeam is non-null exactly when via is TEAM");
         });
     }
@@ -381,7 +381,7 @@ public sealed class OrgChartEndpointTests : ApiTest
         Assert.Multiple(() =>
         {
             Assert.That(cell.Via, Is.EqualTo(OrgChartAssignmentVia.TEAM));
-            Assert.That(cell.RoleName, Is.EqualTo("Test Engineer"));
+            Assert.That(cell.RoleName, Is.EqualTo("Member"));
             Assert.That(cell.ViaTeam, Is.EqualTo(new TeamRef(qaTeam, "QA")));
         });
     }
@@ -396,7 +396,7 @@ public sealed class OrgChartEndpointTests : ApiTest
         {
             Assert.That(view.CellProjectIds(roverId), Is.EquivalentTo(new[] { atlas, boreal }));
             Assert.That(rover.Projects.Select(cell => cell.Via), Is.All.EqualTo(OrgChartAssignmentVia.INHERITED));
-            Assert.That(rover.Projects.Select(cell => cell.RoleName), Is.All.EqualTo("Test Engineer"));
+            Assert.That(rover.Projects.Select(cell => cell.RoleName), Is.All.EqualTo("Member"));
             Assert.That(rover.Projects.Select(cell => cell.ViaTeam), Is.All.Null);
         });
     }
@@ -404,15 +404,16 @@ public sealed class OrgChartEndpointTests : ApiTest
     [Test]
     public async Task Via_Should_ReplaceTheInheritedRole_When_AGrantNamesTheProject()
     {
-        await Seed.ProjectGrantAsync(north, RoleIds.Viewer, roverId, atlas, Cancellation);
+        await Seed.CompanyGrantAsync(north, RoleIds.Manager, roverId, Cancellation);
+        await Seed.ProjectGrantAsync(north, RoleIds.Member, roverId, atlas, Cancellation); // Member under a company-wide Manager (seeded past the API): the pair that still tells replace from union.
 
         var view = await Api.OrgChart(sessions[adminId]).GetAsync(Cancellation);
 
         Assert.Multiple(() =>
         {
-            Assert.That(view.Cell(roverId, atlas).RoleName, Is.EqualTo("Viewer"), "replace, not union: a weaker named grant wins");
+            Assert.That(view.Cell(roverId, atlas).RoleName, Is.EqualTo("Member"), "replace, not union: a weaker named grant wins");
             Assert.That(view.Cell(roverId, atlas).Via, Is.EqualTo(OrgChartAssignmentVia.DIRECT));
-            Assert.That(view.Cell(roverId, boreal).RoleName, Is.EqualTo("Test Engineer"), "replace applies per project");
+            Assert.That(view.Cell(roverId, boreal).RoleName, Is.EqualTo("Manager"), "replace applies per project");
             Assert.That(view.Cell(roverId, boreal).Via, Is.EqualTo(OrgChartAssignmentVia.INHERITED));
             Assert.That(view.Person(roverId).Projects, Has.Count.EqualTo(2), "one string per cell");
         });
@@ -421,16 +422,16 @@ public sealed class OrgChartEndpointTests : ApiTest
     [Test]
     public async Task Via_Should_FollowTheStrongerGrant_When_TwoGrantsNameOneProject()
     {
-        await Seed.ProjectGrantAsync(north, RoleIds.Viewer, engineerId, atlas, Cancellation);
+        await Seed.ProjectGrantAsync(north, RoleIds.Manager, engineerId, atlas, Cancellation); // Nothing is weaker than Member now, so the direct grant is the stronger one.
 
         var view = await Api.OrgChart(sessions[adminId]).GetAsync(Cancellation);
 
         var cell = view.Cell(engineerId, atlas);
         Assert.Multiple(() =>
         {
-            Assert.That(cell.RoleName, Is.EqualTo("Test Engineer"));
-            Assert.That(cell.Via, Is.EqualTo(OrgChartAssignmentVia.TEAM), "the arm and the name come from one grant");
-            Assert.That(cell.ViaTeam?.Name, Is.EqualTo("QA"));
+            Assert.That(cell.RoleName, Is.EqualTo("Manager"));
+            Assert.That(cell.Via, Is.EqualTo(OrgChartAssignmentVia.DIRECT), "the arm and the name come from one grant");
+            Assert.That(cell.ViaTeam, Is.Null);
         });
     }
 

@@ -6,7 +6,7 @@ namespace Tcms.IntegrationTests.Project;
 
 /// <summary>
 /// The classification vocabulary's writes under <c>/projects/{id}/classification/values</c>. The permission is the
-/// dimension's: a Test Lead fills their project's Feature tree (<c>project:settings</c>) and is refused the company's
+/// dimension's: a Manager fills their project's Feature tree (<c>project:settings</c>) and is refused the company's
 /// Test Type (<c>company:vocabulary</c>), on create, edit and retire alike; a dimension the caller cannot address is a
 /// bodiless <c>404</c>. A parent from another dimension or another project is a field error; names are unique per
 /// parent, case-insensitively, among live values; an edit renames without moving or changing axis; a retire is soft,
@@ -16,7 +16,7 @@ namespace Tcms.IntegrationTests.Project;
 /// </summary>
 /// <remarks>
 /// Each test has its own Acme (Online Banking, Mobile App) and Umbra (its own Online Banking), each with the company
-/// and project defaults. Personas: a Test Lead and a Test Engineer on Banking, Acme's Company Admin, a member with no
+/// and project defaults. Personas: a Manager and a Member on Banking, Acme's Company Admin, a member with no
 /// grant. The dimension and the seeded <c>Functional</c> value are read from the rows the seed functions wrote, where
 /// the Java read them from <c>GET /classification</c>, so a test's first request is its subject.
 /// </remarks>
@@ -53,8 +53,8 @@ public sealed class ClassificationValueWriteEndpointTests : ApiTest
         var adminId = await Seed.ActiveMemberAsync(acme, "voc-admin", "A. Admin", Cancellation);
         var engineerId = await Seed.ActiveMemberAsync(acme, "voc-engineer", "E. Engineer", Cancellation);
         var noGrantId = await Seed.ActiveMemberAsync(acme, "voc-nogrant", "N. Grant", Cancellation);
-        await Seed.ProjectGrantAsync(acme, RoleIds.TestLead, leadId, banking, Cancellation);
-        await Seed.ProjectGrantAsync(acme, RoleIds.TestEngineer, engineerId, banking, Cancellation);
+        await Seed.ProjectGrantAsync(acme, RoleIds.Manager, leadId, banking, Cancellation);
+        await Seed.ProjectGrantAsync(acme, RoleIds.Member, engineerId, banking, Cancellation);
         await Seed.CompanyGrantAsync(acme, RoleIds.CompanyAdmin, adminId, Cancellation);
 
         featureDimension = await ProjectRows.DimensionIdAsync(acme, banking, "feature", Cancellation);
@@ -69,7 +69,7 @@ public sealed class ClassificationValueWriteEndpointTests : ApiTest
     }
 
     [Test]
-    public async Task Gate_Should_Create_When_ATestLeadFillsTheirProjectsFeatureTree()
+    public async Task Gate_Should_Create_When_AManagerFillsTheirProjectsFeatureTree()
     {
         var response = await Api.Classification(lead).CreateValueRawAsync(banking, inputs.Feature("Payments"), Cancellation);
 
@@ -77,7 +77,7 @@ public sealed class ClassificationValueWriteEndpointTests : ApiTest
     }
 
     [Test]
-    public async Task Gate_Should_RefuseWithASentence_When_ATestLeadAddsATestType()
+    public async Task Gate_Should_RefuseWithASentence_When_AManagerAddsATestType()
     {
         var response = await Api.Classification(lead).CreateValueRawAsync(banking, inputs.TestType("Chaos monkey"), Cancellation);
 
@@ -94,7 +94,7 @@ public sealed class ClassificationValueWriteEndpointTests : ApiTest
     }
 
     [Test]
-    public async Task Gate_Should_RefuseBothAndStillServeTheRead_When_ATestEngineerWrites()
+    public async Task Gate_Should_RefuseBothAndStillServeTheRead_When_AMemberWrites()
     {
         var feature = await Api.Classification(engineer).CreateValueRawAsync(banking, inputs.Feature("Ledger"), Cancellation);
         var testType = await Api.Classification(engineer).CreateValueRawAsync(banking, inputs.TestType("Ledger"), Cancellation);

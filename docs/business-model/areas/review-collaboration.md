@@ -1,6 +1,6 @@
 # AREA-005 — Review & Collaboration
 
-**Created:** 2026-08-03 · **Owned by:** `be-shared-business-documentation`
+**Created:** 2026-08-03 · **Last updated:** 2026-12-20 (project roles only) · **Owned by:** `be-shared-business-documentation`
 **Derived from:** code by `be-documenter` @ `93444b2` on 2026-08-03
 
 Covers `project.ReviewController` and its service: peer review, threaded comments, reviewer
@@ -15,9 +15,9 @@ at it — without inventing a separate mechanism for each of the three content t
 
 ## Actors
 
-- **Anyone who can see the project (incl. Viewer)** — may comment and read reviews.
-- **Test Engineer and above** — may give a formal review verdict (LGTM / request changes).
-- **Test Lead and above** — may approve, and may resolve comment threads.
+- ~~Anyone who can see the project may comment; Test Engineers review; Test Leads approve~~ →
+  **Members and Managers** — comment, review, approve and resolve comment threads. A CI credential reads
+  only.
 - **Anyone with review rights on the subject** — may ask ("assign") a specific colleague or
   team to review; may withdraw a request they made or that's theirs to manage.
 
@@ -51,8 +51,9 @@ at it — without inventing a separate mechanism for each of the three content t
   serve all three without tripling the code (and the ways it could disagree with itself).
   `ReviewController.java:22-31` `#observed`.
 - **Commenting is a separate, lower tier from formally reviewing, and it is deliberately ONE
-  permission covering all three content types** — a Viewer may comment on a case, a suite, or a
-  plan with the same single grant. Naming the wrong thing when refused matters enough that
+  permission covering all three content types** — ~~a Viewer may comment on a case, a suite, or a
+  plan with the same single grant~~ → every Member may comment, review and approve; the two tiers no
+  longer separate any role. Naming the wrong thing when refused matters enough that
   commenting and reviewing get two different 403 sentences. `ReviewController.java:94-116,247-256`
   `#observed`.
 - **Resolving a comment thread costs the reviewing permission, not the commenting one** — marking

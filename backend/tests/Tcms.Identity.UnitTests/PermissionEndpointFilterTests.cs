@@ -63,9 +63,9 @@ public sealed class PermissionEndpointFilterTests
     public async Task Should_Pass_When_TheProjectGrantHoldsThePermission()
     {
         companyContext.CompanyId.Returns(Company);
-        evaluator.EvaluateAsync(User, ProjectId, Arg.Any<CancellationToken>()).Returns(Held("project:read", "suite:manage"));
+        evaluator.EvaluateAsync(User, ProjectId, Arg.Any<CancellationToken>()).Returns(Held("project:read", "project:contribute"));
 
-        Assert.That(await InvokeAsync("suite:manage", ProjectId.ToString()), Is.SameAs(Passed));
+        Assert.That(await InvokeAsync("project:contribute", ProjectId.ToString()), Is.SameAs(Passed));
     }
 
     [Test]
@@ -74,7 +74,7 @@ public sealed class PermissionEndpointFilterTests
         companyContext.CompanyId.Returns(Company);
         evaluator.EvaluateAsync(User, ProjectId, Arg.Any<CancellationToken>()).Returns(Held());
 
-        Assert.That(await InvokeAsync("suite:manage", ProjectId.ToString()), Is.TypeOf<NotFound>());
+        Assert.That(await InvokeAsync("project:contribute", ProjectId.ToString()), Is.TypeOf<NotFound>());
     }
 
     [Test]
@@ -83,7 +83,7 @@ public sealed class PermissionEndpointFilterTests
         companyContext.CompanyId.Returns(Company);
         evaluator.EvaluateAsync(User, ProjectId, Arg.Any<CancellationToken>()).Returns(Held("project:read"));
 
-        var refused = (ProblemResult)(await InvokeAsync("suite:manage", ProjectId.ToString()))!;
+        var refused = (ProblemResult)(await InvokeAsync("project:contribute", ProjectId.ToString()))!;
 
         Assert.That(refused.Problem.Scope, Is.EqualTo(ProblemScope.PROJECT));
     }
@@ -92,9 +92,9 @@ public sealed class PermissionEndpointFilterTests
     public async Task Should_AskCompanyWide_When_TheProjectRouteValueIsNotAnId()
     {
         companyContext.CompanyId.Returns(Company);
-        evaluator.EvaluateCompanyWideAsync(User, Arg.Any<CancellationToken>()).Returns(Held("suite:manage"));
+        evaluator.EvaluateCompanyWideAsync(User, Arg.Any<CancellationToken>()).Returns(Held("project:contribute"));
 
-        Assert.That(await InvokeAsync("suite:manage", "not-an-id"), Is.SameAs(Passed));
+        Assert.That(await InvokeAsync("project:contribute", "not-an-id"), Is.SameAs(Passed));
     }
 
     [Test]

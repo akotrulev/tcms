@@ -2,7 +2,7 @@ using Microsoft.AspNetCore.TestHost;
 
 namespace Tcms.IntegrationTests.Harness;
 
-/// <summary>A company, its project and two Test Leads signed in on the notifier host — the Java delivery tests' fixture.</summary>
+/// <summary>A company, its project and two Managers signed in on the notifier host — the Java delivery tests' fixture.</summary>
 public sealed record NotificationWorld(Guid Company, Guid Project, Guid Lead, string LeadToken, Guid Peer, string PeerToken);
 
 /// <summary>
@@ -35,8 +35,8 @@ public sealed class NotificationDeliverySeeder(Seed seed, TcmsAppFactory host, I
         await seed.ProjectDefaultsAsync(company, project, cancellationToken);
         var lead = await seed.ActiveMemberAsync(company, "notify-lead", "L. Lead", cancellationToken);
         var peer = await seed.ActiveMemberAsync(company, "notify-peer", "P. Peer", cancellationToken);
-        await seed.ProjectGrantAsync(company, RoleIds.TestLead, lead, project, cancellationToken);
-        await seed.ProjectGrantAsync(company, RoleIds.TestLead, peer, project, cancellationToken);
+        await seed.ProjectGrantAsync(company, RoleIds.Manager, lead, project, cancellationToken);
+        await seed.ProjectGrantAsync(company, RoleIds.Manager, peer, project, cancellationToken);
 
         return new NotificationWorld(
             company, project, lead, await SessionAsync(company, lead, cancellationToken), peer, await SessionAsync(company, peer, cancellationToken));

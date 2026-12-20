@@ -6,7 +6,7 @@ namespace Tcms.Http;
 
 /// <summary>
 /// A contract enum from the string the database and the catalogue spell it as — the name the generated member carries in
-/// its <see cref="JsonStringEnumMemberNameAttribute"/> (<c>"Company Admin"</c>, <c>"case:read"</c>), else its own name.
+/// its <see cref="JsonStringEnumMemberNameAttribute"/> (<c>"Company Admin"</c>, <c>"project:read"</c>), else its own name.
 /// </summary>
 public static class ContractEnum
 {

@@ -8,7 +8,7 @@ namespace Tcms.IntegrationTests.Billing;
 /// <summary>
 /// Nobody outside Finance and the admins reaches the surface that knows a price (plan 032 Q2): the port of the Java
 /// <c>com.tcms.billing.BillingMoneyBoundaryTest</c>. The refused operations are computed from the contract's <c>billing</c> tag, one
-/// case each; <c>budget-burn</c> is the one a Test Engineer may call (019 D-h) and is asserted as that exception. The permissions the
+/// case each; <c>budget-burn</c> is the one a Member may call (019 D-h) and is asserted as that exception. The permissions the
 /// Java evaluated are read from <c>GET /me/permissions</c>.
 /// </summary>
 [TestFixture]
@@ -48,7 +48,7 @@ public sealed class BillingMoneyBoundaryTests : ApiTest
         await Seed.CompanyGrantAsync(company, RoleIds.Finance, finance, Cancellation);
         var accountManager = await Seed.TrackerMemberAsync(company, "Anna Konto", Cancellation);
         await Seed.CompanyGrantAsync(company, RoleIds.AccountManager, accountManager, Cancellation);
-        var engineer = await Seed.TrackerMemberAsync(company, "Dana Test", RoleIds.TestEngineer, [project], Cancellation);
+        var engineer = await Seed.TrackerMemberAsync(company, "Dana Test", RoleIds.Member, [project], Cancellation);
         client = await Seed.ClientAsync(company, "Acme Retail", "ACTIVE", Cancellation);
         await Seed.AttachClientAsync(company, project, client, Cancellation);
         var issue = await Seed.TimeIssueFactAsync(company, project, new TimeIssueRow("BND-1", "Card capture"), Cancellation);
@@ -103,7 +103,7 @@ public sealed class BillingMoneyBoundaryTests : ApiTest
     }
 
     [TestCaseSource(nameof(OperationsBehindAMoneyKey))]
-    public async Task Should_RefuseTheTestEngineer_When_TheOperationIsBehindAMoneyKey(string operation)
+    public async Task Should_RefuseTheMember_When_TheOperationIsBehindAMoneyKey(string operation)
     {
         var response = await asEngineer.SendAsync(operation, Cancellation);
 
@@ -111,7 +111,7 @@ public sealed class BillingMoneyBoundaryTests : ApiTest
     }
 
     [Test]
-    public async Task Should_ServeTheBurnToATestEngineer_When_TheProjectHasABudget()
+    public async Task Should_ServeTheBurnToAMember_When_TheProjectHasABudget()
     {
         await admin.SetBudgetAsync(project, BillingBodies.HoursBudget(100), Cancellation);
 
@@ -126,7 +126,7 @@ public sealed class BillingMoneyBoundaryTests : ApiTest
     }
 
     [Test]
-    public async Task Should_HoldTimeLogAndNoMoneyKey_When_TheCallerIsATestEngineer()
+    public async Task Should_HoldTimeLogAndNoMoneyKey_When_TheCallerIsAMember()
     {
         var held = await Api.Me(danaToken).PermissionKeysAsync(project, Cancellation);
 

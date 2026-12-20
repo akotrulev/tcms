@@ -80,7 +80,7 @@ export function RoadmapView({
             + 'strings across a real instance are not as clean as they look — so this is empty '
             + 'until somebody creates the first one, and it is not a fault in this screen.',
           action: (
-            <PermissionGate projectId={projectId} permission="release:manage">
+            <PermissionGate projectId={projectId} permission="project:contribute">
               {({ allowed }) => (
                 <Button
                   variant="primary"

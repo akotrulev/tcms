@@ -171,7 +171,7 @@ const searchCases: ToolDefinition = {
     + '("TC-42") short-circuits to an exact lookup, so this is also how you find one case by key. '
     + 'Every filter narrows; none of them widen. Results are summaries: call tcms_open_case for '
     + 'the steps, the conditions and the version needed to edit it.',
-  gate: { mode: 'all', permissions: ['case:read'] },
+  gate: { mode: 'all', permissions: ['project:read'] },
   inputSchema: {
     type: 'object',
     additionalProperties: false,
@@ -264,7 +264,7 @@ const openCase: ToolDefinition = {
     + 'is what you must send back to edit it** — an edit without it is last-write-wins over '
     + "whoever is editing the same case right now. Ask for `history` to see how it has been "
     + 'executed, and `versions` to see how it has changed.',
-  gate: { mode: 'all', permissions: ['case:read'] },
+  gate: { mode: 'all', permissions: ['project:read'] },
   inputSchema: {
     type: 'object',
     additionalProperties: false,
@@ -310,7 +310,7 @@ const listSuites: ToolDefinition = {
     'Suites are FLAT — a named collection, not a folder in a tree. A suite\'s members are three '
     + 'arms together: cases filed in it, cases added to it explicitly, and cases matched by its '
     + 'tag rules. Open one to see which arm each member came from, and its lockVersion.',
-  gate: { mode: 'all', permissions: ['case:read'] },
+  gate: { mode: 'all', permissions: ['project:read'] },
   inputSchema: {
     type: 'object',
     additionalProperties: false,
@@ -343,12 +343,12 @@ const listLibrary: ToolDefinition = {
   title: 'Read the reusable condition library',
   description:
     'The project\'s reusable pre/post conditions, which a case or suite may attach by id instead '
-    + 'of repeating the text. **Read-only here by design**: writing costs library:manage, which '
-    + 'this surface deliberately does not carry, because that permission is gated by an impact '
-    + 'modal an API caller never sees. Reference an existing entry; do not invent one. There is no '
+    + 'of repeating the text. **Read-only here by design**: editing an entry propagates to every '
+    + 'case attaching it, and what guards that is an impact modal an API caller never sees. '
+    + 'Reference an existing entry; do not invent one. There is no '
     + 'shared-step library — it was retired in §239 because nothing ever resolved an entry\'s body, '
     + 'so a reference propagated to nothing. Steps are written on the case that owns them.',
-  gate: { mode: 'all', permissions: ['case:read'] },
+  gate: { mode: 'all', permissions: ['project:read'] },
   inputSchema: {
     type: 'object',
     additionalProperties: false,
@@ -389,7 +389,7 @@ const listArtifacts: ToolDefinition = {
     + 'or nothing at all for a page reference, which is reached by `docPageId`. `writeOnce` marks '
     + 'a sign-off record, which cannot be corrected or removed — it is superseded instead. The '
     + 'ids here are what tcms_write_artifact takes.',
-  gate: { mode: 'all', permissions: ['artifact:read'] },
+  gate: { mode: 'all', permissions: ['project:contribute'] },
   inputSchema: {
     type: 'object',
     additionalProperties: false,
@@ -435,7 +435,7 @@ const docTree: ToolDefinition = {
     + 'no separate acceptance-criterion record; a requirement IS a documentation block, and a '
     + 'case is linked to a block. Open a page to get its block ids, which are what a link cites '
     + 'and what survives an edit to the text.',
-  gate: { mode: 'all', permissions: ['doc:read'] },
+  gate: { mode: 'all', permissions: ['project:contribute'] },
   inputSchema: { type: 'object', additionalProperties: false, properties: { ...PAGING_PROPERTIES } },
   run: async (session, input) => {
     const pages = await session.client.GET('/projects/{projectId}/doc-pages', {
@@ -454,7 +454,7 @@ const openDocPage: ToolDefinition = {
     + 'read the whole page before writing any of it. Pass `as: "markdown"` to read it as TCMS '
     + 'spec markdown instead — every block ends with `{#<its id>}`, which is what an edit through '
     + 'tcms_write_doc_page\'s `markdown` argument starts from. See the revise-spec process.',
-  gate: { mode: 'all', permissions: ['doc:read'] },
+  gate: { mode: 'all', permissions: ['project:contribute'] },
   inputSchema: {
     type: 'object',
     additionalProperties: false,
@@ -505,7 +505,7 @@ const listPlans: ToolDefinition = {
     'Test plans, or one plan with its cases and its current statistics. Statistics come from the '
     + 'latest execution of each case, so they answer "where does this plan stand now" rather than '
     + '"what happened in run TR-3".',
-  gate: { mode: 'all', permissions: ['case:read'] },
+  gate: { mode: 'all', permissions: ['project:read'] },
   inputSchema: {
     type: 'object',
     additionalProperties: false,
@@ -553,7 +553,7 @@ const openRun: ToolDefinition = {
     'Runs, one run with its executions, or one execution in full. **An execution has no display '
     + 'key and never will** — name it by the run and the case (TR-1 plus TC-42) and this will find '
     + 'it. The execution detail carries the lockVersion tcms_record_result needs.',
-  gate: { mode: 'all', permissions: ['case:read'] },
+  gate: { mode: 'all', permissions: ['project:read'] },
   inputSchema: {
     type: 'object',
     additionalProperties: false,
@@ -653,7 +653,7 @@ const readIssue: ToolDefinition = {
     + 'specification blocks it is bound to. **Start here when you have been asked to do some '
     + 'work**: `queue` lists what has been flagged for you, and `context` on one of them fetches '
     + 'everything needed to do it in a single read.',
-  gate: { mode: 'all', permissions: ['issue:read'] },
+  gate: { mode: 'all', permissions: ['project:read'] },
   inputSchema: {
     type: 'object',
     additionalProperties: false,
@@ -805,10 +805,10 @@ const triage: ToolDefinition = {
     'The health dashboard, the quarantined cases, what CI has recently posted, and the learned '
     + 'test-name mappings — the four reads that answer "what is wrong here". Use it before '
     + 'proposing new coverage: a stale or unmatched case is a repair, not a gap.',
-  // Two keys, and the merge is safe under §2 because every reachable intersection holds both:
-  // `Viewer` contributes neither, and the one role holding `case:read` without `report:view` is
-  // `Automation Service`, which is non-assignable since V41 and never an owner.
-  gate: { mode: 'all', permissions: ['case:read', 'report:view'] },
+  // Two keys, and every role an assistant can act for holds both. The one role holding
+  // `project:read` without `project:contribute` is `Automation Service`, which does not carry
+  // this surface.
+  gate: { mode: 'all', permissions: ['project:read', 'project:contribute'] },
   inputSchema: {
     type: 'object',
     additionalProperties: false,
@@ -829,7 +829,7 @@ const triage: ToolDefinition = {
       Quarantine comes off the board rather than off a list of its own, because that is where it
       lives: §121's `QUARANTINE` cards are generated from `case_flake`'s authored half, and there
       is no "quarantined cases" endpoint to read instead. The board is gated by project
-      visibility, which this caller already has past `case:read`.
+      visibility, which this caller already has past `project:read`.
     */
     const board = await session.client.GET('/board', {
       params: { query: { projectId } }, tcms,
@@ -904,7 +904,7 @@ const listProposals: ToolDefinition = {
     + 'and its grounding evidence. `verdict` is what the FILER claimed about grounding and '
     + '`verdictSource` is what that claim is worth — reading the first without the second reports '
     + 'a claim as a finding. You cannot accept a proposal: no credential can, by design.',
-  gate: { mode: 'all', permissions: ['case:read'] },
+  gate: { mode: 'all', permissions: ['project:read'] },
   inputSchema: {
     type: 'object',
     additionalProperties: false,
@@ -950,11 +950,10 @@ const listProposals: ToolDefinition = {
 /**
  * The board and backlog reads — three branches, one gate, one tool (surface spec §3.5).
  *
- * `board:read` is held by every one of the seven roles, so the branches merge under §2 with
- * nothing to check: there is no reachable intersection that reaches one of them and not the
- * others. The writes are elsewhere for the opposite reason — `board:rank` and `board:configure`
- * are Project Manager and up, and `move-card` costs `issue:edit`, so a single board tool would be
- * listed to a caller who 403s on most of it.
+ * `project:read` is held by every project role, so the branches merge under §2 with nothing to
+ * check: there is no reachable intersection that reaches one of them and not the others. The
+ * writes are elsewhere for the opposite reason — ranking, labels and moving a card cost three
+ * different keys, so a single board tool would be listed to a caller who 403s on part of it.
  *
  * **Several boards per project, and each shows a subset.** ~~Every project is seeded exactly one
  * board~~ → superseded (021 R7/D-i): PM, Dev and QA are seeded, a board claims a SUBSET of the
@@ -982,7 +981,7 @@ const readBoard: ToolDefinition = {
     + 'AND. Each card carries `allowedTransitions` and its column, which is what tcms_write_issue '
     + 'move-card needs, and `rank`, which is a decimal STRING to sort on and never to do '
     + 'arithmetic with.',
-  gate: { mode: 'all', permissions: ['board:read'] },
+  gate: { mode: 'all', permissions: ['project:read'] },
   inputSchema: {
     type: 'object',
     additionalProperties: false,
@@ -1342,14 +1341,14 @@ export async function releaseIn(
 /**
  * The release reads — three branches, one gate, one tool (surface spec §3.6).
  *
- * **`release:read` is the first gate on this surface an Automation Service credential does not
- * hold** (roles spec §A3), so this is the first read tool that is not listed to every credential
- * which can reach the project at all. That is correct rather than awkward — a CI token posts
+ * **The release reads cost `project:contribute`, which an Automation Service credential does not
+ * hold** (roles spec §A3), so this tool is not listed to every credential which can reach the
+ * project at all. That is correct rather than awkward — a CI token posts
  * results and has no business reading a delivery plan — and `server.test.ts` asserts it by name
  * rather than by a tool count, because a narrowing nothing tests is a narrowing that comes back.
  *
- * The writes are elsewhere for §2's reason: `release:manage` and `release:publish` are Project
- * Manager and up, and linking test cases to a story costs `issue:edit`.
+ * The writes are elsewhere for §2's reason: publishing is the Manager's alone, and linking test
+ * cases to a story edits the story.
  */
 const readRelease: ToolDefinition = {
   name: 'tcms_read_release',
@@ -1365,7 +1364,7 @@ const readRelease: ToolDefinition = {
     + 'has been tested" into "nothing failed". A verdict of NOT_TESTED is that state and is not '
     + 'NOT_READY. Versions are ordered segment by segment, so 2.10 comes after 2.5. An empty list '
     + 'is the ordinary state of a project nobody has planned a release for yet, not an error.',
-  gate: { mode: 'all', permissions: ['release:read'] },
+  gate: { mode: 'all', permissions: ['project:contribute'] },
   inputSchema: {
     type: 'object',
     additionalProperties: false,
@@ -1421,8 +1420,8 @@ const readRelease: ToolDefinition = {
  *
  * A timesheet has two readers with two keys. Its owner reads their own period with `time:log`,
  * which every role that can log hours holds; an approver reads the queue with `time:approve`,
- * which is Project Manager and Company Admin (roles spec §A3 — and 016 D-f records that Test Lead
- * deliberately does not hold it). Gating this `all` would hide the tool from everybody who can
+ * which is the project Manager's and Company Admin's (roles spec §A3 — a Member does not hold
+ * it). Gating this `all` would hide the tool from everybody who can
  * only log, and splitting it in two would put one noun on two tools whose arguments differ by a
  * boolean. So it is listed on either key and {@link narrow} says which scope this credential
  * actually reaches — `tcms_review_verdict`'s arrangement, one surface over.
@@ -1495,7 +1494,7 @@ const readTimesheet: ToolDefinition = {
 /**
  * Estimate against approved and pending hours, at the issue grain or the epic grain.
  *
- * `issue:read` rather than a time key, because it is a property OF the issue and the panels that
+ * `project:read` rather than a time key, because it is a property OF the issue and the panels that
  * show it are the story's and the epic's. There is no project grain and there will not be one:
  * the project figure is a budget, which is a different module behind a different gate.
  */
@@ -1510,7 +1509,7 @@ const readTimeRollup: ToolDefinition = {
     + 'pending hours are logged and not yet approved, and only approved ones count as spent. '
     + '**estimateHours is null when nobody estimated**, which is not the same as an estimate of '
     + 'zero — report it as unestimated. There is no project grain on this surface.',
-  gate: { mode: 'all', permissions: ['issue:read'] },
+  gate: { mode: 'all', permissions: ['project:read'] },
   inputSchema: {
     type: 'object',
     additionalProperties: false,
@@ -1539,7 +1538,7 @@ const readTimeRollup: ToolDefinition = {
  *
  * *Who in the company has this skill and when are they free* is `staffing:directory`, a COMPANY-scope
  * key held by Instance Admin, Company Admin, Account Manager and Finance. *Who is on this project and
- * at what percentage* is `staffing:read`, a PROJECT-scope key held by Project Manager and up. They are
+ * at what percentage* is `time:approve`, a PROJECT-scope key the project Manager holds. They are
  * different questions with different answers and neither role holds the other's key, so gating this
  * `all` would hide the whole noun from both of them — which is §2's failure arriving through the gate
  * rather than through a merge. {@link ToolDefinition.narrow} says which half this credential reaches.
@@ -1552,7 +1551,7 @@ const readStaffing: ToolDefinition = {
   title: 'Who is allocated where, who has which skills, and when anybody is free',
   description:
     'Two questions, two gates. With `project`, who is allocated to THIS project and at what '
-    + 'percentage, which costs staffing:read; each person also carries their COMPANY-WIDE total and '
+    + 'percentage, which costs time:approve; each person also carries their COMPANY-WIDE total and '
     + 'the over-allocation flag and deliberately **names no other project**, so do not report the '
     + 'total as if it were all on this one. With nothing, the company directory — every member, '
     + 'their skills, their capacity and when they are next free — which costs staffing:directory; '
@@ -1564,14 +1563,14 @@ const readStaffing: ToolDefinition = {
     + 'from it again. Over-allocation is the highest single DAY (peakPercent, peakOn), not a month\'s '
     + 'sum: 100% for the first half of a month and 100% for the second is not over-allocated. '
     + '**Nothing on this surface returns a rate, a cost or an invoice value.**',
-  gate: { mode: 'any', permissions: ['staffing:directory', 'staffing:read'] },
+  gate: { mode: 'any', permissions: ['staffing:directory', 'time:approve'] },
   narrow: (held) => {
     const company = held.has('staffing:directory');
-    const project = held.has('staffing:read');
+    const project = held.has('time:approve');
     if (company && project) return undefined;
     return company
-      ? 'This credential holds staffing:directory and not staffing:read, so `project` will be refused — it reads the company directory and capacity.'
-      : 'This credential holds staffing:read and not staffing:directory, so only `project` will answer; the company directory, the skills list and one person in full are all refused.';
+      ? 'This credential holds staffing:directory and not time:approve, so `project` will be refused — it reads the company directory and capacity.'
+      : 'This credential holds time:approve and not staffing:directory, so only `project` will answer; the company directory, the skills list and one person in full are all refused.';
   },
   inputSchema: {
     type: 'object',
@@ -1579,7 +1578,7 @@ const readStaffing: ToolDefinition = {
     properties: {
       project: {
         type: 'boolean',
-        description: 'Read THIS project\'s allocations instead of the company directory. Costs staffing:read.',
+        description: 'Read THIS project\'s allocations instead of the company directory. Costs time:approve.',
       },
       person: {
         type: 'string',
@@ -1921,7 +1920,7 @@ const readAnalytics: ToolDefinition = {
     + '**There is no velocity and there will not be** — this product has no sprints, so there is '
     + 'nothing to measure it over. If asked for velocity or a sprint burndown, say the product has '
     + 'no sprint rather than deriving a number from these.',
-  gate: { mode: 'all', permissions: ['report:view'] },
+  gate: { mode: 'all', permissions: ['project:contribute'] },
   inputSchema: {
     type: 'object',
     additionalProperties: false,

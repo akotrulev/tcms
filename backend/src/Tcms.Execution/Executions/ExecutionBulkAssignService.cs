@@ -9,7 +9,7 @@ using TestExecutionRow = Tcms.Execution.Persistence.TestExecution;
 namespace Tcms.Execution.Executions;
 
 /// <summary>
-/// A selection of the checklist handed out in one act — the Java <c>ExecutionBulkAssignService</c>, gate <c>run:execute</c>. A
+/// A selection of the checklist handed out in one act — the Java <c>ExecutionBulkAssignService</c>, gate <c>project:contribute</c>. A
 /// preview and a commit compute the same answer, and only the commit writes it: one audit row per row moved, sharing one
 /// operation id. A replay moves nothing, which is what stands in for an <c>Idempotency-Key</c>.
 /// </summary>
@@ -23,7 +23,7 @@ internal sealed class ExecutionBulkAssignService(
     TimeProvider time,
     IIdGenerator ids)
 {
-    private const string ExecuteRun = "run:execute";
+    private const string Contribute = "project:contribute";
 
     private Guid CompanyId => companyContext.CompanyId ?? throw new CompanyContextMissingException();
 
@@ -37,7 +37,7 @@ internal sealed class ExecutionBulkAssignService(
             return new ExecutionWrite.NotFound();
         }
 
-        var gate = await scope.WriteGateAsync(userId, projectId, ExecuteRun, cancellationToken);
+        var gate = await scope.WriteGateAsync(userId, projectId, Contribute, cancellationToken);
         if (gate != ProjectScope.Gate.Allowed)
         {
             return gate == ProjectScope.Gate.Denied ? new ExecutionWrite.Forbidden(false) : new ExecutionWrite.NotFound();

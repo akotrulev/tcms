@@ -8,17 +8,17 @@ namespace Tcms.IntegrationTests.Project;
 public sealed partial class ReviewEndpointTests
 {
     [Test]
-    public async Task Comments_Should_LetAViewerComment_When_TheReviewIsOfAPlan()
+    public async Task Comments_Should_LetAMemberComment_When_TheReviewIsOfAPlan()
     {
         var review = await Banking.OpenPlanReviewAsync(lead);
 
-        var thread = await Api.Reviews(viewer).CommentAsync(
+        var thread = await Api.Reviews(colleague).CommentAsync(
             acmeBanking, review, new ReviewCommentInput("Is the migration suite in scope?", null), HttpStatusCode.Created, Cancellation);
 
         Assert.Multiple(() =>
         {
-            Assert.That(thread.Comments[0].Body, Is.EqualTo("Is the migration suite in scope?"), "case:comment, whatever the subject — the one-key decision");
-            Assert.That(thread.Comments[0].Author?.Id, Is.EqualTo(viewerId));
+            Assert.That(thread.Comments[0].Body, Is.EqualTo("Is the migration suite in scope?"), "project:contribute, whatever the subject — the one-key decision");
+            Assert.That(thread.Comments[0].Author?.Id, Is.EqualTo(colleagueId));
             Assert.That(thread.Comments[0].ResolvedAt, Is.Null);
             Assert.That(thread.Comments[0].Replies, Is.Empty);
         });
@@ -28,7 +28,7 @@ public sealed partial class ReviewEndpointTests
     public async Task Comments_Should_HangTheReplyUnderItsRoot_When_ARootIsAnswered()
     {
         var review = await Banking.OpenPlanReviewAsync(lead);
-        var root = ReviewFlow.NewestCommentId(await Api.Reviews(viewer).CommentAsync(
+        var root = ReviewFlow.NewestCommentId(await Api.Reviews(colleague).CommentAsync(
             acmeBanking, review, new ReviewCommentInput("Is the migration suite in scope?", null), HttpStatusCode.Created, Cancellation));
 
         var thread = await Api.Reviews(engineer).CommentAsync(
@@ -46,12 +46,12 @@ public sealed partial class ReviewEndpointTests
     public async Task Comments_Should_RefuseTheParentAndWriteNothing_When_ItIsAReply()
     {
         var review = await Banking.OpenPlanReviewAsync(lead);
-        var root = ReviewFlow.NewestCommentId(await Api.Reviews(viewer).CommentAsync(
+        var root = ReviewFlow.NewestCommentId(await Api.Reviews(colleague).CommentAsync(
             acmeBanking, review, new ReviewCommentInput("Root", null), HttpStatusCode.Created, Cancellation));
         var reply = ReviewFlow.NewestCommentId(await Api.Reviews(engineer).CommentAsync(
             acmeBanking, review, new ReviewCommentInput("Reply", root), HttpStatusCode.Created, Cancellation));
 
-        var response = await Api.Reviews(viewer).CommentRawAsync(acmeBanking, review, new ReviewCommentInput("Reply to the reply", reply), Cancellation);
+        var response = await Api.Reviews(colleague).CommentRawAsync(acmeBanking, review, new ReviewCommentInput("Reply to the reply", reply), Cancellation);
 
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest), response.Content);
         var stored = await ReviewRows.CommentCountAsync(acme, review, Cancellation);
@@ -67,10 +67,10 @@ public sealed partial class ReviewEndpointTests
     {
         var mine = await Banking.OpenPlanReviewAsync(lead);
         var theirs = await Banking.OpenPlanReviewAsync(lead);
-        var foreign = ReviewFlow.NewestCommentId(await Api.Reviews(viewer).CommentAsync(
+        var foreign = ReviewFlow.NewestCommentId(await Api.Reviews(colleague).CommentAsync(
             acmeBanking, theirs, new ReviewCommentInput("Somewhere else", null), HttpStatusCode.Created, Cancellation));
 
-        var response = await Api.Reviews(viewer).CommentRawAsync(
+        var response = await Api.Reviews(colleague).CommentRawAsync(
             acmeBanking, mine, new ReviewCommentInput("Threaded onto the wrong conversation", foreign), Cancellation);
 
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest), $"the id satisfies the FK, the company and RLS: {response.Content}");
@@ -89,7 +89,7 @@ public sealed partial class ReviewEndpointTests
     {
         var review = await Banking.OpenPlanReviewAsync(lead);
 
-        var response = await Api.Reviews(viewer).CommentRawAsync(acmeBanking, review, new ReviewCommentInput("   ", null), Cancellation);
+        var response = await Api.Reviews(colleague).CommentRawAsync(acmeBanking, review, new ReviewCommentInput("   ", null), Cancellation);
 
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest), response.Content);
         var stored = await ReviewRows.CommentCountAsync(acme, review, Cancellation);
@@ -105,7 +105,7 @@ public sealed partial class ReviewEndpointTests
     {
         var review = await Banking.OpenPlanReviewAsync(lead);
 
-        var response = await Api.Reviews(viewer).CommentRawAsync(acmeBanking, review, new ReviewCommentInput(new string('x', 5_001), null), Cancellation);
+        var response = await Api.Reviews(colleague).CommentRawAsync(acmeBanking, review, new ReviewCommentInput(new string('x', 5_001), null), Cancellation);
 
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest), response.Content);
         Assert.That(ApiClient.ErrorFields(response), Does.Contain("body"));
@@ -119,7 +119,7 @@ public sealed partial class ReviewEndpointTests
         var review = (await Banking.OnlyReviewAsync(lead, ReviewSubjectType.PLAN, plan)).Id;
         await Banking.MovePlanAsync(lead, plan, PlanStatusInputStatus.APPROVED);
 
-        var response = await Api.Reviews(viewer).CommentRawAsync(acmeBanking, review, new ReviewCommentInput("One more thought", null), Cancellation);
+        var response = await Api.Reviews(colleague).CommentRawAsync(acmeBanking, review, new ReviewCommentInput("One more thought", null), Cancellation);
 
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Conflict), response.Content);
         var stored = await ReviewRows.CommentCountAsync(acme, review, Cancellation);
@@ -134,7 +134,7 @@ public sealed partial class ReviewEndpointTests
     public async Task Comments_Should_NameWhoResolvedIt_When_AnEngineerResolvesAThread()
     {
         var review = await Banking.OpenPlanReviewAsync(lead);
-        var root = ReviewFlow.NewestCommentId(await Api.Reviews(viewer).CommentAsync(
+        var root = ReviewFlow.NewestCommentId(await Api.Reviews(colleague).CommentAsync(
             acmeBanking, review, new ReviewCommentInput("Is the migration suite in scope?", null), HttpStatusCode.Created, Cancellation));
 
         var thread = await Api.Reviews(engineer).ResolveAsync(
@@ -148,15 +148,15 @@ public sealed partial class ReviewEndpointTests
     }
 
     [Test]
-    public async Task Comments_Should_Refuse403_When_AViewerResolvesTheirOwnRemark()
+    public async Task Comments_Should_Refuse403_When_AReaderResolvesARemark()
     {
         var review = await Banking.OpenPlanReviewAsync(lead);
-        var root = ReviewFlow.NewestCommentId(await Api.Reviews(viewer).CommentAsync(
-            acmeBanking, review, new ReviewCommentInput("Mine", null), HttpStatusCode.Created, Cancellation));
+        var root = ReviewFlow.NewestCommentId(await Api.Reviews(colleague).CommentAsync(
+            acmeBanking, review, new ReviewCommentInput("Open", null), HttpStatusCode.Created, Cancellation));
 
-        var response = await Api.Reviews(viewer).ResolveRawAsync(acmeBanking, review, root, new ReviewCommentResolutionInput(true), Cancellation);
+        var response = await Api.Reviews(reader).ResolveRawAsync(acmeBanking, review, root, new ReviewCommentResolutionInput(true), Cancellation);
 
-        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), $"writing a remark and closing one are two tiers: {response.Content}");
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), $"closing a remark is a write, and a reader writes none: {response.Content}");
         Assert.That(await ReviewRows.ResolvedCountAsync(acme, review, Cancellation), Is.Zero);
     }
 
@@ -164,7 +164,7 @@ public sealed partial class ReviewEndpointTests
     public async Task Comments_Should_RefuseTheResolution_When_TheCommentIsAReply()
     {
         var review = await Banking.OpenPlanReviewAsync(lead);
-        var root = ReviewFlow.NewestCommentId(await Api.Reviews(viewer).CommentAsync(
+        var root = ReviewFlow.NewestCommentId(await Api.Reviews(colleague).CommentAsync(
             acmeBanking, review, new ReviewCommentInput("Root", null), HttpStatusCode.Created, Cancellation));
         var reply = ReviewFlow.NewestCommentId(await Api.Reviews(engineer).CommentAsync(
             acmeBanking, review, new ReviewCommentInput("Reply", root), HttpStatusCode.Created, Cancellation));
@@ -184,7 +184,7 @@ public sealed partial class ReviewEndpointTests
     public async Task Comments_Should_ClearBothColumns_When_AThreadIsReopened()
     {
         var review = await Banking.OpenPlanReviewAsync(lead);
-        var root = ReviewFlow.NewestCommentId(await Api.Reviews(viewer).CommentAsync(
+        var root = ReviewFlow.NewestCommentId(await Api.Reviews(colleague).CommentAsync(
             acmeBanking, review, new ReviewCommentInput("Root", null), HttpStatusCode.Created, Cancellation));
         await Api.Reviews(engineer).ResolveAsync(acmeBanking, review, root, new ReviewCommentResolutionInput(true), HttpStatusCode.OK, Cancellation);
 
@@ -202,7 +202,7 @@ public sealed partial class ReviewEndpointTests
     public async Task Comments_Should_RestampNothing_When_AResolvedThreadIsResolvedAgain()
     {
         var review = await Banking.OpenPlanReviewAsync(lead);
-        var root = ReviewFlow.NewestCommentId(await Api.Reviews(viewer).CommentAsync(
+        var root = ReviewFlow.NewestCommentId(await Api.Reviews(colleague).CommentAsync(
             acmeBanking, review, new ReviewCommentInput("Root", null), HttpStatusCode.Created, Cancellation));
         var first = await Api.Reviews(engineer).ResolveAsync(
             acmeBanking, review, root, new ReviewCommentResolutionInput(true), HttpStatusCode.OK, Cancellation);
@@ -221,7 +221,7 @@ public sealed partial class ReviewEndpointTests
     public async Task Comments_Should_RefuseTheResolution_When_ResolvedIsAbsent()
     {
         var review = await Banking.OpenPlanReviewAsync(lead);
-        var root = ReviewFlow.NewestCommentId(await Api.Reviews(viewer).CommentAsync(
+        var root = ReviewFlow.NewestCommentId(await Api.Reviews(colleague).CommentAsync(
             acmeBanking, review, new ReviewCommentInput("Root", null), HttpStatusCode.Created, Cancellation));
 
         var response = await Api.Reviews(engineer).ResolveRawAsync(acmeBanking, review, root, "{}", Cancellation);
@@ -235,7 +235,7 @@ public sealed partial class ReviewEndpointTests
     {
         var mine = await Banking.OpenPlanReviewAsync(lead);
         var theirs = await Banking.OpenPlanReviewAsync(lead);
-        var foreign = ReviewFlow.NewestCommentId(await Api.Reviews(viewer).CommentAsync(
+        var foreign = ReviewFlow.NewestCommentId(await Api.Reviews(colleague).CommentAsync(
             acmeBanking, theirs, new ReviewCommentInput("Somewhere else", null), HttpStatusCode.Created, Cancellation));
 
         var response = await Api.Reviews(engineer).ResolveRawAsync(acmeBanking, mine, foreign, new ReviewCommentResolutionInput(true), Cancellation);

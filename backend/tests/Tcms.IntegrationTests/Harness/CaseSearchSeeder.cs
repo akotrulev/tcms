@@ -26,9 +26,9 @@ public sealed class CaseSearchSeeder(Seed seed)
         await seed.MembershipAsync(acme, noGrant, "N. Grant", MembershipState.Active, cancellationToken);
         await seed.MembershipAsync(acme, admin, "A. Admin", MembershipState.Active, cancellationToken);
         await seed.MembershipAsync(umbra, outsider, "O. Outsider", MembershipState.Active, cancellationToken);
-        await seed.ProjectGrantAsync(acme, RoleIds.TestLead, seeker, granted, cancellationToken);
+        await seed.ProjectGrantAsync(acme, RoleIds.Manager, seeker, granted, cancellationToken);
         await seed.CompanyGrantAsync(acme, RoleIds.CompanyAdmin, admin, cancellationToken);
-        await seed.ProjectGrantAsync(umbra, RoleIds.TestEngineer, outsider, umbraOne, cancellationToken);
+        await seed.ProjectGrantAsync(umbra, RoleIds.Member, outsider, umbraOne, cancellationToken);
 
         var grantedSuite = await seed.SuiteAsync(acme, granted, new SuiteRow("S-1", 1, "Refunds", "APPROVED"), cancellationToken);
         var ungrantedSuite = await seed.SuiteAsync(acme, ungranted, new SuiteRow("S-2", 2, "Refunds", "APPROVED"), cancellationToken);

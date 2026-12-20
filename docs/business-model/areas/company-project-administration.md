@@ -1,6 +1,6 @@
 # AREA-002 — Company & Project Administration
 
-**Created:** 2026-08-03 · **Owned by:** `be-shared-business-documentation`
+**Created:** 2026-08-03 · **Last updated:** 2026-12-20 (project roles only) · **Owned by:** `be-shared-business-documentation`
 **Derived from:** code by `be-documenter` @ `93444b2` on 2026-08-03
 
 Covers: `provisioning` module (company setup) and `project` module's `ProjectController` /
@@ -19,7 +19,8 @@ statuses are named, and whether/how peer review is enforced per project.
   server. `#observed`
 - **Company Admin** — creates further projects, edits company-wide vocabulary, edits per-project
   settings. `#observed`
-- **Test Lead** — can also edit their own project's settings (`project:settings`). `#observed`
+- ~~**Test Lead**~~ → **Manager** — also edits their own project's settings. A new project gets a first
+  Manager: the person picked on the create form, otherwise the creator. `#observed`
 
 ## Capabilities
 

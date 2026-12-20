@@ -105,7 +105,7 @@ export interface Attempt {
   /**
    * The permission the surface declares for **the arm that ran**, not for the tool.
    *
-   * A multi-arm tool refused on its edit arm must name `case:edit`, and naming the tool's first
+   * A multi-arm tool refused on its edit arm must name `project:contribute`, and naming the tool's first
    * gate key instead would send the user to an administrator asking for the wrong thing. The
    * dispatcher knows which arm the input selected; this file does not, which is why it is a
    * parameter.

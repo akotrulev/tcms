@@ -45,14 +45,14 @@ public static partial class ImportEndpoints
             "That project has already been imported",
             $"{refused.SourceProjectKey} has already been imported into this project. There is no delta import: re-importing "
             + "would try to create every issue a second time."),
-        TrackerGate<ImportStart>.Denied => ProblemResults.Forbidden(MayNotImportHere, Permission, ProblemScope.PROJECT),
+        TrackerGate<ImportStart>.Denied => ProblemResults.Forbidden(MayNotImportHere, Contribute, ProblemScope.PROJECT),
         _ => Results.NotFound(),
     };
 
     internal static IResult Read<T>(TrackerGate<T> gate) => gate switch
     {
         TrackerGate<T>.Allowed allowed => Results.Ok(allowed.Value),
-        TrackerGate<T>.Denied => ProblemResults.Forbidden(MayNotReadHere, Permission, ProblemScope.PROJECT),
+        TrackerGate<T>.Denied => ProblemResults.Forbidden(MayNotReadHere, Contribute, ProblemScope.PROJECT),
         _ => Results.NotFound(),
     };
 }

@@ -16,7 +16,8 @@ namespace Tcms.Tracker.Comments;
 
 /// <summary>
 /// An issue's conversation — the Java <c>CommentService</c>. Commenting follows the issue, in the same save, or a thread dies with
-/// nobody hearing it. <c>issue:comment</c> is a key of its own: a viewer holds it and not <c>issue:edit</c>.
+/// nobody hearing it. It costs <c>issue:write</c>, as every other issue write does
+/// (~~a comment key of its own, which a viewer held~~ → one key, plan 034).
 /// </summary>
 internal sealed class CommentService(
     TcmsDbContext db,
@@ -27,7 +28,7 @@ internal sealed class CommentService(
     TimeProvider time,
     IIdGenerator ids)
 {
-    private const string CommentIssue = "issue:comment";
+    private const string WriteIssue = "issue:write";
 
     private Guid CompanyId => companyContext.CompanyId ?? throw new CompanyContextMissingException();
 
@@ -52,7 +53,7 @@ internal sealed class CommentService(
         Guid userId, string key, string? body, CancellationToken cancellationToken) =>
         await db.LiveByKeyAsync(key, cancellationToken) is { } issue
             ? await scope.GatedAsync(
-                userId, issue.ProjectId, CommentIssue,
+                userId, issue.ProjectId, WriteIssue,
                 project => WriteAsync(userId, project, issue, body, cancellationToken), cancellationToken)
             : new TrackerGate<CommentWrite>.Unreachable();
 

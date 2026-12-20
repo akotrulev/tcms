@@ -22,13 +22,13 @@ public abstract class ExecutionEndpointFixture : ApiTest
 
     protected string Engineer { get; private set; } = string.Empty;
 
-    protected string Viewer { get; private set; } = string.Empty;
+    protected string Reader { get; private set; } = string.Empty;
 
     protected string NoGrant { get; private set; } = string.Empty;
 
     protected string Outsider { get; private set; } = string.Empty;
 
-    /// <summary>Automation Service: holds <c>result:submit</c> and <c>run:create</c>, and not <c>run:execute</c>.</summary>
+    /// <summary>Automation Service: holds <c>result:submit</c> and not <c>project:contribute</c>.</summary>
     protected string Robot { get; private set; } = string.Empty;
 
     [SetUp]
@@ -38,7 +38,7 @@ public abstract class ExecutionEndpointFixture : ApiTest
         Sheets = new ExecutionSeeder(Seed, RunRows);
         Lead = await IssuedSessionAsync(People.Lead, People.Acme);
         Engineer = await IssuedSessionAsync(People.Engineer, People.Acme);
-        Viewer = await IssuedSessionAsync(People.Viewer, People.Acme);
+        Reader = await IssuedSessionAsync(People.Reader, People.Acme);
         NoGrant = await IssuedSessionAsync(People.NoGrant, People.Acme);
         Outsider = await IssuedSessionAsync(People.Outsider, People.Umbra);
         Robot = await IssuedSessionAsync(World.Robot, People.Acme);

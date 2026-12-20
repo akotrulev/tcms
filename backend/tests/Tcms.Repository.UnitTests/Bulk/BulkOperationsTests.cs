@@ -194,22 +194,4 @@ public sealed class BulkOperationsTests
     public void Should_DefaultToAPreview_When_DryRunIsAbsent(bool? dryRun, bool preview) =>
         Assert.That(new BulkOperationBody(BulkOperationAction.SET_STATUS, [CaseA], dryRun, null).IsPreview, Is.EqualTo(preview));
 
-    [Test]
-    public void Should_GiveAnEngineerTheLeadOnlyAdvice_And_AViewerTheGenericOne()
-    {
-        var approve = new BulkCommand.SetStatus(LifecycleStatus.APPROVED);
-
-        Assert.Multiple(() =>
-        {
-            Assert.That(BulkOperations.Refusal(approve, mayEditCases: true), Does.Contain("test lead").And.Contain("review"));
-            Assert.That(BulkOperations.Refusal(approve, mayEditCases: false), Is.EqualTo("You do not have permission to change cases in this project."));
-            Assert.That(BulkOperations.Refusal(new BulkCommand.SetStatus(LifecycleStatus.DRAFT), mayEditCases: true), Is.EqualTo("You do not have permission to change cases in this project."));
-            Assert.That(BulkOperations.Refusal(new BulkCommand.AddTags(["x"]), mayEditCases: true), Is.EqualTo("You do not have permission to change cases in this project."));
-            Assert.That(BulkOperations.Refusal(approve, true), Does.Not.Contain("case:approve"), "a key is not actionable by someone who cannot grant it");
-        });
-    }
-
-    [Test]
-    public void Should_PriceTheLadderWithTheCaseKeys() =>
-        Assert.That(BulkOperations.CaseKeys, Is.EqualTo(new LifecycleLadder.Keys(BulkOperations.EditCase, BulkOperations.ApproveCase)));
 }

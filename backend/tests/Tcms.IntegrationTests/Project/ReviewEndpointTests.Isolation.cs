@@ -80,9 +80,9 @@ public sealed partial class ReviewEndpointTests
     }
 
     [Test]
-    public async Task Settings_Should_LetAViewerRead_When_TheViewerHoldsProjectReadOnly()
+    public async Task Settings_Should_LetAReaderRead_When_TheReaderHoldsProjectReadOnly()
     {
-        var response = await Api.Projects(viewer).SettingsRawAsync(acmeBanking, Cancellation);
+        var response = await Api.Projects(reader).SettingsRawAsync(acmeBanking, Cancellation);
 
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK), $"§6g's 'no extra UI' needs every reader to know: {response.Content}");
     }

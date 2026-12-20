@@ -52,7 +52,7 @@ function mockReads(permissions: PermissionKey[] = ['ratecard:read', 'ratecard:ma
   vi.spyOn(api, 'get').mockImplementation((async (path: string) => {
     if (path.startsWith('/me/permissions')) return heldPermissions(permissions, {}, null)
     if (path === '/users') return [aUser({ id: 'u-mira', displayName: 'Mira Sund' })]
-    if (path === '/roles') return [aRole({ id: 'r-lead', name: 'Test Lead' })]
+    if (path === '/roles') return [aRole({ id: 'r-lead', name: 'Manager' })]
     throw new Error(`unmocked read: ${path}`)
   }) as never)
 }

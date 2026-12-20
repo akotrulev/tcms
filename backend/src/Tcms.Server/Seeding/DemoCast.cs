@@ -9,7 +9,7 @@ namespace Tcms.Server.Seeding;
 /// <param name="PeopleByEmail">Only the people who may write in this project.</param>
 public sealed record DemoCast(Guid CompanyId, Guid AdminId, IReadOnlyDictionary<string, Guid> PeopleByEmail)
 {
-    /// <summary>The Test Lead, who approves things and closes runs.</summary>
+    /// <summary>The project's Manager, who approves things and closes runs.</summary>
     public Guid Lead => FirstMatching("lead@");
 
     /// <summary>The busier of the two engineers.</summary>
@@ -24,9 +24,6 @@ public sealed record DemoCast(Guid CompanyId, Guid AdminId, IReadOnlyDictionary<
             return found == AdminId ? Engineer : found;
         }
     }
-
-    /// <summary>The read-only stakeholder, who authors nothing.</summary>
-    public Guid Viewer => FirstMatching("viewer@");
 
     private Guid FirstMatching(string emailPrefix)
     {

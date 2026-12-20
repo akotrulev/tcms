@@ -48,7 +48,7 @@ const ROWS: BacklogRow[] = [
 function renderView(rows: BacklogRow[] = ROWS, route = '/projects/p1/work?view=backlog') {
   vi.spyOn(api, 'get').mockImplementation((async (path: string) => {
     if (path.startsWith('/me/permissions')) {
-      return heldPermissions(['issue:read', 'issue:edit', 'board:rank'])
+      return heldPermissions(['project:read', 'issue:write', 'project:contribute'])
     }
     // Anchored, so `/projects/p1/labels` is not caught by the backlog arm's prefix.
     if (/^\/projects\/[^/]+\/backlog/.test(path)) return rows
@@ -188,7 +188,7 @@ describe('ranking', () => {
     let reads = 0
     vi.spyOn(api, 'get').mockImplementation((async (path: string) => {
       if (path.startsWith('/me/permissions')) {
-        return heldPermissions(['issue:read', 'board:rank'])
+        return heldPermissions(['project:read', 'project:contribute'])
       }
       if (/^\/projects\/[^/]+\/backlog/.test(path)) {
         reads += 1
@@ -259,9 +259,9 @@ describe('ranking', () => {
     expect(screen.getByTestId('Backlog.Hint')).toHaveTextContent('both persist')
   })
 
-  it('disables both affordances for a caller without board:rank, with the reason on them', async () => {
+  it('disables both affordances for a caller without project:contribute, with the reason on them', async () => {
     vi.spyOn(api, 'get').mockImplementation((async (path: string) => {
-      if (path.startsWith('/me/permissions')) return heldPermissions(['issue:read'])
+      if (path.startsWith('/me/permissions')) return heldPermissions(['project:read'])
       if (/^\/projects\/[^/]+\/backlog/.test(path)) return ROWS
       if (/^\/projects\/[^/]+\/labels$/.test(path)) return []
       if (/^\/projects\/[^/]+\/members$/.test(path)) return []
@@ -403,7 +403,7 @@ describe('the filter and the empty states', () => {
     const paths: string[] = []
     vi.spyOn(api, 'get').mockImplementation((async (path: string) => {
       paths.push(path)
-      if (path.startsWith('/me/permissions')) return heldPermissions(['issue:read', 'board:rank'])
+      if (path.startsWith('/me/permissions')) return heldPermissions(['project:read', 'project:contribute'])
       if (/^\/projects\/[^/]+\/backlog/.test(path)) return ROWS
       if (/^\/projects\/[^/]+\/labels$/.test(path)) return [anIssueLabel({ id: 'lab-1', name: 'checkout' })]
       if (/^\/projects\/[^/]+\/members$/.test(path)) return []

@@ -2,8 +2,8 @@ namespace Tcms.IntegrationTests.Harness;
 
 /// <summary>
 /// The people and projects the plan classes share (plan 028 Q1): two fresh companies; Acme's <c>Banking</c> project,
-/// granted to the lead (Test Lead), the engineer (Test Engineer) and the viewer, its <c>Mobile</c> project, granted to the
-/// lead only, and Umbra's <c>Banking</c>, where the outsider is a Test Lead; the no-grant member holds nothing. Fresh
+/// granted to the lead (Manager), the engineer (Member) and the reader (Automation Service), its <c>Mobile</c> project, granted to the
+/// lead only, and Umbra's <c>Banking</c>, where the outsider is a Manager; the no-grant member holds nothing. Fresh
 /// companies start their plan counters at 1, which is what the Java fixtures reset between tests.
 /// </summary>
 public sealed record PlanWorld(
@@ -14,7 +14,7 @@ public sealed record PlanWorld(
     Guid UmbraBanking,
     Guid Lead,
     Guid Engineer,
-    Guid Viewer,
+    Guid Reader,
     Guid NoGrant,
     Guid Outsider);
 
@@ -44,16 +44,16 @@ public sealed class PlanSeeder(Seed seed)
 
         var lead = await seed.ActiveMemberAsync(acme, "pl-lead", "L. Lead of Acme", cancellationToken);
         var engineer = await seed.ActiveMemberAsync(acme, "pl-engineer", "E. Engineer", cancellationToken);
-        var viewer = await seed.ActiveMemberAsync(acme, "pl-viewer", "V. Viewer", cancellationToken);
+        var reader = await seed.ActiveMemberAsync(acme, "pl-reader", "R. Reader", cancellationToken);
         var noGrant = await seed.ActiveMemberAsync(acme, "pl-nogrant", "N. Grant", cancellationToken);
         var outsider = await seed.ActiveMemberAsync(umbra, "pl-outsider", "O. Outsider", cancellationToken);
-        await seed.ProjectGrantAsync(acme, RoleIds.TestLead, lead, banking, cancellationToken);
-        await seed.ProjectGrantAsync(acme, RoleIds.TestLead, lead, mobile, cancellationToken);
-        await seed.ProjectGrantAsync(acme, RoleIds.TestEngineer, engineer, banking, cancellationToken);
-        await seed.ProjectGrantAsync(acme, RoleIds.Viewer, viewer, banking, cancellationToken);
-        await seed.ProjectGrantAsync(umbra, RoleIds.TestLead, outsider, umbraBanking, cancellationToken);
+        await seed.ProjectGrantAsync(acme, RoleIds.Manager, lead, banking, cancellationToken);
+        await seed.ProjectGrantAsync(acme, RoleIds.Manager, lead, mobile, cancellationToken);
+        await seed.ProjectGrantAsync(acme, RoleIds.Member, engineer, banking, cancellationToken);
+        await seed.ProjectGrantAsync(acme, RoleIds.AutomationService, reader, banking, cancellationToken); // Automation Service: the only project grant left that reads without contributing.
+        await seed.ProjectGrantAsync(umbra, RoleIds.Manager, outsider, umbraBanking, cancellationToken);
 
-        return new PlanWorld(acme, umbra, banking, mobile, umbraBanking, lead, engineer, viewer, noGrant, outsider);
+        return new PlanWorld(acme, umbra, banking, mobile, umbraBanking, lead, engineer, reader, noGrant, outsider);
     }
 
     public async Task<PlanSuites> SuitesAsync(PlanWorld world, CancellationToken cancellationToken)

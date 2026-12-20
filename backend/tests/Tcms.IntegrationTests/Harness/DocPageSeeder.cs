@@ -17,15 +17,15 @@ public sealed class DocPageSeeder(Seed seed)
 
         var lead = await MemberAsync(acme, "doc-lead", "L. Lead", cancellationToken);
         var engineer = await MemberAsync(acme, "doc-eng", "E. Engineer", cancellationToken);
-        var viewer = await MemberAsync(acme, "doc-view", "V. Viewer", cancellationToken);
+        var reader = await MemberAsync(acme, "doc-read", "R. Reader", cancellationToken);
         var noGrant = await MemberAsync(acme, "doc-nogrant", "N. Grant", cancellationToken);
         var outsider = await MemberAsync(umbra, "doc-out", "O. Outsider", cancellationToken);
-        await seed.ProjectGrantAsync(acme, RoleIds.TestLead, lead.UserId, banking, cancellationToken);
-        await seed.ProjectGrantAsync(acme, RoleIds.TestEngineer, engineer.UserId, banking, cancellationToken);
-        await seed.ProjectGrantAsync(acme, RoleIds.Viewer, viewer.UserId, banking, cancellationToken);
-        await seed.ProjectGrantAsync(umbra, RoleIds.TestLead, outsider.UserId, umbraBanking, cancellationToken);
+        await seed.ProjectGrantAsync(acme, RoleIds.Manager, lead.UserId, banking, cancellationToken);
+        await seed.ProjectGrantAsync(acme, RoleIds.Member, engineer.UserId, banking, cancellationToken);
+        await seed.ProjectGrantAsync(acme, RoleIds.AutomationService, reader.UserId, banking, cancellationToken); // Automation Service: the only project grant left that reads without contributing.
+        await seed.ProjectGrantAsync(umbra, RoleIds.Manager, outsider.UserId, umbraBanking, cancellationToken);
 
-        return new DocPageWorld(acme, umbra, banking, locked, umbraBanking, lead, engineer, viewer, noGrant, outsider);
+        return new DocPageWorld(acme, umbra, banking, locked, umbraBanking, lead, engineer, reader, noGrant, outsider);
     }
 
     /// <summary>An ACTIVE account with a password of its own and an ACTIVE membership of <paramref name="companyId"/>.</summary>
@@ -39,14 +39,14 @@ public sealed class DocPageSeeder(Seed seed)
     }
 
     /// <summary>
-    /// Lead becomes a Test Lead in Umbra too. Called after Lead has signed in, so the session stays Acme's: sign-in picks the company
+    /// Lead becomes a Manager in Umbra too. Called after Lead has signed in, so the session stays Acme's: sign-in picks the company
     /// itself and a second membership would leave which one to chance.
     /// </summary>
     public async Task JoinUmbraAsync(DocPageWorld world, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(world);
         await seed.MembershipAsync(world.Umbra, world.Lead.UserId, "L. Lead", MembershipState.Active, cancellationToken);
-        await seed.ProjectGrantAsync(world.Umbra, RoleIds.TestLead, world.Lead.UserId, world.UmbraBanking, cancellationToken);
+        await seed.ProjectGrantAsync(world.Umbra, RoleIds.Manager, world.Lead.UserId, world.UmbraBanking, cancellationToken);
     }
 
     public async Task<CoverageCases> CoverageAsync(DocPageWorld world, CancellationToken cancellationToken)
@@ -75,7 +75,7 @@ public sealed class DocPageSeeder(Seed seed)
     public async Task<PlanDocumentCatalogue> PlanDocumentAsync(DocPageWorld world, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(world);
-        await seed.ProjectGrantAsync(world.Acme, RoleIds.TestEngineer, world.Engineer.UserId, world.Locked, cancellationToken);
+        await seed.ProjectGrantAsync(world.Acme, RoleIds.Member, world.Engineer.UserId, world.Locked, cancellationToken);
         var plan = await seed.PlanAsync(world.Acme, world.Banking, new PlanRow("TP-1", 1, "Release 24.1"), cancellationToken);
         var siblingPlan = await seed.PlanAsync(world.Acme, world.Locked, new PlanRow("TP-2", 2, "Payments 24.1"), cancellationToken);
         var otherPlan = await seed.PlanAsync(world.Acme, world.Banking, new PlanRow("TP-3", 3, "Release 24.2"), cancellationToken);

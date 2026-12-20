@@ -32,7 +32,7 @@ internal sealed class ArtifactViews(ArtifactFiles files, IPeopleDirectory people
         (await RenderAsync(projectId, [(row, false)], cancellationToken))[0];
 
     /// <summary>
-    /// A file is served by the register's own route, a pinned report by the reports route (which costs <c>report:export</c>), a link by
+    /// A file is served by the register's own route, a pinned report by the reports route (which costs <c>project:contribute</c>), a link by
     /// its address, and a page reference by no url at all.
     /// </summary>
     internal static string? Url(Guid projectId, ArtifactRow artifact, bool hasFile)

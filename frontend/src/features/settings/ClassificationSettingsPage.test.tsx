@@ -16,7 +16,7 @@ import { drivingAFailedWrite } from '../../test/renderFailures'
  * controls ask for.**
  *
  * A page that gated everything on `project:settings` renders identically to this one for a Company
- * Admin, passes every "the Feature tree is editable" assertion, and hands a Test Lead an enabled
+ * Admin, passes every "the Feature tree is editable" assertion, and hands a Manager an enabled
  * "Add value" on the company's Test Type axis — a control whose submit the server answers 403 to.
  * §31's disable-don't-hide is unfollowable by a page that asks the wrong question, so the tests
  * that matter here are the ones that render the *same* page for two callers.
@@ -116,7 +116,7 @@ describe('ClassificationSettingsPage — the gate each dimension asks for', () =
     vi.restoreAllMocks()
   })
 
-  it('lets a Test Lead edit the project’s Feature tree', async () => {
+  it('lets a Manager edit the project’s Feature tree', async () => {
     mockApi(['project:settings'], ['company:read'])
     renderPage()
 
@@ -125,7 +125,7 @@ describe('ClassificationSettingsPage — the gate each dimension asks for', () =
     expect(screen.getByRole('button', { name: 'Retire Payments' })).toBeEnabled()
   })
 
-  it('refuses the same Test Lead the company’s Test Type axis', async () => {
+  it('refuses the same Manager the company’s Test Type axis', async () => {
     // The headline. One page, one caller, two dimensions, two answers — and a page that asked
     // `project:settings` for both would enable this button and let the server refuse the submit.
     mockApi(['project:settings'], ['company:read'])
@@ -151,9 +151,9 @@ describe('ClassificationSettingsPage — the gate each dimension asks for', () =
   })
 
   it('shows a caller who can edit nothing the whole vocabulary anyway', async () => {
-    // Disable-don't-hide (§31). A Test Engineer sees the axes their cases are classified on and
+    // Disable-don't-hide (§31). A Member sees the axes their cases are classified on and
     // learns the capability exists; hiding them would say the product cannot do it.
-    mockApi(['case:read'], ['company:read'])
+    mockApi(['project:read'], ['company:read'])
     renderPage()
 
     await waitFor(() => expect(screen.getByTestId('Classification.feature.Add')).toBeDisabled())

@@ -257,7 +257,7 @@ public static class BoardEndpointTests
             Api.Boards(session).ReadRawAsync(new BoardQuery { ProjectId = projectId, Mine = false }, Cancellation);
 
         [Test]
-        public async Task Should_ReadTheBoard_When_TheCallerIsAViewer() =>
+        public async Task Should_ReadTheBoard_When_TheCallerIsAMember() =>
             Assert.That(await ProjectBoardAsync(Viewer, World.Project), Is.Not.Empty);
 
         [Test]
@@ -502,7 +502,7 @@ public static class BoardEndpointTests
         }
 
         [Test]
-        public async Task Should_ReadTheTeamBoard_When_TheCallerIsAViewer() =>
+        public async Task Should_ReadTheTeamBoard_When_TheCallerIsAMember() =>
             Assert.That(await DeliveryBoardAsync(Viewer), Is.Not.Empty);
 
         [Test]

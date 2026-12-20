@@ -21,10 +21,10 @@ public sealed class IssueEndpointTests : ApiTest
     private Guid project;
     private Guid umbra;
     private Guid umbraProject;
-    private Guid viewerId;
+    private Guid memberId;
     private Guid noGrantId;
     private string lead = string.Empty;
-    private string viewer = string.Empty;
+    private string member = string.Empty;
     private string noGrant = string.Empty;
     private Guid epic;
     private Guid story;
@@ -39,12 +39,12 @@ public sealed class IssueEndpointTests : ApiTest
         project = await Seed.TrackerProjectAsync(company, "ISSA", "Issue Project", Cancellation);
         umbra = await Seed.TrackerCompanyAsync(Cancellation);
         umbraProject = await Seed.TrackerProjectAsync(umbra, "ISSU", "Umbra Project", Cancellation);
-        var leadId = await Seed.TrackerMemberAsync(company, "Leonora Lead", RoleIds.TestLead, [project], Cancellation);
-        viewerId = await Seed.TrackerMemberAsync(company, "V. Viewer", RoleIds.Viewer, [project], Cancellation);
+        var leadId = await Seed.TrackerMemberAsync(company, "Leonora Lead", RoleIds.Manager, [project], Cancellation);
+        memberId = await Seed.TrackerMemberAsync(company, "M. Member", RoleIds.Member, [project], Cancellation); // A Member, who now files too: no project role lacks issue:write.
         noGrantId = await Seed.TrackerMemberAsync(company, "N. Grant", Cancellation);
         await Seed.RenameIssueStatusAsync(company, project, "New", "Icebox", Cancellation);
         lead = await IssuedSessionAsync(leadId, company);
-        viewer = await IssuedSessionAsync(viewerId, company);
+        member = await IssuedSessionAsync(memberId, company);
         noGrant = await IssuedSessionAsync(noGrantId, company);
         epic = await TrackerRows.TypeIdAsync(company, project, "Epic", Cancellation);
         story = await TrackerRows.TypeIdAsync(company, project, "Story", Cancellation);
@@ -178,7 +178,7 @@ public sealed class IssueEndpointTests : ApiTest
     [Test]
     public async Task Should_RecordTheAssignmentOnceAndTheIssuesChange_When_AnAssignedCreateIsReplayed()
     {
-        var body = IssueBodies.New(project, story, "Retry budget").With("assigneeId", viewerId);
+        var body = IssueBodies.New(project, story, "Retry budget").With("assigneeId", memberId);
 
         var first = await Api.Issues(lead).CreateRawAsync(body, "assign-once", Cancellation);
         var replay = await Api.Issues(lead).CreateRawAsync(body, "assign-once", Cancellation);
@@ -191,7 +191,7 @@ public sealed class IssueEndpointTests : ApiTest
         var changes = await TrackerRows.IssuesChangedCountAsync(company, Cancellation);
         Assert.Multiple(() =>
         {
-            Assert.That(assignments, Is.EqualTo(new[] { new RecordedAssignment("issue", issueId, issueId, "Retry budget", project, viewerId) }));
+            Assert.That(assignments, Is.EqualTo(new[] { new RecordedAssignment("issue", issueId, issueId, "Retry budget", project, memberId) }));
             Assert.That(changes, Is.Positive);
         });
     }
@@ -253,17 +253,17 @@ public sealed class IssueEndpointTests : ApiTest
     }
 
     [Test]
-    public async Task Should_ReadTheWorkTableAndRefuseACreate_When_TheCallerIsAViewer()
+    public async Task Should_ReadTheWorkTableAndCreate_When_TheCallerIsAMember()
     {
         await Api.Issues(lead).CreateAsync(IssueBodies.New(project, story, "Something to look at"), Cancellation);
 
-        var listed = await Api.Issues(viewer).ListAsync(project, Cancellation);
-        var refused = await Api.Issues(viewer).CreateRawAsync(IssueBodies.New(project, story, "Not allowed"), null, Cancellation);
+        var listed = await Api.Issues(member).ListAsync(project, Cancellation);
+        var created = await Api.Issues(member).CreateRawAsync(IssueBodies.New(project, story, "Filed by a Member"), null, Cancellation);
 
         Assert.Multiple(() =>
         {
             Assert.That(listed, Has.Count.EqualTo(1));
-            Assert.That(refused.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), refused.Content);
+            Assert.That(created.StatusCode, Is.EqualTo(HttpStatusCode.Created), created.Content);
         });
     }
 
