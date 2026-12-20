@@ -309,3 +309,12 @@ question (which results a run records itself). Not built yet; spec
   the issue was last done. It can fill a verdict in and is never one. Avoid: case verdict.
 - **Before the last change** — a result older than the issue's last move to done; shown, not counted.
   Avoid: stale (on screen).
+
+## Settled 2026-12-20 — plan 024 F13 (story refinement proposals)
+
+- **Refinement proposal** — acceptance criteria, a breakdown and open questions filed for one epic or
+  story, waiting for a person. Avoid: proposal on its own (that is a proposed test case), draft story.
+- **Round** — one filing of a refinement proposal; a later round replaces what still waits. Avoid: version,
+  iteration (iterations were removed).
+- **Proposed criterion / proposed issue** — one item of a refinement proposal; neither a criterion nor an
+  issue until accepted. Avoid: suggested (that is a sorted value nobody has confirmed).
