@@ -7,9 +7,10 @@ an issue in when its work is in. The release list is grouped by stack; Planned a
 Open, Cut and Closed; the roadmap, calendar, burn-up and readiness are re-based; the CLI and MCP do the
 same. Spec: `docs/specs/2026-12-20-stacks-and-open-releases-design.md` (system plan 024, F3).
 
-**Status:** C1 (the contract) and B1 (V19/V20, the scaffolded entities, the regenerated C# models, nine
-`501` stubs, release create/delete/publish removed) are built and their gates are green (2026-12-20).
-Next: TD1, then TD2, Q1, B2. Built but unverified: nothing here has run against a server; V19/V20 were
+**Status:** C1 (the contract), B1 (V19/V20, the scaffolded entities, the regenerated C# models, nine
+`501` stubs, release create/delete/publish removed) and TD1 (the test plan, `TP-001`–`TP-105`, with 18 open
+questions, six for the owner: see Open questions) are built; C1's and B1's gates are green (2026-12-20).
+Next: TD2, then Q1, B2. Built but unverified: nothing here has run against a server; V19/V20 were
 applied only to Testcontainers databases; `Tcms.ContractTests` is red on purpose until B2–B4 (B1's As built
 says which four); the frontend and the `cli`/`mcp` packages do not compile against the new contract until
 FE1/FE2 and T1; every acceptance test is unwritten. The .NET cutover (plan 033) and plan 034 (F1) were
@@ -218,6 +219,15 @@ solution must build for the scaffold and the gate to run, so each reader got the
 `tools/scaffold.sh Tracker … issue_fact` makes `issue_fact` a mapped entity, which it was not. Cost: B2–B4 find stopgaps in the files
 their blocks name.
 
+**D17 — TD1 bound rows beyond its listed executors, and found the spec and the contract apart (2026-12-20).** Plan
+reading: TD1 binds `qa-api-dotnet`, `be-dotnet` (B2, AC12 only), `tooling-engineer`, `fe-react` and G1. Built: the test plan also
+binds `be-dotnet` B3 (TP-049 the issue decision table, TP-056 the projection columns) and B4 (TP-058 the shared predicate), all
+of which the plan's own B3 and B4 blocks already name, and binds TP-081 (V20 over releases that issues, runs and `issue_fact`
+point at; B1 listed that as built but unverified) to Q1 in `Schema/ReleaseRebuildMigrationTests.cs`, a file Q1's block did not
+name. The test plan's §12 records eighteen assumptions; the six that need the owner are `OQ1` (the import report has no
+field for unreleased version names), `OQ2` (Azure DevOps brings no versions), `OQ3`, `OQ4`, `OQ5`, `OQ7`. Cost: Q1 builds one
+more row outside `Acceptance/Stacks/`; B2 owns the stale `ReleaseEndpointTests.cs:113` (OQ11).
+
 ## Answered questions (2026-12-20)
 
 The interview's answers are in the spec's `## Decisions from the interview`; the calls the owner
@@ -226,7 +236,10 @@ writing this plan.
 
 ## Open questions
 
-None.
+TD1's test plan (`docs/test-plans/036-stacks-and-open-releases.md` §12) lists `OQ1`–`OQ18`, each planned on a stated
+assumption so no task waits. Owner decisions wanted: `OQ1` (where the import report lists unreleased versions), `OQ2`
+(Azure DevOps and AC25), `OQ3` (unarchive with no release left), `OQ4` (delete after an issue let go of the stack),
+`OQ5` (description of a Cut release), `OQ7` (results naming an unknown stack).
 
 ## 5. Tasks
 
@@ -388,6 +401,22 @@ journeys, and G1's manual walk for J1–J4. It names the harnesses and the Defin
 executor resolves) is the check.
 
 - **Not in TD1:** the cases (TD2) and the tests (Q1, B2, T1, FE1, FE2).
+
+**As built (2026-12-20):**
+- `docs/test-plans/036-stacks-and-open-releases.md`: 105 scenarios `TP-001`–`TP-105` (every AC1–AC25 has at least one
+  row; J1–J4 have an RTL row each and a walk row), a traceability matrix, 18 open questions (`OQ1`–`OQ18`), Definition of
+  Ready and Done. Executors: `qa-api-dotnet` (Q1, by class), `be-dotnet` (B2 `NextVersionTests`; B3
+  `IssueReleaseRulesTests` and `IssueFactProjectionTests`; B4's predicate comparison), `tooling-engineer` (T1), `fe-react`
+  (FE1, FE2, G1). Coverage stamps: 67 `new`, 32 `extend`, 6 `existing` (each cited with `file:line`).
+- What TD1 found that later tasks must know (details in the plan's §7 and §12): the import report has **no field for the
+  unreleased version names** AC25 promises (`ImportRun`, `openapi.yaml:21885`; OQ1); the Azure DevOps source returns no
+  versions (`AzureDevOpsImportSource.cs:166`; OQ2); `ReleaseEndpointTests.cs:113` still posts `releaseId` and is red
+  once its class runs (OQ11); unarchiving a stack that has no release left has no "last version" (OQ3); a release
+  description's editability differs between the API rule and the screen (OQ5).
+- Beyond the task's binding list: TP-049 (the issue decision table, B3), TP-056 and TP-058 (B3, B4 unit rows) and TP-081
+  (V20 over releases that issues point at, `Schema/ReleaseRebuildMigrationTests.cs`, owner Q1: D17).
+- Built but unverified: no row has run; every `existing` claim was re-read on 2026-12-20, the schema and migration tests by
+  their method list, not run.
 
 ### TD2 — the test cases
 
@@ -671,37 +700,9 @@ prompt may push or deploy.
 | G1 | `fe` | `fe-react` | FE2, T1, B4, TD2 | — | ~150k |
 | DOC1 | `docs` | `documenter` | G1 | — | ~110k |
 
-C1 and B1 have landed; their prompts are deleted. Every other prompt is live.
+C1, B1 and TD1 have landed; their prompts are deleted. Every other prompt is live.
 
 ---
-
-### TD1 — the test plan (qa-test-planner, qa)
-
-````
-Depends on: B1
-Agent: qa-test-planner · Stack: qa
-
-Plan docs/plans/036-stacks-and-open-releases.md, task TD1. Write the test plan for F3.
-
-Deliverable: docs/test-plans/036-stacks-and-open-releases.md with a TP- scenario for each of AC1–AC25
-of docs/specs/2026-12-20-stacks-and-open-releases-design.md, each bound to its executor: qa-api-dotnet
-(Q1) for AC1–AC11, AC13–AC20, AC22, AC24, AC25; be-dotnet (B2) for AC12's unit table;
-tooling-engineer (T1) for AC23; fe-react (FE1, FE2) for AC4's empty state, AC21 and the RTL journeys; G1's manual walk
-for J1–J4 on the local stack. It names the harnesses (backend/tests/Tcms.IntegrationTests with
-TcmsAppFactory; Vitest + RTL; packages Vitest) and the Definition of Ready and Done.
-
-Read, in order: spec "## Acceptance criteria", "## Testing", "## Experience" (Journeys), "## API
-surface"; plan §2, §4, D3, D4; backend/tests/Tcms.IntegrationTests/Harness/ and
-Tracker/ReleaseEndpointTests.cs.
-
-Gate: none — a document; your own review (every criterion traced, every executor resolves) is the
-check.
-
-Not in TD1: the cases (TD2), any test code.
-
-Read the plan's "## Close-out — every task" last.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### TD2 — the test cases (qa-test-case-designer, qa)
 
@@ -752,10 +753,17 @@ results ingestion endpoint with and without releaseStack; AC20's roadmap lanes),
 RepositoryStackTests (AC22), ImportedReleasesTests (AC25 through the existing Jira import path),
 ReleaseIsolationTests (AC24: another company 404, no grant 404).
 
-Read, in order: docs/test-plans/036-stacks-and-open-releases.md; spec "## Acceptance criteria",
-"## API surface", "## Error handling"; plan §2; backend/tests/Tcms.IntegrationTests/Harness/
-(TcmsAppFactory.cs, ApiClient.cs, Seed.cs); Tracker/ReleaseEndpointTests.cs,
+Read, in order: docs/test-plans/036-stacks-and-open-releases.md (§6 "To build in Q1", §10 rows by class, §12);
+spec "## Acceptance criteria", "## API surface", "## Error handling"; plan §2;
+backend/tests/Tcms.IntegrationTests/Harness/ (TcmsAppFactory.cs, ApiClient.cs, Seed.cs); Tracker/ReleaseEndpointTests.cs,
 Tracker/ReleaseReadinessTests.cs and Acceptance/TwoRoles/ as patterns.
+
+From TD1 (test plan 036): the class list above is ten classes, not seven; each TP- row names its class. Build a
+StackClient, include/exclude on the issue client, a seeder for CUT and CLOSED releases and for a stack with a chosen name and
+position (no operation makes them), a probe counting OPEN releases per stack, an outbox delivery step before burn-up is read,
+and a version-carrying snapshot in FakeImportSource. Add TP-081 (V20 over releases that issues, runs and issue_fact point
+at) to Schema/ReleaseRebuildMigrationTests.cs; it sits outside Acceptance/Stacks/. Write rows whose answer the spec leaves open
+(test plan §12) against the stated assumption and say so in the test's comment.
 
 Gate (own tests): cd backend && dotnet build Tcms.slnx && dotnet test tests/Tcms.IntegrationTests
 --filter "FullyQualifiedName~.Acceptance.Stacks."; every test runs and fails for its recorded
@@ -821,6 +829,11 @@ is its concurrency token); `ProjectRepoService` already serves `stackId` (you ad
 `ReleaseEndpointTests` and `ReleaseReadinessTests` methods that created, published or deleted a release (named in its As
 built); you write their replacements through the stack operations. A project already holds "Main" with `1.0.0` after seeding.
 
+From TD1: `Tracker/ReleaseEndpointTests.cs:113` (`Should_AnswerAFieldError_When_AnIssueTargetsAReleaseThatIsNotTheProjects`)
+posts `releaseId`, which C1 replaced with `release: TARGET|NONE`, and your gate runs that class: delete the method, name it in
+As built, and leave its replacement to B3 (test plan TP-048). Unarchiving a stack that has no release left (archived while
+unused) opens `1.0.0` (test plan OQ3).
+
 Not in B2: issue rules (B3), readiness, burn-up, roadmap, results (B4).
 
 Read the plan's "## Close-out — every task" last.
@@ -872,6 +885,12 @@ B1 (landed) already fills `stack`, `stackId`, `releaseState` and `ReleaseRef.sta
 `release_included_at`, and mapped `issue_fact` as an entity (`Persistence/IssueFact.cs`) while `IssueFactProjection` still
 writes it by raw SQL: add the two columns to that SQL. `Tcms.ContractTests/ContractRouteTableTests` counts the stubs (lower
 it from the number B2 left to 0 when include and exclude are mapped).
+
+From TD1: the decision table in IssueReleaseRulesTests is test plan TP-049 (level × stack none/active/archived × release
+none/open/cut/closed × intent), including `release-not-open` and `release-wrong-stack`, which no API input reaches (D13);
+extend IssueFactProjectionTests for `stack_id`, `release_assigned_at` and `release_included_at` (TP-056). Test plan OQ8 and
+OQ9 are the assumptions: include twice and exclude on a targeting issue answer 200, a stack change does not move the
+story's tasks.
 
 Not in B3: readiness, burn-up, roadmap, results (B4).
 
