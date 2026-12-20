@@ -336,3 +336,14 @@ question was asked. Not built yet; spec `docs/specs/2026-12-20-what-happened-des
   named from it).
 - **Digest** — a short AI-written account of what happened in one project over one period. Avoid: summary
   (that is an issue's one line), report (test reports).
+
+## Settled 2026-12-20 — plan 024 F15 (operations modules a company can switch off)
+
+Settled in the `/product:plan-feature` session for F15 on 2026-12-20, run in the queue: no direction
+question was asked. Not built yet; spec `docs/specs/2026-12-20-operations-modules-design.md`.
+
+- **Operations module** — Time, Staffing, Clients or Billing: a part of the product a company switches on
+  or off for everybody in it. Called `CompanyModule` in code. Not a code module (`Tcms.<Module>`). Avoid:
+  feature (that is the classification), add-on, plan.
+- **Switched off** (an operations module) — nobody in the company sees or uses it, and nothing it holds is
+  deleted. Avoid: removed, uninstalled, disabled for a user (that is a permission).

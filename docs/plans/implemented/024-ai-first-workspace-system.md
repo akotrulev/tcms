@@ -5,21 +5,13 @@ where AI does most of the routine work and people see what was done, what is pen
 them. Small teams build on one light board, a release is tested and closed inside the product, and a
 project has a Manager and Members and nothing more.
 
-**Status:** **Resumed (033 G1, 2026-12-19).** ~~Building is paused until plan 033's G1 is green (the .NET
-cutover; user, 2026-12-16): every feature here changes the backend, and building one in Java would mean
-porting it twice.~~ → superseded 2026-12-19: the backend is .NET (033 D12). **Every
-feature is planned for the .NET backend** (D25): §3 and §5 were re-based on it on 2026-12-16, and so
-were the two plans already written. Specced and planned: F1 (plan 034, built and filed on the default
-branch, 2026-12-20), F2 (plan 035), F3 (plan 036, 2026-12-20), F4 (plan
-037, 2026-12-20), F5 (plan 038, 2026-12-20), F6 (plan 039, 2026-12-20),
-F7 (plan 040, 2026-12-20), F8 (plan 041, 2026-12-20), F9 (plan 042, 2026-12-20), F10 (plan 043, 2026-12-20), F11 (plan 044, 2026-12-20), F16 (plan 045, 2026-12-20), F17 (plan 046, 2026-12-20), F12 (plan 047, 2026-12-20), F13 (plan 048, 2026-12-20), F14 (plan 049, 2026-12-20). None on hold. Next: F15. Revised 2026-12-16: Q1 and Q3 are answered (D20, D21), and the way the owner's
-team tests a release today (a pack and a prompt per area, runbooks run by a tester's assistant,
-findings verified before they are logged) is written in as D22–D24, the widened F11 and the new F16 and
-F17. One question is left open, Q2, and it blocks no feature. Unverified: of this plan only F1 is
-built; Anvil `0.1.0` was never installed from its registry with a read token and never run against a
-real model provider (D20). ~~The .NET modules most features touch (`Tcms.Tracker`, `Tcms.Work`) are not ported
-yet (plan 030), so their folders in §3 are the Java packages' names~~ → superseded 2026-12-19: both are
-in `backend/src/`; the first feature session that reads them confirms §3's folders.
+**Status:** **Every feature is specced and planned (2026-12-20); no prompt is left, none on hold.** F1 (plan 034),
+F2 (plan 035), F3 (plan 036), F4 (plan 037), F5 (plan 038), F6 (plan 039), F7 (plan 040), F8 (plan 041), F9
+(plan 042), F10 (plan 043), F11 (plan 044), F16 (plan 045), F17 (plan 046), F12 (plan 047), F13 (plan 048),
+F14 (plan 049) and F15 (plan 050). Building goes on plan by plan: F1 and F2 are built on the default branch,
+F3–F17 are not. Every plan is for the .NET backend (D25; the cutover is done, 033 D12). One question is left
+open, Q2, and it blocks no feature. Unverified: Anvil `0.1.0` was never installed from its registry with a
+read token and never run against a real model provider (D20).
 
 **Mode:** EXISTING — code at `3fca2051` with plans 003–023 all filed in `docs/plans/implemented/`, and
 no system plan in `docs/plans/`.
@@ -388,7 +380,8 @@ the API, with row-level security in the database behind it; a person reads nothi
 hold no grant on and nothing of another company. The gateway learns who the user is from the
 product's own session and calls the API as that person, or as the project's server agent, through a
 short credential at a Member's reach (D37); an outside assistant's connection holds a sealed assistant
-token (D38).
+token (D38). Time, Staffing, Clients and Billing are each switched on or off per company: a switch is not a
+permission, roles stay as they are, and an off module's API refuses everybody with `module-off` (D72).
 
 ### Shared entities
 
@@ -425,7 +418,7 @@ token (D38).
 | Dates and time zones | Instants in UTC; calendar dates as dates with no time; the clock is the injected `TimeProvider`, never `DateTime.UtcNow` (plan 025 D11) |
 | Tenancy | `company_id` first on every company-owned table, forced row-level security, company taken from the session only: `docs/specs/tenancy-invariants.md`. ~~The gateway holds no data of its own outside it~~ → superseded 2026-12-20 (D40): its OAuth grants, usage record and counters live in schema `gateway`, under a role that reads nothing else |
 | Config and secrets | Options classes bound from configuration and validated at start; a required value has no default and its absence stops the host. ~~A required property is `${VAR}` with no colon~~ → that was Spring's trap and does not apply to .NET. A stored secret goes through the ported `SecretCipher` (~~`Tcms.Integration`, plan 029~~ → `Tcms.Tenancy`, D39; each module with its own key); a person's own model key is never stored by the product |
-| Migrations | Plain SQL files in `backend/db/migrations/`, applied by DbUp as `tcms_owner`; an entity is re-scaffolded from the migrated database, never hand-edited (plan 025 D5, D16). Continue from `V24`; F1 takes `V16` (D17), F2 takes `V17`–`V18` (D19), F3 takes `V19`–`V20` (D30), F4 takes `V21`–`V22` (D33), F5 takes `V23` (D36), F6 takes `V24` (D41), F7 takes `V25` (D44), F8 takes `V26` (D47), F9 takes `V27` (D50), F10 takes `V28` (D53), F11 takes `V29` (D57), F16 takes `V30` (D61), F17 takes `V31` (D64), F12 takes `V32` (D67), F13 takes `V33` (D69), F14 takes `V34` (D71), so the rest continue from `V35`. Rebuild is allowed (D5): a migration may drop or replace seeded roles, statuses and boards without carrying rows over |
+| Migrations | Plain SQL files in `backend/db/migrations/`, applied by DbUp as `tcms_owner`; an entity is re-scaffolded from the migrated database, never hand-edited (plan 025 D5, D16). Continue from `V24`; F1 takes `V16` (D17), F2 takes `V17`–`V18` (D19), F3 takes `V19`–`V20` (D30), F4 takes `V21`–`V22` (D33), F5 takes `V23` (D36), F6 takes `V24` (D41), F7 takes `V25` (D44), F8 takes `V26` (D47), F9 takes `V27` (D50), F10 takes `V28` (D53), F11 takes `V29` (D57), F16 takes `V30` (D61), F17 takes `V31` (D64), F12 takes `V32` (D67), F13 takes `V33` (D69), F14 takes `V34` (D71), F15 takes `V35` (D73), so anything later continues from `V36`. Rebuild is allowed (D5): a migration may drop or replace seeded roles, statuses and boards without carrying rows over |
 | Telemetry base | OpenTelemetry traces, metrics and logs in the .NET backend, one naming scheme (plan 026 §4). A feature whose plan adds or changes service behaviour names its spans and metrics, and its gate task runs the telemetry smoke. ~~None in the backend today and none added by this plan~~ → superseded 2026-12-16 (D25). AI usage is recorded by Anvil's own usage record, per person and per project, and each AI job keeps its own payer and tokens (D40) |
 | App shell | The 48px top bar with launcher, project switcher and project tabs: `frontend/src/app/TopBar.tsx`. New screens are tabs or launcher entries, never a second shell |
 
@@ -461,7 +454,7 @@ token (D38).
 | F12 Test cases mapped to issues by area | E5 | Test repository: `backend/src/Tcms.Repository/**`, `frontend/src/features/cases/**`, `frontend/src/features/proposals/**`. Releases: `backend/src/Tcms.Tracker/Releases/**`, `frontend/src/features/releases/**`. Assistant: `backend/src/Tcms.Assist/**`. Shared surface: `docs/specs/openapi.yaml`, `backend/db/migrations/**` | F7 — the shared Area list; F10 — the verdict a case result sits beside | F15 | — |
 | F13 Story refinement proposals | E3 | Work: `backend/src/Tcms.Tracker/*.cs`, `frontend/src/features/tracker/**`, `frontend/src/features/board/**`. Assistant: `backend/src/Tcms.Assist/**`, `packages/gateway/**`. Shared surface: `docs/specs/openapi.yaml`, `backend/db/migrations/**`, `packages/mcp/**` | F4 — the refinement board; F6 — AI jobs | F15 | — |
 | F14 What happened and what needs you | E6 | Home and operations: `frontend/src/features/dashboard/**`. Work: `backend/src/Tcms.Work/**`, `frontend/src/features/board/**`. Assistant: `backend/src/Tcms.Assist/**`. Shared surface: `docs/specs/openapi.yaml`, `backend/db/migrations/**`, `frontend/src/app/**`, `packages/mcp/**`, `packages/cli/**` (D70) | F10 — failed verdicts that wait on a person; F13 — proposals that wait on a person; F17 — findings that wait to be verified | F15 | — |
-| F15 Operations modules a company can switch off | E7 | Home and operations: `backend/src/Tcms.Time/**`, `backend/src/Tcms.Staffing/**`, `backend/src/Tcms.Crm/**`, `backend/src/Tcms.Billing/**`, `frontend/src/features/time/**`, `frontend/src/features/staffing/**`, `frontend/src/features/clients/**`, `frontend/src/features/billing/**`. Shared surface: `docs/specs/openapi.yaml`, `backend/db/migrations/**`, `frontend/src/app/**` | F1 — the company roles the switch sits behind | F2, F3, F4, F5, F6, F7, F8, F9, F10, F11, F16, F17, F12, F13, F14 | — |
+| F15 Operations modules a company can switch off | E7 | Home and operations: `backend/src/Tcms.Time/**`, `backend/src/Tcms.Staffing/**`, `backend/src/Tcms.Crm/**`, `backend/src/Tcms.Billing/**`, `frontend/src/features/time/**`, `frontend/src/features/staffing/**`, `frontend/src/features/clients/**`, `frontend/src/features/billing/**`, and the screens of other areas that show one of the four, `packages/mcp/**`, `packages/client/**`, `backend/src/Tcms.Identity/**`, `backend/src/Tcms.Tenancy/**`, `backend/src/Tcms.Project/**` (D72). Shared surface: `docs/specs/openapi.yaml`, `backend/db/migrations/**`, `frontend/src/app/**` | F1 — the company roles the switch sits behind; its build waits for plans 036–049 (D72) | F2, F3, F4, F5, F6, F7, F8, F9, F10, F11, F16, F17, F12, F13, F14 | — |
 
 Nothing is built beside anything: every feature edits `docs/specs/openapi.yaml` and adds to
 `backend/db/migrations/**`, where two plans at once would collide on the next
@@ -837,6 +830,16 @@ Cost: F6's, F10's and F16's state rules are written a second time in Home, held 
 `docs/specs/2026-12-20-what-happened-design.md`, plan `docs/plans/049-what-happened-and-what-needs-you.md`.
 
 **D71 (2026-12-20, F14) — F14's plan takes migration `V34`; later features continue from `V35`.** Cost: none.
+
+**D72 (2026-12-20, F15) — A module switch is a fact of the company, not a permission.** A new company has
+Time, Staffing, Clients and Billing off; a company that exists at upgrade keeps all four on; Billing needs
+Time and Clients. Off means the API refuses with `module-off` and nothing of it is drawn; nothing is deleted
+and no role or grant changes. F15 is built after plans 036–049, because it hides what they put on screens.
+Cost: a second check beside the permission one on both sides, and a new company meets none of the four until
+an administrator switches it on. Spec `docs/specs/2026-12-20-operations-modules-design.md`, plan
+`docs/plans/050-operations-modules-switch.md`.
+
+**D73 (2026-12-20, F15) — F15's plan takes migration `V35`; anything later continues from `V36`.** Cost: none.
 
 ## Answered questions (2026-11-28)
 
@@ -1239,6 +1242,12 @@ on Home; My work keeps a plain Timesheet approvals link, which the Time switch h
 `time:approve` (Manager: time and staffing on a project) as keys of their own, so the switch can hide them. Its plan is written for the .NET backend (§3, D25): `be-dotnet` and `qa-api-dotnet` tasks over
 `backend/src/Tcms.<Module>/` and `backend/tests/`, and nothing in Java.
 
+**As built (2026-12-20):** spec `docs/specs/2026-12-20-operations-modules-design.md`, plan
+`docs/plans/050-operations-modules-switch.md`. Decisions D72–D73; §3's Auth and Migrations lines and §5's F15
+row were corrected. No direction question was asked; the spec, approved with its defaults, lists them: new
+companies with all four off, Billing needing Time and Clients, and the Directory going with Staffing most of
+all.
+
 ## Close-out — every feature
 
 The session that `/product:plan-feature` runs for one feature does this before it stops, in this file.
@@ -1286,7 +1295,7 @@ the feature on hold instead.
 ## Prompts — one per feature
 
 Plan Queue runs one block at a time, top to bottom: the order of implementation. A block pasted into a
-fresh session runs the same way. F15 is next; no feature waits on an open question. F16 and F17 were
+fresh session runs the same way. ~~F15 is next~~ → no block is left (2026-12-20); no feature waits on an open question. F16 and F17 were
 added on 2026-12-16 and run after F11. Every interview plans for the .NET backend (D25): a session
 that finds itself writing a Gradle command, a Java path or a `be-java` task has read a stale line and
 stops to correct it. ~~Every interview asks every round and settles nothing itself~~ → superseded
@@ -1311,33 +1320,6 @@ what a senior PM or release engineer would answer the same way and asks only the
 | F12 | Test cases mapped to issues by area | E5 | F7, F10 | F15 | specced (plan 047) |
 | F13 | Story refinement proposals | E3 | F4, F6 | F15 | specced (plan 048) |
 | F14 | What happened and what needs you | E6 | F10, F13, F17 | F15 | specced (plan 049) |
-| F15 | Operations modules a company can switch off | E7 | F1 | F2–F14, F16, F17 | live |
+| F15 | Operations modules a company can switch off | E7 | F1 | F2–F14, F16, F17 | specced (plan 050) |
 
-F1 (plan 034), F2 (plan 035), F3 (plan 036), F4 (plan 037), F5 (plan 038), F6 (plan 039), F7 (plan 040), F8 (plan 041), F9 (plan 042), F10 (plan 043), F11 (plan 044), F16 (plan 045), F17 (plan 046), F12 (plan 047), F13 (plan 048) and F14 (plan 049) are specced and their prompts are deleted.
-
----
-
-### F15 — Operations modules a company can switch off
-
-````
-Depends on: none
-Skill: /product:plan-feature F15 of docs/plans/024-ai-first-workspace-system.md — Operations modules a company can switch off
-
-Run the `product:plan-feature` skill for F15 of this system plan: load it with the Skill tool and follow
-it in SYSTEM mode. Structure the brief; do not reinvent what common practice settles. Decide those calls
-yourself, flexibly, list them in the spec for review. Ask only difficult calls you cannot reasonably make
-(never "a default, or configurable?": seed a default that can be changed).
-
-A Company Admin switches Time, Staffing, Clients and Billing on or off for the company; with
-one off, nobody in that company sees an entry, a panel or a field for it, nothing is deleted, and
-switching it back on shows everything again. In: the four switches and their defaults for a new
-company, every place each module shows itself, what the command line and the MCP tools answer for a
-module that is off. Out: changing what the four modules do; the Account Manager and Finance roles
-(kept as built). Builds on §3's Auth and on D12. F14 (plan 049, D70) put nothing of the four modules
-on Home; My work keeps a plain Timesheet approvals link, which the Time switch has to hide. F1 (plan 034) kept `time:log` (Members) and
-`time:approve` (Manager: time and staffing on a project) as keys of their own, so the switch can hide them. Its plan is written for the .NET backend (§3, D25): `be-dotnet` and `qa-api-dotnet` tasks over
-`backend/src/Tcms.<Module>/` and `backend/tests/`, and nothing in Java.
-
-Read the system plan's §2, §3, §5, D1–D27, the open questions that block F15 and task F15 first. Close
-out per its "Close-out — every feature" when the plan is written, or when the user puts F15 on hold.
-````
+F1 (plan 034), F2 (plan 035), F3 (plan 036), F4 (plan 037), F5 (plan 038), F6 (plan 039), F7 (plan 040), F8 (plan 041), F9 (plan 042), F10 (plan 043), F11 (plan 044), F16 (plan 045), F17 (plan 046), F12 (plan 047), F13 (plan 048), F14 (plan 049) and F15 (plan 050) are specced and their prompts are deleted.
