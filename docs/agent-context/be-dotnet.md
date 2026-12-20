@@ -2,7 +2,7 @@
 # be-dotnet — orientation cache
 
 **Last verified:** 2026-12-20
-**Baseline commit:** `bedd3559` (merge of 029) + 030 B1, Q1–Q3, B2 (`37cc3e4a`), B3 (`fdc8c19a`), B4 (`1e0dcfc6`), B5 (`933b03a3`), B6 (`eeb8feec`), B7 (`f2330e0b`), B8 (`d7859b1c`) B9 (`85d4eca0`) and G1 (`f3a08ff4`; no code change), merged as `c6ae2ca9`, + 031 B1–Q3 (`bb04c626`), B2 (`6bc53613`), B3 (`e1efc752`), B4 (`7d4bf8fd`), B5 (`495945e1`), B6 (`246a0c5c`), B7 (`8dfbec6b`) and G1 (queue-committed after it; no `src/` change), merged as `b026a6d0`, + 032 B1–Q2 (`21d0123f`), B2 (`baeccd45`), B3 (`02bfcdd5`), B4 (`061ac20f`), B5 (`9f018410`), B6 (`1e27fb76`) and G1 (queue-committed after it; no `src/` or `tests/` change), + 033 Q1 (`c02569c3`) and B1 (`8f25c5a6`) and B2 (`50aa21a6`) and B3 and B4 (both queue-committed), + 033 O1 (`e92d449a`), C1 (`5863c6e0`) and C2 (queue-committed), + 033 P1, Q2, I1, S1, S2, I2, I3 (`4a9b5703`) and G1 (queue-committed after it), + 034 C1 (`0910397e`), S1 (`595164a4`) and B1 (queue-committed after it), + 034 TD1, TD2, Q1 (`0fbb0622`) and B2 (`06058464`) and B3 (`711117cc`) and B4 (queue-committed after it), + 035 C1 (`41c579f9`), I1 (`10fe48bd`) and B1 (queue-committed after it) and B2 (queue-committed after it) and B3 (queue-committed after it). Plans 025–032 are filed under `docs/plans/implemented/`.
+**Baseline commit:** `bedd3559` (merge of 029) + 030 B1, Q1–Q3, B2 (`37cc3e4a`), B3 (`fdc8c19a`), B4 (`1e0dcfc6`), B5 (`933b03a3`), B6 (`eeb8feec`), B7 (`f2330e0b`), B8 (`d7859b1c`) B9 (`85d4eca0`) and G1 (`f3a08ff4`; no code change), merged as `c6ae2ca9`, + 031 B1–Q3 (`bb04c626`), B2 (`6bc53613`), B3 (`e1efc752`), B4 (`7d4bf8fd`), B5 (`495945e1`), B6 (`246a0c5c`), B7 (`8dfbec6b`) and G1 (queue-committed after it; no `src/` change), merged as `b026a6d0`, + 032 B1–Q2 (`21d0123f`), B2 (`baeccd45`), B3 (`02bfcdd5`), B4 (`061ac20f`), B5 (`9f018410`), B6 (`1e27fb76`) and G1 (queue-committed after it; no `src/` or `tests/` change), + 033 Q1 (`c02569c3`) and B1 (`8f25c5a6`) and B2 (`50aa21a6`) and B3 and B4 (both queue-committed), + 033 O1 (`e92d449a`), C1 (`5863c6e0`) and C2 (queue-committed), + 033 P1, Q2, I1, S1, S2, I2, I3 (`4a9b5703`) and G1 (queue-committed after it), + 034 C1 (`0910397e`), S1 (`595164a4`) and B1 (queue-committed after it), + 034 TD1, TD2, Q1 (`0fbb0622`) and B2 (`06058464`) and B3 (`711117cc`) and B4 (queue-committed after it), + 035 C1 (`41c579f9`), I1 (`10fe48bd`) and B1 (queue-committed after it) and B2 (queue-committed after it) and B3 (queue-committed after it) and B4 (queue-committed after it). Plans 025–032 are filed under `docs/plans/implemented/`.
 **Fingerprints (sha256, first 12):** `backend/global.json` d0f5d4db736c ·
 `backend/Directory.Build.props` dcd495929003 · `backend/Directory.Packages.props` 70bbcec95f01
 
@@ -618,7 +618,15 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
 - `UploadFormFeature` reads every upload form: a file part over `UploadLimits.MemoryThresholdBytes` (1 MiB) goes to a temp
   file, a field over it is refused (D23). Setting `FormOptions` alone changes nothing on these endpoints.
 - `upload_link` (RLS) and `upload_link_lookup` (instance-level, ERD §0.1, export-excluded) are scaffolded in Tracker.
-- `ContractRouteTableTests` is in `Tcms.ContractTests` and pins 4 stubs; that project is red on 2 of 47 until B4 (D25).
+- `ContractRouteTableTests` is in `Tcms.ContractTests` and pins no stub (035 B4); the project is 47 of 47.
+- Upload links (B4), `Tracker/Attachments/`: `UploadLinkRedeemer` (singleton; `ChildScopes`, never the request's scope) →
+  `UploadLinkService` (`IssueAsync`/`CheckAsync`/`StoreAsync`), `UploadLinkSecret`, `LinkRedemption`. The link's origin is
+  `IOptions<InvitationOptions>.BaseUrl` (D34). Comment edit/delete are in `CommentService`.
+- **The one anonymous write is `PUT /api/v1/upload-links/{token}`**: opened by `Tcms.Auth.PublicRoutes.IsPublic(HttpRequest)`
+  (the middleware decides; `AllowAnonymous()` alone does nothing here), token templated by `PublicRoute.Of`, listed in
+  `Auth/EndpointAccessTests.DeliberatelyPublic`. No rate limit (D38).
+- A race on a comment or a link is staged as `Tracker/ConcurrentCommentTests` and `UploadLinkRedemptionTests` do; the
+  latter also sends a chunked body (a non-seekable stream).
 - A new `src/` table moves: `TcmsModelTests` (both lists), the module's registration test, `ExportTables` if not
   company-owned, and `SchemaConventionTests`' policy and instance-level counts. A new migration moves `MigrateVerbTests`
   and `TcmsMigratorTests`.
@@ -668,7 +676,7 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   V1 itself seeds one `company` row.
 - Two unit tests pin the script list, both move with each migration: `Tcms.Server.UnitTests` `MigrateVerbTests`
   (count) and `Tcms.Tenancy.UnitTests` `TcmsMigratorTests` (V1…Vn).
-- ~~The contract stub table is empty again (B4)~~ → 10 stubs since 035 C1/B1.
+- ~~The contract stub table is empty again (B4)~~ → ~~10 stubs since 035 C1/B1~~ → empty again since 035 B4.
 - A `~DemoSeed` filter matches only Server.UnitTests' seeding tests; the integration class is `SeedDemoDataTests`.
 - Red after B4: the two SPA-catalogue tests (FE1), `QuarantineRuleTests` (plan D20), `ExportTablesTests` (plan D27);
   `packages` typecheck at `writes.test.ts` (T1). Repository, Execution and Documentation tests still assert `Does.Not.Contain` on
@@ -809,6 +817,7 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   `host.Time` a minute at a time and waiting on a real `PeriodicTimer`; `OutboxFlow.CoalesceAsync` records the event.
 
 ## Session log
+- 2026-12-20 · BUILD (035 B4) · comment edit and delete, one-time upload links, the one anonymous write; 604 tracker, 292 auth unit, 47 contract, 623 gate integration; 87.2% branches; D34–D38.
 - 2026-12-20 · BUILD (035 B3) · drafts, claim, issue files, safe serving, removal, issue delete, draft sweeper; 565 tracker unit, 374 gate integration; 86.2% branches; D32–D33.
 - 2026-12-20 · BUILD (035 B2) · staged streaming uploads, disk floor 507, two storage reads; 1132 gate integration; 93.2% branches.
 - 2026-12-20 · BUILD (035 B1) · V17/V18, three owner types, 100 MiB limits, upload-link entities, 10 stubs; 154 storage unit, 114 gate integration; 92.4% branches; D22–D26.

@@ -171,6 +171,12 @@ public static class ProblemResults
             "A file in the list is not a draft you uploaded into this project. Upload it again and send the new id.",
             type: "not-your-draft");
 
+    /// <summary>The 410 of an upload link past its 15 minutes or already used (plan 035 D19).</summary>
+    public static ProblemResult LinkExpired() =>
+        Create(410, "Upload link expired",
+            "An upload link takes one file, for 15 minutes. Ask for a new one.",
+            type: "link-expired");
+
     /// <summary>
     /// The contract stub's answer (plan 025 §6). The type is the stable code, as the gherkin
     /// refusals' types are; the contract's <c>Problem</c> has no <c>code</c> member (plan 025 D22).

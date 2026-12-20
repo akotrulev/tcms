@@ -37,7 +37,7 @@ public static class UploadEndpoints
         }
         catch (InvalidDataException)
         {
-            return ProblemResults.PayloadTooLarge("File too large", "Attachments are limited to 100 MB. Attach a smaller file.");
+            return TooLarge();
         }
 
         if (form.Files.GetFile(FileField) is not { Length: > 0 } file)
@@ -48,7 +48,7 @@ public static class UploadEndpoints
         await using var content = file.OpenReadStream();
         var upload = new BlobUpload(
             BlobUpload.SanitizeFilename(file.FileName),
-            string.IsNullOrWhiteSpace(file.ContentType) ? Generic : file.ContentType,
+            TypeOf(file.ContentType),
             file.Length,
             content);
         return Answer(await files.UploadAsync(http.User.UserId(), projectId, upload, cancellationToken));
@@ -61,6 +61,12 @@ public static class UploadEndpoints
             ProblemResults.Forbidden("You do not have permission to add files to issues in this project."),
         _ => Results.NotFound(),
     };
+
+    /// <summary>The declared type, or the generic one when the sender declared none.</summary>
+    internal static string TypeOf(string? declared) => string.IsNullOrWhiteSpace(declared) ? Generic : declared;
+
+    internal static ProblemResult TooLarge() =>
+        ProblemResults.PayloadTooLarge("File too large", "Attachments are limited to 100 MB. Attach a smaller file.");
 
     private static ProblemResult NoFile() =>
         ProblemResults.BadRequest(FieldErrors.One(FileField, "Choose a file to attach."));

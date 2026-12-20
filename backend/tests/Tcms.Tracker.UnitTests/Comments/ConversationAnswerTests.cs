@@ -18,6 +18,35 @@ public sealed class ConversationAnswerTests
     public void Should_Answer404_When_TheCommentedIssueIsUnreachable() =>
         Assert.That(StatusOf(CommentEndpoints.Answer(new TrackerGate<CommentWrite>.Unreachable())), Is.EqualTo(404));
 
+    private static IEnumerable<TestCaseData> Writes()
+    {
+        yield return new TestCaseData((object)new CommentWrite.Deleted(), 204).SetArgDisplayNames("deleted");
+        yield return new TestCaseData((object)new CommentWrite.Missing(), 404).SetArgDisplayNames("missing");
+        yield return new TestCaseData((object)new CommentWrite.NotTheAuthor(), 403).SetArgDisplayNames("not the author");
+        yield return new TestCaseData((object)new CommentWrite.MayNotDelete(), 403).SetArgDisplayNames("may not delete");
+    }
+
+    [TestCaseSource(nameof(Writes))]
+    public void Should_AnswerTheOutcomesStatus_When_ACommentIsChanged(object write, int status) =>
+        Assert.That(
+            StatusOf(CommentEndpoints.Answer(new TrackerGate<CommentWrite>.Allowed((CommentWrite)write))), Is.EqualTo(status));
+
+    [Test]
+    public void Should_KeepOnlyTheNewText_When_ACommentIsEdited()
+    {
+        var comment = IssueCommentRow.Write(default, default, default, "First", default, DateTimeOffset.UnixEpoch);
+        var later = DateTimeOffset.UnixEpoch.AddHours(1);
+
+        comment.Edit("Second", later);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(comment.Body, Is.EqualTo("Second"));
+            Assert.That(comment.EditedAt, Is.EqualTo(later.UtcDateTime));
+            Assert.That(comment.CreatedAt, Is.EqualTo(DateTimeOffset.UnixEpoch.UtcDateTime));
+        });
+    }
+
     [Test]
     public void Should_Answer403_When_WatchingIsDenied() =>
         Assert.That(

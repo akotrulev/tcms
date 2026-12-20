@@ -7,19 +7,18 @@ a Manager; the Instance Admin and Company Admins see disk use, and uploads stop 
 The CLI and the MCP server attach and read files, the hosted MCP through one-time upload links. Spec:
 `docs/specs/2026-12-12-media-on-issues-and-comments-design.md` (system plan 024, F2).
 
-**Status:** C1, I1, B1, TD1, TD2, Q1, B2 and B3 built (2026-12-20): the contract and its three generated
+**Status:** C1, I1, B1, TD1, TD2, Q1, B2, B3 and B4 built (2026-12-20): the contract and its three generated
 copies, the lab proxy's upload caps and timeout (D20), `V17` and `V18`, the three owner types, the 100 MB
 limits, the test plan (`docs/test-plans/035-media-on-issues-and-comments.md`), 92 test cases
 (`docs/test-cases/035-media-on-issues-and-comments.md`), 138 API acceptance tests; with B2 streaming
 uploads on every existing path, the disk floor (`507 disk-nearly-full`) and the two storage reads; with B3
 draft uploads, claiming, files on issues and comments, safe serving, removal, issue deletion and the draft
-sweeper. `LimitAndDiskTests`, `StorageUsageTests`, `IssueFilesTests`, `SafeServingTests`, `FileRemovalTests`
-and `FileIsolationTests` are green. Four operations still answer `501`: comment edit, comment delete and the
-two upload-link ones. Next: B4. Built but unverified: no assertion in `CommentLifecycleTests` or
-`UploadLinkAcceptanceTests` past a test's first `501` has run; no test case has been run; no upload or ranged
-download has crossed a real network or proxy since the disk floor went in; the sweeper has not fired in a
-running host; the web app still refuses over 10 MB and shows no file on an issue until FE1; the lab has not
-loaded the new Caddyfile or the two migrations. `Tcms.ContractTests` is red on 2 of 47 until B4 (D25).
+sweeper; with B4 comment edit and delete and one-time upload links. No operation answers `501`, every Q1
+test is green and `Tcms.ContractTests` is 47 of 47. The server side is done. Next: T1 and FE1, then FE2,
+G1, DOC1. Built but unverified: no test case has been run; no upload, upload-link `PUT` or ranged download
+has crossed Kestrel, a real network or a proxy since the disk floor went in; the sweeper has not fired in a
+running host; no telemetry has been smoked; the web app still refuses over 10 MB and shows no file on an
+issue until FE1; the lab has not loaded the new Caddyfile or the two migrations.
 Requires plan 034 (F1, two project roles), which has landed (D8). Re-based on the .NET backend on 2026-12-16
 (D13; system plan 024 D25): the plan was written on 2026-12-12 against the Java backend, and every backend
 and API-test task now targets the .NET tree. The contract, the proxy, the web app and the packages tasks
@@ -372,6 +371,31 @@ read "row, then bytes, then an `AuditEvent`", and the case-file pattern deletes 
 also says a failure between the two leaves bytes, never a reference to nothing, and the audit row is the only record
 left of the file. So: rows and audit in one save, then the bytes; a delete that fails is logged with its key and
 counted. Cost: none.
+
+**D34 (2026-12-20, B4) — The link's public origin is `Tcms:Invitation:BaseUrl`.** §2 writes
+`<public origin>` and names no setting. That option is the one public origin the server is configured with
+(the OIDC landing uses it too); deriving it from the request would trust the `Host` header. No new key. Cost:
+`TCMS_BASE_URL` must be an address that proxies `/api`; a compose stack without the SPA's dev server hands out
+links on 5173 that nothing answers.
+
+**D35 (2026-12-20, B4) — A link's expiry is judged when the request arrives.** §2 reads as one check inside one
+transaction. The file is streamed outside it (D30), so the check comes before the body is read, and the
+transaction asks again only whether the link is unspent and the issuer may write. Cost: a send begun at 14:59
+may be stored after 15:00.
+
+**D36 (2026-12-20, B4) — The `PUT` enters the company in child DI scopes, not in the request's.** §2 says
+`ICompanyContext.EnterCompany` "as the API-token path does"; that path reads in scopes of their own, and a
+request that carries a session has already entered one. So the request's scope is never touched and a session
+sent with a file is ignored. Cost: none.
+
+**D37 (2026-12-20, B4) — The secret is found by its digest; there is no constant-time comparison in code.**
+B4's prompt asks for one. The lookup is the primary key on the SHA-256, so a `FixedTimeEquals` after it would
+compare two equal strings. What an index lookup's timing could tell is about a digest, which gives no way back
+to a secret; the API-token path works the same way. Cost: none.
+
+**D38 (2026-12-20, B4) — The anonymous `PUT` has no rate limit.** The `/auth` buckets are shared by
+invitations and sign-in callbacks, and an assistant sending many files would spend them. The token is 256
+bits and an unknown one costs one indexed read. Cost: a flood of unknown tokens is bounded only by the proxy.
 
 ## Answered questions (2026-12-12)
 
@@ -818,6 +842,48 @@ then the floor over `UploadLink*` and the comment changes.
   publish it on edit).
 - `ContractRouteTableTests`' stubbed count returns to 0.
 - **Not in B4:** CLI and MCP (T1).
+- **As built (2026-12-20):**
+  - Comments (`backend/src/Tcms.Tracker/Comments/`): `CommentService.EditAsync` (`:103`), `DeleteAsync` (`:118`);
+    `PATCH`/`DELETE` in `CommentEndpoints`; `IssueComment.Edit`. An edit writes no audit row, follows nobody and
+    publishes nothing. A delete removes the comment's row first, then `IssueFiles.RemoveOfCommentAsync`
+    (`Attachments/IssueFiles.cs:131`) locks and removes its files' rows, in one transaction; one
+    `issue.comment_deleted` row names `commentId`, each file has its `issue.file_removed` row; bytes go after.
+    An edit or delete that finds the comment deleted under it is a 404.
+  - Upload links (`Attachments/`, B3's folder): `UploadLinkEndpoints` (`:22`, `:23`), `UploadLinkRedeemer`
+    (`RedeemAsync`, `:30`; singleton, child scopes, D36), `UploadLinkService` (`IssueAsync`, `CheckAsync`,
+    `StoreAsync` `:94`), `UploadLinkSecret`, `LinkRedemption`, `SentFile`; `UploadLink.Issue`/`TakesAFileAt`,
+    `UploadLinkLookup.For`. Order of a send: digest → lookup → unexpired, unused, issuer holds `issue:write` →
+    name and declared size → stage → one transaction (spend by a write conditional on `used_at` null, the
+    permission again, insert, publish). Answers: 201 draft, 400 on `X-Filename` or `file` (empty), 403, 404
+    (unknown), 410 `link-expired`, 413, 507. Only a 201 spends the link.
+  - Outside §3's list: `Tcms.Auth` (`PublicRoutes.cs:20` opens a `PUT` of one link and nothing else under the
+    prefix; `PublicRoute.Of` templates the token, and `PublicRouteLimitMiddleware` puts that into the span's
+    `url.path`; the two other refusal logs use it too), `ProblemResults.LinkExpired()`,
+    `UploadEndpoints.TypeOf`/`TooLarge`, `TcmsApp`.
+  - Signals: spans `tracker.comment.edit`, `tracker.comment.delete`, `tracker.upload_link.issue`,
+    `tracker.upload_link.redeem`; counters `tcms.tracker.upload_link.issued`,
+    `tcms.tracker.upload_link.redeemed{outcome}`; `tcms.tracker.attachment.removed{reason=comment_deleted}`; an
+    information log for every refused send, without the link. The four new spans are marked failed on an
+    exception; B3's `tracker.attachment.claim` and `.remove` are not (left for G1 to see).
+  - Tests of its own: `Tracker/ConcurrentCommentTests`, `Tracker/UploadLinkRedemptionTests` (grant lost
+    while the send is stored, chunked empty and over-limit bodies, another person's session on the `PUT`,
+    nothing of the body read for an unknown or expired link), `Tracker/UnknownIssueKeyTests`; unit tests in
+    Tracker and Auth. With the guards taken out, the race and chunked tests and TP-065 failed, six in all.
+    `EndpointAccessTests` lists `/upload-links/{}`; `ContractRouteTableTests` pins none.
+  - Gate, exit 0: build 0 warnings, format clean; `Tracker.UnitTests` 604, `Auth.UnitTests` 292,
+    `Tenancy.UnitTests` 131, `ContractTests` 47, integration filter 623 of 623. Also green: Architecture 153,
+    Server 290, Http 150, and the client package's `citedFiles` and `tierClaims`. One integration run failed
+    to start Testcontainers' cleanup container (`ResourceReaperException`, no test ran); it passed next.
+  - Branches over `UploadLink*`, the comment files and the two `PublicRoute*` files: 87.2% (164 of 188), unit
+    and integration runs merged; the four spans' exception paths are among the branches no test takes.
+  - The 403 of issuing a link was not reached through the API: the narrowest caller, a CI credential, holds
+    `issue:write` since 034. A unit test holds the answer.
+  - **Unverified:** the `PUT` has only crossed `TestServer`: through Kestrel or Caddy a refusal sent before a
+    large body is read may reach the client as a closed connection (as B2's 507); no `curl` line was run; no
+    span was seen exported, the templated `url.path` included.
+  - **Not handled:** a link issued by an API token still works for its 15 minutes after the token is revoked
+    (the send asks what the owner may do); a link of a deleted issue still takes a file, whose draft is swept;
+    nothing deletes spent or expired `upload_link` rows.
 
 ### T1 — the CLI and the MCP server attach, read and remove files and edit comments
 
@@ -996,121 +1062,9 @@ push, deploy, or reload a proxy, except G1's walk, which re-seeds the lab and re
 | G1 | `fe` | `fe-react` | FE2, T1, B4, TD2, I1 | — | ~150k |
 | DOC1 | `docs` | `documenter` | G1 | — | ~110k |
 
-C1, I1, B1, TD1, TD2, Q1, B2 and B3 have landed (2026-12-20); every block below is live.
+C1, I1, B1, TD1, TD2, Q1, B2, B3 and B4 have landed (2026-12-20); every block below is live.
 
 ---
-
-### B4 — comment edit and delete, upload links (be-dotnet, be)
-
-````
-Depends on: B3
-Agent: be-dotnet · Stack: be
-
-You are `be-dotnet`. Task B4 of docs/plans/035-media-on-issues-and-comments.md: comment edit and
-delete, and one-time upload links.
-
-Deliverable: plan §2's comment-edit, comment-delete and upload-link rules behave as written; the
-upload-link PUT works with no session and resolves its company from upload_link_lookup; every Q1 test
-is green; none of this plan's operations is left on the contract stub table.
-
-Read, in this order:
-1. CLAUDE.md ("Tenancy", "Backend", "Run the gates locally").
-2. The plan: §2 (Edit a comment, Upload links, Limits), §3, §4, D13, task B4, and "Close-out — every
-   task".
-3. docs/specs/2026-12-12-media-on-issues-and-comments-design.md: `## Components`, `## Error handling`.
-4. backend/tests/Tcms.IntegrationTests/Acceptance/Media/CommentLifecycleTests.cs and
-   UploadLinkAcceptanceTests.cs.
-5. In backend/src/Tcms.Auth: the API-token authentication handler and where it enters the company
-   (`grep -rn "EnterCompany" backend/src`); in backend/src/Tcms.Tracker: CommentService, its endpoints,
-   and Persistence/UploadLink*.cs (scaffolded by B1).
-
-Do:
-- Comment edit: author and issue:write; sets edited_at, claims drafts, publishes no notification event.
-  Comment delete: (author and project:contribute) or project:settings; file rows, the comment, then
-  the bytes; an audit row.
-- UploadLinkService and UploadLinkEndpoints per plan §2: the 43-character secret, the lookup row keyed
-  by its SHA-256, the anonymous PUT that enters the company from the lookup, checks the row (unexpired,
-  unused, issuer still holds issue:write), stores a draft owned by the issuer and sets used_at, all in
-  one transaction.
-- ContractRouteTableTests' stubbed count is 0 again.
-
-Traps:
-- Q1's tests are read-only. A test you believe wrong stays red as a dated D<n> with both readings.
-- The PUT is the one anonymous write in the product: it must refuse before it reads the body when the
-  token resolves to nothing, and never say whether a token existed.
-- Compare the secret by digest in constant time; never log it or put it in a span attribute.
-- Outside the PUT, nothing sets a company from anything but the signed-in session.
-- Warnings are errors; `dotnet test` takes one project per call; `backend/` is the .NET tree (plan §4).
-
-From C1:
-- `X-Filename` is required and percent-encoded UTF-8: decode it, then keep the last path segment; a
-  missing one is a 400 (D15).
-- 410's `type` is `link-expired` (D19). The 201's `url` is `""` (D16). A refusal does not spend the link.
-
-From B1 (landed):
-- `UploadLink` and `UploadLinkLookup` have no factories: write their `.Behaviour.cs`. EF knows lookup →
-  link → issue, so one save orders the inserts. Neither has a concurrency token: set `used_at` with a
-  write conditional on it being null.
-- `upload_link_lookup` is already excluded from the company export.
-- `Tcms.Storage.RequestSizeLimit` is internal. `.WithUploadLimits(options)` already sets it to 105 MiB, on
-  a raw body too; use that and add no second metadata type (B2).
-- `Tcms.ContractTests` has been red since B1 (D25) and is yours to finish: all 47 green, the route table's
-  stubbed count 0 (it replaces the old `Server.UnitTests` line in the gate, D24).
-
-From B2 (landed):
-- `.WithUploadLimits` on the PUT also refuses a `Content-Length` that would breach the disk floor, before the
-  handler, so a full disk answers 507 whatever the token is (D31). Nothing is read either way.
-- Its 100 MiB per-file limit is a multipart one: a raw body over `MaxFileBytes` is yours to refuse 413.
-- `using var staged = await store.PutStreamAsync(key, request.Body, ct)`, then the row from `staged.Written`,
-  `staged.Publish()`, commit (D30). A chunked body has no declared length: build `BlobUpload` with
-  `staged.Written.SizeBytes`. A `BadHttpRequestException` from the body passes through the store unwrapped.
-
-From Q1 (landed), what its tests hold you to beyond the spec's words:
-- **`Auth/EndpointAccessTests` goes red when you map the PUT `AllowAnonymous()`:** add `"/upload-links/{}"`
-  to its `DeliberatelyPublic`, with the reason. It is not a Q1 test, so it is yours to edit.
-- Expiry is read from `TimeProvider`, never SQL `now()`: the tests' clock is days behind the database's.
-  `expiresAt` is that clock plus 15 minutes; `editedAt` is that clock.
-- `upload_link_lookup.token_hash` is the lower-case hex SHA-256 of the 43-character secret.
-- Two PUTs on one link at once answer 201 and 410. The test holds the `upload_link` row's lock, so spending
-  the link must write that row.
-- A comment delete writes **exactly one** new audit row naming the comment's id (in `target_ids` or
-  `changes`), with the remover as actor and the issue's project.
-- An edit adds no `outbox` or `notification_delivery` row. Edit or delete under another issue's key is 404;
-  an empty or blank edit is 400 on `body`.
-
-From B3 (landed), in `backend/src/Tcms.Tracker/Attachments/`:
-- A comment edit claims with `IssueFiles.ClaimNamedAsync(userId, projectId, body, AttachmentOwner.IssueComment,
-  commentId, ct)`, inside the transaction that saves the comment (D32; `Attachment` has no claim method).
-- A comment's files are `files.RowsOf(issueId)` filtered to `OwnerId == commentId`. `files.Remove(userId, issue, row)`
-  removes a row and writes its `issue.file_removed` audit line, which names the file and not the comment, so your one
-  comment row stays the only one naming the comment's id. Save and commit, then `files.DeleteBytes(keys)` (D33), and
-  count `TrackerTelemetry.FilesRemovedBy(reason, n)` with a reason of your own.
-- An upload link's draft: `IssueAttachmentService.StoreDraftAsync` is the order to follow (stage, row, publish,
-  commit); `files.DraftViewAsync(row, ct)` is its 201 body, with the empty `url`.
-- `CommentService.View(comment, authors, attachments)`; `OfIssueAsync(issueId, key, ct)` lists them by `CommentId`.
-- `ContractTests` is 45 of 47; both reds name your four operations. The route table pins 4 stubs. A new form-less
-  operation needs no `FormOperations` change.
-
-Not in B4: CLI and MCP (T1).
-
-Inner loop, while you iterate (plan §4, D14) — build, then run only the class you are changing:
-  dotnet build Tcms.slnx > /tmp/035-B4-build.log 2>&1; tail -40 /tmp/035-B4-build.log
-  dotnet test --no-build tests/<Project> --filter "FullyQualifiedName~<Class>" > /tmp/035-B4-test.log 2>&1; tail -60 /tmp/035-B4-test.log
-`dotnet format` and the gate below run once, at close; a scoped run never stands in for the gate.
-Every dotnet command's output, the gate's included, goes to a log file read by its tail — never
-`| tail`: MSBuild's worker nodes inherit the pipe and the command never returns.
-
-Gate:
-  cd backend && dotnet build Tcms.slnx && dotnet format Tcms.slnx --verify-no-changes
-  for p in Tracker Auth Tenancy; do dotnet test --no-build tests/Tcms.$p.UnitTests || break; done
-  dotnet test --no-build tests/Tcms.ContractTests
-  dotnet test --no-build tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Tracker.|FullyQualifiedName~.Auth.|FullyQualifiedName~.Tenancy.|FullyQualifiedName~.Acceptance.Media."
-Then the branch floor over UploadLink* and the comment changes (plan §4). Do not run the unfiltered
-suite.
-
-Commit: `feat(tracker): comment edit and delete, upload links (035 B4)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### T1 — the CLI and the MCP server attach, read and remove files and edit comments (tooling-engineer, ts)
 
@@ -1152,6 +1106,14 @@ From C1 (landed):
 From B1: an artifact operation's description in docs/specs/openapi.yaml still says "one 10 MB ceiling";
 it is 100 MB. Correct it and regenerate all three copies (`npm run gen:api` in client and frontend,
 `dotnet run --project backend/tools/Tcms.ContractGen`).
+
+From B4 (landed):
+- The link's `url` is absolute, on the instance's configured public address (D34): print it as it is.
+- The `curl` line must send `-H 'Content-Type: …'`: without it `--data-binary` declares
+  `application/x-www-form-urlencoded` and the file is stored under that type.
+- The `PUT` answers 201 (the draft), 400 (`X-Filename` missing, or an empty body), 403, 404 (no such link),
+  410 `link-expired`, 413, 507. Only a 201 spends the link. A refusal comes before the body is read, so a
+  large send may see a closed connection instead of the status (unverified): say a new link may be needed.
 
 From TD1 (docs/test-plans/035-media-on-issues-and-comments.md): your rows are TP-008, TP-009, TP-047–TP-050
 and TP-063. `issue_file_read` returns image content for PNG, JPEG, GIF and WebP of 5,242,880 bytes or
@@ -1277,6 +1239,11 @@ frontend/src/api/types.ts; `CommentEditInput` is not yet. Factories `aCompanySto
 `aSystemStorage` are in frontend/src/test/fixtures.ts. `diskTotalBytes - diskFreeBytes` is the used
 figure; `lowSpace` is the warning.
 
+From B4 (landed): `PATCH` answers the comment with `editedAt` and its `attachments`; an empty or blank body
+is 400 on `body`; a non-author is 403 "Only the person who wrote a comment can edit it."; a refused delete is
+403; a comment already deleted is 404 on both, so treat a 404 on delete as gone rather than rolling it back
+into view.
+
 From TD1 (docs/test-plans/035-media-on-issues-and-comments.md): your rows are TP-001, TP-003–TP-005, TP-040,
 TP-041 (the Comment button), TP-045 and TP-046.
 
@@ -1370,6 +1337,12 @@ From B3: the spans to smoke are `tracker.attachment.upload`, `.claim`, `.remove`
 metrics `tcms.tracker.attachment.size`, `.claimed`, `.removed`. Only `Tcms.IntegrationTests`'
 `Tracker.DraftSweepTests` emits the sweep span, so add it to the OTLP run beside the acceptance tests.
 
+From B4: smoke `tracker.comment.edit`, `tracker.comment.delete`, `tracker.upload_link.issue` and `.redeem`;
+the metrics `tcms.tracker.upload_link.issued`, `.redeemed`. In the trace of a `PUT`, `url.path` must read
+`/api/v1/upload-links/{token}` and the secret must appear in no span or log line. In the walk, send one file
+to an upload link with `curl` through the lab proxy (the lab's `TCMS_BASE_URL` must be its public address),
+and once with a spent link and a file of some MB, noting whether the 410 arrives.
+
 Not in G1: feature work, product documentation (DOC1).
 
 Commit: `test: plan 035 whole set green (035 G1)`.
@@ -1409,6 +1382,10 @@ Traps:
 - From B1: an upload over 1 MiB is buffered in the backend container's temp directory, so that
   directory needs room for concurrent uploads of 105 MB (operator note). A form field over 1 MiB is now
   refused (D23). CLAUDE.md still says 15 migrations, `V1`–`V15`: there are 18.
+- From B4: an upload link's URL is built on `TCMS_BASE_URL` (D34), which must proxy `/api`. The URL is a
+  credential for 15 minutes: a proxy that writes access logs would record it (the lab's writes none;
+  production's is D6's host-native one), so the operator note says to leave them off or to redact
+  `/api/v1/upload-links/`. A link issued by an API token outlives the token's revocation for those minutes.
 - You delete the last prompt block, so you file the plan (Close-out step 8).
 
 Gate: the documenter's doc lint over the documents you touched and over docs/deliveries/.

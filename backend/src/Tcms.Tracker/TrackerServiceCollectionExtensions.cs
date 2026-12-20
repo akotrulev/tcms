@@ -20,7 +20,7 @@ public static class TrackerServiceCollectionExtensions
 {
     /// <summary>
     /// Adds the Java <c>tracker</c> module: its sixteen mappings on <c>TcmsDbContext</c>'s model, the services of issues, the
-    /// workflow and their two mirrors, of the files on issues and comments with the sweeper of unclaimed ones, of boards, cards, ranks, labels, releases and verification, the mirrors' outbox handlers,
+    /// workflow and their two mirrors, of the files on issues and comments with their one-time upload links and the sweeper of unclaimed ones, of boards, cards, ranks, labels, releases and verification, the mirrors' outbox handlers,
     /// and the imports: their sources, preview, runs, the runner that writes them and the job that fails stranded ones.
     /// </summary>
     public static IServiceCollection AddTcmsTracker(this IServiceCollection services)
@@ -70,6 +70,8 @@ public static class TrackerServiceCollectionExtensions
     {
         services.AddScoped<IssueFiles>();
         services.AddScoped<IssueAttachmentService>();
+        services.AddScoped<UploadLinkService>();
+        services.AddSingleton<UploadLinkRedeemer>();
         services.AddSingleton<IDraftSweepPass, DraftSweepPass>();
         services.AddHostedService<DraftSweeper>();
     }

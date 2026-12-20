@@ -170,6 +170,7 @@ public static class TcmsApp
             .MapCommentEndpoints()
             .MapUploadEndpoints(app.Services.GetRequiredService<IOptions<StorageOptions>>().Value)
             .MapIssueAttachmentEndpoints()
+            .MapUploadLinkEndpoints(app.Services.GetRequiredService<IOptions<StorageOptions>>().Value)
             .MapWatcherEndpoints()
             .MapDocLinkEndpoints()
             .MapAgentContextEndpoints()

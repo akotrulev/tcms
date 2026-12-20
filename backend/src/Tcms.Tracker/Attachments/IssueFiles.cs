@@ -124,6 +124,26 @@ internal sealed partial class IssueFiles(
     }
 
     /// <summary>
+    /// <see cref="Remove"/> for every file of one comment, answering the keys their bytes are under. Call it inside the
+    /// transaction that has already deleted the comment's row: an edit of that comment can then claim nothing more. The rows are
+    /// first updated to what they already say, which locks them, so a removal of one waits instead of failing this delete.
+    /// </summary>
+    public async Task<IReadOnlyList<string>> RemoveOfCommentAsync(
+        Guid userId, IssueRow issue, Guid commentId, CancellationToken cancellationToken)
+    {
+        var onComment = AttachmentOwner.IssueComment.ColumnValue();
+        var held = db.Set<AttachmentRow>().Where(file => file.OwnerType == onComment && file.OwnerId == commentId);
+        await held.ExecuteUpdateAsync(set => set.SetProperty(file => file.OwnerId, commentId), cancellationToken);
+        var rows = await held.ToListAsync(cancellationToken);
+        foreach (var row in rows)
+        {
+            Remove(userId, issue, row);
+        }
+
+        return rows.Select(row => row.StorageKey).ToList();
+    }
+
+    /// <summary>
     /// Deletes the company's drafts past <see cref="DraftSweeper.DraftLifetime"/>. Each row is deleted on its own and only
     /// while it is still a draft, so a file claimed since the read keeps its row and its bytes.
     /// </summary>

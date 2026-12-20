@@ -31,7 +31,7 @@ internal sealed class TokenRateLimitMiddleware(TokenRateLimiter limiter, AbuseLo
         }
 
         var seconds = refused.RetryAfterSeconds;
-        abuse.RateLimited(context, context.Request.Path.Value ?? string.Empty, Limit, seconds);
+        abuse.RateLimited(context, PublicRoute.Of(context.Request).Route, Limit, seconds);
         context.Response.Headers[HeaderNames.RetryAfter] = seconds.ToString(CultureInfo.InvariantCulture);
         await ProblemResults.TooManyRequests(
                 $"This token has made too many requests. Wait {seconds} second{(seconds == 1 ? string.Empty : "s")} and try again. "

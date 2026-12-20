@@ -64,7 +64,21 @@ internal static class TrackerTelemetry
     /// <summary>One company's sweep of expired drafts, inside its <c>job.company</c> span.</summary>
     public const string DraftSweepSpan = "tracker.draft.sweep";
 
+    /// <summary>One comment edit, from the gate to the commit; tagged with its outcome.</summary>
+    public const string CommentEditSpan = "tracker.comment.edit";
+
+    /// <summary>One comment delete, from the gate to the bytes; tagged with its outcome.</summary>
+    public const string CommentDeleteSpan = "tracker.comment.delete";
+
+    /// <summary>One upload link asked for, from the gate to the save; tagged with its outcome.</summary>
+    public const string UploadLinkIssueSpan = "tracker.upload_link.issue";
+
+    /// <summary>One send to an upload link, from the lookup to the answer; tagged with its outcome and never with the link.</summary>
+    public const string UploadLinkRedeemSpan = "tracker.upload_link.redeem";
+
     public const string RemovedReason = "removed";
+
+    public const string CommentDeletedReason = "comment_deleted";
 
     public const string IssueDeletedReason = "issue_deleted";
 
@@ -133,13 +147,27 @@ internal static class TrackerTelemetry
     public static readonly Counter<long> FilesClaimed = Module.Meter.CreateCounter<long>(
         "tcms.tracker.attachment.claimed", "{file}", "Drafts claimed.");
 
-    /// <summary>Files whose row is gone, by <c>reason</c> (<c>removed</c>, <c>issue_deleted</c>, <c>draft_expired</c>).</summary>
+    /// <summary>
+    /// Files whose row is gone, by <c>reason</c> (<c>removed</c>, <c>comment_deleted</c>, <c>issue_deleted</c>,
+    /// <c>draft_expired</c>).
+    /// </summary>
     private static readonly Counter<long> FilesRemoved = Module.Meter.CreateCounter<long>(
         "tcms.tracker.attachment.removed", "{file}", "Files removed.");
 
     /// <summary>Files whose bytes could not be deleted after their row was: each is logged with its storage key.</summary>
     public static readonly Counter<long> FilesOrphaned = Module.Meter.CreateCounter<long>(
         "tcms.tracker.attachment.orphaned", "{file}", "Files left on disk without a row.");
+
+    /// <summary>Upload links handed out.</summary>
+    public static readonly Counter<long> UploadLinksIssued = Module.Meter.CreateCounter<long>(
+        "tcms.tracker.upload_link.issued", "{link}", "Upload links issued.");
+
+    /// <summary>
+    /// Sends to an upload link, by <c>outcome</c> (<c>stored</c>, <c>unknown</c>, <c>expired</c>, <c>forbidden</c>,
+    /// <c>invalid</c>, <c>too_large</c>).
+    /// </summary>
+    public static readonly Counter<long> UploadLinksRedeemed = Module.Meter.CreateCounter<long>(
+        "tcms.tracker.upload_link.redeemed", "{send}", "Files sent to upload links.");
 
     public static void FilesRemovedBy(string reason, int count) =>
         FilesRemoved.Add(count, new KeyValuePair<string, object?>(ReasonTag, reason));
