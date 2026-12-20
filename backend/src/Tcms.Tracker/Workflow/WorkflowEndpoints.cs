@@ -63,10 +63,6 @@ public static class WorkflowEndpoints
         WorkflowOutcome.LastDoneStatus => ProblemResults.Conflict(
             "Keep one status that means done",
             "Every completion figure in the product counts the issues in a done status, so a project needs at least one."),
-        WorkflowOutcome.TwoBlockingStatuses both => ProblemResults.Unprocessable(
-            "Only one status can be the blocked one",
-            $"{string.Join(" and ", both.Names)} are both marked as the status work waits in. Entering it records where the card "
-            + "came from, and two of them would make that record ambiguous — pick one."),
         _ => throw new InvalidOperationException($"{outcome.GetType().Name} has no answer."),
     };
 }

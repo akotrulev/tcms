@@ -18,8 +18,6 @@ public abstract record BoardMoveOutcome
 
     public sealed record NotAllowed(string From, string To) : BoardMoveOutcome;
 
-    public sealed record BlockingFromDone(string From) : BoardMoveOutcome;
-
     public sealed record CloseRefused(string Detail) : BoardMoveOutcome;
 
     public sealed record Moved(CardMoveResult Result) : BoardMoveOutcome;

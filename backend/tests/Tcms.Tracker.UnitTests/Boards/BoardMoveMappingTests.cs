@@ -12,8 +12,6 @@ public sealed class BoardMoveMappingTests
         yield return Refused(
             new TransitionOutcome.NotAllowed("New", "Done"), new BoardMoveOutcome.NotAllowed("New", "Done"), "not_allowed");
         yield return Refused(
-            new TransitionOutcome.BlockingFromDone("Done"), new BoardMoveOutcome.BlockingFromDone("Done"), "blocking_from_done");
-        yield return Refused(
             new TransitionOutcome.CloseRefused("Ask."), new BoardMoveOutcome.CloseRefused("Ask."), "close_refused");
         yield return Refused(new TransitionOutcome.Stale(), new BoardMoveOutcome.Stale(), "stale");
 

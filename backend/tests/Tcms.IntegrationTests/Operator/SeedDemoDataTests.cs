@@ -157,11 +157,11 @@ public sealed class SeedDemoDataTests : ApiTest
     [TestCase(Northwind, new[]
     {
         "MOB | Triage the offline queue failures | New | agent",
-        "WEB | Automate the gift-card checkout case | Blocked | agent",
+        "WEB | Automate the gift-card checkout case | Working | agent",
         "WEB | Move the nightly run to the new agent pool | Done",
         "WEB | Retire the duplicated smoke cases | New",
         "WEB | Review the release test plan | In review | agent",
-        "WEB | Rewrite the search filter cases after the facet change | In progress",
+        "WEB | Rewrite the search filter cases after the facet change | Working",
         "WEB | Write the accessibility sweep charter | New | agent",
     })]
     [TestCase(Vertex, new[] { "EHR | Triage the offline queue failures | New | agent" })]

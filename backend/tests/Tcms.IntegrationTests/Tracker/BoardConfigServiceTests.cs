@@ -28,16 +28,16 @@ public sealed class BoardConfigServiceTests : InProcessTest
     public async Task Should_StoreTheBoard_When_ItLeavesAStatusUnclaimed()
     {
         var statuses = await boards.StatusesAsync();
-        var shown = statuses.Where(status => status.Name != "Blocked").ToList();
+        var shown = statuses.Where(status => status.Name != "Refining").ToList();
 
         var stored = await boards.CreatedAsync(BoardInputs.PerStatus("Partial", SwimlaneBy.NONE, shown));
 
         var summary = (await boards.BoardsAsync()).Single(board => board.Name == "Partial");
         Assert.Multiple(() =>
         {
-            Assert.That(stored.Columns, Has.Count.EqualTo(10));
-            Assert.That(stored.Columns.Select(column => column.Name), Has.None.EqualTo("Blocked"));
-            Assert.That(summary.StatusCount, Is.EqualTo(10));
+            Assert.That(stored.Columns, Has.Count.EqualTo(5));
+            Assert.That(stored.Columns.Select(column => column.Name), Has.None.EqualTo("Refining"));
+            Assert.That(summary.StatusCount, Is.EqualTo(5));
         });
     }
 
@@ -50,9 +50,9 @@ public sealed class BoardConfigServiceTests : InProcessTest
 
         Assert.Multiple(() =>
         {
-            Assert.That(statuses, Has.Count.EqualTo(11));
-            Assert.That(seeded.Select(board => board.Name), Is.EqualTo(new[] { "PM board", "Dev board", "QA board" }));
-            Assert.That(seeded.Select(board => board.StatusCount), Is.EqualTo(new[] { 6, 6, 5 }));
+            Assert.That(statuses, Has.Count.EqualTo(6));
+            Assert.That(seeded.Select(board => board.Name), Is.EqualTo(new[] { "Board", "Refinement" }));
+            Assert.That(seeded.Select(board => board.StatusCount), Is.EqualTo(new[] { 4, 3 }));
         });
     }
 
@@ -89,15 +89,14 @@ public sealed class BoardConfigServiceTests : InProcessTest
     public async Task Should_RefuseTheDelete_When_ItIsTheProjectsLastBoard()
     {
         var seeded = await boards.BoardsAsync();
-        await boards.DeleteNamedAsync("QA board");
-        await boards.DeleteNamedAsync("Dev board");
+        await boards.DeleteNamedAsync("Refinement");
 
-        var gate = await boards.DeleteAsync(seeded.Single(board => board.Name == "PM board").Id);
+        var gate = await boards.DeleteAsync(seeded.Single(board => board.Name == "Board").Id);
 
         var refused = TrackerAnswers.Arm<BoardConfigOutcome.Unprocessable, BoardConfigOutcome>(gate);
         Assert.Multiple(() =>
         {
-            Assert.That(seeded, Has.Count.EqualTo(3));
+            Assert.That(seeded, Has.Count.EqualTo(2));
             Assert.That(refused.Title, Does.Contain("at least one board"));
         });
     }
@@ -118,7 +117,7 @@ public sealed class BoardConfigServiceTests : InProcessTest
         {
             Assert.That(before, Is.EqualTo(1));
             Assert.That(after, Is.EqualTo(1));
-            Assert.That(remaining, Has.Count.EqualTo(3));
+            Assert.That(remaining, Has.Count.EqualTo(2));
         });
     }
 
@@ -129,7 +128,7 @@ public sealed class BoardConfigServiceTests : InProcessTest
 
         var listed = await boards.BoardsAsync();
 
-        Assert.That(listed.Select(board => board.Name), Is.EqualTo(new[] { "PM board", "Dev board", "QA board", "Coarse" }));
+        Assert.That(listed.Select(board => board.Name), Is.EqualTo(new[] { "Board", "Refinement", "Coarse" }));
     }
 
     [Test]

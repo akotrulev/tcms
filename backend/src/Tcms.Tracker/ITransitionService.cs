@@ -20,8 +20,6 @@ public abstract record TransitionOutcome
 
     public sealed record NotAllowed(string From, string To) : TransitionOutcome;
 
-    public sealed record BlockingFromDone(string From) : TransitionOutcome;
-
     public sealed record CloseRefused(string Detail) : TransitionOutcome;
 
     public sealed record Moved(Issue View) : TransitionOutcome;

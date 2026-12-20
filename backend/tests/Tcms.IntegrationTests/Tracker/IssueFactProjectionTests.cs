@@ -80,11 +80,11 @@ public sealed class IssueFactProjectionTests : InProcessTest
     {
         var epic = await Flow.FiledAsync("Epic", "Authentication");
         var story = await Flow.FiledAsync("Story", "Passkeys", epic);
-        await Flow.MoveThroughAsync(story, "Refining", "Ready to develop", "In progress");
+        await Flow.MoveThroughAsync(story, "Refining", "To do", "Working");
         await Projections.RefreshIssueFactsAsync(company, Cancellation);
         var before = await Rows.FactAsync(company, epic, Cancellation);
 
-        await Flow.MoveThroughAsync(epic, "Refining", "Ready to develop", "In progress");
+        await Flow.MoveThroughAsync(epic, "Refining", "To do", "Working");
         await Projections.RefreshIssueFactsAsync(company, Cancellation);
 
         var after = await Rows.FactAsync(company, epic, Cancellation);
@@ -93,7 +93,7 @@ public sealed class IssueFactProjectionTests : InProcessTest
             Assert.That(before.StatusKind, Is.EqualTo("NOT_STARTED"));
             Assert.That(before.StatusName, Is.EqualTo("New"));
             Assert.That(after.StatusKind, Is.EqualTo("IN_PROGRESS"));
-            Assert.That(after.StatusName, Is.EqualTo("In progress"));
+            Assert.That(after.StatusName, Is.EqualTo("Working"));
         });
     }
 
@@ -115,7 +115,7 @@ public sealed class IssueFactProjectionTests : InProcessTest
     {
         var epic = await Flow.FiledAsync("Epic", "Authentication");
         var story = await Flow.FiledAsync("Story", "Passkeys", epic);
-        await Flow.MoveThroughAsync(story, "Refining", "Ready to develop", "In progress");
+        await Flow.MoveThroughAsync(story, "Refining", "To do", "Working");
         await Flow.MoveAsync(epic, "Refining");
 
         await Projections.RefreshIssueFactsAsync(company, Cancellation);
@@ -159,7 +159,7 @@ public sealed class IssueFactProjectionTests : InProcessTest
         await Seed.BackdateIssueInstantsAsync(company, story, Cancellation);
         await Projections.RefreshIssueFactsAsync(company, Cancellation);
         var first = await Rows.FactAsync(company, story, Cancellation);
-        await Seed.PutIssueInStatusAsync(company, project, story, "Ready to deploy", Cancellation);
+        await Seed.PutIssueInStatusAsync(company, project, story, "In review", Cancellation);
 
         await Flow.MoveAsync(story, "Done");
         await Projections.RefreshIssueFactsAsync(company, Cancellation);

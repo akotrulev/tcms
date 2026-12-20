@@ -20,8 +20,8 @@ public sealed class WorkflowBodyTests
         Assert.That(
             statuses, Is.EqualTo(new[]
             {
-                new SubmittedStatus(First, "Done", IssueStatusKind.DONE, 0, false),
-                new SubmittedStatus(null, "Later", IssueStatusKind.NOT_STARTED, 1, false),
+                new SubmittedStatus(First, "Done", IssueStatusKind.DONE, 0),
+                new SubmittedStatus(null, "Later", IssueStatusKind.NOT_STARTED, 1),
             }));
     }
 

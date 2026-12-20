@@ -17,10 +17,6 @@ internal sealed class IssueStatusConfiguration : IEntityTypeConfiguration<IssueS
 
         builder.HasIndex(e => new { e.CompanyId, e.ProjectId, e.Name }, "uq_issue_status_name").IsUnique();
 
-        builder.HasIndex(e => new { e.CompanyId, e.ProjectId }, "uq_issue_status_one_blocking")
-            .IsUnique()
-            .HasFilter("blocking");
-
         builder.HasIndex(e => new { e.CompanyId, e.ProjectId, e.Role }, "uq_issue_status_role")
             .IsUnique()
             .HasFilter("(role IS NOT NULL)");
@@ -43,9 +39,6 @@ internal sealed class IssueStatusConfiguration : IEntityTypeConfiguration<IssueS
 
         builder.Property(e => e.Position)
             .HasColumnName("position");
-
-        builder.Property(e => e.Blocking)
-            .HasColumnName("blocking");
 
         builder.Property(e => e.Role)
             .HasColumnName("role");

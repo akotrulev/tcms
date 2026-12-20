@@ -202,6 +202,29 @@ green. If B2, B3 or B4 meets a red caused by the test (a wrong body field, a wro
 are read-only stands: the later task records it as a dated `D<n>` with both readings and leaves the test red, and G1 fixes
 it. Cost: a wiring defect found late.
 
+**D18 — The demo's Blocked card gets its mark from `IDemoStore.MarkBlockedAsync`, not a block service (2026-12-21).** B2's
+prompt says the demo issue "sets the mark's columns in Working". Reading A: call the block operation. B3 builds it, so B2 cannot.
+Reading B (built): `DemoStore.MarkBlockedAsync(issueKey, reason, userId, now)` writes `blocked_at/blocked_reason/blocked_by` with
+`ExecuteUpdateAsync`, and `DemoBoardSeeder` calls it after its walk. B3 replaces the call with its service (and deletes the store
+method) when `Tcms.Server` can reach one. Cost: one seam that writes a mark no rule checks, for as long as B3 is not built.
+
+**D19 — The V22 conversion's choices, where the spec says "by kind" or is silent (2026-12-21).** (a) A status of the new names that an
+existing project already holds (New, Refining, In review, Done) keeps its id; its kind, position and role are forced to the seed's.
+`To do` and `Working` are new rows, and `Ready to develop`, `In progress`, `Rework` map by name. (b) A status named `Blocked`, or flagged
+`blocking`, becomes Working with the mark (`blocked_at = status_entered_at`, reason `Blocked before the upgrade`, `blocked_by` null); a
+renamed one that kept the flag is found by the flag (OQ4). (c) Any other status maps by kind (OQ3): NOT_STARTED → To do, IN_PROGRESS →
+Working, DONE → Done. (d) All 30 moves are re-added to an existing project where missing, not only the ones its old workflow allowed
+(reading A: convert the old moves; reading B, built: the old graph has no image in six statuses, so the new one is the seed's).
+(e) An issue converted into Done takes `done_at = coalesce(done_at, status_entered_at)`; `release_included_at` is never written (OQ5).
+(f) A Manager's own boards are deleted with the seeded ones and the two seeded boards are created (reading A: keep a custom board and
+drop its columns' dead statuses). Cost: a custom board is lost; a project's custom statuses fold into the six.
+
+**D20 — B2 cuts `ReadyToDeploy` out of the test harness and adds three seams (2026-12-21).** Every walk that ended at "Ready to deploy"
+now ends at "In review" (`WalkToInReviewAsync`, `InReviewAsync`), because the close guard's status is the DONE role's predecessor now.
+The seed allows every move, so a test that needs a refusal removes the move (`Seed.RemoveIssueMoveAsync`) instead of relying on the
+seeded workflow's gaps. `BoardFlow.IntakeBoardIdAsync` is the `Refinement` board. Cost: B4's listing rules hide epics on `Board` and
+may change which board a harness helper should read (B4's prompt names the one test).
+
 ## Answered questions (2026-12-20)
 
 No direction question was asked; the spec's `## Defaults taken` and `## Engineering calls` record the
@@ -445,6 +468,60 @@ Reference and seed data`, `### Migrations` 6k; the latest seed function and `V15
 - `DemoBoardSeeder`: the new status names; the "Blocked" demo issue sets the mark's columns in Working.
 - Name every changed assertion of an earlier plan's test in As built (D10).
 - **Not in B2:** the release effect, block endpoints (B3), board listing (B4).
+- **As built (2026-12-21):** `backend/db/migrations/V22__board_seed.sql` (22 migrations): `tcms_seed_project_defaults` restated from
+  V19's body with six statuses and four roles, all 30 moves, `needs_refinement` on Epic and Story, and boards `Board` (BUILDING: To do,
+  Working, In review, "In release" → the DONE role) and `Refinement` (REFINEMENT: New, Refining, "Ready" → To do); then one per-company loop
+  (V15's `set_config('app.current_company', …, true)`) that, per project, deletes its boards, calls the restated function, converts the
+  issues, updates `issue_fact`, deletes the statuses outside the six, and asserts (6 statuses, 2 boards, 30 moves per project; the GUC
+  took, the issue count is unchanged and no issue is stranded, per company); then drops `uq_issue_status_one_blocking`,
+  `issue_status.blocking` and `issue.blocked_from_status_id`. Re-scaffolded with `tools/scaffold.sh Tracker …` (four files changed:
+  `Issue`, `IssueConfiguration`, `IssueStatus`, `IssueStatusConfiguration`). Behaviour removed: `IssueStatusRow.Create(…, position)` /
+  `Redefine(name, kind, position)`, `Issue.MoveTo(targetStatusId, targetIsDone, actorId, now)`, `TransitionRules.Refusal(current, target,
+  allowedTargets)` (`NotAllowed` only), `BlockingFromDone` (service, endpoint, refusal, board move outcome and its `blocking_from_done`
+  name), `IssueQueries.ReassignBlockedOriginAsync`, `IssueViews.BlockedOrigin`, `TwoBlockingStatuses`, the `ClearBlocking` loop,
+  `SubmittedStatus(Id, Name, Kind, Position)`. `DemoBoardSeeder`: the Blocked card goes to Working and `IDemoStore.MarkBlockedAsync` writes
+  the mark (D18). Proof: `Tracker/BoardUpgradeTests` 10 tests (TP-016–TP-024: a literal row per old status in two companies, a
+  company with no project, a Manager's own statuses, `issue_fact`, ids kept, the dropped columns and index); `Schema/BoardMarksSchemaTests`
+  12 cases (TP-012); `DemoBoardSeederTests` two new tests (TP-013). Gate: `dotnet build Tcms.slnx` 0 warnings, 0 errors; `dotnet format
+  Tcms.slnx --verify-no-changes` clean; `Tcms.Tracker.UnitTests` 730, `Tcms.Work.UnitTests` 26, `Tcms.Server.UnitTests --filter Seeding`
+  145, `Tcms.ArchitectureTests` 153, `Tcms.ContractTests` 47,
+  `Tcms.Tenancy.UnitTests` 131, all green; the integration gate filter 573 green; `BoardSeedTests` 7 green. Also run, because the new seed
+  reaches them, everything outside `.Acceptance.`/`.Tracker.`/`.Work.`/`.Provisioning.`/`.Schema.`: 3,612 tests, two red until fixed
+  (below), then green. `.Acceptance.` as a whole: 643 run, 99 red, all Q1's arms for B3 (`501` on block and unblock, the start status,
+  the release effect, the close guard) and B4 (listing, move, column config, assistant board), none a B2 defect.
+  **Earlier tests changed (D10), by file.** *Deleted* because the behaviour is gone: `WorkflowEndpointTests` the three `Assert.Ignore`
+  tests (`…TwoStatusesAreBlocking`, `…MoveTheBlockingFlag…`, `…RewriteTheRememberedOrigin…`); `TransitionEndpointTests`
+  `Should_RefuseBlocked_When_TheIssueIsDoneEvenWithAPairForIt`, `Should_RecordTheOriginAndOfferOnlyIt_When_AnIssueIsBlocked`,
+  `Should_ReturnToTheOriginAndForgetIt_When_AnIssueIsUnblocked`, `Should_RefuseAnyOtherTarget_When_TheIssueIsBlocked`,
+  `Should_RememberWhicheverStatusItLeft_When_AnIssueIsBlockedFromAnotherOne`; `WorkflowSeedTests`
+  `Should_MakeBlockedTheOneBlockingStatus…` (replaced by `Should_GiveFourStatusesARole…`) and `Should_ReachDoneOnlyFromReadyToDeploy…`
+  (replaced by the same intent in `WorkflowEndpointTests.Should_LetEveryOtherStatusReachDone…`); Tracker unit tests
+  `TransitionRulesTests` (rewritten to two), `IssueMoveTests` (two blocking tests), `CardFaceTests.Should_OfferTheRememberedOrigin…`,
+  `WorkflowAnswerTests.Should_Answer422NamingBoth_When_TwoStatusesAreBlocking`, `WorkflowWriterTests.Should_AllowTheMoveIntoBlocked…`,
+  `WorkflowRulesTests` (`Should_NameBoth_When_TwoStatusesAreBlocking`, `Should_Accept_When_TheDocumentHasOneBlockingStatusAndADone`),
+  and the `BlockingFromDone` row of `BoardMoveMappingTests` and `CardRouteTests`. *Assertions changed*: `AgentCloseRefusalTests` (walks to
+  "In review"; `Does.Contain("Rework")` → `"Working"`; the three `Does.Contain("Blocked")` lines dropped); `WorkflowSeedTests` (eleven
+  statuses → six, kinds, 21 moves → 30 with five from each status, three boards → two with `kind`, claims by `To do`/`Done`/`Refining`);
+  `WorkflowEndpointTests` (seeded statuses, "only Ready to deploy reaches Done" → every other status does, the reorder expectation and
+  positions 0–5, the removal tests use `Refining` and `To do`); `TransitionEndpointTests` (an epic is offered `To do`; the two refusal
+  tests now remove the move first with `Seed.RemoveIssueMoveAsync`, because the seed allows every move; the done-at test walks to "In
+  review"); `BoardSchemaTests` (`issue_status` 11 → 6, `board` 3 → 2, `issue_transition` 21 → 30, board `Board` has 4 columns, the retire tests
+  use `Working`); `BoardCoverageTests` (six rows, claims by `To do`, "In review" column removed, one board deleted not two, uncovered `New`
+  and `Refining`); `BoardConfigServiceTests` (partial board omits `Refining`, 5 columns, 6 statuses, counts 4 and 3, two boards, strip
+  order `Board, Refinement, Coarse`); `BoardConfigEndpointTests` (two boards, 4 columns named To do / Working / In review / In release,
+  swimlane `NONE`, a third board is the new one, `Statuses` 2 on the second column, coverage on `To do`); `BoardCardServiceTests` (epic
+  parked at `To do`; the "elsewhere" test counts tasks on `Refinement`; `FirstBoardIdAsync` → `IntakeBoardIdAsync`, see below);
+  `BoardMoveServiceTests` (walk to `To do`, default `Working`; the refusal test removes New → Done and drops into "In release"; the
+  other-board test walks to `Working`); `StatusClaimTests` (two boards; a status after `To do` lands on `To do` and `Ready`);
+  `IssueFactProjectionTests` (`Working`, "In review"); `Work/BoardCompositionTests` (an In-review issue is offered New, Refining, To do,
+  Working, Done); `Operator/SeedDemoDataTests` (the Blocked card and the "In progress" card read `Working`);
+  `Project/ProjectKeyCounterTests` (`issue_status` 11 → 6); `MigrateVerbTests` and `TcmsMigratorTests` (21 → 22);
+  `DemoBoardSeederTests` (status line, `Received(6)` moves, the new constructor argument); `DemoWorkspaceSeederTests` registers an
+  `IDemoStore` substitute. Harness: `IssueFlow.ToReadyToDeploy` → `ToInReview`, `WalkToReadyToDeployAsync` → `WalkToInReviewAsync`;
+  `BoardIssueFlow`, `CloseGuardFlow.ReadyToDeployAsync` → `InReviewAsync`; `BoardFlow.Line`, `BoardFlow.FirstBoardIdAsync` →
+  `IntakeBoardIdAsync` (the `Refinement` board: `Board` claims no New status, so a fresh card is not on it); `BoardFlow.BlockingStatusName`
+  removed; `BoardInputs.Coarse` folds six statuses; new `Seed.RemoveIssueMoveAsync`. Built but unverified: the upgrade has run on a
+  scratch database with the test's data, never on a copy of a deployed database (D19).
 
 ### B3 — the mover: release effect, Blocked, start status, role protection
 
@@ -633,7 +710,7 @@ or deploy.
 | TD1 | `qa` | `qa-test-planner` | B1 | — | ~80k (landed) |
 | TD2 | `qa` | `qa-test-case-designer` | TD1 | — | ~80k (landed) |
 | Q1 | `qa` | `qa-api-dotnet` | TD2 | — | ~150k (landed) |
-| B2 | `be` | `be-dotnet` | Q1 | — | ~150k |
+| B2 | `be` | `be-dotnet` | Q1 | — | ~150k (landed) |
 | B3 | `be` | `be-dotnet` | B2 | — | ~150k |
 | B4 | `be` | `be-dotnet` | B3 | — | ~130k |
 | T1 | `ts` | `tooling-engineer` | B4 | — | ~140k |
@@ -642,59 +719,9 @@ or deploy.
 | G1 | `fe` | `fe-react` | FE2 | — | ~150k |
 | DOC1 | `docs` | `documenter` | G1 | — | ~100k |
 
-All prompts are live except C1's, B1's, TD1's, TD2's and Q1's, which have landed (their prompts are deleted).
+All prompts are live except C1's, B1's, TD1's, TD2's, Q1's and B2's, which have landed (their prompts are deleted).
 
 ---
-
-### B2 — V22: the new seed, existing projects converted, blocking removed (be-dotnet, be)
-
-````
-Depends on: Q1
-Agent: be-dotnet · Stack: be
-
-Plan docs/plans/037-three-column-board.md, task B2. Replace the seeded workflow and boards, convert
-existing projects, remove the blocking status.
-
-Deliverable: backend/db/migrations/V22__board_seed.sql per spec "### Migrations" and "### Reference and
-seed data": tcms_seed_project_defaults restated (CREATE OR REPLACE) from its latest definition with six
-statuses and roles, all 30 moves, needs_refinement on Epic and Story, boards "Board" (BUILDING) and
-"Refinement" (REFINEMENT); existing projects converted; blocking and blocked_from_status_id dropped,
-and their behaviour with them. New test tests/Tcms.IntegrationTests/Tracker/BoardUpgradeTests.cs
-proves AC2. Acceptance/Board/BoardSeedTests is green.
-
-Read, in order: plan §2, D7, D10; spec "### Reference and seed data", "### Migrations"; the latest
-tcms_seed_project_defaults (V19__stacks.sql); V15__project_color.sql (the per-company loop);
-backend/src/Tcms.Server/Seeding/DemoBoardSeeder.cs;
-backend/tests/Tcms.IntegrationTests/Tracker/WorkItemMigrationTests.cs (ScratchDatabase.MigrateTo).
-
-Files: V22; DemoBoardSeeder.cs; Workflow/TransitionRules.cs, TransitionService.cs, WorkflowService.cs,
-WorkflowRules.cs, Persistence/Issue.Behaviour.cs; re-scaffold (tools/scaffold.sh); the existing tests
-the new seed breaks; BoardUpgradeTests.cs; docs/specs/2026-07-30-tcms-erd.md.
-
-Gate (own tests): cd backend && dotnet build Tcms.slnx && dotnet format Tcms.slnx --verify-no-changes;
-dotnet test tests/Tcms.Tracker.UnitTests; dotnet test tests/Tcms.Work.UnitTests; dotnet test
-tests/Tcms.Server.UnitTests --filter "FullyQualifiedName~Seeding"; dotnet test
-tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Acceptance.Board.BoardSeed|FullyQualifiedName~.Tracker.|FullyQualifiedName~.Work.|FullyQualifiedName~.Project.ProjectCreate|FullyQualifiedName~.Provisioning.|FullyQualifiedName~.Schema.".
-
-Traps (from B1): `WorkflowEndpointTests` has three tests whose bodies are `Assert.Ignore` — delete them.
-A workflow PUT writes `blocking = false` for every status since B1 (D15), so find the blocking status by the
-flag and by the name `Blocked`. `BoardFlow.BlockingStatusName` and `TrackerProbe.StatusesAsync` (reads
-`role`) are B1's test shims; drop the first with the column. `MigrateVerbTests` and `TcmsMigratorTests` pin the migration count
-(21 → 22). Forced RLS — a data statement outside the per-company loop touches zero rows and reports
-success. Delete boards before statuses (column defaults reference them). Update issue_fact's status
-snapshot too. Q1's tests are read-only. Name in As built every earlier test assertion you changed.
-
-Test plan rows (docs/test-plans/037-three-column-board.md): BoardUpgradeTests is TP-016–TP-024 (a literal row
-per old status; two companies, TP-019); a schema test for TP-012 (new file, suggested
-Schema/BoardMarksSchemaTests.cs — no task names one, OQ17); DemoBoardSeederTests TP-013. Open questions
-OQ3, OQ4, OQ5 carry the upgrade assumptions (a Manager's own status by kind; a renamed status; an issue
-that already holds release_included_at).
-
-Not in B2: release effect and block endpoints (B3), board listing (B4).
-
-Read the plan's "## Close-out — every task" last.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### B3 — the mover: release effect, Blocked, start status, role protection (be-dotnet, be)
 
@@ -715,6 +742,13 @@ Read, in order: plan §2, D9, D11; spec "## API surface" (Endpoints), "## Error 
 backend/src/Tcms.Tracker/Workflow/TransitionService.cs, TransitionRules.cs, WorkflowService.cs;
 Issues/IssueWriteService.cs, IssueCatalogue.cs, IssueQueries.cs; 036's include and exclude (grep -rn
 "release/include" backend/src); the four Q1 classes.
+
+After B2 (D18–D20): blocking is gone from the code. `TransitionRules.Refusal(current, target, allowedTargets)` returns `NotAllowed`
+or null (no blocking arguments), `Issue.MoveTo(targetStatusId, targetIsDone, actorId, now)`, `IssueStatusRow.Create(…, position)`,
+`SubmittedStatus(Id, Name, Kind, Position)`; `BlockingFromDone` and `BoardFlow.BlockingStatusName` do not exist. The only writer of the Blocked
+mark is `IDemoStore.MarkBlockedAsync` (Tcms.Server/Seeding): make `DemoBoardSeeder` call your block service if `Tcms.Server` can reach it, and
+delete the store method with its `IDemoStore` line and its two `DemoBoardSeederTests` (D18). The seed allows every move, so a refusal test
+removes one first (`Seed.RemoveIssueMoveAsync`). `Tracker/BoardUpgradeTests` is already green: keep it so.
 
 Files: new Releases/ReleaseMembership.cs and
 tests/Tcms.Tracker.UnitTests/Workflow/ReleaseEffectTests.cs; changed TransitionService.cs,
@@ -782,6 +816,11 @@ Remove B1's 501 guards: `stackId` in BoardCardEndpoints.MoveAsync (CardMoveBody.
 BoardCardEndpoints.CardsAsync (BoardCardParameters.Blocked, unread by BoardFilters until you wire it).
 B1 returns `openReleases: []` (BoardCardService) and `stack`/`releaseState`/`releaseVersion`/`epicTitle` as
 null (ProjectCards.CardOf), and `kind` through BoardViews.KindOf: replace the nulls.
+
+After B2 (D20): `BoardFlow.IntakeBoardIdAsync()` returns the `Refinement` board, because a fresh card is in New and `Board` claims no New
+status. `BoardCardServiceTests.Should_NotNudgeTheEpic_When_ItIsAlreadyDone` reads a Done epic's card from `Board` (BUILDING); your listing rule
+hides epics there and the test will fail: restage it on a per-status board of kind REFINEMENT or read the card through a path that is not
+the listing, and name the change in As built. The seed allows every move (`Seed.RemoveIssueMoveAsync` stages a refusal).
 
 Traps: the Done window reads status_entered_at, not done_at. stackId sets the stack only on an issue
 without one, moved to the DONE role; a different one is 422 release-wrong-stack. Q1's tests are

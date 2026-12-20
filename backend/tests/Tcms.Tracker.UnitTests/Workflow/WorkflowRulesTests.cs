@@ -31,19 +31,6 @@ public sealed class WorkflowRulesTests
     }
 
     [Test]
-    public void Should_NameBoth_When_TwoStatusesAreBlocking()
-    {
-        var refusal = WorkflowRules.Refusal(
-            Document(Submitted("Blocked ", blocking: true), Submitted("Rework", blocking: true), Done));
-
-        Assert.That(((WorkflowOutcome.TwoBlockingStatuses)refusal!).Names, Is.EqualTo(new[] { "Blocked", "Rework" }));
-    }
-
-    [Test]
-    public void Should_Accept_When_TheDocumentHasOneBlockingStatusAndADone() =>
-        Assert.That(WorkflowRules.Refusal(Document(Submitted("Blocked", blocking: true), Done)), Is.Null);
-
-    [Test]
     public void Should_StoreEachLegalPairOnce_When_TheMatrixHoldsStrayCells()
     {
         var submitted = new[]

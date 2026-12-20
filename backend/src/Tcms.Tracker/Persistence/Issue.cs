@@ -120,11 +120,6 @@ public sealed partial class Issue : ICompanyOwned
     public string? PrUrl { get; private set; }
 
     /// <summary>
-    /// Where the issue was before it entered the project&apos;s blocking status; NULL otherwise. Unblock returns it here in one click and no decision, because Blocked is a place work waits rather than a place work goes (021 D-c). ON DELETE SET NULL rather than RESTRICT: a remembered origin may not veto a workflow edit, which is the direction V5&apos;s board_follows_status_removal already settles for a board.
-    /// </summary>
-    public Guid? BlockedFromStatusId { get; private set; }
-
-    /// <summary>
     /// The stack this issue is worked in, or NULL. Epics carry none (they span stacks). RESTRICT on delete: once an issue, deleted or not, has carried a stack, the stack cannot be deleted.
     /// </summary>
     public Guid? StackId { get; private set; }

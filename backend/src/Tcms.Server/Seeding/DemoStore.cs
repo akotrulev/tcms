@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Tcms.Tenancy.Persistence;
 using CaseStatusEntity = Tcms.Project.Persistence.CaseStatus;
+using IssueEntity = Tcms.Tracker.Persistence.Issue;
 using ProjectEntity = Tcms.Project.Persistence.Project;
 using TestCaseEntity = Tcms.Repository.Persistence.TestCase;
 
@@ -28,6 +29,16 @@ internal sealed class DemoStore(TcmsDbContext db) : IDemoStore
         return statuses.DistinctBy(status => status.Name)
             .ToDictionary(status => status.Name, status => status.Id, StringComparer.Ordinal);
     }
+
+    public Task MarkBlockedAsync(string issueKey, string reason, Guid userId, DateTimeOffset now, CancellationToken cancellationToken) =>
+        db.Set<IssueEntity>()
+            .Where(issue => issue.IssueKey == issueKey)
+            .ExecuteUpdateAsync(
+                set => set
+                    .SetProperty(issue => issue.BlockedAt, now.UtcDateTime)
+                    .SetProperty(issue => issue.BlockedReason, reason)
+                    .SetProperty(issue => issue.BlockedBy, userId),
+                cancellationToken);
 
     public void Forget() => db.ChangeTracker.Clear();
 }

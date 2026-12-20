@@ -23,11 +23,11 @@ public sealed class TcmsMigratorTests
     }
 
     [Test]
-    public void Should_LoadV1ToV21InVersionOrder_When_ReadingTheCopiedScripts()
+    public void Should_LoadV1ToV22InVersionOrder_When_ReadingTheCopiedScripts()
     {
         var names = TcmsMigrator.LoadScripts(RealScripts).Select(script => MigrationScriptOrder.VersionOf(script.Name));
 
-        Assert.That(names, Is.EqualTo(Enumerable.Range(1, 21)));
+        Assert.That(names, Is.EqualTo(Enumerable.Range(1, 22)));
     }
 
     [Test]

@@ -117,7 +117,6 @@ internal sealed class BoardMoveService(
     internal static BoardMoveOutcome? RefusalOf(TransitionOutcome outcome) => outcome switch
     {
         TransitionOutcome.NotAllowed refused => new BoardMoveOutcome.NotAllowed(refused.From, refused.To),
-        TransitionOutcome.BlockingFromDone refused => new BoardMoveOutcome.BlockingFromDone(refused.From),
         TransitionOutcome.CloseRefused refused => new BoardMoveOutcome.CloseRefused(refused.Detail),
         TransitionOutcome.Stale => new BoardMoveOutcome.Stale(),
         _ => null,
@@ -146,7 +145,6 @@ internal sealed class BoardMoveService(
     {
         BoardMoveOutcome.Moved => "moved",
         BoardMoveOutcome.NotAllowed => "not_allowed",
-        BoardMoveOutcome.BlockingFromDone => "blocking_from_done",
         BoardMoveOutcome.CloseRefused => "close_refused",
         _ => "stale",
     };

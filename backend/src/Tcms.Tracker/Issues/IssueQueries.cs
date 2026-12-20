@@ -94,10 +94,4 @@ internal static class IssueQueries
     public static Task<int> ReassignStatusAsync(this TcmsDbContext db, Guid from, Guid to, CancellationToken cancellationToken) =>
         db.LiveIssues().Where(issue => issue.StatusId == from)
             .ExecuteUpdateAsync(set => set.SetProperty(issue => issue.StatusId, to), cancellationToken);
-
-    /// <summary>Makes a blocked issue's remembered origin follow its neighbours (021 D-c). Run before the status row is deleted.</summary>
-    public static Task<int> ReassignBlockedOriginAsync(
-        this TcmsDbContext db, Guid from, Guid to, CancellationToken cancellationToken) =>
-        db.Set<IssueRow>().Where(issue => issue.BlockedFromStatusId == from)
-            .ExecuteUpdateAsync(set => set.SetProperty(issue => issue.BlockedFromStatusId, to), cancellationToken);
 }

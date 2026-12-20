@@ -49,6 +49,7 @@ public sealed class DemoWorkspaceSeederTests
         services.AddSingleton(profiles).AddSingleton(clients);
         services.AddSingleton(Substitute.For<IReportJobRunner>()).AddSingleton(Substitute.For<IWorkflowService>());
         services.AddSingleton(Substitute.For<IIssueWriteService>()).AddSingleton(Substitute.For<ITransitionService>());
+        services.AddSingleton(Substitute.For<IDemoStore>());
         services.AddSingleton(Substitute.For<IAbsenceService>()).AddSingleton(Substitute.For<IAllocationService>());
         services.AddSingleton(Substitute.For<IProjectClientService>()).AddSingleton(Substitute.For<IIssueFactProjection>());
         services.AddSingleton(Substitute.For<ITimeEntryService>()).AddSingleton(Substitute.For<ITimesheetService>());

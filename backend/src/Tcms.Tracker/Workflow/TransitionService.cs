@@ -92,15 +92,15 @@ internal sealed class TransitionService(
             .Where(move => move.FromStatusId == current.Id)
             .Select(move => move.ToStatusId)
             .ToListAsync(cancellationToken);
-        if (TransitionRules.Refusal(current, target, issue.BlockedFromStatusId, allowed) is { } refusal)
+        if (TransitionRules.Refusal(current, target, allowed) is { } refusal)
         {
-            Count(refusal is TransitionOutcome.BlockingFromDone ? "blocking_from_done" : "not_allowed");
+            Count("not_allowed");
             return refusal;
         }
 
         var now = time.GetUtcNow();
         await outbox.RecordCoalescedAsync(OutboxEvents.IssuesChanged, cancellationToken);
-        issue.MoveTo(target.Id, done, target.Blocking, userId, now);
+        issue.MoveTo(target.Id, done, userId, now);
         audit.Record(
             project.Id, userId, "issue.moved", "issue", issue.Id,
             new JsonObject { ["key"] = issue.IssueKey, ["from"] = current.Name, ["to"] = target.Name }, now);

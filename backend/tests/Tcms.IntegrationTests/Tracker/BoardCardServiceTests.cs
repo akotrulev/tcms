@@ -37,7 +37,7 @@ public sealed class BoardCardServiceTests : InProcessTest
         var first = await issues.StoryAsync("first");
         var second = await issues.StoryAsync("second");
 
-        var contents = await boards.ContentsAsync(await boards.FirstBoardIdAsync());
+        var contents = await boards.ContentsAsync(await boards.IntakeBoardIdAsync());
 
         Assert.Multiple(() =>
         {
@@ -100,7 +100,7 @@ public sealed class BoardCardServiceTests : InProcessTest
         await boards.PutLabelsAsync(redAndTheirs, red);
 
         var contents = await boards.ContentsAsync(
-            await boards.FirstBoardIdAsync(), BoardCardFilter.None with { LabelIds = [red, blue], AssigneeIds = [developer] });
+            await boards.IntakeBoardIdAsync(), BoardCardFilter.None with { LabelIds = [red, blue], AssigneeIds = [developer] });
 
         Assert.That(KeysOf(contents), Is.EquivalentTo(new[] { redAndMine, blueAndMine }));
     }
@@ -115,7 +115,7 @@ public sealed class BoardCardServiceTests : InProcessTest
         await issues.DoneAsync(doneChild);
         await boards.PutLabelsAsync(parent, red);
 
-        var card = await boards.CardAsync(await boards.FirstBoardIdAsync(), parent);
+        var card = await boards.CardAsync(await boards.IntakeBoardIdAsync(), parent);
 
         Assert.Multiple(() =>
         {
@@ -135,14 +135,14 @@ public sealed class BoardCardServiceTests : InProcessTest
     {
         var epic = await issues.EpicAsync("Payments");
         await issues.DoneAsync(await issues.StoryAsync("the only story", epic));
-        await issues.MoveAsync(epic, "Ready to develop");
+        await issues.MoveAsync(epic, "To do");
 
-        var card = await boards.CardAsync(await boards.FirstBoardIdAsync(), epic);
+        var card = await boards.CardAsync(await boards.IntakeBoardIdAsync(), epic);
 
         Assert.Multiple(() =>
         {
             Assert.That(card.TypeLevel, Is.EqualTo(IssueLevel.EPIC));
-            Assert.That(card.Status.Name, Is.EqualTo("Ready to develop"), "where it was left, not where its stories are");
+            Assert.That(card.Status.Name, Is.EqualTo("To do"), "where it was left, not where its stories are");
             Assert.That(card.AllowedTransitions, Is.Not.Empty);
         });
     }
@@ -152,14 +152,14 @@ public sealed class BoardCardServiceTests : InProcessTest
     {
         var epic = await issues.EpicAsync("Payments");
         await issues.DoneAsync(await issues.StoryAsync("the only story", epic));
-        await issues.MoveAsync(epic, "Ready to develop");
+        await issues.MoveAsync(epic, "To do");
 
-        var card = await boards.CardAsync(await boards.FirstBoardIdAsync(), epic);
+        var card = await boards.CardAsync(await boards.IntakeBoardIdAsync(), epic);
 
         Assert.Multiple(() =>
         {
             Assert.That(card.AllStoriesDone, Is.True);
-            Assert.That(card.Status.Name, Is.EqualTo("Ready to develop"));
+            Assert.That(card.Status.Name, Is.EqualTo("To do"));
         });
     }
 
@@ -170,7 +170,7 @@ public sealed class BoardCardServiceTests : InProcessTest
         await issues.DoneAsync(await issues.StoryAsync("the only story", epic));
         await issues.DoneAsync(epic);
 
-        var card = await boards.CardAsync(await boards.FirstBoardIdAsync(), epic);
+        var card = await boards.CardAsync(await boards.BoardIdAsync("Board"), epic);
 
         Assert.That(card.AllStoriesDone, Is.False);
     }
@@ -180,7 +180,7 @@ public sealed class BoardCardServiceTests : InProcessTest
     {
         var epic = await issues.EpicAsync("Payments");
 
-        var card = await boards.CardAsync(await boards.FirstBoardIdAsync(), epic);
+        var card = await boards.CardAsync(await boards.IntakeBoardIdAsync(), epic);
 
         Assert.That(card.AllStoriesDone, Is.False);
     }
@@ -227,7 +227,7 @@ public sealed class BoardCardServiceTests : InProcessTest
         var epic = await issues.EpicAsync("Payments");
         var story = await issues.StoryAsync("Guest checkout", epic);
         var task = await issues.TaskAsync("the form", story);
-        var board = await boards.FirstBoardIdAsync();
+        var board = await boards.IntakeBoardIdAsync();
 
         var parents = new[]
         {
@@ -243,20 +243,20 @@ public sealed class BoardCardServiceTests : InProcessTest
     public async Task Should_CountOnlyTasksThisBoardDoesNotShow_When_AStoryRowListsElsewhere()
     {
         var story = await issues.StoryAsync("Guest checkout");
-        var shownOnBoth = await issues.TaskAsync("shown on Dev and QA", story);
-        var onlyOnQa = await issues.TaskAsync("only on QA", story);
-        await issues.MoveAsync(story, "In progress");
-        await issues.MoveAsync(shownOnBoth, "Ready for test");
-        await issues.MoveAsync(onlyOnQa, "In test");
+        var shownOnBoth = await issues.TaskAsync("shown on both boards", story);
+        var onlyOnRefinement = await issues.TaskAsync("only on Refinement", story);
+        await issues.MoveAsync(story, "Working");
+        await issues.MoveAsync(shownOnBoth, "To do");
+        await issues.MoveAsync(onlyOnRefinement, "Refining");
 
-        var onDev = await boards.CardAsync(await boards.BoardIdAsync("Dev board"), story);
+        var onDev = await boards.CardAsync(await boards.BoardIdAsync("Board"), story);
 
         Assert.Multiple(() =>
         {
             Assert.That(onDev.SubtaskTotal, Is.EqualTo(2));
             Assert.That(
                 onDev.Elsewhere.Select(elsewhere => (elsewhere.BoardName, elsewhere.Count)),
-                Is.EqualTo(new[] { ("QA board", 1) }));
+                Is.EqualTo(new[] { ("Refinement", 1) }));
         });
     }
 
@@ -266,7 +266,7 @@ public sealed class BoardCardServiceTests : InProcessTest
         var story = await issues.StoryAsync("Guest checkout");
         await issues.TaskAsync("still to be picked up", story);
 
-        var card = await boards.CardAsync(await boards.FirstBoardIdAsync(), story);
+        var card = await boards.CardAsync(await boards.IntakeBoardIdAsync(), story);
 
         Assert.That(card.Elsewhere, Is.Empty);
     }
@@ -288,7 +288,7 @@ public sealed class BoardCardServiceTests : InProcessTest
         await issues.LinkAsync(second, shared.Id);
         await issues.LinkAsync(second, onlySecond.Id);
         await issues.LinkAsync(second, neverRun.Id);
-        var board = await boards.FirstBoardIdAsync();
+        var board = await boards.IntakeBoardIdAsync();
 
         var firstSummary = (await boards.CardAsync(board, first)).LinkedCases;
         var secondSummary = (await boards.CardAsync(board, second)).LinkedCases;
@@ -316,7 +316,7 @@ public sealed class BoardCardServiceTests : InProcessTest
             story, "PASSED", "FAILED", "BLOCKED", "SKIPPED", "RETEST", "UNTESTED", "WIP");
         await issues.LinkAsync(story, (await issues.CaseAsync("no health row at all")).Id);
 
-        var summary = (await boards.CardAsync(await boards.FirstBoardIdAsync(), story)).LinkedCases;
+        var summary = (await boards.CardAsync(await boards.IntakeBoardIdAsync(), story)).LinkedCases;
 
         Assert.Multiple(() =>
         {
@@ -330,7 +330,7 @@ public sealed class BoardCardServiceTests : InProcessTest
     {
         var story = await issues.StoryAsync("nothing linked");
 
-        var card = await boards.CardAsync(await boards.FirstBoardIdAsync(), story);
+        var card = await boards.CardAsync(await boards.IntakeBoardIdAsync(), story);
 
         Assert.That(card.LinkedCases, Is.Null, "null, never a zeroed summary");
     }
@@ -343,7 +343,7 @@ public sealed class BoardCardServiceTests : InProcessTest
         await issues.LinkAsync(story, live.Id);
         await issues.LinkAsync(story, Ids.NewId());
 
-        var card = await boards.CardAsync(await boards.FirstBoardIdAsync(), story);
+        var card = await boards.CardAsync(await boards.IntakeBoardIdAsync(), story);
 
         Assert.That(card.LinkedCases, Is.EqualTo(new LinkedCasesSummary(total: 1, passing: 1, failing: 0, blocked: 0, notRun: 0)));
     }
@@ -354,7 +354,7 @@ public sealed class BoardCardServiceTests : InProcessTest
         var without = await issues.StoryAsync("nothing agreed yet");
         var with = await issues.StoryAsync("agreed");
         await Seed.AcceptanceCriterionRowAsync(company, with, Cancellation);
-        var board = await boards.FirstBoardIdAsync();
+        var board = await boards.IntakeBoardIdAsync();
 
         var flags = new[]
         {

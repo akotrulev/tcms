@@ -67,7 +67,7 @@ public sealed class ProjectKeyCounterTests : ApiTest
             Assert.That(configurations, Is.EqualTo(1L), "configuration");
             Assert.That(docSpaces, Is.EqualTo(1L), "doc_space");
             Assert.That(counters, Is.EqualTo(1L), "project_key_sequence");
-            Assert.That(issueStatuses, Is.EqualTo(11L), "issue_status");
+            Assert.That(issueStatuses, Is.EqualTo(6L), "issue_status");
             Assert.That(issueTypes, Is.EqualTo(6L), "issue_type");
         });
     }

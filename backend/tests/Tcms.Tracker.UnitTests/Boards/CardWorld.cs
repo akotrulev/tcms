@@ -93,10 +93,10 @@ internal sealed class CardWorld
             }.ToDictionary(type => type.Id),
             new[]
             {
-                IssueStatusRow.Create(New, default, default, "New", IssueStatusKind.NOT_STARTED, 0, false),
-                IssueStatusRow.Create(Doing, default, default, "Doing", IssueStatusKind.IN_PROGRESS, 1, false),
-                IssueStatusRow.Create(Blocked, default, default, "Blocked", IssueStatusKind.IN_PROGRESS, 2, true),
-                IssueStatusRow.Create(Done, default, default, "Done", IssueStatusKind.DONE, 3, false),
+                IssueStatusRow.Create(New, default, default, "New", IssueStatusKind.NOT_STARTED, 0),
+                IssueStatusRow.Create(Doing, default, default, "Doing", IssueStatusKind.IN_PROGRESS, 1),
+                IssueStatusRow.Create(Blocked, default, default, "Blocked", IssueStatusKind.IN_PROGRESS, 2),
+                IssueStatusRow.Create(Done, default, default, "Done", IssueStatusKind.DONE, 3),
             }.ToDictionary(status => status.Id));
         var linked = new LinkedCases(links.ToLookup(link => link.IssueId, link => link.CaseId), lastKinds);
         var rows = new ProjectRows(issues, catalogue, transitions, labels, people, releases, linked, Policy);

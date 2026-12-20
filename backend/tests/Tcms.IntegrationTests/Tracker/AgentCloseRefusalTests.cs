@@ -42,7 +42,7 @@ public sealed class AgentCloseRefusalTests : ApiTest
     public async Task Should_RefuseTheAssigneeAndLeaveTheIssue_When_TheCloseGuardIsOn()
     {
         await Guard.SetAsync(true);
-        var key = await Guard.ReadyToDeployAsync(Api.Issues(admin), "Task", "Rewrite the retry budget", danaId);
+        var key = await Guard.InReviewAsync(Api.Issues(admin), "Task", "Rewrite the retry budget", danaId);
 
         var response = await Api.Issues(dana).TransitionRawAsync(key, await DanasFlow.StatusIdAsync("Done"), Cancellation);
 
@@ -51,7 +51,7 @@ public sealed class AgentCloseRefusalTests : ApiTest
         {
             Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Conflict), response.Content);
             Assert.That(response.Content, Does.Contain("a second person"));
-            Assert.That(read.Status.Name, Is.EqualTo("Ready to deploy"));
+            Assert.That(read.Status.Name, Is.EqualTo("In review"));
             Assert.That(read.DoneAt, Is.Null);
         });
     }
@@ -60,7 +60,7 @@ public sealed class AgentCloseRefusalTests : ApiTest
     public async Task Should_RecordTheRefusalOnTheIssuesHistory_When_TheAssigneeIsRefused()
     {
         await Guard.SetAsync(true);
-        var key = await Guard.ReadyToDeployAsync(Api.Issues(admin), "Task", "Rewrite the retry budget", danaId);
+        var key = await Guard.InReviewAsync(Api.Issues(admin), "Task", "Rewrite the retry budget", danaId);
 
         await Api.Issues(dana).TransitionRawAsync(key, await DanasFlow.StatusIdAsync("Done"), Cancellation);
 
@@ -72,7 +72,7 @@ public sealed class AgentCloseRefusalTests : ApiTest
     public async Task Should_RefuseAnAssistantAsItsOwnerIsRefused_When_TheCloseGuardIsOn()
     {
         await Guard.SetAsync(true);
-        var key = await Guard.ReadyToDeployAsync(Api.Issues(admin), "Task", "Rewrite the retry budget", danaId);
+        var key = await Guard.InReviewAsync(Api.Issues(admin), "Task", "Rewrite the retry budget", danaId);
         var assistant = await Api.Assistants(dana).ConnectAsync(
             new AssistantInput("claude-code", project), HttpStatusCode.Created, Cancellation);
 
@@ -87,7 +87,7 @@ public sealed class AgentCloseRefusalTests : ApiTest
     public async Task Should_LetASecondPersonClose_When_TheCloseGuardIsOn()
     {
         await Guard.SetAsync(true);
-        var key = await Guard.ReadyToDeployAsync(Api.Issues(admin), "Task", "Rewrite the retry budget", danaId);
+        var key = await Guard.InReviewAsync(Api.Issues(admin), "Task", "Rewrite the retry budget", danaId);
 
         var closed = await Api.Issues(admin).TransitionAsync(key, await DanasFlow.StatusIdAsync("Done"), Cancellation);
 
@@ -98,7 +98,7 @@ public sealed class AgentCloseRefusalTests : ApiTest
     public async Task Should_LetTheAssigneeClose_When_TheCloseGuardIsOff()
     {
         await Guard.SetAsync(false);
-        var key = await Guard.ReadyToDeployAsync(Api.Issues(admin), "Task", "Rewrite the retry budget", danaId);
+        var key = await Guard.InReviewAsync(Api.Issues(admin), "Task", "Rewrite the retry budget", danaId);
 
         var closed = await DanasFlow.MoveAsync(key, "Done");
 
@@ -109,7 +109,7 @@ public sealed class AgentCloseRefusalTests : ApiTest
     public async Task Should_NotGuardTheIssue_When_NobodyIsAssigned()
     {
         await Guard.SetAsync(true);
-        var key = await Guard.ReadyToDeployAsync(Api.Issues(admin), "Task", "Nobody has taken this", null);
+        var key = await Guard.InReviewAsync(Api.Issues(admin), "Task", "Nobody has taken this", null);
 
         var closed = await DanasFlow.MoveAsync(key, "Done");
 
@@ -120,7 +120,7 @@ public sealed class AgentCloseRefusalTests : ApiTest
     public async Task Should_GuardAnEpicAndWithholdDone_When_TheCloseGuardIsOn()
     {
         await Guard.SetAsync(true);
-        var key = await Guard.ReadyToDeployAsync(Api.Issues(admin), "Epic", "Authentication", danaId);
+        var key = await Guard.InReviewAsync(Api.Issues(admin), "Epic", "Authentication", danaId);
 
         var response = await Api.Issues(dana).TransitionRawAsync(key, await DanasFlow.StatusIdAsync("Done"), Cancellation);
 
@@ -131,8 +131,7 @@ public sealed class AgentCloseRefusalTests : ApiTest
             Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Conflict), response.Content);
             Assert.That(response.Content, Does.Contain("a second person"));
             Assert.That(forDana, Does.Not.Contain("Done"), "so the drag never starts");
-            Assert.That(forDana, Does.Contain("Rework"));
-            Assert.That(forDana, Does.Contain("Blocked"));
+            Assert.That(forDana, Does.Contain("Working"));
             Assert.That(forAdmin, Does.Contain("Done"));
         });
     }
@@ -141,7 +140,7 @@ public sealed class AgentCloseRefusalTests : ApiTest
     public async Task Should_DropDoneFromTheIssueForTheAssigneeOnly_When_TheCloseGuardIsOn()
     {
         await Guard.SetAsync(true);
-        var key = await Guard.ReadyToDeployAsync(Api.Issues(admin), "Task", "Rewrite the retry budget", danaId);
+        var key = await Guard.InReviewAsync(Api.Issues(admin), "Task", "Rewrite the retry budget", danaId);
 
         var forDana = await DanasFlow.AllowedAsync(key);
         var forAdmin = await LeadsFlow.AllowedAsync(key);
@@ -149,8 +148,7 @@ public sealed class AgentCloseRefusalTests : ApiTest
         Assert.Multiple(() =>
         {
             Assert.That(forDana, Does.Not.Contain("Done"));
-            Assert.That(forDana, Does.Contain("Rework"));
-            Assert.That(forDana, Does.Contain("Blocked"));
+            Assert.That(forDana, Does.Contain("Working"));
             Assert.That(forAdmin, Does.Contain("Done"));
         });
     }
@@ -159,7 +157,7 @@ public sealed class AgentCloseRefusalTests : ApiTest
     public async Task Should_DropDoneFromTheBoardCardForTheAssigneeOnly_When_TheCloseGuardIsOn()
     {
         await Guard.SetAsync(true);
-        var key = await Guard.ReadyToDeployAsync(Api.Issues(admin), "Task", "Rewrite the retry budget", danaId);
+        var key = await Guard.InReviewAsync(Api.Issues(admin), "Task", "Rewrite the retry budget", danaId);
 
         var forDana = await Guard.BoardCardMovesAsync(dana, key);
         var forAdmin = await Guard.BoardCardMovesAsync(admin, key);
@@ -167,7 +165,7 @@ public sealed class AgentCloseRefusalTests : ApiTest
         Assert.Multiple(() =>
         {
             Assert.That(forDana, Does.Not.Contain("Done"));
-            Assert.That(forDana, Does.Contain("Rework"));
+            Assert.That(forDana, Does.Contain("Working"));
             Assert.That(forAdmin, Does.Contain("Done"));
         });
     }
@@ -176,7 +174,7 @@ public sealed class AgentCloseRefusalTests : ApiTest
     public async Task Should_DropDoneFromThePersonalBoardCard_When_TheCloseGuardIsOn()
     {
         await Guard.SetAsync(true);
-        var key = await Guard.ReadyToDeployAsync(Api.Issues(admin), "Task", "Rewrite the retry budget", danaId);
+        var key = await Guard.InReviewAsync(Api.Issues(admin), "Task", "Rewrite the retry budget", danaId);
 
         var cards = await Api.Boards(dana).MineAsync(project, Cancellation);
 

@@ -30,12 +30,12 @@ public sealed class CloseGuardFlow(ApiClient api, string leadToken, Guid project
     }
 
     /// <summary>An issue the lead files, walked by the assignee's own session to the last status short of Done.</summary>
-    public async Task<string> ReadyToDeployAsync(IssueClient leadIssues, string typeName, string title, Guid? assigneeId)
+    public async Task<string> InReviewAsync(IssueClient leadIssues, string typeName, string title, Guid? assigneeId)
     {
         ArgumentNullException.ThrowIfNull(leadIssues);
         var body = await lead.BodyAsync(typeName, title);
         var created = await leadIssues.CreateAsync(body.With("assigneeId", assigneeId), cancellationToken);
-        await assignee.WalkToReadyToDeployAsync(created.Key);
+        await assignee.WalkToInReviewAsync(created.Key);
         return created.Key;
     }
 

@@ -12,6 +12,7 @@ public sealed class DemoBoardSeederTests
     private IWorkflowService workflows = null!;
     private IIssueWriteService issues = null!;
     private ITransitionService transitions = null!;
+    private IDemoStore store = null!;
     private DemoSeedReport report = null!;
     private DemoBoardSeeder seeder = null!;
 
@@ -21,8 +22,9 @@ public sealed class DemoBoardSeederTests
         workflows = Substitute.For<IWorkflowService>();
         issues = Substitute.For<IIssueWriteService>();
         transitions = Substitute.For<ITransitionService>();
+        store = Substitute.For<IDemoStore>();
         report = new DemoSeedReport();
-        seeder = new DemoBoardSeeder(workflows, issues, transitions, Fixed.MidDecember);
+        seeder = new DemoBoardSeeder(workflows, issues, transitions, store, Fixed.MidDecember);
         Workflow("Task");
         issues.CreateAsync(default, default!, default, default).ReturnsForAnyArgs(call =>
             new IssueWrite.Created(Views.Of<Issue>(new { key = call.Arg<IssueBody>()?.Title })));
@@ -67,8 +69,28 @@ public sealed class DemoBoardSeederTests
 
         await SeedAsync(full: true);
 
-        await transitions.Received(4).MoveAsync(
+        await transitions.Received(6).MoveAsync(
             Arg.Any<Guid>(), "Move the nightly run to the new agent pool", Arg.Any<Guid>(), Arg.Any<CancellationToken>());
+    }
+
+    [Test]
+    public async Task Should_MoveTheBlockedCardToWorkingAndMarkIt_When_TheProjectIsFull()
+    {
+        await SeedAsync(full: true);
+
+        await transitions.Received(1).MoveAsync(
+            Ids.Of("lead"), "Automate the gift-card checkout case", Ids.Of("Working"), Arg.Any<CancellationToken>());
+        await store.Received(1).MarkBlockedAsync(
+            "Automate the gift-card checkout case", "The sandbox does not support partial captures yet.", Ids.Of("lead"),
+            Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>());
+    }
+
+    [Test]
+    public async Task Should_MarkNoOtherCard_When_TheProjectIsFull()
+    {
+        await SeedAsync(full: true);
+
+        await store.ReceivedWithAnyArgs(1).MarkBlockedAsync(default!, default!, default, default, default);
     }
 
     [Test]
@@ -124,7 +146,7 @@ public sealed class DemoBoardSeederTests
 
     private void Workflow(string type)
     {
-        string[] line = ["To do", "In progress", "In review", "Done", "Blocked"];
+        string[] line = ["New", "Refining", "To do", "Working", "In review", "Done"];
         workflows.WorkflowAsync(default, default, default).ReturnsForAnyArgs(Views.Of<ProjectWorkflow>(new
         {
             types = new[] { new { id = Ids.Of(type), name = type } },

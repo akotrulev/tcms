@@ -15,10 +15,7 @@ namespace Tcms.IntegrationTests.Tracker;
 public sealed class WorkflowSeedTests : OperatorVerbTest
 {
     private static readonly string[] SeededStatuses =
-    [
-        "New", "Refining", "Ready to develop", "In progress", "In review", "Ready for test", "In test", "Ready to deploy", "Done",
-        "Rework", "Blocked",
-    ];
+        ["New", "Refining", "To do", "Working", "In review", "Done"];
 
     private const string StatusNamesSql = "SELECT name FROM issue_status WHERE project_id = @project ORDER BY \"position\"";
 
@@ -45,7 +42,7 @@ public sealed class WorkflowSeedTests : OperatorVerbTest
     }
 
     [Test]
-    public async Task Should_HaveTheElevenStatusesInOrder_When_AProjectIsSeeded()
+    public async Task Should_HaveTheSixStatusesInOrder_When_AProjectIsSeeded()
     {
         await using var session = await SqlSession.SuperuserAsync(Connections, Cancellation);
         var first = await session.StringsAsync(StatusNamesSql, Cancellation, ("project", project));
@@ -67,89 +64,62 @@ public sealed class WorkflowSeedTests : OperatorVerbTest
 
         Assert.That(kinds, Is.EquivalentTo(new[]
         {
-            "New|NOT_STARTED", "Refining|NOT_STARTED", "Ready to develop|NOT_STARTED", "In progress|IN_PROGRESS",
-            "In review|IN_PROGRESS", "Ready for test|IN_PROGRESS", "In test|IN_PROGRESS", "Ready to deploy|IN_PROGRESS",
-            "Done|DONE", "Rework|IN_PROGRESS", "Blocked|IN_PROGRESS",
+            "New|NOT_STARTED", "Refining|NOT_STARTED", "To do|NOT_STARTED", "Working|IN_PROGRESS", "In review|IN_PROGRESS", "Done|DONE",
         }));
     }
 
     [Test]
-    public async Task Should_MakeBlockedTheOneBlockingStatus_When_AProjectIsSeeded()
+    public async Task Should_GiveFourStatusesARole_When_AProjectIsSeeded()
     {
         await using var session = await SqlSession.SuperuserAsync(Connections, Cancellation);
-        var blocking = await session.StringsAsync(
-            "SELECT name FROM issue_status WHERE project_id = @project AND blocking", Cancellation, ("project", project));
-
-        Assert.That(blocking, Is.EqualTo(new[] { "Blocked" }));
-    }
-
-    [Test]
-    public async Task Should_ReachDoneOnlyFromReadyToDeploy_When_AProjectIsSeeded()
-    {
-        await using var session = await SqlSession.SuperuserAsync(Connections, Cancellation);
-        var reaching = await session.StringsAsync(
-            """
-            SELECT f.name FROM issue_transition tr
-              JOIN issue_status f ON f.id = tr.from_status_id
-              JOIN issue_status t ON t.id = tr.to_status_id
-             WHERE tr.project_id = @project AND t.name = 'Done'
-            """,
+        var roles = await session.StringsAsync(
+            "SELECT name || '|' || coalesce(role, '-') FROM issue_status WHERE project_id = @project ORDER BY \"position\"",
             Cancellation, ("project", project));
 
-        Assert.That(reaching, Is.EqualTo(new[] { "Ready to deploy" }));
+        Assert.That(roles, Is.EqualTo(new[] { "New|-", "Refining|-", "To do|TO_DO", "Working|WORKING", "In review|IN_REVIEW", "Done|DONE" }));
     }
 
     [Test]
-    public async Task Should_AllowTwentyOneMoves_When_AProjectIsSeeded()
+    public async Task Should_AllowThirtyMoves_When_AProjectIsSeeded()
     {
         await using var session = await SqlSession.SuperuserAsync(Connections, Cancellation);
-        var moves = await session.StringsAsync(
+        var moves = await session.SingleAsync<long>(
+            "SELECT count(*) FROM issue_transition WHERE project_id = @project AND from_status_id <> to_status_id",
+            Cancellation, ("project", project));
+        var sources = await session.StringsAsync(
             """
-            SELECT f.name || '>' || t.name FROM issue_transition tr
-              JOIN issue_status f ON f.id = tr.from_status_id
-              JOIN issue_status t ON t.id = tr.to_status_id
-             WHERE tr.project_id = @project
+            SELECT f.name || ':' || count(*) FROM issue_transition tr JOIN issue_status f ON f.id = tr.from_status_id
+             WHERE tr.project_id = @project GROUP BY f."position", f.name ORDER BY f."position"
             """,
             Cancellation, ("project", project));
 
         Assert.Multiple(() =>
         {
-            Assert.That(moves, Has.Count.EqualTo(21));
-            Assert.That(
-                moves.Where(move => move.EndsWith(">Blocked", StringComparison.Ordinal)),
-                Is.EquivalentTo(new[]
-                {
-                    "New>Blocked", "Refining>Blocked", "Ready to develop>Blocked", "In progress>Blocked", "In review>Blocked",
-                    "Ready for test>Blocked", "In test>Blocked", "Ready to deploy>Blocked", "Rework>Blocked",
-                }));
-            Assert.That(moves.Where(move => move.StartsWith("Blocked>", StringComparison.Ordinal)), Is.Empty);
+            Assert.That(moves, Is.EqualTo(30));
+            Assert.That(sources, Is.EqualTo(new[] { "New:5", "Refining:5", "To do:5", "Working:5", "In review:5", "Done:5" }));
         });
     }
 
     [Test]
-    public async Task Should_HaveThreeBoardsClaimingAllElevenStatuses_When_AProjectIsSeeded()
+    public async Task Should_HaveTwoBoardsClaimingAllSixStatuses_When_AProjectIsSeeded()
     {
         await using var session = await SqlSession.SuperuserAsync(Connections, Cancellation);
         var boards = await session.StringsAsync(
-            "SELECT name FROM board WHERE project_id = @project ORDER BY \"position\", name", Cancellation, ("project", project));
+            "SELECT name || '|' || kind FROM board WHERE project_id = @project ORDER BY \"position\", name", Cancellation, ("project", project));
         var claimed = await session.StringsAsync(
             "SELECT DISTINCT s.name FROM board_column_status bcs JOIN issue_status s ON s.id = bcs.status_id WHERE s.project_id = @project",
             Cancellation, ("project", project));
-        var developing = await session.StringsAsync(ClaimingBoardsSql, Cancellation, ("project", project), ("status", "Ready to develop"));
-        var testing = await session.StringsAsync(ClaimingBoardsSql, Cancellation, ("project", project), ("status", "Ready for test"));
-        var deploying = await session.StringsAsync(ClaimingBoardsSql, Cancellation, ("project", project), ("status", "Ready to deploy"));
-        var blocked = await session.StringsAsync(ClaimingBoardsSql, Cancellation, ("project", project), ("status", "Blocked"));
+        var toDo = await session.StringsAsync(ClaimingBoardsSql, Cancellation, ("project", project), ("status", "To do"));
         var done = await session.StringsAsync(ClaimingBoardsSql, Cancellation, ("project", project), ("status", "Done"));
+        var refining = await session.StringsAsync(ClaimingBoardsSql, Cancellation, ("project", project), ("status", "Refining"));
 
         Assert.Multiple(() =>
         {
-            Assert.That(boards, Is.EqualTo(new[] { "PM board", "Dev board", "QA board" }));
+            Assert.That(boards, Is.EqualTo(new[] { "Board|BUILDING", "Refinement|REFINEMENT" }));
             Assert.That(claimed, Is.EquivalentTo(SeededStatuses));
-            Assert.That(developing, Is.EqualTo(new[] { "PM board", "Dev board" }));
-            Assert.That(testing, Is.EqualTo(new[] { "Dev board", "QA board" }));
-            Assert.That(deploying, Is.EqualTo(new[] { "PM board", "QA board" }));
-            Assert.That(blocked, Is.EqualTo(new[] { "PM board", "Dev board", "QA board" }));
-            Assert.That(done, Is.EqualTo(new[] { "PM board" }));
+            Assert.That(toDo, Is.EqualTo(new[] { "Board", "Refinement" }), "To do is the hand-off between the two");
+            Assert.That(done, Is.EqualTo(new[] { "Board" }));
+            Assert.That(refining, Is.EqualTo(new[] { "Refinement" }));
         });
     }
 

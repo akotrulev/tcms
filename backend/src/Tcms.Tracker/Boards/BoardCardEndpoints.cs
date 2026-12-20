@@ -66,7 +66,6 @@ public static class BoardCardEndpoints
     {
         BoardMoveOutcome.Moved moved => Results.Ok(moved.Result),
         BoardMoveOutcome.NotAllowed refused => TransitionRefusals.NotAllowed(refused.From, refused.To),
-        BoardMoveOutcome.BlockingFromDone refused => TransitionRefusals.BlockingFromDone(refused.From),
         BoardMoveOutcome.CloseRefused refused => TransitionRefusals.CloseRefused(refused.Detail),
         BoardMoveOutcome.Stale => ProblemResults.Stale("issue"),
         _ => throw new InvalidOperationException($"{outcome.GetType().Name} has no answer."),

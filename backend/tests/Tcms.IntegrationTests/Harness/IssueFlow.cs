@@ -10,11 +10,10 @@ namespace Tcms.IntegrationTests.Harness;
 public sealed class IssueFlow(IssueClient issues, TrackerProbe rows, Guid companyId, Guid projectId, CancellationToken cancellationToken)
 {
     /// <summary>
-    /// The moves from <c>New</c> to <c>Ready to deploy</c> — the whole line short of the deploy step (021 §2.3). Spelled out because
-    /// the walk is itself an assertion: every pair has to be a row of the seeded workflow.
+    /// The moves from <c>New</c> to <c>In review</c> — the whole line short of Done (plan 037). Spelled out because the walk is
+    /// itself an assertion: every pair has to be a row of the seeded workflow.
     /// </summary>
-    private static readonly string[] ToReadyToDeploy =
-        ["Refining", "Ready to develop", "In progress", "In review", "Ready for test", "In test", "Ready to deploy"];
+    private static readonly string[] ToInReview = ["To do", "Working", "In review"];
 
     /// <summary>A create body for the type called <paramref name="typeName"/>; the caller adds what else it needs.</summary>
     public async Task<CaseBody> BodyAsync(string typeName, string title) =>
@@ -50,9 +49,9 @@ public sealed class IssueFlow(IssueClient issues, TrackerProbe rows, Guid compan
         }
     }
 
-    public Task WalkToReadyToDeployAsync(string key) => MoveThroughAsync(key, ToReadyToDeploy);
+    public Task WalkToInReviewAsync(string key) => MoveThroughAsync(key, ToInReview);
 
-    public Task WalkToDoneAsync(string key) => MoveThroughAsync(key, [.. ToReadyToDeploy, "Done"]);
+    public Task WalkToDoneAsync(string key) => MoveThroughAsync(key, [.. ToInReview, "Done"]);
 
     /// <summary><paramref name="count"/> issues of <paramref name="typeId"/>, titled <c>&lt;title&gt; 0</c> onward.</summary>
     public async Task FileAsync(Guid typeId, string title, int count)

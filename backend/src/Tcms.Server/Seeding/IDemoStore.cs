@@ -13,6 +13,12 @@ public interface IDemoStore
     Task<IReadOnlyDictionary<string, Guid>> ResultStatusIdsAsync(Guid projectId, CancellationToken cancellationToken);
 
     /// <summary>
+    /// Marks the issue Blocked with its reason, as <paramref name="userId"/> at <paramref name="now"/>, in the status it is in. The
+    /// demo seed's one write of the mark, because no module service blocks an issue yet (plan 037 B3 adds one).
+    /// </summary>
+    Task MarkBlockedAsync(string issueKey, string reason, Guid userId, DateTimeOffset now, CancellationToken cancellationToken);
+
+    /// <summary>
     /// Forgets every tracked row. The Java ran every service call in its own persistence context; a service here expects one
     /// request's: staffing, asked a second time about the same person, refuses to track the rows the previous project left.
     /// </summary>

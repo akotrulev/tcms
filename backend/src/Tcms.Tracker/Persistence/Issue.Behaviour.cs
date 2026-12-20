@@ -125,12 +125,11 @@ public sealed partial class Issue
     }
 
     /// <summary>
-    /// The one move of <see cref="StatusId"/>. Entering the blocking status remembers where from, leaving it forgets;
-    /// <see cref="DoneAt"/> is set the first time a <c>DONE</c> status is reached and never cleared by a reopen.
+    /// The one move of <see cref="StatusId"/>. <see cref="DoneAt"/> is set the first time a <c>DONE</c> status is reached and
+    /// never cleared by a reopen.
     /// </summary>
-    internal void MoveTo(Guid targetStatusId, bool targetIsDone, bool targetIsBlocking, Guid actorId, DateTimeOffset now)
+    internal void MoveTo(Guid targetStatusId, bool targetIsDone, Guid actorId, DateTimeOffset now)
     {
-        BlockedFromStatusId = targetIsBlocking ? StatusId : null;
         StatusId = targetStatusId;
         StatusEnteredAt = now.UtcDateTime;
         if (targetIsDone)

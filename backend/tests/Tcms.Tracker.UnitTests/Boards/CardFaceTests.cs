@@ -40,21 +40,6 @@ public sealed class CardFaceTests
         Assert.That(MovesOf(Card(world, issue)), Is.EqualTo(offered));
     }
 
-    [Test]
-    public void Should_OfferTheRememberedOrigin_When_TheCardIsBlocked()
-    {
-        var world = new CardWorld();
-        var issue = world.Add(Story, Doing);
-        issue.MoveTo(Blocked, false, true, Reader, Filed);
-
-        var card = Card(world, issue);
-
-        Assert.Multiple(() =>
-        {
-            Assert.That(MovesOf(card), Is.EqualTo(new[] { "Doing" }));
-        });
-    }
-
     [TestCase(9, false, true)]
     [TestCase(10, false, false)]
     [TestCase(9, true, false)]

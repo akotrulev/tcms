@@ -137,27 +137,19 @@ internal sealed class IssueViews(
     }
 
     /// <summary>
-    /// The workflow's moves from where the issue stands, plus a blocked issue's remembered origin (021 D-c), less the
-    /// <c>DONE</c> targets the close guard withholds. A card and the issue's own page offer this one answer.
+    /// The workflow's moves from where the issue stands, less the <c>DONE</c> targets the close guard withholds. A card and the issue's own page offer this one answer.
     /// </summary>
     /// <param name="targets">The workflow's moves from the issue's status.</param>
     internal static IReadOnlyList<IssueStatusRef> MovesOffered(
         IssueRow issue, IEnumerable<Guid> targets, IssueCatalogue catalogue, bool withholdDone) =>
         targets
             .Select(target => catalogue.Statuses.GetValueOrDefault(target))
-            .Append(BlockedOrigin(issue, catalogue))
             .OfType<IssueStatusRow>()
             .Where(status => !withholdDone || IssueCatalogue.KindOf(status) != IssueStatusKind.DONE)
             .DistinctBy(status => status.Id)
             .OrderBy(status => status.Position).ThenBy(status => status.Id)
             .Select(IssueCatalogue.Ref)
             .ToList();
-
-    /// <summary>Where a blocked issue came from, read only while it is in the blocking status.</summary>
-    internal static IssueStatusRow? BlockedOrigin(IssueRow issue, IssueCatalogue catalogue) =>
-        catalogue.Statuses.GetValueOrDefault(issue.StatusId) is { Blocking: true } && issue.BlockedFromStatusId is { } origin
-            ? catalogue.Statuses.GetValueOrDefault(origin)
-            : null;
 
     private static IssueSummary Summary(
         IssueRow issue,

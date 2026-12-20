@@ -40,8 +40,7 @@ internal static class WorkflowRules
             return new WorkflowOutcome.Invalid(errors.ToDictionary());
         }
 
-        var blocking = submitted.Statuses.Where(status => status.Blocking).Select(status => status.Name.Trim()).ToList();
-        return blocking.Count > 1 ? new WorkflowOutcome.TwoBlockingStatuses(blocking) : null;
+        return null;
     }
 
     /// <summary>

@@ -73,7 +73,6 @@ public sealed class CardRouteTests
     private static IEnumerable<TestCaseData> Moves()
     {
         yield return Move(new BoardMoveOutcome.NotAllowed("New", "Done"), 409, "from New to Done");
-        yield return Move(new BoardMoveOutcome.BlockingFromDone("Done"), 409, "This issue is in Done");
         yield return Move(new BoardMoveOutcome.CloseRefused("Ask somebody."), 409, "Ask somebody.");
         yield return Move(new BoardMoveOutcome.Stale(), 409, "issue");
 

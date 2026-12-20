@@ -135,9 +135,6 @@ internal sealed class IssueConfiguration : IEntityTypeConfiguration<Issue>
         builder.Property(e => e.PrUrl)
             .HasColumnName("pr_url");
 
-        builder.Property(e => e.BlockedFromStatusId)
-            .HasColumnName("blocked_from_status_id");
-
         builder.Property(e => e.StackId)
             .HasColumnName("stack_id");
 
@@ -152,11 +149,6 @@ internal sealed class IssueConfiguration : IEntityTypeConfiguration<Issue>
 
         builder.Property(e => e.BlockedBy)
             .HasColumnName("blocked_by");
-
-        builder.HasOne<IssueStatus>().WithMany()
-            .HasForeignKey(d => d.BlockedFromStatusId)
-            .OnDelete(DeleteBehavior.SetNull)
-            .HasConstraintName("issue_blocked_from_status_id_fkey");
 
         builder.HasOne<Issue>().WithMany()
             .HasForeignKey(d => d.ParentId)

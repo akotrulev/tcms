@@ -20,7 +20,7 @@ internal sealed record WorkflowBody(
         {
             if (Named<IssueStatusKind>(status.Kind) is { } kind)
             {
-                statuses.Add(new SubmittedStatus(status.Id, status.Name ?? string.Empty, kind, statuses.Count, false));
+                statuses.Add(new SubmittedStatus(status.Id, status.Name ?? string.Empty, kind, statuses.Count));
             }
             else
             {
