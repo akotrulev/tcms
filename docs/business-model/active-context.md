@@ -2,6 +2,12 @@
 
 ## Session log (newest first)
 
+- **2026-12-20 · `product:plan-feature` · plan 024 F11 (what to check and a run prompt).** Glossary rows
+  *Pack* (sharpened), *Sheet*, *Open question*, *Held entry*, *Evidence only*, *Tester note* and *Test
+  procedure* added. A verdict can be reached by evidence; only a signed-in person writes the text a
+  tester's assistant follows. Spec `docs/specs/2026-12-20-area-packs-design.md`, plan
+  `docs/plans/044-area-packs.md`. No direction question asked. Nothing built.
+
 - **2026-12-20 · `product:plan-feature` · plan 024 F9 (issues that ship together).** Glossary rows
   *Needs* / *Needed by*, *Behind* and *Joint cut* added. The link between issues of two stacks has a
   direction: the needed one may go ahead, and a cut warns when the needing one would. Spec

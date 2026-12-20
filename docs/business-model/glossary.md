@@ -236,3 +236,23 @@ question was asked. Not built yet; spec `docs/specs/2026-12-20-test-and-close-a-
 - **Smoke test** — the one check of a release in production, passed or failed, needed to close it.
 - **Carried over** — an issue closing moved, still not passed, to the stack's next release. Avoid:
   rolled over, deferred.
+
+## Settled 2026-12-20 — plan 024 F11 (what to check and a run prompt for each area)
+
+Settled in the `/product:plan-feature` session for F11 on 2026-12-20, run in the queue: no direction
+question was asked. Not built yet; spec `docs/specs/2026-12-20-area-packs-design.md`.
+
+- **Pack** (sharpened) — what a tester takes for one release area, or one part of a split one: its sheet,
+  the tester note and the prompt. Avoid: handoff, test plan (a saved set of cases).
+- **Sheet** — the pack's entries, one per issue: was, now, example, check, where to see it, and the open
+  questions. Avoid: spec (a feature's design), checklist.
+- **Open question** (of a sheet entry) — what nothing written decides, with the assumption to test
+  against. Avoid: blocker, clarification.
+- **Held entry** — a sheet entry a signed-in person edited; no job or assistant changes it unless a person
+  asks to redraft it. Avoid: locked.
+- **Evidence only** — an issue with nothing to run, such as tooling or tests; also how a verdict on it was
+  reached, beside screen checked and API only. A part whose issues are all evidence only is **Close by
+  evidence**. Avoid: skipped, not applicable.
+- **Tester note** — what a Member writes to whoever tests an area. Avoid: comment (an issue's), verdict note.
+- **Test procedure** — a stack's standing instructions that every prompt of that stack carries. Avoid:
+  runbook (an area's test script), skill.
