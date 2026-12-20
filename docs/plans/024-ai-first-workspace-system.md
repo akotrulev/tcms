@@ -996,7 +996,9 @@ Plan Queue runs one block at a time, top to bottom: the order of implementation.
 fresh session runs the same way. F3 is next; no feature waits on an open question. F16 and F17 were
 added on 2026-12-16 and run after F11. Every interview plans for the .NET backend (D25): a session
 that finds itself writing a Gradle command, a Java path or a `be-java` task has read a stale line and
-stops to correct it.
+stops to correct it. ~~Every interview asks every round and settles nothing itself~~ → superseded
+2026-12-20 (user): most of this plan is standard practice to structure, not reinvent; a session decides
+what a senior PM or release engineer would answer the same way and asks only the real product calls.
 
 | # | Feature | Epic | Depends on | Refined beside | State |
 |---|---|---|---|---|---|
@@ -1029,8 +1031,8 @@ Depends on: F2
 Skill: /product:plan-feature F3 of docs/plans/024-ai-first-workspace-system.md — Stacks, each with one open release
 
 Run the `product:plan-feature` skill for F3 of this system plan: load it with the Skill tool and follow
-it in SYSTEM mode. This task is an interview. Ask every round with AskUserQuestion and wait for the
-answers; never settle a question for the user, whatever a queue's note about making the call says.
+it in SYSTEM mode. Structure the brief; do not reinvent what common practice settles. Decide those calls
+yourself, flexibly, list them in the spec for review, and ask only the owner's real product trade-offs.
 
 A Manager says which separately released parts the project's product has (Backend,
 Frontend, Mobile, as the project needs); every buildable issue carries one stack, and every stack
@@ -1054,8 +1056,8 @@ Depends on: F3
 Skill: /product:plan-feature F4 of docs/plans/024-ai-first-workspace-system.md — The three-column board
 
 Run the `product:plan-feature` skill for F4 of this system plan: load it with the Skill tool and follow
-it in SYSTEM mode. This task is an interview. Ask every round with AskUserQuestion and wait for the
-answers; never settle a question for the user, whatever a queue's note about making the call says.
+it in SYSTEM mode. Structure the brief; do not reinvent what common practice settles. Decide those calls
+yourself, flexibly, list them in the spec for review, and ask only the owner's real product trade-offs.
 
 A team follows all building work on one board: To do, In progress split into Working and In
 review, and In release, where each stack's open release lists its issues. Rough stories and epics are
@@ -1078,8 +1080,8 @@ Depends on: F4
 Skill: /product:plan-feature F5 of docs/plans/024-ai-first-workspace-system.md — Cards follow pull requests
 
 Run the `product:plan-feature` skill for F5 of this system plan: load it with the Skill tool and follow
-it in SYSTEM mode. This task is an interview. Ask every round with AskUserQuestion and wait for the
-answers; never settle a question for the user, whatever a queue's note about making the call says.
+it in SYSTEM mode. Structure the brief; do not reinvent what common practice settles. Decide those calls
+yourself, flexibly, list them in the spec for review, and ask only the owner's real product trade-offs.
 
 A pull request that names an issue moves its card to In review when it opens and into the
 issue's stack's open release when it merges, even when the assistant that did the work forgets to
@@ -1100,8 +1102,8 @@ Depends on: F5
 Skill: /product:plan-feature F6 of docs/plans/024-ai-first-workspace-system.md — Connect AI
 
 Run the `product:plan-feature` skill for F6 of this system plan: load it with the Skill tool and follow
-it in SYSTEM mode. This task is an interview. Ask every round with AskUserQuestion and wait for the
-answers; never settle a question for the user, whatever a queue's note about making the call says.
+it in SYSTEM mode. Structure the brief; do not reinvent what common practice settles. Decide those calls
+yourself, flexibly, list them in the spec for review, and ask only the owner's real product trade-offs.
 
 A person adds their own model key and from then on asks an assistant on any screen, which
 answers using the product's own tools as that person; a Manager sets up the project's server agent
@@ -1127,8 +1129,8 @@ Depends on: F6
 Skill: /product:plan-feature F7 of docs/plans/024-ai-first-workspace-system.md — Area, audience and stack sorted automatically
 
 Run the `product:plan-feature` skill for F7 of this system plan: load it with the Skill tool and follow
-it in SYSTEM mode. This task is an interview. Ask every round with AskUserQuestion and wait for the
-answers; never settle a question for the user, whatever a queue's note about making the call says.
+it in SYSTEM mode. Structure the brief; do not reinvent what common practice settles. Decide those calls
+yourself, flexibly, list them in the spec for review, and ask only the owner's real product trade-offs.
 
 When an issue is created or changes it gets an area, an audience, a stack and one plain
 line saying what changed, without anyone typing them; a person or an assistant can set or correct
@@ -1150,8 +1152,8 @@ Depends on: F7
 Skill: /product:plan-feature F8 of docs/plans/024-ai-first-workspace-system.md — Cut a release
 
 Run the `product:plan-feature` skill for F8 of this system plan: load it with the Skill tool and follow
-it in SYSTEM mode. This task is an interview. Ask every round with AskUserQuestion and wait for the
-answers; never settle a question for the user, whatever a queue's note about making the call says.
+it in SYSTEM mode. Structure the brief; do not reinvent what common practice settles. Decide those calls
+yourself, flexibly, list them in the spec for review, and ask only the owner's real product trade-offs.
 
 A Manager cuts a stack's open release: its list of issues is fixed as it stands, it is
 handed to testers as a view grouped by audience and then by area, each issue with its plain summary,
@@ -1176,8 +1178,8 @@ Depends on: F8
 Skill: /product:plan-feature F9 of docs/plans/024-ai-first-workspace-system.md — Issues that ship together
 
 Run the `product:plan-feature` skill for F9 of this system plan: load it with the Skill tool and follow
-it in SYSTEM mode. This task is an interview. Ask every round with AskUserQuestion and wait for the
-answers; never settle a question for the user, whatever a queue's note about making the call says.
+it in SYSTEM mode. Structure the brief; do not reinvent what common practice settles. Decide those calls
+yourself, flexibly, list them in the spec for review, and ask only the owner's real product trade-offs.
 
 A Member says that an issue needs an issue of another stack, such as a frontend task that
 cannot work until its backend task is on the environment; the board and the issue show the link, a
@@ -1199,8 +1201,8 @@ Depends on: F9
 Skill: /product:plan-feature F10 of docs/plans/024-ai-first-workspace-system.md — Test and close a cut release
 
 Run the `product:plan-feature` skill for F10 of this system plan: load it with the Skill tool and follow
-it in SYSTEM mode. This task is an interview. Ask every round with AskUserQuestion and wait for the
-answers; never settle a question for the user, whatever a queue's note about making the call says.
+it in SYSTEM mode. Structure the brief; do not reinvent what common practice settles. Decide those calls
+yourself, flexibly, list them in the spec for review, and ask only the owner's real product trade-offs.
 
 A tester works through a cut release on stage and records pass or fail on each issue with a
 note and evidence; an area is To do, In test or Tested and has an owner; a failed issue goes back to
@@ -1228,8 +1230,8 @@ Depends on: F10
 Skill: /product:plan-feature F11 of docs/plans/024-ai-first-workspace-system.md — What to check and a run prompt for each area at the cut
 
 Run the `product:plan-feature` skill for F11 of this system plan: load it with the Skill tool and follow
-it in SYSTEM mode. This task is an interview. Ask every round with AskUserQuestion and wait for the
-answers; never settle a question for the user, whatever a queue's note about making the call says.
+it in SYSTEM mode. Structure the brief; do not reinvent what common practice settles. Decide those calls
+yourself, flexibly, list them in the spec for review, and ask only the owner's real product trade-offs.
 
 When a release is cut, each of its areas gets a pack: a written sheet of what to check and
 how, drawn from its issues' descriptions, acceptance criteria, comments and linked specifications
@@ -1257,8 +1259,8 @@ Depends on: F11
 Skill: /product:plan-feature F16 of docs/plans/024-ai-first-workspace-system.md — Runbooks run by an assistant and reported back
 
 Run the `product:plan-feature` skill for F16 of this system plan: load it with the Skill tool and follow
-it in SYSTEM mode. This task is an interview. Ask every round with AskUserQuestion and wait for the
-answers; never settle a question for the user, whatever a queue's note about making the call says.
+it in SYSTEM mode. Structure the brief; do not reinvent what common practice settles. Decide those calls
+yourself, flexibly, list them in the spec for review, and ask only the owner's real product trade-offs.
 
 A tester takes an area of a cut release, pastes its prompt into their own assistant and
 says go; the assistant writes the area's runbook, or extends the one kept from earlier releases, runs
@@ -1286,8 +1288,8 @@ Depends on: F16
 Skill: /product:plan-feature F17 of docs/plans/024-ai-first-workspace-system.md — Findings verified before they are logged
 
 Run the `product:plan-feature` skill for F17 of this system plan: load it with the Skill tool and follow
-it in SYSTEM mode. This task is an interview. Ask every round with AskUserQuestion and wait for the
-answers; never settle a question for the user, whatever a queue's note about making the call says.
+it in SYSTEM mode. Structure the brief; do not reinvent what common practice settles. Decide those calls
+yourself, flexibly, list them in the spec for review, and ask only the owner's real product trade-offs.
 
 What a run found (a failed test, a known problem that showed, something that works
 wrong) is listed in the cut release as a full report: steps, what was expected and what decides it,
@@ -1314,8 +1316,8 @@ Depends on: F17
 Skill: /product:plan-feature F12 of docs/plans/024-ai-first-workspace-system.md — Test cases mapped to issues by area
 
 Run the `product:plan-feature` skill for F12 of this system plan: load it with the Skill tool and follow
-it in SYSTEM mode. This task is an interview. Ask every round with AskUserQuestion and wait for the
-answers; never settle a question for the user, whatever a queue's note about making the call says.
+it in SYSTEM mode. Structure the brief; do not reinvent what common practice settles. Decide those calls
+yourself, flexibly, list them in the spec for review, and ask only the owner's real product trade-offs.
 
 For an issue, the existing test cases of its area are suggested and a new case is proposed
 where none fits; a person accepts, edits or rejects each, and an accepted case is linked to the issue.
@@ -1338,8 +1340,8 @@ Depends on: F12
 Skill: /product:plan-feature F13 of docs/plans/024-ai-first-workspace-system.md — Story refinement proposals
 
 Run the `product:plan-feature` skill for F13 of this system plan: load it with the Skill tool and follow
-it in SYSTEM mode. This task is an interview. Ask every round with AskUserQuestion and wait for the
-answers; never settle a question for the user, whatever a queue's note about making the call says.
+it in SYSTEM mode. Structure the brief; do not reinvent what common practice settles. Decide those calls
+yourself, flexibly, list them in the spec for review, and ask only the owner's real product trade-offs.
 
 On the refinement board a Member asks for a proposal on a rough story or epic and gets
 acceptance criteria and a breakdown into tasks, one stack each, to accept, edit or reject; an
@@ -1360,8 +1362,8 @@ Depends on: F13
 Skill: /product:plan-feature F14 of docs/plans/024-ai-first-workspace-system.md — What happened and what needs you
 
 Run the `product:plan-feature` skill for F14 of this system plan: load it with the Skill tool and follow
-it in SYSTEM mode. This task is an interview. Ask every round with AskUserQuestion and wait for the
-answers; never settle a question for the user, whatever a queue's note about making the call says.
+it in SYSTEM mode. Structure the brief; do not reinvent what common practice settles. Decide those calls
+yourself, flexibly, list them in the spec for review, and ask only the owner's real product trade-offs.
 
 Opening the product shows, in plain language, what agents and people finished, what is in
 progress, and what waits on the reader: failed verdicts, proposals to review, findings to verify, a
@@ -1385,8 +1387,8 @@ Depends on: F14
 Skill: /product:plan-feature F15 of docs/plans/024-ai-first-workspace-system.md — Operations modules a company can switch off
 
 Run the `product:plan-feature` skill for F15 of this system plan: load it with the Skill tool and follow
-it in SYSTEM mode. This task is an interview. Ask every round with AskUserQuestion and wait for the
-answers; never settle a question for the user, whatever a queue's note about making the call says.
+it in SYSTEM mode. Structure the brief; do not reinvent what common practice settles. Decide those calls
+yourself, flexibly, list them in the spec for review, and ask only the owner's real product trade-offs.
 
 A Company Admin switches Time, Staffing, Clients and Billing on or off for the company; with
 one off, nobody in that company sees an entry, a panel or a field for it, nothing is deleted, and
