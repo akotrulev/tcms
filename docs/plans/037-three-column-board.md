@@ -6,11 +6,12 @@ eleven, two seeded boards replace three, Blocked becomes a mark on a card, and m
 of In release moves the issue into or out of its stack's open release. Spec:
 `docs/specs/2026-12-20-three-column-board-design.md` (system plan 024, F4).
 
-**Status:** C1 and B1 built (2026-12-20): the contract and both TypeScript copies carry the three-column
-board, and `backend/` builds against it with `V21__board_marks.sql` (the new columns, nothing dropped);
-`role` and `kind` come from their columns, `blocked` is null and `openReleases` empty, and block, unblock,
-`stackId` on a move, `statusId` on create and the `blocked` filter answer `501`. `frontend/`, CLI and MCP do
-not compile against it until FE1/FE2 and T1. Next: TD1. Built but unverified: nothing was run against a
+**Status:** C1, B1 and TD1 built (2026-12-20): the contract and both TypeScript copies carry the
+three-column board, and `backend/` builds against it with `V21__board_marks.sql` (the new columns, nothing
+dropped); `role` and `kind` come from their columns, `blocked` is null and `openReleases` empty, and block,
+unblock, `stackId` on a move, `statusId` on create and the `blocked` filter answer `501`. `frontend/`, CLI and
+MCP do not compile against it until FE1/FE2 and T1. The test plan `docs/test-plans/037-three-column-board.md`
+has 157 rows and 22 open questions, none run. Next: TD2. Built but unverified: nothing was run against a
 deployed server; three workflow tests are skipped until B2 (D14); a workflow save before B2 clears the
 blocking flag (D15). Every acceptance test is unwritten.
 
@@ -310,6 +311,17 @@ harnesses and the Definition of Ready and Done.
 **Gate: none** — a document; the agent's own review is the check.
 
 - **Not in TD1:** the cases (TD2), any test code.
+- **As built (2026-12-20):** `docs/test-plans/037-three-column-board.md` holds 157 `TP-` rows (120 `new`, 28
+  `extend`, 9 `existing`), every one of AC1–AC15 and J1–J4 traced (§10 matrix), the Definition of Ready and
+  Done (§11) and 22 open questions (§12), each planned on a stated assumption. Nothing differed from this
+  block's bindings. Four findings the plan owner should read: (1) the move body's field is `toColumnId`, not
+  the spec's `{columnId}` (OQ19); (2) AC7's "told where it went" against the contract's
+  `422 release-wrong-stack` (OQ1), and AC8's "says so" with no field to say it in (OQ2); (3) files no task
+  owns — the board picker, `issues.ts`'s board invalidation, a schema test for TP-012, and the stale
+  old-seed web and package tests (OQ17); (4) B3's gate filter omits `ColumnConfig`, which holds B3's role
+  refusals (OQ22). No Decision was needed. Built but unverified: no row was run; every `existing` and
+  `detected` claim was read on 2026-12-20 at `60c4ad44`. Proof: `grep -c '^| TP-'
+  docs/test-plans/037-three-column-board.md` → `157`.
 
 ### TD2 — the test cases
 
@@ -558,7 +570,7 @@ or deploy.
 |---|---|---|---|---|---|
 | C1 | `ts` | `tooling-engineer` | none | — | ~110k (landed) |
 | B1 | `be` | `be-dotnet` | C1 | — | ~140k (landed) |
-| TD1 | `qa` | `qa-test-planner` | B1 | — | ~80k |
+| TD1 | `qa` | `qa-test-planner` | B1 | — | ~80k (landed) |
 | TD2 | `qa` | `qa-test-case-designer` | TD1 | — | ~80k |
 | Q1 | `qa` | `qa-api-dotnet` | TD2 | — | ~150k |
 | B2 | `be` | `be-dotnet` | Q1 | — | ~150k |
@@ -570,38 +582,9 @@ or deploy.
 | G1 | `fe` | `fe-react` | FE2 | — | ~150k |
 | DOC1 | `docs` | `documenter` | G1 | — | ~100k |
 
-All prompts are live except C1's and B1's, which have landed (their prompts are deleted).
+All prompts are live except C1's, B1's and TD1's, which have landed (their prompts are deleted).
 
 ---
-
-### TD1 — the test plan (qa-test-planner, qa)
-
-````
-Depends on: B1
-Agent: qa-test-planner · Stack: qa
-
-Plan docs/plans/037-three-column-board.md, task TD1. Write the test plan for F4.
-
-Deliverable: docs/test-plans/037-three-column-board.md with a TP- scenario for each of AC1–AC15 of
-docs/specs/2026-12-20-three-column-board-design.md, each with its executor: qa-api-dotnet (Q1) for
-AC1 and the API-observable parts of AC3–AC15; be-dotnet (B2) for AC2's upgrade; tooling-engineer (T1)
-for AC13's CLI and MCP; fe-react (FE1, FE2) for AC5's keyboard and menu, AC7's notice, AC8's dialog,
-AC14's card face and journeys J1–J4; G1's manual walk. Name the harnesses
-(backend/tests/Tcms.IntegrationTests with TcmsAppFactory and ScratchDatabase; Vitest + RTL; packages
-Vitest) and the Definition of Ready and Done.
-
-Read, in order: spec "## Acceptance criteria", "## Testing", "## Experience" (Journeys), "## API
-surface"; plan §2, §4, D3, D4; backend/tests/Tcms.IntegrationTests/Harness/ (TcmsAppFactory.cs,
-ApiClient.cs, ScratchDatabase.cs) and Tracker/BoardMoveServiceTests.cs.
-
-Gate: none — a document; your own review (every criterion traced, every executor resolves) is the
-check.
-
-Not in TD1: the cases (TD2), any test code.
-
-Read the plan's "## Close-out — every task" last.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### TD2 — the test cases (qa-test-case-designer, qa)
 
@@ -615,8 +598,14 @@ Deliverable: docs/test-cases/037-three-column-board.md with a case for every one
 journey case for each of J1–J4, each citing
 `docs/specs/2026-12-20-three-column-board-design.md AC<k>` and its TP- row.
 
-Read, in order: docs/test-plans/037-three-column-board.md; spec "## Acceptance criteria",
-"## Experience", "## API surface" (Release effect), "### Migrations"; plan §2.
+Read, in order: docs/test-plans/037-three-column-board.md (§10 rows, §12 open questions); spec "## Acceptance
+criteria", "## Experience", "## API surface" (Release effect), "### Migrations"; plan §2.
+
+The test plan has 157 rows; a case per row is not asked for — a case for every AC1–AC15, a journey case
+for each of J1–J4 (TP-001–TP-004, steps for the walk TP-005–TP-007), and the data tables above, each
+citing its TP- rows. Each case states the assumption its row plans on (OQ1–OQ22) instead of choosing
+another. The decision table is TP-094; the reason lengths TP-107 and TP-139; the Done window TP-038; the
+upgrade table TP-016.
 
 Cover: the decision table over (to or from the DONE role × stack set × 0, 1, 2 active stacks × release
 open or cut × epic or not); a reason of 0, 1, 500 and 501 characters; the Done window at 13, 14 and 15
@@ -648,7 +637,7 @@ release, AC10, through transitions, include and exclude); CloseGuardBoardTests (
 filter, AC14's card fields, openReleases); BoardMoveTests (AC5, AC7 with stackId); AssistantBoardTests
 (AC13 with an assistant token); ColumnConfigTests (AC15).
 
-Read, in order: docs/test-plans/037-three-column-board.md; spec "## Acceptance criteria", "## API
+Read, in order: docs/test-plans/037-three-column-board.md (§6, §7, §10, §12); spec "## Acceptance criteria", "## API
 surface", "## Error handling"; plan §2; backend/tests/Tcms.IntegrationTests/Harness/;
 Tracker/BoardMoveServiceTests.cs and Acceptance/Stacks/ as patterns.
 
@@ -656,8 +645,34 @@ Gate (own tests): cd backend && dotnet build Tcms.slnx && dotnet test tests/Tcms
 --filter "FullyQualifiedName~.Acceptance.Board.". Every test runs and fails for its recorded reason; a
 compile error, a wrong URL or a 404 from a wrong path is a wiring defect: fix it here.
 
-Traps: no cut operation exists until F8 — seed release.status = 'CUT' through the harness. Look
-statuses up by `role`, never by name, except in BoardSeedTests.
+Test plan rows (docs/test-plans/037-three-column-board.md §10) — every row whose Executor reads
+`qa-api-dotnet`, in the class it names; tag each test `[Category("AC<k>")]`, `[Category("TP-nnn")]` as
+Acceptance/TwoRoles/CredentialReachTests.cs:30 does:
+- BoardSeedTests: TP-008, 009, 010, 011.
+- NewIssueStatusTests: TP-025, 026, 027, 028, 029, 030.
+- ReleaseMoveTests: TP-072–TP-091, TP-093, TP-115.
+- CloseGuardBoardTests: TP-097–TP-101, TP-105.
+- BlockTests: TP-106–TP-120 (the card's `blocked` is in BoardListingTests).
+- BoardListingTests: TP-032–TP-047, TP-092.
+- BoardMoveTests: TP-052–TP-055, TP-059–TP-065, TP-155.
+- AssistantBoardTests: TP-124–TP-128, TP-130.
+- ColumnConfigTests: TP-145–TP-147, TP-149, TP-150, TP-152.
+`extend` rows reuse an existing test's seam; TP-056–TP-058, TP-096, TP-102, TP-103, TP-129, TP-148, TP-151 are
+`existing` and not yours.
+
+Harness to build (test plan §6): HTTP moveBoardCard on BoardClient (BoardFlow.MoveAsync is an in-process
+call and cannot carry stackId), blockIssue and unblockIssue on IssueClient, a `blocked` filter on
+BoardQuery, a BoardWorld seeder (two stacks, Manager, Member and its assistant, CI credential, no-grant
+person, Outsider), a status-by-role probe, an outbox-delivery step for issue_fact. Open questions OQ1–OQ22
+(§12) carry the assumption each row asserts; where a row's assumption is "Q1 records the status seen"
+(TP-062), record it in your As built.
+
+Traps: no cut operation exists until F8 — seed release.status = 'CUT' through the harness
+(Seed.CutReleaseRowAsync, Seed.ClosedReleaseRowAsync, Seed.PlaceIssueRowAsync). Look
+statuses up by `role`, never by name, except in BoardSeedTests. Put an arm that needs stackId,
+openReleases or a card field in a B4 class (BoardMoveTests, BoardListingTests): B3's gate runs only
+BoardSeed, NewIssueStatus, ReleaseMove, CloseGuardBoard and Block. The Done window is
+issue.status_entered_at set by SQL, not the shared host's clock.
 
 From here these tests are read-only to every later task but G1.
 
@@ -704,6 +719,12 @@ flag and by the name `Blocked`. `BoardFlow.BlockingStatusName` and `TrackerProbe
 (21 → 22). Forced RLS — a data statement outside the per-company loop touches zero rows and reports
 success. Delete boards before statuses (column defaults reference them). Update issue_fact's status
 snapshot too. Q1's tests are read-only. Name in As built every earlier test assertion you changed.
+
+Test plan rows (docs/test-plans/037-three-column-board.md): BoardUpgradeTests is TP-016–TP-024 (a literal row
+per old status; two companies, TP-019); a schema test for TP-012 (new file, suggested
+Schema/BoardMarksSchemaTests.cs — no task names one, OQ17); DemoBoardSeederTests TP-013. Open questions
+OQ3, OQ4, OQ5 carry the upgrade assumptions (a Manager's own status by kind; a renamed status; an issue
+that already holds release_included_at).
 
 Not in B2: release effect and block endpoints (B3), board listing (B4).
 
@@ -754,6 +775,12 @@ Traps: repository reads need a transaction scope or RLS returns nothing. An issu
 frozen for stack and release fields, not for status. Q1's tests are read-only; a 036 test asserting
 that include leaves the status alone is changed and named in As built.
 
+Test plan rows: ReleaseEffectTests is TP-094 (one case per row of plan §2's table × 0, 1, 2 active stacks ×
+open or cut × epic or not, and a DONE-kind status without the role); the pending-stub removal is TP-156.
+TP-146 and TP-147 (role refusals) are yours but ColumnConfigTests is outside this gate's filter (OQ22): also
+run `--filter "FullyQualifiedName~.Acceptance.Board.ColumnConfig"` once. OQ11–OQ14 carry B3's assumptions
+(who `by` names, history on clear by Done, exclude in a cut release, an archived stack).
+
 Not in B3: board listing and stackId on a move (B4).
 
 Read the plan's "## Close-out — every task" last.
@@ -796,6 +823,10 @@ Traps: the Done window reads status_entered_at, not done_at. stackId sets the st
 without one, moved to the DONE role; a different one is 422 release-wrong-stack. Q1's tests are
 read-only.
 
+Test plan rows: the board's card selection as unit tests under Tcms.Tracker.UnitTests/Boards/ is TP-047;
+TP-156 closes with your 501-guard removal. OQ7–OQ9 carry B4's assumptions (the 14th day, an unknown or
+foreign stackId, a stackId on a column that is not In release).
+
 Not in B4: any screen.
 
 Read the plan's "## Close-out — every task" last.
@@ -826,6 +857,11 @@ run --root cli src/writes.test.ts && npx vitest run --root mcp src/writes.test.t
 
 Traps: register each new MCP action with its permission (issue:write), as move-card is. Test fixtures
 with a column named "Blocked" now describe a custom column. Use npm run build, never --workspaces.
+
+Test plan rows (docs/test-plans/037-three-column-board.md §10): TP-104, TP-131–TP-140; OQ2 (the sentence for
+"in no release") and OQ20 (`--stack` on a column that is not In release) carry T1's assumptions.
+packages/client's shapesContract.test.ts keeps its standing UNOFFERED line for IssueInput.statusId (D13c,
+TP-138).
 
 Not in T1: the SPA.
 
@@ -865,6 +901,11 @@ Traps: `npm run build` (tsc -b), not tsc --noEmit. The build also needs Awaiting
 `blocked` and WorkflowSettingsPage.tsx to drop the blocking switch. Never build your own QueryClient in
 a test. Groups must work inside swimlane cells. The Blocked mark carries text, not colour alone.
 
+Test plan rows: TP-001, TP-002 (the journeys), TP-014, TP-015, TP-048–TP-050, TP-066–TP-071, TP-141–TP-144,
+TP-154. You also own the stale old-seed tests in the files you change (ProjectBoardView.test.tsx:374 and
+:414, BoardCardFace.test.tsx:60–158, the board picker's) and name each in As built (OQ17). OQ1, OQ16 carry
+your assumptions: a card with a stack is sent no stackId; the stack chip counts active stacks.
+
 Not in FE1: the block dialog's new behaviour, the issue page, settings badges (FE2).
 
 Read the plan's "## Close-out — every task" last.
@@ -895,6 +936,11 @@ RTL journey tests cover J3 and J4.
 
 Traps: the filter lives in the URL. One keys factory. A new endpoint body is checked against
 openapi.yaml by the fetch double — use src/test/fixtures.ts.
+
+Test plan rows: TP-003, TP-004 (the journeys), TP-031, TP-051, TP-095 (include and exclude refresh the
+board's cards), TP-121–TP-123, TP-153. You own the stale tests in the files you change
+(WorkflowSettingsPage.test.tsx:207, MyWorkPage.test.tsx:681) and name each in As built (OQ17). OQ15 carries
+your assumption: the In release column offers no +.
 
 Not in FE2: release pages, the cut button (F8).
 
@@ -936,7 +982,9 @@ Fix loop: reproduce each failure with the narrowest filter, fix it there, rerun 
 the whole set once to close. A failure that moves between runs is an isolation defect fixed in code. A
 Q1 test you believe wrong stays red as a dated D<n> with both readings.
 
-Walk: docker compose up --build; docker compose run --rm backend seed-demo-data; J1–J4.
+Walk: docker compose up --build; docker compose run --rm backend seed-demo-data; J1–J4. The test plan's
+walk rows are TP-005 (J1, J2 as a Member), TP-006 (J3, J4 as a Member) and TP-007 (a Manager's
+settings); the span row is TP-157 (read the block span's name from TrackerTelemetry.cs).
 
 Backend traps (you are a frontend specialist here): one dotnet test per project; RLS-empty reads mean
 a missing transaction scope, not missing data; entities are scaffolded, never hand-edited.
