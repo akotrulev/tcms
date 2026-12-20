@@ -37,6 +37,7 @@ public sealed class MailOptionsTests
 
     [TestCase(SecureSocketOptions.None)]
     [TestCase(SecureSocketOptions.StartTlsWhenAvailable)]
+    [TestCase(SecureSocketOptions.Auto)]
     public void Should_RefuseTheLogin_When_TheConnectionMayStayPlaintext(SecureSocketOptions security)
     {
         var result = validator.Validate(null, new MailOptions { Username = "relay", Password = "pw", Security = security });
@@ -54,7 +55,6 @@ public sealed class MailOptionsTests
 
     [TestCase(SecureSocketOptions.StartTls)]
     [TestCase(SecureSocketOptions.SslOnConnect)]
-    [TestCase(SecureSocketOptions.Auto)]
     public void Should_AcceptTheLogin_When_TheConnectionIsEncrypted(SecureSocketOptions security)
     {
         var options = new MailOptions { Username = "relay", Password = "pw", Security = security };

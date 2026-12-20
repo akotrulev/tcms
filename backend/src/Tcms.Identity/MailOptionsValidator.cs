@@ -4,8 +4,9 @@ using Microsoft.Extensions.Options;
 namespace Tcms.Identity;
 
 /// <summary>
-/// A port, and a login only over a connection that cannot stay plaintext: <c>None</c> or <c>StartTlsWhenAvailable</c> with a
-/// username would send the password in the clear, so the host refuses to start rather than leak it at the first mail.
+/// A port, and a login only over a connection that cannot stay plaintext: <c>StartTls</c> or <c>SslOnConnect</c>. <c>None</c>,
+/// <c>StartTlsWhenAvailable</c> and <c>Auto</c> (which is <c>StartTlsWhenAvailable</c> on any port but 465) can send the
+/// password in the clear, so the host refuses to start rather than leak it at the first mail.
 /// </summary>
 internal sealed class MailOptionsValidator : IValidateOptions<MailOptions>
 {
@@ -22,10 +23,10 @@ internal sealed class MailOptionsValidator : IValidateOptions<MailOptions>
             return ValidateOptionsResult.Fail($"{MailOptions.SectionName}:Username is set and {MailOptions.SectionName}:Password is not.");
         }
 
-        return options.HasCredentials && options.Security is SecureSocketOptions.None or SecureSocketOptions.StartTlsWhenAvailable
+        return options.HasCredentials && options.Security is not (SecureSocketOptions.StartTls or SecureSocketOptions.SslOnConnect)
             ? ValidateOptionsResult.Fail(
                 $"{MailOptions.SectionName}:Username is set with {MailOptions.SectionName}:Security {options.Security}, which would "
-                + "send the password in plaintext. Use StartTls, SslOnConnect or Auto.")
+                + "send the password in plaintext. Use StartTls or SslOnConnect.")
             : ValidateOptionsResult.Success;
     }
 }

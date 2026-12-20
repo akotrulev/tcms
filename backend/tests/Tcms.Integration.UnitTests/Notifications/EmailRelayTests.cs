@@ -33,7 +33,7 @@ public sealed class EmailRelayTests
     }
 
     [Test]
-    public async Task Should_LogIn_When_TheRelayHasCredentials()
+    public async Task Should_NeverSendThePassword_When_TheConnectionIsPlaintext()
     {
         using var relay = new TcpListener(IPAddress.Loopback, 0);
         relay.Start();
@@ -50,13 +50,11 @@ public sealed class EmailRelayTests
             Options.Create(new NotificationMailOptions()),
             TimeProvider.System);
 
-        await adapter.DeliverAsync(new("Done", "s", []), new(NotificationChannelKind.EMAIL, null, ["a@b.test"]), deadline.Token);
+        Assert.ThrowsAsync<MailKit.Security.AuthenticationException>(() =>
+            adapter.DeliverAsync(new("Done", "s", []), new(NotificationChannelKind.EMAIL, null, ["a@b.test"]), deadline.Token));
 
         var commands = await received;
-        Assert.That(
-            commands.Where(line => line.StartsWith("AUTH", StringComparison.Ordinal) || line.StartsWith("MAIL", StringComparison.Ordinal)),
-            Is.EqualTo(new[] { "AUTH PLAIN AHJlbGF5LXVzZXIAcmVsYXktcGFzcw==", "MAIL FROM:<tcms@localhost>" }),
-            "logged in, then sent");
+        Assert.That(commands, Has.None.StartsWith("AUTH").And.None.StartsWith("MAIL"), "no login and no mail over plaintext");
     }
 
     [Test]
@@ -123,7 +121,6 @@ public sealed class EmailRelayTests
         "DATA" => "354 go",
         "QUIT" => "221 bye",
         _ when command.StartsWith("EHLO", StringComparison.Ordinal) => "250-relay\r\n250 AUTH PLAIN",
-        _ when command.StartsWith("AUTH", StringComparison.Ordinal) => "235 2.7.0 accepted",
         _ => "250 ok",
     };
 }
