@@ -4,7 +4,7 @@
  * Editing is the author's alone, whatever anybody else holds. Deleting is the author's with
  * `project:contribute`, or anybody's with `project:settings`.
  */
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { useUpdateIssueComment } from '../../api/queries';
 import type { Attachment, IssueComment } from '../../api/types';
 import { useCurrentUserId } from '../../auth/useAuth';
@@ -37,6 +37,7 @@ export function CommentItem({
   const [uploading, setUploading] = useState(false);
   // True once an edit has closed, so that the Edit button takes the focus back.
   const [closed, setClosed] = useState(false);
+  const row = useRef<HTMLLIElement>(null);
 
   const mine = me !== undefined && comment.author?.id === me;
   const mayEdit = mine && gate.can('issue:write');
@@ -50,6 +51,7 @@ export function CommentItem({
         projectId={projectId}
         attachment={file}
         testId="Comment.Remove"
+        afterRemove={row}
       />
     ),
     [issueKey, projectId],
@@ -61,6 +63,7 @@ export function CommentItem({
         projectId={projectId}
         attachment={file}
         testId="Comment.Files.Remove"
+        afterRemove={row}
       />
     ),
     [issueKey, projectId],
@@ -81,7 +84,7 @@ export function CommentItem({
   };
 
   return (
-    <li data-testid={testId} className="min-w-0 py-3.5 first:pt-0 last:pb-0">
+    <li ref={row} tabIndex={-1} data-testid={testId} className="min-w-0 py-3.5 first:pt-0 last:pb-0">
       <div className="flex flex-wrap items-center gap-2">
         <strong className="text-[12.5px] font-semibold text-ink">{commentAuthor(comment)}</strong>
         <span className="text-[11px] text-ink-4">{formatDateTime(comment.createdAt)}</span>

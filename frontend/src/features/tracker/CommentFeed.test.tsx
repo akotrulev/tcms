@@ -300,6 +300,22 @@ describe('J4: remove a comment’s file (035 AC8, AC9, TP-004)', () => {
     expect(screen.getByTestId('Comment.Files')).toHaveTextContent('logs.zip')
   })
 
+  it.each([
+    ['in the text', 'Remove shot.png', 'Comment.Remove.Confirm'],
+    ['under Files', 'Remove logs.zip', 'Comment.Files.Remove.Confirm'],
+  ])('keeps the focus on the comment after removing a file %s', async (_where, name, confirm) => {
+    const user = userEvent.setup()
+    const server = show([withBoth])
+    vi.spyOn(client.api, 'del').mockImplementation((async () => {
+      server.comments = [comment({ body: '![s](attachment:at1)', attachments: [] })]
+    }) as never)
+
+    await user.click(await screen.findByRole('button', { name }))
+    await user.click(screen.getByTestId(confirm))
+
+    await waitFor(() => expect(screen.getByTestId('Issue.Comments.Item')).toHaveFocus())
+  })
+
   it('takes a listed file off the list', async () => {
     const user = userEvent.setup()
     const server = show([withBoth])

@@ -191,6 +191,22 @@ describe('removing a file (035 AC8, AC9)', () => {
     expect(screen.queryByRole('button', { name: 'Remove shot.png' })).toBeNull()
   })
 
+  it.each([
+    ['in the text', 'Remove shot.png', 'Issue.Description.Remove.Confirm'],
+    ['under Files', 'Remove logs.zip', 'Issue.Files.Remove.Confirm'],
+  ])('keeps the focus on the description after removing a file %s', async (_where, name, confirm) => {
+    const user = userEvent.setup()
+    const view = show(withBoth)
+    vi.spyOn(client.api, 'del').mockImplementation((async () => {
+      view.becomes(anIssue({ description: '![s](attachment:at1)', attachments: [] }))
+    }) as never)
+
+    await user.click(await screen.findByRole('button', { name }))
+    await user.click(screen.getByTestId(confirm))
+
+    await waitFor(() => expect(screen.getByRole('group', { name: 'Description' })).toHaveFocus())
+  })
+
   it('asks by name, and nothing is removed on cancel', async () => {
     const user = userEvent.setup()
     show(withBoth)

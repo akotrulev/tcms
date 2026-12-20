@@ -1924,7 +1924,8 @@ async function attachThroughLink(
     next: 'Run the curl line where the file is, then call tcms_issue_attach with this `issue` and '
       + '`draftIds: [<the id it answers>]`. The link takes one file, until `expiresAt`, and is a '
       + 'secret: put it nowhere else. A large file that is refused (over 100 MB, or the disk nearly '
-      + 'full) may show only a closed connection; get a new link before trying again.',
+      + 'full) may show only a closed connection, and a send cut off for being slow may answer '
+      + 'nothing: no id means it was not stored. Get a new link before trying again.',
   };
 }
 

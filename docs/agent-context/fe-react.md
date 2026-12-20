@@ -1,7 +1,10 @@
 # fe-react — orientation cache
 
-**Baseline commit:** `c9aefcff` + 035 FE2's files · **Last verified:** 2026-12-20 · **Verdict this run (035 FE2):** DELTA
-(FE2 added the seams in the first session-log row; no version-lane change.)
+**Baseline commit:** `38595da8` + 035 G1's files · **Last verified:** 2026-12-20 · **Verdict this run (035 G1):** DELTA
+(no version-lane change; see the first session-log row.)
+
+~~**Baseline commit:** `c9aefcff` + 035 FE2's files · **Verdict (035 FE2):** DELTA~~
+(FE2 added its seams; no version-lane change.)
 
 ~~**Baseline commit:** `219e6d1b` + 035 FE1's files · **Verdict (035 FE1):** DELTA~~
 (035 moved `openapi.yaml`, `schema.d.ts`; FE1 added `react-markdown` 10.1.0 and `remark-gfm` 4.0.1, pinned exactly.)
@@ -26,6 +29,7 @@ fabricates a **population rather than a failure**, and the first to gate a Compa
 non-credential key.)
 
 **Session log**
+- 2026-12-20 — 035 G1: whole set green (frontend 3466 tests in 242 files). The full-size image view is `Image.FullSize` (`Viewer` is a retired name `test/retiredKeys.test.ts` fails on; a scoped gate does not run it). `MarkdownEditor` drops at `document.caretPositionFromPoint` (cursor where the browser cannot say) and takes focus back after Cancel/Retry/Remove; `RemoveFileButton` needs `afterRemove`, the element that takes focus once the file is gone. A proxy can answer a cut upload 200 with no body: `res.json()` fails it (`client.upload.test.ts`). Branch coverage of this plan's files 82.9%. Coverage includes need `git diff --relative`.
 - 2026-12-20 — 035 FE2: comments are Markdown with files, edit and delete: `features/tracker/{CommentFeed,CommentItem,DeleteCommentDialog}`; `useUpdateIssueComment` / `useDeleteIssueComment` in `api/queries/issues.ts`; `useRemoveIssueFile` now patches the comments cache too. The composer is `Comment.Editor`, the edit editor `Comment.Edit.Editor`; `Issue.Comments.Body` is gone. `/admin/storage` = `features/admin/StoragePage` (`useCompanyStorage`, `useInstanceStorage`, `keys.companyStorage` / `instanceStorage`). `app/nav.ts` `NavGate.orKey` is an either-key gate: ask through `gateKeys(gate)`, never `gate.key` alone. `formatBytes` stops at GB (pinned by `format.test.ts`). Gate green: 47 files, 623 tests.
 - 2026-12-20 — 035 FE1: issue descriptions are Markdown with files. New: `components/{MarkdownText,MarkdownEditor,FileList,AttachmentView,ImageViewer}`, `features/tracker/{IssueDescriptionPanel,RemoveFileButton}` (Task, Story and Epic use the panel), `api/queries/attachments.ts` (`useUploadDraft`, `useRemoveIssueFile`, `useAttachmentBlob`, `useCancelAttachmentBlob`), `lib/useObjectUrl`, `lib/useNearViewport`, `lib/describeError::uploadFailureSentence`, `test/files.ts`. `IssueNew.Description` is now `IssueNew.Description.Editor`. `IssueDetailPage` chunk is 211 kB (Markdown). Gate green: 32 files, 1024 tests. Screens seen only on a stand-in API.
 - **Uploads:** `api.upload(path, form, { signal, onProgress })` uses `XMLHttpRequest` when `onProgress` is given, behind `request`, so `tcmsFaults` covers it and `spyOn(api, 'upload')` still doubles it; `api.upload` and `fetchArtifact` default to `TIMEOUTS.transfer` (600 s). Browser limit `lib/attachments.ts::MAX_UPLOAD_BYTES` (100 MiB). Never point `<img>`/`<video>` at an `/api/v1` URL: bytes → `useAttachmentBlob` → `useObjectUrl`; `fileKind` keeps HTML/SVG/XML out of frames.

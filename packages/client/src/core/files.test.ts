@@ -11,6 +11,7 @@ import { describe, expect, it } from 'vitest';
 import { createTcmsClient } from '../client.js';
 import { TcmsApiError, TcmsTimeoutError } from '../errors.js';
 import { issue } from '../test/fixtures.js';
+import { drivingTheTransport } from '../test/contractExchange.js';
 import { stubFetch } from '../test/stubFetch.js';
 import {
   attachFiles,
@@ -43,6 +44,18 @@ describe('a transfer that does not finish', () => {
 
     await expect(attachFiles(client(stub), 'ACME-124', [file()], {}))
       .rejects.toThrow(/connection closed while sending 'shot.png'.*100 MB.*disk/);
+  });
+
+  it('says a file answered with no draft was not stored, as when a proxy cuts a slow upload', async () => {
+    drivingTheTransport(); // An empty 200 is Caddy's answer, not one the contract declares.
+    const stub = stubFetch(
+      { status: 200, body: issue() },
+      { status: 200, text: '', headers: { 'content-length': '0' } },
+    );
+
+    await expect(attachFiles(client(stub), 'ACME-124', [file()], {}))
+      .rejects.toThrow(/'shot.png' was not attached.*without storing it/);
+    expect(stub.calls).toHaveLength(2);
   });
 
   it('passes on any other failure of an upload as it is', async () => {

@@ -153,10 +153,10 @@ describe('stored files (035 AC5)', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Open shot.png full size' }))
 
-    const viewer = screen.getByTestId('Image.Viewer')
+    const viewer = screen.getByTestId('Image.FullSize')
     expect(within(viewer).getByRole('img', { name: 'shot.png' })).toHaveAttribute('src', 'blob:shown')
-    await user.click(within(viewer).getByTestId('Image.Viewer.Close'))
-    expect(screen.queryByTestId('Image.Viewer')).toBeNull()
+    await user.click(within(viewer).getByTestId('Image.FullSize.Close'))
+    expect(screen.queryByTestId('Image.FullSize')).toBeNull()
   })
 
   it('holds one box for a picture while it loads and after', async () => {

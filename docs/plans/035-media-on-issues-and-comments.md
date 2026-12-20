@@ -7,20 +7,16 @@ a Manager; the Instance Admin and Company Admins see disk use, and uploads stop 
 The CLI and the MCP server attach and read files, the hosted MCP through one-time upload links. Spec:
 `docs/specs/2026-12-12-media-on-issues-and-comments-design.md` (system plan 024, F2).
 
-**Status:** C1, I1, B1, TD1, TD2, Q1, B2, B3, B4, T1, FE1 and FE2 built (2026-12-20): the contract and its
-three generated copies, the lab proxy's upload caps and timeout (D20), `V17` and `V18`, the three owner types,
-the 100 MB limits, the test plan (`docs/test-plans/035-media-on-issues-and-comments.md`), 92 test cases
-(`docs/test-cases/035-media-on-issues-and-comments.md`), 138 API acceptance tests; with B2 streaming uploads
-on every existing path, the disk floor (`507 disk-nearly-full`) and the two storage reads; with B3 draft
-uploads, claiming, files on issues and comments, safe serving, removal, issue deletion and the draft sweeper;
-with B4 comment edit and delete and one-time upload links; with T1 the CLI and MCP file and comment commands;
-with FE1 Markdown descriptions and new issues with pasted, dropped and picked files, and the 100 MB limit in
-the browser; with FE2 comments with files, edit and delete, and the Storage page. No operation answers `501`,
-every Q1 test is green and `Tcms.ContractTests` is 47 of 47. Next: G1, DOC1. Built but unverified: no test
-case has been run; uploads and the upload-link `PUT` have crossed Kestrel on one machine only (T1's smoke),
-and nothing has crossed a real network or a proxy since the disk floor went in; the web app's file, comment
-and Storage screens have never run against the real server; the sweeper has not fired in a running host; no
-telemetry has been smoked; the lab has not loaded the new Caddyfile or the two migrations.
+**Status:** C1, I1, B1, TD1, TD2, Q1, B2, B3, B4, T1, FE1, FE2 and G1 built (2026-12-20). G1 ran the whole
+set locally: .NET 9,233 of 9,235, the two reds older than this plan (`ExportTablesTests`, 033 D47;
+`QuarantineRuleTests`, 034 D20); packages 742 of 742 and the release pack; the web app 3,466 of 3,466; build,
+format and lint clean; the telemetry smoke found the eight spans and five metrics. Branch coverage of the
+plan's files: .NET 86.4%, web 82.9%, packages 89.1% of the branches the plan wrote but 61.6% over those files
+whole (D51). J1–J5, paste, drop and the proxy cases passed on a local stand-in for the lab. Next: DOC1; `master`
+is not merged into the branch (D52). Built but unverified: anything on the lab (not deployed, its Caddy not
+reloaded, `V17`/`V18` not applied, not re-seeded); a hand paste of a desktop screenshot and a hand drag from the
+desktop; TLS, HTTP/2, the Funnel path and production's proxy; Firefox and Safari; the draft sweeper firing by
+itself in a running host; the disk cases that need a filesystem of a set size (`TC-MEDIA-044`–`047`, `051`).
 
 Requires plan 034 (F1, two project roles), which has landed (D8). Re-based on the .NET backend on 2026-12-16
 (D13; system plan 024 D25): the plan was written on 2026-12-12 against the Java backend, and every backend
@@ -441,6 +437,36 @@ access" names the company key's holders. Cost: none.
 
 **D47 (2026-12-20, FE2) — Saving an unchanged comment sends nothing.** The server marks every `PATCH` as an
 edit, so sending one would show "edited" on a comment nobody changed (AC10). Cost: none.
+
+**D48 (2026-12-20, G1) — The full-size view's test ids are `Image.FullSize` and `.Close`.** The spec names
+`Image.Viewer`. `Viewer` is a role name plan 034 retired, and `test/retiredKeys.test.ts` fails on it anywhere in
+`frontend/src`, so the web app's full suite was red from FE1, whose gate did not run that file. The spec's line is
+struck through. Cost: none.
+
+**D49 (2026-12-20, G1) — A dropped file lands where it was dropped.** FE1 put it at the cursor. TP-010 and
+`TC-MEDIA-053` say where dropped. The point is read with `document.caretPositionFromPoint`; where a browser cannot
+say, the cursor is used as before. Cost: proven in Chrome only.
+
+**D50 (2026-12-20, G1) — An upload answered without a draft is a failed upload.** Through the lab's Caddy file a
+send cut by its time bound answers `504`, or `200` with an empty body (2.11.4; the server-wide `read_body` cut does
+the same, so this is older than D20). The CLI and MCP server read the empty answer as success and crashed
+(`Cannot read properties of undefined (reading 'id')`). `@tcms/client` now refuses it; the web app already failed
+it, and a test holds that. Two other settings (the server-wide bound
+alone; `handle_errors`) answered the same, so the Caddy file gained a comment only. Not tried:
+HTTP/2 and production's proxy. Cost: the `curl` line prints nothing for a cut send; the tool's text says what that
+means.
+
+**D51 (2026-12-20, G1) — How the coverage floor was measured.** The gate's commands do not measure what they name.
+The .NET filter starts at the commit that added the plan file, which predates the backend rename, and so matches
+the whole solution (88.3%); the plan's files, from C1's parent, are 86.4% (862 of 997). The web command needs
+`git diff --relative`, or no path matches. The gate has no packages command: merged over the three workspaces, with
+`@tcms/client` resolved to its source, the branches on lines this plan wrote are 89.1% (114 of 128) and the changed
+files whole are 61.6% (1138 of 1848), most of that in `cli/src/reads.ts` and `mcp/src/reads.ts` as earlier plans
+left them. Not done: tests for those. Cost: TD1's coverage line holds for packages under the first reading only.
+
+**D52 (2026-12-20, G1) — Close-out step 6, the merge, is not done.** The queue forbids this session to commit, and a
+merge is a commit. `master` is three commits past the merge base, all in plan 024's document, which this branch does
+not touch. Cost: whoever merges the branch back merges them then.
 
 ## Answered questions (2026-12-12)
 
@@ -1098,6 +1124,40 @@ failed, then the whole set once to close. A Q1 test you believe wrong stays red 
 - Re-seed the lab (`seed-demo-data`) before the walk; reload the lab's Caddy with I1's file first (an
   operator step on the lab host).
 - **Not in G1:** feature work, product documentation (DOC1).
+- **As built (2026-12-20):**
+  - **Run:** an earlier G1 session was stopped and the queue stashed its edits (`a8912ffc`); they were read,
+    re-applied and re-verified, and the stash entry is left in place.
+  - **Fixed:** the retired word in a test id (D48); a drop landing at the cursor (D49); a cut upload read as success
+    (D50); focus falling to the page after removing a file, and on the editor's Cancel, Retry and Remove upload
+    buttons; `tracker.attachment.claim` and `.remove` not marked failed on an exception (B4 left it here).
+  - **Siblings listed, not fixed:** focus still falls to the page when a recording's Play or Cancel, or a failed
+    read's Try again, replaces itself. The span change has no test of its failure path.
+  - **Gate:** .NET build 0 warnings, format clean, 9,233 of 9,235 over 23 projects, run one by one past the failing
+    one; `Storage.UnitTests` 174 again after the Caddy comment. Packages `npm ci`, build, lint, 742 tests, pack
+    verified. Web build, lint, 3,466 tests in 242 files. Coverage: D51. JS over the whole plan (D10):
+    2,080,262 → 2,275,192 B raw, 583,538 → 641,820 B gzip -9.
+  - **Telemetry:** `smoke.sh: OK`, the eight spans of B2–B4 and the sweeper and the five metrics, from the 140 tests
+    of `Acceptance.Media.` and `Tracker.DraftSweepTests`. On the walk's 25 `PUT` traces `url.path` was
+    `/api/v1/upload-links/{token}`; no link secret was in them, in Loki or in the container logs.
+  - **Walk, on a stand-in:** the branch built by compose, seeded, behind `caddy:2.11.4` with the lab's Caddy file
+    (plain HTTP on `:80`), headless Chrome, the browser's clipboard, DevTools drag events, a rate-limiting relay.
+    J1–J5 and `TC-MEDIA-001`, `002`, `004`, `006`, `033`, `053` passed; `088`: 100 MiB up and down in 70 s each,
+    the over-limit sentence, HTML saved and not rendered, a 100 MiB `PUT` to a link 201. Upload links by `curl`:
+    410 arrived with 6 MiB and 100 MiB behind it, 413 over the limit, a refused send left the link unspent.
+    `smoke-files.mjs` 39 of 39. A CLI send held past 300 s is cut and now says the file was not attached. The CLI
+    words an over-limit file the same whether the API or the proxy refused it. The focus fix for the editor's upload
+    buttons came after the walk and is held by its tests only.
+  - **TD1's Definition of Done:** AC1–AC18 each have a passing test: yes. P1 rows automated and passing: yes;
+    `TP-002`, `036`–`038` are proven by tests that cite the AC and not the id, and `TP-053`'s unit tests went with
+    D32, the acceptance tests holding it. No Q1 test red: yes. Gate green, known reds apart: yes. Coverage 80% in
+    each stack: .NET and web yes, packages under D51's first reading only. TP-068: yes. TP-010–012: on the stand-in,
+    listed as unverified on the lab in Status. No open blocker or major: none known. Each minor accepted by name:
+    **no**, the owner's. Every §12 question answered or accepted in the delivery note: **no**, DOC1's.
+  - **Minors for the owner:** a file of 100 MiB reads "105 MB", and one byte over is "105 MB. Files can be up to
+    100 MB" (Q-1); a claim made while its issue is being deleted can leave an unserved row (B3); a link outlives its
+    token's revocation by up to 15 minutes (B4). Seen in the walk, in code this plan did not change: a just-created
+    issue's Time panel can read "Not found" (it answered 200 later), and the browser's `POST /client-errors` is
+    answered 401.
 
 ### DOC1 — the documentation and the delivery note
 
@@ -1177,108 +1237,9 @@ push, deploy, or reload a proxy, except G1's walk, which re-seeds the lab and re
 | G1 | `fe` | `fe-react` | FE2, T1, B4, TD2, I1 | — | ~150k |
 | DOC1 | `docs` | `documenter` | G1 | — | ~110k |
 
-C1, I1, B1, TD1, TD2, Q1, B2, B3, B4, T1, FE1 and FE2 have landed (2026-12-20); every block below is live.
+C1, I1, B1, TD1, TD2, Q1, B2, B3, B4, T1, FE1, FE2 and G1 have landed (2026-12-20); the block below is live.
 
 ---
-
-### G1 — the whole set, once, under the lock (fe-react, fe)
-
-````
-Depends on: FE2, T1, B4, TD2, I1
-Agent: fe-react · Stack: fe
-
-You are `fe-react`. Task G1 of docs/plans/035-media-on-issues-and-comments.md: the whole set, once, and
-whatever it finds fixed.
-
-Deliverable: locally, the .NET solution's build with warnings as errors and every test project (Q1
-included), the frontend build, lint and full Vitest run, the packages build, lint, tests and release
-pack are green; branch coverage ≥ 80% over the plan's changed files in each stack; the telemetry smoke
-finds the spans of B2–B4's endpoints and of the sweeper; TD1's Definition of Done is checked line by
-line; J1–J5, paste from the clipboard and drop from the desktop are walked on the lab or listed as
-unverified in Status.
-
-Read, in this order:
-1. CLAUDE.md ("Commands", "Run the gates locally", "Test-harness rules the suites enforce").
-2. The plan: §4, D2–D7, D13, task G1, and "Close-out — every task".
-3. docs/test-plans/035-media-on-issues-and-comments.md — the Definition of Done.
-4. Each landed task's As built notes in the plan.
-
-Output (plan §4, D14): the gate builds the solution once and runs each test project with
---no-build. Send every dotnet command's output to a log file and read its tail —
-`… > /tmp/035-G1-<step>.log 2>&1; tail -60 /tmp/035-G1-<step>.log` — never `| tail`: MSBuild's worker nodes
-inherit the pipe and the command never returns. In the fix loop, reproduce with
-`dotnet test --no-build tests/<Project> --filter "FullyQualifiedName~<Class>"` after a build, or
-`npx vitest related --run <file>`.
-
-Gate, in this order:
-  cd backend && dotnet build Tcms.slnx && dotnet format Tcms.slnx --verify-no-changes
-  for p in tests/*/; do dotnet test --no-build "$p" --collect:"XPlat Code Coverage" --results-directory TestResults || break; done
-  dotnet tool run reportgenerator -reports:"TestResults/*/coverage.cobertura.xml" -targetdir:TestResults/coverage -reporttypes:"TextSummary" -filefilters:"$(git diff --name-only "$(git log --diff-filter=A --format=%h -1 -- ../docs/plans/035-media-on-issues-and-comments.md)" HEAD -- src | sed 's#.*/#+*#' | paste -sd';' -)"
-  cd ..
-  (cd packages && npm ci && npm run build && npm run lint --workspaces && npm run test:run --workspaces && npm run pack:release -- --version 0.0.0 --out /tmp/rel035)
-  (cd frontend && npm ci && npm run build && npm run lint && npm run test:run)
-  (cd frontend && npx vitest run --coverage --coverage.reporter=text $(git diff --name-only "$(git log --diff-filter=A --format=%h -1 -- ../docs/plans/035-media-on-issues-and-comments.md)" HEAD -- 'src/**/*.ts' 'src/**/*.tsx' | grep -v test | sed 's#^#--coverage.include=#'))
-Then "Branch coverage" in backend/TestResults/coverage/Summary.txt, and the telemetry smoke: plan 026
-O1's local stack up, the acceptance tests once more with
-OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4317, then deploy/local/smoke.sh for the spans B2–B4 named.
-
-Fix loop: reproduce each failure with the narrowest filter, fix it there, rerun only what failed, then
-rerun the whole set once to close. Never a full run to check one fix. A failure that moves between
-runs is an isolation or scheduling defect: fix it in the code, never retry until green.
-
-Traps:
-- Q1's tests are the spec: a Q1 test you believe wrong stays red as a dated D<n> with both readings,
-  for the user.
-- tierClaims.test.ts and citedFiles.test.ts run in the packages suite and fail on comments in any
-  tree: fix them where they are.
-- Backend fixes: warnings are errors; a company-owned query in a scope with no company throws
-  CompanyContextMissingException; time comes from TimeProvider; `dotnet test` takes one project per
-  call; `backend/` is the .NET tree after plan 033's rename (plan §4).
-- Frontend: THE gate is `npm run build` (tsc -b), not `tsc --noEmit`. Measure the bundle before and
-  after (D10).
-- The walk: reload the lab's Caddy with I1's file (an operator step on the lab host), re-seed the lab
-  (`seed-demo-data`), then J1–J5 with a real clipboard paste and a real desktop drop; or list each as
-  unverified. Push and deploy nothing.
-- From I1: the lab proxy gives an upload 5 minutes and every other body 30 s (D20). In the walk, make
-  one upload that takes longer than 30 s (a throttled browser), or list that as unverified: a fast
-  network never reaches the old bound.
-- From TD1: the walk is TP-010–TP-012 (test plan §8 lists the files it needs) and the telemetry smoke
-  TP-068. In TP-012, pass 60 s on a download too.
-
-From TD2 (docs/test-cases/035-media-on-issues-and-comments.md): for the walk use TC-MEDIA-001, 002, 004,
-006 and 053 (paste and drop), 033 (players) and 088 (the lab proxy). The other cases are not part of this
-gate; the disk ones (044–047, 051) need a storage filesystem of a set size (Setup, E-SMALL).
-
-From B3: the spans to smoke are `tracker.attachment.upload`, `.claim`, `.remove` and `tracker.draft.sweep`; the
-metrics `tcms.tracker.attachment.size`, `.claimed`, `.removed`. Only `Tcms.IntegrationTests`'
-`Tracker.DraftSweepTests` emits the sweep span, so add it to the OTLP run beside the acceptance tests.
-
-From B4: smoke `tracker.comment.edit`, `tracker.comment.delete`, `tracker.upload_link.issue` and `.redeem`;
-the metrics `tcms.tracker.upload_link.issued`, `.redeemed`. In the trace of a `PUT`, `url.path` must read
-`/api/v1/upload-links/{token}` and the secret must appear in no span or log line. In the walk, send one file
-to an upload link with `curl` through the lab proxy (the lab's `TCMS_BASE_URL` must be its public address),
-and once with a spent link and a file of some MB, noting whether the 410 arrives.
-
-From T1: once the walk's lab is up, `cd packages && npm run build`, then
-`TCMS_URL=<lab> TCMS_TOKEN=<an assistant scoped to one project> node scripts/smoke-files.mjs` walks the CLI,
-both MCP shapes and the `curl` line (it leaves one issue behind). Its over-limit step expects the API's own
-refusal; behind Caddy the proxy may cut that send first, which is a finding about the message, so record
-what was said. Also upload one file from the CLI slowly enough to pass 300 s, or list that as unverified.
-
-From FE2: the comment feed and `/admin/storage` have only run in tests and on a stand-in API. In the walk
-paste into a new comment and into one being edited, remove a comment's file, delete a comment as its author
-and as a Manager, and open Storage from the launcher as a Company Admin and as the Instance Admin. TC-MEDIA-083
-reads "File removed" as built (Q-4, undecided).
-
-From FE1: its screens have only run in tests and on a stand-in API. In the walk paste a real screenshot, drop
-a real file, play and seek an MP4 and a WebM, open an issue's picture full size and download a file with a
-non-ASCII name. The web app allows a transfer 600 s; the lab proxy cuts an upload at 300 s.
-
-Not in G1: feature work, product documentation (DOC1).
-
-Commit: `test: plan 035 whole set green (035 G1)`.
-Close out per the plan's "Close-out — every task" before you stop — step 6, the merge, is yours.
-````
 
 ### DOC1 — the documentation and the delivery note (documenter, docs)
 
@@ -1322,7 +1283,15 @@ Traps:
   `/api/v1/upload-links/`. A link issued by an API token outlives the token's revocation for those minutes.
 - From T1: the commands are `issue attach|files|file-get|file-remove`, `issue comment --file` and
   `comment edit|delete`; the tools are `tcms_`-prefixed (D39). The in-app help already lists them.
-- You delete the last prompt block, so you file the plan (Close-out step 8).
+- From G1: nothing has run on the lab, which is on `master`. If it still does not carry this plan, take no
+  screenshot and say so in the delivery note. The note also says what G1's Status lists as unverified, and G1's
+  As built names the minors and the unanswered §12 questions for the owner.
+- From G1: a dropped file lands where it is dropped (in the cursor's place where a browser cannot say). The
+  full-size view is `Image.FullSize` (D48).
+- From G1 (D50), for the operator note: a send the proxy cuts for being slow can answer `504` or an empty `200`;
+  the web app, CLI and MCP server report both as a failed upload, a `curl` to a link prints nothing.
+- You delete the last prompt block, so you file the plan (Close-out step 8). `master` has not been merged into
+  the branch (D52).
 
 Gate: the documenter's doc lint over the documents you touched and over docs/deliveries/.
 

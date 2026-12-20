@@ -158,6 +158,34 @@ describe('dropping and picking (035 AC2, TP-039)', () => {
     expect(text.value).toBe('Log:\n![logs.zip](attachment:at1)\n![rec.mp4](attachment:at2)')
   })
 
+  describe('where it lands', () => {
+    /** The browser's answer to "which character is under the pointer"; jsdom has none. */
+    const pointAt = (offsetNode: Node, offset: number) =>
+      Object.defineProperty(document, 'caretPositionFromPoint', {
+        configurable: true,
+        value: () => ({ offsetNode, offset }),
+      })
+
+    afterEach(() => {
+      Reflect.deleteProperty(document, 'caretPositionFromPoint')
+    })
+
+    it.each([
+      ['where it was dropped, not at the cursor', false, 'A \n![spec.pdf](attachment:at1)\nB'],
+      ['at the cursor when the point is not in the text', true, 'A B\n![spec.pdf](attachment:at1)'],
+    ])('lands %s', async (_where, outside, expected) => {
+      const held = holdUploads()
+      const { text } = open('A B')
+      text.setSelectionRange(3, 3)
+      pointAt(outside ? document.body : text, 2)
+
+      await dropFiles(text, [aFile('spec.pdf', 'application/pdf')])
+      await act(async () => held[0].stored(draft('at1', 'spec.pdf')))
+
+      expect(text.value).toBe(expected)
+    })
+  })
+
   it('claims a drag of files, so the browser does not open them', () => {
     const { text } = open()
 
@@ -280,6 +308,22 @@ describe('cancel and failure (035 TP-041)', () => {
     expect(text.value).toBe('Look')
     expect(save()).toBeEnabled()
   })
+
+  it.each(['Cancel a.png', 'Retry a.png', 'Remove a.png'])(
+    'puts the focus back in the text when %s takes its button away',
+    async (name) => {
+      drivingAFailedWrite()
+      const user = userEvent.setup()
+      const held = holdUploads()
+      const { text } = open()
+
+      await pasteFiles(text, [aFile('a.png')])
+      if (!name.startsWith('Cancel')) await act(async () => held[0].fail(new TypeError('offline')))
+      await user.click(screen.getByRole('button', { name }))
+
+      expect(text).toHaveFocus()
+    },
+  )
 
   it.each([
     [aFile('huge.mov', 'video/quicktime', 104_857_601), 'Files can be up to 100 MB'],

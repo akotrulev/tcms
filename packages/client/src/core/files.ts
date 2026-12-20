@@ -119,8 +119,9 @@ async function uploadDraft(
 ): Promise<Attachment> {
   const form = new FormData();
   form.append('file', file.blob, file.name);
+  let draft: Attachment | undefined;
   try {
-    return await client.POST('/projects/{projectId}/uploads', {
+    draft = await client.POST('/projects/{projectId}/uploads', {
       params: { path: { projectId } },
       // The contract types a multipart part as a string; the wire takes the form.
       body: form as unknown as { file: string },
@@ -139,6 +140,14 @@ async function uploadDraft(
     }
     throw error;
   }
+  // A proxy that cuts a slow upload off answers 200 with nothing in it: Caddy does.
+  if (!draft) {
+    throw new Error(
+      `'${file.name}' was not attached: the server answered without storing it, as a proxy does `
+        + 'when it cuts a slow upload off. Send it again over a faster connection.',
+    );
+  }
+  return draft;
 }
 
 /** One draft per file, one at a time. An unclaimed draft is swept after 24 hours. */

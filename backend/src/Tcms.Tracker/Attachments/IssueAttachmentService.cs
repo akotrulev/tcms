@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using Microsoft.EntityFrameworkCore;
 using Tcms.Http;
@@ -44,20 +43,12 @@ internal sealed class IssueAttachmentService(
         Guid userId, Guid projectId, BlobUpload upload, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(upload);
-        using var activity = StartActivity(TrackerTelemetry.AttachmentUploadSpan, userId, projectId);
-        try
-        {
-            var gate = await scope.GatedAsync(
+        return await TracedAsync(
+            TrackerTelemetry.AttachmentUploadSpan, userId, projectId,
+            () => scope.GatedAsync(
                 userId, projectId, WriteIssue, _ => StoreDraftAsync(userId, projectId, upload, cancellationToken),
-                cancellationToken);
-            activity?.SetTag(TelemetryAttributes.Outcome, Outcome(gate, _ => "uploaded"));
-            return gate;
-        }
-        catch (Exception failure) when (failure is not OperationCanceledException)
-        {
-            activity.Failed(failure);
-            throw;
-        }
+                cancellationToken),
+            gate => Outcome(gate, _ => "uploaded"));
     }
 
     /// <summary>Claims every id for the issue, or none of them.</summary>
@@ -69,12 +60,12 @@ internal sealed class IssueAttachmentService(
             return new TrackerGate<DraftClaim>.Unreachable();
         }
 
-        using var activity = StartActivity(TrackerTelemetry.AttachmentClaimSpan, userId, issue.ProjectId);
-        var gate = await scope.GatedAsync(
-            userId, issue.ProjectId, WriteIssue,
-            project => ClaimAsync(userId, project, issue, draftIds, cancellationToken), cancellationToken);
-        activity?.SetTag(TelemetryAttributes.Outcome, Outcome(gate, claim => claim.Name));
-        return gate;
+        return await TracedAsync(
+            TrackerTelemetry.AttachmentClaimSpan, userId, issue.ProjectId,
+            () => scope.GatedAsync(
+                userId, issue.ProjectId, WriteIssue,
+                project => ClaimAsync(userId, project, issue, draftIds, cancellationToken), cancellationToken),
+            gate => Outcome(gate, claim => claim.Name));
     }
 
     public async Task<FileRemoval> RemoveAsync(Guid userId, string key, Guid attachmentId, CancellationToken cancellationToken)
@@ -85,10 +76,10 @@ internal sealed class IssueAttachmentService(
             return FileRemoval.NotFound;
         }
 
-        using var activity = StartActivity(TrackerTelemetry.AttachmentRemoveSpan, userId, issue.ProjectId);
-        var removal = await RemoveFileAsync(userId, issue, attachmentId, cancellationToken);
-        activity?.SetTag(TelemetryAttributes.Outcome, removal.ToString().ToLowerInvariant());
-        return removal;
+        return await TracedAsync(
+            TrackerTelemetry.AttachmentRemoveSpan, userId, issue.ProjectId,
+            () => RemoveFileAsync(userId, issue, attachmentId, cancellationToken),
+            removal => removal.ToString().ToLowerInvariant());
     }
 
     /// <summary>
@@ -188,13 +179,25 @@ internal sealed class IssueAttachmentService(
         return FileRemoval.Removed;
     }
 
-    private Activity? StartActivity(string span, Guid userId, Guid projectId)
+    /// <summary>One span around <paramref name="work"/>, tagged with its outcome or marked failed.</summary>
+    private async Task<T> TracedAsync<T>(
+        string span, Guid userId, Guid projectId, Func<Task<T>> work, Func<T, string> outcome)
     {
-        var activity = TrackerTelemetry.Source.StartActivity(span);
+        using var activity = TrackerTelemetry.Source.StartActivity(span);
         activity?.SetTag(TelemetryAttributes.CompanyId, CompanyId);
         activity?.SetTag(TelemetryAttributes.ProjectId, projectId);
         activity?.SetTag(TelemetryAttributes.UserId, userId);
-        return activity;
+        try
+        {
+            var result = await work();
+            activity?.SetTag(TelemetryAttributes.Outcome, outcome(result));
+            return result;
+        }
+        catch (Exception failure) when (failure is not OperationCanceledException)
+        {
+            activity.Failed(failure);
+            throw;
+        }
     }
 
     private static string Outcome<T>(TrackerGate<T> gate, Func<T, string> allowed) => gate switch

@@ -2,7 +2,7 @@
  * Remove one of an issue's files, for whoever may: its uploader, holding `project:contribute`, or
  * anybody holding `project:settings`. Offered to nobody else, and confirmed by the file's name.
  */
-import { useState } from 'react';
+import { useRef, useState, type RefObject } from 'react';
 import { useRemoveIssueFile } from '../../api/queries';
 import type { Attachment } from '../../api/types';
 import { useCurrentUserId } from '../../auth/useAuth';
@@ -24,21 +24,26 @@ export function RemoveFileButton({
   projectId,
   attachment,
   testId,
+  afterRemove,
 }: {
   issueKey: string;
   projectId: string;
   attachment: Attachment;
   testId: string;
+  /** Takes the focus once the file is gone, along with the button that opened the dialog. */
+  afterRemove: RefObject<HTMLElement | null>;
 }) {
   const me = useCurrentUserId();
   const gate = useCan(projectId);
   const remove = useRemoveIssueFile(issueKey);
   const [open, setOpen] = useState(false);
+  const confirmed = useRef(false);
   const own = me !== undefined && attachment.uploadedBy?.id === me;
 
   if (!gate.can('project:settings') && !(own && gate.can('project:contribute'))) return null;
 
   const confirm = () => {
+    confirmed.current = true;
     setOpen(false);
     remove.mutateAsync(attachment.id).then(
       () => toast('File removed', { variant: 'success' }),
@@ -59,7 +64,16 @@ export function RemoveFileButton({
           Remove
         </Button>
       </DialogTrigger>
-      <DialogContent className="max-w-sm" data-testid={`${testId}.Dialog`}>
+      <DialogContent
+        className="max-w-sm"
+        data-testid={`${testId}.Dialog`}
+        onCloseAutoFocus={(event) => {
+          if (!confirmed.current) return;
+          confirmed.current = false;
+          event.preventDefault();
+          afterRemove.current?.focus();
+        }}
+      >
         <DialogHeader>
           <DialogTitle className="break-all">Remove {attachment.filename}?</DialogTitle>
           <DialogDescription>

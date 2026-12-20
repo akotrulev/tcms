@@ -33,7 +33,7 @@ export function ImageViewer({
         </button>
       </DialogTrigger>
       <DialogContent
-        data-testid="Image.Viewer"
+        data-testid="Image.FullSize"
         aria-describedby={undefined}
         className="w-auto max-w-[95vw] min-w-[min(24rem,95vw)] p-4"
       >
@@ -51,7 +51,7 @@ export function ImageViewer({
         </div>
         <DialogFooter className="mt-3">
           <DialogClose asChild>
-            <Button variant="quiet" data-testid="Image.Viewer.Close">
+            <Button variant="quiet" data-testid="Image.FullSize.Close">
               Close
             </Button>
           </DialogClose>

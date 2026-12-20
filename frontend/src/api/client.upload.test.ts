@@ -121,6 +121,15 @@ describe('an upload that reports progress', () => {
     await expect(sent).resolves.toBeUndefined()
   })
 
+  // The lab proxy answers a send it cut off for being slow with an empty 200 (035 D50).
+  it('fails on a success that carries no draft', async () => {
+    const sent = send()
+    FakeXhr.sent.answer(200)
+
+    await expect(sent).rejects.toBeInstanceOf(SyntaxError)
+    expect(uploadFailureSentence(new SyntaxError())).toBe('Check your connection and try again.')
+  })
+
   it('fails when the request never arrives', async () => {
     const sent = send()
     FakeXhr.sent.onerror?.()

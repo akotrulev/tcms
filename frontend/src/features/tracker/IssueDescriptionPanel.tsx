@@ -4,7 +4,7 @@
  *
  * Mount it under `key={issue.key}`: what is being typed belongs to one issue.
  */
-import { useCallback, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useUpdateIssue } from '../../api/queries';
 import type { Attachment, Issue } from '../../api/types';
 import { FileList } from '../../components/FileList';
@@ -34,6 +34,7 @@ export function IssueDescriptionPanel({
   const [uploading, setUploading] = useState(false);
   // True once an edit has closed, so that the Edit button takes the focus back.
   const [closed, setClosed] = useState(false);
+  const shown = useRef<HTMLDivElement>(null);
   const { key, projectId } = issue;
 
   // The description's own files; a comment's belong to the comment.
@@ -48,6 +49,7 @@ export function IssueDescriptionPanel({
         projectId={projectId}
         attachment={file}
         testId="Issue.Description.Remove"
+        afterRemove={shown}
       />
     ),
     [key, projectId],
@@ -59,6 +61,7 @@ export function IssueDescriptionPanel({
         projectId={projectId}
         attachment={file}
         testId="Issue.Files.Remove"
+        afterRemove={shown}
       />
     ),
     [key, projectId],
@@ -93,56 +96,58 @@ export function IssueDescriptionPanel({
         )
       }
     >
-      {draft !== null ? (
-        <form
-          className="flex flex-col gap-3"
-          onSubmit={(event) => {
-            event.preventDefault();
-            update.mutate({ description: draft }, { onSuccess: close });
-          }}
-        >
-          <MarkdownEditor
-            value={draft}
-            onChange={setDraft}
-            onBusyChange={setUploading}
-            projectId={projectId}
-            testId="Issue.Description"
-            label={title}
-            autoFocus
-          />
-          {update.isError && (
-            <Banner tone="bad" data-testid="Issue.Description.Failed">
-              <span role="alert">{describeError(update.error).body}</span>
-            </Banner>
-          )}
-          <div className="flex justify-end gap-2">
-            <Button size="sm" variant="quiet" onClick={close} data-testid="Issue.Description.Cancel">
-              Cancel
-            </Button>
-            <Button
-              type="submit"
-              size="sm"
-              variant="primary"
-              disabled={uploading || update.isPending}
-              data-testid="Issue.Description.Save"
-            >
-              {update.isPending ? 'Saving…' : 'Save'}
-            </Button>
-          </div>
-        </form>
-      ) : issue.description ? (
-        <MarkdownText text={issue.description} attachments={own} actions={inText} />
-      ) : (
-        <p className="m-0 text-[12.5px] text-ink-3" data-testid={`${testId}.Empty`}>
-          {empty}
-        </p>
-      )}
-      <FileList
-        attachments={own}
-        text={issue.description ?? ''}
-        actions={inList}
-        testId="Issue.Files"
-      />
+      <div ref={shown} tabIndex={-1} role="group" aria-label={title}>
+        {draft !== null ? (
+          <form
+            className="flex flex-col gap-3"
+            onSubmit={(event) => {
+              event.preventDefault();
+              update.mutate({ description: draft }, { onSuccess: close });
+            }}
+          >
+            <MarkdownEditor
+              value={draft}
+              onChange={setDraft}
+              onBusyChange={setUploading}
+              projectId={projectId}
+              testId="Issue.Description"
+              label={title}
+              autoFocus
+            />
+            {update.isError && (
+              <Banner tone="bad" data-testid="Issue.Description.Failed">
+                <span role="alert">{describeError(update.error).body}</span>
+              </Banner>
+            )}
+            <div className="flex justify-end gap-2">
+              <Button size="sm" variant="quiet" onClick={close} data-testid="Issue.Description.Cancel">
+                Cancel
+              </Button>
+              <Button
+                type="submit"
+                size="sm"
+                variant="primary"
+                disabled={uploading || update.isPending}
+                data-testid="Issue.Description.Save"
+              >
+                {update.isPending ? 'Saving…' : 'Save'}
+              </Button>
+            </div>
+          </form>
+        ) : issue.description ? (
+          <MarkdownText text={issue.description} attachments={own} actions={inText} />
+        ) : (
+          <p className="m-0 text-[12.5px] text-ink-3" data-testid={`${testId}.Empty`}>
+            {empty}
+          </p>
+        )}
+        <FileList
+          attachments={own}
+          text={issue.description ?? ''}
+          actions={inList}
+          testId="Issue.Files"
+        />
+      </div>
     </Panel>
   );
 }

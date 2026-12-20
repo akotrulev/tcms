@@ -37,6 +37,15 @@ function withoutPlaceholder(text: string, { token, inserted }: Pending): string 
   return text;
 }
 
+/**
+ * The character of `field`'s text under the pointer. Null where the browser cannot say, which leaves
+ * a dropped file at the cursor.
+ */
+function offsetAt(field: HTMLTextAreaElement, x: number, y: number): number | null {
+  const position = document.caretPositionFromPoint?.(x, y);
+  return position?.offsetNode === field ? position.offset : null;
+}
+
 export function MarkdownEditor({
   value,
   onChange,
@@ -158,7 +167,8 @@ export function MarkdownEditor({
       );
   }
 
-  function add(files: File[]) {
+  /** `at` is where the files were dropped; without it they replace the selection. */
+  function add(files: File[], at: number | null = null) {
     const added = files.map((file): Pending => {
       const key = ++nextKey.current;
       const refusal = uploadRefusal(file);
@@ -176,16 +186,16 @@ export function MarkdownEditor({
 
     if (sent.length > 0) {
       const text = latest.current;
-      const start = textarea.current?.selectionStart ?? text.length;
-      const end = textarea.current?.selectionEnd ?? start;
+      const start = at ?? textarea.current?.selectionStart ?? text.length;
+      const end = at ?? textarea.current?.selectionEnd ?? start;
       const before = text.slice(0, start);
       const after = text.slice(end);
       const lead = before && !before.endsWith('\n') ? '\n' : '';
       const trail = after && !after.startsWith('\n') ? '\n' : '';
       const lines = sent.map((item) => item.token).join('\n');
       if (sent.length === 1) sent[0].inserted = lead + lines + trail;
-      const at = start + lead.length + lines.length;
-      caret.current = [at, at];
+      const behind = start + lead.length + lines.length;
+      caret.current = [behind, behind];
       change(before + lead + lines + trail + after);
     }
 
@@ -197,11 +207,13 @@ export function MarkdownEditor({
     controllers.current.get(item.key)?.abort();
     if (item.token) change(withoutPlaceholder(latest.current, item));
     drop(item.key);
+    textarea.current?.focus();
   }
 
   function retry(item: Pending) {
     patch(item.key, { error: null, progress: 0 });
     send(item);
+    textarea.current?.focus();
   }
 
   return (
@@ -229,7 +241,7 @@ export function MarkdownEditor({
           const files = Array.from(event.dataTransfer.files);
           if (files.length === 0) return;
           event.preventDefault();
-          add(files);
+          add(files, offsetAt(event.currentTarget, event.clientX, event.clientY));
         }}
       />
 
