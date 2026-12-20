@@ -16,7 +16,8 @@ public sealed class TrackerProbe(string ownerConnectionString)
             companyId,
             """
             SELECT issue_id, issue_key, title, type_name, type_level, counts_toward_completion, status_name, status_kind,
-                   epic_id, parent_id, created_at, status_entered_at, done_at, release_assigned_at, deleted_at
+                   epic_id, parent_id, created_at, status_entered_at, done_at, release_assigned_at, deleted_at, stack_id,
+                   release_included_at
               FROM issue_fact WHERE issue_key = @key
             """,
             reader => new IssueFactRow(
@@ -34,7 +35,9 @@ public sealed class TrackerProbe(string ownerConnectionString)
                 reader.GetFieldValue<DateTimeOffset>(11),
                 reader.IsDBNull(12) ? null : reader.GetFieldValue<DateTimeOffset>(12),
                 reader.IsDBNull(13) ? null : reader.GetFieldValue<DateTimeOffset>(13),
-                reader.IsDBNull(14) ? null : reader.GetFieldValue<DateTimeOffset>(14)),
+                reader.IsDBNull(14) ? null : reader.GetFieldValue<DateTimeOffset>(14),
+                reader.IsDBNull(15) ? null : reader.GetGuid(15),
+                reader.IsDBNull(16) ? null : reader.GetFieldValue<DateTimeOffset>(16)),
             cancellationToken,
             ("key", issueKey));
         return rows.Count == 1
@@ -189,7 +192,9 @@ public sealed record IssueFactRow(
     DateTimeOffset StatusEnteredAt,
     DateTimeOffset? DoneAt,
     DateTimeOffset? ReleaseAssignedAt,
-    DateTimeOffset? DeletedAt);
+    DateTimeOffset? DeletedAt,
+    Guid? StackId,
+    DateTimeOffset? ReleaseIncludedAt);
 
 /// <summary>A recorded <c>work.item_assigned</c> row: what it is about and its payload's members.</summary>
 public sealed record RecordedAssignment(

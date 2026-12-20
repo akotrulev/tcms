@@ -24,8 +24,7 @@ internal static class IssuePatch
             patch.Has("startDate") ? request.StartDate : issue.StartDate,
             patch.Has("targetDate") ? request.TargetDate : issue.TargetDate,
             patch.Has("dueDate") ? request.DueDate : issue.DueDate,
-            patch.Has("assigneeId") ? request.AssigneeId : issue.AssigneeId,
-            patch.Has("releaseId") ? request.ReleaseId : issue.ReleaseId);
+            patch.Has("assigneeId") ? request.AssigneeId : issue.AssigneeId);
     }
 
     /// <summary>The pull request link after this PATCH: stripped, and cleared by a blank one.</summary>

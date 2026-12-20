@@ -55,9 +55,10 @@ internal sealed class CardWorld
     {
         var n = issues.Count + 1;
         IReadOnlyList<AcceptanceCriteria> agreed = criteria is null ? [] : [new(false, Id(900 + n), 0, criteria)];
-        var edit = new IssueEdit($"issue {n}", null, agreed, priority, estimate, null, null, due, assignee, release);
+        var edit = new IssueEdit($"issue {n}", null, agreed, priority, estimate, null, null, due, assignee);
         var issue = IssueRow.Create(
-            Id(100 + n), default, default, $"ACME-{n}", n, type, status ?? New, parent?.Id, edit, false, default, null, Filed);
+            Id(100 + n), default, default, $"ACME-{n}", n, type, status ?? New, parent?.Id, edit, new IssuePlacement(null, release, false),
+            false, default, null, Filed);
         issue.RankAt(rank ?? n * 1024);
         issues.Add(issue);
         return issue;

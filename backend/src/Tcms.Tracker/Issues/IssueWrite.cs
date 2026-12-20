@@ -29,6 +29,9 @@ public abstract record IssueWrite
 
     public sealed record HasChildren(int Count) : IssueWrite;
 
+    /// <summary>A plan 036 rule refused the stack or release change: <paramref name="Type"/> is the <c>422</c>'s stable code.</summary>
+    public sealed record Refused(string Type, string Detail) : IssueWrite;
+
     /// <summary>Another write landed between the read and the save.</summary>
     public sealed record Stale : IssueWrite;
 }

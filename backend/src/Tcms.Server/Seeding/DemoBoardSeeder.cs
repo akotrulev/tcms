@@ -46,6 +46,7 @@ public sealed class DemoBoardSeeder(
                     null,
                     today.AddDays(card.DueInDays),
                     null,
+                    null,
                     keys.Count % 2 == 0,
                     null),
                 DemoIdempotency.Key(projectId, "card", card.Title),

@@ -9,15 +9,17 @@ same. Spec: `docs/specs/2026-12-20-stacks-and-open-releases-design.md` (system p
 
 **Status:** C1 (the contract), B1 (V19/V20, the scaffolded entities, the regenerated C# models, stubs, release
 create/delete/publish removed), TD1 (the test plan, `TP-001`–`TP-105`, 18 open questions, six for the owner: see Open
-questions), TD2 (the test cases), Q1 (ten acceptance classes in `Acceptance/Stacks/`) and B2 (the seven stack operations, the
+questions), TD2 (the test cases), Q1 (ten acceptance classes in `Acceptance/Stacks/`), B2 (the seven stack operations, the
 changed `listReleases`/`getRelease`/`updateRelease`, `NextVersion`, the repository `stackId`, imports into the archived "Imported"
-stack) are built; their gates are green (2026-12-20). Next: B3, then B4, T1, FE1, FE2, G1, DOC1. Built but unverified: nothing
-here has run beyond Testcontainers databases; B2's six Q1 classes (127 tests) are green, but `Tcms.ContractTests` stays red on
-three tests until B3 (issue shapes, `releaseId` filter, include/exclude) and B4 (`IngestionInput`/`TestRunInput.releaseStack`);
-Q1's `IssueStackTests`, `TargetAndIncludeTests` and `ReleaseReadersTests` are red until B3 and B4; the frontend and the
-`cli`/`mcp` packages do not compile against the new contract until FE1/FE2 and T1; V19/V20 were never applied to a database that
-held releases with issues pointing at them. The .NET cutover (plan 033) and plan 034 (F1) were already filed as implemented on
-the default branch on 2026-12-20, so `backend/` is the .NET solution and F1's keys exist.
+stack) and B3 (an issue's stack, target release and "in the release": `createIssue`/`updateIssue` `stackId` and `release`,
+`includeInRelease`/`excludeFromRelease`, `listIssues?releaseId`, history rows, `issue_fact.stack_id`/`release_included_at`) are built;
+their gates are green (2026-12-20). Next: B4, then T1, FE1, FE2, G1, DOC1. Built but unverified: nothing here has run beyond
+Testcontainers databases; `Tcms.ContractTests` stays red on one test until B4 (`IngestionInput`/`TestRunInput.releaseStack`); 10 Q1 tests
+are red until B4 (`ReleaseReadersTests` and the readiness/burn-up half of `TargetAndIncludeTests`' TP-007, plus the run's `releaseStack`);
+no test races a target against an archive (TP-019 holds by the share lock); the frontend and the `cli`/`mcp` packages do not compile
+against the new contract until FE1/FE2 and T1; V19/V20 were never applied to a database that held releases with issues pointing at
+them. The .NET cutover (plan 033) and plan 034 (F1) were already filed as implemented on the default branch on 2026-12-20, so
+`backend/` is the .NET solution and F1's keys exist.
 
 **Test design:** TD1 (test plan) and TD2 (test cases) cover AC1–AC25. UI journeys J1–J4 are proven by
 Vitest + RTL journey tests in FE1 and FE2 and walked by hand on the local stack in G1, not by a
@@ -285,6 +287,13 @@ reading: "every stack write ... an audit row". Built: a reorder writes `stack.mo
 the order is the one held (200 unchanged); archiving clears `release_id` and `release_included_at` of soft-deleted issues still pointing at the open release
 (`ck_issue_release_included` forbids the foreign key's `SET NULL` from leaving the stamp) and records the coalesced `IssuesChanged`; and the repository's `stackId` check
 goes through `Tcms.Project.IProjectStacks`, implemented by `StackService`, because `Tcms.Project` may not read a tracker table. Cost: none.
+
+**D26 — B3 left the spec silent on four points; each was decided as follows (2026-12-20).** (1) Moving an issue that is *in* a release to another stack's open release (a stack change)
+restamps `release_included_at` with the move's time; the same release again keeps the first stamp. Spec reading: "keeping targeting or in" says nothing of the stamp; a kept stamp would
+make the burn-up done line step before the scope line (`release_assigned_at` restamps on a release change). (2) `release: null` or absent is "nothing said", not `NONE`; only `NONE` leaves.
+(3) An unknown, deleted or other-project `stackId` is `400` on `stackId` before any rule runs, so an epic given an unknown stack answers `400`, not `epic-has-no-stack`; an archived one the
+issue does not already carry is `422 stack-archived` (Q1, D19). (4) `release-not-open` and `release-wrong-stack` are checked in the rules against the open release the service reads, so
+they are unreachable through the API (D13) and a missing open release answers `release-not-open`. Cost: none.
 
 ## Answered questions (2026-12-20)
 
@@ -642,6 +651,34 @@ changed.
   release list. Do not add a key.
 - **Not in B3:** readiness, burn-up, roadmap, results (B4).
 
+**As built (2026-12-20):**
+- Pure rules in `Tcms.Tracker/Issues/IssueReleaseRules.cs` (`Edit`, `Include`, `Exclude`, `StackAfter`; the six `422` types as constants, sentences in `ReleaseRefusals`) over
+  `IssuePlacement(StackId, ReleaseId, Included)`, `ReleaseSlot`, `StackFacts`, `StackChoice` (Unsaid/Clear/Set) and `PlacementDecision` (`IssuePlacement.cs`). Reads for them:
+  `IssuePlacementQueries.StackFactsAsync` (share-locks the stack first when `holding`, TP-019) and `ReleaseSlotAsync`. `IssueEdit` no longer carries a release: `Issue.Create`
+  and `Issue.ApplyEdit` take an `IssuePlacement`, and `Issue.Place` is the include/exclude writer (bumps `LockVersion` once). `IssuePatch.Merge` ignores a release.
+- `IssueWriteService`: create and update open their transaction before the placement is decided (create: before a key number is allocated, so a refusal burns none), decide through
+  `DecidePlacementAsync` (unknown or other-project `stackId` → `IssueWrite.Invalid` on `stackId`; a rule refusal → `IssueWrite.Refused(type, detail)`), then `IncludeAsync`/`ExcludeAsync`
+  → `MoveWorkAsync`. An include or exclude that changes nothing writes nothing (no restamp, no audit row). Endpoints: `POST /issues/{key}/release/include|exclude` in `IssueEndpoints`;
+  `ProblemResults.PlacementRefused(type, detail)` (new, 422) and the existing `ReleaseFrozen` for `release-frozen`. `listIssues?releaseId` = `IssueFilter.ReleaseId` (now required
+  in the record) in `IssueQueries.Filtered`; another project's release narrows to nothing.
+- History: beside `issue.updated`, one row per change: `issue.stack_set`, `issue.release_targeted`, `issue.release_left`, `issue.release_included`, `issue.release_excluded` (payload: key,
+  ids, the stack's name / the release's version where known). Signals: spans `tracker.issue.include`, `tracker.issue.exclude`; counter `tcms.tracker.issues.placed{change}`
+  (`stack|target|leave|include|exclude`), counted after commit.
+- `IssueFactProjection` SQL writes `stack_id` and `release_included_at` (copied from the issue; `release_assigned_at` as before). Issue delete does not touch `stack_id`.
+- Tests: `Tcms.Tracker.UnitTests/IssueReleaseRulesTests.cs` (53: the TP-049 table incl. `release-not-open` and `release-wrong-stack`; seen failing with the frozen guard weakened: 7
+  red), six `IssueRowTests` for `Place`/`Apply`, the six-type refusal mapping in `IssueRefusalTests`; the old fixtures follow the 9-field `IssueEdit`/`IssuePlacement` (`CardWorld`,
+  `IssueRows`, `IssuePatchTests` and five more). `IssueFactProjectionTests` +2 (TP-056: stack, `release_assigned_at` kept across include/exclude, `release_included_at` cleared with the stack);
+  `TrackerProbe`/`IssueFactRow` read the two columns. `ContractRouteTableTests` now expects an empty stub table.
+- **Gate:** `dotnet build Tcms.slnx` 0 warnings, `dotnet format --verify-no-changes` clean. `Tcms.Tracker.UnitTests` 727 green (the filtered three: 109). Integration filter
+  `.Acceptance.Stacks.|.Tracker.Issue`: 277 run, 267 green, **10 red, all B4's**: `ReleaseReadersTests` ×9 (readiness/burn-up counted set, results by stack, roadmap epics, and `Should_KeepTheStackAsTextOnARunMadeByHand_…`, which needs `TestRunInput.releaseStack`), `TargetAndIncludeTests.
+  Should_ShowTheIssueInReleaseListReadinessAndBurnUp_…` (TP-007: its list, counts and release-detail assertions pass; only readiness `Stories.Done` and burn-up `DoneTotal` read the old counted set). `IssueStackTests`, the rest of `TargetAndIncludeTests`,
+  `OpenReleaseInvariantTests` and the `B3` cells of `ReleaseIsolationTests` are green. Wider `.Tracker.|.Work.|SeedDemoData` integration: 392 green. `Tcms.Server.UnitTests` 291,
+  `Tcms.ArchitectureTests` 153, `Tcms.ContractTests` 46 of 47 (red: `IngestionInput`/`TestRunInput.releaseStack`, B4's).
+- **Coverage** (unit run, `coverlet` + reportgenerator over the files written): **81.7% branches (121/148)**; `IssueReleaseRules.cs` 100%, `IssuePlacement.cs` 100%, `Issue.Behaviour.cs` 96%,
+  `IssueWrite.cs` 100%, `IssueEndpoints.cs` 43% (HTTP glue). `IssueWriteService`, `IssuePlacementQueries`, `IssueQueries`, `IssueFactProjection` are database-bound and covered by the integration runs above, not by unit tests.
+- Built but unverified: the TP-019 race (a Member's target against an archive) holds by construction (share lock, then read `archived_at`; B2's archive takes `FOR UPDATE`); no test interleaves
+  the two. Q1's `OpenReleaseInvariantTests` pass but do not race a target. The two refusals no API input reaches are tested on the rules only.
+
 ### B4 — readiness, burn-up, roadmap and results over stacks
 
 **Stack:** `be` · **Agent:** `be-dotnet`
@@ -832,83 +869,9 @@ prompt may push or deploy.
 | G1 | `fe` | `fe-react` | FE2, T1, B4, TD2 | — | ~150k |
 | DOC1 | `docs` | `documenter` | G1 | — | ~110k |
 
-C1, B1, TD1, TD2, Q1 and B2 have landed; their prompts are deleted. Every other prompt is live.
+C1, B1, TD1, TD2, Q1, B2 and B3 have landed; their prompts are deleted. Every other prompt is live.
 
 ---
-
-### B3 — the stack and release on an issue: rules, include and exclude, history, the projection (be-dotnet, be)
-
-````
-Depends on: B2
-Agent: be-dotnet · Stack: be
-
-Plan docs/plans/036-stacks-and-open-releases.md, task B3. Give issues a stack, a target release and
-"in the release".
-
-Deliverable: createIssue and updateIssue take stackId and release (TARGET|NONE); includeInRelease and
-excludeFromRelease (POST /issues/{key}/release/include|exclude, issue:write) work; every rule of plan
-§2's Issue bullet holds with its named 422; tests/Tcms.Tracker.UnitTests/IssueReleaseRulesTests.cs
-covers the decision table; the issue's history records stack, target and include changes;
-Facts/IssueFactProjection.cs writes stack_id and release_included_at (release_assigned_at as today).
-Q1's IssueStackTests and TargetAndIncludeTests are green.
-
-Read, in order: plan §2 (Issue); spec "## Components" (Issues), "## Error handling";
-backend/src/Tcms.Tracker/Issues/IssueService.cs, IssueWriteService.cs, IssueEdit.cs, IssuePatch.cs,
-IssueBody.cs, IssueUpdateBody.cs, IssueViews.cs, IssueEndpoints.cs; Facts/IssueFactProjection.cs; the
-two Q1 classes.
-
-Rules: epic = the type's level EPIC, never its name. A stack change moves an OPEN-release membership
-to the new stack's open release, keeping targeting or in; clearing the stack clears the release.
-Nothing changes while the issue is in a CUT or CLOSED release (422 release-frozen). include targets the
-open release first when the issue has none. The CI credential holds issue:write (F1): it may tag,
-target and include; add no key.
-
-C1 (landed) put these on the wire for you (D13): `Issue.stackId`, `.stack` (`StackRef`),
-`.releaseState` (`TARGETING|IN`, null exactly when `release` is); `IssueSummary.stack` and
-`.releaseState` (optional); `ReleaseRef.status`; `IssueInput`/`IssueUpdate` `stackId` and `release:
-TARGET|NONE` (`releaseId` is gone); and a `releaseId` query filter on `listIssues` (issues targeting or
-in that release; another project's release narrows to nothing, not 404) — implement it, FE2's release
-detail reads it.
-
-Gate (own tests): cd backend && dotnet build Tcms.slnx && dotnet format Tcms.slnx --verify-no-changes;
-dotnet test tests/Tcms.Tracker.UnitTests --filter "FullyQualifiedName~IssueReleaseRules|FullyQualifiedName~NextVersion|FullyQualifiedName~StackRules";
-dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Acceptance.Stacks.|FullyQualifiedName~.Tracker.Issue";
-Q1's ReleaseReadersTests stay red until B4 — record which. Then the ≥ 80% floor over the files you
-changed.
-
-B1 (landed) already fills `stack`, `stackId`, `releaseState` and `ReleaseRef.status` in `IssueViews.cs` from the new
-`issue` columns (keep them; extend the `releaseId` filter and the write path), mapped `issue.stack_id` and
-`release_included_at`, and mapped `issue_fact` as an entity (`Persistence/IssueFact.cs`) while `IssueFactProjection` still
-writes it by raw SQL: add the two columns to that SQL. `Tcms.ContractTests/ContractRouteTableTests` counts the stubs (lower
-it from 2 (what B2 left) to 0 when include and exclude are mapped).
-
-From TD1: the decision table in IssueReleaseRulesTests is test plan TP-049 (level × stack none/active/archived × release
-none/open/cut/closed × intent), including `release-not-open` and `release-wrong-stack`, which no API input reaches (D13);
-extend IssueFactProjectionTests for `stack_id`, `release_assigned_at` and `release_included_at` (TP-056). Test plan OQ8 and
-OQ9 are the assumptions: include twice and exclude on a targeting issue answer 200, a stack change does not move the
-story's tasks.
-
-From Q1 (landed): IssueStackTests, TargetAndIncludeTests and the cells of ReleaseIsolationTests tagged `B3` are yours, and they
-follow the contract (D19): a `stackId` that is archived or another project's is 400 on the field `stackId` on createIssue and updateIssue; an
-archived stack set on an issue that does not already carry it is 422 `stack-archived`; an issue that already carried it may keep it
-through other edits. include on an issue with a stack but no release targets first, then sets it in; a second include does not restamp
-`release_included_at`; exclude of a targeting issue answers 200 unchanged. TP-056's history arm asserts only that the issue's audit rows increase.
-TargetAndIncludeTests' TP-007 test also reads burn-up and readiness, so it finishes green only with B4's counted set; if it stays red on that
-alone, say so in As built. `listIssues?releaseId` is asserted there too. Seam: `Seed.PlaceIssueRowAsync` writes an issue's stack, release and
-inclusion by SQL (Q1 files issues through the API, because `IssueRows` numbers keys itself and collides with API-filed ones).
-
-From B2 (landed): TP-019's race needs your half. B2's archive and unarchive hold `db.LockStackAsync(stackId)` (FOR UPDATE) before they read; every write
-of `issue.release_id` that targets an open release must run in a transaction that first takes `db.ShareStackAsync(stackId)` (`Releases/StackLock.cs`) and then reads
-the stack's `archived_at`, answering `422 stack-archived` for an archived one: otherwise an archive deletes the open release and `SET NULL`s the target a Member just
-wrote, and both answer 200. Reuse: `ProblemResults.ReleaseFrozen(detail)` (and `ReleaseRules.FrozenDetail`) for `release-frozen`, `StackService.IsActiveInProjectAsync(project, stack)`
-for the `400` on `stackId`, `ReleaseQueries.ReleaseByIdAsync`, `Persistence/Stack.cs`, `StackRow`/`ReleaseRow` aliases as `ReleaseService` spells them. `Issue.Imported` now takes
-`stackId` and stamps `release_included_at` for a released import version (D24); keep it. `StackService`'s "ever carried" test for deleting a stack reads `issue.stack_id` of soft-deleted issues too: your issue delete must not clear `stack_id`.
-
-Not in B3: readiness, burn-up, roadmap, results (B4).
-
-Read the plan's "## Close-out — every task" last.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### B4 — readiness, burn-up, roadmap and results over stacks (be-dotnet, be)
 
@@ -954,7 +917,7 @@ the issues naming the release (use the counted set); `RoadmapService`/`RoadmapLa
 release at its date (`Release.cutAt`/`closedAt`/`targetDate` by status) and every epic unscheduled, so place epics under the
 releases their descendants target; `ReadinessRules.Tests` and `ReadinessService` answer `resultsWithoutStack` 0;
 `RunService` serves `releaseStack` and nothing writes it. `Tcms.ContractTests` is red until the ingestion and issue shapes
-are served: `IngestionInput.releaseStack` (you), `IssueInput.release` and `IssueInput.releaseId` (B3). `tests/Tcms.Tracker.UnitTests`
+are served: `IngestionInput.releaseStack` and `TestRunInput.releaseStack` (you; B3 served the issue shapes and left the stub table empty). `tests/Tcms.Tracker.UnitTests`
 `RoadmapLanesTests` was rewritten by B1 for the lane shape; the cut and closed dates of `RoadmapLanes.DateOf` have no test yet
 (no behaviour makes a cut release: add them when F8 or your fixture can).
 
@@ -966,6 +929,11 @@ for no release and is not in `resultsWithoutStack` (OQ7); a version shared by tw
 targets another stack's release is counted in its own release. B2 repaired the 500 in ReleaseService.FiguresAsync (D20): it is still the plain tally you replace. `ReleaseQueries.ReleasesListedAsync` orders
 a project's releases by stack position (archived stacks last), Open/Cut/Closed, then newest first; `RoadmapService` already reads `ReleasesOfAsync`, which uses it.
 Imported releases are CLOSED rows of an archived "Imported" stack with `cut_at` = `closed_at` = the import time, and their issues carry `release_included_at` (D24).
+
+From B3 (landed): an issue's `stack_id`, `release_id` and `release_included_at` are written by `IssueWriteService` (create, PATCH, `includeInRelease`, `excludeFromRelease`) and copied to
+`issue_fact` by `IssueFactProjection`, so `DeliveryFacts` reads `issue_fact.release_included_at` and `stack_id`. A stack change moves a targeting or in issue to the new stack's open release
+and restamps `release_included_at` (D26); clearing the stack clears release and both stamps; epics carry neither. Nine of ReleaseReadersTests (one of them, `Should_KeepTheStackAsTextOnARunMadeByHand_…`, needs `TestRunInput.releaseStack`) plus `TargetAndIncludeTests`' TP-007 test
+(readiness `Stories.Done`, burn-up `DoneTotal`) are the 10 reds B3 left for you: all must be green when you stop.
 
 Not in B4: the screens.
 

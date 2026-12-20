@@ -13,7 +13,8 @@ namespace Tcms.Tracker.Facts;
 /// <remarks>
 /// One whole-company upsert bounded by RLS, so a repeated delivery costs a repeated statement. A deleted issue is mirrored, not
 /// removed: a report over a closed period must not change when somebody tidies the backlog. <c>release_assigned_at</c> is
-/// stamped by this statement, and restamped only when the release changes.
+/// stamped by this statement, and restamped only when the release changes. <c>stack_id</c> and <c>release_included_at</c> are copied
+/// from the issue as they stand: the issue holds the moment, so the fact never invents one.
 /// </remarks>
 internal sealed class IssueFactProjection(TcmsDbContext db, ICompanyContext companyContext) : IIssueFactProjection
 {
@@ -24,7 +25,7 @@ internal sealed class IssueFactProjection(TcmsDbContext db, ICompanyContext comp
                 type_name, type_level, counts_toward_completion,
                 status_name, status_kind, epic_id, parent_id, assignee_id, estimate_hours,
                 release_id, created_at, status_entered_at, done_at, release_assigned_at,
-                deleted_at)
+                deleted_at, stack_id, release_included_at)
         SELECT i.id, i.company_id, i.project_id, i.issue_key, i.title,
                t.name, t.level, t.counts_toward_completion,
                -- 021 R10: the status the issue is IN, at every level. An epic used to get a
@@ -38,7 +39,7 @@ internal sealed class IssueFactProjection(TcmsDbContext db, ICompanyContext comp
                i.parent_id, i.assignee_id, i.estimate_hours, i.release_id,
                i.created_at, i.status_entered_at, i.done_at,
                CASE WHEN i.release_id IS NOT NULL THEN now() END,
-               i.deleted_at
+               i.deleted_at, i.stack_id, i.release_included_at
           FROM issue            i
           JOIN issue_type       t  ON t.id  = i.type_id
           JOIN issue_status     s  ON s.id  = i.status_id
@@ -73,7 +74,9 @@ internal sealed class IssueFactProjection(TcmsDbContext db, ICompanyContext comp
                END,
                status_entered_at        = EXCLUDED.status_entered_at,
                done_at                  = EXCLUDED.done_at,
-               deleted_at               = EXCLUDED.deleted_at
+               deleted_at               = EXCLUDED.deleted_at,
+               stack_id                 = EXCLUDED.stack_id,
+               release_included_at      = EXCLUDED.release_included_at
         """;
 
     public async Task<int> RefreshAsync(CancellationToken cancellationToken)

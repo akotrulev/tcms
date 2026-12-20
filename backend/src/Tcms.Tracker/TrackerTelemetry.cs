@@ -19,6 +19,12 @@ internal static class TrackerTelemetry
     /// <summary>One field edit, from the gate to the save; tagged with its outcome.</summary>
     public const string IssueUpdateSpan = "tracker.issue.update";
 
+    /// <summary>One <c>include</c> in the stack's open release, from the gate to the commit; tagged with its outcome.</summary>
+    public const string IssueIncludeSpan = "tracker.issue.include";
+
+    /// <summary>One <c>exclude</c> from the release, from the gate to the commit; tagged with its outcome.</summary>
+    public const string IssueExcludeSpan = "tracker.issue.exclude";
+
     /// <summary>One move asked for, from the gate to the save; tagged with its outcome.</summary>
     public const string IssueTransitionSpan = "tracker.issue.transition";
 
@@ -134,6 +140,10 @@ internal static class TrackerTelemetry
     /// <summary>Issues written by completed import runs.</summary>
     public static readonly Counter<long> ImportIssuesWritten = Module.Meter.CreateCounter<long>(
         "tcms.tracker.import.issues_written", "{issue}", "Issues written by imports.");
+
+    /// <summary>Issues whose stack or release placement changed and committed, by <c>change</c> (<c>stack</c>, <c>target</c>, <c>leave</c>, <c>include</c>, <c>exclude</c>).</summary>
+    public static readonly Counter<long> IssuePlacementsChanged = Module.Meter.CreateCounter<long>(
+        "tcms.tracker.issues.placed", "{issue}", "Issue stack or release placements changed.");
 
     /// <summary>Stack writes that committed, by <c>operation</c> (<c>create</c>, <c>rename</c>, <c>reorder</c>, <c>archive</c>, <c>unarchive</c>, <c>delete</c>).</summary>
     public static readonly Counter<long> StacksWritten = Module.Meter.CreateCounter<long>(

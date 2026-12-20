@@ -15,12 +15,12 @@ public sealed class IssueFilterTests
     private static readonly Guid Epic = new("2f000000-0000-4000-8000-0000000000a5");
     private static readonly Guid Ada = new("2f000000-0000-4000-8000-0000000000a6");
 
-    private static readonly IssueFilter None = new(null, null, null, [], [], false, null, null);
+    private static readonly IssueFilter None = new(null, null, null, [], [], false, null, null, null);
 
     private static IssueRow Row(long seq, Guid typeId, Guid statusId, Guid? parentId, Guid? assignee, bool eligible) =>
         IssueRow.Create(
             default, default, default, $"ACME-{seq}", seq, typeId, statusId, parentId,
-            new IssueEdit("t", null, [], Priority.MEDIUM, null, null, null, null, assignee, null), eligible, default, null,
+            new IssueEdit("t", null, [], Priority.MEDIUM, null, null, null, null, assignee), IssuePlacement.None, eligible, default, null,
             IssueRows.Filed);
 
     private static readonly IReadOnlyList<IssueRow> Rows =

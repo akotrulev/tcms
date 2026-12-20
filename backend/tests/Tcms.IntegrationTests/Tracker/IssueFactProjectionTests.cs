@@ -196,4 +196,57 @@ public sealed class IssueFactProjectionTests : InProcessTest
 
         Assert.That(await Rows.FactCountAsync(company, Cancellation), Is.EqualTo(1));
     }
+
+    [Test]
+    public async Task Should_ProjectTheStackAndTheMomentTheWorkWentIn_When_AnIssueIsTargetedIncludedAndExcluded()
+    {
+        var stack = await Seed.StackRowAsync(company, project, "Backend", 5, null, Cancellation);
+        await Seed.OpenReleaseRowAsync(company, project, stack, "2.4.0", null, Cancellation);
+        var story = await Flow.FiledAsync("Story", "Passkeys");
+        var issues = api.Issues(lead);
+
+        await issues.UpdateAsync(story, new CaseBody().With("stackId", stack).With("release", "TARGET"), Cancellation);
+        await Projections.RefreshIssueFactsAsync(company, Cancellation);
+        var targeting = await Rows.FactAsync(company, story, Cancellation);
+        await issues.IncludeAsync(story, Cancellation);
+        await Projections.RefreshIssueFactsAsync(company, Cancellation);
+        var included = await Rows.FactAsync(company, story, Cancellation);
+        await issues.ExcludeAsync(story, Cancellation);
+        await Projections.RefreshIssueFactsAsync(company, Cancellation);
+        var excluded = await Rows.FactAsync(company, story, Cancellation);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(targeting.StackId, Is.EqualTo(stack));
+            Assert.That(targeting.ReleaseAssignedAt, Is.Not.Null);
+            Assert.That(targeting.ReleaseIncludedAt, Is.Null);
+            Assert.That(included.ReleaseIncludedAt, Is.Not.Null);
+            Assert.That(included.ReleaseAssignedAt, Is.EqualTo(targeting.ReleaseAssignedAt), "moving in does not restamp the assignment");
+            Assert.That(excluded.ReleaseIncludedAt, Is.Null);
+            Assert.That(excluded.ReleaseAssignedAt, Is.EqualTo(targeting.ReleaseAssignedAt));
+        });
+    }
+
+    [Test]
+    public async Task Should_ClearTheStackAndBothMoments_When_TheStackIsCleared()
+    {
+        var stack = await Seed.StackRowAsync(company, project, "Backend", 5, null, Cancellation);
+        await Seed.OpenReleaseRowAsync(company, project, stack, "2.4.0", null, Cancellation);
+        var story = await Flow.FiledAsync("Story", "Passkeys");
+        var issues = api.Issues(lead);
+        await issues.UpdateAsync(story, new CaseBody().With("stackId", stack).With("release", "TARGET"), Cancellation);
+        await issues.IncludeAsync(story, Cancellation);
+        await Projections.RefreshIssueFactsAsync(company, Cancellation);
+
+        await issues.UpdateAsync(story, new CaseBody().With("stackId", null), Cancellation);
+        await Projections.RefreshIssueFactsAsync(company, Cancellation);
+
+        var fact = await Rows.FactAsync(company, story, Cancellation);
+        Assert.Multiple(() =>
+        {
+            Assert.That(fact.StackId, Is.Null);
+            Assert.That(fact.ReleaseAssignedAt, Is.Null);
+            Assert.That(fact.ReleaseIncludedAt, Is.Null);
+        });
+    }
 }

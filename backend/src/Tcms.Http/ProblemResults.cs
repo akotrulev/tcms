@@ -117,6 +117,13 @@ public static class ProblemResults
             + "affected.",
             type: "release-version-taken");
 
+    /// <summary>
+    /// A stack or release change an issue's rules refuse (plan 036). <paramref name="type"/> is one of <c>epic-has-no-stack</c>,
+    /// <c>stack-archived</c>, <c>release-needs-stack</c>, <c>release-not-open</c>, <c>release-wrong-stack</c>.
+    /// </summary>
+    public static ProblemResult PlacementRefused(string type, string detail) =>
+        Create(422, "That stack or release cannot be set", detail, type: type);
+
     /// <summary>A cut or closed release's version and date, or an issue's place in one, no longer change (plan 036).</summary>
     public static ProblemResult ReleaseFrozen(string detail) =>
         Create(422, "That release is frozen", detail, type: "release-frozen");

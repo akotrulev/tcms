@@ -15,6 +15,7 @@ public static class IssueEndpoints
 {
     private const string Issues = "/issues";
     private const string Issue = Issues + "/{key}";
+    private const string Release = Issue + "/release";
 
     public static RouteGroupBuilder MapIssueEndpoints(this RouteGroupBuilder api)
     {
@@ -24,6 +25,8 @@ public static class IssueEndpoints
         api.MapGet(Issue, GetAsync);
         api.MapPatch(Issue, UpdateAsync);
         api.MapDelete(Issue, DeleteAsync);
+        api.MapPost(Release + "/include", IncludeAsync);
+        api.MapPost(Release + "/exclude", ExcludeAsync);
         return api;
     }
 
@@ -39,7 +42,7 @@ public static class IssueEndpoints
 
         var filter = new IssueFilter(
             level, query.EpicKey, query.ParentKey, query.StatusId ?? [], query.AssigneeId ?? [], query.Unparented ?? false,
-            query.AgentEligible, query.Sort);
+            query.AgentEligible, query.Sort, query.ReleaseId);
         return await issues.ListAsync(http.User.UserId(), query.ProjectId, filter, cancellationToken) is { } rows
             ? Results.Ok(rows)
             : Results.NotFound();
@@ -96,6 +99,22 @@ public static class IssueEndpoints
         };
     }
 
+    internal static async Task<IResult> IncludeAsync(
+        string key, HttpContext http, IssueWriteService writes, CancellationToken cancellationToken) =>
+        await writes.IncludeAsync(http.User.UserId(), key, cancellationToken) switch
+        {
+            IssueWrite.Updated updated => Results.Ok(updated.View),
+            var refused => Refusal(refused, "move issues into a release in this project"),
+        };
+
+    internal static async Task<IResult> ExcludeAsync(
+        string key, HttpContext http, IssueWriteService writes, CancellationToken cancellationToken) =>
+        await writes.ExcludeAsync(http.User.UserId(), key, cancellationToken) switch
+        {
+            IssueWrite.Updated updated => Results.Ok(updated.View),
+            var refused => Refusal(refused, "move issues out of a release in this project"),
+        };
+
     internal static async Task<IResult> DeleteAsync(
         string key, HttpContext http, IssueWriteService writes, CancellationToken cancellationToken) =>
         await writes.DeleteAsync(http.User.UserId(), key, cancellationToken) switch
@@ -111,6 +130,8 @@ public static class IssueEndpoints
         IssueWrite.Forbidden => ProblemResults.Forbidden($"You do not have permission to {action}."),
         IssueWrite.Invalid invalid => ProblemResults.BadRequest(invalid.Errors),
         IssueWrite.Stale => ProblemResults.Stale("issue"),
+        IssueWrite.Refused { Type: IssueReleaseRules.ReleaseFrozen } frozen => ProblemResults.ReleaseFrozen(frozen.Detail),
+        IssueWrite.Refused refused => ProblemResults.PlacementRefused(refused.Type, refused.Detail),
         IssueWrite.HasChildren children => ProblemResults.Conflict(
             "This issue has children",
             $"It holds {children.Count} other {(children.Count == 1 ? "issue" : "issues")}. Move or delete them first — deleting "
