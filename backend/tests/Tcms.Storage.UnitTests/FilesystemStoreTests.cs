@@ -15,7 +15,7 @@ public sealed class FilesystemStoreTests : TempRoot
     [Test]
     public async Task Should_WriteUnderTheEvidenceRoot_When_TheAttachmentStoreIsUsed()
     {
-        var store = new FilesystemAttachmentStore(Configured);
+        var store = Staging.Attachments(Configured);
 
         await store.PutAsync("k", Bytes("bytes"), CancellationToken.None);
         await using var blob = store.Open("k");
@@ -33,7 +33,7 @@ public sealed class FilesystemStoreTests : TempRoot
     [Test]
     public async Task Should_RemoveTheBytes_When_TheAttachmentStoreDeletes()
     {
-        var store = new FilesystemAttachmentStore(Configured);
+        var store = Staging.Attachments(Configured);
         await store.PutAsync("k", Bytes("bytes"), CancellationToken.None);
 
         store.Delete("k");
@@ -105,7 +105,7 @@ public sealed class FilesystemStoreTests : TempRoot
         Assert.Multiple(() =>
         {
             Assert.That(
-                () => new FilesystemAttachmentStore(options).PutAsync("../x", Bytes("x"), CancellationToken.None),
+                () => Staging.Attachments(options).PutAsync("../x", Bytes("x"), CancellationToken.None),
                 Throws.ArgumentException.With.Message.Contains("the evidence storage root"));
             Assert.That(
                 () => new FilesystemReportStore(options).PutAsync("../x", Bytes("x"), CancellationToken.None),

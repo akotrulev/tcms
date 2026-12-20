@@ -19,16 +19,18 @@ public sealed class AttachmentQueriesTests : TempRoot
     private static readonly Guid CaseB = Guid.Parse("0193f000-0000-7000-8000-0000000000e2");
     private static readonly DateTimeOffset Now = new(2026, 12, 16, 9, 0, 0, TimeSpan.Zero);
 
-    private static BlobUpload Upload() => new("f", "text/plain", 1, "x"u8.ToArray());
+    private static readonly BlobFacts Written = new(1, "checksum");
+
+    private static BlobUpload Upload() => new("f", "text/plain", 1, Stream.Null);
 
     private static Guid Id(int n) => Guid.Parse($"0193f000-0000-7000-8000-{n:D12}");
 
     private static IQueryable<Attachment> Rows() => new[]
     {
-        Attachment.ForCase(Id(1), Acme, Product, CaseA, "k1", Upload(), null, Now.AddMinutes(2)),
-        Attachment.ForCase(Id(2), Acme, Product, CaseA, "k2", Upload(), null, Now),
-        Attachment.ForCase(Id(3), Acme, Product, CaseB, "k3", Upload(), null, Now.AddMinutes(1)),
-        Attachment.ForExecution(Id(4), Acme, Product, CaseA, "k4", Upload(), null, Now),
+        Attachment.ForCase(Id(1), Acme, Product, CaseA, "k1", Upload(), Written, null, Now.AddMinutes(2)),
+        Attachment.ForCase(Id(2), Acme, Product, CaseA, "k2", Upload(), Written, null, Now),
+        Attachment.ForCase(Id(3), Acme, Product, CaseB, "k3", Upload(), Written, null, Now.AddMinutes(1)),
+        Attachment.ForExecution(Id(4), Acme, Product, CaseA, "k4", Upload(), Written, null, Now),
     }.AsQueryable();
 
     [Test]
@@ -44,8 +46,8 @@ public sealed class AttachmentQueriesTests : TempRoot
     {
         var rows = new[]
         {
-            Attachment.ForCase(Id(6), Acme, Product, CaseA, "k6", Upload(), null, Now),
-            Attachment.ForCase(Id(5), Acme, Product, CaseA, "k5", Upload(), null, Now),
+            Attachment.ForCase(Id(6), Acme, Product, CaseA, "k6", Upload(), Written, null, Now),
+            Attachment.ForCase(Id(5), Acme, Product, CaseA, "k5", Upload(), Written, null, Now),
         }.AsQueryable();
 
         var found = rows.OwnedBy(AttachmentOwner.Case, [CaseA]).Select(row => row.Id);

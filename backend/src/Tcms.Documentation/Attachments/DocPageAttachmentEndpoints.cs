@@ -33,7 +33,7 @@ public static class DocPageAttachmentEndpoints
             return ProblemResults.PayloadTooLarge("File too large", "Attachments are limited to 100 MB. Attach a smaller file.");
         }
 
-        if (await UploadForm.FileOfAsync(form, cancellationToken) is not { } upload)
+        if (UploadForm.FileOf(form) is not { } upload)
         {
             DocumentationTelemetry.CountRefusedFile(DocumentationTelemetry.DocPageOwner);
             return ProblemResults.BadRequest(new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal)

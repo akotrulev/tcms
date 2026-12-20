@@ -19,9 +19,10 @@ namespace Tcms.Execution.Attachments;
 /// needs only the project read gate. A closed run freezes both writes.
 /// </summary>
 /// <remarks>
-/// A filesystem does not roll back, so the order is chosen to leave the recoverable half behind: the rows are written
-/// before the bytes and deleted before them, inside one transaction. What a failure can leave is a row whose file is
-/// missing, or a file no row names after a delete whose commit failed.
+/// A filesystem does not roll back, so the order is chosen to leave the recoverable half behind: an upload is staged,
+/// its rows written and the bytes moved under their key inside one transaction, and a removal deletes the rows before
+/// the bytes. What a failure can leave is a file no row names after a commit that failed, or a row whose file is missing
+/// after a delete whose commit failed.
 /// </remarks>
 internal sealed class EvidenceService(
     TcmsDbContext db,
@@ -152,10 +153,13 @@ internal sealed class EvidenceService(
 
         var now = time.GetUtcNow();
         var key = BlobUpload.Key(CompanyId, execution.Id, ids);
+        using var staged = await store.PutStreamAsync(key, upload.File.Content, cancellationToken);
         // The attachment's owner is the step result when there is one, so owner_type says what the file documents.
         var file = stepResultId is { } step
-            ? AttachmentRow.ForStepResult(ids.NewId(), CompanyId, execution.ProjectId, step, key, upload.File, userId, now)
-            : AttachmentRow.ForExecution(ids.NewId(), CompanyId, execution.ProjectId, execution.Id, key, upload.File, userId, now);
+            ? AttachmentRow.ForStepResult(
+                ids.NewId(), CompanyId, execution.ProjectId, step, key, upload.File, staged.Written, userId, now)
+            : AttachmentRow.ForExecution(
+                ids.NewId(), CompanyId, execution.ProjectId, execution.Id, key, upload.File, staged.Written, userId, now);
         var evidence = EvidenceRow.Attach(
             ids.NewId(), CompanyId, execution.Id, stepResultId, file.Id, upload.Caption, userId, now);
 
@@ -165,7 +169,7 @@ internal sealed class EvidenceService(
         await db.SaveChangesAsync(cancellationToken);
         db.Add(evidence);
         await db.SaveChangesAsync(cancellationToken);
-        await store.PutAsync(key, upload.File.Bytes, cancellationToken);
+        staged.Publish();
 
         var view = (await views.RenderAsync(CompanyId, execution.ProjectId, run.Id, [evidence], cancellationToken))[0].View;
         await transaction.CommitAsync(cancellationToken);

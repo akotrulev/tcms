@@ -23,7 +23,7 @@ public sealed partial class ArchitectureRulesTests
     [TestCase("Tcms.Tenancy", new[] { "Tcms.Http" })]
     [TestCase("Tcms.Storage", new[] { "Tcms.Http", "Tcms.Tenancy" })]
     [TestCase("Tcms.Project", new[] { "Tcms.Http", "Tcms.Tenancy" })]
-    [TestCase("Tcms.Identity", new[] { "Tcms.Http", "Tcms.Tenancy", "Tcms.Project" })]
+    [TestCase("Tcms.Identity", new[] { "Tcms.Http", "Tcms.Tenancy", "Tcms.Project", "Tcms.Storage" })]
     public void Should_ReferenceExactlyItsDeclaration_When_TheModuleIsFoundation(string module, string[] references)
     {
         var project = ProjectGraph.Read(Root, "src").Single(node => node.Name == module);

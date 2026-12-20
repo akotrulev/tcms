@@ -39,7 +39,7 @@ internal static class ModuleRules
             ["Tcms.Tenancy"] = Set("Tcms.Http"),
             ["Tcms.Storage"] = Set("Tcms.Http", "Tcms.Tenancy"),
             ["Tcms.Project"] = Set("Tcms.Http", "Tcms.Tenancy"),
-            ["Tcms.Identity"] = Set("Tcms.Http", "Tcms.Tenancy", "Tcms.Project"),
+            ["Tcms.Identity"] = Set("Tcms.Http", "Tcms.Tenancy", "Tcms.Project", "Tcms.Storage"),
             ["Tcms.Auth"] = Set("Tcms.Http", "Tcms.Tenancy", "Tcms.Identity"),
             ["Tcms.Provisioning"] = Set("Tcms.Tenancy", "Tcms.Identity", "Tcms.Project", "Tcms.Storage"),
             ["Tcms.Repository"] = Set("Tcms.Http", "Tcms.Tenancy", "Tcms.Storage", "Tcms.Identity", "Tcms.Project"),

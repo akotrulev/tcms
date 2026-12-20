@@ -23,8 +23,8 @@ namespace Tcms.Repository.Attachments;
 /// the case — there is no <c>attachment:read</c> and must not be.
 /// </para>
 /// <para>
-/// The row is written first and the bytes second, inside one transaction: a filesystem does not roll back, so the failure left behind is a
-/// row whose file is missing (a download that 404s, findable by joining), never a file no row names. Delete is hard: a file removed on request has
+/// The bytes are staged first, then the row is written and they are moved under its key inside one transaction: a filesystem does not roll
+/// back, so a failed insert leaves no bytes and a failed move leaves no row. Delete is hard: a file removed on request has
 /// to leave the disk, and a soft-deleted row pointing at retained bytes is a deletion that did not delete.
 /// </para>
 /// </remarks>
@@ -115,14 +115,15 @@ internal sealed class CaseAttachmentService(
 
         var now = time.GetUtcNow();
         var key = BlobUpload.Key(CompanyId, testCase.Id, ids);
-        var row = AttachmentEntity.ForCase(ids.NewId(), CompanyId, projectId, testCase.Id, key, upload, userId, now);
+        using var staged = await store.PutStreamAsync(key, upload.Content, cancellationToken);
+        var row = AttachmentEntity.ForCase(ids.NewId(), CompanyId, projectId, testCase.Id, key, upload, staged.Written, userId, now);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         db.Add(row);
         db.Add(AuditEventEntity.Record(
             ids.NewId(), CompanyId, projectId, userId, token.Token?.TokenId, "case.attachment.add", AuditTarget, [testCase.Id],
             new JsonObject { ["key"] = testCase.Key, ["filename"] = row.Filename, ["sizeBytes"] = row.SizeBytes }.ToJsonString(), now));
         await db.SaveChangesAsync(cancellationToken);
-        await store.PutAsync(key, upload.Bytes, cancellationToken);
+        staged.Publish();
         await transaction.CommitAsync(cancellationToken);
 
         var uploader = (await owners.ResolveAsync(CompanyId, [userId], cancellationToken))[userId];

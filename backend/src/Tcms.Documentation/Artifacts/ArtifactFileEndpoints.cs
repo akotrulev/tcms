@@ -39,7 +39,7 @@ public static class ArtifactFileEndpoints
             return Refused(ArtifactPart, "Send the artifact's details as a JSON part.");
         }
 
-        if (await UploadForm.FileOfAsync(form, cancellationToken) is not { } upload)
+        if (UploadForm.FileOf(form) is not { } upload)
         {
             return Refused(UploadForm.FileField, "Choose a file to register.");
         }

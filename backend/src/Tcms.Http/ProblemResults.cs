@@ -156,6 +156,12 @@ public static class ProblemResults
         string title, string detail, IReadOnlyDictionary<string, IReadOnlyList<string>> errors) =>
         Create(422, title, detail, errors: errors);
 
+    /// <summary>The 507 of every upload that would leave the disk under its floor (plan 035). Nothing was stored.</summary>
+    public static ProblemResult DiskNearlyFull() =>
+        Create(507, "Disk nearly full",
+            "The server's disk is nearly full, so the file was not stored. Ask your administrator to free space.",
+            type: "disk-nearly-full");
+
     /// <summary>
     /// The contract stub's answer (plan 025 §6). The type is the stable code, as the gherkin
     /// refusals' types are; the contract's <c>Problem</c> has no <c>code</c> member (plan 025 D22).

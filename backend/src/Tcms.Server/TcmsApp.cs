@@ -126,6 +126,7 @@ public static class TcmsApp
             .MapReviewEndpoints()
             .MapProjectMemberEndpoints()
             .MapAuditLogEndpoints()
+            .MapStorageUsageEndpoints()
             .MapTeamEndpoints()
             .MapOrgChartEndpoints()
             .MapApiTokenEndpoints()

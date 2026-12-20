@@ -7,15 +7,16 @@ a Manager; the Instance Admin and Company Admins see disk use, and uploads stop 
 The CLI and the MCP server attach and read files, the hosted MCP through one-time upload links. Spec:
 `docs/specs/2026-12-12-media-on-issues-and-comments-design.md` (system plan 024, F2).
 
-**Status:** C1, I1, B1, TD1, TD2 and Q1 built (2026-12-20): the contract and its three generated copies,
-the lab proxy's upload caps and timeout (D20), `V17` and `V18`, the three owner types, the 100 MB limits,
-the ten new operations answering `501`, the test plan
-(`docs/test-plans/035-media-on-issues-and-comments.md`), 92 test cases
-(`docs/test-cases/035-media-on-issues-and-comments.md`) and 138 API acceptance tests (133 red as recorded,
-5 green). Next: B2. Built but unverified: nothing serves the new operations, so no acceptance assertion
-past a test's first `501` has run; no test case has been run; the four old upload services still read a
-file into a byte array until B2; the web app still refuses over 10 MB until FE1; the lab has not loaded
-the new Caddyfile or the two migrations. `Tcms.ContractTests` is red on 3 of 47 until B4 (D25).
+**Status:** C1, I1, B1, TD1, TD2, Q1 and B2 built (2026-12-20): the contract and its three generated
+copies, the lab proxy's upload caps and timeout (D20), `V17` and `V18`, the three owner types, the 100 MB
+limits, the test plan (`docs/test-plans/035-media-on-issues-and-comments.md`), 92 test cases
+(`docs/test-cases/035-media-on-issues-and-comments.md`), 138 API acceptance tests, and with B2 streaming
+uploads on every existing path, the disk floor (`507 disk-nearly-full`) and the two storage reads, which
+turn `LimitAndDiskTests` and `StorageUsageTests` green (19 of 19). Eight operations still answer `501`.
+Next: B3. Built but unverified: nothing serves those eight, so no acceptance assertion past a test's first
+`501` there has run; no test case has been run; no upload has crossed a real network or proxy since the
+disk floor went in; the web app still refuses over 10 MB until FE1; the lab has not loaded the new
+Caddyfile or the two migrations. `Tcms.ContractTests` is red on 3 of 47 until B4 (D25).
 Requires plan 034 (F1, two project roles), which has landed (D8). Re-based on the .NET backend on 2026-12-16
 (D13; system plan 024 D25): the plan was written on 2026-12-12 against the Java backend, and every backend
 and API-test task now targets the .NET tree. The contract, the proxy, the web app and the packages tasks
@@ -339,6 +340,22 @@ components give two messages: "File not available" for an unknown id, "File remo
 A removed row is deleted and the contract marks nothing, so after a reload the web app cannot tell them
 apart, and AC9 asks for "File removed". Planned so until the owner says otherwise. Cost: another person's
 unclaimed draft named in a text reads "File removed" too.
+
+**D30 (2026-12-20, B2) — `PutStreamAsync` stages; publishing is a second call.** B2's first bullet reads as
+one call that writes a temporary file, hashes, moves it and returns the facts, with the caller's row and the
+move inside one transaction; the row needs the size and checksum, so a move inside that call would come before
+it and a failed insert would leave bytes. It returns a `StagedBlob` instead: facts first, `Publish()` after the
+insert, `Dispose()` removes what was not published. The copy also stays outside the transaction, so no
+connection is held while 100 MB is written. Cost: a caller that forgets `Publish()` commits a row with no file.
+
+**D31 (2026-12-20, B2) — The two floor checks err toward refusing.** Built as §2 says, before the write from
+`Content-Length` and after it. (1) The first sits in `WithUploadLimits`, so no byte of a refused body is
+buffered; it therefore answers `507` before the endpoint's own `403` or `404`. (2) The second reads the free
+space there is. A multipart file over 1 MiB is already buffered in the process's temporary directory (D23);
+where that shares the attachment volume, the file is on it twice at that moment, so it passes only with about
+twice its size above the floor. Not chosen: discounting the buffer, which cannot tell whether the two share a
+volume and would let a write through on one where they do not. Cost: within 200 MB of the floor an upload that
+would have fitted is refused; no upload that breaches it is accepted.
 
 ## Answered questions (2026-12-12)
 
@@ -664,6 +681,42 @@ then the floor over `src/Tcms.Storage` and `StorageUsageEndpoints`.
 - Move the four services' uploads to streaming; delete `PutAsync(string, ReadOnlyMemory<byte>, …)` when
   no caller is left.
 - **Not in B2:** anything issue-shaped (B3, B4).
+- **As built (2026-12-20):**
+  - `IAttachmentStore.PutStreamAsync` (`backend/src/Tcms.Storage/IAttachmentStore.cs`) returns a `StagedBlob`
+    (`Written` = `BlobFacts(SizeBytes, Checksum)`, `Publish()`, `Dispose()`), D30. `BlobRoot.StageAsync` writes
+    `.tcms-upload-*` in the root, 81,920 bytes in memory at a time. `PutAsync` is gone from this port; the two
+    report stores keep theirs.
+  - `BlobUpload(Filename, ContentType, SizeBytes, Stream Content)`; every `Attachment.For*` factory takes
+    `upload, written` where it took `upload`.
+  - The four services stage, insert, publish, commit: `CaseAttachmentService`, `EvidenceService`,
+    `DocPageAttachmentService`, `ArtifactWriteService`. Their endpoints hand over the part's stream.
+  - Floor: `IDiskSpace`, `FilesystemDiskSpace`, `DiskSpaceExtensions.Admits`/`IsBelow`,
+    `DiskNearlyFullException`; checked in `WithUploadLimits` and `FilesystemAttachmentStore` (D31), answered by
+    `TcmsExceptionHandler` through `ProblemResults.DiskNearlyFull()`.
+  - **Which way the multipart boundary falls (basis Q-2):** the pre-write check counts the whole
+    `Content-Length`, so a multipart file that would leave exactly 5% free is refused; a raw body of the same
+    size passes. D31 has the second case, a shared temp volume.
+  - Usage: `StorageUsage` (`Tcms.Storage`), `StorageUsageEndpoints`, `StorageUsageService` and
+    `StorageUsageViews` (`Tcms.Identity`). Both operations left the stub table; `ContractRouteTableTests` pins 8.
+    `Tcms.Identity` references `Tcms.Storage`: `ModuleRules`, the `ArchitectureRulesTests` case, and
+    `AddTcmsStorage()` in the Identity and Auth unit-test hosts.
+  - Signals: warning log "Upload refused, the disk is nearly full" with free and total bytes; counter
+    `tcms.storage.upload.refused` (`Tcms.Storage`). The two reads have the HTTP server span, and the instance
+    read one `job.company` span per company.
+  - Gate, exit 0: build 0 warnings, format clean; unit Storage 182, Repository 672, Execution 539,
+    Documentation 267, Provisioning 98, Identity 373; integration filter 1132 of 1132. Also green:
+    Architecture 153, Server 290, Auth 280, Http 150, ContractGen 23. `Tcms.ContractTests` 44 of 47, the three
+    reds naming only B3's and B4's operations.
+  - Branches over `src/Tcms.Storage` and `StorageUsage*`: 90.2% from unit tests, 93.2% with the integration run
+    (`StorageUsage` and the usage endpoints and service are covered by the integration run only).
+  - **Unverified:** the after-write refusal and a full disk mid-write are not driven over HTTP (the store's unit
+    tests hold them); a refusal of a large upload before its body is read has not been seen through Kestrel or
+    Caddy, where a client may see the connection close instead of the 507; a process killed mid-upload leaves
+    its `.tcms-upload-*` file, which nothing sweeps. No unit test drives a failed insert: the order (stage,
+    insert, publish) is what leaves no bytes.
+  - Left as found: a case clone copies files without asking the floor (`Copy` is not an upload); the artifact
+    form's `artifact` description part, when sent as a file, is still read whole into a string (bounded by
+    100 MB, not by D23's 1 MiB).
 
 ### B3 — drafts, claiming, issue files, safe serving, issue deletion, the sweeper
 
@@ -894,97 +947,9 @@ push, deploy, or reload a proxy, except G1's walk, which re-seeds the lab and re
 | G1 | `fe` | `fe-react` | FE2, T1, B4, TD2, I1 | — | ~150k |
 | DOC1 | `docs` | `documenter` | G1 | — | ~110k |
 
-C1, I1, B1, TD1, TD2 and Q1 have landed (2026-12-20); every block below is live.
+C1, I1, B1, TD1, TD2, Q1 and B2 have landed (2026-12-20); every block below is live.
 
 ---
-
-### B2 — streaming storage, the disk floor, every upload path at 100 MB, storage usage (be-dotnet, be)
-
-````
-Depends on: Q1, B1
-Agent: be-dotnet · Stack: be
-
-You are `be-dotnet`. Task B2 of docs/plans/035-media-on-issues-and-comments.md: streaming storage, the
-disk floor, every existing upload path at 100 MB, and storage usage.
-
-Deliverable: IAttachmentStore.PutStreamAsync writes through a temp file while hashing and never holds
-a file in memory; case files, run and step evidence, doc-page files and artifact files use it; an
-upload that would leave less than MinFreePercent free answers 507 disk-nearly-full and leaves nothing
-behind; GET /storage-usage and GET /storage-usage/instance answer per the spec; Q1's LimitAndDiskTests
-and StorageUsageTests are green.
-
-Read, in this order:
-1. CLAUDE.md ("Tenancy", "Backend", "Run the gates locally").
-2. The plan: §2 (Disk floor, Limits), §3, §4, D11, D12, D13, task B2, and "Close-out — every task".
-3. docs/specs/2026-12-12-media-on-issues-and-comments-design.md: `## Components` (storage, identity),
-   `## Error handling`.
-4. backend/tests/Tcms.IntegrationTests/Acceptance/Media/LimitAndDiskTests.cs and StorageUsageTests.cs.
-5. backend/src/Tcms.Storage, whole; then CaseAttachmentService, EvidenceService,
-   DocPageAttachmentService and ArtifactWriteService (`grep -rl "class EvidenceService" backend/src`).
-
-Do: the bullets of plan task B2, in their order.
-
-Traps:
-- Q1's tests are read-only. A test you believe wrong stays red as a dated D<n> with both readings.
-- The temp file must sit in the root's own directory: a move across filesystems is a copy, not atomic.
-- Row first, then the move, in one transaction; a failed insert leaves no bytes and a failed move
-  leaves no row.
-- The company context is set once per DI scope: the instance sum needs one CompanyJobScope per company
-  (D12), never a second company in one scope.
-- Tcms.Identity may reference Tcms.Storage (both foundation); add no other cross-module reference.
-- Warnings are errors; `dotnet test` takes one project per call; `backend/` is the .NET tree (plan §4).
-
-From C1: `507` is declared on the four existing upload operations too (D17); its `type` is the bare
-slug `disk-nearly-full` (D19). `Attachment.url` is empty on a draft (D16).
-
-From B1 (landed):
-- `StorageOptions.MinFreePercent` and `WarnFreePercent` exist and are validated 0–100; nothing reads
-  them yet. The limits and their four "100 MB" refusals are done.
-- `UploadFormFeature` already keeps a file part out of memory: over 1 MiB it is a
-  `FileBufferingReadStream` (D23), in the process's temp directory, not the attachment root, so the floor
-  does not see it. `IFormFile.OpenReadStream()` is the stream to hand `PutStreamAsync`. `BlobUpload`
-  still takes a `byte[]`: that is what is left to remove.
-- The attachment factories take `projectId` third (after `companyId`).
-- `ContractRouteTableTests` (`tests/Tcms.ContractTests`) pins 10 stubs: lower it to 8 with your two
-  operations. After the gate also run `dotnet test --no-build tests/Tcms.ContractTests`: its three red
-  tests (D25) may name only B3's and B4's operations when you finish.
-
-From TD1: `LimitAndDiskTests` covers the old upload paths only and `StorageUsageTests` stages through case
-files (D27). Your unit rows in docs/test-plans/035-media-on-issues-and-comments.md: TP-030 (exactly 5%
-left passes, one byte less fails; before the write and after it), TP-033 (no warning at exactly 10%),
-TP-056 (no whole file in memory; a failed write leaves no temp file and no row).
-
-From TD2: the pre-write check reads `Content-Length`, which on a multipart upload includes the envelope, so
-a file leaving exactly 5% can be refused there while a raw body passes (basis Q-2). Build plan §2 as
-written and record under As built which way the multipart boundary falls.
-
-From Q1 (landed), what its tests hold you to beyond the spec's words:
-- The full disk is a host with `Storage:MinFreePercent=100`; after the refusal no file at all may be left
-  under that host's storage directory, temp files included.
-- `StorageUsageTests`: `projects` holds the projects with files, largest first, under their names;
-  `companies` is ordered by bytes, largest first; `diskTotalBytes` is `DriveInfo.TotalSize` of the storage
-  directory; `lowSpace` is true at `WarnFreePercent=100` and false at `0`.
-- The `403`s of TP-034 are red today on the stub only; they are yours.
-
-Not in B2: anything issue-shaped (B3, B4).
-
-Inner loop, while you iterate (plan §4, D14) — build, then run only the class you are changing:
-  dotnet build Tcms.slnx > /tmp/035-B2-build.log 2>&1; tail -40 /tmp/035-B2-build.log
-  dotnet test --no-build tests/<Project> --filter "FullyQualifiedName~<Class>" > /tmp/035-B2-test.log 2>&1; tail -60 /tmp/035-B2-test.log
-`dotnet format` and the gate below run once, at close; a scoped run never stands in for the gate.
-Every dotnet command's output, the gate's included, goes to a log file read by its tail — never
-`| tail`: MSBuild's worker nodes inherit the pipe and the command never returns.
-
-Gate:
-  cd backend && dotnet build Tcms.slnx && dotnet format Tcms.slnx --verify-no-changes
-  for p in Storage Repository Execution Documentation Provisioning Identity; do dotnet test --no-build tests/Tcms.$p.UnitTests || break; done
-  dotnet test --no-build tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Storage.|FullyQualifiedName~.Repository.CaseAttachment|FullyQualifiedName~.Repository.CaseClone|FullyQualifiedName~.Documentation.DocPageAttachment|FullyQualifiedName~.Documentation.ArtifactFile|FullyQualifiedName~.Execution.|FullyQualifiedName~.Provisioning.ExportCompany|FullyQualifiedName~.Identity.|FullyQualifiedName~.Acceptance.Media.LimitAndDisk|FullyQualifiedName~.Acceptance.Media.StorageUsage"
-Then the branch floor over src/Tcms.Storage and StorageUsageEndpoints (plan §4). Do not run the
-unfiltered suite.
-
-Commit: `feat(storage): streaming uploads, disk floor, usage (035 B2)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### B3 — drafts, claiming, issue files, safe serving, issue deletion, the sweeper (be-dotnet, be)
 
@@ -1038,8 +1003,17 @@ From C1 (the contract, which is the spec of the wire):
 - `commentId` is the holding comment's id, on the issue's list and on the comment's own.
 - 416 carries no body, only `Content-Range`.
 
+From B2 (landed):
+- Storing a file: `using var staged = await store.PutStreamAsync(key, upload.Content, ct)`, then the
+  transaction, the row (`staged.Written` is its size and checksum), `staged.Publish()`, commit (D30).
+  `BlobUpload(filename, contentType, file.Length, file.OpenReadStream())`; no byte array anywhere.
+- Your draft upload takes `.WithUploadLimits(options)`, which also refuses on the disk floor; the store
+  checks again after the write. Both throw `DiskNearlyFullException`, already answered 507: handle nothing.
+  `InvalidDataException` from `ReadFormAsync` is still your 413.
+- `ContractRouteTableTests` pins 8 stubs: your four leave 4.
+
 From B1 (landed):
-- `Attachment.ForDraft(id, companyId, projectId, storageKey, upload, userId, now)`, `ClaimForIssue`,
+- `Attachment.ForDraft(id, companyId, projectId, storageKey, upload, written, userId, now)`, `ClaimForIssue`,
   `ClaimForComment` (throw unless `DRAFT`); `AttachmentOwner.Issue`, `.IssueComment`, `.Draft`; the index
   `idx_attachment_owner_created` is the sweeper's.
 - A claim has no concurrency guard: two saves can both load one draft and the last one wins. §2 says
@@ -1136,10 +1110,18 @@ From B1 (landed):
   link → issue, so one save orders the inserts. Neither has a concurrency token: set `used_at` with a
   write conditional on it being null.
 - `upload_link_lookup` is already excluded from the company export.
-- `Tcms.Storage.RequestSizeLimit` is internal: expose a helper beside `UploadLimits` rather than a second
-  metadata type.
+- `Tcms.Storage.RequestSizeLimit` is internal. `.WithUploadLimits(options)` already sets it to 105 MiB, on
+  a raw body too; use that and add no second metadata type (B2).
 - `Tcms.ContractTests` has been red since B1 (D25) and is yours to finish: all 47 green, the route table's
   stubbed count 0 (it replaces the old `Server.UnitTests` line in the gate, D24).
+
+From B2 (landed):
+- `.WithUploadLimits` on the PUT also refuses a `Content-Length` that would breach the disk floor, before the
+  handler, so a full disk answers 507 whatever the token is (D31). Nothing is read either way.
+- Its 100 MiB per-file limit is a multipart one: a raw body over `MaxFileBytes` is yours to refuse 413.
+- `using var staged = await store.PutStreamAsync(key, request.Body, ct)`, then the row from `staged.Written`,
+  `staged.Publish()`, commit (D30). A chunked body has no declared length: build `BlobUpload` with
+  `staged.Written.SizeBytes`. A `BadHttpRequestException` from the body passes through the store unwrapped.
 
 From Q1 (landed), what its tests hold you to beyond the spec's words:
 - **`Auth/EndpointAccessTests` goes red when you map the PUT `AllowAnonymous()`:** add `"/upload-links/{}"`

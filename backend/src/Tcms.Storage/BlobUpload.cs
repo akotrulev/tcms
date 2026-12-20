@@ -1,4 +1,3 @@
-using System.Security.Cryptography;
 using Tcms.Http;
 
 namespace Tcms.Storage;
@@ -13,15 +12,9 @@ namespace Tcms.Storage;
 /// server-made ids. It is reduced anyway, because a client string that looks like a path invites the next reader
 /// to use it as one.
 /// </remarks>
-public sealed record BlobUpload(string Filename, string ContentType, long SizeBytes, ReadOnlyMemory<byte> Bytes)
+public sealed record BlobUpload(string Filename, string ContentType, long SizeBytes, Stream Content)
 {
     private const string Fallback = "attachment";
-
-    /// <summary>
-    /// SHA-256 of the bytes, lowercase hex, for <c>attachment.checksum</c>. Nothing verifies it yet; it is recorded
-    /// because it can only be computed while the bytes are in hand.
-    /// </summary>
-    public string Checksum() => Convert.ToHexStringLower(SHA256.HashData(Bytes.Span));
 
     /// <summary>
     /// Where one file's bytes live: <c>company/owner/file</c>, <b>every segment an id this server produced</b> — the

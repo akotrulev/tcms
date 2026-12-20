@@ -44,6 +44,31 @@ public sealed class StorageRegistrationTests : TempRoot
     }
 
     [Test]
+    public void Should_ReadTheDiskTheEvidenceRootIsOn_When_TheModuleIsRegistered()
+    {
+        using var provider = StorageServices.Build(StorageServices.Roots(Root));
+        provider.GetRequiredService<IAttachmentStore>();
+
+        var disk = provider.GetRequiredService<IDiskSpace>();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(disk.TotalBytes, Is.EqualTo(new DriveInfo(Root).TotalSize));
+            Assert.That(disk.FreeBytes, Is.InRange(1, disk.TotalBytes));
+        });
+    }
+
+    [Test]
+    public void Should_GiveEachScopeItsOwnUsageReader_When_TheModuleIsRegistered()
+    {
+        using var provider = StorageServices.Build(StorageServices.Roots(Root));
+        using var first = provider.CreateScope();
+        using var second = provider.CreateScope();
+
+        Assert.That(second.ServiceProvider.GetRequiredService<StorageUsage>(), Is.Not.SameAs(first.ServiceProvider.GetRequiredService<StorageUsage>()));
+    }
+
+    [Test]
     public void Should_RefuseTheOptions_When_ALimitIsConfiguredWrong()
     {
         var settings = StorageServices.Roots(Root);
