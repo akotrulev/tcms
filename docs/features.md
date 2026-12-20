@@ -33,10 +33,11 @@ CI credentials and assistants was re-checked on 2026-12-20.*
 ## Who Can Do What
 
 - **Two project roles.** A **Member** does the project's work: test cases, suites, plans, runs and
-  results, documents, issues, the backlog, editing releases, reports and logging their own time,
+  results, documents, issues, the backlog, editing an open release, reports and logging their own time,
   approvals and deletions included. A **Manager** does all of that and also changes the project's
-  settings, board columns and workflow, manages its people and CI credentials, marks releases
-  released, approves time and staffing, and reads the project audit trail. ~~Viewer, Test Engineer,
+  settings, stacks, board columns and workflow, manages its people and CI credentials, approves time
+  and staffing, and reads the project audit trail. ~~Marks releases released~~ → superseded 2026-12-20
+  (plan 036): nobody marks a release released; a release is cut and closed by features not built yet. ~~Viewer, Test Engineer,
   Test Lead and Project Manager~~ → superseded 2026-12-20
 - **Company roles** are Company Admin (everything a Manager can, on every project), Account Manager
   and Finance (no project access from either). The instance has Instance Admin
@@ -88,7 +89,8 @@ CI credentials and assistants was re-checked on 2026-12-20.*
   (011 M1), which put the tracker's half above them rather than replacing them
 - **A section the product has no data for explains itself; it does not render empty.** The overview's
   release panel says what a release *is* and what it buys, because a release is a thing the project
-  will have and has none yet. A budget panel is not rendered at all — that module is not installed,
+  will have and has none yet. ~~One "Next release" panel~~ → **"Open releases"**, one line per stack
+  (2026-12-20), and with no active stack it says to add one in Settings → Stacks. A budget panel is not rendered at all — that module is not installed,
   and an empty card for it would be an advertisement rather than an explanation
 - ~~A project belonging to a company with **no clients** is the same screen with no client chip, no
   client column and no prompt to attach one. Nothing nags a company that has none~~ →
@@ -219,7 +221,8 @@ use them to drive suite membership.
 - Clone a run to repeat it
 - Close a run when it is done
 - Runs carry release version, build number, commit SHA and branch, so a run is traceable back to
-  what was built
+  what was built. ~~A version alone~~ → a run and a CI post may also **name the stack**
+  (`--stack`), because a version is unique only within a stack (2026-12-20)
 - Runs move through Not Started → In Progress → Completed → Aborted
 
 ### Seeing the work
@@ -326,8 +329,9 @@ one is in the matching column on the others the instant it lands, because the mo
 - **Labels** — the informal, fast-moving axis, many per card, ten colours, and deliberately not the
   classification vocabulary, which is controlled and lives on its own screen
 
-Not yet, and named rather than implied: the backlog does not group by release and has no *Move to
-release* action; there is no pull-request badge on a card. ~~And none of this has been operated in a
+Not yet, and named rather than implied: the backlog does not group by release; ~~it has no *Move to
+release* action~~ → its bulk **Move to release** lists each stack's open release (*Backend 2.4*) and
+sets the stack too, because a release is always its stack's open one (plan 036 FE1); there is no pull-request badge on a card. ~~And none of this has been operated in a
 browser.~~ → still largely true and still deliberately listed — see the module plan's
 built-but-unverified list.
 
@@ -439,14 +443,57 @@ And around them:
   than offering a choice that will fail
 - Reports carry freshness information so you know how current the data is
 
+## Stacks and releases
+
+A project lists its **stacks** — the separately released parts of its product, Backend, Frontend, Mobile
+— and each stack always has exactly **one open release** (2026-12-20, plan 036). ~~Releases made by hand,
+Planned and Released~~ → superseded: nobody creates, deletes or publishes a release, and a release is
+**Open**, **Cut** or **Closed**. Only Open is reachable today; the cut and the close are features not
+built yet. Guides: `docs/business-model/areas/releases.md` and `stacks-setup.md`.
+
+- **Stacks** (Settings → Stacks, a Manager's). A new project starts with one, **Main**, with an open
+  release 1.0.0, and it is an ordinary stack. A Manager adds one (a name of up to 40 characters, unique
+  without regard to capitals, and an optional first version, default 1.0.0), renames, reorders (drag, or
+  ↑ and ↓), archives and deletes. Archiving is refused while the open release holds an issue or a
+  release is cut, and an empty open release is deleted with it; unarchiving opens a new release with the
+  next version. Deleting is refused once any issue has carried the stack. Everyone reads the list
+- **One open release per stack**, with a version, an optional target date and a description. Any Member
+  edits them while it is open; a version is unique **within its stack**, so Backend 2.4 and Frontend 2.4
+  are two releases. The next version is proposed by bumping the last (`2.4.0` → `2.5.0`, `v3.0` →
+  `v3.1`, `7` → `8`, `nightly` → `nightly-next`) and skipping a taken one
+- **An issue's stack and release.** Any issue but an epic may carry a stack; it needs one to be planned
+  for a release, and plans only for its own stack's open release (**Targeting**), then is moved **In
+  the release** when its work is in, and out again. Changing the stack moves a planned issue to the new
+  stack's open release; clearing it clears the release. A person, an assistant and a CI credential
+  all do this the same way
+- **The release list** groups by stack, each group open first, then cut, then closed, newest first, with
+  filters for stack and state, archived stacks collapsed at the end, and no *New release* and no *Mark
+  released*. Each row says how many issues are in the release and how many target it. The release page
+  edits the open release and lists *In the release* and *Targeting* with **Move in** and **Move out**
+- **Re-based readers.** Readiness and the burn-up count the same issues: every non-epic issue
+  targeting or in the release, a story and its own tasks once; scope is targeting plus in, done is in.
+  The timeline draws one lane per active stack with each open release on its target date, the calendar
+  names the stack beside each date, and the overview shows one open release per stack
+- **Test results name a stack.** A result posted with version and stack counts for that release; with
+  a version alone it counts when exactly one stack has that version, and the release says how many
+  arrived without a stack
+- **A repository's stack** is set on the repositories settings page, a hint only
+- **Imports.** A released version from a Jira import becomes a Closed release in an archived
+  stack named *Imported*; an unreleased one makes none, and the import report lists its name. An Azure DevOps import carries no versions, so it makes no release
+
+**Built but unverified:** a real pointer drag of the stack order and a keyboard-only reorder; a
+populated instance upgraded through the migration that removed every earlier release; a Closed release
+made by an import; the product owner's open questions of the test plan. Not built: the cut, the close
+and the board's *In release* column.
+
 ## Delivery analytics
 
 Four figures on one screen, answering whether a project is converging on its next release. They are
 **not** report jobs: there is nothing to generate, poll for or download — the release picker changes
 the answer immediately, which is the whole reason they are a screen rather than a document.
 
-- **Release burn-up** — done against total scope over time, and the one thing most burn-ups leave
-  out: **scope added after the release was created is distinguishable**. The total-scope line steps
+- **Release burn-up** — done (issues *in the release*) against total scope (issues targeting or in
+  it) over time, for any stack's release, and the one thing most burn-ups leave out: **scope added after the release was created is distinguishable**. The total-scope line steps
   where the work arrived, and a count beside it says how much. That number cannot be reconstructed
   after the fact, which is why the product records it at the moment an issue is first pointed at a
   release.
@@ -800,7 +847,7 @@ What an approved hour is worth, what a project may spend, and the invoice that s
 
 ## Command-Line Tool
 
-`tcms`, driven by `TCMS_URL` and `TCMS_TOKEN`. ~~**27 commands**~~ ~~→ **35**~~ → **100** (2026-12-20;
+`tcms`, driven by `TCMS_URL` and `TCMS_TOKEN`. ~~**27 commands**~~ ~~→ **35**~~ → **100** → **103** (2026-12-20, plan 036: the stack commands and `issue edit` come in, `release create` and `release publish` go;
 the list below does not name them all). The authority is the registry and
 `docs/specs/2026-08-08-mcp-tool-and-command-surface.md` §6; this list agrees with it rather than
 re-deriving it, and the in-app guide is compared to the registry by a test in both client packages.
@@ -809,11 +856,12 @@ re-deriving it, and the in-app guide is compared to the registry by a test in bo
 `project list` · `case list` · `case show` · `library list` (the condition library) · `suite list` ·
 `suite show` · `plan list` · `run list` · `doc list` · `doc show` · `proposal list` ·
 `proposal show` · `issue list` · `issue show` · `issue files` · `issue file-get` · **`board list`** · **`board show`** ·
-**`backlog`** · **`label list`**
+**`backlog`** · **`label list`** · `stack list` · `release list` · `release show` (by stack and version)
 
 *Writing* — `case edit` · `case propose` · `suite create` · `suite edit` · `suite status` ·
 `plan create` · `plan edit` · `plan status` · `run create` · `run status` · `result record` ·
-`doc create` · `doc edit` · `doc link` · `doc unlink` · `issue create` · `issue move` ·
+`doc create` · `doc edit` · `doc link` · `doc unlink` · `issue create` · `issue edit` (stack and release) · `release edit` · `stack add` · `stack rename` · `stack archive` ·
+`stack unarchive` · `stack delete` · `issue move` ·
 `issue comment` · `issue attach` · `issue file-remove` · `comment edit` · `comment delete` ·
 **`board move`** · **`rank`** · **`label add`** · **`label set`** · `review comment`
 
@@ -853,6 +901,12 @@ resources and `tcms process` on the CLI)
 `tcms_comment_delete` · `tcms_write_backlog` · `tcms_write_release` · `tcms_write_artifact` ·
 `tcms_write_timesheet` · `tcms_approve_timesheet` · `tcms_write_allocation` · `tcms_write_absence` ·
 `tcms_write_client` · `tcms_write_billing` · `tcms_write_rate_card` · `tcms_report`
+
+**Stacks and releases over MCP** (2026-12-20, plan 036). `tcms_read_release` takes a stack and, with no
+version, reads its open release; with neither it lists the project's stacks. `tcms_write_release` only
+updates (version, target date, description); the create, delete and publish actions are gone.
+`tcms_write_issue` takes `stack` (a name, or null) and `release` (`target`, `in` or null), and the run
+tool takes the stack a version belongs to. An assistant cannot add, rename, archive or reorder a stack.
 
 **Files over MCP** (2026-12-20). Running on the person's own machine, the server attaches a file by its
 path. Over the hosted connection it cannot read that machine, so it hands out an **upload link** — one
@@ -894,7 +948,7 @@ over a task and records what comes back as *that person, via that assistant*.
 runner and no model key anywhere in this system: an assistant is an API token its owner issued for
 themselves, carrying the fixed `Agent` role, and its reach is that role intersected with the
 owner's own — never more than a Member, so a Manager's assistant cannot change settings, manage
-people, mark a release released or approve time. Connecting one therefore needs **no permission at all** — it can never grant more than
+people, change a stack or approve time. Connecting one therefore needs **no permission at all** — it can never grant more than
 the person already holds, and if their permissions are reduced tomorrow its reach shrinks with
 theirs the same moment. Every act it performs already carries both halves of who did it, so the
 history reads *"Dana Petrov, via claude-code"* with nothing built to make it.

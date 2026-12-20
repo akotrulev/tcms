@@ -61,7 +61,7 @@ Each term was stated or chosen by the product owner in the `/product:plan-system
   each stack has exactly one open release at a time. Avoid: component, platform, track.
 - **Release state** — Open (collecting issues as their work merges; on the dev environment) →
   Cut (list fixed; tested on stage) → Closed (in production and its smoke test passed).
-  Avoid: Planned, Released (the two states the code has today).
+  Avoid: Planned, Released. ~~(the two states the code has today)~~ → the code has Open, Cut and Closed (`ReleaseStatus`, plan 036); only Open is reachable until F8 and F10.
 - **Release cut** — the moment one stack's open release has its list of issues fixed and is handed
   to testing; the stack's next release opens at the same moment.
   ~~The list is the issues assigned beforehand plus the finished ones a person confirms~~ →
@@ -123,21 +123,21 @@ yet~~ → built by plan 035, read in code on 2026-12-20; spec
 
 Settled in the `/product:plan-feature` session for F3 on 2026-12-20: the stack rule and the start state
 by the product owner, the default stack and the rest decided from standard release practice at the
-owner's direction ("make it flexible"; "seed a default that can be changed"). Not built yet; spec `docs/specs/2026-12-20-stacks-and-open-releases-design.md`.
+owner's direction ("make it flexible"; "seed a default that can be changed"). ~~Not built yet~~ → built by plan 036 on 2026-12-20 (the open release only; the cut and the close are F8 and F10); spec `docs/specs/2026-12-20-stacks-and-open-releases-design.md`, guides `areas/releases.md` and `areas/stacks-setup.md`.
 
 - **Stack** (sharpened) — an issue *may* carry one and must carry one to be in a release; an epic
   never carries one, so a story split across stacks stays untagged while its tasks carry theirs. A
   project starts with one, "Main", which may be renamed or removed; a Manager adds, renames, reorders and archives them, and deletes one that
-  never held an issue. An archived stack takes no new issues and keeps its releases readable.
+  never held an issue. An archived stack takes no new issues and keeps its releases readable. Called `Stack` in code (`stack` table, `stack_id` on `issue`, `release` and `project_repository`; the "Imported" stack is the one an import makes). `backend/src/Tcms.Tracker/Persistence/Stack.cs:10`, `backend/src/Tcms.Tracker/Releases/StackService.cs:273` (archive), `:84` (Imported). #observed
 - **Open release** — a stack's one release in state Open. It exists from the moment the stack is
   added; its version is proposed by bumping the stack's previous version (`2.4.0` → `2.5.0`) and any
   Member may change it, its target date and its description until the cut. A version is unique within
-  its stack, so `Backend 2.4.0` and `Frontend 2.4.0` are two releases.
+  its stack, so `Backend 2.4.0` and `Frontend 2.4.0` are two releases. Called `Release` with `status = 'OPEN'` (`ReleaseStatus.OPEN`); the database holds "one open per stack" as the partial unique index `uq_release_open_per_stack`, and the service holds "at least one". `backend/db/migrations/V19__stacks.sql:110`, `backend/src/Tcms.Tracker/Persistence/Release.cs:36`. #observed
 - **Target release** — the open release an issue is planned for before its work is in. It counts as
   the release's scope but not as done; at the cut an issue still only targeting the release moves to
-  the stack's next open release. Avoid: fix version, planned release.
+  the stack's next open release. Avoid: fix version, planned release. Called `release_id` on `issue` with `release_included_at` null; on the wire the state `TARGETING` and the intent `TARGET`. `backend/src/Tcms.Tracker/Issues/IssueReleaseRules.cs:121` (`Target`), `backend/src/Tcms.Http/Contract/ContractModels.g.cs:11710`. #observed
 - **In the release** — an issue whose work is in its stack's open release (merged, or placed there by
-  a person or an assistant). It counts as done in the release's burn-up. Avoid: released, shipped.
+  a person or an assistant). It counts as done in the release's burn-up. Avoid: released, shipped. Called `release_included_at` set on `issue` (`Issue.ReleaseIncludedAt`); on the wire the state `IN`; the operations are `include` and `exclude`. `backend/src/Tcms.Tracker/Persistence/Issue.cs:135`, `backend/src/Tcms.Tracker/Issues/IssueReleaseRules.cs:87` (`Include`). #observed
 
 ## Settled 2026-12-20 — plan 024 F4 interview (the three-column board)
 

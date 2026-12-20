@@ -7,13 +7,9 @@ an issue in when its work is in. The release list is grouped by stack; Planned a
 Open, Cut and Closed; the roadmap, calendar, burn-up and readiness are re-based; the CLI and MCP do the
 same. Spec: `docs/specs/2026-12-20-stacks-and-open-releases-design.md` (system plan 024, F3).
 
-**Status:** Every task but DOC1 is built and its gate is green. C1 (the contract), B1 (V19/V20, entities, models, stubs, removed operations), TD1 (the test plan, `TP-001`–`TP-105`, 18 open questions, six for the owner), TD2 (the test cases), Q1 (ten
-acceptance classes in `Acceptance/Stacks/`), B2 (stacks, the release lifecycle, `NextVersion`, repositories' stack, imports), B3 (an issue's stack, target release and "in the release"), B4 (readiness and burn-up over one counted set, `releaseStack`, the roadmap's lanes), T1 (the CLI and MCP),
-FE1 (Settings → Stacks, the repositories' stack, the issue's stack and release) and FE2 (the release screens) landed on 2026-12-20, and **G1 ran the whole set on 2026-12-20**: the .NET build and format clean, every test project green except two reds that are not this plan's
-(`ExportTablesTests`, 033 D47; `QuarantineRuleTests`, 034 D20), the frontend build, lint and 3587 tests, the packages build, lint, 795 tests and release pack; branch coverage 89.0% backend and 82.9% frontend by G1's reading (67.8% whole-file; packages not re-measured, T1's numbers stand);
-the telemetry smoke found `tracker.stack.write`, the issue include/exclude/update spans, `tracker.release.readiness` and both counters. J1–J4 were walked on the local stack as a Manager and a Member (G1's As built); the walk found and G1 fixed four screen defects and one backend rule (D31: the burn-up refused every open release).
-Next: DOC1. **Built but unverified:** a real pointer drag and keyboard-only reorder (the drag ran on synthetic events), `TC-STK-023`'s failed-save rollback, the TP-019 race (a target against an archive), V19/V20 against a populated instance (TP-081 unticked), a closed release made by an import (J4's was inserted by SQL),
-and the owner's questions OQ1–OQ5 and OQ7 (TD1 §12). **Not done:** the default branch was not merged into this one (`master` is one commit ahead, `ff0b35ac`). Minors left for the owner are listed in G1's As built. The .NET cutover (plan 033) and plan 034 (F1) were already filed as implemented on the default branch on 2026-12-20, so `backend/` is the .NET solution and F1's keys exist.
+**Status:** Delivered and filed (2026-12-20). Every task landed and its gate is green: C1, B1, TD1, TD2, Q1, B2–B4, T1, FE1, FE2, G1 (the whole set ran once: .NET build and format clean, every backend test project green but two reds that are not this plan's and that `master`'s `ff0b35ac` has since cleared; frontend 3587 tests; packages 795; branch coverage 89.0% backend, 82.9% frontend by G1's reading, packages not re-measured) and DOC1 (the default branch merged, `areas/releases.md` and `areas/stacks-setup.md`, the glossary, `docs/features.md` and `docs/deliveries/036-stacks-and-open-releases.md`, doc lint clean).
+Delivered: a project's stacks (default Main, 1.0.0), each with one open release; an issue's stack, target release and "in the release"; the release list, detail, timeline, calendar, overview and burn-up re-based; the CLI and MCP; imports into an archived "Imported" stack. **Not delivered:** the results command of AC23 (it is `run create --stack`), AC25 for Azure DevOps (that import carries no versions), and a burn-up for a Closed release whose issues were all assigned late (D31); the cut (F8), the close (F10) and the board's In release column (F4) are other plans.
+**Built but unverified:** a real pointer drag and keyboard-only reorder; `TC-STK-023`'s failed-save rollback; the TP-019 race; V19/V20 against a populated instance (TP-081); a closed release made by an import; the owner's questions OQ1–OQ5 and OQ7 (TD1 §12); the merged tree was not rebuilt or tested after the merge of `ff0b35ac`; packages' branch coverage; screenshots of both guides (pending). Minors left for the owner are in G1's As built.
 
 **Test design:** TD1 (test plan) and TD2 (test cases) cover AC1–AC25. UI journeys J1–J4 are proven by
 Vitest + RTL journey tests in FE1 and FE2 and walked by hand on the local stack in G1, not by a
@@ -339,6 +335,10 @@ unit test was split (`Should_SayTheBaselineIsTheImport_When_EveryIssueOfAClosedR
 
 **D32 — G1's coverage file lists use `df84cf22^`, not the plan file's first commit (2026-12-20, G1).** Plan reading: the changed files are `git diff --name-only $(git log --diff-filter=A --format=%h -1 -- docs/plans/036-…md) HEAD`. Built: on this branch that commit is `5343a3da`, long before C1, and the diff
 names 3345 `src` files, so the "plan's files" would have been most of the solution. The lists in G1's As built use C1's parent (`df84cf22^`) and exclude `ContractModels.g.cs` (generated), and for the frontend `schema.d.ts`, with `git diff --relative` (035 G1's finding). Cost: none; DOC1 or a later gate task that reuses the command line should change it too.
+
+**D33 — Releases are documented in two new guides, not in the work guide (2026-12-20, DOC1).** Plan reading: "the work-area guide in `docs/business-model/`" describes stacks, releases and the commands. Built: `areas/releases.md` (AREA-009) and `areas/stacks-setup.md` (AREA-010).
+`areas/work.md` is AREA-007, "descriptions, comments and files", at 2,300 of the 2,500 words a guide holds, and its scope line excludes boards, the backlog and statuses; a releases section would have broken both. One guide for the whole feature ran to 3,280 words, so it is split by person
+(the guide-shape rule): Managers' set-up in one, everyone else in the other. Other reading: add a section to `work.md` and cut it back, which loses the work guide's description and the content for the cut. Cost: two guide ids, two INDEX lines; F8 and F10 will extend `releases.md`, which is at the limit.
 
 ## Answered questions (2026-12-20)
 
@@ -996,6 +996,18 @@ code at HEAD ~15k. Guides modified 6k; delivery note 3k. Read-back 6k. Churn ×1
   "Called in code".
 - This task deletes the last prompt block, so it files the plan (Close-out step 8).
 
+**As built (2026-12-20):** the default branch was merged first (`20ebedc7`, no conflicts; `master`'s `ff0b35ac` cleared both integration reds: `ExportTablesTests` fixed and `QuarantineRuleTests` deleted),
+and the guides, the glossary, `features.md` and the delivery note were written from the code at that commit. No product code ran and no screen was captured (no environment was given).
+- **What differed.** The plan says "the work-area guide". `areas/work.md` (AREA-007) covers descriptions, comments and files and is at 2,300 words, so releases did not fit there: **D33**. Built: `areas/releases.md` (AREA-009: Members and build pipelines, 2,440 words) and
+  `areas/stacks-setup.md` (AREA-010: Managers, 1,500 words), split by person after the first draft ran to 3,280 words. `docs/features.md` gained a *Stacks and releases* section and corrections in the roles, overview, run, backlog, burn-up, CLI and MCP text; the
+  glossary rows *Stack*, *Open release*, *Target release* and *In the release* have their code names and `file:line`, and *Release state* is struck from Planned/Released to Open/Cut/Closed.
+- **Found while documenting.** (1) `features.md` said the backlog has no *Move to release*; it has had a bulk one since 2026-09-01, now listing each stack's open release (D29). (2) Only the Jira import carries versions: an Azure DevOps import makes no release
+  (`AzureDevOpsImportSource.cs` never calls `Version`), which is TD1's OQ2 answered by the code. (3) `tcms result post --stack` of AC23 is `run create --stack` (D28). (4) A Cut or Closed release still accepts a description (`ReleaseService.cs`, `ApplyUpdateAsync`).
+  (5) The date style is `2027-01-15` everywhere (`formatDate`), so G1's note that "the app's date style" is `15 Jan 2027` does not match the code: guide question Q2.
+- **Not delivered (delivery note).** AC23's results command, AC25 for Azure DevOps, a burn-up for a Closed release whose issues were all assigned late (D31). Nothing else of AC1–AC25 differed.
+- **Built but unverified.** Screenshots (pending in both guides); the guides' statements about screens come from the code at HEAD and G1's walk, not from a running screen. The delivery note's *Not verified* section lists G1's unverified items.
+- **Proof.** `docs/business-model/areas/releases.md`, `areas/stacks-setup.md`, `docs/deliveries/036-stacks-and-open-releases.md`; `doc-lint.py --dir docs/business-model` and `--dir docs/deliveries`: 0 errors (the warnings are the pending screenshots and the product name Azure DevOps).
+
 ## Close-out — every task
 
 Before you stop, in this order, in this file. Another task may be running in this working tree:
@@ -1052,40 +1064,4 @@ prompt may push or deploy.
 | G1 | `fe` | `fe-react` | FE2, T1, B4, TD2 | — | ~150k |
 | DOC1 | `docs` | `documenter` | G1 | — | ~110k |
 
-C1, B1, TD1, TD2, Q1, B2, B3, B4, T1, FE1, FE2 and G1 have landed; their prompts are deleted. Every other prompt is live.
-
----
-
-### DOC1 — the documentation and the delivery note (documenter, docs)
-
-````
-Depends on: G1
-Agent: documenter · Stack: docs
-
-Plan docs/plans/036-stacks-and-open-releases.md, task DOC1. Document F3 for its readers.
-
-Deliverable: docs/features.md and the work-area guide in docs/business-model/ describe stacks, open
-releases, targeting and moving in, the release list, and the CLI and MCP commands;
-docs/deliveries/036-stacks-and-open-releases.md says what people can do now, what works differently (no
-hand-made releases, no "Mark released" until F8's cut, results that should name a stack), and which
-acceptance criteria were not delivered (from G1's Status and As built). The glossary rows Stack, Open
-release, Target release and In the release (2026-12-20) gain their "Called in code".
-
-Read, in order: docs/business-model/INDEX.md and the work guide; docs/features.md's release sections;
-the spec's Goal and Acceptance criteria; G1's As built; the code at HEAD where a guide states
-behaviour.
-
-What G1 found, for the guides and the delivery note (its As built has the detail): the burn-up of an open release draws once it has an issue, and says "In the release" (D31); an issue's release link and
-an unprefixed `/releases/:id` address both land on the release; "Archived stacks" appears on the release list only once an archived stack has a release (an empty one is deleted on archive); the release header writes
-dates as `2027-01-15`. Say plainly in the delivery note what was not verified: a real pointer drag, V19/V20 on a populated instance, a closed release made by an import, the owner's questions OQ1–OQ5 and OQ7
-(TD1 §12), the two integration reds that are not this plan's, and that packages' branch coverage was not re-measured. G1 did not merge the default branch (`master` is ahead by `ff0b35ac`): merge it first
-(Close-out step 6), resolve by keeping both sides' rows, and document the merged code.
-
-Gate (own tests): the documenter's doc lint over the documents you touched and docs/deliveries/. No
-product code runs.
-
-You delete the last prompt block, so you also file the plan (Close-out step 8).
-
-Read the plan's "## Close-out — every task" last.
-Close out per the plan's "Close-out — every task" before you stop.
-````
+Every task has landed and every prompt is deleted; the plan is filed under `implemented/`.

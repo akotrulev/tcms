@@ -1,6 +1,6 @@
 # System Overview — TCMS
 
-**Created:** 2026-08-03 · **Last updated:** 2026-12-20 (areas 7 and 8) · **Owned by:** `be-shared-business-documentation`
+**Created:** 2026-08-03 · **Last updated:** 2026-12-20 (areas 7 to 10) · **Owned by:** `be-shared-business-documentation`
 **Derived from:** code by `be-documenter` @ `93444b2` on 2026-08-03
 
 ## What this system is, for whom
@@ -21,7 +21,7 @@ the `company_id`/RLS pattern referenced throughout every controller read this se
 `docs/specs/2026-07-30-tcms-erd.md` §0.1 (authoritative, referenced not re-verified line by
 line this session).
 
-## The ~~six~~ → eight functional areas
+## The ~~six~~ → ten functional areas
 
 | Area | File | Covers |
 |---|---|---|
@@ -33,6 +33,8 @@ line this session).
 | AREA-006 | [Documentation](areas/documentation.md) | Project spec pages, artifact register |
 | AREA-007 | [Work: descriptions, comments and files](areas/work.md) | Issue descriptions and comments in Markdown, files on them, command line and assistants |
 | AREA-008 | [Disk space used by files](areas/storage.md) | What files take on disk, for Company Admins and the Instance Admin; when uploads are refused |
+| AREA-009 | [Releases: planning work into each stack's open release](areas/releases.md) | Tagging an issue with a stack, targeting and moving into the open release, the release list, timeline, calendar and burn-up, from the web, command line and assistants |
+| AREA-010 | [Stacks: set up and retire](areas/stacks-setup.md) | A Manager's stacks: add, rename, reorder, archive, delete, each with its one open release; imported releases |
 
 **Parked, not documented:** ~~the `work` module (kanban board / work items)~~ → its boards, backlog,
 statuses and time (descriptions, comments and files are AREA-007, 2026-12-20) — flagged by
@@ -55,7 +57,7 @@ session).
 ## Project roles
 
 A project has two roles, Manager and Member (since 2026-12-20). A Member does the project's work; a
-Manager also runs its settings, people, CI credentials, releases, time approval and audit trail. An AI
+Manager also runs its settings, stacks, people, CI credentials, time approval and audit trail. Releases are edited by a Member and nobody marks one released (plan 036). An AI
 assistant never has more than a Member's reach. See [Identity & Access](areas/identity-access.md).
 
 ## Cross-area journeys
