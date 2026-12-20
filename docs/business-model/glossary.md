@@ -143,3 +143,19 @@ spec `docs/specs/2026-12-20-three-column-board-design.md`.
   and not a column; finishing the issue clears it.
 - **Status role** — which of To do, Working, In review or Done a status *is*, whatever it is called.
   Automation follows the role; the status can be renamed and not removed.
+
+## Settled 2026-12-20 — plan 024 F5 interview (cards follow pull requests)
+
+Settled in the `/product:plan-feature` session for F5 on 2026-12-20, run in the queue: no direction
+question was asked. Not built yet; spec `docs/specs/2026-12-20-cards-follow-pull-requests-design.md`.
+
+- **Connected repository** — a project's repository whose pull request events reach the product through a
+  GitHub webhook with its own secret. Avoid: integration, linked repo.
+- **Delivering pull request** — one that carries an issue's work: its title or branch names the key, or
+  its description names it after a closing word. Only these move a card. Avoid: linked pull request
+  (which also covers a mention).
+- **Mention** — a pull request that only names an issue in its description, or a revert: listed on the
+  issue, moves nothing.
+- **Merged, waiting** — an issue whose delivering pull request merged while the product could not put it
+  in a release; it carries the reason: needs a stack, needs a second person, or move not allowed. Avoid:
+  stuck, blocked (**Blocked** is the mark a person sets).
