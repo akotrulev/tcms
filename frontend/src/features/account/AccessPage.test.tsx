@@ -125,6 +125,22 @@ describe('Your access', () => {
     expect(imports).not.toHaveTextContent('Instance Admin')
   })
 
+  it('lists Storage as hidden only from a caller holding neither of its keys (035)', async () => {
+    mockReads({ [P1]: ['project:read'], [P2]: ['project:read'] })
+    renderPage()
+
+    expect(await hiddenEntry('Storage')).toHaveTextContent('Company Admin')
+  })
+
+  it('does not list Storage for a holder of its second key alone (035)', async () => {
+    mockReads({ [P1]: ['project:read'], [P2]: ['project:read'] }, ['system:settings'])
+    renderPage()
+
+    // Waited on an entry that is hidden either way, so the answer has arrived.
+    await hiddenEntry('Billing')
+    expect(screen.queryByText('Storage')).toBeNull()
+  })
+
   it('says nothing is hidden when the caller holds every gated key', async () => {
     const everyGate: PermissionKey[] = [
       'project:read',
@@ -138,6 +154,7 @@ describe('Your access', () => {
       'token:issue',
       'company:idp',
       'audit:view',
+      'company:settings',
     ])
     renderPage()
 

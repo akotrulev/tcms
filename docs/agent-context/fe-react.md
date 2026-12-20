@@ -1,6 +1,9 @@
 # fe-react — orientation cache
 
-**Baseline commit:** `219e6d1b` + 035 FE1's files · **Last verified:** 2026-12-20 · **Verdict this run (035 FE1):** DELTA
+**Baseline commit:** `c9aefcff` + 035 FE2's files · **Last verified:** 2026-12-20 · **Verdict this run (035 FE2):** DELTA
+(FE2 added the seams in the first session-log row; no version-lane change.)
+
+~~**Baseline commit:** `219e6d1b` + 035 FE1's files · **Verdict (035 FE1):** DELTA~~
 (035 moved `openapi.yaml`, `schema.d.ts`; FE1 added `react-markdown` 10.1.0 and `remark-gfm` 4.0.1, pinned exactly.)
 
 ~~**Baseline commit:** `3fead278` + 034 FE2's files · **Verdict (034 FE2):** DELTA~~
@@ -23,6 +26,7 @@ fabricates a **population rather than a failure**, and the first to gate a Compa
 non-credential key.)
 
 **Session log**
+- 2026-12-20 — 035 FE2: comments are Markdown with files, edit and delete: `features/tracker/{CommentFeed,CommentItem,DeleteCommentDialog}`; `useUpdateIssueComment` / `useDeleteIssueComment` in `api/queries/issues.ts`; `useRemoveIssueFile` now patches the comments cache too. The composer is `Comment.Editor`, the edit editor `Comment.Edit.Editor`; `Issue.Comments.Body` is gone. `/admin/storage` = `features/admin/StoragePage` (`useCompanyStorage`, `useInstanceStorage`, `keys.companyStorage` / `instanceStorage`). `app/nav.ts` `NavGate.orKey` is an either-key gate: ask through `gateKeys(gate)`, never `gate.key` alone. `formatBytes` stops at GB (pinned by `format.test.ts`). Gate green: 47 files, 623 tests.
 - 2026-12-20 — 035 FE1: issue descriptions are Markdown with files. New: `components/{MarkdownText,MarkdownEditor,FileList,AttachmentView,ImageViewer}`, `features/tracker/{IssueDescriptionPanel,RemoveFileButton}` (Task, Story and Epic use the panel), `api/queries/attachments.ts` (`useUploadDraft`, `useRemoveIssueFile`, `useAttachmentBlob`, `useCancelAttachmentBlob`), `lib/useObjectUrl`, `lib/useNearViewport`, `lib/describeError::uploadFailureSentence`, `test/files.ts`. `IssueNew.Description` is now `IssueNew.Description.Editor`. `IssueDetailPage` chunk is 211 kB (Markdown). Gate green: 32 files, 1024 tests. Screens seen only on a stand-in API.
 - **Uploads:** `api.upload(path, form, { signal, onProgress })` uses `XMLHttpRequest` when `onProgress` is given, behind `request`, so `tcmsFaults` covers it and `spyOn(api, 'upload')` still doubles it; `api.upload` and `fetchArtifact` default to `TIMEOUTS.transfer` (600 s). Browser limit `lib/attachments.ts::MAX_UPLOAD_BYTES` (100 MiB). Never point `<img>`/`<video>` at an `/api/v1` URL: bytes → `useAttachmentBlob` → `useObjectUrl`; `fileKind` keeps HTML/SVG/XML out of frames.
 - 2026-12-20 — 034 G1: whole set green (frontend 3273 tests). New seam `lib/dateInput.ts` (`isHalfFilled`): a `datetime-local` or `date` input holding half a value answers `''`, and jsdom has no `validity.badInput`, so a test states it with `Object.defineProperty(input, 'validity', …)`. The `date` inputs elsewhere still do not ask.

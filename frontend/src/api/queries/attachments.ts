@@ -7,7 +7,7 @@ import {
 } from '@tanstack/react-query';
 import { useCallback } from 'react';
 import { TIMEOUTS, api, fetchArtifact } from '../client';
-import type { Attachment, Issue } from '../types';
+import type { Attachment, Issue, IssueComment } from '../types';
 import { keys } from './keys';
 
 export interface DraftUpload {
@@ -39,12 +39,13 @@ export function useUploadDraft(projectId: string) {
 /**
  * Removes one file from an issue or one of its comments.
  *
- * The issue drops it at once and takes it back if the server refuses. A refusal raises the usual
- * notification, so there is nothing to handle here.
+ * The issue and the comment holding it drop it at once and take it back if the server refuses. A
+ * refusal raises the usual notification, so there is nothing to handle here.
  */
 export function useRemoveIssueFile(issueKey: string) {
   const client = useQueryClient();
   const queryKey = keys.issue(issueKey);
+  const commentsKey = keys.issueComments(issueKey);
   return useMutation({
     mutationFn: (attachmentId: string) =>
       api.del<void>(`/issues/${encodeURIComponent(issueKey)}/attachments/${attachmentId}`, {
@@ -52,17 +53,24 @@ export function useRemoveIssueFile(issueKey: string) {
       }),
     onMutate: async (attachmentId) => {
       await client.cancelQueries({ queryKey, exact: true });
+      await client.cancelQueries({ queryKey: commentsKey, exact: true });
+      const without = (files: Attachment[]) => files.filter((file) => file.id !== attachmentId);
       const previous = client.getQueryData<Issue>(queryKey);
       if (previous) {
         client.setQueryData<Issue>(queryKey, {
           ...previous,
-          attachments: previous.attachments.filter((file) => file.id !== attachmentId),
+          attachments: without(previous.attachments),
         });
       }
-      return { previous };
+      const previousComments = client.getQueryData<IssueComment[]>(commentsKey);
+      client.setQueryData<IssueComment[]>(commentsKey, (rows) =>
+        rows?.map((row) => ({ ...row, attachments: without(row.attachments) })),
+      );
+      return { previous, previousComments };
     },
     onError: (_error, _attachmentId, context) => {
       if (context?.previous) client.setQueryData(queryKey, context.previous);
+      if (context?.previousComments) client.setQueryData(commentsKey, context.previousComments);
     },
     // The issue's key is the prefix its comments are cached under, so both are read again.
     onSettled: () => client.invalidateQueries({ queryKey }),

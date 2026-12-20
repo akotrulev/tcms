@@ -262,7 +262,22 @@ describe('AppShell — the gated entries (005 C2, 021 §1)', () => {
     expect(launcher.queryByRole('menuitem', { name: /^API tokens/ })).toBeNull()
     expect(launcher.queryByRole('menuitem', { name: /^Single sign-on/ })).toBeNull()
     expect(launcher.queryByRole('menuitem', { name: /^Company audit/ })).toBeNull()
+    expect(launcher.queryByRole('menuitem', { name: /^Storage/ })).toBeNull()
   })
+
+  it.each(['company:settings', 'system:settings'] as const)(
+    'lists Storage for a holder of %s (035 AC14)',
+    async (key) => {
+      renderShell(`/projects/${OLB}/cases`, [key])
+      await barReady()
+
+      const { launcher } = await openLauncher()
+      expect(await launcher.findByRole('menuitem', { name: /^Storage/ })).toHaveAttribute(
+        'href',
+        '/admin/storage',
+      )
+    },
+  )
 
   it('draws the section for a caller holding ONE of the three, with only that entry in it', async () => {
     renderShell(`/projects/${OLB}/cases`, ['token:issue'])

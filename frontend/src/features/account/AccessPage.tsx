@@ -5,7 +5,7 @@ import type { PermissionKey, Project } from '../../api/types';
 import { Identifier } from '../../components/Identifier';
 import { PageHeader, Panel } from '../../components/PageHeader';
 import { Badge, Banner } from '../../components/kit';
-import { NAV, SETTINGS_SECTIONS, isFolder, type NavGate } from '../../app/nav';
+import { NAV, SETTINGS_SECTIONS, gateKeys, isFolder, type NavGate } from '../../app/nav';
 import { askableHoldersOf, listOfRoles, permissionLabels } from '../../lib/permissions';
 
 /**
@@ -118,12 +118,12 @@ export function AccessPage() {
     entry,
     lacking:
       entry.gate.scope === 'company'
-        ? inCompany.data && !companyHeld.has(entry.gate.key)
+        ? inCompany.data && !gateKeys(entry.gate).some((key) => companyHeld.has(key))
           ? COMPANY_WIDE
           : []
         : visible.filter((project) => {
             const grants = held.get(project.id);
-            return grants !== undefined && !grants.has(entry.gate.key);
+            return grants !== undefined && !gateKeys(entry.gate).some((key) => grants.has(key));
           }),
   })).filter(({ lacking }) => lacking.length > 0);
 

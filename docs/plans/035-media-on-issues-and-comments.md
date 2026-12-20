@@ -7,20 +7,20 @@ a Manager; the Instance Admin and Company Admins see disk use, and uploads stop 
 The CLI and the MCP server attach and read files, the hosted MCP through one-time upload links. Spec:
 `docs/specs/2026-12-12-media-on-issues-and-comments-design.md` (system plan 024, F2).
 
-**Status:** C1, I1, B1, TD1, TD2, Q1, B2, B3, B4, T1 and FE1 built (2026-12-20): the contract and its three
-generated copies, the lab proxy's upload caps and timeout (D20), `V17` and `V18`, the three owner types, the
-100 MB limits, the test plan (`docs/test-plans/035-media-on-issues-and-comments.md`), 92 test cases
+**Status:** C1, I1, B1, TD1, TD2, Q1, B2, B3, B4, T1, FE1 and FE2 built (2026-12-20): the contract and its
+three generated copies, the lab proxy's upload caps and timeout (D20), `V17` and `V18`, the three owner types,
+the 100 MB limits, the test plan (`docs/test-plans/035-media-on-issues-and-comments.md`), 92 test cases
 (`docs/test-cases/035-media-on-issues-and-comments.md`), 138 API acceptance tests; with B2 streaming uploads
 on every existing path, the disk floor (`507 disk-nearly-full`) and the two storage reads; with B3 draft
 uploads, claiming, files on issues and comments, safe serving, removal, issue deletion and the draft sweeper;
 with B4 comment edit and delete and one-time upload links; with T1 the CLI and MCP file and comment commands;
 with FE1 Markdown descriptions and new issues with pasted, dropped and picked files, and the 100 MB limit in
-the browser. No operation answers `501`, every Q1 test is green and `Tcms.ContractTests` is 47 of 47. Next:
-FE2, G1, DOC1. Built but unverified: no test case has been run; uploads and the upload-link `PUT` have crossed
-Kestrel on one machine only (T1's smoke), and nothing has crossed a real network or a proxy since the disk
-floor went in; the web app's file screens have never run against the real server; comments stay plain text
-in the web app until FE2; the sweeper has not fired in a running host; no telemetry has been smoked; the lab
-has not loaded the new Caddyfile or the two migrations.
+the browser; with FE2 comments with files, edit and delete, and the Storage page. No operation answers `501`,
+every Q1 test is green and `Tcms.ContractTests` is 47 of 47. Next: G1, DOC1. Built but unverified: no test
+case has been run; uploads and the upload-link `PUT` have crossed Kestrel on one machine only (T1's smoke),
+and nothing has crossed a real network or a proxy since the disk floor went in; the web app's file, comment
+and Storage screens have never run against the real server; the sweeper has not fired in a running host; no
+telemetry has been smoked; the lab has not loaded the new Caddyfile or the two migrations.
 
 Requires plan 034 (F1, two project roles), which has landed (D8). Re-based on the .NET backend on 2026-12-16
 (D13; system plan 024 D25): the plan was written on 2026-12-12 against the Java backend, and every backend
@@ -429,6 +429,18 @@ panel. A story with no description now shows the panel, so that it can be writte
 **D44 (2026-12-20, FE1) — A recording is read when Play is pressed.** The spec has the file become a player.
 It does, but the box holds a Play button until pressed: without it, opening an issue would pull every
 recording whole (OQ5), up to 100 MB each. Cost: one press.
+
+**D45 (2026-12-20, FE2) — The edit box's ids start `Comment.Edit`.** The spec lists one `Comment.Editor`.
+The new-comment box keeps it; the box that edits a comment is `Comment.Edit.Editor` (`.AttachButton`,
+`.Input`, `.Save`, `.Cancel`), so the two never share a locator. A file's removal is `Comment.Remove` under
+a picture or player and `Comment.Files.Remove` in the list. `Issue.Comments.Body` is gone. Cost: none.
+
+**D46 (2026-12-20, FE2) — A launcher gate can take either of two keys.** `NavGate` in `app/nav.ts` had one.
+Storage needs `company:settings` or `system:settings`, so it gained `orKey`, read through `gateKeys`. "Your
+access" names the company key's holders. Cost: none.
+
+**D47 (2026-12-20, FE2) — Saving an unchanged comment sends nothing.** The server marks every `PATCH` as an
+edit, so sending one would show "edited" on a comment nobody changed (AC10). Cost: none.
 
 ## Answered questions (2026-12-12)
 
@@ -1026,6 +1038,31 @@ then the floor over the changed files.
 - The launcher entry for Storage shows for `company:settings` or `system:settings` (through
   `lib/permissions.ts`); a Member reaching the URL gets the existing forbidden state.
 - **Not in FE2:** anything in FE1's files beyond using them.
+- **As built (2026-12-20):**
+  - **Comments:** `CommentFeed.tsx` rewritten; `CommentItem.tsx` and `DeleteCommentDialog.tsx` new, in
+    `frontend/src/features/tracker/`. Edit: the author with `issue:write`. Delete: the author with
+    `project:contribute`, or a `project:settings` holder, as `CommentService.cs` enforces it. Delete is
+    optimistic and rolls back; a 404 counts as gone. Ids in D45, the unchanged save in D47.
+  - **FE1's files:** `useRemoveIssueFile` in `api/queries/attachments.ts` now patches and rolls back the
+    comments cache too, so a comment's removed file reads "File removed" at once. No component changed.
+  - **Storage:** `features/admin/StoragePage.tsx` at `/admin/storage`, lazy (3.8 kB). Regions Disk and
+    Companies over `/storage-usage/instance` (60 s budget), Projects over `/storage-usage`; each read is sent
+    only with its key. Without either key: `Storage.Denied`, as the audit page does it. Launcher entry: D46.
+    Sizes stop at GB (`formatBytes`), so a 2 TB disk reads "2000 GB".
+  - **Also changed:** `AccessPage.test.tsx` holds `company:settings` in its "nothing is hidden" case, because
+    there is a new gated entry.
+  - **TD2's open questions, built as the spec says, not decided:** a comment naming the description's file
+    reads "File removed" (Q-4, TC-MEDIA-083); plain-text comments now render as Markdown and lose single line
+    breaks (Q-5).
+  - **Evidence:** `npm run build`, `npm run lint` and the gate's Vitest run: 47 files, 623 tests
+    (`CommentFeed.test.tsx` 29, `StoragePage.test.tsx` 10). Branch coverage over the changed files 85.55%
+    (run over tracker, admin, app, components, account, api and lib). `vitest related` over the changed
+    sources: 142 files, 1612 tests. `citedFiles` and `tierClaims`: 10 of 10. JS: `IssueDetailPage` 211.0 →
+    214.3 kB (gzip 61.6 → 62.1), the entry chunk 353.4 → 354.2 kB.
+  - **Seen in Chromium on a stand-in API** (no backend), light theme: the feed, the edit box, the delete
+    dialog at 390 px with focus returned to where it was on cancel, and the Storage page at 1280 and 390 px
+    (no sideways scroll). The divider between comments went in after the full-width shots and was not seen.
+  - **Unverified:** the real server or the lab; a real clipboard paste or desktop drop; the dark theme.
 
 ### G1 — the whole set, once, under the lock
 
@@ -1140,87 +1177,9 @@ push, deploy, or reload a proxy, except G1's walk, which re-seeds the lab and re
 | G1 | `fe` | `fe-react` | FE2, T1, B4, TD2, I1 | — | ~150k |
 | DOC1 | `docs` | `documenter` | G1 | — | ~110k |
 
-C1, I1, B1, TD1, TD2, Q1, B2, B3, B4, T1 and FE1 have landed (2026-12-20); every block below is live.
+C1, I1, B1, TD1, TD2, Q1, B2, B3, B4, T1, FE1 and FE2 have landed (2026-12-20); every block below is live.
 
 ---
-
-### FE2 — comments with files, edit and delete; the Storage page (fe-react, fe)
-
-````
-Depends on: FE1
-Agent: fe-react · Stack: fe
-
-You are `fe-react`. Task FE2 of docs/plans/035-media-on-issues-and-comments.md.
-
-Deliverable: The comment feed renders Markdown with files, shows "edited · time", and offers Edit
-(author) and Delete (author or Manager, confirmed); the Storage page at /admin/storage shows the
-Instance Admin's and Company Admin's figures; RTL tests cite AC9 (comment files), AC10, AC11 and AC14
-and walk J1, J3, J4 and J5.
-
-Read, in this order:
-1. CLAUDE.md ("Frontend", "Test-harness rules").
-2. The plan: task FE2, "Close-out — every task".
-3. The spec: `## Experience` (S1, the comment-feed delta, J1, J3, J4, J5).
-4. frontend/src/features/tracker/CommentFeed.tsx; frontend/src/app/router.tsx (the /admin routes);
-   the audit page under frontend/src/features/audit/ as the admin-page pattern;
-   frontend/src/api/queries/admin.ts; frontend/src/lib/permissions.ts.
-
-Do: the feed changes using FE1's components; StoragePage.tsx in frontend/src/features/admin/; the
-route and the launcher entry gated on company:settings or system:settings; queries in admin.ts.
-
-Traps:
-- Edit shows for the author only; Delete for the author or a project:settings holder — gate on
-  permissions, never role names.
-- Optimistic delete rolls back on refusal (drivingAFailedWrite() in its test).
-- Regions through DataRegion; each region loads and fails on its own.
-
-From C1 (landed): `UploadLink`, `CompanyStorage`, `SystemStorage` are aliased in
-frontend/src/api/types.ts; `CommentEditInput` is not yet. Factories `aCompanyStorage` and
-`aSystemStorage` are in frontend/src/test/fixtures.ts. `diskTotalBytes - diskFreeBytes` is the used
-figure; `lowSpace` is the warning.
-
-From B4 (landed): `PATCH` answers the comment with `editedAt` and its `attachments`; an empty or blank body
-is 400 on `body`; a non-author is 403 "Only the person who wrote a comment can edit it."; a refused delete is
-403; a comment already deleted is 404 on both, so treat a 404 on delete as gone rather than rolling it back
-into view.
-
-From TD1 (docs/test-plans/035-media-on-issues-and-comments.md): your rows are TP-001, TP-003–TP-005, TP-040,
-TP-041 (the Comment button), TP-045 and TP-046.
-
-From FE1 (landed), reuse these:
-- `MarkdownText {text, attachments, actions?}`: pass the comment's own files (`commentId === comment.id`);
-  `actions(attachment)` renders what follows each file.
-- `FileList {attachments, text, actions?, testId: 'Comment.Files'}`: lists what `text` does not name.
-- `MarkdownEditor {value, onChange, onBusyChange, projectId, testId: 'Comment', label}` gives
-  `Comment.Editor`, `.AttachButton`, `.Input`. `onBusyChange` is true while a file uploads **or has failed**:
-  disable Comment and Save on it. Mount it under a `key` per comment; unmounting aborts its uploads.
-- `features/tracker/RemoveFileButton {issueKey, projectId, attachment, testId}` confirms and removes. Its
-  hook, `useRemoveIssueFile` in `api/queries/attachments.ts`, is optimistic on the issue's cache only; a
-  comment's file goes after the refetch unless you patch the comments cache there too.
-- `features/tracker/IssueDescriptionPanel.tsx` is the pattern for view, edit, save and failure.
-- Tests: `src/test/files.ts` (`aFile`, awaited `pasteFiles` and `dropFiles`, `holdUploads`); where a picture
-  renders, mock `fetchArtifact` and `URL.createObjectURL`/`revokeObjectURL`.
-
-From TD2: a comment resolves references against its own `attachments`, so one naming the description's file
-reads "File removed" (basis Q-4, TC-MEDIA-083). Not decided: build it as the spec says and name it under
-As built.
-
-Not in FE2: changes to FE1's components beyond using them.
-
-Inner loop, while you iterate (plan §4, D14): run only the tests that cover what you changed —
-`npx vitest related --run <changed source files>` from frontend/. `npm run build`, lint and the gate
-below run once, at close; a scoped run never stands in for the gate.
-
-Gate:
-  (cd frontend && npm run build && npm run lint && npx vitest run src/features/tracker src/features/admin src/app src/components)
-Then the ≥ 80% branch floor over the changed files.
-
-From T1: the help guide's tool and command lists in `features/help/sections.tsx` are done (51 tools, the
-six commands). Both packages' `guideCopies.test.ts` pin them, so run those if you edit that file.
-
-Commit: `feat(tracker-ui,admin): comment files, edit and delete; storage page (035 FE2)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### G1 — the whole set, once, under the lock (fe-react, fe)
 
@@ -1306,6 +1265,11 @@ both MCP shapes and the `curl` line (it leaves one issue behind). Its over-limit
 refusal; behind Caddy the proxy may cut that send first, which is a finding about the message, so record
 what was said. Also upload one file from the CLI slowly enough to pass 300 s, or list that as unverified.
 
+From FE2: the comment feed and `/admin/storage` have only run in tests and on a stand-in API. In the walk
+paste into a new comment and into one being edited, remove a comment's file, delete a comment as its author
+and as a Manager, and open Storage from the launcher as a Company Admin and as the Instance Admin. TC-MEDIA-083
+reads "File removed" as built (Q-4, undecided).
+
 From FE1: its screens have only run in tests and on a stand-in API. In the walk paste a real screenshot, drop
 a real file, play and seek an MP4 and a WebM, open an issue's picture full size and download a file with a
 non-ASCII name. The web app allows a transfer 600 s; the lab proxy cuts an upload at 300 s.
@@ -1346,6 +1310,9 @@ Traps:
 - The production operator step is size and time (D6, D20): 105 MB for multipart POST and for
   PUT /api/v1/upload-links/*, and, if that proxy bounds how long a request body may take, about 5
   minutes for those two. The lab's deploy/shanks/Caddyfile shows both.
+- From FE2: Edit is for a comment's author; Delete for the author or a Manager. Storage is in the launcher's
+  Administration group for `company:settings` or `system:settings`; sizes are shown in GB at most. Comments
+  written before this feature now render as Markdown and lose single line breaks (Q-5).
 - From B1: an upload over 1 MiB is buffered in the backend container's temp directory, so that
   directory needs room for concurrent uploads of 105 MB (operator note). A form field over 1 MiB is now
   refused (D23). CLAUDE.md still says 15 migrations, `V1`–`V15`: there are 18.

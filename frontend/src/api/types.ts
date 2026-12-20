@@ -719,6 +719,7 @@ export type IssueTransitionInput = S['IssueTransitionInput'];
 export type AcceptanceCriterion = NonNullable<Issue['acceptanceCriteria']>[number];
 export type IssueComment = S['IssueComment'];
 export type IssueCommentInput = S['IssueCommentInput'];
+export type CommentEditInput = S['CommentEditInput'];
 /**
  * `tracker`'s projection of a `doc_link` row — **read-only from this module's endpoint.**
  *

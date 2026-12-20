@@ -19,6 +19,7 @@ import { useIssueSearch } from '../api/queries/issues';
 import { useProjects } from '../api/queries/projects';
 import { useCan, useCanInCompany } from '../auth/useCan';
 import { useDebouncedValue } from '../lib/useDebouncedValue';
+import { gateKeys } from './nav';
 import { PLACES, needsProject, type Place } from './places';
 
 /**
@@ -236,9 +237,7 @@ function PaletteBody({
   const places = useMemo(() => {
     const allowed = (place: Place) => {
       if (place.gate === undefined) return true;
-      return place.gate.scope === 'company'
-        ? inCompany.can(place.gate.key)
-        : inProject.can(place.gate.key);
+      return (place.gate.scope === 'company' ? inCompany : inProject).canAny(gateKeys(place.gate));
     };
     return PLACES.filter(
       (place) => allowed(place) && (projectId !== undefined || !needsProject(place)),
