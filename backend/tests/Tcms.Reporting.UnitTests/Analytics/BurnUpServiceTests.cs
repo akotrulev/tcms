@@ -81,6 +81,22 @@ public sealed class BurnUpServiceTests
     }
 
     [Test]
+    public async Task Should_CountAnIssueInScopeButNotDone_When_ItOnlyTargetsTheRelease()
+    {
+        var report = await ReportOverAsync(
+            new ReleaseIssue(Created.AddHours(-1), At("2026-08-12T10:00:00Z")),
+            new ReleaseIssue(Created.AddHours(-1), null));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(report.CountedTotal, Is.EqualTo(2), "targeting and in are scope");
+            Assert.That(report.DoneTotal, Is.EqualTo(1), "only the one moved in is done");
+            Assert.That(PointOn(report, "2026-08-12").TotalScope, Is.EqualTo(2));
+            Assert.That(PointOn(report, "2026-08-12").Done, Is.EqualTo(1));
+        });
+    }
+
+    [Test]
     public async Task Should_SayNothingTargetsTheRelease_When_NoIssueDoes()
     {
         var report = await ReportOverAsync();

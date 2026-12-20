@@ -86,6 +86,14 @@ public sealed partial class Seed
             ("key", key),
             ("case", caseId));
 
+    /// <summary>Moves the issue into the release it targets: the stamp <c>includeInRelease</c> writes.</summary>
+    public Task IncludeIssueRowAsync(Guid companyId, string key, CancellationToken cancellationToken) =>
+        InCompanyAsync(
+            companyId,
+            "UPDATE issue SET release_included_at = now() WHERE issue_key = @key",
+            cancellationToken,
+            ("key", key));
+
     public Task TargetIssueRowAsync(Guid companyId, string key, Guid releaseId, CancellationToken cancellationToken) =>
         InCompanyAsync(
             companyId,

@@ -41,11 +41,12 @@ public sealed class ReleaseFlow(
         return key;
     }
 
-    /// <summary>A story targeted at <paramref name="releaseId"/> and put in <c>Done</c>.</summary>
+    /// <summary>A story targeted at <paramref name="releaseId"/>, put in <c>Done</c> and moved into the release.</summary>
     public async Task<string> DoneStoryAsync(Guid releaseId, string title)
     {
         var key = await TargetedStoryAsync(releaseId, title);
         await issues.DoneAsync(key);
+        await seed.IncludeIssueRowAsync(companyId, key, cancellationToken);
         return key;
     }
 

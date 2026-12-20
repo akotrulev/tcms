@@ -18,6 +18,11 @@
     <None Include="../../src/Tcms.Tracker/Imports/ImportUrlGuard.cs" Link="repo/Tcms.Tracker/ImportUrlGuard.cs" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../src/Tcms.Integration/OutboundUrlGuard.cs" Link="repo/Tcms.Integration/OutboundUrlGuard.cs" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
+  <!-- The counted set readiness and burn-up share, read as text: nothing else can say the two predicates are one (plan 036 D11). -->
+  <ItemGroup>
+    <None Include="../../src/Tcms.Tracker/Releases/CountedSet.cs" Link="repo/Tcms.Tracker/CountedSet.cs" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../src/Tcms.Reporting/Analytics/DeliveryFacts.cs" Link="repo/Tcms.Reporting/DeliveryFacts.cs" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
   <ItemGroup>
     <Using Include="NUnit.Framework" />
   </ItemGroup>

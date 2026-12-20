@@ -26,6 +26,7 @@ public sealed class AnalyticsIsolationSeeder(Seed seed)
                 ReleaseId = release,
                 ReleaseAssignedAt = releaseCreated.AddHours(-1),
                 DoneAt = releaseCreated.AddDays(3),
+                ReleaseIncludedAt = releaseCreated.AddDays(3),
             },
             cancellationToken);
         await seed.IssueFactAsync(

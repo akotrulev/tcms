@@ -171,6 +171,7 @@ internal sealed partial class RunScheduleFiring(
             PlanId: requested.PlanId,
             ConfigurationId: schedule.ConfigurationId,
             ReleaseVersion: null,
+            ReleaseStack: null,
             BuildNumber: null,
             CommitSha: null,
             Branch: null,

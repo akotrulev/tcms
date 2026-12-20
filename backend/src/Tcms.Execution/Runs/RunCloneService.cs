@@ -79,6 +79,7 @@ internal sealed class RunCloneService(TcmsDbContext db, ProjectScope scope, RunC
             source.PlanId,
             request.ConfigurationId ?? source.ConfigurationId,
             request.ReleaseVersion ?? source.ReleaseVersion,
+            ReleaseStack: null,
             request.BuildNumber ?? source.BuildNumber,
             CommitSha: null,
             Branch: null,

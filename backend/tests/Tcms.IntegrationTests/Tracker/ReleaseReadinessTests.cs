@@ -147,7 +147,7 @@ public sealed class ReleaseReadinessTests : InProcessTest
     }
 
     [Test]
-    public async Task Should_BlockNothing_When_TheOpenIssueIsASpike()
+    public async Task Should_BlockOnTheSpike_When_ItTargetsTheReleaseWithoutBeingIn()
     {
         var release = await releases.ReleaseAsync("2.9");
         await releases.DoneStoryAsync(release, "A shippable story");
@@ -158,10 +158,11 @@ public sealed class ReleaseReadinessTests : InProcessTest
 
         Assert.Multiple(() =>
         {
-            Assert.That(answer.Stories.Total, Is.EqualTo(1));
-            Assert.That(answer.Stories.ExcludedSpikes, Is.EqualTo(1));
-            Assert.That(answer.Verdict, Is.EqualTo(ReleaseVerdict.NOT_TESTED));
-            Assert.That(answer.Blockers, Is.Empty);
+            Assert.That(answer.Stories.Total, Is.EqualTo(2), "plan 036: every non-epic issue counts, a spike included");
+            Assert.That(answer.Stories.Done, Is.EqualTo(1), "only the story in the release");
+            Assert.That(answer.Stories.ExcludedSpikes, Is.Zero, "no type is left out any more");
+            Assert.That(answer.Verdict, Is.EqualTo(ReleaseVerdict.NOT_READY));
+            Assert.That(answer.Blockers.Select(blocker => blocker.Key), Is.EqualTo(new[] { spike }));
         });
     }
 

@@ -56,9 +56,9 @@ public sealed partial class Seed
             """
             INSERT INTO issue_fact (issue_id, company_id, project_id, issue_key, title, type_name, type_level,
                                     counts_toward_completion, status_name, status_kind, release_id, release_assigned_at,
-                                    created_at, status_entered_at, done_at)
+                                    release_included_at, created_at, status_entered_at, done_at)
             VALUES (@id, @company, @project, @key, @title, 'Story', 'STORY', true, 'Backlog', @kind,
-                    CAST(@release AS uuid), CAST(@assigned AS timestamptz), @created, @created, CAST(@done AS timestamptz))
+                    CAST(@release AS uuid), CAST(@assigned AS timestamptz), CAST(@included AS timestamptz), @created, @created, CAST(@done AS timestamptz))
             """,
             cancellationToken,
             ("id", ids.NewId()),
@@ -69,6 +69,7 @@ public sealed partial class Seed
             ("kind", row.StatusKind),
             ("release", (object?)row.ReleaseId ?? DBNull.Value),
             ("assigned", (object?)row.ReleaseAssignedAt?.ToUniversalTime() ?? DBNull.Value),
+            ("included", (object?)row.ReleaseIncludedAt?.ToUniversalTime() ?? DBNull.Value),
             ("created", row.CreatedAt.ToUniversalTime()),
             ("done", (object?)row.DoneAt?.ToUniversalTime() ?? DBNull.Value));
     }

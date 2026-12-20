@@ -7,8 +7,8 @@ namespace Tcms.Tracker.Releases;
 internal sealed record EpicRow(Guid Id, string Key, string Title, DateOnly? StartDate, DateOnly? TargetDate, string Kind);
 
 /// <summary>
-/// A lane per stack, each release at the day the server draws it on. The epics are not yet placed under a release: that needs
-/// the descendants' release, which plan 036 B4 reads, so every epic is unscheduled until then.
+/// A lane per stack, each release at the day the server draws it on, with the epics a descendant of which targets or is in it. An
+/// epic none of whose descendants is in any release is unscheduled.
 /// </summary>
 internal static class RoadmapLanes
 {
@@ -18,23 +18,31 @@ internal static class RoadmapLanes
         IReadOnlyList<StackRef> stacks,
         IReadOnlyList<ReleaseRow> releases,
         IReadOnlyList<EpicRow> epics,
+        IReadOnlyList<EpicPlacement> placements,
         IReadOnlyDictionary<Guid, int?> percentages,
         IReadOnlyDictionary<Guid, ReleaseVerdict> verdicts)
     {
         var byStack = releases.ToLookup(release => release.StackId);
+        var epicsOf = placements.ToLookup(placement => placement.ReleaseId, placement => placement.EpicId);
+        var placed = placements.Select(placement => placement.EpicId).ToHashSet();
         return new Roadmap(
             lanes: stacks
                 .Select(stack => new RoadmapLane(
-                    releases: byStack[stack.Id].Select(release => ViewOf(release, verdicts[release.Id])).ToList(),
+                    releases: byStack[stack.Id]
+                        .Select(release => ViewOf(
+                            release,
+                            verdicts[release.Id],
+                            epics.Where(epic => epicsOf[release.Id].Contains(epic.Id)).Select(epic => ViewOf(epic, percentages)).ToList()))
+                        .ToList(),
                     stack: stack))
                 .ToList(),
-            unscheduled: epics.Select(epic => ViewOf(epic, percentages)).ToList());
+            unscheduled: epics.Where(epic => !placed.Contains(epic.Id)).Select(epic => ViewOf(epic, percentages)).ToList());
     }
 
     /// <summary>The release on its roadmap lane. Its date is the day it is drawn on: the target while open, then the cut, then the close.</summary>
-    private static RoadmapRelease ViewOf(ReleaseRow release, ReleaseVerdict verdict) => new(
+    private static RoadmapRelease ViewOf(ReleaseRow release, ReleaseVerdict verdict, IReadOnlyList<RoadmapEpic> epics) => new(
         date: Instant.Of(DateOf(release)),
-        epics: [],
+        epics: epics,
         id: release.Id,
         status: Enum.Parse<ReleaseStatus>(release.Status),
         targetDate: Instant.Day(release.TargetDate),

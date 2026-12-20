@@ -82,6 +82,7 @@ internal sealed record RunScheduleEdit(
         PlanId: body.Scope?.PlanId,
         ConfigurationId: null,
         ReleaseVersion: null,
+        ReleaseStack: null,
         BuildNumber: null,
         CommitSha: null,
         Branch: null,

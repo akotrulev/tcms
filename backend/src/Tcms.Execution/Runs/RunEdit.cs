@@ -11,6 +11,7 @@ internal sealed partial record RunEdit(
     string Name,
     Guid? PlanId,
     string? ReleaseVersion,
+    string? ReleaseStack,
     string? BuildNumber,
     string? CommitSha,
     string? Branch,
@@ -19,6 +20,7 @@ internal sealed partial record RunEdit(
 {
     public const int MaxName = 200;
     public const int MaxRelease = 100;
+    public const int MaxStack = 40;
     public const int MaxBranch = 255;
     public const int MaxTag = 60;
 
@@ -72,6 +74,7 @@ internal sealed partial record RunEdit(
         }
 
         var releaseVersion = Bounded(request.ReleaseVersion, "releaseVersion", MaxRelease, "the release version", errors);
+        var releaseStack = Bounded(request.ReleaseStack, "releaseStack", MaxStack, "the stack name", errors);
         var buildNumber = Bounded(request.BuildNumber, "buildNumber", MaxRelease, "the build number", errors);
         var commitSha = PlanEdit.TrimToNull(request.CommitSha);
         if (commitSha is not null && !GitObjectName().IsMatch(commitSha))
@@ -112,7 +115,7 @@ internal sealed partial record RunEdit(
 
         return errors.IsEmpty
             ? new Outcome.Valid(new RunEdit(
-                name!, request.PlanId, releaseVersion, buildNumber, commitSha, branch, request.AssigneeId, resolved))
+                name!, request.PlanId, releaseVersion, releaseStack, buildNumber, commitSha, branch, request.AssigneeId, resolved))
             : new Outcome.Invalid(errors.ToDictionary());
     }
 

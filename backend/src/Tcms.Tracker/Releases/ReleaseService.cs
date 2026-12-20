@@ -222,26 +222,25 @@ internal sealed class ReleaseService(
     }
 
     /// <summary>
-    /// What a release's row does not hold: its stack's name, and how many live issues target it and are in it. A plain tally of the
-    /// issues naming the release; the counted set of readiness and burn-up (no epics, no child beside its parent) is B4's.
+    /// What a release's row does not hold: its stack's name, and how many counted issues (<see cref="CountedSet"/>) only target it
+    /// and how many are in it.
     /// </summary>
     private async Task<Func<ReleaseRow, (string StackName, int Targeting, int Included)>> FiguresAsync(
         IReadOnlyCollection<ReleaseRow> releases, CancellationToken cancellationToken)
     {
         Guid[] stackIds = [.. releases.Select(release => release.StackId).Distinct()];
-        Guid[] releaseIds = [.. releases.Select(release => release.Id)];
         var names = await db.Set<StackRow>().AsNoTracking()
             .Where(stack => stackIds.Contains(stack.Id))
             .ToDictionaryAsync(stack => stack.Id, stack => stack.Name, cancellationToken);
-        var tallies = (await db.Set<IssueRow>().AsNoTracking()
-                .Where(issue => issue.DeletedAt == null && issue.ReleaseId != null && releaseIds.Contains(issue.ReleaseId.Value))
-                .GroupBy(issue => new { issue.ReleaseId, Included = issue.ReleaseIncludedAt != null })
-                .Select(group => new { group.Key.ReleaseId, group.Key.Included, Count = group.Count() })
-                .ToListAsync(cancellationToken))
-            .ToDictionary(tally => (tally.ReleaseId.GetValueOrDefault(), tally.Included), tally => tally.Count);
+        var counts = new Dictionary<Guid, ReleaseCounts>();
+        foreach (var release in releases)
+        {
+            counts[release.Id] = await db.CountsOfAsync(release, cancellationToken);
+        }
+
         return release => (
             names.GetValueOrDefault(release.StackId, string.Empty),
-            tallies.GetValueOrDefault((release.Id, false)),
-            tallies.GetValueOrDefault((release.Id, true)));
+            checked((int)counts[release.Id].Targeting),
+            checked((int)counts[release.Id].Included));
     }
 }

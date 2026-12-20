@@ -13,7 +13,7 @@ public sealed class RunScopeDocumentTests
     public void Should_ReadBackWhatWasAsked_When_TheRequestIsStored()
     {
         var stored = RunScopeDocument.Of(new RunWriteBody(
-            "Smoke", Plan, null, null, null, null, null, [Case, Case, null], [Suite], [" a ", "a"], null, null));
+            "Smoke", Plan, null, null, null, null, null, null, [Case, Case, null], [Suite], [" a ", "a"], null, null));
 
         var read = RunScopeDocument.Read(stored)!;
 
@@ -29,7 +29,7 @@ public sealed class RunScopeDocumentTests
     [Test]
     public void Should_LeaveOutThePlan_When_NoneWasNamed() =>
         Assert.That(
-            RunScopeDocument.Of(new RunWriteBody("Smoke", null, null, null, null, null, null, null, null, null, null, null)),
+            RunScopeDocument.Of(new RunWriteBody("Smoke", null, null, null, null, null, null, null, null, null, null, null, null)),
             Is.EqualTo("""{"caseIds":[],"suiteIds":[],"tags":[]}"""));
 
     [Test]

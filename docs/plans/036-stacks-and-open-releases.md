@@ -12,10 +12,11 @@ create/delete/publish removed), TD1 (the test plan, `TP-001`–`TP-105`, 18 open
 questions), TD2 (the test cases), Q1 (ten acceptance classes in `Acceptance/Stacks/`), B2 (the seven stack operations, the
 changed `listReleases`/`getRelease`/`updateRelease`, `NextVersion`, the repository `stackId`, imports into the archived "Imported"
 stack) and B3 (an issue's stack, target release and "in the release": `createIssue`/`updateIssue` `stackId` and `release`,
-`includeInRelease`/`excludeFromRelease`, `listIssues?releaseId`, history rows, `issue_fact.stack_id`/`release_included_at`) are built;
-their gates are green (2026-12-20). Next: B4, then T1, FE1, FE2, G1, DOC1. Built but unverified: nothing here has run beyond
-Testcontainers databases; `Tcms.ContractTests` stays red on one test until B4 (`IngestionInput`/`TestRunInput.releaseStack`); 10 Q1 tests
-are red until B4 (`ReleaseReadersTests` and the readiness/burn-up half of `TargetAndIncludeTests`' TP-007, plus the run's `releaseStack`);
+`includeInRelease`/`excludeFromRelease`, `listIssues?releaseId`, history rows, `issue_fact.stack_id`/`release_included_at`) and B4
+(readiness and burn-up over one counted set, `releaseStack` on ingestion and runs, results matched per stack with `resultsWithoutStack`,
+the roadmap's lanes with their epics) are built; their gates are green (2026-12-20), `Tcms.ContractTests` and every Q1 test included.
+Next: T1, FE1, FE2, G1, DOC1. Built but unverified: nothing here has run beyond
+Testcontainers databases; the burn-up's "insufficient" verdict for a release whose scope all arrived after it was created (B4's As built);
 no test races a target against an archive (TP-019 holds by the share lock); the frontend and the `cli`/`mcp` packages do not compile
 against the new contract until FE1/FE2 and T1; V19/V20 were never applied to a database that held releases with issues pointing at
 them. The .NET cutover (plan 033) and plan 034 (F1) were already filed as implemented on the default branch on 2026-12-20, so
@@ -294,6 +295,15 @@ make the burn-up done line step before the scope line (`release_assigned_at` res
 (3) An unknown, deleted or other-project `stackId` is `400` on `stackId` before any rule runs, so an epic given an unknown stack answers `400`, not `epic-has-no-stack`; an archived one the
 issue does not already carry is `422 stack-archived` (Q1, D19). (4) `release-not-open` and `release-wrong-stack` are checked in the rules against the open release the service reads, so
 they are unreachable through the API (D13) and a missing open release answers `release-not-open`. Cost: none.
+
+**D27 — B4 left the spec silent on six points; each was decided as follows (2026-12-20).** (1) `excludedSpikes` is served as 0 and `inProgress`/`notStarted` split the issues only *targeting* the release
+(`notStarted` = status kind `NOT_STARTED`, `inProgress` = any other kind, a finished one not yet moved in included), so `done + inProgress + notStarted = total`. Spec reading: "the count names are unchanged" and the counted set is
+every non-epic issue, so no type is left out; the old reading kept spikes out of both numbers. The 030 test `Should_BlockNothing_When_TheOpenIssueIsASpike` asserted the superseded rule and was rewritten
+(`Should_BlockOnTheSpike_…`). (2) "Done" is `release_included_at`, not the status kind; a story whose status is Done but is not in the release is a blocker. 030/031 harness helpers that staged "done" by status now also stamp the inclusion.
+(3) A version shared by several releases is counted over every release of the project, archived stacks included, so an imported closed release of "2.4.0" and a new open "2.4.0" make a stackless result ambiguous; a result whose run row is
+gone counts as stackless (the 030 tests seed `execution_fact` rows with invented run ids), but no run is named for it. (4) `resultsWithoutStack` counts execution rows of the version with no stack, not distinct cases or runs.
+(5) An epic is listed under every release a descendant at any depth targets or is in (recursion over `parent_id`); "unscheduled" is an epic with no placement, whatever its dates. (6) The two predicate copies live in
+`CountedSet.cs` and `DeliveryFacts.cs` (the only Reporting file naming `issue_fact`), and the test that holds them equal lives in `Tcms.Tracker.UnitTests`, which reads both sources as text. Cost: none.
 
 ## Answered questions (2026-12-20)
 
@@ -703,6 +713,28 @@ then the floor over the files it changed.
   case-insensitively.
 - **Not in B4:** the screens (FE2).
 
+**As built (2026-12-20):**
+- The counted set is one predicate text, `backend/src/Tcms.Tracker/Releases/CountedSet.cs` (`Predicate`, between `---- BEGIN/END SHARED COUNTED SET ----`) and
+  the same region in `backend/src/Tcms.Reporting/Analytics/DeliveryFacts.cs`: `FROM issue_row c LEFT JOIN issue_row p … WHERE … NOT c.is_epic AND p.id IS NULL`.
+  Each side defines its own `issue_row` CTE (`NOT MATERIALIZED`; Tracker over `issue`+type+status+`issue_fact.release_assigned_at`, Reporting over `issue_fact`), so the
+  text is table-neutral. `tests/Tcms.Tracker.UnitTests/Releases/CountedSetMirrorsTheBurnUpTests.cs` reads both source files (linked into the test output, as the URL-guard
+  mirror is) and fails when the regions differ (seen failing once by editing one copy). `ReadinessService`, `ReleaseService` (`includedCount`/`targetingCount`, now `CountsOfAsync`)
+  and the burn-up all read it.
+- Readiness: `Stories.Total` = counted rows, `Done` = rows in the release (`release_included_at`), `ExcludedSpikes` = 0, a blocker is a counted issue not yet in the release or in it with an
+  unproven case; `ReleaseReadiness.epics` = epics with a descendant in the release (`EpicPlacements`, a recursive CTE over `parent_id`). `scopeAddedAfterCreation` now counts the same rows.
+  Burn-up: `ReleaseIssue(AssignedAt, IncludedAt)`; scope steps on `release_assigned_at`, done on `release_included_at`.
+- Results: `IngestionBody` and `RunWriteBody` carry `ReleaseStack` (after `ReleaseVersion`), `RunEdit.ReleaseStack` (≤ 40, trimmed, `releaseStack` field error), `TestRun.Create` stores it; a clone,
+  a schedule and the demo seed pass none. `ReleaseFacts` matches `execution_fact` joined to `test_run` on `lower(release_stack)` = the release's stack name, or no stack and the version held by
+  exactly one release of the project; `ResultsWithoutStackAsync` counts the stackless results of a version held by more than one release. Both are in `ReadinessRules.Tests(…, resultsWithoutStack)`.
+- Roadmap: `RoadmapLanes.Of` takes the `EpicPlacement`s; each release lists its epics, `Unscheduled` is the epics with no placement. The cut and closed dates have unit tests (`ImportedClosed` makes a closed row;
+  no cut row can be made until F8).
+- Tests changed outside Q1's: `ReleaseReadinessTests` (the spike test now says a targeting spike blocks, D27), `ReadinessRulesTests`, `RoadmapLanesTests`, `BurnUpServiceTests`, `RunEditTests` and three more positional
+  constructors; harness `ReleaseFlow.DoneStoryAsync` also moves the story in (`Seed.IncludeIssueRowAsync`), `DeliveryIssueRow.ReleaseIncludedAt` (the analytics seeder stamps it where it stamped `DoneAt`).
+- Gate: build clean, `dotnet format --verify-no-changes` clean; Tracker.UnitTests 736, Reporting.UnitTests 315, Execution.UnitTests 539, ContractTests 47, ArchitectureTests 153, Server.UnitTests 291 green; the plan's
+  integration filter 569 green (the ten B3 reds included); branch coverage 92.8% (195/210) over the changed files that hold logic (unit + integration, OpenCover merge).
+- Built but unverified: the burn-up's sufficiency still reads "No story-level issue is targeting this release yet" (wording left for FE2/DOC1), and because every open release now exists before its issues, a release whose
+  whole scope arrives after its creation reports "insufficient" (the original-scope baseline is the release row's `created_at`); nobody has judged whether that is the chart wanted.
+
 ### T1 — the CLI and the MCP server on stacks and releases
 
 **Stack:** `ts` · **Agent:** `tooling-engineer`
@@ -869,77 +901,9 @@ prompt may push or deploy.
 | G1 | `fe` | `fe-react` | FE2, T1, B4, TD2 | — | ~150k |
 | DOC1 | `docs` | `documenter` | G1 | — | ~110k |
 
-C1, B1, TD1, TD2, Q1, B2 and B3 have landed; their prompts are deleted. Every other prompt is live.
+C1, B1, TD1, TD2, Q1, B2, B3 and B4 have landed; their prompts are deleted. Every other prompt is live.
 
 ---
-
-### B4 — readiness, burn-up, roadmap and results over stacks (be-dotnet, be)
-
-````
-Depends on: B3
-Agent: be-dotnet · Stack: be
-
-Plan docs/plans/036-stacks-and-open-releases.md, task B4. Re-base the readers on stacks.
-
-Deliverable: readiness (Tcms.Tracker/Releases/ReadinessService.cs) and burn-up
-(Tcms.Reporting/Analytics/DeliveryFacts.cs, BurnUpService.cs) share plan §2's counted set — non-epic
-issues with release_id = the release whose parent is not in the same release — as one predicate text in
-both, with a test comparing them (D11); burn-up's scope line steps on release_assigned_at and its done
-line on release_included_at. Ingestion stores releaseStack on test_run (Tcms.Execution/Ingestion/
-IngestionBody.cs, IngestionWrite.cs, IngestionService.cs; Runs/RunWriteBody.cs, RunWrite.cs) and
-ReleaseFacts.cs matches results per plan §2, with ReadinessSummary.resultsWithoutStack. RoadmapService
-and RoadmapLanes answer lanes by stack per the spec. Every Q1 test is green.
-
-Read, in order: plan §2 (Counted set, Results), D11; spec "## Components" (Readers re-based);
-ReadinessService.cs, ReleaseFacts.cs (its comment on matching by text), RoadmapService.cs,
-RoadmapLanes.cs, DeliveryFacts.cs, BurnUpService.cs, the ingestion and run-write files; Q1's
-ReleaseReadersTests.
-
-Gate (own tests): cd backend && dotnet build Tcms.slnx && dotnet format Tcms.slnx --verify-no-changes;
-dotnet test tests/Tcms.Tracker.UnitTests; dotnet test tests/Tcms.Reporting.UnitTests;
-dotnet test tests/Tcms.Execution.UnitTests --filter "FullyQualifiedName~Ingestion";
-dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Acceptance.Stacks.|FullyQualifiedName~.Tracker.Release|FullyQualifiedName~.Reporting.|FullyQualifiedName~.Execution.Ingestion";
-then the ≥ 80% floor over the files you changed.
-
-C1 (landed) fixed the shapes (D13): `releaseStack` (nullable text, max 40) on `IngestionInput`,
-`TestRunInput` and `TestRun`; `resultsWithoutStack` (required integer) on `ReadinessSummary` and
-`ReleaseTests`; `Roadmap {lanes: [RoadmapLane {stack: StackRef, releases: [RoadmapRelease]}],
-unscheduled}`, where `RoadmapRelease.date` is the day it is drawn on (an open release's target date;
-a cut one's `cutAt` day; a closed one's `closedAt` day; null for an open release with no date) and
-`RoadmapEpic.releaseId` no longer exists. `ReleaseSummary` and `Release` carry `includedCount`
-and `targetingCount`.
-
-Traps: Tcms.Reporting may not reference Tcms.Tracker (tests/Tcms.ArchitectureTests): read issue_fact,
-never a tracker table. Results stay matched on text; compare the stack name case-insensitively.
-
-B1 (landed) left stopgaps for you to replace: `ReleaseService` counts `targetingCount`/`includedCount` by a plain tally of
-the issues naming the release (use the counted set); `RoadmapService`/`RoadmapLanes` draw a lane per active stack with each
-release at its date (`Release.cutAt`/`closedAt`/`targetDate` by status) and every epic unscheduled, so place epics under the
-releases their descendants target; `ReadinessRules.Tests` and `ReadinessService` answer `resultsWithoutStack` 0;
-`RunService` serves `releaseStack` and nothing writes it. `Tcms.ContractTests` is red until the ingestion and issue shapes
-are served: `IngestionInput.releaseStack` and `TestRunInput.releaseStack` (you; B3 served the issue shapes and left the stub table empty). `tests/Tcms.Tracker.UnitTests`
-`RoadmapLanesTests` was rewritten by B1 for the lane shape; the cut and closed dates of `RoadmapLanes.DateOf` have no test yet
-(no behaviour makes a cut release: add them when F8 or your fixture can).
-
-From Q1 (landed): ReleaseReadersTests is yours. It delivers facts before it reads (`ReaderFactsFlow`: tracker issue_fact refresh then
-execution_fact refresh), because the shared host's clock never runs the projections. Five of its tests are green on arrival (the lane
-shape, dates, the cut and closed days, the two results matches that need no stack): keep them green. Assumptions: a result naming a stack that does not exist counts
-for no release and is not in `resultsWithoutStack` (OQ7); a version shared by two stacks with no stack named counts for neither and shows in
-`resultsWithoutStack` on both `ReleaseTests` and `ReadinessSummary`; a cut release is drawn on the UTC day of `cutAt` (OQ10); a task whose story
-targets another stack's release is counted in its own release. B2 repaired the 500 in ReleaseService.FiguresAsync (D20): it is still the plain tally you replace. `ReleaseQueries.ReleasesListedAsync` orders
-a project's releases by stack position (archived stacks last), Open/Cut/Closed, then newest first; `RoadmapService` already reads `ReleasesOfAsync`, which uses it.
-Imported releases are CLOSED rows of an archived "Imported" stack with `cut_at` = `closed_at` = the import time, and their issues carry `release_included_at` (D24).
-
-From B3 (landed): an issue's `stack_id`, `release_id` and `release_included_at` are written by `IssueWriteService` (create, PATCH, `includeInRelease`, `excludeFromRelease`) and copied to
-`issue_fact` by `IssueFactProjection`, so `DeliveryFacts` reads `issue_fact.release_included_at` and `stack_id`. A stack change moves a targeting or in issue to the new stack's open release
-and restamps `release_included_at` (D26); clearing the stack clears release and both stamps; epics carry neither. Nine of ReleaseReadersTests (one of them, `Should_KeepTheStackAsTextOnARunMadeByHand_…`, needs `TestRunInput.releaseStack`) plus `TargetAndIncludeTests`' TP-007 test
-(readiness `Stories.Done`, burn-up `DoneTotal`) are the 10 reds B3 left for you: all must be green when you stop.
-
-Not in B4: the screens.
-
-Read the plan's "## Close-out — every task" last.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### T1 — the CLI and the MCP server on stacks and releases (tooling-engineer, ts)
 
@@ -970,7 +934,8 @@ run --root cli src/reads.test.ts src/writes.test.ts src/writeConformance.test.ts
 (client → cli → mcp), never `--workspaces`.
 
 C1 (landed) left three `UNOFFERED` lines in packages/client/src/test/shapesContract.test.ts:
-`IssueInput.stackId`, `IssueInput.release` and `TestRunInput.releaseStack`. Close each by offering the
+`IssueInput.stackId`, `IssueInput.release` and `TestRunInput.releaseStack` (B4, landed: the server stores it trimmed, 40 characters at most, `400`-style field error `releaseStack` past that, and matches it
+case-insensitively against the stack name; a result naming a stack that does not exist counts for no release). Close each by offering the
 field (a stack NAME resolved against `GET …/stacks`, never the UUID) and delete its line.
 `IssueInput.releaseId` no longer exists. `release: TARGET|NONE` is the contract's; `in` is
 `POST /issues/{key}/release/include` (and `…/exclude` for back to targeting), so the CLI's
@@ -1074,6 +1039,10 @@ detail's two lists read `GET /issues?projectId=…&releaseId=…` and split on `
 `Stack.openRelease` has no counts: the overview reads `listReleases?status=OPEN` for them. The
 status enum is `OPEN|CUT|CLOSED`; `ReleaseDetailPage.tsx`, `RoadmapView.tsx`, `nextRelease.ts`,
 `releaseBadge.ts` and `lib/labels.ts` are the red call sites.
+
+B4 (landed): `ReleaseStories.excludedSpikes` is always 0 (no type is left out of the counted set), `done` means *in the release*, `total` is targeting + in, and a targeting issue is a blocker whatever its status;
+`ReleaseReadiness.epics` and `RoadmapRelease.epics` list the epics with a descendant in the release, `Roadmap.unscheduled` the epics with none; `ReadinessSummary.resultsWithoutStack` and `ReleaseTests.resultsWithoutStack`
+are the stackless results of a version several stacks hold (show it as "results posted without a stack"). The burn-up's insufficiency sentence still says "story-level".
 
 Traps: noVelocity.test.ts and routeMeta.test.ts read routes — change them only where a route really
 changed. Measure the bundle before and after if you add a dependency (none is planned).

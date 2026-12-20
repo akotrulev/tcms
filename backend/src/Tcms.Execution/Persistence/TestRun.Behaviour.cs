@@ -36,6 +36,7 @@ public sealed partial class TestRun
             Status = RunStatus.NotStarted,
             ReleaseVersion = edit.ReleaseVersion,
             ReleaseSortKey = Http.ReleaseSortKey.Of(edit.ReleaseVersion),
+            ReleaseStack = edit.ReleaseStack,
             BuildNumber = edit.BuildNumber,
             CommitSha = edit.CommitSha,
             Branch = edit.Branch,

@@ -4,7 +4,7 @@ using Tcms.Tenancy;
 namespace Tcms.Reporting.Analytics;
 
 /// <summary>
-/// Done against total scope for one release, week by week — the Java <c>BurnUpService</c>. The point of the chart is the step
+/// Done (moved in) against total scope (targeting or in) for one release, week by week — the Java <c>BurnUpService</c>. The point of the chart is the step
 /// where scope arrived after the release was created, so a team does not read as going backwards for no visible reason.
 /// </summary>
 internal sealed class BurnUpService(ProjectScope scope, ICompanyContext company, IDeliveryFacts facts, TimeProvider time)
@@ -47,7 +47,7 @@ internal sealed class BurnUpService(ProjectScope scope, ICompanyContext company,
     // Added late means assigned strictly after, as the readiness page counts it: the same instant is original scope.
     private static BurnUpReport Report(ReleaseBaseline release, IReadOnlyList<ReleaseIssue> issues, DateOnly today)
     {
-        var done = issues.Count(issue => issue.DoneAt is not null);
+        var done = issues.Count(issue => issue.IncludedAt is not null);
         var addedLate = issues.Count(issue => issue.AssignedAt > release.CreatedAt);
         var sufficiency = SufficiencyOf(issues.Count, addedLate);
         return new BurnUpReport(
@@ -103,6 +103,6 @@ internal sealed class BurnUpService(ProjectScope scope, ICompanyContext company,
         var date = new DateTimeOffset(day.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero);
         var end = date.AddDays(1);
         var inScope = issues.Where(issue => issue.AssignedAt < end).ToList();
-        return new BurnUpPoint(date, inScope.Count(issue => issue.DoneAt < end), inScope.Count);
+        return new BurnUpPoint(date, inScope.Count(issue => issue.IncludedAt < end), inScope.Count);
     }
 }

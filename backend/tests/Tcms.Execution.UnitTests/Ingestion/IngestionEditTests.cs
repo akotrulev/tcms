@@ -9,7 +9,7 @@ public sealed class IngestionEditTests
     private const int MiB = 1024 * 1024;
 
     private static IngestionBody Body(string? format = "JUNIT", string? report = "<testsuite/>") =>
-        new(format, report, null, null, null, null, null, null, null);
+        new(format, report, null, null, null, null, null, null, null, null);
 
     private static IReadOnlyDictionary<string, IReadOnlyList<string>> ErrorsOf(IngestionBody? body, string? key = "k") =>
         ((IngestionEdit.Outcome.Invalid)IngestionEdit.Validate(body, key)).Errors;
