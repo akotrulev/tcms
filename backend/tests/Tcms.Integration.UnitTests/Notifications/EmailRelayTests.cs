@@ -33,6 +33,33 @@ public sealed class EmailRelayTests
     }
 
     [Test]
+    public async Task Should_LogIn_When_TheRelayHasCredentials()
+    {
+        using var relay = new TcpListener(IPAddress.Loopback, 0);
+        relay.Start();
+        using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        var received = AcceptOneAsync(relay, deadline.Token);
+        var adapter = new EmailNotificationAdapter(
+            Options.Create(new MailOptions
+            {
+                Host = "127.0.0.1",
+                Port = ((IPEndPoint)relay.LocalEndpoint).Port,
+                Username = "relay-user",
+                Password = "relay-pass",
+            }),
+            Options.Create(new NotificationMailOptions()),
+            TimeProvider.System);
+
+        await adapter.DeliverAsync(new("Done", "s", []), new(NotificationChannelKind.EMAIL, null, ["a@b.test"]), deadline.Token);
+
+        var commands = await received;
+        Assert.That(
+            commands.Where(line => line.StartsWith("AUTH", StringComparison.Ordinal) || line.StartsWith("MAIL", StringComparison.Ordinal)),
+            Is.EqualTo(new[] { "AUTH PLAIN AHJlbGF5LXVzZXIAcmVsYXktcGFzcw==", "MAIL FROM:<tcms@localhost>" }),
+            "logged in, then sent");
+    }
+
+    [Test]
     public async Task Should_GiveUp_When_TheRelayNeverGreets()
     {
         using var relay = new TcpListener(IPAddress.Loopback, 0);
@@ -81,7 +108,7 @@ public sealed class EmailRelayTests
 
             commands.Add(line);
             inData = line == "DATA";
-            await writer.WriteLineAsync(inData ? "354 go" : line == "QUIT" ? "221 bye" : "250 ok");
+            await writer.WriteLineAsync(Reply(line));
             if (line == "QUIT")
             {
                 break;
@@ -90,4 +117,13 @@ public sealed class EmailRelayTests
 
         return commands;
     }
+
+    private static string Reply(string command) => command switch
+    {
+        "DATA" => "354 go",
+        "QUIT" => "221 bye",
+        _ when command.StartsWith("EHLO", StringComparison.Ordinal) => "250-relay\r\n250 AUTH PLAIN",
+        _ when command.StartsWith("AUTH", StringComparison.Ordinal) => "235 2.7.0 accepted",
+        _ => "250 ok",
+    };
 }

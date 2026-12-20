@@ -28,7 +28,9 @@ Written 2026-12-16 by plan 025 I1; rewritten 2026-12-19 by plan 033 I1, updated 
   `ConnectionStrings:Owner` (`migrate` and the four owner verbs), `Tcms:Auth:Jwt:Secret`,
   `Tcms:Auth:ProviderSecretKey`, `Tcms:Integration:SecretKey`.
 - Traps: an **empty** `Tcms:Auth:Social:Gitlab:BaseUrl` is refused at start (default it to `https://gitlab.com`);
-  `Tcms:Mail` has `Host` and `Port` only — no SMTP AUTH or STARTTLS (026 D37, 033 D52).
+  `Tcms:Mail` has `Host`, `Port`, `Security` (compose default `StartTls`), `Username`, `Password`; a username over
+  `None`/`StartTlsWhenAvailable` is refused at start. ~~`Host` and `Port` only — no SMTP AUTH or STARTTLS (026 D37, 033
+  D52)~~ → superseded 2026-12-20.
 - Logs: `Microsoft.AspNetCore` is held at `Warning`, so there is no per-request line (a URL can be a credential,
   033 D59); read requests from traces. OTLP export only when `OTEL_EXPORTER_OTLP_ENDPOINT` is non-empty.
 
@@ -60,7 +62,7 @@ Written 2026-12-16 by plan 025 I1; rewritten 2026-12-19 by plan 033 I1, updated 
 - Box env file: D9's names (`SMTP_*`, `OTEL_*`, `TCMS_ENVIRONMENT`; no `SPRING_*`, no `TCMS_JAVA_OPTS`). Cutover
   runbook: `deploy/README.md`.
 - Promotion: master → lab (automatic) → production (manual dispatch). **Nothing is pushed until H1 wipes the lab (D11).**
-- Known gaps: no SMTP AUTH/STARTTLS (D52); the image does not stamp `VERSION` into the assembly; actions are pinned by
+- Known gaps: ~~no SMTP AUTH/STARTTLS (D52)~~ (built 2026-12-20); the image does not stamp `VERSION` into the assembly; actions are pinned by
   major, not SHA; no SBOM or image scan.
 
 ## Lab proxy (keyed to: deploy/shanks/Caddyfile; 2026-12-20, plan 035 I1)

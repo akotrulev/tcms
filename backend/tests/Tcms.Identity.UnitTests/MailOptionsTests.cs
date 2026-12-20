@@ -1,3 +1,4 @@
+using MailKit.Security;
 using Microsoft.Extensions.Options;
 
 namespace Tcms.Identity.UnitTests;
@@ -32,5 +33,40 @@ public sealed class MailOptionsTests
     public void Should_AcceptThePort_When_ItIsInRange(int port)
     {
         Assert.That(validator.Validate(null, new MailOptions { Port = port }), Is.EqualTo(ValidateOptionsResult.Success));
+    }
+
+    [TestCase(SecureSocketOptions.None)]
+    [TestCase(SecureSocketOptions.StartTlsWhenAvailable)]
+    public void Should_RefuseTheLogin_When_TheConnectionMayStayPlaintext(SecureSocketOptions security)
+    {
+        var result = validator.Validate(null, new MailOptions { Username = "relay", Password = "pw", Security = security });
+
+        Assert.That(result.FailureMessage, Does.Contain("plaintext"));
+    }
+
+    [Test]
+    public void Should_RefuseTheLogin_When_ThePasswordIsMissing()
+    {
+        var result = validator.Validate(null, new MailOptions { Username = "relay", Security = SecureSocketOptions.StartTls });
+
+        Assert.That(result.FailureMessage, Does.Contain("Password"));
+    }
+
+    [TestCase(SecureSocketOptions.StartTls)]
+    [TestCase(SecureSocketOptions.SslOnConnect)]
+    [TestCase(SecureSocketOptions.Auto)]
+    public void Should_AcceptTheLogin_When_TheConnectionIsEncrypted(SecureSocketOptions security)
+    {
+        var options = new MailOptions { Username = "relay", Password = "pw", Security = security };
+
+        Assert.That(validator.Validate(null, options), Is.EqualTo(ValidateOptionsResult.Success));
+    }
+
+    [TestCase(null, false)]
+    [TestCase("", false)]
+    [TestCase("relay", true)]
+    public void Should_LogIn_When_AndOnlyWhenAUsernameIsSet(string? username, bool logsIn)
+    {
+        Assert.That(new MailOptions { Username = username }.HasCredentials, Is.EqualTo(logsIn));
     }
 }

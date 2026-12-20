@@ -17,10 +17,10 @@ namespace Tcms.Identity;
 /// A refused or unreachable relay is logged as an error and answered <see cref="InvitationDelivery.Failed"/>, never thrown:
 /// the invitation is already committed and redeemable. The log names the company, never the address or the link (plan 026
 /// §4 keeps email out of every log message).
-/// <para>No TLS and no AUTH: the Java's defaults, where <c>spring.mail.properties.mail.smtp.starttls.*</c> and the
-/// username/password are deployment settings (<c>deploy/compose.prod.yaml</c>). MailKit's <c>Auto</c> would upgrade onto
-/// any advertised STARTTLS, which is not the Java's behaviour and fails on a relay with a private certificate. The
-/// production relay's STARTTLS-required and credentials are the cutover's to add (plan 026 D37).</para>
+/// <para>The connection is secured and logged into as <see cref="MailOptions"/> says, through <see cref="SmtpRelay"/>.
+/// ~~No TLS and no AUTH (plan 026 D37)~~ → superseded 2026-12-20: a relay that wants a login answers
+/// <see cref="ServiceNotAuthenticatedException"/>, which escaped this catch and failed the company's provisioning on the lab.
+/// It is now one more way the relay refuses.</para>
 /// </remarks>
 internal sealed partial class SmtpInvitationMailer(
     IOptions<MailOptions> mail, IOptions<InvitationOptions> invitation, ILogger<SmtpInvitationMailer> logger) : IInvitationMailer
@@ -28,12 +28,11 @@ internal sealed partial class SmtpInvitationMailer(
     public async Task<InvitationDelivery> SendAsync(InvitationMessage message, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(message);
-        var host = mail.Value.Host ?? throw new InvalidOperationException("The SMTP mailer is registered only with Tcms:Mail:Host set.");
         using var mime = Compose(message, invitation.Value.FromAddress);
         using var client = new SmtpClient();
         try
         {
-            await client.ConnectAsync(host, mail.Value.Port, SecureSocketOptions.None, cancellationToken);
+            await client.OpenAsync(mail.Value, cancellationToken);
             await client.SendAsync(mime, cancellationToken);
             await client.DisconnectAsync(quit: true, cancellationToken);
             Sent(message.CompanyName);
@@ -41,7 +40,8 @@ internal sealed partial class SmtpInvitationMailer(
         }
         catch (Exception exception) when (exception is IOException or System.Net.Sockets.SocketException or CommandException
                                               or ProtocolException or SslHandshakeException or AuthenticationException
-                                              or ServiceNotConnectedException or TimeoutException)
+                                              or ServiceNotConnectedException or ServiceNotAuthenticatedException
+                                              or TimeoutException)
         {
             NotSent(exception, message.CompanyName);
             return InvitationDelivery.Failed;
