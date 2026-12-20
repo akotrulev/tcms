@@ -126,3 +126,20 @@ owner's direction ("make it flexible"; "seed a default that can be changed"). No
   the stack's next open release. Avoid: fix version, planned release.
 - **In the release** — an issue whose work is in its stack's open release (merged, or placed there by
   a person or an assistant). It counts as done in the release's burn-up. Avoid: released, shipped.
+
+## Settled 2026-12-20 — plan 024 F4 interview (the three-column board)
+
+Settled in the `/product:plan-feature` session for F4 on 2026-12-20, run in the queue: no direction
+question was asked, every call follows common board practice or is cheap to change. Not built yet;
+spec `docs/specs/2026-12-20-three-column-board-design.md`.
+
+- **Building board** — a project's default board: To do, In progress (Working, In review) and In
+  release. It lists no epics. Avoid: dev board, PM board, QA board (all retired).
+- **Refinement board** — the second board, for rough epics and stories: New, Refining, Ready. Ready is
+  the building board's To do. Avoid: backlog (that is the ordered list of unfinished issues).
+- **In release** (column) — the building board's last column: one group per stack's open release, plus
+  **No release** for work done outside one. An issue's status there is **Done**.
+- **Blocked** — a mark on an issue, with a required reason, that leaves it in its column. Not a status
+  and not a column; finishing the issue clears it.
+- **Status role** — which of To do, Working, In review or Done a status *is*, whatever it is called.
+  Automation follows the role; the status can be renamed and not removed.
