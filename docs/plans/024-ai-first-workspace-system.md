@@ -12,7 +12,7 @@ feature is planned for the .NET backend** (D25): §3 and §5 were re-based on it
 were the two plans already written. Specced and planned: F1 (plan 034, built and filed on the default
 branch, 2026-12-20), F2 (plan 035), F3 (plan 036, 2026-12-20), F4 (plan
 037, 2026-12-20), F5 (plan 038, 2026-12-20), F6 (plan 039, 2026-12-20),
-F7 (plan 040, 2026-12-20), F8 (plan 041, 2026-12-20), F9 (plan 042, 2026-12-20), F10 (plan 043, 2026-12-20), F11 (plan 044, 2026-12-20), F16 (plan 045, 2026-12-20), F17 (plan 046, 2026-12-20), F12 (plan 047, 2026-12-20), F13 (plan 048, 2026-12-20). None on hold. Next: F14. Revised 2026-12-16: Q1 and Q3 are answered (D20, D21), and the way the owner's
+F7 (plan 040, 2026-12-20), F8 (plan 041, 2026-12-20), F9 (plan 042, 2026-12-20), F10 (plan 043, 2026-12-20), F11 (plan 044, 2026-12-20), F16 (plan 045, 2026-12-20), F17 (plan 046, 2026-12-20), F12 (plan 047, 2026-12-20), F13 (plan 048, 2026-12-20), F14 (plan 049, 2026-12-20). None on hold. Next: F15. Revised 2026-12-16: Q1 and Q3 are answered (D20, D21), and the way the owner's
 team tests a release today (a pack and a prompt per area, runbooks run by a tester's assistant,
 findings verified before they are logged) is written in as D22–D24, the widened F11 and the new F16 and
 F17. One question is left open, Q2, and it blocks no feature. Unverified: of this plan only F1 is
@@ -425,7 +425,7 @@ token (D38).
 | Dates and time zones | Instants in UTC; calendar dates as dates with no time; the clock is the injected `TimeProvider`, never `DateTime.UtcNow` (plan 025 D11) |
 | Tenancy | `company_id` first on every company-owned table, forced row-level security, company taken from the session only: `docs/specs/tenancy-invariants.md`. ~~The gateway holds no data of its own outside it~~ → superseded 2026-12-20 (D40): its OAuth grants, usage record and counters live in schema `gateway`, under a role that reads nothing else |
 | Config and secrets | Options classes bound from configuration and validated at start; a required value has no default and its absence stops the host. ~~A required property is `${VAR}` with no colon~~ → that was Spring's trap and does not apply to .NET. A stored secret goes through the ported `SecretCipher` (~~`Tcms.Integration`, plan 029~~ → `Tcms.Tenancy`, D39; each module with its own key); a person's own model key is never stored by the product |
-| Migrations | Plain SQL files in `backend/db/migrations/`, applied by DbUp as `tcms_owner`; an entity is re-scaffolded from the migrated database, never hand-edited (plan 025 D5, D16). Continue from `V24`; F1 takes `V16` (D17), F2 takes `V17`–`V18` (D19), F3 takes `V19`–`V20` (D30), F4 takes `V21`–`V22` (D33), F5 takes `V23` (D36), F6 takes `V24` (D41), F7 takes `V25` (D44), F8 takes `V26` (D47), F9 takes `V27` (D50), F10 takes `V28` (D53), F11 takes `V29` (D57), F16 takes `V30` (D61), F17 takes `V31` (D64), F12 takes `V32` (D67), F13 takes `V33` (D69), so the rest continue from `V34`. Rebuild is allowed (D5): a migration may drop or replace seeded roles, statuses and boards without carrying rows over |
+| Migrations | Plain SQL files in `backend/db/migrations/`, applied by DbUp as `tcms_owner`; an entity is re-scaffolded from the migrated database, never hand-edited (plan 025 D5, D16). Continue from `V24`; F1 takes `V16` (D17), F2 takes `V17`–`V18` (D19), F3 takes `V19`–`V20` (D30), F4 takes `V21`–`V22` (D33), F5 takes `V23` (D36), F6 takes `V24` (D41), F7 takes `V25` (D44), F8 takes `V26` (D47), F9 takes `V27` (D50), F10 takes `V28` (D53), F11 takes `V29` (D57), F16 takes `V30` (D61), F17 takes `V31` (D64), F12 takes `V32` (D67), F13 takes `V33` (D69), F14 takes `V34` (D71), so the rest continue from `V35`. Rebuild is allowed (D5): a migration may drop or replace seeded roles, statuses and boards without carrying rows over |
 | Telemetry base | OpenTelemetry traces, metrics and logs in the .NET backend, one naming scheme (plan 026 §4). A feature whose plan adds or changes service behaviour names its spans and metrics, and its gate task runs the telemetry smoke. ~~None in the backend today and none added by this plan~~ → superseded 2026-12-16 (D25). AI usage is recorded by Anvil's own usage record, per person and per project, and each AI job keeps its own payer and tokens (D40) |
 | App shell | The 48px top bar with launcher, project switcher and project tabs: `frontend/src/app/TopBar.tsx`. New screens are tabs or launcher entries, never a second shell |
 
@@ -460,7 +460,7 @@ token (D38).
 | F17 Findings verified before they are logged | E5 | Releases: `backend/src/Tcms.Tracker/Releases/**`, `frontend/src/features/releases/**`. Work: `backend/src/Tcms.Tracker/*.cs`, `frontend/src/features/tracker/**`. Shared surface: `docs/specs/openapi.yaml`, `backend/db/migrations/**`, `packages/mcp/**` | F16 — the run record and evidence a finding comes from | F15 | — |
 | F12 Test cases mapped to issues by area | E5 | Test repository: `backend/src/Tcms.Repository/**`, `frontend/src/features/cases/**`, `frontend/src/features/proposals/**`. Releases: `backend/src/Tcms.Tracker/Releases/**`, `frontend/src/features/releases/**`. Assistant: `backend/src/Tcms.Assist/**`. Shared surface: `docs/specs/openapi.yaml`, `backend/db/migrations/**` | F7 — the shared Area list; F10 — the verdict a case result sits beside | F15 | — |
 | F13 Story refinement proposals | E3 | Work: `backend/src/Tcms.Tracker/*.cs`, `frontend/src/features/tracker/**`, `frontend/src/features/board/**`. Assistant: `backend/src/Tcms.Assist/**`, `packages/gateway/**`. Shared surface: `docs/specs/openapi.yaml`, `backend/db/migrations/**`, `packages/mcp/**` | F4 — the refinement board; F6 — AI jobs | F15 | — |
-| F14 What happened and what needs you | E6 | Home and operations: `frontend/src/features/dashboard/**`. Work: `frontend/src/features/board/**`. Assistant: `backend/src/Tcms.Assist/**`. Shared surface: `docs/specs/openapi.yaml`, `frontend/src/app/**`, `packages/mcp/**` | F10 — failed verdicts that wait on a person; F13 — proposals that wait on a person; F17 — findings that wait to be verified | F15 | — |
+| F14 What happened and what needs you | E6 | Home and operations: `frontend/src/features/dashboard/**`. Work: `backend/src/Tcms.Work/**`, `frontend/src/features/board/**`. Assistant: `backend/src/Tcms.Assist/**`. Shared surface: `docs/specs/openapi.yaml`, `backend/db/migrations/**`, `frontend/src/app/**`, `packages/mcp/**`, `packages/cli/**` (D70) | F10 — failed verdicts that wait on a person; F13 — proposals that wait on a person; F17 — findings that wait to be verified | F15 | — |
 | F15 Operations modules a company can switch off | E7 | Home and operations: `backend/src/Tcms.Time/**`, `backend/src/Tcms.Staffing/**`, `backend/src/Tcms.Crm/**`, `backend/src/Tcms.Billing/**`, `frontend/src/features/time/**`, `frontend/src/features/staffing/**`, `frontend/src/features/clients/**`, `frontend/src/features/billing/**`. Shared surface: `docs/specs/openapi.yaml`, `backend/db/migrations/**`, `frontend/src/app/**` | F1 — the company roles the switch sits behind | F2, F3, F4, F5, F6, F7, F8, F9, F10, F11, F16, F17, F12, F13, F14 | — |
 
 Nothing is built beside anything: every feature edits `docs/specs/openapi.yaml` and adds to
@@ -826,6 +826,17 @@ rejected; nothing moves the refined issue's status. Cost: an assistant told to p
 job itself, and a rejected item worded anew can come back.
 
 **D69 (2026-12-20, F13) — F13's plan takes migration `V33`; later features continue from `V34`.** Cost: none.
+
+**D70 (2026-12-20, F14) — Home is computed live and only its digest is written by AI.** Home is the landing
+screen (Projects moves to `/projects`); "needs you" lists what is the reader's or open to anyone, never what
+waits on a named other person; `Tcms.Work` reads the other modules' tables by SQL, with no feed table. The
+AI share is AI changes over all issue changes, pull requests and CI counted in the whole, never per person;
+its baseline is each project's first 30 days. The digest is one per project, written daily on the server
+agent or on request on the reader's key (D2). §5's F14 row gained `Tcms.Work`, the migrations and the CLI.
+Cost: F6's, F10's and F16's state rules are written a second time in Home, held by agreement tests. Spec
+`docs/specs/2026-12-20-what-happened-design.md`, plan `docs/plans/049-what-happened-and-what-needs-you.md`.
+
+**D71 (2026-12-20, F14) — F14's plan takes migration `V34`; later features continue from `V35`.** Cost: none.
 
 ## Answered questions (2026-11-28)
 
@@ -1208,6 +1219,11 @@ made a project's audit trail Manager-only (`project:audit`), so the feed shows M
 without opening it. F4 (plan 037, D32): a blocked issue carries a reason and may wait on the reader. F5 (plan 038, D34): a merged issue marked `merge_waiting` waits on a person too, and a move a pull request made has no person as its actor, so the feed says the pull request did it. F6 (plan 039): AI work and why it waits are on the AI work page and in `listAiJobs` (`WAITING` with a reason); a change an AI made is told apart by the `purpose` of its audit row's token (D37), which the agent-share figure can count. F7 (plan 040, D43): proposed areas wait on a Manager (`listAreaProposals`), and a value no person confirmed is listed in `Issue.suggested`. F8 (plan 041): a release area has an owner or none (`release_area.owner_id`), so an unowned one in a cut release can wait on a person, and an owned one is that person's to do. F10 (plan 043, D52): an issue reading `FAILED` waits on its developer and `RETEST` on a tester; a must-test issue not passed, or a smoke test missing on a release in production (`release.production_at`), stops a close and waits on a person. F11 (plan 044, D54): sheets waiting for a key are `pack.write` jobs in `listAiJobs` whose subject is the release. F16 (plan 045, D58): an issue whose newest finished run left it waiting waits on a tester (`runbook_run_issue.waiting` with no newer verdict; `ReleaseContents.waitingCount`), a run's assumption with no `confirmed_at` waits on a person, and a running run is `ReleaseArea.running`. F17 (plan 046, D62–D63): a finding (`release_finding`) with status `OPEN` waits on its owner, who is whoever recorded it until a person assigns another; a question among them waits on a ruling, and one with `missing` parts cannot be verified yet; `listFindings` and `ReleaseContents.openFindingCount` serve them, they never stop a close, and those of a closed release still wait. F12 (plan 047, D65): suggested cases (`issue_case_suggestion` with status `PENDING`) and proposed cases for an issue (`ai_proposal` with `issue_id`, `PENDING`) wait on a Member, are counted per issue as `ReleaseIssue.cases.toReview`, and a `case.suggest` job with no key waits like any other AI work. F13 (plan 048, D68): proposed criteria and tasks (`refinement_item` with status `PENDING`) wait on a Member, are counted per card as `BoardIssueCard.refinementWaiting` and read by `getRefinement`; a `story.refine` job with no key waits like any other AI work; a proposal's questions carry no answered mark, they are answered in comments. Its plan is written for the .NET backend (§3, D25): `be-dotnet` and `qa-api-dotnet` tasks over
 `backend/src/Tcms.<Module>/` and `backend/tests/`, and nothing in Java.
 
+**As built (2026-12-20):** spec `docs/specs/2026-12-20-what-happened-design.md`, plan
+`docs/plans/049-what-happened-and-what-needs-you.md`. Decisions D70–D71; §3's Migrations line and §5's F14 row
+were corrected. No direction question was asked; the spec lists the calls for review, what waits on whom, how
+a change is counted and the daily digest on the server agent's key most of all.
+
 ### F15 — Operations modules a company can switch off
 
 **Epic:** E7 · **Command:** `/product:plan-feature`
@@ -1218,7 +1234,8 @@ one off, nobody in that company sees an entry, a panel or a field for it, nothin
 switching it back on shows everything again. In: the four switches and their defaults for a new
 company, every place each module shows itself, what the command line and the MCP tools answer for a
 module that is off. Out: changing what the four modules do; the Account Manager and Finance roles
-(kept as built). Builds on §3's Auth and on D12. F1 (plan 034) kept `time:log` (Members) and
+(kept as built). Builds on §3's Auth and on D12. F14 (plan 049, D70) put nothing of the four modules
+on Home; My work keeps a plain Timesheet approvals link, which the Time switch has to hide. F1 (plan 034) kept `time:log` (Members) and
 `time:approve` (Manager: time and staffing on a project) as keys of their own, so the switch can hide them. Its plan is written for the .NET backend (§3, D25): `be-dotnet` and `qa-api-dotnet` tasks over
 `backend/src/Tcms.<Module>/` and `backend/tests/`, and nothing in Java.
 
@@ -1269,7 +1286,7 @@ the feature on hold instead.
 ## Prompts — one per feature
 
 Plan Queue runs one block at a time, top to bottom: the order of implementation. A block pasted into a
-fresh session runs the same way. F14 is next; no feature waits on an open question. F16 and F17 were
+fresh session runs the same way. F15 is next; no feature waits on an open question. F16 and F17 were
 added on 2026-12-16 and run after F11. Every interview plans for the .NET backend (D25): a session
 that finds itself writing a Gradle command, a Java path or a `be-java` task has read a stale line and
 stops to correct it. ~~Every interview asks every round and settles nothing itself~~ → superseded
@@ -1293,43 +1310,17 @@ what a senior PM or release engineer would answer the same way and asks only the
 | F17 | Findings verified before they are logged | E5 | F16 | F15 | specced (plan 046) |
 | F12 | Test cases mapped to issues by area | E5 | F7, F10 | F15 | specced (plan 047) |
 | F13 | Story refinement proposals | E3 | F4, F6 | F15 | specced (plan 048) |
-| F14 | What happened and what needs you | E6 | F10, F13, F17 | F15 | live |
+| F14 | What happened and what needs you | E6 | F10, F13, F17 | F15 | specced (plan 049) |
 | F15 | Operations modules a company can switch off | E7 | F1 | F2–F14, F16, F17 | live |
 
-F1 (plan 034), F2 (plan 035), F3 (plan 036), F4 (plan 037), F5 (plan 038), F6 (plan 039), F7 (plan 040), F8 (plan 041), F9 (plan 042), F10 (plan 043), F11 (plan 044), F16 (plan 045), F17 (plan 046), F12 (plan 047) and F13 (plan 048) are specced and their prompts are deleted.
+F1 (plan 034), F2 (plan 035), F3 (plan 036), F4 (plan 037), F5 (plan 038), F6 (plan 039), F7 (plan 040), F8 (plan 041), F9 (plan 042), F10 (plan 043), F11 (plan 044), F16 (plan 045), F17 (plan 046), F12 (plan 047), F13 (plan 048) and F14 (plan 049) are specced and their prompts are deleted.
 
 ---
-
-### F14 — What happened and what needs you
-
-````
-Depends on: F13
-Skill: /product:plan-feature F14 of docs/plans/024-ai-first-workspace-system.md — What happened and what needs you
-
-Run the `product:plan-feature` skill for F14 of this system plan: load it with the Skill tool and follow
-it in SYSTEM mode. Structure the brief; do not reinvent what common practice settles. Decide those calls
-yourself, flexibly, list them in the spec for review. Ask only difficult calls you cannot reasonably make
-(never "a default, or configurable?": seed a default that can be changed).
-
-Opening the product shows, in plain language, what agents and people finished, what is in
-progress, and what waits on the reader: failed verdicts, proposals to review, findings to verify, a
-run's assumptions to confirm, AI work with no key to run on, questions left unanswered. It also shows what share of issue changes AI made, per project and
-over time. In: the home feed and what counts as "needs you", the plain-language digest and on whose
-key it is written, the agent-share figure and its baseline. Out: notifications by email or webhook
-(built); the audit trail (built). Builds on §3's AI job, Issue, Verdict, Run record, Finding and
-Release, and on D2, D14 and D24; Q2's target is named from this feature's baseline. F1 (plan 034)
-made a project's audit trail Manager-only (`project:audit`), so the feed shows Members what was done
-without opening it. F4 (plan 037, D32): a blocked issue carries a reason and may wait on the reader. F5 (plan 038, D34): a merged issue marked `merge_waiting` waits on a person too, and a move a pull request made has no person as its actor, so the feed says the pull request did it. F6 (plan 039): AI work and why it waits are on the AI work page and in `listAiJobs` (`WAITING` with a reason); a change an AI made is told apart by the `purpose` of its audit row's token (D37), which the agent-share figure can count. F7 (plan 040, D43): proposed areas wait on a Manager (`listAreaProposals`), and a value no person confirmed is listed in `Issue.suggested`. F8 (plan 041): a release area has an owner or none (`release_area.owner_id`), so an unowned one in a cut release can wait on a person, and an owned one is that person's to do. F10 (plan 043, D52): an issue reading `FAILED` waits on its developer and `RETEST` on a tester; a must-test issue not passed, or a smoke test missing on a release in production (`release.production_at`), stops a close and waits on a person. F11 (plan 044, D54): sheets waiting for a key are `pack.write` jobs in `listAiJobs` whose subject is the release. F16 (plan 045, D58): an issue whose newest finished run left it waiting waits on a tester (`runbook_run_issue.waiting` with no newer verdict; `ReleaseContents.waitingCount`), a run's assumption with no `confirmed_at` waits on a person, and a running run is `ReleaseArea.running`. F17 (plan 046, D62–D63): a finding (`release_finding`) with status `OPEN` waits on its owner, who is whoever recorded it until a person assigns another; a question among them waits on a ruling, and one with `missing` parts cannot be verified yet; `listFindings` and `ReleaseContents.openFindingCount` serve them, they never stop a close, and those of a closed release still wait. F12 (plan 047, D65): suggested cases (`issue_case_suggestion` with status `PENDING`) and proposed cases for an issue (`ai_proposal` with `issue_id`, `PENDING`) wait on a Member, are counted per issue as `ReleaseIssue.cases.toReview`, and a `case.suggest` job with no key waits like any other AI work. F13 (plan 048, D68): proposed criteria and tasks (`refinement_item` with status `PENDING`) wait on a Member, are counted per card as `BoardIssueCard.refinementWaiting` and read by `getRefinement`; a `story.refine` job with no key waits like any other AI work; a proposal's questions carry no answered mark, they are answered in comments. Its plan is written for the .NET backend (§3, D25): `be-dotnet` and `qa-api-dotnet` tasks over
-`backend/src/Tcms.<Module>/` and `backend/tests/`, and nothing in Java.
-
-Read the system plan's §2, §3, §5, D1–D27, the open questions that block F14 and task F14 first. Close
-out per its "Close-out — every feature" when the plan is written, or when the user puts F14 on hold.
-````
 
 ### F15 — Operations modules a company can switch off
 
 ````
-Depends on: F14
+Depends on: none
 Skill: /product:plan-feature F15 of docs/plans/024-ai-first-workspace-system.md — Operations modules a company can switch off
 
 Run the `product:plan-feature` skill for F15 of this system plan: load it with the Skill tool and follow
@@ -1342,7 +1333,8 @@ one off, nobody in that company sees an entry, a panel or a field for it, nothin
 switching it back on shows everything again. In: the four switches and their defaults for a new
 company, every place each module shows itself, what the command line and the MCP tools answer for a
 module that is off. Out: changing what the four modules do; the Account Manager and Finance roles
-(kept as built). Builds on §3's Auth and on D12. F1 (plan 034) kept `time:log` (Members) and
+(kept as built). Builds on §3's Auth and on D12. F14 (plan 049, D70) put nothing of the four modules
+on Home; My work keeps a plain Timesheet approvals link, which the Time switch has to hide. F1 (plan 034) kept `time:log` (Members) and
 `time:approve` (Manager: time and staffing on a project) as keys of their own, so the switch can hide them. Its plan is written for the .NET backend (§3, D25): `be-dotnet` and `qa-api-dotnet` tasks over
 `backend/src/Tcms.<Module>/` and `backend/tests/`, and nothing in Java.
 

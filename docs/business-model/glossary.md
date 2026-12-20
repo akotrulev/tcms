@@ -318,3 +318,21 @@ question (which results a run records itself). Not built yet; spec
   iteration (iterations were removed).
 - **Proposed criterion / proposed issue** — one item of a refinement proposal; neither a criterion nor an
   issue until accepted. Avoid: suggested (that is a sorted value nobody has confirmed).
+
+## Settled 2026-12-20 — plan 024 F14 (what happened and what needs you)
+
+Settled in the `/product:plan-feature` session for F14 on 2026-12-20, run in the queue: no direction
+question was asked. Not built yet; spec `docs/specs/2026-12-20-what-happened-design.md`.
+
+- **Home** — the screen the product opens on: what waits, what is in progress, what was done and what share
+  AI made. Avoid: dashboard (the project's overview), inbox, feed.
+- **Needs you** — the items on Home that wait on a person. **Yours** waits on you alone; **Open to anyone**
+  waits on no one person. Avoid: notification (the product's email and webhook messages), task, to-do.
+- **Change** (of an issue) — one operation on one issue, as its history records it. Avoid: event, activity.
+- **AI share** — the changes an assistant or the server agent made over all changes. Avoid: automation rate,
+  AI score.
+- **Automatic** (change) — made by a pull request or CI: neither a person nor AI. Avoid: system.
+- **Baseline** (of the AI share) — a project's share over its first 30 days measured. Avoid: target (Q2,
+  named from it).
+- **Digest** — a short AI-written account of what happened in one project over one period. Avoid: summary
+  (that is an issue's one line), report (test reports).
