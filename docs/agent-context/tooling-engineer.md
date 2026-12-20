@@ -1,6 +1,6 @@
 # tooling-engineer — orientation cache
 
-Baseline: `4e414a76` + 036 T1, 2026-12-20 (CLI, MCP and the core are on stacks and open releases). Keys, gates and refusal date from
+Baseline: `af3bb6cc` + 037 C1, 2026-12-20 (CLI, MCP and the core are on stacks and open releases; the contract is on the three-column board, the adapters are not). Keys, gates and refusal date from
 034 T1; other sections from `e784e811`, 2026-09-07.
 Trust this as a lead, not evidence; `CLAUDE.md`, `docs/specs/openapi.yaml` and
 `docs/specs/2026-08-08-mcp-tool-and-command-surface.md` outrank it.
@@ -263,9 +263,25 @@ Trust this as a lead, not evidence; `CLAUDE.md`, `docs/specs/openapi.yaml` and
   `reorderStacks` is on neither surface. Pins moved: `server.test.ts`'s destructive list lost `tcms_write_release`;
   `frontend/src/features/help/sections.tsx` carries the command list (`guideCopies.test.ts`, both packages) and is
   outside `packages/` — edit it with any registry change. Surface doc §3.14.
+- **037 C1 (three-column board)** — the contract moved, the adapters did not (T1 is next). New: `blockIssue`, `unblockIssue`
+  (`issue:write`; `422 issue-done`, `400` on the reason); schemas `IssueBlock {reason,since,by}`, `BlockInput {reason 1–500}`,
+  `BoardOpenRelease`, `IssueStatusRole` (TO_DO|WORKING|IN_REVIEW|DONE), `BoardKind`. `IssueStatusRef.blocking` gone, `role`
+  (required, nullable, read-only) in; `blockedFromStatus` gone everywhere, `Issue.blocked` (required) and `IssueSummary.blocked`
+  (optional) in. The project board card is **`BoardIssueCard`** (not `BoardCard`, which is `work`'s composite): `blocked, stack
+  (StackRef), releaseState, releaseVersion, epicTitle` all required-nullable. `Board`/`BoardSummary.kind`,
+  `BoardContents.openReleases`, `CardMoveInput.stackId`, `IssueInput.statusId`, `blocked` query on `listIssues` and
+  `getBoardCards`. New problem `type`s: `issue-done`, `status-not-allowed`, `status-has-role`, plus 036's `release-wrong-stack`
+  / `stack-archived` on the move. Workflow operations are `getProjectWorkflow` / `putProjectWorkflow` /
+  `deleteWorkflowStatus`, the board read is `getBoardConfig`. `IssueInput.statusId` is in `UNOFFERED` with a standing reason (no
+  consumer on either surface). Fixtures: `role: null`, `blocked: null`, card five nulls, `kind: 'BUILDING'`, `openReleases: []`.
 - Files: `Attachment.url` is `""` on a draft; `X-Filename` is percent-encoded UTF-8 (plan 035 D15, D16).
 
 ## Session log
+- 2026-12-20 · delta (contract, both schema copies, both fixture factories, `shapesContract` `UNOFFERED`; adapters untouched) ·
+  037 C1: two operations, five schemas, `role`/`blocked`/`kind`/`openReleases`/card fields, `stackId` on a move, `statusId` on
+  create, `blocked` filters; `blocking` and `blockedFromStatus` removed. Gate green (3 files, 13 tests). **Left red for later
+  tasks:** the backend (B1), `frontend/` and `packages/cli` + `mcp` call sites (FE1/FE2, T1) — not run, `frontend/` has no
+  `node_modules` here. Both `contractBodies.ts` untouched. Nothing run against a server.
 - 2026-12-20 · delta (the `4e414a76` backend work, C1's contract; `packages/` untouched since C1) · 036 T1: CLI and MCP on
   stacks. Arrived **red** (cli 16, mcp 8 `tsc` errors, as C1 recorded); left green (client 212 · cli 265 · mcp 318, build,
   lint 0, `pack:release` verified). Branch coverage over the changed ranges: cli reads 29/33, cli writes 35/38, mcp reads

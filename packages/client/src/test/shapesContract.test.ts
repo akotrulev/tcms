@@ -85,6 +85,11 @@ function everyFieldOf(shape: EntityShape): FieldSpec[] {
  * the shape of the defect this whole slice was started to fix.
  */
 const UNOFFERED: Readonly<Record<string, string>> = {
+  // Plan 037 C1.
+  'IssueInput.statusId':
+    'The status a new issue starts in, which is what a board column\'s + sends. Neither surface has a '
+    + 'consumer for it: an assistant creates an issue and the server picks the start status by type '
+    + '(To do, or New for a type that needs refinement), and a DONE-kind start is refused anyway.',
   'TestCaseInput.ownerId':
     'A user UUID, and nothing on either surface can obtain one: §3.3 excludes /users as '
     + 'COMPANY-scope and V40 §6 withholds company:read from Agent deliberately.',

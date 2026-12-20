@@ -561,18 +561,18 @@ export function planStatistics(overrides: Partial<PlanStatistics> = {}): PlanSta
 }
 
 /**
- * A status ref — id, name, kind, position and `blocking`, which is what a *transition target*
+ * A status ref — id, name, kind, position and `role`, which is what a *transition target*
  * carries.
  *
- * `blocking` is false by default: at most one status per project is the one that remembers where a
- * card came from (021 D-b), so false is the answer for every status but that one.
+ * `role` is null by default: a status a manager added has none, and exactly four statuses per
+ * project hold one (plan 037) — a test about the release effect passes `role: 'DONE'`.
  *
  * The name is the project's own, so the default is a plausible one rather than a code: there is
  * no enum behind it any more (011 D-c) and a fixture spelling `TODO` would be a project nobody
  * has.
  */
 export function aStatusRef(overrides: Partial<IssueStatusRef> = {}): IssueStatusRef {
-  return { id: 's1', name: 'Backlog', kind: 'NOT_STARTED', position: 0, blocking: false, ...overrides }
+  return { id: 's1', name: 'Backlog', kind: 'NOT_STARTED', position: 0, role: null, ...overrides }
 }
 
 export function anIssueType(overrides: Partial<IssueTypeRef> = {}): IssueTypeRef {
@@ -627,7 +627,13 @@ export function aBoardIssueCard(overrides: Partial<BoardIssueCard> = {}): BoardI
     subtaskTotal: 0,
     subtaskDone: 0,
     parentKey: null,
-    blockedFromStatus: null,
+    // Plan 037: the five fields a card gained. All null is a card with no mark, no stack and no
+    // release — the state of work nobody has tagged. `releaseState` and `releaseVersion` are null together.
+    blocked: null,
+    stack: null,
+    releaseState: null,
+    releaseVersion: null,
+    epicTitle: null,
     elsewhere: [],
     // Null, not a zeroed summary: the key is always present so a reader can tell "not served"
     // (021 T4 has not landed) from "none linked", and a zeroed summary would claim the second.
@@ -664,6 +670,8 @@ export function boardContents(overrides: Partial<BoardContents> = {}): BoardCont
     swimlaneBy: 'NONE',
     lanes: [aBoardLane()],
     breaches: [],
+    // Empty unless a column claims the `DONE`-role status (plan 037), which the default one does not.
+    openReleases: [],
     ...overrides,
   }
 }
@@ -672,7 +680,7 @@ export function aBoardSummary(overrides: Partial<BoardSummary> = {}): BoardSumma
   // `statusCount` is allowed to differ from `columnCount` in both directions: a column may claim
   // several statuses, and since 021 R7 a board may claim only a subset of the project's.
   return {
-    id: 'b1', name: 'Team board', columnCount: 4, swimlaneBy: 'NONE', statusCount: 4, ...overrides,
+    id: 'b1', name: 'Team board', kind: 'BUILDING', columnCount: 4, swimlaneBy: 'NONE', statusCount: 4, ...overrides,
   }
 }
 
@@ -737,6 +745,7 @@ export function aBoardConfig(overrides: Partial<BoardConfig> = {}): BoardConfig 
     id: 'b1',
     projectId: 'p1',
     name: 'Team board',
+    kind: 'BUILDING',
     swimlaneBy: 'NONE',
     columns: [
       {
@@ -1025,8 +1034,8 @@ export function anIssue(overrides: Partial<Issue> = {}): Issue {
     allowedTransitions: [],
     createdAt: AT,
     agentEligible: false,
-    // Null unless the issue is sitting in the project's `blocking` status (021 D-c).
-    blockedFromStatus: null,
+    // Null unless the issue carries the Blocked mark (plan 037): a reason, when, and who.
+    blocked: null,
     attachments: [],
     // No stack and so no release: the state of an issue nobody has tagged, and the only one an epic
     // can be in (plan 036). `releaseState` is null exactly when `release` is.

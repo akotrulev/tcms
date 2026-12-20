@@ -6,8 +6,10 @@ eleven, two seeded boards replace three, Blocked becomes a mark on a card, and m
 of In release moves the issue into or out of its stack's open release. Spec:
 `docs/specs/2026-12-20-three-column-board-design.md` (system plan 024, F4).
 
-**Status:** Nothing built. Next: C1, once plan 036 (F3) has landed (D6). Every acceptance test is
-unwritten.
+**Status:** C1 built (2026-12-20): the contract, both TypeScript copies and both fixture factories carry
+the three-column board; the backend, `frontend/`, CLI and MCP do not compile against it until B1, FE1/FE2
+and T1. Next: B1, once plan 036 (F3) has landed (D6). Every acceptance test is unwritten; nothing was run
+against a server.
 
 **Test design:** TD1 (test plan) and TD2 (test cases) cover AC1–AC15. UI journeys J1–J4 are proven by
 Vitest + RTL journey tests in FE1 and FE2 and walked by hand on the local stack in G1, not by a browser
@@ -151,6 +153,16 @@ did not write.
 
 **D12 — The tasks form one chain.** `CLAUDE.md`: work is sequential. Cost: wall-clock.
 
+**D13 — C1's calls where the spec was silent (2026-12-20).** (a) `IssueStatusRef.role` is *required and
+nullable*, and read-only: `putProjectWorkflow` refuses a body that changes or drops a status's role with
+`400`; the spec only says roles are not editable. Alternative: ignore it silently, which D9 forbids. B3
+implements the `400`. (b) `IssueSummary.blocked` is optional-nullable, as `IssueSummary.stack` and
+`releaseState` are; `Issue.blocked` and the card's five fields are required-nullable. (c) `IssueInput.statusId`
+has no adapter consumer, so `shapesContract.test.ts` carries a standing `UNOFFERED` line for it (`packages/
+client/src/test/shapesContract.test.ts`), not a line T1 deletes. (d) `Board.kind` is read-only: `BoardInput`
+has no `kind`, and `createBoard` makes a `BUILDING` board. (e) `status-has-role` is also a `422` on
+`deleteWorkflowStatus`, not only on the PUT. Cost: B1–B3 build to these.
+
 ## Answered questions (2026-12-20)
 
 No direction question was asked; the spec's `## Defaults taken` and `## Engineering calls` record the
@@ -182,6 +194,22 @@ Do not run the unfiltered suites.
 - Every new schema and inline object has its `required` array; each new operation names `issue:write` and
   its refusals with their `type`.
 - **Not in C1:** server code (B1–B4), call sites (T1, FE1, FE2).
+- **As built (2026-12-20):** `docs/specs/openapi.yaml` carries the spec's `## API surface`: `blockIssue`,
+  `unblockIssue`; `IssueBlock`, `BlockInput`, `BoardOpenRelease`, `IssueStatusRole`, `BoardKind`;
+  `IssueStatusRef.role`; `kind` on `Board` and `BoardSummary`; `BoardContents.openReleases`;
+  `BoardIssueCard` `blocked`, `stack`, `releaseState`, `releaseVersion`, `epicTitle`; `Issue.blocked`,
+  `IssueSummary.blocked`; `CardMoveInput.stackId`; `IssueInput.statusId`; `blocked` on `listIssues` and
+  `getBoardCards`; `blocking` and `blockedFromStatus` removed. Names differ from the spec's endpoint map
+  where the contract already had others: the card is `BoardIssueCard` (`BoardCard` is `work`'s composite),
+  the workflow operations are `getProjectWorkflow` / `putProjectWorkflow` / `deleteWorkflowStatus`, the
+  board read is `getBoardConfig`. The release effect table is on `transitionIssue` and `moveBoardCard`;
+  include and exclude say they move the status too and gained a `409`. Both TypeScript copies regenerated
+  (`openapi-typescript` 7.13.0), both `fixtures.ts` build the new shapes (`role: null`, `blocked: null`, the
+  card's five nulls, `kind: 'BUILDING'`, `openReleases: []`); neither `contractBodies.ts` was touched.
+  Gate green: `packages` `npm ci`, `npm run build -w @tcms/client`, then `contractPairing`,
+  `shapesContract`, `citedFiles` — 3 files, 13 tests. **Red until later tasks, not run:** the backend until
+  B1, `frontend/` (no `node_modules` in this worktree) until FE1/FE2, `packages/cli` and `packages/mcp`
+  until T1. Nothing was run against a server. Calls recorded in D13.
 
 ### B1 — V21, scaffold, contract models, 501 stubs
 
@@ -468,7 +496,7 @@ or deploy.
 
 | # | Stack | Agent | Depends on | Runs beside | Budget |
 |---|---|---|---|---|---|
-| C1 | `ts` | `tooling-engineer` | none | — | ~110k |
+| C1 | `ts` | `tooling-engineer` | none | — | ~110k (landed) |
 | B1 | `be` | `be-dotnet` | C1 | — | ~140k |
 | TD1 | `qa` | `qa-test-planner` | B1 | — | ~80k |
 | TD2 | `qa` | `qa-test-case-designer` | TD1 | — | ~80k |
@@ -482,55 +510,9 @@ or deploy.
 | G1 | `fe` | `fe-react` | FE2 | — | ~150k |
 | DOC1 | `docs` | `documenter` | G1 | — | ~100k |
 
-All prompts are live; none has landed.
+All prompts are live except C1's, which has landed (its prompt is deleted).
 
 ---
-
-### C1 — the contract: roles, board kind, Blocked, stack on a move (tooling-engineer, ts)
-
-````
-Depends on: none
-Agent: tooling-engineer · Stack: ts
-
-Plan docs/plans/037-three-column-board.md, task C1. Change the REST contract for the three-column
-board; write no server or client code.
-
-Deliverable: docs/specs/openapi.yaml carries the spec's "## API surface": new operations blockIssue
-(POST /issues/{key}/block, BlockInput) and unblockIssue (POST /issues/{key}/unblock); schemas
-IssueBlock, BlockInput, BoardOpenRelease, IssueStatusRole (TO_DO|WORKING|IN_REVIEW|DONE), BoardKind
-(BUILDING|REFINEMENT); IssueStatusRef.role (nullable); board kind; BoardContents.openReleases; board
-card stack, releaseState, releaseVersion, epicTitle, blocked; issue reads blocked; card move stackId
-(optional); issue create statusId (optional); blocked filter on GET /issues and GET
-/boards/{boardId}/cards; blocking (IssueStatusRef and the workflow input) and blockedFromStatus
-removed. Every new schema and inline object has its `required` array. Both TypeScript copies
-regenerated; both fixtures.ts build the new shapes; both contractBodies.ts marked regions stay
-byte-identical.
-
-Read, in order: plan §2 and D8; spec docs/specs/2026-12-20-three-column-board-design.md "## API
-surface", "## Error handling"; openapi.yaml's /projects/{projectId}/boards, /boards/*,
-/projects/{projectId}/workflow*, /issues, /issues/{key}, /issues/{key}/transitions,
-/issues/{key}/release/*, and the schemas they use.
-
-Files: docs/specs/openapi.yaml, frontend/src/api/schema.d.ts, packages/client/src/schema.ts, both
-fixtures.ts, both contractBodies.ts.
-
-Steps: edit the YAML (each new operation: issue:write, its refusals with `type`; the move,
-transition, include and exclude descriptions state plan §2's release effect);
-cd frontend && npm run gen:api; cd packages/client && npm run gen:api; update fixtures.
-
-Gate (own tests): (cd packages && npm ci && npm run build -w @tcms/client && npx vitest run --root
-client src/test/contractPairing.test.ts src/test/shapesContract.test.ts src/test/citedFiles.test.ts).
-Do not run the unfiltered suites. Backend, SPA and packages builds are red until B1, FE1, T1: say so
-under As built.
-
-Traps: `required` does not descend into inline objects. A comment naming a file that does not exist
-reddens citedFiles.test.ts.
-
-Not in C1: server code (B1–B4), call sites (T1, FE1, FE2).
-
-Read the plan's "## Close-out — every task" last.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### B1 — V21, scaffold, contract models, 501 stubs (be-dotnet, be)
 
@@ -721,7 +703,8 @@ and build block, unblock, the start status and role protection.
 
 Deliverable: plan §2's release effect table, refusals and new-issue rule hold on every path (board
 move, transition, include, exclude); blockIssue and unblockIssue work with history; GET /issues
-filters by blocked; replaceWorkflow refuses removing a status with a role (422 status-has-role). Q1's
+filters by blocked; putProjectWorkflow and deleteWorkflowStatus refuse removing a status with a role
+(422 status-has-role), and putProjectWorkflow refuses a changed role (400). Q1's
 NewIssueStatusTests, ReleaseMoveTests, CloseGuardBoardTests and BlockTests are green.
 
 Read, in order: plan §2, D9, D11; spec "## API surface" (Endpoints), "## Error handling";
