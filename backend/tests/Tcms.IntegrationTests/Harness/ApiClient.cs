@@ -142,6 +142,14 @@ public sealed class ApiClient : IDisposable
 
     public BillingClient Billing(string token) => new(this, token);
 
+    public UploadClient Uploads(string token) => new(this, token);
+
+    public IssueFileClient IssueFiles(string token) => new(this, token);
+
+    public UploadLinkClient UploadLinks => new(this);
+
+    public StorageUsageClient StorageUsage(string token) => new(this, token);
+
     /// <summary>Any method on any path, with <paramref name="token"/> (<c>string.Empty</c> for anonymous).</summary>
     public OperationClient Operations(string token) => new(this, token);
 

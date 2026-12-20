@@ -163,6 +163,23 @@ public sealed class IssueClient(ApiClient api, string token)
         return ApiClient.Deserialize<IssueComment>(response);
     }
 
+    public Task<RestResponse> EditCommentRawAsync(string key, Guid commentId, string body, CancellationToken cancellationToken) =>
+        api.ExecuteAsync(
+            Authorized(new RestRequest($"/api/v1/issues/{key}/comments/{commentId:D}", Method.Patch)
+                .AddStringBody(new CaseBody().With("body", body).ToJson(), ContentType.Json)),
+            cancellationToken);
+
+    public async Task<IssueComment> EditCommentAsync(string key, Guid commentId, string body, CancellationToken cancellationToken)
+    {
+        var response = await EditCommentRawAsync(key, commentId, body, cancellationToken);
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK), $"PATCH /api/v1/issues/{key}/comments/{commentId}: {response.Content}");
+        return ApiClient.Deserialize<IssueComment>(response);
+    }
+
+    public Task<RestResponse> DeleteCommentRawAsync(string key, Guid commentId, CancellationToken cancellationToken) =>
+        api.ExecuteAsync(
+            Authorized(new RestRequest($"/api/v1/issues/{key}/comments/{commentId:D}", Method.Delete)), cancellationToken);
+
     public Task<RestResponse> WatchRawAsync(string key, CaseBody body, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(body);

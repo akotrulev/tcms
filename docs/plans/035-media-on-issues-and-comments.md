@@ -7,13 +7,15 @@ a Manager; the Instance Admin and Company Admins see disk use, and uploads stop 
 The CLI and the MCP server attach and read files, the hosted MCP through one-time upload links. Spec:
 `docs/specs/2026-12-12-media-on-issues-and-comments-design.md` (system plan 024, F2).
 
-**Status:** C1, I1, B1 and TD1 built (2026-12-20): the contract and its three generated copies, the lab
-proxy's upload caps and timeout (D20), `V17` and `V18`, the three owner types, the 100 MB limits, the ten
-new operations answering `501` and the test plan (`docs/test-plans/035-media-on-issues-and-comments.md`).
-Next: TD2. Built but unverified: nothing serves the new operations; no test
-sends an accepted file near 100 MB; the four old upload services still read a file into a byte array until
-B2; the web app still refuses over 10 MB until FE1; the lab has not loaded the new Caddyfile or the two
-migrations. `Tcms.ContractTests` is red on 3 of 47 until B4 (D25). Every acceptance test is unwritten.
+**Status:** C1, I1, B1, TD1, TD2 and Q1 built (2026-12-20): the contract and its three generated copies,
+the lab proxy's upload caps and timeout (D20), `V17` and `V18`, the three owner types, the 100 MB limits,
+the ten new operations answering `501`, the test plan
+(`docs/test-plans/035-media-on-issues-and-comments.md`), 92 test cases
+(`docs/test-cases/035-media-on-issues-and-comments.md`) and 138 API acceptance tests (133 red as recorded,
+5 green). Next: B2. Built but unverified: nothing serves the new operations, so no acceptance assertion
+past a test's first `501` has run; no test case has been run; the four old upload services still read a
+file into a byte array until B2; the web app still refuses over 10 MB until FE1; the lab has not loaded
+the new Caddyfile or the two migrations. `Tcms.ContractTests` is red on 3 of 47 until B4 (D25).
 Requires plan 034 (F1, two project roles), which has landed (D8). Re-based on the .NET backend on 2026-12-16
 (D13; system plan 024 D25): the plan was written on 2026-12-12 against the Java backend, and every backend
 and API-test task now targets the .NET tree. The contract, the proxy, the web app and the packages tasks
@@ -565,6 +567,20 @@ AC1–AC18 and a journey case for each of J1–J5, each citing
   the uploader who has since lost `project:contribute`; a Manager who is also the uploader; a file named
   `x.svg` declared `image/png`.
 - **Not in TD2:** automation.
+- **As built (2026-12-20):**
+  - `docs/test-cases/035-media-on-issues-and-comments.md`: `TC-MEDIA-001`–`092` (17 journeys, 44 rules, 17
+    states and permissions, 10 connections, 4 field; P1 71, P2 16, P3 5), with its basis beside it
+    (`…-basis.md`). Every AC1–AC18 and J1–J5 has a case, and each case cites the spec's `AC<k>` and a `TP-` row.
+    `TP-028`, `054`, `056`, `060` and `068` have no manual case, with the reason under *TP → TC*.
+  - Checked by a script over the suite: ids in order, the `AC → TC` and `TP → TC` tables equal to the cases'
+    `Source` cells. No case was run: nothing serves the new operations yet.
+  - The boundary "uploader who has since lost `project:contribute`": a person who loses the grant loses sight of
+    the project and gets `404`; only a CI credential reaches the `403` (`TC-MEDIA-064`).
+  - New questions, `Q-1`–`Q-11` in the basis, none stopping a task. Those that reach later tasks: `Q-1` the web
+    app prints sizes in decimal, so a 100 MB file reads "105 MB"; `Q-2` a `Content-Length` pre-check counts the
+    multipart envelope; `Q-4` a comment naming the description's file reads "File removed"; `Q-5` single line
+    breaks in existing text collapse in Markdown.
+  - The disk cases need a stack whose storage filesystem is exactly 209,715,200 bytes, assumed possible and not tried.
 
 ### Q1 — API acceptance tests for the API-observable criteria
 
@@ -595,6 +611,24 @@ a wrong path is a wiring defect to fix here.
   test.
 - **Read-only from here:** every later task but G1 treats these tests as the spec.
 - **Not in Q1:** UI tests (FE1, FE2), package tests (T1), fixing anything.
+- **As built (2026-12-20):**
+  - `backend/tests/Tcms.IntegrationTests/Acceptance/Media/`: the eight classes over one `MediaTest` base
+    (`MediaWorld`, `MediaSeeder`, `MediaFlow`, `StorageHost`, row sources). Every test carries its `TP-`
+    category, and its `AC<k>` but for TP-064, whose row cites `R-04` (marked `AC1`, the claim by a comment).
+    All 29 `TP-` rows bound to `qa-api-dotnet` have a test.
+  - Gate: `dotnet build Tcms.slnx` 0 warnings, 0 errors; `dotnet format Tcms.slnx --verify-no-changes`
+    exit 0; the filtered run: `Failed: 133, Passed: 5, Skipped: 0, Total: 138`.
+  - Recorded reasons. **132 red on `501 not-implemented`:** CommentLifecycle 16, FileIsolation 18,
+    FileRemoval 15, IssueFiles 23, SafeServing 25, StorageUsage 13, UploadLink 22. **1 red on a missing
+    refusal:** `LimitAndDiskTests.Should_Answer507AndStoreNothing_When_ACaseFileWouldBreachTheDiskFloor`
+    answers `201`. **5 green:** TP-025, a file of exactly 104,857,600 bytes on a case, run evidence, step
+    evidence, a documentation page and as an artifact (B1's limit holds).
+  - Harness added, in `Harness/`: `GeneratedFileStream`, `StreamedContent` (a streamed or raw body through
+    RestSharp), clients `UploadClient`, `IssueFileClient`, `UploadLinkClient`, `StorageUsageClient`,
+    stream uploads on the four older clients, comment edit and delete on `IssueClient`, `MediaProbe`,
+    `Seed.Media.cs`. The parts a `501` hides were run once through a throwaway test, then removed.
+  - Unverified: every assertion after a test's first `501`. No acceptance test sends run evidence, a
+    documentation-page file or an artifact to a full disk (TP-029 names case files, drafts and links).
 
 ### B2 — streaming storage, the disk floor, every upload path at 100 MB, storage usage
 
@@ -860,121 +894,9 @@ push, deploy, or reload a proxy, except G1's walk, which re-seeds the lab and re
 | G1 | `fe` | `fe-react` | FE2, T1, B4, TD2, I1 | — | ~150k |
 | DOC1 | `docs` | `documenter` | G1 | — | ~110k |
 
-C1, I1, B1 and TD1 have landed (2026-12-20); every block below is live.
+C1, I1, B1, TD1, TD2 and Q1 have landed (2026-12-20); every block below is live.
 
 ---
-
-### TD2 — the test cases (qa-test-case-designer, qa)
-
-````
-Depends on: TD1
-Agent: qa-test-case-designer · Stack: qa
-
-You are `qa-test-case-designer`. Task TD2 of docs/plans/035-media-on-issues-and-comments.md.
-
-Deliverable: docs/test-cases/035-media-on-issues-and-comments.md holds a case for every one of
-AC1–AC18 and a journey case for each of J1–J5, each citing
-`docs/specs/2026-12-12-media-on-issues-and-comments-design.md AC<k>` and its TP- row.
-
-Read, in this order:
-1. The plan: task TD2 (its boundary list), "Close-out — every task".
-2. docs/test-plans/035-media-on-issues-and-comments.md.
-3. The spec: `## Acceptance criteria`, `## Experience` `### Journeys`, `## Error handling`.
-
-Do: cover every boundary task TD2 lists (100 MB ± 1 byte, 5% free, 24 h, 15 minutes, double use,
-another person's draft, the uploader without project:contribute, Manager-uploader, x.svg declared
-image/png).
-
-From B1 (landed): 100 MB is 104,857,600 bytes (`Storage:MaxFileBytes`), the request cap 110,100,480.
-A multipart form field over 1,048,576 bytes is a 413 (D23): give it a boundary case too.
-
-From TD1 (landed): the rows are `TP-001`–`TP-068`. Write on §12's assumptions and name the OQ on each case
-that rests on one (5 MB is 5,242,880; image content for four types, D28; "File removed", D29).
-
-Not in TD2: automation.
-
-Gate: none — the suite's own review.
-
-Commit: `docs(test-cases): 035 media on issues and comments (035 TD2)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
-
-### Q1 — API acceptance tests for the API-observable criteria (qa-api-dotnet, qa)
-
-````
-Depends on: TD1, B1
-Agent: qa-api-dotnet · Stack: qa
-
-You are `qa-api-dotnet`. Task Q1 of docs/plans/035-media-on-issues-and-comments.md: the API acceptance
-tests, written before the behaviour, red for their recorded reasons.
-
-Deliverable: backend/tests/Tcms.IntegrationTests/Acceptance/Media/ holds acceptance tests for AC1, AC3
-(the claim on Create), AC4, AC5 (Range and type), AC6, AC8–AC14, AC16 and AC18, each citing its AC<k>
-and TP- id, each red for its recorded reason (501 not-implemented, or a missing refusal on an old
-upload path), except AC4 on case files, which B1 already holds: green, and recorded so.
-
-Read, in this order:
-1. CLAUDE.md ("Tenancy", "Test-harness rules", "Run the gates locally").
-2. The plan: §2, §4, D3, D11, D13, task Q1, and "Close-out — every task".
-3. docs/test-plans/035-media-on-issues-and-comments.md — the TP- rows bound to qa-api-dotnet.
-4. docs/specs/2026-12-12-media-on-issues-and-comments-design.md: `## Acceptance criteria`,
-   `## API surface`.
-5. backend/tests/Tcms.IntegrationTests/Harness/ (TcmsAppFactory, ApiClient, Seed);
-   Repository/CaseAttachmentEndpointTests.cs and the comment endpoint tests as patterns.
-
-Write the eight classes of plan task Q1, with the cases it lists for each, cut as D27 says. From TD1
-(landed), the TP- rows each class automates, and the task that turns it green:
-
-  IssueFilesTests (B3)         TP-006, 013 (create, description save, comment post), 014, 015, 016,
-                               026 and 029 (draft upload), 055, 064, 067 (claim ids)
-  LimitAndDiskTests (B2)       TP-025, 029 (case files): the old upload paths only
-  SafeServingTests (B3)        TP-023, 024
-  FileRemovalTests (B3)        TP-017, 018, 022
-  CommentLifecycleTests (B4)   TP-013 (edit), 019, 020, 021, 067 (empty edit)
-  StorageUsageTests (B2)       TP-031, 032, 034: stage files through case-file upload only
-  UploadLinkAcceptanceTests (B4)  TP-007, 026 and 029 (link), 051, 052, 065, 066
-  FileIsolationTests (B3)      TP-058, 059
-
-TP-025 is green today on all five old paths (case files, run and step evidence, doc pages, artifacts):
-B1 holds the limit. Record it so.
-
-Traps:
-- Use the existing NUnit harness in Tcms.IntegrationTests (D3); add no test project.
-- The harness must point the three storage roots at a temp directory (plan 027 did this for case
-  attachments): confirm it before the first upload test, or every upload fails on /var/lib/tcms.
-- AC13 needs a host of its own: a second TcmsAppFactory with Storage:MinFreePercent=100 (D11); its
-  sessions are signed with its own key (`TcmsAppFactory.SessionFor`).
-- Expiry: set the row's `expires_at` by SQL (the `Seed.Identity.cs:243` pattern) or move the clock of a
-  host of your own; never sleep. Moving the suite's shared clock ages every session and wakes the sweeper.
-- A 100 MB body in a test is generated as a stream, never as a byte array or a checked-in file.
-- A test red on 404 from a wrong path, a compile error or a wrong URL is a wiring defect: fix it here.
-- `backend/` is the .NET tree after plan 033's rename (plan §4).
-
-From B1 (landed):
-- The ten operations answer 501 from the stub table. `attachment.project_id` is NOT NULL: a row the
-  harness inserts by SQL names it.
-- The file limit is 104,857,600 bytes per part; the four old upload paths already hold it and their 413
-  says "100 MB". `CaseAttachmentEndpointTests` sends the over-limit file; none yet sends an accepted one
-  near the limit, so AC4's green half is yours.
-
-Not in Q1: UI tests (FE1, FE2), package tests (T1), fixing what the tests find. From here, these tests
-are read-only to every later task except G1.
-
-Inner loop, while you iterate (plan §4, D14) — build, then run only the class you are changing:
-  dotnet build Tcms.slnx > /tmp/035-Q1-build.log 2>&1; tail -40 /tmp/035-Q1-build.log
-  dotnet test --no-build tests/<Project> --filter "FullyQualifiedName~<Class>" > /tmp/035-Q1-test.log 2>&1; tail -60 /tmp/035-Q1-test.log
-`dotnet format` and the gate below run once, at close; a scoped run never stands in for the gate.
-Every dotnet command's output, the gate's included, goes to a log file read by its tail — never
-`| tail`: MSBuild's worker nodes inherit the pipe and the command never returns.
-
-Gate:
-  cd backend && dotnet build Tcms.slnx
-  dotnet test --no-build tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Acceptance.Media."
-Every test must run and fail for its recorded reason; record the reasons under As built.
-
-Commit: `test(acceptance): media on issues and comments, red (035 Q1)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### B2 — streaming storage, the disk floor, every upload path at 100 MB, storage usage (be-dotnet, be)
 
@@ -1031,6 +953,18 @@ From TD1: `LimitAndDiskTests` covers the old upload paths only and `StorageUsage
 files (D27). Your unit rows in docs/test-plans/035-media-on-issues-and-comments.md: TP-030 (exactly 5%
 left passes, one byte less fails; before the write and after it), TP-033 (no warning at exactly 10%),
 TP-056 (no whole file in memory; a failed write leaves no temp file and no row).
+
+From TD2: the pre-write check reads `Content-Length`, which on a multipart upload includes the envelope, so
+a file leaving exactly 5% can be refused there while a raw body passes (basis Q-2). Build plan §2 as
+written and record under As built which way the multipart boundary falls.
+
+From Q1 (landed), what its tests hold you to beyond the spec's words:
+- The full disk is a host with `Storage:MinFreePercent=100`; after the refusal no file at all may be left
+  under that host's storage directory, temp files included.
+- `StorageUsageTests`: `projects` holds the projects with files, largest first, under their names;
+  `companies` is ordered by bytes, largest first; `diskTotalBytes` is `DriveInfo.TotalSize` of the storage
+  directory; `lowSpace` is true at `WarnFreePercent=100` and false at `0`.
+- The `403`s of TP-034 are red today on the stub only; they are yours.
 
 Not in B2: anything issue-shaped (B3, B4).
 
@@ -1120,6 +1054,16 @@ From B1 (landed):
 From TD1: `DraftSweeperTests` is TP-061 (gone past 24 h, kept at 23 h 59, claimed files kept, every
 company). `IssueFilesTests` also holds the draft upload's 413 and 507 (D27).
 
+From Q1 (landed), what its tests hold you to beyond the spec's words:
+- An `Attachment.url` is `/api/v1/issues/{key}/attachments/{id}/content`, relative.
+- `Content-Security-Policy` is exactly `sandbox`; `Content-Disposition` starts `inline` or `attachment`
+  (`DownloadHeaders.Disposition` gives the house shape).
+- Two comment posts naming one draft at once both answer 201 and exactly one lists it: the loser's claim
+  writes no row and raises nothing. The test holds the `attachment` row's lock, so the claim must write it.
+- A removal writes **exactly one** new audit row whose `changes` contain the filename, with the remover as
+  actor and the issue's project.
+- A file removed under another issue's key is 404 and stays.
+
 Not in B3: comment edit and delete, upload links (B4).
 
 Inner loop, while you iterate (plan §4, D14) — build, then run only the class you are changing:
@@ -1196,6 +1140,19 @@ From B1 (landed):
   metadata type.
 - `Tcms.ContractTests` has been red since B1 (D25) and is yours to finish: all 47 green, the route table's
   stubbed count 0 (it replaces the old `Server.UnitTests` line in the gate, D24).
+
+From Q1 (landed), what its tests hold you to beyond the spec's words:
+- **`Auth/EndpointAccessTests` goes red when you map the PUT `AllowAnonymous()`:** add `"/upload-links/{}"`
+  to its `DeliberatelyPublic`, with the reason. It is not a Q1 test, so it is yours to edit.
+- Expiry is read from `TimeProvider`, never SQL `now()`: the tests' clock is days behind the database's.
+  `expiresAt` is that clock plus 15 minutes; `editedAt` is that clock.
+- `upload_link_lookup.token_hash` is the lower-case hex SHA-256 of the 43-character secret.
+- Two PUTs on one link at once answer 201 and 410. The test holds the `upload_link` row's lock, so spending
+  the link must write that row.
+- A comment delete writes **exactly one** new audit row naming the comment's id (in `target_ids` or
+  `changes`), with the remover as actor and the issue's project.
+- An edit adds no `outbox` or `notification_delivery` row. Edit or delete under another issue's key is 404;
+  an empty or blank edit is 400 on `body`.
 
 Not in B4: CLI and MCP (T1).
 
@@ -1328,6 +1285,12 @@ TP-041–TP-044 and TP-062. Read the files of §6 and §12 that they name.
 - A reference whose id is not in the list reads "File removed", after a reload too (D29).
 - Drop: jsdom has no drop position. Insert at the cursor; the position is G1's walk.
 
+From TD2 (docs/test-cases/035-media-on-issues-and-comments-basis.md, open questions): `formatBytes` is
+decimal, so a file of exactly 100 MB reads "105 MB" on its card (Q-1); plain text saved before this feature
+loses single line breaks in Markdown (Q-5). Neither is decided: name both under As built. HTML, SVG and
+XML are never opened or framed whether the type or only the name says so (`x.svg` as `image/png`,
+TC-MEDIA-036).
+
 Not in FE1: comments and the Storage page (FE2).
 
 Inner loop, while you iterate (plan §4, D14): run only the tests that cover what you changed —
@@ -1379,6 +1342,10 @@ figure; `lowSpace` is the warning.
 
 From TD1 (docs/test-plans/035-media-on-issues-and-comments.md): your rows are TP-001, TP-003–TP-005, TP-040,
 TP-041 (the Comment button), TP-045 and TP-046.
+
+From TD2: a comment resolves references against its own `attachments`, so one naming the description's file
+reads "File removed" (basis Q-4, TC-MEDIA-083). Not decided: build it as the spec says and name it under
+As built.
 
 Not in FE2: changes to FE1's components beyond using them.
 
@@ -1457,6 +1424,10 @@ Traps:
   network never reaches the old bound.
 - From TD1: the walk is TP-010–TP-012 (test plan §8 lists the files it needs) and the telemetry smoke
   TP-068. In TP-012, pass 60 s on a download too.
+
+From TD2 (docs/test-cases/035-media-on-issues-and-comments.md): for the walk use TC-MEDIA-001, 002, 004,
+006 and 053 (paste and drop), 033 (players) and 088 (the lab proxy). The other cases are not part of this
+gate; the disk ones (044–047, 051) need a storage filesystem of a set size (Setup, E-SMALL).
 
 Not in G1: feature work, product documentation (DOC1).
 

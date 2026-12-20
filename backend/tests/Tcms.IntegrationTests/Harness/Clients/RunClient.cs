@@ -151,6 +151,27 @@ public sealed class RunClient(ApiClient api, string token)
         return api.ExecuteAsync(Authorized(request), cancellationToken);
     }
 
+    /// <summary>The evidence upload with its file read from <paramref name="content"/> as it is sent (plan 035 Q1).</summary>
+    public Task<RestResponse> AttachEvidenceStreamRawAsync(
+        Guid projectId,
+        Guid runId,
+        Guid executionId,
+        string filename,
+        Stream content,
+        Guid? stepId,
+        CancellationToken cancellationToken)
+    {
+        var form = StreamedContent.FileForm(filename, "video/mp4", content);
+        if (stepId is { } step)
+        {
+            form.Add(new StringContent(step.ToString("D")), "stepId");
+        }
+
+        return api.ExecuteAsync(
+            Authorized(new RestRequest($"{Execution(projectId, runId, executionId)}/evidence", Method.Post).Carrying(form)),
+            cancellationToken);
+    }
+
     /// <summary>Uploads, which must answer <c>201</c>.</summary>
     public async Task<Evidence> AttachEvidenceAsync(
         Guid projectId, Guid runId, Guid executionId, EvidenceUpload upload, CancellationToken cancellationToken)
