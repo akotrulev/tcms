@@ -2,6 +2,40 @@
 
 ## Session log (newest first)
 
+- **2026-12-20 · `product:plan-feature` · plan 024 F12 (test cases mapped to issues by area).** Glossary
+  rows *Linked case*, *Case suggestion*, *Proposed case*, *Result for a release* and *Before the last
+  change* added. Cases are suggested only when a person asks, only a person accepts, and results fill a
+  verdict only on a press. Spec `docs/specs/2026-12-20-test-cases-by-area-design.md`, plan
+  `docs/plans/047-test-cases-by-area.md`. No direction question asked. Nothing built.
+
+- **2026-12-20 · `product:plan-feature` · plan 024 F17 (findings verified before they are logged).**
+  Glossary rows *Finding*, *Question*, *Complete report*, *Verify and log*, *Returned*, *Already known* and
+  *Found in* added. Verifying is logging, only a signed-in person decides, and open findings never stop a
+  close. Spec `docs/specs/2026-12-20-findings-design.md`, plan `docs/plans/046-findings.md`. No direction
+  question asked. Nothing built.
+
+- **2026-12-20 · `product:plan-feature` · plan 024 F16 (runbooks run by an assistant).** Glossary rows
+  *Runbook* (sharpened), *Runbook test*, *Check*, *Runbook run*, *Outcome* and *Waiting for your check*
+  added. A run records passed and not tested; every failure and every must-test issue with a screen waits
+  for the tester (user's choice). Spec `docs/specs/2026-12-20-runbooks-and-runs-design.md`, plan
+  `docs/plans/045-runbooks-and-runs.md`. Nothing built.
+
+- **2026-12-20 · `product:plan-feature` · plan 024 F11 (what to check and a run prompt).** Glossary rows
+  *Pack* (sharpened), *Sheet*, *Open question*, *Held entry*, *Evidence only*, *Tester note* and *Test
+  procedure* added. A verdict can be reached by evidence; only a signed-in person writes the text a
+  tester's assistant follows. Spec `docs/specs/2026-12-20-area-packs-design.md`, plan
+  `docs/plans/044-area-packs.md`. No direction question asked. Nothing built.
+
+- **2026-12-20 · `product:plan-feature` · plan 024 F9 (issues that ship together).** Glossary rows
+  *Needs* / *Needed by*, *Behind* and *Joint cut* added. The link between issues of two stacks has a
+  direction: the needed one may go ahead, and a cut warns when the needing one would. Spec
+  `docs/specs/2026-12-20-issues-that-ship-together-design.md`, plan
+  `docs/plans/042-issues-that-ship-together.md`. No direction question asked. Nothing built.
+
+- **2026-12-20 · `product:plan-feature` · plan 024 F3 interview.** Glossary rows *Stack*
+  (sharpened), *Open release*, *Target release* and *In the release* added. A new project starts with
+  one stack, "Main"; an issue needs a stack only to be in a release; epics never carry one. Spec
+  `docs/specs/2026-12-20-stacks-and-open-releases-design.md`. Nothing built.
 - **2026-12-20 · `documenter` · 035 DOC1.** New guides [work](areas/work.md) (AREA-007) and
   [storage](areas/storage.md) (AREA-008); upload limit corrected in test-execution, CI credential in
   identity-access; glossary *File*, *Upload link*, *Edited* named in code. Open for the owner: the
