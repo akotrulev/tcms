@@ -20,7 +20,8 @@ namespace Tcms.Repository.Cases;
 /// <para>
 /// The permission is <c>case:create</c>, not the read key: a create gated like a read would be open to every credential that may only
 /// look. Automation Service holds it "quarantine folder only"; that qualifier is not enforced (there is no quarantine
-/// folder in the schema, and the role is unreachable through a client), as the Java recorded.
+/// folder in the schema, and the role is unreachable through a client), as the Java recorded. Plan 034 D20 (2026-12-20) dropped
+/// the qualifier from AC12: a CI credential adds a case to any suite.
 /// </para>
 /// <para>
 /// Validation is <see cref="CaseEdit.Validate"/>, called with what the update path uses less everything that needs a prior case: nothing

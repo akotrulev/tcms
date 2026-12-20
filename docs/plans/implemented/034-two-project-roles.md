@@ -309,6 +309,8 @@ qualifier is not enforced, and create, clone and feature import check `case:crea
 credential adds cases anywhere. Default: no task builds the rule or invents a folder; Q1 writes the
 refusal as AC12 states it, in a class of its own that no B gate names, and it stays red. Cost: AC12 is
 not fully delivered until the owner says what the quarantine folder is (suite cases `TC-ROLE-046`, `047`).
+**Resolved 2026-12-20 by the owner:** the quarantine clause is dropped from AC12, not built. `QuarantineRuleTests`
+is deleted; `TC-ROLE-046` and `047` are withdrawn; a CI credential adds a case to any suite.
 
 **D21 (2026-12-20, TD2) — The self-approval refusal needs review switched on.** AC16 says that with the
 switch on (the default) a Member cannot approve their own work. The refusal applies to an open review

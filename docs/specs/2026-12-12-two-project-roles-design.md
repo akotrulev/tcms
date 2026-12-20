@@ -48,7 +48,7 @@ replacing a company-wide one (roles spec §A1.1), and a token resolving to
 | Key | Lets the holder | Member | Manager | Assistant (`Agent`) | CI credential (`Automation Service`) |
 |---|---|:-:|:-:|:-:|:-:|
 | `project:read` | See the project, its test cases, issues and board | ✓ | ✓ | ✓ | ✓ |
-| `case:create` | Add a test case | ✓ | ✓ | ✓ | quarantine folder only |
+| `case:create` | Add a test case | ✓ | ✓ | ✓ | ~~quarantine folder only~~ ✓ (→ superseded 2026-12-20, 034 D20) |
 | `result:submit` | Start runs, post results, attach evidence | ✓ | ✓ | ✓ | ✓ |
 | `issue:write` | Create, edit, move and comment on issues | ✓ | ✓ | ✓ | ✓ |
 | `project:contribute` | Everything else a Member does (the old keys folded into it are listed below) | ✓ | ✓ | ✓ | — |
@@ -96,7 +96,7 @@ its new key, and a test greps the trees for any old key left.
 | **Manager** | PROJECT | to a **person** only, on one project | all 11 |
 | **Member** | PROJECT | to a person or a team, on one project, or company-wide as **Member on every project** | the six Member keys |
 | **Agent** (an assistant's credential) | PROJECT | no — token only | exactly Member's set, derived from Member's rows in the migration |
-| **Automation Service** (a CI credential) | PROJECT | no — token only | `project:read`, `case:create` (quarantine only), `result:submit`, `issue:write` |
+| **Automation Service** (a CI credential) | PROJECT | no — token only | `project:read`, `case:create` (~~quarantine only~~ → superseded 2026-12-20, 034 D20), `result:submit`, `issue:write` |
 | Company Admin, Account Manager, Finance, Company Member, Instance Admin | as today | as today | as today |
 
 - **One direct grant per grantee per project.** A person or team holds Member or Manager on a
@@ -104,8 +104,9 @@ its new key, and a test greps the trees for any old key left.
   project grant can coexist (§A1.1): a project Manager grant on top of Member on every project makes
   the person Manager there.
 - **Manager is never granted to a team and never company-wide.** Both are refused at the grant path.
-- **The quarantine rule** for the CI credential's `case:create` stays a rule in code, as today, not a
-  qualifier.
+- ~~**The quarantine rule** for the CI credential's `case:create` stays a rule in code, as today, not a
+  qualifier.~~ → superseded 2026-12-20 (034 D20): there was never such a rule or folder, and the owner
+  dropped the clause. A CI credential adds a case to any suite.
 - **The ownership qualifier mechanism** (`OWN`, `PLAN_SCOPE`) stays, unpopulated, as today.
 - **The "no approving your own work" switch** stays a per-project setting, on by default; approving
   costs `project:contribute`.
@@ -217,7 +218,8 @@ All refusals are `application/problem+json` (§3 convention).
   a Manager's assistant is refused every Manager-only action, and a person removed from a project
   finds their assistant refused there at once.
 - **AC12** — A CI credential can read the project's cases, issues and board, start runs, post results
-  and evidence, add cases to the quarantine folder only, and create, edit, move and comment on
+  and evidence, add cases ~~to the quarantine folder only~~ (→ superseded 2026-12-20, 034 D20: to any
+  suite), and create, edit, move and comment on
   issues; it is refused deleting an issue, editing or deleting a case, reading reports, and every
   Manager-only action.
 - **AC13** — A Manager creates a CI credential for their project, sees its secret once, sees the

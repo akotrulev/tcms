@@ -36,7 +36,7 @@ Java; branch coverage 83.2% over the plan's 372 hand-written `.cs` files, the un
 - **Java runs** need `TCMS_SOCIAL_GITHUB_CLIENT_ID=gh-client TCMS_SOCIAL_GITHUB_CLIENT_SECRET=gh-secret` (D14).
 - **A new table** must be company-owned or added to `ExportTables.Excluded`, or every export refuses (B9).
 
-**For the user to decide (D54):** the one-line fix to D47's test; whether `export-company` should go on refusing a
+**For the user to decide (D54):** ~~the one-line fix to D47's test~~ (→ `.Distinct()`, 2026-12-20); whether `export-company` should go on refusing a
 company with no project (D51).
 
 **Built but unverified:** every review write, the review ladder, the three review events and B8's two signals until 028
@@ -737,7 +737,7 @@ no manifest that lists each excluded table with its reason can satisfy it (three
 `CREDENTIAL_ONLY` in the Java too), and dropping tables or inventing reasons would break the two assertions above it.
 Reading 2, **chosen**: the assertion means "every reason is a known one" and needs `.Distinct()` (or
 `Is.All.AnyOf(...)`). The test's other two assertions pass. Q tests are read-only, so it is left as it is. G1 resolves it
-with the user.
+with the user. **Resolved 2026-12-20 by the owner:** reading 2, `.Distinct()` before `SubsetOf`; the test is green.
 
 **D48 — How a provisioning verb runs: the owner's connection, an unstarted host, logs on stderr, a verb found past the
 options (B9, 2026-12-17).** (a) The verbs use `ConnectionStrings:Owner` as the modules' one pool. Reading 1, `App`, as the

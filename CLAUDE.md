@@ -87,9 +87,10 @@ tools/scaffold.sh Tenancy company audit_event          # house-style EF mappings
 
 The image takes eight verbs: `migrate`, `health`, `provision-company`, `issue-invitation`,
 `grant-instance-admin`, `export-company`, `migrate-gherkin-source` and `seed-demo-data`
-(`backend/src/Tcms.Server/Program.cs`). An unknown one exits `2`. One integration test
+(`backend/src/Tcms.Server/Program.cs`). An unknown one exits `2`. ~~One integration test
 (`ExportTablesTests`) has been red since before the cutover, waiting for the user's decision
-(plan 033 D47, D60; 2026-12-19).
+(plan 033 D47, D60; 2026-12-19).~~ → resolved 2026-12-20 (026 D47: `.Distinct()`); `QuarantineRuleTests`, the other
+allowed red, was deleted with AC12's quarantine clause (034 D20). The integration suite has no allowed reds.
 
 - ~~`./gradlew build` is the backend gate; `./gradlew test --tests '…'` runs one class~~ → superseded
   2026-12-19 (plan 033): the `dotnet` commands above.
