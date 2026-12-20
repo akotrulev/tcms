@@ -27,7 +27,7 @@ public sealed class CommentEndpointTests : ApiTest
         company = await Seed.TrackerCompanyAsync(Cancellation);
         project = await Seed.TrackerProjectAsync(company, "CMNT", "Comment Project", Cancellation);
         leadId = await Seed.TrackerMemberAsync(company, "Leonora Lead", RoleIds.Manager, [project], Cancellation);
-        memberId = await Seed.TrackerMemberAsync(company, "M. Member", RoleIds.Member, [project], Cancellation); // 034: was Viewer. A Member, who now comments and edits alike: both are issue:write.
+        memberId = await Seed.TrackerMemberAsync(company, "M. Member", RoleIds.Member, [project], Cancellation); // A Member, who now comments and edits alike: both are issue:write.
         var noGrantId = await Seed.TrackerMemberAsync(company, "N. Grant", Cancellation);
         lead = await IssuedSessionAsync(leadId, company);
         member = await IssuedSessionAsync(memberId, company);

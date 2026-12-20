@@ -85,7 +85,7 @@ public sealed class OrgChartEndpointTests : ApiTest
         grantLeadBoreal = await Seed.ProjectGrantAsync(north, RoleIds.Manager, leadId, boreal, Cancellation);
         grantQaTeam = await Seed.TeamProjectGrantAsync(north, RoleIds.Member, qaTeam, atlas, Cancellation);
         grantRover = await Seed.CompanyGrantAsync(north, RoleIds.Member, roverId, Cancellation);
-        await Seed.ProjectGrantAsync(north, RoleIds.Member, viewerId, atlas, Cancellation); // 034: was Viewer. A Member: every project role reads the chart, clipped to its own projects.
+        await Seed.ProjectGrantAsync(north, RoleIds.Member, viewerId, atlas, Cancellation); // A Member: every project role reads the chart, clipped to its own projects.
         await Seed.CompanyReadBaselineAsync(north, Cancellation);
         await Seed.ProjectGrantAsync(south, RoleIds.Manager, outsiderId, southProject, Cancellation);
         await Seed.CompanyReadBaselineAsync(south, Cancellation);
@@ -405,7 +405,7 @@ public sealed class OrgChartEndpointTests : ApiTest
     public async Task Via_Should_ReplaceTheInheritedRole_When_AGrantNamesTheProject()
     {
         await Seed.CompanyGrantAsync(north, RoleIds.Manager, roverId, Cancellation);
-        await Seed.ProjectGrantAsync(north, RoleIds.Member, roverId, atlas, Cancellation); // 034: was Viewer. Member under a company-wide Manager (seeded past the API): the pair that still tells replace from union.
+        await Seed.ProjectGrantAsync(north, RoleIds.Member, roverId, atlas, Cancellation); // Member under a company-wide Manager (seeded past the API): the pair that still tells replace from union.
 
         var view = await Api.OrgChart(sessions[adminId]).GetAsync(Cancellation);
 
@@ -422,7 +422,7 @@ public sealed class OrgChartEndpointTests : ApiTest
     [Test]
     public async Task Via_Should_FollowTheStrongerGrant_When_TwoGrantsNameOneProject()
     {
-        await Seed.ProjectGrantAsync(north, RoleIds.Manager, engineerId, atlas, Cancellation); // 034: was Viewer. Nothing is weaker than Member now, so the direct grant is the stronger one.
+        await Seed.ProjectGrantAsync(north, RoleIds.Manager, engineerId, atlas, Cancellation); // Nothing is weaker than Member now, so the direct grant is the stronger one.
 
         var view = await Api.OrgChart(sessions[adminId]).GetAsync(Cancellation);
 

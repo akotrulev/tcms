@@ -83,8 +83,8 @@ public sealed partial class ReviewEndpointTests : ApiTest
         await Seed.ProjectGrantAsync(acme, RoleIds.Manager, leadId, acmeBanking, Cancellation);
         await Seed.ProjectGrantAsync(acme, RoleIds.Manager, leadId, acmeMobile, Cancellation);
         await Seed.ProjectGrantAsync(acme, RoleIds.Member, engineerId, acmeBanking, Cancellation);
-        await Seed.ProjectGrantAsync(acme, RoleIds.Member, colleagueId, acmeBanking, Cancellation); // 034: was Viewer. A Member comments and is asked like anyone on the project.
-        await Seed.ProjectGrantAsync(acme, RoleIds.AutomationService, readerId, acmeBanking, Cancellation); // 034: was Viewer. Automation Service: the only project grant left that reads without contributing.
+        await Seed.ProjectGrantAsync(acme, RoleIds.Member, colleagueId, acmeBanking, Cancellation); // A Member comments and is asked like anyone on the project.
+        await Seed.ProjectGrantAsync(acme, RoleIds.AutomationService, readerId, acmeBanking, Cancellation); // Automation Service: the only project grant left that reads without contributing.
         await Seed.ProjectGrantAsync(umbra, RoleIds.Manager, outsiderId, umbraBanking, Cancellation);
         acmeQaTeam = await Seed.TeamAsync(acme, "QA", Cancellation);
         umbraTeam = await Seed.TeamAsync(umbra, "QA", Cancellation);

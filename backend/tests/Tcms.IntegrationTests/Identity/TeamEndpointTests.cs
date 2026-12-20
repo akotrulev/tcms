@@ -249,7 +249,7 @@ public sealed class TeamEndpointTests : ApiTest
     public async Task Deleting_Should_RefuseWithTheCount_When_TheTeamHoldsAGrant()
     {
         var team = await Api.Teams(admin).CreateAsync(new TeamInput(null, "Platform", null), HttpStatusCode.Created, Cancellation);
-        await Seed.TeamProjectGrantAsync(north, RoleIds.Member, team.Id, atlas, Cancellation); // 034: was Viewer. A Member: a team takes no other project role.
+        await Seed.TeamProjectGrantAsync(north, RoleIds.Member, team.Id, atlas, Cancellation); // A Member: a team takes no other project role.
 
         var response = await Api.Teams(admin).DeleteRawAsync(team.Id, Cancellation);
 
@@ -261,7 +261,7 @@ public sealed class TeamEndpointTests : ApiTest
     public async Task Deleting_Should_LeaveTeamAndGrant_When_TheDeleteIsRefused()
     {
         var team = await Api.Teams(admin).CreateAsync(new TeamInput(null, "Platform", null), HttpStatusCode.Created, Cancellation);
-        await Seed.TeamProjectGrantAsync(north, RoleIds.Member, team.Id, atlas, Cancellation); // 034: was Viewer. A Member: a team takes no other project role.
+        await Seed.TeamProjectGrantAsync(north, RoleIds.Member, team.Id, atlas, Cancellation); // A Member: a team takes no other project role.
 
         var response = await Api.Teams(admin).DeleteRawAsync(team.Id, Cancellation);
 
@@ -447,7 +447,7 @@ public sealed class TeamEndpointTests : ApiTest
     public async Task TeamGrantsReach_Should_ShowTheProjectOnTheNextRequest_When_AMemberJoinsAGrantedTeam()
     {
         var team = await Api.Teams(admin).CreateAsync(new TeamInput(null, "Platform", null), HttpStatusCode.Created, Cancellation);
-        await Seed.TeamProjectGrantAsync(north, RoleIds.Member, team.Id, atlas, Cancellation); // 034: was Viewer. A Member: a team takes no other project role.
+        await Seed.TeamProjectGrantAsync(north, RoleIds.Member, team.Id, atlas, Cancellation); // A Member: a team takes no other project role.
         var before = await Api.Projects(member).ListAsync(Cancellation);
 
         await Api.Teams(admin).PutMemberAsync(team.Id, memberId, new TeamMemberInput(false), HttpStatusCode.OK, Cancellation);
@@ -464,7 +464,7 @@ public sealed class TeamEndpointTests : ApiTest
     public async Task TeamGrantsReach_Should_TakeTheProjectAwayWithNoSignOut_When_TheMemberLeaves()
     {
         var team = await Api.Teams(admin).CreateAsync(new TeamInput(null, "Platform", null), HttpStatusCode.Created, Cancellation);
-        await Seed.TeamProjectGrantAsync(north, RoleIds.Member, team.Id, atlas, Cancellation); // 034: was Viewer. A Member: a team takes no other project role.
+        await Seed.TeamProjectGrantAsync(north, RoleIds.Member, team.Id, atlas, Cancellation); // A Member: a team takes no other project role.
         await Api.Teams(admin).PutMemberAsync(team.Id, memberId, new TeamMemberInput(false), HttpStatusCode.OK, Cancellation);
 
         var response = await Api.Teams(admin).RemoveMemberRawAsync(team.Id, memberId, Cancellation);

@@ -66,7 +66,7 @@ public sealed class ProjectEndpointTests : ApiTest
         await Seed.ProjectGrantAsync(north, RoleIds.Manager, leadId, northBanking, Cancellation);
         await Seed.CompanyGrantAsync(north, RoleIds.CompanyAdmin, adminId, Cancellation);
         await Seed.TeamProjectGrantAsync(north, RoleIds.Member, qaTeam, northMobile, Cancellation);
-        await Seed.ProjectGrantAsync(north, RoleIds.Member, dualId, northBanking, Cancellation); // 034: was Viewer. A Member, so the team's Manager is still the stronger of the two.
+        await Seed.ProjectGrantAsync(north, RoleIds.Member, dualId, northBanking, Cancellation); // A Member, so the team's Manager is still the stronger of the two.
         await Seed.TeamProjectGrantAsync(north, RoleIds.Manager, leadsTeam, northBanking, Cancellation);
         await Seed.ProjectGrantAsync(south, RoleIds.Member, southernerId, southBanking, Cancellation);
 

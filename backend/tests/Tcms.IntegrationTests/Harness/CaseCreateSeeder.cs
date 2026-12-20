@@ -54,7 +54,7 @@ public sealed class CaseCreateSeeder(Seed seed)
         await seed.ProjectGrantAsync(acme, RoleIds.Manager, lead, banking, cancellationToken);
         await seed.ProjectGrantAsync(acme, RoleIds.Manager, lead, mobile, cancellationToken);
         await seed.ProjectGrantAsync(acme, RoleIds.Member, engineer, banking, cancellationToken);
-        // 034: was Viewer, now a Member, who may create (no project role lacks case:create), so the persona and its 403 tests are gone.
+        // A Member, who may create (no project role lacks case:create), so the persona and its 403 tests are gone.
         await seed.ProjectGrantAsync(umbra, RoleIds.Member, outsider, umbraBanking, cancellationToken);
 
         await seed.CompanyDefaultsAsync(acme, cancellationToken);

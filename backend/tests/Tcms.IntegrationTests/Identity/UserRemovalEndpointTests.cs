@@ -141,7 +141,7 @@ public sealed class UserRemovalEndpointTests : ApiTest
     public async Task Removing_Should_KeepTheGrantsButMakeThemInert_When_AMemberIsRemoved()
     {
         var joiner = await Seed.ActiveMemberAsync(acme, "rm-joiner", JoinerName, Cancellation);
-        await Seed.ProjectGrantAsync(acme, RoleIds.Member, joiner, project, Cancellation); // 034: was Viewer. A Member: the role is incidental, the grant is what removal keeps or drops.
+        await Seed.ProjectGrantAsync(acme, RoleIds.Member, joiner, project, Cancellation); // A Member: the role is incidental, the grant is what removal keeps or drops.
         var heldBefore = await Api.Me(await IssuedSessionAsync(joiner, acme)).PermissionKeysAsync(project, Cancellation);
 
         await Api.Users(admin).RemoveRawAsync(joiner, Cancellation);

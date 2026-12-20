@@ -39,7 +39,7 @@ public sealed class GranteeEndpointTests : ApiTest
         await Seed.MembershipAsync(north, adminId, AdminName, MembershipState.Active, Cancellation);
         await Seed.MembershipAsync(north, viewerId, "V. Viewer", MembershipState.Active, Cancellation);
         await Seed.CompanyGrantAsync(north, RoleIds.CompanyAdmin, adminId, Cancellation);
-        await Seed.ProjectGrantAsync(north, RoleIds.Member, viewerId, atlas, Cancellation); // 034: was Viewer. A Member: refused the company-scope read all the same, holding no token:issue.
+        await Seed.ProjectGrantAsync(north, RoleIds.Member, viewerId, atlas, Cancellation); // A Member: refused the company-scope read all the same, holding no token:issue.
         await Seed.MembershipAsync(south, outsiderId, OutsiderName, MembershipState.Active, Cancellation);
         await Seed.CompanyGrantAsync(south, RoleIds.CompanyAdmin, outsiderId, Cancellation);
         viewer = await IssuedSessionAsync(viewerId, north);

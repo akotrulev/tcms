@@ -40,7 +40,7 @@ public sealed class IssueEndpointTests : ApiTest
         umbra = await Seed.TrackerCompanyAsync(Cancellation);
         umbraProject = await Seed.TrackerProjectAsync(umbra, "ISSU", "Umbra Project", Cancellation);
         var leadId = await Seed.TrackerMemberAsync(company, "Leonora Lead", RoleIds.Manager, [project], Cancellation);
-        memberId = await Seed.TrackerMemberAsync(company, "M. Member", RoleIds.Member, [project], Cancellation); // 034: was Viewer. A Member, who now files too: no project role lacks issue:write.
+        memberId = await Seed.TrackerMemberAsync(company, "M. Member", RoleIds.Member, [project], Cancellation); // A Member, who now files too: no project role lacks issue:write.
         noGrantId = await Seed.TrackerMemberAsync(company, "N. Grant", Cancellation);
         await Seed.RenameIssueStatusAsync(company, project, "New", "Icebox", Cancellation);
         lead = await IssuedSessionAsync(leadId, company);

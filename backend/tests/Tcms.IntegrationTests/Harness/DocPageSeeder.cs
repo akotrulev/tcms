@@ -22,7 +22,7 @@ public sealed class DocPageSeeder(Seed seed)
         var outsider = await MemberAsync(umbra, "doc-out", "O. Outsider", cancellationToken);
         await seed.ProjectGrantAsync(acme, RoleIds.Manager, lead.UserId, banking, cancellationToken);
         await seed.ProjectGrantAsync(acme, RoleIds.Member, engineer.UserId, banking, cancellationToken);
-        await seed.ProjectGrantAsync(acme, RoleIds.AutomationService, reader.UserId, banking, cancellationToken); // 034: was Viewer. Automation Service: the only project grant left that reads without contributing.
+        await seed.ProjectGrantAsync(acme, RoleIds.AutomationService, reader.UserId, banking, cancellationToken); // Automation Service: the only project grant left that reads without contributing.
         await seed.ProjectGrantAsync(umbra, RoleIds.Manager, outsider.UserId, umbraBanking, cancellationToken);
 
         return new DocPageWorld(acme, umbra, banking, locked, umbraBanking, lead, engineer, reader, noGrant, outsider);

@@ -41,7 +41,7 @@ public sealed class BulkAssignSeeder(Seed seed)
         await seed.MembershipAsync(acme, invitee, "I. Invitee", MembershipState.Invited, cancellationToken);
         var stranger = await seed.ActiveMemberAsync(rival, "ba-stranger", "S. Stranger of Rival", cancellationToken);
         await seed.ProjectGrantAsync(acme, RoleIds.Manager, lead, atlas, cancellationToken);
-        await seed.ProjectGrantAsync(acme, RoleIds.AutomationService, onlooker, atlas, cancellationToken); // 034: was Viewer. Automation Service: the only project grant left that reads without contributing.
+        await seed.ProjectGrantAsync(acme, RoleIds.AutomationService, onlooker, atlas, cancellationToken); // Automation Service: the only project grant left that reads without contributing.
 
         return new BulkAssignWorld(acme, atlas, payments, lead, ana, ben, cho, dev, eve, stranger, invitee, onlooker);
     }

@@ -230,7 +230,7 @@ public static class RunScheduleFiringTests
         {
             var schedule = await ScheduleAsync("Nightly smoke", "smoke");
             await DueSinceAsync(schedule, TimeSpan.FromMinutes(1));
-            await Seed.ProjectGrantRemovedAsync(World.Company, World.Owner, World.Banking, Cancellation); // 034: was Viewer. Off the project now: every project role submits results, so only leaving loses it.
+            await Seed.ProjectGrantRemovedAsync(World.Company, World.Owner, World.Banking, Cancellation); // Off the project now: every project role submits results, so only leaving loses it.
 
             await firing.FireAsync(World.Company, schedule, TargetNow, Cancellation);
 

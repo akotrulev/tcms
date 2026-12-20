@@ -93,7 +93,7 @@ public sealed class PermissionEvaluatorTests : InProcessTest
         await Seed.CompanyGrantAsync(acme, RoleIds.CompanyAdmin, dualGrant, Cancellation);
         await Seed.ProjectGrantAsync(acme, RoleIds.Member, dualGrant, acmeProject, Cancellation);
         await Seed.CompanyGrantAsync(acme, RoleIds.Manager, inheritor, Cancellation);
-        await Seed.ProjectGrantAsync(acme, RoleIds.Member, inheritor, acmeProject, Cancellation); // 034: was Viewer. Member under a company-wide Manager (seeded past the API): the pair that still tells replace from union.
+        await Seed.ProjectGrantAsync(acme, RoleIds.Member, inheritor, acmeProject, Cancellation); // Member under a company-wide Manager (seeded past the API): the pair that still tells replace from union.
         await Seed.CompanyGrantAsync(acme, RoleIds.Member, qualifiedInheritor, Cancellation);
         await Seed.ProjectGrantAsync(acme, RoleIds.Manager, qualifiedInheritor, acmeProject, Cancellation);
 

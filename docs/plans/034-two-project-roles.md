@@ -6,18 +6,17 @@ invite people by email, keep at least one Manager on every project, and issue th
 credentials. An assistant does Member work only, and a CI credential may also create, edit and comment
 on issues. Spec: `docs/specs/2026-12-12-two-project-roles-design.md` (system plan 024, F1).
 
-**Status:** C1, S1, B1, B2, B3, B4, T1, FE1 and FE2 are built (2026-12-20): the contract and its three generated
-copies, the roles spec and its matrix copies, V16, every backend check site, the grant rules, the last Manager,
-project invitations, the first Manager, project CI credentials, the client, CLI and MCP server, every gate
-in the web app, and the screens: People, Add people, Invite by email, CI credentials, the first-Manager picker,
-the company-wide grant dialog and the role reference. The test plan (TD1) and the 74-case suite (TD2) are written, and Q1's acceptance tests are
-green bar one (D20). Next: G1. Waiting for the owner: the test plan's §12 defaults (D17, D18), two criteria
-the code does not meet as written — AC12's quarantine clause (D20) and AC16 under default settings (D21) —
-`ExportTablesTests` (D27), two readings B4 took (D29, D32) and whether the assistant may approve over REST (D37).
-Built but unverified: B4's spans and counters have not been seen on a collector (G1); neither the CLI, the MCP
-server nor a screen of the web app was run against a live backend. Red until G1: the SPA-catalogue count in
-`Tcms.Identity.UnitTests` (D39). Existing instances (the lab included) must be rebuilt or re-seeded now that B2
-has landed (system plan 024 D5; D15). Re-based on the .NET backend on 2026-12-16 (D8; system plan 024 D25).
+**Status:** C1, S1, B1, B2, B3, B4, T1, FE1, FE2 and G1 are built (2026-12-20), and the whole set has passed
+once: all three stacks, the ≥ 80% branch floor over the plan's code (D44) and the telemetry smoke. J1–J5 were
+walked in a browser on the local stack, not on the lab. Next: merge `master` into the plan's branch (G1's As built), then DOC1. **Not delivered:** AC12's clause that
+confines a CI credential's new cases to a quarantine folder, since no such folder or rule exists (D20); AC16 under
+default settings, where review is off and nothing refuses approving your own work (D21). Red, and expected:
+`QuarantineRuleTests` (D20) and `ExportTablesTests` (D27). Waiting for the owner: the test plan's §12, OQ1–OQ9,
+each accepted on its default (D17, D18); D20, D21 and D27; two readings B4 took (D29, D32); whether the assistant
+may approve over REST (D37). Built but unverified: neither the CLI nor the MCP server was run against a live
+backend, and the new screens were not looked at in the dark theme. Existing instances (the lab included) must be
+rebuilt or re-seeded (system plan 024 D5; D15). Re-based on the .NET backend on 2026-12-16 (D8; system plan 024
+D25).
 
 **Test design:** TD1 (test plan) and TD2 (test cases) cover AC1–AC17. UI journeys J1–J5 are proven by
 Vitest + RTL tests in FE2, not by a browser e2e suite: the repository has none, and building one is
@@ -425,6 +424,20 @@ the first, so one read narrowed in the client (`useProjectPeople`) gives the ove
 `already-on-project`.** The old Access & roles page showed the project roles; S1 lists no reference, so People
 has none. S2's picker leaves out who the project has already granted, so TP-001's exception reaches the dialog
 only when somebody else added them meanwhile; the server's sentence is shown then.
+
+**D44 (2026-12-20, G1) — The floor is read over the code the plan wrote, from C1's parent.** G1's command
+filters to every file that changed and counts each whole. Read that way: .NET 83.6%, frontend 73.85%, packages
+57.62%, the gap being screens and arms where only a key string or a comment moved. One reading: write tests for
+about 840 branches of behaviour the plan did not touch. The one taken: `plan-format` §5's definition of the same
+floor, "every file it created, whole, and the methods it changed in files that already existed", generated code
+and DTOs left out. The command's base was also wrong: the commit that added this plan file (`af7dff79`) is older
+than the .NET cutover and sweeps in plan 033's port, so the base is `842ac55c`, the parent of C1's commit. Cost:
+files the plan barely touched keep their low coverage.
+
+**D45 (2026-12-20, G1) — A half-filled expiry issued a credential that never expires.** Found on the walk: a
+`datetime-local` with a date and no time answers `''`, both credential forms set `noValidate`, and `''` was
+sent as no expiry. Both now refuse it (`lib/dateInput.ts`). `IssueTokenDialog` is older than this plan; one
+reading lists it, the one taken fixes it with its twin. Cost: none.
 
 ## Answered questions (2026-12-12)
 
@@ -1113,6 +1126,39 @@ what failed, then rerun the whole set once to close. A Q1 test you believe wrong
 - Check that no `// 034: was Viewer` marker remains (`grep -rn "034: was Viewer" backend/tests`).
 - Walk J1–J5 on the lab after re-seeding it (`seed-demo-data`), or list each as unverified.
 - **Not in G1:** feature work and product documentation (DOC1).
+- **As built (2026-12-20):** the whole set is green on `3e64978a` plus this task's changes; the closing run
+  repeated every suite after the last fix.
+  - **.NET:** build 0 warnings, `dotnet format --verify-no-changes` clean, 23 test projects. Integration 4209
+    of 4211: the two reds are `QuarantineRuleTests` (`Should_Answer403_When_ACiCredentialAddsACaseToAnOrdinarySuite`,
+    D20) and `ExportTablesTests` (D27). The gate's loop ran without `|| break`, or the first of them would have
+    ended it.
+  - **TypeScript:** packages build, lint, 665 tests and the release pack; frontend build, lint, 3273 tests.
+  - **Branch floor (D44):** .NET 85.26% (931/1092), frontend 82.90% (1527/1842), packages 85.29% (87/102).
+  - **Telemetry:** `deploy/local/smoke.sh` found `identity.role_assignment.write`,
+    `identity.project_invitation.create` and `identity.ci_credential.write` in Tempo, a log line on the trace,
+    and the four counters of B4's As built in Prometheus.
+  - **Fixed:** D39's bound (now over 30); the `034: was Viewer` prefix dropped from 40 decision comments, so the
+    Definition of Done's `grep` is empty; three CLI tests (`whoami`, `library list`), packages being at 76.47%
+    before them; a half-filled expiry (D45).
+  - **J1–J5 walked** in a browser against the local stack (compose project `tcms034g1`, so its volumes were not
+    the main checkout's `tcms` ones; removed afterwards), `seed-demo-data` accounts: J1 with its
+    `already-on-project` exception, J2, J3 and J4 as Manager, J5 as Company Admin with the default and another
+    first Manager; then as a Member: People without controls, no Notifications, Issue tracker, CI credentials or
+    Project audit in the rail, general, board and workflow settings read-only, CI credentials and audit refused
+    by address, `Mark released` disabled and `publish` answering `403`. Not the lab: it serves `master`.
+  - **Definition of Done:** met, with these read as follows. TP-053 has no test citing it: its controls are
+    asserted in the General, Board, Workflow, release, staffing and settings-rail tests (time approval has no
+    client gate; the server refuses). "No open blocker or major" holds; the minors below wait for the owner.
+  - **Known and left:** B4's two gaps (a caller demoted mid-write; one `500` when two projects invite one new
+    address at once); `RoleGrantService` at 89.8% of branches against the 90% `rules/be-dotnet` asks of
+    authorization code; `type="date"` fields elsewhere still read a half-typed date as empty; `backend/Dockerfile`
+    fails to publish when the NuGet cache mount is pruned but the restore layer is cached (`NETSDK1064`; built
+    here with `--no-cache`); `CLAUDE.md` still counts 15 migrations.
+  - **Not done: close-out step 6.** This queue run may not commit, so `master` (`c3dc5d69`, its D9 on the inner
+    loop) is not merged. It conflicts in this file only, in two places (`git merge-tree`): keep both decisions,
+    `master`'s D9 taking the next free number (D46), since this file's D9 is cited by C1's As built; the
+    prompts this branch deleted stay deleted. No code conflicts, so no suite needs a re-run. `master`'s version
+    of G1's gate (one build, then `--no-build`) is what the closing run did.
 
 ### DOC1 — the documentation and the delivery note
 
@@ -1194,84 +1240,9 @@ G1's walk, which re-seeds the lab only.
 | G1 | `fe` | `fe-react` | FE2, T1, B4, TD2 | — | ~150k |
 | DOC1 | `docs` | `documenter` | G1 | — | ~120k |
 
-Landed: C1, S1, B1, TD1, TD2, Q1, B2, B3, B4, T1, FE1, FE2 (2026-12-20). Every other prompt is live.
+Landed: C1, S1, B1, TD1, TD2, Q1, B2, B3, B4, T1, FE1, FE2, G1 (2026-12-20). Every other prompt is live.
 
 ---
-
-### G1 — the whole set, once, under the lock (fe-react, fe)
-
-````
-Depends on: FE2, T1, B4, TD2
-Agent: fe-react · Stack: fe
-
-You are `fe-react`. Task G1 of docs/plans/034-two-project-roles.md: the whole set, once, and whatever
-it finds fixed.
-
-Deliverable: locally, the .NET solution's build with warnings as errors and every test project (Q1
-included), the frontend build, lint and full Vitest run, the packages build, lint, tests and release
-pack are green; the ≥ 80% branch floor holds over the plan's changed files in each stack; the telemetry
-smoke finds the spans of B4's endpoints; TD1's Definition of Done is checked line by line; J1–J5 are
-walked on the lab or listed as unverified in Status.
-
-Read, in this order:
-1. CLAUDE.md ("Commands", "Run the gates locally", "Test-harness rules the suites enforce").
-2. The plan: §4, D3–D8, task G1, and "Close-out — every task".
-3. docs/test-plans/034-two-project-roles.md — the Definition of Done.
-4. Each landed task's As built notes in the plan.
-
-Gate, in this order:
-  cd backend && dotnet build Tcms.slnx && dotnet format Tcms.slnx --verify-no-changes
-  for p in tests/*/; do dotnet test "$p" --collect:"XPlat Code Coverage" --results-directory TestResults || break; done
-  dotnet tool run reportgenerator -reports:"TestResults/*/coverage.cobertura.xml" -targetdir:TestResults/coverage -reporttypes:"TextSummary" -filefilters:"$(git diff --name-only "$(git log --diff-filter=A --format=%h -1 -- ../docs/plans/034-two-project-roles.md)" HEAD -- src | sed 's#.*/#+*#' | paste -sd';' -)"
-  cd ..
-  (cd packages && npm ci && npm run build && npm run lint --workspaces && npm run test:run --workspaces && npm run pack:release -- --version 0.0.0 --out /tmp/rel034)
-  (cd frontend && npm ci && npm run build && npm run lint && npm run test:run)
-  (cd frontend && npx vitest run --coverage --coverage.reporter=text $(git diff --name-only "$(git log --diff-filter=A --format=%h -1 -- ../docs/plans/034-two-project-roles.md)" HEAD -- 'src/**/*.ts' 'src/**/*.tsx' | grep -v test | sed 's#^#--coverage.include=#'))
-Then "Branch coverage" in backend/TestResults/coverage/Summary.txt, and the telemetry smoke: plan 026
-O1's local stack up, B4's acceptance tests once more with
-OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4317, then deploy/local/smoke.sh for the spans B4 named:
-identity.role_assignment.write, identity.project_invitation.create, identity.ci_credential.write.
-
-Fix loop: reproduce each failure with the narrowest filter, fix it there, rerun only what failed, then
-rerun the whole set once to close. Never a full run to check one fix. A failure that moves between
-runs is an isolation or scheduling defect: fix it in the code, never retry until green.
-
-Traps:
-- The last gate command, as written, passes `frontend/src/…` paths to `--coverage.include` from inside
-  `frontend/`, which match nothing: add `--relative` to that `git diff` (FE2). It also lists the deleted
-  `ProjectAccessPage.tsx`; `--diff-filter=AM` drops it.
-- FE2's screens were looked at only against a stub API: the J1–J5 walk is their first real server.
-- Q1's tests are the spec: a Q1 test you believe wrong stays red as a dated D<n> with both readings,
-  for the user.
-- tierClaims.test.ts and citedFiles.test.ts run in the packages suite and fail on comments in any
-  tree: fix them where they are.
-- S1 changed tierClaims.test.ts's role table only as far as the typecheck needed (D12). One false positive has
-  shown so far (T1): "the project Manager's … and a Member does not hold it" read as a claim that a
-  Manager lacks the key. A false positive is a defect in the spelling, a true one in the comment.
-- packages coverage: T1's changed lines are fully branch-covered, but several files it touched are
-  under 80% as whole files (T1's As built lists them). `@vitest/coverage-v8` is not a declared
-  dependency.
-- `PermissionCatalogueTests.Should_HoldExactlyTheSpasKeys_…` is red on `Has.Count.GreaterThan(80)` (D39): the
-  catalogue has 41 keys. Lower the bound; its two comparisons stay.
-- No `// 034: was Viewer` marker may remain: `grep -rn "034: was Viewer" backend/tests`.
-- Backend fixes: warnings are errors; a company-owned query in a scope with no company throws
-  CompanyContextMissingException; `dotnet test` takes one project per call; `backend/` is the .NET tree
-  after plan 033's rename (plan §4).
-- Frontend: THE gate is `npm run build` (tsc -b), not `tsc --noEmit`.
-- Walk J1–J5 on the lab after re-seeding it (`seed-demo-data`), or list each as unverified. Re-seed
-  the lab only; push and deploy nothing.
-- The lab serves master, so it does not run this branch. Unless it does serve the commit under test,
-  walk the local stack (`docker compose up --build`, `npm run dev`) and say which in As built. The
-  compose project is `tcms` from any directory: its volumes are the main checkout's too.
-- The Definition of Done is test plan §11; its one allowed red is ExportTablesTests (033 D47).
-  QuarantineRuleTests is also red, under D20: leave it, invent no quarantine folder, and carry AC12's
-  clause and D21 into Status as not delivered.
-
-Not in G1: feature work and product documentation (DOC1).
-
-Commit: `test: plan 034 whole-set gate green (034 G1)`.
-Close out per the plan's "Close-out — every task" before you stop — step 6, the merge, is yours.
-````
 
 ### DOC1 — the documentation and the delivery note (documenter, docs)
 
@@ -1308,6 +1279,11 @@ Do:
 Traps:
 - Guides carry no tags, file:line or code names (rules/product/business-model.md).
 - You delete the last prompt block, so you file the plan (Close-out step 8).
+- The delivery note's Not delivered table starts from Status: AC12's quarantine clause (D20) and AC16 under
+  default settings (D21).
+- G1 also changed one thing outside the plan's criteria (D45): both credential forms, the company token one
+  included, now refuse an expiry with a date and no time.
+- The lab serves master; take screenshots from it only if it serves this plan's code.
 
 Gate: own tests — the documenter's doc lint over the documents you touched and over docs/deliveries/.
 

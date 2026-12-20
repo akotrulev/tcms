@@ -18,7 +18,7 @@ public sealed class IntegrationSeeder(Seed seed)
         await seed.ProjectGrantAsync(acme, RoleIds.Manager, lead, banking, cancellationToken);
         await seed.ProjectGrantAsync(acme, RoleIds.Manager, lead, payments, cancellationToken);
         await seed.ProjectGrantAsync(acme, RoleIds.Member, engineer, banking, cancellationToken);
-        await seed.ProjectGrantAsync(acme, RoleIds.Member, viewer, banking, cancellationToken); // 034: was Viewer. A Member too, who holds no project:settings.
+        await seed.ProjectGrantAsync(acme, RoleIds.Member, viewer, banking, cancellationToken); // A Member too, who holds no project:settings.
         await seed.ProjectGrantAsync(umbra, RoleIds.Manager, outsider, umbraBanking, cancellationToken);
 
         return new IntegrationWorld(acme, umbra, banking, payments, umbraBanking, lead, engineer, viewer, outsider);

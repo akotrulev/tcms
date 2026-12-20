@@ -31,7 +31,7 @@ public sealed class TimeEntryWriteTests : ApiTest
         var engineer = await Seed.TrackerMemberAsync(company, "Dana Engineer", RoleIds.Member, [storefront], Cancellation);
         var colleague = await Seed.TrackerMemberAsync(company, "Sam Engineer", RoleIds.Member, [storefront], Cancellation);
         var manager = await Seed.TrackerMemberAsync(company, "Paula Manager", RoleIds.Manager, [storefront], Cancellation);
-        var reader = await Seed.TrackerMemberAsync(company, "Vera Reader", RoleIds.AutomationService, [storefront], Cancellation); // 034: was Viewer. Automation Service: the only project grant left that sees the project and logs no time.
+        var reader = await Seed.TrackerMemberAsync(company, "Vera Reader", RoleIds.AutomationService, [storefront], Cancellation); // Automation Service: the only project grant left that sees the project and logs no time.
         var outsider = await Seed.TrackerMemberAsync(company, "Otto Outsider", RoleIds.Member, [other], Cancellation);
         await Seed.TimeIssueFactAsync(
             company, storefront, new TimeIssueRow("AMD-9", "Checkout epic") { TypeLevel = "EPIC" }, Cancellation);

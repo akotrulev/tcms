@@ -128,6 +128,25 @@ describe('CI credentials', () => {
     })
   })
 
+  it('AC13: refuses a half-filled expiry rather than create a credential that never expires', async () => {
+    const { post } = serve()
+    renderPage()
+
+    await userEvent.click(await screen.findByTestId('CiCredentials.CreateButton'))
+    await userEvent.type(screen.getByTestId('CiCredential.Name'), 'pipeline')
+    // A date with no time: the browser keeps it on screen and answers `value === ''`. jsdom has no
+    // `badInput`, so the test states it.
+    Object.defineProperty(screen.getByTestId('CiCredential.Expires'), 'validity', {
+      value: { badInput: true },
+    })
+    await userEvent.click(screen.getByTestId('CiCredential.Submit'))
+
+    expect(
+      await screen.findByText('Enter both a date and a time, or clear the field.'),
+    ).toBeInTheDocument()
+    expect(post).not.toHaveBeenCalled()
+  })
+
   it('refuses an empty name before sending', async () => {
     const { post } = serve()
     renderPage()

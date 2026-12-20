@@ -182,7 +182,7 @@ public sealed class EntityBehaviourTests
     [Test]
     public void Should_RefuseTheGrant_When_AProjectGrantHasNoProject()
     {
-        Assert.That(() => RoleAssignment.ForUserOnProject(Grant, Company, Role.MemberId /* 034: was Viewer. Any project role does: the refusal is the empty project id. */, User, Guid.Empty, null, Now),
+        Assert.That(() => RoleAssignment.ForUserOnProject(Grant, Company, Role.MemberId /* Any project role does: the refusal is the empty project id. */, User, Guid.Empty, null, Now),
             Throws.ArgumentException.With.Message.Contains("ForUserOnCompany"));
     }
 

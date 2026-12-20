@@ -92,7 +92,7 @@ public sealed partial class SuiteWriteEndpointTests : ApiTest
         await Seed.ProjectGrantAsync(acme, RoleIds.Manager, leadId, banking, Cancellation);
         await Seed.ProjectGrantAsync(acme, RoleIds.Manager, leadId, mobile, Cancellation);
         await Seed.ProjectGrantAsync(acme, RoleIds.Member, engineerId, banking, Cancellation);
-        await Seed.ProjectGrantAsync(acme, RoleIds.AutomationService, readerId, banking, Cancellation); // 034: was Viewer. Automation Service: the only project grant left that reads without contributing.
+        await Seed.ProjectGrantAsync(acme, RoleIds.AutomationService, readerId, banking, Cancellation); // Automation Service: the only project grant left that reads without contributing.
         await Seed.ProjectGrantAsync(umbra, RoleIds.Member, outsiderId, umbraBanking, Cancellation);
 
         payments = await Seed.SuiteAsync(acme, banking, new SuiteRow("TS-1", 1, "Payments", "DRAFT"), Cancellation);

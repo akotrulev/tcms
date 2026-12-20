@@ -82,7 +82,7 @@ public sealed class CompanyReadBaselineTests : InProcessTest
     {
         var stranger = await Seed.AccountAsync($"stranger-{Ids.NewId():N}@baseline.test", "S. Stranger", null, Cancellation);
         await Seed.MembershipAsync(company, stranger, "S. Stranger", MembershipState.Active, Cancellation);
-        await Seed.ProjectGrantAsync(company, RoleIds.Member, stranger, project, Cancellation); // 034: was Viewer. A Member: no project role carries company:read now, so the grant alone must answer nothing company-wide.
+        await Seed.ProjectGrantAsync(company, RoleIds.Member, stranger, project, Cancellation); // A Member: no project role carries company:read now, so the grant alone must answer nothing company-wide.
         await Seed.DeleteCompanyReadBaselineAsync(company, stranger, Cancellation);
 
         var withoutBaseline = await Flow.EvaluateCompanyWideAsync(company, stranger, Cancellation);

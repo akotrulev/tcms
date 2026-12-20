@@ -58,7 +58,7 @@ public sealed class ProjectCreateEndpointTests : ApiTest
 
         await Seed.CompanyGrantAsync(west, RoleIds.CompanyAdmin, adminId, Cancellation);
         await Seed.ProjectGrantAsync(west, RoleIds.Manager, leadId, westExisting, Cancellation);
-        await Seed.CompanyGrantAsync(west, RoleIds.Member, stakeholderId, Cancellation); // 034: was Viewer. A Member on every project: no company key, so still refused.
+        await Seed.CompanyGrantAsync(west, RoleIds.Member, stakeholderId, Cancellation); // A Member on every project: no company key, so still refused.
         await Seed.CompanyGrantAsync(east, RoleIds.CompanyAdmin, eastAdminId, Cancellation);
         await Seed.InstanceAdminAsync(operatorId, Cancellation);
 

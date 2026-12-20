@@ -51,7 +51,7 @@ public sealed class IngestionSeeder(Seed seed, IIdGenerator ids)
         var noGrant = await seed.ActiveMemberAsync(company, "in-none", "N. Grant", cancellationToken);
         await seed.ProjectGrantAsync(company, RoleIds.Manager, lead, banking, cancellationToken);
         await seed.ProjectGrantAsync(company, RoleIds.AutomationService, robot, banking, cancellationToken);
-        await seed.ProjectGrantAsync(company, RoleIds.Member, member, banking, cancellationToken); // 034: was Viewer. A Member now, who posts and reads; a refused post is NoGrant's 404.
+        await seed.ProjectGrantAsync(company, RoleIds.Member, member, banking, cancellationToken); // A Member now, who posts and reads; a refused post is NoGrant's 404.
 
         var secret = SecretMint.ApiToken();
         var tokenName = $"ci {ids.NewId():N}";

@@ -17,6 +17,7 @@ import {
   DialogTitle,
   Input,
 } from '../../components/ui';
+import { HALF_FILLED_DATETIME, isHalfFilled } from '../../lib/dateInput';
 import { describeError } from '../../lib/describeError';
 import { useReturnFocus } from './useReturnFocus';
 
@@ -62,7 +63,11 @@ export function CreateCiCredentialDialog({
     mode: 'onBlur',
   });
 
-  const submit = handleSubmit(async (values) => {
+  const submit = handleSubmit(async (values, event) => {
+    if (isHalfFilled(event?.target, 'ci-credential-expires')) {
+      setError('expiresAt', { type: 'validate', message: HALF_FILLED_DATETIME });
+      return;
+    }
     try {
       setIssued(
         await create.mutateAsync({

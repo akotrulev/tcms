@@ -28,7 +28,7 @@ public sealed class TransitionEndpointTests : ApiTest
         company = await Seed.TrackerCompanyAsync(Cancellation);
         project = await Seed.TrackerProjectAsync(company, "MOVA", "Move Project", Cancellation);
         var leadId = await Seed.TrackerMemberAsync(company, "Leonora Lead", RoleIds.Manager, [project], Cancellation);
-        var memberId = await Seed.TrackerMemberAsync(company, "M. Member", RoleIds.Member, [project], Cancellation); // 034: was Viewer. A Member, who now moves cards: no project role lacks issue:write.
+        var memberId = await Seed.TrackerMemberAsync(company, "M. Member", RoleIds.Member, [project], Cancellation); // A Member, who now moves cards: no project role lacks issue:write.
         lead = await IssuedSessionAsync(leadId, company);
         member = await IssuedSessionAsync(memberId, company);
         storyType = await TrackerRows.TypeIdAsync(company, project, "Story", Cancellation);

@@ -45,7 +45,7 @@ public sealed class ScheduleSeeder(Seed seed)
         var outsider = await seed.ActiveMemberAsync(umbra, "rs-out", "O. Outsider", cancellationToken);
         await seed.ProjectGrantAsync(acme, RoleIds.Manager, lead, banking, cancellationToken);
         await seed.ProjectGrantAsync(acme, RoleIds.Member, engineer, banking, cancellationToken);
-        // 034: was Viewer. Off the project now (404): every project role submits results, so nobody on it is refused a schedule.
+        // Off the project now (404): every project role submits results, so nobody on it is refused a schedule.
         await seed.ProjectGrantAsync(umbra, RoleIds.Manager, outsider, umbraBanking, cancellationToken);
 
         var smoke = await seed.SuiteAsync(acme, banking, new SuiteRow("TS-1", 1, "Smoke", "APPROVED"), cancellationToken);

@@ -57,7 +57,7 @@ public sealed class ProjectMemberEndpointTests : ApiTest
         var team = await Seed.TeamAsync(acme, "Payments squad", Cancellation);
         await Seed.TeamMemberAsync(acme, team, viaTeamId, Cancellation);
         await Seed.ProjectGrantAsync(acme, RoleIds.Manager, leadId, project, Cancellation);
-        await Seed.ProjectGrantAsync(acme, RoleIds.Member, viewerId, project, Cancellation); // 034: was Viewer. A Member: any project role sees the list, and a Member holds no project:members.
+        await Seed.ProjectGrantAsync(acme, RoleIds.Member, viewerId, project, Cancellation); // A Member: any project role sees the list, and a Member holds no project:members.
         await Seed.TeamProjectGrantAsync(acme, RoleIds.Member, team, project, Cancellation);
         await Seed.CompanyGrantAsync(acme, RoleIds.CompanyAdmin, companyAdminId, Cancellation);
         await Seed.ProjectGrantAsync(acme, RoleIds.Member, inviteeId, project, Cancellation);
