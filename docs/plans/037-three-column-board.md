@@ -6,14 +6,15 @@ eleven, two seeded boards replace three, Blocked becomes a mark on a card, and m
 of In release moves the issue into or out of its stack's open release. Spec:
 `docs/specs/2026-12-20-three-column-board-design.md` (system plan 024, F4).
 
-**Status:** C1, B1 and TD1 built (2026-12-20): the contract and both TypeScript copies carry the
+**Status:** C1, B1, TD1 and TD2 built (2026-12-20): the contract and both TypeScript copies carry the
 three-column board, and `backend/` builds against it with `V21__board_marks.sql` (the new columns, nothing
 dropped); `role` and `kind` come from their columns, `blocked` is null and `openReleases` empty, and block,
 unblock, `stackId` on a move, `statusId` on create and the `blocked` filter answer `501`. `frontend/`, CLI and
 MCP do not compile against it until FE1/FE2 and T1. The test plan `docs/test-plans/037-three-column-board.md`
-has 157 rows and 22 open questions, none run. Next: TD2. Built but unverified: nothing was run against a
-deployed server; three workflow tests are skipped until B2 (D14); a workflow save before B2 clears the
-blocking flag (D15). Every acceptance test is unwritten.
+has 157 rows and 22 open questions; the suite `docs/test-cases/037-three-column-board.md` has 92 cases and
+12 questions for the author; none run. Next: Q1. Built but unverified: nothing was run against a deployed
+server; three workflow tests are skipped until B2 (D14); a workflow save before B2 clears the blocking flag
+(D15). Every acceptance test is unwritten.
 
 **Test design:** TD1 (test plan) and TD2 (test cases) cover AC1–AC15. UI journeys J1–J4 are proven by
 Vitest + RTL journey tests in FE1 and FE2 and walked by hand on the local stack in G1, not by a browser
@@ -338,6 +339,24 @@ surface` ~14k; suite created 6k; read-back 6k; churn ×1.2.
   cut × level epic or not); reasons of 0, 1, 500 and 501 characters; the Done window at 13, 14 and 15
   days; the upgrade table, one row per old status.
 - **Not in TD2:** automation.
+- **As built (2026-12-20):** `docs/test-cases/037-three-column-board.md` holds 92 cases `TC-BRD-001`–`092`
+  (journeys 12, rules and calculations 67, states and permissions 3, connections 8, field 2; P1 64, P2 21,
+  P3 7) and its basis `docs/test-cases/037-three-column-board-basis.md` (conditions, D-1 table, §8 rows
+  X-1–X-11). AC1–AC15 each have at least one case, J1–J4 are `001`–`009` with the walk steps (TP-005–007)
+  inside them and `011`; the decision table over to or from the `DONE` role × stack held or not × 0, 1, 2
+  active stacks × release open, cut or closed × epic or not is cases `030`–`033` (19 rows: A1–A6, B1–B6,
+  C1–C6, the no-role DONE-kind status); reasons 0, 1, 500, 501 are `091` (REST) and `092` (MCP); the Done
+  window at 13, 14, 15 days is `043`; the upgrade table, one row per old status with Blocked, is `016`–`017`
+  across two companies. Differences from the plan block: a basis file was also written (the agent's
+  contract); 8 of the 157 rows have no manual case (TP-012, 013, 047, 050, 103, 138, 156, 157) and are
+  listed with their reason under *Not covered*. Designed against the test plan's assumptions OQ1–OQ22; the
+  suite adds Q-1–Q-12 for the author (notably Q-2, the 14-day count as whole elapsed days; Q-5, an epic moved
+  to Done with one active stack; Q-10 and Q-12, the clear-Blocked and stamp-clear rules for a DONE-kind
+  status with no role). Recipes the cases need that Q1/G1 may reuse: `R-CUT(stack, cutAt, nextVersion)`,
+  `R-CLOSED`, `R-PLACE`, `R-AGE(issue, N)`, and a V21 database copy for the upgrade. Built but unverified:
+  written before the behaviour, so every expected result is from the spec, plan §2 and the test plan and
+  none from a run; no case was executed. Proof: `grep -c '^| TC-BRD' docs/test-cases/037-three-column-board.md`
+  → `92`; the AC → TC table in the suite shows AC1–AC15 all ✅.
 
 ### Q1 — API acceptance tests
 
@@ -571,7 +590,7 @@ or deploy.
 | C1 | `ts` | `tooling-engineer` | none | — | ~110k (landed) |
 | B1 | `be` | `be-dotnet` | C1 | — | ~140k (landed) |
 | TD1 | `qa` | `qa-test-planner` | B1 | — | ~80k (landed) |
-| TD2 | `qa` | `qa-test-case-designer` | TD1 | — | ~80k |
+| TD2 | `qa` | `qa-test-case-designer` | TD1 | — | ~80k (landed) |
 | Q1 | `qa` | `qa-api-dotnet` | TD2 | — | ~150k |
 | B2 | `be` | `be-dotnet` | Q1 | — | ~150k |
 | B3 | `be` | `be-dotnet` | B2 | — | ~150k |
@@ -582,42 +601,9 @@ or deploy.
 | G1 | `fe` | `fe-react` | FE2 | — | ~150k |
 | DOC1 | `docs` | `documenter` | G1 | — | ~100k |
 
-All prompts are live except C1's, B1's and TD1's, which have landed (their prompts are deleted).
+All prompts are live except C1's, B1's, TD1's and TD2's, which have landed (their prompts are deleted).
 
 ---
-
-### TD2 — the test cases (qa-test-case-designer, qa)
-
-````
-Depends on: TD1
-Agent: qa-test-case-designer · Stack: qa
-
-Plan docs/plans/037-three-column-board.md, task TD2. Write the test cases for F4.
-
-Deliverable: docs/test-cases/037-three-column-board.md with a case for every one of AC1–AC15 and a
-journey case for each of J1–J4, each citing
-`docs/specs/2026-12-20-three-column-board-design.md AC<k>` and its TP- row.
-
-Read, in order: docs/test-plans/037-three-column-board.md (§10 rows, §12 open questions); spec "## Acceptance
-criteria", "## Experience", "## API surface" (Release effect), "### Migrations"; plan §2.
-
-The test plan has 157 rows; a case per row is not asked for — a case for every AC1–AC15, a journey case
-for each of J1–J4 (TP-001–TP-004, steps for the walk TP-005–TP-007), and the data tables above, each
-citing its TP- rows. Each case states the assumption its row plans on (OQ1–OQ22) instead of choosing
-another. The decision table is TP-094; the reason lengths TP-107 and TP-139; the Done window TP-038; the
-upgrade table TP-016.
-
-Cover: the decision table over (to or from the DONE role × stack set × 0, 1, 2 active stacks × release
-open or cut × epic or not); a reason of 0, 1, 500 and 501 characters; the Done window at 13, 14 and 15
-days; the upgrade table with one row per old status, Blocked included.
-
-Gate: none — a document.
-
-Not in TD2: automation.
-
-Read the plan's "## Close-out — every task" last.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### Q1 — API acceptance tests (qa-api-dotnet, qa)
 
@@ -638,7 +624,9 @@ filter, AC14's card fields, openReleases); BoardMoveTests (AC5, AC7 with stackId
 (AC13 with an assistant token); ColumnConfigTests (AC15).
 
 Read, in order: docs/test-plans/037-three-column-board.md (§6, §7, §10, §12); spec "## Acceptance criteria", "## API
-surface", "## Error handling"; plan §2; backend/tests/Tcms.IntegrationTests/Harness/;
+surface", "## Error handling"; plan §2; docs/test-cases/037-three-column-board.md (TD2's cases: the
+release-effect decision table `030`–`033`, the Done window `043`, the reasons `091`, the guard `050`; its
+Worked numbers hold the literals to stage); backend/tests/Tcms.IntegrationTests/Harness/;
 Tracker/BoardMoveServiceTests.cs and Acceptance/Stacks/ as patterns.
 
 Gate (own tests): cd backend && dotnet build Tcms.slnx && dotnet test tests/Tcms.IntegrationTests
