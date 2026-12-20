@@ -8,9 +8,10 @@ import {
   TooltipTrigger,
 } from '../../components/ui';
 import { useRef, useState } from 'react';
-import { MAX_EVIDENCE_BYTES, useAttachEvidence, useDeleteEvidence } from '../../api/queries';
+import { useAttachEvidence, useDeleteEvidence } from '../../api/queries';
 import type { Evidence } from '../../api/types';
 import { PermissionGate } from '../../components/PermissionGate';
+import { MAX_UPLOAD_BYTES, UPLOAD_LIMIT_LABEL } from '../../lib/attachments';
 import { describeError } from '../../lib/describeError';
 import { formatBytes } from '../../lib/format';
 
@@ -60,10 +61,10 @@ export function StepEvidence({
 
   function choose(file: File | undefined) {
     if (!file) return;
-    if (file.size > MAX_EVIDENCE_BYTES) {
+    if (file.size > MAX_UPLOAD_BYTES) {
       setTooLarge(
         `${file.name} is ${formatBytes(file.size)}. Evidence files are limited to ` +
-          `${formatBytes(MAX_EVIDENCE_BYTES)}.`,
+          `${UPLOAD_LIMIT_LABEL}.`,
       );
       return;
     }

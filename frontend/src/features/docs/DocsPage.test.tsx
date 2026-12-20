@@ -97,6 +97,7 @@ describe('DocsPage — a page carries files, gated on project:contribute', () =>
         url: `/api/v1/projects/${PROJECT}/doc-pages/page-1/attachments/att-1/content`,
         uploadedAt: '2026-08-02T00:00:00Z',
         uploadedBy: null,
+        commentId: null,
       },
     ] as DocPage['attachments'])
     renderPage()

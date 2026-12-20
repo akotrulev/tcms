@@ -48,6 +48,8 @@ export interface WriteDeclaration {
    * caller what to go and ask for. See `core/refusal.ts` for what may be said with it.
    */
   permission: string;
+  /** Said on a 403 instead of naming {@link permission} — see `RefusedOperation.rule`. */
+  rule?: string;
 }
 
 /**

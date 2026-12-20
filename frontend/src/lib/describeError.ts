@@ -11,6 +11,7 @@
  */
 
 import { ApiError, TimeoutError } from '../api/client';
+import { TOO_LARGE_SENTENCE } from './attachments';
 import { refusalSentence } from './permissions';
 
 export interface DescribedError {
@@ -227,6 +228,18 @@ export function describeError(error: unknown): DescribedError {
         isAddressWrong: false,
       };
     }
+    // Only an upload answers 507, and "try again in a moment" would be a lie about a full disk.
+    if (error.status === 507) {
+      return {
+        ...shared,
+        title: 'Not enough room',
+        body: "The server's disk is nearly full — ask your administrator.",
+        retryable: false,
+        isAuth: false,
+        ...NOT_REFUSED,
+        isAddressWrong: false,
+      };
+    }
     if (error.status >= 500) {
       return {
         ...shared,
@@ -282,6 +295,15 @@ export function describeError(error: unknown): DescribedError {
     ...NOT_REFUSED,
     isAddressWrong: false,
   };
+}
+
+/**
+ * Why a file did not upload. A 413 is bodiless and means one thing on an upload, which
+ * {@link describeError} cannot know: other writes answer 413 about other limits.
+ */
+export function uploadFailureSentence(error: unknown): string {
+  if (error instanceof ApiError && error.status === 413) return `${TOO_LARGE_SENTENCE}.`;
+  return describeError(error).body;
 }
 
 /**

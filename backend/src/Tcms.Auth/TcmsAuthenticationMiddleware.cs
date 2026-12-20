@@ -35,9 +35,9 @@ internal sealed class TcmsAuthenticationMiddleware(AbuseLog abuse) : IMiddleware
             Refuse(context);
             return;
         }
-        else if (!PublicRoutes.IsPublic(context.Request.Path))
+        else if (!PublicRoutes.IsPublic(context.Request))
         {
-            abuse.AuthFailed(context, context.Request.Path.Value ?? string.Empty, "unauthenticated");
+            abuse.AuthFailed(context, PublicRoute.Of(context.Request).Route, "unauthenticated");
             Refuse(context);
             return;
         }

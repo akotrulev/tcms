@@ -13,6 +13,7 @@ import {
   TableRow,
 } from '../../components/kit';
 import { completionBases } from '../../lib/labels';
+import { IssueDescriptionPanel } from './IssueDescriptionPanel';
 import { CompletionMeter } from './CompletionMeter';
 import { LinkedSpecPanel } from './LinkedSpecPanel';
 import { StatusBadge } from './StatusBadge';
@@ -55,13 +56,13 @@ export function EpicPanels({ issue }: { issue: Issue }) {
         </Panel>
       )}
 
-      {issue.description && (
-        <Panel title="Goal" testId="Epic.Goal">
-          <p className="m-0 text-[13px] leading-[1.6] whitespace-pre-wrap text-ink-2">
-            {issue.description}
-          </p>
-        </Panel>
-      )}
+      <IssueDescriptionPanel
+        key={issue.key}
+        issue={issue}
+        testId="Epic.Goal"
+        title="Goal"
+        empty="No goal written yet."
+      />
 
       <LinkedSpecPanel issue={issue} />
 

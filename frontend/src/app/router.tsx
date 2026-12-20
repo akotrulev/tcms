@@ -159,6 +159,9 @@ const ProjectStaffingPage = lazy(() =>
 const TeamBoardPage = lazy(() =>
   import('../features/board/TeamBoardPage').then((m) => ({ default: m.TeamBoardPage })),
 );
+const StoragePage = lazy(() =>
+  import('../features/admin/StoragePage').then((m) => ({ default: m.StoragePage })),
+);
 const TeamsPage = lazy(() => import('../features/admin/TeamsPage').then((m) => ({ default: m.TeamsPage })));
 const OrgChartPage = lazy(() =>
   import('../features/org-chart/OrgChartPage').then((m) => ({ default: m.OrgChartPage })),
@@ -1418,6 +1421,19 @@ function AppRoutes() {
             element={
               <Suspense fallback={<RouteFallback />}>
                 <SsoProvidersPage />
+              </Suspense>
+            }
+          />
+
+          {/*
+            Disk use (035). Outside the project segment: the figures are the company's and the
+            instance's. Routed for everybody, like the audit trails below; the page refuses.
+          */}
+          <Route
+            path="/admin/storage"
+            element={
+              <Suspense fallback={<RouteFallback />}>
+                <StoragePage />
               </Suspense>
             }
           />

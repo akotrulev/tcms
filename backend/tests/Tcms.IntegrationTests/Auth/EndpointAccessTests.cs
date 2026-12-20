@@ -21,7 +21,8 @@ public sealed class EndpointAccessTests : ApiTest
     /// <summary>
     /// The open operations, each for the Java's reason: you cannot present a session to obtain one (login, the SSO,
     /// LDAP and social legs); discarding a token proves nothing (logout); an invitee has no account yet
-    /// (invitations); the sign-in form asks before anybody holds anything (providers). Adding one is a decision
+    /// (invitations); the sign-in form asks before anybody holds anything (providers); a hosted assistant sends its
+    /// one file with no session, the link being the credential (upload links, plan 035). Adding one is a decision
     /// about the attack surface.
     /// </summary>
     private static readonly HashSet<string> DeliberatelyPublic = new(StringComparer.Ordinal)
@@ -37,6 +38,7 @@ public sealed class EndpointAccessTests : ApiTest
         "/auth/social/providers",
         "/auth/social/{}/authorize",
         "/auth/social/callback",
+        "/upload-links/{}",
     };
 
     private IReadOnlyList<ContractOperation> guarded = [];

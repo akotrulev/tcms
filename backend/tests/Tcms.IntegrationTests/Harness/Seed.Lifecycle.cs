@@ -78,8 +78,8 @@ public sealed partial class Seed
         await InCompanyAsync(
             companyId,
             """
-            INSERT INTO attachment (id, company_id, owner_type, owner_id, storage_key, filename, content_type, size_bytes, checksum)
-            VALUES (@id, @company, 'CASE', @case, @key, @filename, 'application/pdf', 4, 'not-a-real-checksum')
+            INSERT INTO attachment (id, company_id, project_id, owner_type, owner_id, storage_key, filename, content_type, size_bytes, checksum)
+            VALUES (@id, @company, (SELECT project_id FROM test_case WHERE id = @case), 'CASE', @case, @key, @filename, 'application/pdf', 4, 'not-a-real-checksum')
             """,
             cancellationToken,
             ("id", id),

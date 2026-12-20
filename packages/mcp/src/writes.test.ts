@@ -15,9 +15,17 @@
  * `writeConformance.test.ts`, one file in each package, and what remains below is the declaration
  * check under a name that says so.
  */
-import { describe, expect, it } from 'vitest';
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+import { Client } from '@modelcontextprotocol/sdk/client/index.js';
+import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
+import { ElicitRequestSchema } from '@modelcontextprotocol/sdk/types.js';
+import { describe, expect, it, vi } from 'vitest';
 
 import {
+  attachment,
   board,
   boardSummary,
   cardMoveResult,
@@ -36,6 +44,7 @@ import {
   execution,
   executionSummary,
   issue,
+  issueComment,
   issueTestCase,
   plan,
   projectWorkflow,
@@ -49,14 +58,14 @@ import {
   step,
   suite,
 } from '../../client/src/test/fixtures.js';
-import { SHAPES, fieldsFor } from '@tcms/client';
+import { SHAPES, TIMEOUTS, fieldsFor } from '@tcms/client';
 
 import { roleMatrix, type Role } from '../../client/src/test/roleMatrix.js';
 
-import { armFor } from './server.js';
+import { armFor, buildServer } from './server.js';
 import { TOOLS } from './tools.js';
 import { WRITE_TOOLS } from './writes.js';
-import { deletes, isListed, type ToolDefinition } from './tool.js';
+import { deletes, isListed, shapedFor, type ToolDefinition } from './tool.js';
 import { AGENT_KEYS, agentRoutes, api, sessionWith, withApi, type Api } from './test/harness.js';
 
 function tool(name: string): ToolDefinition {
@@ -1293,7 +1302,7 @@ describe('registry declarations', () => {
 });
 
 describe('the surface as a whole — surface spec §2 and §4.1', () => {
-  it('is 45 tools', () => {
+  it('is 51 tools', () => {
     // The count is an OUTCOME of "a tool never spans two permissions on its write path", not a
     // target. It is asserted so that a merge or a split has to be a decision somebody records.
     // ~~21~~ → 23 with audit C10: `tcms_list_artifacts` and `tcms_write_artifact`, which arrived
@@ -1376,7 +1385,9 @@ describe('the surface as a whole — surface spec §2 and §4.1', () => {
     // carries, a plan adopts the page. It is a fourth carrier beside the resource, the MCP
     // prompts and `tcms process`, and it exists for the host that surfaces neither of the middle
     // two: those are optional client capabilities and `tools/list` is not.
-    expect(TOOLS).toHaveLength(45);
+    // 45 -> 51 with plan 035: two file reads, `attach`, and three deletes-or-edits that each cost a
+    // different key or need their own consent.
+    expect(TOOLS).toHaveLength(51);
   });
 
   it('names every tool in the tcms_ namespace', () => {
@@ -1578,5 +1589,239 @@ describe('the merge rule against the role catalogue — surface spec §8.2', () 
     const merged = TOOLS.filter((candidate) =>
       candidate.gate.mode === 'all' && candidate.gate.permissions.length >= 2);
     expect(merged.length).toBeGreaterThanOrEqual(4);
+  });
+});
+
+/* -------------------------------------------------- files and comments (035) ---- */
+
+const FILE_ID = '0b7c5d9e-4f1a-4c2b-9d3e-8a6f2c1b4e70';
+const COMMENT_ID = '7e2a9c14-3b6d-4f58-a1c0-5d9e8b2f6a43';
+const LINK = 'https://tcms.acme.test/api/v1/upload-links/secret';
+
+/** `localFiles` picks the transport: stdio reads paths, `--http` never does. */
+async function call(
+  stub: Api,
+  name: string,
+  input: Record<string, unknown>,
+  localFiles: boolean,
+): Promise<Record<string, unknown>> {
+  const session = await sessionWith(stub, undefined, localFiles);
+  return await withApi(stub, () => tool(name).run(session, input)) as Record<string, unknown>;
+}
+
+function fileOnDisk(name: string): string {
+  const path = join(mkdtempSync(join(tmpdir(), 'tcms-mcp-files-')), name);
+  writeFileSync(path, 'picture bytes');
+  return path;
+}
+
+const attachRoutes = (more: Record<string, { status: number; body?: unknown }> = {}) =>
+  api(agentRoutes({
+    'GET /issues/ACME-124': { status: 200, body: issue() },
+    'POST /uploads': { status: 201, body: attachment({ id: FILE_ID, url: '' }) },
+    'POST /issues/ACME-124/attachments': {
+      status: 200,
+      body: issue({ attachments: [attachment({ id: FILE_ID }), attachment({ id: COMMENT_ID })] }),
+    },
+    ...more,
+  }));
+
+describe('attaching from this machine — AC15', () => {
+  it('TP-048 uploads each path and claims it, answering only what was attached', async () => {
+    const stub = attachRoutes();
+
+    const answer = await call(
+      stub, 'tcms_issue_attach', { issue: 'ACME-124', paths: [fileOnDisk('shot.png')] }, true,
+    );
+
+    expect(stub.write('/uploads').body).toContain('filename="shot.png"');
+    expect(stub.write('/uploads').body).toContain('Content-Type: image/png');
+    expect(JSON.parse(stub.write('/attachments').body ?? '{}')).toEqual({ draftIds: [FILE_ID] });
+    expect(answer['attached']).toEqual([expect.objectContaining({ id: FILE_ID })]);
+    // The file's `url` needs a token the model does not hold.
+    expect(JSON.stringify(answer)).not.toContain('/content');
+  });
+
+  it('TP-063 gives the upload the transfer deadline', async () => {
+    const deadlines = vi.spyOn(AbortSignal, 'timeout');
+    try {
+      await call(attachRoutes(), 'tcms_issue_attach',
+        { issue: 'ACME-124', paths: [fileOnDisk('shot.png')] }, true);
+      expect(deadlines.mock.calls.map(([ms]) => ms)).toContain(TIMEOUTS.transfer);
+    } finally {
+      deadlines.mockRestore();
+    }
+  });
+});
+
+describe('attaching over the hosted connection — AC16', () => {
+  const linkRoutes = () => api(agentRoutes({
+    'POST /issues/ACME-124/upload-links': {
+      status: 201, body: { url: LINK, expiresAt: '2026-12-20T10:15:00Z' },
+    },
+  }));
+
+  it('TP-049 refuses a path without reading it', async () => {
+    const stub = linkRoutes();
+    const probed = stub.sent.length;
+
+    await expect(call(
+      stub, 'tcms_issue_attach', { issue: 'ACME-124', paths: [fileOnDisk('shot.png')] }, false,
+    )).rejects.toThrow('reads no path');
+    // Only the session's three probes left: no upload, no link.
+    expect(stub.sent.slice(probed).map((request) => request.path))
+      .toEqual(['/api/v1/me', '/api/v1/projects', '/api/v1/me/permissions']);
+  });
+
+  it('TP-049 answers a link and a curl line with the name encoded and the type stated', async () => {
+    const answer = await call(
+      linkRoutes(), 'tcms_issue_attach', { issue: 'ACME-124', filename: "snímek o'clock.png" }, false,
+    );
+
+    expect(answer['url']).toBe(LINK);
+    expect(answer['curl']).toBe(
+      "curl -X PUT --data-binary @'snímek o'\\''clock.png' "
+      + "-H 'X-Filename: sn%C3%ADmek%20o%27clock.png' -H 'Content-Type: image/png' "
+      + `'${LINK}'`,
+    );
+  });
+
+  it('leaves the blanks visible when no name is given, and still sends a Content-Type', async () => {
+    const answer = await call(linkRoutes(), 'tcms_issue_attach', { issue: 'ACME-124' }, false);
+
+    expect(answer['curl']).toContain('--data-binary @<path to the file>');
+    expect(answer['curl']).toContain("-H 'Content-Type: <its content type>'");
+  });
+
+  it.each([
+    [{ filename: '/etc/passwd' }],
+    [{ filename: 'a\nb.png' }],
+    [{ contentType: "image/png'; rm -rf ~" }],
+    [{ filename: 'a.png', draftIds: [FILE_ID] }],
+  ])('issues no link for %j', async (input) => {
+    const stub = linkRoutes();
+
+    await expect(call(stub, 'tcms_issue_attach', { issue: 'ACME-124', ...input }, false))
+      .rejects.toThrow();
+    expect(stub.sent.some((request) => request.method === 'POST')).toBe(false);
+  });
+
+  it('TP-049 then claims the draft by id', async () => {
+    const stub = attachRoutes();
+
+    const answer = await call(
+      stub, 'tcms_issue_attach', { issue: 'ACME-124', draftIds: [FILE_ID] }, false,
+    );
+
+    expect(JSON.parse(stub.write('/attachments').body ?? '{}')).toEqual({ draftIds: [FILE_ID] });
+    expect(answer['attached']).toEqual([expect.objectContaining({ id: FILE_ID })]);
+  });
+
+  it('offers no `paths` on the hosted schema and no `draftIds` on the local one', () => {
+    const local = shapedFor(tool('tcms_issue_attach'), true);
+    const hosted = shapedFor(tool('tcms_issue_attach'), false);
+
+    expect(Object.keys(local.inputSchema.properties)).toEqual(['issue', 'paths']);
+    expect(Object.keys(hosted.inputSchema.properties))
+      .toEqual(['issue', 'filename', 'contentType', 'draftIds']);
+    // The registry checks above measure the local shape only.
+    expect(hosted.inputSchema.additionalProperties).toBe(false);
+    expect(new TextEncoder().encode(hosted.description).length).toBeLessThanOrEqual(2048);
+  });
+});
+
+describe('removing and editing — AC15', () => {
+  /** A connected host that can be asked, and what it was asked. */
+  async function host(stub: Api, confirm: boolean): Promise<{ client: Client; asked: string[] }> {
+    const session = await sessionWith(stub);
+    const server = buildServer(session);
+    const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
+    const client = new Client(
+      { name: 'test-host', version: '0.0.0' }, { capabilities: { elicitation: {} } },
+    );
+    const asked: string[] = [];
+    client.setRequestHandler(ElicitRequestSchema, (request) => {
+      asked.push(JSON.stringify(request.params));
+      return { action: 'accept' as const, content: { confirm } };
+    });
+    await Promise.all([
+      server.connect(serverSide as Parameters<typeof server.connect>[0]),
+      client.connect(clientSide as Parameters<typeof client.connect>[0]),
+    ]);
+    return { client, asked };
+  }
+
+  const removals = () => api(agentRoutes({
+    [`DELETE /attachments/${FILE_ID}`]: { status: 204 },
+    [`DELETE /comments/${COMMENT_ID}`]: { status: 204 },
+  }));
+
+  const ARMS = [
+    ['tcms_issue_file_remove', { issue: 'ACME-124', file: FILE_ID }],
+    ['tcms_comment_delete', { issue: 'ACME-124', commentId: COMMENT_ID }],
+  ] as const;
+
+  it.each(ARMS)('TP-048 %s names what goes, and that it is for good', async (name, input) => {
+    const stub = removals();
+    const { client, asked } = await host(stub, true);
+
+    const result = await withApi(stub, () => client.callTool({ name, arguments: input }));
+
+    expect(result.isError).toBeFalsy();
+    expect(asked[0]).toContain('ACME-124');
+    expect(asked[0]).toContain(Object.values(input)[1]);
+    expect(asked[0]).toContain('cannot be brought back');
+    expect(asked[0]).not.toContain('soft delete');
+    expect(stub.sent.some((request) => request.method === 'DELETE')).toBe(true);
+  });
+
+  it.each(ARMS)('TP-048 %s removes nothing when the person says no', async (name, input) => {
+    const stub = removals();
+    const { client } = await host(stub, false);
+
+    await withApi(stub, () => client.callTool({ name, arguments: input }));
+
+    expect(stub.sent.some((request) => request.method === 'DELETE')).toBe(false);
+  });
+
+  it('refuses an id that would address the issue itself', async () => {
+    const stub = removals();
+
+    await expect(call(stub, 'tcms_comment_delete', { issue: 'ACME-124', commentId: '..' }, false))
+      .rejects.toThrow('is a UUID');
+    expect(stub.sent.some((request) => request.method === 'DELETE')).toBe(false);
+  });
+
+  it('edits the whole text of a comment', async () => {
+    const stub = api(agentRoutes({
+      [`PATCH /comments/${COMMENT_ID}`]: {
+        status: 200, body: issueComment({ id: COMMENT_ID, attachments: [attachment()] }),
+      },
+    }));
+
+    const answer = await call(
+      stub, 'tcms_comment_edit',
+      { issue: 'ACME-124', commentId: COMMENT_ID, body: 'Corrected.' }, false,
+    );
+
+    expect(JSON.parse(stub.write(`/comments/${COMMENT_ID}`).body ?? '{}')).toEqual({ body: 'Corrected.' });
+    expect(JSON.stringify(answer)).not.toContain('/content');
+  });
+
+  it('says only the author may edit, when the edit is refused', async () => {
+    const stub = api(agentRoutes({
+      [`PATCH /comments/${COMMENT_ID}`]: {
+        status: 403, body: { title: 'Forbidden', status: 403, detail: 'No.' },
+      },
+    }));
+    const { client } = await host(stub, true);
+
+    const result = await withApi(stub, () => client.callTool({
+      name: 'tcms_comment_edit',
+      arguments: { issue: 'ACME-124', commentId: COMMENT_ID, body: 'x' },
+    }));
+
+    expect(result.isError).toBe(true);
+    expect(JSON.stringify(result.content)).toContain("only the comment's author");
   });
 });

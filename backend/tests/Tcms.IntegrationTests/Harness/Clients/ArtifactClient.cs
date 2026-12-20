@@ -87,6 +87,16 @@ public sealed class ArtifactClient(ApiClient api, string token)
         return SendAsync(Keyed(request, idempotencyKey), cancellationToken);
     }
 
+    /// <summary>The registration with its file read from <paramref name="content"/> as it is sent (plan 035 Q1).</summary>
+    public Task<RestResponse> UploadStreamRawAsync(
+        Guid projectId, CaseBody artifact, string filename, Stream content, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(artifact);
+        var form = StreamedContent.FileForm(filename, "application/octet-stream", content);
+        form.Add(new StringContent(artifact.ToJson(), Encoding.UTF8, "application/json"), "artifact", "blob");
+        return SendAsync(new RestRequest($"{Register(projectId)}/files", Method.Post).Carrying(form), cancellationToken);
+    }
+
     /// <summary>Uploads <c>bytes of {filename}</c> as <paramref name="filename"/>; the registration must answer <c>201</c>.</summary>
     public async Task<Artifact> UploadAsync(Guid projectId, CaseBody artifact, string filename, CancellationToken cancellationToken)
     {

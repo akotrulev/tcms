@@ -21,6 +21,9 @@ public sealed partial class Attachment : ICompanyOwned
 
     public string OwnerType { get; private set; }
 
+    /// <summary>
+    /// The owner of the kind owner_type names. For DRAFT it is the uploader&apos;s user id, until a save claims the file for an issue or a comment.
+    /// </summary>
     public Guid OwnerId { get; private set; }
 
     public string StorageKey { get; private set; }
@@ -36,4 +39,9 @@ public sealed partial class Attachment : ICompanyOwned
     public DateTime CreatedAt { get; private set; }
 
     public Guid? CreatedBy { get; private set; }
+
+    /// <summary>
+    /// The project of the owner, set at insert and never changed: what the storage sums group by.
+    /// </summary>
+    public Guid ProjectId { get; private set; }
 }

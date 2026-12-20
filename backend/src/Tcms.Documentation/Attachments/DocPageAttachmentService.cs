@@ -109,7 +109,7 @@ internal sealed class DocPageAttachmentService(
         return store.Open(row.StorageKey) is { } blob ? new FileDownload(row.Filename, row.ContentType, blob) : null;
     }
 
-    /// <summary>The row first and the bytes second, in one transaction: a row whose file is missing is findable.</summary>
+    /// <summary>The bytes staged, then the row written and the bytes moved under its key in one transaction.</summary>
     private async Task<PageFileWrite> WriteAsync(
         Guid userId, Guid projectId, Guid pageId, BlobUpload upload, CancellationToken cancellationToken)
     {
@@ -119,12 +119,14 @@ internal sealed class DocPageAttachmentService(
         }
 
         var key = BlobUpload.Key(CompanyId, page.Id, ids);
-        var row = AttachmentRow.ForDocPage(ids.NewId(), CompanyId, page.Id, key, upload, userId, time.GetUtcNow());
+        using var staged = await store.PutStreamAsync(key, upload.Content, cancellationToken);
+        var row = AttachmentRow.ForDocPage(
+            ids.NewId(), CompanyId, projectId, page.Id, key, upload, staged.Written, userId, time.GetUtcNow());
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         db.Add(row);
         Audit(page, userId, "doc_page.attachment.add", row.Filename, row.SizeBytes);
         await db.SaveChangesAsync(cancellationToken);
-        await store.PutAsync(key, upload.Bytes, cancellationToken);
+        staged.Publish();
         await transaction.CommitAsync(cancellationToken);
 
         var uploaders = await people.ResolveAsync(CompanyId, [userId], cancellationToken);

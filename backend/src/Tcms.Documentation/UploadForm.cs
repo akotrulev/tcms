@@ -33,23 +33,15 @@ internal static class UploadForm
     }
 
     /// <summary>
-    /// The <c>file</c> part with bytes in it, or null. The bytes are held in memory, bounded by the limit, so the checksum and the row
-    /// exist before anything touches the disk.
+    /// The <c>file</c> part with bytes in it, or null. Its content is read from the form's own buffer as the store writes it, and that
+    /// buffer goes with the response.
     /// </summary>
-    public static async Task<BlobUpload?> FileOfAsync(IFormCollection form, CancellationToken cancellationToken)
-    {
-        if (form.Files.GetFile(FileField) is not { Length: > 0 } file)
-        {
-            return null;
-        }
-
-        await using var content = file.OpenReadStream();
-        using var buffer = new MemoryStream(checked((int)file.Length));
-        await content.CopyToAsync(buffer, cancellationToken);
-        return new BlobUpload(
-            BlobUpload.SanitizeFilename(file.FileName),
-            string.IsNullOrWhiteSpace(file.ContentType) ? Generic : file.ContentType,
-            file.Length,
-            buffer.ToArray());
-    }
+    public static BlobUpload? FileOf(IFormCollection form) =>
+        form.Files.GetFile(FileField) is { Length: > 0 } file
+            ? new BlobUpload(
+                BlobUpload.SanitizeFilename(file.FileName),
+                string.IsNullOrWhiteSpace(file.ContentType) ? Generic : file.ContentType,
+                file.Length,
+                file.OpenReadStream())
+            : null;
 }

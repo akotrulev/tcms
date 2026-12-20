@@ -63,6 +63,17 @@ Written 2026-12-16 by plan 025 I1; rewritten 2026-12-19 by plan 033 I1, updated 
 - Known gaps: no SMTP AUTH/STARTTLS (D52); the image does not stamp `VERSION` into the assembly; actions are pinned by
   major, not SHA; no SBOM or image scan.
 
+## Lab proxy (keyed to: deploy/shanks/Caddyfile; 2026-12-20, plan 035 I1)
+
+- `deploy/shanks/Caddyfile` is installed by hand (`install-caddy.sh`), not by the pipeline. The lab runs Caddy 2.11.4.
+- Bodies under `/api`: multipart POST and `PUT /api/v1/upload-links/*` 105MB (decimal) with `read_timeout 5m`; the
+  rest 2MB under the server's `read_body 30s`. The three matchers stay mutually exclusive.
+- Validate off the lab host: self-signed pair (with a SAN) named as the `tls` line's files, then
+  `docker run --rm -v "$PWD/deploy/shanks:/c:ro" -v <scratch>:/etc/caddy/tls:ro caddy:2.8.4 caddy validate --config /c/Caddyfile --adapter caddyfile`.
+- Behaviour test of the unmodified file: `caddy run` in a container, a stub and curl joined with
+  `--network container:<it>`, curl with `--haproxy-protocol --resolve <site>:443:127.0.0.1`.
+- Production's proxy is not in this repository (035 D6).
+
 ## Public mirror
 
 `scripts/publish-public/strip-paths.txt` strips `.github/`, `deploy/` and host-specific docs; `forbidden.txt` greps for

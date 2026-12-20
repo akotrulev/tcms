@@ -3,6 +3,8 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.AspNetCore.WebUtilities;
 
 namespace Tcms.Storage.UnitTests;
 
@@ -46,6 +48,39 @@ public sealed class UploadFormFeatureTests
         });
     }
 
+    [TestCase(1_048_576, false)]
+    [TestCase(1_048_577, true)]
+    public async Task Should_BufferTheFileOnDisk_When_ItPassesTheMemoryThreshold(int size, bool onDisk)
+    {
+        var response = new RecordingResponse();
+        var http = Request(Part("form-data; name=\"file\"; filename=\"a.bin\"", new string('a', size)), ContentType);
+        http.Features.Set<IHttpResponseFeature>(response);
+
+        var form = await new UploadFormFeature(http.Request, 2_000_000).ReadFormAsync(CancellationToken.None);
+
+        var buffered = (FileBufferingReadStream)response.Disposables.Single();
+        var file = buffered.TempFileName;
+        await buffered.DisposeAsync();
+        Assert.Multiple(() =>
+        {
+            Assert.That(form.Files[0].Length, Is.EqualTo(size));
+            Assert.That(file is not null, Is.EqualTo(onDisk));
+            Assert.That(File.Exists(file), Is.False, "the temporary file goes when the stream is disposed");
+        });
+    }
+
+    [Test]
+    public async Task Should_KeepTheField_When_ItIsExactlyTheMemoryThreshold()
+    {
+        var form = await Read(Part("form-data; name=\"caption\"", new string('a', 1_048_576)), partLimit: 2_000_000);
+
+        Assert.That(form["caption"].ToString(), Has.Length.EqualTo(1_048_576));
+    }
+
+    [Test]
+    public void Should_RefuseTheField_When_ItPassesTheMemoryThreshold() =>
+        Assert.ThrowsAsync<InvalidDataException>(() => Read(Part("form-data; name=\"caption\"", new string('a', 1_048_577)), partLimit: 2_000_000));
+
     [Test]
     public void Should_RefuseThePartAsTooLarge_When_ItPassesTheLimit() =>
         Assert.ThrowsAsync<InvalidDataException>(() => Read(Part("form-data; name=\"file\"; filename=\"a.txt\"", "hello"), partLimit: 4));
@@ -87,7 +122,9 @@ public sealed class UploadFormFeatureTests
     public async Task Should_ReadTheFormThisWay_When_AnUploadEndpointIsSentAForm(string contentType, string expected)
     {
         var http = Request(Part("form-data; name=\"file\"; filename=\"q\"uote.txt\"", "hello"), contentType);
-        var app = WebApplication.CreateSlimBuilder().Build();
+        var builder = WebApplication.CreateSlimBuilder();
+        builder.Services.AddSingleton<IDiskSpace>(new FakeDisk(100, () => 100));
+        var app = builder.Build();
         string? read = null;
         app.MapPost("/upload", async (HttpContext context) =>
             read = (await context.Request.ReadFormAsync(context.RequestAborted)).Files[0].FileName).WithUploadLimits(new StorageOptions());
@@ -103,6 +140,13 @@ public sealed class UploadFormFeatureTests
     [TestCase(null)]
     public void Should_LeaveTheFrameworksReader_When_TheBodyIsNotMultipart(string? contentType) =>
         Assert.That(UploadFormFeature.Reads(Request(string.Empty, contentType).Request), Is.False);
+
+    private sealed class RecordingResponse : HttpResponseFeature
+    {
+        public List<object> Disposables { get; } = [];
+
+        public override void OnCompleted(Func<object, Task> callback, object state) => Disposables.Add(state);
+    }
 
     private static string Part(string disposition, string body) =>
         $"--x\r\nContent-Disposition: {disposition}\r\n\r\n{body}\r\n--x--\r\n";

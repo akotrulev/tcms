@@ -48,15 +48,6 @@ public sealed class BlobUploadTests
         Assert.That(BlobUpload.HeaderSafeFilename(filename), Is.EqualTo(expected));
     }
 
-    [TestCase("abc", "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad")]
-    [TestCase("", "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855")]
-    public void Should_BeLowercaseHexSha256_When_TheChecksumIsComputed(string content, string expected)
-    {
-        var bytes = System.Text.Encoding.UTF8.GetBytes(content);
-
-        Assert.That(new BlobUpload("a.txt", "text/plain", bytes.Length, bytes).Checksum(), Is.EqualTo(expected));
-    }
-
     [Test]
     public void Should_BeCompanyOwnerAndAFreshId_When_AKeyIsBuilt()
     {

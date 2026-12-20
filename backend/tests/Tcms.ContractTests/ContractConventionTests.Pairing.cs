@@ -63,6 +63,7 @@ public sealed partial class ContractConventionTests
         ["POST /projects/{projectId}/doc-pages/{pageId}/attachments (request)"] = "multipart: one file part",
         ["POST /projects/{projectId}/runs/{runId}/executions/{executionId}/evidence (request)"] = "multipart: a file, caption, stepId",
         ["POST /projects/{projectId}/artifacts/files (request)"] = "multipart: a file and the `artifact` part",
+        ["POST /projects/{projectId}/uploads (request)"] = "multipart: one file part",
     };
 
     private HandlerBodies _handlers = null!;

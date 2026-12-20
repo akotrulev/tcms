@@ -28,7 +28,7 @@ import {
   useUpdateArtifact,
 } from '../../api/queries';
 import { useCan } from '../../auth/useCan';
-import { MAX_UPLOAD_BYTES, uploadRefusal } from '../../lib/attachments';
+import { UPLOAD_LIMIT_LABEL, uploadRefusal } from '../../lib/attachments';
 import { describeError } from '../../lib/describeError';
 import { formatBytes } from '../../lib/format';
 
@@ -638,7 +638,7 @@ export function RegisterArtifactDialog({
                       // Client-side copy, not security: the servlet container answers a file over
                       // the limit with a 413 refused before any handler runs, so there is no
                       // problem document and nothing to land on a field. This exists so the user
-                      // finds out before pushing 10MB over a slow link.
+                      // finds out before pushing 100 MB over a slow link.
                       setPicked(null);
                       setValue('file', '', { shouldValidate: false });
                       setError('file', { type: 'client', message: refusal });
@@ -666,7 +666,7 @@ export function RegisterArtifactDialog({
                   {errors.file?.message ??
                     (picked
                       ? `${picked.name} · ${formatBytes(picked.size)}`
-                      : `Up to ${formatBytes(MAX_UPLOAD_BYTES)}. The bytes are fixed at registration — replacing the document means registering a new artifact that supersedes this one.`)}
+                      : `Up to ${UPLOAD_LIMIT_LABEL}. The bytes are fixed at registration — replacing the document means registering a new artifact that supersedes this one.`)}
                 </p>
               </div>
             )}

@@ -52,7 +52,7 @@ public static class EvidenceEndpoints
         }
         catch (InvalidDataException)
         {
-            return ProblemResults.PayloadTooLarge("File too large", "Evidence files are limited to 10 MB. Attach a smaller file.");
+            return ProblemResults.PayloadTooLarge("File too large", "Evidence files are limited to 100 MB. Attach a smaller file.");
         }
 
         if (form.Files.GetFile(FileField) is not { Length: > 0 } file)
@@ -72,14 +72,12 @@ public static class EvidenceEndpoints
         }
 
         await using var content = file.OpenReadStream();
-        using var buffer = new MemoryStream(checked((int)file.Length));
-        await content.CopyToAsync(buffer, cancellationToken);
         var upload = new EvidenceUpload(
             new BlobUpload(
                 BlobUpload.SanitizeFilename(file.FileName),
                 string.IsNullOrWhiteSpace(file.ContentType) ? Generic : file.ContentType,
                 file.Length,
-                buffer.ToArray()),
+                content),
             form.TryGetValue(CaptionField, out var caption) ? caption.ToString() : null,
             stepId);
 

@@ -158,6 +158,7 @@ export const ROUTE_META: Record<string, CrumbsOf> = {
   '/admin/tokens': group('Company', { label: 'Administration' }, { label: 'API tokens' }),
   '/admin/sso': group('Company', { label: 'Administration' }, { label: 'Single sign-on' }),
   '/admin/audit': group('Company', { label: 'Administration' }, { label: 'Company audit' }),
+  '/admin/storage': group('Company', { label: 'Administration' }, { label: 'Storage' }),
 
   /*
     An issue by its display key — the ONE detail route whose identifier is in the URL, so the one

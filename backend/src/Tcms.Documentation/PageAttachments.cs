@@ -31,6 +31,7 @@ internal sealed class PageAttachments(TcmsDbContext db, IPeopleDirectory people)
     internal static AttachmentView ViewOf(
         Guid projectId, Guid pageId, AttachmentRow row, IReadOnlyDictionary<Guid, UserRef> uploaders) =>
         new(
+            commentId: null,
             contentType: row.ContentType,
             filename: row.Filename,
             id: row.Id,

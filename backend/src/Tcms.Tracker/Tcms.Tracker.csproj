@@ -12,5 +12,6 @@
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="Tcms.Tracker.UnitTests" />
+    <InternalsVisibleTo Include="Tcms.IntegrationTests" />
   </ItemGroup>
 </Project>

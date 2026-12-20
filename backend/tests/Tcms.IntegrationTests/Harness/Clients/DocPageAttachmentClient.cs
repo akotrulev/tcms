@@ -19,6 +19,14 @@ public sealed class DocPageAttachmentClient(ApiClient api, string token)
             cancellationToken);
     }
 
+    /// <summary>One multipart <c>file</c> part read from <paramref name="content"/> as it is sent (plan 035 Q1).</summary>
+    public Task<RestResponse> AttachStreamRawAsync(
+        Guid projectId, Guid pageId, string filename, Stream content, CancellationToken cancellationToken) =>
+        SendAsync(
+            new RestRequest(Attachments(projectId, pageId), Method.Post)
+                .Carrying(StreamedContent.FileForm(filename, "application/octet-stream", content)),
+            cancellationToken);
+
     /// <summary>Attaches the text file <c>hello</c> as <paramref name="filename"/>; the upload must answer <c>201</c>.</summary>
     public async Task<Attachment> AttachAsync(Guid projectId, Guid pageId, string filename, CancellationToken cancellationToken)
     {

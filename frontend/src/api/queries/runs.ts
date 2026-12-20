@@ -296,13 +296,6 @@ export interface ExecutionResultInput {
   stepResults?: { stepId?: string; statusId?: string; comment?: string | null }[];
 }
 
-/**
- * The instance's upload ceiling, mirroring `spring.servlet.multipart.max-file-size`.
- *
- * <p>Checked client-side as **copy, not as security** — the server is the gate and answers 413.
- * This exists so the user learns before a 10 MB upload finishes, rather than after.
- */
-export const MAX_EVIDENCE_BYTES = 10 * 1024 * 1024;
 
 export interface EvidenceUploadInput {
   file: File;

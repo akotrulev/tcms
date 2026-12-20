@@ -299,6 +299,7 @@ function report(error: unknown, out: Output, command: Command, json: boolean): n
     // A read has no declared permission and needs none: a refused read answers 404, whose copy
     // names nothing at all. See `core/refusal.ts` for why that boundary is not negotiable.
     permission: command.write?.permission ?? 'a permission this token does not hold',
+    rule: command.write?.rule,
     write: command.write !== undefined,
   });
 

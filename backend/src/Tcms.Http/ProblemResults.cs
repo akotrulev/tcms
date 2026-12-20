@@ -156,6 +156,27 @@ public static class ProblemResults
         string title, string detail, IReadOnlyDictionary<string, IReadOnlyList<string>> errors) =>
         Create(422, title, detail, errors: errors);
 
+    /// <summary>The 507 of every upload that would leave the disk under its floor (plan 035). Nothing was stored.</summary>
+    public static ProblemResult DiskNearlyFull() =>
+        Create(507, "Disk nearly full",
+            "The server's disk is nearly full, so the file was not stored. Ask your administrator to free space.",
+            type: "disk-nearly-full");
+
+    /// <summary>
+    /// The 409 of claiming by id (plan 035 D18): an id is not a draft of the caller's in the issue's project — somebody else's,
+    /// another project's, already attached, swept or unknown, alike. Nothing was attached.
+    /// </summary>
+    public static ProblemResult NotYourDraft() =>
+        Create(409, "Not your draft",
+            "A file in the list is not a draft you uploaded into this project. Upload it again and send the new id.",
+            type: "not-your-draft");
+
+    /// <summary>The 410 of an upload link past its 15 minutes or already used (plan 035 D19).</summary>
+    public static ProblemResult LinkExpired() =>
+        Create(410, "Upload link expired",
+            "An upload link takes one file, for 15 minutes. Ask for a new one.",
+            type: "link-expired");
+
     /// <summary>
     /// The contract stub's answer (plan 025 §6). The type is the stable code, as the gherkin
     /// refusals' types are; the contract's <c>Problem</c> has no <c>code</c> member (plan 025 D22).

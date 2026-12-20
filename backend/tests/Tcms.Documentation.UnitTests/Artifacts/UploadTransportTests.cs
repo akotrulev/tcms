@@ -23,7 +23,7 @@ public sealed class UploadTransportTests
         Assert.Multiple(() =>
         {
             Assert.That((answer.Problem.Status, answer.Problem.Title), Is.EqualTo((413, "File too large")));
-            Assert.That(answer.Problem.Detail, Does.StartWith("Artifacts are limited to 10 MB."));
+            Assert.That(answer.Problem.Detail, Does.StartWith("Artifacts are limited to 100 MB."));
         });
     }
 
@@ -33,7 +33,7 @@ public sealed class UploadTransportTests
         var answer = await AttachAsync(OverTheLimit());
 
         Assert.That(
-            (answer.Problem.Status, answer.Problem.Detail), Is.EqualTo((413, "Attachments are limited to 10 MB. Attach a smaller file.")));
+            (answer.Problem.Status, answer.Problem.Detail), Is.EqualTo((413, "Attachments are limited to 100 MB. Attach a smaller file.")));
     }
 
     [Test]

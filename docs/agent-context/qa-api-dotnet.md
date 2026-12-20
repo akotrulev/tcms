@@ -1,8 +1,8 @@
 <!-- orientation-cache v1 -->
 # qa-api-dotnet — orientation cache
 
-**Last verified:** 2026-12-20 (034 Q1)
-**Baseline commit:** `ee5de7f8` (034 TD1; Q1's work sits uncommitted on top; the queue commits it)
+**Last verified:** 2026-12-20 (035 Q1)
+**Baseline commit:** `b8ef248a` (035 TD1; TD2's and Q1's work sits uncommitted on top; the queue commits it)
 **Fingerprints (sha256, first 12):** `backend/global.json` d0f5d4db736c ·
 `backend/Directory.Build.props` dcd495929003 · `backend/Directory.Packages.props` 70bbcec95f01 (taken 2026-12-19, 033 DOC1) ·
 `backend/tests/Tcms.IntegrationTests/Tcms.IntegrationTests.csproj` 5e4716291258 (030 Q1 links `src/**/*.cs` under `repo/`)
@@ -42,6 +42,14 @@ superseded 2026-12-19: the Java is deleted.
   `compose.yaml` names the project `tcms` whatever the directory, so a worktree shares volumes with the main checkout.
 
 ## Seams (tests/Tcms.IntegrationTests)
+- 035 Q1, `Acceptance/Media/`: `MediaTest : ApiTest` seeds a `MediaWorld` per test (two Acme projects, an Umbra
+  project also keyed `MED`, one person per role); `MediaFlow` arranges drafts, attached files, comments with a
+  file, assistant and CI credentials, case files, an execution with a recorded step; `StorageHost` is a host with
+  its own `Storage:*` settings and `SessionFor`.
+- 035 Q1, streamed and raw bodies: `StreamedContent` + `request.Carrying(HttpContent)` (a RestSharp interceptor),
+  `GeneratedFileStream(length)` for a 100 MB file without an array; `Attach…StreamRawAsync` on the case, evidence,
+  doc-page and artifact clients. Clients `UploadClient`, `IssueFileClient`, `UploadLinkClient` (anonymous),
+  `StorageUsageClient`; `MediaProbe` (attachment, upload-link, notice and audit rows).
 - 033 Q1: `OperatorVerbRunner(PostgresFixture)` runs a verb in process; `seed-demo-data` and `migrate-gherkin-source`
   also get `ConnectionStrings:App` and the three secrets. `OperatorVerbFlow.SeedDemoDataAsync/MigrateGherkinSourceAsync`;
   `DemoSeedProbe` (superuser: census per company as text lines, row counts over every `company_id` table) →
@@ -246,6 +254,10 @@ superseded 2026-12-19: the Java is deleted.
   `project` row (`SELECT … FOR UPDATE` with `@run`).
 
 ## Facts the next run needs
+- Evidence on a step needs a recorded result for that step first (`400` on `stepId` otherwise).
+- An extra host's hosted loops wait on its own fake clock (outbox `InitialDelay` 1 min), so it never touches
+  other tests' rows.
+- A CI credential's comment is authored by the person who issued the credential.
 - `Seed.IssueRowAsync` does not fill `issue_fact`: logging time against a key needs `Seed.TimeIssueFactAsync` (else 404).
 - `PUT /projects/{id}/settings` takes the REVIEW settings (`requiredPeerReviews`, `editAfterApproval`), not a project
   description; a description-only body is `400`.

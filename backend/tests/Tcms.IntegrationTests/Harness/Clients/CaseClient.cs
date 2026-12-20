@@ -266,6 +266,15 @@ public sealed class CaseClient(ApiClient api, string token)
         return ApiClient.Deserialize<Attachment>(response);
     }
 
+    /// <summary>One multipart <c>file</c> part read from <paramref name="content"/> as it is sent (plan 035 Q1).</summary>
+    public Task<RestResponse> AttachStreamRawAsync(
+        Guid projectId, Guid caseId, string filename, Stream content, CancellationToken cancellationToken) =>
+        api.ExecuteAsync(
+            Authorized(
+                new RestRequest($"/api/v1/projects/{projectId:D}/cases/{caseId:D}/attachments", Method.Post)
+                    .Carrying(StreamedContent.FileForm(filename, "application/octet-stream", content))),
+            cancellationToken);
+
     public Task<RestResponse> AttachmentContentRawAsync(Guid projectId, Guid caseId, Guid attachmentId, CancellationToken cancellationToken) =>
         api.ExecuteAsync(
             Authorized(new RestRequest($"/api/v1/projects/{projectId:D}/cases/{caseId:D}/attachments/{attachmentId:D}/content")), cancellationToken);

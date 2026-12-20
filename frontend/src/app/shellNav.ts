@@ -2,7 +2,7 @@ import { useParams } from 'react-router-dom';
 import { useProjects } from '../api/queries';
 import type { Project } from '../api/types';
 import { useCan, useCanInCompany } from '../auth/useCan';
-import { isFolder, type NavEntry, type NavGate, type NavZone } from './nav';
+import { gateKeys, isFolder, type NavEntry, type NavGate, type NavZone } from './nav';
 
 /**
  * The gate behaviour the shell's navigation is drawn from — carried over **unchanged** from the
@@ -28,7 +28,7 @@ export function useNavGates(
 
   return (gate) => {
     if (!gate) return true;
-    return gate.scope === 'company' ? companyGate.can(gate.key) : projectGate.can(gate.key);
+    return (gate.scope === 'company' ? companyGate : projectGate).canAny(gateKeys(gate));
   };
 }
 

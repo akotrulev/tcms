@@ -1,6 +1,6 @@
 # AREA-004 — Test Execution
 
-**Created:** 2026-08-03 · **Last updated:** 2026-12-20 (project roles only) · **Owned by:** `be-shared-business-documentation`
+**Created:** 2026-08-03 · **Last updated:** 2026-12-20 (project roles; upload limit) · **Owned by:** `be-shared-business-documentation`
 **Derived from:** code by `be-documenter` @ `93444b2` on 2026-08-03
 
 Covers the `execution` module: test plans, test runs and their executions (per-case results),
@@ -46,8 +46,9 @@ run once it's done.
    `If-Match` is treated as last-write-wins for an importer with no prior read.
    `RunController.java:203-247` `#observed`.
 8. **Attach evidence (a file) to a result**, download it, or remove it. `POST/GET/DELETE
-   .../evidence` — `EvidenceController.java`. Files are capped at 10MB by the container before
-   the handler even runs. `EvidenceController.java:51-59` `#observed`.
+   .../evidence` — `EvidenceController.java`. Files are capped at ~~10MB~~ → 100 MB, and an upload that would leave less than
+   5% of the server's disk free is refused (2026-12-20). `backend/src/Tcms.Storage/StorageOptions.cs` `#observed`. See
+   [Disk space used by files](storage.md).
 9. **View a case's or suite's authored version history** — `CaseHistoryController.java`,
    `SuiteHistoryController.java` (not independently re-traced this session beyond what
    `CaseController.versions` already covers under AREA-003).
@@ -94,7 +95,8 @@ run once it's done.
 | Stale `If-Match` on a result | 409 | `RunController.java:241-243` `#observed` |
 | Unparseable `If-Match` header | 400, field error | `RunController.java:214-221` `#observed` |
 | Filter matching no runs | 200, empty list (not 404) | `RunController.java:98-104` `#observed` |
-| File over the upload size limit | 413, before the handler runs | `EvidenceController.java:51-59` `#observed`, per orientation cache |
+| File over the upload size limit (~~10MB~~ → 100 MB) | 413 | `backend/src/Tcms.Storage/StorageOptions.cs` `#observed` |
+| Disk nearly full | 507, nothing stored | `backend/src/Tcms.Storage/StorageOptions.cs` `#observed` |
 
 ## Boundaries / not built
 

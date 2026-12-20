@@ -3,6 +3,7 @@ using Tcms.Http.Contract;
 using Tcms.Project;
 using Tcms.Tenancy;
 using Tcms.Tenancy.Persistence;
+using Tcms.Tracker.Attachments;
 using IssueRow = Tcms.Tracker.Persistence.Issue;
 using IssueStatusRow = Tcms.Tracker.Persistence.IssueStatus;
 using IssueTransitionRow = Tcms.Tracker.Persistence.IssueTransition;
@@ -17,7 +18,8 @@ namespace Tcms.Tracker.Issues;
 /// The one assembly of an issue on the wire — the Java <c>IssueService.viewOf</c> and <c>summaries</c>, and
 /// <c>WatcherService.watchersOf</c>. Ungated: the caller has passed the project gate.
 /// </summary>
-internal sealed class IssueViews(TcmsDbContext db, IPeopleDirectory people, ICompanyContext companyContext, TimeProvider time)
+internal sealed class IssueViews(
+    TcmsDbContext db, IssueFiles files, IPeopleDirectory people, ICompanyContext companyContext, TimeProvider time)
 {
     private Guid CompanyId => companyContext.CompanyId ?? throw new CompanyContextMissingException();
 
@@ -55,6 +57,7 @@ internal sealed class IssueViews(TcmsDbContext db, IPeopleDirectory people, ICom
             agentEligible: issue.AgentEligible,
             allowedTransitions: await AllowedTransitionsAsync(userId, issue, catalogue, cancellationToken),
             assignee: Person(everyone, issue.AssigneeId),
+            attachments: await files.OfIssueAsync(issue.Id, issue.IssueKey, cancellationToken),
             blockedFromStatus: BlockedOrigin(issue, catalogue) is { } origin ? IssueCatalogue.Ref(origin) : null,
             children: children.Select(child => Summary(child, project, catalogue, everyone, releases, issue, epic, today)).ToList(),
             completion: completion,

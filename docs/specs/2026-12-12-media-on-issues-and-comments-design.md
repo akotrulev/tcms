@@ -446,7 +446,7 @@ The new-comment box is `MarkdownEditor`. Test ids: `Comment.Editor` · `Comment.
 
 `MarkdownText` (`Markdown.Image`, `Markdown.Video`, `Markdown.FileCard`, `Markdown.FileRemoved`),
 `MarkdownEditor` (`Upload.Placeholder`, `Upload.Cancel`, `Upload.Retry`), the full-size image view
-(`Image.Viewer`).
+(~~`Image.Viewer`~~ → `Image.FullSize`, plan 035 D48: `Viewer` is a retired role name that no source may carry).
 
 ### Rendering plan
 

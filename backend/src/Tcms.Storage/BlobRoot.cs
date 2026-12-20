@@ -1,3 +1,7 @@
+using System.Buffers;
+using System.Security.Cryptography;
+using Microsoft.AspNetCore.Http;
+
 namespace Tcms.Storage;
 
 /// <summary>
@@ -14,6 +18,9 @@ namespace Tcms.Storage;
 /// </remarks>
 internal sealed class BlobRoot
 {
+    /// <summary>The most of an upload held in memory at once.</summary>
+    internal const int ChunkBytes = 81920;
+
     private readonly string rootWithSeparator;
 
     /// <summary>Creates the directory if it is missing, and refuses one it cannot create or write.</summary>
@@ -53,6 +60,40 @@ internal sealed class BlobRoot
         catch (UnauthorizedAccessException failure)
         {
             throw new IOException($"Could not store {Kind} bytes under {key}.", failure);
+        }
+    }
+
+    /// <summary>
+    /// Writes <paramref name="content"/> to a temporary file in the root's own directory, so the move under
+    /// <paramref name="key"/> is a rename on one filesystem and never a copy. A failure leaves no file.
+    /// </summary>
+    public async Task<StagedBlob> StageAsync(string key, Stream content, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(content);
+        var target = Resolve(key);
+        var temporary = Path.Combine(RootPath, $".tcms-upload-{Path.GetRandomFileName()}");
+        var failure = $"Could not store {Kind} bytes under {key}.";
+        var staged = false;
+        try
+        {
+            var written = await WriteHashingAsync(content, temporary, cancellationToken);
+            staged = true;
+            return new StagedBlob(written, temporary, target, failure);
+        }
+        catch (IOException exception) when (exception is not BadHttpRequestException)
+        {
+            throw new IOException(failure, exception);
+        }
+        catch (UnauthorizedAccessException exception)
+        {
+            throw new IOException(failure, exception);
+        }
+        finally
+        {
+            if (!staged)
+            {
+                File.Delete(temporary);
+            }
         }
     }
 
@@ -206,6 +247,38 @@ internal sealed class BlobRoot
         }
 
         return null;
+    }
+
+    private static async Task<BlobFacts> WriteHashingAsync(Stream content, string path, CancellationToken cancellationToken)
+    {
+        using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+        var chunk = ArrayPool<byte>.Shared.Rent(ChunkBytes);
+        try
+        {
+            var options = new FileStreamOptions
+            {
+                Mode = FileMode.CreateNew,
+                Access = FileAccess.Write,
+                Share = FileShare.None,
+                BufferSize = 0,
+                Options = FileOptions.Asynchronous,
+            };
+            await using var file = new FileStream(path, options);
+            long size = 0;
+            int read;
+            while ((read = await content.ReadAsync(chunk.AsMemory(0, ChunkBytes), cancellationToken)) > 0)
+            {
+                hash.AppendData(chunk, 0, read);
+                await file.WriteAsync(chunk.AsMemory(0, read), cancellationToken);
+                size += read;
+            }
+
+            return new BlobFacts(size, Convert.ToHexStringLower(hash.GetHashAndReset()));
+        }
+        finally
+        {
+            ArrayPool<byte>.Shared.Return(chunk);
+        }
     }
 
     private static string Unusable(string root, string kind, string what) =>

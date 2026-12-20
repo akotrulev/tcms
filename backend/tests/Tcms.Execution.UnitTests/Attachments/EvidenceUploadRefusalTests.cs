@@ -47,7 +47,7 @@ public sealed class EvidenceUploadRefusalTests
         Assert.Multiple(() =>
         {
             Assert.That(refused.Problem.Status, Is.EqualTo(413));
-            Assert.That(refused.Problem.Detail, Is.EqualTo("Evidence files are limited to 10 MB. Attach a smaller file."));
+            Assert.That(refused.Problem.Detail, Is.EqualTo("Evidence files are limited to 100 MB. Attach a smaller file."));
         });
     }
 

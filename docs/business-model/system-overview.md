@@ -1,6 +1,6 @@
 # System Overview — TCMS
 
-**Created:** 2026-08-03 · **Owned by:** `be-shared-business-documentation`
+**Created:** 2026-08-03 · **Last updated:** 2026-12-20 (areas 7 and 8) · **Owned by:** `be-shared-business-documentation`
 **Derived from:** code by `be-documenter` @ `93444b2` on 2026-08-03
 
 ## What this system is, for whom
@@ -21,7 +21,7 @@ the `company_id`/RLS pattern referenced throughout every controller read this se
 `docs/specs/2026-07-30-tcms-erd.md` §0.1 (authoritative, referenced not re-verified line by
 line this session).
 
-## The six functional areas
+## The ~~six~~ → eight functional areas
 
 | Area | File | Covers |
 |---|---|---|
@@ -31,9 +31,12 @@ line this session).
 | AREA-004 | [Test Execution](areas/test-execution.md) | Plans, runs, results, evidence |
 | AREA-005 | [Review & Collaboration](areas/review-collaboration.md) | Peer review, comments, reviewer assignment — across cases, suites, plans |
 | AREA-006 | [Documentation](areas/documentation.md) | Project spec pages, artifact register |
+| AREA-007 | [Work: descriptions, comments and files](areas/work.md) | Issue descriptions and comments in Markdown, files on them, command line and assistants |
+| AREA-008 | [Disk space used by files](areas/storage.md) | What files take on disk, for Company Admins and the Instance Admin; when uploads are refused |
 
-**Parked, not documented this run:** the `work` module (kanban board / work items) — flagged by
-the requester as in-flight/uncommitted; and `/reports` — designed but not implemented
+**Parked, not documented:** ~~the `work` module (kanban board / work items)~~ → its boards, backlog,
+statuses and time (descriptions, comments and files are AREA-007, 2026-12-20) — flagged by
+the requester as in-flight/uncommitted on 2026-08-03; and `/reports` — designed but not implemented
 (confirmed as dead contract by the orientation cache, not independently re-verified this
 session).
 

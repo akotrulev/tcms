@@ -71,6 +71,11 @@ export interface SessionOptions {
   token: string;
   /** `TCMS_PROJECT`, when the operator bound the session to one. */
   project?: string | undefined;
+  /**
+   * True only when this process runs on the caller's machine — the stdio transport. Absent means
+   * no tool may read a path: under `--http` a path names a file on the server's disk.
+   */
+  localFiles?: boolean;
 }
 
 /**
@@ -121,6 +126,8 @@ export interface Reach {
 
 export interface Session {
   client: TcmsClient;
+  /** See {@link SessionOptions.localFiles}. */
+  localFiles: boolean;
   /**
    * What this credential could reach **when it was last probed**.
    *
@@ -192,6 +199,7 @@ export async function openSession(options: SessionOptions): Promise<Session> {
 
   const session: Session = {
     client,
+    localFiles: options.localFiles === true,
     reach: await probe(client, options.project),
     request: {},
     idempotencyScope: randomUUID(),

@@ -14,6 +14,8 @@ import {
   PROCESSES,
   SHAPES,
   clampPageSize,
+  downloadFile,
+  fileOf,
   guideFor,
   markdownFromBlocks,
   processGuideFor,
@@ -22,6 +24,7 @@ import {
   resolveProject,
   shapeOf,
   templateFor,
+  transferFailure,
   usageFor,
   type components,
 } from '@tcms/client';
@@ -37,6 +40,7 @@ import {
   type Command,
   type CommandContext,
 } from './context.js';
+import { destinationOf, save } from './download.js';
 import { fields, show, showAuthor, showDate, table, type Output } from './output.js';
 
 const whoami: Command = {
@@ -885,6 +889,59 @@ const issueShow: Command = {
       out.line(`${showAuthor(comment)} — ${showDate(comment.createdAt)}`);
       out.line(comment.body);
     }
+  },
+};
+
+const issueFiles: Command = {
+  name: 'issue files',
+  summary: 'The files of an issue and of its comments',
+  usage: 'tcms issue files ACME-124',
+  run: async (context) => {
+    const { client, out, json, request } = context;
+    const key = requireArg(context, 'issue');
+
+    const issue = await client.GET('/issues/{key}', { params: { path: { key } }, tcms: request });
+
+    if (json) return out.json(issue.attachments);
+
+    table(out, issue.attachments, [
+      { header: 'ID', value: (row) => row.id },
+      { header: 'NAME', value: (row) => row.filename },
+      { header: 'TYPE', value: (row) => row.contentType },
+      { header: 'BYTES', value: (row) => String(row.sizeBytes) },
+      { header: 'BY', value: (row) => show(row.uploadedBy?.displayName) },
+      { header: 'COMMENT', value: (row) => show(row.commentId) },
+    ]);
+  },
+};
+
+/**
+ * `tcms issue file-get` — a file of an issue, to disk.
+ *
+ * The name on disk is the file's, reduced to one path segment: it was chosen by whoever uploaded
+ * it, and it must not decide which folder is written to. See `download.ts`.
+ */
+const issueFileGet: Command = {
+  name: 'issue file-get',
+  summary: 'Download a file of an issue',
+  usage: 'tcms issue file-get ACME-124 FILE_ID [--out PATH]',
+  options: { out: { type: 'string' } },
+  run: async (context) => {
+    const { client, out, json, options, request } = context;
+    const key = requireArg(context, 'issue');
+    const fileId = requireArg(context, 'file', 1);
+
+    const file = await fileOf(client, key, fileId, request);
+    const destination = await destinationOf(first(options['out']), file);
+
+    try {
+      await save(await downloadFile(client, key, file.id, request), destination);
+    } catch (error) {
+      throw transferFailure(error, key, file.id, request);
+    }
+
+    if (json) return out.json({ ...file, savedTo: destination.path });
+    out.line(`Saved ${destination.path} (${file.sizeBytes} bytes)`);
   },
 };
 
@@ -2832,6 +2889,8 @@ export const READS: readonly Command[] = [
   proposalShow,
   issueList,
   issueShow,
+  issueFiles,
+  issueFileGet,
   issueQueue,
   issueContext,
   boardList,

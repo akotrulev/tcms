@@ -372,6 +372,9 @@ export type Evidence = S['Evidence'];
  * definition that `project:contribute` already owns wholesale.
  */
 export type Attachment = S['Attachment'];
+export type UploadLink = S['UploadLink'];
+export type CompanyStorage = S['CompanyStorage'];
+export type SystemStorage = S['SystemStorage'];
 export type Configuration = S['Configuration'];
 export type Criterion = S['Criterion'];
 /**
@@ -716,6 +719,7 @@ export type IssueTransitionInput = S['IssueTransitionInput'];
 export type AcceptanceCriterion = NonNullable<Issue['acceptanceCriteria']>[number];
 export type IssueComment = S['IssueComment'];
 export type IssueCommentInput = S['IssueCommentInput'];
+export type CommentEditInput = S['CommentEditInput'];
 /**
  * `tracker`'s projection of a `doc_link` row — **read-only from this module's endpoint.**
  *

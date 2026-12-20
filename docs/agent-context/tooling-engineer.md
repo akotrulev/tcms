@@ -1,6 +1,7 @@
 # tooling-engineer — orientation cache
 
-Baseline: `db2f4a42` + 034 T1, 2026-12-20 (keys, gates, refusal). Other sections date from `e784e811`, 2026-09-07.
+Baseline: `219e6d1b` + 035 T1, 2026-12-20 (the three adapters and the surface document). Keys, gates and refusal date from
+034 T1; other sections from `e784e811`, 2026-09-07.
 Trust this as a lead, not evidence; `CLAUDE.md`, `docs/specs/openapi.yaml` and
 `docs/specs/2026-08-08-mcp-tool-and-command-surface.md` outrank it.
 
@@ -19,6 +20,9 @@ Trust this as a lead, not evidence; `CLAUDE.md`, `docs/specs/openapi.yaml` and
   `npm run pack:release -- --version 0.0.0 --out /tmp/rel` (a CI gate).
 - ~~Run all of it on `shanks` through `~/bin/tcms-remote` — standing directive. Targeted
   `npx vitest run <file>` locally is for debugging only.~~ → superseded 2026-12-16: gates run locally.
+- Live smoke for files and comments: `scripts/smoke-files.mjs` (header says how). A throwaway stack:
+  `docker compose -p <own name> --env-file <copy of .env.example with other ports> up -d --build
+  postgres migrate backend`; `TCMS_BASE_URL` = the API's address, or the upload link 404s.
 - Smoke by hand: `node cli/dist/main.js help`, `node cli/dist/main.js format <entity>`,
   `node mcp/dist/main.js --help`. `tcms format` is the one offline command.
 
@@ -38,9 +42,9 @@ Trust this as a lead, not evidence; `CLAUDE.md`, `docs/specs/openapi.yaml` and
   `cli/src/commands.ts` (`READS` + `WRITES`). Everything else derives from those two lists — **and
   that is load-bearing rather than tidy**: 012 T5 added 8 commands and 2 tools, and neither
   `commands.ts` nor `server.ts` needed a line, consent prompt for the new delete arm included.
-- Sizes as of 022 T3b: **45 tools** (21 read + 20 write + whoami + shape + **process**) and **94
-  CLI commands**. Three places carry a count and all three are pinned: `writes.test.ts`'s
-  `is 45 tools`, `sections.tsx`'s `45 tools` prose, and §6/§3 of the surface document. `sections.tsx` also carries
+- ~~Sizes as of 022 T3b: **45 tools** and **94 CLI commands**~~ → 035 T1: **51 tools** (guide:
+  Reading 23, Writing 24) and **100 CLI commands**. Three places carry a count and all three are pinned: `writes.test.ts`'s
+  `is 51 tools`, `sections.tsx`'s `51 tools` prose (two places), and §6/§3 of the surface document. `sections.tsx` also carries
   three GROUP headings (`Orientation — 4`, `Reading — 21`, `Writing — 20`) that **nothing pins** —
   the test compares the names and the total, so a heading contradicting its own list ships green.
   012 did it and so did some slice between 016 and 022: `Writing` said 19 over a list of 20 until
@@ -191,8 +195,8 @@ Trust this as a lead, not evidence; `CLAUDE.md`, `docs/specs/openapi.yaml` and
   two more of the same shape** — `tcms_write_release.update` and `tcms_write_issue.release`, both
   `PATCH`es with no version on the wire — so the map now has five members across the two packages
   and the pattern is the contract's rather than any one endpoint's.
-- Nothing in `packages/` has been exercised against a live instance in this lane; every gate is a
-  double compared to the contract.
+- ~~Nothing in `packages/` has been exercised against a live instance~~ → 035 T1 ran the file and
+  comment verbs against a local stack. The rest of the surface is still only checked against doubles.
 
 ## Lane: the .NET port tools (`scripts/dotnet-port/`, plan 025 T1)
 ~~Live.~~ → retired by 033 I1: the scripts are deleted and the TSVs are frozen in `docs/dotnet-port/`.
@@ -211,7 +215,33 @@ Trust this as a lead, not evidence; `CLAUDE.md`, `docs/specs/openapi.yaml` and
 - `check.py` finds C# types by regex (`class|record|struct|interface|enum`, comments stripped,
   `bin/`/`obj/` skipped); a nested type is `Ns.Outer.Inner` or `Outer+Inner`.
 
+## Contract seams (035)
+- Edit `openapi.yaml`, then `npm run gen:api` in `frontend/` **and** `packages/client/`. A required
+  field added to a schema breaks typed literals in **frontend tests** as well as the factories, and
+  literals served through a double fail only at run time: `cd frontend && npx tsc -b`, then the tests
+  that serve the shape.
+- Problem `type`s are bare slugs (`disk-nearly-full`, `not-your-draft`, `link-expired`).
+- Shared upload refusals: `components/responses/UploadTooLarge` and `DiskNearlyFull`.
+- A raw-body operation is `'*/*'` + `format: binary`; `contractBodies.ts` reads it as unchecked, like
+  multipart.
+- Adapters (035 T1): `client/src/core/files.ts` (open, upload, claim, download, the id check) and
+  `cli/src/download.ts` (safe names, temp file then rename). A binary download answers through the
+  harness `Answer.bytes`, which is not contract-compared.
+- `ToolDefinition.hosted` + `shapedFor`: a tool's second shape where the server cannot see the
+  caller's disk. `Session.localFiles` is false unless the stdio entry says so. Registry checks read
+  the local shape only.
+- `ToolArm.rule` / `write.rule`: a 403 that is about whose thing it is, not a missing key.
+  `ToolArm.consequence`: the consent text for a delete that is not soft. `Picture` (mcp `result.ts`)
+  is the one image answer. `TIMEOUTS.transfer` is 600 s. 413 is `invalid_input`; 507 is not retryable.
+- `contractExchange.test.ts` fails a test file that builds its own `fetch`: extend the file's stub.
+- Files: `Attachment.url` is `""` on a draft; `X-Filename` is percent-encoded UTF-8 (plan 035 D15, D16).
+
 ## Session log
+- 2026-12-20 · delta (contract, adapters) · 035 T1: files and comments on the CLI and MCP; surface
+  document §3.13. Gate green; all packages 741 (client 196 · cli 239 · mcp 306); live smoke 39/39.
+- 2026-12-20 · delta (contract, both schema copies, both fixture factories) · 035 C1: ten operations,
+  five schemas, `attachments` on `Issue` / `IssueComment`. Gate green. `cli`/`mcp` adapters not
+  touched; no `.NET` command run (C# models are 035 B1's).
 - 2026-12-20 · delta (roles spec, contract, schema copies, fixtures had moved) · 034 T1: client, CLI
   and MCP on the 11 keys. Arrived **red** (`processes.test.ts`, the `mcp` typecheck); left green
   (client 186 · cli 203 · mcp 272). Found by the tests: an `all` gate half held listed the held key

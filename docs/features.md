@@ -137,7 +137,7 @@ CI credentials and assistants was re-checked on 2026-12-20.*
 - Set priority, tags, classification values, automation status and the automation key that binds
   the case to its automated test
 - Link a case out to an external system — a spec, a ticket, a source file at a specific commit
-- Attach files to a case
+- Attach files to a case, up to ~~10 MB~~ → **100 MB** each (2026-12-20)
 - Get step suggestions as you type, drawn from steps already written elsewhere in the project
 - Reuse preconditions and postconditions from a project-wide **condition library**, and let cases
   inherit the conditions their suite imposes
@@ -209,7 +209,7 @@ use them to drive suite membership.
 - Create a run scoped by suites, cases and tags — the scope you asked for is remembered, so you can
   see later what the run was *meant* to cover
 - Record a result per case using your project's own status vocabulary, with per-step outcomes
-- Attach evidence files to a result, and remove them
+- Attach evidence files to a result, and remove them, up to ~~10 MB~~ → **100 MB** each (2026-12-20)
 - Link a failed result out to a defect in your tracker, or file a new one from the execution
   screen with the case, the failed step and what was recorded composed into the body
 - Filing and issue search happen **as the caller, with their own credential**, so the control
@@ -391,7 +391,7 @@ the product does.
 - Organise pages into a tree
 - Keep pages as drafts, then publish them
 - Search across all documentation
-- Attach files to a page
+- Attach files to a page, up to ~~10 MB~~ → **100 MB** each (2026-12-20)
 - Link cases and documentation to each other in both directions — a page can cite a case, and a case
   shows which pages cite it
 - A document can act as the spine of a coverage report
@@ -416,7 +416,7 @@ the product does.
 
 ## Artifacts
 
-- Upload, list, download, edit and delete project artifacts
+- Upload, list, download, edit and delete project artifacts; an uploaded file may be up to ~~10 MB~~ → **100 MB** (2026-12-20)
 - Each artifact has a kind, a scope and a status
 
 ## Reports
@@ -512,7 +512,18 @@ What replaces it:
 - **An epic's status is derived from its stories** and is not editable. A story's status is its own:
   closing it is a person's decision, whatever its sub-tasks say
 - **Comments, watchers and acceptance criteria** on an issue — commenting adds the author as a
-  watcher
+  watcher. ~~A comment was plain text, posted and never changed~~ → its author may **edit** it (it then
+  shows *edited* with the time, keeps no earlier version and notifies nobody), and its author or a
+  Manager may **delete** it, files and all (2026-12-20)
+- **Files on descriptions and comments** (2026-12-20). Paste, drop or pick a screenshot, a recording
+  or any other file of up to 100 MB, and it shows where you put it: PNG, JPEG, GIF and WEBP as
+  pictures that open full size, MP4 and WEBM as players, anything else as a card to download. It works
+  on the new-issue form too. A file cut from the text stays listed under **Files**. The person who
+  attached a file may remove it, and a Manager may remove any; a CI credential attaches and never
+  removes. HTML, SVG and XML files only download. An upload nothing saves is deleted after 24 hours
+- **Markdown** in descriptions and comments (2026-12-20): headings, lists, links, code and tables.
+  Typed HTML shows as text, and a picture from another web address shows as a link and is not loaded.
+  Text written earlier is read the same way, so its single line breaks join
 - **A link from an issue to a specification block**, kept as a projection that marks itself stale
   when the linked page changed after the issue last did
 - **A work table** with five views over one project's issues, and a one-field quick add
@@ -568,6 +579,13 @@ not arrive here, and a change made here does not go back. (The per-project track
 - **Jira Cloud, Jira Data Center and Azure DevOps**, through one port. Also reachable from the
   command line: `tcms import list` and `tcms import show` print a past run and its dropped fields.
   Starting one is deliberately not available there, or to an agent over MCP
+
+## Disk use
+
+*Administration → Storage* (2026-12-20). An Instance Admin sees the server's disk — total, used and
+free — and each company's share, with a warning when less than 10% is free. A Company Admin sees their
+company's total and each project that holds files. An upload that would leave less than 5% of the disk
+free is refused and nothing of it is stored. There are no quotas.
 
 ## Time
 
@@ -782,22 +800,25 @@ What an approved hour is worth, what a project may spend, and the invoice that s
 
 ## Command-Line Tool
 
-`tcms`, driven by `TCMS_URL` and `TCMS_TOKEN`. ~~**27 commands**~~ → **35**, the eight added by the
-board module being the difference. The authority is the registry and
+`tcms`, driven by `TCMS_URL` and `TCMS_TOKEN`. ~~**27 commands**~~ ~~→ **35**~~ → **100** (2026-12-20;
+the list below does not name them all). The authority is the registry and
 `docs/specs/2026-08-08-mcp-tool-and-command-surface.md` §6; this list agrees with it rather than
 re-deriving it, and the in-app guide is compared to the registry by a test in both client packages.
 
 *Reading* — `whoami` · `format` (what a payload must look like, reaching no instance) ·
 `project list` · `case list` · `case show` · `library list` (the condition library) · `suite list` ·
 `suite show` · `plan list` · `run list` · `doc list` · `doc show` · `proposal list` ·
-`proposal show` · `issue list` · `issue show` · **`board list`** · **`board show`** ·
+`proposal show` · `issue list` · `issue show` · `issue files` · `issue file-get` · **`board list`** · **`board show`** ·
 **`backlog`** · **`label list`**
 
 *Writing* — `case edit` · `case propose` · `suite create` · `suite edit` · `suite status` ·
 `plan create` · `plan edit` · `plan status` · `run create` · `run status` · `result record` ·
 `doc create` · `doc edit` · `doc link` · `doc unlink` · `issue create` · `issue move` ·
-`issue comment` · **`board move`** · **`rank`** · **`label add`** · **`label set`** ·
-`review comment`
+`issue comment` · `issue attach` · `issue file-remove` · `comment edit` · `comment delete` ·
+**`board move`** · **`rank`** · **`label add`** · **`label set`** · `review comment`
+
+Files (2026-12-20): `tcms issue attach ACME-1 shot.png` puts files on an issue, 1 to 20 at a time, and
+`issue comment` and `comment edit` take `--file`. `issue file-get` downloads one.
 
 **`board move` and `rank` take a board or a neighbour by name and refuse before sending** when the
 argument is ambiguous — `board move` names every board when a project has more than one and none was
@@ -809,7 +830,7 @@ contract, which is the contract's shape and not a handler's answer.
 
 ## AI Agent Access (MCP Server)
 
-An MCP server exposing ~~**26 tools**~~ ~~→ **28**~~ → **45** (2026-09-07; the help guide's MCP
+An MCP server exposing ~~**26 tools**~~ ~~→ **28**~~ ~~→ **45**~~ → **51** (2026-12-20; the help guide's MCP
 section is the pinned copy — `guideCopies.test.ts` compares it to the registry, and this paragraph
 went stale at 28 while the registry grew to 44), over stdio or HTTP, so an AI assistant can work with
 TCMS directly.
@@ -820,17 +841,24 @@ capabilities) · `tcms_shape` (what a payload of a given kind must look like, re
 report on it — also reaching no instance; the same five are MCP **prompts**, `tcms://process/*`
 resources and `tcms process` on the CLI)
 
-*Reading (21)* — `tcms_search_cases` · `tcms_open_case` · `tcms_list_suites` · `tcms_list_library` ·
+*Reading (~~21~~ → 23)* — `tcms_search_cases` · `tcms_open_case` · `tcms_list_suites` · `tcms_list_library` ·
 `tcms_list_artifacts` · `tcms_doc_tree` · `tcms_open_doc_page` · `tcms_list_plans` · `tcms_open_run` ·
-`tcms_read_issue` · `tcms_read_board` · `tcms_read_release` · `tcms_read_timesheet` ·
+`tcms_read_issue` · `tcms_issue_files` · `tcms_issue_file_read` · `tcms_read_board` · `tcms_read_release` · `tcms_read_timesheet` ·
 `tcms_read_time_rollup` · `tcms_read_staffing` · `tcms_read_client` · `tcms_read_billing` ·
 `tcms_read_rate_card` · `tcms_read_analytics` · `tcms_list_proposals` · `tcms_triage`
 
-*Writing (20)* — `tcms_write_case` · `tcms_write_suite` · `tcms_write_doc_page` · `tcms_write_plan` ·
+*Writing (~~20~~ → 24)* — `tcms_write_case` · `tcms_write_suite` · `tcms_write_doc_page` · `tcms_write_plan` ·
 `tcms_write_run` · `tcms_record_result` · `tcms_review_comment` · `tcms_review_verdict` ·
-`tcms_write_issue` · `tcms_write_backlog` · `tcms_write_release` · `tcms_write_artifact` ·
+`tcms_write_issue` · `tcms_issue_attach` · `tcms_issue_file_remove` · `tcms_comment_edit` ·
+`tcms_comment_delete` · `tcms_write_backlog` · `tcms_write_release` · `tcms_write_artifact` ·
 `tcms_write_timesheet` · `tcms_approve_timesheet` · `tcms_write_allocation` · `tcms_write_absence` ·
 `tcms_write_client` · `tcms_write_billing` · `tcms_write_rate_card` · `tcms_report`
+
+**Files over MCP** (2026-12-20). Running on the person's own machine, the server attaches a file by its
+path. Over the hosted connection it cannot read that machine, so it hands out an **upload link** — one
+file, 15 minutes — with the command that sends the file, and then attaches what was sent. An assistant
+sees PNG, JPEG, GIF and WEBP pictures of 5 MB or less; for anything else it gets the name, the size and
+a way to download.
 
 **Defining a board is not on this surface**, and neither is creating or deleting one: composing a
 column array blind against a rule the server enforces in a 422 spends an agent's turns on the
@@ -915,7 +943,7 @@ table nor the endpoint exists. Nothing in the product pretends otherwise.
 - Companies are created by an operator command (`provision-company`), which is safe to re-run to
   top up a company after a release
 - Operator commands for granting instance-admin and issuing invitations
-- A health endpoint, rate limiting, and filesystem storage for evidence and generated reports
+- A health endpoint, rate limiting, and filesystem storage for attached files and generated reports
 
 ## Platform and Architecture
 

@@ -174,6 +174,7 @@ public sealed partial class DemoRunSeeder(
             "Screenshot placeholder for the failing step. A one-pixel PNG would render as a broken image; "
             + "this is a text file, and the evidence list shows its type.");
 
+        using var content = new MemoryStream(bytes);
         store.Forget();
         await evidence.AttachAsync(
             tester,
@@ -181,7 +182,7 @@ public sealed partial class DemoRunSeeder(
             runId,
             executionId,
             new EvidenceUpload(
-                new BlobUpload("failure-notes.txt", "text/plain", bytes.Length, bytes),
+                new BlobUpload("failure-notes.txt", "text/plain", bytes.Length, content),
                 "What the page looked like when the card was declined.",
                 null),
             cancellationToken);

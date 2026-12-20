@@ -8,6 +8,7 @@
  */
 import type { AddressInfo } from 'node:net';
 import type { Server } from 'node:http';
+import { fileURLToPath } from 'node:url';
 
 import { afterEach, describe, expect, it } from 'vitest';
 
@@ -31,7 +32,7 @@ const REAL_FETCH = globalThis.fetch;
  * first one's summary, and this is the only arrangement in which that shows up as a failure
  * rather than as a plausible-looking string.
  */
-function tcmsByToken(): typeof globalThis.fetch {
+function tcmsByToken(asked: string[] = []): typeof globalThis.fetch {
   const people: Record<string, { me: typeof ME; project: typeof PROJECT }> = {
     'token-ana': { me: ME, project: PROJECT },
     'token-bo': {
@@ -44,6 +45,7 @@ function tcmsByToken(): typeof globalThis.fetch {
     const request = input instanceof Request ? input : new Request(input, init);
     const url = new URL(request.url);
     if (url.origin !== new URL(BASE_URL).origin) return REAL_FETCH(input, init);
+    asked.push(url.pathname);
 
     const bearer = new Headers(init?.headers ?? request.headers).get('Authorization')?.slice(7) ?? '';
     const person = people[bearer];
@@ -202,6 +204,52 @@ describe('the credential', () => {
 
     expect(ana.headers.get('mcp-session-id')).toBeTruthy();
     expect(ana.headers.get('mcp-session-id')).not.toBe(bo.headers.get('mcp-session-id'));
+  });
+});
+
+describe('what the hosted shape may not do — AC16', () => {
+  /** One JSON-RPC call on an initialized session. */
+  async function rpc(
+    url: string,
+    sessionId: string,
+    method: string,
+    params: Record<string, unknown>,
+  ): Promise<Record<string, unknown>> {
+    const response = await REAL_FETCH(url, {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        accept: 'application/json, text/event-stream',
+        authorization: 'Bearer token-ana',
+        'mcp-session-id': sessionId,
+      },
+      body: JSON.stringify({ jsonrpc: '2.0', id: 2, method, params }),
+    });
+    return resultOf(response);
+  }
+
+  it('TP-049 reads no path of the caller\'s: not in the schema, and not when sent anyway', async () => {
+    const asked: string[] = [];
+    globalThis.fetch = tcmsByToken(asked);
+    const url = await listen();
+    const sessionId = (await initialize(url, 'token-ana')).headers.get('mcp-session-id') ?? '';
+
+    const listed = await rpc(url, sessionId, 'tools/list', {});
+    const attach = (listed['tools'] as { name: string; inputSchema: { properties: object } }[])
+      .find((candidate) => candidate.name === 'tcms_issue_attach');
+    expect(Object.keys(attach?.inputSchema.properties ?? {}))
+      .toEqual(['issue', 'filename', 'contentType', 'draftIds']);
+
+    // This very file: it exists on the server's disk, so a server that read it would succeed.
+    const before = asked.length;
+    const refused = await rpc(url, sessionId, 'tools/call', {
+      name: 'tcms_issue_attach',
+      arguments: { issue: 'ACME-124', paths: [fileURLToPath(import.meta.url)] },
+    });
+
+    expect(refused['isError']).toBe(true);
+    expect(JSON.stringify(refused['content'])).toContain('reads no path');
+    expect(asked.slice(before)).toEqual([]);
   });
 });
 

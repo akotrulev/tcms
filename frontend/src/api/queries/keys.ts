@@ -381,6 +381,10 @@ export const keys = {
    */
   workflow: (p: string) => ['projects', p, 'workflow'] as const,
   users: ['users'] as const,
+
+  /** The disk figures (035): this company's files, and every company's against the disk. */
+  companyStorage: ['storage-usage', 'company'] as const,
+  instanceStorage: ['storage-usage', 'instance'] as const,
   teams: ['teams'] as const,
   /**
    * The whole org chart in one entry (§9.5).

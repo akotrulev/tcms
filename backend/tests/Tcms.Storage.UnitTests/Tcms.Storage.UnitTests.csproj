@@ -13,8 +13,10 @@
     <ProjectReference Include="../../src/Tcms.Storage/Tcms.Storage.csproj" />
   </ItemGroup>
   <ItemGroup>
-    <!-- V1, so the owner vocabulary is compared with the CHECK the schema actually carries. -->
-    <None Include="../../db/migrations/V1__initial_schema.sql" Link="db/migrations/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <!-- Every migration, so the owner vocabulary is compared with the CHECK the schema ends up carrying. -->
+    <None Include="../../db/migrations/*.sql" Link="db/migrations/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <!-- The lab proxy's upload caps, held to the server's. A glob, because the public copy has no deploy/shanks. -->
+    <None Include="../../../deploy/shanks/*" Link="repo/deploy/shanks/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup>
     <Using Include="NUnit.Framework" />

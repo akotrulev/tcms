@@ -23,7 +23,8 @@ export interface SentRequest {
   body: string | null;
 }
 
-export type Answer = { status: number; body?: unknown };
+/** `bytes` is a download's answer: served as it is, and not compared with a JSON schema. */
+export type Answer = { status: number; body?: unknown; bytes?: Uint8Array };
 
 export interface Api {
   fetch: typeof globalThis.fetch;
@@ -76,6 +77,13 @@ export function api(routes: Record<string, Answer>): Api {
     if (!match) {
       return new Response(JSON.stringify({ detail: `no stub for ${request.method} ${url.pathname}` }), {
         status: 500, headers: { 'content-type': 'application/json' },
+      });
+    }
+
+    if (match.answer.bytes) {
+      return new Response(new Uint8Array(match.answer.bytes), {
+        status: match.answer.status,
+        headers: { 'content-type': 'application/octet-stream' },
       });
     }
 
@@ -158,14 +166,23 @@ export function agentRoutes(extra: Record<string, Answer> = {}): Record<string, 
   };
 }
 
-/** Opens a session against a stubbed `fetch`, with the global swapped for the duration. */
-export async function sessionWith(stub: Api, project?: string): Promise<Session> {
+/**
+ * Opens a session against a stubbed `fetch`, with the global swapped for the duration.
+ *
+ * `localFiles` is the stdio transport's shape; left out, the session is the hosted one.
+ */
+export async function sessionWith(
+  stub: Api,
+  project?: string,
+  localFiles = false,
+): Promise<Session> {
   const original = globalThis.fetch;
   globalThis.fetch = stub.fetch;
   try {
     return await openSession({
       baseUrl: BASE_URL,
       token: 'tcms_abc',
+      localFiles,
       ...(project ? { project } : {}),
     });
   } finally {

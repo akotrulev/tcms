@@ -165,7 +165,7 @@ function IssueBody({ issue }: { issue: ReturnType<typeof useIssue>['data'] & {} 
           {issue.type.level === 'STORY' && <StoryPanels issue={issue} />}
           {issue.type.level === 'TASK' && <TaskPanels issue={issue} />}
 
-          <CommentFeed issueKey={issue.key} projectId={issue.projectId} testId={`${TEST_ID}.Comments`} />
+          <CommentFeed key={issue.key} issueKey={issue.key} projectId={issue.projectId} testId={`${TEST_ID}.Comments`} />
         </div>
 
         <aside className="flex flex-col gap-4">

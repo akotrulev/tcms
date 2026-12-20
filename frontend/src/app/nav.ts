@@ -4,6 +4,7 @@ import {
   ClipboardList,
   FileText,
   Folder,
+  HardDrive,
   Kanban,
   Key,
   LayoutDashboard,
@@ -78,16 +79,18 @@ import type { PermissionKey } from '../api/types';
  * A permission key **and the scope it is answered at** — see the header, point 2.
  *
  * There is no third arm. An entry with no gate is listed for everybody, which is this rail's
- * standing rule (§31, disable-don't-hide); a gate here is one of the nine recorded exceptions,
+ * standing rule (§31, disable-don't-hide); a gate here is one of the recorded exceptions,
  * each argued at the entry that carries it.
  */
 export interface NavGate {
   key: PermissionKey;
+  /** A second key, at the same scope, that lists the entry as well as {@link key} does. */
+  orKey?: PermissionKey;
   scope: 'project' | 'company';
   /**
    * Why this entry is **hidden** rather than shown-and-refused — one clause, no full stop.
    *
-   * Each of the nine is argued at the entry that carries it, and every one of those arguments used
+   * Each of them is argued at the entry that carries it, and every one of those arguments used
    * to live only in a comment: true, recorded, and invisible to the person the decision was made
    * about. `/account/access` (021 §4, T7) is where they are shown, so the clause is on the gate
    * beside the label rather than in a second table keyed by label — which is the table a rename
@@ -97,6 +100,11 @@ export interface NavGate {
    * disclosed the thing the permission protects would defeat the hiding it explains.
    */
   why: string;
+}
+
+/** The keys that list a gated entry. Any one of them is enough. */
+export function gateKeys(gate: NavGate): PermissionKey[] {
+  return gate.orKey ? [gate.key, gate.orKey] : [gate.key];
 }
 
 export interface NavItem {
@@ -327,7 +335,7 @@ export const NAV: NavZone[] = [
       },
       /*
         **The one folder left anywhere in the rail** (§1), and it survives on a test the four
-        withdrawn subject folders failed: all three children are gated, so for most callers the
+        withdrawn subject folders failed: all its children are gated, so for most callers the
         folder is not drawn at all, and for the rest a closed folder is where the absence of the
         others is least conspicuous. A folder whose every child is hidden is itself hidden.
       */
@@ -388,6 +396,22 @@ export const NAV: NavZone[] = [
               why:
                 'advertising an audit trail to somebody who may not read it invites the request it '
                 + 'exists to refuse',
+            },
+          },
+          /*
+            Disk use (035). Either key opens it: `company:settings` reads this company's projects,
+            `system:settings` the disk and every company's share.
+          */
+          {
+            label: 'Storage',
+            hint: 'Disk used by files',
+            to: () => '/admin/storage',
+            icon: HardDrive,
+            gate: {
+              key: 'company:settings',
+              orKey: 'system:settings',
+              scope: 'company',
+              why: 'both reads are refused, so the page would be entirely refusal',
             },
           },
         ],

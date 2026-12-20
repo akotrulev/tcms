@@ -20,6 +20,24 @@ public sealed class AuthSurfaceTests
         Assert.That(PublicRoutes.IsPublic(new PathString(path)), Is.EqualTo(open));
     }
 
+    [TestCase("PUT", "/api/v1/upload-links/secret", true)]
+    [TestCase("PUT", "/api/v1/upload-links/secret/", true)]
+    [TestCase("PUT", "/api/v1/upload-links", false)]
+    [TestCase("PUT", "/api/v1/upload-links/", false)]
+    [TestCase("PUT", "/api/v1/upload-links/secret/more", false)]
+    [TestCase("GET", "/api/v1/upload-links/secret", false)]
+    [TestCase("POST", "/api/v1/upload-links/secret", false)]
+    [TestCase("PUT", "/api/v1/issues/TC-1", false)]
+    [TestCase("GET", "/api/v1/auth/providers", true)]
+    public void Should_OpenOnlyThePutOfOneUploadLink_When_ARequestIsAnonymous(string method, string path, bool open)
+    {
+        var request = new DefaultHttpContext().Request;
+        request.Method = method;
+        request.Path = path;
+
+        Assert.That(PublicRoutes.IsPublic(request), Is.EqualTo(open));
+    }
+
     [TestCase(null, "-")]
     [TestCase("", "-")]
     [TestCase("/a b\"c\nd", "/a_b_c_d")]

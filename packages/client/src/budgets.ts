@@ -16,6 +16,11 @@ export const TIMEOUTS = {
   interactive: 15_000,
   /** Report generation, exports, uploads, bulk operations. */
   long: 120_000,
+  /**
+   * One file of up to 100 MB going either way (plan 035). Longer than the lab proxy's 5 minutes, so
+   * that a slow upload is ended by the server side and reported as its answer.
+   */
+  transfer: 600_000,
 } as const;
 
 export type TimeoutClass = keyof typeof TIMEOUTS;

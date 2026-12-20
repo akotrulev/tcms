@@ -77,6 +77,11 @@ export interface RefusedOperation {
   what: string;
   /** The permission the surface declares for it — `project:contribute`. */
   permission: string;
+  /**
+   * Said instead of the sentence about `permission`, where the refusal can also mean something the
+   * key does not say — another person's comment or file (plan 035). It names what would be needed.
+   */
+  rule?: string | undefined;
 }
 
 /**
@@ -94,6 +99,10 @@ export function describeRefusal(error: unknown, operation: RefusedOperation): Re
   switch (error.status) {
     case 403:
       // Past the read gate. The caller can see the thing and may be told what was missing.
+      if (operation.rule) {
+        // No single key to report as missing: the rule names both arms of the decision.
+        return { message: `Cannot ${operation.what}: ${operation.rule}`, namesPermission: false };
+      }
       return {
         message:
           `Cannot ${operation.what}: this token's role does not hold \`${operation.permission}\`. `

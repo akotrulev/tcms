@@ -243,8 +243,9 @@ internal sealed class ArtifactWriteService(
     }
 
     /// <summary>
-    /// The rows first and the bytes last, in one transaction: a file does not roll back, so what a failure leaves is a row whose blob is
-    /// missing and never a blob no row names. The attachment is saved before the artifact, whose foreign key the model does not know.
+    /// The bytes staged, then the rows written and the bytes moved under their key in one transaction: a file does not roll back, so a
+    /// failed insert leaves no bytes and a failed move leaves no row. The attachment is saved before the artifact, whose foreign key the
+    /// model does not know.
     /// Two requests of one key may both pass the read: the loser answers with the winner's artifact.
     /// </summary>
     private async Task<ArtifactWrite> WriteNewAsync(
@@ -254,13 +255,15 @@ internal sealed class ArtifactWriteService(
         var companyId = CompanyId;
         var now = time.GetUtcNow();
         var artifactId = ids.NewId();
+        var key = BlobUpload.Key(companyId, artifactId, ids);
+        using var staged = upload is null ? null : await store.PutStreamAsync(key, upload.Content, cancellationToken);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
 
         AttachmentRow? file = null;
-        if (upload is not null)
+        if (upload is not null && staged is not null)
         {
             file = AttachmentRow.ForArtifact(
-                ids.NewId(), companyId, artifactId, BlobUpload.Key(companyId, artifactId, ids), upload, userId, now);
+                ids.NewId(), companyId, projectId, artifactId, key, upload, staged.Written, userId, now);
             db.Add(file);
             await db.SaveChangesAsync(cancellationToken);
         }
@@ -298,11 +301,7 @@ internal sealed class ArtifactWriteService(
                 ?? throw new InvalidOperationException("The idempotency key collided and its artifact is not readable.");
         }
 
-        if (file is not null && upload is not null)
-        {
-            await store.PutAsync(file.StorageKey, upload.Bytes, cancellationToken);
-        }
-
+        staged?.Publish();
         await transaction.CommitAsync(cancellationToken);
         return new ArtifactWrite.Created(await views.RenderAsync(projectId, artifact, cancellationToken));
     }

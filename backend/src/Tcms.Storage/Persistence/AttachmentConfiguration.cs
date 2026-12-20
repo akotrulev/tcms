@@ -15,6 +15,10 @@ internal sealed class AttachmentConfiguration : IEntityTypeConfiguration<Attachm
 
         builder.HasIndex(e => new { e.OwnerType, e.OwnerId }, "attachment_owner_idx");
 
+        builder.HasIndex(e => new { e.CompanyId, e.OwnerType, e.CreatedAt }, "idx_attachment_owner_created");
+
+        builder.HasIndex(e => new { e.CompanyId, e.ProjectId }, "idx_attachment_project");
+
         builder.Property(e => e.Id)
             .HasColumnName("id")
             .ValueGeneratedNever();
@@ -49,5 +53,8 @@ internal sealed class AttachmentConfiguration : IEntityTypeConfiguration<Attachm
 
         builder.Property(e => e.CreatedBy)
             .HasColumnName("created_by");
+
+        builder.Property(e => e.ProjectId)
+            .HasColumnName("project_id");
     }
 }

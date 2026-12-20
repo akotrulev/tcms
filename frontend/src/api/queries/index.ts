@@ -133,7 +133,6 @@ export {
   type TestPlanUpdateInput,
 } from './plans';
 export {
-  MAX_EVIDENCE_BYTES,
   STEP_DETAIL_LIMIT,
   executionQueryOptions,
   useAssignExecution,
@@ -163,9 +162,15 @@ export {
   type ExecutionStepsState,
 } from './runs';
 export {
+  useAttachmentBlob,
+  useCancelAttachmentBlob,
+  useRemoveIssueFile,
+  useUploadDraft,
+  type DraftUpload,
+} from './attachments';
+export {
   useArtifacts,
   useAttachDocPageFile,
-  useAttachmentBlob,
   useCreateArtifact,
   useDeleteArtifact,
   useCreateDocPage,
@@ -243,6 +248,8 @@ export {
 export {
   useApiTokens,
   useChangeGrant,
+  useCompanyStorage,
+  useInstanceStorage,
   useCreateCiCredential,
   useInviteToProject,
   useProjectCiCredentials,
@@ -338,6 +345,7 @@ export {
   useCreateIssue,
   useCreateIssueComment,
   useDeleteIssue,
+  useDeleteIssueComment,
   useEpicCompletions,
   useIssue,
   useIssueComments,
@@ -350,6 +358,7 @@ export {
   useSetIssueWatch,
   useTransitionIssue,
   useUpdateIssue,
+  useUpdateIssueComment,
   type BulkIssueResult,
   type EpicCompletionsState,
   type IssueSort,

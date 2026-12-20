@@ -189,6 +189,8 @@ describe('tools/list', () => {
     */
     expect(tools.filter((tool) => tool.annotations?.destructiveHint).map((tool) => tool.name).sort())
       .toEqual([
+        // Plan 035: a file and a comment are deleted for good, each by a tool of its own.
+        'tcms_comment_delete', 'tcms_issue_file_remove',
         'tcms_write_artifact', 'tcms_write_backlog', 'tcms_write_case', 'tcms_write_doc_page',
         'tcms_write_plan', 'tcms_write_release', 'tcms_write_suite',
       ]);

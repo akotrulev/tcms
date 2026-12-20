@@ -32,6 +32,12 @@ export interface ToolResult {
   structuredContent?: Record<string, unknown>;
 }
 
+/** {@link ToolResult} with an image block ahead of its text — a {@link Picture}'s answer. */
+export interface PictureResult {
+  content: ({ type: 'text'; text: string } | { type: 'image'; data: string; mimeType: string })[];
+  structuredContent: Record<string, unknown>;
+}
+
 /**
  * The envelope, declared as every tool's `outputSchema`.
  *
@@ -83,6 +89,19 @@ export const RESULT_SCHEMA = {
   required: ['ok'],
 };
 
+/** A tool's answer that is also a picture: the model sees the image, the data names it. */
+export class Picture {
+  readonly data: Record<string, unknown>;
+  readonly base64: string;
+  readonly mimeType: string;
+
+  constructor(data: Record<string, unknown>, base64: string, mimeType: string) {
+    this.data = data;
+    this.base64 = base64;
+    this.mimeType = mimeType;
+  }
+}
+
 /**
  * A successful answer.
  *
@@ -92,7 +111,19 @@ export const RESULT_SCHEMA = {
  * for a shell. Rendering a table here would cost tokens to produce something the model would have
  * to parse back.
  */
-export function ok(value: unknown): ToolResult {
+export function ok(value: unknown): ToolResult | PictureResult {
+  if (value instanceof Picture) {
+    const text = JSON.stringify(value.data, null, 2);
+    return {
+      content: [
+        { type: 'image', data: value.base64, mimeType: value.mimeType },
+        { type: 'text', text },
+      ],
+      // The bytes are in the image block alone: repeating them here would cost the context twice.
+      structuredContent: { ok: true, data: value.data },
+    };
+  }
+
   return {
     content: [{ type: 'text', text: JSON.stringify(value, null, 2) }],
     structuredContent: { ok: true, data: value },
@@ -113,6 +144,8 @@ export interface Attempt {
   permission: string;
   /** True when the call may have changed something. Only a write gets the "unknown result" copy. */
   write: boolean;
+  /** The arm's own sentence for a 403 — `RefusedOperation.rule`. */
+  rule?: string | undefined;
 }
 
 /**
@@ -126,6 +159,7 @@ export function failed(error: unknown, attempt: Attempt): ToolResult {
     what: attempt.what,
     permission: attempt.permission,
     write: attempt.write,
+    rule: attempt.rule,
   });
 
   return {

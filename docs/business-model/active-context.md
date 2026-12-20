@@ -2,6 +2,12 @@
 
 ## Session log (newest first)
 
+- **2026-12-20 · `documenter` · 035 DOC1.** New guides [work](areas/work.md) (AREA-007) and
+  [storage](areas/storage.md) (AREA-008); upload limit corrected in test-execution, CI credential in
+  identity-access; glossary *File*, *Upload link*, *Edited* named in code. Open for the owner: the
+  comment box says watchers are notified and nothing sends a notice for a comment; no screen deletes
+  an issue; a pipeline or assistant may edit its creator's comments (each guide holds its questions).
+
 - **2026-12-20 · `documenter` · plan 034 DOC1 (two project roles) @ `5639f258`.** Identity & Access
   guide moved into the current guide shape and re-traced for the role changes; role statements corrected
   in the other five guides, DEC-001, FLOW-001 and two flow diagrams. Those five guides are still in the
@@ -80,6 +86,11 @@ were answered by the product: **Security** has "Sign out everywhere else" and "C
     warning when it reduces someone's access? Frontend behaviour not traced.
     `decisions/permission-scope-resolution.md`
 
+### Work: descriptions, comments and files (2026-12-20)
+Q1–Q10 of `areas/work.md` (size wording, "File removed", older text, what only downloads, upload links,
+what a pipeline or assistant may edit, the "watchers are notified" text, deleting an issue, recordings) and
+Q1–Q2 of `areas/storage.md` (unsaved uploads in the totals, copied cases) are held in the guides.
+
 ## Known gaps in this pass (not open questions — just not re-derived from code this session)
 
 - Dashboard (`DashboardController`), plan statistics, and the internals of classification-value
@@ -87,4 +98,5 @@ were answered by the product: **Security** has "Sign out everywhere else" and "C
   independently re-read line-by-line. Flagged `#inferred` with their source in each area file.
 - No cross-area conflict sweep (`interaction-map.md`) has been produced — that's
   `business-analyst`'s pass, not this one.
-- `work` module and `/reports` are entirely undocumented by design (see system-overview.md).
+- ~~`work` module~~ → the boards, backlog, statuses and time of `work`, and `/reports`, are undocumented by design
+  (see system-overview.md).

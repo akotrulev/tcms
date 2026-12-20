@@ -12,6 +12,8 @@ import type {
   ApiTokenInput,
   CiCredential,
   CiCredentialInput,
+  CompanyStorage,
+  SystemStorage,
   IssuedCiCredential,
   ProjectInvitation,
   ProjectInvitationInput,
@@ -39,6 +41,29 @@ export function useUsers(): UseQueryResult<User[]> {
     queryKey: keys.users,
     queryFn: ({ signal }) => api.get<User[]>('/users', { signal }),
     staleTime: 60_000,
+  });
+}
+
+/** This company's files, project by project. Refused without `company:settings`, hence `enabled`. */
+export function useCompanyStorage(enabled: boolean): UseQueryResult<CompanyStorage> {
+  return useQuery({
+    queryKey: keys.companyStorage,
+    queryFn: ({ signal }) =>
+      api.get<CompanyStorage>('/storage-usage', { signal, timeoutMs: TIMEOUTS.interactive }),
+    enabled,
+  });
+}
+
+/**
+ * The disk and every company's share of it. Needs `system:settings`. The server sums one company at
+ * a time, so it gets the long budget.
+ */
+export function useInstanceStorage(enabled: boolean): UseQueryResult<SystemStorage> {
+  return useQuery({
+    queryKey: keys.instanceStorage,
+    queryFn: ({ signal }) =>
+      api.get<SystemStorage>('/storage-usage/instance', { signal, timeoutMs: TIMEOUTS.long }),
+    enabled,
   });
 }
 

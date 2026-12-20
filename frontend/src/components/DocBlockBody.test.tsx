@@ -55,6 +55,7 @@ function file(overrides: Partial<Attachment> = {}): Attachment {
     url: PAGE_URL,
     uploadedAt: '2026-08-01T09:00:00Z',
     uploadedBy: null,
+    commentId: null,
     ...overrides,
   }
 }

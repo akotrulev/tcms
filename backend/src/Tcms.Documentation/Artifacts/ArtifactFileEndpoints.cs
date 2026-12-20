@@ -31,7 +31,7 @@ public static class ArtifactFileEndpoints
             DocumentationTelemetry.CountRefusedFile(DocumentationTelemetry.ArtifactOwner);
             return ProblemResults.PayloadTooLarge(
                 "File too large",
-                "Artifacts are limited to 10 MB. Register a smaller file, or add it as a link to where it is stored.");
+                "Artifacts are limited to 100 MB. Register a smaller file, or add it as a link to where it is stored.");
         }
 
         if (await DescriptionOfAsync(form, cancellationToken) is not { } body)
@@ -39,7 +39,7 @@ public static class ArtifactFileEndpoints
             return Refused(ArtifactPart, "Send the artifact's details as a JSON part.");
         }
 
-        if (await UploadForm.FileOfAsync(form, cancellationToken) is not { } upload)
+        if (UploadForm.FileOf(form) is not { } upload)
         {
             return Refused(UploadForm.FileField, "Choose a file to register.");
         }
