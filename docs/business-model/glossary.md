@@ -297,3 +297,15 @@ question (which results a run records itself). Not built yet; spec
 - **Found in** — the issue of the release whose test found a finding. Avoid: source, parent, blocks (that
   is *Needs*).
 
+## Settled 2026-12-20 — plan 024 F12 (test cases mapped to issues by area)
+
+- **Linked case** — a test case a person has accepted for an issue, or linked by hand. Avoid: mapped
+  case, coverage.
+- **Case suggestion** — an existing test case put forward for an issue, waiting for a person to accept or
+  reject it. Avoid: suggested (that is a sorted value nobody has confirmed).
+- **Proposed case** — a new test case filed for an issue, waiting for a person; not a test case until
+  accepted. Avoid: draft (an accepted case's first lifecycle state), generated case.
+- **Result for a release** — what a linked case last did against that release's version and stack since
+  the issue was last done. It can fill a verdict in and is never one. Avoid: case verdict.
+- **Before the last change** — a result older than the issue's last move to done; shown, not counted.
+  Avoid: stale (on screen).

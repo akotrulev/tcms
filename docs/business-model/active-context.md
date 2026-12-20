@@ -2,6 +2,12 @@
 
 ## Session log (newest first)
 
+- **2026-12-20 · `product:plan-feature` · plan 024 F12 (test cases mapped to issues by area).** Glossary
+  rows *Linked case*, *Case suggestion*, *Proposed case*, *Result for a release* and *Before the last
+  change* added. Cases are suggested only when a person asks, only a person accepts, and results fill a
+  verdict only on a press. Spec `docs/specs/2026-12-20-test-cases-by-area-design.md`, plan
+  `docs/plans/047-test-cases-by-area.md`. No direction question asked. Nothing built.
+
 - **2026-12-20 · `product:plan-feature` · plan 024 F17 (findings verified before they are logged).**
   Glossary rows *Finding*, *Question*, *Complete report*, *Verify and log*, *Returned*, *Already known* and
   *Found in* added. Verifying is logging, only a signed-in person decides, and open findings never stop a
