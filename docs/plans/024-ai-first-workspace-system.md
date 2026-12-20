@@ -12,7 +12,7 @@ feature is planned for the .NET backend** (D25): §3 and §5 were re-based on it
 were the two plans already written. Specced and planned: F1 (plan 034, built and filed on the default
 branch, 2026-12-20), F2 (plan 035), F3 (plan 036, 2026-12-20), F4 (plan
 037, 2026-12-20), F5 (plan 038, 2026-12-20), F6 (plan 039, 2026-12-20),
-F7 (plan 040, 2026-12-20), F8 (plan 041, 2026-12-20), F9 (plan 042, 2026-12-20), F10 (plan 043, 2026-12-20), F11 (plan 044, 2026-12-20). None on hold. Next: F16. Revised 2026-12-16: Q1 and Q3 are answered (D20, D21), and the way the owner's
+F7 (plan 040, 2026-12-20), F8 (plan 041, 2026-12-20), F9 (plan 042, 2026-12-20), F10 (plan 043, 2026-12-20), F11 (plan 044, 2026-12-20), F16 (plan 045, 2026-12-20). None on hold. Next: F17. Revised 2026-12-16: Q1 and Q3 are answered (D20, D21), and the way the owner's
 team tests a release today (a pack and a prompt per area, runbooks run by a tester's assistant,
 findings verified before they are logged) is written in as D22–D24, the widened F11 and the new F16 and
 F17. One question is left open, Q2, and it blocks no feature. Unverified: of this plan only F1 is
@@ -403,12 +403,12 @@ token (D38).
 | Stack | Releases | One separately released part of a project's product, with exactly one open release; a new project starts with one, "Main" (D29) |
 | Release | Releases | A stack's set of issues, Open, then Cut, then Closed; an issue targets it before its work is in and is in it after (D29); a cut is not undone and its list does not change while it is tested (D46); in production is a mark on a cut release, not a state, and closing moves what still fails to the stack's next release (D51) |
 | Release area | Releases | One area of one cut release, or one part of a large one, with its owner (D45); To do, In test or Tested (D52) |
-| Verdict | Releases | A person's passed, failed or not tested on one issue of a cut release, with a note and evidence; it says whether a screen or only the API was checked, or the issue was closed by evidence (D55), and, from F16, the run it came from (D22); added, never edited, and the smoke test is kept the same way (D52) |
+| Verdict | Releases | A person's passed, failed or not tested on one issue of a cut release, with a note and evidence; it says whether a screen or only the API was checked, or the issue was closed by evidence (D55), and, from F16, the run it came from (D22); added, never edited, and the smoke test is kept the same way (D52); a finished run records passed and not tested itself, and a failure or a must-test screen waits for the tester (D58) |
 | Area | Access and project setup | One of a project's functional areas; one flat list for issues, test cases and release sections, and what a runbook belongs to (D23, D42) |
 | Audience | Access and project setup | Who a change reaches; a project's editable list, starting with customer facing, operator facing and internal (D42) |
 | Pack | Releases | For one area of one cut release, or one part of it: what to check, one sheet entry per issue, with a tester note, and the prompt a tester's assistant runs (D22, D54) |
-| Runbook | Releases | An area's executable test script, kept from release to release and extended at each cut (D23) |
-| Run record | Releases | One run of an area's runbook for one cut release: who ran it, on which build, each test's result and evidence (D23) |
+| Runbook | Releases | An area's notes and runbook tests, one per area, kept from release to release and extended at each cut; written and run by assistants, every earlier text kept (D23, D59, D60) |
+| Run record | Releases | One run of an area's runbook for one part of one cut release: who ran it, on which build, each test's result and evidence, each issue's outcome and whether it was recorded or waits, assumptions and what was left behind; final once finished (D23, D58) |
 | Finding | Releases | Something a run saw go wrong, as a full report; a bug or a question, and an issue only once a person verified it (D24) |
 | AI job | Assistant | One piece of AI work, with who triggered it, whose key it runs on and whether it is waiting |
 | Server agent | Assistant | A project's own AI configuration, set by a Manager |
@@ -424,7 +424,7 @@ token (D38).
 | Dates and time zones | Instants in UTC; calendar dates as dates with no time; the clock is the injected `TimeProvider`, never `DateTime.UtcNow` (plan 025 D11) |
 | Tenancy | `company_id` first on every company-owned table, forced row-level security, company taken from the session only: `docs/specs/tenancy-invariants.md`. ~~The gateway holds no data of its own outside it~~ → superseded 2026-12-20 (D40): its OAuth grants, usage record and counters live in schema `gateway`, under a role that reads nothing else |
 | Config and secrets | Options classes bound from configuration and validated at start; a required value has no default and its absence stops the host. ~~A required property is `${VAR}` with no colon~~ → that was Spring's trap and does not apply to .NET. A stored secret goes through the ported `SecretCipher` (~~`Tcms.Integration`, plan 029~~ → `Tcms.Tenancy`, D39; each module with its own key); a person's own model key is never stored by the product |
-| Migrations | Plain SQL files in `backend/db/migrations/`, applied by DbUp as `tcms_owner`; an entity is re-scaffolded from the migrated database, never hand-edited (plan 025 D5, D16). Continue from `V24`; F1 takes `V16` (D17), F2 takes `V17`–`V18` (D19), F3 takes `V19`–`V20` (D30), F4 takes `V21`–`V22` (D33), F5 takes `V23` (D36), F6 takes `V24` (D41), F7 takes `V25` (D44), F8 takes `V26` (D47), F9 takes `V27` (D50), F10 takes `V28` (D53), F11 takes `V29` (D57), so the rest continue from `V30`. Rebuild is allowed (D5): a migration may drop or replace seeded roles, statuses and boards without carrying rows over |
+| Migrations | Plain SQL files in `backend/db/migrations/`, applied by DbUp as `tcms_owner`; an entity is re-scaffolded from the migrated database, never hand-edited (plan 025 D5, D16). Continue from `V24`; F1 takes `V16` (D17), F2 takes `V17`–`V18` (D19), F3 takes `V19`–`V20` (D30), F4 takes `V21`–`V22` (D33), F5 takes `V23` (D36), F6 takes `V24` (D41), F7 takes `V25` (D44), F8 takes `V26` (D47), F9 takes `V27` (D50), F10 takes `V28` (D53), F11 takes `V29` (D57), F16 takes `V30` (D61), so the rest continue from `V31`. Rebuild is allowed (D5): a migration may drop or replace seeded roles, statuses and boards without carrying rows over |
 | Telemetry base | OpenTelemetry traces, metrics and logs in the .NET backend, one naming scheme (plan 026 §4). A feature whose plan adds or changes service behaviour names its spans and metrics, and its gate task runs the telemetry smoke. ~~None in the backend today and none added by this plan~~ → superseded 2026-12-16 (D25). AI usage is recorded by Anvil's own usage record, per person and per project, and each AI job keeps its own payer and tokens (D40) |
 | App shell | The 48px top bar with launcher, project switcher and project tabs: `frontend/src/app/TopBar.tsx`. New screens are tabs or launcher entries, never a second shell |
 
@@ -776,6 +776,26 @@ can be kept up to date from a repository by script.
 **D57 (2026-12-20, F11) — F11's plan takes migration `V29`; later features continue from `V30`.** Cost:
 none.
 
+**D58 (2026-12-20, F16) — A run records passes; failures and must-test screens wait for the tester.**
+When an assistant finishes a run the product records passed and not tested itself, naming the person and
+the run. A failure, a must-test issue that has a screen, a result that differs from a person's and a pass
+after an unanswered failure wait, and move no card until a person records them. Aleksandar chose this over
+recording everything or nothing. Qualifies D52: a verdict may now come from a run. Cost: a tester still
+answers every failure by hand, and a wrong pass on an issue that is not must-test stands unless somebody
+looks.
+
+**D59 (2026-12-20, F16) — A runbook is written and run by assistants, and is data, not instructions.**
+Unlike a stack's procedure and the tester note (D56), any assistant may change it: the prompt limits what
+a runbook step may make an assistant do, the tester is shown new and changed tests before they run, and
+every earlier text is kept with its author. Cost: one tester's assistant runs text another's wrote.
+
+**D60 (2026-12-20, F16) — Runbooks and runs stand beside test cases and test runs.** Runbook tests are not
+in the case list and runs not in Runs; a test may name the cases it carries out. Answers D23's open half.
+Cost: two kinds of test script to explain.
+
+**D61 (2026-12-20, F16) — F16's plan takes migration `V30`; later features continue from `V31`.** Cost:
+none.
+
 ## Answered questions (2026-11-28)
 
 - **O1 — Who does the AI work:** both; the product runs small automatic jobs itself and development
@@ -1073,6 +1093,11 @@ prompt (F11); what a run found (F17); turning a runbook into automated tests. Bu
 Run record, Pack, Verdict, Attachment and Area, and on D3, D13, D22 and D23. F6 (plan 039, D37–D38): an assistant connects by address through the gateway, for one project, or by stdio with a token; it has a Member's reach and through the gateway it is refused every delete, so a runbook is extended by editing, never by removing and re-creating. F7 (plan 040, D42): an area is a value of the project's flat Area list; renaming keeps its id and retiring hides it, so a runbook binds to the id. F8 (plan 041, D45): a large area is split into parts, each with an owner (`set-area` and `move-part` on `tcms_write_release`); the runbook stays per area (D23), so a run may cover one part of it. F10 (plan 043, D52): a verdict is a row of `release_check`, added and never edited, with `result` passed, failed or not tested and `checked` screen or API only; its files are attachments of the owner `RELEASE_CHECK`. Today `recordTestVerdict` refuses every API token (`403 person-required`): this feature adds the run a verdict names and decides which an assistant records itself. Must-test is `issue.must_test`; taking an area is `setReleaseArea` with `ownerId` and `started`, which a token may call. F11 (plan 044, D54–D56): a pack is one `release_pack_entry` per issue, the area's tester note and a prompt built from data by `getPackPrompt`; the procedure the prompt follows is `stack.test_procedure` or a built-in default whose report step hands results to the tester, which this feature rewrites; assistants read and write sheets with `tcms_read_pack` and `tcms_write_pack`; the runbook of earlier releases is left to this feature to add to the writing job's material (`Releases/Packs/PackMaterialReader.cs`); an entry's Check lines are what a runbook's tests trace to; `checked` also takes `EVIDENCE`, and an entry marked evidence only has nothing to run. Its plan is written for the .NET backend (§3, D25): `be-dotnet` and `qa-api-dotnet` tasks over
 `backend/src/Tcms.<Module>/` and `backend/tests/`, and nothing in Java.
 
+**As built (2026-12-20):** spec `docs/specs/2026-12-20-runbooks-and-runs-design.md`, plan
+`docs/plans/045-runbooks-and-runs.md`. Decisions D58–D61; §3's Verdict, Runbook, Run record and Migrations
+lines corrected. One direction question was asked (which results a run records itself, D58); the spec
+lists the other calls for review, the outcome and recording rules most of all.
+
 ### F17 — Findings verified before they are logged
 
 **Epic:** E5 · **Command:** `/product:plan-feature`
@@ -1089,7 +1114,7 @@ makes a report complete, verifying and who did, logging and the link it creates,
 lies on, questions and rulings, and an open issue that already describes the same defect. Out: filing
 a bug by hand (built); sending a bug to an outside tracker (the connections that exist); a finding
 from outside a release's run. Builds on §3's Finding, Run record, Issue, Verdict and Attachment, and
-on D9 and D24. F9 (plan 042): D11's link is `issue_dependency` (one issue needs another of another stack); the bug-to-issue link of D24 is a separate thing and does not reuse it. F10 (plan 043, D51–D52): failing an issue is `recordTestVerdict` by a signed-in person, with a required note and `checked`; it moves a done issue to Working, and at closing a still-failed issue moves to the stack's next release, so a finding stays with the closed release it was seen in. F11 (plan 044, D54–D55): a sheet entry names what decides each condition and lists apart the open questions with the assumption to test against (`release_pack_entry.questions`), which a question finding may come from; `checked` also takes `EVIDENCE`. Its plan is written for the .NET backend (§3, D25): `be-dotnet` and `qa-api-dotnet` tasks over
+on D9 and D24. F9 (plan 042): D11's link is `issue_dependency` (one issue needs another of another stack); the bug-to-issue link of D24 is a separate thing and does not reuse it. F10 (plan 043, D51–D52): failing an issue is `recordTestVerdict` by a signed-in person, with a required note and `checked`; it moves a done issue to Working, and at closing a still-failed issue moves to the stack's next release, so a finding stays with the closed release it was seen in. F11 (plan 044, D54–D55): a sheet entry names what decides each condition and lists apart the open questions with the assumption to test against (`release_pack_entry.questions`), which a question finding may come from; `checked` also takes `EVIDENCE`. F16 (plan 045, D58–D60): a run is `runbook_run` for one part of an area, with each test's result (passed, failed, not run; what was seen; files of the attachment owner `RUN_RESULT`), each issue's outcome and why it waits (`runbook_run_issue`), deviations, what was left on the environment, an environment name and a build; it keeps no address, account or credential, so a finding's account is this feature's to ask for. An assistant reports with `tcms_write_runbook_run`, and the prompt's last step, which drafts bugs for the tester to read and logs nothing, is this feature's to rewrite. A failed outcome waits until a person records a verdict (`recordTestVerdict` with `runId`). A runbook's notes hold its known problems. Its plan is written for the .NET backend (§3, D25): `be-dotnet` and `qa-api-dotnet` tasks over
 `backend/src/Tcms.<Module>/` and `backend/tests/`, and nothing in Java.
 
 ### F12 — Test cases mapped to issues by area
@@ -1104,7 +1129,7 @@ fill it in. Test cases stay optional: an issue with none is tested by its verdic
 suggestion and the proposal, accepting them, the results beside a verdict, running the linked cases
 from the release. Out: authoring cases by hand (built); a test run generated for a whole release.
 Builds on §3's Area, Verdict and AI job, and on the case proposals and issue-to-case links that
-exist; on D10. F6 (plan 039): a suggestion is an AI job kind in `Tcms.Assist`, run with a Member's reach and deleting nothing (D37). F7 (plan 040, D42): Area is the classification dimension `area`, flat; a case may have several areas (`case_classification`) and an issue has at most one (`issue.area_id`). F10 (plan 043, D52): a verdict is a person's row in `release_check`, recorded from the release page's drawer with a result and `checked` screen or API only; a linked case's result may prefill the drawer and never records by itself. F11 (plan 044, D54–D55): what to check for an issue of a cut release is its sheet entry, Markdown in `release_pack_entry` whose Check lines are the conditions a proposed case can start from; `checked` also takes `EVIDENCE`. Its plan is written for the .NET backend (§3, D25): `be-dotnet` and `qa-api-dotnet` tasks over
+exist; on D10. F6 (plan 039): a suggestion is an AI job kind in `Tcms.Assist`, run with a Member's reach and deleting nothing (D37). F7 (plan 040, D42): Area is the classification dimension `area`, flat; a case may have several areas (`case_classification`) and an issue has at most one (`issue.area_id`). F10 (plan 043, D52): a verdict is a person's row in `release_check`, recorded from the release page's drawer with a result and `checked` screen or API only; a linked case's result may prefill the drawer and never records by itself. F16 (plan 045, D58, D60): a verdict may also be recorded by an assistant's run (`release_check.run_id`, `by_run`); runbook tests are not test cases, and a runbook test may name the cases it carries out (`case_keys`). F11 (plan 044, D54–D55): what to check for an issue of a cut release is its sheet entry, Markdown in `release_pack_entry` whose Check lines are the conditions a proposed case can start from; `checked` also takes `EVIDENCE`. Its plan is written for the .NET backend (§3, D25): `be-dotnet` and `qa-api-dotnet` tasks over
 `backend/src/Tcms.<Module>/` and `backend/tests/`, and nothing in Java.
 
 ### F13 — Story refinement proposals
@@ -1133,7 +1158,7 @@ key it is written, the agent-share figure and its baseline. Out: notifications b
 (built); the audit trail (built). Builds on §3's AI job, Issue, Verdict, Run record, Finding and
 Release, and on D2, D14 and D24; Q2's target is named from this feature's baseline. F1 (plan 034)
 made a project's audit trail Manager-only (`project:audit`), so the feed shows Members what was done
-without opening it. F4 (plan 037, D32): a blocked issue carries a reason and may wait on the reader. F5 (plan 038, D34): a merged issue marked `merge_waiting` waits on a person too, and a move a pull request made has no person as its actor, so the feed says the pull request did it. F6 (plan 039): AI work and why it waits are on the AI work page and in `listAiJobs` (`WAITING` with a reason); a change an AI made is told apart by the `purpose` of its audit row's token (D37), which the agent-share figure can count. F7 (plan 040, D43): proposed areas wait on a Manager (`listAreaProposals`), and a value no person confirmed is listed in `Issue.suggested`. F8 (plan 041): a release area has an owner or none (`release_area.owner_id`), so an unowned one in a cut release can wait on a person, and an owned one is that person's to do. F10 (plan 043, D52): an issue reading `FAILED` waits on its developer and `RETEST` on a tester; a must-test issue not passed, or a smoke test missing on a release in production (`release.production_at`), stops a close and waits on a person. F11 (plan 044, D54): sheets waiting for a key are `pack.write` jobs in `listAiJobs` whose subject is the release. Its plan is written for the .NET backend (§3, D25): `be-dotnet` and `qa-api-dotnet` tasks over
+without opening it. F4 (plan 037, D32): a blocked issue carries a reason and may wait on the reader. F5 (plan 038, D34): a merged issue marked `merge_waiting` waits on a person too, and a move a pull request made has no person as its actor, so the feed says the pull request did it. F6 (plan 039): AI work and why it waits are on the AI work page and in `listAiJobs` (`WAITING` with a reason); a change an AI made is told apart by the `purpose` of its audit row's token (D37), which the agent-share figure can count. F7 (plan 040, D43): proposed areas wait on a Manager (`listAreaProposals`), and a value no person confirmed is listed in `Issue.suggested`. F8 (plan 041): a release area has an owner or none (`release_area.owner_id`), so an unowned one in a cut release can wait on a person, and an owned one is that person's to do. F10 (plan 043, D52): an issue reading `FAILED` waits on its developer and `RETEST` on a tester; a must-test issue not passed, or a smoke test missing on a release in production (`release.production_at`), stops a close and waits on a person. F11 (plan 044, D54): sheets waiting for a key are `pack.write` jobs in `listAiJobs` whose subject is the release. F16 (plan 045, D58): an issue whose newest finished run left it waiting waits on a tester (`runbook_run_issue.waiting` with no newer verdict; `ReleaseContents.waitingCount`), a run's assumption with no `confirmed_at` waits on a person, and a running run is `ReleaseArea.running`. Its plan is written for the .NET backend (§3, D25): `be-dotnet` and `qa-api-dotnet` tasks over
 `backend/src/Tcms.<Module>/` and `backend/tests/`, and nothing in Java.
 
 ### F15 — Operations modules a company can switch off
@@ -1197,7 +1222,7 @@ the feature on hold instead.
 ## Prompts — one per feature
 
 Plan Queue runs one block at a time, top to bottom: the order of implementation. A block pasted into a
-fresh session runs the same way. F16 is next; no feature waits on an open question. F16 and F17 were
+fresh session runs the same way. F17 is next; no feature waits on an open question. F16 and F17 were
 added on 2026-12-16 and run after F11. Every interview plans for the .NET backend (D25): a session
 that finds itself writing a Gradle command, a Java path or a `be-java` task has read a stale line and
 stops to correct it. ~~Every interview asks every round and settles nothing itself~~ → superseded
@@ -1217,46 +1242,16 @@ what a senior PM or release engineer would answer the same way and asks only the
 | F9 | Issues that ship together | E5 | F8 | F15 | specced (plan 042) |
 | F10 | Test and close a cut release | E5 | F8, F2 | F15 | specced (plan 043) |
 | F11 | What to check and a run prompt for each area at the cut | E5 | F10, F6 | F15 | specced (plan 044) |
-| F16 | Runbooks run by an assistant and reported back | E5 | F11, F10 | F15 | live |
+| F16 | Runbooks run by an assistant and reported back | E5 | F11, F10 | F15 | specced (plan 045) |
 | F17 | Findings verified before they are logged | E5 | F16 | F15 | live |
 | F12 | Test cases mapped to issues by area | E5 | F7, F10 | F15 | live |
 | F13 | Story refinement proposals | E3 | F4, F6 | F15 | live |
 | F14 | What happened and what needs you | E6 | F10, F13, F17 | F15 | live |
 | F15 | Operations modules a company can switch off | E7 | F1 | F2–F14, F16, F17 | live |
 
-F1 (plan 034), F2 (plan 035), F3 (plan 036), F4 (plan 037), F5 (plan 038), F6 (plan 039), F7 (plan 040), F8 (plan 041), F9 (plan 042), F10 (plan 043) and F11 (plan 044) are specced and their prompts are deleted.
+F1 (plan 034), F2 (plan 035), F3 (plan 036), F4 (plan 037), F5 (plan 038), F6 (plan 039), F7 (plan 040), F8 (plan 041), F9 (plan 042), F10 (plan 043), F11 (plan 044) and F16 (plan 045) are specced and their prompts are deleted.
 
 ---
-
-### F16 — Runbooks run by an assistant and reported back
-
-````
-Depends on: F11
-Skill: /product:plan-feature F16 of docs/plans/024-ai-first-workspace-system.md — Runbooks run by an assistant and reported back
-
-Run the `product:plan-feature` skill for F16 of this system plan: load it with the Skill tool and follow
-it in SYSTEM mode. Structure the brief; do not reinvent what common practice settles. Decide those calls
-yourself, flexibly, list them in the spec for review. Ask only difficult calls you cannot reasonably make
-(never "a default, or configurable?": seed a default that can be changed).
-
-A tester takes an area of a cut release, pastes its prompt into their own assistant and
-says go; the assistant writes the area's runbook, or extends the one kept from earlier releases, runs
-it on the test environment and reports back, and the release then shows, per issue, what was run, the
-result, the evidence and the verdict it reached. In: the runbook kept per area and extended at each
-cut, taking an area (its owner, In test, Tested), the run record and what it holds (who ran it, the
-build, each test's result, what was assumed and what the tester confirmed), evidence filed per issue,
-which verdicts a run records itself and which wait for the tester's own check (today a must-test
-issue with a screen waits), the trace from each issue's acceptance criteria to the tests that carry
-them, the tools an assistant reports with over MCP and the command line, how a runbook's cases and a
-run record relate to the test cases and runs that exist, and a second run of the same area. Out: the
-product running a runbook or reaching a test environment itself (refused, D22); the pack and its
-prompt (F11); what a run found (F17); turning a runbook into automated tests. Builds on §3's Runbook,
-Run record, Pack, Verdict, Attachment and Area, and on D3, D13, D22 and D23. F6 (plan 039, D37–D38): an assistant connects by address through the gateway, for one project, or by stdio with a token; it has a Member's reach and through the gateway it is refused every delete, so a runbook is extended by editing, never by removing and re-creating. F7 (plan 040, D42): an area is a value of the project's flat Area list; renaming keeps its id and retiring hides it, so a runbook binds to the id. F8 (plan 041, D45): a large area is split into parts, each with an owner (`set-area` and `move-part` on `tcms_write_release`); the runbook stays per area (D23), so a run may cover one part of it. F10 (plan 043, D52): a verdict is a row of `release_check`, added and never edited, with `result` passed, failed or not tested and `checked` screen or API only; its files are attachments of the owner `RELEASE_CHECK`. Today `recordTestVerdict` refuses every API token (`403 person-required`): this feature adds the run a verdict names and decides which an assistant records itself. Must-test is `issue.must_test`; taking an area is `setReleaseArea` with `ownerId` and `started`, which a token may call. F11 (plan 044, D54–D56): a pack is one `release_pack_entry` per issue, the area's tester note and a prompt built from data by `getPackPrompt`; the procedure the prompt follows is `stack.test_procedure` or a built-in default whose report step hands results to the tester, which this feature rewrites; assistants read and write sheets with `tcms_read_pack` and `tcms_write_pack`; the runbook of earlier releases is left to this feature to add to the writing job's material (`Releases/Packs/PackMaterialReader.cs`); an entry's Check lines are what a runbook's tests trace to; `checked` also takes `EVIDENCE`, and an entry marked evidence only has nothing to run. Its plan is written for the .NET backend (§3, D25): `be-dotnet` and `qa-api-dotnet` tasks over
-`backend/src/Tcms.<Module>/` and `backend/tests/`, and nothing in Java.
-
-Read the system plan's §2, §3, §5, D1–D27, the open questions that block F16 and task F16 first. Close
-out per its "Close-out — every feature" when the plan is written, or when the user puts F16 on hold.
-````
 
 ### F17 — Findings verified before they are logged
 
@@ -1280,7 +1275,7 @@ makes a report complete, verifying and who did, logging and the link it creates,
 lies on, questions and rulings, and an open issue that already describes the same defect. Out: filing
 a bug by hand (built); sending a bug to an outside tracker (the connections that exist); a finding
 from outside a release's run. Builds on §3's Finding, Run record, Issue, Verdict and Attachment, and
-on D9 and D24. F9 (plan 042): D11's link is `issue_dependency` (one issue needs another of another stack); the bug-to-issue link of D24 is a separate thing and does not reuse it. F10 (plan 043, D51–D52): failing an issue is `recordTestVerdict` by a signed-in person, with a required note and `checked`; it moves a done issue to Working, and at closing a still-failed issue moves to the stack's next release, so a finding stays with the closed release it was seen in. F11 (plan 044, D54–D55): a sheet entry names what decides each condition and lists apart the open questions with the assumption to test against (`release_pack_entry.questions`), which a question finding may come from; `checked` also takes `EVIDENCE`. Its plan is written for the .NET backend (§3, D25): `be-dotnet` and `qa-api-dotnet` tasks over
+on D9 and D24. F9 (plan 042): D11's link is `issue_dependency` (one issue needs another of another stack); the bug-to-issue link of D24 is a separate thing and does not reuse it. F10 (plan 043, D51–D52): failing an issue is `recordTestVerdict` by a signed-in person, with a required note and `checked`; it moves a done issue to Working, and at closing a still-failed issue moves to the stack's next release, so a finding stays with the closed release it was seen in. F11 (plan 044, D54–D55): a sheet entry names what decides each condition and lists apart the open questions with the assumption to test against (`release_pack_entry.questions`), which a question finding may come from; `checked` also takes `EVIDENCE`. F16 (plan 045, D58–D60): a run is `runbook_run` for one part of an area, with each test's result (passed, failed, not run; what was seen; files of the attachment owner `RUN_RESULT`), each issue's outcome and why it waits (`runbook_run_issue`), deviations, what was left on the environment, an environment name and a build; it keeps no address, account or credential, so a finding's account is this feature's to ask for. An assistant reports with `tcms_write_runbook_run`, and the prompt's last step, which drafts bugs for the tester to read and logs nothing, is this feature's to rewrite. A failed outcome waits until a person records a verdict (`recordTestVerdict` with `runId`). A runbook's notes hold its known problems. Its plan is written for the .NET backend (§3, D25): `be-dotnet` and `qa-api-dotnet` tasks over
 `backend/src/Tcms.<Module>/` and `backend/tests/`, and nothing in Java.
 
 Read the system plan's §2, §3, §5, D1–D27, the open questions that block F17 and task F17 first. Close
@@ -1305,7 +1300,7 @@ fill it in. Test cases stay optional: an issue with none is tested by its verdic
 suggestion and the proposal, accepting them, the results beside a verdict, running the linked cases
 from the release. Out: authoring cases by hand (built); a test run generated for a whole release.
 Builds on §3's Area, Verdict and AI job, and on the case proposals and issue-to-case links that
-exist; on D10. F6 (plan 039): a suggestion is an AI job kind in `Tcms.Assist`, run with a Member's reach and deleting nothing (D37). F7 (plan 040, D42): Area is the classification dimension `area`, flat; a case may have several areas (`case_classification`) and an issue has at most one (`issue.area_id`). F10 (plan 043, D52): a verdict is a person's row in `release_check`, recorded from the release page's drawer with a result and `checked` screen or API only; a linked case's result may prefill the drawer and never records by itself. F11 (plan 044, D54–D55): what to check for an issue of a cut release is its sheet entry, Markdown in `release_pack_entry` whose Check lines are the conditions a proposed case can start from; `checked` also takes `EVIDENCE`. Its plan is written for the .NET backend (§3, D25): `be-dotnet` and `qa-api-dotnet` tasks over
+exist; on D10. F6 (plan 039): a suggestion is an AI job kind in `Tcms.Assist`, run with a Member's reach and deleting nothing (D37). F7 (plan 040, D42): Area is the classification dimension `area`, flat; a case may have several areas (`case_classification`) and an issue has at most one (`issue.area_id`). F10 (plan 043, D52): a verdict is a person's row in `release_check`, recorded from the release page's drawer with a result and `checked` screen or API only; a linked case's result may prefill the drawer and never records by itself. F16 (plan 045, D58, D60): a verdict may also be recorded by an assistant's run (`release_check.run_id`, `by_run`); runbook tests are not test cases, and a runbook test may name the cases it carries out (`case_keys`). F11 (plan 044, D54–D55): what to check for an issue of a cut release is its sheet entry, Markdown in `release_pack_entry` whose Check lines are the conditions a proposed case can start from; `checked` also takes `EVIDENCE`. Its plan is written for the .NET backend (§3, D25): `be-dotnet` and `qa-api-dotnet` tasks over
 `backend/src/Tcms.<Module>/` and `backend/tests/`, and nothing in Java.
 
 Read the system plan's §2, §3, §5, D1–D27, the open questions that block F12 and task F12 first. Close
@@ -1354,7 +1349,7 @@ key it is written, the agent-share figure and its baseline. Out: notifications b
 (built); the audit trail (built). Builds on §3's AI job, Issue, Verdict, Run record, Finding and
 Release, and on D2, D14 and D24; Q2's target is named from this feature's baseline. F1 (plan 034)
 made a project's audit trail Manager-only (`project:audit`), so the feed shows Members what was done
-without opening it. F4 (plan 037, D32): a blocked issue carries a reason and may wait on the reader. F5 (plan 038, D34): a merged issue marked `merge_waiting` waits on a person too, and a move a pull request made has no person as its actor, so the feed says the pull request did it. F6 (plan 039): AI work and why it waits are on the AI work page and in `listAiJobs` (`WAITING` with a reason); a change an AI made is told apart by the `purpose` of its audit row's token (D37), which the agent-share figure can count. F7 (plan 040, D43): proposed areas wait on a Manager (`listAreaProposals`), and a value no person confirmed is listed in `Issue.suggested`. F8 (plan 041): a release area has an owner or none (`release_area.owner_id`), so an unowned one in a cut release can wait on a person, and an owned one is that person's to do. F10 (plan 043, D52): an issue reading `FAILED` waits on its developer and `RETEST` on a tester; a must-test issue not passed, or a smoke test missing on a release in production (`release.production_at`), stops a close and waits on a person. F11 (plan 044, D54): sheets waiting for a key are `pack.write` jobs in `listAiJobs` whose subject is the release. Its plan is written for the .NET backend (§3, D25): `be-dotnet` and `qa-api-dotnet` tasks over
+without opening it. F4 (plan 037, D32): a blocked issue carries a reason and may wait on the reader. F5 (plan 038, D34): a merged issue marked `merge_waiting` waits on a person too, and a move a pull request made has no person as its actor, so the feed says the pull request did it. F6 (plan 039): AI work and why it waits are on the AI work page and in `listAiJobs` (`WAITING` with a reason); a change an AI made is told apart by the `purpose` of its audit row's token (D37), which the agent-share figure can count. F7 (plan 040, D43): proposed areas wait on a Manager (`listAreaProposals`), and a value no person confirmed is listed in `Issue.suggested`. F8 (plan 041): a release area has an owner or none (`release_area.owner_id`), so an unowned one in a cut release can wait on a person, and an owned one is that person's to do. F10 (plan 043, D52): an issue reading `FAILED` waits on its developer and `RETEST` on a tester; a must-test issue not passed, or a smoke test missing on a release in production (`release.production_at`), stops a close and waits on a person. F11 (plan 044, D54): sheets waiting for a key are `pack.write` jobs in `listAiJobs` whose subject is the release. F16 (plan 045, D58): an issue whose newest finished run left it waiting waits on a tester (`runbook_run_issue.waiting` with no newer verdict; `ReleaseContents.waitingCount`), a run's assumption with no `confirmed_at` waits on a person, and a running run is `ReleaseArea.running`. Its plan is written for the .NET backend (§3, D25): `be-dotnet` and `qa-api-dotnet` tasks over
 `backend/src/Tcms.<Module>/` and `backend/tests/`, and nothing in Java.
 
 Read the system plan's §2, §3, §5, D1–D27, the open questions that block F14 and task F14 first. Close

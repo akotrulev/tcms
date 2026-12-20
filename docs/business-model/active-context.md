@@ -2,6 +2,12 @@
 
 ## Session log (newest first)
 
+- **2026-12-20 · `product:plan-feature` · plan 024 F16 (runbooks run by an assistant).** Glossary rows
+  *Runbook* (sharpened), *Runbook test*, *Check*, *Runbook run*, *Outcome* and *Waiting for your check*
+  added. A run records passed and not tested; every failure and every must-test issue with a screen waits
+  for the tester (user's choice). Spec `docs/specs/2026-12-20-runbooks-and-runs-design.md`, plan
+  `docs/plans/045-runbooks-and-runs.md`. Nothing built.
+
 - **2026-12-20 · `product:plan-feature` · plan 024 F11 (what to check and a run prompt).** Glossary rows
   *Pack* (sharpened), *Sheet*, *Open question*, *Held entry*, *Evidence only*, *Tester note* and *Test
   procedure* added. A verdict can be reached by evidence; only a signed-in person writes the text a

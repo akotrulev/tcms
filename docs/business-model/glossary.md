@@ -256,3 +256,23 @@ question was asked. Not built yet; spec `docs/specs/2026-12-20-area-packs-design
 - **Tester note** — what a Member writes to whoever tests an area. Avoid: comment (an issue's), verdict note.
 - **Test procedure** — a stack's standing instructions that every prompt of that stack carries. Avoid:
   runbook (an area's test script), skill.
+
+## Settled 2026-12-20 — plan 024 F16 (runbooks run by an assistant)
+
+Settled in the `/product:plan-feature` session for F16 on 2026-12-20, run in the queue: one direction
+question (which results a run records itself). Not built yet; spec
+`docs/specs/2026-12-20-runbooks-and-runs-design.md`.
+
+- **Runbook** (sharpened) — an area's notes and runbook tests, kept from release to release and extended
+  at each cut. Avoid: test plan, suite, test procedure (a stack's).
+- **Runbook test** — one script in a runbook (`T3`): what to arrange, do and expect. Avoid: test case
+  (the repository's), step.
+- **Check** (of a sheet entry) — one condition line under its Check heading; runbook tests carry it.
+  Avoid: criterion (an issue's acceptance criterion is one source of a check).
+- **Runbook run** — one run of an area's runbook for one part of one cut release; its **run record** is
+  what it keeps. Avoid: test run (the repository's), session.
+- **Outcome** (of a run, per issue) — passed, failed or not tested as the run found it; a verdict only
+  once recorded. Avoid: verdict, result (one test's).
+- **Waiting for your check** — an outcome the run may not record: a failure, a must-test issue with a
+  screen, or one that differs from a person's verdict. Avoid: pending, unconfirmed.
+
