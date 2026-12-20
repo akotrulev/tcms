@@ -25,6 +25,7 @@ public static class AdminEndpoints
         api.MapGet("/roles", ListRolesAsync);
         api.MapGet("/role-assignments", ListRoleAssignmentsAsync);
         api.MapPost("/role-assignments", GrantAsync);
+        api.MapPatch("/role-assignments/{assignmentId:guid}", ChangeAsync);
         api.MapDelete("/role-assignments/{assignmentId:guid}", RevokeAsync);
         return api;
     }
@@ -74,28 +75,47 @@ public static class AdminEndpoints
             RoleGrant.Created created => Results.Created($"/api/v1/role-assignments/{created.View.Id}", created.View),
             RoleGrant.Existing existing => Results.Ok(existing.View),
             RoleGrant.Invalid invalid => ProblemResults.BadRequest(invalid.Errors),
+            RoleGrant.AlreadyOnProject held => ProblemResults.AlreadyOnProject(held.RoleName),
             RoleGrant.Forbidden => GrantForbidden(),
             RoleGrant.NotFound => Results.NotFound(),
             var outcome => throw new InvalidOperationException($"Unmapped grant outcome {outcome.GetType().Name}."),
         };
 
+    internal static async Task<IResult> ChangeAsync(
+        Guid assignmentId, RoleAssignmentChange body, HttpContext http, RoleGrantService grants,
+        CancellationToken cancellationToken) =>
+        Render(await grants.ChangeAsync(http.User.UserId(), assignmentId, body.RoleId, cancellationToken));
+
     internal static async Task<IResult> RevokeAsync(
         Guid assignmentId, HttpContext http, RoleGrantService grants, CancellationToken cancellationToken) =>
-        await grants.RevokeAsync(http.User.UserId(), assignmentId, cancellationToken) switch
+        Render(await grants.RevokeAsync(http.User.UserId(), assignmentId, cancellationToken));
+
+    internal static IResult Render(RoleChange outcome) => outcome switch
+    {
+        RoleChange.Changed changed => Results.Ok(changed.View),
+        RoleChange.Invalid invalid => ProblemResults.BadRequest(invalid.Errors),
+        RoleChange.LastManager last => ProblemResults.LastManager(last.Name),
+        RoleChange.Forbidden => GrantForbidden(),
+        RoleChange.NotFound => Results.NotFound(),
+        _ => throw new InvalidOperationException($"Unmapped change outcome {outcome.GetType().Name}."),
+    };
+
+    internal static IResult Render(RoleRevocation outcome) => outcome switch
+    {
+        RoleRevocation.Revoked => Results.NoContent(),
+        RoleRevocation.SelfLockout => ProblemResults.BadRequest(new Dictionary<string, IReadOnlyList<string>>
         {
-            RoleRevocation.Revoked => Results.NoContent(),
-            RoleRevocation.SelfLockout => ProblemResults.BadRequest(new Dictionary<string, IReadOnlyList<string>>
-            {
-                ["assignmentId"] =
-                [
-                    "This grant is what lets you manage access here, so removing it would lock you out. Ask another "
-                    + "administrator to remove it.",
-                ],
-            }),
-            RoleRevocation.Forbidden => GrantForbidden(),
-            RoleRevocation.NotFound => Results.NotFound(),
-            var outcome => throw new InvalidOperationException($"Unmapped revoke outcome {outcome}."),
-        };
+            ["assignmentId"] =
+            [
+                "This grant is what lets you manage access here, so removing it would lock you out. Ask another "
+                + "administrator to remove it.",
+            ],
+        }),
+        RoleRevocation.LastManager last => ProblemResults.LastManager(last.Name),
+        RoleRevocation.Forbidden => GrantForbidden(),
+        RoleRevocation.NotFound => Results.NotFound(),
+        _ => throw new InvalidOperationException($"Unmapped revoke outcome {outcome.GetType().Name}."),
+    };
 
     private static ProblemResult MembersForbidden() =>
         ProblemResults.Forbidden(ManageAccess, AdminDirectory.ManageCompanyMembers, ProblemScope.COMPANY);

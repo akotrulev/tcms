@@ -163,8 +163,9 @@ internal sealed class AdminDirectory(TcmsDbContext db, IPermissionEvaluator perm
     }
 
     /// <summary>
-    /// The grants this caller may administer — exactly the set they could revoke (<see cref="AdminReach.MayStaff"/>), newest
-    /// first, never the membership baseline. A <paramref name="projectId"/> they cannot administer answers <c>[]</c>.
+    /// The grants this caller may read (<see cref="AdminReach.MayReadGrant"/>, which is wider than what they may revoke),
+    /// newest first. Never the membership baseline, and none of a person removed from the company: the row stays and reaches
+    /// nothing. A <paramref name="projectId"/> they cannot read answers <c>[]</c>.
     /// </summary>
     public async Task<IReadOnlyList<WireRoleAssignment>> ListRoleAssignmentsAsync(
         Guid callerId, Guid? projectId, CancellationToken cancellationToken)
@@ -175,14 +176,18 @@ internal sealed class AdminDirectory(TcmsDbContext db, IPermissionEvaluator perm
             return [];
         }
 
+        var companyId = CompanyId;
+        var removed = db.Set<CompanyMembership>()
+            .Where(membership => membership.CompanyId == companyId && membership.Status == MembershipStatus.Removed);
         var grants = await db.Set<Persistence.RoleAssignment>().AsNoTracking()
             .Where(grant => projectId == null || grant.ProjectId == projectId)
             .Where(grant => grant.RoleId != PersistedRole.CompanyMemberId)
+            .Where(grant => !removed.Any(membership => membership.UserId == grant.UserId))
             .OrderByDescending(grant => grant.GrantedAt)
             .ThenByDescending(grant => grant.Id)
             .ToListAsync(cancellationToken);
         var rendering = await RenderingAsync(reach, cancellationToken);
-        return grants.Where(grant => reach.MayStaff(grant.ProjectId)).Select(rendering.View).ToList();
+        return grants.Where(grant => reach.MayReadGrant(grant.ProjectId)).Select(rendering.View).ToList();
     }
 
     /// <summary>One grant, rendered for the caller who just made or found it — the write path's assembler.</summary>

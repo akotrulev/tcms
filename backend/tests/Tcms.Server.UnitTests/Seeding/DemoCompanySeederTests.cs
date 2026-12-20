@@ -248,6 +248,26 @@ public sealed class DemoCompanySeederTests
         Assert.That(report.Render(), Does.Contain("project LEG archived"));
     }
 
+    [Test]
+    public async Task Should_NameThePlansManager_When_AProjectIsCreated()
+    {
+        await SeedAsync();
+
+        await world.Projects.Received(4).CreateAsync(
+            Admin, Arg.Is<ProjectBody>(body => body.FirstManagerId == Ids.Of("lead@northwind.test")), Arg.Any<CancellationToken>());
+    }
+
+    [Test]
+    public async Task Should_NameNoFirstManager_When_TheManagerCouldNotBeInvited()
+    {
+        world.Invites.InviteAsync(default, default!, default).ReturnsForAnyArgs(new MembershipInvite.Forbidden());
+
+        await SeedAsync();
+
+        await world.Projects.Received(4).CreateAsync(
+            Admin, Arg.Is<ProjectBody>(body => body.FirstManagerId == null), Arg.Any<CancellationToken>());
+    }
+
     private async Task SeedAsync(string? link = null)
     {
         await using var scope = world.Services.CreateAsyncScope();

@@ -4,8 +4,9 @@ namespace Tcms.Project.UnitTests;
 [TestFixture]
 public sealed class ProjectEditTests
 {
-    private static ProjectEdit.Outcome Validate(ProjectBody body, bool keyTaken = false, bool clientUnknown = false) =>
-        ProjectEdit.ValidateCreate(body, keyTaken, clientUnknown);
+    private static ProjectEdit.Outcome Validate(
+        ProjectBody body, bool keyTaken = false, bool clientUnknown = false, bool firstManagerUnknown = false) =>
+        ProjectEdit.ValidateCreate(body, keyTaken, clientUnknown, firstManagerUnknown);
 
     private static IReadOnlyDictionary<string, IReadOnlyList<string>> ErrorsOf(ProjectEdit.Outcome outcome) =>
         outcome is ProjectEdit.Outcome.Invalid invalid ? invalid.Errors : throw new AssertionException($"valid: {outcome}");
@@ -13,7 +14,7 @@ public sealed class ProjectEditTests
     [Test]
     public void Should_TrimEveryField_When_TheCreateIsValid()
     {
-        var outcome = Validate(new ProjectBody("  OLB ", " Online Banking ", "  ", null, "project-3"));
+        var outcome = Validate(new ProjectBody("  OLB ", " Online Banking ", "  ", null, "project-3", null));
 
         Assert.That(outcome, Is.EqualTo(new ProjectEdit.Outcome.Valid(new ProjectEdit("OLB", "Online Banking", null, null, "project-3"))));
     }
@@ -26,7 +27,7 @@ public sealed class ProjectEditTests
     [TestCase("PA-Y", "Use 2–10 upper-case letters or digits, like OLB.")]
     public void Should_FileOneKeyError_When_TheKeyIsMissingOrMalformed(string? key, string message)
     {
-        var errors = ErrorsOf(Validate(new ProjectBody(key, "Name", null, null, null)));
+        var errors = ErrorsOf(Validate(new ProjectBody(key, "Name", null, null, null, null)));
 
         Assert.That(errors["key"], Is.EqualTo(new[] { message }));
     }
@@ -34,7 +35,7 @@ public sealed class ProjectEditTests
     [Test]
     public void Should_RefuseTheKeyWithTheTakenSentence_When_TheCompanyUsesIt()
     {
-        var errors = ErrorsOf(Validate(new ProjectBody("OLB", "Name", null, null, null), keyTaken: true));
+        var errors = ErrorsOf(Validate(new ProjectBody("OLB", "Name", null, null, null, null), keyTaken: true));
 
         Assert.That(errors["key"], Is.EqualTo(new[] { ProjectEdit.TakenKey }));
     }
@@ -42,7 +43,7 @@ public sealed class ProjectEditTests
     [Test]
     public void Should_NotCallTheKeyTaken_When_ItIsMalformedToo()
     {
-        var errors = ErrorsOf(Validate(new ProjectBody("o", "Name", null, null, null), keyTaken: true));
+        var errors = ErrorsOf(Validate(new ProjectBody("o", "Name", null, null, null, null), keyTaken: true));
 
         Assert.That(errors["key"], Has.Count.EqualTo(1).And.Not.Contain(ProjectEdit.TakenKey));
     }
@@ -51,7 +52,7 @@ public sealed class ProjectEditTests
     public void Should_FileEveryField_When_EveryFieldIsWrong()
     {
         var errors = ErrorsOf(Validate(
-            new ProjectBody("bad key", " ", new string('d', ProjectEdit.MaxDescription + 1), TestIds.Next(), "#ff0000"),
+            new ProjectBody("bad key", " ", new string('d', ProjectEdit.MaxDescription + 1), TestIds.Next(), "#ff0000", null),
             clientUnknown: true));
 
         Assert.That(errors.Keys, Is.EqualTo(new[] { "key", "name", "description", "clientId", "color" }));
@@ -60,8 +61,8 @@ public sealed class ProjectEditTests
     [Test]
     public void Should_RefuseTheName_When_ItIsOverTheCeiling()
     {
-        var atCeiling = Validate(new ProjectBody("OK", new string('n', ProjectEdit.MaxName), null, null, null));
-        var over = ErrorsOf(Validate(new ProjectBody("OK", new string('n', ProjectEdit.MaxName + 1), null, null, null)));
+        var atCeiling = Validate(new ProjectBody("OK", new string('n', ProjectEdit.MaxName), null, null, null, null));
+        var over = ErrorsOf(Validate(new ProjectBody("OK", new string('n', ProjectEdit.MaxName + 1), null, null, null, null)));
 
         Assert.Multiple(() =>
         {
@@ -73,9 +74,24 @@ public sealed class ProjectEditTests
     [Test]
     public void Should_IgnoreTheClientCheck_When_NoClientIsNamed()
     {
-        var outcome = Validate(new ProjectBody("OK", "Name", null, null, null), clientUnknown: true);
+        var outcome = Validate(new ProjectBody("OK", "Name", null, null, null, null), clientUnknown: true);
 
         Assert.That(outcome, Is.InstanceOf<ProjectEdit.Outcome.Valid>());
     }
 
+    [Test]
+    public void Should_FileTheFirstManager_When_TheyAreNoMemberOfTheCompany()
+    {
+        var errors = ErrorsOf(Validate(new ProjectBody("OK", "Name", null, null, null, TestIds.Next()), firstManagerUnknown: true));
+
+        Assert.That(errors["firstManagerId"], Is.EqualTo(new[] { "Choose a member of this company." }));
+    }
+
+    [Test]
+    public void Should_IgnoreTheFirstManagerCheck_When_NobodyIsNamed()
+    {
+        var outcome = Validate(new ProjectBody("OK", "Name", null, null, null, null), firstManagerUnknown: true);
+
+        Assert.That(outcome, Is.InstanceOf<ProjectEdit.Outcome.Valid>());
+    }
 }

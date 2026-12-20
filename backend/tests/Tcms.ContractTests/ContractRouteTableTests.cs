@@ -11,18 +11,6 @@ namespace Tcms.ContractTests;
 [TestFixture]
 public sealed class ContractRouteTableTests
 {
-    /// <summary>
-    /// Plan 034 (two project roles): contracted by C1, answering <c>501</c> until B4 builds them and empties this list.
-    /// </summary>
-    private static readonly string[] AwaitingPlan034 =
-    [
-        RouteKey.Of("POST", TcmsApp.ApiPrefix + "/projects/{projectId}/invitations"),
-        RouteKey.Of("PATCH", TcmsApp.ApiPrefix + "/role-assignments/{assignmentId}"),
-        RouteKey.Of("GET", TcmsApp.ApiPrefix + "/projects/{projectId}/ci-credentials"),
-        RouteKey.Of("POST", TcmsApp.ApiPrefix + "/projects/{projectId}/ci-credentials"),
-        RouteKey.Of("DELETE", TcmsApp.ApiPrefix + "/projects/{projectId}/ci-credentials/{tokenId}"),
-    ];
-
     [Test]
     public async Task Should_MapEveryContractOperationExactlyOnce_When_TheAppIsBuilt()
     {
@@ -86,7 +74,7 @@ public sealed class ContractRouteTableTests
         Assert.Multiple(() =>
         {
             Assert.That(api, Has.Count.EqualTo(contract.Count));
-            Assert.That(stubbed, Is.EquivalentTo(AwaitingPlan034));
+            Assert.That(stubbed, Is.Empty);
         });
     }
 

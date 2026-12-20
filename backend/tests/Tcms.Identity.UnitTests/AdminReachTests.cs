@@ -39,4 +39,37 @@ public sealed class AdminReachTests
             Assert.That(Reach(true).MaySee(null), Is.False);
         });
     }
+
+    [TestCase(true)]
+    [TestCase(false)]
+    public void Should_ReadAProjectsGrantsByProjectRead_When_TheGrantNamesOne(bool companyWide)
+    {
+        Assert.Multiple(() =>
+        {
+            Assert.That(Reach(companyWide).MayReadGrant(Seen), Is.True);
+            Assert.That(Reach(companyWide).MayReadGrant(Elsewhere), Is.False);
+        });
+    }
+
+    [Test]
+    public void Should_ReadCompanyWideGrants_When_TheCallerIsOnAProject()
+    {
+        Assert.That(Reach(false).MayReadGrant(null), Is.True);
+    }
+
+    [Test]
+    public void Should_ReadCompanyWideGrants_When_TheCallerMayGrantThemAndIsOnNoProject()
+    {
+        var reach = new AdminReach([], [], true, false, false, false, true);
+
+        Assert.That(reach.MayReadGrant(null), Is.True);
+    }
+
+    [Test]
+    public void Should_HideCompanyWideGrants_When_TheCallerIsOnNoProject()
+    {
+        var reach = new AdminReach([], [], false, false, false, false, true);
+
+        Assert.That(reach.MayReadGrant(null), Is.False);
+    }
 }

@@ -32,6 +32,7 @@ internal static class ProjectServices
         services.AddScoped(_ => Substitute.For<IPeopleDirectory>());
         services.AddScoped(_ => Substitute.For<ITeamDirectory>());
         services.AddScoped(_ => Substitute.For<IClientDirectory>());
+        services.AddScoped(_ => Substitute.For<IProjectManagers>());
         services.AddTcmsProject();
         return services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true });
     }

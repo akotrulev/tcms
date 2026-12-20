@@ -45,8 +45,9 @@ public sealed class DemoCompanySeeder(
 
         report.Credential(spec.AdminEmail, "Company Admin", spec.DisplayName);
 
-        var projectIds = await ProjectsAsync(spec, adminId, report, label, cancellationToken);
-        var peopleIds = await PeopleAsync(spec, provisioned, projectIds, report, label, cancellationToken);
+        var peopleIds = await PeopleAsync(spec, provisioned, report, cancellationToken);
+        var projectIds = await ProjectsAsync(spec, adminId, peopleIds, report, label, cancellationToken);
+        await GrantsAsync(spec, adminId, peopleIds, projectIds, report, label, cancellationToken);
         await TeamsAsync(adminId, peopleIds, report, label, cancellationToken);
         await ContentAsync(spec, provisioned, projectIds, peopleIds, force, report, label, cancellationToken);
 
@@ -76,8 +77,17 @@ public sealed class DemoCompanySeeder(
         }
     }
 
+    /// <summary>
+    /// Each project is created with the plan's Manager for it as its first Manager, so the admin is Manager of none. With
+    /// nobody to name, because the invitation was refused, the admin is.
+    /// </summary>
     private async Task<Dictionary<string, Guid>> ProjectsAsync(
-        DemoSeedPlan.CompanySpec spec, Guid adminId, DemoSeedReport report, string label, CancellationToken cancellationToken)
+        DemoSeedPlan.CompanySpec spec,
+        Guid adminId,
+        Dictionary<string, Guid> peopleIds,
+        DemoSeedReport report,
+        string label,
+        CancellationToken cancellationToken)
     {
         var ids = new Dictionary<string, Guid>(StringComparer.Ordinal);
         foreach (var project in spec.Projects)
@@ -89,7 +99,10 @@ public sealed class DemoCompanySeeder(
             }
 
             var outcome = await projects.CreateAsync(
-                adminId, new ProjectBody(project.Key, project.Name, project.Description, null, null), cancellationToken);
+                adminId,
+                new ProjectBody(
+                    project.Key, project.Name, project.Description, null, null, FirstManagerOf(spec, peopleIds, project.Key)),
+                cancellationToken);
             if (outcome is ProjectWrite.Created created)
             {
                 ids[project.Key] = created.View.Id;
@@ -112,13 +125,18 @@ public sealed class DemoCompanySeeder(
                 && (person.ProjectKeys.Count == 0 || person.ProjectKeys.Contains(projectKey, StringComparer.Ordinal)))
             .ToDictionary(person => person.Email, person => peopleIds[person.Email], StringComparer.Ordinal);
 
-    /// <summary>Granted after the projects exist: a project grant made against a missing project is a person who sees nothing.</summary>
+    private static Guid? FirstManagerOf(
+        DemoSeedPlan.CompanySpec spec, Dictionary<string, Guid> peopleIds, string projectKey) =>
+        spec.People
+            .Where(person => person.RoleName == DemoRoles.Manager && person.ProjectKeys.Contains(projectKey, StringComparer.Ordinal))
+            .Select(person => peopleIds.TryGetValue(person.Email, out var id) ? id : (Guid?)null)
+            .FirstOrDefault(id => id is not null);
+
+    /// <summary>Invited and activated before the projects exist, so each project can name its first Manager.</summary>
     private async Task<Dictionary<string, Guid>> PeopleAsync(
         DemoSeedPlan.CompanySpec spec,
         ProvisionCompanyResult provisioned,
-        Dictionary<string, Guid> projectIds,
         DemoSeedReport report,
-        string label,
         CancellationToken cancellationToken)
     {
         var adminId = provisioned.AdminUserId;
@@ -141,11 +159,31 @@ public sealed class DemoCompanySeeder(
 
             ids[person.Email] = id;
             await ActivateAsync(provisioned.CompanyId, id, adminId, person.Email, report, cancellationToken);
-            await GrantAsync(person, id, adminId, projectIds, report, label, cancellationToken);
-            report.Credential(person.Email, person.RoleName, spec.DisplayName);
         }
 
         return ids;
+    }
+
+    /// <summary>Granted after the projects exist: a project grant made against a missing project is a person who sees nothing.</summary>
+    private async Task GrantsAsync(
+        DemoSeedPlan.CompanySpec spec,
+        Guid adminId,
+        Dictionary<string, Guid> peopleIds,
+        Dictionary<string, Guid> projectIds,
+        DemoSeedReport report,
+        string label,
+        CancellationToken cancellationToken)
+    {
+        foreach (var person in spec.People)
+        {
+            if (!peopleIds.TryGetValue(person.Email, out var userId))
+            {
+                continue;
+            }
+
+            await GrantAsync(person, userId, adminId, projectIds, report, label, cancellationToken);
+            report.Credential(person.Email, person.RoleName, spec.DisplayName);
+        }
     }
 
     /// <summary>

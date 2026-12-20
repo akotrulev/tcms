@@ -19,7 +19,8 @@ namespace Tcms.Identity;
 /// <summary>
 /// Issuing, listing and revoking API tokens — the Java <c>ApiTokenService</c>. The administrative surface is gated on
 /// <c>token:issue</c> at COMPANY scope (<see cref="AdminReach.IssueTokens"/>), asked before the payload is judged; the
-/// <c>Owned</c> paths are <see cref="AssistantService"/>'s and ask no permission. The secret leaves exactly once, in the
+/// <c>Owned</c> paths are <see cref="AssistantService"/>'s and ask no permission; the project paths are
+/// <see cref="ProjectCiCredentialService"/>'s, gated on <c>project:members</c>. The secret leaves exactly once, in the
 /// issue answer: the row keeps its prefix, <c>api_token_lookup</c> its digest, and the audit row the prefix only.
 /// </summary>
 internal sealed partial class ApiTokenService(
@@ -33,8 +34,10 @@ internal sealed partial class ApiTokenService(
 {
     public const string AdminSurface = "admin";
     public const string AssistantSurface = "assistant";
+    public const string ProjectSurface = "project";
 
     private const int MaxName = 120;
+    private const int MaxCiName = 100;
     private const string AuditIssued = "api_token.issued";
     private const string AuditRevoked = "api_token.revoked";
     private const string AuditTarget = "api_token";
@@ -70,7 +73,7 @@ internal sealed partial class ApiTokenService(
             return new ApiTokenOutcome.Forbidden();
         }
 
-        return await MintAsync(callerId, request, AdminSurface, cancellationToken);
+        return await MintAsync(callerId, request, MaxName, AdminSurface, cancellationToken);
     }
 
     /// <summary>A token the caller issues for themselves — <see cref="AssistantService"/>'s path, which asks no permission.</summary>
@@ -82,8 +85,15 @@ internal sealed partial class ApiTokenService(
             return new ApiTokenOutcome.NotFound();
         }
 
-        return await MintAsync(callerId, request, AssistantSurface, cancellationToken);
+        return await MintAsync(callerId, request, MaxName, AssistantSurface, cancellationToken);
     }
+
+    /// <summary>
+    /// A CI credential for a project the caller has already been gated on — <see cref="ProjectCiCredentialService"/>'s path.
+    /// Its name is shorter than an administrator's token name may be, as the contract says.
+    /// </summary>
+    public Task<ApiTokenOutcome> MintCiAsync(Guid callerId, ApiTokenRequest request, CancellationToken cancellationToken) =>
+        MintAsync(callerId, request, MaxCiName, ProjectSurface, cancellationToken);
 
     public async Task<ApiTokenOutcome> RevokeAsync(Guid callerId, Guid tokenId, CancellationToken cancellationToken)
     {
@@ -130,7 +140,8 @@ internal sealed partial class ApiTokenService(
     /// nobody remembers to revoke it; every other role may be open-ended.
     /// </summary>
     internal static async Task<IReadOnlyDictionary<string, IReadOnlyList<string>>?> ValidateAsync(
-        ApiTokenRequest request, DateTimeOffset now, Func<string, Task<bool>> liveNameExists, Func<Guid, Task<string?>> roleScopeOf)
+        ApiTokenRequest request, int maxName, DateTimeOffset now, Func<string, Task<bool>> liveNameExists,
+        Func<Guid, Task<string?>> roleScopeOf)
     {
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(liveNameExists);
@@ -141,9 +152,9 @@ internal sealed partial class ApiTokenService(
         {
             errors["name"] = ["Give the token a name, so it can be told apart when it has to be revoked."];
         }
-        else if (name.Length > MaxName)
+        else if (name.Length > maxName)
         {
-            errors["name"] = [$"Keep the name to {MaxName} characters or fewer."];
+            errors["name"] = [$"Keep the name to {maxName} characters or fewer."];
         }
         else if (await liveNameExists(name))
         {
@@ -183,12 +194,14 @@ internal sealed partial class ApiTokenService(
         return errors.Count == 0 ? null : errors;
     }
 
-    private async Task<ApiTokenOutcome> MintAsync(Guid callerId, ApiTokenRequest request, string surface, CancellationToken cancellationToken)
+    private async Task<ApiTokenOutcome> MintAsync(
+        Guid callerId, ApiTokenRequest request, int maxName, string surface, CancellationToken cancellationToken)
     {
         var companyId = companyContext.CompanyId ?? throw new CompanyContextMissingException();
         var now = time.GetUtcNow();
         var errors = await ValidateAsync(
             request,
+            maxName,
             now,
             name => db.Set<TokenEntity>().AnyAsync(row => row.Name == name && row.RevokedAt == null, cancellationToken),
             roleId => db.Set<PersistedRole>().AsNoTracking()
@@ -220,7 +233,8 @@ internal sealed partial class ApiTokenService(
             new IssuedApiTokenView(secret.Secret, ViewOf(minted.Token, await RoleNamesAsync(cancellationToken))));
     }
 
-    private async Task<ApiTokenOutcome> WithdrawAsync(TokenEntity found, Guid actorId, string surface, CancellationToken cancellationToken)
+    /// <summary>Revokes a token its caller has already found and been allowed to revoke.</summary>
+    public async Task<ApiTokenOutcome> WithdrawAsync(TokenEntity found, Guid actorId, string surface, CancellationToken cancellationToken)
     {
         var now = time.GetUtcNow();
         if (!found.Revoke(now))

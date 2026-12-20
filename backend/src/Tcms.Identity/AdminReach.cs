@@ -30,6 +30,13 @@ public sealed record AdminReach(
     /// </summary>
     public bool MayStaff(Guid? projectId) => projectId is { } project ? StaffableProjects.Contains(project) : CompanyWide;
 
+    /// <summary>
+    /// May this caller see the grants of <paramref name="projectId"/> (plan 034): a project's by anyone who reads that
+    /// project, the company-wide ones by anyone on at least one project, and by whoever may grant them.
+    /// </summary>
+    public bool MayReadGrant(Guid? projectId) =>
+        projectId is { } project ? VisibleProjects.Contains(project) : CompanyWide || VisibleProjects.Count > 0;
+
     /// <summary>Whether a project's <em>name</em> may be put on the wire for this caller.</summary>
     public bool MaySee(Guid? projectId) => projectId is { } project && VisibleProjects.Contains(project);
 }

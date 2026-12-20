@@ -16,6 +16,9 @@ public abstract record RoleGrant
 
     public sealed record Invalid(IReadOnlyDictionary<string, IReadOnlyList<string>> Errors) : RoleGrant;
 
+    /// <summary>The person or team already holds a different role on this project (plan 034): one direct grant each.</summary>
+    public sealed record AlreadyOnProject(string RoleName) : RoleGrant;
+
     /// <summary>The identical grant already existed — 200, not 409: the caller's intent is already true.</summary>
     public sealed record Existing(WireRoleAssignment View) : RoleGrant;
 

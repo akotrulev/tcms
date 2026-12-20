@@ -605,6 +605,8 @@ public sealed class RoleGrantEndpointTests : ApiTest
     [Test]
     public async Task Revoking_Should_RefuseOnAssignmentId_When_AManagerRevokesTheirOwnManagerGrant()
     {
+        await Seed.ProjectGrantAsync(west, RoleIds.Manager, newcomerId, alpha, Cancellation);
+
         var response = await Api.RoleAssignments(lead).RevokeRawAsync(grantLead, Cancellation);
 
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest), response.Content);
@@ -614,6 +616,8 @@ public sealed class RoleGrantEndpointTests : ApiTest
     [Test]
     public async Task Revoking_Should_RollTheDeleteAndItsAuditBack_When_TheLockoutIsRefused()
     {
+        await Seed.ProjectGrantAsync(west, RoleIds.Manager, newcomerId, alpha, Cancellation);
+
         await Api.RoleAssignments(lead).RevokeRawAsync(grantLead, Cancellation);
 
         var granted = await Access.AuditRowsAsync(west, Granted, Cancellation);
@@ -652,6 +656,8 @@ public sealed class RoleGrantEndpointTests : ApiTest
     [Test]
     public async Task Revoking_Should_RevokeAnything_When_AnInstanceAdminAsks()
     {
+        await Seed.ProjectGrantAsync(west, RoleIds.Manager, newcomerId, alpha, Cancellation);
+
         var response = await Api.RoleAssignments(operatorSession).RevokeRawAsync(grantLead, Cancellation);
 
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.NoContent), "the SYSTEM term survives it");
@@ -660,6 +666,8 @@ public sealed class RoleGrantEndpointTests : ApiTest
     [Test]
     public async Task Revoking_Should_TakeTheProjectAway_When_ACompanyAdminRevokesSomebodyElsesGrant()
     {
+        await Seed.ProjectGrantAsync(west, RoleIds.Manager, newcomerId, alpha, Cancellation);
+
         var response = await Api.RoleAssignments(admin).RevokeRawAsync(grantLead, Cancellation);
 
         var projects = await Api.Projects(lead).ListAsync(Cancellation);
@@ -673,6 +681,8 @@ public sealed class RoleGrantEndpointTests : ApiTest
     [Test]
     public async Task Revoking_Should_AuditTheActorAndTheGrant_When_AGrantIsRevoked()
     {
+        await Seed.ProjectGrantAsync(west, RoleIds.Manager, newcomerId, alpha, Cancellation);
+
         var response = await Api.RoleAssignments(admin).RevokeRawAsync(grantLead, Cancellation);
 
         var recorded = await Access.AuditRowsAsync(west, Revoked, Cancellation);
@@ -775,11 +785,11 @@ public sealed class RoleGrantEndpointTests : ApiTest
     }
 
     [Test]
-    public async Task Reads_Should_ShowAManagerOnlyTheGrantsOnTheirProject_When_GrantsAreListed()
+    public async Task Reads_Should_ShowAManagerTheirProjectsAndTheCompanyWideGrants_When_GrantsAreListed()
     {
         var ids = (await Api.RoleAssignments(lead).ListAsync(null, Cancellation)).Select(assignment => assignment.Id);
 
-        Assert.That(ids, Is.EqualTo(new[] { grantLead }), "exactly what the caller could revoke");
+        Assert.That(ids, Is.EquivalentTo(new[] { grantLead, grantAdmin }), "034 D17: read, which is wider than revoke");
     }
 
     [Test]

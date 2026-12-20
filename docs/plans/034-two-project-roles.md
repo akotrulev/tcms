@@ -6,18 +6,18 @@ invite people by email, keep at least one Manager on every project, and issue th
 credentials. An assistant does Member work only, and a CI credential may also create, edit and comment
 on issues. Spec: `docs/specs/2026-12-12-two-project-roles-design.md` (system plan 024, F1).
 
-**Status:** C1, S1, B1, B2 and B3 are built (2026-12-20): the contract, its three generated copies, the roles
-spec and its matrix copies describe Manager, Member and the 11 keys, V16 seeds them, every backend check site
-names them, and the backend's module suites run on them. The test plan (TD1) and the 74-case suite (TD2) are
-written, as are Q1's 108 acceptance tests. Next: B4. Waiting for the owner: the test plan's §12 defaults (D17,
-D18), two criteria the code does not meet as written — AC12's quarantine clause (D20) and AC16 under default
-settings (D21) — and `ExportTablesTests` (D27).
-Built but unverified: the five new operations answer `501` and `firstManagerId` is ignored (B4).
-Red until a later task: `CredentialReachTests`' 13 AC13 cases and two `Tcms.ContractTests` (B4); the two
-SPA-catalogue tests and the frontend's `npm run build` (FE1); `processes.test.ts` in `@tcms/client` and the
-`@tcms/mcp` typecheck (T1). The `@tcms/cli` and `@tcms/mcp` suites were not run (T1). Existing instances (the
-lab included) must be rebuilt or re-seeded now that B2 has landed (system plan 024 D5; D15). Re-based on the
-.NET backend on 2026-12-16 (D8; system plan 024 D25).
+**Status:** C1, S1, B1, B2, B3 and B4 are built (2026-12-20): the contract, its three generated copies, the
+roles spec and its matrix copies describe Manager, Member and the 11 keys, V16 seeds them, every backend check
+site names them, and the server enforces the grant rules, the last Manager, project invitations, the first
+Manager and project CI credentials. The test plan (TD1) and the 74-case suite (TD2) are written, and Q1's
+acceptance tests are green bar one (D20). Next: T1 and FE1. Waiting for the owner: the test plan's §12 defaults
+(D17, D18), two criteria the code does not meet as written — AC12's quarantine clause (D20) and AC16 under
+default settings (D21) — `ExportTablesTests` (D27), and two readings B4 took (D29, D32).
+Built but unverified: B4's spans and counters have not been seen on a collector (G1).
+Red until a later task: the two SPA-catalogue tests and the frontend's `npm run build` (FE1);
+`processes.test.ts` in `@tcms/client` and the `@tcms/mcp` typecheck (T1). The `@tcms/cli` and `@tcms/mcp`
+suites were not run (T1). Existing instances (the lab included) must be rebuilt or re-seeded now that B2 has
+landed (system plan 024 D5; D15). Re-based on the .NET backend on 2026-12-16 (D8; system plan 024 D25).
 
 **Test design:** TD1 (test plan) and TD2 (test cases) cover AC1–AC17. UI journeys J1–J5 are proven by
 Vitest + RTL tests in FE2, not by a browser e2e suite: the repository has none, and building one is
@@ -337,6 +337,35 @@ no API call produces after B4.
 **D27 (2026-12-20, B3) — One Provisioning test stays red.** B3's deliverable says the Provisioning tests pass.
 `ExportTablesTests.Should_WalkOrExcludeEveryTableAndNeverBoth_…` was red before this plan and waits for the
 owner's decision (CLAUDE.md "Commands"; plan 033 D47, D60), so B3 left it.
+
+**D28 (2026-12-20, B4) — `Tcms.Project` asks through a port of its own.** Task B4 and its prompt say the
+first Manager is granted through `Tcms.Identity`'s public grant service, a reference `Tcms.ArchitectureTests`
+allows between foundation projects. `Tcms.Identity` already references `Tcms.Project`, so the reference back
+would be a cycle and does not build. `Tcms.Project` declares `IProjectManagers` and `RoleGrantService`
+implements it; the grant and its audit row still join the create's transaction.
+
+**D29 (2026-12-20, B4) — A creator who is no member names no first Manager and none is granted.** §3 says
+`firstManagerId` defaults to the caller and must be an `ACTIVE` or `INVITED` member, otherwise `400`. An
+Instance Admin with no membership creating a project without it is both: read one way it is a `400`, read the
+other (`ProjectCreateEndpointTests`, green since plan 026) a `201`. The code answers `201` and grants nobody,
+so that project has no Manager until somebody who reaches it grants one. A grant for a non-member would count
+for nothing. A named non-member is still `400`. For the owner to overrule.
+
+**D30 (2026-12-20, B4) — The demo seed invites before it creates projects.** No task mentions the seeder.
+With `firstManagerId` defaulting to the caller, its admin became Manager of all five demo projects, which
+changed the seeded grants and vertex's invoice (3 `SeedDemoDataTests` red). The seeder now invites first and
+names the plan's Manager for each project. Its report no longer prints a "Manager on a project" line for
+those people: the grant already exists when the grants are made.
+
+**D31 (2026-12-20, B4) — The branch floor is read from unit and integration runs merged.** The prompt asks
+for unit tests covering the new branches at ≥ 80%. Most of them are behind a `DbContext`, which the .NET test
+rules forbid substituting, and there is no in-memory lane. Unit tests cover the branches that need no
+database; the rest are the integration suite's.
+
+**D32 (2026-12-20, B4) — An invitation gives a returning person their old grant back.** §3 has an invitation
+return an existing direct grant unchanged, and D17 keeps a removed member's row. Together, inviting somebody
+who was removed restores the role they held, Manager included, not Member. The inviter holds
+`project:members`, so it gives nothing they could not give. For the owner to overrule.
 
 ## Answered questions (2026-12-12)
 
@@ -798,6 +827,29 @@ then the floor over the files it created or changed. Do not run the unfiltered s
 - The new endpoints take span and metric names from plan 026's naming scheme (plan §4, "Telemetry").
 - **Not in B4:** screens (FE2); CLI and MCP verbs for these endpoints (none are added: the spec names
   no consumer for them there).
+- **As built (2026-12-20):** the five operations are mapped and the stub table is empty; `firstManagerId` is
+  granted in the create transaction.
+  - **Where:** `Tcms.Identity` — `RoleGrantService` (`RoleGrantRules`, `ProjectLock`, `RoleChange`),
+    `ProjectInviteService`/`ProjectInvitationEndpoints`, `ProjectCiCredentialService`/`…Endpoints`,
+    `MembershipInviteService.FindOrInviteAsync` (the shared find-or-create); `Tcms.Project/IProjectManagers` (D28);
+    `AdminReach.MayReadGrant` (D17), described on `GET /role-assignments` in `openapi.yaml`, copies regenerated.
+    "`ProjectCreateService`" is `ProjectWriteService` on .NET.
+  - **Signals:** spans `identity.role_assignment.write`, `identity.project_invitation.create`,
+    `identity.ci_credential.write`; counters `tcms.identity.role_assignment.writes` (`method`, `outcome`),
+    `tcms.identity.project_invitation.handled` (`outcome`), and `tcms.identity.api_token.issued` / `.revoked`
+    with `surface=project`. None of these was watched arriving at a collector (G1).
+  - **Existing tests changed** beyond test plan §7: three more `RoleGrantEndpointTests` revoked a project's only
+    Manager (by an admin or the operator) and now stage a second one.
+  - **Gate:** build 0 warnings, `dotnet format --verify-no-changes` clean; Identity unit 365 of 366 (the SPA
+    catalogue, FE1), Project 172, Server 290, ContractTests 47, Architecture 153; the integration filter 781 of
+    783 (`QuarantineRuleTests`, D20; `SeedDataTests.areasMatchTheSpa`, FE1); `.Operator.` with the role-grant and
+    project-create classes 170 of 170; `citedFiles` + `tierClaims` 10 of 10.
+  - **Coverage** (unit and integration merged, D31): 88.9% of branches over the changed files (637 of 716);
+    `RoleGrantService` 88.7, `ProjectInviteService` 92.8, `ProjectWriteService` 83.7,
+    `ProjectCiCredentialService` 90.9.
+  - **Known gaps:** the gate of a change or revoke is read before the project lock, so a caller demoted in that
+    instant can still finish a write on a third person (the project keeps a Manager). Two projects inviting one new
+    address at the same moment can answer one `500`, as two `POST /users` can already.
 
 ### T1 — the client, CLI and MCP server on the new keys
 
@@ -1011,100 +1063,9 @@ G1's walk, which re-seeds the lab only.
 | G1 | `fe` | `fe-react` | FE2, T1, B4, TD2 | — | ~150k |
 | DOC1 | `docs` | `documenter` | G1 | — | ~120k |
 
-Landed: C1, S1, B1, TD1, TD2, Q1, B2, B3 (2026-12-20). Every other prompt is live.
+Landed: C1, S1, B1, TD1, TD2, Q1, B2, B3, B4 (2026-12-20). Every other prompt is live.
 
 ---
-
-### B4 — grants, the last Manager, invitations, first Manager, project CI credentials (be-dotnet, be)
-
-````
-Depends on: B3
-Agent: be-dotnet · Stack: be
-
-You are `be-dotnet`. Task B4 of docs/plans/034-two-project-roles.md: the grant rules, the last
-Manager, project invitations, the first Manager and project CI credentials.
-
-Deliverable: the five stubbed operations and firstManagerId behave as plan §3 states and none of the
-five is left on the contract stub table; every Q1 test but QuarantineRuleTests (D20) passes; unit tests cover RoleGrantService's new
-branches, ProjectInviteService, ProjectCreateService's first-Manager path and the CI-credential service
-at ≥ 80% of branches.
-
-Read, in this order:
-1. CLAUDE.md ("Tenancy", "Backend", "Run the gates locally").
-2. The plan: §3, §4, D8, D17, D18, task B4, and "Close-out — every task".
-3. docs/specs/2026-12-12-two-project-roles-design.md: `## API surface`, `## Error handling`,
-   `## Data model`.
-4. backend/tests/Tcms.IntegrationTests/Acceptance/TwoRoles/ — every class there, and Q1's As built.
-5. In backend/src/Tcms.Identity: RoleGrantService, MembershipInviteService, ApiTokenService and their
-   endpoint classes; in backend/src/Tcms.Project: ProjectCreateService.
-
-Do:
-- RoleGrantService: one direct grant per grantee per project (409 already-on-project, also from the
-  unique index); Manager for people on one project only (400 on roleId); Change(assignmentId, roleId)
-  for PATCH; the last-Manager lock (`SELECT id FROM project WHERE id = … FOR UPDATE`, raw SQL in the
-  grant's transaction) and count on change and revoke, for every caller.
-- ProjectInviteService and ProjectInvitationEndpoints: extract MembershipInviteService's find-or-create
-  into a method both call; check project:members before reading the body; grant Member in the same
-  transaction; identical responses for new and existing addresses.
-- ProjectCreateService: firstManagerId (default caller), an ACTIVE or INVITED member, else 400 on
-  firstManagerId; the Manager grant in the create transaction, through Tcms.Identity's grant service.
-- ProjectCiCredentialEndpoints and its service over ApiTokenService: Automation Service only, project
-  fixed to the path, owner = caller, optional expiresAt, the secret returned once; a token of another
-  project or another role is 404.
-- Take each operation off the stub table as it lands, and its line out of
-  ContractRouteTableTests.AwaitingPlan034 (tests/Tcms.ContractTests); the list ends empty and goes.
-- ProjectBody gains FirstManagerId: Tcms.ContractTests reports it as contract-only until then.
-- RoleGrantService.DuplicateGrantIndexes does not list V16's uq_role_assignment_project_user / _team,
-  so a different second role answers 500 today.
-- V16 parked some retired-role tokens on Automation Service, revoked (plan D14): the credential list
-  must not show one as live.
-- Follow the operation descriptions C1 wrote in openapi.yaml: an identical re-grant stays 200 and
-  only a different role is 409 already-on-project; an invitation to somebody who already holds a
-  direct grant returns it unchanged (201 only when a link was minted); CiCredential is its own schema,
-  not ApiToken, with name 1–100 (ApiToken allows 120) and a nullable expiresAt.
-- Span and metric names from plan 026's naming scheme.
-- GET /role-assignments (plan D17): project:read on a project reads its direct and team grants;
-  company-wide grants are read by anyone on at least one project; a person on no project still gets
-  []. Writes stay gated as they are. A grant of a member removed from the company is neither listed nor
-  counted by the last-Manager rule; the row stays. Say the new visibility in the operation's
-  description in openapi.yaml and regenerate all three copies.
-- The sole Manager acting on themselves gets 409 last-manager, before the self-lockout 400; with
-  another Manager, DELETE of one's own grant stays 400 and PATCH to Member is 200 (D18).
-- Existing tests that assert the old behaviour, yours to change (test plan §7; B3 renamed them):
-  ProjectCreateEndpointTests' "ServeANullRole_When_NoProjectGrantWasMinted"; RoleGrantEndpointTests'
-  "AManagerRevokesTheirOwnManagerGrant", "RollTheDeleteAndItsAuditBack_When_TheLockoutIsRefused" (both
-  revoke alpha's sole Manager, so D18 makes them 409 unless a second Manager is staged) and
-  "ShowAManagerOnlyTheGrantsOnTheirProject".
-- PermissionEvaluatorTests, OrgChartEndpointTests and ProjectEndpointTests write company-wide or team
-  Manager rows through Seed (D26): your grant rules must not be applied to the harness.
-
-Traps:
-- Q1's tests are read-only. A test you believe wrong stays red as a dated D<n> with both readings.
-- Tcms.Project may reference Tcms.Identity only because both are foundation projects
-  (Tcms.ArchitectureTests/ModuleRules.cs): add no other cross-module reference.
-- A company-owned query in a scope with no company throws CompanyContextMissingException.
-- Problem bodies go through Tcms.Http's helpers; never write a status and a string by hand.
-- `backend/` is the .NET tree after plan 033's rename (plan §4).
-- The assertions behind Q1's 501s have never run: a failure after an operation lands may be the test's.
-  It still stays red, as a D<n>.
-- Q1's concurrency tests hold the project row `FOR UPDATE` and wait for both requests to queue behind it.
-  TwoManagersRemoveEachOtherAtOnce flips today; with the lock taken before the count it passed 10 of 10,
-  so a flip after your change means the lock is missing or late.
-
-Not in B4: screens (FE2); CLI and MCP verbs for these endpoints.
-
-Gate:
-  cd backend && dotnet build Tcms.slnx && dotnet format Tcms.slnx --verify-no-changes
-  dotnet test tests/Tcms.Identity.UnitTests
-  dotnet test tests/Tcms.Project.UnitTests
-  dotnet test tests/Tcms.ContractTests
-  dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Acceptance.TwoRoles.|FullyQualifiedName~.Identity.|FullyQualifiedName~.Project.|FullyQualifiedName~.Schema.SeedDataTests"
-The two SPA-catalogue tests (Identity.UnitTests, SeedDataTests) stay red until FE1.
-Then the branch floor over the files you created or changed (plan §4). Do not run the unfiltered suite.
-
-Commit: `feat(identity): last Manager, project invitations, first Manager, project CI credentials (034 B4)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### T1 — the client, CLI and MCP server on the new keys (tooling-engineer, ts)
 
@@ -1256,6 +1217,11 @@ Do:
 - Role reference: six roles + Assistant + CI credential, derived from the catalogue.
 - Settings rail: People for everyone; CI credentials on project:members.
 - Test ids exactly as the spec's `### Screens` name them.
+- From B4: `GET /role-assignments?projectId=` returns that project's grants only; the company-wide rows S1
+  shows come from the list without `projectId`. A removed member's grants are not listed. The server's own
+  sentences are `<Name> is this project's only Manager. Make someone else Manager first.` (type
+  `last-manager`), `Already on this project as <role>.` (type `already-on-project`) and `Choose a member of
+  this company.` on `firstManagerId`.
 - Your rows in docs/test-plans/034-two-project-roles.md: TP-001–TP-005 (J1–J5), TP-047–TP-052,
   TP-057. Cite the id beside the AC.
 - S2's picker is GET /users plus GET /teams: the grantees lookup the spec names returns at most three
@@ -1310,7 +1276,8 @@ Gate, in this order:
   (cd frontend && npx vitest run --coverage --coverage.reporter=text $(git diff --name-only "$(git log --diff-filter=A --format=%h -1 -- ../docs/plans/034-two-project-roles.md)" HEAD -- 'src/**/*.ts' 'src/**/*.tsx' | grep -v test | sed 's#^#--coverage.include=#'))
 Then "Branch coverage" in backend/TestResults/coverage/Summary.txt, and the telemetry smoke: plan 026
 O1's local stack up, B4's acceptance tests once more with
-OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4317, then deploy/local/smoke.sh for the spans B4 named.
+OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4317, then deploy/local/smoke.sh for the spans B4 named:
+identity.role_assignment.write, identity.project_invitation.create, identity.ci_credential.write.
 
 Fix loop: reproduce each failure with the narrowest filter, fix it there, rerun only what failed, then
 rerun the whole set once to close. Never a full run to check one fix. A failure that moves between

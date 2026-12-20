@@ -51,10 +51,28 @@ internal sealed partial class MembershipInviteService(
             return new MembershipInvite.Invalid(errors);
         }
 
-        var email = input.Email.Trim();
-        var displayName = input.DisplayName.Trim();
-        var now = time.GetUtcNow();
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        var (membership, issued) = await FindOrInviteAsync(
+            callerId, input.Email.Trim(), input.DisplayName.Trim(), cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        var view = new UserInvitation(
+            invitations.Delivered(companyId, membership.UserId),
+            issued.ExpiresAt,
+            issued.Issued,
+            await directory.UserViewOfAsync(membership, true, cancellationToken));
+        return issued.Issued ? new MembershipInvite.Invited(view) : new MembershipInvite.Unchanged(view);
+    }
+
+    /// <summary>
+    /// Finds or creates the account and this company's membership, and mints a link when one is due — what a company invitation
+    /// and a project invitation (<see cref="ProjectInviteService"/>) share. An active member gets no link. Runs in the
+    /// caller's transaction, after the caller's gate and with both values validated and trimmed.
+    /// </summary>
+    internal async Task<(CompanyMembership Membership, InvitationIssue Issue)> FindOrInviteAsync(
+        Guid callerId, string email, string displayName, CancellationToken cancellationToken)
+    {
+        var companyId = companyContext.CompanyId ?? throw new CompanyContextMissingException();
+        var now = time.GetUtcNow();
         var account = await users.FindByEmailAsync(email, cancellationToken);
         if (account is null)
         {
@@ -72,11 +90,6 @@ internal sealed partial class MembershipInviteService(
             db.Add(membership);
             await db.SaveChangesAsync(cancellationToken);
         }
-        else if (membership.IsActive)
-        {
-            return new MembershipInvite.Unchanged(
-                new UserInvitation(false, null, false, await directory.UserViewOfAsync(membership, true, cancellationToken)));
-        }
         else if (membership.Status == MembershipStatus.Removed)
         {
             membership.Reinvite(displayName, callerId, now);
@@ -90,13 +103,7 @@ internal sealed partial class MembershipInviteService(
             await db.SaveChangesAsync(cancellationToken);
         }
 
-        await transaction.CommitAsync(cancellationToken);
-        var view = new UserInvitation(
-            invitations.Delivered(companyId, account.Id),
-            issued.ExpiresAt,
-            issued.Issued,
-            await directory.UserViewOfAsync(membership, true, cancellationToken));
-        return issued.Issued ? new MembershipInvite.Invited(view) : new MembershipInvite.Unchanged(view);
+        return (membership, issued);
     }
 
     /// <summary>

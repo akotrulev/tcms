@@ -187,6 +187,53 @@ public sealed class EntityBehaviourTests
     }
 
     [Test]
+    public void Should_ChangeOnlyTheRole_When_AGrantIsPromoted()
+    {
+        var grant = RoleAssignment.ForUserOnProject(Grant, Company, Role.MemberId, User, ProjectId, null, Now);
+
+        grant.ChangeRole(Role.ManagerId);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(grant.RoleId, Is.EqualTo(Role.ManagerId));
+            Assert.That(grant.UserId, Is.EqualTo(User));
+            Assert.That(grant.ProjectId, Is.EqualTo(ProjectId));
+        });
+    }
+
+    [Test]
+    public void Should_CountAsAProjectsManager_When_APersonHoldsManagerOnIt()
+    {
+        var grant = RoleAssignment.ForUserOnProject(Grant, Company, Role.ManagerId, User, ProjectId, null, Now);
+
+        Assert.That(grant.IsPersonsManagerGrant, Is.True);
+    }
+
+    [Test]
+    public void Should_NotCountAsAProjectsManager_When_TheManagerRowIsATeams()
+    {
+        var grant = RoleAssignment.ForTeamOnProject(Grant, Company, Role.ManagerId, Team, ProjectId, null, Now);
+
+        Assert.That(grant.IsPersonsManagerGrant, Is.False);
+    }
+
+    [Test]
+    public void Should_NotCountAsAProjectsManager_When_TheManagerRowIsCompanyWide()
+    {
+        var grant = RoleAssignment.ForUserOnCompany(Grant, Company, Role.ManagerId, User, null, Now);
+
+        Assert.That(grant.IsPersonsManagerGrant, Is.False);
+    }
+
+    [Test]
+    public void Should_NotCountAsAProjectsManager_When_ThePersonIsAMember()
+    {
+        var grant = RoleAssignment.ForUserOnProject(Grant, Company, Role.MemberId, User, ProjectId, null, Now);
+
+        Assert.That(grant.IsPersonsManagerGrant, Is.False);
+    }
+
+    [Test]
     public void Should_GrantAPersonAtSystemScope_When_AnInstanceRoleIsAssigned()
     {
         var grant = InstanceRoleAssignment.ForUser(Grant, Role.InstanceAdminId, User, null, Now);

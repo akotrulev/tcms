@@ -20,7 +20,8 @@ public static class IdentityServiceCollectionExtensions
     /// <remarks>
     /// The evaluator is scoped: it memoizes for the scope, which is the Java's transaction. Plan 026 B5: invitations
     /// (<see cref="InvitationOptions"/> from <c>Tcms:Invitation</c>, <see cref="MailOptions"/> from <c>Tcms:Mail</c> — a blank
-    /// host selects the unconfigured mailer), the people, grant, member and audit-log services.
+    /// host selects the unconfigured mailer), the people, grant, member and audit-log services. Plan 034 adds project
+    /// invitations, project CI credentials and <see cref="IProjectManagers"/>.
     /// </remarks>
     public static IServiceCollection AddTcmsIdentity(this IServiceCollection services)
     {
@@ -65,6 +66,8 @@ public static class IdentityServiceCollectionExtensions
         services.TryAddScoped<MembershipRemovalService>();
         services.TryAddScoped<RoleGrantService>();
         services.TryAddScoped<IRoleGrantService>(provider => provider.GetRequiredService<RoleGrantService>());
+        services.TryAddScoped<IProjectManagers>(provider => provider.GetRequiredService<RoleGrantService>());
+        services.TryAddScoped<ProjectInviteService>();
         services.TryAddScoped<GranteeLookupService>();
         services.TryAddScoped<AuditLogService>();
         services.TryAddScoped<TeamWriteService>();
@@ -73,6 +76,7 @@ public static class IdentityServiceCollectionExtensions
         services.TryAddScoped<ApiTokenService>();
         services.TryAddScoped<IApiTokenService>(provider => provider.GetRequiredService<ApiTokenService>());
         services.TryAddScoped<AssistantService>();
+        services.TryAddScoped<ProjectCiCredentialService>();
         return services;
     }
 }

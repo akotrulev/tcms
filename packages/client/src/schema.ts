@@ -1640,7 +1640,7 @@ export interface paths {
          *     project is not a secret from the company — `GET /org-chart` already serves every
          *     person's effective role on every project the caller can open — so a read gated on
          *     `project:members` would refuse a fact a shipped endpoint discloses. `project:members`
-         *     stays the gate on every *write* to project access (`POST` / `DELETE /role-assignments`).
+         *     stays the gate on every *write* to project access (`POST` / `PATCH` / `DELETE /role-assignments`).
          *     The Project access screen therefore renders read-only for a caller without it: the
          *     entry is listed *because* the page is readable.
          */
@@ -9992,7 +9992,17 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Role grants to users and teams */
+        /**
+         * Role grants to users and teams
+         * @description **What a caller reads is wider than what they may change** (plan 034 D17). Anyone holding
+         *     `project:read` on a project reads that project's direct and team grants. Company-wide
+         *     grants are read by anyone on at least one project, and by whoever may grant them. A person
+         *     on no project receives `[]`, never a `403`. `projectId` narrows the list to the grants made
+         *     on that project: company-wide grants are not among them.
+         *
+         *     A grant of a person removed from the company is not listed, and does not count as a
+         *     project's Manager; its row stays. The writes keep their own gates (see `POST`).
+         */
         get: {
             parameters: {
                 query?: {
@@ -10235,8 +10245,8 @@ export interface paths {
          * @description One snapshot of three axes — teams, people, and the matrix cells joining them to
          *     projects. Assembled server-side because **the client cannot compute it, even in
          *     principle, for the readers this screen is for**: the only company-wide grant list on
-         *     the wire is `GET /role-assignments`, filtered to the grants the caller could *revoke*,
-         *     and a plain member holds `project:members` nowhere and so receives `[]`.
+         *     the wire is `GET /role-assignments`, filtered to the projects the caller can read, so a
+         *     person on no project receives `[]`.
          *
          *     **Gated on `company:read`**, which every member of a company holds through the
          *     non-assignable `Company Member` baseline role. Org structure is not sensitive *within*

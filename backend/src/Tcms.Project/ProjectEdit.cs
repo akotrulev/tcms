@@ -11,7 +11,8 @@ internal sealed partial record ProjectEdit(string Key, string Name, string? Desc
     public const int MaxName = 200;
     public const int MaxDescription = 2000;
 
-    public static Outcome ValidateCreate(ProjectBody body, bool keyAlreadyUsed, bool clientIsUnknown)
+    public static Outcome ValidateCreate(
+        ProjectBody body, bool keyAlreadyUsed, bool clientIsUnknown, bool firstManagerIsUnknown)
     {
         ArgumentNullException.ThrowIfNull(body);
         var errors = new FieldErrors();
@@ -48,6 +49,11 @@ internal sealed partial record ProjectEdit(string Key, string Name, string? Desc
         if (body.ClientId is not null && clientIsUnknown)
         {
             errors.Add("clientId", "That client does not exist.");
+        }
+
+        if (body.FirstManagerId is not null && firstManagerIsUnknown)
+        {
+            errors.Add("firstManagerId", "Choose a member of this company.");
         }
 
         if (body.Color is not null && !Persistence.Project.Colors.Contains(body.Color))

@@ -2,7 +2,7 @@
 # be-dotnet — orientation cache
 
 **Last verified:** 2026-12-20
-**Baseline commit:** `bedd3559` (merge of 029) + 030 B1, Q1–Q3, B2 (`37cc3e4a`), B3 (`fdc8c19a`), B4 (`1e0dcfc6`), B5 (`933b03a3`), B6 (`eeb8feec`), B7 (`f2330e0b`), B8 (`d7859b1c`) B9 (`85d4eca0`) and G1 (`f3a08ff4`; no code change), merged as `c6ae2ca9`, + 031 B1–Q3 (`bb04c626`), B2 (`6bc53613`), B3 (`e1efc752`), B4 (`7d4bf8fd`), B5 (`495945e1`), B6 (`246a0c5c`), B7 (`8dfbec6b`) and G1 (queue-committed after it; no `src/` change), merged as `b026a6d0`, + 032 B1–Q2 (`21d0123f`), B2 (`baeccd45`), B3 (`02bfcdd5`), B4 (`061ac20f`), B5 (`9f018410`), B6 (`1e27fb76`) and G1 (queue-committed after it; no `src/` or `tests/` change), + 033 Q1 (`c02569c3`) and B1 (`8f25c5a6`) and B2 (`50aa21a6`) and B3 and B4 (both queue-committed), + 033 O1 (`e92d449a`), C1 (`5863c6e0`) and C2 (queue-committed), + 033 P1, Q2, I1, S1, S2, I2, I3 (`4a9b5703`) and G1 (queue-committed after it), + 034 C1 (`0910397e`), S1 (`595164a4`) and B1 (queue-committed after it), + 034 TD1, TD2, Q1 (`0fbb0622`) and B2 (`06058464`) and B3 (queue-committed after it). Plans 025–032 are filed under `docs/plans/implemented/`.
+**Baseline commit:** `bedd3559` (merge of 029) + 030 B1, Q1–Q3, B2 (`37cc3e4a`), B3 (`fdc8c19a`), B4 (`1e0dcfc6`), B5 (`933b03a3`), B6 (`eeb8feec`), B7 (`f2330e0b`), B8 (`d7859b1c`) B9 (`85d4eca0`) and G1 (`f3a08ff4`; no code change), merged as `c6ae2ca9`, + 031 B1–Q3 (`bb04c626`), B2 (`6bc53613`), B3 (`e1efc752`), B4 (`7d4bf8fd`), B5 (`495945e1`), B6 (`246a0c5c`), B7 (`8dfbec6b`) and G1 (queue-committed after it; no `src/` change), merged as `b026a6d0`, + 032 B1–Q2 (`21d0123f`), B2 (`baeccd45`), B3 (`02bfcdd5`), B4 (`061ac20f`), B5 (`9f018410`), B6 (`1e27fb76`) and G1 (queue-committed after it; no `src/` or `tests/` change), + 033 Q1 (`c02569c3`) and B1 (`8f25c5a6`) and B2 (`50aa21a6`) and B3 and B4 (both queue-committed), + 033 O1 (`e92d449a`), C1 (`5863c6e0`) and C2 (queue-committed), + 033 P1, Q2, I1, S1, S2, I2, I3 (`4a9b5703`) and G1 (queue-committed after it), + 034 C1 (`0910397e`), S1 (`595164a4`) and B1 (queue-committed after it), + 034 TD1, TD2, Q1 (`0fbb0622`) and B2 (`06058464`) and B3 (`711117cc`) and B4 (queue-committed after it). Plans 025–032 are filed under `docs/plans/implemented/`.
 **Fingerprints (sha256, first 12):** `backend/global.json` d0f5d4db736c ·
 `backend/Directory.Build.props` dcd495929003 · `backend/Directory.Packages.props` 70bbcec95f01
 
@@ -111,7 +111,7 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   - `PeopleByIdAsync`: the one people map, including REMOVED members.
   - Grants render through `RoleAssignmentRendering`.
 - Write services: `MembershipInviteService`, `MembershipRemovalService`, `RoleGrantService` (outcomes `RoleGrant`,
-  `RoleRevocation`), `GranteeLookupService`, `AuditLogService` (`AuditLogQuery`, `AuditTrail`, `AuditEventPage`).
+  `RoleChange`, `RoleRevocation`), `ProjectInviteService`, `ProjectCiCredentialService`, `GranteeLookupService`, `AuditLogService` (`AuditLogQuery`, `AuditTrail`, `AuditEventPage`).
 - `ProjectMembershipService` is also `IProjectMemberDirectory`: one path to the answer.
 - Endpoints: `MapAdminEndpoints`, `MapGranteeEndpoints`, `MapProjectMemberEndpoints`, `MapAuditLogEndpoints`, and
   `Tcms.Auth.MapInvitationEndpoints`.
@@ -602,7 +602,7 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   columns scaffold as `string`. `TcmsModelTests` (Server.UnitTests) pins the host's exact table and filtered-table sets:
   scaffolding a table means editing it. `scaffold.sh` under zsh: pass tables as separate words (`${=var}`), not one string.
 
-## Two project roles (034; between B3 and B4)
+## Two project roles (034; after B4)
 - **Check sites name the 11 keys (B2).** `Tcms.ArchitectureTests/RetiredPermissionKeysTests` fails on a retired key or
   role name under `src/` (struck-through spans skipped; in `*.g.cs` and scaffolded files only code is read). A retired
   key passed to the evaluator still **throws** and answers **500**.
@@ -614,20 +614,31 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
 - `Role.ManagerId` / `Role.MemberId` (`…012` / `…013`); harness `RoleIds.Manager` / `.Member`. `// 034: was Viewer`
   now only marks a decided test (B3).
 - `role_assignment` has two more unique indexes, `uq_role_assignment_project_user` / `_team` (one direct grant per
-  grantee per project). `RoleGrantService.DuplicateGrantIndexes` does not list them yet (B4), and the scaffolded
+  grantee per project). `RoleGrantService.DuplicateGrantIndexes` lists them (B4); the scaffolded
   `RoleAssignmentConfiguration` does not declare them (no column changed).
+- **Grant rules live in `RoleGrantService`** (`RoleGrantRules` for the pure refusals). A write that can leave a project
+  without a Manager, or that must be one-at-a-time per project, takes `db.LockProjectAsync(projectId)` (`ProjectLock`,
+  `SELECT … FOR UPDATE`) inside its transaction before reading. A removed member's grant rows stay: not listed, not
+  counted as a Manager, and back if they are invited again (D32).
+- **`Tcms.Project` cannot reference `Tcms.Identity`** (Identity references Project). It declares `IProjectManagers`;
+  `RoleGrantService` implements it (D28). A unit host that calls `AddTcmsProject()` without Identity substitutes it.
+- `EnsureProjectGrantAsync` is the grant for a caller that has passed its own gate and holds a transaction.
+- Project-gated endpoints outside `Tcms.Project` use `.RequirePermission("project:members")` (404 without `project:read`,
+  403 without the key), before the body is judged: `ProjectInvitationEndpoints`, `ProjectCiCredentialEndpoints`.
+- `GET /role-assignments` reads wider than it writes (D17): `AdminReach.MayReadGrant`, not `MayStaff`.
+- The demo seed invites people before it creates projects, so each names the plan's Manager (D30).
 - A test that grants one grantee two project roles on one project now fails on those indexes. A company-wide grantee
-  may still hold two (tests stage a company-wide or team Manager through `Seed`; B4's API refuses it, plan D26).
+  may still hold two (tests stage a company-wide or team Manager through `Seed`; the API refuses it, plan D26).
+- A test that revokes or demotes a project's only Manager gets `409 last-manager`: stage a second one.
 - A data migration over a forced-RLS table loops `company` and sets `app.current_company` (V13, V15, V16).
   Prove it on a populated scratch database: `Schema/TwoProjectRolesMigrationTests` (`ScratchDatabase.MigrateTo(n)`).
   V1 itself seeds one `company` row.
 - Two unit tests pin the script list, both move with each migration: `Tcms.Server.UnitTests` `MigrateVerbTests`
   (count) and `Tcms.Tenancy.UnitTests` `TcmsMigratorTests` (V1…Vn).
-- `ContractRouteTableTests.AwaitingPlan034` names the five stubbed operations; B4 empties it. Until then two
-  `Tcms.ContractTests` tests are red (a handler per operation; `ProjectBody` lacks `firstManagerId`).
+- The contract stub table is empty again (B4); `ContractRouteTableTests` asserts it.
 - A `~DemoSeed` filter matches only Server.UnitTests' seeding tests; the integration class is `SeedDemoDataTests`.
-- Red until later tasks (after B3): `CredentialReachTests` AC13 (13, B4), the two SPA-catalogue tests (FE1),
-  `ExportTablesTests` (plan D27). Repository, Execution and Documentation tests still assert `Does.Not.Contain` on
+- Red after B4: the two SPA-catalogue tests (FE1), `QuarantineRuleTests` (plan D20), `ExportTablesTests` (plan D27);
+  `packages` typecheck at `writes.test.ts` (T1). Repository, Execution and Documentation tests still assert `Does.Not.Contain` on
   retired keys, which can no longer fail.
 
 ## Known unknowns
@@ -765,6 +776,7 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   `host.Time` a minute at a time and waiting on a real `PeriodicTimer`; `OutboxFlow.CoalesceAsync` records the event.
 
 ## Session log
+- 2026-12-20 · BUILD (034 B4) · grant rules, last Manager, project invitations, first Manager, CI credentials, D17 reads; 781 of 783 in the gate filter (D20, SPA-areas); 88.9% branches over 27 files; D28–D32.
 - 2026-12-20 · BUILD (034 B3) · the other modules' tests on Manager/Member; 1725 of 1740 integration (13 AC13, SPA-areas, ExportTables); product code unchanged bar six entity comments.
 - 2026-12-20 · BUILD (034 B2) · check sites on the 11 keys, four modules' tests green; SPA-areas test red until FE1.
 - 2026-12-20 · BUILD (034 B1) · V16 two project roles, seed test, 5 stubbed; halfway stop until B3.

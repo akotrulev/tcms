@@ -8,7 +8,7 @@ namespace Tcms.Http;
 /// </summary>
 public static class ProblemResults
 {
-    /// <summary>RFC 9457's "no further type information" — what every refusal here is but two families.</summary>
+    /// <summary>RFC 9457's "no further type information" — what every refusal here is but a few families.</summary>
     public const string BlankType = "about:blank";
 
     /// <summary>The 501 type: the operation is in the contract and this backend has not ported it yet.</summary>
@@ -81,6 +81,15 @@ public static class ProblemResults
     /// <param name="detail">One sentence that quotes neither the address nor the credential.</param>
     public static ProblemResult ImportSourceUnavailable(string detail) =>
         Create(502, "The source system did not answer", detail, type: "import-source-unavailable");
+
+    /// <summary>The person or team already holds another role directly on the project (plan 034).</summary>
+    public static ProblemResult AlreadyOnProject(string roleName) =>
+        Create(409, "Already on this project", $"Already on this project as {roleName}.", type: "already-on-project");
+
+    /// <summary>A project keeps at least one Manager (plan 034); <paramref name="name"/> is its only one.</summary>
+    public static ProblemResult LastManager(string name) =>
+        Create(409, "A project needs a Manager", $"{name} is this project's only Manager. Make someone else Manager first.",
+            type: "last-manager");
 
     /// <summary>
     /// A lost update: the <c>If-Match</c> sent is not the stored version (Java <c>Problem.stale</c>).
