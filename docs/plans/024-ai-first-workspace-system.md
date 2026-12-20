@@ -12,7 +12,7 @@ feature is planned for the .NET backend** (D25): §3 and §5 were re-based on it
 were the two plans already written. Specced and planned: F1 (plan 034, built and filed on the default
 branch, 2026-12-20), F2 (plan 035), F3 (plan 036, 2026-12-20), F4 (plan
 037, 2026-12-20), F5 (plan 038, 2026-12-20), F6 (plan 039, 2026-12-20),
-F7 (plan 040, 2026-12-20), F8 (plan 041, 2026-12-20). None on hold. Next: F9. Revised 2026-12-16: Q1 and Q3 are answered (D20, D21), and the way the owner's
+F7 (plan 040, 2026-12-20), F8 (plan 041, 2026-12-20), F9 (plan 042, 2026-12-20). None on hold. Next: F10. Revised 2026-12-16: Q1 and Q3 are answered (D20, D21), and the way the owner's
 team tests a release today (a pack and a prompt per area, runbooks run by a tester's assistant,
 findings verified before they are logged) is written in as D22–D24, the widened F11 and the new F16 and
 F17. One question is left open, Q2, and it blocks no feature. Unverified: of this plan only F1 is
@@ -397,7 +397,7 @@ token (D38).
 | Role grant | Access and project setup | A person holding Manager, or a person or team holding Member, on a project; a Member grant on every project of the company; or a company role (D16) |
 | Issue | Work | A unit of work with a key, a status, at most one stack (never on an epic; required to be in a release, D29), at most one area and one audience and a plain summary, each suggested until a person confirms it (D43); Blocked is a mark on it, not a status (D32), and so is a merge that could not put it in a release (D34) |
 | Status role | Work | Which of To do, Working, In review or Done a status is, whatever it is called; what automation binds to (D31) |
-| Issue dependency | Work | One issue needing another, across stacks: they ship together |
+| Issue dependency | Work | One issue needing another of another stack, one way: the needed one may go ahead, and a cut or close that would leave it behind is warned about (D48) |
 | Attachment | Shared surface | A stored file hanging off an issue, a comment, a verdict or any earlier owner; a draft until the text naming it is saved (D18) |
 | Repository | Access and project setup | Where a project's code is; a hint for an issue's stack and the target of a webhook |
 | Stack | Releases | One separately released part of a project's product, with exactly one open release; a new project starts with one, "Main" (D29) |
@@ -424,7 +424,7 @@ token (D38).
 | Dates and time zones | Instants in UTC; calendar dates as dates with no time; the clock is the injected `TimeProvider`, never `DateTime.UtcNow` (plan 025 D11) |
 | Tenancy | `company_id` first on every company-owned table, forced row-level security, company taken from the session only: `docs/specs/tenancy-invariants.md`. ~~The gateway holds no data of its own outside it~~ → superseded 2026-12-20 (D40): its OAuth grants, usage record and counters live in schema `gateway`, under a role that reads nothing else |
 | Config and secrets | Options classes bound from configuration and validated at start; a required value has no default and its absence stops the host. ~~A required property is `${VAR}` with no colon~~ → that was Spring's trap and does not apply to .NET. A stored secret goes through the ported `SecretCipher` (~~`Tcms.Integration`, plan 029~~ → `Tcms.Tenancy`, D39; each module with its own key); a person's own model key is never stored by the product |
-| Migrations | Plain SQL files in `backend/db/migrations/`, applied by DbUp as `tcms_owner`; an entity is re-scaffolded from the migrated database, never hand-edited (plan 025 D5, D16). Continue from `V24`; F1 takes `V16` (D17), F2 takes `V17`–`V18` (D19), F3 takes `V19`–`V20` (D30), F4 takes `V21`–`V22` (D33), F5 takes `V23` (D36), F6 takes `V24` (D41), F7 takes `V25` (D44), F8 takes `V26` (D47), so the rest continue from `V27`. Rebuild is allowed (D5): a migration may drop or replace seeded roles, statuses and boards without carrying rows over |
+| Migrations | Plain SQL files in `backend/db/migrations/`, applied by DbUp as `tcms_owner`; an entity is re-scaffolded from the migrated database, never hand-edited (plan 025 D5, D16). Continue from `V24`; F1 takes `V16` (D17), F2 takes `V17`–`V18` (D19), F3 takes `V19`–`V20` (D30), F4 takes `V21`–`V22` (D33), F5 takes `V23` (D36), F6 takes `V24` (D41), F7 takes `V25` (D44), F8 takes `V26` (D47), F9 takes `V27` (D50), so the rest continue from `V28`. Rebuild is allowed (D5): a migration may drop or replace seeded roles, statuses and boards without carrying rows over |
 | Telemetry base | OpenTelemetry traces, metrics and logs in the .NET backend, one naming scheme (plan 026 §4). A feature whose plan adds or changes service behaviour names its spans and metrics, and its gate task runs the telemetry smoke. ~~None in the backend today and none added by this plan~~ → superseded 2026-12-16 (D25). AI usage is recorded by Anvil's own usage record, per person and per project, and each AI job keeps its own payer and tokens (D40) |
 | App shell | The 48px top bar with launcher, project switcher and project tabs: `frontend/src/app/TopBar.tsx`. New screens are tabs or launcher entries, never a second shell |
 
@@ -726,6 +726,22 @@ an issue through a correction.
 **D47 (2026-12-20, F8) — F8's plan takes migration `V26`; later features continue from `V27`.** Cost:
 none.
 
+**D48 (2026-12-20, F9) — The link is "needs", and it has a direction.** A needed issue is behind when it
+is in no release, or its release has not got as far as the needing issue's: open, cut, closed. A cut that
+would leave one behind warns, and goes on only after the Manager says to cut without it; cutting the needed
+side alone only says so. Either way the other stack can be cut in the same confirmation, all or nothing.
+Both ends need a stack, and any Member, assistant or CI credential links them. It sharpens D11's "the two
+ship together". Cost: a warning can be overridden, so a release can still reach testers without what it
+needs. Spec `docs/specs/2026-12-20-issues-that-ship-together-design.md`, plan
+`docs/plans/042-issues-that-ship-together.md`.
+
+**D49 (2026-12-20, F9) — F9 fixes the rule for closing, and F10 builds it.** There is no closing until
+F10, so F10 warns by D48's rule at the production mark and at closing. Cost: F9's brief is met for closing
+only once F10 is built.
+
+**D50 (2026-12-20, F9) — F9's plan takes migration `V27`; later features continue from `V28`.** Cost:
+none.
+
 ## Answered questions (2026-11-28)
 
 - **O1 — Who does the AI work:** both; the product runs small automatic jobs itself and development
@@ -952,6 +968,11 @@ between issues of the same stack; the Blocked mark (F4). Builds on §3's Issue d
 and Release, and on D11. F4 (plan 037, D32): the card already carries the Blocked mark; the dependency mark sits beside it. F8 (plan 041, D46): the cut is `cutRelease` behind its preview (`getCutPreview`) and one cut page that names what goes and what needs a look; the warning and the joint cut belong there, and since a cut is not undone they come before it. Its plan is written for the .NET backend (§3, D25): `be-dotnet` and `qa-api-dotnet` tasks over
 `backend/src/Tcms.<Module>/` and `backend/tests/`, and nothing in Java.
 
+**As built (2026-12-20):** spec `docs/specs/2026-12-20-issues-that-ship-together-design.md`, plan
+`docs/plans/042-issues-that-ship-together.md`. Decisions D48–D50; §3's Issue dependency and Migrations
+lines corrected. No direction question was asked; the spec lists the calls for review, the one-way
+direction of the link first. Its plan waits for plan 041.
+
 ### F10 — Test and close a cut release
 
 **Epic:** E5 · **Command:** `/product:plan-feature`
@@ -969,7 +990,7 @@ filled in by an assistant's run (F16); what a run found (F17); case results besi
 deploying anything. Builds on §3's Verdict, Release and Attachment, and on D7, D9 and D22. F2
 (plan 035) gives evidence its mechanism: a verdict is one more owner of the file record, filled by
 paste, drop or pick through F2's draft-and-claim path and shown by its Markdown renderer, with the
-100 MB limit and the disk floor already in force (D18). F3 (plan 036): `CLOSED` and `closed_at` exist; an issue in a cut or closed release cannot change its stack or release (`422 release-frozen`), and F10 decides what a failed issue may change. F4 (plan 037, D31): moving a failed issue to the `WORKING`-role status keeps it in its cut release (only an open release lets go), and it returns to Done in the same release. F5 (plan 038): a fix's merged pull request does that return by itself; review-to-close can hold it, marked (D34). F8 (plan 041, D45–D46): the cut release's page and `getReleaseContents` are the tester's view; a release area (`release_area`: release, area, part) holds the owner, so the To do, In test or Tested state goes on it, per part where an area is split; what takes a verdict is an issue for testing (a story with its tasks listed under it is one); a cut release's issue cannot be deleted and a cut is not undone. Its plan is written for the .NET backend (§3, D25): `be-dotnet` and `qa-api-dotnet` tasks over
+100 MB limit and the disk floor already in force (D18). F3 (plan 036): `CLOSED` and `closed_at` exist; an issue in a cut or closed release cannot change its stack or release (`422 release-frozen`), and F10 decides what a failed issue may change. F4 (plan 037, D31): moving a failed issue to the `WORKING`-role status keeps it in its cut release (only an open release lets go), and it returns to Done in the same release. F5 (plan 038): a fix's merged pull request does that return by itself; review-to-close can hold it, marked (D34). F8 (plan 041, D45–D46): the cut release's page and `getReleaseContents` are the tester's view; a release area (`release_area`: release, area, part) holds the owner, so the To do, In test or Tested state goes on it, per part where an area is split; what takes a verdict is an issue for testing (a story with its tasks listed under it is one); a cut release's issue cannot be deleted and a cut is not undone. F9 (plan 042, D48–D49): an issue can need one of another stack (`issue_dependency`), and `getReleaseContents` carries each need with where the needed issue stands. F10 warns, by the same `NeedCheck` rule, at the production mark and at closing when a needed issue is not at least as far along: the same acknowledgment as the cut, an offer to take both releases when the other is ready, an in-production stage between `CUT` and `CLOSED`, and a needed issue that failed counts as behind. Its plan is written for the .NET backend (§3, D25): `be-dotnet` and `qa-api-dotnet` tasks over
 `backend/src/Tcms.<Module>/` and `backend/tests/`, and nothing in Java.
 
 ### F11 — What to check and a run prompt for each area at the cut
@@ -989,7 +1010,7 @@ with nothing to run that is closed by evidence (tests, tooling), and what change
 fix rejoins the cut release. Out: storing and running the runbook (F16); what a run found (F17);
 turning conditions into test cases (F12); reading the code that ships, which stays with the tester's
 assistant. Builds on §3's Pack, AI job, Release and Area, and on D2 and D22. The sheet is Markdown,
-shown by F2's renderer (plan 035, D18). F6 (plan 039): drafting is an AI job kind in `Tcms.Assist` (D37: a Member's reach, deletes nothing); unattended runs on the server agent, anything else waits for a Member to run it on their key; a waiting job carries its reason. A tester's assistant connects by address through the gateway or by stdio with a token (D38). F7 (plan 040, D42): an area is a value of the project's flat Area list, an issue has at most one and may have none, and it carries a plain `summary`. F7 set the pattern for an AI job that writes: instructions in a file embedded in `Tcms.Assist`, one MCP tool it writes through under rules the API enforces, and an evaluation under `backend/evals/`. F8 (plan 041, D45): what a tester takes is a release area or one part of a split one, so a pack and its prompt are per part; `getReleaseContents` (`tcms_read_release`) gives the issues, their summaries and the owners; a corrected area moves an issue to that area after the cut (D46). Its plan is written for the .NET backend (§3, D25): `be-dotnet` and `qa-api-dotnet` tasks over
+shown by F2's renderer (plan 035, D18). F6 (plan 039): drafting is an AI job kind in `Tcms.Assist` (D37: a Member's reach, deletes nothing); unattended runs on the server agent, anything else waits for a Member to run it on their key; a waiting job carries its reason. A tester's assistant connects by address through the gateway or by stdio with a token (D38). F7 (plan 040, D42): an area is a value of the project's flat Area list, an issue has at most one and may have none, and it carries a plain `summary`. F7 set the pattern for an AI job that writes: instructions in a file embedded in `Tcms.Assist`, one MCP tool it writes through under rules the API enforces, and an evaluation under `backend/evals/`. F8 (plan 041, D45): what a tester takes is a release area or one part of a split one, so a pack and its prompt are per part; `getReleaseContents` (`tcms_read_release`) gives the issues, their summaries and the owners; a corrected area moves an issue to that area after the cut (D46). F9 (plan 042, D48): `getReleaseContents` carries each issue's needs with where the needed one stands, so a pack says what must be on stage before an issue can be tested. Its plan is written for the .NET backend (§3, D25): `be-dotnet` and `qa-api-dotnet` tasks over
 `backend/src/Tcms.<Module>/` and `backend/tests/`, and nothing in Java.
 
 ### F16 — Runbooks run by an assistant and reported back
@@ -1028,7 +1049,7 @@ makes a report complete, verifying and who did, logging and the link it creates,
 lies on, questions and rulings, and an open issue that already describes the same defect. Out: filing
 a bug by hand (built); sending a bug to an outside tracker (the connections that exist); a finding
 from outside a release's run. Builds on §3's Finding, Run record, Issue, Verdict and Attachment, and
-on D9 and D24. Its plan is written for the .NET backend (§3, D25): `be-dotnet` and `qa-api-dotnet` tasks over
+on D9 and D24. F9 (plan 042): D11's link is `issue_dependency` (one issue needs another of another stack); the bug-to-issue link of D24 is a separate thing and does not reuse it. Its plan is written for the .NET backend (§3, D25): `be-dotnet` and `qa-api-dotnet` tasks over
 `backend/src/Tcms.<Module>/` and `backend/tests/`, and nothing in Java.
 
 ### F12 — Test cases mapped to issues by area
@@ -1136,7 +1157,7 @@ the feature on hold instead.
 ## Prompts — one per feature
 
 Plan Queue runs one block at a time, top to bottom: the order of implementation. A block pasted into a
-fresh session runs the same way. F9 is next; no feature waits on an open question. F16 and F17 were
+fresh session runs the same way. F10 is next; no feature waits on an open question. F16 and F17 were
 added on 2026-12-16 and run after F11. Every interview plans for the .NET backend (D25): a session
 that finds itself writing a Gradle command, a Java path or a `be-java` task has read a stale line and
 stops to correct it. ~~Every interview asks every round and settles nothing itself~~ → superseded
@@ -1153,7 +1174,7 @@ what a senior PM or release engineer would answer the same way and asks only the
 | F6 | Connect AI | E3 | F1 | F2, F3, F4, F5, F15 | specced (plan 039) |
 | F7 | Area, audience and stack sorted automatically | E3 | F6, F3 | F15 | specced (plan 040) |
 | F8 | Cut a release | E5 | F4, F7 | F15 | specced (plan 041) |
-| F9 | Issues that ship together | E5 | F8 | F15 | live |
+| F9 | Issues that ship together | E5 | F8 | F15 | specced (plan 042) |
 | F10 | Test and close a cut release | E5 | F8, F2 | F15 | live |
 | F11 | What to check and a run prompt for each area at the cut | E5 | F10, F6 | F15 | live |
 | F16 | Runbooks run by an assistant and reported back | E5 | F11, F10 | F15 | live |
@@ -1163,33 +1184,9 @@ what a senior PM or release engineer would answer the same way and asks only the
 | F14 | What happened and what needs you | E6 | F10, F13, F17 | F15 | live |
 | F15 | Operations modules a company can switch off | E7 | F1 | F2–F14, F16, F17 | live |
 
-F1 (plan 034), F2 (plan 035), F3 (plan 036), F4 (plan 037), F5 (plan 038), F6 (plan 039), F7 (plan 040) and F8 (plan 041) are specced and their prompts are deleted.
+F1 (plan 034), F2 (plan 035), F3 (plan 036), F4 (plan 037), F5 (plan 038), F6 (plan 039), F7 (plan 040), F8 (plan 041) and F9 (plan 042) are specced and their prompts are deleted.
 
 ---
-
-### F9 — Issues that ship together
-
-````
-Depends on: F8
-Skill: /product:plan-feature F9 of docs/plans/024-ai-first-workspace-system.md — Issues that ship together
-
-Run the `product:plan-feature` skill for F9 of this system plan: load it with the Skill tool and follow
-it in SYSTEM mode. Structure the brief; do not reinvent what common practice settles. Decide those calls
-yourself, flexibly, list them in the spec for review. Ask only difficult calls you cannot reasonably make
-(never "a default, or configurable?": seed a default that can be changed).
-
-A Member says that an issue needs an issue of another stack, such as a frontend task that
-cannot work until its backend task is on the environment; the board and the issue show the link, a
-cut warns when one would go to testers without the other and offers to cut both stacks' releases, and
-the same holds when a release is closed. In: the link and who may set it, an assistant setting it,
-the warning and the joint cut, what "at least as far along" means between two releases. Out: links
-between issues of the same stack; the Blocked mark (F4). Builds on §3's Issue dependency
-and Release, and on D11. F4 (plan 037, D32): the card already carries the Blocked mark; the dependency mark sits beside it. F8 (plan 041, D46): the cut is `cutRelease` behind its preview (`getCutPreview`) and one cut page that names what goes and what needs a look; the warning and the joint cut belong there, and since a cut is not undone they come before it. Its plan is written for the .NET backend (§3, D25): `be-dotnet` and `qa-api-dotnet` tasks over
-`backend/src/Tcms.<Module>/` and `backend/tests/`, and nothing in Java.
-
-Read the system plan's §2, §3, §5, D1–D27, the open questions that block F9 and task F9 first. Close
-out per its "Close-out — every feature" when the plan is written, or when the user puts F9 on hold.
-````
 
 ### F10 — Test and close a cut release
 
@@ -1214,7 +1211,7 @@ filled in by an assistant's run (F16); what a run found (F17); case results besi
 deploying anything. Builds on §3's Verdict, Release and Attachment, and on D7, D9 and D22. F2
 (plan 035) gives evidence its mechanism: a verdict is one more owner of the file record, filled by
 paste, drop or pick through F2's draft-and-claim path and shown by its Markdown renderer, with the
-100 MB limit and the disk floor already in force (D18). F3 (plan 036): `CLOSED` and `closed_at` exist; an issue in a cut or closed release cannot change its stack or release (`422 release-frozen`), and F10 decides what a failed issue may change. F4 (plan 037, D31): moving a failed issue to the `WORKING`-role status keeps it in its cut release (only an open release lets go), and it returns to Done in the same release. F5 (plan 038): a fix's merged pull request does that return by itself; review-to-close can hold it, marked (D34). F8 (plan 041, D45–D46): the cut release's page and `getReleaseContents` are the tester's view; a release area (`release_area`: release, area, part) holds the owner, so the To do, In test or Tested state goes on it, per part where an area is split; what takes a verdict is an issue for testing (a story with its tasks listed under it is one); a cut release's issue cannot be deleted and a cut is not undone. Its plan is written for the .NET backend (§3, D25): `be-dotnet` and `qa-api-dotnet` tasks over
+100 MB limit and the disk floor already in force (D18). F3 (plan 036): `CLOSED` and `closed_at` exist; an issue in a cut or closed release cannot change its stack or release (`422 release-frozen`), and F10 decides what a failed issue may change. F4 (plan 037, D31): moving a failed issue to the `WORKING`-role status keeps it in its cut release (only an open release lets go), and it returns to Done in the same release. F5 (plan 038): a fix's merged pull request does that return by itself; review-to-close can hold it, marked (D34). F8 (plan 041, D45–D46): the cut release's page and `getReleaseContents` are the tester's view; a release area (`release_area`: release, area, part) holds the owner, so the To do, In test or Tested state goes on it, per part where an area is split; what takes a verdict is an issue for testing (a story with its tasks listed under it is one); a cut release's issue cannot be deleted and a cut is not undone. F9 (plan 042, D48–D49): an issue can need one of another stack (`issue_dependency`), and `getReleaseContents` carries each need with where the needed issue stands. F10 warns, by the same `NeedCheck` rule, at the production mark and at closing when a needed issue is not at least as far along: the same acknowledgment as the cut, an offer to take both releases when the other is ready, an in-production stage between `CUT` and `CLOSED`, and a needed issue that failed counts as behind. Its plan is written for the .NET backend (§3, D25): `be-dotnet` and `qa-api-dotnet` tasks over
 `backend/src/Tcms.<Module>/` and `backend/tests/`, and nothing in Java.
 
 Read the system plan's §2, §3, §5, D1–D27, the open questions that block F10 and task F10 first. Close
@@ -1244,7 +1241,7 @@ with nothing to run that is closed by evidence (tests, tooling), and what change
 fix rejoins the cut release. Out: storing and running the runbook (F16); what a run found (F17);
 turning conditions into test cases (F12); reading the code that ships, which stays with the tester's
 assistant. Builds on §3's Pack, AI job, Release and Area, and on D2 and D22. The sheet is Markdown,
-shown by F2's renderer (plan 035, D18). F6 (plan 039): drafting is an AI job kind in `Tcms.Assist` (D37: a Member's reach, deletes nothing); unattended runs on the server agent, anything else waits for a Member to run it on their key; a waiting job carries its reason. A tester's assistant connects by address through the gateway or by stdio with a token (D38). F7 (plan 040, D42): an area is a value of the project's flat Area list, an issue has at most one and may have none, and it carries a plain `summary`. F7 set the pattern for an AI job that writes: instructions in a file embedded in `Tcms.Assist`, one MCP tool it writes through under rules the API enforces, and an evaluation under `backend/evals/`. F8 (plan 041, D45): what a tester takes is a release area or one part of a split one, so a pack and its prompt are per part; `getReleaseContents` (`tcms_read_release`) gives the issues, their summaries and the owners; a corrected area moves an issue to that area after the cut (D46). Its plan is written for the .NET backend (§3, D25): `be-dotnet` and `qa-api-dotnet` tasks over
+shown by F2's renderer (plan 035, D18). F6 (plan 039): drafting is an AI job kind in `Tcms.Assist` (D37: a Member's reach, deletes nothing); unattended runs on the server agent, anything else waits for a Member to run it on their key; a waiting job carries its reason. A tester's assistant connects by address through the gateway or by stdio with a token (D38). F7 (plan 040, D42): an area is a value of the project's flat Area list, an issue has at most one and may have none, and it carries a plain `summary`. F7 set the pattern for an AI job that writes: instructions in a file embedded in `Tcms.Assist`, one MCP tool it writes through under rules the API enforces, and an evaluation under `backend/evals/`. F8 (plan 041, D45): what a tester takes is a release area or one part of a split one, so a pack and its prompt are per part; `getReleaseContents` (`tcms_read_release`) gives the issues, their summaries and the owners; a corrected area moves an issue to that area after the cut (D46). F9 (plan 042, D48): `getReleaseContents` carries each issue's needs with where the needed one stands, so a pack says what must be on stage before an issue can be tested. Its plan is written for the .NET backend (§3, D25): `be-dotnet` and `qa-api-dotnet` tasks over
 `backend/src/Tcms.<Module>/` and `backend/tests/`, and nothing in Java.
 
 Read the system plan's §2, §3, §5, D1–D27, the open questions that block F11 and task F11 first. Close
@@ -1303,7 +1300,7 @@ makes a report complete, verifying and who did, logging and the link it creates,
 lies on, questions and rulings, and an open issue that already describes the same defect. Out: filing
 a bug by hand (built); sending a bug to an outside tracker (the connections that exist); a finding
 from outside a release's run. Builds on §3's Finding, Run record, Issue, Verdict and Attachment, and
-on D9 and D24. Its plan is written for the .NET backend (§3, D25): `be-dotnet` and `qa-api-dotnet` tasks over
+on D9 and D24. F9 (plan 042): D11's link is `issue_dependency` (one issue needs another of another stack); the bug-to-issue link of D24 is a separate thing and does not reuse it. Its plan is written for the .NET backend (§3, D25): `be-dotnet` and `qa-api-dotnet` tasks over
 `backend/src/Tcms.<Module>/` and `backend/tests/`, and nothing in Java.
 
 Read the system plan's §2, §3, §5, D1–D27, the open questions that block F17 and task F17 first. Close

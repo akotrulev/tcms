@@ -205,3 +205,17 @@ question was asked. Not built yet; spec `docs/specs/2026-12-20-cut-a-release-des
 - **Held back** — an issue the Manager moved from a cut to the stack's next release before confirming.
   It stays done. Avoid: deferred, descoped.
 
+## Settled 2026-12-20 — plan 024 F9 (issues that ship together)
+
+Settled in the `/product:plan-feature` session for F9 on 2026-12-20, run in the queue: no direction
+question was asked. Not built yet; spec `docs/specs/2026-12-20-issues-that-ship-together-design.md`.
+
+- **Needs** / **Needed by** — issue A needs issue B, of another stack, when A cannot work on an environment
+  without B. One link with two ends: B is needed by A. It sharpens **Ships together**: the link has a
+  direction, so B may go ahead of A and A may not go ahead of B. Avoid: depends on, blocked by
+  (**Blocked** is the mark a person sets), related.
+- **Behind** (of a need) — the needed issue is in no release, or its release has not got as far as the
+  needing issue's: open, then cut, then closed. Avoid: unmet in business text, late.
+- **Joint cut** — one confirmation that cuts several stacks' open releases, all of them or none. Avoid:
+  bulk cut, combined release.
+

@@ -2,6 +2,12 @@
 
 ## Session log (newest first)
 
+- **2026-12-20 · `product:plan-feature` · plan 024 F9 (issues that ship together).** Glossary rows
+  *Needs* / *Needed by*, *Behind* and *Joint cut* added. The link between issues of two stacks has a
+  direction: the needed one may go ahead, and a cut warns when the needing one would. Spec
+  `docs/specs/2026-12-20-issues-that-ship-together-design.md`, plan
+  `docs/plans/042-issues-that-ship-together.md`. No direction question asked. Nothing built.
+
 - **2026-12-20 · `product:plan-feature` · plan 024 F3 interview.** Glossary rows *Stack*
   (sharpened), *Open release*, *Target release* and *In the release* added. A new project starts with
   one stack, "Main"; an issue needs a stack only to be in a release; epics never carry one. Spec
