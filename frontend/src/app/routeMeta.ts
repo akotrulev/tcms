@@ -313,6 +313,7 @@ export const ROUTE_META: Record<string, CrumbsOf> = {
   '/projects/:projectId/settings/workflow': settingsSection('Workflow'),
   '/projects/:projectId/settings/boards': settingsSection('Boards'),
   '/projects/:projectId/settings/repositories': settingsSection('Code repositories'),
+  '/projects/:projectId/settings/stacks': settingsSection('Stacks'),
   '/projects/:projectId/settings/classification': settingsSection('Classification'),
   '/projects/:projectId/settings/review': settingsSection('Review policy'),
   '/projects/:projectId/settings/notifications': settingsSection('Notifications'),

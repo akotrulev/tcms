@@ -7,9 +7,10 @@ import {
   useDeleteRepository,
   useProject,
   useProjectRepositories,
+  useStacks,
   useUpdateRepository,
 } from '../../api/queries';
-import type { ProjectRepository, ProjectRepositoryInput } from '../../api/types';
+import type { ProjectRepository, ProjectRepositoryInput, Stack } from '../../api/types';
 import { DataRegion } from '../../components/DataRegion';
 import { Identifier } from '../../components/Identifier';
 import { PageHeader, Panel } from '../../components/PageHeader';
@@ -27,6 +28,7 @@ import {
 } from '../../components/ui';
 import { useCan } from '../../auth/useCan';
 import { describeError } from '../../lib/describeError';
+import { StackSelect } from '../tracker/StackField';
 
 /**
  * `settings-repositories.html` — **reference data, and the screen says so first** (015 D16).
@@ -64,6 +66,7 @@ export function RepositoriesSettingsPage() {
   const project = useProject(projectId);
   const repositories = useProjectRepositories(projectId);
   const canEdit = useCan(projectId).can('project:settings');
+  const stacks = useStacks(projectId, { includeArchived: true });
 
   /** The row being edited, `'new'` while adding, `null` when the dialog is closed. */
   const [editing, setEditing] = useState<ProjectRepository | 'new' | null>(null);
@@ -131,6 +134,7 @@ export function RepositoriesSettingsPage() {
                     projectId={projectId}
                     repository={repository}
                     canEdit={canEdit}
+                    stacks={stacks.data ?? []}
                     onEdit={() => setEditing(repository)}
                   />
                 ))}
@@ -160,14 +164,18 @@ function RepositoryRow({
   projectId,
   repository,
   canEdit,
+  stacks,
   onEdit,
 }: {
   projectId: string;
   repository: ProjectRepository;
   canEdit: boolean;
+  stacks: readonly Stack[];
   onEdit: () => void;
 }) {
   const remove = useDeleteRepository(projectId);
+  const restack = useUpdateRepository(projectId);
+  const stack = stacks.find((candidate) => candidate.id === repository.stackId);
 
   return (
     <div
@@ -217,7 +225,46 @@ function RepositoryRow({
         <Term label="Build">
           <Identifier variant="muted">{repository.buildCommand}</Identifier>
         </Term>
+        {/*
+          A hint only (plan 036): the issue's own stack is what counts. The picker sends the five
+          values with the new `stackId` — `PATCH` is a replacement for them, and an absent `stackId`
+          would leave the old one, so a Manager's "None" has to be an explicit null.
+        */}
+        <Term label="Stack">
+          {canEdit ?
+            <StackSelect
+              id={`repository-stack-${repository.id}`}
+              stacks={stacks}
+              current={stack ? { id: stack.id, name: stack.name } : null}
+              value={repository.stackId ?? ''}
+              disabled={restack.isPending}
+              testId={`${TEST_ID}.Row.Stack`}
+              onChange={(stackId) =>
+                restack.mutate({
+                  id: repository.id,
+                  input: {
+                    name: repository.name,
+                    url: repository.url,
+                    defaultBranch: repository.defaultBranch,
+                    subdirectory: repository.subdirectory,
+                    buildCommand: repository.buildCommand,
+                    stackId: stackId === '' ? null : stackId,
+                  },
+                })
+              }
+            />
+          : <span data-testid={`${TEST_ID}.Row.StackName`}>
+              {stack?.name ?? <span className="text-ink-4">None</span>}
+            </span>
+          }
+        </Term>
       </dl>
+
+      {restack.isError && (
+        <Banner tone="bad" data-testid={`${TEST_ID}.Row.StackFailed`}>
+          <span role="alert">{describeError(restack.error).body}</span>
+        </Banner>
+      )}
 
       {remove.isError && (
         <Banner tone="bad" data-testid={`${TEST_ID}.Row.RemoveFailed`}>

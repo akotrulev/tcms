@@ -1013,6 +1013,22 @@ const RUN_SHAPE: EntityShape = {
     },
     { name: 'tags', type: 'string[]', set: true, cli: { flag: 'tag', multiple: true }, describe: 'Include every case carrying these tags.' },
     { name: 'releaseVersion', type: 'string', nullable: true, cli: { flag: 'release' }, example: '2026.9.0', describe: 'The release under test.' },
+    {
+      name: 'releaseStack',
+      type: 'string',
+      nullable: true,
+      actions: ['create'],
+      cli: { flag: 'stack' },
+      example: 'Backend',
+      describe: 'The stack NAME `releaseVersion` belongs to — what a result says it was run against.',
+      note:
+        'A version is unique only within a stack, so Backend and Frontend may both be `1.0.0`. Give '
+        + 'both and the results count for that stack\'s release; give the version alone and they '
+        + 'count only while exactly one stack has it, otherwise for none (readiness then reports '
+        + '`resultsWithoutStack`). The server trims the name, takes at most 40 characters, matches '
+        + 'it case-insensitively, and does not check that the stack exists — a name that matches no '
+        + 'stack counts for no release. Not on `clone`, whose contract schema has no such field.',
+    },
     { name: 'buildNumber', type: 'string', nullable: true, cli: { flag: 'build' }, example: '4821', describe: 'The build under test.' },
     { name: 'commitSha', type: 'string', nullable: true, cli: { flag: 'commit' }, example: '9f2c1ab', describe: 'The commit under test.' },
     { name: 'branch', type: 'string', nullable: true, example: 'release/2026.9', describe: 'The branch under test.' },
@@ -1136,6 +1152,40 @@ export const ISSUE_SHAPE: EntityShape = {
       keyExample: 'ACME-12',
       cli: { flag: 'parent' },
       describe: 'The issue this one breaks down. Required for a TASK-level type, refused for an EPIC-level one.',
+    },
+    {
+      name: 'stack',
+      type: 'string',
+      nullable: true,
+      contract: 'stackId',
+      actions: ['create', 'update'],
+      example: 'Backend',
+      describe:
+        'A stack NAME from tcms_read_release (call it with no arguments), not a UUID. Null clears '
+        + 'it, and the release with it. Epics take none.',
+      note:
+        'The name is resolved against the project\'s stacks and an unknown or archived one is '
+        + 'refused with the list of active ones. Changing the stack of an issue in the open release '
+        + 'moves it to the new stack\'s open release, keeping targeting or in. On the command line '
+        + '`none` spells null, so a stack literally named "none" cannot be set there.',
+    },
+    {
+      name: 'release',
+      type: 'string',
+      nullable: true,
+      enum: ['target', 'in'],
+      actions: ['create', 'update'],
+      describe:
+        'Where the issue stands against its stack\'s OPEN release: `target` plans it for the '
+        + 'release, `in` says the work is in it. Null (the command line says `none`) takes it off. '
+        + 'Needs a stack. A version is never named — the release is always the open one.',
+      note:
+        'Three words, not the contract\'s two: `release` on the wire is `TARGET | NONE` and `in` is '
+        + 'the separate include operation, so one word is up to two calls. `target` is `TARGET` and '
+        + 'then exclude — an issue already in the release would otherwise stay in it. `in` targets '
+        + 'the open release first if the issue is not. Refusals: `release-needs-stack`, '
+        + '`epic-has-no-stack`, `release-frozen` (the issue is in a cut or closed release), '
+        + '`release-wrong-stack`, `release-not-open`.',
     },
     { name: 'priority', type: 'string', enum: PRIORITY, enumOf: 'Priority', actions: ['create', 'update'], describe: 'How urgent it is.' },
     {

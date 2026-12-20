@@ -28,10 +28,10 @@ import { useMutation, useQuery, useQueryClient, type UseQueryResult } from '@tan
 import { TIMEOUTS, api } from '../client';
 import type {
   CaseVerification,
+  Issue,
   IssueTestCase,
   IssueTestCasesInput,
   Release,
-  ReleaseInput,
   ReleaseReadiness,
   ReleaseSummary,
   ReleaseUpdate,
@@ -100,24 +100,6 @@ export function useRoadmap(projectId: string): UseQueryResult<Roadmap> {
 }
 
 /**
- * Create a release — `project:contribute`.
- *
- * `meta.handled` because the 409 on a duplicate version lands on the version field as the server's
- * own sentence, which is strictly more useful than the global handler's "couldn't save".
- */
-export function useCreateRelease(projectId: string) {
-  const client = useQueryClient();
-  return useMutation({
-    mutationFn: (input: ReleaseInput) =>
-      api.post<Release>(`/projects/${projectId}/releases`, input, {
-        timeoutMs: TIMEOUTS.interactive,
-      }),
-    meta: { handled: true },
-    onSuccess: () => invalidateReleaseReaders(client, projectId),
-  });
-}
-
-/**
  * Edit a version, a date or a description — `project:contribute`, and **never the status** (D-m).
  *
  * Renaming the version recomputes the server's ordering key, so an edit from `1.9` to `1.10` moves
@@ -137,43 +119,48 @@ export function useUpdateRelease(projectId: string) {
 }
 
 /**
- * Delete a release — `project:contribute`.
+ * Move an issue **in** the release — `issue:write`. It targets the stack's open release first when
+ * it has none, so the issue form's "Move in" is one call from either state.
  *
- * **The issues pointing at it keep existing and lose their target release**: the foreign key is
- * `ON DELETE SET NULL`, so they return to the backlog's Unscheduled section. That is why the issue
- * lists go too — a story's release chip is on a screen this write never touched.
+ * `meta.handled`: the refusals (`release-needs-stack`, `release-frozen`) are the server's own
+ * sentences on the field that asked.
  */
-export function useDeleteRelease(projectId: string) {
+export function useIncludeInRelease() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (releaseId: string) =>
-      api.del<void>(`/releases/${releaseId}`, { timeoutMs: TIMEOUTS.interactive }),
-    onSuccess: () => {
-      invalidateReleaseReaders(client, projectId);
-      void client.invalidateQueries({ queryKey: keys.issuesRoot(projectId) });
-      void client.invalidateQueries({ queryKey: keys.backlogRoot(projectId) });
-      void client.invalidateQueries({ queryKey: keys.boardCardsRoot });
-    },
+    mutationFn: (issueKey: string) =>
+      api.post<Issue>(`/issues/${encodeURIComponent(issueKey)}/release/include`, {}, {
+        timeoutMs: TIMEOUTS.interactive,
+      }),
+    meta: { handled: true },
+    onSuccess: (issue) => settleMembership(client, issue),
+  });
+}
+
+/** Back to targeting — `issue:write`. The mirror of {@link useIncludeInRelease}. */
+export function useExcludeFromRelease() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (issueKey: string) =>
+      api.post<Issue>(`/issues/${encodeURIComponent(issueKey)}/release/exclude`, {}, {
+        timeoutMs: TIMEOUTS.interactive,
+      }),
+    meta: { handled: true },
+    onSuccess: (issue) => settleMembership(client, issue),
   });
 }
 
 /**
- * Mark a release released — `release:cut`, a key `project:contribute` does not imply (D-m).
- *
- * **Idempotent, and readiness does not gate it.** A team may ship a version with a known failure
- * and record that they did; a client that refused would be asserting a release policy this product
- * has no way to know. The confirmation is on the screen, not here.
+ * The answer is the whole issue, so it replaces the cached one; every list that draws the issue and
+ * both counts of the release it is in move with it (`includedCount`, `targetingCount`, readiness).
  */
-export function usePublishRelease(projectId: string) {
-  const client = useQueryClient();
-  return useMutation({
-    mutationFn: (releaseId: string) =>
-      api.post<Release>(`/releases/${releaseId}/publish`, {}, { timeoutMs: TIMEOUTS.interactive }),
-    onSuccess: (release) => {
-      invalidateReleaseReaders(client, projectId);
-      void client.invalidateQueries({ queryKey: keys.release(release.id) });
-    },
-  });
+function settleMembership(client: ReturnType<typeof useQueryClient>, issue: Issue) {
+  client.setQueryData(keys.issue(issue.key), issue);
+  invalidateReleaseReaders(client, issue.projectId);
+  void client.invalidateQueries({ queryKey: keys.releaseRoot });
+  void client.invalidateQueries({ queryKey: keys.issuesRoot(issue.projectId) });
+  void client.invalidateQueries({ queryKey: keys.backlogRoot(issue.projectId) });
+  void client.invalidateQueries({ queryKey: keys.boardCardsRoot });
 }
 
 /**

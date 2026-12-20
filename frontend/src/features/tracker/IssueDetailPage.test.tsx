@@ -19,6 +19,7 @@ import {
   anIssueType,
   aTimeRollup,
   projectSettings,
+  aStack,
 } from '../../test/fixtures'
 import { IssueDetailPage } from './IssueDetailPage'
 
@@ -105,6 +106,7 @@ function mockReads(arms: Arms) {
       if (arms.failIssue) throw new Error('the issue read failed')
       return arms.issue
     }
+    if (/^\/projects\/[^/]+\/stacks(\?.*)?$/.test(path)) return [aStack()]
     throw new Error(`unmocked read: ${path}`)
   }) as never)
 }

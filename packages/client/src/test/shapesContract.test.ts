@@ -127,9 +127,8 @@ const UNOFFERED: Readonly<Record<string, string>> = {
     'It overrides the approval gate. The credential holds `project:contribute`, so this is not a '
     + 'key it lacks: running unapproved cases is left to a person, on the run\'s own screen.',
 
-  'TestRunInput.releaseStack':
-    'Plan 036 C1 added it with the contract and no adapter; T1 offers it as `--stack` / `stack` '
-    + 'beside `releaseVersion`, which this shape already carries.',
+  // ~~'TestRunInput.releaseStack' — added by plan 036 C1 with the contract and no adapter.~~ →
+  // CLOSED by T1: it is `run.releaseStack` in the catalogue (`--stack` on the CLI), on `create`.
 
   /* ---- result ---- */
   'ExecutionResultInput.stepResults':
@@ -146,12 +145,9 @@ const UNOFFERED: Readonly<Record<string, string>> = {
     + 'COMPANY-scope (§3.3) and `Agent` does not hold company:read.',
   // ~~'IssueInput.releaseId' — the target release by UUID, reached through `issue release`.~~ →
   // REMOVED by plan 036 C1: the contract takes `stackId` and `release: TARGET | NONE` instead.
-  'IssueInput.stackId':
-    'Plan 036 C1 added it with the contract and no adapter; T1 takes a stack NAME (`--stack`, '
-    + '`stack`), resolved against `GET …/stacks`, never the UUID this property is.',
-  'IssueInput.release':
-    'Plan 036 C1 added it with the contract and no adapter; T1 offers `release: target | none`, '
-    + 'and `in` through `POST /issues/{key}/release/include`, which is its own operation.',
+  // ~~'IssueInput.stackId', 'IssueInput.release' — added by plan 036 C1 with the contract and no
+  // adapter.~~ → CLOSED by T1: `issue.stack` (a NAME, rendered to `stackId`) and `issue.release`
+  // (`target | in | none`) on `create` and `update`.
 
   // ~~'IssueInput.agentEligible' — offered by neither adapter until 015 T4.~~ → CLOSED by T4: it is
   // `issue.agentEligible` in the catalogue, on `create` and `update`, so both adapters spell it.

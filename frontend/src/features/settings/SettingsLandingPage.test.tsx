@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { api } from '../../api/client'
 import type { PermissionKey } from '../../api/types'
 import { TestProviders } from '../../test/TestProviders'
-import { aCiCredential, aUserRef } from '../../test/fixtures'
+import { aCiCredential, aStack, aUserRef } from '../../test/fixtures'
 import { MANAGER_KEYS, MEMBER_KEYS, heldPermissions } from '../../test/permissions'
 import { createTestQueryClient } from '../../test/queryClient'
 import { drivingAFailedRead } from '../../test/renderFailures'
@@ -16,6 +16,9 @@ function renderLanding(keys: PermissionKey[]) {
     if (path.startsWith('/me/permissions')) return heldPermissions(keys)
     if (/^\/projects\/[^/]+\/members$/.test(path)) {
       return [aUserRef({ id: 'u1' }), aUserRef({ id: 'u2' })]
+    }
+    if (/^\/projects\/[^/]+\/stacks(\?.*)?$/.test(path)) {
+      return [aStack({ id: 'a' }), aStack({ id: 'b', name: 'Frontend' })]
     }
     if (/^\/projects\/[^/]+\/ci-credentials$/.test(path)) {
       return [
@@ -54,5 +57,21 @@ describe('SettingsLandingPage — People and CI credentials', () => {
     expect(await screen.findByText('2 members')).toBeInTheDocument()
     expect(screen.queryByText(/live credential/)).not.toBeInTheDocument()
     expect(get.mock.calls.map(([path]) => path)).not.toContain('/projects/p1/ci-credentials')
+  })
+})
+
+describe('SettingsLandingPage — Stacks (plan 036)', () => {
+  it('counts the active stacks for a Manager', async () => {
+    renderLanding(MANAGER_KEYS)
+
+    expect(await screen.findByText('2 active stacks')).toBeInTheDocument()
+  })
+
+  it('lists no Stacks card for a Member, and reads no stacks for it', async () => {
+    const get = renderLanding(MEMBER_KEYS)
+
+    await screen.findByText('2 members')
+    expect(screen.queryByTestId('Settings.Fact.Stacks')).toBeNull()
+    expect(get.mock.calls.map(([path]) => String(path)).some((path) => path.includes('/stacks'))).toBe(false)
   })
 })

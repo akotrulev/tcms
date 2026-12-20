@@ -48,6 +48,17 @@ export type { CreateIntent, CreateOptions, EditVersion, WriteKind } from './core
 
 export { caseInputFrom, docPageInputFrom, planInputFrom, suiteInputFrom } from './core/rewrite.js';
 
+export {
+  RELEASE_WORDS,
+  clearsStack,
+  releaseOfStack,
+  releasePlanFor,
+  releaseWordOf,
+  stackNamed,
+  stackToSet,
+} from './core/stacks.js';
+export type { ReleasePlan, ReleaseWord } from './core/stacks.js';
+
 export { REQUIRED_CASE_FIELDS, requireProposableCase } from './core/proposal.js';
 
 export {

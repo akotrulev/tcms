@@ -10,6 +10,7 @@ import {
   useProject,
   useProjectMembers,
   useProjectWorkflow,
+  useStacks,
 } from '../../api/queries';
 import type { IssueTypeRef } from '../../api/types';
 import { DataRegion } from '../../components/DataRegion';
@@ -22,6 +23,8 @@ import { Button, Input, Textarea } from '../../components/ui';
 import { NativeSelect } from '../../components/ui/native-select';
 import { describeError } from '../../lib/describeError';
 import { toast } from '../../notifications/toast';
+import { ReleaseIntentSelect } from './ReleaseField';
+import { StackSelect } from './StackField';
 import { TypeIcon } from './TypeIcon';
 
 /**
@@ -67,6 +70,8 @@ const IssueSchema = z.object({
   estimateHours: z.string().optional(),
   dueDate: z.string().optional(),
   acceptanceCriteria: z.string().optional(),
+  stackId: z.string().optional(),
+  release: z.enum(['TARGET', 'NONE']).optional(),
 });
 
 type IssueFormInput = z.infer<typeof IssueSchema>;
@@ -158,6 +163,7 @@ function IssueForm({
   );
 
   const create = useCreateIssue(projectId);
+  const stacks = useStacks(projectId);
   const [quickTitle, setQuickTitle] = useState('');
   const [quickError, setQuickError] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
@@ -169,6 +175,8 @@ function IssueForm({
 
   const typeId = form.watch('typeId');
   const chosen = types.find((type) => type.id === typeId);
+  const stackId = form.watch('stackId') ?? '';
+  const chosenStack = (stacks.data ?? []).find((stack) => stack.id === stackId);
 
   const submitQuick = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -214,6 +222,9 @@ function IssueForm({
         assigneeId: values.assigneeId || null,
         estimateHours: values.estimateHours ? Number(values.estimateHours) : null,
         dueDate: values.dueDate || null,
+        ...(chosen?.level !== 'EPIC' && values.stackId ?
+          { stackId: values.stackId, release: values.release ?? 'NONE' }
+        : {}),
         acceptanceCriteria: values.acceptanceCriteria
           ? values.acceptanceCriteria.split('\n').map((line) => line.trim()).filter(Boolean)
           : undefined,
@@ -421,6 +432,57 @@ function IssueForm({
                   ))}
                 </NativeSelect>
               </Field>
+            )}
+
+            {/*
+              Plan 036. An epic carries neither a stack nor a release — it is the level that says so,
+              so the two fields are not rendered at all for one rather than shown disabled.
+            */}
+            {chosen?.level !== 'EPIC' && (
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Field
+                  label="Stack"
+                  htmlFor={`${TEST_ID}-stack`}
+                  help="Optional. The product line this ships in — required to plan it into a release."
+                >
+                  <Controller
+                    control={form.control}
+                    name="stackId"
+                    render={({ field }) => (
+                      <StackSelect
+                        id={`${TEST_ID}-stack`}
+                        stacks={stacks.data ?? []}
+                        value={field.value ?? ''}
+                        onChange={(next) => {
+                          field.onChange(next);
+                          if (next === '') form.setValue('release', 'NONE');
+                        }}
+                        testId={`${TEST_ID}.Stack`}
+                      />
+                    )}
+                  />
+                </Field>
+                <Field
+                  label="Release"
+                  htmlFor={`${TEST_ID}-release`}
+                  help="The stack's open release. Move the issue in from its page once the work is there."
+                >
+                  <Controller
+                    control={form.control}
+                    name="release"
+                    render={({ field }) => (
+                      <ReleaseIntentSelect
+                        id={`${TEST_ID}-release`}
+                        value={field.value ?? 'NONE'}
+                        onChange={field.onChange}
+                        stackName={chosenStack?.name ?? ''}
+                        openVersion={chosenStack?.openRelease?.version ?? null}
+                        testId={`${TEST_ID}.Release`}
+                      />
+                    )}
+                  />
+                </Field>
+              </div>
             )}
 
             <div className="grid gap-4 sm:grid-cols-2">

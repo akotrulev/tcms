@@ -79,6 +79,7 @@ import {
   userRef,
   release as releaseFixture,
   releaseSummary,
+  stack as stackFixture,
   suite,
   client as clientFixture,
   clientContact,
@@ -187,7 +188,7 @@ const CREATE_WITHOUT_A_KEY: Record<string, string> = {
     + 'two editors open, and the loss is the earlier of two texts of one comment.',
   'tcms_write_issue.attach-pr':
     'PATCH /issues/{key} a third time, so it inherits the issue update entry above and is listed '
-    + 'separately for the same reason `release` is — a by-decision map that covered an arm by '
+    + 'separately for the same reason `tcms_write_release.update` is — a by-decision map that covered an arm by '
     + 'implication could not report the day one of them stopped needing it. What it costs is the '
     + 'narrowest of the three: the arm sends one field that only ever goes from empty to a URL, so '
     + 'two callers racing it lose a link to a pull request that is still in the history as a '
@@ -218,13 +219,7 @@ const CREATE_WITHOUT_A_KEY: Record<string, string> = {
     + 'the wire to precondition on — the same wall the three above meet, and it arrives with the '
     + 'schema rather than after it (013 T1). Bounded by the endpoint being a true delta: two '
     + 'people editing one release lose only the fields they both named, and the set is three — a '
-    + 'version, a date and a description.',
-  'tcms_write_issue.release':
-    'PATCH /issues/{key} again, so this shares the issue update entry above verbatim and is listed '
-    + 'separately because a by-decision map that covered an arm by implication could not report '
-    + 'the day one of them stopped needing it. What it costs here is narrower still: the arm sends '
-    + 'one field, so two callers retargeting one issue in the same moment lose a release target '
-    + 'and nothing else.',
+    + 'version, a date and a description. It is the tool\'s only arm since plan 036.',
   // ~~'tcms_report.generate' — POST …/reports/generate declares no Idempotency-Key and
   // ReportController takes no such header, so a retried 202 queues a second job.~~ → CLOSED by
   // V66 (audit E2): the endpoint declares the parameter and replays it, and the arm sends a key
@@ -403,8 +398,11 @@ const BOARDS = {
 const LABELS = { 'GET /labels': { status: 200, body: [label()] } } as const;
 
 const RELEASE = releaseFixture();
-/** The version → id lookup every release-naming arm makes, method-keyed like the board routes. */
-const RELEASES = { 'GET /releases': { status: 200, body: [releaseSummary()] } } as const;
+/** The name → id lookups every release-naming arm makes: the stack, then its releases. */
+const RELEASES = {
+  'GET /stacks': { status: 200, body: [stackFixture()] },
+  'GET /releases': { status: 200, body: [releaseSummary()] },
+} as const;
 
 /** The name → id lookup the allocate arm makes, so `person` may be typed rather than pasted. */
 const MEMBERS = { 'GET /members': { status: 200, body: [userRef()] } } as const;
@@ -845,12 +843,6 @@ const INVOCATIONS: Record<string, Invocation> = {
       'PUT /issues/ACME-124/test-cases': { status: 200, body: [issueTestCase()] },
     },
   },
-  'tcms_write_issue.release': {
-    tool: 'tcms_write_issue',
-    input: { action: 'release', issue: 'ACME-124', release: '2.4' },
-    path: '/issues/ACME-124',
-    routes: { ...RELEASES, 'PATCH /issues/ACME-124': { status: 200, body: ISSUE } },
-  },
   'tcms_write_issue.attach-pr': {
     tool: 'tcms_write_issue',
     input: {
@@ -861,35 +853,11 @@ const INVOCATIONS: Record<string, Invocation> = {
     path: '/issues/ACME-124',
     routes: { 'PATCH /issues/ACME-124': { status: 200, body: ISSUE } },
   },
-  'tcms_write_release.create': {
-    tool: 'tcms_write_release',
-    input: { action: 'create', version: '2.6' },
-    path: '/releases',
-    routes: { 'POST /projects/p-1/releases': { status: 201, body: RELEASE } },
-  },
   'tcms_write_release.update': {
     tool: 'tcms_write_release',
-    input: { action: 'update', release: '2.4', targetDate: '2026-11-21' },
+    input: { action: 'update', stack: 'Backend', release: '2.4', targetDate: '2026-11-21' },
     path: '/releases/rl-1',
     routes: { ...RELEASES, 'PATCH /releases/rl-1': { status: 200, body: RELEASE } },
-  },
-  'tcms_write_release.publish': {
-    tool: 'tcms_write_release',
-    input: { action: 'publish', release: '2.4' },
-    path: '/releases/rl-1/publish',
-    routes: {
-      ...RELEASES,
-      'POST /releases/rl-1/publish': {
-        status: 200,
-        body: releaseFixture({ status: 'RELEASED', releasedAt: '2026-09-01T10:00:00Z' }),
-      },
-    },
-  },
-  'tcms_write_release.delete': {
-    tool: 'tcms_write_release',
-    input: { action: 'delete', release: '2.4' },
-    path: '/releases/rl-1',
-    routes: { ...RELEASES, 'DELETE /releases/rl-1': { status: 204 } },
   },
   'tcms_write_backlog.rank': {
     tool: 'tcms_write_backlog',

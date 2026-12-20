@@ -236,6 +236,11 @@ const RepositoriesSettingsPage = lazy(() =>
     default: m.RepositoriesSettingsPage,
   })),
 );
+const StacksSettingsPage = lazy(() =>
+  import('../features/settings/StacksSettingsPage').then((m) => ({
+    default: m.StacksSettingsPage,
+  })),
+);
 const ReleaseListPage = lazy(() =>
   import('../features/releases/ReleaseListPage').then((m) => ({ default: m.ReleaseListPage })),
 );
@@ -1077,6 +1082,20 @@ function AppRoutes() {
             writes cost `project:settings`, so a reader without the key still learns where the code
             is, which is the entire purpose of the page.
           */}
+          {/*
+            Plan 036 S1. Routed for everybody and gated inside, like Notifications: the subnav hides
+            the entry from a caller without `project:settings`, and a pasted link gets the page with
+            a sentence naming who can manage stacks.
+          */}
+          <Route
+            path="/projects/:projectId/settings/stacks"
+            element={
+              <Suspense fallback={<RouteFallback />}>
+                <StacksSettingsPage />
+              </Suspense>
+            }
+          />
+
           <Route
             path="/projects/:projectId/settings/repositories"
             element={

@@ -30,7 +30,9 @@ import {
   downloadFile,
   fileOf,
   markdownFromBlocks,
+  releaseOfStack,
   resolveId,
+  stackNamed,
   transferFailure,
   type components,
 } from '@tcms/client';
@@ -1415,40 +1417,60 @@ export async function boardIn(
 /* ----------------------------------------------------------------- releases ---- */
 
 /**
- * The release a tool acts on, named by its **version**.
+ * The project's stacks, in position order; archived ones only when asked.
+ *
+ * Exported because `writes.ts` resolves a stack the same way for the same reason — two copies of
+ * *which stack did they mean* would be two refusal messages for one mistake.
+ */
+export async function stacksIn(
+  session: Session,
+  includeArchived = false,
+): Promise<components['schemas']['Stack'][]> {
+  return session.client.GET('/projects/{projectId}/stacks', {
+    params: {
+      path: { projectId: session.projectId() },
+      ...(includeArchived ? { query: { includeArchived: true } } : {}),
+    },
+    tcms: session.request,
+  });
+}
+
+/**
+ * The release a tool acts on: a stack's open release, or one of its versions.
  *
  * `release.id` is a UUID and a model handed a bare UUID field invents one — `tcms_read_board`'s
  * label-and-assignee rule, and the reason bites harder here: a version passed through as a filter
  * matching nothing reads to a model as *an empty release* rather than as a mistake, so it would
  * report that 2.4 has no stories rather than that there is no 2.4.
  *
- * Exported because `writes.ts` resolves the same way for the same reason — every arm of
- * `tcms_write_release` names a version — and two copies of *which release did they mean* would be
- * two refusal messages for one mistake.
+ * Since plan 036 a version is unique only **within a stack** (Backend and Frontend may both ship
+ * `1.0.0`), so the tool names the stack by NAME and the version within it, and with no version it
+ * means the stack's open release — the one a model working today means. An unknown stack or version
+ * is refused by listing what the project has.
+ *
+ * Exported because `writes.ts` resolves the same way for the same reason — `tcms_write_release`
+ * names a stack and a version — and two copies of *which release did they mean* would be two
+ * refusal messages for one mistake.
  */
 export async function releaseIn(
   session: Session,
-  wanted: string,
-): Promise<components['schemas']['ReleaseSummary']> {
+  stackName: string,
+  version?: string,
+): Promise<{ stack: components['schemas']['Stack']; release: components['schemas']['ReleaseSummary'] }> {
+  // A `TcmsClientError` from the core: the call was never made wrongly on the wire, so it reaches
+  // the caller as `invalid_input` carrying the list of what the project has.
+  const stack = stackNamed(await stacksIn(session, true), stackName);
+
   const releases = await session.client.GET('/projects/{projectId}/releases', {
-    params: { path: { projectId: session.projectId() } },
+    params: { path: { projectId: session.projectId() }, query: { stackId: stack.id } },
     tcms: session.request,
   });
 
-  const found = releases.find(
-    (row) => row.version.toLowerCase() === wanted.toLowerCase() || row.id === wanted,
-  );
-  if (!found) {
-    throw new InputMismatch(
-      `No release '${wanted}' in this project. It has: `
-        + `${releases.map((row) => row.version).join(', ') || '(none yet)'}.`,
-    );
-  }
-  return found;
+  return { stack, release: releaseOfStack(stack, releases, version) };
 }
 
 /**
- * The release reads — three branches, one gate, one tool (surface spec §3.6).
+ * The release reads — four branches, one gate, one tool (surface spec §3.6).
  *
  * **The release reads cost `project:contribute`, which an Automation Service credential does not
  * hold** (roles spec §A3), so this tool is not listed to every credential which can reach the
@@ -1456,41 +1478,51 @@ export async function releaseIn(
  * results and has no business reading a delivery plan — and `server.test.ts` asserts it by name
  * rather than by a tool count, because a narrowing nothing tests is a narrowing that comes back.
  *
- * The writes are elsewhere for §2's reason: publishing is the Manager's alone, and linking test
- * cases to a story edits the story.
+ * The writes are elsewhere for §2's reason: linking test cases to a story edits the story, and a
+ * stack's own writes (add, rename, archive, delete) are a Manager's and are on the command line
+ * only — see the surface document's not-exposed list.
  */
 const readRelease: ToolDefinition = {
   name: 'tcms_read_release',
-  title: 'Read the releases, one release\'s readiness, or the roadmap',
+  title: 'Read the stacks, a stack\'s release and its readiness, or the roadmap',
   description:
-    'What is planned to ship and whether it can. Omit everything to list the releases in version '
-    + 'order with their readiness inline; name a `release` by VERSION for the same row; add '
-    + '`readiness` for the full answer — the story counts, the test counts, and the stories that '
-    + 'stand in the way with the cases that failed under each; ask for `roadmap` for the releases '
-    + 'on a timeline with their epics, plus the epics that cannot be drawn under one. '
-    + '**hasRun false means NOTHING has been executed against this version, and passed/failed are '
-    + 'then null and not zero.** Report that as "no run yet"; reading a null as 0 turns "nothing '
-    + 'has been tested" into "nothing failed". A verdict of NOT_TESTED is that state and is not '
-    + 'NOT_READY. Versions are ordered segment by segment, so 2.10 comes after 2.5. An empty list '
-    + 'is the ordinary state of a project nobody has planned a release for yet, not an error.',
+    'What is planned to ship and whether it can. A project has STACKS (Backend, Frontend, Mobile), '
+    + 'and each active stack has exactly one OPEN release that issues target and move into. Call '
+    + 'with neither `stack` nor `version` to list the stacks, each with its open release — read the '
+    + 'stack names here before you set one on an issue. Name a `stack` for its open release; add '
+    + '`version` for another of its releases (Open, Cut or Closed — a version is unique only within '
+    + 'a stack, so two stacks may both have 1.0.0); add `readiness` for the full answer — the '
+    + 'counts, and the issues that stand in the way with the cases that failed under each; ask for '
+    + '`roadmap` for one lane per stack with its releases and epics, plus the epics that cannot be '
+    + 'drawn under one. **hasRun false means NOTHING has been executed against this version, and '
+    + 'passed/failed are then null and not zero.** Report that as "no run yet"; reading a null as 0 '
+    + 'turns "nothing has been tested" into "nothing failed". A verdict of NOT_TESTED is that state '
+    + 'and is not NOT_READY. `resultsWithoutStack` counts results that named a version more than '
+    + 'one stack has: they count for no release until CI sends the stack too. Versions are ordered '
+    + 'segment by segment, so 2.10 comes after 2.5.',
   gate: { mode: 'all', permissions: ['project:contribute'] },
   inputSchema: {
     type: 'object',
     additionalProperties: false,
     properties: {
-      release: {
+      stack: {
         type: 'string',
-        description: 'The release to read, by VERSION (`2.4`) — omit to list them.',
+        description: 'The stack, by NAME (`Backend`) — omit it, and `version`, to list the stacks.',
+      },
+      version: {
+        type: 'string',
+        description:
+          'With `stack`: the release, by VERSION (`1.4.0`). Omit for the stack\'s open release.',
       },
       readiness: {
         type: 'boolean',
         description:
-          'With `release`: the full readiness answer rather than the row-sized summary — story '
-          + 'counts, test counts, the blocking stories and the epics targeting it.',
+          'With `stack`: the full readiness answer rather than the row-sized summary — counts, test '
+          + 'counts, the blocking issues and the epics targeting it.',
       },
       roadmap: {
         type: 'boolean',
-        description: 'Read the timeline instead of the list: releases with their epics, then the unscheduled epics.',
+        description: 'Read the timeline instead: a lane per stack with its releases and epics, then the unscheduled epics.',
       },
       ...PAGING_PROPERTIES,
     },
@@ -1503,20 +1535,32 @@ const readRelease: ToolDefinition = {
       return session.client.GET('/projects/{projectId}/roadmap', { params: { path }, tcms });
     }
 
-    const wanted = str(input, 'release');
-    if (wanted === undefined) {
-      const rows = await session.client.GET('/projects/{projectId}/releases', {
-        params: { path }, tcms,
-      });
-      // Not paginated on the wire — the client-side window every other list here uses.
-      return window(rows, input);
+    const stackName = str(input, 'stack');
+    const version = str(input, 'version');
+    if (stackName === undefined) {
+      if (version !== undefined || bool(input, 'readiness')) {
+        throw new InputMismatch(
+          '`version` and `readiness` need a `stack` — a version is unique only within one. Call with '
+            + 'neither to list the stacks.',
+        );
+      }
+      const rows = await stacksIn(session);
+      // The summary projection: the name is the handle, so the id stays off the page.
+      return window(rows.map((row) => ({
+        name: row.name,
+        position: row.position,
+        issueCount: row.issueCount,
+        openRelease: row.openRelease
+          ? { version: row.openRelease.version, targetDate: row.openRelease.targetDate ?? null }
+          : null,
+      })), input);
     }
 
-    const found = await releaseIn(session, wanted);
-    if (!bool(input, 'readiness')) return found;
+    const { release } = await releaseIn(session, stackName, version);
+    if (!bool(input, 'readiness')) return release;
 
     return session.client.GET('/releases/{releaseId}/readiness', {
-      params: { path: { releaseId: found.id } },
+      params: { path: { releaseId: release.id } },
       tcms,
     });
   },

@@ -1,5 +1,6 @@
 import {
   Building2,
+  Layers,
   ChartColumn,
   ClipboardList,
   FileText,
@@ -451,6 +452,22 @@ export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
     label: 'Code repositories',
     to: (p) => `/projects/${p}/settings/repositories`,
     icon: Folder,
+  },
+  /*
+    GATED on `project:settings` (plan 036, S1): Managers only. The list itself reads at
+    `project:read`, but every control on the page is a write, so a Member would be offered a screen
+    that is a list they can already see in each issue's Stack picker. A pasted link still lands on
+    the page and gets a sentence naming who can.
+  */
+  {
+    label: 'Stacks',
+    to: (p) => `/projects/${p}/settings/stacks`,
+    icon: Layers,
+    gate: {
+      key: 'project:settings',
+      scope: 'project',
+      why: 'the page is only controls for editing the stack list, which a Member reads in the pickers',
+    },
   },
   { label: 'Classification', to: (p) => `/projects/${p}/settings/classification`, icon: ListChecks },
   /* ~~`Review`~~ → **`Review policy`** (§8.1) — the page title already said it. */

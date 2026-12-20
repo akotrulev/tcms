@@ -32,6 +32,8 @@ import {
   rankResult,
   release as releaseFixture,
   releaseSummary,
+  stack as stackFixture,
+  stackRef,
   userRef,
   wipBreach,
   caseStatus,
@@ -276,8 +278,10 @@ function scaffolding(): Record<string, { status: number; body?: unknown }> {
     'GET /boards/bd-1': { status: 200, body: board() },
     'GET /labels': { status: 200, body: [label()] },
     'GET /members': { status: 200, body: [userRef()] },
-    // The version → id lookup every release write but `create` makes. Method-keyed, because
-    // `POST` to this same path is the create arm.
+    // The name → id lookup every stack, release and issue-stack write makes.
+    'GET /stacks': { status: 200, body: [stackFixture()] },
+    // A stack's releases, for the `STACK [VERSION]` resolution. The stub ignores the `stackId`
+    // query, so the test that cares reads `stub.urls`.
     'GET /releases': { status: 200, body: [releaseSummary({ version: '2.4' })] },
   };
 }
@@ -1374,28 +1378,157 @@ describe('the board verbs', () => {
   });
 });
 
+describe('the stack verbs', () => {
+  it('adds a stack with its first version, and carries an idempotency key', async () => {
+    const out = recorder();
+    const stub = api({
+      ...scaffolding(),
+      'POST /stacks': {
+        status: 201,
+        body: stackFixture({ name: 'Mobile', openRelease: releaseRef({ version: '3.0.0' }) }),
+      },
+    });
+
+    expect(await mainWith(
+      ['stack', 'add', 'Mobile', '--first-version', '3.0.0'], out, stub.fetch,
+    )).toBe(EXIT.ok);
+
+    const sent = stub.write('/stacks');
+    expect(JSON.parse(sent.body ?? '{}')).toEqual({ name: 'Mobile', firstVersion: '3.0.0' });
+    expect(sent.headers.get('idempotency-key')).not.toBe(null);
+    expect(out.stdout).toContain('3.0.0');
+  });
+
+  it('sends no first version when none is named, so the server defaults it', async () => {
+    const out = recorder();
+    const stub = api({ ...scaffolding(), 'POST /stacks': { status: 201, body: stackFixture() } });
+
+    expect(await mainWith(['stack', 'add', 'Backend'], out, stub.fetch)).toBe(EXIT.ok);
+    expect(JSON.parse(stub.write('/stacks').body ?? '{}')).toEqual({ name: 'Backend' });
+  });
+
+  it('renames by NAME, resolving the stack to its id, with no If-Match', async () => {
+    const out = recorder();
+    const stub = api({
+      ...scaffolding(),
+      'PATCH /stacks/st-1': { status: 200, body: stackFixture({ name: 'Platform' }) },
+    });
+
+    // Case-insensitively: a stack's name is unique per project in any case.
+    expect(await mainWith(['stack', 'rename', 'backend', 'Platform'], out, stub.fetch)).toBe(EXIT.ok);
+
+    const sent = stub.write('/stacks/st-1');
+    expect(JSON.parse(sent.body ?? '{}')).toEqual({ name: 'Platform' });
+    expect(sent.headers.get('if-match')).toBe(null);
+    expect(out.stdout).toContain('Backend → Platform');
+  });
+
+  it('archives and unarchives with no body, and says what an archived stack has', async () => {
+    const out = recorder();
+    const stub = api({
+      ...scaffolding(),
+      'POST /stacks/st-1/archive': {
+        status: 200, body: stackFixture({ archivedAt: '2026-12-20T10:00:00Z', openRelease: null }),
+      },
+      'POST /stacks/st-1/unarchive': { status: 200, body: stackFixture() },
+    });
+
+    expect(await mainWith(['stack', 'archive', 'Backend'], out, stub.fetch)).toBe(EXIT.ok);
+    expect(stub.write('/archive').body).toBe(null);
+    expect(out.stdout).toContain('stack unarchive');
+
+    const back = recorder();
+    expect(await mainWith(['stack', 'unarchive', 'Backend'], back, stub.fetch)).toBe(EXIT.ok);
+    expect(back.stdout).toContain('2.4');
+  });
+
+  it('refuses a stack the project does not have, listing the ones it does', async () => {
+    const out = recorder();
+    const stub = api(scaffolding());
+
+    expect(await mainWith(['stack', 'archive', 'Nope'], out, stub.fetch)).toBe(EXIT.usage);
+    expect(out.stderr).toContain('It has: Backend');
+    expect(stub.sent.some((request) => request.method !== 'GET')).toBe(false);
+  });
+
+  it('refuses to delete without --yes, and deletes with it', async () => {
+    const stub = api({ ...scaffolding(), 'DELETE /stacks/st-1': { status: 204 } });
+
+    // `delete` kind is the consent gate, and nothing in `writeConformance.test.ts` would notice a
+    // `state` in its place (both imply no header).
+    const refused = recorder();
+    expect(await mainWith(['stack', 'delete', 'Backend'], refused, stub.fetch)).toBe(EXIT.cancelled);
+    expect(stub.sent.some((request) => request.method === 'DELETE')).toBe(false);
+    expect(refused.stderr).toContain('--yes');
+
+    const out = recorder();
+    expect(await mainWith(['stack', 'delete', 'Backend', '--yes'], out, stub.fetch)).toBe(EXIT.ok);
+    expect(out.stdout).toContain('Deleted');
+  });
+
+  it('answers a stack-in-use refusal with its detail and the conflict exit code', async () => {
+    const out = recorder();
+    const stub = api({
+      ...scaffolding(),
+      'POST /stacks/st-1/archive': {
+        status: 409,
+        body: {
+          type: 'stack-in-use', title: 'Stack in use', status: 409,
+          detail: 'Backend 2.4 holds 3 issues. Move them out first.',
+        },
+      },
+    });
+
+    expect(await mainWith(['stack', 'archive', 'Backend'], out, stub.fetch)).toBe(EXIT.conflict);
+    expect(out.stderr).toContain('holds 3 issues');
+  });
+});
+
 describe('the release verbs', () => {
-  it('resolves the VERSION to an id, because nobody types a release UUID', async () => {
+  it("edits the stack's OPEN release when no version is named", async () => {
     const out = recorder();
     const stub = api({
       ...scaffolding(),
       'PATCH /releases/rl-1': { status: 200, body: releaseFixture({ targetDate: '2026-11-21' }) },
     });
 
-    // Case-insensitively, and by id too — the same rule `boardOf` and `labelIds` apply.
     expect(await mainWith(
-      ['release', 'edit', '2.4', '--date', '2026-11-21'], out, stub.fetch,
+      ['release', 'edit', 'Backend', '--date', '2026-11-21'], out, stub.fetch,
     )).toBe(EXIT.ok);
 
-    expect(stub.write('/releases/rl-1').path).toContain('/releases/rl-1');
     expect(JSON.parse(stub.write('/releases/rl-1').body ?? '{}')).toEqual({ targetDate: '2026-11-21' });
+    // The release list is asked for THIS stack only: a version is unique within one.
+    expect(stub.urls.some((url) => url.includes('/releases') && url.includes('stackId=st-1'))).toBe(true);
+    expect(out.stdout).toContain('Backend 2.4');
   });
 
-  it('refuses a version this project does not have, and sends nothing', async () => {
+  it('names a frozen release by its version, case-insensitively', async () => {
+    const out = recorder();
+    const stub = api({
+      ...scaffolding(),
+      'GET /releases': {
+        status: 200,
+        body: [
+          releaseSummary({ id: 'rl-1', version: '2.4' }),
+          releaseSummary({ id: 'rl-0', version: '2.3.0-RC1', status: 'CUT' }),
+        ],
+      },
+      'PATCH /releases/rl-0': { status: 200, body: releaseFixture({ id: 'rl-0', version: '2.3.0-RC1', status: 'CUT' }) },
+    });
+
+    expect(await mainWith(
+      ['release', 'edit', 'Backend', '2.3.0-rc1', '--description', 'Cut for QA'], out, stub.fetch,
+    )).toBe(EXIT.ok);
+    expect(JSON.parse(stub.write('/releases/rl-0').body ?? '{}')).toEqual({ description: 'Cut for QA' });
+  });
+
+  it('refuses a version the stack does not have, listing its versions, and sends nothing', async () => {
     const out = recorder();
     const stub = api(scaffolding());
 
-    expect(await mainWith(['release', 'publish', '9.9'], out, stub.fetch)).toBe(EXIT.usage);
+    expect(await mainWith(['release', 'edit', 'Backend', '9.9', '--date', '2026-11-21'], out, stub.fetch))
+      .toBe(EXIT.usage);
+    expect(out.stderr).toContain("No release '9.9' in stack 'Backend'");
     expect(out.stderr).toContain('It has: 2.4');
     expect(stub.sent.some((request) => request.method !== 'GET')).toBe(false);
   });
@@ -1406,99 +1539,216 @@ describe('the release verbs', () => {
 
     // A PATCH with no fields is legal, answers 200 and changes nothing, so the command would
     // report success having done nothing at all.
-    expect(await mainWith(['release', 'edit', '2.4'], out, stub.fetch)).toBe(EXIT.usage);
+    expect(await mainWith(['release', 'edit', 'Backend'], out, stub.fetch)).toBe(EXIT.usage);
     expect(out.stderr).toContain('Nothing to change');
   });
 
-  it('publishes with no body and no idempotency key, because the endpoint declares neither', async () => {
+  it('reports release-frozen with the server\'s detail and the validation exit code', async () => {
     const out = recorder();
     const stub = api({
       ...scaffolding(),
-      'POST /releases/rl-1/publish': {
-        status: 200,
-        body: releaseFixture({ status: 'RELEASED', releasedAt: '2026-09-01T10:00:00Z' }),
+      'PATCH /releases/rl-1': {
+        status: 422,
+        body: {
+          type: 'release-frozen', title: 'Release frozen', status: 422,
+          detail: 'Backend 2.4 is cut: its version and date are what testers were told.',
+        },
       },
     });
 
-    expect(await mainWith(['release', 'publish', '2.4'], out, stub.fetch)).toBe(EXIT.ok);
-
-    const sent = stub.write('/publish');
-    expect(sent.body).toBe(null);
-    // A second press of a button is not a second shipment: the endpoint is idempotent by itself,
-    // so a key here would be a header nothing reads.
-    expect(sent.headers.get('idempotency-key')).toBe(null);
-    expect(out.stdout).toContain('Released');
+    expect(await mainWith(['release', 'edit', 'Backend', '--version', '2.5'], out, stub.fetch))
+      .toBe(EXIT.usage);
+    expect(out.stderr).toContain('is cut');
   });
 
-  it('says the issues survive a delete, because the plan went and the work did not', async () => {
-    const out = recorder();
-    const stub = api({ ...scaffolding(), 'DELETE /releases/rl-1': { status: 204 } });
-
-    expect(await mainWith(['release', 'delete', '2.4', '--yes'], out, stub.fetch)).toBe(EXIT.ok);
-    expect(out.stdout).toContain('unscheduled');
-  });
-
-  it('refuses to delete without --yes, and sends nothing', async () => {
-    const out = recorder();
-    const stub = api({ ...scaffolding(), 'DELETE /releases/rl-1': { status: 204 } });
-
-    /*
-      The consent gate keys on `write.kind === 'delete'`, which is why this arm declares that and
-      not the `state` the plan's own step spelled. Both kinds imply no header, so every assertion
-      in `writeConformance.test.ts` passes either way — the prompt is the whole difference, and
-      nothing but this would have noticed it was gone.
-
-      There is no terminal here, so `askOnTty` answers no rather than proceeding: a consent gate
-      that degrades to "nobody to ask, carry on" is not a gate. That is the shipped default, and
-      it is what this drives.
-    */
-    expect(await mainWith(['release', 'delete', '2.4'], out, stub.fetch)).toBe(EXIT.cancelled);
-    expect(stub.sent.some((request) => request.method === 'DELETE')).toBe(false);
-    expect(out.stderr).toContain('--yes');
+  it('has no create, publish or delete — a stack opens its release', async () => {
+    for (const verb of ['create', 'publish', 'delete']) {
+      const out = recorder();
+      expect(await mainWith(['release', verb, '2.4'], out, api(scaffolding()).fetch)).toBe(EXIT.usage);
+      expect(out.stderr).toContain('Unknown command');
+    }
   });
 });
 
-describe('the story-to-release and story-to-case links', () => {
-  it('sends the release id resolved from the version', async () => {
+describe('the issue stack and release', () => {
+  const IN = issue({ stack: stackRef(), release: releaseRef(), releaseState: 'IN' });
+
+  it('sets a stack by NAME and sends its id, never the name', async () => {
     const out = recorder();
     const stub = api({
       ...scaffolding(),
-      'PATCH /issues/ACME-124': { status: 200, body: issue({ release: releaseRef() }) },
+      'PATCH /issues/ACME-124': { status: 200, body: issue({ stack: stackRef() }) },
     });
 
-    expect(await mainWith(
-      ['issue', 'release', 'ACME-124', '--release', '2.4'], out, stub.fetch,
-    )).toBe(EXIT.ok);
+    expect(await mainWith(['issue', 'edit', 'ACME-124', '--stack', 'backend'], out, stub.fetch))
+      .toBe(EXIT.ok);
 
-    expect(JSON.parse(stub.write('/issues/ACME-124').body ?? '{}')).toEqual({ releaseId: 'rl-1' });
-    expect(out.stdout).toContain('2.4');
+    expect(JSON.parse(stub.write('/issues/ACME-124').body ?? '{}')).toEqual({ stackId: 'st-1' });
+    expect(out.stdout).toContain('Backend');
   });
 
-  it('clears the release with --none, which is a null and not an omission', async () => {
+  it('clears the stack with `none`, which is a null and not an omission', async () => {
     const out = recorder();
     const stub = api({ ...scaffolding(), 'PATCH /issues/ACME-124': { status: 200, body: issue() } });
 
-    expect(await mainWith(['issue', 'release', 'ACME-124', '--none'], out, stub.fetch)).toBe(EXIT.ok);
+    expect(await mainWith(['issue', 'edit', 'ACME-124', '--stack', 'none'], out, stub.fetch))
+      .toBe(EXIT.ok);
 
-    // Absent would mean *leave it*, so the clear has to be an explicit null on the wire.
-    expect(JSON.parse(stub.write('/issues/ACME-124').body ?? '{}')).toEqual({ releaseId: null });
-    expect(out.stdout).toContain('(unscheduled)');
+    expect(JSON.parse(stub.write('/issues/ACME-124').body ?? '{}')).toEqual({ stackId: null });
+    // `none` is resolved locally: the project's stacks are not even read for it beyond the list.
+    expect(out.stdout).toContain('(none)');
   });
 
-  it('refuses --release with --none, and neither of them, without sending a request', async () => {
+  it('refuses an archived stack here, naming the active ones', async () => {
+    const out = recorder();
+    const stub = api({
+      ...scaffolding(),
+      'GET /stacks': {
+        status: 200,
+        body: [
+          stackFixture(),
+          stackFixture({ id: 'st-2', name: 'Legacy', archivedAt: '2026-01-01T00:00:00Z', openRelease: null }),
+        ],
+      },
+    });
+
+    expect(await mainWith(['issue', 'edit', 'ACME-124', '--stack', 'Legacy'], out, stub.fetch))
+      .toBe(EXIT.usage);
+    expect(out.stderr).toContain("'Legacy' is archived");
+    expect(out.stderr).toContain('Backend');
+    expect(stub.sent.some((request) => request.method !== 'GET')).toBe(false);
+  });
+
+  it('`--release target` is TARGET and then exclude, so an issue already in goes back to targeting', async () => {
+    const out = recorder();
+    const stub = api({
+      ...scaffolding(),
+      'PATCH /issues/ACME-124': { status: 200, body: IN },
+      'POST /issues/ACME-124/release/exclude': {
+        status: 200, body: issue({ stack: stackRef(), release: releaseRef(), releaseState: 'TARGETING' }),
+      },
+    });
+
+    expect(await mainWith(['issue', 'edit', 'ACME-124', '--release', 'target'], out, stub.fetch))
+      .toBe(EXIT.ok);
+
+    expect(JSON.parse(stub.write('/issues/ACME-124').body ?? '{}')).toEqual({ release: 'TARGET' });
+    expect(stub.sent.map((request) => `${request.method} ${request.path.split('/api/v1')[1]}`))
+      .toContain('POST /issues/ACME-124/release/exclude');
+    expect(out.stdout).toContain('targeting');
+  });
+
+  it('`--release in` is the include call alone, with no PATCH before it', async () => {
+    const out = recorder();
+    const stub = api({
+      ...scaffolding(),
+      'POST /issues/ACME-124/release/include': { status: 200, body: IN },
+    });
+
+    expect(await mainWith(['issue', 'edit', 'ACME-124', '--release', 'IN'], out, stub.fetch))
+      .toBe(EXIT.ok);
+
+    expect(stub.sent.filter((request) => request.method === 'PATCH')).toEqual([]);
+    expect(stub.write('/release/include').body).toBe(null);
+    expect(out.stdout).toContain('in the release');
+  });
+
+  it('`--release none` is NONE; with a stack it is one PATCH carrying both', async () => {
+    const out = recorder();
+    const stub = api({ ...scaffolding(), 'PATCH /issues/ACME-124': { status: 200, body: issue() } });
+
+    expect(await mainWith(
+      ['issue', 'edit', 'ACME-124', '--stack', 'Backend', '--release', 'none'], out, stub.fetch,
+    )).toBe(EXIT.ok);
+
+    expect(JSON.parse(stub.write('/issues/ACME-124').body ?? '{}'))
+      .toEqual({ stackId: 'st-1', release: 'NONE' });
+    expect(stub.sent.filter((request) => request.method === 'PATCH')).toHaveLength(1);
+  });
+
+  it('writes the stack before it moves the issue in, so `in` lands in the NEW stack\'s release', async () => {
+    const out = recorder();
+    const stub = api({
+      ...scaffolding(),
+      'PATCH /issues/ACME-124': { status: 200, body: issue({ stack: stackRef() }) },
+      'POST /issues/ACME-124/release/include': { status: 200, body: IN },
+    });
+
+    expect(await mainWith(
+      ['issue', 'edit', 'ACME-124', '--stack', 'Backend', '--release', 'in'], out, stub.fetch,
+    )).toBe(EXIT.ok);
+
+    const writes = stub.sent.filter((request) => request.method !== 'GET').map((request) => request.method);
+    expect(writes).toEqual(['PATCH', 'POST']);
+  });
+
+  it('refuses a version in place of a release word, naming the three', async () => {
     const out = recorder();
     const stub = api(scaffolding());
 
-    expect(await mainWith(
-      ['issue', 'release', 'ACME-124', '--release', '2.4', '--none'], out, stub.fetch,
-    )).toBe(EXIT.usage);
-    expect(out.stderr).toContain('exactly one of --release VERSION or --none');
-
-    const bare = recorder();
-    expect(await mainWith(['issue', 'release', 'ACME-124'], bare, stub.fetch)).toBe(EXIT.usage);
-    expect(bare.stderr).toContain('exactly one of --release VERSION or --none');
+    expect(await mainWith(['issue', 'edit', 'ACME-124', '--release', '2.4'], out, stub.fetch))
+      .toBe(EXIT.usage);
+    expect(out.stderr).toContain('target, in, none');
+    expect(stub.sent.some((request) => request.method !== 'GET')).toBe(false);
   });
 
+  it('refuses an edit that names neither flag', async () => {
+    const out = recorder();
+    expect(await mainWith(['issue', 'edit', 'ACME-124'], out, api(scaffolding()).fetch))
+      .toBe(EXIT.usage);
+    expect(out.stderr).toContain('--stack');
+  });
+
+  it('creates an issue with a stack and a target release in one POST', async () => {
+    const out = recorder();
+    const stub = api({
+      ...scaffolding(),
+      'POST /issues': { status: 201, body: issue({ stack: stackRef(), release: releaseRef(), releaseState: 'TARGETING' }) },
+    });
+
+    expect(await mainWith(
+      ['issue', 'create', '--type', 'Story', '--title', 'Sign-out', '--stack', 'Backend', '--release', 'target'],
+      out, stub.fetch,
+    )).toBe(EXIT.ok);
+
+    expect(JSON.parse(stub.write('/issues').body ?? '{}')).toMatchObject({ stackId: 'st-1', release: 'TARGET' });
+    expect(out.stdout).toContain('Backend');
+  });
+
+  it('creates an issue `--release in` as a create then an include, because `in` is not a create value', async () => {
+    const out = recorder();
+    const stub = api({
+      ...scaffolding(),
+      'POST /issues': { status: 201, body: issue({ stack: stackRef() }) },
+      'POST /release/include': { status: 200, body: IN },
+    });
+
+    expect(await mainWith(
+      ['issue', 'create', '--type', 'Story', '--title', 'Sign-out', '--stack', 'Backend', '--release', 'in'],
+      out, stub.fetch,
+    )).toBe(EXIT.ok);
+
+    const created = JSON.parse(stub.write('/issues').body ?? '{}') as Record<string, unknown>;
+    expect(created['stackId']).toBe('st-1');
+    // Absent, not `NONE`: the include call is what targets the open release.
+    expect(created).not.toHaveProperty('release');
+    expect(stub.sent.some((request) => request.path.endsWith('/release/include'))).toBe(true);
+  });
+
+  it('posts a run against a stack\'s release with --release and --stack', async () => {
+    const out = recorder();
+    const stub = api({ ...scaffolding(), 'POST /runs': { status: 201, body: run() } });
+
+    expect(await mainWith(
+      ['run', 'create', '--name', 'Nightly', '--release', '2.4', '--stack', 'Backend'], out, stub.fetch,
+    )).toBe(EXIT.ok);
+
+    expect(JSON.parse(stub.write('/runs').body ?? '{}'))
+      .toMatchObject({ releaseVersion: '2.4', releaseStack: 'Backend' });
+  });
+});
+
+describe('the story-to-case link', () => {
   it('resolves case KEYS to ids and replaces the whole set', async () => {
     const out = recorder();
     const stub = api({

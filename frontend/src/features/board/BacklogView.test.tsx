@@ -17,6 +17,7 @@ import {
   anIssueSummary,
   anIssueType,
   aStatusRef,
+  aStack,
 } from '../../test/fixtures'
 import { BacklogView } from './BacklogView'
 
@@ -67,6 +68,7 @@ function renderView(rows: BacklogRow[] = ROWS, route = '/projects/p1/work?view=b
         }),
       ]
     }
+    if (/^\/projects\/[^/]+\/stacks(\?.*)?$/.test(path)) return [aStack()]
     throw new Error(`unmocked read: ${path}`)
   }) as never)
 
@@ -197,6 +199,7 @@ describe('ranking', () => {
       if (/^\/projects\/[^/]+\/labels$/.test(path)) return []
       if (/^\/projects\/[^/]+\/members$/.test(path)) return []
       if (/^\/projects\/[^/]+\/releases$/.test(path)) return []
+      if (/^\/projects\/[^/]+\/stacks(\?.*)?$/.test(path)) return [aStack()]
       throw new Error(`unmocked read: ${path}`)
     }) as never)
 
@@ -266,6 +269,7 @@ describe('ranking', () => {
       if (/^\/projects\/[^/]+\/labels$/.test(path)) return []
       if (/^\/projects\/[^/]+\/members$/.test(path)) return []
       if (/^\/projects\/[^/]+\/releases$/.test(path)) return []
+      if (/^\/projects\/[^/]+\/stacks(\?.*)?$/.test(path)) return [aStack()]
       throw new Error(`unmocked read: ${path}`)
     }) as never)
 
@@ -408,6 +412,7 @@ describe('the filter and the empty states', () => {
       if (/^\/projects\/[^/]+\/labels$/.test(path)) return [anIssueLabel({ id: 'lab-1', name: 'checkout' })]
       if (/^\/projects\/[^/]+\/members$/.test(path)) return []
       if (/^\/projects\/[^/]+\/releases$/.test(path)) return []
+      if (/^\/projects\/[^/]+\/stacks(\?.*)?$/.test(path)) return [aStack()]
       throw new Error(`unmocked read: ${path}`)
     }) as never)
 
@@ -477,5 +482,39 @@ describe('the filter and the empty states', () => {
     // The drag instruction is not rendered over an empty list — it would contradict the state
     // right below it.
     expect(screen.queryByTestId('Backlog.Hint')).not.toBeInTheDocument()
+  })
+})
+
+describe('Move to release, over stacks (plan 036)', () => {
+  it('offers each stack’s open release and sets the stack with the target', async () => {
+    renderView()
+    const patch = vi.spyOn(api, 'patch').mockResolvedValue(anIssue({ key: 'ACME-121' }) as never)
+    const user = userEvent.setup()
+
+    await user.click(await screen.findByRole('checkbox', { name: 'Select ACME-121' }))
+    const picker = await screen.findByLabelText(/Move to release/i)
+    await screen.findByRole('option', { name: 'Backend 2.4' })
+    await user.selectOptions(picker, 'st1')
+
+    await waitFor(() =>
+      expect(patch).toHaveBeenCalledWith(
+        '/issues/ACME-121',
+        { stackId: 'st1', release: 'TARGET' },
+        expect.anything(),
+      ),
+    )
+  })
+
+  it('takes the rows out of their release with NONE and leaves the stack', async () => {
+    renderView()
+    const patch = vi.spyOn(api, 'patch').mockResolvedValue(anIssue({ key: 'ACME-121' }) as never)
+    const user = userEvent.setup()
+
+    await user.click(await screen.findByRole('checkbox', { name: 'Select ACME-121' }))
+    await user.selectOptions(await screen.findByLabelText(/Move to release/i), '— No release —')
+
+    await waitFor(() =>
+      expect(patch).toHaveBeenCalledWith('/issues/ACME-121', { release: 'NONE' }, expect.anything()),
+    )
   })
 })

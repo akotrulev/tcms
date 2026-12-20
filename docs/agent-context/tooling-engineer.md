@@ -1,6 +1,6 @@
 # tooling-engineer — orientation cache
 
-Baseline: `94bd436b` + 036 C1, 2026-12-20 (contract only: stacks, open releases; adapters not yet moved). Keys, gates and refusal date from
+Baseline: `4e414a76` + 036 T1, 2026-12-20 (CLI, MCP and the core are on stacks and open releases). Keys, gates and refusal date from
 034 T1; other sections from `e784e811`, 2026-09-07.
 Trust this as a lead, not evidence; `CLAUDE.md`, `docs/specs/openapi.yaml` and
 `docs/specs/2026-08-08-mcp-tool-and-command-surface.md` outrank it.
@@ -42,7 +42,8 @@ Trust this as a lead, not evidence; `CLAUDE.md`, `docs/specs/openapi.yaml` and
   `cli/src/commands.ts` (`READS` + `WRITES`). Everything else derives from those two lists — **and
   that is load-bearing rather than tidy**: 012 T5 added 8 commands and 2 tools, and neither
   `commands.ts` nor `server.ts` needed a line, consent prompt for the new delete arm included.
-- ~~Sizes as of 022 T3b: **45 tools** and **94 CLI commands**~~ → 035 T1: **51 tools** (guide:
+- ~~Sizes as of 022 T3b: **45 tools** and **94 CLI commands**~~ → 036 T1: **51 tools** and **103 CLI commands**
+  (+`stack list`, five stack writes, `issue edit`; −`release create|publish|delete`, `issue release`). Earlier: 035 T1: **51 tools** (guide:
   Reading 23, Writing 24) and **100 CLI commands**. Three places carry a count and all three are pinned: `writes.test.ts`'s
   `is 51 tools`, `sections.tsx`'s `51 tools` prose (two places), and §6/§3 of the surface document. `sections.tsx` also carries
   three GROUP headings (`Orientation — 4`, `Reading — 21`, `Writing — 20`) that **nothing pins** —
@@ -100,9 +101,13 @@ Trust this as a lead, not evidence; `CLAUDE.md`, `docs/specs/openapi.yaml` and
   is the only place a header is generated.
 - **Paging**: `PAGING_PROPERTIES` + `clampPageSize` (default 25, max 200). Most list endpoints are
   unpaginated on the wire, so the window is client-side and bounds the *model's* context.
-- **Release version → id**: `releaseOf` (`cli/src/reads.ts`) and `releaseIn` (`mcp/src/reads.ts`),
-  same arrangement, and the refusal lists the project's versions. Every release verb but `create`
-  goes through it, because `release.id` is a UUID and every command is spelled by version.
+- ~~**Release version → id**: `releaseOf` / `releaseIn` take a version.~~ → 036 T1: **`STACK [VERSION]`**.
+  `releaseOf(context, stack, version?)` (`cli/src/reads.ts`) and `releaseIn(session, stack, version?)`
+  (`mcp/src/reads.ts`) return `{stack, release}`; no version is the stack's open release. The pure rules
+  (names, refusals, the three release words) are `client/src/core/stacks.ts`: `stackNamed`, `stackToSet`,
+  `clearsStack`, `releaseOfStack`, `releaseWordOf`, `releasePlanFor`. `stackOf`/`stacksOf` (CLI) and
+  `stacksIn` (MCP) fetch `GET …/stacks`; both adapters throw the core's `TcmsClientError`, which maps to
+  `invalid_input` (CLI exit 2).
 - **Board name → id**: `boardOf` (`cli/src/reads.ts`) and `boardIn` (`mcp/src/reads.ts`), each
   imported by its own package's `writes.ts` rather than copied. Optional — one board is defaulted,
   two or more is a refusal listing them (plan 012 D-t). Same shape for labels: `labelIds` /
@@ -247,9 +252,26 @@ Trust this as a lead, not evidence; `CLAUDE.md`, `docs/specs/openapi.yaml` and
   `release-needs-stack`, `release-not-open`, `release-wrong-stack`). Stack operations lead with the key
   in backticks and do not say `Requires`. Three `UNOFFERED` lines wait for T1 (`IssueInput.stackId`,
   `IssueInput.release`, `TestRunInput.releaseStack`). `Roadmap`, not `RoadmapView`, is the schema name.
+- **036 T1 (stacks on the surface)** — no tool added. `tcms_read_release` = stacks list (no args) / `{stack,[version],
+  [readiness]}` / `{roadmap}`; `tcms_write_release` is `update` only, gate `all` `project:contribute`, no `narrow`;
+  `tcms_write_issue` lost its `release` arm and gained catalogue fields `stack` (name|null → `stackId`) and `release`
+  (`target|in|null`) on create/update; `tcms_write_run` create takes `releaseStack`. **`release` is up to two calls**:
+  `target` = PATCH `TARGET` then `…/exclude`; `in` = `…/include` alone (after the PATCH when a stack is also set);
+  null = PATCH `NONE`. CLI: `stack list|add|rename|archive|unarchive|delete`, `release list|show|edit` by stack,
+  `issue edit --stack --release` (only those two flags), `issue create|run create --stack`. `release` flag words are
+  `target|in|none`; `none` also clears `--stack`. **`result post` does not exist** — the stack rides on `run create`.
+  `reorderStacks` is on neither surface. Pins moved: `server.test.ts`'s destructive list lost `tcms_write_release`;
+  `frontend/src/features/help/sections.tsx` carries the command list (`guideCopies.test.ts`, both packages) and is
+  outside `packages/` — edit it with any registry change. Surface doc §3.14.
 - Files: `Attachment.url` is `""` on a draft; `X-Filename` is percent-encoded UTF-8 (plan 035 D15, D16).
 
 ## Session log
+- 2026-12-20 · delta (the `4e414a76` backend work, C1's contract; `packages/` untouched since C1) · 036 T1: CLI and MCP on
+  stacks. Arrived **red** (cli 16, mcp 8 `tsc` errors, as C1 recorded); left green (client 212 · cli 265 · mcp 318, build,
+  lint 0, `pack:release` verified). Branch coverage over the changed ranges: cli reads 29/33, cli writes 35/38, mcp reads
+  15/15, mcp writes 19/20, `core/stacks.ts` 34/34. Found by the tests: a catalogue field breaks `format.test.ts` until
+  the CLI command takes it; `0/0` in a new `ISSUES` column tripped the "never 0/0" assertion (now `N in, M targeting`);
+  the three `UNOFFERED` lines closed. Not run against a live server. `npm ci` was not re-run (existing `node_modules`).
 - 2026-12-20 · delta (contract, both schema copies, both fixture factories; adapters untouched) · 036 C1:
   nine operations, eight schemas, three removed operations, `resultsWithoutStack`, roadmap lanes.
   Gate green (3 files, 13 tests). **Left red for later tasks:** `tsc` in `frontend/` (26),

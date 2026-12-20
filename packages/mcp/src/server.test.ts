@@ -183,6 +183,9 @@ describe('tools/list', () => {
       → **seven since plan 034**: the backlog and release tools are listed to a Member now, each for
       the arms they reach, and the hint is per tool.
 
+      → **eight since plan 036**: `tcms_write_release` is gone from this list. Its `delete` arm went
+      with the operation (a stack opens its release), so `update` is the tool's only arm and edits.
+
       Note what the artifact tool being here does NOT mean. Its delete is hard for a `FILE` too,
       and it is offered anyway — the difference is that this surface can also register the row it
       removes, and archiving sits beside the delete as the reversible act.
@@ -192,7 +195,7 @@ describe('tools/list', () => {
         // Plan 035: a file and a comment are deleted for good, each by a tool of its own.
         'tcms_comment_delete', 'tcms_issue_file_remove',
         'tcms_write_artifact', 'tcms_write_backlog', 'tcms_write_case', 'tcms_write_doc_page',
-        'tcms_write_plan', 'tcms_write_release', 'tcms_write_suite',
+        'tcms_write_plan', 'tcms_write_suite',
       ]);
 
     const search = tools.find((tool) => tool.name === 'tcms_search_cases');

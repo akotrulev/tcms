@@ -193,8 +193,8 @@ Namespaced `tcms_*`. `projectId` and `companyId` **do not appear in any schema**
 | 26 | `tcms_read_issue` | `project:read` | `GET /issues`, `GET /issues/{key}`, `…/comments`, `…/doc-links` | 011 T5 — see §3.4 |
 | 27 | `tcms_read_board` | `project:read` | `GET /projects/{id}/boards`, `GET /boards/{id}`, `…/cards`, `GET /projects/{id}/backlog`, `…/labels` | 012 T5 — see §3.5 |
 | 28 | `tcms_write_backlog` | **any of** `project:contribute` / `project:settings` | `PUT /issues/{key}/rank`, `POST /projects/{id}/labels`, `PATCH`/`DELETE /labels/{id}` | 012 T5 — see §3.5 |
-| 29 | `tcms_read_release` | `project:contribute` | `GET /projects/{id}/releases`, `GET /releases/{id}`, `…/readiness`, `GET /projects/{id}/roadmap` | 013 T4 — see §3.6 |
-| 30 | `tcms_write_release` | **any of** `project:contribute` / `release:cut` | `POST`/`PATCH`/`DELETE /releases`, `POST …/publish` | 013 T4 — see §3.6 |
+| 29 | `tcms_read_release` | `project:contribute` | ~~`GET /projects/{id}/releases`, `GET /releases/{id}`, `…/readiness`, `GET /projects/{id}/roadmap`~~ → `GET …/stacks`, `GET …/releases?stackId`, `…/readiness`, `GET …/roadmap` | 013 T4, **changed by 036 T1** — see §3.14 |
+| 30 | `tcms_write_release` | ~~**any of** `project:contribute` / `release:cut`~~ → `project:contribute` | ~~`POST`/`PATCH`/`DELETE /releases`, `POST …/publish`~~ → `PATCH /releases/{id}` only | 013 T4, **`update` only since 036 T1** — see §3.14 |
 | 31 | `tcms_read_timesheet` | **any of** `time:log` / `time:approve` | `GET /timesheets/periods/current`, `GET /timesheets/periods`, `GET /timesheets/approvals` | 016 T1 — see §3.8 |
 | 32 | `tcms_read_time_rollup` | `project:read` | `GET /time/rollup/issues/{key}`, `GET /time/rollup/epics/{key}` | 016 T1 — see §3.8 |
 | 33 | `tcms_write_timesheet` | `time:log` | `POST /timesheets/entries`, `POST /timesheets/periods/{id}/submit` | 016 T1 — see §3.8 |
@@ -1351,6 +1351,125 @@ address the issue itself.
 - `If-Match`: the comment `PATCH` declares none and `IssueComment` has no `lockVersion`; recorded in
   both packages' `writeConformance.test.ts`.
 
+### 3.14 Stacks and open releases (036 T1) — one arm left, and the release is a stack's
+
+Derived from `docs/specs/2026-12-20-stacks-and-open-releases-design.md` (`### Command line and MCP`,
+`## API surface`) and the contract's operations in `docs/specs/openapi.yaml`, with the code as built.
+Stack TypeScript, `@modelcontextprotocol/sdk` 1.32.1; no tool was added, so the count stays **51**.
+Everything below **extends** §3.6 and inherits the envelope, the error vocabulary and the paging of
+the rest of the surface; §3.6 stays as the record of what it replaced.
+
+A release now belongs to a **stack**, a version is unique only within one, each active stack has exactly
+one `OPEN` release made with the stack, and `CUT` and `CLOSED` are frozen. So a version alone no longer
+names a release, the surface takes `STACK [VERSION]`, and `create`, `delete` and `publish` are gone
+with their operations.
+
+| Capability | Intent | Kind | Source | Auth | Idempotent | Flow |
+|---|---|---|---|---|---|---|
+| `tcms_read_release` with neither `stack` nor `version` | List the project's stacks, each with its open release, so a stack name can be set on an issue | read | `GET /projects/{id}/stacks` | `project:contribute` | yes | A |
+| `tcms_read_release {stack}` | A stack's open release with its readiness summary | read | `GET …/stacks`, `GET …/releases?stackId` | `project:contribute` | yes | A |
+| `tcms_read_release {stack, version}` | One of the stack's releases, whatever its state | read | as above | `project:contribute` | yes | A |
+| `tcms_read_release {stack, [version], readiness}` | Whether it can ship | read | `GET /releases/{id}/readiness` | `project:contribute` | yes | A |
+| `tcms_read_release {roadmap}` | One lane per stack, its releases and epics, then the unscheduled epics | read | `GET …/roadmap` | `project:contribute` | yes | leaf |
+| `tcms_write_release {update}` | Rename, redate or describe a stack's release | write | `PATCH /releases/{id}` | `project:contribute` | edit, no `If-Match` | B |
+| `tcms_write_issue {create, update}` + `stack`, `release` | Set an issue's stack and where it stands in that stack's open release | write | `POST /issues`, `PATCH /issues/{key}`, `POST …/release/include`, `…/exclude` | `issue:write` | create carries a key; update no `If-Match` | C |
+| `tcms_write_run {create}` + `releaseStack` | Say which stack a run's `releaseVersion` belongs to | write | `POST …/runs` | `result:submit` | create | D |
+| `tcms stack list [--archived]` | The stacks, each with its open release | read | `GET …/stacks` | `project:read` | yes | A |
+| `tcms stack add NAME [--first-version V]` | Add a stack and its first open release | write | `POST …/stacks` | `project:settings` | create, key | E |
+| `tcms stack rename OLD NEW` | Rename a stack | write | `PATCH /stacks/{id}` | `project:settings` | edit, no `If-Match` | E |
+| `tcms stack archive NAME` · `unarchive NAME` | Retire a stack nothing uses, or bring it back with a new open release | write | `POST /stacks/{id}/archive`, `…/unarchive` | `project:settings` | state | E |
+| `tcms stack delete NAME [--yes]` | Delete a stack that has never carried an issue | destructive | `DELETE /stacks/{id}` | `project:settings` | consent gate | E |
+| `tcms release list [--stack NAME] [--state open\|cut\|closed]` | Releases by stack | read | `GET …/releases?stackId&status` | `project:contribute` | yes | A |
+| `tcms release show STACK [VERSION]` | One release and whether it can ship; no version is the open one | read | `GET /releases/{id}/readiness` | `project:contribute` | yes | A |
+| `tcms release edit STACK [VERSION] [--version] [--date] [--description]` | As `tcms_write_release update` | write | `PATCH /releases/{id}` | `project:contribute` | edit, no `If-Match` | B |
+| `tcms issue edit KEY [--stack NAME\|none] [--release target\|in\|none]` | As the issue fields above | write | as above | `issue:write` | edit, no `If-Match` | C |
+| `tcms issue create … [--stack] [--release]` · `tcms run create … [--stack]` | As the MCP arms | write | as above | `issue:write` · `result:submit` | create | C · D |
+| ~~`tcms release create` · `publish` · `delete` · `tcms issue release`~~ | Removed: the operations are gone (`createRelease`, `publishRelease`, `deleteRelease`) and a release is no longer named by version alone | | | | | |
+| ~~`tcms_write_release` `create` · `delete` · `publish`~~ | Removed with the same operations | | | | | |
+
+The gate is `project:contribute` for every release verb, `issue:write` for the issue fields and
+`project:settings` for the stack writes. `tcms_write_release` is therefore an `all` gate again with no
+`narrow` sentence (its `any` over `release:cut` existed for `publish`), and it is no longer in the
+destructive-hint list.
+
+#### `tcms_read_release` and `tcms_write_release` — typed input
+
+| Name | Type | Required | Constraints | Example | Notes |
+|---|---|---|---|---|---|
+| `stack` | string — a stack **name** | read: no · write: yes | case-insensitive; an unknown name is refused with the project's stacks | `Backend` | Names come from `tcms_read_release` with no arguments |
+| `version` (read) | string | no | with `stack`; omit for the open release | `1.4.0` | Case-insensitive; a version only another stack has is refused |
+| `release` (write) | string — a **version** | no | omit for the stack's open release | `1.4.0` | The release to edit |
+| `version` (write) | string, ≤ 40 | no | unique within the stack | `1.5.0` | The NEW version — it renames the release `release` names |
+| `description` | string or null | no | | `Cut for QA` | |
+| `targetDate` | date or null | no | `YYYY-MM-DD` | `2026-11-21` | Refused with `release-frozen` once cut |
+| `readiness` | boolean | no | needs `stack` | `true` | |
+| `roadmap` | boolean | no | | `true` | |
+| `page`, `size` | integer | no | the surface's one paging style | | Over the stack list |
+
+`version` or `readiness` without a `stack` is refused locally, because a version is unique only within a
+stack. The stack list's rows are a **summary projection** — `name`, `position`, `issueCount`,
+`openRelease {version, targetDate}` — with **no ids**, so a model has no UUID to invent.
+
+#### `tcms_write_issue`, `tcms_write_run` — the delta
+
+| Name | Type | Applies to | Constraints | Example | Notes |
+|---|---|---|---|---|---|
+| `stack` | string or null | issue `create`, `update` | active stack name; null clears it **and the release** | `Backend` | Absent leaves it alone. Rendered from the catalogue to `stackId`. Epics take none (`epic-has-no-stack`). |
+| `release` | `target` \| `in` \| null | issue `create`, `update` | needs a stack (`release-needs-stack`) | `target` | See the table below. Absent leaves it alone. |
+| `releaseStack` | string or null, ≤ 40 | run `create` | trimmed; matched case-insensitively against stack names | `Backend` | Beside `releaseVersion`. CLI: `tcms run create --release V --stack NAME`. Not on `clone`. |
+
+`release` is three words and the contract has two, so one word is up to two calls, decided once in
+`releasePlanFor` (`packages/client/src/core/stacks.ts`):
+
+| Word | CLI spelling | Calls |
+|---|---|---|
+| `target` | `target` | `PATCH release: TARGET`, then `POST …/release/exclude` — the PATCH alone leaves an issue already in the release in it, and exclude answers `200` unchanged for one that is only targeting, so there is no read of the issue first |
+| `in` | `in` | `POST …/release/include` alone (it targets the open release first); on `create` the include follows the `POST /issues` |
+| null | `none` | `PATCH release: NONE` |
+
+With a `stack` in the same call the stack is written first, so `in` lands in the new stack's release.
+`--stack none` and `stack: null` both clear the stack. A version in place of a word is refused naming
+the three, because the release is always the stack's open one.
+
+#### Errors — what the caller does next
+
+| Condition | Code | Field | Retryable | The caller |
+|---|---|---|---|---|
+| Unknown stack | `validation_failed` | `stack` | no | Pick from the list the message carries |
+| Archived stack set on an issue | `validation_failed` | `stack` | no | Pick from the active stacks the message lists |
+| Unknown version in a stack | `validation_failed` | `release` / `version` | no | Pick from the stack's versions the message lists |
+| Stack has no open release (archived) and no version given | `validation_failed` | `version` | no | Name a version |
+| `release` not `target`, `in` or null | `validation_failed` | `release` | no | Use one of the three |
+| `release-needs-stack`, `epic-has-no-stack`, `release-frozen`, `release-not-open`, `release-wrong-stack`, `stack-archived` (`422`) | `validation_failed` | | no | The server's `detail` says which issue and what to change |
+| `stack-name-taken`, `release-version-taken`, `stack-in-use` (`409`) | `conflict` | | no | Rename, or move the issues out first |
+| `stack-has-history` (`409`) | `conflict` | | no | `tcms stack archive` instead |
+| Missing key | `forbidden` | | no | Ask a Manager (`project:settings` for stacks) |
+
+CLI exit codes are the existing table's: `422` → 2, `409` → 6, `403` → 4.
+
+#### Flows
+
+- **A — find, then read.** `tcms_read_release` (no arguments) → `items[].name` → `tcms_read_release {stack}` or `{stack, version, readiness}`. Recovery: an unknown name lists the stacks.
+- **B — edit the open release.** `tcms_read_release {stack}` → `tcms_write_release {action: update, stack, targetDate}`. Recovery: `release-frozen` means the release was cut; edit only its `description`.
+- **C — plan an issue.** `tcms_read_release` → `stack` name → `tcms_write_issue {action: update, issue, stack, release: target}` → later `{issue, release: in}`. Recovery: `release-needs-stack` means set `stack` first.
+- **D — post results against a stack.** `tcms run create --name N --release 1.4.0 --stack Backend`. Recovery: a non-zero `resultsWithoutStack` on the release says CI left the stack out.
+- **E — a Manager's stack lifecycle (CLI).** `stack add` → work → `stack archive` (refused while the open release holds issues) → `stack unarchive`.
+
+#### Not exposed, and decisions
+
+- **No stack writes on the MCP.** Adding, renaming, archiving and deleting a stack are a Manager's
+  (`project:settings`), and the design lists them as CLI commands only. `reorderStacks` is exposed by neither surface: ordering is the settings screen's.
+- **`tcms issue edit` carries only `--stack` and `--release`.** It replaces `issue release`; the
+  field-by-field update stays MCP-side (§6), and a person at a terminal reaches for these two.
+- **`result post` is `run create`.** The spec's `tcms result post … --stack NAME` has no command of that
+  name: `POST /ingestions` was never exposed (§3.3), so the stack rides on the run a person or script opens,
+  as `--stack` beside `--release`, and the MCP field is `releaseStack` beside `releaseVersion`.
+- **No `Requires` was added to any operation.** The stack operations lead with the key in backticks;
+  `writeConformance.test.ts` in both packages read the existing prose and passed unchanged, and the new
+  `edit` arms (`stack rename`, `issue edit`, `tcms_write_release.update`) are recorded in
+  `CREATE_WITHOUT_A_KEY` for the missing `If-Match`.
+- `tcms issue show` and `agent-context` print the issue's stack and `version (state) — targeting | in the release`.
+
 ---
 
 ## 4. Cross-cutting rules — all of them in the command core
@@ -1461,7 +1580,7 @@ needing a separate decision. A bulk generation therefore decomposes per item.
 ## 6. The CLI surface
 
 `tcms <noun> <verb>`, one command per operation the `Agent` role can reach — approximately ~~45~~ ~~53~~ 61,
-against the MCP surface's ~~21~~ ~~28~~ ~~30~~ ~~34~~ ~~37~~ 45. **The registry holds ~~43~~ ~~53~~ ~~55~~ ~~58~~ ~~64~~ ~~68~~ ~~94~~ 100** (`COMMANDS`, six of them 035's (§3.13), the rest measured
+against the MCP surface's ~~21~~ ~~28~~ ~~30~~ ~~34~~ ~~37~~ 45. **The registry holds ~~43~~ ~~53~~ ~~55~~ ~~58~~ ~~64~~ ~~68~~ ~~94~~ ~~100~~ 103** (`COMMANDS`, plan 036 T1 added seven — `stack list` and five stack writes and `issue edit` — and removed four: `release create`, `publish`, `delete` and `issue release`; six of them 035's (§3.13), the rest measured
 022 T3b, eight of them 012's board verbs, ten 013's release verbs, two 014's import reads, three
 015's issue verbs, six 016's time verbs, four 017's staffing verbs and three this slice's — `doc
 adopt`, `process` and `spec import`),
@@ -1624,9 +1743,9 @@ Three things about that table are decisions rather than spellings:
   something a CI step fails on — story B3's "a limit people route around" in its automation
   spelling. `tcms rank` does the same with a `rebalanced` answer, which is a success carrying an
   instruction to read the list again, not an error.
-**The ten release commands** (013 T4; §3.6 carries the typed inputs and the reasons). `release` is
+~~**The ten release commands** (013 T4; §3.6 carries the typed inputs and the reasons). `release` is
 the fourth noun the CLI gains, and `roadmap` is a bare verb for `backlog`'s reason — it is the one
-view of the project rather than one of several things a noun has:
+view of the project rather than one of several things a noun has:~~ → **plan 036 T1 replaced six of the ten**; §3.14 lists the commands now. The table is kept as the record:
 
 | Command | Kind | Permission | Reaches |
 |---|---|---|---|

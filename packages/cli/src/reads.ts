@@ -21,8 +21,10 @@ import {
   processGuideFor,
   processNamed,
   resolveId,
+  releaseOfStack,
   resolveProject,
   shapeOf,
+  stackNamed,
   templateFor,
   transferFailure,
   usageFor,
@@ -819,6 +821,20 @@ const issueList: Command = {
   },
 };
 
+/**
+ * An issue's release as a reader says it: the version and where the work stands against it.
+ * `releaseState` is null exactly when the issue has no release, and then the sentence says so
+ * rather than printing a bare dash beside a stack that has an open release it could be in.
+ */
+function releaseStanding(issue: {
+  release?: components['schemas']['ReleaseRef'] | null;
+  releaseState?: components['schemas']['IssueReleaseState'] | null;
+}): string {
+  if (!issue.release) return '(none)';
+  const state = issue.releaseState === 'IN' ? 'in the release' : 'targeting';
+  return `${show(issue.release.version)} (${STATE[issue.release.status].toLowerCase()}) — ${state}`;
+}
+
 const issueShow: Command = {
   name: 'issue show',
   summary: 'One issue, with its children, comments and the moves it may make',
@@ -847,6 +863,8 @@ const issueShow: Command = {
       ['Priority', show(issue.priority)],
       ['Estimate', show(issue.estimateHours)],
       ['Due', show(issue.dueDate)],
+      ['Stack', show(issue.stack?.name)],
+      ['Release', releaseStanding(issue)],
       // The NAMES, which is what `issue move --status` takes. An id here would be a second
       // spelling of one thing and the one this surface does not accept.
       ['Can move to', issue.allowedTransitions.map((status) => status.name).join(', ') || '(none)'],
@@ -1028,7 +1046,8 @@ const issueContext: Command = {
     fields(out, [
       ['Task', `${show(found.issue.key)} — ${show(found.issue.title)}`],
       ['Status', show(found.issue.status.name)],
-      ['Release', show(found.issue.release?.version)],
+      ['Stack', show(found.issue.stack?.name)],
+      ['Release', releaseStanding(found.issue)],
       // The NAMES again, because `issue move --status` is the next command a reader types. Under
       // the review gate a DONE status is simply absent from this list rather than present and
       // refused — see the server's 409 detail, which names the move to make instead.
@@ -1469,75 +1488,149 @@ function tests(readiness: components['schemas']['ReadinessSummary']): string {
     : 'no run yet';
 }
 
-/** How a readiness answer reads, whether it came inline on a row or from `/readiness`. */
+/** The three states, as a reader says them. `satisfies` makes a fourth a compile error. */
+const STATE = {
+  OPEN: 'Open',
+  CUT: 'Cut',
+  CLOSED: 'Closed',
+} satisfies Record<components['schemas']['ReleaseStatus'], string>;
+
+/** How a readiness answer reads: the state, then the verdict the server computed for it. */
 function badge(
   status: components['schemas']['ReleaseStatus'],
   verdict: components['schemas']['ReleaseVerdict'],
 ): string {
-  return status === 'RELEASED' ? 'Released' : VERDICT[verdict];
+  return `${STATE[status]} — ${VERDICT[verdict]}`;
 }
 
 /**
- * The release a command acts on, named by its **version**.
+ * The project's stacks, in position order. Archived ones only on request: every command that takes
+ * a stack name wants the active ones, and the refusal for an unknown name lists what it found.
  *
- * `release.id` is a UUID and every command here is spelled `tcms release publish 2.4`, so the
- * version is resolved against the project's own list and an unknown one is refused by printing
- * what the project has. `labelIds` makes the same argument for the same reason; the sharper one
- * here is that a version is *text a person typed*, so a typo is the expected input rather than an
- * unlikely one.
+ * Exported because `writes.ts` resolves a stack the same way — two copies of *which stack did they
+ * mean* would be two refusals for one mistake.
+ */
+export async function stacksOf(
+  context: CommandContext,
+  includeArchived = false,
+): Promise<components['schemas']['Stack'][]> {
+  return context.client.GET('/projects/{projectId}/stacks', {
+    params: {
+      path: { projectId: await projectOf(context) },
+      ...(includeArchived ? { query: { includeArchived: true } } : {}),
+    },
+    tcms: context.request,
+  });
+}
+
+/**
+ * The stack a command acts on, by NAME. Archived ones are included so that `unarchive` and `delete`
+ * can name them, and the core's refusal lists whatever this returns.
+ */
+export async function stackOf(
+  context: CommandContext,
+  requested: string,
+): Promise<components['schemas']['Stack']> {
+  return stackNamed(await stacksOf(context, true), requested);
+}
+
+/**
+ * The release a command acts on: a stack's open release, or one of its versions.
  *
- * Exported because `writes.ts` resolves the same way — four of the six release writes name a
- * version — and two copies of *which release did they mean* would be two refusals for one mistake.
+ * `release.id` is a UUID, and since plan 036 a version is unique only **within a stack** — Backend
+ * and Frontend may both ship `1.0.0` — so a version alone no longer names a release. The stack is
+ * resolved by name, the release by version within it, and an unknown version is refused by printing
+ * what that stack has. With no version it is the stack's open release, which is the one a person
+ * working today means.
+ *
+ * Exported because `writes.ts` resolves the same way for `release edit`.
  */
 export async function releaseOf(
   context: CommandContext,
-  requested: string,
-): Promise<components['schemas']['ReleaseSummary']> {
+  stackName: string,
+  version?: string,
+): Promise<{ stack: components['schemas']['Stack']; release: components['schemas']['ReleaseSummary'] }> {
+  const stack = await stackOf(context, stackName);
   const releases = await context.client.GET('/projects/{projectId}/releases', {
-    params: { path: { projectId: await projectOf(context) } },
+    params: { path: { projectId: await projectOf(context) }, query: { stackId: stack.id } },
     tcms: context.request,
   });
-
-  const found = releases.find(
-    (row) => row.version.toLowerCase() === requested.toLowerCase() || row.id === requested,
-  );
-  if (!found) {
-    throw new UsageError(
-      `No release '${requested}' in this project. It has: `
-        + `${releases.map((row) => row.version).join(', ') || '(none yet — tcms release create)'}.`,
-    );
-  }
-  return found;
+  return { stack, release: releaseOfStack(stack, releases, version) };
 }
+
+const stackList: Command = {
+  name: 'stack list',
+  summary: 'The project\'s stacks, each with its open release',
+  usage: 'tcms stack list [--archived]',
+  options: { archived: { type: 'boolean' } },
+  run: async (context) => {
+    const { out, json, options } = context;
+    const rows = await stacksOf(context, flag(options['archived']));
+
+    if (json) return out.json(rows);
+
+    table(out, rows, [
+      { header: 'STACK', value: (row) => show(row.name) },
+      { header: 'OPEN RELEASE', value: (row) => (row.openRelease ? show(row.openRelease.version) : 'archived') },
+      { header: 'TARGET', value: (row) => show(row.openRelease?.targetDate) },
+      { header: 'ISSUES', value: (row) => String(row.issueCount) },
+    ]);
+
+    if (rows.length === 0) {
+      out.line();
+      out.line('No stacks. A project starts with "Main"; a Manager removed it. Add one with tcms stack add.');
+    }
+  },
+};
+
+const STATES = ['open', 'cut', 'closed'] as const;
 
 const releaseList: Command = {
   name: 'release list',
-  summary: 'The project\'s releases, in version order',
-  usage: 'tcms release list',
+  summary: 'The project\'s releases, by stack',
+  usage: 'tcms release list [--stack NAME] [--state open|cut|closed]',
+  options: { stack: { type: 'string' }, state: { type: 'string' } },
   run: async (context) => {
-    const { client, out, json, request } = context;
+    const { client, out, json, options, request } = context;
+
+    const state = first(options['state'])?.toLowerCase();
+    if (state !== undefined && !(STATES as readonly string[]).includes(state)) {
+      throw new UsageError(`--state takes ${STATES.join(', ')}, not '${state}'.`);
+    }
+    const stackName = first(options['stack']);
+    const stack = stackName === undefined ? undefined : await stackOf(context, stackName);
+
     const rows = await client.GET('/projects/{projectId}/releases', {
-      params: { path: { projectId: await projectOf(context) } },
+      params: {
+        path: { projectId: await projectOf(context) },
+        query: {
+          ...(stack ? { stackId: stack.id } : {}),
+          ...(state ? { status: state.toUpperCase() as components['schemas']['ReleaseStatus'] } : {}),
+        },
+      },
       tcms: request,
     });
 
     if (json) return out.json(rows);
 
     table(out, rows, [
+      { header: 'STACK', value: (row) => show(row.stackName) },
       { header: 'VERSION', value: (row) => show(row.version) },
+      { header: 'STATE', value: (row) => STATE[row.status] },
       { header: 'TARGET', value: (row) => show(row.targetDate) },
-      { header: 'STORIES', value: (row) => `${String(row.readiness.storiesDone)}/${String(row.readiness.storiesTotal)}` },
+      { header: 'ISSUES', value: (row) => `${String(row.includedCount)} in, ${String(row.targetingCount)} targeting` },
       { header: 'TESTS', value: (row) => tests(row.readiness) },
-      { header: 'READINESS', value: (row) => badge(row.status, row.readiness.verdict) },
+      { header: 'READINESS', value: (row) => VERDICT[row.readiness.verdict] },
     ]);
 
     out.line();
-    // Said rather than implied: the order is a computed key, so a reader who expected the text
-    // order has no way to tell a sorted list from an unsorted one by looking at this one.
-    out.line('2.10 sorts after 2.5 — versions are compared segment by segment, not as text.');
-    if (rows.length === 0) {
-      // An empty list is the ordinary state of a fresh instance (D14), not a failure to read one.
-      out.line('No releases yet. Nothing is migrated into one — the first is one somebody types.');
+    // Said rather than implied: the order is stack position, then Open, Cut, Closed, newest first.
+    out.line('Ordered by stack, then Open, Cut, Closed; within a state newest first. '
+      + '2.10 sorts after 2.5 — versions are compared segment by segment, not as text.');
+    const unattributed = rows.reduce((sum, row) => sum + row.readiness.resultsWithoutStack, 0);
+    if (unattributed > 0) {
+      out.line(`${String(unattributed)} result(s) name a version more than one stack has and count for `
+        + 'none — add --stack NAME to the CI step that posts them.');
     }
   },
 };
@@ -1545,10 +1638,12 @@ const releaseList: Command = {
 const releaseShow: Command = {
   name: 'release show',
   summary: 'One release, and whether it can ship',
-  usage: 'tcms release show 2.4',
+  usage: 'tcms release show Backend [1.4.0]',
   run: async (context) => {
     const { client, out, json, request } = context;
-    const chosen = await releaseOf(context, requireArg(context, 'release', 0));
+    const { release: chosen } = await releaseOf(
+      context, requireArg(context, 'stack', 0), context.args[1],
+    );
 
     const readiness = await client.GET('/releases/{releaseId}/readiness', {
       params: { path: { releaseId: chosen.id } },
@@ -1558,16 +1653,14 @@ const releaseShow: Command = {
     if (json) return out.json(readiness);
 
     fields(out, [
-      ['Release', show(readiness.version)],
+      ['Release', `${show(chosen.stackName)} ${show(readiness.version)}`],
       ['Target date', show(chosen.targetDate)],
       ['Readiness', badge(readiness.status, readiness.verdict)],
       [
         'Stories',
-        `${String(readiness.stories.done)}/${String(readiness.stories.total)} done — `
+        `${String(readiness.stories.done)}/${String(readiness.stories.total)} in — `
           + `${String(readiness.stories.inProgress)} in progress, `
-          + `${String(readiness.stories.notStarted)} not started`
-          // Served so the screen can say why the total does not match the backlog (D8).
-          + `, ${String(readiness.stories.excludedSpikes)} spikes not counted`,
+          + `${String(readiness.stories.notStarted)} not started`,
       ],
       [
         'Tests',
@@ -1583,6 +1676,14 @@ const releaseShow: Command = {
       // (D-f). Labelled rather than printed as a bare number beside numbers that cannot lag.
       ['Scope added since created', `${String(readiness.scopeAddedAfterCreation)} (projected)`],
     ]);
+
+    if (readiness.tests.resultsWithoutStack > 0) {
+      out.line();
+      out.line(
+        `${String(readiness.tests.resultsWithoutStack)} result(s) name this version without a stack, `
+          + 'and more than one stack has it, so they count for no release. Post them with --stack.',
+      );
+    }
 
     if (readiness.blockers.length > 0) {
       out.line();
@@ -1612,16 +1713,19 @@ const releaseShow: Command = {
 };
 
 /**
- * `tcms roadmap` — the releases in version order with their epics under them, then the lane of
- * epics that cannot be drawn under one.
+ * `tcms roadmap` — one lane per active stack, its releases in the order the server drew them with
+ * their epics under each, then the lane of epics that cannot be drawn under one.
  *
  * The unscheduled lane prints **last and always**, even when it is empty, because it is the answer
  * to *where did my epic go*: an epic with no dates or no release does not disappear from the
  * roadmap, and a lane that appeared only when it had members would leave a reader to guess that.
+ *
+ * `lanes: []` is a real answer — a Manager removed every stack — and is said in words, not drawn
+ * as an empty timeline that reads as a failure to load.
  */
 const roadmap: Command = {
   name: 'roadmap',
-  summary: 'Releases on a timeline, with the epics targeting each',
+  summary: 'Releases on a timeline by stack, with the epics targeting each',
   usage: 'tcms roadmap',
   run: async (context) => {
     const { client, out, json, request } = context;
@@ -1632,19 +1736,20 @@ const roadmap: Command = {
 
     if (json) return out.json(plan);
 
-    if (plan.releases.length === 0 && plan.unscheduled.length === 0) {
-      out.line('The roadmap is empty. Nothing is migrated into a release — create one with');
-      out.line('  tcms release create --version 2.4 --date 2026-11-14');
-      return;
+    if (plan.lanes.length === 0) {
+      out.line('This project has no active stack, so there is no timeline. Add one with tcms stack add.');
     }
 
-    for (const one of plan.releases) {
-      out.line(
-        `${show(one.version)}  ${one.targetDate === null ? '(no target date)' : `target ${show(one.targetDate)}`}`
-          + `  —  ${badge(one.status, one.verdict)}`,
-      );
-      for (const epic of one.epics) out.line(`    ${epicLine(epic)}`);
-      if (one.epics.length === 0) out.line('    (no epics targeting it)');
+    for (const lane of plan.lanes) {
+      out.line(`${show(lane.stack.name)}`);
+      for (const one of lane.releases) {
+        out.line(
+          `  ${show(one.version)}  ${one.date === null ? '(no date)' : show(one.date)}`
+            + `  —  ${badge(one.status, one.verdict)}`,
+        );
+        for (const epic of one.epics) out.line(`      ${epicLine(epic)}`);
+        if (one.epics.length === 0) out.line('      (no epics targeting it)');
+      }
       out.line();
     }
 
@@ -2897,6 +3002,7 @@ export const READS: readonly Command[] = [
   boardShow,
   backlog,
   labelList,
+  stackList,
   releaseList,
   releaseShow,
   roadmap,

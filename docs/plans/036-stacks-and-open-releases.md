@@ -305,6 +305,28 @@ gone counts as stackless (the 030 tests seed `execution_fact` rows with invented
 (5) An epic is listed under every release a descendant at any depth targets or is in (recursion over `parent_id`); "unscheduled" is an epic with no placement, whatever its dates. (6) The two predicate copies live in
 `CountedSet.cs` and `DeliveryFacts.cs` (the only Reporting file naming `issue_fact`), and the test that holds them equal lives in `Tcms.Tracker.UnitTests`, which reads both sources as text. Cost: none.
 
+**D28 — T1 built three things differently from the plan's wording (2026-12-20).** (1) The plan and spec say `tcms issue create|edit --stack` and
+`tcms issue edit --release`, but no `issue edit` existed and `issue release` was the only CLI writer of the field. Built: `issue edit` with
+exactly `--stack` and `--release` and `issue release` removed. Other reading: a full `issue edit` over every `IssueUpdate` field, rejected because
+the surface document §6 keeps the field-by-field update on the MCP side. (2) The spec's `tcms result post … --stack NAME` and "the results tool takes
+`stack`" name a command and a tool that do not exist. Built: `run create --stack NAME` and `tcms_write_run` `releaseStack` (the contract's own name,
+beside `releaseVersion`). Other reading: a new ingestion command or tool, rejected because `POST /ingestions` is deliberately off the surface. (3) `release`
+on an issue is `target | in | none`, with `target` spelled `release: TARGET` followed by `…/release/exclude`, so that an issue already in the release goes
+back to targeting; the contract's PATCH alone would leave it in. Other reading: `target` as the PATCH alone, which makes `in` irreversible from this
+surface except by `none` and a re-target. Cost of (3): two calls, and an exclude that answers `200` unchanged for an issue that was not in. Also recorded:
+`reorderStacks` is on neither surface (the spec's CLI list omits it).
+
+**D29 — FE1 decided five points the plan left open or worded differently (2026-12-20).** (1) The plan names only `useCreateRelease` for deletion; `useDeleteRelease`
+and `usePublishRelease` were deleted as well, because both call operations C1 removed and `api/contractOperations.test.ts`, which is in FE1's gate, fails on them. Other
+reading: leave them to FE2, which leaves FE1's gate red. (2) The backlog's bulk "Move to release" is **kept**: each option is a stack's open release ("Backend 2.4"),
+choosing it sends `{stackId, release: 'TARGET'}` (it sets the stack too, since the release is always the stack's open one), and "— No release —" sends `{release: 'NONE'}`.
+The backlog's release *filter* now labels each release `<stack> <version>`. Other reading: remove the control, which takes away the only bulk way to plan. (3) "Delete
+shown only when allowed" is `issueCount === 0`: a stack with issues can never be deleted, and the client cannot see history, so an empty stack that has carried issues still
+offers Delete and the dialog shows `stack-has-history`. Other reading: ask the server first, which has no operation. (4) Reorder follows the backlog's pattern — a pointer
+drag handle and ↑ / ↓ buttons, no `KeyboardSensor` — not `ColumnEditor.tsx`'s, which has no drag and moves a status through a menu. (5) The Repositories page is a list of cards,
+so the "Stack column" is a Stack row on each card. Cost of (2): the bulk move can change an issue's stack as a side effect, and an issue already in the release is sent `TARGET`
+again (the contract keeps it in).
+
 ## Answered questions (2026-12-20)
 
 The interview's answers are in the spec's `## Decisions from the interview`; the calls the owner
@@ -755,6 +777,32 @@ then the floor over the files it changed.
   UUID field invents one.
 - **Not in T1:** the web app.
 
+**As built (2026-12-20):** the CLI, the MCP server and the shared core are on stacks; AC23 is covered by the contract
+fixtures in both packages. Gate green: `npm run build` (client → cli → mcp), `npm run lint --workspaces` 0, `vitest run --root cli
+src/reads.test.ts src/writes.test.ts src/writeConformance.test.ts` (192), `vitest run --root mcp` (318), and, beyond the gate, the whole
+client (212) and cli (265) suites and `pack:release` (verified). `npm ci` was not re-run (existing `node_modules`; a coverage provider was
+installed `--no-save`). Branch coverage over the changed ranges: cli `reads.ts` 29/33, cli `writes.ts` 35/38, mcp `reads.ts` 15/15, mcp
+`writes.ts` 19/20, new `packages/client/src/core/stacks.ts` 34/34 (the whole files measure lower, 44–93%, from commands this task did not touch).
+- **What differed.** (1) There was no `tcms issue edit` and no `tcms result post`. `issue edit` is new and carries only `--stack` and
+  `--release` (it replaces `issue release`); the stack on a result rides on **`run create --release V --stack NAME`** and MCP
+  `tcms_write_run` `releaseStack`, because ingestion is on neither surface (surface doc §3.3). (2) A new core file,
+  `packages/client/src/core/stacks.ts`, holds the stack/release resolution and the release words for both adapters (exported from
+  `index.ts`). (3) Two catalogue fields in `core/shapes.ts` (`issue.stack`, `issue.release`, plus `run.releaseStack`), which is how both
+  adapters get them. (4) `frontend/src/features/help/sections.tsx` — outside T1's tree — had its CLI command lines edited, because
+  `guideCopies.test.ts` in both packages (inside this gate's `--root mcp` run) reads it; nothing else in the web app was touched.
+  (5) No `Requires` was added to any operation: the conformance tests passed on the existing prose. (6) `release show/edit` take
+  `STACK [VERSION]`; `release list` gained `--stack` and `--state`; `stack list` takes `--archived`. (7) `roadmap` prints one lane per stack,
+  and says so in words when `lanes` is empty.
+- **Ids and names.** `tcms stack list|add|rename|archive|unarchive|delete`; MCP `tcms_read_release {stack, version, readiness, roadmap}`,
+  `tcms_write_release {action: update, stack, release, version, description, targetDate}`; the CLI is 103 commands (was 100), the tools stay 51.
+  Surface doc: §3.14 and the rows 29 and 30 of §3.
+- **Built but unverified.** Nothing ran against a live server; the two-call spellings (`target` = `TARGET` then exclude, `in` = include)
+  are checked against the contract through the exchange checker, not against B3's behaviour. `tcms issue show` prints the stack
+  and release standing, which no test drives against a real body.
+- **Proof.** `packages/client/src/core/stacks.ts`; `packages/cli/src/writes.ts` (`stackAdd` … `issueEdit`); `packages/mcp/src/reads.ts`
+  (`releaseIn`, `readRelease`); `packages/mcp/src/writes.ts` (`stackIdFor`, `releasePlanOf`, `writeRelease`); the three `UNOFFERED` lines are
+  gone from `shapesContract.test.ts`.
+
 ### FE1 — Settings → Stacks, repositories' stack, the issue's stack and release
 
 **Stack:** `fe` · **Agent:** `fe-react`
@@ -772,6 +820,39 @@ then the floor over the files it changed.
 - Reorder by drag and by keyboard (the board's pattern in `ColumnEditor.tsx`).
 - The issue's Stack picker is hidden for epics by the type's level, never its name.
 - **Not in FE1:** the release screens, roadmap, calendar, burn-up, overview (FE2).
+
+**As built (2026-12-20):**
+- **Built:** Settings → Stacks at `/projects/:projectId/settings/stacks` (`features/settings/StacksSettingsPage.tsx`,
+  `StackDialogs.tsx`): the list in order with open release, issue count and state; Add (name, first version defaulting to
+  `1.0.0`, a cleared field sent as `null`), Rename (with the CI-results warning), Archive and Delete (each naming the stack,
+  the server's `409`/`422` `detail` shown inline), Unarchive from the archived list; reorder by drag handle and by ↑ / ↓ buttons
+  (optimistic, rolled back on a refusal). A Member who pastes the URL gets a sentence naming who can manage stacks and no read is
+  made; the subnav and the landing card hide it (`SETTINGS_SECTIONS`, gate `project:settings`, plus a `Stacks` fact on the landing).
+  `StackField.tsx` (`StackField`, `StackSelect`), `ReleaseField.tsx` (`ReleaseField`, `ReleaseIntentSelect`) and `issueFrozen.ts`
+  on issue detail (a "Stack and release" panel, absent for an epic by the type's level) and the new-issue full form (both fields
+  absent for an epic; `stackId` + `release` sent only when a stack is picked). The Repositories page: a Stack row per repository card
+  with a picker (read-only name without `project:settings`).
+- **Queries:** `api/queries/stacks.ts` (`useStacks`, `useCreateStack`, `useRenameStack`, `useReorderStacks`, `useArchiveStack`,
+  `useUnarchiveStack`, `useDeleteStack`, `invalidateStackReaders`, `inOrder`), `keys.stacks(p, includeArchived)` and
+  `keys.stacksRoot(p)` in the one factory, `useIncludeInRelease` / `useExcludeFromRelease` in `releases.ts`, `lib/refusalText.ts`,
+  `releaseStatusLabels` (`OPEN|CUT|CLOSED`) and `issueReleaseStateLabels` in `lib/labels.ts`. `useUpdateIssue` sweeps the release readers and
+  the stacks when its input carries `stackId` or `release`.
+- **Differences from the plan's wording** are D29. `useDeleteRelease` and `usePublishRelease` were deleted with `useCreateRelease`;
+  `features/board/BacklogView.tsx`'s bulk "Move to release" was **kept**, now one option per stack's open release.
+- **Files outside the plan's list:** `app/nav.ts`, `app/routeMeta.ts` (its test fails on a route with no breadcrumb), `SettingsLandingPage.tsx`,
+  `api/queries/issues.ts`, `features/board/BacklogView.tsx`, `lib/refusalText.ts`, `features/tracker/issueFrozen.ts`.
+- **Tests:** `StacksSettingsPage.test.tsx` (J1, the three empty/refused states, rename/archive/unarchive/delete and their refusals, order rollback,
+  Member sees no page, 35 with the dialog cases), `IssueStackRelease.test.tsx` (J2's issue half, frozen, no `issue:write`, archived stack, epic),
+  new cases in `IssueNewPage`, `RepositoriesSettingsPage`, `BacklogView`, `SettingsSubnav`, `SettingsLandingPage`, and `stacks.test.ts`, `refusalText.test.ts`.
+  The superseded "renders no target release" assertion in `IssueNewPage.test.tsx` was rewritten, not deleted.
+- **Gate:** `npm run lint` → 0 warnings. `npx vitest run src/features/settings src/features/tracker src/api` (with `src/features/board/BacklogView.test.tsx`,
+  `src/lib`, `src/app`) → 72 files green, **2 red in `features/tracker/WorkTablePage.test.tsx`** (`keeps the filter across a view switch`, `renders the roadmap and the
+  calendar themselves now…`): `RoadmapView` still reads `roadmap.releases`, the pre-C1 shape — FE2's file. `npm run build` is **red only in FE2's files**
+  (`features/releases/*` and their tests, `ProjectOverviewPage.test.tsx`: 25 errors, none in a file FE1 changed). `npm ci` was not run: no `package.json` or lockfile change.
+  Branch coverage over the changed files: 86.4% together (`stacks.ts` 87.5, `StackField` 92, `ReleaseField` 94.6, `StacksSettingsPage` 82.8,
+  `RepositoriesSettingsPage` 81.6, `StackDialogs` 76.9 on its own — its three uncovered branches are `isPending` disables).
+- **Built but unverified:** nothing ran against a server or in a browser; the pointer drag (`@dnd-kit` `PointerSensor`) has no jsdom test, only the ↑ / ↓ route
+  (which ends in the same mutation); the screens were never looked at.
 
 ### FE2 — the release list and detail, roadmap, calendar, burn-up, overview
 
@@ -901,108 +982,9 @@ prompt may push or deploy.
 | G1 | `fe` | `fe-react` | FE2, T1, B4, TD2 | — | ~150k |
 | DOC1 | `docs` | `documenter` | G1 | — | ~110k |
 
-C1, B1, TD1, TD2, Q1, B2, B3 and B4 have landed; their prompts are deleted. Every other prompt is live.
+C1, B1, TD1, TD2, Q1, B2, B3, B4, T1 and FE1 have landed; their prompts are deleted. Every other prompt is live.
 
 ---
-
-### T1 — the CLI and the MCP server on stacks and releases (tooling-engineer, ts)
-
-````
-Depends on: C1, B4
-Agent: tooling-engineer · Stack: ts
-
-Plan docs/plans/036-stacks-and-open-releases.md, task T1. Bring the CLI and the MCP server onto stacks.
-
-Deliverable, per the spec's "### Command line and MCP": CLI `tcms stack list`, `tcms stack
-add|rename|archive|unarchive|delete`, `tcms issue create|edit --stack NAME|none`, `tcms issue edit
---release target|in|none`, `tcms release list [--stack] [--state]`, `tcms release show STACK [VERSION]`,
-`tcms release edit STACK [VERSION] --version|--date|--description`, `tcms result post … --stack NAME`;
-`release create` and `release publish` removed. MCP: tcms_read_release takes stack and version
-(default: the open release) and lists stacks with neither; tcms_write_release keeps only update;
-tcms_write_issue takes stack and release (target|in|null); the results tool takes stack.
-docs/specs/2026-08-08-mcp-tool-and-command-surface.md lists the change. AC23 is covered by tests in
-packages/cli and packages/mcp through the contract fixtures.
-
-Read, in order: spec "### Command line and MCP", "## API surface"; plan §2; packages/cli/src/reads.ts
-(releaseOf, release list/show), writes.ts (release create/edit, result post at the `--release` option);
-packages/mcp/src/reads.ts (releaseIn and tcms_read_release), writes.ts (tcms_write_issue's release field,
-tcms_write_release).
-
-Gate (own tests): (cd packages && npm ci && npm run build && npm run lint --workspaces && npx vitest
-run --root cli src/reads.test.ts src/writes.test.ts src/writeConformance.test.ts && npx vitest run
---root mcp); then the ≥ 80% floor over the files you changed. Build with the root `npm run build`
-(client → cli → mcp), never `--workspaces`.
-
-C1 (landed) left three `UNOFFERED` lines in packages/client/src/test/shapesContract.test.ts:
-`IssueInput.stackId`, `IssueInput.release` and `TestRunInput.releaseStack` (B4, landed: the server stores it trimmed, 40 characters at most, `400`-style field error `releaseStack` past that, and matches it
-case-insensitively against the stack name; a result naming a stack that does not exist counts for no release). Close each by offering the
-field (a stack NAME resolved against `GET …/stacks`, never the UUID) and delete its line.
-`IssueInput.releaseId` no longer exists. `release: TARGET|NONE` is the contract's; `in` is
-`POST /issues/{key}/release/include` (and `…/exclude` for back to targeting), so the CLI's
-`--release target|in|none` spells three calls. A stack's open release is `Stack.openRelease`
-(`ReleaseRef`, with `status`); `listReleases` takes `stackId` and `status`. The conformance tests read
-the ``Requires `key` `` sentence of each operation; C1's stack operations lead with the key in
-backticks, so add the word `Requires` to an operation only if a conformance check needs it, and say so
-in As built.
-
-Traps: keep releaseIn's reason in its comment (a model given a bare UUID field invents one). A tool's
-gate names F1's keys: stacks writes project:settings, release update project:contribute, issue fields
-issue:write.
-
-Not in T1: the web app.
-
-Read the plan's "## Close-out — every task" last.
-Close out per the plan's "Close-out — every task" before you stop.
-````
-
-### FE1 — Settings → Stacks, repositories' stack, the issue's stack and release (fe-react, fe)
-
-````
-Depends on: C1, B4
-Agent: fe-react · Stack: fe
-
-Plan docs/plans/036-stacks-and-open-releases.md, task FE1. Build the stack settings and the issue's
-stack and release fields.
-
-Deliverable, per the spec's "## Experience": S1 Settings → Stacks (Manager only; list in order; Add with
-name and first version, default 1.0.0; Rename with the warning that CI results naming the old name stop
-matching; Archive / Unarchive; Delete shown only when allowed; reorder by drag and keyboard); the
-Repositories page's Stack column and picker; the Stack picker (hidden for epics by level) and the
-Release field (Targeting / In the release with the action to switch; read-only name when frozen) on
-issue detail and new issue. A new src/api/queries/stacks.ts behind the barrel, keys in keys.ts (never a
-second factory); ReleaseStatus labels in lib/labels.ts. RTL journey tests prove J1, J2's issue part,
-the empty states, and that a Member sees no Stacks page.
-
-Read, in order: spec "## Experience" (Actors, Journeys, Screens, Rendering plan, matrix); plan §2;
-frontend/src/features/settings/RepositoriesSettingsPage.tsx, SettingsSubnav.tsx,
-useSettingsSections.ts, ColumnEditor.tsx (reorder pattern); features/tracker/IssueDetailPage.tsx,
-IssueNewPage.tsx; src/api/queries/releases.ts, keys.ts, index.ts; src/lib/labels.ts, permissions.ts;
-src/test/fixtures.ts.
-
-Gate (own tests): (cd frontend && npm ci && npm run build && npm run lint && npx vitest run
-src/features/settings src/features/tracker src/api); then the ≥ 80% floor over the files you changed.
-`npm run build` is the gate, not `tsc --noEmit`.
-
-C1 (landed): the aliases `Stack`, `StackRef`, `StackInput`, `StackUpdate`, `StackOrder`,
-`IssueReleaseIntent`, `IssueReleaseState` are in src/api/types.ts, the factories `aStack` … in
-src/test/fixtures.ts, and `ReleaseInput` is gone — delete `useCreateRelease` in
-src/api/queries/releases.ts. Refusal `type`s are bare slugs (`stack-name-taken`, `stack-in-use`,
-`stack-has-history`, `stack-order-incomplete`, `release-version-taken`, `release-frozen`, …); the
-issue inputs take `stackId` and `release: 'TARGET' | 'NONE'`, and "In the release" is the
-`includeInRelease` operation. The frontend's `tsc -b` is red at C1 in call sites you own (see C1's As
-built); `features/board/BacklogView.tsx` still sends `releaseId` — change it to `release` with the
-stack's open release or remove the control, and say which in As built.
-
-Traps: never build your own QueryClient in a test (createTestQueryClient); a test that trips an error
-boundary must call renderingIntoAnErrorBoundary(); anchor path-keyed mock arms. No `sx`, no second
-stylesheet: Tailwind classes only. Gate controls on permissions from lib/permissions.ts, never role
-names.
-
-Not in FE1: release screens, roadmap, calendar, burn-up, overview (FE2).
-
-Read the plan's "## Close-out — every task" last.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### FE2 — the release list and detail, roadmap, calendar, burn-up, overview (fe-react, fe)
 
@@ -1043,6 +1025,15 @@ status enum is `OPEN|CUT|CLOSED`; `ReleaseDetailPage.tsx`, `RoadmapView.tsx`, `n
 B4 (landed): `ReleaseStories.excludedSpikes` is always 0 (no type is left out of the counted set), `done` means *in the release*, `total` is targeting + in, and a targeting issue is a blocker whatever its status;
 `ReleaseReadiness.epics` and `RoadmapRelease.epics` list the epics with a descendant in the release, `Roadmap.unscheduled` the epics with none; `ReadinessSummary.resultsWithoutStack` and `ReleaseTests.resultsWithoutStack`
 are the stackless results of a version several stacks hold (show it as "results posted without a stack"). The burn-up's insufficiency sentence still says "story-level".
+
+FE1 (landed, D29): `useCreateRelease`, `useDeleteRelease` and `usePublishRelease` are gone from `api/queries` (the operations are removed), so `ReleaseNewPage.tsx`'s and
+`ReleaseDetailPage.tsx`'s imports are red — delete the first, drop "Mark released" from the second. Use: `useStacks(projectId, { includeArchived?, enabled? })`,
+`useIncludeInRelease()` / `useExcludeFromRelease()` (mutate with the issue key, answer the `Issue`, sweep the release readers, the issue lists and the boards),
+`keys.stacks(p, includeArchived)` / `keys.stacksRoot(p)`, `invalidateStackReaders`, `lib/refusalText.ts::refusalText` (the server's `detail` for a 409/422),
+`lib/labels.ts` `releaseStatusLabels` (`OPEN|CUT|CLOSED` → Open, Cut, Closed) and `issueReleaseStateLabels` (Targeting, In the release),
+`features/tracker/issueFrozen.ts::isFrozen`. Issue detail links to `/releases/:id`. `features/tracker/WorkTablePage.test.tsx` has two tests red on the roadmap's old shape
+(`keeps the filter across a view switch`, `renders the roadmap and the calendar themselves now…`): they are yours, add `src/features/tracker/WorkTablePage.test.tsx` to
+your gate run. `lib/labels.ts` is already green; `BacklogView`'s release filter already labels each release `stackName version`.
 
 Traps: noVelocity.test.ts and routeMeta.test.ts read routes — change them only where a route really
 changed. Measure the bundle before and after if you add a dependency (none is planned).

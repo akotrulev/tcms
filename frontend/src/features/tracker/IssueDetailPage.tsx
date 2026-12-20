@@ -22,6 +22,8 @@ import { EpicTimePanel, StoryTimePanel } from './TimePanels';
 import { AssistantRailPanel, TaskPanels } from './TaskPanels';
 import { TransitionMenu } from './TransitionMenu';
 import { AiEligibleMarker } from './AiEligibleMarker';
+import { ReleaseField } from './ReleaseField';
+import { StackField } from './StackField';
 import { TypeIcon } from './TypeIcon';
 
 /**
@@ -172,6 +174,19 @@ function IssueBody({ issue }: { issue: ReturnType<typeof useIssue>['data'] & {} 
           <Panel title={issue.type.level === 'EPIC' ? 'Status' : 'Where it can go'} testId={`${TEST_ID}.Moves`}>
             <TransitionMenu issue={issue} workflow={workflow.data} testId={`${TEST_ID}.Transitions`} />
           </Panel>
+
+          {/*
+            Plan 036: an epic carries neither a stack nor a release, and the level — never the
+            type's name — is what says so.
+          */}
+          {issue.type.level !== 'EPIC' && (
+            <Panel title="Stack and release" testId={`${TEST_ID}.Planning`}>
+              <div className="flex flex-col gap-3">
+                <StackField issue={issue} />
+                <ReleaseField issue={issue} />
+              </div>
+            </Panel>
+          )}
 
           {issue.type.level === 'STORY' && <ClosingThisStory issue={issue} />}
 

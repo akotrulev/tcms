@@ -45,7 +45,9 @@ import {
   releaseTests,
   roadmap,
   roadmapEpic,
+  roadmapLane,
   roadmapRelease,
+  stack,
   suite,
 } from '../../client/src/test/fixtures.js';
 import { roleMatrix } from '../../client/src/test/roleMatrix.js';
@@ -538,27 +540,61 @@ describe('tcms_read_board', () => {
 
 describe('tcms_read_release', () => {
   const RELEASES = {
+    'GET /stacks': { status: 200, body: [stack()] },
     'GET /releases': {
       status: 200,
       body: [releaseSummary({ readiness: readinessSummary({ storiesTotal: 6, linkedCases: 4 }) })],
     },
   } as const;
 
-  it('lists the releases with their readiness inline, through the one list envelope', async () => {
+  it('lists the stacks with their open release when called with neither stack nor version', async () => {
     const stub = api(agentRoutes(RELEASES));
 
-    const answer = await run(stub, 'tcms_read_release', {}) as { items: unknown[] };
+    const answer = await run(stub, 'tcms_read_release', {}) as { items: unknown[]; total: number };
 
-    // Inline, because the list draws two meters and a badge per row — resolving each id one at a
-    // time would be N+1 over a screen the server already has every answer for.
-    expect(answer.items).toMatchObject([{ version: '2.4', readiness: { hasRun: false } }]);
+    // The name is the handle, so no id reaches the model — a model handed a UUID invents one.
+    expect(answer.items).toEqual([
+      { name: 'Backend', position: 0, issueCount: 0, openRelease: { version: '2.4', targetDate: null } },
+    ]);
+    expect(answer.total).toBe(1);
+    expect(stub.sent.some((request) => request.path.endsWith('/releases'))).toBe(false);
+  });
+
+  it('answers a stack\'s OPEN release when only the stack is named', async () => {
+    const stub = api(agentRoutes(RELEASES));
+
+    const answer = await run(stub, 'tcms_read_release', { stack: 'backend' }) as
+      { version: string; readiness: { hasRun: boolean } };
+
+    // Inline readiness, because the row draws two meters and a badge — and the release list is
+    // asked for THIS stack only, since a version is unique within one.
+    expect(answer).toMatchObject({ version: '2.4', readiness: { hasRun: false } });
+    expect(stub.sent.some((request) => request.search.includes('stackId=st-1'))).toBe(true);
+  });
+
+  it('names another of the stack\'s releases by version, case-insensitively', async () => {
+    const stub = api(agentRoutes({
+      ...RELEASES,
+      'GET /releases': {
+        status: 200,
+        body: [
+          releaseSummary({ id: 'rl-1', version: '2.4' }),
+          releaseSummary({ id: 'rl-0', version: '2.3.0-RC1', status: 'CUT' }),
+        ],
+      },
+    }));
+
+    const answer = await run(stub, 'tcms_read_release', { stack: 'Backend', version: '2.3.0-rc1' }) as
+      { id: string; status: string };
+
+    expect(answer).toMatchObject({ id: 'rl-0', status: 'CUT' });
   });
 
   it('hands back null counts as null, so nothing downstream can round them to zero', async () => {
     const stub = api(agentRoutes(RELEASES));
 
-    const answer = await run(stub, 'tcms_read_release', {}) as
-      { items: { readiness: { casesPassed: number | null; casesFailed: number | null } }[] };
+    const answer = await run(stub, 'tcms_read_release', { stack: 'Backend' }) as
+      { readiness: { casesPassed: number | null; casesFailed: number | null } };
 
     /*
       The one number a model must not round. `hasRun: false` means nothing has been executed
@@ -566,11 +602,11 @@ describe('tcms_read_release', () => {
       *nothing failed* — the sentence this whole module exists to stop the product saying. So the
       tool is a pass-through here and this is the assertion that keeps it one.
     */
-    expect(answer.items[0]?.readiness.casesPassed).toBe(null);
-    expect(answer.items[0]?.readiness.casesFailed).toBe(null);
+    expect(answer.readiness.casesPassed).toBe(null);
+    expect(answer.readiness.casesFailed).toBe(null);
   });
 
-  it('resolves a VERSION before reading readiness, never sending it as an id', async () => {
+  it('resolves the stack and version before reading readiness, never sending a version as an id', async () => {
     const stub = api(agentRoutes({
       ...RELEASES,
       'GET /releases/rl-1/readiness': {
@@ -582,14 +618,14 @@ describe('tcms_read_release', () => {
       },
     }));
 
-    const answer = await run(stub, 'tcms_read_release', { release: '2.4', readiness: true }) as
+    const answer = await run(stub, 'tcms_read_release', { stack: 'Backend', version: '2.4', readiness: true }) as
       { verdict: string };
 
     expect(answer.verdict).toBe('NOT_READY');
     expect(stub.sent.some((request) => request.path.endsWith('/releases/rl-1/readiness'))).toBe(true);
   });
 
-  it('refuses a version this project does not have, and names the ones it does', async () => {
+  it('refuses a version this stack does not have, and names the ones it does', async () => {
     /*
       `tcms_read_board`'s label-and-assignee rule, and the reason bites harder here: a version
       passed through as a filter matching nothing reads to a model as an EMPTY RELEASE, so it
@@ -597,39 +633,78 @@ describe('tcms_read_release', () => {
     */
     const stub = api(agentRoutes(RELEASES));
 
-    await expect(run(stub, 'tcms_read_release', { release: '9.9' })).rejects.toThrow(/It has: 2\.4/);
+    await expect(run(stub, 'tcms_read_release', { stack: 'Backend', version: '9.9' }))
+      .rejects.toThrow(/No release '9\.9' in stack 'Backend'. It has: 2\.4/);
     expect(stub.sent.some((request) => request.path.includes('/readiness'))).toBe(false);
   });
 
-  it('reads the roadmap instead of the list when asked, and answers an empty one as an answer', async () => {
+  it('refuses a stack this project does not have, and names the ones it does', async () => {
+    const stub = api(agentRoutes(RELEASES));
+
+    await expect(run(stub, 'tcms_read_release', { stack: 'Nope' }))
+      .rejects.toThrow(/No stack 'Nope' in this project. It has: Backend/);
+  });
+
+  it('refuses a version or readiness with no stack, since a version is unique only within one', async () => {
+    const stub = api(agentRoutes(RELEASES));
+
+    await expect(run(stub, 'tcms_read_release', { version: '2.4' })).rejects.toThrow(/need a `stack`/);
+    await expect(run(stub, 'tcms_read_release', { readiness: true })).rejects.toThrow(/need a `stack`/);
+  });
+
+  it('says an archived stack has no open release and lists its versions', async () => {
+    const stub = api(agentRoutes({
+      'GET /stacks': {
+        status: 200,
+        body: [stack({ archivedAt: '2026-01-01T00:00:00Z', openRelease: null })],
+      },
+      'GET /releases': { status: 200, body: [releaseSummary({ version: '1.9', status: 'CLOSED' })] },
+    }));
+
+    await expect(run(stub, 'tcms_read_release', { stack: 'Backend' })).rejects.toThrow(/no open release.*1\.9/);
+  });
+
+  it('shows a stack with no open release as null rather than dropping it', async () => {
+    const stub = api(agentRoutes({
+      'GET /stacks': {
+        status: 200,
+        body: [stack({ name: 'Legacy', archivedAt: '2026-01-01T00:00:00Z', openRelease: null })],
+      },
+    }));
+
+    const answer = await run(stub, 'tcms_read_release', {}) as { items: { openRelease: unknown }[] };
+    expect(answer.items[0]?.openRelease).toBe(null);
+  });
+
+  it('reads the roadmap instead of the list when asked, and answers a lane-less one as an answer', async () => {
     const stub = api(agentRoutes({ 'GET /roadmap': { status: 200, body: roadmap() } }));
 
     const answer = await run(stub, 'tcms_read_release', { roadmap: true }) as
-      { releases: unknown[]; unscheduled: unknown[] };
+      { lanes: unknown[]; unscheduled: unknown[] };
 
-    // Empty on the day the module merges (D14): nothing is migrated into a release, so both arrays
-    // being empty is a real answer and not a failed read.
-    expect(answer).toEqual({ releases: [], unscheduled: [] });
+    // `lanes: []` is a project whose Manager removed every stack: a real answer, not a failed read.
+    expect(answer).toEqual({ lanes: [], unscheduled: [] });
     expect(stub.sent.some((request) => request.path.endsWith('/releases'))).toBe(false);
   });
 
-  it('keeps the epics inside the release they target, rather than flattening them', async () => {
+  it('keeps the epics inside the release they target, in the lane of their stack', async () => {
     const stub = api(agentRoutes({
       'GET /roadmap': {
         status: 200,
         body: roadmap({
-          releases: [roadmapRelease({ epics: [roadmapEpic({ releaseId: 'rl-1' })] })],
+          lanes: [roadmapLane({ releases: [roadmapRelease({ epics: [roadmapEpic({ key: 'ACME-3' })] })] })],
           unscheduled: [roadmapEpic({ key: 'ACME-9' })],
         }),
       },
     }));
 
     const answer = await run(stub, 'tcms_read_release', { roadmap: true }) as
-      { releases: { epics: unknown[] }[] };
+      { lanes: { stack: { name: string }; releases: { epics: unknown[] }[] }[] };
 
     // Same rule as the board's columns: a join the model has to perform itself is a turn spent
     // rebuilding a shape the endpoint already had.
-    expect(answer.releases[0]?.epics).toHaveLength(1);
+    expect(answer.lanes[0]?.stack.name).toBe('Backend');
+    expect(answer.lanes[0]?.releases[0]?.epics).toHaveLength(1);
   });
 
   it('is the first read tool an Automation Service credential is not shown', () => {

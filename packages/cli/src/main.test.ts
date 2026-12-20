@@ -32,7 +32,11 @@ import {
   releaseTests,
   roadmap,
   roadmapEpic,
+  roadmapLane,
   roadmapRelease,
+  stack,
+  stackRef,
+  releaseRef,
   suite,
 } from '../../client/src/test/fixtures.js';
 import { EXIT, main } from './main.js';
@@ -431,6 +435,41 @@ describe('reads', () => {
     expect(out.stdout).toContain('Reproduced.');
   });
 
+  it('shows the issue\'s stack and where it stands in its release, and --json for the stacks', async () => {
+    const out = recorder();
+    const stub = api({
+      '/projects': { status: 200, body: [PROJECT] },
+      'GET /issues/ACME-124': {
+        status: 200,
+        body: issue({ stack: stackRef(), release: releaseRef({ version: '2.4' }), releaseState: 'IN' }),
+      },
+      'GET /issues/ACME-124/comments': { status: 200, body: [] },
+      'GET /issues/ACME-124/doc-links': { status: 200, body: [] },
+      'GET /stacks': { status: 200, body: [stack()] },
+    });
+
+    expect(await mainWith(['issue', 'show', 'ACME-124'], out, stub.fetch)).toBe(EXIT.ok);
+    expect(out.stdout).toContain('Stack:');
+    expect(out.stdout).toContain('Backend');
+    expect(out.stdout).toContain('2.4 (open) — in the release');
+
+    const targeting = recorder();
+    const other = api({
+      '/projects': { status: 200, body: [PROJECT] },
+      'GET /issues/ACME-124': {
+        status: 200, body: issue({ stack: stackRef(), release: releaseRef(), releaseState: 'TARGETING' }),
+      },
+      'GET /issues/ACME-124/comments': { status: 200, body: [] },
+      'GET /issues/ACME-124/doc-links': { status: 200, body: [] },
+    });
+    expect(await mainWith(['issue', 'show', 'ACME-124'], targeting, other.fetch)).toBe(EXIT.ok);
+    expect(targeting.stdout).toContain('targeting');
+
+    const json = recorder();
+    expect(await mainWith(['stack', 'list', '--json'], json, stub.fetch)).toBe(EXIT.ok);
+    expect(JSON.parse(json.stdout)).toMatchObject([{ name: 'Backend' }]);
+  });
+
   it('asks for both queue terms and takes the owner from /me, never from a flag', async () => {
     const out = recorder();
     const stub = api({
@@ -527,6 +566,7 @@ describe('the release reads', () => {
 
     expect(await mainWith(['release', 'list'], out, stub.fetch)).toBe(EXIT.ok);
 
+    expect(out.stdout).toContain('Backend');
     expect(out.stdout).toContain('no run yet');
     expect(out.stdout).not.toContain('0/0');
     // The badge is the verdict's vocabulary, not the status's (013 D-e): the same word would mean
@@ -534,7 +574,7 @@ describe('the release reads', () => {
     expect(out.stdout).toContain('Not tested');
   });
 
-  it('prints the counts once something has run, and reads Released off the status', async () => {
+  it('prints the counts once something has run, with the state beside the verdict', async () => {
     const out = recorder();
     const stub = api({
       '/projects': { status: 200, body: [PROJECT] },
@@ -543,8 +583,9 @@ describe('the release reads', () => {
         body: [
           releaseSummary({
             version: '2.4',
-            status: 'RELEASED',
-            releasedAt: '2026-08-20T09:00:00Z',
+            status: 'CLOSED',
+            closedAt: '2026-08-20T09:00:00Z',
+            includedCount: 27,
             readiness: readinessSummary({
               verdict: 'READY', storiesDone: 27, storiesTotal: 27,
               linkedCases: 9, hasRun: true, casesPassed: 9, casesFailed: 0,
@@ -556,14 +597,93 @@ describe('the release reads', () => {
 
     expect(await mainWith(['release', 'list'], out, stub.fetch)).toBe(EXIT.ok);
     expect(out.stdout).toContain('9/9');
-    expect(out.stdout).toContain('Released');
-    expect(out.stdout).not.toContain('Ready\n');
+    expect(out.stdout).toContain('Closed');
+    expect(out.stdout).toContain('27 in, 0 targeting');
+    expect(out.stdout).toContain('Ready');
+  });
+
+  it('narrows the list by stack and state, and sends the stack as an id', async () => {
+    const out = recorder();
+    const stub = api({
+      '/projects': { status: 200, body: [PROJECT] },
+      'GET /stacks': { status: 200, body: [stack()] },
+      'GET /releases': { status: 200, body: [] },
+    });
+
+    expect(await mainWith(
+      ['release', 'list', '--stack', 'backend', '--state', 'CUT'], out, stub.fetch,
+    )).toBe(EXIT.ok);
+
+    const asked = stub.urls.find((url) => url.includes('/releases')) ?? '';
+    expect(asked).toContain('stackId=st-1');
+    expect(asked).toContain('status=CUT');
+  });
+
+  it('refuses a state that is not open, cut or closed before asking the server', async () => {
+    const out = recorder();
+    const stub = api({ '/projects': { status: 200, body: [PROJECT] } });
+
+    expect(await mainWith(['release', 'list', '--state', 'released'], out, stub.fetch)).toBe(EXIT.usage);
+    expect(out.stderr).toContain('open, cut, closed');
+    expect(stub.urls.some((url) => url.includes('/releases'))).toBe(false);
+  });
+
+  it('says how many results count for no release, so CI learns to add the stack', async () => {
+    const out = recorder();
+    const stub = api({
+      '/projects': { status: 200, body: [PROJECT] },
+      'GET /releases': {
+        status: 200,
+        body: [releaseSummary({ readiness: readinessSummary({ resultsWithoutStack: 12 }) })],
+      },
+    });
+
+    expect(await mainWith(['release', 'list'], out, stub.fetch)).toBe(EXIT.ok);
+    expect(out.stdout).toContain('12 result(s)');
+    expect(out.stdout).toContain('--stack');
+  });
+
+  it('lists the stacks with their open release, and says so for a project with none', async () => {
+    const out = recorder();
+    const stub = api({
+      '/projects': { status: 200, body: [PROJECT] },
+      'GET /stacks': {
+        status: 200,
+        body: [stack({ issueCount: 7, openRelease: releaseRef({ version: '1.4.0', targetDate: '2026-12-31' }) })],
+      },
+    });
+
+    expect(await mainWith(['stack', 'list'], out, stub.fetch)).toBe(EXIT.ok);
+    expect(out.stdout).toContain('Backend');
+    expect(out.stdout).toContain('1.4.0');
+    expect(out.stdout).toContain('2026-12-31');
+
+    const empty = recorder();
+    const none = api({ '/projects': { status: 200, body: [PROJECT] }, 'GET /stacks': { status: 200, body: [] } });
+    expect(await mainWith(['stack', 'list'], empty, none.fetch)).toBe(EXIT.ok);
+    expect(empty.stdout).toContain('tcms stack add');
+  });
+
+  it('shows an archived stack only on request, as having no open release', async () => {
+    const out = recorder();
+    const stub = api({
+      '/projects': { status: 200, body: [PROJECT] },
+      'GET /stacks': {
+        status: 200,
+        body: [stack({ name: 'Legacy', archivedAt: '2026-01-01T00:00:00Z', openRelease: null })],
+      },
+    });
+
+    expect(await mainWith(['stack', 'list', '--archived'], out, stub.fetch)).toBe(EXIT.ok);
+    expect(stub.urls.some((url) => url.includes('includeArchived=true'))).toBe(true);
+    expect(out.stdout).toContain('archived');
   });
 
   it('names the stories that stand in the way, with the cases that failed under each', async () => {
     const out = recorder();
     const stub = api({
       '/projects': { status: 200, body: [PROJECT] },
+      'GET /stacks': { status: 200, body: [stack()] },
       'GET /releases': { status: 200, body: [releaseSummary({ version: '2.4' })] },
       'GET /releases/rl-1/readiness': {
         status: 200,
@@ -586,21 +706,23 @@ describe('the release reads', () => {
       },
     });
 
-    expect(await mainWith(['release', 'show', '2.4'], out, stub.fetch)).toBe(EXIT.ok);
+    expect(await mainWith(['release', 'show', 'Backend', '2.4'], out, stub.fetch)).toBe(EXIT.ok);
 
+    expect(out.stdout).toContain('Backend 2.4');
     // The case this module exists for: a story that IS done, whose linked case failed. The status
     // is printed because it is what separates that from "nobody has started".
     expect(out.stdout).toContain('ACME-118');
     expect(out.stdout).toContain('TC-311');
     expect(out.stdout).toContain('Done');
     // Served so the screen can say why the total does not match the backlog (D8).
-    expect(out.stdout).toContain('3 spikes not counted');
+    expect(out.stdout).toContain('21/27 in');
   });
 
   it('says a readiness answer has no run rather than printing nulls as zeroes', async () => {
     const out = recorder();
     const stub = api({
       '/projects': { status: 200, body: [PROJECT] },
+      'GET /stacks': { status: 200, body: [stack()] },
       'GET /releases': { status: 200, body: [releaseSummary({ version: '2.5' })] },
       'GET /releases/rl-1/readiness': {
         status: 200,
@@ -608,9 +730,46 @@ describe('the release reads', () => {
       },
     });
 
-    expect(await mainWith(['release', 'show', '2.5'], out, stub.fetch)).toBe(EXIT.ok);
+    // No version: the stack's open release, which is what a person working today means.
+    expect(await mainWith(['release', 'show', 'Backend'], out, stub.fetch)).toBe(EXIT.ok);
     expect(out.stdout).toContain('no run yet');
     expect(out.stdout).not.toContain('0 passed');
+  });
+
+  it('reports results that name a version without a stack, with the fix', async () => {
+    const out = recorder();
+    const stub = api({
+      '/projects': { status: 200, body: [PROJECT] },
+      'GET /stacks': { status: 200, body: [stack()] },
+      'GET /releases': { status: 200, body: [releaseSummary()] },
+      'GET /releases/rl-1/readiness': {
+        status: 200,
+        body: releaseReadiness({ tests: releaseTests({ resultsWithoutStack: 3 }) }),
+      },
+    });
+
+    expect(await mainWith(['release', 'show', 'Backend'], out, stub.fetch)).toBe(EXIT.ok);
+    expect(out.stdout).toContain('3 result(s)');
+    expect(out.stdout).toContain('--stack');
+  });
+
+  it('refuses a stack with no open release when no version is named, and lists its versions', async () => {
+    const out = recorder();
+    const stub = api({
+      '/projects': { status: 200, body: [PROJECT] },
+      'GET /stacks': {
+        status: 200,
+        body: [stack({ archivedAt: '2026-01-01T00:00:00Z', openRelease: null })],
+      },
+      'GET /releases': {
+        status: 200,
+        body: [releaseSummary({ version: '1.9', status: 'CLOSED' })],
+      },
+    });
+
+    expect(await mainWith(['release', 'show', 'Backend'], out, stub.fetch)).toBe(EXIT.usage);
+    expect(out.stderr).toContain('no open release');
+    expect(out.stderr).toContain('1.9');
   });
 
   it('explains an empty roadmap and offers the command that resolves it', async () => {
@@ -621,9 +780,10 @@ describe('the release reads', () => {
     });
 
     expect(await mainWith(['roadmap'], out, stub.fetch)).toBe(EXIT.ok);
-    // Empty is the ordinary state of a fresh instance (D14). A blank answer would read as a broken
-    // command, and a reader has no way to tell the difference.
-    expect(out.stdout).toContain('tcms release create');
+    // No lane is the state of a project whose Manager removed every stack. A blank answer would read
+    // as a broken command, and a reader has no way to tell the difference.
+    expect(out.stdout).toContain('no active stack');
+    expect(out.stdout).toContain('tcms stack add');
   });
 
   it('draws the unscheduled lane last, and always, because it answers "where did my epic go"', async () => {
@@ -633,10 +793,17 @@ describe('the release reads', () => {
       'GET /roadmap': {
         status: 200,
         body: roadmap({
-          releases: [roadmapRelease({
-            version: '2.4',
-            targetDate: '2026-09-18',
-            epics: [roadmapEpic({ key: 'ACME-3', startDate: '2026-08-01', targetDate: '2026-09-10', completionPercent: 60 })],
+          lanes: [roadmapLane({
+            stack: stackRef({ name: 'Backend' }),
+            releases: [
+              roadmapRelease({
+                version: '2.4',
+                targetDate: '2026-09-18',
+                date: '2026-09-18',
+                epics: [roadmapEpic({ key: 'ACME-3', startDate: '2026-08-01', targetDate: '2026-09-10', completionPercent: 60 })],
+              }),
+              roadmapRelease({ id: 'rl-2', version: '2.5', status: 'CUT', date: null, epics: [] }),
+            ],
           })],
           unscheduled: [roadmapEpic({ key: 'ACME-9', title: 'Card payments' })],
         }),
@@ -647,6 +814,11 @@ describe('the release reads', () => {
     expect(out.stdout.indexOf('ACME-3')).toBeLessThan(out.stdout.indexOf('Unscheduled'));
     expect(out.stdout).toContain('ACME-9');
     expect(out.stdout).toContain('no dates');
+    // One lane per stack, its releases under it, in the order the server drew them.
+    expect(out.stdout.indexOf('Backend')).toBeLessThan(out.stdout.indexOf('2.4'));
+    expect(out.stdout.indexOf('2.4')).toBeLessThan(out.stdout.indexOf('2.5'));
+    expect(out.stdout).toContain('Cut — Not tested');
+    expect(out.stdout).toContain('(no date)');
   });
 
   it('lists the cases a story is proven by, and their three nulls when nothing has run one', async () => {

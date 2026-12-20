@@ -51,6 +51,8 @@ import {
   release as releaseFixture,
   releaseRef,
   releaseSummary,
+  stack as stackFixture,
+  stackRef,
   proposal,
   review,
   run as runFixture,
@@ -65,7 +67,7 @@ import { roleMatrix, type Role } from '../../client/src/test/roleMatrix.js';
 import { armFor, buildServer } from './server.js';
 import { TOOLS } from './tools.js';
 import { WRITE_TOOLS } from './writes.js';
-import { deletes, isListed, shapedFor, type ToolDefinition } from './tool.js';
+import { isListed, shapedFor, type ToolDefinition } from './tool.js';
 import { AGENT_KEYS, agentRoutes, api, sessionWith, withApi, type Api } from './test/harness.js';
 
 function tool(name: string): ToolDefinition {
@@ -1032,39 +1034,146 @@ describe('tcms_write_issue', () => {
     expect(JSON.parse(stub.write('/issues/ACME-124/test-cases').body ?? '{}')).toEqual({ caseIds: [] });
   });
 
-  it('resolves a release VERSION to the id the PATCH takes', async () => {
+  it('sets a stack by NAME, sending its id and never the name', async () => {
     const stub = api(agentRoutes({
-      'GET /releases': { status: 200, body: [releaseSummary()] },
-      'PATCH /issues/ACME-124': { status: 200, body: issue({ release: releaseRef() }) },
+      'GET /stacks': { status: 200, body: [stackFixture()] },
+      'PATCH /issues/ACME-124': { status: 200, body: issue({ stack: stackRef() }) },
     }));
 
-    await run(stub, 'tcms_write_issue', { action: 'release', issue: 'ACME-124', release: '2.4' });
+    await run(stub, 'tcms_write_issue', { action: 'update', issue: 'ACME-124', stack: 'backend' });
 
-    expect(JSON.parse(stub.write('/issues/ACME-124').body ?? '{}')).toEqual({ releaseId: 'rl-1' });
+    expect(JSON.parse(stub.write('/issues/ACME-124').body ?? '{}')).toEqual({ stackId: 'st-1' });
   });
 
-  it('clears the release on an explicit null, and refuses the field being absent', async () => {
+  it('clears the stack on an explicit null, which is not the same request as leaving it', async () => {
     const stub = api(agentRoutes({ 'PATCH /issues/ACME-124': { status: 200, body: issue() } }));
 
-    await run(stub, 'tcms_write_issue', { action: 'release', issue: 'ACME-124', release: null });
-    expect(JSON.parse(stub.write('/issues/ACME-124').body ?? '{}')).toEqual({ releaseId: null });
+    await run(stub, 'tcms_write_issue', { action: 'update', issue: 'ACME-124', stack: null });
+    expect(JSON.parse(stub.write('/issues/ACME-124').body ?? '{}')).toEqual({ stackId: null });
 
-    /*
-      Absent is not the same request as null and must not become one: on a PATCH whose absent key
-      means *leave it*, a caller who named neither would otherwise have the issue silently taken
-      off whatever release it was on.
-    */
-    await expect(run(stub, 'tcms_write_issue', { action: 'release', issue: 'ACME-124' }))
-      .rejects.toThrow(/required/);
+    // Absent leaves it: the body names only what the caller named.
+    await run(stub, 'tcms_write_issue', { action: 'update', issue: 'ACME-124', title: 'New title' });
+    expect(JSON.parse(stub.write('/issues/ACME-124').body ?? '{}')).toEqual({ title: 'New title' });
   });
 
-  it('refuses a release this project does not have, and never sends the PATCH', async () => {
-    const stub = api(agentRoutes({ 'GET /releases': { status: 200, body: [releaseSummary()] } }));
+  it('refuses a stack the project does not have, naming the ones it does, and sends nothing', async () => {
+    const stub = api(agentRoutes({ 'GET /stacks': { status: 200, body: [stackFixture()] } }));
 
-    await expect(run(stub, 'tcms_write_issue', {
-      action: 'release', issue: 'ACME-124', release: '9.9',
-    })).rejects.toThrow(/It has: 2\.4/);
+    await expect(run(stub, 'tcms_write_issue', { action: 'update', issue: 'ACME-124', stack: 'Nope' }))
+      .rejects.toThrow(/No stack 'Nope' in this project. It has: Backend/);
     expect(stub.sent.some((request) => request.method === 'PATCH')).toBe(false);
+  });
+
+  it('refuses an archived stack, naming the active ones', async () => {
+    const stub = api(agentRoutes({
+      'GET /stacks': {
+        status: 200,
+        body: [
+          stackFixture(),
+          stackFixture({ id: 'st-2', name: 'Legacy', archivedAt: '2026-01-01T00:00:00Z', openRelease: null }),
+        ],
+      },
+    }));
+
+    await expect(run(stub, 'tcms_write_issue', { action: 'update', issue: 'ACME-124', stack: 'Legacy' }))
+      .rejects.toThrow(/'Legacy' is archived.*Backend/);
+  });
+
+  it('`release: target` is TARGET and then exclude, so an issue already in goes back to targeting', async () => {
+    const stub = api(agentRoutes({
+      'PATCH /issues/ACME-124': { status: 200, body: issue() },
+      'POST /issues/ACME-124/release/exclude': {
+        status: 200,
+        body: issue({ stack: stackRef(), release: releaseRef(), releaseState: 'TARGETING' }),
+      },
+    }));
+
+    const answer = await run(stub, 'tcms_write_issue', { action: 'update', issue: 'ACME-124', release: 'target' }) as
+      { releaseState: string };
+
+    expect(JSON.parse(stub.write('/issues/ACME-124').body ?? '{}')).toEqual({ release: 'TARGET' });
+    expect(stub.sent.some((request) => request.path.endsWith('/release/exclude'))).toBe(true);
+    expect(answer.releaseState).toBe('TARGETING');
+  });
+
+  it('`release: in` is the include call alone, with no PATCH before it', async () => {
+    const stub = api(agentRoutes({
+      'POST /issues/ACME-124/release/include': {
+        status: 200,
+        body: issue({ stack: stackRef(), release: releaseRef(), releaseState: 'IN' }),
+      },
+    }));
+
+    await run(stub, 'tcms_write_issue', { action: 'update', issue: 'ACME-124', release: 'in' });
+
+    expect(stub.sent.filter((request) => request.method === 'PATCH')).toEqual([]);
+    expect(stub.write('/release/include').body).toBe(null);
+  });
+
+  it('`release: null` is NONE; with a stack it is one PATCH carrying both', async () => {
+    const stub = api(agentRoutes({
+      'GET /stacks': { status: 200, body: [stackFixture()] },
+      'PATCH /issues/ACME-124': { status: 200, body: issue() },
+    }));
+
+    await run(stub, 'tcms_write_issue', {
+      action: 'update', issue: 'ACME-124', stack: 'Backend', release: null,
+    });
+
+    expect(JSON.parse(stub.write('/issues/ACME-124').body ?? '{}'))
+      .toEqual({ stackId: 'st-1', release: 'NONE' });
+    expect(stub.sent.filter((request) => request.method === 'PATCH')).toHaveLength(1);
+  });
+
+  it('writes the stack before moving the issue in, so `in` lands in the new stack\'s release', async () => {
+    const stub = api(agentRoutes({
+      'GET /stacks': { status: 200, body: [stackFixture()] },
+      'PATCH /issues/ACME-124': { status: 200, body: issue({ stack: stackRef() }) },
+      'POST /issues/ACME-124/release/include': { status: 200, body: issue({ releaseState: 'IN' }) },
+    }));
+
+    await run(stub, 'tcms_write_issue', {
+      action: 'update', issue: 'ACME-124', stack: 'Backend', release: 'in',
+    });
+
+    expect(stub.sent.filter((request) => request.method !== 'GET').map((request) => request.method))
+      .toEqual(['PATCH', 'POST']);
+  });
+
+  it('refuses a version in place of a release word, naming the three', async () => {
+    const stub = api(agentRoutes());
+
+    await expect(run(stub, 'tcms_write_issue', { action: 'update', issue: 'ACME-124', release: '2.4' }))
+      .rejects.toThrow(/target, in, none/);
+    expect(stub.sent.some((request) => request.method === 'PATCH')).toBe(false);
+  });
+
+  it('has no `release` action any more: the release is a field of create and update', () => {
+    const issueActions = (tool('tcms_write_issue').arms ?? []).map((arm) => arm.action);
+    expect(issueActions).not.toContain('release');
+  });
+
+  it('creates with a stack and a target release in one POST, and `in` as create then include', async () => {
+    const stub = api(agentRoutes({
+      'GET /workflow': { status: 200, body: projectWorkflow() },
+      'GET /stacks': { status: 200, body: [stackFixture()] },
+      'POST /issues': { status: 201, body: issue({ key: 'ACME-200', stack: stackRef() }) },
+      'POST /release/include': { status: 200, body: issue({ key: 'ACME-200', releaseState: 'IN' }) },
+    }));
+
+    await run(stub, 'tcms_write_issue', {
+      action: 'create', typeName: 'Story', title: 'Sign-out', stack: 'Backend', release: 'target',
+    });
+    expect(JSON.parse(stub.write('/issues').body ?? '{}')).toMatchObject({ stackId: 'st-1', release: 'TARGET' });
+    expect(stub.sent.some((request) => request.path.endsWith('/release/include'))).toBe(false);
+
+    const answer = await run(stub, 'tcms_write_issue', {
+      action: 'create', typeName: 'Story', title: 'Sign-out', stack: 'Backend', release: 'in',
+    }) as { releaseState: string };
+    const created = JSON.parse(stub.write('/issues').body ?? '{}') as Record<string, unknown>;
+    expect(created).not.toHaveProperty('release');
+    expect(stub.write('/release/include').path).toContain('/issues/ACME-200/release/include');
+    expect(answer.releaseState).toBe('IN');
   });
 
   it('costs one key for every arm, so a caller holds all of it or none', () => {
@@ -1143,90 +1252,99 @@ describe('tcms_write_backlog', () => {
 });
 
 describe('tcms_write_release', () => {
-  const RELEASES = { 'GET /releases': { status: 200, body: [releaseSummary()] } } as const;
+  const ROUTES = {
+    'GET /stacks': { status: 200, body: [stackFixture()] },
+    'GET /releases': { status: 200, body: [releaseSummary()] },
+  } as const;
 
-  it('names the release by VERSION and resolves it before every arm but create', async () => {
-    const stub = api(agentRoutes({
-      ...RELEASES,
-      'POST /releases/rl-1/publish': {
-        status: 200,
-        body: releaseFixture({ status: 'RELEASED', releasedAt: '2026-09-01T10:00:00Z' }),
-      },
-    }));
+  it('edits the stack\'s OPEN release when no version is named, asking for this stack only', async () => {
+    const stub = api(agentRoutes({ ...ROUTES, 'PATCH /releases/rl-1': { status: 200, body: releaseFixture() } }));
 
-    await run(stub, 'tcms_write_release', { action: 'publish', release: '2.4' });
+    await run(stub, 'tcms_write_release', { action: 'update', stack: 'Backend', targetDate: '2026-11-21' });
 
-    // A version passed through as an id would have reached `/releases/2.4/publish` and 404ed —
-    // which a model reads as "there is no such release" rather than as its own mistake.
-    expect(stub.write('/publish').path).toContain('/releases/rl-1/publish');
-    expect(stub.write('/publish').body).toBe(null);
+    // A version passed through as an id would have reached `/releases/2.4` and 404ed — which a
+    // model reads as "there is no such release" rather than as its own mistake.
+    expect(stub.write('/releases/rl-1').path).toContain('/releases/rl-1');
+    expect(JSON.parse(stub.write('/releases/rl-1').body ?? '{}')).toEqual({ targetDate: '2026-11-21' });
+    expect(stub.sent.some((request) => request.search.includes('stackId=st-1'))).toBe(true);
   });
 
-  it('refuses an unknown version with the list, and sends nothing', async () => {
-    const stub = api(agentRoutes(RELEASES));
+  it('refuses an unknown version with the stack\'s list, and sends nothing', async () => {
+    const stub = api(agentRoutes(ROUTES));
 
-    await expect(run(stub, 'tcms_write_release', { action: 'delete', release: '9.9' }))
-      .rejects.toThrow(/It has: 2\.4/);
-    expect(stub.sent.some((request) => request.method === 'DELETE')).toBe(false);
+    await expect(run(stub, 'tcms_write_release', { action: 'update', stack: 'Backend', release: '9.9' }))
+      .rejects.toThrow(/No release '9\.9' in stack 'Backend'. It has: 2\.4/);
+    expect(stub.sent.some((request) => request.method === 'PATCH')).toBe(false);
+  });
+
+  it('refuses an unknown stack with the project\'s, and sends nothing', async () => {
+    const stub = api(agentRoutes(ROUTES));
+
+    await expect(run(stub, 'tcms_write_release', { action: 'update', stack: 'Nope', description: 'x' }))
+      .rejects.toThrow(/No stack 'Nope' in this project. It has: Backend/);
+    expect(stub.sent.some((request) => request.method === 'PATCH')).toBe(false);
   });
 
   it('sends only the fields an update named, because ReleaseUpdate is a true delta', async () => {
-    const stub = api(agentRoutes({ ...RELEASES, 'PATCH /releases/rl-1': { status: 200, body: releaseFixture() } }));
+    const stub = api(agentRoutes({ ...ROUTES, 'PATCH /releases/rl-1': { status: 200, body: releaseFixture() } }));
 
-    await run(stub, 'tcms_write_release', { action: 'update', release: '2.4', description: null });
+    await run(stub, 'tcms_write_release', {
+      action: 'update', stack: 'Backend', release: '2.4', description: null,
+    });
 
     expect(JSON.parse(stub.write('/releases/rl-1').body ?? '{}')).toEqual({ description: null });
   });
 
-  it('says the issues survived a delete, because a 204 cannot', async () => {
-    const stub = api(agentRoutes({ ...RELEASES, 'DELETE /releases/rl-1': { status: 204 } }));
+  it('renames with `version`, which is the NEW one, while `release` selects', async () => {
+    const stub = api(agentRoutes({ ...ROUTES, 'PATCH /releases/rl-1': { status: 200, body: releaseFixture({ version: '2.5' }) } }));
 
-    const answered = await run(stub, 'tcms_write_release', { action: 'delete', release: '2.4' }) as
-      { deleted: string; issues: string };
+    await run(stub, 'tcms_write_release', {
+      action: 'update', stack: 'Backend', release: '2.4', version: '2.5',
+    });
 
-    // The FK is ON DELETE SET NULL: the plan goes and the work does not. An empty success would
-    // leave a model to report that six stories had been deleted with it.
-    expect(answered.deleted).toBe('2.4');
-    expect(answered.issues).toContain('unscheduled');
+    expect(JSON.parse(stub.write('/releases/rl-1').body ?? '{}')).toEqual({ version: '2.5' });
   });
 
-  it('declares delete as a delete, which is the only thing that makes a host prompt', () => {
-    /*
-      Both `delete` and `state` imply no header, so every assertion in `writeConformance.test.ts`
-      passes either way and nothing else in this tree would notice the difference. What the kind
-      decides is `annotationsFor`'s `destructiveHint` and `server.ts`'s consent gate — so an arm
-      that removes a row and is declared `state` loses its prompt silently.
-    */
-    const arms = tool('tcms_write_release').arms ?? [];
-    expect(arms.find((arm) => arm.action === 'delete')?.kind).toBe('delete');
-    expect(deletes(tool('tcms_write_release'))).toBe(true);
+  it('has only `update`: a stack opens its release, so there is nothing to create, delete or publish', async () => {
+    const actions = (tool('tcms_write_release').arms ?? []).map((arm) => arm.action);
+    expect(actions).toEqual(['update']);
+
+    const stub = api(agentRoutes(ROUTES));
+    await expect(run(stub, 'tcms_write_release', { action: 'publish', stack: 'Backend' }))
+      .rejects.toThrow(/Unknown action 'publish'/);
   });
 
-  it('is listed for a Member, who may write a release and may not publish one', () => {
+  it('is listed for a Member on `project:contribute` alone, with no narrowing sentence', () => {
     /*
-      ~~An `all` gate, legal because one audience held both keys.~~ → plan 034: publishing is
-      `release:cut`, the Manager's, and the other three arms are `project:contribute` — so the gate
-      is `any` and the narrow says which half the caller reaches.
+      ~~An `any` gate over `project:contribute` and `release:cut`, because publishing was the
+      Manager's alone.~~ → plan 036: publish is gone, one key is left, so the gate is `all` and a
+      Member reaches every arm there is.
     */
     const release = tool('tcms_write_release');
-    expect(release.gate.mode).toBe('any');
+    expect(release.gate).toEqual({ mode: 'all', permissions: ['project:contribute'] });
+    expect(release.narrow).toBeUndefined();
     expect(isListed(release, new Set(AGENT_KEYS))).toBe(true);
-    expect(release.narrow?.(new Set(AGENT_KEYS))).toBe(
-      'This credential may create, update and delete releases. The other actions will be refused.');
-    expect(release.narrow?.(new Set(roleMatrix().MGR))).toBe(
-      'This credential may create, update and delete releases, and publish one. '
-      + 'The other actions will be refused.');
+    expect(isListed(release, new Set(roleMatrix().AS))).toBe(false);
   });
 
-  it('leaves linking a story to a release or a case to tcms_write_issue', () => {
-    // Both cost `issue:write`, which a CI credential holds and neither release key — so folding
-    // them in here is exactly §2's failure rather than a tidier tool.
-    const actions = (tool('tcms_write_release').arms ?? []).map((arm) => arm.action);
-    expect(actions).toEqual(['create', 'update', 'delete', 'publish']);
-
+  it('leaves linking a story to a case, and its stack and release, to tcms_write_issue', () => {
+    // Both cost `issue:write`, which a CI credential holds and the release key it does not — so
+    // folding them in here is exactly §2's failure rather than a tidier tool.
     const issueActions = (tool('tcms_write_issue').arms ?? []).map((arm) => arm.action);
     expect(issueActions).toContain('cases');
-    expect(issueActions).toContain('release');
+  });
+});
+
+describe('tcms_write_run against a stack', () => {
+  it('sends the stack NAME beside the version, so CI can say which stack it tested', async () => {
+    const stub = api(agentRoutes({ 'POST /runs': { status: 201, body: runFixture() } }));
+
+    await run(stub, 'tcms_write_run', {
+      action: 'create', name: 'Nightly', releaseVersion: '2.4', releaseStack: 'Backend',
+    });
+
+    expect(JSON.parse(stub.write('/runs').body ?? '{}'))
+      .toMatchObject({ releaseVersion: '2.4', releaseStack: 'Backend' });
   });
 });
 
