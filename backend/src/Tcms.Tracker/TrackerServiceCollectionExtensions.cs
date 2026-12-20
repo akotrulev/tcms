@@ -2,6 +2,7 @@ using System.Threading.Channels;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
+using Tcms.Project;
 using Tcms.Tenancy;
 using Tcms.Tracker.Agent;
 using Tcms.Tracker.Attachments;
@@ -58,6 +59,9 @@ public static class TrackerServiceCollectionExtensions
         services.AddScoped<ReadinessService>();
         services.AddScoped<IReadinessService>(provider => provider.GetRequiredService<ReadinessService>());
         services.AddScoped<RoadmapService>();
+        services.AddScoped<StackService>();
+        services.AddScoped<IProjectStacks>(provider => provider.GetRequiredService<StackService>());
+        services.AddOutboxHandler<StackChanged, StackChangedNotice>(StackChanged.EventType);
         services.AddScoped<ReleaseService>();
         services.AddScoped<IReleaseService>(provider => provider.GetRequiredService<ReleaseService>());
         services.AddScoped<IVerificationService, VerificationService>();

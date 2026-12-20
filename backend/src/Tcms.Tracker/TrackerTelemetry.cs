@@ -49,6 +49,9 @@ internal static class TrackerTelemetry
     /// <summary>One company's sweep for stranded runs, inside its <c>job.company</c> span.</summary>
     public const string ImportReapSpan = "tracker.import.reap";
 
+    /// <summary>One stack write (add, rename, reorder, archive, unarchive, delete), from the gate to the commit; tagged with its operation and outcome.</summary>
+    public const string StackWriteSpan = "tracker.stack.write";
+
     /// <summary>One draft upload, from the gate to the commit; tagged with its outcome.</summary>
     public const string AttachmentUploadSpan = "tracker.attachment.upload";
 
@@ -131,6 +134,10 @@ internal static class TrackerTelemetry
     /// <summary>Issues written by completed import runs.</summary>
     public static readonly Counter<long> ImportIssuesWritten = Module.Meter.CreateCounter<long>(
         "tcms.tracker.import.issues_written", "{issue}", "Issues written by imports.");
+
+    /// <summary>Stack writes that committed, by <c>operation</c> (<c>create</c>, <c>rename</c>, <c>reorder</c>, <c>archive</c>, <c>unarchive</c>, <c>delete</c>).</summary>
+    public static readonly Counter<long> StacksWritten = Module.Meter.CreateCounter<long>(
+        "tcms.tracker.stacks.written", "{write}", "Stack writes committed.");
 
     /// <summary>The size of each draft stored.</summary>
     public static readonly Histogram<long> AttachmentSize = Module.Meter.CreateHistogram<long>(

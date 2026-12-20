@@ -109,27 +109,6 @@ public sealed class ReleaseEndpointTests : ApiTest
         });
     }
 
-    [Test]
-    public async Task Should_AnswerAFieldError_When_AnIssueTargetsAReleaseThatIsNotTheProjects()
-    {
-        var release = await ReleaseOfAsync("2.4");
-        var type = (await Api.Workflows(manager).GetAsync(project, Cancellation)).Types[0].Id;
-        var issues = Api.Issues(manager);
-
-        var targeted = await issues.CreateRawAsync(
-            IssueBodies.New(project, type, "Targeted").With("releaseId", release), null, Cancellation);
-        var misfiled = await issues.CreateRawAsync(
-            IssueBodies.New(project, type, "Misfiled").With("releaseId", Ids.NewId()), null, Cancellation);
-
-        Assert.That(targeted.StatusCode, Is.EqualTo(HttpStatusCode.Created), targeted.Content);
-        Assert.Multiple(() =>
-        {
-            Assert.That(ApiClient.Deserialize<Issue>(targeted).Release?.Version, Is.EqualTo("2.4"));
-            Assert.That(misfiled.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest), misfiled.Content);
-            Assert.That(ApiClient.ErrorFields(misfiled), Does.Contain("releaseId"));
-        });
-    }
-
     [TestCase(Method.Get, "/api/v1/projects/" + Unknown + "/releases")]
     [TestCase(Method.Get, "/api/v1/releases/" + Unknown)]
     [TestCase(Method.Patch, "/api/v1/releases/" + Unknown)]

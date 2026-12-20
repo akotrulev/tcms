@@ -117,10 +117,10 @@ public sealed class ReleaseRouteTests
     [Test]
     public async Task Should_NameTheReadSentence_When_ListingIsDenied()
     {
-        releases.ListAsync(Third, First, Arg.Any<CancellationToken>())
+        releases.ListAsync(Third, First, null, null, Arg.Any<CancellationToken>())
             .Returns(new TrackerGate<IReadOnlyList<ReleaseSummary>>.Denied());
 
-        var answer = await ReleaseEndpoints.ListAsync(First, http, releases, CancellationToken.None);
+        var answer = await ReleaseEndpoints.ListAsync(First, null, null, http, releases, CancellationToken.None);
 
         Assert.That(DetailOf(answer), Is.EqualTo("You do not have permission to read this project's releases."));
     }

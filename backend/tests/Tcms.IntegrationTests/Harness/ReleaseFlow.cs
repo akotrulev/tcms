@@ -27,7 +27,7 @@ public sealed class ReleaseFlow(
 
     public async Task<IReadOnlyList<ReleaseSummary>> ListAsync() =>
         TrackerAnswers.Allowed(await services.CallAsync<IReleaseService, TrackerGate<IReadOnlyList<ReleaseSummary>>>(
-            releases => releases.ListAsync(userId, projectId, cancellationToken), cancellationToken));
+            releases => releases.ListAsync(userId, projectId, null, null, cancellationToken), cancellationToken));
 
     public async Task<ReleaseReadiness> ReadinessAsync(Guid releaseId) =>
         TrackerAnswers.Allowed(await services.CallAsync<IReadinessService, TrackerGate<ReleaseReadiness>>(

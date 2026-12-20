@@ -166,19 +166,6 @@ public sealed class ReleaseReadinessTests : InProcessTest
     }
 
     [Test]
-    public async Task Should_OrderVersionsByKey_When_TheyAreListed()
-    {
-        await releases.ReleaseAsync("1.10");
-        await releases.ReleaseAsync("4.3.0");
-        await releases.ReleaseAsync("1.9");
-        await releases.ReleaseAsync("4.3.0-rc.1");
-
-        var listed = await releases.ListAsync();
-
-        Assert.That(listed.Select(release => release.Version), Is.EqualTo(new[] { "1.0.0", "1.9", "1.10", "4.3.0-rc.1", "4.3.0" }));
-    }
-
-    [Test]
     public async Task Should_NameTheCaseIds_When_ALinkedCaseIsNotTheProjects()
     {
         var story = await issues.StoryAsync("Something to prove");

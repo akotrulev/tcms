@@ -16,9 +16,9 @@ public sealed class ImportRowTests
     private static readonly DateTimeOffset Then = new(2025, 3, 1, 8, 0, 0, TimeSpan.Zero);
     private static readonly DateTimeOffset Now = new(2026, 7, 1, 9, 0, 0, TimeSpan.Zero);
 
-    private static IssueRow Imported(decimal? rank) =>
+    private static IssueRow Imported(decimal? rank, Guid? stackId = null, Guid? releaseId = null) =>
         IssueRow.Imported(
-            One, One, One, "PROJ-9", 1, Two, Two, null, "Title", null, null, null, null, Two, Then, rank, Now);
+            One, One, One, "PROJ-9", 1, Two, Two, null, "Title", null, stackId, releaseId, null, null, Two, Then, rank, Now);
 
     [Test]
     public void Should_KeepTheSourcesKeyAndDate_When_AnIssueIsImported()
@@ -36,6 +36,32 @@ public sealed class ImportRowTests
             Assert.That(issue.CreatedBy, Is.EqualTo(Two));
             Assert.That(issue.Rank, Is.EqualTo(2048m));
             Assert.That(issue.LockVersion, Is.Zero);
+        });
+    }
+
+    [Test]
+    public void Should_PlaceTheIssueInTheReleaseAtTheImport_When_ItNamesOne()
+    {
+        var issue = Imported(rank: null, stackId: Two, releaseId: One);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(issue.StackId, Is.EqualTo(Two));
+            Assert.That(issue.ReleaseId, Is.EqualTo(One));
+            Assert.That(issue.ReleaseIncludedAt, Is.EqualTo(Now.UtcDateTime));
+        });
+    }
+
+    [Test]
+    public void Should_LeaveTheIssueOutOfEveryStackAndRelease_When_ItNamesNone()
+    {
+        var issue = Imported(rank: null);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(issue.StackId, Is.Null);
+            Assert.That(issue.ReleaseId, Is.Null);
+            Assert.That(issue.ReleaseIncludedAt, Is.Null);
         });
     }
 

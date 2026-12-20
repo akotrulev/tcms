@@ -28,8 +28,13 @@ public static class ReleaseEndpoints
     }
 
     internal static async Task<IResult> ListAsync(
-        Guid projectId, HttpContext http, IReleaseService releases, CancellationToken cancellationToken) =>
-        Read(await releases.ListAsync(http.User.UserId(), projectId, cancellationToken));
+        Guid projectId,
+        Guid? stackId,
+        ReleaseStatus? status,
+        HttpContext http,
+        IReleaseService releases,
+        CancellationToken cancellationToken) =>
+        Read(await releases.ListAsync(http.User.UserId(), projectId, stackId, status, cancellationToken));
 
     internal static async Task<IResult> GetAsync(
         Guid releaseId, HttpContext http, IReleaseService releases, CancellationToken cancellationToken) =>
@@ -70,11 +75,8 @@ public static class ReleaseEndpoints
             {
                 ReleaseOutcome.Written stored => Results.Ok(stored.View),
                 ReleaseOutcome.Invalid invalid => ProblemResults.BadRequest(invalid.Errors),
-                ReleaseOutcome.Duplicate taken => ProblemResults.Conflict(
-                    "That release already exists",
-                    $"This stack already has a release called {taken.Version}. Versions are matched without regard to case, so "
-                    + "two that differ only in capitals would be one version twice. The same version in another stack is a "
-                    + "separate release and is not affected."),
+                ReleaseOutcome.Duplicate taken => ProblemResults.ReleaseVersionTaken(taken.Version),
+                ReleaseOutcome.Frozen frozen => ProblemResults.ReleaseFrozen(frozen.Detail),
                 ReleaseOutcome.Stale => ProblemResults.Stale("release"),
                 var outcome => throw new InvalidOperationException($"{outcome.GetType().Name} has no answer."),
             },
