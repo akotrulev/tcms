@@ -148,8 +148,14 @@ import type {
   ReleaseStories,
   ReleaseSummary,
   ReleaseTests,
+  Stack,
+  StackInput,
+  StackOrder,
+  StackRef,
+  StackUpdate,
   Roadmap,
   RoadmapEpic,
+  RoadmapLane,
   RoadmapRelease,
   DroppedField,
   ImportBlocker,
@@ -254,6 +260,8 @@ export function aProjectRepository(
     buildCommand: 'npm ci && npm run build && npm test',
     position: 0,
     primary: true,
+    // A hint only (plan 036): null until a Manager picks the stack the code ships in.
+    stackId: null,
     ...overrides,
   }
 }
@@ -779,15 +787,50 @@ export function anIssueLabel(overrides: Partial<IssueLabel> = {}): IssueLabel {
 
 // ---------------------------------------------------------------- releases (013) ----
 
+export function aStackRef(overrides: Partial<StackRef> = {}): StackRef {
+  return { id: 'st1', name: 'Backend', ...overrides }
+}
+
+/** An active stack with its open release, as `POST …/stacks` answers (plan 036). */
+export function aStack(overrides: Partial<Stack> = {}): Stack {
+  return {
+    id: 'st1',
+    projectId: 'p1',
+    name: 'Backend',
+    position: 0,
+    archivedAt: null,
+    openRelease: { id: 'rel1', version: '2.4', targetDate: null, status: 'OPEN' },
+    issueCount: 0,
+    ...overrides,
+  }
+}
+
+export function aStackInput(overrides: Partial<StackInput> = {}): StackInput {
+  return { name: 'Backend', ...overrides }
+}
+
+export function aStackUpdate(overrides: Partial<StackUpdate> = {}): StackUpdate {
+  return { name: 'Backend', ...overrides }
+}
+
+export function aStackOrder(overrides: Partial<StackOrder> = {}): StackOrder {
+  return { stackIds: ['st1'], ...overrides }
+}
+
 export function aRelease(overrides: Partial<Release> = {}): Release {
   return {
     id: 'rel1',
     projectId: 'p1',
+    stackId: 'st1',
+    stackName: 'Backend',
     version: '2.4',
     description: null,
     targetDate: null,
-    status: 'PLANNED',
-    releasedAt: null,
+    status: 'OPEN',
+    cutAt: null,
+    closedAt: null,
+    includedCount: 0,
+    targetingCount: 0,
     createdAt: AT,
     updatedAt: null,
     ...overrides,
@@ -811,6 +854,7 @@ export function aReadinessSummary(overrides: Partial<ReadinessSummary> = {}): Re
     hasRun: false,
     casesPassed: null,
     casesFailed: null,
+    resultsWithoutStack: 0,
     ...overrides,
   }
 }
@@ -819,11 +863,16 @@ export function aReadinessSummary(overrides: Partial<ReadinessSummary> = {}): Re
 export function aReleaseSummary(overrides: Partial<ReleaseSummary> = {}): ReleaseSummary {
   return {
     id: 'rel1',
+    stackId: 'st1',
+    stackName: 'Backend',
     version: '2.4',
     description: null,
     targetDate: null,
-    status: 'PLANNED',
-    releasedAt: null,
+    status: 'OPEN',
+    cutAt: null,
+    closedAt: null,
+    includedCount: 0,
+    targetingCount: 0,
     createdAt: AT,
     readiness: aReadinessSummary(),
     ...overrides,
@@ -839,6 +888,7 @@ export function aReleaseTests(overrides: Partial<ReleaseTests> = {}): ReleaseTes
   return {
     hasRun: false,
     linkedCases: 0,
+    resultsWithoutStack: 0,
     withResult: null,
     passed: null,
     failed: null,
@@ -873,7 +923,6 @@ export function aRoadmapEpic(overrides: Partial<RoadmapEpic> = {}): RoadmapEpic 
     title: 'An epic',
     startDate: null,
     targetDate: null,
-    releaseId: null,
     statusKind: 'NOT_STARTED',
     completionPercent: null,
     ...overrides,
@@ -884,7 +933,7 @@ export function aReleaseReadiness(overrides: Partial<ReleaseReadiness> = {}): Re
   return {
     releaseId: 'rel1',
     version: '2.4',
-    status: 'PLANNED',
+    status: 'OPEN',
     verdict: 'NOT_TESTED',
     stories: aReleaseStories(),
     tests: aReleaseTests(),
@@ -900,16 +949,24 @@ export function aRoadmapRelease(overrides: Partial<RoadmapRelease> = {}): Roadma
     id: 'rel1',
     version: '2.4',
     targetDate: null,
-    status: 'PLANNED',
+    date: null,
+    status: 'OPEN',
     verdict: 'NOT_TESTED',
     epics: [],
     ...overrides,
   }
 }
 
-/** Empty by default, which the contract says is the ordinary state of a fresh instance (D14). */
+export function aRoadmapLane(overrides: Partial<RoadmapLane> = {}): RoadmapLane {
+  return { stack: aStackRef(), releases: [], ...overrides }
+}
+
+/**
+ * No lanes by default — the state of a project whose Manager removed every stack. A new project
+ * starts with "Main" (plan 036), so a test of the ordinary roadmap passes a lane.
+ */
 export function aRoadmap(overrides: Partial<Roadmap> = {}): Roadmap {
-  return { releases: [], unscheduled: [], ...overrides }
+  return { lanes: [], unscheduled: [], ...overrides }
 }
 
 export function anIssueRef(overrides: Partial<IssueRef> = {}): IssueRef {
@@ -971,6 +1028,11 @@ export function anIssue(overrides: Partial<Issue> = {}): Issue {
     // Null unless the issue is sitting in the project's `blocking` status (021 D-c).
     blockedFromStatus: null,
     attachments: [],
+    // No stack and so no release: the state of an issue nobody has tagged, and the only one an epic
+    // can be in (plan 036). `releaseState` is null exactly when `release` is.
+    stackId: null,
+    stack: null,
+    releaseState: null,
     ...overrides,
   }
 }

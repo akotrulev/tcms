@@ -1,6 +1,6 @@
 # tooling-engineer — orientation cache
 
-Baseline: `219e6d1b` + 035 T1, 2026-12-20 (the three adapters and the surface document). Keys, gates and refusal date from
+Baseline: `94bd436b` + 036 C1, 2026-12-20 (contract only: stacks, open releases; adapters not yet moved). Keys, gates and refusal date from
 034 T1; other sections from `e784e811`, 2026-09-07.
 Trust this as a lead, not evidence; `CLAUDE.md`, `docs/specs/openapi.yaml` and
 `docs/specs/2026-08-08-mcp-tool-and-command-surface.md` outrank it.
@@ -234,9 +234,28 @@ Trust this as a lead, not evidence; `CLAUDE.md`, `docs/specs/openapi.yaml` and
   `ToolArm.consequence`: the consent text for a delete that is not soft. `Picture` (mcp `result.ts`)
   is the one image answer. `TIMEOUTS.transfer` is 600 s. 413 is `invalid_input`; 507 is not retryable.
 - `contractExchange.test.ts` fails a test file that builds its own `fetch`: extend the file's stub.
+- **036 C1 (stacks, three release states)** — the contract moved, the adapters did not (T1 is next).
+  `ReleaseStatus` is `OPEN|CUT|CLOSED`; no `createRelease`/`deleteRelease`/`publishRelease`, no `ReleaseInput`.
+  Nine new operations (`listStacks`, `createStack`, `updateStack`, `reorderStacks`, `archiveStack`,
+  `unarchiveStack`, `deleteStack`, `includeInRelease`, `excludeFromRelease`); stacks write
+  `project:settings`, list `project:read`, releases `project:contribute`, include/exclude `issue:write`.
+  Issue inputs: `stackId` + `release: TARGET|NONE` (no `releaseId`); `IssueReleaseState` TARGETING|IN.
+  `Roadmap` is `{lanes:[RoadmapLane{stack,releases}], unscheduled}`; `listIssues?releaseId=` was added.
+  `releaseStack` is on `IngestionInput`, `TestRunInput`, `TestRun`. Refusal `type`s are bare slugs
+  (`stack-name-taken`, `stack-in-use`, `stack-has-history`, `stack-order-incomplete`,
+  `release-version-taken`, `release-frozen`, `epic-has-no-stack`, `stack-archived`,
+  `release-needs-stack`, `release-not-open`, `release-wrong-stack`). Stack operations lead with the key
+  in backticks and do not say `Requires`. Three `UNOFFERED` lines wait for T1 (`IssueInput.stackId`,
+  `IssueInput.release`, `TestRunInput.releaseStack`). `Roadmap`, not `RoadmapView`, is the schema name.
 - Files: `Attachment.url` is `""` on a draft; `X-Filename` is percent-encoded UTF-8 (plan 035 D15, D16).
 
 ## Session log
+- 2026-12-20 · delta (contract, both schema copies, both fixture factories; adapters untouched) · 036 C1:
+  nine operations, eight schemas, three removed operations, `resultsWithoutStack`, roadmap lanes.
+  Gate green (3 files, 13 tests). **Left red for later tasks:** `tsc` in `frontend/` (26),
+  `packages/cli` (16), `packages/mcp` (8); the C# models (B1). `shapesContract.test.ts` needed
+  `UNOFFERED` edits: a contract property added with no adapter always does. Both `contractBodies.ts`
+  were not touched. Nothing run against a server.
 - 2026-12-20 · delta (contract, adapters) · 035 T1: files and comments on the CLI and MCP; surface
   document §3.13. Gate green; all packages 741 (client 196 · cli 239 · mcp 306); live smoke 39/39.
 - 2026-12-20 · delta (contract, both schema copies, both fixture factories) · 035 C1: ten operations,

@@ -7,9 +7,12 @@ an issue in when its work is in. The release list is grouped by stack; Planned a
 Open, Cut and Closed; the roadmap, calendar, burn-up and readiness are re-based; the CLI and MCP do the
 same. Spec: `docs/specs/2026-12-20-stacks-and-open-releases-design.md` (system plan 024, F3).
 
-**Status:** Nothing built. Next: C1, once plan 035 (F2) has landed (D6). Every acceptance test is
-unwritten. The .NET cutover (plan 033) and plan 034 (F1) were already filed as implemented on the
-default branch on 2026-12-20, so `backend/` is the .NET solution and F1's keys exist.
+**Status:** C1 (the contract) is built and its gate is green (2026-12-20). Next: B1, once plan 035 (F2)
+has landed (D6). Built but unverified: nothing here has run against a server, and the C# models, the
+frontend and the `cli`/`mcp` packages do not compile against the new contract until B1, FE1/FE2 and
+T1. Every acceptance test is unwritten. The .NET cutover (plan 033) and plan 034 (F1) were already
+filed as implemented on the default branch on 2026-12-20, so `backend/` is the .NET solution and F1's
+keys exist.
 
 **Test design:** TD1 (test plan) and TD2 (test cases) cover AC1–AC25. UI journeys J1–J4 are proven by
 Vitest + RTL journey tests in FE1 and FE2 and walked by hand on the local stack in G1, not by a
@@ -164,6 +167,35 @@ day (relayed: seed a default that can be changed), and the spec records both. B1
 `tcms_seed_project_defaults` in `V19`. Cost: a project with several stacks renames "Main" or archives
 it; the empty state remains for a project whose Manager removed every stack.
 
+**D13 — Where C1's contract differs from the spec's sketch (2026-12-20).** Spec reading, then what
+is in `openapi.yaml`:
+- *`RoadmapView {lanes:[{stack, releases:[{release, epics}]}]}`* → the schema keeps its existing name
+  `Roadmap` (there is no `RoadmapView` schema; that is a React component) and its flat
+  `RoadmapRelease` (the release's fields beside `epics`), inside a new `RoadmapLane {stack: StackRef,
+  releases}`. `RoadmapRelease` gains a required nullable `date`, the day the server draws it on, so
+  no client repeats the open/cut/closed rule; `RoadmapEpic.releaseId` is removed (an epic carries no
+  release).
+- *`ReleaseRef {id, version}` on `Stack.openRelease`* → `ReleaseRef` gains a required `status`, so an
+  issue's frozen release is known without a second read (`release-frozen`).
+- *`ReadinessSummary.resultsWithoutStack`* → also `ReleaseTests.resultsWithoutStack` (required), the
+  detail screen's copy of the same number.
+- *`Issue` gains `stackId`, `stack`, `releaseState`* → required and nullable, so they are present on
+  every `Issue`; on `IssueSummary` `stack` and `releaseState` are **optional** nullable (a list row,
+  and fewer fixtures to touch).
+- *"Release detail … its issues"* has no operation in the spec's map → `listIssues` gains a `releaseId`
+  filter (issues targeting or in that release). Without it the Targeting / In the release lists
+  cannot be drawn. B3 implements it, FE2 reads it.
+- *The results input* → `releaseStack` on `IngestionInput`, and also on `TestRunInput` and `TestRun`
+  (B4's `RunWriteBody`/`RunWrite` store the column, so a run created by hand carries it too); not on
+  the run-clone input.
+- `Release` and `ReleaseSummary` carry `cutAt`/`closedAt` as required nullable.
+- The issue inputs' `release` replaces `releaseId`: `release-not-open` and `release-wrong-stack` are
+  declared (the spec names them) but nothing in `TARGET|NONE` can trigger them; B3 keeps the checks
+  for a future caller naming a release.
+- `ProjectRepositoryInput.stackId`: absent leaves the stack on a `PATCH`, null clears it (the
+  operation was a full replacement of five required values).
+Cost: B3, B4, T1, FE1, FE2 read the names above; their blocks say so.
+
 ## Answered questions (2026-12-20)
 
 The interview's answers are in the spec's `## Decisions from the interview`; the calls the owner
@@ -199,6 +231,35 @@ until B1; record that under As built.
 - Descriptions state each operation's key (plan §2) and its refusals (spec `## Error handling`).
 - `cd frontend && npm run gen:api`; `cd packages/client && npm run gen:api`.
 - **Not in C1:** server code (B1–B4), call sites (T1, FE1, FE2).
+
+**As built (2026-12-20):**
+- `docs/specs/openapi.yaml`: nine new operations (`listStacks`, `createStack`, `updateStack`,
+  `reorderStacks`, `archiveStack`, `unarchiveStack`, `deleteStack`, `includeInRelease`,
+  `excludeFromRelease`); `listReleases` takes `stackId` and `status`; `createRelease`,
+  `deleteRelease`, `publishRelease` and the `ReleaseInput` schema are gone. Each operation's
+  description names its key and its refusals with their `type`; `422` is declared inline, as the
+  contract already does (no `UnprocessableEntity` component). New schemas `Stack`, `StackRef`,
+  `StackInput`, `StackUpdate`, `StackOrder`, `RoadmapLane`, `IssueReleaseState`
+  (`TARGETING|IN`), `IssueReleaseIntent` (`TARGET|NONE`); path parameter `StackId`. A walk over every
+  changed schema and path found no object without a `required` array (`required: []` where every
+  field is optional).
+- Regenerated: `frontend/src/api/schema.d.ts`, `packages/client/src/schema.ts`
+  (`openapi-typescript` 7.13.0). Both `fixtures.ts` build the new shapes (`stack`, `stackRef`,
+  `stackInput`, `stackUpdate`, `stackOrder`, `roadmapLane`; the `a…` spellings in the frontend);
+  `frontend/src/api/types.ts` gained the aliases and lost `ReleaseInput`. Both `contractBodies.ts`
+  are **unchanged** (the walker needed nothing), so the marked regions are still byte-identical
+  (`contractPairing.test.ts` green).
+- `packages/client/src/test/shapesContract.test.ts`: `IssueInput.releaseId` left `UNOFFERED`;
+  `IssueInput.stackId`, `IssueInput.release` and `TestRunInput.releaseStack` joined it, each saying T1
+  offers it. This file is not in the plan's file list; the check cannot pass without it (D13).
+- **Gate green:** `(cd packages && npm ci && npm run build -w @tcms/client && npx vitest run --root
+  client src/test/contractPairing.test.ts src/test/shapesContract.test.ts
+  src/test/citedFiles.test.ts)` → 3 files, 13 tests passed.
+- **Red on purpose, owned by later tasks:** `Tcms.ContractGen.Tests` and the C# models (B1); `tsc -b`
+  in `frontend/` — 26 errors in `api/queries/releases.ts`, `features/board/BacklogView.tsx`,
+  `features/releases/*` (+ tests), `features/projects/ProjectOverviewPage.test.tsx`, `lib/labels.ts`
+  (FE1, FE2); `tsc` in `packages/cli` (16) and `packages/mcp` (8) (T1). No `cli`/`mcp`/frontend suite
+  was run. The contract was never run against a server.
 
 ### B1 — V19, V20, scaffolded entities, contract models, 501 stubs, removed operations
 
@@ -539,55 +600,9 @@ prompt may push or deploy.
 | G1 | `fe` | `fe-react` | FE2, T1, B4, TD2 | — | ~150k |
 | DOC1 | `docs` | `documenter` | G1 | — | ~110k |
 
-All prompts are live; none has landed.
+C1 has landed; its prompt is deleted. Every other prompt is live.
 
 ---
-
-### C1 — the contract: stacks, the three release states, issue stack and release, results' stack (tooling-engineer, ts)
-
-````
-Depends on: none
-Agent: tooling-engineer · Stack: ts
-
-Plan docs/plans/036-stacks-and-open-releases.md, task C1. Change the REST contract for stacks and
-open releases; write no server or client code.
-
-Deliverable: docs/specs/openapi.yaml carries the spec's "Endpoint map": listStacks, createStack,
-updateStack, reorderStacks, archiveStack, unarchiveStack, deleteStack, includeInRelease,
-excludeFromRelease; listReleases with stackId and status filters; changed Release, ReleaseSummary,
-ReleaseStatus (OPEN|CUT|CLOSED), Issue, the issue create and update inputs (stackId, release:
-TARGET|NONE), ReadinessSummary (resultsWithoutStack), RoadmapView (lanes by stack), the repository
-schema (stackId) and the results input (releaseStack); new Stack, StackInput, StackUpdate, StackOrder.
-Every new schema and inline object has its `required` array. createRelease, deleteRelease and
-publishRelease are removed. Both TypeScript copies regenerated; both fixtures.ts build the new shapes;
-both contractBodies.ts marked regions stay byte-identical.
-
-Read, in order: plan §2 and D9; spec docs/specs/2026-12-20-stacks-and-open-releases-design.md
-"## API surface", "## Error handling", "## Components"; openapi.yaml's /projects/{projectId}/releases,
-/releases/*, /projects/{projectId}/roadmap, /projects/{projectId}/analytics/burn-up, /issues and
-/issues/{key}, the project repository paths, the results ingestion input (search "releaseVersion"),
-and the Release, ReleaseSummary, ReadinessSummary, RoadmapView schemas.
-
-Files: docs/specs/openapi.yaml, frontend/src/api/schema.d.ts, packages/client/src/schema.ts, both
-fixtures.ts, both contractBodies.ts.
-
-Steps: edit the YAML; each description names its key (plan §2: stacks project:settings, list
-project:read; releases project:contribute; issue writes issue:write) and its refusals with their
-`type`; `cd frontend && npm run gen:api`; `cd packages/client && npm run gen:api`; update fixtures.
-
-Gate (own tests): (cd packages && npm ci && npm run build -w @tcms/client && npx vitest run --root
-client src/test/contractPairing.test.ts src/test/shapesContract.test.ts src/test/citedFiles.test.ts).
-Do not run the unfiltered suites. The C# models are B1's: Tcms.ContractGen.Tests is red until B1 —
-record that under As built.
-
-Traps: `required` does not descend into inline objects. Anchor any path-keyed mock arm. A comment
-naming a file that does not exist reddens citedFiles.test.ts.
-
-Not in C1: server code (B1–B4), call sites (T1, FE1, FE2).
-
-Read the plan's "## Close-out — every task" last.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### B1 — V19, V20, scaffolded entities, contract models, 501 stubs, removed operations (be-dotnet, be)
 
@@ -637,6 +652,9 @@ Steps:
   ImportReleasesAsync: compile against the new row, create nothing, return an empty map (B2 rewrites
   it); say so in As built. In tests/Tcms.IntegrationTests/Tracker/ReleaseEndpointTests.cs delete the
   methods for removed operations and name each in As built.
+- C1 (landed) also removed the `ReleaseInput` schema and added `Stack`, `StackRef`, `StackInput`,
+  `StackUpdate`, `StackOrder`, `RoadmapLane`, `IssueReleaseState`, `IssueReleaseIntent`; the contract
+  generator and `ContractStubEndpointsTests` take them as they are (D13).
 
 Gate (own tests): cd backend && dotnet run --project tools/Tcms.ContractGen && dotnet build Tcms.slnx
 && dotnet format Tcms.slnx --verify-no-changes; dotnet test tests/Tcms.ContractGen.Tests;
@@ -823,6 +841,13 @@ Nothing changes while the issue is in a CUT or CLOSED release (422 release-froze
 open release first when the issue has none. The CI credential holds issue:write (F1): it may tag,
 target and include; add no key.
 
+C1 (landed) put these on the wire for you (D13): `Issue.stackId`, `.stack` (`StackRef`),
+`.releaseState` (`TARGETING|IN`, null exactly when `release` is); `IssueSummary.stack` and
+`.releaseState` (optional); `ReleaseRef.status`; `IssueInput`/`IssueUpdate` `stackId` and `release:
+TARGET|NONE` (`releaseId` is gone); and a `releaseId` query filter on `listIssues` (issues targeting or
+in that release; another project's release narrows to nothing, not 404) — implement it, FE2's release
+detail reads it.
+
 Gate (own tests): cd backend && dotnet build Tcms.slnx && dotnet format Tcms.slnx --verify-no-changes;
 dotnet test tests/Tcms.Tracker.UnitTests --filter "FullyQualifiedName~IssueReleaseRules|FullyQualifiedName~NextVersion|FullyQualifiedName~StackRules";
 dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Acceptance.Stacks.|FullyQualifiedName~.Tracker.Issue";
@@ -863,6 +888,14 @@ dotnet test tests/Tcms.Execution.UnitTests --filter "FullyQualifiedName~Ingestio
 dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Acceptance.Stacks.|FullyQualifiedName~.Tracker.Release|FullyQualifiedName~.Reporting.|FullyQualifiedName~.Execution.Ingestion";
 then the ≥ 80% floor over the files you changed.
 
+C1 (landed) fixed the shapes (D13): `releaseStack` (nullable text, max 40) on `IngestionInput`,
+`TestRunInput` and `TestRun`; `resultsWithoutStack` (required integer) on `ReadinessSummary` and
+`ReleaseTests`; `Roadmap {lanes: [RoadmapLane {stack: StackRef, releases: [RoadmapRelease]}],
+unscheduled}`, where `RoadmapRelease.date` is the day it is drawn on (an open release's target date;
+a cut one's `cutAt` day; a closed one's `closedAt` day; null for an open release with no date) and
+`RoadmapEpic.releaseId` no longer exists. `ReleaseSummary` and `Release` carry `includedCount`
+and `targetingCount`.
+
 Traps: Tcms.Reporting may not reference Tcms.Tracker (tests/Tcms.ArchitectureTests): read issue_fact,
 never a tracker table. Results stay matched on text; compare the stack name case-insensitively.
 
@@ -899,6 +932,17 @@ Gate (own tests): (cd packages && npm ci && npm run build && npm run lint --work
 run --root cli src/reads.test.ts src/writes.test.ts src/writeConformance.test.ts && npx vitest run
 --root mcp); then the ≥ 80% floor over the files you changed. Build with the root `npm run build`
 (client → cli → mcp), never `--workspaces`.
+
+C1 (landed) left three `UNOFFERED` lines in packages/client/src/test/shapesContract.test.ts:
+`IssueInput.stackId`, `IssueInput.release` and `TestRunInput.releaseStack`. Close each by offering the
+field (a stack NAME resolved against `GET …/stacks`, never the UUID) and delete its line.
+`IssueInput.releaseId` no longer exists. `release: TARGET|NONE` is the contract's; `in` is
+`POST /issues/{key}/release/include` (and `…/exclude` for back to targeting), so the CLI's
+`--release target|in|none` spells three calls. A stack's open release is `Stack.openRelease`
+(`ReleaseRef`, with `status`); `listReleases` takes `stackId` and `status`. The conformance tests read
+the ``Requires `key` `` sentence of each operation; C1's stack operations lead with the key in
+backticks, so add the word `Requires` to an operation only if a conformance check needs it, and say so
+in As built.
 
 Traps: keep releaseIn's reason in its comment (a model given a bare UUID field invents one). A tool's
 gate names F1's keys: stacks writes project:settings, release update project:contribute, issue fields
@@ -938,6 +982,16 @@ Gate (own tests): (cd frontend && npm ci && npm run build && npm run lint && npx
 src/features/settings src/features/tracker src/api); then the ≥ 80% floor over the files you changed.
 `npm run build` is the gate, not `tsc --noEmit`.
 
+C1 (landed): the aliases `Stack`, `StackRef`, `StackInput`, `StackUpdate`, `StackOrder`,
+`IssueReleaseIntent`, `IssueReleaseState` are in src/api/types.ts, the factories `aStack` … in
+src/test/fixtures.ts, and `ReleaseInput` is gone — delete `useCreateRelease` in
+src/api/queries/releases.ts. Refusal `type`s are bare slugs (`stack-name-taken`, `stack-in-use`,
+`stack-has-history`, `stack-order-incomplete`, `release-version-taken`, `release-frozen`, …); the
+issue inputs take `stackId` and `release: 'TARGET' | 'NONE'`, and "In the release" is the
+`includeInRelease` operation. The frontend's `tsc -b` is red at C1 in call sites you own (see C1's As
+built); `features/board/BacklogView.tsx` still sends `releaseId` — change it to `release` with the
+stack's open release or remove the control, and say which in As built.
+
 Traps: never build your own QueryClient in a test (createTestQueryClient); a test that trips an error
 boundary must call renderingIntoAnErrorBoundary(); anchor path-keyed mock arms. No `sx`, no second
 stylesheet: Tailwind classes only. Gate controls on permissions from lib/permissions.ts, never role
@@ -975,6 +1029,15 @@ features/projects/ProjectOverviewPage.tsx, src/app/router.tsx (the releases bloc
 
 Gate (own tests): (cd frontend && npm run build && npm run lint && npx vitest run src/features/releases
 src/features/analytics src/features/projects src/app); then the ≥ 80% floor over the files you changed.
+
+C1 (landed, D13): `Roadmap` is `{lanes: [{stack: {id, name}, releases: [RoadmapRelease]}],
+unscheduled}` and `RoadmapRelease.date` is the day to draw it on (null: an open release with no date,
+list it beside its lane); `RoadmapEpic.releaseId` is gone. `ReleaseSummary` carries `stackId`,
+`stackName`, `includedCount`, `targetingCount`, `cutAt`, `closedAt` — no `releasedAt`. The release
+detail's two lists read `GET /issues?projectId=…&releaseId=…` and split on `IssueSummary.releaseState`.
+`Stack.openRelease` has no counts: the overview reads `listReleases?status=OPEN` for them. The
+status enum is `OPEN|CUT|CLOSED`; `ReleaseDetailPage.tsx`, `RoadmapView.tsx`, `nextRelease.ts`,
+`releaseBadge.ts` and `lib/labels.ts` are the red call sites.
 
 Traps: noVelocity.test.ts and routeMeta.test.ts read routes — change them only where a route really
 changed. Measure the bundle before and after if you add a dependency (none is planned).
