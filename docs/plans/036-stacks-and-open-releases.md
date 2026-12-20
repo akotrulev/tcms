@@ -228,6 +228,42 @@ name. The test plan's §12 records eighteen assumptions; the six that need the o
 field for unreleased version names), `OQ2` (Azure DevOps brings no versions), `OQ3`, `OQ4`, `OQ5`, `OQ7`. Cost: Q1 builds one
 more row outside `Acceptance/Stacks/`; B2 owns the stale `ReleaseEndpointTests.cs:113` (OQ11).
 
+**D18 — TD2 designed J1 for three groups, not the spec's two (2026-12-20).** Spec reading: J1 ends with "Releases shows two groups,
+each with its open release" (and TP-002 repeats it). Built: AC4 gives every new project the stack Main, so after adding Backend and
+Frontend the list has three groups (Main, Frontend, Backend); `TC-STK-001` asserts three and says why (`Q-1`). The journey text
+predates the owner's "seed a default" reversal that the spec records under "Decisions from the interview". Cost: the RTL and walk
+rows for J1 (TP-001, TP-002, TP-009) must expect three groups unless the owner wants Main removed first.
+
+**D19 — Q1 wrote the contract's answers, not the test plan's assumptions, where the two differ (2026-12-20).** Plan reading: test plan §12
+assumes a foreign or archived `stackId` is `404` or `422 stack-archived` (OQ15, TP-071, TP-046), a reorder naming an unknown id is `404`, and
+leaves OQ3, OQ5 and OQ6 to the owner. Built: C1's `openapi.yaml` is more specific, and the contract wins: a `stackId` that is archived or another
+project's is **`400` on the field `stackId`** on a repository edit and on createIssue/updateIssue; a reorder with a missing, repeated, archived,
+unknown or foreign id is `422 stack-order-incomplete`; unarchiving a stack with no release opens `1.0.0` (OQ3); a description is editable on a Cut or
+Closed release (OQ5); a stack name of 0 or 41 characters is `400` on `name` (OQ6). An archived stack set on an *issue* that does not already carry it
+stays `422 stack-archived`. Cost: the test plan's rows read differently from the tests; the tests cite the contract in their summaries.
+
+**D20 — B1's release reads answer `500`, so 24 Q1 tests fail for a reason nobody recorded (2026-12-20).** Plan reading: every Q1 test is red on
+`501`, a missing refusal or the old counted set, and B1's `ReleaseService` is a working scaffold. Built: `getRelease`, `updateRelease` and `listReleases`
+throw on any release that exists. Reproduced by calling `IReleaseService.GetAsync` in a scope: EF Core cannot translate
+`ReleaseService.FiguresAsync`' `Where(issue => … releaseIds.Contains(issue.ReleaseId))` over a `Guid?[]` followed by the `GroupBy` on
+`ReleaseIncludedAt != null` (`InvalidOperationException: The LINQ expression 'DbSet<Issue>() … could not be translated`). The existing
+`ReleaseEndpointTests` PATCH test dies on the same line, which hid behind its own stale `releaseId` (OQ11). Q1 fixes no product code and
+leaves the 24 red on `500`; **B2 must repair `FiguresAsync` first** (key the tally on `Guid` with a non-null filter, or group in memory) and then these
+turn to their own reasons. Cost: the first B2 run shows 24 tests changing reason, not turning green.
+
+**D21 — Thirty-three Q1 tests are green today, by design (2026-12-20).** Plan reading: each Q1 test is red. Built: some rows assert a
+refusal or a fact the code already holds (authentication before the stubs, `404` for another company's release, B1's removal of release create, delete
+and publish, B1's roadmap lanes and dates, V20 itself). They stay as guards, named in the As built, because a test that goes red later
+for a regression is worth more than one rewritten to fail. The rows that are *only* guards today and have no red twin are TP-034's refused create,
+the roadmap's lane and date rows and TP-081.
+
+**D22 — Q1 recorded the rows the spec leaves open as follows (2026-12-20).** TP-035 asserts audit rows about the stack id and `outbox` rows whose
+event type reads `StackChanged` (the event's exact name is B2's); TP-056's history arm asserts only that audit rows about the issue increase
+after a stack, a target and an include change (the action names are B3's); TP-064 asserts that a *clone* of a run takes no `releaseStack` (the clone
+input does not carry one); TP-074 asserts the report's `droppedFields` lists the unreleased version's name (OQ1); an unknown stack in a result
+counts for no release and is not in `resultsWithoutStack` (OQ7); a cut release is drawn on the UTC day of `cutAt` (OQ10). B2–B4 change one of these
+only by a dated decision.
+
 ## Answered questions (2026-12-20)
 
 The interview's answers are in the spec's `## Decisions from the interview`; the calls the owner
@@ -435,6 +471,21 @@ handling` ~12k. Suite created 6k. Read-back 6k. Churn ×1.2.
   version alone matching 0, 1 and 2 stacks; a story and its task in one release.
 - **Not in TD2:** automation.
 
+**As built (2026-12-20):**
+- `docs/test-cases/036-stacks-and-open-releases.md`: 109 cases `TC-STK-001`–`109` (journeys 10, rules and calculations 75, states and
+  permissions 11, connections 10, field 3), and `docs/test-cases/036-stacks-and-open-releases-basis.md`. Every case's Source cites
+  the spec path in full with its `AC<k>` and `TP-` rows; the AC → TC and TP → TC matrices were generated from the Source column
+  (AC1–AC25 all covered; 101 of 105 TP rows have a manual case, the other four (TP-058, TP-078, TP-079, TP-105) are
+  automated only; TP-021 is folded into `TC-STK-094`). J1–J4 are `001`, `002`, `004`, `005`, each with a TP-008 walk row; seven more actor goals
+  (`003`, `006`–`010`) are journeys.
+- The boundaries asked for: name 1/40/41 and blank (`107`), "backend" vs "Backend" (`017`, `109`), archive with 0/1/2 issues (`025`–`027`)
+  and with a cut release (`028`), delete with a soft-deleted issue that once carried the stack (`036`), a results version matching
+  0/1/2 stacks (`069`–`071`), a story and its task counted once (`065`, Worked numbers W-2), NextVersion's table (`043`, `044`).
+  The issue-rule decision table D-1 is six cases (`051`–`056`) over eight states (E, N, A0, A1, A2, X, C, K) staged by recipe in Setup.
+- Nine questions for the author at the end of the suite (`Q-1`–`Q-9`); the ones that change an expected result: `Q-1` (J1 says two
+  groups, a new project holds Main), `Q-2` (import report field, = OQ1), `Q-3` ("last" release for unarchive), `Q-7` (D-1 cells the spec
+  does not decide). Built but unverified: nothing has run; Cut and Closed releases exist only through SQL recipes (R-CUT, R-CLOSED).
+
 ### Q1 — API acceptance tests for the API-observable criteria
 
 **Stack:** `qa` · **Agent:** `qa-api-dotnet`
@@ -459,6 +510,31 @@ wrong path is a wiring defect to fix here.
   (AC24).
 - **Read-only from here:** every later task but G1 treats these tests as the spec.
 - **Not in Q1:** UI tests (FE1, FE2), package tests (T1), AC12's unit table (B2), fixing anything.
+
+**As built (2026-12-20):**
+- `backend/tests/Tcms.IntegrationTests/Acceptance/Stacks/`: the ten classes, 227 tests (`StackLifecycleTests` 34, `StackAccessTests` 43,
+  `OpenReleaseInvariantTests` 10, `IssueStackTests` 39, `TargetAndIncludeTests` 16, `ReleaseEditAndListTests` 24, `ReleaseReadersTests` 14,
+  `RepositoryStackTests` 9, `ImportedReleasesTests` 7, `ReleaseIsolationTests` 31), each `[Category("AC<k>"), Category("TP-0nn")]`, covering
+  every TP row bound to Q1 (TP-083 is B2's `NextVersionTests`). Support: `StacksSeeder`, `StacksWorld`, `StacksTest`, `StackFlow`,
+  `StackActions`, `StackOrders`, `ForeignReach`, `RepositoryBodies`. Harness: `Clients/StackClient.cs`, `Seed.Stack.cs` (a stack at a chosen name and
+  position; OPEN, CUT and CLOSED releases; an issue placed by SQL), `StackProbe.cs` (OPEN releases per stack, placements, audit and outbox rows),
+  `ReaderFactsFlow.cs` (issue_fact and execution_fact refreshed before a reader is asked), `VersionedSnapshots.cs`; include and exclude, `releaseId`
+  and `stackId` list filters and the roadmap on the existing clients (`ApiClient`, `IssueClient`, `ReleaseClient`, `ProjectRepositoryClient`).
+- TP-081: `Schema/ReleaseRebuildMigrationTests.cs` gained a second fixture, `ReleaseRebuildOverReferencedReleasesTests` (4 tests: V20 over an issue,
+  a test run and an `issue_fact` row that name a release). It is **green**: B1 landed V20.
+- Gate (`dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Acceptance.Stacks."`, 2026-12-20): 227 run, 194 red, 33 green. Of the red,
+  112 are `501 not-implemented`, 58 are a missing refusal or an old behaviour (the field is ignored, the old counted set, the version-only match, a
+  `release-version-taken` answered as `about:blank`), and **24 are `500`: not a recorded reason** (D20). `dotnet build Tcms.slnx` 0 warnings;
+  `dotnet format Tcms.slnx --verify-no-changes` clean.
+- Green on arrival, kept as guards (D21): the nine anonymous `401`s, the `404` cells of the release operations in `ReleaseIsolationTests`, the three
+  `403`s of `RepositoryStackTests`, the three roadmap tests (B1 drew lanes and dates), TP-034's refused release create (its delete and publish arms read the release
+  back and so are among the `500`s), three import no-ops, two results matches (a version one stack holds; a version none holds), and an
+  absent `stackId` leaving a repository alone.
+- Deferred: TP-074's preview arm (the preview and the import must agree on `fixVersions`: no preview field names them, so the row is the run report
+  only); TP-049, TP-056's projection columns and TP-058 are unit rows for B3 and B4.
+- Built but unverified: no test has run against an implementation; the harness's `StackProbe` and seeds were checked by the red runs only, and the
+  tests that must pass after B2 through B4 against the CUT and CLOSED recipes have never seen a release made by a behaviour.
+
 
 ### B2 — stacks, the release lifecycle, `NextVersion`, repositories' stack, imports
 
@@ -700,82 +776,9 @@ prompt may push or deploy.
 | G1 | `fe` | `fe-react` | FE2, T1, B4, TD2 | — | ~150k |
 | DOC1 | `docs` | `documenter` | G1 | — | ~110k |
 
-C1, B1 and TD1 have landed; their prompts are deleted. Every other prompt is live.
+C1, B1, TD1, TD2 and Q1 have landed; their prompts are deleted. Every other prompt is live.
 
 ---
-
-### TD2 — the test cases (qa-test-case-designer, qa)
-
-````
-Depends on: TD1
-Agent: qa-test-case-designer · Stack: qa
-
-Plan docs/plans/036-stacks-and-open-releases.md, task TD2. Write the test cases for F3.
-
-Deliverable: docs/test-cases/036-stacks-and-open-releases.md with a case for every one of AC1–AC25 and
-a journey case for each of J1–J4, each citing
-`docs/specs/2026-12-20-stacks-and-open-releases-design.md AC<k>` and its TP- row from TD1.
-
-Read, in order: docs/test-plans/036-stacks-and-open-releases.md; spec "## Acceptance criteria",
-"## Experience", "## Error handling"; plan §2.
-
-Cover these boundaries and tables: names of 1, 40 and 41 characters; "backend" vs "Backend"; the
-issue-rule decision table over (issue level × stack set or not × stack archived × release state ×
-targeting or in); archive with 0 and 1 issue in the open release, and with a cut release; delete with a
-soft-deleted issue that once carried the stack; a results version matching 0, 1 and 2 stacks; a story
-and its own task in one release (counted once); NextVersion's table (AC12).
-
-Gate: none — a document; your review is the check.
-
-Not in TD2: automation.
-
-Read the plan's "## Close-out — every task" last.
-Close out per the plan's "Close-out — every task" before you stop.
-````
-
-### Q1 — API acceptance tests for the API-observable criteria (qa-api-dotnet, qa)
-
-````
-Depends on: TD1, B1
-Agent: qa-api-dotnet · Stack: qa
-
-Plan docs/plans/036-stacks-and-open-releases.md, task Q1. Write the API acceptance tests; fix nothing.
-
-Deliverable: backend/tests/Tcms.IntegrationTests/Acceptance/Stacks/ holds tests for AC1–AC11, AC13–AC20, AC22, AC24, AC25 of docs/specs/2026-12-20-stacks-and-open-releases-design.md, each
-citing its AC<k> and TP- id, each failing for its recorded reason (501 not-implemented, a missing
-refusal, or the old counted set).
-
-Classes: StackLifecycleTests (AC1, AC3, AC4's "Main" on a new project, AC13–AC16), StackAccessTests (AC2 as Member, assistant token,
-CI token, Manager), OpenReleaseInvariantTests (AC5, including two parallel createStack and unarchive
-calls), IssueStackTests (AC6–AC8, AC10 as Member, assistant and CI token), TargetAndIncludeTests (AC9),
-ReleaseEditAndListTests (AC11, AC17's order and filters), ReleaseReadersTests (AC18; AC19 through the
-results ingestion endpoint with and without releaseStack; AC20's roadmap lanes),
-RepositoryStackTests (AC22), ImportedReleasesTests (AC25 through the existing Jira import path),
-ReleaseIsolationTests (AC24: another company 404, no grant 404).
-
-Read, in order: docs/test-plans/036-stacks-and-open-releases.md (§6 "To build in Q1", §10 rows by class, §12);
-spec "## Acceptance criteria", "## API surface", "## Error handling"; plan §2;
-backend/tests/Tcms.IntegrationTests/Harness/ (TcmsAppFactory.cs, ApiClient.cs, Seed.cs); Tracker/ReleaseEndpointTests.cs,
-Tracker/ReleaseReadinessTests.cs and Acceptance/TwoRoles/ as patterns.
-
-From TD1 (test plan 036): the class list above is ten classes, not seven; each TP- row names its class. Build a
-StackClient, include/exclude on the issue client, a seeder for CUT and CLOSED releases and for a stack with a chosen name and
-position (no operation makes them), a probe counting OPEN releases per stack, an outbox delivery step before burn-up is read,
-and a version-carrying snapshot in FakeImportSource. Add TP-081 (V20 over releases that issues, runs and issue_fact point
-at) to Schema/ReleaseRebuildMigrationTests.cs; it sits outside Acceptance/Stacks/. Write rows whose answer the spec leaves open
-(test plan §12) against the stated assumption and say so in the test's comment.
-
-Gate (own tests): cd backend && dotnet build Tcms.slnx && dotnet test tests/Tcms.IntegrationTests
---filter "FullyQualifiedName~.Acceptance.Stacks."; every test runs and fails for its recorded
-reason. A compile error, a wrong URL or a 404 from a wrong path is a wiring defect: fix it here.
-
-From here these tests are read-only to every later task but G1.
-
-Not in Q1: UI tests, package tests, AC12's unit table (B2), fixing product code.
-
-Read the plan's "## Close-out — every task" last.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### B2 — stacks, the release lifecycle, `NextVersion`, repositories' stack, imports (be-dotnet, be)
 
@@ -833,6 +836,16 @@ From TD1: `Tracker/ReleaseEndpointTests.cs:113` (`Should_AnswerAFieldError_When_
 posts `releaseId`, which C1 replaced with `release: TARGET|NONE`, and your gate runs that class: delete the method, name it in
 As built, and leave its replacement to B3 (test plan TP-048). Unarchiving a stack that has no release left (archived while
 unused) opens `1.0.0` (test plan OQ3).
+
+From Q1 (landed): the ten classes are in Acceptance/Stacks/ and their summaries say where they follow the contract rather than the test plan
+(D19). First, repair ReleaseService.FiguresAsync (D20): EF cannot translate its `Guid?[]` Contains with the GroupBy, so getRelease,
+updateRelease and listReleases answer 500 for any release; 24 Q1 tests wait on it. Assumptions in your classes: a reorder naming a missing,
+repeated, archived, unknown or foreign id is 422 `stack-order-incomplete`; archive refused is 409 `stack-in-use`, delete refused 409
+`stack-has-history`; a repeated archive or unarchive answers 200 unchanged; `release-version-taken` is a typed problem (today it is `about:blank`);
+the run report's `droppedFields` lists each unreleased version's name (OQ1); an import's released versions become CLOSED releases with `closed_at`
+set in an archived "Imported" stack, and a second import reuses it. TP-019's race asserts the archive and a Member's `release: TARGET` never both
+succeed and never answer 500. Seams: Harness/Clients/StackClient.cs, Seed.Stack.cs, StackProbe.cs. IssueStackTests, TargetAndIncludeTests and
+the `B3` cells of ReleaseIsolationTests are B3's; ReleaseReadersTests is B4's.
 
 Not in B2: issue rules (B3), readiness, burn-up, roadmap, results (B4).
 
@@ -892,6 +905,15 @@ extend IssueFactProjectionTests for `stack_id`, `release_assigned_at` and `relea
 OQ9 are the assumptions: include twice and exclude on a targeting issue answer 200, a stack change does not move the
 story's tasks.
 
+From Q1 (landed): IssueStackTests, TargetAndIncludeTests and the cells of ReleaseIsolationTests tagged `B3` are yours, and they
+follow the contract (D19): a `stackId` that is archived or another project's is 400 on the field `stackId` on createIssue and updateIssue; an
+archived stack set on an issue that does not already carry it is 422 `stack-archived`; an issue that already carried it may keep it
+through other edits. include on an issue with a stack but no release targets first, then sets it in; a second include does not restamp
+`release_included_at`; exclude of a targeting issue answers 200 unchanged. TP-056's history arm asserts only that the issue's audit rows increase.
+TargetAndIncludeTests' TP-007 test also reads burn-up and readiness, so it finishes green only with B4's counted set; if it stays red on that
+alone, say so in As built. `listIssues?releaseId` is asserted there too. Seam: `Seed.PlaceIssueRowAsync` writes an issue's stack, release and
+inclusion by SQL (Q1 files issues through the API, because `IssueRows` numbers keys itself and collides with API-filed ones).
+
 Not in B3: readiness, burn-up, roadmap, results (B4).
 
 Read the plan's "## Close-out — every task" last.
@@ -945,6 +967,14 @@ releases their descendants target; `ReadinessRules.Tests` and `ReadinessService`
 are served: `IngestionInput.releaseStack` (you), `IssueInput.release` and `IssueInput.releaseId` (B3). `tests/Tcms.Tracker.UnitTests`
 `RoadmapLanesTests` was rewritten by B1 for the lane shape; the cut and closed dates of `RoadmapLanes.DateOf` have no test yet
 (no behaviour makes a cut release: add them when F8 or your fixture can).
+
+From Q1 (landed): ReleaseReadersTests is yours. It delivers facts before it reads (`ReaderFactsFlow`: tracker issue_fact refresh then
+execution_fact refresh), because the shared host's clock never runs the projections. Five of its tests are green on arrival (the lane
+shape, dates, the cut and closed days, the two results matches that need no stack): keep them green. Assumptions: a result naming a stack that does not exist counts
+for no release and is not in `resultsWithoutStack` (OQ7); a version shared by two stacks with no stack named counts for neither and shows in
+`resultsWithoutStack` on both `ReleaseTests` and `ReadinessSummary`; a cut release is drawn on the UTC day of `cutAt` (OQ10); a task whose story
+targets another stack's release is counted in its own release. B2 repairs the 500 in ReleaseService.FiguresAsync before you start (D20); if it has
+not, do it first and say so.
 
 Not in B4: the screens.
 
@@ -1108,8 +1138,9 @@ Deliverable: locally green — the .NET build with warnings as errors and every 
 included); the frontend build, lint and full Vitest run; the packages build, lint, tests and release
 pack. ≥ 80% branch coverage over the plan's changed files per stack. The telemetry smoke finds B2–B4's
 spans (StackWriteSpan and the release and issue spans they named). TD1's Definition of Done checked
-line by line. J1–J4 walked on the local stack as a Manager and a Member, or listed as unverified in
-Status.
+line by line. J1–J4 walked on the local stack as a Manager and a Member (the steps are
+docs/test-cases/036-stacks-and-open-releases.md `TC-STK-001`, `002`, `004`, `005`; keyboard reorder `023`; J1 expects three groups,
+D18), or listed as unverified in Status.
 
 Read, in order: plan §4, D2–D5; docs/test-plans/036-stacks-and-open-releases.md (Definition of Done);
 the As built notes of every task above.

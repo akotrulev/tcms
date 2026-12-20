@@ -116,6 +116,8 @@ public sealed class ApiClient : IDisposable
 
     public ReleaseClient Releases(string token) => new(this, token);
 
+    public StackClient Stacks(string token) => new(this, token);
+
     public ReportClient Reports(string token) => new(this, token);
 
     public AnalyticsClient Analytics(string token) => new(this, token);

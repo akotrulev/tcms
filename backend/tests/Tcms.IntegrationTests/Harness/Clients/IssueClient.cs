@@ -105,6 +105,38 @@ public sealed class IssueClient(ApiClient api, string token)
         return ApiClient.Deserialize<Issue>(response);
     }
 
+    /// <summary><c>POST /issues/{key}/release/include</c> (plan 036): the issue's work is in its stack's open release.</summary>
+    public Task<RestResponse> IncludeRawAsync(string key, CancellationToken cancellationToken) =>
+        api.ExecuteAsync(Authorized(new RestRequest($"/api/v1/issues/{key}/release/include", Method.Post)), cancellationToken);
+
+    public async Task<Issue> IncludeAsync(string key, CancellationToken cancellationToken)
+    {
+        var response = await IncludeRawAsync(key, cancellationToken);
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK), $"POST /api/v1/issues/{key}/release/include: {response.Content}");
+        return ApiClient.Deserialize<Issue>(response);
+    }
+
+    /// <summary><c>POST /issues/{key}/release/exclude</c> (plan 036): back from "in the release" to targeting it.</summary>
+    public Task<RestResponse> ExcludeRawAsync(string key, CancellationToken cancellationToken) =>
+        api.ExecuteAsync(Authorized(new RestRequest($"/api/v1/issues/{key}/release/exclude", Method.Post)), cancellationToken);
+
+    public async Task<Issue> ExcludeAsync(string key, CancellationToken cancellationToken)
+    {
+        var response = await ExcludeRawAsync(key, cancellationToken);
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK), $"POST /api/v1/issues/{key}/release/exclude: {response.Content}");
+        return ApiClient.Deserialize<Issue>(response);
+    }
+
+    /// <summary><c>PUT /issues/{key}/test-cases</c>: the cases that prove the story, replacing what it had.</summary>
+    public Task<RestResponse> ReplaceTestCasesRawAsync(string key, IReadOnlyList<Guid> caseIds, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(caseIds);
+        var body = new CaseBody().With("caseIds", caseIds.Select(id => id.ToString("D")).ToArray());
+        return api.ExecuteAsync(
+            Authorized(new RestRequest($"/api/v1/issues/{key}/test-cases", Method.Put).AddStringBody(body.ToJson(), ContentType.Json)),
+            cancellationToken);
+    }
+
     public Task<RestResponse> DeleteRawAsync(string key, CancellationToken cancellationToken) =>
         api.ExecuteAsync(Authorized(new RestRequest($"/api/v1/issues/{key}", Method.Delete)), cancellationToken);
 
