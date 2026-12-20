@@ -189,3 +189,19 @@ question was asked. Not built yet; spec `docs/specs/2026-12-20-connect-ai-design
   acting for a person does not confirm. Avoid: locked, approved.
 - **Proposed area** — a name AI offers that is not in the project's Area list; a Manager adds it, maps it
   to an existing area or dismisses it. Avoid: suggested area (suggested values are already in force).
+
+## Settled 2026-12-20 — plan 024 F8 (cut a release)
+
+Settled in the `/product:plan-feature` session for F8 on 2026-12-20, run in the queue: no direction
+question was asked. Not built yet; spec `docs/specs/2026-12-20-cut-a-release-design.md`.
+
+- **Release area** — one area's share of one cut release, "No area" included, with its owner. An
+  **Area** is the project's lasting list entry; a release area belongs to one release. Avoid: section,
+  bucket.
+- **Part** — one share of a release area with more issues than one tester takes in a session; each has
+  its own owner and may be named. Avoid: batch, chunk, sub-area.
+- **Area owner** — the person responsible for testing a release area or one part of it. Avoid: assignee
+  (who built an issue).
+- **Held back** — an issue the Manager moved from a cut to the stack's next release before confirming.
+  It stays done. Avoid: deferred, descoped.
+
