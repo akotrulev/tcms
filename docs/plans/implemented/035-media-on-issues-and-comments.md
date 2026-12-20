@@ -7,16 +7,21 @@ a Manager; the Instance Admin and Company Admins see disk use, and uploads stop 
 The CLI and the MCP server attach and read files, the hosted MCP through one-time upload links. Spec:
 `docs/specs/2026-12-12-media-on-issues-and-comments-design.md` (system plan 024, F2).
 
-**Status:** C1, I1, B1, TD1, TD2, Q1, B2, B3, B4, T1, FE1, FE2 and G1 built (2026-12-20). G1 ran the whole
-set locally: .NET 9,233 of 9,235, the two reds older than this plan (`ExportTablesTests`, 033 D47;
-`QuarantineRuleTests`, 034 D20); packages 742 of 742 and the release pack; the web app 3,466 of 3,466; build,
-format and lint clean; the telemetry smoke found the eight spans and five metrics. Branch coverage of the
-plan's files: .NET 86.4%, web 82.9%, packages 89.1% of the branches the plan wrote but 61.6% over those files
-whole (D51). J1–J5, paste, drop and the proxy cases passed on a local stand-in for the lab. Next: DOC1; `master`
-is not merged into the branch (D52). Built but unverified: anything on the lab (not deployed, its Caddy not
-reloaded, `V17`/`V18` not applied, not re-seeded); a hand paste of a desktop screenshot and a hand drag from the
-desktop; TLS, HTTP/2, the Funnel path and production's proxy; Firefox and Safari; the draft sweeper firing by
-itself in a running host; the disk cases that need a filesystem of a set size (`TC-MEDIA-044`–`047`, `051`).
+**Status:** Complete (2026-12-20). A Member or their assistant puts files of up to 100 MB on issues and
+comments, writes both in Markdown, and edits and deletes comments; a Manager removes any file and deletes any
+comment; the Storage page shows disk use; uploads stop before the disk does; the CLI and both MCP transports
+attach and read files. The guides are `docs/business-model/areas/work.md` and `storage.md`, the delivery note
+`docs/deliveries/035-media-on-issues-and-comments.md`. One criterion differs: AC16's sent file is a draft until
+claimed (delivery note, *Not delivered*). The gate (G1, run locally): .NET 9,233 of 9,235, the two reds older
+than this plan (`ExportTablesTests`, 033 D47; `QuarantineRuleTests`, 034 D20); packages 742 of 742 and the
+release pack; the web app 3,466 of 3,466; build, format and lint clean; the telemetry smoke found the eight
+spans and five metrics. Branch coverage of the plan's files: .NET 86.4%, web 82.9%, packages 89.1% of the
+branches the plan wrote but 61.6% over those files whole (D51).
+**Still unverified:** anything on the lab (not deployed, its Caddy not reloaded, `V17`/`V18` not applied, not
+re-seeded, so the guides' screenshots are pending); a hand paste of a desktop screenshot and a hand drag from
+the desktop; TLS, HTTP/2, the Funnel path and production's proxy; Firefox and Safari; the draft sweeper firing
+by itself in a running host; the disk cases that need a filesystem of a set size (`TC-MEDIA-044`–`047`, `051`).
+**Left for a person:** the production proxy change (D6, D20); merging `master` into the branch (D52).
 
 Requires plan 034 (F1, two project roles), which has landed (D8). Re-based on the .NET backend on 2026-12-16
 (D13; system plan 024 D25): the plan was written on 2026-12-12 against the Java backend, and every backend
@@ -467,6 +472,13 @@ left them. Not done: tests for those. Cost: TD1's coverage line holds for packag
 **D52 (2026-12-20, G1) — Close-out step 6, the merge, is not done.** The queue forbids this session to commit, and a
 merge is a commit. `master` is three commits past the merge base, all in plan 024's document, which this branch does
 not touch. Cost: whoever merges the branch back merges them then.
+
+**D53 (2026-12-20, DOC1) — There was no work-area guide, so two were written.** The deliverable says to update
+"the work-area guide in `docs/business-model/`", and `INDEX.md` had none: the first run parked `work`. Written:
+`areas/work.md` (AREA-007: descriptions, comments, files, CLI and assistants) and `areas/storage.md` (AREA-008:
+disk use), covering what this plan touched; boards, backlog, statuses and time stay undocumented. Two files
+because one ran over the guide's 2,500-word limit, whose rule is to split off the administrators' tasks. Cost:
+none.
 
 ## Answered questions (2026-12-12)
 
@@ -1177,6 +1189,20 @@ code at HEAD ~15k. Guides modified 6k; delivery note 3k. Read-back 6k. Churn ×1
 - Glossary rows *File*, *Upload link* and *Edited* (2026-12-12) gain their "Called in code".
 - Screenshots from the lab only; test logins are in the owner's password manager, never in the repo.
 - This task deletes the last prompt block, so it files the plan (Close-out step 8).
+- **As built (2026-12-20):**
+  - New: `docs/business-model/areas/work.md`, `areas/storage.md` (D53),
+    `docs/deliveries/035-media-on-issues-and-comments.md`. Updated: `docs/features.md`; the glossary rows; the
+    10 MB limit in `areas/test-execution.md`; the CI credential's reach in `areas/identity-access.md`;
+    `INDEX.md`, `system-overview.md`, `active-context.md`; `docs/agent-context/documenter.md`.
+  - Gate: `doc-lint.py --dir docs/deliveries` 0 errors, 0 warnings; `--dir docs/business-model` 0 errors, 3
+    warnings, each `screenshots-pending`. `features.md` is not a guide and the lint does not read it.
+  - No screenshot: the branch is not on `master`, which the lab runs. Nothing was built, run or signed in to.
+  - Seen while reading the code, not changed here: the comment box says "watchers are notified"
+    (`frontend/src/features/tracker/CommentFeed.tsx`, older than this plan) and `CommentService.cs` publishes
+    nothing; no screen, command or tool deletes an issue (`useDeleteIssue` has no caller), so AC12 is reachable
+    through the API only; a CI credential may edit comments its issuer wrote (the token's subject is its owner,
+    `ApiTokenHandler.cs:54`, and it holds `issue:write`). Each is an open question in a guide.
+  - `CLAUDE.md` still says 15 migrations, `V1`–`V15`, where there are 18: outside this task's files.
 
 ## Close-out — every task
 
@@ -1237,64 +1263,4 @@ push, deploy, or reload a proxy, except G1's walk, which re-seeds the lab and re
 | G1 | `fe` | `fe-react` | FE2, T1, B4, TD2, I1 | — | ~150k |
 | DOC1 | `docs` | `documenter` | G1 | — | ~110k |
 
-C1, I1, B1, TD1, TD2, Q1, B2, B3, B4, T1, FE1, FE2 and G1 have landed (2026-12-20); the block below is live.
-
----
-
-### DOC1 — the documentation and the delivery note (documenter, docs)
-
-````
-Depends on: G1
-Agent: documenter · Stack: docs
-
-You are `documenter`. Task DOC1 of docs/plans/035-media-on-issues-and-comments.md.
-
-Deliverable: docs/features.md and the work-area guide in docs/business-model/ describe files on issues
-and comments, Markdown, comment edit and delete, the Storage page, and the CLI and MCP commands.
-docs/deliveries/035-media-on-issues-and-comments.md states what people can do now, what works
-differently (the 100 MB limit everywhere, editable comments) and which acceptance criteria were not
-delivered, and names the production operator step (D6).
-
-Read, in this order:
-1. The plan: Status, every As built note, D6, task DOC1, "Close-out — every task".
-2. docs/business-model/INDEX.md and the work-area guide it names; docs/business-model/glossary.md
-   (the 2026-12-12 F2 rows).
-3. docs/features.md, the issue and comment sections.
-4. The code at HEAD for what landed (the components and controllers the As built notes name).
-
-Do: update the guides in place (keep Created, add Last updated); the delivery note; give the glossary
-rows File, Upload link and Edited their "Called in code".
-
-Traps:
-- Describe what landed, not what the spec hoped: read the As built notes and G1's unverified list.
-- Screenshots from the lab only; test logins are in the owner's password manager, never in the repo.
-- The production operator step is size and time (D6, D20): 105 MB for multipart POST and for
-  PUT /api/v1/upload-links/*, and, if that proxy bounds how long a request body may take, about 5
-  minutes for those two. The lab's deploy/shanks/Caddyfile shows both.
-- From FE2: Edit is for a comment's author; Delete for the author or a Manager. Storage is in the launcher's
-  Administration group for `company:settings` or `system:settings`; sizes are shown in GB at most. Comments
-  written before this feature now render as Markdown and lose single line breaks (Q-5).
-- From B1: an upload over 1 MiB is buffered in the backend container's temp directory, so that
-  directory needs room for concurrent uploads of 105 MB (operator note). A form field over 1 MiB is now
-  refused (D23). CLAUDE.md still says 15 migrations, `V1`–`V15`: there are 18.
-- From B4: an upload link's URL is built on `TCMS_BASE_URL` (D34), which must proxy `/api`. The URL is a
-  credential for 15 minutes: a proxy that writes access logs would record it (the lab's writes none;
-  production's is D6's host-native one), so the operator note says to leave them off or to redact
-  `/api/v1/upload-links/`. A link issued by an API token outlives the token's revocation for those minutes.
-- From T1: the commands are `issue attach|files|file-get|file-remove`, `issue comment --file` and
-  `comment edit|delete`; the tools are `tcms_`-prefixed (D39). The in-app help already lists them.
-- From G1: nothing has run on the lab, which is on `master`. If it still does not carry this plan, take no
-  screenshot and say so in the delivery note. The note also says what G1's Status lists as unverified, and G1's
-  As built names the minors and the unanswered §12 questions for the owner.
-- From G1: a dropped file lands where it is dropped (in the cursor's place where a browser cannot say). The
-  full-size view is `Image.FullSize` (D48).
-- From G1 (D50), for the operator note: a send the proxy cuts for being slow can answer `504` or an empty `200`;
-  the web app, CLI and MCP server report both as a failed upload, a `curl` to a link prints nothing.
-- You delete the last prompt block, so you file the plan (Close-out step 8). `master` has not been merged into
-  the branch (D52).
-
-Gate: the documenter's doc lint over the documents you touched and over docs/deliveries/.
-
-Commit: `docs: media on issues and comments delivered (035 DOC1)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
+Every task has landed (2026-12-20); no prompt block is left.

@@ -213,7 +213,7 @@ A Company Admin can do these on every project.
 **What happens next**
 
 - The secret is shown once and cannot be shown again.
-- It reads the project's cases, issues, board and documents, starts runs, sends results and evidence, adds test cases, and creates, edits, moves and comments on issues.
+- It reads the project's cases, issues, board and documents, starts runs, sends results and evidence, adds test cases, and creates, edits, moves and comments on issues, with files.
 - It cannot delete an issue, edit or delete a case, read reports or do anything only a Manager can.
 - It keeps working while its creator is on the project, even if they are made Member.
 - A revoked credential stops working at once.
@@ -353,4 +353,4 @@ Questions for the product owner.
 **Describes:** the product as it was on 2026-12-20
 **Screenshots:** pending — no environment serves this version of the product yet
 
-<!-- guide · id: AREA-001 · owner: product:doc-business-model · source: documenter @ 5639f258 · models: FLOW-001, DEC-001 · spec: 2026-12-12-two-project-roles · audience: shareable -->
+<!-- guide · id: AREA-001 · owner: product:doc-business-model · source: documenter @ b4ecdae7 · models: FLOW-001, DEC-001 · spec: 2026-12-12-two-project-roles · audience: shareable -->
