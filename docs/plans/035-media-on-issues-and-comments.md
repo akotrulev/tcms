@@ -7,9 +7,10 @@ a Manager; the Instance Admin and Company Admins see disk use, and uploads stop 
 The CLI and the MCP server attach and read files, the hosted MCP through one-time upload links. Spec:
 `docs/specs/2026-12-12-media-on-issues-and-comments-design.md` (system plan 024, F2).
 
-**Status:** C1, I1 and B1 built (2026-12-20): the contract and its three generated copies, the lab
-proxy's upload caps and timeout (D20), `V17` and `V18`, the three owner types, the 100 MB limits and the ten
-new operations answering `501`. Next: TD1. Built but unverified: nothing serves the new operations; no test
+**Status:** C1, I1, B1 and TD1 built (2026-12-20): the contract and its three generated copies, the lab
+proxy's upload caps and timeout (D20), `V17` and `V18`, the three owner types, the 100 MB limits, the ten
+new operations answering `501` and the test plan (`docs/test-plans/035-media-on-issues-and-comments.md`).
+Next: TD2. Built but unverified: nothing serves the new operations; no test
 sends an accepted file near 100 MB; the four old upload services still read a file into a byte array until
 B2; the web app still refuses over 10 MB until FE1; the lab has not loaded the new Caddyfile or the two
 migrations. `Tcms.ContractTests` is red on 3 of 47 until B4 (D25). Every acceptance test is unwritten.
@@ -320,6 +321,23 @@ red if this branch were pushed to `master` before B4.
 says the table is empty in practice. No operation of the application leaves such a row, so one is for an
 operator. Cost: an instance holding one cannot migrate until it is removed by hand.
 
+**D27 (2026-12-20, TD1) — Q1's classes are cut so that each goes green in the task whose gate runs it.** Q1
+lists `LimitAndDiskTests` as "AC4 on issues and on case files", and B2's gate needs that class and
+`StorageUsageTests` green. Issues take no files until B3 and no upload link exists until B4. So
+`LimitAndDiskTests` holds the old upload paths only, `StorageUsageTests` stages its files through case-file
+uploads, and the draft and link arms of AC4 and AC13 sit in `IssueFilesTests` (B3) and
+`UploadLinkAcceptanceTests` (B4). Cost: AC4 and AC13 are read across three classes.
+
+**D28 (2026-12-20, TD1) — `issue_file_read` returns image content for PNG, JPEG, GIF and WebP only.** T1
+says `image/*`, which includes SVG, TIFF and BMP, and a model takes only those four. They are also AC5's
+pictures. Cost: any other image type reaches an assistant as text with the way to fetch it.
+
+**D29 (2026-12-20, TD1) — A reference to a file that is not in the list reads "File removed".** The spec's
+components give two messages: "File not available" for an unknown id, "File removed" for a removed file.
+A removed row is deleted and the contract marks nothing, so after a reload the web app cannot tell them
+apart, and AC9 asks for "File removed". Planned so until the owner says otherwise. Cost: another person's
+unclaimed draft named in a text reads "File removed" too.
+
 ## Answered questions (2026-12-12)
 
 The interview's answers are in the spec's `## Decisions from the interview`. None arose while writing
@@ -327,7 +345,15 @@ this plan.
 
 ## Open questions
 
-None.
+~~None.~~ → superseded 2026-12-20 (TD1). Ten are listed with the assumption planned on in
+`docs/test-plans/035-media-on-issues-and-comments.md` §12; none stops a task. The owner's to decide first:
+
+- **OQ1** — "File removed" against "File not available": nothing tells them apart after a reload (D29).
+- **OQ2** — does AC6 reach case files, run evidence and doc-page files? They are still served `inline`.
+- **OQ3** — AC16 says a sent file is on the issue; it is a draft until claimed, and is not bound to the
+  link's issue.
+- **OQ5** — the web app cannot point `<img>` or `<video>` at a file (bearer token, no cookie), so a video
+  downloads whole before it plays. Is that enough for AC5?
 
 ## 5. Tasks
 
@@ -513,6 +539,15 @@ Plan created 3k. Read-back 6k. Churn ×1.2.
 executor resolves) is the check.
 
 - **Not in TD1:** the cases (TD2) and the tests (Q1, T1, FE1, FE2).
+- **As built (2026-12-20):**
+  - `docs/test-plans/035-media-on-issues-and-comments.md`: `TP-001`–`TP-068` (§10), 6 `existing`, 15
+    `extend`, 47 `new`; every AC1–AC18 is traced and J1–J5 are `TP-001`–`TP-005`. Harnesses in §6, Ready and
+    Done in §11, ten open questions in §12. No tests and no cases were written.
+  - Checked: a script over §10 (ids in order, AC1–AC18 all traced, 3 field rows of 68); every `existing`
+    row's file and line read this session.
+  - Found in the tree, not in the plan: the web app's bearer token means a tag cannot load a file (OQ5);
+    `api.upload` and the byte read abort at 60 s (`frontend/src/api/client.ts:418`, `:501`); case, evidence
+    and doc-page files are served `inline` (OQ2). Decisions D27–D29.
 
 ### TD2 — the test cases
 
@@ -825,42 +860,9 @@ push, deploy, or reload a proxy, except G1's walk, which re-seeds the lab and re
 | G1 | `fe` | `fe-react` | FE2, T1, B4, TD2, I1 | — | ~150k |
 | DOC1 | `docs` | `documenter` | G1 | — | ~110k |
 
-C1, I1 and B1 have landed (2026-12-20); every block below is live.
+C1, I1, B1 and TD1 have landed (2026-12-20); every block below is live.
 
 ---
-
-### TD1 — the test plan (qa-test-planner, qa)
-
-````
-Depends on: B1
-Agent: qa-test-planner · Stack: qa
-
-You are `qa-test-planner`. Task TD1 of docs/plans/035-media-on-issues-and-comments.md.
-
-Deliverable: docs/test-plans/035-media-on-issues-and-comments.md has a TP- scenario for each of
-AC1–AC18, each bound to its executor: qa-api-dotnet (Q1) for the API-observable ones, tooling-engineer
-(T1) for AC15–AC17's client side, fe-react (FE1, FE2) for the RTL journeys, and G1's manual walk for
-paste and drop in a real browser. It names the harnesses and the Definition of Ready and Done.
-
-Read, in this order:
-1. The plan: §2, §4, D3, D4, D11, task TD1, "Close-out — every task".
-2. The spec: `## Acceptance criteria`, `## Testing`, `## API surface` endpoint map,
-   `## Experience` `### Journeys`.
-3. backend/tests/Tcms.IntegrationTests/Harness/ (TcmsAppFactory, ApiClient, Seed) and
-   Repository/CaseAttachmentEndpointTests.cs (the harness).
-
-Traps:
-- AC3's 24-hour sweep is a unit test in B3 (injected clock), not an acceptance test.
-- AC13 runs in a TcmsAppFactory of its own with Storage:MinFreePercent=100 (D11).
-- There is no browser e2e harness (D4): do not plan one.
-
-Not in TD1: the cases (TD2) and the tests.
-
-Gate: none — the document's own review (every criterion traced, every executor resolves).
-
-Commit: `docs(test-plans): 035 media on issues and comments (035 TD1)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### TD2 — the test cases (qa-test-case-designer, qa)
 
@@ -885,6 +887,9 @@ image/png).
 
 From B1 (landed): 100 MB is 104,857,600 bytes (`Storage:MaxFileBytes`), the request cap 110,100,480.
 A multipart form field over 1,048,576 bytes is a 413 (D23): give it a boundary case too.
+
+From TD1 (landed): the rows are `TP-001`–`TP-068`. Write on §12's assumptions and name the OQ on each case
+that rests on one (5 MB is 5,242,880; image content for four types, D28; "File removed", D29).
 
 Not in TD2: automation.
 
@@ -917,14 +922,30 @@ Read, in this order:
 5. backend/tests/Tcms.IntegrationTests/Harness/ (TcmsAppFactory, ApiClient, Seed);
    Repository/CaseAttachmentEndpointTests.cs and the comment endpoint tests as patterns.
 
-Write the eight classes of plan task Q1, with the cases it lists for each.
+Write the eight classes of plan task Q1, with the cases it lists for each, cut as D27 says. From TD1
+(landed), the TP- rows each class automates, and the task that turns it green:
+
+  IssueFilesTests (B3)         TP-006, 013 (create, description save, comment post), 014, 015, 016,
+                               026 and 029 (draft upload), 055, 064, 067 (claim ids)
+  LimitAndDiskTests (B2)       TP-025, 029 (case files): the old upload paths only
+  SafeServingTests (B3)        TP-023, 024
+  FileRemovalTests (B3)        TP-017, 018, 022
+  CommentLifecycleTests (B4)   TP-013 (edit), 019, 020, 021, 067 (empty edit)
+  StorageUsageTests (B2)       TP-031, 032, 034: stage files through case-file upload only
+  UploadLinkAcceptanceTests (B4)  TP-007, 026 and 029 (link), 051, 052, 065, 066
+  FileIsolationTests (B3)      TP-058, 059
+
+TP-025 is green today on all five old paths (case files, run and step evidence, doc pages, artifacts):
+B1 holds the limit. Record it so.
 
 Traps:
 - Use the existing NUnit harness in Tcms.IntegrationTests (D3); add no test project.
 - The harness must point the three storage roots at a temp directory (plan 027 did this for case
   attachments): confirm it before the first upload test, or every upload fails on /var/lib/tcms.
-- AC13 needs a host of its own: a second TcmsAppFactory with Storage:MinFreePercent=100 (D11).
-- Expiry: move the harness's fake TimeProvider; never sleep.
+- AC13 needs a host of its own: a second TcmsAppFactory with Storage:MinFreePercent=100 (D11); its
+  sessions are signed with its own key (`TcmsAppFactory.SessionFor`).
+- Expiry: set the row's `expires_at` by SQL (the `Seed.Identity.cs:243` pattern) or move the clock of a
+  host of your own; never sleep. Moving the suite's shared clock ages every session and wakes the sweeper.
 - A 100 MB body in a test is generated as a stream, never as a byte array or a checked-in file.
 - A test red on 404 from a wrong path, a compile error or a wrong URL is a wiring defect: fix it here.
 - `backend/` is the .NET tree after plan 033's rename (plan §4).
@@ -1005,6 +1026,11 @@ From B1 (landed):
 - `ContractRouteTableTests` (`tests/Tcms.ContractTests`) pins 10 stubs: lower it to 8 with your two
   operations. After the gate also run `dotnet test --no-build tests/Tcms.ContractTests`: its three red
   tests (D25) may name only B3's and B4's operations when you finish.
+
+From TD1: `LimitAndDiskTests` covers the old upload paths only and `StorageUsageTests` stages through case
+files (D27). Your unit rows in docs/test-plans/035-media-on-issues-and-comments.md: TP-030 (exactly 5%
+left passes, one byte less fails; before the write and after it), TP-033 (no warning at exactly 10%),
+TP-056 (no whole file in memory; a failed write leaves no temp file and no row).
 
 Not in B2: anything issue-shaped (B3, B4).
 
@@ -1090,6 +1116,9 @@ From B1 (landed):
   `ContractConventionTests` needs a `FormsWithNoType` row for `POST /projects/{projectId}/uploads
   (request)`. Run `dotnet test --no-build tests/Tcms.ContractTests` after the gate: what stays red may
   name only B4's operations.
+
+From TD1: `DraftSweeperTests` is TP-061 (gone past 24 h, kept at 23 h 59, claimed files kept, every
+company). `IssueFilesTests` also holds the draft upload's 413 and 507 (D27).
 
 Not in B3: comment edit and delete, upload links (B4).
 
@@ -1230,6 +1259,10 @@ From B1: an artifact operation's description in docs/specs/openapi.yaml still sa
 it is 100 MB. Correct it and regenerate all three copies (`npm run gen:api` in client and frontend,
 `dotnet run --project backend/tools/Tcms.ContractGen`).
 
+From TD1 (docs/test-plans/035-media-on-issues-and-comments.md): your rows are TP-008, TP-009, TP-047–TP-050
+and TP-063. `issue_file_read` returns image content for PNG, JPEG, GIF and WebP of 5,242,880 bytes or
+less only (D28). `TIMEOUTS.long` in packages/client/src/budgets.ts is 120 s: a file transfer needs its own.
+
 Not in T1: the web app.
 
 Inner loop, while you iterate (plan §4, D14): run only the tests that cover what you changed —
@@ -1282,6 +1315,19 @@ From B1 (landed): the server takes 100 MiB, but `MAX_UPLOAD_BYTES` in frontend/s
 still refuses over 10 MiB in the browser. Raise it to 100 MiB with its "10 MB" copy and comments, and add
 src/lib/attachments.test.ts to your run.
 
+From TD1 (docs/test-plans/035-media-on-issues-and-comments.md): your rows are TP-002, TP-035–TP-039,
+TP-041–TP-044 and TP-062. Read the files of §6 and §12 that they name.
+- The session is a bearer token with no cookie (frontend/src/api/client.ts:428): `<img>` and `<video>`
+  cannot load `attachment.url`. Read the bytes with the guarded `fetchArtifact`, show them from an object
+  URL and revoke it. A blob URL has the app's origin: HTML, SVG and XML go only to `saveBlob`, never into
+  a frame or a navigation. A video therefore downloads whole before it plays (OQ5): say so under As built.
+- `api.upload` and `fetchArtifact` abort at 60 s (`TIMEOUTS.long`): a file transfer needs its own budget
+  and a cancel.
+- An XHR upload (for progress) is seen by neither the contract doubles nor `tcmsFaults`: route it through
+  a seam both see, or test its exchange against the contract.
+- A reference whose id is not in the list reads "File removed", after a reload too (D29).
+- Drop: jsdom has no drop position. Insert at the cursor; the position is G1's walk.
+
 Not in FE1: comments and the Storage page (FE2).
 
 Inner loop, while you iterate (plan §4, D14): run only the tests that cover what you changed —
@@ -1330,6 +1376,9 @@ From C1 (landed): `UploadLink`, `CompanyStorage`, `SystemStorage` are aliased in
 frontend/src/api/types.ts; `CommentEditInput` is not yet. Factories `aCompanyStorage` and
 `aSystemStorage` are in frontend/src/test/fixtures.ts. `diskTotalBytes - diskFreeBytes` is the used
 figure; `lowSpace` is the warning.
+
+From TD1 (docs/test-plans/035-media-on-issues-and-comments.md): your rows are TP-001, TP-003–TP-005, TP-040,
+TP-041 (the Comment button), TP-045 and TP-046.
 
 Not in FE2: changes to FE1's components beyond using them.
 
@@ -1406,6 +1455,8 @@ Traps:
 - From I1: the lab proxy gives an upload 5 minutes and every other body 30 s (D20). In the walk, make
   one upload that takes longer than 30 s (a throttled browser), or list that as unverified: a fast
   network never reaches the old bound.
+- From TD1: the walk is TP-010–TP-012 (test plan §8 lists the files it needs) and the telemetry smoke
+  TP-068. In TP-012, pass 60 s on a download too.
 
 Not in G1: feature work, product documentation (DOC1).
 
