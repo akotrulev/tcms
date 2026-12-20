@@ -50,7 +50,7 @@ public sealed partial class DemoRunSeeder(
             cast.Lead,
             projectId,
             new RunWriteBody(
-                name, planId, configurationId, release, build, "9f2c1ab", $"release/{release}",
+                name, planId, configurationId, release, null, build, "9f2c1ab", $"release/{release}",
                 [.. caseIds.Select(id => (Guid?)id)], [], [], cast.Engineer, null),
             DemoIdempotency.Key(projectId, "run", name),
             cancellationToken);

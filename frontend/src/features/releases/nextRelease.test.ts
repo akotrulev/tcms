@@ -45,16 +45,16 @@ describe('nextRelease', () => {
     expect(chosen?.id).toBe('r2')
   })
 
-  it('never names a RELEASED version, even when it is the only one with a date', () => {
+  it('never names a closed version, even when it is the only one with a date', () => {
     const chosen = nextRelease([
-      aReleaseSummary({ id: 'r1', version: '2.3', status: 'RELEASED', targetDate: '2026-07-01' }),
-      aReleaseSummary({ id: 'r2', version: '2.4', status: 'PLANNED', targetDate: null }),
+      aReleaseSummary({ id: 'r1', version: '2.3', status: 'CLOSED', targetDate: '2026-07-01' }),
+      aReleaseSummary({ id: 'r2', version: '2.4', status: 'OPEN', targetDate: null }),
     ])
 
     expect(chosen?.id).toBe('r2')
   })
 
-  it('is null when every release has shipped', () => {
-    expect(nextRelease([aReleaseSummary({ status: 'RELEASED' })])).toBeNull()
+  it('is null when no release is open', () => {
+    expect(nextRelease([aReleaseSummary({ status: 'CLOSED' })])).toBeNull()
   })
 })

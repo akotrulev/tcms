@@ -56,7 +56,7 @@ describe('SettingsSubnav', () => {
 
     // Imports is a Member's, so its arrival is the proof the permission answer is in.
     await screen.findByTestId('Settings.Subnav.Imports')
-    for (const section of ['Notifications', 'Issuetracker', 'Projectaudit']) {
+    for (const section of ['Stacks', 'Notifications', 'Issuetracker', 'Projectaudit']) {
       expect(screen.queryByTestId(`Settings.Subnav.${section}`) !== null).toBe(offered)
     }
   })

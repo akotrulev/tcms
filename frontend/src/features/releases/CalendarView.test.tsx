@@ -57,7 +57,7 @@ beforeEach(() => {
 })
 
 describe('the month grid', () => {
-  it('draws due dates and release targets on their own days', async () => {
+  it('draws due dates and open releases on their own days', async () => {
     mockReads(
       [
         anIssueSummary({ key: 'ACME-118', title: 'Guest checkout', dueDate: '2026-09-04' }),
@@ -77,7 +77,7 @@ describe('the month grid', () => {
 
     expect(screen.getByTestId('Calendar.Month')).toHaveTextContent('September 2026')
     expect(screen.getByTestId('Calendar.Due.ACME-118')).toHaveTextContent('ACME-118 due')
-    expect(screen.getByTestId('Calendar.Target.2.4')).toHaveTextContent('2.4 target')
+    expect(screen.getByTestId('Calendar.Release.Backend.2.4')).toHaveTextContent('Backend 2.4 target')
 
     // The event lands in the cell for its own date, not the first cell of the month.
     expect(
@@ -110,6 +110,54 @@ describe('the month grid', () => {
     // Seven day-of-week heads plus six weeks of cells. A five-row month followed by a six-row one
     // would move everything below it.
     expect(within(grid).getAllByTestId(/^Calendar\.Day\./)).toHaveLength(42)
+  })
+})
+
+describe('releases by state (AC20)', () => {
+  it('puts an open release on its target date, a cut one on its cut day and a closed one on its closed day', async () => {
+    mockReads(
+      [],
+      [
+        aReleaseSummary({ id: 'be-24', version: '2.4', status: 'OPEN', targetDate: '2026-09-18' }),
+        aReleaseSummary({ id: 'be-231', version: '2.3.1', status: 'CUT', cutAt: '2026-09-09T22:00:00Z', targetDate: '2026-09-01' }),
+        aReleaseSummary({ id: 'be-23', version: '2.3', status: 'CLOSED', closedAt: '2026-09-12T08:00:00Z' }),
+      ],
+    )
+    renderView()
+
+    await screen.findByTestId('Calendar.Grid')
+
+    const open = within(screen.getByTestId('Calendar.Day.2026-09-18')).getByTestId('Calendar.Release.Backend.2.4')
+    expect(open).toHaveTextContent('Backend 2.4 target')
+    const cut = within(screen.getByTestId('Calendar.Day.2026-09-09')).getByTestId('Calendar.Release.Backend.2.3.1')
+    expect(cut).toHaveTextContent('Backend 2.3.1 cut')
+    const closed = within(screen.getByTestId('Calendar.Day.2026-09-12')).getByTestId('Calendar.Release.Backend.2.3')
+    expect(closed).toHaveTextContent('Backend 2.3 closed')
+    // The cut release's old target date is not a second mark.
+    expect(within(screen.getByTestId('Calendar.Day.2026-09-01')).queryByTestId('Calendar.Release.Backend.2.3.1')).toBeNull()
+  })
+
+  it('marks each release with its own stack’s name, so two stacks’ 2.4 are two marks', async () => {
+    mockReads(
+      [],
+      [
+        aReleaseSummary({ id: 'be-24', version: '2.4', stackName: 'Backend', targetDate: '2026-09-18' }),
+        aReleaseSummary({ id: 'fe-24', version: '2.4', stackId: 'st-fe', stackName: 'Frontend', targetDate: '2026-09-18' }),
+      ],
+    )
+    renderView()
+
+    const day = await screen.findByTestId('Calendar.Day.2026-09-18')
+    expect(within(day).getByTestId('Calendar.Release.Backend.2.4')).toHaveAttribute('href', `/projects/${PROJECT}/releases/be-24`)
+    expect(within(day).getByTestId('Calendar.Release.Frontend.2.4')).toHaveAttribute('href', `/projects/${PROJECT}/releases/fe-24`)
+  })
+
+  it('leaves out an open release with no target date rather than inventing a day', async () => {
+    mockReads([], [aReleaseSummary({ id: 'be-24', version: '2.4', targetDate: null })])
+    renderView()
+
+    await screen.findByTestId('Calendar.Grid')
+    expect(screen.queryByTestId('Calendar.Release.Backend.2.4')).not.toBeInTheDocument()
   })
 })
 

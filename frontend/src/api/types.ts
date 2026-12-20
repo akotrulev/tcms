@@ -853,13 +853,26 @@ export type ReleaseBlocker = S['ReleaseBlocker'];
 export type Roadmap = S['Roadmap'];
 export type RoadmapRelease = S['RoadmapRelease'];
 export type RoadmapEpic = S['RoadmapEpic'];
-export type ReleaseInput = S['ReleaseInput'];
+/** One active stack's lane on the roadmap (plan 036). */
+export type RoadmapLane = S['RoadmapLane'];
+// ~~`export type ReleaseInput = S['ReleaseInput']`~~ → removed by plan 036 C1: no operation creates a
+// release; each stack's open release is made with the stack.
 /**
- * Every field optional, and **`status` is not among them**: publishing is
- * `POST /releases/{id}/publish` and costs `release:cut`, which `project:contribute` does not imply
- * (D-m). A status property here would be that state moved behind the other key.
+ * Every field optional, and **`status` is not among them** — nor a stack: a release stays in its
+ * stack and leaves `OPEN` only through the cut (a later feature, `release:cut`). `version` and
+ * `targetDate` are `422 release-frozen` once it is cut or closed.
  */
 export type ReleaseUpdate = S['ReleaseUpdate'];
+// tracker.stack (plan 036) — a project's product lines, each with one open release
+export type Stack = S['Stack'];
+export type StackRef = S['StackRef'];
+export type StackInput = S['StackInput'];
+export type StackUpdate = S['StackUpdate'];
+export type StackOrder = S['StackOrder'];
+/** What an issue may say about its release: `TARGET` or `NONE`. Never `IN` — that is `include`. */
+export type IssueReleaseIntent = S['IssueReleaseIntent'];
+/** Where an issue stands against its release: `TARGETING` or `IN`. */
+export type IssueReleaseState = S['IssueReleaseState'];
 /** A case linked to a story, with the latest result it has **anywhere** — not scoped to a release. */
 export type IssueTestCase = S['IssueTestCase'];
 export type IssueTestCasesInput = S['IssueTestCasesInput'];

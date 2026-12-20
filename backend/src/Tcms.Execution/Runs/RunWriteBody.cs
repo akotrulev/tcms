@@ -9,6 +9,7 @@ public sealed record RunWriteBody(
     Guid? PlanId,
     Guid? ConfigurationId,
     string? ReleaseVersion,
+    string? ReleaseStack,
     string? BuildNumber,
     string? CommitSha,
     string? Branch,

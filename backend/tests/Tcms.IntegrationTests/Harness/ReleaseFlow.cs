@@ -15,29 +15,19 @@ public sealed class ReleaseFlow(
     DateTimeOffset now,
     CancellationToken cancellationToken)
 {
-    public Task<TrackerGate<ReleaseOutcome>> CreateAsync(string version, int? targetInDays = null) =>
-        services.CallAsync<IReleaseService, TrackerGate<ReleaseOutcome>>(
-            releases => releases.CreateAsync(
-                userId,
-                projectId,
-                new ReleaseInput(null, targetInDays is { } days ? new DateTimeOffset(now.UtcDateTime.Date.AddDays(days), TimeSpan.Zero) : null, version),
-                cancellationToken),
+    /// <summary>An open release called <paramref name="version"/> in a stack of its own, targeted in <paramref name="targetInDays"/> days; answers its id.</summary>
+    public Task<Guid> ReleaseAsync(string version, int? targetInDays = null) =>
+        seed.StackedReleaseAsync(
+            companyId,
+            projectId,
+            version,
+            targetInDays is { } days ? DateOnly.FromDateTime(now.UtcDateTime.Date.AddDays(days)) : null,
+            now,
             cancellationToken);
-
-    /// <summary>A release called <paramref name="version"/>, created; answers its id.</summary>
-    public async Task<Guid> ReleaseAsync(string version, int? targetInDays = null) =>
-        TrackerAnswers.Arm<ReleaseOutcome.Written, ReleaseOutcome>(await CreateAsync(version, targetInDays)).View.Id;
 
     public async Task<IReadOnlyList<ReleaseSummary>> ListAsync() =>
         TrackerAnswers.Allowed(await services.CallAsync<IReleaseService, TrackerGate<IReadOnlyList<ReleaseSummary>>>(
-            releases => releases.ListAsync(userId, projectId, cancellationToken), cancellationToken));
-
-    public async Task<Release> PublishAsync(Guid releaseId)
-    {
-        var gate = await services.CallAsync<IReleaseService, TrackerGate<ReleaseOutcome>>(
-            releases => releases.PublishAsync(userId, releaseId, cancellationToken), cancellationToken);
-        return TrackerAnswers.Arm<ReleaseOutcome.Written, ReleaseOutcome>(gate).View;
-    }
+            releases => releases.ListAsync(userId, projectId, null, null, cancellationToken), cancellationToken));
 
     public async Task<ReleaseReadiness> ReadinessAsync(Guid releaseId) =>
         TrackerAnswers.Allowed(await services.CallAsync<IReadinessService, TrackerGate<ReleaseReadiness>>(
@@ -51,11 +41,12 @@ public sealed class ReleaseFlow(
         return key;
     }
 
-    /// <summary>A story targeted at <paramref name="releaseId"/> and put in <c>Done</c>.</summary>
+    /// <summary>A story targeted at <paramref name="releaseId"/>, put in <c>Done</c> and moved into the release.</summary>
     public async Task<string> DoneStoryAsync(Guid releaseId, string title)
     {
         var key = await TargetedStoryAsync(releaseId, title);
         await issues.DoneAsync(key);
+        await seed.IncludeIssueRowAsync(companyId, key, cancellationToken);
         return key;
     }
 

@@ -41,7 +41,7 @@ public sealed class ImportReportMatchesPreviewTests : ImportFixture
         {
             Assert.That(report.DroppedFields, Is.Not.Empty);
             Assert.That(report.DroppedFields, Is.EqualTo(preview.DroppedFields), "one derivation feeds both");
-            Assert.That(report.DroppedValueCount, Is.EqualTo(SourceIssues * 2), "values lost, not field types");
+            Assert.That(report.DroppedValueCount, Is.EqualTo(SourceIssues * 3), "values lost, not field types: story points, sprint and the unreleased version each issue names (plan 036 B2)");
         });
     }
 

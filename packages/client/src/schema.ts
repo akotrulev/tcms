@@ -8413,6 +8413,13 @@ export interface paths {
          *     The row is written only for a caller who holds `result:submit`; anybody else gets the same
          *     400 and writes nothing, which keeps this endpoint from telling a stranger which projects
          *     exist.
+         *
+         *     **Release matching (plan 036).** `releaseStack` and `releaseVersion` both given: the results
+         *     count for that stack's release of that version, the stack name compared case-insensitively.
+         *     `releaseVersion` alone: they count for the one release of that version when **exactly one**
+         *     stack of the project has it, and for none when several do — the release's readiness then
+         *     reports them as `resultsWithoutStack`, and the CI job adds the stack. Neither is validated
+         *     against the project's releases: both are text, as `releaseVersion` always was.
          */
         post: operations["ingestResults"];
         delete?: never;
@@ -10487,7 +10494,7 @@ export interface paths {
         put?: never;
         /**
          * Add a repository
-         * @description `project:settings`. Appended at the next position.
+         * @description `project:settings`. Appended at the next position. `stackId` is optional: the stack this repository's code ships in, a hint only — an issue's own stack is what counts.
          */
         post: operations["addProjectRepository"];
         delete?: never;
@@ -10518,7 +10525,9 @@ export interface paths {
         head?: never;
         /**
          * Edit a repository
-         * @description `project:settings`. A full replacement of the five values.
+         * @description `project:settings`. A full replacement of the five values. **`stackId` is the exception:**
+         *     absent leaves the repository's stack as it is, `null` clears it, a stack id sets it (an
+         *     active stack of this project, else `400` on the field).
          */
         patch: operations["updateProjectRepository"];
         trace?: never;
@@ -10576,6 +10585,13 @@ export interface paths {
          *     `attachment:<uuid>` in the text that is a draft the caller uploaded into this project becomes
          *     a file of the new issue and comes back in `attachments`. Any other id — somebody else's draft,
          *     a file already attached, an unknown one — is left as text and claimed by nobody: no error.
+         *
+         *     **Stack and release** (plan 036). `stackId` tags the issue with one of the project's active
+         *     stacks; `release: TARGET` makes it target that stack's open release. An issue is never
+         *     created already *in* the release — that is `POST /issues/{key}/release/include`. A `422` names
+         *     its `type`: `epic-has-no-stack` (an epic carries neither), `stack-archived`,
+         *     `release-needs-stack` (`release: TARGET` with no `stackId`). A `stackId` of another project is
+         *     a `400` on the field.
          */
         post: operations["createIssue"];
         delete?: never;
@@ -10636,8 +10652,78 @@ export interface paths {
          *     `attachment:<uuid>` that is a draft the caller uploaded into this project becomes a file of
          *     the issue. Any other id is left as text, with no error. Cutting a reference out of the text
          *     removes nothing — the file stays on the issue until `DELETE /issues/{key}/attachments/{attachmentId}`.
+         *
+         *     **Stack and release** (plan 036). `stackId` sets the stack (null clears it, and clears the
+         *     release with it); `release: TARGET` targets the stack's open release, `release: NONE` leaves
+         *     it. **Changing the stack of an issue that targets or is in an open release moves it to the new
+         *     stack's open release, keeping targeting or in** — it is never left in a release of a stack it
+         *     no longer has. *In the release* is not settable here: it is `POST /issues/{key}/release/include`.
+         *
+         *     `422` with `type`: `epic-has-no-stack`, `stack-archived`, `release-needs-stack`,
+         *     `release-not-open`, `release-wrong-stack`, and `release-frozen` — **an issue in a `CUT` or
+         *     `CLOSED` release changes neither its stack nor its release**.
          */
         patch: operations["updateIssue"];
+        trace?: never;
+    };
+    "/issues/{key}/release/include": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Move an issue into its stack's open release
+         * @description `issue:write` — Instance Admin, Company Admin, Manager, Member **and Automation Service**: a
+         *     person, an assistant or a CI credential says "this work is in". Not `project:contribute`.
+         *
+         *     Sets `releaseState` to `IN` (stamps `release_included_at`). **An issue that was not
+         *     targeting the open release is first made to target it** — one call from "tagged with a stack"
+         *     to "in the release". An issue already `IN` answers `200` unchanged and does not restamp.
+         *
+         *     Refusals, all `422` with the `type` shown:
+         *     - `epic-has-no-stack` — the issue is an epic.
+         *     - `release-needs-stack` — the issue has no stack, so there is no release to enter.
+         *     - `release-frozen` — the issue is already in a `CUT` or `CLOSED` release.
+         */
+        post: operations["includeInRelease"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/issues/{key}/release/exclude": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Move an issue back from "in the release" to "targeting"
+         * @description `issue:write` — the same holders as `includeInRelease`.
+         *
+         *     Clears `release_included_at`; **the issue keeps targeting the open release**. To leave the
+         *     release entirely, `PATCH /issues/{key}` with `release: NONE`. An issue that is only targeting,
+         *     or has no release, answers `200` unchanged.
+         *
+         *     Refused with `422` `release-frozen` when the issue's release is `CUT` or `CLOSED`.
+         */
+        post: operations["excludeFromRelease"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/issues/search": {
@@ -12166,6 +12252,180 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/projects/{projectId}/stacks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * The project's stacks, in order
+         * @description `project:read` — every role that can see the project, including a CI credential: it needs
+         *     the names to tag the issues it files and to post results against one.
+         *
+         *     In `position` order, active stacks first. **Archived stacks are left out** unless
+         *     `includeArchived` is true, because every picker wants the active ones and only Settings →
+         *     Stacks wants the rest. Each stack carries its open release (`id`, `version`, `targetDate`) so
+         *     a picker can show "Backend — 1.4.0" without a second call; `openRelease` is null only on an
+         *     archived stack.
+         *
+         *     **A project starts with one stack, "Main", and its open release `1.0.0`**, so an empty array
+         *     is the state of a project whose Manager removed every stack, not of a fresh one. Not paged:
+         *     a project has a handful.
+         */
+        get: operations["listStacks"];
+        put?: never;
+        /**
+         * Add a stack, and with it the stack's first open release
+         * @description `project:settings` — Instance Admin, Company Admin and Manager; a Member gets `403`.
+         *
+         *     **The stack and its open release are made in one transaction.** The release's version is
+         *     `firstVersion`, or `1.0.0` when it is absent; there is never a moment when a stack has no
+         *     open release. The stack goes last in `position`.
+         *
+         *     Refusals:
+         *     - `409` `stack-name-taken` — the name is in use in this project, in any case. Two people
+         *       adding one name at once get one `201` and one `409`.
+         *     - `400` — the name is empty or longer than 40 characters, or `firstVersion` is empty or
+         *       longer than 40.
+         */
+        post: operations["createStack"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/projects/{projectId}/stacks/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set the order of the project's active stacks
+         * @description `project:settings`.
+         *
+         *     `stackIds` names **every active stack of the project exactly once**: a missing, repeated,
+         *     archived or foreign id is a `422` (`type` `stack-order-incomplete`) and nothing moves, so two
+         *     people reordering at once cannot interleave into an order neither chose. Positions are
+         *     rewritten from 0. A `PUT` of the order already held answers `200` and changes nothing.
+         */
+        put: operations["reorderStacks"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/stacks/{stackId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                stackId: components["parameters"]["StackId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete a stack that never carried an issue
+         * @description `project:settings`. **Destructive, and refused for any stack with a history.**
+         *
+         *     Allowed only while no issue — deleted or not — has ever carried the stack and no release of
+         *     it is anything but an empty open one. The open release goes with it. Otherwise `409`
+         *     `stack-has-history` and the message says to **archive** the stack instead, which loses
+         *     nothing.
+         *
+         *     Repositories pointing at the stack lose the pointer (`stackId` becomes null).
+         */
+        delete: operations["deleteStack"];
+        options?: never;
+        head?: never;
+        /**
+         * Rename a stack
+         * @description `project:settings`.
+         *
+         *     A rename is free, but **test results match a stack by its name as text**: CI that still posts
+         *     the old name stops matching, and the release's readiness then counts those results under
+         *     `resultsWithoutStack`. The screen warns before it saves.
+         *
+         *     Refusals: `409` `stack-name-taken` — another stack of the project has that name, in any case
+         *     (renaming "Backend" to "backend" is the same stack and is allowed).
+         */
+        patch: operations["updateStack"];
+        trace?: never;
+    };
+    "/stacks/{stackId}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                stackId: components["parameters"]["StackId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Archive a stack and delete its empty open release
+         * @description `project:settings`.
+         *
+         *     An archived stack leaves every picker and the roadmap lanes and has **no open release**
+         *     (`openRelease` is null). Issues that carried it keep it. Archiving an archived stack answers
+         *     `200` with it unchanged.
+         *
+         *     Refused with `409` `stack-in-use` while the open release holds any issue (targeting or in)
+         *     or a release of the stack is `CUT`; the message names the count or the cut version, so the
+         *     Manager knows what to move or wait for. The empty open release is deleted in the same
+         *     transaction.
+         */
+        post: operations["archiveStack"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/stacks/{stackId}/unarchive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                stackId: components["parameters"]["StackId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Unarchive a stack and open its next release
+         * @description `project:settings`.
+         *
+         *     The stack returns to the end of the order and gets a new open release whose version is the
+         *     next one after the stack's last release (`1.4.0` → `1.5.0`; `1.0.0` when it has none; bumped
+         *     again while taken). Unarchiving an active stack answers `200` with it unchanged.
+         *
+         *     A stack whose name has since been taken by an active stack cannot return: `409`
+         *     `stack-name-taken`.
+         */
+        post: operations["unarchiveStack"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/projects/{projectId}/releases": {
         parameters: {
             query?: never;
@@ -12176,28 +12436,27 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * The project's releases, in version order
+         * The project's releases, grouped by stack
          * @description `project:contribute` — Instance Admin, Company Admin, Manager and Member.
          *     **Automation Service does not hold it** (roles spec §A3): a CI token posts
-         *     results and has no business reading a delivery plan.
+         *     results and has no business reading a delivery plan. It reads the stack list instead
+         *     (`listStacks`).
          *
-         *     Ordered by a computed key, never by the version text — `2.10` comes after `2.5`, not between
-         *     `2.1` and `2.2`. Each row carries its readiness inline, because the list draws two meters and
-         *     a badge per row.
+         *     **Ordered by stack `position` (archived stacks last), then `OPEN`, `CUT`, `CLOSED`, and
+         *     within a state newest first** — by a computed version key, never by the version text, so
+         *     `2.10` comes before `2.5`. Each row carries its stack and its readiness inline, because the
+         *     list draws two meters and a badge per row.
          *
-         *     **An empty array is the ordinary state of a fresh instance**, not an error: nothing is
-         *     migrated into releases (D14), so the first one is one a person types.
+         *     `stackId` and `status` narrow the list; both may be given. A `stackId` of another project or
+         *     company is `404`.
+         *
+         *     **There is no create:** every active stack has exactly one open release from the moment the
+         *     stack exists, so a project always has at least one row while it has an active stack. An empty
+         *     array means the project has no active stack and no history.
          */
         get: operations["listReleases"];
         put?: never;
-        /**
-         * Create a release
-         * @description `project:contribute` — Instance Admin, Company Admin, Manager and Member.
-         *
-         *     A version, and optionally a date and a description. The version is unique within the
-         *     **project**, case-insensitively (D13).
-         */
-        post: operations["createRelease"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -12220,61 +12479,27 @@ export interface paths {
         get: operations["getRelease"];
         put?: never;
         post?: never;
-        /**
-         * Delete a release
-         * @description `project:contribute`.
-         *
-         *     **The issues pointing at it keep existing and lose their target release** — the foreign key
-         *     is `ON DELETE SET NULL`, and deliberately so: a release is a *plan*, and deleting a plan must
-         *     not require deleting or reassigning the work first. The issues return to the state they were
-         *     in before anybody scheduled them, which is exactly the backlog's "Unscheduled" section.
-         *
-         *     Test runs recorded against the version keep their `releaseVersion` text and lose only the
-         *     key, so nothing in execution history changes.
-         */
-        delete: operations["deleteRelease"];
-        options?: never;
-        head?: never;
-        /**
-         * Edit a release's version, date or description
-         * @description `project:contribute`. **Not the status** — publishing is `POST /releases/{releaseId}/publish`,
-         *     and it costs `release:cut`, a key a Member does not hold.
-         *
-         *     Renaming the version recomputes the ordering key, so a release edited from `1.9` to `1.10`
-         *     moves in the list rather than staying where its old text sorted it.
-         */
-        patch: operations["updateRelease"];
-        trace?: never;
-    };
-    "/releases/{releaseId}/publish": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                releaseId: string;
-            };
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Mark a release released
-         * @description `release:cut` — Instance Admin, Company Admin and Manager. **A separate key from
-         *     `project:contribute`**: marking a version released is the Manager's act, and it is its own
-         *     gate and its own audit row.
-         *
-         *     **Idempotent.** Publishing an already-released release answers 200 with it unchanged and does
-         *     **not** restamp `releasedAt` — a second press of a button is not a second shipment.
-         *
-         *     **Readiness does not gate this.** A team may ship a version with a known failure and record
-         *     that they did; a server that refused would be asserting a release policy this product has no
-         *     way to know.
-         */
-        post: operations["publishRelease"];
         delete?: never;
         options?: never;
         head?: never;
-        patch?: never;
+        /**
+         * Edit an open release's version, date or description
+         * @description `project:contribute` — Instance Admin, Company Admin, Manager and Member. A CI credential
+         *     gets `403`.
+         *
+         *     **Not the status.** A release is made with its stack and is cut by a later feature; there is
+         *     no publish. The version and target date change only while the release is `OPEN`; after the
+         *     cut a version is what testers and CI were told. The description changes while `OPEN`, and
+         *     also after, because it is prose.
+         *
+         *     Renaming the version recomputes the ordering key, so `1.9` edited to `1.10` moves in the list.
+         *
+         *     Refusals:
+         *     - `422` `release-frozen` — `version` or `targetDate` sent for a `CUT` or `CLOSED` release.
+         *     - `409` `release-version-taken` — another release of **the same stack** has that version, in
+         *       any case. The same version in another stack is fine.
+         */
+        patch: operations["updateRelease"];
         trace?: never;
     };
     "/releases/{releaseId}/readiness": {
@@ -12324,11 +12549,15 @@ export interface paths {
          * Releases on a timeline, with their epics inside
          * @description `project:contribute`. Story R3, and `work-timeline.html`.
          *
-         *     Releases in version order, each with the epics targeting it; then an `unscheduled` list of
-         *     every epic that cannot be drawn under one — no dates at all, or no target release. An epic
-         *     with no dates does not disappear from the roadmap.
+         *     **One lane per active stack, in stack order**, each lane listing that stack's releases drawn at
+         *     a date: an `OPEN` release at its target date (a point with no bar, and absent from the lane's
+         *     dated drawing when it has none), a `CUT` one at its cut time, a `CLOSED` one at its closed
+         *     time. Each release lists the epics with at least one descendant issue targeting or in it.
          *
-         *     **Expect this to be empty on a fresh instance.** Nothing is migrated into releases (D14).
+         *     `unscheduled` holds every epic none of whose issues targets or is in any release, and every
+         *     epic with no dates, as before: an epic with no dates does not disappear from the roadmap.
+         *
+         *     A project with no active stack answers `lanes: []`.
          */
         get: operations["getRoadmap"];
         put?: never;
@@ -13136,11 +13365,12 @@ export interface paths {
          *     `issue_fact.release_assigned_at` and `release.created_at`, which is the one number in the
          *     chart that cannot be reconstructed after the fact (009 review R12).
          *
-         *     The counted set is **story-level issues whose type counts toward completion**, identical to
-         *     the release readiness page's `scopeAddedAfterCreation` predicate, so the two screens cannot
-         *     report different numbers for one release (plan 020 D-f). A Task pointed at a release counts
-         *     for nothing — it is a breakdown *of* a story, so counting both counts the work twice — and
-         *     an Epic is excluded by the same flag.
+         *     **The counted set (plan 036, one predicate text with readiness — plan 020 D-f):** every
+         *     non-epic issue whose `release_id` is this release and whose parent is not in the same release,
+         *     so a story and its own tasks in one release count once. **Scope** is every counted issue
+         *     targeting or in the release; **done** is those in it (`release_included_at`). The scope line
+         *     steps on `release_assigned_at` as before; the done line steps on `release_included_at`, no
+         *     longer on `done_at`.
          *
          *     `release_assigned_at` is stamped at projection time, one outbox tick after the assignment,
          *     so "added after creation" means "assigned at least one tick after the release row existed".
@@ -15917,6 +16147,13 @@ export interface components {
             configurationId?: string | null;
             releaseVersion?: string | null;
             /**
+             * @description The name of the stack whose release `releaseVersion` names, kept as text like the
+             *     version (a rename therefore stops matching results posted under the old name). Without
+             *     it a version that two stacks share matches no release. See the operation's
+             *     *Release matching*.
+             */
+            releaseStack?: string | null;
+            /**
              * @description The CI build. The one field that makes an ingested run traceable back to the job that
              *     posted it, which is why it is a field rather than left to the name.
              */
@@ -16236,6 +16473,8 @@ export interface components {
             /** @enum {string} */
             status: "NOT_STARTED" | "IN_PROGRESS" | "COMPLETED" | "ABORTED";
             releaseVersion: string | null;
+            /** @description The stack name posted with the run, as text; null when none was. Beside `releaseVersion`, which it qualifies. */
+            releaseStack?: string | null;
             buildNumber: string | null;
             /**
              * @description The exact code this run tested — §6q's third rung, below `releaseVersion` (what) and
@@ -16343,6 +16582,8 @@ export interface components {
              */
             configurationId?: string | null;
             releaseVersion?: string | null;
+            /** @description The stack name `releaseVersion` belongs to — see `IngestionInput.releaseStack`. */
+            releaseStack?: string | null;
             buildNumber?: string | null;
             /**
              * @description The commit this pass tests, if the caller knows it — see `TestRun.commitSha` for the
@@ -18999,12 +19240,35 @@ export interface components {
             /** Format: double */
             estimateHours?: number | null;
             /**
-             * @description The target release, or null. A story either has one or it does not — there is no join
-             *     table and there will not be one (D6).
+             * @description The release the issue targets or is in, or null. An issue has at most one — there is no
+             *     join table and there will not be one (D6).
              */
             release?: components["schemas"]["ReleaseRef"] | null;
+            /** @description The issue's stack, or null. Always null on an epic. */
+            stack?: components["schemas"]["StackRef"] | null;
+            /**
+             * @description `TARGETING` or `IN`, or null when `release` is null. A list row carries it so the
+             *     release screen can draw its two lists and the Move in / Move out action without a read
+             *     per issue.
+             */
+            releaseState?: components["schemas"]["IssueReleaseState"] | null;
             agentEligible: boolean;
         };
+        /**
+         * @description Where an issue stands against its release: `TARGETING` — planned for it, work not yet in —
+         *     or `IN` — the work is in the release (`release_included_at` is set). Moves with
+         *     `POST /issues/{key}/release/include` and `…/exclude`. Counted as scope when targeting and as
+         *     done when in.
+         * @enum {string}
+         */
+        IssueReleaseState: "TARGETING" | "IN";
+        /**
+         * @description What a create or an edit may say about the release: `TARGET` — target the issue's stack's
+         *     open release — or `NONE` — leave the release. **There is no `IN` here:** moving work in is
+         *     its own operation, so that who may say "the work is in" and when is one rule in one place.
+         * @enum {string}
+         */
+        IssueReleaseIntent: "TARGET" | "NONE";
         Issue: {
             /** @example ACME-118 */
             key: string;
@@ -19082,10 +19346,20 @@ export interface components {
              */
             completion?: components["schemas"]["IssueCompletion"] | null;
             /**
-             * @description The target release, or null. A story either has one or it does not — there is no join
-             *     table and there will not be one (D6).
+             * Format: uuid
+             * @description The issue's stack, or null. **Always null on an epic**, which carries neither stack nor release.
+             */
+            stackId: string | null;
+            /** @description `stackId` with its name, so a screen need not read the stack list. Null exactly when `stackId` is. */
+            stack: components["schemas"]["StackRef"] | null;
+            /**
+             * @description The release the issue targets or is in, or null. Its `status` says whether the release
+             *     is still `OPEN` or frozen (`CUT`, `CLOSED`), which is when `stackId` and `release` stop
+             *     being editable (`release-frozen`). There is no join table and there will not be one (D6).
              */
             release?: components["schemas"]["ReleaseRef"] | null;
+            /** @description `TARGETING` or `IN`; null exactly when `release` is null. */
+            releaseState: components["schemas"]["IssueReleaseState"] | null;
             /** @description An epic's stories, or a story's sub-tasks. Empty for a Task. */
             children: components["schemas"]["IssueSummary"][];
             watchers: components["schemas"]["UserRef"][];
@@ -19174,10 +19448,18 @@ export interface components {
             dueDate?: string | null;
             /**
              * Format: uuid
-             * @description The target release. **Must belong to this issue's own project** (D13) — a release from
-             *     another project is a 400 naming the field, never a silent null.
+             * @description One of this project's **active** stacks, or null for none (the default). A stack of
+             *     another project is a 400 naming the field. Refused with `422` `epic-has-no-stack` for an
+             *     epic-level type and `stack-archived` for an archived stack.
              */
-            releaseId?: string | null;
+            stackId?: string | null;
+            /**
+             * @description `TARGET` targets the stack's open release; `NONE` or absent leaves the issue with no
+             *     release. `TARGET` without a `stackId` is `422` `release-needs-stack`. ~~`releaseId`, a
+             *     release UUID~~ → removed 2026-12-20 (plan 036): the release is always the stack's open
+             *     one, so nothing names it.
+             */
+            release?: components["schemas"]["IssueReleaseIntent"];
             acceptanceCriteria?: string[];
             /**
              * @description D30. Defaults to false.
@@ -19208,10 +19490,18 @@ export interface components {
             dueDate?: string | null;
             /**
              * Format: uuid
-             * @description The target release. **Must belong to this issue's own project** (D13) — a release from
-             *     another project is a 400 naming the field, never a silent null.
+             * @description An active stack of this project; **null clears it and the release with it**. Changing the
+             *     stack of an issue in the open release moves it to the new stack's open release, keeping
+             *     targeting or in. `422` `epic-has-no-stack`, `stack-archived`, `release-frozen`.
              */
-            releaseId?: string | null;
+            stackId?: string | null;
+            /**
+             * @description `TARGET` targets the issue's stack's open release (an issue already in it stays in);
+             *     `NONE` leaves the release. Absent means leave it as it is. There is no `IN` — see
+             *     `POST /issues/{key}/release/include`. `422` `release-needs-stack`, `release-not-open`,
+             *     `release-wrong-stack`, `release-frozen`.
+             */
+            release?: components["schemas"]["IssueReleaseIntent"];
             acceptanceCriteria?: {
                 text: string;
                 done: boolean;
@@ -19690,13 +19980,20 @@ export interface components {
             labelIds: string[];
         };
         /**
-         * @description `PLANNED` until somebody presses **Mark released**, which is
-         *     `POST /releases/{releaseId}/publish` and costs `release:cut` — a separate key from
-         *     `project:contribute`, because marking a version released is the Manager's act: its own gate
-         *     and its own audit row.
+         * @description `OPEN` → `CUT` → `CLOSED` (plan 036). **Each active stack has exactly one `OPEN` release**,
+         *     made with the stack and never by hand; it is where issues target and move in, and its
+         *     version, target date and description are editable by `project:contribute`.
+         *
+         *     `CUT` and `CLOSED` are **frozen**: the version and date are what testers and CI were told,
+         *     and no issue changes its stack or release (`release-frozen`). The transition out of `OPEN`
+         *     belongs to a later feature (the cut, `release:cut`); until it lands no release leaves `OPEN`,
+         *     except the `CLOSED` ones an import writes into the archived "Imported" stack.
+         *
+         *     ~~`PLANNED | RELEASED`, with **Mark released** as `POST /releases/{releaseId}/publish`~~ →
+         *     superseded 2026-12-20 (plan 036): there is no publish operation.
          * @enum {string}
          */
-        ReleaseStatus: "PLANNED" | "RELEASED";
+        ReleaseStatus: "OPEN" | "CUT" | "CLOSED";
         /**
          * @description The one answer to *"can we ship 2.4?"* — story R4, and the question neither a tracker nor a
          *     test tool answers alone.
@@ -19711,15 +20008,21 @@ export interface components {
          *     case whose latest result *for this version* is not a pass, or a linked case with no result
          *     for this version at all while others have one. An unrun case is unproven.
          *
-         *     Counted stories are D8's set — story-level issues whose type counts toward completion — so a
-         *     **Spike never blocks a release**, exactly as it never moves an epic's percentage. The two
-         *     numbers come from one implementation and cannot disagree.
+         *     ~~Counted stories are D8's set — story-level issues whose type counts toward completion — so a
+         *     **Spike never blocks a release**~~ → superseded 2026-12-20 (plan 036): the counted set is
+         *     every non-epic issue targeting or in the release whose parent is not in the same release
+         *     (see `GET /projects/{projectId}/analytics/burn-up`), and readiness and burn-up share one
+         *     predicate so the two cannot disagree. Targeting counts as scope; only *in the release* counts
+         *     as done.
          * @enum {string}
          */
         ReleaseVerdict: "READY" | "NOT_READY" | "NOT_TESTED";
         /**
-         * @description A release as it appears on an issue or a backlog row — never its readiness. A story either
-         *     has a target release or it does not; there is no join table (D6).
+         * @description A release as it appears on an issue, a backlog row or a stack — never its readiness. An issue
+         *     either targets one release or none; there is no join table (D6).
+         *
+         *     `status` is here so a screen can tell a frozen release (`CUT`, `CLOSED`) from the open one
+         *     without a second read: an issue in a frozen release shows it read-only.
          */
         ReleaseRef: {
             /** Format: uuid */
@@ -19728,6 +20031,7 @@ export interface components {
             version: string;
             /** Format: date */
             targetDate?: string | null;
+            status: components["schemas"]["ReleaseStatus"];
         };
         Release: {
             /** Format: uuid */
@@ -19735,10 +20039,18 @@ export interface components {
             /** Format: uuid */
             projectId: string;
             /**
-             * @description Unique within the project, case-insensitively. **Not within the company** (D13): a
-             *     version shipped from a web project and an API project is two releases, gets two
-             *     roadmaps, and cannot be asked about across both — the accepted cost of not pushing a
-             *     cross-project visibility filter into every readiness query.
+             * Format: uuid
+             * @description The stack this release belongs to. Never changes.
+             */
+            stackId: string;
+            /**
+             * @description The stack's current name.
+             * @example Backend
+             */
+            stackName: string;
+            /**
+             * @description Unique **within the stack**, case-insensitively: Backend and Frontend may both be
+             *     `1.0.0`. Not unique across the project or the company.
              *
              *     Compared segment by segment for ordering, never as text: `1.10` comes after `1.9`, and
              *     `4.3.0-rc.1` before `4.3.0`.
@@ -19748,13 +20060,25 @@ export interface components {
             description?: string | null;
             /**
              * Format: date
-             * @description Optional. Without one the release still exists and still appears on the roadmap, in
-             *     version order, with a point marker instead of a bar.
+             * @description Optional. Without one the release still exists; the roadmap draws an open release only
+             *     when it has one.
              */
             targetDate?: string | null;
             status: components["schemas"]["ReleaseStatus"];
-            /** Format: date-time */
-            releasedAt?: string | null;
+            /**
+             * Format: date-time
+             * @description Set when the release was cut; null exactly while it is `OPEN`.
+             */
+            cutAt: string | null;
+            /**
+             * Format: date-time
+             * @description Set when the release was closed; null exactly while it is not `CLOSED`.
+             */
+            closedAt: string | null;
+            /** @description Counted issues **in** the release (`releaseState` `IN`). */
+            includedCount: number;
+            /** @description Counted issues only **targeting** the release (`releaseState` `TARGETING`). */
+            targetingCount: number;
             /**
              * Format: date-time
              * @description The baseline "scope added after the release was created" is measured from (009 review
@@ -19767,10 +20091,11 @@ export interface components {
         /** @description The row-sized answer, carried inline on every `ReleaseSummary`. */
         ReadinessSummary: {
             verdict: components["schemas"]["ReleaseVerdict"];
+            /** @description Counted issues **in** the release. (The name predates plan 036; the set is no longer story-level only.) */
             storiesDone: number;
-            /** @description Counted story-level issues. Zero is a real answer, and the verdict is then about the test half alone. */
+            /** @description Counted issues targeting or in the release — the scope. Zero is a real answer, and the verdict is then about the test half alone. */
             storiesTotal: number;
-            /** @description Distinct test cases linked to those stories. */
+            /** @description Distinct test cases linked to those issues. */
             linkedCases: number;
             /**
              * @description False when no execution has been recorded against this version. `casesPassed` and
@@ -19779,28 +20104,47 @@ export interface components {
             hasRun: boolean;
             casesPassed?: number | null;
             casesFailed?: number | null;
+            /**
+             * @description Test results posted with this release's **version only**, which more than one stack of
+             *     the project has, so they count for no release. Zero when none. Non-zero tells the team to
+             *     add the stack name to its CI (`releaseStack`).
+             */
+            resultsWithoutStack: number;
         };
         /**
-         * @description A row in `releases.html`'s table. It carries its readiness **inline** because the list draws
-         *     two meters and a badge per row, and a list of ids the client then resolves one at a time is
-         *     N+1 over a screen the server already has every answer for.
+         * @description A row in the release list. It carries its stack and its readiness **inline** because the
+         *     list is grouped by stack and draws two meters and a badge per row, and a list of ids the
+         *     client then resolves one at a time is N+1 over a screen the server already has every
+         *     answer for.
          */
         ReleaseSummary: {
             /** Format: uuid */
             id: string;
+            /** Format: uuid */
+            stackId: string;
+            stackName: string;
             version: string;
             description?: string | null;
             /** Format: date */
             targetDate?: string | null;
             status: components["schemas"]["ReleaseStatus"];
             /** Format: date-time */
-            releasedAt?: string | null;
+            cutAt: string | null;
+            /** Format: date-time */
+            closedAt: string | null;
+            /** @description Counted issues in the release. */
+            includedCount: number;
+            /** @description Counted issues only targeting the release. */
+            targetingCount: number;
             /** Format: date-time */
             createdAt: string;
             readiness: components["schemas"]["ReadinessSummary"];
         };
         /**
-         * @description The delivery half of readiness, counted over D8's set.
+         * @description The delivery half of readiness. ~~Counted over D8's set (story-level issues)~~ → superseded
+         *     2026-12-20 (plan 036): over every non-epic issue targeting or in the release whose parent is
+         *     not in the same release; `total` is targeting + in, `done` is in. The count names below are
+         *     unchanged.
          *
          *     **There is no `blocked` count**, and `release.html` draws one. `IssueStatusKind` has exactly
          *     three members — `NOT_STARTED`, `IN_PROGRESS`, `DONE` (D2) — so "blocked" is a status *name*
@@ -19828,6 +20172,12 @@ export interface components {
             /** @description Whether any execution has been recorded against this version for any linked case. */
             hasRun: boolean;
             linkedCases: number;
+            /**
+             * @description Results posted with this version only while several stacks of the project have it, so
+             *     they count for none of them. See `ReadinessSummary.resultsWithoutStack`. Zero is a real
+             *     answer and is **not** null when `hasRun` is false.
+             */
+            resultsWithoutStack: number;
             /** @description Linked cases with any result against this version. */
             withResult?: number | null;
             passed?: number | null;
@@ -19876,8 +20226,6 @@ export interface components {
             startDate?: string | null;
             /** Format: date */
             targetDate?: string | null;
-            /** Format: uuid */
-            releaseId?: string | null;
             statusKind: components["schemas"]["IssueStatusKind"];
             /**
              * @description D8's percentage, computed server-side and read everywhere — never recomputed in a
@@ -19913,55 +20261,105 @@ export interface components {
             version: string;
             /** Format: date */
             targetDate?: string | null;
+            /**
+             * Format: date
+             * @description The day this release is drawn on, decided here so no client repeats the rule: the target
+             *     date of an `OPEN` release, the day of `cutAt` for a `CUT` one, the day of `closedAt` for a
+             *     `CLOSED` one. Null for an open release with no target date — it is a point with no
+             *     position and the client lists it beside the lane.
+             */
+            date: string | null;
             status: components["schemas"]["ReleaseStatus"];
             verdict: components["schemas"]["ReleaseVerdict"];
+            /** @description Epics with at least one descendant issue targeting or in this release. */
             epics: components["schemas"]["RoadmapEpic"][];
         };
+        /** @description One active stack and its releases, oldest drawn date first, undated open release last. */
+        RoadmapLane: {
+            stack: components["schemas"]["StackRef"];
+            releases: components["schemas"]["RoadmapRelease"][];
+        };
         /**
-         * @description `work-timeline.html`.
+         * @description `work-timeline.html`, **one lane per active stack** (plan 036; it was one flat list of
+         *     releases).
          *
-         *     **Empty on the day this module merges, and that is a decision rather than a defect.** D14
-         *     migrates nothing into `release`, so the first row here is one a person typed. A client
-         *     rendering this must say so and offer to create one — an empty timeline that explains nothing
-         *     reads as a broken screen, and a reader has no way to tell the difference.
+         *     **A project with no active stack answers `lanes: []`**, which happens only after a Manager
+         *     removes every stack: a new project starts with "Main". A client rendering that must say so
+         *     and point at Settings → Stacks rather than draw an empty timeline that reads as broken.
          */
         Roadmap: {
-            /** @description Every release, in version order — `2.10` after `2.5`, never between `2.1` and `2.2`. */
-            releases: components["schemas"]["RoadmapRelease"][];
+            /** @description Active stacks in stack order. An archived stack has no lane. */
+            lanes: components["schemas"]["RoadmapLane"][];
             /**
-             * @description Every epic that cannot be drawn under a release: one with **no dates at all**, whatever
-             *     its release, and one with **no target release**, whatever its dates. An epic with no
-             *     dates does not disappear from the roadmap — it lands here, where it can be seen and
-             *     given some.
+             * @description Every epic that cannot be drawn under a release: one **none of whose issues targets or
+             *     is in any release**, and one with **no dates at all**. An epic with no dates does not
+             *     disappear from the roadmap — it lands here, where it can be seen and given some.
              */
             unscheduled: components["schemas"]["RoadmapEpic"][];
         };
         /**
-         * @description A version, and optionally a date and a description. **Nothing else is required**, and there
-         *     is no field for a sprint, a velocity or a second project: planning has a cadence because
-         *     releases have dates, not because anybody invented a two-week rhythm they do not work in.
-         */
-        ReleaseInput: {
-            version: string;
-            description?: string | null;
-            /**
-             * Format: date
-             * @description A date in the past is accepted. A release that slipped is a real state, and refusing it would make it unrecordable.
-             */
-            targetDate?: string | null;
-        };
-        /**
          * @description Every field optional; an absent key is "leave it".
          *
-         *     **`status` is not here.** Publishing is `POST /releases/{releaseId}/publish` and costs
-         *     `release:cut`, which `project:contribute` does not imply — a status property here would be
-         *     that state moved behind the other key.
+         *     **`status` is not here, and neither is a stack.** A release stays in its stack, and leaves
+         *     `OPEN` only through the cut (a later feature, `release:cut`). `version` and `targetDate` are
+         *     refused with `422` `release-frozen` once the release is `CUT` or `CLOSED`.
          */
         ReleaseUpdate: {
             version?: string;
             description?: string | null;
             /** Format: date */
             targetDate?: string | null;
+        };
+        /** @description A stack as it appears on an issue or a roadmap lane — never its releases. */
+        StackRef: {
+            /** Format: uuid */
+            id: string;
+            /** @example Backend */
+            name: string;
+        };
+        /**
+         * @description A product line of a project — Backend, Frontend, Mobile — with **exactly one open release
+         *     while it is active** (plan 036). A new project has one, "Main".
+         */
+        Stack: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            projectId: string;
+            /**
+             * @description Unique within the project in any case ("backend" and "Backend" are one name).
+             * @example Backend
+             */
+            name: string;
+            /** @description Order within the project, from 0. */
+            position: number;
+            /**
+             * Format: date-time
+             * @description Null while active.
+             */
+            archivedAt: string | null;
+            /** @description The stack's open release. **Null exactly when the stack is archived.** */
+            openRelease: components["schemas"]["ReleaseRef"] | null;
+            /** @description Issues (not deleted) carrying this stack. What a Manager reads before archiving. */
+            issueCount: number;
+        };
+        StackInput: {
+            /** @example Backend */
+            name: string;
+            /**
+             * @description The version of the stack's first open release. Absent or null means `1.0.0`.
+             * @example 1.0.0
+             */
+            firstVersion?: string | null;
+        };
+        /** @description A rename. Nothing else about a stack is edited by `PATCH`; order and archive have their own operations. */
+        StackUpdate: {
+            /** @example Backend */
+            name: string;
+        };
+        StackOrder: {
+            /** @description Every active stack of the project, once each, in the order wanted. */
+            stackIds: string[];
         };
         /**
          * @description An issue as it appears on something that is not an issue — a test case's **Verifies**
@@ -20822,6 +21220,13 @@ export interface components {
             position: number;
             /** @description True for the lowest-position row; computed, not stored. */
             primary: boolean;
+            /**
+             * Format: uuid
+             * @description The stack this repository's code ships in, or null. **A hint only** — the issue's own
+             *     stack is what counts; the assistant and merge features read this to guess one. Cleared to
+             *     null when the stack is deleted.
+             */
+            stackId: string | null;
         };
         ProjectRepositoryInput: {
             name: string;
@@ -20830,6 +21235,12 @@ export interface components {
             /** @description `/` for the repository root. */
             subdirectory: string;
             buildCommand: string;
+            /**
+             * Format: uuid
+             * @description An active stack of this project, or null for none. **Optional, and absent differs from
+             *     null on a `PATCH`:** absent leaves the stack as it is, null clears it.
+             */
+            stackId?: string | null;
         };
         /**
          * @description Everything an assistant needs to work one task, assembled in one read (§3.1's grounding
@@ -22076,6 +22487,7 @@ export interface components {
     };
     parameters: {
         ProjectId: string;
+        StackId: string;
         ClientId: string;
         RateCardId: string;
         InvoiceId: string;
@@ -25575,6 +25987,13 @@ export interface operations {
                 sort?: "key" | "title" | "status" | "dueDate" | "estimateHours";
                 /** @description D30 — only AI-eligible issues. The assistant queue tool combines it with assigneeId=owner. */
                 agentEligible?: boolean;
+                /**
+                 * @description Only issues that target or are in this release (`IssueSummary.releaseState` says which).
+                 *     Plan 036: the release screen's two lists, *In the release* and *Targeting*, are this read.
+                 *     A release of another project narrows the list to nothing rather than answering 404, as
+                 *     `planId` does on the runs list.
+                 */
+                releaseId?: string;
             };
             header?: never;
             path?: never;
@@ -25660,6 +26079,18 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            /**
+             * @description The stack or release rules refuse the combination. `type` is one of `epic-has-no-stack`,
+             *     `stack-archived`, `release-needs-stack`, `release-not-open`, `release-wrong-stack`.
+             */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
         };
     };
     getIssue: {
@@ -25764,6 +26195,87 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            /**
+             * @description The stack or release rules refuse the change. `type` is one of `epic-has-no-stack`,
+             *     `stack-archived`, `release-needs-stack`, `release-not-open`, `release-wrong-stack`,
+             *     `release-frozen`.
+             */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    includeInRelease: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The issue, now `IN` its stack's open release. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Issue"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description The issue cannot enter a release (`type` `epic-has-no-stack`, `release-needs-stack` or `release-frozen`). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    excludeFromRelease: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The issue, now `TARGETING` (or unchanged). */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Issue"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description The issue's release is cut or closed (`type` `release-frozen`). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
         };
     };
     searchIssues: {
@@ -27933,9 +28445,12 @@ export interface operations {
             404: components["responses"]["NotFound"];
         };
     };
-    listReleases: {
+    listStacks: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Also return archived stacks, after the active ones. Absent means false. */
+                includeArchived?: boolean;
+            };
             header?: never;
             path: {
                 projectId: components["parameters"]["ProjectId"];
@@ -27944,20 +28459,21 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Releases, newest version last. */
+            /** @description The stacks, by position. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ReleaseSummary"][];
+                    "application/json": components["schemas"]["Stack"][];
                 };
             };
             401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
         };
     };
-    createRelease: {
+    createStack: {
         parameters: {
             query?: never;
             header?: {
@@ -27983,35 +28499,35 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ReleaseInput"];
+                "application/json": components["schemas"]["StackInput"];
             };
         };
         responses: {
-            /** @description A replay — the `Idempotency-Key` had already created this release. */
+            /** @description A replay — the `Idempotency-Key` had already created this stack. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Release"];
+                    "application/json": components["schemas"]["Stack"];
                 };
             };
-            /** @description Created */
+            /** @description Created, with its open release. */
             201: {
                 headers: {
-                    /** @description The new release's canonical URL. */
+                    /** @description The new stack's canonical URL. */
                     Location?: string;
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Release"];
+                    "application/json": components["schemas"]["Stack"];
                 };
             };
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
-            /** @description This project already has a release with that version. */
+            /** @description A stack of this project already has that name (`type` `stack-name-taken`). */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -28020,6 +28536,215 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
+        };
+    };
+    reorderStacks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StackOrder"];
+            };
+        };
+        responses: {
+            /** @description The active stacks in their new order. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Stack"][];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description `stackIds` is not every active stack of the project exactly once (`type` `stack-order-incomplete`). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    deleteStack: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                stackId: components["parameters"]["StackId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description The stack has carried an issue or has a release that is not an empty open one (`type` `stack-has-history`). Archive it. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    updateStack: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                stackId: components["parameters"]["StackId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StackUpdate"];
+            };
+        };
+        responses: {
+            /** @description Renamed */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Stack"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description Another stack of this project has that name (`type` `stack-name-taken`). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    archiveStack: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                stackId: components["parameters"]["StackId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Archived */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Stack"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description The open release holds issues, or a release of the stack is cut (`type` `stack-in-use`). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    unarchiveStack: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                stackId: components["parameters"]["StackId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Active again, with its open release. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Stack"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description An active stack of the project now has this name (`type` `stack-name-taken`). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listReleases: {
+        parameters: {
+            query?: {
+                /** @description Only this stack's releases. */
+                stackId?: string;
+                /** @description Only releases in this state. */
+                status?: components["schemas"]["ReleaseStatus"];
+            };
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Releases, in the order above. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReleaseSummary"][];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
         };
     };
     getRelease: {
@@ -28041,28 +28766,6 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["Release"];
                 };
-            };
-            401: components["responses"]["Unauthorized"];
-            404: components["responses"]["NotFound"];
-        };
-    };
-    deleteRelease: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                releaseId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Deleted */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
@@ -28097,7 +28800,7 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
-            /** @description Another release in this project already has that version. */
+            /** @description Another release of this stack already has that version (`type` `release-version-taken`). */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -28106,31 +28809,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-        };
-    };
-    publishRelease: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                releaseId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Released. */
-            200: {
+            /** @description The release is cut or closed and `version` or `targetDate` was sent (`type` `release-frozen`). */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Release"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
         };
     };
     getReleaseReadiness: {

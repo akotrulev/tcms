@@ -314,17 +314,31 @@ export {
 */
 export {
   useCaseVerifications,
-  useCreateRelease,
-  useDeleteRelease,
+  useExcludeFromRelease,
+  useIncludeInRelease,
   useIssueTestCases,
-  usePublishRelease,
+  useOpenReleases,
   usePutIssueTestCases,
   useReadiness,
   useRelease,
+  useReleaseIssues,
   useReleases,
   useRoadmap,
   useUpdateRelease,
 } from './releases';
+/*
+  Stacks (plan 036). Seven operations; every write sweeps the readers through
+  `invalidateStackReaders`, and reorder is the one optimistic write.
+*/
+export {
+  useArchiveStack,
+  useCreateStack,
+  useDeleteStack,
+  useRenameStack,
+  useReorderStacks,
+  useStacks,
+  useUnarchiveStack,
+} from './stacks';
 /*
   Imports (014 M4). Two queries and three mutations — and the two mutations that look like reads are
   mutations because their bodies carry an API token, which must never become a cache key. The

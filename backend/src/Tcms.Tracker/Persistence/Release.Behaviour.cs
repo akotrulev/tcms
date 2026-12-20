@@ -3,13 +3,14 @@ using Tcms.Http.Contract;
 
 namespace Tcms.Tracker.Persistence;
 
-/// <summary>The writers of the Java <c>Release</c>. Each writer of a stored row moves <see cref="LockVersion"/> once.</summary>
+/// <summary>The writers of the Java <c>Release</c>, which is a stack's and is born <c>OPEN</c>. Each writer of a stored row moves <see cref="LockVersion"/> once.</summary>
 public sealed partial class Release
 {
     internal static Release Create(
         Guid id,
         Guid companyId,
         Guid projectId,
+        Guid stackId,
         string version,
         string? description,
         DateOnly? targetDate,
@@ -21,9 +22,35 @@ public sealed partial class Release
             Id = id,
             CompanyId = companyId,
             ProjectId = projectId,
+            StackId = stackId,
             Description = description,
             TargetDate = targetDate,
-            Status = nameof(ReleaseStatus.PLANNED),
+            Status = nameof(ReleaseStatus.OPEN),
+            CreatedAt = now.UtcDateTime,
+            CreatedBy = userId,
+            UpdatedAt = now.UtcDateTime,
+            UpdatedBy = userId,
+        };
+        release.Rename(version);
+        return release;
+    }
+
+    /// <summary>
+    /// A release an import brings in, already shipped in its source: <c>CLOSED</c>, cut and closed at the moment of the import
+    /// (plan 036 §2). Nothing else makes a closed release until the cut and close transitions land.
+    /// </summary>
+    internal static Release ImportedClosed(
+        Guid id, Guid companyId, Guid projectId, Guid stackId, string version, Guid userId, DateTimeOffset now)
+    {
+        var release = new Release
+        {
+            Id = id,
+            CompanyId = companyId,
+            ProjectId = projectId,
+            StackId = stackId,
+            Status = nameof(ReleaseStatus.CLOSED),
+            CutAt = now.UtcDateTime,
+            ClosedAt = now.UtcDateTime,
             CreatedAt = now.UtcDateTime,
             CreatedBy = userId,
             UpdatedAt = now.UtcDateTime,
@@ -50,24 +77,5 @@ public sealed partial class Release
         UpdatedAt = now.UtcDateTime;
         UpdatedBy = userId;
         LockVersion++;
-    }
-
-    /// <summary>
-    /// False, writing nothing, for a release already out: a second press is not a second shipment, so <see cref="ReleasedAt"/> is
-    /// never restamped. Readiness does not gate it.
-    /// </summary>
-    internal bool Publish(Guid userId, DateTimeOffset now)
-    {
-        if (Status == nameof(ReleaseStatus.RELEASED))
-        {
-            return false;
-        }
-
-        Status = nameof(ReleaseStatus.RELEASED);
-        ReleasedAt = now.UtcDateTime;
-        UpdatedAt = now.UtcDateTime;
-        UpdatedBy = userId;
-        LockVersion++;
-        return true;
     }
 }

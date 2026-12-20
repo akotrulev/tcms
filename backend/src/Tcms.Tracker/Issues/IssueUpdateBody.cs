@@ -16,7 +16,8 @@ internal sealed record IssueUpdateBody(
     DateOnly? StartDate,
     DateOnly? TargetDate,
     DateOnly? DueDate,
-    Guid? ReleaseId,
+    Guid? StackId,
+    IssueReleaseIntent? Release,
     bool? AgentEligible,
     string? PrUrl,
     IReadOnlyList<CriterionBody?>? AcceptanceCriteria);

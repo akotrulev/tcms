@@ -3,7 +3,8 @@ import userEvent from '@testing-library/user-event'
 import { Route, Routes } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { api } from '../../api/client'
-import type { PermissionKey, Release, ReleaseReadiness } from '../../api/types'
+import { ApiError } from '../../api/client'
+import type { IssueSummary, PermissionKey, Release, ReleaseReadiness } from '../../api/types'
 import { TestProviders } from '../../test/TestProviders'
 import { createTestQueryClient } from '../../test/queryClient'
 import { heldPermissions } from '../../test/permissions'
@@ -16,8 +17,11 @@ import {
   aReleaseTests,
   aRoadmapEpic,
   aStatusRef,
+  anIssue,
+  anIssueSummary,
   anIssueType,
 } from '../../test/fixtures'
+import { drivingAFailedWrite } from '../../test/renderFailures'
 import { ReleaseDetailPage } from './ReleaseDetailPage'
 
 /**
@@ -28,9 +32,9 @@ import { ReleaseDetailPage } from './ReleaseDetailPage'
  * 2. **Done and failing gets the red banner**, derived here because both the story key and the case
  *    key are links and a server-assembled sentence cannot carry them.
  * 3. **A version with no run shows the *"If nothing had run"* panel, never a zero meter** (D-d).
- * 4. **`Mark released` is gated on `release:cut`** — a key `project:contribute` does not imply — and
- *    it is *not* gated on readiness: the confirmation names what is outstanding and lets the person
- *    go ahead, because a team recording a release with a known failure is a real thing.
+ * 4. **The header is editable while the release is open, and only then** (J3) — and `Mark released` is
+ *    gone. The two lists, *In the release* and *Targeting*, move an issue with Move in / Move out
+ *    (AC9), and are read-only once the release is cut or closed.
  */
 
 const PROJECT = 'p1'
@@ -43,10 +47,12 @@ const BLOCKED = aStatusRef({ id: 's-blocked', name: 'Blocked', kind: 'IN_PROGRES
 function mockReads(
   readiness: ReleaseReadiness,
   release: Release = aRelease({ id: RELEASE, version: '2.4', targetDate: '2026-09-18' }),
-  permissions: PermissionKey[] = ['project:contribute', 'release:cut'],
+  permissions: PermissionKey[] = ['project:contribute', 'issue:write'],
+  issues: IssueSummary[] = [],
 ) {
   vi.spyOn(api, 'get').mockImplementation((async (path: string) => {
     if (path.startsWith('/me/permissions')) return heldPermissions(permissions, {}, PROJECT)
+    if (path.startsWith('/issues?')) return issues
     // Anchored one segment tighter than the release read, which is the collision the harness warns
     // about: `/releases/{id}` and `/releases/{id}/readiness` share a prefix.
     if (/^\/releases\/[^/]+\/readiness$/.test(path)) return readiness
@@ -125,6 +131,15 @@ beforeEach(() => {
 })
 
 describe('readiness, with the blocking stories named', () => {
+  it('links the burn-up to this release on the analytics page, not to the test reports', async () => {
+    mockReads(readyish())
+    renderPage()
+
+    const link = await screen.findByTestId('Release.Reports')
+
+    expect(link).toHaveAttribute('href', `/projects/${PROJECT}/analytics?release=${RELEASE}`)
+  })
+
   it('draws the three tiles from the server’s numbers', async () => {
     mockReads(readyish())
     renderPage()
@@ -277,52 +292,301 @@ describe('a version nothing has run against', () => {
   })
 })
 
-describe('Mark released', () => {
-  it('confirms, names what is outstanding, and still lets it through', async () => {
-    mockReads(readyish())
-    const post = vi
-      .spyOn(api, 'post')
-      .mockResolvedValue(
-        aRelease({ id: RELEASE, version: '2.4', status: 'RELEASED' }) as never,
-      )
-    const user = userEvent.setup()
-    renderPage()
+const IN = anIssueSummary({
+  key: 'ACME-118',
+  title: 'Guest checkout without an account',
+  releaseState: 'IN',
+  status: DONE,
+})
+const TARGETING = anIssueSummary({
+  key: 'ACME-119',
+  title: 'Apply a gift card at checkout',
+  releaseState: 'TARGETING',
+  status: BLOCKED,
+})
 
-    await waitFor(() => expect(screen.getByTestId('Release.Publish')).toBeEnabled())
-    await user.click(screen.getByTestId('Release.Publish'))
-
-    const dialog = await screen.findByTestId('Release.Publish.Confirm')
-    // Readiness does not gate this — the contract is explicit that refusing would assert a release
-    // policy this product cannot know — so the dialog reports rather than blocks.
-    expect(dialog).toHaveTextContent('6 of 27 counted stories are not done')
-
-    await user.click(screen.getByTestId('Release.Publish.Confirm.Yes'))
-    await waitFor(() => expect(post).toHaveBeenCalledWith(`/releases/${RELEASE}/publish`, {}, expect.anything()))
-  })
-
-  it('is disabled without `release:cut`, which `project:contribute` does not imply', async () => {
-    // `PermissionGate` remounts the control it gates, so the query is inside the `waitFor`.
-    mockReads(readyish(), undefined, ['project:contribute'])
+describe('the header, editable while open (J3)', () => {
+  it('names the stack and the state, and offers Edit while open', async () => {
+    mockReads(readyish(), aRelease({ id: RELEASE, version: '2.4', stackName: 'Backend' }))
     renderPage()
 
     await screen.findByTestId('Release.Tile.Stories')
-    await waitFor(() => expect(screen.getByTestId('Release.Publish')).toBeDisabled())
+    expect(screen.getByTestId('Release.State')).toHaveTextContent('Open')
+    expect(screen.getByTestId('Release.Stack')).toHaveTextContent('Backend')
+    await waitFor(() => expect(screen.getByTestId('Release.Edit')).toBeEnabled())
   })
 
-  it('is absent on an already-released release', async () => {
-    /*
-      The one place §31's disable-don't-hide does not apply: the state is reached, so there is no
-      capability left to advertise and hiding says nothing about the reader's access.
-    */
+  it('saves a new version and a target date, sending the date as written', async () => {
+    mockReads(readyish())
+    const patch = vi
+      .spyOn(api, 'patch')
+      .mockResolvedValue(aRelease({ id: RELEASE, version: '3.0.0', targetDate: '2026-10-01' }) as never)
+    const user = userEvent.setup()
+    renderPage()
+
+    await waitFor(() => expect(screen.getByTestId('Release.Edit')).toBeEnabled())
+    await user.click(screen.getByTestId('Release.Edit'))
+    const version = await screen.findByTestId('Release.Edit.Version')
+    await user.clear(version)
+    await user.type(version, '3.0.0')
+    await user.clear(screen.getByTestId('Release.Edit.TargetDate'))
+    await user.type(screen.getByTestId('Release.Edit.TargetDate'), '2026-10-01')
+    await user.click(screen.getByTestId('Release.Edit.Save'))
+
+    await waitFor(() =>
+      expect(patch).toHaveBeenCalledWith(
+        `/releases/${RELEASE}`,
+        { version: '3.0.0', targetDate: '2026-10-01', description: null },
+        expect.anything(),
+      ),
+    )
+    await waitFor(() => expect(screen.queryByTestId('Release.Edit.Save')).not.toBeInTheDocument())
+  })
+
+  it('shows the server’s sentence when the version is taken in the stack, and stays open (AC11)', async () => {
+    drivingAFailedWrite()
+    mockReads(readyish())
+    vi.spyOn(api, 'patch').mockRejectedValue(
+      new ApiError(409, 'Backend already has a release 2.4.0.', null, null, null, null, null, null, null, 'release-version-taken'),
+    )
+    const user = userEvent.setup()
+    renderPage()
+
+    await waitFor(() => expect(screen.getByTestId('Release.Edit')).toBeEnabled())
+    await user.click(screen.getByTestId('Release.Edit'))
+    await user.click(await screen.findByTestId('Release.Edit.Save'))
+
+    expect(await screen.findByTestId('Release.Edit.Error')).toHaveTextContent(
+      'Backend already has a release 2.4.0.',
+    )
+    expect(screen.getByTestId('Release.Edit.Save')).toBeInTheDocument()
+  })
+
+  it('starts from the release as it is, clears a date as null and writes a description', async () => {
     mockReads(
-      aReleaseReadiness({ releaseId: RELEASE, status: 'RELEASED', verdict: 'READY' }),
-      aRelease({ id: RELEASE, status: 'RELEASED', releasedAt: '2026-08-07T00:00:00Z' }),
+      readyish(),
+      aRelease({ id: RELEASE, version: '2.4', targetDate: '2026-09-18', description: 'Old words' }),
+    )
+    const patch = vi.spyOn(api, 'patch').mockResolvedValue(aRelease({ id: RELEASE }) as never)
+    const user = userEvent.setup()
+    renderPage()
+
+    await waitFor(() => expect(screen.getByTestId('Release.Edit')).toBeEnabled())
+    await user.click(screen.getByTestId('Release.Edit'))
+    expect(await screen.findByTestId('Release.Edit.Version')).toHaveValue('2.4')
+    expect(screen.getByTestId('Release.Edit.TargetDate')).toHaveValue('2026-09-18')
+    expect(screen.getByTestId('Release.Edit.Description')).toHaveValue('Old words')
+
+    await user.clear(screen.getByTestId('Release.Edit.TargetDate'))
+    await user.clear(screen.getByTestId('Release.Edit.Description'))
+    await user.type(screen.getByTestId('Release.Edit.Description'), 'New words')
+    await user.click(screen.getByTestId('Release.Edit.Save'))
+
+    await waitFor(() =>
+      expect(patch).toHaveBeenCalledWith(
+        `/releases/${RELEASE}`,
+        { version: '2.4', targetDate: null, description: 'New words' },
+        expect.anything(),
+      ),
+    )
+  })
+
+  it('closes on Cancel without saving', async () => {
+    mockReads(readyish())
+    const patch = vi.spyOn(api, 'patch')
+    const user = userEvent.setup()
+    renderPage()
+
+    await waitFor(() => expect(screen.getByTestId('Release.Edit')).toBeEnabled())
+    await user.click(screen.getByTestId('Release.Edit'))
+    await user.click(await screen.findByTestId('Release.Edit.Cancel'))
+
+    await waitFor(() => expect(screen.queryByTestId('Release.Edit.Save')).not.toBeInTheDocument())
+    expect(patch).not.toHaveBeenCalled()
+  })
+
+  it('refuses an empty version before asking the server', async () => {
+    mockReads(readyish())
+    const patch = vi.spyOn(api, 'patch')
+    const user = userEvent.setup()
+    renderPage()
+
+    await waitFor(() => expect(screen.getByTestId('Release.Edit')).toBeEnabled())
+    await user.click(screen.getByTestId('Release.Edit'))
+    await user.clear(await screen.findByTestId('Release.Edit.Version'))
+    await user.click(screen.getByTestId('Release.Edit.Save'))
+
+    expect(await screen.findByText('Give it a version.')).toBeInTheDocument()
+    expect(patch).not.toHaveBeenCalled()
+  })
+
+  it('is disabled without `project:contribute`', async () => {
+    mockReads(readyish(), undefined, ['project:read'])
+    renderPage()
+
+    await screen.findByTestId('Release.Tile.Stories')
+    // `PermissionGate` remounts the control it gates, so the query is inside the `waitFor`.
+    await waitFor(() => expect(screen.getByTestId('Release.Edit')).toBeDisabled())
+  })
+
+  it.each([
+    ['CUT', 'cut'],
+    ['CLOSED', 'closed'],
+  ] as const)('is read-only once %s: no Edit, and the day it was %s', async (status, verb) => {
+    mockReads(
+      aReleaseReadiness({ releaseId: RELEASE, status, verdict: 'READY' }),
+      aRelease({
+        id: RELEASE,
+        status,
+        cutAt: '2026-08-20T09:00:00Z',
+        closedAt: status === 'CLOSED' ? '2026-08-27T09:00:00Z' : null,
+      }),
     )
     renderPage()
 
     await screen.findByTestId('Release.Tile.Stories')
-    expect(screen.queryByTestId('Release.Publish')).not.toBeInTheDocument()
-    expect(screen.getByTestId('Release.Badge')).toHaveTextContent('Released')
+    expect(screen.queryByTestId('Release.Edit')).not.toBeInTheDocument()
+    expect(screen.getByTestId('Release.Frozen')).toHaveTextContent(`${verb} `)
+    expect(screen.queryByText(/mark released/i)).not.toBeInTheDocument()
+  })
+
+  it('badges a closed release Closed whatever its verdict', async () => {
+    mockReads(
+      aReleaseReadiness({ releaseId: RELEASE, status: 'CLOSED', verdict: 'NOT_READY' }),
+      aRelease({ id: RELEASE, status: 'CLOSED', closedAt: '2026-08-27T09:00:00Z' }),
+    )
+    renderPage()
+
+    await screen.findByTestId('Release.Tile.Stories')
+    expect(screen.getByTestId('Release.Badge')).toHaveTextContent('Closed')
+  })
+})
+
+describe('In the release and Targeting (AC9)', () => {
+  it('splits the release’s issues into the two lists by their state', async () => {
+    mockReads(readyish(), undefined, undefined, [IN, TARGETING])
+    renderPage()
+
+    const inList = await screen.findByTestId('Release.Issues.In')
+    const targeting = screen.getByTestId('Release.Issues.Targeting')
+
+    expect(within(inList).getByTestId('Release.Issues.In.Title')).toHaveTextContent('In the release · 1')
+    expect(within(inList).getByText(/ACME-118/)).toBeInTheDocument()
+    expect(within(targeting).getByTestId('Release.Issues.Targeting.Title')).toHaveTextContent('Targeting · 1')
+    expect(within(targeting).getByText(/ACME-119/)).toBeInTheDocument()
+    expect(within(inList).queryByText(/ACME-119/)).not.toBeInTheDocument()
+  })
+
+  it('moves a targeting issue in, with the issue’s own key', async () => {
+    mockReads(readyish(), undefined, undefined, [TARGETING])
+    const post = vi
+      .spyOn(api, 'post')
+      .mockResolvedValue(anIssue({ key: 'ACME-119', releaseState: 'IN' }) as never)
+    const user = userEvent.setup()
+    renderPage()
+
+    await waitFor(() => expect(screen.getByTestId('Release.Issues.Targeting.Row.MoveIn')).toBeEnabled())
+    await user.click(screen.getByTestId('Release.Issues.Targeting.Row.MoveIn'))
+
+    await waitFor(() =>
+      expect(post).toHaveBeenCalledWith('/issues/ACME-119/release/include', {}, expect.anything()),
+    )
+  })
+
+  it('moves an included issue out', async () => {
+    mockReads(readyish(), undefined, undefined, [IN])
+    const post = vi
+      .spyOn(api, 'post')
+      .mockResolvedValue(anIssue({ key: 'ACME-118', releaseState: 'TARGETING' }) as never)
+    const user = userEvent.setup()
+    renderPage()
+
+    await waitFor(() => expect(screen.getByTestId('Release.Issues.In.Row.MoveOut')).toBeEnabled())
+    await user.click(screen.getByTestId('Release.Issues.In.Row.MoveOut'))
+
+    await waitFor(() =>
+      expect(post).toHaveBeenCalledWith('/issues/ACME-118/release/exclude', {}, expect.anything()),
+    )
+  })
+
+  it('shows the server’s refusal and keeps both lists', async () => {
+    drivingAFailedWrite()
+    mockReads(readyish(), undefined, undefined, [IN, TARGETING])
+    vi.spyOn(api, 'post').mockRejectedValue(
+      new ApiError(422, 'ACME-119 is in a release that is no longer open.', null, null, null, null, null, null, null, 'release-not-open'),
+    )
+    const user = userEvent.setup()
+    renderPage()
+
+    await waitFor(() => expect(screen.getByTestId('Release.Issues.Targeting.Row.MoveIn')).toBeEnabled())
+    await user.click(screen.getByTestId('Release.Issues.Targeting.Row.MoveIn'))
+
+    expect(await screen.findByTestId('Release.Issues.Refused')).toHaveTextContent(
+      'ACME-119 is in a release that is no longer open.',
+    )
+    expect(screen.getByTestId('Release.Issues.In')).toBeInTheDocument()
+  })
+
+  it('disables Move in without `issue:write`, rather than hiding it', async () => {
+    mockReads(readyish(), undefined, ['project:contribute'], [TARGETING])
+    renderPage()
+
+    await screen.findByTestId('Release.Issues.Targeting')
+    await waitFor(() => expect(screen.getByTestId('Release.Issues.Targeting.Row.MoveIn')).toBeDisabled())
+  })
+
+  it('offers neither move on a cut release, whose issues are fixed', async () => {
+    mockReads(
+      aReleaseReadiness({ releaseId: RELEASE, status: 'CUT' }),
+      aRelease({ id: RELEASE, status: 'CUT', cutAt: '2026-08-20T09:00:00Z' }),
+      undefined,
+      [IN, TARGETING],
+    )
+    renderPage()
+
+    await screen.findByTestId('Release.Issues.In')
+    expect(screen.queryByTestId('Release.Issues.In.Row.MoveOut')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('Release.Issues.Targeting.Row.MoveIn')).not.toBeInTheDocument()
+  })
+
+  it('says each list is empty in its own words', async () => {
+    mockReads(readyish(), undefined, undefined, [])
+    renderPage()
+
+    expect(await screen.findByTestId('Release.Issues.In.Empty')).toHaveTextContent('Nothing is in this release yet.')
+    expect(screen.getByTestId('Release.Issues.Targeting.Empty')).toHaveTextContent('No issue is waiting')
+  })
+})
+
+describe('results posted without a stack', () => {
+  it('says how many arrived and what to do about it, on the evidence panel', async () => {
+    mockReads(
+      aReleaseReadiness({
+        releaseId: RELEASE,
+        tests: aReleaseTests({ hasRun: true, linkedCases: 2, withResult: 2, passed: 2, failed: 0, blocked: 0, untested: 0, resultsWithoutStack: 4 }),
+      }),
+    )
+    renderPage()
+
+    expect(await screen.findByTestId('Release.Evidence.NoStack')).toHaveTextContent('4 results posted without a stack')
+  })
+
+  it('says it on the untested panel too, and is absent when there are none', async () => {
+    mockReads(
+      aReleaseReadiness({
+        releaseId: RELEASE,
+        tests: aReleaseTests({ hasRun: false, linkedCases: 1, resultsWithoutStack: 2 }),
+      }),
+    )
+    const { unmount } = renderPage()
+    expect(await screen.findByTestId('Release.Evidence.NoStack')).toHaveTextContent('2 results posted without a stack')
+    unmount()
+
+    vi.restoreAllMocks()
+    mockReads(aReleaseReadiness({ releaseId: RELEASE }))
+    renderPage()
+    await screen.findByTestId('Release.Evidence')
+    expect(screen.queryByTestId('Release.Evidence.NoStack')).not.toBeInTheDocument()
   })
 })
 

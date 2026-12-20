@@ -56,6 +56,28 @@ public sealed class ProjectRepositoryClient(ApiClient api, string token)
         return ApiClient.Deserialize<ProjectRepository>(response);
     }
 
+    /// <summary>
+    /// <c>PATCH …/repositories/{id}</c> with <paramref name="body"/> as written: <c>stackId</c> absent leaves the stack, <c>null</c> clears
+    /// it (plan 036), which <see cref="ProjectRepositoryInput"/> cannot say because it always sends the member.
+    /// </summary>
+    public Task<RestResponse> EditJsonRawAsync(Guid projectId, Guid repositoryId, CaseBody body, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(body);
+        return api.ExecuteAsync(
+            Authorized(new RestRequest($"/api/v1/projects/{projectId:D}/repositories/{repositoryId:D}", Method.Patch)
+                .AddStringBody(body.ToJson(), ContentType.Json)),
+            cancellationToken);
+    }
+
+    public Task<RestResponse> AddJsonRawAsync(Guid projectId, CaseBody body, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(body);
+        return api.ExecuteAsync(
+            Authorized(new RestRequest($"/api/v1/projects/{projectId:D}/repositories", Method.Post)
+                .AddStringBody(body.ToJson(), ContentType.Json)),
+            cancellationToken);
+    }
+
     public Task<RestResponse> DeleteRawAsync(Guid projectId, Guid repositoryId, CancellationToken cancellationToken) =>
         api.ExecuteAsync(
             Authorized(new RestRequest($"/api/v1/projects/{projectId:D}/repositories/{repositoryId:D}", Method.Delete)),

@@ -235,6 +235,7 @@ internal sealed partial class IngestionService(
             PlanId: null,
             body.ConfigurationId,
             body.ReleaseVersion,
+            body.ReleaseStack,
             body.BuildNumber,
             body.CommitSha,
             body.Branch,

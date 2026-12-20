@@ -1,8 +1,8 @@
 <!-- orientation-cache v1 -->
 # qa-test-case-designer — orientation cache
 
-**Last verified:** 2026-12-20 (035 TD2)
-**Baseline commit:** `b8ef248a` (035 TD1; TD2's files are uncommitted on top, the queue commits them)
+**Last verified:** 2026-12-20 (036 TD2; gate: DELTA — new suite, the 034 and 035 suites' specs unchanged)
+**Baseline commit:** `ae7be6dd` (036 TD1; TD2's files are uncommitted on top, the queue commits them)
 **Fingerprints:** none keyed; a suite is invalidated by a change to its spec or contract (below)
 
 A lead, not evidence. Code claims are `#volatile`: re-read the cited file every run.
@@ -19,17 +19,21 @@ A lead, not evidence. Code claims are `#volatile`: re-read the cited file every 
 |---|---|---|
 | `034-two-project-roles.md` (+ basis) | spec `docs/specs/2026-12-12-two-project-roles-design.md`, sha256 cbe68ce42809; plan D1–D21 | Setup → Journeys, Rules, States, Connections, Field → Worked numbers → Cleanup → AC/J/§8/TP matrices; `TC-ROLE-001`–`074` |
 | `035-media-on-issues-and-comments.md` (+ basis) | spec `docs/specs/2026-12-12-media-on-issues-and-comments-design.md`, sha256 7ea3c9847361; plan D1–D29 | Setup → Journeys, Rules, States, Connections, Field → Worked numbers → Cleanup → AC/J/§8/TP matrices; `TC-MEDIA-001`–`092` |
+| `036-stacks-and-open-releases.md` (+ basis) | spec `docs/specs/2026-12-20-stacks-and-open-releases-design.md` (2026-12-20); plan D1–D17; test plan v1 | Setup (R-recipes, issue states E/N/A0/A1/A2/X/C/K) → Journeys, Rules, States, Connections, Field → Worked numbers → Cleanup → AC/J/§8/TP matrices (generated from the Source column); `TC-STK-001`–`109` |
 
 ## Conventions
-- A project's task prompt asks for the spec path in every case's Source, written in full.
+- A project's task prompt asks for the spec path in every case's Source, written in full (write a placeholder, expand it with a script; build the AC and TP matrices from the Source column the same way).
 - Case paths use the contract's endpoints and permission keys; no class names or SQL (cited `#observed`
   file lines excepted).
 
 ## Known unknowns
 - 034: basis Q-1–Q-3 and OQ1–OQ6, product owner.
 - 035: basis Q-1–Q-11 and test plan OQ1–OQ10, owner.
+- 036: basis Q-1–Q-9 and test plan OQ1–OQ18, owner; Q-1 (J1 "two groups" vs default Main) designed as three.
+- 036: written before the behaviour (nine operations answer 501); Cut and Closed releases only by SQL recipes.
 - 035: written before the behaviour (ten operations answer 501); expected results are from documents.
 
 ## Session log
+- 2026-12-20 · BUILD · 036 stacks and open releases suite (TD2).
 - 2026-12-20 · BUILD · 035 media on issues and comments suite (TD2).
 - 2026-12-20 · BUILD · 034 two project roles suite (TD2).

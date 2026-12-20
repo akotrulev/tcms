@@ -19,6 +19,12 @@ internal static class TrackerTelemetry
     /// <summary>One field edit, from the gate to the save; tagged with its outcome.</summary>
     public const string IssueUpdateSpan = "tracker.issue.update";
 
+    /// <summary>One <c>include</c> in the stack's open release, from the gate to the commit; tagged with its outcome.</summary>
+    public const string IssueIncludeSpan = "tracker.issue.include";
+
+    /// <summary>One <c>exclude</c> from the release, from the gate to the commit; tagged with its outcome.</summary>
+    public const string IssueExcludeSpan = "tracker.issue.exclude";
+
     /// <summary>One move asked for, from the gate to the save; tagged with its outcome.</summary>
     public const string IssueTransitionSpan = "tracker.issue.transition";
 
@@ -40,9 +46,6 @@ internal static class TrackerTelemetry
     /// <summary>One release's full readiness answer, from the lookup to the answer; tagged with its verdict.</summary>
     public const string ReleaseReadinessSpan = "tracker.release.readiness";
 
-    /// <summary>One publish asked for, from the lookup to the save; tagged with its outcome.</summary>
-    public const string ReleasePublishSpan = "tracker.release.publish";
-
     /// <summary>One dry run, from the gate's yes to the assembled preview; tagged with its provider and outcome.</summary>
     public const string ImportPreviewSpan = "tracker.import.preview";
 
@@ -51,6 +54,9 @@ internal static class TrackerTelemetry
 
     /// <summary>One company's sweep for stranded runs, inside its <c>job.company</c> span.</summary>
     public const string ImportReapSpan = "tracker.import.reap";
+
+    /// <summary>One stack write (add, rename, reorder, archive, unarchive, delete), from the gate to the commit; tagged with its operation and outcome.</summary>
+    public const string StackWriteSpan = "tracker.stack.write";
 
     /// <summary>One draft upload, from the gate to the commit; tagged with its outcome.</summary>
     public const string AttachmentUploadSpan = "tracker.attachment.upload";
@@ -120,10 +126,6 @@ internal static class TrackerTelemetry
     public static readonly Counter<long> BoardMoves = Module.Meter.CreateCounter<long>(
         "tcms.tracker.board.moves", "{move}", "Board card moves.");
 
-    /// <summary>Releases marked released. Publishing one already out writes nothing and is not counted.</summary>
-    public static readonly Counter<long> ReleasesPublished = Module.Meter.CreateCounter<long>(
-        "tcms.tracker.releases.published", "{release}", "Releases published.");
-
     /// <summary>
     /// Calls handed to an import source, by <c>provider</c> and <c>outcome</c> (<c>ok</c>, <c>refused</c>, <c>unavailable</c>);
     /// a site the guard refused counts as <c>refused</c> though no source was asked.
@@ -138,6 +140,14 @@ internal static class TrackerTelemetry
     /// <summary>Issues written by completed import runs.</summary>
     public static readonly Counter<long> ImportIssuesWritten = Module.Meter.CreateCounter<long>(
         "tcms.tracker.import.issues_written", "{issue}", "Issues written by imports.");
+
+    /// <summary>Issues whose stack or release placement changed and committed, by <c>change</c> (<c>stack</c>, <c>target</c>, <c>leave</c>, <c>include</c>, <c>exclude</c>).</summary>
+    public static readonly Counter<long> IssuePlacementsChanged = Module.Meter.CreateCounter<long>(
+        "tcms.tracker.issues.placed", "{issue}", "Issue stack or release placements changed.");
+
+    /// <summary>Stack writes that committed, by <c>operation</c> (<c>create</c>, <c>rename</c>, <c>reorder</c>, <c>archive</c>, <c>unarchive</c>, <c>delete</c>).</summary>
+    public static readonly Counter<long> StacksWritten = Module.Meter.CreateCounter<long>(
+        "tcms.tracker.stacks.written", "{write}", "Stack writes committed.");
 
     /// <summary>The size of each draft stored.</summary>
     public static readonly Histogram<long> AttachmentSize = Module.Meter.CreateHistogram<long>(

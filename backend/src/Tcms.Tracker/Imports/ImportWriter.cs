@@ -111,7 +111,8 @@ internal sealed class ImportWriter(
         var types = await TypesAsync(snapshot, projectId, cancellationToken);
         var ordered = ImportWriteRules.InParentOrder(snapshot.Issues, types);
         var allocation = await keys.AllocateAsync(projectId, Math.Max(1, ordered.Count), cancellationToken);
-        var releaseIds = await releases.ImportReleasesAsync(projectId, snapshot.Versions, dispatch.ActorId, cancellationToken);
+        var imported = await releases.ImportReleasesAsync(projectId, snapshot.Versions, dispatch.ActorId, cancellationToken);
+        var releaseIds = imported.ReleaseIds;
         var labelIds = await LabelsAsync(dispatch, snapshot, now, cancellationToken);
         var people = await PeopleAsync(snapshot, cancellationToken);
         var assignable = await AssignableAsync(ordered, people, projectId, cancellationToken);
@@ -127,10 +128,12 @@ internal sealed class ImportWriter(
             var type = types.GetValueOrDefault(ImportNames.Key(source.TypeName))
                 ?? throw new InvalidOperationException("The source listed no type for one of its issues.");
             var assignee = ImportWriteRules.UserOf(source.AssigneeEmail, people);
+            var releaseId = ImportWriteRules.FirstRelease(source, releaseIds);
             var issue = IssueRow.Imported(
                 ids.NewId(), CompanyId, projectId, source.Key, allocation.SeqAt(index), type.Id, target.Id,
                 ImportWriteRules.ParentOf(source, idsBySourceKey), source.Title, source.Description,
-                ImportWriteRules.FirstRelease(source, releaseIds),
+                releaseId is null ? null : imported.StackId,
+                releaseId,
                 assignee is { } user && assignable.Contains(user) ? user : null,
                 ImportWriteRules.UserOf(source.ReporterEmail, people), dispatch.ActorId, source.CreatedAt ?? now,
                 firstRank + (RankSpacing * index), now);

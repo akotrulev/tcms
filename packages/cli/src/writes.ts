@@ -41,14 +41,18 @@ import {
   removeFile,
   caseInputFrom,
   classify,
+  clearsStack,
   docPageInputFrom,
   createIntent,
   editIntent,
   planInputFrom,
   requireExplicitVersion,
   optionSpecFor,
+  releasePlanFor,
+  releaseWordOf,
   requireProposableCase,
   resolveId,
+  stackToSet,
   usageFor,
   suiteInputFrom,
   type CreateIntent,
@@ -73,7 +77,7 @@ import {
   type Command,
   type CommandContext,
 } from './context.js';
-import { boardOf, labelIds, memberIdOf, releaseOf } from './reads.js';
+import { boardOf, labelIds, memberIdOf, releaseOf, stackOf, stacksOf } from './reads.js';
 import { fields, show, showAuthor, table, type Output } from './output.js';
 
 type TestCaseInput = components['schemas']['TestCaseInput'];
@@ -1428,6 +1432,10 @@ const runCreate: Command = {
     case: { type: 'string', multiple: true },
     tag: { type: 'string', multiple: true },
     release: { type: 'string' },
+    // The stack `--release` belongs to. A version is unique only within a stack, so CI that tests
+    // Backend 1.0.0 and Frontend 1.0.0 says which; without it the results count for the one release
+    // of that version when exactly one stack has it, and for none otherwise.
+    stack: { type: 'string' },
     build: { type: 'string' },
     // §177's Git traceability. `--commit` is the field a CI job filling this in from a shell has
     // ready (`--commit "$(git rev-parse HEAD)"`), which is most of why the flags exist here at all:
@@ -1457,6 +1465,7 @@ const runCreate: Command = {
         // would be a second statement of the same rule.
         tags: completeSet(options['tag']),
         releaseVersion: nullableText(options['release']),
+        releaseStack: nullableText(options['stack']),
         buildNumber: nullableText(options['build']),
         commitSha: nullableText(options['commit']),
         branch: nullableText(options['branch']),
@@ -1722,11 +1731,22 @@ const issueCreate: Command = {
       workflow.types, requireOption(context, 'type'), 'issue type',
     );
 
+    // A stack is a NAME here, resolved against the project's list — never the UUID the contract
+    // takes — and `none` is the shell's null. Read only when asked: most creates name neither.
+    const wantedStack = first(options['stack']);
+    const stack = wantedStack === undefined || clearsStack(wantedStack)
+      ? (wantedStack === undefined ? undefined : null)
+      : stackToSet(await stacksOf(context, true), wantedStack);
+    const wantedRelease = first(options['release']);
+    const plan = wantedRelease === undefined ? undefined : releasePlanFor(releaseWordOf(wantedRelease));
+
     const intent = createIntent({ key: text(options['idempotency-key']) });
-    const created = await client.POST('/issues', {
+    let created = await client.POST('/issues', {
       body: present({
         projectId,
         typeId: type.id,
+        stackId: stack === undefined ? undefined : (stack?.id ?? null),
+        release: plan?.intent,
         title: requireOption(context, 'title'),
         description: nullableText(options['description']),
         parentKey: nullableText(options['parent']),
@@ -1743,12 +1763,20 @@ const issueCreate: Command = {
       tcms: { ...request, ...intent },
     });
 
+    // `in` is not a value of the create body: it is the include call, made on the issue just filed.
+    if (plan?.include) {
+      created = await client.POST('/issues/{key}/release/include', {
+        params: { path: { key: created.key } }, tcms: request,
+      });
+    }
+
     reportWrite(out, json, created, [
       // Server-allocated from the project's own counter — `ACME-1`, `ACME-2` — so it is the first
       // thing the caller learns and the handle every later command takes.
       [outcome(intent, 'Created'), `${show(created.key)} — ${show(created.title)}`],
       ['Type', show(created.type.name)],
       ['Status', show(created.status.name)],
+      ['Stack', show(created.stack?.name)],
     ]);
   },
 };
@@ -2092,48 +2120,155 @@ const labelSet: Command = {
   },
 };
 
-/* ----------------------------------------------------------------- releases ---- */
+/* ------------------------------------------------------------------- stacks ---- */
 
-const releaseCreate: Command = {
-  name: 'release create',
-  summary: 'Plan a version',
-  usage: 'tcms release create --version 2.6 [--date 2026-11-14] [--description TEXT]',
-  options: {
-    version: { type: 'string' },
-    date: { type: 'string' },
-    description: { type: 'string' },
-    'idempotency-key': { type: 'string' },
-  },
-  write: { kind: 'create', permission: 'project:contribute' },
+/**
+ * `tcms stack add Backend [--first-version 2.0.0]` — a stack, and with it its first open release.
+ *
+ * Both are made in one transaction (a stack never exists without an open release), which is why
+ * there is no `release create`: the release a person used to type is now the one a stack opens
+ * with. A `create`, so a retry replays rather than adding a second stack under a name the first
+ * already took.
+ */
+const stackAdd: Command = {
+  name: 'stack add',
+  summary: 'Add a stack, with its first open release (Manager)',
+  usage: 'tcms stack add Backend [--first-version 1.0.0]',
+  options: { 'first-version': { type: 'string' }, 'idempotency-key': { type: 'string' } },
+  write: { kind: 'create', permission: 'project:settings' },
   run: async (context) => {
     const { client, out, json, options, request } = context;
     const projectId = await projectOf(context);
 
     const intent = createIntent({ key: text(options['idempotency-key']) });
-    const created = await client.POST('/projects/{projectId}/releases', {
+    const created = await client.POST('/projects/{projectId}/stacks', {
       params: { path: { projectId } },
       body: present({
-        version: requireOption(context, 'version'),
-        description: nullableText(options['description']),
-        // A date in the past is accepted by the contract on purpose — a release that slipped is a
-        // real state — so nothing here checks it.
-        targetDate: nullableText(options['date']),
-      }) as components['schemas']['ReleaseInput'],
+        name: requireArg(context, 'stack name'),
+        firstVersion: nullableText(options['first-version']),
+      }) as components['schemas']['StackInput'],
       tcms: { ...request, ...intent },
     });
 
     reportWrite(out, json, created, [
-      [outcome(intent, 'Created'), show(created.version)],
-      ['Target date', show(created.targetDate)],
-      ['Status', show(created.status)],
+      [outcome(intent, 'Created'), show(created.name)],
+      ['Open release', show(created.openRelease?.version)],
     ]);
   },
 };
 
+/**
+ * `tcms stack rename Backend Platform`. An `edit` that sends no `If-Match`: `PATCH /stacks/{stackId}`
+ * declares none and `Stack` carries no `lockVersion`, so there is nothing to precondition on —
+ * recorded in `writeConformance.test.ts`'s CREATE_WITHOUT_A_KEY with what it costs. It is a true
+ * delta of one field, so the exposure is a rename racing a rename, and the later one wins.
+ */
+const stackRename: Command = {
+  name: 'stack rename',
+  summary: 'Rename a stack (Manager)',
+  usage: 'tcms stack rename Backend Platform',
+  write: { kind: 'edit', permission: 'project:settings' },
+  run: async (context) => {
+    const { client, out, json, request } = context;
+    const stack = await stackOf(context, requireArg(context, 'stack', 0));
+
+    const updated = await client.PATCH('/stacks/{stackId}', {
+      params: { path: { stackId: stack.id } },
+      body: { name: requireArg(context, 'new name', 1) } as components['schemas']['StackUpdate'],
+      tcms: request,
+    });
+
+    reportWrite(out, json, updated, [['Renamed', `${show(stack.name)} → ${show(updated.name)}`]]);
+  },
+};
+
+/**
+ * `tcms stack archive Backend` — refused with `409 stack-in-use` while its open release holds an
+ * issue or one of its releases is cut. The empty open release goes with it, and `unarchive` opens
+ * the next one, so this is a `state` and not a `delete`: nothing is lost that one command does not
+ * bring back.
+ */
+const stackArchive: Command = {
+  name: 'stack archive',
+  summary: 'Archive a stack that nothing is using (Manager)',
+  usage: 'tcms stack archive Backend',
+  write: { kind: 'state', permission: 'project:settings' },
+  run: async (context) => {
+    const { client, out, json, request } = context;
+    const stack = await stackOf(context, requireArg(context, 'stack'));
+
+    const archived = await client.POST('/stacks/{stackId}/archive', {
+      params: { path: { stackId: stack.id } },
+      tcms: request,
+    });
+
+    reportWrite(out, json, archived, [
+      ['Archived', show(archived.name)],
+      ['Open release', 'none while archived — tcms stack unarchive opens the next one'],
+    ]);
+  },
+};
+
+const stackUnarchive: Command = {
+  name: 'stack unarchive',
+  summary: 'Bring an archived stack back, with a new open release (Manager)',
+  usage: 'tcms stack unarchive Backend',
+  write: { kind: 'state', permission: 'project:settings' },
+  run: async (context) => {
+    const { client, out, json, request } = context;
+    const stack = await stackOf(context, requireArg(context, 'stack'));
+
+    const active = await client.POST('/stacks/{stackId}/unarchive', {
+      params: { path: { stackId: stack.id } },
+      tcms: request,
+    });
+
+    reportWrite(out, json, active, [
+      ['Unarchived', show(active.name)],
+      ['Open release', show(active.openRelease?.version)],
+    ]);
+  },
+};
+
+/**
+ * `tcms stack delete Backend` — a `delete` kind, which is what makes it ask first. Refused with
+ * `409 stack-has-history` once any issue, deleted or not, has carried the stack; the answer then is
+ * `stack archive`, and the refusal says so.
+ */
+const stackDelete: Command = {
+  name: 'stack delete',
+  summary: 'Delete a stack that has never been used (Manager)',
+  usage: 'tcms stack delete Backend [--yes]',
+  write: { kind: 'delete', permission: 'project:settings' },
+  run: async (context) => {
+    const { client, out, json, request } = context;
+    const stack = await stackOf(context, requireArg(context, 'stack'));
+
+    await client.DELETE('/stacks/{stackId}', {
+      params: { path: { stackId: stack.id } },
+      tcms: request,
+    });
+
+    // A 204 has no body, so there is nothing verbatim to answer with under `--json`.
+    reportWrite(out, json, { deleted: stack.name }, [['Deleted', show(stack.name)]]);
+  },
+};
+
+/* ----------------------------------------------------------------- releases ---- */
+
+/**
+ * `tcms release edit Backend [1.4.0] --version … --date … --description …`.
+ *
+ * With no version it edits the stack's **open** release, which is the only one whose version and
+ * date are editable (`422 release-frozen` once it is cut); a cut or closed release is named by its
+ * version, and only its description still changes. There is no `release create`, `publish` or
+ * `delete`: a stack opens its release, and the cut that leaves `OPEN` is a later feature's.
+ */
 const releaseEdit: Command = {
   name: 'release edit',
   summary: 'Change a release\'s version, date or description',
-  usage: 'tcms release edit 2.6 [--version 2.6.1] [--date 2026-11-21] [--description TEXT]',
+  usage:
+    'tcms release edit Backend [1.4.0] [--version 1.4.1] [--date 2026-11-21] [--description TEXT]',
   options: {
     version: { type: 'string' },
     date: { type: 'string' },
@@ -2149,7 +2284,9 @@ const releaseEdit: Command = {
   write: { kind: 'edit', permission: 'project:contribute' },
   run: async (context) => {
     const { client, out, json, options, request } = context;
-    const chosen = await releaseOf(context, requireArg(context, 'release', 0));
+    const { release: chosen } = await releaseOf(
+      context, requireArg(context, 'stack', 0), context.args[1],
+    );
 
     const updated = await client.PATCH('/releases/{releaseId}', {
       params: { path: { releaseId: chosen.id } },
@@ -2165,7 +2302,7 @@ const releaseEdit: Command = {
     });
 
     reportWrite(out, json, updated, [
-      ['Updated', show(updated.version)],
+      ['Updated', `${show(updated.stackName)} ${show(updated.version)}`],
       ['Target date', show(updated.targetDate)],
       // Renaming the version recomputes the ordering key, so the row moves in the list rather
       // than staying where its old text sorted it. Worth a line because nothing else shows it.
@@ -2175,109 +2312,68 @@ const releaseEdit: Command = {
 };
 
 /**
- * `tcms release publish 2.4` — mark a version released.
+ * `tcms issue edit ACME-118 [--stack NAME|none] [--release target|in|none]`.
  *
- * A `state`, and it carries no `Idempotency-Key` because the endpoint declares none and does not
- * need one: publishing an already-released release answers 200 with it unchanged and does **not**
- * restamp `releasedAt`. A second press of a button is not a second shipment.
+ * ~~`tcms issue release ACME-118 --release 2.4 | --none`~~ → replaced by plan 036: a release is no
+ * longer named, because it is always the issue's stack's open one. The command is `edit` because
+ * the spec says so, and it carries **only the two fields a person reaches for at a terminal**; the
+ * field-by-field update stays on the MCP side (§6), so no other `IssueUpdate` field is a flag here.
  *
- * **Readiness does not gate it.** A team may ship a version with a known failure and record that
- * they did, so this command sends without reading readiness first — a client-side refusal would be
- * asserting a release policy this product has no way to know.
+ * `none` is the shell spelling of null for both flags. The release words are {@link releasePlanFor}'s
+ * and one of them is two calls: `in` is `POST …/release/include` and `target` is `TARGET` followed by
+ * `POST …/release/exclude`, because the contract's `release` is `TARGET | NONE` and an issue already
+ * in the release would otherwise stay in it.
  */
-const releasePublish: Command = {
-  name: 'release publish',
-  summary: 'Mark a release released',
-  usage: 'tcms release publish 2.4',
-  write: { kind: 'state', permission: 'release:cut' },
-  run: async (context) => {
-    const { client, out, json, request } = context;
-    const chosen = await releaseOf(context, requireArg(context, 'release', 0));
-
-    const released = await client.POST('/releases/{releaseId}/publish', {
-      params: { path: { releaseId: chosen.id } },
-      tcms: request,
-    });
-
-    reportWrite(out, json, released, [
-      ['Released', show(released.version)],
-      ['At', show(released.releasedAt)],
-    ]);
-  },
-};
-
-/**
- * `tcms release delete 2.6` — and a `delete` kind, which is what makes it ask first.
- *
- * The issues pointing at it keep existing and lose their target release: the foreign key is
- * `ON DELETE SET NULL`, deliberately, because a release is a *plan* and deleting a plan must not
- * require reassigning the work first. Said on the way out, because a caller who expected the
- * issues to go with it has no other way to find out that they did not.
- */
-const releaseDelete: Command = {
-  name: 'release delete',
-  summary: 'Delete a release, leaving its issues unscheduled',
-  usage: 'tcms release delete 2.6 [--yes]',
-  write: { kind: 'delete', permission: 'project:contribute' },
-  run: async (context) => {
-    const { client, out, json, request } = context;
-    const chosen = await releaseOf(context, requireArg(context, 'release', 0));
-
-    await client.DELETE('/releases/{releaseId}', {
-      params: { path: { releaseId: chosen.id } },
-      tcms: request,
-    });
-
-    // A 204 has no body, so there is nothing verbatim to answer with under `--json`; saying what
-    // went beats an empty success a caller cannot tell from a no-op.
-    reportWrite(out, json, { deleted: chosen.version }, [
-      ['Deleted', show(chosen.version)],
-      ['Its issues', 'kept, and now unscheduled — the plan went, the work did not'],
-    ]);
-  },
-};
-
-/**
- * `tcms issue release ACME-118 --release 2.4 | --none` — target a story at a version.
- *
- * A command of its own rather than a flag on a `tcms issue edit`, because there is no such command:
- * §6 records that the field-by-field update stays on the MCP side, where it is composed from a read
- * the model has already made. This is the one field of `IssueUpdate` a person reaches for at a
- * terminal, so it gets the one verb.
- *
- * `--none` rather than `--release ''`: the empty-string clearing form {@link nullableText} uses is
- * right for free text and wrong for a resolved reference, where `''` would have to be resolved
- * against the project's list before it could be recognised as a clear.
- */
-const issueRelease: Command = {
-  name: 'issue release',
-  summary: 'Target an issue at a release, or take it off one',
-  usage: 'tcms issue release ACME-118 --release 2.4 | --none',
-  options: { release: { type: 'string' }, none: { type: 'boolean' } },
+const issueEdit: Command = {
+  name: 'issue edit',
+  summary: 'Set an issue\'s stack, and where it stands in that stack\'s open release',
+  usage: 'tcms issue edit ACME-118 [--stack Backend|none] [--release target|in|none]',
+  options: { stack: { type: 'string' }, release: { type: 'string' } },
   write: { kind: 'edit', permission: 'issue:write' },
   run: async (context) => {
     const { client, out, json, options, request } = context;
     const key = requireArg(context, 'issue');
-    const wanted = first(options['release']);
-    const clear = flag(options['none']);
+    const wantedStack = first(options['stack']);
+    const wantedRelease = first(options['release']);
 
-    if ((wanted === undefined) === !clear) {
-      throw new UsageError('Give exactly one of --release VERSION or --none.');
+    if (wantedStack === undefined && wantedRelease === undefined) {
+      throw new UsageError('Give --stack NAME|none, --release target|in|none, or both.');
     }
 
-    const releaseId = clear ? null : (await releaseOf(context, wanted ?? '')).id;
+    const plan = wantedRelease === undefined ? undefined : releasePlanFor(releaseWordOf(wantedRelease));
+    const stackId = wantedStack === undefined
+      ? undefined
+      : clearsStack(wantedStack) ? null : stackToSet(await stacksOf(context, true), wantedStack)?.id ?? null;
 
-    const updated = await client.PATCH('/issues/{key}', {
-      params: { path: { key } },
-      body: { releaseId } as components['schemas']['IssueUpdate'],
-      tcms: request,
-    });
+    let issue: components['schemas']['Issue'] | undefined;
+    // `in` alone has no body to send, and an empty PATCH is the server's to refuse, not ours to send.
+    if (stackId !== undefined || plan?.intent !== undefined) {
+      issue = await client.PATCH('/issues/{key}', {
+        params: { path: { key } },
+        body: present({
+          stackId,
+          release: plan?.intent,
+        }) as components['schemas']['IssueUpdate'],
+        tcms: request,
+      });
+    }
+    if (plan?.include) {
+      issue = await client.POST('/issues/{key}/release/include', {
+        params: { path: { key } }, tcms: request,
+      });
+    }
+    if (plan?.exclude) {
+      issue = await client.POST('/issues/{key}/release/exclude', {
+        params: { path: { key } }, tcms: request,
+      });
+    }
 
-    reportWrite(out, json, updated, [
-      ['Issue', `${show(updated.key)} — ${show(updated.title)}`],
-      ['Release', updated.release === null || updated.release === undefined
-        ? '(unscheduled)'
-        : show(updated.release.version)],
+    reportWrite(out, json, issue, [
+      ['Issue', `${show(issue?.key)} — ${show(issue?.title)}`],
+      ['Stack', show(issue?.stack?.name)],
+      ['Release', issue?.release
+        ? `${show(issue.release.version)} — ${issue.releaseState === 'IN' ? 'in the release' : 'targeting'}`
+        : '(none)'],
     ]);
   },
 };
@@ -2328,8 +2424,8 @@ const issueCasesSet: Command = {
 /**
  * `tcms issue attach-pr ACME-124 --url https://…` — report the pull request the work went into.
  *
- * A command of its own for `issue release`'s reason: there is no `tcms issue edit`, and this is the
- * second field of `IssueUpdate` somebody reaches for at a terminal. **This product never opens a
+ * A command of its own: `tcms issue edit` carries only `--stack` and `--release`, and this is the
+ * third field of `IssueUpdate` somebody reaches for at a terminal. **This product never opens a
  * pull request** (D25) — the developer's own git does — so the URL arriving here is the only thing
  * that puts the work on the issue's history, where it lands as `issue.pr_url_set`.
  *
@@ -3246,11 +3342,13 @@ export const WRITES: readonly Command[] = [
   rank,
   labelAdd,
   labelSet,
-  releaseCreate,
+  stackAdd,
+  stackRename,
+  stackArchive,
+  stackUnarchive,
+  stackDelete,
   releaseEdit,
-  releasePublish,
-  releaseDelete,
-  issueRelease,
+  issueEdit,
   issueCasesSet,
   issueAttachPr,
   timeLog,

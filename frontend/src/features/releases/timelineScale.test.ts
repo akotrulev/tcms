@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { aRoadmapEpic, aRoadmapRelease } from '../../test/fixtures'
+import { aRoadmapEpic, aRoadmapLane, aRoadmapRelease } from '../../test/fixtures'
 import { monthsIn, spanOf, spanOfEpic, todayAt, windowOf } from './timelineScale'
 
 /**
@@ -13,11 +13,11 @@ import { monthsIn, spanOf, spanOfEpic, todayAt, windowOf } from './timelineScale
 
 const WINDOW = { from: '2026-01-01', to: '2026-07-01' }
 
-describe('a release’s bar spans min(epic.startDate) … targetDate', () => {
+describe('a release’s bar spans min(epic.startDate) … its drawn day', () => {
   it('starts at the earliest epic start, not at the first epic in the array', () => {
     const span = spanOf(
       aRoadmapRelease({
-        targetDate: '2026-04-01',
+        date: '2026-04-01',
         epics: [
           aRoadmapEpic({ key: 'P-2', startDate: '2026-03-01' }),
           aRoadmapEpic({ key: 'P-1', startDate: '2026-02-01' }),
@@ -38,7 +38,7 @@ describe('a release’s bar spans min(epic.startDate) … targetDate', () => {
       missing from the timeline rather than as one with an empty plan.
     */
     const span = spanOf(
-      aRoadmapRelease({ targetDate: '2026-04-01', epics: [aRoadmapEpic({ startDate: null })] }),
+      aRoadmapRelease({ date: '2026-04-01', epics: [aRoadmapEpic({ startDate: null })] }),
       WINDOW,
     )
 
@@ -46,9 +46,9 @@ describe('a release’s bar spans min(epic.startDate) … targetDate', () => {
     expect(span?.width).toBe(0)
   })
 
-  it('is null when the release has no target date', () => {
-    // `2.10`'s row: it still appears, in version order, with its epics and no bar of its own.
-    expect(spanOf(aRoadmapRelease({ targetDate: null }), WINDOW)).toBeNull()
+  it('is null when the release has no drawn day', () => {
+    // An open release with no target date: listed in its lane with its epics and no mark of its own.
+    expect(spanOf(aRoadmapRelease({ date: null }), WINDOW)).toBeNull()
   })
 
   it('collapses to a point when an epic starts after the target date', () => {
@@ -59,7 +59,7 @@ describe('a release’s bar spans min(epic.startDate) … targetDate', () => {
     */
     const span = spanOf(
       aRoadmapRelease({
-        targetDate: '2026-02-01',
+        date: '2026-02-01',
         epics: [aRoadmapEpic({ startDate: '2026-05-01' })],
       }),
       WINDOW,
@@ -92,7 +92,7 @@ describe('an epic’s bar falls back to whichever date it has', () => {
 describe('the window is derived from the data plus today', () => {
   it('always contains today, even when every release is a year out', () => {
     const window = windowOf(
-      { releases: [aRoadmapRelease({ targetDate: '2027-06-01' })] },
+      { lanes: [aRoadmapLane({ releases: [aRoadmapRelease({ date: '2027-06-01' })] })] },
       '2026-09-01',
     )
 
@@ -106,7 +106,7 @@ describe('the window is derived from the data plus today', () => {
 
   it('pads a month on each side, so a bar flush to the edge cannot be mistaken for one that continues', () => {
     const window = windowOf(
-      { releases: [aRoadmapRelease({ targetDate: '2026-09-20' })] },
+      { lanes: [aRoadmapLane({ releases: [aRoadmapRelease({ date: '2026-09-20' })] })] },
       '2026-09-01',
     )
     expect(window.from).toBe('2026-08-01')

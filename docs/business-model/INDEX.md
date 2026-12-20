@@ -5,7 +5,7 @@ Populated 2026-08-03 by `be-documenter` from the backend implementation at `9344
 first-pass documentation run covering 6 confirmed functional areas. `work` (kanban board) and
 `/reports` are deliberately parked, not documented. ~~All of `work` parked~~ → its descriptions,
 comments and files are documented since 2026-12-20 (AREA-007, AREA-008); boards, backlog, statuses
-and time are still not.
+and time are still not. Stacks and releases are documented since 2026-12-20 (AREA-009, AREA-010).
 
 ## Areas
 - [Identity & Access](areas/identity-access.md) — AREA-001 · Invited people, Everyone signed in, Members, Managers, Company Admins, Operators · Sign in, join a company, staff projects, connect assistants and pipelines · @ `b4ecdae7`
@@ -16,6 +16,8 @@ and time are still not.
 - [Documentation](areas/documentation.md) — AREA-006; project spec pages, artifact register · derived from code
 - [Work: descriptions, comments and files](areas/work.md) — AREA-007 · Members, Managers, Build pipelines · Write issue descriptions and comments, and attach, open and remove files · @ `b4ecdae7`
 - [Disk space used by files](areas/storage.md) — AREA-008 · Company Admins, Instance Admins · See what attached files take on disk and when uploads are refused · @ `b4ecdae7`
+- [Releases: planning work into each stack's open release](areas/releases.md) — AREA-009 · Members, Build pipelines · Plan issues into a stack's open release, move them in, edit it and read the release list · @ `20ebedc7`
+- [Stacks: set up and retire](areas/stacks-setup.md) — AREA-010 · Managers · Add, rename, reorder, archive and delete a project's stacks, each with its open release · @ `20ebedc7`
 
 ## Entities
 - [Case/suite authoring lifecycle](entities/case-and-suite-lifecycle.md) — ENT-001; DRAFT→IN_REVIEW→APPROVED→DEPRECATED; owners: Test Repository, Review
@@ -34,7 +36,7 @@ and time are still not.
 
 ## Cross-cutting
 - [Glossary](glossary.md) — canonical terms; "project" ≠ "feature," "company" not "tenant"
-- [System overview](system-overview.md) — 8 areas documented; parked: the rest of `work`, and `/reports`
+- [System overview](system-overview.md) — 10 areas documented; parked: the rest of `work`, and `/reports`
 - [Active context](active-context.md) — last touched 2026-12-20; open questions in one list, plus each guide's own
 
 No `interaction-map.md` yet — no cross-area conflict sweep has been run against this model

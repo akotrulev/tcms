@@ -5,13 +5,13 @@ import { INNER_HEIGHT, PLOT, areaPath, axisDate, linePath, scale, ticks } from '
 import { VIZ_GRID, VIZ_SOFT, VIZ_STRONG } from './vizTokens';
 
 /**
- * Done against total scope over time, and the step where scope arrived after the release existed.
+ * The work in the release against total scope over time, and the step where scope arrived after the release existed.
  *
  * <h2>An area inside a line, not two lines of two hues</h2>
  *
  * `reports.html` draws two hue-coded polylines sharing an axis. This product has no categorical
  * palette to draw them with — see `vizTokens.ts`, which records the measurement — so the encoding
- * is **containment**: done is a filled area, total scope is the line that bounds it, and the gap
+ * is **containment**: what is in the release is a filled area, total scope is the line that bounds it, and the gap
  * between them is the work left. A reader who cannot separate the two hues still reads the gap,
  * because one shape is inside the other.
  *
@@ -27,7 +27,7 @@ import { VIZ_GRID, VIZ_SOFT, VIZ_STRONG } from './vizTokens';
 export function BurnUpFigure({ report }: { report: BurnUpReport }) {
   if (!report.sufficiency.sufficient) {
     return (
-      <FigurePanel title="Release burn-up" subtitle={`${report.releaseVersion} · done vs total scope`}>
+      <FigurePanel title="Release burn-up" subtitle={`${report.releaseVersion} · in the release vs total scope`}>
         <InsufficientBlock reason={report.sufficiency.reason} />
         <Foot />
       </FigurePanel>
@@ -42,7 +42,7 @@ export function BurnUpFigure({ report }: { report: BurnUpReport }) {
   return (
     <FigurePanel
       title="Release burn-up"
-      subtitle={`${report.releaseVersion} · done vs total scope, weekly since it was created`}
+      subtitle={`${report.releaseVersion} · in the release vs total scope, weekly since it was created`}
     >
       <svg
         viewBox={`0 0 ${PLOT.width} ${PLOT.height}`}
@@ -100,7 +100,7 @@ export function BurnUpFigure({ report }: { report: BurnUpReport }) {
       */}
       <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11.5px] text-ink-3">
         <Key swatch={<span className="block h-[2.5px] w-3 rounded-full" style={{ background: VIZ_STRONG }} />}>
-          Done · <span className="font-mono tabular-nums text-ink-2">{report.doneTotal}</span>
+          In the release · <span className="font-mono tabular-nums text-ink-2">{report.doneTotal}</span>
         </Key>
         <Key
           swatch={
@@ -162,7 +162,7 @@ function describe(report: BurnUpReport): string {
       ? `, ${report.scopeAddedAfterCreation} of it assigned after the release was created`
       : '';
   return (
-    `Burn-up for ${report.releaseVersion}: done rising from ${first?.done ?? 0} to `
+    `Burn-up for ${report.releaseVersion}: in the release rising from ${first?.done ?? 0} to `
     + `${last?.done ?? 0} of a total scope that went from ${first?.totalScope ?? 0} to `
     + `${last?.totalScope ?? 0} issues${added}.`
   );

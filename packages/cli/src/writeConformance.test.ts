@@ -55,6 +55,7 @@ import {
   rankResult,
   release as releaseFixture,
   releaseSummary,
+  stack as stackFixture,
   userRef,
   issue,
   issueComment,
@@ -148,13 +149,17 @@ const CREATE_WITHOUT_A_KEY: Record<string, string> = {
     + 'that is a CREATE rather than an edit with nothing to precondition on.',
   'release edit': 'PATCH /releases/{releaseId} declares no If-Match and `Release` carries no '
     + 'lockVersion, so two people renaming one version at once lose a rename.',
-  'issue release': 'PATCH /issues/{key} declares no If-Match and `Issue` carries no lockVersion — '
-    + 'the same wall `tcms_write_issue.update` meets. The field is one reference, so the loss is '
-    + 'bounded to two people retargeting one issue in the same moment.',
+  'stack rename': 'PATCH /stacks/{stackId} declares no If-Match and `Stack` carries no lockVersion '
+    + '(plan 036). The body is one field and a name is unique per project in any case, so a raced '
+    + 'rename costs the earlier of two names, and the loser of a clash gets a `409 stack-name-taken`.',
+  'issue edit': 'PATCH /issues/{key} declares no If-Match and `Issue` carries no lockVersion — '
+    + 'the same wall `tcms_write_issue.update` meets. The two fields are one reference each, so the '
+    + 'loss is bounded to two people restacking or retargeting one issue in the same moment. (It '
+    + 'replaced `issue release` in plan 036, which was listed here for the same reason.)',
   'comment edit': 'PATCH /issues/{key}/comments/{commentId} declares no If-Match and '
     + '`IssueComment` carries no lockVersion (plan 035). Only the author may edit a comment, so the '
     + 'race is one person with two editors open, and the loss is the earlier of two texts.',
-  'issue attach-pr': 'PATCH /issues/{key} again, so it meets the same wall as `issue release` above '
+  'issue attach-pr': 'PATCH /issues/{key} again, so it meets the same wall as `issue edit` above '
     + 'and is listed separately rather than covered by implication. Narrower still: the field only '
     + 'ever goes from empty to a URL, and the loss is a link to a pull request that is still on the '
     + 'history as an `issue.pr_url_set` row.',
@@ -309,8 +314,8 @@ function scaffolding(): Record<string, Answer> {
     'GET /boards/bd-1': { status: 200, body: BOARD },
     'GET /labels': { status: 200, body: [label()] },
     'GET /members': { status: 200, body: [userRef()] },
-    // The version → id lookup four of the six release writes make, method-keyed for the reason
-    // the board routes above are: `POST` to the same path is the create arm.
+    // The name → id lookups the stack, release and issue-stack writes make.
+    'GET /stacks': { status: 200, body: [stackFixture()] },
     'GET /releases': { status: 200, body: [RELEASE_ROW] },
   };
 }
@@ -621,35 +626,44 @@ const INVOCATIONS: Record<string, Invocation> = {
     path: '/issues/ACME-124/labels',
     routes: { 'PUT /issues/ACME-124/labels': { status: 200, body: [label()] } },
   },
-  'release create': {
-    argv: () => ['release', 'create', '--version', '2.6'],
-    path: '/releases',
-    routes: { 'POST /projects/p-1/releases': { status: 201, body: RELEASE } },
+  'stack add': {
+    argv: () => ['stack', 'add', 'Mobile'],
+    path: '/stacks',
+    routes: { 'POST /projects/p-1/stacks': { status: 201, body: stackFixture({ name: 'Mobile' }) } },
   },
-  'release edit': {
-    argv: () => ['release', 'edit', '2.4', '--date', '2026-11-21'],
-    path: '/releases/rl-1',
-    routes: { 'PATCH /releases/rl-1': { status: 200, body: RELEASE } },
+  'stack rename': {
+    argv: () => ['stack', 'rename', 'Backend', 'Platform'],
+    path: '/stacks/st-1',
+    routes: { 'PATCH /stacks/st-1': { status: 200, body: stackFixture({ name: 'Platform' }) } },
   },
-  'release publish': {
-    argv: () => ['release', 'publish', '2.4'],
-    path: '/releases/rl-1/publish',
+  'stack archive': {
+    argv: () => ['stack', 'archive', 'Backend'],
+    path: '/stacks/st-1/archive',
     routes: {
-      'POST /releases/rl-1/publish': {
-        status: 200,
-        body: releaseFixture({ status: 'RELEASED', releasedAt: '2026-09-01T10:00:00Z' }),
+      'POST /stacks/st-1/archive': {
+        status: 200, body: stackFixture({ archivedAt: '2026-12-20T10:00:00Z', openRelease: null }),
       },
     },
   },
-  'release delete': {
+  'stack unarchive': {
+    argv: () => ['stack', 'unarchive', 'Backend'],
+    path: '/stacks/st-1/unarchive',
+    routes: { 'POST /stacks/st-1/unarchive': { status: 200, body: stackFixture() } },
+  },
+  'stack delete': {
     // `--yes` because a `delete` kind asks first; the header conformance this file checks is
     // downstream of the consent gate and unchanged by it.
-    argv: () => ['release', 'delete', '2.4', '--yes'],
-    path: '/releases/rl-1',
-    routes: { 'DELETE /releases/rl-1': { status: 204 } },
+    argv: () => ['stack', 'delete', 'Backend', '--yes'],
+    path: '/stacks/st-1',
+    routes: { 'DELETE /stacks/st-1': { status: 204 } },
   },
-  'issue release': {
-    argv: () => ['issue', 'release', 'ACME-124', '--release', '2.4'],
+  'release edit': {
+    argv: () => ['release', 'edit', 'Backend', '--date', '2026-11-21'],
+    path: '/releases/rl-1',
+    routes: { 'PATCH /releases/rl-1': { status: 200, body: RELEASE } },
+  },
+  'issue edit': {
+    argv: () => ['issue', 'edit', 'ACME-124', '--stack', 'Backend'],
     path: '/issues/ACME-124',
     routes: { 'PATCH /issues/ACME-124': { status: 200, body: ISSUE } },
   },

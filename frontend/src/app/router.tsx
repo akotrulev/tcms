@@ -236,11 +236,19 @@ const RepositoriesSettingsPage = lazy(() =>
     default: m.RepositoriesSettingsPage,
   })),
 );
+const StacksSettingsPage = lazy(() =>
+  import('../features/settings/StacksSettingsPage').then((m) => ({
+    default: m.StacksSettingsPage,
+  })),
+);
 const ReleaseListPage = lazy(() =>
   import('../features/releases/ReleaseListPage').then((m) => ({ default: m.ReleaseListPage })),
 );
-const ReleaseNewPage = lazy(() =>
-  import('../features/releases/ReleaseNewPage').then((m) => ({ default: m.ReleaseNewPage })),
+const ReleaseNewRedirect = lazy(() =>
+  import('../features/releases/ReleaseRedirects').then((m) => ({ default: m.ReleaseNewRedirect })),
+);
+const ReleaseRedirect = lazy(() =>
+  import('../features/releases/ReleaseRedirects').then((m) => ({ default: m.ReleaseRedirect })),
 );
 const ReleaseDetailPage = lazy(() =>
   import('../features/releases/ReleaseDetailPage').then((m) => ({ default: m.ReleaseDetailPage })),
@@ -825,14 +833,16 @@ function AppRoutes() {
           />
 
           {/*
-            Releases (013 M3). Three routes, all **routed for everybody**: `project:contribute` is held by
-            every project-scoped role that renders a rail at all, and the two writes are gated on the
-            controls (`project:contribute` on the create, `release:cut` on Mark released) rather than
-            on the route.
+            Releases (013 M3, re-based on stacks by 036). The list, the detail and two redirects, all
+            **routed for everybody**: `project:contribute` is held by every project-scoped role that
+            renders a rail at all, and the writes (the edit, Move in and out) are gated on the
+            controls rather than on the route.
 
-            `/releases/new` is declared **before** `/releases/:releaseId` — React Router 7 ranks
-            static segments above dynamic ones, so the order is not what makes this work, but reading
-            it in this order is what stops somebody "fixing" it later by adding a guard.
+            ~~`/releases/new` was the New release form~~ → **superseded (036): releases are no longer
+            created by hand**, so the route redirects to the list. It stays declared, before
+            `/releases/:releaseId`, so a saved link and the old Create entry land somewhere true.
+            `/releases/:releaseId` with no project is the address an issue's Release field links
+            to; it reads the release and redirects under its project.
 
             The roadmap and the calendar are **not** here. They are `?view=timeline` and
             `?view=calendar` under `/projects/:projectId/work` — one entry, five views, one shared
@@ -851,7 +861,7 @@ function AppRoutes() {
             path="/projects/:projectId/releases/new"
             element={
               <Suspense fallback={<RouteFallback />}>
-                <ReleaseNewPage />
+                <ReleaseNewRedirect />
               </Suspense>
             }
           />
@@ -860,6 +870,14 @@ function AppRoutes() {
             element={
               <Suspense fallback={<RouteFallback />}>
                 <ReleaseDetailPage />
+              </Suspense>
+            }
+          />
+          <Route
+            path="/releases/:releaseId"
+            element={
+              <Suspense fallback={<RouteFallback />}>
+                <ReleaseRedirect />
               </Suspense>
             }
           />
@@ -1077,6 +1095,20 @@ function AppRoutes() {
             writes cost `project:settings`, so a reader without the key still learns where the code
             is, which is the entire purpose of the page.
           */}
+          {/*
+            Plan 036 S1. Routed for everybody and gated inside, like Notifications: the subnav hides
+            the entry from a caller without `project:settings`, and a pasted link gets the page with
+            a sentence naming who can manage stacks.
+          */}
+          <Route
+            path="/projects/:projectId/settings/stacks"
+            element={
+              <Suspense fallback={<RouteFallback />}>
+                <StacksSettingsPage />
+              </Suspense>
+            }
+          />
+
           <Route
             path="/projects/:projectId/settings/repositories"
             element={

@@ -386,7 +386,7 @@ describe('AppShell — the project switcher', () => {
 
 /**
  * Create (023 D13): only routes that exist, each gated on the key its list page's New button uses,
- * and **disabled rather than hidden** (§31) — a caller without the key seeing a greyed "Release" learns the
+ * and **disabled rather than hidden** (§31) — a caller without the key seeing a greyed "Test case" learns the
  * capability exists; seeing none learns the product cannot do it.
  */
 describe('AppShell — Create', () => {
@@ -396,7 +396,7 @@ describe('AppShell — Create', () => {
     return within(await screen.findByRole('menu'))
   }
 
-  it('offers Issue, Test case and Release as links for a caller who holds their keys', async () => {
+  it('offers Issue and Test case as links for a caller who holds their keys, and no Release', async () => {
     renderShell(`/projects/${OLB}/cases`, ['issue:write', 'case:create', 'project:contribute'])
     await barReady()
 
@@ -405,7 +405,8 @@ describe('AppShell — Create', () => {
       expect(menu.getByTestId('TopBar.Create.Issue')).toHaveAttribute('href', `/projects/${OLB}/work/new`),
     )
     expect(menu.getByTestId('TopBar.Create.Testcase')).toHaveAttribute('href', `/projects/${OLB}/cases/new`)
-    expect(menu.getByTestId('TopBar.Create.Release')).toHaveAttribute('href', `/projects/${OLB}/releases/new`)
+    // A stack opens its own releases (036), so the menu has nothing to offer for one.
+    expect(menu.queryByTestId('TopBar.Create.Release')).not.toBeInTheDocument()
   })
 
   it('keeps every item, disabled, for a caller holding none of the keys', async () => {
@@ -415,7 +416,7 @@ describe('AppShell — Create', () => {
     const menu = await openCreate()
     // `PermissionGate` remounts the control it gates when the verdict lands, so the query is inside
     // the `waitFor`: a node captured earlier is a detached element.
-    for (const id of ['Issue', 'Testcase', 'Release']) {
+    for (const id of ['Issue', 'Testcase']) {
       await waitFor(() =>
         expect(menu.getByTestId(`TopBar.Create.${id}`)).toHaveAttribute('aria-disabled', 'true'),
       )

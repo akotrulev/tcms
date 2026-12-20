@@ -1,45 +1,39 @@
 import { useState } from 'react';
 import { Link as RouterLink, useParams } from 'react-router-dom';
-import { usePublishRelease, useReadiness, useRelease } from '../../api/queries';
+import { useReadiness, useRelease } from '../../api/queries';
 import type { Release, ReleaseReadiness } from '../../api/types';
 import { DataRegion } from '../../components/DataRegion';
 import { PageHeader } from '../../components/PageHeader';
 import { PermissionGate } from '../../components/PermissionGate';
 import { Badge, Banner } from '../../components/kit';
-import {
-  Button,
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '../../components/ui';
+import { Button } from '../../components/ui';
 import { formatDate, formatDueIn } from '../../lib/format';
-import { toast } from '../../notifications/toast';
+import { releaseStatusLabels } from '../../lib/labels';
+import { ReleaseEditDialog } from './ReleaseEditDialog';
+import { ReleaseIssueLists } from './ReleaseIssueLists';
 import { BlockersPanel, EpicsPanel, ReadinessTiles, TestEvidencePanel } from './ReadinessPanels';
 import { doneButFailing, releaseBadge } from './releaseBadge';
 
 /**
  * `release.html` — the one screen that answers *can we ship 2.4?*
  *
- * <h2>Two reads, not one, and the header is drawn from the first</h2>
+ * <h2>Three reads, and the header is drawn from the first</h2>
  *
- * `GET /releases/{id}` carries the release; `GET /releases/{id}/readiness` carries the answer. The
- * header, the target date and the publish button need only the first, so they render while the
- * second is still in flight — which is the ordinary case, because readiness is a query over the
- * project's issues, its links and its executions and the release is one row.
+ * `GET /releases/{id}` carries the release, `GET /issues?releaseId=` the two lists, and
+ * `GET /releases/{id}/readiness` the answer. The header, the target date and the edit control need
+ * only the first, so they render while the others are still in flight — which is the ordinary case,
+ * because readiness is a query over the project's issues, its links and its executions and the
+ * release is one row.
  *
  * The badge is the exception and sits inside the readiness region: it is `(status, verdict)`, and a
- * badge drawn from the status alone would read **Planned** for a moment and then change its mind —
- * on the one element of this page a reader is looking at to make a decision.
+ * badge drawn from the status alone would read as a different verdict for a moment and then change
+ * its mind — on the one element of this page a reader is looking at to make a decision.
  *
- * <h2>`Mark released` is not gated on readiness, and confirms instead</h2>
+ * <h2>The header is editable while the release is open, and nothing else is</h2>
  *
- * The contract is explicit: *"a team may ship a version with a known failure and record that they
- * did; a server that refused would be asserting a release policy this product has no way to know."*
- * So the button is enabled on `NOT_READY`, and the confirmation names what is outstanding rather
- * than refusing. It is gated on `release:cut` — a key `project:contribute` does not imply (D-m).
+ * Version, target date and description are `project:contribute`; once the release is cut or closed
+ * the header and the two lists are read-only. There is no "Mark released": a release leaves `OPEN`
+ * only through the cut, which is a later feature (`release:cut`).
  */
 
 const TEST_ID = 'Release';
@@ -53,6 +47,7 @@ export function ReleaseDetailPage() {
   */
   const release = useRelease(releaseId);
   const readiness = useReadiness(releaseId);
+  const [editing, setEditing] = useState(false);
 
   return (
     <div>
@@ -64,6 +59,15 @@ export function ReleaseDetailPage() {
         meta={
           release.data && (
             <span className="flex flex-wrap items-center gap-2">
+              <Badge
+                tone={release.data.status === 'OPEN' ? 'steel' : 'plain'}
+                data-testid={`${TEST_ID}.State`}
+              >
+                {releaseStatusLabels[release.data.status]}
+              </Badge>
+              <span className="text-[11.5px] text-ink-3" data-testid={`${TEST_ID}.Stack`}>
+                {release.data.stackName}
+              </span>
               <ReadinessBadge readiness={readiness.data} release={release.data} />
               <TargetMeta release={release.data} />
             </span>
@@ -77,16 +81,41 @@ export function ReleaseDetailPage() {
               </RouterLink>
             </Button>
             <Button size="sm" asChild>
-              <RouterLink to={`/projects/${projectId}/reports`} data-testid={`${TEST_ID}.Reports`}>
+              <RouterLink
+                to={`/projects/${projectId}/analytics?release=${encodeURIComponent(releaseId)}`}
+                data-testid={`${TEST_ID}.Reports`}
+              >
                 Burn-up
               </RouterLink>
             </Button>
-            {release.data && (
-              <PublishButton projectId={projectId} release={release.data} readiness={readiness.data} />
+            {release.data?.status === 'OPEN' && (
+              <PermissionGate projectId={projectId} permission="project:contribute">
+                {({ allowed }) => (
+                  <Button
+                    size="sm"
+                    variant="primary"
+                    disabled={!allowed}
+                    onClick={() => setEditing(true)}
+                    data-testid={`${TEST_ID}.Edit`}
+                  >
+                    Edit
+                  </Button>
+                )}
+              </PermissionGate>
             )}
           </>
         }
       />
+
+      {editing && release.data && (
+        <ReleaseEditDialog
+          projectId={projectId}
+          release={release.data}
+          onClose={() => setEditing(false)}
+        />
+      )}
+
+      {release.data && <ReleaseIssueLists projectId={projectId} release={release.data} />}
 
       <DataRegion
         testId={`${TEST_ID}.Content`}
@@ -127,10 +156,10 @@ export function ReleaseDetailPage() {
 /**
  * The badge, which needs **both** reads.
  *
- * Until readiness lands there is no verdict, so a released release can still be badged from its
- * status alone and a planned one shows nothing rather than guessing. The alternative — badging
- * `PLANNED` while waiting — is a badge that changes its mind on the element the reader is deciding
- * from.
+ * Until readiness lands there is no verdict, so a closed release can still be badged from its
+ * status alone and an open or cut one shows nothing rather than guessing. The alternative —
+ * badging a verdict while waiting — is a badge that changes its mind on the element the reader is
+ * deciding from.
  */
 function ReadinessBadge({
   release,
@@ -140,9 +169,9 @@ function ReadinessBadge({
   readiness: ReleaseReadiness | undefined;
 }) {
   if (readiness === undefined) {
-    return release.status === 'RELEASED' ? (
+    return release.status === 'CLOSED' ? (
       <Badge tone="passed" data-testid={`${TEST_ID}.Badge`}>
-        Released
+        {releaseStatusLabels.CLOSED}
       </Badge>
     ) : null;
   }
@@ -156,30 +185,31 @@ function ReadinessBadge({
 
 /**
  * `target 18 Sep 2026 · in 17 days` — the mockup's chip, and the relative half is dropped once the
- * release has shipped: a countdown beside a released version is counting to a date that has stopped
- * mattering.
+ * release is cut: a countdown beside a frozen version is counting to a date that has stopped
+ * mattering, so it says when it was cut or closed instead.
  *
  * The relative phrase is `formatDueIn` and **not `formatAge`**: `formatAge` reads a negative
  * interval as *"just now"*, so every future target rendered as `target 18 Sep 2026 · just now`.
  */
 function TargetMeta({ release }: { release: Release }) {
-  if (release.status === 'RELEASED') {
+  if (release.status !== 'OPEN') {
     /*
       A plain span, not a `Chip`. `Chip`'s `onClick` is required because a chip is a value the
       *reader* owns and one with nothing behind it is a badge wearing the wrong component — and this
-      is a date the system recorded. A `Chip` with a no-op handler is precisely the affordance defect
-      that type exists to make unrepresentable.
+      is a date the system recorded.
     */
+    const [verb, at] =
+      release.status === 'CLOSED' ? ['closed', release.closedAt] : ['cut', release.cutAt];
     return (
-      <span data-testid={`${TEST_ID}.Released`} className="text-[11.5px] text-ink-3">
-        {`released ${formatDate(release.releasedAt?.slice(0, 10) ?? null)}`}
+      <span data-testid={`${TEST_ID}.Frozen`} className="text-[11.5px] text-ink-3">
+        {`${verb} ${formatDate(at?.slice(0, 10) ?? null)}`}
       </span>
     );
   }
   if (!release.targetDate) {
     return (
-      // Not omitted: a release with no target is a real and ordinary state (the form says so), and
-      // an absent chip would read as a date that failed to load.
+      // Not omitted: a release with no target is a real and ordinary state, and an absent chip
+      // would read as a date that failed to load.
       <span data-testid={`${TEST_ID}.NoTarget`} className="text-[11.5px] text-ink-4">
         no target date
       </span>
@@ -231,85 +261,5 @@ function HeadlineBanner({ readiness }: { readiness: ReleaseReadiness }) {
         </div>
       </Banner>
     </div>
-  );
-}
-
-/**
- * `Mark released` — `release:cut`, and it confirms first.
- *
- * The confirmation is not a formality: publishing is idempotent server-side but it is the one write
- * on this screen that moves a state somebody else reads, and when the verdict is not `READY` the
- * dialog says what is outstanding. It still lets the person go ahead, because a team shipping a
- * version with a known failure and recording that they did is a real thing this product must not
- * refuse.
- *
- * Absent rather than disabled on an already-released release: the state is reached, so there is no
- * capability left to advertise. That is the one place §31's disable-don't-hide does not apply —
- * hiding it says nothing about the reader's access.
- */
-function PublishButton({
-  projectId,
-  release,
-  readiness,
-}: {
-  projectId: string;
-  release: Release;
-  readiness: ReleaseReadiness | undefined;
-}) {
-  const publish = usePublishRelease(projectId);
-  const [asking, setAsking] = useState(false);
-
-  if (release.status === 'RELEASED') return null;
-
-  return (
-    <>
-      <PermissionGate projectId={projectId} permission="release:cut">
-        {({ allowed }) => (
-          <Button
-            variant="primary"
-            size="sm"
-            disabled={!allowed || publish.isPending}
-            onClick={() => setAsking(true)}
-            data-testid={`${TEST_ID}.Publish`}
-          >
-            Mark released
-          </Button>
-        )}
-      </PermissionGate>
-
-      <Dialog open={asking} onOpenChange={setAsking}>
-        <DialogContent data-testid={`${TEST_ID}.Publish.Confirm`}>
-          <DialogHeader>
-            <DialogTitle>{`Mark ${release.version} released?`}</DialogTitle>
-            <DialogDescription>
-              {readiness && readiness.verdict !== 'READY'
-                ? `This version reads ${readiness.verdict === 'NOT_TESTED' ? 'not tested' : 'not ready'}`
-                  + ` — ${readiness.stories.total - readiness.stories.done} of `
-                  + `${readiness.stories.total} counted stories are not done. Recording a release`
-                  + ' with known gaps is allowed; the readiness figures keep saying what they say.'
-                : 'It stops appearing as upcoming work and the roadmap draws it as shipped.'}
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button size="sm" onClick={() => setAsking(false)}>
-              Cancel
-            </Button>
-            <Button
-              variant="primary"
-              size="sm"
-              disabled={publish.isPending}
-              data-testid={`${TEST_ID}.Publish.Confirm.Yes`}
-              onClick={async () => {
-                await publish.mutateAsync(release.id);
-                setAsking(false);
-                toast(`${release.version} is released`, { variant: 'success' });
-              }}
-            >
-              Mark released
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-    </>
   );
 }

@@ -11,6 +11,7 @@ import {
   useProjectCiCredentials,
   useProjectMembers,
   useProjectRepositories,
+  useStacks,
   useProjectSettings,
   useProjectWorkflow,
   useTrackerBindings,
@@ -168,6 +169,8 @@ function SectionFact({ label, projectId }: { label: string; projectId: string })
       return <BoardsFact projectId={projectId} />;
     case 'Code repositories':
       return <RepositoriesFact projectId={projectId} />;
+    case 'Stacks':
+      return <StacksFact projectId={projectId} />;
     case 'Classification':
       return <ClassificationFact projectId={projectId} />;
     case 'Review policy':
@@ -275,6 +278,15 @@ function RepositoriesFact({ projectId }: { projectId: string }) {
       state={{ ...repos, refetch: () => void repos.refetch() }}
     >
       {(rows) => (rows.length === 0 ? 'none bound' : `${plural(rows.length, 'repository')} bound`)}
+    </Fact>
+  );
+}
+
+function StacksFact({ projectId }: { projectId: string }) {
+  const stacks = useStacks(projectId);
+  return (
+    <Fact testId="Settings.Fact.Stacks" state={{ ...stacks, refetch: () => void stacks.refetch() }}>
+      {(rows) => plural(rows.length, 'active stack')}
     </Fact>
   );
 }

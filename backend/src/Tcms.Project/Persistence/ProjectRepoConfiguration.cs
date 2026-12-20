@@ -15,6 +15,8 @@ internal sealed class ProjectRepoConfiguration : IEntityTypeConfiguration<Projec
 
         builder.HasIndex(e => new { e.CompanyId, e.ProjectId, e.Position }, "ix_project_repository_project");
 
+        builder.HasIndex(e => new { e.CompanyId, e.StackId }, "ix_project_repository_stack");
+
         builder.HasIndex(e => new { e.CompanyId, e.ProjectId, e.Name }, "uq_project_repository_name").IsUnique();
 
         builder.Property(e => e.Id)
@@ -59,6 +61,9 @@ internal sealed class ProjectRepoConfiguration : IEntityTypeConfiguration<Projec
 
         builder.Property(e => e.UpdatedBy)
             .HasColumnName("updated_by");
+
+        builder.Property(e => e.StackId)
+            .HasColumnName("stack_id");
 
         builder.HasOne<Project>().WithMany()
             .HasForeignKey(d => d.ProjectId)

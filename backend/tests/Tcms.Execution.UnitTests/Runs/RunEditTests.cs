@@ -12,7 +12,7 @@ public sealed class RunEditTests
     private static readonly Guid Case = new("c0000000-0000-4000-8000-000000000001");
 
     private static RunWriteBody Body(string? name = "Smoke", IReadOnlyList<Guid?>? caseIds = null) =>
-        new(name, null, null, null, null, null, null, caseIds ?? [Case], null, null, null, null);
+        new(name, null, null, null, null, null, null, null, caseIds ?? [Case], null, null, null, null);
 
     private static RunEdit.Outcome Validate(
         RunWriteBody body,
@@ -35,6 +35,7 @@ public sealed class RunEditTests
         var outcome = Validate(Body("  Smoke  ") with
         {
             ReleaseVersion = " 4.3 ",
+            ReleaseStack = " Backend ",
             BuildNumber = "   ",
             CommitSha = " abcdef1 ",
             Branch = "main ",
@@ -42,8 +43,8 @@ public sealed class RunEditTests
 
         var edit = ((RunEdit.Outcome.Valid)outcome).Edit;
         Assert.That(
-            (edit.Name, edit.ReleaseVersion, edit.BuildNumber, edit.CommitSha, edit.Branch),
-            Is.EqualTo(("Smoke", "4.3", (string?)null, "abcdef1", "main")));
+            (edit.Name, edit.ReleaseVersion, edit.ReleaseStack, edit.BuildNumber, edit.CommitSha, edit.Branch),
+            Is.EqualTo(("Smoke", "4.3", "Backend", (string?)null, "abcdef1", "main")));
     }
 
     [TestCase(null, "Enter a run name.")]
@@ -57,6 +58,7 @@ public sealed class RunEditTests
         var errors = Errors(Validate(Body(new string('n', 201)) with
         {
             ReleaseVersion = new string('r', 101),
+            ReleaseStack = new string('s', 41),
             BuildNumber = new string('b', 101),
             Branch = new string('h', 256),
             Tags = [new string('t', 61)],
@@ -68,6 +70,7 @@ public sealed class RunEditTests
             {
                 ["name"] = "Keep the name under 200 characters.",
                 ["releaseVersion"] = "Keep the release version under 100 characters.",
+                ["releaseStack"] = "Keep the stack name under 40 characters.",
                 ["buildNumber"] = "Keep the build number under 100 characters.",
                 ["branch"] = "Keep the branch name under 255 characters.",
                 ["tags"] = "Keep each tag under 60 characters.",

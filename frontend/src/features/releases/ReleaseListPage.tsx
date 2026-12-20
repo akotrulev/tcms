@@ -1,12 +1,11 @@
-import { Link as RouterLink, useParams } from 'react-router-dom';
-import { CalendarRange } from 'lucide-react';
-import { useProject, useReleases } from '../../api/queries';
-import type { ReleaseSummary } from '../../api/types';
-import { DataRegion, GridSkeleton } from '../../components/DataRegion';
+import { useState } from 'react';
+import { Link as RouterLink, useParams, useSearchParams } from 'react-router-dom';
+import { CalendarRange, ChevronDown, ChevronRight } from 'lucide-react';
+import { useProject, useReleases, useStacks } from '../../api/queries';
+import type { ReleaseStatus, ReleaseSummary, Stack } from '../../api/types';
+import { DataRegion, GridSkeleton, type DataRegionState } from '../../components/DataRegion';
 import { Identifier } from '../../components/Identifier';
 import { PageHeader } from '../../components/PageHeader';
-import { PermissionGate } from '../../components/PermissionGate';
-import { ScrollX } from '../../components/ScrollX';
 import {
   Badge,
   Banner,
@@ -19,42 +18,91 @@ import {
   TableRow,
 } from '../../components/kit';
 import { Button } from '../../components/ui';
+import { NativeSelect } from '../../components/ui/native-select';
 import { formatDate, plural } from '../../lib/format';
+import { releaseStatusLabels } from '../../lib/labels';
+import { AddStackHint } from './AddStackHint';
 import { releaseBadge } from './releaseBadge';
 
 /**
- * `releases.html` — every release in the project, with the one answer per row.
+ * `releases.html` — the project's releases, one group per stack.
+ *
+ * <h2>Every stack shows its open release first, then Cut, then Closed newest first</h2>
+ *
+ * The server orders the list by stack, then by state, then newest first; the state rank is applied
+ * again here (a stable sort) so the order a reader sees is a rule of this screen and not an accident
+ * of an endpoint. An archived stack's group is not dropped: it is collapsed at the end, because its
+ * releases stay readable (AC14).
+ *
+ * <h2>There is no "New release" and no "Mark released"</h2>
+ *
+ * A stack's open release exists from the stack's creation and leaves `OPEN` only through the cut
+ * (a later feature), so this screen has nothing to create. The one thing it can be asked for with
+ * no rows at all is a stack, and it says where (AC4).
  *
  * <h2>The Tests cell says `no run yet`, and that is the module's criterion (D-d)</h2>
  *
  * A version nothing has run against is not a version with no failures. `ReadinessSummary.hasRun` is
  * on the wire beside the verdict for exactly this, and `casesPassed` / `casesFailed` are **null
  * rather than zero** when it is false — so the cell renders the mockup's literal words instead of a
- * meter. `tcmsFaults.release('untested')` is the switch that makes the state reachable, and it
- * landed before this screen.
+ * meter. A `?? 0` anywhere between that null and the bar would turn "nothing has run" into
+ * "nothing failed", which is why the branch is on `hasRun` and never on a count.
  *
- * A `?? 0` anywhere between that null and the bar would turn "nothing has run" into "nothing
- * failed", which is why the branch is on `hasRun` and never on a count.
+ * <h2>The filters are in the URL</h2>
  *
- * <h2>The Readiness column's vocabulary diverges from the mockup, deliberately (D-e)</h2>
- *
- * `releaseBadge` owns that decision and the reason is written there. Everything else on this screen
- * is the mockup's, down to the panel foot about `2.10` and the note about two projects shipping the
- * same version.
- *
- * <h2>Empty is the ordinary state on the day this ships (D14)</h2>
- *
- * Nothing is migrated into `release`, so the first row here is one somebody types — in every
- * instance, on merge day. The empty state says that in as many words rather than reading as a screen
- * that failed to load, and carries the create.
+ * `?stack=<id>&state=OPEN|CUT|CLOSED`, applied over the one `releases` read the roadmap and the
+ * calendar share, so an edit anywhere refreshes all three.
  */
 
 const TEST_ID = 'Releases';
 
+const STATES = ['OPEN', 'CUT', 'CLOSED'] as const satisfies readonly ReleaseStatus[];
+const STATE_RANK: Record<ReleaseStatus, number> = { OPEN: 0, CUT: 1, CLOSED: 2 };
+
+interface Group {
+  stackId: string;
+  stackName: string;
+  archived: boolean;
+  releases: ReleaseSummary[];
+}
+
 export function ReleaseListPage() {
   const { projectId = '' } = useParams();
+  const [params, setParams] = useSearchParams();
   const project = useProject(projectId);
   const releases = useReleases(projectId);
+  const stacks = useStacks(projectId, { includeArchived: true });
+
+  const stackFilter = params.get('stack') ?? '';
+  const rawState = params.get('state') ?? '';
+  const stateFilter = STATES.find((state) => state === rawState) ?? '';
+
+  const setFilter = (key: 'stack' | 'state', value: string) =>
+    setParams(
+      (current) => {
+        const next = new URLSearchParams(current);
+        if (value === '') next.delete(key);
+        else next.set(key, value);
+        return next;
+      },
+      { replace: true },
+    );
+
+  const noActiveStack = stacks.isSuccess && !stacks.data.some((stack) => stack.archivedAt === null);
+  /*
+    The groups need both reads: a stack still unknown would draw an archived group as an active one
+    for a moment. So while the stacks read is the one outstanding, the region is that read's.
+  */
+  const regionState: DataRegionState<ReleaseSummary[]> =
+    releases.isSuccess && !stacks.isSuccess
+      ? {
+          data: undefined,
+          isPending: stacks.isPending,
+          isError: stacks.isError,
+          error: stacks.error,
+          refetch: () => void stacks.refetch(),
+        }
+      : { ...releases, refetch: () => void releases.refetch() };
 
   return (
     <div>
@@ -62,91 +110,133 @@ export function ReleaseListPage() {
         testId={`${TEST_ID}.Header`}
         title="Releases"
         documentTitle={project.data ? `Releases · ${project.data.name}` : 'Releases'}
-        subtitle="A cadence without inventing sprints — there are none, and no velocity to measure over them"
+        subtitle="Each stack has one open release — a cadence without inventing sprints, and no velocity to measure over them"
         actions={
-          <>
-            {/*
-              The timeline is a **view of the Work screen**, not a screen of its own (D34), so this
-              is a link into `?view=timeline` rather than a route under releases. The mockup's button
-              says "On the timeline" and lands exactly there.
-            */}
-            <Button size="sm" asChild>
-              <RouterLink
-                to={`/projects/${projectId}/work?view=timeline`}
-                data-testid={`${TEST_ID}.Timeline`}
-              >
-                On the timeline
-              </RouterLink>
-            </Button>
-            <NewReleaseButton projectId={projectId} testId={`${TEST_ID}.New`} />
-          </>
+          <Button size="sm" asChild>
+            <RouterLink
+              to={`/projects/${projectId}/work?view=timeline`}
+              data-testid={`${TEST_ID}.Timeline`}
+            >
+              On the timeline
+            </RouterLink>
+          </Button>
         }
       />
+
+      <div className="mb-3 flex flex-wrap items-center gap-2" data-testid={`${TEST_ID}.Filters`}>
+        <NativeSelect
+          aria-label="Stack"
+          value={stackFilter}
+          onChange={(event) => setFilter('stack', event.target.value)}
+          className="w-auto min-w-[160px]"
+          data-testid={`${TEST_ID}.Filter.Stack`}
+        >
+          <option value="">All stacks</option>
+          {(stacks.data ?? []).map((stack) => (
+            <option key={stack.id} value={stack.id}>
+              {stack.archivedAt === null ? stack.name : `${stack.name} (archived)`}
+            </option>
+          ))}
+        </NativeSelect>
+        <NativeSelect
+          aria-label="State"
+          value={stateFilter}
+          onChange={(event) => setFilter('state', event.target.value)}
+          className="w-auto min-w-[140px]"
+          data-testid={`${TEST_ID}.Filter.State`}
+        >
+          <option value="">Every state</option>
+          {STATES.map((state) => (
+            <option key={state} value={state}>
+              {releaseStatusLabels[state]}
+            </option>
+          ))}
+        </NativeSelect>
+        {(stackFilter !== '' || stateFilter !== '') && (
+          <Button
+            size="sm"
+            variant="quiet"
+            data-testid={`${TEST_ID}.Filter.Clear`}
+            onClick={() => setParams({}, { replace: true })}
+          >
+            Clear filters
+          </Button>
+        )}
+      </div>
 
       <section className="overflow-hidden rounded-lg border border-line bg-panel">
         <DataRegion
           testId={`${TEST_ID}.Content`}
-          state={{ ...releases, refetch: () => void releases.refetch() }}
-          isEmpty={(rows) => rows.length === 0}
+          state={regionState}
+          isEmpty={() => releases.data?.length === 0}
           skeleton={<GridSkeleton rows={5} />}
           empty={{
             kind: 'by-design',
             icon: CalendarRange,
-            title: 'No releases yet',
-            body:
-              'Nothing is migrated into releases when this module ships — deliberately, because '
-              + 'version strings across a real instance are not as clean as they look — so the '
-              + 'first one is one you type. A version is all it needs.',
-            action: <NewReleaseButton projectId={projectId} testId={`${TEST_ID}.Empty.New`} label="New release" />,
+            title: noActiveStack ? 'No stack, so no release' : 'No releases yet',
+            body: noActiveStack
+              ? 'A release belongs to a stack, and this project has no active one.'
+              : 'A release belongs to a stack, and a stack opens its first one itself.',
+            action: noActiveStack ? (
+              <AddStackHint projectId={projectId} testId={`${TEST_ID}.AddStack`} />
+            ) : undefined,
           }}
         >
-          {(rows) => (
-            <>
-              <ScrollX>
-                <Table data-testid={`${TEST_ID}.Table`}>
-                  <TableHead>
-                    <TableRow>
-                      {/*
-                        `sortDirection` with no `onSort`: the order is the server's computed version
-                        key and there is no sort parameter on the endpoint, so this announces the
-                        order without offering a control that would silently do nothing.
-                      */}
-                      <TableHeaderCell sortDirection="asc">Version</TableHeaderCell>
-                      <TableHeaderCell>Target date</TableHeaderCell>
-                      <TableHeaderCell>Description</TableHeaderCell>
-                      <TableHeaderCell>Stories</TableHeaderCell>
-                      <TableHeaderCell>Tests</TableHeaderCell>
-                      <TableHeaderCell>Readiness</TableHeaderCell>
-                    </TableRow>
-                  </TableHead>
-                  <TableBody>
-                    {rows.map((release) => (
-                      <ReleaseRow key={release.id} projectId={projectId} release={release} />
-                    ))}
-                  </TableBody>
-                </Table>
-              </ScrollX>
+          {() => {
+            const shown = (releases.data ?? []).filter(
+              (release) =>
+                (stackFilter === '' || release.stackId === stackFilter)
+                && (stateFilter === '' || release.status === stateFilter),
+            );
+            const groups = groupByStack(shown, stacks.data ?? []);
+            const active = groups.filter((group) => !group.archived);
+            const archived = groups.filter((group) => group.archived);
 
-              <TableFoot
-                data-testid={`${TEST_ID}.Foot`}
-                summary={plural(rows.length, 'release')}
-                sort="2.10 sorts after 2.5, not between 2.1 and 2.2 — versions are compared segment by segment, not as text"
-              />
-            </>
-          )}
+            return (
+              <>
+                {noActiveStack && (
+                  <div className="p-3">
+                    <Banner tone="warn" data-testid={`${TEST_ID}.NoStack`}>
+                      <span>
+                        This project has no active stack, so nothing is open.{' '}
+                        <AddStackHint projectId={projectId} testId={`${TEST_ID}.NoStack.Add`} />
+                      </span>
+                    </Banner>
+                  </div>
+                )}
+
+                {groups.length === 0 && (
+                  <p className="m-0 p-4 text-[13px] text-ink-3" data-testid={`${TEST_ID}.NoMatch`}>
+                    No release matches these filters.
+                  </p>
+                )}
+
+                {active.map((group) => (
+                  <StackGroup key={group.stackId} projectId={projectId} group={group} />
+                ))}
+
+                {archived.length > 0 && (
+                  <ArchivedStacks projectId={projectId} groups={archived} />
+                )}
+
+                <TableFoot
+                  data-testid={`${TEST_ID}.Foot`}
+                  summary={plural(shown.length, 'release')}
+                  sort="2.10 sorts after 2.5, not between 2.1 and 2.2 — versions are compared segment by segment, not as text"
+                />
+              </>
+            );
+          }}
         </DataRegion>
       </section>
 
-      {/*
-        `releases.html`'s closing note, and it is the one thing on this screen a reader is most
-        likely to assume the opposite of. D13: the version is unique within the PROJECT, so two
-        projects shipping "2.4" hold two unrelated releases.
-      */}
       <div className="mt-4">
         <Banner tone="steel" data-testid={`${TEST_ID}.Scope`}>
-          A version shipped from two projects is <strong>two releases</strong>. A release belongs to
-          one project, so &ldquo;2.4&rdquo; here and &ldquo;2.4&rdquo; in another project are
-          unrelated and never merge in a report.
+          <span>
+            A version is unique <strong>within a stack</strong>: Backend and Frontend may both ship
+            &ldquo;2.4&rdquo; and they are two releases. Results posted with only a version count when
+            exactly one stack has it.
+          </span>
         </Banner>
       </div>
     </div>
@@ -154,34 +244,89 @@ export function ReleaseListPage() {
 }
 
 /**
- * The create, in both of the two places this screen offers it — the header and the empty state.
- *
- * One component because the gate is the fiddly half: `PermissionGate` renders its denied branch
- * inside a tooltip anchor, so the `asChild` link has to be swapped for a plain span when the answer
- * is no. Two call sites spelling that is two chances to ship a disabled-looking anchor that still
- * navigates.
+ * The server's order, regrouped: stacks in first-seen order, each group's releases open → cut →
+ * closed. A stack unknown to the stacks read (still loading) is drawn as active.
  */
-function NewReleaseButton({
+function groupByStack(releases: readonly ReleaseSummary[], stacks: readonly Stack[]): Group[] {
+  const archivedIds = new Set(stacks.filter((stack) => stack.archivedAt !== null).map((s) => s.id));
+  const groups = new Map<string, Group>();
+  for (const release of releases) {
+    const group = groups.get(release.stackId) ?? {
+      stackId: release.stackId,
+      stackName: release.stackName,
+      archived: archivedIds.has(release.stackId),
+      releases: [],
+    };
+    group.releases.push(release);
+    groups.set(release.stackId, group);
+  }
+  return [...groups.values()].map((group) => ({
+    ...group,
+    releases: [...group.releases].sort((a, b) => STATE_RANK[a.status] - STATE_RANK[b.status]),
+  }));
+}
+
+function StackGroup({ projectId, group }: { projectId: string; group: Group }) {
+  return (
+    <div className="border-b border-line last:border-b-0" data-testid={`${TEST_ID}.Group`}>
+      <h2
+        data-testid={`${TEST_ID}.Group.Name`}
+        className="m-0 border-b border-line bg-field/60 px-3.5 py-2 text-[12.5px] font-semibold text-ink"
+      >
+        {group.stackName}
+      </h2>
+      <ReleaseTable projectId={projectId} releases={group.releases} />
+    </div>
+  );
+}
+
+function ArchivedStacks({ projectId, groups }: { projectId: string; groups: Group[] }) {
+  const [open, setOpen] = useState(false);
+  const Chevron = open ? ChevronDown : ChevronRight;
+
+  return (
+    <div data-testid={`${TEST_ID}.Archived`}>
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpen((current) => !current)}
+        data-testid={`${TEST_ID}.Archived.Toggle`}
+        className="flex w-full items-center gap-1.5 border-b border-line bg-wash-1 px-3.5 py-2 text-left text-[12.5px] font-semibold text-ink-3 hover:text-ink"
+      >
+        <Chevron aria-hidden className="size-4" />
+        {`Archived stacks (${groups.length})`}
+      </button>
+      {open && groups.map((group) => <StackGroup key={group.stackId} projectId={projectId} group={group} />)}
+    </div>
+  );
+}
+
+function ReleaseTable({
   projectId,
-  testId,
-  label = '+ New release',
+  releases,
 }: {
   projectId: string;
-  testId: string;
-  label?: string;
+  releases: readonly ReleaseSummary[];
 }) {
   return (
-    <PermissionGate projectId={projectId} permission="project:contribute">
-      {({ allowed }) => (
-        <Button variant="primary" size="sm" disabled={!allowed} asChild={allowed} data-testid={testId}>
-          {allowed ? (
-            <RouterLink to={`/projects/${projectId}/releases/new`}>{label}</RouterLink>
-          ) : (
-            <span>{label}</span>
-          )}
-        </Button>
-      )}
-    </PermissionGate>
+    <Table data-testid={`${TEST_ID}.Table`}>
+      <TableHead>
+        <TableRow>
+          <TableHeaderCell>Version</TableHeaderCell>
+          <TableHeaderCell>State</TableHeaderCell>
+          <TableHeaderCell>Target date</TableHeaderCell>
+          <TableHeaderCell>Description</TableHeaderCell>
+          <TableHeaderCell>In the release</TableHeaderCell>
+          <TableHeaderCell>Tests</TableHeaderCell>
+          <TableHeaderCell>Readiness</TableHeaderCell>
+        </TableRow>
+      </TableHead>
+      <TableBody>
+        {releases.map((release) => (
+          <ReleaseRow key={release.id} projectId={projectId} release={release} />
+        ))}
+      </TableBody>
+    </Table>
   );
 }
 
@@ -190,10 +335,10 @@ function ReleaseRow({ projectId, release }: { projectId: string; release: Releas
   const { readiness } = release;
 
   return (
-    // A released version is dimmed rather than moved or hidden, as the mockup dims 2.3 and 2.2:
-    // shipped releases are the history the roadmap is read against, and a list that dropped them
-    // would make a project look like it had never released anything.
-    <TableRow data-testid={`${TEST_ID}.Row`} className={release.status === 'RELEASED' ? 'opacity-80' : undefined}>
+    <TableRow
+      data-testid={`${TEST_ID}.Row`}
+      className={release.status === 'CLOSED' ? 'opacity-80' : undefined}
+    >
       <TableCell variant="title">
         <RouterLink
           to={`/projects/${projectId}/releases/${release.id}`}
@@ -202,6 +347,11 @@ function ReleaseRow({ projectId, release }: { projectId: string; release: Releas
         >
           {release.version}
         </RouterLink>
+      </TableCell>
+      <TableCell>
+        <Badge tone={release.status === 'OPEN' ? 'steel' : 'plain'} data-testid={`${TEST_ID}.Row.State`}>
+          {releaseStatusLabels[release.status]}
+        </Badge>
       </TableCell>
       <TableCell>{formatDate(release.targetDate)}</TableCell>
       <TableCell>
@@ -212,6 +362,9 @@ function ReleaseRow({ projectId, release }: { projectId: string; release: Releas
         )}
       </TableCell>
       <TableCell>
+        <span data-testid={`${TEST_ID}.Row.Counts`} className="text-[12px] text-ink-2">
+          {`${release.includedCount} in · ${release.targetingCount} targeting`}
+        </span>
         <Meter
           testId={`${TEST_ID}.Row.Stories`}
           done={readiness.storiesDone}
@@ -227,17 +380,26 @@ function ReleaseRow({ projectId, release }: { projectId: string; release: Releas
             total={readiness.linkedCases}
           />
         ) : (
-          // The mockup's words, and the module's acceptance criterion. NOT a 0/0 meter: an untested
-          // version and a clean version are not the same claim (D-d).
           <span data-testid={`${TEST_ID}.Row.NoRun`} className="text-ink-4">
             no run yet
           </span>
         )}
+        {readiness.resultsWithoutStack > 0 && (
+          <span data-testid={`${TEST_ID}.Row.NoStackResults`} className="block text-[11.5px] text-ink-4">
+            {`${plural(readiness.resultsWithoutStack, 'result')} posted without a stack`}
+          </span>
+        )}
       </TableCell>
       <TableCell>
-        <Badge tone={badge.tone} data-testid={`${TEST_ID}.Row.Readiness`}>
-          {badge.label}
-        </Badge>
+        {release.status === 'CLOSED' ? (
+          <span className="text-ink-4" data-testid={`${TEST_ID}.Row.Readiness`}>
+            &mdash;
+          </span>
+        ) : (
+          <Badge tone={badge.tone} data-testid={`${TEST_ID}.Row.Readiness`}>
+            {badge.label}
+          </Badge>
+        )}
       </TableCell>
     </TableRow>
   );

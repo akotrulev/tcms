@@ -14,7 +14,7 @@ public sealed class AgentContextTests
 
     private static IssueView Issue(string? parentKey, string? epicKey) => new(
         [], false, [], null, [], null, [], null, default, null, null, null, epicKey, null, null, "ACME-3", false, parentKey, null,
-        Priority.MEDIUM, default, "ACME", null, null, null, 3, null, new IssueStatusRef(false, default, default, "New", 0), default,
+        Priority.MEDIUM, default, "ACME", null, null, null, null, 3, null, null, null, new IssueStatusRef(false, default, default, "New", 0), default,
         null, "A title", new IssueTypeRef(true, default, IssueLevel.TASK, "Task"), default, []);
 
     [Test]

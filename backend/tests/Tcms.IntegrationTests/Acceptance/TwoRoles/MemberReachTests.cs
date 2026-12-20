@@ -156,7 +156,7 @@ public sealed class MemberReachTests : TwoRolesTest
     }
 
     [Test, Category("AC1"), Category("TP-015"), Category("TC-ROLE-019")]
-    public async Task Should_EditAReleaseAndLeaveItUnpublished_When_TheCallerIsAMember()
+    public async Task Should_EditAReleaseAndLeaveItOpen_When_TheCallerIsAMember()
     {
         var release = await Content.ReleaseAsync();
 
@@ -168,7 +168,7 @@ public sealed class MemberReachTests : TwoRolesTest
         {
             Assert.That(edited.StatusCode, Is.EqualTo(HttpStatusCode.OK), edited.Content);
             Assert.That(read.Description, Is.EqualTo("Autumn release"));
-            Assert.That(read.ReleasedAt, Is.Null);
+            Assert.That(read.Status, Is.EqualTo(ReleaseStatus.OPEN));
         });
     }
 
@@ -246,20 +246,11 @@ public sealed class MemberReachTests : TwoRolesTest
     }
 
     [Test, Category("AC2"), Category("TP-021"), Category("TC-ROLE-024")]
-    public async Task Should_Answer403_When_AMemberPublishesAReleaseOrReadsTheAuditTrail()
+    public async Task Should_Answer403_When_AMemberReadsTheAuditTrail()
     {
-        var release = await Content.ReleaseAsync();
-
-        var publish = await Api.Releases(World.Milo.Session).PublishRawAsync(release, Cancellation);
         var audit = await Api.AuditEvents(World.Milo.Session).ProjectTrailRawAsync(World.Alpha, AuditTrailQuery.None, Cancellation);
-        var read = await Api.Releases(World.Mara.Session).GetAsync(release, Cancellation);
 
-        Assert.Multiple(() =>
-        {
-            Assert.That(publish.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), publish.Content);
-            Assert.That(audit.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), audit.Content);
-            Assert.That(read.ReleasedAt, Is.Null);
-        });
+        Assert.That(audit.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), audit.Content);
     }
 
     [Test, Category("AC2"), Category("TP-022"), Category("TC-ROLE-025")]

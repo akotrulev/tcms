@@ -14,7 +14,7 @@ public sealed class RunRowChangesTests
     private static TestRun Run() =>
         TestRun.Create(
             TestIds.Of(101), TestIds.Of(102), TestIds.Of(103), TestIds.Of(104), "TR-1", 1,
-            new RunEdit("Smoke", null, "4.10", null, null, null, null, []), "MANUAL", "{}", Creator, "key", Now);
+            new RunEdit("Smoke", null, "4.10", null, null, null, null, null, []), "MANUAL", "{}", Creator, "key", Now);
 
     [Test]
     public void Should_StartNobodyAndDeriveTheSortKey_When_ARunIsCreated()

@@ -11,6 +11,7 @@ using IssueView = Tcms.Http.Contract.Issue;
 using IssueWatcherRow = Tcms.Tracker.Persistence.IssueWatcher;
 using ProjectEntity = Tcms.Project.Persistence.Project;
 using ReleaseRow = Tcms.Tracker.Persistence.Release;
+using StackRow = Tcms.Tracker.Persistence.Stack;
 
 namespace Tcms.Tracker.Issues;
 
@@ -42,6 +43,7 @@ internal sealed class IssueViews(
         var everyone = await PeopleAsync(
             children.Select(child => child.AssigneeId).Append(issue.AssigneeId).Append(issue.ReporterId), cancellationToken);
         var releases = await ReleasesAsync(children.Append(issue), cancellationToken);
+        var stacks = await StacksAsync(children.Append(issue), cancellationToken);
         var today = Today;
         var completion = IssueCatalogue.LevelOf(type) == IssueLevel.EPIC
             ? Completion.Of(children
@@ -59,7 +61,7 @@ internal sealed class IssueViews(
             assignee: Person(everyone, issue.AssigneeId),
             attachments: await files.OfIssueAsync(issue.Id, issue.IssueKey, cancellationToken),
             blockedFromStatus: BlockedOrigin(issue, catalogue) is { } origin ? IssueCatalogue.Ref(origin) : null,
-            children: children.Select(child => Summary(child, project, catalogue, everyone, releases, issue, epic, today)).ToList(),
+            children: children.Select(child => Summary(child, project, catalogue, everyone, releases, stacks, issue, epic, today)).ToList(),
             completion: completion,
             createdAt: Instant.Of(issue.CreatedAt),
             description: issue.Description,
@@ -77,8 +79,11 @@ internal sealed class IssueViews(
             projectKey: project.Key,
             prUrl: issue.PrUrl,
             release: Release(releases, issue.ReleaseId),
+            releaseState: ReleaseStateOf(issue),
             reporter: Person(everyone, issue.ReporterId),
             seq: issue.KeySeq,
+            stack: Stack(stacks, issue.StackId),
+            stackId: issue.StackId,
             startDate: Instant.Day(issue.StartDate),
             status: IssueCatalogue.Ref(status),
             statusEnteredAt: Instant.Of(issue.StatusEnteredAt),
@@ -96,13 +101,14 @@ internal sealed class IssueViews(
         var ancestors = await AncestorsOfAsync(issues, catalogue, cancellationToken);
         var everyone = await PeopleAsync(issues.Select(issue => issue.AssigneeId), cancellationToken);
         var releases = await ReleasesAsync(issues, cancellationToken);
+        var stacks = await StacksAsync(issues, cancellationToken);
         var today = Today;
         return issues
             .Select(issue =>
             {
                 var parent = issue.ParentId is { } parentId ? ancestors.GetValueOrDefault(parentId) : null;
                 return Summary(
-                    issue, project, catalogue, everyone, releases, parent, EpicOf(parent, ancestors, catalogue), today);
+                    issue, project, catalogue, everyone, releases, stacks, parent, EpicOf(parent, ancestors, catalogue), today);
             })
             .ToList();
     }
@@ -159,6 +165,7 @@ internal sealed class IssueViews(
         IssueCatalogue catalogue,
         IReadOnlyDictionary<Guid, UserRef> everyone,
         IReadOnlyDictionary<Guid, ReleaseRef> releases,
+        IReadOnlyDictionary<Guid, StackRef> stacks,
         IssueRow? parent,
         IssueRow? epic,
         DateOnly today)
@@ -177,6 +184,8 @@ internal sealed class IssueViews(
             projectId: project.Id,
             projectKey: project.Key,
             release: Release(releases, issue.ReleaseId),
+            releaseState: ReleaseStateOf(issue),
+            stack: Stack(stacks, issue.StackId),
             status: IssueCatalogue.Ref(status),
             title: issue.Title,
             type: IssueCatalogue.Ref(catalogue.Types[issue.TypeId]));
@@ -238,7 +247,29 @@ internal sealed class IssueViews(
         return rows.ToDictionary(row => row.Id, RefOf);
     }
 
-    internal static ReleaseRef RefOf(ReleaseRow release) => new(release.Id, Instant.Day(release.TargetDate), release.Version);
+    private async Task<IReadOnlyDictionary<Guid, StackRef>> StacksAsync(
+        IEnumerable<IssueRow> issues, CancellationToken cancellationToken)
+    {
+        var wanted = issues.Select(issue => issue.StackId).OfType<Guid>().Distinct().ToList();
+        if (wanted.Count == 0)
+        {
+            return new Dictionary<Guid, StackRef>();
+        }
+
+        return await db.Set<StackRow>().AsNoTracking()
+            .Where(stack => wanted.Contains(stack.Id))
+            .ToDictionaryAsync(stack => stack.Id, stack => new StackRef(stack.Id, stack.Name), cancellationToken);
+    }
+
+    internal static ReleaseRef RefOf(ReleaseRow release) =>
+        new(release.Id, Enum.Parse<ReleaseStatus>(release.Status), Instant.Day(release.TargetDate), release.Version);
+
+    /// <summary>Targeting until the issue's work is in the release, then in; null for an issue in no release.</summary>
+    internal static IssueReleaseState? ReleaseStateOf(IssueRow issue) =>
+        issue.ReleaseId is null ? null : issue.ReleaseIncludedAt is null ? IssueReleaseState.TARGETING : IssueReleaseState.IN;
+
+    private static StackRef? Stack(IReadOnlyDictionary<Guid, StackRef> stacks, Guid? stackId) =>
+        stackId is { } id ? stacks.GetValueOrDefault(id) : null;
 
     private static UserRef? Person(IReadOnlyDictionary<Guid, UserRef> everyone, Guid? userId) =>
         userId is { } id ? everyone.GetValueOrDefault(id) : null;

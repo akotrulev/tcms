@@ -16,7 +16,7 @@ public sealed class CloseGuardTests
         new(false, false, false, false, 1, authorMayApprove, "KEEP", false, reviewed);
 
     private static IssueRow Assigned(Guid? assignee) =>
-        IssueRows.Of(new IssueEdit("t", null, [], Priority.MEDIUM, null, null, null, null, assignee, null));
+        IssueRows.Of(new IssueEdit("t", null, [], Priority.MEDIUM, null, null, null, null, assignee));
 
     [Test]
     public void Should_Bind_When_TheCallerIsTheAssigneeOfAReviewedProject() =>

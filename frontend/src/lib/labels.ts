@@ -62,6 +62,7 @@ import type {
   IssueLevel,
   IssueStatusKind,
   SwimlaneBy,
+  IssueReleaseState,
   ReleaseStatus,
   ReleaseVerdict,
   ImportProvider,
@@ -270,17 +271,27 @@ export const releaseVerdictLabels = {
 } as const satisfies Record<ReleaseVerdict, string>;
 
 /**
- * `ReleaseStatus` — what a person set, as opposed to what the server computed.
+ * `ReleaseStatus` (plan 036) — where a release is in its life, not what the server computed.
  *
- * `PLANNED` is worded as the state rather than as "not released", because a release that has not
- * shipped yet is the ordinary case and the negative form reads as a failure. Only `RELEASED`
- * reaches the badge (D-e's table); `PLANNED` is read on the detail header's own chip, where the
- * verdict is beside it and the two are not competing for one column.
+ * ~~`PLANNED | RELEASED`~~ → **`OPEN | CUT | CLOSED`**. A stack has exactly one `OPEN` release; it
+ * takes issues and its version, date and description can be edited. `CUT` and `CLOSED` are frozen.
+ * `OPEN` reads "Open" rather than "Planned" because it is where work is going in *now*, and a
+ * stack that always has one is not a plan for later.
  */
 export const releaseStatusLabels = {
-  PLANNED: 'Planned',
-  RELEASED: 'Released',
+  OPEN: 'Open',
+  CUT: 'Cut',
+  CLOSED: 'Closed',
 } as const satisfies Record<ReleaseStatus, string>;
+
+/**
+ * `IssueReleaseState` — an issue's standing against its release. `TARGETING` is planned for it;
+ * `IN` is in the release. The two figures the counted set reads as scope and as done.
+ */
+export const issueReleaseStateLabels = {
+  TARGETING: 'Targeting',
+  IN: 'In the release',
+} as const satisfies Record<IssueReleaseState, string>;
 
 /**
  * How a status kind reads as colour — the one place a per-project status name becomes a tone.

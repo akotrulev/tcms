@@ -18,11 +18,11 @@ public sealed class IssuePatchTests
     private static IssueRow Row()
     {
         var row = IssueRows.Of(new IssueEdit(
-            "Stored", "kept", CriteriaColumn.Numbered([("one", false)], Ids), Priority.HIGH, 4, Day, Day, Day, Stored, Stored));
+            "Stored", "kept", CriteriaColumn.Numbered([("one", false)], Ids), Priority.HIGH, 4, Day, Day, Day, Stored));
         row.ApplyEdit(
             new IssueEdit(
-                "Stored", "kept", CriteriaColumn.Numbered([("one", false)], Ids), Priority.HIGH, 4, Day, Day, Day, Stored, Stored),
-            null, "https://example.test/pull/1", false, Stored, IssueRows.Filed);
+                "Stored", "kept", CriteriaColumn.Numbered([("one", false)], Ids), Priority.HIGH, 4, Day, Day, Day, Stored),
+            IssuePlacement.None, null, "https://example.test/pull/1", false, Stored, IssueRows.Filed);
         return row;
     }
 
@@ -46,9 +46,9 @@ public sealed class IssuePatchTests
 
         Assert.That(
             (edit.Title, edit.Description, edit.Priority, edit.EstimateHours, edit.StartDate, edit.TargetDate, edit.DueDate,
-                edit.AssigneeId, edit.ReleaseId, edit.AcceptanceCriteria.Single().Text),
+                edit.AssigneeId, edit.AcceptanceCriteria.Single().Text),
             Is.EqualTo(("Stored", "kept", Priority.HIGH, (double?)4, (DateOnly?)Day, (DateOnly?)Day, (DateOnly?)Day,
-                (Guid?)Stored, (Guid?)Stored, "one")));
+                (Guid?)Stored, "one")));
     }
 
     [Test]
@@ -56,14 +56,14 @@ public sealed class IssuePatchTests
     {
         var edit = Merged("""
             {"title":null,"description":null,"priority":null,"estimateHours":null,"startDate":null,"targetDate":null,
-             "dueDate":null,"assigneeId":null,"releaseId":null,"acceptanceCriteria":null}
+             "dueDate":null,"assigneeId":null,"acceptanceCriteria":null}
             """);
 
         Assert.That(
             (edit.Title, edit.Description, edit.Priority, edit.EstimateHours, edit.StartDate, edit.TargetDate, edit.DueDate,
-                edit.AssigneeId, edit.ReleaseId, edit.AcceptanceCriteria.Count),
+                edit.AssigneeId, edit.AcceptanceCriteria.Count),
             Is.EqualTo((string.Empty, (string?)null, Priority.MEDIUM, (double?)null, (DateOnly?)null, (DateOnly?)null,
-                (DateOnly?)null, (Guid?)null, (Guid?)null, 0)));
+                (DateOnly?)null, (Guid?)null, 0)));
     }
 
     [Test]
@@ -71,15 +71,15 @@ public sealed class IssuePatchTests
     {
         var edit = Merged($$"""
             {"title":"New","description":"d","priority":"LOW","estimateHours":2,"startDate":"2026-09-02",
-             "targetDate":"2026-09-03","dueDate":"2026-09-04","assigneeId":"{{Sent}}","releaseId":"{{Sent}}",
+             "targetDate":"2026-09-03","dueDate":"2026-09-04","assigneeId":"{{Sent}}",
              "acceptanceCriteria":[{"text":" two ","done":true},null]}
             """);
 
         Assert.That(
             (edit.Title, edit.Description, edit.Priority, edit.EstimateHours, edit.StartDate, edit.TargetDate, edit.DueDate,
-                edit.AssigneeId, edit.ReleaseId, edit.AcceptanceCriteria.Single().Text, edit.AcceptanceCriteria.Single().Done),
+                edit.AssigneeId, edit.AcceptanceCriteria.Single().Text, edit.AcceptanceCriteria.Single().Done),
             Is.EqualTo(("New", "d", Priority.LOW, (double?)2, (DateOnly?)new DateOnly(2026, 9, 2),
-                (DateOnly?)new DateOnly(2026, 9, 3), (DateOnly?)new DateOnly(2026, 9, 4), (Guid?)Sent, (Guid?)Sent, "two", true)));
+                (DateOnly?)new DateOnly(2026, 9, 3), (DateOnly?)new DateOnly(2026, 9, 4), (Guid?)Sent, "two", true)));
     }
 
     [TestCase("{}", "https://example.test/pull/1")]

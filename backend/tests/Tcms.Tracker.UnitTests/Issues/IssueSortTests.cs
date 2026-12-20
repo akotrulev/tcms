@@ -18,7 +18,7 @@ public sealed class IssueSortTests
     ];
 
     private static IssueEdit Edit(string title, DateOnly? due, double? estimate) =>
-        new(title, null, [], Priority.MEDIUM, estimate, null, null, due, null, null);
+        new(title, null, [], Priority.MEDIUM, estimate, null, null, due, null);
 
     [TestCase(null, new long[] { 100, 11, 2 })]
     [TestCase("unknown", new long[] { 100, 11, 2 })]

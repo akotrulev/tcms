@@ -34,4 +34,12 @@ public sealed partial class ProjectRepo
         UpdatedBy = actorId;
         UpdatedAt = now.UtcDateTime;
     }
+
+    /// <summary>The stack this repository ships in, or none. A hint: the issue's own stack is what counts.</summary>
+    public void Restack(Guid? stackId, Guid actorId, DateTimeOffset now)
+    {
+        StackId = stackId;
+        UpdatedBy = actorId;
+        UpdatedAt = now.UtcDateTime;
+    }
 }

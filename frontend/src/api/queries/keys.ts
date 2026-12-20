@@ -612,7 +612,21 @@ export const keys = {
     eviction is what you want here. The board's cards were kept out of `['boards', id]` because a
     *column edit* would have evicted them; nothing edits a release without changing its readiness.
   */
+  /**
+   * A project's stacks (plan 036). The parameter is in the key because the two readers want
+   * different sets — the pickers the **active** stacks, Settings → Stacks every one — and a
+   * response for one must never land in the other's entry.
+   */
+  stacks: (p: string, includeArchived: boolean) =>
+    ['projects', p, 'stacks', includeArchived] as const,
+  /** Every stacks read of one project, as a prefix: what any stack write invalidates. */
+  stacksRoot: (p: string) => ['projects', p, 'stacks'] as const,
   releases: (p: string) => ['projects', p, 'releases'] as const,
+  /**
+   * The project's `OPEN` releases only — the overview's line per stack. Under {@link releases}'
+   * prefix, so every release write that sweeps the list sweeps this too.
+   */
+  openReleases: (p: string) => ['projects', p, 'releases', 'open'] as const,
   /**
    * One release, outside `keys.releases`' prefix for `keys.issue`'s reason: a detail read must not
    * be swept by a list invalidation. The list is a different payload — `ReleaseSummary`, with its
@@ -621,6 +635,8 @@ export const keys = {
   release: (id: string) => ['releases', id] as const,
   /** Under {@link release}'s prefix, per the note above. */
   readiness: (id: string) => ['releases', id, 'readiness'] as const,
+  /** The issues targeting or in one release, under {@link release}'s prefix like readiness. */
+  releaseIssues: (id: string) => ['releases', id, 'issues'] as const,
   /**
    * Every release detail and every readiness, as a prefix — what a write that changes readiness
    * **without naming a release** invalidates.

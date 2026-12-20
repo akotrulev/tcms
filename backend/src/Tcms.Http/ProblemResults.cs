@@ -91,6 +91,43 @@ public static class ProblemResults
         Create(409, "A project needs a Manager", $"{name} is this project's only Manager. Make someone else Manager first.",
             type: "last-manager");
 
+    /// <summary>Another stack of the project holds this name, in any case (plan 036).</summary>
+    public static ProblemResult StackNameTaken(string name) =>
+        Create(409, "That stack already exists",
+            $"This project already has a stack called {name}. Names are matched without regard to case, so two that differ only in "
+            + "capitals would be one stack twice.",
+            type: "stack-name-taken");
+
+    /// <summary>A stack cannot be archived while its open release holds issues or one of its releases is cut (plan 036).</summary>
+    public static ProblemResult StackInUse(string detail) => Create(409, "That stack is in use", detail, type: "stack-in-use");
+
+    /// <summary>A stack that has carried an issue or has a release past empty-and-open cannot be deleted (plan 036).</summary>
+    public static ProblemResult StackHasHistory(string detail) =>
+        Create(409, "That stack has a history", detail, type: "stack-has-history");
+
+    /// <summary>A reorder that is not every active stack of the project exactly once (plan 036).</summary>
+    public static ProblemResult StackOrderIncomplete(string detail) =>
+        Create(422, "The order must name every active stack once", detail, type: "stack-order-incomplete");
+
+    /// <summary>Another release of the same stack has this version, in any case (plan 036).</summary>
+    public static ProblemResult ReleaseVersionTaken(string version) =>
+        Create(409, "That release already exists",
+            $"This stack already has a release called {version}. Versions are matched without regard to case, so two that differ "
+            + "only in capitals would be one version twice. The same version in another stack is a separate release and is not "
+            + "affected.",
+            type: "release-version-taken");
+
+    /// <summary>
+    /// A stack or release change an issue's rules refuse (plan 036). <paramref name="type"/> is one of <c>epic-has-no-stack</c>,
+    /// <c>stack-archived</c>, <c>release-needs-stack</c>, <c>release-not-open</c>, <c>release-wrong-stack</c>.
+    /// </summary>
+    public static ProblemResult PlacementRefused(string type, string detail) =>
+        Create(422, "That stack or release cannot be set", detail, type: type);
+
+    /// <summary>A cut or closed release's version and date, or an issue's place in one, no longer change (plan 036).</summary>
+    public static ProblemResult ReleaseFrozen(string detail) =>
+        Create(422, "That release is frozen", detail, type: "release-frozen");
+
     /// <summary>
     /// A lost update: the <c>If-Match</c> sent is not the stored version (Java <c>Problem.stale</c>).
     /// </summary>

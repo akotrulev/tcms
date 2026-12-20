@@ -5539,7 +5539,7 @@ namespace Tcms.Http.Contract
     public partial record IngestionInput
     {
         [System.Text.Json.Serialization.JsonConstructor]
-        public IngestionInput(string? @branch, string? @buildNumber, string? @commitSha, System.Guid? @configurationId, ReportFormat @format, string? @releaseVersion, string @report, System.Guid? @runId, string? @runName)
+        public IngestionInput(string? @branch, string? @buildNumber, string? @commitSha, System.Guid? @configurationId, ReportFormat @format, string? @releaseStack, string? @releaseVersion, string @report, System.Guid? @runId, string? @runName)
         {
             this.Format = @format;
             this.Report = @report;
@@ -5547,6 +5547,7 @@ namespace Tcms.Http.Contract
             this.RunName = @runName;
             this.ConfigurationId = @configurationId;
             this.ReleaseVersion = @releaseVersion;
+            this.ReleaseStack = @releaseStack;
             this.BuildNumber = @buildNumber;
             this.CommitSha = @commitSha;
             this.Branch = @branch;
@@ -5597,6 +5598,16 @@ namespace Tcms.Http.Contract
 
         [System.Text.Json.Serialization.JsonPropertyName("releaseVersion")]
         public string? ReleaseVersion { get; init; }
+
+        /// <summary>
+        /// The name of the stack whose release `releaseVersion` names, kept as text like the
+        /// <br/>version (a rename therefore stops matching results posted under the old name). Without
+        /// <br/>it a version that two stacks share matches no release. See the operation's
+        /// <br/>*Release matching*.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("releaseStack")]
+        public string? ReleaseStack { get; init; }
 
         /// <summary>
         /// The CI build. The one field that makes an ingested run traceable back to the job that
@@ -6157,7 +6168,7 @@ namespace Tcms.Http.Contract
     public partial record TestRun
     {
         [System.Text.Json.Serialization.JsonConstructor]
-        public TestRun(string? @branch, string? @buildNumber, string? @commitSha, System.DateTimeOffset? @completedAt, Configuration @configuration, ResultCounts @counts, UserRef? @createdBy, System.Guid @id, string @key, string @name, System.Guid? @planId, string? @planKey, string? @releaseVersion, RunScopeRequest? @scopeRequest, TestRunSource @source, System.DateTimeOffset? @startedAt, TestRunStatus @status)
+        public TestRun(string? @branch, string? @buildNumber, string? @commitSha, System.DateTimeOffset? @completedAt, Configuration @configuration, ResultCounts @counts, UserRef? @createdBy, System.Guid @id, string @key, string @name, System.Guid? @planId, string? @planKey, string? @releaseStack, string? @releaseVersion, RunScopeRequest? @scopeRequest, TestRunSource @source, System.DateTimeOffset? @startedAt, TestRunStatus @status)
         {
             this.Id = @id;
             this.CreatedBy = @createdBy;
@@ -6168,6 +6179,7 @@ namespace Tcms.Http.Contract
             this.Configuration = @configuration;
             this.Status = @status;
             this.ReleaseVersion = @releaseVersion;
+            this.ReleaseStack = @releaseStack;
             this.BuildNumber = @buildNumber;
             this.CommitSha = @commitSha;
             this.Branch = @branch;
@@ -6212,6 +6224,12 @@ namespace Tcms.Http.Contract
 
         [System.Text.Json.Serialization.JsonPropertyName("releaseVersion")]
         public string? ReleaseVersion { get; init; }
+
+        /// <summary>
+        /// The stack name posted with the run, as text; null when none was. Beside `releaseVersion`, which it qualifies.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("releaseStack")]
+        public string? ReleaseStack { get; init; }
 
         [System.Text.Json.Serialization.JsonPropertyName("buildNumber")]
         public string? BuildNumber { get; init; }
@@ -6376,12 +6394,13 @@ namespace Tcms.Http.Contract
     public partial record TestRunInput
     {
         [System.Text.Json.Serialization.JsonConstructor]
-        public TestRunInput(System.Guid? @assigneeId, string? @branch, string? @buildNumber, System.Collections.Generic.IReadOnlyList<System.Guid>? @caseIds, string? @commitSha, System.Guid? @configurationId, string @name, bool? @overrideApprovalGate, System.Guid? @planId, string? @releaseVersion, System.Collections.Generic.IReadOnlyList<System.Guid>? @suiteIds, System.Collections.Generic.IReadOnlyList<string>? @tags)
+        public TestRunInput(System.Guid? @assigneeId, string? @branch, string? @buildNumber, System.Collections.Generic.IReadOnlyList<System.Guid>? @caseIds, string? @commitSha, System.Guid? @configurationId, string @name, bool? @overrideApprovalGate, System.Guid? @planId, string? @releaseStack, string? @releaseVersion, System.Collections.Generic.IReadOnlyList<System.Guid>? @suiteIds, System.Collections.Generic.IReadOnlyList<string>? @tags)
         {
             this.Name = @name;
             this.PlanId = @planId;
             this.ConfigurationId = @configurationId;
             this.ReleaseVersion = @releaseVersion;
+            this.ReleaseStack = @releaseStack;
             this.BuildNumber = @buildNumber;
             this.CommitSha = @commitSha;
             this.Branch = @branch;
@@ -6409,6 +6428,12 @@ namespace Tcms.Http.Contract
 
         [System.Text.Json.Serialization.JsonPropertyName("releaseVersion")]
         public string? ReleaseVersion { get; init; }
+
+        /// <summary>
+        /// The stack name `releaseVersion` belongs to — see `IngestionInput.releaseStack`.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("releaseStack")]
+        public string? ReleaseStack { get; init; }
 
         [System.Text.Json.Serialization.JsonPropertyName("buildNumber")]
         public string? BuildNumber { get; init; }
@@ -6497,8 +6522,8 @@ namespace Tcms.Http.Contract
     public partial record TestRunDetail : TestRun
     {
         [System.Text.Json.Serialization.JsonConstructor]
-        public TestRunDetail(string? @branch, string? @buildNumber, string? @commitSha, System.DateTimeOffset? @completedAt, Configuration @configuration, ResultCounts @counts, UserRef? @createdBy, System.Collections.Generic.IReadOnlyList<TestExecutionSummary> @executions, System.Guid @id, string @key, string @name, System.Guid? @planId, string? @planKey, string? @releaseVersion, RunScopeRequest? @scopeRequest, TestRunSource @source, System.DateTimeOffset? @startedAt, TestRunStatus @status)
-            : base(branch, buildNumber, commitSha, completedAt, configuration, counts, createdBy, id, key, name, planId, planKey, releaseVersion, scopeRequest, source, startedAt, status)
+        public TestRunDetail(string? @branch, string? @buildNumber, string? @commitSha, System.DateTimeOffset? @completedAt, Configuration @configuration, ResultCounts @counts, UserRef? @createdBy, System.Collections.Generic.IReadOnlyList<TestExecutionSummary> @executions, System.Guid @id, string @key, string @name, System.Guid? @planId, string? @planKey, string? @releaseStack, string? @releaseVersion, RunScopeRequest? @scopeRequest, TestRunSource @source, System.DateTimeOffset? @startedAt, TestRunStatus @status)
+            : base(branch, buildNumber, commitSha, completedAt, configuration, counts, createdBy, id, key, name, planId, planKey, releaseStack, releaseVersion, scopeRequest, source, startedAt, status)
         {
             this.Executions = @executions;
         }
@@ -11581,7 +11606,7 @@ namespace Tcms.Http.Contract
     public partial record IssueSummary
     {
         [System.Text.Json.Serialization.JsonConstructor]
-        public IssueSummary(bool @agentEligible, UserRef? @assignee, System.DateTimeOffset? @dueDate, string? @epicKey, string? @epicTitle, double? @estimateHours, string @key, bool? @overdue, string? @parentKey, System.Guid @projectId, string @projectKey, ReleaseRef? @release, IssueStatusRef @status, string @title, IssueTypeRef @type)
+        public IssueSummary(bool @agentEligible, UserRef? @assignee, System.DateTimeOffset? @dueDate, string? @epicKey, string? @epicTitle, double? @estimateHours, string @key, bool? @overdue, string? @parentKey, System.Guid @projectId, string @projectKey, ReleaseRef? @release, IssueReleaseState? @releaseState, StackRef? @stack, IssueStatusRef @status, string @title, IssueTypeRef @type)
         {
             this.Key = @key;
             this.Title = @title;
@@ -11597,6 +11622,8 @@ namespace Tcms.Http.Contract
             this.Overdue = @overdue;
             this.EstimateHours = @estimateHours;
             this.Release = @release;
+            this.Stack = @stack;
+            this.ReleaseState = @releaseState;
             this.AgentEligible = @agentEligible;
         }
 
@@ -11644,15 +11671,76 @@ namespace Tcms.Http.Contract
         public double? EstimateHours { get; init; }
 
         /// <summary>
-        /// The target release, or null. A story either has one or it does not — there is no join
-        /// <br/>table and there will not be one (D6).
+        /// The release the issue targets or is in, or null. An issue has at most one — there is no
+        /// <br/>join table and there will not be one (D6).
         /// <br/>
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("release")]
         public ReleaseRef? Release { get; init; }
 
+        /// <summary>
+        /// The issue's stack, or null. Always null on an epic.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("stack")]
+        public StackRef? Stack { get; init; }
+
+        /// <summary>
+        /// `TARGETING` or `IN`, or null when `release` is null. A list row carries it so the
+        /// <br/>release screen can draw its two lists and the Move in / Move out action without a read
+        /// <br/>per issue.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("releaseState")]
+        [System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<IssueReleaseState>))]
+        public IssueReleaseState? ReleaseState { get; init; }
+
         [System.Text.Json.Serialization.JsonPropertyName("agentEligible")]
         public bool AgentEligible { get; init; }
+
+    }
+
+    /// <summary>
+    /// Where an issue stands against its release: `TARGETING` — planned for it, work not yet in —
+    /// <br/>or `IN` — the work is in the release (`release_included_at` is set). Moves with
+    /// <br/>`POST /issues/{key}/release/include` and `…/exclude`. Counted as scope when targeting and as
+    /// <br/>done when in.
+    /// <br/>
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public enum IssueReleaseState
+    {
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"TARGETING")]
+        [System.Runtime.Serialization.EnumMember(Value = @"TARGETING")]
+        TARGETING = 0,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"IN")]
+        [System.Runtime.Serialization.EnumMember(Value = @"IN")]
+        IN = 1,
+
+
+    }
+
+    /// <summary>
+    /// What a create or an edit may say about the release: `TARGET` — target the issue's stack's
+    /// <br/>open release — or `NONE` — leave the release. **There is no `IN` here:** moving work in is
+    /// <br/>its own operation, so that who may say "the work is in" and when is one rule in one place.
+    /// <br/>
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public enum IssueReleaseIntent
+    {
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"TARGET")]
+        [System.Runtime.Serialization.EnumMember(Value = @"TARGET")]
+        TARGET = 0,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"NONE")]
+        [System.Runtime.Serialization.EnumMember(Value = @"NONE")]
+        NONE = 1,
+
 
     }
 
@@ -11660,7 +11748,7 @@ namespace Tcms.Http.Contract
     public partial record Issue
     {
         [System.Text.Json.Serialization.JsonConstructor]
-        public Issue(System.Collections.Generic.IReadOnlyList<AcceptanceCriteria>? @acceptanceCriteria, bool @agentEligible, System.Collections.Generic.IReadOnlyList<IssueStatusRef> @allowedTransitions, UserRef? @assignee, System.Collections.Generic.IReadOnlyList<Attachment> @attachments, IssueStatusRef? @blockedFromStatus, System.Collections.Generic.IReadOnlyList<IssueSummary> @children, IssueCompletion? @completion, System.DateTimeOffset @createdAt, string? @description, System.DateTimeOffset? @doneAt, System.DateTimeOffset? @dueDate, string? @epicKey, string? @epicTitle, double? @estimateHours, string @key, bool? @overdue, string? @parentKey, string? @parentTitle, Priority? @priority, System.Guid @projectId, string @projectKey, string? @prUrl, ReleaseRef? @release, UserRef? @reporter, long @seq, System.DateTimeOffset? @startDate, IssueStatusRef @status, System.DateTimeOffset? @statusEnteredAt, System.DateTimeOffset? @targetDate, string @title, IssueTypeRef @type, System.DateTimeOffset? @updatedAt, System.Collections.Generic.IReadOnlyList<UserRef> @watchers)
+        public Issue(System.Collections.Generic.IReadOnlyList<AcceptanceCriteria>? @acceptanceCriteria, bool @agentEligible, System.Collections.Generic.IReadOnlyList<IssueStatusRef> @allowedTransitions, UserRef? @assignee, System.Collections.Generic.IReadOnlyList<Attachment> @attachments, IssueStatusRef? @blockedFromStatus, System.Collections.Generic.IReadOnlyList<IssueSummary> @children, IssueCompletion? @completion, System.DateTimeOffset @createdAt, string? @description, System.DateTimeOffset? @doneAt, System.DateTimeOffset? @dueDate, string? @epicKey, string? @epicTitle, double? @estimateHours, string @key, bool? @overdue, string? @parentKey, string? @parentTitle, Priority? @priority, System.Guid @projectId, string @projectKey, string? @prUrl, ReleaseRef? @release, IssueReleaseState? @releaseState, UserRef? @reporter, long @seq, StackRef? @stack, System.Guid? @stackId, System.DateTimeOffset? @startDate, IssueStatusRef @status, System.DateTimeOffset? @statusEnteredAt, System.DateTimeOffset? @targetDate, string @title, IssueTypeRef @type, System.DateTimeOffset? @updatedAt, System.Collections.Generic.IReadOnlyList<UserRef> @watchers)
         {
             this.Key = @key;
             this.Seq = @seq;
@@ -11687,7 +11775,10 @@ namespace Tcms.Http.Contract
             this.DueDate = @dueDate;
             this.Overdue = @overdue;
             this.Completion = @completion;
+            this.StackId = @stackId;
+            this.Stack = @stack;
             this.Release = @release;
+            this.ReleaseState = @releaseState;
             this.Children = @children;
             this.Watchers = @watchers;
             this.AllowedTransitions = @allowedTransitions;
@@ -11820,12 +11911,32 @@ namespace Tcms.Http.Contract
         public IssueCompletion? Completion { get; init; }
 
         /// <summary>
-        /// The target release, or null. A story either has one or it does not — there is no join
-        /// <br/>table and there will not be one (D6).
+        /// The issue's stack, or null. **Always null on an epic**, which carries neither stack nor release.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("stackId")]
+        public System.Guid? StackId { get; init; }
+
+        /// <summary>
+        /// `stackId` with its name, so a screen need not read the stack list. Null exactly when `stackId` is.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("stack")]
+        public StackRef? Stack { get; init; }
+
+        /// <summary>
+        /// The release the issue targets or is in, or null. Its `status` says whether the release
+        /// <br/>is still `OPEN` or frozen (`CUT`, `CLOSED`), which is when `stackId` and `release` stop
+        /// <br/>being editable (`release-frozen`). There is no join table and there will not be one (D6).
         /// <br/>
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("release")]
         public ReleaseRef? Release { get; init; }
+
+        /// <summary>
+        /// `TARGETING` or `IN`; null exactly when `release` is null.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("releaseState")]
+        [System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<IssueReleaseState>))]
+        public IssueReleaseState? ReleaseState { get; init; }
 
         /// <summary>
         /// An epic's stories, or a story's sub-tasks. Empty for a Task.
@@ -11934,7 +12045,7 @@ namespace Tcms.Http.Contract
     public partial record IssueInput
     {
         [System.Text.Json.Serialization.JsonConstructor]
-        public IssueInput(System.Collections.Generic.IReadOnlyList<string>? @acceptanceCriteria, bool? @agentEligible, System.Guid? @assigneeId, string? @description, System.DateTimeOffset? @dueDate, double? @estimateHours, string? @parentKey, Priority? @priority, System.Guid @projectId, System.Guid? @releaseId, System.DateTimeOffset? @startDate, System.DateTimeOffset? @targetDate, string @title, System.Guid @typeId)
+        public IssueInput(System.Collections.Generic.IReadOnlyList<string>? @acceptanceCriteria, bool? @agentEligible, System.Guid? @assigneeId, string? @description, System.DateTimeOffset? @dueDate, double? @estimateHours, string? @parentKey, Priority? @priority, System.Guid @projectId, IssueReleaseIntent? @release, System.Guid? @stackId, System.DateTimeOffset? @startDate, System.DateTimeOffset? @targetDate, string @title, System.Guid @typeId)
         {
             this.ProjectId = @projectId;
             this.TypeId = @typeId;
@@ -11947,7 +12058,8 @@ namespace Tcms.Http.Contract
             this.StartDate = @startDate;
             this.TargetDate = @targetDate;
             this.DueDate = @dueDate;
-            this.ReleaseId = @releaseId;
+            this.StackId = @stackId;
+            this.Release = @release;
             this.AcceptanceCriteria = @acceptanceCriteria;
             this.AgentEligible = @agentEligible;
         }
@@ -12003,12 +12115,24 @@ namespace Tcms.Http.Contract
         public System.DateTimeOffset? DueDate { get; init; }
 
         /// <summary>
-        /// The target release. **Must belong to this issue's own project** (D13) — a release from
-        /// <br/>another project is a 400 naming the field, never a silent null.
+        /// One of this project's **active** stacks, or null for none (the default). A stack of
+        /// <br/>another project is a 400 naming the field. Refused with `422` `epic-has-no-stack` for an
+        /// <br/>epic-level type and `stack-archived` for an archived stack.
         /// <br/>
         /// </summary>
-        [System.Text.Json.Serialization.JsonPropertyName("releaseId")]
-        public System.Guid? ReleaseId { get; init; }
+        [System.Text.Json.Serialization.JsonPropertyName("stackId")]
+        public System.Guid? StackId { get; init; }
+
+        /// <summary>
+        /// `TARGET` targets the stack's open release; `NONE` or absent leaves the issue with no
+        /// <br/>release. `TARGET` without a `stackId` is `422` `release-needs-stack`. ~~`releaseId`, a
+        /// <br/>release UUID~~ → removed 2026-12-20 (plan 036): the release is always the stack's open
+        /// <br/>one, so nothing names it.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("release")]
+        [System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<IssueReleaseIntent>))]
+        public IssueReleaseIntent? Release { get; init; }
 
         [System.Text.Json.Serialization.JsonPropertyName("acceptanceCriteria")]
         public System.Collections.Generic.IReadOnlyList<string>? AcceptanceCriteria { get; init; }
@@ -12032,7 +12156,7 @@ namespace Tcms.Http.Contract
     public partial record IssueUpdate
     {
         [System.Text.Json.Serialization.JsonConstructor]
-        public IssueUpdate(System.Collections.Generic.IReadOnlyList<AcceptanceCriteria2>? @acceptanceCriteria, bool? @agentEligible, System.Guid? @assigneeId, string? @description, System.DateTimeOffset? @dueDate, double? @estimateHours, string? @parentKey, Priority? @priority, string? @prUrl, System.Guid? @releaseId, System.DateTimeOffset? @startDate, System.DateTimeOffset? @targetDate, string? @title)
+        public IssueUpdate(System.Collections.Generic.IReadOnlyList<AcceptanceCriteria2>? @acceptanceCriteria, bool? @agentEligible, System.Guid? @assigneeId, string? @description, System.DateTimeOffset? @dueDate, double? @estimateHours, string? @parentKey, Priority? @priority, string? @prUrl, IssueReleaseIntent? @release, System.Guid? @stackId, System.DateTimeOffset? @startDate, System.DateTimeOffset? @targetDate, string? @title)
         {
             this.Title = @title;
             this.Description = @description;
@@ -12043,7 +12167,8 @@ namespace Tcms.Http.Contract
             this.StartDate = @startDate;
             this.TargetDate = @targetDate;
             this.DueDate = @dueDate;
-            this.ReleaseId = @releaseId;
+            this.StackId = @stackId;
+            this.Release = @release;
             this.AcceptanceCriteria = @acceptanceCriteria;
             this.AgentEligible = @agentEligible;
             this.PrUrl = @prUrl;
@@ -12081,12 +12206,24 @@ namespace Tcms.Http.Contract
         public System.DateTimeOffset? DueDate { get; init; }
 
         /// <summary>
-        /// The target release. **Must belong to this issue's own project** (D13) — a release from
-        /// <br/>another project is a 400 naming the field, never a silent null.
+        /// An active stack of this project; **null clears it and the release with it**. Changing the
+        /// <br/>stack of an issue in the open release moves it to the new stack's open release, keeping
+        /// <br/>targeting or in. `422` `epic-has-no-stack`, `stack-archived`, `release-frozen`.
         /// <br/>
         /// </summary>
-        [System.Text.Json.Serialization.JsonPropertyName("releaseId")]
-        public System.Guid? ReleaseId { get; init; }
+        [System.Text.Json.Serialization.JsonPropertyName("stackId")]
+        public System.Guid? StackId { get; init; }
+
+        /// <summary>
+        /// `TARGET` targets the issue's stack's open release (an issue already in it stays in);
+        /// <br/>`NONE` leaves the release. Absent means leave it as it is. There is no `IN` — see
+        /// <br/>`POST /issues/{key}/release/include`. `422` `release-needs-stack`, `release-not-open`,
+        /// <br/>`release-wrong-stack`, `release-frozen`.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("release")]
+        [System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<IssueReleaseIntent>))]
+        public IssueReleaseIntent? Release { get; init; }
 
         [System.Text.Json.Serialization.JsonPropertyName("acceptanceCriteria")]
         public System.Collections.Generic.IReadOnlyList<AcceptanceCriteria2>? AcceptanceCriteria { get; init; }
@@ -13320,24 +13457,36 @@ namespace Tcms.Http.Contract
     }
 
     /// <summary>
-    /// `PLANNED` until somebody presses **Mark released**, which is
-    /// <br/>`POST /releases/{releaseId}/publish` and costs `release:cut` — a separate key from
-    /// <br/>`project:contribute`, because marking a version released is the Manager's act: its own gate
-    /// <br/>and its own audit row.
+    /// `OPEN` → `CUT` → `CLOSED` (plan 036). **Each active stack has exactly one `OPEN` release**,
+    /// <br/>made with the stack and never by hand; it is where issues target and move in, and its
+    /// <br/>version, target date and description are editable by `project:contribute`.
+    /// <br/>
+    /// <br/>`CUT` and `CLOSED` are **frozen**: the version and date are what testers and CI were told,
+    /// <br/>and no issue changes its stack or release (`release-frozen`). The transition out of `OPEN`
+    /// <br/>belongs to a later feature (the cut, `release:cut`); until it lands no release leaves `OPEN`,
+    /// <br/>except the `CLOSED` ones an import writes into the archived "Imported" stack.
+    /// <br/>
+    /// <br/>~~`PLANNED | RELEASED`, with **Mark released** as `POST /releases/{releaseId}/publish`~~ →
+    /// <br/>superseded 2026-12-20 (plan 036): there is no publish operation.
     /// <br/>
     /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
     public enum ReleaseStatus
     {
 
-        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"PLANNED")]
-        [System.Runtime.Serialization.EnumMember(Value = @"PLANNED")]
-        PLANNED = 0,
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"OPEN")]
+        [System.Runtime.Serialization.EnumMember(Value = @"OPEN")]
+        OPEN = 0,
 
 
-        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"RELEASED")]
-        [System.Runtime.Serialization.EnumMember(Value = @"RELEASED")]
-        RELEASED = 1,
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"CUT")]
+        [System.Runtime.Serialization.EnumMember(Value = @"CUT")]
+        CUT = 1,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"CLOSED")]
+        [System.Runtime.Serialization.EnumMember(Value = @"CLOSED")]
+        CLOSED = 2,
 
 
     }
@@ -13356,9 +13505,12 @@ namespace Tcms.Http.Contract
     /// <br/>case whose latest result *for this version* is not a pass, or a linked case with no result
     /// <br/>for this version at all while others have one. An unrun case is unproven.
     /// <br/>
-    /// <br/>Counted stories are D8's set — story-level issues whose type counts toward completion — so a
-    /// <br/>**Spike never blocks a release**, exactly as it never moves an epic's percentage. The two
-    /// <br/>numbers come from one implementation and cannot disagree.
+    /// <br/>~~Counted stories are D8's set — story-level issues whose type counts toward completion — so a
+    /// <br/>**Spike never blocks a release**~~ → superseded 2026-12-20 (plan 036): the counted set is
+    /// <br/>every non-epic issue targeting or in the release whose parent is not in the same release
+    /// <br/>(see `GET /projects/{projectId}/analytics/burn-up`), and readiness and burn-up share one
+    /// <br/>predicate so the two cannot disagree. Targeting counts as scope; only *in the release* counts
+    /// <br/>as done.
     /// <br/>
     /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
@@ -13383,19 +13535,23 @@ namespace Tcms.Http.Contract
     }
 
     /// <summary>
-    /// A release as it appears on an issue or a backlog row — never its readiness. A story either
-    /// <br/>has a target release or it does not; there is no join table (D6).
+    /// A release as it appears on an issue, a backlog row or a stack — never its readiness. An issue
+    /// <br/>either targets one release or none; there is no join table (D6).
+    /// <br/>
+    /// <br/>`status` is here so a screen can tell a frozen release (`CUT`, `CLOSED`) from the open one
+    /// <br/>without a second read: an issue in a frozen release shows it read-only.
     /// <br/>
     /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
     public partial record ReleaseRef
     {
         [System.Text.Json.Serialization.JsonConstructor]
-        public ReleaseRef(System.Guid @id, System.DateTimeOffset? @targetDate, string @version)
+        public ReleaseRef(System.Guid @id, ReleaseStatus @status, System.DateTimeOffset? @targetDate, string @version)
         {
             this.Id = @id;
             this.Version = @version;
             this.TargetDate = @targetDate;
+            this.Status = @status;
         }
 
         [System.Text.Json.Serialization.JsonPropertyName("id")]
@@ -13408,21 +13564,30 @@ namespace Tcms.Http.Contract
         [System.Text.Json.Serialization.JsonConverter(typeof(DateFormatConverter))]
         public System.DateTimeOffset? TargetDate { get; init; }
 
+        [System.Text.Json.Serialization.JsonPropertyName("status")]
+        [System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<ReleaseStatus>))]
+        public ReleaseStatus Status { get; init; }
+
     }
 
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
     public partial record Release
     {
         [System.Text.Json.Serialization.JsonConstructor]
-        public Release(System.DateTimeOffset @createdAt, string? @description, System.Guid @id, System.Guid @projectId, System.DateTimeOffset? @releasedAt, ReleaseStatus @status, System.DateTimeOffset? @targetDate, System.DateTimeOffset? @updatedAt, string @version)
+        public Release(System.DateTimeOffset? @closedAt, System.DateTimeOffset @createdAt, System.DateTimeOffset? @cutAt, string? @description, System.Guid @id, int @includedCount, System.Guid @projectId, System.Guid @stackId, string @stackName, ReleaseStatus @status, System.DateTimeOffset? @targetDate, int @targetingCount, System.DateTimeOffset? @updatedAt, string @version)
         {
             this.Id = @id;
             this.ProjectId = @projectId;
+            this.StackId = @stackId;
+            this.StackName = @stackName;
             this.Version = @version;
             this.Description = @description;
             this.TargetDate = @targetDate;
             this.Status = @status;
-            this.ReleasedAt = @releasedAt;
+            this.CutAt = @cutAt;
+            this.ClosedAt = @closedAt;
+            this.IncludedCount = @includedCount;
+            this.TargetingCount = @targetingCount;
             this.CreatedAt = @createdAt;
             this.UpdatedAt = @updatedAt;
         }
@@ -13434,10 +13599,20 @@ namespace Tcms.Http.Contract
         public System.Guid ProjectId { get; init; }
 
         /// <summary>
-        /// Unique within the project, case-insensitively. **Not within the company** (D13): a
-        /// <br/>version shipped from a web project and an API project is two releases, gets two
-        /// <br/>roadmaps, and cannot be asked about across both — the accepted cost of not pushing a
-        /// <br/>cross-project visibility filter into every readiness query.
+        /// The stack this release belongs to. Never changes.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("stackId")]
+        public System.Guid StackId { get; init; }
+
+        /// <summary>
+        /// The stack's current name.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("stackName")]
+        public string StackName { get; init; }
+
+        /// <summary>
+        /// Unique **within the stack**, case-insensitively: Backend and Frontend may both be
+        /// <br/>`1.0.0`. Not unique across the project or the company.
         /// <br/>
         /// <br/>Compared segment by segment for ordering, never as text: `1.10` comes after `1.9`, and
         /// <br/>`4.3.0-rc.1` before `4.3.0`.
@@ -13450,8 +13625,8 @@ namespace Tcms.Http.Contract
         public string? Description { get; init; }
 
         /// <summary>
-        /// Optional. Without one the release still exists and still appears on the roadmap, in
-        /// <br/>version order, with a point marker instead of a bar.
+        /// Optional. Without one the release still exists; the roadmap draws an open release only
+        /// <br/>when it has one.
         /// <br/>
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("targetDate")]
@@ -13462,8 +13637,29 @@ namespace Tcms.Http.Contract
         [System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<ReleaseStatus>))]
         public ReleaseStatus Status { get; init; }
 
-        [System.Text.Json.Serialization.JsonPropertyName("releasedAt")]
-        public System.DateTimeOffset? ReleasedAt { get; init; }
+        /// <summary>
+        /// Set when the release was cut; null exactly while it is `OPEN`.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("cutAt")]
+        public System.DateTimeOffset? CutAt { get; init; }
+
+        /// <summary>
+        /// Set when the release was closed; null exactly while it is not `CLOSED`.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("closedAt")]
+        public System.DateTimeOffset? ClosedAt { get; init; }
+
+        /// <summary>
+        /// Counted issues **in** the release (`releaseState` `IN`).
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("includedCount")]
+        public int IncludedCount { get; init; }
+
+        /// <summary>
+        /// Counted issues only **targeting** the release (`releaseState` `TARGETING`).
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("targetingCount")]
+        public int TargetingCount { get; init; }
 
         /// <summary>
         /// The baseline "scope added after the release was created" is measured from (009 review
@@ -13485,7 +13681,7 @@ namespace Tcms.Http.Contract
     public partial record ReadinessSummary
     {
         [System.Text.Json.Serialization.JsonConstructor]
-        public ReadinessSummary(int? @casesFailed, int? @casesPassed, bool @hasRun, int @linkedCases, int @storiesDone, int @storiesTotal, ReleaseVerdict @verdict)
+        public ReadinessSummary(int? @casesFailed, int? @casesPassed, bool @hasRun, int @linkedCases, int @resultsWithoutStack, int @storiesDone, int @storiesTotal, ReleaseVerdict @verdict)
         {
             this.Verdict = @verdict;
             this.StoriesDone = @storiesDone;
@@ -13494,23 +13690,27 @@ namespace Tcms.Http.Contract
             this.HasRun = @hasRun;
             this.CasesPassed = @casesPassed;
             this.CasesFailed = @casesFailed;
+            this.ResultsWithoutStack = @resultsWithoutStack;
         }
 
         [System.Text.Json.Serialization.JsonPropertyName("verdict")]
         [System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<ReleaseVerdict>))]
         public ReleaseVerdict Verdict { get; init; }
 
+        /// <summary>
+        /// Counted issues **in** the release. (The name predates plan 036; the set is no longer story-level only.)
+        /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("storiesDone")]
         public int StoriesDone { get; init; }
 
         /// <summary>
-        /// Counted story-level issues. Zero is a real answer, and the verdict is then about the test half alone.
+        /// Counted issues targeting or in the release — the scope. Zero is a real answer, and the verdict is then about the test half alone.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("storiesTotal")]
         public int StoriesTotal { get; init; }
 
         /// <summary>
-        /// Distinct test cases linked to those stories.
+        /// Distinct test cases linked to those issues.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("linkedCases")]
         public int LinkedCases { get; init; }
@@ -13529,32 +13729,53 @@ namespace Tcms.Http.Contract
         [System.Text.Json.Serialization.JsonPropertyName("casesFailed")]
         public int? CasesFailed { get; init; }
 
+        /// <summary>
+        /// Test results posted with this release's **version only**, which more than one stack of
+        /// <br/>the project has, so they count for no release. Zero when none. Non-zero tells the team to
+        /// <br/>add the stack name to its CI (`releaseStack`).
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("resultsWithoutStack")]
+        public int ResultsWithoutStack { get; init; }
+
     }
 
     /// <summary>
-    /// A row in `releases.html`'s table. It carries its readiness **inline** because the list draws
-    /// <br/>two meters and a badge per row, and a list of ids the client then resolves one at a time is
-    /// <br/>N+1 over a screen the server already has every answer for.
+    /// A row in the release list. It carries its stack and its readiness **inline** because the
+    /// <br/>list is grouped by stack and draws two meters and a badge per row, and a list of ids the
+    /// <br/>client then resolves one at a time is N+1 over a screen the server already has every
+    /// <br/>answer for.
     /// <br/>
     /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
     public partial record ReleaseSummary
     {
         [System.Text.Json.Serialization.JsonConstructor]
-        public ReleaseSummary(System.DateTimeOffset @createdAt, string? @description, System.Guid @id, ReadinessSummary @readiness, System.DateTimeOffset? @releasedAt, ReleaseStatus @status, System.DateTimeOffset? @targetDate, string @version)
+        public ReleaseSummary(System.DateTimeOffset? @closedAt, System.DateTimeOffset @createdAt, System.DateTimeOffset? @cutAt, string? @description, System.Guid @id, int @includedCount, ReadinessSummary @readiness, System.Guid @stackId, string @stackName, ReleaseStatus @status, System.DateTimeOffset? @targetDate, int @targetingCount, string @version)
         {
             this.Id = @id;
+            this.StackId = @stackId;
+            this.StackName = @stackName;
             this.Version = @version;
             this.Description = @description;
             this.TargetDate = @targetDate;
             this.Status = @status;
-            this.ReleasedAt = @releasedAt;
+            this.CutAt = @cutAt;
+            this.ClosedAt = @closedAt;
+            this.IncludedCount = @includedCount;
+            this.TargetingCount = @targetingCount;
             this.CreatedAt = @createdAt;
             this.Readiness = @readiness;
         }
 
         [System.Text.Json.Serialization.JsonPropertyName("id")]
         public System.Guid Id { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("stackId")]
+        public System.Guid StackId { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("stackName")]
+        public string StackName { get; init; }
 
         [System.Text.Json.Serialization.JsonPropertyName("version")]
         public string Version { get; init; }
@@ -13570,8 +13791,23 @@ namespace Tcms.Http.Contract
         [System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<ReleaseStatus>))]
         public ReleaseStatus Status { get; init; }
 
-        [System.Text.Json.Serialization.JsonPropertyName("releasedAt")]
-        public System.DateTimeOffset? ReleasedAt { get; init; }
+        [System.Text.Json.Serialization.JsonPropertyName("cutAt")]
+        public System.DateTimeOffset? CutAt { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("closedAt")]
+        public System.DateTimeOffset? ClosedAt { get; init; }
+
+        /// <summary>
+        /// Counted issues in the release.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("includedCount")]
+        public int IncludedCount { get; init; }
+
+        /// <summary>
+        /// Counted issues only targeting the release.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("targetingCount")]
+        public int TargetingCount { get; init; }
 
         [System.Text.Json.Serialization.JsonPropertyName("createdAt")]
         public System.DateTimeOffset CreatedAt { get; init; }
@@ -13582,7 +13818,10 @@ namespace Tcms.Http.Contract
     }
 
     /// <summary>
-    /// The delivery half of readiness, counted over D8's set.
+    /// The delivery half of readiness. ~~Counted over D8's set (story-level issues)~~ → superseded
+    /// <br/>2026-12-20 (plan 036): over every non-epic issue targeting or in the release whose parent is
+    /// <br/>not in the same release; `total` is targeting + in, `done` is in. The count names below are
+    /// <br/>unchanged.
     /// <br/>
     /// <br/>**There is no `blocked` count**, and `release.html` draws one. `IssueStatusKind` has exactly
     /// <br/>three members — `NOT_STARTED`, `IN_PROGRESS`, `DONE` (D2) — so "blocked" is a status *name*
@@ -13636,10 +13875,11 @@ namespace Tcms.Http.Contract
     public partial record ReleaseTests
     {
         [System.Text.Json.Serialization.JsonConstructor]
-        public ReleaseTests(int? @blocked, UserRef? @executedBy, int? @failed, bool @hasRun, System.DateTimeOffset? @latestExecutedAt, System.Guid? @latestRunId, string? @latestRunName, int @linkedCases, int? @passed, int? @untested, int? @withResult)
+        public ReleaseTests(int? @blocked, UserRef? @executedBy, int? @failed, bool @hasRun, System.DateTimeOffset? @latestExecutedAt, System.Guid? @latestRunId, string? @latestRunName, int @linkedCases, int? @passed, int @resultsWithoutStack, int? @untested, int? @withResult)
         {
             this.HasRun = @hasRun;
             this.LinkedCases = @linkedCases;
+            this.ResultsWithoutStack = @resultsWithoutStack;
             this.WithResult = @withResult;
             this.Passed = @passed;
             this.Failed = @failed;
@@ -13659,6 +13899,15 @@ namespace Tcms.Http.Contract
 
         [System.Text.Json.Serialization.JsonPropertyName("linkedCases")]
         public int LinkedCases { get; init; }
+
+        /// <summary>
+        /// Results posted with this version only while several stacks of the project have it, so
+        /// <br/>they count for none of them. See `ReadinessSummary.resultsWithoutStack`. Zero is a real
+        /// <br/>answer and is **not** null when `hasRun` is false.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("resultsWithoutStack")]
+        public int ResultsWithoutStack { get; init; }
 
         /// <summary>
         /// Linked cases with any result against this version.
@@ -13764,13 +14013,12 @@ namespace Tcms.Http.Contract
     public partial record RoadmapEpic
     {
         [System.Text.Json.Serialization.JsonConstructor]
-        public RoadmapEpic(int? @completionPercent, string @key, System.Guid? @releaseId, System.DateTimeOffset? @startDate, IssueStatusKind @statusKind, System.DateTimeOffset? @targetDate, string @title)
+        public RoadmapEpic(int? @completionPercent, string @key, System.DateTimeOffset? @startDate, IssueStatusKind @statusKind, System.DateTimeOffset? @targetDate, string @title)
         {
             this.Key = @key;
             this.Title = @title;
             this.StartDate = @startDate;
             this.TargetDate = @targetDate;
-            this.ReleaseId = @releaseId;
             this.StatusKind = @statusKind;
             this.CompletionPercent = @completionPercent;
         }
@@ -13788,9 +14036,6 @@ namespace Tcms.Http.Contract
         [System.Text.Json.Serialization.JsonPropertyName("targetDate")]
         [System.Text.Json.Serialization.JsonConverter(typeof(DateFormatConverter))]
         public System.DateTimeOffset? TargetDate { get; init; }
-
-        [System.Text.Json.Serialization.JsonPropertyName("releaseId")]
-        public System.Guid? ReleaseId { get; init; }
 
         [System.Text.Json.Serialization.JsonPropertyName("statusKind")]
         [System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<IssueStatusKind>))]
@@ -13872,11 +14117,12 @@ namespace Tcms.Http.Contract
     public partial record RoadmapRelease
     {
         [System.Text.Json.Serialization.JsonConstructor]
-        public RoadmapRelease(System.Collections.Generic.IReadOnlyList<RoadmapEpic> @epics, System.Guid @id, ReleaseStatus @status, System.DateTimeOffset? @targetDate, ReleaseVerdict @verdict, string @version)
+        public RoadmapRelease(System.DateTimeOffset? @date, System.Collections.Generic.IReadOnlyList<RoadmapEpic> @epics, System.Guid @id, ReleaseStatus @status, System.DateTimeOffset? @targetDate, ReleaseVerdict @verdict, string @version)
         {
             this.Id = @id;
             this.Version = @version;
             this.TargetDate = @targetDate;
+            this.Date = @date;
             this.Status = @status;
             this.Verdict = @verdict;
             this.Epics = @epics;
@@ -13892,6 +14138,17 @@ namespace Tcms.Http.Contract
         [System.Text.Json.Serialization.JsonConverter(typeof(DateFormatConverter))]
         public System.DateTimeOffset? TargetDate { get; init; }
 
+        /// <summary>
+        /// The day this release is drawn on, decided here so no client repeats the rule: the target
+        /// <br/>date of an `OPEN` release, the day of `cutAt` for a `CUT` one, the day of `closedAt` for a
+        /// <br/>`CLOSED` one. Null for an open release with no target date — it is a point with no
+        /// <br/>position and the client lists it beside the lane.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("date")]
+        [System.Text.Json.Serialization.JsonConverter(typeof(DateFormatConverter))]
+        public System.DateTimeOffset? Date { get; init; }
+
         [System.Text.Json.Serialization.JsonPropertyName("status")]
         [System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<ReleaseStatus>))]
         public ReleaseStatus Status { get; init; }
@@ -13900,41 +14157,64 @@ namespace Tcms.Http.Contract
         [System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<ReleaseVerdict>))]
         public ReleaseVerdict Verdict { get; init; }
 
+        /// <summary>
+        /// Epics with at least one descendant issue targeting or in this release.
+        /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("epics")]
         public System.Collections.Generic.IReadOnlyList<RoadmapEpic> Epics { get; init; }
 
     }
 
     /// <summary>
-    /// `work-timeline.html`.
+    /// One active stack and its releases, oldest drawn date first, undated open release last.
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public partial record RoadmapLane
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public RoadmapLane(System.Collections.Generic.IReadOnlyList<RoadmapRelease> @releases, StackRef @stack)
+        {
+            this.Stack = @stack;
+            this.Releases = @releases;
+        }
+
+        [System.Text.Json.Serialization.JsonPropertyName("stack")]
+        public StackRef Stack { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("releases")]
+        public System.Collections.Generic.IReadOnlyList<RoadmapRelease> Releases { get; init; }
+
+    }
+
+    /// <summary>
+    /// `work-timeline.html`, **one lane per active stack** (plan 036; it was one flat list of
+    /// <br/>releases).
     /// <br/>
-    /// <br/>**Empty on the day this module merges, and that is a decision rather than a defect.** D14
-    /// <br/>migrates nothing into `release`, so the first row here is one a person typed. A client
-    /// <br/>rendering this must say so and offer to create one — an empty timeline that explains nothing
-    /// <br/>reads as a broken screen, and a reader has no way to tell the difference.
+    /// <br/>**A project with no active stack answers `lanes: []`**, which happens only after a Manager
+    /// <br/>removes every stack: a new project starts with "Main". A client rendering that must say so
+    /// <br/>and point at Settings → Stacks rather than draw an empty timeline that reads as broken.
     /// <br/>
     /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
     public partial record Roadmap
     {
         [System.Text.Json.Serialization.JsonConstructor]
-        public Roadmap(System.Collections.Generic.IReadOnlyList<RoadmapRelease> @releases, System.Collections.Generic.IReadOnlyList<RoadmapEpic> @unscheduled)
+        public Roadmap(System.Collections.Generic.IReadOnlyList<RoadmapLane> @lanes, System.Collections.Generic.IReadOnlyList<RoadmapEpic> @unscheduled)
         {
-            this.Releases = @releases;
+            this.Lanes = @lanes;
             this.Unscheduled = @unscheduled;
         }
 
         /// <summary>
-        /// Every release, in version order — `2.10` after `2.5`, never between `2.1` and `2.2`.
+        /// Active stacks in stack order. An archived stack has no lane.
         /// </summary>
-        [System.Text.Json.Serialization.JsonPropertyName("releases")]
-        public System.Collections.Generic.IReadOnlyList<RoadmapRelease> Releases { get; init; }
+        [System.Text.Json.Serialization.JsonPropertyName("lanes")]
+        public System.Collections.Generic.IReadOnlyList<RoadmapLane> Lanes { get; init; }
 
         /// <summary>
-        /// Every epic that cannot be drawn under a release: one with **no dates at all**, whatever
-        /// <br/>its release, and one with **no target release**, whatever its dates. An epic with no
-        /// <br/>dates does not disappear from the roadmap — it lands here, where it can be seen and
-        /// <br/>given some.
+        /// Every epic that cannot be drawn under a release: one **none of whose issues targets or
+        /// <br/>is in any release**, and one with **no dates at all**. An epic with no dates does not
+        /// <br/>disappear from the roadmap — it lands here, where it can be seen and given some.
         /// <br/>
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("unscheduled")]
@@ -13943,43 +14223,11 @@ namespace Tcms.Http.Contract
     }
 
     /// <summary>
-    /// A version, and optionally a date and a description. **Nothing else is required**, and there
-    /// <br/>is no field for a sprint, a velocity or a second project: planning has a cadence because
-    /// <br/>releases have dates, not because anybody invented a two-week rhythm they do not work in.
-    /// <br/>
-    /// </summary>
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
-    public partial record ReleaseInput
-    {
-        [System.Text.Json.Serialization.JsonConstructor]
-        public ReleaseInput(string? @description, System.DateTimeOffset? @targetDate, string @version)
-        {
-            this.Version = @version;
-            this.Description = @description;
-            this.TargetDate = @targetDate;
-        }
-
-        [System.Text.Json.Serialization.JsonPropertyName("version")]
-        public string Version { get; init; }
-
-        [System.Text.Json.Serialization.JsonPropertyName("description")]
-        public string? Description { get; init; }
-
-        /// <summary>
-        /// A date in the past is accepted. A release that slipped is a real state, and refusing it would make it unrecordable.
-        /// </summary>
-        [System.Text.Json.Serialization.JsonPropertyName("targetDate")]
-        [System.Text.Json.Serialization.JsonConverter(typeof(DateFormatConverter))]
-        public System.DateTimeOffset? TargetDate { get; init; }
-
-    }
-
-    /// <summary>
     /// Every field optional; an absent key is "leave it".
     /// <br/>
-    /// <br/>**`status` is not here.** Publishing is `POST /releases/{releaseId}/publish` and costs
-    /// <br/>`release:cut`, which `project:contribute` does not imply — a status property here would be
-    /// <br/>that state moved behind the other key.
+    /// <br/>**`status` is not here, and neither is a stack.** A release stays in its stack, and leaves
+    /// <br/>`OPEN` only through the cut (a later feature, `release:cut`). `version` and `targetDate` are
+    /// <br/>refused with `422` `release-frozen` once the release is `CUT` or `CLOSED`.
     /// <br/>
     /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
@@ -14002,6 +14250,140 @@ namespace Tcms.Http.Contract
         [System.Text.Json.Serialization.JsonPropertyName("targetDate")]
         [System.Text.Json.Serialization.JsonConverter(typeof(DateFormatConverter))]
         public System.DateTimeOffset? TargetDate { get; init; }
+
+    }
+
+    /// <summary>
+    /// A stack as it appears on an issue or a roadmap lane — never its releases.
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public partial record StackRef
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public StackRef(System.Guid @id, string @name)
+        {
+            this.Id = @id;
+            this.Name = @name;
+        }
+
+        [System.Text.Json.Serialization.JsonPropertyName("id")]
+        public System.Guid Id { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("name")]
+        public string Name { get; init; }
+
+    }
+
+    /// <summary>
+    /// A product line of a project — Backend, Frontend, Mobile — with **exactly one open release
+    /// <br/>while it is active** (plan 036). A new project has one, "Main".
+    /// <br/>
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public partial record Stack
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public Stack(System.DateTimeOffset? @archivedAt, System.Guid @id, int @issueCount, string @name, ReleaseRef? @openRelease, int @position, System.Guid @projectId)
+        {
+            this.Id = @id;
+            this.ProjectId = @projectId;
+            this.Name = @name;
+            this.Position = @position;
+            this.ArchivedAt = @archivedAt;
+            this.OpenRelease = @openRelease;
+            this.IssueCount = @issueCount;
+        }
+
+        [System.Text.Json.Serialization.JsonPropertyName("id")]
+        public System.Guid Id { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("projectId")]
+        public System.Guid ProjectId { get; init; }
+
+        /// <summary>
+        /// Unique within the project in any case ("backend" and "Backend" are one name).
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("name")]
+        public string Name { get; init; }
+
+        /// <summary>
+        /// Order within the project, from 0.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("position")]
+        public int Position { get; init; }
+
+        /// <summary>
+        /// Null while active.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("archivedAt")]
+        public System.DateTimeOffset? ArchivedAt { get; init; }
+
+        /// <summary>
+        /// The stack's open release. **Null exactly when the stack is archived.**
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("openRelease")]
+        public ReleaseRef? OpenRelease { get; init; }
+
+        /// <summary>
+        /// Issues (not deleted) carrying this stack. What a Manager reads before archiving.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("issueCount")]
+        public int IssueCount { get; init; }
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public partial record StackInput
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public StackInput(string? @firstVersion, string @name)
+        {
+            this.Name = @name;
+            this.FirstVersion = @firstVersion;
+        }
+
+        [System.Text.Json.Serialization.JsonPropertyName("name")]
+        public string Name { get; init; }
+
+        /// <summary>
+        /// The version of the stack's first open release. Absent or null means `1.0.0`.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("firstVersion")]
+        public string? FirstVersion { get; init; }
+
+    }
+
+    /// <summary>
+    /// A rename. Nothing else about a stack is edited by `PATCH`; order and archive have their own operations.
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public partial record StackUpdate
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public StackUpdate(string @name)
+        {
+            this.Name = @name;
+        }
+
+        [System.Text.Json.Serialization.JsonPropertyName("name")]
+        public string Name { get; init; }
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public partial record StackOrder
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public StackOrder(System.Collections.Generic.IReadOnlyList<System.Guid> @stackIds)
+        {
+            this.StackIds = @stackIds;
+        }
+
+        /// <summary>
+        /// Every active stack of the project, once each, in the order wanted.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("stackIds")]
+        public System.Collections.Generic.IReadOnlyList<System.Guid> StackIds { get; init; }
 
     }
 
@@ -16111,7 +16493,7 @@ namespace Tcms.Http.Contract
     public partial record ProjectRepository
     {
         [System.Text.Json.Serialization.JsonConstructor]
-        public ProjectRepository(string @buildCommand, string @defaultBranch, System.Guid @id, string @name, int @position, bool @primary, string @subdirectory, string @url)
+        public ProjectRepository(string @buildCommand, string @defaultBranch, System.Guid @id, string @name, int @position, bool @primary, System.Guid? @stackId, string @subdirectory, string @url)
         {
             this.Id = @id;
             this.Name = @name;
@@ -16121,6 +16503,7 @@ namespace Tcms.Http.Contract
             this.BuildCommand = @buildCommand;
             this.Position = @position;
             this.Primary = @primary;
+            this.StackId = @stackId;
         }
 
         [System.Text.Json.Serialization.JsonPropertyName("id")]
@@ -16156,19 +16539,29 @@ namespace Tcms.Http.Contract
         [System.Text.Json.Serialization.JsonPropertyName("primary")]
         public bool Primary { get; init; }
 
+        /// <summary>
+        /// The stack this repository's code ships in, or null. **A hint only** — the issue's own
+        /// <br/>stack is what counts; the assistant and merge features read this to guess one. Cleared to
+        /// <br/>null when the stack is deleted.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("stackId")]
+        public System.Guid? StackId { get; init; }
+
     }
 
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
     public partial record ProjectRepositoryInput
     {
         [System.Text.Json.Serialization.JsonConstructor]
-        public ProjectRepositoryInput(string @buildCommand, string @defaultBranch, string @name, string @subdirectory, string @url)
+        public ProjectRepositoryInput(string @buildCommand, string @defaultBranch, string @name, System.Guid? @stackId, string @subdirectory, string @url)
         {
             this.Name = @name;
             this.Url = @url;
             this.DefaultBranch = @defaultBranch;
             this.Subdirectory = @subdirectory;
             this.BuildCommand = @buildCommand;
+            this.StackId = @stackId;
         }
 
         [System.Text.Json.Serialization.JsonPropertyName("name")]
@@ -16188,6 +16581,14 @@ namespace Tcms.Http.Contract
 
         [System.Text.Json.Serialization.JsonPropertyName("buildCommand")]
         public string BuildCommand { get; init; }
+
+        /// <summary>
+        /// An active stack of this project, or null for none. **Optional, and absent differs from
+        /// <br/>null on a `PATCH`:** absent leaves the stack as it is, null clears it.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("stackId")]
+        public System.Guid? StackId { get; init; }
 
     }
 

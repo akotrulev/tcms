@@ -11,23 +11,23 @@ import type {
   ReleaseReadiness,
   ReleaseSummary,
   RepositoryDashboard,
+  Stack,
 } from '../../api/types'
 import { completionBases } from '../../lib/labels'
 import { TestProviders } from '../../test/TestProviders'
 import { createTestQueryClient } from '../../test/queryClient'
-import { heldPermissions } from '../../test/permissions'
+import { MANAGER_KEYS, heldPermissions } from '../../test/permissions'
 import {
   aBudgetBurn,
   aProject,
   aReadinessSummary,
-  aReleaseBlocker,
   aReleaseReadiness,
   aReleaseStories,
   aReleaseSummary,
   anIssue,
   anIssueSummary,
   anIssueType,
-  aStatusRef,
+  aStack,
 } from '../../test/fixtures'
 import { drivingAFailedRead } from '../../test/renderFailures'
 import { ProjectOverviewPage } from './ProjectOverviewPage'
@@ -38,9 +38,9 @@ import { ProjectOverviewPage } from './ProjectOverviewPage'
  *
  * What this file pins that no gate can see:
  *
- * 1. **A section M1 has no data for explains itself.** The release panel renders the empty state,
- *    with what a release IS in it. Worded as a negative because the failure is a panel that renders
- *    with nothing in it and no explanation.
+ * 1. **A section with nothing to show explains itself.** The release panel renders the empty state
+ *    when the project has no active stack (AC4), and says where to add one. Worded as a negative
+ *    because the failure is a panel that renders with nothing in it and no explanation.
  * 2. ~~**Budget and Team are not rendered at all.** The difference from the release panel is the
  *    whole rule: a release is a thing this project will have and has none yet, while a budget is a
  *    module that is not installed — and an empty-state card for one is an advertisement.~~ →
@@ -60,10 +60,10 @@ import { ProjectOverviewPage } from './ProjectOverviewPage'
  *    no meter rather than a zero.
  * 6. **A failed epics read does not read as a project with no epics**, and the rest of the page
  *    still renders — the sections do not depend on each other.
- * 7. **013 T6:** the release panel and the two release tiles read real data; the empty state's copy
- *    is byte-identical to what M1 shipped, because a project with no releases is now a permanent
- *    ordinary state rather than an unbuilt module; and both tiles render an em dash **with a reason**
- *    rather than disappearing, because a tile that vanishes moves the three beside it.
+ * 7. **013 T6, re-based by 036 (AC21):** the release panel is one line per active stack — version,
+ *    target date, in / targeting counts — and the two release tiles read the nearest open release;
+ *    both tiles render an em dash **with a reason** rather than disappearing, because a tile that
+ *    vanishes moves the three beside it.
  */
 
 const PROJECT_ID = 'p1'
@@ -104,11 +104,13 @@ const BACKLOG = [
   anIssueSummary({ key: 'ACME-204', title: 'Currency symbol wrong in Swedish' }),
 ]
 
-/** `2.4`, due, with 21 of 27 stories done and 61 of 63 cases passing — the mockup's own numbers. */
+/** Backend's open `2.4`, due, with 21 issues in of 27 and 61 of 63 cases passing — the mockup's numbers. */
 const RELEASE = aReleaseSummary({
   id: 'rel-24',
   version: '2.4',
   targetDate: '2026-09-18',
+  includedCount: 21,
+  targetingCount: 6,
   readiness: aReadinessSummary({
     verdict: 'NOT_READY',
     storiesDone: 21,
@@ -127,7 +129,11 @@ interface Reads {
   epic?: Issue
   dashboard?: RepositoryDashboard
   failEpics?: boolean
+  /** What `GET …/releases?status=OPEN` answers — one open release per stack. */
   releases?: ReleaseSummary[]
+  /** The active stacks; by default one per release, each carrying that release as its open one. */
+  stacks?: Stack[]
+  failOpenReleases?: boolean
   readiness?: ReleaseReadiness
   failReadiness?: boolean
   // `PermissionKey[]` and not `string[]`: `heldPermissions` takes the union, so a bare `string[]`
@@ -165,6 +171,19 @@ function mockReads({
   dashboard = DASHBOARD,
   failEpics = false,
   releases = [],
+  stacks = releases.map((release) =>
+    aStack({
+      id: release.stackId,
+      name: release.stackName,
+      openRelease: {
+        id: release.id,
+        version: release.version,
+        targetDate: release.targetDate,
+        status: release.status,
+      },
+    }),
+  ),
+  failOpenReleases = false,
   readiness = aReleaseReadiness(),
   failReadiness = false,
   permissions = ['project:read', 'issue:write'],
@@ -182,7 +201,11 @@ function mockReads({
       if (failReadiness) throw new Error('readiness unavailable')
       return readiness
     }
-    if (/\/projects\/[^/]+\/releases$/.test(path)) return releases
+    if (/\/projects\/[^/]+\/releases\?status=OPEN$/.test(path)) {
+      if (failOpenReleases) throw new Error('releases unavailable')
+      return releases
+    }
+    if (/\/projects\/[^/]+\/stacks/.test(path)) return stacks
     if (path.startsWith('/issues/')) return epic
     if (path.startsWith('/issues?')) {
       if (path.includes('level=EPIC')) {
@@ -289,7 +312,7 @@ describe('The delivery half', () => {
   })
 })
 
-describe('A project with no releases — solo-overview.html\u2019s rendering, unchanged in copy', () => {
+describe('A project with no active stack — solo-overview.html\u2019s rendering, in words', () => {
   beforeEach(() => {
     vi.restoreAllMocks()
   })
@@ -297,50 +320,44 @@ describe('A project with no releases — solo-overview.html\u2019s rendering, un
   it('explains the release section rather than rendering an empty box', async () => {
     /*
       009's acceptance criterion, worded as a negative because the failure is a panel that renders
-      with nothing in it and no explanation. **The copy is asserted verbatim on purpose (013 T6):**
-      nothing is backfilled into `release` when M3 ships (D14), so this is the state every freshly
-      provisioned project is in — permanently ordinary rather than temporarily unbuilt — and the
-      sentence saying what a release IS remains the right sentence.
+      with nothing in it and no explanation. A new project starts with the stack "Main", so this is
+      reached only after a Manager removed every stack (AC4) — and the panel says where to add one.
     */
     mockReads()
     renderPage()
 
     const empty = await screen.findByTestId('ProjectOverview.Release.Empty')
-    expect(empty.textContent).toContain('No releases yet')
-    // What a release IS, and what it buys — not merely that there are none.
-    expect(empty.textContent).toContain('a version you ship')
-    expect(empty.textContent).toContain('readiness is measured against it')
+    expect(empty.textContent).toContain('No stack, so no release')
+    expect(empty.textContent).toContain('one open release at a time')
+    expect(empty.textContent).toContain('Add your first stack in Settings → Stacks')
     // And the sentence that keeps the page honest.
     expect(screen.getByTestId('ProjectOverview.Release.Foot').textContent).toContain(
       'do not depend on each other',
     )
   })
 
-  it('disables New release for a caller without project:contribute, and says why', async () => {
-    // §31 disable-don't-hide. The reason is now the CALLER'S KEY rather than the module's absence,
-    // which is the one thing 013 T6 changed about this button.
+  it('links a Manager to Settings → Stacks and offers nobody a New release', async () => {
+    mockReads({ permissions: MANAGER_KEYS })
+    renderPage()
+
+    await screen.findByTestId('ProjectOverview.Release.Empty')
+    await waitFor(() => {
+      // Re-queried inside the waitFor: the link replaces a sentence when the verdict lands.
+      expect(screen.getByTestId('ProjectOverview.Release.AddStack.Link')).toHaveAttribute(
+        'href',
+        `/projects/${PROJECT_ID}/settings/stacks`,
+      )
+    })
+    expect(screen.queryByText(/new release/i)).toBeNull()
+  })
+
+  it('says the same sentence, unlinked, to a caller who cannot manage stacks', async () => {
     mockReads()
     renderPage()
 
     await screen.findByTestId('ProjectOverview.Release.Empty')
-    await waitFor(() => {
-      // Re-queried inside the waitFor: `PermissionGate` REMOUNTS its child when the verdict lands,
-      // so a node captured before the answer is a detached element that stays disabled forever.
-      expect(screen.getByTestId('ProjectOverview.Release.Create')).toBeDisabled()
-    })
-  })
-
-  it('links New release for a caller who holds project:contribute', async () => {
-    mockReads({ permissions: ['project:read', 'issue:write', 'project:contribute'] })
-    renderPage()
-
-    await screen.findByTestId('ProjectOverview.Release.Empty')
-    await waitFor(() => {
-      expect(screen.getByTestId('ProjectOverview.Release.Create')).toHaveAttribute(
-        'href',
-        `/projects/${PROJECT_ID}/releases/new`,
-      )
-    })
+    await waitFor(() => expect(screen.getByTestId('ProjectOverview.Release.AddStack')).toBeInTheDocument())
+    expect(screen.queryByTestId('ProjectOverview.Release.AddStack.Link')).toBeNull()
   })
 
   it('keeps both release tiles on screen with a reason, rather than dropping them', async () => {
@@ -353,12 +370,12 @@ describe('A project with no releases — solo-overview.html\u2019s rendering, un
     renderPage()
 
     const complete = await screen.findByTestId('ProjectOverview.ReleaseComplete.None')
-    expect(complete.textContent).toContain('no release planned on this project')
-    expect(complete).toHaveAttribute('title', expect.stringContaining('Create one'))
+    expect(complete.textContent).toContain('no open release on this project')
+    expect(complete).toHaveAttribute('title', expect.stringContaining('Add a stack'))
 
     const target = screen.getByTestId('ProjectOverview.TargetDate.None')
     expect(target.textContent).toContain('To target date')
-    expect(target.textContent).toContain('no release planned')
+    expect(target.textContent).toContain('no open release')
   })
 
   it('renders no budget card for a project that has no budget, and no team card at all', async () => {
@@ -434,14 +451,13 @@ describe('A project with no releases — solo-overview.html\u2019s rendering, un
   })
 })
 
-describe('The release panel and its two tiles, with a release in them (013 T6)', () => {
+describe('One line per active stack, and the two tiles (036 AC21)', () => {
   beforeEach(() => {
     vi.restoreAllMocks()
     /*
       The clock is pinned, and it has to be: `formatDueIn` counts whole days from *now*, so the
       target-date assertion below was true on the day it was written and one day less true every day
-      after — it read "in 17 days" against a fixture dated 2026-09-18 and started failing on
-      2026-09-02. A test whose result depends on the date it is run is not a test of this screen.
+      after. A test whose result depends on the date it is run is not a test of this screen.
     */
     vi.useFakeTimers({ shouldAdvanceTime: true })
     vi.setSystemTime(new Date('2026-09-01T09:00:00Z'))
@@ -451,113 +467,87 @@ describe('The release panel and its two tiles, with a release in them (013 T6)',
     vi.useRealTimers()
   })
 
-  it('names the next release, its badge and its target date', async () => {
-    mockReads({ releases: [RELEASE] })
+  const FRONTEND_RELEASE = aReleaseSummary({
+    id: 'rel-fe',
+    stackId: 'st-fe',
+    stackName: 'Frontend',
+    version: '5.0.0',
+    targetDate: null,
+    includedCount: 0,
+    targetingCount: 3,
+  })
+
+  it('shows each active stack’s open release: version, target date and how many are in and targeting', async () => {
+    mockReads({ releases: [RELEASE, FRONTEND_RELEASE] })
     renderPage()
 
-    const body = await screen.findByTestId('ProjectOverview.Release.Body')
-    expect(within(body).getByTestId('ProjectOverview.Release.Version').textContent).toBe('2.4')
-    // The badge is the verdict's word, never the status's — `releaseBadge` owns that and D-e is why.
-    expect(within(body).getByTestId('ProjectOverview.Release.Badge').textContent).toBe('Not ready')
+    const lines = await screen.findAllByTestId('ProjectOverview.Release.Line')
+    expect(lines).toHaveLength(2)
+
+    const [backend, frontend] = lines
+    expect(within(backend).getByTestId('ProjectOverview.Release.Line.Stack').textContent).toBe('Backend')
+    expect(within(backend).getByTestId('ProjectOverview.Release.Line.Version').textContent).toBe('2.4')
+    expect(within(backend).getByTestId('ProjectOverview.Release.Line.Version')).toHaveAttribute(
+      'href',
+      `/projects/${PROJECT_ID}/releases/rel-24`,
+    )
     // `formatDueIn`, not `formatAge`: a future date read as "just now" is what T5 paid for.
-    const target = within(body).getByTestId('ProjectOverview.Release.Target').textContent ?? ''
+    const target = within(backend).getByTestId('ProjectOverview.Release.Line.Target').textContent ?? ''
     expect(target).toContain('2026-09-18')
     expect(target).toContain('in 17 days')
     expect(target).not.toContain('just now')
+    expect(within(backend).getByTestId('ProjectOverview.Release.Line.Counts').textContent).toBe(
+      '21 in · 6 targeting',
+    )
+
+    expect(within(frontend).getByTestId('ProjectOverview.Release.Line.Stack').textContent).toBe('Frontend')
+    expect(within(frontend).getByTestId('ProjectOverview.Release.Line.Target').textContent).toBe('no target date')
+    expect(within(frontend).getByTestId('ProjectOverview.Release.Line.Counts').textContent).toBe(
+      '0 in · 3 targeting',
+    )
   })
 
-  it('is the earliest PLANNED target date and not the first row the server sent', async () => {
-    // The rule lives in `features/releases/nextRelease.ts` with its own test; this asserts the
-    // screen actually asks it, which is the half a pure test cannot see.
-    mockReads({
-      releases: [
-        RELEASE,
-        aReleaseSummary({ id: 'rel-25', version: '2.5', targetDate: '2026-08-01' }),
-      ],
-    })
-    renderPage()
-
-    const body = await screen.findByTestId('ProjectOverview.Release.Body')
-    expect(within(body).getByTestId('ProjectOverview.Release.Version').textContent).toBe('2.5')
-  })
-
-  it('draws both meters from the readiness carried INLINE on the row', async () => {
-    // `ReleaseSummary.readiness` is on the list payload, so the meters have an answer before the
-    // second read lands and never flicker through a wrong one.
+  it('badges a line with the verdict’s word', async () => {
     mockReads({ releases: [RELEASE] })
     renderPage()
 
-    const stories = await screen.findByTestId('ProjectOverview.Release.Stories')
-    expect(stories.textContent).toContain('21 / 27')
-    expect(screen.getByTestId('ProjectOverview.Release.Cases').textContent).toContain('61 / 63')
-  })
-
-  it('says "no run yet" instead of a meter when nothing has been executed (D-d)', async () => {
-    /*
-      The claim this whole module exists to keep apart. `hasRun: false` means `casesPassed` is NULL
-      and not zero, and a bar drawn at zero says "nothing passed" where the truth is "nobody has
-      looked". `aReadinessSummary`'s inert defaults are what make this reachable.
-    */
-    mockReads({
-      releases: [aReleaseSummary({ id: 'rel-30', version: '3.0', targetDate: '2026-11-01' })],
-    })
-    renderPage()
-
-    const noRun = await screen.findByTestId('ProjectOverview.Release.NoRun')
-    expect(noRun.textContent).toContain('no run yet')
-    expect(noRun.textContent).toContain('not a pass rate of zero')
-    expect(screen.queryByTestId('ProjectOverview.Release.Cases')).toBeNull()
-  })
-
-  it('writes the red note from doneButFailing, naming the story and the case', async () => {
-    mockReads({
-      releases: [RELEASE],
-      readiness: aReleaseReadiness({
-        version: '2.4',
-        verdict: 'NOT_READY',
-        blockers: [
-          aReleaseBlocker({
-            key: 'ACME-118',
-            title: 'Guest checkout',
-            status: aStatusRef({ kind: 'DONE', name: 'Done' }),
-            failedCaseKeys: ['TC-311'],
-          }),
-        ],
-      }),
-    })
-    renderPage()
-
-    const note = await screen.findByTestId('ProjectOverview.Release.Failing')
-    expect(note.textContent).toContain('ACME-118')
-    expect(note.textContent).toContain('TC-311')
-    expect(note.textContent).toContain('is done but its case')
-  })
-
-  it('keeps the panel when the readiness read fails, and says which half is missing', async () => {
-    /*
-      Readiness is the panel's SECOND, dependent request and it is optional here: the version, the
-      badge, the date and both meters come off the list payload. A failed-state block would have
-      replaced a panel that is still telling the reader which version is next and when it is due.
-    */
-    drivingAFailedRead() // the readiness read, deliberately — this test is about degrading in place
-    mockReads({ releases: [RELEASE], failReadiness: true })
-    renderPage()
-
-    const body = await screen.findByTestId('ProjectOverview.Release.Body')
-    expect(within(body).getByTestId('ProjectOverview.Release.Version').textContent).toBe('2.4')
+    const line = await screen.findByTestId('ProjectOverview.Release.Line')
     await waitFor(() => {
-      expect(
-        screen.getByTestId('ProjectOverview.Release.ReadinessFailed').textContent,
-      ).toContain('came with the release itself and are current')
+      expect(within(line).getByTestId('ProjectOverview.Release.Line.Badge').textContent).toBe('Not ready')
     })
-    // And no red note, because the blockers it is derived from never arrived.
-    expect(screen.queryByTestId('ProjectOverview.Release.Failing')).toBeNull()
+  })
+
+  it('keeps the line and shows an em dash, never a zero, while the counts have not arrived', async () => {
+    /*
+      The version and the date come off the stack; the counts come off a second read. If that read
+      fails the line still says which release is open, and does not claim it is empty.
+    */
+    drivingAFailedRead()
+    mockReads({ releases: [RELEASE], failOpenReleases: true })
+    renderPage()
+
+    const line = await screen.findByTestId('ProjectOverview.Release.Line')
+    expect(within(line).getByTestId('ProjectOverview.Release.Line.Version').textContent).toBe('2.4')
+    expect(within(line).getByTestId('ProjectOverview.Release.Line.Counts').textContent).toBe('— in · — targeting')
+    expect(within(line).queryByTestId('ProjectOverview.Release.Line.Badge')).toBeNull()
+  })
+
+  it('names the nearest open release in the tile, by the earliest target date and not the first row', async () => {
+    // The rule lives in `features/releases/nextRelease.ts` with its own test; this asserts the
+    // screen actually asks it, which is the half a pure test cannot see.
+    mockReads({
+      releases: [RELEASE, aReleaseSummary({ id: 'rel-25', version: '2.5', targetDate: '2026-08-01' })],
+    })
+    renderPage()
+
+    const tile = await screen.findByTestId('ProjectOverview.TargetDate.Tile')
+    expect(tile.textContent).toContain('Backend 2.5 · 2026-08-01')
   })
 
   it('states the completion tile\u2019s basis, which is NOT the mockup\u2019s estimate', async () => {
     /*
       `project-overview.html` reads "by estimate · 214 of 306 h". `ReleaseReadiness` carries no
-      estimate roll-up at all, so the tile is by story count AND SAYS SO — a percentage never changes
+      estimate roll-up at all, so the tile is by issue count AND SAYS SO — a percentage never changes
       meaning silently, and the caption is the whole of it.
     */
     mockReads({
@@ -568,8 +558,8 @@ describe('The release panel and its two tiles, with a release in them (013 T6)',
 
     const tile = await screen.findByTestId('ProjectOverview.ReleaseComplete.Tile')
     expect(tile.textContent).toContain('78%')
-    expect(tile.textContent).toContain('2.4 complete')
-    expect(tile.textContent).toContain('by story count · 21 of 27')
+    expect(tile.textContent).toContain('Backend 2.4 in the release')
+    expect(tile.textContent).toContain('by issue count · 21 of 27')
   })
 
   it('counts down to the target date, and says nothing when there is none', async () => {
@@ -578,10 +568,21 @@ describe('The release panel and its two tiles, with a release in them (013 T6)',
 
     const tile = await screen.findByTestId('ProjectOverview.TargetDate.Tile')
     expect(tile.textContent).toContain('To target date')
-    expect(tile.textContent).toContain('2.4 · 2026-09-18')
+    expect(tile.textContent).toContain('Backend 2.4 · 2026-09-18')
   })
 
-  it('renders an em dash rather than 0% when the release counts no stories', async () => {
+  it('says the open release has no target date rather than counting to nothing', async () => {
+    mockReads({ releases: [FRONTEND_RELEASE] })
+    renderPage()
+
+    await waitFor(() => {
+      expect(screen.getByTestId('ProjectOverview.TargetDate.None').textContent).toContain(
+        'Frontend 5.0.0 has no target date',
+      )
+    })
+  })
+
+  it('renders an em dash rather than 0% when the release counts no issues', async () => {
     // A release with nothing pointed at it yet. `percentOf` answers null over a zero denominator
     // rather than 0%, which would be a claim about progress on work nobody has scoped.
     mockReads({
@@ -597,22 +598,26 @@ describe('The release panel and its two tiles, with a release in them (013 T6)',
     */
     await waitFor(() => {
       expect(screen.getByTestId('ProjectOverview.ReleaseComplete.None').textContent).toContain(
-        'has no stories pointed at it yet',
+        'has no issues pointed at it yet',
       )
     })
     expect(screen.getByTestId('ProjectOverview.ReleaseComplete.None').textContent).not.toContain('0%')
   })
 
-  it('never names a RELEASED version as next', async () => {
+  it('never names a cut release as the next one', async () => {
     mockReads({
       releases: [
-        aReleaseSummary({ id: 'rel-23', version: '2.3', status: 'RELEASED', targetDate: '2026-07-01' }),
+        aReleaseSummary({ id: 'rel-23', version: '2.3', status: 'CUT', cutAt: '2026-08-20T09:00:00Z', targetDate: '2026-07-01' }),
       ],
+      stacks: [],
     })
     renderPage()
 
-    // Back to the empty state, because "next" is what ships now and this one shipped.
-    expect(await screen.findByTestId('ProjectOverview.Release.Empty')).toBeInTheDocument()
+    // "Next" is what ships now, and a cut release is frozen: the tile has no release to name.
+    await screen.findByTestId('ProjectOverview.Release.Empty')
+    await waitFor(() => {
+      expect(screen.getByTestId('ProjectOverview.TargetDate.None').textContent).toContain('no open release')
+    })
   })
 })
 

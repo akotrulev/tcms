@@ -107,6 +107,7 @@ import {
   blocksFromMarkdown,
   caseInputFrom,
   claimDrafts,
+  clearsStack,
   contentTypeOf,
   createIntent,
   deleteComment,
@@ -117,11 +118,15 @@ import {
   jsonSchemaFor,
   editIntent,
   planInputFrom,
+  releasePlanFor,
+  releaseWordOf,
   requireExplicitVersion,
   requireProposableCase,
   resolveId,
+  stackToSet,
   suiteInputFrom,
   type EditVersion,
+  type ReleasePlan,
   type MarkdownOptions,
   type MarkdownPage,
   type components,
@@ -139,7 +144,7 @@ import {
   str,
   strings,
 } from './input.js';
-import { boardIn, commentRow, fileRow, labelIdsIn, memberIdIn, releaseIn } from './reads.js';
+import { boardIn, commentRow, fileRow, labelIdsIn, memberIdIn, releaseIn, stacksIn } from './reads.js';
 import type { Session } from './session.js';
 import type { ToolDefinition } from './tool.js';
 
@@ -1215,6 +1220,15 @@ const writeRun: ToolDefinition = {
       cases: { type: 'array', items: { type: 'string' } },
       tags: { type: 'array', items: { type: 'string' }, description: 'Cases carrying ANY of these.' },
       releaseVersion: { type: ['string', 'null'] },
+      // Plan 036. A version is unique only within a stack, so CI that tests Backend 1.0.0 and
+      // Frontend 1.0.0 names the stack; without it the results count for the one release of that
+      // version when exactly one stack has it, and for none otherwise.
+      releaseStack: {
+        type: ['string', 'null'],
+        description:
+          'On create: the stack NAME `releaseVersion` belongs to (`Backend`). Without it the results '
+          + 'count only while one stack has that version.',
+      },
       buildNumber: { type: ['string', 'null'] },
       // §177. Described rather than bare, unlike the two above, because the server refuses a value
       // that is not a git object name and an agent that learns the bound from a 400 has already
@@ -1282,6 +1296,7 @@ const writeRun: ToolDefinition = {
         caseIds: await resolveMany(session, projectId, strings(input, 'cases'), 'CASE'),
         tags: strings(input, 'tags'),
         releaseVersion: nullableStr(input, 'releaseVersion'),
+        releaseStack: nullableStr(input, 'releaseStack'),
         buildNumber: nullableStr(input, 'buildNumber'),
         commitSha: nullableStr(input, 'commitSha'),
         branch: nullableStr(input, 'branch'),
@@ -1571,6 +1586,27 @@ function namedIn<T extends { id: string; name: string }>(
   return found;
 }
 
+/**
+ * The stack an issue call names, as the id the contract takes: absent leaves it alone, null clears
+ * it, a NAME resolves against the project's stacks and an unknown or archived one is refused with
+ * the active ones. A model handed a bare UUID field invents one, so the id is never an input.
+ */
+async function stackIdFor(
+  session: Session,
+  input: Record<string, unknown>,
+): Promise<string | null | undefined> {
+  const wanted = nullableStr(input, 'stack');
+  if (wanted === undefined) return undefined;
+  if (clearsStack(wanted)) return null;
+  return stackToSet(await stacksIn(session, true), wanted)?.id ?? null;
+}
+
+/** What `release` spells — see {@link releasePlanFor}. Absent means leave it. */
+function releasePlanOf(input: Record<string, unknown>): ReleasePlan | undefined {
+  const wanted = nullableStr(input, 'release');
+  return wanted === undefined ? undefined : releasePlanFor(releaseWordOf(wanted));
+}
+
 const writeIssue: ToolDefinition = {
   name: 'tcms_write_issue',
   title: 'Raise an issue, move it, edit it, or comment on it',
@@ -1583,8 +1619,11 @@ const writeIssue: ToolDefinition = {
     + 'is derived from its stories. The board also shows DERIVED cards — outstanding executions, '
     + 'review requests, case-health repairs, quarantined cases — which are computed on every read '
     + 'from their source and cannot be created or moved here; fix the source instead. `cases` '
-    + 'replaces the whole set of test cases a story is proven by, and `release` targets it at a '
-    + 'version by NAME — both cost the same key as an edit. `attach-pr` reports the pull request '
+    + 'replaces the whole set of test cases a story is proven by. On `create` and `update`, `stack` '
+    + 'is a stack NAME (tcms_read_release with no arguments lists them) or null, and `release` is '
+    + 'where the issue stands against its stack\'s OPEN release: `target` plans it, `in` says the '
+    + 'work is in it, null takes it off. A release is never named by version, and needs a stack; '
+    + 'epics take neither. `attach-pr` reports the pull request '
     + 'you opened for a task: this product never opens one, so the URL is the only way the work '
     + 'you did off-site reaches the issue\'s history.',
   gate: { mode: 'all', permissions: ['issue:write'] },
@@ -1606,19 +1645,20 @@ const writeIssue: ToolDefinition = {
     { action: 'move-card', kind: 'state', permission: 'issue:write' },
     { action: 'label', kind: 'state', permission: 'issue:write' },
     /*
-      013 T4. `cases` and `release` edit the story — its proof and the version it targets — so
-      they cost the issue's key and are arms here rather than of `tcms_write_release`, whose key
-      an assistant and a CI credential do not hold alike.
+      013 T4. `cases` edits the story — its proof — so it costs the issue's key and is an arm here
+      rather than of `tcms_write_release`, whose key an assistant and a CI credential do not hold
+      alike. ~~A `release` arm named a version.~~ → removed by plan 036: the release is the stack's
+      open one, so it is the `stack` and `release` FIELDS of `create` and `update`, which cost the
+      same `issue:write`.
     */
     { action: 'cases', kind: 'state', permission: 'issue:write' },
-    { action: 'release', kind: 'edit', permission: 'issue:write' },
     /*
       015 T4. `PATCH /issues/{key}` a third time, and an arm rather than a tool for §2's reason:
       it costs the key this tool already gates on, so a separate `tcms_report_pr` would be a tool
       with one field listed to exactly the callers who already have this one.
 
       Not a catalogue action — `core/shapes.ts`'s ISSUE_SHAPE header carries why, and it is the
-      same reason `release` is not one.
+      same reason `cases` is not one.
     */
     { action: 'attach-pr', kind: 'edit', permission: 'issue:write' },
     // A `state`, not a `create`: `POST …/comments` declares no `Idempotency-Key`, and a create
@@ -1631,7 +1671,7 @@ const writeIssue: ToolDefinition = {
     required: ['action'],
     properties: {
       action: ACTION(
-        ['create', 'update', 'move', 'move-card', 'label', 'comment', 'cases', 'release', 'attach-pr'],
+        ['create', 'update', 'move', 'move-card', 'label', 'comment', 'cases', 'attach-pr'],
         'What to do.',
       ),
       issue: idProperty('issue to update, move or comment on — required for those, refused for create', 'ACME-124'),
@@ -1663,12 +1703,6 @@ const writeIssue: ToolDefinition = {
           + '(`TC-311`) — a replacement, not an addition, so an empty array unlinks them all. Read '
           + 'the current set from tcms_read_issue or link the cases tcms_search_cases found.',
       },
-      release: {
-        type: 'string',
-        description:
-          'For release: the target release by VERSION (`2.4`), or null to take the issue off one. '
-          + 'Read the versions from tcms_read_release — an unknown one is refused with the list.',
-      },
       prUrl: {
         type: 'string',
         description:
@@ -1697,7 +1731,8 @@ const writeIssue: ToolDefinition = {
       });
       const type = namedIn(workflow.types, requireStr(input, 'typeName'), 'issue type');
 
-      return session.client.POST('/issues', {
+      const plan = releasePlanOf(input);
+      const created = await session.client.POST('/issues', {
         body: present({
           // The one body on this surface that carries a `projectId`, and §4.1 is untouched by it:
           // the rule is that the parameter does not exist in any *tool schema*. It comes from the
@@ -1714,9 +1749,17 @@ const writeIssue: ToolDefinition = {
           dueDate: nullableStr(input, 'dueDate'),
           acceptanceCriteria: strings(input, 'acceptanceCriteria'),
           agentEligible: bool(input, 'agentEligible'),
+          stackId: await stackIdFor(session, input),
+          release: plan?.intent,
         }) as components['schemas']['IssueInput'],
         tcms: { ...tcms, ...createIntent({ key: session.callId }) },
       });
+      // `in` is not a value of the create body: it is the include call, made on the issue just filed.
+      return plan?.include
+        ? session.client.POST('/issues/{key}/release/include', {
+          params: { path: { key: created.key } }, tcms,
+        })
+        : created;
     }
 
     const key = requireStr(input, 'issue');
@@ -1727,21 +1770,35 @@ const writeIssue: ToolDefinition = {
         suite and plan arms this one does not read the resource and lay the change on top. What it
         sends is what the caller named.
       */
-      return session.client.PATCH('/issues/{key}', {
-        params: { path: { key } },
-        body: present({
-          title: str(input, 'title'),
-          description: nullableStr(input, 'description'),
-          parentKey: nullableStr(input, 'parentKey'),
-          priority: str(input, 'priority'),
-          estimateHours: nullableNum(input, 'estimateHours'),
-          startDate: nullableStr(input, 'startDate'),
-          targetDate: nullableStr(input, 'targetDate'),
-          dueDate: nullableStr(input, 'dueDate'),
-          agentEligible: bool(input, 'agentEligible'),
-        }) as components['schemas']['IssueUpdate'],
-        tcms,
-      });
+      const plan = releasePlanOf(input);
+      const body = present({
+        title: str(input, 'title'),
+        description: nullableStr(input, 'description'),
+        parentKey: nullableStr(input, 'parentKey'),
+        priority: str(input, 'priority'),
+        estimateHours: nullableNum(input, 'estimateHours'),
+        startDate: nullableStr(input, 'startDate'),
+        targetDate: nullableStr(input, 'targetDate'),
+        dueDate: nullableStr(input, 'dueDate'),
+        agentEligible: bool(input, 'agentEligible'),
+        stackId: await stackIdFor(session, input),
+        release: plan?.intent,
+      }) as components['schemas']['IssueUpdate'];
+
+      // `in` alone has nothing to PATCH, and an empty PATCH is the server's to answer, not ours to send.
+      const patched = plan?.include && Object.keys(body).length === 0
+        ? undefined
+        : await session.client.PATCH('/issues/{key}', { params: { path: { key } }, body, tcms });
+
+      // The stack is written BEFORE the issue moves in, so `in` lands in the new stack's release.
+      // `target` ends with exclude: the PATCH alone leaves an issue already in the release in it.
+      if (plan?.include) {
+        return session.client.POST('/issues/{key}/release/include', { params: { path: { key } }, tcms });
+      }
+      if (plan?.exclude) {
+        return session.client.POST('/issues/{key}/release/exclude', { params: { path: { key } }, tcms });
+      }
+      return patched;
     }
 
     if (action === 'move') {
@@ -1807,20 +1864,6 @@ const writeIssue: ToolDefinition = {
       return session.client.PUT('/issues/{key}/test-cases', {
         params: { path: { key } },
         body: { caseIds: caseIds ?? [] },
-        tcms,
-      });
-    }
-
-    if (action === 'release') {
-      // `null` clears it, and absent is not the same request — `nullableStr` keeps them apart, so
-      // a caller who named neither is refused here rather than silently unscheduling the issue.
-      const wanted = nullableStr(input, 'release');
-      if (wanted === undefined) {
-        throw new InputError("'release' is required for the release action — a version, or null to clear it.");
-      }
-      return session.client.PATCH('/issues/{key}', {
-        params: { path: { key } },
-        body: { releaseId: wanted === null ? null : (await releaseIn(session, wanted)).id },
         tcms,
       });
     }
@@ -2555,72 +2598,61 @@ const writeBacklog: ToolDefinition = {
 /* ----------------------------------------------------------------- releases ---- */
 
 /**
- * Planning a version, retargeting it, and marking it released — surface spec §3.6.
+ * Editing a stack's release — surface spec §3.6.
  *
- * **`any`, because publishing is the Manager's alone** (plan 034): planning a release is
- * `project:contribute` and marking it released is `release:cut`, which a Member does not hold.
- * ~~One `all` gate over two keys the same roles held.~~ An `all` gate would hide planning from
- * every Member, so the tool is listed on either key and `narrow` says which arms this credential
- * reaches.
+ * ~~Planning a version, retargeting it, and marking it released: `create`, `update`, `delete` and
+ * `publish`, gated `any` over `project:contribute` and `release:cut`.~~ → plan 036: **only `update`
+ * is left**. A stack opens its release in the same transaction that makes the stack, so there is
+ * nothing to create or delete, and the cut that leaves `OPEN` belongs to a later feature. One key
+ * is left too, so the gate is `all` and the `narrow` sentence went with the second arm.
  *
- * The arm that looks like it belongs here is not here: linking test cases to a story edits the
- * story, so it is a `cases` arm of `tcms_write_issue`.
+ * A stack's own writes (add, rename, archive, delete) are a Manager's and are on the command line
+ * only; the tool reads them through `tcms_read_release`.
+ *
+ * The arm that looks like it belongs here is not here: linking test cases to a story, and setting
+ * its stack and release, edit the story, so they are arms of `tcms_write_issue`.
  */
 const writeRelease: ToolDefinition = {
   name: 'tcms_write_release',
-  title: 'Plan a version, retarget it, or mark it released',
+  title: 'Edit a stack\'s release — its version, target date or description',
   description:
-    'A release is a PLAN: a version, optionally a date and a description, and the stories and '
-    + 'epics that point at it. `create` takes a version unique within this project; `update` may '
-    + 'rename it, and renaming recomputes the ordering key so the row moves in the list. `publish` '
-    + 'marks it released — it is one-way, there is no un-publish, and it is IDEMPOTENT: publishing '
-    + 'an already-released version answers it unchanged and does not restamp releasedAt. '
-    + '**Readiness does not gate publishing.** A team may ship a version with a known failure and '
-    + 'record that they did; read tcms_read_release first and say what it says rather than '
-    + 'refusing. `delete` removes the plan and NOT the work — the issues pointing at it keep '
-    + 'existing and become unscheduled. Nothing here links a story to a release or to a test case: '
-    + 'both are tcms_write_issue, because both edit the issue.',
-  gate: { mode: 'any', permissions: ['project:contribute', 'release:cut'] },
-  narrow: (held) => reachableArms(held, [
-    { permission: 'project:contribute', can: 'create, update and delete releases' },
-    { permission: 'release:cut', can: 'publish one' },
-  ]),
+    'Edits the OPEN release of a stack — or, for its description alone, a cut or closed one. Name '
+    + 'the `stack`; with no `release` it is the stack\'s open release, otherwise the release with '
+    + 'that VERSION. `version` RENAMES it, and renaming recomputes the ordering key so the row moves '
+    + 'in the list; a version is unique only within its stack. A cut or closed release is FROZEN: '
+    + 'its version and date are what testers and CI were told, so changing them is refused with '
+    + '`release-frozen`. There is no create, delete or publish here: a stack opens its release when '
+    + 'the stack is made. Moving issues in is tcms_write_issue, because it edits the issue.',
+  gate: { mode: 'all', permissions: ['project:contribute'] },
   arms: [
-    { action: 'create', kind: 'create', permission: 'project:contribute' },
     /*
       An `edit` that sends no `If-Match`: `PATCH /releases/{releaseId}` declares no such parameter
       and `Release` carries no `lockVersion` on the wire, so there is nothing to precondition on.
       Recorded in `writeConformance.test.ts`'s CREATE_WITHOUT_A_KEY with what it costs.
     */
     { action: 'update', kind: 'edit', permission: 'project:contribute' },
-    /*
-      A `delete`, and the kind is what makes the host prompt: `annotationsFor` reads it for
-      `destructiveHint` and `server.ts`'s consent gate refuses outright when there is no channel to
-      ask on. Declaring it `state` would have passed every header assertion in this tree — the
-      implied set is empty either way — and silently taken the prompt off the one arm here that
-      removes a row.
-    */
-    { action: 'delete', kind: 'delete', permission: 'project:contribute', targets: ['release'] },
-    // Its own permission, and in the same tool because it is the same release: see the header.
-    { action: 'publish', kind: 'state', permission: 'release:cut' },
   ],
   inputSchema: {
     type: 'object',
     additionalProperties: false,
-    required: ['action'],
+    required: ['action', 'stack'],
     properties: {
-      action: ACTION(['create', 'update', 'delete', 'publish'], 'What to do.'),
+      action: ACTION(['update'], 'What to do.'),
+      stack: {
+        type: 'string',
+        description: 'The stack whose release to edit, by NAME (`Backend`) — from tcms_read_release with no arguments.',
+      },
       release: {
         type: 'string',
         description:
-          'The release to update, publish or delete, by VERSION (`2.4`) — from tcms_read_release. '
-          + 'Refused for create, where `version` names the new one.',
+          'Which of the stack\'s releases, by VERSION (`1.4.0`) — omit for the stack\'s open release. '
+          + 'An unknown one is refused with the stack\'s versions.',
       },
       version: {
         type: 'string',
         description:
-          'The version string — `2.4`, `4.3.0-rc.1`. Unique within this project, case-insensitively. '
-          + 'For create it is the new release; for update it RENAMES the one `release` names.',
+          'The new version string — `2.4`, `4.3.0-rc.1`. Unique within the stack, case-insensitively. '
+          + 'It RENAMES the release `release` names.',
       },
       description: { type: 'string', description: 'Free text, or null to clear it.' },
       targetDate: {
@@ -2632,49 +2664,23 @@ const writeRelease: ToolDefinition = {
     },
   },
   run: async (session, input) => {
-    const projectId = session.projectId();
     const tcms = session.request;
     const action = requireStr(input, 'action');
+    if (action !== 'update') throw new InputError(`Unknown action '${action}'.`);
 
-    if (action === 'create') {
-      return session.client.POST('/projects/{projectId}/releases', {
-        params: { path: { projectId } },
-        body: present({
-          version: requireStr(input, 'version'),
-          description: nullableStr(input, 'description'),
-          targetDate: nullableStr(input, 'targetDate'),
-        }) as components['schemas']['ReleaseInput'],
-        tcms: { ...tcms, ...createIntent({ key: session.callId }) },
-      });
-    }
+    const { release } = await releaseIn(session, requireStr(input, 'stack'), str(input, 'release'));
 
-    const found = await releaseIn(session, requireStr(input, 'release'));
-    const path = { releaseId: found.id };
-
-    if (action === 'update') {
-      // A true delta — `ReleaseUpdate` says an absent key means *leave it* — so unlike the case,
-      // suite and plan arms this one does not read the resource and lay the change on top.
-      return session.client.PATCH('/releases/{releaseId}', {
-        params: { path },
-        body: present({
-          version: str(input, 'version'),
-          description: nullableStr(input, 'description'),
-          targetDate: nullableStr(input, 'targetDate'),
-        }) as components['schemas']['ReleaseUpdate'],
-        tcms,
-      });
-    }
-
-    if (action === 'publish') {
-      return session.client.POST('/releases/{releaseId}/publish', { params: { path }, tcms });
-    }
-
-    if (action !== 'delete') throw new InputError(`Unknown action '${action}'.`);
-
-    await session.client.DELETE('/releases/{releaseId}', { params: { path }, tcms });
-    // A 204 has no body. Saying what went, and what did not, beats an empty success — a caller
-    // that expected the issues to go with the plan has no other way to learn that they did not.
-    return { deleted: found.version, issues: 'kept, and now unscheduled' };
+    // A true delta — `ReleaseUpdate` says an absent key means *leave it* — so unlike the case,
+    // suite and plan arms this one does not read the resource and lay the change on top.
+    return session.client.PATCH('/releases/{releaseId}', {
+      params: { path: { releaseId: release.id } },
+      body: present({
+        version: str(input, 'version'),
+        description: nullableStr(input, 'description'),
+        targetDate: nullableStr(input, 'targetDate'),
+      }) as components['schemas']['ReleaseUpdate'],
+      tcms,
+    });
   },
 };
 

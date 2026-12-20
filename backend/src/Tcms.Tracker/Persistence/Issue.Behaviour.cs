@@ -18,6 +18,7 @@ public sealed partial class Issue
         Guid statusId,
         Guid? parentId,
         IssueEdit edit,
+        IssuePlacement placement,
         bool agentEligible,
         Guid reporterId,
         string? idempotencyKey,
@@ -39,7 +40,7 @@ public sealed partial class Issue
             CreatedIdempotencyKey = idempotencyKey,
             AgentEligible = agentEligible,
         };
-        created.Write(edit, parentId, reporterId, now);
+        created.Write(edit, placement, parentId, reporterId, now);
         return created;
     }
 
@@ -59,6 +60,7 @@ public sealed partial class Issue
         Guid? parentId,
         string title,
         string? description,
+        Guid? stackId,
         Guid? releaseId,
         Guid? assigneeId,
         Guid? reporterId,
@@ -81,7 +83,9 @@ public sealed partial class Issue
             Description = description,
             AcceptanceCriteria = CriteriaColumn.ToJson([]),
             Priority = nameof(Http.Contract.Priority.MEDIUM),
+            StackId = stackId,
             ReleaseId = releaseId,
+            ReleaseIncludedAt = releaseId is null ? null : now.UtcDateTime,
             AssigneeId = assigneeId,
             ReporterId = reporterId,
             StatusEnteredAt = createdAt.UtcDateTime,
@@ -99,11 +103,24 @@ public sealed partial class Issue
     }
 
     /// <summary>The fields <c>PATCH /issues/{key}</c> writes. Status is not among them, by design.</summary>
-    internal void ApplyEdit(IssueEdit edit, Guid? parentId, string? prUrl, bool agentEligible, Guid actorId, DateTimeOffset now)
+    internal void ApplyEdit(
+        IssueEdit edit, IssuePlacement placement, Guid? parentId, string? prUrl, bool agentEligible, Guid actorId, DateTimeOffset now)
     {
-        Write(edit, parentId, actorId, now);
+        Write(edit, placement, parentId, actorId, now);
         PrUrl = prUrl;
         AgentEligible = agentEligible;
+        LockVersion++;
+    }
+
+    /// <summary>
+    /// The move of stack, target release and "in the release" on its own, which <c>include</c> and <c>exclude</c> are. A row that is
+    /// already in the same release keeps the moment it went in; one moved to another release is in it from now.
+    /// </summary>
+    internal void Place(IssuePlacement placement, Guid actorId, DateTimeOffset now)
+    {
+        Apply(placement, now);
+        UpdatedBy = actorId;
+        UpdatedAt = now.UtcDateTime;
         LockVersion++;
     }
 
@@ -141,7 +158,7 @@ public sealed partial class Issue
         LockVersion++;
     }
 
-    private void Write(IssueEdit edit, Guid? parentId, Guid actorId, DateTimeOffset now)
+    private void Write(IssueEdit edit, IssuePlacement placement, Guid? parentId, Guid actorId, DateTimeOffset now)
     {
         Title = edit.Title;
         Description = edit.Description;
@@ -151,10 +168,20 @@ public sealed partial class Issue
         StartDate = edit.StartDate;
         TargetDate = edit.TargetDate;
         DueDate = edit.DueDate;
-        ReleaseId = edit.ReleaseId;
+        Apply(placement, now);
         AssigneeId = edit.AssigneeId;
         ParentId = parentId;
         UpdatedBy = actorId;
         UpdatedAt = now.UtcDateTime;
+    }
+
+    private void Apply(IssuePlacement placement, DateTimeOffset now)
+    {
+        var sameRelease = placement.ReleaseId == ReleaseId;
+        StackId = placement.StackId;
+        ReleaseId = placement.ReleaseId;
+        ReleaseIncludedAt = placement.ReleaseId is null || !placement.Included
+            ? null
+            : sameRelease ? ReleaseIncludedAt ?? now.UtcDateTime : now.UtcDateTime;
     }
 }

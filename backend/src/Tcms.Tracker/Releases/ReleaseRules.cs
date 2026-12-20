@@ -33,6 +33,11 @@ internal static class ReleaseRules
     public static bool Taken(IEnumerable<(Guid Id, string Version)> releases, string version, Guid? excluding) =>
         releases.Any(release => release.Id != excluding && string.Equals(release.Version, version, StringComparison.OrdinalIgnoreCase));
 
+    /// <summary>Why a cut or closed release's version and target date no longer change.</summary>
+    public static string FrozenDetail(string version, string status) =>
+        $"Release {version} is {status.ToLowerInvariant()}. Its version and target date are what testers and CI were told, so they no "
+        + "longer change; its description still can.";
+
     public static string? BlankToNull(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
     /// <summary>The day the caller wrote, whatever offset the parser gave it.</summary>

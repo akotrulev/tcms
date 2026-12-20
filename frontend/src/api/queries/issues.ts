@@ -300,7 +300,13 @@ export function useUpdateIssue(key: string) {
       api.patch<Issue>(`/issues/${encodeURIComponent(key)}`, input, {
         timeoutMs: TIMEOUTS.interactive,
       }),
-    onSuccess: (issue) => {
+    onSuccess: (issue, input) => {
+      // A stack or release change moves two releases' counts, on screens this write never touched.
+      if ('stackId' in input || 'release' in input) {
+        invalidateReleaseReaders(client, issue.projectId);
+        void client.invalidateQueries({ queryKey: keys.releaseRoot });
+        void client.invalidateQueries({ queryKey: keys.stacksRoot(issue.projectId) });
+      }
       // The answer is the whole issue, with the files the save claimed. Shown before the refetch, or
       // the saved text names files the cached issue does not list yet.
       client.setQueryData(keys.issue(key), issue);

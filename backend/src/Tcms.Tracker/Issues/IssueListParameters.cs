@@ -12,4 +12,5 @@ internal sealed record IssueListParameters(
     [FromQuery(Name = "assigneeId")] Guid[]? AssigneeId,
     [FromQuery(Name = "unparented")] bool? Unparented,
     [FromQuery(Name = "agentEligible")] bool? AgentEligible,
-    [FromQuery(Name = "sort")] string? Sort);
+    [FromQuery(Name = "sort")] string? Sort,
+    [FromQuery(Name = "releaseId")] Guid? ReleaseId);

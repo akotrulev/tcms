@@ -127,6 +127,9 @@ const UNOFFERED: Readonly<Record<string, string>> = {
     'It overrides the approval gate. The credential holds `project:contribute`, so this is not a '
     + 'key it lacks: running unapproved cases is left to a person, on the run\'s own screen.',
 
+  // ~~'TestRunInput.releaseStack' — added by plan 036 C1 with the contract and no adapter.~~ →
+  // CLOSED by T1: it is `run.releaseStack` in the catalogue (`--stack` on the CLI), on `create`.
+
   /* ---- result ---- */
   'ExecutionResultInput.stepResults':
     'Per-step outcomes. `tcms_record_result` records the case-level verdict only; the step array '
@@ -140,14 +143,11 @@ const UNOFFERED: Readonly<Record<string, string>> = {
     'A user UUID — the same wall `ownerId` and `TestRunInput.assigneeId` hit. It is the one issue '
     + 'field a person would most want and the one this surface cannot obtain a value for: /users is '
     + 'COMPANY-scope (§3.3) and `Agent` does not hold company:read.',
-  'IssueInput.releaseId':
-    'Not on CREATE, and the capability is not missing — it has its own verb. Targeting a story at a '
-    + 'version is `tcms issue release ACME-1 --release 2.4` and `tcms_write_issue {action: '
-    + '"release"}`, both reaching PATCH /issues/{key}, both taking the VERSION rather than the '
-    + 'UUID this property is. Offering it here as well would be a second handle on one field, and '
-    + 'the create one is the handle the product itself does not use: 013 D-l has the backlog '
-    + 'retarget work as N PATCHes from a list somebody is looking at, which is when a release is '
-    + 'actually chosen — a story is raised first and scheduled after.',
+  // ~~'IssueInput.releaseId' — the target release by UUID, reached through `issue release`.~~ →
+  // REMOVED by plan 036 C1: the contract takes `stackId` and `release: TARGET | NONE` instead.
+  // ~~'IssueInput.stackId', 'IssueInput.release' — added by plan 036 C1 with the contract and no
+  // adapter.~~ → CLOSED by T1: `issue.stack` (a NAME, rendered to `stackId`) and `issue.release`
+  // (`target | in | none`) on `create` and `update`.
 
   // ~~'IssueInput.agentEligible' — offered by neither adapter until 015 T4.~~ → CLOSED by T4: it is
   // `issue.agentEligible` in the catalogue, on `create` and `update`, so both adapters spell it.

@@ -9,7 +9,7 @@ namespace Tcms.Tracker.UnitTests.Workflow;
 [TestFixture]
 public sealed class IssueMoveTests
 {
-    private static readonly IssueEdit Edit = new("A title", null, [], Priority.MEDIUM, null, null, null, null, null, null);
+    private static readonly IssueEdit Edit = new("A title", null, [], Priority.MEDIUM, null, null, null, null, null);
 
     private static DateTimeOffset At(int hours) => IssueRows.Filed.AddHours(hours);
 

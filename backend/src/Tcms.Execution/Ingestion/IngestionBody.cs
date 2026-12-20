@@ -11,6 +11,7 @@ public sealed record IngestionBody(
     string? RunName,
     Guid? ConfigurationId,
     string? ReleaseVersion,
+    string? ReleaseStack,
     string? BuildNumber,
     string? CommitSha,
     string? Branch);

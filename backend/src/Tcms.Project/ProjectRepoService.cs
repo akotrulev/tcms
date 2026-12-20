@@ -13,8 +13,12 @@ namespace Tcms.Project;
 /// 404, never an edit.
 /// </summary>
 internal sealed class ProjectRepoService(
-    TcmsDbContext db, ProjectGate gate, ICompanyContext companyContext, TimeProvider time, IIdGenerator ids)
-    : IProjectRepositories
+    TcmsDbContext db,
+    ProjectGate gate,
+    ICompanyContext companyContext,
+    TimeProvider time,
+    IIdGenerator ids,
+    IEnumerable<IProjectStacks> stacks) : IProjectRepositories
 {
     public const int MaxName = 200;
     public const int MaxUrl = 500;
@@ -44,14 +48,17 @@ internal sealed class ProjectRepoService(
             case GateResult.Allowed { Project: var project }:
                 var existing = await RowsAsync(project.Id, cancellationToken);
                 var (values, errors) = Validate(body, existing, null);
-                if (values is null)
+                var choice = RepoStackChoice.Of(body?.StackId ?? default);
+                var refusals = await WithStackErrorsAsync(errors, choice, project.Id, cancellationToken);
+                if (values is null || refusals.Count > 0)
                 {
-                    return new RepoWrite.Invalid(errors);
+                    return new RepoWrite.Invalid(refusals);
                 }
 
                 var position = existing.Count == 0 ? 0 : existing[^1].Position + 1;
-                var created = RepoEntity.Add(
-                    ids.NewId(), CompanyId, project.Id, position, values, userId, time.GetUtcNow());
+                var now = time.GetUtcNow();
+                var created = RepoEntity.Add(ids.NewId(), CompanyId, project.Id, position, values, userId, now);
+                created.Restack(choice is RepoStackChoice.Set added ? added.StackId : null, userId, now);
                 db.Add(created);
                 await db.SaveChangesAsync(cancellationToken);
                 return new RepoWrite.Created(ViewOf(created, LowestOf([.. existing, created])));
@@ -75,12 +82,25 @@ internal sealed class ProjectRepoService(
                 }
 
                 var (values, errors) = Validate(body, existing, repositoryId);
-                if (values is null)
+                var choice = RepoStackChoice.Of(body?.StackId ?? default);
+                var refusals = await WithStackErrorsAsync(errors, choice, project.Id, cancellationToken);
+                if (values is null || refusals.Count > 0)
                 {
-                    return new RepoWrite.Invalid(errors);
+                    return new RepoWrite.Invalid(refusals);
                 }
 
-                row.Apply(values, userId, time.GetUtcNow());
+                var now = time.GetUtcNow();
+                row.Apply(values, userId, now);
+                switch (choice)
+                {
+                    case RepoStackChoice.Clear:
+                        row.Restack(null, userId, now);
+                        break;
+                    case RepoStackChoice.Set chosen:
+                        row.Restack(chosen.StackId, userId, now);
+                        break;
+                }
+
                 await db.SaveChangesAsync(cancellationToken);
                 return new RepoWrite.Updated(ViewOf(row, LowestOf(existing)));
             case GateResult.Denied:
@@ -110,6 +130,41 @@ internal sealed class ProjectRepoService(
             default:
                 return new RepoWrite.NotFound();
         }
+    }
+
+    /// <summary>
+    /// <paramref name="errors"/> plus the one on <c>stackId</c>: a stack that is not an active stack of this project, or an id that
+    /// is not one, is a <c>400</c> on the field (plan 036). Without a <see cref="IProjectStacks"/> in the host no stack is known.
+    /// </summary>
+    private async Task<IReadOnlyDictionary<string, IReadOnlyList<string>>> WithStackErrorsAsync(
+        IReadOnlyDictionary<string, IReadOnlyList<string>> errors,
+        RepoStackChoice choice,
+        Guid projectId,
+        CancellationToken cancellationToken)
+    {
+        var refused = choice switch
+        {
+            RepoStackChoice.Unreadable => "Send a stack's id, or null for none.",
+            RepoStackChoice.Set chosen when !await IsActiveStackAsync(projectId, chosen.StackId, cancellationToken) =>
+                "Choose an active stack of this project, or send null for none.",
+            _ => null,
+        };
+        return refused is null
+            ? errors
+            : new Dictionary<string, IReadOnlyList<string>>(errors, StringComparer.Ordinal) { ["stackId"] = [refused] };
+    }
+
+    private async Task<bool> IsActiveStackAsync(Guid projectId, Guid stackId, CancellationToken cancellationToken)
+    {
+        foreach (var directory in stacks)
+        {
+            if (await directory.IsActiveInProjectAsync(projectId, stackId, cancellationToken))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /// <summary>
@@ -197,6 +252,7 @@ internal sealed class ProjectRepoService(
             name: row.Name,
             position: row.Position,
             primary: row.Position == lowestPosition,
+            stackId: row.StackId,
             subdirectory: row.Subdirectory,
             url: row.Url);
 

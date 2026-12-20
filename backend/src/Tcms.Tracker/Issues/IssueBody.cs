@@ -18,6 +18,7 @@ public sealed record IssueBody(
     DateOnly? StartDate,
     DateOnly? TargetDate,
     DateOnly? DueDate,
-    Guid? ReleaseId,
+    Guid? StackId,
+    IssueReleaseIntent? Release,
     bool? AgentEligible,
     IReadOnlyList<string?>? AcceptanceCriteria);

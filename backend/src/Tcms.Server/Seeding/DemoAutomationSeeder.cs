@@ -39,7 +39,7 @@ public sealed partial class DemoAutomationSeeder(
             cast.Engineer,
             projectId,
             new IngestionBody(
-                "JUNIT", ReportOf(keys), null, "CI — nightly automation", configurationId, "2026.8.0", "1844", "9f2c1ab", "main"),
+                "JUNIT", ReportOf(keys), null, "CI — nightly automation", configurationId, "2026.8.0", null, "1844", "9f2c1ab", "main"),
             DemoIdempotency.Key(projectId, "ingestion", "nightly"),
             cancellationToken);
         if (outcome is IngestionWrite.Ingested)

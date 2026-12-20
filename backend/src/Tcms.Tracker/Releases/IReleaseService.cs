@@ -6,21 +6,18 @@ namespace Tcms.Tracker.Releases;
 /// <summary>The Java <c>ReleaseService</c>: a project's releases.</summary>
 public interface IReleaseService
 {
-    /// <summary>The project's releases in release-key order.</summary>
-    Task<TrackerGate<IReadOnlyList<ReleaseSummary>>> ListAsync(Guid userId, Guid projectId, CancellationToken cancellationToken);
+    /// <summary>
+    /// The project's releases by stack position, then Open, Cut, Closed, newest first. A <paramref name="stackId"/> that is not this
+    /// project's is unreachable.
+    /// </summary>
+    Task<TrackerGate<IReadOnlyList<ReleaseSummary>>> ListAsync(
+        Guid userId, Guid projectId, Guid? stackId, ReleaseStatus? status, CancellationToken cancellationToken);
 
     Task<TrackerGate<Release>> GetAsync(Guid userId, Guid releaseId, CancellationToken cancellationToken);
-
-    Task<TrackerGate<ReleaseOutcome>> CreateAsync(
-        Guid userId, Guid projectId, ReleaseInput input, CancellationToken cancellationToken);
 
     /// <param name="patch">Which members of <paramref name="request"/> the caller sent.</param>
     Task<TrackerGate<ReleaseOutcome>> UpdateAsync(
         Guid userId, Guid releaseId, ReleaseUpdate request, PatchBody patch, CancellationToken cancellationToken);
-
-    Task<TrackerGate<ReleaseOutcome>> DeleteAsync(Guid userId, Guid releaseId, CancellationToken cancellationToken);
-
-    Task<TrackerGate<ReleaseOutcome>> PublishAsync(Guid userId, Guid releaseId, CancellationToken cancellationToken);
 }
 
 /// <summary>The Java <c>ReleaseService.Outcome</c>.</summary>
@@ -34,9 +31,10 @@ public abstract record ReleaseOutcome
 
     public sealed record Duplicate(string Version) : ReleaseOutcome;
 
-    public sealed record Written(Release View) : ReleaseOutcome;
+    /// <summary>The release is cut or closed and the edit asked for its version or target date.</summary>
+    public sealed record Frozen(string Detail) : ReleaseOutcome;
 
-    public sealed record Deleted : ReleaseOutcome;
+    public sealed record Written(Release View) : ReleaseOutcome;
 
     /// <summary>Another writer moved the release's <c>lock_version</c> first.</summary>
     public sealed record Stale : ReleaseOutcome;

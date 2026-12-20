@@ -33,8 +33,9 @@ import { describe, expect, it } from 'vitest';
  * obvious half. The half this rule found on its first run is that **the product states its own
  * absence in user-facing copy**, and there are three places:
  *
- *   - `features/releases/ReleaseNewPage.tsx` renders a *"what this screen deliberately is not"*
- *     list whose second item is literally `'Velocity and sprint burndown'`;
+ *   - ~~`features/releases/ReleaseNewPage.tsx` renders a *"what this screen deliberately is not"*
+ *     list whose second item is literally `'Velocity and sprint burndown'`~~ → deleted by plan 036:
+ *     no release is created by hand any more, so that list went with the form;
  *   - `packages/cli/src/reads.ts` prints *"no velocity — there are no sprints to measure that
  *     over"* under the cycle-time table;
  *   - `packages/mcp/src/reads.ts` tells a model, in the tool description, to say the product has no

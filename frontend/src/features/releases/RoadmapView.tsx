@@ -1,12 +1,12 @@
 import { CalendarRange } from 'lucide-react';
 import { Link as RouterLink } from 'react-router-dom';
 import { useRoadmap } from '../../api/queries';
-import type { Roadmap, RoadmapEpic, RoadmapRelease } from '../../api/types';
+import type { Roadmap, RoadmapEpic, RoadmapLane, RoadmapRelease } from '../../api/types';
 import { DataRegion } from '../../components/DataRegion';
-import { PermissionGate } from '../../components/PermissionGate';
-import { Button } from '../../components/ui';
 import { cn } from '../../lib/cn';
 import { formatDate } from '../../lib/format';
+import { releaseStatusLabels } from '../../lib/labels';
+import { AddStackHint } from './AddStackHint';
 import {
   monthsIn,
   spanOf,
@@ -18,16 +18,21 @@ import {
 } from './timelineScale';
 
 /**
- * `work-timeline.html` — releases in version order, their epics inside them, and what cannot be
- * laid out at all.
+ * `work-timeline.html` — one lane per active stack, each release drawn on its day with its epics
+ * inside it, and what cannot be laid out at all.
  *
- * <h2>The empty roadmap is this screen's acceptance criterion, not its edge case</h2>
+ * <h2>The day is the server's, and a release without one is listed, not drawn</h2>
  *
- * D14 migrates nothing into `release`, so on the day M3 merges **this screen is empty for every
- * user in every instance**. An empty timeline that explains nothing reads as a broken screen and a
- * reader has no way to tell the difference — so the empty state says why, and offers the create.
- * `tcmsFaults.release('empty')` is the switch that makes the state reachable after somebody has
- * created one, and it landed before this file.
+ * `RoadmapRelease.date` is the target date of an open release, the cut day of a cut one and the
+ * closed day of a closed one, so this screen repeats no rule. An open release with no target date
+ * has none: it keeps its row in the lane, with its epics, and says "no target date" where its mark
+ * would be.
+ *
+ * <h2>The empty roadmap is a project with no active stack</h2>
+ *
+ * A new project starts with the stack "Main", so no lane at all means a Manager removed every
+ * stack. The empty state says so and points at Settings → Stacks (a link for a Manager); it never
+ * offers a "New release", which no longer exists.
  *
  * <h2>Every bar is a real `<a>`</h2>
  *
@@ -69,37 +74,15 @@ export function RoadmapView({
       <DataRegion
         testId={`${TEST_ID}.Content`}
         state={{ ...roadmap, refetch: () => void roadmap.refetch() }}
-        isEmpty={(data) => data.releases.length === 0 && data.unscheduled.length === 0}
+        isEmpty={(data) => data.lanes.length === 0 && data.unscheduled.length === 0}
         empty={{
           kind: 'by-design',
           icon: CalendarRange,
-          title: 'No releases to lay out yet',
+          title: 'No stack, so nothing to lay out',
           body:
-            'The roadmap draws releases in version order with their epics inside them. Nothing was '
-            + 'migrated into releases when this module shipped — deliberately, because version '
-            + 'strings across a real instance are not as clean as they look — so this is empty '
-            + 'until somebody creates the first one, and it is not a fault in this screen.',
-          action: (
-            <PermissionGate projectId={projectId} permission="project:contribute">
-              {({ allowed }) => (
-                <Button
-                  variant="primary"
-                  size="sm"
-                  disabled={!allowed}
-                  asChild={allowed}
-                  data-testid={`${TEST_ID}.Empty.New`}
-                >
-                  {allowed ? (
-                    <RouterLink to={`/projects/${projectId}/releases/new`}>
-                      New release
-                    </RouterLink>
-                  ) : (
-                    <span>New release</span>
-                  )}
-                </Button>
-              )}
-            </PermissionGate>
-          ),
+            'The roadmap draws one lane per active stack, each release on its day with its epics '
+            + 'inside it. This project has no active stack.',
+          action: <AddStackHint projectId={projectId} testId={`${TEST_ID}.Empty.AddStack`} />,
         }}
       >
         {(data) => <Timeline projectId={projectId} roadmap={data} today={today} />}
@@ -138,14 +121,8 @@ function Timeline({
             </div>
           </Row>
 
-          {roadmap.releases.map((release) => (
-            <ReleaseRows
-              key={release.id}
-              projectId={projectId}
-              release={release}
-              window={window}
-              marker={marker}
-            />
+          {roadmap.lanes.map((lane) => (
+            <Lane key={lane.stack.id} projectId={projectId} lane={lane} window={window} marker={marker} />
           ))}
 
           {roadmap.unscheduled.length > 0 && (
@@ -153,6 +130,13 @@ function Timeline({
           )}
         </div>
       </div>
+
+      {roadmap.lanes.length === 0 && (
+        <p className="m-0 border-t border-line px-[22px] py-2.5 text-[12.5px] text-ink-3">
+          This project has no active stack, so there is no lane.{' '}
+          <AddStackHint projectId={projectId} testId={`${TEST_ID}.AddStack`} />
+        </p>
+      )}
 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-line bg-field/60 px-[22px] py-2.5 text-[12px] text-ink-4">
         <span>2.10 sorts after 2.5, not between 2.1 and 2.2.</span>
@@ -167,19 +151,61 @@ function Timeline({
   );
 }
 
+/** A stack's lane: its name, then each release on its day, in the server's order. */
+function Lane({
+  projectId,
+  lane,
+  window,
+  marker,
+}: {
+  projectId: string;
+  lane: RoadmapLane;
+  window: DateWindow;
+  marker: number;
+}) {
+  const stack = lane.stack.name;
+
+  return (
+    <div className="mt-2.5" data-testid={`${TEST_ID}.Lane.${stack}`}>
+      <Row
+        label={
+          <span className="font-semibold text-ink" data-testid={`${TEST_ID}.Lane.${stack}.Name`}>
+            {stack}
+          </span>
+        }
+      >
+        <Track marker={marker} recessed />
+      </Row>
+      {lane.releases.map((release) => (
+        <ReleaseRows
+          key={release.id}
+          projectId={projectId}
+          stack={stack}
+          release={release}
+          window={window}
+          marker={marker}
+        />
+      ))}
+    </div>
+  );
+}
+
 /** A release's own row, then one indented row per epic under it. */
 function ReleaseRows({
   projectId,
+  stack,
   release,
   window,
   marker,
 }: {
   projectId: string;
+  stack: string;
   release: RoadmapRelease;
   window: DateWindow;
   marker: number;
 }) {
   const span = spanOf(release, window);
+  const name = `${stack}.${release.version}`;
 
   return (
     <>
@@ -187,38 +213,38 @@ function ReleaseRows({
         label={
           <RouterLink
             to={`/projects/${projectId}/releases/${release.id}`}
-            data-testid={`${TEST_ID}.Release.${release.version}`}
-            className="flex items-center gap-2 truncate font-semibold text-inherit no-underline hover:text-steel hover:underline"
+            data-testid={`${TEST_ID}.Release.${name}`}
+            className="flex items-center gap-2 truncate pl-3.5 font-semibold text-inherit no-underline hover:text-steel hover:underline"
           >
             <Glyph tone="release">R</Glyph>
             {release.version}
+            {release.status !== 'OPEN' && (
+              <span className="font-normal text-ink-4">{releaseStatusLabels[release.status].toLowerCase()}</span>
+            )}
           </RouterLink>
         }
       >
         <Track marker={marker}>
-          {/*
-            No bar when the release has no target date — `2.10`'s row in the mockup. The row itself
-            still exists, in version order, with its epics: a release without a date has not
-            disappeared from the plan, it just has nothing to draw.
-          */}
-          {span && (
+          {span ? (
             <Bar
               span={span}
               tone="release"
               to={`/projects/${projectId}/releases/${release.id}`}
-              testId={`${TEST_ID}.Bar.Release.${release.version}`}
-              label={
-                release.targetDate
-                  ? `${release.version} · target ${formatDate(release.targetDate)}`
-                  : release.version
-              }
+              testId={`${TEST_ID}.Bar.Release.${name}`}
+              label={`${stack} ${release.version} · ${
+                release.status === 'OPEN' ? 'target' : releaseStatusLabels[release.status].toLowerCase()
+              } ${formatDate(release.date)}`}
             />
+          ) : (
+            <span data-testid={`${TEST_ID}.Release.${name}.NoDate`} className="pl-1.5 text-[11px] text-ink-4">
+              no target date
+            </span>
           )}
         </Track>
       </Row>
 
       {release.epics.map((epic) => (
-        <EpicRow key={epic.key} epic={epic} window={window} marker={marker} indented />
+        <EpicRow key={epic.key} epic={epic} scope={name} window={window} marker={marker} indented />
       ))}
     </>
   );
@@ -226,11 +252,14 @@ function ReleaseRows({
 
 function EpicRow({
   epic,
+  scope,
   window,
   marker,
   indented,
 }: {
   epic: RoadmapEpic;
+  /** `Stack.version`: an epic can sit under several releases, so its ids carry the one it is under. */
+  scope: string;
   window: DateWindow;
   marker: number;
   indented?: boolean;
@@ -242,7 +271,7 @@ function EpicRow({
       label={
         <RouterLink
           to={`/issues/${encodeURIComponent(epic.key)}`}
-          data-testid={`${TEST_ID}.Epic.${epic.key}`}
+          data-testid={`${TEST_ID}.Epic.${scope}.${epic.key}`}
           className={cn(
             'flex items-center gap-2 truncate text-inherit no-underline hover:text-steel hover:underline',
             indented && 'pl-3.5',
@@ -259,14 +288,14 @@ function EpicRow({
             span={span}
             tone="epic"
             to={`/issues/${encodeURIComponent(epic.key)}`}
-            testId={`${TEST_ID}.Bar.Epic.${epic.key}`}
+            testId={`${TEST_ID}.Bar.Epic.${scope}.${epic.key}`}
             label={`${epic.key} · ${epic.completionPercent ?? 0}%`}
           />
         ) : (
           // An epic with neither date, under a release. It is in `unscheduled` too (D-o), so the
           // bar is absent here rather than invented — the lane below is where it can be acted on.
           <span
-            data-testid={`${TEST_ID}.Bar.Epic.${epic.key}.NoDates`}
+            data-testid={`${TEST_ID}.Bar.Epic.${scope}.${epic.key}.NoDates`}
             className="pl-1.5 text-[11px] text-ink-4"
           >
             no dates

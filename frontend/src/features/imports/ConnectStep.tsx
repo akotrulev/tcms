@@ -327,7 +327,7 @@ export function ConnectStep({
  *
  * `accountEmail` is nullable and ignored by two of the three providers; sending `""` would be a
  * field the person never filled in arriving as an empty value rather than as an absent one, which
- * is `ReleaseNewPage`'s blank-date argument at a second door.
+ * is the retired New release form's blank-date argument at a second door.
  */
 function normalized(connection: ImportConnection): ImportConnection {
   return {

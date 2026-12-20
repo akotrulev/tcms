@@ -15,6 +15,7 @@ import {
   anAttachment,
   anIssue,
   anIssueType,
+  aStack,
 } from '../../test/fixtures'
 import { IssueDescriptionPanel } from './IssueDescriptionPanel'
 import { IssueNewPage } from './IssueNewPage'
@@ -75,6 +76,7 @@ function mockReads() {
     if (/^\/projects\/[^/]+\/members$/.test(path)) return []
     if (/^\/projects\/[^/]+$/.test(path)) return aProject({ id: 'p1', name: 'Acme Storefront' })
     if (path.startsWith('/issues')) return []
+    if (/^\/projects\/[^/]+\/stacks(\?.*)?$/.test(path)) return [aStack()]
     throw new Error(`unmocked read: ${path}`)
   }) as never)
 }
@@ -173,17 +175,15 @@ describe('The depth rule, from the client end', () => {
 })
 
 describe('What is absent rather than empty (D-f)', () => {
-  it('renders no target release, no labels and no AI-eligible toggle', async () => {
+  it('renders no labels and no AI-eligible toggle', async () => {
     /*
-      Those belong to M3, M2 and M5. An empty Release select reads as a release that is not set,
-      not as a feature that has not shipped — which is why the rule here is absence rather than
-      this product's usual disable-don't-hide.
+      Those belong to M2 and M5. ~~No target release~~ → **superseded by plan 036**: the Release
+      field is back, as the stack's open release (the next describe block).
     */
     mockReads()
     renderPage()
 
     await screen.findByTestId('IssueNew.Full')
-    expect(screen.queryByLabelText(/release/i)).toBeNull()
     expect(screen.queryByLabelText(/labels/i)).toBeNull()
     expect(screen.queryByRole('switch', { name: /ai-eligible/i })).toBeNull()
   })
@@ -253,5 +253,84 @@ describe('J2: a new issue with a screenshot (035 AC2, AC3)', () => {
       expect.anything(),
     )
     expect(await screen.findByRole('img', { name: 'overlap.png' })).toBeInTheDocument()
+  })
+})
+
+describe('The stack and release fields (plan 036)', () => {
+  it('sends the chosen stack and a TARGET intent for the stack’s open release', async () => {
+    mockReads()
+    const post = vi.spyOn(api, 'post').mockResolvedValue(anIssue({ key: 'ACME-141' }) as never)
+
+    renderPage()
+    await userEvent.type(await screen.findByTestId('IssueNew.Title'), 'Add the retry')
+    await screen.findByRole('option', { name: 'Backend' })
+    await userEvent.selectOptions(screen.getByTestId('IssueNew.Stack'), 'st1')
+    await userEvent.selectOptions(screen.getByTestId('IssueNew.Release'), 'TARGET')
+    await userEvent.click(screen.getByTestId('IssueNew.Create'))
+
+    await waitFor(() =>
+      expect(post).toHaveBeenCalledWith(
+        '/issues',
+        expect.objectContaining({ stackId: 'st1', release: 'TARGET', title: 'Add the retry' }),
+        expect.anything(),
+      ),
+    )
+  })
+
+  it('names the open release in the Release choice once a stack is picked', async () => {
+    mockReads()
+    renderPage()
+
+    await screen.findByRole('option', { name: 'Backend' })
+    await userEvent.selectOptions(screen.getByTestId('IssueNew.Stack'), 'st1')
+
+    expect(screen.getByRole('option', { name: 'Targeting Backend 2.4' })).toBeInTheDocument()
+  })
+
+  it('holds the Release choice until a stack is chosen, saying why', async () => {
+    mockReads()
+    renderPage()
+
+    const release = await screen.findByTestId('IssueNew.Release')
+    expect(release).toBeDisabled()
+    expect(release).toHaveAttribute('title', 'Choose a stack first.')
+  })
+
+  it('sends neither stack nor release when none was picked', async () => {
+    mockReads()
+    const post = vi.spyOn(api, 'post').mockResolvedValue(anIssue({ key: 'ACME-142' }) as never)
+
+    renderPage()
+    await userEvent.type(await screen.findByTestId('IssueNew.Title'), 'No stack')
+    await userEvent.click(screen.getByTestId('IssueNew.Create'))
+
+    await waitFor(() => expect(post).toHaveBeenCalled())
+    expect(post.mock.calls[0][1]).not.toHaveProperty('stackId')
+    expect(post.mock.calls[0][1]).not.toHaveProperty('release')
+  })
+
+  it('offers no stack or release on an epic, by its level', async () => {
+    mockReads()
+    renderPage()
+
+    await userEvent.click(await screen.findByTestId('IssueNew.Type.ty-epic'))
+
+    expect(screen.queryByTestId('IssueNew.Stack')).toBeNull()
+    expect(screen.queryByTestId('IssueNew.Release')).toBeNull()
+  })
+
+  it('drops a picked stack from the request when the type is switched to an epic', async () => {
+    mockReads()
+    const post = vi.spyOn(api, 'post').mockResolvedValue(anIssue({ key: 'ACME-143' }) as never)
+
+    renderPage()
+    await screen.findByRole('option', { name: 'Backend' })
+    await userEvent.selectOptions(screen.getByTestId('IssueNew.Stack'), 'st1')
+    await userEvent.click(screen.getByTestId('IssueNew.Type.ty-epic'))
+    await userEvent.type(screen.getByTestId('IssueNew.Title'), 'An epic')
+    await userEvent.click(screen.getByTestId('IssueNew.Create'))
+
+    await waitFor(() => expect(post).toHaveBeenCalled())
+    expect(post.mock.calls[0][1]).not.toHaveProperty('stackId')
   })
 })

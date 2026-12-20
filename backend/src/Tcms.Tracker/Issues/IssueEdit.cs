@@ -16,8 +16,7 @@ internal sealed record IssueEdit(
     DateOnly? StartDate,
     DateOnly? TargetDate,
     DateOnly? DueDate,
-    Guid? AssigneeId,
-    Guid? ReleaseId)
+    Guid? AssigneeId)
 {
     private const int MaxTitle = 500;
 
@@ -52,8 +51,7 @@ internal sealed record IssueEdit(
             request.StartDate,
             request.TargetDate,
             request.DueDate,
-            request.AssigneeId,
-            request.ReleaseId);
+            request.AssigneeId);
         return Check(errors, draft, type, request.ParentKey, parentType);
     }
 

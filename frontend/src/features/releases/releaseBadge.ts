@@ -1,6 +1,6 @@
 import type { BadgeTone } from '../../components/kit';
 import type { ReleaseBlocker, ReleaseStatus, ReleaseVerdict } from '../../api/types';
-import { releaseVerdictLabels } from '../../lib/labels';
+import { releaseStatusLabels, releaseVerdictLabels } from '../../lib/labels';
 
 /**
  * What 2.4 says on every screen that mentions it — the list, the detail header, the roadmap and
@@ -13,19 +13,20 @@ import { releaseVerdictLabels } from '../../lib/labels';
  *
  * ## `status` wins over `verdict`, and only in one direction (D-e)
  *
- * A `RELEASED` release reads **Released** whatever its verdict, because it shipped and the question
+ * A `CLOSED` release reads **Closed** whatever its verdict, because it shipped and the question
  * the verdict answers — *can we ship this?* — has been answered by the fact. Nothing goes the other
- * way: a `PLANNED` release never borrows a word from its status, so "Planned" is not a badge here.
- * `releases.html` has it in the Readiness column and that is this module's one deliberate divergence
- * from a mockup: two of that column's five values are a status a person set and three are a verdict
- * the server computed, so the same badge would mean "nobody started" on the 2.5 row and "somebody
- * did, and it failed" on the 2.4 row above it.
+ * way: an `OPEN` or `CUT` release never borrows a word from its status, so "Open" is not a badge
+ * here (the list's State column and the detail header say it). `releases.html` has it in the
+ * Readiness column and that is this module's one deliberate divergence from a mockup: two of that
+ * column's five values are a status a person set and three are a verdict the server computed, so
+ * the same badge would mean "nobody started" on one row and "somebody did, and it failed" on the
+ * row above it.
  */
 export function releaseBadge(
   status: ReleaseStatus,
   verdict: ReleaseVerdict,
 ): { label: string; tone: BadgeTone } {
-  if (status === 'RELEASED') return { label: 'Released', tone: 'passed' };
+  if (status === 'CLOSED') return { label: releaseStatusLabels.CLOSED, tone: 'passed' };
   return { label: releaseVerdictLabels[verdict], tone: VERDICT_TONES[verdict] };
 }
 

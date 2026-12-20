@@ -11,10 +11,10 @@ using Tcms.Storage;
 using Tcms.Tenancy;
 using Tcms.Tenancy.Persistence;
 using Tcms.Tracker.Attachments;
+using Tcms.Tracker.Releases;
 using AuditEventEntity = Tcms.Tenancy.Persistence.AuditEvent;
 using IssueRow = Tcms.Tracker.Persistence.Issue;
 using ProjectEntity = Tcms.Project.Persistence.Project;
-using ReleaseRow = Tcms.Tracker.Persistence.Release;
 
 namespace Tcms.Tracker.Issues;
 
@@ -158,12 +158,21 @@ internal sealed class IssueWriteService(
 
         var now = time.GetUtcNow();
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        var stack = body.StackId is { } stackId ? StackChoice.Set(stackId) : StackChoice.Unsaid;
+        var placed = await DecidePlacementAsync(
+            project.Id, type!.Level == IssueLevel.EPIC, IssuePlacement.None, stack, body.Release, cancellationToken);
+        if (placed.Refusal is { } refusal)
+        {
+            return refusal;
+        }
+
         var allocated = await keys.AllocateAsync(project.Id, 1, cancellationToken);
         var created = IssueRow.Create(
-            ids.NewId(), CompanyId, project.Id, allocated.KeyAt(0), allocated.SeqAt(0), type!.Id, opening.Id, parent?.Id, edit,
-            body.AgentEligible == true, userId, intent, now);
+            ids.NewId(), CompanyId, project.Id, allocated.KeyAt(0), allocated.SeqAt(0), type.Id, opening.Id, parent?.Id, edit,
+            placed.Placement, body.AgentEligible == true, userId, intent, now);
         db.Add(created);
         await AuditAsync(project, userId, created, "issue.created", now, cancellationToken);
+        AuditPlacement(project, userId, created, IssuePlacement.None, placed, now);
         AnnounceAssignment(created, previousAssignee: null);
         try
         {
@@ -231,13 +240,24 @@ internal sealed class IssueWriteService(
         }
 
         var agentEligible = patch.Has("agentEligible") ? request.AgentEligible == true : issue.AgentEligible;
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        var before = IssuePlacement.Of(issue);
+        var stack = patch.Has("stackId") ? (request.StackId is { } stackId ? StackChoice.Set(stackId) : StackChoice.Clear) : StackChoice.Unsaid;
+        var placed = await DecidePlacementAsync(
+            project.Id, catalogue.TypeRow(issue.TypeId)!.Level == IssueLevel.EPIC, before, stack, request.Release, cancellationToken);
+        if (placed.Refusal is { } refusal)
+        {
+            return refusal;
+        }
+
         var now = time.GetUtcNow();
         var wasAssignedTo = issue.AssigneeId;
         var prUrlChanged = !string.Equals(prUrl, issue.PrUrl, StringComparison.Ordinal);
         var eligibilityChanged = agentEligible != issue.AgentEligible;
-        issue.ApplyEdit(edit, parent?.Id, prUrl, agentEligible, userId, now);
+        issue.ApplyEdit(edit, placed.Placement, parent?.Id, prUrl, agentEligible, userId, now);
 
         await AuditAsync(project, userId, issue, "issue.updated", now, cancellationToken);
+        AuditPlacement(project, userId, issue, before, placed, now);
         if (prUrlChanged)
         {
             // Beside issue.updated: "attached a PR" is an act a reader filters for.
@@ -252,7 +272,6 @@ internal sealed class IssueWriteService(
         }
 
         AnnounceAssignment(issue, wasAssignedTo);
-        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         if (!await SavedAsync(cancellationToken))
         {
             return new IssueWrite.Stale();
@@ -266,8 +285,161 @@ internal sealed class IssueWriteService(
 
         var view = await views.ViewOfAsync(userId, issue, project, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
+        CountPlacement(before, placed.Placement);
         return new IssueWrite.Updated(view);
     }
+
+    /// <summary>Moves the work into the stack's open release, targeting it first when the issue has none. Already in: unchanged.</summary>
+    public Task<IssueWrite> IncludeAsync(Guid userId, string key, CancellationToken cancellationToken) =>
+        TracedAsync(TrackerTelemetry.IssueIncludeSpan, userId, activity =>
+            OnIssueAsync(userId, key, WriteIssue, activity, (project, issue) => MoveWorkAsync(
+                userId, project, issue, async (current, release, isEpic) =>
+                {
+                    var stack = current.StackId is { } stackId && current.ReleaseId is null
+                        ? await db.StackFactsAsync(project.Id, stackId, holding: true, cancellationToken)
+                        : null;
+                    return IssueReleaseRules.Include(isEpic, current, release, stack);
+                },
+                cancellationToken), cancellationToken));
+
+    /// <summary>Takes the work out of the release and keeps the target. Not in it: unchanged.</summary>
+    public Task<IssueWrite> ExcludeAsync(Guid userId, string key, CancellationToken cancellationToken) =>
+        TracedAsync(TrackerTelemetry.IssueExcludeSpan, userId, activity =>
+            OnIssueAsync(userId, key, WriteIssue, activity, (project, issue) => MoveWorkAsync(
+                userId, project, issue,
+                (current, release, _) => Task.FromResult(IssueReleaseRules.Exclude(current, release)),
+                cancellationToken), cancellationToken));
+
+    private async Task<IssueWrite> MoveWorkAsync(
+        Guid userId,
+        ProjectEntity project,
+        IssueRow issue,
+        Func<IssuePlacement, ReleaseSlot?, bool, Task<PlacementDecision>> decide,
+        CancellationToken cancellationToken)
+    {
+        var catalogue = await IssueCatalogue.LoadAsync(db, [project.Id], cancellationToken);
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        var before = IssuePlacement.Of(issue);
+        var release = await db.ReleaseSlotAsync(before.ReleaseId, cancellationToken);
+        var decision = await decide(before, release, catalogue.TypeRow(issue.TypeId)!.Level == IssueLevel.EPIC);
+        if (decision is PlacementDecision.Refused refused)
+        {
+            return new IssueWrite.Refused(refused.Type, refused.Detail);
+        }
+
+        var next = ((PlacementDecision.Placed)decision).Next;
+        if (next != before)
+        {
+            var now = time.GetUtcNow();
+            issue.Place(next, userId, now);
+            await outbox.RecordCoalescedAsync(OutboxEvents.IssuesChanged, cancellationToken);
+            AuditPlacement(project, userId, issue, before, new PlacementResult(null, next, null), now);
+            if (!await SavedAsync(cancellationToken))
+            {
+                return new IssueWrite.Stale();
+            }
+        }
+
+        var view = await views.ViewOfAsync(userId, issue, project, cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        CountPlacement(before, next);
+        return new IssueWrite.Updated(view);
+    }
+
+    /// <summary>
+    /// Applies <see cref="IssueReleaseRules.Edit"/> over what the database says now. The stack is share-locked before it is read
+    /// whenever the issue may end up in its open release, so an archive cannot interleave (TP-019). An unknown or another
+    /// project's stack is the form's <c>stackId</c>, not a 404.
+    /// </summary>
+    private async Task<PlacementResult> DecidePlacementAsync(
+        Guid projectId,
+        bool isEpic,
+        IssuePlacement current,
+        StackChoice stack,
+        IssueReleaseIntent? intent,
+        CancellationToken cancellationToken)
+    {
+        var release = await db.ReleaseSlotAsync(current.ReleaseId, cancellationToken);
+        StackFacts? facts = null;
+        if (IssueReleaseRules.StackAfter(current, stack) is { } stackId && (stack.Sent || intent == IssueReleaseIntent.TARGET))
+        {
+            facts = await db.StackFactsAsync(projectId, stackId, holding: true, cancellationToken);
+            if (facts is null)
+            {
+                return new PlacementResult(
+                    new IssueWrite.Invalid(FieldErrors.One("stackId", "Choose one of this project's own stacks.")), current, null);
+            }
+        }
+
+        return IssueReleaseRules.Edit(isEpic, current, release, stack, intent, facts) switch
+        {
+            PlacementDecision.Refused refused => new PlacementResult(new IssueWrite.Refused(refused.Type, refused.Detail), current, facts),
+            PlacementDecision.Placed placed => new PlacementResult(null, placed.Next, facts),
+            _ => throw new InvalidOperationException("A placement decision is a refusal or a placement."),
+        };
+    }
+
+    /// <summary>One history row per stack, target and include change, beside the write's own <c>issue.updated</c>.</summary>
+    private void AuditPlacement(
+        ProjectEntity project, Guid userId, IssueRow issue, IssuePlacement before, PlacementResult placed, DateTimeOffset now)
+    {
+        var after = placed.Placement;
+        if (before.StackId != after.StackId)
+        {
+            Audit(
+                project, userId, issue, "issue.stack_set",
+                new JsonObject
+                {
+                    ["key"] = issue.IssueKey,
+                    ["stackId"] = after.StackId,
+                    ["stack"] = after.StackId is null ? null : placed.Stack?.Name,
+                    ["previousStackId"] = before.StackId,
+                },
+                now);
+        }
+
+        if (before.ReleaseId != after.ReleaseId)
+        {
+            Audit(
+                project, userId, issue, after.ReleaseId is null ? "issue.release_left" : "issue.release_targeted",
+                new JsonObject
+                {
+                    ["key"] = issue.IssueKey,
+                    ["releaseId"] = after.ReleaseId,
+                    ["version"] = placed.Stack?.OpenRelease is { } open && open.Id == after.ReleaseId ? open.Version : null,
+                    ["previousReleaseId"] = before.ReleaseId,
+                },
+                now);
+        }
+
+        if (before.Included != after.Included)
+        {
+            Audit(
+                project, userId, issue, after.Included ? "issue.release_included" : "issue.release_excluded",
+                new JsonObject { ["key"] = issue.IssueKey, ["releaseId"] = after.ReleaseId }, now);
+        }
+    }
+
+    private static void CountPlacement(IssuePlacement before, IssuePlacement after)
+    {
+        if (before.StackId != after.StackId)
+        {
+            CountChange("stack");
+        }
+
+        if (before.ReleaseId != after.ReleaseId)
+        {
+            CountChange(after.ReleaseId is null ? "leave" : "target");
+        }
+
+        if (before.Included != after.Included)
+        {
+            CountChange(after.Included ? "include" : "exclude");
+        }
+    }
+
+    private static void CountChange(string change) =>
+        TrackerTelemetry.IssuePlacementsChanged.Add(1, new KeyValuePair<string, object?>("change", change));
 
     private async Task<string?> KeyOfParentAsync(IssueRow issue, CancellationToken cancellationToken) =>
         issue.ParentId is { } parentId
@@ -291,7 +463,7 @@ internal sealed class IssueWriteService(
             .SingleOrDefaultAsync(issue => issue.ProjectId == projectId && issue.IssueKey == wanted, cancellationToken);
     }
 
-    /// <summary>The assignee must be able to open the project, and the release must be the project's own. Null when both hold.</summary>
+    /// <summary>The assignee must be able to open the project. Null when they can.</summary>
     private async Task<IReadOnlyDictionary<string, IReadOnlyList<string>>?> ReferenceErrorsAsync(
         IssueEdit edit, Guid projectId, CancellationToken cancellationToken)
     {
@@ -301,15 +473,6 @@ internal sealed class IssueWriteService(
         {
             return FieldErrors.One("assigneeId",
                 "That person is not a member of this project, so they would not be able to open the issue you assigned them.");
-        }
-
-        if (edit.ReleaseId is { } releaseId
-            && !await db.Set<ReleaseRow>().AnyAsync(
-                release => release.Id == releaseId && release.ProjectId == projectId, cancellationToken))
-        {
-            return FieldErrors.One("releaseId",
-                "That release belongs to another project. A version shipped from two projects is two releases, and an issue can "
-                + "only target its own project's.");
         }
 
         return null;

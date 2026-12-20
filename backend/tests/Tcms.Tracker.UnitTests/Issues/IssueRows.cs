@@ -8,6 +8,7 @@ internal static class IssueRows
 {
     public static readonly DateTimeOffset Filed = new(2026, 7, 1, 9, 0, 0, TimeSpan.Zero);
 
-    public static IssueRow Of(IssueEdit edit, long seq = 1, Guid statusId = default) => IssueRow.Create(
-        default, default, default, $"ACME-{seq}", seq, default, statusId, null, edit, false, default, null, Filed);
+    public static IssueRow Of(IssueEdit edit, long seq = 1, Guid statusId = default, IssuePlacement? placement = null) => IssueRow.Create(
+        default, default, default, $"ACME-{seq}", seq, default, statusId, null, edit, placement ?? IssuePlacement.None, false, default, null,
+        Filed);
 }

@@ -11,4 +11,5 @@ internal sealed record IssueFilter(
     IReadOnlyList<Guid> AssigneeIds,
     bool Unparented,
     bool? AgentEligible,
-    string? Sort);
+    string? Sort,
+    Guid? ReleaseId);

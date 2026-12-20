@@ -4,7 +4,7 @@ using Tcms.Tenancy;
 namespace Tcms.Reporting.Analytics;
 
 /// <summary>
-/// Done against total scope for one release, week by week — the Java <c>BurnUpService</c>. The point of the chart is the step
+/// Done (moved in) against total scope (targeting or in) for one release, week by week — the Java <c>BurnUpService</c>. The point of the chart is the step
 /// where scope arrived after the release was created, so a team does not read as going backwards for no visible reason.
 /// </summary>
 internal sealed class BurnUpService(ProjectScope scope, ICompanyContext company, IDeliveryFacts facts, TimeProvider time)
@@ -47,9 +47,9 @@ internal sealed class BurnUpService(ProjectScope scope, ICompanyContext company,
     // Added late means assigned strictly after, as the readiness page counts it: the same instant is original scope.
     private static BurnUpReport Report(ReleaseBaseline release, IReadOnlyList<ReleaseIssue> issues, DateOnly today)
     {
-        var done = issues.Count(issue => issue.DoneAt is not null);
+        var done = issues.Count(issue => issue.IncludedAt is not null);
         var addedLate = issues.Count(issue => issue.AssignedAt > release.CreatedAt);
-        var sufficiency = SufficiencyOf(issues.Count, addedLate);
+        var sufficiency = SufficiencyOf(issues.Count, addedLate, release.Closed);
         return new BurnUpReport(
             issues.Count,
             done,
@@ -61,16 +61,17 @@ internal sealed class BurnUpService(ProjectScope scope, ICompanyContext company,
             sufficiency);
     }
 
-    // Both refusals answer 200. The second is every imported project: the importer creates the release and then the
-    // issues, so all of them read as added late and the chart would say something true and useless.
-    private static ReportSufficiency SufficiencyOf(int counted, int addedLate)
+    // Both refusals answer 200. The second is an imported project: the importer creates a closed release and then the
+    // issues, so all of them read as added late and the chart would say something true and useless. An open release
+    // exists before its issues by design (plan 036), so late scope there is the plan, not an import.
+    private static ReportSufficiency SufficiencyOf(int counted, int addedLate, bool closed)
     {
         if (counted == 0)
         {
             return new(0, "No story-level issue is targeting this release yet.", false);
         }
 
-        return addedLate == counted
+        return closed && addedLate == counted
             ? new(
                 counted,
                 "Every issue was assigned after this release was created — the original-scope baseline is the import, not a plan.",
@@ -103,6 +104,6 @@ internal sealed class BurnUpService(ProjectScope scope, ICompanyContext company,
         var date = new DateTimeOffset(day.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero);
         var end = date.AddDays(1);
         var inScope = issues.Where(issue => issue.AssignedAt < end).ToList();
-        return new BurnUpPoint(date, inScope.Count(issue => issue.DoneAt < end), inScope.Count);
+        return new BurnUpPoint(date, inScope.Count(issue => issue.IncludedAt < end), inScope.Count);
     }
 }

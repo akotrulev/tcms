@@ -110,11 +110,12 @@
  *     "nothing failed", which is the distinction `ReleaseVerdict` exists to hold. The list's Tests
  *     cell must read the literal words *no run yet* and the detail page must show its *"If nothing
  *     had run"* panel, and neither is reachable from a demo instance with a green run on it.
- *   - `release('empty')` — the roadmap answers `{ releases: [], unscheduled: [] }`. **This is an
- *     acceptance criterion of the module rather than an edge case**: D14 migrates nothing into
- *     `release`, so on the day M3 merges the roadmap and the release list are empty for every user
- *     in every instance, and the screen has to say why and offer to create the first one. After
- *     somebody does, the state is unreachable again without a fresh database.
+ *   - `release('empty')` — the roadmap answers `{ lanes: [], unscheduled: [] }` — the shape of a
+ *     project whose Manager removed every stack (plan 036; a new project starts with "Main"), and
+ *     the one an empty roadmap over a project that has stacks cannot otherwise produce. The screen
+ *     has to say why and point at Settings → Stacks. ~~On the day M3 merges the roadmap and the
+ *     release list are empty for every user in every instance, and the screen offers to create the
+ *     first one.~~ → superseded by 036: nothing creates a release by hand any more.
  *
  * ## The import module's six switches, and not one of them is reachable by using the app (014 T7)
  *
@@ -890,12 +891,13 @@ function releaseVerdict(fault: ReleaseFault, path: string, method: string): Faul
       body: {
         releaseId: keyIn(path, 2),
         version: '2.5',
-        status: 'PLANNED',
+        status: 'OPEN',
         verdict: 'NOT_TESTED',
         stories: { done: 0, total: 6, inProgress: 0, notStarted: 6, excludedSpikes: 0 },
         tests: {
           hasRun: false,
           linkedCases: 4,
+          resultsWithoutStack: 0,
           withResult: null,
           passed: null,
           failed: null,
@@ -914,7 +916,7 @@ function releaseVerdict(fault: ReleaseFault, path: string, method: string): Faul
   }
 
   if (!isRoadmapRead(path, method)) return { kind: 'none' };
-  return { kind: 'body', status: 200, body: { releases: [], unscheduled: [] } };
+  return { kind: 'body', status: 200, body: { lanes: [], unscheduled: [] } };
 }
 
 /** The source system's own message, per arm — shown only to the person whose credential it is. */

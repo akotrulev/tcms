@@ -147,7 +147,7 @@ public sealed class ReleaseReadinessTests : InProcessTest
     }
 
     [Test]
-    public async Task Should_BlockNothing_When_TheOpenIssueIsASpike()
+    public async Task Should_BlockOnTheSpike_When_ItTargetsTheReleaseWithoutBeingIn()
     {
         var release = await releases.ReleaseAsync("2.9");
         await releases.DoneStoryAsync(release, "A shippable story");
@@ -158,50 +158,12 @@ public sealed class ReleaseReadinessTests : InProcessTest
 
         Assert.Multiple(() =>
         {
-            Assert.That(answer.Stories.Total, Is.EqualTo(1));
-            Assert.That(answer.Stories.ExcludedSpikes, Is.EqualTo(1));
-            Assert.That(answer.Verdict, Is.EqualTo(ReleaseVerdict.NOT_TESTED));
-            Assert.That(answer.Blockers, Is.Empty);
+            Assert.That(answer.Stories.Total, Is.EqualTo(2), "plan 036: every non-epic issue counts, a spike included");
+            Assert.That(answer.Stories.Done, Is.EqualTo(1), "only the story in the release");
+            Assert.That(answer.Stories.ExcludedSpikes, Is.Zero, "no type is left out any more");
+            Assert.That(answer.Verdict, Is.EqualTo(ReleaseVerdict.NOT_READY));
+            Assert.That(answer.Blockers.Select(blocker => blocker.Key), Is.EqualTo(new[] { spike }));
         });
-    }
-
-    [Test]
-    public async Task Should_OrderVersionsByKey_When_TheyAreListed()
-    {
-        await releases.ReleaseAsync("1.10");
-        await releases.ReleaseAsync("4.3.0");
-        await releases.ReleaseAsync("1.9");
-        await releases.ReleaseAsync("4.3.0-rc.1");
-
-        var listed = await releases.ListAsync();
-
-        Assert.That(listed.Select(release => release.Version), Is.EqualTo(new[] { "1.9", "1.10", "4.3.0-rc.1", "4.3.0" }));
-    }
-
-    [Test]
-    public async Task Should_NotRestampReleasedAt_When_PublishedTwice()
-    {
-        var release = await releases.ReleaseAsync("3.0");
-        var first = await releases.PublishAsync(release);
-        await Seed.BackdateReleasedAtAsync(company, release, Cancellation);
-
-        var second = await releases.PublishAsync(release);
-
-        Assert.Multiple(() =>
-        {
-            Assert.That(first.Status, Is.EqualTo(ReleaseStatus.RELEASED));
-            Assert.That(second.ReleasedAt, Is.EqualTo(first.ReleasedAt?.AddDays(-1)), "the stored stamp, not a new one");
-        });
-    }
-
-    [Test]
-    public async Task Should_AnswerDuplicate_When_TheVersionIsTaken()
-    {
-        await releases.ReleaseAsync("2.4");
-
-        var gate = await releases.CreateAsync("2.4");
-
-        TrackerAnswers.Arm<ReleaseOutcome.Duplicate, ReleaseOutcome>(gate);
     }
 
     [Test]

@@ -1,8 +1,8 @@
 <!-- orientation-cache v1 -->
 # qa-api-dotnet — orientation cache
 
-**Last verified:** 2026-12-20 (035 Q1)
-**Baseline commit:** `b8ef248a` (035 TD1; TD2's and Q1's work sits uncommitted on top; the queue commits it)
+**Last verified:** 2026-12-20 (036 Q1)
+**Baseline commit:** `ae7be6dd` (036 TD1; 036 Q1's work sits uncommitted on top; the queue commits it)
 **Fingerprints (sha256, first 12):** `backend/global.json` d0f5d4db736c ·
 `backend/Directory.Build.props` dcd495929003 · `backend/Directory.Packages.props` 70bbcec95f01 (taken 2026-12-19, 033 DOC1) ·
 `backend/tests/Tcms.IntegrationTests/Tcms.IntegrationTests.csproj` 5e4716291258 (030 Q1 links `src/**/*.cs` under `repo/`)
@@ -42,6 +42,18 @@ superseded 2026-12-19: the Java is deleted.
   `compose.yaml` names the project `tcms` whatever the directory, so a worktree shares volumes with the main checkout.
 
 ## Seams (tests/Tcms.IntegrationTests)
+- 036 Q1, `Acceptance/Stacks/` (ten classes, 227 tests): `StacksTest : ApiTest` seeds a `StacksWorld` per test (Acme projects `STK` and `STO`, an
+  Umbra `STK`; Manager, Member, a manager's and a member's assistant, a CI token, a no-grant user, an Umbra manager; Main stacks and their `1.0.0`
+  read back by SQL); `StackFlow` makes stacks with a chosen name, version and date, archived stacks, issues **through the API** (`IssueRows` numbers its own
+  keys and collides) and places them by SQL; `StackActions`, `StackOrders`, `ForeignReach` are the table drivers; `RepositoryBodies`.
+- 036 Q1 harness: `StackClient` (list/create/update/reorder/archive/unarchive/delete, raw and typed); `Seed.Stack.cs` (`StackRowAsync`, `OpenReleaseRowAsync`,
+  `CutReleaseRowAsync`, `ClosedReleaseRowAsync`, `PlaceIssueRowAsync`, `RepositoryRowAsync`: no API makes a CUT or CLOSED release); `StackProbe`
+  (OPEN releases per stack, placements, fact placements, audit rows about an id, `StackChanged` outbox rows, `ReleaseLinesAsync`); `ReaderFactsFlow.DeliverAsync`
+  (refreshes `issue_fact`, then `execution_fact`, because the shared host's frozen clock never runs them); `VersionedSnapshots` (a Jira snapshot with
+  released and unreleased versions + the run input). `IssueClient` gained include/exclude and `ReplaceTestCasesRawAsync`; `ReleaseClient` list filters,
+  `ReadinessAsync`; `ProjectRepositoryClient` `EditJsonRawAsync`/`AddJsonRawAsync` (`CaseBody`: absent versus null `stackId`).
+- 036 Q1, `Schema/ReleaseRebuildMigrationTests.cs` second fixture `ReleaseRebuildOverReferencedReleasesTests`: scratch DB `MigrateTo(18)`, superuser
+  inserts (company, project, releases, issue_type, issue_status, configuration, issue with `rank`, test_run, issue_fact), `MigrateToLatest`.
 - 035 Q1, `Acceptance/Media/`: `MediaTest : ApiTest` seeds a `MediaWorld` per test (two Acme projects, an Umbra
   project also keyed `MED`, one person per role); `MediaFlow` arranges drafts, attached files, comments with a
   file, assistant and CI credentials, case files, an execution with a recorded step; `StorageHost` is a host with
@@ -254,6 +266,14 @@ superseded 2026-12-19: the Java is deleted.
   `project` row (`SELECT … FOR UPDATE` with `@run`).
 
 ## Facts the next run needs
+- 036 Q1 (stacks and open releases, plan 036): the contract answers beat the test plan's assumptions (plan D19): a foreign/archived `stackId` is `400` on the
+  field, a reorder with a bad id `422 stack-order-incomplete`. `Problem.Type` is a bare string. A `format: date` field deserialises to a `DateTimeOffset` at **local**
+  midnight: compare `.Date`, never `.UtcDateTime.Date`. A bare `ProblemDetails` for a stub is `{"type":"not-implemented"}`.
+- 036 Q1: B1's `ReleaseService.FiguresAsync` cannot be translated by EF, so `getRelease`/`updateRelease`/`listReleases` answer `500` for any release (plan D20) until
+  B2. To see a host exception, resolve the service in a scope (`Suite.App.Services.CreateAsyncScope()`, `CompanyContext.EnterCompany`) and call it:
+  the in-process host logs nothing.
+- 036 Q1 gate figures: `dotnet test … --filter "FullyQualifiedName~.Acceptance.Stacks."` = 227 run, 194 red (112 on 501, 58 old behaviour, 24 on 500), 33 green guards.
+  Tests are red by design until B2–B4; do not read a red run as a regression.
 - Evidence on a step needs a recorded result for that step first (`400` on `stepId` otherwise).
 - An extra host's hosted loops wait on its own fake clock (outbox `InitialDelay` 1 min), so it never touches
   other tests' rows.

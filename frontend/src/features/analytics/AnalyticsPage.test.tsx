@@ -85,6 +85,17 @@ describe('Delivery analytics', () => {
     expect(chip).toHaveTextContent('added after the release was created')
   })
 
+  it('labels the filled line “In the release”, since it is the issues moved in and not the ones marked done', async () => {
+    mockReads()
+    renderPage()
+
+    const figure = await screen.findByTestId('burn-up-figure')
+    expect(figure).toHaveAttribute('aria-label', expect.stringContaining('in the release rising from 0 to 21'))
+    expect(screen.getByText(/In the release ·/)).toHaveTextContent('In the release · 21')
+    expect(screen.getByText(/in the release vs total scope/)).toBeInTheDocument()
+    expect(screen.queryByText(/Done ·/)).not.toBeInTheDocument()
+  })
+
   it('says nothing about late scope when none arrived — never "+0 added"', async () => {
     mockReads({ burnUp: aBurnUpReport({ scopeAddedAfterCreation: 0 }) })
     renderPage()
@@ -113,7 +124,7 @@ describe('Delivery analytics', () => {
   })
 
   it('renders the server’s sentence and NO figure when there is too little data', async () => {
-    const reason = 'No story-level issue is targeting this release yet.'
+    const reason = 'No issue is targeting this release yet.'
     mockReads({
       burnUp: aBurnUpReport({
         points: [],

@@ -84,4 +84,9 @@ public sealed partial class TestRun : ICompanyOwned
     /// Resolved from release_version by tcms_test_run_release_link() on insert, and NULL when no release row of that version existed at the time — which, given D14&apos;s no-backfill, is every run in every existing instance. THAT IS WHY READINESS DOES NOT READ THIS COLUMN: it matches execution_fact.release_version as text, so a version with three hundred executions against it is never reported as untested (plan 013 D-b). This column is here for M9&apos;s burn-up and M4&apos;s importer, and because adding a foreign key to this table later is a lock on the busiest table in the product. It is deliberately NOT mapped on the TestRun entity: a mapped column needs a reader and a writer or an entry in one of ArchitectureRulesTest&apos;s two by-decision lists, and §38&apos;s rule stands — mapping a column nothing here maintains is how it comes to disagree with the field it derives from.
     /// </summary>
     public Guid? ReleaseId { get; private set; }
+
+    /// <summary>
+    /// The stack name CI posted with release_version, kept as text like release_version: CI passes a string. NULL when CI named only a version, which matches a release when exactly one stack has it.
+    /// </summary>
+    public string? ReleaseStack { get; private set; }
 }

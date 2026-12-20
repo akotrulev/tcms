@@ -25,13 +25,14 @@
  * conditions `projectBoards.ts`' header uses to earn the one optimistic mutation in the product.
  */
 import { useMutation, useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query';
-import { TIMEOUTS, api } from '../client';
+import { TIMEOUTS, api, qs } from '../client';
 import type {
   CaseVerification,
+  Issue,
+  IssueSummary,
   IssueTestCase,
   IssueTestCasesInput,
   Release,
-  ReleaseInput,
   ReleaseReadiness,
   ReleaseSummary,
   ReleaseUpdate,
@@ -54,6 +55,42 @@ export function useReleases(projectId: string): UseQueryResult<ReleaseSummary[]>
         timeoutMs: TIMEOUTS.interactive,
       }),
     enabled: projectId !== '',
+  });
+}
+
+/**
+ * The project's `OPEN` releases — one per active stack — each with its counts. `Stack.openRelease`
+ * carries no counts, so the overview's line per stack reads them here.
+ */
+export function useOpenReleases(projectId: string): UseQueryResult<ReleaseSummary[]> {
+  return useQuery({
+    queryKey: keys.openReleases(projectId),
+    queryFn: ({ signal }) =>
+      api.get<ReleaseSummary[]>(`/projects/${projectId}/releases${qs({ status: 'OPEN' })}`, {
+        signal,
+        timeoutMs: TIMEOUTS.interactive,
+      }),
+    enabled: projectId !== '',
+  });
+}
+
+/**
+ * The issues targeting or in one release; `IssueSummary.releaseState` splits them into the
+ * release screen's two lists. Under the release's own key prefix, so an include, an exclude or a
+ * stack change that sweeps `['releases']` refreshes it.
+ */
+export function useReleaseIssues(
+  projectId: string,
+  releaseId: string,
+): UseQueryResult<IssueSummary[]> {
+  return useQuery({
+    queryKey: keys.releaseIssues(releaseId),
+    queryFn: ({ signal }) =>
+      api.get<IssueSummary[]>(`/issues${qs({ projectId, releaseId, sort: 'key' })}`, {
+        signal,
+        timeoutMs: TIMEOUTS.interactive,
+      }),
+    enabled: projectId !== '' && releaseId !== '',
   });
 }
 
@@ -100,28 +137,14 @@ export function useRoadmap(projectId: string): UseQueryResult<Roadmap> {
 }
 
 /**
- * Create a release — `project:contribute`.
- *
- * `meta.handled` because the 409 on a duplicate version lands on the version field as the server's
- * own sentence, which is strictly more useful than the global handler's "couldn't save".
- */
-export function useCreateRelease(projectId: string) {
-  const client = useQueryClient();
-  return useMutation({
-    mutationFn: (input: ReleaseInput) =>
-      api.post<Release>(`/projects/${projectId}/releases`, input, {
-        timeoutMs: TIMEOUTS.interactive,
-      }),
-    meta: { handled: true },
-    onSuccess: () => invalidateReleaseReaders(client, projectId),
-  });
-}
-
-/**
  * Edit a version, a date or a description — `project:contribute`, and **never the status** (D-m).
+ * The version and the date only while the release is open.
  *
  * Renaming the version recomputes the server's ordering key, so an edit from `1.9` to `1.10` moves
- * the row: both list readers are invalidated rather than patched in place.
+ * the row: both list readers are invalidated rather than patched in place. The stacks are swept too
+ * (`Stack.openRelease` names the version) and so are the issue lists, whose rows say "Backend 2.4".
+ *
+ * `meta.handled`: a version already taken in the stack is the server's own sentence on the field.
  */
 export function useUpdateRelease(projectId: string) {
   const client = useQueryClient();
@@ -132,48 +155,55 @@ export function useUpdateRelease(projectId: string) {
     onSuccess: (release) => {
       invalidateReleaseReaders(client, projectId);
       void client.invalidateQueries({ queryKey: keys.release(release.id) });
-    },
-  });
-}
-
-/**
- * Delete a release — `project:contribute`.
- *
- * **The issues pointing at it keep existing and lose their target release**: the foreign key is
- * `ON DELETE SET NULL`, so they return to the backlog's Unscheduled section. That is why the issue
- * lists go too — a story's release chip is on a screen this write never touched.
- */
-export function useDeleteRelease(projectId: string) {
-  const client = useQueryClient();
-  return useMutation({
-    mutationFn: (releaseId: string) =>
-      api.del<void>(`/releases/${releaseId}`, { timeoutMs: TIMEOUTS.interactive }),
-    onSuccess: () => {
-      invalidateReleaseReaders(client, projectId);
+      void client.invalidateQueries({ queryKey: keys.stacksRoot(projectId) });
       void client.invalidateQueries({ queryKey: keys.issuesRoot(projectId) });
-      void client.invalidateQueries({ queryKey: keys.backlogRoot(projectId) });
-      void client.invalidateQueries({ queryKey: keys.boardCardsRoot });
     },
   });
 }
 
 /**
- * Mark a release released — `release:cut`, a key `project:contribute` does not imply (D-m).
+ * Move an issue **in** the release — `issue:write`. It targets the stack's open release first when
+ * it has none, so the issue form's "Move in" is one call from either state.
  *
- * **Idempotent, and readiness does not gate it.** A team may ship a version with a known failure
- * and record that they did; a client that refused would be asserting a release policy this product
- * has no way to know. The confirmation is on the screen, not here.
+ * `meta.handled`: the refusals (`release-needs-stack`, `release-frozen`) are the server's own
+ * sentences on the field that asked.
  */
-export function usePublishRelease(projectId: string) {
+export function useIncludeInRelease() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (releaseId: string) =>
-      api.post<Release>(`/releases/${releaseId}/publish`, {}, { timeoutMs: TIMEOUTS.interactive }),
-    onSuccess: (release) => {
-      invalidateReleaseReaders(client, projectId);
-      void client.invalidateQueries({ queryKey: keys.release(release.id) });
-    },
+    mutationFn: (issueKey: string) =>
+      api.post<Issue>(`/issues/${encodeURIComponent(issueKey)}/release/include`, {}, {
+        timeoutMs: TIMEOUTS.interactive,
+      }),
+    meta: { handled: true },
+    onSuccess: (issue) => settleMembership(client, issue),
   });
+}
+
+/** Back to targeting — `issue:write`. The mirror of {@link useIncludeInRelease}. */
+export function useExcludeFromRelease() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (issueKey: string) =>
+      api.post<Issue>(`/issues/${encodeURIComponent(issueKey)}/release/exclude`, {}, {
+        timeoutMs: TIMEOUTS.interactive,
+      }),
+    meta: { handled: true },
+    onSuccess: (issue) => settleMembership(client, issue),
+  });
+}
+
+/**
+ * The answer is the whole issue, so it replaces the cached one; every list that draws the issue and
+ * both counts of the release it is in move with it (`includedCount`, `targetingCount`, readiness).
+ */
+function settleMembership(client: ReturnType<typeof useQueryClient>, issue: Issue) {
+  client.setQueryData(keys.issue(issue.key), issue);
+  invalidateReleaseReaders(client, issue.projectId);
+  void client.invalidateQueries({ queryKey: keys.releaseRoot });
+  void client.invalidateQueries({ queryKey: keys.issuesRoot(issue.projectId) });
+  void client.invalidateQueries({ queryKey: keys.backlogRoot(issue.projectId) });
+  void client.invalidateQueries({ queryKey: keys.boardCardsRoot });
 }
 
 /**

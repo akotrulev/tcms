@@ -2,6 +2,14 @@
 
 ## Session log (newest first)
 
+- **2026-12-20 · `documenter` · plan 036 DOC1 (stacks, each with one open release) @ `20ebedc7`.** New guides
+  [releases](areas/releases.md) (AREA-009) and [stacks-setup](areas/stacks-setup.md) (AREA-010), split by person
+  to hold the length limit; glossary *Stack*, *Open release*, *Target release* and *In the release* named in
+  code; *Release state* now Open, Cut, Closed. Default branch merged first (`ff0b35ac`). Screenshots pending.
+  Open for the owner: whether a cut or closed release's description may still change, whether a pipeline may read
+  the release list, whether a renamed stack keeps matching old CI names, and what a repository's stack is for
+  (each guide holds its questions). No defect found while tracing. The spec's `tcms result post` was built as `run create --stack` (see the delivery note).
+
 - **2026-12-20 · `product:plan-feature` · plan 024 F12 (test cases mapped to issues by area).** Glossary
   rows *Linked case*, *Case suggestion*, *Proposed case*, *Result for a release* and *Before the last
   change* added. Cases are suggested only when a person asks, only a person accepts, and results fill a
@@ -119,6 +127,9 @@ were answered by the product: **Security** has "Sign out everywhere else" and "C
     inherited one even when it grants *less*) intuitive enough for administrators without a UI
     warning when it reduces someone's access? Frontend behaviour not traced.
     `decisions/permission-scope-resolution.md`
+
+### Stacks and releases (2026-12-20)
+Q1–Q5 of `areas/releases.md` (a frozen release's description, date style, a pipeline reading releases, the archived group, results without a stack) and Q1–Q3 of `areas/stacks-setup.md` (renamed stacks and CI, a repository's stack, reordering from the command line) are held in the guides.
 
 ### Work: descriptions, comments and files (2026-12-20)
 Q1–Q10 of `areas/work.md` (size wording, "File removed", older text, what only downloads, upload links,

@@ -6,7 +6,7 @@ internal interface IDeliveryFacts
     /// <summary>One release's identity and baseline, or null when the id names nothing in this project.</summary>
     Task<ReleaseBaseline?> ReleaseAsync(Guid projectId, Guid releaseId, CancellationToken cancellationToken);
 
-    /// <summary>Every counted issue targeting one release.</summary>
+    /// <summary>Every counted issue of one release, targeting or in it.</summary>
     Task<IReadOnlyList<ReleaseIssue>> ReleaseScopeAsync(Guid projectId, Guid releaseId, CancellationToken cancellationToken);
 
     /// <summary>The issues completed at or after <paramref name="since"/>, ordered by type name.</summary>

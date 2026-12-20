@@ -776,8 +776,9 @@ tcms board list        # the boards over this project
 tcms board show <name> # one board — its columns, its cards, and any column over its WIP limit
 tcms backlog           # every story and task that is not done, in rank order
 tcms label list        # the project's labels
-tcms release list      # the releases, with stories done and tests passing per row
-tcms release show 2.4  # can we ship it — and the stories that stand in the way
+tcms stack list        # the project's stacks, each with its open release
+tcms release list      # the releases by stack; --stack NAME and --state open|cut|closed narrow it
+tcms release show Backend 1.4  # can we ship it — and the stories that stand in the way; no version is the open release
 tcms roadmap           # releases on a timeline, with the epics targeting each
 tcms issue cases ACME-1# the test cases a story is proven by, and their latest result
 tcms import list       # migrations into this project, newest first
@@ -817,8 +818,9 @@ tcms comment delete ACME-1 <commentId>       # takes its files with it
 tcms board move ACME-1 --column "In flight"  # a card to a column; a WIP breach prints and exits 0
 tcms rank ACME-1 --after ACME-9              # exactly one of --after or --before
 tcms label add | label set
-tcms release create | release edit | release publish | release delete
-tcms issue release ACME-1 --release 2.4      # target a story at a version, or --none
+tcms stack add | stack rename | stack archive | stack unarchive | stack delete   # a Manager's
+tcms release edit Backend [1.4] --date 2026-11-21   # the open release's version, date and description
+tcms issue edit ACME-1 --stack Backend --release target   # --release target | in | none; --stack none clears it
 tcms issue cases set ACME-1 --case TC-311    # the cases that prove it; a replacement, not an addition
 tcms issue attach-pr ACME-1 --pr-url <URL>   # report the pull request the work went into
 tcms time log --issue ACME-1 --hours 2       # or --against MEETING | LEAVE | TRAINING | INTERNAL

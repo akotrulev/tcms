@@ -22,6 +22,7 @@ import {
   useProjectMembers,
   useRankIssue,
   useReleases,
+  useStacks,
   type BulkIssueResult,
   type RankPlacement,
 } from '../../api/queries';
@@ -271,7 +272,7 @@ export function BacklogView({ projectId }: { projectId: string }) {
               <option value="">Any release…</option>
               {(releases.data ?? []).map((release) => (
                 <option key={release.id} value={release.id}>
-                  {release.version}
+                  {`${release.stackName} ${release.version}`}
                 </option>
               ))}
             </NativeSelect>
@@ -785,7 +786,7 @@ function BulkBar({
 }) {
   const epics = useIssues(projectId, { level: 'EPIC' }, 'key');
   const members = useProjectMembers(projectId, true);
-  const releases = useReleases(projectId);
+  const stacks = useStacks(projectId);
   const bulk = useBulkUpdateIssues(projectId);
   const [report, setReport] = useState<BulkIssueResult | null>(null);
 
@@ -793,7 +794,11 @@ function BulkBar({
   const tasks = rows.filter((row) => row.typeLevel === 'TASK');
 
   const apply = (
-    input: { parentKey: string } | { assigneeId: string } | { releaseId: string | null },
+    input:
+      | { parentKey: string }
+      | { assigneeId: string }
+      | { stackId: string; release: 'TARGET' }
+      | { release: 'NONE' },
   ) => {
     setReport(null);
     bulk.mutate(
@@ -831,6 +836,12 @@ function BulkBar({
                 release is the same field set to null and there is nowhere else on this screen to do
                 it. `releaseId` is nullable on `IssueUpdate` precisely for that.
               */}
+              {/*
+                Plan 036: there is no release to name any more — an issue's release is always its
+                stack's open one — so each option is a stack's open release and choosing it sets the
+                stack and targets that release in one write. `— No release —` is `release: NONE`
+                and leaves the stack alone.
+              */}
               <NativeSelect
                 aria-label="Move to release"
                 className="w-auto"
@@ -839,16 +850,22 @@ function BulkBar({
                 title={allowed ? undefined : reason}
                 data-testid={`${TEST_ID}.Bulk.Release`}
                 onChange={(event) =>
-                  apply({ releaseId: event.target.value === NO_RELEASE ? null : event.target.value })
+                  apply(
+                    event.target.value === NO_RELEASE ?
+                      { release: 'NONE' }
+                    : { stackId: event.target.value, release: 'TARGET' },
+                  )
                 }
               >
                 <option value="">Move to release…</option>
                 <option value={NO_RELEASE}>— No release —</option>
-                {(releases.data ?? []).map((release) => (
-                  <option key={release.id} value={release.id}>
-                    {release.version}
-                  </option>
-                ))}
+                {(stacks.data ?? [])
+                  .filter((stack) => stack.openRelease)
+                  .map((stack) => (
+                    <option key={stack.id} value={stack.id}>
+                      {`${stack.name} ${stack.openRelease?.version ?? ''}`}
+                    </option>
+                  ))}
               </NativeSelect>
 
               <NativeSelect

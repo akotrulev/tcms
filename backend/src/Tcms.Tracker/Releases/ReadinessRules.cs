@@ -3,7 +3,10 @@ using Tcms.Tracker.Issues;
 
 namespace Tcms.Tracker.Releases;
 
-/// <summary>One issue targeting a release, with its type and status: a row of the Java <c>ReadinessService.SCOPE</c>.</summary>
+/// <summary>
+/// One counted issue of a release, with its type and status: a row of <see cref="CountedSet"/>. <paramref name="Included"/> is
+/// whether it is in the release and not only targeting it.
+/// </summary>
 internal sealed record ScopeRow(
     Guid Id,
     string Key,
@@ -19,7 +22,9 @@ internal sealed record ScopeRow(
     bool Blocking,
     decimal? EstimateHours,
     DateOnly? StartDate,
-    DateOnly? TargetDate)
+    DateOnly? TargetDate,
+    bool Included,
+    DateTime? AssignedAt)
 {
     public IssueTypeRef TypeRef() => new(CountsTowardCompletion, TypeId, Enum.Parse<IssueLevel>(Level), TypeName);
 
@@ -27,19 +32,14 @@ internal sealed record ScopeRow(
 
     public IssueStatusKind StatusKind() => Enum.Parse<IssueStatusKind>(Kind);
 
-    public bool IsEpic() => Level == nameof(IssueLevel.EPIC);
-
-    public bool IsStory() => Level == nameof(IssueLevel.STORY);
-
-    public bool IsCountedStory() => IsStory() && CountsTowardCompletion;
 }
 
 /// <summary>One child of an epic, as much of it as a percentage needs: a row of <c>ReadinessService.EPIC_CHILDREN</c>.</summary>
 internal sealed record EpicChild(Guid ParentId, bool CountsTowardCompletion, string Kind, decimal? EstimateHours);
 
 /// <summary>
-/// The arithmetic of the Java <c>ReadinessService</c>. What counts is story-level issues of a type that counts toward completion, so
-/// a spike never blocks a release and a task is not counted beside its story.
+/// The arithmetic of the Java <c>ReadinessService</c>, over <see cref="CountedSet"/>: scope is every counted issue, targeting or in,
+/// and only the ones in the release are done.
 /// </summary>
 internal static class ReadinessRules
 {
@@ -47,13 +47,13 @@ internal static class ReadinessRules
 
     public static ReleaseStories Stories(IReadOnlyCollection<ScopeRow> rows)
     {
-        var counted = rows.Where(row => row.IsCountedStory()).ToList();
+        var targeting = rows.Where(row => !row.Included).ToList();
         return new ReleaseStories(
-            done: counted.Count(row => row.StatusKind() == IssueStatusKind.DONE),
-            excludedSpikes: rows.Count(row => row.IsStory() && !row.CountsTowardCompletion),
-            inProgress: counted.Count(row => row.StatusKind() == IssueStatusKind.IN_PROGRESS),
-            notStarted: counted.Count(row => row.StatusKind() == IssueStatusKind.NOT_STARTED),
-            total: counted.Count);
+            done: rows.Count - targeting.Count,
+            excludedSpikes: 0,
+            inProgress: targeting.Count(row => row.StatusKind() != IssueStatusKind.NOT_STARTED),
+            notStarted: targeting.Count(row => row.StatusKind() == IssueStatusKind.NOT_STARTED),
+            total: rows.Count);
     }
 
     /// <summary>
@@ -61,14 +61,20 @@ internal static class ReadinessRules
     /// </summary>
     /// <param name="linkedCases">The live cases linked to the counted stories.</param>
     /// <param name="run">The newest run that touched them, or null.</param>
+    /// <param name="resultsWithoutStack">Results posted for this version with no stack, when several stacks hold the version.</param>
     public static ReleaseTests Tests(
-        int linkedCases, IReadOnlyCollection<VersionResult> results, RunRef? run, UserRef? executedBy)
+        int linkedCases,
+        IReadOnlyCollection<VersionResult> results,
+        RunRef? run,
+        UserRef? executedBy,
+        int resultsWithoutStack)
     {
         if (results.Count == 0)
         {
             return new ReleaseTests(
                 blocked: null, executedBy: null, failed: null, hasRun: false, latestExecutedAt: null, latestRunId: null,
-                latestRunName: null, linkedCases: linkedCases, passed: null, untested: null, withResult: null);
+                latestRunName: null, linkedCases: linkedCases, passed: null, resultsWithoutStack: resultsWithoutStack, untested: null,
+                withResult: null);
         }
 
         var tally = TallyOf(results);
@@ -82,6 +88,7 @@ internal static class ReadinessRules
             latestRunName: run?.Name,
             linkedCases: linkedCases,
             passed: tally.Passed,
+            resultsWithoutStack: resultsWithoutStack,
             untested: linkedCases - results.Count,
             withResult: results.Count);
     }
@@ -101,8 +108,8 @@ internal static class ReadinessRules
     }
 
     /// <summary>
-    /// The counted stories that stand between here and shipping: not done, or done with a linked case that did not pass for this
-    /// version. An untested case blocks only once something has run.
+    /// The counted issues that stand between here and shipping: not in the release yet, or in it with a linked case that did not
+    /// pass for this version. An untested case blocks only once something has run.
     /// </summary>
     public static IReadOnlyList<ReleaseBlocker> Blockers(
         IReadOnlyCollection<ScopeRow> rows,
@@ -112,14 +119,14 @@ internal static class ReadinessRules
         bool hasRun)
     {
         var blockers = new List<ReleaseBlocker>();
-        foreach (var row in rows.Where(row => row.IsCountedStory()))
+        foreach (var row in rows)
         {
             var linked = casesByIssue[row.Id].Where(cases.ContainsKey).ToList();
             var ran = linked.Where(results.ContainsKey).Select(caseId => results[caseId]).ToList();
             var tally = TallyOf(ran);
             var untested = linked.Count - ran.Count;
             var unproven = hasRun && (tally.Failed > 0 || tally.Blocked > 0 || untested > 0);
-            if (row.StatusKind() == IssueStatusKind.DONE && !unproven)
+            if (row.Included && !unproven)
             {
                 continue;
             }

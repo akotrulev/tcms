@@ -50,6 +50,7 @@ export const IDS = {
   page: 'dp-1',
   artifact: 'af-1',
   release: 'rl-1',
+  stack: 'st-1',
   importRun: 'ir-1',
   period: 'tsp-1',
   timeEntry: 'te-1',
@@ -573,6 +574,11 @@ export function issue(overrides: Partial<Schemas['Issue']> = {}): Schemas['Issue
     // Null unless the issue is sitting in the project's `blocking` status (021 D-c).
     blockedFromStatus: null,
     attachments: [],
+    // No stack and so no release: the state of an issue nobody has tagged, and the only one an epic
+    // can be in (plan 036). `releaseState` is null exactly when `release` is absent.
+    stackId: null,
+    stack: null,
+    releaseState: null,
     ...overrides,
   };
 }
@@ -593,6 +599,8 @@ export function projectRepository(
     // Computed from `position`, never stored (D16/plan 015 §6) — so the fixture's default agrees
     // with its own position rather than being a second, independent claim.
     primary: true,
+    // A hint only (plan 036): null until a Manager picks the stack the code ships in.
+    stackId: null,
     ...overrides,
   };
 }
@@ -978,18 +986,53 @@ export function caseHistory(overrides: {
 /* ------------------------------------------------------- releases (013) ---- */
 
 export function releaseRef(overrides: Partial<Schemas['ReleaseRef']> = {}): Schemas['ReleaseRef'] {
-  return { id: IDS.release, version: '2.4', targetDate: null, ...overrides };
+  return { id: IDS.release, version: '2.4', targetDate: null, status: 'OPEN', ...overrides };
+}
+
+export function stackRef(overrides: Partial<Schemas['StackRef']> = {}): Schemas['StackRef'] {
+  return { id: IDS.stack, name: 'Backend', ...overrides };
+}
+
+/** An active stack with its open release, as `POST …/stacks` answers (plan 036). */
+export function stack(overrides: Partial<Schemas['Stack']> = {}): Schemas['Stack'] {
+  return {
+    id: IDS.stack,
+    projectId: IDS.project,
+    name: 'Backend',
+    position: 0,
+    archivedAt: null,
+    openRelease: releaseRef(),
+    issueCount: 0,
+    ...overrides,
+  };
+}
+
+export function stackInput(overrides: Partial<Schemas['StackInput']> = {}): Schemas['StackInput'] {
+  return { name: 'Backend', ...overrides };
+}
+
+export function stackUpdate(overrides: Partial<Schemas['StackUpdate']> = {}): Schemas['StackUpdate'] {
+  return { name: 'Backend', ...overrides };
+}
+
+export function stackOrder(overrides: Partial<Schemas['StackOrder']> = {}): Schemas['StackOrder'] {
+  return { stackIds: [IDS.stack], ...overrides };
 }
 
 export function release(overrides: Partial<Schemas['Release']> = {}): Schemas['Release'] {
   return {
     id: IDS.release,
     projectId: IDS.project,
+    stackId: IDS.stack,
+    stackName: 'Backend',
     version: '2.4',
     description: null,
     targetDate: null,
-    status: 'PLANNED',
-    releasedAt: null,
+    status: 'OPEN',
+    cutAt: null,
+    closedAt: null,
+    includedCount: 0,
+    targetingCount: 0,
     createdAt: NOW,
     updatedAt: null,
     ...overrides,
@@ -1015,6 +1058,7 @@ export function readinessSummary(
     hasRun: false,
     casesPassed: null,
     casesFailed: null,
+    resultsWithoutStack: 0,
     ...overrides,
   };
 }
@@ -1024,11 +1068,16 @@ export function releaseSummary(
 ): Schemas['ReleaseSummary'] {
   return {
     id: IDS.release,
+    stackId: IDS.stack,
+    stackName: 'Backend',
     version: '2.4',
     description: null,
     targetDate: null,
-    status: 'PLANNED',
-    releasedAt: null,
+    status: 'OPEN',
+    cutAt: null,
+    closedAt: null,
+    includedCount: 0,
+    targetingCount: 0,
     createdAt: NOW,
     readiness: readinessSummary(),
     ...overrides,
@@ -1047,6 +1096,7 @@ export function releaseTests(
   return {
     hasRun: false,
     linkedCases: 0,
+    resultsWithoutStack: 0,
     withResult: null,
     passed: null,
     failed: null,
@@ -1085,7 +1135,6 @@ export function roadmapEpic(
     title: 'Sign-out everywhere',
     startDate: null,
     targetDate: null,
-    releaseId: null,
     statusKind: 'NOT_STARTED',
     completionPercent: null,
     ...overrides,
@@ -1098,7 +1147,7 @@ export function releaseReadiness(
   return {
     releaseId: IDS.release,
     version: '2.4',
-    status: 'PLANNED',
+    status: 'OPEN',
     verdict: 'NOT_TESTED',
     stories: releaseStories(),
     tests: releaseTests(),
@@ -1116,16 +1165,26 @@ export function roadmapRelease(
     id: IDS.release,
     version: '2.4',
     targetDate: null,
-    status: 'PLANNED',
+    date: null,
+    status: 'OPEN',
     verdict: 'NOT_TESTED',
     epics: [],
     ...overrides,
   };
 }
 
-/** Empty by default, which the contract says is the ordinary state of a fresh instance (D14). */
+export function roadmapLane(
+  overrides: Partial<Schemas['RoadmapLane']> = {},
+): Schemas['RoadmapLane'] {
+  return { stack: stackRef(), releases: [], ...overrides };
+}
+
+/**
+ * No lanes by default — the state of a project whose Manager removed every stack. A new project
+ * starts with "Main" (plan 036), so a test of the ordinary roadmap passes a lane.
+ */
 export function roadmap(overrides: Partial<Schemas['Roadmap']> = {}): Schemas['Roadmap'] {
-  return { releases: [], unscheduled: [], ...overrides };
+  return { lanes: [], unscheduled: [], ...overrides };
 }
 
 export function issueRef(overrides: Partial<Schemas['IssueRef']> = {}): Schemas['IssueRef'] {

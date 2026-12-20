@@ -68,4 +68,9 @@ public sealed class ReleaseRulesTests
     [TestCase("1234567890123456789012345678901234567890123", ReleaseRules.MaxVersion)]
     public void Should_TrimAndCut_When_AVersionIsImported(string sent, int length) =>
         Assert.That(ReleaseRules.ImportedVersion(sent), Has.Length.EqualTo(length));
+
+    [TestCase("CUT", "Release 2.4 is cut. Its version and target date are what testers and CI were told, so they no longer change; its description still can.")]
+    [TestCase("CLOSED", "Release 2.4 is closed. Its version and target date are what testers and CI were told, so they no longer change; its description still can.")]
+    public void Should_SayWhyTheReleaseIsFrozen_When_ItIsPastOpen(string status, string expected) =>
+        Assert.That(ReleaseRules.FrozenDetail("2.4", status), Is.EqualTo(expected));
 }
